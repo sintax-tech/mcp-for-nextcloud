@@ -10,11 +10,14 @@ namespace OCA\Mcp\Tests\Unit\Modules\Calendar;
 use RuntimeException;
 
 /**
- * A pinned JavaScript source read only as executable code, without a JavaScript parser or runtime. A small
- * lexer drops every comment (with or without whitespace before //) and marks every string, template and
- * regular-expression literal, so a search only matches text that starts in code and a block only balances the
- * braces that are code. This is lexical: it does not prove a step is reachable, only that it is written as code
- * inside the method or branch the contract cites.
+ * A shape reader for the JavaScript sources pinned by SHA-256 in calendar-recurrence-native/sources.json, without a
+ * JavaScript parser or runtime. The identity of those sources is guaranteed by their hash; this reader only locates
+ * the cited steps inside them. It recognizes comments (block, and // with or without whitespace before it), single
+ * and double-quoted strings, templates without nested interpolation, and regular expressions in a common expression
+ * position (after one of `(,=:[!&|?{};` or `return`). It does NOT handle a regular expression after `)` (such as
+ * right after an `if (...)` header) nor templates nested inside `${...}`; text there is read as if it were code.
+ * It is not a general classifier of executable code and proves no reachability: a step counts when it starts
+ * outside the recognized comments and literals, inside the method or branch the contract cites.
  */
 final class JsCode {
 	/** Mask byte of code. */

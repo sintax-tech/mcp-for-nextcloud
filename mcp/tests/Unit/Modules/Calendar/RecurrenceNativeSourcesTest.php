@@ -82,7 +82,8 @@ final class RecurrenceNativeSourcesTest extends TestCase {
 	}
 
 	/**
-	 * @return void as code inside saveCalendarObjectInstance (comments dropped, literals not matched; see JsCode),
+	 * @return void inside saveCalendarObjectInstance, outside the comments and literals JsCode recognizes (a shape
+	 *              reader for these SHA-pinned sources, with the limits its PHPDoc declares),
 	 *              Calendar 6.6.2 splits with createRecurrenceException(scope === 'future'), writes the truncated series
 	 *              before the fork and refuses future/occurrence scopes on the primary occurrence;
 	 *              deleteCalendarObjectInstance removes an occurrence through removeThisOccurrence
@@ -108,8 +109,9 @@ final class RecurrenceNativeSourcesTest extends TestCase {
 	}
 
 	/**
-	 * @return void calendar-js 8.1.6, the version the Calendar 6.6.2 lock resolves, writes as code (comments dropped,
-	 *              literals not matched, each step inside its own method and branch; see JsCode for the lexical limit)
+	 * @return void calendar-js 8.1.6, the version the Calendar 6.6.2 lock resolves, writes outside the comments and
+	 *              literals JsCode recognizes, each step inside its own method and branch (shape reader for these
+	 *              SHA-pinned sources; see JsCode for what it does not handle),
 	 *              the split the client calls: the future branch of createRecurrenceException gives a new UID, SIBLING
 	 *              relations both ways, no RECURRENCE-ID/RDATE/EXDATE, SEQUENCE 0 and RSVP; the future branch of
 	 *              removeThisOccurrence sets UNTIL one second before the cut and drops later RDATE, EXDATE and
@@ -158,8 +160,9 @@ final class RecurrenceNativeSourcesTest extends TestCase {
 	}
 
 	/**
-	 * @return void the lexer ignores commented-out code (with or without whitespace before //), steps written inside
-	 *              string, template or regular-expression literals, braces inside literals, and steps of another branch
+	 * @return void the reader skips the forms it recognizes: commented-out code (with or without whitespace before //),
+	 *              steps inside a string, a template without nested interpolation or a regular expression after `=`,
+	 *              braces inside a string, and steps of another branch
 	 */
 	public function testLexerAcceptsOnlyCodeOfTheBranch(): void {
 		$code = JsCode::fromSource("f() {\n\tif (a) {\n\t\tvoid 0;// x.rsvp = true\n\t\tvoid 'x.rsvp = true'\n\t\tvoid `x.rsvp = true`\n"
@@ -174,7 +177,7 @@ final class RecurrenceNativeSourcesTest extends TestCase {
 
 	/**
 	 * @param JsCode $code code of one method or branch
-	 * @param list<string> $steps statements that must be written there as code
+	 * @param list<string> $steps statements that must start outside the recognized comments and literals
 	 * @return void each step occurs starting in code
 	 */
 	private static function assertSteps(JsCode $code, array $steps): void {

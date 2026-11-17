@@ -82,49 +82,45 @@ final class RecurrenceNativeSourcesTest extends TestCase {
 	}
 
 	/**
-	 * @return void in the executable code of saveCalendarObjectInstance (comments stripped), Calendar 6.6.2 splits with
-	 *              createRecurrenceException(scope === 'future'), writes the truncated series before the fork and
-	 *              refuses future/occurrence scopes on the primary occurrence; deleteCalendarObjectInstance removes an
-	 *              occurrence through removeThisOccurrence
+	 * @return void as code inside saveCalendarObjectInstance (comments dropped, literals not matched; see JsCode),
+	 *              Calendar 6.6.2 splits with createRecurrenceException(scope === 'future'), writes the truncated series
+	 *              before the fork and refuses future/occurrence scopes on the primary occurrence;
+	 *              deleteCalendarObjectInstance removes an occurrence through removeThisOccurrence
 	 */
 	public function testCalendarSaveProcedureIsTheOneTheContractCites(): void {
 		$store = self::code(self::ROOT . '/calendar-6.6.2/src/store/calendarObjectInstance.js');
-		$save = self::block($store, '/async saveCalendarObjectInstance\(\{[^)]*\}\) \{/');
-		$split = strpos($save, "[original, fork] = eventComponent.createRecurrenceException(scope === 'future')");
+		$save = $store->block('/async saveCalendarObjectInstance\(\{[^)]*\}\) \{/');
+		$split = $save->find("[original, fork] = eventComponent.createRecurrenceException(scope === 'future')");
 		self::assertIsInt($split);
-		$truncate = strpos($save, 'await calendarObjectsStore.updateCalendarObject({ calendarObject })', $split);
-		$create = strpos($save, 'await calendarObjectsStore.createCalendarObjectFromFork({', $split);
+		$truncate = $save->find('await calendarObjectsStore.updateCalendarObject({ calendarObject })', $split);
+		$create = $save->find('await calendarObjectsStore.createCalendarObjectFromFork({', $split);
 		self::assertIsInt($truncate);
 		self::assertIsInt($create);
 		// The official client truncates first; the MCP contract reverses the order on purpose (new series first).
 		self::assertLessThan($create, $truncate);
-		foreach ([
+		self::assertSteps($save, [
 			"logger.error('Only \"series\" can be updated while editing the primary occurrence of a series')",
 			"logger.error('Only \"this occurrence\" can be updated while editing an existing recurrence exception')",
 			"const excludedPropertyNames = ['UID', 'RECURRENCE-ID', 'DTSTART', 'DTEND', 'RRULE', 'RDATE', 'EXDATE']",
 			'if (dateTimeWasChanged) {',
-		] as $step) {
-			self::assertStringContainsString($step, $save);
-		}
-		$delete = self::block($store, '/async deleteCalendarObjectInstance\(\{ scope \}\) \{/');
-		self::assertStringContainsString("eventComponent.removeThisOccurrence(scope === 'future')", $delete);
+		]);
+		self::assertSteps($store->block('/async deleteCalendarObjectInstance\(\{ scope \}\) \{/'), ["eventComponent.removeThisOccurrence(scope === 'future')"]);
 	}
 
 	/**
-	 * @return void calendar-js 8.1.6, the version the Calendar 6.6.2 lock resolves, defines in executable code
-	 *              (comments stripped, each step inside its own method and branch) the split the client calls: the
-	 *              future branch of createRecurrenceException gives a new UID, SIBLING relations both ways, no
-	 *              RECURRENCE-ID/RDATE/EXDATE, SEQUENCE 0 and RSVP; the future branch of removeThisOccurrence sets UNTIL
-	 *              one second before the cut and drops later RDATE, EXDATE and overrides; the single-occurrence branch
-	 *              adds an EXDATE; forkItem lowers COUNT; setting until clears count
+	 * @return void calendar-js 8.1.6, the version the Calendar 6.6.2 lock resolves, writes as code (comments dropped,
+	 *              literals not matched, each step inside its own method and branch; see JsCode for the lexical limit)
+	 *              the split the client calls: the future branch of createRecurrenceException gives a new UID, SIBLING
+	 *              relations both ways, no RECURRENCE-ID/RDATE/EXDATE, SEQUENCE 0 and RSVP; the future branch of
+	 *              removeThisOccurrence sets UNTIL one second before the cut and drops later RDATE, EXDATE and
+	 *              overrides; the single-occurrence branch adds an EXDATE; forkItem lowers COUNT; setting until clears count
 	 */
 	public function testCalendarJsSplitIsTheBehaviouralSource(): void {
 		$sources = $this->sources()['calendarJs'];
 		self::assertSame('8.1.6', $sources['version']);
 		self::assertStringEndsWith('calendar-js-8.1.6.tgz', $sources['lock']['resolved']);
 		$component = self::code(self::ROOT . '/calendar-js-8.1.6/src/components/root/abstractRecurringComponent.js');
-		$future = self::block(self::block($component, '/createRecurrenceException\(thisAndAllFuture = false\) \{/'), '/if \(thisAndAllFuture\) \{/');
-		foreach ([
+		self::assertSteps($component->block('/createRecurrenceException\(thisAndAllFuture = false\) \{/')->block('/if \(thisAndAllFuture\) \{/'), [
 			'this.removeThisOccurrence(true)',
 			"this.updatePropertyWithValue('UID', randomUUID())",
 			"this.addRelation('SIBLING', previousPrimaryItem.uid)",
@@ -134,83 +130,65 @@ final class RecurrenceNativeSourcesTest extends TestCase {
 			"this.deleteAllProperties('EXDATE')",
 			"this.updatePropertyWithValue('SEQUENCE', 0)",
 			'attendee.rsvp = true',
-		] as $step) {
-			self::assertStringContainsString($step, $future);
-		}
-		$remove = self::block($component, '/removeThisOccurrence\(thisAndAllFuture = false\) \{/');
-		$cut = self::block($remove, '/if \(thisAndAllFuture\) \{/');
-		foreach ([
+		]);
+		$remove = $component->block('/removeThisOccurrence\(thisAndAllFuture = false\) \{/');
+		self::assertSteps($remove->block('/if \(thisAndAllFuture\) \{/'), [
 			'until.addDuration(DurationValue.fromSeconds(-1))',
 			'recurValue.until = until.clone()',
 			'this.recurrenceManager.removeRecurrenceDate(false, recurDate)',
 			'this.recurrenceManager.removeRecurrenceDate(true, exceptionDate)',
 			'this.root.deleteComponent(exception)',
-		] as $step) {
-			self::assertStringContainsString($step, $cut);
-		}
-		self::assertStringContainsString('this.recurrenceManager.addRecurrenceDate(true, this.getReferenceRecurrenceId().clone())', self::block($remove, '/\} else \{/'));
-		self::assertStringContainsString('rrule.count -= index', self::block($component, '/forkItem\(recurrenceId, startDiff = null\) \{/'));
-		$value = self::code(self::ROOT . '/calendar-js-8.1.6/src/values/recurValue.js');
-		self::assertStringContainsString('this._innerValue.count = null', self::block($value, '/set until\(until\) \{/'));
+		]);
+		self::assertSteps($remove->block('/\} else \{/'), ['this.recurrenceManager.addRecurrenceDate(true, this.getReferenceRecurrenceId().clone())']);
+		self::assertSteps($component->block('/forkItem\(recurrenceId, startDiff = null\) \{/'), ['rrule.count -= index']);
+		self::assertSteps(self::code(self::ROOT . '/calendar-js-8.1.6/src/values/recurValue.js')->block('/set until\(until\) \{/'), ['this._innerValue.count = null']);
 	}
 
 	/**
-	 * @return void the code of the Calendar 6.6.2 recurrence model (comments stripped) names the frequencies and
-	 *              rule parts #43 asks for; this pins vocabulary only, the behaviour is proven by the Sabre corpus
+	 * @return void the code of the Calendar 6.6.2 recurrence model names the frequencies and rule parts #43 asks for;
+	 *              this pins textual vocabulary only (frequencies are string literals there), the behaviour is proven
+	 *              by the Sabre corpus
 	 */
 	public function testCalendarRecurrenceModelCoversTheRequestedPatterns(): void {
-		$model = self::code(self::ROOT . '/calendar-6.6.2/src/models/recurrenceRule.js');
+		$model = (string)file_get_contents(self::ROOT . '/calendar-6.6.2/src/models/recurrenceRule.js');
 		foreach (['DAILY', 'WEEKLY', 'MONTHLY', 'YEARLY', 'interval', 'count', 'until', 'byDay', 'byMonthDay', 'bySetPosition'] as $part) {
 			self::assertStringContainsString($part, $model);
 		}
-		self::assertStringContainsString('recurrenceRule', self::code(self::ROOT . '/calendar-6.6.2/src/models/event.js'));
+		self::assertTrue(self::code(self::ROOT . '/calendar-6.6.2/src/models/event.js')->has('recurrenceRule'));
 	}
 
 	/**
-	 * @return void the helpers ignore commented-out code and keep a step inside the branch it belongs to
+	 * @return void the lexer ignores commented-out code (with or without whitespace before //), steps written inside
+	 *              string, template or regular-expression literals, braces inside literals, and steps of another branch
 	 */
-	public function testHelpersIgnoreCommentsAndOtherBranches(): void {
-		$code = self::strip("f() {\n\tif (a) {\n\t\t// x.rsvp = true\n\t\t/* y() */ z()\n\t} else {\n\t\tw()\n\t}\n}\n");
-		$branch = self::block($code, '/if \(a\) \{/');
-		self::assertStringNotContainsString('rsvp', $branch);
-		self::assertStringNotContainsString('y()', $branch);
-		self::assertStringContainsString('z()', $branch);
-		self::assertStringNotContainsString('w()', $branch);
+	public function testLexerAcceptsOnlyCodeOfTheBranch(): void {
+		$code = JsCode::fromSource("f() {\n\tif (a) {\n\t\tvoid 0;// x.rsvp = true\n\t\tvoid 'x.rsvp = true'\n\t\tvoid `x.rsvp = true`\n"
+			. "\t\tconst r = /x.rsvp = true{2}/.test(s)\n\t\tconst b = '}'\n\t\t/* y() */ z()\n\t} else {\n\t\tw()\n\t}\n}\n");
+		$branch = $code->block('/if \(a\) \{/');
+		self::assertFalse($branch->has('x.rsvp = true'));
+		self::assertFalse($branch->has('y()'));
+		self::assertTrue($branch->has('z()'));
+		self::assertFalse($branch->has('w()'));
+		self::assertTrue(JsCode::fromSource("g() {\n\tx.rsvp = true\n}\n")->block('/g\(\) \{/')->has('x.rsvp = true'));
+	}
+
+	/**
+	 * @param JsCode $code code of one method or branch
+	 * @param list<string> $steps statements that must be written there as code
+	 * @return void each step occurs starting in code
+	 */
+	private static function assertSteps(JsCode $code, array $steps): void {
+		foreach ($steps as $step) {
+			self::assertTrue($code->has($step), $step);
+		}
 	}
 
 	/**
 	 * @param string $path JavaScript source file
-	 * @return string its code without comments
+	 * @return JsCode its code, comments dropped and literals marked
 	 */
-	private static function code(string $path): string {
-		return self::strip((string)file_get_contents($path));
-	}
-
-	/**
-	 * @param string $source JavaScript source
-	 * @return string the source without block comments and without line comments
-	 */
-	private static function strip(string $source): string {
-		$source = (string)preg_replace('~/\*.*?\*/~s', '', $source);
-		return (string)preg_replace('~(^|\s)//[^\n]*~', '$1', $source);
-	}
-
-	/**
-	 * @param string $code comment-free JavaScript
-	 * @param string $opener pattern of the text that ends with the block's opening brace
-	 * @return string the text between that brace and its matching closing brace
-	 */
-	private static function block(string $code, string $opener): string {
-		self::assertSame(1, preg_match($opener, $code, $match, PREG_OFFSET_CAPTURE), $opener);
-		$start = $match[0][1] + strlen($match[0][0]);
-		$depth = 1;
-		for ($i = $start, $length = strlen($code); $i < $length; $i++) {
-			$depth += $code[$i] === '{' ? 1 : ($code[$i] === '}' ? -1 : 0);
-			if ($depth === 0) {
-				return substr($code, $start, $i - $start);
-			}
-		}
-		self::fail('Unbalanced block: ' . $opener);
+	private static function code(string $path): JsCode {
+		return JsCode::fromSource((string)file_get_contents($path));
 	}
 
 	/**

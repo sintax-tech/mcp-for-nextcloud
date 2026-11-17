@@ -31,6 +31,25 @@ final class UpgradeBaselineContractTest extends TestCase {
 			try { UpgradeBaseline::recognize($invalid); self::fail('Malformed checkpoint accepted'); } catch (\UnexpectedValueException) { }
 		}
 	}
+	/** @return void Exactly the published 1.4.0 joins the modern probe; neighbours and malformed identities stay refused. */
+	public function testOnlyThePublishedReleaseOfFourZeroJoinsTheModernProbe(): void {
+		foreach (['1.2.5', '1.3.0-rc.1', '1.3.0', '1.3.5', '1.4.0'] as $version) {
+			self::assertTrue(UpgradeBaseline::isModern($version), $version);
+			self::assertTrue(UpgradeBaseline::isRelease($version), $version);
+		}
+		foreach (['1.0.8', '1.2.0', '1.2.4', '1.4', '1.4.1', '1.4.0-rc.1', '1.5.0', 'v1.4.0', ' 1.4.0', "1.4.0\n", '1.4.0.1'] as $version) {
+			self::assertFalse(UpgradeBaseline::isModern($version), $version);
+		}
+		foreach (['1.4.1', '1.4.0-rc.1', '1.5.0', "1.4.0\n", null, 140] as $version) {
+			self::assertFalse(UpgradeBaseline::isRelease($version), var_export($version, true));
+		}
+		$modern = ['baseline' => '1.4.0', 'snapshot' => ['rows' => [], 'auth' => [], 'receipts' => []]];
+		self::assertSame('1.4.0', UpgradeBaseline::recognize($modern));
+		foreach ([['snapshot' => ['rows' => [], 'auth' => []]], ['baseline' => '1.4.1'], ['baseline' => '1.5.0'], ['appVersion' => '1.4.0']] as $change) {
+			try { UpgradeBaseline::recognize(array_replace($modern, $change)); self::fail('Unrecognized 1.4 checkpoint accepted'); } catch (\UnexpectedValueException) { }
+		}
+	}
+
 	/** @return void file/JSON failures cannot become skips; only the other recognized baseline is intentionally skipped */
 	public function testFileBoundaryFailsClosedAndSkipsOnlyTheOtherRecognizedBaseline(): void {
 		$mode = getenv('MCP_IT_MODE');

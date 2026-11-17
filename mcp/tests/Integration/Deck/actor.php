@@ -85,6 +85,10 @@ if (str_starts_with($action, 'board-label-')) {
 	echo json_encode(OCA\Mcp\Tests\Integration\Deck\BoardLabelFixture::run($uid, $action, $in), JSON_THROW_ON_ERROR);
 	exit;
 }
+if (str_starts_with($action, 'mail-card-')) {
+	echo json_encode(OCA\Mcp\Tests\Integration\Routines\MailCardBoardFixture::run($uid, $action, $in), JSON_THROW_ON_ERROR);
+	exit;
+}
 switch ($action) {
 	case 'invalid-provisioning':
 		$commands = [

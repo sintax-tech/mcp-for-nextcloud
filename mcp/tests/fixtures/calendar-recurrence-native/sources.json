@@ -1,0 +1,97 @@
+{
+  "purpose": "Verbatim sources of the recurrence contract (#43): the official Calendar 6.6.2 save/delete procedure, the calendar-js 8.1.6 split it calls (pinned by the Calendar 6.6.2 lock) and the CalDAV Schedule plugin of server 34.0.4/35.0.1. Behavioral reference only: no JavaScript is shipped or executed, and tests read these files without network access.",
+  "calendar": {
+    "tag": "v6.6.2",
+    "commit": "1b34383d4cb89ae1f2312caad20677e5c7797285",
+    "files": {
+      "src/store/calendarObjectInstance.js": {
+        "source": "https://raw.githubusercontent.com/nextcloud/calendar/v6.6.2/src/store/calendarObjectInstance.js",
+        "sha256": "02664103c35da6e8703fe8aaaeaeaa68f07ef877374d50de68c840ab46706d8e"
+      },
+      "src/models/event.js": {
+        "source": "https://raw.githubusercontent.com/nextcloud/calendar/v6.6.2/src/models/event.js",
+        "sha256": "5241ccf363b7545c6853377dae7e4d038d969b50da38e7db7694482116e0a43d"
+      },
+      "src/models/recurrenceRule.js": {
+        "source": "https://raw.githubusercontent.com/nextcloud/calendar/v6.6.2/src/models/recurrenceRule.js",
+        "sha256": "7aeef47caca3f13508953fc929fecc8551d6f39d967b39e3fc8b9376538891d3"
+      }
+    }
+  },
+  "calendarJs": {
+    "version": "8.1.6",
+    "commit": "4efa41276423a13efa2863e58475337f0043c96e",
+    "lock": {
+      "source": "https://raw.githubusercontent.com/nextcloud/calendar/v6.6.2/package-lock.json",
+      "sha256": "6a0f6720f6a24e6b3912870c9ebe9155837e5c7388c44dbea5c9953c383d85ee",
+      "resolved": "https://registry.npmjs.org/@nextcloud/calendar-js/-/calendar-js-8.1.6.tgz",
+      "integrity": "sha512-4EqykhnxDrzenlPMHcA61HiNJiOwlXsA4OzVQOzGIMdyVvy+NZve0mljMPFIOJbmae5KEmvdguMLiAz9x5DVxA=="
+    },
+    "files": {
+      "src/components/root/abstractRecurringComponent.js": {
+        "source": "https://raw.githubusercontent.com/nextcloud/calendar-js/v8.1.6/src/components/root/abstractRecurringComponent.js",
+        "sha256": "df9be128bf8e921b2a493c21d11ef5f733a39f2fcf42a02496ace93d930dd3df"
+      },
+      "src/values/recurValue.js": {
+        "source": "https://raw.githubusercontent.com/nextcloud/calendar-js/v8.1.6/src/values/recurValue.js",
+        "sha256": "43f7d1b0210d0c1bdb3c207ded9e8d916669b48c0627ba64fb74e0285a00ef66"
+      }
+    }
+  },
+  "server": {
+    "34": {
+      "tag": "v34.0.4",
+      "commit": "77c7284fed1f5c7b4bce1a94299e229f3281b606",
+      "files": {
+        "apps/dav/lib/CalDAV/Schedule/Plugin.php": {
+          "source": "https://raw.githubusercontent.com/nextcloud/server/v34.0.4/apps/dav/lib/CalDAV/Schedule/Plugin.php",
+          "sha256": "bbc754e1d276fc5658d38558079773c863bd26fdd822011393c28807dae785b7"
+        },
+        "apps/dav/lib/CalDAV/TipBroker.php": {
+          "source": "https://raw.githubusercontent.com/nextcloud/server/v34.0.4/apps/dav/lib/CalDAV/TipBroker.php",
+          "sha256": "475e08abaa481cb10cc6f82fae737856005a77db733a17d0006312f10c0752bc"
+        }
+      },
+      "thirdparty": {
+        "commit": "1dfcc090aca75a859729d1b7614d9b53ec445233",
+        "source": "https://raw.githubusercontent.com/nextcloud/3rdparty/1dfcc090aca75a859729d1b7614d9b53ec445233/composer.lock",
+        "sha256": "e25266763fcfb20b1dd9bbde44f7885d8a28fd5764623c225464a3ece94af739",
+        "sabre": {
+          "sabre/dav": "4.7.0",
+          "sabre/event": "5.1.7",
+          "sabre/http": "5.1.12",
+          "sabre/uri": "2.3.4",
+          "sabre/vobject": "4.5.6",
+          "sabre/xml": "2.2.11"
+        }
+      }
+    },
+    "35": {
+      "tag": "v35.0.1",
+      "commit": "3c012e618ab46ac73c61a96f5bb7168a693ca1fb",
+      "files": {
+        "apps/dav/lib/CalDAV/Schedule/Plugin.php": {
+          "source": "https://raw.githubusercontent.com/nextcloud/server/v35.0.1/apps/dav/lib/CalDAV/Schedule/Plugin.php",
+          "sha256": "f98fa7eb21e65f32248129595c4bf0ef39101cfe41c3b551cd068511e5a17d0b"
+        },
+        "apps/dav/lib/CalDAV/TipBroker.php": {
+          "source": "https://raw.githubusercontent.com/nextcloud/server/v35.0.1/apps/dav/lib/CalDAV/TipBroker.php",
+          "sha256": "d4fb5349c92c7bbee345bc50404ff30101e2f22a70fd0a5d0a0f8bbcfd779140"
+        }
+      },
+      "thirdparty": {
+        "commit": "8471265adb42b67036745d7a65de688185e498a7",
+        "source": "https://raw.githubusercontent.com/nextcloud/3rdparty/8471265adb42b67036745d7a65de688185e498a7/composer.lock",
+        "sha256": "a59361162a755b3772a341244a26a0514d30958e188b8249aa09c72b1048abcc",
+        "sabre": {
+          "sabre/dav": "4.7.0",
+          "sabre/event": "5.1.7",
+          "sabre/http": "5.1.12",
+          "sabre/uri": "2.3.4",
+          "sabre/vobject": "4.5.6",
+          "sabre/xml": "2.2.11"
+        }
+      }
+    }
+  }
+}

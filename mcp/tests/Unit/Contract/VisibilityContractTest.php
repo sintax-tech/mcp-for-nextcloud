@@ -83,6 +83,7 @@ final class VisibilityContractTest extends TestCase {
 		'files_read_comments' => 'read_comments',
 		'files_set_tag' => 'set_tag',
 		'files_add_comment' => 'add_comment',
+		'files_list_visible_tags' => 'list_visible_tags',
 		'notes_list' => 'notes_list',
 		'notes_search' => 'notes_search',
 		'notes_read' => 'notes_read',
@@ -500,7 +501,12 @@ final class VisibilityContractTest extends TestCase {
 		$holidays->method('getId')->willReturn('30');
 		$holidays->method('getName')->willReturn('ferias');
 		$holidays->method('isUserVisible')->willReturn(true);
-		$this->tagManager->method('getAllTags')->willReturn([$holidays]);
+		// The exclusion tag is user-visible in the native catalog: only the MCP selection keeps it out.
+		$exclusion = $this->createMock(ISystemTag::class);
+		$exclusion->method('getId')->willReturn(self::HIDDEN_TAG);
+		$exclusion->method('getName')->willReturn('SecretFolder marker');
+		$exclusion->method('isUserVisible')->willReturn(true);
+		$this->tagManager->method('getAllTags')->willReturn([$holidays, $exclusion]);
 		$this->tagMapper->method('getObjectIdsForTags')->willReturn([(string)$directImgId, (string)$ancestralImgId, (string)$visibleImgId]);
 		$res = $registry->call('files_image_search', ['tag' => 'ferias'], 'alice');
 		$this->assertArrayNotHasKey('isError', $res);
@@ -510,6 +516,13 @@ final class VisibilityContractTest extends TestCase {
 		$res = $registry->call('files_image_search', ['folder' => '/SecretFolder'], 'alice');
 		$this->assertTrue($res['isError'] ?? false);
 		$this->assertSame(CommonMessages::notFound(), $res['content'][0]['text']);
+
+		// 10b. files_list_visible_tags: the catalog never names the exclusion tag, by ID, name or count
+		$res = $registry->call('files_list_visible_tags', [], 'alice');
+		$this->assertArrayNotHasKey('isError', $res);
+		$this->assertSame(['30'], array_column(json_decode($res['content'][0]['text'], true)['tags'], 'id'));
+		$this->assertStringNotContainsString('"' . self::HIDDEN_TAG . '"', $res['content'][0]['text']);
+		$assertNoLeak($res['content'][0]['text']);
 
 		// 11. files_list
 		$res = $registry->call('files_list', ['path' => '/'], 'alice');

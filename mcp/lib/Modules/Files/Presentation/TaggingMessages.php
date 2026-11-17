@@ -35,9 +35,29 @@ final class TaggingMessages {
 			. 'with its plan_state, and confirm_shared for a file of someone else.';
 	}
 
+	/** @return string description of files_list_visible_tags */
+	public static function listVisibleTagsTool(): string {
+		return 'List the collaborative (system) tags of this Nextcloud that users can see, one page at a time, in the '
+			. 'native order by name, read from the native tag catalog. Each tag comes with its id, name and the native flags '
+			. 'user_visible, user_assignable and can_assign (whether this user may assign it). Invisible tags are never '
+			. 'listed, also for administrators, and neither are the tags the administrator uses to hide files from MCP. '
+			. 'next_offset gives the offset of the next page and is null on the last one. Nothing about a tag changes: '
+			. 'use files_set_tag to assign one to a file. Read-only.';
+	}
+
+	/** @return string description of the limit parameter of files_list_visible_tags */
+	public static function visibleTagsLimit(): string {
+		return 'Maximum number of tags in this page.';
+	}
+
+	/** @return string description of the offset parameter of files_list_visible_tags */
+	public static function visibleTagsOffset(): string {
+		return 'Tags to skip; use the next_offset of the previous page.';
+	}
+
 	/** @return string description of the tag_id parameter */
 	public static function tagId(): string {
-		return 'ID of an existing tag, as files_list_tags returns it. Give tag_id or tag, not both.';
+		return 'ID of an existing tag, as files_list_tags or files_list_visible_tags returns it. Give tag_id or tag, not both.';
 	}
 
 	/** @return string description of the tag parameter */

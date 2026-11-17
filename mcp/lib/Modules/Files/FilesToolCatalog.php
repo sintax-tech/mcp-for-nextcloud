@@ -39,6 +39,7 @@ final class FilesToolCatalog {
 		Tools\ReadComments::class,
 		Tools\SetTag::class,
 		Tools\AddComment::class,
+		Tools\ListVisibleTags::class,
 	];
 	/** Static catalog only. */
 	private function __construct() {

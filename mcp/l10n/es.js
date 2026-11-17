@@ -2292,6 +2292,9 @@ OC.L10N.register(
     "The replacement could not be verified. The file may hold partial content; nothing was restored or deleted. Check the file and the backup named in this receipt before trying again." : "No se pudo verificar el reemplazo. El archivo puede contener datos parciales; no se restauró ni eliminó nada. Revise el archivo y la copia indicada en este recibo antes de reintentarlo.",
     "The replacement could not be verified. The file may hold partial content; nothing was restored or deleted. No MCP pre-write copy was made (see the backup note in this receipt): check the file and its native versions before trying again." : "No se pudo verificar el reemplazo. El archivo puede contener datos parciales; no se restauró ni eliminó nada. No se hizo ninguna copia previa de MCP (vea la nota sobre la copia en este recibo): revise el archivo y sus versiones nativas antes de reintentarlo.",
     "Replaces the existing file: %1$s bytes, ETag %2$s." : "Reemplaza el archivo existente: %1$s bytes, ETag %2$s.",
-    "A verified copy of the current file is kept in %s before the write." : "Se conserva una copia verificada del archivo actual en %s antes de escribir."
+    "A verified copy of the current file is kept in %s before the write." : "Se conserva una copia verificada del archivo actual en %s antes de escribir.",
+    "List visible tags" : "Listar etiquetas visibles",
+    "Tags you can see on it now: %s." : "Etiquetas que usted ve en él ahora: %s.",
+    "Tags you can see on it after the change: %s." : "Etiquetas que usted verá en él después del cambio: %s."
     },
 "nplurals=3; plural=n == 1 ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;");

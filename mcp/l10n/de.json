@@ -2291,6 +2291,9 @@
     "The replacement could not be verified. The file may hold partial content; nothing was restored or deleted. Check the file and the backup named in this receipt before trying again." : "Das Ersetzen konnte nicht überprüft werden. Die Datei kann teilweise Inhalte enthalten; nichts wurde wiederhergestellt oder gelöscht. Vor einem erneuten Versuch die Datei und die in diesem Beleg genannte Kopie prüfen.",
     "The replacement could not be verified. The file may hold partial content; nothing was restored or deleted. No MCP pre-write copy was made (see the backup note in this receipt): check the file and its native versions before trying again." : "Das Ersetzen konnte nicht überprüft werden. Die Datei kann teilweise Inhalte enthalten; nichts wurde wiederhergestellt oder gelöscht. Es wurde keine MCP-Kopie vor dem Schreiben erstellt (siehe den Hinweis zur Kopie in diesem Beleg): Vor einem erneuten Versuch die Datei und ihre nativen Versionen prüfen.",
     "Replaces the existing file: %1$s bytes, ETag %2$s." : "Ersetzt die vorhandene Datei: %1$s Bytes, ETag %2$s.",
-    "A verified copy of the current file is kept in %s before the write." : "Vor dem Schreiben wird eine geprüfte Kopie der aktuellen Datei in %s aufbewahrt."
+    "A verified copy of the current file is kept in %s before the write." : "Vor dem Schreiben wird eine geprüfte Kopie der aktuellen Datei in %s aufbewahrt.",
+    "List visible tags" : "Sichtbare Schlagwörter auflisten",
+    "Tags you can see on it now: %s." : "Schlagwörter, die Sie jetzt daran sehen: %s.",
+    "Tags you can see on it after the change: %s." : "Schlagwörter, die Sie nach der Änderung daran sehen: %s."
 },"pluralForm" : "nplurals=2; plural=(n != 1);"
 }

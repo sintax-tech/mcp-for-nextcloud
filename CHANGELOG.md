@@ -45,7 +45,7 @@ Minor release on top of 1.3.5. It adds routine reads and writes around the calen
 
 ### Validation and limits
 
-Unit and contract tests cover the new tools, their plans, refusals and native call surfaces on the pinned Nextcloud 34 and 35 sources. Integration tests run in the existing NC34/35 CI cells, including a Calendar-only test of the meeting preparation. The mail card routine has no integration test, because no CI cell has Mail and Deck together; each part is covered on its own. No routine promises atomicity, invitation delivery or a complete picture: partial and uncertain results are reported as such.
+Unit and contract tests cover the new tools, their plans, refusals and native call surfaces on the pinned Nextcloud 34 and 35 sources. Integration tests run in the existing NC34/35 CI cells, including a Calendar-only test of the meeting preparation. The mail card routine has no integration test in this release, although every CI cell already runs Mail and Deck together; each part is covered on its own. (Corrected after the release: this note first said that no CI cell had Mail and Deck together, which was not true.) No routine promises atomicity, invitation delivery or a complete picture: partial and uncertain results are reported as such.
 
 ## 1.3.5 — 2026-11-10
 

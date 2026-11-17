@@ -23,22 +23,6 @@
             "$fileId"
         ],
         "conversationName": "rtrim(mb_substr(ltrim($objectName), 0, 64))",
-        "lookup": {
-            "table": "talk_rooms",
-            "order": "r.id ASC",
-            "writes": false,
-            "missing": [
-                "no row",
-                "null token"
-            ]
-        },
-        "accessibleNodeFilesOnly": true,
-        "constants": {
-            "Room::TYPE_PUBLIC": 3,
-            "Room::OBJECT_TYPE_FILE": "file",
-            "Participant::USER": 3,
-            "Participant::USER_SELF_JOINED": 5
-        },
         "creation": {
             "publicNeedsPasswordWhenForced": true,
             "notListableWithoutPassword": true,
@@ -49,6 +33,30 @@
                 "execute",
                 "RoomCreatedEvent"
             ]
+        },
+        "lookup": {
+            "table": "talk_rooms",
+            "order": "r.id ASC",
+            "writes": false,
+            "missing": [
+                "no row",
+                "null token"
+            ]
+        },
+        "util": {
+            "methods": {
+                "getUsersWithAccessFile": "string $fileId, string $userId",
+                "canGuestsAccessFile": "string $fileId",
+                "getAnyNodeOfFileAccessibleByUser": "string $fileId, string $userId"
+            },
+            "accessibleNodeFilesOnly": true
+        },
+        "constants": {
+            "Room::TYPE_PUBLIC": 3,
+            "Room::OBJECT_TYPE_FILE": "file",
+            "Participant::USER": 3,
+            "Participant::USER_SELF_JOINED": 5,
+            "Participant::FLAG_DISCONNECTED": 0
         },
         "listeners": {
             "RoomCreatedEvent": [
@@ -76,12 +84,25 @@
             "SessionLeftRoomEvent": [
                 "SignalingListener",
                 "PublicShareAuthListener"
+            ],
+            "CallEndedEvent": [
+                "ActivityListener",
+                "RecordingListener",
+                "TalkV1RoomModifiedListener"
             ]
         },
         "systemMessages": {
             "RoomCreatedEvent": "conversation_created",
             "fileRoomUserAdded": "user_added",
             "actorFromUserSession": true
+        },
+        "filesListener": {
+            "handler": "beforeUserJoinedRoomEvent",
+            "steps": [
+                "preventUsersWithoutAccessToTheFileFromJoining",
+                "addUserAsPersistentParticipant",
+                "setCancelJoin"
+            ]
         },
         "join": {
             "order": [
@@ -92,12 +113,9 @@
                 "UserJoinedRoomEvent"
             ],
             "cancelRemovesUser": true,
-            "filesListenerFileRoomsOnly": true,
-            "filesListenerDeniesWithoutNode": true,
-            "filesListenerAddsWithoutType": true,
-            "filesListenerSkipsAttendees": true,
             "addUsersDefaultType": "Participant::USER",
             "addUsersLastRead": "room last message",
+            "sessionNotInCall": true,
             "invitationSkipsFileRooms": true,
             "activitySkipsSelf": true,
             "joinedMarksRead": [
@@ -107,7 +125,58 @@
         },
         "leave": {
             "deletesSession": true,
-            "removesOnlySelfJoined": true
+            "removesOnlySelfJoined": true,
+            "otherwiseResetsCall": [
+                "noCall",
+                "activeCallSessions",
+                "resetActiveSince"
+            ],
+            "activeCallSession": "in_call other than FLAG_DISCONNECTED, last_ping within Session::SESSION_TIMEOUT",
+            "callReset": [
+                "BeforeCallEndedEvent",
+                "update",
+                "lostRace",
+                "CallEndedEvent"
+            ],
+            "callResetClears": [
+                "active_since",
+                "call_flag",
+                "call_permissions"
+            ],
+            "callEnded": {
+                "systemMessage": "call_ended",
+                "activity": "call"
+            }
+        },
+        "listenerEffects": {
+            "signaling": {
+                "AttendeesAddedEvent": {
+                    "internal": null,
+                    "external": "notifyAttendeesAdded"
+                },
+                "UserJoinedRoomEvent": {
+                    "internal": "refreshParticipantList",
+                    "external": null
+                },
+                "BeforeSessionLeftRoomEvent": {
+                    "internal": "refreshParticipantList",
+                    "external": null
+                },
+                "SessionLeftRoomEvent": {
+                    "internal": null,
+                    "external": "notifySessionLeftRoom"
+                }
+            },
+            "AttendeesAddedEvent": {
+                "ReferenceInvalidationListener": "invalidateCache",
+                "ResourceListener": "invalidateAccessCacheForResource"
+            },
+            "PublicShareAuthListener": "video verification rooms only",
+            "CallEndedEvent": {
+                "RecordingListener": "stops a running recording",
+                "TalkV1RoomModifiedListener": "notifies federated attendees; a failed delivery removes that attendee"
+            },
+            "classifiedSkipsObjectRooms": null
         }
     },
     "25.0.6": {
@@ -134,22 +203,6 @@
             "$fileId"
         ],
         "conversationName": "rtrim(mb_substr(ltrim($objectName), 0, 64))",
-        "lookup": {
-            "table": "talk_rooms",
-            "order": "r.id ASC",
-            "writes": false,
-            "missing": [
-                "no row",
-                "null token"
-            ]
-        },
-        "accessibleNodeFilesOnly": true,
-        "constants": {
-            "Room::TYPE_PUBLIC": 3,
-            "Room::OBJECT_TYPE_FILE": "file",
-            "Participant::USER": 3,
-            "Participant::USER_SELF_JOINED": 5
-        },
         "creation": {
             "publicNeedsPasswordWhenForced": true,
             "notListableWithoutPassword": true,
@@ -160,6 +213,30 @@
                 "execute",
                 "RoomCreatedEvent"
             ]
+        },
+        "lookup": {
+            "table": "talk_rooms",
+            "order": "r.id ASC",
+            "writes": false,
+            "missing": [
+                "no row",
+                "null token"
+            ]
+        },
+        "util": {
+            "methods": {
+                "getUsersWithAccessFile": "string $fileId, string $userId",
+                "canGuestsAccessFile": "string $fileId",
+                "getAnyNodeOfFileAccessibleByUser": "string $fileId, string $userId"
+            },
+            "accessibleNodeFilesOnly": true
+        },
+        "constants": {
+            "Room::TYPE_PUBLIC": 3,
+            "Room::OBJECT_TYPE_FILE": "file",
+            "Participant::USER": 3,
+            "Participant::USER_SELF_JOINED": 5,
+            "Participant::FLAG_DISCONNECTED": 0
         },
         "listeners": {
             "RoomCreatedEvent": [
@@ -187,12 +264,26 @@
             "SessionLeftRoomEvent": [
                 "SignalingListener",
                 "PublicShareAuthListener"
+            ],
+            "CallEndedEvent": [
+                "ActivityListener",
+                "ClassifiedRoomAutoDeleteListener",
+                "RecordingListener",
+                "TalkV1RoomModifiedListener"
             ]
         },
         "systemMessages": {
             "RoomCreatedEvent": "conversation_created",
             "fileRoomUserAdded": "user_added",
             "actorFromUserSession": true
+        },
+        "filesListener": {
+            "handler": "beforeUserJoinedRoomEvent",
+            "steps": [
+                "preventUsersWithoutAccessToTheFileFromJoining",
+                "addUserAsPersistentParticipant",
+                "setCancelJoin"
+            ]
         },
         "join": {
             "order": [
@@ -203,12 +294,9 @@
                 "UserJoinedRoomEvent"
             ],
             "cancelRemovesUser": true,
-            "filesListenerFileRoomsOnly": true,
-            "filesListenerDeniesWithoutNode": true,
-            "filesListenerAddsWithoutType": true,
-            "filesListenerSkipsAttendees": true,
             "addUsersDefaultType": "Participant::USER",
             "addUsersLastRead": "room last message",
+            "sessionNotInCall": true,
             "invitationSkipsFileRooms": true,
             "activitySkipsSelf": true,
             "joinedMarksRead": [
@@ -218,7 +306,58 @@
         },
         "leave": {
             "deletesSession": true,
-            "removesOnlySelfJoined": true
+            "removesOnlySelfJoined": true,
+            "otherwiseResetsCall": [
+                "noCall",
+                "activeCallSessions",
+                "resetActiveSince"
+            ],
+            "activeCallSession": "in_call other than FLAG_DISCONNECTED, last_ping within Session::SESSION_TIMEOUT",
+            "callReset": [
+                "BeforeCallEndedEvent",
+                "update",
+                "lostRace",
+                "CallEndedEvent"
+            ],
+            "callResetClears": [
+                "active_since",
+                "call_flag",
+                "call_permissions"
+            ],
+            "callEnded": {
+                "systemMessage": "call_ended",
+                "activity": "call"
+            }
+        },
+        "listenerEffects": {
+            "signaling": {
+                "AttendeesAddedEvent": {
+                    "internal": null,
+                    "external": "notifyAttendeesAdded"
+                },
+                "UserJoinedRoomEvent": {
+                    "internal": "refreshParticipantList",
+                    "external": null
+                },
+                "BeforeSessionLeftRoomEvent": {
+                    "internal": "refreshParticipantList",
+                    "external": null
+                },
+                "SessionLeftRoomEvent": {
+                    "internal": null,
+                    "external": "notifySessionLeftRoom"
+                }
+            },
+            "AttendeesAddedEvent": {
+                "ReferenceInvalidationListener": "invalidateCache",
+                "ResourceListener": "invalidateAccessCacheForResource"
+            },
+            "PublicShareAuthListener": "video verification rooms only",
+            "CallEndedEvent": {
+                "RecordingListener": "stops a running recording",
+                "TalkV1RoomModifiedListener": "notifies federated attendees; a failed delivery removes that attendee"
+            },
+            "classifiedSkipsObjectRooms": true
         }
     }
 }

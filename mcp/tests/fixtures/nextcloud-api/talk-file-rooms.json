@@ -1,0 +1,224 @@
+{
+    "24.0.6": {
+        "url": "https://github.com/nextcloud-releases/spreed/releases/download/v24.0.6/spreed-v24.0.6.tar.gz",
+        "sha256": "4a8d5cf52ed42223ea9937860f70c2e9dca1df8bfd5f75b871ae7569d2106110",
+        "fileRoute": {
+            "verb": "GET",
+            "url": "/api/{apiVersion}/file/{fileId}",
+            "method": "getRoomByFileId",
+            "createsWhenMissing": true
+        },
+        "filesSwitch": {
+            "key": "conversations_files",
+            "default": true,
+            "reader": "IConfig::getAppValue"
+        },
+        "routeChecksAccessibleNode": true,
+        "routeSharedPrecondition": true,
+        "createArguments": [
+            "Room::TYPE_PUBLIC",
+            "$name",
+            "null",
+            "Room::OBJECT_TYPE_FILE",
+            "$fileId"
+        ],
+        "conversationName": "rtrim(mb_substr(ltrim($objectName), 0, 64))",
+        "lookup": {
+            "table": "talk_rooms",
+            "order": "r.id ASC",
+            "writes": false,
+            "missing": [
+                "no row",
+                "null token"
+            ]
+        },
+        "accessibleNodeFilesOnly": true,
+        "constants": {
+            "Room::TYPE_PUBLIC": 3,
+            "Room::OBJECT_TYPE_FILE": "file",
+            "Participant::USER": 3,
+            "Participant::USER_SELF_JOINED": 5
+        },
+        "creation": {
+            "publicNeedsPasswordWhenForced": true,
+            "notListableWithoutPassword": true,
+            "fileObjectTypeAllowed": true,
+            "ownerOnly": true,
+            "insertsRoomThenDispatches": [
+                "insert",
+                "execute",
+                "RoomCreatedEvent"
+            ]
+        },
+        "listeners": {
+            "RoomCreatedEvent": [
+                "SystemMessageListener"
+            ],
+            "BeforeUserJoinedRoomEvent": [
+                "FilesListener",
+                "PublicShareAuthListener"
+            ],
+            "AttendeesAddedEvent": [
+                "ActivityListener",
+                "SystemMessageListener",
+                "ReferenceInvalidationListener",
+                "ResourceListener",
+                "NotificationListener",
+                "SignalingListener"
+            ],
+            "UserJoinedRoomEvent": [
+                "NotificationListener",
+                "SignalingListener"
+            ],
+            "BeforeSessionLeftRoomEvent": [
+                "SignalingListener"
+            ],
+            "SessionLeftRoomEvent": [
+                "SignalingListener",
+                "PublicShareAuthListener"
+            ]
+        },
+        "systemMessages": {
+            "RoomCreatedEvent": "conversation_created",
+            "fileRoomUserAdded": "user_added",
+            "actorFromUserSession": true
+        },
+        "join": {
+            "order": [
+                "BeforeUserJoinedRoomEvent",
+                "cancel",
+                "findAttendee",
+                "createSession",
+                "UserJoinedRoomEvent"
+            ],
+            "cancelRemovesUser": true,
+            "filesListenerFileRoomsOnly": true,
+            "filesListenerDeniesWithoutNode": true,
+            "filesListenerAddsWithoutType": true,
+            "filesListenerSkipsAttendees": true,
+            "addUsersDefaultType": "Participant::USER",
+            "addUsersLastRead": "room last message",
+            "invitationSkipsFileRooms": true,
+            "activitySkipsSelf": true,
+            "joinedMarksRead": [
+                "markInvitationRead",
+                "markReactionNotificationsRead"
+            ]
+        },
+        "leave": {
+            "deletesSession": true,
+            "removesOnlySelfJoined": true
+        }
+    },
+    "25.0.6": {
+        "url": "https://github.com/nextcloud-releases/spreed/releases/download/v25.0.6/spreed-v25.0.6.tar.gz",
+        "sha256": "2b3e3eae42d9bf8ba8da2ab244d16347a3cfacbb8bff346bd99cf32cd6f9c65e",
+        "fileRoute": {
+            "verb": "GET",
+            "url": "/api/{apiVersion}/file/{fileId}",
+            "method": "getRoomByFileId",
+            "createsWhenMissing": true
+        },
+        "filesSwitch": {
+            "key": "conversations_files",
+            "default": true,
+            "reader": "IAppConfig::getAppValueBool"
+        },
+        "routeChecksAccessibleNode": true,
+        "routeSharedPrecondition": true,
+        "createArguments": [
+            "Room::TYPE_PUBLIC",
+            "$name",
+            "null",
+            "Room::OBJECT_TYPE_FILE",
+            "$fileId"
+        ],
+        "conversationName": "rtrim(mb_substr(ltrim($objectName), 0, 64))",
+        "lookup": {
+            "table": "talk_rooms",
+            "order": "r.id ASC",
+            "writes": false,
+            "missing": [
+                "no row",
+                "null token"
+            ]
+        },
+        "accessibleNodeFilesOnly": true,
+        "constants": {
+            "Room::TYPE_PUBLIC": 3,
+            "Room::OBJECT_TYPE_FILE": "file",
+            "Participant::USER": 3,
+            "Participant::USER_SELF_JOINED": 5
+        },
+        "creation": {
+            "publicNeedsPasswordWhenForced": true,
+            "notListableWithoutPassword": true,
+            "fileObjectTypeAllowed": true,
+            "ownerOnly": true,
+            "insertsRoomThenDispatches": [
+                "insert",
+                "execute",
+                "RoomCreatedEvent"
+            ]
+        },
+        "listeners": {
+            "RoomCreatedEvent": [
+                "SystemMessageListener"
+            ],
+            "BeforeUserJoinedRoomEvent": [
+                "FilesListener",
+                "PublicShareAuthListener"
+            ],
+            "AttendeesAddedEvent": [
+                "ActivityListener",
+                "SystemMessageListener",
+                "ReferenceInvalidationListener",
+                "ResourceListener",
+                "NotificationListener",
+                "SignalingListener"
+            ],
+            "UserJoinedRoomEvent": [
+                "NotificationListener",
+                "SignalingListener"
+            ],
+            "BeforeSessionLeftRoomEvent": [
+                "SignalingListener"
+            ],
+            "SessionLeftRoomEvent": [
+                "SignalingListener",
+                "PublicShareAuthListener"
+            ]
+        },
+        "systemMessages": {
+            "RoomCreatedEvent": "conversation_created",
+            "fileRoomUserAdded": "user_added",
+            "actorFromUserSession": true
+        },
+        "join": {
+            "order": [
+                "BeforeUserJoinedRoomEvent",
+                "cancel",
+                "findAttendee",
+                "createSession",
+                "UserJoinedRoomEvent"
+            ],
+            "cancelRemovesUser": true,
+            "filesListenerFileRoomsOnly": true,
+            "filesListenerDeniesWithoutNode": true,
+            "filesListenerAddsWithoutType": true,
+            "filesListenerSkipsAttendees": true,
+            "addUsersDefaultType": "Participant::USER",
+            "addUsersLastRead": "room last message",
+            "invitationSkipsFileRooms": true,
+            "activitySkipsSelf": true,
+            "joinedMarksRead": [
+                "markInvitationRead",
+                "markReactionNotificationsRead"
+            ]
+        },
+        "leave": {
+            "deletesSession": true,
+            "removesOnlySelfJoined": true
+        }
+    }
+}

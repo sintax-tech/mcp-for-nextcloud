@@ -11,7 +11,6 @@ use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Platform\Compat\AppEnablement;
 use OCA\Mcp\Tests\Integration\Fixtures;
 use OCA\Mcp\Tests\Integration\IntegrationTestCase;
-use OCA\Mcp\Tests\Integration\Support\LoginFactory;
 use OCA\Mcp\Tests\Integration\Support\McpClient;
 use OCA\Mcp\Tests\Integration\Support\PolicyCellSnapshot;
 use OCA\Mcp\Tests\Integration\Support\ToolReply;
@@ -19,24 +18,22 @@ use OCP\App\IAppManager;
 use OCP\Files\File;
 use OCP\Files\Folder;
 use OCP\Files\IRootFolder;
-use OCP\Files\Node;
 use OCP\Server;
-use OCP\Share\IManager as IShareManager;
-use OCP\Share\IShare;
 
 /**
  * talk_read_messages and talk_reply in the conversation of a file, over the real Talk of the cell (24.0.6 on
  * Nextcloud 34, 25.0.6 on 35): Alice in the room of her own file, Bob through a file share and through a shared
- * folder. Reading leaves the whole state as it was (net invariance, FileConversationState); a confirmed reply posts
- * the exact message once, authored by the caller, and its plan names the file. A revoked share closes the chat by
- * token, and a path of another file is refused for the same token, both without any message.
+ * folder. The actor starts with an old session in the file room and a pending notification of it. Reading and the
+ * plan of a reply leave the actor's whole state as it was (net invariance, FileConversationState); the confirmed reply
+ * posts the exact message once, authored by the actor, with exactly the one mention notification Talk itself sends and
+ * no Talk activity. After a valid plan, a revoked share, a withdrawn files.read and a swapped path or token each refuse
+ * the confirmed call without any message.
  */
 final class FileConversationChatTest extends IntegrationTestCase {
+	use FileChatScene;
+
 	/** Raw policy cells the run changes, written back afterwards. */
 	private ?PolicyCellSnapshot $policy = null;
-
-	/** @var list<IShare> shares made by the run that are still in place */
-	private array $shares = [];
 
 	/** Folder of Alice holding the run's files. */
 	private Folder $folder;
@@ -67,9 +64,7 @@ final class FileConversationChatTest extends IntegrationTestCase {
 			$this->policy?->restore();
 		} finally {
 			try {
-				foreach ($this->shares as $share) {
-					Server::get(IShareManager::class)->deleteShare($share);
-				}
+				$this->removeShares();
 			} finally {
 				parent::tearDown();
 			}
@@ -79,114 +74,138 @@ final class FileConversationChatTest extends IntegrationTestCase {
 	/** @return void Alice reads and answers in the room of her own file */
 	public function testTheOwnerReadsAndAnswersInTheRoomOfHerFile(): void {
 		$file = $this->folder->newFile('own.md', 'own');
-		$token = $this->fileRoom($file, Fixtures::ALICE);
-		$this->readAndAnswer($this->client(Fixtures::ALICE), Fixtures::ALICE, $token, $file, '/' . $this->folder->getName() . '/own.md');
+		$this->share($file);
+		$this->readAndAnswer(Fixtures::ALICE, Fixtures::BOB, $file, '/' . $this->folder->getName() . '/own.md');
 	}
 
 	/** @return void Bob reads and answers in the room of a file shared with him */
 	public function testAReceivedShareReadsAndAnswers(): void {
 		$file = $this->folder->newFile('shared.md', 'shared');
 		$this->share($file);
-		$token = $this->fileRoom($file, Fixtures::BOB);
-		$this->readAndAnswer($this->client(Fixtures::BOB), Fixtures::BOB, $token, $file, '/shared.md');
+		$this->readAndAnswer(Fixtures::BOB, Fixtures::ALICE, $file, '/shared.md');
 	}
 
 	/** @return void Bob reads and answers in the room of a file inside a folder shared with him */
 	public function testASharedFolderReadsAndAnswers(): void {
 		$file = $this->folder->newFile('inside.md', 'inside');
 		$this->share($this->folder);
-		$token = $this->fileRoom($file, Fixtures::BOB);
-		$this->readAndAnswer($this->client(Fixtures::BOB), Fixtures::BOB, $token, $file, '/' . $this->folder->getName() . '/inside.md');
+		$this->readAndAnswer(Fixtures::BOB, Fixtures::ALICE, $file, '/' . $this->folder->getName() . '/inside.md');
 	}
 
-	/** @return void once the share is revoked, the same token is refused for reading and answering, and nothing is posted */
-	public function testARevokedShareClosesTheChat(): void {
+	/** @return void after a valid plan, revoking the share refuses the confirmed reply and the read, without any message */
+	public function testARevokedShareRefusesTheConfirmedReply(): void {
 		$file = $this->folder->newFile('revoked.md', 'revoked');
 		$share = $this->share($file);
-		$token = $this->fileRoom($file, Fixtures::BOB);
-		$bob = $this->client(Fixtures::BOB);
-		$this->assertTrue($bob->tool('talk_read_messages', ['conversation_token' => $token])->ok());
-		Server::get(IShareManager::class)->deleteShare($share);
-		$this->shares = [];
+		$token = $this->fileRoom($file, [Fixtures::BOB])->getToken();
+		$arguments = ['conversation_token' => $token, 'path' => '/revoked.md', 'message' => 'after the revocation'];
+		$this->assertPlanned($this->client(Fixtures::BOB), $arguments);
 
-		$this->assertRefused($bob->tool('talk_read_messages', ['conversation_token' => $token]), $token);
-		$before = $this->messages($token);
-		$this->assertRefused($bob->write('talk_reply', ['conversation_token' => $token, 'message' => 'after the revocation']), $token);
-		$this->assertSame($before, $this->messages($token));
+		$this->revoke($share);
+
+		$this->assertRefusedWithoutMessage([$token], fn (): array => [
+			$this->client(Fixtures::BOB)->write('talk_reply', $arguments),
+			$this->client(Fixtures::BOB)->tool('talk_read_messages', ['conversation_token' => $token]),
+		]);
 	}
 
-	/** @return void a path of another file is refused for the token of this file's room, on the plan and on the call */
-	public function testAPathOfAnotherFileIsRefused(): void {
-		$file = $this->folder->newFile('first.md', 'first');
-		$other = $this->folder->newFile('second.md', 'second');
+	/** @return void after a valid plan, withdrawing files.read refuses the confirmed reply without any message */
+	public function testAWithdrawnFilesGrantRefusesTheConfirmedReply(): void {
+		$file = $this->folder->newFile('grant.md', 'grant');
 		$this->share($file);
-		$this->share($other);
-		$token = $this->fileRoom($file, Fixtures::BOB);
-		$bob = $this->client(Fixtures::BOB);
-		$before = $this->messages($token);
+		$token = $this->fileRoom($file, [Fixtures::BOB])->getToken();
+		$arguments = ['conversation_token' => $token, 'path' => '/grant.md', 'message' => 'after the grant'];
+		$this->assertPlanned($this->client(Fixtures::BOB), $arguments);
 
-		$arguments = ['conversation_token' => $token, 'path' => '/second.md'];
-		$this->assertRefused($bob->tool('talk_read_messages', $arguments), $token);
-		$this->assertRefused($bob->tool('talk_reply', $arguments + ['message' => 'wrong file']), $token);
-		$this->assertRefused($bob->write('talk_reply', $arguments + ['message' => 'wrong file']), $token);
-		$this->assertSame($before, $this->messages($token));
+		Server::get(GrantPolicy::class)->setGrant(Fixtures::BOB, 'files', 'read', false);
+
+		$this->assertRefusedWithoutMessage([$token], fn (): array => [$this->client(Fixtures::BOB)->write('talk_reply', $arguments)]);
+	}
+
+	/** @return void after a valid plan, another file's path or another file room's token refuses, on both rooms */
+	public function testASwappedPathOrTokenRefusesTheConfirmedReply(): void {
+		$first = $this->folder->newFile('first.md', 'first');
+		$second = $this->folder->newFile('second.md', 'second');
+		$this->share($first);
+		$this->share($second);
+		$a = $this->fileRoom($first, [Fixtures::BOB])->getToken();
+		$b = $this->fileRoom($second, [Fixtures::BOB])->getToken();
+		$arguments = ['conversation_token' => $a, 'path' => '/first.md', 'message' => 'meant for the first file'];
+		$this->assertPlanned($this->client(Fixtures::BOB), $arguments);
+
+		$this->assertRefusedWithoutMessage([$a, $b], fn (): array => [
+			$this->client(Fixtures::BOB)->write('talk_reply', ['path' => '/second.md'] + $arguments),
+			$this->client(Fixtures::BOB)->write('talk_reply', ['conversation_token' => $b] + $arguments),
+			$this->client(Fixtures::BOB)->tool('talk_read_messages', ['conversation_token' => $a, 'path' => '/second.md']),
+		]);
 	}
 
 	/**
-	 * Reads with path without changing anything, then plans and confirms one reply.
+	 * The actor, with an old session in the file room and a pending notification of it, reads with path and plans a
+	 * reply without changing anything, then confirms it: the exact message once, authored by the actor, with one
+	 * mention notification for the other attendee and no Talk activity.
 	 *
-	 * @param McpClient $client the caller
-	 * @param string $uid the caller's account
-	 * @param string $token the file room
+	 * @param string $actor the caller
+	 * @param string $other the other attendee, mentioned by the reply
 	 * @param File $file the file
-	 * @param string $path the file in the caller's tree
+	 * @param string $path the file in the actor's tree
 	 * @return void
 	 */
-	private function readAndAnswer(McpClient $client, string $uid, string $token, File $file, string $path): void {
-		$state = new FileConversationState($this->official());
+	private function readAndAnswer(string $actor, string $other, File $file, string $path): void {
+		$room = $this->fileRoom($file, [$actor, $other]);
+		$token = $room->getToken();
+		$this->oldSession($room, $actor);
+		$this->pendingNotification($token, $actor);
+		$client = $this->client($actor);
+		$state = new FileConversationState($this->official(), $actor);
+		$message = 'mcp-tk2 ' . bin2hex(random_bytes(4)) . ' @"' . $other . '"';
+		$arguments = ['conversation_token' => $token, 'path' => $path, 'message' => $message];
+
 		$before = $state->read((int)$file->getId(), $token);
 		$read = $client->tool('talk_read_messages', ['conversation_token' => $token, 'path' => $path]);
-		$this->assertSame($before, $state->read((int)$file->getId(), $token));
+		$plan = $this->assertPlanned($client, $arguments);
+		$this->assertSame($before, $state->read((int)$file->getId(), $token), 'reading and planning change nothing of the actor');
 		$this->assertTrue($read->ok(), $read->describe());
 		$this->assertIsArray($read->json()['messages'] ?? null, $read->describe());
-
-		$message = 'mcp-tk2 ' . bin2hex(random_bytes(4));
-		$arguments = ['conversation_token' => $token, 'path' => $path, 'message' => $message];
-		$plan = $client->tool('talk_reply', $arguments);
 		$this->assertSame($path, $plan->structured()['conversation']['file']['path'] ?? null, $plan->describe());
-		$this->assertSame([], $this->posted($token, $message), 'the plan posts nothing');
+
+		$mentions = count($this->notificationsOf($other, $token, 'mention'));
+		$activity = $this->spreedActivity();
 		$sent = $client->write('talk_reply', $arguments);
 		$this->assertTrue($sent->ok(), $sent->describe());
-		$this->assertSame([$uid], $this->posted($token, $message), 'the message is posted once, by the caller');
+		$this->assertSame([$actor], $this->posted($token, $message), 'the message is posted once, by the actor');
+		if ((new FileConversationState($this->official(), $other))->notifications() !== null) {
+			$this->assertCount($mentions + 1, $this->notificationsOf($other, $token, 'mention'), 'one mention notification, as Talk sends it');
+		}
+		$this->assertSame($activity, $this->spreedActivity(), 'no Talk activity for a chat message');
 	}
 
 	/**
-	 * @param Node $node file or folder of Alice to share with Bob, read only
-	 * @return IShare the share
+	 * @param McpClient $client the caller
+	 * @param array<string, mixed> $arguments a reply
+	 * @return ToolReply its plan, which posts nothing
 	 */
-	private function share(Node $node): IShare {
-		$shares = Server::get(IShareManager::class);
-		$share = $shares->newShare();
-		$share->setNode($node)->setShareType(IShare::TYPE_USER)->setSharedWith(Fixtures::BOB)->setSharedBy(Fixtures::ALICE)
-			->setPermissions(\OCP\Constants::PERMISSION_READ);
-		return $this->shares[] = $shares->createShare($share);
+	private function assertPlanned(McpClient $client, array $arguments): ToolReply {
+		$before = $this->messages($arguments['conversation_token']);
+		$plan = $client->tool('talk_reply', $arguments);
+		$this->assertTrue($plan->structured()['requiresConfirmation'] ?? false, $plan->describe());
+		$this->assertSame($before, $this->messages($arguments['conversation_token']), 'the plan posts nothing');
+		return $plan;
 	}
 
 	/**
-	 * The file room as Talk's Files integration creates it, with the caller as an attendee.
-	 *
-	 * @param File $file the file
-	 * @param string $uid the attendee
-	 * @return string the room token
+	 * @param list<string> $tokens rooms that must keep every message
+	 * @param callable(): list<ToolReply> $calls the refused calls
+	 * @return void each call answers like a missing conversation, names no room and posts nothing
 	 */
-	private function fileRoom(File $file, string $uid): string {
-		$room = Server::get(\OCA\Talk\Service\RoomService::class)->createConversation(
-			\OCA\Talk\Room::TYPE_PUBLIC, $file->getName(), null, \OCA\Talk\Room::OBJECT_TYPE_FILE, (string)$file->getId(),
-		);
-		Server::get(\OCA\Talk\Service\ParticipantService::class)->addUsers($room, [[
-			'actorType' => \OCA\Talk\Model\Attendee::ACTOR_USERS, 'actorId' => $uid, 'displayName' => $uid,
-		]]);
-		return $room->getToken();
+	private function assertRefusedWithoutMessage(array $tokens, callable $calls): void {
+		$before = array_map(fn (string $token): array => $this->messages($token), $tokens);
+		foreach ($calls() as $reply) {
+			$this->assertStringContainsString('conversation not found or not accessible', $reply->raw, $reply->describe());
+			foreach ($tokens as $token) {
+				$this->assertStringNotContainsString($token, $reply->raw);
+			}
+		}
+		$this->assertSame($before, array_map(fn (string $token): array => $this->messages($token), $tokens));
 	}
 
 	/**
@@ -203,39 +222,19 @@ final class FileConversationChatTest extends IntegrationTestCase {
 	 * @return list<array<string, string|null>> every chat message of the room, whole, by id
 	 */
 	private function messages(string $token): array {
-		$room = $this->official()->getQueryBuilder();
-		$room->select('id')->from('talk_rooms')->where($room->expr()->eq('token', $room->createNamedParameter($token)));
-		$result = $room->executeQuery();
-		$id = (string)$result->fetchOne();
-		$result->closeCursor();
-		$query = $this->official()->getQueryBuilder();
-		$query->select('*')->from('comments')
-			->where($query->expr()->eq('object_type', $query->createNamedParameter('chat')))
-			->andWhere($query->expr()->eq('object_id', $query->createNamedParameter($id)))->orderBy('id');
-		$result = $query->executeQuery();
-		$rows = [];
-		while (($row = $result->fetch()) !== false) {
-			$rows[] = array_map(static fn ($value): ?string => $value === null ? null : (string)$value, $row);
+		return (new FileConversationState($this->official(), Fixtures::BOB))->read(0, $token)['messages'];
+	}
+
+	/** @return int|null Talk rows of the activity app, or null without it */
+	private function spreedActivity(): ?int {
+		if (!$this->official()->tableExists('activity')) {
+			return null;
 		}
+		$query = $this->official()->getQueryBuilder();
+		$query->select($query->func()->count('*', 'n'))->from('activity')->where($query->expr()->eq('app', $query->createNamedParameter('spreed')));
+		$result = $query->executeQuery();
+		$count = (int)$result->fetchOne();
 		$result->closeCursor();
-		return $rows;
-	}
-
-	/**
-	 * @param ToolReply $reply a refused call
-	 * @param string $token the room, which no refusal may name
-	 * @return void the conversation is answered as not found, without the token
-	 */
-	private function assertRefused(ToolReply $reply, string $token): void {
-		$this->assertStringContainsString('conversation not found or not accessible', $reply->raw, $reply->describe());
-		$this->assertStringNotContainsString($token, $reply->raw);
-	}
-
-	/**
-	 * @param string $uid account
-	 * @return McpClient the account over HTTP
-	 */
-	private function client(string $uid): McpClient {
-		return new McpClient(LoginFactory::basic($uid));
+		return $count;
 	}
 }

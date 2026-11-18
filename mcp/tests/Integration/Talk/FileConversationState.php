@@ -7,22 +7,22 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Integration\Talk;
 
-use OCA\Mcp\Tests\Integration\Fixtures;
 use OCP\DB\QueryBuilder\IQueryBuilder;
 use OCP\IDBConnection;
 
 /**
  * Everything a file conversation lookup could change, read whole from the database for a before/after comparison:
  * the number of rooms bound to the file, the room row, every attendee row and every chat message of the room, every
- * Talk session of Bob and every notification of Bob. Rows keep all their columns, values as text, ordered by their
+ * Talk session and every notification of the acting account. Rows keep all their columns, values as text, ordered by their
  * primary key, so a changed last_ping, in_call, read marker or message text shows up even when the counts stay equal.
  * The comparison is net: it proves the state after a call equals the state before, not what happened in between.
  */
 final class FileConversationState {
 	/**
 	 * @param IDBConnection $db the instance's database
+	 * @param string $actor the account whose sessions and notifications are read
 	 */
-	public function __construct(private IDBConnection $db) {
+	public function __construct(private IDBConnection $db, private string $actor) {
 	}
 
 	/**
@@ -31,7 +31,7 @@ final class FileConversationState {
 	 * @return array<string, mixed> the whole state
 	 */
 	public function read(int $fileId, ?string $token): array {
-		$state = ['roomsOfFile' => $this->roomsOfFile($fileId), 'bobSessions' => $this->bobSessions(), 'bobNotifications' => $this->bobNotifications()];
+		$state = ['roomsOfFile' => $this->roomsOfFile($fileId), 'sessions' => $this->sessions(), 'notifications' => $this->notifications()];
 		if ($token !== null) {
 			$room = $this->db->getQueryBuilder();
 			$room->select('*')->from('talk_rooms')->where($room->expr()->eq('token', $room->createNamedParameter($token)));
@@ -66,25 +66,25 @@ final class FileConversationState {
 		return $count;
 	}
 
-	/** @return list<array<string, string|null>> every Talk session of Bob, whole, by session row id */
-	public function bobSessions(): array {
+	/** @return list<array<string, string|null>> every Talk session of the actor, whole, by session row id */
+	public function sessions(): array {
 		$query = $this->db->getQueryBuilder();
 		$query->select('s.*')->from('talk_sessions', 's')
 			->innerJoin('s', 'talk_attendees', 'a', 'a.id = s.attendee_id')
 			->where($query->expr()->eq('a.actor_type', $query->createNamedParameter('users')))
-			->andWhere($query->expr()->eq('a.actor_id', $query->createNamedParameter(Fixtures::BOB)))
+			->andWhere($query->expr()->eq('a.actor_id', $query->createNamedParameter($this->actor)))
 			->orderBy('s.id');
 		return $this->all($query);
 	}
 
-	/** @return list<array<string, string|null>>|null every notification of Bob, whole, by id; null without the notifications app */
-	public function bobNotifications(): ?array {
+	/** @return list<array<string, string|null>>|null every notification of the actor, whole, by id; null without the notifications app */
+	public function notifications(): ?array {
 		if (!$this->db->tableExists('notifications')) {
 			return null;
 		}
 		$query = $this->db->getQueryBuilder();
 		$query->select('*')->from('notifications')
-			->where($query->expr()->eq('user', $query->createNamedParameter(Fixtures::BOB)))->orderBy('notification_id');
+			->where($query->expr()->eq('user', $query->createNamedParameter($this->actor)))->orderBy('notification_id');
 		return $this->all($query);
 	}
 

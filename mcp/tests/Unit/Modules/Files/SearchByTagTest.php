@@ -59,6 +59,8 @@ final class SearchByTagTest extends TestCase {
 	private const EXCLUSION = '3';
 	/** Visible tag whose name differs from "Review" only by case. */
 	private const LOWER = '6';
+	/** Visible tag with a Unicode name. */
+	private const UNICODE = '7';
 
 	/** @var array<string,array{string,bool}> tag ID => name and user visibility */
 	private const TAGS = [
@@ -68,6 +70,7 @@ final class SearchByTagTest extends TestCase {
 		'4' => ['Twin', true],
 		'5' => ['Twin', true],
 		self::LOWER => ['review', true],
+		self::UNICODE => ['Revisão ✓', true],
 	];
 
 	/** @var array<int,array{string,list<string>}> file ID => path below the root and its tag IDs */
@@ -102,6 +105,10 @@ final class SearchByTagTest extends TestCase {
 	private array $searches = [];
 	/** @var list<int> file IDs haveTag was asked about */
 	private array $confirmed = [];
+	/** @var array<int,array{string,list<string>}> files added by one test, like {@see self::FILES} */
+	private array $extraFiles = [];
+	/** @var array<string,int> folder path below the root => folder ID */
+	private array $folders = ['/Docs' => 15];
 
 	/** @return iterable<string,array{bool}> a user and an administrator */
 	public static function callers(): iterable {
@@ -158,6 +165,21 @@ final class SearchByTagTest extends TestCase {
 		[$paths] = $this->walk(['tag' => 'Review', 'folder' => '/Docs', 'limit' => 1]);
 		self::assertSame(['/Docs/inner.txt'], $paths);
 		self::assertSame([['/Docs', 1, 0], ['/Docs', 1, 1]], $this->searches);
+	}
+
+	/**
+	 * A search in a folder with a long ASCII path and a Unicode segment, for a tag with a Unicode name, walks two real
+	 * pages through the argument validator: every cursor the server issues it accepts back.
+	 *
+	 * @return void
+	 */
+	public function testCursorsOfLongAndUnicodePathsRoundTrip(): void {
+		$long = '/' . str_repeat('a', 160) . '/Relatórios — ünïcødé ✓';
+		$this->folders[$long] = 30;
+		$this->extraFiles = [30 => [$long, []], 31 => [$long . '/primeiro ✓.txt', [self::UNICODE]], 32 => [$long . '/segundo ✓.txt', [self::UNICODE]]];
+		[$paths, $pages] = $this->walk(['tag' => 'Revisão ✓', 'folder' => $long, 'limit' => 1]);
+		self::assertSame([$long . '/primeiro ✓.txt', $long . '/segundo ✓.txt'], $paths);
+		self::assertSame(3, $pages, 'two full pages, then the empty one that ends the search');
 	}
 
 	/**
@@ -346,6 +368,11 @@ final class SearchByTagTest extends TestCase {
 		return json_decode($result['content'][0]['text'], true, 512, JSON_THROW_ON_ERROR);
 	}
 
+	/** @return array<int,array{string,list<string>}> every file of the tree, with its tags */
+	private function files(): array {
+		return self::FILES + $this->extraFiles;
+	}
+
 	/**
 	 * @param string $id tag ID
 	 * @return array{string,bool} its current name and user visibility
@@ -386,7 +413,7 @@ final class SearchByTagTest extends TestCase {
 				throw new TagNotFoundException('Tag id(s) not found');
 			}
 			$this->confirmed[] = (int)$ids[0];
-			$have = $type === 'files' && in_array($tagId, self::FILES[(int)$ids[0]][1] ?? [], true);
+			$have = $type === 'files' && in_array($tagId, $this->files()[(int)$ids[0]][1] ?? [], true);
 			if ($this->during !== null) {
 				($this->during)('haveTag');
 			}
@@ -419,13 +446,13 @@ final class SearchByTagTest extends TestCase {
 	 */
 	private function folder(string $relative): Folder {
 		$folder = $this->createMock(Folder::class);
-		$folder->method('getId')->willReturn($relative === '' ? 1 : 15);
+		$folder->method('getId')->willReturn($relative === '' ? 1 : $this->folders[$relative]);
 		$folder->method('getPath')->willReturn('/alice/files' . $relative);
 		$folder->method('getName')->willReturn(basename('/' . $relative));
 		$folder->method('isReadable')->willReturn(true);
 		$folder->method('getRelativePath')->willReturnCallback(static fn (string $path): ?string => str_starts_with($path, '/alice/files/') ? substr($path, 12) : null);
 		$folder->method('get')->willReturnCallback(function (string $path) use ($relative): Node {
-			foreach (self::FILES as $id => [$filePath]) {
+			foreach ($this->files() as $id => [$filePath]) {
 				if ($filePath === $relative . '/' . $path) {
 					return $this->node($id);
 				}
@@ -434,7 +461,7 @@ final class SearchByTagTest extends TestCase {
 		});
 		$folder->method('getById')->willReturnCallback(fn (int $id): array => match (true) {
 			$id === 14 => [$this->node($id), $this->node($id, '/Hidden/aliased.txt')],
-			isset(self::FILES[$id]) => [$this->node($id)],
+			isset($this->files()[$id]) => [$this->node($id)],
 			default => [],
 		});
 		$folder->method('search')->willReturnCallback(fn (ISearchQuery $query): array => $this->search($relative, $query));
@@ -459,13 +486,13 @@ final class SearchByTagTest extends TestCase {
 			($this->during)('search');
 		}
 		$rows = [];
-		foreach (self::FILES as $id => [$path, $tags]) {
+		foreach ($this->files() as $id => [$path, $tags]) {
 			if ($path !== $relative && !str_starts_with($path, $relative . '/')) {
 				continue;
 			}
 			foreach ($tags as $tag) {
 				// The rows are those the native query joined before any change during this call.
-				[$name, $visible] = [self::TAGS[$tag][0], self::TAGS[$tag][1]];
+				[$name, $visible] = self::TAGS[$tag];
 				if (($visible || $this->admin) && $this->satisfies($query->getSearchOperation(), $id, $name)) {
 					$rows[] = $id;
 				}
@@ -505,9 +532,10 @@ final class SearchByTagTest extends TestCase {
 	 * @return Node a file or, for /Docs and /Hidden, a folder
 	 */
 	private function node(int $id, ?string $path = null): Node {
-		$path ??= self::FILES[$id][0];
-		if ($id === 15) {
-			return $this->folder('/Docs');
+		$path ??= $this->files()[$id][0];
+		$folderPath = array_search($id, $this->folders, true);
+		if ($folderPath !== false) {
+			return $this->folder($folderPath);
 		}
 		$node = $this->createMock($id === 99 ? Folder::class : File::class);
 		$node->method('getId')->willReturn($id);

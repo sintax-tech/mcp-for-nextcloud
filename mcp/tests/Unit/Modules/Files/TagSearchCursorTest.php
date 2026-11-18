@@ -31,6 +31,22 @@ final class TagSearchCursorTest extends TestCase {
 	}
 
 	/**
+	 * Every cursor fits the accepted length, whatever the folder path or the names: the search is sealed as a digest,
+	 * so the longest position (both integers at PHP_INT_MAX) with a long ASCII path and a Unicode one stays under it.
+	 *
+	 * @return void
+	 */
+	public function testEveryCursorFitsTheAcceptedLength(): void {
+		$cursors = new TagSearchCursor(new SealingCrypto());
+		foreach (['/' . str_repeat('a', 4000), '/Relatórios — ünïcødé ✓/' . str_repeat('ç', 500), '/'] as $folder) {
+			$cursor = $cursors->issue(str_repeat('u', 64), '9223372036854775807', $folder, PHP_INT_MAX, PHP_INT_MAX);
+			self::assertSame(420, strlen($cursor), 'the documented ceiling: 126 bytes of JSON, 128 padded, in the native form');
+			self::assertLessThanOrEqual(TagSearchCursor::MAX_LENGTH, strlen($cursor));
+			self::assertSame(['offset' => PHP_INT_MAX, 'after' => PHP_INT_MAX], $cursors->read($cursor, str_repeat('u', 64), '9223372036854775807', $folder));
+		}
+	}
+
+	/**
 	 * Nothing of the position, the actor, the tag or the folder can be read from the cursor, also when it was issued
 	 * for a page without results.
 	 *
@@ -43,7 +59,7 @@ final class TagSearchCursorTest extends TestCase {
 			// Only the native shape: hex ciphertext, hex IV, hex HMAC-SHA512 and the version.
 			self::assertMatchesRegularExpression('/^[0-9a-f]+\|[0-9a-f]{32}\|[0-9a-f]{128}\|3$/', $cursor);
 			$ciphertext = (string)hex2bin(explode('|', $cursor)[0]);
-			foreach (['"u":"alice"', '"f":"\\/Docs"', '"o":' . $offset . ',', '"a":' . $after . '}'] as $plain) {
+			foreach (['"s":"', '"o":' . $offset . ',', '"a":' . $after . '}'] as $plain) {
 				self::assertStringNotContainsString($plain, $ciphertext);
 			}
 		}
@@ -101,8 +117,12 @@ final class TagSearchCursorTest extends TestCase {
 	public function testASealedButMalformedPositionIsRefused(): void {
 		$crypto = new SealingCrypto();
 		$cursors = new TagSearchCursor($crypto);
-		foreach ([['o' => -1, 'a' => 0], ['o' => 0, 'a' => '16'], ['o' => 0], ['v' => 2, 'o' => 0, 'a' => 0]] as $position) {
-			$sealed = $crypto->encrypt(json_encode($position + ['v' => 1, 'u' => 'alice', 't' => '1', 'f' => '/Docs'], JSON_THROW_ON_ERROR));
+		// The binding of alice's search for tag 1 in /Docs, as a well-formed cursor carries it.
+		$search = hash('sha256', "mcp.files_search_by_tag.cursor.v1\0" . json_encode(['alice', '1', '/Docs'], JSON_THROW_ON_ERROR));
+		$good = $crypto->encrypt(json_encode(['v' => 1, 's' => $search, 'o' => 3, 'a' => 7], JSON_THROW_ON_ERROR));
+		self::assertSame(['offset' => 3, 'after' => 7], $cursors->read($good, 'alice', '1', '/Docs'), 'the control opens');
+		foreach ([['o' => -1, 'a' => 0], ['o' => 0, 'a' => '16'], ['o' => 0], ['v' => 2, 'o' => 0, 'a' => 0], ['s' => 7, 'o' => 0, 'a' => 0]] as $position) {
+			$sealed = $crypto->encrypt(json_encode($position + ['v' => 1, 's' => $search], JSON_THROW_ON_ERROR));
 			$this->assertRefused($cursors, $sealed, 'alice', '1', '/Docs');
 		}
 	}

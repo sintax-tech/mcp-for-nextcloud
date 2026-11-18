@@ -2298,7 +2298,6 @@ OC.L10N.register(
     "Tags you can see on it after the change: %s." : "Etiquetas que usted verá en él después del cambio: %s.",
     "Nextcloud did not finish the tag change and its tags could not be read back, so it is not known whether the change happened. Check the item before trying again." : "Nextcloud no completó el cambio de etiqueta y no se pudieron volver a leer sus etiquetas, así que no se sabe si el cambio se hizo. Revise el elemento antes de intentarlo de nuevo.",
     "Find the Talk conversation of a file" : "Buscar la conversación de Talk de un archivo",
-    "Recurring series need the calendar.recurrence permission, which is not granted to you." : "Las series recurrentes requieren el permiso calendar.recurrence, que no se le ha concedido.",
     "Give either a frequency or dates for the series, not both: Nextcloud ignores the rule when a series also has extra dates." : "Indique una frecuencia o fechas para la serie, no ambas: Nextcloud ignora la regla cuando una serie también tiene fechas adicionales.",
     "The recurrence needs a frequency or dates." : "La recurrencia necesita una frecuencia o fechas.",
     "Give count or until for the series, not both." : "Indique count o until para la serie, no ambos.",
@@ -2321,6 +2320,13 @@ OC.L10N.register(
     "- Ends: never" : "- Termina: nunca",
     "recurrence" : "recurrencia",
     "recurring series" : "series recurrentes",
-    "Create and change recurring series, together with create or edit; starts off" : "Crear y cambiar series recurrentes, junto con crear o editar; empieza desactivado"
+    "Create and change recurring series, together with create or edit; starts off" : "Crear y cambiar series recurrentes, junto con crear o editar; empieza desactivado",
+    "Nextcloud ignores %1$s with the %2$s frequency, so the series would not match the rule; leave %1$s out or choose another frequency." : "Nextcloud ignora %1$s con la frecuencia %2$s, por lo que la serie no coincidiría con la regla; omita %1$s o elija otra frecuencia.",
+    "With the YEARLY frequency, Nextcloud honors %s only together with byMonth." : "Con la frecuencia YEARLY, Nextcloud solo respeta %s junto con byMonth.",
+    "The start must itself be an occurrence of the rule: its weekday, day and month must be among those the rule lists." : "El inicio debe ser en sí una repetición de la regla: su día de la semana, su día y su mes deben estar entre los que indica la regla.",
+    "Conflicts and availability were checked only for the first %s occurrences of the series." : "Los conflictos y la disponibilidad se comprobaron solo en las primeras %s repeticiones de la serie.",
+    "Conflicts and availability were checked for all %s occurrences of the series." : "Los conflictos y la disponibilidad se comprobaron en las %s repeticiones de la serie.",
+    "Occurrence of %1$s: %2$s" : "Repetición del %1$s: %2$s",
+    "The %1$s argument needs the %2$s permission of this app, which is not granted to you." : "El argumento %1$s requiere el permiso %2$s de esta aplicación, que no se le ha concedido."
     },
 "nplurals=3; plural=n == 1 ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;");

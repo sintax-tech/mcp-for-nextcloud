@@ -2294,7 +2294,8 @@ OC.L10N.register(
     "Replaces the existing file: %1$s bytes, ETag %2$s." : "Ersetzt die vorhandene Datei: %1$s Bytes, ETag %2$s.",
     "A verified copy of the current file is kept in %s before the write." : "Vor dem Schreiben wird eine geprüfte Kopie der aktuellen Datei in %s aufbewahrt.",
     "List visible tags" : "Sichtbare Schlagwörter auflisten",
-    "Tags you can see on it now: %s." : "Schlagwörter, die Sie jetzt daran sehen: %s.",
-    "Tags you can see on it after the change: %s." : "Schlagwörter, die Sie nach der Änderung daran sehen: %s."
+    "Tags you can see on it now: %s." : "Schlagwörter, die du jetzt daran siehst: %s.",
+    "Tags you can see on it after the change: %s." : "Schlagwörter, die du nach der Änderung daran siehst: %s.",
+    "Nextcloud did not finish the tag change and its tags could not be read back, so it is not known whether the change happened. Check the item before trying again." : "Nextcloud hat die Schlagwort-Änderung nicht abgeschlossen und die Schlagwörter konnten nicht erneut gelesen werden, daher ist unklar, ob die Änderung erfolgt ist. Prüfe das Element, bevor du es erneut versuchst."
     },
 "nplurals=2; plural=(n != 1);");

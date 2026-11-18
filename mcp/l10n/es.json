@@ -2294,6 +2294,7 @@
     "A verified copy of the current file is kept in %s before the write." : "Se conserva una copia verificada del archivo actual en %s antes de escribir.",
     "List visible tags" : "Listar etiquetas visibles",
     "Tags you can see on it now: %s." : "Etiquetas que usted ve en él ahora: %s.",
-    "Tags you can see on it after the change: %s." : "Etiquetas que usted verá en él después del cambio: %s."
+    "Tags you can see on it after the change: %s." : "Etiquetas que usted verá en él después del cambio: %s.",
+    "Nextcloud did not finish the tag change and its tags could not be read back, so it is not known whether the change happened. Check the item before trying again." : "Nextcloud no completó el cambio de etiqueta y no se pudieron volver a leer sus etiquetas, así que no se sabe si el cambio se hizo. Revise el elemento antes de intentarlo de nuevo."
 },"pluralForm" : "nplurals=3; plural=n == 1 ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;"
 }

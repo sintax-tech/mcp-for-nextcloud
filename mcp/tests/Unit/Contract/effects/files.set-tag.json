@@ -205,7 +205,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Add or remove a file tag**\n\nNothing to do: **/f42.txt** already has the tag **Contract**.\n\n### Warnings\n\n- The file or its tags changed since the plan. Review this new plan before confirming again.\n\nNothing was changed. Confirm to execute.\n\n*Show this plan to the user, ask whether they want it done, and only then repeat the same call with confirm: true.*\n\n*To confirm, repeat the call with plan_state `<plan_state#2>`.*"
+                                "text": "**Add or remove a file tag**\n\nNothing to do: **/f42.txt** already has the tag **Contract**.\n\n- Tags you can see on it now: **Contract**.\n- Tags you can see on it after the change: **Contract**.\n\n### Warnings\n\n- The file or its tags changed since the plan. Review this new plan before confirming again.\n\nNothing was changed. Confirm to execute.\n\n*Show this plan to the user, ask whether they want it done, and only then repeat the same call with confirm: true.*\n\n*To confirm, repeat the call with plan_state `<plan_state#2>`.*"
                             }
                         ],
                         "structuredContent": {
@@ -369,7 +369,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "{\n    \"changed\": true,\n    \"path\": \"/f45.txt\",\n    \"tag\": {\n        \"id\": \"1\",\n        \"name\": \"Contract\"\n    },\n    \"assigned\": true,\n    \"tags\": [\n        {\n            \"id\": \"1\",\n            \"name\": \"Contract\",\n            \"user_visible\": true,\n            \"user_assignable\": true,\n            \"can_assign\": true\n        }\n    ]\n}"
+                                "text": "{\n    \"changed\": true,\n    \"outcome\": \"changed\",\n    \"path\": \"/f45.txt\",\n    \"tag\": {\n        \"id\": \"1\",\n        \"name\": \"Contract\"\n    },\n    \"assigned\": true,\n    \"tags\": [\n        {\n            \"id\": \"1\",\n            \"name\": \"Contract\",\n            \"user_visible\": true,\n            \"user_assignable\": true,\n            \"can_assign\": true\n        }\n    ]\n}"
                             }
                         ]
                     }
@@ -547,7 +547,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "{\n    \"changed\": true,\n    \"path\": \"/f46.txt\",\n    \"tag\": {\n        \"id\": \"1\",\n        \"name\": \"Contract\"\n    },\n    \"assigned\": true,\n    \"tags\": [\n        {\n            \"id\": \"1\",\n            \"name\": \"Contract\",\n            \"user_visible\": true,\n            \"user_assignable\": true,\n            \"can_assign\": true\n        }\n    ]\n}"
+                                "text": "{\n    \"changed\": true,\n    \"outcome\": \"changed\",\n    \"path\": \"/f46.txt\",\n    \"tag\": {\n        \"id\": \"1\",\n        \"name\": \"Contract\"\n    },\n    \"assigned\": true,\n    \"tags\": [\n        {\n            \"id\": \"1\",\n            \"name\": \"Contract\",\n            \"user_visible\": true,\n            \"user_assignable\": true,\n            \"can_assign\": true\n        }\n    ]\n}"
                             }
                         ]
                     }

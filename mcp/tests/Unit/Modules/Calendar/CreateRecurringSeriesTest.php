@@ -85,6 +85,30 @@ final class CreateRecurringSeriesTest extends CalendarTestCase {
 		self::assertSame(['rule' => 'FREQ=WEEKLY;COUNT=6;BYDAY=MO,WE', 'dates' => [], 'exceptDates' => ['2026-03-23T12:00:00+00:00'], 'ends' => true], $item['recurrence']);
 	}
 
+	/** @return iterable<string, array{bool}> with and without reminders, the two receipt paths of a create */
+	public static function receiptPaths(): iterable {
+		yield 'without alarms' => [false];
+		yield 'with alarms' => [true];
+	}
+
+	/**
+	 * @param bool $alarms whether the create carries reminders, which reads the stored object back through AlarmReceipt
+	 * @return void when the server stores a different repetition than proposed, the receipt reports the stored one
+	 */
+	#[\PHPUnit\Framework\Attributes\DataProvider('receiptPaths')]
+	public function testReceiptReportsTheStoredRepetition(bool $alarms): void {
+		$this->recurrenceGrants = ['recurrence'];
+		$this->dav->rewrite = static fn (string $ics): string => str_replace(
+			['RRULE:FREQ=WEEKLY;COUNT=6;BYDAY=MO,WE', 'EXDATE;TZID=America/Sao_Paulo:20260323T090000'],
+			['RRULE:FREQ=WEEKLY;COUNT=4;BYDAY=MO', "EXDATE;TZID=America/Sao_Paulo:20260330T090000\r\nRDATE;TZID=America/Sao_Paulo:20260410T090000"],
+			$ics,
+		);
+		$arguments = $alarms ? self::WEEKLY : array_diff_key(self::WEEKLY, ['alarms' => true]);
+		$item = self::json($this->call('calendar_create_event', $arguments));
+		self::assertStringContainsString('COUNT=6', $this->dav->calls[0][1][2], 'the proposal itself is unchanged');
+		self::assertSame(['rule' => 'FREQ=WEEKLY;COUNT=4;BYDAY=MO', 'dates' => ['2026-04-10T12:00:00+00:00'], 'exceptDates' => ['2026-03-30T12:00:00+00:00'], 'ends' => true], $item['recurrence']);
+	}
+
 	/**
 	 * @return void the plan of an endless series lists ten occurrences, says more follow and that it never ends, warns
 	 *              that only samples are listed, and renders those lines

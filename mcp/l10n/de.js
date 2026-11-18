@@ -2328,6 +2328,19 @@ OC.L10N.register(
     "Conflicts and availability were checked for all %s occurrences of the series." : "Konflikte und Verfügbarkeit wurden für alle %s Termine der Serie geprüft.",
     "Occurrence of %1$s: %2$s" : "Termin am %1$s: %2$s",
     "The %1$s argument needs the %2$s permission of this app, which is not granted to you." : "Das Argument %1$s erfordert die Berechtigung %2$s dieser App, die Ihnen nicht erteilt wurde.",
-    "Search files by tag" : "Dateien nach Schlagwort suchen"
+    "Search files by tag" : "Dateien nach Schlagwort suchen",
+    "Replying also needs the Mail messages permission, because the reply reads the message it answers. Ask your administrator." : "Antworten braucht zusätzlich die Mail-Berechtigung für Nachrichten, weil die Antwort die beantwortete Nachricht liest. Frag deine Administration.",
+    "This message has no Message-ID a reply can refer to, so it cannot be answered in its thread. Send a new message instead." : "Diese Nachricht hat keine Message-ID, auf die sich eine Antwort beziehen kann, und kann deshalb nicht im Verlauf beantwortet werden. Sende stattdessen eine neue Nachricht.",
+    "The message to answer has an address a reply cannot use. Send a new message with the recipients you choose instead." : "Die zu beantwortende Nachricht hat eine Adresse, die eine Antwort nicht verwenden kann. Sende stattdessen eine neue Nachricht an die Empfänger deiner Wahl.",
+    "The subject of the message to answer cannot be used in a reply; give the subject yourself." : "Der Betreff der zu beantwortenden Nachricht kann in einer Antwort nicht verwendet werden; gib den Betreff selbst an.",
+    "The message to answer has no sender or recipient other than this account; give the recipients in cc or bcc." : "Die zu beantwortende Nachricht hat außer diesem Konto weder Absender noch Empfänger; gib die Empfänger in cc oder bcc an.",
+    "After sending, the Mail app marks the message as answered, and may also mark other copies of it in other folders of this account; it does not say which ones." : "Nach dem Senden markiert die Mail-App die Nachricht als beantwortet und kann auch andere Kopien davon in anderen Ordnern dieses Kontos markieren; welche, sagt sie nicht.",
+    "The reply refers to the message it answers in In-Reply-To and References; References names only that message, not earlier ones of the conversation." : "Die Antwort verweist in In-Reply-To und References auf die beantwortete Nachricht; References nennt nur diese Nachricht, nicht frühere des Verlaufs.",
+    "The original message is not quoted and its attachments are not sent again." : "Die ursprüngliche Nachricht wird nicht zitiert und ihre Anhänge werden nicht erneut gesendet.",
+    "The message to answer, the account, its Sent folder or the recipients changed since the plan; nothing was sent. Check this plan before you confirm." : "Die zu beantwortende Nachricht, das Konto, sein Gesendet-Ordner oder die Empfänger haben sich seit dem Plan geändert; nichts wurde gesendet. Prüfe diesen Plan, bevor du bestätigst.",
+    "Reply to the message %s" : "Antwort auf die Nachricht %s",
+    "Reply to a mail message" : "Auf eine Mail-Nachricht antworten",
+    "Answer a message in its thread from the account that holds it, which cannot be undone, after a plan the user confirms; also needs messages; starts off" : "Eine Nachricht im Verlauf vom Konto aus beantworten, das sie enthält, was nicht rückgängig gemacht werden kann, nach einem Plan, den der Benutzer bestätigt; braucht auch Nachrichten; standardmäßig aus",
+    "Messages, attachments, mailbox changes, saving attachments and replying" : "Nachrichten, Anhänge, Postfachänderungen, Speichern von Anhängen und Antworten"
     },
 "nplurals=2; plural=(n != 1);");

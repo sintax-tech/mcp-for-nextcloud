@@ -148,6 +148,7 @@ final class ToolTitles {
 			'mail_create_draft' => Translator::t('Create a mail draft'),
 			'mail_send_message' => Translator::t('Send a mail message'),
 			'mail_save_attachment' => Translator::t('Save a mail attachment to Files'),
+			'mail_reply_message' => Translator::t('Reply to a mail message'),
 			// Forms
 			'forms_list_forms' => Translator::t('List forms'),
 			'forms_read_form' => Translator::t('Read form'),

@@ -2327,6 +2327,19 @@
     "Conflicts and availability were checked for all %s occurrences of the series." : "Conflitos e disponibilidade foram verificados em todas as %s ocorrências da série.",
     "Occurrence of %1$s: %2$s" : "Ocorrência de %1$s: %2$s",
     "The %1$s argument needs the %2$s permission of this app, which is not granted to you." : "O argumento %1$s exige a permissão %2$s deste app, que não foi concedida a você.",
-    "Search files by tag" : "Buscar arquivos por etiqueta"
+    "Search files by tag" : "Buscar arquivos por etiqueta",
+    "Replying also needs the Mail messages permission, because the reply reads the message it answers. Ask your administrator." : "Responder também exige a permissão de mensagens do Mail, porque a resposta lê a mensagem que responde. Consulte o administrador.",
+    "This message has no Message-ID a reply can refer to, so it cannot be answered in its thread. Send a new message instead." : "Esta mensagem não tem um Message-ID a que uma resposta possa se referir, então não pode ser respondida na conversa. Envie uma mensagem nova.",
+    "The message to answer has an address a reply cannot use. Send a new message with the recipients you choose instead." : "A mensagem a responder tem um endereço que uma resposta não pode usar. Envie uma mensagem nova com os destinatários que você escolher.",
+    "The subject of the message to answer cannot be used in a reply; give the subject yourself." : "O assunto da mensagem a responder não pode ser usado numa resposta; informe o assunto.",
+    "The message to answer has no sender or recipient other than this account; give the recipients in cc or bcc." : "A mensagem a responder não tem remetente nem destinatário além desta conta; informe os destinatários em cc ou bcc.",
+    "After sending, the Mail app marks the message as answered, and may also mark other copies of it in other folders of this account; it does not say which ones." : "Depois do envio, o app Mail marca a mensagem como respondida e pode marcar também outras cópias dela em outras pastas desta conta; ele não informa quais.",
+    "The reply refers to the message it answers in In-Reply-To and References; References names only that message, not earlier ones of the conversation." : "A resposta se refere à mensagem que responde em In-Reply-To e References; References cita só essa mensagem, não as anteriores da conversa.",
+    "The original message is not quoted and its attachments are not sent again." : "A mensagem original não é citada e os anexos dela não são enviados de novo.",
+    "The message to answer, the account, its Sent folder or the recipients changed since the plan; nothing was sent. Check this plan before you confirm." : "A mensagem a responder, a conta, a pasta Enviados ou os destinatários mudaram desde o plano; nada foi enviado. Confira este plano antes de confirmar.",
+    "Reply to the message %s" : "Responder à mensagem %s",
+    "Reply to a mail message" : "Responder a uma mensagem de e-mail",
+    "Answer a message in its thread from the account that holds it, which cannot be undone, after a plan the user confirms; also needs messages; starts off" : "Responder a uma mensagem na conversa, pela conta que a contém, o que não pode ser desfeito, após um plano que o usuário confirma; também exige mensagens; começa desligado",
+    "Messages, attachments, mailbox changes, saving attachments and replying" : "Mensagens, anexos, alterações na caixa, gravação de anexos e respostas"
 },"pluralForm" : "nplurals=3; plural=(n == 0 || n == 1) ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;"
 }

@@ -168,6 +168,11 @@ class ToolRegistry {
 					$audit(RestrictedModule::DENIED);
 					break 2;
 				}
+				// An argument with its own grant is admitted by its presence, before its content is validated.
+				if (($refusal = ArgumentGrants::refusal($this->policy, $definition, $arguments, $userId)) !== null) {
+					$audit(RestrictedModule::DENIED);
+					return ToolResult::error($refusal);
+				}
 				$published = WriteGate::publish($definition);
 				try {
 					$arguments = ArgumentValidator::validate($published['inputSchema'], $arguments);

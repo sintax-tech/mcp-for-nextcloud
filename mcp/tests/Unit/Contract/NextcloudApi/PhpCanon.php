@@ -64,25 +64,34 @@ final class PhpCanon {
 	}
 
 	/**
-	 * The statements of a method body in order, nested ones included: the body is cut at every `;`, `{` and `}`, so a
-	 * condition is one fragment and each statement inside it another.
+	 * The statements of a method body in order, nested ones included, each with the blocks that enclose it: the body is
+	 * cut at every `;`, `{` and `}`, the text before a `{` is the head of a block (a condition, `try`, `else`...) and is
+	 * itself a statement, and every statement carries the heads of the blocks it is inside, outermost first. A statement
+	 * moved into another block, or wrapped by one more, therefore reads differently.
 	 *
 	 * @param string $method a canonical method from {@see self::method()}
-	 * @return list<string> its fragments, canonical
+	 * @return list<array{0: list<string>, 1: string}> each statement as [the enclosing block heads, its canonical text]
 	 */
 	public static function fragments(string $method): array {
 		$tokens = explode(' ', $method);
 		$fragments = [];
+		$blocks = [];
 		$current = [];
 		foreach (array_slice($tokens, (int)array_search('{', $tokens, true) + 1) as $token) {
-			if (in_array($token, [';', '{', '}'], true)) {
-				if ($current !== []) {
-					$fragments[] = implode(' ', $current);
-				}
-				$current = [];
+			if (!in_array($token, [';', '{', '}'], true)) {
+				$current[] = $token;
 				continue;
 			}
-			$current[] = $token;
+			$text = implode(' ', $current);
+			if ($current !== [] || $token === '{') {
+				$fragments[] = [$blocks, $text];
+			}
+			$current = [];
+			if ($token === '{') {
+				$blocks[] = $text;
+			} elseif ($token === '}') {
+				array_pop($blocks);
+			}
 		}
 		return $fragments;
 	}

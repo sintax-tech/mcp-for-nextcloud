@@ -12,10 +12,13 @@ use UnexpectedValueException;
 /**
  * The decisive statements of OutboxController::create() and MailTransmission::sendMessage(), whose other statements
  * change between the pinned releases. Every statement ({@see PhpCanon::fragments()}, nested ones included) that names a
- * protected value is taken in order, and that list must be one accepted list token for token. A statement that sets
- * the Message-ID again, empties the recipients or attachments, or adds, removes or reads a thread header is one more
- * entry and refuses the release; so does reassigning the header container after the thread headers or not handing it
- * to the send, or wrapping the thread headers in a condition of their own.
+ * protected value is taken in order together with the heads of the blocks around it, and that list must be one accepted
+ * list token for token. In every pinned release these statements are in the method's own body, except the two thread
+ * headers, which are in the native `if` of the Message-ID and nowhere else. A statement that sets the Message-ID again,
+ * empties the recipients or attachments, or adds, removes or reads a thread header is one more entry; one moved into a
+ * condition, a loop or a `try` of its own, or a thread block wrapped by one, reads differently. Either refuses the
+ * release, and so does building the header container other than once before the thread headers in the method's body,
+ * or handing it to the send other than once after them there.
  */
 final class MailReplyDecisions {
 	/** create(): the outgoing message, its one Message-ID and the save with the recipients and attachments as received. */
@@ -53,6 +56,7 @@ final class MailReplyDecisions {
 	 */
 	public static function create(string $method): void {
 		$decisive = self::decisive(PhpCanon::fragments($method), array_map('strtolower', self::CREATE_VALUES), '$message =');
+		// In every pinned release the three are statements of the method's own body, outside any block.
 		if ($decisive !== self::CREATE) {
 			throw new UnexpectedValueException('OutboxController::create(): the Message-ID, recipients or attachments are not used as received');
 		}
@@ -67,16 +71,19 @@ final class MailReplyDecisions {
 	public static function send(string $method): string {
 		$fragments = PhpCanon::fragments($method);
 		$decisive = self::decisive($fragments, self::SEND_VALUES, null);
+		$block = array_search([[], self::THREAD_IF], $fragments, true);
 		foreach (self::SEND as $form => $shape) {
-			// The block holds exactly the two headers, with no condition or statement of its own around them.
+			// The native `if` is in the method's body and holds exactly the two headers, with nothing else and no block
+			// of its own inside it; the headers are nowhere else.
 			$whole = self::THREAD_IF . ' { ' . implode(' ; ', $shape['thread']) . ' ; }';
-			if ($decisive !== [self::THREAD_IF, ...$shape['thread']] || substr_count($method, $whole) !== 1) {
+			$expected = [self::THREAD_IF, ...array_map(static fn (string $header): string => self::THREAD_IF . ' { ' . $header, $shape['thread'])];
+			if ($block === false || $decisive !== $expected || substr_count($method, $whole) !== 1) {
 				continue;
 			}
-			$block = array_search(self::THREAD_IF, $fragments, true);
-			$built = array_keys(array_filter($fragments, static fn (string $fragment): bool => str_starts_with($fragment, $shape['container'] . ' = ')));
-			$consumed = array_keys($fragments, $shape['consumed'], true);
-			if (count($built) === 1 && $built[0] < $block && count($consumed) === 1 && $consumed[0] > $block) {
+			$built = array_keys(array_filter($fragments, static fn (array $fragment): bool => str_starts_with($fragment[1], $shape['container'] . ' = ')));
+			$consumed = array_keys(array_filter($fragments, static fn (array $fragment): bool => $fragment[1] === $shape['consumed']));
+			if (count($built) === 1 && $fragments[$built[0]][0] === [] && $built[0] < $block
+				&& count($consumed) === 1 && $fragments[$consumed[0]][0] === [] && $consumed[0] > $block) {
 				return $form;
 			}
 		}
@@ -84,22 +91,22 @@ final class MailReplyDecisions {
 	}
 
 	/**
-	 * @param list<string> $fragments the statements of a method
+	 * @param list<array{0: list<string>, 1: string}> $fragments the statements of a method, with their enclosing block heads
 	 * @param list<string> $values lower-case tokens that make a statement decisive
 	 * @param string|null $assignment a statement start that is decisive too
-	 * @return list<string> the decisive statements, in order
+	 * @return list<string> the decisive statements in order, each preceded by the heads of its blocks (`head { statement`)
 	 */
 	private static function decisive(array $fragments, array $values, ?string $assignment): array {
-		return array_values(array_filter($fragments, static function (string $fragment) use ($values, $assignment): bool {
-			if ($assignment !== null && str_starts_with($fragment, $assignment)) {
-				return true;
+		$decisive = [];
+		foreach ($fragments as [$blocks, $text]) {
+			$named = $assignment !== null && str_starts_with($text, $assignment);
+			foreach (explode(' ', $text) as $token) {
+				$named = $named || in_array(strtolower(trim($token, '\'"')), $values, true);
 			}
-			foreach (explode(' ', $fragment) as $token) {
-				if (in_array(strtolower(trim($token, '\'"')), $values, true)) {
-					return true;
-				}
+			if ($named) {
+				$decisive[] = implode(' { ', [...$blocks, $text]);
 			}
-			return false;
-		}));
+		}
+		return $decisive;
 	}
 }

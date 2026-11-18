@@ -74,6 +74,7 @@ final class CalendarPlanRenderer implements RendersPlans {
 			return null;
 		}
 		$lines[] = Translator::t('- When: %s', [$timing]);
+		array_push($lines, ...RecurrencePlan::lines($plan));
 
 		$location = PlanText::inline($this->text($after['location'] ?? null));
 		if ($location !== '') {

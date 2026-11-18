@@ -25,7 +25,8 @@ use OCP\AppFramework\Utility\ITimeFactory;
 use OCA\Mcp\Mcp\Tools\Schema\SchemaBuilder;
 
 /**
- * calendar_create_event: creates a single, non-recurring event in a writable calendar.
+ * calendar_create_event: creates an event in a writable calendar, or a recurring series when `recurrence` is given
+ * (see {@see RecurringSeries}).
  *
  * The write itself goes through the CalDAV pipeline (CalendarDav), so the event lands exactly as it
  * would if the user had created it in the Calendar app: same ACL, same validation, same trash, same
@@ -44,6 +45,7 @@ final class CreateEventDraft implements \OCA\Mcp\Modules\Calendar\Approval\Calen
 	 * @param AttendeeResolver $attendees internal guest list
 	 * @param Scheduling $scheduling honest report of what was scheduled
 	 * @param ITimeFactory $time clock
+	 * @param RecurringSeries $series the optional repetition and its grant
 	 */
 	public function __construct(
 		private ScopedCalendarAccess $access,
@@ -57,14 +59,15 @@ final class CreateEventDraft implements \OCA\Mcp\Modules\Calendar\Approval\Calen
 		private AttendeeResolver $attendees,
 		private Scheduling $scheduling,
 		private ITimeFactory $time,
+		private RecurringSeries $series,
 	) {}
 
 	/**
-	 * @param array{calendar: string, summary: string, start: string, end: string, allDay?: bool, timeZone?: string, location?: string, description?: string, attendees?: list<string>, send_invitations?: bool, confirm_shared?: bool, alarms?: list<array{minutesBefore:int, description?:string}>} $arguments tool arguments, already validated against the schema
+	 * @param array{calendar: string, summary: string, start: string, end: string, allDay?: bool, timeZone?: string, location?: string, description?: string, attendees?: list<string>, send_invitations?: bool, confirm_shared?: bool, alarms?: list<array{minutesBefore:int, description?:string}>, recurrence?: array<string, mixed>} $arguments tool arguments, already validated against the schema
 	 * @param string $userId authenticated UID
 	 * @return array{content: list<array{type:string, text:string}>} created event item plus etag and scheduling
 	 * @throws CalendarException when the calendar is not visible, not writable, the UID is taken or the pipeline refuses
-	 * @throws CalendarArgumentException on invalid dates, time zone or guest list
+	 * @throws CalendarArgumentException on invalid dates, time zone, guest list or recurrence
 	 */
 	public function execute(array $arguments, string $userId): array {
 		$prepared = $this->prepare($arguments, $userId);
@@ -95,10 +98,12 @@ final class CreateEventDraft implements \OCA\Mcp\Modules\Calendar\Approval\Calen
 			$this->builder->setAttendees($vcalendar->VEVENT, $guests, $organizer['email'], $organizer['displayName']);
 		}
 		\OCA\Mcp\Modules\Calendar\Composing\EventAlarms::apply($vcalendar->VEVENT, $arguments);
+		$this->series->apply($arguments, $userId, $vcalendar, $timing);
 		$notify = (bool)($arguments['send_invitations'] ?? false);
 		return new \OCA\Mcp\Modules\Calendar\Approval\PreparedCalendarWrite($calendar, null, null, $vcalendar, function () use ($calendar, $uid, $uri, $vcalendar, $notify, $userId, $timing, $arguments): array {
 			$map = fn ($written, $row): array => $this->mapper->toItem($written->VEVENT, $timing->start, $timing->end, $calendar, Classification::FULL)
-				+ ['etag' => $row['etag'], 'scheduling' => $this->scheduling->report($notify, $written)];
+				+ ['etag' => $row['etag'], 'scheduling' => $this->scheduling->report($notify, $written)]
+				+ \OCA\Mcp\Modules\Calendar\Presentation\RecurrencePlan::receipt($written->VEVENT);
 			if (array_key_exists('alarms', $arguments)) {
 				return \OCA\Mcp\Modules\Calendar\Writing\AlarmReceipt::dispatch($vcalendar, null, $this->events,
 					fn () => $this->dav->put($userId, $calendar->uri, $uri, $vcalendar->serialize(), $notify),

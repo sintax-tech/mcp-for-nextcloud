@@ -20,7 +20,9 @@ final class GrantCatalog {
 		'deck' => ['read', 'create', 'edit', 'move', 'delete', 'labels'],
 		'contacts' => ['read', 'create', 'edit', 'delete'],
 		'tasks' => ['read', 'create', 'edit', 'delete'],
-		'calendar' => ['read', 'create', 'edit', 'move', 'delete', 'transfer', 'availability'],
+		// 'recurrence' (1.5.0) is one literal operation added to 'create' or 'edit' for recurring series; it starts denied in
+		// every installation, upgrade, group and level, and 'create' or 'edit' alone never makes a series.
+		'calendar' => ['read', 'create', 'edit', 'move', 'delete', 'transfer', 'availability', 'recurrence'],
 		// 'create' is what talk_create_group asks for: opening a conversation invites people, so it is denied by
 		// default like every other operation that is not a read.
 		// Account search; read only, so the model can find who to invite or message.

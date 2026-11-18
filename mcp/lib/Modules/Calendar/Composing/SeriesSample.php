@@ -1,0 +1,96 @@
+<?php
+/*
+ * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+declare(strict_types=1);
+
+namespace OCA\Mcp\Modules\Calendar\Composing;
+
+use DateTimeImmutable;
+use DateTimeZone;
+use OCA\Mcp\Modules\Calendar\Failures\CalendarArgumentException;
+use OCA\Mcp\Modules\Calendar\Failures\CalendarException;
+use OCA\Mcp\Modules\Calendar\Presentation\CalendarMessages;
+use OCA\Mcp\Modules\Calendar\Presentation\RecurrenceMessages;
+use Sabre\VObject\Component\VCalendar;
+use Sabre\VObject\Recur\EventIterator;
+use Sabre\VObject\Recur\MaxInstancesExceededException;
+use Sabre\VObject\Recur\NoInstancesException;
+
+/**
+ * Reads a new series through Sabre's EventIterator, the expansion the server itself uses, before anything is written:
+ * the series must have an occurrence (the server answers 403 to one without), each excluded date must be the start of
+ * an occurrence, and the plan shows only the first occurrences. Sabre's own ceiling (Settings::$maxRecurrences) bounds
+ * every walk; reaching it is a limit refusal, never an endless expansion.
+ */
+final class SeriesSample {
+	/** Occurrences the plan lists. */
+	public const SAMPLES = 10;
+
+	/**
+	 * @param VCalendar $vcalendar the new series, RRULE or RDATE and EXDATE already written
+	 * @param string $uid UID of the series
+	 * @param RecurrenceRule $rule the repetition written on it
+	 * @return void nothing when the series is valid
+	 * @throws CalendarArgumentException when an excluded date misses every occurrence or nothing is left
+	 * @throws CalendarException when checking would exceed Sabre's expansion ceiling
+	 */
+	public function verify(VCalendar $vcalendar, string $uid, RecurrenceRule $rule): void {
+		if ($rule->exceptDates !== []) {
+			$plain = clone $vcalendar;
+			unset($plain->VEVENT->EXDATE);
+			$last = $rule->exceptDates[count($rule->exceptDates) - 1]->getTimestamp();
+			$starts = array_map(static fn (DateTimeImmutable $start): int => $start->getTimestamp(), $this->walk($plain, $uid, null, $last));
+			foreach ($rule->exceptDates as $date) {
+				if (!in_array($date->getTimestamp(), $starts, true)) {
+					throw new CalendarArgumentException(RecurrenceMessages::exceptDateMissed(), 'recurrence.exceptDates', RecurrenceMessages::exceptDateMissed());
+				}
+			}
+		}
+		if ($this->walk($vcalendar, $uid, 1, null) === []) {
+			throw new CalendarArgumentException(RecurrenceMessages::noOccurrence(), 'recurrence', RecurrenceMessages::noOccurrence());
+		}
+	}
+
+	/**
+	 * @param VCalendar $vcalendar the series
+	 * @param string $uid UID of the series
+	 * @return array{starts: list<DateTimeImmutable>, more: bool} the first starts in UTC and whether more follow
+	 * @throws CalendarException when listing would exceed Sabre's expansion ceiling
+	 */
+	public function first(VCalendar $vcalendar, string $uid): array {
+		$starts = $this->walk($vcalendar, $uid, self::SAMPLES + 1, null);
+		return ['starts' => array_slice($starts, 0, self::SAMPLES), 'more' => count($starts) > self::SAMPLES];
+	}
+
+	/**
+	 * @param VCalendar $vcalendar calendar holding the series
+	 * @param string $uid UID of the series
+	 * @param int|null $limit most starts to return, or null for no count limit
+	 * @param int|null $until last timestamp to reach, or null for no time limit
+	 * @return list<DateTimeImmutable> occurrence starts in UTC, in order
+	 * @throws CalendarException when the walk reaches Sabre's expansion ceiling
+	 */
+	private function walk(VCalendar $vcalendar, string $uid, ?int $limit, ?int $until): array {
+		try {
+			$iterator = new EventIterator($vcalendar, $uid, new DateTimeZone('UTC'));
+		} catch (NoInstancesException) {
+			return [];
+		}
+		$starts = [];
+		try {
+			while ($iterator->valid() && ($limit === null || count($starts) < $limit)) {
+				$start = DateTimeImmutable::createFromInterface($iterator->getDtStart());
+				if ($until !== null && $start->getTimestamp() > $until) {
+					break;
+				}
+				$starts[] = $start->setTimezone(new DateTimeZone('UTC'));
+				$iterator->next();
+			}
+		} catch (MaxInstancesExceededException) {
+			throw CalendarException::limit(CalendarMessages::expansionLimit());
+		}
+		return $starts;
+	}
+}

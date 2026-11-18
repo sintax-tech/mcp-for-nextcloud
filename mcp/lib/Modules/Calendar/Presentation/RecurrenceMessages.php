@@ -1,0 +1,124 @@
+<?php
+/*
+ * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+declare(strict_types=1);
+
+namespace OCA\Mcp\Modules\Calendar\Presentation;
+
+use OCA\Mcp\L10n\Translator;
+
+/**
+ * English source texts of recurring series, translated for the user. Tool and property descriptions stay English for
+ * the model and are not translated.
+ */
+final class RecurrenceMessages {
+	/** Description of the `recurrence` property of calendar_create_event. */
+	public const PROPERTY = 'Optional repetition that turns the event into a recurring series; needs the calendar.recurrence permission. Give either frequency (with interval, byDay, byMonthDay, byMonth and at most one of count or until) or dates, never both, because Nextcloud ignores the rule when a series also has extra dates. Dates use the format of start (YYYY-MM-DD for all-day events). Omit it for a single event.';
+	/** Description of `frequency`. */
+	public const FREQUENCY = 'How often the series repeats.';
+	/** Description of `interval`. */
+	public const INTERVAL = 'Repeat every N periods of the frequency, e.g. 2 with WEEKLY for every two weeks. Default 1.';
+	/** Description of `count`. */
+	public const COUNT = 'Total number of occurrences, the first included. Not with until; omit both for a series without end.';
+	/** Description of `until`. */
+	public const UNTIL = 'Last day or instant an occurrence may start, inclusive. Not with count.';
+	/** Description of `byDay`. */
+	public const BY_DAY = 'Weekdays MO, TU, WE, TH, FR, SA, SU; with MONTHLY or YEARLY a position may lead, e.g. 2WE for the second Wednesday or -1FR for the last Friday.';
+	/** Description of `byMonthDay`. */
+	public const BY_MONTH_DAY = 'Days of the month, 1 to 31 or -1 to -31 counted from the end. Not with WEEKLY.';
+	/** Description of `byMonth`. */
+	public const BY_MONTH = 'Months, 1 to 12.';
+	/** Description of `dates`. */
+	public const DATES = 'Explicit extra occurrences after start, instead of a frequency.';
+	/** Description of `exceptDates`. */
+	public const EXCEPT_DATES = 'Occurrences to leave out; each must be the start of an occurrence of the series.';
+
+	/** Static texts only; never instantiated. */
+	private function __construct() {
+	}
+
+	/** @return string refusal when the person may not create recurring series */
+	public static function notGranted(): string {
+		return Translator::t('Recurring series need the calendar.recurrence permission, which is not granted to you.');
+	}
+
+	/** @return string refusal of a rule and extra dates together */
+	public static function ruleAndDates(): string {
+		return Translator::t('Give either a frequency or dates for the series, not both: Nextcloud ignores the rule when a series also has extra dates.');
+	}
+
+	/** @return string refusal of a recurrence with neither a frequency nor dates */
+	public static function nothingRepeats(): string {
+		return Translator::t('The recurrence needs a frequency or dates.');
+	}
+
+	/** @return string refusal of count and until together */
+	public static function countAndUntil(): string {
+		return Translator::t('Give count or until for the series, not both.');
+	}
+
+	/**
+	 * @param string $field recurrence field the parts belong to
+	 * @return string refusal of a part that only a frequency can carry
+	 */
+	public static function needsFrequency(string $field): string {
+		return Translator::t('%s needs a frequency.', [$field]);
+	}
+
+	/** @return string refusal of an invalid weekday entry */
+	public static function invalidDay(): string {
+		return Translator::t('byDay takes weekdays MO to SU, optionally led by a position from -53 to 53 other than 0, e.g. 2WE.');
+	}
+
+	/** @return string refusal of a position on a weekday outside MONTHLY or YEARLY */
+	public static function positionNeedsMonthOrYear(): string {
+		return Translator::t('A position on a weekday, such as 2WE, needs the MONTHLY or YEARLY frequency.');
+	}
+
+	/** @return string refusal of day 0 of the month */
+	public static function invalidMonthDay(): string {
+		return Translator::t('byMonthDay takes 1 to 31, or -1 to -31 counted from the end of the month.');
+	}
+
+	/** @return string refusal of a day of the month with WEEKLY */
+	public static function monthDayWithWeekly(): string {
+		return Translator::t('byMonthDay cannot be used with the WEEKLY frequency.');
+	}
+
+	/** @return string refusal of a repeated entry */
+	public static function repeated(): string {
+		return Translator::t('Each value may appear only once.');
+	}
+
+	/** @return string refusal of an end before the start */
+	public static function untilBeforeStart(): string {
+		return Translator::t('until must not be before the start of the event.');
+	}
+
+	/** @return string refusal of an extra date that is not after the start */
+	public static function dateNotAfterStart(): string {
+		return Translator::t('Each extra date must be after the start of the event.');
+	}
+
+	/** @return string refusal of an excluded date that matches no occurrence */
+	public static function exceptDateMissed(): string {
+		return Translator::t('Each excluded date must be the start of an occurrence of the series.');
+	}
+
+	/** @return string refusal of a series that has no occurrence left */
+	public static function noOccurrence(): string {
+		return Translator::t('This recurrence produces no occurrence.');
+	}
+
+	/** @return string warning of a timed series stored in UTC */
+	public static function utcSeries(): string {
+		return Translator::t('The series is stored in UTC, so its local time moves when daylight saving time changes; give timeZone to keep the local time.');
+	}
+
+	/** @return string warning that only the first occurrences of a series are shown */
+	public static function samplesOnly(): string {
+		return Translator::t('Only the first occurrences of the series are listed; the calendar shows the rest.');
+	}
+}

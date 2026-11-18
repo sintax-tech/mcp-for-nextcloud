@@ -14,6 +14,7 @@ use OCA\Mcp\Modules\Calendar\Failures\CalendarException;
 use OCA\Mcp\Modules\Calendar\Presentation\CalendarMessages;
 use OCA\Mcp\Modules\Calendar\Presentation\RecurrenceMessages;
 use Sabre\VObject\Component\VCalendar;
+use Sabre\VObject\Component\VEvent;
 use Sabre\VObject\Recur\EventIterator;
 use Sabre\VObject\Recur\MaxInstancesExceededException;
 use Sabre\VObject\Recur\NoInstancesException;
@@ -62,6 +63,39 @@ final class SeriesSample {
 	public function first(VCalendar $vcalendar, string $uid): array {
 		$starts = $this->walk($vcalendar, $uid, self::SAMPLES + 1, null, false);
 		return ['starts' => array_slice($starts, 0, self::SAMPLES), 'more' => count($starts) > self::SAMPLES];
+	}
+
+	/**
+	 * The first occurrences as Sabre expands them, excluded ones left out: each a VEVENT with its own DTSTART and DTEND
+	 * in the zone of the series, the duration of the series and no recurrence property, so it can be checked like a
+	 * single event.
+	 *
+	 * @param VCalendar $vcalendar the series
+	 * @param string $uid UID of the series
+	 * @return array{events: list<VEvent>, more: bool} up to SAMPLES occurrences and whether more follow
+	 * @throws CalendarException when listing would exceed Sabre's expansion ceiling
+	 */
+	public function firstEvents(VCalendar $vcalendar, string $uid): array {
+		try {
+			$iterator = new EventIterator($vcalendar, $uid, new DateTimeZone('UTC'));
+		} catch (NoInstancesException) {
+			return ['events' => [], 'more' => false];
+		}
+		$events = [];
+		try {
+			while ($iterator->valid()) {
+				if (count($events) === self::SAMPLES) {
+					return ['events' => $events, 'more' => true];
+				}
+				$event = $iterator->getEventObject();
+				unset($event->{'RECURRENCE-ID'}, $event->RRULE, $event->RDATE, $event->EXDATE);
+				$events[] = $event;
+				$iterator->next();
+			}
+		} catch (MaxInstancesExceededException) {
+			throw CalendarException::limit(CalendarMessages::expansionLimit());
+		}
+		return ['events' => $events, 'more' => false];
 	}
 
 	/**

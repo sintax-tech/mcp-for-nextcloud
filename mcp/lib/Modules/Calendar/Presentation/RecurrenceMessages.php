@@ -139,6 +139,26 @@ final class RecurrenceMessages {
 		return Translator::t('The series is stored in UTC, so its local time moves when daylight saving time changes; give timeZone to keep the local time.');
 	}
 
+	/**
+	 * @param int $checked occurrences the conflict and availability checks ran on
+	 * @param bool $more whether the series has more occurrences than those
+	 * @return string the scope of the conflict and availability warnings of a series
+	 */
+	public static function warningScope(int $checked, bool $more): string {
+		return $more
+			? Translator::t('Conflicts and availability were checked only for the first %s occurrences of the series.', [$checked])
+			: Translator::t('Conflicts and availability were checked for all %s occurrences of the series.', [$checked]);
+	}
+
+	/**
+	 * @param string $when local start of the occurrence
+	 * @param string $message warning of that occurrence
+	 * @return string the warning, naming the occurrence it belongs to
+	 */
+	public static function onOccurrence(string $when, string $message): string {
+		return Translator::t('Occurrence of %1$s: %2$s', [$when, $message]);
+	}
+
 	/** @return string warning that only the first occurrences of a series are shown */
 	public static function samplesOnly(): string {
 		return Translator::t('Only the first occurrences of the series are listed; the calendar shows the rest.');

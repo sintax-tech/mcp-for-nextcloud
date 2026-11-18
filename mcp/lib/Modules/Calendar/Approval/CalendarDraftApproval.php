@@ -55,7 +55,7 @@ final class CalendarDraftApproval {
 			+ $this->plan($name, $prepared, $arguments)
 			+ ['timezone' => $this->zones?->forUser($userId)->getName()]
 			+ ['shared' => $shared]
-			+ ($this->warnings->applies($name) ? $this->warnings->forWrite($name, $prepared, $arguments, $userId) : [])));
+			+ ($this->warnings->applies($name) ? \OCA\Mcp\Modules\Calendar\Scheduling\SeriesWarnings::forWrite($this->warnings, $name, $prepared, $arguments, $userId) : [])));
 	}
 
 	/**

@@ -20,6 +20,7 @@ use OCA\Mcp\Modules\Files\Presentation\TaggingMessages;
 use OCA\Mcp\Modules\Files\Reading\FileEntry;
 use OCA\Mcp\Modules\Files\Searching\SearchByTagHandler;
 use OCA\Mcp\Modules\Files\Searching\TaggedCandidates;
+use OCA\Mcp\Modules\Files\Searching\TagSearchCursor;
 use OCA\Mcp\Modules\Files\Searching\VisibleTagLookup;
 use OCA\Mcp\Modules\Files\Tools\SearchByTag;
 use OCA\Mcp\Platform\FileAccess\CommonMessages;
@@ -231,7 +232,7 @@ final class SearchByTagTest extends TestCase {
 	public function testCursorsAndFoldersBelongToTheirSearch(): void {
 		$cursor = $this->page(['tag' => 'Review', 'limit' => 1])['next_cursor'];
 		self::assertIsString($cursor);
-		self::assertSame(TaggingMessages::foreignCursor(), $this->refusal(['tag' => 'Review', 'folder' => '/Docs', 'limit' => 1, 'cursor' => $cursor]));
+		self::assertSame(TaggingMessages::invalidCursor(), $this->refusal(['tag' => 'Review', 'folder' => '/Docs', 'limit' => 1, 'cursor' => $cursor]));
 		self::assertSame(TaggingMessages::invalidCursor(), $this->refusal(['tag' => 'Review', 'cursor' => 'not-a-cursor']));
 		foreach (['/Hidden', '/Missing'] as $folder) {
 			self::assertSame(CommonMessages::notFound(), $this->refusal(['tag' => 'Review', 'folder' => $folder]), $folder);
@@ -312,12 +313,14 @@ final class SearchByTagTest extends TestCase {
 		self::fail('Not refused: ' . json_encode($arguments));
 	}
 
-	/** @param array<string,mixed> $page a decoded page @return void no refused candidate is named in it, not even in the cursor */
+	/** @param array<string,mixed> $page a decoded page @return void no refused candidate is named in it, and its cursor is sealed */
 	private function assertNoRefusedCandidate(array $page): void {
-		$text = json_encode($page, JSON_THROW_ON_ERROR) . base64_decode(strtr((string)$page['next_cursor'], '-_', '+/'));
-		foreach (['only-invisible', 'secret-visible', 'aliased', 'unreadable', 'lower', 'Hidden', '"' . self::SHADOW . '"',
-			'"a":11', '"a":13', '"a":14', '"a":17', '"a":18'] as $leak) {
+		$text = json_encode($page, JSON_THROW_ON_ERROR);
+		foreach (['only-invisible', 'secret-visible', 'aliased', 'unreadable', 'lower', 'Hidden', '"' . self::SHADOW . '"'] as $leak) {
 			self::assertStringNotContainsString($leak, $text);
+		}
+		if ($page['next_cursor'] !== null) {
+			self::assertMatchesRegularExpression('/^[0-9a-f]+\|[0-9a-f]{32}\|[0-9a-f]{128}\|3$/', $page['next_cursor'], 'only the native sealed shape');
 		}
 	}
 
@@ -338,7 +341,7 @@ final class SearchByTagTest extends TestCase {
 			return $uid === 'alice' ? $user : null;
 		});
 		$handler = new SearchByTagHandler(new FilesCallContext($roots, $guard), $guard, new VisibleTagLookup($this->manager(), $guard),
-			new TaggedCandidates($users), $this->mapper(), new FileEntry($access));
+			new TaggedCandidates($users), new TagSearchCursor(new SealingCrypto()), $this->mapper(), new FileEntry($access));
 		$result = (new SearchByTag($handler))->execute(ArgumentValidator::validate(SearchByTag::definition()->inputSchema, $arguments), new ToolContext('alice'));
 		return json_decode($result['content'][0]['text'], true, 512, JSON_THROW_ON_ERROR);
 	}

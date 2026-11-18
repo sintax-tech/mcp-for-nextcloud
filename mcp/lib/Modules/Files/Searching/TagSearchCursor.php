@@ -9,68 +9,64 @@ namespace OCA\Mcp\Modules\Files\Searching;
 
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Modules\Files\Presentation\TaggingMessages;
+use OCP\Security\ICrypto;
+use Throwable;
 
 /**
- * The opaque page cursor of files_search_by_tag: where the next native page starts, and the file listed last.
+ * The page cursor of files_search_by_tag: where the next native window starts, and the file listed last.
  *
  * The native rows are ordered by file ID, and one file can come in several rows (an administrator's search also joins
- * invisible tags with the same name). A file whose rows straddle two pages would be listed twice, so the next page
- * skips rows up to the file listed last. Only a listed file's ID is kept: a refused candidate is never named, not
- * even inside the cursor. The fingerprint binds the cursor to the actor, the tag and the folder it was issued for.
+ * invisible tags with the same name). A file whose rows straddle two windows would be listed twice, so the next page
+ * skips rows up to the file listed last. The position tells how many native rows came before, refused ones included,
+ * so the cursor is sealed with the instance's native authenticated encryption (ICrypto: encrypt-then-MAC with a key
+ * derived from the instance secret): a client can neither read the position nor change it, nor move a cursor to
+ * another actor, tag or folder. Any cursor that does not open, or opens for another search, gets one generic refusal.
  */
 final class TagSearchCursor {
-	/** Version of the cursor format. */
+	/** Version of the sealed content. */
 	private const VERSION = 1;
 	/** Longest cursor accepted, in characters. */
-	public const MAX_LENGTH = 200;
+	public const MAX_LENGTH = 512;
 
-	/**
-	 * @param int $offset native row the next page starts at
-	 * @param int $after ID of the file listed last so far, 0 when none was listed yet
-	 * @param string $fingerprint fingerprint of the search the cursor belongs to
-	 */
-	public function __construct(
-		public readonly int $offset,
-		public readonly int $after,
-		public readonly string $fingerprint,
-	) {
+	/** @param ICrypto $crypto the instance's native authenticated encryption */
+	public function __construct(private ICrypto $crypto) {
 	}
 
 	/**
 	 * @param string $userId actor
 	 * @param string $tagId the resolved visible tag
 	 * @param string $folder normalized folder the search runs in
-	 * @return string the fingerprint of that search
+	 * @param int $offset native row the next window starts at
+	 * @param int $after ID of the file listed last so far, 0 when none was listed yet
+	 * @return string the sealed cursor
 	 */
-	public static function fingerprint(string $userId, string $tagId, string $folder): string {
-		return substr(hash('sha256', json_encode([$userId, $tagId, $folder], JSON_THROW_ON_ERROR)), 0, 32);
-	}
-
-	/** @return string the cursor as the tool hands it out: URL-safe base64 of a small JSON object */
-	public function encode(): string {
-		$json = json_encode(['v' => self::VERSION, 'o' => $this->offset, 'a' => $this->after, 'f' => $this->fingerprint], JSON_THROW_ON_ERROR);
-		return rtrim(strtr(base64_encode($json), '+/', '-_'), '=');
+	public function issue(string $userId, string $tagId, string $folder, int $offset, int $after): string {
+		return $this->crypto->encrypt(json_encode(['v' => self::VERSION, 'u' => $userId, 't' => $tagId, 'f' => $folder, 'o' => $offset, 'a' => $after],
+			JSON_THROW_ON_ERROR));
 	}
 
 	/**
 	 * @param string|null $cursor the cursor the caller sent back, null for the first page
-	 * @param string $fingerprint fingerprint of the current search
-	 * @return self the decoded cursor, or the start of the search
-	 * @throws ToolFailure when the cursor is malformed or belongs to another search
+	 * @param string $userId actor
+	 * @param string $tagId the resolved visible tag
+	 * @param string $folder normalized folder the search runs in
+	 * @return array{offset:int,after:int} where the window starts and the file listed last
+	 * @throws ToolFailure the generic cursor refusal when it does not open or belongs to another search
 	 */
-	public static function decode(?string $cursor, string $fingerprint): self {
+	public function read(?string $cursor, string $userId, string $tagId, string $folder): array {
 		if ($cursor === null) {
-			return new self(0, 0, $fingerprint);
+			return ['offset' => 0, 'after' => 0];
 		}
-		$raw = strlen($cursor) <= self::MAX_LENGTH ? base64_decode(strtr($cursor, '-_', '+/'), true) : false;
-		$data = is_string($raw) ? json_decode($raw, true) : null;
-		if (!is_array($data) || ($data['v'] ?? null) !== self::VERSION || !is_int($data['o'] ?? null) || $data['o'] < 0
-			|| !is_int($data['a'] ?? null) || $data['a'] < 0 || !is_string($data['f'] ?? null)) {
+		try {
+			$data = strlen($cursor) <= self::MAX_LENGTH ? json_decode($this->crypto->decrypt($cursor), true) : null;
+		} catch (Throwable) {
+			$data = null;
+		}
+		$expected = ['v' => self::VERSION, 'u' => $userId, 't' => $tagId, 'f' => $folder];
+		if (!is_array($data) || array_intersect_key($data, $expected) !== $expected
+			|| !is_int($data['o'] ?? null) || $data['o'] < 0 || !is_int($data['a'] ?? null) || $data['a'] < 0) {
 			throw new ToolFailure(TaggingMessages::invalidCursor());
 		}
-		if (!hash_equals($fingerprint, $data['f'])) {
-			throw new ToolFailure(TaggingMessages::foreignCursor());
-		}
-		return new self($data['o'], $data['a'], $data['f']);
+		return ['offset' => $data['o'], 'after' => $data['a']];
 	}
 }

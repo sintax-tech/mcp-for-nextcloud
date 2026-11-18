@@ -44,6 +44,7 @@ final class SearchByTagHandler {
 	 * @param FilesAccessGuard $guard Files scope, Guests external storage, exclusion tags and backups
 	 * @param VisibleTagLookup $tags the one user-visible tag with the requested name
 	 * @param TaggedCandidates $candidates one stable window of the native rows
+	 * @param TagSearchCursor $cursors the sealed page cursor
 	 * @param ISystemTagObjectMapper $mapper native confirmation that a candidate carries that tag
 	 * @param FileEntry $entries the entry of a listed file or folder
 	 */
@@ -52,6 +53,7 @@ final class SearchByTagHandler {
 		private FilesAccessGuard $guard,
 		private VisibleTagLookup $tags,
 		private TaggedCandidates $candidates,
+		private TagSearchCursor $cursors,
 		private ISystemTagObjectMapper $mapper,
 		private FileEntry $entries,
 	) {
@@ -71,14 +73,14 @@ final class SearchByTagHandler {
 		$cursor = isset($arguments['cursor']) ? (string)$arguments['cursor'] : null;
 		return $this->context->run($userId, function (Folder $root) use ($name, $folder, $limit, $cursor, $userId): array {
 			$tag = $this->tags->find($name);
-			$position = TagSearchCursor::decode($cursor, TagSearchCursor::fingerprint($userId, (string)$tag->getId(), $folder));
+			$position = $this->cursors->read($cursor, $userId, (string)$tag->getId(), $folder);
 			// A hidden folder answers like a missing one, as in the image search: an empty list would tell it is there.
 			$scope = NodeAccess::getBase($root, $folder, $this->guard);
 			if (!$scope instanceof Folder) {
 				throw new ToolFailure(FilesMessages::notAFolder());
 			}
-			$rows = $this->candidates->window($scope, $tag->getName(), $userId, $limit, $position->offset);
-			[$files, $after] = [[], $position->after];
+			$rows = $this->candidates->window($scope, $tag->getName(), $userId, $limit, $position['offset']);
+			[$files, $after] = [[], $position['after']];
 			foreach ($rows as $node) {
 				// Rows are ordered by ID: one at or below the file listed last repeats a file already handled.
 				if ((int)$node->getId() > $after && $this->carries($root, $node, (string)$tag->getId())) {
@@ -87,12 +89,12 @@ final class SearchByTagHandler {
 				}
 			}
 			$this->assertStill($tag, $name);
-			$next = count($rows) < $limit ? null : new TagSearchCursor($position->offset + $limit, $after, $position->fingerprint);
+			$next = count($rows) < $limit ? null : $this->cursors->issue($userId, (string)$tag->getId(), $folder, $position['offset'] + $limit, $after);
 			return ToolResult::json([
 				'tag' => ['id' => (string)$tag->getId(), 'name' => $tag->getName()],
 				'folder' => $folder,
 				'limit' => $limit,
-				'next_cursor' => $next?->encode(),
+				'next_cursor' => $next,
 				'files' => $files,
 			]);
 		});

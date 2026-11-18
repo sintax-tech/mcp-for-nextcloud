@@ -85,15 +85,11 @@ final class TaggingMessages {
 		return 'The next_cursor of the previous page of the same search; omit it for the first page.';
 	}
 
-	/** @return string refusal of a malformed files_search_by_tag cursor */
+	/** @return string refusal of a files_search_by_tag cursor that does not open or belongs to another search */
 	public static function invalidCursor(): string {
 		return Translator::t('The cursor is not valid; start again without it.');
 	}
 
-	/** @return string refusal of a cursor issued for another tag, folder or user */
-	public static function foreignCursor(): string {
-		return Translator::t('The cursor belongs to another folder or other filters; repeat the same search or start again without it.');
-	}
 
 	/** @return string description of the tag_id parameter */
 	public static function tagId(): string {

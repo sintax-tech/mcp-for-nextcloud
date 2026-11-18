@@ -16,9 +16,9 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
- * The capability mail.reply is lazy and has no effect: it reads the installed Mail version and looks class names up,
+ * The capability mail.reply is lazy and has no effect: it reads the installed Mail version and reflects on class names,
  * nothing else, and it holds only for a readable version from MailReplySupport::MINIMUM_VERSION on with the classes,
- * column and method of the reply path. A Mail without them is off, never a fatal error.
+ * column and calls of the reply path (MailReplyShapeTest). A Mail without them is off, never a fatal error.
  */
 final class MailReplyProbeTest extends TestCase {
 	/**
@@ -72,31 +72,5 @@ final class MailReplyProbeTest extends TestCase {
 		foreach ($cases as $version => $supported) {
 			self::assertSame($supported, MailReplySupport::versionSupported((string)$version), "'$version'");
 		}
-	}
-
-	/**
-	 * The shape check needs the column on the outgoing message, the Outbox class and findByMessageId() on the mapper;
-	 * a missing class, column or method is off.
-	 *
-	 * @return void
-	 */
-	public function testTheShapeNeedsTheColumnTheOutboxAndTheLookup(): void {
-		$local = (new class {
-			/** @var string|null the Message-ID answered */
-			protected $inReplyToMessageId;
-		})::class;
-		$outbox = (new class {
-		})::class;
-		$messages = (new class {
-			/** @return list<object> the copies */
-			public function findByMessageId(): array {
-				return [];
-			}
-		})::class;
-		self::assertTrue(MailReplySupport::shapeOf($local, $outbox, $messages));
-		self::assertFalse(MailReplySupport::shapeOf($outbox, $outbox, $messages), 'no inReplyToMessageId column');
-		self::assertFalse(MailReplySupport::shapeOf($local, 'OCA\\Mail\\Service\\Missing', $messages), 'no Outbox');
-		self::assertFalse(MailReplySupport::shapeOf($local, $outbox, $outbox), 'no findByMessageId()');
-		self::assertFalse(MailReplySupport::shapeOf('OCA\\Mail\\Db\\Missing', $outbox, $messages), 'no outgoing message');
 	}
 }

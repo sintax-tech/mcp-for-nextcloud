@@ -94,25 +94,32 @@ final class VisibleTagCatalogTest extends IntegrationTestCase {
 	}
 
 	/**
+	 * Walks the whole catalog one tag per page, so this test's two visible tags always span several pages.
+	 *
 	 * @param McpClient $client authenticated MCP client
 	 * @param string $suffix suffix of this test's tags
 	 * @return array{tags:list<array<string,mixed>>,text:string} this test's tags across every page, and the raw answers
 	 */
 	private function catalog(McpClient $client, string $suffix): array {
-		[$tags, $text, $offset] = [[], '', 0];
+		[$tags, $text, $offset, $pages] = [[], '', 0, 0];
 		do {
-			$page = $client->tool('files_list_visible_tags', ['limit' => 500, 'offset' => $offset]);
+			$page = $client->tool('files_list_visible_tags', ['limit' => 1, 'offset' => $offset]);
 			self::assertTrue($page->ok(), $page->describe());
 			$text .= $page->text();
 			$json = $page->json();
 			self::assertSame(['order', 'offset', 'limit', 'next_offset', 'tags'], array_keys($json));
+			self::assertSame([$offset, 1], [$json['offset'], $json['limit']]);
+			self::assertCount($json['next_offset'] === null ? count($json['tags']) : 1, $json['tags']);
+			self::assertContains($json['next_offset'], [null, $offset + 1]);
 			foreach ($json['tags'] as $tag) {
 				if (str_ends_with((string)$tag['name'], '-' . $suffix)) {
 					$tags[] = $tag;
 				}
 			}
-			$offset = $json['next_offset'];
+			[$offset, $pages] = [$json['next_offset'], $pages + 1];
+			self::assertLessThan(1000, $pages, 'the catalog ends');
 		} while ($offset !== null);
+		self::assertGreaterThanOrEqual(2, $pages, 'the visible tags of this test alone take two pages');
 		return ['tags' => $tags, 'text' => $text];
 	}
 

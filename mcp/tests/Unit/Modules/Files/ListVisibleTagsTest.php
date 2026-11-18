@@ -46,6 +46,11 @@ final class ListVisibleTagsTest extends TestCase {
 	/** @var list<string> tag IDs canUserAssignTag was asked about */
 	private array $assignChecks = [];
 
+	/**
+	 * Only getAllTags(true) is read, and the page keeps the native order without invisible and exclusion tags.
+	 *
+	 * @return void
+	 */
 	public function testListsTheVisibleTagsInNativeOrderWithoutTheExclusionTags(): void {
 		$page = $this->page([]);
 		self::assertSame(['order' => 'name', 'offset' => 0, 'limit' => ListVisibleTagsHandler::DEFAULT_LIMIT, 'next_offset' => null, 'tags' => [
@@ -57,6 +62,11 @@ final class ListVisibleTagsTest extends TestCase {
 		$this->assertNoHiddenTag(json_encode($page, JSON_THROW_ON_ERROR));
 	}
 
+	/**
+	 * An administrator gets the same user-visible catalog, with the native can_assign of an administrator.
+	 *
+	 * @return void
+	 */
 	public function testAnAdministratorGetsTheSameVisibleCatalog(): void {
 		$alice = $this->page([]);
 		$admin = $this->page([], 'admin');
@@ -65,6 +75,11 @@ final class ListVisibleTagsTest extends TestCase {
 		self::assertSame([[true, null], [true, null]], $this->catalogCalls);
 	}
 
+	/**
+	 * A tag the backend returns although it is invisible is still dropped.
+	 *
+	 * @return void
+	 */
 	public function testATagTheBackendReturnsDespiteTheFilterIsStillNotListed(): void {
 		$this->ignoresFilter = true;
 		$page = $this->page([]);
@@ -72,6 +87,11 @@ final class ListVisibleTagsTest extends TestCase {
 		$this->assertNoHiddenTag(json_encode($page, JSON_THROW_ON_ERROR));
 	}
 
+	/**
+	 * Pages give next_offset and nothing about how many tags exist or were left out; can_assign is asked per page only.
+	 *
+	 * @return void
+	 */
 	public function testPagesSayOnlyWhereTheNextOneStarts(): void {
 		$first = $this->page(['limit' => 2]);
 		self::assertSame([['5', '3'], 2], [array_column($first['tags'], 'id'), $first['next_offset']]);
@@ -85,6 +105,11 @@ final class ListVisibleTagsTest extends TestCase {
 		self::assertSame(['5', '3', '7'], $this->assignChecks, 'the native permission is asked only for the tags of each page');
 	}
 
+	/**
+	 * An exclusion selection that cannot be read fails the call before the catalog is read.
+	 *
+	 * @return void
+	 */
 	public function testAnUnreadableExclusionSelectionListsNothing(): void {
 		$this->exclusionsReadable = false;
 		$this->expectException(PolicyUnavailable::class);
@@ -95,6 +120,11 @@ final class ListVisibleTagsTest extends TestCase {
 		}
 	}
 
+	/**
+	 * A failing native catalog fails the call without naming any tag.
+	 *
+	 * @return void
+	 */
 	public function testAFailingCatalogListsNothingAndNamesNoTag(): void {
 		$this->catalogFails = true;
 		try {
@@ -106,6 +136,11 @@ final class ListVisibleTagsTest extends TestCase {
 		}
 	}
 
+	/**
+	 * An actor without an account is refused before the catalog is read.
+	 *
+	 * @return void
+	 */
 	public function testAnUnknownActorIsRefusedBeforeTheCatalog(): void {
 		try {
 			$this->page([], 'ghost');
@@ -116,6 +151,11 @@ final class ListVisibleTagsTest extends TestCase {
 		self::assertSame([], $this->catalogCalls);
 	}
 
+	/**
+	 * The tool is a read under files.read, with bounded limit and offset and no other argument.
+	 *
+	 * @return void
+	 */
 	public function testTheDefinitionIsAReadOfTheExistingFilesGrantWithExplicitPaging(): void {
 		$definition = ListVisibleTags::definition();
 		self::assertSame(['files_list_visible_tags', 'files', 'read', null, null, false],

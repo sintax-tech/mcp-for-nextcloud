@@ -70,34 +70,23 @@ final class SetTagPlan {
 				throw new ToolFailure(CommonMessages::notFound());
 			}
 			$hidden = $this->guard->getHiddenTagIds();
-			$tag = TagChoice::pick($requested, FileTagList::parse((string)$this->dav->catalog($uid)->body, $hidden));
+			$catalog = FileTagList::parse((string)$this->dav->catalog($uid)->body, $hidden);
+			$tag = TagChoice::pick($requested, $catalog);
 			$fileId = (int)$node->getId();
 			$current = FileTagList::parse((string)$this->dav->tags($uid, $fileId)->body, $hidden);
 			$now = in_array($tag['id'], array_column($current, 'id'), true);
-			[$before, $after] = self::assignments($current, $tag, $assigned);
+			[$before, $after] = VisibleAssignments::of($current, $catalog, $tag, $assigned);
 			$confirmation = $info['scope'] === NodeAccessInfo::PERSONAL ? null : $this->shared->request($info, $path);
 			$plan = ['action' => self::TOOL, 'path' => $path, 'isDir' => NodeAccess::isFolder($node), 'tag' => $tag,
 				'change' => $assigned ? 'assign' : 'remove', 'assigned_now' => $now, 'nothing_to_do' => $now === $assigned,
 				'tags_now' => $before, 'tags_after' => $after,
 				'access' => $info, 'shared' => $confirmation === null ? [] : [$confirmation], 'requiresSharedConfirmation' => $confirmation !== null,
 				'recoverable' => true, 'message' => CommonMessages::planNothingChanged()];
-			// The visible tags shown now belong to the approved plan: a change of any of them makes the plan stale.
+			// The visible tags shown, by ID and name, belong to the approved plan: any change of them makes the plan stale.
 			$shown = ['file' => $fileId, 'path' => $path, 'tag' => $tag, 'assigned' => $assigned, 'now' => $now, 'scope' => $info['scope'],
-				'tags_now' => array_column($before, 'id')];
+				'tags_now' => $before, 'tags_after' => $after];
 			return ['plan' => $plan + [PlanState::ARGUMENT => $this->states->of(self::TOOL, $uid, $shown)], 'file_id' => $fileId, 'tag' => $tag,
 				'assigned' => $assigned, 'noop' => $now === $assigned, 'path' => $path, 'confirmation' => $confirmation];
 		});
-	}
-
-	/**
-	 * @param list<array{id:string,name:string,user_visible:bool,user_assignable:bool,can_assign:bool}> $current visible tags of the item now
-	 * @param array{id:string,name:string} $tag the tag the call names
-	 * @param bool $assigned whether the call assigns it
-	 * @return array{0:list<array{id:string,name:string}>,1:list<array{id:string,name:string}>} the visible tags now and after the change
-	 */
-	private static function assignments(array $current, array $tag, bool $assigned): array {
-		$before = array_map(static fn (array $one): array => ['id' => $one['id'], 'name' => $one['name']], $current);
-		$others = array_values(array_filter($before, static fn (array $one): bool => $one['id'] !== $tag['id']));
-		return [$before, $assigned ? (count($others) === count($before) ? [...$before, $tag] : $before) : $others];
 	}
 }

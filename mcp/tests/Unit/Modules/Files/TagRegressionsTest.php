@@ -12,6 +12,7 @@ use OCA\Mcp\Mcp\Confirmation\PlanState;
 use OCA\Mcp\Mcp\Tools\ToolContext;
 use OCA\Mcp\Modules\Files\Presentation\TaggingMessages;
 use OCA\Mcp\Modules\Files\Presentation\TaggingPlanText;
+use OCA\Mcp\Modules\Files\Tagging\SetTagReceipt;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\PreserveGlobalState;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
@@ -19,8 +20,9 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * The #39 review of the published files_list_tags and files_set_tag over the verbatim native DAV pipeline of NC34 and
- * NC35: folders behave like files, an alias the Files gate hides refuses the item, the plan shows the visible tags now
- * and after the change, and a receipt the native pipeline cannot confirm says so instead of guessing.
+ * NC35: folders behave like files, an alias the Files gate hides refuses the item, the plan shows the user-visible tags
+ * now and after the change (to an administrator too) and signs them by ID and name, and a receipt the native pipeline
+ * cannot confirm says so instead of guessing.
  */
 #[RunTestsInSeparateProcesses]
 #[PreserveGlobalState(false)]
@@ -33,6 +35,12 @@ final class TagRegressionsTest extends TestCase {
 		yield 'NC35 server v35.0.1' => ['35'];
 	}
 
+	/**
+	 * A folder is listed, assigned and unassigned through the same native relation as a file.
+	 *
+	 * @param string $major source pin
+	 * @return void
+	 */
 	#[DataProvider('pins')]
 	public function testAFolderIsListedAssignedAndUnassignedLikeAFile(string $major): void {
 		$this->world = new SetTagWorld($this, $major);
@@ -43,17 +51,24 @@ final class TagRegressionsTest extends TestCase {
 		$plan = $this->world->preview->plan($assign, 'alice');
 		self::assertSame([true, 'assign', false], [$plan['isDir'], $plan['change'], $plan['nothing_to_do']]);
 		$receipt = $this->confirm($assign, $plan);
-		self::assertSame([true, true], [$receipt['changed'], $receipt['assigned']]);
+		self::assertSame([true, SetTagReceipt::CHANGED, true], [$receipt['changed'], $receipt['outcome'], $receipt['assigned']]);
 		self::assertSame(['/d48', [SetTagWorld::CONTRACT, SetTagWorld::RESTRICTED]], $this->listed('/d48'), 'native order, by tag ID');
 
 		$remove = ['path' => '/d48', 'tag_id' => SetTagWorld::CONTRACT, 'assigned' => false];
 		$receipt = $this->confirm($remove, $this->world->preview->plan($remove, 'alice'));
-		self::assertSame([true, false], [$receipt['changed'], $receipt['assigned']]);
+		self::assertSame([true, SetTagReceipt::CHANGED, false], [$receipt['changed'], $receipt['outcome'], $receipt['assigned']]);
 		self::assertSame([['assign', '48', SetTagWorld::CONTRACT], ['unassign', '48', SetTagWorld::CONTRACT]], $this->world->writes);
 		self::assertContains('PUT systemtags-relations/files/48/1', $this->world->native->methods);
 		self::assertContains('DELETE systemtags-relations/files/48/1', $this->world->native->methods);
 	}
 
+	/**
+	 * An item reachable at its own path but also through an alias the Files gate hides is refused like a missing one,
+	 * by the listing, the plan and the confirmed call, before its relation reaches DAV.
+	 *
+	 * @param string $major source pin
+	 * @return void
+	 */
 	#[DataProvider('pins')]
 	public function testAnAliasHiddenByTheFilesGateRefusesTheItemLikeAMissingOne(string $major): void {
 		$this->world = new SetTagWorld($this, $major);
@@ -72,6 +87,13 @@ final class TagRegressionsTest extends TestCase {
 		self::assertSame([SetTagWorld::CONTRACT], $this->world->relations[SetTagWorld::ALIASED]);
 	}
 
+	/**
+	 * The plan shows the user-visible tags of the item now and after the change, for an assignment, a removal and a
+	 * no-op, without naming an invisible or an exclusion tag in its data or its text.
+	 *
+	 * @param string $major source pin
+	 * @return void
+	 */
 	#[DataProvider('pins')]
 	public function testThePlanShowsTheVisibleTagsNowAndAfterTheChangeAndNothingElse(string $major): void {
 		$this->world = new SetTagWorld($this, $major);
@@ -82,70 +104,181 @@ final class TagRegressionsTest extends TestCase {
 		self::assertSame([[$restricted], [$restricted, ['id' => SetTagWorld::CONTRACT, 'name' => 'Contract']]], [$assign['tags_now'], $assign['tags_after']]);
 		$remove = $this->world->preview->plan(['path' => '/f42.txt', 'tag_id' => SetTagWorld::RESTRICTED, 'assigned' => false], 'alice');
 		self::assertSame([[$restricted], []], [$remove['tags_now'], $remove['tags_after']]);
-		$noop = $this->world->preview->plan(['path' => '/f42.txt', 'tag' => 'Restricted', 'assigned' => true], 'alice');
-		self::assertSame([true, [$restricted], [$restricted]], [$noop['nothing_to_do'], $noop['tags_now'], $noop['tags_after']]);
 
 		$text = implode("\n", TaggingPlanText::set($assign) ?? []);
 		self::assertStringContainsString('Tags you can see on it now: **Restricted**.', $text);
 		self::assertStringContainsString('Tags you can see on it after the change: **Restricted**, **Contract**.', $text);
 		self::assertStringContainsString('Tags you can see on it after the change: none.', implode("\n", TaggingPlanText::set($remove) ?? []));
-		foreach ([$assign, $remove, $noop] as $plan) {
-			$encoded = json_encode($plan, JSON_THROW_ON_ERROR) . implode("\n", TaggingPlanText::set($plan) ?? []);
-			foreach (['Secret', 'Hide from MCP', '"' . SetTagWorld::SECRET . '"', '"' . SetTagWorld::EXCLUSION . '"'] as $leak) {
-				self::assertStringNotContainsString($leak, $encoded);
-			}
+		foreach ([$assign, $remove] as $plan) {
+			$this->assertNoHiddenTag(json_encode($plan, JSON_THROW_ON_ERROR) . implode("\n", TaggingPlanText::set($plan) ?? []));
 		}
 		self::assertSame([], $this->world->writes, 'the plans wrote nothing');
 	}
 
+	/**
+	 * A no-op plan keeps its "nothing to do" line and still shows both lists, for a tag already assigned and one
+	 * already absent.
+	 *
+	 * @param string $major source pin
+	 * @return void
+	 */
 	#[DataProvider('pins')]
-	public function testAnotherVisibleTagChangedAfterThePlanMakesItStaleWithoutWriting(string $major): void {
+	public function testANoOpPlanStillShowsTheVisibleTagsNowAndAfter(string $major): void {
 		$this->world = new SetTagWorld($this, $major);
-		$arguments = ['path' => '/f42.txt', 'tag' => 'Contract', 'assigned' => true];
-		$plan = $this->world->preview->plan($arguments, 'alice');
-		$this->world->relations[SetTagWorld::OWN] = [SetTagWorld::RESTRICTED];
-		try {
-			$this->confirm($arguments, $plan);
-			self::fail('A plan whose visible tags changed was confirmed');
-		} catch (PlanChanged $changed) {
-			self::assertSame([['id' => SetTagWorld::RESTRICTED, 'name' => 'Restricted']], $changed->plan['tags_now']);
-			self::assertSame(TaggingMessages::planChanged(), $changed->plan['warnings'][0]['message']);
+		$this->world->relations[SetTagWorld::OWN] = [SetTagWorld::RESTRICTED, SetTagWorld::SECRET];
+		$restricted = ['id' => SetTagWorld::RESTRICTED, 'name' => 'Restricted'];
+
+		$already = $this->world->preview->plan(['path' => '/f42.txt', 'tag' => 'Restricted', 'assigned' => true], 'alice');
+		self::assertSame([true, [$restricted], [$restricted]], [$already['nothing_to_do'], $already['tags_now'], $already['tags_after']]);
+		self::assertSame([
+			'Nothing to do: **/f42.txt** already has the tag **Restricted**.', '',
+			'- Tags you can see on it now: **Restricted**.',
+			'- Tags you can see on it after the change: **Restricted**.',
+		], TaggingPlanText::set($already));
+
+		$absent = $this->world->preview->plan(['path' => '/f42.txt', 'tag' => 'Contract', 'assigned' => false], 'alice');
+		self::assertSame([true, [$restricted], [$restricted]], [$absent['nothing_to_do'], $absent['tags_now'], $absent['tags_after']]);
+		self::assertSame([
+			'Nothing to do: **/f42.txt** does not have the tag **Contract**.', '',
+			'- Tags you can see on it now: **Restricted**.',
+			'- Tags you can see on it after the change: **Restricted**.',
+		], TaggingPlanText::set($absent));
+		foreach ([$already, $absent] as $plan) {
+			$this->assertNoHiddenTag(json_encode($plan, JSON_THROW_ON_ERROR) . implode("\n", TaggingPlanText::set($plan) ?? []));
+		}
+	}
+
+	/**
+	 * To an administrator, whom the native relation and catalog answer with invisible tags too, the plan lists only the
+	 * user-visible ones: an invisible tag on the item, or the invisible tag the call names, leaves no name, ID or gap.
+	 * files_list_tags keeps its published answer.
+	 *
+	 * @param string $major source pin
+	 * @return void
+	 */
+	#[DataProvider('pins')]
+	public function testAnAdministratorPlanListsOnlyUserVisibleTags(string $major): void {
+		$this->world = new SetTagWorld($this, $major);
+		$this->world->admin = true;
+		$this->world->relations[SetTagWorld::OWN] = [SetTagWorld::RESTRICTED, SetTagWorld::SECRET, SetTagWorld::EXCLUSION];
+		$restricted = ['id' => SetTagWorld::RESTRICTED, 'name' => 'Restricted'];
+		self::assertSame(['/f42.txt', [SetTagWorld::SECRET, SetTagWorld::RESTRICTED]], $this->listed('/f42.txt'),
+			'the published files_list_tags answer of an administrator is unchanged');
+
+		$cases = [
+			[['tag' => 'Contract', 'assigned' => true], [$restricted, ['id' => SetTagWorld::CONTRACT, 'name' => 'Contract']]],
+			[['tag' => 'Secret', 'assigned' => true], [$restricted]],
+			[['tag_id' => SetTagWorld::SECRET, 'assigned' => false], [$restricted]],
+		];
+		foreach ($cases as [$arguments, $after]) {
+			$plan = $this->world->preview->plan(['path' => '/f42.txt'] + $arguments, 'alice');
+			self::assertSame([[$restricted], $after], [$plan['tags_now'], $plan['tags_after']], json_encode($arguments));
+			$lists = json_encode([$plan['tags_now'], $plan['tags_after']], JSON_THROW_ON_ERROR)
+				. implode("\n", array_slice(TaggingPlanText::set($plan) ?? [], 2, 2));
+			$this->assertNoHiddenTag($lists);
 		}
 		self::assertSame([], $this->world->writes);
 	}
 
-	/** @return iterable<string,array{string,bool,bool,array<string,mixed>}> failing write and read-back, and the receipt each gives */
+	/**
+	 * A change of another visible tag of the item between the plan and the confirmation, an added one or a renamed one,
+	 * makes the plan stale: nothing is written and the new plan shows the new state.
+	 *
+	 * @param string $major source pin
+	 * @return void
+	 */
+	#[DataProvider('pins')]
+	public function testAnotherVisibleTagAddedOrRenamedAfterThePlanMakesItStaleWithoutWriting(string $major): void {
+		$this->world = new SetTagWorld($this, $major);
+		$arguments = ['path' => '/f42.txt', 'tag' => 'Contract', 'assigned' => true];
+		$plan = $this->world->preview->plan($arguments, 'alice');
+		$this->world->relations[SetTagWorld::OWN] = [SetTagWorld::RESTRICTED];
+		$changed = $this->stale($arguments, $plan);
+		self::assertSame([['id' => SetTagWorld::RESTRICTED, 'name' => 'Restricted']], $changed->plan['tags_now']);
+
+		$plan = $this->world->preview->plan($arguments, 'alice');
+		$this->world->names[SetTagWorld::RESTRICTED] = 'Restricted (old)';
+		$changed = $this->stale($arguments, $plan);
+		self::assertSame([['id' => SetTagWorld::RESTRICTED, 'name' => 'Restricted (old)']], $changed->plan['tags_now']);
+		self::assertSame([], $this->world->writes);
+	}
+
+	/** @return iterable<string,array{string,bool,string,bool,array<string,mixed>}> each failing write and read-back, for both changes, and the receipt it gives */
 	public static function uncertain(): iterable {
 		foreach (self::pins() as $pin => [$major]) {
-			yield 'write fails, read-back works, on ' . $pin => [$major, true, false, ['changed' => false, 'assigned' => false, 'tags' => []]];
-			yield 'write fails, read-back fails, on ' . $pin => [$major, true, true, ['changed' => false, 'assigned' => null, 'tags' => null]];
-			yield 'write works, read-back fails, on ' . $pin => [$major, false, true, ['changed' => true, 'assigned' => null, 'tags' => null]];
+			foreach ([[true, 'assign'], [false, 'remove']] as [$assigned, $change]) {
+				$was = !$assigned;
+				yield $change . ', fails before commit, read-back works, on ' . $pin => [$major, $assigned, 'before', false,
+					['changed' => false, 'outcome' => SetTagReceipt::NOT_CHANGED, 'assigned' => $was]];
+				yield $change . ', fails before commit, read-back fails, on ' . $pin => [$major, $assigned, 'before', true,
+					['changed' => null, 'outcome' => SetTagReceipt::UNCERTAIN, 'assigned' => null, 'tags' => null]];
+				yield $change . ', fails after commit, read-back works, on ' . $pin => [$major, $assigned, 'after', false,
+					['changed' => true, 'outcome' => SetTagReceipt::CHANGED, 'assigned' => $assigned]];
+				yield $change . ', fails after commit, read-back fails, on ' . $pin => [$major, $assigned, 'after', true,
+					['changed' => null, 'outcome' => SetTagReceipt::UNCERTAIN, 'assigned' => null, 'tags' => null]];
+				yield $change . ', acknowledged, read-back fails, on ' . $pin => [$major, $assigned, '', true,
+					['changed' => true, 'outcome' => SetTagReceipt::CHANGED, 'assigned' => null, 'tags' => null]];
+			}
 		}
 	}
 
 	/**
+	 * A receipt says what is known after the one write attempt: a write that raised after the native commit is a change
+	 * when the read-back shows it, no change when the read-back shows the old state, and uncertain (changed: null) when
+	 * the read-back fails too; never a guessed false, and never a second attempt.
+	 *
 	 * @param string $major source pin
-	 * @param bool $failWrite whether the native tag store fails the relation write
+	 * @param bool $assigned whether the call assigns the tag (else it removes it)
+	 * @param string $failWrite when the native store fails the write: '', 'before' or 'after' its commit
 	 * @param bool $failReadBack whether the native relation read fails once the write was attempted
 	 * @param array<string,mixed> $expected the receipt fields that tell what is known
+	 * @return void
 	 */
 	#[DataProvider('uncertain')]
-	public function testAReceiptTheNativePipelineCannotConfirmSaysSo(string $major, bool $failWrite, bool $failReadBack, array $expected): void {
+	public function testAReceiptSaysWhatIsKnownAfterTheOneWriteAttempt(string $major, bool $assigned, string $failWrite, bool $failReadBack, array $expected): void {
 		$this->world = new SetTagWorld($this, $major);
-		$this->world->failWrites = $failWrite;
+		$this->world->relations[SetTagWorld::OWN] = $assigned ? [] : [SetTagWorld::CONTRACT];
+		$this->world->failWrite = $failWrite;
 		$this->world->readsFailAfterWrite = $failReadBack;
-		$arguments = ['path' => '/f42.txt', 'tag' => 'Contract', 'assigned' => true];
+		$arguments = ['path' => '/f42.txt', 'tag' => 'Contract', 'assigned' => $assigned];
 		$receipt = $this->confirm($arguments, $this->world->preview->plan($arguments, 'alice'));
 		self::assertSame($expected, array_intersect_key($receipt, $expected));
-		self::assertSame($failWrite ? TaggingMessages::writeFailed() : null, $receipt['error'] ?? null);
-		self::assertSame($failWrite ? [] : [['assign', '42', SetTagWorld::CONTRACT]], $this->world->writes);
-		self::assertCount(1, array_filter($this->world->native->methods, static fn (string $m): bool => str_starts_with($m, 'PUT ')),
+		$error = match (true) {
+			$failWrite === '' => null,
+			$failReadBack => TaggingMessages::writeUncertain(),
+			default => TaggingMessages::writeFailed(),
+		};
+		self::assertSame($error, $receipt['error'] ?? null);
+		self::assertSame($failWrite === 'before' ? [] : [[$assigned ? 'assign' : 'unassign', '42', SetTagWorld::CONTRACT]], $this->world->writes);
+		self::assertCount(1, array_filter($this->world->native->methods, static fn (string $m): bool => str_starts_with($m, 'PUT ') || str_starts_with($m, 'DELETE ')),
 			'one attempt, no automatic retry');
 	}
 
 	/**
+	 * @param array<string,mixed> $arguments plan arguments
+	 * @param array<string,mixed> $plan the stale plan
+	 * @return PlanChanged the refusal of its confirmation, after checking it wrote nothing
+	 */
+	private function stale(array $arguments, array $plan): PlanChanged {
+		try {
+			$this->confirm($arguments, $plan);
+		} catch (PlanChanged $changed) {
+			self::assertSame(TaggingMessages::planChanged(), $changed->plan['warnings'][0]['message']);
+			return $changed;
+		}
+		self::fail('A plan whose visible tags changed was confirmed');
+	}
+
+	/** @param string $text plan data or text @return void it names no invisible and no exclusion tag */
+	private function assertNoHiddenTag(string $text): void {
+		foreach (['Secret', 'Hide from MCP', '"' . SetTagWorld::SECRET . '"', '"' . SetTagWorld::EXCLUSION . '"'] as $leak) {
+			self::assertStringNotContainsString($leak, $text);
+		}
+	}
+
+	/**
 	 * @param string $path path to list
-	 * @return array{string,list<string>} the listed path and the IDs of its visible tags
+	 * @return array{string,list<string>} the listed path and the IDs of its tags
 	 */
 	private function listed(string $path): array {
 		$listed = json_decode($this->world->lister->handle(['path' => $path], 'alice')['content'][0]['text'], true, 512, JSON_THROW_ON_ERROR);

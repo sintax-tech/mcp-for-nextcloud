@@ -16,6 +16,7 @@ use OCA\Mcp\Modules\Files\Reading\FileMetadataDav;
 use OCA\Mcp\Modules\Files\Tagging\ListTagsHandler;
 use OCA\Mcp\Modules\Files\Tagging\SetTagHandler;
 use OCA\Mcp\Modules\Files\Tagging\SetTagPlan;
+use OCA\Mcp\Modules\Files\Tagging\SetTagReceipt;
 use OCA\Mcp\Modules\Files\Tagging\SetTagPreview;
 use OCA\Mcp\Modules\Files\Tools\SetTag;
 use OCA\Mcp\Platform\Dav\PinnedDispatch;
@@ -99,8 +100,12 @@ final class SetTagWorld {
 	public array $legacyPlugins = [];
 	/** Whether alice still holds files.tags. */
 	public bool $granted = true;
-	/** Whether the native tag store fails every relation write. */
-	public bool $failWrites = false;
+	/** @var array<string,string> current name of each tag, by ID; a test renames a tag by changing it */
+	public array $names = [];
+	/** Whether alice is an administrator, for the native catalog, canUserSeeTag and canUserAssignTag. */
+	public bool $admin = false;
+	/** When the native tag store fails a relation write: '' never, 'before' before it commits, 'after' once it committed. */
+	public string $failWrite = '';
 	/** Whether the native relation reads fail once a relation write was attempted. */
 	public bool $readsFailAfterWrite = false;
 	/** Whether the native relation reads fail now. */
@@ -116,7 +121,7 @@ final class SetTagWorld {
 		$session = $this->session();
 		$roots = $this->roots();
 		$groups = $this->mock(IGroupManager::class);
-		$groups->method('isAdmin')->willReturn(false);
+		$groups->method('isAdmin')->willReturnCallback(fn (): bool => $this->admin);
 		$this->native = new MetadataDavNative($this->mock(ICommentsManager::class), $this->manager(), $this->mapper(), $session, $roots,
 			$this->mock(IUserManager::class), $groups, $this->events());
 		$guard = $this->guard();
@@ -131,7 +136,7 @@ final class SetTagWorld {
 				&& $module === 'files' && $operation === 'tags' && $this->granted);
 		}
 		$this->preview = new SetTagPreview($plans);
-		$this->handler = new SetTagHandler($plans, $policy, $dav, $guard);
+		$this->handler = new SetTagHandler($plans, $policy, $dav, new SetTagReceipt($dav, $guard));
 		$this->tool = new SetTag($this->handler, $this->preview);
 		$this->lister = new ListTagsHandler(new FilesCallContext($roots, $guard, $actorRoot), $guard, $dav);
 	}
@@ -302,9 +307,10 @@ final class SetTagWorld {
 	/** @return ISystemTagManager the instance's tags; tags are never created, renamed or deleted */
 	private function manager(): ISystemTagManager {
 		$tag = function (string $id, string $name, bool $visible, bool $assignable): ISystemTag {
+			$this->names[$id] = $name;
 			$tag = $this->mock(ISystemTag::class);
 			$tag->method('getId')->willReturn($id);
-			$tag->method('getName')->willReturn($name);
+			$tag->method('getName')->willReturnCallback(fn (): string => $this->names[$id]);
 			$tag->method('isUserVisible')->willReturn($visible);
 			$tag->method('isUserAssignable')->willReturn($assignable);
 			return $tag;
@@ -318,8 +324,9 @@ final class SetTagWorld {
 			return array_diff($ids, array_keys($all)) === [] ? array_intersect_key($all, array_flip($ids)) : throw new TagNotFoundException('Tag id(s) not found', 0, null, $ids);
 		});
 		$manager->method('getAllTags')->willReturnCallback(static fn ($visible = null): array => array_filter($all, static fn (ISystemTag $t): bool => $visible !== true || $t->isUserVisible()));
-		$manager->method('canUserSeeTag')->willReturnCallback(static fn (ISystemTag $t): bool => $t->isUserVisible());
-		$manager->method('canUserAssignTag')->willReturnCallback(static fn (ISystemTag $t): bool => $t->isUserVisible() && $t->isUserAssignable());
+		// The native rules (SystemTagManager of both pins): an administrator sees and assigns every tag, invisible ones too.
+		$manager->method('canUserSeeTag')->willReturnCallback(fn (ISystemTag $t): bool => $t->isUserVisible() || $this->admin);
+		$manager->method('canUserAssignTag')->willReturnCallback(fn (ISystemTag $t): bool => ($t->isUserVisible() && $t->isUserAssignable()) || $this->admin);
 		foreach (['createTag', 'updateTag', 'deleteTags'] as $write) {
 			$manager->expects(TestCase::never())->method($write);
 		}
@@ -335,18 +342,20 @@ final class SetTagWorld {
 		$mapper->method('haveTag')->willReturnCallback(fn (array $ids, string $type, string $tagId): bool => $type === 'files'
 			&& in_array($tagId, $this->relations[(int)$ids[0]] ?? [], true));
 		$mapper->method('assignTags')->willReturnCallback(function (string $id, string $type, $tags): void {
-			$this->attemptWrite();
+			$this->beforeWrite();
 			foreach ((array)$tags as $tag) {
 				$this->writes[] = ['assign', $id, (string)$tag];
 				$this->relations[(int)$id][] = (string)$tag;
 			}
+			$this->afterWrite();
 		});
 		$mapper->method('unassignTags')->willReturnCallback(function (string $id, string $type, $tags): void {
-			$this->attemptWrite();
+			$this->beforeWrite();
 			foreach ((array)$tags as $tag) {
 				$this->writes[] = ['unassign', $id, (string)$tag];
 				$this->relations[(int)$id] = array_values(array_diff($this->relations[(int)$id] ?? [], [(string)$tag]));
 			}
+			$this->afterWrite();
 		});
 		$mapper->expects(TestCase::never())->method('setObjectIdsForTag');
 		return $mapper;
@@ -354,12 +363,22 @@ final class SetTagWorld {
 
 	/**
 	 * @return void the store's answer to a relation write about to happen: reads may start failing, and the write may fail
-	 * @throws \RuntimeException when {@see self::$failWrites} is on
+	 * @throws \RuntimeException when {@see self::$failWrite} is 'before'
 	 */
-	private function attemptWrite(): void {
+	private function beforeWrite(): void {
 		$this->readsFailing = $this->readsFailAfterWrite;
-		if ($this->failWrites) {
+		if ($this->failWrite === 'before') {
 			throw new \RuntimeException('tag store unavailable');
+		}
+	}
+
+	/**
+	 * @return void the store's answer once the relation was committed: like a native listener that fails afterwards
+	 * @throws \RuntimeException when {@see self::$failWrite} is 'after'
+	 */
+	private function afterWrite(): void {
+		if ($this->failWrite === 'after') {
+			throw new \RuntimeException('tag listener failed');
 		}
 	}
 

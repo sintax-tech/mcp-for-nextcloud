@@ -27,15 +27,18 @@ final class TaggingPlanText {
 		}
 		[$what, $tag] = [PlanFormatting::bold($path), PlanFormatting::bold($name)];
 		$assign = ($plan['change'] ?? null) === 'assign';
+		$lists = [
+			'- ' . Translator::t('Tags you can see on it now: %s.', [self::names($plan['tags_now'] ?? null)]),
+			'- ' . Translator::t('Tags you can see on it after the change: %s.', [self::names($plan['tags_after'] ?? null)]),
+		];
 		if (($plan['nothing_to_do'] ?? false) === true) {
 			return [$assign ? Translator::t('Nothing to do: %s already has the tag %s.', [$what, $tag])
-				: Translator::t('Nothing to do: %s does not have the tag %s.', [$what, $tag])];
+				: Translator::t('Nothing to do: %s does not have the tag %s.', [$what, $tag]), '', ...$lists];
 		}
 		return [
 			$assign ? Translator::t('Add the tag %s to %s.', [$tag, $what]) : Translator::t('Remove the tag %s from %s.', [$tag, $what]),
 			'',
-			'- ' . Translator::t('Tags you can see on it now: %s.', [self::names($plan['tags_now'] ?? null)]),
-			'- ' . Translator::t('Tags you can see on it after the change: %s.', [self::names($plan['tags_after'] ?? null)]),
+			...$lists,
 			'- ' . Translator::t('Everyone who can see this item and this tag sees the change.'),
 			'- ' . Translator::t('Rules that react to tags, such as automated tagging, access control or rules that remove files after a set time, may act on it.'),
 			'- ' . Translator::t('Its content does not change and nothing is deleted.'),

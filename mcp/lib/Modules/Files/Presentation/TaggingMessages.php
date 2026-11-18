@@ -89,4 +89,9 @@ final class TaggingMessages {
 	public static function writeFailed(): string {
 		return Translator::t('Nextcloud did not finish the tag change. The tags read back now are shown.');
 	}
+
+	/** @return string error of a confirmed change the native pipeline did not finish and whose result could not be read back */
+	public static function writeUncertain(): string {
+		return Translator::t('Nextcloud did not finish the tag change and its tags could not be read back, so it is not known whether the change happened. Check the item before trying again.');
+	}
 }

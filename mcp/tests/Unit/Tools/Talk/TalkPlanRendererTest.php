@@ -427,7 +427,7 @@ final class TalkPlanRendererTest extends TestCase {
 		$resolver = new \OCA\Mcp\Modules\Talk\Locating\ConversationResolver($services, new \OCA\Mcp\Modules\Talk\Integration\UnreadRoomView($this->createMock(IUserManager::class), 1));
 		return \OCA\Mcp\Tests\Unit\Tools\Talk\TalkTestModule::build(
 			$services,
-			new \OCA\Mcp\Modules\Talk\Reading\ConversationReader($services, $resolver, $this->createMock(ActorNames::class), \OCA\Mcp\Tests\Unit\Access\Visibility\OutputReferenceFilters::inactive($this), new \OCA\Mcp\Modules\Talk\Integration\UnreadCounter($this->createMock(IUserManager::class)), new \OCA\Mcp\Modules\Talk\Integration\UnreadRoomView($this->createMock(IUserManager::class), 1)),
+			new \OCA\Mcp\Modules\Talk\Reading\ConversationReader($services, $resolver, $this->createMock(ActorNames::class), \OCA\Mcp\Tests\Unit\Access\Visibility\OutputReferenceFilters::inactive($this), new \OCA\Mcp\Modules\Talk\Integration\UnreadCounter($this->createMock(IUserManager::class)), new \OCA\Mcp\Modules\Talk\Integration\UnreadRoomView($this->createMock(IUserManager::class), 1), \OCA\Mcp\Tests\Unit\Modules\Talk\FileRoomReferences::inactive($this)),
 			$resolver,
 			$this->writer,
 			$this->sharer,

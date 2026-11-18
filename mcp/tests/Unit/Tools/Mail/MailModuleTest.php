@@ -32,7 +32,7 @@ final class MailModuleTest extends TestCase {
 	private const TOOLS = ['mail_list_accounts', 'mail_list_mailboxes'];
 
 	/**
-	 * Every tool carries the Mail app id and a closed schema; all but the flag, move, draft and send tools read and never ask for confirm.
+	 * Every tool carries the Mail app id and a closed schema; all but the flag, move, draft, send, save and reply tools read and never ask for confirm.
 	 *
 	 * @return void
 	 */
@@ -44,7 +44,7 @@ final class MailModuleTest extends TestCase {
 			$this->assertSame('mail', $definition['module']);
 			$this->assertSame('mail', $definition['app']);
 			$this->assertFalse($definition['inputSchema']['additionalProperties']);
-			$write = ['mail_set_flags' => 'flags', 'mail_move_message' => 'move', 'mail_create_draft' => 'draft', 'mail_send_message' => 'send', 'mail_save_attachment' => 'save'][$definition['name']] ?? null;
+			$write = ['mail_set_flags' => 'flags', 'mail_move_message' => 'move', 'mail_create_draft' => 'draft', 'mail_send_message' => 'send', 'mail_save_attachment' => 'save', 'mail_reply_message' => 'reply'][$definition['name']] ?? null;
 			if ($write !== null) {
 				$this->assertSame($write, $definition['operation']);
 				$this->assertTrue(WriteGate::isWrite($definition));

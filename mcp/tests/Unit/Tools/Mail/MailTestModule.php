@@ -6,7 +6,7 @@
 declare(strict_types=1);
 namespace OCA\Mcp\Tests\Unit\Tools\Mail;
 
-use OCA\Mcp\Modules\Mail\{Creation, Editing, Moving, Sending, Reading, Integration, Extraction, Tools, MailModule, MailLinks};
+use OCA\Mcp\Modules\Mail\{Creation, Editing, Moving, Sending, Reading, Replying, Integration, Extraction, Tools, MailModule, MailLinks};
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Platform\Time\UserTimezone;
 use OCA\Mcp\Mcp\Confirmation\PlanState;
@@ -31,6 +31,8 @@ final class MailTestModule {
 		$draftHtml = new Creation\MailDraftHtml(new Integration\MailDraftHtmlEngine());
 		$sendAccount = new Sending\MailSendAccount($accounts, $messages);
 		$sendPlan = new Sending\MailSendPlan($states, $grants, $apps);
+		$replySource = new Replying\MailReplySource($grants, $locator, $sendAccount, new Integration\MailBodyReader($services));
+		$replyPlan = new Replying\MailReplyPlan($states, $grants, $apps);
 		$stub = \Closure::bind(static fn (string $type): object => \PHPUnit\Framework\TestCase::createStub($type), null, \PHPUnit\Framework\TestCase::class);
 		$save = new \OCA\Mcp\Modules\Mail\Writing\MailSaveContext($grants, $services, $apps, $locator,
 			new Integration\MailSaveReader($services, new \OCA\Mcp\Modules\Mail\Writing\MailSavePreflight()),
@@ -48,6 +50,7 @@ final class MailTestModule {
 			Tools\MoveMessage::class => new Tools\MoveMessage(new Moving\MoveMessageHandler($moves), new Moving\MoveMessagePreview($moves)),
 			Tools\CreateDraft::class => new Tools\CreateDraft(new Creation\CreateDraftHandler($draftAccount, $draftPlan, new Integration\MailDraftStore($services), $links, $apps, $draftHtml), new Creation\CreateDraftPreview($draftAccount, $draftPlan, $apps, $draftHtml)),
 			Tools\SendMessage::class => new Tools\SendMessage(new Sending\SendMessageHandler($sendAccount, $sendPlan, new Integration\MailSendOutbox($services), $services), new Sending\SendMessagePreview($sendAccount, $sendPlan)),
+			Tools\ReplyMessage::class => new Tools\ReplyMessage(new Replying\ReplyMessageHandler($replySource, $replyPlan, new Integration\MailSendOutbox($services), $services), new Replying\ReplyMessagePreview($replySource, $replyPlan)),
 		];
 		return new MailModule(new class($tools) implements ContainerInterface {
 			public function __construct(private array $tools) {}

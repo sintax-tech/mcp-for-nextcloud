@@ -4315,6 +4315,32 @@
                         }
                     },
                     {
+                        "name": "talk_resolve_file_conversation",
+                        "title": "Find the Talk conversation of a file",
+                        "description": "Finds the existing Talk conversation of a file, the chat the Files sidebar shows for it: send path with the path of the file in the user's own folder. The file must be readable through MCP Files access (files.read, the Files scope and exclusion tags, for every place the file appears in the user's folder); otherwise the answer is \"file not found or not accessible\", exactly as for a missing file. When the file has a conversation the user takes part in and may read, status is found and conversation carries its token, displayName, link and access (read, and write when talk_reply would accept it now): read it with talk_read_messages and answer with talk_reply using that token. Otherwise status is none and conversation is null, whether the file has no conversation, the user is not a participant or the lobby keeps them out; no token is shown then. It changes no state: it never creates, joins or opens a conversation, never marks anything as read and does not touch lastReadMessage, the session, notifications or the lobby.",
+                        "inputSchema": {
+                            "type": "object",
+                            "properties": {
+                                "path": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 4000
+                                }
+                            },
+                            "required": [
+                                "path"
+                            ],
+                            "additionalProperties": false
+                        },
+                        "annotations": {
+                            "title": "Find the Talk conversation of a file",
+                            "readOnlyHint": true,
+                            "destructiveHint": false,
+                            "idempotentHint": true,
+                            "openWorldHint": false
+                        }
+                    },
+                    {
                         "name": "users_search",
                         "title": "Search people",
                         "description": "Searches the accounts of this Nextcloud by name, account ID or e-mail and returns their account IDs (uid), display names and, when available, e-mail; every row carries a type, \"user\" for an account. Use it whenever you are not sure of someone's account ID. Groups are not searched by default: to also match groups, pass include_groups: true, and the group rows come back with the type \"group\" and the group ID, which is what a share takes as group:<id>.",

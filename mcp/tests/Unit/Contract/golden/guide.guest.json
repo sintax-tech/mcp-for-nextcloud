@@ -7,7 +7,7 @@
             "content": [
                 {
                     "type": "text",
-                    "text": "This guide is in English: relay it to the user in their own language.\n\nWrite confirmation plans arrive as readable text in the user’s language, with the complete plan in structuredContent. Show that text to the user exactly as received.\n\n# Tool guide\n\nGrants and disabled apps are already applied: what is missing from this list you cannot call. The modules available to you are files, talk, people, logs.\n\n- **Files** (`files`): 26 tools — List files, Search files, View folder tree, Create folder, Copy file, Move file, Move files in bulk, Undo bulk operation, Read file, Edit file, Replace part of a file, Download file for local editing, View image, View several images, Search images, List shares, Share file or folder, Stop sharing file or folder, Upload new file, Create text file, Delete file or folder, List file tags, Read file comments, Add or remove a file tag, Add file comment, List visible tags.\n- **Talk** (`talk`): 10 tools — List Talk conversations, Read Talk messages, Reply in Talk, Attach file in Talk, Quote file in Talk, Direct message in Talk, Send batch in Talk, Create group in Talk, List unread Talk conversations, Read unread Talk messages.\n- **People** (`people`): 1 tools — Search people.\n- **Server log** (`logs`): 2 tools — Read server log, Analyze server log.\n\nCall this tool again with `module` set to one of those names to get every parameter and every behaviour note of that module, or with `tool` to detail a single tool."
+                    "text": "This guide is in English: relay it to the user in their own language.\n\nWrite confirmation plans arrive as readable text in the user’s language, with the complete plan in structuredContent. Show that text to the user exactly as received.\n\n# Tool guide\n\nGrants and disabled apps are already applied: what is missing from this list you cannot call. The modules available to you are files, talk, people, logs.\n\n- **Files** (`files`): 26 tools — List files, Search files, View folder tree, Create folder, Copy file, Move file, Move files in bulk, Undo bulk operation, Read file, Edit file, Replace part of a file, Download file for local editing, View image, View several images, Search images, List shares, Share file or folder, Stop sharing file or folder, Upload new file, Create text file, Delete file or folder, List file tags, Read file comments, Add or remove a file tag, Add file comment, List visible tags.\n- **Talk** (`talk`): 11 tools — List Talk conversations, Read Talk messages, Reply in Talk, Attach file in Talk, Quote file in Talk, Direct message in Talk, Send batch in Talk, Create group in Talk, List unread Talk conversations, Read unread Talk messages, Find the Talk conversation of a file.\n- **People** (`people`): 1 tools — Search people.\n- **Server log** (`logs`): 2 tools — Read server log, Analyze server log.\n\nCall this tool again with `module` set to one of those names to get every parameter and every behaviour note of that module, or with `tool` to detail a single tool."
                 }
             ],
             "structuredContent": {
@@ -289,7 +289,7 @@
                     {
                         "module": "talk",
                         "title": "Talk",
-                        "count": 10,
+                        "count": 11,
                         "notes": [],
                         "tools": [
                             {
@@ -380,6 +380,14 @@
                                 "name": "talk_read_unread",
                                 "title": "Read unread Talk messages",
                                 "description": "Reads the messages of a conversation that come after the read marker of the authenticated user, oldest first, up to 200 per page. lastReadMessage is the marker the read started from; 0 means no read is known, so the read starts at the oldest message Talk still keeps. nextCursor continues after the last message returned, so a marker moved meanwhile by another client neither skips nor repeats messages; it is null when no message remained at the time of the read. If the last message returned is removed before the next page, the cursor is refused: call again without it to start from the read marker. The pages are not a frozen mailbox: messages that arrive while paging show up in later pages, and a message deleted or expired by retention leaves no entry. A conversation hosted on another server is refused. It changes no state: it does not mark anything as read, does not change lastReadMessage, the session, the status, notifications or the lobby.",
+                                "read_only": true,
+                                "destructive": false,
+                                "confirmation": []
+                            },
+                            {
+                                "name": "talk_resolve_file_conversation",
+                                "title": "Find the Talk conversation of a file",
+                                "description": "Finds the existing Talk conversation of a file, the chat the Files sidebar shows for it: send path with the path of the file in the user's own folder. The file must be readable through MCP Files access (files.read, the Files scope and exclusion tags, for every place the file appears in the user's folder); otherwise the answer is \"file not found or not accessible\", exactly as for a missing file. When the file has a conversation the user takes part in and may read, status is found and conversation carries its token, displayName, link and access (read, and write when talk_reply would accept it now): read it with talk_read_messages and answer with talk_reply using that token. Otherwise status is none and conversation is null, whether the file has no conversation, the user is not a participant or the lobby keeps them out; no token is shown then. It changes no state: it never creates, joins or opens a conversation, never marks anything as read and does not touch lastReadMessage, the session, notifications or the lobby.",
                                 "read_only": true,
                                 "destructive": false,
                                 "confirmation": []

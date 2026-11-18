@@ -2296,6 +2296,7 @@ OC.L10N.register(
     "List visible tags" : "Sichtbare Schlagwörter auflisten",
     "Tags you can see on it now: %s." : "Schlagwörter, die du jetzt daran siehst: %s.",
     "Tags you can see on it after the change: %s." : "Schlagwörter, die du nach der Änderung daran siehst: %s.",
-    "Nextcloud did not finish the tag change and its tags could not be read back, so it is not known whether the change happened. Check the item before trying again." : "Nextcloud hat die Schlagwort-Änderung nicht abgeschlossen und die Schlagwörter konnten nicht erneut gelesen werden, daher ist unklar, ob die Änderung erfolgt ist. Prüfe das Element, bevor du es erneut versuchst."
+    "Nextcloud did not finish the tag change and its tags could not be read back, so it is not known whether the change happened. Check the item before trying again." : "Nextcloud hat die Schlagwort-Änderung nicht abgeschlossen und die Schlagwörter konnten nicht erneut gelesen werden, daher ist unklar, ob die Änderung erfolgt ist. Prüfe das Element, bevor du es erneut versuchst.",
+    "Find the Talk conversation of a file" : "Talk-Unterhaltung einer Datei finden"
     },
 "nplurals=2; plural=(n != 1);");

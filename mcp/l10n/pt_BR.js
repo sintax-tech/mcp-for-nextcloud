@@ -2296,6 +2296,7 @@ OC.L10N.register(
     "List visible tags" : "Listar etiquetas visíveis",
     "Tags you can see on it now: %s." : "Etiquetas que você vê nele agora: %s.",
     "Tags you can see on it after the change: %s." : "Etiquetas que você verá nele depois da mudança: %s.",
-    "Nextcloud did not finish the tag change and its tags could not be read back, so it is not known whether the change happened. Check the item before trying again." : "O Nextcloud não concluiu a mudança da etiqueta e as etiquetas não puderam ser lidas de novo, então não se sabe se a mudança aconteceu. Confira o item antes de tentar de novo."
+    "Nextcloud did not finish the tag change and its tags could not be read back, so it is not known whether the change happened. Check the item before trying again." : "O Nextcloud não concluiu a mudança da etiqueta e as etiquetas não puderam ser lidas de novo, então não se sabe se a mudança aconteceu. Confira o item antes de tentar de novo.",
+    "Find the Talk conversation of a file" : "Encontrar a conversa do Talk de um arquivo"
     },
 "nplurals=3; plural=(n == 0 || n == 1) ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;");

@@ -122,20 +122,37 @@ final class FileRoomResolutionTest extends TestCase {
 		$this->assertRefused();
 	}
 
-	/** @return void an unreadable Files scope is the same 503 for every token, before Talk is asked anything */
-	public function testAnUnreadableScopeAnswersEveryTokenAlike(): void {
-		$this->world->scopeFailure = new \OCA\Mcp\Access\Policy\PolicyUnavailable('scope');
-		foreach (['file room' => ['file', true, true], 'ordinary room' => ['', true, true], 'missing room' => ['file', false, true],
-			'room without alice' => ['file', true, false]] as $case => [$objectType, $exists, $participant]) {
+	/**
+	 * @return void with the Files scope unreadable, a file room, a missing token and a room without alice are the same
+	 *     503, while an ordinary room alice takes part in still resolves for reading and writing (plain Talk text
+	 *     needs nothing of Files)
+	 */
+	public function testAnUnreadableScopeOnlyStopsWhatNeedsFiles(): void {
+		$failure = new \OCA\Mcp\Access\Policy\PolicyUnavailable('scope');
+		$this->world->scopeFailure = $failure;
+		foreach (['file room' => ['file', true, true], 'missing room' => ['file', false, true], 'room without alice' => ['file', true, false],
+			'missing ordinary room' => ['', false, true], 'ordinary room without alice' => ['', true, false]] as $case => [$objectType, $exists, $participant]) {
 			foreach (['resolveForReading', 'resolveForWriting'] as $method) {
 				try {
 					$this->resolver($objectType, $exists, $participant)->$method('alice', 'abcd1234');
 					$this->fail("$case: the unreadable scope must reach the caller.");
-				} catch (\OCA\Mcp\Access\Policy\PolicyUnavailable) {
-					$this->assertSame([], $this->lookups, $case);
+				} catch (\OCA\Mcp\Access\Policy\PolicyUnavailable $caught) {
+					$this->assertSame($failure, $caught, $case);
 				}
 			}
 		}
+		// Without files.read the file room would otherwise read as missing instead of unavailable.
+		$this->world->filesGranted = false;
+		foreach (['resolveForReading', 'resolveForWriting'] as $method) {
+			try {
+				$this->resolver()->$method('alice', 'abcd1234');
+				$this->fail('file room without files.read: the unreadable scope must reach the caller.');
+			} catch (\OCA\Mcp\Access\Policy\PolicyUnavailable $caught) {
+				$this->assertSame($failure, $caught);
+			}
+		}
+		$this->assertNull($this->resolver('')->resolveForReading('alice', 'abcd1234')->file);
+		$this->assertSame('abcd1234', $this->resolver('')->resolveForWriting('alice', 'abcd1234')->token());
 	}
 
 	/** @return void both resolutions refuse like a conversation that does not exist */

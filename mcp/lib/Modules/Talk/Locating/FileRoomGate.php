@@ -45,6 +45,24 @@ final class FileRoomGate {
 	}
 
 	/**
+	 * Whether the room is bound to a file. A room whose binding cannot be read counts as one: it is then refused with
+	 * the file rooms instead of being let through as an ordinary room.
+	 *
+	 * @param object $room native room
+	 * @param string $userId authenticated actor
+	 * @return bool whether the room needs the Files gate
+	 * @throws TalkUnavailableException When spreed is unavailable
+	 */
+	public function isFileRoom(object $room, string $userId): bool {
+		$objectType = $this->talkServices->fileObjectType($userId);
+		try {
+			return (string)$room->getObjectType() === $objectType;
+		} catch (Throwable) {
+			return true;
+		}
+	}
+
+	/**
 	 * The file of a room the actor already takes part in, when the room is bound to one.
 	 *
 	 * @param object $room native room

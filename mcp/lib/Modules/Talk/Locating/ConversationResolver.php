@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Modules\Talk\Locating;
 use OCA\Mcp\Modules\Talk\{Failures\ConversationAccessException, Presentation\Messages, Integration\TalkServices, Integration\UnreadRoomView, Failures\TalkUnavailableException};
 use InvalidArgumentException;
+use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use Throwable;
 
 /**
@@ -103,12 +104,20 @@ class ConversationResolver {
 	 * @throws ConversationAccessException When the conversation is missing, the user is not a participant or the
 	 *     room is bound to a file the user may not reach through Files
 	 * @throws TalkUnavailableException When spreed is unavailable
-	 * @throws \OCA\Mcp\Access\Policy\PolicyUnavailable When the Files grant or scope of a file room cannot be read
+	 * @throws \OCA\Mcp\Access\Policy\PolicyUnavailable When the Files scope cannot be read and the token names a file room
+	 *     or no room the caller may reach: the same 503 for all of them
 	 */
 	private function resolve(string $userId, string $token): Conversation {
 		$this->assertValidToken($token);
-		// Before the lookup: an unreadable Files scope is the same 503 for a room that exists and one that does not.
-		$this->files->assertScopeReadable();
+		// The Files scope is read before the lookup. An ordinary room the caller takes part in needs nothing of Files,
+		// so a failure is held and answered only for a file room or a token that reaches no room: those cannot be told
+		// apart while the scope is unreadable, and a file room is never resolved without it.
+		$unavailable = null;
+		try {
+			$this->files->assertScopeReadable();
+		} catch (PolicyUnavailable $e) {
+			$unavailable = $e;
+		}
 
 		try {
 			$manager = $this->talkServices->manager($userId);
@@ -120,7 +129,10 @@ class ConversationResolver {
 			// so the module says why it cannot try at all.
 			throw $e;
 		} catch (Throwable $e) {
-			throw new ConversationAccessException(Messages::conversationNotFound(), $e);
+			throw $unavailable ?? new ConversationAccessException(Messages::conversationNotFound(), $e);
+		}
+		if ($unavailable !== null && $this->files->isFileRoom($room, $userId)) {
+			throw $unavailable;
 		}
 		$file = $this->files->fileOf($room, $userId);
 		$changelog = $this->talkServices->conversationConstants($userId)['changelogType'];

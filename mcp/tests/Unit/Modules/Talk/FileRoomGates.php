@@ -31,12 +31,21 @@ final class FileRoomGates {
 	 * The gate of an instance where no resolved room is a file room: every conversation resolves as before.
 	 *
 	 * @param TestCase $test test creating the doubles
+	 * @param \Closure(): ?\Throwable|null $scopeFailure asked on every scope read: the failure to raise, or null
 	 * @return FileRoomGate a gate that lets rooms of other object types through and refuses file rooms
 	 */
-	public static function inactive(TestCase $test): FileRoomGate {
+	public static function inactive(TestCase $test, ?\Closure $scopeFailure = null): FileRoomGate {
 		$talk = self::mock($test, TalkServices::class);
 		$talk->method('fileObjectType')->willReturn('file');
 		$guard = self::mock($test, FilesAccessGuard::class);
+		if ($scopeFailure !== null) {
+			$guard->method('assertScopeReadable')->willReturnCallback(static function () use ($scopeFailure): void {
+				$failure = $scopeFailure();
+				if ($failure !== null) {
+					throw $failure;
+				}
+			});
+		}
 		return new FileRoomGate(
 			$talk,
 			new FileAdmission(self::mock($test, GrantPolicy::class), self::mock($test, GuestRestrictions::class), $guard),

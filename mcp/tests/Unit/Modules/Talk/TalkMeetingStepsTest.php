@@ -68,6 +68,8 @@ final class TalkMeetingStepsTest extends TestCase {
 	private bool $linkFails = false;
 	/** Whether bob may be enumerated by alice. */
 	private bool $bobReachable = true;
+	/** Failure the Files scope raises when it is read, if any. */
+	private ?\Throwable $scopeFailure = null;
 	private MeetingTalkRoom $group;
 	private MeetingTalkRooms $rooms;
 	private MeetingTalkParticipants $participants;
@@ -104,7 +106,7 @@ final class TalkMeetingStepsTest extends TestCase {
 		$time->method('getDateTime')->willReturnCallback(static fn (): \DateTime => new \DateTime('2026-01-02 03:04:05'));
 		$logger = new NullLogger();
 		$views = new UnreadRoomView($users, 1);
-		$resolver = new ConversationResolver($talk, $views, \OCA\Mcp\Tests\Unit\Modules\Talk\FileRoomGates::inactive($this));
+		$resolver = new ConversationResolver($talk, $views, \OCA\Mcp\Tests\Unit\Modules\Talk\FileRoomGates::inactive($this, fn (): ?\Throwable => $this->scopeFailure));
 		$attachments = $this->createMock(AttachmentAccess::class);
 		$writer = new ConversationWriter($talk, $time, new AttachmentMessage(), $attachments);
 		$userConversations = new UserConversationResolver($talk, $users, $shares, $views);
@@ -253,6 +255,22 @@ final class TalkMeetingStepsTest extends TestCase {
 
 		$this->assertSame(WorkflowStep::APPLIED, $step->status);
 		$this->assertSame(['conversation_token' => 'grupo1234', 'messageId' => 42], $step->ids);
+		$this->assertSame(['Pauta'], $this->chat->sent);
+	}
+
+	/** A meeting by the group path is plain Talk: an unreadable Files scope stops neither the room nor its agenda. */
+	public function testAnUnreadableFilesScopeLeavesTheGroupMeetingWhole(): void {
+		$this->scopeFailure = new \OCA\Mcp\Access\Policy\PolicyUnavailable('scope');
+		$this->expectedWrites = ['RoomService::createConversation', 'ParticipantService::addUsers:bob', 'ParticipantService::addUsers:carla',
+			'RoomService::validateLobbyTimer', 'ParticipantService::ensureOneToOneRoomIsFilled', 'ChatManager::sendMessage'];
+
+		$room = $this->steps->createRoom('alice', 'Reunião', ['bob', 'carla']);
+		$plan = $this->steps->planAgenda('alice', 'Pauta');
+		$agenda = $this->steps->postAgenda('alice', 'grupo1234', 'Pauta');
+
+		$this->assertSame(WorkflowStep::APPLIED, $room->status);
+		$this->assertSame('talk_reply', $plan['action']);
+		$this->assertSame(WorkflowStep::APPLIED, $agenda->status);
 		$this->assertSame(['Pauta'], $this->chat->sent);
 	}
 

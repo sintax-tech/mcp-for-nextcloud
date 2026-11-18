@@ -7,10 +7,12 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Unit\Modules\Calendar;
 
+use OCA\Mcp\L10n\Translator;
 use OCA\Mcp\Modules\Calendar\Failures\CalendarArgumentException;
 use OCA\Mcp\Modules\Calendar\Failures\CalendarException;
 use OCA\Mcp\Modules\Calendar\Presentation\CalendarPlanRenderer;
 use OCA\Mcp\Modules\Calendar\Presentation\RecurrenceMessages;
+use OCA\Mcp\Tests\Unit\L10n\JsonL10n;
 use OCA\Mcp\Tests\Unit\Tools\Calendar\CalendarTestCase;
 use Sabre\VObject\Component\VEvent;
 use Sabre\VObject\Reader;
@@ -98,6 +100,7 @@ final class CreateRecurringSeriesTest extends CalendarTestCase {
 		self::assertFalse($plan['recurrence']['ends']);
 		self::assertContains('recurrence_samples', array_column($plan['warnings'], 'type'));
 		self::assertNotContains('recurrence_utc', array_column($plan['warnings'], 'type'));
+		Translator::use(new JsonL10n('en'));
 		$text = (string)(new CalendarPlanRenderer('en'))->renderPlan('calendar_create_event', $plan);
 		self::assertStringContainsString('- Repeats: FREQ=DAILY', $text);
 		self::assertStringContainsString('- First occurrences: 2026-03-16T12:00:00+00:00, ', $text);

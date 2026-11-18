@@ -47,16 +47,27 @@ final class MailCardBoardFixture {
 	}
 
 	/**
-	 * One board of the owner with one list, which Alice may edit but not share or manage.
+	 * One board of the owner with one list, which Alice may edit but not share or manage. When the list or the share
+	 * with Alice fails, the board is removed through Deck again and the original failure is raised.
 	 *
 	 * @param BoardService $boards Deck's board service in the owner's session
 	 * @param string $uid the owner
 	 * @return array{boardId: int, stackId: int, owner: string} the board and its list
+	 * @throws \Throwable the failure of the list or of the share, after the board was removed
 	 */
 	private static function seed(BoardService $boards, string $uid): array {
 		$board = $boards->create('Mail cards ' . bin2hex(random_bytes(6)), $uid, '008800');
-		$stack = Server::get(StackService::class)->create('Inbox', $board->getId(), 0);
-		$boards->addAcl($board->getId(), 0, Fixtures::ALICE, true, false, false);
+		try {
+			$stack = Server::get(StackService::class)->create('Inbox', $board->getId(), 0);
+			$boards->addAcl($board->getId(), 0, Fixtures::ALICE, true, false, false);
+		} catch (\Throwable $failure) {
+			try {
+				self::cleanup($boards, $board->getId());
+			} catch (\Throwable) {
+				// The failure of the seed is what the test reports.
+			}
+			throw $failure;
+		}
 		return ['boardId' => $board->getId(), 'stackId' => $stack->getId(), 'owner' => $uid];
 	}
 

@@ -29,6 +29,7 @@ use PHPUnit\Framework\Attributes\Group;
  */
 #[Group('mail')]
 final class MailCardTest extends ExclusionTestCase {
+	use MailCardAssertions;
 	use MailCellRows;
 	use MailEndpointTools;
 
@@ -96,7 +97,8 @@ final class MailCardTest extends ExclusionTestCase {
 	 */
 	public function testConfirmedMailCardSavesTheFileAndCreatesOneCardThatReferencesIt(): void {
 		$account = $this->account(self::ALICE);
-		$message = $this->subjects($this->mailbox($account, 'Attachments'))['Attachment csv'];
+		$folder = $this->mailbox($account, 'Attachments');
+		$message = $this->subjects($folder)['Attachment csv'];
 		$cache = $this->cacheHash($account);
 		$probe = $this->imap();
 		try {
@@ -150,16 +152,16 @@ final class MailCardTest extends ExclusionTestCase {
 				self::assertSame($card['ids']['cardId'], $created[0]['id']);
 				self::assertSame($args['title'], $created[0]['title']);
 				self::assertSame(self::ALICE, $created[0]['owner'], "$kind: Deck created the card in Alice's session");
-				self::assertStringContainsString('Check the cities', $created[0]['description']);
-				self::assertStringContainsString('Attachment csv', $created[0]['description']);
-				self::assertStringContainsString(ltrim($path, '/'), $created[0]['description']);
-				self::assertStringContainsString('/f/' . $saved->getId(), $created[0]['description'], "$kind: the private link of the saved file");
+				$this->assertReferences($created[0]['description'], $folder, $message, $path, (int)$saved->getId(), $kind);
 
-				$hash = hash('sha256', $saved->getContent());
+				// Other bytes in the saved file, so a second save of the same attachment could not pass for "kept".
+				$root->get(ltrim($path, '/'))->putContent("sentinel;$kind\r\n");
+				$kept = $this->fileState($path);
+				$after = $this->cards();
 				$again = $client->tool(self::TOOL, $confirmed);
-				self::assertTrue($again->isError(), $again->describe());
-				self::assertSame($hash, hash('sha256', $root->get(ltrim($path, '/'))->getContent()), "$kind: the taken name is never overwritten");
-				self::assertCount(count($cards) + 1, $this->cards(), "$kind: calling again creates no second card");
+				$this->assertNothingDone($again, "$kind: calling again");
+				self::assertSame($kept, $this->fileState($path), "$kind: the taken name is never overwritten");
+				self::assertSame($after, $this->cards(), "$kind: calling again creates no second card");
 			}
 			self::assertSame($imap, $probe->state(), 'The email is not marked read, answered or moved in IMAP');
 			self::assertSame($cache, $this->cacheHash($account), 'The Mail tables of the account are unchanged');
@@ -197,6 +199,59 @@ final class MailCardTest extends ExclusionTestCase {
 			self::assertFalse($this->exists(self::ALICE, $path), "$step: no file after the refusal");
 			self::assertSame($cards, $this->cards(), "$step: no card after the refusal");
 		}
+	}
+
+	/**
+	 * A name taken by another file between the plan and the confirmation stops the mail card before its write: the
+	 * other file keeps its id, ETag and bytes, and no card is created.
+	 *
+	 * @return void
+	 */
+	public function testNameTakenAfterThePlanKeepsTheOtherFile(): void {
+		$message = $this->subjects($this->mailbox($this->account(self::ALICE), 'Attachments'))['Attachment csv'];
+		$this->makeFolder('home');
+		$client = $this->mcp(self::ALICE);
+		$path = $this->path('home', 'mail-card-taken.csv');
+		$args = ['message_id' => $message, 'attachment_id' => '2', 'path' => $path, 'stackId' => $this->board['stackId'],
+			'title' => 'Taken ' . $this->run, 'confirm_shared' => true];
+		$cards = $this->cards();
+		$plan = $client->tool(self::TOOL, $args);
+		self::assertTrue($plan->ok(), $plan->describe());
+		$this->userFolder(self::ALICE)->newFile(ltrim($path, '/'), "other;file\r\n");
+		$other = $this->fileState($path);
+		$this->assertNothingDone($client->tool(self::TOOL, $args + ['confirm' => true, 'plan_state' => $plan->structured()['plan_state']]), 'taken name');
+		self::assertSame($other, $this->fileState($path), 'the other file keeps its id, ETag and bytes');
+		self::assertSame($cards, $this->cards(), 'no card for a mail card stopped at its file');
+	}
+
+	/**
+	 * Deck fails right after it stored the card (a listener of Alice's own request throws on CardCreatedEvent): the
+	 * receipt stops at the card as uncertain and names it, the saved file stays with its bytes, and the one card Deck
+	 * stored is the only one; nothing is retried or removed.
+	 *
+	 * @return void
+	 */
+	public function testDeckFailingAfterTheSaveReportsTheFileAndAnUncertainCard(): void {
+		$message = $this->subjects($this->mailbox($this->account(self::ALICE), 'Attachments'))['Attachment csv'];
+		$this->makeFolder('home');
+		$path = $this->path('home', 'mail-card-fault.csv');
+		$args = ['message_id' => $message, 'attachment_id' => '2', 'path' => $path, 'stackId' => $this->board['stackId'],
+			'title' => 'Fault ' . $this->run, 'confirm_shared' => true];
+		$cards = $this->cards();
+		$result = MailCardActor::run('card-fault', ['arguments' => $args])['result'];
+		self::assertNotTrue($result['isError'] ?? false, 'a receipt after a write is a result, never an error to call again');
+		$receipt = json_decode($result['content'][0]['text'], true, 512, JSON_THROW_ON_ERROR);
+		self::assertSame(['stopped', 'card'], [$receipt['status'], $receipt['stopped_at']], json_encode($receipt));
+		[$file, $card] = $receipt['steps'];
+		self::assertSame(['applied', 'uncertain'], [$file['status'], $card['status']]);
+		$saved = $this->userFolder(self::ALICE)->get(ltrim($path, '/'));
+		self::assertSame(base64_decode(self::CSV, true), $saved->getContent(), 'the saved file stays');
+		self::assertSame([(int)$saved->getId(), hash('sha256', $saved->getContent())], [$file['ids']['fileId'], $file['result']['sha256']]);
+		$created = array_values(array_diff_key($this->cards(), $cards));
+		self::assertCount(1, $created, 'Deck stored the card once; the routine neither retried nor removed it');
+		self::assertSame($args['title'], $created[0]['title']);
+		self::assertArrayHasKey('cardId', $card['ids'], 'the uncertain card step names the card Deck stored');
+		self::assertSame($created[0]['id'], $card['ids']['cardId'], 'the card the receipt names is the one stored');
 	}
 
 	/** @return array<int, array{id: int, title: string, owner: string, description: string}> the cards of the seeded list by id, as Deck keeps them */

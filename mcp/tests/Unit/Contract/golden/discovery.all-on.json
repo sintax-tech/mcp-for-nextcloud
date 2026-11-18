@@ -1213,6 +1213,51 @@
                         }
                     },
                     {
+                        "name": "files_search_by_tag",
+                        "title": "Search files by tag",
+                        "description": "Find the files and folders that carry one collaborative (system) tag, by its exact name, inside the user's files or one folder of them, one page at a time. Only a tag users can see is accepted, also for administrators; an unknown, invisible or ambiguous name gets the same tag-not-found answer. Each result is confirmed to carry that very tag and to be reachable by the user before it is listed, with the same entry as files_search. A page can hold fewer results than the limit, or none, while next_offset is set: continue from next_offset until it is null. Files hidden from MCP never appear and are never counted. Read-only.",
+                        "inputSchema": {
+                            "type": "object",
+                            "properties": {
+                                "tag": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 255,
+                                    "description": "Exact name of a tag users can see, as files_list_visible_tags returns it."
+                                },
+                                "folder": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "description": "Folder to search in, with its subfolders; the whole of the user's files when omitted."
+                                },
+                                "limit": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 100,
+                                    "default": 50,
+                                    "description": "Maximum number of native results this page looks at."
+                                },
+                                "offset": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "default": 0,
+                                    "description": "Native results to skip; use the next_offset of the previous page."
+                                }
+                            },
+                            "additionalProperties": false,
+                            "required": [
+                                "tag"
+                            ]
+                        },
+                        "annotations": {
+                            "title": "Search files by tag",
+                            "readOnlyHint": true,
+                            "destructiveHint": false,
+                            "idempotentHint": true,
+                            "openWorldHint": false
+                        }
+                    },
+                    {
                         "name": "notes_list",
                         "title": "List notes",
                         "description": "Lists the notes (Notes app) of the user.",

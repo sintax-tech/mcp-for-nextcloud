@@ -2327,6 +2327,7 @@ OC.L10N.register(
     "Conflicts and availability were checked only for the first %s occurrences of the series." : "Conflitos e disponibilidade foram verificados só nas primeiras %s ocorrências da série.",
     "Conflicts and availability were checked for all %s occurrences of the series." : "Conflitos e disponibilidade foram verificados em todas as %s ocorrências da série.",
     "Occurrence of %1$s: %2$s" : "Ocorrência de %1$s: %2$s",
-    "The %1$s argument needs the %2$s permission of this app, which is not granted to you." : "O argumento %1$s exige a permissão %2$s deste app, que não foi concedida a você."
+    "The %1$s argument needs the %2$s permission of this app, which is not granted to you." : "O argumento %1$s exige a permissão %2$s deste app, que não foi concedida a você.",
+    "Search files by tag" : "Buscar arquivos por etiqueta"
     },
 "nplurals=3; plural=(n == 0 || n == 1) ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;");

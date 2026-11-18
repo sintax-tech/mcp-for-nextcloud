@@ -1109,6 +1109,51 @@
                         }
                     },
                     {
+                        "name": "files_search_by_tag",
+                        "title": "Search files by tag",
+                        "description": "Find the files and folders that carry one collaborative (system) tag, by its exact name, inside the user's files or one folder of them, one page at a time. Only a tag users can see is accepted, also for administrators; an unknown, invisible or ambiguous name gets the same tag-not-found answer. Each result is confirmed to carry that very tag and to be reachable by the user before it is listed, with the same entry as files_search. A page can hold fewer results than the limit, or none, while next_offset is set: continue from next_offset until it is null. Files hidden from MCP never appear and are never counted. Read-only.",
+                        "inputSchema": {
+                            "type": "object",
+                            "properties": {
+                                "tag": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 255,
+                                    "description": "Exact name of a tag users can see, as files_list_visible_tags returns it."
+                                },
+                                "folder": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "description": "Folder to search in, with its subfolders; the whole of the user's files when omitted."
+                                },
+                                "limit": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 100,
+                                    "default": 50,
+                                    "description": "Maximum number of native results this page looks at."
+                                },
+                                "offset": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "default": 0,
+                                    "description": "Native results to skip; use the next_offset of the previous page."
+                                }
+                            },
+                            "additionalProperties": false,
+                            "required": [
+                                "tag"
+                            ]
+                        },
+                        "annotations": {
+                            "title": "Search files by tag",
+                            "readOnlyHint": true,
+                            "destructiveHint": false,
+                            "idempotentHint": true,
+                            "openWorldHint": false
+                        }
+                    },
+                    {
                         "name": "talk_list_conversations",
                         "title": "List Talk conversations",
                         "description": "Lists the Talk conversations the authenticated user takes part in, with the number of unread messages Talk shows in its own list. When that count cannot be read, the conversation is still listed and unreadMessages is null. A conversation the lobby bars is still listed and unreadMessages is 0. A lobby whose timer has already passed is treated as open for this answer only, and a lobby that cannot be read counts as closed. The display name is the name Talk already stored: a direct conversation names the other participant from the stored pair of account ids, or from the participants already in the room when the stored name is empty or still the legacy account id, and the name is empty when that read fails or the other participant cannot be identified, a group with no stored name is empty, and the release notes conversation and a password request use the names Talk gives them. It changes no state: it does not mark anything as read, does not open a lobby, does not rename a conversation, does not touch notifications and does not touch activity.",

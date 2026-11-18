@@ -2326,6 +2326,7 @@
     "Conflicts and availability were checked only for the first %s occurrences of the series." : "Konflikte und Verfügbarkeit wurden nur für die ersten %s Termine der Serie geprüft.",
     "Conflicts and availability were checked for all %s occurrences of the series." : "Konflikte und Verfügbarkeit wurden für alle %s Termine der Serie geprüft.",
     "Occurrence of %1$s: %2$s" : "Termin am %1$s: %2$s",
-    "The %1$s argument needs the %2$s permission of this app, which is not granted to you." : "Das Argument %1$s erfordert die Berechtigung %2$s dieser App, die Ihnen nicht erteilt wurde."
+    "The %1$s argument needs the %2$s permission of this app, which is not granted to you." : "Das Argument %1$s erfordert die Berechtigung %2$s dieser App, die Ihnen nicht erteilt wurde.",
+    "Search files by tag" : "Dateien nach Schlagwort suchen"
 },"pluralForm" : "nplurals=2; plural=(n != 1);"
 }

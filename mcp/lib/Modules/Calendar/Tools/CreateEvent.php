@@ -55,6 +55,7 @@ final class CreateEvent implements WriteTool {
 				'recurrence' => \OCA\Mcp\Modules\Calendar\Presentation\RecurrenceSchema::property(),
 			],
 			['calendar', 'summary', 'start', 'end'], true,
+			['recurrence' => \OCA\Mcp\Modules\Calendar\Creation\RecurringSeries::OPERATION],
 		);
 	}
 

@@ -41,9 +41,10 @@ final class CalendarSchema {
 	 * @param list<string> $required required properties
 	 * @param bool $destructive whether the annotations mark the tool destructive beyond its operation's default
 	 * @param list<string>|null $grantAnyOf explicit alternative grants for a sensitive read
+	 * @param array<string, string> $argumentGrants optional arguments that need one more Calendar operation
 	 * @return ToolDefinition the definition of one Calendar tool
 	 */
-	public static function definition(string $name, string $operation, string $description, array $properties, array $required = [], bool $destructive = false, ?array $grantAnyOf = null): ToolDefinition {
+	public static function definition(string $name, string $operation, string $description, array $properties, array $required = [], bool $destructive = false, ?array $grantAnyOf = null, array $argumentGrants = []): ToolDefinition {
 		$schema = SchemaBuilder::definition(self::MODULE, self::APP, $name, $description, $operation, $properties, $required)['inputSchema'];
 		return new ToolDefinition(
 			name: $name,
@@ -54,6 +55,7 @@ final class CalendarSchema {
 			app: self::APP,
 			destructiveHint: $destructive,
 			grantAnyOf: $grantAnyOf,
+			argumentGrants: $argumentGrants,
 		);
 	}
 
@@ -67,10 +69,11 @@ final class CalendarSchema {
 	 * @param array<string, array<string, mixed>> $properties input properties, in published order, without confirm_shared
 	 * @param list<string> $required required properties
 	 * @param bool $destructive whether the annotations mark the tool destructive beyond its operation's default
+	 * @param array<string, string> $argumentGrants optional arguments that need one more Calendar operation
 	 * @return ToolDefinition the definition of one Calendar write
 	 */
-	public static function write(string $name, string $operation, string $description, array $properties, array $required, bool $destructive = false): ToolDefinition {
-		return self::definition($name, $operation, $description . self::WRITE_NOTE, $properties + ['confirm_shared' => self::confirmShared()], $required, $destructive);
+	public static function write(string $name, string $operation, string $description, array $properties, array $required, bool $destructive = false, array $argumentGrants = []): ToolDefinition {
+		return self::definition($name, $operation, $description . self::WRITE_NOTE, $properties + ['confirm_shared' => self::confirmShared()], $required, $destructive, null, $argumentGrants);
 	}
 
 	/**

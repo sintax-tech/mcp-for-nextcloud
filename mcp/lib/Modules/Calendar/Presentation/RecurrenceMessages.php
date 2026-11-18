@@ -39,11 +39,6 @@ final class RecurrenceMessages {
 	private function __construct() {
 	}
 
-	/** @return string refusal when the person may not create recurring series */
-	public static function notGranted(): string {
-		return Translator::t('Recurring series need the calendar.recurrence permission, which is not granted to you.');
-	}
-
 	/** @return string refusal of a rule and extra dates together */
 	public static function ruleAndDates(): string {
 		return Translator::t('Give either a frequency or dates for the series, not both: Nextcloud ignores the rule when a series also has extra dates.');

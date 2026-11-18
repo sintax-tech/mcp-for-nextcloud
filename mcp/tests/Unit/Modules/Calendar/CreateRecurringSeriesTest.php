@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Tests\Unit\Modules\Calendar;
 
 use OCA\Mcp\L10n\Translator;
+use OCA\Mcp\Mcp\Tools\ArgumentGrants;
 use OCA\Mcp\Modules\Calendar\Failures\CalendarArgumentException;
 use OCA\Mcp\Modules\Calendar\Failures\CalendarException;
 use OCA\Mcp\Modules\Calendar\Presentation\CalendarPlanRenderer;
@@ -44,14 +45,44 @@ final class CreateRecurringSeriesTest extends CalendarTestCase {
 	 * @return void without calendar.recurrence the plan and the confirmed call are refused and nothing is written
 	 */
 	public function testRecurrenceWithoutTheGrantIsRefused(): void {
-		self::assertToolError($this->call('calendar_create_event', self::WEEKLY), RecurrenceMessages::notGranted());
+		self::assertToolError($this->call('calendar_create_event', self::WEEKLY), ArgumentGrants::message('recurrence', 'calendar.recurrence'));
 		try {
 			$this->module->preview('calendar_create_event', self::WEEKLY, 'alice');
 			self::fail('The plan of a series was produced without calendar.recurrence');
 		} catch (CalendarException $refusal) {
-			self::assertSame(RecurrenceMessages::notGranted(), $refusal->getMessage());
+			self::assertSame(ArgumentGrants::message('recurrence', 'calendar.recurrence'), $refusal->getMessage());
 		}
 		$this->assertNoWrites();
+	}
+
+	/** @return iterable<string, array{array<string, mixed>}> the plan and the confirmed call through the registry */
+	public static function registryPhases(): iterable {
+		yield 'plan' => [[]];
+		yield 'confirmed call' => [['confirm' => true]];
+	}
+
+	/**
+	 * @param array<string, mixed> $phase extra argument of the phase
+	 * @return void through the public path, an invalid recurrence without the grant reads the refusal of the grant, never a
+	 *              validation error, and an unreadable grant is unavailable, never an allow
+	 */
+	#[\PHPUnit\Framework\Attributes\DataProvider('registryPhases')]
+	public function testRegistryAdmitsRecurrenceBeforeValidatingIt(array $phase): void {
+		$invalid = ['recurrence' => ['count' => 0]] + self::WEEKLY + $phase;
+		$result = $this->registry->call('calendar_create_event', $invalid, 'alice');
+		self::assertTrue($result['isError'] ?? false);
+		self::assertSame(ArgumentGrants::message('recurrence', 'calendar.recurrence'), $result['content'][0]['text']);
+		$this->recurrenceUnreadable = true;
+		try {
+			$this->registry->call('calendar_create_event', $invalid, 'alice');
+			self::fail('An unreadable grant admitted the recurrence');
+		} catch (\OCA\Mcp\Access\Policy\PolicyUnavailable) {
+			$this->assertNoWrites();
+		}
+		$this->recurrenceUnreadable = false;
+		$this->recurrenceGrants = ['recurrence'];
+		$this->expectException(\InvalidArgumentException::class);
+		$this->registry->call('calendar_create_event', $invalid, 'alice');
 	}
 
 	/**
@@ -61,7 +92,7 @@ final class CreateRecurringSeriesTest extends CalendarTestCase {
 		$this->recurrenceGrants = ['recurrence'];
 		self::assertSame('FREQ=WEEKLY;COUNT=6;BYDAY=MO,WE', $this->module->preview('calendar_create_event', self::WEEKLY, 'alice')['recurrence']['rule']);
 		$this->recurrenceGrants = [];
-		self::assertToolError($this->call('calendar_create_event', self::WEEKLY), RecurrenceMessages::notGranted());
+		self::assertToolError($this->call('calendar_create_event', self::WEEKLY), ArgumentGrants::message('recurrence', 'calendar.recurrence'));
 		$this->assertNoWrites();
 	}
 

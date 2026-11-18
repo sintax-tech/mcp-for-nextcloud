@@ -9,6 +9,7 @@ namespace OCA\Mcp\Modules\Calendar\Creation;
 
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
+use OCA\Mcp\Mcp\Tools\ArgumentGrants;
 use OCA\Mcp\Modules\Calendar\Composing\EventTiming;
 use OCA\Mcp\Modules\Calendar\Composing\RecurrenceInput;
 use OCA\Mcp\Modules\Calendar\Composing\RecurrenceRule;
@@ -17,14 +18,14 @@ use OCA\Mcp\Modules\Calendar\Composing\SeriesSample;
 use OCA\Mcp\Modules\Calendar\Failures\CalendarArgumentException;
 use OCA\Mcp\Modules\Calendar\Failures\CalendarException;
 use OCA\Mcp\Modules\Calendar\Presentation\CalendarSchema;
-use OCA\Mcp\Modules\Calendar\Presentation\RecurrenceMessages;
 use Sabre\VObject\Component\VCalendar;
 
 /**
  * The repetition of a new event in calendar_create_event. Without `recurrence` nothing changes: the event stays a single
  * one, exactly as published. With it, the new grant calendar.recurrence (denied by default, in every upgrade, group
- * and level) is checked before any recurrence field is read, on the plan and again on the confirmed call, so a grant
- * revoked in between refuses the write. The repetition is then validated, written on the master VEVENT and read back
+ * and level) is first admitted by the registry from the presence of the argument ({@see ArgumentGrants}); it is
+ * checked again here, before any recurrence field is read, on the plan and on the confirmed call, so a grant revoked
+ * in between refuses the write with the same text. The repetition is then validated, written on the master VEVENT and read back
  * through Sabre before the PUT.
  */
 final class RecurringSeries {
@@ -60,7 +61,7 @@ final class RecurringSeries {
 			return null;
 		}
 		if (!$this->grants->granted($userId, CalendarSchema::MODULE, self::OPERATION)) {
-			throw CalendarException::blocked(RecurrenceMessages::notGranted());
+			throw CalendarException::blocked(ArgumentGrants::message('recurrence', CalendarSchema::MODULE . '.' . self::OPERATION));
 		}
 		$rule = $this->input->parse((array)$arguments['recurrence'], $timing);
 		$this->writer->apply($vcalendar->VEVENT, $rule, $timing);

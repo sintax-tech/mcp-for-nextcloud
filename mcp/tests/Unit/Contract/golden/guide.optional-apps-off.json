@@ -287,7 +287,7 @@
                             {
                                 "name": "files_search_by_tag",
                                 "title": "Search files by tag",
-                                "description": "Find the files and folders that carry one collaborative (system) tag, by its exact name, inside the user's files or one folder of them, one page at a time. Only a tag users can see is accepted, also for administrators; an unknown, invisible or ambiguous name gets the same tag-not-found answer. Each result is confirmed to carry that very tag and to be reachable by the user before it is listed, with the same entry as files_search. A page can hold fewer results than the limit, or none, while next_offset is set: continue from next_offset until it is null. Files hidden from MCP never appear and are never counted. Read-only.",
+                                "description": "Find the files and folders that carry one collaborative (system) tag, by its exact name, inside the user's files or one folder of them, one page at a time. Only a tag users can see is accepted, also for administrators; an unknown, invisible or ambiguous name gets the same tag-not-found answer. Each result is confirmed to carry that very tag and to be reachable by the user before it is listed, with the same entry as files_search. A page can hold fewer results than the limit, or none, while next_cursor is set: continue with next_cursor until it is null. Files hidden from MCP never appear and are never counted. Read-only.",
                                 "read_only": true,
                                 "destructive": false,
                                 "confirmation": []

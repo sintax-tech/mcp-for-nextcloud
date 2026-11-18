@@ -2348,6 +2348,7 @@ OC.L10N.register(
     "The guest list changes on the series; %s changed occurrences keep their own participants." : "Die Teilnehmerliste ändert sich für die Serie; %s geänderte Termine behalten ihre eigenen Teilnehmenden.",
     "- Repetition before the change: %s" : "- Wiederholung vor der Änderung: %s",
     "- Changed occurrences kept: %s" : "- Beibehaltene geänderte Termine: %s",
-    "The time zone of this series (%s) is not one Nextcloud can resolve, so its dates cannot be changed here without moving its local times; use the Calendar app." : "Die Zeitzone dieser Serie (%s) kann Nextcloud nicht auflösen, daher lassen sich ihre Termine hier nicht ändern, ohne ihre Ortszeiten zu verschieben; verwenden Sie die Kalender-App."
+    "The time zone of this series (%s) is not one Nextcloud can resolve, so its dates cannot be changed here without moving its local times; use the Calendar app." : "Die Zeitzone dieser Serie (%s) kann Nextcloud nicht auflösen, daher lassen sich ihre Termine hier nicht ändern, ohne ihre Ortszeiten zu verschieben; verwenden Sie die Kalender-App.",
+    "This is the conversation of the file **%s**." : "Das ist die Unterhaltung der Datei **%s**."
     },
 "nplurals=2; plural=(n != 1);");

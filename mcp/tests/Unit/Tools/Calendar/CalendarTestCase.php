@@ -86,7 +86,7 @@ abstract class CalendarTestCase extends TestCase {
 	/** @var list<string> e-mail addresses the availability API gives no verdict for */
 	protected array $unknownEmails = [];
 	/** @var list<string> Calendar grant operations the policy answers true for in the create draft; none by default. */
-	protected array $granted = [];
+	protected array $recurrenceGrants = [];
 	/** Whether the availability API throws. */
 	protected bool $availabilityFails = false;
 	/** E-mail addresses per account id, for the guest list. */
@@ -129,7 +129,7 @@ abstract class CalendarTestCase extends TestCase {
 		$listCalendars = new ListCalendarsHandler($access);
 		$listEvents = new ListEventsHandler($access, $this->store, $repository, $classification, new EventExpander(), $mapper, $dates, $time, $logger);
 		$grants = $this->createMock(\OCA\Mcp\Access\Grants\GrantPolicy::class);
-		$grants->method('granted')->willReturnCallback(fn (string $uid, string $module, string $operation): bool => $module === 'calendar' && in_array($operation, $this->granted, true));
+		$grants->method('granted')->willReturnCallback(fn (string $uid, string $module, string $operation): bool => $module === 'calendar' && in_array($operation, $this->recurrenceGrants, true));
 		$createEvent = new CreateEventDraft($access, $guard, $this->dav, $this->store, $repository, $builder, $mapper, $dates, $attendees, $scheduling, $time, \OCA\Mcp\Tests\Unit\Modules\Calendar\RecurrenceDoubles::series($grants));
 		$updateEvent = new UpdateEventDraft($access, $guard, $this->dav, $this->store, $repository, $builder, $mapper, $dates, $attendees, $scheduling, $time);
 		$moveEvent = new MoveEventDraft($access, $relocator, $guard);

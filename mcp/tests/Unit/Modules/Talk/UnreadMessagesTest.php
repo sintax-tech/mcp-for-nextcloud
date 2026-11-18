@@ -71,7 +71,7 @@ final class UnreadMessagesTest extends TestCase {
 		]);
 
 		$views = new UnreadRoomView($users, 1);
-		$resolver = new ConversationResolver($talk, $views);
+		$resolver = new ConversationResolver($talk, $views, \OCA\Mcp\Tests\Unit\Modules\Talk\FileRoomGates::inactive($this));
 		$reader = new ConversationReader($talk, $resolver, new ActorNames($users), OutputReferenceFilters::inactive($this), new UnreadCounter($users), $views, \OCA\Mcp\Tests\Unit\Modules\Talk\FileRoomReferences::inactive($this));
 		$config = new InMemoryConfig();
 		$config->system['secret'] = 'talk-unread-messages-secret';

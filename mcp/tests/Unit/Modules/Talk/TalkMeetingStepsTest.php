@@ -104,14 +104,14 @@ final class TalkMeetingStepsTest extends TestCase {
 		$time->method('getDateTime')->willReturnCallback(static fn (): \DateTime => new \DateTime('2026-01-02 03:04:05'));
 		$logger = new NullLogger();
 		$views = new UnreadRoomView($users, 1);
-		$resolver = new ConversationResolver($talk, $views);
+		$resolver = new ConversationResolver($talk, $views, \OCA\Mcp\Tests\Unit\Modules\Talk\FileRoomGates::inactive($this));
 		$attachments = $this->createMock(AttachmentAccess::class);
 		$writer = new ConversationWriter($talk, $time, new AttachmentMessage(), $attachments);
 		$userConversations = new UserConversationResolver($talk, $users, $shares, $views);
 		$preview = new WritePreview($writer, $this->createMock(FileSharer::class), $attachments, new ActorNames($users));
 		$arguments = new TalkArguments();
 		$errors = new TalkErrors($logger);
-		$draft = new ReplyDraft($arguments, $resolver, $this->createMock(ReferenceLinker::class));
+		$draft = new ReplyDraft($arguments, $resolver, $this->createMock(ReferenceLinker::class), FileRoomGates::binding($this, $resolver));
 
 		$policy = $this->createMock(GrantPolicy::class);
 		$policy->method('grantedAny')->willReturnCallback(function (string $uid, string $module, array $operations): bool {

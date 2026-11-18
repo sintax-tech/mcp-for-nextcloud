@@ -1,0 +1,123 @@
+<?php
+/*
+ * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+declare(strict_types=1);
+
+namespace OCA\Mcp\Tests\Unit\Modules\Talk;
+
+use OCA\Mcp\Modules\Talk\Failures\ConversationAccessException;
+use OCA\Mcp\Modules\Talk\Integration\TalkServices;
+use OCA\Mcp\Modules\Talk\Integration\UnreadRoomView;
+use OCA\Mcp\Modules\Talk\Locating\ConversationResolver;
+use OCP\IUserManager;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * The resolver every Talk tool uses applies the Files gate to a room bound to a file, on reading and on writing, by
+ * token as well: talk_read_messages, talk_reply and the other room tools reach the chat of a file only while the
+ * actor reaches the file, and carry that file on the resolved conversation.
+ */
+final class FileRoomResolutionTest extends TestCase {
+	/** @var FileConversationWorld alice's tree, with every native call recorded */
+	private FileConversationWorld $world;
+
+	/** @return void alice takes part in abcd1234, the writable room of file 42 at /Projects/Proposal.docx */
+	protected function setUp(): void {
+		parent::setUp();
+		$this->world = new FileConversationWorld($this);
+		$this->world->files[42] = [['path' => '/Projects/Proposal.docx', 'visible' => true, 'readable' => true]];
+	}
+
+	/** @return ConversationResolver the real resolver over a Talk double and the world's Files gate */
+	private function resolver(): ConversationResolver {
+		$room = new class {
+			public string $name = 'Proposal.docx';
+
+			public function getToken(): string {
+				return 'abcd1234';
+			}
+
+			public function getType(): int {
+				return 3;
+			}
+
+			public function getObjectType(): string {
+				return 'file';
+			}
+
+			public function getObjectId(): string {
+				return '42';
+			}
+
+			public function getReadOnly(): int {
+				return 0;
+			}
+
+			public function getLobbyState(): int {
+				return 0;
+			}
+
+			public function getLobbyTimer(): ?\DateTimeInterface {
+				return null;
+			}
+
+			public function isFederatedConversation(): bool {
+				return false;
+			}
+		};
+		$participant = new class {
+			public function getPermissions(): int {
+				return 128;
+			}
+		};
+		$talk = $this->createMock(TalkServices::class);
+		$talk->method('manager')->willReturn(new class ($room) {
+			public function __construct(private object $room) {
+			}
+
+			public function getRoomForUserByToken(string $token, string $userId): object {
+				return $this->room;
+			}
+		});
+		$talk->method('participantService')->willReturn(new class ($participant) {
+			public function __construct(private object $participant) {
+			}
+
+			public function getParticipant(object $room, string $userId, bool $sessionId): object {
+				return $this->participant;
+			}
+		});
+		$talk->method('conversationConstants')->willReturn(['chatPermission' => 128, 'lobbyIgnorePermission' => 4, 'readOnly' => 1,
+			'changelogType' => 4, 'lobbyNone' => 0, 'actorUsers' => 'users', 'groupType' => 2]);
+		return new ConversationResolver($talk, new UnreadRoomView($this->createMock(IUserManager::class), 1), $this->world->gate());
+	}
+
+	/** @return void a reachable file room resolves for reading and writing, carrying its file */
+	public function testAReachableFileRoomCarriesItsFile(): void {
+		$this->assertSame(42, $this->resolver()->resolveForReading('alice', 'abcd1234')->file?->id);
+		$this->assertSame('/Projects/Proposal.docx', $this->resolver()->resolveForWriting('alice', 'abcd1234')->file?->path);
+	}
+
+	/** @return void without files.read, or once the file is no longer reached, reading and writing are refused */
+	public function testAFileNoLongerReachedClosesTheChat(): void {
+		$this->world->filesGranted = false;
+		$this->assertRefused();
+		$this->world->filesGranted = true;
+		unset($this->world->files[42]);
+		$this->assertRefused();
+	}
+
+	/** @return void both resolutions refuse like a conversation that does not exist */
+	private function assertRefused(): void {
+		foreach (['resolveForReading', 'resolveForWriting'] as $method) {
+			try {
+				$this->resolver()->$method('alice', 'abcd1234');
+				$this->fail("$method must refuse.");
+			} catch (ConversationAccessException $refusal) {
+				$this->assertSame('conversation not found or not accessible', $refusal->getMessage());
+			}
+		}
+	}
+}

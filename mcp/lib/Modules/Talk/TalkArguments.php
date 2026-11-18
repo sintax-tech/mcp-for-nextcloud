@@ -58,6 +58,14 @@ final class TalkArguments {
 
 	/**
 	 * @param array<string, mixed> $arguments Validated arguments
+	 * @return string|null The file a read or a reply names, or null when it names none
+	 */
+	public function optionalPath(array $arguments): ?string {
+		return isset($arguments['path']) ? (string)$arguments['path'] : null;
+	}
+
+	/**
+	 * @param array<string, mixed> $arguments Validated arguments
 	 * @return int|null The quoted message id, when the reply quotes one
 	 */
 	public function replyTo(array $arguments): ?int {

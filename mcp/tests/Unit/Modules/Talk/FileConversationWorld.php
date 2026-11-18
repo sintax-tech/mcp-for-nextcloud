@@ -21,6 +21,7 @@ use OCA\Mcp\Modules\Talk\Locating\ConversationResolver;
 use OCA\Mcp\Modules\Talk\Locating\FileAdmission;
 use OCA\Mcp\Modules\Talk\Locating\FileAliases;
 use OCA\Mcp\Modules\Talk\Locating\FileConversationFinder;
+use OCA\Mcp\Modules\Talk\Locating\FileRoomGate;
 use OCA\Mcp\Modules\Talk\Locating\FileRoomReference;
 use OCA\Mcp\Modules\Talk\Presentation\FileConversationView;
 use OCA\Mcp\Modules\Talk\Reading\ResolveFileConversationHandler;
@@ -129,7 +130,7 @@ final class FileConversationWorld {
 	}
 
 	/** @return FileAdmission files.read, Guests and the scope of this world */
-	private function admission(): FileAdmission {
+	public function admission(): FileAdmission {
 		$policy = $this->mock(GrantPolicy::class);
 		$policy->method('granted')->willReturnCallback(function (string $uid, string $module, string $operation): bool {
 			$this->calls[] = "granted:$module.$operation";
@@ -140,8 +141,13 @@ final class FileConversationWorld {
 		return new FileAdmission($policy, $guests, $this->guard());
 	}
 
+	/** @return FileRoomGate the Files gate of rooms bound to a file, over this world */
+	public function gate(): FileRoomGate {
+		return new FileRoomGate($this->talk(), $this->admission(), $this->aliases());
+	}
+
 	/** @return FileAliases alice's tree */
-	private function aliases(): FileAliases {
+	public function aliases(): FileAliases {
 		$user = $this->mock(IUser::class);
 		$user->method('getUID')->willReturn('alice');
 		$session = $this->mock(IUserSession::class);

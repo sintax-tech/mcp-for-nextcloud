@@ -9,6 +9,7 @@ namespace OCA\Mcp\Modules\Talk\Reading;
 use InvalidArgumentException;
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use OCA\Mcp\Modules\Talk\Failures\TalkErrors;
+use OCA\Mcp\Modules\Talk\Locating\FileBinding;
 use OCA\Mcp\Modules\Talk\Presentation\ToolResult;
 use OCA\Mcp\Modules\Talk\TalkArguments;
 
@@ -18,11 +19,13 @@ final class ReadMessagesHandler {
 	 * @param ConversationReader $reader existing filtered message history
 	 * @param TalkArguments $arguments unchanged token and limit casts
 	 * @param TalkErrors $errors unchanged refusal and logging boundary
+	 * @param FileBinding $files the file the read names with path, held against the conversation
 	 */
 	public function __construct(
 		private ConversationReader $reader,
 		private TalkArguments $arguments,
 		private TalkErrors $errors,
+		private FileBinding $files,
 	) {
 	}
 
@@ -34,6 +37,10 @@ final class ReadMessagesHandler {
 	 * @throws PolicyUnavailable when Files scope is unreadable
 	 */
 	public function handle(array $arguments, string $userId): array {
-		return $this->errors->call('talk_read_messages', fn (): array => ToolResult::success(['messages' => $this->reader->readMessages($userId, $this->arguments->token($arguments), $this->arguments->limit($arguments))]));
+		return $this->errors->call('talk_read_messages', function () use ($arguments, $userId): array {
+			$token = $this->arguments->token($arguments);
+			$this->files->assertReadable($userId, $token, $this->arguments->optionalPath($arguments));
+			return ToolResult::success(['messages' => $this->reader->readMessages($userId, $token, $this->arguments->limit($arguments))]);
+		});
 	}
 }

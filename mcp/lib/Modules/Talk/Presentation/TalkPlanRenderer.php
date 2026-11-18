@@ -69,6 +69,11 @@ final class TalkPlanRenderer {
 
 		$body = [TalkPlanMessages::planToConversation($conversation), '', TalkPlanValues::excerpt($message)];
 
+		$file = TalkPlanValues::stringAt($plan, 'conversation', 'file', 'path');
+		if ($file !== null) {
+			array_splice($body, 1, 0, [TalkPlanMessages::planFileConversation($file)]);
+		}
+
 		$quoted = TalkPlanValues::quoteBlock(TalkPlanValues::valueAt($plan, 'draft', 'replyTo'));
 		if ($quoted !== null) {
 			$body[] = '';

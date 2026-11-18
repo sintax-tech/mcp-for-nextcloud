@@ -191,7 +191,7 @@ final class TalkPlansWriteNothingTest extends TestCase {
 		$sharer->method('attach')->willReturn(['conversation_token' => 'grupo1234', 'attachmentId' => 5, 'file' => ['path' => '/a.pdf', 'name' => 'a.pdf', 'size' => 3], 'caption' => null, 'captionSent' => null]);
 
 		$views = new UnreadRoomView($users, 1);
-		$resolver = new ConversationResolver($talk, $views);
+		$resolver = new ConversationResolver($talk, $views, \OCA\Mcp\Tests\Unit\Modules\Talk\FileRoomGates::inactive($this));
 		$writer = new ConversationWriter($talk, $time, new AttachmentMessage(), $attachments);
 		$names = new ActorNames($users);
 		$userConversations = new UserConversationResolver($talk, $users, $shares, $views);

@@ -369,6 +369,8 @@
 		{"path":"lib/Modules/Talk/Reading/UnreadConversations.php","fqcn":"OCA\\Mcp\\Modules\\Talk\\Reading\\UnreadConversations","target":"stays","owner":"Modules\\Talk","ticket":null},
 		{"path":"lib/Modules/Talk/Locating/FileAdmission.php","fqcn":"OCA\\Mcp\\Modules\\Talk\\Locating\\FileAdmission","target":"stays","owner":"Modules\\Talk","ticket":null},
 		{"path":"lib/Modules/Talk/Locating/FileAliases.php","fqcn":"OCA\\Mcp\\Modules\\Talk\\Locating\\FileAliases","target":"stays","owner":"Modules\\Talk","ticket":null},
+		{"path":"lib/Modules/Talk/Locating/FileBinding.php","fqcn":"OCA\\Mcp\\Modules\\Talk\\Locating\\FileBinding","target":"stays","owner":"Modules\\Talk","ticket":null},
+		{"path":"lib/Modules/Talk/Locating/FileRoomGate.php","fqcn":"OCA\\Mcp\\Modules\\Talk\\Locating\\FileRoomGate","target":"stays","owner":"Modules\\Talk","ticket":null},
 		{"path":"lib/Modules/Talk/Locating/FileConversation.php","fqcn":"OCA\\Mcp\\Modules\\Talk\\Locating\\FileConversation","target":"stays","owner":"Modules\\Talk","ticket":null},
 		{"path":"lib/Modules/Talk/Locating/FileConversationFinder.php","fqcn":"OCA\\Mcp\\Modules\\Talk\\Locating\\FileConversationFinder","target":"stays","owner":"Modules\\Talk","ticket":null},
 		{"path":"lib/Modules/Talk/Locating/FileRoomReference.php","fqcn":"OCA\\Mcp\\Modules\\Talk\\Locating\\FileRoomReference","target":"stays","owner":"Modules\\Talk","ticket":null},

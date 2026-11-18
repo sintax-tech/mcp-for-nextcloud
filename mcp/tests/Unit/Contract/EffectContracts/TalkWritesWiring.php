@@ -111,7 +111,7 @@ final class TalkWritesWiring {
 		$parts = $this->parts();
 		$arguments = new TalkArguments();
 		$errors = new TalkErrors($parts['logger']);
-		$draft = new ReplyDraft($arguments, $parts['resolver'], $parts['linker']);
+		$draft = new ReplyDraft($arguments, $parts['resolver'], $parts['linker'], \OCA\Mcp\Tests\Unit\Modules\Talk\FileRoomGates::binding($this->test, $parts['resolver']));
 		$urls = $this->mock(IURLGenerator::class);
 		$urls->method('linkToRouteAbsolute')->willReturnCallback(static fn (string $route, array $parameters): string => 'https://cloud.example/index.php/call/' . $parameters['token']);
 		return new TalkMeetingSteps($access,
@@ -142,7 +142,7 @@ final class TalkWritesWiring {
 		$attachments = new AttachmentAccess($this->shareManager, $visibility, $references);
 		$writer = new ConversationWriter($talk, $time, new AttachmentMessage(), $attachments);
 		$sharer = new FileSharer($this->shareManager, new UserFileResolver($this->files->root(), $visibility, $references), $writer, new AttachedFile($this->files->root()));
-		$resolver = new ConversationResolver($talk, new UnreadRoomView($this->users, 1));
+		$resolver = new ConversationResolver($talk, new UnreadRoomView($this->users, 1), \OCA\Mcp\Tests\Unit\Modules\Talk\FileRoomGates::inactive($this->test));
 		$names = new ActorNames($this->users);
 		$logger = $this->mock(LoggerInterface::class);
 		foreach (['error', 'warning'] as $level) {

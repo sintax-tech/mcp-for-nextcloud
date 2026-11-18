@@ -102,7 +102,7 @@ final class TalkEffectsContractTest extends TestCase {
 		$attachments = new AttachmentAccess($this->shareManager, $visibility, $references);
 		$writer = new ConversationWriter($talk, $time, new AttachmentMessage(), $attachments);
 		$sharer = new FileSharer($this->shareManager, new UserFileResolver($this->files->root(), $visibility, $references), $writer, new AttachedFile($this->files->root()));
-		$resolver = new ConversationResolver($talk, new UnreadRoomView($this->users, 1));
+		$resolver = new ConversationResolver($talk, new UnreadRoomView($this->users, 1), \OCA\Mcp\Tests\Unit\Modules\Talk\FileRoomGates::inactive($this));
 		$names = new ActorNames($this->users);
 		$logger = $this->createMock(LoggerInterface::class);
 		$userConversations = new UserConversationResolver($talk, $this->users, $this->shareManager, new UnreadRoomView($this->users, 1));

@@ -38,10 +38,12 @@ final class TalkTestModule {
 	): TalkModule {
 		$arguments = new TalkArguments();
 		$errors = new TalkErrors($logger);
-		$draft = new ReplyDraft($arguments, $resolver, $references);
+		$doublesForFiles = self::doubles();
+		$binding = \OCA\Mcp\Tests\Unit\Modules\Talk\FileRoomGates::binding($doublesForFiles, $resolver);
+		$draft = new ReplyDraft($arguments, $resolver, $references, $binding);
 		$tools = [
 			\OCA\Mcp\Modules\Talk\Tools\ListConversations::class => new \OCA\Mcp\Modules\Talk\Tools\ListConversations(new \OCA\Mcp\Modules\Talk\Reading\ListConversationsHandler($reader, $errors)),
-			\OCA\Mcp\Modules\Talk\Tools\ReadMessages::class => new \OCA\Mcp\Modules\Talk\Tools\ReadMessages(new \OCA\Mcp\Modules\Talk\Reading\ReadMessagesHandler($reader, $arguments, $errors)),
+			\OCA\Mcp\Modules\Talk\Tools\ReadMessages::class => new \OCA\Mcp\Modules\Talk\Tools\ReadMessages(new \OCA\Mcp\Modules\Talk\Reading\ReadMessagesHandler($reader, $arguments, $errors, $binding)),
 			\OCA\Mcp\Modules\Talk\Tools\Reply::class => new \OCA\Mcp\Modules\Talk\Tools\Reply(new \OCA\Mcp\Modules\Talk\Replying\ReplyHandler($draft, $writer, $resolver, $errors), new \OCA\Mcp\Modules\Talk\Replying\ReplyPreview($draft, $preview, $errors)),
 			\OCA\Mcp\Modules\Talk\Tools\AttachFile::class => new \OCA\Mcp\Modules\Talk\Tools\AttachFile(new \OCA\Mcp\Modules\Talk\Attaching\AttachFileHandler($arguments, $resolver, $sharer, $logger, $errors), new \OCA\Mcp\Modules\Talk\Attaching\AttachFilePreview($arguments, $resolver, $preview, $errors)),
 			\OCA\Mcp\Modules\Talk\Tools\QuoteFile::class => new \OCA\Mcp\Modules\Talk\Tools\QuoteFile(new \OCA\Mcp\Modules\Talk\Quoting\QuoteFileHandler($arguments, $resolver, $writer, $errors), new \OCA\Mcp\Modules\Talk\Quoting\QuoteFilePreview($arguments, $resolver, $preview, $errors)),

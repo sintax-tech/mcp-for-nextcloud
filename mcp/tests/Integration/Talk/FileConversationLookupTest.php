@@ -13,10 +13,12 @@ use OCA\Mcp\Tests\Integration\Fixtures;
 use OCA\Mcp\Tests\Integration\IntegrationTestCase;
 use OCA\Mcp\Tests\Integration\Support\LoginFactory;
 use OCA\Mcp\Tests\Integration\Support\McpClient;
+use OCA\Mcp\Tests\Integration\Support\PolicyCellSnapshot;
+use OCA\Mcp\Tests\Integration\Support\ToolReply;
 use OCP\App\IAppManager;
-use OCP\DB\QueryBuilder\IQueryBuilder;
 use OCP\Files\File;
 use OCP\Files\IRootFolder;
+use OCP\Notification\IManager as INotificationManager;
 use OCP\Server;
 use OCP\Share\IManager as IShareManager;
 use OCP\Share\IShare;
@@ -26,13 +28,16 @@ use OCP\Share\IShare;
  *
  * Alice owns a file and shares it with Bob. Setup creates the file room the way Talk's own Files integration does
  * (RoomService::createConversation, public, without owner, bound to the file) and, for the participant case, adds Bob
- * as an attendee. The tool runs in the web server, another process, so the proof that the lookup writes nothing is the
- * database: the number of rooms bound to the file, the room row, the attendees, Bob's sessions, the chat messages and
- * Bob's notifications are identical around the call.
+ * as an attendee. Bob also starts with state a lookup could disturb: a Talk session with an old ping in another room
+ * and a pending Talk notification. The tool runs in the web server, another process, so the proof is the database:
+ * the whole state of FileConversationState is identical before and after each call (net invariance).
  */
 final class FileConversationLookupTest extends IntegrationTestCase {
-	/** @var array<string, array<string, bool>> grants of the run, restored afterwards: uid => "module.operation" => allowed */
-	private array $grants = [];
+	/** last_ping of Bob's prepared session, far in the past. */
+	private const OLD_PING = 1000;
+
+	/** Raw policy cells the run changes, written back afterwards. */
+	private ?PolicyCellSnapshot $policy = null;
 
 	/** @var list<IShare> shares made by the run */
 	private array $shares = [];
@@ -43,21 +48,20 @@ final class FileConversationLookupTest extends IntegrationTestCase {
 	/** Path of the file in Bob's tree. */
 	private string $bobPath;
 
-	/** @return void Talk on, Bob's talk.read and files.read granted, a fresh file of Alice shared with Bob */
+	/** @return void Talk on, admission and grants for Alice and Bob, the shared file and Bob's prepared Talk state */
 	protected function setUp(): void {
 		parent::setUp();
 		if (!AppEnablement::forAnyone(Server::get(IAppManager::class), 'spreed')) {
 			$this->markTestSkipped('The Talk app is not enabled in this cell; see provision.log in its artifact');
 		}
-		$policy = Server::get(GrantPolicy::class);
-		$policy->setGlobalEnabled(true);
+		$this->policy = PolicyCellSnapshot::capture([Fixtures::ALICE, Fixtures::BOB], [['talk', 'read'], ['files', 'read']]);
+		$grants = Server::get(GrantPolicy::class);
+		$grants->setGlobalEnabled(true);
 		foreach ([Fixtures::ALICE, Fixtures::BOB] as $uid) {
-			$policy->setEligible($uid, true);
-			$policy->setConnected($uid, true);
-			foreach ([['talk', 'read'], ['files', 'read']] as [$module, $operation]) {
-				$this->grants[$uid]["$module.$operation"] = $policy->granted($uid, $module, $operation);
-				$policy->setGrant($uid, $module, $operation, true);
-			}
+			$grants->setEligible($uid, true);
+			$grants->setConnected($uid, true);
+			$grants->setGrant($uid, 'talk', 'read', true);
+			$grants->setGrant($uid, 'files', 'read', true);
 		}
 		$name = 'mcp-tk1-' . bin2hex(random_bytes(4)) . '.md';
 		$this->file = Server::get(IRootFolder::class)->getUserFolder(Fixtures::ALICE)->newFile($name, 'file conversation');
@@ -67,73 +71,107 @@ final class FileConversationLookupTest extends IntegrationTestCase {
 			->setPermissions(\OCP\Constants::PERMISSION_READ);
 		$this->shares[] = $shares->createShare($share);
 		$this->bobPath = '/' . $name;
+		$this->prepareBob();
 	}
 
-	/** @return void grants restored and the run's shares removed; the files stay in the disposable cell */
+	/** @return void policy cells, then shares, then the parent cleanup, each one even when an earlier one fails */
 	protected function tearDown(): void {
-		$policy = Server::get(GrantPolicy::class);
-		foreach ($this->grants as $uid => $grants) {
-			foreach ($grants as $key => $allowed) {
-				[$module, $operation] = explode('.', $key);
-				$policy->setGrant($uid, $module, $operation, $allowed);
+		try {
+			$this->policy?->restore();
+		} finally {
+			try {
+				foreach ($this->shares as $share) {
+					Server::get(IShareManager::class)->deleteShare($share);
+				}
+			} finally {
+				parent::tearDown();
 			}
 		}
-		foreach ($this->shares as $share) {
-			Server::get(IShareManager::class)->deleteShare($share);
-		}
-		parent::tearDown();
 	}
 
 	/** @return void without a room the answer is none, and no room is created for the file */
 	public function testAFileWithoutRoomAnswersNoneAndCreatesNothing(): void {
-		$reply = $this->unchanged(null, fn () => $this->resolve());
+		$body = $this->unchanged(null, fn (): ToolReply => $this->resolve());
 
-		$this->assertSame('none', $reply->json()['status'] ?? null, $reply->describe());
-		$this->assertNull($reply->json()['conversation'] ?? 'missing', $reply->describe());
-		$this->assertSame((int)$this->file->getId(), $reply->json()['file']['fileId'] ?? null, $reply->describe());
-		$this->assertSame(0, $this->roomsOfFile());
+		$this->assertSame('none', $body['status'] ?? null);
+		$this->assertArrayHasKey('conversation', $body);
+		$this->assertNull($body['conversation']);
+		$this->assertSame((int)$this->file->getId(), $body['file']['fileId'] ?? null);
+		$this->assertSame(0, (new FileConversationState($this->official()))->roomsOfFile((int)$this->file->getId()));
 	}
 
 	/** @return void a room Bob does not take part in is the same answer, without its token */
 	public function testARoomWithoutParticipationAnswersNoneWithoutToken(): void {
 		$token = $this->fileRoom(false);
 
-		$reply = $this->unchanged($token, fn () => $this->resolve());
+		$body = $this->unchanged($token, fn (): ToolReply => $this->resolve());
 
-		$this->assertSame('none', $reply->json()['status'] ?? null, $reply->describe());
-		$this->assertStringNotContainsString($token, $reply->raw);
+		$this->assertSame('none', $body['status'] ?? null);
+		$this->assertArrayHasKey('conversation', $body);
+		$this->assertNull($body['conversation']);
+		$this->assertStringNotContainsString($token, json_encode($body, JSON_THROW_ON_ERROR));
 	}
 
 	/** @return void a participant gets the room of the file, and the read leaves every row as it was */
 	public function testAParticipantGetsTheConversation(): void {
 		$token = $this->fileRoom(true);
 
-		$reply = $this->unchanged($token, fn () => $this->resolve());
+		$body = $this->unchanged($token, fn (): ToolReply => $this->resolve());
 
-		$body = $reply->json();
-		$this->assertSame('found', $body['status'] ?? null, $reply->describe());
-		$this->assertSame($token, $body['conversation']['token'] ?? null, $reply->describe());
-		$this->assertTrue($body['conversation']['access']['read'] ?? false, $reply->describe());
-		$this->assertStringContainsString($token, (string)($body['conversation']['link'] ?? ''), $reply->describe());
+		$this->assertSame('found', $body['status'] ?? null);
+		$this->assertSame($token, $body['conversation']['token'] ?? null);
+		$this->assertTrue($body['conversation']['access']['read'] ?? false);
+		$this->assertStringContainsString($token, (string)($body['conversation']['link'] ?? ''));
 	}
 
 	/** @return void Bob's conversation list names the file of the file room, and listing writes nothing either */
 	public function testTheListingNamesTheFile(): void {
 		$token = $this->fileRoom(true);
 
-		$reply = $this->unchanged($token, fn () => $this->bob()->tool('talk_list_conversations'));
+		$body = $this->unchanged($token, fn (): ToolReply => $this->bob()->tool('talk_list_conversations'));
 
-		$this->assertTrue($reply->ok(), $reply->describe());
-		$rooms = array_column($reply->json()['conversations'] ?? [], null, 'token');
-		$this->assertSame((int)$this->file->getId(), $rooms[$token]['file']['fileId'] ?? null, $reply->describe());
-		$this->assertSame($this->bobPath, $rooms[$token]['file']['path'] ?? null, $reply->describe());
+		$rooms = array_column($body['conversations'] ?? [], null, 'token');
+		$this->assertSame((int)$this->file->getId(), $rooms[$token]['file']['fileId'] ?? null);
+		$this->assertSame($this->bobPath, $rooms[$token]['file']['path'] ?? null);
 	}
 
-	/** @return \OCA\Mcp\Tests\Integration\Support\ToolReply Bob's lookup of the shared file */
-	private function resolve(): \OCA\Mcp\Tests\Integration\Support\ToolReply {
-		$reply = $this->bob()->tool('talk_resolve_file_conversation', ['path' => $this->bobPath]);
-		$this->assertTrue($reply->ok(), $reply->describe());
-		return $reply;
+	/** @return ToolReply Bob's lookup of the shared file */
+	private function resolve(): ToolReply {
+		return $this->bob()->tool('talk_resolve_file_conversation', ['path' => $this->bobPath]);
+	}
+
+	/**
+	 * Bob's state a lookup could disturb: a session with an old ping in an ordinary room, and a pending Talk
+	 * notification. Both are asserted present, so the comparison is not over empty sets.
+	 *
+	 * @return void
+	 */
+	private function prepareBob(): void {
+		$room = Server::get(\OCA\Talk\Service\RoomService::class)->createConversation(\OCA\Talk\Room::TYPE_GROUP, 'mcp-tk1-presence-' . bin2hex(random_bytes(3)));
+		$participants = Server::get(\OCA\Talk\Service\ParticipantService::class);
+		$participants->addUsers($room, [['actorType' => \OCA\Talk\Model\Attendee::ACTOR_USERS, 'actorId' => Fixtures::BOB, 'displayName' => Fixtures::BOB]]);
+		$attendee = $participants->getParticipant($room, Fixtures::BOB, false)->getAttendee();
+		$session = Server::get(\OCA\Talk\Service\SessionService::class)->createSessionForAttendee($attendee);
+		$update = $this->official()->getQueryBuilder();
+		$update->update('talk_sessions')->set('last_ping', $update->createNamedParameter(self::OLD_PING, \OCP\DB\QueryBuilder\IQueryBuilder::PARAM_INT))
+			->where($update->expr()->eq('id', $update->createNamedParameter($session->getId(), \OCP\DB\QueryBuilder\IQueryBuilder::PARAM_INT)));
+		$this->assertSame(1, $update->executeStatement());
+		$notifications = Server::get(INotificationManager::class);
+		$notification = $notifications->createNotification();
+		$notification->setApp('spreed')->setUser(Fixtures::BOB)->setDateTime(new \DateTime())
+			->setObject('room', $room->getToken())->setSubject('invitation', ['actorId' => Fixtures::ALICE]);
+		// Stored by the Notifications app's own handler: in the CLI test process notify() reaches no notification app.
+		$withNotifications = (new FileConversationState($this->official()))->bobNotifications() !== null;
+		if ($withNotifications) {
+			$this->assertTrue(class_exists(\OCA\Notifications\Handler::class), 'the notifications table comes with its app');
+			Server::get(\OCA\Notifications\Handler::class)->add($notification);
+		}
+
+		$state = new FileConversationState($this->official());
+		$this->assertContains((string)self::OLD_PING, array_column($state->bobSessions(), 'last_ping'), 'Bob starts with an old session');
+		if ($withNotifications) {
+			$this->assertNotSame([], $state->bobNotifications(), 'Bob starts with a pending Talk notification');
+		}
 	}
 
 	/**
@@ -153,80 +191,27 @@ final class FileConversationLookupTest extends IntegrationTestCase {
 				'displayName' => Fixtures::BOB,
 			]]);
 		}
+		$this->assertNotSame([], (new FileConversationState($this->official()))->read((int)$this->file->getId(), $room->getToken())['messages'],
+			'the file room starts with its conversation_created message');
 		return $room->getToken();
 	}
 
 	/**
-	 * Runs the call and proves in the database that it changed nothing of the file's rooms or of Bob.
+	 * Runs the call and proves that the whole state is the same after it as before it.
 	 *
 	 * @param string|null $token the file room, when there is one
-	 * @param callable(): \OCA\Mcp\Tests\Integration\Support\ToolReply $call the tool call
-	 * @return \OCA\Mcp\Tests\Integration\Support\ToolReply its reply
+	 * @param callable(): ToolReply $call the tool call
+	 * @return array<string, mixed> the decoded answer of a successful call
 	 */
-	private function unchanged(?string $token, callable $call): \OCA\Mcp\Tests\Integration\Support\ToolReply {
-		$before = $this->state($token);
+	private function unchanged(?string $token, callable $call): array {
+		$state = new FileConversationState($this->official());
+		$before = $state->read((int)$this->file->getId(), $token);
 		$reply = $call();
-		$this->assertSame($before, $this->state($token));
-		return $reply;
-	}
-
-	/**
-	 * @param string|null $token the file room, when there is one
-	 * @return array<string, mixed> rooms of the file, the room row, its attendees and messages, Bob's sessions and notifications
-	 */
-	private function state(?string $token): array {
-		$state = ['rooms' => $this->roomsOfFile(), 'sessions' => $this->count('talk_sessions', 's', static function (IQueryBuilder $q): void {
-			$q->innerJoin('s', 'talk_attendees', 'a', 'a.id = s.attendee_id')
-				->where($q->expr()->eq('a.actor_type', $q->createNamedParameter('users')))
-				->andWhere($q->expr()->eq('a.actor_id', $q->createNamedParameter(Fixtures::BOB)));
-		})];
-		if ($token !== null) {
-			$room = $this->official()->getQueryBuilder();
-			$room->select('*')->from('talk_rooms')->where($room->expr()->eq('token', $room->createNamedParameter($token)));
-			$result = $room->executeQuery();
-			$state['room'] = array_map(static fn ($value): ?string => $value === null ? null : (string)$value, (array)$result->fetch());
-			$result->closeCursor();
-			$id = (int)$state['room']['id'];
-			$attendees = $this->official()->getQueryBuilder();
-			$attendees->select('*')->from('talk_attendees')->where($attendees->expr()->eq('room_id', $attendees->createNamedParameter($id, IQueryBuilder::PARAM_INT)))->orderBy('id');
-			$result = $attendees->executeQuery();
-			$state['attendees'] = $result->fetchAll();
-			$result->closeCursor();
-			$state['messages'] = $this->count('comments', 'c', static function (IQueryBuilder $q) use ($id): void {
-				$q->where($q->expr()->eq('c.object_type', $q->createNamedParameter('chat')))
-					->andWhere($q->expr()->eq('c.object_id', $q->createNamedParameter((string)$id)));
-			});
-		}
-		if ($this->official()->tableExists('notifications')) {
-			$state['notifications'] = $this->count('notifications', 'n', static function (IQueryBuilder $q): void {
-				$q->where($q->expr()->eq('n.user', $q->createNamedParameter(Fixtures::BOB)));
-			});
-		}
-		return $state;
-	}
-
-	/** @return int rooms bound to the file */
-	private function roomsOfFile(): int {
-		return $this->count('talk_rooms', 'r', function (IQueryBuilder $q): void {
-			$q->where($q->expr()->eq('r.object_type', $q->createNamedParameter('file')))
-				->andWhere($q->expr()->eq('r.object_id', $q->createNamedParameter((string)$this->file->getId())));
-		});
-	}
-
-	/**
-	 * @param string $table table to count
-	 * @param string $alias its alias
-	 * @param callable(IQueryBuilder): void $where the conditions
-	 * @return int matching rows
-	 */
-	private function count(string $table, string $alias, callable $where): int {
-		$query = $this->official()->getQueryBuilder();
-		$query->select($query->func()->count('*', 'n'))->from($table, $alias);
-		$where($query);
-		$result = $query->executeQuery();
-		$value = (int)$result->fetchOne();
-		$result->closeCursor();
-		return $value;
+		$this->assertSame($before, $state->read((int)$this->file->getId(), $token));
+		$this->assertTrue($reply->ok(), $reply->describe());
+		$body = $reply->json();
+		$this->assertIsArray($body, $reply->describe());
+		return $body;
 	}
 
 	/** @return McpClient Bob over HTTP */

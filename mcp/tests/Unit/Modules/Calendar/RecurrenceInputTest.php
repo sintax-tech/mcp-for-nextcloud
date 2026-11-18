@@ -24,12 +24,15 @@ final class RecurrenceInputTest extends TestCase {
 	/** @return iterable<string, array{array<string, mixed>, bool, string}> argument, all-day flag and expected RRULE */
 	public static function rules(): iterable {
 		yield 'daily with count' => [['frequency' => 'DAILY', 'count' => 5], false, 'FREQ=DAILY;COUNT=5'];
-		yield 'weekly on several days until an instant' => [['frequency' => 'WEEKLY', 'byDay' => ['mo', 'WE', 'FR'], 'until' => '2026-12-11T14:00:00-03:00'], false, 'FREQ=WEEKLY;UNTIL=20261211T170000Z;BYDAY=MO,WE,FR'];
+		yield 'weekly on several days until an instant' => [['frequency' => 'WEEKLY', 'byDay' => ['tu', 'TH', 'FR'], 'until' => '2026-12-11T14:00:00-03:00'], false, 'FREQ=WEEKLY;UNTIL=20261211T170000Z;BYDAY=TU,TH,FR'];
 		yield 'every two weeks' => [['frequency' => 'WEEKLY', 'interval' => 2, 'byDay' => ['TU'], 'count' => 4], false, 'FREQ=WEEKLY;INTERVAL=2;COUNT=4;BYDAY=TU'];
-		yield 'second Wednesday' => [['frequency' => 'MONTHLY', 'byDay' => ['2WE'], 'count' => 4], false, 'FREQ=MONTHLY;COUNT=4;BYDAY=2WE'];
-		yield 'last Friday' => [['frequency' => 'MONTHLY', 'byDay' => ['-1FR']], false, 'FREQ=MONTHLY;BYDAY=-1FR'];
-		yield 'every three months on the 15th' => [['frequency' => 'MONTHLY', 'interval' => 3, 'byMonthDay' => [15], 'count' => 4], false, 'FREQ=MONTHLY;INTERVAL=3;COUNT=4;BYMONTHDAY=15'];
-		yield 'yearly' => [['frequency' => 'YEARLY', 'byMonth' => [11], 'byMonthDay' => [17], 'count' => 3], false, 'FREQ=YEARLY;COUNT=3;BYMONTH=11;BYMONTHDAY=17'];
+		yield 'first Tuesday' => [['frequency' => 'MONTHLY', 'byDay' => ['1TU'], 'count' => 4], false, 'FREQ=MONTHLY;COUNT=4;BYDAY=1TU'];
+		yield 'fifth Tuesday from the end' => [['frequency' => 'MONTHLY', 'byDay' => ['-5TU']], false, 'FREQ=MONTHLY;BYDAY=-5TU'];
+		yield 'every three months on the 1st' => [['frequency' => 'MONTHLY', 'interval' => 3, 'byMonthDay' => [1], 'count' => 4], false, 'FREQ=MONTHLY;INTERVAL=3;COUNT=4;BYMONTHDAY=1'];
+		yield 'last day of the month counted from the end' => [['frequency' => 'MONTHLY', 'byMonthDay' => [-31]], false, 'FREQ=MONTHLY;BYMONTHDAY=-31'];
+		yield 'daily on weekdays' => [['frequency' => 'DAILY', 'byDay' => ['MO', 'TU', 'WE', 'TH', 'FR']], false, 'FREQ=DAILY;BYDAY=MO,TU,WE,TH,FR'];
+		yield 'yearly' => [['frequency' => 'YEARLY', 'byMonth' => [12], 'byMonthDay' => [1], 'count' => 3], false, 'FREQ=YEARLY;COUNT=3;BYMONTH=12;BYMONTHDAY=1'];
+		yield 'yearly on the first Tuesday of December' => [['frequency' => 'YEARLY', 'byMonth' => [12], 'byDay' => ['1TU']], false, 'FREQ=YEARLY;BYMONTH=12;BYDAY=1TU'];
 		yield 'all-day until a day' => [['frequency' => 'WEEKLY', 'until' => '2026-12-22'], true, 'FREQ=WEEKLY;UNTIL=20261222'];
 		yield 'interval 1 is the default' => [['frequency' => 'DAILY', 'interval' => 1], false, 'FREQ=DAILY'];
 	}
@@ -79,6 +82,16 @@ final class RecurrenceInputTest extends TestCase {
 		yield 'date not after start' => [['dates' => ['2026-12-01T12:00:00Z']], false, 'recurrence.dates'];
 		yield 'repeated date' => [['dates' => ['2026-12-10T12:00:00Z', '2026-12-10T09:00:00-03:00']], false, 'recurrence.dates'];
 		yield 'malformed excluded date' => [['frequency' => 'DAILY', 'exceptDates' => ['tomorrow']], false, 'recurrence.exceptDates'];
+		yield 'yearly weekday without month (Sabre adds years only)' => [['frequency' => 'YEARLY', 'byDay' => ['1TU']], false, 'recurrence.byDay'];
+		yield 'yearly day of month without month' => [['frequency' => 'YEARLY', 'byMonthDay' => [1]], false, 'recurrence.byMonthDay'];
+		yield 'daily day of month (ignored by Sabre)' => [['frequency' => 'DAILY', 'byMonthDay' => [1]], false, 'recurrence.byMonthDay'];
+		yield 'daily month (ignored by Sabre without byDay)' => [['frequency' => 'DAILY', 'byMonth' => [12]], false, 'recurrence.byMonth'];
+		yield 'weekly month (ignored by Sabre)' => [['frequency' => 'WEEKLY', 'byMonth' => [12]], false, 'recurrence.byMonth'];
+		yield 'monthly month (ignored by Sabre)' => [['frequency' => 'MONTHLY', 'byMonth' => [12]], false, 'recurrence.byMonth'];
+		yield 'start not on the weekday' => [['frequency' => 'WEEKLY', 'byDay' => ['MO']], false, 'recurrence'];
+		yield 'start not at the position' => [['frequency' => 'MONTHLY', 'byDay' => ['2TU']], false, 'recurrence'];
+		yield 'start not on the day of month' => [['frequency' => 'MONTHLY', 'byMonthDay' => [15]], false, 'recurrence'];
+		yield 'start not in the month' => [['frequency' => 'YEARLY', 'byMonth' => [11]], false, 'recurrence'];
 	}
 
 	/**

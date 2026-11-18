@@ -87,6 +87,28 @@ final class RecurrenceMessages {
 		return Translator::t('byMonthDay cannot be used with the WEEKLY frequency.');
 	}
 
+	/**
+	 * @param string $field recurrence field Nextcloud would ignore
+	 * @param string $frequency the frequency of the series
+	 * @return string refusal of a rule part the native expansion ignores
+	 */
+	public static function notHonored(string $field, string $frequency): string {
+		return Translator::t('Nextcloud ignores %1$s with the %2$s frequency, so the series would not match the rule; leave %1$s out or choose another frequency.', [$field, $frequency]);
+	}
+
+	/**
+	 * @param string $field byDay or byMonthDay
+	 * @return string refusal of a yearly part without months
+	 */
+	public static function yearlyNeedsMonth(string $field): string {
+		return Translator::t('With the YEARLY frequency, Nextcloud honors %s only together with byMonth.', [$field]);
+	}
+
+	/** @return string refusal of a start that is not an occurrence of the rule */
+	public static function startOffRule(): string {
+		return Translator::t('The start must itself be an occurrence of the rule: its weekday, day and month must be among those the rule lists.');
+	}
+
 	/** @return string refusal of a repeated entry */
 	public static function repeated(): string {
 		return Translator::t('Each value may appear only once.');

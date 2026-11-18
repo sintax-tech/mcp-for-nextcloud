@@ -1573,6 +1573,8 @@
 		{"path":"lib/Modules/Calendar/Composing/RecurrenceInput.php","fqcn":"OCA\\Mcp\\Modules\\Calendar\\Composing\\RecurrenceInput","target":"stays","owner":"Modules\\Calendar","ticket":null},
 		{"path":"lib/Modules/Calendar/Composing/RecurrenceRule.php","fqcn":"OCA\\Mcp\\Modules\\Calendar\\Composing\\RecurrenceRule","target":"stays","owner":"Modules\\Calendar","ticket":null},
 		{"path":"lib/Modules/Calendar/Composing/RecurrenceWriter.php","fqcn":"OCA\\Mcp\\Modules\\Calendar\\Composing\\RecurrenceWriter","target":"stays","owner":"Modules\\Calendar","ticket":null},
+		{"path":"lib/Modules/Calendar/Composing/RecurrenceSupport.php","fqcn":"OCA\\Mcp\\Modules\\Calendar\\Composing\\RecurrenceSupport","target":"stays","owner":"Modules\\Calendar","ticket":null},
+		{"path":"lib/Modules/Calendar/Composing/RecurrenceAnchor.php","fqcn":"OCA\\Mcp\\Modules\\Calendar\\Composing\\RecurrenceAnchor","target":"stays","owner":"Modules\\Calendar","ticket":null},
 		{"path":"lib/Modules/Calendar/Composing/SeriesSample.php","fqcn":"OCA\\Mcp\\Modules\\Calendar\\Composing\\SeriesSample","target":"stays","owner":"Modules\\Calendar","ticket":null},
 		{"path":"lib/Modules/Calendar/Creation/RecurringSeries.php","fqcn":"OCA\\Mcp\\Modules\\Calendar\\Creation\\RecurringSeries","target":"stays","owner":"Modules\\Calendar","ticket":null},
 		{"path":"lib/Modules/Calendar/Presentation/RecurrenceMessages.php","fqcn":"OCA\\Mcp\\Modules\\Calendar\\Presentation\\RecurrenceMessages","target":"stays","owner":"Modules\\Calendar","ticket":null},

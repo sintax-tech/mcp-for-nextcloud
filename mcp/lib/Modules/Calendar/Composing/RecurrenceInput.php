@@ -14,7 +14,8 @@ use OCA\Mcp\Modules\Calendar\Presentation\RecurrenceMessages;
 /**
  * Turns the `recurrence` argument into a {@see RecurrenceRule}, with the rules the input schema cannot express:
  * RFC 5545 section 3.3.10 (a position on BYDAY only with MONTHLY or YEARLY, no BYMONTHDAY with WEEKLY, COUNT or
- * UNTIL), no repeated value, and the native limit that a series is either an RRULE or extra dates, never both.
+ * UNTIL), no repeated value, the native limit that a series is either an RRULE or extra dates, never both, only the
+ * parts Sabre honors ({@see RecurrenceSupport}) and a start that belongs to the rule ({@see RecurrenceAnchor}).
  */
 final class RecurrenceInput {
 	/** Frequencies a new series may use. */
@@ -30,8 +31,14 @@ final class RecurrenceInput {
 
 	/**
 	 * @param DateInput $dates parsing of dates in the format of start
+	 * @param RecurrenceSupport $support the rule parts Sabre honors per frequency
+	 * @param RecurrenceAnchor $anchor the start belongs to the rule
 	 */
-	public function __construct(private DateInput $dates) {
+	public function __construct(
+		private DateInput $dates,
+		private RecurrenceSupport $support = new RecurrenceSupport(),
+		private RecurrenceAnchor $anchor = new RecurrenceAnchor(),
+	) {
 	}
 
 	/**
@@ -64,17 +71,25 @@ final class RecurrenceInput {
 				throw $this->invalid(RecurrenceMessages::dateNotAfterStart(), 'recurrence.dates');
 			}
 		}
-		return new RecurrenceRule(
+		$byDay = $this->days($recurrence['byDay'] ?? [], (string)$frequency);
+		$byMonthDay = $this->monthDays($recurrence['byMonthDay'] ?? [], (string)$frequency);
+		$byMonth = $this->unique(array_map('intval', $recurrence['byMonth'] ?? []), 'recurrence.byMonth');
+		if ($frequency !== null) {
+			$this->support->assert($frequency, $byDay, $byMonthDay, $byMonth);
+		}
+		$rule = new RecurrenceRule(
 			$frequency,
 			(int)($recurrence['interval'] ?? 1),
 			isset($recurrence['count']) ? (int)$recurrence['count'] : null,
 			$this->until($recurrence['until'] ?? null, $timing),
-			$this->days($recurrence['byDay'] ?? [], (string)$frequency),
-			$this->monthDays($recurrence['byMonthDay'] ?? [], (string)$frequency),
-			$this->unique(array_map('intval', $recurrence['byMonth'] ?? []), 'recurrence.byMonth'),
+			$byDay,
+			$byMonthDay,
+			$byMonth,
 			$dates,
 			$this->dateList($recurrence['exceptDates'] ?? [], 'recurrence.exceptDates', $timing),
 		);
+		$this->anchor->assert($rule, $timing);
+		return $rule;
 	}
 
 	/**

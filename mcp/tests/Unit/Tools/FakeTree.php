@@ -91,6 +91,8 @@ final class FakeTree {
 	public ?\Closure $afterDelete = null;
 	/** @var list<\OCP\Files\Search\ISearchQuery> queries received by Folder::search */
 	public array $searches = [];
+	/** @var array<string,list<string>> absolute paths Folder::searchBySystemTag answers for each tag name, unfiltered like the native candidates */
+	public array $taggedByName = [];
 	private int $nextId = 100;
 
 	public function __construct(private TestCase $test, public string $root = '/alice/files') {
@@ -413,6 +415,9 @@ final class FakeTree {
 			$offset = method_exists($query, 'getOffset') ? (int)$query->getOffset() : 0;
 			return array_slice(array_values(array_map(fn ($p) => $this->node($p), $matches)), $offset, $query->getLimit());
 		});
+		$folder->method('searchBySystemTag')->willReturnCallback(fn (string $tag, string $uid, int $limit = 0, int $offset = 0): array => array_slice(
+			array_values(array_map(fn (string $p): Node => $this->node($p), array_filter($this->taggedByName[$tag] ?? [],
+				static fn (string $p): bool => str_starts_with($p, $path . '/')))), $offset, $limit > 0 ? $limit : null));
 		$folder->method('getById')->willReturnCallback(fn (int $id) => array_values(array_map(fn ($p) => $this->node($p),
 			array_filter(array_keys($this->nodes), fn ($p) => str_starts_with($p, $path . '/') && $this->nodes[$p]['id'] === $id))));
 		$folder->method('getFirstNodeById')->willReturnCallback(function (int $id) use ($path): ?Node {

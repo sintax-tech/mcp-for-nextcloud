@@ -40,6 +40,7 @@ final class FilesToolCatalog {
 		Tools\SetTag::class,
 		Tools\AddComment::class,
 		Tools\ListVisibleTags::class,
+		Tools\SearchByTag::class,
 	];
 	/** Static catalog only. */
 	private function __construct() {

@@ -84,6 +84,7 @@ final class VisibilityContractTest extends TestCase {
 		'files_set_tag' => 'set_tag',
 		'files_add_comment' => 'add_comment',
 		'files_list_visible_tags' => 'list_visible_tags',
+		'files_search_by_tag' => 'search_by_tag',
 		'notes_list' => 'notes_list',
 		'notes_search' => 'notes_search',
 		'notes_read' => 'notes_read',
@@ -523,6 +524,18 @@ final class VisibilityContractTest extends TestCase {
 		$this->assertSame(['30'], array_column(json_decode($res['content'][0]['text'], true)['tags'], 'id'));
 		$this->assertStringNotContainsString('"' . self::HIDDEN_TAG . '"', $res['content'][0]['text']);
 		$assertNoLeak($res['content'][0]['text']);
+
+		// 10c. files_search_by_tag: the native candidates carry the tag, but only the image the gate admits comes out
+		$this->tree->taggedByName['ferias'] = ['/alice/files/secret_direct.jpg', '/alice/files/SecretFolder/secret_ancestral.jpg', '/alice/files/visible.jpg'];
+		$this->tagMapper->method('haveTag')->willReturnCallback(fn (array $ids, string $type, string $tagId): bool => $tagId === '30'
+			&& in_array((int)$ids[0], [$directImgId, $ancestralImgId, $visibleImgId], true));
+		$res = $registry->call('files_search_by_tag', ['tag' => 'ferias'], 'alice');
+		$this->assertArrayNotHasKey('isError', $res);
+		$this->assertSame(['/visible.jpg'], array_column(json_decode($res['content'][0]['text'], true)['files'], 'path'));
+		$assertNoLeak($res['content'][0]['text']);
+		$res = $registry->call('files_search_by_tag', ['tag' => 'ferias', 'folder' => '/SecretFolder'], 'alice');
+		$this->assertTrue($res['isError'] ?? false);
+		$this->assertSame(CommonMessages::notFound(), $res['content'][0]['text']);
 
 		// 11. files_list
 		$res = $registry->call('files_list', ['path' => '/'], 'alice');

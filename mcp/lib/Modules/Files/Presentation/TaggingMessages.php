@@ -55,6 +55,36 @@ final class TaggingMessages {
 		return 'Tags to skip; use the next_offset of the previous page.';
 	}
 
+	/** @return string description of files_search_by_tag */
+	public static function searchByTagTool(): string {
+		return 'Find the files and folders that carry one collaborative (system) tag, by its exact name, inside the user\'s '
+			. 'files or one folder of them, one page at a time. Only a tag users can see is accepted, also for '
+			. 'administrators; an unknown, invisible or ambiguous name gets the same tag-not-found answer. Each result is '
+			. 'confirmed to carry that very tag and to be reachable by the user before it is listed, with the same entry '
+			. 'as files_search. A page can hold fewer results than the limit, or none, while next_offset is set: continue '
+			. 'from next_offset until it is null. Files hidden from MCP never appear and are never counted. Read-only.';
+	}
+
+	/** @return string description of the tag parameter of files_search_by_tag */
+	public static function searchTagName(): string {
+		return 'Exact name of a tag users can see, as files_list_visible_tags returns it.';
+	}
+
+	/** @return string description of the folder parameter of files_search_by_tag */
+	public static function searchFolder(): string {
+		return 'Folder to search in, with its subfolders; the whole of the user\'s files when omitted.';
+	}
+
+	/** @return string description of the limit parameter of files_search_by_tag */
+	public static function searchLimit(): string {
+		return 'Maximum number of native results this page looks at.';
+	}
+
+	/** @return string description of the offset parameter of files_search_by_tag */
+	public static function searchOffset(): string {
+		return 'Native results to skip; use the next_offset of the previous page.';
+	}
+
 	/** @return string description of the tag_id parameter */
 	public static function tagId(): string {
 		return 'ID of an existing tag, as files_list_tags or files_list_visible_tags returns it. Give tag_id or tag, not both.';

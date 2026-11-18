@@ -1390,7 +1390,7 @@
                     {
                         "name": "calendar_create_event",
                         "title": "Create event",
-                        "description": "Creates a simple event (no recurrence) in a writable calendar. Attendees are Nextcloud account IDs; call users_search first if you are not sure of someone's ID. Supports optional DISPLAY reminders relative to the start via alarms (up to 5, at most 4 weeks). This call may send invitations to other people. If the resource belongs to someone else, the agent MUST ask the user before sending confirm_shared: true. First returns a detailed plan without writing. Show it to the user and wait for explicit approval; then repeat the same arguments with confirm=true, adding the etag returned in the plan when it has one.",
+                        "description": "Creates an event in a writable calendar, or a recurring series when recurrence is given (needs the calendar.recurrence permission). Attendees are Nextcloud account IDs; call users_search first if you are not sure of someone's ID. Supports optional DISPLAY reminders relative to the start via alarms (up to 5, at most 4 weeks). This call may send invitations to other people. If the resource belongs to someone else, the agent MUST ask the user before sending confirm_shared: true. First returns a detailed plan without writing. Show it to the user and wait for explicit approval; then repeat the same arguments with confirm=true, adding the etag returned in the plan when it has one.",
                         "inputSchema": {
                             "type": "object",
                             "properties": {
@@ -1484,6 +1484,96 @@
                                     "type": "boolean",
                                     "default": false,
                                     "description": "true delivers the invitation to Nextcloud scheduling; email depends on server settings and does not confirm receipt"
+                                },
+                                "recurrence": {
+                                    "type": "object",
+                                    "additionalProperties": false,
+                                    "description": "Optional repetition that turns the event into a recurring series; needs the calendar.recurrence permission. Give either frequency (with interval, byDay, byMonthDay, byMonth and at most one of count or until) or dates, never both, because Nextcloud ignores the rule when a series also has extra dates. Dates use the format of start (YYYY-MM-DD for all-day events). Omit it for a single event.",
+                                    "properties": {
+                                        "frequency": {
+                                            "type": "string",
+                                            "enum": [
+                                                "DAILY",
+                                                "WEEKLY",
+                                                "MONTHLY",
+                                                "YEARLY"
+                                            ],
+                                            "description": "How often the series repeats."
+                                        },
+                                        "interval": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 999,
+                                            "description": "Repeat every N periods of the frequency, e.g. 2 with WEEKLY for every two weeks. Default 1."
+                                        },
+                                        "count": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 3500,
+                                            "description": "Total number of occurrences, the first included. Not with until; omit both for a series without end."
+                                        },
+                                        "until": {
+                                            "type": "string",
+                                            "minLength": 10,
+                                            "maxLength": 40,
+                                            "description": "Last day or instant an occurrence may start, inclusive. Not with count."
+                                        },
+                                        "byDay": {
+                                            "type": "array",
+                                            "minItems": 1,
+                                            "maxItems": 50,
+                                            "items": {
+                                                "type": "string",
+                                                "minLength": 2,
+                                                "maxLength": 5
+                                            },
+                                            "description": "Weekdays MO, TU, WE, TH, FR, SA, SU; with MONTHLY or YEARLY a position may lead, e.g. 2WE for the second Wednesday or -1FR for the last Friday."
+                                        },
+                                        "byMonthDay": {
+                                            "type": "array",
+                                            "minItems": 1,
+                                            "maxItems": 62,
+                                            "items": {
+                                                "type": "integer",
+                                                "minimum": -31,
+                                                "maximum": 31
+                                            },
+                                            "description": "Days of the month, 1 to 31 or -1 to -31 counted from the end. Not with WEEKLY."
+                                        },
+                                        "byMonth": {
+                                            "type": "array",
+                                            "minItems": 1,
+                                            "maxItems": 12,
+                                            "items": {
+                                                "type": "integer",
+                                                "minimum": 1,
+                                                "maximum": 12
+                                            },
+                                            "description": "Months, 1 to 12."
+                                        },
+                                        "dates": {
+                                            "type": "array",
+                                            "minItems": 1,
+                                            "maxItems": 100,
+                                            "items": {
+                                                "type": "string",
+                                                "minLength": 10,
+                                                "maxLength": 40
+                                            },
+                                            "description": "Explicit extra occurrences after start, instead of a frequency."
+                                        },
+                                        "exceptDates": {
+                                            "type": "array",
+                                            "minItems": 1,
+                                            "maxItems": 100,
+                                            "items": {
+                                                "type": "string",
+                                                "minLength": 10,
+                                                "maxLength": 40
+                                            },
+                                            "description": "Occurrences to leave out; each must be the start of an occurrence of the series."
+                                        }
+                                    }
                                 },
                                 "confirm_shared": {
                                     "type": "boolean",

@@ -435,7 +435,7 @@
                             {
                                 "name": "calendar_create_event",
                                 "title": "Create event",
-                                "description": "Creates a simple event (no recurrence) in a writable calendar. Attendees are Nextcloud account IDs; call users_search first if you are not sure of someone's ID. Supports optional DISPLAY reminders relative to the start via alarms (up to 5, at most 4 weeks). This call may send invitations to other people. If the resource belongs to someone else, the agent MUST ask the user before sending confirm_shared: true. First returns a detailed plan without writing. Show it to the user and wait for explicit approval; then repeat the same arguments with confirm=true, adding the etag returned in the plan when it has one.",
+                                "description": "Creates an event in a writable calendar, or a recurring series when recurrence is given (needs the calendar.recurrence permission). Attendees are Nextcloud account IDs; call users_search first if you are not sure of someone's ID. Supports optional DISPLAY reminders relative to the start via alarms (up to 5, at most 4 weeks). This call may send invitations to other people. If the resource belongs to someone else, the agent MUST ask the user before sending confirm_shared: true. First returns a detailed plan without writing. Show it to the user and wait for explicit approval; then repeat the same arguments with confirm=true, adding the etag returned in the plan when it has one.",
                                 "read_only": false,
                                 "destructive": true,
                                 "confirmation": [

@@ -9,14 +9,15 @@ namespace OCA\Mcp\Modules\Mail;
 use OCA\Mcp\Mcp\Tools\Discovery\ToolAccess;
 use OCA\Mcp\Mcp\Tools\ModuleRegistration;
 use OCA\Mcp\Modules\Mail\Integration\MailAttachmentProbe;
+use OCA\Mcp\Modules\Mail\Integration\MailReplyProbe;
 use OCA\Mcp\Modules\Mail\Reading\MailMessageReading;
 use OCA\Mcp\Platform\Meetings\MeetingMailRead;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
 use Psr\Container\ContainerInterface;
 
 /**
- * Registers the optional attachment capability and binds the Mail reader of a meeting preparation and the Mail steps
- * of a mail card (its source and the attachment save); all Mail work autowires without factories.
+ * Registers the optional attachment and reply capabilities and binds the Mail reader of a meeting preparation and the
+ * Mail steps of a mail card (its source and the attachment save); all Mail work autowires without factories.
  */
 final class MailRegistration implements ModuleRegistration {
 	/** {@inheritDoc} */
@@ -34,5 +35,5 @@ final class MailRegistration implements ModuleRegistration {
 	}
 
 	/** {@inheritDoc} */
-	public function probes(): array { return [MailAttachmentProbe::class]; }
+	public function probes(): array { return [MailAttachmentProbe::class, MailReplyProbe::class]; }
 }

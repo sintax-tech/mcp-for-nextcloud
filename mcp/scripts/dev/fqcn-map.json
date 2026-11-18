@@ -598,6 +598,8 @@
 		{"path":"lib/Modules/Mail/Presentation/MailPlanRenderer.php","fqcn":"OCA\\Mcp\\Modules\\Mail\\Presentation\\MailPlanRenderer","target":"stays","owner":"Modules\\Mail","ticket":null},
 		{"path":"lib/Modules/Mail/MailRegistration.php","fqcn":"OCA\\Mcp\\Modules\\Mail\\MailRegistration","target":"stays","owner":"Modules\\Mail","ticket":null},
 		{"path":"lib/Modules/Mail/Integration/MailAttachmentProbe.php","fqcn":"OCA\\Mcp\\Modules\\Mail\\Integration\\MailAttachmentProbe","target":"stays","owner":"Modules\\Mail","ticket":null},
+		{"path":"lib/Modules/Mail/Integration/MailReplyProbe.php","fqcn":"OCA\\Mcp\\Modules\\Mail\\Integration\\MailReplyProbe","target":"stays","owner":"Modules\\Mail","ticket":null},
+		{"path":"lib/Modules/Mail/Integration/MailReplySupport.php","fqcn":"OCA\\Mcp\\Modules\\Mail\\Integration\\MailReplySupport","target":"stays","owner":"Modules\\Mail","ticket":null},
 		{"path":"lib/Modules/Mail/Reading/MailMessageReading.php","fqcn":"OCA\\Mcp\\Modules\\Mail\\Reading\\MailMessageReading","target":"stays","owner":"Modules\\Mail","ticket":null},
 		{"path":"lib/Modules/Mail/Editing/FlagMessageContext.php","fqcn":"OCA\\Mcp\\Modules\\Mail\\Editing\\FlagMessageContext","target":"stays","owner":"Modules\\Mail","ticket":null},
 		{"path":"lib/Modules/Mail/Editing/SetFlagsPreview.php","fqcn":"OCA\\Mcp\\Modules\\Mail\\Editing\\SetFlagsPreview","target":"stays","owner":"Modules\\Mail","ticket":null},

@@ -11,8 +11,17 @@ use UnexpectedValueException;
 
 /**
  * Reads, from the sources of one Mail release, how it answers an email in its thread, for generate-mail-reply-path.php.
- * Every fact is either the one recorded in mail-reply-path.json or the release is refused: there is no partial or
- * `false` answer, so a release whose reply path changed stops the generator before the fixture is written.
+ * What it checks, and how strictly:
+ * - token for token, the whole method (MailReplyForms): the replied flag handler, findByMessageId(), the Outbox save
+ *   and send, IMAPMessage::getReplyTo();
+ * - token for token, the decisive statements of the methods that differ between releases (MailReplyDecisions): in
+ *   OutboxController::create() every statement that names the Message-ID, the recipients or the attachments, and in
+ *   MailTransmission::sendMessage() every statement that names the Message-ID or a thread header, with the header
+ *   container built before them, never reassigned and handed to the send;
+ * - by presence, the rest: the LocalMessage column, the serialized messageId, the Reply-To argument and parameter
+ *   positions, the legacy draft save, the interface fragments.
+ * A release that does not match is refused, so the generator stops before the fixture is written; statements outside
+ * those named here are not compared.
  */
 final class MailReplyPathReader {
 	/** Files of the release this reader needs, relative to the archive root. */
@@ -70,42 +79,24 @@ final class MailReplyPathReader {
 	private static function thread(array $sources): array {
 		$create = PhpCanon::method($sources['controller'], 'create');
 		self::check(str_contains($create, '? string $inReplyToMessageId = null ,'), 'OutboxController::create() takes no ?string inReplyToMessageId');
-		self::check(str_contains($create, '$message -> setInReplyToMessageId ( $inReplyToMessageId ) ;'), 'create() does not set inReplyToMessageId');
+		MailReplyDecisions::create($create);
 		self::check(preg_match('/^\s*protected \$inReplyToMessageId;$/m', $sources['local']) === 1
 			&& preg_match('/@method void setInReplyToMessageId\(\?string \$\w+\)/', $sources['local']) === 1, 'LocalMessage has no nullable inReplyToMessageId column');
 		self::check(str_contains(PhpCanon::method($sources['message'], 'jsonSerialize'), "'messageId' => \$this -> getMessageId ( ) ,"), 'Db\\Message does not serialize its messageId');
-		$send = PhpCanon::method($sources['transmission'], 'sendMessage');
-		self::check(substr_count($send, 'getInReplyToMessageId') === 1, 'sendMessage() reads inReplyToMessageId other than once');
-		if (preg_match('/ if \( \( \$inReplyTo = \$localMessage -> getInReplyToMessageId \( \) \) !== null \) \{ (.*?) \} /', $send, $block) !== 1) {
-			throw new UnexpectedValueException('In-Reply-To block of sendMessage() not found');
-		}
-		$headers = [];
-		foreach (explode(' ; ', rtrim($block[1], ' ;')) as $statement) {
-			if (preg_match('/^\$\w+ -> addHeader \( \'([\w-]+)\' , \$inReplyTo \)$/', $statement, $header) !== 1
-				&& preg_match('/^\$headers \[ \'([\w-]+)\' \] = \$inReplyTo$/', $statement, $header) !== 1) {
-				throw new UnexpectedValueException('unknown statement in the In-Reply-To block: ' . $statement);
-			}
-			$headers[] = $header[1];
-		}
-		self::check($headers === ['References', 'In-Reply-To'], 'sendMessage() sets ' . implode(', ', $headers));
-		return ['parameter' => 'inReplyToMessageId', 'interfaceValue' => 'messageId of the answered Db\\Message', 'headers' => $headers, 'ancestors' => false];
+		MailReplyDecisions::send(PhpCanon::method($sources['transmission'], 'sendMessage'));
+		return ['parameter' => 'inReplyToMessageId', 'interfaceValue' => 'messageId of the answered Db\\Message', 'headers' => ['References', 'In-Reply-To'], 'ancestors' => false];
 	}
 
 	/**
-	 * What a reply does not do by itself, and the two steps of the Outbox, apart from the legacy draft save.
+	 * What a reply does not do by itself, and the two steps of the Outbox, apart from the legacy draft save. create()
+	 * itself is checked with the thread ({@see MailReplyDecisions::create()}).
 	 *
 	 * @param array<string, string> $sources the sources by key
 	 * @return array<string, mixed> the limits
 	 * @throws UnexpectedValueException when they differ
 	 */
 	private static function limits(array $sources): array {
-		$create = PhpCanon::method($sources['controller'], 'create');
-		self::check(substr_count($create, '$inReplyToMessageId') === 2, 'create() uses inReplyToMessageId for more than the column');
-		self::check(str_contains($create, '$this -> service -> saveMessage ( $account , $message , $to , $cc , $bcc , $attachments ) ;'),
-			'create() does not save the recipients and attachments it was given');
-		$save = PhpCanon::method($sources['outbox'], 'saveMessage');
-		self::check(str_contains($save, '$message = $this -> mapper -> saveWithRecipients ( $message , $toRecipients , $ccRecipients , $bccRecipients ) ;')
-			&& stripos($save, 'inreplyto') === false, 'OutboxService::saveMessage() does not store the message as given');
+		MailReplyForms::require(PhpCanon::method($sources['outbox'], 'saveMessage'), MailReplyForms::OUTBOX_SAVE, 'OutboxService::saveMessage()');
 		MailReplyForms::require(PhpCanon::method($sources['outbox'], 'sendMessage'), MailReplyForms::OUTBOX_SEND, 'OutboxService::sendMessage()');
 		$draft = PhpCanon::method($sources['transmission'], 'saveDraft');
 		self::check(str_starts_with($draft, 'public function saveDraft ( NewMessageData $message ,') && stripos($draft, 'inreplyto') === false,

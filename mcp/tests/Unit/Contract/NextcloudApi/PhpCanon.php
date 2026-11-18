@@ -64,6 +64,30 @@ final class PhpCanon {
 	}
 
 	/**
+	 * The statements of a method body in order, nested ones included: the body is cut at every `;`, `{` and `}`, so a
+	 * condition is one fragment and each statement inside it another.
+	 *
+	 * @param string $method a canonical method from {@see self::method()}
+	 * @return list<string> its fragments, canonical
+	 */
+	public static function fragments(string $method): array {
+		$tokens = explode(' ', $method);
+		$fragments = [];
+		$current = [];
+		foreach (array_slice($tokens, (int)array_search('{', $tokens, true) + 1) as $token) {
+			if (in_array($token, [';', '{', '}'], true)) {
+				if ($current !== []) {
+					$fragments[] = implode(' ', $current);
+				}
+				$current = [];
+				continue;
+			}
+			$current[] = $token;
+		}
+		return $fragments;
+	}
+
+	/**
 	 * The top-level arguments of the one call whose tokens start with $call, such as `new IMAPMessage`.
 	 *
 	 * @param string $code PHP code or canonical code

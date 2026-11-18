@@ -25,6 +25,15 @@ final class MailReplyForms {
 		. '\'mailboxes.account_id\' , $qb -> createNamedParameter ( $account -> getId ( ) , IQueryBuilder :: PARAM_INT ) , IQueryBuilder :: PARAM_INT ) , '
 		. '$qb -> expr ( ) -> eq ( \'messages.message_id\' , $qb -> createNamedParameter ( $messageId , IQueryBuilder :: PARAM_STR ) , '
 		. 'IQueryBuilder :: PARAM_STR ) ) ; return $this -> findEntities ( $qb ) ; }';
+	/** Service\OutboxService::saveMessage(): the message is stored with the recipients and attachments given, nothing else. */
+	public const OUTBOX_SAVE = 'public function saveMessage ( Account $account , LocalMessage $message , array $to , array $cc , array $bcc , array $attachments = [ ] ) : LocalMessage { '
+		. '$toRecipients = self :: convertToRecipient ( $to , Recipient :: TYPE_TO ) ; $ccRecipients = self :: convertToRecipient ( $cc , Recipient :: TYPE_CC ) ; '
+		. '$bccRecipients = self :: convertToRecipient ( $bcc , Recipient :: TYPE_BCC ) ; '
+		. '$message = $this -> mapper -> saveWithRecipients ( $message , $toRecipients , $ccRecipients , $bccRecipients ) ; '
+		. 'if ( $attachments === [ ] ) { $message -> setAttachments ( [ ] ) ; return $message ; } $client = $this -> clientFactory -> getClient ( $account ) ; '
+		. 'try { $attachmentIds = $this -> attachmentService -> handleAttachments ( $account , $attachments , $client ) ; } finally { $client -> logout ( ) ; } '
+		. '$message -> setAttachments ( $this -> attachmentService -> saveLocalMessageAttachments ( $account -> getUserId ( ) , $message -> getId ( ) , $attachmentIds ) ) ; '
+		. 'return $message ; }';
 	/** Service\OutboxService::sendMessage(): the stored message goes through the send chain, nothing else. */
 	public const OUTBOX_SEND = 'public function sendMessage ( LocalMessage $message , Account $account ) : LocalMessage { '
 		. 'return $this -> sendChain -> process ( $account , $message ) ; }';

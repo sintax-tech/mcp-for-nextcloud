@@ -28,12 +28,11 @@ final class MailReplyPathReaderTest extends TestCase {
 				. 'array $attachments = [], ?string $inReplyToMessageId = null, ) { $message = new LocalMessage(); '
 				. '$message->setInReplyToMessageId($inReplyToMessageId); $this->service->saveMessage($account, $message, ' . $recipients . ', $attachments); } }',
 			'local' => "<?php\n/**\n * @method void setInReplyToMessageId(?string \$id)\n */\nclass LocalMessage {\n\tprotected \$inReplyToMessageId;\n}\n",
-			'outbox' => '<?php class OutboxService { public function saveMessage(Account $account, LocalMessage $message, array $to, array $cc, array $bcc, '
-				. 'array $attachments = []): LocalMessage { $message = $this->mapper->saveWithRecipients($message, $toRecipients, $ccRecipients, $bccRecipients); '
-				. 'return $message; } ' . MailReplyForms::OUTBOX_SEND . ' }',
+			'outbox' => '<?php class OutboxService { ' . MailReplyForms::OUTBOX_SAVE . ' ' . MailReplyForms::OUTBOX_SEND . ' }',
 			'transmission' => '<?php class MailTransmission { public function sendMessage(Account $account, LocalMessage $localMessage): void { '
-				. 'if (($inReplyTo = $localMessage->getInReplyToMessageId()) !== null) { $headers->addHeader(\'References\', $inReplyTo); '
-				. '$headers->addHeader(\'In-Reply-To\', $inReplyTo); } $mime->send(); } '
+				. '$fccHeaders = new Horde_Mime_Headers(); if (($inReplyTo = $localMessage->getInReplyToMessageId()) !== null) { '
+				. '$fccHeaders->addHeader(\'References\', $inReplyTo); $fccHeaders->addHeader(\'In-Reply-To\', $inReplyTo); } '
+				. '$sendHeaders = clone $fccHeaders; $mime->send(); } '
 				. 'public function saveDraft(NewMessageData $message, ?Message $previousDraft = null): array { return []; } }',
 			'mapper' => '<?php class MessageMapper { ' . MailReplyForms::FINDER . ' }',
 			'handler' => '<?php class FlagRepliedMessageHandler { ' . MailReplyForms::handler('chain', 'message') . ' }',
@@ -75,11 +74,19 @@ final class MailReplyPathReaderTest extends TestCase {
 			'handler with another flag' => ['handler', 'FLAG_ANSWERED', 'FLAG_SEEN'],
 			'lookup narrowed to one folder' => ['mapper', ', IQueryBuilder :: PARAM_STR ) ) ;', ', IQueryBuilder :: PARAM_STR ) ) -> andWhere ( $qb -> expr ( ) -> eq ( \'messages.mailbox_id\' , 99 ) ) ;'],
 			'Outbox send doing more than the chain' => ['outbox', 'return $this -> sendChain', '$this -> log ( ) ; return $this -> sendChain'],
-			'Outbox save touching the reply' => ['outbox', 'return $message; }', '$message->setInReplyToMessageId(null); return $message; }'],
-			'a third header from the reply' => ['transmission', "\$headers->addHeader('In-Reply-To', \$inReplyTo);", "\$headers->addHeader('In-Reply-To', \$inReplyTo); \$headers->addHeader('X-Thread', \$inReplyTo);"],
-			'an unknown statement in the reply block' => ['transmission', "\$headers->addHeader('References', \$inReplyTo);", "\$inReplyTo = trim(\$inReplyTo); \$headers->addHeader('References', \$inReplyTo);"],
-			'a nested condition in the reply block' => ['transmission', "\$headers->addHeader('References', \$inReplyTo);", "if (\$x) { \$headers->addHeader('References', \$inReplyTo); }"],
+			'Outbox save touching the reply' => ['outbox', '$message -> setAttachments ( [ ] ) ;', '$message -> setAttachments ( [ ] ) ; $message -> setInReplyToMessageId ( null ) ;'],
+			'Outbox save dropping the attachments' => ['outbox', 'if ( $attachments === [ ] )', '$attachments = [ ] ; if ( $attachments === [ ] )'],
+			'a third header from the reply' => ['transmission', "\$fccHeaders->addHeader('In-Reply-To', \$inReplyTo);", "\$fccHeaders->addHeader('In-Reply-To', \$inReplyTo); \$fccHeaders->addHeader('X-Thread', \$inReplyTo);"],
+			'an unknown statement in the reply block' => ['transmission', "\$fccHeaders->addHeader('References', \$inReplyTo);", "\$inReplyTo = trim(\$inReplyTo); \$fccHeaders->addHeader('References', \$inReplyTo);"],
+			'a nested condition in the reply block' => ['transmission', "\$fccHeaders->addHeader('References', \$inReplyTo);", "if (\$x) { \$fccHeaders->addHeader('References', \$inReplyTo); }"],
 			'the reply read twice by the send' => ['transmission', '$mime->send();', '$quote = $localMessage->getInReplyToMessageId(); $mime->send();'],
+			'A: the Message-ID set again after the answered one' => ['controller', '$message->setInReplyToMessageId($inReplyToMessageId);',
+				'$message->setInReplyToMessageId($inReplyToMessageId); $message->setInReplyToMessageId(null);'],
+			'B: the recipients emptied before the save' => ['controller', '$this->service->saveMessage', '$to = []; $cc = []; $bcc = []; $this->service->saveMessage'],
+			'C: the attachments emptied before the save' => ['controller', '$this->service->saveMessage', '$attachments = []; $this->service->saveMessage'],
+			'D: References overwritten after the thread block' => ['transmission', '} $sendHeaders = clone', "} \$fccHeaders->addHeader('References', '<other@example.test>'); \$sendHeaders = clone"],
+			'the header container rebuilt after the thread block' => ['transmission', '} $sendHeaders = clone', '} $fccHeaders = new Horde_Mime_Headers(); $sendHeaders = clone'],
+			'the header container never handed to the send' => ['transmission', '$sendHeaders = clone $fccHeaders;', '$sendHeaders = new Horde_Mime_Headers();'],
 			'a legacy draft that threads' => ['transmission', 'return []; }', '$message->getInReplyTo(); return []; }'],
 			'create choosing recipients from the reply' => ['controller', '$this->service->saveMessage', '$to = [$inReplyToMessageId]; $this->service->saveMessage'],
 			'create without the attachments' => ['controller', '$bcc, $attachments);', '$bcc, []);'],

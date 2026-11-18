@@ -20,9 +20,11 @@ declare(strict_types=1);
  * - `flagReplied`: after the send, FlagRepliedMessageHandler takes the cached copies of the account with that
  *   Message-ID (MessageMapper::findByMessageId()), skips those its read-only test or the Sent and Drafts special uses
  *   name, and adds \Answered to the rest on IMAP and in the cache, logging a failure per copy.
- * Every method that decides these facts must be one of the exact forms of MailReplyForms, and any other shape stops the
- * generator before the fixture is written: all releases are read first and the file is replaced only at the end. The
- * archives are checked against their SHA256 first and only read as text, never executed or unpacked to disk.
+ * MailReplyPathReader says how strictly each fact is checked: whole methods token for token where the releases agree
+ * (MailReplyForms), the decisive statements token for token where they do not (MailReplyDecisions), and presence for
+ * the rest. A release that does not match stops the generator: all releases are read first and the file is replaced
+ * only at the end. The archives are checked against their SHA256 first and only read as text, never executed or
+ * unpacked to disk.
  *
  * Usage: php -d memory_limit=1G tests/fixtures/nextcloud-api/generate-mail-reply-path.php <archive directory>
  *

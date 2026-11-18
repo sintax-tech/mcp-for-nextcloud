@@ -9,6 +9,9 @@ namespace OCA\Mcp\Tests\Unit\Modules\Talk;
 
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Access\Guests\GuestRestrictions;
+use OCA\Mcp\Access\Policy\PolicyUnavailable;
+use OCA\Mcp\Mcp\Tools\Discovery\CapabilityRegistry;
+use OCA\Mcp\Mcp\Tools\Discovery\ToolAccess;
 use OCA\Mcp\Access\ResourceScope\FilesAccessGuard;
 use OCA\Mcp\Modules\Talk\Failures\ConversationAccessException;
 use OCA\Mcp\Modules\Talk\Failures\TalkErrors;
@@ -28,8 +31,10 @@ use OCP\Files\Folder;
 use OCP\Files\IRootFolder;
 use OCP\Files\Node;
 use OCP\Files\NotFoundException;
+use OCP\App\IAppManager;
 use OCP\IURLGenerator;
 use OCP\IUser;
+use OCP\IUserManager;
 use OCP\IUserSession;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -62,8 +67,14 @@ final class FileConversationWorld {
 	/** Whether alice takes part in the room and the lobby lets her read. */
 	public bool $participant = true;
 
-	/** Whether talk_reply would accept the room. */
+	/** Whether talk_reply's native write checks accept the room. */
 	public bool $writable = true;
+
+	/** alice's talk.reply grant: allowed, denied, or null when the policy cannot be read. */
+	public ?bool $replyGranted = true;
+
+	/** @var array<string, object> token => room the token resolves to when read again, when it differs from the lookup */
+	public array $reread = [];
 
 	/** Failure the Files scope raises when it is read, if any. */
 	public ?Throwable $scopeFailure = null;
@@ -108,7 +119,7 @@ final class FileConversationWorld {
 	public function handler(): ResolveFileConversationHandler {
 		$talk = $this->talk();
 		return new ResolveFileConversationHandler(new TalkArguments(), $this->admission(), $this->aliases(),
-			new FileConversationFinder($talk, $this->resolver()), new FileConversationView($this->urls()),
+			new FileConversationFinder($talk, $this->resolver(), $this->toolAccess()), new FileConversationView($this->urls()),
 			new TalkErrors($this->mock(LoggerInterface::class)));
 	}
 
@@ -225,7 +236,8 @@ final class FileConversationWorld {
 	/** @return ConversationResolver the read and write checks of the existing tools, over this world */
 	private function resolver(): ConversationResolver {
 		$resolver = $this->mock(ConversationResolver::class);
-		$room = fn (string $token): object => array_values(array_filter($this->rooms, static fn (object $room): bool => $room->getToken() === $token))[0]
+		$room = fn (string $token): object => $this->reread[$token]
+			?? array_values(array_filter($this->rooms, static fn (object $room): bool => $room->getToken() === $token))[0]
 			?? throw new ConversationAccessException('conversation not found or not accessible');
 		$resolver->method('resolveForReading')->willReturnCallback(function (string $uid, string $token) use ($room): Conversation {
 			$this->calls[] = "read:$token";
@@ -241,6 +253,24 @@ final class FileConversationWorld {
 			$this->calls[] = 'openElapsedLobby';
 		});
 		return $resolver;
+	}
+
+	/** @return ToolAccess the registry's decision for talk_reply, over alice's talk.reply grant */
+	private function toolAccess(): ToolAccess {
+		$policy = $this->mock(GrantPolicy::class);
+		$policy->method('grantedAny')->willReturnCallback(function (string $uid, string $module, array $operations): bool {
+			$this->calls[] = "granted:$module." . implode('|', $operations);
+			return $this->replyGranted ?? throw new PolicyUnavailable('grant');
+		});
+		$user = $this->mock(IUser::class);
+		$users = $this->mock(IUserManager::class);
+		$users->method('get')->willReturn($user);
+		$apps = $this->mock(IAppManager::class);
+		$apps->method('isEnabledForUser')->willReturn(true);
+		$apps->method('getAppVersion')->willReturn('25.0.6');
+		$guests = $this->mock(GuestRestrictions::class);
+		$guests->method('allowsApp')->willReturn(true);
+		return new ToolAccess($policy, $apps, $users, $guests, new CapabilityRegistry([], $this->mock(LoggerInterface::class)));
 	}
 
 	/** @return IURLGenerator absolute links naming the route and its parameters */

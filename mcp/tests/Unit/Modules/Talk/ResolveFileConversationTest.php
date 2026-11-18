@@ -21,7 +21,7 @@ final class ResolveFileConversationTest extends TestCase {
 	private const NOT_FOUND = 'file not found or not accessible';
 
 	/** Calls a lookup is allowed to make once the file passed. */
-	private const READ_ONLY_CALLS = ['granted:files.read', 'scope', 'getRoomByObject:file:42', 'read:abcd1234', 'write-check:abcd1234'];
+	private const READ_ONLY_CALLS = ['granted:files.read', 'scope', 'getRoomByObject:file:42', 'read:abcd1234', 'granted:talk.reply', 'write-check:abcd1234'];
 
 	/** @var FileConversationWorld alice's tree and rooms, with every native call recorded */
 	private FileConversationWorld $world;
@@ -85,12 +85,36 @@ final class ResolveFileConversationTest extends TestCase {
 		}
 	}
 
-	/** @return void a room whose object no longer names the file is never answered for it */
+	/** @return void without talk.reply the conversation is still found and readable, and write is false */
+	public function testWithoutTheReplyGrantWriteIsFalse(): void {
+		$this->world->replyGranted = false;
+		$content = self::content($this->resolve());
+		$this->assertSame('found', $content['status']);
+		$this->assertSame(['read' => true, 'write' => false], $content['conversation']['access']);
+		$this->assertNotContains('write-check:abcd1234', $this->world->calls);
+	}
+
+	/** @return void a talk.reply grant that cannot be read is a 503, never write true */
+	public function testAnUnreadableReplyGrantIsNeverWritable(): void {
+		$this->world->replyGranted = null;
+		$this->expectException(PolicyUnavailable::class);
+		$this->resolve();
+	}
+
+	/** @return void a room whose object no longer names the file, by id or by type, is never answered for it */
 	public function testARoomBoundToAnotherObjectIsNotTheConversation(): void {
-		$this->world->rooms['file:42'] = FileConversationWorld::room('abcd1234', 'file', '43');
-		$answer = $this->resolve();
-		$this->assertSame('none', self::content($answer)['status']);
-		$this->assertStringNotContainsString('abcd1234', json_encode($answer, JSON_THROW_ON_ERROR));
+		foreach ([FileConversationWorld::room('abcd1234', 'file', '43'), FileConversationWorld::room('abcd1234', 'event', '42')] as $room) {
+			$this->world->rooms['file:42'] = $room;
+			$this->assertNone($this->resolve());
+		}
+	}
+
+	/** @return void the token read again must still name the file: a room that resolves to another object is refused */
+	public function testATokenReadAgainForAnotherObjectIsNotAnswered(): void {
+		foreach ([FileConversationWorld::room('abcd1234', 'file', '43'), FileConversationWorld::room('abcd1234', 'event', '42')] as $room) {
+			$this->world->reread['abcd1234'] = $room;
+			$this->assertNone($this->resolve());
+		}
 	}
 
 	/** @return void without files.read or when Guests keeps alice out of Files, Talk is never asked */
@@ -132,6 +156,17 @@ final class ResolveFileConversationTest extends TestCase {
 		} finally {
 			$this->assertSame(['granted:files.read', 'scope'], $this->world->calls);
 		}
+	}
+
+	/**
+	 * @param array<string,mixed> $answer tool answer
+	 * @return void status none, conversation null and no token anywhere in the answer
+	 */
+	private function assertNone(array $answer): void {
+		$content = self::content($answer);
+		$this->assertSame('none', $content['status']);
+		$this->assertNull($content['conversation']);
+		$this->assertStringNotContainsString('abcd1234', json_encode($answer, JSON_THROW_ON_ERROR));
 	}
 
 	/**

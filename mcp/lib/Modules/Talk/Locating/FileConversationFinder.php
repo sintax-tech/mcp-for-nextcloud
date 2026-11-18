@@ -8,9 +8,12 @@ declare(strict_types=1);
 namespace OCA\Mcp\Modules\Talk\Locating;
 
 use InvalidArgumentException;
+use OCA\Mcp\Access\Policy\PolicyUnavailable;
+use OCA\Mcp\Mcp\Tools\Discovery\ToolAccess;
 use OCA\Mcp\Modules\Talk\Failures\ConversationAccessException;
 use OCA\Mcp\Modules\Talk\Failures\TalkUnavailableException;
 use OCA\Mcp\Modules\Talk\Integration\TalkServices;
+use OCA\Mcp\Modules\Talk\Tools\Reply;
 use Throwable;
 
 /**
@@ -20,16 +23,19 @@ use Throwable;
  * lookup is `Manager::getRoomByObject()`, which only reads talk_rooms and grants nothing; the room then goes through
  * the same participant and lobby checks talk_read_messages applies, and must still be bound to that very file. A
  * file without a room, a room the actor does not take part in and a room the lobby bars are the same answer: no
- * conversation, and no token.
+ * conversation, and no token. Write access is reported only when talk_reply would let the actor post now: the grant,
+ * Guests and app decision of the registry for that tool, then its native write checks.
  */
 final class FileConversationFinder {
 	/**
 	 * @param TalkServices $talkServices lazy native Talk services and the file object type
 	 * @param ConversationResolver $resolver the participant, lobby and write checks of the existing Talk tools
+	 * @param ToolAccess $access the registry's decision on grant, Guests and app for talk_reply
 	 */
 	public function __construct(
 		private TalkServices $talkServices,
 		private ConversationResolver $resolver,
+		private ToolAccess $access,
 	) {
 	}
 
@@ -40,6 +46,7 @@ final class FileConversationFinder {
 	 * @param int $fileId native id of a file already admitted through Files
 	 * @return FileConversation|null null when the file has no room the actor may read
 	 * @throws TalkUnavailableException When spreed is unavailable
+	 * @throws PolicyUnavailable When the talk.reply grant cannot be read for a readable conversation
 	 */
 	public function find(string $userId, int $fileId): ?FileConversation {
 		$objectType = $this->talkServices->fileObjectType($userId);
@@ -92,10 +99,15 @@ final class FileConversationFinder {
 	/**
 	 * @param string $userId authenticated actor
 	 * @param string $token token of the file's room
-	 * @return bool whether talk_reply would accept the conversation now, decided without opening the lobby
+	 * @return bool whether talk_reply would accept the conversation now: the registry admits the tool, then the native
+	 *     write checks pass, decided without opening the lobby
 	 * @throws TalkUnavailableException When spreed is unavailable
+	 * @throws PolicyUnavailable When the talk.reply grant cannot be read: unknown is never reported as writable
 	 */
 	private function writable(string $userId, string $token): bool {
+		if (!$this->access->allowed(Reply::definition()->toArray(), $userId)) {
+			return false;
+		}
 		try {
 			$this->resolver->resolveForWriting($userId, $token);
 			return true;

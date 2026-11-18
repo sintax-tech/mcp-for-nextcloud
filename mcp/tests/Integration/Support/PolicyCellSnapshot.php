@@ -16,7 +16,8 @@ use OCP\Server;
 /**
  * The raw policy cells a test changes, captured before and written back after it: the global service switch and,
  * per user, eligibility, connection and the named grants. A cell that was absent is written back as absent (an
- * inherited value stays inherited), through the same CellWriter the occ commands use, never as a '0'/'1' override.
+ * inherited value stays inherited), never as a '0'/'1' override: user cells through the same CellWriter the occ
+ * commands use, the global switch through IAppConfig, the only public way to remove that key again.
  */
 final class PolicyCellSnapshot {
 	/**
@@ -47,8 +48,7 @@ final class PolicyCellSnapshot {
 	}
 
 	/**
-	 * Writes every captured cell back as it was. The global switch has no absent form a writer can produce, so an
-	 * absent switch is left as the test set it; a present one gets its raw value back.
+	 * Writes every captured cell back as it was: present values raw, absent cells removed.
 	 *
 	 * @return void
 	 */
@@ -61,6 +61,9 @@ final class PolicyCellSnapshot {
 		}
 		if ($this->service !== null) {
 			$writer->change(null, GrantPolicy::SERVICE_KEY, $this->service);
+		} elseif (Server::get(IAppConfig::class)->hasKey(GrantPolicy::APP, GrantPolicy::SERVICE_KEY)) {
+			// CellWriter writes a null global cell as '', so an absent switch is removed through the public API.
+			Server::get(IAppConfig::class)->deleteKey(GrantPolicy::APP, GrantPolicy::SERVICE_KEY);
 		}
 	}
 }

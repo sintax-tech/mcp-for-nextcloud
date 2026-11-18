@@ -13,7 +13,7 @@ use OCA\Mcp\Modules\Calendar\Presentation\RecurrenceMessages;
 /**
  * The rule parts Sabre's RRuleIterator honors for each frequency, in the vobject 4.5.6 that server 34.0.4 and 35.0.1
  * ship; a part it ignores would make the stored series differ from the rule, so it is refused instead of written:
- * - DAILY honors BYDAY only; it ignores BYMONTHDAY, and BYMONTH alone (RRuleIterator::nextDaily()).
+ * - DAILY honors BYDAY, and BYMONTH together with BYDAY; it ignores BYMONTHDAY, and BYMONTH alone (nextDaily()).
  * - WEEKLY honors BYDAY only (nextWeekly()).
  * - MONTHLY honors BYDAY, BYMONTHDAY and both together, and ignores BYMONTH (nextMonthly()).
  * - YEARLY honors BYMONTH, and BYDAY or BYMONTHDAY inside those months; without BYMONTH it only adds years (nextYearly()).
@@ -31,7 +31,7 @@ final class RecurrenceSupport {
 	 */
 	public function assert(string $frequency, array $byDay, array $byMonthDay, array $byMonth): void {
 		$ignored = match ($frequency) {
-			'DAILY' => $byMonthDay !== [] ? 'byMonthDay' : ($byMonth !== [] ? 'byMonth' : null),
+			'DAILY' => $byMonthDay !== [] ? 'byMonthDay' : ($byMonth !== [] && $byDay === [] ? 'byMonth' : null),
 			'WEEKLY', 'MONTHLY' => $byMonth !== [] ? 'byMonth' : null,
 			default => null,
 		};

@@ -33,6 +33,7 @@ final class RecurrenceInputTest extends TestCase {
 		yield 'daily on weekdays' => [['frequency' => 'DAILY', 'byDay' => ['MO', 'TU', 'WE', 'TH', 'FR']], false, 'FREQ=DAILY;BYDAY=MO,TU,WE,TH,FR'];
 		yield 'yearly' => [['frequency' => 'YEARLY', 'byMonth' => [12], 'byMonthDay' => [1], 'count' => 3], false, 'FREQ=YEARLY;COUNT=3;BYMONTH=12;BYMONTHDAY=1'];
 		yield 'yearly on the first Tuesday of December' => [['frequency' => 'YEARLY', 'byMonth' => [12], 'byDay' => ['1TU']], false, 'FREQ=YEARLY;BYMONTH=12;BYDAY=1TU'];
+		yield 'daily on Tuesdays of December' => [['frequency' => 'DAILY', 'byDay' => ['TU'], 'byMonth' => [12]], false, 'FREQ=DAILY;BYMONTH=12;BYDAY=TU'];
 		yield 'yearly in December, day taken from the start' => [['frequency' => 'YEARLY', 'byMonth' => [12]], false, 'FREQ=YEARLY;BYMONTH=12;BYMONTHDAY=1'];
 		yield 'all-day until a day' => [['frequency' => 'WEEKLY', 'until' => '2026-12-22'], true, 'FREQ=WEEKLY;UNTIL=20261222'];
 		yield 'interval 1 is the default' => [['frequency' => 'DAILY', 'interval' => 1], false, 'FREQ=DAILY'];

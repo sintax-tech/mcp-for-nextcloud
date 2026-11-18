@@ -73,6 +73,10 @@ final class RecurrenceExpansionTest extends TestCase {
 			'FREQ=YEARLY;COUNT=5;BYMONTH=1,2,4;BYMONTHDAY=30', ['2026-01-30', '2026-04-30', '2027-01-30', '2027-04-30', '2028-01-30']];
 		yield 'yearly in February from the 29th, leap years only' => ['2028-02-29', ['frequency' => 'YEARLY', 'byMonth' => [2], 'count' => 3],
 			'FREQ=YEARLY;COUNT=3;BYMONTH=2;BYMONTHDAY=29', ['2028-02-29', '2032-02-29', '2036-02-29']];
+		yield 'daily on Mondays of January across the year' => ['2026-01-12', ['frequency' => 'DAILY', 'byDay' => ['MO'], 'byMonth' => [1], 'count' => 5],
+			'FREQ=DAILY;COUNT=5;BYMONTH=1;BYDAY=MO', ['2026-01-12', '2026-01-19', '2026-01-26', '2027-01-04', '2027-01-11']];
+		yield 'daily on Mondays and Thursdays of December and January' => ['2026-12-28', ['frequency' => 'DAILY', 'byDay' => ['MO', 'TH'], 'byMonth' => [12, 1], 'count' => 6],
+			'FREQ=DAILY;COUNT=6;BYMONTH=12,1;BYDAY=MO,TH', ['2026-12-28', '2026-12-31', '2027-01-04', '2027-01-07', '2027-01-11', '2027-01-14']];
 	}
 
 	/**
@@ -81,10 +85,10 @@ final class RecurrenceExpansionTest extends TestCase {
 	 * @param string $rrule RRULE the series is written with
 	 * @param list<string> $days expected days, each at 09:00 UTC
 	 * @return void a yearly rule by month alone is written with the start day as BYMONTHDAY, so Sabre skips the months
-	 *              without that day as RFC 5545 says instead of rolling over
+	 *              without that day as RFC 5545 says instead of rolling over; daily days limited to months cross the year
 	 */
 	#[DataProvider('monthEnds')]
-	public function testMonthEndsExpandAsRfc5545Describes(string $day, array $recurrence, string $rrule, array $days): void {
+	public function testMonthEndsAndMonthLimitsExpandAsRfc5545Describes(string $day, array $recurrence, string $rrule, array $days): void {
 		$start = new DateTimeImmutable($day . 'T09:00:00Z');
 		$timing = new EventTiming($start, $start->modify('+1 hour'), false, null);
 		$rule = (new RecurrenceInput(new DateInput()))->parse($recurrence, $timing);
@@ -99,6 +103,7 @@ final class RecurrenceExpansionTest extends TestCase {
 	public static function ignored(): iterable {
 		yield 'yearly second Wednesday without month (Sabre repeats 14 January)' => ['2026-01-14T12:00:00Z', ['frequency' => 'YEARLY', 'byDay' => ['2WE'], 'count' => 3]];
 		yield 'daily on the 15th (Sabre repeats every day)' => ['2026-01-15T12:00:00Z', ['frequency' => 'DAILY', 'byMonthDay' => [15]]];
+		yield 'daily in December without weekdays (Sabre repeats every day)' => ['2026-12-01T12:00:00Z', ['frequency' => 'DAILY', 'byMonth' => [12]]];
 		yield 'monthly in December (Sabre repeats every month)' => ['2026-12-15T12:00:00Z', ['frequency' => 'MONTHLY', 'byMonth' => [12]]];
 		yield 'weekly on Tuesday from a Monday (Sabre adds the Monday)' => ['2026-01-05T12:00:00Z', ['frequency' => 'WEEKLY', 'byDay' => ['TU'], 'count' => 3]];
 	}

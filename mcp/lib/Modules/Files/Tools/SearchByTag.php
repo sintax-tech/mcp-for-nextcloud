@@ -13,6 +13,7 @@ use OCA\Mcp\Mcp\Tools\ToolDefinition;
 use OCA\Mcp\Modules\Files\Presentation\FilesSchema;
 use OCA\Mcp\Modules\Files\Presentation\TaggingMessages;
 use OCA\Mcp\Modules\Files\Searching\SearchByTagHandler;
+use OCA\Mcp\Modules\Files\Searching\TagSearchCursor;
 
 /** Publishes files_search_by_tag and delegates to the component that pages the files carrying one visible tag. */
 final class SearchByTag implements Tool {
@@ -31,7 +32,7 @@ final class SearchByTag implements Tool {
 				'folder' => ['type' => 'string', 'minLength' => 1, 'description' => TaggingMessages::searchFolder()],
 				'limit' => ['type' => 'integer', 'minimum' => 1, 'maximum' => SearchByTagHandler::MAX_LIMIT,
 					'default' => SearchByTagHandler::DEFAULT_LIMIT, 'description' => TaggingMessages::searchLimit()],
-				'offset' => ['type' => 'integer', 'minimum' => 0, 'default' => 0, 'description' => TaggingMessages::searchOffset()],
+				'cursor' => ['type' => 'string', 'minLength' => 1, 'maxLength' => TagSearchCursor::MAX_LENGTH, 'description' => TaggingMessages::searchCursor()],
 			], ['tag'])]);
 	}
 

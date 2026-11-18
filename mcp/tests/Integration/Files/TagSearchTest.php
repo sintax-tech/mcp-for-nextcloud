@@ -95,8 +95,11 @@ final class TagSearchTest extends IntegrationTestCase {
 				$ids[] = $id;
 			}
 			$folder = $home->newFolder('folder-' . $suffix);
-			$mapper->assignTags((string)$folder->getId(), 'files', [$visible->getId()]);
-			$ids[] = (string)$folder->getId();
+			$child = $folder->newFile('child-' . $suffix . '.txt', 'x');
+			foreach ([$folder, $child] as $tagged) {
+				$mapper->assignTags((string)$tagged->getId(), 'files', [$visible->getId()]);
+				$ids[] = (string)$tagged->getId();
+			}
 		}
 		$before = $mapper->getTagIdsForObjects($ids, 'files');
 
@@ -104,8 +107,13 @@ final class TagSearchTest extends IntegrationTestCase {
 			foreach ([LoginFactory::basic($user->getUID()), LoginFactory::bearer($user->getUID())] as $credential) {
 				$client = new McpClient($credential);
 				[$paths, $text] = $this->search($client, $name);
+				self::assertSame(count($paths), count(array_unique($paths)), 'each file once, also the one in several native rows');
 				sort($paths);
-				self::assertSame(['/both-' . $suffix . '.txt', '/folder-' . $suffix, '/only-visible-' . $suffix . '.txt'], $paths, $user->getUID());
+				self::assertSame(['/both-' . $suffix . '.txt', '/folder-' . $suffix, '/folder-' . $suffix . '/child-' . $suffix . '.txt',
+					'/only-visible-' . $suffix . '.txt'], $paths, $user->getUID());
+				// The searched folder carries the tag itself: a window of one still reaches its child.
+				[$inside] = $this->search($client, $name, '/folder-' . $suffix);
+				self::assertSame(['/folder-' . $suffix . '/child-' . $suffix . '.txt'], $inside);
 				self::assertStringNotContainsString('only-invisible-', $text);
 				self::assertStringNotContainsString('excluded-', $text);
 				self::assertStringNotContainsString('"' . $invisible->getId() . '"', $text);
@@ -120,25 +128,27 @@ final class TagSearchTest extends IntegrationTestCase {
 	}
 
 	/**
-	 * Walks the search one native result per page, so a page the post-filter empties is crossed by next_offset.
+	 * Walks the search one native row per page, so a page the post-filter empties is crossed by next_cursor.
 	 *
 	 * @param McpClient $client authenticated MCP client
 	 * @param string $name the tag name
+	 * @param string|null $folder folder to search in, the whole of the user's files when null
 	 * @return array{list<string>,string} the paths found and the raw answers
 	 */
-	private function search(McpClient $client, string $name): array {
-		[$paths, $text, $offset, $pages] = [[], '', 0, 0];
+	private function search(McpClient $client, string $name, ?string $folder = null): array {
+		[$paths, $text, $cursor, $pages] = [[], '', null, 0];
 		do {
-			$page = $client->tool('files_search_by_tag', ['tag' => $name, 'limit' => 1, 'offset' => $offset]);
+			$page = $client->tool('files_search_by_tag', ['tag' => $name, 'limit' => 1] + ($folder === null ? [] : ['folder' => $folder])
+				+ ($cursor === null ? [] : ['cursor' => $cursor]));
 			self::assertTrue($page->ok(), $page->describe());
 			$text .= $page->text();
 			$json = $page->json();
-			self::assertSame(['tag', 'folder', 'offset', 'limit', 'next_offset', 'files'], array_keys($json));
+			self::assertSame(['tag', 'folder', 'limit', 'next_cursor', 'files'], array_keys($json));
 			self::assertLessThanOrEqual(1, count($json['files']));
 			$paths = [...$paths, ...array_column($json['files'], 'path')];
-			[$offset, $pages] = [$json['next_offset'], $pages + 1];
+			[$cursor, $pages] = [$json['next_cursor'], $pages + 1];
 			self::assertLessThan(100, $pages, 'the search ends');
-		} while ($offset !== null);
+		} while ($cursor !== null);
 		return [$paths, $text];
 	}
 

@@ -61,8 +61,8 @@ final class TaggingMessages {
 			. 'files or one folder of them, one page at a time. Only a tag users can see is accepted, also for '
 			. 'administrators; an unknown, invisible or ambiguous name gets the same tag-not-found answer. Each result is '
 			. 'confirmed to carry that very tag and to be reachable by the user before it is listed, with the same entry '
-			. 'as files_search. A page can hold fewer results than the limit, or none, while next_offset is set: continue '
-			. 'from next_offset until it is null. Files hidden from MCP never appear and are never counted. Read-only.';
+			. 'as files_search. A page can hold fewer results than the limit, or none, while next_cursor is set: continue '
+			. 'with next_cursor until it is null. Files hidden from MCP never appear and are never counted. Read-only.';
 	}
 
 	/** @return string description of the tag parameter of files_search_by_tag */
@@ -80,9 +80,19 @@ final class TaggingMessages {
 		return 'Maximum number of native results this page looks at.';
 	}
 
-	/** @return string description of the offset parameter of files_search_by_tag */
-	public static function searchOffset(): string {
-		return 'Native results to skip; use the next_offset of the previous page.';
+	/** @return string description of the cursor parameter of files_search_by_tag */
+	public static function searchCursor(): string {
+		return 'The next_cursor of the previous page of the same search; omit it for the first page.';
+	}
+
+	/** @return string refusal of a malformed files_search_by_tag cursor */
+	public static function invalidCursor(): string {
+		return Translator::t('The cursor is not valid; start again without it.');
+	}
+
+	/** @return string refusal of a cursor issued for another tag, folder or user */
+	public static function foreignCursor(): string {
+		return Translator::t('The cursor belongs to another folder or other filters; repeat the same search or start again without it.');
 	}
 
 	/** @return string description of the tag_id parameter */

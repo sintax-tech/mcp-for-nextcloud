@@ -91,7 +91,7 @@ final class FakeTree {
 	public ?\Closure $afterDelete = null;
 	/** @var list<\OCP\Files\Search\ISearchQuery> queries received by Folder::search */
 	public array $searches = [];
-	/** @var array<string,list<string>> absolute paths Folder::searchBySystemTag answers for each tag name, unfiltered like the native candidates */
+	/** @var array<string,list<string>> absolute paths carrying a system tag of each name, for the systemtag search field (case-insensitive like the native one) */
 	public array $taggedByName = [];
 	private int $nextId = 100;
 
@@ -342,6 +342,14 @@ final class FakeTree {
 						return !empty($args) && !$evalOp($args[0], $p);
 					}
 				}
+				if ($op instanceof ISearchComparison && $op->getField() === 'systemtag') {
+					foreach ($this->taggedByName as $name => $paths) {
+						if (strcasecmp($name, (string)$op->getValue()) === 0 && in_array($p, $paths, true)) {
+							return true;
+						}
+					}
+					return false;
+				}
 				if ($op instanceof ISearchComparison) {
 					$field = $op->getField();
 					$type = $op->getType();
@@ -350,6 +358,7 @@ final class FakeTree {
 						'mimetype' => $this->nodes[$p]['mime'] ?? 'httpd/unix-directory',
 						'name' => basename($p),
 						'mtime' => $this->nodes[$p]['mtime'] ?? 0,
+						'fileid' => $this->nodes[$p]['id'],
 						default => null,
 					};
 					if ($type === ISearchComparison::COMPARE_LIKE) {
@@ -396,11 +405,13 @@ final class FakeTree {
 						$v1 = match ($field) {
 							'mtime' => $this->nodes[$p1]['mtime'] ?? 0,
 							'name' => basename($p1),
+							'fileid' => $this->nodes[$p1]['id'],
 							default => 0,
 						};
 						$v2 = match ($field) {
 							'mtime' => $this->nodes[$p2]['mtime'] ?? 0,
 							'name' => basename($p2),
+							'fileid' => $this->nodes[$p2]['id'],
 							default => 0,
 						};
 						if ($v1 !== $v2) {
@@ -415,9 +426,6 @@ final class FakeTree {
 			$offset = method_exists($query, 'getOffset') ? (int)$query->getOffset() : 0;
 			return array_slice(array_values(array_map(fn ($p) => $this->node($p), $matches)), $offset, $query->getLimit());
 		});
-		$folder->method('searchBySystemTag')->willReturnCallback(fn (string $tag, string $uid, int $limit = 0, int $offset = 0): array => array_slice(
-			array_values(array_map(fn (string $p): Node => $this->node($p), array_filter($this->taggedByName[$tag] ?? [],
-				static fn (string $p): bool => str_starts_with($p, $path . '/')))), $offset, $limit > 0 ? $limit : null));
 		$folder->method('getById')->willReturnCallback(fn (int $id) => array_values(array_map(fn ($p) => $this->node($p),
 			array_filter(array_keys($this->nodes), fn ($p) => str_starts_with($p, $path . '/') && $this->nodes[$p]['id'] === $id))));
 		$folder->method('getFirstNodeById')->willReturnCallback(function (int $id) use ($path): ?Node {

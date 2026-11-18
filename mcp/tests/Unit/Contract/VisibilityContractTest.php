@@ -525,7 +525,7 @@ final class VisibilityContractTest extends TestCase {
 		$this->assertStringNotContainsString('"' . self::HIDDEN_TAG . '"', $res['content'][0]['text']);
 		$assertNoLeak($res['content'][0]['text']);
 
-		// 10c. files_search_by_tag: the native candidates carry the tag, but only the image the gate admits comes out
+		// 10c. files_search_by_tag: the native rows carry the tag, but only the image the gate admits comes out
 		$this->tree->taggedByName['ferias'] = ['/alice/files/secret_direct.jpg', '/alice/files/SecretFolder/secret_ancestral.jpg', '/alice/files/visible.jpg'];
 		$this->tagMapper->method('haveTag')->willReturnCallback(fn (array $ids, string $type, string $tagId): bool => $tagId === '30'
 			&& in_array((int)$ids[0], [$directImgId, $ancestralImgId, $visibleImgId], true));

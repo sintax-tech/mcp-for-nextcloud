@@ -39,7 +39,9 @@ final class ReadMessagesHandler {
 	public function handle(array $arguments, string $userId): array {
 		return $this->errors->call('talk_read_messages', function () use ($arguments, $userId): array {
 			$token = $this->arguments->token($arguments);
-			$this->files->assertReadable($userId, $token, $this->arguments->optionalPath($arguments));
+			// Files scope first, before the binding looks anything up (D6), as the read itself does.
+			$this->reader->assertReferencesAvailable($userId);
+			$this->files->assertBound($userId, $token, $this->arguments->optionalPath($arguments));
 			return ToolResult::success(['messages' => $this->reader->readMessages($userId, $token, $this->arguments->limit($arguments))]);
 		});
 	}

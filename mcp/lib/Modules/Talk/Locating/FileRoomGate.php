@@ -34,6 +34,17 @@ final class FileRoomGate {
 	}
 
 	/**
+	 * The Files scope read before a conversation is looked up: any room may be a file room, so an unreadable scope
+	 * must answer every token alike.
+	 *
+	 * @return void
+	 * @throws PolicyUnavailable When the Files scope cannot be read
+	 */
+	public function assertScopeReadable(): void {
+		$this->admission->assertScopeReadable();
+	}
+
+	/**
 	 * The file of a room the actor already takes part in, when the room is bound to one.
 	 *
 	 * @param object $room native room

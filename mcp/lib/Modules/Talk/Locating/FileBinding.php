@@ -34,41 +34,28 @@ final class FileBinding {
 	}
 
 	/**
-	 * Holds a conversation already resolved for the call against the file the call names.
+	 * Holds the token of a read or a reply to the file the call names, before the conversation is used for anything
+	 * else: the Files grant and scope are read first, then the file at the path, then the room the token names with
+	 * the read checks only. A reply therefore gets the same refusal for another file's room, a room bound to no file, a
+	 * read-only room or a closed lobby as for a token that does not exist; the write checks run only afterwards.
 	 *
 	 * @param string $userId authenticated actor
-	 * @param Conversation $conversation the conversation the call writes in or reads from
+	 * @param string $token conversation token of the call
 	 * @param string|null $path the file the call names, or null when it names none
 	 * @return void
-	 * @throws ConversationAccessException When the conversation is not the room of that file, or the file cannot be reached
-	 * @throws InvalidArgumentException When the path tries to leave the actor's tree
-	 * @throws PolicyUnavailable When the Files grant or scope cannot be read
+	 * @throws ConversationAccessException When the token is not the readable room of that file, or the file cannot be reached
+	 * @throws InvalidArgumentException When the token is malformed or the path tries to leave the actor's tree
+	 * @throws PolicyUnavailable When the Files grant or scope cannot be read, before any lookup
+	 * @throws TalkUnavailableException When spreed is unavailable
 	 */
-	public function assertBound(string $userId, Conversation $conversation, ?string $path): void {
+	public function assertBound(string $userId, string $token, ?string $path): void {
 		if ($path === null) {
 			return;
 		}
 		$file = $this->admission->allows($userId) ? $this->files->byPath($userId, $path) : null;
-		if ($file === null || $conversation->file === null || $conversation->file->id !== $file->id) {
+		$conversation = $file === null ? null : $this->resolver->resolveForReading($userId, $token);
+		if ($conversation?->file === null || $conversation->file->id !== $file->id) {
 			throw new ConversationAccessException(Messages::conversationNotFound());
-		}
-	}
-
-	/**
-	 * The same check for a read that resolves the conversation itself afterwards.
-	 *
-	 * @param string $userId authenticated actor
-	 * @param string $token conversation token of the read
-	 * @param string|null $path the file the read names, or null when it names none
-	 * @return void
-	 * @throws ConversationAccessException When the conversation is not readable or not the room of that file
-	 * @throws InvalidArgumentException When the token is malformed or the path tries to leave the actor's tree
-	 * @throws PolicyUnavailable When the Files grant or scope cannot be read
-	 * @throws TalkUnavailableException When spreed is unavailable
-	 */
-	public function assertReadable(string $userId, string $token, ?string $path): void {
-		if ($path !== null) {
-			$this->assertBound($userId, $this->resolver->resolveForReading($userId, $token), $path);
 		}
 	}
 }

@@ -107,6 +107,8 @@ class ConversationResolver {
 	 */
 	private function resolve(string $userId, string $token): Conversation {
 		$this->assertValidToken($token);
+		// Before the lookup: an unreadable Files scope is the same 503 for a room that exists and one that does not.
+		$this->files->assertScopeReadable();
 
 		try {
 			$manager = $this->talkServices->manager($userId);

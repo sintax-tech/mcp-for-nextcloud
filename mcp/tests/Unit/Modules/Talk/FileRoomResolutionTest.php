@@ -30,10 +30,21 @@ final class FileRoomResolutionTest extends TestCase {
 		$this->world->files[42] = [['path' => '/Projects/Proposal.docx', 'visible' => true, 'readable' => true]];
 	}
 
-	/** @return ConversationResolver the real resolver over a Talk double and the world's Files gate */
-	private function resolver(): ConversationResolver {
-		$room = new class {
+	/** @var list<string> Talk lookups the resolver made */
+	private array $lookups = [];
+
+	/**
+	 * @param string $objectType object type of the room the token names
+	 * @param bool $exists whether the token names a room
+	 * @param bool $participant whether alice takes part in it
+	 * @return ConversationResolver the real resolver over a Talk double and the world's Files gate
+	 */
+	private function resolver(string $objectType = 'file', bool $exists = true, bool $participant = true): ConversationResolver {
+		$room = new class ($objectType) {
 			public string $name = 'Proposal.docx';
+
+			public function __construct(private string $objectType) {
+			}
 
 			public function getToken(): string {
 				return 'abcd1234';
@@ -44,7 +55,7 @@ final class FileRoomResolutionTest extends TestCase {
 			}
 
 			public function getObjectType(): string {
-				return 'file';
+				return $this->objectType;
 			}
 
 			public function getObjectId(): string {
@@ -67,26 +78,28 @@ final class FileRoomResolutionTest extends TestCase {
 				return false;
 			}
 		};
-		$participant = new class {
+		$member = new class {
 			public function getPermissions(): int {
 				return 128;
 			}
 		};
 		$talk = $this->createMock(TalkServices::class);
-		$talk->method('manager')->willReturn(new class ($room) {
-			public function __construct(private object $room) {
+		$lookups = &$this->lookups;
+		$talk->method('manager')->willReturn(new class ($room, $exists, $lookups) {
+			public function __construct(private object $room, private bool $exists, private array &$lookups) {
 			}
 
 			public function getRoomForUserByToken(string $token, string $userId): object {
-				return $this->room;
+				$this->lookups[] = $token;
+				return $this->exists ? $this->room : throw new \RuntimeException('RoomNotFoundException');
 			}
 		});
-		$talk->method('participantService')->willReturn(new class ($participant) {
-			public function __construct(private object $participant) {
+		$talk->method('participantService')->willReturn(new class ($member, $participant) {
+			public function __construct(private object $participant, private bool $isParticipant) {
 			}
 
 			public function getParticipant(object $room, string $userId, bool $sessionId): object {
-				return $this->participant;
+				return $this->isParticipant ? $this->participant : throw new \RuntimeException('ParticipantNotFoundException');
 			}
 		});
 		$talk->method('conversationConstants')->willReturn(['chatPermission' => 128, 'lobbyIgnorePermission' => 4, 'readOnly' => 1,
@@ -107,6 +120,22 @@ final class FileRoomResolutionTest extends TestCase {
 		$this->world->filesGranted = true;
 		unset($this->world->files[42]);
 		$this->assertRefused();
+	}
+
+	/** @return void an unreadable Files scope is the same 503 for every token, before Talk is asked anything */
+	public function testAnUnreadableScopeAnswersEveryTokenAlike(): void {
+		$this->world->scopeFailure = new \OCA\Mcp\Access\Policy\PolicyUnavailable('scope');
+		foreach (['file room' => ['file', true, true], 'ordinary room' => ['', true, true], 'missing room' => ['file', false, true],
+			'room without alice' => ['file', true, false]] as $case => [$objectType, $exists, $participant]) {
+			foreach (['resolveForReading', 'resolveForWriting'] as $method) {
+				try {
+					$this->resolver($objectType, $exists, $participant)->$method('alice', 'abcd1234');
+					$this->fail("$case: the unreadable scope must reach the caller.");
+				} catch (\OCA\Mcp\Access\Policy\PolicyUnavailable) {
+					$this->assertSame([], $this->lookups, $case);
+				}
+			}
+		}
 	}
 
 	/** @return void both resolutions refuse like a conversation that does not exist */

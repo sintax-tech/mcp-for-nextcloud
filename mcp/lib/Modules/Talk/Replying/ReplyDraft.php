@@ -42,8 +42,11 @@ final class ReplyDraft {
 	public function resolve(string $userId, array $arguments): array {
 		$message = $this->arguments->message($arguments);
 		$reference = $this->arguments->reference($arguments);
-		$conversation = $this->resolver->resolveForWriting($userId, $this->arguments->token($arguments));
-		$this->files->assertBound($userId, $conversation, $this->arguments->optionalPath($arguments));
+		$token = $this->arguments->token($arguments);
+		// The file the reply names is held to the token before any write check, so a mismatch never reads as a
+		// read-only room or a closed lobby.
+		$this->files->assertBound($userId, $token, $this->arguments->optionalPath($arguments));
+		$conversation = $this->resolver->resolveForWriting($userId, $token);
 
 		$item = $reference === null ? null : $this->references->resolve($userId, $reference);
 		if ($item !== null) {

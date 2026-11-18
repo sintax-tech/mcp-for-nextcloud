@@ -45,4 +45,15 @@ final class FileAdmission {
 		$this->guard->assertScopeReadable();
 		return true;
 	}
+
+	/**
+	 * Reads the actor's Files scope before any conversation or file is looked up, so a scope that cannot be read is
+	 * the same 503 for a conversation that exists and for one that does not.
+	 *
+	 * @return void
+	 * @throws PolicyUnavailable when the Files scope cannot be read
+	 */
+	public function assertScopeReadable(): void {
+		$this->guard->assertScopeReadable();
+	}
 }

@@ -41,17 +41,30 @@ final class SeriesSample {
 		if ($rule->exceptDates !== []) {
 			$plain = clone $vcalendar;
 			unset($plain->VEVENT->EXDATE);
-			$last = $rule->exceptDates[count($rule->exceptDates) - 1]->getTimestamp();
-			$starts = array_map(static fn (DateTimeImmutable $start): int => $start->getTimestamp(), $this->walk($plain, $uid, null, $last, $rule->count !== null));
-			foreach ($rule->exceptDates as $date) {
-				if (!in_array($date->getTimestamp(), $starts, true)) {
-					throw new CalendarArgumentException(RecurrenceMessages::exceptDateMissed(), 'recurrence.exceptDates', RecurrenceMessages::exceptDateMissed());
-				}
+			$stamps = array_map(static fn (DateTimeImmutable $date): int => $date->getTimestamp(), $rule->exceptDates);
+			if ($this->missing($plain, $uid, $stamps, $rule->count !== null) !== []) {
+				throw new CalendarArgumentException(RecurrenceMessages::exceptDateMissed(), 'recurrence.exceptDates', RecurrenceMessages::exceptDateMissed());
 			}
 		}
 		if ($this->walk($vcalendar, $uid, 1, null, false) === []) {
 			throw new CalendarArgumentException(RecurrenceMessages::noOccurrence(), 'recurrence', RecurrenceMessages::noOccurrence());
 		}
+	}
+
+	/**
+	 * @param VCalendar $plain the series without EXDATE and without overrides
+	 * @param string $uid UID of the series
+	 * @param list<int> $timestamps instants that must be occurrences of it
+	 * @param bool $boundedByCount whether COUNT ends the series within Sabre's ceiling
+	 * @return list<int> the instants that are no occurrence of the series, in the given order
+	 * @throws CalendarException when checking would exceed Sabre's expansion ceiling of a series that may go on
+	 */
+	public function missing(VCalendar $plain, string $uid, array $timestamps, bool $boundedByCount): array {
+		if ($timestamps === []) {
+			return [];
+		}
+		$starts = array_map(static fn (DateTimeImmutable $start): int => $start->getTimestamp(), $this->walk($plain, $uid, null, max($timestamps), $boundedByCount));
+		return array_values(array_filter($timestamps, static fn (int $timestamp): bool => !in_array($timestamp, $starts, true)));
 	}
 
 	/**

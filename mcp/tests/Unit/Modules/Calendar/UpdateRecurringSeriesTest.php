@@ -1,0 +1,204 @@
+<?php
+/*
+ * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+declare(strict_types=1);
+
+namespace OCA\Mcp\Tests\Unit\Modules\Calendar;
+
+use OCA\Mcp\L10n\Translator;
+use OCA\Mcp\Mcp\Tools\ArgumentGrants;
+use OCA\Mcp\Modules\Calendar\Failures\CalendarArgumentException;
+use OCA\Mcp\Modules\Calendar\Presentation\CalendarMessages;
+use OCA\Mcp\Modules\Calendar\Presentation\CalendarPlanRenderer;
+use OCA\Mcp\Modules\Calendar\Presentation\RecurrenceMessages;
+use OCA\Mcp\Tests\Unit\L10n\JsonL10n;
+use OCA\Mcp\Tests\Unit\Tools\Calendar\CalendarTestCase;
+use Sabre\VObject\Component\VEvent;
+use Sabre\VObject\Reader;
+
+/**
+ * calendar_update_event on a whole series: without calendar.recurrence the published limits stay exact; with it the
+ * organizer changes the dates, repetition and guests of the series, changed occurrences other clients stored stay
+ * verbatim, excluded dates are kept unless replaced, and a change that would leave a changed occurrence off the new
+ * dates, switch all-day, or rewrite a repetition this app cannot express is refused before anything is written.
+ */
+final class UpdateRecurringSeriesTest extends CalendarTestCase {
+	/** Mondays at 09:00 in São Paulo, six times from 16 March 2026, with a property of another client. */
+	private const MASTER = "UID:series\nDTSTAMP:20260301T120000Z\nSEQUENCE:0\nDTSTART;TZID=America/Sao_Paulo:20260316T090000\nDTEND;TZID=America/Sao_Paulo:20260316T100000\nSUMMARY:Treino\nRRULE:FREQ=WEEKLY;COUNT=6;BYDAY=MO\nX-OTHER-CLIENT:kept";
+	/** The occurrence of 23 March moved to 11:00 by another client. */
+	private const OVERRIDE = "BEGIN:VEVENT\nUID:series\nDTSTAMP:20260301T120000Z\nRECURRENCE-ID;TZID=America/Sao_Paulo:20260323T090000\nDTSTART;TZID=America/Sao_Paulo:20260323T110000\nDTEND;TZID=America/Sao_Paulo:20260323T120000\nSUMMARY:Treino (moved)\nX-OTHER-CLIENT:override\nEND:VEVENT";
+
+	/**
+	 * @return void without the grant, text still changes while dates, guests and repetition keep their published refusals
+	 */
+	public function testWithoutTheGrantThePublishedLimitsStay(): void {
+		$this->store('');
+		self::assertToolError($this->call('calendar_update_event', $this->target(['start' => '2026-03-16T10:00:00-03:00', 'end' => '2026-03-16T11:00:00-03:00'])), CalendarMessages::recurringTiming());
+		self::assertToolError($this->call('calendar_update_event', $this->target(['attendees' => ['bob']])), CalendarMessages::recurringAttendees());
+		self::assertToolError($this->call('calendar_update_event', $this->target(['recurrence' => ['frequency' => 'WEEKLY', 'byDay' => ['MO'], 'count' => 3]])), ArgumentGrants::message('recurrence', 'calendar.recurrence'));
+		$this->assertNoWrites();
+		self::json($this->call('calendar_update_event', $this->target(['summary' => 'Treino de força'])));
+		self::assertSame('Treino de força', (string)$this->written()->SUMMARY);
+	}
+
+	/**
+	 * @return void moving the series keeps its rule and other properties, and the receipt reports the stored repetition
+	 */
+	public function testMovingTheSeriesKeepsItsRule(): void {
+		$this->recurrenceGrants = ['recurrence'];
+		$this->store('');
+		$item = self::json($this->call('calendar_update_event', $this->target(['start' => '2026-03-16T10:00:00-03:00', 'end' => '2026-03-16T11:00:00-03:00'])));
+		$master = $this->written();
+		self::assertSame('20260316T100000', $master->DTSTART->getValue());
+		self::assertSame('FREQ=WEEKLY;COUNT=6;BYDAY=MO', (string)$master->RRULE);
+		self::assertSame('kept', (string)$master->{'X-OTHER-CLIENT'});
+		self::assertSame('FREQ=WEEKLY;COUNT=6;BYDAY=MO', $item['recurrence']['rule']);
+	}
+
+	/**
+	 * @return void moving the series would leave the changed occurrence of 23 March off its dates: refused, nothing written
+	 */
+	public function testMoveThatStrandsAChangedOccurrenceIsRefused(): void {
+		$this->recurrenceGrants = ['recurrence'];
+		$this->store(self::OVERRIDE);
+		self::assertToolError($this->call('calendar_update_event', $this->target(['start' => '2026-03-16T10:00:00-03:00', 'end' => '2026-03-16T11:00:00-03:00'])), RecurrenceMessages::changedOccurrencesOff());
+		self::assertToolError($this->call('calendar_update_event', $this->target(['recurrence' => ['frequency' => 'WEEKLY', 'byDay' => ['MO'], 'count' => 1]])), RecurrenceMessages::changedOccurrencesOff());
+		$this->assertNoWrites();
+	}
+
+	/**
+	 * @return void a new rule that still contains the changed occurrence keeps it byte for byte
+	 */
+	public function testNewRuleKeepsTheChangedOccurrenceVerbatim(): void {
+		$this->recurrenceGrants = ['recurrence'];
+		$this->store(self::OVERRIDE);
+		$this->call('calendar_update_event', $this->target(['recurrence' => ['frequency' => 'WEEKLY', 'byDay' => ['MO'], 'count' => 4]]));
+		$events = Reader::read($this->dav->calls[0][1][3])->select('VEVENT');
+		self::assertSame('FREQ=WEEKLY;COUNT=4;BYDAY=MO', (string)$events[0]->RRULE);
+		self::assertSame(str_replace("\n", "\r\n", self::OVERRIDE) . "\r\n", $events[1]->serialize());
+	}
+
+	/**
+	 * @return void excluded dates are kept when the new repetition omits them and replaced when it lists them
+	 */
+	public function testExcludedDatesAreKeptUnlessReplaced(): void {
+		$this->recurrenceGrants = ['recurrence'];
+		$this->store('', "\nEXDATE;TZID=America/Sao_Paulo:20260330T090000");
+		$this->call('calendar_update_event', $this->target(['recurrence' => ['frequency' => 'WEEKLY', 'byDay' => ['MO'], 'count' => 8]]));
+		self::assertSame('20260330T090000', $this->written()->EXDATE->getValue());
+		$this->dav->calls = [];
+		$this->store('', "\nEXDATE;TZID=America/Sao_Paulo:20260330T090000");
+		$this->call('calendar_update_event', $this->target(['recurrence' => ['frequency' => 'WEEKLY', 'byDay' => ['MO'], 'count' => 8, 'exceptDates' => ['2026-04-06T09:00:00-03:00']]]));
+		self::assertSame('20260406T090000', $this->written()->EXDATE->getValue());
+	}
+
+	/**
+	 * @return void a start the new rule does not describe is refused like on create
+	 */
+	public function testRuleTheStartIsNotOnIsRefused(): void {
+		$this->recurrenceGrants = ['recurrence'];
+		$this->store('');
+		$this->expectException(CalendarArgumentException::class);
+		$this->call('calendar_update_event', $this->target(['recurrence' => ['frequency' => 'WEEKLY', 'byDay' => ['TU']]]));
+	}
+
+	/**
+	 * @return void the organizer's guest change reaches the master only, and the plan says the changed occurrence keeps its own
+	 */
+	public function testGuestsChangeOnTheMasterAndThePlanSaysSo(): void {
+		$this->recurrenceGrants = ['recurrence'];
+		$this->store(self::OVERRIDE);
+		$plan = $this->module->preview('calendar_update_event', $this->target(['attendees' => ['bob']]), 'alice');
+		self::assertContains(RecurrenceMessages::changedOccurrenceGuests(1), array_column($plan['warnings'], 'message'));
+		$this->call('calendar_update_event', $this->target(['attendees' => ['bob']]));
+		$events = Reader::read($this->dav->calls[0][1][3])->select('VEVENT');
+		self::assertSame('mailto:bob@example.invalid', (string)$events[0]->ATTENDEE);
+		self::assertFalse(isset($events[1]->ATTENDEE));
+	}
+
+	/**
+	 * @return void an invited series organized by somebody else cannot be changed as a whole
+	 */
+	public function testOnlyTheOrganizerChangesAnInvitedSeries(): void {
+		$this->recurrenceGrants = ['recurrence'];
+		$this->store('', "\nORGANIZER:mailto:bob@example.invalid\nATTENDEE;PARTSTAT=ACCEPTED:mailto:alice@example.invalid");
+		self::assertToolError($this->call('calendar_update_event', $this->target(['start' => '2026-03-16T10:00:00-03:00', 'end' => '2026-03-16T11:00:00-03:00'])), CalendarMessages::notOrganizer());
+		$this->assertNoWrites();
+	}
+
+	/**
+	 * @return void a series cannot switch to all-day, and a repetition this app cannot write back keeps its dates
+	 */
+	public function testAmbiguousChangesAreRefused(): void {
+		$this->recurrenceGrants = ['recurrence'];
+		$this->store('');
+		self::assertToolError($this->call('calendar_update_event', $this->target(['allDay' => true, 'start' => '2026-03-16', 'end' => '2026-03-17'])), RecurrenceMessages::seriesAllDay());
+		$this->store('', '', 'RRULE:FREQ=MONTHLY;BYSETPOS=-1;BYDAY=MO');
+		self::assertToolError($this->call('calendar_update_event', $this->target(['start' => '2026-03-16T10:00:00-03:00', 'end' => '2026-03-16T11:00:00-03:00'])), RecurrenceMessages::unreadableRepetition());
+		$this->assertNoWrites();
+	}
+
+	/**
+	 * @return void the plan shows the new repetition, the one before it and the changed occurrences kept
+	 */
+	public function testPlanShowsTheRepetitionBeforeAndTheOccurrencesKept(): void {
+		$this->recurrenceGrants = ['recurrence'];
+		$this->store(self::OVERRIDE);
+		$plan = $this->module->preview('calendar_update_event', $this->target(['recurrence' => ['frequency' => 'WEEKLY', 'byDay' => ['MO'], 'count' => 4]]), 'alice');
+		self::assertSame('FREQ=WEEKLY;COUNT=6;BYDAY=MO', $plan['recurrence']['previous']['rule']);
+		self::assertSame(1, $plan['recurrence']['changedOccurrences']);
+		Translator::use(new JsonL10n('en'));
+		$text = (string)(new CalendarPlanRenderer('en'))->renderPlan('calendar_update_event', $plan);
+		self::assertStringContainsString('- Repeats: FREQ=WEEKLY;COUNT=4;BYDAY=MO', $text);
+		self::assertStringContainsString('- Repetition before the change: FREQ=WEEKLY;COUNT=6;BYDAY=MO', $text);
+		self::assertStringContainsString('- Changed occurrences kept: 1', $text);
+		$this->assertNoWrites();
+	}
+
+	/**
+	 * @return void a single event given a repetition becomes a series, and a grant revoked after the plan refuses it
+	 */
+	public function testSingleEventBecomesASeriesOnlyWhileGranted(): void {
+		$this->recurrenceGrants = ['recurrence'];
+		$this->store('', '', '');
+		$arguments = $this->target(['recurrence' => ['frequency' => 'WEEKLY', 'byDay' => ['MO'], 'count' => 3]]);
+		self::assertSame('FREQ=WEEKLY;COUNT=3;BYDAY=MO', $this->module->preview('calendar_update_event', $arguments, 'alice')['recurrence']['rule']);
+		$this->recurrenceGrants = [];
+		self::assertToolError($this->call('calendar_update_event', $arguments), ArgumentGrants::message('recurrence', 'calendar.recurrence'));
+		$this->assertNoWrites();
+		$this->recurrenceGrants = ['recurrence'];
+		$this->call('calendar_update_event', $arguments);
+		self::assertSame('FREQ=WEEKLY;COUNT=3;BYDAY=MO', (string)$this->written()->RRULE);
+	}
+
+	/**
+	 * @param string $override extra VEVENT stored after the master, or ''
+	 * @param string $masterExtra extra master lines, each led by a newline
+	 * @param string|null $rule RRULE line replacing the default, '' for none
+	 * @return void the series is stored in the personal calendar as series.ics, replacing any earlier copy
+	 */
+	private function store(string $override, string $masterExtra = '', ?string $rule = null): void {
+		$master = $rule === null ? self::MASTER : str_replace("\nRRULE:FREQ=WEEKLY;COUNT=6;BYDAY=MO", $rule === '' ? '' : "\n" . $rule, self::MASTER);
+		$this->store->addObject(1, 'series.ics', self::ics($master . $masterExtra, $override));
+	}
+
+	/**
+	 * @param array<string, mixed> $arguments update arguments
+	 * @return array<string, mixed> the arguments addressed to the stored series
+	 */
+	private function target(array $arguments): array {
+		return ['calendar' => self::PERSONAL, 'uid' => 'series'] + $arguments;
+	}
+
+	/**
+	 * @return VEvent the master of the only update written
+	 */
+	private function written(): VEvent {
+		self::assertSame('update', $this->dav->calls[0][0]);
+		$event = Reader::read($this->dav->calls[0][1][3])->VEVENT;
+		self::assertInstanceOf(VEvent::class, $event);
+		return $event;
+	}
+}

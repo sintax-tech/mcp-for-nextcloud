@@ -1,0 +1,157 @@
+<?php
+/*
+ * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+declare(strict_types=1);
+
+namespace OCA\Mcp\Modules\Calendar\Editing;
+
+use Closure;
+use DateTimeZone;
+use OCA\Mcp\Access\Grants\GrantPolicy;
+use OCA\Mcp\Access\Policy\PolicyUnavailable;
+use OCA\Mcp\Mcp\Tools\ArgumentGrants;
+use OCA\Mcp\Modules\Calendar\Composing\EventBuilder;
+use OCA\Mcp\Modules\Calendar\Composing\EventTiming;
+use OCA\Mcp\Modules\Calendar\Composing\RecurrenceInput;
+use OCA\Mcp\Modules\Calendar\Composing\RecurrenceWriter;
+use OCA\Mcp\Modules\Calendar\Composing\SeriesSample;
+use OCA\Mcp\Modules\Calendar\Creation\RecurringSeries;
+use OCA\Mcp\Modules\Calendar\Failures\CalendarArgumentException;
+use OCA\Mcp\Modules\Calendar\Failures\CalendarException;
+use OCA\Mcp\Modules\Calendar\Locating\StoredEvent;
+use OCA\Mcp\Modules\Calendar\Presentation\CalendarMessages;
+use OCA\Mcp\Modules\Calendar\Presentation\CalendarSchema;
+use OCA\Mcp\Modules\Calendar\Presentation\RecurrenceMessages;
+use Sabre\VObject\Component\VCalendar;
+use Sabre\VObject\Component\VEvent;
+
+/**
+ * A change of a whole recurring series in calendar_update_event: its dates, its repetition or its guests, or a single
+ * event given a repetition. Without calendar.recurrence the published limits stay exactly as they were (dates and
+ * guests of a series refused, text and reminders allowed). With it, only the organizer, or anybody when nobody is
+ * invited, may change the series; the repetition is validated and written as a new one ({@see RecurrenceInput}), the
+ * changed occurrences other clients stored are kept verbatim, and a change that would leave one of them, or an
+ * excluded date, off the occurrences of the new series is refused before anything is written, never remapped.
+ */
+final class SeriesEdit {
+	/**
+	 * @param GrantPolicy $grants the MCP policy
+	 * @param EventBuilder $builder timing of the master
+	 * @param StoredRepetition $repetition the stored repetition, read back
+	 * @param RecurrenceInput $input validation of a repetition
+	 * @param RecurrenceWriter $writer RRULE, RDATE and EXDATE on the master
+	 * @param SeriesSample $samples Sabre's reading of the series
+	 */
+	public function __construct(
+		private GrantPolicy $grants,
+		private EventBuilder $builder,
+		private StoredRepetition $repetition,
+		private RecurrenceInput $input,
+		private RecurrenceWriter $writer,
+		private SeriesSample $samples,
+	) {
+	}
+
+	/**
+	 * Decides whether the update changes a series, and admits it.
+	 *
+	 * @param array<string, mixed> $arguments validated tool arguments
+	 * @param string $userId acting user
+	 * @param StoredEvent $stored event as stored, before any change
+	 * @param bool $timing whether start, end, all-day flag or zone change
+	 * @param bool $guests whether the guest list changes
+	 * @param Closure(): bool $isOrganizer whether the acting user organizes the event
+	 * @return bool whether this update is a series change that {@see apply()} must complete
+	 * @throws CalendarException with the published refusal when calendar.recurrence is missing, or when the actor may not change the series
+	 * @throws PolicyUnavailable when the grant cannot be read now, which never reads as an allow
+	 */
+	public function admit(array $arguments, string $userId, StoredEvent $stored, bool $timing, bool $guests, Closure $isOrganizer): bool {
+		$recurrence = array_key_exists('recurrence', $arguments);
+		$recurring = $stored->recurring();
+		if (!$recurrence && !($recurring && ($timing || $guests))) {
+			return false;
+		}
+		if (!$this->grants->granted($userId, CalendarSchema::MODULE, RecurringSeries::OPERATION)) {
+			throw match (true) {
+				$recurrence => CalendarException::blocked(ArgumentGrants::message('recurrence', CalendarSchema::MODULE . '.' . RecurringSeries::OPERATION)),
+				$timing => CalendarException::conflict(CalendarMessages::recurringTiming()),
+				default => CalendarException::blocked(CalendarMessages::recurringAttendees()),
+			};
+		}
+		$master = $stored->master() ?? throw CalendarException::notFound();
+		if ($recurring && array_key_exists('allDay', $arguments) && (bool)$arguments['allDay'] === $master->DTSTART->hasTime()) {
+			throw CalendarException::conflict(RecurrenceMessages::seriesAllDay());
+		}
+		if ($this->invited($stored->vcalendar) && !$isOrganizer()) {
+			throw CalendarException::blocked(CalendarMessages::notOrganizer());
+		}
+		return true;
+	}
+
+	/**
+	 * Completes an admitted series change on the master, after its timing, text and guests were set.
+	 *
+	 * @param array<string, mixed> $arguments validated tool arguments
+	 * @param StoredEvent $before event as stored, before any change
+	 * @param VEvent $master master being changed, inside the calendar object that is written
+	 * @param bool $timing whether start, end, all-day flag or zone change
+	 * @return void the master carries the validated repetition
+	 * @throws CalendarException when the stored repetition cannot be written back or a changed occurrence would be left out
+	 * @throws CalendarArgumentException when the new repetition is invalid or leaves no occurrence
+	 */
+	public function apply(array $arguments, StoredEvent $before, VEvent $master, bool $timing): void {
+		$current = $this->builder->timing($master);
+		$allDay = $current['allDay'];
+		if (array_key_exists('recurrence', $arguments)) {
+			$recurrence = (array)$arguments['recurrence'];
+			if (!array_key_exists('exceptDates', $recurrence)) {
+				$kept = $this->repetition->exceptDates($master, $allDay) ?? throw CalendarException::conflict(RecurrenceMessages::unreadableRepetition());
+				$recurrence += $kept === [] ? [] : ['exceptDates' => $kept];
+			}
+		} elseif ($timing) {
+			$recurrence = $this->repetition->read($master, $allDay) ?? throw CalendarException::conflict(RecurrenceMessages::unreadableRepetition());
+		} else {
+			return;
+		}
+		$timingNow = new EventTiming($current['start'], $current['end'], $allDay, $current['timeZone']);
+		$rule = $this->input->parse($recurrence, $timingNow);
+		$this->writer->apply($master, $rule, $timingNow);
+		$uid = (string)$master->UID;
+		$plain = new VCalendar(['PRODID' => EventBuilder::PRODID]);
+		$plain->add(clone $master);
+		$this->samples->verify($plain, $uid, $rule);
+		unset($plain->VEVENT->EXDATE);
+		if ($this->samples->missing($plain, $uid, $this->overrides($before->vcalendar), $rule->count !== null) !== []) {
+			throw CalendarException::conflict(RecurrenceMessages::changedOccurrencesOff());
+		}
+	}
+
+	/**
+	 * @param VCalendar $calendar calendar object as stored
+	 * @return list<int> the original instants (RECURRENCE-ID) of the changed occurrences it holds
+	 */
+	private function overrides(VCalendar $calendar): array {
+		$out = [];
+		foreach ($calendar->select('VEVENT') as $event) {
+			if (isset($event->{'RECURRENCE-ID'})) {
+				$out[] = $event->{'RECURRENCE-ID'}->getDateTime(new DateTimeZone('UTC'))->getTimestamp();
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * @param VCalendar $calendar calendar object as stored
+	 * @return bool whether the master or any changed occurrence invites somebody
+	 */
+	private function invited(VCalendar $calendar): bool {
+		foreach ($calendar->select('VEVENT') as $event) {
+			if (isset($event->ATTENDEE)) {
+				return true;
+			}
+		}
+		return false;
+	}
+}

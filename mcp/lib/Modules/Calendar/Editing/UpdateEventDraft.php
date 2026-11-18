@@ -27,7 +27,8 @@ use Sabre\VObject\Component\VEvent;
 use OCA\Mcp\Mcp\Tools\Schema\SchemaBuilder;
 
 /**
- * calendar_update_event: changes text and, for non-recurring events, timing of the master VEVENT.
+ * calendar_update_event: changes text and, for non-recurring events, timing of the master VEVENT; with calendar.recurrence
+ * also the dates, repetition and guests of a whole series (see {@see SeriesEdit}).
  *
  * The write itself goes through the CalDAV pipeline (CalendarDav) with If-Match always set to the
  * ETag that was just read, so a concurrent edit by somebody else loses instead of overwriting.
@@ -50,6 +51,7 @@ final class UpdateEventDraft implements \OCA\Mcp\Modules\Calendar\Approval\Calen
 	 * @param AttendeeResolver $attendees internal guest list
 	 * @param Scheduling $scheduling honest report of what was scheduled
 	 * @param ITimeFactory $time clock
+	 * @param SeriesEdit $series the change of a whole series and its grant
 	 */
 	public function __construct(
 		private ScopedCalendarAccess $access,
@@ -63,6 +65,7 @@ final class UpdateEventDraft implements \OCA\Mcp\Modules\Calendar\Approval\Calen
 		private AttendeeResolver $attendees,
 		private Scheduling $scheduling,
 		private ITimeFactory $time,
+		private SeriesEdit $series,
 	) {}
 
 	/**
@@ -88,7 +91,7 @@ final class UpdateEventDraft implements \OCA\Mcp\Modules\Calendar\Approval\Calen
 		$timingChanges = array_intersect_key($arguments, array_flip(self::TIMING_FIELDS));
 		$textChanges = array_intersect_key($arguments, array_flip(self::TEXT_FIELDS));
 		$guestChanges = array_key_exists('attendees', $arguments);
-		if ($timingChanges === [] && $textChanges === [] && !$guestChanges && !array_key_exists('alarms', $arguments)) {
+		if ($timingChanges === [] && $textChanges === [] && !$guestChanges && !array_key_exists('alarms', $arguments) && !array_key_exists('recurrence', $arguments)) {
 			throw new CalendarArgumentException(CalendarMessages::noFieldGiven());
 		}
 		$calendar = $this->access->resolveWritable($userId, $arguments['calendar']);
@@ -98,26 +101,28 @@ final class UpdateEventDraft implements \OCA\Mcp\Modules\Calendar\Approval\Calen
 		$stored = $this->events->forChange($calendar, $arguments['uid'], $userId, $arguments['etag'] ?? null);
 		$before = new \OCA\Mcp\Modules\Calendar\Locating\StoredEvent($stored->id, $stored->uri, $stored->etag, clone $stored->vcalendar);
 		$master = $stored->master() ?? throw CalendarException::notFound();
+		$series = $this->series->admit($arguments, $userId, $before, $timingChanges !== [], $guestChanges, fn (): bool => $this->isOrganizer($master, $userId));
 		if ($timingChanges !== []) {
-			if ($stored->recurring()) {
-				throw CalendarException::conflict(CalendarMessages::recurringTiming());
-			}
 			$this->builder->setTiming($master, $this->mergeTiming($master, $timingChanges));
 		}
 		$this->builder->setText($master, $textChanges);
 		if ($guestChanges) {
-			$this->replaceGuests($master, $stored, $arguments['attendees'] ?? [], $userId);
+			$this->replaceGuests($master, $arguments['attendees'] ?? [], $userId);
+		}
+		if ($series) {
+			$this->series->apply($arguments, $before, $master, $timingChanges !== []);
 		}
 		\OCA\Mcp\Modules\Calendar\Composing\EventAlarms::apply($master, $arguments);
 		$this->builder->touch($master, $this->time->now());
 		$notify = (bool)($arguments['send_invitations'] ?? false);
 		// If-Match always carries the ETag just read, even when the client sent none, so a change
 		// made between the read and the write loses instead of being overwritten (an ETag mismatch aborts the update).
-		return new \OCA\Mcp\Modules\Calendar\Approval\PreparedCalendarWrite($calendar, null, $before, $stored->vcalendar, function () use ($calendar, $stored, $notify, $userId, $arguments, $before): array {
-			$map = function ($written, $row) use ($calendar, $notify): array {
+		return new \OCA\Mcp\Modules\Calendar\Approval\PreparedCalendarWrite($calendar, null, $before, $stored->vcalendar, function () use ($calendar, $stored, $notify, $userId, $arguments, $before, $series): array {
+			$map = function ($written, $row) use ($calendar, $notify, $series): array {
 				$timing = $this->builder->timing($written->VEVENT);
 				return $this->mapper->toItem($written->VEVENT, $timing['start'], $timing['end'], $calendar, Classification::FULL)
-					+ ['etag' => $row['etag'], 'scheduling' => $this->scheduling->report($notify, $written)];
+					+ ['etag' => $row['etag'], 'scheduling' => $this->scheduling->report($notify, $written)]
+					+ ($series ? \OCA\Mcp\Modules\Calendar\Presentation\RecurrencePlan::receipt($written->VEVENT) : []);
 			};
 			if (array_key_exists('alarms', $arguments)) {
 				return \OCA\Mcp\Modules\Calendar\Writing\AlarmReceipt::dispatch($stored->vcalendar, $before->vcalendar, $this->events,
@@ -135,20 +140,17 @@ final class UpdateEventDraft implements \OCA\Mcp\Modules\Calendar\Approval\Calen
 	}
 
 	/**
-	 * Replaces the guest list of a series or of somebody else's event only when the caller may.
+	 * Replaces the guest list of somebody else's event only when the caller may; a series reaches here only once
+	 * {@see SeriesEdit::admit()} admitted it.
 	 *
 	 * @param VEvent $master event being changed
-	 * @param \OCA\Mcp\Modules\Calendar\Locating\StoredEvent $stored event as read from the store
 	 * @param list<string> $uids internal account ids sent by the caller; an empty list removes every guest
 	 * @param string $userId acting user
 	 * @return void the event is changed in place
 	 * @throws CalendarArgumentException when a UID cannot be invited
 	 * @throws CalendarException when the guest list may not be changed here
 	 */
-	private function replaceGuests(VEvent $master, \OCA\Mcp\Modules\Calendar\Locating\StoredEvent $stored, array $uids, string $userId): void {
-		if ($stored->recurring()) {
-			throw CalendarException::blocked(CalendarMessages::recurringAttendees());
-		}
+	private function replaceGuests(VEvent $master, array $uids, string $userId): void {
 		if (!$this->isOrganizer($master, $userId)) {
 			throw CalendarException::blocked(CalendarMessages::notOrganizer());
 		}

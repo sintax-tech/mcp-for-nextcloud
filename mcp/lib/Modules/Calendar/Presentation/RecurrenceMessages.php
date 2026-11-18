@@ -16,6 +16,8 @@ use OCA\Mcp\L10n\Translator;
 final class RecurrenceMessages {
 	/** Description of the `recurrence` property of calendar_create_event. */
 	public const PROPERTY = 'Optional repetition that turns the event into a recurring series; needs the calendar.recurrence permission. Give either frequency (with interval, byDay, byMonthDay, byMonth and at most one of count or until) or dates, never both, because Nextcloud ignores the rule when a series also has extra dates. Dates use the format of start (YYYY-MM-DD for all-day events). Omit it for a single event.';
+	/** Description of the `recurrence` property of calendar_update_event. */
+	public const UPDATE_PROPERTY = 'Optional new repetition of the whole series, or of a single event that becomes a series; needs the calendar.recurrence permission. Same fields as on create, computed from the updated start. Without exceptDates the excluded dates are kept; with it they are replaced. Changed occurrences stay as they are and must still fall on the new dates, otherwise the update is refused.';
 	/** Description of `frequency`. */
 	public const FREQUENCY = 'How often the series repeats.';
 	/** Description of `interval`. */
@@ -152,6 +154,29 @@ final class RecurrenceMessages {
 	 */
 	public static function onOccurrence(string $when, string $message): string {
 		return Translator::t('Occurrence of %1$s: %2$s', [$when, $message]);
+	}
+
+	/** @return string refusal of switching a series between all-day and timed */
+	public static function seriesAllDay(): string {
+		return Translator::t('A recurring series cannot switch between all-day and timed: its excluded and changed occurrences keep their dates. Create a new series instead.');
+	}
+
+	/** @return string refusal of a timing change when the stored repetition cannot be written back faithfully */
+	public static function unreadableRepetition(): string {
+		return Translator::t('The repetition of this series uses parts this app cannot write back unchanged, so its dates cannot be changed here; give the full repetition again or use the Calendar app.');
+	}
+
+	/** @return string refusal of a change that would leave a changed occurrence off the series */
+	public static function changedOccurrencesOff(): string {
+		return Translator::t('Some changed occurrences of this series would no longer fall on its new dates; move or remove them first, or keep the dates.');
+	}
+
+	/**
+	 * @param int $count changed occurrences that keep their own guest list
+	 * @return string warning that a guest change of a series reaches its master only
+	 */
+	public static function changedOccurrenceGuests(int $count): string {
+		return Translator::t('The guest list changes on the series; %s changed occurrences keep their own participants.', [$count]);
 	}
 
 	/** @return string warning that only the first occurrences of a series are shown */

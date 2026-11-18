@@ -177,6 +177,7 @@ final class CalendarPlanRenderer implements RendersPlans {
 		if (count($lines) === 1) {
 			$lines[] = Translator::t('- No changes');
 		}
+		array_push($lines, ...RecurrencePlan::lines($plan));
 		array_push($lines, ...$this->sharedLines($plan));
 		return implode("\n", $lines);
 	}

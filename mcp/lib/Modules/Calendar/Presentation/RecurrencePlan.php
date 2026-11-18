@@ -18,8 +18,9 @@ use Sabre\VObject\Component\VEvent;
 use Sabre\VObject\Property\ICalendar\DateTime;
 
 /**
- * The repetition of a new series in its plan and in its receipt: the rule or the extra dates, the excluded dates and
- * only the first occurrences, as Sabre expands them, never the whole series. Nothing is added for a single event.
+ * The repetition of a new or changed series in its plan and in its receipt: the rule or the extra dates, the excluded
+ * dates and only the first occurrences, as Sabre expands them, never the whole series; for a change also the repetition
+ * before it and the changed occurrences kept. Nothing is added for a single event or a change that keeps the series.
  */
 final class RecurrencePlan {
 	/** Static helpers only; never instantiated. */
@@ -34,16 +35,38 @@ final class RecurrencePlan {
 	 */
 	public static function extend(string $name, PreparedCalendarWrite $prepared, array $arguments): array {
 		$event = $prepared->after?->VEVENT;
-		if ($name !== 'calendar_create_event' || !array_key_exists('recurrence', $arguments) || !$event instanceof VEvent) {
+		if (!self::isSeriesWrite($name, $prepared, $arguments) || !$event instanceof VEvent) {
 			return [];
 		}
 		$first = (new SeriesSample())->first($prepared->after, (string)$event->UID);
 		$allDay = !$event->DTSTART->hasTime();
+		$previous = $prepared->before?->master();
 		return ['recurrence' => self::stored($event) + [
 			'first' => array_map(static fn (DateTimeImmutable $start): string => self::format($start, $allDay), $first['starts']),
 			'more' => $first['more'],
 			'storedInUtc' => !$allDay && !isset($event->DTSTART['TZID']),
+			'previous' => $previous instanceof VEvent && (isset($previous->RRULE) || isset($previous->RDATE)) ? self::stored($previous) : null,
+			'changedOccurrences' => count(array_filter($prepared->after->select('VEVENT'), static fn (VEvent $e): bool => isset($e->{'RECURRENCE-ID'}))),
+			'guestsChanged' => $name === 'calendar_update_event' && array_key_exists('attendees', $arguments),
 		]];
+	}
+
+	/**
+	 * @param string $name published write name
+	 * @param PreparedCalendarWrite $prepared in-memory draft
+	 * @param array<string, mixed> $arguments validated input
+	 * @return bool whether the write creates a series or changes a whole one: a new event with `recurrence`, or an update
+	 *              with `recurrence` or with new dates or guests of a stored series
+	 */
+	public static function isSeriesWrite(string $name, PreparedCalendarWrite $prepared, array $arguments): bool {
+		if ($name !== 'calendar_create_event' && $name !== 'calendar_update_event') {
+			return false;
+		}
+		if (array_key_exists('recurrence', $arguments)) {
+			return true;
+		}
+		return $name === 'calendar_update_event' && ($prepared->before?->recurring() ?? false)
+			&& array_intersect_key($arguments, array_flip(['start', 'end', 'allDay', 'timeZone', 'attendees'])) !== [];
 	}
 
 	/**
@@ -65,6 +88,13 @@ final class RecurrencePlan {
 		if ($series['ends'] === false) {
 			$lines[] = Translator::t('- Ends: never');
 		}
+		$previous = $series['previous'] ?? null;
+		if (is_array($previous) && [$previous['rule'], $previous['dates'], $previous['exceptDates']] !== [$series['rule'], $series['dates'], $series['exceptDates']]) {
+			$lines[] = Translator::t('- Repetition before the change: %s', [PlanText::inline((string)($previous['rule'] ?? implode(', ', $previous['dates'])), 200)]);
+		}
+		if (($series['changedOccurrences'] ?? 0) > 0) {
+			$lines[] = Translator::t('- Changed occurrences kept: %s', [$series['changedOccurrences']]);
+		}
 		return $lines;
 	}
 
@@ -82,6 +112,9 @@ final class RecurrencePlan {
 		}
 		if ($series['storedInUtc'] === true) {
 			$plan['warnings'][] = ['type' => 'recurrence_utc', 'message' => RecurrenceMessages::utcSeries()];
+		}
+		if (($series['guestsChanged'] ?? false) === true && $series['changedOccurrences'] > 0) {
+			$plan['warnings'][] = ['type' => 'recurrence_exception_guests', 'message' => RecurrenceMessages::changedOccurrenceGuests($series['changedOccurrences'])];
 		}
 		return $plan;
 	}

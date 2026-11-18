@@ -11,12 +11,13 @@ use OCA\Mcp\Modules\Calendar\Approval\PreparedCalendarWrite;
 use OCA\Mcp\Modules\Calendar\Composing\EventBuilder;
 use OCA\Mcp\Modules\Calendar\Composing\SeriesSample;
 use OCA\Mcp\Modules\Calendar\Presentation\RecurrenceMessages;
+use OCA\Mcp\Modules\Calendar\Presentation\RecurrencePlan;
 use RuntimeException;
 use Sabre\VObject\Component\VCalendar;
 use Sabre\VObject\Component\VEvent;
 
 /**
- * The plan warnings of a new recurring series: the collision and free/busy checks of {@see PlanWarnings} run on each of
+ * The plan warnings of a new recurring series, or of a change of the dates or guests of a whole one: the collision and free/busy checks of {@see PlanWarnings} run on each of
  * the first occurrences Sabre expands, with their own start, end and zone and never on an excluded one; each warning that
  * depends on the time names its occurrence, and the warnings are merged once each. The plan says how many occurrences
  * were checked. Any other write keeps the warnings it had.
@@ -38,7 +39,7 @@ final class SeriesWarnings {
 	 */
 	public static function forWrite(PlanWarnings $warnings, string $tool, PreparedCalendarWrite $prepared, array $arguments, string $userId): array {
 		$master = $prepared->after?->VEVENT;
-		if ($tool !== 'calendar_create_event' || !$master instanceof VEvent || (!isset($master->RRULE) && !isset($master->RDATE))) {
+		if (!RecurrencePlan::isSeriesWrite($tool, $prepared, $arguments) || !$master instanceof VEvent || (!isset($master->RRULE) && !isset($master->RDATE))) {
 			return $warnings->forWrite($tool, $prepared, $arguments, $userId);
 		}
 		$sample = (new SeriesSample())->firstEvents($prepared->after, (string)$master->UID);
@@ -47,7 +48,7 @@ final class SeriesWarnings {
 		foreach ($sample['events'] as $index => $occurrence) {
 			$single = new VCalendar(['PRODID' => EventBuilder::PRODID]);
 			$single->add($occurrence);
-			$one = $warnings->forWrite($tool, new PreparedCalendarWrite($prepared->source, $prepared->target, null, $single,
+			$one = $warnings->forWrite($tool, new PreparedCalendarWrite($prepared->source, $prepared->target, $prepared->before, $single,
 				static fn (): array => throw new RuntimeException('An occurrence checked for warnings is never written')), $arguments, $userId);
 			$when = $occurrence->DTSTART->getDateTime()->format($occurrence->DTSTART->hasTime() ? 'Y-m-d H:i' : 'Y-m-d');
 			foreach ($one['warnings'] as $warning) {

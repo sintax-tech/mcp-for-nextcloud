@@ -10,7 +10,7 @@ namespace OCA\Mcp\Modules\Calendar\Presentation;
 use OCA\Mcp\Modules\Calendar\Composing\RecurrenceInput;
 
 /**
- * The closed `recurrence` input of calendar_create_event. The rules the schema cannot express (a frequency or dates,
+ * The closed `recurrence` input of calendar_create_event and calendar_update_event. The rules the schema cannot express (a frequency or dates,
  * count or until, positions and days of the month per frequency, repeated values) are enforced by
  * {@see RecurrenceInput}.
  */
@@ -19,11 +19,14 @@ final class RecurrenceSchema {
 	private function __construct() {
 	}
 
-	/** @return array<string, mixed> the optional `recurrence` object; deliberately no default */
-	public static function property(): array {
+	/**
+	 * @param string $description English description of the property for this tool
+	 * @return array<string, mixed> the optional `recurrence` object; deliberately no default
+	 */
+	public static function property(string $description = RecurrenceMessages::PROPERTY): array {
 		$date = ['type' => 'string', 'minLength' => 10, 'maxLength' => 40];
 		return [
-			'type' => 'object', 'additionalProperties' => false, 'description' => RecurrenceMessages::PROPERTY,
+			'type' => 'object', 'additionalProperties' => false, 'description' => $description,
 			'properties' => [
 				'frequency' => ['type' => 'string', 'enum' => RecurrenceInput::FREQUENCIES, 'description' => RecurrenceMessages::FREQUENCY],
 				'interval' => ['type' => 'integer', 'minimum' => 1, 'maximum' => RecurrenceInput::MAX_INTERVAL, 'description' => RecurrenceMessages::INTERVAL],

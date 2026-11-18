@@ -81,7 +81,7 @@ final class CalendarEffectsWiring {
 			new ListCalendarsHandler($access),
 			new ListEventsHandler($access, $store, $repository, $classification, new EventExpander(), $mapper, $dates, $time, $logger),
 			$create,
-			new UpdateEventDraft($access, $guard, $dav, $store, $repository, $builder, $mapper, $dates, $attendees, $scheduling, $time),
+			new UpdateEventDraft($access, $guard, $dav, $store, $repository, $builder, $mapper, $dates, $attendees, $scheduling, $time, \OCA\Mcp\Tests\Unit\Modules\Calendar\RecurrenceDoubles::seriesEdit(self::mock($test, \OCA\Mcp\Access\Grants\GrantPolicy::class))),
 			new MoveEventDraft($access, $relocator, $guard),
 			new DeleteEventDraft($access, $guard, $dav, $store, $repository, new TrashPolicy($config), $scheduling),
 			new TransferEventDraft($relocator),

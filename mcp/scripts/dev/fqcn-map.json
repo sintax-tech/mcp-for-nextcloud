@@ -1597,6 +1597,8 @@
 		{"path":"lib/Modules/Calendar/Presentation/RecurrencePlan.php","fqcn":"OCA\\Mcp\\Modules\\Calendar\\Presentation\\RecurrencePlan","target":"stays","owner":"Modules\\Calendar","ticket":null},
 		{"path":"lib/Modules/Calendar/Presentation/RecurrenceSchema.php","fqcn":"OCA\\Mcp\\Modules\\Calendar\\Presentation\\RecurrenceSchema","target":"stays","owner":"Modules\\Calendar","ticket":null},
 		{"path":"lib/Modules/Calendar/Scheduling/SeriesWarnings.php","fqcn":"OCA\\Mcp\\Modules\\Calendar\\Scheduling\\SeriesWarnings","target":"stays","owner":"Modules\\Calendar","ticket":null},
+		{"path":"lib/Modules/Calendar/Editing/StoredRepetition.php","fqcn":"OCA\\Mcp\\Modules\\Calendar\\Editing\\StoredRepetition","target":"stays","owner":"Modules\\Calendar","ticket":null},
+		{"path":"lib/Modules/Calendar/Editing/SeriesEdit.php","fqcn":"OCA\\Mcp\\Modules\\Calendar\\Editing\\SeriesEdit","target":"stays","owner":"Modules\\Calendar","ticket":null},
 		{"path":"lib/Modules/Calendar/Presentation/AlarmMessages.php","fqcn":"OCA\\Mcp\\Modules\\Calendar\\Presentation\\AlarmMessages","target":"stays","owner":"Modules\\Calendar","ticket":null},
 		{"path":"lib/Modules/Calendar/Writing/AlarmReceipt.php","fqcn":"OCA\\Mcp\\Modules\\Calendar\\Writing\\AlarmReceipt","target":"stays","owner":"Modules\\Calendar","ticket":null},
 		{"path":"lib/Modules/Polls/Writing/PollWriteReceipt.php","fqcn":"OCA\\Mcp\\Modules\\Polls\\Writing\\PollWriteReceipt","target":"stays","owner":"Modules\\Polls","ticket":null},

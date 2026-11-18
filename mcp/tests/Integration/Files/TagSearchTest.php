@@ -15,6 +15,7 @@ use OCA\Mcp\Tests\Integration\Support\LoginFactory;
 use OCA\Mcp\Tests\Integration\Support\McpClient;
 use OCP\Files\IRootFolder;
 use OCP\IConfig;
+use OCP\IDBConnection;
 use OCP\IGroupManager;
 use OCP\IUser;
 use OCP\IUserManager;
@@ -68,10 +69,11 @@ final class TagSearchTest extends IntegrationTestCase {
 		$suffix = bin2hex(random_bytes(4));
 		$name = 'mcp-it-tsrch-' . $suffix;
 		$this->tags[] = $visible = $manager->createTag($name, true, true);
-		$this->tags[] = $invisible = $manager->createTag($name, false, false);
-		// Names are unique per visibility and assignability: a public and a restricted tag can share one name.
+		// createTag refuses a name already taken in both pins, but older instances still hold homonyms: they are set
+		// up the way that data sits in the table, then read back through the native manager.
+		$this->tags[] = $invisible = $this->legacyTag($name, false, false);
 		$this->tags[] = $manager->createTag($name . '-twin', true, true);
-		$this->tags[] = $manager->createTag($name . '-twin', true, false);
+		$this->tags[] = $this->legacyTag($name . '-twin', true, false);
 		$this->tags[] = $exclusion = $manager->createTag('mcp-it-tsrch-exclusion-' . $suffix, true, true);
 		$config->setAppValue('mcp', VisibilityGuard::CONFIG_KEY, json_encode([$exclusion->getId()], JSON_THROW_ON_ERROR));
 		$policy = Server::get(GrantPolicy::class);
@@ -150,6 +152,24 @@ final class TagSearchTest extends IntegrationTestCase {
 			self::assertLessThan(100, $pages, 'the search ends');
 		} while ($cursor !== null);
 		return [$paths, $text];
+	}
+
+	/**
+	 * @param string $name tag name another tag already has
+	 * @param bool $visible user visibility
+	 * @param bool $assignable user assignability
+	 * @return ISystemTag the tag, inserted as older Nextcloud versions let it be and read back natively
+	 */
+	private function legacyTag(string $name, bool $visible, bool $assignable): ISystemTag {
+		$query = Server::get(IDBConnection::class)->getQueryBuilder();
+		$query->insert('systemtag')->values([
+			'name' => $query->createNamedParameter($name),
+			'visibility' => $query->createNamedParameter($visible ? 1 : 0),
+			'editable' => $query->createNamedParameter($assignable ? 1 : 0),
+			'etag' => $query->createNamedParameter(md5($name . (int)$visible . (int)$assignable)),
+		])->executeStatement();
+		$tags = Server::get(ISystemTagManager::class)->getTagsByIds([(string)$query->getLastInsertId()]);
+		return reset($tags) ?: throw new \RuntimeException('Legacy tag not inserted');
 	}
 
 	/** @param string $prefix disposable user prefix @return IUser a fresh user, removed in tearDown */

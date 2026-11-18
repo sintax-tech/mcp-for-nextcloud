@@ -149,15 +149,15 @@ final class TagRegressionsTest extends TestCase {
 	}
 
 	/**
-	 * To an administrator, whom the native relation and catalog answer with invisible tags too, the plan lists only the
-	 * user-visible ones: an invisible tag on the item, or the invisible tag the call names, leaves no name, ID or gap.
-	 * files_list_tags keeps its published answer.
+	 * To an administrator, whom the native relation and catalog answer with invisible tags too, an invisible tag named by
+	 * ID or by name, to assign or to remove, is refused like a missing one with nothing written; in the valid calls the
+	 * whole plan and its whole text name no invisible and no exclusion tag. files_list_tags keeps its published answer.
 	 *
 	 * @param string $major source pin
 	 * @return void
 	 */
 	#[DataProvider('pins')]
-	public function testAnAdministratorPlanListsOnlyUserVisibleTags(string $major): void {
+	public function testAnAdministratorCanNeitherNameNorSeeAnInvisibleTag(string $major): void {
 		$this->world = new SetTagWorld($this, $major);
 		$this->world->admin = true;
 		$this->world->relations[SetTagWorld::OWN] = [SetTagWorld::RESTRICTED, SetTagWorld::SECRET, SetTagWorld::EXCLUSION];
@@ -165,17 +165,25 @@ final class TagRegressionsTest extends TestCase {
 		self::assertSame(['/f42.txt', [SetTagWorld::SECRET, SetTagWorld::RESTRICTED]], $this->listed('/f42.txt'),
 			'the published files_list_tags answer of an administrator is unchanged');
 
+		foreach ([['tag_id' => SetTagWorld::SECRET], ['tag' => 'Secret']] as $named) {
+			foreach ([true, false] as $assigned) {
+				$arguments = ['path' => '/f42.txt', 'assigned' => $assigned] + $named;
+				self::assertSame(SetTagWorld::notFound(), $this->world->refusal(fn () => $this->world->preview->plan($arguments, 'alice')), json_encode($arguments));
+				self::assertSame(SetTagWorld::notFound(), $this->world->refusal(fn () => $this->world->handler->handle(
+					$arguments + ['confirm' => true, PlanState::ARGUMENT => str_repeat('a', 64)], 'alice')), json_encode($arguments));
+			}
+		}
+		self::assertSame([], array_filter($this->world->native->methods, static fn (string $m): bool => !str_starts_with($m, 'PROPFIND ')));
+
 		$cases = [
 			[['tag' => 'Contract', 'assigned' => true], [$restricted, ['id' => SetTagWorld::CONTRACT, 'name' => 'Contract']]],
-			[['tag' => 'Secret', 'assigned' => true], [$restricted]],
-			[['tag_id' => SetTagWorld::SECRET, 'assigned' => false], [$restricted]],
+			[['tag_id' => SetTagWorld::RESTRICTED, 'assigned' => false], []],
+			[['tag' => 'Restricted', 'assigned' => true], [$restricted]],
 		];
 		foreach ($cases as [$arguments, $after]) {
 			$plan = $this->world->preview->plan(['path' => '/f42.txt'] + $arguments, 'alice');
 			self::assertSame([[$restricted], $after], [$plan['tags_now'], $plan['tags_after']], json_encode($arguments));
-			$lists = json_encode([$plan['tags_now'], $plan['tags_after']], JSON_THROW_ON_ERROR)
-				. implode("\n", array_slice(TaggingPlanText::set($plan) ?? [], 2, 2));
-			$this->assertNoHiddenTag($lists);
+			$this->assertNoHiddenTag(json_encode($plan, JSON_THROW_ON_ERROR) . "\n" . implode("\n", TaggingPlanText::set($plan) ?? []));
 		}
 		self::assertSame([], $this->world->writes);
 	}

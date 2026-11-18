@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Modules\Calendar\Composing;
 
 use DateTimeImmutable;
+use DateTimeZone;
 use OCA\Mcp\Modules\Calendar\Failures\CalendarArgumentException;
 use OCA\Mcp\Modules\Calendar\Presentation\RecurrenceMessages;
 
@@ -76,6 +77,12 @@ final class RecurrenceInput {
 		$byMonth = $this->unique(array_map('intval', $recurrence['byMonth'] ?? []), 'recurrence.byMonth');
 		if ($frequency !== null) {
 			$this->support->assert($frequency, $byDay, $byMonthDay, $byMonth);
+		}
+		if ($frequency === 'YEARLY' && $byMonth !== [] && $byDay === [] && $byMonthDay === []) {
+			// RFC 5545 takes the day of the month from DTSTART and skips months without it; Sabre's nextYearly() sets that
+			// day in every month and rolls over instead (31 January → 3 March). The same day written as BYMONTHDAY is the
+			// same set under RFC 5545, and Sabre expands it correctly (RecurrenceExpansionTest).
+			$byMonthDay = [(int)($timing->allDay ? $timing->start : $timing->start->setTimezone($timing->timeZone ?? new DateTimeZone('UTC')))->format('j')];
 		}
 		$rule = new RecurrenceRule(
 			$frequency,

@@ -17,6 +17,8 @@ use OCA\Mcp\Modules\Calendar\Presentation\RecurrenceMessages;
  * - WEEKLY honors BYDAY only (nextWeekly()).
  * - MONTHLY honors BYDAY, BYMONTHDAY and both together, and ignores BYMONTH (nextMonthly()).
  * - YEARLY honors BYMONTH, and BYDAY or BYMONTHDAY inside those months; without BYMONTH it only adds years (nextYearly()).
+ *   With BYMONTH alone it sets the start day in every month and rolls over (31 January → 3 March), which
+ *   {@see RecurrenceInput} avoids by writing that day as an explicit BYMONTHDAY.
  */
 final class RecurrenceSupport {
 	/**

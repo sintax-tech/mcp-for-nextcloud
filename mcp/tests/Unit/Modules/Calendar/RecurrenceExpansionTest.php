@@ -63,6 +63,38 @@ final class RecurrenceExpansionTest extends TestCase {
 		self::assertSame(array_map(static fn (string $day): string => $day . 'T12:00:00+00:00', $days), array_map(static fn (DateTimeImmutable $start): string => $start->format(DATE_ATOM), $starts));
 	}
 
+	/** @return iterable<string, array{string, array<string, mixed>, string, list<string>}> start, argument, RRULE written and expected days */
+	public static function monthEnds(): iterable {
+		yield 'yearly in January and February from the 31st' => ['2026-01-31', ['frequency' => 'YEARLY', 'byMonth' => [1, 2], 'count' => 4],
+			'FREQ=YEARLY;COUNT=4;BYMONTH=1,2;BYMONTHDAY=31', ['2026-01-31', '2027-01-31', '2028-01-31', '2029-01-31']];
+		yield 'yearly in January and March from the 31st' => ['2026-01-31', ['frequency' => 'YEARLY', 'byMonth' => [1, 3], 'count' => 4],
+			'FREQ=YEARLY;COUNT=4;BYMONTH=1,3;BYMONTHDAY=31', ['2026-01-31', '2026-03-31', '2027-01-31', '2027-03-31']];
+		yield 'yearly in January, February and April from the 30th' => ['2026-01-30', ['frequency' => 'YEARLY', 'byMonth' => [1, 2, 4], 'count' => 5],
+			'FREQ=YEARLY;COUNT=5;BYMONTH=1,2,4;BYMONTHDAY=30', ['2026-01-30', '2026-04-30', '2027-01-30', '2027-04-30', '2028-01-30']];
+		yield 'yearly in February from the 29th, leap years only' => ['2028-02-29', ['frequency' => 'YEARLY', 'byMonth' => [2], 'count' => 3],
+			'FREQ=YEARLY;COUNT=3;BYMONTH=2;BYMONTHDAY=29', ['2028-02-29', '2032-02-29', '2036-02-29']];
+	}
+
+	/**
+	 * @param string $day first occurrence, at 09:00 UTC
+	 * @param array<string, mixed> $recurrence argument
+	 * @param string $rrule RRULE the series is written with
+	 * @param list<string> $days expected days, each at 09:00 UTC
+	 * @return void a yearly rule by month alone is written with the start day as BYMONTHDAY, so Sabre skips the months
+	 *              without that day as RFC 5545 says instead of rolling over
+	 */
+	#[DataProvider('monthEnds')]
+	public function testMonthEndsExpandAsRfc5545Describes(string $day, array $recurrence, string $rrule, array $days): void {
+		$start = new DateTimeImmutable($day . 'T09:00:00Z');
+		$timing = new EventTiming($start, $start->modify('+1 hour'), false, null);
+		$rule = (new RecurrenceInput(new DateInput()))->parse($recurrence, $timing);
+		self::assertSame($rrule, $rule->rrule(false));
+		$calendar = (new EventBuilder())->create('rc-month-end', ['summary' => 'Series'], $timing, $start);
+		(new RecurrenceWriter())->apply($calendar->VEVENT, $rule, $timing);
+		$starts = (new SeriesSample())->first($calendar, 'rc-month-end')['starts'];
+		self::assertSame(array_map(static fn (string $d): string => $d . 'T09:00:00+00:00', $days), array_map(static fn (DateTimeImmutable $s): string => $s->format(DATE_ATOM), $starts));
+	}
+
 	/** @return iterable<string, array{string, array<string, mixed>}> start and a rule Sabre would not honor */
 	public static function ignored(): iterable {
 		yield 'yearly second Wednesday without month (Sabre repeats 14 January)' => ['2026-01-14T12:00:00Z', ['frequency' => 'YEARLY', 'byDay' => ['2WE'], 'count' => 3]];

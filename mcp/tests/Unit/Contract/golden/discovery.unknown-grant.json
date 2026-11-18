@@ -1131,7 +1131,7 @@
                                 "cursor": {
                                     "type": "string",
                                     "minLength": 1,
-                                    "maxLength": 200,
+                                    "maxLength": 512,
                                     "description": "The next_cursor of the previous page of the same search; omit it for the first page."
                                 }
                             },

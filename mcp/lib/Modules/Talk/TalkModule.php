@@ -22,6 +22,7 @@ final class TalkModule extends CatalogModule {
 	public const TOOL_CREATE_GROUP = 'talk_create_group';
 	public const TOOL_LIST_UNREAD = 'talk_list_unread';
 	public const TOOL_READ_UNREAD = 'talk_read_unread';
+	public const TOOL_RESOLVE_FILE_CONVERSATION = 'talk_resolve_file_conversation';
 
 	/** @return list<class-string<\OCA\Mcp\Mcp\Tools\Tool>> unchanged ordered tools */
 	public static function catalog(): array {

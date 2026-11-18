@@ -96,7 +96,7 @@ final class TalkWritesWiring {
 	/** @return TalkModule the module of one request, built as the container autowires it */
 	public function module(): TalkModule {
 		$parts = $this->parts();
-		return \OCA\Mcp\Tests\Unit\Tools\Talk\TalkTestModule::build($parts['talk'], new ConversationReader($parts['talk'], $parts['resolver'], $parts['names'], $parts['references'], new UnreadCounter($this->users), new UnreadRoomView($this->users, 1)), $parts['resolver'], $parts['writer'], $parts['sharer'],
+		return \OCA\Mcp\Tests\Unit\Tools\Talk\TalkTestModule::build($parts['talk'], new ConversationReader($parts['talk'], $parts['resolver'], $parts['names'], $parts['references'], new UnreadCounter($this->users), new UnreadRoomView($this->users, 1), \OCA\Mcp\Tests\Unit\Modules\Talk\FileRoomReferences::inactive($this->test)), $parts['resolver'], $parts['writer'], $parts['sharer'],
 			$parts['preview'], $parts['userConversations'], $parts['groups'], $parts['linker'], $parts['logger']);
 	}
 

@@ -145,7 +145,7 @@ final class StructuredReferenceContractTest extends TestCase {
 		$services = $this->createMock(TalkServices::class);
 		$services->method('chatManager')->willReturn($chat);
 		$users = $this->createMock(IUserManager::class);
-		return (new ConversationReader($services, $resolver, new ActorNames($users), $this->filter(), new UnreadCounter($users), new UnreadRoomView($users, 1)))->readMessages('alice', 'room1', 50);
+		return (new ConversationReader($services, $resolver, new ActorNames($users), $this->filter(), new UnreadCounter($users), new UnreadRoomView($users, 1), \OCA\Mcp\Tests\Unit\Modules\Talk\FileRoomReferences::inactive($this)))->readMessages('alice', 'room1', 50);
 	}
 
 	public function testV9ReadMessagesWithholdsTheIdOfAnExcludedFileAndKeepsTheText(): void {

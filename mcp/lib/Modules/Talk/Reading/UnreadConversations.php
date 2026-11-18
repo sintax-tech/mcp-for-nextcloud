@@ -9,10 +9,12 @@ namespace OCA\Mcp\Modules\Talk\Reading;
 
 use DateTimeInterface;
 use InvalidArgumentException;
+use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use OCA\Mcp\Modules\Talk\Failures\TalkUnavailableException;
 use OCA\Mcp\Modules\Talk\Integration\TalkServices;
 use OCA\Mcp\Modules\Talk\Integration\UnreadCounter;
 use OCA\Mcp\Modules\Talk\Integration\UnreadRoomView;
+use OCA\Mcp\Modules\Talk\Locating\FileRoomReference;
 use OCA\Mcp\Modules\Talk\Presentation\PageMessages;
 use OCA\Mcp\Modules\Talk\TalkModule;
 use Throwable;
@@ -41,12 +43,14 @@ final class UnreadConversations {
 	 * @param UnreadRoomView $rooms lobby and name, both read from values Talk already stored
 	 * @param UnreadCounter $counter unread count and read marker as Talk reports them
 	 * @param UnreadCursor $cursor continuation bound to this tool and this reader
+	 * @param FileRoomReference $fileRooms the file a file room is bound to, when the reader may see it through Files
 	 */
 	public function __construct(
 		private TalkServices $talkServices,
 		private UnreadRoomView $rooms,
 		private UnreadCounter $counter,
 		private UnreadCursor $cursor,
+		private FileRoomReference $fileRooms,
 	) {
 	}
 
@@ -56,9 +60,10 @@ final class UnreadConversations {
 	 * @param string $userId authenticated reader
 	 * @param int $limit page size, between 1 and self::MAX_PAGE
 	 * @param string|null $cursor signed nextCursor from the previous page of this same reader, or null to start
-	 * @return array{conversations: list<array{token: string, displayName: string, type: int, participantType: int, unreadMessages: int, lastReadMessage: int, archived: bool, lastActivity: int|null}>, nextCursor: string|null}
+	 * @return array{conversations: list<array{token: string, displayName: string, type: int, participantType: int, unreadMessages: int, lastReadMessage: int, archived: bool, lastActivity: int|null, file?: array{fileId: int, name: string, path: string, link: string}}>, nextCursor: string|null}
 	 * @throws InvalidArgumentException when the limit or the cursor is not usable
 	 * @throws TalkUnavailableException when spreed is unavailable
+	 * @throws PolicyUnavailable when a file room is on the page and the Files grant or scope cannot be read
 	 */
 	public function list(string $userId, int $limit, ?string $cursor): array {
 		if ($limit < 1 || $limit > self::MAX_PAGE) {
@@ -78,6 +83,7 @@ final class UnreadConversations {
 			throw new TalkUnavailableException();
 		}
 		$rows = [];
+		$roomsByToken = [];
 		foreach ($manager->getRoomsForUser($userId) as $room) {
 			try {
 				$participant = $participantService->getParticipant($room, $userId, false);
@@ -97,6 +103,7 @@ final class UnreadConversations {
 				continue;
 			}
 			$lastActivity = $room->getLastActivity();
+			$roomsByToken[(string)$room->getToken()] = $room;
 			$rows[] = [
 				'token' => (string)$room->getToken(),
 				'displayName' => $this->rooms->displayName($room, $userId, $changelog, $participantService),
@@ -125,7 +132,8 @@ final class UnreadConversations {
 		$last = $page === [] ? null : $page[count($page) - 1];
 
 		return [
-			'conversations' => $page,
+			// Only the rooms of this page are asked for their file.
+			'conversations' => array_map(fn (array $row): array => $row + $this->fileRooms->project($roomsByToken[$row['token']], $userId), $page),
 			'nextCursor' => count($visible) > $limit && $last !== null
 				? $this->cursor->next($last['lastActivity'] ?? 0, $last['token'], TalkModule::TOOL_LIST_UNREAD, $userId)
 				: null,

@@ -67,12 +67,32 @@ final class UnreadConversationsTest extends TestCase {
 			}
 			return $uid === 'noname' ? null : $uid;
 		});
-		$this->listing = new UnreadConversations($this->services, new UnreadRoomView($users, 1), new UnreadCounter($users), $this->cursor);
+		$this->listing = new UnreadConversations($this->services, new UnreadRoomView($users, 1), new UnreadCounter($users), $this->cursor, \OCA\Mcp\Tests\Unit\Modules\Talk\FileRoomReferences::inactive($this));
 	}
 
 	protected function tearDown(): void {
 		$this->assertSame(0, UnreadWriteSpy::$calls);
 		parent::tearDown();
+	}
+
+	/** @return void a file room on the page names its file when alice may see it through Files; the others stay unchanged */
+	public function testAFileRoomOnThePageNamesItsFile(): void {
+		$file = $this->room('file1', 300);
+		$file->objectType = 'file';
+		$file->objectId = '42';
+		$group = $this->room('group1', 200);
+		$this->givenRooms([[$file, $this->participant(3, 12)], [$group, $this->participant(1, 9)]]);
+		$world = new FileConversationWorld($this);
+		$world->files[42] = [['path' => '/Projects/Proposal.docx', 'visible' => true, 'readable' => true]];
+		$users = $this->createMock(IUserManager::class);
+		$users->method('getDisplayName')->willReturnArgument(0);
+		$listing = new UnreadConversations($this->services, new UnreadRoomView($users, 1), new UnreadCounter($users), $this->cursor, $world->reference());
+
+		$page = array_column($listing->list('alice', 50, null)['conversations'], null, 'token');
+
+		$this->assertSame(['fileId' => 42, 'name' => 'Proposal.docx', 'path' => '/Projects/Proposal.docx',
+			'link' => 'https://cloud.example/files.viewcontroller.showFile/42'], $page['file1']['file']);
+		$this->assertArrayNotHasKey('file', $page['group1']);
 	}
 
 	public function testOnlyConversationsWithUnreadMessagesAreReturned(): void {
@@ -560,6 +580,7 @@ final class UnreadRoomStub {
 	public bool $federated = false;
 	public int $lastMessageId = 1000;
 	public string $objectType = '';
+	public string $objectId = '';
 	public int $legacyRead = 0;
 	private string $name;
 
@@ -582,6 +603,10 @@ final class UnreadRoomStub {
 
 	public function getObjectType(): string {
 		return $this->objectType;
+	}
+
+	public function getObjectId(): string {
+		return $this->objectId;
 	}
 
 	public function isFederatedConversation(): bool {

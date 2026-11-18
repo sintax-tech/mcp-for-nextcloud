@@ -145,6 +145,21 @@ class TalkServices {
 	}
 
 	/**
+	 * The object type Talk binds the room of a file to (`Room::OBJECT_TYPE_FILE`, 'file' in Talk 24.0.6 and 25.0.6,
+	 * tests/fixtures/nextcloud-api/talk-file-rooms.json), read from the loaded class like the other constants.
+	 *
+	 * @param string $userId authenticated caller
+	 * @return string the object type of file rooms
+	 * @throws TalkUnavailableException When spreed is disabled for the user or the class is not loaded
+	 */
+	public function fileObjectType(string $userId): string {
+		if (!$this->isEnabledFor($userId) || !class_exists(self::ROOM_CLASS)) {
+			throw new TalkUnavailableException();
+		}
+		return (string)constant(self::ROOM_CLASS . '::OBJECT_TYPE_FILE');
+	}
+
+	/**
 	 * Resolves a Talk class by name only after the app is confirmed enabled and the class exists.
 	 *
 	 * @param string $class Fully qualified Talk class name, never a hard reference from the module

@@ -6,7 +6,7 @@
 declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Talk\Reading;
-use OCA\Mcp\Modules\Talk\{Presentation\ActorNames, Failures\ConversationAccessException, Locating\ConversationResolver, Presentation\Messages, Integration\TalkServices, Integration\UnreadCounter, Integration\UnreadRoomView, Failures\TalkUnavailableException};
+use OCA\Mcp\Modules\Talk\{Presentation\ActorNames, Failures\ConversationAccessException, Locating\ConversationResolver, Locating\FileRoomReference, Presentation\Messages, Integration\TalkServices, Integration\UnreadCounter, Integration\UnreadRoomView, Failures\TalkUnavailableException};
 use DateTimeInterface;
 use InvalidArgumentException;
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
@@ -43,6 +43,7 @@ class ConversationReader {
 	 * @param OutputReferenceFilter $references existing resource reference policy
 	 * @param UnreadCounter $counter unread count Talk shows in its own list, shared with the unread listing
 	 * @param UnreadRoomView $rooms lobby and display name, both read from values Talk already stored
+	 * @param FileRoomReference $fileRooms the file a file room is bound to, when the reader may see it through Files
 	 */
 	public function __construct(
 		private TalkServices $talkServices,
@@ -51,14 +52,17 @@ class ConversationReader {
 		private OutputReferenceFilter $references,
 		private UnreadCounter $counter,
 		private UnreadRoomView $rooms,
+		private FileRoomReference $fileRooms,
 	) {}
 
 	/**
-	 * The conversations the user takes part in, most recently active first.
+	 * The conversations the user takes part in, most recently active first. The room of a file also names that file
+	 * when the user may see it through Files ({@see FileRoomReference}).
 	 *
 	 * @param string $userId Authenticated user
-	 * @return list<array{token:string, displayName:string, type:int, participantType:int, unreadMessages:int|null, archived:bool, lastActivity:int|null}>
+	 * @return list<array{token:string, displayName:string, type:int, participantType:int, unreadMessages:int|null, archived:bool, lastActivity:int|null, file?:array{fileId:int, name:string, path:string, link:string}}>
 	 * @throws TalkUnavailableException When spreed is unavailable
+	 * @throws PolicyUnavailable When a file room is listed and the Files grant or scope cannot be read
 	 */
 	public function listConversations(string $userId): array {
 		$manager = $this->talkServices->manager($userId);
@@ -100,6 +104,7 @@ class ConversationReader {
 				'unreadMessages' => $unread,
 				'archived' => $attendee->isArchived(),
 				'lastActivity' => $lastActivity instanceof DateTimeInterface ? $lastActivity->getTimestamp() : null,
+				...$this->fileRooms->project($room, $userId),
 			];
 		}
 

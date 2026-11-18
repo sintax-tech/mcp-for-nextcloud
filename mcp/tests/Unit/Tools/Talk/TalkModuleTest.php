@@ -88,6 +88,7 @@ class TalkModuleTest extends TestCase {
 				'talk_create_group' => 'create',
 				'talk_list_unread' => 'read',
 				'talk_read_unread' => 'read',
+				'talk_resolve_file_conversation' => 'read',
 			],
 			array_column($this->module->definitions(), 'operation', 'name'),
 		);
@@ -294,7 +295,7 @@ class TalkModuleTest extends TestCase {
 			$this->assertStringNotContainsString('approval_id', $descriptions[$name], $name);
 		}
 
-		foreach (['talk_list_conversations', 'talk_read_messages', 'talk_list_unread', 'talk_read_unread'] as $name) {
+		foreach (['talk_list_conversations', 'talk_read_messages', 'talk_list_unread', 'talk_read_unread', 'talk_resolve_file_conversation'] as $name) {
 			$this->assertStringNotContainsString('confirm: true', $descriptions[$name], $name);
 		}
 	}

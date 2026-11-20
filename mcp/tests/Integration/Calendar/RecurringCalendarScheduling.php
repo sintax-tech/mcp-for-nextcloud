@@ -127,7 +127,14 @@ final class RecurringCalendarScheduling extends Assert {
 		self::assertSame((string)$master->ATTENDEE, $item['scheduling']['participants'][0]['email']);
 		$status = $notify ? (string)$master->ATTENDEE['SCHEDULE-STATUS'] : null;
 		self::assertSame($status, $item['scheduling']['participants'][0]['scheduleStatus']);
-		if ($notify) { self::assertStringStartsWith('1.2', $status); }
+		if ($notify) {
+			// Nextcloud's IMipPlugin runs at 120, after local delivery at 100, and can replace its 1.2 status.
+			// These two significant writes reach its mail attempt: success reports 1.1, a failed attempt reports 5.0.
+			// Local delivery is independently proved by the inbox REQUEST and recipient copy, never by this code alone.
+			$code = explode(';', $status, 2)[0];
+			$imip ? self::assertContains($code, ['1.1', '5.0'], 'The native IMipPlugin must overwrite local delivery status')
+				: self::assertSame('1.2', $code, 'With IMip disabled the local delivery status remains');
+		}
 	}
 
 	/**

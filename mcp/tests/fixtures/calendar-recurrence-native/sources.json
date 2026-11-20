@@ -1,5 +1,5 @@
 {
-  "purpose": "Verbatim sources of the recurrence contract (#43): the official Calendar 6.6.2 save/delete procedure, the calendar-js 8.1.6 split it calls (pinned by the Calendar 6.6.2 lock) and the CalDAV Schedule plugin of server 34.0.4/35.0.1. Behavioral reference only: no JavaScript is shipped or executed, and tests read these files without network access.",
+  "purpose": "Verbatim sources of the recurrence contract (#43): the official Calendar 6.6.2 save/delete procedure, the calendar-js 8.1.6 split it calls (pinned by the Calendar 6.6.2 lock) and the CalDAV Schedule and IMip plugins of server 34.0.4/35.0.1. Behavioral reference only: no JavaScript is shipped or executed, and tests read these files without network access.",
   "calendar": {
     "tag": "v6.6.2",
     "commit": "1b34383d4cb89ae1f2312caad20677e5c7797285",
@@ -50,6 +50,10 @@
         "apps/dav/lib/CalDAV/TipBroker.php": {
           "source": "https://raw.githubusercontent.com/nextcloud/server/v34.0.4/apps/dav/lib/CalDAV/TipBroker.php",
           "sha256": "475e08abaa481cb10cc6f82fae737856005a77db733a17d0006312f10c0752bc"
+        },
+        "apps/dav/lib/CalDAV/Schedule/IMipPlugin.php": {
+          "source": "https://raw.githubusercontent.com/nextcloud/server/v34.0.4/apps/dav/lib/CalDAV/Schedule/IMipPlugin.php",
+          "sha256": "4113a0dbb567316178d28e6ed514057df50363c4cefc0678d32572b967c9d83c"
         }
       },
       "thirdparty": {
@@ -77,6 +81,10 @@
         "apps/dav/lib/CalDAV/TipBroker.php": {
           "source": "https://raw.githubusercontent.com/nextcloud/server/v35.0.1/apps/dav/lib/CalDAV/TipBroker.php",
           "sha256": "d4fb5349c92c7bbee345bc50404ff30101e2f22a70fd0a5d0a0f8bbcfd779140"
+        },
+        "apps/dav/lib/CalDAV/Schedule/IMipPlugin.php": {
+          "source": "https://raw.githubusercontent.com/nextcloud/server/v35.0.1/apps/dav/lib/CalDAV/Schedule/IMipPlugin.php",
+          "sha256": "1a9de4eff1b259b380f162dcf14d0bc69a1d6c6aa0e60cd89a7e6c4ca698ab78"
         }
       },
       "thirdparty": {

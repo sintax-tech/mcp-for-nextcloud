@@ -55,7 +55,7 @@ final class MailReplySource {
 		$found = $this->locator->locate($userId, $messageId);
 		$message = $found['message'];
 		$inReplyTo = (string)($message->getMessageId() ?? '');
-		if (!self::oneMessageId($inReplyTo)) {
+		if (!MailReplyMessageId::isOne($inReplyTo)) {
 			throw new ToolFailure(MailReplyMessages::noMessageId());
 		}
 		$from = $this->accounts->resolve($userId, (int)$found['account']->getId());
@@ -67,19 +67,6 @@ final class MailReplySource {
 			'cc' => self::emails($message->getCc()),
 			'subject' => (string)($message->getSubject() ?? ''),
 		]];
-	}
-
-	/**
-	 * Whether the stored Message-ID is exactly one msg-id a reply can name as it is. The Mail app goes into In-Reply-To
-	 * and References with this value unchanged, and stores it as Horde_Mail_Rfc822_Identification gives it in every
-	 * pinned release: one `<id-left@id-right>`. Nothing is extracted from a longer value or rewritten: a value without
-	 * the brackets or the `@`, with a second id, a bracket, a blank or a control character inside, is refused.
-	 *
-	 * @param string $id the Message-ID of the cached message
-	 * @return bool true for one usable msg-id of at most 998 characters
-	 */
-	public static function oneMessageId(string $id): bool {
-		return strlen($id) <= 998 && preg_match('/^<[^<>@\s\p{Cc}]+@[^<>@\s\p{Cc}]+>$/uD', $id) === 1;
 	}
 
 	/**

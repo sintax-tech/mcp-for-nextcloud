@@ -99,6 +99,17 @@ final class MailReplyToolTest extends TestCase {
 	}
 
 	/**
+	 * A Message-ID the Mail app stores with a quoted id-left and a literal id-right is sent exactly as stored.
+	 *
+	 * @return void
+	 */
+	public function testAQuotedMessageIdIsSentAsStored(): void {
+		$this->app->messages[50]['messageId'] = '<"a b@c"@[IPv6:2001:db8::1]>';
+		$this->confirm(self::REPLY);
+		self::assertSame('<"a b@c"@[IPv6:2001:db8::1]>', $this->app->outbox[0]['inReplyToMessageId']);
+	}
+
+	/**
 	 * A plan that no longer matches, a message changed on the server or an uncertain send never sends twice: the first
 	 * two send nothing, the last sends once and says the outcome is unknown.
 	 *
@@ -139,9 +150,6 @@ final class MailReplyToolTest extends TestCase {
 		}
 		self::assertNotContains('imap:envelope', $this->app->journal->getArrayCopy());
 		self::assertSame([], $this->app->outbox);
-		foreach (['<m50@example.com>', '<CAH+x_1.y=z@mail.gmail.com>', '<20261117.abc$1@[127.0.0.1]>'] as $messageId) {
-			self::assertTrue(MailReplySource::oneMessageId($messageId), $messageId);
-		}
 		$this->expectException(\InvalidArgumentException::class);
 		$this->handler()->handle(self::REPLY + ['confirm' => true], 'alice');
 	}

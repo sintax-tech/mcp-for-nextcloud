@@ -74,11 +74,13 @@ final class MoveBatchHandler {
 		$created = $this->context->reorganization->createFolders($root, $mkdirs);
 		$moved = [];
 		foreach ($result->planned as $index => $item) {
+			$check = null;
 			try {
-				$check = $this->context->reorganization->inspect($root, $item['from'], $item['to']);
+				$check = $this->context->reorganization->inspect($root, $item['from'], $item['to'], userId: $userId);
 				FolderExposureGate::assertMove($root, $check->source, $check->to, $this->context->visibilityGuard);
 				$movedNode = NodeAccess::run(fn () => $this->context->locked(fn (): Node => $this->context->policy()->write($check->source, $check->to, fn (): Node => $check->source->move($this->context->absolute($root, $check->to))), $check->source, $userId));
-				$moved[] = ['from' => $item['from'], 'to' => $check->to, 'toId' => (int)$movedNode->getId()];
+				$moved[] = ['from' => $item['from'], 'to' => $check->to, 'toId' => (int)$movedNode->getId()]
+					+ ($check->crossStorage ? ['crossStorage' => true, 'undoSupported' => false] : []);
 				$this->context->visibilityGuard?->assertVisible($movedNode);
 			} catch (\Throwable $e) {
 				$failure = $e instanceof ToolFailure ? $e->getMessage() : \OCA\Mcp\Modules\Files\Presentation\ReorganizationMessages::moveFailed();
@@ -88,7 +90,8 @@ final class MoveBatchHandler {
 					'batch_id' => $batchId,
 					'moved' => $moved,
 					'created_dirs' => $created,
-					'failed' => ['from' => $item['from'], 'to' => $item['to'], 'reason' => $failure],
+					'failed' => ['from' => $item['from'], 'to' => $item['to'], 'reason' => $failure]
+						+ ($check?->crossStorage ? CrossStorageOutcome::failed($root, $item['from'], $item['to'], $this->context->reorganization) : []),
 					'not_attempted' => array_slice($result->planned, $index + 1),
 				];
 			}
@@ -99,7 +102,7 @@ final class MoveBatchHandler {
 			'batch_id' => $batchId,
 			'moved' => $moved,
 			'created_dirs' => $created,
-			'undos' => count($moved),
+			'undos' => ($result->plan['undoSupported'] ?? true) ? count($moved) : 0,
 		];
 	}
 
@@ -120,7 +123,7 @@ final class MoveBatchHandler {
 		return [
 			'action' => 'files_move_batch',
 			'order' => array_map(static fn (array $item): array => ['from' => $item['from'], 'to' => $item['to']], $moves),
-			'undo' => 'files_undo_batch with the batch_id the run returns',
+			'undo' => ($result->plan['undoSupported'] ?? true) ? 'files_undo_batch with the batch_id the run returns' : \OCA\Mcp\Modules\Files\Presentation\CrossStorageMessages::cannotUndo(),
 			'requiresSharedConfirmation' => $result->confirmation !== null,
 			'message' => \OCA\Mcp\Modules\Files\Presentation\ReorganizationMessages::planBatch(),
 		] + $plan;

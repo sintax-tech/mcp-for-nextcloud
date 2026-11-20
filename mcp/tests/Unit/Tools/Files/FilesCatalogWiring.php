@@ -70,6 +70,8 @@ final class FilesCatalogWiring implements ContainerInterface {
 		?\OCA\Mcp\Platform\FileAccess\LockAwareWrite $locks = null,
 		?\OCA\Mcp\Access\FileTypes\FileTypeGuard $fileTypes = null,
 		?\OCA\Mcp\Platform\Backups\BackupLocation $backupLocation = null,
+		?\OCA\Mcp\Modules\Files\Reorganization\CrossStorageAccess $crossStorage = null,
+		?\OCA\Mcp\Modules\Files\Reorganization\CrossStoragePlan $crossStoragePlan = null,
 	): \OCA\Mcp\Modules\Files\Reorganization\Reorganization {
 		return (new self([
 			\OCA\Mcp\Platform\FileAccess\NodeAccessInfo::class => $access,
@@ -80,6 +82,8 @@ final class FilesCatalogWiring implements ContainerInterface {
 			\OCA\Mcp\Platform\FileAccess\LockAwareWrite::class => $locks,
 			\OCA\Mcp\Access\FileTypes\FileTypeGuard::class => $fileTypes,
 			\OCA\Mcp\Platform\Backups\BackupLocation::class => $backupLocation,
+			\OCA\Mcp\Modules\Files\Reorganization\CrossStorageAccess::class => $crossStorage,
+			\OCA\Mcp\Modules\Files\Reorganization\CrossStoragePlan::class => $crossStoragePlan,
 		]))->get(\OCA\Mcp\Modules\Files\Reorganization\Reorganization::class);
 	}
 	private function __construct(private array $services) {

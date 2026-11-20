@@ -49,9 +49,10 @@ final class MoveGuards {
 	 * @param string $to to input.
 	 * @param ?string $etag etag input.
 	 * @param array $mkdirs mkdirs input.
+	 * @param string|null $userId authenticated actor when checking cross-storage permission.
 	 * @return Inspection
 	 */
-	public function inspect(Folder $root, string $from, string $to, ?string $etag = null, array $mkdirs = []): Inspection { return $this->moveInspection->inspect($root, $from, $to, $etag, $mkdirs); }
+	public function inspect(Folder $root, string $from, string $to, ?string $etag = null, array $mkdirs = [], ?string $userId = null): Inspection { return $this->moveInspection->inspect($root, $from, $to, $etag, $mkdirs, $userId); }
 
 	/**
 	 * Delegate assertUnlocked to its focused owner.

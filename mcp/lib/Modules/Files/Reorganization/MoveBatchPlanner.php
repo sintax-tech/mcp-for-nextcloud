@@ -47,6 +47,7 @@ final class MoveBatchPlanner {
 		$denied = [];
 		$shared = [];
 		$confirmation = null;
+		$crossStorage = [];
 		foreach ($moves as $item) {
 			$from = (string)$item['from'];
 			$to = (string)$item['to'];
@@ -54,10 +55,13 @@ final class MoveBatchPlanner {
 				if (isset($typeDenied[\OCA\Mcp\Platform\FileAccess\PathGuard::normalize($from) . "\0" . \OCA\Mcp\Platform\FileAccess\PathGuard::normalize($to)])) {
 					throw new ToolFailure($typeDenied[\OCA\Mcp\Platform\FileAccess\PathGuard::normalize($from) . "\0" . \OCA\Mcp\Platform\FileAccess\PathGuard::normalize($to)]);
 				}
-				$check = $this->context->reorganization->inspect($root, $from, $to, mkdirs: $mkdirs);
+				$check = $this->context->reorganization->inspect($root, $from, $to, mkdirs: $mkdirs, userId: $userId);
 				// A locked item is one the run would refuse: it is listed as denied with the explanation, so the plan
 				// still shows the whole list and the batch never starts by moving half of it.
 				$this->context->reorganization->assertUnlocked($check->source, $userId);
+				if ($check->crossStorage) {
+					$crossStorage[] = ['from' => $from, 'to' => $check->to] + $this->context->crossing($check, $userId);
+				}
 			} catch (\OCA\Mcp\Modules\Files\Reorganization\MoveConflict $e) {
 				$conflicts[] = ['from' => $from, 'to' => $to, 'reason' => $e->getMessage()];
 				continue;
@@ -110,6 +114,10 @@ final class MoveBatchPlanner {
 				'mkdirs' => count(array_filter($dirs, fn (array $dir) => $dir['willCreate'])),
 			],
 		];
+		if ($crossStorage !== []) {
+			$plan['crossStorageMoves'] = $crossStorage;
+			$plan['undoSupported'] = false;
+		}
 		return new \OCA\Mcp\Modules\Files\Reorganization\MovePlan($plan, $planned, $confirmation);
 	}
 

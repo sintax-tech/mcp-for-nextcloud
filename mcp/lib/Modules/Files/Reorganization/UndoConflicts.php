@@ -58,6 +58,9 @@ final class UndoConflicts {
 	 * @return void
 	 */
 	private function assertUndoable(Folder $root, Batch $batch, array $move, string $userId): void {
+		if (($move['crossStorage'] ?? false) === true) {
+			throw new ToolFailure(\OCA\Mcp\Modules\Files\Presentation\CrossStorageMessages::cannotUndo());
+		}
 		$there = NodeAccess::run(fn () => NodeAccess::get($root, $move['to']));
 		if ((int)$there->getId() !== $move['toId']) {
 			throw new ToolFailure(\OCA\Mcp\Modules\Files\Presentation\ReorganizationMessages::notTheBatchNode());
@@ -78,6 +81,9 @@ final class UndoConflicts {
 				throw $e;
 			}
 			return;
+		}
+		if ($there->getStorage()->getId() !== $parent->getStorage()->getId()) {
+			throw new ToolFailure(\OCA\Mcp\Modules\Files\Presentation\CrossStorageMessages::cannotUndo());
 		}
 		if (!$parent->isCreatable()) {
 			throw new ToolFailure(CommonMessages::forbidden());

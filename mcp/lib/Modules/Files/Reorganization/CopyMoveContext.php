@@ -28,6 +28,7 @@ final class CopyMoveContext {
 	 * @param LockAwareWrite|null $locks Official lock-aware writes.
 	 * @param FileTypeGuard|null $fileTypes Injected policy guard; core resolves it when omitted.
 	 * @param \OCA\Mcp\Platform\Backups\BackupLocation|null $backupLocation live protected root names
+	 * @param CrossStoragePlan|null $crossStoragePlan measured consequences of crossing storage boundaries
 	 * @return void
 	 */
 	public function __construct(
@@ -38,7 +39,19 @@ final class CopyMoveContext {
 		public readonly ?LockAwareWrite $locks,
 		private readonly ?FileTypeGuard $fileTypes,
 		private readonly ?\OCA\Mcp\Platform\Backups\BackupLocation $backupLocation = null,
+		public readonly ?CrossStoragePlan $crossStoragePlan = null,
 	) {
+	}
+
+	/** @param Inspection $check admitted move @param string $actor authenticated actor @return array<string,mixed> extra cross-storage preview fields */
+	public function crossing(Inspection $check, string $actor): array {
+		if (!$check->crossStorage) {
+			return [];
+		}
+		if ($this->crossStoragePlan === null) {
+			throw new \OCA\Mcp\Access\Policy\PolicyUnavailable('Cross-storage reporting unavailable');
+		}
+		return $this->crossStoragePlan->preview($check, $actor);
 	}
 
 	/**

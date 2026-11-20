@@ -23,12 +23,14 @@ final class MoveInspection {
 	 * @param MoveDestination $moveDestination moveDestination collaborator.
 	 * @param ?\OCA\Mcp\Platform\Backups\BackupLocation $backupLocation backupLocation collaborator.
 	 * @param ?\OCA\Mcp\Access\ResourceScope\FilesAccessGuard $visibilityGuard visibilityGuard collaborator.
+	 * @param CrossStorageAccess|null $crossStorage additional permission; absence denies crossing storages.
 	 * @return void
 	 */
 	public function __construct(
 		private readonly MoveDestination $moveDestination,
 		private readonly ?\OCA\Mcp\Platform\Backups\BackupLocation $backupLocation = null,
 		private readonly ?\OCA\Mcp\Access\ResourceScope\FilesAccessGuard $visibilityGuard = null,
+		private readonly ?CrossStorageAccess $crossStorage = null,
 	) {
 	}
 
@@ -43,12 +45,13 @@ final class MoveInspection {
 	 * @param string $to destination path, user-relative
 	 * @param string|null $etag ETag the caller read before, null to skip the check
 	 * @param list<string> $mkdirs folders (including their parents) available only while planning
+	 * @param string|null $userId authenticated actor for the additional cross-storage permission
 	 * @return Inspection the node, the receiving folder or its existing ancestor, and the normalized destination
 	 * @throws \InvalidArgumentException for a path with traversal or control characters
-	 * @throws MoveConflict when the destination is taken, the folder would land inside itself, or the two ends are on different storages
+	 * @throws MoveConflict when the destination is taken or the folder would land inside itself
 	 * @throws ToolFailure when the source is missing, unreadable or not changeable, or the destination cannot receive
 	 */
-	public function inspect(Folder $root, string $from, string $to, ?string $etag = null, array $mkdirs = []): Inspection {
+	public function inspect(Folder $root, string $from, string $to, ?string $etag = null, array $mkdirs = [], ?string $userId = null): Inspection {
 		$source = $this->writable($root, $from);
 		NodeAccess::checkEtag($source, $etag);
 		$to = self::notBackup(PathGuard::normalize($to, 'to'), $this->backupLocation);
@@ -57,8 +60,17 @@ final class MoveInspection {
 		$this->assertNotIntoItself($root, $source, $to);
 		$this->moveDestination->assertFree($root, $to);
 		$destination = $this->moveDestination->destination($root, $to, $mkdirs);
-		$this->assertSameStorage($source, $destination);
-		return new Inspection($source, $destination, $to);
+		$crossStorage = $source->getStorage()->getId() !== $destination->getStorage()->getId();
+		if ($crossStorage) {
+			if ($this->crossStorage === null) {
+				throw new ToolFailure(\OCA\Mcp\Modules\Files\Presentation\ReorganizationMessages::crossStorage());
+			}
+			$this->crossStorage->assertGranted($userId);
+			if (!$source->isDeletable()) {
+				throw new ToolFailure(CommonMessages::forbidden());
+			}
+		}
+		return new Inspection($source, $destination, $to, $crossStorage);
 	}
 
 	/**
@@ -105,18 +117,4 @@ final class MoveInspection {
 		}
 	}
 
-	/**
-	 * Nextcloud moves across storages by copying and deleting, which changes the id and re-versions the
-	 * file; the first scope of this sprint stays inside one storage so that the reported id is meaningful.
-	 *
-	 * @param Node $source the node being moved
-	 * @param Folder $destination the folder that would receive it
-	 * @throws MoveConflict when source and destination are on different storages
-	 * @return void
-	 */
-	private function assertSameStorage(Node $source, Folder $destination): void {
-		if ($source->getStorage()->getId() !== $destination->getStorage()->getId()) {
-			throw new MoveConflict(\OCA\Mcp\Modules\Files\Presentation\ReorganizationMessages::crossStorage());
-		}
-	}
 }

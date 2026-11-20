@@ -24,15 +24,19 @@ use OCP\Files\Mount\IMountPoint;
 use OCP\Files\Node;
 use OCP\IUser;
 use OCP\IUserSession;
+use PDO;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
+use Psr\Log\LoggerInterface;
 use RuntimeException;
 use Sabre\DAV\INode;
 use Sabre\DAV\IProperties;
 use Sabre\DAV\PropFind;
 use Sabre\DAV\PropPatch;
+use Sabre\DAV\PropertyStorage\Backend\PDO as PropertyStoragePdo;
+use Sabre\DAV\PropertyStorage\Plugin as PropertyStoragePlugin;
 use Sabre\DAV\Server;
 use Sabre\DAV\SimpleCollection;
 use Sabre\DAV\SimpleFile;
@@ -40,14 +44,19 @@ use Sabre\DAV\SimpleFile;
 /**
  * The `mcp-protection` property on the native DAV server, with the verbatim `OCA\DAV\Connector\Sabre\Node` and
  * `SabrePluginAddEvent` of each pin: answered only for a Files node of the signed-in user's own tree while the app is
- * enabled for that user, only when asked for, read-only against `PROPPATCH`, and never on a public share, another tree
- * or the embedded metadata server. Each test runs in its own process because each pin declares the same native classes.
+ * enabled for that user, only when asked for, reserved against `PropertyStorage` fallback (on ineligible nodes,
+ * multi-property asks and `allprop`), returning `unknown` lazily without logging when protection resolution fails for an
+ * eligible node, read-only against `PROPPATCH`, and never on a public share, another tree or the embedded metadata server.
  */
 #[RunTestsInSeparateProcesses]
 final class ProtectionDavPluginTest extends TestCase {
+	private const CUSTOM_PROPERTY = '{https://example.com/ns}custom';
+
 	private ?string $sessionUid = 'alice';
 	private bool $enabled = true;
 	private bool $enablementFails = false;
+	private bool $containerFails = false;
+	private bool $nodeFails = false;
 	private string $answer = EffectiveProtection::EXCLUDED;
 	private string $currentUid = '';
 	private int $built = 0;
@@ -93,6 +102,7 @@ final class ProtectionDavPluginTest extends TestCase {
 			yield 'empty user id on ' . $pin => [$major, 'files//a.txt', '//files/a.txt', 'empty-uid'];
 			yield 'app disabled for the user on ' . $pin => [$major, 'files/alice/a.txt', '/alice/files/a.txt', 'disabled'];
 			yield 'enablement unreadable on ' . $pin => [$major, 'files/alice/a.txt', '/alice/files/a.txt', 'enablement-fails'];
+			yield 'broken node on ' . $pin => [$major, 'files/alice/a.txt', '/alice/files/a.txt', 'node-fails'];
 			yield 'another user tree on ' . $pin => [$major, 'files/bob/a.txt', '/bob/files/a.txt', ''];
 			yield 'a prefix of the user id on ' . $pin => [$major, 'files/alice2/a.txt', '/alice2/files/a.txt', ''];
 			yield 'a node outside the user files on ' . $pin => [$major, 'files/alice/a.txt', '/bob/files/a.txt', ''];
@@ -110,13 +120,109 @@ final class ProtectionDavPluginTest extends TestCase {
 			'empty-uid' => $this->sessionUid = '',
 			'disabled' => $this->enabled = false,
 			'enablement-fails' => $this->enablementFails = true,
+			'node-fails' => $this->nodeFails = true,
 			default => null,
 		};
 		$propFind = new PropFind($path, [ProtectionDavPlugin::PROPERTY]);
 		$this->plugin()->propFind($propFind, $this->filesNode($nodePath));
 		$this->assertNull($propFind->get(ProtectionDavPlugin::PROPERTY));
 		$this->assertSame(404, $propFind->getStatus(ProtectionDavPlugin::PROPERTY));
+		$this->assertSame(0, $this->built, 'protection is never built when admission fails');
 		$this->assertSame([], $this->asked, 'the protection is never asked');
+	}
+
+	/**
+	 * A failure building or evaluating the protection of an already-eligible node reports `unknown` lazily and without
+	 * logging, whereas an eligibility failure leaves the property at 404 without touching the protection factory.
+	 */
+	#[DataProvider('pins')]
+	public function testBrokenProtectionOnAnEligibleNodeAnswersUnknownLazilyWithoutLogging(string $major): void {
+		$this->load($major);
+		$this->containerFails = true;
+		$server = new Server(new SimpleCollection('root'));
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->never())->method('log');
+		$server->setLogger($logger);
+		$this->listener()->handle(new \OCA\DAV\Events\SabrePluginAddEvent($server));
+		$node = $this->filesNode('/alice/files/a.txt');
+
+		$other = new PropFind('files/alice/a.txt', ['{DAV:}getetag']);
+		$server->emit('propFind', [$other, $node]);
+		$this->assertSame(0, $this->built, 'non-asking PROPFIND must stay lazy even with a broken container');
+
+		$asked = new PropFind('files/alice/a.txt', [ProtectionDavPlugin::PROPERTY]);
+		$server->emit('propFind', [$asked, $node]);
+		$this->assertSame(1, $this->built);
+		$this->assertSame(200, $asked->getStatus(ProtectionDavPlugin::PROPERTY));
+		$this->assertSame(EffectiveProtection::UNKNOWN, $asked->get(ProtectionDavPlugin::PROPERTY));
+	}
+
+	/**
+	 * Pre-stored rows in Sabre PropertyStorage (priority 130) must never answer `mcp-protection` when ineligible or on
+	 * `allprop`, and must never overwrite a computed answer when another 404 property triggers storage, while unrelated
+	 * custom properties in the same storage keep working normally.
+	 */
+	#[DataProvider('pins')]
+	public function testPropertyStorageFallbackIsNeutralizedWithoutAffectingOtherProperties(string $major): void {
+		$this->load($major);
+		$pdo = new PDO('sqlite::memory:');
+		$pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+		$pdo->exec('CREATE TABLE propertystorage (id INTEGER PRIMARY KEY AUTOINCREMENT, path TEXT NOT NULL, name TEXT NOT NULL, valuetype INTEGER, value BLOB, UNIQUE(path, name))');
+		$insert = $pdo->prepare('INSERT INTO propertystorage (path, name, valuetype, value) VALUES (?, ?, 1, ?)');
+		foreach (['files/alice/a.txt', 'files/bob/b.txt', 'files/kX2pQ9rTz8LmN3w/a.txt', 'comments/files/42'] as $path) {
+			$insert->execute([$path, ProtectionDavPlugin::PROPERTY, EffectiveProtection::REACHABLE]);
+			$insert->execute([$path, self::CUSTOM_PROPERTY, 'kept']);
+		}
+
+		$server = new Server(new SimpleCollection('root'));
+		$server->addPlugin(new PropertyStoragePlugin(new PropertyStoragePdo($pdo)));
+		$this->listener()->handle(new \OCA\DAV\Events\SabrePluginAddEvent($server));
+		$aliceNode = $this->filesNode('/alice/files/a.txt');
+
+		// 1. App disabled + pre-stored value -> 404 for mcp-protection, 200 for custom property.
+		$this->enabled = false;
+		$disabled = new PropFind('files/alice/a.txt', [ProtectionDavPlugin::PROPERTY, self::CUSTOM_PROPERTY]);
+		$server->emit('propFind', [$disabled, $aliceNode]);
+		$this->assertSame(404, $disabled->getStatus(ProtectionDavPlugin::PROPERTY));
+		$this->assertNull($disabled->get(ProtectionDavPlugin::PROPERTY));
+		$this->assertSame(200, $disabled->getStatus(self::CUSTOM_PROPERTY));
+		$this->assertSame('kept', $disabled->get(self::CUSTOM_PROPERTY));
+
+		// 2. Signed out, another user, public share path and non-Files node -> 404 for mcp-protection, 200 for custom.
+		$this->enabled = true;
+		$this->sessionUid = null;
+		$signedOut = new PropFind('files/alice/a.txt', [ProtectionDavPlugin::PROPERTY, self::CUSTOM_PROPERTY]);
+		$server->emit('propFind', [$signedOut, $aliceNode]);
+		$this->assertSame(404, $signedOut->getStatus(ProtectionDavPlugin::PROPERTY));
+		$this->assertSame('kept', $signedOut->get(self::CUSTOM_PROPERTY));
+
+		$this->sessionUid = 'alice';
+		foreach ([
+			['files/bob/b.txt', $this->filesNode('/bob/files/b.txt')],
+			['files/kX2pQ9rTz8LmN3w/a.txt', $aliceNode],
+			['comments/files/42', new SimpleCollection('42')],
+		] as [$path, $node]) {
+			$ineligible = new PropFind($path, [ProtectionDavPlugin::PROPERTY, self::CUSTOM_PROPERTY]);
+			$server->emit('propFind', [$ineligible, $node]);
+			$this->assertSame(404, $ineligible->getStatus(ProtectionDavPlugin::PROPERTY), $path);
+			$this->assertSame('kept', $ineligible->get(self::CUSTOM_PROPERTY), $path);
+		}
+		$this->assertSame(0, $this->built);
+
+		// 3. Eligible node + another 404 property forcing PDO::propFind() -> computed value wins over pre-stored row.
+		$this->answer = EffectiveProtection::EXCLUDED;
+		$eligible = new PropFind('files/alice/a.txt', [ProtectionDavPlugin::PROPERTY, self::CUSTOM_PROPERTY, '{https://example.com/ns}missing']);
+		$server->emit('propFind', [$eligible, $aliceNode]);
+		$this->assertSame(200, $eligible->getStatus(ProtectionDavPlugin::PROPERTY));
+		$this->assertSame(EffectiveProtection::EXCLUDED, $eligible->get(ProtectionDavPlugin::PROPERTY));
+		$this->assertSame('kept', $eligible->get(self::CUSTOM_PROPERTY));
+
+		// 4. allprop must keep custom properties and never leak pre-stored mcp-protection.
+		$allProps = new PropFind('files/alice/a.txt', [], 0, PropFind::ALLPROPS);
+		$server->emit('propFind', [$allProps, $aliceNode]);
+		$multi = $allProps->getResultForMultiStatus();
+		$this->assertSame('kept', $multi[200][self::CUSTOM_PROPERTY] ?? null);
+		$this->assertArrayNotHasKey(ProtectionDavPlugin::PROPERTY, $multi[200]);
 	}
 
 	/** Comments, tags and any node that is not a Files node are left alone, so the embedded metadata server is inert. */
@@ -213,6 +319,9 @@ final class ProtectionDavPluginTest extends TestCase {
 	/** @return EffectiveProtection a real protection instance backed by doubles answering {@see self::$answer} */
 	private function protection(): EffectiveProtection {
 		$this->built++;
+		if ($this->containerFails) {
+			throw new RuntimeException('broken protection binding');
+		}
 		$guard = $this->createMock(VisibilityGuard::class);
 		$guard->method('isConfigurationValid')->willReturn(true);
 		$guard->method('isVisible')->willReturn(true);
@@ -267,9 +376,19 @@ final class ProtectionDavPluginTest extends TestCase {
 		$files = $this->createMock(Node::class);
 		$files->method('getPath')->willReturn($path);
 		$files->method('getMountPoint')->willReturn($mount);
-		return new class($files) extends \OCA\DAV\Connector\Sabre\Node implements IProperties {
-			/** @param Node $files the Nextcloud node */
-			public function __construct(Node $files) { $this->node = $files; }
+		$fails = $this->nodeFails;
+		return new class($files, $fails) extends \OCA\DAV\Connector\Sabre\Node implements IProperties {
+			/** @param Node $files the Nextcloud node @param bool $fails whether getNode() throws */
+			public function __construct(Node $files, private bool $fails) { $this->node = $files; }
+			/** @return Node */
+			public function getNode(): Node {
+				if ($this->fails) {
+					throw new RuntimeException('node unreadable');
+				}
+				return $this->node;
+			}
+			/** @return int */
+			public function getLastModified(): int { return 0; }
 			/** @return string node name for Sabre tree lookup */
 			public function getName(): string { return basename($this->node->getPath()); }
 			/** @return void */

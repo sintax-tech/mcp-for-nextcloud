@@ -27,7 +27,7 @@ use OCP\Server;
 
 /**
  * Native HTTP WebDAV proof of `mcp-protection` across the real server stack (pins 34.0.4 and 35.0.1): PROPFIND answers
- * `reachable`, `excluded` and `unknown` while coexisting with native custom properties, ignores `allprop`, refuses
+ * `reachable`, `excluded` and `unknown` while coexisting with native custom properties, omits it on `allprop`, refuses
  * anonymous / cross-user / disabled-app / cookie-authenticated public share requests, and refuses PROPPATCH with 403
  * without persisting into `CustomPropertiesBackend`.
  */
@@ -63,10 +63,12 @@ final class ProtectionDavTest extends ExclusionTestCase {
 		$this->assertSame(['status' => 200, 'value' => EffectiveProtection::EXCLUDED], $parsedSecret[ProtectionDavPlugin::PROPERTY] ?? null);
 		$this->assertSame(['status' => 200, 'value' => 'kept'], $parsedSecret[self::CUSTOM_PROPERTY] ?? null);
 
+		// Native CustomPropertiesBackend does not enumerate custom properties on allprop; native props answer 200 and mcp-protection stays absent.
 		$allProps = $this->propfind($alice, $openUrl, '<?xml version="1.0"?><d:propfind xmlns:d="DAV:"><d:allprop/></d:propfind>');
 		$this->assertSame(207, $allProps['status'], $allProps['body']);
 		$parsedAll = $this->parsePropstat($allProps['body']);
-		$this->assertSame(['status' => 200, 'value' => 'kept'], $parsedAll[self::CUSTOM_PROPERTY] ?? null);
+		$this->assertSame(200, $parsedAll['{DAV:}getetag']['status'] ?? null);
+		$this->assertSame(200, $parsedAll['{DAV:}getcontentlength']['status'] ?? null);
 		$this->assertArrayNotHasKey(ProtectionDavPlugin::PROPERTY, $parsedAll);
 
 		Server::get(IConfig::class)->setAppValue('mcp', VisibilityGuard::CONFIG_KEY, '{}');
@@ -192,18 +194,28 @@ final class ProtectionDavTest extends ExclusionTestCase {
 			$this->assertSame(['status' => 200, 'value' => EffectiveProtection::REACHABLE],
 				$this->parsePropstat($own['body'])[ProtectionDavPlugin::PROPERTY] ?? null);
 
+			// Unauthenticated public share endpoint must refuse with 401 even when carrying the owner's session cookie.
+			$encodedToken = rawurlencode($token);
+			$publicNoAuth = $this->browserRequest($browser, 'PROPFIND', Http::BASE . '/public.php/dav/files/' . $encodedToken,
+				self::propAsk(false), ['Depth: 0', 'Content-Type: application/xml', 'requesttoken: ' . $csrf]);
+			$this->assertSame(401, $publicNoAuth['status'], $publicNoAuth['body']);
+
+			// Valid token-authenticated public share requests must answer 207 for the share node, with mcp-protection absent/404.
 			$tokenAuth = 'Authorization: Basic ' . base64_encode($token . ':');
+			$headers = [$tokenAuth, 'Depth: 0', 'Content-Type: application/xml', 'requesttoken: ' . $csrf];
+			$body = '<?xml version="1.0"?><d:propfind xmlns:d="DAV:" xmlns:mcp="' . ProtectionDavPlugin::NS
+				. '"><d:prop><mcp:mcp-protection/><d:getetag/></d:prop></d:propfind>';
 			foreach ([
-				[Http::BASE . '/public.php/dav/files/' . rawurlencode($token), ['Depth: 0', 'Content-Type: application/xml', 'requesttoken: ' . $csrf]],
-				[Http::BASE . '/public.php/dav/files/' . rawurlencode($token), [$tokenAuth, 'Depth: 0', 'Content-Type: application/xml', 'requesttoken: ' . $csrf]],
-				[Http::BASE . '/public.php/webdav/', [$tokenAuth, 'Depth: 0', 'Content-Type: application/xml', 'requesttoken: ' . $csrf]],
-			] as [$url, $headers]) {
-				$public = $this->browserRequest($browser, 'PROPFIND', $url, self::propAsk(false), $headers);
-				if ($public['status'] === 207) {
-					$this->assertNotSame(200, $this->parsePropstat($public['body'])[ProtectionDavPlugin::PROPERTY]['status'] ?? null, $url);
-				} else {
-					$this->assertSame(401, $public['status'], $url . ': ' . $public['body']);
-				}
+				['/public.php/dav/files/' . $encodedToken, '/public.php/dav/files/' . $encodedToken],
+				['/public.php/webdav/', '/public.php/webdav'],
+			] as [$path, $expectedHref]) {
+				$public = $this->browserRequest($browser, 'PROPFIND', Http::BASE . $path, $body, $headers);
+				$this->assertSame(207, $public['status'], $path . ': ' . $public['body']);
+				$hrefs = [];
+				$props = $this->parsePropstat($public['body'], $hrefs);
+				$this->assertSame([$expectedHref], array_map(static fn (string $href): string => rtrim($href, '/'), $hrefs), $path);
+				$this->assertSame(200, $props['{DAV:}getetag']['status'] ?? null, $path);
+				$this->assertSame(404, $props[ProtectionDavPlugin::PROPERTY]['status'] ?? 404, $path);
 			}
 		} finally {
 			unset($browser);
@@ -251,11 +263,18 @@ final class ProtectionDavTest extends ExclusionTestCase {
 			. '" xmlns:ex="' . self::CUSTOM_NS . '"><d:prop><mcp:mcp-protection/>' . $custom . '</d:prop></d:propfind>';
 	}
 
-	/** @return array<string, array{status: int, value: ?string}> */
-	private function parsePropstat(string $xml): array {
+	/**
+	 * @param list<string> $hrefs
+	 * @return array<string, array{status: int, value: ?string}>
+	 */
+	private function parsePropstat(string $xml, array &$hrefs = []): array {
 		$dom = new DOMDocument();
 		$this->assertTrue(@$dom->loadXML($xml), 'Valid DAV multistatus XML: ' . $xml);
 		$xpath = new DOMXPath($dom);
+		$hrefs = [];
+		foreach ($xpath->query('//*[local-name()="response"]/*[local-name()="href"]') ?: [] as $node) {
+			$hrefs[] = trim($node->textContent);
+		}
 		$out = [];
 		foreach ($xpath->query('//*[local-name()="propstat"]') ?: [] as $propstat) {
 			$statusText = trim((string)$xpath->evaluate('string(./*[local-name()="status"])', $propstat));

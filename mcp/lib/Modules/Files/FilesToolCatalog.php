@@ -41,6 +41,7 @@ final class FilesToolCatalog {
 		Tools\AddComment::class,
 		Tools\ListVisibleTags::class,
 		Tools\SearchByTag::class,
+		Tools\ListFavorites::class,
 	];
 	/** Static catalog only. */
 	private function __construct() {

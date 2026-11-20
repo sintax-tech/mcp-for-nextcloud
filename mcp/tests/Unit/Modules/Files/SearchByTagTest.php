@@ -17,6 +17,7 @@ use OCA\Mcp\Modules\Files\FilesCallContext;
 use OCA\Mcp\Modules\Files\Images\ImageSearchMessages;
 use OCA\Mcp\Modules\Files\Presentation\FilesMessages;
 use OCA\Mcp\Modules\Files\Presentation\TaggingMessages;
+use OCA\Mcp\Modules\Files\Reading\FavoriteSet;
 use OCA\Mcp\Modules\Files\Reading\FileEntry;
 use OCA\Mcp\Modules\Files\Searching\SearchByTagHandler;
 use OCA\Mcp\Modules\Files\Searching\TaggedCandidates;
@@ -25,6 +26,7 @@ use OCA\Mcp\Modules\Files\Searching\VisibleTagLookup;
 use OCA\Mcp\Modules\Files\Tools\SearchByTag;
 use OCA\Mcp\Platform\FileAccess\CommonMessages;
 use OCA\Mcp\Platform\FileAccess\NodeAccessInfo;
+use OCA\Mcp\Tests\Unit\Tools\Files\FakeFavorites;
 use OCP\Files\File;
 use OCP\Files\Folder;
 use OCP\Files\IRootFolder;
@@ -363,7 +365,7 @@ final class SearchByTagTest extends TestCase {
 			return $uid === 'alice' ? $user : null;
 		});
 		$handler = new SearchByTagHandler(new FilesCallContext($roots, $guard), $guard, new VisibleTagLookup($this->manager(), $guard),
-			new TaggedCandidates($users), new TagSearchCursor(new SealingCrypto()), $this->mapper(), new FileEntry($access));
+			new TaggedCandidates($users), new TagSearchCursor(new SealingCrypto()), $this->mapper(), new FileEntry($access, new FavoriteSet(new FakeFavorites())));
 		$result = (new SearchByTag($handler))->execute(ArgumentValidator::validate(SearchByTag::definition()->inputSchema, $arguments), new ToolContext('alice'));
 		return json_decode($result['content'][0]['text'], true, 512, JSON_THROW_ON_ERROR);
 	}

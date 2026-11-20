@@ -85,6 +85,7 @@ final class VisibilityContractTest extends TestCase {
 		'files_add_comment' => 'add_comment',
 		'files_list_visible_tags' => 'list_visible_tags',
 		'files_search_by_tag' => 'search_by_tag',
+		'files_list_favorites' => 'list_favorites',
 		'notes_list' => 'notes_list',
 		'notes_search' => 'notes_search',
 		'notes_read' => 'notes_read',
@@ -107,11 +108,14 @@ final class VisibilityContractTest extends TestCase {
 	/** @var array<string, \OCP\Share\IShare> what getShareById() answers, by full share id */
 	private array $sharesById = [];
 	private ?GrantPolicy $policy = null;
+	/** alice's native favorites */
+	private \OCA\Mcp\Tests\Unit\Tools\Files\FakeFavorites $favorites;
 
 	protected function setUp(): void {
 		parent::setUp();
 		$this->config = new InMemoryConfig();
 		$this->tree = new FakeTree($this, '/alice/files');
+		$this->favorites = new \OCA\Mcp\Tests\Unit\Tools\Files\FakeFavorites();
 		$this->tagAssignments = [];
 
 		$this->tagMapper = $this->createMock(ISystemTagObjectMapper::class);
@@ -213,6 +217,11 @@ final class VisibilityContractTest extends TestCase {
 			if ($name === GrantPolicy::class) {
 				// The policy every tool reads, also from inside a module (a share type): alice holds every grant.
 				$args[] = $this->policy();
+				continue;
+			}
+			if ($name === \OCP\ITagManager::class) {
+				// alice's own favorites, the hidden files among them.
+				$args[] = $this->favorites;
 				continue;
 			}
 			if ($name === IRootFolder::class) {
@@ -536,6 +545,18 @@ final class VisibilityContractTest extends TestCase {
 		$res = $registry->call('files_search_by_tag', ['tag' => 'ferias', 'folder' => '/SecretFolder'], 'alice');
 		$this->assertTrue($res['isError'] ?? false);
 		$this->assertSame(CommonMessages::notFound(), $res['content'][0]['text']);
+
+		// 10d. files_list_favorites: hidden favorites (direct, ancestral, by the folder) never come out nor count
+		$this->favorites->favorites['alice'] = [$directFileId, $ancestralFileId, $ancestorFolderId, $visibleImgId];
+		$res = $registry->call('files_list_favorites', [], 'alice');
+		$this->assertArrayNotHasKey('isError', $res);
+		$listed = json_decode($res['content'][0]['text'], true);
+		$this->assertSame(['/visible.jpg'], array_column($listed['files'], 'path'));
+		$this->assertSame([0, null, true], [$listed['offset'], $listed['next_offset'], $listed['complete']]);
+		$assertNoLeak($res['content'][0]['text']);
+		// files_list tells the favorite state of what it shows
+		$entries = json_decode($registry->call('files_list', ['path' => '/'], 'alice')['content'][0]['text'], true);
+		$this->assertSame([true], array_values(array_unique(array_column(array_filter($entries, static fn (array $e): bool => $e['path'] === '/visible.jpg'), 'favorite'))));
 
 		// 11. files_list
 		$res = $registry->call('files_list', ['path' => '/'], 'alice');

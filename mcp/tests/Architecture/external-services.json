@@ -30,5 +30,6 @@
 	"OCP\\Files\\Lock\\ILockManager",
 	"OCP\\L10N\\IFactory",
 	"OCP\\Notification\\IManager",
-	"OCP\\Security\\ICrypto"
+	"OCP\\Security\\ICrypto",
+	"OCP\\ITagManager"
 ]

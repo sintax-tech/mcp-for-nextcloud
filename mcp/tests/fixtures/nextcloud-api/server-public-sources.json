@@ -1,0 +1,36 @@
+{
+  "34": {
+    "server": "34.0.0",
+    "files": {
+      "lib/public/Security/ICrypto.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v34.0.0/lib/public/Security/ICrypto.php",
+        "sha256": "397bb7217877afaa06a7019cdb34f6895164ea457478ffc4910146f27fcbb78c"
+      },
+      "lib/public/ITagManager.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v34.0.0/lib/public/ITagManager.php",
+        "sha256": "baa7362e1d30ea9cae84f0fcf8aa9944f04dca026dede06fa2803d48e9c180e0"
+      },
+      "lib/public/ITags.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v34.0.0/lib/public/ITags.php",
+        "sha256": "b4e3305a1cafcf37e9bb7694f544cb62e24d1338a457ad4fd9d9e0ff8e0e9b65"
+      }
+    }
+  },
+  "35": {
+    "server": "35.0.0",
+    "files": {
+      "lib/public/Security/ICrypto.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v35.0.0/lib/public/Security/ICrypto.php",
+        "sha256": "49efc0a91f50a90453fdd663ef7d7ab8abd263d85db716912f7296bd1a2dea17"
+      },
+      "lib/public/ITagManager.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v35.0.0/lib/public/ITagManager.php",
+        "sha256": "baa7362e1d30ea9cae84f0fcf8aa9944f04dca026dede06fa2803d48e9c180e0"
+      },
+      "lib/public/ITags.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v35.0.0/lib/public/ITags.php",
+        "sha256": "fd00510e412b4fa965b420844d4b708a0eaecaf88f3fd7b11b7dade5484a125c"
+      }
+    }
+  }
+}

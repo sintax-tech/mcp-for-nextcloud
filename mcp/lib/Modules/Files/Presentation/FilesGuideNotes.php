@@ -22,7 +22,8 @@ final class FilesGuideNotes {
 				. 'never leave the storage Nextcloud already lets that user reach.',
 			'To find something, use files_search for full-text content search when available (or by file name), files_tree for the shape of a folder (depth '
 				. Reorganization::MAX_DEPTH . ', ' . Reorganization::MAX_ENTRIES . ' entries) and files_list for a single '
-				. 'folder. The `access` field of every entry says who owns it and what it allows.',
+				. 'folder. The `access` field of every entry says who owns it and what it allows; `favorite` says whether it '
+				. 'is one of the user\'s own favorites, and is null when Nextcloud cannot tell (never read null as false).',
 			'Reorganization is the only way files change places: a copy is capped at ' . ReorganizationLimits::NODES
 				. ' items and ' . intdiv(ReorganizationLimits::BYTES, 1024 ** 3) . ' GiB, a batch takes at most '
 				. ReorganizationLimits::BATCH_ITEMS . ' moves, and nothing overwrites the destination.',

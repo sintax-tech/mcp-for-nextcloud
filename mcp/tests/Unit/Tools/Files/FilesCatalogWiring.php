@@ -138,6 +138,8 @@ final class FilesCatalogWiring implements ContainerInterface {
 	public function get(string $id): mixed {
 		if (array_key_exists($id, $this->services)) { return $this->services[$id]; }
 		if (isset($this->cache[$id])) { return $this->cache[$id]; }
+		// The actor's native favorites: none unless a test gives its own FakeFavorites.
+		if ($id === \OCP\ITagManager::class) { return $this->cache[$id] = new FakeFavorites(); }
 		if (!$this->has($id)) { throw new \LogicException('Unexpected Files test service ' . $id); }
 		$r = new \ReflectionClass($id);
 		$args = [];
@@ -150,6 +152,6 @@ final class FilesCatalogWiring implements ContainerInterface {
 		return $this->cache[$id] = $r->newInstanceArgs($args);
 	}
 	public function has(string $id): bool {
-		return array_key_exists($id, $this->services) || (str_starts_with($id, 'OCA\\Mcp\\Modules\\Files\\') && class_exists($id) && (new \ReflectionClass($id))->isInstantiable());
+		return array_key_exists($id, $this->services) || $id === \OCP\ITagManager::class || (str_starts_with($id, 'OCA\\Mcp\\Modules\\Files\\') && class_exists($id) && (new \ReflectionClass($id))->isInstantiable());
 	}
 }

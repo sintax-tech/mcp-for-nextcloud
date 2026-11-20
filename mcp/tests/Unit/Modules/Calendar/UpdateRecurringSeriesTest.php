@@ -199,6 +199,24 @@ final class UpdateRecurringSeriesTest extends CalendarTestCase {
 	}
 
 	/**
+	 * @return void with the changed occurrence stored before the master, the plan, its warnings and the receipt still
+	 *              describe the master, the VEVENT without RECURRENCE-ID
+	 */
+	public function testMasterIsFoundWhereverItIsStored(): void {
+		$this->recurrenceGrants = ['recurrence'];
+		$ics = str_replace("\n", "\r\n", "BEGIN:VCALENDAR\nVERSION:2.0\nPRODID:-//test//EN\n" . self::OVERRIDE . "\nBEGIN:VEVENT\n" . self::MASTER . "\nEND:VEVENT\nEND:VCALENDAR\n");
+		$this->store->addObject(1, 'series.ics', $ics);
+		$arguments = $this->target(['recurrence' => ['frequency' => 'WEEKLY', 'byDay' => ['MO'], 'count' => 4]]);
+		$plan = $this->module->preview('calendar_update_event', $arguments, 'alice');
+		self::assertSame('FREQ=WEEKLY;COUNT=4;BYDAY=MO', $plan['recurrence']['rule']);
+		self::assertSame('FREQ=WEEKLY;COUNT=6;BYDAY=MO', $plan['recurrence']['previous']['rule']);
+		self::assertContains('recurrence_warning_scope', array_column($plan['warnings'], 'type'));
+		$item = self::json($this->call('calendar_update_event', $arguments));
+		self::assertSame('FREQ=WEEKLY;COUNT=4;BYDAY=MO', $item['recurrence']['rule']);
+		self::assertSame('Treino', $item['summary']);
+	}
+
+	/**
 	 * @return void a series in a Windows time zone keeps its local time across daylight saving time when only its end changes
 	 */
 	public function testWindowsZoneKeepsTheLocalTime(): void {

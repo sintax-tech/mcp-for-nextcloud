@@ -14,6 +14,8 @@ use OCA\Mcp\L10n\Translator;
 use OCA\Mcp\Mcp\Confirmation\PlanText;
 use OCA\Mcp\Modules\Calendar\Approval\PreparedCalendarWrite;
 use OCA\Mcp\Modules\Calendar\Composing\SeriesSample;
+use OCA\Mcp\Modules\Calendar\Locating\StoredEvent;
+use Sabre\VObject\Component\VCalendar;
 use Sabre\VObject\Component\VEvent;
 use Sabre\VObject\Property\ICalendar\DateTime;
 
@@ -34,7 +36,7 @@ final class RecurrencePlan {
 	 * @return array<string, mixed> the `recurrence` block, or nothing without `recurrence`
 	 */
 	public static function extend(string $name, PreparedCalendarWrite $prepared, array $arguments): array {
-		$event = $prepared->after?->VEVENT;
+		$event = self::master($prepared->after);
 		if (!self::isSeriesWrite($name, $prepared, $arguments) || !$event instanceof VEvent) {
 			return [];
 		}
@@ -120,11 +122,20 @@ final class RecurrencePlan {
 	}
 
 	/**
-	 * @param VEvent $event master VEVENT as the server stored it
-	 * @return array<string, mixed> the `recurrence` block of the receipt, or nothing for a single event
+	 * @param VCalendar $calendar calendar object as the server stored it
+	 * @return array<string, mixed> the `recurrence` block of the receipt, read from its master, or nothing for a single event
 	 */
-	public static function receipt(VEvent $event): array {
-		return isset($event->RRULE) || isset($event->RDATE) ? ['recurrence' => self::stored($event)] : [];
+	public static function receipt(VCalendar $calendar): array {
+		$event = self::master($calendar);
+		return $event !== null && (isset($event->RRULE) || isset($event->RDATE)) ? ['recurrence' => self::stored($event)] : [];
+	}
+
+	/**
+	 * @param VCalendar|null $calendar calendar object
+	 * @return VEvent|null its master, the VEVENT without RECURRENCE-ID wherever it is stored, or null
+	 */
+	public static function master(?VCalendar $calendar): ?VEvent {
+		return $calendar === null ? null : (new StoredEvent(0, '', '', $calendar))->master();
 	}
 
 	/**

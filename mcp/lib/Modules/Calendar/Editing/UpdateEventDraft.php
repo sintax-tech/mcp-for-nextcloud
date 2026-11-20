@@ -119,10 +119,12 @@ final class UpdateEventDraft implements \OCA\Mcp\Modules\Calendar\Approval\Calen
 		// made between the read and the write loses instead of being overwritten (an ETag mismatch aborts the update).
 		return new \OCA\Mcp\Modules\Calendar\Approval\PreparedCalendarWrite($calendar, null, $before, $stored->vcalendar, function () use ($calendar, $stored, $notify, $userId, $arguments, $before, $series): array {
 			$map = function ($written, $row) use ($calendar, $notify, $series): array {
-				$timing = $this->builder->timing($written->VEVENT);
-				return $this->mapper->toItem($written->VEVENT, $timing['start'], $timing['end'], $calendar, Classification::FULL)
+				// The master is the VEVENT without RECURRENCE-ID, wherever the object stores it.
+				$master = \OCA\Mcp\Modules\Calendar\Presentation\RecurrencePlan::master($written) ?? $written->VEVENT;
+				$timing = $this->builder->timing($master);
+				return $this->mapper->toItem($master, $timing['start'], $timing['end'], $calendar, Classification::FULL)
 					+ ['etag' => $row['etag'], 'scheduling' => $this->scheduling->report($notify, $written)]
-					+ ($series ? \OCA\Mcp\Modules\Calendar\Presentation\RecurrencePlan::receipt($written->VEVENT) : []);
+					+ ($series ? \OCA\Mcp\Modules\Calendar\Presentation\RecurrencePlan::receipt($written) : []);
 			};
 			if (array_key_exists('alarms', $arguments)) {
 				return \OCA\Mcp\Modules\Calendar\Writing\AlarmReceipt::dispatch($stored->vcalendar, $before->vcalendar, $this->events,

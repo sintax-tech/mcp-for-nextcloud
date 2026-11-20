@@ -38,7 +38,7 @@ final class SeriesWarnings {
 	 * @return array{warnings: list<array{type:string, message:string}>, sharedCalendars: list<array{path:string, name:string, owner?:string}>, suggestedCalendar: array{path:string, name:string}|null} the warnings of the plan
 	 */
 	public static function forWrite(PlanWarnings $warnings, string $tool, PreparedCalendarWrite $prepared, array $arguments, string $userId): array {
-		$master = $prepared->after?->VEVENT;
+		$master = RecurrencePlan::master($prepared->after);
 		if (!RecurrencePlan::isSeriesWrite($tool, $prepared, $arguments) || !$master instanceof VEvent || (!isset($master->RRULE) && !isset($master->RDATE))) {
 			return $warnings->forWrite($tool, $prepared, $arguments, $userId);
 		}

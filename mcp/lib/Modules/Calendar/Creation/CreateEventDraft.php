@@ -103,7 +103,7 @@ final class CreateEventDraft implements \OCA\Mcp\Modules\Calendar\Approval\Calen
 		return new \OCA\Mcp\Modules\Calendar\Approval\PreparedCalendarWrite($calendar, null, null, $vcalendar, function () use ($calendar, $uid, $uri, $vcalendar, $notify, $userId, $timing, $arguments): array {
 			$map = fn ($written, $row): array => $this->mapper->toItem($written->VEVENT, $timing->start, $timing->end, $calendar, Classification::FULL)
 				+ ['etag' => $row['etag'], 'scheduling' => $this->scheduling->report($notify, $written)]
-				+ \OCA\Mcp\Modules\Calendar\Presentation\RecurrencePlan::receipt($written->VEVENT);
+				+ \OCA\Mcp\Modules\Calendar\Presentation\RecurrencePlan::receipt($written);
 			if (array_key_exists('alarms', $arguments)) {
 				return \OCA\Mcp\Modules\Calendar\Writing\AlarmReceipt::dispatch($vcalendar, null, $this->events,
 					fn () => $this->dav->put($userId, $calendar->uri, $uri, $vcalendar->serialize(), $notify),

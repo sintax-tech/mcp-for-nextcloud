@@ -2372,6 +2372,7 @@ OC.L10N.register(
     "Full and moving across storages" : "Completo e movimento entre armazenamentos",
     "move across storages" : "mover entre armazenamentos",
     "Move files between storages after a confirmed plan; also needs move. The source may be removed without trash recovery; starts off" : "Mover arquivos entre armazenamentos após um plano confirmado; também exige move. A origem pode ser removida sem recuperação pela lixeira; começa desativado",
-    "move_across" : "mover entre armazenamentos"
+    "move_across" : "mover entre armazenamentos",
+    "Cross-storage moves are limited to your personal folder and Team folders. Received shares, federated shares and external storages are not supported." : "Movimentos entre armazenamentos são limitados à sua pasta pessoal e às pastas de equipe. Compartilhamentos recebidos, compartilhamentos federados e armazenamentos externos não são suportados."
     },
 "nplurals=3; plural=(n == 0 || n == 1) ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;");

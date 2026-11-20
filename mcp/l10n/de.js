@@ -2372,6 +2372,7 @@ OC.L10N.register(
     "Full and moving across storages" : "Vollzugriff und Verschieben zwischen Speichern",
     "move across storages" : "zwischen Speichern verschieben",
     "Move files between storages after a confirmed plan; also needs move. The source may be removed without trash recovery; starts off" : "Dateien nach einem bestätigten Plan zwischen Speichern verschieben; erfordert auch move. Die Quelle kann ohne Wiederherstellung aus dem Papierkorb entfernt werden; anfangs deaktiviert",
-    "move_across" : "zwischen Speichern verschieben"
+    "move_across" : "zwischen Speichern verschieben",
+    "Cross-storage moves are limited to your personal folder and Team folders. Received shares, federated shares and external storages are not supported." : "Das Verschieben zwischen Speichern ist auf deinen persönlichen Ordner und Team-Ordner beschränkt. Empfangene Freigaben, föderierte Freigaben und externe Speicher werden nicht unterstützt."
     },
 "nplurals=2; plural=(n != 1);");

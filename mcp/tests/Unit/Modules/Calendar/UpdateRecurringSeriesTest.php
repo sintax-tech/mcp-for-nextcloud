@@ -283,6 +283,35 @@ final class UpdateRecurringSeriesTest extends CalendarTestCase {
 	}
 
 	/**
+	 * @return void a new repetition of a series in a Windows zone whose local day differs from its UTC day keeps the local
+	 *              day: the yearly rule by month gets BYMONTHDAY=31 (not the UTC 30th), and excluded and extra dates are
+	 *              written on their local days; an unresolvable zone refuses the new repetition too
+	 */
+	public function testWindowsZoneKeepsLocalDaysForANewRepetition(): void {
+		$this->recurrenceGrants = ['recurrence'];
+		$tokyo = "UID:tokyo\nDTSTAMP:20260101T120000Z\nDTSTART;TZID=Tokyo Standard Time:20260131T003000\nDTEND;TZID=Tokyo Standard Time:20260131T013000\nSUMMARY:Night";
+		$this->store->addObject(1, 'tokyo.ics', self::ics($tokyo . "\nRRULE:FREQ=YEARLY;COUNT=3;BYMONTH=1,2;BYMONTHDAY=31"));
+		$this->call('calendar_update_event', ['calendar' => self::PERSONAL, 'uid' => 'tokyo', 'recurrence' => ['frequency' => 'YEARLY', 'count' => 3, 'byMonth' => [1, 2]]]);
+		$written = Reader::read($this->dav->calls[0][1][3]);
+		self::assertSame('FREQ=YEARLY;COUNT=3;BYMONTH=1,2;BYMONTHDAY=31', (string)$written->VEVENT->RRULE);
+		self::assertSame(['2026-01-30T15:30:00+00:00', '2027-01-30T15:30:00+00:00', '2028-01-30T15:30:00+00:00'], $this->starts($written));
+		$this->dav->calls = [];
+		$this->store->addObject(1, 'tokyo.ics', self::ics($tokyo . "\nRRULE:FREQ=WEEKLY;COUNT=2"));
+		$this->call('calendar_update_event', ['calendar' => self::PERSONAL, 'uid' => 'tokyo', 'recurrence' => ['frequency' => 'WEEKLY', 'count' => 3, 'exceptDates' => ['2026-02-07T00:30:00+09:00']]]);
+		$event = Reader::read($this->dav->calls[0][1][3])->VEVENT;
+		self::assertSame(['Asia/Tokyo', '20260207T003000'], [(string)$event->EXDATE['TZID'], $event->EXDATE->getValue()]);
+		$this->dav->calls = [];
+		$this->store->addObject(1, 'tokyo.ics', self::ics($tokyo . "\nRRULE:FREQ=WEEKLY;COUNT=2"));
+		$this->call('calendar_update_event', ['calendar' => self::PERSONAL, 'uid' => 'tokyo', 'recurrence' => ['dates' => ['2026-02-14T00:30:00+09:00']]]);
+		$event = Reader::read($this->dav->calls[0][1][3])->VEVENT;
+		self::assertSame(['Asia/Tokyo', '20260214T003000'], [(string)$event->RDATE['TZID'], $event->RDATE->getValue()]);
+		$this->dav->calls = [];
+		$this->store->addObject(1, 'custom.ics', self::ics("UID:custom\nDTSTAMP:20260101T120000Z\nDTSTART;TZID=Custom/Unknown:20260316T090000\nDTEND;TZID=Custom/Unknown:20260316T100000\nSUMMARY:Call"));
+		self::assertToolError($this->call('calendar_update_event', ['calendar' => self::PERSONAL, 'uid' => 'custom', 'recurrence' => ['frequency' => 'DAILY', 'count' => 2]]), RecurrenceMessages::seriesZoneUnknown('Custom/Unknown'));
+		$this->assertNoWrites();
+	}
+
+	/**
 	 * @return void a zone Sabre cannot resolve refuses a date change before any write, while a text change still works
 	 */
 	public function testUnknownZoneRefusesADateChange(): void {

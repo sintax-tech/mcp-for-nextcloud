@@ -134,7 +134,12 @@ final class SeriesEdit {
 	public function apply(array $arguments, StoredEvent $before, VEvent $master, bool $startsMove): void {
 		$current = $this->builder->timing($master);
 		$allDay = $current['allDay'];
-		$timing = new EventTiming($current['start'], $current['end'], $allDay, $current['timeZone']);
+		if (!array_key_exists('recurrence', $arguments) && !$startsMove) {
+			return;
+		}
+		// A start in a zone the builder cannot read (a Windows alias) keeps its local days through Sabre's resolution.
+		$zone = $current['timeZone'] ?? ($allDay ? null : $this->zone($before));
+		$timing = new EventTiming($current['start'], $current['end'], $allDay, $zone);
 		if (array_key_exists('recurrence', $arguments)) {
 			$recurrence = (array)$arguments['recurrence'];
 			if (!array_key_exists('exceptDates', $recurrence)) {
@@ -143,12 +148,10 @@ final class SeriesEdit {
 			}
 			$rule = $this->input->parse($recurrence, $timing);
 			$this->writer->apply($master, $rule, $timing);
-		} elseif ($startsMove) {
+		} else {
 			// Validation only: the stored RRULE, RDATE and EXDATE stay exactly as they are.
 			$stored = $this->repetition->read($master, $allDay) ?? throw CalendarException::conflict(RecurrenceMessages::unreadableRepetition());
 			$rule = $this->input->parse($stored, $timing);
-		} else {
-			return;
 		}
 		$uid = (string)$master->UID;
 		$plain = new VCalendar(['PRODID' => EventBuilder::PRODID]);

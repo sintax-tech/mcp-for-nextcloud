@@ -57,7 +57,9 @@ final class FavoriteWriteTest extends IntegrationTestCase {
 		}
 		$policy = Server::get(GrantPolicy::class);
 		$policy->setGlobalEnabled(true); $policy->setEligible($alice->getUID(), true); $policy->setConnected($alice->getUID(), true);
-		$policy->setGrant($alice->getUID(), 'files', 'read', true);
+		foreach (['read', 'edit', 'create', 'move', 'restore', 'share', 'link', 'delete', 'tags', 'comments', 'move_across'] as $operation) {
+			$policy->setGrant($alice->getUID(), 'files', $operation, true);
+		}
 		$roots = Server::get(IRootFolder::class);
 		$home = $roots->getUserFolder($alice->getUID());
 		$suffix = bin2hex(random_bytes(4));

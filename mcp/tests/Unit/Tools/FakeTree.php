@@ -65,6 +65,8 @@ final class FakeTree {
 	 * @var (\Closure(string): void)|null
 	 */
 	public ?\Closure $beforeGet = null;
+	/** @var (\Closure(string,string): void)|null Runs before native owner/storage metadata reads. */
+	public ?\Closure $beforeMetadata = null;
 	public bool $failBackupWrite = false;
 	/** What putContent() of a backup copy throws, as files_lock refusing a write in a locked backup folder. */
 	public ?\Throwable $backupWriteFailure = null;
@@ -160,10 +162,16 @@ final class FakeTree {
 		$mock->method('isReadable')->willReturnCallback(fn () => $this->nodes[$path]['readable']);
 		$mock->method('isUpdateable')->willReturnCallback(fn () => $this->nodes[$path]['updateable']);
 		$mock->method('isDeletable')->willReturnCallback(fn () => $this->nodes[$path]['deletable']);
-		$mock->method('getStorage')->willReturnCallback(fn () => $this->storage($path));
+		$mock->method('getStorage')->willReturnCallback(function () use ($path) {
+			($this->beforeMetadata)?->__invoke($path, 'getStorage');
+			return $this->storage($path);
+		});
 		$mock->method('getInternalPath')->willReturn(ltrim($path, '/'));
 		$mock->method('getMountPoint')->willReturnCallback(fn () => $this->mount($path));
-		$mock->method('getOwner')->willReturnCallback(fn () => $this->owner($path));
+		$mock->method('getOwner')->willReturnCallback(function () use ($path) {
+			($this->beforeMetadata)?->__invoke($path, 'getOwner');
+			return $this->owner($path);
+		});
 		$mock->method('getPermissions')->willReturnCallback(fn () => $this->nodes[$path]['permissions'] ?? \OCP\Constants::PERMISSION_ALL);
 		$mock->method('isShareable')->willReturnCallback(fn () => $this->nodes[$path]['shareable'] ?? true);
 		$mock->method('isShared')->willReturnCallback(fn () => ($this->nodes[$path]['scope'] ?? 'personal') === 'shared');

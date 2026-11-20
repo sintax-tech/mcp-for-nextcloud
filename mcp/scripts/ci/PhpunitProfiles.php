@@ -102,6 +102,9 @@ final class PhpunitProfiles {
 			$command = [PHP_BINARY, '-d', 'post_max_size=' . $limit, '-d', 'upload_max_filesize=' . $limit, $app . '/vendor/bin/phpunit',
 				'-c', $work . '/phpunit.xml', '--do-not-cache-result'];
 		}
+		if ($profile === 'dev' && !function_exists('pcntl_alarm')) {
+			fwrite(STDERR, "Warning: pcntl is unavailable; dev test timeouts are disabled.\n");
+		}
 		return self::execute([...$command, '--filter', $filter,
 			'--log-junit', $work . '/' . $profile . '.xml'], $environment);
 	}

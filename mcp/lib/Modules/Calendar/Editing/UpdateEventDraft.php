@@ -103,7 +103,7 @@ final class UpdateEventDraft implements \OCA\Mcp\Modules\Calendar\Approval\Calen
 		$master = $stored->master() ?? throw CalendarException::notFound();
 		$series = $this->series->admit($arguments, $userId, $before, $timingChanges !== [], $guestChanges, fn (): bool => $this->isOrganizer($master, $userId));
 		if ($timingChanges !== []) {
-			$this->builder->setTiming($master, $this->mergeTiming($master, $timingChanges));
+			$this->builder->setTiming($master, $this->mergeTiming($master, $timingChanges, $series ? $this->series->zone($before) : null));
 		}
 		$this->builder->setText($master, $textChanges);
 		if ($guestChanges) {
@@ -178,10 +178,11 @@ final class UpdateEventDraft implements \OCA\Mcp\Modules\Calendar\Approval\Calen
 	/**
 	 * @param VEvent $master event being changed
 	 * @param array{start?: string, end?: string, allDay?: bool, timeZone?: string} $changes requested timing changes
+	 * @param \DateTimeZone|null $storedZone zone of a series start the builder cannot read itself, resolved by {@see SeriesEdit::zone()}
 	 * @return EventTiming merged timing
 	 * @throws CalendarArgumentException when all-day changes without both dates, or a value is invalid
 	 */
-	private function mergeTiming(VEvent $master, array $changes): EventTiming {
+	private function mergeTiming(VEvent $master, array $changes, ?\DateTimeZone $storedZone = null): EventTiming {
 		$current = $this->builder->timing($master);
 		$allDay = $changes['allDay'] ?? $current['allDay'];
 		if ($allDay !== $current['allDay'] && (!isset($changes['start']) || !isset($changes['end']))) {
@@ -190,7 +191,7 @@ final class UpdateEventDraft implements \OCA\Mcp\Modules\Calendar\Approval\Calen
 		$parse = fn (string $value, string $label) => $allDay ? $this->dates->day($value, $label) : $this->dates->parse($value, $label);
 		$start = isset($changes['start']) ? $parse($changes['start'], 'start') : $current['start'];
 		$end = isset($changes['end']) ? $parse($changes['end'], 'end') : $current['end'];
-		$zone = $allDay ? null : (isset($changes['timeZone']) ? $this->dates->timeZone($changes['timeZone']) : $current['timeZone']);
+		$zone = $allDay ? null : (isset($changes['timeZone']) ? $this->dates->timeZone($changes['timeZone']) : ($current['timeZone'] ?? $storedZone));
 		return new EventTiming($start, $end, $allDay, $zone);
 	}
 }

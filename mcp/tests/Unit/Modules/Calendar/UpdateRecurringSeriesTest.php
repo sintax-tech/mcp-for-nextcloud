@@ -199,12 +199,37 @@ final class UpdateRecurringSeriesTest extends CalendarTestCase {
 	}
 
 	/**
+	 * @return void a series in a Windows time zone keeps its local time across daylight saving time when only its end changes
+	 */
+	public function testWindowsZoneKeepsTheLocalTime(): void {
+		$this->recurrenceGrants = ['recurrence'];
+		$this->store->addObject(1, 'windows.ics', self::ics("UID:windows\nDTSTAMP:20260101T120000Z\nDTSTART;TZID=W. Europe Standard Time:20260316T090000\nDTEND;TZID=W. Europe Standard Time:20260316T100000\nSUMMARY:Call\nRRULE:FREQ=WEEKLY;COUNT=4"));
+		$this->call('calendar_update_event', ['calendar' => self::PERSONAL, 'uid' => 'windows', 'end' => '2026-03-16T10:30:00+01:00']);
+		$written = Reader::read($this->dav->calls[0][1][3]);
+		self::assertSame('Europe/Berlin', (string)$written->VEVENT->DTSTART['TZID']);
+		self::assertSame('20260316T090000', $written->VEVENT->DTSTART->getValue());
+		self::assertSame(['2026-03-16T08:00:00+00:00', '2026-03-23T08:00:00+00:00', '2026-03-30T07:00:00+00:00', '2026-04-06T07:00:00+00:00'], $this->starts($written));
+	}
+
+	/**
+	 * @return void a zone Sabre cannot resolve refuses a date change before any write, while a text change still works
+	 */
+	public function testUnknownZoneRefusesADateChange(): void {
+		$this->recurrenceGrants = ['recurrence'];
+		$this->store->addObject(1, 'custom.ics', self::ics("UID:custom\nDTSTAMP:20260101T120000Z\nDTSTART;TZID=Custom/Unknown:20260316T090000\nDTEND;TZID=Custom/Unknown:20260316T100000\nSUMMARY:Call\nRRULE:FREQ=WEEKLY;COUNT=4"));
+		self::assertToolError($this->call('calendar_update_event', ['calendar' => self::PERSONAL, 'uid' => 'custom', 'end' => '2026-03-16T10:30:00Z']), RecurrenceMessages::seriesZoneUnknown('Custom/Unknown'));
+		$this->assertNoWrites();
+		self::json($this->call('calendar_update_event', ['calendar' => self::PERSONAL, 'uid' => 'custom', 'summary' => 'Renamed']));
+		self::assertSame('Custom/Unknown', (string)Reader::read($this->dav->calls[0][1][3])->VEVENT->DTSTART['TZID']);
+	}
+
+	/**
 	 * @param \Sabre\VObject\Component\VCalendar $calendar series object
 	 * @return list<string> occurrence starts in UTC as the listing expands them
 	 */
 	private function starts(\Sabre\VObject\Component\VCalendar $calendar): array {
 		$occurrences = (new \OCA\Mcp\Modules\Calendar\Locating\EventExpander())->occurrences($calendar, new \DateTimeImmutable('2026-01-01T00:00:00Z'), new \DateTimeImmutable('2030-01-01T00:00:00Z'));
-		return array_map(static fn (array $o): string => $o['start']->format(DATE_ATOM), $occurrences);
+		return array_map(static fn (array $o): string => $o['start']->setTimezone(new \DateTimeZone('UTC'))->format(DATE_ATOM), $occurrences);
 	}
 
 	/**

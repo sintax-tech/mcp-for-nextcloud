@@ -26,6 +26,7 @@ use OCA\Mcp\Modules\Calendar\Presentation\CalendarSchema;
 use OCA\Mcp\Modules\Calendar\Presentation\RecurrenceMessages;
 use Sabre\VObject\Component\VCalendar;
 use Sabre\VObject\Component\VEvent;
+use Sabre\VObject\TimeZoneUtil;
 
 /**
  * A change of a whole recurring series in calendar_update_event: its dates, its repetition or its guests, or a single
@@ -88,6 +89,32 @@ final class SeriesEdit {
 			throw CalendarException::blocked(CalendarMessages::notOrganizer());
 		}
 		return true;
+	}
+
+	/**
+	 * The zone the dates of a series are written in when they change: the TZID of its start, resolved as Sabre resolves
+	 * it (IANA names, Windows aliases and the VTIMEZONE of the object), so local times and daylight saving time stay
+	 * where they were. A TZID Sabre cannot resolve with certainty refuses the change instead of falling back to UTC.
+	 *
+	 * @param StoredEvent $stored event as stored, before any change
+	 * @return DateTimeZone|null the zone, or null when the start has no TZID or is a day
+	 * @throws CalendarException when the TZID cannot be resolved to an IANA zone
+	 */
+	public function zone(StoredEvent $stored): ?DateTimeZone {
+		$master = $stored->master() ?? throw CalendarException::notFound();
+		if (!$master->DTSTART->hasTime() || !isset($master->DTSTART['TZID'])) {
+			return null;
+		}
+		$tzid = (string)$master->DTSTART['TZID'];
+		try {
+			$zone = TimeZoneUtil::getTimeZone($tzid, $stored->vcalendar, true);
+		} catch (\Throwable) {
+			$zone = null;
+		}
+		if ($zone === null || !in_array($zone->getName(), DateTimeZone::listIdentifiers(DateTimeZone::ALL_WITH_BC), true)) {
+			throw CalendarException::conflict(RecurrenceMessages::seriesZoneUnknown($tzid));
+		}
+		return $zone;
 	}
 
 	/**

@@ -166,6 +166,14 @@ final class RecurrenceMessages {
 		return Translator::t('The repetition of this series uses parts this app cannot write back unchanged, so its dates cannot be changed here; give the full repetition again or use the Calendar app.');
 	}
 
+	/**
+	 * @param string $tzid time zone identifier of the series start
+	 * @return string refusal of a date change of a series whose zone cannot be resolved
+	 */
+	public static function seriesZoneUnknown(string $tzid): string {
+		return Translator::t('The time zone of this series (%s) is not one Nextcloud can resolve, so its dates cannot be changed here without moving its local times; use the Calendar app.', [$tzid]);
+	}
+
 	/** @return string refusal of a change that would leave a changed occurrence off the series */
 	public static function changedOccurrencesOff(): string {
 		return Translator::t('Some changed occurrences of this series would no longer fall on its new dates; move or remove them first, or keep the dates.');

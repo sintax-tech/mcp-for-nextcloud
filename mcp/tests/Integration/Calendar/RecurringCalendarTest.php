@@ -50,6 +50,16 @@ final class RecurringCalendarTest extends IntegrationTestCase {
 		(new RecurringCalendarPatterns($this->scene))->testEndlessSeriesPlanIsBoundedAndHasNoWrite();
 	}
 
+	/** @return void Preserves the published 366-day public window and the production expander's refusal above 500 occurrences. */
+	public function testPublishedWindowAndOccurrenceLimitsAreHonest(): void {
+		(new RecurringCalendarLimits($this->scene))->testPublishedWindowAndOccurrenceLimitsAreHonest();
+	}
+
+	/** @return void Independently reads the inclusive last occurrence of COUNT 3500 through a bounded native CalDAV REPORT. */
+	public function testCount3500LastOccurrenceIsReadThroughNativeReport(): void {
+		(new RecurringCalendarLimits($this->scene))->testCount3500LastOccurrenceIsReadThroughNativeReport();
+	}
+
 	/** @param bool $allDay DATE or TZID DATE-TIME. @return void Preserves the raw external override and clears EXDATE explicitly. */
 	#[DataProviderExternal(RecurringCalendarImports::class, 'types')]
 	public function testOverrideBeforeMasterStaysByteForByte(bool $allDay): void {

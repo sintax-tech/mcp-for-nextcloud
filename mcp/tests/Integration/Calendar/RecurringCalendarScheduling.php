@@ -55,13 +55,15 @@ final class RecurringCalendarScheduling extends Assert {
 		$inboxBefore = $scene->objects($home . 'inbox/', $dav);
 		$personalBefore = $scene->objects($home . 'personal/', $dav);
 		$args = ['calendar' => $scene->calendar, 'summary' => 'Native recurring invitation',
-			'start' => '2027-06-01T09:00:00Z', 'end' => '2027-06-01T10:00:00Z', 'timeZone' => 'UTC',
+			'start' => '2037-06-01T09:00:00Z', 'end' => '2037-06-01T10:00:00Z', 'timeZone' => 'UTC',
 			'attendees' => [$guest], 'send_invitations' => $notify,
 			'recurrence' => ['frequency' => 'DAILY', 'count' => 4], 'alarms' => [['minutesBefore' => 15]]];
 		$plan = $scene->client->tool('calendar_create_event', $args);
 		self::assertTrue($plan->ok(), $plan->describe());
 		self::assertSame($notify, $plan->structured()['scheduling']['requested']);
 		self::assertSame($imip, $plan->structured()['scheduling']['imipEnabled']);
+		self::assertSame('Invitations are handed to the CalDAV scheduling of this server; receipt of external email is not proved.',
+			$plan->structured()['scheduling']['proofScope']);
 		self::assertSame([], $scene->objects($scene->calendar));
 		self::assertSame($inboxBefore, $scene->objects($home . 'inbox/', $dav));
 		self::assertSame($personalBefore, $scene->objects($home . 'personal/', $dav));
@@ -81,7 +83,34 @@ final class RecurringCalendarScheduling extends Assert {
 			self::assertSame($inboxBefore, $inboxAfter);
 			self::assertSame($personalBefore, $personalAfter);
 		}
-		$update = ['calendar' => $scene->calendar, 'uid' => $uid, 'etag' => $item['etag'], 'end' => '2027-06-01T10:30:00Z',
+		if ($imip && $notify) {
+			// Only the reminder changes. NC34's TipBroker calls it significant; NC35's does not. Neither branch
+			// suppresses the local REQUEST, but NC35's IMipPlugin retains the prior local-delivery status.
+			$major = (string)getenv('MCP_IT_NC');
+			self::assertContains($major, ['34', '35']);
+			$alarmArgs = ['calendar' => $scene->calendar, 'uid' => $uid, 'etag' => $item['etag'],
+				'alarms' => [['minutesBefore' => 30]], 'send_invitations' => true];
+			$alarmPlan = $scene->client->tool('calendar_update_event', $alarmArgs);
+			self::assertTrue($alarmPlan->ok(), $alarmPlan->describe());
+			self::assertStringContainsString('Sending and delivery are not guaranteed.', $alarmPlan->structured()['scheduling']['message']);
+			self::assertSame($read['body'], $scene->get($uid)['body']);
+			self::assertSame($inboxAfter, $scene->objects($home . 'inbox/', $dav));
+			self::assertSame($personalAfter, $scene->objects($home . 'personal/', $dav));
+			$alarmReply = $scene->client->write('calendar_update_event', $alarmArgs);
+			self::assertTrue($alarmReply->ok(), $alarmReply->describe());
+			$item = $alarmReply->json();
+			$read = $scene->get($uid);
+			$alarmMaster = RecurringCalendarScene::master($read['calendar']);
+			self::assertSame('-PT30M', (string)$alarmMaster->VALARM->TRIGGER);
+			$this->assertSchedulingReceipt($item, $alarmMaster, true, true, $major === '34');
+			self::assertSame('invitation delivered to Nextcloud scheduling', $item['scheduling']['message']);
+			$inboxAlarm = $scene->objects($home . 'inbox/', $dav);
+			$personalAlarm = $scene->objects($home . 'personal/', $dav);
+			$this->assertRequestAndGuestCopy($scene, $uid, $alarmMaster, $inboxAfter, $inboxAlarm, $personalAlarm);
+			$inboxAfter = $inboxAlarm;
+			$personalAfter = $personalAlarm;
+		}
+		$update = ['calendar' => $scene->calendar, 'uid' => $uid, 'etag' => $item['etag'], 'end' => '2037-06-01T10:30:00Z',
 			'recurrence' => ['frequency' => 'DAILY', 'count' => 5], 'send_invitations' => $notify];
 		$plan = $scene->client->tool('calendar_update_event', $update);
 		self::assertTrue($plan->ok(), $plan->describe());
@@ -105,7 +134,7 @@ final class RecurringCalendarScheduling extends Assert {
 		// A suppressed edit of a previously scheduled object must not attribute its old status to a new delivery.
 		if ($notify) {
 			$suppressed = $scene->client->write('calendar_update_event', ['calendar' => $scene->calendar, 'uid' => $uid,
-				'end' => '2027-06-01T11:00:00Z', 'send_invitations' => false]);
+				'end' => '2037-06-01T11:00:00Z', 'send_invitations' => false]);
 			self::assertTrue($suppressed->ok(), $suppressed->describe());
 			self::assertNull($suppressed->json()['scheduling']['participants'][0]['scheduleStatus']);
 			self::assertSame($inboxFinal, $scene->objects($home . 'inbox/', $dav));
@@ -118,9 +147,10 @@ final class RecurringCalendarScheduling extends Assert {
 	 * @param VEvent $master Independent owner GET after native plugin rewriting.
 	 * @param bool $imip Configured email switch, which is not a delivery claim.
 	 * @param bool $notify Caller's scheduling opt-in.
+	 * @param bool $significant Whether this change is significant according to this pinned server's TipBroker.
 	 * @return void The receipt reports precisely the stored scheduler parameter, never a proposal or prior delivery.
 	 */
-	private function assertSchedulingReceipt(array $item, VEvent $master, bool $imip, bool $notify): void {
+	private function assertSchedulingReceipt(array $item, VEvent $master, bool $imip, bool $notify, bool $significant = true): void {
 		self::assertSame($notify, $item['scheduling']['requested']);
 		self::assertSame($imip, $item['scheduling']['imipEnabled']);
 		self::assertCount(1, $item['scheduling']['participants']);
@@ -129,11 +159,11 @@ final class RecurringCalendarScheduling extends Assert {
 		self::assertSame($status, $item['scheduling']['participants'][0]['scheduleStatus']);
 		if ($notify) {
 			// Nextcloud's IMipPlugin runs at 120, after local delivery at 100, and can replace its 1.2 status.
-			// These two significant writes reach its mail attempt: success reports 1.1, a failed attempt reports 5.0.
+			// Significant writes reach its mail attempt: success reports 1.1, a failed attempt reports 5.0.
 			// Local delivery is independently proved by the inbox REQUEST and recipient copy, never by this code alone.
 			$code = explode(';', $status, 2)[0];
-			$imip ? self::assertContains($code, ['1.1', '5.0'], 'The native IMipPlugin must overwrite local delivery status')
-				: self::assertSame('1.2', $code, 'With IMip disabled the local delivery status remains');
+			$imip && $significant ? self::assertContains($code, ['1.1', '5.0'], 'The native IMipPlugin must overwrite local delivery status')
+				: self::assertSame('1.2', $code, 'With IMip disabled or the change insignificant, local delivery status remains');
 		}
 	}
 

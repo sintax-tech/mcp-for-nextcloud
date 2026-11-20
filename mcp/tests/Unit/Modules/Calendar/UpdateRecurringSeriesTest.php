@@ -129,6 +129,23 @@ final class UpdateRecurringSeriesTest extends CalendarTestCase {
 	}
 
 	/**
+	 * @return void a series nobody is invited to, organized on paper by somebody else, takes guests from the actor, who
+	 *              becomes its organizer; one whose changed occurrence invites somebody stays the organizer's
+	 */
+	public function testGuestsOfAnUninvitedSeriesFollowTheSeriesAdmission(): void {
+		$this->recurrenceGrants = ['recurrence'];
+		$this->store('', "\nORGANIZER:mailto:bob@example.invalid");
+		$this->call('calendar_update_event', $this->target(['attendees' => ['carla']]));
+		$master = $this->written();
+		self::assertSame('mailto:carla@example.invalid', (string)$master->ATTENDEE);
+		self::assertSame('mailto:alice@example.invalid', (string)$master->ORGANIZER);
+		$this->dav->calls = [];
+		$this->store(str_replace("SUMMARY:Treino (moved)", "SUMMARY:Treino (moved)\nORGANIZER:mailto:bob@example.invalid\nATTENDEE:mailto:dave@example.invalid", self::OVERRIDE), "\nORGANIZER:mailto:bob@example.invalid");
+		self::assertToolError($this->call('calendar_update_event', $this->target(['attendees' => ['carla']])), CalendarMessages::notOrganizer());
+		$this->assertNoWrites();
+	}
+
+	/**
 	 * @return void a series cannot switch to all-day, and a repetition this app cannot write back keeps its dates
 	 */
 	public function testAmbiguousChangesAreRefused(): void {

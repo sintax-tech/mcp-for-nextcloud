@@ -107,7 +107,7 @@ final class UpdateEventDraft implements \OCA\Mcp\Modules\Calendar\Approval\Calen
 		}
 		$this->builder->setText($master, $textChanges);
 		if ($guestChanges) {
-			$this->replaceGuests($master, $arguments['attendees'] ?? [], $userId);
+			$this->replaceGuests($master, $arguments['attendees'] ?? [], $userId, $series);
 		}
 		if ($series) {
 			$this->series->apply($arguments, $before, $master, array_intersect_key($timingChanges, ['start' => true, 'timeZone' => true, 'allDay' => true]) !== []);
@@ -142,18 +142,20 @@ final class UpdateEventDraft implements \OCA\Mcp\Modules\Calendar\Approval\Calen
 	}
 
 	/**
-	 * Replaces the guest list of somebody else's event only when the caller may; a series reaches here only once
-	 * {@see SeriesEdit::admit()} admitted it.
+	 * Replaces the guest list of somebody else's event only when the caller may. A series change reaches here already
+	 * admitted by {@see SeriesEdit::admit()}, which requires the organizer only when somebody is invited on the master or
+	 * on a changed occurrence; any other event keeps the published organizer check.
 	 *
 	 * @param VEvent $master event being changed
 	 * @param list<string> $uids internal account ids sent by the caller; an empty list removes every guest
 	 * @param string $userId acting user
+	 * @param bool $admitted whether the series change admission already decided who may change it
 	 * @return void the event is changed in place
 	 * @throws CalendarArgumentException when a UID cannot be invited
 	 * @throws CalendarException when the guest list may not be changed here
 	 */
-	private function replaceGuests(VEvent $master, array $uids, string $userId): void {
-		if (!$this->isOrganizer($master, $userId)) {
+	private function replaceGuests(VEvent $master, array $uids, string $userId, bool $admitted): void {
+		if (!$admitted && !$this->isOrganizer($master, $userId)) {
 			throw CalendarException::blocked(CalendarMessages::notOrganizer());
 		}
 		if ($uids === []) {

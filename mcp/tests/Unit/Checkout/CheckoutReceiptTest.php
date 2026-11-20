@@ -33,12 +33,13 @@ final class CheckoutReceiptTest extends FilesToolsTestCase {
 
 	/** @return iterable<string,array{bool,string,bool}> Create or replace, failing metadata accessor, NotFound control. */
 	public static function failures(): iterable {
-		foreach ([false] as $create) {
+		foreach ([false, true] as $create) {
 			foreach (['getOwner', 'getStorage'] as $method) {
 				foreach ([false, true] as $missing) {
 					yield sprintf('%s %s missing=%s', $create ? 'create' : 'replace', $method, $missing ? 'yes' : 'no') => [$create, $method, $missing];
 				}
 			}
+			yield ($create ? 'create' : 'replace') . ' JSON encoding' => [$create, 'json', false];
 		}
 	}
 
@@ -56,6 +57,13 @@ final class CheckoutReceiptTest extends FilesToolsTestCase {
 		$kind = $create ? CheckoutToken::KIND_CREATE : CheckoutToken::KIND_UPLOAD;
 		$token = ($create ? 'ncmcp_co_c_' : 'ncmcp_co_u_') . str_repeat('A', 43);
 		$this->user->method('isEnabled')->willReturn(true);
+		if ($method === 'json') {
+			$this->tree->afterWrite = function (string $path) use ($absolute): void {
+				if ($path === $absolute) {
+					$this->tree->ownerName = "\xFF";
+				}
+			};
+		}
 		$this->tree->beforeMetadata = function (string $node, string $accessor) use ($absolute, $method, $missing): void {
 			if ($node === $absolute && $accessor === $method && ($this->tree->nodes[$node]['content'] ?? '') === 'after') {
 				throw $missing ? new NotFoundException('private receipt data', 17) : new RuntimeException('private receipt data', 17);
@@ -114,7 +122,9 @@ final class CheckoutReceiptTest extends FilesToolsTestCase {
 			self::assertStringNotContainsString('MCP backups', $message);
 		}
 		self::assertStringNotContainsString('private receipt data', $message);
-		self::assertSame($missing ? [] : [['app' => 'mcp', 'exception_class' => RuntimeException::class, 'exception_code' => 17]], $errors);
+		self::assertSame($missing ? [] : [['app' => 'mcp',
+			'exception_class' => $method === 'json' ? \JsonException::class : RuntimeException::class,
+			'exception_code' => $method === 'json' ? JSON_ERROR_UTF8 : 17]], $errors);
 		self::assertSame(1, count(array_keys($this->tree->ops, 'write ' . $absolute, true)));
 		self::assertStringNotContainsString('delete', implode(' ', $this->tree->ops));
 		self::assertSame(410, $upload()->getStatus());

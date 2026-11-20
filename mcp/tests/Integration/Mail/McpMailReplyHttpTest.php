@@ -11,6 +11,7 @@ use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Mcp\Confirmation\PlanState;
 use OCA\Mcp\Modules\Mail\Presentation\MailReplyMessages;
 use OCA\Mcp\Tests\Integration\Exclusion\ExclusionTestCase;
+use OCA\Mcp\Tests\Integration\Support\ToolReply;
 use OCP\Server;
 use PHPUnit\Framework\Attributes\Group;
 
@@ -149,10 +150,10 @@ final class McpMailReplyHttpTest extends ExclusionTestCase {
 			$policy->setGrant(self::ALICE, 'mail', 'messages', true);
 			$policy->setGrant(self::ALICE, 'mail', 'reply', false);
 			$withoutReply = $client->tool(self::TOOL, $args);
-			$this->assertFalse($withoutReply->ok());
+			$this->assertUnknownTool($withoutReply);
 			$policy->setGrant(self::ALICE, 'mail', 'send', true);
 			$this->assertNotContains(self::TOOL, array_column($this->toolsList($kind), 'name'));
-			$this->assertSame($withoutReply->fingerprint(), $client->tool(self::TOOL, $args)->fingerprint(), 'send alone still has the no-reply-grant refusal');
+			$this->assertUnknownTool($client->tool(self::TOOL, $args));
 			foreach (['reply', 'messages'] as $revoked) {
 				$policy->setGrant(self::ALICE, 'mail', 'reply', true);
 				$policy->setGrant(self::ALICE, 'mail', 'messages', true);
@@ -164,7 +165,7 @@ final class McpMailReplyHttpTest extends ExclusionTestCase {
 					$before = [$imap->state(), $this->cacheHash($fixture['accountId']), $this->select('mail_local_messages', 'account_id', $fixture['accountId'], 'id'), count($this->sinkSessions())];
 					$refused = $client->tool(self::TOOL, $args + ['confirm' => true, PlanState::ARGUMENT => $plan->structured()[PlanState::ARGUMENT]]);
 					if ($revoked === 'reply') {
-						$this->assertSame($withoutReply->fingerprint(), $refused->fingerprint(), "$kind: reply revoked");
+						$this->assertUnknownTool($refused);
 					} else {
 						$this->assertSame(200, $refused->status);
 						$this->assertSame(['content' => [['type' => 'text', 'text' => MailReplyMessages::needsMessages()]], 'isError' => true], $refused->result(), "$kind: messages revoked");
@@ -176,6 +177,17 @@ final class McpMailReplyHttpTest extends ExclusionTestCase {
 				}
 			}
 		}
+	}
+
+	/**
+	 * @param ToolReply $reply call without the reply grant, including send-only and a revoked confirmation
+	 * @return void require the specific hidden-tool refusal rather than treating every JSON-RPC error as equivalent
+	 */
+	private function assertUnknownTool(ToolReply $reply): void {
+		$this->assertSame(200, $reply->status, $reply->describe());
+		$this->assertSame(-32602, $reply->body['error']['code'] ?? null);
+		$this->assertSame('Unknown tool', $reply->body['error']['message'] ?? null);
+		$this->assertSame('unknown tool; use one listed by tools/list', $reply->body['error']['data']['rule'] ?? null);
 	}
 
 	/**

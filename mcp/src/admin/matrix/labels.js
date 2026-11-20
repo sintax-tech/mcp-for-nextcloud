@@ -64,7 +64,6 @@
 				draft: t('mcp', 'draft'),
 				send: t('mcp', 'send'),
 				save: t('mcp', 'save attachment'),
-				favorites: t('mcp', 'favorites'),
 			}
 		}
 

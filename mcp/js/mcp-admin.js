@@ -1063,6 +1063,7 @@
 			"labels": t('mcp', 'manage board labels'),
 			"tags": t('mcp', 'manage tags'),
 			"comments": t('mcp', 'add comments'),
+			"favorites": t('mcp', 'favorites'),
 			"prepare": t('mcp', 'prepare meetings'),
 			"meeting": t('mcp', 'create meetings'),
 			"mailtask": t('mcp', 'create tasks from email')
@@ -1390,7 +1391,6 @@
 				draft: t('mcp', 'draft'),
 				send: t('mcp', 'send'),
 				save: t('mcp', 'save attachment'),
-				favorites: t('mcp', 'favorites'),
 			}
 		}
 

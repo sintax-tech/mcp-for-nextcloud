@@ -2371,7 +2371,7 @@ OC.L10N.register(
     "Moving across different storages requires the administrator to enable files.move_across in addition to files.move." : "Mover entre distintos almacenamientos requiere que el administrador habilite files.move_across además de files.move.",
     "Full and moving across storages" : "Completo y mover entre almacenamientos",
     "move across storages" : "mover entre almacenamientos",
-    "Move files between storages after a confirmed plan; also needs move. The source may be removed without trash recovery; starts off" : "Mover archivos entre almacenamientos tras confirmar un plan; también requiere move. El origen puede eliminarse sin recuperación de la papelera; empieza desactivado",
+    "Move files between storages after a confirmed plan, personal folder and Team folders only; also needs move. The source may be removed without trash recovery; starts off" : "Mover archivos entre almacenamientos tras confirmar un plan, solo carpeta personal y carpetas de equipo; también requiere move. El origen puede eliminarse sin recuperación de la papelera; empieza desactivado",
     "move_across" : "mover entre almacenamientos",
     "Cross-storage moves are limited to your personal folder and Team folders. Received shares, federated shares and external storages are not supported." : "Los movimientos entre almacenamientos se limitan a tu carpeta personal y a las carpetas de equipo. No se admiten los recursos compartidos recibidos, los recursos compartidos federados ni los almacenamientos externos."
     },

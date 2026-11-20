@@ -98,7 +98,7 @@
 				return t('mcp', 'Read cached external calendar subscriptions as untrusted third-party data; read-only, starts off, unavailable with a restricted calendar scope')
 			}
 			if (module === 'files' && operation === 'move_across') {
-				return t('mcp', 'Move files between storages after a confirmed plan; also needs move. The source may be removed without trash recovery; starts off')
+				return t('mcp', 'Move files between storages after a confirmed plan, personal folder and Team folders only; also needs move. The source may be removed without trash recovery; starts off')
 			}
 			if (module === 'calendar' && operation === 'recurrence') {
 				return t('mcp', 'Create and change recurring series, together with create or edit; starts off')

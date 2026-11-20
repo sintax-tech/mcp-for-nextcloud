@@ -18,7 +18,7 @@ final class ReorganizationMessages {
 			. 'to someone else, and which folders would be created. With confirm: true it executes in order, '
 			. 'creates the folders beforehand and returns a batch_id to undo with files_undo_batch. An item '
 			. 'failing midway halts the batch: items already moved remain recorded and can be undone, and '
-			. 'unattempted items are returned as not_attempted. Cross-storage items additionally require files.move_across, '
+			. 'unattempted items are returned as not_attempted. Cross-storage items (personal folder and Team folders only) additionally require files.move_across, '
 			. 'may remove the source without trash recovery, and prevent files_undo_batch from undoing the batch.';
 	}
 
@@ -80,7 +80,7 @@ final class ReorganizationMessages {
 	/** @return string description of files_move */
 	public static function moveTool(): string {
 		return 'Move or rename a file or folder without overwriting the destination. Reports measured IDs, versions '
-			. 'and shares before and after. Crossing storages additionally requires files.move_across: the native move '
+			. 'and shares before and after. Crossing storages (personal folder and Team folders only) additionally requires files.move_across: the native move '
 			. 'may copy then remove the source without trash recovery. Review the preview for metadata and link risks. '
 			. 'If source or destination is outside your personal folder, ask the user first and retry with confirm_shared.';
 	}

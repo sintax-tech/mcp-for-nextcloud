@@ -44,10 +44,9 @@ final class SetFavoriteHandler {
 		}
 		if (!$this->policy->granted($uid, 'files', 'favorites')) { throw new ToolFailure(FavoriteMessages::notAllowed()); }
 		if ($built['noop']) { return $this->receipts->after($uid, $built, null); }
+		$store = $this->store($uid);
 		$acknowledged = false;
 		try {
-			$store = $this->tags->load('files', [], false, $uid);
-			if (!$store instanceof ITags) { throw new ToolFailure(FavoriteMessages::unavailable()); }
 			// Both pins return bool; a false or exception can follow a partial native effect, so always read back.
 			$acknowledged = ($built['favorite'] ? $store->addToFavorites($built['file_id']) : $store->removeFromFavorites($built['file_id'])) === true;
 		} catch (Throwable) {
@@ -56,5 +55,23 @@ final class SetFavoriteHandler {
 			$this->favorites->forget($uid);
 		}
 		return $this->receipts->after($uid, $built, $acknowledged);
+	}
+
+	/**
+	 * @param string $uid authenticated actor
+	 * @return ITags the actor's resolved native store, before any write attempt
+	 * @throws ToolFailure when the store cannot be resolved; the old favorite cache is invalidated
+	 */
+	private function store(string $uid): ITags {
+		try {
+			$store = $this->tags->load('files', [], false, $uid);
+		} catch (Throwable) {
+			$store = null;
+		}
+		if (!$store instanceof ITags) {
+			$this->favorites->forget($uid);
+			throw new ToolFailure(FavoriteMessages::unavailable());
+		}
+		return $store;
 	}
 }

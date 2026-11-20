@@ -63,6 +63,40 @@ final class SetFavoriteTest extends TestCase {
 		self::assertSame([['alice', 42, true], ['alice', 42, false]], $this->world->writes);
 	}
 
+	/** @return void preview and confirm each clear the Files admission cache before checking the item */
+	public function testConfirmationClearsTheFilesAdmissionCacheAgain(): void {
+		$args = ['path' => '/shared.txt', 'favorite' => true];
+		$plan = $this->world->tool->preview($args, new ToolContext('alice'));
+		self::assertSame(1, $this->world->clears);
+		$this->confirm($args, $plan);
+		self::assertSame(2, $this->world->clears);
+	}
+
+	/** @return iterable<string,array{bool}> native store resolution failures before the write attempt */
+	public static function unavailableStores(): iterable {
+		yield 'load returns null' => [false];
+		yield 'load throws' => [true];
+	}
+
+	/** @param bool $throws whether native load throws rather than returning null @return void an unresolved write store refuses before any attempt and invalidates the favorite cache */
+	#[DataProvider('unavailableStores')]
+	public function testMissingWriteStoreRefusesWithoutAttempting(bool $throws): void {
+		$args = ['path' => '/shared.txt', 'favorite' => true];
+		$plan = $this->world->tool->preview($args, new ToolContext('alice'));
+		// Confirmation reads its fresh plan, then resolves the store for the attempt: only that second load fails.
+		$this->world->failLoadAt = $this->world->loads + 2;
+		$this->world->loadThrows = $throws;
+		try {
+			$this->confirm($args, $plan);
+			self::fail('A missing write store became a receipt instead of an unavailable refusal');
+		} catch (ToolFailure $error) {
+			self::assertSame(\OCA\Mcp\Modules\Files\Presentation\FavoriteMessages::unavailable(), $error->getMessage());
+		}
+		self::assertSame([], $this->world->writes);
+		$this->world->ids['alice'] = [42];
+		self::assertTrue($this->world->favorites->isFavorite('alice', 42), 'a failed store resolution invalidated the old false');
+	}
+
 	/** @return iterable<string,array{string}> changes between the plan and confirmation */
 	public static function changes(): iterable {
 		foreach (['favorite', 'identity', 'grant', 'visibility', 'readability', 'unknown'] as $change) { yield $change => [$change]; }

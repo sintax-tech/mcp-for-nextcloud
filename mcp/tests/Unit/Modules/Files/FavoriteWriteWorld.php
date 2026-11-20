@@ -47,14 +47,26 @@ final class FavoriteWriteWorld {
 	public bool $granted = true;
 	/** Node identity, replaced in the same path by a concurrency test. */
 	public int $fileId = 42;
+	/** Number of actor-store loads so a test can fail only the pre-write resolution. */
+	public int $loads = 0;
+	/** Native load number that returns null or throws; zero never fails. */
+	public int $failLoadAt = 0;
+	/** Whether the failing native load throws instead of returning null. */
+	public bool $loadThrows = false;
+	/** Number of fresh Files admission-cache invalidations. */
+	public int $clears = 0;
 	public FavoriteSet $favorites;
 	public SetFavorite $tool;
 
 	/** @param \Closure(class-string):object $mock factory for typed native doubles @param GrantPolicy|null $policy real endpoint policy when testing its effect contract */
 	public function __construct(\Closure $mock, ?GrantPolicy $policy = null) {
 		$manager = $mock(ITagManager::class);
-		$manager->method('load')->willReturnCallback(function ($type, $defaults, $shared, $uid) use ($mock): ITags {
+		$manager->method('load')->willReturnCallback(function ($type, $defaults, $shared, $uid) use ($mock): ?ITags {
 			TestCase::assertSame(['files', [], false], [$type, $defaults, $shared]);
+			if (++$this->loads === $this->failLoadAt) {
+				if ($this->loadThrows) { throw new \RuntimeException('private store resolution failure'); }
+				return null;
+			}
 			$tags = $mock(ITags::class);
 			$tags->method('getFavorites')->willReturnCallback(fn () => $this->unreadable || ($this->readBackFails && $this->writes !== []) ? false : $this->ids[$uid]);
 			$tags->method('addToFavorites')->willReturnCallback(fn ($id) => $this->write($uid, $id, true));
@@ -63,6 +75,7 @@ final class FavoriteWriteWorld {
 		});
 		$this->favorites = new FavoriteSet($manager);
 		$guard = $mock(FilesAccessGuard::class);
+		$guard->method('clearCache')->willReturnCallback(function (): void { $this->clears++; });
 		$guard->method('assertVisible')->willReturnCallback(function (): void {
 			if (!$this->visible) { throw new ToolFailure(CommonMessages::notFound()); }
 		});

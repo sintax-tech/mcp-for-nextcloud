@@ -77,7 +77,9 @@ final class Scheduling {
 		if ($vcalendar === null) {
 			return [];
 		}
-		$event = $vcalendar->VEVENT;
+		// The guests of the master, the VEVENT without RECURRENCE-ID, wherever the object stores it: a changed occurrence
+		// keeps guests and statuses of its own, which are not those of the event.
+		$event = (new \OCA\Mcp\Modules\Calendar\Locating\StoredEvent(0, '', '', $vcalendar))->master() ?? $vcalendar->VEVENT;
 		if ($event === null || !isset($event->ATTENDEE)) {
 			return [];
 		}

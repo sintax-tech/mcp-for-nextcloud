@@ -270,6 +270,20 @@ final class UpdateRecurringSeriesTest extends CalendarTestCase {
 	}
 
 	/**
+	 * @return void with a changed occurrence (Carla) stored before the master (Bob, replaced by Dave), the scheduling block
+	 *              of the receipt reports the master's guests, never the status of the changed occurrence
+	 */
+	public function testSchedulingReportsTheMasterGuests(): void {
+		$this->recurrenceGrants = ['recurrence'];
+		$override = str_replace("SUMMARY:Treino (moved)", "SUMMARY:Treino (moved)\nORGANIZER:mailto:alice@example.invalid\nATTENDEE;SCHEDULE-STATUS=1.2:mailto:carla@example.invalid", self::OVERRIDE);
+		$master = self::MASTER . "\nORGANIZER:mailto:alice@example.invalid\nATTENDEE;SCHEDULE-STATUS=1.1:mailto:bob@example.invalid";
+		$this->store->addObject(1, 'series.ics', str_replace("\n", "\r\n", "BEGIN:VCALENDAR\nVERSION:2.0\nPRODID:-//test//EN\n" . $override . "\nBEGIN:VEVENT\n" . $master . "\nEND:VEVENT\nEND:VCALENDAR\n"));
+		$item = self::json($this->call('calendar_update_event', $this->target(['attendees' => ['dave'], 'send_invitations' => true])));
+		self::assertSame(['mailto:dave@example.invalid'], array_column($item['scheduling']['participants'], 'email'));
+		self::assertNull($item['scheduling']['participants'][0]['scheduleStatus']);
+	}
+
+	/**
 	 * @return void a series in a Windows time zone keeps its local time across daylight saving time when only its end changes
 	 */
 	public function testWindowsZoneKeepsTheLocalTime(): void {

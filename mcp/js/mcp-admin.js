@@ -602,6 +602,7 @@
 			...window.OCA.Mcp.Admin.pollsGrants?.levelLabels(),
 			prepare: t('mcp', 'Prepare meetings'), none: t('mcp', 'None'),
 			read: t('mcp', 'Read'),
+			move_across: t('mcp', 'Full and moving across storages'),
 			edit: t('mcp', 'Edit'),
 			full: t('mcp', 'Full'),
 			subscriptions: t('mcp', 'Full and subscribed calendars'),
@@ -699,14 +700,15 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 /**
- * Access levels of Files: Read, then Edit adds editing, creating, moving and restoring, then Full adds sharing, links, deleting, tags and comments.
+ * Access levels of Files: Read, then Edit adds editing, creating, moving and restoring, then Full adds sharing, links, deleting, tags and comments. A separate final level adds cross-storage moves.
  * Registered in window.OCA.Mcp.Admin.levelCatalog, which src/admin/admin-levels.js reads; see that file for how tiers make levels.
  */
 (function (root) {
 	'use strict'
 
 	const catalog = root.OCA.Mcp.Admin.levelCatalog = root.OCA.Mcp.Admin.levelCatalog || { tiers: {}, tierNames: {} }
-	catalog.tiers.files = [['read'], ['edit', 'create', 'move', 'restore'], ['share', 'link', 'delete', 'tags', 'comments']]
+	catalog.tiers.files = [['read'], ['edit', 'create', 'move', 'restore'], ['share', 'link', 'delete', 'tags', 'comments'], ['move_across']]
+	catalog.tierNames.files = ['read', 'edit', 'full', 'move_across']
 })(typeof window !== 'undefined' ? window : globalThis)
 ;
 /* admin/access/levels/notes.js */
@@ -1371,7 +1373,7 @@
 				members: t('mcp', 'manage members'),
 				edit: t('mcp', 'edit'),
 				create: t('mcp', 'create'),
-				move: t('mcp', 'move'),
+				move: t('mcp', 'move'), move_across: t('mcp', 'move across storages'),
 				delete: t('mcp', 'delete'),
 				restore: t('mcp', 'restore'),
 				transfer: t('mcp', 'transfer'),
@@ -1420,6 +1422,9 @@
 			}
 			if (module === 'calendar' && operation === 'subscriptions') {
 				return t('mcp', 'Read cached external calendar subscriptions as untrusted third-party data; read-only, starts off, unavailable with a restricted calendar scope')
+			}
+			if (module === 'files' && operation === 'move_across') {
+				return t('mcp', 'Move files between storages after a confirmed plan; also needs move. The source may be removed without trash recovery; starts off')
 			}
 			if (module === 'calendar' && operation === 'recurrence') {
 				return t('mcp', 'Create and change recurring series, together with create or edit; starts off')
@@ -6717,7 +6722,7 @@
 		 * @return {string}
 		 */
 		function operationName(operation) {
-			return { ...window.OCA.Mcp.Admin.pollsGrants?.operationLabels(), ...window.OCA.Mcp.Admin.routineGrants?.operationLabels(), schema: t('mcp', 'schema'), 'collective.create': t('mcp', 'create collectives'), members: t('mcp', 'manage members'), results: t('mcp', 'results'), read: t('mcp', 'read'), edit: t('mcp', 'edit'), create: t('mcp', 'create'), move: t('mcp', 'move'), delete: t('mcp', 'delete'), transfer: t('mcp', 'transfer'), recurrence: t('mcp', 'recurring series'), reply: t('mcp', 'reply'), attach: t('mcp', 'attach'), quote: t('mcp', 'quote'), share: t('mcp', 'share'), link: t('mcp', 'link'), restore: t('mcp', 'restore'), messages: t('mcp', 'messages'), attachments: t('mcp', 'attachments'), flags: t('mcp', 'flags'), draft: t('mcp', 'draft'), save: t('mcp', 'save attachment'), send: t('mcp', 'send') }[operation] || operation
+			return { ...window.OCA.Mcp.Admin.pollsGrants?.operationLabels(), ...window.OCA.Mcp.Admin.routineGrants?.operationLabels(), schema: t('mcp', 'schema'), 'collective.create': t('mcp', 'create collectives'), members: t('mcp', 'manage members'), results: t('mcp', 'results'), read: t('mcp', 'read'), edit: t('mcp', 'edit'), create: t('mcp', 'create'), move: t('mcp', 'move'), move_across: t('mcp', 'move across storages'), delete: t('mcp', 'delete'), transfer: t('mcp', 'transfer'), recurrence: t('mcp', 'recurring series'), reply: t('mcp', 'reply'), attach: t('mcp', 'attach'), quote: t('mcp', 'quote'), share: t('mcp', 'share'), link: t('mcp', 'link'), restore: t('mcp', 'restore'), messages: t('mcp', 'messages'), attachments: t('mcp', 'attachments'), flags: t('mcp', 'flags'), draft: t('mcp', 'draft'), save: t('mcp', 'save attachment'), send: t('mcp', 'send') }[operation] || operation
 		}
 
 		/** Flatten and sort granted module and operation pairs for stable draft comparison.
@@ -8594,7 +8599,7 @@
 		 * @return {string}
 		 */
 		function operationName(operation) {
-			return { ...window.OCA.Mcp.Admin.pollsGrants?.operationLabels(), ...window.OCA.Mcp.Admin.routineGrants?.operationLabels(), schema: t('mcp', 'schema'), 'collective.create': t('mcp', 'create collectives'), members: t('mcp', 'manage members'), results: t('mcp', 'results'), read: t('mcp', 'read'), edit: t('mcp', 'edit'), create: t('mcp', 'create'), move: t('mcp', 'move'), delete: t('mcp', 'delete'), transfer: t('mcp', 'transfer'), recurrence: t('mcp', 'recurring series'), reply: t('mcp', 'reply'), attach: t('mcp', 'attach'), quote: t('mcp', 'quote'), share: t('mcp', 'share'), link: t('mcp', 'link'), restore: t('mcp', 'restore'), messages: t('mcp', 'messages'), attachments: t('mcp', 'attachments'), flags: t('mcp', 'flags'), draft: t('mcp', 'draft'), save: t('mcp', 'save attachment'), send: t('mcp', 'send') }[operation] || operation
+			return { ...window.OCA.Mcp.Admin.pollsGrants?.operationLabels(), ...window.OCA.Mcp.Admin.routineGrants?.operationLabels(), schema: t('mcp', 'schema'), 'collective.create': t('mcp', 'create collectives'), members: t('mcp', 'manage members'), results: t('mcp', 'results'), read: t('mcp', 'read'), edit: t('mcp', 'edit'), create: t('mcp', 'create'), move: t('mcp', 'move'), move_across: t('mcp', 'move across storages'), delete: t('mcp', 'delete'), transfer: t('mcp', 'transfer'), recurrence: t('mcp', 'recurring series'), reply: t('mcp', 'reply'), attach: t('mcp', 'attach'), quote: t('mcp', 'quote'), share: t('mcp', 'share'), link: t('mcp', 'link'), restore: t('mcp', 'restore'), messages: t('mcp', 'messages'), attachments: t('mcp', 'attachments'), flags: t('mcp', 'flags'), draft: t('mcp', 'draft'), save: t('mcp', 'save attachment'), send: t('mcp', 'send') }[operation] || operation
 		}
 
 		/** The first check that blocks, by the code of the effective access (EffectiveResult::blockingGate).

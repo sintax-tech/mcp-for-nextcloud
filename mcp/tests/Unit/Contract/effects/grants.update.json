@@ -94,7 +94,8 @@
                             "link": false,
                             "delete": false,
                             "tags": false,
-                            "comments": false
+                            "comments": false,
+                            "move_across": false
                         },
                         "notes": {
                             "read": true,
@@ -255,6 +256,10 @@
                                     "groupIds": []
                                 },
                                 "comments": {
+                                    "source": "default",
+                                    "groupIds": []
+                                },
+                                "move_across": {
                                     "source": "default",
                                     "groupIds": []
                                 }
@@ -755,7 +760,8 @@
                             "link": false,
                             "delete": false,
                             "tags": false,
-                            "comments": false
+                            "comments": false,
+                            "move_across": false
                         },
                         "notes": {
                             "read": true,
@@ -916,6 +922,10 @@
                                     "groupIds": []
                                 },
                                 "comments": {
+                                    "source": "default",
+                                    "groupIds": []
+                                },
+                                "move_across": {
                                     "source": "default",
                                     "groupIds": []
                                 }
@@ -2119,7 +2129,8 @@
                                         "link": false,
                                         "delete": false,
                                         "tags": false,
-                                        "comments": false
+                                        "comments": false,
+                                        "move_across": false
                                     },
                                     "notes": {
                                         "read": true,
@@ -2280,6 +2291,10 @@
                                                 "groupIds": []
                                             },
                                             "comments": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "move_across": {
                                                 "source": "default",
                                                 "groupIds": []
                                             }
@@ -3082,7 +3097,8 @@
                             "link": false,
                             "delete": false,
                             "tags": false,
-                            "comments": false
+                            "comments": false,
+                            "move_across": false
                         },
                         "notes": {
                             "read": true,
@@ -3243,6 +3259,10 @@
                                     "groupIds": []
                                 },
                                 "comments": {
+                                    "source": "default",
+                                    "groupIds": []
+                                },
+                                "move_across": {
                                     "source": "default",
                                     "groupIds": []
                                 }

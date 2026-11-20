@@ -681,7 +681,6 @@
     "Move file" : "Mover archivo",
     "Move files in bulk" : "Mover archivos en lote",
     "Move note" : "Mover nota",
-    "Moving across different storages is not supported in this version; move within the same file area." : "Mover entre almacenamientos diferentes no está soportado en esta versión; mueva dentro de la misma área de archivos.",
     "new URI" : "nuevo URI",
     "Next" : "Siguiente",
     "Nextcloud refused the event data." : "Nextcloud rechazó los datos del evento.",
@@ -2356,6 +2355,22 @@
     "This is the conversation of the file **%s**." : "Esta es la conversación del archivo **%s**.",
     "The file was written, but its current state could not be confirmed. Check Files before trying again; nothing was retried or rolled back." : "El archivo se escribió, pero no se pudo confirmar su estado actual. Compruebe el archivo en Archivos antes de volver a intentarlo; no se repitió ni se revirtió nada.",
     "List favorite files" : "Listar archivos favoritos",
-    "Nextcloud could not read your favorites right now. Nothing was changed; try again later." : "Nextcloud no pudo leer sus favoritos en este momento. No se cambió nada; inténtelo de nuevo más tarde."
+    "Nextcloud could not read your favorites right now. Nothing was changed; try again later." : "Nextcloud no pudo leer sus favoritos en este momento. No se cambió nada; inténtelo de nuevo más tarde.",
+    "Nextcloud may copy the item and then remove the source without putting it in the trash. If the move fails midway, the destination may contain a partial copy. The source cannot be recovered from the trash." : "Nextcloud puede copiar el elemento y después eliminar el origen sin enviarlo a la papelera. Si el movimiento falla a mitad del proceso, el destino puede contener una copia parcial. El origen no se puede recuperar de la papelera.",
+    "The native move normally preserves the file ID. Versions, shares, comments, visible tags and your favorite may not follow on every storage or app backend. Deck cards and Talk file conversations depend on the file ID: if it changes, their links may stop pointing to the file. The receipt reports what could be measured." : "El movimiento nativo normalmente conserva el ID del archivo. Las versiones, los recursos compartidos, los comentarios, las etiquetas visibles y tu favorito pueden no acompañar al elemento en todos los almacenamientos o backends de aplicaciones. Las tarjetas de Deck y las conversaciones de archivo de Talk dependen del ID: si cambia, sus enlaces pueden dejar de apuntar al archivo. El recibo indica lo que se pudo medir.",
+    "Counts describe this item only. Metadata of files inside a folder was not counted. An unavailable count does not mean zero." : "Los recuentos describen solo este elemento. No se contaron los metadatos de los archivos dentro de una carpeta. Un recuento no disponible no significa cero.",
+    "A batch containing a cross-storage move cannot be undone with files_undo_batch. Undo refuses the whole batch before any change. To move an item back, request a new move with files.move and files.move_across and review its consequences." : "Un lote que contiene un movimiento entre almacenamientos no se puede deshacer con files_undo_batch. Se rechaza deshacer el lote completo antes de cualquier cambio. Para devolver un elemento, solicita un nuevo movimiento con files.move y files.move_across y revisa sus consecuencias.",
+    "The cross-storage move failed. Source and destination presence are reported where readable; destination completeness is unknown. Nothing was cleaned up, retried or rolled back." : "El movimiento entre almacenamientos falló. Se indica la presencia del origen y del destino cuando se pudo leer; se desconoce si el destino está completo. No se realizó ninguna limpieza, reintento ni reversión.",
+    "Earlier versions" : "Versiones anteriores",
+    "Shares created by you (user, group, link and Talk room)" : "Recursos compartidos creados por ti (usuario, grupo, enlace y sala de Talk)",
+    "Comments" : "Comentarios",
+    "Visible tags" : "Etiquetas visibles",
+    "Your favorite" : "Tu favorito",
+    "Could not be read" : "No se pudo leer",
+    "Moving across different storages requires the administrator to enable files.move_across in addition to files.move." : "Mover entre distintos almacenamientos requiere que el administrador habilite files.move_across además de files.move.",
+    "Full and moving across storages" : "Completo y mover entre almacenamientos",
+    "move across storages" : "mover entre almacenamientos",
+    "Move files between storages after a confirmed plan; also needs move. The source may be removed without trash recovery; starts off" : "Mover archivos entre almacenamientos tras confirmar un plan; también requiere move. El origen puede eliminarse sin recuperación de la papelera; empieza desactivado",
+    "move_across" : "mover entre almacenamientos"
 },"pluralForm" : "nplurals=3; plural=n == 1 ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;"
 }

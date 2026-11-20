@@ -47,7 +47,7 @@
 				members: t('mcp', 'manage members'),
 				edit: t('mcp', 'edit'),
 				create: t('mcp', 'create'),
-				move: t('mcp', 'move'),
+				move: t('mcp', 'move'), move_across: t('mcp', 'move across storages'),
 				delete: t('mcp', 'delete'),
 				restore: t('mcp', 'restore'),
 				transfer: t('mcp', 'transfer'),
@@ -96,6 +96,9 @@
 			}
 			if (module === 'calendar' && operation === 'subscriptions') {
 				return t('mcp', 'Read cached external calendar subscriptions as untrusted third-party data; read-only, starts off, unavailable with a restricted calendar scope')
+			}
+			if (module === 'files' && operation === 'move_across') {
+				return t('mcp', 'Move files between storages after a confirmed plan; also needs move. The source may be removed without trash recovery; starts off')
 			}
 			if (module === 'calendar' && operation === 'recurrence') {
 				return t('mcp', 'Create and change recurring series, together with create or edit; starts off')

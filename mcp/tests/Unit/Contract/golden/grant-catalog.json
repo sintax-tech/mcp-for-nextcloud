@@ -10,7 +10,8 @@
             "link",
             "delete",
             "tags",
-            "comments"
+            "comments",
+            "move_across"
         ],
         "notes": [
             "read",

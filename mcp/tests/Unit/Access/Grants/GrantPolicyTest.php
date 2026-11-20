@@ -94,7 +94,7 @@ final class GrantPolicyTest extends TestCase {
 	}
 
 	public function testCatalogMatchesContractAndUnknownOperationsAreRefused(): void {
-		$this->assertSame(['read', 'edit', 'create', 'move', 'restore', 'share', 'link', 'delete', 'tags', 'comments'], GrantCatalog::CATALOG['files']);
+		$this->assertSame(['read', 'edit', 'create', 'move', 'restore', 'share', 'link', 'delete', 'tags', 'comments', 'move_across'], GrantCatalog::CATALOG['files']);
 		$this->assertSame(['read', 'create', 'edit', 'move', 'delete', 'transfer', 'availability', 'recurrence', 'subscriptions'], GrantCatalog::CATALOG['calendar']);
 		$this->assertSame(['read', 'reply', 'attach', 'quote', 'create'], GrantCatalog::CATALOG['talk']);
 		$this->expectException(InvalidArgumentException::class);
@@ -156,7 +156,7 @@ final class GrantPolicyTest extends TestCase {
 		$this->assertTrue($state['alice']['eligible']);
 		$this->assertFalse($state['alice']['grants']['files']['read']);
 		$this->assertTrue($state['bob']['grants']['notes']['delete']);
-		$this->assertSame(['read' => true, 'edit' => false, 'create' => false, 'move' => false, 'restore' => false, 'share' => false, 'link' => false, 'delete' => false, 'tags' => false, 'comments' => false], $state['carol']['grants']['files']);
+		$this->assertSame(['read' => true, 'edit' => false, 'create' => false, 'move' => false, 'restore' => false, 'share' => false, 'link' => false, 'delete' => false, 'tags' => false, 'comments' => false, 'move_across' => false], $state['carol']['grants']['files']);
 		foreach (['alice', 'bob', 'carol'] as $uid) {
 			foreach (GrantCatalog::CATALOG as $module => $operations) {
 				foreach ($operations as $operation) {

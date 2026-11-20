@@ -2349,6 +2349,7 @@ OC.L10N.register(
     "- Repetition before the change: %s" : "- Wiederholung vor der Änderung: %s",
     "- Changed occurrences kept: %s" : "- Beibehaltene geänderte Termine: %s",
     "The time zone of this series (%s) is not one Nextcloud can resolve, so its dates cannot be changed here without moving its local times; use the Calendar app." : "Die Zeitzone dieser Serie (%s) kann Nextcloud nicht auflösen, daher lassen sich ihre Termine hier nicht ändern, ohne ihre Ortszeiten zu verschieben; verwenden Sie die Kalender-App.",
-    "This is the conversation of the file **%s**." : "Das ist die Unterhaltung der Datei **%s**."
+    "This is the conversation of the file **%s**." : "Das ist die Unterhaltung der Datei **%s**.",
+    "The file was written, but its current state could not be confirmed. Check Files before trying again; nothing was retried or rolled back." : "Die Datei wurde geschrieben, aber ihr aktueller Zustand konnte nicht bestätigt werden. Prüfen Sie vor einem erneuten Versuch die Datei in der Dateien-App; es wurde nichts wiederholt oder rückgängig gemacht."
     },
 "nplurals=2; plural=(n != 1);");

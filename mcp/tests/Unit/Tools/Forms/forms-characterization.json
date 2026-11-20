@@ -1905,7 +1905,7 @@
                     "recurrence": {
                         "type": "object",
                         "additionalProperties": false,
-                        "description": "Optional new repetition of the whole series, or of a single event that becomes a series; needs the calendar.recurrence permission. Same fields as on create, computed from the updated start. Without exceptDates the excluded dates are kept; with it they are replaced. Changed occurrences stay as they are and must still fall on the new dates, otherwise the update is refused.",
+                        "description": "Optional new repetition of the whole series, or of a single event that becomes a series; needs the calendar.recurrence permission. Same fields as on create, computed from the updated start. Without exceptDates the excluded dates are kept; with it they are replaced, and [] removes them all. Changed occurrences stay as they are and must still fall on the new dates, otherwise the update is refused.",
                         "properties": {
                             "frequency": {
                                 "type": "string",
@@ -1981,7 +1981,7 @@
                             },
                             "exceptDates": {
                                 "type": "array",
-                                "minItems": 1,
+                                "minItems": 0,
                                 "maxItems": 100,
                                 "items": {
                                     "type": "string",

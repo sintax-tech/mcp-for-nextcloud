@@ -2347,6 +2347,7 @@ OC.L10N.register(
     "Some changed occurrences of this series would no longer fall on its new dates; move or remove them first, or keep the dates." : "Algunas repeticiones modificadas de esta serie ya no caerían en sus nuevas fechas; muévalas o elimínelas primero, o mantenga las fechas.",
     "The guest list changes on the series; %s changed occurrences keep their own participants." : "La lista de participantes cambia en la serie; %s repeticiones modificadas conservan sus propios participantes.",
     "- Repetition before the change: %s" : "- Repetición antes del cambio: %s",
-    "- Changed occurrences kept: %s" : "- Repeticiones modificadas que se conservan: %s"
+    "- Changed occurrences kept: %s" : "- Repeticiones modificadas que se conservan: %s",
+    "The time zone of this series (%s) is not one Nextcloud can resolve, so its dates cannot be changed here without moving its local times; use the Calendar app." : "La zona horaria de esta serie (%s) no es una que Nextcloud pueda reconocer, por lo que sus fechas no se pueden cambiar aquí sin desplazar sus horas locales; use la aplicación Calendario."
     },
 "nplurals=3; plural=n == 1 ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;");

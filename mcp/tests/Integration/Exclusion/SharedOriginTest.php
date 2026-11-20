@@ -107,7 +107,8 @@ final class SharedOriginTest extends ExclusionTestCase {
 	/**
 	 * A8 (real): one guard instance meets one file id through two aliases whose ancestors differ, the owner's own path
 	 * (visible) and the recipient's share moved into a tagged folder of the recipient (hidden). Each verdict stays with
-	 * its own path whichever alias is asked first, also when both are asked again. The probe runs in a fresh process,
+	 * its own path whichever alias is asked first, also when both are asked again. Removing the tag makes both aliases
+	 * visible, proving that the hidden verdict was not a metadata failure. The probe runs in a fresh process,
 	 * the way one web request sees a share received a moment ago; this process still holds the recipient's old mounts.
 	 */
 	public function testOneGuardInstanceKeepsTheVerdictsOfTwoAliasesOfOneFileApart(): void {
@@ -134,6 +135,9 @@ final class SharedOriginTest extends ExclusionTestCase {
 
 		$this->assertHiddenFromRead($this->mcp(self::BOB), '/' . $recipient, 'bob, the alias inside his tagged folder');
 		$this->assertReadable($this->mcp(), '/' . $owner, 'file content', 'alice, her own path of the same file');
+		$this->untag($folder);
+		$untagged = $this->probeAliases('recipient', $owner, $recipient);
+		$this->assertSame([true, true, true, true], $untagged['verdicts'], 'both aliases are visible after the tag is removed');
 	}
 
 	/** @return array{ids: list<int>, verdicts: list<bool>} what Support/alias-probe.php answered */

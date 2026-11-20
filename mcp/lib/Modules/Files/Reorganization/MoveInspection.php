@@ -62,11 +62,11 @@ final class MoveInspection {
 		$destination = $this->moveDestination->destination($root, $to, $mkdirs);
 		$crossStorage = $source->getStorage()->getId() !== $destination->getStorage()->getId();
 		if ($crossStorage) {
-			if ($this->crossStorage === null) {
+			if ($this->crossStorage === null || $userId === null || $userId === '') {
 				throw new ToolFailure(\OCA\Mcp\Modules\Files\Presentation\ReorganizationMessages::crossStorage());
 			}
-			$this->crossStorage->assertGranted($userId);
 			\OCA\Mcp\Modules\Files\Integration\CrossStorageBoundary::assertSupported($source, $destination, $userId);
+			$this->crossStorage->assertGranted($userId);
 			if (!$source->isDeletable()) {
 				throw new ToolFailure(CommonMessages::forbidden());
 			}

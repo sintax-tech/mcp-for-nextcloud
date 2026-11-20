@@ -47,17 +47,21 @@ final class CrossStorageRefusalsTest extends CrossStorageTestCase {
 		}
 	}
 
-	/** @param string $kind unapproved mount kind @param bool $source whether unsupported storage is the source @return void even with both grants these storages remain refused */
+	/** @param string $kind unapproved mount kind @param bool $source whether unsupported storage is the source @return void unsupported storages are refused before asking for an irrelevant grant */
 	#[DataProvider('unsupported')]
-	public function testUnsupportedStoragesStayDeniedWithTheGrant(string $kind, bool $source): void {
+	public function testUnsupportedStoragesStayDeniedRegardlessOfTheGrant(string $kind, bool $source): void {
 		$scope = $kind === 'federated' ? 'shared' : $kind;
 		$this->tree->addFolder('/alice/files/Other', ['scope' => $scope, 'storageId' => $kind]);
 		$this->tree->addFile('/alice/files/Other/input.md', 'not movable', 'text/markdown', ['scope' => $scope, 'storageId' => $kind]);
 		$args = $source ? ['from' => '/Other/input.md', 'to' => '/Documentos/moved.md'] : ['from' => '/Documentos/ata.md', 'to' => '/Other/moved.md'];
-		foreach ([false, true] as $confirm) {
-			$result = $this->registryCall('files_move', $args + ['confirm' => $confirm, 'confirm_shared' => true]);
-			self::assertTrue($result['isError'] ?? false, 'Unsupported storage must remain a tool refusal');
-			self::assertStringContainsString('not supported', $result['content'][0]['text']);
+		foreach ([false, true] as $granted) {
+			$this->crossAllowed = $granted;
+			foreach ([false, true] as $confirm) {
+				$result = $this->registryCall('files_move', $args + ['confirm' => $confirm, 'confirm_shared' => true]);
+				self::assertTrue($result['isError'] ?? false, 'Unsupported storage must remain a tool refusal');
+				self::assertStringContainsString('not supported', $result['content'][0]['text']);
+				self::assertStringNotContainsString('requires the administrator', $result['content'][0]['text']);
+			}
 		}
 		self::assertSame([], $this->tree->ops);
 	}

@@ -19,7 +19,8 @@ use OCA\Mcp\Modules\Mail\Sending\MailSendRequest;
  *   its own, such as one in Sent), the recipients it was sent to;
  * - with reply_all, also its other To recipients, and its Cc in Cc;
  * - never its Bcc, never this account's own address, each address once (compared without case);
- * - then the Cc and Bcc the user added;
+ * - then the Cc and Bcc the user added, without this account's address or an address already in To or Cc (and, for
+ *   Bcc, already in the Cc the user added), in the order given;
  * - the subject "Re:" and the original one, unless it already starts with "Re:" or the user gave one.
  * Every address taken from the message must be one plain address and its subject one line: a reply never repairs or
  * drops what it cannot use, it refuses.
@@ -51,8 +52,8 @@ final class MailReplyRecipients {
 			$cc = self::without($original['cc'], [$own, ...$to]);
 		}
 		self::usable(['to' => $to, 'cc' => $cc]);
-		$cc = [...$cc, ...self::without($request->cc, [...$to, ...$cc])];
-		$bcc = self::without($request->bcc, []);
+		$cc = [...$cc, ...self::without($request->cc, [$own, ...$to, ...$cc])];
+		$bcc = self::without($request->bcc, [$own, ...$to, ...$cc]);
 		if ($to === [] && $cc === [] && $bcc === []) {
 			throw new ToolFailure(MailReplyMessages::nobodyToAnswer());
 		}
@@ -76,11 +77,18 @@ final class MailReplyRecipients {
 	}
 
 	/**
-	 * @param array{to: list<string>, cc: list<string>} $recipients the addresses taken from the message answered
+	 * @param array{to: list<string>, cc: list<string>} $recipients the addresses taken from the message answered, as the
+	 *     Mail app holds them
 	 * @return void
-	 * @throws ToolFailure when one of them is not one plain address
+	 * @throws ToolFailure when one of them is not one plain address, or carries a blank or control character at either
+	 *     end, which a new message would trim but a reply never repairs
 	 */
 	private static function usable(array $recipients): void {
+		foreach ([...$recipients['to'], ...$recipients['cc']] as $address) {
+			if ($address !== trim($address)) {
+				throw new ToolFailure(MailReplyMessages::unusableAddress());
+			}
+		}
 		try {
 			MailDraftRequest::from($recipients);
 		} catch (ArgumentValidationException) {

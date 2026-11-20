@@ -9,11 +9,13 @@ namespace OCA\Mcp\Modules\Mail\Replying;
 
 use OCA\Mcp\Mcp\Tools\Validation\ArgumentValidationException;
 use OCA\Mcp\Modules\Mail\Creation\MailDraftRequest;
+use OCA\Mcp\Modules\Mail\Presentation\MailDraftMessages;
 
 /**
  * What the user asked of a reply: the message answered, whether to answer all, the addresses added to Cc and Bcc, the
  * subject when it replaces "Re:" and the original one, and the text. Each value given is checked as a new message checks
- * it ({@see MailDraftRequest}): plain addresses, a subject without control characters, a text without NUL.
+ * it ({@see MailDraftRequest}): plain addresses, a subject without control characters, a text without NUL; an address
+ * with a blank or control character at either end, which a new message trims, is refused here instead.
  */
 final class MailReplyRequest {
 	/**
@@ -41,6 +43,14 @@ final class MailReplyRequest {
 	 *     or a text with NUL
 	 */
 	public static function from(array $arguments): self {
+		foreach (['cc', 'bcc'] as $field) {
+			foreach ((array)($arguments[$field] ?? []) as $address) {
+				// A new message trims its addresses; a reply refuses a blank or control character at either end instead.
+				if (!is_string($address) || $address !== trim($address)) {
+					throw new ArgumentValidationException('Invalid argument: ' . $field, $field, MailDraftMessages::invalidAddress($field));
+				}
+			}
+		}
 		$checked = MailDraftRequest::from(['cc' => $arguments['cc'] ?? [], 'bcc' => $arguments['bcc'] ?? [],
 			'subject' => $arguments['subject'] ?? '', 'body' => $arguments['body'] ?? '']);
 		return new self((int)$arguments['message_id'], ($arguments['reply_all'] ?? false) === true, $checked->recipients['cc'],

@@ -61,6 +61,20 @@ final class MailReplyRecipientsTest extends TestCase {
 	}
 
 	/**
+	 * What the user adds never brings back this account (without case) or an address already in To or Cc, and a Bcc is
+	 * never also one of the Cc the user added; the order given is kept.
+	 *
+	 * @return void
+	 */
+	public function testAddedRecipientsNeverRepeatAnAddressOrThisAccount(): void {
+		$added = self::reply([], ['cc' => ['ALICE@example.com', 'Carol@example.com', 'frank@example.com', 'FRANK@example.com'],
+			'bcc' => ['alice@example.com', 'carol@example.com', 'frank@example.com', 'gina@example.com', 'Gina@example.com']]);
+		self::assertSame(['to' => ['carol@example.com'], 'cc' => ['frank@example.com'], 'bcc' => ['gina@example.com']], array_diff_key($added, ['subject' => 1]));
+		$all = self::reply([], ['reply_all' => true, 'cc' => ['dave@example.com'], 'bcc' => ['ERIN@example.com', 'dave@example.com', 'alice@example.com']]);
+		self::assertSame(['to' => ['carol@example.com', 'dave@example.com'], 'cc' => ['erin@example.com'], 'bcc' => []], array_diff_key($all, ['subject' => 1]));
+	}
+
+	/**
 	 * A message of this account itself, such as one in Sent, is answered to the people it was sent to.
 	 *
 	 * @return void
@@ -77,10 +91,12 @@ final class MailReplyRecipientsTest extends TestCase {
 	 * @return void
 	 */
 	public function testWhatTheReplyCannotUseIsRefused(): void {
-		foreach ([['replyTo' => ["bob@example.com\r\nBcc: spy@example.com"]], ['from' => ['']], ['from' => ['Bob <bob@example.com>']]] as $original) {
+		foreach ([['replyTo' => ["bob@example.com\r\nBcc: spy@example.com"]], ['from' => ['']], ['from' => ['Bob <bob@example.com>']],
+			['replyTo' => ["\r\ndesk@example.com\r\n"]], ['from' => ["carol@example.com\n"]], ['from' => [" carol@example.com"]]] as $original) {
 			self::assertRefused(MailReplyMessages::unusableAddress(), $original);
 		}
 		self::assertRefused(MailReplyMessages::unusableAddress(), ['to' => ['dave@example.com', "x\ny@example.com"]], ['reply_all' => true]);
+		self::assertRefused(MailReplyMessages::unusableAddress(), ['cc' => ["\terin@example.com"]], ['reply_all' => true]);
 		self::assertRefused(MailReplyMessages::unusableSubject(), ['subject' => "Budget\r\nBcc: spy@example.com"]);
 		self::assertSame('Fixed', self::reply(['subject' => "Budget\r\nBcc: spy@example.com"], ['subject' => 'Fixed'])['subject']);
 		self::assertRefused(MailReplyMessages::nobodyToAnswer(), ['from' => [self::OWN], 'to' => [self::OWN]]);
@@ -88,12 +104,14 @@ final class MailReplyRecipientsTest extends TestCase {
 	}
 
 	/**
-	 * What the user gives is checked as for a new message.
+	 * What the user gives is checked as for a new message, and an address with a blank or control character at either
+	 * end, which a new message would trim, is refused instead.
 	 *
 	 * @return void
 	 */
 	public function testTheUsersValuesAreCheckedAsForANewMessage(): void {
-		foreach ([['cc' => ['Bob <bob@example.com>']], ['bcc' => ["a@example.com\r\nTo: b@example.com"]], ['subject' => "x\ny"], ['body' => "a\0b"]] as $arguments) {
+		foreach ([['cc' => ['Bob <bob@example.com>']], ['bcc' => ["a@example.com\r\nTo: b@example.com"]], ['subject' => "x\ny"], ['body' => "a\0b"],
+			['cc' => ["\r\nspy@example.com\r\n"]], ['cc' => ["spy@example.com\r\n"]], ['bcc' => ["\nspy@example.com"]], ['bcc' => [' spy@example.com ']]] as $arguments) {
 			try {
 				self::reply([], $arguments);
 				self::fail('accepted ' . json_encode($arguments));

@@ -132,14 +132,37 @@ final class MailReplyToolTest extends TestCase {
 		$this->assertRefused(MailReplyMessages::needsMessages(), self::REPLY);
 		$this->policy->setGrant('alice', 'mail', 'messages', true);
 		$this->assertRefused(MailMessages::messageNotFound(), ['message_id' => 90] + self::REPLY);
-		foreach ([null, '', "<a@example.com>\r\nBcc: spy@example.com", '<a b@example.com>'] as $messageId) {
+		foreach ([null, '', "<a@example.com>\r\nBcc: spy@example.com", '<a b@example.com>', 'not-a-message-id', '<one@example.com><two@example.com>',
+			'a@example.com', '<ab>', '<a@b@example.com>', '<a@example.com', '<<a@example.com>>', "\r\n<a@example.com>"] as $messageId) {
 			$this->app->messages[50]['messageId'] = $messageId;
 			$this->assertRefused(MailReplyMessages::noMessageId(), self::REPLY);
 		}
 		self::assertNotContains('imap:envelope', $this->app->journal->getArrayCopy());
 		self::assertSame([], $this->app->outbox);
+		foreach (['<m50@example.com>', '<CAH+x_1.y=z@mail.gmail.com>', '<20261117.abc$1@[127.0.0.1]>'] as $messageId) {
+			self::assertTrue(MailReplySource::oneMessageId($messageId), $messageId);
+		}
 		$this->expectException(\InvalidArgumentException::class);
 		$this->handler()->handle(self::REPLY + ['confirm' => true], 'alice');
+	}
+
+	/**
+	 * A Reply-To with CR/LF around it on the server, or a Cc the user gave with CR/LF around it, is refused before the
+	 * Outbox, never trimmed into a reply.
+	 *
+	 * @return void
+	 */
+	public function testCrLfAroundAnAddressIsRefusedBeforeTheOutbox(): void {
+		$this->app->messages[50]['replyTo'] = [['Desk', "\r\ndesk@example.com\r\n"]];
+		$this->assertRefused(MailReplyMessages::unusableAddress(), self::REPLY);
+		$this->app->messages[50]['replyTo'] = [];
+		try {
+			$this->preview()->plan(self::REPLY + ['cc' => ["\r\nspy@example.com\r\n"]], 'alice');
+			self::fail('a Cc with CR/LF around it was planned');
+		} catch (\InvalidArgumentException) {
+			self::addToAssertionCount(1);
+		}
+		self::assertSame([], $this->app->outbox);
 	}
 
 	/**

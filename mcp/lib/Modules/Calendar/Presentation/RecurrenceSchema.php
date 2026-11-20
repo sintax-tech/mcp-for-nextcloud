@@ -21,9 +21,10 @@ final class RecurrenceSchema {
 
 	/**
 	 * @param string $description English description of the property for this tool
+	 * @param bool $clearsExceptions whether exceptDates may be empty, which on update removes every excluded date
 	 * @return array<string, mixed> the optional `recurrence` object; deliberately no default
 	 */
-	public static function property(string $description = RecurrenceMessages::PROPERTY): array {
+	public static function property(string $description = RecurrenceMessages::PROPERTY, bool $clearsExceptions = false): array {
 		$date = ['type' => 'string', 'minLength' => 10, 'maxLength' => 40];
 		return [
 			'type' => 'object', 'additionalProperties' => false, 'description' => $description,
@@ -36,7 +37,7 @@ final class RecurrenceSchema {
 				'byMonthDay' => ['type' => 'array', 'minItems' => 1, 'maxItems' => 62, 'items' => ['type' => 'integer', 'minimum' => -31, 'maximum' => 31], 'description' => RecurrenceMessages::BY_MONTH_DAY],
 				'byMonth' => ['type' => 'array', 'minItems' => 1, 'maxItems' => 12, 'items' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 12], 'description' => RecurrenceMessages::BY_MONTH],
 				'dates' => ['type' => 'array', 'minItems' => 1, 'maxItems' => RecurrenceInput::MAX_DATES, 'items' => $date, 'description' => RecurrenceMessages::DATES],
-				'exceptDates' => ['type' => 'array', 'minItems' => 1, 'maxItems' => RecurrenceInput::MAX_DATES, 'items' => $date, 'description' => RecurrenceMessages::EXCEPT_DATES],
+				'exceptDates' => ['type' => 'array', 'minItems' => $clearsExceptions ? 0 : 1, 'maxItems' => RecurrenceInput::MAX_DATES, 'items' => $date, 'description' => RecurrenceMessages::EXCEPT_DATES],
 			],
 		];
 	}

@@ -54,7 +54,7 @@ final class UpdateEvent implements WriteTool {
 				'attendees' => CalendarSchema::attendees(true),
 				'send_invitations' => CalendarSchema::sendInvitations(),
 				'etag' => CalendarSchema::etag(),
-				'recurrence' => \OCA\Mcp\Modules\Calendar\Presentation\RecurrenceSchema::property(\OCA\Mcp\Modules\Calendar\Presentation\RecurrenceMessages::UPDATE_PROPERTY),
+				'recurrence' => \OCA\Mcp\Modules\Calendar\Presentation\RecurrenceSchema::property(\OCA\Mcp\Modules\Calendar\Presentation\RecurrenceMessages::UPDATE_PROPERTY, true),
 			],
 			['calendar', 'uid'], true,
 			['recurrence' => \OCA\Mcp\Modules\Calendar\Creation\RecurringSeries::OPERATION],

@@ -95,6 +95,21 @@ final class UpdateRecurringSeriesTest extends CalendarTestCase {
 	}
 
 	/**
+	 * @return void through the registry, an empty exceptDates removes every excluded date of the series, the PUT carries
+	 *              no EXDATE and the receipt reads none back; on create the list still needs a date
+	 */
+	public function testEmptyExceptDatesClearsTheExclusions(): void {
+		$this->recurrenceGrants = ['recurrence'];
+		$this->store('', "\nEXDATE;TZID=America/Sao_Paulo:20260330T090000");
+		$result = $this->registry->call('calendar_update_event', $this->target(['recurrence' => ['frequency' => 'WEEKLY', 'byDay' => ['MO'], 'count' => 6, 'exceptDates' => []], 'confirm' => true]), 'alice');
+		self::assertSame([], self::json($result)['recurrence']['exceptDates']);
+		self::assertFalse(isset($this->written()->EXDATE));
+		$this->expectException(\InvalidArgumentException::class);
+		$this->registry->call('calendar_create_event', ['calendar' => self::PERSONAL, 'summary' => 'x', 'start' => '2026-03-16T09:00:00-03:00', 'end' => '2026-03-16T10:00:00-03:00',
+			'recurrence' => ['frequency' => 'DAILY', 'exceptDates' => []]], 'alice');
+	}
+
+	/**
 	 * @return void a start the new rule does not describe is refused like on create
 	 */
 	public function testRuleTheStartIsNotOnIsRefused(): void {

@@ -101,13 +101,22 @@ final class SeriesEdit {
 	 * @throws CalendarException when the TZID cannot be resolved to an IANA zone
 	 */
 	public function zone(StoredEvent $stored): ?DateTimeZone {
-		$master = $stored->master() ?? throw CalendarException::notFound();
-		if (!$master->DTSTART->hasTime() || !isset($master->DTSTART['TZID'])) {
+		return $this->resolve($stored->master() ?? throw CalendarException::notFound(), $stored->vcalendar);
+	}
+
+	/**
+	 * @param VEvent $event event whose start zone is resolved, as it stands
+	 * @param VCalendar $calendar calendar object holding the VTIMEZONE its TZID may name
+	 * @return DateTimeZone|null the zone, or null when the start has no TZID (UTC or floating) or is a day
+	 * @throws CalendarException when the TZID cannot be resolved to an IANA zone
+	 */
+	private function resolve(VEvent $event, VCalendar $calendar): ?DateTimeZone {
+		if (!$event->DTSTART->hasTime() || !isset($event->DTSTART['TZID'])) {
 			return null;
 		}
-		$tzid = (string)$master->DTSTART['TZID'];
+		$tzid = (string)$event->DTSTART['TZID'];
 		try {
-			$zone = TimeZoneUtil::getTimeZone($tzid, $stored->vcalendar, true);
+			$zone = TimeZoneUtil::getTimeZone($tzid, $calendar, true);
 		} catch (\Throwable) {
 			$zone = null;
 		}
@@ -137,8 +146,9 @@ final class SeriesEdit {
 		if (!array_key_exists('recurrence', $arguments) && !$startsMove) {
 			return;
 		}
-		// A start in a zone the builder cannot read (a Windows alias) keeps its local days through Sabre's resolution.
-		$zone = $current['timeZone'] ?? ($allDay ? null : $this->zone($before));
+		// The zone of the start as it stands now: a TZID the builder cannot read (a Windows alias) is resolved as Sabre
+		// resolves it, while a start without TZID (now in UTC) stays in UTC, never the zone it had before.
+		$zone = $current['timeZone'] ?? $this->resolve($master, $before->vcalendar);
 		$timing = new EventTiming($current['start'], $current['end'], $allDay, $zone);
 		if (array_key_exists('recurrence', $arguments)) {
 			$recurrence = (array)$arguments['recurrence'];

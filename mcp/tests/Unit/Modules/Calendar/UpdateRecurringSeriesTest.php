@@ -325,6 +325,28 @@ final class UpdateRecurringSeriesTest extends CalendarTestCase {
 		$this->assertNoWrites();
 	}
 
+	/** @return iterable<string, array{string}> TZID of a start whose local day (31st) differs from its UTC day (30th) */
+	public static function zonesMovedToUtc(): iterable {
+		yield 'Windows alias' => ['Tokyo Standard Time'];
+		yield 'IANA name' => ['Asia/Tokyo'];
+	}
+
+	/**
+	 * @param string $tzid zone of the stored start
+	 * @return void a series moved to UTC derives its new repetition from the new start in UTC: BYMONTHDAY=30, the UTC day,
+	 *              never the 31st of the zone it had before
+	 */
+	#[\PHPUnit\Framework\Attributes\DataProvider('zonesMovedToUtc')]
+	public function testSeriesMovedToUtcDerivesItsRepetitionInUtc(string $tzid): void {
+		$this->recurrenceGrants = ['recurrence'];
+		$this->store->addObject(1, 'tokyo.ics', self::ics("UID:tokyo\nDTSTAMP:20260101T120000Z\nDTSTART;TZID=$tzid:20260131T003000\nDTEND;TZID=$tzid:20260131T013000\nSUMMARY:Night\nRRULE:FREQ=YEARLY;COUNT=3;BYMONTH=1,2;BYMONTHDAY=31"));
+		$this->call('calendar_update_event', ['calendar' => self::PERSONAL, 'uid' => 'tokyo', 'timeZone' => 'UTC', 'recurrence' => ['frequency' => 'YEARLY', 'count' => 3, 'byMonth' => [1, 2]]]);
+		$written = Reader::read($this->dav->calls[0][1][3]);
+		self::assertSame('20260130T153000Z', $written->VEVENT->DTSTART->getValue());
+		self::assertSame('FREQ=YEARLY;COUNT=3;BYMONTH=1,2;BYMONTHDAY=30', (string)$written->VEVENT->RRULE);
+		self::assertSame(['2026-01-30T15:30:00+00:00', '2027-01-30T15:30:00+00:00', '2028-01-30T15:30:00+00:00'], $this->starts($written));
+	}
+
 	/**
 	 * @return void a zone Sabre cannot resolve refuses a date change before any write, while a text change still works
 	 */

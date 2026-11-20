@@ -2340,6 +2340,12 @@
     "Reply to the message %s" : "Responder à mensagem %s",
     "Reply to a mail message" : "Responder a uma mensagem de e-mail",
     "Answer a message in its thread from the account that holds it, which cannot be undone, after a plan the user confirms; also needs messages; starts off" : "Responder a uma mensagem na conversa, pela conta que a contém, o que não pode ser desfeito, após um plano que o usuário confirma; também exige mensagens; começa desligado",
-    "Messages, attachments, mailbox changes, saving attachments and replying" : "Mensagens, anexos, alterações na caixa, gravação de anexos e respostas"
+    "Messages, attachments, mailbox changes, saving attachments and replying" : "Mensagens, anexos, alterações na caixa, gravação de anexos e respostas",
+    "A recurring series cannot switch between all-day and timed: its excluded and changed occurrences keep their dates. Create a new series instead." : "Uma série recorrente não pode alternar entre dia inteiro e com horário: as ocorrências excluídas e alteradas mantêm as datas delas. Crie uma série nova.",
+    "The repetition of this series uses parts this app cannot write back unchanged, so its dates cannot be changed here; give the full repetition again or use the Calendar app." : "A repetição desta série usa partes que este app não consegue regravar sem alterá-las, então as datas não podem ser mudadas aqui; informe a repetição completa de novo ou use o app Calendário.",
+    "Some changed occurrences of this series would no longer fall on its new dates; move or remove them first, or keep the dates." : "Algumas ocorrências alteradas desta série deixariam de cair nas novas datas; mova ou remova essas ocorrências antes, ou mantenha as datas.",
+    "The guest list changes on the series; %s changed occurrences keep their own participants." : "A lista de participantes muda na série; %s ocorrências alteradas mantêm os próprios participantes.",
+    "- Repetition before the change: %s" : "- Repetição antes da mudança: %s",
+    "- Changed occurrences kept: %s" : "- Ocorrências alteradas mantidas: %s"
 },"pluralForm" : "nplurals=3; plural=(n == 0 || n == 1) ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;"
 }

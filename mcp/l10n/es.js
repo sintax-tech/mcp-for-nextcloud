@@ -2341,6 +2341,12 @@ OC.L10N.register(
     "Reply to the message %s" : "Responder al mensaje %s",
     "Reply to a mail message" : "Responder a un mensaje de correo",
     "Answer a message in its thread from the account that holds it, which cannot be undone, after a plan the user confirms; also needs messages; starts off" : "Responder a un mensaje en su conversación desde la cuenta que lo contiene, lo que no se puede deshacer, tras un plan que el usuario confirma; también requiere mensajes; empieza desactivado",
-    "Messages, attachments, mailbox changes, saving attachments and replying" : "Mensajes, adjuntos, cambios en el buzón, guardado de adjuntos y respuestas"
+    "Messages, attachments, mailbox changes, saving attachments and replying" : "Mensajes, adjuntos, cambios en el buzón, guardado de adjuntos y respuestas",
+    "A recurring series cannot switch between all-day and timed: its excluded and changed occurrences keep their dates. Create a new series instead." : "Una serie recurrente no puede cambiar entre todo el día y con horario: sus repeticiones excluidas y modificadas conservan sus fechas. Cree una serie nueva.",
+    "The repetition of this series uses parts this app cannot write back unchanged, so its dates cannot be changed here; give the full repetition again or use the Calendar app." : "La repetición de esta serie usa partes que esta aplicación no puede volver a guardar sin cambiarlas, por lo que sus fechas no se pueden cambiar aquí; indique de nuevo la repetición completa o use la aplicación Calendario.",
+    "Some changed occurrences of this series would no longer fall on its new dates; move or remove them first, or keep the dates." : "Algunas repeticiones modificadas de esta serie ya no caerían en sus nuevas fechas; muévalas o elimínelas primero, o mantenga las fechas.",
+    "The guest list changes on the series; %s changed occurrences keep their own participants." : "La lista de participantes cambia en la serie; %s repeticiones modificadas conservan sus propios participantes.",
+    "- Repetition before the change: %s" : "- Repetición antes del cambio: %s",
+    "- Changed occurrences kept: %s" : "- Repeticiones modificadas que se conservan: %s"
     },
 "nplurals=3; plural=n == 1 ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;");

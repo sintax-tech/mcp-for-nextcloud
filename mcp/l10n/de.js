@@ -2341,6 +2341,12 @@ OC.L10N.register(
     "Reply to the message %s" : "Antwort auf die Nachricht %s",
     "Reply to a mail message" : "Auf eine Mail-Nachricht antworten",
     "Answer a message in its thread from the account that holds it, which cannot be undone, after a plan the user confirms; also needs messages; starts off" : "Eine Nachricht im Verlauf vom Konto aus beantworten, das sie enthält, was nicht rückgängig gemacht werden kann, nach einem Plan, den der Benutzer bestätigt; braucht auch Nachrichten; standardmäßig aus",
-    "Messages, attachments, mailbox changes, saving attachments and replying" : "Nachrichten, Anhänge, Postfachänderungen, Speichern von Anhängen und Antworten"
+    "Messages, attachments, mailbox changes, saving attachments and replying" : "Nachrichten, Anhänge, Postfachänderungen, Speichern von Anhängen und Antworten",
+    "A recurring series cannot switch between all-day and timed: its excluded and changed occurrences keep their dates. Create a new series instead." : "Eine Terminserie kann nicht zwischen ganztägig und mit Uhrzeit wechseln: ihre ausgenommenen und geänderten Termine behalten ihre Daten. Erstellen Sie stattdessen eine neue Serie.",
+    "The repetition of this series uses parts this app cannot write back unchanged, so its dates cannot be changed here; give the full repetition again or use the Calendar app." : "Die Wiederholung dieser Serie verwendet Teile, die diese App nicht unverändert zurückschreiben kann, daher lassen sich ihre Termine hier nicht ändern; geben Sie die vollständige Wiederholung erneut an oder verwenden Sie die Kalender-App.",
+    "Some changed occurrences of this series would no longer fall on its new dates; move or remove them first, or keep the dates." : "Einige geänderte Termine dieser Serie würden nicht mehr auf ihre neuen Daten fallen; verschieben oder entfernen Sie diese zuerst oder behalten Sie die Daten bei.",
+    "The guest list changes on the series; %s changed occurrences keep their own participants." : "Die Teilnehmerliste ändert sich für die Serie; %s geänderte Termine behalten ihre eigenen Teilnehmenden.",
+    "- Repetition before the change: %s" : "- Wiederholung vor der Änderung: %s",
+    "- Changed occurrences kept: %s" : "- Beibehaltene geänderte Termine: %s"
     },
 "nplurals=2; plural=(n != 1);");

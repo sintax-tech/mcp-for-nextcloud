@@ -49,7 +49,7 @@ final class FileWriteReceiptTest extends TestCase {
 			foreach (['getOwner', 'getStorage'] as $method) {
 				foreach ([false, true] as $missing) {
 					foreach ([false, true] as $suspended) {
-						yield "$operation $method missing=$missing suspended=$suspended" => [$operation, $method, $missing, $suspended];
+						yield sprintf('%s %s missing=%s suspended=%s', $operation, $method, $missing ? 'yes' : 'no', $suspended ? 'yes' : 'no') => [$operation, $method, $missing, $suspended];
 					}
 				}
 			}

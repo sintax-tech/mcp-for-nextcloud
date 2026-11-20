@@ -20,7 +20,7 @@ use Throwable;
  * category missing after the user is known to have it); that case cannot be told apart from having no favorites.
  */
 final class FavoriteSet {
-	/** @var array<string,list<int>|null> favorite file IDs per actor read in this request, null when unknown */
+	/** @var array<string,array<int,true>|null> favorite file IDs per actor read in this request, as keys; null when unknown */
 	private array $known = [];
 
 	/** @param ITagManager $tags the native per-user tag store */
@@ -32,10 +32,8 @@ final class FavoriteSet {
 	 * @return list<int>|null the actor's favorite file IDs, null when Nextcloud cannot tell
 	 */
 	public function ids(string $userId): ?array {
-		if (!array_key_exists($userId, $this->known)) {
-			$this->known[$userId] = $this->read($userId);
-		}
-		return $this->known[$userId];
+		$index = $this->index($userId);
+		return $index === null ? null : array_keys($index);
 	}
 
 	/**
@@ -44,8 +42,8 @@ final class FavoriteSet {
 	 * @return bool|null whether the actor has it as a favorite, null when Nextcloud cannot tell
 	 */
 	public function isFavorite(string $userId, int $fileId): ?bool {
-		$ids = $this->ids($userId);
-		return $ids === null ? null : in_array($fileId, $ids, true);
+		$index = $this->index($userId);
+		return $index === null ? null : isset($index[$fileId]);
 	}
 
 	/**
@@ -58,7 +56,18 @@ final class FavoriteSet {
 
 	/**
 	 * @param string $userId actor
-	 * @return list<int>|null the native answer, null when there is none
+	 * @return array<int,true>|null the actor's favorite IDs as keys, read once per request; null when unknown
+	 */
+	private function index(string $userId): ?array {
+		if (!array_key_exists($userId, $this->known)) {
+			$this->known[$userId] = $this->read($userId);
+		}
+		return $this->known[$userId];
+	}
+
+	/**
+	 * @param string $userId actor
+	 * @return array<int,true>|null the native answer as an index, null when there is none
 	 */
 	private function read(string $userId): ?array {
 		try {
@@ -67,6 +76,6 @@ final class FavoriteSet {
 		} catch (Throwable) {
 			return null;
 		}
-		return is_array($ids) ? array_values(array_unique(array_map('intval', $ids))) : null;
+		return is_array($ids) ? array_fill_keys(array_map('intval', $ids), true) : null;
 	}
 }

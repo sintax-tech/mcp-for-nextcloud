@@ -19,7 +19,9 @@ use OCP\Files\Node;
  * One page of the actor's own favorite files and folders that MCP may show, in path order.
  *
  * The favorite IDs come from {@see FavoriteSet}; each is resolved in the actor's root, where it must exist, be
- * readable and be admitted by the Files gate on every alias (scope, exclusion tags, Guests). The page is cut only
+ * readable and be admitted by the Files gate on every alias (scope, exclusion tags, Guests). Admission needs every
+ * favorite, for the path order and so nothing unshown is counted, but only the favorites of the page are described.
+ * The page is cut only
  * after that filter, so offsets and next_offset count shown favorites only: a hidden, removed or unreachable favorite
  * leaves no name, ID or count, and cannot push a shown one out of the list, since every favorite is resolved. When
  * Nextcloud cannot read the favorites the call fails; it never answers an empty list for an unknown state. Nothing is
@@ -60,15 +62,15 @@ final class ListFavoritesHandler {
 			foreach ($ids as $id) {
 				$node = $this->reachable($root, $id);
 				if ($node !== null) {
-					$shown[] = $this->entries->describe($root, $userId, $node);
+					$shown[] = [(string)$root->getRelativePath($node->getPath()), $node];
 				}
 			}
-			usort($shown, static fn (array $a, array $b): int => strcasecmp($a['path'], $b['path']) ?: strcmp($a['path'], $b['path']));
+			usort($shown, static fn (array $a, array $b): int => strcasecmp($a[0], $b[0]) ?: strcmp($a[0], $b[0]));
 			return ToolResult::json([
 				'offset' => $offset,
 				'limit' => $limit,
 				'next_offset' => $offset + $limit < count($shown) ? $offset + $limit : null,
-				'files' => array_slice($shown, $offset, $limit),
+				'files' => array_map(fn (array $one): array => $this->entries->describe($root, $userId, $one[1]), array_slice($shown, $offset, $limit)),
 			]);
 		});
 	}

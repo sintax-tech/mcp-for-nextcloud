@@ -44,6 +44,8 @@ final class ListFavoritesTest extends TestCase {
 	];
 
 	private FakeFavorites $native;
+	/** Entries described (FileEntry asks NodeAccessInfo once per entry). */
+	private int $described = 0;
 
 	/** @return void alice's favorites: every kind of file, a removed one and the root itself */
 	protected function setUp(): void {
@@ -123,6 +125,26 @@ final class ListFavoritesTest extends TestCase {
 	}
 
 	/**
+	 * With thousands of admitted favorites, only the entries of the page are described: one for a page of one, none
+	 * past the end, while the order and next_offset still come from every admitted favorite.
+	 *
+	 * @return void
+	 */
+	public function testOnlyThePageIsDescribed(): void {
+		$this->native->favorites['alice'] = [...range(104999, 100000), 12];
+		$first = $this->page(['limit' => 1]);
+		self::assertSame([['/A-plan.md'], 1, 1], [array_column($first['files'], 'path'), $first['next_offset'], $this->described]);
+		$this->described = 0;
+		$second = $this->page(['limit' => 1, 'offset' => 1]);
+		self::assertSame([['/many/f100000.txt'], 2, 1], [array_column($second['files'], 'path'), $second['next_offset'], $this->described]);
+		$this->described = 0;
+		$past = $this->page(['limit' => 1, 'offset' => 5001]);
+		self::assertSame([[], null, 0], [$past['files'], $past['next_offset'], $this->described]);
+		$last = $this->page(['limit' => 1, 'offset' => 5000]);
+		self::assertSame([['/many/f104999.txt'], null], [array_column($last['files'], 'path'), $last['next_offset']]);
+	}
+
+	/**
 	 * The tool is a read under files.read with explicit, bounded paging.
 	 *
 	 * @return void
@@ -152,7 +174,10 @@ final class ListFavoritesTest extends TestCase {
 		$roots = $this->createMock(IRootFolder::class);
 		$roots->method('getUserFolder')->willReturnCallback(fn (string $uid): Folder => $uid === 'alice' ? $this->root() : throw new \OCP\Files\NotPermittedException());
 		$access = $this->createMock(NodeAccessInfo::class);
-		$access->method('describe')->willReturn(['scope' => NodeAccessInfo::PERSONAL]);
+		$access->method('describe')->willReturnCallback(function (): array {
+			$this->described++;
+			return ['scope' => NodeAccessInfo::PERSONAL];
+		});
 		$favorites = new FavoriteSet($this->native);
 		$handler = new ListFavoritesHandler(new FilesCallContext($roots, $guard), $guard, $favorites, new FileEntry($access, $favorites));
 		$result = (new ListFavorites($handler))->execute(ArgumentValidator::validate(ListFavorites::definition()->inputSchema, $arguments), new ToolContext('alice'));
@@ -168,6 +193,7 @@ final class ListFavoritesTest extends TestCase {
 		$root->method('getById')->willReturnCallback(fn (int $id): array => match (true) {
 			$id === 1 => [$root],
 			$id === 13 => [$this->node($id, '/aliased.txt'), $this->node($id, '/Hidden/aliased.txt')],
+			$id >= 100000 => [$this->node($id, '/many/f' . $id . '.txt')],
 			isset(self::FILES[$id]) => [$this->node($id, self::FILES[$id][0])],
 			default => [],
 		});

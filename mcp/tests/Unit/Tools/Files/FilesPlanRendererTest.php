@@ -283,6 +283,8 @@ final class FilesPlanRendererTest extends FilesToolsTestCase {
 		// The comment runs on the native DAV pipeline, which this fake tree has not: its plan is the sample whose keys
 		// AddCommentTest keeps equal to the real plan's.
 		$plans['files_add_comment'] = \OCA\Mcp\Tests\Unit\Modules\Files\CommentWorld::samplePlan();
+		$favorite = new \OCA\Mcp\Tests\Unit\Modules\Files\FavoriteWriteWorld(fn (string $class): object => $this->createMock($class));
+		$plans['files_set_favorite'] = $favorite->tool->preview(['path' => '/shared.txt', 'favorite' => true], new \OCA\Mcp\Mcp\Tools\ToolContext('alice'));
 		$this->assertEveryWriteToolHasAReadablePlan($this->module, \OCA\Mcp\Tests\Unit\Tools\Files\Deletion\DeletePlanContract::include($this, $this->tree, $plans));
 	}
 

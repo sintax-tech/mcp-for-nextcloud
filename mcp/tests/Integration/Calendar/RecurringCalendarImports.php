@@ -77,7 +77,8 @@ final class RecurringCalendarImports extends Assert {
 		// A replacement that drops the original RID must refuse before any PUT, retaining the whole resource.
 		$refused = $scene->client->write('calendar_update_event', ['calendar' => $scene->calendar, 'uid' => $uid,
 			'recurrence' => ['frequency' => 'WEEKLY', 'byDay' => ['MO'], 'count' => 1]]);
-		self::assertFalse($refused->ok());
+		RecurringCalendarScene::assertRefused($refused,
+			'Conflict: Some changed occurrences of this series would no longer fall on its new dates; move or remove them first, or keep the dates.');
 		self::assertSame($cleared['body'], $scene->get($uid)['body']);
 		self::assertSame($cleared['etag'], $scene->get($uid)['etag']);
 	}

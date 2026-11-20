@@ -26,22 +26,22 @@ final class RecurringCalendarAdmission extends Assert {
 			'allDay' => true, 'recurrence' => ['frequency' => 'DAILY', 'count' => 3]];
 		foreach ([[], ['confirm' => true]] as $phase) {
 			$denied = $scene->client->tool('calendar_create_event', ['recurrence' => ['count' => 0]] + $args + $phase);
-			self::assertFalse($denied->ok());
-			self::assertStringContainsString('calendar.recurrence permission', $denied->text());
-			self::assertStringNotContainsString('Invalid argument', $denied->text());
+			RecurringCalendarScene::assertRefused($denied,
+				'The recurrence argument needs the calendar.recurrence permission of this app, which is not granted to you.', true);
 			self::assertSame([], $scene->objects($scene->calendar));
 		}
 		$policy->setGrant($scene->owner, 'calendar', 'recurrence', true);
 		$policy->setGrant($scene->owner, 'calendar', 'create', false);
 		foreach ([[], ['confirm' => true]] as $phase) {
-			self::assertFalse($scene->client->tool('calendar_create_event', $args + $phase)->ok());
+			RecurringCalendarScene::assertRefused($scene->client->tool('calendar_create_event', $args + $phase), 'Unknown tool', true);
 			self::assertSame([], $scene->objects($scene->calendar), 'Recurrence never substitutes for the base create grant');
 		}
 		$policy->setGrant($scene->owner, 'calendar', 'create', true);
 		$plan = $scene->client->tool('calendar_create_event', $args);
 		self::assertTrue($plan->ok(), $plan->describe());
 		$policy->setGrant($scene->owner, 'calendar', 'recurrence', false);
-		self::assertFalse($scene->client->write('calendar_create_event', $args)->ok());
+		RecurringCalendarScene::assertRefused($scene->client->write('calendar_create_event', $args),
+			'The recurrence argument needs the calendar.recurrence permission of this app, which is not granted to you.', true);
 		self::assertSame([], $scene->objects($scene->calendar));
 		$policy->setGrant($scene->owner, 'calendar', 'recurrence', true);
 		$created = $scene->client->write('calendar_create_event', $args);
@@ -51,7 +51,8 @@ final class RecurringCalendarAdmission extends Assert {
 		$update = ['calendar' => $scene->calendar, 'uid' => $uid, 'end' => '2027-06-03'];
 		self::assertTrue($scene->client->tool('calendar_update_event', $update)->ok());
 		$policy->setGrant($scene->owner, 'calendar', 'recurrence', false);
-		self::assertFalse($scene->client->write('calendar_update_event', $update)->ok());
+		RecurringCalendarScene::assertRefused($scene->client->write('calendar_update_event', $update),
+			'Conflict: changing dates of a recurring series is not supported.', true);
 		self::assertSame($before['body'], $scene->get($uid)['body']);
 		self::assertSame($before['etag'], $scene->get($uid)['etag']);
 		$text = $scene->client->write('calendar_update_event', ['calendar' => $scene->calendar, 'uid' => $uid, 'summary' => 'Allowed text edit']);
@@ -61,7 +62,7 @@ final class RecurringCalendarAdmission extends Assert {
 		self::assertTrue($scene->client->tool('calendar_update_event', $update)->ok());
 		$before = $scene->get($uid);
 		$policy->setGrant($scene->owner, 'calendar', 'edit', false);
-		self::assertFalse($scene->client->write('calendar_update_event', $update)->ok());
+		RecurringCalendarScene::assertRefused($scene->client->write('calendar_update_event', $update), 'Unknown tool', true);
 		self::assertSame($before['body'], $scene->get($uid)['body'], 'Recurrence never substitutes for the base edit grant');
 	}
 
@@ -80,7 +81,7 @@ final class RecurringCalendarAdmission extends Assert {
 		$winner = $scene->get('race');
 		self::assertNotSame($before['etag'], $winner['etag']);
 		$refused = $scene->client->write('calendar_update_event', $args + ['etag' => $plan->structured()['etag']]);
-		self::assertFalse($refused->ok());
+		RecurringCalendarScene::assertRefused($refused, 'Conflict: the event was changed by another person (etag diverged).');
 		self::assertSame($winner['body'], $scene->get('race')['body']);
 		self::assertSame($winner['etag'], $scene->get('race')['etag']);
 		$stale = $scene->request('PUT', $scene->path('race'), $before['body'],
@@ -105,7 +106,8 @@ final class RecurringCalendarAdmission extends Assert {
 		self::assertTrue($plan->ok(), $plan->describe());
 		self::assertNotEmpty($plan->structured()['shared']);
 		$before = $scene->get('shared-series');
-		self::assertFalse($client->write('calendar_update_event', $args)->ok());
+		RecurringCalendarScene::assertRefused($client->write('calendar_update_event', $args),
+			'The plan changes a shared calendar belonging to someone else. Execution also requires confirm_shared: true.');
 		self::assertSame($before['body'], $scene->get('shared-series')['body']);
 		$applied = $client->write('calendar_update_event', $args + ['confirm_shared' => true]);
 		self::assertTrue($applied->ok(), $applied->describe());
@@ -114,7 +116,7 @@ final class RecurringCalendarAdmission extends Assert {
 		$args['recurrence']['count'] = 5;
 		self::assertTrue($client->tool('calendar_update_event', $args)->ok());
 		$this->share($scene, $guest, false);
-		self::assertFalse($client->write('calendar_update_event', $args + ['confirm_shared' => true])->ok());
+		RecurringCalendarScene::assertRefused($client->write('calendar_update_event', $args + ['confirm_shared' => true]), 'Calendar or event not found.');
 		self::assertSame($before['body'], $scene->get('shared-series')['body']);
 		self::assertSame($before['etag'], $scene->get('shared-series')['etag']);
 		$native = $scene->request('PUT', $scene->path('shared-series'), $before['body'],
@@ -123,24 +125,28 @@ final class RecurringCalendarAdmission extends Assert {
 		self::assertSame($before['body'], $scene->get('shared-series')['body']);
 	}
 
-	/** @return iterable<string, array{array<string, mixed>}> Native-invalid or unsupported combinations. */
+	/** @return iterable<string, array{array<string, mixed>, string}> Native-invalid combinations and fixed English reasons. */
 	public static function invalidRules(): iterable {
-		yield 'RRULE and RDATE' => [['frequency' => 'DAILY', 'dates' => ['2027-06-02']]];
-		yield 'COUNT and UNTIL' => [['frequency' => 'DAILY', 'count' => 2, 'until' => '2027-06-03']];
-		yield 'DAILY ignores month days' => [['frequency' => 'DAILY', 'byMonthDay' => [1]]];
-		yield 'excluded date is not an occurrence' => [['frequency' => 'WEEKLY', 'count' => 3, 'exceptDates' => ['2027-06-02']]];
+		yield 'RRULE and RDATE' => [['frequency' => 'DAILY', 'dates' => ['2027-06-02']],
+			'Give either a frequency or dates for the series, not both: Nextcloud ignores the rule when a series also has extra dates.'];
+		yield 'COUNT and UNTIL' => [['frequency' => 'DAILY', 'count' => 2, 'until' => '2027-06-03']], 'Give count or until for the series, not both.'];
+		yield 'DAILY ignores month days' => [['frequency' => 'DAILY', 'byMonthDay' => [1]],
+			'Nextcloud ignores byMonthDay with the DAILY frequency, so the series would not match the rule; leave byMonthDay out or choose another frequency.'];
+		yield 'excluded date is not an occurrence' => [['frequency' => 'WEEKLY', 'count' => 3, 'exceptDates' => ['2027-06-02']],
+			'Each excluded date must be the start of an occurrence of the series.'];
 	}
 
 	/**
 	 * @param array<string, mixed> $recurrence Input that must be refused before creating a resource.
+	 * @param string $reason Expected fixed English refusal from the public endpoint.
 	 * @return void Both public phases refuse with no native resource or scheduling side effect.
 	 */
-	public function testInvalidRuleNeverWrites(array $recurrence): void {
+	public function testInvalidRuleNeverWrites(array $recurrence, string $reason): void {
 		$scene = $this->scene;
 		$args = ['calendar' => $scene->calendar, 'summary' => 'Invalid recurrence', 'start' => '2027-06-01',
 			'end' => '2027-06-02', 'allDay' => true, 'recurrence' => $recurrence];
 		foreach ([[], ['confirm' => true]] as $phase) {
-			self::assertFalse($scene->client->tool('calendar_create_event', $args + $phase)->ok());
+			RecurringCalendarScene::assertRefused($scene->client->tool('calendar_create_event', $args + $phase), $reason);
 			self::assertSame([], $scene->objects($scene->calendar));
 		}
 	}

@@ -92,10 +92,10 @@ final class RecurringCalendarTest extends IntegrationTestCase {
 		(new RecurringCalendarAdmission($this->scene))->testSharedAcknowledgmentAndNativeAclRevocation();
 	}
 
-	/** @param array<string, mixed> $recurrence Invalid input. @return void Refuses both public phases without creating resources. */
+	/** @param array<string, mixed> $recurrence Invalid input. @param string $reason Fixed English reason. @return void Refuses both phases. */
 	#[DataProviderExternal(RecurringCalendarAdmission::class, 'invalidRules')]
-	public function testInvalidRuleNeverWrites(array $recurrence): void {
-		(new RecurringCalendarAdmission($this->scene))->testInvalidRuleNeverWrites($recurrence);
+	public function testInvalidRuleNeverWrites(array $recurrence, string $reason): void {
+		(new RecurringCalendarAdmission($this->scene))->testInvalidRuleNeverWrites($recurrence, $reason);
 	}
 
 	/**

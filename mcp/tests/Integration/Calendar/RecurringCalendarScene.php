@@ -9,7 +9,7 @@ namespace OCA\Mcp\Tests\Integration\Calendar;
 
 use DateTimeZone;
 use OCA\Mcp\Access\Grants\GrantPolicy;
-use OCA\Mcp\Tests\Integration\Support\{Credential, Http, LoginFactory, McpClient};
+use OCA\Mcp\Tests\Integration\Support\{Credential, Http, LoginFactory, McpClient, ToolReply};
 use OCP\EventDispatcher\IEventDispatcher;
 use OCP\IConfig;
 use OCP\IUser;
@@ -215,6 +215,19 @@ final class RecurringCalendarScene {
 		}
 		Assert::assertSame(['rule' => $rule, 'dates' => $dates['RDATE'], 'exceptDates' => $dates['EXDATE'],
 			'ends' => $rule === null || preg_match('/(?:^|;)(COUNT|UNTIL)=/', $rule) === 1], $receipt['recurrence']);
+	}
+
+	/**
+	 * @param ToolReply $reply Refused public call, represented as either a tool failure or JSON-RPC error.
+	 * @param string $source Expected fixed English source text, not a message read from the product under test.
+	 * @param bool $beforeValidation Whether admission must precede argument validation.
+	 * @return void An unrelated backend, validation or authentication error never counts as the intended refusal.
+	 */
+	public static function assertRefused(ToolReply $reply, string $source, bool $beforeValidation = false): void {
+		Assert::assertFalse($reply->ok(), $reply->describe());
+		$message = $reply->body['error']['message'] ?? $reply->text();
+		Assert::assertStringContainsString($source, $message, $reply->describe());
+		if ($beforeValidation) { Assert::assertStringNotContainsString('Invalid argument', $message); }
 	}
 
 	/**

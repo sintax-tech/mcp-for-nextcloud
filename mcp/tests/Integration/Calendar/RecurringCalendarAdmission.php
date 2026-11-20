@@ -134,6 +134,10 @@ final class RecurringCalendarAdmission extends Assert {
 			'Nextcloud ignores byMonthDay with the DAILY frequency, so the series would not match the rule; leave byMonthDay out or choose another frequency.'];
 		yield 'excluded date is not an occurrence' => [['frequency' => 'WEEKLY', 'count' => 3, 'exceptDates' => ['2027-06-02']],
 			'Each excluded date must be the start of an occurrence of the series.'];
+		yield 'Tuesday start is off a Monday rule' => [['frequency' => 'WEEKLY', 'byDay' => ['MO'], 'count' => 3],
+			'The start must itself be an occurrence of the rule: its weekday, day and month must be among those the rule lists.'];
+		yield 'COUNT exceeds native ceiling' => [['frequency' => 'DAILY', 'count' => 3501],
+			'recurrence.count: expected integer; minimum 1; maximum 3500'];
 	}
 
 	/**

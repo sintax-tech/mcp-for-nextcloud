@@ -1,0 +1,86 @@
+<?php
+/*
+ * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+declare(strict_types=1);
+
+namespace OCA\Mcp\Modules\Calendar\Locating;
+
+use DateTimeImmutable;
+use DateTimeZone;
+use OCA\Mcp\Modules\Calendar\Composing\DateInput;
+use OCA\Mcp\Modules\Calendar\Failures\CalendarArgumentException;
+use OCA\Mcp\Modules\Calendar\Failures\CalendarException;
+use OCA\Mcp\Modules\Calendar\Presentation\CalendarMessages;
+use OCA\Mcp\Modules\Calendar\Presentation\RecurrenceMessages;
+use Sabre\VObject\Component\VCalendar;
+use Sabre\VObject\Component\VEvent;
+use Sabre\VObject\Property\ICalendar\DateTime as DateProperty;
+use Sabre\VObject\TimeZoneUtil;
+
+/** An original occurrence identity, typed like the series DTSTART and written in its original TZID or floating form. */
+final class OccurrenceId {
+	/**
+	 * @param DateTimeImmutable $date Original instant, or civil DATE at UTC midnight.
+	 * @param DateProperty $rid RECURRENCE-ID in the master's original representation.
+	 */
+	private function __construct(public readonly DateTimeImmutable $date, private DateProperty $rid) {}
+
+	/**
+	 * @param string $input Civil DATE or ISO timestamp with Z/offset; never the moved DTSTART of an override.
+	 * @param VEvent $master Master of the recurring object.
+	 * @param VCalendar $calendar Object supplying any VTIMEZONE definitions.
+	 * @return self Typed identity with a native round-trip preserving the requested instant.
+	 * @throws CalendarArgumentException On a mismatched type, fractional instant or ambiguous local representation.
+	 * @throws CalendarException On an unreadable series timezone.
+	 */
+	public static function parse(string $input, VEvent $master, VCalendar $calendar): self {
+		$start = $master->DTSTART;
+		if (!$start instanceof DateProperty) { throw CalendarException::notFound(); }
+		$dates = new DateInput();
+		if ($start->hasTime() === $dates->isDateOnly($input)) {
+			throw new CalendarArgumentException(CalendarMessages::invalidIsoDate('recurrenceId'), 'recurrenceId');
+		}
+		$date = $start->hasTime() ? $dates->parse($input, 'recurrenceId') : $dates->day($input, 'recurrenceId');
+		if ($date->format('u') !== '000000') {
+			throw new CalendarArgumentException(CalendarMessages::invalidIsoDate('recurrenceId'), 'recurrenceId');
+		}
+		$zone = new DateTimeZone('UTC');
+		if ($start->hasTime() && isset($start['TZID'])) {
+			$tzid = (string)$start['TZID'];
+			try { $resolved = TimeZoneUtil::getTimeZone($tzid, $calendar, true); }
+			catch (\Throwable) { $resolved = null; }
+			if ($resolved === null) { throw CalendarException::conflict(RecurrenceMessages::seriesZoneUnknown($tzid)); }
+			$zone = $resolved;
+		}
+		$rid = clone $start;
+		$rid->name = 'RECURRENCE-ID';
+		$format = !$start->hasTime() ? 'Ymd' : (str_ends_with($start->getValue(), 'Z') ? 'Ymd\THis\Z' : 'Ymd\THis');
+		$rid->setValue($date->setTimezone($zone)->format($format));
+		$id = new self($date, $rid);
+		if (!$id->matches($rid)) {
+			throw new CalendarArgumentException(CalendarMessages::invalidIsoDate('recurrenceId'), 'recurrenceId');
+		}
+		return $id;
+	}
+
+	/**
+	 * @param DateProperty $property Original RID from an external override, possibly in an equivalent timezone.
+	 * @return bool Same civil DATE or exact DATE-TIME instant; DATE never matches DATE-TIME.
+	 */
+	public function matches(DateProperty $property): bool {
+		if ($property->hasTime() !== $this->rid->hasTime()) { return false; }
+		$date = $property->getDateTime(new DateTimeZone('UTC'));
+		return $property->hasTime() ? $date->getTimestamp() === $this->date->getTimestamp()
+			: $date->format('Y-m-d') === $this->date->format('Y-m-d');
+	}
+
+	/** @return DateProperty A fresh RID node; callers cannot mutate the identity by attaching or editing it. */
+	public function property(): DateProperty { return clone $this->rid; }
+
+	/** @return string Original civil day, or normalized UTC ISO instant usable as recurrenceId. */
+	public function value(): string {
+		return $this->date->format($this->rid->hasTime() ? 'Y-m-d\TH:i:s\Z' : 'Y-m-d');
+	}
+}

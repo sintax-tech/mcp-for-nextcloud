@@ -61,13 +61,13 @@ final class MailModuleTest extends TestCase {
 	/**
 	 * The grant catalog for Mail: `read`, granted by default like the other reads, `messages` (see
 	 * MailMessageToolsRegistryTest), `attachments` (see MailAttachmentToolsRegistryTest) and the writes `flags` (see
-	 * MailFlagToolsRegistryTest), `move` (see MailMoveToolsRegistryTest), `draft` (see MailDraftToolsRegistryTest) and `send` (see
-	 * MailSendToolsRegistryTest).
+	 * MailFlagToolsRegistryTest), `move` (see MailMoveToolsRegistryTest), `draft` (see MailDraftToolsRegistryTest), `send` (see
+	 * MailSendToolsRegistryTest), `save` and `reply` (see Unit/Modules/Mail/MailReplyGrantTest).
 	 *
 	 * @return void
 	 */
 	public function testTheCatalogOffersReadingMailAndItsWrites(): void {
-		$this->assertSame(['read', 'messages', 'attachments', 'flags', 'move', 'draft', 'send', 'save'], GrantCatalog::CATALOG['mail']);
+		$this->assertSame(['read', 'messages', 'attachments', 'flags', 'move', 'draft', 'send', 'save', 'reply'], GrantCatalog::CATALOG['mail']);
 		$this->assertNotContains('mail', GrantPolicy::DENIED_READS);
 		$policy = InMemoryConfig::policy((new InMemoryConfig())->mock($this), new InMemoryOAuthStore());
 		$this->assertTrue($policy->granted('alice', 'mail', 'read'));

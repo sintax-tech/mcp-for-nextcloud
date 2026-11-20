@@ -70,7 +70,8 @@
             "move",
             "draft",
             "send",
-            "save"
+            "save",
+            "reply"
         ],
         "tables": [
             "read",

@@ -921,7 +921,8 @@
                                         "move": false,
                                         "delete": false,
                                         "transfer": false,
-                                        "availability": false
+                                        "availability": false,
+                                        "recurrence": false
                                     },
                                     "people": {
                                         "read": true
@@ -944,7 +945,8 @@
                                         "move": false,
                                         "draft": false,
                                         "send": false,
-                                        "save": false
+                                        "save": false,
+                                        "reply": false
                                     },
                                     "tables": {
                                         "read": true,
@@ -1159,6 +1161,10 @@
                                             "availability": {
                                                 "source": "default",
                                                 "groupIds": []
+                                            },
+                                            "recurrence": {
+                                                "source": "default",
+                                                "groupIds": []
                                             }
                                         },
                                         "people": {
@@ -1225,6 +1231,10 @@
                                                 "groupIds": []
                                             },
                                             "save": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "reply": {
                                                 "source": "default",
                                                 "groupIds": []
                                             }
@@ -1474,7 +1484,8 @@
                                         "move": false,
                                         "delete": false,
                                         "transfer": false,
-                                        "availability": false
+                                        "availability": false,
+                                        "recurrence": false
                                     },
                                     "people": {
                                         "read": true
@@ -1497,7 +1508,8 @@
                                         "move": false,
                                         "draft": false,
                                         "send": false,
-                                        "save": false
+                                        "save": false,
+                                        "reply": false
                                     },
                                     "tables": {
                                         "read": true,
@@ -1712,6 +1724,10 @@
                                             "availability": {
                                                 "source": "default",
                                                 "groupIds": []
+                                            },
+                                            "recurrence": {
+                                                "source": "default",
+                                                "groupIds": []
                                             }
                                         },
                                         "people": {
@@ -1778,6 +1794,10 @@
                                                 "groupIds": []
                                             },
                                             "save": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "reply": {
                                                 "source": "default",
                                                 "groupIds": []
                                             }
@@ -2354,7 +2374,8 @@
                                         "move": false,
                                         "delete": false,
                                         "transfer": false,
-                                        "availability": false
+                                        "availability": false,
+                                        "recurrence": false
                                     },
                                     "people": {
                                         "read": true
@@ -2377,7 +2398,8 @@
                                         "move": false,
                                         "draft": false,
                                         "send": false,
-                                        "save": false
+                                        "save": false,
+                                        "reply": false
                                     },
                                     "tables": {
                                         "read": true,
@@ -2592,6 +2614,10 @@
                                             "availability": {
                                                 "source": "default",
                                                 "groupIds": []
+                                            },
+                                            "recurrence": {
+                                                "source": "default",
+                                                "groupIds": []
                                             }
                                         },
                                         "people": {
@@ -2658,6 +2684,10 @@
                                                 "groupIds": []
                                             },
                                             "save": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "reply": {
                                                 "source": "default",
                                                 "groupIds": []
                                             }
@@ -2907,7 +2937,8 @@
                                         "move": false,
                                         "delete": false,
                                         "transfer": false,
-                                        "availability": false
+                                        "availability": false,
+                                        "recurrence": false
                                     },
                                     "people": {
                                         "read": true
@@ -2930,7 +2961,8 @@
                                         "move": false,
                                         "draft": false,
                                         "send": false,
-                                        "save": false
+                                        "save": false,
+                                        "reply": false
                                     },
                                     "tables": {
                                         "read": true,
@@ -3145,6 +3177,10 @@
                                             "availability": {
                                                 "source": "default",
                                                 "groupIds": []
+                                            },
+                                            "recurrence": {
+                                                "source": "default",
+                                                "groupIds": []
                                             }
                                         },
                                         "people": {
@@ -3211,6 +3247,10 @@
                                                 "groupIds": []
                                             },
                                             "save": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "reply": {
                                                 "source": "default",
                                                 "groupIds": []
                                             }

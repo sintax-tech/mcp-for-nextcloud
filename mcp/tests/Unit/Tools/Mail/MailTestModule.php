@@ -60,6 +60,6 @@ final class MailTestModule {
 	}
 
 	public static function capabilities(IAppManager $apps): CapabilityRegistry {
-		return new CapabilityRegistry([new Integration\MailAttachmentProbe($apps)], new NullLogger());
+		return new CapabilityRegistry([new Integration\MailAttachmentProbe($apps), new \OCA\Mcp\Tests\Unit\Modules\Mail\MailReplyDiscoveryProbe()], new NullLogger());
 	}
 }

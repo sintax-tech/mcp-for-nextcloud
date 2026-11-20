@@ -78,7 +78,14 @@ final class CrossStorageMetadata {
 		}
 		$total = 0;
 		foreach (\OCA\Mcp\Modules\Files\Sharing\ShareAccess::LISTED_TYPES as $type) {
-			$total += count($this->shares->getSharesBy($actor, $type, $node, false, -1, 0, true));
+			try {
+				$total += count($this->shares->getSharesBy($actor, $type, $node, false, -1, 0, true));
+			} catch (\Exception $e) {
+				// Match ShareAccess: a missing Talk provider means no room shares.
+				if ($type !== \OCP\Share\IShare::TYPE_ROOM) {
+					throw $e;
+				}
+			}
 		}
 		return $total;
 	}

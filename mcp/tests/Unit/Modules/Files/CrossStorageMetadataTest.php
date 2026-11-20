@@ -80,6 +80,22 @@ final class CrossStorageMetadataTest extends TestCase {
 		self::assertSame(['comments' => null, 'visibleTags' => null, 'favorite' => null, 'sharesByActor' => null], $out);
 	}
 
+	/** @return void Talk being disabled means no room shares, while user/group/link counts remain known */
+	public function testMissingTalkProviderDoesNotEraseOtherShareCounts(): void {
+		$apps = $this->createMock(IAppManager::class);
+		$apps->method('isEnabledForUser')->willReturn(true);
+		$shares = $this->createMock(IManager::class);
+		$shares->method('getSharesBy')->willReturnCallback(static function ($uid, $type): array {
+			if ($type === \OCP\Share\IShare::TYPE_ROOM) {
+				throw new \Exception('No room provider');
+			}
+			return [new \stdClass()];
+		});
+		$out = (new CrossStorageMetadata($apps, $this->createMock(ICommentsManager::class), $this->createMock(ITagManager::class),
+			$this->createMock(ISystemTagManager::class), $this->createMock(ISystemTagObjectMapper::class), $shares))->snapshot($this->node(), 'actor');
+		self::assertSame(3, $out['sharesByActor']);
+	}
+
 	/** @return File one already authorized file, without granting metadata APIs another user's identity */
 	private function node(): File {
 		$node = $this->createMock(File::class);

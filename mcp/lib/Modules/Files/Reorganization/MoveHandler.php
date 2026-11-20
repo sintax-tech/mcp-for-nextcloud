@@ -53,15 +53,17 @@ final class MoveHandler {
 		$sharesBefore = $this->context->report->shares($check->source, $userId);
 		try {
 			$moved = $this->context->locked(fn (): Node => $this->context->policy()->write($check->source, $check->to, fn (): Node => $check->source->move($this->context->absolute($root, $check->to))), $check->source, $userId);
+		} catch (ToolFailure|\OCA\Mcp\Access\Policy\PolicyUnavailable $e) {
+			throw $e;
 		} catch (\Throwable $e) {
 			if (!$check->crossStorage) {
 				throw $e;
 			}
-			return CrossStorageOutcome::failed($root, $receipt, $check->to, $this->context->reorganization);
+			return CrossStorageOutcome::failed($root, $receipt, $check->to, $this->context->reorganization, CrossStorageOutcome::reason($e));
 		}
 		$this->context->visibilityGuard?->assertVisible($moved);
 		$idAfter = (int)$moved->getId();
-		$metadataAfter = $check->crossStorage ? $this->context->crossStoragePlan->snapshot($moved, $userId) : [];
+		$metadataAfter = $check->crossStorage ? $this->context->crossSnapshot($moved, $userId) : [];
 		return [
 			'from' => $receipt,
 			'to' => $check->to,

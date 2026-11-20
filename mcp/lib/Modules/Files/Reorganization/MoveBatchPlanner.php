@@ -60,7 +60,9 @@ final class MoveBatchPlanner {
 				// still shows the whole list and the batch never starts by moving half of it.
 				$this->context->reorganization->assertUnlocked($check->source, $userId);
 				if ($check->crossStorage) {
-					$crossStorage[] = ['from' => $from, 'to' => $check->to] + $this->context->crossing($check, $userId);
+					$crossing = $this->context->crossing($check, $userId);
+					$crossing['warnings'][] = \OCA\Mcp\Modules\Files\Presentation\CrossStorageMessages::cannotUndo();
+					$crossStorage[] = ['from' => $from, 'to' => $check->to, 'undoSupported' => false] + $crossing;
 				}
 			} catch (\OCA\Mcp\Modules\Files\Reorganization\MoveConflict $e) {
 				$conflicts[] = ['from' => $from, 'to' => $to, 'reason' => $e->getMessage()];

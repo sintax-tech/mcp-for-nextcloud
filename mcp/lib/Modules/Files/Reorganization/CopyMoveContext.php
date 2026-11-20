@@ -38,8 +38,8 @@ final class CopyMoveContext {
 		public readonly ?FilesAccessGuard $visibilityGuard,
 		public readonly ?LockAwareWrite $locks,
 		private readonly ?FileTypeGuard $fileTypes,
+		public readonly ?CrossStoragePlan $crossStoragePlan,
 		private readonly ?\OCA\Mcp\Platform\Backups\BackupLocation $backupLocation = null,
-		public readonly ?CrossStoragePlan $crossStoragePlan = null,
 	) {
 	}
 
@@ -51,7 +51,20 @@ final class CopyMoveContext {
 		if ($this->crossStoragePlan === null) {
 			throw new \OCA\Mcp\Access\Policy\PolicyUnavailable('Cross-storage reporting unavailable');
 		}
-		return $this->crossStoragePlan->preview($check, $actor);
+		return $this->crossStoragePlan->preview($this->crossSnapshot($check->source, $actor));
+	}
+
+	/** @param Node $node visible node @param string $actor authenticated actor @return array<string,mixed> metadata with versions read by the existing shared path */
+	public function crossSnapshot(Node $node, string $actor): array {
+		if ($this->crossStoragePlan === null) {
+			throw new \OCA\Mcp\Access\Policy\PolicyUnavailable('Cross-storage reporting unavailable');
+		}
+		try {
+			$versions = $this->versions($node, $actor);
+		} catch (\Throwable) {
+			$versions = null;
+		}
+		return $this->crossStoragePlan->snapshot($node, $actor, $versions);
 	}
 
 	/**

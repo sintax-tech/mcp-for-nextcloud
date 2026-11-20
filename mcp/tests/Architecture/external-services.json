@@ -31,5 +31,6 @@
 	"OCP\\L10N\\IFactory",
 	"OCP\\Notification\\IManager",
 	"OCP\\Security\\ICrypto",
-	"OCP\\ITagManager"
+	"OCP\\ITagManager",
+	"OCP\\Comments\\ICommentsManager"
 ]

@@ -11,6 +11,11 @@ use OCA\Mcp\L10n\Translator;
 
 /** Consequences specific to the native copy-and-remove move across storages. */
 final class CrossStorageMessages {
+	/** @return string unsupported cross-storage mount boundary */
+	public static function unsupported(): string {
+		return Translator::t('Cross-storage moves are limited to your personal folder and Team folders. Received shares, federated shares and external storages are not supported.');
+	}
+
 	/** @return string explicit source removal and partial-failure warning */
 	public static function removal(): string {
 		return Translator::t('Nextcloud may copy the item and then remove the source without putting it in the trash. If the move fails midway, the destination may contain a partial copy. The source cannot be recovered from the trash.');

@@ -77,7 +77,7 @@ final class TreeBatchFilePolicyTest extends IntegrationTestCase {
 		$moveLocks = new MoveLocks();
 		$boundary = new FolderBoundary();
 		$rules = new MoveGuards(
-			new MoveInspection($destination),
+			new MoveInspection($destination, null),
 			$moveLocks,
 			new BatchVisibility(),
 			new UndoConflicts($moveLocks, $destination),
@@ -88,7 +88,7 @@ final class TreeBatchFilePolicyTest extends IntegrationTestCase {
 			$destination,
 			new MoveReceipt($guard, $access, $report, $users),
 		);
-		return new CopyMoveContext($rules, $access, $report, null, null, $fileTypes);
+		return new CopyMoveContext($rules, $access, $report, null, null, $fileTypes, crossStoragePlan: null);
 	}
 
 	/** Restore only app configuration; the official harness destroys fixture containers and volumes.

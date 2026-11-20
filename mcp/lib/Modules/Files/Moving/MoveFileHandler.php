@@ -31,6 +31,9 @@ final class MoveFileHandler {
 	 */
 	public function handle(array $arguments, string $userId): array {
 		$confirmed = (bool)($arguments['confirm_shared'] ?? false);
-		return $this->context->run($userId, fn (Folder $root): array => ToolResult::json($this->reorganization->move($root, $userId, $arguments['from'], $arguments['to'], $arguments['etag'] ?? null, $confirmed)));
+		return $this->context->run($userId, function (Folder $root) use ($arguments, $userId, $confirmed): array {
+			$outcome = $this->reorganization->move($root, $userId, $arguments['from'], $arguments['to'], $arguments['etag'] ?? null, $confirmed);
+			return ToolResult::json($outcome) + (($outcome['success'] ?? true) === false ? ['isError' => true] : []);
+		});
 	}
 }

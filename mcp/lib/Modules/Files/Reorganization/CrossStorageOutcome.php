@@ -12,8 +12,8 @@ use OCP\Files\Folder;
 
 /** Reports only observable presence after one failed native move; never changes either path. */
 final class CrossStorageOutcome {
-	/** @param Folder $root actor root @param string $from original relative source @param string $to relative destination @param MoveGuards $guards visibility checks @return array<string,mixed> honest partial-state receipt */
-	public static function failed(Folder $root, string $from, string $to, MoveGuards $guards): array {
+	/** @param Folder $root actor root @param string $from original relative source @param string $to relative destination @param MoveGuards $guards visibility checks @param string|null $reason client-safe failure reason @return array<string,mixed> honest partial-state receipt */
+	public static function failed(Folder $root, string $from, string $to, MoveGuards $guards, ?string $reason = null): array {
 		$guards->assertPathsVisible($root, [$from, $to]);
 		return [
 			'success' => false,
@@ -24,7 +24,19 @@ final class CrossStorageOutcome {
 			'destinationPresent' => self::present($root, $to),
 			'destinationComplete' => null,
 			'message' => CrossStorageMessages::failed(),
+			'reason' => $reason ?? \OCA\Mcp\Modules\Files\Presentation\ReorganizationMessages::moveFailed(),
 		];
+	}
+
+	/** @param \Throwable $failure native exception @return string client-safe native refusal or the established generic move failure */
+	public static function reason(\Throwable $failure): string {
+		try {
+			\OCA\Mcp\Platform\FileAccess\NodeAccess::run(static fn () => throw $failure);
+		} catch (\OCA\Mcp\Mcp\Tools\Results\ToolFailure $safe) {
+			return $safe->getMessage();
+		} catch (\Throwable) {
+			return \OCA\Mcp\Modules\Files\Presentation\ReorganizationMessages::moveFailed();
+		}
 	}
 
 	/** @param Folder $root actor root @param string $path relative path @return bool|null presence, or unknown on read failure */

@@ -28,9 +28,9 @@ final class MoveInspection {
 	 */
 	public function __construct(
 		private readonly MoveDestination $moveDestination,
+		private readonly ?CrossStorageAccess $crossStorage,
 		private readonly ?\OCA\Mcp\Platform\Backups\BackupLocation $backupLocation = null,
 		private readonly ?\OCA\Mcp\Access\ResourceScope\FilesAccessGuard $visibilityGuard = null,
-		private readonly ?CrossStorageAccess $crossStorage = null,
 	) {
 	}
 
@@ -66,6 +66,7 @@ final class MoveInspection {
 				throw new ToolFailure(\OCA\Mcp\Modules\Files\Presentation\ReorganizationMessages::crossStorage());
 			}
 			$this->crossStorage->assertGranted($userId);
+			\OCA\Mcp\Modules\Files\Integration\CrossStorageBoundary::assertSupported($source, $destination, $userId);
 			if (!$source->isDeletable()) {
 				throw new ToolFailure(CommonMessages::forbidden());
 			}

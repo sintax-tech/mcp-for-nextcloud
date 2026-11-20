@@ -56,6 +56,18 @@ final class DiAcyclicTest extends TestCase {
 		if ($proof = getenv('MCP_ARCH_DI_PROOF')) { file_put_contents($proof, json_encode(['external' => array_keys($resolver->externalTypes), 'factories' => $captured, 'constructed' => array_keys($resolver->edges)], JSON_PRETTY_PRINT)); }
 	}
 
+	/** @return void new move capabilities are real injected collaborators, never optional null defaults */
+	public function testCrossStorageCollaboratorsAreInjectedIntoTheRealGraph(): void {
+		$resolver = $this->resolver();
+		$inspection = $resolver->get(\OCA\Mcp\Modules\Files\Reorganization\MoveInspection::class);
+		$access = (new \ReflectionProperty($inspection, 'crossStorage'))->getValue($inspection);
+		self::assertInstanceOf(\OCA\Mcp\Modules\Files\Reorganization\CrossStorageAccess::class, $access);
+		self::assertSame($resolver->get(\OCA\Mcp\Modules\Files\Reorganization\CrossStorageAccess::class), $access);
+		$context = $resolver->get(\OCA\Mcp\Modules\Files\Reorganization\CopyMoveContext::class);
+		self::assertInstanceOf(\OCA\Mcp\Modules\Files\Reorganization\CrossStoragePlan::class, $context->crossStoragePlan);
+		self::assertSame($resolver->get(\OCA\Mcp\Modules\Files\Reorganization\CrossStoragePlan::class), $context->crossStoragePlan);
+	}
+
 	public function testVisibilityCannotBecomeNullableOrDefaulted(): void {
 		$parameters = (new ReflectionClass(LockAwareWrite::class))->getConstructor()->getParameters();
 		$visibility = array_values(array_filter($parameters, static fn ($p) => $p->getName() === 'visibility'));

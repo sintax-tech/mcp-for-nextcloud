@@ -7,59 +7,18 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Unit\Modules\Files;
 
-use OCA\Mcp\Access\Grants\GrantPolicy;
-use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
-use OCA\Mcp\Modules\Files\Integration\CrossStorageMetadata;
 use OCA\Mcp\Modules\Files\Presentation\FilesPlanRenderer;
-use OCA\Mcp\Modules\Files\Reorganization\CrossStorageAccess;
-use OCA\Mcp\Modules\Files\Reorganization\CrossStoragePlan;
-use OCA\Mcp\Modules\Files\Reorganization\MovePlanner;
-use OCA\Mcp\Modules\Files\Reorganization\Reorganization;
-use OCA\Mcp\Platform\FileAccess\NodeAccessInfo;
-use OCA\Mcp\Platform\FileAccess\SharedWriteGuard;
-use OCA\Mcp\Tests\Unit\Tools\Files\CopyMovePolicyFixture;
-use OCA\Mcp\Tests\Unit\Tools\Files\FilesCatalogWiring;
-use OCA\Mcp\Tests\Unit\Tools\Files\FilesToolsTestCase;
 
 /** Exercises the published move and batch flows with fresh admission, native effects and honest receipts. */
-final class CrossStorageFlowTest extends FilesToolsTestCase {
-	/** @var bool current supplemental grant */
-	private bool $crossAllowed = true;
-
-	/** @return void build the ordinary Files graph with the extra permission and native metadata adapters */
-	protected function setUp(): void {
-		parent::setUp();
-		$this->tree->addFolder('/alice/files/Team', ['storageId' => 'team']);
-		$this->enabled = ['files_versions', 'files_sharing', 'systemtags', 'comments'];
-		$policy = $this->createMock(GrantPolicy::class);
-		$policy->method('granted')->willReturnCallback(function (string $uid, string $module, string $op): bool {
-			self::assertSame(['alice', 'files', 'move_across'], [$uid, $module, $op]);
-			return $this->crossAllowed;
-		});
-		$comments = $this->createMock(\OCP\Comments\ICommentsManager::class);
-		$comments->method('getNumberOfCommentsForObject')->willReturn(3);
-		$tags = $this->createMock(\OCP\ITagManager::class);
-		$personal = $this->createMock(\OCP\ITags::class);
-		$personal->method('getFavorites')->willReturn([$this->tree->nodes['/alice/files/Documentos/ata.md']['id']]);
-		$tags->method('load')->with('files', [], false, 'alice')->willReturn($personal);
-		$metadata = new CrossStorageMetadata($this->apps, $comments, $tags, $this->tagManager, $this->tagMapper, $this->tree->shareManager());
-		$access = new NodeAccessInfo($this->users, $this->tree->shareManager());
-		$guard = new SharedWriteGuard($access);
-		$reorg = FilesCatalogWiring::reorganization($access, $guard, $this->report(), $this->users,
-			$this->visibilityGuard, fileTypes: CopyMovePolicyFixture::guard($this),
-			crossStorage: new CrossStorageAccess($policy), crossStoragePlan: new CrossStoragePlan($metadata, $this->report(), $this->users));
-		$this->module = FilesCatalogWiring::replacing($this->module, [
-			Reorganization::class => $reorg,
-			MovePlanner::class => new MovePlanner($reorg->copyMoveContext(), $access, $guard, $this->visibilityGuard),
-		]);
-	}
+final class CrossStorageFlowTest extends CrossStorageTestCase {
 
 	/** @return void preview explains removals, every metadata category, unknown versions and the undo limit */
 	public function testPreviewListsMeasuredMetadataAndRisksWithoutEffects(): void {
 		$plan = $this->plan('files_move', $this->arguments());
 		self::assertTrue($plan['crossStorage']);
 		self::assertFalse($plan['recoverable']);
-		self::assertFalse($plan['undoSupported']);
+		self::assertArrayNotHasKey('undoSupported', $plan);
+		self::assertStringNotContainsString('files_undo_batch', implode(' ', $plan['warnings']));
 		self::assertSame(['versions' => null, 'comments' => 3, 'visibleTags' => 0, 'favorite' => true, 'sharesByActor' => 0], $plan['metadataBefore']);
 		$text = FilesPlanRenderer::render('files_move', $plan);
 		foreach (['trash', 'partial copy', 'Deck', 'Talk', 'Earlier versions', 'Could not be read', 'Comments: 3', 'Visible tags: 0', 'Your favorite: Yes'] as $warning) {
@@ -71,7 +30,7 @@ final class CrossStorageFlowTest extends FilesToolsTestCase {
 
 	/** @return void the receipt measures the actual preserved ID rather than promising a new one */
 	public function testConfirmationUsesOneNativeMoveAndMeasuresItsId(): void {
-		$out = $this->json('files_move', $this->arguments());
+		$out = $this->json('files_move', $this->arguments() + ['confirm_shared' => true]);
 		self::assertTrue($out['idPreserved']);
 		self::assertTrue($out['crossStorage']);
 		self::assertSame(3, $out['metadataAfter']['comments']);
@@ -82,7 +41,7 @@ final class CrossStorageFlowTest extends FilesToolsTestCase {
 	/** @return void a backend that changes IDs is reported honestly too */
 	public function testChangedIdIsMeasuredInTheReceipt(): void {
 		$this->tree->afterMove = function (string $from, string $to): void { $this->tree->nodes[$to]['id'] = 5000; };
-		$out = $this->json('files_move', $this->arguments());
+		$out = $this->json('files_move', $this->arguments() + ['confirm_shared' => true]);
 		self::assertFalse($out['idPreserved']);
 		self::assertSame(5000, $out['idAfter']);
 		self::assertFalse($out['metadataAfter']['favorite']);
@@ -99,7 +58,7 @@ final class CrossStorageFlowTest extends FilesToolsTestCase {
 	/** @return void a native error gets one attempt and reports a created destination without cleanup */
 	public function testFailureAfterNativeEffectReportsBothPathsWithoutRetryOrCleanup(): void {
 		$this->tree->afterMove = static function (): void { throw new \RuntimeException('secret path'); };
-		$out = $this->json('files_move', $this->arguments());
+		$out = $this->json('files_move', $this->arguments() + ['confirm_shared' => true]);
 		self::assertFalse($out['success']);
 		self::assertFalse($out['sourcePresent']);
 		self::assertTrue($out['destinationPresent']);
@@ -111,7 +70,7 @@ final class CrossStorageFlowTest extends FilesToolsTestCase {
 	/** @return void a failure before effect keeps the source and reports no destination */
 	public function testFailureBeforeNativeEffectReportsSourceStillPresent(): void {
 		$this->tree->failMove = ['/alice/files/Documentos/ata.md'];
-		$out = $this->json('files_move', $this->arguments());
+		$out = $this->json('files_move', $this->arguments() + ['confirm_shared' => true]);
 		self::assertTrue($out['sourcePresent']);
 		self::assertFalse($out['destinationPresent']);
 		self::assertCount(1, $this->tree->ops);
@@ -123,7 +82,7 @@ final class CrossStorageFlowTest extends FilesToolsTestCase {
 		$plan = $this->plan('files_move_batch', $args);
 		self::assertCount(1, $plan['crossStorageMoves']);
 		self::assertStringContainsString('partial copy', FilesPlanRenderer::render('files_move_batch', $plan));
-		$run = $this->json('files_move_batch', $args);
+		$run = $this->json('files_move_batch', $args + ['confirm_shared' => true]);
 		self::assertSame(0, $run['undos']);
 		self::assertTrue($run['moved'][0]['crossStorage']);
 		self::assertSame($this->tree->nodes['/alice/files/Team/ata.md']['id'], $run['moved'][0]['toId']);
@@ -181,7 +140,7 @@ final class CrossStorageFlowTest extends FilesToolsTestCase {
 		$this->tree->addFile('/alice/files/second.txt', 'untouched');
 		$this->tree->afterMove = static function (): void { throw new \RuntimeException('private detail'); };
 		$args = ['moves' => [$this->arguments(), ['from' => '/second.txt', 'to' => '/Team/second.txt']]];
-		$out = $this->json('files_move_batch', $args);
+		$out = $this->json('files_move_batch', $args + ['confirm_shared' => true]);
 		self::assertFalse($out['failed']['sourcePresent']);
 		self::assertTrue($out['failed']['destinationPresent']);
 		self::assertNull($out['failed']['destinationComplete']);
@@ -190,8 +149,4 @@ final class CrossStorageFlowTest extends FilesToolsTestCase {
 		self::assertSame('untouched', $this->tree->nodes['/alice/files/second.txt']['content']);
 	}
 
-	/** @return array{from:string,to:string} one cross-storage move */
-	private function arguments(): array {
-		return ['from' => '/Documentos/ata.md', 'to' => '/Team/ata.md'];
-	}
 }

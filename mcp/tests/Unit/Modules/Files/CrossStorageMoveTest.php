@@ -29,7 +29,7 @@ final class CrossStorageMoveTest extends TestCase {
 	protected function setUp(): void {
 		$this->tree = new FakeTree($this);
 		$this->tree->addFile('/alice/files/source.txt', 'original');
-		$this->tree->addFolder('/alice/files/Team', ['storageId' => 'team']);
+		$this->tree->addFolder('/alice/files/Team', ['storageId' => 'team', 'scope' => 'team']);
 		$this->policy = $this->createMock(GrantPolicy::class);
 	}
 
@@ -100,6 +100,26 @@ final class CrossStorageMoveTest extends TestCase {
 		} finally {
 			self::assertSame([], $this->tree->ops);
 		}
+	}
+
+	/** @return void older Team folders sharing one storage keep the existing path without reading the new policy */
+	public function testOlderTeamFoldersOnOneStorageDoNotReadTheAdditionalGrant(): void {
+		$this->tree->nodes['/alice/files/source.txt']['scope'] = 'team';
+		$this->tree->nodes['/alice/files/Team']['storageId'] = 'home';
+		$this->policy->expects(self::never())->method('granted');
+		$check = $this->inspection()->inspect($this->tree->rootFolder(), '/source.txt', '/Team/moved.txt', userId: 'alice');
+		self::assertFalse($check->crossStorage);
+		self::assertSame([], $this->tree->ops);
+	}
+
+	/** @return void two distinct native group mounts remain an admitted pair */
+	public function testTwoTeamFoldersAreSupportedWithTheAdditionalGrant(): void {
+		$this->tree->nodes['/alice/files/source.txt']['scope'] = 'team';
+		$this->tree->nodes['/alice/files/source.txt']['storageId'] = 'another-team';
+		$this->policy->method('granted')->willReturn(true);
+		$check = $this->inspection()->inspect($this->tree->rootFolder(), '/source.txt', '/Team/moved.txt', userId: 'alice');
+		self::assertTrue($check->crossStorage);
+		self::assertSame([], $this->tree->ops);
 	}
 
 	/** @return MoveInspection production inspector over native node doubles */

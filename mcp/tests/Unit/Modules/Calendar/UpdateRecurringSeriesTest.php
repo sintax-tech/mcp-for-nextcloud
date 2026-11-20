@@ -157,6 +157,27 @@ final class UpdateRecurringSeriesTest extends CalendarTestCase {
 		$this->assertNoWrites();
 	}
 
+	/** @return iterable<string, array{string, string}> RRULE line and extra master lines of repetitions this app cannot write back */
+	public static function unreadable(): iterable {
+		yield 'week starting on Sunday' => ['RRULE:FREQ=WEEKLY;COUNT=6;BYDAY=MO;WKST=SU', ''];
+		yield 'two rules' => ['RRULE:FREQ=WEEKLY;COUNT=6;BYDAY=MO', "\nRRULE:FREQ=MONTHLY;COUNT=2"];
+		yield 'rule and extra dates' => ['RRULE:FREQ=WEEKLY;COUNT=6;BYDAY=MO', "\nRDATE;TZID=America/Sao_Paulo:20260325T090000"];
+		yield 'extra dates as periods' => ['', "\nRDATE;VALUE=PERIOD:20260325T120000Z/PT1H"];
+	}
+
+	/**
+	 * @param string $rule RRULE line, or '' for none
+	 * @param string $masterExtra extra master lines
+	 * @return void moving the start of a repetition this app cannot write back unchanged is refused, and nothing is written
+	 */
+	#[\PHPUnit\Framework\Attributes\DataProvider('unreadable')]
+	public function testRepetitionThatCannotBeWrittenBackKeepsItsDates(string $rule, string $masterExtra): void {
+		$this->recurrenceGrants = ['recurrence'];
+		$this->store('', $masterExtra, $rule);
+		self::assertToolError($this->call('calendar_update_event', $this->target(['start' => '2026-03-16T10:00:00-03:00', 'end' => '2026-03-16T11:00:00-03:00'])), RecurrenceMessages::unreadableRepetition());
+		$this->assertNoWrites();
+	}
+
 	/**
 	 * @return void the plan shows the new repetition, the one before it and the changed occurrences kept
 	 */

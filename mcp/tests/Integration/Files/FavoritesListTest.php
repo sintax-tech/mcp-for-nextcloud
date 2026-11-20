@@ -110,7 +110,10 @@ final class FavoritesListTest extends IntegrationTestCase {
 			$state = array_column($listed->json(), 'favorite', 'path');
 			$expected = ['/bobs-' . $suffix . '.txt' => false, '/folder-' . $suffix => true, '/liked-' . $suffix . '.txt' => true,
 				'/plain-' . $suffix . '.txt' => false];
-			self::assertSame($expected, array_intersect_key($state, $expected), 'the file bob shared is not alice\'s favorite');
+			$found = array_intersect_key($state, $expected);
+			ksort($expected);
+			ksort($found);
+			self::assertSame($expected, $found, 'the file bob shared is not alice\'s favorite');
 		}
 		self::assertSame($before, [$favorites->load('files', [], false, $alice->getUID())->getFavorites(),
 			$favorites->load('files', [], false, $bob->getUID())->getFavorites()], 'listing changed no favorite');
@@ -129,8 +132,7 @@ final class FavoritesListTest extends IntegrationTestCase {
 			self::assertTrue($page->ok(), $page->describe());
 			$text .= $page->text();
 			$json = $page->json();
-			self::assertSame(['offset', 'limit', 'next_offset', 'complete', 'files'], array_keys($json));
-			self::assertTrue($json['complete']);
+			self::assertSame(['offset', 'limit', 'next_offset', 'files'], array_keys($json));
 			self::assertSame([true], array_values(array_unique(array_column($json['files'], 'favorite') ?: [true])));
 			$paths = [...$paths, ...array_column($json['files'], 'path')];
 			[$offset, $pages] = [$json['next_offset'], $pages + 1];

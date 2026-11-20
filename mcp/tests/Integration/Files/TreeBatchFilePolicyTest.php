@@ -84,7 +84,7 @@ final class TreeBatchFilePolicyTest extends IntegrationTestCase {
 			new BatchDirectories(),
 			new FolderCreator(new FolderLevels(), $guard, $boundary),
 			$boundary,
-			new TreeMeasure(new TreeEntries($access)),
+			new TreeMeasure(new TreeEntries($access, new \OCA\Mcp\Modules\Files\Reading\FavoriteSet(Server::get(\OCP\ITagManager::class)))),
 			$destination,
 			new MoveReceipt($guard, $access, $report, $users),
 		);

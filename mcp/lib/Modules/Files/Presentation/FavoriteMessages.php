@@ -21,9 +21,8 @@ final class FavoriteMessages {
 			. 'this user (never someone else\'s favorites, also on shared files). Each entry is the same as in files_list, '
 			. 'whose favorite field also tells, for any listed file, whether it is a favorite (true, false, or null when '
 			. 'Nextcloud cannot tell). Favorites hidden from MCP, removed or no longer reachable are left out and never '
-			. 'counted. next_offset gives the offset of the next page and is null on the last one; complete is false when '
-			. 'the user has more favorites than one call looks at. If Nextcloud cannot read the favorites the call fails '
-			. 'instead of answering an empty list. Read-only.';
+			. 'counted. next_offset gives the offset of the next page and is null on the last one. If Nextcloud cannot read '
+			. 'the favorites the call fails instead of answering an empty list. Read-only.';
 	}
 
 	/** @return string description of the limit parameter of files_list_favorites */

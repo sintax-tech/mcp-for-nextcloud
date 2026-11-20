@@ -21,17 +21,15 @@ use OCP\Files\Node;
  * The favorite IDs come from {@see FavoriteSet}; each is resolved in the actor's root, where it must exist, be
  * readable and be admitted by the Files gate on every alias (scope, exclusion tags, Guests). The page is cut only
  * after that filter, so offsets and next_offset count shown favorites only: a hidden, removed or unreachable favorite
- * leaves no name, ID or count. When Nextcloud cannot read the favorites the call fails; it never answers an empty
- * list for an unknown state. At most {@see self::MAX_INSPECTED} favorites are looked at; beyond that, complete is false.
- * Nothing is written.
+ * leaves no name, ID or count, and cannot push a shown one out of the list, since every favorite is resolved. When
+ * Nextcloud cannot read the favorites the call fails; it never answers an empty list for an unknown state. Nothing is
+ * written.
  */
 final class ListFavoritesHandler {
 	/** Page size when the caller gives none. */
 	public const DEFAULT_LIMIT = 50;
 	/** Largest page a call may ask for. */
 	public const MAX_LIMIT = 200;
-	/** Most favorites one call resolves, lowest IDs first. */
-	public const MAX_INSPECTED = 1000;
 
 	/**
 	 * @param FilesCallContext $context actor-root admission and node-error mapping
@@ -50,7 +48,7 @@ final class ListFavoritesHandler {
 	/**
 	 * @param array<string,mixed> $arguments validated tool arguments: optional limit and offset
 	 * @param string $userId authenticated caller
-	 * @return array<string,mixed> the page: offset, limit, next_offset, complete and the files
+	 * @return array<string,mixed> the page: offset, limit, next_offset and the files
 	 * @throws ToolFailure when Nextcloud cannot read the actor's favorites
 	 */
 	public function handle(array $arguments, string $userId): array {
@@ -58,9 +56,8 @@ final class ListFavoritesHandler {
 		$offset = (int)($arguments['offset'] ?? 0);
 		return $this->context->run($userId, function (Folder $root) use ($limit, $offset, $userId): array {
 			$ids = $this->favorites->ids($userId) ?? throw new ToolFailure(FavoriteMessages::unavailable());
-			sort($ids);
 			$shown = [];
-			foreach (array_slice($ids, 0, self::MAX_INSPECTED) as $id) {
+			foreach ($ids as $id) {
 				$node = $this->reachable($root, $id);
 				if ($node !== null) {
 					$shown[] = $this->entries->describe($root, $userId, $node);
@@ -71,7 +68,6 @@ final class ListFavoritesHandler {
 				'offset' => $offset,
 				'limit' => $limit,
 				'next_offset' => $offset + $limit < count($shown) ? $offset + $limit : null,
-				'complete' => count($ids) <= self::MAX_INSPECTED,
 				'files' => array_slice($shown, $offset, $limit),
 			]);
 		});

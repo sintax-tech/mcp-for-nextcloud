@@ -30,8 +30,7 @@ final class SearchByTag implements Tool {
 			'inputSchema' => FilesSchema::schema([
 				'tag' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 255, 'description' => TaggingMessages::searchTagName()],
 				'folder' => ['type' => 'string', 'minLength' => 1, 'description' => TaggingMessages::searchFolder()],
-				'limit' => ['type' => 'integer', 'minimum' => 1, 'maximum' => SearchByTagHandler::MAX_LIMIT,
-					'default' => SearchByTagHandler::DEFAULT_LIMIT, 'description' => TaggingMessages::searchLimit()],
+				'limit' => FilesSchema::limit(SearchByTagHandler::MAX_LIMIT, SearchByTagHandler::DEFAULT_LIMIT, TaggingMessages::searchLimit()),
 				'cursor' => ['type' => 'string', 'minLength' => 1, 'maxLength' => TagSearchCursor::MAX_LENGTH, 'description' => TaggingMessages::searchCursor()],
 			], ['tag'])]);
 	}

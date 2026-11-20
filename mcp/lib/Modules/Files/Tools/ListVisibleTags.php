@@ -27,9 +27,8 @@ final class ListVisibleTags implements Tool {
 		return FilesSchema::definition(['name' => 'files_list_visible_tags', 'module' => 'files', 'operation' => 'read',
 			'description' => TaggingMessages::listVisibleTagsTool(),
 			'inputSchema' => FilesSchema::schema([
-				'limit' => ['type' => 'integer', 'minimum' => 1, 'maximum' => ListVisibleTagsHandler::MAX_LIMIT,
-					'default' => ListVisibleTagsHandler::DEFAULT_LIMIT, 'description' => TaggingMessages::visibleTagsLimit()],
-				'offset' => ['type' => 'integer', 'minimum' => 0, 'default' => 0, 'description' => TaggingMessages::visibleTagsOffset()],
+				'limit' => FilesSchema::limit(ListVisibleTagsHandler::MAX_LIMIT, ListVisibleTagsHandler::DEFAULT_LIMIT, TaggingMessages::visibleTagsLimit()),
+				'offset' => FilesSchema::offset(TaggingMessages::visibleTagsOffset()),
 			])]);
 	}
 

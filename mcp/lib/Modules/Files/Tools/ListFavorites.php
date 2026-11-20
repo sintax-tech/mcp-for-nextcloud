@@ -27,9 +27,8 @@ final class ListFavorites implements Tool {
 		return FilesSchema::definition(['name' => 'files_list_favorites', 'module' => 'files', 'operation' => 'read',
 			'description' => FavoriteMessages::listFavoritesTool(),
 			'inputSchema' => FilesSchema::schema([
-				'limit' => ['type' => 'integer', 'minimum' => 1, 'maximum' => ListFavoritesHandler::MAX_LIMIT,
-					'default' => ListFavoritesHandler::DEFAULT_LIMIT, 'description' => FavoriteMessages::limit()],
-				'offset' => ['type' => 'integer', 'minimum' => 0, 'default' => 0, 'description' => FavoriteMessages::offset()],
+				'limit' => FilesSchema::limit(ListFavoritesHandler::MAX_LIMIT, ListFavoritesHandler::DEFAULT_LIMIT, FavoriteMessages::limit()),
+				'offset' => FilesSchema::offset(FavoriteMessages::offset()),
 			])]);
 	}
 

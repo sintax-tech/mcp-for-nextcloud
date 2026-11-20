@@ -552,7 +552,8 @@ final class VisibilityContractTest extends TestCase {
 		$this->assertArrayNotHasKey('isError', $res);
 		$listed = json_decode($res['content'][0]['text'], true);
 		$this->assertSame(['/visible.jpg'], array_column($listed['files'], 'path'));
-		$this->assertSame([0, null, true], [$listed['offset'], $listed['next_offset'], $listed['complete']]);
+		$this->assertSame([0, null], [$listed['offset'], $listed['next_offset']]);
+		$this->assertSame(['offset', 'limit', 'next_offset', 'files'], array_keys($listed), 'no count of hidden favorites');
 		$assertNoLeak($res['content'][0]['text']);
 		// files_list tells the favorite state of what it shows
 		$entries = json_decode($registry->call('files_list', ['path' => '/'], 'alice')['content'][0]['text'], true);

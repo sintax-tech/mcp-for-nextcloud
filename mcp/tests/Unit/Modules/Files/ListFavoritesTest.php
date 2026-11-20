@@ -40,6 +40,7 @@ final class ListFavoritesTest extends TestCase {
 		13 => ['/aliased.txt', true],
 		14 => ['/locked.txt', false],
 		15 => ['/Projects', true],
+		90000 => ['/Z-late.txt', true],
 	];
 
 	private FakeFavorites $native;
@@ -59,7 +60,7 @@ final class ListFavoritesTest extends TestCase {
 		$page = $this->page([]);
 		self::assertSame(['/A-plan.md', '/b-report.txt', '/Projects'], array_column($page['files'], 'path'));
 		self::assertSame([true, true, true], array_column($page['files'], 'favorite'));
-		self::assertSame([0, 50, null, true], [$page['offset'], $page['limit'], $page['next_offset'], $page['complete']]);
+		self::assertSame([0, 50, null], [$page['offset'], $page['limit'], $page['next_offset']]);
 		foreach (['secret', 'Hidden', 'aliased', 'locked', '404', '"id"'] as $leak) {
 			self::assertStringNotContainsString($leak, json_encode($page, JSON_THROW_ON_ERROR));
 		}
@@ -77,7 +78,7 @@ final class ListFavoritesTest extends TestCase {
 		$second = $this->page(['limit' => 2, 'offset' => 2]);
 		self::assertSame([['/Projects'], null], [array_column($second['files'], 'path'), $second['next_offset']]);
 		foreach ([$first, $second] as $page) {
-			self::assertSame(['offset', 'limit', 'next_offset', 'complete', 'files'], array_keys($page));
+			self::assertSame(['offset', 'limit', 'next_offset', 'files'], array_keys($page));
 		}
 	}
 
@@ -96,15 +97,29 @@ final class ListFavoritesTest extends TestCase {
 		}
 	}
 
+	/** @return iterable<string,array{int}> how many favorites that cannot be shown come before the shown ones */
+	public static function unshownCounts(): iterable {
+		foreach ([0, 999, 1000, 1001, 5000] as $count) {
+			yield $count . ' unshown favorites' => [$count];
+		}
+	}
+
 	/**
-	 * Beyond the inspected ceiling the lowest IDs are looked at and complete says the list is not whole.
+	 * Any number of favorites that cannot be shown (removed, or hidden below /Hidden), with lower IDs than a shown one,
+	 * leaves the answer exactly the same: they neither push shown favorites out nor show in any field, at the old
+	 * thresholds of 1000 and 1001 too.
 	 *
+	 * @param int $count removed favorites added, with IDs below the shown /Z-late.txt
 	 * @return void
 	 */
-	public function testMoreFavoritesThanOneCallLooksAtAreNotComplete(): void {
-		$this->native->favorites['alice'] = [...range(2000, 2000 + ListFavoritesHandler::MAX_INSPECTED), 12];
-		$page = $this->page([]);
-		self::assertSame([['/A-plan.md'], false], [array_column($page['files'], 'path'), $page['complete']]);
+	#[\PHPUnit\Framework\Attributes\DataProvider('unshownCounts')]
+	public function testUnshownFavoritesNeverChangeTheAnswer(int $count): void {
+		$this->native->favorites['alice'] = [90000, 12];
+		$expected = [$this->page(['limit' => 1]), $this->page(['limit' => 1, 'offset' => 1])];
+		$this->native->favorites['alice'] = [90000, ...($count === 0 ? [] : range(20, 19 + $count)), 11, 12];
+		self::assertSame($expected, [$this->page(['limit' => 1]), $this->page(['limit' => 1, 'offset' => 1])]);
+		self::assertSame([['/A-plan.md'], 1, ['/Z-late.txt'], null], [array_column($expected[0]['files'], 'path'), $expected[0]['next_offset'],
+			array_column($expected[1]['files'], 'path'), $expected[1]['next_offset']]);
 	}
 
 	/**

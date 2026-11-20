@@ -60,6 +60,27 @@ final class SeriesWarningsTest extends CalendarTestCase {
 	}
 
 	/**
+	 * @return void changing a stored series compares each occurrence with the one it replaces: Carla, busy only in the
+	 *              series' own second slot, is no conflict when the count grows or the duration stretches, nor in a changed
+	 *              occurrence with its own participants, while a busy slot of the new fourth occurrence still is
+	 */
+	public function testChangedSeriesIsComparedWithItsOwnOccurrences(): void {
+		$this->recurrenceGrants = ['recurrence'];
+		$override = "BEGIN:VEVENT\nUID:own\nDTSTAMP:20260301T120000Z\nRECURRENCE-ID;TZID=America/Sao_Paulo:20260330T090000\nDTSTART;TZID=America/Sao_Paulo:20260330T110000\nDTEND;TZID=America/Sao_Paulo:20260330T120000\nSUMMARY:Treino (moved)\nORGANIZER:mailto:alice@example.invalid\nATTENDEE:mailto:carla@example.invalid\nEND:VEVENT";
+		$this->store->addObject(1, 'own.ics', self::ics("UID:own\nDTSTAMP:20260301T120000Z\nDTSTART;TZID=America/Sao_Paulo:20260316T090000\nDTEND;TZID=America/Sao_Paulo:20260316T100000\nSUMMARY:Treino\nRRULE:FREQ=WEEKLY;COUNT=3;BYDAY=MO\nORGANIZER:mailto:alice@example.invalid\nATTENDEE:mailto:carla@example.invalid", $override));
+		$this->busyBlocks = ['carla@example.invalid' => [['2026-03-23T12:00:00Z', '2026-03-23T13:00:00Z'], ['2026-03-30T14:00:00Z', '2026-03-30T15:00:00Z']]];
+		$base = ['calendar' => self::PERSONAL, 'uid' => 'own'];
+		$busy = fn (array $plan): array => array_values(array_filter(array_column(array_filter($plan['warnings'], static fn (array $w): bool => in_array($w['type'], ['busy', 'collision'], true)), 'message')));
+		self::assertSame([], $busy($this->module->preview('calendar_update_event', $base + ['recurrence' => ['frequency' => 'WEEKLY', 'byDay' => ['MO'], 'count' => 3]], 'alice')));
+		self::assertSame([], $busy($this->module->preview('calendar_update_event', $base + ['end' => '2026-03-16T10:30:00-03:00'], 'alice')));
+		$this->busyBlocks['carla@example.invalid'][] = ['2026-04-06T12:00:00Z', '2026-04-06T13:00:00Z'];
+		$grown = $busy($this->module->preview('calendar_update_event', $base + ['recurrence' => ['frequency' => 'WEEKLY', 'byDay' => ['MO'], 'count' => 4]], 'alice'));
+		self::assertCount(1, $grown);
+		self::assertStringStartsWith(RecurrenceMessages::onOccurrence('2026-04-06 09:00', ''), $grown[0]);
+		$this->assertNoWrites();
+	}
+
+	/**
 	 * @return void a single event keeps exactly the warnings it had, without a scope
 	 */
 	public function testSingleEventWarningsAreUnchanged(): void {

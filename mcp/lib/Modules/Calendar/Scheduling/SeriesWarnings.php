@@ -10,6 +10,7 @@ namespace OCA\Mcp\Modules\Calendar\Scheduling;
 use OCA\Mcp\Modules\Calendar\Approval\PreparedCalendarWrite;
 use OCA\Mcp\Modules\Calendar\Composing\EventBuilder;
 use OCA\Mcp\Modules\Calendar\Composing\SeriesSample;
+use OCA\Mcp\Modules\Calendar\Locating\StoredEvent;
 use OCA\Mcp\Modules\Calendar\Presentation\RecurrenceMessages;
 use OCA\Mcp\Modules\Calendar\Presentation\RecurrencePlan;
 use RuntimeException;
@@ -42,13 +43,15 @@ final class SeriesWarnings {
 		if (!RecurrencePlan::isSeriesWrite($tool, $prepared, $arguments) || !$master instanceof VEvent || (!isset($master->RRULE) && !isset($master->RDATE))) {
 			return $warnings->forWrite($tool, $prepared, $arguments, $userId);
 		}
-		$sample = (new SeriesSample())->firstEvents($prepared->after, (string)$master->UID);
+		$samples = new SeriesSample();
+		$sample = $samples->firstEvents($prepared->after, (string)$master->UID);
+		$previous = self::previous($samples, $prepared, $master, $sample['ids']);
 		$merged = ['warnings' => [], 'sharedCalendars' => [], 'suggestedCalendar' => null];
 		$seen = [];
 		foreach ($sample['events'] as $index => $occurrence) {
 			$single = new VCalendar(['PRODID' => EventBuilder::PRODID]);
 			$single->add($occurrence);
-			$one = $warnings->forWrite($tool, new PreparedCalendarWrite($prepared->source, $prepared->target, $prepared->before, $single,
+			$one = $warnings->forWrite($tool, new PreparedCalendarWrite($prepared->source, $prepared->target, $previous[$index] ?? null, $single,
 				static fn (): array => throw new RuntimeException('An occurrence checked for warnings is never written')), $arguments, $userId);
 			$when = $occurrence->DTSTART->getDateTime()->format($occurrence->DTSTART->hasTime() ? 'Y-m-d H:i' : 'Y-m-d');
 			foreach ($one['warnings'] as $warning) {
@@ -68,5 +71,38 @@ final class SeriesWarnings {
 		}
 		$merged['warnings'][] = ['type' => 'recurrence_warning_scope', 'message' => RecurrenceMessages::warningScope(count($sample['events']), $sample['more'])];
 		return $merged;
+	}
+
+	/**
+	 * The stored occurrence each sample replaces, so the checks of one occurrence leave out its own current slot and
+	 * guests and never report the series itself: matched by original instant while the start of the series stays, by
+	 * position when it moves. A sample without a stored counterpart gets the stored object with no event, which keeps
+	 * the series out of its collisions and gives it no slot of its own.
+	 *
+	 * @param SeriesSample $samples Sabre's reading of the series
+	 * @param PreparedCalendarWrite $prepared proposed write
+	 * @param VEvent $master master after the change
+	 * @param list<int> $ids original instants of the samples, in order
+	 * @return array<int, StoredEvent> the stored counterpart of each sample by its position; empty for a new series
+	 */
+	private static function previous(SeriesSample $samples, PreparedCalendarWrite $prepared, VEvent $master, array $ids): array {
+		$before = $prepared->before;
+		$stored = $before?->master();
+		if ($before === null || $stored === null) {
+			return [];
+		}
+		$uid = (string)$stored->UID;
+		$stays = $stored->DTSTART->getDateTime()->getTimestamp() === $master->DTSTART->getDateTime()->getTimestamp();
+		$found = $stays ? $samples->eventsAt($before->vcalendar, $uid, $ids) : $samples->firstEvents($before->vcalendar, $uid)['events'];
+		$out = [];
+		foreach ($ids as $index => $id) {
+			$event = $stays ? ($found[$id] ?? null) : ($found[$index] ?? null);
+			$calendar = new VCalendar(['PRODID' => EventBuilder::PRODID]);
+			if ($event !== null) {
+				$calendar->add($event);
+			}
+			$out[$index] = new StoredEvent($before->id, $before->uri, $before->etag, $calendar);
+		}
+		return $out;
 	}
 }

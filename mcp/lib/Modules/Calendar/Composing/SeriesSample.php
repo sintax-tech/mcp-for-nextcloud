@@ -85,30 +85,65 @@ final class SeriesSample {
 	 *
 	 * @param VCalendar $vcalendar the series
 	 * @param string $uid UID of the series
-	 * @return array{events: list<VEvent>, more: bool} up to SAMPLES occurrences and whether more follow
+	 * @return array{events: list<VEvent>, ids: list<int>, more: bool} up to SAMPLES occurrences, the original instant
+	 *         (RECURRENCE-ID) of each, and whether more follow
 	 * @throws CalendarException when listing would exceed Sabre's expansion ceiling
 	 */
 	public function firstEvents(VCalendar $vcalendar, string $uid): array {
+		$found = $this->events($vcalendar, $uid, self::SAMPLES + 1, null);
+		$more = count($found) > self::SAMPLES;
+		$found = array_slice($found, 0, self::SAMPLES, true);
+		return ['events' => array_values($found), 'ids' => array_keys($found), 'more' => $more];
+	}
+
+	/**
+	 * @param VCalendar $vcalendar the series as stored
+	 * @param string $uid UID of the series
+	 * @param list<int> $ids original instants (RECURRENCE-ID) wanted
+	 * @return array<int, VEvent> the occurrence of each wanted instant that the series has, by that instant, prepared
+	 *         like {@see firstEvents()}
+	 * @throws CalendarException when listing would exceed Sabre's expansion ceiling
+	 */
+	public function eventsAt(VCalendar $vcalendar, string $uid, array $ids): array {
+		if ($ids === []) {
+			return [];
+		}
+		return array_intersect_key($this->events($vcalendar, $uid, null, max($ids)), array_flip($ids));
+	}
+
+	/**
+	 * @param VCalendar $vcalendar calendar holding the series
+	 * @param string $uid UID of the series
+	 * @param int|null $limit most occurrences, or null for no count limit
+	 * @param int|null $until last original instant to reach, inclusive, or null
+	 * @return array<int, VEvent> occurrences by original instant, without RECURRENCE-ID, RRULE, RDATE and EXDATE
+	 * @throws CalendarException when listing would exceed Sabre's expansion ceiling
+	 */
+	private function events(VCalendar $vcalendar, string $uid, ?int $limit, ?int $until): array {
 		try {
 			$iterator = new EventIterator($vcalendar, $uid, new DateTimeZone('UTC'));
 		} catch (NoInstancesException) {
-			return ['events' => [], 'more' => false];
+			return [];
 		}
 		$events = [];
 		try {
-			while ($iterator->valid()) {
-				if (count($events) === self::SAMPLES) {
-					return ['events' => $events, 'more' => true];
-				}
+			while ($iterator->valid() && ($limit === null || count($events) < $limit)) {
 				$event = $iterator->getEventObject();
+				$id = isset($event->{'RECURRENCE-ID'}) ? $event->{'RECURRENCE-ID'}->getDateTime(new DateTimeZone('UTC'))->getTimestamp() : $iterator->getDtStart()->getTimestamp();
+				if ($until !== null && $id > $until) {
+					break;
+				}
 				unset($event->{'RECURRENCE-ID'}, $event->RRULE, $event->RDATE, $event->EXDATE);
-				$events[] = $event;
+				$events[$id] = $event;
+				if (($limit !== null && count($events) >= $limit) || $id === $until) {
+					break;
+				}
 				$iterator->next();
 			}
 		} catch (MaxInstancesExceededException) {
 			throw CalendarException::limit(CalendarMessages::expansionLimit());
 		}
-		return ['events' => $events, 'more' => false];
+		return $events;
 	}
 
 	/**

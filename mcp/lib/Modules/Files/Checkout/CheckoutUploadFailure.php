@@ -77,6 +77,9 @@ final class CheckoutUploadFailure {
 			return $this->refusals->refuse(Http::STATUS_FORBIDDEN, $error->getMessage() . $note);
 		}
 		if ($error instanceof LockedException) {
+			if ($written) {
+				return $this->refusals->refuse(Http::STATUS_INTERNAL_SERVER_ERROR, EditingMessages::writeUnconfirmed($copy));
+			}
 			$error = NodeAccess::lockFailure($error);
 			if (!$error instanceof LockWriteFailure) {
 				return $this->refusals->refuse(Http::STATUS_LOCKED, $error->getMessage() . $note . ' ' . LockMessages::newCheckoutNeeded());

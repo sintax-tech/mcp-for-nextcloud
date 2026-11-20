@@ -23,6 +23,7 @@ use OCP\Files\IRootFolder;
 use OCP\Files\NotFoundException;
 use OCP\IURLGenerator;
 use OCP\IUserSession;
+use OCP\Lock\LockedException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -41,12 +42,13 @@ final class CheckoutReceiptTest extends FilesToolsTestCase {
 			}
 			yield ($create ? 'create' : 'replace') . ' JSON encoding' => [$create, 'json', false];
 		}
+		yield 'replace lock' => [false, 'lock', false];
 	}
 
 	/**
 	 * The file has the uploaded bytes, the link stays spent and native metadata errors do not become failed writes.
 	 * @param bool $create Use a creation capability instead of replacement.
-	 * @param string $method Native accessor that fails after the uploaded bytes are stored.
+	 * @param string $method Native accessor, JSON encoding or ownership lock that fails after the bytes are stored.
 	 * @param bool $missing Native NotFound keeps its separate client-safe refusal.
 	 * @return void
 	 */
@@ -65,7 +67,10 @@ final class CheckoutReceiptTest extends FilesToolsTestCase {
 			};
 		}
 		$this->tree->beforeMetadata = function (string $node, string $accessor) use ($absolute, $method, $missing): void {
-			if ($node === $absolute && $accessor === $method && ($this->tree->nodes[$node]['content'] ?? '') === 'after') {
+			if ($node === $absolute && $accessor === ($method === 'lock' ? 'getOwner' : $method) && ($this->tree->nodes[$node]['content'] ?? '') === 'after') {
+				if ($method === 'lock') {
+					throw new LockedException('private receipt data');
+				}
 				throw $missing ? new NotFoundException('private receipt data', 17) : new RuntimeException('private receipt data', 17);
 			}
 		};
@@ -122,7 +127,7 @@ final class CheckoutReceiptTest extends FilesToolsTestCase {
 			self::assertStringNotContainsString('MCP backups', $message);
 		}
 		self::assertStringNotContainsString('private receipt data', $message);
-		self::assertSame($missing ? [] : [['app' => 'mcp',
+		self::assertSame($missing || $method === 'lock' ? [] : [['app' => 'mcp',
 			'exception_class' => $method === 'json' ? \JsonException::class : RuntimeException::class,
 			'exception_code' => $method === 'json' ? JSON_ERROR_UTF8 : 17]], $errors);
 		self::assertSame(1, count(array_keys($this->tree->ops, 'write ' . $absolute, true)));

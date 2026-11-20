@@ -91,33 +91,38 @@ final class SeriesEdit {
 	}
 
 	/**
-	 * Completes an admitted series change on the master, after its timing, text and guests were set.
+	 * Completes an admitted series change on the master, after its timing, text and guests were set. Only an explicit
+	 * `recurrence` rewrites the repetition. A moved start keeps the stored repetition byte for byte and only checks it
+	 * still describes the series (a repetition this app cannot express refuses the move); a new end or new guests leave
+	 * the repetition and its starts untouched.
 	 *
 	 * @param array<string, mixed> $arguments validated tool arguments
 	 * @param StoredEvent $before event as stored, before any change
 	 * @param VEvent $master master being changed, inside the calendar object that is written
-	 * @param bool $timing whether start, end, all-day flag or zone change
+	 * @param bool $startsMove whether the start or its zone changes, which moves every occurrence
 	 * @return void the master carries the validated repetition
-	 * @throws CalendarException when the stored repetition cannot be written back or a changed occurrence would be left out
-	 * @throws CalendarArgumentException when the new repetition is invalid or leaves no occurrence
+	 * @throws CalendarException when the stored repetition cannot be checked or a changed occurrence would be left out
+	 * @throws CalendarArgumentException when the repetition is invalid or leaves no occurrence
 	 */
-	public function apply(array $arguments, StoredEvent $before, VEvent $master, bool $timing): void {
+	public function apply(array $arguments, StoredEvent $before, VEvent $master, bool $startsMove): void {
 		$current = $this->builder->timing($master);
 		$allDay = $current['allDay'];
+		$timing = new EventTiming($current['start'], $current['end'], $allDay, $current['timeZone']);
 		if (array_key_exists('recurrence', $arguments)) {
 			$recurrence = (array)$arguments['recurrence'];
 			if (!array_key_exists('exceptDates', $recurrence)) {
 				$kept = $this->repetition->exceptDates($master, $allDay) ?? throw CalendarException::conflict(RecurrenceMessages::unreadableRepetition());
 				$recurrence += $kept === [] ? [] : ['exceptDates' => $kept];
 			}
-		} elseif ($timing) {
-			$recurrence = $this->repetition->read($master, $allDay) ?? throw CalendarException::conflict(RecurrenceMessages::unreadableRepetition());
+			$rule = $this->input->parse($recurrence, $timing);
+			$this->writer->apply($master, $rule, $timing);
+		} elseif ($startsMove) {
+			// Validation only: the stored RRULE, RDATE and EXDATE stay exactly as they are.
+			$stored = $this->repetition->read($master, $allDay) ?? throw CalendarException::conflict(RecurrenceMessages::unreadableRepetition());
+			$rule = $this->input->parse($stored, $timing);
 		} else {
 			return;
 		}
-		$timingNow = new EventTiming($current['start'], $current['end'], $allDay, $current['timeZone']);
-		$rule = $this->input->parse($recurrence, $timingNow);
-		$this->writer->apply($master, $rule, $timingNow);
 		$uid = (string)$master->UID;
 		$plain = new VCalendar(['PRODID' => EventBuilder::PRODID]);
 		$plain->add(clone $master);

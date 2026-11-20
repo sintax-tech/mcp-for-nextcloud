@@ -110,7 +110,7 @@ final class UpdateEventDraft implements \OCA\Mcp\Modules\Calendar\Approval\Calen
 			$this->replaceGuests($master, $arguments['attendees'] ?? [], $userId);
 		}
 		if ($series) {
-			$this->series->apply($arguments, $before, $master, $timingChanges !== []);
+			$this->series->apply($arguments, $before, $master, array_intersect_key($timingChanges, ['start' => true, 'timeZone' => true, 'allDay' => true]) !== []);
 		}
 		\OCA\Mcp\Modules\Calendar\Composing\EventAlarms::apply($master, $arguments);
 		$this->builder->touch($master, $this->time->now());

@@ -173,6 +173,40 @@ final class UpdateRecurringSeriesTest extends CalendarTestCase {
 		self::assertSame('FREQ=WEEKLY;COUNT=3;BYDAY=MO', (string)$this->written()->RRULE);
 	}
 
+	/** @return iterable<string, array{string, string}> extra master lines and extra VEVENT of an imported yearly series */
+	public static function importedYearly(): iterable {
+		yield 'plain' => ['', ''];
+		yield 'with an excluded date' => ["\nEXDATE;TZID=America/Sao_Paulo:20260303T090000", ''];
+		yield 'with a changed occurrence' => ['', "BEGIN:VEVENT\nUID:yearly\nDTSTAMP:20260101T120000Z\nRECURRENCE-ID;TZID=America/Sao_Paulo:20270103T090000\nDTSTART;TZID=America/Sao_Paulo:20270103T150000\nDTEND;TZID=America/Sao_Paulo:20270103T160000\nSUMMARY:Moved\nEND:VEVENT"];
+	}
+
+	/**
+	 * @param string $masterExtra extra master lines
+	 * @param string $override extra VEVENT
+	 * @return void changing only the end of an imported yearly rule by month keeps that rule byte for byte, so Sabre
+	 *              expands the same starts as before (its rollover included), with or without exclusions and overrides
+	 */
+	#[\PHPUnit\Framework\Attributes\DataProvider('importedYearly')]
+	public function testNewEndKeepsTheStoredRepetition(string $masterExtra, string $override): void {
+		$this->recurrenceGrants = ['recurrence'];
+		$master = "UID:yearly\nDTSTAMP:20260101T120000Z\nDTSTART;TZID=America/Sao_Paulo:20260131T090000\nDTEND;TZID=America/Sao_Paulo:20260131T100000\nSUMMARY:Yearly\nRRULE:FREQ=YEARLY;COUNT=4;BYMONTH=1,2" . $masterExtra;
+		$this->store->addObject(1, 'yearly.ics', self::ics($master, $override));
+		$before = $this->starts(Reader::read(self::ics($master, $override)));
+		$this->call('calendar_update_event', ['calendar' => self::PERSONAL, 'uid' => 'yearly', 'end' => '2026-01-31T10:30:00-03:00']);
+		$written = Reader::read($this->dav->calls[0][1][3]);
+		self::assertSame('FREQ=YEARLY;COUNT=4;BYMONTH=1,2', (string)$written->VEVENT->RRULE);
+		self::assertSame($before, $this->starts($written));
+	}
+
+	/**
+	 * @param \Sabre\VObject\Component\VCalendar $calendar series object
+	 * @return list<string> occurrence starts in UTC as the listing expands them
+	 */
+	private function starts(\Sabre\VObject\Component\VCalendar $calendar): array {
+		$occurrences = (new \OCA\Mcp\Modules\Calendar\Locating\EventExpander())->occurrences($calendar, new \DateTimeImmutable('2026-01-01T00:00:00Z'), new \DateTimeImmutable('2030-01-01T00:00:00Z'));
+		return array_map(static fn (array $o): string => $o['start']->format(DATE_ATOM), $occurrences);
+	}
+
 	/**
 	 * @param string $override extra VEVENT stored after the master, or ''
 	 * @param string $masterExtra extra master lines, each led by a newline

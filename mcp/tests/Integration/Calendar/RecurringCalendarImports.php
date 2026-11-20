@@ -165,6 +165,38 @@ final class RecurringCalendarImports extends Assert {
 		self::assertSame($expected, $scene->expanded('extra-dates', '20260315T000000Z', '20260408T000000Z'));
 	}
 
+	/** @return void A valid external RRULE+RDATE object follows native RDATE precedence, and a duration-only edit preserves both. */
+	public function testImportedRuleAndDatesFollowNativePrecedenceWithoutRewriting(): void {
+		$scene = $this->scene;
+		$uid = 'mixed-native-repetition';
+		$before = $scene->seed($uid, "BEGIN:VEVENT\nUID:{uid}\nDTSTAMP:20300101T000000Z\nSUMMARY:Mixed external recurrence\n"
+			. "DTSTART;VALUE=DATE:20300101\nDTEND;VALUE=DATE:20300102\nRRULE:FREQ=DAILY;COUNT=5\nRDATE;VALUE=DATE:20300103,20300108\nEND:VEVENT");
+		$expected = ['2030-01-01', '2030-01-03', '2030-01-08'];
+		self::assertSame($expected, $scene->expanded($uid, '20300101T000000Z', '20300110T000000Z'),
+			'Native Sabre uses RDATE instead of the daily RRULE, including an extra date after COUNT would end');
+		$listArgs = ['calendar' => $scene->calendar, 'from' => '2030-01-01', 'to' => '2030-01-10'];
+		$listed = $scene->client->tool('calendar_list_events', $listArgs);
+		self::assertTrue($listed->ok(), $listed->describe());
+		self::assertSame($expected, array_column($listed->json(), 'start'));
+		$args = ['calendar' => $scene->calendar, 'uid' => $uid, 'end' => '2030-01-03', 'etag' => $before['etag']];
+		$preview = $scene->client->tool('calendar_update_event', $args);
+		self::assertTrue($preview->ok(), $preview->describe());
+		self::assertSame($before['body'], $scene->get($uid)['body']);
+		$reply = $scene->client->write('calendar_update_event', $args);
+		self::assertTrue($reply->ok(), $reply->describe());
+		$after = $scene->get($uid);
+		RecurringCalendarScene::assertReceipt($reply->json(), $after);
+		$oldMaster = RecurringCalendarScene::master($before['calendar']);
+		$newMaster = RecurringCalendarScene::master($after['calendar']);
+		self::assertSame($oldMaster->RRULE->serialize(), $newMaster->RRULE->serialize());
+		self::assertSame($oldMaster->RDATE->serialize(), $newMaster->RDATE->serialize());
+		self::assertSame('20300103', $newMaster->DTEND->getValue());
+		self::assertSame($expected, $scene->expanded($uid, '20300101T000000Z', '20300110T000000Z'));
+		$listed = $scene->client->tool('calendar_list_events', $listArgs);
+		self::assertTrue($listed->ok(), $listed->describe());
+		self::assertSame($expected, array_column($listed->json(), 'start'));
+	}
+
 	/**
 	 * @param string $ics Raw post-plugin GET response.
 	 * @return string Exactly one override block, including its original folding and line endings.

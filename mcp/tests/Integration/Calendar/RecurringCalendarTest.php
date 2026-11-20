@@ -77,6 +77,11 @@ final class RecurringCalendarTest extends IntegrationTestCase {
 		(new RecurringCalendarImports($this->scene))->testImportedExtraDatesCanBeReplacedAndExclusionsCleared($allDay);
 	}
 
+	/** @return void Mixed imported recurrence retains the native RDATE precedence through listing and a duration-only update. */
+	public function testImportedRuleAndDatesFollowNativePrecedenceWithoutRewriting(): void {
+		(new RecurringCalendarImports($this->scene))->testImportedRuleAndDatesFollowNativePrecedenceWithoutRewriting();
+	}
+
 	/** @return void Missing/revoked recurrence permission refuses both phases while published text editing stays available. */
 	public function testGrantLossBetweenPlanAndEffectHasNoWrite(): void {
 		(new RecurringCalendarAdmission($this->scene))->testGrantLossBetweenPlanAndEffectHasNoWrite();

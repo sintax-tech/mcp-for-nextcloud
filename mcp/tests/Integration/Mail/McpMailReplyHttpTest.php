@@ -75,8 +75,8 @@ final class McpMailReplyHttpTest extends ExclusionTestCase {
 				$this->assertSame(['messageId' => $source['id'], 'mailboxId' => $source['mailboxId'], 'subject' => 'Reply native fixture'], $p['answers']);
 				$this->assertContains(MailReplyMessages::answeredCopies(), $p['notes']);
 				$this->assertStringNotContainsString($fixture['outside'], $plan->fingerprint(), 'the warning never names other folders');
-				$this->assertSame(['desk@example.com'], $p['mail']['to']);
-				$this->assertSame(['team@example.org', 'carol@example.com', 'copy@example.com', 'extra@example.com'], $p['mail']['cc']);
+				$this->assertSame(['desk@example.com', 'team@example.org'], $p['mail']['to']);
+				$this->assertSame(['carol@example.com', 'copy@example.com', 'extra@example.com'], $p['mail']['cc']);
 				$this->assertSame(['blind@example.net'], $p['mail']['bcc']);
 				$this->assertSame($before, $imap->state(), 'preview has no IMAP effects');
 				$this->assertSame($cache, $this->cacheHash($fixture['accountId']), 'preview changes no cached row');

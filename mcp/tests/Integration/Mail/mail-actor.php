@@ -11,6 +11,7 @@ declare(strict_types=1);
  * - observe: the Mail tools listed for the user and the answers of mail_list_accounts and of mail_list_mailboxes for
  *   the own account, another user's account and an account that does not exist, through the real ToolRegistry;
  * - tools, calls, pages: the message tools actions of MailMessageActions.
+ * - reply-fixture: incoming synthetic messages and native mutations used by the reply proof.
  */
 
 use OCA\Mcp\Access\Grants\GrantPolicy;

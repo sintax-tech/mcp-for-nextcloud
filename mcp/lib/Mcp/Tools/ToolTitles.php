@@ -52,6 +52,7 @@ final class ToolTitles {
 			'files_set_tag' => Translator::t('Add or remove a file tag'),
 			'files_list_visible_tags' => Translator::t('List visible tags'),
 			'files_search_by_tag' => Translator::t('Search files by tag'),
+			'files_list_favorites' => Translator::t('List favorite files'),
 			'files_image_view' => Translator::t('View image'),
 			'files_images_view' => Translator::t('View several images'),
 			'files_image_search' => Translator::t('Search images'),

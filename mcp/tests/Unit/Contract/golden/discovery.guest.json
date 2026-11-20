@@ -1154,6 +1154,37 @@
                         }
                     },
                     {
+                        "name": "files_list_favorites",
+                        "title": "List favorite files",
+                        "description": "List the user's own favorite files and folders, one page at a time in path order, as Nextcloud keeps them for this user (never someone else's favorites, also on shared files). Each entry is the same as in files_list, whose favorite field also tells, for any listed file, whether it is a favorite (true, false, or null when Nextcloud cannot tell). Favorites hidden from MCP, removed or no longer reachable are left out and never counted. next_offset gives the offset of the next page and is null on the last one; complete is false when the user has more favorites than one call looks at. If Nextcloud cannot read the favorites the call fails instead of answering an empty list. Read-only.",
+                        "inputSchema": {
+                            "type": "object",
+                            "properties": {
+                                "limit": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 200,
+                                    "default": 50,
+                                    "description": "Maximum number of favorites in this page."
+                                },
+                                "offset": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "default": 0,
+                                    "description": "Favorites to skip; use the next_offset of the previous page."
+                                }
+                            },
+                            "additionalProperties": false
+                        },
+                        "annotations": {
+                            "title": "List favorite files",
+                            "readOnlyHint": true,
+                            "destructiveHint": false,
+                            "idempotentHint": true,
+                            "openWorldHint": false
+                        }
+                    },
+                    {
                         "name": "talk_list_conversations",
                         "title": "List Talk conversations",
                         "description": "Lists the Talk conversations the authenticated user takes part in, with the number of unread messages Talk shows in its own list. When that count cannot be read, the conversation is still listed and unreadMessages is null. A conversation the lobby bars is still listed and unreadMessages is 0. A lobby whose timer has already passed is treated as open for this answer only, and a lobby that cannot be read counts as closed. The display name is the name Talk already stored: a direct conversation names the other participant from the stored pair of account ids, or from the participants already in the room when the stored name is empty or still the legacy account id, and the name is empty when that read fails or the other participant cannot be identified, a group with no stored name is empty, and the release notes conversation and a password request use the names Talk gives them. It changes no state: it does not mark anything as read, does not open a lobby, does not rename a conversation, does not touch notifications and does not touch activity.",

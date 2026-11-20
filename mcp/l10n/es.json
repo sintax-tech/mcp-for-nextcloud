@@ -2354,6 +2354,8 @@
     "- Changed occurrences kept: %s" : "- Repeticiones modificadas que se conservan: %s",
     "The time zone of this series (%s) is not one Nextcloud can resolve, so its dates cannot be changed here without moving its local times; use the Calendar app." : "La zona horaria de esta serie (%s) no es una que Nextcloud pueda reconocer, por lo que sus fechas no se pueden cambiar aquí sin desplazar sus horas locales; use la aplicación Calendario.",
     "This is the conversation of the file **%s**." : "Esta es la conversación del archivo **%s**.",
-    "The file was written, but its current state could not be confirmed. Check Files before trying again; nothing was retried or rolled back." : "El archivo se escribió, pero no se pudo confirmar su estado actual. Compruebe el archivo en Archivos antes de volver a intentarlo; no se repitió ni se revirtió nada."
+    "The file was written, but its current state could not be confirmed. Check Files before trying again; nothing was retried or rolled back." : "El archivo se escribió, pero no se pudo confirmar su estado actual. Compruebe el archivo en Archivos antes de volver a intentarlo; no se repitió ni se revirtió nada.",
+    "List favorite files" : "Listar archivos favoritos",
+    "Nextcloud could not read your favorites right now. Nothing was changed; try again later." : "Nextcloud no pudo leer sus favoritos en este momento. No se cambió nada; inténtelo de nuevo más tarde."
 },"pluralForm" : "nplurals=3; plural=n == 1 ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;"
 }

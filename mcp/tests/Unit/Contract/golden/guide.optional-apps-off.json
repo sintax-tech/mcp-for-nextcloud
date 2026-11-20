@@ -7,7 +7,7 @@
             "content": [
                 {
                     "type": "text",
-                    "text": "This guide is in English: relay it to the user in their own language.\n\nWrite confirmation plans arrive as readable text in the user’s language, with the complete plan in structuredContent. Show that text to the user exactly as received.\n\n# Tool guide\n\nGrants and disabled apps are already applied: what is missing from this list you cannot call. The modules available to you are files, people, logs.\n\n- **Files** (`files`): 27 tools — List files, Search files, View folder tree, Create folder, Copy file, Move file, Move files in bulk, Undo bulk operation, Read file, Edit file, Replace part of a file, Download file for local editing, View image, View several images, Search images, List shares, Share file or folder, Stop sharing file or folder, Upload new file, Create text file, Delete file or folder, List file tags, Read file comments, Add or remove a file tag, Add file comment, List visible tags, Search files by tag.\n- **People** (`people`): 1 tools — Search people.\n- **Server log** (`logs`): 2 tools — Read server log, Analyze server log.\n\nCall this tool again with `module` set to one of those names to get every parameter and every behaviour note of that module, or with `tool` to detail a single tool."
+                    "text": "This guide is in English: relay it to the user in their own language.\n\nWrite confirmation plans arrive as readable text in the user’s language, with the complete plan in structuredContent. Show that text to the user exactly as received.\n\n# Tool guide\n\nGrants and disabled apps are already applied: what is missing from this list you cannot call. The modules available to you are files, people, logs.\n\n- **Files** (`files`): 28 tools — List files, Search files, View folder tree, Create folder, Copy file, Move file, Move files in bulk, Undo bulk operation, Read file, Edit file, Replace part of a file, Download file for local editing, View image, View several images, Search images, List shares, Share file or folder, Stop sharing file or folder, Upload new file, Create text file, Delete file or folder, List file tags, Read file comments, Add or remove a file tag, Add file comment, List visible tags, Search files by tag, List favorite files.\n- **People** (`people`): 1 tools — Search people.\n- **Server log** (`logs`): 2 tools — Read server log, Analyze server log.\n\nCall this tool again with `module` set to one of those names to get every parameter and every behaviour note of that module, or with `tool` to detail a single tool."
                 }
             ],
             "structuredContent": {
@@ -16,10 +16,10 @@
                     {
                         "module": "files",
                         "title": "Files",
-                        "count": 27,
+                        "count": 28,
                         "notes": [
                             "Paths are absolute inside the folder of the user calling and start at \"/\"; they are never relative and never leave the storage Nextcloud already lets that user reach.",
-                            "To find something, use files_search for full-text content search when available (or by file name), files_tree for the shape of a folder (depth 5, 2000 entries) and files_list for a single folder. The `access` field of every entry says who owns it and what it allows.",
+                            "To find something, use files_search for full-text content search when available (or by file name), files_tree for the shape of a folder (depth 5, 2000 entries) and files_list for a single folder. The `access` field of every entry says who owns it and what it allows; `favorite` says whether it is one of the user's own favorites, and is null when Nextcloud cannot tell (never read null as false).",
                             "Reorganization is the only way files change places: a copy is capped at 2000 items and 1 GiB, a batch takes at most 200 moves, and nothing overwrites the destination.",
                             "Pass `etag` when changing what was just read: a different etag aborts the write instead of dropping the change someone else made in the meantime.",
                             "Anything outside the personal folder is refused on a write until the user has been asked and the call repeats with confirm_shared: true. A calendar, a share or a file owned by somebody else is that case.",
@@ -288,6 +288,14 @@
                                 "name": "files_search_by_tag",
                                 "title": "Search files by tag",
                                 "description": "Find the files and folders that carry one collaborative (system) tag, by its exact name, inside the user's files or one folder of them, one page at a time. Only a tag users can see is accepted, also for administrators; an unknown, invisible or ambiguous name gets the same tag-not-found answer. Each result is confirmed to carry that very tag and to be reachable by the user before it is listed, with the same entry as files_search. A page can hold fewer results than the limit, or none, while next_cursor is set: continue with next_cursor until it is null. Files hidden from MCP never appear and are never counted. Read-only.",
+                                "read_only": true,
+                                "destructive": false,
+                                "confirmation": []
+                            },
+                            {
+                                "name": "files_list_favorites",
+                                "title": "List favorite files",
+                                "description": "List the user's own favorite files and folders, one page at a time in path order, as Nextcloud keeps them for this user (never someone else's favorites, also on shared files). Each entry is the same as in files_list, whose favorite field also tells, for any listed file, whether it is a favorite (true, false, or null when Nextcloud cannot tell). Favorites hidden from MCP, removed or no longer reachable are left out and never counted. next_offset gives the offset of the next page and is null on the last one; complete is false when the user has more favorites than one call looks at. If Nextcloud cannot read the favorites the call fails instead of answering an empty list. Read-only.",
                                 "read_only": true,
                                 "destructive": false,
                                 "confirmation": []

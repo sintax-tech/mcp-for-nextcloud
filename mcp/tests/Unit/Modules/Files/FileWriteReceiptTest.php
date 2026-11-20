@@ -24,6 +24,7 @@ use OCP\Files\Folder;
 use OCP\Files\NotFoundException;
 use OCP\IUser;
 use OCP\IUserManager;
+use OCP\Lock\LockedException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -74,6 +75,20 @@ final class FileWriteReceiptTest extends TestCase {
 		self::assertSame($suspended ? null : 'before', $this->copied);
 		self::assertSame(1, $this->writes);
 		self::assertStringNotContainsString('private storage detail', $failure->getMessage());
+	}
+
+	/**
+	 * A lock raised by receipt metadata cannot change the completed write into a failed attempt.
+	 * @param string $operation Native effect path.
+	 * @return void
+	 */
+	#[DataProvider('operations')]
+	public function testLockAfterTheWriteReportsAnUnconfirmedReceipt(string $operation): void {
+		[$run] = $this->operation($operation, 'getOwner', new LockedException('/private/storage'));
+		self::assertSame(EditingMessages::writeUnconfirmed(self::COPY), $this->failure($run)->getMessage());
+		self::assertSame('after', $this->bytes);
+		self::assertSame('before', $this->copied);
+		self::assertSame(1, $this->writes);
 	}
 
 	/** @return iterable<string,array{string}> All effect paths share the receipt-failure policy. */

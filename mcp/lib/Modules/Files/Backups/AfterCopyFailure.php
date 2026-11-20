@@ -50,6 +50,9 @@ final class AfterCopyFailure {
 			$error = new ToolFailure(CommonMessages::notFound());
 		}
 		if ($error instanceof LockedException) {
+			if ($written) {
+				return new ToolFailure(EditingMessages::writeUnconfirmed($copy));
+			}
 			$error = NodeAccess::lockFailure($error);
 			if (!$error instanceof LockWriteFailure) {
 				return new ToolFailure(EditingMessages::writeFailed($copy));

@@ -35,21 +35,21 @@ final class FileCreationReceipt {
 	 * @param File $file The file returned by the completed native write.
 	 * @param string $userId Authenticated actor.
 	 * @return array{path:string,size:int,etag:string,fileId:int,access:array<string,mixed>} Read-back metadata.
-	 * @throws ToolFailure Safe native refusal, or an unconfirmed receipt after a completed write.
+	 * @throws ToolFailure Missing or hidden file, or an unconfirmed receipt after a completed write.
 	 * @throws PolicyUnavailable When the actor's Files scope cannot be read.
 	 */
 	public function read(array $target, File $file, string $userId): array {
 		try {
-			return NodeAccess::run(function () use ($target, $file, $userId): array {
-				try {
-					$file = NodeAccess::requireFile($target['folder']->get($target['name']));
-				} catch (NotFoundException) {
-					// Preserve the original fallback when only the folder lookup lost the node just written.
-				}
-				$this->visibility->assertVisible($file);
-				return ['path' => $target['path'], 'size' => (int)$file->getSize(), 'etag' => (string)$file->getEtag(),
-					'fileId' => (int)$file->getId(), 'access' => $this->access->describe($file, $userId)];
-			});
+			try {
+				$file = NodeAccess::requireFile($target['folder']->get($target['name']));
+			} catch (NotFoundException) {
+				// Preserve the original fallback when only the folder lookup lost the node just written.
+			}
+			$this->visibility->assertVisible($file);
+			return ['path' => $target['path'], 'size' => (int)$file->getSize(), 'etag' => (string)$file->getEtag(),
+				'fileId' => (int)$file->getId(), 'access' => $this->access->describe($file, $userId)];
+		} catch (NotFoundException) {
+			throw new ToolFailure(CommonMessages::notFound());
 		} catch (PolicyUnavailable|ToolFailure $e) {
 			throw $e;
 		} catch (Throwable $e) {

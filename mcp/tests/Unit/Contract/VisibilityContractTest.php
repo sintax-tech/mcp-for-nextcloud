@@ -86,6 +86,7 @@ final class VisibilityContractTest extends TestCase {
 		'files_list_visible_tags' => 'list_visible_tags',
 		'files_search_by_tag' => 'search_by_tag',
 		'files_list_favorites' => 'list_favorites',
+		'files_set_favorite' => 'set_favorite',
 		'notes_list' => 'notes_list',
 		'notes_search' => 'notes_search',
 		'notes_read' => 'notes_read',
@@ -438,6 +439,16 @@ final class VisibilityContractTest extends TestCase {
 		foreach (['/secret_direct.txt', '/SecretFolder/secret_ancestral.txt', '/SecretFolder'] as $p) {
 			foreach ([[], ['confirm' => true, 'plan_state' => str_repeat('a', 64), 'confirm_shared' => true]] as $confirm) {
 				$res = $registry->call('files_set_tag', ['path' => $p, 'tag' => 'Contract', 'assigned' => true] + $confirm, 'alice');
+				$this->assertTrue($res['isError'] ?? false);
+				$this->assertStringContainsString(CommonMessages::notFound(), $res['content'][0]['text']);
+				$assertNoLeak($res['content'][0]['text']);
+			}
+		}
+
+		// Personal favorites still obey all Files exclusions before either plan or effect.
+		foreach (['/secret_direct.txt', '/SecretFolder/secret_ancestral.txt', '/SecretFolder'] as $p) {
+			foreach ([[], ['confirm' => true, 'plan_state' => str_repeat('a', 64)]] as $confirm) {
+				$res = $registry->call('files_set_favorite', ['path' => $p, 'favorite' => true] + $confirm, 'alice');
 				$this->assertTrue($res['isError'] ?? false);
 				$this->assertStringContainsString(CommonMessages::notFound(), $res['content'][0]['text']);
 				$assertNoLeak($res['content'][0]['text']);
@@ -1016,6 +1027,8 @@ final class VisibilityContractTest extends TestCase {
 			['files_read_comments', ['path' => '/private']],
 			['files_set_tag', ['path' => '/private.jpg', 'tag' => 'Contract', 'assigned' => true]],
 			['files_set_tag', ['path' => '/private', 'tag_id' => '7', 'assigned' => false]],
+			['files_set_favorite', ['path' => '/private.jpg', 'favorite' => true]],
+			['files_set_favorite', ['path' => '/private', 'favorite' => false]],
 			['files_add_comment', ['path' => '/private.jpg', 'text' => 'Hi']],
 			['files_add_comment', ['path' => '/private', 'text' => 'Hi']],
 			['files_version_read', ['path' => '/private.jpg', 'version' => '1']],
@@ -1040,7 +1053,7 @@ final class VisibilityContractTest extends TestCase {
 		];
 		foreach ($cases as [$tool, $args]) {
 			foreach ([false, true] as $confirm) {
-				$write = in_array($tool, ['files_set_tag', 'files_version_restore', 'files_edit', 'files_replace', 'files_checkout', 'files_copy', 'files_move', 'files_share', 'files_unshare', 'notes_edit', 'notes_move', 'notes_delete'], true);
+				$write = in_array($tool, ['files_set_favorite', 'files_set_tag', 'files_version_restore', 'files_edit', 'files_replace', 'files_checkout', 'files_copy', 'files_move', 'files_share', 'files_unshare', 'notes_edit', 'notes_move', 'notes_delete'], true);
 				$input = $write ? $args + ['confirm' => $confirm] : $args;
 				$excluded = $registry->call($tool, $input, 'alice');
 				$nodes = $this->tree->nodes;

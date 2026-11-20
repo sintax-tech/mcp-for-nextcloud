@@ -50,8 +50,8 @@ final class FavoriteWriteWorld {
 	public FavoriteSet $favorites;
 	public SetFavorite $tool;
 
-	/** @param \Closure(class-string):object $mock factory for typed native doubles */
-	public function __construct(\Closure $mock) {
+	/** @param \Closure(class-string):object $mock factory for typed native doubles @param GrantPolicy|null $policy real endpoint policy when testing its effect contract */
+	public function __construct(\Closure $mock, ?GrantPolicy $policy = null) {
 		$manager = $mock(ITagManager::class);
 		$manager->method('load')->willReturnCallback(function ($type, $defaults, $shared, $uid) use ($mock): ITags {
 			TestCase::assertSame(['files', [], false], [$type, $defaults, $shared]);
@@ -79,11 +79,13 @@ final class FavoriteWriteWorld {
 		$roots->method('getUserFolder')->willReturn($root);
 		$config = $mock(IConfig::class);
 		$config->method('getSystemValueString')->willReturn('favorite-test-secret');
-		$policy = $mock(GrantPolicy::class);
-		$policy->method('granted')->willReturnCallback(function ($uid, $module, $operation): bool {
-			TestCase::assertSame(['files', 'favorites'], [$module, $operation]);
-			return $this->granted;
-		});
+		if ($policy === null) {
+			$policy = $mock(GrantPolicy::class);
+			$policy->method('granted')->willReturnCallback(function ($uid, $module, $operation): bool {
+				TestCase::assertSame(['files', 'favorites'], [$module, $operation]);
+				return $this->granted;
+			});
+		}
 		$plans = new SetFavoritePlan(new FilesCallContext($roots, $guard), $guard, $this->favorites, new PlanState($config));
 		$this->tool = new SetFavorite(new SetFavoriteHandler($plans, $policy, $manager, $this->favorites,
 			new SetFavoriteReceipt($this->favorites)), new SetFavoritePreview($plans));

@@ -37,8 +37,8 @@ final class SetFavoriteHandler {
 		if (!WriteGate::confirmed($arguments)) {
 			throw new ArgumentValidationException('Invalid argument: confirm', 'confirm', 'must be true');
 		}
-		PlanState::require($arguments);
 		$built = $this->plans->build($uid, $arguments);
+		PlanState::require($arguments);
 		if (!PlanState::matches($built['plan'][PlanState::ARGUMENT], $arguments)) {
 			throw new PlanChanged($built['plan'] + ['warnings' => [['message' => FavoriteMessages::planChanged()]]]);
 		}

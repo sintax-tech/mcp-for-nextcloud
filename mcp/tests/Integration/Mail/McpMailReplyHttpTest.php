@@ -88,7 +88,7 @@ final class McpMailReplyHttpTest extends ExclusionTestCase {
 				$receipt = $done->json();
 				$this->assertSame(['sent', true, true, $source['id'], $fixture['accountId']],
 					[$receipt['outcome'], $receipt['sent'], $receipt['copiedToSent'], $receipt['answeredMessageId'], $receipt['accountId']]);
-				$new = $this->newSinkSessions($sessions, 1);
+				$new = $this->newSinkSessions($sessions, 2);
 				$this->assertCount(1, $new, 'one confirmed call, exactly one SMTP session');
 				$this->assertSame('alice@example.com', $new[0]['from']);
 				$this->assertEqualsCanonicalizing(['desk@example.com', 'team@example.org', 'carol@example.com', 'copy@example.com', 'extra@example.com', 'blind@example.net'], array_column($new[0]['rcpt'], 'address'));
@@ -156,6 +156,7 @@ final class McpMailReplyHttpTest extends ExclusionTestCase {
 					$before = [$imap->state(), $this->cacheHash($fixture['accountId']), $this->select('mail_local_messages', 'account_id', $fixture['accountId'], 'id'), count($this->sinkSessions())];
 					$refused = $client->tool(self::TOOL, $args + ['confirm' => true, PlanState::ARGUMENT => $plan->structured()[PlanState::ARGUMENT]]);
 					$this->assertFalse($refused->ok(), "$kind: $revoked revoked");
+					usleep(300_000); // The sink logs after fclose; a refusal must not hide a late SMTP session.
 					$this->assertSame($before, [$imap->state(), $this->cacheHash($fixture['accountId']), $this->select('mail_local_messages', 'account_id', $fixture['accountId'], 'id'), count($this->sinkSessions())]);
 				} finally {
 					$imap->close();

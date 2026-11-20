@@ -115,7 +115,7 @@ final class McpMailReplyTest extends IntegrationTestCase {
 				$done = $this->decoded($this->call($args + ['confirm' => true, PlanState::ARGUMENT => $plan['structuredContent'][PlanState::ARGUMENT]]));
 				$this->assertSame(array_slice($expected, 0, 3), [$done['outcome'], $done['sent'], $done['copiedToSent']]);
 				$this->assertArrayNotHasKey('messageIdHeader', $done, 'no claimed successful Message-ID');
-				$new = $this->newSinkSessions($sessions, 1);
+				$new = $this->newSinkSessions($sessions, 2);
 				$this->assertCount(1, $new, 'no automatic second SMTP attempt');
 				$this->assertSame([$recipient], array_column($new[0]['rcpt'], 'address'));
 				$this->assertSame($expected[4], $new[0]['data']);
@@ -134,7 +134,7 @@ final class McpMailReplyTest extends IntegrationTestCase {
 				$this->assertSame($before, $imap->state(), 'no Sent copy and no Answered flag on any copy');
 				$cached = $this->cacheHash($fixture['accountId']);
 				$this->assertSame(['flushed' => true], MailActor::run(MailActor::ALICE, 'reply-fixture', ['flush' => true]));
-				$this->assertCount(1, $this->newSinkSessions($sessions, 1), 'running the real Outbox worker path cannot duplicate it');
+				$this->assertCount(1, $this->newSinkSessions($sessions, 2), 'running the real Outbox worker path cannot duplicate it');
 				$this->assertSame($outbox, $this->select('mail_local_messages', 'account_id', $fixture['accountId'], 'id'));
 				$this->assertSame($before, $imap->state());
 				$this->assertSame($cached, $this->cacheHash($fixture['accountId']));
@@ -150,6 +150,8 @@ final class McpMailReplyTest extends IntegrationTestCase {
 	 * @return array<mixed> exhaustive state that a refused call must preserve
 	 */
 	private function snapshot(int $account, ImapProbe $imap): array {
+		// The sink logs after closing the connection; allow its final write before comparing a refusal's state.
+		usleep(300_000);
 		return [$imap->state(), $this->cacheHash($account), $this->select('mail_local_messages', 'account_id', $account, 'id'), count($this->sinkSessions())];
 	}
 

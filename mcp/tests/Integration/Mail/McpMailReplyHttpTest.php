@@ -140,11 +140,14 @@ final class McpMailReplyHttpTest extends ExclusionTestCase {
 			$fixture = MailActor::run(self::ALICE, 'reply-fixture');
 			$args = ['message_id' => $fixture['messages'][$fixture['source']]['id'], 'body' => 'Never sent.'];
 			$client = $this->mcp(self::ALICE, $kind);
-			$policy->setGrant(self::ALICE, 'mail', 'send', true);
+			$policy->setGrant(self::ALICE, 'mail', 'send', false);
 			$policy->setGrant(self::ALICE, 'mail', 'messages', true);
 			$policy->setGrant(self::ALICE, 'mail', 'reply', false);
+			$withoutReply = $client->tool(self::TOOL, $args);
+			$this->assertFalse($withoutReply->ok());
+			$policy->setGrant(self::ALICE, 'mail', 'send', true);
 			$this->assertNotContains(self::TOOL, array_column($this->toolsList($kind), 'name'));
-			$this->assertFalse($client->tool(self::TOOL, $args)->ok());
+			$this->assertSame($withoutReply->fingerprint(), $client->tool(self::TOOL, $args)->fingerprint(), 'send alone still has the no-reply-grant refusal');
 			foreach (['reply', 'messages'] as $revoked) {
 				$policy->setGrant(self::ALICE, 'mail', 'reply', true);
 				$policy->setGrant(self::ALICE, 'mail', 'messages', true);
@@ -155,7 +158,12 @@ final class McpMailReplyHttpTest extends ExclusionTestCase {
 				try {
 					$before = [$imap->state(), $this->cacheHash($fixture['accountId']), $this->select('mail_local_messages', 'account_id', $fixture['accountId'], 'id'), count($this->sinkSessions())];
 					$refused = $client->tool(self::TOOL, $args + ['confirm' => true, PlanState::ARGUMENT => $plan->structured()[PlanState::ARGUMENT]]);
-					$this->assertFalse($refused->ok(), "$kind: $revoked revoked");
+					if ($revoked === 'reply') {
+						$this->assertSame($withoutReply->fingerprint(), $refused->fingerprint(), "$kind: reply revoked");
+					} else {
+						$this->assertSame(200, $refused->status);
+						$this->assertSame(['content' => [['type' => 'text', 'text' => MailReplyMessages::needsMessages()]], 'isError' => true], $refused->result(), "$kind: messages revoked");
+					}
 					usleep(300_000); // The sink logs after fclose; a refusal must not hide a late SMTP session.
 					$this->assertSame($before, [$imap->state(), $this->cacheHash($fixture['accountId']), $this->select('mail_local_messages', 'account_id', $fixture['accountId'], 'id'), count($this->sinkSessions())]);
 				} finally {

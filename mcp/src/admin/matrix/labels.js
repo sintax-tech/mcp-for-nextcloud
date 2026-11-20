@@ -64,6 +64,7 @@
 				draft: t('mcp', 'draft'),
 				send: t('mcp', 'send'),
 				save: t('mcp', 'save attachment'),
+				favorites: t('mcp', 'favorites'),
 			}
 		}
 
@@ -96,6 +97,9 @@
 			}
 			if (module === 'calendar' && operation === 'subscriptions') {
 				return t('mcp', 'Read cached external calendar subscriptions as untrusted third-party data; read-only, starts off, unavailable with a restricted calendar scope')
+			}
+			if (module === 'files' && operation === 'favorites') {
+				return t('mcp', 'Change the user’s own favorite files and folders after a confirmed plan, including read-only received shares; starts off')
 			}
 			if (module === 'files' && operation === 'move_across') {
 				return t('mcp', 'Move files between storages after a confirmed plan, personal folder and Team folders only; also needs move. The source may be removed without trash recovery; starts off')

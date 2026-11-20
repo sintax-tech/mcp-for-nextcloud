@@ -700,14 +700,14 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 /**
- * Access levels of Files: Read, then Edit adds editing, creating, moving and restoring, then Full adds sharing, links, deleting, tags and comments. A separate final level adds cross-storage moves.
+ * Access levels of Files: Read, then Edit adds editing, creating, moving and restoring, then Full adds sharing, links, deleting, tags, comments and personal favorites. A separate final level adds cross-storage moves.
  * Registered in window.OCA.Mcp.Admin.levelCatalog, which src/admin/admin-levels.js reads; see that file for how tiers make levels.
  */
 (function (root) {
 	'use strict'
 
 	const catalog = root.OCA.Mcp.Admin.levelCatalog = root.OCA.Mcp.Admin.levelCatalog || { tiers: {}, tierNames: {} }
-	catalog.tiers.files = [['read'], ['edit', 'create', 'move', 'restore'], ['share', 'link', 'delete', 'tags', 'comments'], ['move_across']]
+	catalog.tiers.files = [['read'], ['edit', 'create', 'move', 'restore'], ['share', 'link', 'delete', 'tags', 'comments', 'favorites'], ['move_across']]
 	catalog.tierNames.files = ['read', 'edit', 'full', 'move_across']
 })(typeof window !== 'undefined' ? window : globalThis)
 ;
@@ -1390,6 +1390,7 @@
 				draft: t('mcp', 'draft'),
 				send: t('mcp', 'send'),
 				save: t('mcp', 'save attachment'),
+				favorites: t('mcp', 'favorites'),
 			}
 		}
 
@@ -1422,6 +1423,9 @@
 			}
 			if (module === 'calendar' && operation === 'subscriptions') {
 				return t('mcp', 'Read cached external calendar subscriptions as untrusted third-party data; read-only, starts off, unavailable with a restricted calendar scope')
+			}
+			if (module === 'files' && operation === 'favorites') {
+				return t('mcp', 'Change the user’s own favorite files and folders after a confirmed plan, including read-only received shares; starts off')
 			}
 			if (module === 'files' && operation === 'move_across') {
 				return t('mcp', 'Move files between storages after a confirmed plan, personal folder and Team folders only; also needs move. The source may be removed without trash recovery; starts off')

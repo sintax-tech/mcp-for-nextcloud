@@ -2372,6 +2372,22 @@
     "move across storages" : "mover entre almacenamientos",
     "Move files between storages after a confirmed plan, personal folder and Team folders only; also needs move. The source may be removed without trash recovery; starts off" : "Mover archivos entre almacenamientos tras confirmar un plan, solo carpeta personal y carpetas de equipo; también requiere move. El origen puede eliminarse sin recuperación de la papelera; empieza desactivado",
     "move_across" : "mover entre almacenamientos",
-    "Cross-storage moves are limited to your personal folder and Team folders. Received shares, federated shares and external storages are not supported." : "Los movimientos entre almacenamientos se limitan a tu carpeta personal y a las carpetas de equipo. No se admiten los recursos compartidos recibidos, los recursos compartidos federados ni los almacenamientos externos."
+    "Cross-storage moves are limited to your personal folder and Team folders. Received shares, federated shares and external storages are not supported." : "Los movimientos entre almacenamientos se limitan a tu carpeta personal y a las carpetas de equipo. No se admiten los recursos compartidos recibidos, los recursos compartidos federados ni los almacenamientos externos.",
+    "Set file favorite" : "Definir favorito de archivo",
+    "favorites" : "favoritos",
+    "Change the user’s own favorite files and folders after a confirmed plan, including read-only received shares; starts off" : "Cambiar los archivos y carpetas favoritos del propio usuario tras un plan confirmado, incluidos los elementos compartidos recibidos de solo lectura; comienza desactivado",
+    "Only your favorites change, even on a received read-only share. The file content and other users’ favorites stay unchanged; nothing is deleted." : "Solo cambian sus favoritos, incluso en un elemento compartido recibido de solo lectura. El contenido del archivo y los favoritos de otros usuarios permanecen iguales; no se elimina nada.",
+    "The item or your favorite state changed since the plan. Nothing was changed by this call; review the new plan." : "El elemento o su estado de favorito cambió desde el plan. Esta llamada no cambió nada; revise el nuevo plan.",
+    "You are not allowed to change favorites through MCP." : "No tiene permiso para cambiar favoritos mediante MCP.",
+    "Nextcloud could not confirm your favorite state after the attempt. Check your favorites before trying again." : "Nextcloud no pudo confirmar su estado de favorito tras el intento. Compruebe sus favoritos antes de volver a intentarlo.",
+    "The favorite change was not confirmed normally. The receipt shows the state read back from Nextcloud; nothing was retried." : "El cambio de favorito no se confirmó normalmente. El recibo muestra el estado releído de Nextcloud; no se volvió a intentar.",
+    "Nothing to do: %s is already in your favorites." : "No hay nada que hacer: %s ya está en sus favoritos.",
+    "Nothing to do: %s is not in your favorites." : "No hay nada que hacer: %s no está en sus favoritos.",
+    "Add %s to your favorites." : "Añadir %s a sus favoritos.",
+    "Remove %s from your favorites." : "Quitar %s de sus favoritos.",
+    "Favorite now: yes." : "Favorito ahora: sí.",
+    "Favorite now: no." : "Favorito ahora: no.",
+    "Favorite after the change: yes." : "Favorito tras el cambio: sí.",
+    "Favorite after the change: no." : "Favorito tras el cambio: no."
 },"pluralForm" : "nplurals=3; plural=n == 1 ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;"
 }

@@ -11,7 +11,8 @@
             "delete",
             "tags",
             "comments",
-            "move_across"
+            "move_across",
+            "favorites"
         ],
         "notes": [
             "read",

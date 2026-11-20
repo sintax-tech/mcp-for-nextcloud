@@ -1289,6 +1289,47 @@
                         }
                     },
                     {
+                        "name": "files_set_favorite",
+                        "title": "Set file favorite",
+                        "description": "Set whether one readable file or folder is in your own favorites: favorite must be explicitly true or false. First call without confirm for the current and requested state, then send confirm:true and that plan_state. Only your favorites change, including on received read-only shares; the owner and other users are untouched. No content change, deletion, UPDATE permission or confirm_shared. Requires the separate files.favorites grant (denied by default). Revalidates access, grant and state before one native attempt; no-op, changed, not_changed and uncertain outcomes are distinct. favorite in the receipt is the fresh read-back or null when unknown; verified is true only when that read-back matches the requested state. No automatic retry.",
+                        "inputSchema": {
+                            "type": "object",
+                            "properties": {
+                                "path": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "description": "Path of the file or folder, e.g. /Documents/report.pdf"
+                                },
+                                "favorite": {
+                                    "type": "boolean",
+                                    "description": "true to add this item to your own favorites; false to remove it. Required; never toggles implicitly."
+                                },
+                                "plan_state": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 128,
+                                    "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                                },
+                                "confirm": {
+                                    "type": "boolean",
+                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                }
+                            },
+                            "additionalProperties": false,
+                            "required": [
+                                "path",
+                                "favorite"
+                            ]
+                        },
+                        "annotations": {
+                            "title": "Set file favorite",
+                            "readOnlyHint": false,
+                            "destructiveHint": false,
+                            "idempotentHint": false,
+                            "openWorldHint": false
+                        }
+                    },
+                    {
                         "name": "notes_list",
                         "title": "List notes",
                         "description": "Lists the notes (Notes app) of the user.",

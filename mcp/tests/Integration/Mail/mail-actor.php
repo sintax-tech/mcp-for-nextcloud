@@ -11,7 +11,10 @@ declare(strict_types=1);
  * - observe: the Mail tools listed for the user and the answers of mail_list_accounts and of mail_list_mailboxes for
  *   the own account, another user's account and an account that does not exist, through the real ToolRegistry;
  * - tools, calls, pages: the message tools actions of MailMessageActions.
- * - reply-fixture: incoming synthetic messages and native mutations used by the reply proof.
+ * - reply-fixture: incoming synthetic messages used by the reply proof;
+ * - reply-mutation: native move, cached Message-ID change or live UID generation change of a reply fixture;
+ * - outbox-flush: GLOBAL OutboxService::flush(), exactly as the worker runs it, for this disposable cell only.
+ *   It processes due outgoing messages of every account, not just the actor's account.
  */
 
 use OCA\Mcp\Access\Grants\GrantPolicy;
@@ -80,7 +83,14 @@ switch ($action) {
 		$out = MailMessageActions::run($action, $uid, $apps, $in);
 		break;
 	case 'reply-fixture':
-		$out = \OCA\Mcp\Tests\Integration\Mail\MailReplyFixture::run($uid, $in);
+		$out = \OCA\Mcp\Tests\Integration\Mail\MailReplyFixture::seed($uid, $in);
+		break;
+	case 'reply-mutation':
+		$out = \OCA\Mcp\Tests\Integration\Mail\MailReplyFixture::mutate($uid, $in);
+		break;
+	case 'outbox-flush':
+		Server::get('OCA\\Mail\\Service\\OutboxService')->flush();
+		$out = ['flushed' => true];
 		break;
 	default:
 		throw new RuntimeException('Unknown Mail actor action ' . $action);

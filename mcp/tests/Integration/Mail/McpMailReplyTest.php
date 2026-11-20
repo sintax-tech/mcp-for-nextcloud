@@ -53,7 +53,7 @@ final class McpMailReplyTest extends IntegrationTestCase {
 			$args = ['message_id' => $source['id'], 'body' => 'Never sent after source changes.'];
 			$plan = $this->call($args);
 			$this->assertTrue($plan['structuredContent']['requiresConfirmation']);
-			$change = MailActor::run(MailActor::ALICE, 'reply-fixture', ['mutation' => $mutation, 'messageId' => $source['id']]);
+			$change = MailActor::run(MailActor::ALICE, 'reply-mutation', ['mutation' => $mutation, 'messageId' => $source['id']]);
 			$imap = $this->imap();
 			try {
 				if ($mutation === 'generation') {
@@ -133,7 +133,7 @@ final class McpMailReplyTest extends IntegrationTestCase {
 				$this->assertSame($fixture['parent'], $row[0]['in_reply_to_message_id']);
 				$this->assertSame($before, $imap->state(), 'no Sent copy and no Answered flag on any copy');
 				$cached = $this->cacheHash($fixture['accountId']);
-				$this->assertSame(['flushed' => true], MailActor::run(MailActor::ALICE, 'reply-fixture', ['flush' => true]));
+				$this->assertSame(['flushed' => true], MailActor::run(MailActor::ALICE, 'outbox-flush'));
 				$this->assertCount(1, $this->newSinkSessions($sessions, 2), 'running the real Outbox worker path cannot duplicate it');
 				$this->assertSame($outbox, $this->select('mail_local_messages', 'account_id', $fixture['accountId'], 'id'));
 				$this->assertSame($before, $imap->state());

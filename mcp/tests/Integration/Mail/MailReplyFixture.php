@@ -15,56 +15,12 @@ use RuntimeException;
 final class MailReplyFixture {
 	/**
 	 * @param string $uid fixture account owner, already authenticated by mail-actor.php
-	 * @param array<string, mixed> $in seed options, or a fixture message and mutation
-	 * @return array<string, mixed> native identities of the fixture or the mutation
+	 * @param array<string, mixed> $in synthetic parent and recipient options
+	 * @return array<string, mixed> native identities of the seeded messages
 	 */
-	public static function run(string $uid, array $in): array {
-		$accounts = Server::get('OCA\\Mail\\Service\\AccountService')->findByUserId($uid);
-		if (count($accounts) !== 1) {
-			throw new RuntimeException('The reply fixture needs exactly one disposable account');
-		}
-		$account = $accounts[0];
+	public static function seed(string $uid, array $in): array {
+		$account = self::account($uid);
 		$manager = Server::get('OCA\\Mail\\Service\\MailManager');
-		if (($in['flush'] ?? false) === true) {
-			// This is the exact worker entry point, not another reply call or a scheduled retry invented by the test.
-			Server::get('OCA\\Mail\\Service\\OutboxService')->flush();
-			return ['flushed' => true];
-		}
-		if (isset($in['mutation'])) {
-			$message = $manager->getMessage($uid, (int)$in['messageId']);
-			$mailbox = $manager->getMailbox($uid, (int)$message->getMailboxId());
-			if (!str_starts_with($mailbox->getName(), 'Reply-')) {
-				throw new RuntimeException('Only this test\'s reply folders can be changed');
-			}
-			if ($in['mutation'] === 'move') {
-				$destination = $manager->createMailbox($account, $mailbox->getName() . '-moved');
-				return ['uid' => $manager->moveMessage($account, $mailbox->getName(), (int)$message->getUid(), $account, $destination->getName()),
-					'folder' => $destination->getName()];
-			}
-			if ($in['mutation'] === 'message-id') {
-				// IMAP messages are immutable within a UID generation. Change the cached identity through Mail's mapper;
-				// the live envelope keeps its old identity, independently exercising the Message-ID comparison.
-				$message->setMessageId('<changed@mcp-it.example>');
-				Server::get('OCA\\Mail\\Db\\MessageMapper')->update($message);
-				return ['messageId' => $message->getMessageId()];
-			}
-			if ($in['mutation'] !== 'generation') {
-				throw new RuntimeException('Unknown reply fixture mutation');
-			}
-			$client = Server::get('OCA\\Mail\\IMAP\\IMAPClientFactory')->getClient($account);
-			try {
-				$name = $mailbox->getName();
-				$before = $client->status($name, \Horde_Imap_Client::STATUS_UIDVALIDITY)['uidvalidity'];
-				$client->renameMailbox($name, $name . '-previous');
-				// Dovecot bases new UIDVALIDITY on the clock. Preserve the old folder and wait for a distinct generation.
-				usleep(1_100_000);
-				$client->createMailbox($name);
-				$client->append($name, [['data' => self::raw((string)$message->getMessageId(), 'desk@example.com')]]);
-				return ['before' => (string)$before, 'after' => (string)$client->status($name, \Horde_Imap_Client::STATUS_UIDVALIDITY)['uidvalidity']];
-			} finally {
-				$client->logout();
-			}
-		}
 		$token = bin2hex(random_bytes(8));
 		$parent = $in['parent'] ?? "<reply-$token@mcp-it.example>";
 		$recipient = $in['recipient'] ?? 'desk@example.com';
@@ -96,6 +52,86 @@ final class MailReplyFixture {
 		}
 		return ['accountId' => (int)$account->getId(), 'parent' => $parent, 'source' => "Reply-$token",
 			'outside' => "Reply-$token-outside", 'messages' => $messages];
+	}
+
+	/**
+	 * @param string $uid fixture account owner, already authenticated by mail-actor.php
+	 * @param array{messageId:int, mutation:string} $in cached fixture message and mutation to apply
+	 * @return array<string, mixed> native identities changed by this mutation
+	 */
+	public static function mutate(string $uid, array $in): array {
+		$account = self::account($uid);
+		$manager = Server::get('OCA\\Mail\\Service\\MailManager');
+		$message = $manager->getMessage($uid, (int)$in['messageId']);
+		$mailbox = $manager->getMailbox($uid, (int)$message->getMailboxId());
+		if (!str_starts_with($mailbox->getName(), 'Reply-')) {
+			throw new RuntimeException('Only this test\'s reply folders can be changed');
+		}
+		return match ($in['mutation']) {
+			'move' => self::move($account, $mailbox, $message),
+			'message-id' => self::changeMessageId($message),
+			'generation' => self::regenerate($account, $mailbox, $message),
+			default => throw new RuntimeException('Unknown reply fixture mutation'),
+		};
+	}
+
+	/**
+	 * @param string $uid disposable account owner
+	 * @return object OCA\Mail\Account owned by the actor
+	 */
+	private static function account(string $uid): object {
+		$accounts = Server::get('OCA\\Mail\\Service\\AccountService')->findByUserId($uid);
+		if (count($accounts) !== 1) {
+			throw new RuntimeException('The reply fixture needs exactly one disposable account');
+		}
+		return $accounts[0];
+	}
+
+	/**
+	 * @param object $account OCA\Mail\Account of the actor
+	 * @param object $mailbox OCA\Mail\Db\Mailbox holding the source
+	 * @param object $message OCA\Mail\Db\Message to move
+	 * @return array{uid:int|null, folder:string} destination identity from Mail's native move
+	 */
+	private static function move(object $account, object $mailbox, object $message): array {
+		$manager = Server::get('OCA\\Mail\\Service\\MailManager');
+		$destination = $manager->createMailbox($account, $mailbox->getName() . '-moved');
+		return ['uid' => $manager->moveMessage($account, $mailbox->getName(), (int)$message->getUid(), $account, $destination->getName()),
+			'folder' => $destination->getName()];
+	}
+
+	/**
+	 * @param object $message OCA\Mail\Db\Message whose cached identity must diverge from its live envelope
+	 * @return array{messageId:string} changed cached identity
+	 */
+	private static function changeMessageId(object $message): array {
+		// IMAP messages are immutable within a UID generation. Change the cached identity through Mail's mapper;
+		// the live envelope keeps its old identity, independently exercising the Message-ID comparison.
+		$message->setMessageId('<changed@mcp-it.example>');
+		Server::get('OCA\\Mail\\Db\\MessageMapper')->update($message);
+		return ['messageId' => $message->getMessageId()];
+	}
+
+	/**
+	 * @param object $account OCA\Mail\Account of the actor
+	 * @param object $mailbox OCA\Mail\Db\Mailbox whose cache keeps the old generation
+	 * @param object $message OCA\Mail\Db\Message whose Message-ID is preserved in the new generation
+	 * @return array{before:string, after:string} live UIDVALIDITY before and after recreation
+	 */
+	private static function regenerate(object $account, object $mailbox, object $message): array {
+		$client = Server::get('OCA\\Mail\\IMAP\\IMAPClientFactory')->getClient($account);
+		try {
+			$name = $mailbox->getName();
+			$before = $client->status($name, \Horde_Imap_Client::STATUS_UIDVALIDITY)['uidvalidity'];
+			$client->renameMailbox($name, $name . '-previous');
+			// Dovecot bases new UIDVALIDITY on the clock. Preserve the old folder and wait for a distinct generation.
+			usleep(1_100_000);
+			$client->createMailbox($name);
+			$client->append($name, [['data' => self::raw((string)$message->getMessageId(), 'desk@example.com')]]);
+			return ['before' => (string)$before, 'after' => (string)$client->status($name, \Horde_Imap_Client::STATUS_UIDVALIDITY)['uidvalidity']];
+		} finally {
+			$client->logout();
+		}
 	}
 
 	/**

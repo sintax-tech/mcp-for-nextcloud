@@ -42,7 +42,8 @@ final class ContentCommit {
 	/**
 	 * Copies the original, then writes `$content`. A refusal before the copy leaves no backup.
 	 * A failure after the copy, the re-read included, keeps the backup and says where it is, unless the file is no
-	 * longer visible ({@see \OCA\Mcp\Modules\Files\Backups\AfterCopyFailure}).
+	 * longer visible ({@see \OCA\Mcp\Modules\Files\Backups\AfterCopyFailure}). If the write completed, an unexpected
+	 * receipt failure reports its unconfirmed state without claiming the write failed or repeating it.
 	 *
 	 * @param \OCA\Mcp\Modules\Files\Backups\FileBackup $backup Backup of the module that is executing, not one captured earlier.
 	 * @param Folder $root The user's folder.
@@ -60,6 +61,7 @@ final class ContentCommit {
 		// Before the copy: a refused name must not create a backup.
 		$this->types->assertCurrentName($file);
 		$copy = $backup->prepare($root, $file, $path, $userId, $etag);
+		$written = false;
 		try {
 			$this->visibilityGuard?->assertVisible($file);
 			// After the copy and immediately before the write. A refusal here keeps the backup.
@@ -67,6 +69,7 @@ final class ContentCommit {
 			$backup->assertWritablePath($path);
 			// Checked again right before the write: the backup took time, and files_lock does not refuse every lock.
 			NodeAccess::mutate(fn () => $this->locks === null ? $file->putContent($content) : $this->locks->run(fn () => $file->putContent($content), $file, $userId, $path), $this->visibilityGuard);
+			$written = true;
 			$node = NodeAccess::requireFile(NodeAccess::get($root, $path, $this->visibilityGuard));
 			// Built inside the block: metadata that cannot be read after the write still names the copy.
 			return [
@@ -81,7 +84,7 @@ final class ContentCommit {
 			throw $e;
 		} catch (\Throwable $e) {
 			// The copy exists: the answer says where the original is kept, unless the file is no longer visible.
-			throw \OCA\Mcp\Modules\Files\Backups\AfterCopyFailure::explain($e, $copy, $file, $this->visibilityGuard);
+			throw \OCA\Mcp\Modules\Files\Backups\AfterCopyFailure::explain($e, $copy, $file, $this->visibilityGuard, $written);
 		}
 	}
 }

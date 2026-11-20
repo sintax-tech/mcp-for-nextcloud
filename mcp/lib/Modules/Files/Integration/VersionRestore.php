@@ -101,6 +101,7 @@ final class VersionRestore {
 		$this->types->assertCurrentName($file);
 		// The backup refuses a locked file before copying it.
 		$copy = $backup->prepare($root, $file, $path, $viewerUid, null);
+		$written = false;
 		try {
 			$this->visibilityGuard?->assertVisible($file);
 			$backup->assertWritablePath($path);
@@ -113,6 +114,7 @@ final class VersionRestore {
 					throw new ToolFailure(\OCA\Mcp\Modules\Files\Presentation\VersionMessages::versionRestoreFailed());
 				}
 			}
+			$written = true;
 			$node = NodeAccess::requireFile(NodeAccess::get($root, $path, $this->visibilityGuard));
 			$this->visibilityGuard?->assertVisible($node);
 			// Built inside the block: metadata that cannot be read after the write still names the copy.
@@ -128,7 +130,7 @@ final class VersionRestore {
 			throw $e;
 		} catch (\Throwable $e) {
 			// The copy exists: nothing is rolled back or deleted, and the answer says where the original is kept.
-			throw \OCA\Mcp\Modules\Files\Backups\AfterCopyFailure::explain($e, $copy, $file, $this->visibilityGuard);
+			throw \OCA\Mcp\Modules\Files\Backups\AfterCopyFailure::explain($e, $copy, $file, $this->visibilityGuard, $written);
 		}
 	}
 

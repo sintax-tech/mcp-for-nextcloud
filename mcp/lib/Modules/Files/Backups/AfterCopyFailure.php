@@ -36,10 +36,11 @@ final class AfterCopyFailure {
 	 * @param string $copy User-relative path of the copy, or empty when copies are suspended.
 	 * @param File $file The file being written, checked again for visibility.
 	 * @param FilesAccessGuard|null $guard Scope and exclusion tags; null where the surface has none.
+	 * @param bool $written The native write returned successfully before receipt construction failed.
 	 * @return ToolFailure The failure to report. It names the copy unless the file is now hidden.
 	 * @throws \OCA\Mcp\Access\Policy\PolicyUnavailable When the scope cannot be read to decide whether the file is visible.
 	 */
-	public static function explain(\Throwable $error, string $copy, File $file, ?FilesAccessGuard $guard): ToolFailure {
+	public static function explain(\Throwable $error, string $copy, File $file, ?FilesAccessGuard $guard, bool $written = false): ToolFailure {
 		if (!self::stillVisible($file, $guard)) {
 			return new ToolFailure(CommonMessages::notFound());
 		}
@@ -58,7 +59,7 @@ final class AfterCopyFailure {
 			$error instanceof FileTypeDenied, $error instanceof FileWritePolicyUnavailable => new ToolFailure(EditingMessages::writeFailed($copy)),
 			$error instanceof LockWriteFailure => $error->withNote($note),
 			$error instanceof ToolFailure => new ToolFailure($error->getMessage() . ' ' . $note),
-			default => new ToolFailure(EditingMessages::writeFailed($copy)),
+			default => new ToolFailure($written ? EditingMessages::writeUnconfirmed($copy) : EditingMessages::writeFailed($copy)),
 		};
 	}
 

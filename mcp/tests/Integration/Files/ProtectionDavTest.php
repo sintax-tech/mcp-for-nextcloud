@@ -194,21 +194,17 @@ final class ProtectionDavTest extends ExclusionTestCase {
 			$this->assertSame(['status' => 200, 'value' => EffectiveProtection::REACHABLE],
 				$this->parsePropstat($own['body'])[ProtectionDavPlugin::PROPERTY] ?? null);
 
-			// Unauthenticated public share endpoint must refuse with 401 even when carrying the owner's session cookie.
+			// Passwordless public share authorizes via URL token or Basic token even with the owner's cookie; plugin stays absent/404.
 			$encodedToken = rawurlencode($token);
-			$publicNoAuth = $this->browserRequest($browser, 'PROPFIND', Http::BASE . '/public.php/dav/files/' . $encodedToken,
-				self::propAsk(false), ['Depth: 0', 'Content-Type: application/xml', 'requesttoken: ' . $csrf]);
-			$this->assertSame(401, $publicNoAuth['status'], $publicNoAuth['body']);
-
-			// Valid token-authenticated public share requests must answer 207 for the share node, with mcp-protection absent/404.
 			$tokenAuth = 'Authorization: Basic ' . base64_encode($token . ':');
-			$headers = [$tokenAuth, 'Depth: 0', 'Content-Type: application/xml', 'requesttoken: ' . $csrf];
+			$baseHeaders = ['Depth: 0', 'Content-Type: application/xml', 'requesttoken: ' . $csrf];
 			$body = '<?xml version="1.0"?><d:propfind xmlns:d="DAV:" xmlns:mcp="' . ProtectionDavPlugin::NS
 				. '"><d:prop><mcp:mcp-protection/><d:getetag/></d:prop></d:propfind>';
 			foreach ([
-				['/public.php/dav/files/' . $encodedToken, '/public.php/dav/files/' . $encodedToken],
-				['/public.php/webdav/', '/public.php/webdav'],
-			] as [$path, $expectedHref]) {
+				['/public.php/dav/files/' . $encodedToken, '/public.php/dav/files/' . $encodedToken, $baseHeaders],
+				['/public.php/dav/files/' . $encodedToken, '/public.php/dav/files/' . $encodedToken, [$tokenAuth, ...$baseHeaders]],
+				['/public.php/webdav/', '/public.php/webdav', [$tokenAuth, ...$baseHeaders]],
+			] as [$path, $expectedHref, $headers]) {
 				$public = $this->browserRequest($browser, 'PROPFIND', Http::BASE . $path, $body, $headers);
 				$this->assertSame(207, $public['status'], $path . ': ' . $public['body']);
 				$hrefs = [];

@@ -78,6 +78,9 @@ switch ($action) {
 	case 'pages':
 		$out = MailMessageActions::run($action, $uid, $apps, $in);
 		break;
+	case 'reply-fixture':
+		$out = \OCA\Mcp\Tests\Integration\Mail\MailReplyFixture::run($uid, $in);
+		break;
 	default:
 		throw new RuntimeException('Unknown Mail actor action ' . $action);
 }

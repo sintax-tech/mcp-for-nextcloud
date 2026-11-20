@@ -14,7 +14,10 @@ use OCA\Mcp\Tests\Integration\Exclusion\ExclusionTestCase;
 use OCP\Server;
 use PHPUnit\Framework\Attributes\Group;
 
-/** Reply through Basic and Bearer: native threading, SMTP, Sent, cross-folder Answered and revalidated grants. */
+/**
+ * Reply through Basic and Bearer: native threading, SMTP, Sent, cross-folder Answered and revalidated grants.
+ * The harness Dovecot has no ACL plugin: the native myAcls-without-w exclusion is not exercised here.
+ */
 #[Group('mail')]
 final class McpMailReplyHttpTest extends ExclusionTestCase {
 	use MailCellRows;
@@ -63,6 +66,8 @@ final class McpMailReplyHttpTest extends ExclusionTestCase {
 			$bob = new ImapProbe((string)getenv('MCP_IT_IMAP_HOST'), (int)getenv('MCP_IT_IMAP_PORT'), 'bob', (string)getenv('MCP_IT_IMAP_PASSWORD'));
 			try {
 				$before = $imap->state();
+				$this->assertContains('\\Drafts', $before['Drafts']['attributes'], 'the skipped copy is in a native Drafts folder');
+				$this->assertContains('\\Sent', $before['Sent']['attributes'], 'the skipped copy is in a native Sent folder');
 				$foreignBefore = $bob->state();
 				$cache = $this->cacheHash($fixture['accountId']);
 				$foreignCache = $this->cacheHash($foreign['accountId']);

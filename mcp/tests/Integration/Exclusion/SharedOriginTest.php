@@ -104,6 +104,49 @@ final class SharedOriginTest extends ExclusionTestCase {
 		$this->assertReadable($bob, $moved, 'file content', 'after bob\'s folder is untagged');
 	}
 
+	/**
+	 * A8 (real): one guard instance meets one file id through two aliases whose ancestors differ, the owner's own path
+	 * (visible) and the recipient's share moved into a tagged folder of the recipient (hidden). Each verdict stays with
+	 * its own path whichever alias is asked first, also when both are asked again. The probe runs in a fresh process,
+	 * the way one web request sees a share received a moment ago; this process still holds the recipient's old mounts.
+	 */
+	public function testOneGuardInstanceKeepsTheVerdictsOfTwoAliasesOfOneFileApart(): void {
+		$this->makeFile('home', self::FILE, 'file content');
+		$shared = $this->node(self::ALICE, $this->path('home', self::FILE));
+		$this->shareToUser($shared, self::ALICE, self::BOB, true);
+		$this->exclude();
+		$dav = $this->dav(self::BOB);
+		$bobsFolder = 'locked-' . $this->run;
+		$this->later(fn () => $this->deleteQuietly(self::BOB, $bobsFolder));
+		$dav->mkcol('/' . $bobsFolder);
+		$dav->move('/f.txt', '/' . $bobsFolder . '/f.txt');
+		$folder = $this->node(self::BOB, $bobsFolder);
+		$this->tag($folder);
+		$this->later(fn () => $this->untag($folder));
+
+		$owner = trim($this->path('home', self::FILE), '/');
+		$recipient = $bobsFolder . '/f.txt';
+		$ownerFirst = $this->probeAliases('owner', $owner, $recipient);
+		$this->assertSame($ownerFirst['ids'][0], $ownerFirst['ids'][1], 'both aliases are one file id');
+		$this->assertSame([true, false, true, false], $ownerFirst['verdicts'], 'owner path asked first, then the recipient alias, twice');
+		$recipientFirst = $this->probeAliases('recipient', $owner, $recipient);
+		$this->assertSame([false, true, false, true], $recipientFirst['verdicts'], 'recipient alias asked first, then the owner path, twice');
+
+		$this->assertHiddenFromRead($this->mcp(self::BOB), '/' . $recipient, 'bob, the alias inside his tagged folder');
+		$this->assertReadable($this->mcp(), '/' . $owner, 'file content', 'alice, her own path of the same file');
+	}
+
+	/** @return array{ids: list<int>, verdicts: list<bool>} what Support/alias-probe.php answered */
+	private function probeAliases(string $first, string $owner, string $recipient): array {
+		$output = [];
+		exec('php -d memory_limit=512M ' . escapeshellarg(dirname(__DIR__) . '/Support/alias-probe.php') . ' ' . escapeshellarg($first)
+			. ' ' . escapeshellarg(self::ALICE) . ' ' . escapeshellarg($owner) . ' ' . escapeshellarg(self::BOB) . ' ' . escapeshellarg($recipient) . ' 2>&1', $output);
+		$answer = json_decode((string)end($output), true);
+		$this->assertIsArray($answer, "alias probe ($first first) prints JSON: " . implode("\n", $output));
+		$this->assertArrayNotHasKey('error', $answer, "alias probe ($first first): " . implode("\n", $output));
+		return $answer;
+	}
+
 	private function reach(McpClient $client, string $path): \OCA\Mcp\Tests\Integration\Support\ToolReply {
 		return str_ends_with($path, '.txt')
 			? $client->tool('files_read', ['path' => $path])

@@ -18,10 +18,6 @@ final class ExtractedFileText implements FileTextResource {
 	public function canExtract(string $name, string $mime): bool { return TextExtractor::canExtract($name, $mime); }
 	/** @param string $name filename @param string $mime declared MIME type @return string extracted text MIME type */
 	public function textMime(string $name, string $mime): string { return TextExtractor::textMime($name, $mime); }
-	/** @param File $file visible file @param int $maxChars character budget @return string pure file text */
-	public function readText(File $file, int $maxChars = self::MAX_CHARS): string {
-		return $this->readContent($file, $maxChars)['text'];
-	}
 	/**
 	 * @param File $file admitted native file
 	 * @param int $maxChars maximum number of extracted characters

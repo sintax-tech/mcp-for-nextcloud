@@ -93,36 +93,6 @@ class TextExtractor {
 	}
 
 	/**
-	 * Extracts text from a file, enforcing the byte limit and truncating to MAX_CHARS.
-	 * The resource adapter exposes truncation and lossless status separately from this pure-text convenience.
-	 *
-	 * @param File $file readable file within MAX_BYTES
-	 * @param int $maxChars character limit before truncation
-	 * @return string extracted and truncated text
-	 * @throws ToolFailure over the byte limit, unreadable or unsupported format
-	 */
-	public function readText(File $file, int $maxChars = self::MAX_CHARS): string {
-		$text = $this->extractLimited($file, $this->maxFileBytes());
-		return TextReadResult::limit(['text' => $text], $maxChars)['text'];
-	}
-
-	/**
-	 * @param File $file readable file within the byte limit
-	 * @return string extracted text; a localized extraction-failure notice (see \OCA\Mcp\Modules\Files\Presentation\ReadingMessages::notExtracted) for corrupt PDF/DOCX/ODT
-	 * @throws ToolFailure over the byte limit, unreadable or unsupported format
-	 */
-	public function extract(File $file): string {
-		return $this->extractLimited($file, $this->maxFileBytes());
-	}
-
-	/**
-	 * One ceiling for the size check, the buffered read and the PDF decode allowance of this call.
-	 */
-	private function extractLimited(File $file, int $limit): string {
-		return $this->extractBytes($this->readLimited($file, $limit), $file->getName(), (string)$file->getMimetype(), $limit);
-	}
-
-	/**
 	 * Same extraction for content that is not a node, so a stored version reads exactly like a file.
 	 *
 	 * @param string $bytes raw content within MAX_BYTES

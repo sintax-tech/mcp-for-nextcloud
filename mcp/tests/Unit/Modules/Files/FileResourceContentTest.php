@@ -19,7 +19,6 @@ use OCA\Mcp\Tests\Unit\Tools\Files\FilesToolsTestCase;
 /** resources/read keeps the same pure text as tools and puts status only in item metadata. */
 final class FileResourceContentTest extends FilesToolsTestCase {
 	private ResourceRegistry $registry;
-	private TextExtractor $extractor;
 
 	/** Builds the actual resource registry with the same admitted actor tree as the tool tests. */
 	protected function setUp(): void {
@@ -28,10 +27,10 @@ final class FileResourceContentTest extends FilesToolsTestCase {
 		$policy = InMemoryConfig::policy($config, new InMemoryOAuthStore());
 		$policy->setGrant('alice', 'files', 'read', true);
 		$guard = new FilesAccessGuard($config, $this->tagMapper);
-		$this->extractor = new TextExtractor($this->temp, new FileReadLimit($config));
+		$extractor = new TextExtractor($this->temp, new FileReadLimit($config));
 		$tools = new ToolRegistry([$this->module], $policy, $this->apps, $this->users, $this->logger);
 		$this->registry = new ResourceRegistry($tools, $policy, $this->apps, $this->users, $this->visibilityRoot(),
-			$guard, new ExtractedFileText(new ToolTextContent($this->extractor)), $this->createMock(NoteResource::class), new ToolGuide([]), $guard);
+			$guard, new ExtractedFileText(new ToolTextContent($extractor)), $this->createMock(NoteResource::class), new ToolGuide([]), $guard);
 	}
 
 	/** @return iterable<string,array{string}> file bodies exposed by resources/read */
@@ -50,7 +49,6 @@ final class FileResourceContentTest extends FilesToolsTestCase {
 		$text = mb_scrub($bytes, 'UTF-8');
 		$prefix = mb_substr($text, 0, ResourceRegistry::MAX_TEXT_CHARS, 'UTF-8');
 		$this->assertSame($prefix, $content['text']);
-		$this->assertSame($prefix, $this->extractor->readText($this->tree->node('/alice/files/body.txt')));
 		$this->assertArrayHasKey('_meta', $content);
 		$this->assertSame(mb_strlen($text, 'UTF-8') > ResourceRegistry::MAX_TEXT_CHARS, $content['_meta']['truncated']);
 		$this->assertSame(mb_check_encoding($bytes, 'UTF-8'), $content['_meta']['lossless']);

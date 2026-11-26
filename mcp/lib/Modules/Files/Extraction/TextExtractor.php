@@ -94,7 +94,7 @@ class TextExtractor {
 
 	/**
 	 * Extracts text from a file, enforcing the byte limit and truncating to MAX_CHARS.
-	 * Shared by files_read and resources/read.
+	 * The resource adapter exposes truncation and lossless status separately from this pure-text convenience.
 	 *
 	 * @param File $file readable file within MAX_BYTES
 	 * @param int $maxChars character limit before truncation
@@ -102,14 +102,8 @@ class TextExtractor {
 	 * @throws ToolFailure over the byte limit, unreadable or unsupported format
 	 */
 	public function readText(File $file, int $maxChars = self::MAX_CHARS): string {
-		$limit = $this->maxFileBytes();
-		if ($file->getSize() > $limit) {
-			throw new ToolFailure(self::tooLarge($limit));
-		}
-		$text = $this->extractLimited($file, $limit);
-		return mb_strlen($text) > $maxChars
-			? mb_substr($text, 0, $maxChars) . "\n\n" . \OCA\Mcp\Modules\Files\Presentation\ReadingMessages::textTruncated()
-			: $text;
+		$text = $this->extractLimited($file, $this->maxFileBytes());
+		return TextReadResult::limit(['text' => $text], $maxChars)['text'];
 	}
 
 	/**
@@ -154,8 +148,7 @@ class TextExtractor {
 			return ExtractionAttempt::run($name, fn () => $this->zipXml($bytes, 'content.xml', ['#</text:(p|h)>#' => "\n", '#<text:tab\s*/>#' => "\t", '#<text:line-break\s*/>#' => "\n", '#<text:s\s*/>#' => ' ']), $throwOnFailure);
 		}
 		if (self::isTextNamed($name, $mime)) {
-			$text = mb_scrub($bytes, 'UTF-8');
-			return str_starts_with($text, "\u{FEFF}") ? substr($text, 3) : $text;
+			return mb_scrub($bytes, 'UTF-8');
 		}
 		throw new ToolFailure(\OCA\Mcp\Modules\Files\Presentation\ReadingMessages::unsupportedFormat());
 	}

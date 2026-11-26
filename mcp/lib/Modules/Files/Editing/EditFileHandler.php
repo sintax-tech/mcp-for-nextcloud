@@ -20,6 +20,7 @@ use OCA\Mcp\Modules\Files\Backups\FileBackup;
 use OCA\Mcp\Modules\Files\Presentation\EditingMessages;
 use OCA\Mcp\Modules\Files\FilesModule;
 use OCA\Mcp\Modules\Files\Extraction\TextExtractor;
+use OCA\Mcp\Modules\Files\Extraction\ToolTextContent;
 use OCA\Mcp\Platform\Text\UnifiedDiff;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Mcp\Tools\Results\ToolResult;
@@ -35,7 +36,7 @@ use OCP\Files\NotFoundException;
  */
 final class EditFileHandler {
 	/**
-	 * @param TextExtractor $extractor Reads the current text for the diff. The write stores the caller's bytes.
+	 * @param ToolTextContent $extractor Reads the current text for the diff. The write stores the caller's bytes.
 	 * @param SharedWriteGuard $shared Confirmation of a write outside the personal scope.
 	 * @param ContentWritePlan $plans Shared plan fields. No backup is taken there.
 	 * @param ContentCommit $commit Backup and write. Receives the module's backup at execution time.
@@ -45,7 +46,7 @@ final class EditFileHandler {
 	 * @param FilesAccessGuard|null $visibilityGuard Scope and exclusion tags of the resolved file.
 	 */
 	public function __construct(
-		private TextExtractor $extractor,
+		private ToolTextContent $extractor,
 		private SharedWriteGuard $shared,
 		private ContentWritePlan $plans,
 		private ContentCommit $commit,
@@ -78,7 +79,7 @@ final class EditFileHandler {
 		$file = $this->file($root, $path);
 		NodeAccess::checkEtag($file, $etag);
 		$this->types->assertCurrentName($file);
-		$diff = UnifiedDiff::between($this->extractor->extract($file), $content);
+		$diff = UnifiedDiff::between($this->extractor->read($file)['text'], $content);
 		return $this->plans->describe($file, $userId, $path, [
 			'action' => 'files_edit',
 			'size' => ['before' => (int)$file->getSize(), 'after' => strlen($content)],
@@ -115,7 +116,7 @@ final class EditFileHandler {
 		if (($payload = $this->shared->guard($file, $userId, $path, $confirmed)) !== null) {
 			return ToolResult::json($payload);
 		}
-		return ToolResult::json($this->commit->commit($backup, $root, $userId, $file, $path, $content, $etag, $this->extractor->extract($file)));
+		return ToolResult::json($this->commit->commit($backup, $root, $userId, $file, $path, $content, $etag, $this->extractor->read($file)['text']));
 	}
 
 	/**

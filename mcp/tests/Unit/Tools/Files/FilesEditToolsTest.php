@@ -393,7 +393,7 @@ final class FilesEditToolsTest extends FilesToolsTestCase {
 		$this->assertCount(1, $result['content']);
 		$this->assertSame("# Ata\nolá", $result['content'][0]['text']);
 		$metadata = $result['structuredContent'];
-		$this->assertSame(['path', 'etag', 'size', 'mime', 'access', 'extraction_method', 'lossless', 'truncated', 'returned_characters', 'total_characters'], array_keys($metadata));
+		$this->assertSame(['text', 'path', 'etag', 'size', 'mime', 'access', 'extraction_method', 'lossless', 'truncated', 'returned_characters', 'total_characters'], array_keys($metadata));
 		$this->assertSame('personal', $metadata['access']['scope']);
 		$this->assertSame($this->tree->nodes[self::FILE]['etag'], $metadata['etag']);
 	}

@@ -82,8 +82,9 @@ final class VersionToolsTest extends TestCase {
 			versionRestore: $this->wiredRestore($access, $container, null, null));
 		$root = $this->createMock(\OCP\Files\IRootFolder::class);
 		$root->method('getUserFolder')->willReturnCallback(fn () => $this->tree->rootFolder());
+		$extractor = new TextExtractor($temp, new FileReadLimit($config));
 		$this->reader = new ReadVersionHandler(new FilesCallContext($root), $this->tools, new ReadableFile(),
-			new TextExtractor($temp, new FileReadLimit($config)), new \OCA\Mcp\Modules\Files\Images\OcrSupport($this->apps));
+			$extractor, new \OCA\Mcp\Modules\Files\Extraction\ToolTextContent($extractor), new \OCA\Mcp\Modules\Files\Images\OcrSupport($this->apps));
 	}
 
 	/** A version exposes pure text and separate metadata, keeping valid UTF-8 bytes including a BOM. */

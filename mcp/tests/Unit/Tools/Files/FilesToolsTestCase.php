@@ -201,8 +201,8 @@ abstract class FilesToolsTestCase extends TestCase {
 				$this->visibilityGuard ?? new \OCA\Mcp\Access\ResourceScope\FilesAccessGuard($config, $this->tagMapper, $this->visibilityRoot()), $this->creationLogger, $locks, fileTypes: \OCA\Mcp\Tests\Unit\Access\FileTypes\FileTypePolicyFixture::off($this), backupLocation: new \OCA\Mcp\Platform\Backups\BackupLocation($this->createMock(\OCA\Mcp\Platform\Backups\BackupSettingsDocument::class))),
 			locks: $locks,
 			fileTypes: \OCA\Mcp\Tests\Unit\Access\FileTypes\FileTypePolicyFixture::off($this),
-			editFile: new EditFileHandler($extractor, $guard, $plans, $commit, $gate, $locks, $this->visibilityGuard),
-			replaceFile: new ReplaceFileHandler($extractor, $guard, $plans, $commit, $gate, $locks, $this->visibilityGuard),
+			editFile: new EditFileHandler(new \OCA\Mcp\Modules\Files\Extraction\ToolTextContent($extractor), $guard, $plans, $commit, $gate, $locks, $this->visibilityGuard),
+			replaceFile: new ReplaceFileHandler(new \OCA\Mcp\Modules\Files\Extraction\ToolTextContent($extractor), $guard, $plans, $commit, $gate, $locks, $this->visibilityGuard),
 			restoreVersion: new RestoreVersionHandler($access, $guard, $gate, $locks, $this->visibilityGuard),
 		);
 	}

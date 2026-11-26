@@ -16,6 +16,11 @@ final class ToolTextContent {
 	public function __construct(private TextExtractor $extractor) {
 	}
 
+	/** @return int current byte ceiling used for text reads and byte-preserving snippet writes */
+	public function maxFileBytes(): int {
+		return $this->extractor->maxFileBytes();
+	}
+
 	/** @param File $file admitted file @return array{text:string, extraction_method:string, lossless:bool, lossless_reason?:string, notice?:string} full text and its origin */
 	public function read(File $file): array {
 		$limit = $this->extractor->maxFileBytes();

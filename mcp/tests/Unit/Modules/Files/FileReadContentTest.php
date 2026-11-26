@@ -33,7 +33,7 @@ final class FileReadContentTest extends FilesToolsTestCase {
 		}
 	}
 
-	/** A cut stays on a UTF-8 boundary; the caller must fetch the tail before replacing the whole file. */
+	/** A cut stays on a UTF-8 boundary; the fixture recomposes its known tail to verify the write boundary. */
 	public function testTruncatedReadContainsOnlyAnExactPrefix(): void {
 		$prefix = str_repeat('a', TextExtractor::MAX_CHARS - 1) . '😀';
 		$tail = "ç\r\nEND";
@@ -82,13 +82,41 @@ final class FileReadContentTest extends FilesToolsTestCase {
 		$this->assertArrayHasKey('notice', $result['structuredContent']);
 	}
 
+	/** @return iterable<string,array{string}> normal, BOM, truncated and repaired text */
+	public static function structuredBodies(): iterable {
+		yield 'normal' => ["# Plain\r\n"];
+		yield 'bom' => ["\u{FEFF}# BOM\r\n😀"];
+		yield 'truncated' => [str_repeat('a', TextExtractor::MAX_CHARS - 1) . '😀tail'];
+		yield 'invalid' => ["Jo\xE3o"];
+	}
+
+	/** @param string $bytes stored body @return void */
+	#[\PHPUnit\Framework\Attributes\DataProvider('structuredBodies')]
+	public function testStructuredTextIsIdenticalToTheOnlyTextBlock(string $bytes): void {
+		$this->tree->addFile('/alice/files/body.txt', $bytes, 'text/plain');
+		$result = $this->tool('files_read', ['path' => '/body.txt']);
+		$this->assertCount(1, $result['content']);
+		$this->assertArrayHasKey('text', $result['structuredContent']);
+		$this->assertSame($result['content'][0]['text'], $result['structuredContent']['text']);
+	}
+
+	/** A no-op snippet replacement must not manufacture a BOM delta in either preview or receipt. */
+	public function testIdenticalSnippetReplacementHasNoBomDiff(): void {
+		$this->tree->addFile('/alice/files/bom.md', "\u{FEFF}# ata\r\n", 'text/markdown');
+		$args = ['path' => '/bom.md', 'old' => 'ata', 'new' => 'ata'];
+		$this->assertSame('', $this->plan('files_replace', $args)['diff']);
+		$this->assertSame('', $this->json('files_replace', $args + ['confirm' => true])['diff']);
+	}
+
 	/** @param string $content complete content @param string $etag read revision @return void */
 	private function writeBack(string $content, string $etag): void {
 		$args = ['path' => '/Documentos/roundtrip.md', 'content' => $content, 'etag' => $etag];
 		$before = $this->tree->nodes['/alice/files/Documentos/roundtrip.md']['content'];
 		$plan = $this->plan('files_edit', $args);
 		$this->assertSame('files_edit', $plan['action']);
+		$this->assertSame('', $plan['diff'], 'an identical read/write must not show a BOM change');
 		$this->assertSame($before, $this->tree->nodes['/alice/files/Documentos/roundtrip.md']['content']);
-		$this->tool('files_edit', $args + ['confirm' => true]);
+		$done = $this->json('files_edit', $args + ['confirm' => true]);
+		$this->assertSame('', $done['diff']);
 	}
 }

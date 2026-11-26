@@ -110,8 +110,8 @@ final class FilesModuleTest extends TestCase {
 			new CheckoutService($urls, $appConfig, $time, new TokenHasher($appConfig), $this->createMock(CheckoutTokenStore::class), $apps, $users),
 			$versions, $reorganization, $planner, $store, $time, $imageTools, new OcrSupport($apps),
 			fileTypes: \OCA\Mcp\Tests\Unit\Access\FileTypes\FileTypePolicyFixture::off($this),
-			editFile: new EditFileHandler($extractor, $shared, $plans, $commit, $gate),
-			replaceFile: new ReplaceFileHandler($extractor, $shared, $plans, $commit, $gate),
+			editFile: new EditFileHandler(new \OCA\Mcp\Modules\Files\Extraction\ToolTextContent($extractor), $shared, $plans, $commit, $gate),
+			replaceFile: new ReplaceFileHandler(new \OCA\Mcp\Modules\Files\Extraction\ToolTextContent($extractor), $shared, $plans, $commit, $gate),
 			restoreVersion: new RestoreVersionHandler($access, $shared, $gate));
 		$this->versions = $versions;
 	}

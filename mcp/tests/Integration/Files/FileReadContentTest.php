@@ -25,17 +25,20 @@ final class FileReadContentTest extends ExclusionTestCase {
 				$read = $client->tool('files_read', ['path' => $path]);
 				self::assertTrue($read->ok(), $read->describe());
 				self::assertSame([['type' => 'text', 'text' => $prefix]], $read->result()['content']);
+				self::assertSame($prefix, $read->structured()['text']);
 				self::assertSame($truncated, $read->structured()['truncated']);
 				self::assertTrue($read->structured()['lossless']);
 				self::assertSame(strlen($original), $read->structured()['size']);
-				// A truncated prefix is not a replacement: complete it with the separately obtained tail.
+				// A truncated prefix is not a replacement; only this fixture knows the original tail.
 				$args = ['path' => $path, 'content' => $read->text() . $tail, 'etag' => $read->structured()['etag']];
 				$plan = $client->tool('files_edit', $args);
 				self::assertTrue($plan->ok(), $plan->describe());
 				self::assertTrue($plan->structured()['requiresConfirmation']);
+				self::assertSame('', $plan->structured()['diff']);
 				self::assertSame($original, $file->getContent());
 				$write = $client->write('files_edit', $args);
 				self::assertTrue($write->ok(), $write->describe());
+				self::assertSame('', $write->json()['diff']);
 				self::assertSame($original, $file->getContent());
 			}
 		}

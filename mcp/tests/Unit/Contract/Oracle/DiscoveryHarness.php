@@ -84,7 +84,7 @@ final class DiscoveryHarness {
 			$builder->build(\OCA\Mcp\Modules\Collectives\Integration\TeamsCapabilities::class), $builder->build(\OCA\Mcp\Modules\Activity\Integration\ActivityCapabilities::class), $builder->build(\OCA\Mcp\Modules\Notifications\Integration\NotificationsCapabilities::class),
 			$builder->build(\OCA\Mcp\Modules\Availability\Integration\AbsenceCapabilities::class), $builder->build(\OCA\Mcp\Modules\Status\Integration\StatusCapabilities::class)], $logger));
 		$resources = new ResourceRegistry($registry, $policy, $apps, $users, $this->mock(IRootFolder::class), $this->mock(VisibilityGuard::class),
-			new \OCA\Mcp\Modules\Files\Extraction\ExtractedFileText($this->mock(TextExtractor::class)), $this->mock(NoteResource::class), $registry->guide(), $this->mock(FilesAccessGuard::class), $guests);
+			new \OCA\Mcp\Modules\Files\Extraction\ExtractedFileText(new \OCA\Mcp\Modules\Files\Extraction\ToolTextContent($this->mock(TextExtractor::class))), $this->mock(NoteResource::class), $registry->guide(), $this->mock(FilesAccessGuard::class), $guests);
 		$installed = $this->mock(IAppManager::class);
 		InstalledApp::mock($installed);
 		$this->protocol = new McpProtocol($registry, new PromptCatalog(), $policy, $logger, $installed, $resources);

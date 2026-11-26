@@ -30,14 +30,12 @@ use OCP\Files\NotFoundException;
  * with the OCR notice for a scan or an image without a text layer.
  */
 final class ReadVersionHandler {
-	/** Characters returned before the text is truncated. */
-	public const MAX_CHARS = 100000;
-
 	/**
 	 * @param FilesCallContext $context actor-root admission and node-access mapping
 	 * @param VersionTools $versions version listing and content access
 	 * @param ReadableFile $readable visible file resolver
 	 * @param TextExtractor $extractor Turns the version bytes into text.
+	 * @param ToolTextContent $texts byte-preserving text extraction
 	 * @param OcrSupport $ocr Notice and state of the OCR for a version without text.
 	 */
 	public function __construct(
@@ -45,6 +43,7 @@ final class ReadVersionHandler {
 		private VersionTools $versions,
 		private \OCA\Mcp\Modules\Files\Reading\ReadableFile $readable,
 		private TextExtractor $extractor,
+		private ToolTextContent $texts,
 		private OcrSupport $ocr,
 	) {
 	}
@@ -89,7 +88,7 @@ final class ReadVersionHandler {
 		$scannable = OcrSupport::canLackText($name, $mime);
 		$extracted = $scannable && str_starts_with(strtolower($mime), 'image/')
 			? ['text' => '', 'extraction_method' => 'ocr', 'lossless' => false, 'lossless_reason' => 'no_text_layer']
-			: (new ToolTextContent($this->extractor))->fromBytes($bytes, $name, $mime, $limit);
+			: $this->texts->fromBytes($bytes, $name, $mime, $limit);
 		$text = $extracted['text'];
 		if ($scannable && trim($text) === '' && !isset($extracted['notice'])) {
 			$notice = $this->ocr->noTextNotice();

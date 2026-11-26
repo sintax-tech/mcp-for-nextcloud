@@ -365,7 +365,7 @@
         {
             "name": "files_read",
             "title": "Read file",
-            "description": "Read the text of a file from Nextcloud (plain text/markdown directly; PDF/DOCX/ODT via text extraction). The single content text block contains only file text; metadata is in structuredContent. When truncated=true, obtain the remaining content before replacing the whole file. Text is byte-for-byte identical to the file only when lossless=true (for a truncated read, only the returned prefix). When lossless=false, do not write the whole text back with files_edit; use files_checkout for arbitrary bytes.",
+            "description": "Read the text of a file from Nextcloud (plain text/markdown directly; PDF/DOCX/ODT via text extraction). The single content text block contains only file text; metadata is in structuredContent. When truncated=true, never overwrite the whole file with files_edit; use files_replace for a snippet change over the stored bytes or files_checkout. Text is byte-for-byte identical to the file only when lossless=true (for a truncated read, only the returned prefix). When lossless=false, do not write the whole text back with files_edit; use files_checkout for arbitrary bytes.",
             "inputSchema": {
                 "type": "object",
                 "properties": {
@@ -554,7 +554,7 @@
         {
             "name": "files_version_read",
             "title": "Read file version",
-            "description": "Read the text of a previous file version, with the same limit and text extraction as files_read. The single content text block contains only version text; metadata is in structuredContent. When truncated=true, obtain the remaining content before replacing the whole file. Text is byte-for-byte identical only when lossless=true (only the returned prefix when truncated). When lossless=false, do not write the whole text back with files_edit; use files_checkout for arbitrary bytes.",
+            "description": "Read the text of a previous file version, with the same limit and text extraction as files_read. The single content text block contains only version text; metadata is in structuredContent. When truncated=true, never overwrite the whole file with files_edit; use files_replace for a snippet change over the stored bytes or files_checkout. Text is byte-for-byte identical only when lossless=true (only the returned prefix when truncated). When lossless=false, do not write the whole text back with files_edit; use files_checkout for arbitrary bytes.",
             "inputSchema": {
                 "type": "object",
                 "properties": {

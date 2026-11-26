@@ -97,8 +97,8 @@ final class NotesPartialEditTest extends ExclusionTestCase {
 	public function testReadGivesThePathAndTheEtag(): void {
 		$read = $this->alice->tool('notes_read', ['id' => (int)$this->note->getId()]);
 		$this->assertTrue($read->ok(), $read->describe());
-		$this->assertSame('/' . $this->notePath(), $read->json()['path']);
-		$this->assertSame($this->etag(), $read->json()['etag']);
+		$this->assertSame('/' . $this->notePath(), $read->structured()['path']);
+		$this->assertSame($this->etag(), $read->structured()['etag']);
 	}
 
 	/** Plan and confirmation of an append, with the etag and plan_state readable in the text too. */

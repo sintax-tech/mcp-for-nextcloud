@@ -15,12 +15,32 @@
                             {
                                 "type": "text",
                                 "text": "Aá😀"
-                            },
-                            {
-                                "type": "text",
-                                "text": "{\n    \"path\": \"/emoji.pdf\",\n    \"etag\": \"e101\",\n    \"size\": 972,\n    \"mime\": \"application/pdf\",\n    \"access\": {\n        \"scope\": \"personal\",\n        \"owner\": \"alice\",\n        \"ownerDisplayName\": \"Alice\",\n        \"permissions\": {\n            \"read\": true,\n            \"update\": true,\n            \"create\": true,\n            \"delete\": true,\n            \"share\": true\n        }\n    }\n}"
                             }
-                        ]
+                        ],
+                        "structuredContent": {
+                            "path": "/emoji.pdf",
+                            "etag": "<etag#1>",
+                            "size": 972,
+                            "mime": "application/pdf",
+                            "access": {
+                                "scope": "personal",
+                                "owner": "alice",
+                                "ownerDisplayName": "Alice",
+                                "permissions": {
+                                    "read": true,
+                                    "update": true,
+                                    "create": true,
+                                    "delete": true,
+                                    "share": true
+                                }
+                            },
+                            "extraction_method": "pdf",
+                            "lossless": false,
+                            "lossless_reason": "document_extraction",
+                            "truncated": false,
+                            "returned_characters": 3,
+                            "total_characters": 3
+                        }
                     }
                 }
             },

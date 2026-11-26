@@ -235,9 +235,9 @@ final class FilesModuleTest extends TestCase {
 
 	public function testCorruptDocumentsAndZipBombsReturnANotice(): void {
 		$this->tree->addFile('/alice/files/bad.pdf', "%PDF-broken\0\0", 'application/pdf');
-		$this->assertSame(\OCA\Mcp\Modules\Files\Presentation\ReadingMessages::notExtracted('bad.pdf'), $this->tool('files_read', ['path' => '/bad.pdf'])['content'][0]['text']);
+		$this->assertSame(\OCA\Mcp\Modules\Files\Presentation\ReadingMessages::notExtracted('bad.pdf'), $this->tool('files_read', ['path' => '/bad.pdf'])['structuredContent']['notice']);
 		$this->tree->addFile('/alice/files/bomb.docx', self::zip('word/document.xml', str_repeat('A', TextExtractor::MAX_BYTES + 1)), '');
-		$this->assertSame(\OCA\Mcp\Modules\Files\Presentation\ReadingMessages::notExtracted('bomb.docx'), $this->tool('files_read', ['path' => '/bomb.docx'])['content'][0]['text']);
+		$this->assertSame(\OCA\Mcp\Modules\Files\Presentation\ReadingMessages::notExtracted('bomb.docx'), $this->tool('files_read', ['path' => '/bomb.docx'])['structuredContent']['notice']);
 	}
 
 	public function testReadEnforcesByteLimitBeforeAndWhileReading(): void {
@@ -251,9 +251,7 @@ final class FilesModuleTest extends TestCase {
 	public function testReadTruncatesAtCharacterLimit(): void {
 		$this->tree->addFile('/alice/files/long.txt', str_repeat('é', FilesModule::MAX_CHARS + 50));
 		$text = $this->tool('files_read', ['path' => '/long.txt'])['content'][0]['text'];
-		$this->assertStringEndsWith("
-
-" . \OCA\Mcp\Modules\Files\Presentation\ReadingMessages::textTruncated(), $text);
+		$this->assertSame(str_repeat('é', FilesModule::MAX_CHARS), $text);
 		$this->assertSame(FilesModule::MAX_CHARS, mb_strlen(explode("\n\n[", $text)[0]));
 	}
 

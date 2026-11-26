@@ -23,7 +23,11 @@ final class ReadingMessages {
 
 	/** @return string description of files_read */
 	public static function readTool(): string {
-		return 'Read the text of a file from Nextcloud (plain text/markdown directly; PDF/DOCX/ODT via text extraction).';
+		return 'Read the text of a file from Nextcloud (plain text/markdown directly; PDF/DOCX/ODT via text extraction). '
+			. 'The single content text block contains only file text; metadata is in structuredContent. '
+			. 'When truncated=true, obtain the remaining content before replacing the whole file. '
+			. 'Text is byte-for-byte identical to the file only when lossless=true (for a truncated read, only the returned prefix). '
+			. 'When lossless=false, do not write the whole text back with files_edit; use files_checkout for arbitrary bytes.';
 	}
 
 	/** @return string description of files_tree */

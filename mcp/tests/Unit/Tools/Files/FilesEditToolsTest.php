@@ -387,13 +387,13 @@ final class FilesEditToolsTest extends FilesToolsTestCase {
 		$this->assertSame('/Compartilhado/plano.md', $payload['resource']);
 	}
 
-	/** files_read keeps its text in content[0] and only adds metadata in content[1]. */
-	public function testReadKeepsItsTextFirstAndAppendsTheMetadata(): void {
+	/** files_read keeps its sole text block pure and puts metadata in structuredContent. */
+	public function testReadKeepsItsTextSeparateFromMetadata(): void {
 		$result = $this->tool('files_read', ['path' => '/Documentos/ata.md']);
-		$this->assertCount(2, $result['content']);
+		$this->assertCount(1, $result['content']);
 		$this->assertSame("# Ata\nolá", $result['content'][0]['text']);
-		$metadata = json_decode($result['content'][1]['text'], true, 512, JSON_THROW_ON_ERROR);
-		$this->assertSame(['path', 'etag', 'size', 'mime', 'access'], array_keys($metadata));
+		$metadata = $result['structuredContent'];
+		$this->assertSame(['path', 'etag', 'size', 'mime', 'access', 'extraction_method', 'lossless', 'truncated', 'returned_characters', 'total_characters'], array_keys($metadata));
 		$this->assertSame('personal', $metadata['access']['scope']);
 		$this->assertSame($this->tree->nodes[self::FILE]['etag'], $metadata['etag']);
 	}

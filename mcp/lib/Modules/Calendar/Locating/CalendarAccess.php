@@ -28,7 +28,9 @@ class CalendarAccess {
 	public function __construct(private CalendarStore $store) {}
 
 	/**
-	 * Lists the user's visible event calendars: owned or shared, not trashed, supporting VEVENT.
+	 * Lists the user's visible event calendars: owned or shared, not trashed, supporting VEVENT; and, for events, the
+	 * user's subscriptions, read-only, under a negative id (see CalendarStore). A subscription whose URI a calendar
+	 * already takes is left out, so that a path always names one calendar.
 	 *
 	 * @param string $userId authenticated UID
 	 * @param string $component VEVENT for event calendars, VTODO for task lists
@@ -52,6 +54,23 @@ class CalendarAccess {
 				!$row['readOnly'] && !$birthday,
 				self::PATH_PREFIX . rawurlencode($userId) . '/' . rawurlencode($row['uri']) . '/',
 			);
+		}
+		if ($component === 'VEVENT') {
+			$taken = array_map(static fn (Calendar $calendar): string => $calendar->uri, $out);
+			foreach ($this->store->subscriptionsForPrincipal(self::PRINCIPAL_PREFIX . $userId) as $row) {
+				if ($row['id'] <= 0 || in_array($row['uri'], $taken, true)) {
+					continue;
+				}
+				$out[] = new Calendar(
+					-$row['id'],
+					$row['uri'],
+					$row['displayName'],
+					$userId,
+					self::PRINCIPAL_PREFIX . $userId,
+					false,
+					self::PATH_PREFIX . rawurlencode($userId) . '/' . rawurlencode($row['uri']) . '/',
+				);
+			}
 		}
 		return $out;
 	}

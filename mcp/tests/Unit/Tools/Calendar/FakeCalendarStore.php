@@ -20,6 +20,8 @@ use Throwable;
 final class FakeCalendarStore implements CalendarStore {
 	/** @var array<string, list<array{id:int, uri:string, displayName:string, ownerPrincipal:string, readOnly:bool, components:list<string>, deleted:bool}>> calendars by principal */
 	public array $calendars = [];
+	/** @var array<string, list<array{id:int, uri:string, displayName:string}>> subscriptions by principal */
+	public array $subscriptions = [];
 	/** @var array<int, array<string, array{id:int, uri:string, etag:string, data:string, deleted:bool}>> objects by calendar id and URI */
 	public array $objects = [];
 	/** @var array<int, list<array{principal:string, readOnly:bool}>> shares by calendar id */
@@ -73,6 +75,23 @@ final class FakeCalendarStore implements CalendarStore {
 	 */
 	public function addObject(int $calendarId, string $uri, string $data, bool $deleted = false): void {
 		$this->objects[$calendarId][$uri] = ['id' => $this->nextObjectId++, 'uri' => $uri, 'etag' => '"' . md5($data) . '"', 'data' => $data, 'deleted' => $deleted];
+	}
+
+	/**
+	 * @param string $principal principal URI
+	 * @param int $id subscription id, as the backend numbers it (positive)
+	 * @param string $uri subscription URI
+	 * @param string $name display name
+	 */
+	public function addSubscription(string $principal, int $id, string $uri, string $name): void {
+		$this->subscriptions[$principal][] = ['id' => $id, 'uri' => $uri, 'displayName' => $name];
+		$this->objects[-$id] ??= [];
+	}
+
+	/** @return list<array{id:int, uri:string, displayName:string}> */
+	public function subscriptionsForPrincipal(string $principalUri): array {
+		$this->fail();
+		return $this->subscriptions[$principalUri] ?? [];
 	}
 
 	/** @return list<array{id:int, uri:string, displayName:string, ownerPrincipal:string, readOnly:bool, components:list<string>, deleted:bool}> */

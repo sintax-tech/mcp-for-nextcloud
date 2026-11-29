@@ -39,6 +39,14 @@ class CalDavBackend {
 	}
 
 	/**
+	 * @param string $principalUri principal of the user, e.g. "principals/users/alice"
+	 * @return list<array<string, mixed>> subscription rows ("id", "uri", "{DAV:}displayname", ...)
+	 */
+	public function getSubscriptionsForUser($principalUri) {
+		return [];
+	}
+
+	/**
 	 * @param int $calendarId backend calendar id
 	 * @param array<string, mixed> $filters Sabre CalendarQueryParser filter
 	 * @param int $calendarType 0 for a regular calendar

@@ -12,7 +12,7 @@ namespace OCA\Mcp\Platform\Dav;
  */
 final class Calendar {
 	/**
-	 * @param int $id backend calendar id
+	 * @param int $id backend calendar id; negative for a subscription, whose id is its absolute value
 	 * @param string $uri URI in the user's calendar home (shared ones end in "_shared_by_<owner>")
 	 * @param string $name display name
 	 * @param string $ownerId UID of the owner

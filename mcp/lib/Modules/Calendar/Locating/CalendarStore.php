@@ -14,6 +14,10 @@ use DateTimeImmutable;
  *
  * Implementations translate 1:1 to the Nextcloud CalDAV backend and hold no business rules:
  * visibility, ACL, classification, trash and conflict handling live in the tested classes.
+ *
+ * A negative calendar id addresses the subscription whose id is its absolute value: subscriptions number their ids
+ * apart from calendars, and the server keeps a subscription's cached events among the calendar objects under its
+ * own calendar type.
  */
 interface CalendarStore extends \OCA\Mcp\Platform\Dav\CalDavObjects {
 	/**
@@ -23,6 +27,14 @@ interface CalendarStore extends \OCA\Mcp\Platform\Dav\CalDavObjects {
 	 * @return list<array{id:int, uri:string, displayName:string, ownerPrincipal:string, readOnly:bool, components:list<string>, deleted:bool}> the calendars of the principal, owned and shared, as backend rows
 	 */
 	public function calendarsForPrincipal(string $principalUri): array;
+
+	/**
+	 * Lists the subscriptions (external iCalendar feeds) of a principal, whose events the server caches.
+	 *
+	 * @param string $principalUri e.g. "principals/users/alice"
+	 * @return list<array{id:int, uri:string, displayName:string}> the subscriptions of the principal, as backend rows
+	 */
+	public function subscriptionsForPrincipal(string $principalUri): array;
 
 	/**
 	 * Returns the object URIs with a VEVENT overlapping the time range.

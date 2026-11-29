@@ -21,6 +21,7 @@ final class NativeCalendarsAdapter implements NativeCalendars {
 	/** {@inheritDoc} */
 	public function visible(string $userId, string $component): array {
 		return array_map(static fn (Calendar $calendar): NativeCalendar => new NativeCalendar($calendar->id, $calendar->name, $calendar->writable),
-			$this->native->visible($userId, $component));
+			// Subscriptions (negative ids) stay out: a scope stores positive ids only, so a scoped user never sees one.
+			array_values(array_filter($this->native->visible($userId, $component), static fn (Calendar $calendar): bool => $calendar->id > 0)));
 	}
 }

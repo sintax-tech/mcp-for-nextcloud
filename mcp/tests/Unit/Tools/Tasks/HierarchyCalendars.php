@@ -77,6 +77,11 @@ final class HierarchyCalendars implements CalendarStore, TaskStore {
 	}
 
 	/** {@inheritDoc} */
+	public function subscriptionsForPrincipal(string $principalUri): array {
+		return [];
+	}
+
+	/** {@inheritDoc} */
 	public function eventUrisInRange(int $calendarId, DateTimeImmutable $from, DateTimeImmutable $to): array {
 		return [];
 	}

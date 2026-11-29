@@ -24,6 +24,8 @@ use OCA\Mcp\Modules\Calendar\Locating\CalendarStore;
 class DavCalendarStore implements CalendarStore {
 	/** Value of `calendarobjects.calendartype` for regular calendars (CalDavBackend::CALENDAR_TYPE_CALENDAR). */
 	private const CALENDAR_TYPE_CALENDAR = 0;
+	/** Value of `calendarobjects.calendartype` for subscriptions (CalDavBackend::CALENDAR_TYPE_SUBSCRIPTION). */
+	private const CALENDAR_TYPE_SUBSCRIPTION = 1;
 	/** Row key of the owner principal (OCA\DAV\DAV\Sharing\Plugin::NS_OWNCLOUD). */
 	private const OWNER_PRINCIPAL = '{http://owncloud.org/ns}owner-principal';
 	/** Row key set only on calendars shared with the principal. */
@@ -74,6 +76,33 @@ class DavCalendarStore implements CalendarStore {
 	}
 
 	/**
+	 * Assumes `public function getSubscriptionsForUser($principalUri)`, whose rows carry `id`, `uri` and the display
+	 * name under `{DAV:}displayname`.
+	 *
+	 * @param string $principalUri e.g. "principals/users/alice"
+	 * @return list<array{id:int, uri:string, displayName:string}> the subscriptions of the principal, as backend rows
+	 */
+	public function subscriptionsForPrincipal(string $principalUri): array {
+		$out = [];
+		foreach ($this->backend()->getSubscriptionsForUser($principalUri) as $row) {
+			$out[] = [
+				'id' => (int)$row['id'],
+				'uri' => (string)$row['uri'],
+				'displayName' => (string)($row['{DAV:}displayname'] ?? $row['uri']),
+			];
+		}
+		return $out;
+	}
+
+	/**
+	 * @param int $calendarId calendar id, negative for a subscription
+	 * @return array{0:int, 1:int} the backend id and the calendar type it is stored under
+	 */
+	private static function target(int $calendarId): array {
+		return $calendarId < 0 ? [-$calendarId, self::CALENDAR_TYPE_SUBSCRIPTION] : [$calendarId, self::CALENDAR_TYPE_CALENDAR];
+	}
+
+	/**
 	 * Assumes `public function calendarQuery($calendarId, array $filters, $calendarType = self::CALENDAR_TYPE_CALENDAR):array`
 	 * (line 1919) with the Sabre CalendarQueryParser filter shape.
 	 *
@@ -96,7 +125,8 @@ class DavCalendarStore implements CalendarStore {
 			'is-not-defined' => false,
 			'time-range' => null,
 		];
-		return array_values(array_map('strval', $this->backend()->calendarQuery($calendarId, $filters)));
+		[$id, $type] = self::target($calendarId);
+		return array_values(array_map('strval', $this->backend()->calendarQuery($id, $filters, $type)));
 	}
 
 	/**
@@ -111,7 +141,8 @@ class DavCalendarStore implements CalendarStore {
 		if ($uris === []) {
 			return [];
 		}
-		return array_values(array_map([$this, 'objectRow'], $this->backend()->getMultipleCalendarObjects($calendarId, $uris)));
+		[$id, $type] = self::target($calendarId);
+		return array_values(array_map([$this, 'objectRow'], $this->backend()->getMultipleCalendarObjects($id, $uris, $type)));
 	}
 
 	/**
@@ -153,12 +184,13 @@ class DavCalendarStore implements CalendarStore {
 	 * @throws \Psr\Container\ContainerExceptionInterface when the database cannot be resolved
 	 */
 	private function freshRow(int $calendarId, string $column, string $value, bool $liveOnly, ?string $component): ?array {
+		[$id, $type] = self::target($calendarId);
 		$qb = $this->container->get(IDBConnection::class)->getQueryBuilder();
 		$qb->select(['id', 'uri', 'etag', 'calendardata', 'deleted_at'])
 			->from('calendarobjects')
-			->where($qb->expr()->eq('calendarid', $qb->createNamedParameter($calendarId, IQueryBuilder::PARAM_INT)))
+			->where($qb->expr()->eq('calendarid', $qb->createNamedParameter($id, IQueryBuilder::PARAM_INT)))
 			->andWhere($qb->expr()->eq($column, $qb->createNamedParameter($value)))
-			->andWhere($qb->expr()->eq('calendartype', $qb->createNamedParameter(self::CALENDAR_TYPE_CALENDAR, IQueryBuilder::PARAM_INT)));
+			->andWhere($qb->expr()->eq('calendartype', $qb->createNamedParameter($type, IQueryBuilder::PARAM_INT)));
 		if ($liveOnly) {
 			$qb->andWhere($qb->expr()->isNull('deleted_at'));
 		}

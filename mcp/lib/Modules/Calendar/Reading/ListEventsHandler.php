@@ -14,6 +14,7 @@ use OCA\Mcp\Modules\Calendar\Failures\CalendarArgumentException;
 use OCA\Mcp\Modules\Calendar\Failures\CalendarException;
 use OCA\Mcp\Modules\Calendar\Failures\CalendarFailures;
 use OCA\Mcp\Modules\Calendar\Locating\CalendarStore;
+use OCA\Mcp\Modules\Calendar\Locating\CalendarEventPolicy;
 use OCA\Mcp\Modules\Calendar\Locating\Classification;
 use OCA\Mcp\Modules\Calendar\Locating\EventExpander;
 use OCA\Mcp\Modules\Calendar\Locating\EventRepository;
@@ -66,6 +67,7 @@ final class ListEventsHandler implements CalendarEventListing {
 	 */
 	private function read(array $arguments, string $userId): array {
 		[$from, $to] = $this->dates->window($arguments['from'] ?? null, $arguments['to'] ?? null, $this->time->now());
+		$policy = $this->events->policySnapshot();
 		$calendars = isset($arguments['calendar'])
 			? [$this->access->resolve($userId, $arguments['calendar'])]
 			: $this->access->visible($userId);
@@ -81,13 +83,14 @@ final class ListEventsHandler implements CalendarEventListing {
 					$this->logger->warning('MCP calendar: invalid calendar object skipped: {exception_class}', ['app' => 'mcp', 'exception_class' => 'Sabre\VObject\ParseException']);
 					continue;
 				}
+				$vcalendar = CalendarEventPolicy::visibleSeries($vcalendar, $policy, $userId, $calendar->ownerId);
 				$masters = [];
 				foreach ($vcalendar->select('VEVENT') as $event) {
 					if (!isset($event->{'RECURRENCE-ID'}) && $this->classification->visibilityOf($event, $vcalendar, $calendar, $userId) === Classification::FULL) {
 						$masters[(string)$event->UID] = $event;
 					}
 				}
-				foreach ($this->expander->occurrences($vcalendar, $from, $to) as $occurrence) {
+				foreach ($this->expander->occurrences($vcalendar, $from, $to, $calendar->timezone, CalendarEventPolicy::include($policy, $userId, $calendar->ownerId, $calendar->timezone)) as $occurrence) {
 					// The CLASS belongs to the component the occurrence comes from: a private override of a public series
 					// is hidden alone, and an override with no CLASS takes the one of its master.
 					$visibility = $this->classification->visibilityOf($occurrence['event'], $vcalendar, $calendar, $userId);

@@ -43,7 +43,7 @@ final class ApplicationRegistrationTest extends TestCase {
 	}
 
 	private function container(): ContainerInterface {
-		$scope = new \OCA\Mcp\Modules\Deck\Checking\BoardScope($this->createMock(\OCA\Mcp\Access\Grants\GrantPolicy::class), new \OCA\Mcp\Tests\Unit\Access\Excluding\NoCollectionExclusions());
+		$scope = new \OCA\Mcp\Modules\Deck\Checking\BoardScope($this->createMock(\OCA\Mcp\Access\Grants\GrantPolicy::class), new \OCA\Mcp\Tests\Unit\Access\Excluding\NoCollectionExclusions(), new \OCA\Mcp\Tests\Unit\Modules\Deck\NoCardProtections());
 		$services = [
 			\OCA\Mcp\Modules\Deck\Checking\BoardScope::class => $scope,
 			\OCA\Mcp\Modules\Deck\Integration\ParentBoards::class => $this->createMock(\OCA\Mcp\Modules\Deck\Integration\ParentBoards::class),
@@ -126,7 +126,7 @@ final class ApplicationRegistrationTest extends TestCase {
 	 */
 	public function testTheDispatcherBuildsItsServerThroughTheVersionAwareFactory(): void {
 		$factories = $this->registeredFactories();
-		$scope = new \OCA\Mcp\Modules\Deck\Checking\BoardScope($this->createMock(\OCA\Mcp\Access\Grants\GrantPolicy::class), new \OCA\Mcp\Tests\Unit\Access\Excluding\NoCollectionExclusions());
+		$scope = new \OCA\Mcp\Modules\Deck\Checking\BoardScope($this->createMock(\OCA\Mcp\Access\Grants\GrantPolicy::class), new \OCA\Mcp\Tests\Unit\Access\Excluding\NoCollectionExclusions(), new \OCA\Mcp\Tests\Unit\Modules\Deck\NoCardProtections());
 		$services = [
 			\OCA\Mcp\Modules\Deck\Checking\BoardScope::class => $scope,
 			\OCA\Mcp\Modules\Deck\Integration\ParentBoards::class => $this->createMock(\OCA\Mcp\Modules\Deck\Integration\ParentBoards::class),

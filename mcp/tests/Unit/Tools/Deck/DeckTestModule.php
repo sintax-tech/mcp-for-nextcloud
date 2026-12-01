@@ -81,7 +81,7 @@ final class DeckTestModule {
 			public function __construct() {}
 			/** @return null Legacy plan fixtures have no resource restriction. */
 			public function scopeItems(string $userId, string $module): ?array { return null; }
-		}, new \OCA\Mcp\Tests\Unit\Access\Excluding\NoCollectionExclusions());
+		}, new \OCA\Mcp\Tests\Unit\Access\Excluding\NoCollectionExclusions(), new \OCA\Mcp\Tests\Unit\Modules\Deck\NoCardProtections());
 	}
 	public static function capability(DeckModule $module): DeckCapabilities { return self::$capabilities[$module]; }
 	public static function context(DeckModule $module): DeckExecutionContext { return self::$contexts[$module]; }

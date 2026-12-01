@@ -45,6 +45,42 @@ final class GroupResourceScopeMapper {
 	}
 
 	/**
+	 * @param int $offset Nonnegative bounded offset in stored modes.
+	 * @param int $limit Between 1 and 51 modes, including the caller's one-row lookahead.
+	 * @return list<GroupScope> Validated scopes in deterministic digest/family order.
+	 * @throws \InvalidArgumentException For invalid pagination bounds.
+	 * @throws \UnexpectedValueException For corrupt stored identity or mode data.
+	 * @throws \OCP\DB\Exception On storage failure.
+	 */
+	public function modesPage(int $offset, int $limit): array {
+		if ($offset < 0 || $offset > 500000 || $limit < 1 || $limit > 51) {
+			throw new \InvalidArgumentException('Invalid mode pagination');
+		}
+		$qb = $this->db->getQueryBuilder();
+		$result = $qb->select('group_key', 'group_id', 'module')->from(self::MODES_TABLE)
+			->orderBy('group_key')->addOrderBy('module')->setFirstResult($offset)->setMaxResults($limit)->executeQuery();
+		try {
+			$rows = $result->fetchAll();
+		} finally {
+			$result->closeCursor();
+		}
+		$groups = $scopes = [];
+		foreach ($rows as $row) {
+			try {
+				$gid = $row['group_id']; $module = $row['module'];
+				if (!is_string($gid) || !is_string($module) || IdentityKey::group($gid) !== $row['group_key']) {
+					throw new \UnexpectedValueException('Invalid saved group identity');
+				}
+				$group = $groups[$row['group_key']] ??= $this->forGroup($gid);
+				$scopes[] = $group[$module] ?? throw new \UnexpectedValueException('Missing saved group mode');
+			} catch (\InvalidArgumentException $e) {
+				throw new \UnexpectedValueException('Invalid stored group mode', previous: $e);
+			}
+		}
+		return $scopes;
+	}
+
+	/**
 	 * Replaces one group's restriction within the existing policy transaction and mutex. Verifies all visible
 	 * modes/items, including orphan items of the target family, before any deletion. Only an explicit null removes
 	 * the mode. Group deletion/recreation never calls this method implicitly.

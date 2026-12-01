@@ -28,7 +28,7 @@ final class GroupScopeOrphansTest extends TestCase {
 		$this->scopes = new GroupResourceScopeMapper($this->fx->db);
 		$groups = $this->createMock(IGroupManager::class);
 		$groups->method('getBackends')->willReturn([new ArrayGroupBackend(fn (): array => $this->groups, 'LDAP')]);
-		return new GroupScopeOrphans($this->fx->db, $this->scopes, new GroupScopeSource($groups));
+		return new GroupScopeOrphans($this->scopes, new GroupScopeSource($groups));
 	}
 
 	/** @return void Only absent groups appear; no item IDs, names or member data enter the summary. */

@@ -22,7 +22,8 @@ final class GroupScopeSource {
 	 * @param bool $allowMissing Explicit removal may clear a restriction after its directory group was deleted.
 	 * @return void
 	 * @throws \InvalidArgumentException For an invalid or absent group being newly restricted.
-	 * @throws PolicyUnavailable For a failed, unsupported or ambiguous directory source.
+	 * @throws UnsupportedGroupSource For a known source that cannot restrict resources.
+	 * @throws PolicyUnavailable For a failed or ambiguous directory source.
 	 */
 	public function assertWritable(string $gid, bool $allowMissing = false): void {
 		$found = $this->inspect($gid);
@@ -31,6 +32,7 @@ final class GroupScopeSource {
 		}
 		if ($found === [] && !$allowMissing) { throw new \InvalidArgumentException('Unknown group'); }
 	}
+
 	/**
 	 * @param string $gid Exact native group identity.
 	 * @return bool Fresh existence, including a known unsupported source; ambiguity never means absence.
@@ -64,5 +66,4 @@ final class GroupScopeSource {
 		} catch (\Throwable $e) { throw new PolicyUnavailable('Cannot read group scope source', previous: $e); }
 		return $found;
 	}
-
 }

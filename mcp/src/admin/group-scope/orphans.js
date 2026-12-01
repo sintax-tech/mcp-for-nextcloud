@@ -80,6 +80,7 @@
 		 * @return {void}
 		 */
 		function render() {
+			root.hidden = Boolean(page === 1 && data && data.items.length === 0 && !data.hasMore && !undo && !failed)
 			root.setAttribute('aria-busy', String(busy || (!data && !failed)))
 			const nodes = [context.el('h3', { textContent: t('mcp', 'Restrictions of groups that no longer exist') })]
 			if (!data) {
@@ -110,7 +111,7 @@
 			}
 			root.replaceChildren(...nodes)
 		}
-/** Remove an expired receipt control only when neither focus nor pointer holds it.
+		/** Remove an expired receipt control only when neither focus nor pointer holds it.
 		 * @param {object} offer exact receipt offer being expired
 		 * @return {void}
 		 */

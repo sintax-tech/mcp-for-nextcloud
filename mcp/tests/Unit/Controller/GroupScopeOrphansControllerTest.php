@@ -43,7 +43,7 @@ final class GroupScopeOrphansControllerTest extends TestCase {
 		$session = $this->createMock(IUserSession::class);
 		$session->method('getUser')->willReturn($this->fx->user('root'));
 		return new GroupScopeOrphansController('mcp', $request,
-			new GroupScopeOrphans($this->fx->db, new GroupResourceScopeMapper($this->fx->db), new GroupScopeSource($groups)),
+			new GroupScopeOrphans(new GroupResourceScopeMapper($this->fx->db), new GroupScopeSource($groups)),
 			$this->writer, $this->fx->state, $session);
 	}
 

@@ -9,6 +9,7 @@ namespace OCA\Mcp\Modules\Calendar\Integration;
 
 use OCA\Mcp\Modules\Calendar\Composing\DateInput;
 use OCA\Mcp\Modules\Calendar\Locating\CalendarStore;
+use OCA\Mcp\Modules\Calendar\Locating\CalendarEventPolicy;
 use OCA\Mcp\Modules\Calendar\Locating\Classification;
 use OCA\Mcp\Modules\Calendar\Locating\EventExpander;
 use OCA\Mcp\Modules\Calendar\Locating\EventRepository;
@@ -78,6 +79,7 @@ final class MeetingEventSupplement implements MeetingOccurrenceFacts {
 	 */
 	private function walk(string $userId, array $arguments): array {
 		[$from, $to] = $this->dates->window(isset($arguments['from']) ? (string)$arguments['from'] : null, isset($arguments['to']) ? (string)$arguments['to'] : null, $this->time->now());
+		$policy = $this->events->policySnapshot();
 		$calendars = isset($arguments['calendar'])
 			? [$this->access->resolve($userId, (string)$arguments['calendar'])]
 			: $this->access->visible($userId);
@@ -93,7 +95,8 @@ final class MeetingEventSupplement implements MeetingOccurrenceFacts {
 					$this->logger->warning('MCP calendar: invalid calendar object skipped: {exception_class}', ['app' => 'mcp', 'exception_class' => 'Sabre\VObject\ParseException']);
 					continue;
 				}
-				foreach ($this->expander->occurrences($vcalendar, $from, $to) as $occurrence) {
+				$vcalendar = CalendarEventPolicy::visibleSeries($vcalendar, $policy, $userId, $calendar->ownerId);
+				foreach ($this->expander->occurrences($vcalendar, $from, $to, $calendar->timezone, CalendarEventPolicy::include($policy, $userId, $calendar->ownerId, $calendar->timezone)) as $occurrence) {
 					$visibility = $this->classification->visibilityOf($occurrence['event'], $vcalendar, $calendar, $userId);
 					if ($visibility === Classification::HIDDEN) {
 						continue;

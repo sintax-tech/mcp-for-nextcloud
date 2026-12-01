@@ -11,6 +11,7 @@ use DateTimeImmutable;
 use DateTimeZone;
 use OCA\Mcp\Platform\Dav\Calendar;
 use OCA\Mcp\Modules\Calendar\Locating\CalendarStore;
+use OCA\Mcp\Modules\Calendar\Locating\CalendarEventPolicy;
 use OCA\Mcp\Modules\Calendar\Locating\Classification;
 use OCA\Mcp\Modules\Calendar\Locating\EventExpander;
 use OCA\Mcp\Modules\Calendar\Locating\EventRepository;
@@ -63,6 +64,7 @@ final class CollisionCheck {
 		int $limit = 5,
 		?VEvent $excludeOccurrence = null,
 	): array {
+		$policy = $this->events->policySnapshot();
 		[$searchStart, $searchEnd] = $this->window($start, $end, $allDay);
 		// An all-day event has no zone: its days, as the expander reads them, are UTC midnights. Whatever the new event
 		// is, an existing all-day event is compared as days: the civil days the new event covers in its own zone, as
@@ -98,7 +100,8 @@ final class CollisionCheck {
 				continue;
 			}
 
-			foreach ($this->expander->occurrences($vcalendar, $queryStart, $queryEnd) as $occurrence) {
+			$vcalendar = CalendarEventPolicy::visibleSeries($vcalendar, $policy, $userId, $calendar->ownerId);
+			foreach ($this->expander->occurrences($vcalendar, $queryStart, $queryEnd, $calendar->timezone, CalendarEventPolicy::include($policy, $userId, $calendar->ownerId, $calendar->timezone)) as $occurrence) {
 				$event = $occurrence['event'];
 				if ($row['uri'] === $excludeUri && $excludeOccurrence !== null && $this->sameOccurrence($event, $excludeOccurrence)) { continue; }
 				[$from, $to] = $this->isAllDay($event) ? $civil : [$searchStart, $searchEnd];

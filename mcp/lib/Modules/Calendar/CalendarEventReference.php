@@ -38,7 +38,9 @@ final class CalendarEventReference implements ReadableCalendarEvent {
 	/** {@inheritDoc} */
 	public function read(string $userId, string $path, string $uid): ReferenceRead {
 		try {
+			$policy = $this->events->policySnapshot();
 			$calendar = $this->calendars->resolve($userId, $path);
+			if ($policy->excludesSeries($userId, $calendar->ownerId, $uid) || $policy->applicableOccurrenceIds($userId, $calendar->ownerId, $uid) !== []) { return new ReferenceRead(); }
 			$store = $calendar->subscription ? $this->subscriptions : $this->calendarStore;
 			if ($store === null) {
 				throw new LogicException('Subscription cache port is not bound');

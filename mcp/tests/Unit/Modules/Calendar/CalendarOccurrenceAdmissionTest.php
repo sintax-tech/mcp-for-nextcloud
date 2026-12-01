@@ -54,6 +54,28 @@ final class CalendarOccurrenceAdmissionTest extends TestCase {
 		self::assertSame($before, $snapshot->calendar->serialize(), 'Native original ICS, RID and VTIMEZONE are never changed');
 	}
 
+	/** @return void native floating DTSTART follows the calendar timezone supplied by the shared source */
+	public function testFloatingMasterUsesTheNativeCalendarTimezone(): void {
+		$snapshot = $this->snapshot();
+		unset($snapshot->calendar->VEVENT->DTSTART['TZID'], $snapshot->calendar->VEVENT->DTEND['TZID']);
+		$before = $snapshot->calendar->serialize();
+		$source = $this->createMock(PersonalEventSource::class);
+		$source->method('read')->willReturn($snapshot);
+		$rid = OccurrenceRecurrenceId::instant(new DateTimeImmutable('2027-03-15T13:00:00Z'));
+		$identity = (new CalendarOccurrenceAdmission($source, new EventExpander(), new OccurrenceRecurrenceIdReader()))->admit('sharee', new PersonalOccurrenceSelection($this->base(), $rid));
+		self::assertSame($rid->key(), $identity->rid->key());
+		self::assertSame($before, $snapshot->calendar->serialize());
+	}
+
+	/** @return void the N5 selection window bounds native expansion even when the UID exists */
+	public function testOriginalRidOutsideTheNativeSelectionWindowIsRefused(): void {
+		$source = $this->createMock(PersonalEventSource::class);
+		$source->method('read')->willReturn($this->snapshot());
+		$base = new PersonalEventSelection('shared-calendar', 'event.ics', 'exact-uid', new PersonalEventQuery(new DateTimeImmutable('2027-03-19T00:00:00Z'), new DateTimeImmutable('2027-03-20T00:00:00Z')));
+		$this->expectException(InvalidArgumentException::class);
+		(new CalendarOccurrenceAdmission($source, new EventExpander(), new OccurrenceRecurrenceIdReader()))->admit('sharee', new PersonalOccurrenceSelection($base, OccurrenceRecurrenceId::instant(new DateTimeImmutable('2027-03-15T13:00:00Z'))));
+	}
+
 	/** @return void master ORGANIZER is preserved even when the moved override omits it */
 	public function testScheduledOccurrenceDerivesGlobalScopeFromNativeMaster(): void {
 		$source = $this->createMock(PersonalEventSource::class);

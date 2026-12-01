@@ -78,9 +78,9 @@ final class CollectionExclusionCatalog {
 	private function snapshot(): array {
 		try {
 			for ($attempt = 0; $attempt < 2; ++$attempt) {
-				$before = DecimalCounter::validate($this->state->state()['revision']);
+				$before = DecimalCounter::validate($this->state->state()['revision'], DecimalCounter::MAX);
 				$raw = $this->config->read();
-				$after = DecimalCounter::validate($this->state->state()['revision']);
+				$after = DecimalCounter::validate($this->state->state()['revision'], DecimalCounter::MAX);
 				if ($before === $after) {
 					return ['revision' => $after, 'rules' => $raw === null ? [] : json_decode($raw, true, flags: JSON_THROW_ON_ERROR)['rules']];
 				}

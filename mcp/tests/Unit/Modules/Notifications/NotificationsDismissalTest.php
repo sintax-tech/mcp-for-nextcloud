@@ -63,6 +63,8 @@ final class NotificationsDismissalTest extends TestCase {
 	public function testCalendarExclusionMakesReminderAbsentBeforeDismiss(string $major): void {
 		$row = $this->row(8); $row['app'] = 'dav'; $row['object_type'] = 'dav'; $row['object_id'] = hash('sha256', 'unexcluded-calendar-event');
 		$port = $this->createMock(\OCA\Mcp\Access\Excluding\CalendarObjectScope::class);
+		$port->method('context')->willReturn(\OCA\Mcp\Access\Excluding\Events\EventNotificationContext::fromSource('alice',
+			\OCA\Mcp\Access\Excluding\Events\EventRuleSnapshot::fromRaw(null), $this->createMock(\OCA\Mcp\Access\Excluding\Events\EventNotificationSource::class)));
 		$port->method('allows')->willReturn(false);
 		$world = $this->open($major, $row, calendarScope: $port);
 		$plan = $world->preview->describe('alice', ['id' => 8]);

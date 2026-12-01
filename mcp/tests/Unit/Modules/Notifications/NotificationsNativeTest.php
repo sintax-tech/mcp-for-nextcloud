@@ -88,7 +88,7 @@ final class NotificationsNativeTest extends TestCase {
 		$store = new \OCA\Mcp\Access\Excluding\CollectionExclusionStore($config);
 		$policy = $this->createMock(\OCA\Mcp\Access\Grants\GrantPolicy::class); $policy->method('scopeItems')->willReturn(null);
 		$deck = new \OCA\Mcp\Modules\Deck\Checking\DeckObjectBoards(new \OCA\Mcp\Modules\Deck\Checking\BoardScope($policy, $store), $this->createMock(\OCA\Mcp\Modules\Deck\Integration\ParentBoards::class));
-		$calendar = new \OCA\Mcp\Modules\Calendar\Integration\CalendarNotificationCollections($store, $this->createMock(\OCA\Mcp\Access\Excluding\CalendarCollections::class));
+		$calendar = new \OCA\Mcp\Modules\Calendar\Integration\CalendarNotificationCollections($store, $this->createMock(\OCA\Mcp\Access\Excluding\CalendarCollections::class), \OCA\Mcp\Tests\Unit\Modules\Calendar\EventRuleDoubles::empty($this), $this->createMock(\OCA\Mcp\Modules\Calendar\Locating\CalendarAccess::class));
 		$rows = array_map(static function (int $id): array {
 			return array_replace(self::row($id), ['app' => $id % 2 === 0 ? 'deck' : 'dav', 'object_type' => $id % 2 === 0 ? 'board' : 'dav', 'object_id' => '7']);
 		}, range(200, 1));

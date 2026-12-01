@@ -24,7 +24,7 @@ final class CalendarNotificationScopeTest extends TestCase {
 		$native = $this->createMock(CalendarCollections::class);
 		$native->method('collections')->with('alice')->willReturn([['kind' => 'calendar.collection', 'resourceId' => '7', 'name' => 'Excluded'], ['kind' => 'calendar.collection', 'resourceId' => '8', 'name' => 'Not excluded']]);
 		$policy->method('excludes')->willReturnCallback(static fn ($identity): bool => $identity->key() === 'calendar.collection:7');
-		$port = new CalendarNotificationCollections($policy, $native);
+		$port = new CalendarNotificationCollections($policy, $native, \OCA\Mcp\Tests\Unit\Modules\Calendar\EventRuleDoubles::empty($this), $this->createMock(\OCA\Mcp\Modules\Calendar\Locating\CalendarAccess::class));
 		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->with(CalendarObjectScope::class)->willReturn($port);
 		$notification = $this->createMock(INotification::class);
@@ -44,7 +44,7 @@ final class CalendarNotificationScopeTest extends TestCase {
 		$native->method('collections')->with('alice')->willReturn(array_map(static fn (int $id): array => [
 			'kind' => 'calendar.collection', 'resourceId' => (string)$id, 'name' => 'Calendar',
 		], range(1, 40)));
-		$port = new CalendarNotificationCollections(new \OCA\Mcp\Access\Excluding\CollectionExclusionStore($config), $native);
+		$port = new CalendarNotificationCollections(new \OCA\Mcp\Access\Excluding\CollectionExclusionStore($config), $native, \OCA\Mcp\Tests\Unit\Modules\Calendar\EventRuleDoubles::empty($this), $this->createMock(\OCA\Mcp\Modules\Calendar\Locating\CalendarAccess::class));
 		self::assertTrue($port->allows('alice', 'dav', hash('sha256', 'uid')));
 	}
 
@@ -58,7 +58,7 @@ final class CalendarNotificationScopeTest extends TestCase {
 			['kind' => 'calendar.collection', 'resourceId' => '8', 'name' => 'Admitted'],
 			['kind' => 'calendar.subscription', 'resourceId' => '7', 'name' => 'Feed'],
 		]);
-		$port = new CalendarNotificationCollections(new \OCA\Mcp\Access\Excluding\CollectionExclusionStore($config), $native);
+		$port = new CalendarNotificationCollections(new \OCA\Mcp\Access\Excluding\CollectionExclusionStore($config), $native, \OCA\Mcp\Tests\Unit\Modules\Calendar\EventRuleDoubles::empty($this), $this->createMock(\OCA\Mcp\Modules\Calendar\Locating\CalendarAccess::class));
 		self::assertFalse($port->allows('alice', 'calendar', '7'));
 		self::assertTrue($port->allows('alice', 'calendar', '8'));
 		self::assertTrue($port->allows('alice', 'subscription', '7'));

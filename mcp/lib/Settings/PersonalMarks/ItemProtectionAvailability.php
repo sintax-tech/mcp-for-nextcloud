@@ -23,7 +23,10 @@ final class ItemProtectionAvailability {
 	public function __construct(private CollectionExclusionActivation $collections = new CollectionExclusionActivation(),
 		private CardRuleActivation $cards = new CardRuleActivation(), private EventRuleActivation $events = new EventRuleActivation()) {}
 
-	/** @return void @throws ScopeInactive With a content-free refusal unless all three production switches are open. */
+	/**
+	 * @return void No native or policy access is performed here.
+	 * @throws ScopeInactive With a content-free refusal unless all three production switches are open.
+	 */
 	public function assertOpen(): void {
 		if (!$this->collections->isActive() || !$this->cards->isActive() || !$this->events->isActive()) {
 			throw new ScopeInactive('Item protections unavailable');

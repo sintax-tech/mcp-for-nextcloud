@@ -24,7 +24,12 @@ final class ItemProtectionAvailabilityTest extends TestCase {
 		yield 'calendar' => [true, true, false];
 	}
 
-	/** @param bool $collections Collection switch. @param bool $cards Card switch. @param bool $events Calendar switch. @return void */
+	/**
+	 * @param bool $collections Collection switch.
+	 * @param bool $cards Card switch.
+	 * @param bool $events Calendar switch.
+	 * @return void
+	 */
 	#[DataProvider('closedFamilies')]
 	public function testAnyClosedFamilyRefusesTheJointUi(bool $collections, bool $cards, bool $events): void {
 		$gate = new ItemProtectionAvailability(new CollectionExclusionActivation($collections), new CardRuleActivation($cards), new EventRuleActivation($events));

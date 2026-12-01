@@ -139,6 +139,7 @@
 		 * @return {string}
 		 */
 		function label(item) {
+			if (item.memberVisible === false) return t('mcp', '{id} — not visible to this member', { id: item.id }, undefined, { escape: false })
 			if (item.found === false) return t('mcp', 'Resource no longer found ({id})', { id: item.id }, undefined, { escape: false })
 			return item.path || item.name
 		}

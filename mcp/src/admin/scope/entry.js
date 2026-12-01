@@ -46,7 +46,7 @@
 		function open(target, module, trigger) {
 			if (!context.root) return false
 			// The same person in the open drawer: only the tab changes, and the draft stays.
-			if (context.root.classList?.contains('mcp-drawer-open') && target === context.uid && Object.keys(context.modules).length > 0) {
+			if (context.root.classList?.contains('mcp-drawer-open') && !context.groupId && target === context.uid && Object.keys(context.modules).length > 0) {
 				if (module) context.selectTab(module, true)
 				return true
 			}

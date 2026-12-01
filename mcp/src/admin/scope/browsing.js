@@ -97,14 +97,17 @@
 		 * @return {Promise<void>}
 		 */
 		async function browse(state, focusId, append = false) {
+			if (!context.current(state)) return
 			const query = { search: state.search, page: String(state.page) }
 			const here = state.parents[state.parents.length - 1]
 			if (state.module === 'files' && here) query.parent = here.id
 			try {
 				const data = await context.api('GET', context.scopePath(state.module, '/candidates'), query)
+				if (!context.current(state)) return
 				state.results = append && state.results ? Object.assign(data, { items: [...state.results.items, ...data.items] }) : data
 				state.line = ''
 			} catch (error) {
+				if (!context.current(state)) return
 				state.results = null
 				context.note(state, context.failure(error), true)
 			}

@@ -20,7 +20,7 @@
 		 * @param {string|null|undefined} focusModule resource module whose heading should receive focus
 		 * @return {Promise<void>}
 		 */
-		async function openUser(target, focusModule) {
+		async function loadSubject(target, focusModule) {
 			const mine = ++context.seq
 			context.uid = target
 			context.modules = {}
@@ -34,14 +34,14 @@
 				if (mine !== context.seq) return
 				loaded.forEach((data) => {
 					context.modules[data.module] = {
-						module: data.module, active: data.active, limit: data.limit, revision: data.revision,
+						seq: mine, module: data.module, active: data.active, limit: data.limit, revision: data.revision,
 						mode: data.mode, savedMode: data.mode, items: [...data.items], savedItems: [...data.items],
 						search: '', parents: [], results: null, page: 1, undo: null, saving: false, stale: false,
 					}
 				})
 				context.MODULES.forEach((module) => context.container.append(context.renderModule(context.modules[module])))
 				context.renderTabs()
-				context.say(t('mcp', 'Resource scope of {user}.', { user: context.uid }, undefined, { escape: false }))
+				context.say(context.groupId ? t('mcp', 'Resource scope of group {group}. Browsing as member {user}; this does not share resources.', { group: context.groupId, user: context.uid }, undefined, { escape: false }) : t('mcp', 'Resource scope of {user}.', { user: context.uid }, undefined, { escape: false }))
 				const heading = document.getElementById('mcp-scope-heading-' + (focusModule || context.MODULES[0]))
 				if (focusModule && heading) {
 					heading.scrollIntoView?.({ block: 'start' })
@@ -62,6 +62,7 @@
 		 */
 		async function reload(state) {
 			const data = await context.api('GET', context.scopePath(state.module))
+			if (!current(state)) return
 			Object.assign(state, { active: data.active, revision: data.revision, stale: false,
 				mode: data.mode, savedMode: data.mode, items: [...data.items], savedItems: [...data.items] })
 			context.rerender(state)
@@ -79,6 +80,7 @@
 		async function reloadAll(origin, current) {
 			for (const module of context.MODULES) {
 				const state = context.modules[module]
+				if (!state || !current(origin)) return
 				if (state === origin || !context.dirty(state)) {
 					await context.reload(state).catch(() => {})
 				} else if (current === undefined || state.revision !== current) {
@@ -89,6 +91,13 @@
 			}
 		}
 
-		Object.assign(context, { openUser, reload, reloadAll })
+		/** Whether an asynchronous answer still belongs to this drawer and module instance.
+		 * @param {object} state module draft captured before the request
+		 * @return {boolean} false after changing subject, member or replacing the module
+		 */
+		function current(state) {
+			return state.seq === context.seq && context.modules[state.module] === state
+		}
+		Object.assign(context, { openUser: loadSubject, loadSubject, current, reload, reloadAll })
 	}
 })((globalThis.window || globalThis).OCA.Mcp.Admin)

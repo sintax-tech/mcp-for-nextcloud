@@ -18,4 +18,5 @@
 	admin.modules.scope.browsing(context)
 	admin.modules.scope.saving(context)
 	admin.modules.scope.entry(context)
+	admin.modules.scope.subjects(context)
 })((globalThis.window || globalThis).OCA.Mcp.Admin)

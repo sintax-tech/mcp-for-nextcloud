@@ -21,6 +21,7 @@
 		 * @return {void}
 		 */
 		function rerender(state, focusId) {
+			if (!context.current(state)) return
 			const old = document.getElementById('mcp-scope-module-' + state.module)
 			const fresh = context.renderModule(state)
 			if (old) old.replaceWith(fresh)
@@ -44,7 +45,7 @@
 			if (!state.active) {
 				section.append(context.el('p', { className: 'mcp-scope-inactive', textContent: t('mcp', 'Not available in this version: the tools of this module do not apply a scope yet, so nothing can be saved. You can still browse.') }))
 			}
-			const fieldset = context.el('fieldset', {}, [context.el('legend', { textContent: t('mcp', 'Resources the MCP tools of {user} may reach', { user: context.uid }, undefined, { escape: false }) })])
+			const fieldset = context.el('fieldset', {}, [context.el('legend', { textContent: context.groupId ? t('mcp', 'Resource restriction for group {group}', { group: context.groupId }, undefined, { escape: false }) : t('mcp', 'Resources the MCP tools of {user} may reach', { user: context.uid }, undefined, { escape: false }) })])
 			;[['unrestricted', t('mcp', 'All resources')], ['restricted', t('mcp', 'Only selected')]].forEach(([value, text]) => {
 				const id = 'mcp-scope-mode-' + module + '-' + value
 				const radio = context.el('input', { type: 'radio', name: 'mcp-scope-mode-' + module, id, value, checked: state.mode === value })

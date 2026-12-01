@@ -87,6 +87,18 @@ final class EventRulePayloadTest extends TestCase {
 		EventRulePayload::receipt('issuer', EventRulePayload::REF_ISSUE, '1', '2', $before, $after);
 	}
 
+	/** @return void Recorded expiration permits only expired-reference housekeeping alongside the real actor-owned mutation. */
+	public function testPruningTimestampCannotRemoveAnotherLiveReference(): void {
+		$now = 1000;
+		$ref = new EventAdmissionReference('event-admission:' . str_repeat('b', 32), 'other', $this->occurrence(), $now - \OCA\Mcp\Access\Policy\Receipts\ReceiptRestorer::RECEIPT_TTL);
+		$rule = new EventExclusionRule(str_repeat('a', 32), EventExclusionIdentity::personal('alice', 'uid'), $now);
+		$before = $this->raw([], [$ref]); $after = $this->raw([$rule]);
+		$payload = EventRulePayload::receipt('alice', EventRulePayload::PERSONAL_UPDATE, '1', '2', $before, $after, $now);
+		self::assertSame($now, $payload['changes'][0]['prunedAt']);
+		$this->expectException(UnexpectedValueException::class);
+		EventRulePayload::receipt('alice', EventRulePayload::PERSONAL_UPDATE, '1', '2', $before, $after, $now - 1);
+	}
+
 	/** @return void Unknown/extra headers, actions and malformed snapshots never gain event-family validation. */
 	public function testStrictEnvelopeRejectsUnknownFieldsAndActions(): void {
 		$raw = $this->raw([new EventExclusionRule(str_repeat('a', 32), EventExclusionIdentity::personal('alice', 'uid'), 1)]);

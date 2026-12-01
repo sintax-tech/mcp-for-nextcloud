@@ -34,7 +34,7 @@ interface PersonalEventCandidates {
 	 * @param string $actorId session owner
 	 * @param string $calendarUri collection chosen from calendars()
 	 * @param PersonalEventQuery $query bounded window, page, page size and search (EX-2b)
-	 * @return array{items: list<array{uid:string, title:string, start:string, recurring:bool}>, hasMore:bool} start in ISO-8601, for the owner only
+	 * @return array{items: list<array{uid:string, objectUri:string, title:string, start:string, recurring:bool}>, hasMore:bool} start in ISO-8601 and objectUri for the owner only; calendarUri+objectUri+uid+query build the exact PersonalEventSelection (EX-2b)
 	 * @throws InvalidArgumentException for a collection the session cannot read, answered like a missing one
 	 * @throws \Throwable when Calendar cannot be read
 	 */

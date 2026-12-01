@@ -33,7 +33,7 @@ final class MailTestModule {
 			public function contents(string $userId, array $snapshots, int $limit): array { throw new \LogicException('Configure the Files fixture before reading files'); }
 		};
 		$draftFiles = new \OCA\Mcp\Modules\Mail\Attaching\MailDraftFiles($grants, $source,
-			new Integration\MailLocalAttachmentCopies($services), new \OCA\Mcp\Modules\Mail\Writing\MailSaveBudget($stub(\OCP\IConfig::class)));
+			new Integration\MailLocalAttachmentCopies($services), new \OCA\Mcp\Modules\Mail\Writing\MailSaveBudget($stub(\OCP\IConfig::class)), $apps);
 		$draftPlan = new Creation\MailDraftPlan($states, $grants, $draftFiles);
 		$draftHtml = new Creation\MailDraftHtml(new Integration\MailDraftHtmlEngine());
 		$sendAccount = new Sending\MailSendAccount($accounts, $messages);

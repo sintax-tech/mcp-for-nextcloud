@@ -55,4 +55,30 @@ final class MailLocalAttachmentCopiesTest extends TestCase {
 		$bytes = 'bad'; self::assertFalse($copies->verify('alice', 17, $metadata, 'one'));
 		$copies->remove('alice', 17); self::assertSame([['alice', 17]], $removed);
 	}
+	/** @return iterable<string,array{object}> Unknown native signatures are never called speculatively. */
+	public static function unsupportedShapes(): iterable {
+		yield 'five parameters' => [new class {
+			public bool $called = false;
+			public function addFileFromString(string $userId, string $name, string $mime, string $fileContents, ?string $contentId): object {
+				$this->called = true; throw new \LogicException('Must not call');
+			}
+		}];
+		yield 'reordered parameter names' => [new class {
+			public bool $called = false;
+			public function addFileFromString(string $name, string $userId, string $mime, string $fileContents): object {
+				$this->called = true; throw new \LogicException('Must not call');
+			}
+		}];
+	}
+	/** @return void Fail closed before invoking a changed public native API. */
+	#[DataProvider('unsupportedShapes')]
+	public function testUnsupportedSignaturesAreNeverCalled(object $native): void {
+		$services = $this->createStub(MailServices::class);
+		$services->method('attachmentService')->willReturn($native);
+		$this->expectException(\RuntimeException::class);
+		$this->expectExceptionMessage('Unsupported native attachment copy signature');
+		try { (new MailLocalAttachmentCopies($services))->create('alice', ['name' => 'proof.pdf', 'mime' => 'application/pdf'], 'one'); }
+		finally { self::assertFalse($native->called); }
+	}
+
 }

@@ -22,6 +22,7 @@ final class MailDraftFilesFixture {
 			public function inspect(string $userId, array $paths): array { throw new \LogicException('Files must not be read'); }
 			public function contents(string $userId, array $snapshots, int $limit): array { throw new \LogicException('Files must not be read'); }
 		};
-		return new MailDraftFiles($grants, $source, new MailLocalAttachmentCopies($services), new MailSaveBudget((new InMemoryConfig())->mock($test)));
+		return new MailDraftFiles($grants, $source, new MailLocalAttachmentCopies($services), new MailSaveBudget((new InMemoryConfig())->mock($test)),
+			\Closure::bind(static fn () => TestCase::createStub(\OCP\App\IAppManager::class), null, TestCase::class)());
 	}
 }

@@ -74,6 +74,7 @@ final class MailDraftFileCopiesTest extends TestCase {
 	private function work(AttachmentFiles $source, MailAttachmentCopies $copies, bool $allowed = true): MailDraftFiles {
 		$grants = $this->createMock(GrantPolicy::class);
 		$grants->method('granted')->willReturn($allowed);
-		return new MailDraftFiles($grants, $source, $copies, new MailSaveBudget((new InMemoryConfig())->mock($this)));
+		$apps = $this->createStub(\OCP\App\IAppManager::class); $apps->method('getAppVersion')->willReturn('5.12.5');
+		return new MailDraftFiles($grants, $source, $copies, new MailSaveBudget((new InMemoryConfig())->mock($this)), $apps);
 	}
 }

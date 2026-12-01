@@ -44,6 +44,19 @@ use OCA\Mcp\Modules\Talk\Integration\UnreadRoomView;
 use OCA\Mcp\Modules\Talk\Locating\UserConversationResolver;
 use OCA\Mcp\Modules\Talk\Locating\UserFileResolver;
 use OCA\Mcp\Modules\Talk\Writing\WritePreview;
+use OCA\Mcp\Access\Guests\GuestRestrictions;
+use OCA\Mcp\Modules\Talk\Initializing\FileRoomInitializer;
+use OCA\Mcp\Modules\Talk\Initializing\FileRoomPrecondition;
+use OCA\Mcp\Modules\Talk\Initializing\InitializeFileConversationHandler;
+use OCA\Mcp\Modules\Talk\Initializing\InitializeFileConversationPreview;
+use OCA\Mcp\Modules\Talk\Integration\TalkFileRooms;
+use OCA\Mcp\Modules\Talk\Locating\FileAdmission;
+use OCA\Mcp\Modules\Talk\Locating\FileAliases;
+use OCA\Mcp\Modules\Talk\Tools\InitializeFileConversation;
+use OCA\Mcp\Platform\FileAccess\ActorRoot;
+use OCP\IAppConfig;
+use OCP\IUser;
+use OCP\IUserSession;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IURLGenerator;
@@ -97,7 +110,33 @@ final class TalkWritesWiring {
 	public function module(): TalkModule {
 		$parts = $this->parts();
 		return \OCA\Mcp\Tests\Unit\Tools\Talk\TalkTestModule::build($parts['talk'], new ConversationReader($parts['talk'], $parts['resolver'], $parts['names'], $parts['references'], new UnreadCounter($this->users), new UnreadRoomView($this->users, 1), \OCA\Mcp\Tests\Unit\Modules\Talk\FileRoomReferences::inactive($this->test)), $parts['resolver'], $parts['writer'], $parts['sharer'],
-			$parts['preview'], $parts['userConversations'], $parts['groups'], $parts['linker'], $parts['logger']);
+			$parts['preview'], $parts['userConversations'], $parts['groups'], $parts['linker'], $parts['logger'],
+			[InitializeFileConversation::class => $this->fileRooms($parts['talk'], $parts['logger'])]);
+	}
+
+	/**
+	 * talk_initialize_file_conversation over the real Files gate of the fake tree and the native file room doubles.
+	 *
+	 * @param TalkServices $talk Talk of the request
+	 * @param LoggerInterface $logger module log
+	 * @return InitializeFileConversation the tool, built as the container autowires it
+	 */
+	private function fileRooms(TalkServices $talk, LoggerInterface $logger): InitializeFileConversation {
+		$alice = $this->mock(IUser::class);
+		$alice->method('getUID')->willReturn('alice');
+		$session = $this->mock(IUserSession::class);
+		$session->method('getUser')->willReturn($alice);
+		$guests = $this->mock(GuestRestrictions::class);
+		$guests->method('allowsApp')->willReturn(true);
+		$switch = $this->mock(IAppConfig::class);
+		$switch->method('getValueBool')->willReturn(true);
+		$rooms = new TalkFileRooms($talk, $switch);
+		$precondition = new FileRoomPrecondition(new FileAdmission($this->gate->policy(), $guests, $this->files->access()),
+			new FileAliases(new ActorRoot($this->files->root(), $session), $this->files->access()), $rooms);
+		$arguments = new TalkArguments();
+		$errors = new TalkErrors($logger);
+		return new InitializeFileConversation(new InitializeFileConversationHandler($arguments, new FileRoomInitializer($precondition, $rooms), $errors),
+			new InitializeFileConversationPreview($arguments, $precondition, $errors));
 	}
 
 	/**
@@ -129,6 +168,8 @@ final class TalkWritesWiring {
 		$services = $this->chat->services();
 		$services['OCA\\Talk\\Service\\RoomService'] = $this->creation;
 		$services['OCA\\Talk\\Service\\ParticipantService'] = $this->creation;
+		$services['OCA\\Talk\\Files\\Util'] = new TalkFakeFilesUtil($this->files->tree);
+		$services['OCA\\Talk\\Config'] = new TalkFakeConfig();
 		$container = $this->mock(ContainerInterface::class);
 		$container->method('get')->willReturnCallback(static fn (string $id): object => $services[$id]
 			?? throw new \RuntimeException('Unexpected service ' . $id));

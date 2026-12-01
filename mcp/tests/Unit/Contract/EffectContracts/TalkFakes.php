@@ -39,6 +39,8 @@ final class TalkChat {
 			'OCA\\Talk\\Chat\\ChatManager' => TalkFakeChatManager::class,
 			'OCA\\Talk\\Service\\ParticipantService' => TalkFakeParticipantService::class,
 			'OCA\\Talk\\Service\\RoomService' => TalkFakeRoomService::class,
+			'OCA\\Talk\\Files\\Util' => TalkFakeFilesUtil::class, 'OCA\\Talk\\Config' => TalkFakeConfig::class,
+			'OCA\\Talk\\Exceptions\\RoomNotFoundException' => TalkFakeRoomNotFound::class,
 		] as $talk => $fake) {
 			if (!class_exists($talk)) {
 				class_alias($fake, $talk);
@@ -78,17 +80,21 @@ final class TalkFakeWebinary {
 	public const LOBBY_NONE = 0;
 }
 
-/** A group room alice can write to, with the constants of `OCA\Talk\Room`. */
+/** A group room alice can write to, or the room of a file, with the constants of `OCA\Talk\Room`. */
 final class TalkFakeRoom {
 	public const READ_ONLY = 1;
 	public const TYPE_GROUP = 2;
+	public const TYPE_PUBLIC = 3;
 	public const TYPE_CHANGELOG = 4;
+	public const OBJECT_TYPE_FILE = 'file';
 
 	/**
 	 * @param string $token room token
 	 * @param string $name display name
+	 * @param string $objectType object the room is bound to, empty for an ordinary group
+	 * @param string $objectId id of that object
 	 */
-	public function __construct(private string $token, private string $name) {
+	public function __construct(private string $token, private string $name, private string $objectType = '', private string $objectId = '') {
 	}
 
 	/** @return string room token */
@@ -126,7 +132,12 @@ final class TalkFakeRoom {
 
 	/** @return string object type, empty for an ordinary group */
 	public function getObjectType(): string {
-		return '';
+		return $this->objectType;
+	}
+
+	/** @return string object id, empty for an ordinary group */
+	public function getObjectId(): string {
+		return $this->objectId;
 	}
 }
 
@@ -163,6 +174,21 @@ final class TalkFakeManager {
 	 */
 	public function getRoomForUserByToken(string $token, string $userId): TalkFakeRoom {
 		return $this->chat->rooms[$token] ?? throw new \RuntimeException('room not found');
+	}
+
+	/**
+	 * @param string $objectType object type
+	 * @param string $objectId object id
+	 * @return TalkFakeRoom the first room bound to the object
+	 * @throws TalkFakeRoomNotFound when no room is
+	 */
+	public function getRoomByObject(string $objectType, string $objectId): TalkFakeRoom {
+		foreach ($this->chat->rooms as $room) {
+			if ($room->getObjectType() === $objectType && $room->getObjectId() === $objectId) {
+				return $room;
+			}
+		}
+		throw new TalkFakeRoomNotFound();
 	}
 }
 
@@ -228,3 +254,5 @@ final class TalkFakeChatManager {
 			'message' => $message, 'at' => $creation->format(\DATE_ATOM), 'replyTo' => $replyTo === null ? null : (int)$replyTo->getId()]);
 	}
 }
+
+require_once __DIR__ . '/TalkFileRoomFakes.php';

@@ -935,7 +935,8 @@
                                         "reply": false,
                                         "attach": false,
                                         "quote": false,
-                                        "create": false
+                                        "create": false,
+                                        "file.initialize": false
                                     },
                                     "logs": {
                                         "read": false
@@ -1206,6 +1207,10 @@
                                                 "groupIds": []
                                             },
                                             "create": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "file.initialize": {
                                                 "source": "default",
                                                 "groupIds": []
                                             }
@@ -1513,7 +1518,8 @@
                                         "reply": false,
                                         "attach": false,
                                         "quote": false,
-                                        "create": false
+                                        "create": false,
+                                        "file.initialize": false
                                     },
                                     "logs": {
                                         "read": false
@@ -1784,6 +1790,10 @@
                                                 "groupIds": []
                                             },
                                             "create": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "file.initialize": {
                                                 "source": "default",
                                                 "groupIds": []
                                             }
@@ -2418,7 +2428,8 @@
                                         "reply": false,
                                         "attach": false,
                                         "quote": false,
-                                        "create": false
+                                        "create": false,
+                                        "file.initialize": false
                                     },
                                     "logs": {
                                         "read": false
@@ -2689,6 +2700,10 @@
                                                 "groupIds": []
                                             },
                                             "create": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "file.initialize": {
                                                 "source": "default",
                                                 "groupIds": []
                                             }
@@ -2996,7 +3011,8 @@
                                         "reply": false,
                                         "attach": false,
                                         "quote": false,
-                                        "create": false
+                                        "create": false,
+                                        "file.initialize": false
                                     },
                                     "logs": {
                                         "read": false
@@ -3267,6 +3283,10 @@
                                                 "groupIds": []
                                             },
                                             "create": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "file.initialize": {
                                                 "source": "default",
                                                 "groupIds": []
                                             }

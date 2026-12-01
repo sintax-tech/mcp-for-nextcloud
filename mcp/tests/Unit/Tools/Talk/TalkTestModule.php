@@ -22,6 +22,8 @@ final class TalkTestModule {
 	 * @param GroupCreator $groups original test collaborator, preserved without substitution
 	 * @param ReferenceLinker $references original test collaborator, preserved without substitution
 	 * @param LoggerInterface $logger original test collaborator, preserved without substitution
+	 * @param array<class-string, \OCA\Mcp\Mcp\Tools\Tool> $extraTools tools a test builds over its own doubles, such as
+	 *     talk_initialize_file_conversation in the effect contract
 	 * @return TalkModule module composed from the original test collaborators
 	 */
 	public static function build(
@@ -35,6 +37,7 @@ final class TalkTestModule {
 		GroupCreator $groups,
 		ReferenceLinker $references,
 		LoggerInterface $logger,
+		array $extraTools = [],
 	): TalkModule {
 		$arguments = new TalkArguments();
 		$errors = new TalkErrors($logger);
@@ -52,7 +55,7 @@ final class TalkTestModule {
 			\OCA\Mcp\Modules\Talk\Tools\CreateGroup::class => new \OCA\Mcp\Modules\Talk\Tools\CreateGroup(new \OCA\Mcp\Modules\Talk\Groups\CreateGroupHandler($arguments, $groups, $errors), new \OCA\Mcp\Modules\Talk\Groups\CreateGroupPreview($arguments, $userConversations, $preview, $errors)),
 			\OCA\Mcp\Modules\Talk\Tools\ListUnread::class => new \OCA\Mcp\Modules\Talk\Tools\ListUnread(new \OCA\Mcp\Modules\Talk\Reading\ListUnreadHandler(self::unread($talkServices), $errors)),
 			\OCA\Mcp\Modules\Talk\Tools\ReadUnread::class => new \OCA\Mcp\Modules\Talk\Tools\ReadUnread(new \OCA\Mcp\Modules\Talk\Reading\ReadUnreadHandler(self::unreadMessages($talkServices, $resolver, $reader), $arguments, $errors)),
-		];
+		] + $extraTools;
 		return new TalkModule(new class($tools) implements \Psr\Container\ContainerInterface {
 			/** @param array<class-string, \OCA\Mcp\Mcp\Tools\Tool> $tools prebuilt real tools with original test collaborators */
 			public function __construct(private array $tools) {

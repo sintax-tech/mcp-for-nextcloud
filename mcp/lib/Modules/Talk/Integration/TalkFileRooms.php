@@ -12,10 +12,10 @@ use OCP\IAppConfig;
 use Throwable;
 
 /**
- * Talk's own pieces of the conversation of a file, read the way its Files route reads them (FilesIntegrationController
- * ::getRoomByFileId in Talk 24.0.6 and 25.0.6, TALK-FILE-ROOMS.md): the conversations_files switch, the file checks of
- * Files\Util, the password rule of public rooms, the lookup by object and the creation through RoomService. The route
- * itself is never called, because it creates the room on a read.
+ * Talk's own pieces of the conversation of a file, read the way its Files route reads them in Talk 24.0.6 and 25.0.6
+ * (tests/Unit/Contract/TALK-FILE-ROOMS.md): the conversations_files switch, the file checks of Files\Util, the password
+ * rule of public rooms, the lookup by object and the creation through RoomService. The route itself is never called,
+ * because it creates the room on a read.
  */
 final class TalkFileRooms {
 	/** The switch Talk's admin settings write (default on): '1'/'0' in Talk 24.0.6, a lexicon boolean in 25.0.6. */

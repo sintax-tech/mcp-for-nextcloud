@@ -37,13 +37,28 @@ final class TalkCreationNative {
 	/**
 	 * @param int $type room type
 	 * @param string $name room name
-	 * @param IUser $owner creator
+	 * @param IUser|null $owner creator; the room of a file has none
+	 * @param string $objectType object the room is bound to, empty for a group
+	 * @param string $objectId id of that object
 	 * @return TalkFakeRoom room
 	 */
-	public function createConversation(int $type, string $name, IUser $owner): TalkFakeRoom {
+	public function createConversation(int $type, string $name, ?IUser $owner, string $objectType = '', string $objectId = ''): TalkFakeRoom {
+		if ($objectType !== '') {
+			$token = 'fileroom' . count($this->created);
+			$this->created[] = ['kind' => $type, 'name' => $name, 'owner' => $owner?->getUID(), 'object' => $objectType . ':' . $objectId, 'token' => $token];
+			return $this->chat->rooms[$token] = new TalkFakeRoom($token, $name, $objectType, $objectId);
+		}
 		$token = 'group00' . count($this->created);
-		$this->created[] = ['kind' => $type, 'name' => $name, 'owner' => $owner->getUID(), 'token' => $token];
+		$this->created[] = ['kind' => $type, 'name' => $name, 'owner' => $owner?->getUID(), 'token' => $token];
 		return $this->chat->rooms[$token] = new TalkFakeRoom($token, $name);
+	}
+
+	/**
+	 * @param string $objectName name of the object
+	 * @return string the name Talk 24.0.6/25.0.6 gives the room of that object
+	 */
+	public function prepareConversationName(string $objectName): string {
+		return rtrim(mb_substr(ltrim($objectName), 0, 64));
 	}
 
 	/**

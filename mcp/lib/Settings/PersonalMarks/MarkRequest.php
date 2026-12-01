@@ -147,8 +147,9 @@ final class MarkRequest {
 			catch (\ValueError) { throw new InvalidArgumentException('Invalid request'); }
 			$errors = DateTimeImmutable::getLastErrors();
 			$output = $format === '!Y-m-d' ? 'Y-m-d' : DATE_ATOM;
+			$canonical = $format === DATE_ATOM && str_ends_with($text, 'Z') ? substr($text, 0, -1) . '+00:00' : $text;
 			if ($value !== false && ($errors === false || ($errors['warning_count'] === 0 && $errors['error_count'] === 0))
-				&& $value->format($output) === $text) {
+				&& $value->format($output) === $canonical) {
 				return $value;
 			}
 		}

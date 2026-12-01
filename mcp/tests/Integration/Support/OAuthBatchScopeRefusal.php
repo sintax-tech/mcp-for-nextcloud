@@ -39,6 +39,7 @@ final class OAuthBatchScopeRefusal {
 			Assert::assertCount(count($arguments['moves']), $plan['denied']);
 			foreach ($plan['denied'] as $denied) { Assert::assertSame('Resource not found in Nextcloud.', $denied['reason']); }
 			Assert::assertSame(self::withoutSubmittedPaths($missing->structured(), $absent), self::withoutSubmittedPaths($plan, $arguments));
+			Assert::assertSame(self::envelope($missing, $absent), self::envelope($blocked, $arguments), 'The whole public envelope differs only by caller-submitted paths');
 			Assert::assertSame($before, $snapshot());
 			$blocked = $client->tool('files_move_batch', $arguments + ['confirm' => true]);
 			$missing = $client->tool('files_move_batch', $absent + ['confirm' => true]);
@@ -116,5 +117,25 @@ final class OAuthBatchScopeRefusal {
 			return $data;
 		};
 		return $strip($plan);
+	}
+
+	/** @param ToolReply $reply Complete preview response. @param array<string,mixed> $arguments Its submitted paths. @return string Preserve every envelope field and refusal layer, normalizing only exact path fields and their bold caller echoes in the rendered plan. */
+	private static function envelope(ToolReply $reply, array $arguments): string {
+		$paths = $arguments['mkdirs'] ?? [];
+		foreach ($arguments['moves'] as $move) { $paths[] = $move['from']; $paths[] = $move['to']; }
+		$normalize = static function (array $data) use (&$normalize, $paths): array {
+			foreach ($data as $key => $value) {
+				if (is_array($value)) { $data[$key] = $normalize($value); }
+				elseif (is_string($value)) {
+					if (in_array($key, ['from', 'to', 'path'], true) && in_array($value, $paths, true)) { $data[$key] = '<submitted path>'; }
+					elseif ($key === 'text') {
+						foreach ($paths as $path) { $value = str_replace('**' . $path . '**', '**<submitted path>**', $value); }
+						$data[$key] = $value;
+					}
+				}
+			}
+			return $data;
+		};
+		return (new ToolReply($reply->status, $normalize($reply->body), ''))->fingerprint();
 	}
 }

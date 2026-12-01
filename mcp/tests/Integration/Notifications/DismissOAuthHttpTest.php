@@ -10,6 +10,7 @@ use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Tests\Integration\OAuth\OAuthAccountTestCase;
 use OCA\Mcp\Tests\Integration\Support\OAuthConsentSession;
 use OCA\Mcp\Tests\Integration\Support\OAuthWriteLifecycle;
+use OCA\Mcp\Tests\Integration\Support\ToolReply;
 use OCA\Notifications\Handler;
 use OCP\App\IAppManager;
 use OCP\IDBConnection;
@@ -53,8 +54,13 @@ final class DismissOAuthHttpTest extends OAuthAccountTestCase {
 			self::assertSame($beforeOther, $this->inbox($this->other->getUID()));
 			Server::get(GrantPolicy::class)->setGrant($this->uid, 'notifications', 'dismiss', true);
 			$before = [$this->inbox($this->uid), $this->inbox($this->other->getUID())];
-			$foreignReceipt = $client->tool('notifications_dismiss', ['id' => $foreign, 'confirm' => true])->json();
-			$missingReceipt = $client->tool('notifications_dismiss', ['id' => 2147483000, 'confirm' => true])->json();
+			$foreignReply = $client->tool('notifications_dismiss', ['id' => $foreign, 'confirm' => true]);
+			$missingReply = $client->tool('notifications_dismiss', ['id' => 2147483000, 'confirm' => true]);
+			self::assertTrue($foreignReply->ok(), 'An inaccessible notification has the published successful absent receipt');
+			self::assertTrue($missingReply->ok());
+			self::assertSame(self::absentEnvelope($missingReply, 2147483000), self::absentEnvelope($foreignReply, $foreign));
+			$foreignReceipt = $foreignReply->json();
+			$missingReceipt = $missingReply->json();
 			self::assertIsArray($foreignReceipt);
 			self::assertIsArray($missingReceipt);
 			unset($foreignReceipt['id'], $missingReceipt['id']);
@@ -67,6 +73,23 @@ final class DismissOAuthHttpTest extends OAuthAccountTestCase {
 		} finally {
 			$session->close($failure);
 		}
+	}
+
+	/** @param ToolReply $reply Successful absent receipt. @param int $submitted Caller-known id that the receipt echoes. @return string Full envelope retaining error/result shape, metadata and every field other than the echoed submitted id value. */
+	private static function absentEnvelope(ToolReply $reply, int $submitted): string {
+		$body = $reply->body;
+		foreach ($body['result']['content'] ?? [] as $i => $block) {
+			if (($block['type'] ?? null) !== 'text') { continue; }
+			$receipt = json_decode($block['text'], true, flags: JSON_THROW_ON_ERROR);
+			self::assertSame($submitted, $receipt['id']);
+			$receipt['id'] = '<submitted id>';
+			$body['result']['content'][$i]['text'] = json_encode($receipt, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+		}
+		if (isset($body['result']['structuredContent']['id'])) {
+			self::assertSame($submitted, $body['result']['structuredContent']['id']);
+			$body['result']['structuredContent']['id'] = '<submitted id>';
+		}
+		return (new ToolReply($reply->status, $body, ''))->fingerprint();
 	}
 
 	/** @param string $uid Fixture owner. @return int Native synthetic notification id. */

@@ -8,7 +8,6 @@ declare(strict_types=1);
 namespace OCA\Mcp\Modules\Calendar\Integration;
 
 use Closure;
-use DateTimeZone;
 use InvalidArgumentException;
 use OCA\Mcp\Access\Excluding\Events\{PersonalEventPointer, PersonalEventSelection, PersonalEventSnapshot, PersonalEventSource};
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
@@ -22,7 +21,7 @@ use Sabre\DAV\Server;
 use Sabre\DAVACL\IACL;
 use Sabre\HTTP\{Request, Response};
 use Sabre\VObject\Component\VCalendar;
-use Sabre\VObject\{Reader, TimeZoneUtil};
+use Sabre\VObject\Reader;
 use Throwable;
 
 /** Original actor-readable ICS through a fresh native GET; neither MCP filters nor a direct SQL/content backend. */
@@ -94,14 +93,7 @@ final class NativePersonalEventSource implements PersonalEventSource {
 			$ownerId = str_starts_with($owner, self::PRINCIPALS) ? substr($owner, strlen(self::PRINCIPALS)) : $owner;
 			IdentityKey::user($ownerId);
 			$properties = $node->getProperties([self::TIMEZONE]);
-			$timezone = new DateTimeZone('UTC');
-			if (array_key_exists(self::TIMEZONE, $properties) && $properties[self::TIMEZONE] !== null) {
-				if (!is_string($properties[self::TIMEZONE]) || $properties[self::TIMEZONE] === '') { throw new PolicyUnavailable(); }
-				$zoneCalendar = Reader::read($properties[self::TIMEZONE]);
-				if (!$zoneCalendar instanceof VCalendar || count($zoneCalendar->select('VTIMEZONE')) !== 1) { throw new PolicyUnavailable(); }
-				$tzid = (string)$zoneCalendar->VTIMEZONE->TZID;
-				$timezone = TimeZoneUtil::getTimeZone($tzid, $zoneCalendar, true);
-			}
+			$timezone = CalendarNativeTimezone::fromProperty($properties[self::TIMEZONE] ?? null);
 			return new PersonalEventSnapshot($ownerId, $calendar, $timezone);
 		} catch (Throwable) { throw new PolicyUnavailable('Native event selection unavailable'); }
 	}

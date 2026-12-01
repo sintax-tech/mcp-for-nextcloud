@@ -7,6 +7,8 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Platform\Dav;
 
+use DateTimeZone;
+
 /**
  * A calendar as seen by one user: backend identity, owner and effective write access.
  */
@@ -22,6 +24,7 @@ final class Calendar {
 	 * @param bool $subscription whether this is untrusted third-party cached content
 	 * @param string|null $source source URL visible to the subscription owner
 	 * @param int|null $lastUpdated last known successful feed refresh, null when unavailable
+	 * @param DateTimeZone $timezone Native floating timezone; internal metadata omitted from the published toArray shape.
 	 */
 	public function __construct(
 		public readonly int $id,
@@ -34,6 +37,7 @@ final class Calendar {
 		public readonly bool $subscription = false,
 		public readonly ?string $source = null,
 		public readonly ?int $lastUpdated = null,
+		public readonly DateTimeZone $timezone = new DateTimeZone('UTC'),
 	) {}
 
 	/**

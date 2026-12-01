@@ -31,7 +31,7 @@ try {
 		$out = ['token' => $room->getToken()];
 	} elseif ($action === 'cleanup') {
 		$failure = null;
-		
+
 		$owned = static fn (array $room): bool => str_starts_with($room['name'], 'Q3 ' . $uid . ' ')
 			|| ((int)$room['type'] === Room::TYPE_ONE_TO_ONE && $uid === $in['owners'][0]);
 		foreach (array_filter(OAuthTalkFixture::ownedRooms($in['owners']), $owned) as $room) {

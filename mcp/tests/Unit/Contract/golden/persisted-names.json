@@ -47,6 +47,7 @@
             "OCA\\Mcp\\Platform\\Dav\\MetadataServer",
             "OCA\\Mcp\\Platform\\Meetings\\MeetingFileRead",
             "OCA\\Mcp\\Mcp\\Resources\\NoteResource",
+            "OCA\\Mcp\\Modules\\Calendar\\AvailabilitySource",
             "OCA\\Mcp\\Modules\\Calendar\\Integration\\CalendarAvailability",
             "OCA\\Mcp\\Access\\ResourceScope\\NativeCalendars",
             "OCA\\Mcp\\Modules\\Calendar\\Selftest\\CalendarSelftestReader",

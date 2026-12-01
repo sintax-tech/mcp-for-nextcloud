@@ -19,6 +19,9 @@
 		const request = context.api
 		const openUser = context.openUser
 		const save = context.saveModule
+		const userEmptyText = context.emptyText
+		context.emptyText = (module) => context.groupId === null ? userEmptyText(module)
+			: t('mcp', 'Nothing selected: this group restriction denies resources of this module to every member.')
 		context.scopePath = (module, suffix = '') => context.groupId === null ? userPath(module, suffix)
 			: '/api/group-scope/' + module + suffix
 		context.api = (method, path, query, body) => {

@@ -140,7 +140,7 @@
 		 * @return {boolean}
 		 */
 		function mayReplace() {
-			return !context.hasDraft() || window.confirm(t('mcp', 'Open another person? The changes that are not saved for {user} are lost.', { user: context.uid }, undefined, { escape: false }))
+			return !context.hasDraft() || window.confirm(context.groupId ? t('mcp', 'Open another resource scope? The changes that are not saved are lost.') : t('mcp', 'Open another person? The changes that are not saved for {user} are lost.', { user: context.uid }, undefined, { escape: false }))
 		}
 
 		/**

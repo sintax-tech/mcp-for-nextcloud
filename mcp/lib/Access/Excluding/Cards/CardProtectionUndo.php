@@ -10,8 +10,8 @@ namespace OCA\Mcp\Access\Excluding\Cards;
 interface CardProtectionUndo {
 	/** @param string $actorId Enabled owner. @param string $receiptId Own live personal receipt.
 	 * @return array{revision:string,receiptId:?string,changed:bool} No new undo receipt; CAS against the receipt revision.
-	 * @throws \InvalidArgumentException Generic missing/foreign/admin/expired/reused refusal.
-	 * @throws \OCA\Mcp\Access\Policy\PolicyUnavailable Indeterminate storage. @throws \OCA\Mcp\Access\Policy\PolicyConflict A moved revision.
+	 * @throws \InvalidArgumentException Identical missing/foreign/admin/expired/reused/moved-revision refusal.
+	 * @throws \OCA\Mcp\Access\Policy\PolicyUnavailable Indeterminate storage.
 	 */
 	public function personal(string $actorId, string $receiptId): array;
 

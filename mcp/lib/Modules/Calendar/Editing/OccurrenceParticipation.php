@@ -45,7 +45,7 @@ final class OccurrenceParticipation {
 		foreach ($selected->event->select('ATTENDEE') as $attendee) {
 			if (strtolower((string)$attendee) === $actor) { $matches[] = $attendee; }
 		}
-		if ($organizer === null || !str_starts_with(strtolower((string)$organizer), 'mailto:') || count($matches) !== 1) {
+		if ($organizer === null || !str_starts_with(strtolower((string)$organizer), 'mailto:') || strtolower((string)$organizer) === $actor || count($matches) !== 1) {
 			throw CalendarException::blocked(OccurrenceMessages::notAttendee());
 		}
 		return $matches[0];

@@ -163,10 +163,8 @@ final class CollisionCheck {
 		if ((string)$event->UID !== (string)$excluded->UID) { return false; }
 		$left = $event->{'RECURRENCE-ID'} ?? $event->DTSTART;
 		$right = $excluded->{'RECURRENCE-ID'} ?? $excluded->DTSTART;
-		if (!$left instanceof DateTimeProperty || !$right instanceof DateTimeProperty || $left->hasTime() !== $right->hasTime()) { return false; }
-		$zone = new DateTimeZone('UTC');
-		return $left->hasTime() ? $left->getDateTime($zone)->getTimestamp() === $right->getDateTime($zone)->getTimestamp()
-			: $left->getDateTime($zone)->format('Y-m-d') === $right->getDateTime($zone)->format('Y-m-d');
+		return $left instanceof DateTimeProperty && $right instanceof DateTimeProperty
+			&& \OCA\Mcp\Modules\Calendar\Locating\OccurrenceId::sameIdentity($left, $right);
 	}
 
 	/**

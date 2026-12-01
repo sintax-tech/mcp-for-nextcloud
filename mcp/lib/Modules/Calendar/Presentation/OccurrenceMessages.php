@@ -31,6 +31,11 @@ final class OccurrenceMessages {
 		return Translator::t('calendar_update_event with recurrenceId changes only that original occurrence and needs calendar.edit, calendar.recurrence and calendar.occurrence.edit. Other series components remain unchanged. Occurrence fields may be changed only by the organizer or when the series has no attendees. participationStatus changes only the actor\'s own existing attendee answer, must be used with recurrenceId and cannot be combined with other changes. send_invitations controls native REQUEST or REPLY scheduling; email delivery is not verified.');
 	}
 
+	/** @return string Missing identity is distinct from a malformed date supplied by the caller. */
+	public static function missingSelector(): string {
+		return Translator::t('participationStatus and occurrence edits need recurrenceId, the original start of the occurrence.');
+	}
+
 	/** @return string Refusal before changing either a component or its series. */
 	public static function seriesArguments(): string {
 		return Translator::t('The recurrence argument changes the whole series and cannot be combined with recurrenceId.');

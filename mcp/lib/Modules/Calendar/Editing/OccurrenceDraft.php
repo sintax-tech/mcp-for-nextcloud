@@ -46,7 +46,11 @@ final class OccurrenceDraft implements CalendarDraft {
 	 */
 	public function prepare(array $arguments, string $userId): PreparedCalendarWrite|array {
 		$this->policy->requireGrants($userId);
-		if (!isset($arguments['recurrenceId']) || !is_string($arguments['recurrenceId'])) {
+		if (!array_key_exists('recurrenceId', $arguments)) {
+			$message = \OCA\Mcp\Modules\Calendar\Presentation\OccurrenceMessages::missingSelector();
+			throw new CalendarArgumentException($message, 'recurrenceId', $message);
+		}
+		if (!is_string($arguments['recurrenceId'])) {
 			throw new CalendarArgumentException(CalendarMessages::invalidIsoDate('recurrenceId'), 'recurrenceId');
 		}
 		$calendar = $this->access->resolveWritable($userId, $arguments['calendar']);

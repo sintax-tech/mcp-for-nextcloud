@@ -36,9 +36,7 @@ final class OccurrenceIdentity {
 		$exception = false;
 		foreach ($overrides as $candidate) {
 			$rid = $candidate->{'RECURRENCE-ID'};
-			if (!$rid instanceof DateTime || $rid->hasTime() !== $id->hasTime()) { continue; }
-			$other = $rid->getDateTime(new DateTimeZone('UTC'));
-			if ($id->hasTime() ? $other->getTimestamp() === $date->getTimestamp() : $other->format('Y-m-d') === $value) {
+			if ($rid instanceof DateTime && \OCA\Mcp\Modules\Calendar\Locating\OccurrenceId::sameIdentity($id, $rid)) {
 				$exception = true;
 				break;
 			}

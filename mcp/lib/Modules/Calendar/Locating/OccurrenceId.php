@@ -70,10 +70,19 @@ final class OccurrenceId {
 	 * @return bool Same civil DATE or exact DATE-TIME instant; DATE never matches DATE-TIME.
 	 */
 	public function matches(DateProperty $property): bool {
-		if ($property->hasTime() !== $this->rid->hasTime()) { return false; }
-		$date = $property->getDateTime(new DateTimeZone('UTC'));
-		return $property->hasTime() ? $date->getTimestamp() === $this->date->getTimestamp()
-			: $date->format('Y-m-d') === $this->date->format('Y-m-d');
+		return self::sameIdentity($this->rid, $property);
+	}
+
+	/**
+	 * @param DateProperty $left Original DATE or DATE-TIME, in its own stored timezone representation.
+	 * @param DateProperty $right Candidate DTSTART or RECURRENCE-ID, possibly in an equivalent timezone.
+	 * @return bool Same civil day for DATE, or same instant for DATE-TIME; mixed value types never match.
+	 */
+	public static function sameIdentity(DateProperty $left, DateProperty $right): bool {
+		if ($left->hasTime() !== $right->hasTime()) { return false; }
+		$zone = new DateTimeZone('UTC');
+		$a = $left->getDateTime($zone); $b = $right->getDateTime($zone);
+		return $left->hasTime() ? $a->getTimestamp() === $b->getTimestamp() : $a->format('Y-m-d') === $b->format('Y-m-d');
 	}
 
 	/** @return DateProperty A fresh RID node; callers cannot mutate the identity by attaching or editing it. */

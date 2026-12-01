@@ -20,7 +20,7 @@ final class McpMailFilesDraftHttpTest extends ExclusionTestCase {
 	/** @return void Restore the new attachment permission and existing writes. */
 	protected function tearDown(): void {
 		if (getenv('MCP_IT_WITH_MAIL') === '1') {
-			foreach (['attach_files', 'draft', 'send', 'reply'] as $operation) { Server::get(GrantPolicy::class)->setGrant(self::ALICE, 'mail', $operation, false); }
+			foreach (['attach_files', 'draft', 'send', 'reply', 'messages'] as $operation) { Server::get(GrantPolicy::class)->setGrant(self::ALICE, 'mail', $operation, false); }
 		}
 		parent::tearDown();
 	}
@@ -28,6 +28,9 @@ final class McpMailFilesDraftHttpTest extends ExclusionTestCase {
 	public function testDraftCopiesExactFilesBytesWithoutSending(): void {
 		if (getenv('MCP_IT_WITH_MAIL') !== '1') { self::markTestSkipped('Existing disposable Mail cells only'); }
 		Server::get(IAppManager::class)->loadApp('mail');
+		$version = Server::get(IAppManager::class)->getAppVersion('mail');
+		self::assertSame('5.12.5', $version);
+		self::assertTrue(\OCA\Mcp\Modules\Mail\Attaching\MailDraftFileSupport::kept($version));
 		$policy = Server::get(GrantPolicy::class);
 		$policy->setGrant(self::ALICE, 'mail', 'draft', true);
 		$policy->setGrant(self::ALICE, 'files', 'read', true);
@@ -68,6 +71,13 @@ final class McpMailFilesDraftHttpTest extends ExclusionTestCase {
 				$policy->setGrant(self::ALICE, 'mail', 'send', true);
 				$refused = $client->tool('mail_send_message', $args);
 				self::assertTrue($refused->isError(), $refused->describe()); self::assertStringContainsString('draft', strtolower($refused->text()));
+				$policy->setGrant(self::ALICE, 'mail', 'reply', true);
+				$policy->setGrant(self::ALICE, 'mail', 'messages', true);
+				$source = $this->messageIds($this->mailbox($this->account(self::ALICE), 'INBOX'));
+				self::assertNotEmpty($source);
+				$reply = $client->tool('mail_reply_message', ['message_id' => $source[0], 'body' => 'Reply proof', 'attachments' => [$path]]);
+				self::assertTrue($reply->isError(), $reply->describe());
+				self::assertStringContainsString('draft', strtolower($reply->text()));
 				self::assertSame($after, $probe->state()); self::assertSame($smtp, $this->sinkSessions());
 			}
 		} finally { $probe->close(); }

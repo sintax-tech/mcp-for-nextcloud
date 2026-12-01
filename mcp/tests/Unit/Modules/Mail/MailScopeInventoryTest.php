@@ -9,6 +9,7 @@ namespace OCA\Mcp\Tests\Unit\Modules\Mail;
 
 use OCA\Mcp\Access\ResourceScope\{MailScopeResources, NativeMailAccounts, NativeResourceEnumerator};
 use OCA\Mcp\Modules\Mail as Mail;
+use OCA\Mcp\Modules\Notifications\Integration\{NotificationsGateway, NotificationsDismissal};
 use OCA\Mcp\Modules\Routines\MailTasks\MailCardPlans;
 use OCA\Mcp\Modules\Routines\Preparation\MailCandidates;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -82,9 +83,12 @@ final class MailScopeInventoryTest extends TestCase {
 		[Mail\Integration\MailLocalAttachmentCopies::class, 'create', Mail\Creation\CreateDraftHandler::class],
 		[Mail\Integration\MailLocalAttachmentCopies::class, 'verify', Mail\Creation\CreateDraftHandler::class],
 		[Mail\Integration\MailLocalAttachmentCopies::class, 'remove', Mail\Creation\CreateDraftHandler::class],
+		// SC-MA review: notifications are Mail consumers even though they live in the Notifications module.
+		[NotificationsGateway::class, 'latest', Mail\Integration\MailObjectAccounts::class],
+		[NotificationsDismissal::class, 'apply', Mail\Integration\MailObjectAccounts::class],
 	];
 
-	/** @return iterable<string,array{class-string,string,class-string}> the original 51 points plus nine attachment paths integrated by MA-56 */
+	/** @return iterable<string,array{class-string,string,class-string}> the original 51 points, nine MA-56 attachment paths and two notification entrypoints */
 	public static function points(): iterable {
 		foreach (self::POINTS as $i => [$class, $method, $guard]) { yield $i . ':' . $class . '::' . $method => [$class, $method, $guard]; }
 	}
@@ -107,7 +111,7 @@ final class MailScopeInventoryTest extends TestCase {
 			self::assertTrue($this->reachesBoundary($class, []), $class . ' bypasses all injectable Mail boundaries');
 		}
 		self::assertSame($expected, $actual);
-		self::assertCount(60, self::POINTS);
+		self::assertCount(62, self::POINTS);
 	}
 
 	/**

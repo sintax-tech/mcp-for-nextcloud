@@ -32,6 +32,7 @@ final class FlagMessageContext {
 	 *
 	 * @param MailServices $services resolver of the Mail classes
 	 * @param MailGateway $accounts read-only access to the accounts and folders of the Mail app
+	 * @param MailMessageGateway $messages injected message boundary, including the current operation's scope
 	 * @param UserTimezone $timezones time zone of each user, for the date in the plan
 	 * @param MailLinks $links direct links into the Mail app, for the message row
 	 * @param PlanState $states the instance's plan states
@@ -42,6 +43,7 @@ final class FlagMessageContext {
 	public function __construct(
 		private MailServices $services,
 		private MailGateway $accounts,
+		private MailMessageGateway $messages,
 		private UserTimezone $timezones,
 		private MailLinks $links,
 		private PlanState $states,
@@ -55,7 +57,7 @@ final class FlagMessageContext {
 	 * @return array{MailMessageLocator, MailFlagPlan, MailFlagStore, MailFlagEvent, MailServices} collaborators in the handler constructor order
 	 */
 	public function forUser(string $userId): array {
-		$locator = new MailMessageLocator($this->accounts, new MailMessageGateway($this->services));
+		$locator = new MailMessageLocator($this->accounts, $this->messages);
 		$plans = new MailFlagPlan($this->states, $this->grants, new MailMessageRows($this->timezones->forUser($userId), $this->links));
 		return [$locator, $plans, new MailFlagStore($this->services), new MailFlagEvent($this->events), $this->services];
 	}

@@ -11,6 +11,7 @@ use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Mcp\Tools\Discovery\ToolAccess;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Modules\Mail\Integration\MailGateway;
+use OCA\Mcp\Modules\Mail\Integration\MailMessageGateway;
 use OCA\Mcp\Modules\Mail\MailCardSourceSteps;
 use OCA\Mcp\Modules\Mail\Presentation\MailAttachmentMessages;
 use OCA\Mcp\Modules\Mail\Reading\MailMessageReading;
@@ -51,7 +52,7 @@ final class MailCardSourceStepsTest extends TestCase {
 		$users->method('get')->willReturn($this->createMock(IUser::class));
 		$config = $this->createStub(IConfig::class);
 		$config->method('getUserValue')->willReturn('UTC');
-		$reading = new MailMessageReading($this->mail, new MailGateway($this->mail), new UserTimezone($config), FakeMailLinks::create($this));
+		$reading = new MailMessageReading($this->mail, new MailGateway($this->mail), new MailMessageGateway($this->mail), new UserTimezone($config), FakeMailLinks::create($this));
 		$this->source = new MailCardSourceSteps(new ToolAccess($this->policy, $apps, $users, null, MailTestModule::capabilities($apps)), $reading);
 	}
 

@@ -8,6 +8,7 @@ namespace OCA\Mcp\Tests\Unit\Tools\Mail;
 
 use OCA\Mcp\Modules\Mail\Creation\{MailDraftHtml, MailDraftHtmlPurifier, MailDraftTools};
 use OCA\Mcp\Modules\Mail\Integration\MailGateway;
+use OCA\Mcp\Modules\Mail\Integration\MailMessageGateway;
 use OCA\Mcp\Modules\Mail\Presentation\MailDraftPlanRenderer;
 use OCA\Mcp\Tests\Unit\InMemoryConfig;
 use OCA\Mcp\Tests\Unit\OAuth\Storage\InMemoryOAuthStore;
@@ -35,7 +36,7 @@ final class MailDraftHtmlConfirmationTest extends TestCase {
 			public function purify(string $html): string { return $html; }
 		};
 		$this->states = new PlanState($config);
-		$this->tools = new MailDraftTools($this->app, new MailGateway($this->app), FakeMailLinks::create($this),
+		$this->tools = new MailDraftTools($this->app, new MailGateway($this->app), new MailMessageGateway($this->app), FakeMailLinks::create($this),
 			$this->states, $policy, $apps, MailDraftFilesFixture::make($this, $this->app, $policy), new MailDraftHtml($engine));
 	}
 

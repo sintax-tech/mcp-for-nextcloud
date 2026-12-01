@@ -39,6 +39,7 @@ final class MailDraftTools {
 	 *
 	 * @param MailServices $services resolver of the Mail classes
 	 * @param MailGateway $accounts read-only access to the accounts of the Mail app
+	 * @param MailMessageGateway $messages injected message boundary, including the current operation's scope
 	 * @param MailLinks $links direct links into the Mail app
 	 * @param PlanState $states the instance's plan states
 	 * @param GrantPolicy $grants who may read what, for the plan
@@ -50,6 +51,7 @@ final class MailDraftTools {
 	public function __construct(
 		private MailServices $services,
 		private MailGateway $accounts,
+		private MailMessageGateway $messages,
 		private MailLinks $links,
 		private PlanState $states,
 		private GrantPolicy $grants,
@@ -91,7 +93,7 @@ final class MailDraftTools {
 	 */
 	public function preview(string $name, array $arguments, string $userId): array {
 		if (!self::handles($name)) { throw new InvalidArgumentException('Unknown tool'); }
-		return (new CreateDraftPreview(new MailDraftAccount($this->accounts, new MailDraftFolder(new MailMessageGateway($this->services))), new MailDraftPlan($this->states, $this->grants, $this->files), $this->apps, ($this->html ?? new MailDraftHtml(new \OCA\Mcp\Modules\Mail\Integration\MailDraftHtmlEngine()))))->plan($arguments, $userId);
+		return (new CreateDraftPreview(new MailDraftAccount($this->accounts, new MailDraftFolder($this->messages)), new MailDraftPlan($this->states, $this->grants, $this->files), $this->apps, ($this->html ?? new MailDraftHtml(new \OCA\Mcp\Modules\Mail\Integration\MailDraftHtmlEngine()))))->plan($arguments, $userId);
 	}
 
 	/**
@@ -122,7 +124,7 @@ final class MailDraftTools {
 		if (!self::handles($name)) {
 			throw new InvalidArgumentException('Unknown tool');
 		}
-		return new CreateDraftHandler(new MailDraftAccount($this->accounts, new MailDraftFolder(new MailMessageGateway($this->services))),
+		return new CreateDraftHandler(new MailDraftAccount($this->accounts, new MailDraftFolder($this->messages)),
 			new MailDraftPlan($this->states, $this->grants, $this->files), new MailDraftStore($this->services), $this->links, $this->apps, ($this->html ?? new MailDraftHtml(new \OCA\Mcp\Modules\Mail\Integration\MailDraftHtmlEngine())), new \OCA\Mcp\Modules\Mail\Integration\MailAttachedDraftStore($this->services, $this->files, new \OCA\Mcp\Modules\Mail\Integration\MailDraftAttachmentReceipt($this->services)));
 	}
 }

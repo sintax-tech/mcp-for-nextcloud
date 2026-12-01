@@ -16,6 +16,7 @@ use OCA\Mcp\Mcp\Tools\Validation\ArgumentValidationException;
 use OCA\Mcp\Modules\Mail\Presentation\MailFlagMessages;
 use OCA\Mcp\Modules\Mail\Editing\MailFlagTools;
 use OCA\Mcp\Modules\Mail\Integration\MailGateway;
+use OCA\Mcp\Modules\Mail\Integration\MailMessageGateway;
 use OCA\Mcp\Modules\Mail\Presentation\MailMessages;
 use OCA\Mcp\Mcp\Confirmation\PlanChanged;
 use OCA\Mcp\Mcp\Confirmation\PlanState;
@@ -269,7 +270,7 @@ final class MailFlagToolsTest extends TestCase {
 		$events->method('dispatchTyped')->willReturnCallback(function (object $event): void {
 			$this->events[] = $event;
 		});
-		return new MailFlagTools($this->app, new MailGateway($this->app), new UserTimezone($config), FakeMailLinks::create($this),
+		return new MailFlagTools($this->app, new MailGateway($this->app), new MailMessageGateway($this->app), new UserTimezone($config), FakeMailLinks::create($this),
 			new PlanState($config), $this->policy, $events);
 	}
 }

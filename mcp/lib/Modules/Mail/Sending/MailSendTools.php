@@ -39,6 +39,7 @@ final class MailSendTools {
 	 *
 	 * @param MailServices $services resolver of the Mail classes
 	 * @param MailGateway $accounts read-only access to the accounts of the Mail app
+	 * @param MailMessageGateway $messages injected message boundary, including the current operation's scope
 	 * @param PlanState $states the instance's plan states
 	 * @param GrantPolicy $grants who may read what, for the plan
 	 * @param IAppManager $apps app manager, for the installed Mail version of the plan's Bcc note
@@ -47,6 +48,7 @@ final class MailSendTools {
 	public function __construct(
 		private MailServices $services,
 		private MailGateway $accounts,
+		private MailMessageGateway $messages,
 		private PlanState $states,
 		private GrantPolicy $grants,
 		private IAppManager $apps,
@@ -85,7 +87,7 @@ final class MailSendTools {
 	 */
 	public function preview(string $name, array $arguments, string $userId): array {
 		if (!self::handles($name)) { throw new InvalidArgumentException('Unknown tool'); }
-		return (new SendMessagePreview(new MailSendAccount($this->accounts, new MailMessageGateway($this->services)), new MailSendPlan($this->states, $this->grants, $this->apps)))->plan($arguments, $userId);
+		return (new SendMessagePreview(new MailSendAccount($this->accounts, $this->messages), new MailSendPlan($this->states, $this->grants, $this->apps)))->plan($arguments, $userId);
 	}
 
 	/**
@@ -117,7 +119,7 @@ final class MailSendTools {
 		if (!self::handles($name)) {
 			throw new InvalidArgumentException('Unknown tool');
 		}
-		return new SendMessageHandler(new MailSendAccount($this->accounts, new MailMessageGateway($this->services)),
+		return new SendMessageHandler(new MailSendAccount($this->accounts, $this->messages),
 			new MailSendPlan($this->states, $this->grants, $this->apps), new MailSendOutbox($this->services), $this->services);
 	}
 }

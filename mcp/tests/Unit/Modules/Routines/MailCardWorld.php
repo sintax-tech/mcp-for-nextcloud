@@ -95,7 +95,7 @@ abstract class MailCardWorld extends FilesToolsTestCase {
 		$config = $this->createStub(\OCP\IConfig::class);
 		$config->method('getUserValue')->willReturn('UTC');
 		$config->method('getSystemValueString')->willReturn('instance-secret');
-		$source = new MailCardSourceSteps($access, new MailMessageReading($this->mail, new MailGateway($this->mail), new UserTimezone($config), FakeMailLinks::create($this)));
+		$source = new MailCardSourceSteps($access, new MailMessageReading($this->mail, new MailGateway($this->mail), new MailMessageGateway($this->mail), new UserTimezone($config), FakeMailLinks::create($this)));
 		$save = $this->saveContext($apps);
 		$urls = $this->createMock(IURLGenerator::class);
 		$urls->method('linkToRouteAbsolute')->willReturnCallback(static fn (string $route, array $parameters): string => 'https://cloud.example/f/' . $parameters['fileid']);

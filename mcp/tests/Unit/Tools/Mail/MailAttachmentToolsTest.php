@@ -12,6 +12,7 @@ use OCA\Mcp\Modules\Mail\Integration\MailAttachmentReader;
 use OCA\Mcp\Modules\Mail\Reading\MailAttachmentTools;
 use OCA\Mcp\Modules\Mail\Reading\MailBodyPreflight;
 use OCA\Mcp\Modules\Mail\Integration\MailGateway;
+use OCA\Mcp\Modules\Mail\Integration\MailMessageGateway;
 use OCA\Mcp\Modules\Mail\Presentation\MailMessages;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCP\App\IAppManager;
@@ -241,6 +242,6 @@ final class MailAttachmentToolsTest extends TestCase {
 		$apps->method('getAppVersion')->willReturn('5.12.5');
 		$temp = $this->createStub(ITempManager::class);
 		$temp->method('getTemporaryFile')->willReturnCallback(static fn (): string => (string)tempnam(sys_get_temp_dir(), 'mcp-att'));
-		return new MailAttachmentTools($this->app, new MailGateway($this->app), $apps, $temp);
+		return new MailAttachmentTools($this->app, new MailGateway($this->app), new MailMessageGateway($this->app), $apps, $temp);
 	}
 }

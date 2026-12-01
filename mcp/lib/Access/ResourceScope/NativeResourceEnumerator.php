@@ -17,7 +17,8 @@ use Throwable;
 /**
  * The native resources of a target user that a resource scope may name (contracts B.4, B.6, F4), through the
  * enumeration source of each scope family (SC-0): Files folders from the user's own tree, calendars and task lists
- * from the native CalendarAccess, Deck boards from the Deck module's port (SC-DK). It ignores the user's MCP grants and any saved scope, so the admin page lists what
+	 * from the native CalendarAccess, Deck boards and own Mail accounts through their modules' ports (SC-DK/SC-MA).
+	 * It ignores the user's MCP grants and any saved scope, so the admin page lists what
  * the account can reach in Nextcloud, never what the MCP view shows.
  *
  * Only the admin scope routes, the personal read of one's own scope and the scope writer's external validation use
@@ -38,14 +39,16 @@ class NativeResourceEnumerator {
 	 * @param NativeCalendars $calendars Native calendar enumeration independent of MCP scope.
 	 * @param VisibilityGuard $guard Exclusion tags used to annotate Files candidates.
 	 * @param DeckScopeResources $deck Deck boards of a target user, bound by the Deck module (SC-DK).
+	 * @param MailScopeResources $mail Own Mail accounts, through the native port bound by MailRegistration (SC-MA).
 	 */
-	public function __construct(IRootFolder $rootFolder, NativeCalendars $calendars, VisibilityGuard $guard, DeckScopeResources $deck) {
+	public function __construct(IRootFolder $rootFolder, NativeCalendars $calendars, VisibilityGuard $guard, DeckScopeResources $deck, MailScopeResources $mail) {
 		$calendarSource = new CalendarScopeResources($calendars);
 		$this->sources = new ScopeResourceSources([
 			'files' => new FilesScopeResources($rootFolder, $guard),
 			'calendar' => $calendarSource,
 			'tasks' => $calendarSource,
 			'deck' => $deck,
+			'mail' => $mail,
 		]);
 	}
 

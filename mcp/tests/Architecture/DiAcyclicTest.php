@@ -20,6 +20,7 @@ use LogicException;
 final class DiAcyclicTest extends TestCase {
 	/** Ports a composition resolves directly, before any tool consumes them: roots of the construction like the modules. */
 	private const COMPOSITION_PORTS = [
+		\OCA\Mcp\Access\ResourceScope\NativeMailAccounts::class,
 		\OCA\Mcp\Platform\Meetings\MeetingCalendar::class,
 		\OCA\Mcp\Platform\Meetings\MeetingTalk::class,
 		\OCA\Mcp\Platform\Meetings\MeetingEventRead::class,

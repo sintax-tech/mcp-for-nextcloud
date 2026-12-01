@@ -22,6 +22,8 @@ final class ScopeFamilies {
 		'tasks' => DecimalIdentity::class,
 		// SC-DK: Deck boards, by their native integer id (Board::getId() in Deck v1.18.5 and v1.19.0).
 		'deck' => DecimalIdentity::class,
+		// SC-MA: whole own Mail accounts; exact mailbox identities remain closed until SC-MB.
+		'mail' => CompositeIdentity::class,
 	];
 
 	/** Not instantiable: a fixed registry. */

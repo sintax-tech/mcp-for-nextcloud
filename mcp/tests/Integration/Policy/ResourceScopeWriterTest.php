@@ -42,22 +42,22 @@ final class ResourceScopeWriterTest extends IntegrationTestCase {
 		parent::tearDown();
 	}
 
-	public function testTheContainerWiresTheScopeAndOpensEveryModule(): void {
+	public function testTheContainerWiresTheScopeForEveryActivatedModule(): void {
 		$writer = Server::get(PolicyWriter::class);
 		foreach (['scopes' => ResourceScopeMapper::class, 'resources' => NativeResourceEnumerator::class, 'activation' => ScopeActivation::class] as $property => $class) {
 			$this->assertInstanceOf($class, (new \ReflectionProperty(PolicyWriter::class, $property))->getValue($writer), $property);
 		}
 		$this->assertInstanceOf(ResourceScopeMapper::class, (new \ReflectionProperty(GrantMatrix::class, 'scopes'))->getValue(Server::get(GrantMatrix::class)));
-		$this->assertSame(['files' => true, 'calendar' => true, 'tasks' => true, 'deck' => true], Server::get(ScopeActivation::class)->modules());
+		$this->assertSame(['files' => true, 'calendar' => true, 'tasks' => true, 'deck' => true, 'mail' => false], Server::get(ScopeActivation::class)->modules());
 		$this->assertSame([], (new ResourceScopeMapper($this->openIndependentConnection()))->forUser(Fixtures::ALICE));
 
 		// Restricted to nothing needs no native lookup, so the container's own enumerator accepts it.
-		foreach (ResourceScopeMapper::MODULES as $module) {
+		foreach (array_keys(array_filter(ScopeActivation::MODULES)) as $module) {
 			$saved = $writer->setResourceScope(Server::get(PolicyStateMapper::class)->state()['revision'], 'admin', Fixtures::ALICE, $module, []);
 			$this->assertTrue($saved['changed'], $module);
 		}
 		$other = new ResourceScopeMapper($this->openIndependentConnection());
-		foreach (ResourceScopeMapper::MODULES as $module) {
+		foreach (array_keys(array_filter(ScopeActivation::MODULES)) as $module) {
 			$this->assertSame([], $other->forModule(Fixtures::ALICE, $module)['items'], $module);
 		}
 	}

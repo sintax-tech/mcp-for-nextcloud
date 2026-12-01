@@ -29,7 +29,7 @@ class ResourceScopeMapper {
 	public const MODES_TABLE = 'mcp_scope_modes';
 	public const ITEMS_TABLE = 'mcp_scope_items';
 	/** Modules a scope can restrict (decision D1); always equal to ScopeFamilies::modules(). */
-	public const MODULES = ['files', 'calendar', 'tasks', 'deck'];
+	public const MODULES = ['files', 'calendar', 'tasks', 'deck', 'mail'];
 	/** Most resources one user may keep in the scope of one module. */
 	public const MAX_ITEMS = 200;
 

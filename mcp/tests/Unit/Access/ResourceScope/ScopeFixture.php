@@ -101,10 +101,13 @@ final class ScopeFixture {
 		$this->calendars->addCalendar('principals/users/bob', 14, 'bob-only', 'principals/users/bob', ['name' => 'Bob only', 'components' => ['VEVENT']]);
 	}
 
-	public function enumerator(): NativeResourceEnumerator {
+	/** @param \OCA\Mcp\Access\ResourceScope\NativeMailAccounts|null $mail independent native Mail account source */
+	public function enumerator(?\OCA\Mcp\Access\ResourceScope\NativeMailAccounts $mail = null): NativeResourceEnumerator {
 		$root = $this->mock(\OCP\Files\IRootFolder::class);
 		$root->method('getUserFolder')->willReturnCallback(fn (string $uid) => $uid === 'alice' ? $this->tree->rootFolder() : throw new \OCP\Files\NotFoundException());
-		return new NativeResourceEnumerator($root, new \OCA\Mcp\Modules\Calendar\NativeCalendarsAdapter(new CalendarAccess($this->calendars)), $this->guard, $this->test->getMockBuilder(\OCA\Mcp\Access\ResourceScope\DeckScopeResources::class)->getMock());
+		return new NativeResourceEnumerator($root, new \OCA\Mcp\Modules\Calendar\NativeCalendarsAdapter(new CalendarAccess($this->calendars)), $this->guard,
+			$this->test->getMockBuilder(\OCA\Mcp\Access\ResourceScope\DeckScopeResources::class)->getMock(),
+			new \OCA\Mcp\Access\ResourceScope\MailScopeResources($mail ?? $this->mock(\OCA\Mcp\Access\ResourceScope\NativeMailAccounts::class)));
 	}
 
 	/**

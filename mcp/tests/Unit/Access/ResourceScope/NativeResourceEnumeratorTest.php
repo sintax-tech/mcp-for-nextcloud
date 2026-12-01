@@ -67,8 +67,24 @@ final class NativeResourceEnumeratorTest extends TestCase {
 	public function testCandidatesNeverConsultTheMcpPolicy(): void {
 		$constructor = (new \ReflectionClass(NativeResourceEnumerator::class))->getConstructor();
 		$types = array_map(static fn (\ReflectionParameter $p): string => (string)$p->getType(), $constructor->getParameters());
-		$this->assertSame([\OCP\Files\IRootFolder::class, \OCA\Mcp\Access\ResourceScope\NativeCalendars::class, \OCA\Mcp\Access\Visibility\VisibilityGuard::class, \OCA\Mcp\Access\ResourceScope\DeckScopeResources::class], $types);
+		$this->assertSame([\OCP\Files\IRootFolder::class, \OCA\Mcp\Access\ResourceScope\NativeCalendars::class, \OCA\Mcp\Access\Visibility\VisibilityGuard::class, \OCA\Mcp\Access\ResourceScope\DeckScopeResources::class, \OCA\Mcp\Access\ResourceScope\MailScopeResources::class], $types);
 		$this->assertNotSame([], $this->fx->enumerator()->candidates('alice', 'calendar', '', 1)['items']);
+	}
+
+	/** @return void Mail uses typed account ids and the existing flat search/count/description picker */
+	public function testMailAccountsUseTheNativeAdministrativePort(): void {
+		$native = $this->createMock(\OCA\Mcp\Access\ResourceScope\NativeMailAccounts::class);
+		$native->method('accounts')->with('alice')->willReturn([
+			['id' => '12', 'name' => 'Work', 'email' => 'work@example.com'],
+			['id' => '2', 'name' => 'Home', 'email' => 'home@example.com'],
+		]);
+		$enumerator = $this->fx->enumerator($native);
+		$page = $enumerator->candidates('alice', 'mail', '', 1);
+		$this->assertSame(['account:2', 'account:12'], array_column($page['items'], 'id'));
+		$this->assertSame([2, false, null], [$page['total'], $page['hasMore'], $page['parent']]);
+		$this->assertSame(['account:12'], array_column($enumerator->candidates('alice', 'mail', 'WORK@', 1)['items'], 'id'));
+		$this->assertSame(['account:99'], $enumerator->inaccessible('alice', 'mail', ['account:2', 'account:99']));
+		$this->assertSame([true, false], array_column($enumerator->describe('alice', 'mail', ['account:2', 'account:99']), 'found'));
 	}
 
 	public function testInvalidParentPageOrModuleIsRefused(): void {
@@ -115,7 +131,8 @@ final class NativeResourceEnumeratorTest extends TestCase {
 		}
 		$calendars = $this->createMock(\OCA\Mcp\Modules\Calendar\Locating\CalendarStore::class);
 		$calendars->method('calendarsForPrincipal')->willThrowException(new \RuntimeException('CalDAV down'));
-		$enumerator = new NativeResourceEnumerator($this->createMock(\OCP\Files\IRootFolder::class), new \OCA\Mcp\Modules\Calendar\NativeCalendarsAdapter(new \OCA\Mcp\Modules\Calendar\Locating\CalendarAccess($calendars)), $this->fx->guard, $this->createMock(\OCA\Mcp\Access\ResourceScope\DeckScopeResources::class));
+		$enumerator = new NativeResourceEnumerator($this->createMock(\OCP\Files\IRootFolder::class), new \OCA\Mcp\Modules\Calendar\NativeCalendarsAdapter(new \OCA\Mcp\Modules\Calendar\Locating\CalendarAccess($calendars)), $this->fx->guard, $this->createMock(\OCA\Mcp\Access\ResourceScope\DeckScopeResources::class),
+			new \OCA\Mcp\Access\ResourceScope\MailScopeResources($this->createStub(\OCA\Mcp\Access\ResourceScope\NativeMailAccounts::class)));
 		$this->expectException(PolicyUnavailable::class);
 		$enumerator->inaccessible('alice', 'calendar', ['11']);
 	}

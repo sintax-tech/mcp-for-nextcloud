@@ -33,11 +33,11 @@ final class ResourceScopeWriterTest extends TestCase {
 		return ['files' => ['files'], 'calendar' => ['calendar'], 'tasks' => ['tasks']];
 	}
 
-	/** B5, B6 and SC-DK opened every module: each slice wired all the consumers of its modules. */
-	public function testTheShippedBarrierOpensEveryModule(): void {
-		$this->assertSame(['files' => true, 'calendar' => true, 'tasks' => true, 'deck' => true], ScopeActivation::MODULES);
+	/** Existing families stay open; SC-MA keeps Mail closed until its final composition commit. */
+	public function testTheShippedBarrierDeclaresEveryFamilyAndKeepsUnfinishedMailClosed(): void {
+		$this->assertSame(['files' => true, 'calendar' => true, 'tasks' => true, 'deck' => true, 'mail' => false], ScopeActivation::MODULES);
 		$this->assertSame(ResourceScopeMapper::MODULES, array_keys(ScopeActivation::MODULES));
-		$this->assertSame(['files' => true, 'calendar' => true, 'tasks' => true, 'deck' => true], (new ScopeActivation())->modules());
+		$this->assertSame(['files' => true, 'calendar' => true, 'tasks' => true, 'deck' => true, 'mail' => false], (new ScopeActivation())->modules());
 		$this->assertFalse((new ScopeActivation())->isActive('notes'));
 	}
 

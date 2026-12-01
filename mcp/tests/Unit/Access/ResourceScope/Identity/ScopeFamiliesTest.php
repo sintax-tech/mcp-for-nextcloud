@@ -8,6 +8,7 @@ namespace OCA\Mcp\Tests\Unit\Access\ResourceScope\Identity;
 
 use InvalidArgumentException;
 use OCA\Mcp\Access\ResourceScope\Identity\DecimalIdentity;
+use OCA\Mcp\Access\ResourceScope\Identity\CompositeIdentity;
 use OCA\Mcp\Access\ResourceScope\Identity\ScopeFamilies;
 use OCA\Mcp\Db\ResourceScopeMapper;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -18,18 +19,22 @@ use PHPUnit\Framework\TestCase;
  * contracts B.2 byte for byte, and no other family is admitted before its own ticket wires every consumer.
  */
 final class ScopeFamiliesTest extends TestCase {
-	public function testOnlyTheDecimalFamiliesAreRegisteredInTheirOrder(): void {
-		$this->assertSame(['files', 'calendar', 'tasks', 'deck'], ScopeFamilies::modules());
+	public function testTheFamiliesKeepTheirOrderAndMailHasItsOwnTypedIdentity(): void {
+		$this->assertSame(['files', 'calendar', 'tasks', 'deck', 'mail'], ScopeFamilies::modules());
 		$this->assertSame(ResourceScopeMapper::MODULES, ScopeFamilies::modules());
-		foreach (ScopeFamilies::modules() as $module) {
+		foreach (['files', 'calendar', 'tasks', 'deck'] as $module) {
 			$this->assertInstanceOf(DecimalIdentity::class, ScopeFamilies::for($module));
 		}
+		$this->assertInstanceOf(CompositeIdentity::class, ScopeFamilies::for('mail'));
+		$this->assertTrue(ScopeFamilies::for('mail')->accepts('account:11'));
+		$this->assertFalse(ScopeFamilies::for('mail')->accepts('11'));
+		$this->assertFalse(ScopeFamilies::for('mail')->accepts('mailbox:11:12'));
 	}
 
 	/** @return array<string, array{string}> */
 	public static function unknownModules(): array {
 		return [
-			'contacts' => ['contacts'], 'talk' => ['talk'], 'mail' => ['mail'], 'notes' => ['notes'], 'tables' => ['tables'],
+			'contacts' => ['contacts'], 'talk' => ['talk'], 'notes' => ['notes'], 'tables' => ['tables'],
 			'empty' => [''], 'case' => ['Files'], 'padded' => ['files '], 'subscription' => ['subscription'],
 		];
 	}
@@ -47,7 +52,7 @@ final class ScopeFamiliesTest extends TestCase {
 
 	#[DataProvider('acceptedIds')]
 	public function testDecimalIdsSavedBeforeStayValid(string $id): void {
-		foreach (ScopeFamilies::modules() as $module) {
+		foreach (['files', 'calendar', 'tasks', 'deck'] as $module) {
 			$this->assertTrue(ScopeFamilies::for($module)->accepts($id), "$module $id");
 		}
 	}

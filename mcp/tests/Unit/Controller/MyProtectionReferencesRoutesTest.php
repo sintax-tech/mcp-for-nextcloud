@@ -145,4 +145,15 @@ final class MyProtectionReferencesRoutesTest extends TestCase {
 		$this->assertSame([503, ['error' => 'Unavailable']], [$response->getStatus(), $response->getData()]);
 	}
 
+	/** Reference issuance shares the strict date parser, without native admission on malformed input. */
+	public function testReferenceDatesRejectWarningsAndValueErrorsBeforeAdmission(): void {
+		foreach (['2030-02-30', "2030-01-01\0", '2030-01-01garbage'] as $date) {
+			$controller = $this->controller();
+			$this->params = ['from' => $date, 'to' => '2030-03-01'] + self::selection();
+			$this->references->expects($this->never())->method('issue');
+			$response = $controller->create();
+			$this->assertSame([400, ['error' => 'Invalid']], [$response->getStatus(), $response->getData()]);
+		}
+	}
+
 }

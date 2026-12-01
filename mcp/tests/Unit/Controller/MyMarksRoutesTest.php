@@ -318,4 +318,18 @@ final class MyMarksRoutesTest extends TestCase {
 		}
 	}
 
+	/** Calendar normalization warnings, trailing bytes and NUL input are generic 400 before native calls. */
+	public function testMalformedDatesCannotNormalizeOrEscapeTheRequestBoundary(): void {
+		foreach (['2030-02-30', '2030-13-01', '2030-01-01T25:00:00+00:00', "2030-01-01\0", '2030-01-01garbage'] as $date) {
+			$controller = $this->controller();
+			$this->params = ['kind' => 'event', 'expectedRevision' => '9', 'calendarUri' => 'team',
+				'objectUri' => 'event.ics', 'uid' => 'uid', 'from' => $date, 'to' => '2030-03-01'];
+			$this->events->expects($this->never())->method('page');
+			$this->marks->expects($this->never())->method('mark');
+			foreach ([$controller->candidates('event'), $controller->create()] as $response) {
+				$this->assertSame([400, ['error' => 'Invalid']], [$response->getStatus(), $response->getData()]);
+			}
+		}
+	}
+
 }

@@ -86,6 +86,7 @@
 		{"path":"lib/Modules/Calendar/Tools/CancelOccurrence.php","fqcn":"OCA\\Mcp\\Modules\\Calendar\\Tools\\CancelOccurrence","target":"stays","owner":"Modules\\Calendar","ticket":null},
 		{"path":"lib/Access/Excluding/Events/EventRulePreparations.php","fqcn":"OCA\\Mcp\\Access\\Excluding\\Events\\EventRulePreparations","target":"stays","owner":"Access","ticket":null},
 		{"path":"lib/Modules/Calendar/Integration/NativePersonalEventCandidates.php","fqcn":"OCA\\Mcp\\Modules\\Calendar\\Integration\\NativePersonalEventCandidates","target":"stays","owner":"Modules\\Calendar","ticket":null},
+		{"path":"lib/Access/Excluding/Events/PersonalOccurrenceReferences.php","fqcn":"OCA\\Mcp\\Access\\Excluding\\Events\\PersonalOccurrenceReferences","target":"stays","owner":"Access","ticket":null},
 		{"path":"lib/Access/Excluding/Events/EventNotificationSource.php","fqcn":"OCA\\Mcp\\Access\\Excluding\\Events\\EventNotificationSource","target":"stays","owner":"Access","ticket":null},
 		{"path":"lib/Access/Excluding/Events/EventNotificationContext.php","fqcn":"OCA\\Mcp\\Access\\Excluding\\Events\\EventNotificationContext","target":"stays","owner":"Access","ticket":null},
 		{"path":"lib/Modules/Calendar/Locating/CalendarEventPolicy.php","fqcn":"OCA\\Mcp\\Modules\\Calendar\\Locating\\CalendarEventPolicy","target":"stays","owner":"Modules\\Calendar","ticket":null},

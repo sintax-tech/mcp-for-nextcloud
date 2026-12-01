@@ -39,6 +39,12 @@ return ['routes' => [
 	['name' => 'scope#show', 'url' => '/api/scope/{uid}/{module}', 'verb' => 'GET'],
 	['name' => 'scope#candidates', 'url' => '/api/scope/{uid}/{module}/candidates', 'verb' => 'GET'],
 	['name' => 'scope#update', 'url' => '/api/scope/{uid}/{module}', 'verb' => 'PUT'],
+	// Opaque GIDs stay in query/body; only the fixed scope family travels in the path.
+	['name' => 'group_scope#index', 'url' => '/api/group-scope', 'verb' => 'GET'],
+	['name' => 'group_scope#show', 'url' => '/api/group-scope/{module}', 'verb' => 'GET'],
+	['name' => 'group_scope#candidates', 'url' => '/api/group-scope/{module}/candidates', 'verb' => 'GET'],
+	['name' => 'group_scope#preview', 'url' => '/api/group-scope/{module}/preview', 'verb' => 'POST'],
+	['name' => 'group_scope#update', 'url' => '/api/group-scope/{module}', 'verb' => 'PUT'],
 	// The user, the path and the calendar travel in the query: a uid or a path may hold any byte but NUL.
 	['name' => 'inspector#access', 'url' => '/api/inspector/access', 'verb' => 'GET'],
 	['name' => 'inspector#path', 'url' => '/api/inspector/path', 'verb' => 'GET'],

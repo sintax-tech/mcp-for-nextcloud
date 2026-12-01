@@ -70,6 +70,8 @@ admin/overrides/preview.js
 admin/overrides/review.js
 admin/overrides/saving.js
 admin/overrides/start.js
+admin/group-scope/rows.js
+admin/group-scope/entry.js
 admin/groups/unknown-grants.js
 admin/groups/session.js
 admin/groups/directory.js
@@ -84,6 +86,7 @@ admin/scope/rendering.js
 admin/scope/browsing.js
 admin/scope/saving.js
 admin/scope/entry.js
+admin/scope/subjects.js
 admin/scope/start.js
 admin/inspector/session.js
 admin/inspector/wording.js

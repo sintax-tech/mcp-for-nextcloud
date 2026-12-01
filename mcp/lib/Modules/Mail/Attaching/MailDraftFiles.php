@@ -15,8 +15,8 @@ use OCA\Mcp\Platform\FileAccess\AttachmentFiles;
 
 /** Admits all Files paths and materializes a fully verified native attachment batch before saving a draft. */
 final class MailDraftFiles {
-	/** @param GrantPolicy $grants Effective Mail permission. @param AttachmentFiles $files Protected source. @param MailAttachmentCopies $copies Native copies. @param MailSaveBudget $budget Existing size/memory policy. */
-	public function __construct(private GrantPolicy $grants, private AttachmentFiles $files, private MailAttachmentCopies $copies, private MailSaveBudget $budget) {}
+	/** @param GrantPolicy $grants Effective Mail permission. @param AttachmentFiles $files Protected source. @param MailAttachmentCopies $copies Native copies. @param MailSaveBudget $budget Existing size/memory policy. @param \OCP\App\IAppManager $apps Installed Mail version. */
+	public function __construct(private GrantPolicy $grants, private AttachmentFiles $files, private MailAttachmentCopies $copies, private MailSaveBudget $budget, private \OCP\App\IAppManager $apps) {}
 	/** @param string $userId Actor. @param list<string> $paths Files paths. @return list<array<string,mixed>> Effect-free attachment plan. */
 	public function preview(string $userId, array $paths): array {
 		if ($paths === []) { return []; }
@@ -65,6 +65,7 @@ final class MailDraftFiles {
 	/** @param string $userId Actor. @return void Grant revalidation before both metadata reads and materialization. */
 	private function allowed(string $userId): void {
 		if (!$this->grants->granted($userId, 'mail', 'attach_files')) { throw new ToolFailure(MailFileMessages::denied()); }
+		MailDraftFileSupport::assertKept($this->apps);
 	}
 	/** @param list<array<string,mixed>> $rows Metadata. @param int $limit Captured aggregate budget. @return void Refuse before bytes or native copies are read. */
 	private function withinBudget(array $rows, int $limit): void {

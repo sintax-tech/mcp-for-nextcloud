@@ -27,24 +27,28 @@ final class MailAttachedDraftStore {
 		$ids = array_column($prepared, 'localId');
 		$attempted = false;
 		$failure = null;
+		$stage = 'copy';
+		$verified = false;
 		try {
 			$local = $this->message($userId, $account, $draft, $prepared);
+			$stage = 'before';
 			$boundary = $this->receipt->before($userId, $account, $mailbox);
 			$transmission = $this->services->transmission($userId);
 			if (!method_exists($transmission, 'saveLocalDraft')) { throw new \RuntimeException('Native attachment draft path unavailable'); }
 			$attempted = true;
 			$transmission->saveLocalDraft($account, $local);
-			if (!$this->receipt->verify($userId, $account, $mailbox, $boundary, $prepared)) { throw new \RuntimeException('Unverified native draft'); }
+			if (!$this->receipt->verify($userId, $account, $mailbox, $boundary, $prepared, $draft->body)) { throw new \RuntimeException('Unverified native draft'); }
+			$verified = true;
 		} catch (\Throwable $error) { $failure = $error; }
 		$cleaned = $this->files->cleanup($userId, $ids);
-		if ($failure !== null || !$cleaned) {
-			$message = $attempted ? MailFileMessages::uncertain() : MailFileMessages::copyFailed();
+		if ($failure !== null) {
+			$message = $attempted ? MailFileMessages::uncertain() : ($stage === 'before' ? MailFileMessages::beforeSaveFailed() : MailFileMessages::copyFailed());
 			if (!$cleaned) { $message .= ' ' . MailFileMessages::cleanupFailed(); }
 			throw new ToolFailure($message, 0, $failure);
 		}
-		return ['uid' => null, 'attachmentsVerified' => true, 'attachments' => array_map(static function (array $file): array {
+		return ['uid' => null, 'attachmentsVerified' => $verified, 'attachments' => array_map(static function (array $file): array {
 			unset($file['localId']); return $file;
-		}, $prepared)];
+		}, $prepared)] + ($cleaned ? [] : ['cleanupPending' => true, 'warning' => MailFileMessages::verifiedCleanupPending()]);
 	}
 	/** @param string $userId Actor. @param object $account Owned account. @param MailDraftRequest $draft Approved draft. @param list<array<string,mixed>> $files Verified native copies. @return object Native LocalMessage with native Recipient and LocalAttachment entities. */
 	private function message(string $userId, object $account, MailDraftRequest $draft, array $files): object {

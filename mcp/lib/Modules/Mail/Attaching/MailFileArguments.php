@@ -29,7 +29,7 @@ final class MailFileArguments {
 			if (!is_string($path) || $path === '' || strlen($path) > 4000 || !str_starts_with($path, '/') || str_starts_with($path, '//')) {
 				throw new ArgumentValidationException('Invalid argument: attachments', 'attachments');
 			}
-			$result[] = PathGuard::normalize($path);
+			$result[] = PathGuard::normalize($path, 'attachments');
 		}
 		if (count(array_unique($result)) !== count($result)) {
 			throw new ArgumentValidationException('Invalid argument: attachments', 'attachments');

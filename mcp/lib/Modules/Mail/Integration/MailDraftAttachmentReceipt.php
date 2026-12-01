@@ -21,9 +21,10 @@ final class MailDraftAttachmentReceipt {
 	 * @param object $mailbox Native Drafts mailbox.
 	 * @param array{next:int,validity:string} $before Before-save boundary.
 	 * @param list<array<string,mixed>> $files Expected copy metadata and digests.
+	 * @param string $body Approved draft body, used only to bound the native MIME read.
 	 * @return bool Exact attachment set read back; false includes concurrency and missing content.
 	 */
-	public function verify(string $userId, object $account, object $mailbox, array $before, array $files): bool {
+	public function verify(string $userId, object $account, object $mailbox, array $before, array $files, string $body = ''): bool {
 		$client = $this->services->clientFactory($userId)->getClient($account);
 		try {
 			$name = (string)$mailbox->getName();
@@ -37,7 +38,7 @@ final class MailDraftAttachmentReceipt {
 			$fetch = $client->fetch($name, $query, ['ids' => new $idsClass([$before['next']])])->first();
 			$size = $fetch?->getSize();
 			// Reject unexpected whole-message growth before the native body/attachment decoder reads it.
-			$maximum = min(128 * 1024 * 1024, 4 * array_sum(array_column($files, 'size')) + 1024 * 1024);
+			$maximum = min(128 * 1024 * 1024, 4 * array_sum(array_column($files, 'size')) + 8 * strlen($body) + 1024 * 1024);
 			if (!is_int($size) || $size <= 0 || $size > $maximum) { return false; }
 			$structure = $fetch->getStructure();
 			$count = 0;

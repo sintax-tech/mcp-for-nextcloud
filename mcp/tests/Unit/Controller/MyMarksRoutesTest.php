@@ -76,16 +76,19 @@ final class MyMarksRoutesTest extends TestCase {
 	public function testTheListShowsOwnMarksWithTitlesReadAgainForTheOwnerOnly(): void {
 		$controller = $this->controller();
 		$this->marks->expects($this->once())->method('list')->with('alice', 1)->willReturn(['revision' => '9', 'page' => 1, 'pageSize' => 50, 'hasMore' => false, 'items' => [
-			['id' => 'm1', 'kind' => 'card', 'createdAt' => 1796120000, 'cardId' => '42', 'protectedByAdministrator' => false],
-			['id' => 'm2', 'kind' => 'card', 'createdAt' => 1796110000, 'cardId' => '43', 'protectedByAdministrator' => true],
+			['id' => 'm1', 'kind' => 'card', 'createdAt' => 1796120000, 'cardId' => '42'],
+			['id' => 'm2', 'kind' => 'card', 'createdAt' => 1796110000, 'cardId' => '43'],
 		]]);
 		$this->cards->expects($this->once())->method('describe')->with('alice', ['42', '43'])->willReturn(['42' => ['title' => 'Q3 budget review', 'boardTitle' => 'Finance']]);
 		$body = self::body($controller->index());
 		$this->assertSame('9', $body['revision']);
 		$this->assertSame([
-			['id' => 'm1', 'kind' => 'card', 'createdAt' => 1796120000, 'found' => true, 'title' => 'Q3 budget review', 'context' => 'Finance', 'protectedByAdministrator' => false],
-			['id' => 'm2', 'kind' => 'card', 'createdAt' => 1796110000, 'found' => false, 'title' => null, 'context' => null, 'protectedByAdministrator' => true],
+			['id' => 'm1', 'kind' => 'card', 'createdAt' => 1796120000, 'found' => true, 'title' => 'Q3 budget review', 'context' => 'Finance'],
+			['id' => 'm2', 'kind' => 'card', 'createdAt' => 1796110000, 'found' => false, 'title' => null, 'context' => null],
 		], $body['items']);
+		// Coordinator decision 01/12: the own-marks list has no native context, so it never says whether an administrator
+		// also protects the item; that boolean exists only in the picker, where the native selection is known.
+		$this->assertArrayNotHasKey('protectedByAdministrator', $body['items'][0]);
 		$this->assertArrayNotHasKey('cardId', $body['items'][0], 'internal identities stay on the server');
 	}
 

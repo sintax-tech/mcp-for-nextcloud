@@ -31,6 +31,6 @@ final class ListTaskCalendarsHandler {
 	 */
 	public function handle(array $arguments, string $userId): array {
 		$this->references->assertAvailable($userId);
-		return ToolResult::json(array_map(static fn ($calendar) => (array) $calendar, $this->access->visible($userId, 'VTODO')));
+		return ToolResult::json(array_map(static fn ($calendar) => $calendar->toArray(), $this->access->visible($userId, 'VTODO')));
 	}
 }

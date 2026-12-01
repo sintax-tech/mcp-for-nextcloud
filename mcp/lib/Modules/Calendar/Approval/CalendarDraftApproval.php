@@ -116,7 +116,7 @@ final class CalendarDraftApproval {
 		$notify = ($arguments['send_invitations'] ?? false) === true;
 		$moving = $prepared->target !== null;
 		$deleting = $name === 'calendar_delete_event';
-		return ['action' => $name, 'calendar' => (array)$prepared->source, 'destination' => $prepared->target === null ? null : (array)$prepared->target,
+		return ['action' => $name, 'calendar' => $prepared->source->toArray(), 'destination' => $prepared->target === null ? null : $prepared->target->toArray(),
 			'uid' => $prepared->before === null ? null : (string)$prepared->before->master()?->UID,
 			'etag' => $prepared->before?->etag, 'before' => $before, 'after' => $after,
 			'participants' => ['current' => $old, 'proposed' => $new, 'added' => array_values(array_diff($new, $old)), 'removed' => array_values(array_diff($old, $new)),

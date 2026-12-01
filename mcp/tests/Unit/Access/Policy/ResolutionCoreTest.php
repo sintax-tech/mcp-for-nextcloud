@@ -508,8 +508,9 @@ final class ResolutionCoreTest extends TestCase {
 		$elapsed = (hrtime(true) - $started) / 1e6;
 		$cells = array_sum(array_map('count', GrantCatalog::CATALOG)) + 2;
 		$this->assertSame(50 * $cells, $this->data->batchCalls);
-		// Four policy SELECTs per unit plus the one resource scope read of B4.
-		$this->assertSame(250, $this->database->queryCount);
+		// Each fresh unit needs four policy SELECTs, one personal scope read and one group scope read.
+		// seed() gives this account one group: caching that extra read across the 50 units would hide policy changes.
+		$this->assertSame(300, $this->database->queryCount);
 		$this->assertSame(50, $this->membershipReads);
 		$this->assertSame(50, $this->classifications);
 		fwrite(STDERR, sprintf("T15 core: 50 units, %d app SELECTs, %d official config batch reads, 50 membership reads, 50 classifications, %.3f ms (SQLite memory + backend doubles; no member enumeration)\n",

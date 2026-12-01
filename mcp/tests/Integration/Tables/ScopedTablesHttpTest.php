@@ -112,10 +112,10 @@ final class ScopedTablesHttpTest extends IntegrationTestCase {
 			$this->actors->scope(WriteCellScene::OWNER, [$s->source]);
 			$plan = $client->tool($tool, $args);
 			self::assertTrue($plan->ok(), $plan->describe());
-			self::assertIsString($plan->json()['plan_state'] ?? null);
+			self::assertIsString($plan->structured()['plan_state'] ?? null);
 			$this->actors->scope(WriteCellScene::OWNER, []);
 			$before = TablesSchemaScene::snapshot();
-			$result = $client->tool($tool, $args + ['confirm' => true, 'plan_state' => $plan->json()['plan_state']]);
+			$result = $client->tool($tool, $args + ['confirm' => true, 'plan_state' => $plan->structured()['plan_state']]);
 			self::assertTrue($result->isError(), $result->describe());
 			self::assertSame($before, TablesSchemaScene::snapshot());
 		}
@@ -147,7 +147,8 @@ final class ScopedTablesHttpTest extends IntegrationTestCase {
 		$args = ['view_id' => $s->view, 'cells' => [['column_id' => $s->plain, 'value' => 'Create only native ACL']]];
 		$plan = $client->tool('tables_create_row', $args);
 		self::assertTrue($plan->ok(), $plan->describe());
-		$reply = $client->tool('tables_create_row', $args + ['confirm' => true, 'confirm_shared' => true, 'plan_state' => $plan->json()['plan_state']]);
+		self::assertIsString($plan->structured()['plan_state'] ?? null);
+		$reply = $client->tool('tables_create_row', $args + ['confirm' => true, 'confirm_shared' => true, 'plan_state' => $plan->structured()['plan_state']]);
 		self::assertTrue($reply->ok(), $reply->describe());
 		self::assertGreaterThan(0, $reply->json()['target']['rowId']);
 	}

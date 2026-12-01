@@ -38,7 +38,7 @@ final class PersonalEventQueryTest extends TestCase {
 	/** @return void Empty, reversed or over-90-day windows fail before any native query. */
 	public function testInvalidWindowsAreRejected(): void {
 		$from = new DateTimeImmutable('2026-01-01T00:00:00Z');
-		foreach ([$from, $from->modify('-1 second'), $from->modify('+90 days +1 second')] as $to) {
+		foreach ([$from, $from->modify('-1 second'), $from->modify('+90 days +1 second'), $from->modify('+90 days +1 microsecond')] as $to) {
 			try {
 				new PersonalEventQuery($from, $to);
 				self::fail('Invalid calendar window accepted');

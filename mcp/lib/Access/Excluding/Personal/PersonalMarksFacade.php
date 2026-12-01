@@ -41,6 +41,7 @@ final class PersonalMarksFacade implements PersonalMarks {
 			$admit = function () use ($actor, $target): void {
 				$this->session->assertPersonal($actor);
 				$this->targets->contexts($actor, [$target]);
+				$this->session->assertPersonal($actor);
 			};
 			if ($target->kind === PersonalMarkTarget::CARD) {
 				return $this->cards->markPersonal($expectedRevision, $actor, $target->cardId, $admit);

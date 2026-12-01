@@ -70,7 +70,7 @@ final class ItemProtectionSnapshotReader {
 		try {
 			return $this->execution->underMutex(function () use ($actorId, $groups, $contexts): array {
 				$result = ['revision' => null, 'entries' => [], 'marks' => [], 'status' => []];
-				$ids = $markIds = [];
+				$seen = ['entries' => [], 'marks' => []];
 				foreach ($this->providers as $family => $provider) {
 					$familyKeys = array_fill_keys(array_map(static fn (PersonalMarkTarget $t): string => $t->key(), $groups[$family]), true);
 					$view = $provider->snapshot($actorId, $groups[$family], array_intersect_key($contexts, $familyKeys));
@@ -79,15 +79,14 @@ final class ItemProtectionSnapshotReader {
 					if ($result['revision'] !== $view['revision']) {
 						throw new PolicyUnavailable();
 					}
-					foreach (['entries' => &$ids, 'marks' => &$markIds] as $field => &$seen) {
+					foreach (['entries', 'marks'] as $field) {
 						foreach ($view[$field] as $row) {
-							if (isset($seen[$row['id']])) {
+							if (isset($seen[$field][$row['id']])) {
 								throw new PolicyUnavailable();
 							}
-							$seen[$row['id']] = true;
+							$seen[$field][$row['id']] = true;
 						}
 					}
-					unset($seen);
 					array_push($result['entries'], ...$view['entries']);
 					array_push($result['marks'], ...$view['marks']);
 					$result['status'] += $view['status'];

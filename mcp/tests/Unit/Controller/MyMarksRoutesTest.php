@@ -15,6 +15,7 @@ use OCA\Mcp\Access\Excluding\Personal\PersonalMarkTarget;
 use OCA\Mcp\Access\Excluding\Personal\PersonalOccurrenceCandidates;
 use OCA\Mcp\Access\Policy\PolicyConflict;
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
+use OCA\Mcp\Access\Policy\ScopeInactive;
 use OCA\Mcp\Controller\MyMarksController;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\IRequest;
@@ -174,6 +175,26 @@ final class MyMarksRoutesTest extends TestCase {
 		$controller = $this->controller();
 		$this->marks->method('list')->willThrowException(new PolicyUnavailable('x'));
 		$this->assertSame(503, $controller->index()->getStatus());
+	}
+
+	/** A closed activation barrier answers every route with the same generic unavailability, never a 500 or its message. */
+	public function testAClosedBarrierIsUnavailableWithTheSameBodyOnEveryRoute(): void {
+		$closed = static fn (): ScopeInactive => new ScopeInactive('deck.card barrier closed for alice');
+		$answers = [];
+		$controller = $this->controller();
+		$this->marks->method('list')->willThrowException($closed());
+		$answers[] = $controller->index();
+		$controller = $this->controller();
+		$this->cards->method('boards')->willThrowException($closed());
+		$answers[] = $controller->candidates('card');
+		$controller = $this->controller();
+		$this->params = ['kind' => 'card', 'cardId' => '42', 'expectedRevision' => '12', 'receiptId' => 'r9'];
+		$this->marks->method('mark')->willThrowException($closed());
+		$this->marks->method('unmark')->willThrowException($closed());
+		$this->marks->method('undo')->willThrowException($closed());
+		array_push($answers, $controller->create(), $controller->destroy('pm-1'), $controller->undo());
+		$this->assertSame(array_fill(0, 5, [503, ['error' => 'Unavailable']]),
+			array_map(static fn (JSONResponse $r): array => [$r->getStatus(), $r->getData()], $answers));
 	}
 
 	public function testCardCandidatesAreBoundedBeforeDeckAndCarryOnlyBooleanStatus(): void {

@@ -11,6 +11,7 @@ use OCA\Mcp\Access\Excluding\Events\PersonalOccurrenceSelection;
 use OCA\Mcp\Access\Excluding\Personal\OccurrenceAdmissionReferences;
 use OCA\Mcp\Access\Policy\PolicyConflict;
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
+use OCA\Mcp\Access\Policy\ScopeInactive;
 use OCA\Mcp\Controller\MyProtectionReferencesController;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\IRequest;
@@ -116,6 +117,18 @@ final class MyProtectionReferencesRoutesTest extends TestCase {
 			$this->references->method('revoke')->willThrowException($failure);
 			$this->assertSame([$status, $status], [$controller->create()->getStatus(), $controller->destroy('or-1')->getStatus()]);
 		}
+	}
+
+	/** A closed activation barrier answers every route with the same generic unavailability, never a 500 or its message. */
+	public function testAClosedBarrierIsUnavailableWithTheSameBodyOnEveryRoute(): void {
+		$controller = $this->controller();
+		$this->params = self::selection();
+		$closed = new ScopeInactive('occurrence barrier closed for alice');
+		$this->references->method('list')->willThrowException($closed);
+		$this->references->method('issue')->willThrowException($closed);
+		$this->references->method('revoke')->willThrowException($closed);
+		$this->assertSame(array_fill(0, 3, [503, ['error' => 'Unavailable']]),
+			array_map(static fn (JSONResponse $r): array => [$r->getStatus(), $r->getData()], [$controller->index(), $controller->create(), $controller->destroy('or-1')]));
 	}
 
 	public function testEveryRouteKeepsCsrfAndNeedsNoAdmin(): void {

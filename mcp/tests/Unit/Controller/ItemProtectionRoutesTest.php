@@ -11,6 +11,7 @@ use OCA\Mcp\Access\Excluding\AdministrativeItemRule;
 use OCA\Mcp\Access\Excluding\ItemProtectionDirectory;
 use OCA\Mcp\Access\Policy\PolicyConflict;
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
+use OCA\Mcp\Access\Policy\ScopeInactive;
 use OCA\Mcp\Controller\ItemProtectionController;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\IRequest;
@@ -135,6 +136,20 @@ final class ItemProtectionRoutesTest extends TestCase {
 			$this->directory->method('undo')->willThrowException($failure);
 			$this->assertSame([$status, $status, $status], [$controller->create()->getStatus(), $controller->destroy('ar-07aa12')->getStatus(), $controller->undo()->getStatus()]);
 		}
+	}
+
+	/** A closed activation barrier answers every route like an unreadable policy: same body, no message in the log. */
+	public function testAClosedBarrierIsUnavailableWithTheSameBodyOnEveryRoute(): void {
+		$controller = $this->controller();
+		$this->params = ['kind' => 'card', 'identifier' => '42', 'expectedRevision' => '12', 'receiptId' => 'r9'];
+		$closed = new ScopeInactive('deck.card barrier closed: ' . self::SECRETS[0]);
+		foreach (['entries', 'addAdministrativeRule', 'remove', 'undo'] as $method) {
+			$this->directory->method($method)->willThrowException($closed);
+		}
+		$answers = [$controller->index(), $controller->create(), $controller->destroy('ar-07aa12'), $controller->undo()];
+		$this->assertSame(array_fill(0, 4, [503, ['error' => 'Unavailable']]),
+			array_map(static fn (JSONResponse $r): array => [$r->getStatus(), $r->getData()], $answers));
+		$this->assertNoSecret($answers);
 	}
 
 	public function testRoutesAreAdminOnlyAndKeepCsrf(): void {

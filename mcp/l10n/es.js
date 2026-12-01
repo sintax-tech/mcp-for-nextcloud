@@ -2525,6 +2525,12 @@ OC.L10N.register(
     "Tables: every table" : "Tables: todas las tablas",
     "Tables: no table" : "Tables: ninguna tabla",
     "Tables: only {names}" : "Tables: solo {names}",
-    "Table %s (through accessible views)" : "Tabla %s (mediante vistas accesibles)"
+    "Table %s (through accessible views)" : "Tabla %s (mediante vistas accesibles)",
+    "Talk: conversations" : "Talk: conversaciones",
+    "Nothing selected: the Talk tools of this user reach no conversation." : "Nada seleccionado: las herramientas de Talk de este usuario no acceden a ninguna conversación.",
+    "Find a conversation of the user" : "Buscar una conversación del usuario",
+    "Talk: every conversation" : "Talk: todas las conversaciones",
+    "Talk: no conversation" : "Talk: ninguna conversación",
+    "Talk: only {names}" : "Talk: solo {names}"
 },
 "nplurals=3; plural=n == 1 ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;");

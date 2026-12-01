@@ -2524,6 +2524,12 @@
     "Tables: every table" : "Tables: todas as tabelas",
     "Tables: no table" : "Tables: nenhuma tabela",
     "Tables: only {names}" : "Tables: somente {names}",
-    "Table %s (through accessible views)" : "Tabela %s (por meio de visões acessíveis)"
+    "Table %s (through accessible views)" : "Tabela %s (por meio de visões acessíveis)",
+    "Talk: conversations" : "Talk: conversas",
+    "Nothing selected: the Talk tools of this user reach no conversation." : "Nada selecionado: as ferramentas do Talk deste usuário não alcançam nenhuma conversa.",
+    "Find a conversation of the user" : "Encontrar uma conversa do usuário",
+    "Talk: every conversation" : "Talk: todas as conversas",
+    "Talk: no conversation" : "Talk: nenhuma conversa",
+    "Talk: only {names}" : "Talk: somente {names}"
 },"pluralForm" : "nplurals=3; plural=(n == 0 || n == 1) ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;"
 }

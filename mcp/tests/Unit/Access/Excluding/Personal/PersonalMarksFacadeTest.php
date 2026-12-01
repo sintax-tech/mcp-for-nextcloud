@@ -104,6 +104,25 @@ final class PersonalMarksFacadeTest extends TestCase {
 		self::assertTrue($f->personal()->unmark('alice', '0', 'opaque')['changed']);
 	}
 
+	/** @return void Receipt reuse, wrong owner and moved policy keep the family service's same generic refusal. */
+	public function testCalendarUndoDoesNotTranslateFamilyRefusalsIntoConflicts(): void {
+		$f = new FacadeFixture($this);
+		$target = PersonalMarkTarget::event(EventExclusionIdentity::personal('alice', 'uid'), $this->selection());
+		$first = $f->personal()->mark('alice', '0', $target);
+		$f->events->commands->addAdministrative($first['revision'], 'root', EventExclusionIdentity::administrative('scheduled', 'another-uid', null));
+		$before = $f->events->raw();
+		try {
+			$f->personal()->undo('alice', $first['receiptId']);
+			self::fail('Moved receipt admitted');
+		} catch (InvalidArgumentException $error) {
+			self::assertSame('Item protection unavailable', $error->getMessage());
+			self::assertSame($before, $f->events->raw());
+		}
+		$f->actor = 'bob';
+		$this->expectException(InvalidArgumentException::class);
+		$f->personal()->undo('bob', $first['receiptId']);
+	}
+
 	/** @return PersonalEventSelection Exact selected object, rather than a global UID search. */
 	private function selection(): PersonalEventSelection {
 		return new PersonalEventSelection('shared', 'selected.ics', 'uid', new PersonalEventQuery(

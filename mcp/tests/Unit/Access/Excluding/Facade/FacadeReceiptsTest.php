@@ -10,6 +10,7 @@ namespace OCA\Mcp\Tests\Unit\Access\Excluding\Facade;
 use InvalidArgumentException;
 use OCA\Mcp\Access\Excluding\Cards\{CardProtectionCommands, CardProtectionUndo};
 use OCA\Mcp\Access\Excluding\Facade\FacadeReceipts;
+use OCA\Mcp\Access\Excluding\Events\EventRulePayload;
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use OCA\Mcp\Db\PolicyEventsMapper;
 use PHPUnit\Framework\TestCase;
@@ -46,7 +47,7 @@ final class FacadeReceiptsTest extends TestCase {
 				$event['payload']['action'] = match ($case) {
 					'admin' => CardProtectionCommands::ADMIN_UPDATE,
 					'prefix' => CardProtectionCommands::PERSONAL_UPDATE . '.guessed',
-					default => 'event_exclusions.reference.consume',
+					default => EventRulePayload::REF_CONSUME,
 				};
 			}
 			$events = $this->createMock(PolicyEventsMapper::class);

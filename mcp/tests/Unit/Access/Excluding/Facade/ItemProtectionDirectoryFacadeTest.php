@@ -71,7 +71,7 @@ final class ItemProtectionDirectoryFacadeTest extends TestCase {
 	/** @return void Event administrative input and removal use the real engine, with required revision CAS. */
 	public function testAdministrativeEventAndStaleRevisionRemainInTheExistingEngine(): void {
 		$f = new FacadeFixture($this);
-		$rule = AdministrativeItemRule::event(EventExclusionIdentity::administrative('scheduled', 'private-uid'));
+		$rule = AdministrativeItemRule::event(EventExclusionIdentity::administrative('scheduled', 'private-uid', null));
 		$result = $f->directory()->addAdministrativeRule('alice', '0', $rule);
 		self::assertTrue($result['changed']);
 		self::assertSame(['revision', 'changed', 'receiptId'], array_keys($result));

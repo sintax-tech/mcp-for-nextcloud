@@ -66,6 +66,19 @@ final class NativePersonalEventCandidatesTest extends TestCase {
 		self::assertSame(['uid' => 'uid-a', 'objectUri' => 'a.ics', 'title' => 'fresh original', 'start' => '2026-12-01T12:00:00+00:00', 'recurring' => true], $result['items'][0]);
 	}
 
+	/** @return void One unreadable floating zone is omitted without failing the independent valid native candidate. */
+	public function testPickerOmitsOnlyTheItemWithIndeterminateFloatingZone(): void {
+		$calendar = $this->calendar('shared'); $calendar->method('search')->willReturn([$this->hit('bad', 'bad.ics'), $this->hit('good', 'good.ics')]);
+		[$manager, $native] = $this->metadata($calendar);
+		$source = $this->createMock(PersonalEventSource::class);
+		$source->method('read')->willReturnCallback(function ($actor, $selection): PersonalEventSnapshot {
+			if ($selection->uid === 'bad') throw new \OCA\Mcp\Modules\Calendar\Integration\FloatingTimezoneUnavailable();
+			return $this->snapshot('good', 'Valid title');
+		});
+		$result = $this->picker($manager, $native, $source)->page('alice', 'shared', $this->query());
+		self::assertSame(['good'], array_column($result['items'], 'uid'));
+	}
+
 	/** @return void Inaccessible and absent collections are identical and never perform a content search. */
 	public function testDeniedAndMissingCollectionAreUniformBeforeContent(): void {
 		foreach ([0, Constants::PERMISSION_READ] as $permissions) {

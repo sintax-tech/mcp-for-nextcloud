@@ -32,6 +32,19 @@ final class NativePersonalEventSourceTest extends TestCase {
 		self::assertSame('kept', (string)$snapshot->calendar->VEVENT->{'X-PRIVATE-TEST'});
 	}
 
+	/** @return void UTC objects never ask malformed collection timezone metadata to resolve. */
+	public function testUtcReadIgnoresUnresolvableCollectionTimezone(): void {
+		[$source, $selection] = $this->fixture(200, $this->ics(), "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VTIMEZONE\r\nTZID:Private/Unknown\r\nEND:VTIMEZONE\r\nEND:VCALENDAR\r\n");
+		self::assertSame('UTC', $source->read('alice', $selection)->timezone->getName());
+	}
+
+	/** @return void Rule admission never persists a guessed UTC RID when original floating metadata is unresolved. */
+	public function testFloatingReadFailsOnlyForTheSelectedIndeterminateObject(): void {
+		[$source, $selection] = $this->fixture(200, str_replace('20260101T120000Z', '20260101T120000', $this->ics()), 'PRIVATE INVALID TIMEZONE');
+		$this->expectException(\OCA\Mcp\Modules\Calendar\Integration\FloatingTimezoneUnavailable::class);
+		$source->read('alice', $selection);
+	}
+
 	/** @return void An owner's saved locator is reread by exact GET without inventing a query or searching by UID. */
 	public function testSavedPointerUsesTheSameNativeAclReadWithoutAQuery(): void {
 		[$source] = $this->fixture(200, $this->ics());
@@ -96,15 +109,16 @@ final class NativePersonalEventSourceTest extends TestCase {
 	}
 
 	/** @param int $status Native response. @param string $body Native response body, never an error message input.
+	 * @param string|null $timezone Native metadata, not a client-selected zone.
 	 * @return array{NativePersonalEventSource,PersonalEventSelection} No production app or storage backend is mocked here.
 	 */
-	private function fixture(int $status, string $body): array {
+	private function fixture(int $status, string $body, ?string $timezone = null): array {
 		$auth = new class extends AuthPlugin {
 			/** @param string|null $principal Exact session principal. @return void */
 			public function setCurrentPrincipal(?string $principal): void { $this->currentPrincipal = $principal; }
 		};
 		$calendar = new Calendar($this->createMock(BackendInterface::class),
-			['id' => 1, 'uri' => 'shared', 'principaluri' => 'principals/users/native-owner']);
+			['id' => 1, 'uri' => 'shared', 'principaluri' => 'principals/users/native-owner'] + ($timezone === null ? [] : ['{urn:ietf:params:xml:ns:caldav}calendar-timezone' => $timezone]));
 		$tree = new Server([new SimpleCollection('calendars', [new SimpleCollection('alice', [$calendar])])]);
 		$server = $this->createMock(Server::class);
 		$server->tree = $tree->tree;

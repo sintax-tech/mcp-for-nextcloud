@@ -140,6 +140,14 @@ final class NativePersonalOccurrenceCandidatesTest extends TestCase {
 		$this->service($source)->describe('sharee', $marks);
 	}
 
+	/** @return void Selecting an indeterminate floating object returns no guessed occurrences or private failure detail. */
+	public function testIndeterminateFloatingObjectProducesAnUnavailablePage(): void {
+		$source = $this->createMock(PersonalEventSource::class);
+		$source->method('read')->willThrowException(new \OCA\Mcp\Modules\Calendar\Integration\FloatingTimezoneUnavailable());
+		$selection = $this->selection();
+		self::assertSame(['items' => [], 'page' => 1, 'pageSize' => 50, 'hasMore' => false], $this->service($source)->page('sharee', $selection));
+	}
+
 	/** @param PersonalEventSource $source Only the fresh native GET boundary is mocked. @return NativePersonalOccurrenceCandidates Real native paging and identity projection. */
 	private function service(PersonalEventSource $source): NativePersonalOccurrenceCandidates {
 		$user = $this->createMock(IUser::class);

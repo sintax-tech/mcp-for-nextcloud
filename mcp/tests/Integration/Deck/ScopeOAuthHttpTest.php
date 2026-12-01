@@ -28,8 +28,17 @@ final class ScopeOAuthHttpTest extends OAuthDeckTestCase {
 			$links = array_values(array_filter($native()[0]['links'], static fn (array $row): bool => (string)$row['card'] === (string)$hidden['cardId']));
 			self::assertCount(1, $links);
 			$attachment = (int)$links[0]['id'];
-			ClosedGroupScopeFixture::run($this->uid, function () use ($client, $f, $hidden, $attachment, $native, $flow): void {
-				(new OAuthResourceScopes($this->uid))->run(function (OAuthResourceScopes $scopes) use ($client, $f, $hidden, $attachment, $native, $flow): void {
+			$statusConfirmations = [];
+			$beforePlans = $native();
+			foreach (['deck_set_card_done' => 'done', 'deck_set_card_archived' => 'archived'] as $tool => $field) {
+				$plan = $client->tool($tool, ['cardId' => $hidden['cardId'], $field => true]);
+				self::assertTrue($plan->ok(), $tool . ': admit the status plan before restricting its board');
+				self::assertIsString($plan->structured()['plan_state']);
+				$statusConfirmations[$tool] = ['plan_state' => $plan->structured()['plan_state']];
+				self::assertSame($beforePlans, $native(), 'Status plans never mutate native persistence');
+			}
+			ClosedGroupScopeFixture::run($this->uid, function () use ($client, $f, $hidden, $attachment, $native, $flow, $statusConfirmations): void {
+				(new OAuthResourceScopes($this->uid))->run(function (OAuthResourceScopes $scopes) use ($client, $f, $hidden, $attachment, $native, $flow, $statusConfirmations): void {
 					$scopes->set('deck', [(string)$f['boardId']]);
 					$before = $native();
 					self::assertArrayHasKey($hidden['boardId'], $before[0]['boards'], 'Native ownership still reaches the omitted board');
@@ -43,10 +52,12 @@ final class ScopeOAuthHttpTest extends OAuthDeckTestCase {
 					self::assertTrue($hiddenRead->isError());
 					self::assertSame($client->tool('deck_read_card', ['cardId' => $missingId])->fingerprint(), $hiddenRead->fingerprint());
 					foreach (self::writes($f, $hidden, $attachment) as [$tool, $arguments, $identity]) {
-						foreach ([[], ['confirm' => true]] as $phase) {
+						foreach (['preview' => [], 'confirm' => ['confirm' => true] + ($statusConfirmations[$tool] ?? [])] as $phaseName => $phase) {
 							$denied = $client->tool($tool, $arguments + $phase);
 							$missing = $client->tool($tool, array_replace($arguments, [$identity => $missingId]) + $phase);
-							self::assertTrue($denied->isError(), $tool . ': scope must refuse independently of the native owner ACL');
+							self::assertSame($before, $native());
+							self::assertFalse($denied->ok(), $tool . ' ' . $phaseName . ': scope must refuse independently of the native owner ACL');
+							self::assertTrue($denied->isError(), $tool . ' ' . $phaseName . ': expected a tool refusal, never an invalid confirmation');
 							self::assertSame($missing->fingerprint(), $denied->fingerprint());
 							self::assertFalse(str_contains($denied->raw, 'Q3 hidden'), 'A refused write must not project the hidden resource');
 							self::assertSame($before, $native());

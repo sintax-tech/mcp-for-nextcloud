@@ -10,6 +10,7 @@ use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Tests\Integration\Exclusion\ExclusionTestCase;
 use OCA\Mcp\Tests\Integration\Support\LoginFactory;
 use OCA\Mcp\Tests\Integration\Support\McpClient;
+use OCA\Mcp\Tests\Integration\Support\NativeActorContext;
 use OCP\Server;
 
 /** Real own-Local folders: HTTP plans, confirmed native deletion, restoration and whole-tree refusal. */
@@ -42,19 +43,13 @@ final class DeleteFolderTest extends ExclusionTestCase {
 			self::assertTrue($reply->ok(), $reply->describe());
 			DeleteReceiptAssertions::observedInOwnTrash($reply->json());
 			self::assertFalse($this->exists(self::ALICE, $path));
-			$session = Server::get(\OCP\IUserSession::class);
-			$before = $session->getUser();
-			$user = Server::get(\OCP\IUserManager::class)->get(self::ALICE);
-			$session->setUser($user);
-			\OC_Util::setupFS(self::ALICE);
-			try {
+			NativeActorContext::run(self::ALICE, function () use ($kind): void {
+				$user = Server::get(\OCP\IUserManager::class)->get(self::ALICE);
 				$manager = Server::get('OCA\\Files_Trashbin\\Trash\\ITrashManager');
 				$items = array_values(array_filter($manager->listTrashRoot($user), static fn ($item): bool => $item->getName() === $kind));
 				self::assertCount(1, $items);
 				$manager->restoreItem($items[0]);
-			} finally {
-				$session->setUser($before);
-			}
+			});
 			self::assertSame('exact nested bytes', $this->node(self::ALICE, $path . '/nested/a.txt')->getContent());
 			self::assertSame('root bytes', $this->node(self::ALICE, $path . '/b.txt')->getContent());
 		}
@@ -107,13 +102,9 @@ final class DeleteFolderTest extends ExclusionTestCase {
 	}
 	/** @return void Public native listeners can veto or cause a controlled partial result without changing core/vendor. */
 	public function testNativeVoidVetoAndPartialTreeAreMeasured(): void {
-		$session = Server::get(\OCP\IUserSession::class);
-		$before = $session->getUser();
-		$session->setUser(Server::get(\OCP\IUserManager::class)->get(self::ALICE));
-		\OC_Util::setupFS(self::ALICE);
-		$dispatcher = Server::get(\OCP\EventDispatcher\IEventDispatcher::class);
-		$name = \OCP\Files\Events\Node\BeforeNodeDeletedEvent::class;
-		try {
+		NativeActorContext::run(self::ALICE, function (): void {
+			$dispatcher = Server::get(\OCP\EventDispatcher\IEventDispatcher::class);
+			$name = \OCP\Files\Events\Node\BeforeNodeDeletedEvent::class;
 			foreach ([false, true] as $partial) {
 				$leaf = $partial ? 'partial' : 'veto';
 				$file = $this->makeFile('home', $leaf . '/child.txt', 'known bytes');
@@ -135,9 +126,7 @@ final class DeleteFolderTest extends ExclusionTestCase {
 					$dispatcher->removeListener($name, $listener);
 				}
 			}
-		} finally {
-			$session->setUser($before);
-		}
+		});
 	}
 
 }

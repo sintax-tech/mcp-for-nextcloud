@@ -8,12 +8,15 @@ declare(strict_types=1);
 namespace OCA\Mcp\Tests\Integration\Files;
 
 use OCA\Mcp\Access\Grants\GrantPolicy;
+use OC\Files\Filesystem;
 use OCA\Mcp\Tests\Integration\Fixtures;
 use OCA\Mcp\Tests\Integration\IntegrationTestCase;
+use OCA\Mcp\Tests\Integration\Support\FixtureFilesystem;
 use OCA\Mcp\Tests\Integration\Support\LoginFactory;
 use OCA\Mcp\Tests\Integration\Support\McpClient;
 use OCP\Files\Folder;
 use OCP\Files\IRootFolder;
+use OCP\IUser;
 use OCP\IUserManager;
 use OCP\IUserSession;
 use OCP\Server;
@@ -29,10 +32,16 @@ final class CrossStorageMoveHttpTest extends IntegrationTestCase {
 	private McpClient $client;
 	/** @var string unique fixture directory; the official harness destroys it with the cell */
 	private string $run;
+	/** @var IUser|null CLI actor present before this fixture changes the native session. */
+	private ?IUser $previousUser = null;
+	/** @var string|null Legacy filesystem root present before this fixture initializes Alice. */
+	private ?string $previousRoot = null;
 
 	/** @return void create the second mount through the same native FolderManager as its controller */
 	protected function setUp(): void {
 		parent::setUp();
+		$this->previousUser = Server::get(IUserSession::class)->getUser();
+		$this->previousRoot = Filesystem::getRoot();
 		self::assertTrue(Server::get(\OCP\App\IAppManager::class)->isEnabledForAnyone('groupfolders'), 'The pinned cell must provision Team folders');
 		if (self::$secondTeam === null) {
 			self::$secondTeam = 'mcp-it-fm-' . bin2hex(random_bytes(4));
@@ -54,10 +63,23 @@ final class CrossStorageMoveHttpTest extends IntegrationTestCase {
 		}
 	}
 
-	/** @return void reset only the new permission; fixture data belongs to the disposable harness cell */
+	/** @return void Remove this case's items and restore the CLI actor/view instead of leaking them to later classes. */
 	protected function tearDown(): void {
-		$this->policy->setGrant(Fixtures::ALICE, 'files', 'move_across', false);
-		parent::tearDown();
+		try {
+			if (isset($this->run)) {
+				foreach (['home', 'team', 'other'] as $arena) {
+					$root = $this->root();
+					$path = trim($this->mount($arena) . '/' . $this->run, '/');
+					if ($root->nodeExists($path)) { $root->get($path)->delete(); }
+				}
+			}
+			if (isset($this->policy)) { $this->policy->setGrant(Fixtures::ALICE, 'files', 'move_across', false); }
+		} finally {
+			FixtureFilesystem::tearDown();
+			if ($this->previousRoot !== null) { Filesystem::initInternal($this->previousRoot); }
+			Server::get(IUserSession::class)->setUser($this->previousUser);
+			parent::tearDown();
+		}
 	}
 
 	/** @return iterable<string,array{string,string,bool}> all requested storage directions, for files and folders */

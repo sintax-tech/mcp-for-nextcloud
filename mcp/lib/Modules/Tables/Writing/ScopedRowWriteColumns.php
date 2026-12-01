@@ -22,7 +22,8 @@ final class ScopedRowWriteColumns extends RowWriteColumns {
 		$columns = $target->columns;
 		foreach ($columns as $id => $column) {
 			if ($this->references->allowsColumn($userId, $column)) continue;
-			if (array_key_exists($id, $request->cells) || ($request->rowId === null && $target->isMandatory($id))) throw new TableScopeRefusal();
+			if (array_key_exists($id, $request->cells)) throw RowWriteRefusal::column();
+			if ($request->rowId === null && $target->isMandatory($id)) throw new TableScopeRefusal();
 			unset($columns[$id]);
 		}
 		return new RowWriteTarget($target->type, $target->id, $target->tableId, $target->view, $columns,

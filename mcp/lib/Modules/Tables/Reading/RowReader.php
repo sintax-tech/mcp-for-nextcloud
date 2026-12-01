@@ -12,6 +12,7 @@ use OCA\Mcp\Modules\Tables\TablesSessionGuard;
 use OCA\Mcp\Mcp\Confirmation\PlanState;
 use OCA\Mcp\Modules\Tables\Reading\ColumnLookup;
 use OCA\Mcp\Modules\Tables\Integration\TablesCalls;
+use OCA\Mcp\Modules\Tables\Integration\TableSortRules;
 use OCA\Mcp\Modules\Tables\Presentation\TablesMessages;
 use OCA\Mcp\Modules\Tables\Integration\TablesServices;
 use OCA\Mcp\Modules\Tables\TablesUnavailableException;
@@ -154,7 +155,7 @@ class RowReader {
 		}
 		$tables = $this->services->tableService($userId);
 		$table = TablesCalls::run(static fn (): object => $tables->find($id, true, $userId));
-		return [$id, $projection, null, self::text($table->getSort()), static fn (): array => [], static fn (): array => (array)$table->getSortArray()];
+		return [$id, $projection, null, self::text($table->getSort()), static fn (): array => [], static fn (): array => TableSortRules::read($table)];
 	}
 
 	/**

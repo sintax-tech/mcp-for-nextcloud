@@ -50,6 +50,7 @@ final class TablesScopeInventoryTest extends TestCase {
 		Native\NativeTableParents::class => ['tableOf'],
 		Native\NativeViewCandidates::class => ['views'],
 		Native\TableQueryScope::class => ['columns', 'rows', 'view'],
+		Native\TableSortRules::class => ['read'],
 		Native\TablesScopeResources::class => ['candidates', 'inaccessible', 'named'],
 		Native\TablesObjectTables::class => ['allows'],
 		Native\TablesServices::class => ['columnMapper', 'columnService', 'columnsHelper', 'contextService', 'isEnabledFor', 'permissionsService', 'rowMapper', 'rowService', 'tableMapper', 'tableService', 'version', 'viewMapper', 'viewNodeType', 'viewService'],

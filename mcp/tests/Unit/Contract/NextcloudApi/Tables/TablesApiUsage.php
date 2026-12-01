@@ -129,8 +129,9 @@ final class TablesApiUsage {
 		'OCA\\Tables\\Db\\Table::getSortArray' => [
 			'missing' => ['31', '32', '33', '34'],
 			'fallback' => 'OCA\\Tables\\Db\\Row2Mapper::findAll',
-			'by' => \OCA\Mcp\Modules\Tables\Reading\RowReader::class,
+			'by' => \OCA\Mcp\Modules\Tables\Integration\TableSortRules::class,
 			'elsewhere' => [
+				'Modules/Tables/Reading/RowReader.php' => 'OCA\\Tables\\Db\\View::getSortArray',
 				'Modules/Tables/Integration/TableQueryScope.php' => 'OCA\\Tables\\Db\\View::getSortArray',
 				'Modules/Tables/Writing/RelationWriteGate.php' => 'OCA\\Tables\\Db\\View::getSortArray',
 				'Modules/Tables/Writing/ViewDefaultsGate.php' => 'OCA\\Tables\\Db\\View::getSortArray',

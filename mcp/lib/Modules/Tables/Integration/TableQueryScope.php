@@ -18,7 +18,14 @@ final class TableQueryScope {
 	public function rows(string $uid, RowsRequest $request): void {
 		$this->references->require($uid, $request->targetType, $request->targetId);
 		if (!$this->references->restricted($uid)) return;
-		if ($request->targetType === 'view') $this->view($uid, $request->targetId);
+		if ($request->targetType === 'view') {
+			$this->view($uid, $request->targetId);
+		} else {
+			$table = TablesCalls::run(fn (): object => $this->native->get('table', $uid)->find($request->targetId));
+			foreach (TableSortRules::read($table) as $rule) {
+				if (is_array($rule)) $this->column($uid, $rule['columnId'] ?? null);
+			}
+		}
 		foreach ($request->filter ?? [] as $group) {
 			foreach ($group as $rule) $this->column($uid, $rule['column_id'] ?? null);
 		}

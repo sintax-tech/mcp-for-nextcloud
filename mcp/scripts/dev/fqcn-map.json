@@ -22,6 +22,7 @@
 		{"path":"lib/Modules/Tables/Integration/ScopedSchemaTargetReader.php","fqcn":"OCA\\Mcp\\Modules\\Tables\\Integration\\ScopedSchemaTargetReader","target":"stays","owner":"Modules\\Tables","ticket":null},
 		{"path":"lib/Modules/Tables/Integration/TableMetadataServices.php","fqcn":"OCA\\Mcp\\Modules\\Tables\\Integration\\TableMetadataServices","target":"stays","owner":"Modules\\Tables","ticket":null},
 		{"path":"lib/Modules/Tables/Integration/TableQueryScope.php","fqcn":"OCA\\Mcp\\Modules\\Tables\\Integration\\TableQueryScope","target":"stays","owner":"Modules\\Tables","ticket":null},
+		{"path":"lib/Modules/Tables/Integration/TableSortRules.php","fqcn":"OCA\\Mcp\\Modules\\Tables\\Integration\\TableSortRules","target":"stays","owner":"Modules\\Tables","ticket":null},
 		{"path":"lib/Modules/Tables/Integration/TablesObjectTables.php","fqcn":"OCA\\Mcp\\Modules\\Tables\\Integration\\TablesObjectTables","target":"stays","owner":"Modules\\Tables","ticket":null},
 		{"path":"lib/Modules/Tables/Integration/TablesScopeResources.php","fqcn":"OCA\\Mcp\\Modules\\Tables\\Integration\\TablesScopeResources","target":"stays","owner":"Modules\\Tables","ticket":null},
 		{"path":"lib/Modules/Tables/Presentation/ScopeMessages.php","fqcn":"OCA\\Mcp\\Modules\\Tables\\Presentation\\ScopeMessages","target":"stays","owner":"Modules\\Tables","ticket":null},

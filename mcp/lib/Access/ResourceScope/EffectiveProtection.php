@@ -40,16 +40,17 @@ final class EffectiveProtection {
 		VisibilityGuard::EXPLAINED_BACKUP,
 	];
 
-
 	/**
 	 * @param VisibilityGuard $exclusion the plain exclusion facade, never the Files gate that needs an open operation
 	 * @param FilesScope $scope the Files resource scope, read by user
 	 * @param ExternalStorageReading $guests the Guests external-storage rule, with a failed read kept apart
+	 * @param ProtectionScopeSnapshots $snapshots Request-local snapshots keyed by actor and global revision.
 	 */
 	public function __construct(
 		private VisibilityGuard $exclusion,
 		private FilesScope $scope,
 		private ExternalStorageReading $guests,
+		private ProtectionScopeSnapshots $snapshots,
 	) {
 	}
 
@@ -83,14 +84,25 @@ final class EffectiveProtection {
 	 */
 	private function inScope(string $userId, Node $node): ?bool {
 		try {
-			// A group save carries no UID list. Read the operation's revision snapshot, never a per-UID item cache.
-			$snapshot = $this->scope->snapshot($userId);
+			// One listing reuses the immutable snapshot only while the authoritative revision is unchanged.
+			$snapshot = $this->snapshots->forUser($userId);
+			if ($snapshot === null) {
+				return null;
+			}
 			$resolution = $snapshot->resolution(FilesScope::MODULE);
-			if ($resolution->mode === ScopeResolution::UNAVAILABLE) { return null; }
-			if ($resolution->mode === ScopeResolution::UNRESTRICTED) { return true; }
-			if ($resolution->items === []) { return false; }
+			if ($resolution->mode === ScopeResolution::UNAVAILABLE) {
+				return null;
+			}
+			if ($resolution->mode === ScopeResolution::UNRESTRICTED) {
+				return true;
+			}
+			if ($resolution->items === []) {
+				return false;
+			}
 			return $snapshot->allows(FilesScope::MODULE, $this->scope->candidates($node));
-		} catch (Throwable) { return null; }
+		} catch (Throwable) {
+			return null;
+		}
 	}
 
 	/**

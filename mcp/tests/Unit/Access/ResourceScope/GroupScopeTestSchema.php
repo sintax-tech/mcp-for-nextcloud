@@ -20,7 +20,11 @@ final class GroupScopeTestSchema {
 	/** Static fixture only. */
 	private function __construct() {}
 
-	/** @param TestCase $test Owning test. @param SqliteDatabase $database Real fixture connection. @return void */
+	/**
+	 * @param TestCase $test Owning test.
+	 * @param SqliteDatabase $database Real fixture connection.
+	 * @return void
+	 */
 	public static function install(TestCase $test, SqliteDatabase $database): void {
 		if ($database->dbal->createSchemaManager()->tablesExist(['mcp_group_scope_modes', 'mcp_group_scope_items'])) { return; }
 		$mock = static fn (string $class) => (new \ReflectionMethod($test, 'createMock'))->invoke($test, $class);

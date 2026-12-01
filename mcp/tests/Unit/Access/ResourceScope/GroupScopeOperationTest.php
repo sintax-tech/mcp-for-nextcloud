@@ -67,7 +67,12 @@ final class GroupScopeOperationTest extends TestCase {
 			$apps, $logs, $this->fx->scopes, new GroupScopeReader($this->scopes, new GroupScopeSource($this->manager)));
 	}
 
-	/** @param string $gid Exact GID. @param list<string>|null $items Restriction or explicit removal. @param string $module Family. @return void */
+	/**
+	 * @param string $gid Exact GID.
+	 * @param list<string>|null $items Restriction or explicit removal.
+	 * @param string $module Family.
+	 * @return void
+	 */
 	private function save(string $gid, ?array $items, string $module = 'files'): void {
 		$this->commands->setGroupResourceScope($this->fx->revision(), 'root', $gid, $module, $items);
 	}

@@ -43,7 +43,9 @@ final class ScopeGuard {
 			return new self([]);
 		}
 		try {
-			if ($gids !== [] && $groups === null) { throw new PolicyUnavailable('Group scope reader unavailable'); }
+			if ($gids !== [] && $groups === null) {
+				throw new PolicyUnavailable('Group scope reader unavailable');
+			}
 			return new self($mapper->forUser($uid), $groups?->read($gids) ?? []);
 		} catch (Throwable) {
 			return new self(null);
@@ -63,7 +65,9 @@ final class ScopeGuard {
 			return new ScopeResolution(ScopeResolution::UNAVAILABLE);
 		}
 		$sets = $this->sets($module);
-		if ($sets === []) { return new ScopeResolution(ScopeResolution::UNRESTRICTED); }
+		if ($sets === []) {
+			return new ScopeResolution(ScopeResolution::UNRESTRICTED);
+		}
 		// Files selections name ancestors, so these are candidate roots only. allows() applies every predicate.
 		$items = $module === 'files' ? array_values(array_unique(array_merge(...$sets)))
 			: array_values(array_reduce(array_slice($sets, 1), static fn (array $ids, array $set): array => array_intersect($ids, $set), $sets[0]));
@@ -82,6 +86,25 @@ final class ScopeGuard {
 			ScopeResolution::RESTRICTED => $resolution->items,
 			default => throw new PolicyUnavailable('Resource scope unavailable'),
 		};
+	}
+
+	/**
+	 * Canonical conjunctive sets for a plan fingerprint; candidate-root unions cannot represent a narrowing.
+	 * @param string $module Scope family.
+	 * @return list<list<string>>|null Every independent set, ordered without changing its predicate; null when unrestricted.
+	 * @throws PolicyUnavailable When the scope cannot be read.
+	 */
+	public function predicates(string $module): ?array {
+		if ($this->items($module) === null) {
+			return null;
+		}
+		$sets = $this->sets($module);
+		foreach ($sets as &$set) {
+			sort($set, SORT_STRING);
+		}
+		unset($set);
+		usort($sets, static fn (array $a, array $b): int => strcmp(json_encode($a, JSON_THROW_ON_ERROR), json_encode($b, JSON_THROW_ON_ERROR)));
+		return $sets;
 	}
 
 	/**
@@ -104,18 +127,28 @@ final class ScopeGuard {
 		foreach ($this->sets($module) as $set) {
 			$matched = false;
 			foreach ($resourceIds as $id) {
-				if (is_string($id) && in_array($id, $set, true)) { $matched = true; break; }
+				if (is_string($id) && in_array($id, $set, true)) {
+					$matched = true;
+					break;
+				}
 			}
-			if (!$matched) { return false; }
+			if (!$matched) {
+				return false;
+			}
 		}
 		return true;
 	}
 
-	/** @param string $module Scope family. @return list<list<string>> Conjunctive selections; empty set denies. */
+	/**
+	 * @param string $module Scope family.
+	 * @return list<list<string>> Conjunctive selections; empty set denies.
+	 */
 	private function sets(string $module): array {
 		$sets = isset($this->scopes[$module]) ? [$this->scopes[$module]['items']] : [];
 		foreach ($this->groups as $scope) {
-			if ($scope->module === $module) { $sets[] = $scope->items; }
+			if ($scope->module === $module) {
+				$sets[] = $scope->items;
+			}
 		}
 		return $sets;
 	}

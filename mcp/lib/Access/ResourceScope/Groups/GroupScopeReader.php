@@ -13,7 +13,10 @@ use Throwable;
 
 /** Reads group restrictions for one fresh membership, never granting or materializing a member's policy. */
 final class GroupScopeReader {
-	/** @param GroupResourceScopeMapper $scopes Group-only storage. @param GroupScopeSource $source Fresh native source admission. */
+	/**
+	 * @param GroupResourceScopeMapper $scopes Group-only storage.
+	 * @param GroupScopeSource $source Fresh native source admission.
+	 */
 	public function __construct(private GroupResourceScopeMapper $scopes, private GroupScopeSource $source) {}
 
 	/**
@@ -27,12 +30,20 @@ final class GroupScopeReader {
 			$seen = $result = [];
 			foreach ($gids as $gid) {
 				$key = IdentityKey::group($gid);
-				if (isset($seen[$key])) { continue; }
+				if (isset($seen[$key])) {
+					continue;
+				}
 				$seen[$key] = true;
+				$stored = $this->scopes->forGroup($gid);
+				if ($stored === []) {
+					continue;
+				}
 				$this->source->assertWritable($gid);
-				array_push($result, ...array_values($this->scopes->forGroup($gid)));
+				array_push($result, ...array_values($stored));
 			}
 			return $result;
-		} catch (Throwable $e) { throw new PolicyUnavailable('Cannot read group resource scopes', previous: $e); }
+		} catch (Throwable $e) {
+			throw new PolicyUnavailable('Cannot read group resource scopes', previous: $e);
+		}
 	}
 }

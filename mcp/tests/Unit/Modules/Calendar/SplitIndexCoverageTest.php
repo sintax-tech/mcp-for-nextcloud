@@ -28,6 +28,13 @@ final class SplitIndexCoverageTest extends TestCase {
 			yield "NC$major cancelled override is not an occurrence" => [$major, $weekly . "\nEND:VEVENT\nBEGIN:VEVENT\nUID:fork\nDTSTAMP:20260101T000000Z\n"
 				. "RECURRENCE-ID:20260406T070000Z\nDTSTART:20260601T070000Z\nDTEND:20260601T080000Z\nSTATUS:CANCELLED", true];
 		}
+		// DURATION:P1D is a civil day (RFC 5545): 23 hours when the clocks go forward, 25 when they go back.
+		$spring = "DTSTART;TZID=Europe/Berlin:20260327T120000\nDURATION:P1D\nRRULE:FREQ=DAILY;COUNT=2";
+		$autumn = "DTSTART;TZID=Europe/Berlin:20261023T120000\nDURATION:P1D\nRRULE:FREQ=DAILY;COUNT=2";
+		yield 'NC34 day-long occurrence ending after the clocks go forward' => ['34', $spring, true];
+		yield 'NC35 day-long occurrence ending after the clocks go forward' => ['35', $spring, true];
+		yield 'NC35 day-long occurrence ending after the clocks go back' => ['35', $autumn, true];
+		yield 'NC34 counts a day-long duration in seconds, an hour short after the clocks go back' => ['34', $autumn, false];
 		yield 'NC34 explicit dates of a single component are not indexed' => ['34', "DTSTART:20260330T070000Z\nDTEND:20260330T080000Z\nRDATE:20260402T070000Z", false];
 		yield 'NC35 indexes explicit dates without a rule' => ['35', "DTSTART:20260330T070000Z\nDTEND:20260330T080000Z\nRDATE:20260402T070000Z", true];
 		yield 'NC35 rule end hides a later explicit date' => ['35', $weekly . "\nRDATE:20260601T070000Z", false];

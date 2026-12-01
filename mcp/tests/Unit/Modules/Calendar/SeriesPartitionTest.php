@@ -139,6 +139,17 @@ final class SeriesPartitionTest extends TestCase {
 		self::assertSame(['2026-04-13T07:00:00Z', '2026-04-20T07:00:00Z'], SeriesSplitCalendars::overrides($split->new));
 	}
 
+	/** @return void An override still takes precedence over the EXDATE of its identity, as in Sabre: that live occurrence is a cut. */
+	public function testExcludedIdentityWithLiveOverrideIsACut(): void {
+		$split = $this->split(str_replace('END:VCALENDAR', "BEGIN:VEVENT\r\nUID:split\r\nDTSTAMP:20260302T000000Z\r\n"
+			. "RECURRENCE-ID;TZID=Europe/Berlin:20260406T090000\r\nDTSTART;TZID=Europe/Berlin:20260406T140000\r\n"
+			. "DTEND;TZID=Europe/Berlin:20260406T150000\r\nSUMMARY:Live despite EXDATE\r\nEND:VEVENT\r\nEND:VCALENDAR", SeriesSplitCalendars::weekly()), '2026-04-06T07:00:00Z');
+		$new = SeriesSplitCalendars::master($split->new);
+		self::assertSame('20260406T090000', $new->DTSTART->getValue());
+		self::assertSame(['2026-04-06T07:00:00Z', '2026-04-13T07:00:00Z'], SeriesSplitCalendars::overrides($split->new));
+		self::assertSame(['2026-03-23T08:00:00Z'], SeriesSplitCalendars::overrides($split->old));
+	}
+
 	/** @return void Cutting on an explicit date that coincides with a rule slot is allowed and never doubles the new start. */
 	public function testExplicitDateOnARuleSlotIsAllowed(): void {
 		$split = $this->split(str_replace('SUMMARY:Weekly', "RDATE;TZID=Europe/Berlin:20260330T090000\r\nSUMMARY:Weekly", SeriesSplitCalendars::weekly()), SeriesSplitCalendars::CUT);

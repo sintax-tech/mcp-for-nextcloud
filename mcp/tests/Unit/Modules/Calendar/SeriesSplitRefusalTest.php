@@ -31,6 +31,10 @@ final class SeriesSplitRefusalTest extends TestCase {
 		yield 'excluded occurrence' => [$weekly, '2026-04-06T07:00:00Z', SeriesSplitMessages::notOccurrence()];
 		yield 'after the end of the series' => [$weekly, '2026-04-27T07:00:00Z', SeriesSplitMessages::notOccurrence()];
 		yield 'explicit date outside the rule phase' => [str_replace('SUMMARY:Weekly', "RDATE;TZID=Europe/Berlin:20260401T090000\r\nSUMMARY:Weekly", $weekly), '2026-04-01T07:00:00Z', SeriesSplitMessages::outOfPhase()];
+		$cancelled = static fn (string $rid): string => str_replace('END:VCALENDAR', "BEGIN:VEVENT\r\nUID:split\r\nDTSTAMP:20260302T000000Z\r\n"
+			. "RECURRENCE-ID;TZID=Europe/Berlin:$rid\r\nDTSTART;TZID=Europe/Berlin:$rid\r\nSTATUS:CANCELLED\r\nEND:VEVENT\r\nEND:VCALENDAR", $weekly);
+		yield 'only earlier occurrence is cancelled' => [$cancelled('20260316T090000'), '2026-03-23T08:00:00Z', SeriesSplitMessages::firstOccurrence()];
+		yield 'cancelled occurrence at the cut' => [$cancelled('20260330T090000'), SeriesSplitCalendars::CUT, SeriesSplitMessages::notOccurrence()];
 	}
 
 	/** @param string $ics Stored object. @param string $cut Original identity. @param string $message Exact guidance. @return void Nothing is projected for a refused cut. */

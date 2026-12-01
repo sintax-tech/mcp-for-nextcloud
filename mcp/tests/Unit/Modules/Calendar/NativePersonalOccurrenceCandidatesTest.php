@@ -86,6 +86,24 @@ final class NativePersonalOccurrenceCandidatesTest extends TestCase {
 		self::assertSame(array_fill_keys(['cancelled', 'wrong-type', 'absent'], ['available' => false]), $result);
 	}
 
+	/** @return void A revoked or replaced exact object is absent, without using another UID search or the master title. */
+	public function testUnreadableSelectionIsAbsentAndStaleDescriptionHasNoLabel(): void {
+		$source = $this->createMock(PersonalEventSource::class);
+		$source->method('read')->willThrowException(new InvalidArgumentException('private native object'));
+		$source->method('readPointer')->willThrowException(new InvalidArgumentException('private native object'));
+		$service = $this->service($source);
+		try {
+			$service->page('sharee', $this->selection());
+			self::fail('Unreadable native selection must be refused');
+		} catch (InvalidArgumentException $error) {
+			self::assertStringNotContainsString('private', $error->getMessage());
+			self::assertNull($error->getPrevious());
+		}
+		self::assertSame(['stale' => ['available' => false]], $service->describe('sharee', [
+			'stale' => ['uid' => 'exact-uid', 'rid' => OccurrenceRecurrenceId::date('20270101'), 'pointer' => new PersonalEventPointer('shared', 'event.ics')],
+		]));
+	}
+
 	/** @return void Source failure is unavailable without content or partial labels. */
 	public function testIndeterminateSourceCannotBecomeAnEmptyPageOrDescription(): void {
 		$source = $this->createMock(PersonalEventSource::class);

@@ -28,6 +28,7 @@ final class VersionRestoreOAuthHttpTest extends OAuthAccountTestCase {
 	/** @return void A historical revision has exact bytes; denied/preview/revoked/missing leave both live tree and stored versions untouched. */
 	public function testOAuthRestoresAStoredNativeRevisionAndPreservesTheCurrentCopy(): void {
 		self::assertTrue(Server::get(IAppManager::class)->isEnabledForUser('files_versions', $this->user), 'Native versions app required');
+		Server::get(IAppManager::class)->loadApp('files_versions');
 		$session = new OAuthConsentSession($this->user, self::VERIFIER, self::CHALLENGE);
 		$failure = null;
 		try {

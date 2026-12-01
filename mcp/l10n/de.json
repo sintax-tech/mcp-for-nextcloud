@@ -2466,6 +2466,13 @@
     "The session MCP opens is closed right away; if the conversation has a call nobody is still active in, Talk ends that call." : "Die Sitzung, die MCP öffnet, wird sofort geschlossen; hat die Unterhaltung einen Anruf, in dem niemand mehr aktiv ist, beendet Talk diesen Anruf.",
     "You joined, but Talk could not close the session MCP opened; it ends by itself when it times out. Nothing was retried." : "Du bist beigetreten, aber Talk konnte die von MCP geöffnete Sitzung nicht schließen; sie endet von selbst, wenn sie abläuft. Nichts wurde wiederholt.",
     "Talk joined you, but your participation could not be read back to confirm it." : "Talk hat dich beitreten lassen, aber deine Teilnahme konnte zur Bestätigung nicht erneut gelesen werden.",
-    "Talk failed while joining you, so you may already take part in the conversation. Check it with talk_resolve_file_conversation before trying again; nothing was retried or removed." : "Talk ist beim Beitritt fehlgeschlagen; du nimmst daher möglicherweise schon an der Unterhaltung teil. Prüfe es mit talk_resolve_file_conversation, bevor du es erneut versuchst; nichts wurde wiederholt oder entfernt."
+    "Talk failed while joining you, so you may already take part in the conversation. Check it with talk_resolve_file_conversation before trying again; nothing was retried or removed." : "Talk ist beim Beitritt fehlgeschlagen; du nimmst daher möglicherweise schon an der Unterhaltung teil. Prüfe es mit talk_resolve_file_conversation, bevor du es erneut versuchst; nichts wurde wiederholt oder entfernt.",
+    "Tables: tables" : "Tables: Tabellen",
+    "Nothing selected: the Tables tools of this user reach no table." : "Nichts ausgewählt: Die Tables-Werkzeuge dieses Benutzers können auf keine Tabelle zugreifen.",
+    "Find a table of the user" : "Eine Tabelle des Benutzers suchen",
+    "Tables: every table" : "Tables: alle Tabellen",
+    "Tables: no table" : "Tables: keine Tabelle",
+    "Tables: only {names}" : "Tables: nur {names}",
+    "Table %s (through accessible views)" : "Tabelle %s (über zugängliche Ansichten)"
 },"pluralForm" : "nplurals=2; plural=(n != 1);"
 }

@@ -2466,6 +2466,13 @@
     "The session MCP opens is closed right away; if the conversation has a call nobody is still active in, Talk ends that call." : "La sesión que abre MCP se cierra enseguida; si la conversación tiene una llamada en la que ya nadie está activo, Talk termina esa llamada.",
     "You joined, but Talk could not close the session MCP opened; it ends by itself when it times out. Nothing was retried." : "Se unió, pero Talk no pudo cerrar la sesión que abrió MCP; termina sola cuando caduque. No se repitió nada.",
     "Talk joined you, but your participation could not be read back to confirm it." : "Talk le unió, pero no se pudo volver a leer su participación para confirmarla.",
-    "Talk failed while joining you, so you may already take part in the conversation. Check it with talk_resolve_file_conversation before trying again; nothing was retried or removed." : "Talk falló al unirle, así que puede que ya participe en la conversación. Compruébelo con talk_resolve_file_conversation antes de volver a intentarlo; no se repitió ni se eliminó nada."
+    "Talk failed while joining you, so you may already take part in the conversation. Check it with talk_resolve_file_conversation before trying again; nothing was retried or removed." : "Talk falló al unirle, así que puede que ya participe en la conversación. Compruébelo con talk_resolve_file_conversation antes de volver a intentarlo; no se repitió ni se eliminó nada.",
+    "Tables: tables" : "Tables: tablas",
+    "Nothing selected: the Tables tools of this user reach no table." : "Nada seleccionado: las herramientas de Tables de este usuario no acceden a ninguna tabla.",
+    "Find a table of the user" : "Buscar una tabla del usuario",
+    "Tables: every table" : "Tables: todas las tablas",
+    "Tables: no table" : "Tables: ninguna tabla",
+    "Tables: only {names}" : "Tables: solo {names}",
+    "Table %s (through accessible views)" : "Tabla %s (mediante vistas accesibles)"
 },"pluralForm" : "nplurals=3; plural=n == 1 ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;"
 }

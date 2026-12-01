@@ -2467,6 +2467,13 @@ OC.L10N.register(
     "The session MCP opens is closed right away; if the conversation has a call nobody is still active in, Talk ends that call." : "A sessão que o MCP abre é fechada logo em seguida; se a conversa tiver uma chamada em que ninguém esteja mais ativo, o Talk encerra essa chamada.",
     "You joined, but Talk could not close the session MCP opened; it ends by itself when it times out. Nothing was retried." : "Você entrou, mas o Talk não conseguiu fechar a sessão que o MCP abriu; ela termina sozinha quando expirar. Nada foi repetido.",
     "Talk joined you, but your participation could not be read back to confirm it." : "O Talk colocou você na conversa, mas não foi possível ler sua participação de volta para confirmar.",
-    "Talk failed while joining you, so you may already take part in the conversation. Check it with talk_resolve_file_conversation before trying again; nothing was retried or removed." : "O Talk falhou ao colocar você na conversa, então você pode já participar dela. Confira com talk_resolve_file_conversation antes de tentar novamente; nada foi repetido nem removido."
+    "Talk failed while joining you, so you may already take part in the conversation. Check it with talk_resolve_file_conversation before trying again; nothing was retried or removed." : "O Talk falhou ao colocar você na conversa, então você pode já participar dela. Confira com talk_resolve_file_conversation antes de tentar novamente; nada foi repetido nem removido.",
+    "Tables: tables" : "Tables: tabelas",
+    "Nothing selected: the Tables tools of this user reach no table." : "Nada selecionado: as ferramentas do Tables deste usuário não alcançam nenhuma tabela.",
+    "Find a table of the user" : "Encontrar uma tabela do usuário",
+    "Tables: every table" : "Tables: todas as tabelas",
+    "Tables: no table" : "Tables: nenhuma tabela",
+    "Tables: only {names}" : "Tables: somente {names}",
+    "Table %s (through accessible views)" : "Tabela %s (por meio de visões acessíveis)"
 },
 "nplurals=3; plural=(n == 0 || n == 1) ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;");

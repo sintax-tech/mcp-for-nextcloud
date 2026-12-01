@@ -44,7 +44,7 @@ final class NativeAvailability implements AvailabilitySource {
 		$freeBusy = $calendar->add('VFREEBUSY', [
 			'DTSTART' => $start, 'DTEND' => $end, 'ORGANIZER' => 'mailto:' . $organizer->getEMailAddress(),
 		]);
-		foreach (array_unique($attendees) as $email) $freeBusy->add('ATTENDEE', 'mailto:' . preg_replace('/^mailto:/i', '', $email));
+		foreach (AvailabilityAttendees::normalize($attendees) as $email) $freeBusy->add('ATTENDEE', 'mailto:' . $email);
 		$server = $this->servers->create($organizer);
 		$path = $server->getBaseUri() . 'calendars/' . rawurlencode($organizer->getUID()) . '/outbox/';
 		try {

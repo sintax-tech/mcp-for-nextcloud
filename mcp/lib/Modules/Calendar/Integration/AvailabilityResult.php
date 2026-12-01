@@ -5,7 +5,7 @@
  */
 declare(strict_types=1);
 
-namespace OCA\Mcp\Modules\Calendar;
+namespace OCA\Mcp\Modules\Calendar\Integration;
 
 use OCP\Calendar\IAvailabilityResult;
 

@@ -21,12 +21,12 @@ use Psr\Log\LoggerInterface;
  */
 final class AvailabilityCheck {
 	/**
-	 * @param AvailabilitySource $calendarManager native scheduling query
+	 * @param AvailabilitySource $availability native scheduling query
 	 * @param IUserManager $users resolves the organizer account
 	 * @param LoggerInterface $logger receives the failure warning
 	 */
 	public function __construct(
-		private AvailabilitySource $calendarManager,
+		private AvailabilitySource $availability,
 		private IUserManager $users,
 		private LoggerInterface $logger,
 	) {}
@@ -54,7 +54,7 @@ final class AvailabilityCheck {
 
 		$emails = array_map(fn (array $a): string => self::normalise($a['email']), $attendees);
 		try {
-			$results = $this->calendarManager->checkAvailability($start, $end, $organizer, $emails);
+			$results = $this->availability->checkAvailability($start, $end, $organizer, $emails);
 		} catch (\Throwable $e) {
 			// Only the class is logged: a core message can carry appointment text or addresses.
 			$this->logger->warning('Availability check failed: ' . $e::class);
@@ -63,7 +63,9 @@ final class AvailabilityCheck {
 
 		$verdict = [];
 		foreach ($results as $result) {
-			$verdict[self::normalise($result->getAttendeeEmail())] = $result->isAvailable();
+			$key = self::normalise($result->getAttendeeEmail());
+			$value = $result->isAvailable();
+			$verdict[$key] = array_key_exists($key, $verdict) && $verdict[$key] !== $value ? null : $value;
 		}
 
 		$busy = [];
@@ -71,7 +73,7 @@ final class AvailabilityCheck {
 		foreach ($attendees as $attendee) {
 			$entry = ['uid' => $attendee['uid'], 'displayName' => $attendee['displayName']];
 			$key = self::normalise($attendee['email']);
-			if (!array_key_exists($key, $verdict)) {
+			if (!array_key_exists($key, $verdict) || $verdict[$key] === null) {
 				$unverifiable[] = $entry;
 			} elseif ($verdict[$key] === false) {
 				$busy[] = $entry;

@@ -8,7 +8,6 @@ declare(strict_types=1);
 namespace OCA\Mcp\Modules\Calendar\Integration;
 
 use DateTimeInterface;
-use OCA\Mcp\Modules\Calendar\AvailabilityResult;
 use OCP\Calendar\IAvailabilityResult;
 use RuntimeException;
 use Sabre\VObject\Component\VFreeBusy;

@@ -15,7 +15,7 @@ use Psr\Container\ContainerInterface;
 
 /** Lazy native scheduling adapter; native CalDAV scheduling evaluates the organizer's free/busy privileges. */
 final class CalendarAvailability {
-	/** @param ContainerInterface $container resolves the calendar manager only when a permitted read actually runs */
+	/** @param ContainerInterface $container resolves the availability source only when a permitted read actually runs */
 	public function __construct(private ContainerInterface $container) {}
 
 	/**

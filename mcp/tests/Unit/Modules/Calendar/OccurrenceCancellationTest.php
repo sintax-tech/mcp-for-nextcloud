@@ -57,14 +57,22 @@ final class OccurrenceCancellationTest extends TestCase {
 		self::assertCount(3, $this->live($stored));
 	}
 
-	/** @return void A newly cancelled invited instance creates one native cancelled override; the master stays byte for byte intact. */
-	public function testInvitedInstanceKeepsAttendeesAndAnUnchangedMaster(): void {
+	/** @return void A newly cancelled invited instance keeps its people and excludes only its original master date for the following native REQUEST. */
+	public function testInvitedInstanceKeepsAttendeesAndExcludesItsOriginalMasterDate(): void {
 		$stored = $this->stored(people: true);
 		$before = $stored->master()->serialize();
 		$selected = (new OccurrenceLocator())->find($stored, '2026-03-30T07:00:00Z');
 		$people = $selected->event->ATTENDEE->serialize();
 		self::assertSame('cancelled-override', $this->cancel($stored, $selected));
-		self::assertSame($before, $stored->master()->serialize());
+		self::assertSame('20260330T090000', $stored->master()->EXDATE?->getValue());
+		self::assertSame('Europe/Berlin', (string)$stored->master()->EXDATE['TZID']);
+		$projection = clone $stored->master(); unset($projection->EXDATE);
+		foreach (['SEQUENCE', 'DTSTAMP', 'LAST-MODIFIED'] as $name) { unset($projection->{$name}); }
+		$original = \Sabre\VObject\Reader::read("BEGIN:VCALENDAR\r\nVERSION:2.0\r\n" . $before . "END:VCALENDAR\r\n")->VEVENT;
+		foreach (['SEQUENCE', 'DTSTAMP', 'LAST-MODIFIED'] as $name) { unset($original->{$name}); }
+		self::assertSame($original->serialize(), $projection->serialize());
+		self::assertSame(8, (int)(string)$stored->master()->SEQUENCE);
+		self::assertSame('20260301T120000Z', $stored->master()->DTSTAMP->getValue());
 		self::assertSame('CANCELLED', (string)$selected->event->STATUS);
 		self::assertSame($people, $selected->event->ATTENDEE->serialize());
 		self::assertSame('RECURRENCE-ID;TZID=Europe/Berlin:20260330T090000' . "\r\n", $selected->event->{'RECURRENCE-ID'}->serialize());

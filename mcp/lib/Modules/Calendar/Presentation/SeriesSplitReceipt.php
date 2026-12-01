@@ -20,8 +20,10 @@ final class SeriesSplitReceipt {
 		if ($hidden) {
 			foreach (['uid', 'uri', 'etag'] as $key) { unset($new[$key], $old[$key]); }
 		}
+		$message = SeriesSplitReceiptMessages::outcome($status, $new, $old);
+		if ($status === 'partial' && isset($new['uid'])) { $message .= ' ' . SeriesSplitReceiptMessages::newSeries($new['uid']); }
 		$item = ['splitReceipt' => ['status' => $status, 'newSeries' => $new, 'oldSeries' => $old,
-			'automaticRetry' => false, 'detailsOmitted' => $hidden, 'message' => SeriesSplitReceiptMessages::outcome($status)]];
+			'automaticRetry' => false, 'detailsOmitted' => $hidden, 'message' => $message]];
 		if (!$hidden) {
 			$item['split'] = ['from' => $split->cut->value(), 'migrated' => $split->migrated,
 				'invitations' => ['newSeries' => $split->newSeriesMessages, 'oldSeries' => $split->oldSeriesMessages,

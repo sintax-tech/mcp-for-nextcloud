@@ -52,10 +52,6 @@ final class SeriesSplitMessages {
 			$count);
 	}
 
-	/** @return string The confirmed split has no effect yet; nothing is written. */
-	public static function effectPending(): string {
-		return Translator::t('Splitting a series cannot be confirmed yet. Nothing was written.');
-	}
 
 	/** @return string Both lists are a forecast; the call asks to schedule them and email invitations are on. */
 	public static function forecastNote(): string {

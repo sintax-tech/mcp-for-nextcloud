@@ -14,6 +14,7 @@ use OCA\Mcp\Modules\Calendar\Failures\CalendarException;
 use OCA\Mcp\Modules\Calendar\Locating\{CalendarStore, Classification, EventRepository, OccurrenceId, OccurrenceLocator, StoredEvent};
 use OCA\Mcp\Modules\Calendar\Presentation\{AlarmMessages, EventMapper, OccurrenceMessages};
 use OCA\Mcp\Modules\Calendar\Scheduling\Scheduling;
+use OCA\Mcp\Modules\Calendar\Scheduling\ParticipationScheduling;
 use OCA\Mcp\Platform\Dav\Calendar;
 use Sabre\VObject\Component\{VCalendar, VEvent};
 use Sabre\VObject\Property\ICalendar\DateTime;
@@ -63,8 +64,10 @@ final class OccurrenceReceipt {
 			$other = $this->remainder($before->vcalendar, $uid, $selected->id, $notify) === $this->remainder($written, $uid, $selected->id, $notify);
 			$status = $observed->existing && $other && $this->component($selected->after, $notify) === $this->component($observed->event, $notify) ? 'applied' : 'partial';
 			$timing = $this->builder->timing($observed->event);
+			$scheduling = $selected->participation === null ? $this->scheduling->report($notify, $written, '', $observed->event)
+				: (new ParticipationScheduling($this->scheduling))->report($notify, $observed->event, $read->master());
 			$item = $this->mapper->toItem($observed->event, $timing['start'], $timing['end'], $calendar, Classification::FULL, $read->master())
-				+ ['etag' => $row['etag'], 'scheduling' => $this->scheduling->report($notify, $written, '', $observed->event),
+				+ ['etag' => $row['etag'], 'scheduling' => $scheduling,
 					'occurrenceReceipt' => ['status' => $status, 'otherComponentsUnchanged' => $other, 'message' => OccurrenceMessages::receipt($status)]];
 			if (array_key_exists('alarms', $arguments)) {
 				$item['alarmReceipt'] = ['scope' => 'occurrence', 'status' => $status,

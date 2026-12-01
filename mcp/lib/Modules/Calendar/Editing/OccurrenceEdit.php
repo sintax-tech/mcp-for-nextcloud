@@ -31,29 +31,34 @@ final class OccurrenceEdit {
 	 * @param array<string, mixed> $arguments Validated occurrence fields.
 	 * @param string $userId Admitted actor, never an impersonated organizer.
 	 * @param DateTimeImmutable $now Change-stamp time.
-	 * @return void Existing overrides are changed in place; a generated one is attached exactly once.
+	 * @return array{email:string, before:string, after:string}|null Own participation change for the preview, otherwise null.
 	 * @throws CalendarArgumentException When occurrence and series edits are mixed, or timing/guests/reminders are invalid.
 	 * @throws CalendarException When an imported component has ambiguous recurrence or timezone data.
 	 */
-	public function apply(StoredEvent $stored, LocatedOccurrence $selected, array $arguments, string $userId, DateTimeImmutable $now): void {
-		if (array_key_exists('recurrence', $arguments)) {
+	public function apply(StoredEvent $stored, LocatedOccurrence $selected, array $arguments, string $userId, DateTimeImmutable $now): ?array {
+		if (!array_key_exists('participationStatus', $arguments) && array_key_exists('recurrence', $arguments)) {
 			throw new CalendarArgumentException(OccurrenceMessages::seriesArguments(), 'recurrence', OccurrenceMessages::seriesArguments());
 		}
-		if (array_intersect_key($arguments, array_flip(['start', 'end', 'allDay', 'timeZone', 'summary', 'description', 'location', 'attendees', 'alarms'])) === []) {
+		if (array_intersect_key($arguments, array_flip(['start', 'end', 'allDay', 'timeZone', 'summary', 'description', 'location', 'attendees', 'alarms', 'participationStatus'])) === []) {
 			throw new CalendarArgumentException(CalendarMessages::noFieldGiven());
 		}
 		$event = $selected->event;
 		if (isset($event->RRULE) || isset($event->RDATE) || isset($event->EXDATE)) {
 			throw CalendarException::conflict(RecurrenceMessages::unreadableRepetition());
 		}
-		$timing = array_intersect_key($arguments, array_flip(['start', 'end', 'allDay', 'timeZone']));
-		if ($timing !== []) {
-			$zone = $this->zone($event, $stored);
-			$this->builder->setTiming($event, (new EventTimingChange($this->builder, $this->dates))->merge($event, $timing, $zone));
+		$participation = null;
+		if (array_key_exists('participationStatus', $arguments)) {
+			$participation = (new OccurrenceParticipation($this->attendees))->apply($stored, $selected, $arguments, $userId);
+		} else {
+			$timing = array_intersect_key($arguments, array_flip(['start', 'end', 'allDay', 'timeZone']));
+			if ($timing !== []) {
+				$zone = $this->zone($event, $stored);
+				$this->builder->setTiming($event, (new EventTimingChange($this->builder, $this->dates))->merge($event, $timing, $zone));
+			}
+			$this->builder->setText($event, array_intersect_key($arguments, array_flip(['summary', 'description', 'location'])));
+			if (array_key_exists('attendees', $arguments)) { $this->guests($event, $arguments['attendees'], $userId); }
+			EventAlarms::apply($event, $arguments);
 		}
-		$this->builder->setText($event, array_intersect_key($arguments, array_flip(['summary', 'description', 'location'])));
-		if (array_key_exists('attendees', $arguments)) { $this->guests($event, $arguments['attendees'], $userId); }
-		EventAlarms::apply($event, $arguments);
 		// Keep unknown RID parameters, but restore the original master's value type and timezone representation.
 		$canonical = $selected->id->property();
 		$rid = clone ($event->{'RECURRENCE-ID'} ?? $canonical);
@@ -64,8 +69,9 @@ final class OccurrenceEdit {
 		}
 		unset($event->{'RECURRENCE-ID'});
 		$event->add($rid);
-		$this->builder->touch($event, $now);
+		if ($participation === null) { $this->builder->touch($event, $now); }
 		if (!$selected->existing) { $stored->vcalendar->add($event); }
+		return $participation;
 	}
 
 	/**

@@ -13,6 +13,8 @@ use OCA\Mcp\L10n\Translator;
 final class OccurrenceMessages {
 	/** Fixed English selector description, following the schema convention. */
 	public const SELECTOR = 'Original start of one occurrence to change, not its current moved start: YYYY-MM-DD for an all-day series or an ISO instant with Z/offset for a timed series. Needs calendar.edit, calendar.recurrence and calendar.occurrence.edit. The UID and the rest of the series stay unchanged; do not combine with recurrence.';
+	/** Fixed English description of the RSVP-only input. */
+	public const PARTICIPATION = 'Change only your own participation status on the occurrence selected by recurrenceId. You must already be an attendee. Do not combine with any other event change. Needs calendar.edit, calendar.recurrence and calendar.occurrence.edit; send_invitations controls the native reply to the organizer.';
 
 	/** Static source texts only. */
 	private function __construct() {}
@@ -20,6 +22,36 @@ final class OccurrenceMessages {
 	/** @return string Refusal before changing either a component or its series. */
 	public static function seriesArguments(): string {
 		return Translator::t('The recurrence argument changes the whole series and cannot be combined with recurrenceId.');
+	}
+
+	/** @return string RSVP cannot carry unrelated mutations or target another participant. */
+	public static function participationOnly(): string {
+		return Translator::t('participationStatus changes only your own answer and cannot be combined with another event change.');
+	}
+
+	/** @return string Unsupported own-PARTSTAT value. */
+	public static function invalidParticipation(): string {
+		return Translator::t('participationStatus must be NEEDS-ACTION, ACCEPTED, TENTATIVE or DECLINED.');
+	}
+
+	/** @return string Actor is not unambiguously invited to this selected component. */
+	public static function notAttendee(): string {
+		return Translator::t('Only an attendee already present on the selected occurrence can change their own participationStatus.');
+	}
+
+	/** @return string Native REPLY consequence shown before approval. */
+	public static function previewReply(): string {
+		return Translator::t('After approval, Nextcloud may schedule a reply with your participation status to the organizer. Sending and delivery are not guaranteed.');
+	}
+
+	/** @return string Native pipeline handoff does not prove a reply was received. */
+	public static function replyHandedOver(): string {
+		return Translator::t('The participation change was handed to CalDAV scheduling; delivery of a reply is not verified.');
+	}
+
+	/** @return string Explicit suppression of native participation scheduling. */
+	public static function replySuppressed(): string {
+		return Translator::t('No participation reply was scheduled in this change.');
 	}
 
 	/** @param string $status Applied, partial or uncertain readback. @return string Honest single-attempt result, without claiming invitation delivery. */

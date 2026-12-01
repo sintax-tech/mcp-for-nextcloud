@@ -40,10 +40,15 @@ final class OccurrencePolicy {
 	 * @param StoredEvent $stored Entire admitted object, including participants of other exceptions.
 	 * @param LocatedOccurrence $selected Original occurrence to edit.
 	 * @param string $userId Authenticated actor.
-	 * @return void Organizer authority is required when anybody is invited on the series or any exception.
+	 * @param array<string, mixed> $arguments Requested organizer mutation or RSVP-only answer.
+	 * @return void Organizer authority for invited edits, or an existing actor ATTENDEE for RSVP-only answers.
 	 * @throws CalendarException If invited data has no organizer or the actor is not its organizer.
 	 */
-	public function requireOrganizer(StoredEvent $stored, LocatedOccurrence $selected, string $userId): void {
+	public function requireRole(StoredEvent $stored, LocatedOccurrence $selected, string $userId, array $arguments): void {
+		if (array_key_exists('participationStatus', $arguments)) {
+			(new OccurrenceParticipation($this->attendees))->validate($stored, $selected, $arguments, $userId);
+			return;
+		}
 		$invited = false;
 		foreach ($stored->vcalendar->select('VEVENT') as $event) {
 			if (isset($event->ATTENDEE)) { $invited = true; break; }

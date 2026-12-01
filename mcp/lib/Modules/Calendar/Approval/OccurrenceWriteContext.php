@@ -16,6 +16,8 @@ final class OccurrenceWriteContext {
 	 * @param OccurrenceId $id Original selector, canonicalized without using the moved DTSTART.
 	 * @param VEvent $before Effective instance before the proposal, including inherited master fields.
 	 * @param VEvent $after Proposed exception, detached from any subsequent readback.
+	 * @param array{email:string, before:string, after:string}|null $participation Own-PARTSTAT facts, absent for organizer edits.
 	 */
-	public function __construct(public readonly OccurrenceId $id, public readonly VEvent $before, public readonly VEvent $after) {}
+	public function __construct(public readonly OccurrenceId $id, public readonly VEvent $before, public readonly VEvent $after,
+		public readonly ?array $participation = null) {}
 }

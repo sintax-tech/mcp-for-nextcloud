@@ -53,10 +53,10 @@ final class OccurrenceDraft implements CalendarDraft {
 		$stored = $this->events->forChange($calendar, $arguments['uid'], $userId, $arguments['etag'] ?? null);
 		$before = new StoredEvent($stored->id, $stored->uri, $stored->etag, clone $stored->vcalendar);
 		$selected = $this->locator->find($stored, $arguments['recurrenceId']);
-		$this->policy->requireOrganizer($before, $selected, $userId);
+		$this->policy->requireRole($before, $selected, $userId, $arguments);
 		$previous = clone $selected->event;
-		$this->editor->apply($stored, $selected, $arguments, $userId, $this->time->now());
-		$context = new OccurrenceWriteContext($selected->id, $previous, clone $selected->event);
+		$participation = $this->editor->apply($stored, $selected, $arguments, $userId, $this->time->now());
+		$context = new OccurrenceWriteContext($selected->id, $previous, clone $selected->event, $participation);
 		return new PreparedCalendarWrite($calendar, null, $before, $stored->vcalendar,
 			fn (): array => $this->receipt->update($calendar, $stored, $before, $context, $arguments, $userId), $context);
 	}

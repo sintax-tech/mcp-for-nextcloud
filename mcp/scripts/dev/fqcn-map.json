@@ -1696,6 +1696,8 @@
 		{"path":"lib/Modules/Calendar/Approval/OccurrenceWriteContext.php","fqcn":"OCA\\Mcp\\Modules\\Calendar\\Approval\\OccurrenceWriteContext","target":"stays","owner":"Modules\\Calendar","ticket":null},
 		{"path":"lib/Modules/Calendar/Editing/OccurrenceDraft.php","fqcn":"OCA\\Mcp\\Modules\\Calendar\\Editing\\OccurrenceDraft","target":"stays","owner":"Modules\\Calendar","ticket":null},
 		{"path":"lib/Modules/Calendar/Writing/OccurrenceReceipt.php","fqcn":"OCA\\Mcp\\Modules\\Calendar\\Writing\\OccurrenceReceipt","target":"stays","owner":"Modules\\Calendar","ticket":null},
+		{"path":"lib/Modules/Calendar/Editing/OccurrenceParticipation.php","fqcn":"OCA\\Mcp\\Modules\\Calendar\\Editing\\OccurrenceParticipation","target":"stays","owner":"Modules\\Calendar","ticket":null},
+		{"path":"lib/Modules/Calendar/Scheduling/ParticipationScheduling.php","fqcn":"OCA\\Mcp\\Modules\\Calendar\\Scheduling\\ParticipationScheduling","target":"stays","owner":"Modules\\Calendar","ticket":null},
 		{"path":"lib/Modules/Calendar/Presentation/RecurrencePlan.php","fqcn":"OCA\\Mcp\\Modules\\Calendar\\Presentation\\RecurrencePlan","target":"stays","owner":"Modules\\Calendar","ticket":null},
 		{"path":"lib/Modules/Calendar/Presentation/RecurrenceSchema.php","fqcn":"OCA\\Mcp\\Modules\\Calendar\\Presentation\\RecurrenceSchema","target":"stays","owner":"Modules\\Calendar","ticket":null},
 		{"path":"lib/Modules/Calendar/Scheduling/SeriesWarnings.php","fqcn":"OCA\\Mcp\\Modules\\Calendar\\Scheduling\\SeriesWarnings","target":"stays","owner":"Modules\\Calendar","ticket":null},

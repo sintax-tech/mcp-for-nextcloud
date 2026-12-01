@@ -18,7 +18,8 @@ use OCP\Files\IRootFolder;
 
 require dirname(__DIR__) . '/bootstrap.php';
 [$script, $uid, $action] = $argv;
-if (!in_array($uid, [F::OWNER, F::READER, F::EDITOR, F::OUTSIDER], true)) {
+$oauthOwned = str_starts_with($action, 'oauth-owned-') && preg_match('/^mcp-it-gen-[a-f0-9]{12}$/D', $uid) === 1;
+if (!$oauthOwned && !in_array($uid, [F::OWNER, F::READER, F::EDITOR, F::OUTSIDER], true)) {
 	throw new RuntimeException('Not a disposable Deck fixture actor');
 }
 Server::get(OCP\IUserSession::class)->setUser(Server::get(OCP\IUserManager::class)->get($uid));
@@ -38,6 +39,10 @@ $attachments = Server::get(AttachmentService::class);
 $root = Server::get(IRootFolder::class);
 $shares = Server::get(IManager::class);
 $in = json_decode(stream_get_contents(STDIN), true, 512, JSON_THROW_ON_ERROR);
+if ($oauthOwned) {
+	echo json_encode(OCA\Mcp\Tests\Integration\Deck\OAuthOwnedDeckFixture::run($uid, $action, $in), JSON_THROW_ON_ERROR);
+	exit;
+}
 function attempt(Closure $fn): array {
 	try { $fn(); return ['accepted' => true, 'exception' => null]; }
 	catch (OCA\Deck\NoPermissionException|OCA\Deck\StatusException|OCP\Share\Exceptions\GenericShareException $e) {

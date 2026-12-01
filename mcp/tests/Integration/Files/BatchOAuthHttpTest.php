@@ -10,6 +10,7 @@ use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Tests\Integration\OAuth\OAuthAccountTestCase;
 use OCA\Mcp\Tests\Integration\Support\NativeFileTree;
 use OCA\Mcp\Tests\Integration\Support\OAuthConsentSession;
+use OCA\Mcp\Tests\Integration\Support\OAuthBatchScopeRefusal;
 use OCA\Mcp\Tests\Integration\Support\OAuthWriteLifecycle;
 use OCP\Files\IRootFolder;
 use OCP\DB\QueryBuilder\IQueryBuilder;
@@ -66,10 +67,13 @@ final class BatchOAuthHttpTest extends OAuthAccountTestCase {
 			$snapshot = fn (): array => [NativeFileTree::read($this->uid), NativeFileTree::read($this->other->getUID()),
 				$this->rows($this->uid), $this->rows($this->other->getUID())];
 			$flow = new OAuthWriteLifecycle($this->uid, $client);
-			$moved = $flow->confirm('files_move_batch', ['mkdirs' => ['/q3-batch/out'], 'moves' => [
+			$arguments = ['mkdirs' => ['/q3-batch/out'], 'moves' => [
 				['from' => '/q3-batch/a.txt', 'to' => '/q3-batch/out/a.txt'],
 				['from' => '/q3-batch/b.txt', 'to' => '/q3-batch/out/b.txt'],
-			]], 'files', 'move', $snapshot);
+			]];
+			Server::get(GrantPolicy::class)->setGrant($this->uid, 'files', 'move', true);
+			OAuthBatchScopeRefusal::move($client, $arguments, $snapshot);
+			$moved = $flow->confirm('files_move_batch', $arguments, 'files', 'move', $snapshot);
 			$id = $moved->json()['batch_id'];
 			self::assertIsInt($id);
 			self::assertFalse($root->nodeExists('q3-batch/a.txt'));
@@ -88,6 +92,8 @@ final class BatchOAuthHttpTest extends OAuthAccountTestCase {
 			self::assertSame($missing->fingerprint(), $foreign->fingerprint());
 			self::assertSame($missing->body['error'] ?? null, $foreign->body['error'] ?? null);
 			self::assertSame($before, $snapshot());
+			OAuthBatchScopeRefusal::undo($client, $id, $root, 'q3-batch/out/a.txt', 'q3-batch/q3-scope-held-a.txt', $snapshot,
+				fn (): array => [$this->rows($this->uid), $this->rows($this->other->getUID())]);
 			$undone = $flow->confirm('files_undo_batch', ['batch_id' => $id], 'files', 'move', $snapshot);
 			self::assertSame(2, $undone->json()['undone']);
 			self::assertSame($ids, [(int)$root->get('q3-batch/a.txt')->getId(), (int)$root->get('q3-batch/b.txt')->getId()]);

@@ -11,6 +11,7 @@ use Closure;
 use InvalidArgumentException;
 use OCA\Mcp\Access\Excluding\Personal\OccurrenceAdmissionReferences;
 use OCA\Mcp\Settings\PersonalMarks\MarkRequest;
+use OCA\Mcp\Settings\PersonalMarks\ItemProtectionAvailability;
 use OCA\Mcp\Settings\PersonalMarks\PersonalRoute;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
@@ -34,10 +35,10 @@ class MyProtectionReferencesController extends Controller {
 	 * @param OccurrenceAdmissionReferences $references the owner's references (EX-2c)
 	 * @param IUserSession $userSession the signed-in user
 	 */
-	public function __construct(string $appName, IRequest $request, private OccurrenceAdmissionReferences $references, IUserSession $userSession) {
+	public function __construct(string $appName, IRequest $request, private OccurrenceAdmissionReferences $references, IUserSession $userSession, ItemProtectionAvailability $availability = new ItemProtectionAvailability()) {
 		parent::__construct($appName, $request);
 		$this->read = new MarkRequest($request);
-		$this->route = new PersonalRoute($userSession);
+		$this->route = new PersonalRoute($userSession, $availability);
 	}
 
 	/**

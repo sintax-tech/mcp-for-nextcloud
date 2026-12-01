@@ -15,6 +15,7 @@ use OCA\Mcp\Access\Excluding\Personal\PersonalMarks;
 use OCA\Mcp\Access\Excluding\Personal\PersonalOccurrenceCandidates;
 use OCA\Mcp\Access\Policy\PolicyConflict;
 use OCA\Mcp\Settings\PersonalMarks\MarkRequest;
+use OCA\Mcp\Settings\PersonalMarks\ItemProtectionAvailability;
 use OCA\Mcp\Settings\PersonalMarks\OwnMarksList;
 use OCA\Mcp\Settings\PersonalMarks\PersonalPicker;
 use OCA\Mcp\Settings\PersonalMarks\PersonalRoute;
@@ -44,10 +45,10 @@ class MyMarksController extends Controller {
 	 * @param IUserSession $userSession the signed-in user
 	 */
 	public function __construct(string $appName, IRequest $request, private PersonalMarks $marks, private PersonalCardCandidates $cards,
-		private PersonalEventCandidates $events, private PersonalOccurrenceCandidates $occurrences, private IUserSession $userSession) {
+		private PersonalEventCandidates $events, private PersonalOccurrenceCandidates $occurrences, private IUserSession $userSession, ItemProtectionAvailability $availability = new ItemProtectionAvailability()) {
 		parent::__construct($appName, $request);
 		$this->read = new MarkRequest($request);
-		$this->route = new PersonalRoute($userSession);
+		$this->route = new PersonalRoute($userSession, $availability);
 	}
 
 	/**

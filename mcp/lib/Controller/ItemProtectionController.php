@@ -15,6 +15,7 @@ use OCA\Mcp\Access\Excluding\ItemProtectionDirectory;
 use OCA\Mcp\Access\Policy\PolicyConflict;
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use OCA\Mcp\Access\Policy\ScopeInactive;
+use OCA\Mcp\Settings\PersonalMarks\ItemProtectionAvailability;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\JSONResponse;
@@ -40,7 +41,7 @@ class ItemProtectionController extends Controller {
 	 * @param LoggerInterface $logger receives the route and the refusal class only
 	 */
 	public function __construct(string $appName, IRequest $request, private ItemProtectionDirectory $directory,
-		private IUserSession $userSession, private LoggerInterface $logger) {
+		private IUserSession $userSession, private LoggerInterface $logger, private ItemProtectionAvailability $availability = new ItemProtectionAvailability()) {
 		parent::__construct($appName, $request);
 	}
 
@@ -99,7 +100,12 @@ class ItemProtectionController extends Controller {
 	 * @param Closure(): Closure(): array $prepare reads the request (400 when malformed) and returns the directory call
 	 */
 	private function run(string $route, Closure $prepare): JSONResponse {
+		$user = $this->userSession->getUser();
+		if ($user === null || !$user->isEnabled()) {
+			return new JSONResponse(['error' => 'Unauthorized'], Http::STATUS_UNAUTHORIZED);
+		}
 		try {
+			$this->availability->assertOpen();
 			$call = $prepare();
 		} catch (InvalidArgumentException) {
 			return new JSONResponse(['error' => 'Invalid'], Http::STATUS_BAD_REQUEST);

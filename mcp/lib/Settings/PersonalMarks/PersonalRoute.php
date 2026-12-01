@@ -23,7 +23,7 @@ use OCP\IUserSession;
  */
 final class PersonalRoute {
 	/** @param IUserSession $userSession the signed-in user */
-	public function __construct(private IUserSession $userSession) {}
+	public function __construct(private IUserSession $userSession, private ItemProtectionAvailability $availability = new ItemProtectionAvailability()) {}
 
 	/**
 	 * @param string $uid requested uid, '' for the session's own
@@ -42,6 +42,7 @@ final class PersonalRoute {
 			return new JSONResponse(['error' => 'Forbidden'], Http::STATUS_FORBIDDEN);
 		}
 		try {
+			$this->availability->assertOpen();
 			$prepared = $work($actor);
 		} catch (InvalidArgumentException) {
 			return new JSONResponse(['error' => 'Invalid'], Http::STATUS_BAD_REQUEST);

@@ -10,15 +10,18 @@ namespace OCA\Mcp\Modules\Calendar\Tools;
 use OCA\Mcp\Mcp\Tools\ToolContext;
 use OCA\Mcp\Mcp\Tools\ToolDefinition;
 use OCA\Mcp\Mcp\Tools\WriteTool;
+use OCA\Mcp\Modules\Calendar\Editing\OccurrenceParticipation;
+use OCA\Mcp\Modules\Calendar\Editing\OccurrencePolicy;
 use OCA\Mcp\Modules\Calendar\Editing\UpdateEventHandler;
 use OCA\Mcp\Modules\Calendar\Editing\UpdateEventPreview;
 use OCA\Mcp\Modules\Calendar\Failures\CalendarArgumentException;
 use OCA\Mcp\Modules\Calendar\Failures\CalendarException;
 use OCA\Mcp\Modules\Calendar\Presentation\CalendarMessages;
 use OCA\Mcp\Modules\Calendar\Presentation\CalendarSchema;
+use OCA\Mcp\Modules\Calendar\Presentation\OccurrenceMessages;
 use RuntimeException;
 
-/** `calendar_update_event`: the title, place, description, dates or guests of an event. */
+/** Existing event update, optionally selecting one original occurrence or only the actor's own attendee answer. */
 final class UpdateEvent implements WriteTool {
 	/**
 	 * @param UpdateEventHandler $updates the confirmed write
@@ -39,10 +42,12 @@ final class UpdateEvent implements WriteTool {
 			'edit',
 			CalendarMessages::TOOL_UPDATE_EVENT
 				. \OCA\Mcp\Modules\Calendar\Presentation\AlarmMessages::UPDATE
+				. OccurrenceMessages::UPDATE
 				. CalendarMessages::INVITES_OTHERS . CalendarMessages::SEND_INVITATIONS_NOTE . CalendarMessages::SHARED_CONFIRMATION_SUFFIX,
 			[
 				'calendar' => CalendarSchema::calendar(),
 				'uid' => CalendarSchema::uid(),
+				'recurrenceId' => CalendarSchema::text(OccurrenceMessages::SELECTOR, 1, 64),
 				'summary' => CalendarSchema::text(CalendarMessages::propertyDescription('updated-summary'), 1, 255),
 				'start' => CalendarSchema::date(CalendarMessages::propertyDescription('updated-start')),
 				'end' => CalendarSchema::date(CalendarMessages::propertyDescription('updated-end')),
@@ -52,12 +57,14 @@ final class UpdateEvent implements WriteTool {
 				'description' => CalendarSchema::text(CalendarMessages::propertyDescription('updated-description'), 0, 65536),
 				'alarms' => CalendarSchema::alarms(),
 				'attendees' => CalendarSchema::attendees(true),
+				'participationStatus' => ['type' => 'string', 'enum' => OccurrenceParticipation::STATUSES, 'description' => OccurrenceMessages::PARTICIPATION],
 				'send_invitations' => CalendarSchema::sendInvitations(),
 				'etag' => CalendarSchema::etag(),
 				'recurrence' => \OCA\Mcp\Modules\Calendar\Presentation\RecurrenceSchema::property(\OCA\Mcp\Modules\Calendar\Presentation\RecurrenceMessages::UPDATE_PROPERTY, true),
 			],
 			['calendar', 'uid'], true,
-			['recurrence' => \OCA\Mcp\Modules\Calendar\Creation\RecurringSeries::OPERATION],
+			['recurrence' => \OCA\Mcp\Modules\Calendar\Creation\RecurringSeries::OPERATION,
+				'recurrenceId' => OccurrencePolicy::OPERATION, 'participationStatus' => OccurrencePolicy::OPERATION],
 		);
 	}
 

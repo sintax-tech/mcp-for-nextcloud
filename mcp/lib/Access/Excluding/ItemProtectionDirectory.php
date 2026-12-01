@@ -58,8 +58,8 @@ interface ItemProtectionDirectory {
 	 * @param string $adminId acting administrator
 	 * @param string $receiptId receipt of addAdministrativeRule() or remove()
 	 * @return array{revision:string, receiptId:string|null, changed:bool}
-	 * @throws InvalidArgumentException for a foreign, expired or reused receipt, answered generically
-	 * @throws PolicyConflict when the policy moved since the receipt
+	 * @throws InvalidArgumentException for a foreign, expired or reused receipt, or one whose revision moved since it was issued, all
+	 *         answered with the same generic refusal (no PolicyConflict of its own)
 	 * @throws PolicyUnavailable when the policy cannot be read or written
 	 */
 	public function undo(string $adminId, string $receiptId): array;

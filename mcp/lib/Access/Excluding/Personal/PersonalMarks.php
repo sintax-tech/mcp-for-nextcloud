@@ -59,13 +59,14 @@ interface PersonalMarks {
 	public function unmark(string $actorId, string $expectedRevision, string $markId): array;
 
 	/**
-	 * Undoes the actor's own last change; the revision recorded in the receipt is checked by compare-and-set.
+	 * Undoes the actor's own last change; the revision recorded in the receipt is checked by compare-and-set, and a
+	 * moved revision is refused like any other unusable receipt.
 	 *
 	 * @param string $actorId session owner
 	 * @param string $receiptId receipt of mark() or unmark()
 	 * @return array{revision:string, receiptId:string|null, changed:bool}
-	 * @throws InvalidArgumentException for a foreign, administrative, expired or reused receipt, answered generically
-	 * @throws PolicyConflict when the policy moved since the receipt
+	 * @throws InvalidArgumentException for a foreign, administrative, expired or reused receipt, or one whose revision moved since it was issued, all
+	 *         answered with the same generic refusal (no PolicyConflict of its own)
 	 * @throws PolicyUnavailable when the policy cannot be read or written
 	 */
 	public function undo(string $actorId, string $receiptId): array;

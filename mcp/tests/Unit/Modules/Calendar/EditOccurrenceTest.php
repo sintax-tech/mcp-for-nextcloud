@@ -11,6 +11,25 @@ use Sabre\VObject\Reader;
 
 /** The existing update tool changes exactly one original identity; both preview and receipt describe that instance. */
 final class EditOccurrenceTest extends OccurrenceEditingCase {
+	/** @return void The component editor itself changes only the selected node before any DAV or approval wiring exists. */
+	public function testComponentEditorPreservesTheOtherStoredComponents(): void {
+		$stored = new \OCA\Mcp\Modules\Calendar\Locating\StoredEvent(1, 'occurrences.ics', '"old"', $this->stored());
+		$before = array_map(static fn ($event): string => $event->serialize(), $stored->vcalendar->select('VEVENT'));
+		$selected = (new \OCA\Mcp\Modules\Calendar\Locating\OccurrenceLocator())->find($stored, self::RID);
+		$editor = new \OCA\Mcp\Modules\Calendar\Editing\OccurrenceEdit(new \OCA\Mcp\Modules\Calendar\Composing\EventBuilder(),
+			new \OCA\Mcp\Modules\Calendar\Composing\DateInput(),
+			new \OCA\Mcp\Modules\Calendar\Composing\AttendeeResolver($this->createMock(\OCP\IUserManager::class)));
+		$editor->apply($stored, $selected, ['summary' => 'One node'], 'alice', new \DateTimeImmutable(self::NOW));
+		$events = array_values($stored->vcalendar->select('VEVENT'));
+		self::assertCount(3, $events);
+		self::assertSame($before[0], $events[0]->serialize());
+		self::assertSame($before[1], $events[1]->serialize());
+		self::assertSame('One node', (string)$events[2]->SUMMARY);
+		self::assertSame('8', (string)$events[2]->SEQUENCE);
+		self::assertSame("RECURRENCE-ID;TZID=Europe/Berlin:20260330T090000\r\n", $events[2]->{'RECURRENCE-ID'}->serialize());
+		self::assertSame([], $this->dav->calls);
+	}
+
 	/** @return void A preview shows the selected instance across DST and does not write or describe the master as changed. */
 	public function testPreviewDescribesTheSelectedOccurrenceWithoutWriting(): void {
 		$before = $this->store->objects[1]['occurrences.ics'];

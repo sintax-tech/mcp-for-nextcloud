@@ -44,7 +44,9 @@ final class ShareAccessTest extends TestCase {
 				throw new ToolFailure(CommonMessages::notFound());
 			}
 		});
-		$this->access = new ShareAccess($this->shares->manager(), $this->policy, $guard);
+		$talk = $this->createMock(\OCA\Mcp\Access\ResourceScope\TalkObjectScope::class);
+		$talk->method('allows')->willReturn(true);
+		$this->access = new ShareAccess($this->shares->manager(), $this->policy, $guard, new \OCA\Mcp\Modules\Files\Sharing\RoomShareScope($talk));
 	}
 
 	private function id(string $path): int {

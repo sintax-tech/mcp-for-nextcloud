@@ -242,7 +242,9 @@ abstract class FilesToolsTestCase extends TestCase {
 		$groups->method('getUserGroupIds')->willReturnCallback(fn (IUser $user): array => array_keys(array_filter(
 			$this->groups, fn (array $group): bool => in_array($user->getUID(), $group['members'], true))));
 		$manager = $this->shares->manager();
-		$access = new \OCA\Mcp\Modules\Files\Sharing\ShareAccess($manager, $this->sharePolicy, $this->visibilityGuard ?? $this->shares->guardShowingAll());
+		$talk = $this->createMock(\OCA\Mcp\Access\ResourceScope\TalkObjectScope::class);
+		$talk->method('allows')->willReturn(true);
+		$access = new \OCA\Mcp\Modules\Files\Sharing\ShareAccess($manager, $this->sharePolicy, $this->visibilityGuard ?? $this->shares->guardShowingAll(), new \OCA\Mcp\Modules\Files\Sharing\RoomShareScope($talk));
 		$recipients = new \OCA\Mcp\Modules\Files\Sharing\ShareRecipientResolver($accounts, $groups);
 		$formatter = new \OCA\Mcp\Modules\Files\Sharing\ShareFormatter($recipients, $urls);
 		$this->shareLogger = $this->createMock(\Psr\Log\LoggerInterface::class);

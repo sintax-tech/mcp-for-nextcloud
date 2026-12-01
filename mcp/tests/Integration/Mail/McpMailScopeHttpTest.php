@@ -196,6 +196,7 @@ final class McpMailScopeHttpTest extends ExclusionTestCase {
 		$account = $this->account(self::ALICE);
 		$handler = Server::get(NativeNotifications::class);
 		$manager = Server::get(NotificationManager::class);
+		$ids = [];
 		foreach (['account_delegation', 'quota_depleted'] as $subject) {
 			$n = $manager->createNotification()->setUser(self::ALICE)->setApp('mail')->setDateTime(new \DateTime())
 				->setObject('quota', (string)$account)->setSubject($subject, ['id' => $account, 'account_email' => 'scope-secret@example.com'])

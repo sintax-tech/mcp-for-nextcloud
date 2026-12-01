@@ -6,7 +6,7 @@
 declare(strict_types=1);
 namespace OCA\Mcp\Tests\Unit\Modules\Notifications;
 
-use DateTimeImmutable;
+use DateTime;
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use OCA\Mcp\Access\ResourceScope\{DeckObjectScope, MailObjectScope};
@@ -164,7 +164,7 @@ final class MailNotificationInboxTest extends TestCase {
 	private function row(string $account, string $subject = 'quota_depleted', string $app = 'mail', string $user = 'alice', int $time = 1800000000): INotification {
 		$n = $this->createMock(INotification::class);
 		foreach (['getUser' => $user, 'getApp' => $app, 'getObjectType' => $app === '' ? '' : 'quota', 'getObjectId' => $account,
-			'getSubject' => $subject, 'getMessage' => '', 'getDateTime' => new DateTimeImmutable('@' . $time)] as $method => $value) { $n->method($method)->willReturn($value); }
+			'getSubject' => $subject, 'getMessage' => '', 'getDateTime' => new DateTime('@' . $time)] as $method => $value) { $n->method($method)->willReturn($value); }
 		foreach (['getSubjectParameters', 'getMessageParameters', 'getParsedSubject', 'getParsedMessage'] as $method) { $n->expects(self::never())->method($method); }
 		return $n;
 	}

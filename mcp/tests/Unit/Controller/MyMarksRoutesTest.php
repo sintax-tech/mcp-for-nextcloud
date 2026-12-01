@@ -332,4 +332,14 @@ final class MyMarksRoutesTest extends TestCase {
 		}
 	}
 
+	/** Date-only, UTC Z and explicit offsets remain valid exact ISO input. */
+	public function testStrictDatesKeepValidUtcAndOffsetRequests(): void {
+		foreach (['2030-02-28', '2030-02-28T10:00:00Z', '2030-02-28T10:00:00-03:00'] as $date) {
+			$controller = $this->controller();
+			$this->params = ['calendarUri' => 'team', 'from' => $date, 'to' => '2030-03-01'];
+			$this->events->expects($this->once())->method('page')->willReturn(['items' => [], 'hasMore' => false]);
+			$this->assertSame(200, $controller->candidates('event')->getStatus());
+		}
+	}
+
 }

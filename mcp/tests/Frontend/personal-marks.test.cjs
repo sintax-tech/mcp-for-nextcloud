@@ -176,3 +176,39 @@ test('all personal picker controls have translated associated labels', async () 
 		assert.equal(labels.length, 1, id)
 	}
 })
+
+test('Calendar event and occurrence actions keep the page that produced the native selection', async () => {
+	const { root, requests } = await page(server({
+		'GET /apps/mcp/api/my/marks/candidates/event': (request) => {
+			const url = new URL(request.url, 'http://localhost')
+			if (!url.searchParams.has('calendarUri')) return [200, { items: [{ calendarUri: 'native', name: 'Calendar' }], nextCursor: null }]
+			return [200, { items: [{ uid: 'series', objectUri: 'series.ics', title: 'Series', start: '2030-01-01', recurring: true, markedByYou: false, protectedByAdministrator: false }], hasMore: url.searchParams.get('page') === '1' }]
+		},
+		'GET /apps/mcp/api/my/marks/candidates/occurrence': (request) => [200, { items: [{ rid: 'instant:20300102T100000Z', title: 'Occurrence', start: '2030-01-02', end: '2030-01-02', allDay: false, markedByYou: false, protectedByAdministrator: false }], hasMore: new URL(request.url, 'http://localhost').searchParams.get('page') === '1' }],
+		'POST /apps/mcp/api/my/marks': [200, { revision: '7', receiptId: 'r1', changed: true }],
+	}))
+	const field = (id) => root.all((n) => n.id === id)[0]
+	field('mcp-my-marks-kind').value = 'event'
+	field('mcp-my-marks-kind').listeners.change()
+	await tick()
+	field('mcp-my-marks-from').value = '2030-01-01'
+	field('mcp-my-marks-to').value = '2030-01-05'
+	root.button('Search')[0].listeners.click()
+	await tick()
+	root.all((n) => n.className === 'mcp-my-marks-candidates-pager')[0].button('Next')[0].listeners.click()
+	await tick()
+	root.button('Hide from my MCP clients')[0].listeners.click()
+	await tick()
+	assert.equal(requests.find((r) => r.method === 'POST').body.page, 2)
+	root.button('Show occurrences')[0].listeners.click()
+	await tick()
+	root.all((n) => n.className === 'mcp-my-marks-occurrence-pager')[0].button('Next')[0].listeners.click()
+	await tick()
+	const occurrence = root.all((n) => n.tag === 'li' && n.textContent.startsWith('Occurrence ·'))[0]
+	occurrence.button('Hide from my MCP clients')[0].listeners.click()
+	await tick()
+	const sent = requests.filter((r) => r.method === 'POST').at(-1).body
+	assert.equal(sent.page, 2)
+	assert.equal(sent.objectUri, 'series.ics')
+	assert.equal(sent.rid, 'instant:20300102T100000Z')
+})

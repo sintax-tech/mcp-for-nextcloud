@@ -417,6 +417,7 @@ final class TalkPlanRendererTest extends TestCase {
 			'talk_message_user' => $this->previews->directMessage(new DirectContact('bob', 'Bob Souza'), 'alice', 'oi'),
 			'talk_create_group' => $this->previews->group('alice', 'Projeto X', []),
 			'talk_initialize_file_conversation' => self::fileRoomPlan(),
+			'talk_join_file_conversation' => \OCA\Mcp\Modules\Talk\Presentation\FileJoinAnswers::plan(new \OCA\Mcp\Modules\Talk\Locating\FileTarget(42, 'Proposta do Bob.docx', '/Compartilhados/Proposta do Bob.docx')),
 		]);
 	}
 
@@ -473,6 +474,7 @@ final class TalkPlanRendererTest extends TestCase {
 			'talk_message_user' => $this->previews->directMessage(new DirectContact('bob', 'Bob Souza'), 'alice', 'oi'),
 			'talk_create_group' => $this->previews->group('alice', 'Projeto X', [new DirectContact('bob', 'Bob Souza'), new DirectContact('carol', 'Carol Lima')]),
 			'talk_initialize_file_conversation' => self::fileRoomPlan(),
+			'talk_join_file_conversation' => \OCA\Mcp\Modules\Talk\Presentation\FileJoinAnswers::plan(new \OCA\Mcp\Modules\Talk\Locating\FileTarget(42, 'Proposta do Bob.docx', '/Compartilhados/Proposta do Bob.docx')),
 		]);
 	}
 

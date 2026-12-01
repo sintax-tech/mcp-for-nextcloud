@@ -2448,6 +2448,18 @@
     "Deck: every board" : "Deck: alle Boards",
     "Deck: no board" : "Deck: kein Board",
     "Deck: only {names}" : "Deck: nur {names}",
-    "Your administrator limited MCP to chosen Deck boards, so it cannot create a new board." : "Die Administration hat MCP auf ausgewählte Deck-Boards beschränkt, daher kann es kein neues Board anlegen."
+    "Your administrator limited MCP to chosen Deck boards, so it cannot create a new board." : "Die Administration hat MCP auf ausgewählte Deck-Boards beschränkt, daher kann es kein neues Board anlegen.",
+    "Join the Talk conversation of a file" : "Der Talk-Unterhaltung einer Datei beitreten",
+    "the file has no Talk conversation yet" : "die Datei hat noch keine Talk-Unterhaltung",
+    "you already take part in the conversation of this file" : "du nimmst bereits an der Unterhaltung dieser Datei teil",
+    "Talk did not let you join the conversation of this file" : "Talk hat dich der Unterhaltung dieser Datei nicht beitreten lassen",
+    "I will make you a participant of the Talk conversation of the file '%s'. Show this plan to the user and only repeat the same call with confirm: true after they explicitly say yes. Without that confirmation the server changes nothing." : "Ich werde dich zur teilnehmenden Person der Talk-Unterhaltung der Datei „%s“ machen. Zeige der nutzenden Person den Plan. Wiederhole denselben Aufruf mit confirm: true erst nach ihrer ausdrücklichen Zustimmung. Ohne Bestätigung wird nichts geändert.",
+    "You will join the Talk conversation of the file **%s** and stay in it as a participant." : "Du trittst der Talk-Unterhaltung der Datei **%s** bei und bleibst darin als teilnehmende Person.",
+    "Talk marks every message already in the conversation as read for you." : "Talk markiert alle Nachrichten, die bereits in der Unterhaltung sind, für dich als gelesen.",
+    "Talk posts a system message saying that you were added." : "Talk veröffentlicht eine Systemnachricht, dass du hinzugefügt wurdest.",
+    "The session MCP opens is closed right away; if the conversation has a call nobody is still active in, Talk ends that call." : "Die Sitzung, die MCP öffnet, wird sofort geschlossen; hat die Unterhaltung einen Anruf, in dem niemand mehr aktiv ist, beendet Talk diesen Anruf.",
+    "You joined, but Talk could not close the session MCP opened; it ends by itself when it times out. Nothing was retried." : "Du bist beigetreten, aber Talk konnte die von MCP geöffnete Sitzung nicht schließen; sie endet von selbst, wenn sie abläuft. Nichts wurde wiederholt.",
+    "Talk joined you, but your participation could not be read back to confirm it." : "Talk hat dich beitreten lassen, aber deine Teilnahme konnte zur Bestätigung nicht erneut gelesen werden.",
+    "Talk failed while joining you, so you may already take part in the conversation. Check it with talk_resolve_file_conversation before trying again; nothing was retried or removed." : "Talk ist beim Beitritt fehlgeschlagen; du nimmst daher möglicherweise schon an der Unterhaltung teil. Prüfe es mit talk_resolve_file_conversation, bevor du es erneut versuchst; nichts wurde wiederholt oder entfernt."
 },"pluralForm" : "nplurals=2; plural=(n != 1);"
 }

@@ -2449,6 +2449,18 @@ OC.L10N.register(
     "Deck: every board" : "Deck: todos los tableros",
     "Deck: no board" : "Deck: ningún tablero",
     "Deck: only {names}" : "Deck: solo {names}",
-    "Your administrator limited MCP to chosen Deck boards, so it cannot create a new board." : "El administrador limitó MCP a tableros de Deck elegidos, por eso no puede crear un tablero nuevo."
+    "Your administrator limited MCP to chosen Deck boards, so it cannot create a new board." : "El administrador limitó MCP a tableros de Deck elegidos, por eso no puede crear un tablero nuevo.",
+    "Join the Talk conversation of a file" : "Unirse a la conversación de Talk de un archivo",
+    "the file has no Talk conversation yet" : "el archivo todavía no tiene una conversación de Talk",
+    "you already take part in the conversation of this file" : "usted ya participa en la conversación de este archivo",
+    "Talk did not let you join the conversation of this file" : "Talk no le permitió unirse a la conversación de este archivo",
+    "I will make you a participant of the Talk conversation of the file '%s'. Show this plan to the user and only repeat the same call with confirm: true after they explicitly say yes. Without that confirmation the server changes nothing." : "Voy a hacerle participante de la conversación de Talk del archivo '%s'. Muestre este plan al usuario y solo repita la misma llamada con confirm: true después de que diga que sí de forma explícita. Sin esa confirmación el servidor no cambia nada.",
+    "You will join the Talk conversation of the file **%s** and stay in it as a participant." : "Se unirá a la conversación de Talk del archivo **%s** y seguirá en ella como participante.",
+    "Talk marks every message already in the conversation as read for you." : "Talk marca como leídos para usted todos los mensajes que ya están en la conversación.",
+    "Talk posts a system message saying that you were added." : "Talk publica un mensaje del sistema que indica que se le añadió.",
+    "The session MCP opens is closed right away; if the conversation has a call nobody is still active in, Talk ends that call." : "La sesión que abre MCP se cierra enseguida; si la conversación tiene una llamada en la que ya nadie está activo, Talk termina esa llamada.",
+    "You joined, but Talk could not close the session MCP opened; it ends by itself when it times out. Nothing was retried." : "Se unió, pero Talk no pudo cerrar la sesión que abrió MCP; termina sola cuando caduque. No se repitió nada.",
+    "Talk joined you, but your participation could not be read back to confirm it." : "Talk le unió, pero no se pudo volver a leer su participación para confirmarla.",
+    "Talk failed while joining you, so you may already take part in the conversation. Check it with talk_resolve_file_conversation before trying again; nothing was retried or removed." : "Talk falló al unirle, así que puede que ya participe en la conversación. Compruébelo con talk_resolve_file_conversation antes de volver a intentarlo; no se repitió ni se eliminó nada."
 },
 "nplurals=3; plural=n == 1 ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;");

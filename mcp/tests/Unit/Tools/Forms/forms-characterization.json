@@ -4842,6 +4842,36 @@
             }
         },
         {
+            "name": "talk_join_file_conversation",
+            "title": "Join the Talk conversation of a file",
+            "description": "Joins the existing Talk conversation of a file, the way the Files sidebar does when the user opens its chat: send path with the path of the file in the user's own folder. The file must be readable through MCP Files access (files.read, the Files scope and exclusion tags, for every place the file appears in the user's folder) and reached directly (owned, or shared with the user, a group, a team or a conversation they belong to), which is what Talk requires; otherwise the answer is \"file not found or not accessible\". A file without a conversation is refused (start it with talk_initialize_file_conversation), and so is a conversation the user already takes part in (find it with talk_resolve_file_conversation). The operation requires the talk.file.initialize grant, which starts denied for everyone, and an explicit approval: the agent MUST call the tool without confirm, which returns a plan and changes nothing, show that plan to the user and ask whether they really want it; only after an explicit yes repeat the same call with confirm: true and the same arguments. Talk adds the user as a lasting participant, marks every message already in the conversation as read for them and posts a system message that they were added; the session MCP opens to join is closed right away, and if the conversation has a call nobody is still active in, Talk ends that call. The answer reads Talk back: status joined with the conversation token (session closed, or open when Talk could not close it; it times out by itself), unverified when the participation could not be read back, or uncertain when Talk failed while joining (the user may already take part). Nothing is retried and no participant or conversation is removed, so do not repeat the call.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "path": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 4000
+                    },
+                    "confirm": {
+                        "type": "boolean",
+                        "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                    }
+                },
+                "required": [
+                    "path"
+                ],
+                "additionalProperties": false
+            },
+            "annotations": {
+                "title": "Join the Talk conversation of a file",
+                "readOnlyHint": false,
+                "destructiveHint": false,
+                "idempotentHint": false,
+                "openWorldHint": false
+            }
+        },
+        {
             "name": "users_search",
             "title": "Search people",
             "description": "Searches the accounts of this Nextcloud by name, account ID or e-mail and returns their account IDs (uid), display names and, when available, e-mail; every row carries a type, \"user\" for an account. Use it whenever you are not sure of someone's account ID. Groups are not searched by default: to also match groups, pass include_groups: true, and the group rows come back with the type \"group\" and the group ID, which is what a share takes as group:<id>.",

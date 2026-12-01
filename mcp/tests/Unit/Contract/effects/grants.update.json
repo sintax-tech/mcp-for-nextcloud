@@ -659,6 +659,18 @@
                         "mail": {
                             "mode": "unrestricted",
                             "count": null
+                        },
+                        "tables": {
+                            "mode": "unrestricted",
+                            "count": null
+                        },
+                        "notes": {
+                            "mode": "unrestricted",
+                            "count": null
+                        },
+                        "talk": {
+                            "mode": "unrestricted",
+                            "count": null
                         }
                     },
                     "revision": "7",
@@ -1356,6 +1368,18 @@
                             "count": null
                         },
                         "mail": {
+                            "mode": "unrestricted",
+                            "count": null
+                        },
+                        "tables": {
+                            "mode": "unrestricted",
+                            "count": null
+                        },
+                        "notes": {
+                            "mode": "unrestricted",
+                            "count": null
+                        },
+                        "talk": {
                             "mode": "unrestricted",
                             "count": null
                         }
@@ -2760,6 +2784,18 @@
                                     "mail": {
                                         "mode": "unrestricted",
                                         "count": null
+                                    },
+                                    "tables": {
+                                        "mode": "unrestricted",
+                                        "count": null
+                                    },
+                                    "notes": {
+                                        "mode": "unrestricted",
+                                        "count": null
+                                    },
+                                    "talk": {
+                                        "mode": "unrestricted",
+                                        "count": null
                                     }
                                 }
                             }
@@ -3759,6 +3795,18 @@
                             "count": null
                         },
                         "mail": {
+                            "mode": "unrestricted",
+                            "count": null
+                        },
+                        "tables": {
+                            "mode": "unrestricted",
+                            "count": null
+                        },
+                        "notes": {
+                            "mode": "unrestricted",
+                            "count": null
+                        },
+                        "talk": {
                             "mode": "unrestricted",
                             "count": null
                         }

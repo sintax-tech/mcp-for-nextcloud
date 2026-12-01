@@ -42,7 +42,7 @@ final class EventReferenceCommandsTest extends TestCase {
 		$issued = $this->issue($f);
 		$rows = $f->policy->eventRows();
 		self::assertCount(1, $rows);
-		$event = $f->policy->events->find($rows[0]['event_id'] ?? $rows[0]['id']);
+		$event = $f->policy->events->find($rows[0]['id']);
 		self::assertSame(EventRulePayload::REF_ISSUE, $event['payload']['action']);
 		foreach ([['revoke', 'bob', $issued['reference']], ['consume', 'root', 'event-admission:' . str_repeat('f', 32)]] as [$method, $actor, $ref]) {
 			try { $f->references->$method($issued['revision'], $actor, $ref); self::fail('Unavailable ref admitted'); }
@@ -77,6 +77,23 @@ final class EventReferenceCommandsTest extends TestCase {
 		self::assertSame(['revision', 'changed'], array_keys($result));
 		self::assertSame([], $f->document->decode($f->raw())['admissionRefs']);
 		self::assertSame([], $f->document->decode($f->raw())['rules']);
+	}
+
+	/** @return void A failed consumption rolls back both the rule and reference deletion before any retry. */
+	public function testConsumptionFailureLeavesReferenceAndRevisionUnchanged(): void {
+		$f = new EventRuleFixture($this);
+		$issued = $this->issue($f);
+		$raw = $f->raw();
+		$rows = $f->policy->eventRows();
+		$f->policy->database->dbal->executeStatement("CREATE TRIGGER reject_reference_consume AFTER UPDATE ON test_event_config BEGIN SELECT RAISE(ABORT, 'private-owner-uid-rid'); END");
+		try { $f->references->consume($issued['revision'], 'root', $issued['reference']); self::fail('Failed consume committed'); }
+		catch (\OCA\Mcp\Access\Policy\PolicyUnavailable $error) {
+			self::assertNull($error->getPrevious());
+			self::assertStringNotContainsString('private-owner', $error->getMessage());
+		}
+		self::assertSame($raw, $f->raw());
+		self::assertSame($issued['revision'], $f->policy->revision());
+		self::assertSame($rows, $f->policy->eventRows());
 	}
 
 	/** @param EventRuleFixture $f Existing real engine and clock. @return array Native admission issued once outside a transaction. */

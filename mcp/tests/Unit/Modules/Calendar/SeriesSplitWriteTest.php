@@ -51,7 +51,7 @@ final class SeriesSplitWriteTest extends SeriesSplitWriteCase {
 		self::assertTrue($result['isError']); self::assertSame($expected, $item['splitReceipt']['status']);
 		self::assertSame($expected, $item['splitReceipt']['newSeries']['write']);
 		self::assertSame('notAttempted', $item['splitReceipt']['oldSeries']['write']);
-		self::assertSame(['put-new'], $this->steps); self::assertCount(1, $this->dav->calls);
+		self::assertSame($status === 503 ? ['put-new', 'read-new'] : ['put-new'], $this->steps); self::assertCount(1, $this->dav->calls);
 		self::assertArrayNotHasKey('new-split.ics', $this->store->objects[1]);
 		self::assertStringNotContainsString('private native details', json_encode($result));
 	}
@@ -62,10 +62,10 @@ final class SeriesSplitWriteTest extends SeriesSplitWriteCase {
 		$item = self::json($this->runSplit());
 		self::assertSame('uncertain', $item['splitReceipt']['status']);
 		self::assertSame('uncertain', $item['splitReceipt']['newSeries']['write']);
-		self::assertSame('notRead', $item['splitReceipt']['newSeries']['readback']);
-		self::assertArrayNotHasKey('etag', $item['splitReceipt']['newSeries']);
+		self::assertSame('verified', $item['splitReceipt']['newSeries']['readback']);
+		self::assertSame($this->store->objects[1]['new-split.ics']['etag'], $item['splitReceipt']['newSeries']['etag']);
 		self::assertArrayHasKey('new-split.ics', $this->store->objects[1]);
-		self::assertSame(['put-new'], $this->steps); self::assertCount(1, $this->dav->calls);
+		self::assertSame(['put-new', 'read-new'], $this->steps); self::assertCount(1, $this->dav->calls);
 	}
 
 	/** @return iterable<string, array{string, string}> The proposal alone proves none of these observations. */
@@ -105,7 +105,8 @@ final class SeriesSplitWriteTest extends SeriesSplitWriteCase {
 		self::assertTrue($result['isError']); self::assertSame('uncertain', $item['splitReceipt']['status']);
 		self::assertSame('verified', $item['splitReceipt']['newSeries']['readback']);
 		self::assertSame('uncertain', $item['splitReceipt']['oldSeries']['write']);
-		self::assertSame('notRead', $item['splitReceipt']['oldSeries']['readback']);
+		self::assertSame('verified', $item['splitReceipt']['oldSeries']['readback']);
+		self::assertSame($this->store->objects[1]['split.ics']['etag'], $item['splitReceipt']['oldSeries']['etag']);
 		self::assertSame($this->truncated->serialize(), $this->store->objects[1]['split.ics']['data']);
 		self::assertCount(2, $this->dav->calls);
 	}

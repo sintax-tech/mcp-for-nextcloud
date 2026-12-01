@@ -36,7 +36,7 @@ final class SeriesSplitReadmissionTest extends SeriesSplitWriteCase {
 
 	/** @return iterable<string, array{string}> Policy, scope, session and collection identity changes. */
 	public static function changes(): iterable {
-		foreach (['policy', 'scope', 'session', 'owner', 'etag', 'exclusion'] as $change) { yield $change => [$change]; }
+		foreach (['policy', 'scope', 'session', 'owner', 'exclusion'] as $change) { yield $change => [$change]; }
 	}
 
 	/** @param string $change Current admission that changes. @return void Fail closed and retain the actual first-write outcome without leaking protected data. */
@@ -48,11 +48,26 @@ final class SeriesSplitReadmissionTest extends SeriesSplitWriteCase {
 				case 'scope': $this->scope->restrict('calendar', []); break;
 				case 'session': $this->actorSession = 'bob'; break;
 				case 'owner': $this->store->calendars[self::ALICE][0]['ownerPrincipal'] = self::BOB; break;
-				case 'etag': $this->store->applyUpdate(1, 'split.ics', str_replace('Weekly', 'Concurrent', $this->original->vcalendar->serialize())); break;
 				case 'exclusion': $this->protected = true; break;
 			}
 		};
 		$this->assertStoppedAndRedacted();
+	}
+
+	/** @return void A concurrent state change prevents truncation but leaves the actor entitled to investigate the surviving new series. */
+	public function testConcurrentEtagChangeKeepsTheNewSeriesReferences(): void {
+		$this->afterNewRead = function (): void {
+			$this->store->applyUpdate(1, 'split.ics', str_replace('Weekly', 'Concurrent', $this->original->vcalendar->serialize()));
+		};
+		$item = self::json($result = $this->runSplit());
+		self::assertTrue($result['isError']); self::assertSame('partial', $item['splitReceipt']['status']);
+		self::assertFalse($item['splitReceipt']['detailsOmitted']);
+		self::assertSame('new-split', $item['splitReceipt']['newSeries']['uid']);
+		self::assertSame('new-split.ics', $item['splitReceipt']['newSeries']['uri']);
+		self::assertSame($this->store->objects[1]['new-split.ics']['etag'], $item['splitReceipt']['newSeries']['etag']);
+		self::assertSame('notAttempted', $item['splitReceipt']['oldSeries']['write']);
+		self::assertArrayHasKey('split', $item); self::assertCount(1, $this->dav->calls);
+		self::assertStringContainsString('Concurrent', $this->store->objects[1]['split.ics']['data']);
 	}
 
 	/** @return void The recheck uses the original source identity and prepared bytes, without making another partition or forecast. */

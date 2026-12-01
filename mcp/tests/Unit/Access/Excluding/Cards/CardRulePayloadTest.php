@@ -53,4 +53,13 @@ final class CardRulePayloadTest extends TestCase {
 		$this->expectException(UnexpectedValueException::class);
 		CardRulePayload::validate(PolicyEventsMapper::KIND_RECEIPT, $receipt);
 	}
+	/** @return void Exact personal actions hide actor and target without logging the private config snapshot. */
+	public function testPersonalAuditContextNeverContainsActorOrRuleSnapshots(): void {
+		$id = str_repeat('b', 32);
+		$audit = CardRulePayload::audit('alice', CardProtectionCommands::PERSONAL_UPDATE, '0', '1', $id, null);
+		$context = \OCA\Mcp\Access\Policy\PolicyAuditContext::forEvent($id, $audit);
+		self::assertSame(['app' => 'mcp', 'eventId' => $id, 'actor' => null, 'scope' => CardProtectionCommands::PERSONAL_UPDATE,
+			'target' => [null], 'fromRevision' => '0', 'revision' => '1', 'receiptId' => $id, 'undoOf' => null, 'result' => 'committed'], $context);
+	}
+
 }

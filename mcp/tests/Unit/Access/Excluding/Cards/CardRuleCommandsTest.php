@@ -60,6 +60,30 @@ final class CardRuleCommandsTest extends TestCase {
 		self::assertEquals($document, (new CardRuleCodec())->decode($config->getValueString('mcp', CardRuleConfig::CONFIG_KEY, '', true)));
 	}
 
+	/** @return void Personal and administrative layers coexist, and removing a personal mark cannot reopen admin protection. */
+	public function testRemovingPersonalMarkPreservesAdministrativeProtection(): void {
+		[$fx, $config, $commands] = $this->fixture();
+		$first = $commands->markPersonal($fx->revision(), 'alice', '7', static fn () => null);
+		$personal = (new CardRuleCodec())->decode($config->getValueString('mcp', CardRuleConfig::CONFIG_KEY, '', true))->personal[0];
+		$admin = $commands->addAdministrative($first['revision'], 'admin', '7');
+		$noop = $commands->addAdministrative($admin['revision'], 'admin', '7');
+		self::assertFalse($noop['changed']); self::assertNull($noop['receiptId']);
+		$commands->unmarkPersonal($admin['revision'], 'alice', $personal->ruleId);
+		$document = (new CardRuleCodec())->decode($config->getValueString('mcp', CardRuleConfig::CONFIG_KEY, '', true));
+		self::assertSame([], $document->personal); self::assertCount(1, $document->administrative);
+		self::assertTrue($document->excludes('alice', '7')); self::assertTrue($document->excludes('bob', '7'));
+	}
+
+	/** @return void A native denial before the mutex leaves revision, document presence and outbox untouched. */
+	public function testNativeDenialCannotCreateAPolicyReceipt(): void {
+		[$fx, $config, $commands] = $this->fixture();
+		$revision = $fx->revision(); $events = $fx->eventRows();
+		try { $commands->markPersonal($revision, 'alice', '7', static function (): void { throw new InvalidArgumentException('private account'); }); self::fail('Native denial accepted'); }
+		catch (InvalidArgumentException $error) { self::assertSame('Card rule unavailable', $error->getMessage()); self::assertNull($error->getPrevious()); }
+		self::assertSame($revision, $fx->revision()); self::assertSame($events, $fx->eventRows());
+		self::assertFalse($config->hasKey('mcp', CardRuleConfig::CONFIG_KEY, null));
+	}
+
 	/** @return void Missing, foreign, wrong-layer, moved-revision, expired and reused receipts expose one identical refusal. */
 	public function testUndoIsGenericAndRestoresExactAbsence(): void {
 		[$fx, $config, $commands, $undo] = $this->fixture();

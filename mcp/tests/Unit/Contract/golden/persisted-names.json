@@ -63,6 +63,7 @@
             "OCA\\Mcp\\Access\\Excluding\\Personal\\PersonalEventCandidates",
             "OCA\\Mcp\\Access\\Excluding\\Events\\EventRuleDocument",
             "OCA\\Mcp\\Access\\Excluding\\Events\\PersonalEventSource",
+            "OCA\\Mcp\\Access\\Excluding\\Personal\\PersonalOccurrenceCandidates",
             "OCA\\Mcp\\Modules\\Calendar\\Writing\\CalendarDav",
             "OCA\\Mcp\\Modules\\Calendar\\Locating\\SubscriptionStore",
             "OCA\\Mcp\\Modules\\Calendar\\Locating\\ScopedCalendarAccess",

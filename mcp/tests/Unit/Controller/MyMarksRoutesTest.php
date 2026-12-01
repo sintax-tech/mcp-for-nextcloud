@@ -38,7 +38,7 @@ final class MyMarksRoutesTest extends TestCase {
 	/** @var array<string, mixed> request parameters */
 	private array $params = [];
 
-	private function controller(?string $session = 'alice', bool $enabled = true): MyMarksController {
+	private function controller(?string $session = 'alice', bool $enabled = true, bool $active = true): MyMarksController {
 		$this->marks = $this->createMock(PersonalMarks::class);
 		$this->cards = $this->createMock(PersonalCardCandidates::class);
 		$this->events = $this->createMock(PersonalEventCandidates::class);
@@ -53,7 +53,7 @@ final class MyMarksRoutesTest extends TestCase {
 			$user->method('isEnabled')->willReturn($enabled);
 		}
 		$userSession->method('getUser')->willReturn($user);
-		return new MyMarksController('mcp', $request, $this->marks, $this->cards, $this->events, $this->occurrences, $userSession);
+		return new MyMarksController('mcp', $request, $this->marks, $this->cards, $this->events, $this->occurrences, $userSession, new \OCA\Mcp\Settings\PersonalMarks\ItemProtectionAvailability(new \OCA\Mcp\Access\Excluding\CollectionExclusionActivation($active), new \OCA\Mcp\Access\Excluding\Cards\CardRuleActivation($active), new \OCA\Mcp\Access\Excluding\Events\EventRuleActivation($active)));
 	}
 
 	/** @return array<string, mixed> */
@@ -307,4 +307,15 @@ final class MyMarksRoutesTest extends TestCase {
 			$this->assertSame([\OCP\AppFramework\Http\Attribute\NoAdminRequired::class], $names, $method);
 		}
 	}
+	/** A real closed gate rejects list and collection pickers before any facade/native method. */
+	public function testClosedActivationStopsListsAndNativeCollectionEnumeration(): void {
+		$controller = $this->controller('alice', true, false);
+		$this->marks->expects($this->never())->method('list');
+		$this->cards->expects($this->never())->method('boards');
+		$this->events->expects($this->never())->method('calendars');
+		foreach ([$controller->index(), $controller->candidates('card'), $controller->candidates('event')] as $response) {
+			$this->assertSame([503, ['error' => 'Unavailable']], [$response->getStatus(), $response->getData()]);
+		}
+	}
+
 }

@@ -33,7 +33,7 @@ final class MyProtectionReferencesRoutesTest extends TestCase {
 	/** @var array<string, mixed> */
 	private array $params = [];
 
-	private function controller(?string $session = 'alice'): MyProtectionReferencesController {
+	private function controller(?string $session = 'alice', bool $active = true): MyProtectionReferencesController {
 		$this->references = $this->createMock(OccurrenceAdmissionReferences::class);
 		$request = $this->createMock(IRequest::class);
 		$request->method('getParam')->willReturnCallback(fn (string $key, $default = null) => $this->params[$key] ?? $default);
@@ -45,7 +45,7 @@ final class MyProtectionReferencesRoutesTest extends TestCase {
 		}
 		$userSession = $this->createMock(IUserSession::class);
 		$userSession->method('getUser')->willReturn($user);
-		return new MyProtectionReferencesController('mcp', $request, $this->references, $userSession);
+		return new MyProtectionReferencesController('mcp', $request, $this->references, $userSession, new \OCA\Mcp\Settings\PersonalMarks\ItemProtectionAvailability(new \OCA\Mcp\Access\Excluding\CollectionExclusionActivation($active), new \OCA\Mcp\Access\Excluding\Cards\CardRuleActivation($active), new \OCA\Mcp\Access\Excluding\Events\EventRuleActivation($active)));
 	}
 
 	private static function body(JSONResponse $response): array {
@@ -137,4 +137,12 @@ final class MyProtectionReferencesRoutesTest extends TestCase {
 			$this->assertSame([\OCP\AppFramework\Http\Attribute\NoAdminRequired::class], $names, $method);
 		}
 	}
+	/** References are unavailable before policy reads when the joint activation is closed. */
+	public function testClosedActivationDoesNotReadReferences(): void {
+		$controller = $this->controller('alice', false);
+		$this->references->expects($this->never())->method('list');
+		$response = $controller->index();
+		$this->assertSame([503, ['error' => 'Unavailable']], [$response->getStatus(), $response->getData()]);
+	}
+
 }

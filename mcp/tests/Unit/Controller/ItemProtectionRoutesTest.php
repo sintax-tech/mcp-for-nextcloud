@@ -36,12 +36,13 @@ final class ItemProtectionRoutesTest extends TestCase {
 	/** @var array<string, mixed> */
 	private array $params = [];
 
-	private function controller(): ItemProtectionController {
+	private function controller(bool $active = true): ItemProtectionController {
 		$this->directory = $this->createMock(ItemProtectionDirectory::class);
 		$request = $this->createMock(IRequest::class);
 		$request->method('getParam')->willReturnCallback(fn (string $key, $default = null) => $this->params[$key] ?? $default);
 		$user = $this->createMock(IUser::class);
 		$user->method('getUID')->willReturn('root');
+		$user->method('isEnabled')->willReturn(true);
 		$session = $this->createMock(IUserSession::class);
 		$session->method('getUser')->willReturn($user);
 		$logger = $this->createMock(LoggerInterface::class);
@@ -50,7 +51,7 @@ final class ItemProtectionRoutesTest extends TestCase {
 				$this->logged[] = $message . ' ' . json_encode($context);
 			});
 		}
-		return new ItemProtectionController('mcp', $request, $this->directory, $session, $logger);
+		return new ItemProtectionController('mcp', $request, $this->directory, $session, $logger, new \OCA\Mcp\Settings\PersonalMarks\ItemProtectionAvailability(new \OCA\Mcp\Access\Excluding\CollectionExclusionActivation($active), new \OCA\Mcp\Access\Excluding\Cards\CardRuleActivation($active), new \OCA\Mcp\Access\Excluding\Events\EventRuleActivation($active)));
 	}
 
 	private static function body(JSONResponse $response): array {
@@ -184,4 +185,12 @@ final class ItemProtectionRoutesTest extends TestCase {
 			$this->assertSame([], (new \ReflectionMethod(ItemProtectionController::class, $method))->getAttributes(), $method);
 		}
 	}
+	/** The native session is admitted before the real gate; no administrative read occurs while closed. */
+	public function testClosedActivationDoesNotReadTheAdministrativeDirectory(): void {
+		$controller = $this->controller(false);
+		$this->directory->expects($this->never())->method('entries');
+		$response = $controller->index();
+		$this->assertSame([503, ['error' => 'Unavailable']], [$response->getStatus(), $response->getData()]);
+	}
+
 }

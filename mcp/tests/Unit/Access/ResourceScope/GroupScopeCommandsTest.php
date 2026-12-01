@@ -54,9 +54,8 @@ final class GroupScopeCommandsTest extends TestCase {
 		return new GroupScopeWriter($this->fx->writer(), $this->scopes, new GroupScopeSource($groups), new GroupScopeActivation($active ? ['files' => true] : []));
 	}
 
-	/** @return void The shipped barrier refuses direct saves and creates neither revision nor receipt. */
+	/** @return void An explicitly closed barrier still refuses writes; retain the historical test identity. */
 	public function testTheShippedGroupBarrierIsClosed(): void {
-		self::assertFalse((new GroupScopeActivation())->isActive('files'));
 		$revision = $this->fx->revision(); $events = $this->fx->eventRows();
 		foreach ([null, [], ['1']] as $items) {
 			try { $this->commands(false)->setGroupResourceScope($revision, 'root', 'alice', 'files', $items); self::fail('Closed group scope accepted'); }
@@ -65,6 +64,17 @@ final class GroupScopeCommandsTest extends TestCase {
 		self::assertSame($revision, $this->fx->revision());
 		self::assertSame($events, $this->fx->eventRows());
 		self::assertNull($this->scopes->forModule('alice', 'files'));
+	}
+
+	/** @return void Only the four integrated group families ship enabled with the complete admin flow. */
+	public function testTheShippedGroupFamiliesAreExactlyTheFourIntegratedFamilies(): void {
+		self::assertSame(['files' => true, 'calendar' => true, 'tasks' => true, 'deck' => true], GroupScopeActivation::MODULES);
+		foreach (['files', 'calendar', 'tasks', 'deck'] as $module) {
+			self::assertTrue((new GroupScopeActivation())->isActive($module));
+		}
+		foreach (['mail', 'tables', 'talk', 'notes', 'unknown'] as $module) {
+			self::assertFalse((new GroupScopeActivation())->isActive($module));
+		}
 	}
 
 	/** @return void LDAP may restrict without creating a user scope, grant, lifecycle or auth epoch change. */

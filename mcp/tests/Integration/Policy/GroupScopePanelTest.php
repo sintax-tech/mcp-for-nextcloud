@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Tests\Integration\Policy;
 
 use OCA\Mcp\Access\Grants\GrantPolicy;
+use OCA\Mcp\Access\ResourceScope\Groups\GroupScopeActivation;
 use OCA\Mcp\Db\{GroupResourceScopeMapper, IdentityKey, PolicyStateMapper, ResourceScopeMapper};
 use OCA\Mcp\Tests\Integration\IntegrationTestCase;
 use OCA\Mcp\Tests\Integration\Support\{Http, LoginFactory, McpClient};
@@ -68,6 +69,7 @@ final class GroupScopePanelTest extends IntegrationTestCase {
 
 	/** @return void Preview is effect-free, confirm narrows tools without sharing, undo restores, and context is fresh. */
 	public function testAdminGroupFlowUsesTheShippedBarrierAndRealPolicyCommands(): void {
+		self::assertSame(['files' => true, 'calendar' => true, 'tasks' => true, 'deck' => true], GroupScopeActivation::MODULES);
 		$suffix = bin2hex(random_bytes(5));
 		$this->actor = Server::get(IUserManager::class)->createUser('mcp-it-gs2-member-' . $suffix, bin2hex(random_bytes(24)));
 		self::assertInstanceOf(IUser::class, $this->actor);

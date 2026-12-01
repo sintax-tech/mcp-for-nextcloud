@@ -89,12 +89,16 @@ final class GroupScopeRowsTest extends TestCase {
 
 	/** @return void Malformed reads never become absence of a restriction. */
 	public function testNullAndUntypedStoredValuesFailClosed(): void {
+		$refused = 0;
 		foreach ([null, [], ['items' => []]] as $value) {
 			try {
 				(new GroupScopeRows(new GroupScopeActivation()))->forGroup('team', ['files' => $value]);
 				self::fail('Malformed saved scope was treated as unrestricted');
-			} catch (InvalidArgumentException) {}
+			} catch (InvalidArgumentException) {
+				$refused++;
+			}
 		}
+		self::assertSame(3, $refused);
 	}
 
 	/** @return void A missing group identity is never replaced with a UID or inferred target. */

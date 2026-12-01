@@ -9,10 +9,10 @@ namespace OCA\Mcp\Access\ResourceScope\Groups;
 
 use OCA\Mcp\Access\ResourceScope\Identity\ScopeFamilies;
 
-/** Group writes remain closed until GS-1 applies every consumer; there is no configuration override. */
+/** Group writes ship for the GS-1 consumers and GS-2 admin flow; there is no configuration override. */
 final class GroupScopeActivation {
-	/** Families proven to apply all group restrictions; GS-0 opens none. */
-	public const MODULES = [];
+	/** Families with integrated consumers and the complete group scope editor. */
+	public const MODULES = ['files' => true, 'calendar' => true, 'tasks' => true, 'deck' => true];
 
 	/** @param array<string,bool> $active Code-defined activation; only tests pass a different map. */
 	public function __construct(private array $active = self::MODULES) {}

@@ -82,19 +82,25 @@ final class SeriesPartition {
 	 * @param VEvent $master Its master.
 	 * @param string $series Original UID.
 	 * @param string $key Key of the cut.
-	 * @return void The cut is a real occurrence after the first, on the rule when there is one.
+	 * @return void The cut is a live occurrence after the first live one, on the rule when there is one.
 	 * @throws CalendarException With the guidance of each refusal.
 	 */
 	private function admit(VCalendar $calendar, VEvent $master, string $series, string $key): void {
 		// Every override must be placeable by its RECURRENCE-ID before any of them is assigned to a side.
-		$this->components($calendar, $series);
-		if (!$this->nominal->contains($master, $key) || in_array($key, $this->nominal->excluded($master), true)) {
+		$overrides = [];
+		foreach ($this->components($calendar, $series) as $event) {
+			$overrides[InstanceKey::of($event->{'RECURRENCE-ID'})] = strtoupper(trim((string)$event->STATUS)) !== 'CANCELLED';
+		}
+		$excluded = $this->nominal->excluded($master);
+		// As in Sabre, an override takes precedence over the EXDATE of its identity; a cancelled one is no live occurrence.
+		$live = static fn (string $identity): bool => $overrides[$identity] ?? !in_array($identity, $excluded, true);
+		if (!$this->nominal->contains($master, $key) || !$live($key)) {
 			throw CalendarException::blocked(SeriesSplitMessages::notOccurrence());
 		}
 		if (isset($master->RRULE) && $key !== InstanceKey::of($master->DTSTART) && !$this->nominal->isRuleSlot($master, $key)) {
 			throw CalendarException::blocked(SeriesSplitMessages::outOfPhase());
 		}
-		if (!$this->nominal->realBefore($master, $key)) {
+		if (!$this->nominal->realBefore($master, $key, $live)) {
 			throw CalendarException::blocked(SeriesSplitMessages::firstOccurrence());
 		}
 	}

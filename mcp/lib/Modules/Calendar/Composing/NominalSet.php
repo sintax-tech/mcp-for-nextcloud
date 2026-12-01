@@ -70,15 +70,15 @@ final class NominalSet {
 	/**
 	 * @param VEvent $master Series master.
 	 * @param string $key Identity of the cut.
-	 * @return bool Whether at least one nominal instance strictly before it is not excluded, so the old series keeps an occurrence.
+	 * @param Closure(string): bool $live Whether a nominal identity is a live occurrence: not excluded, or overridden and not cancelled.
+	 * @return bool Whether at least one nominal instance strictly before it is live, so the old series keeps an occurrence.
 	 * @throws CalendarException When the repetition cannot be read or the walk passes the native ceiling.
 	 */
-	public function realBefore(VEvent $master, string $key): bool {
+	public function realBefore(VEvent $master, string $key, Closure $live): bool {
 		$candidates = [InstanceKey::of($master->DTSTART), ...$this->dates->keys($master, 'RDATE')];
 		$this->walk($master, $key, static function (string $slot) use (&$candidates): void { $candidates[] = $slot; });
-		$excluded = $this->excluded($master);
 		foreach ($candidates as $candidate) {
-			if (InstanceKey::before($candidate, $key) && !in_array($candidate, $excluded, true)) { return true; }
+			if (InstanceKey::before($candidate, $key) && $live($candidate)) { return true; }
 		}
 		return false;
 	}

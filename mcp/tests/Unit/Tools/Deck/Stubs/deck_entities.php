@@ -221,6 +221,19 @@ class BoardMapper implements IPermissionMapper {
 	public function findAllByOwner(string $userId, ?int $limit = null, ?int $offset = null) {
 		return [];
 	}
+
+	/**
+	 * Every board of one user: own, shared to the user, a group or a team (Deck v1.18.5 and v1.19.0
+	 * `lib/Db/BoardMapper.php` findAllForUser, lines 171 and 186).
+	 *
+	 * @param string $userId User whose boards are listed.
+	 * @param int|null $since Only boards changed after this time.
+	 * @param bool $includeArchived Whether archived boards are listed.
+	 * @return Board[] Boards of the user.
+	 */
+	public function findAllForUser(string $userId, ?int $since = null, bool $includeArchived = true): array {
+		throw new \LogicException('Stub: expected a PHPUnit mock.');
+	}
 }
 
 /** Stack mapper double; signatures mirror Deck `v1.17.5` `lib/Db/StackMapper.php`. */

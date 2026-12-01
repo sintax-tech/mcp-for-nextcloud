@@ -1067,6 +1067,7 @@
 		{"path":"lib/Access/Excluding/Personal/PersonalCardQuery.php","fqcn":"OCA\\Mcp\\Access\\Excluding\\Personal\\PersonalCardQuery","target":"stays","owner":"Access","ticket":null},
 		{"path":"lib/Access/Excluding/Personal/PersonalCardCandidates.php","fqcn":"OCA\\Mcp\\Access\\Excluding\\Personal\\PersonalCardCandidates","target":"stays","owner":"Access","ticket":null},
 		{"path":"lib/Access/Excluding/Personal/PersonalEventCandidates.php","fqcn":"OCA\\Mcp\\Access\\Excluding\\Personal\\PersonalEventCandidates","target":"stays","owner":"Access","ticket":null},
+		{"path":"lib/Access/Excluding/Personal/PersonalOccurrenceCandidates.php","fqcn":"OCA\\Mcp\\Access\\Excluding\\Personal\\PersonalOccurrenceCandidates","target":"stays","owner":"Access","ticket":null},
 		{"path":"lib/Access/Excluding/Personal/PersonalMarkTarget.php","fqcn":"OCA\\Mcp\\Access\\Excluding\\Personal\\PersonalMarkTarget","target":"stays","owner":"Access","ticket":null},
 		{"path":"lib/Access/Excluding/Personal/PersonalMarks.php","fqcn":"OCA\\Mcp\\Access\\Excluding\\Personal\\PersonalMarks","target":"stays","owner":"Access","ticket":null},
 		{"path":"lib/Access/Excluding/Personal/OccurrenceAdmissionReferences.php","fqcn":"OCA\\Mcp\\Access\\Excluding\\Personal\\OccurrenceAdmissionReferences","target":"stays","owner":"Access","ticket":null},

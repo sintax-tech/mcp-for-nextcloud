@@ -33,6 +33,8 @@ final class DiAcyclicTest extends TestCase {
 		\OCA\Mcp\Access\Excluding\DeckCollections::class,
 		\OCA\Mcp\Access\Excluding\CalendarObjectScope::class,
 
+		\OCA\Mcp\Access\Excluding\Personal\PersonalMarks::class,
+		\OCA\Mcp\Access\Excluding\ItemProtectionDirectory::class,
 		\OCA\Mcp\Access\Excluding\Cards\CardProtections::class,
 		\OCA\Mcp\Access\Excluding\Cards\CardProtectionCommands::class,
 		\OCA\Mcp\Access\Excluding\Cards\CardProtectionUndo::class,

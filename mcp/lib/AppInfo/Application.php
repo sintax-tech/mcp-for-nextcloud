@@ -9,7 +9,8 @@ namespace OCA\Mcp\AppInfo;
 
 use OCA\Mcp\Access\Excluding\{CollectionExclusions, CollectionExclusionStore, CollectionResources, NativeCollectionResources};
 use OCA\Mcp\Access\Grants\GrantPolicy;
-use OCA\Mcp\Access\Excluding\ItemProtectionSnapshotReader;
+use OCA\Mcp\Access\Excluding\{ItemProtectionDirectory, ItemProtectionDirectoryFacade, ItemProtectionSnapshotReader};
+use OCA\Mcp\Access\Excluding\Personal\{PersonalMarks, PersonalMarksFacade};
 use OCA\Mcp\Access\Excluding\Cards\CardProtectionReadProvider;
 use OCA\Mcp\Access\Excluding\Events\{CalendarEventProtectionProvider, CalendarOccurrenceProtectionProvider};
 use OCA\Mcp\Access\Policy\PolicyWriter;
@@ -96,6 +97,9 @@ class Application extends App implements IBootstrap {
 		$context->registerService(\OCA\Mcp\Platform\FileAccess\ActorRoot::class, static fn (ContainerInterface $c) => new \OCA\Mcp\Platform\FileAccess\ActorRoot($c->get(\OCP\Files\IRootFolder::class), $c->get(IUserSession::class)));
 		$context->registerService(CollectionExclusions::class, static fn (ContainerInterface $c): CollectionExclusions => $c->get(CollectionExclusionStore::class));
 		$context->registerService(CollectionResources::class, static fn (ContainerInterface $c): CollectionResources => $c->get(NativeCollectionResources::class));
+		$context->registerService(PersonalMarks::class, static fn (ContainerInterface $c): PersonalMarks => $c->get(PersonalMarksFacade::class));
+		$context->registerService(ItemProtectionDirectory::class, static fn (ContainerInterface $c): ItemProtectionDirectory => $c->get(ItemProtectionDirectoryFacade::class));
+
 		$context->registerService(ItemProtectionSnapshotReader::class, static fn (ContainerInterface $c): ItemProtectionSnapshotReader => new ItemProtectionSnapshotReader(
 			$c->get(PolicyWriter::class), [$c->get(CardProtectionReadProvider::class), $c->get(CalendarEventProtectionProvider::class), $c->get(CalendarOccurrenceProtectionProvider::class)],
 		));

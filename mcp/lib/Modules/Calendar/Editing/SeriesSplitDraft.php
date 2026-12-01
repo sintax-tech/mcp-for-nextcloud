@@ -70,8 +70,9 @@ final class SeriesSplitDraft implements CalendarDraft {
 		$this->exclusions->assertSplitAllowed($userId, $calendar->ownerId, (string)$master->UID, $this->policy->wouldMigrate($cut));
 		$uid = EventUid::random();
 		$split = $this->partition->split($before->vcalendar, $cut, $uid, $this->time->now());
+		$migrated = clone $split->new;
 		$this->changes->apply($arguments, $userId, $split->new);
-		if (($affected = $this->identities->affected($split->new, $uid)) > 0) {
+		if (($affected = $this->identities->affected($split->new, $uid) + $this->identities->lost($migrated, $split->new, $uid)) > 0) {
 			throw CalendarException::conflict(SeriesSplitMessages::affected($affected));
 		}
 		$uri = $uid . '.ics';
@@ -82,7 +83,7 @@ final class SeriesSplitDraft implements CalendarDraft {
 		$this->capacity->assertWritable($userId, $new, null, $principals, $notify);
 		$this->capacity->assertWritable($userId, $old, $current, $principals, $notify);
 		$context = new SeriesSplitContext($cut, $split->new, $uid, $uri,
-			['exceptions' => $split->exceptions, 'additionalDates' => $split->additionalDates, 'exceptDates' => $split->exceptDates],
+			$this->identities->counts($split->new, $uid),
 			$this->forecast->messages($userId, $principals, $new, null), $this->forecast->messages($userId, $principals, $old, $current), $principals, $notify);
 		return new PreparedCalendarWrite($calendar, null, $before, $split->old,
 			static fn (): array => throw CalendarException::blocked(SeriesSplitMessages::effectPending()), null, $context);

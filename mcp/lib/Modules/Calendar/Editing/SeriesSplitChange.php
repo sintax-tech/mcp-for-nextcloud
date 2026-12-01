@@ -10,7 +10,7 @@ namespace OCA\Mcp\Modules\Calendar\Editing;
 use OCA\Mcp\Modules\Calendar\Composing\{AttendeeResolver, DateInput, EventAlarms, EventBuilder};
 use OCA\Mcp\Modules\Calendar\Failures\{CalendarArgumentException, CalendarException};
 use OCA\Mcp\Modules\Calendar\Locating\StoredEvent;
-use Sabre\VObject\Component\VCalendar;
+use Sabre\VObject\Component\{VCalendar, VEvent};
 
 /**
  * The fields of a whole-series update, applied only to the new series of a split: text, timing, guests, reminders and
@@ -61,7 +61,26 @@ final class SeriesSplitChange {
 		}
 		if ($admitted) {
 			$this->series->rewrite($arguments, $before, $master, array_intersect_key($timing, ['start' => true, 'timeZone' => true, 'allDay' => true]) !== [], true);
+			if (array_key_exists('recurrence', $arguments)) { $this->keepMigrated($master, $before->master() ?? throw CalendarException::notFound(), (array)$arguments['recurrence']); }
 		}
 		EventAlarms::apply($master, $arguments);
+	}
+
+	/**
+	 * A new repetition is written from the public argument, which cannot express every imported value (a PERIOD, a TZID
+	 * of its own, several properties). The dates the split migrated stay exactly as they were unless the call gives that
+	 * list itself; a given list that drops one of them is counted as lost by {@see \OCA\Mcp\Modules\Calendar\Composing\SplitIdentities}.
+	 *
+	 * @param VEvent $master New master, after the repetition was written.
+	 * @param VEvent $migrated The same master as the split migrated it, before any requested change.
+	 * @param array<string, mixed> $recurrence The explicit repetition argument.
+	 * @return void RDATE and EXDATE the argument leaves out are the migrated properties, cloned with their parameters.
+	 */
+	private function keepMigrated(VEvent $master, VEvent $migrated, array $recurrence): void {
+		foreach (['dates' => 'RDATE', 'exceptDates' => 'EXDATE'] as $field => $name) {
+			if (array_key_exists($field, $recurrence)) { continue; }
+			unset($master->{$name});
+			foreach ($migrated->select($name) as $property) { $master->add(clone $property); }
+		}
 	}
 }

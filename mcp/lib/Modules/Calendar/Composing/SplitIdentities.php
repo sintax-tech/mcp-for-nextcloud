@@ -14,12 +14,13 @@ use Sabre\VObject\Property\ICalendar\DateTime as DateProperty;
 
 /**
  * Counts the future exceptions a proposed new series would no longer hold exactly: an override or an EXDATE whose
- * identity is not a nominal instance of the new series (moved pattern, new end) and an override that repeats another
- * one's identity. Nothing is remapped by position or approximated; the caller refuses any count above zero.
+ * identity is not a nominal instance of the new series (moved pattern, new end), an override that repeats another
+ * one's identity, and a migrated EXDATE or RDATE the requested changes dropped. Nothing is remapped by position or
+ * approximated; the caller refuses any count above zero.
  */
 final class SplitIdentities {
-	/** @param NominalSet $nominal Native membership of identities in a series. */
-	public function __construct(private NominalSet $nominal) {}
+	/** @param NominalSet $nominal Native membership of identities in a series. @param ExplicitDates $dates RDATE and EXDATE values. */
+	public function __construct(private NominalSet $nominal, private ExplicitDates $dates = new ExplicitDates()) {}
 
 	/**
 	 * @param VCalendar $series Proposed new object, after the requested changes.
@@ -28,18 +29,7 @@ final class SplitIdentities {
 	 * @throws CalendarException When the new series has no single master or its repetition cannot be read.
 	 */
 	public function affected(VCalendar $series, string $uid): int {
-		$master = null;
-		$overrides = [];
-		foreach ($series->select('VEVENT') as $event) {
-			if ((string)$event->UID !== $uid) { continue; }
-			if (!isset($event->{'RECURRENCE-ID'})) {
-				if ($master !== null) { throw CalendarException::conflict(RecurrenceMessages::unreadableRepetition()); }
-				$master = $event;
-				continue;
-			}
-			$overrides[] = $event->{'RECURRENCE-ID'};
-		}
-		if (!$master instanceof VEvent) { throw CalendarException::conflict(RecurrenceMessages::unreadableRepetition()); }
+		[$master, $overrides] = $this->parts($series, $uid);
 		$affected = 0;
 		$seen = [];
 		foreach ($overrides as $rid) {
@@ -52,5 +42,55 @@ final class SplitIdentities {
 			if (!$this->nominal->contains($master, $key)) { ++$affected; }
 		}
 		return $affected;
+	}
+
+	/**
+	 * @param VCalendar $migrated The new object as the split migrated it, before any requested change.
+	 * @param VCalendar $series Proposed new object, after the requested changes.
+	 * @param string $uid UID of the new series.
+	 * @return int Migrated EXDATE values the proposal no longer excludes and migrated RDATE values that are no longer an occurrence.
+	 * @throws CalendarException When either object has no single master or its repetition cannot be read.
+	 */
+	public function lost(VCalendar $migrated, VCalendar $series, string $uid): int {
+		[$before] = $this->parts($migrated, $uid);
+		[$after] = $this->parts($series, $uid);
+		$lost = count(array_diff($this->nominal->excluded($before), $this->nominal->excluded($after)));
+		foreach ($this->dates->keys($before, 'RDATE') as $key) {
+			if (!$this->nominal->contains($after, $key)) { ++$lost; }
+		}
+		return $lost;
+	}
+
+	/**
+	 * @param VCalendar $series Proposed new object, after the requested changes.
+	 * @param string $uid UID of the new series.
+	 * @return array{exceptions:int, additionalDates:int, exceptDates:int} Overrides, RDATE values and EXDATE values the new series would hold.
+	 * @throws CalendarException When the new series has no single master or a value cannot be read.
+	 */
+	public function counts(VCalendar $series, string $uid): array {
+		[$master, $overrides] = $this->parts($series, $uid);
+		return ['exceptions' => count($overrides), 'additionalDates' => count($this->dates->keys($master, 'RDATE')), 'exceptDates' => count($this->nominal->excluded($master))];
+	}
+
+	/**
+	 * @param VCalendar $series Object.
+	 * @param string $uid UID of its series.
+	 * @return array{VEvent, list<mixed>} Its only master and the RECURRENCE-ID of every override.
+	 * @throws CalendarException Without exactly one master.
+	 */
+	private function parts(VCalendar $series, string $uid): array {
+		$master = null;
+		$overrides = [];
+		foreach ($series->select('VEVENT') as $event) {
+			if ((string)$event->UID !== $uid) { continue; }
+			if (!isset($event->{'RECURRENCE-ID'})) {
+				if ($master !== null) { throw CalendarException::conflict(RecurrenceMessages::unreadableRepetition()); }
+				$master = $event;
+				continue;
+			}
+			$overrides[] = $event->{'RECURRENCE-ID'};
+		}
+		if (!$master instanceof VEvent) { throw CalendarException::conflict(RecurrenceMessages::unreadableRepetition()); }
+		return [$master, $overrides];
 	}
 }

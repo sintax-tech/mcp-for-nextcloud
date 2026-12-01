@@ -24,9 +24,10 @@ final class SeriesSplitPlan {
 
 	/**
 	 * @param PreparedCalendarWrite $prepared Any prepared Calendar write.
+	 * @param bool $imipEnabled Whether the server sends email invitations.
 	 * @return array<string, mixed> `split` for a prepared split, nothing for any other write.
 	 */
-	public static function extend(PreparedCalendarWrite $prepared): array {
+	public static function extend(PreparedCalendarWrite $prepared, bool $imipEnabled): array {
 		$split = $prepared->split;
 		if ($split === null || $prepared->before === null || $prepared->after === null) { return []; }
 		$new = self::master($split->series);
@@ -40,7 +41,12 @@ final class SeriesSplitPlan {
 				'start' => $timing['start']->format($format), 'end' => $timing['end']->format($format), 'repetition' => self::rule($split->series)],
 			'migrated' => $split->migrated,
 			'invitations' => ['newSeries' => $split->newSeriesMessages, 'oldSeries' => $split->oldSeriesMessages, 'delivered' => false,
-				'note' => SeriesSplitMessages::forecastNote()],
+				'requested' => $split->notify, 'imipEnabled' => $imipEnabled,
+				'note' => match (true) {
+					!$split->notify => SeriesSplitMessages::forecastSuppressed(),
+					$imipEnabled => SeriesSplitMessages::forecastNote(),
+					default => SeriesSplitMessages::forecastLocal(),
+				}],
 			'writes' => SeriesSplitMessages::twoWrites(),
 		]];
 	}

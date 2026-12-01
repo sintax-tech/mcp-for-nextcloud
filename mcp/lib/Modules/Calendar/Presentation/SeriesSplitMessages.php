@@ -9,7 +9,7 @@ namespace OCA\Mcp\Modules\Calendar\Presentation;
 
 use OCA\Mcp\L10n\Translator;
 
-/** Source texts of splitting a series; translations are added with the publication of splitFrom, in the reserved-file window. */
+/** Source texts of splitting a series, translated in pt_BR, es and de. */
 final class SeriesSplitMessages {
 	/** Static source texts only. */
 	private function __construct() {}
@@ -57,9 +57,19 @@ final class SeriesSplitMessages {
 		return Translator::t('Splitting a series cannot be confirmed yet. Nothing was written.');
 	}
 
-	/** @return string Both invitation lists are computed, never sent, by the preview. */
+	/** @return string Both lists are a forecast; the call asks to schedule them and email invitations are on. */
 	public static function forecastNote(): string {
-		return Translator::t('These invitation messages are a forecast computed by the Nextcloud scheduling broker. Nothing has been sent; with invitations off they are suppressed.');
+		return Translator::t('These invitation messages are a forecast computed by the Nextcloud scheduling broker; nothing has been sent. After approval, Nextcloud may schedule them, by email and in the calendars of guests on this server.');
+	}
+
+	/** @return string Both lists are a forecast the call does not schedule. */
+	public static function forecastSuppressed(): string {
+		return Translator::t('These invitation messages are a forecast computed by the Nextcloud scheduling broker; nothing has been sent. Without send_invitations, this split schedules none of them.');
+	}
+
+	/** @return string Both lists are a forecast; email invitations are off, so only guests on this server may get them. */
+	public static function forecastLocal(): string {
+		return Translator::t('These invitation messages are a forecast computed by the Nextcloud scheduling broker; nothing has been sent. Email invitations are off on this server, so after approval only guests on this server may receive them in their calendars.');
 	}
 
 	/** @return string The confirmed effect writes twice, in a fixed order, without a transaction. */

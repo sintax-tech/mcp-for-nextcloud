@@ -42,6 +42,15 @@ final class SchedulingAddresses {
 			array_push($addresses, ...$properties[self::ADDRESSES]->getHrefs());
 		}
 		if ($addresses === []) { throw new \RuntimeException('Native scheduling addresses unavailable'); }
-		return array_values(array_unique($addresses));
+		return self::native($addresses);
+	}
+
+	/**
+	 * @param list<string> $hrefs Address hrefs as the principal property holds them.
+	 * @return list<string> Distinct addresses as the scheduling plugin hands them to the broker: each url-decoded
+	 *                      (OCA\DAV\CalDAV\Schedule\Plugin::getAddressesForPrincipal in both pins).
+	 */
+	public static function native(array $hrefs): array {
+		return array_values(array_unique(array_map('urldecode', $hrefs)));
 	}
 }

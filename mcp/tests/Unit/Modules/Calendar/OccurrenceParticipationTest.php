@@ -52,6 +52,9 @@ final class OccurrenceParticipationTest extends OccurrenceEditingCase {
 		self::assertSame('NEEDS-ACTION', $plan['participationStatusChange']['before']);
 		self::assertSame('ACCEPTED', $plan['participationStatusChange']['after']);
 		self::assertStringContainsString('reply', $plan['scheduling']['message']);
+		$rendered = $this->module->renderPlan('calendar_update_event', $plan);
+		self::assertStringContainsString('Your participation status', $rendered);
+		self::assertStringContainsString('ACCEPTED', $rendered);
 		self::assertSame($before, $this->store->objects[1]['occurrences.ics']);
 		self::assertSame([], $this->dav->calls);
 	}

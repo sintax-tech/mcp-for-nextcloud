@@ -43,6 +43,9 @@ final class EditOccurrenceTest extends OccurrenceEditingCase {
 		self::assertSame('occurrence', $plan['alarmChange']['scope']);
 		self::assertSame(-900, $plan['alarmChange']['before'][0]['offsetSeconds']);
 		self::assertSame(-1200, $plan['alarmChange']['after'][0]['offsetSeconds']);
+		$rendered = $this->module->renderPlan('calendar_update_event', $plan);
+		self::assertStringContainsString('Original occurrence selected', $rendered);
+		self::assertStringContainsString(self::RID, $rendered);
 		self::assertSame($before, $this->store->objects[1]['occurrences.ics']);
 		self::assertSame([], $this->dav->calls);
 	}

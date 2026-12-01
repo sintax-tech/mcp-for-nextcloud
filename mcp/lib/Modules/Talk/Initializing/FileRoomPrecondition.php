@@ -26,7 +26,7 @@ use Throwable;
  * with someone else or by a public link; then the password rule of public rooms, and last the lookup, so that in the
  * confirmed call nothing runs between it and the creation.
  */
-final class FileRoomPrecondition {
+final class FileRoomPrecondition implements FileRoomChecks {
 	/**
 	 * @param FileAdmission $admission files.read, Guests and a readable Files scope
 	 * @param FileAliases $files the file in the actor's tree, every alias checked

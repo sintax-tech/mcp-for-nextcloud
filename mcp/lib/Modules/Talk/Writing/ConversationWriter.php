@@ -62,7 +62,7 @@ class ConversationWriter {
 
 		try {
 			// A one to one room only has a real participant pair after Talk fills it in.
-			$participantService->ensureOneToOneRoomIsFilled($room);
+			$this->prepareRoom($userId, $room, $participantService);
 			$comment = $chatManager->sendMessage(
 				$room,
 				$conversation->participant,
@@ -224,6 +224,17 @@ class ConversationWriter {
 		}
 
 		return $trimmed;
+	}
+
+	/**
+	 * Prepares participants only when the effective writer admits that maintenance.
+	 * @param string $userId authenticated caller
+	 * @param object $room admitted native room
+	 * @param object $participants native participant service already resolved before sending
+	 * @return void
+	 */
+	protected function prepareRoom(string $userId, object $room, object $participants): void {
+		$participants->ensureOneToOneRoomIsFilled($room);
 	}
 
 	/**

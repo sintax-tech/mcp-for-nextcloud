@@ -21,6 +21,9 @@ use Throwable;
  * counters, notifications, room activity or the name Talk stored.
  */
 class ConversationReader {
+	/** @var RoomCandidates admitted raw room source */
+	private RoomCandidates $candidates;
+
 	public const MAX_MESSAGES = 200;
 	/**
 	 * Comment verbs under which Talk stores its own JSON envelopes: rich objects (shares) and system messages.
@@ -43,6 +46,7 @@ class ConversationReader {
 	 * @param OutputReferenceFilter $references existing resource reference policy
 	 * @param UnreadCounter $counter unread count Talk shows in its own list, shared with the unread listing
 	 * @param UnreadRoomView $rooms lobby and display name, both read from values Talk already stored
+	 * @param RoomCandidates|null $candidates effective scoped room source; native default for legacy callers
 	 * @param FileRoomReference $fileRooms the file a file room is bound to, when the reader may see it through Files
 	 */
 	public function __construct(
@@ -53,7 +57,10 @@ class ConversationReader {
 		private UnreadCounter $counter,
 		private UnreadRoomView $rooms,
 		private FileRoomReference $fileRooms,
-	) {}
+		?RoomCandidates $candidates = null,
+	) {
+		$this->candidates = $candidates ?? new \OCA\Mcp\Modules\Talk\Integration\NativeRoomCandidates($talkServices);
+	}
 
 	/**
 	 * The conversations the user takes part in, most recently active first. The room of a file also names that file
@@ -65,7 +72,6 @@ class ConversationReader {
 	 * @throws PolicyUnavailable When a file room is listed and the Files grant or scope cannot be read
 	 */
 	public function listConversations(string $userId): array {
-		$manager = $this->talkServices->manager($userId);
 		$participantService = $this->talkServices->participantService($userId);
 		$chatManager = $this->talkServices->chatManager($userId);
 		$markers = $this->talkServices->unreadMarkers($userId);
@@ -78,7 +84,7 @@ class ConversationReader {
 		}
 
 		$conversations = [];
-		foreach ($manager->getRoomsForUser($userId) as $room) {
+		foreach ($this->candidates->forUser($userId) as $room) {
 			try {
 				$participant = $participantService->getParticipant($room, $userId, false);
 			} catch (Throwable) {

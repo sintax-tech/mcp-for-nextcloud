@@ -18,12 +18,12 @@ use OCA\Mcp\Modules\Talk\TalkArguments;
 final class InitializeFileConversationPreview {
 	/**
 	 * @param TalkArguments $arguments the path argument of the Talk tools
-	 * @param FileRoomPrecondition $precondition the checks the confirmed call runs again
+	 * @param FileRoomChecks $precondition the checks the confirmed call runs again
 	 * @param TalkErrors $errors the refusal and logging boundary of the Talk tools
 	 */
 	public function __construct(
 		private TalkArguments $arguments,
-		private FileRoomPrecondition $precondition,
+		private FileRoomChecks $precondition,
 		private TalkErrors $errors,
 	) {
 	}

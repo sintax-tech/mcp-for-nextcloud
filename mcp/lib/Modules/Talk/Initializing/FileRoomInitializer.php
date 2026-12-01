@@ -32,12 +32,12 @@ use Throwable;
  */
 final class FileRoomInitializer {
 	/**
-	 * @param FileRoomPrecondition $precondition the checks of the plan, run again
+	 * @param FileRoomChecks $precondition the checks of the plan, run again
 	 * @param TalkFileRooms $rooms Talk's creation and lookup
 	 * @param LoggerInterface $logger the cause of an uncertain creation, for the administrator
 	 */
 	public function __construct(
-		private FileRoomPrecondition $precondition,
+		private FileRoomChecks $precondition,
 		private TalkFileRooms $rooms,
 		private LoggerInterface $logger,
 	) {

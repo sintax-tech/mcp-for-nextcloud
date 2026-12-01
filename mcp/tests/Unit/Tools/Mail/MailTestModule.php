@@ -23,9 +23,9 @@ final class MailTestModule {
 		$accounts = new Integration\MailGateway($services);
 		$messages = new Integration\MailMessageGateway($services);
 		$locator = new \OCA\Mcp\Modules\Mail\Locating\MailMessageLocator($accounts, $messages);
-		$reads = new Reading\MailMessageReading($services, $accounts, $timezones, $links);
-		$flags = new Editing\FlagMessageContext($services, $accounts, $timezones, $links, $states, $grants, $events);
-		$moves = new Moving\MoveMessageContext($services, $accounts, $timezones, $links, $states, $grants, $events);
+		$reads = new Reading\MailMessageReading($services, $accounts, $messages, $timezones, $links);
+		$flags = new Editing\FlagMessageContext($services, $accounts, $messages, $timezones, $links, $states, $grants, $events);
+		$moves = new Moving\MoveMessageContext($services, $accounts, $messages, $timezones, $links, $states, $grants, $events);
 		$draftAccount = new Creation\MailDraftAccount($accounts, new Creation\MailDraftFolder($messages));
 		$stub = \Closure::bind(static fn (string $type): object => \PHPUnit\Framework\TestCase::createStub($type), null, \PHPUnit\Framework\TestCase::class);
 		$source = $fileSource ?? new class implements \OCA\Mcp\Platform\FileAccess\AttachmentFiles {

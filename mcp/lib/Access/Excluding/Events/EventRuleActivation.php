@@ -7,10 +7,10 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Access\Excluding\Events;
 
-/** Code barrier until every event/occurrence consumer enforces both exclusion layers. */
+/** Code switch for event and occurrence exclusions after the joint enforcement composition. */
 final class EventRuleActivation {
-	/** @param bool $active Proven code state; only tests override the shipped false value. */
-	public function __construct(private bool $active = false) {}
+	/** @param bool $active Composed activation state; tests may explicitly close the barrier. */
+	public function __construct(private bool $active = true) {}
 
 	/** @return bool Whether all consumer boundaries are proven and enabled together. */
 	public function isActive(): bool { return $this->active; }

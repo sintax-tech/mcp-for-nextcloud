@@ -17,14 +17,15 @@ use PHPUnit\Framework\TestCase;
 
 /** The administrative writer must remain closed until every content consumer enforces its rules. */
 final class CollectionExclusionCommandsTest extends TestCase {
-	/** @return void A shipped code barrier refuses before touching config, revision or outbox. */
-	public function testShippedBarrierRefusesEveryMutation(): void {
+	/** @return void An explicitly closed code barrier refuses before touching config, revision or outbox. */
+	public function testExplicitlyClosedBarrierRefusesEveryMutation(): void {
 		$execution = $this->createMock(PolicyExecutionContract::class);
 		$execution->expects(self::never())->method('runAdmin');
 		$config = $this->createMock(IAppConfig::class);
 		$config->expects(self::never())->method('setValueString');
 		$config->expects(self::never())->method('deleteKey');
-		$commands = new CollectionExclusionCommands($execution, $config, $this->createMock(ITimeFactory::class), new CollectionExclusionActivation());
+		self::assertTrue((new CollectionExclusionActivation())->isActive(), 'Collection exclusions ship open only in the joint composition.');
+		$commands = new CollectionExclusionCommands($execution, $config, $this->createMock(ITimeFactory::class), new CollectionExclusionActivation(false));
 		foreach (['add', 'remove'] as $operation) {
 			try {
 				$operation === 'add' ? $commands->add('1', 'root', new CollectionIdentity('deck.board', '7'))

@@ -128,7 +128,7 @@ final class OccurrenceReferenceCompositionTest extends TestCase {
 		self::assertSame([], $f->policy->eventRows());
 	}
 
-	/** @return void Production's closed activation barrier prevents even the fresh native admission read. */
+	/** @return void An explicitly closed activation barrier prevents even the fresh native admission read. */
 	public function testClosedBarrierDoesNotReadOrIssue(): void {
 		$f = new EventRuleFixture($this, false);
 		$source = $this->createMock(PersonalEventSource::class);

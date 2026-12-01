@@ -154,14 +154,17 @@ abstract class ItemProtectionHttpTestCase extends IntegrationTestCase {
 	 * @param string $path Observed application route or owned native resource path.
 	 * @param list<string> $session Real cookie and CSRF headers for the admitted fixture actor.
 	 * @param array<string,mixed> $body JSON request payload, or null for a bodyless request.
+	 * @param bool $newReceipt Whether this mutation creates a new receipt rather than consuming an undo receipt.
 	 */
-	protected function mutate(string $method, string $path, array $session, array $body): array {
+	protected function mutate(string $method, string $path, array $session, array $body, bool $newReceipt = true): array {
 		$response = $this->api($method, $path, $session, $body);
 		self::assertSame(200, $response['status']);
 		self::assertTrue($response['json']['changed']);
 		self::assertMatchesRegularExpression('/^(0|[1-9][0-9]*)$/D', $response['json']['revision']);
 		self::assertSame($this->revision(), $response['json']['revision']);
-		self::assertNotEmpty($response['json']['receiptId']);
+		self::assertSame(['changed', 'receiptId', 'revision'], self::keys($response['json']));
+		if ($newReceipt) { self::assertNotEmpty($response['json']['receiptId']); }
+		else { self::assertNull($response['json']['receiptId']); }
 		return $response['json'];
 	}
 
@@ -185,5 +188,90 @@ abstract class ItemProtectionHttpTestCase extends IntegrationTestCase {
 		self::assertSame(200, $response['status']);
 		self::assertSame(1, preg_match('/^ETag:\s*(.+)\r?$/mi', $response['headers'], $match));
 		return ['body' => $response['body'], 'etag' => trim($match[1])];
+	}
+
+	/**
+	 * @return list<string> Keys compared independently of JSON field order.
+	 * @param array<string,mixed> $value Value whose public projection or refusal is inspected.
+	 */
+	protected static function keys(array $value): array {
+		$keys = array_keys($value);
+		sort($keys);
+		return $keys;
+	}
+
+	/**
+	 * A semantic refusal must be generic, without revision/config/outbox effects or private error details.
+	 * @param string $method HTTP request method.
+	 * @param string $path Observed application route or owned native resource path.
+	 * @param list<string> $session Real cookie and CSRF headers for the admitted fixture actor.
+	 * @param array<string,mixed> $body JSON request payload, or null for a bodyless request.
+	 * @return array Result of this operation.
+	 */
+	protected function refused(string $method, string $path, array $session, array $body): array {
+		$before = $this->policyState();
+		$response = $this->api($method, $path, $session, $body);
+		self::assertSame(['status' => 404, 'json' => ['error' => 'NotFound']], $response);
+		self::assertSame($before, $this->policyState());
+		return $response;
+	}
+
+	/**
+	 * @return array<string,mixed> One native target from the real picker, even with MCP read grants denied.
+	 * @param string $kind Closed item family: card, event or occurrence.
+	 * @param int $index Disposable fixture actor index: owner 0, peer 1 or outsider 3.
+	 */
+	protected function candidate(string $kind, int $index = 0): array {
+		$query = $kind === 'card' ? ['boardId' => (string)$this->deck['board']] : $this->events[$index];
+		$response = $this->api('GET', '/api/my/marks/candidates/' . $kind . '?' . http_build_query($query), $this->sessions[$index]);
+		self::assertSame(200, $response['status']);
+		self::assertLessThanOrEqual(50, count($response['json']['items']));
+		$rows = array_values(array_filter($response['json']['items'], fn (array $row): bool => match ($kind) {
+			'card' => (string)$row['cardId'] === (string)$this->deck['card'],
+			'event' => $row['uid'] === $this->events[$index]['uid'] && $row['objectUri'] === 'series.ics',
+			'occurrence' => $row['rid'] === 'instant:20300102T100000Z',
+		}));
+		self::assertNotEmpty($rows, 'The native fixture must be present in the HTTP picker.');
+		self::assertIsBool($rows[0]['markedByYou']);
+		self::assertIsBool($rows[0]['protectedByAdministrator']);
+		return $rows[0];
+	}
+
+	/** @return array<string,mixed> Admin response is opaque for both personal marks and administrative rules. */
+	protected function directory(): array {
+		$response = $this->api('GET', '/api/protections/items', $this->admin);
+		self::assertSame(200, $response['status']);
+		self::assertSame($this->revision(), $response['json']['revision']);
+		self::assertSame(['entries', 'hasMore', 'page', 'pageSize', 'revision', 'totalRules'], self::keys($response['json']));
+		foreach ($response['json']['entries'] as $entry) {
+			self::assertSame(['createdAt', 'id', 'rules', 'type'], self::keys($entry));
+			self::assertIsString($entry['id']);
+			self::assertIsString($entry['type']);
+			self::assertIsInt($entry['rules']);
+			self::assertIsInt($entry['createdAt']);
+		}
+		$this->assertOpaque($response['json']);
+		return $response['json'];
+	}
+
+	/**
+	 * Verify that no native identity or personal selection appears anywhere in an admin payload.
+	 * @param array<string,mixed> $payload Opaque administrative response to inspect without exposing native identity.
+	 * @return void No value is returned.
+	 */
+	protected function assertOpaque(array $payload): void {
+		$json = json_encode($payload, JSON_THROW_ON_ERROR);
+		foreach ([$this->scene->uid(0), $this->scene->uid(1), $this->scene->uid(3), $this->events[0]['uid'],
+			$this->events[3]['uid'], $this->events[0]['calendarUri'], 'series.ics', 'Private HTTP event',
+			'instant:20300102T100000Z', 'Synthetic card'] as $private) {
+			self::assertStringNotContainsString($private, $json);
+		}
+	}
+
+	/** @return array<string,mixed> Fresh native card state, ignoring only the observation clock. */
+	protected function nativeCard(): array {
+		$value = FunctionalDeckScene::run($this->scene->uid(0), 'read', ['card' => $this->deck['card']]);
+		unset($value['clock']);
+		return $value;
 	}
 }

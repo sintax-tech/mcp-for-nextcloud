@@ -17,13 +17,14 @@ use PHPUnit\Framework\TestCase;
 
 /** Real policy CAS/transaction/outbox exercise both independent card layers and opaque receipt undo. */
 final class CardRuleCommandsTest extends TestCase {
-	/** @return void The shipped barrier refuses before opening the shared execution engine. */
-	public function testShippedBarrierRefusesBeforeAnyStorage(): void {
+	/** @return void An explicitly closed barrier refuses before opening the shared execution engine. */
+	public function testExplicitlyClosedBarrierRefusesBeforeAnyStorage(): void {
 		$execution = $this->createMock(PolicyExecutionContract::class);
 		$execution->expects(self::never())->method('runAdmin');
 		$config = $this->createMock(IAppConfig::class);
 		$config->expects(self::never())->method('clearCache');
-		$transaction = new CardRuleTransaction($execution, new CardRuleConfig($config));
+		self::assertTrue((new CardRuleActivation())->isActive(), 'Card exclusions ship open only in the joint composition.');
+		$transaction = new CardRuleTransaction($execution, new CardRuleConfig($config), new CardRuleActivation(false));
 		$this->expectException(ScopeInactive::class);
 		$transaction->commit('0', 'alice', static fn () => null, static fn () => null);
 	}

@@ -7,10 +7,10 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Access\Excluding;
 
-/** Code barrier: no administrative rules until all content consumers enforce them. */
+/** Code switch for collection exclusions after the joint enforcement composition. */
 final class CollectionExclusionActivation {
-	/** @param bool $active Code-defined proof state; only tests override the shipped false value. */
-	public function __construct(private bool $active = false) {}
+	/** @param bool $active Composed activation state; tests may explicitly close the barrier. */
+	public function __construct(private bool $active = true) {}
 
 	/** @return bool Whether the complete enforcement boundary is proven and activated in code. */
 	public function isActive(): bool { return $this->active; }

@@ -9,49 +9,35 @@ namespace OCA\Mcp\Tests\Integration\Protection;
 
 use OCA\Mcp\Access\Excluding\Events\EventRuleActivation;
 
-/** Preactivation HTTP RED: a missing route, login redirect or uncaught ScopeInactive/500 is NOT a refusal proof. */
+/** Joint-activation replacement of the SAME closed-barrier proof in the preceding commit. No flag or DI override. */
 final class ItemProtectionBarrierHttpTest extends ItemProtectionHttpTestCase {
 	/**
-	 * Exercise test joint barrier refuses native selections without changing policy.
+	 * Exercise test joint barrier admits native selections only after production activation.
 	 * @return void No value is returned.
 	 */
-	public function testJointBarrierRefusesNativeSelectionsWithoutChangingPolicy(): void {
-		self::assertFalse((new EventRuleActivation())->isActive(), 'This commit proves the shipped closed barrier.');
-		$before = $this->policyState();
-		$id = bin2hex(random_bytes(16));
-		$reference = 'event-admission:' . bin2hex(random_bytes(16));
-		$closed = [
-			['GET', '/api/my/marks', $this->sessions[0], null],
-			['GET', '/api/my/marks/references', $this->sessions[0], null],
-			['GET', '/api/my/marks/candidates/card', $this->sessions[0], null],
-			['GET', '/api/my/marks/candidates/event', $this->sessions[0], null],
-			['GET', '/api/protections/items', $this->admin, null],
-			['DELETE', '/api/my/marks/' . $id, $this->sessions[0], ['expectedRevision' => $this->revision()]],
-			['POST', '/api/my/marks/undo', $this->sessions[0], ['receiptId' => $id]],
-			['DELETE', '/api/my/marks/references/' . $reference, $this->sessions[0], ['expectedRevision' => $this->revision()]],
-			['DELETE', '/api/protections/items/' . $id, $this->admin, ['expectedRevision' => $this->revision()]],
-			['POST', '/api/protections/items/undo', $this->admin, ['receiptId' => $id]],
-		];
-		foreach ($closed as [$method, $path, $session, $body]) {
-			self::assertSame(['status' => 503, 'json' => ['error' => 'Unavailable']], $this->api($method, $path, $session, $body));
-			self::assertSame($before, $this->policyState());
+	public function testJointBarrierAdmitsNativeSelectionsOnlyAfterProductionActivation(): void {
+		self::assertTrue((new EventRuleActivation())->isActive(), 'Apply this commit only with joint production activation.');
+		foreach (['/api/my/marks', '/api/my/marks/references', '/api/my/marks/candidates/card', '/api/my/marks/candidates/event'] as $path) {
+			self::assertSame(200, $this->api('GET', $path, $this->sessions[0])['status']);
 		}
-
+		self::assertSame(200, $this->api('GET', '/api/protections/items', $this->admin)['status']);
+		$native = $this->nativeEvent();
+		$card = $this->nativeCard();
 		foreach (['card', 'event', 'occurrence'] as $kind) {
-			$response = $this->api('POST', '/api/my/marks', $this->sessions[0],
+			$this->mutate('POST', '/api/my/marks', $this->sessions[0],
 				$this->target($kind) + ['expectedRevision' => $this->revision()]);
-			self::assertSame(['status' => 503, 'json' => ['error' => 'Unavailable']], $response);
-			self::assertSame($before, $this->policyState());
 		}
-		$response = $this->api('POST', '/api/my/marks/references', $this->sessions[0],
+		self::assertCount(3, $this->marks()['items']);
+		$reference = $this->api('POST', '/api/my/marks/references', $this->sessions[0],
 			$this->target('occurrence') + ['expectedRevision' => $this->revision()]);
-		self::assertSame(['status' => 503, 'json' => ['error' => 'Unavailable']], $response);
+		self::assertSame(200, $reference['status']);
+		self::assertMatchesRegularExpression('/^event-admission:[0-9a-f]{32}$/D', $reference['json']['reference']);
 		foreach ([['kind' => 'card', 'identifier' => (string)$this->deck['card']],
 			['kind' => 'event', 'identifier' => $this->events[0]['uid'], 'eventType' => 'common', 'owner' => $this->scene->uid(0)]] as $rule) {
-			$response = $this->api('POST', '/api/protections/items', $this->admin,
-				$rule + ['expectedRevision' => $this->revision()]);
-			self::assertSame(['status' => 503, 'json' => ['error' => 'Unavailable']], $response);
+			$this->assertOpaque($this->mutate('POST', '/api/protections/items', $this->admin,
+				$rule + ['expectedRevision' => $this->revision()]));
 		}
-		self::assertSame($before, $this->policyState());
+		self::assertSame($native, $this->nativeEvent());
+		self::assertSame($card, $this->nativeCard());
 	}
 }

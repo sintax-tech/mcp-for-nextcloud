@@ -7,7 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Unit\Access\Excluding;
 
-use OCA\Mcp\Access\Excluding\Events\{EventExclusionIdentity, EventRuleConfig, EventRuleTransaction};
+use OCA\Mcp\Access\Excluding\Events\{EventExclusionIdentity, EventRuleActivation, EventRuleConfig, EventRuleTransaction};
 use OCA\Mcp\Access\Policy\{PolicyConflict, PolicyUnavailable, ScopeInactive};
 use OCA\Mcp\Access\Policy\Transactions\PolicyExecutionContract;
 use OCP\IAppConfig;
@@ -15,13 +15,14 @@ use PHPUnit\Framework\TestCase;
 
 /** Atomic participation in the existing engine, with no native I/O in the mutex. */
 final class EventRuleTransactionTest extends TestCase {
-	/** @return void Shipped barrier refuses before native preparation or policy/config effects. */
+	/** @return void An explicitly closed barrier refuses before native preparation or policy/config effects. */
 	public function testClosedBarrierDoesNotEnterTheEngine(): void {
 		$engine = $this->createMock(PolicyExecutionContract::class);
 		$engine->expects(self::never())->method('runAdmin');
 		$config = $this->createMock(IAppConfig::class);
 		$config->expects(self::never())->method('setValueString');
-		$transaction = new EventRuleTransaction($engine, new EventRuleConfig($config, new \OCA\Mcp\Access\Excluding\Events\EventRuleDocument(\OCA\Mcp\Access\Excluding\Events\EventRuleRegistry::calendar())));
+		self::assertTrue((new EventRuleActivation())->isActive(), 'Event exclusions ship open only in the joint composition.');
+		$transaction = new EventRuleTransaction($engine, new EventRuleConfig($config, new \OCA\Mcp\Access\Excluding\Events\EventRuleDocument(\OCA\Mcp\Access\Excluding\Events\EventRuleRegistry::calendar())), new EventRuleActivation(false));
 		$this->expectException(ScopeInactive::class);
 		$transaction->commit('1', 'alice', static fn () => self::fail('Native admission ran while closed'), static fn () => self::fail('Mutation ran while closed'));
 	}

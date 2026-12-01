@@ -71,8 +71,8 @@ final class AbsenceWriteTest extends IntegrationTestCase {
 		$before = $this->snapshotOf($bId);
 		self::assertSame([['id' => $bId, 'event' => 'start'], ['id' => $bId, 'event' => 'end']], array_map(fn (array $row): array => $this->argument($row), $before['jobs']));
 
-		// The update omits replacement_user_id: the stored replacement must be kept, never dropped silently.
-		foreach (['create' => $values, 'update' => array_diff_key(['status' => 'Still away', 'last_day' => "$year-02-04"] + $values, ['replacement_user_id' => 0])] as $mode => $call) {
+		// Shorten the future absence without cancelling it; the omitted replacement must be kept.
+		foreach (['create' => $values, 'update' => array_diff_key(['status' => 'Still away', 'last_day' => "$year-02-02"] + $values, ['replacement_user_id' => 0])] as $mode => $call) {
 			$stored = Server::get(AbsenceService::class)->getAbsence($a->getUID())?->jsonSerialize();
 			$plan = $client->tool('availability_set_absence', $call);
 			self::assertTrue($plan->ok(), $plan->describe());

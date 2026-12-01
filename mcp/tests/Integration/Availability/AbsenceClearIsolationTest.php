@@ -47,7 +47,7 @@ final class AbsenceClearIsolationTest extends IntegrationTestCase {
 		$year = (int)date('Y') + 1;
 		$aAbsence = $service->createOrUpdateAbsence($a, "$year-02-01", "$year-02-03", 'Away', 'A', null, null);
 		$bAbsence = $service->createOrUpdateAbsence($b, "$year-03-01", "$year-03-05", 'Away', 'B', null, null);
-		$before = $bAbsence->jsonSerialize();
+		$before = $service->getAbsence($b->getUID())?->jsonSerialize();
 		$jobs = Server::get(IJobList::class);
 		foreach ([$aAbsence, $bAbsence] as $absence) {
 			foreach (['start', 'end'] as $event) {

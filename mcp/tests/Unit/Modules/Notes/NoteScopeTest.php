@@ -84,4 +84,17 @@ final class NoteScopeTest extends TestCase {
 		self::assertFalse($f->scope->allows($f->tree->node('/alice/files/Notes/selected/new.md')));
 	}
 
+	/** @return void Personal ancestor and group descendant are conjunctive predicates, not exact ID intersection. */
+	public function testPersonalAncestorAndGroupDescendantAdmitOnlyTheirOverlap(): void {
+		$f = new NoteScopeFixture($this);
+		$f->tree->addFile('/alice/files/Notes/selected/nested/c.md', 'nested', 'text/markdown');
+		$f->items = [$f->id('selected')];
+		$f->groups = [new \OCA\Mcp\Access\ResourceScope\Groups\GroupScope('staff', 'notes', '1', [$f->id('selected/nested')])];
+		$nested = $f->tree->node('/alice/files/Notes/selected/nested/c.md');
+		self::assertTrue($f->scope->allows($nested));
+		self::assertFalse($f->scope->allows($f->tree->node('/alice/files/Notes/selected/a.md')));
+		$root = $f->scope->root('alice');
+		self::assertSame([$nested], $f->notes->all($root));
+	}
+
 }

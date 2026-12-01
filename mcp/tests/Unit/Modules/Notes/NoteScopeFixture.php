@@ -28,6 +28,8 @@ final class NoteScopeFixture {
 	public \OCA\Mcp\Modules\Notes\Integration\NotesScopeResources $source;
 	/** @var list<string>|null Effective Notes restriction of the current operation. */
 	public ?array $items = null;
+	/** @var list<\OCA\Mcp\Access\ResourceScope\Groups\GroupScope> Independent group predicates. */
+	public array $groups = [];
 	public bool $unavailable = false;
 	public string $notesPath = 'Notes';
 	/** @var list<string> Paths hidden by global exclusion. */
@@ -51,6 +53,14 @@ final class NoteScopeFixture {
 			TestCase::assertSame('notes', $module, 'D4 forbids consulting Files scope for Notes');
 			if ($this->unavailable) { throw new PolicyUnavailable('unavailable'); }
 			return $this->items;
+		});
+		$policy->method('scopeSnapshot')->willReturnCallback(function (): \OCA\Mcp\Access\ResourceScope\ScopeGuard {
+			if ($this->unavailable) { throw new PolicyUnavailable('unavailable'); }
+			$type = new \ReflectionClass(\OCA\Mcp\Access\ResourceScope\ScopeGuard::class);
+			$snapshot = $type->newInstanceWithoutConstructor();
+			$type->getConstructor()->invoke($snapshot,
+				$this->items === null ? [] : ['notes' => ['policyRev' => '1', 'items' => $this->items]], $this->groups);
+			return $snapshot;
 		});
 		$guard = $mock(VisibilityGuard::class);
 		$this->visibility = $guard;

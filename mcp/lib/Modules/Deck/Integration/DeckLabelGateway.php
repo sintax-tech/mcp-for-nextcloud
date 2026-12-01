@@ -7,6 +7,8 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Deck\Integration;
 
+use OCA\Mcp\Access\Excluding\Cards\CardProtectionSnapshot;
+
 use OCA\Deck\Db\Acl;
 use OCA\Deck\Db\Board;
 use OCA\Deck\Db\CardMapper;
@@ -63,7 +65,10 @@ final class DeckLabelGateway {
 	 * @return array{card: Card, boardId: int, board: array, labels: list<array>, requested: list<array>, foreignAssigned: list<int>}
 	 * @throws \Throwable When the caller, card, parents or requested labels are unavailable.
 	 */
-	public function cardLabelState(string $userId, int $cardId, array $requested): array {
+	public function cardLabelState(string $userId, int $cardId, array $requested, ?CardProtectionSnapshot $protection = null): array {
+		$this->services->assertUser($userId);
+		$protection = CardProtectionRead::snapshot($this->services, $protection);
+		CardProtectionRead::require($userId, $cardId, $protection);
 		$boards = $this->services->bindUser($userId);
 		$mapper = $this->services->get(CardMapper::class);
 		$permissions = $this->services->get(PermissionService::class);
@@ -108,7 +113,7 @@ final class DeckLabelGateway {
 			return array_map(static fn (int $id): array => $catalog[$id], $ids);
 		};
 		$owner = (string)$board->getOwner();
-		return ['card' => $this->references->filter($userId, $card), 'boardId' => $boardId,
+		return ['card' => $this->references->filter($userId, $card, protection: $protection), 'boardId' => $boardId,
 			'board' => ['owner' => $owner, 'ownerDisplayName' => $this->services->displayName($owner), 'name' => (string)$board->getTitle()],
 			'labels' => $select(array_values(array_intersect($assigned, array_keys($catalog)))),
 			'foreignAssigned' => array_values(array_diff($assigned, array_keys($catalog))),
@@ -128,8 +133,11 @@ final class DeckLabelGateway {
 	 * @throws \Throwable When validation or the native operation fails; the handler reads state again.
 	 */
 	public function changeCardLabel(string $userId, int $cardId, int $labelId, bool $assign,
-		array $requested, array $expected): void {
-		$state = $this->cardLabelState($userId, $cardId, $requested);
+		array $requested, array $expected, ?CardProtectionSnapshot $protection = null): void {
+		$this->services->assertUser($userId);
+		$protection = CardProtectionRead::snapshot($this->services, $protection);
+		CardProtectionRead::require($userId, $cardId, $protection);
+		$state = $this->cardLabelState($userId, $cardId, $requested, $protection);
 		if (!in_array($labelId, $requested, true) || CardLabelChanges::snapshot($state) !== $expected) {
 			throw new DeckConflictException(\OCA\Mcp\Modules\Deck\Presentation\DeckRefusalMessages::labelPlanChanged());
 		}

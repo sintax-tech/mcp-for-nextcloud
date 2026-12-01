@@ -44,6 +44,9 @@ final class CardProtectionEnforcementTest extends TestCase {
 		$inner->expects(self::never())->method(self::anything());
 		$gateway = new ScopedDeckGateway($inner, $this->scope($config), $this->createMock(ParentBoards::class));
 		foreach ([
+			'updateCard' => [new Card(['id' => 70]), 'Changed', 'Text', null],
+			'dependencyChangeState' => [70, 71, true],
+			'cardFileShareExists' => [70, 1, $this->createMock(\OCP\Files\File::class)],
 			'findCard' => [70], 'cardState' => [70], 'cardBoardId' => [70], 'cardOwnership' => [70],
 			'cardAssignments' => [70], 'cardFileContext' => [70, false], 'cardFileShares' => [70],
 			'cardFileShare' => [70, 1], 'cardLabelState' => [70, []], 'dependencyNode' => [70],

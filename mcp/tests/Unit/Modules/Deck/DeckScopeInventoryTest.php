@@ -35,6 +35,7 @@ final class DeckScopeInventoryTest extends TestCase {
 				'deleteEmptyStack'],
 			'filtered list' => ['listBoards', 'ownedBoards', 'followupCards'],
 			'scoped catalog' => ['boardLabels'],
+			'item policy batch' => ['cardProtectionSnapshot'],
 			'refused when restricted' => ['createBoard'],
 		],
 		CardStatusGatewayInterface::class => ['card' => ['state', 'setDone', 'setArchived']],

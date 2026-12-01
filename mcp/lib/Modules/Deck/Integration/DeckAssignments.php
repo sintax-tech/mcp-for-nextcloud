@@ -8,6 +8,8 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Deck\Integration;
 
+use OCA\Mcp\Access\Excluding\Cards\CardProtectionSnapshot;
+
 use OCA\Deck\Db\Acl;
 use OCA\Deck\Db\Assignment;
 use OCA\Deck\Db\CardMapper;
@@ -86,7 +88,10 @@ final class DeckAssignments {
 	 * @throws DeckRetryWithheldException When the notification of the failed attempt could not be withdrawn.
 	 * @see DeckGatewayInterface::assignCardUser()
 	 */
-	public function assignCardUser(string $userId, int $cardId, string $assignee, bool $deferDelivery = false): Assignment {
+	public function assignCardUser(string $userId, int $cardId, string $assignee, bool $deferDelivery = false, ?CardProtectionSnapshot $protection = null): Assignment {
+		$this->services->assertUser($userId);
+		$protection = CardProtectionRead::snapshot($this->services, $protection);
+		CardProtectionRead::require($userId, $cardId, $protection);
 		$this->services->bindUser($userId);
 		/** @var AssignmentService $assignments */
 		$assignments = $this->services->get(AssignmentService::class);
@@ -139,7 +144,10 @@ final class DeckAssignments {
 	 * @throws \Throwable When Deck refuses or a concurrent change prevents it.
 	 * @see DeckGatewayInterface::unassignCardUser()
 	 */
-	public function unassignCardUser(string $userId, int $cardId, string $assignee): Assignment {
+	public function unassignCardUser(string $userId, int $cardId, string $assignee, ?CardProtectionSnapshot $protection = null): Assignment {
+		$this->services->assertUser($userId);
+		$protection = CardProtectionRead::snapshot($this->services, $protection);
+		CardProtectionRead::require($userId, $cardId, $protection);
 		$this->services->bindUser($userId);
 		/** @var AssignmentService $assignments */
 		$assignments = $this->services->get(AssignmentService::class);

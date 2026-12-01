@@ -8,6 +8,8 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Deck\Integration;
 
+use OCA\Mcp\Access\Excluding\Cards\CardProtectionSnapshot;
+
 use OCA\Deck\Db\Acl;
 use OCA\Deck\Db\Card;
 use OCA\Deck\Db\Stack;
@@ -42,7 +44,9 @@ final class DeckStacks {
 	 * @throws \Throwable Any Deck failure; the caller maps it with {@see DeckErrors}.
 	 * @see DeckGatewayInterface::listStacks()
 	 */
-	public function listStacks(string $userId, int $boardId): array {
+	public function listStacks(string $userId, int $boardId, ?CardProtectionSnapshot $protection = null): array {
+		$this->services->assertUser($userId);
+		$protection = CardProtectionRead::snapshot($this->services, $protection);
 		$this->services->bindUser($userId);
 
 		/** @var StackService $stackService */
@@ -55,10 +59,10 @@ final class DeckStacks {
 			if (($stack->getCards() ?? []) !== []) {
 				$safeStack = clone $stack;
 				$safeStack->setCards(array_map(
-					function (Card $card) use ($userId, &$referenceView): Card {
-						return $this->references->filter($userId, $card, $referenceView);
+					function (Card $card) use ($userId, &$referenceView, $protection): Card {
+						return $this->references->filter($userId, $card, $referenceView, protection: $protection);
 					},
-					$stack->getCards(),
+					array_values(array_filter($stack->getCards(), static fn (Card $card): bool => CardProtectionRead::allows($userId, (int)$card->getId(), $protection))),
 				));
 				$stacks[$key] = $safeStack;
 			}
@@ -111,7 +115,9 @@ final class DeckStacks {
 	 * @throws \Throwable Any Deck failure; the caller maps it with {@see DeckErrors}.
 	 * @see DeckGatewayInterface::stackCardCount()
 	 */
-	public function stackCardCount(string $userId, int $stackId): int {
+	public function stackCardCount(string $userId, int $stackId, ?CardProtectionSnapshot $protection = null): int {
+		$this->services->assertUser($userId);
+		$protection = CardProtectionRead::snapshot($this->services, $protection);
 		$this->services->bindUser($userId);
 
 		/** @var PermissionService $permissionService */
@@ -122,6 +128,7 @@ final class DeckStacks {
 		// The same check `StackService::delete()` runs, taken before any card is read.
 		$permissionService->checkPermission($stackMapper, $stackId, Acl::PERMISSION_MANAGE);
 
+		$this->counts->requireUnprotectedStack($userId, $stackId, $protection);
 		return $this->counts->cardsInStack($stackId);
 	}
 

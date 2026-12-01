@@ -7,6 +7,8 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Deck\Integration;
 
+use OCA\Mcp\Access\Excluding\Cards\CardProtectionSnapshot;
+
 use OCA\Deck\Db\Acl;
 use OCA\Deck\Db\Card;
 use OCA\Deck\Db\CardMapper;
@@ -41,7 +43,10 @@ final class CardReferenceFilter {
 	 * @throws \Throwable In strict mode for an uncertain lookup.
 	 */
 	public function filter(string $userId, Card $card, ?array &$view = null,
-		bool $strict = false, ?array &$targets = null): Card {
+		bool $strict = false, ?array &$targets = null, ?CardProtectionSnapshot $protection = null): Card {
+		$this->services->assertUser($userId);
+		$protection = CardProtectionRead::snapshot($this->services, $protection);
+		CardProtectionRead::require($userId, (int)$card->getId(), $protection);
 		if (!property_exists($card, 'dependentCards')) {
 			return $card;
 		}
@@ -52,8 +57,9 @@ final class CardReferenceFilter {
 		$view ??= [];
 		$readable = [];
 		foreach (array_unique($ids) as $id) {
+			if (!CardProtectionRead::allows($userId, (int)$id, $protection)) { continue; }
 			try {
-				$target = $this->target($userId, (int)$id, $view);
+				$target = $this->target($userId, (int)$id, $view, $protection);
 				if ($target !== null) {
 					$readable[] = (int)$id;
 					if ($targets !== null) {
@@ -120,7 +126,10 @@ final class CardReferenceFilter {
 	 * @return array{card: Card, boardId: int}|null A readable card with active parents, or a deleted/missing parent.
 	 * @throws \Throwable When READ is denied or lookup fails; the caller distinguishes denial from uncertainty.
 	 */
-	public function target(string $userId, int $id, array &$view): ?array {
+	public function target(string $userId, int $id, array &$view, ?CardProtectionSnapshot $protection = null): ?array {
+		$this->services->assertUser($userId);
+		$protection = CardProtectionRead::snapshot($this->services, $protection);
+		CardProtectionRead::require($userId, $id, $protection);
 		$boards = $this->services->bindUser($userId);
 		$mapper = $this->services->get(CardMapper::class);
 		$this->services->get(PermissionService::class)->checkPermission($mapper, $id, Acl::PERMISSION_READ);

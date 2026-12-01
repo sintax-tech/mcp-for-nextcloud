@@ -58,7 +58,7 @@ final class BoardLabelsGatewayTest extends TestCase {
 		$container->method('get')->willReturnCallback(fn (string $id): object => $this->services[$id]);
 		$session = $this->createMock(\OCP\ISession::class);
 		$session->method('get')->with('user_id')->willReturn('alice');
-		$this->gateway = new DeckServiceGateway($container, $this->createMock(\OCP\AppFramework\Utility\ITimeFactory::class), null, $session);
+		$this->gateway = new DeckServiceGateway(new \OCA\Mcp\Tests\Unit\Modules\Deck\CardProtectionContainer($container, new \OCA\Mcp\Tests\Unit\Modules\Deck\NoCardProtections($this)), $this->createMock(\OCP\AppFramework\Utility\ITimeFactory::class), null, $session);
 	}
 
 	/** @return void Verifies the label operation against the native boundary. */

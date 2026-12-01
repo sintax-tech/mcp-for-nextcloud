@@ -7,6 +7,8 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Deck\Integration;
 
+use OCA\Mcp\Access\Excluding\Cards\CardProtectionSnapshot;
+
 use OCA\Deck\Db\Assignment;
 use OCA\Deck\Db\Board;
 use OCA\Deck\Db\Card;
@@ -25,69 +27,78 @@ use OCA\Mcp\Modules\Deck\Presentation\DeckDependencyMessages;
  */
 final class ScopedDeckGateway extends ScopedDeckReads implements DeckGatewayInterface {
 	/** {@inheritDoc} */
-	public function changeDependency(string $userId, int $originId, int $targetId, bool $assign, array $expected): void {
-		$this->card($userId, $originId);
-		$this->card($userId, $targetId);
+	public function changeDependency(string $userId, int $originId, int $targetId, bool $assign, array $expected, ?CardProtectionSnapshot $protection = null): void {
+		$protection ??= $this->scope->cards();
+		$this->card($userId, $originId, $protection);
+		$this->card($userId, $targetId, $protection);
 		if (!$this->scope->needsFiltering($userId)) {
-			$this->inner->changeDependency($userId, $originId, $targetId, $assign, $expected);
+			$this->inner->changeDependency($userId, $originId, $targetId, $assign, $expected, $protection);
 			return;
 		}
 		// The plan signed the scope-narrowed state: compare it the same way right before the effect, then hand the
 		// native gateway its own fresh snapshot, so only a change inside the scope (or a native cycle) refuses.
-		$native = $this->inner->dependencyChangeState($userId, $originId, $targetId, $assign);
-		if (DependencyChange::snapshot($this->cards->state($userId, $native)) !== $expected) {
+		$native = $this->inner->dependencyChangeState($userId, $originId, $targetId, $assign, protection: $protection);
+		if (DependencyChange::snapshot($this->cards->state($userId, $native, $protection)) !== $expected) {
 			throw new DeckConflictException(DeckDependencyMessages::dependencyPlanChanged());
 		}
-		$this->inner->changeDependency($userId, $originId, $targetId, $assign, DependencyChange::snapshot($native));
+		$this->inner->changeDependency($userId, $originId, $targetId, $assign, DependencyChange::snapshot($native), $protection);
 	}
 
 	/** {@inheritDoc} */
-	public function unlinkCardFile(string $userId, int $cardId, int $attachmentId, array $expected): void {
-		$this->card($userId, $cardId);
-		$this->inner->unlinkCardFile($userId, $cardId, $attachmentId, $expected);
+	public function unlinkCardFile(string $userId, int $cardId, int $attachmentId, array $expected, ?CardProtectionSnapshot $protection = null): void {
+		$protection ??= $this->scope->cards();
+		$this->card($userId, $cardId, $protection);
+		$this->inner->unlinkCardFile($userId, $cardId, $attachmentId, $expected, $protection);
 	}
 
 	/** {@inheritDoc} */
-	public function changeCardLabel(string $userId, int $cardId, int $labelId, bool $assign, array $requested, array $expected): void {
-		$this->card($userId, $cardId);
-		$this->inner->changeCardLabel($userId, $cardId, $labelId, $assign, $requested, $expected);
+	public function changeCardLabel(string $userId, int $cardId, int $labelId, bool $assign, array $requested, array $expected, ?CardProtectionSnapshot $protection = null): void {
+		$protection ??= $this->scope->cards();
+		$this->card($userId, $cardId, $protection);
+		$this->inner->changeCardLabel($userId, $cardId, $labelId, $assign, $requested, $expected, $protection);
 	}
 
 	/** {@inheritDoc} */
-	public function assignCardUser(string $userId, int $cardId, string $assignee, bool $deferDelivery = false): Assignment {
-		$this->card($userId, $cardId);
-		return $this->inner->assignCardUser($userId, $cardId, $assignee, $deferDelivery);
+	public function assignCardUser(string $userId, int $cardId, string $assignee, bool $deferDelivery = false, ?CardProtectionSnapshot $protection = null): Assignment {
+		$protection ??= $this->scope->cards();
+		$this->card($userId, $cardId, $protection);
+		return $this->inner->assignCardUser($userId, $cardId, $assignee, $deferDelivery, $protection);
 	}
 
 	/** {@inheritDoc} */
-	public function unassignCardUser(string $userId, int $cardId, string $assignee): Assignment {
-		$this->card($userId, $cardId);
-		return $this->inner->unassignCardUser($userId, $cardId, $assignee);
+	public function unassignCardUser(string $userId, int $cardId, string $assignee, ?CardProtectionSnapshot $protection = null): Assignment {
+		$protection ??= $this->scope->cards();
+		$this->card($userId, $cardId, $protection);
+		return $this->inner->unassignCardUser($userId, $cardId, $assignee, $protection);
 	}
 
 	/** {@inheritDoc} */
-	public function createCard(string $userId, int $stackId, string $title, string $description, ?string $duedate, ?int $order = null): Card {
+	public function createCard(string $userId, int $stackId, string $title, string $description, ?string $duedate, ?int $order = null, ?CardProtectionSnapshot $protection = null): Card {
+		$protection ??= $this->scope->cards();
 		$this->stack($userId, $stackId);
-		return $this->cards->card($userId, $this->inner->createCard($userId, $stackId, $title, $description, $duedate, $order));
+		return $this->cards->card($userId, $this->inner->createCard($userId, $stackId, $title, $description, $duedate, $order, $protection), $protection);
 	}
 
 	/** {@inheritDoc} */
-	public function updateCard(string $userId, Card $card, string $title, string $description, ?string $duedate): Card {
-		$this->card($userId, (int)$card->getId());
-		return $this->cards->card($userId, $this->inner->updateCard($userId, $card, $title, $description, $duedate));
+	public function updateCard(string $userId, Card $card, string $title, string $description, ?string $duedate, ?CardProtectionSnapshot $protection = null): Card {
+		$protection ??= $this->scope->cards();
+		$this->card($userId, (int)$card->getId(), $protection);
+		return $this->cards->card($userId, $this->inner->updateCard($userId, $card, $title, $description, $duedate, $protection), $protection);
 	}
 
 	/** {@inheritDoc} */
-	public function moveCard(string $userId, int $cardId, int $stackId, ?int $order): Card {
-		$this->card($userId, $cardId);
+	public function moveCard(string $userId, int $cardId, int $stackId, ?int $order, ?CardProtectionSnapshot $protection = null): Card {
+		$protection ??= $this->scope->cards();
+		$this->card($userId, $cardId, $protection);
 		$this->stack($userId, $stackId);
-		return $this->cards->card($userId, $this->inner->moveCard($userId, $cardId, $stackId, $order));
+		return $this->cards->card($userId, $this->inner->moveCard($userId, $cardId, $stackId, $order, $protection), $protection);
 	}
 
 	/** {@inheritDoc} */
-	public function deleteCard(string $userId, int $cardId): Card {
-		$this->card($userId, $cardId);
-		return $this->inner->deleteCard($userId, $cardId);
+	public function deleteCard(string $userId, int $cardId, ?CardProtectionSnapshot $protection = null): Card {
+		$protection ??= $this->scope->cards();
+		$this->card($userId, $cardId, $protection);
+		return $this->inner->deleteCard($userId, $cardId, $protection);
 	}
 
 	/** {@inheritDoc} */
@@ -103,15 +114,17 @@ final class ScopedDeckGateway extends ScopedDeckReads implements DeckGatewayInte
 	}
 
 	/** {@inheritDoc} */
-	public function deleteEmptyStack(string $userId, int $stackId): Stack {
+	public function deleteEmptyStack(string $userId, int $stackId, ?CardProtectionSnapshot $protection = null): Stack {
+		$protection ??= $this->scope->cards();
 		$this->stack($userId, $stackId);
-		return $this->inner->deleteEmptyStack($userId, $stackId);
+		return $this->inner->deleteEmptyStack($userId, $stackId, $protection);
 	}
 
 	/** {@inheritDoc} */
-	public function deleteEmptyBoard(string $userId, int $boardId): Board {
+	public function deleteEmptyBoard(string $userId, int $boardId, ?CardProtectionSnapshot $protection = null): Board {
+		$protection ??= $this->scope->cards();
 		$this->scope->require($userId, $boardId);
-		return $this->inner->deleteEmptyBoard($userId, $boardId);
+		return $this->inner->deleteEmptyBoard($userId, $boardId, $protection);
 	}
 
 }

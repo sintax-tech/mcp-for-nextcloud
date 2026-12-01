@@ -8,6 +8,8 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Deck\Integration;
 
+use OCA\Mcp\Access\Excluding\Cards\CardProtectionSnapshot;
+
 use OCA\Deck\Db\Board;
 use OCA\Deck\Db\Stack;
 use OCA\Deck\Service\BoardService;
@@ -71,9 +73,11 @@ final class DeckUndo {
 	 * @throws \Throwable Any Deck failure; the caller maps it with {@see DeckErrors}.
 	 * @see DeckGatewayInterface::deleteEmptyStack()
 	 */
-	public function deleteEmptyStack(string $userId, int $stackId): Stack {
+	public function deleteEmptyStack(string $userId, int $stackId, ?CardProtectionSnapshot $protection = null): Stack {
+		$this->services->assertUser($userId);
+		$protection = CardProtectionRead::snapshot($this->services, $protection);
 		// The count runs the manage check and binds the caller; it is taken again here and not trusted from the plan.
-		$cards = $this->stacks->stackCardCount($userId, $stackId);
+		$cards = $this->stacks->stackCardCount($userId, $stackId, $protection);
 		if ($cards > 0) {
 			throw \OCA\Mcp\Modules\Deck\Failures\DeckRefusalException::stackNotEmpty($cards);
 		}
@@ -109,11 +113,14 @@ final class DeckUndo {
 	 * @throws \Throwable Any Deck failure; the caller maps it with {@see DeckErrors}.
 	 * @see DeckGatewayInterface::deleteEmptyBoard()
 	 */
-	public function deleteEmptyBoard(string $userId, int $boardId): Board {
+	public function deleteEmptyBoard(string $userId, int $boardId, ?CardProtectionSnapshot $protection = null): Board {
+		$this->services->assertUser($userId);
+		$protection = CardProtectionRead::snapshot($this->services, $protection);
 		// Owner first: somebody who merely manages the board is refused before a single card is counted.
 		if ($this->ownership->boardOwnership($userId, $boardId)['owner'] !== $userId) {
 			throw \OCA\Mcp\Modules\Deck\Failures\DeckRefusalException::boardNotOwned();
 		}
+		$this->counts->requireUnprotectedBoard($userId, $boardId, $protection);
 		$cards = $this->counts->cardsInBoard($boardId);
 		if ($cards > 0) {
 			throw \OCA\Mcp\Modules\Deck\Failures\DeckRefusalException::boardNotEmpty($cards);

@@ -53,7 +53,7 @@ final class ScopedDependencyWriteTest extends TestCase {
 		$policy->method('scopeItems')->with('alice', 'deck')->willReturn(['7']);
 		$parents = $this->createMock(ParentBoards::class);
 		$parents->method('ofCard')->willReturnCallback(static fn (string $u, int $id): int => $board($id));
-		$this->gateway = new ScopedDeckGateway(new DeckServiceGateway($container, $this->createMock(\OCP\AppFramework\Utility\ITimeFactory::class)), new BoardScope($policy, exclusions: new \OCA\Mcp\Tests\Unit\Access\Excluding\NoCollectionExclusions()), $parents);
+		$this->gateway = new ScopedDeckGateway(new DeckServiceGateway(new \OCA\Mcp\Tests\Unit\Modules\Deck\CardProtectionContainer($container, new \OCA\Mcp\Tests\Unit\Modules\Deck\NoCardProtections($this)), $this->createMock(\OCP\AppFramework\Utility\ITimeFactory::class)), new BoardScope($policy, exclusions: new \OCA\Mcp\Tests\Unit\Access\Excluding\NoCollectionExclusions(), protections: new \OCA\Mcp\Tests\Unit\Modules\Deck\NoCardProtections($this)), $parents);
 	}
 
 	/** @return array<string, mixed> the plan snapshot the preview signs */

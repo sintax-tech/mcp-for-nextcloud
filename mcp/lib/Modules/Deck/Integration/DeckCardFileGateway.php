@@ -7,6 +7,8 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Deck\Integration;
 
+use OCA\Mcp\Access\Excluding\Cards\CardProtectionSnapshot;
+
 use OCA\Deck\Db\Acl;
 use OCA\Deck\Db\Card;
 use OCA\Deck\Db\CardMapper;
@@ -44,9 +46,11 @@ final class DeckCardFileGateway {
 	 * @return array{card: Card, boardId: int, board: array} Internal authorized context.
 	 * @throws \Throwable On missing/denied card, inactive parents or uncertain lookup.
 	 */
-	public function cardFileContext(string $userId, int $cardId, bool $edit): array {
+	public function cardFileContext(string $userId, int $cardId, bool $edit, ?CardProtectionSnapshot $protection = null): array {
+		$this->services->assertUser($userId);
+		$protection = CardProtectionRead::snapshot($this->services, $protection);
 		$view = [];
-		$source = $this->references->target($userId, $cardId, $view);
+		$source = $this->references->target($userId, $cardId, $view, protection: $protection);
 		if ($source === null) {
 			throw new NoPermissionException('Permission denied');
 		}
@@ -69,8 +73,10 @@ final class DeckCardFileGateway {
 	 * @return list<IShare> Native associations; never serialize directly.
 	 * @throws \Throwable On denied source or provider failure.
 	 */
-	public function cardFileShares(string $userId, int $cardId): array {
-		$this->cardFileContext($userId, $cardId, false);
+	public function cardFileShares(string $userId, int $cardId, ?CardProtectionSnapshot $protection = null): array {
+		$this->services->assertUser($userId);
+		$protection = CardProtectionRead::snapshot($this->services, $protection);
+		$this->cardFileContext($userId, $cardId, false, $protection);
 		return array_values($this->services->get(DeckShareProvider::class)->getSharedWithByType($cardId, IShare::TYPE_DECK, -1, 0));
 	}
 
@@ -82,8 +88,10 @@ final class DeckCardFileGateway {
 	 * @return IShare|null Internal association, null only for native ShareNotFound.
 	 * @throws \Throwable For wrong-card/type, source denial or uncertain lookup.
 	 */
-	public function cardFileShare(string $userId, int $cardId, int $attachmentId): ?IShare {
-		$this->cardFileContext($userId, $cardId, false);
+	public function cardFileShare(string $userId, int $cardId, int $attachmentId, ?CardProtectionSnapshot $protection = null): ?IShare {
+		$this->services->assertUser($userId);
+		$protection = CardProtectionRead::snapshot($this->services, $protection);
+		$this->cardFileContext($userId, $cardId, false, $protection);
 		try {
 			$share = $this->services->get(DeckShareProvider::class)->getShareById((string)$attachmentId);
 		} catch (ShareNotFound) {
@@ -106,8 +114,10 @@ final class DeckCardFileGateway {
 	 * @return bool Whether that exact association remains; no other share data leaves the gateway.
 	 * @throws \Throwable On uncertain provider lookup or changed source/card binding.
 	 */
-	public function cardFileShareExists(string $userId, int $cardId, int $attachmentId, File $node): bool {
-		$this->cardFileContext($userId, $cardId, false);
+	public function cardFileShareExists(string $userId, int $cardId, int $attachmentId, File $node, ?CardProtectionSnapshot $protection = null): bool {
+		$this->services->assertUser($userId);
+		$protection = CardProtectionRead::snapshot($this->services, $protection);
+		$this->cardFileContext($userId, $cardId, false, $protection);
 		foreach ($this->services->get(DeckShareProvider::class)->getSharesByPath($node) as $share) {
 			if ((int)$share->getId() === $attachmentId) {
 				if ((string)$share->getSharedWith() !== (string)$cardId || $share->getShareType() !== IShare::TYPE_DECK) {
@@ -129,9 +139,11 @@ final class DeckCardFileGateway {
 	 * @throws DeckConflictException Before the native API when identity changed.
 	 * @throws \Throwable On denial or native error, possibly after persistence.
 	 */
-	public function unlinkCardFile(string $userId, int $cardId, int $attachmentId, array $expected): void {
-		$this->cardFileContext($userId, $cardId, true);
-		$share = $this->cardFileShare($userId, $cardId, $attachmentId);
+	public function unlinkCardFile(string $userId, int $cardId, int $attachmentId, array $expected, ?CardProtectionSnapshot $protection = null): void {
+		$this->services->assertUser($userId);
+		$protection = CardProtectionRead::snapshot($this->services, $protection);
+		$this->cardFileContext($userId, $cardId, true, $protection);
+		$share = $this->cardFileShare($userId, $cardId, $attachmentId, $protection);
 		if ($share === null || CardFiles::identity($share) !== $expected) {
 			throw new DeckConflictException(\OCA\Mcp\Modules\Deck\Presentation\DeckAttachmentMessages::filePlanChanged());
 		}

@@ -45,7 +45,7 @@ final class ScopedDeckGatewayTest extends TestCase {
 			$this->reached[] = 'stackBoard';
 			return intdiv($stackId, 100);
 		});
-		return new ScopedDeckGateway($this->inner, new BoardScope($policy, exclusions: $exclusions ?? new \OCA\Mcp\Tests\Unit\Access\Excluding\NoCollectionExclusions()), $this->stacks);
+		return new ScopedDeckGateway($this->inner, new BoardScope($policy, exclusions: $exclusions ?? new \OCA\Mcp\Tests\Unit\Access\Excluding\NoCollectionExclusions(), protections: new \OCA\Mcp\Tests\Unit\Modules\Deck\NoCardProtections($this)), $this->stacks);
 	}
 
 	/** @return void Each native board page uses one fresh policy read, before entering the native gateway. */

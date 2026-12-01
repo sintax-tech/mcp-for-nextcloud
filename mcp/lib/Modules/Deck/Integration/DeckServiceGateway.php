@@ -8,6 +8,8 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Deck\Integration;
 
+use OCA\Mcp\Access\Excluding\Cards\CardProtectionSnapshot;
+
 use OCA\Deck\Db\Assignment;
 use OCA\Deck\Db\Board;
 use OCA\Deck\Db\Card;
@@ -20,16 +22,9 @@ use OCP\Share\IShare;
 use Psr\Container\ContainerInterface;
 
 /**
- * Facade for Deck access, sharing native services with focused label, reference, file and dependency gateways.
- *
- * Deck exposes no OCP API, so the services of `OCA\Deck\*` are resolved lazily through the
- * container: injecting them in a constructor would break the `mcp` container on instances where
- * the Deck app is disabled. Class names are strings so this file can be autoloaded with the Deck
- * absent. Base signatures come from Deck v1.17.5 (NC33); label queries and conditional dependency
- * fields are also checked against the NC32–35 releases pinned in the integration harness.
- *
- * Board, stack, card, assignment and undo work is delegated to focused area classes. This facade does
- * not bind the caller again before that delegation.
+ * Lazy facade over the official pinned Deck services. Focused areas validate an explicit item snapshot or resolve
+ * the mandatory policy port when it is omitted; no snapshot is retained between calls. Native ACL, reference and
+ * authoritative empty-container checks remain in their owning areas. Optional Deck classes are never eagerly bound.
  */
 final class DeckServiceGateway implements DeckGatewayInterface {
 	/** Lazy Deck services shared by every area of this facade. */
@@ -97,6 +92,9 @@ final class DeckServiceGateway implements DeckGatewayInterface {
 	}
 
 	/** {@inheritDoc} */
+	public function cardProtectionSnapshot(): CardProtectionSnapshot { return CardProtectionRead::snapshot($this->services, null); }
+
+	/** {@inheritDoc} */
 	public function listBoards(string $userId): array {
 		return $this->boards->listBoards($userId);
 	}
@@ -112,34 +110,34 @@ final class DeckServiceGateway implements DeckGatewayInterface {
 	}
 
 	/** {@inheritDoc} */
-	public function cardLabelState(string $userId, int $cardId, array $requested): array {
-		return $this->labels->cardLabelState($userId, $cardId, $requested);
+	public function cardLabelState(string $userId, int $cardId, array $requested, ?CardProtectionSnapshot $protection = null): array {
+		return $this->labels->cardLabelState($userId, $cardId, $requested, $protection);
 	}
 
 	/** {@inheritDoc} */
 	public function changeCardLabel(string $userId, int $cardId, int $labelId, bool $assign,
-		array $requested, array $expected): void {
-		$this->labels->changeCardLabel($userId, $cardId, $labelId, $assign, $requested, $expected);
+		array $requested, array $expected, ?CardProtectionSnapshot $protection = null): void {
+		$this->labels->changeCardLabel($userId, $cardId, $labelId, $assign, $requested, $expected, $protection);
 	}
 
 	/** {@inheritDoc} */
-	public function listStacks(string $userId, int $boardId): array {
-		return $this->stacks->listStacks($userId, $boardId);
+	public function listStacks(string $userId, int $boardId, ?CardProtectionSnapshot $protection = null): array {
+		return $this->stacks->listStacks($userId, $boardId, $protection);
 	}
 
 	/** {@inheritDoc} */
-	public function listCards(string $userId, int $stackId, int $limit, int $offset): array {
-		return $this->query->listCards($userId, $stackId, $limit, $offset);
+	public function listCards(string $userId, int $stackId, int $limit, int $offset, ?CardProtectionSnapshot $protection = null): array {
+		return $this->query->listCards($userId, $stackId, $limit, $offset, $protection);
 	}
 
 	/** {@inheritDoc} */
-	public function followupCards(string $userId, string $status, ?int $boardId, ?string $assignee, ?string $dueBefore, int $limit): array {
-		return $this->followup->followupCards($userId, $status, $boardId, $assignee, $dueBefore, $limit);
+	public function followupCards(string $userId, string $status, ?int $boardId, ?string $assignee, ?string $dueBefore, int $limit, ?CardProtectionSnapshot $protection = null): array {
+		return $this->followup->followupCards($userId, $status, $boardId, $assignee, $dueBefore, $limit, $protection);
 	}
 
 	/** {@inheritDoc} */
-	public function findCard(string $userId, int $cardId): Card {
-		return $this->query->findCard($userId, $cardId);
+	public function findCard(string $userId, int $cardId, ?CardProtectionSnapshot $protection = null): Card {
+		return $this->query->findCard($userId, $cardId, $protection);
 	}
 
 	/** {@inheritDoc} */
@@ -148,33 +146,33 @@ final class DeckServiceGateway implements DeckGatewayInterface {
 	}
 
 	/** {@inheritDoc} */
-	public function assignCardUser(string $userId, int $cardId, string $assignee, bool $deferDelivery = false): Assignment {
-		return $this->assignments->assignCardUser($userId, $cardId, $assignee, $deferDelivery);
+	public function assignCardUser(string $userId, int $cardId, string $assignee, bool $deferDelivery = false, ?CardProtectionSnapshot $protection = null): Assignment {
+		return $this->assignments->assignCardUser($userId, $cardId, $assignee, $deferDelivery, $protection);
 	}
 
 	/** {@inheritDoc} */
-	public function unassignCardUser(string $userId, int $cardId, string $assignee): Assignment {
-		return $this->assignments->unassignCardUser($userId, $cardId, $assignee);
+	public function unassignCardUser(string $userId, int $cardId, string $assignee, ?CardProtectionSnapshot $protection = null): Assignment {
+		return $this->assignments->unassignCardUser($userId, $cardId, $assignee, $protection);
 	}
 
 	/** {@inheritDoc} */
-	public function createCard(string $userId, int $stackId, string $title, string $description, ?string $duedate, ?int $order = null): Card {
-		return $this->changes->createCard($userId, $stackId, $title, $description, $duedate, $order);
+	public function createCard(string $userId, int $stackId, string $title, string $description, ?string $duedate, ?int $order = null, ?CardProtectionSnapshot $protection = null): Card {
+		return $this->changes->createCard($userId, $stackId, $title, $description, $duedate, $order, $protection);
 	}
 
 	/** {@inheritDoc} */
-	public function updateCard(string $userId, Card $card, string $title, string $description, ?string $duedate): Card {
-		return $this->changes->updateCard($userId, $card, $title, $description, $duedate);
+	public function updateCard(string $userId, Card $card, string $title, string $description, ?string $duedate, ?CardProtectionSnapshot $protection = null): Card {
+		return $this->changes->updateCard($userId, $card, $title, $description, $duedate, $protection);
 	}
 
 	/** {@inheritDoc} */
-	public function moveCard(string $userId, int $cardId, int $stackId, ?int $order): Card {
-		return $this->changes->moveCard($userId, $cardId, $stackId, $order);
+	public function moveCard(string $userId, int $cardId, int $stackId, ?int $order, ?CardProtectionSnapshot $protection = null): Card {
+		return $this->changes->moveCard($userId, $cardId, $stackId, $order, $protection);
 	}
 
 	/** {@inheritDoc} */
-	public function deleteCard(string $userId, int $cardId): Card {
-		return $this->changes->deleteCard($userId, $cardId);
+	public function deleteCard(string $userId, int $cardId, ?CardProtectionSnapshot $protection = null): Card {
+		return $this->changes->deleteCard($userId, $cardId, $protection);
 	}
 
 	/** {@inheritDoc} */
@@ -183,13 +181,13 @@ final class DeckServiceGateway implements DeckGatewayInterface {
 	}
 
 	/** {@inheritDoc} */
-	public function cardOwnership(string $userId, int $cardId): array {
-		return $this->ownership->cardOwnership($userId, $cardId);
+	public function cardOwnership(string $userId, int $cardId, ?CardProtectionSnapshot $protection = null): array {
+		return $this->ownership->cardOwnership($userId, $cardId, $protection);
 	}
 
 	/** {@inheritDoc} */
-	public function cardBoardId(string $userId, int $cardId): int {
-		return $this->query->cardBoardId($userId, $cardId);
+	public function cardBoardId(string $userId, int $cardId, ?CardProtectionSnapshot $protection = null): int {
+		return $this->query->cardBoardId($userId, $cardId, $protection);
 	}
 
 	/** {@inheritDoc} */
@@ -208,38 +206,38 @@ final class DeckServiceGateway implements DeckGatewayInterface {
 	}
 
 	/** {@inheritDoc} */
-	public function stackCardCount(string $userId, int $stackId): int {
-		return $this->stacks->stackCardCount($userId, $stackId);
+	public function stackCardCount(string $userId, int $stackId, ?CardProtectionSnapshot $protection = null): int {
+		return $this->stacks->stackCardCount($userId, $stackId, $protection);
 	}
 
 	/** {@inheritDoc} */
-	public function boardCardCount(string $userId, int $boardId): int {
-		return $this->boards->boardCardCount($userId, $boardId);
+	public function boardCardCount(string $userId, int $boardId, ?CardProtectionSnapshot $protection = null): int {
+		return $this->boards->boardCardCount($userId, $boardId, $protection);
 	}
 
 	/** {@inheritDoc} */
-	public function deleteEmptyStack(string $userId, int $stackId): Stack {
-		return $this->undo->deleteEmptyStack($userId, $stackId);
+	public function deleteEmptyStack(string $userId, int $stackId, ?CardProtectionSnapshot $protection = null): Stack {
+		return $this->undo->deleteEmptyStack($userId, $stackId, $protection);
 	}
 
 	/** {@inheritDoc} */
-	public function deleteEmptyBoard(string $userId, int $boardId): Board {
-		return $this->undo->deleteEmptyBoard($userId, $boardId);
+	public function deleteEmptyBoard(string $userId, int $boardId, ?CardProtectionSnapshot $protection = null): Board {
+		return $this->undo->deleteEmptyBoard($userId, $boardId, $protection);
 	}
 
 	/** {@inheritDoc} */
-	public function cardState(string $userId, int $cardId): Card {
-		return $this->query->cardState($userId, $cardId);
+	public function cardState(string $userId, int $cardId, ?CardProtectionSnapshot $protection = null): Card {
+		return $this->query->cardState($userId, $cardId, $protection);
 	}
 
 	/** {@inheritDoc} */
-	public function findCreatedCard(string $userId, int $stackId, string $title, array $excludeIds = []): ?Card {
-		return $this->query->findCreatedCard($userId, $stackId, $title, $excludeIds);
+	public function findCreatedCard(string $userId, int $stackId, string $title, array $excludeIds = [], ?CardProtectionSnapshot $protection = null): ?Card {
+		return $this->query->findCreatedCard($userId, $stackId, $title, $excludeIds, $protection);
 	}
 
 	/** {@inheritDoc} */
-	public function cardAssignments(string $userId, int $cardId): array {
-		return $this->query->cardAssignments($userId, $cardId);
+	public function cardAssignments(string $userId, int $cardId, ?CardProtectionSnapshot $protection = null): array {
+		return $this->query->cardAssignments($userId, $cardId, $protection);
 	}
 
 	/** {@inheritDoc} */
@@ -258,43 +256,43 @@ final class DeckServiceGateway implements DeckGatewayInterface {
 	}
 
 	/** {@inheritDoc} Parent listings are fresh, scoped only to this call. */
-	public function cardFileContext(string $userId, int $cardId, bool $edit): array {
-		return $this->files->cardFileContext($userId, $cardId, $edit);
+	public function cardFileContext(string $userId, int $cardId, bool $edit, ?CardProtectionSnapshot $protection = null): array {
+		return $this->files->cardFileContext($userId, $cardId, $edit, $protection);
 	}
 
 	/** {@inheritDoc} Unlike AttachmentService::findAll, this never loads legacy deck_file attachments. */
-	public function cardFileShares(string $userId, int $cardId): array {
-		return $this->files->cardFileShares($userId, $cardId);
+	public function cardFileShares(string $userId, int $cardId, ?CardProtectionSnapshot $protection = null): array {
+		return $this->files->cardFileShares($userId, $cardId, $protection);
 	}
 
 	/** {@inheritDoc} An unreadable/missing/wrong-card association has no public metadata. */
-	public function cardFileShare(string $userId, int $cardId, int $attachmentId): ?IShare {
-		return $this->files->cardFileShare($userId, $cardId, $attachmentId);
+	public function cardFileShare(string $userId, int $cardId, int $attachmentId, ?CardProtectionSnapshot $protection = null): ?IShare {
+		return $this->files->cardFileShare($userId, $cardId, $attachmentId, $protection);
 	}
 
 	/** {@inheritDoc} Only the boolean for the already authorized ID is returned. */
-	public function cardFileShareExists(string $userId, int $cardId, int $attachmentId, File $node): bool {
-		return $this->files->cardFileShareExists($userId, $cardId, $attachmentId, $node);
+	public function cardFileShareExists(string $userId, int $cardId, int $attachmentId, File $node, ?CardProtectionSnapshot $protection = null): bool {
+		return $this->files->cardFileShareExists($userId, $cardId, $attachmentId, $node, $protection);
 	}
 
 	/** {@inheritDoc} The 'file' type is literal; this path cannot dispatch legacy file deletion. */
-	public function unlinkCardFile(string $userId, int $cardId, int $attachmentId, array $expected): void {
-		$this->files->unlinkCardFile($userId, $cardId, $attachmentId, $expected);
+	public function unlinkCardFile(string $userId, int $cardId, int $attachmentId, array $expected, ?CardProtectionSnapshot $protection = null): void {
+		$this->files->unlinkCardFile($userId, $cardId, $attachmentId, $expected, $protection);
 	}
 
 	/** {@inheritDoc} Native adjacency is loaded only after READ, without attachment enrichment. */
-	public function dependencyNode(string $userId, int $cardId, ?array &$view = null): array {
-		return $this->dependencies->dependencyNode($userId, $cardId, $view);
+	public function dependencyNode(string $userId, int $cardId, ?array &$view = null, ?CardProtectionSnapshot $protection = null): array {
+		return $this->dependencies->dependencyNode($userId, $cardId, $view, $protection);
 	}
 
 	/** {@inheritDoc} Hidden associations and lastModified never enter a plan fingerprint. */
 	public function dependencyChangeState(string $userId, int $originId, int $targetId, bool $assign,
-		bool $checkCycle = true): array {
-		return $this->dependencies->dependencyChangeState($userId, $originId, $targetId, $assign, $checkCycle);
+		bool $checkCycle = true, ?CardProtectionSnapshot $protection = null): array {
+		return $this->dependencies->dependencyChangeState($userId, $originId, $targetId, $assign, $checkCycle, $protection);
 	}
 
 	/** {@inheritDoc} Native APIs still leave a check-to-write race, documented in every plan. */
-	public function changeDependency(string $userId, int $originId, int $targetId, bool $assign, array $expected): void {
-		$this->dependencies->changeDependency($userId, $originId, $targetId, $assign, $expected);
+	public function changeDependency(string $userId, int $originId, int $targetId, bool $assign, array $expected, ?CardProtectionSnapshot $protection = null): void {
+		$this->dependencies->changeDependency($userId, $originId, $targetId, $assign, $expected, $protection);
 	}
 }

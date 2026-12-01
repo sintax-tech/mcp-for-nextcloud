@@ -73,7 +73,7 @@ final class DeckStructureGatewayTest extends TestCase {
 		$this->services[BoardService::class]->method('setUserId')->willReturnCallback(function (string $userId): void {
 			$this->calls[] = 'setUserId:' . $userId;
 		});
-		$this->gateway = new DeckServiceGateway($container, $this->createMock(ITimeFactory::class));
+		$this->gateway = new DeckServiceGateway(new \OCA\Mcp\Tests\Unit\Modules\Deck\CardProtectionContainer($container, new \OCA\Mcp\Tests\Unit\Modules\Deck\NoCardProtections($this)), $this->createMock(ITimeFactory::class));
 	}
 
 	public function testCreateBoardIsOwnedByTheCallerAndBoundFirst(): void {
@@ -526,7 +526,7 @@ final class DeckStructureGatewayTest extends TestCase {
 		$session->method('get')->willReturn(null);
 		$container = $this->createMock(ContainerInterface::class);
 		$container->expects(self::never())->method('get');
-		$gateway = new DeckServiceGateway($container, $this->createMock(ITimeFactory::class), null, $session);
+		$gateway = new DeckServiceGateway(new \OCA\Mcp\Tests\Unit\Modules\Deck\CardProtectionContainer($container, new \OCA\Mcp\Tests\Unit\Modules\Deck\NoCardProtections($this)), $this->createMock(ITimeFactory::class), null, $session);
 
 		foreach ([
 			'createBoard' => fn () => $gateway->createBoard('alice', 'X', '0082c9'),

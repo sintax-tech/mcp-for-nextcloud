@@ -8,6 +8,8 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Deck\Integration;
 
+use OCA\Mcp\Access\Excluding\Cards\CardProtectionSnapshot;
+
 /**
  * Card ids Deck has assigned to one local account.
  *
@@ -19,5 +21,5 @@ interface AssignedCardLookup {
 	 * @param string $participantUid the local account
 	 * @return list<int> card ids, once each
 	 */
-	public function ids(string $userId, string $participantUid): array;
+	public function ids(string $userId, string $participantUid, ?CardProtectionSnapshot $protection = null): array;
 }

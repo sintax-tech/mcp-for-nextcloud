@@ -8,6 +8,8 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Deck\Integration;
 
+use OCA\Mcp\Access\Excluding\Cards\CardProtectionSnapshot;
+
 use OCA\Deck\Db\Assignment;
 use OCA\Deck\Db\AssignmentMapper;
 
@@ -30,7 +32,9 @@ final class AssignedCards implements AssignedCardLookup {
 	}
 
 	/** {@inheritDoc} */
-	public function ids(string $userId, string $participantUid): array {
+	public function ids(string $userId, string $participantUid, ?CardProtectionSnapshot $protection = null): array {
+		$this->services->assertUser($userId);
+		$protection = CardProtectionRead::snapshot($this->services, $protection);
 		if ($participantUid === '') {
 			return [];
 		}
@@ -40,6 +44,7 @@ final class AssignedCards implements AssignedCardLookup {
 		$ids = [];
 		$examined = 0;
 		foreach ($mapper->findByParticipant($participantUid, Assignment::TYPE_USER) as $assignment) {
+			if ((int)$assignment->getCardId() > 0 && !CardProtectionRead::allows($userId, (int)$assignment->getCardId(), $protection)) { continue; }
 			if ($examined >= self::MAX_IDS) {
 				break;
 			}

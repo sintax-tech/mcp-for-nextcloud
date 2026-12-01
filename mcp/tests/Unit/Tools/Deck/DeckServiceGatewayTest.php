@@ -89,7 +89,7 @@ final class DeckServiceGatewayTest extends TestCase {
 				return $this->services[$id];
 			});
 
-		$this->gateway = new DeckServiceGateway($this->container, $this->time);
+		$this->gateway = new DeckServiceGateway(new \OCA\Mcp\Tests\Unit\Modules\Deck\CardProtectionContainer($this->container, new \OCA\Mcp\Tests\Unit\Modules\Deck\NoCardProtections($this)), $this->time);
 	}
 
 	/** Board ACLs are evaluated for each assignee by Deck, including group-derived access. */
@@ -275,7 +275,7 @@ final class DeckServiceGatewayTest extends TestCase {
 	public function testDayWrittenByTheToolsIsMidnightInTheCallerTimezone(): void {
 		$config = $this->createMock(IConfig::class);
 		$config->method('getUserValue')->willReturn('America/Sao_Paulo');
-		$gateway = new DeckServiceGateway($this->container, $this->time, new UserTimezone($config));
+		$gateway = new DeckServiceGateway(new \OCA\Mcp\Tests\Unit\Modules\Deck\CardProtectionContainer($this->container, new \OCA\Mcp\Tests\Unit\Modules\Deck\NoCardProtections($this)), $this->time, new UserTimezone($config));
 		$this->recordSetUserId();
 		$this->services[CardService::class]
 			->expects(self::once())
@@ -294,7 +294,7 @@ final class DeckServiceGatewayTest extends TestCase {
 	public function testUpdatePreservesAFullTimestampInUtc(): void {
 		$config = $this->createMock(IConfig::class);
 		$config->method('getUserValue')->willReturn('America/Sao_Paulo');
-		$gateway = new DeckServiceGateway($this->container, $this->time, new UserTimezone($config));
+		$gateway = new DeckServiceGateway(new \OCA\Mcp\Tests\Unit\Modules\Deck\CardProtectionContainer($this->container, new \OCA\Mcp\Tests\Unit\Modules\Deck\NoCardProtections($this)), $this->time, new UserTimezone($config));
 		$card = $this->card(['id' => 7, 'duedate' => new \DateTime('2026-10-01 18:30:00', new \DateTimeZone('UTC'))]);
 		$this->recordSetUserId();
 		$this->services[CardService::class]
@@ -522,7 +522,7 @@ final class DeckServiceGatewayTest extends TestCase {
 	public function testUnresolvedDeckServiceSurfacesAsAnExceptionForTheCallerToMap(): void {
 		$this->container = $this->createMock(ContainerInterface::class);
 		$this->container->method('get')->willThrowException(new RuntimeException('Service not found'));
-		$gateway = new DeckServiceGateway($this->container, $this->time);
+		$gateway = new DeckServiceGateway(new \OCA\Mcp\Tests\Unit\Modules\Deck\CardProtectionContainer($this->container, new \OCA\Mcp\Tests\Unit\Modules\Deck\NoCardProtections($this)), $this->time);
 
 		$this->expectException(RuntimeException::class);
 
@@ -1014,7 +1014,7 @@ final class DeckServiceGatewayTest extends TestCase {
 			return new Assignment();
 		});
 
-		return new DeckServiceGateway($this->container, $this->time, null, $session);
+		return new DeckServiceGateway(new \OCA\Mcp\Tests\Unit\Modules\Deck\CardProtectionContainer($this->container, new \OCA\Mcp\Tests\Unit\Modules\Deck\NoCardProtections($this)), $this->time, null, $session);
 	}
 
 	/**

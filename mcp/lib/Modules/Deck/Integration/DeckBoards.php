@@ -8,6 +8,8 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Deck\Integration;
 
+use OCA\Mcp\Access\Excluding\Cards\CardProtectionSnapshot;
+
 use OCA\Deck\Db\Acl;
 use OCA\Deck\Db\Board;
 use OCA\Deck\Db\BoardMapper;
@@ -71,7 +73,9 @@ final class DeckBoards {
 	 * @throws \Throwable Any Deck failure; the caller maps it with {@see DeckErrors}.
 	 * @see DeckGatewayInterface::boardCardCount()
 	 */
-	public function boardCardCount(string $userId, int $boardId): int {
+	public function boardCardCount(string $userId, int $boardId, ?CardProtectionSnapshot $protection = null): int {
+		$this->services->assertUser($userId);
+		$protection = CardProtectionRead::snapshot($this->services, $protection);
 		$this->services->bindUser($userId);
 
 		/** @var PermissionService $permissionService */
@@ -79,6 +83,7 @@ final class DeckBoards {
 
 		$permissionService->checkPermission(null, $boardId, Acl::PERMISSION_MANAGE);
 
+		$this->counts->requireUnprotectedBoard($userId, $boardId, $protection);
 		return $this->counts->cardsInBoard($boardId);
 	}
 

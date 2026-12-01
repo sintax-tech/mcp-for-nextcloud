@@ -35,7 +35,7 @@ final class DeckTestModule {
 			public function get(string $id): mixed {
 				if (isset($this->tools[$id])) { return $this->tools[$id]; }
 				if ($id === DeckGatewayInterface::class) {
-					return $this->gateway ??= new DeckServiceGateway($this->native, $this->time, $this->config === null ? null : new UserTimezone($this->config), $this->session);
+					return $this->gateway ??= new DeckServiceGateway(new \OCA\Mcp\Tests\Unit\Modules\Deck\CardProtectionContainer($this->native, new \OCA\Mcp\Tests\Unit\Modules\Deck\NoCardProtections()), $this->time, $this->config === null ? null : new UserTimezone($this->config), $this->session);
 				}
 				return $this->native->get($id);
 			}

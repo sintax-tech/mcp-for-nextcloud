@@ -7,6 +7,8 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Deck\Integration;
 
+use OCA\Mcp\Access\Excluding\Cards\CardProtectionSnapshot;
+
 use Closure;
 use OCA\Deck\Db\Card;
 use OCA\Deck\Db\Stack;
@@ -30,8 +32,9 @@ final class ScopedCards {
 	 * @param Card|null $card card returned by Deck
 	 * @return Card|null the same card, or a clone whose dependencies keep only cards of boards inside the scope
 	 */
-	public function card(string $userId, ?Card $card): ?Card {
-		return $this->narrowCard($userId, $card, $this->scope->predicate($userId));
+	public function card(string $userId, ?Card $card, ?CardProtectionSnapshot $protection = null): ?Card {
+		$protection ??= $this->scope->cards();
+		return $this->narrowCard($userId, $card, $this->scope->predicate($userId), $protection);
 	}
 
 	/**
@@ -39,10 +42,12 @@ final class ScopedCards {
 	 * @param list<Card> $cards cards returned by Deck
 	 * @return list<Card> each card narrowed by card()
 	 */
-	public function cards(string $userId, array $cards): array {
+	public function cards(string $userId, array $cards, ?CardProtectionSnapshot $protection = null): array {
+		$protection ??= $this->scope->cards();
 		$admit = $this->scope->predicate($userId);
-		if ($admit === null) { return $cards; }
-		return array_map(fn (Card $card): Card => $this->narrowCard($userId, $card, $admit), $cards);
+		if ($admit === null && !$protection->hasRules($userId)) { return $cards; }
+		$cards = array_values(array_filter($cards, static fn (Card $card): bool => !$protection->excludes($userId, (string)$card->getId())));
+		return array_map(fn (Card $card): Card => $this->narrowCard($userId, $card, $admit, $protection), $cards);
 	}
 
 	/**
@@ -50,14 +55,16 @@ final class ScopedCards {
 	 * @param list<Stack> $stacks stacks returned by Deck, with their cards embedded
 	 * @return list<Stack> the same stacks, cloned where an embedded card changed
 	 */
-	public function stacks(string $userId, array $stacks): array {
+	public function stacks(string $userId, array $stacks, ?CardProtectionSnapshot $protection = null): array {
+		$protection ??= $this->scope->cards();
 		$admit = $this->scope->predicate($userId);
-		if ($admit === null) {
+		if ($admit === null && !$protection->hasRules($userId)) {
 			return $stacks;
 		}
-		return array_map(function (Stack $stack) use ($userId, $admit): Stack {
+		return array_map(function (Stack $stack) use ($userId, $admit, $protection): Stack {
 			$cards = $stack->getCards() ?? [];
-			$narrowed = array_map(fn (Card $card): Card => $this->narrowCard($userId, $card, $admit), $cards);
+			$kept = array_values(array_filter($cards, static fn (Card $card): bool => !$protection->excludes($userId, (string)$card->getId())));
+			$narrowed = array_map(fn (Card $card): Card => $this->narrowCard($userId, $card, $admit, $protection), $kept);
 			if ($narrowed === $cards) {
 				return $stack;
 			}
@@ -75,11 +82,13 @@ final class ScopedCards {
 	 * @param array{nodes: list<array{card: Card, boardId: int}>, edges: list<array{originId: int, targetId: int}>}|null $graph
 	 * @return array|null the narrowed graph, or null when there was none
 	 */
-	public function graph(string $userId, ?array $graph): ?array {
-		if ($graph === null || !$this->scope->needsFiltering($userId)) {
+	public function graph(string $userId, ?array $graph, ?CardProtectionSnapshot $protection = null): ?array {
+		$protection ??= $this->scope->cards();
+		if ($graph === null || (!$this->scope->needsFiltering($userId) && !$protection->hasRules($userId))) {
 			return $graph;
 		}
 		$nodes = $this->scope->filter($userId, $graph['nodes'], static fn (array $node): int => (int)$node['boardId']);
+		$nodes = array_values(array_filter($nodes, static fn (array $node): bool => !$protection->excludes($userId, (string)$node['card']->getId())));
 		$inside = array_flip(array_map(static fn (array $node): int => (int)$node['card']->getId(), $nodes));
 		$edges = array_values(array_filter($graph['edges'],
 			static fn (array $edge): bool => isset($inside[(int)$edge['originId']], $inside[(int)$edge['targetId']])));
@@ -107,15 +116,19 @@ final class ScopedCards {
 	 * @param array<string, mixed> $state native readable state of DeckDependencyGateway
 	 * @return array<string, mixed> the narrowed state; unchanged for an unrestricted caller
 	 */
-	public function state(string $userId, array $state): array {
-		if (!$this->scope->needsFiltering($userId)) {
+	public function state(string $userId, array $state, ?CardProtectionSnapshot $protection = null): array {
+		$protection ??= $this->scope->cards();
+		if (!$this->scope->needsFiltering($userId) && !$protection->hasRules($userId)) {
 			return $state;
 		}
 		if (isset($state['origin']['targets'])) {
 			$state['origin']['targets'] = $this->scope->filter($userId, $state['origin']['targets'], static fn (array $t): int => (int)$t['boardId']);
 		}
+		if (isset($state['origin']['targets'])) {
+			$state['origin']['targets'] = array_values(array_filter($state['origin']['targets'], static fn (array $node): bool => !$protection->excludes($userId, (string)$node['card']->getId())));
+		}
 		if (array_key_exists('graph', $state)) {
-			$state['graph'] = $this->graph($userId, $state['graph']);
+			$state['graph'] = $this->graph($userId, $state['graph'], $protection);
 		}
 		return $state;
 	}
@@ -124,9 +137,12 @@ final class ScopedCards {
 	 * @param Closure(int):bool|null $admit One validated batch snapshot, null when no filtering applies.
 	 * @return Card|null Native card or narrowed clone, without rereading policy for embedded references.
 	 */
-	public function narrowCard(string $userId, ?Card $card, ?Closure $admit): ?Card {
-		if ($card === null || $admit === null) { return $card; }
-		return CardReferenceFilter::narrowDependencies($card, function (int $id) use ($userId, $admit): bool {
+	public function narrowCard(string $userId, ?Card $card, ?Closure $admit, CardProtectionSnapshot $protection): ?Card {
+		if ($card !== null) { $this->scope->requireCard($userId, (int)$card->getId(), $protection); }
+		if ($card === null || ($admit === null && !$protection->hasRules($userId))) { return $card; }
+		return CardReferenceFilter::narrowDependencies($card, function (int $id) use ($userId, $admit, $protection): bool {
+			if ($id < 1 || $protection->excludes($userId, (string)$id)) { return false; }
+			if ($admit === null) { return true; }
 			$boardId = $this->parents->ofCard($userId, $id);
 			return $boardId !== null && $admit($boardId);
 		});

@@ -8,6 +8,8 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Deck\Integration;
 
+use OCA\Mcp\Access\Excluding\Cards\CardProtectionSnapshot;
+
 use OCA\Deck\Db\Acl;
 use OCA\Deck\Db\AssignmentMapper;
 use OCA\Deck\Db\Card;
@@ -52,7 +54,9 @@ final class DeckCardQuery {
 	 * @throws \Throwable Any Deck failure; the caller maps it with {@see DeckErrors}.
 	 * @see DeckGatewayInterface::listCards()
 	 */
-	public function listCards(string $userId, int $stackId, int $limit, int $offset): array {
+	public function listCards(string $userId, int $stackId, int $limit, int $offset, ?CardProtectionSnapshot $protection = null): array {
+		$this->services->assertUser($userId);
+		$protection = CardProtectionRead::snapshot($this->services, $protection);
 		$this->services->bindUser($userId);
 
 		/** @var PermissionService $permissionService */
@@ -65,8 +69,7 @@ final class DeckCardQuery {
 		// CardMapper::findAll() is a plain query with no ACL at all, so the check comes first.
 		$permissionService->checkPermission($stackMapper, $stackId, Acl::PERMISSION_READ);
 
-		$items = $cardMapper->findAll($stackId, $limit, $offset);
-		$items = is_array($items) ? array_values($items) : [];
+		$items = (new AdmittedCardPage($cardMapper))->read($userId, $stackId, $limit, $offset, $protection);
 
 		// Deck embeds the assignments of a card only on the detail read, so the listing loads them
 		// in one query for the whole page instead of one query per card.
@@ -75,8 +78,8 @@ final class DeckCardQuery {
 		$referenceView = [];
 
 		return [
-			'items' => array_map(function (Card $card) use ($userId, &$referenceView): Card {
-				return $this->references->filter($userId, $card, $referenceView);
+			'items' => array_map(function (Card $card) use ($userId, &$referenceView, $protection): Card {
+				return $this->references->filter($userId, $card, $referenceView, protection: $protection);
 			}, $items),
 			'boardId' => $stackMapper->findBoardId($stackId),
 		];
@@ -91,14 +94,17 @@ final class DeckCardQuery {
 	 * @throws \Throwable Any Deck failure; the caller maps it with {@see DeckErrors}.
 	 * @see DeckGatewayInterface::findCard()
 	 */
-	public function findCard(string $userId, int $cardId): Card {
+	public function findCard(string $userId, int $cardId, ?CardProtectionSnapshot $protection = null): Card {
+		$this->services->assertUser($userId);
+		$protection = CardProtectionRead::snapshot($this->services, $protection);
+		CardProtectionRead::require($userId, $cardId, $protection);
 		$this->services->bindUser($userId);
 
 		/** @var CardService $cardService */
 		$cardService = $this->services->get(CardService::class);
 
 		// `CardService::find()` checks PERMISSION_READ and refuses a deleted card.
-		return $this->references->filter($userId, $cardService->find($cardId));
+		return $this->references->filter($userId, $cardService->find($cardId), protection: $protection);
 	}
 
 	/**
@@ -112,7 +118,10 @@ final class DeckCardQuery {
 	 * @throws \Throwable Any Deck failure; the caller treats it as "cannot tell".
 	 * @see DeckGatewayInterface::cardState()
 	 */
-	public function cardState(string $userId, int $cardId): Card {
+	public function cardState(string $userId, int $cardId, ?CardProtectionSnapshot $protection = null): Card {
+		$this->services->assertUser($userId);
+		$protection = CardProtectionRead::snapshot($this->services, $protection);
+		CardProtectionRead::require($userId, $cardId, $protection);
 		$this->services->bindUser($userId);
 
 		/** @var PermissionService $permissionService */
@@ -124,7 +133,7 @@ final class DeckCardQuery {
 		// exactly what a delete leaves, so it stays readable here.
 		$permissionService->checkPermission($cardMapper, $cardId, Acl::PERMISSION_READ, null, true);
 
-		return $this->references->filter($userId, $cardMapper->find($cardId, false));
+		return $this->references->filter($userId, $cardMapper->find($cardId, false), protection: $protection);
 	}
 
 	/**
@@ -139,7 +148,9 @@ final class DeckCardQuery {
 	 * @throws \Throwable Any Deck failure; the caller treats it as "cannot tell".
 	 * @see DeckGatewayInterface::findCreatedCard()
 	 */
-	public function findCreatedCard(string $userId, int $stackId, string $title, array $excludeIds = []): ?Card {
+	public function findCreatedCard(string $userId, int $stackId, string $title, array $excludeIds = [], ?CardProtectionSnapshot $protection = null): ?Card {
+		$this->services->assertUser($userId);
+		$protection = CardProtectionRead::snapshot($this->services, $protection);
 		$this->services->bindUser($userId);
 
 		/** @var PermissionService $permissionService */
@@ -154,7 +165,8 @@ final class DeckCardQuery {
 		$since = $this->time->getTime() - self::CREATED_WITHIN;
 		$found = null;
 		foreach ($cardMapper->findAll($stackId) ?: [] as $card) {
-			if (!$card instanceof Card || in_array((int)$card->getId(), $excludeIds, true)) {
+			if (!$card instanceof Card || in_array((int)$card->getId(), $excludeIds, true)
+				|| !CardProtectionRead::allows($userId, (int)$card->getId(), $protection)) {
 				continue;
 			}
 			if ((string)$card->getOwner() === $userId && (string)$card->getTitle() === $title && (int)$card->getCreatedAt() >= $since
@@ -163,7 +175,7 @@ final class DeckCardQuery {
 			}
 		}
 
-		return $found === null ? null : $this->references->filter($userId, $found);
+		return $found === null ? null : $this->references->filter($userId, $found, protection: $protection);
 	}
 
 	/**
@@ -175,7 +187,10 @@ final class DeckCardQuery {
 	 * @throws \Throwable Any Deck failure; the caller treats it as "cannot tell".
 	 * @see DeckGatewayInterface::cardAssignments()
 	 */
-	public function cardAssignments(string $userId, int $cardId): array {
+	public function cardAssignments(string $userId, int $cardId, ?CardProtectionSnapshot $protection = null): array {
+		$this->services->assertUser($userId);
+		$protection = CardProtectionRead::snapshot($this->services, $protection);
+		CardProtectionRead::require($userId, $cardId, $protection);
 		$this->services->bindUser($userId);
 
 		/** @var PermissionService $permissionService */
@@ -200,7 +215,10 @@ final class DeckCardQuery {
 	 * @throws \Throwable Any Deck failure; the caller maps it with {@see DeckErrors}.
 	 * @see DeckGatewayInterface::cardBoardId()
 	 */
-	public function cardBoardId(string $userId, int $cardId): int {
+	public function cardBoardId(string $userId, int $cardId, ?CardProtectionSnapshot $protection = null): int {
+		$this->services->assertUser($userId);
+		$protection = CardProtectionRead::snapshot($this->services, $protection);
+		CardProtectionRead::require($userId, $cardId, $protection);
 		$this->services->bindUser($userId);
 
 		/** @var PermissionService $permissionService */

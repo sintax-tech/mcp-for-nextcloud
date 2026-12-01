@@ -8,6 +8,8 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Deck\Integration;
 
+use OCA\Mcp\Access\Excluding\Cards\CardProtectionSnapshot;
+
 use OCA\Deck\Db\Acl;
 use OCA\Deck\Db\Card;
 use OCA\Deck\Db\CardMapper;
@@ -50,14 +52,16 @@ final class DeckCardChanges {
 	 * @throws \Throwable Any Deck failure; the caller maps it with {@see DeckErrors}.
 	 * @see DeckGatewayInterface::createCard()
 	 */
-	public function createCard(string $userId, int $stackId, string $title, string $description, ?string $duedate, ?int $order = null): Card {
+	public function createCard(string $userId, int $stackId, string $title, string $description, ?string $duedate, ?int $order = null, ?CardProtectionSnapshot $protection = null): Card {
+		$this->services->assertUser($userId);
+		$protection = CardProtectionRead::snapshot($this->services, $protection);
 		$this->services->bindUser($userId);
 
 		/** @var CardService $cardService */
 		$cardService = $this->services->get(CardService::class);
 
 		// `type` is free text in Deck (only length-checked), so the tools always write `note`.
-		return $this->references->filter($userId, $cardService->create($title, $stackId, 'note', $order ?? self::LAST_ORDER, $userId, $description, $this->instant($userId, $duedate)));
+		return $this->references->filter($userId, $cardService->create($title, $stackId, 'note', $order ?? self::LAST_ORDER, $userId, $description, $this->instant($userId, $duedate)), protection: $protection);
 	}
 
 	/**
@@ -73,7 +77,10 @@ final class DeckCardChanges {
 	 * @throws \Throwable Any Deck failure; the caller maps it with {@see DeckErrors}.
 	 * @see DeckGatewayInterface::updateCard()
 	 */
-	public function updateCard(string $userId, Card $card, string $title, string $description, ?string $duedate): Card {
+	public function updateCard(string $userId, Card $card, string $title, string $description, ?string $duedate, ?CardProtectionSnapshot $protection = null): Card {
+		$this->services->assertUser($userId);
+		$protection = CardProtectionRead::snapshot($this->services, $protection);
+		CardProtectionRead::require($userId, (int)$card->getId(), $protection);
 		$this->services->bindUser($userId);
 
 		/** @var CardService $cardService */
@@ -94,7 +101,7 @@ final class DeckCardChanges {
 			null,
 			new OptionalNullableValue($card->getDone()),
 			...$this->fieldsAfterDone($cardService, $card),
-		));
+		), protection: $protection);
 	}
 
 	/**
@@ -144,7 +151,10 @@ final class DeckCardChanges {
 	 * @throws \Throwable Any Deck failure; the caller maps it with {@see DeckErrors}.
 	 * @see DeckGatewayInterface::moveCard()
 	 */
-	public function moveCard(string $userId, int $cardId, int $stackId, ?int $order): Card {
+	public function moveCard(string $userId, int $cardId, int $stackId, ?int $order, ?CardProtectionSnapshot $protection = null): Card {
+		$this->services->assertUser($userId);
+		$protection = CardProtectionRead::snapshot($this->services, $protection);
+		CardProtectionRead::require($userId, $cardId, $protection);
 		$this->services->bindUser($userId);
 
 		/** @var PermissionService $permissionService */
@@ -172,7 +182,7 @@ final class DeckCardChanges {
 			}
 		}
 
-		return $this->references->filter($userId, $moved ?? $cardService->find($cardId));
+		return $this->references->filter($userId, $moved ?? $cardService->find($cardId), protection: $protection);
 	}
 
 	/**
@@ -184,14 +194,17 @@ final class DeckCardChanges {
 	 * @throws \Throwable Any Deck failure; the caller maps it with {@see DeckErrors}.
 	 * @see DeckGatewayInterface::deleteCard()
 	 */
-	public function deleteCard(string $userId, int $cardId): Card {
+	public function deleteCard(string $userId, int $cardId, ?CardProtectionSnapshot $protection = null): Card {
+		$this->services->assertUser($userId);
+		$protection = CardProtectionRead::snapshot($this->services, $protection);
+		CardProtectionRead::require($userId, $cardId, $protection);
 		$this->services->bindUser($userId);
 
 		/** @var CardService $cardService */
 		$cardService = $this->services->get(CardService::class);
 
 		// Soft delete: Deck stamps `deleted_at` and keeps the row.
-		return $this->references->filter($userId, $cardService->delete($cardId));
+		return $this->references->filter($userId, $cardService->delete($cardId), protection: $protection);
 	}
 
 	/**

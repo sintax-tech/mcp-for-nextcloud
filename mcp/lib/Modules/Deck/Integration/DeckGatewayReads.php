@@ -7,6 +7,8 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Deck\Integration;
 
+use OCA\Mcp\Access\Excluding\Cards\CardProtectionSnapshot;
+
 use OCA\Deck\Db\Board;
 use OCA\Deck\Db\Card;
 use OCA\Deck\Db\Stack;
@@ -34,7 +36,7 @@ interface DeckGatewayReads {
 	 * @throws \Throwable On denial, uncertainty, self-relation or detectable cycle.
 	 */
 	public function dependencyChangeState(string $userId, int $originId, int $targetId, bool $assign,
-		bool $checkCycle = true): array;
+		bool $checkCycle = true, ?CardProtectionSnapshot $protection = null): array;
 	/**
 	 * Fresh native parent context for file reads/writes; no native attachment metadata/count is returned.
 	 * @param string $userId Authenticated caller.
@@ -43,7 +45,7 @@ interface DeckGatewayReads {
 	 * @return array{card: Card, boardId: int, board: array} Internal authorized context.
 	 * @throws \Throwable On missing/denied card, inactive parents or uncertain lookup.
 	 */
-	public function cardFileContext(string $userId, int $cardId, bool $edit): array;
+	public function cardFileContext(string $userId, int $cardId, bool $edit, ?CardProtectionSnapshot $protection = null): array;
 	/**
 	 * Native type-12 file shares after source READ. Internal only: callers MUST filter through Files guards.
 	 * @param string $userId Authenticated caller.
@@ -51,7 +53,7 @@ interface DeckGatewayReads {
 	 * @return list<IShare> Native associations; never serialize directly.
 	 * @throws \Throwable On denied source or provider failure.
 	 */
-	public function cardFileShares(string $userId, int $cardId): array;
+	public function cardFileShares(string $userId, int $cardId, ?CardProtectionSnapshot $protection = null): array;
 	/**
 	 * One native file association after source READ and exact type/card identity checks.
 	 * @param string $userId Authenticated caller.
@@ -60,7 +62,7 @@ interface DeckGatewayReads {
 	 * @return IShare|null Internal association, null only for native ShareNotFound.
 	 * @throws \Throwable For wrong-card/type, source denial or uncertain lookup.
 	 */
-	public function cardFileShare(string $userId, int $cardId, int $attachmentId): ?IShare;
+	public function cardFileShare(string $userId, int $cardId, int $attachmentId, ?CardProtectionSnapshot $protection = null): ?IShare;
 	/**
 	 * Observes a previously authorized association through the provider's unfiltered original-file query.
 	 * This avoids mistaking a trash/inaccessible node (ShareNotFound in getShareById) for a deleted share.
@@ -71,7 +73,7 @@ interface DeckGatewayReads {
 	 * @return bool Whether that exact association remains; no other share data leaves the gateway.
 	 * @throws \Throwable On uncertain provider lookup or changed source/card binding.
 	 */
-	public function cardFileShareExists(string $userId, int $cardId, int $attachmentId, File $node): bool;
+	public function cardFileShareExists(string $userId, int $cardId, int $attachmentId, File $node, ?CardProtectionSnapshot $protection = null): bool;
 	/**
 	 * Fresh editable card, active parents and board-local labels. Inherited foreign links remain internal.
 	 * @param string $userId Authenticated caller.
@@ -80,7 +82,7 @@ interface DeckGatewayReads {
 	 * @return array{card: Card, boardId: int, board: array, labels: list<array>, requested: list<array>, foreignAssigned: list<int>}
 	 * @throws \Throwable When the caller, card, parents or requested labels are unavailable.
 	 */
-	public function cardLabelState(string $userId, int $cardId, array $requested): array;
+	public function cardLabelState(string $userId, int $cardId, array $requested, ?CardProtectionSnapshot $protection = null): array;
 	/**
 	 * Labels of a readable board, with pagination applied after the READ check.
 	 * @return list<\OCA\Deck\Db\Label> Labels in the native mapper order.
@@ -96,7 +98,7 @@ interface DeckGatewayReads {
 	 * @return list<Stack> Stacks of the board.
 	 * @throws \Throwable Any Deck failure; the caller maps it with {@see DeckErrors}.
 	 */
-	public function listStacks(string $userId, int $boardId): array;
+	public function listStacks(string $userId, int $boardId, ?CardProtectionSnapshot $protection = null): array;
 	/**
 	 * Active cards of one stack, paginated.
 	 *
@@ -110,7 +112,7 @@ interface DeckGatewayReads {
 	 * @return array{items: list<Card>, boardId: int} Cards and the board they belong to.
 	 * @throws \Throwable Any Deck failure; the caller maps it with {@see DeckErrors}.
 	 */
-	public function listCards(string $userId, int $stackId, int $limit, int $offset): array;
+	public function listCards(string $userId, int $stackId, int $limit, int $offset, ?CardProtectionSnapshot $protection = null): array;
 	/**
 	 * Cards a manager follows up, from the boards that caller may manage.
 	 *
@@ -139,7 +141,7 @@ interface DeckGatewayReads {
 		?string $assignee,
 		?string $dueBefore,
 		int $limit,
-	): array;
+		?CardProtectionSnapshot $protection = null): array;
 	/**
 	 * One card with references filtered for the caller; native file counts are not public.
 	 *
@@ -148,7 +150,7 @@ interface DeckGatewayReads {
 	 * @return Card Enriched card.
 	 * @throws \Throwable Any Deck failure; the caller maps it with {@see DeckErrors}.
 	 */
-	public function findCard(string $userId, int $cardId): Card;
+	public function findCard(string $userId, int $cardId, ?CardProtectionSnapshot $protection = null): Card;
 	/**
 	 * Validates accounts and their board access before a preview or creation.
 	 * @param string $userId Authenticated caller.
@@ -182,7 +184,7 @@ interface DeckGatewayReads {
 	 * @return array{owner: string, ownerDisplayName: string, name: string} Owner uid, its display name and the board title.
 	 * @throws \Throwable Any Deck failure; the caller maps it with {@see DeckErrors}.
 	 */
-	public function cardOwnership(string $userId, int $cardId): array;
+	public function cardOwnership(string $userId, int $cardId, ?CardProtectionSnapshot $protection = null): array;
 	/**
 	 * Board a card belongs to, after the read check a link to the card needs.
 	 *
@@ -194,7 +196,7 @@ interface DeckGatewayReads {
 	 * @return int Board id.
 	 * @throws \Throwable Any Deck failure; the caller maps it with {@see DeckErrors}.
 	 */
-	public function cardBoardId(string $userId, int $cardId): int;
+	public function cardBoardId(string $userId, int $cardId, ?CardProtectionSnapshot $protection = null): int;
 	/**
 	 * Ownership of a board, after the manage check a structure change needs.
 	 *
@@ -215,7 +217,7 @@ interface DeckGatewayReads {
 	 * @return int Number of cards.
 	 * @throws \Throwable Any Deck failure; the caller maps it with {@see DeckErrors}.
 	 */
-	public function stackCardCount(string $userId, int $stackId): int;
+	public function stackCardCount(string $userId, int $stackId, ?CardProtectionSnapshot $protection = null): int;
 	/**
 	 * Cards a board holds in all its lists, active and archived (the Deck trash is not counted).
 	 *
@@ -224,7 +226,7 @@ interface DeckGatewayReads {
 	 * @return int Number of cards.
 	 * @throws \Throwable Any Deck failure; the caller maps it with {@see DeckErrors}.
 	 */
-	public function boardCardCount(string $userId, int $boardId): int;
+	public function boardCardCount(string $userId, int $boardId, ?CardProtectionSnapshot $protection = null): int;
 	/**
 	 * One card read again from the database, deleted or not, so a write tool can tell what a failed write left.
 	 *
@@ -233,7 +235,7 @@ interface DeckGatewayReads {
 	 * @return Card The card as stored, without the enrichment of the Deck service.
 	 * @throws \Throwable Any Deck failure; the caller treats it as "cannot tell".
 	 */
-	public function cardState(string $userId, int $cardId): Card;
+	public function cardState(string $userId, int $cardId, ?CardProtectionSnapshot $protection = null): Card;
 	/**
 	 * The card a creation that threw may have saved: the newest card of the caller in that list with that title,
 	 * created in the last two minutes and not one of `$excludeIds`.
@@ -245,7 +247,7 @@ interface DeckGatewayReads {
 	 * @return Card|null The card, or null when there is none.
 	 * @throws \Throwable Any Deck failure; the caller treats it as "cannot tell".
 	 */
-	public function findCreatedCard(string $userId, int $stackId, string $title, array $excludeIds = []): ?Card;
+	public function findCreatedCard(string $userId, int $stackId, string $title, array $excludeIds = [], ?CardProtectionSnapshot $protection = null): ?Card;
 	/**
 	 * The assignments of one card, read again from the database.
 	 *
@@ -254,7 +256,7 @@ interface DeckGatewayReads {
 	 * @return list<\OCA\Deck\Db\Assignment> Its assignments.
 	 * @throws \Throwable Any Deck failure; the caller treats it as "cannot tell".
 	 */
-	public function cardAssignments(string $userId, int $cardId): array;
+	public function cardAssignments(string $userId, int $cardId, ?CardProtectionSnapshot $protection = null): array;
 	/**
 	 * The active lists of a board, read again from the database (deleted ones left out, no cards embedded).
 	 *

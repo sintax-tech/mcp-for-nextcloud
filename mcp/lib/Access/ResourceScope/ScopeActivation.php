@@ -22,7 +22,8 @@ class ScopeActivation {
 	 * Deck (gateway, card status, labels, assigned cards of the meeting preparation, Talk references, MailCard and
 	 * Deck notifications) through the board scope. SC-MA narrows Mail reads, effects, attachments and workflow ports
 	 * through the account-scoped gateways. SC-TB narrows Tables tools, relations and notifications through
-	 * the table scope while management keeps its independent native enumeration.
+	 * the table scope while management keeps its independent native enumeration. SC-TK narrows Talk tools,
+	 * file-room joins, room shares, notifications and meeting ports through exact conversation tokens.
 	 */
 	public const MODULES = [
 		'files' => true,
@@ -32,8 +33,7 @@ class ScopeActivation {
 		'mail' => true,
 		'tables' => true,
 		'notes' => true,
-		// SC-TK stays closed until all consumers and their native proof are complete.
-		'talk' => false,
+		'talk' => true,
 	];
 
 	/**

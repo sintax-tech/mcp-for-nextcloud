@@ -48,7 +48,7 @@ final class ResourceScopeWriterTest extends IntegrationTestCase {
 			$this->assertInstanceOf($class, (new \ReflectionProperty(PolicyWriter::class, $property))->getValue($writer), $property);
 		}
 		$this->assertInstanceOf(ResourceScopeMapper::class, (new \ReflectionProperty(GrantMatrix::class, 'scopes'))->getValue(Server::get(GrantMatrix::class)));
-		$this->assertSame(['files' => true, 'calendar' => true, 'tasks' => true, 'deck' => true, 'mail' => true, 'tables' => true, 'notes' => true, 'talk' => false], Server::get(ScopeActivation::class)->modules());
+		$this->assertSame(['files' => true, 'calendar' => true, 'tasks' => true, 'deck' => true, 'mail' => true, 'tables' => true, 'notes' => true, 'talk' => true], Server::get(ScopeActivation::class)->modules());
 		$this->assertSame([], (new ResourceScopeMapper($this->openIndependentConnection()))->forUser(Fixtures::ALICE));
 
 		// Restricted to nothing needs no native lookup, so the container's own enumerator accepts it.

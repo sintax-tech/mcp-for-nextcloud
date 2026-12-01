@@ -59,7 +59,7 @@ const show = {
 	mail: { uid: 'alice', module: 'mail', active: true, mode: 'unrestricted', items: [], limit: 200, revision: '7' },
 	tables: { uid: 'alice', module: 'tables', active: true, mode: 'unrestricted', items: [], limit: 200, revision: '7' },
 	notes: { uid: 'alice', module: 'notes', active: true, mode: 'unrestricted', items: [], limit: 200, revision: '7' },
-	talk: { uid: 'alice', module: 'talk', active: false, mode: 'unrestricted', items: [], limit: 200, revision: '7' },
+	talk: { uid: 'alice', module: 'talk', active: true, mode: 'unrestricted', items: [], limit: 200, revision: '7' },
 }
 const candidates = { items: [{ id: '11', name: 'Personal', path: null, excluded: false }, { id: '12', name: 'Team', path: null, excluded: false }], page: 1, pageSize: 50, total: 2, hasMore: false, parent: null }
 
@@ -649,11 +649,25 @@ test('Tables scope has its own collection wording and saves a selected scope', a
 	assert.match(ui.module('tables').textContent, /Saved\. It applies from the next MCP call/)
 })
 
-// SC-TK keeps scope saving closed until every consumer and the native join are proven.
-test('Talk scope has its own conversation wording while saving remains closed', async () => {
-	const ui = await app()
+// SC-TK opens saving after composing all conversation consumers, including the native file join.
+test('Talk scope saves a selected token without losing its leading zeros', async () => {
+	const ui = await app((url, method) => url.includes('/talk/candidates')
+		? [200, { ...candidates, items: [{ id: '0011', name: 'Planning', path: null }], total: 1 }]
+		: method === 'PUT' ? [200, { revision: '8', changed: true, receiptId: '42', scope: { mode: 'restricted', count: 1 } }] : undefined)
 	await ui.open()
 	assert.match(ui.module('talk').textContent, /Talk: conversations/)
-	assert.equal(ui.module('talk').button('Save').disabled, true)
-	assert.match(ui.module('talk').textContent, /Not available in this version/)
+	assert.doesNotMatch(ui.module('talk').textContent, /Not available in this version/)
+	const restricted = ui.module('talk').find((node) => node.tag === 'input' && node.value === 'restricted')
+	restricted.checked = true
+	restricted.listeners.change()
+	await tick()
+	assert.match(ui.module('talk').textContent, /Nothing selected: the Talk tools of this user reach no conversation/)
+	assert.match(ui.module('talk').textContent, /Find a conversation of the user/)
+	await ui.click(ui.module('talk').button('Search'))
+	await ui.click(ui.module('talk').button('Add'))
+	assert.equal(ui.module('talk').button('Save').disabled, false)
+	await ui.click(ui.module('talk').button('Save'))
+	const put = ui.calls.find((call) => call.method === 'PUT')
+	assert.deepEqual([put.url, put.body], ['/apps/mcp/api/scope/alice/talk', { expectedRevision: '7', mode: 'restricted', items: ['0011'] }])
+	assert.match(ui.module('talk').textContent, /Saved\. It applies from the next MCP call/)
 })

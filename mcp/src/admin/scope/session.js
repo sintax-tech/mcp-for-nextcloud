@@ -15,7 +15,7 @@
 	 * @return {void}
 	 */
 	admin.modules.scope.session = function (context) {
-		const MODULES = ['files', 'calendar', 'tasks', 'deck', 'mail', 'tables', 'notes']
+		const MODULES = ['files', 'calendar', 'tasks', 'deck', 'mail', 'tables', 'notes', 'talk']
 		const UNDO_SECONDS = 10
 		/** Delay before a message is written, so the same message twice in a row is announced twice (as in the matrix). */
 		const SAY_DELAY = 60
@@ -105,7 +105,7 @@
 		 * @return {string|undefined}
 		 */
 		function title(module) {
-			return { files: t('mcp', 'Files: folders'), calendar: t('mcp', 'Calendar: calendars'), tasks: t('mcp', 'Tasks: task lists'), deck: t('mcp', 'Deck: boards'), mail: t('mcp', 'Mail: accounts'), tables: t('mcp', 'Tables: tables'), notes: t('mcp', 'Notes: folders') }[module]
+			return { files: t('mcp', 'Files: folders'), calendar: t('mcp', 'Calendar: calendars'), tasks: t('mcp', 'Tasks: task lists'), deck: t('mcp', 'Deck: boards'), mail: t('mcp', 'Mail: accounts'), tables: t('mcp', 'Tables: tables'), notes: t('mcp', 'Notes: folders'), talk: t('mcp', 'Talk: conversations') }[module]
 		}
 
 		/** Describe the effect of an empty selected scope for the given resource module.
@@ -121,6 +121,7 @@
 				mail: t('mcp', 'Nothing selected: the Mail tools of this user reach no account.'),
 				tables: t('mcp', 'Nothing selected: the Tables tools of this user reach no table.'),
 				notes: t('mcp', 'Nothing selected: the Notes tools of this user reach no note.'),
+				talk: t('mcp', 'Nothing selected: the Talk tools of this user reach no conversation.'),
 			}[module]
 		}
 

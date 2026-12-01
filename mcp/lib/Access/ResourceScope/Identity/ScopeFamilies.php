@@ -28,6 +28,8 @@ final class ScopeFamilies {
 		'tables' => DecimalIdentity::class,
 		// Notes 6.0.2: folder fileId, never a category name.
 		'notes' => DecimalIdentity::class,
+		// SC-TK: full native public route tokens, including historical and SIP identities.
+		'talk' => TalkTokenIdentity::class,
 	];
 
 	/** Not instantiable: a fixed registry. */

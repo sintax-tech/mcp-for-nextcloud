@@ -22,12 +22,12 @@
 	function line(module, scope) {
 		const names = scope.items.map((item) => item.found === false ? t('mcp', 'a resource that no longer exists') : (item.path || item.name))
 		if (scope.mode !== 'restricted') {
-			return { files: t('mcp', 'Files: every folder'), calendar: t('mcp', 'Calendar: every calendar'), tasks: t('mcp', 'Tasks: every task list'), deck: t('mcp', 'Deck: every board'), mail: t('mcp', 'Mail: every account'), tables: t('mcp', 'Tables: every table'), notes: t('mcp', 'Notes: every folder') }[module]
+			return { files: t('mcp', 'Files: every folder'), calendar: t('mcp', 'Calendar: every calendar'), tasks: t('mcp', 'Tasks: every task list'), deck: t('mcp', 'Deck: every board'), mail: t('mcp', 'Mail: every account'), tables: t('mcp', 'Tables: every table'), notes: t('mcp', 'Notes: every folder'), talk: t('mcp', 'Talk: every conversation') }[module]
 		}
 		if (names.length === 0) {
-			return { files: t('mcp', 'Files: no folder'), calendar: t('mcp', 'Calendar: no calendar'), tasks: t('mcp', 'Tasks: no task list'), deck: t('mcp', 'Deck: no board'), mail: t('mcp', 'Mail: no account'), tables: t('mcp', 'Tables: no table'), notes: t('mcp', 'Notes: no folder') }[module]
+			return { files: t('mcp', 'Files: no folder'), calendar: t('mcp', 'Calendar: no calendar'), tasks: t('mcp', 'Tasks: no task list'), deck: t('mcp', 'Deck: no board'), mail: t('mcp', 'Mail: no account'), tables: t('mcp', 'Tables: no table'), notes: t('mcp', 'Notes: no folder'), talk: t('mcp', 'Talk: no conversation') }[module]
 		}
-		return { files: t('mcp', 'Files: only {names}', { names: names.join(', ') }, undefined, { escape: false }), calendar: t('mcp', 'Calendar: only {names}', { names: names.join(', ') }, undefined, { escape: false }), tasks: t('mcp', 'Tasks: only {names}', { names: names.join(', ') }, undefined, { escape: false }), deck: t('mcp', 'Deck: only {names}', { names: names.join(', ') }, undefined, { escape: false }), mail: t('mcp', 'Mail: only {names}', { names: names.join(', ') }, undefined, { escape: false }), tables: t('mcp', 'Tables: only {names}', { names: names.join(', ') }, undefined, { escape: false }), notes: t('mcp', 'Notes: only {names}', { names: names.join(', ') }, undefined, { escape: false }) }[module]
+		return { files: t('mcp', 'Files: only {names}', { names: names.join(', ') }, undefined, { escape: false }), calendar: t('mcp', 'Calendar: only {names}', { names: names.join(', ') }, undefined, { escape: false }), tasks: t('mcp', 'Tasks: only {names}', { names: names.join(', ') }, undefined, { escape: false }), deck: t('mcp', 'Deck: only {names}', { names: names.join(', ') }, undefined, { escape: false }), mail: t('mcp', 'Mail: only {names}', { names: names.join(', ') }, undefined, { escape: false }), tables: t('mcp', 'Tables: only {names}', { names: names.join(', ') }, undefined, { escape: false }), notes: t('mcp', 'Notes: only {names}', { names: names.join(', ') }, undefined, { escape: false }), talk: t('mcp', 'Talk: only {names}', { names: names.join(', ') }, undefined, { escape: false }) }[module]
 	}
 
 	async function load() {
@@ -36,7 +36,7 @@
 			const response = await fetch(OC.generateUrl('/apps/mcp/api/my/scope'), { headers: { Accept: 'application/json', requesttoken: OC.requestToken } })
 			const data = await response.json().catch(() => ({}))
 			if (!response.ok) throw new Error(String(response.status))
-			list.replaceChildren(...['files', 'calendar', 'tasks', 'deck', 'mail', 'tables', 'notes'].map((module) => el('li', { textContent: line(module, data.modules[module]) })))
+			list.replaceChildren(...['files', 'calendar', 'tasks', 'deck', 'mail', 'tables', 'notes', 'talk'].map((module) => el('li', { textContent: line(module, data.modules[module]) })))
 			status.textContent = ''
 		} catch (error) {
 			list.replaceChildren()

@@ -32,6 +32,8 @@ class ScopeActivation {
 		'mail' => true,
 		'tables' => true,
 		'notes' => true,
+		// SC-TK stays closed until all consumers and their native proof are complete.
+		'talk' => false,
 	];
 
 	/**

@@ -13,6 +13,7 @@ use DateTimeZone;
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use OCA\Mcp\Modules\Notifications\Reading\TablesNotificationScope;
+use OCA\Mcp\Modules\Notifications\Reading\TalkScopedNotifications;
 use OCA\Mcp\L10n\Translator;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Modules\Notifications\NotesNotificationScope;
@@ -187,6 +188,7 @@ final class NotificationsDismissal {
 			|| !NotesNotificationScope::visible($this->container, $actor, $notification)) {
 			return null;
 		}
+		if (!TalkScopedNotifications::visible($this->container, $actor, $notification)) return null;
 		return [
 			'app' => $notification->getApp(),
 			'datetime' => DateTimeImmutable::createFromInterface($notification->getDateTime())->setTimezone(new DateTimeZone('UTC'))->format(DATE_ATOM),

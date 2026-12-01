@@ -42,8 +42,9 @@ class NativeResourceEnumerator {
 	 * @param MailScopeResources $mail Own Mail accounts, through the native port bound by MailRegistration (SC-MA).
 	 * @param NativeNotes $notes Native Notes folders, independent of MCP policy.
 	 * @param NativeTables $tables Native tables and view-only parents, independent of the MCP selection (SC-TB).
+	 * @param NativeTalkConversations $talk Native participating conversations, independent of MCP policy (SC-TK).
 	 */
-	public function __construct(IRootFolder $rootFolder, NativeCalendars $calendars, VisibilityGuard $guard, DeckScopeResources $deck, MailScopeResources $mail, NativeTables $tables, NativeNotes $notes) {
+	public function __construct(IRootFolder $rootFolder, NativeCalendars $calendars, VisibilityGuard $guard, DeckScopeResources $deck, MailScopeResources $mail, NativeTables $tables, NativeNotes $notes, NativeTalkConversations $talk) {
 		$calendarSource = new CalendarScopeResources($calendars);
 		$this->sources = new ScopeResourceSources([
 			'files' => new FilesScopeResources($rootFolder, $guard),
@@ -53,6 +54,7 @@ class NativeResourceEnumerator {
 			'mail' => $mail,
 			'tables' => $tables,
 			'notes' => $notes,
+			'talk' => $talk,
 		]);
 	}
 

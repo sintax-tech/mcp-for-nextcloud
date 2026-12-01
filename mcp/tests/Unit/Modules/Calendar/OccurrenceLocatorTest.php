@@ -68,6 +68,21 @@ final class OccurrenceLocatorTest extends TestCase {
 		(new OccurrenceLocator())->find($stored, '2026-03-23T08:00:00Z');
 	}
 
+	/** @return void A DATE override cannot masquerade as the timed instance and then survive next to a second override. */
+	public function testWronglyTypedImportedOverrideIsRefusedBeforeDuplication(): void {
+		$override = str_replace('RECURRENCE-ID:20260323T080000Z', 'RECURRENCE-ID;VALUE=DATE:20260323',
+			self::override('20260323T080000Z', '20260325T110000Z'));
+		$this->expectException(CalendarException::class);
+		(new OccurrenceLocator())->find(self::stored(self::master() . "\n" . $override), '2026-03-23T08:00:00Z');
+	}
+
+	/** @return void RANGE=THISANDFUTURE cannot be mistaken for an isolated exception and silently change later occurrences. */
+	public function testThisAndFutureOverrideIsRefusedForAnIsolatedEdit(): void {
+		$override = str_replace('RECURRENCE-ID:', 'RECURRENCE-ID;RANGE=THISANDFUTURE:', self::override('20260323T080000Z', '20260325T110000Z'));
+		$this->expectException(CalendarException::class);
+		(new OccurrenceLocator())->find(self::stored(self::master() . "\n" . $override), '2026-03-23T08:00:00Z');
+	}
+
 	/** @return iterable<string, array{string, string, class-string<\Throwable>}> Refused series and selectors. */
 	public static function missing(): iterable {
 		yield 'excluded' => [str_replace('RRULE:', "EXDATE;TZID=Europe/Berlin:20260323T090000\nRRULE:", self::master()), '2026-03-23T08:00:00Z', CalendarException::class];

@@ -1,0 +1,116 @@
+<?php
+/*
+ * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+declare(strict_types=1);
+
+namespace OCA\Mcp\Tests\Unit\Modules\Calendar;
+
+use Sabre\VObject\Reader;
+
+/** The existing update tool changes exactly one original identity; both preview and receipt describe that instance. */
+final class EditOccurrenceTest extends OccurrenceEditingCase {
+	/** @return void A preview shows the selected instance across DST and does not write or describe the master as changed. */
+	public function testPreviewDescribesTheSelectedOccurrenceWithoutWriting(): void {
+		$before = $this->store->objects[1]['occurrences.ics'];
+		$args = $this->arguments(['start' => '2026-04-01T14:00:00Z', 'end' => '2026-04-01T15:00:00Z',
+			'summary' => 'One changed occurrence', 'alarms' => [['minutesBefore' => 20]]]);
+		$plan = $this->approval->preview('calendar_update_event', $this->writeHandlers['calendar_update_event'], $args, 'alice');
+		self::assertSame(self::RID, $plan['recurrenceId']);
+		self::assertSame('2026-03-30T07:00:00+00:00', $plan['before']['start']);
+		self::assertSame('2026-04-01T14:00:00+00:00', $plan['after']['start']);
+		self::assertSame('One changed occurrence', $plan['after']['summary']);
+		self::assertSame('occurrence', $plan['alarmChange']['scope']);
+		self::assertSame(-900, $plan['alarmChange']['before'][0]['offsetSeconds']);
+		self::assertSame(-1200, $plan['alarmChange']['after'][0]['offsetSeconds']);
+		self::assertSame($before, $this->store->objects[1]['occurrences.ics']);
+		self::assertSame([], $this->dav->calls);
+	}
+
+	/** @return void A single PUT keeps the master and unrelated imported override byte-for-byte and returns the selected readback. */
+	public function testTimingTextAndAlarmsChangeOnlyTheSelectedOccurrence(): void {
+		$before = $this->stored();
+		$master = $this->master($before)->serialize();
+		$other = $before->select('VEVENT')[1]->serialize();
+		$etag = $this->store->objects[1]['occurrences.ics']['etag'];
+		$item = self::json($this->call('calendar_update_event', $this->arguments([
+			'start' => '2026-04-01T14:00:00Z', 'end' => '2026-04-01T15:30:00Z', 'summary' => 'Occurrence title',
+			'location' => 'Other room', 'description' => 'Only this one', 'alarms' => [['minutesBefore' => 20]],
+		])));
+		$written = $this->stored();
+		self::assertSame($master, $this->master($written)->serialize());
+		self::assertSame($other, $written->select('VEVENT')[1]->serialize());
+		self::assertCount(3, $written->select('VEVENT'));
+		$changed = $this->override($written);
+		self::assertSame("RECURRENCE-ID;TZID=Europe/Berlin:20260330T090000\r\n", $changed->{'RECURRENCE-ID'}->serialize());
+		self::assertSame('Occurrence title', (string)$changed->SUMMARY);
+		self::assertSame('Other room', (string)$changed->LOCATION);
+		self::assertSame('Only this one', (string)$changed->DESCRIPTION);
+		self::assertSame('master-extension', (string)$changed->{'X-CLIENT'});
+		self::assertSame('8', (string)$changed->SEQUENCE);
+		self::assertEqualsCanonicalizing(['DISPLAY', 'AUDIO'], array_values(array_map(static fn ($a): string => (string)$a->ACTION, $changed->select('VALARM'))));
+		self::assertFalse(isset($changed->RRULE) || isset($changed->RDATE) || isset($changed->EXDATE));
+		self::assertCount(1, $this->dav->calls);
+		self::assertSame('update', $this->dav->calls[0][0]);
+		self::assertSame($etag, $this->dav->calls[0][1][2]);
+		self::assertFalse($this->dav->calls[0][1][4]);
+		self::assertSame('occurrences', $item['uid']);
+		self::assertSame(self::RID, $item['recurrenceId']);
+		self::assertSame('2026-04-01T14:00:00.000Z', $item['start']);
+		self::assertSame($this->store->objects[1]['occurrences.ics']['etag'], $item['etag']);
+		self::assertSame('occurrence', $item['alarmReceipt']['scope']);
+		self::assertSame('applied', $item['alarmReceipt']['status']);
+	}
+
+	/** @return void A moved imported override is edited in place using the original instant, including equivalent selector offsets. */
+	public function testExistingMovedOverrideIsUpdatedWithoutDuplication(): void {
+		$before = $this->stored();
+		$other = $before->select('VEVENT')[1];
+		$other->{'RECURRENCE-ID'}->setValue('20260330T090000');
+		$this->store->objects[1]['occurrences.ics']['data'] = $before->serialize();
+		$item = self::json($this->call('calendar_update_event', $this->arguments(['recurrenceId' => '2026-03-30T10:00:00+03:00', 'summary' => 'First edit'])));
+		self::assertSame(self::RID, $item['recurrenceId']);
+		self::assertSame('2026-03-24T11:00:00.000Z', $item['start']);
+		self::json($this->call('calendar_update_event', $this->arguments(['summary' => 'Second edit'])));
+		$written = $this->stored();
+		self::assertCount(2, $written->select('VEVENT'));
+		self::assertSame('Second edit', (string)$this->override($written)->SUMMARY);
+		self::assertSame('external-exception', (string)$this->override($written)->{'X-CLIENT'});
+		self::assertSame('Master', (string)$this->master($written)->SUMMARY);
+	}
+
+	/** @return void DATE identity stays DATE when one instance is moved to another civil day. */
+	public function testAllDayOccurrenceKeepsItsOriginalDateIdentity(): void {
+		$this->store->addObject(1, 'occurrences.ics', self::ics("UID:occurrences\nDTSTAMP:20260301T000000Z\nSEQUENCE:1\n"
+			. "DTSTART;VALUE=DATE:20260316\nDTEND;VALUE=DATE:20260317\nRRULE:FREQ=WEEKLY;COUNT=4\nSUMMARY:Days"));
+		$item = self::json($this->call('calendar_update_event', $this->arguments(['recurrenceId' => '2026-03-30',
+			'start' => '2026-04-02', 'end' => '2026-04-04', 'summary' => 'Two days'])));
+		self::assertSame('2026-03-30', $item['recurrenceId']);
+		self::assertSame('2026-04-02', $item['start']);
+		self::assertTrue($item['allDay']);
+		$written = $this->stored();
+		self::assertSame('20260316', $this->master($written)->DTSTART->getValue());
+		$events = array_values($written->select('VEVENT'));
+		self::assertSame('DATE', (string)$events[1]->{'RECURRENCE-ID'}['VALUE']);
+		self::assertSame('20260330', $events[1]->{'RECURRENCE-ID'}->getValue());
+	}
+
+	/** @return void Scheduler parameters in the receipt come from the selected override read back after plugins. */
+	public function testSchedulingReceiptReadsTheOverrideRatherThanTheMaster(): void {
+		$this->seed("ORGANIZER:mailto:alice@example.invalid\nATTENDEE;PARTSTAT=NEEDS-ACTION:mailto:bob@example.invalid\n");
+		$this->dav->schedule = static function (string $ics): string {
+			$calendar = Reader::read($ics);
+			foreach ($calendar->select('VEVENT') as $event) {
+				if (isset($event->{'RECURRENCE-ID'}) && $event->{'RECURRENCE-ID'}->getValue() === '20260330T090000') {
+					$event->ATTENDEE['SCHEDULE-STATUS'] = '1.2;Native instance status';
+				}
+			}
+			return $calendar->serialize();
+		};
+		$item = self::json($this->call('calendar_update_event', $this->arguments(['summary' => 'Send this update', 'send_invitations' => true])));
+		self::assertTrue($this->dav->calls[0][1][4]);
+		self::assertSame('1.2;Native instance status', $item['scheduling']['participants'][0]['scheduleStatus']);
+		self::assertNull($this->master($this->stored())->ATTENDEE['SCHEDULE-STATUS']);
+	}
+}

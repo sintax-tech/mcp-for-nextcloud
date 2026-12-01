@@ -25,6 +25,17 @@ final class NativeTableParentsTest extends TestCase {
 			$this->assertSame(3, (new NativeTableParents($native))->tableOf('alice', $kind, 8));
 		}
 	}
+	public function testTableExistenceReadsOnlyItsIdentity(): void {
+		$native = $this->createMock(TableMetadataServices::class);
+		$native->method('get')->with('table', 'alice')->willReturn(new class {
+			public function find(int $id): object { return new class($id) {
+				public function __construct(private int $id) {}
+				public function getId(): int { return $this->id; }
+			}; }
+		});
+		$this->assertSame(3, (new NativeTableParents($native))->tableOf('alice', 'table', 3));
+	}
+
 	public function testAnOriginReaderFailureIsUnavailableNotAMissingOrUnrestrictedSuccess(): void {
 		$native = $this->createMock(TableMetadataServices::class);
 		$native->method('get')->willThrowException(new \RuntimeException('private database details'));

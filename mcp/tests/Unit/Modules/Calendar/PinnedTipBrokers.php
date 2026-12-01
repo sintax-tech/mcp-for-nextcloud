@@ -66,7 +66,10 @@ final class PinnedTipBrokers {
 		if (substr_count($source, self::NATIVE_NAMESPACE) !== 1) {
 			throw new RuntimeException('Unexpected TipBroker namespace line: NC' . $major);
 		}
-		eval('?>' . str_replace(self::NATIVE_NAMESPACE, 'namespace OCA\\Mcp\\Tests\\Pinned\\Nc' . $major . '\\CalDAV;', $source));
+		if (!str_starts_with($source, '<?php')) { throw new RuntimeException('Unexpected TipBroker PHP opening tag: NC' . $major); }
+		// eval already starts in PHP mode. Closing/reopening it makes strict_types a later statement on PHP 8.2–8.4.
+		$renamed = str_replace(self::NATIVE_NAMESPACE, 'namespace OCA\\Mcp\\Tests\\Pinned\\Nc' . $major . '\\CalDAV;', $source);
+		eval(substr($renamed, strlen('<?php')));
 	}
 
 	/**

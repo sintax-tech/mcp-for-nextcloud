@@ -7,6 +7,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Tests\Integration\Routines;
 
 use OCA\Mcp\Access\Grants\GrantPolicy;
+use OCA\Mcp\Modules\Mail\Presentation\MailSaveMessages;
 use OCA\Mcp\Tests\Integration\Deck\DeckFixture;
 use OCA\Mcp\Tests\Integration\Mail\MailCellRows;
 use OCA\Mcp\Tests\Integration\Mail\MailSinkSessions;
@@ -15,6 +16,7 @@ use OCA\Mcp\Tests\Integration\OAuth\OAuthAccountTestCase;
 use OCA\Mcp\Tests\Integration\Support\OAuthConsentSession;
 use OCA\Mcp\Tests\Integration\Support\OAuthWriteLifecycle;
 use OCP\Files\IRootFolder;
+use OCP\IConfig;
 use OCP\Server;
 use PHPUnit\Framework\Attributes\Group;
 
@@ -33,6 +35,7 @@ final class MailCardOAuthHttpTest extends OAuthAccountTestCase {
 		$board = null;
 		$failure = null;
 		try {
+			Server::get(IConfig::class)->setUserValue($this->uid, 'core', 'lang', 'en');
 			$client = $session->mcp($session->authorize());
 			$account = $mail->seed(messages: true);
 			$board = DeckFixture::run(DeckFixture::OWNER, 'oauth-board-seed', ['editor' => $this->uid]);
@@ -86,8 +89,23 @@ final class MailCardOAuthHttpTest extends OAuthAccountTestCase {
 			self::assertSame($before['cache'], $this->cacheHash($account));
 			self::assertSame($before['smtpSessions'], count($this->sinkSessions()));
 			$applied = $snapshot();
-			$again = $client->tool('routines_create_mail_card', $args + ['confirm' => true, 'plan_state' => $plan->structured()['plan_state']]);
-			self::assertNotSame('completed', $again->json()['status'] ?? null);
+			// An occupied destination refuses even the preview. Make a fresh plan while vacant, then put the same
+			// native file back before confirmation: this proves the specific preflight refusal, not a stale-plan error.
+			$fileId = (int)$file->getId();
+			$file->move($root->getPath() . '/q3-mail-card-held.csv');
+			try {
+				$newPlan = $client->tool('routines_create_mail_card', $args);
+				self::assertTrue($newPlan->ok(), $newPlan->describe());
+				self::assertTrue($newPlan->structured()['requiresConfirmation']);
+			} finally {
+				$root->get('q3-mail-card-held.csv')->move($root->getPath() . $path);
+			}
+			self::assertSame($fileId, (int)$root->get(ltrim($path, '/'))->getId());
+			$again = $client->tool('routines_create_mail_card', $args + ['confirm' => true, 'plan_state' => $newPlan->structured()['plan_state']]);
+			self::assertFalse($again->ok());
+			self::assertSame('refused', $again->json()['status']);
+			self::assertSame('file', $again->json()['refused_at']);
+			self::assertSame(MailSaveMessages::occupied(), $again->json()['steps'][0]['message']);
 			self::assertSame($applied, $snapshot(), 'The occupied destination must not create another file or card');
 		} catch (\Throwable $error) {
 			$failure = $error;

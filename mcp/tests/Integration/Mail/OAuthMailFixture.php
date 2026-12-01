@@ -15,7 +15,11 @@ use OCP\Server;
 use PHPUnit\Framework\Assert;
 use RuntimeException;
 
-/** Native Mail account and private IMAP namespace for one disposable OAuth user; never borrows Alice's credentials. */
+/**
+ * Native Mail account and private IMAP namespace for one disposable OAuth user.
+ * Reads Alice's synthetic corpus read-only (EXAMINE/BODY.PEEK) only when messages:true;
+ * never changes her mailbox, account or password.
+ */
 final class OAuthMailFixture {
 	/** @var int|null Native account created by this fixture. */
 	private ?int $account = null;

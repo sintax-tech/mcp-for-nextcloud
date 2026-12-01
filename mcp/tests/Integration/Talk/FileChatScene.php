@@ -113,18 +113,20 @@ trait FileChatScene {
 		$notification->setApp('spreed')->setUser($uid)->setDateTime(new \DateTime())
 			->setObject('room', $token)->setSubject('invitation', ['actorId' => Fixtures::ALICE]);
 		Server::get(\OCA\Notifications\Handler::class)->add($notification);
-		$this->assertCount(1, $this->notificationsOf($uid, $token, 'invitation'), "$uid has a pending notification of the room");
+		$this->assertCount(1, $this->notificationsOf($uid, $token, 'room', 'invitation'), "$uid has a pending notification of the room");
 	}
 
 	/**
 	 * @param string $uid the account
 	 * @param string $token the room
+	 * @param string $objectType 'room' for an invitation, 'chat' for a message notification such as a mention (Talk
+	 *     24.0.6/25.0.6 Chat/Notifier.php sets the chat object on the room token)
 	 * @param string $subject notification subject
-	 * @return list<array<string, string|null>> the account's Talk notifications of the room with that subject
+	 * @return list<array<string, string|null>> the account's Talk notifications of the room with that object and subject
 	 */
-	private function notificationsOf(string $uid, string $token, string $subject): array {
+	private function notificationsOf(string $uid, string $token, string $objectType, string $subject): array {
 		return array_values(array_filter((new FileConversationState($this->official(), $uid))->notifications() ?? [],
-			static fn (array $row): bool => $row['app'] === 'spreed' && $row['object_type'] === 'room' && $row['object_id'] === $token && $row['subject'] === $subject));
+			static fn (array $row): bool => $row['app'] === 'spreed' && $row['object_type'] === $objectType && $row['object_id'] === $token && $row['subject'] === $subject));
 	}
 
 	/**

@@ -11,6 +11,27 @@ use Sabre\VObject\Reader;
 
 /** The existing update tool changes exactly one original identity; both preview and receipt describe that instance. */
 final class EditOccurrenceTest extends OccurrenceEditingCase {
+	/** @return void The selected path cannot bypass the native preflight introduced by the series runtime proof. */
+	public function testNativeCapacityRefusalPrecedesOccurrencePlanAndEffect(): void {
+		$draft = $this->writeHandlers['calendar_update_event'];
+		$occurrence = (new \ReflectionProperty($draft, 'occurrences'))->getValue($draft);
+		$capacity = $this->createMock(\OCA\Mcp\Modules\Calendar\Writing\RecurrenceCapacity::class);
+		$capacity->expects(self::exactly(2))->method('assertWritable')->willThrowException(
+			\OCA\Mcp\Modules\Calendar\Failures\CalendarException::blocked(RecurrenceCapacityTest::LIMIT));
+		(new \ReflectionProperty($occurrence, 'capacity'))->setValue($occurrence, $capacity);
+		$before = $this->store->objects[1]['occurrences.ics'];
+		$args = $this->arguments(['summary' => 'Only this occurrence']);
+		try {
+			$this->approval->preview('calendar_update_event', $draft, $args, 'alice');
+			self::fail('A selected-occurrence preview bypassed native capacity');
+		} catch (\OCA\Mcp\Modules\Calendar\Failures\CalendarException $refusal) {
+			self::assertSame(RecurrenceCapacityTest::LIMIT, $refusal->getMessage());
+		}
+		self::assertToolError($this->call('calendar_update_event', $args), RecurrenceCapacityTest::LIMIT);
+		self::assertSame($before, $this->store->objects[1]['occurrences.ics']);
+		self::assertSame([], $this->dav->calls);
+	}
+
 	/** @return void The component editor itself changes only the selected node before any DAV or approval wiring exists. */
 	public function testComponentEditorPreservesTheOtherStoredComponents(): void {
 		$stored = new \OCA\Mcp\Modules\Calendar\Locating\StoredEvent(1, 'occurrences.ics', '"old"', $this->stored());

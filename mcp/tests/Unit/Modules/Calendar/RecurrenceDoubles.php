@@ -64,13 +64,14 @@ final class RecurrenceDoubles {
 	 * @param Scheduling $scheduling Existing invitation configuration.
 	 * @param ITimeFactory $time Fixture clock.
 	 * @param GrantPolicy $grants The same grant mock re-read by preview and effect.
+	 * @param \OCA\Mcp\Modules\Calendar\Writing\RecurrenceCapacity $capacity Fixture read-only native admission port.
 	 * @return OccurrenceDraft Production occurrence path, without replacing its collaborators with a permissive test implementation.
 	 */
 	public static function occurrenceDraft(ScopedCalendarAccess $access, SharedGuard $guard, CalendarDav $dav, CalendarStore $store,
 		EventRepository $events, EventBuilder $builder, EventMapper $mapper, DateInput $dates, AttendeeResolver $attendees,
-		Scheduling $scheduling, ITimeFactory $time, GrantPolicy $grants): OccurrenceDraft {
+		Scheduling $scheduling, ITimeFactory $time, GrantPolicy $grants, \OCA\Mcp\Modules\Calendar\Writing\RecurrenceCapacity $capacity): OccurrenceDraft {
 		$locator = new OccurrenceLocator();
 		return new OccurrenceDraft($access, $guard, $events, $locator, new OccurrencePolicy($grants, $attendees),
-			new OccurrenceEdit($builder, $dates, $attendees), new OccurrenceReceipt($dav, $store, $events, $locator, $builder, $mapper, $scheduling), $time);
+			new OccurrenceEdit($builder, $dates, $attendees), new OccurrenceReceipt($dav, $store, $events, $locator, $builder, $mapper, $scheduling), $time, $capacity);
 	}
 }

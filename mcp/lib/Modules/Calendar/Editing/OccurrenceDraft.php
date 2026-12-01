@@ -25,10 +25,11 @@ final class OccurrenceDraft implements CalendarDraft {
 	 * @param OccurrenceEdit $editor Selected component mutation only.
 	 * @param OccurrenceReceipt $receipt Single conditional PUT followed by readback.
 	 * @param ITimeFactory $time Change-stamp clock.
+	 * @param \OCA\Mcp\Modules\Calendar\Writing\RecurrenceCapacity $capacity Native read-only index and significant reply admission.
 	 */
 	public function __construct(private ScopedCalendarAccess $access, private SharedGuard $shared, private EventRepository $events,
 		private OccurrenceLocator $locator, private OccurrencePolicy $policy, private OccurrenceEdit $editor,
-		private OccurrenceReceipt $receipt, private ITimeFactory $time) {}
+		private OccurrenceReceipt $receipt, private ITimeFactory $time, private \OCA\Mcp\Modules\Calendar\Writing\RecurrenceCapacity $capacity) {}
 
 	/** @param array<string, mixed> $arguments Admitted selftest input. @param string $userId Authenticated actor. @return array<string, mixed> Single dispatch or existing shared-calendar refusal. */
 	public function execute(array $arguments, string $userId): array {
@@ -56,6 +57,8 @@ final class OccurrenceDraft implements CalendarDraft {
 		$this->policy->requireRole($before, $selected, $userId, $arguments);
 		$previous = clone $selected->event;
 		$participation = $this->editor->apply($stored, $selected, $arguments, $userId, $this->time->now());
+		$this->capacity->assertWritable($stored->vcalendar->serialize(), $before->vcalendar->serialize(),
+			array_values(array_unique([$calendar->ownerPrincipal, 'principals/users/' . $userId])), ($arguments['send_invitations'] ?? false) === true);
 		$context = new OccurrenceWriteContext($selected->id, $previous, clone $selected->event, $participation);
 		return new PreparedCalendarWrite($calendar, null, $before, $stored->vcalendar,
 			fn (): array => $this->receipt->update($calendar, $stored, $before, $context, $arguments, $userId), $context);

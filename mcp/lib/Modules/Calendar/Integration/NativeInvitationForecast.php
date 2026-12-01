@@ -47,8 +47,10 @@ final class NativeInvitationForecast {
 		foreach ($message->select('VEVENT') as $event) {
 			$rid = $event->{'RECURRENCE-ID'};
 			if (!$rid instanceof DateProperty) { $out[] = 'series'; continue; }
-			$value = $rid->getDateTime(new DateTimeZone('UTC'));
-			$out[] = $rid->hasTime() ? $value->format('Y-m-d\TH:i:s\Z') : $value->format('Y-m-d');
+			// A TZID value comes back in its own zone: converted to its UTC instant, never relabeled; a DATE stays a civil day.
+			$utc = new DateTimeZone('UTC');
+			$value = $rid->getDateTime($utc);
+			$out[] = $rid->hasTime() ? $value->setTimezone($utc)->format('Y-m-d\TH:i:s\Z') : $value->format('Y-m-d');
 		}
 		return $out;
 	}

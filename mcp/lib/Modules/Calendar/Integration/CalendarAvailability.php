@@ -9,6 +9,7 @@ namespace OCA\Mcp\Modules\Calendar\Integration;
 
 use DateTimeImmutable;
 use DateTimeZone;
+use OCA\Mcp\Modules\Calendar\AvailabilityAttendees;
 use OCA\Mcp\Modules\Calendar\AvailabilitySource;
 use OCP\IUser;
 use Psr\Container\ContainerInterface;
@@ -32,7 +33,7 @@ final class CalendarAvailability {
 		$results = $this->container->get(AvailabilitySource::class)->checkAvailability($start->setTimezone($utc), $end->setTimezone($utc), $organizer, $emails);
 		$verdicts = [];
 		foreach ($results as $result) {
-			$email = strtolower(preg_replace('/^mailto:/i', '', $result->getAttendeeEmail()));
+			$email = AvailabilityAttendees::address($result->getAttendeeEmail());
 			if (!in_array($email, $emails, true)) continue;
 			$value = $result->isAvailable();
 			$verdicts[$email] = array_key_exists($email, $verdicts) && $verdicts[$email] !== $value ? null : $value;

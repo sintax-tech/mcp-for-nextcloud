@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Modules\Calendar\Scheduling;
 
 use DateTimeImmutable;
+use OCA\Mcp\Modules\Calendar\AvailabilityAttendees;
 use OCA\Mcp\Modules\Calendar\AvailabilitySource;
 use OCP\IUserManager;
 use Psr\Log\LoggerInterface;
@@ -52,7 +53,7 @@ final class AvailabilityCheck {
 			return $failed;
 		}
 
-		$emails = array_map(fn (array $a): string => self::normalise($a['email']), $attendees);
+		$emails = array_map(fn (array $a): string => AvailabilityAttendees::address($a['email']), $attendees);
 		try {
 			$results = $this->availability->checkAvailability($start, $end, $organizer, $emails);
 		} catch (\Throwable $e) {
@@ -63,7 +64,7 @@ final class AvailabilityCheck {
 
 		$verdict = [];
 		foreach ($results as $result) {
-			$key = self::normalise($result->getAttendeeEmail());
+			$key = AvailabilityAttendees::address($result->getAttendeeEmail());
 			$value = $result->isAvailable();
 			$verdict[$key] = array_key_exists($key, $verdict) && $verdict[$key] !== $value ? null : $value;
 		}
@@ -72,7 +73,7 @@ final class AvailabilityCheck {
 		$unverifiable = [];
 		foreach ($attendees as $attendee) {
 			$entry = ['uid' => $attendee['uid'], 'displayName' => $attendee['displayName']];
-			$key = self::normalise($attendee['email']);
+			$key = AvailabilityAttendees::address($attendee['email']);
 			if (!array_key_exists($key, $verdict) || $verdict[$key] === null) {
 				$unverifiable[] = $entry;
 			} elseif ($verdict[$key] === false) {
@@ -82,15 +83,4 @@ final class AvailabilityCheck {
 		return ['busy' => $busy, 'unverifiable' => $unverifiable, 'failed' => false];
 	}
 
-	/**
-	 * @param string $email address, possibly prefixed with `mailto:`
-	 * @return string lower-cased address without the prefix
-	 */
-	private static function normalise(string $email): string {
-		$email = trim($email);
-		if (stripos($email, 'mailto:') === 0) {
-			$email = substr($email, 7);
-		}
-		return strtolower($email);
-	}
 }

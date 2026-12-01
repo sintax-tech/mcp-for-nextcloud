@@ -28,7 +28,7 @@
 		{"path":"lib/Migration/Version001500Date20261201000000.php","fqcn":"OCA\\Mcp\\Migration\\Version001500Date20261201000000","target":"stays","owner":"Migration","ticket":null},
 		{"path":"lib/Modules/Calendar/AvailabilitySource.php","fqcn":"OCA\\Mcp\\Modules\\Calendar\\AvailabilitySource","target":"stays","owner":"Modules\\Calendar","ticket":null},
 		{"path":"lib/Modules/Calendar/Integration/AvailabilityResult.php","fqcn":"OCA\\Mcp\\Modules\\Calendar\\Integration\\AvailabilityResult","target":"stays","owner":"Modules\\Calendar","ticket":null},
-		{"path":"lib/Modules/Calendar/Integration/AvailabilityAttendees.php","fqcn":"OCA\\Mcp\\Modules\\Calendar\\Integration\\AvailabilityAttendees","target":"stays","owner":"Modules\\Calendar","ticket":null},
+		{"path":"lib/Modules/Calendar/AvailabilityAttendees.php","fqcn":"OCA\\Mcp\\Modules\\Calendar\\AvailabilityAttendees","target":"stays","owner":"Modules\\Calendar","ticket":null},
 		{"path":"lib/Modules/Calendar/Integration/AvailabilityPropertyAccess.php","fqcn":"OCA\\Mcp\\Modules\\Calendar\\Integration\\AvailabilityPropertyAccess","target":"stays","owner":"Modules\\Calendar","ticket":null},
 		{"path":"lib/Modules/Calendar/Integration/AvailabilityDavServer.php","fqcn":"OCA\\Mcp\\Modules\\Calendar\\Integration\\AvailabilityDavServer","target":"stays","owner":"Modules\\Calendar","ticket":null},
 		{"path":"lib/Modules/Calendar/Integration/FreeBusyResponse.php","fqcn":"OCA\\Mcp\\Modules\\Calendar\\Integration\\FreeBusyResponse","target":"stays","owner":"Modules\\Calendar","ticket":null},

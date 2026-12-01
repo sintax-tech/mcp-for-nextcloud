@@ -7,9 +7,10 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Unit\Modules\Calendar;
 
-use OCA\Mcp\Modules\Calendar\Integration\AvailabilityAttendees;
+use OCA\Mcp\Modules\Calendar\AvailabilityAttendees;
 use PHPUnit\Framework\TestCase;
 
+/** Verifies the canonical addresses shared by scheduling consumers. */
 final class AvailabilityAttendeesTest extends TestCase {
 	/** @return void */
 	public function testNormalizesBeforeRemovingDuplicateParticipants(): void {

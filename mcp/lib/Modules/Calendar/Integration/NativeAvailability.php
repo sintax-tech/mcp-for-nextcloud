@@ -10,6 +10,7 @@ namespace OCA\Mcp\Modules\Calendar\Integration;
 use DateTimeImmutable;
 use DateTimeInterface;
 use DateTimeZone;
+use OCA\Mcp\Modules\Calendar\AvailabilityAttendees;
 use OCA\Mcp\Modules\Calendar\AvailabilitySource;
 use OCA\Mcp\Platform\Dav\PinnedDispatch;
 use OCP\Calendar\IAvailabilityResult;

@@ -135,14 +135,56 @@ final class OccurrenceParticipationTest extends OccurrenceEditingCase {
 		}
 	}
 
-	/** @return void The status input never falls through into an unselected master update. */
+	/** @return void Missing identity is explained as missing, in both phases, without inviting a fabricated date. */
 	public function testParticipationRequiresAnOriginalOccurrenceSelector(): void {
 		$this->invitation();
-		$this->expectException(CalendarArgumentException::class);
-		$this->expectExceptionMessage('recurrenceId');
-		try {
-			$this->writeHandlers['calendar_update_event']->execute(['calendar' => self::PERSONAL, 'uid' => 'occurrences', 'participationStatus' => 'ACCEPTED'], 'alice');
-		} finally {
+		$args = ['calendar' => self::PERSONAL, 'uid' => 'occurrences', 'participationStatus' => 'ACCEPTED'];
+		$before = $this->store->objects[1]['occurrences.ics'];
+		foreach ([true, false] as $preview) {
+			try {
+				if ($preview) { $this->approval->preview('calendar_update_event', $this->writeHandlers['calendar_update_event'], $args, 'alice'); }
+				else { $this->writeHandlers['calendar_update_event']->execute($args, 'alice'); }
+				self::fail('An unselected participation change was admitted');
+			} catch (CalendarArgumentException $error) {
+				self::assertSame('participationStatus and occurrence edits need recurrenceId, the original start of the occurrence.', $error->getMessage());
+				self::assertStringNotContainsString('Invalid ISO date', $error->getMessage());
+			}
+			self::assertSame($before, $this->store->objects[1]['occurrences.ics']);
+			self::assertSame([], $this->dav->calls);
+		}
+	}
+
+	/** @return iterable<string, array{bool, bool}> Effective organizer may be inherited or instance-specific, independently of scheduling opt-in. */
+	public static function organizers(): iterable {
+		foreach ([false, true] as $override) {
+			foreach ([false, true] as $notify) { yield ($override ? 'override' : 'master') . ($notify ? ' notify' : ' suppressed') => [$override, $notify]; }
+		}
+	}
+
+	/** @param bool $override Organizer belongs only to the selected override. @param bool $notify Native scheduling switch. @return void An organizer listed as ATTENDEE CHAIR cannot enter the attendee-only REPLY path. */
+	#[DataProvider('organizers')]
+	public function testOrganizerWhoIsAlsoAnAttendeeCannotAnswerThroughTheReplyPath(bool $override, bool $notify): void {
+		$this->seed("ORGANIZER:mailto:" . ($override ? 'bob' : 'alice') . "@example.invalid\n"
+			. "ATTENDEE;ROLE=CHAIR;PARTSTAT=ACCEPTED:mailto:alice@example.invalid\n"
+			. "ATTENDEE;PARTSTAT=NEEDS-ACTION:mailto:carla@example.invalid\n");
+		if ($override) {
+			$stored = new \OCA\Mcp\Modules\Calendar\Locating\StoredEvent(1, 'occurrences.ics', '"old"', $this->stored());
+			$selected = (new \OCA\Mcp\Modules\Calendar\Locating\OccurrenceLocator())->find($stored, self::RID);
+			$selected->event->ORGANIZER = 'mailto:ALICE@example.invalid';
+			$stored->vcalendar->add($selected->event);
+			$this->store->addObject(1, 'occurrences.ics', $stored->vcalendar->serialize());
+		}
+		$before = $this->store->objects[1]['occurrences.ics'];
+		$args = $this->arguments(['participationStatus' => 'DECLINED', 'send_invitations' => $notify]);
+		foreach ([true, false] as $preview) {
+			try {
+				if ($preview) { $this->approval->preview('calendar_update_event', $this->writeHandlers['calendar_update_event'], $args, 'alice'); }
+				else { $this->writeHandlers['calendar_update_event']->execute($args, 'alice'); }
+				self::fail('The organizer was admitted as an attendee-only reply');
+			} catch (CalendarException $error) {
+				self::assertSame('Only an attendee already present on the selected occurrence can change their own participationStatus.', $error->getMessage());
+			}
+			self::assertSame($before, $this->store->objects[1]['occurrences.ics']);
 			self::assertSame([], $this->dav->calls);
 		}
 	}

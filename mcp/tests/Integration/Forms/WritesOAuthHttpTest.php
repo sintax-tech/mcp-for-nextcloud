@@ -39,7 +39,7 @@ final class WritesOAuthHttpTest extends OAuthAccountTestCase {
 			$foreign = (int)$fixture->api($other->getUID(), 'POST', 'forms')['id'];
 			$fixture->api($other->getUID(), 'PATCH', "forms/$foreign", ['keyValuePairs' => ['title' => 'Q3 private control']]);
 			$privateQuestion = $fixture->api($other->getUID(), 'POST', "forms/$foreign/questions", ['type' => 'short', 'text' => 'Q3 private question']);
-			$privateBefore = $fixture->api($other->getUID(), 'GET', "forms/$foreign");
+			$privateBefore = hash('sha256', json_encode($fixture->api($other->getUID(), 'GET', "forms/$foreign"), JSON_THROW_ON_ERROR));
 			$snapshot = fn (): array => [FormsState::database(), NativeFileTree::read($this->uid), NativeFileTree::read($other->getUID())];
 			$filesBefore = [$snapshot()[1], $snapshot()[2]];
 			$flow = new OAuthWriteLifecycle($this->uid, $client);
@@ -94,7 +94,7 @@ final class WritesOAuthHttpTest extends OAuthAccountTestCase {
 			self::assertSame([$first, $choice], array_column($read()['questions'], 'id'));
 			self::assertSame(0, Server::get(\OCA\Forms\Db\QuestionMapper::class)->findById($extra)->getOrder());
 			self::assertSame($this->uid, Server::get(\OCA\Forms\Db\FormMapper::class)->findById($id)->getLockedBy(), 'The native editing lock belongs to the OAuth actor');
-			self::assertSame($privateBefore, $fixture->api($other->getUID(), 'GET', "forms/$foreign"));
+			self::assertSame($privateBefore, hash('sha256', json_encode($fixture->api($other->getUID(), 'GET', "forms/$foreign"), JSON_THROW_ON_ERROR)), 'The private control form is unchanged');
 			self::assertSame($filesBefore, [$snapshot()[1], $snapshot()[2]], 'Text/choice operations create no native Files artifact');
 		} catch (\Throwable $error) {
 			$failure = $error;

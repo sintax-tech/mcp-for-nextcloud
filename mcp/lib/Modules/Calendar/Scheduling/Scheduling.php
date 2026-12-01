@@ -9,6 +9,7 @@ namespace OCA\Mcp\Modules\Calendar\Scheduling;
 
 use OCP\IAppConfig;
 use Sabre\VObject\Component\VCalendar;
+use Sabre\VObject\Component\VEvent;
 use OCA\Mcp\Modules\Calendar\Presentation\CalendarMessages;
 
 /**
@@ -41,11 +42,12 @@ final class Scheduling {
 	 * @param bool $requested whether the caller asked for invitations to be scheduled
 	 * @param VCalendar|null $vcalendar object re-read after the write, or null when there is none
 	 * @param string $note sentence appended to the result, from CalendarMessages
+	 * @param VEvent|null $selected Readback of a selected occurrence; null retains the master-based whole-event report.
 	 * @return array<string, mixed> the scheduling block of the tool result
 	 */
-	public function report(bool $requested, ?VCalendar $vcalendar, string $note = ''): array {
+	public function report(bool $requested, ?VCalendar $vcalendar, string $note = '', ?VEvent $selected = null): array {
 		$block = ['requested' => $requested, 'imipEnabled' => $this->imipEnabled(), 'message' => $this->message($requested, $note)];
-		$participants = $this->participants($vcalendar, $requested);
+		$participants = $this->participants($vcalendar, $requested, $selected);
 		if ($participants !== []) {
 			$block['participants'] = $participants;
 		}
@@ -71,15 +73,16 @@ final class Scheduling {
 	/**
 	 * @param VCalendar|null $vcalendar object re-read after the write
 	 * @param bool $requested false suppresses historical scheduler status in this result
+	 * @param VEvent|null $selected Individually read exception, or null for the published master report.
 	 * @return list<array{email:string, scheduleStatus:string|null, meaning:string}> one entry per guest
 	 */
-	private function participants(?VCalendar $vcalendar, bool $requested): array {
+	private function participants(?VCalendar $vcalendar, bool $requested, ?VEvent $selected): array {
 		if ($vcalendar === null) {
 			return [];
 		}
 		// The guests of the master, the VEVENT without RECURRENCE-ID, wherever the object stores it: a changed occurrence
 		// keeps guests and statuses of its own, which are not those of the event.
-		$event = (new \OCA\Mcp\Modules\Calendar\Locating\StoredEvent(0, '', '', $vcalendar))->master() ?? $vcalendar->VEVENT;
+		$event = $selected ?? (new \OCA\Mcp\Modules\Calendar\Locating\StoredEvent(0, '', '', $vcalendar))->master() ?? $vcalendar->VEVENT;
 		if ($event === null || !isset($event->ATTENDEE)) {
 			return [];
 		}

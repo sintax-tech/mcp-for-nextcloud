@@ -21,4 +21,13 @@ final class OccurrenceMessages {
 	public static function seriesArguments(): string {
 		return Translator::t('The recurrence argument changes the whole series and cannot be combined with recurrenceId.');
 	}
+
+	/** @param string $status Applied, partial or uncertain readback. @return string Honest single-attempt result, without claiming invitation delivery. */
+	public static function receipt(string $status): string {
+		return match ($status) {
+			'applied' => Translator::t('The occurrence change was verified by reading the series back.'),
+			'partial' => Translator::t('The occurrence was written, but its readback differs from the requested change. Do not repeat the write automatically.'),
+			default => Translator::t('The result of the occurrence write could not be verified. Read the series before deciding what to do; do not repeat the write automatically.'),
+		};
+	}
 }

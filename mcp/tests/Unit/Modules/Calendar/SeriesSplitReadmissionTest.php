@@ -103,6 +103,16 @@ final class SeriesSplitReadmissionTest extends SeriesSplitWriteCase {
 		} finally { self::assertSame(0, $this->sourceReads); $this->assertNoWrites(); }
 	}
 
+	/** @return void Native index admission may fail after creation without withdrawing the actor's right to inspect that creation. */
+	public function testIndexCapacityChangeKeepsTheCreatedSeriesVisible(): void {
+		$this->afterNewRead = function (): void { $this->narrowIndex = true; };
+		$item = self::json($this->runSplit());
+		self::assertSame('partial', $item['splitReceipt']['status']); self::assertFalse($item['splitReceipt']['detailsOmitted']);
+		self::assertSame('new-split', $item['splitReceipt']['newSeries']['uid']);
+		self::assertSame('notAttempted', $item['splitReceipt']['oldSeries']['write']);
+		self::assertSame(1, $this->indexReads); self::assertCount(1, $this->dav->calls);
+	}
+
 	/** @return void The recheck uses the original source identity and prepared bytes, without making another partition or forecast. */
 	public function testOriginalUidAndEtagStillIdentifyTheReadmission(): void {
 		$this->runSplit(true);

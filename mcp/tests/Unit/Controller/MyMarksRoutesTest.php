@@ -123,6 +123,27 @@ final class MyMarksRoutesTest extends TestCase {
 		$this->assertSame([[true, false], [false, true]], array_map(static fn (array $i): array => [$i['markedByYou'], $i['protectedByAdministrator']], $body['items']));
 	}
 
+	public function testAStatusThatLeavesARowOutIsUnavailableNeverFalse(): void {
+		$controller = $this->controller();
+		$this->params = ['boardId' => '7'];
+		$this->cards->method('page')->willReturn(['items' => [['cardId' => '42', 'title' => 'A', 'stackTitle' => 'B'], ['cardId' => '44', 'title' => 'C', 'stackTitle' => 'D']], 'nextCursor' => null]);
+		$this->marks->method('status')->willReturn(['deck.card:42' => ['markedByYou' => false, 'protectedByAdministrator' => false]]);
+		$this->assertSame(503, $controller->candidates('card')->getStatus());
+	}
+
+	/** Runs once EX-2b is integrated: an event row is asked about with its exact native selection, never by UID alone. */
+	public function testEventCandidatesAskTheStatusWithTheirNativeSelection(): void {
+		$controller = $this->controller();
+		$this->params = ['calendarUri' => 'team', 'from' => '2026-12-01', 'to' => '2027-02-28'];
+		$this->events->method('page')->willReturn(['items' => [['uid' => 'retro@cloud.example', 'objectUri' => 'retro.ics', 'title' => 'Retro', 'start' => 1796120000, 'recurring' => false]], 'hasMore' => false]);
+		$this->marks->expects($this->once())->method('status')->with('alice', $this->callback(static function (array $t): bool {
+			$s = $t[0]->selection;
+			return count($t) === 1 && $s instanceof \OCA\Mcp\Access\Excluding\Events\PersonalEventSelection && [$s->calendarUri, $s->objectUri, $s->uid] === ['team', 'retro.ics', 'retro@cloud.example'];
+		}))->willReturnCallback(static fn (string $a, array $t): array => [$t[0]->key() => ['markedByYou' => false, 'protectedByAdministrator' => true]]);
+		$body = self::body($controller->candidates('event'));
+		$this->assertTrue($body['items'][0]['protectedByAdministrator']);
+	}
+
 	public function testMarkingACardGoesToTheOwnMarksWithTheExpectedRevision(): void {
 		$controller = $this->controller();
 		$this->params = ['expectedRevision' => '9', 'kind' => 'card', 'cardId' => '42'];

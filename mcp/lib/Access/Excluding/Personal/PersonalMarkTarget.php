@@ -10,12 +10,17 @@ namespace OCA\Mcp\Access\Excluding\Personal;
 use InvalidArgumentException;
 use OCA\Mcp\Access\Excluding\Events\EventExclusionIdentity;
 use OCA\Mcp\Access\Excluding\Events\OccurrenceExclusionIdentity;
+use OCA\Mcp\Access\Excluding\Events\PersonalEventSelection;
+use OCA\Mcp\Access\Excluding\Events\PersonalOccurrenceSelection;
 use OCA\Mcp\Access\ResourceScope\Identity\DecimalIdentity;
 
 /**
  * What the session owner marks for their own MCP clients (UI-SC contract v2, agreed with EX-2a/b/c): a card, an event
  * series or one occurrence. A value without I/O: it refuses administrative identities, but it is not authorization;
- * the service compares the actor with the enabled session on every mark, unmark, undo and status.
+ * the service compares the actor with the enabled session on every mark, unmark, undo and status. An event or an
+ * occurrence may carry the exact native selection it was picked from (collection, object, UID, window, RID): mark()
+ * requires it, to reread the item natively before the effect without a global search; status() and key() only use the
+ * identity, so picker rows can be checked with or without it.
  */
 final readonly class PersonalMarkTarget {
 	public const CARD = 'card';
@@ -27,9 +32,10 @@ final readonly class PersonalMarkTarget {
 	 * @param string|null $cardId canonical card id for CARD
 	 * @param EventExclusionIdentity|null $event personal identity for EVENT
 	 * @param OccurrenceExclusionIdentity|null $occurrence identity over a personal event for OCCURRENCE
+	 * @param PersonalEventSelection|PersonalOccurrenceSelection|null $selection native selection of an EVENT or OCCURRENCE
 	 */
 	private function __construct(public string $kind, public ?string $cardId, public ?EventExclusionIdentity $event,
-		public ?OccurrenceExclusionIdentity $occurrence) {}
+		public ?OccurrenceExclusionIdentity $occurrence, public PersonalEventSelection|PersonalOccurrenceSelection|null $selection = null) {}
 
 	/**
 	 * @param string $cardId positive canonical decimal card id, without leading zeros or overflow
@@ -44,20 +50,28 @@ final readonly class PersonalMarkTarget {
 
 	/**
 	 * @param EventExclusionIdentity $identity EventExclusionIdentity::personal(actor, uid) only
-	 * @throws InvalidArgumentException for an administrative identity
+	 * @param PersonalEventSelection|null $selection the exact native selection, required by mark(); same UID
+	 * @throws InvalidArgumentException for an administrative identity or a selection of another UID
 	 */
-	public static function event(EventExclusionIdentity $identity): self {
+	public static function event(EventExclusionIdentity $identity, ?PersonalEventSelection $selection = null): self {
 		self::personal($identity);
-		return new self(self::EVENT, null, $identity, null);
+		if ($selection !== null && $selection->uid !== $identity->uid) {
+			throw new InvalidArgumentException('Invalid mark');
+		}
+		return new self(self::EVENT, null, $identity, null, $selection);
 	}
 
 	/**
 	 * @param OccurrenceExclusionIdentity $identity occurrence of a personal event identity, with its original RID
-	 * @throws InvalidArgumentException for an occurrence of an administrative identity
+	 * @param PersonalOccurrenceSelection|null $selection the exact native selection, required by mark(); same UID and RID
+	 * @throws InvalidArgumentException for an occurrence of an administrative identity or a selection of another item
 	 */
-	public static function occurrence(OccurrenceExclusionIdentity $identity): self {
+	public static function occurrence(OccurrenceExclusionIdentity $identity, ?PersonalOccurrenceSelection $selection = null): self {
 		self::personal($identity->event);
-		return new self(self::OCCURRENCE, null, null, $identity);
+		if ($selection !== null && ($selection->event->uid !== $identity->event->uid || $selection->rid->key() !== $identity->rid->key())) {
+			throw new InvalidArgumentException('Invalid mark');
+		}
+		return new self(self::OCCURRENCE, null, null, $identity, $selection);
 	}
 
 	/** @return string stable key of this target, used by PersonalMarks::status(); never shown to an administrator */

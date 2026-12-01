@@ -33,10 +33,11 @@ interface PersonalMarks {
 	/**
 	 * @param string $actorId session owner
 	 * @param string $expectedRevision policy revision the page was loaded at
-	 * @param PersonalMarkTarget $target item the session selected natively
+	 * @param PersonalMarkTarget $target item the session selected natively; an event or occurrence carries its native selection
 	 * @return array{revision:string, receiptId:string|null, changed:bool} an existing mark is changed false, without receipt
 	 * @throws PolicyConflict for a stale revision
-	 * @throws InvalidArgumentException for an item the session cannot read, answered like a missing one
+	 * @throws InvalidArgumentException for an item the session cannot read, or an event or occurrence without its native
+	 *         selection, answered like a missing one
 	 * @throws PolicyUnavailable when the policy cannot be read or written
 	 */
 	public function mark(string $actorId, string $expectedRevision, PersonalMarkTarget $target): array;

@@ -81,7 +81,7 @@ final class CalendarEffectsWiring {
 			new ListCalendarsHandler($access),
 			new ListEventsHandler($access, $store, $repository, $classification, new EventExpander(), $mapper, $dates, $time, $logger),
 			$create,
-			new UpdateEventDraft($access, $guard, $dav, $store, $repository, $builder, $mapper, $dates, $attendees, $scheduling, $time, \OCA\Mcp\Tests\Unit\Modules\Calendar\RecurrenceDoubles::seriesEdit(self::mock($test, \OCA\Mcp\Access\Grants\GrantPolicy::class))),
+			new UpdateEventDraft($access, $guard, $dav, $store, $repository, $builder, $mapper, $dates, $attendees, $scheduling, $time, \OCA\Mcp\Tests\Unit\Modules\Calendar\RecurrenceDoubles::seriesEdit(self::mock($test, \OCA\Mcp\Access\Grants\GrantPolicy::class)), self::mock($test, \OCA\Mcp\Modules\Calendar\Writing\RecurrenceCapacity::class)),
 			new MoveEventDraft($access, $relocator, $guard),
 			new DeleteEventDraft($access, $guard, $dav, $store, $repository, new TrashPolicy($config), $scheduling),
 			new TransferEventDraft($relocator),
@@ -145,7 +145,7 @@ final class CalendarEffectsWiring {
 			$logger,
 			$zones,
 		);
-		$create = new CreateEventDraft($access, $guard, $dav, $store, $repository, $builder, $mapper, $dates, $attendees, $scheduling, $time, \OCA\Mcp\Tests\Unit\Modules\Calendar\RecurrenceDoubles::series(self::mock($test, \OCA\Mcp\Access\Grants\GrantPolicy::class)));
+		$create = new CreateEventDraft($access, $guard, $dav, $store, $repository, $builder, $mapper, $dates, $attendees, $scheduling, $time, \OCA\Mcp\Tests\Unit\Modules\Calendar\RecurrenceDoubles::series(self::mock($test, \OCA\Mcp\Access\Grants\GrantPolicy::class)), self::mock($test, \OCA\Mcp\Modules\Calendar\Writing\RecurrenceCapacity::class));
 		$approval = new CalendarDraftApproval($scheduling, $builder, $guard, $warnings, $zones);
 		return ['access' => $access, 'repository' => $repository, 'classification' => $classification, 'mapper' => $mapper, 'dates' => $dates,
 			'time' => $time, 'logger' => $logger, 'guard' => $guard, 'builder' => $builder, 'attendees' => $attendees, 'scheduling' => $scheduling,

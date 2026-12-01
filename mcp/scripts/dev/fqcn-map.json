@@ -2,6 +2,9 @@
 	"base": "46006682",
 	"psr4": {"OCA\\Mcp\\": "lib/"},
 	"entries": [
+		{"path":"lib/Modules/Calendar/Integration/DavRecurrenceCapacity.php","fqcn":"OCA\\Mcp\\Modules\\Calendar\\Integration\\DavRecurrenceCapacity","target":"stays","owner":"Modules\\Calendar","ticket":null},
+		{"path":"lib/Modules/Calendar/Integration/ImipRecurrenceCapacity.php","fqcn":"OCA\\Mcp\\Modules\\Calendar\\Integration\\ImipRecurrenceCapacity","target":"stays","owner":"Modules\\Calendar","ticket":null},
+		{"path":"lib/Modules/Calendar/Writing/RecurrenceCapacity.php","fqcn":"OCA\\Mcp\\Modules\\Calendar\\Writing\\RecurrenceCapacity","target":"stays","owner":"Modules\\Calendar","ticket":null},
 		{"path":"lib/Access/ResourceScope/Groups/GroupScopeActivation.php","fqcn":"OCA\\Mcp\\Access\\ResourceScope\\Groups\\GroupScopeActivation","target":"stays","owner":"Access","ticket":null},
 		{"path":"lib/Access/ResourceScope/Groups/GroupScopeWriterContract.php","fqcn":"OCA\\Mcp\\Access\\ResourceScope\\Groups\\GroupScopeWriterContract","target":"stays","owner":"Access","ticket":null},
 		{"path":"lib/Access/ResourceScope/Groups/GroupScopeSource.php","fqcn":"OCA\\Mcp\\Access\\ResourceScope\\Groups\\GroupScopeSource","target":"stays","owner":"Access","ticket":null},

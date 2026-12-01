@@ -46,6 +46,7 @@ final class CreateEventDraft implements \OCA\Mcp\Modules\Calendar\Approval\Calen
 	 * @param Scheduling $scheduling honest report of what was scheduled
 	 * @param ITimeFactory $time clock
 	 * @param RecurringSeries $series the optional repetition and its grant
+	 * @param \OCA\Mcp\Modules\Calendar\Writing\RecurrenceCapacity $capacity Read-only native indexing and invitation admission on every preparation.
 	 */
 	public function __construct(
 		private ScopedCalendarAccess $access,
@@ -60,6 +61,7 @@ final class CreateEventDraft implements \OCA\Mcp\Modules\Calendar\Approval\Calen
 		private Scheduling $scheduling,
 		private ITimeFactory $time,
 		private RecurringSeries $series,
+		private \OCA\Mcp\Modules\Calendar\Writing\RecurrenceCapacity $capacity,
 	) {}
 
 	/**
@@ -100,6 +102,7 @@ final class CreateEventDraft implements \OCA\Mcp\Modules\Calendar\Approval\Calen
 		\OCA\Mcp\Modules\Calendar\Composing\EventAlarms::apply($vcalendar->VEVENT, $arguments);
 		$this->series->apply($arguments, $userId, $vcalendar, $timing);
 		$notify = (bool)($arguments['send_invitations'] ?? false);
+		$this->capacity->assertWritable($vcalendar->serialize(), null, array_values(array_unique([$calendar->ownerPrincipal, 'principals/users/' . $userId])), $notify);
 		return new \OCA\Mcp\Modules\Calendar\Approval\PreparedCalendarWrite($calendar, null, null, $vcalendar, function () use ($calendar, $uid, $uri, $vcalendar, $notify, $userId, $timing, $arguments): array {
 			$map = fn ($written, $row): array => $this->mapper->toItem($written->VEVENT, $timing->start, $timing->end, $calendar, Classification::FULL)
 				+ ['etag' => $row['etag'], 'scheduling' => $this->scheduling->report($notify, $written)]

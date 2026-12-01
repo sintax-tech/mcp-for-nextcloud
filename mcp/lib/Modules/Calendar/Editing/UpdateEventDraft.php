@@ -52,6 +52,7 @@ final class UpdateEventDraft implements \OCA\Mcp\Modules\Calendar\Approval\Calen
 	 * @param Scheduling $scheduling honest report of what was scheduled
 	 * @param ITimeFactory $time clock
 	 * @param SeriesEdit $series the change of a whole series and its grant
+	 * @param \OCA\Mcp\Modules\Calendar\Writing\RecurrenceCapacity $capacity Read-only native indexing and invitation admission on every preparation.
 	 */
 	public function __construct(
 		private ScopedCalendarAccess $access,
@@ -66,6 +67,7 @@ final class UpdateEventDraft implements \OCA\Mcp\Modules\Calendar\Approval\Calen
 		private Scheduling $scheduling,
 		private ITimeFactory $time,
 		private SeriesEdit $series,
+		private \OCA\Mcp\Modules\Calendar\Writing\RecurrenceCapacity $capacity,
 	) {}
 
 	/**
@@ -115,6 +117,7 @@ final class UpdateEventDraft implements \OCA\Mcp\Modules\Calendar\Approval\Calen
 		\OCA\Mcp\Modules\Calendar\Composing\EventAlarms::apply($master, $arguments);
 		$this->builder->touch($master, $this->time->now());
 		$notify = (bool)($arguments['send_invitations'] ?? false);
+		$this->capacity->assertWritable($stored->vcalendar->serialize(), $before->vcalendar->serialize(), array_values(array_unique([$calendar->ownerPrincipal, 'principals/users/' . $userId])), $notify);
 		// If-Match always carries the ETag just read, even when the client sent none, so a change
 		// made between the read and the write loses instead of being overwritten (an ETag mismatch aborts the update).
 		return new \OCA\Mcp\Modules\Calendar\Approval\PreparedCalendarWrite($calendar, null, $before, $stored->vcalendar, function () use ($calendar, $stored, $notify, $userId, $arguments, $before, $series): array {

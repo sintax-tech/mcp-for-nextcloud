@@ -43,6 +43,16 @@ final class RecurrenceMessages {
 	private function __construct() {
 	}
 
+	/** @return string Clear preflight refusal of a native indexing or significant invitation overflow. */
+	public static function nativeCapacityLimit(): string {
+		return Translator::t('Nextcloud cannot store this series within its native recurrence expansion limit. Reduce the finite series or add exclusions before confirming.');
+	}
+
+	/** @return string Fail-closed refusal when the native read cannot establish admission. */
+	public static function nativeCapacityUnavailable(): string {
+		return Translator::t('Nextcloud recurrence validation is unavailable. No event was written; try again later.');
+	}
+
 	/** @return string localized guide note explaining the native limitation of mixed imported recurrence */
 	public static function importedSourceNote(): string {
 		return Translator::t('An item with recurrenceSource RRULE+RDATE comes from an imported series with both a rule and extra dates; Nextcloud uses the start and the extra dates only, ignoring the rule, and the listed items reflect that native expansion.');

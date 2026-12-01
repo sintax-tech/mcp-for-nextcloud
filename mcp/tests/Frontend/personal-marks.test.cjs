@@ -45,7 +45,7 @@ async function page(handler) {
 		fetch: async (url, options) => {
 			const request = { url, method: options.method, headers: options.headers, body: options.body ? JSON.parse(options.body) : null }
 			requests.push(request)
-			const [status, data] = handler(request)
+			const [status, data] = await handler(request)
 			return { ok: status < 400, status, json: async () => data }
 		},
 	}
@@ -211,4 +211,128 @@ test('Calendar event and occurrence actions keep the page that produced the nati
 	assert.equal(sent.page, 2)
 	assert.equal(sent.objectUri, 'series.ics')
 	assert.equal(sent.rid, 'instant:20300102T100000Z')
+})
+
+
+function deferredReply() {
+	let resolve
+	const promise = new Promise((answer) => { resolve = answer })
+	return { promise, resolve }
+}
+const inClass = (root, className) => root.all((node) => node.className === className)[0]
+
+test('each displayed list keeps its own CAS revision when the other list changes page', async () => {
+	for (const changed of ['marks', 'references']) {
+		let current = '7'
+		const { root, requests } = await page(server({
+			'GET /apps/mcp/api/my/marks/references': (request) => {
+				if (changed === 'references' && new URL(request.url, 'http://localhost').searchParams.get('page') === '2') current = '8'
+				return [200, { revision: current, items: [{ reference: 'ref1', expiresAt: 2000000000 }], hasMore: true }]
+			},
+			'GET /apps/mcp/api/my/marks?': (request) => {
+				if (changed === 'marks' && new URL(request.url, 'http://localhost').searchParams.get('page') === '2') current = '8'
+				return [200, { ...marks, revision: current, hasMore: true }]
+			},
+			'DELETE /apps/mcp/api/my/marks': [409, { error: 'Conflict' }],
+		}))
+		const pager = changed === 'marks' ? 'mcp-pager' : 'mcp-my-references-pager'
+		inClass(root, pager).button('Next')[0].listeners.click()
+		await tick()
+		root.button(changed === 'marks' ? 'Revoke' : 'Show to my MCP clients again')[0].listeners.click()
+		await tick()
+		const sent = requests.find((request) => request.method === 'DELETE')
+		assert.ok(sent, 'the old visible action remains operable and lets CAS refuse it')
+		assert.equal(sent.body.expectedRevision, '7', 'use the revision of the screen that actually offered the action')
+		assert.equal(requests.filter((request) => request.method === 'DELETE').length, 1, 'never retry a stale mutation')
+	}
+})
+
+test('different valid initial list revisions do not leave visible actions silently inert', async () => {
+	const { root, requests } = await page(server({
+		'GET /apps/mcp/api/my/marks/references': [200, { revision: '8', items: [{ reference: 'ref1', expiresAt: 2000000000 }], hasMore: false }],
+		'DELETE /apps/mcp/api/my/marks': [409, { error: 'Conflict' }],
+	}))
+	root.button('Show to my MCP clients again')[0].listeners.click()
+	await tick()
+	assert.equal(requests.find((request) => request.method === 'DELETE')?.body.expectedRevision, '7')
+})
+
+test('double Next cannot request a page before its opaque Deck cursor exists', async () => {
+	const pending = deferredReply()
+	const { root, requests } = await page(server({
+		'GET /apps/mcp/api/my/marks/candidates/card': (request) => {
+			const url = new URL(request.url, 'http://localhost')
+			if (!url.searchParams.has('boardId')) return [200, { items: [{ boardId: '3', title: 'Board' }], nextCursor: null }]
+			if (url.searchParams.get('cursor') === 'cursor-2') return pending.promise
+			return [200, { items: [{ cardId: '10', title: 'First', markedByYou: false, protectedByAdministrator: false }], nextCursor: 'cursor-2' }]
+		},
+	}))
+	root.button('Search')[0].listeners.click()
+	await tick()
+	const next = inClass(root, 'mcp-my-marks-candidates-pager').button('Next')[0]
+	next.listeners.click()
+	next.listeners.click()
+	await tick()
+	const pages = requests.filter((request) => request.url.includes('boardId='))
+	assert.equal(pages.length, 2, 'initial page plus one pending Next, without a guessed cursor')
+	assert.equal(new URL(pages[1].url, 'http://localhost').searchParams.get('cursor'), 'cursor-2')
+	pending.resolve([200, { items: [{ cardId: '20', title: 'Second', markedByYou: false, protectedByAdministrator: false }], nextCursor: null }])
+	await tick()
+	assert.match(root.textContent, /Second/)
+})
+
+test('a late candidate refusal cannot erase a newer successful filter result', async () => {
+	const old = deferredReply()
+	const { root } = await page(server({
+		'GET /apps/mcp/api/my/marks/candidates/card': (request) => {
+			const url = new URL(request.url, 'http://localhost')
+			if (!url.searchParams.has('boardId')) return [200, { items: [{ boardId: '3', title: 'Board' }], nextCursor: null }]
+			if (url.searchParams.get('q') === 'old') return old.promise
+			return [200, { items: [{ cardId: '20', title: 'New result', markedByYou: false, protectedByAdministrator: false }], nextCursor: null }]
+		},
+	}))
+	const query = root.all((node) => node.id === 'mcp-my-marks-query')[0]
+	query.value = 'old'; root.button('Search')[0].listeners.click(); await tick()
+	query.value = 'new'; root.button('Search')[0].listeners.click(); await tick()
+	old.resolve([503, { error: 'Unavailable' }]); await tick()
+	assert.match(inClass(root, 'mcp-my-marks-candidates').textContent, /New result/)
+	assert.doesNotMatch(root.textContent, /Your marks cannot be read or changed right now/)
+})
+
+test('a late collection refusal cannot overwrite the newer collection kind', async () => {
+	const old = deferredReply()
+	const { root } = await page(server({
+		'GET /apps/mcp/api/my/marks/candidates/card': () => old.promise,
+		'GET /apps/mcp/api/my/marks/candidates/event': [200, { items: [{ calendarUri: 'native', name: 'Current calendar' }], nextCursor: null }],
+	}))
+	const kind = root.all((node) => node.id === 'mcp-my-marks-kind')[0]
+	kind.value = 'event'; kind.listeners.change(); await tick()
+	old.resolve([503, { error: 'Unavailable' }]); await tick()
+	assert.match(root.textContent, /Current calendar/)
+	assert.doesNotMatch(root.textContent, /Your marks cannot be read or changed right now/)
+})
+
+test('a delayed old marks page cannot replace the post-mutation snapshot', async () => {
+	const oldPage = deferredReply()
+	let asked = false
+	let revision = '7'
+	let live = true
+	const currentMarks = () => ({ ...marks, revision, hasMore: true, items: [{ ...marks.items[0], title: revision === '9' ? 'Current snapshot' : 'Initial snapshot' }] })
+	const { root } = await page(server({
+		'GET /apps/mcp/api/my/marks?': (request) => {
+			if (new URL(request.url, 'http://localhost').searchParams.get('page') === '2' && !asked) { asked = true; return oldPage.promise }
+			return [200, currentMarks()]
+		},
+		'GET /apps/mcp/api/my/marks/references': () => [200, { revision, items: live ? [{ reference: 'ref1', expiresAt: 2000000000 }] : [], hasMore: false }],
+		'DELETE /apps/mcp/api/my/marks/references/ref1': () => { live = false; revision = '9'; return [200, { revision, changed: true }] },
+	}))
+	inClass(root, 'mcp-pager').button('Next')[0].listeners.click()
+	await tick()
+	root.button('Revoke')[0].listeners.click()
+	await tick()
+	assert.match(root.textContent, /Current snapshot/)
+	oldPage.resolve([200, { ...marks, revision: '7', hasMore: true, items: [{ ...marks.items[0], title: 'Obsolete snapshot' }] }])
+	await tick()
+	assert.match(root.textContent, /Current snapshot/)
+	assert.doesNotMatch(root.textContent, /Obsolete snapshot/)
 })

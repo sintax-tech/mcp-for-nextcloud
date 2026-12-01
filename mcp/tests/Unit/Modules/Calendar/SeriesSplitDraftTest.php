@@ -458,6 +458,15 @@ final class SeriesSplitDraftTest extends CalendarTestCase {
 		self::assertSame([], self::warnings($plan, 'collision'));
 	}
 
+	/** @return void A split without other changes still checks every sampled occurrence of the new series for collisions. */
+	public function testPureSplitReportsACollisionOfTheNewSeries(): void {
+		$this->simple();
+		$this->store->addObject(1, 'dentist.ics', self::ics("UID:dentist\nDTSTAMP:20260301T000000Z\nSUMMARY:Dentista\nDTSTART:20260406T093000Z\nDTEND:20260406T103000Z"));
+		$collisions = self::warnings($this->simplePlan(), 'collision');
+		self::assertCount(1, $collisions);
+		self::assertStringContainsString('Dentista', $collisions[0]);
+	}
+
 	/** @return void An exception that stays in the old series stays visible: moved onto the new times, it collides. */
 	public function testEarlierExceptionMovedOntoTheNewSeriesCollides(): void {
 		$this->simple('', "BEGIN:VEVENT\nUID:simple\nDTSTAMP:20260301T000000Z\nRECURRENCE-ID:20260323T090000Z\nDTSTART:20260330T090000Z\nDTEND:20260330T100000Z\nSUMMARY:Moved onto the new times\nEND:VEVENT");

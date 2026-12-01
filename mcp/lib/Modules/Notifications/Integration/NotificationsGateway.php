@@ -10,6 +10,7 @@ namespace OCA\Mcp\Modules\Notifications\Integration;
 use DateTimeImmutable;
 use DateTimeZone;
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
+use OCA\Mcp\Modules\Notifications\Checking\TablesNotificationScope;
 use OCP\Notification\IManager;
 use OCP\Notification\INotification;
 use Psr\Container\ContainerInterface;
@@ -43,6 +44,7 @@ final class NotificationsGateway {
 			// SC-DK: a Deck notification about a board outside the caller's scope is not in the inbox.
 			if (!DeckNotificationScope::visible($this->container, $actor, $notification)) continue;
 			if (!MailNotificationScope::visible($this->container, $actor, $notification)) continue;
+			if (!TablesNotificationScope::visible($this->container, $actor, $notification)) continue;
 			$items[] = ['id' => $id, 'app' => $notification->getApp(),
 				'datetime' => DateTimeImmutable::createFromInterface($notification->getDateTime())->setTimezone(new DateTimeZone('UTC'))->format(DATE_ATOM)];
 		}

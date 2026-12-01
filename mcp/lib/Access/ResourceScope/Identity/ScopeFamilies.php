@@ -24,6 +24,8 @@ final class ScopeFamilies {
 		'deck' => DecimalIdentity::class,
 		// SC-MA: whole own Mail accounts; exact mailbox identities remain closed until SC-MB.
 		'mail' => CompositeIdentity::class,
+		// SC-TB: native table IDs; view/column/row identities inherit their current table.
+		'tables' => DecimalIdentity::class,
 	];
 
 	/** Not instantiable: a fixed registry. */

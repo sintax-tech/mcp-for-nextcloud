@@ -11,6 +11,7 @@ use DateTimeImmutable;
 use DateTimeZone;
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
+use OCA\Mcp\Modules\Notifications\Checking\TablesNotificationScope;
 use OCA\Mcp\L10n\Translator;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCP\IUser;
@@ -175,7 +176,8 @@ final class NotificationsDismissal {
 			throw new PolicyUnavailable(Translator::t('Dismissing notifications is not available.'));
 		}
 		// SC-DK: a Deck notification about a board outside the caller's scope is absent, exactly like a foreign id.
-		if (!DeckNotificationScope::visible($this->container, $actor, $notification)) {
+		if (!DeckNotificationScope::visible($this->container, $actor, $notification)
+			|| !TablesNotificationScope::visible($this->container, $actor, $notification)) {
 			return null;
 		}
 		if (!MailNotificationScope::visible($this->container, $actor, $notification)) {

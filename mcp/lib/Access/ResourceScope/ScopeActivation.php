@@ -29,6 +29,8 @@ class ScopeActivation {
 		'tasks' => true,
 		'deck' => true,
 		'mail' => true,
+		// SC-TB stays closed until its complete composition and final activation commit.
+		'tables' => false,
 	];
 
 	/**

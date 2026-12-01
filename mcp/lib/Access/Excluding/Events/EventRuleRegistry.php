@@ -15,6 +15,11 @@ final class EventRuleRegistry {
 	/** @var array<string,EventRuleCodec> Validated unique codecs by family. */
 	private array $codecs = [];
 
+	/** @return self Complete code-registered Calendar families, with no optional/missing-class fallback. */
+	public static function calendar(): self {
+		return new self([new OccurrenceRuleCodec()]);
+	}
+
 	/** @param list<EventRuleCodec> $extensions Explicit module bindings; series is always registered once.
 	 * @throws InvalidArgumentException For an invalid or duplicate code registration.
 	 */

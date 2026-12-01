@@ -52,7 +52,7 @@ final class EventRuleConfigTest extends TestCase {
 	/** @return void Explicit key removal uses deleteKey, never writing an ambiguous empty string. */
 	public function testNullRestoresAbsenceThroughDeleteKey(): void {
 		$config = $this->createMock(IAppConfig::class);
-		$config->expects(self::once())->method('deleteKey')->with('mcp', 'excluded_calendar_objects')->willReturn(true);
+		$config->expects(self::once())->method('deleteKey')->with('mcp', 'excluded_calendar_objects');
 		$config->expects(self::never())->method('setValueString');
 		(new EventRuleConfig($config, new EventRuleDocument()))->write(null);
 	}

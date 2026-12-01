@@ -52,7 +52,7 @@ final class NativePersonalEventDescriptions {
 					if ($chosen === null || !isset($event->{'RECURRENCE-ID'})) { $chosen = $event; }
 				}
 				$result[$id] = ['available' => true, 'title' => isset($chosen->SUMMARY) ? (string)$chosen->SUMMARY : ''];
-			} catch (InvalidArgumentException) { /* Stale, missing, denied or replaced locator: the identity still protects. */ }
+			} catch (InvalidArgumentException|FloatingTimezoneUnavailable) { /* Stale, missing, denied or replaced locator: the identity still protects. */ }
 			catch (Throwable) { throw new PolicyUnavailable('Native event descriptions unavailable'); }
 		}
 		return $result;

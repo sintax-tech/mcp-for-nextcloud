@@ -45,15 +45,27 @@ final class CalendarEventPolicy {
 	public static function timezone(Calendar $calendar, VCalendar $object, EventRuleSnapshot $policy, string $actorId): DateTimeZone {
 		$floating = $required = false;
 		foreach ($object->select('VEVENT') as $event) {
-			foreach (['DTSTART', 'RECURRENCE-ID', 'RDATE', 'EXDATE'] as $name) {
-				foreach ($event->select($name) as $date) {
-					if (!$date instanceof DateProperty || !$date->hasTime() || !$date->isFloating()) continue;
-					$floating = true;
-					$required = $required || $policy->applicableOccurrenceIds($actorId, $calendar->ownerId, (string)$event->UID) !== [];
-				}
-			}
+			if (!self::hasFloatingEvent($event)) continue;
+			$floating = true;
+			$required = $required || $policy->applicableOccurrenceIds($actorId, $calendar->ownerId, (string)$event->UID) !== [];
 		}
 		return $floating ? $calendar->resolveTimezone($required) : new DateTimeZone('UTC');
+	}
+
+	/** @param VCalendar $object Current native original object. @return bool Whether native collection timezone could affect any event identity. */
+	public static function hasFloating(VCalendar $object): bool {
+		foreach ($object->select('VEVENT') as $event) { if (self::hasFloatingEvent($event)) return true; }
+		return false;
+	}
+
+	/** @param VEvent $event Native component. @return bool Any floating start or original recurrence date, including repeated RDATE properties. */
+	private static function hasFloatingEvent(VEvent $event): bool {
+		foreach (['DTSTART', 'RECURRENCE-ID', 'RDATE', 'EXDATE'] as $name) {
+			foreach ($event->select($name) as $date) {
+				if ($date instanceof DateProperty && $date->hasTime() && $date->isFloating()) return true;
+			}
+		}
+		return false;
 	}
 
 	/** @param VEvent $source FULL-visible master, never mutated. @param EventRuleSnapshot $policy Current complete operation policy.

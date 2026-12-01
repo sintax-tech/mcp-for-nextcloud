@@ -49,6 +49,8 @@ final class NativePersonalOccurrenceCandidates implements PersonalOccurrenceCand
 				}
 				return ['items' => $items, 'page' => $query->page, 'pageSize' => $query->pageSize, 'hasMore' => $page['hasMore']];
 			} finally { $calendar->destroy(); }
+		} catch (FloatingTimezoneUnavailable) {
+			return ['items' => [], 'page' => $selection->query->page, 'pageSize' => $selection->query->pageSize, 'hasMore' => false];
 		} catch (InvalidArgumentException) { throw new InvalidArgumentException('Occurrence selection unavailable'); }
 		catch (Throwable) { throw new PolicyUnavailable('Native occurrence candidates unavailable'); }
 	}

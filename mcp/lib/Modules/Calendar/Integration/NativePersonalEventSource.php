@@ -8,6 +8,8 @@ declare(strict_types=1);
 namespace OCA\Mcp\Modules\Calendar\Integration;
 
 use Closure;
+use DateTimeZone;
+use OCA\Mcp\Modules\Calendar\Locating\CalendarEventPolicy;
 use InvalidArgumentException;
 use OCA\Mcp\Access\Excluding\Events\{PersonalEventPointer, PersonalEventSelection, PersonalEventSnapshot, PersonalEventSource};
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
@@ -70,7 +72,8 @@ final class NativePersonalEventSource implements PersonalEventSource {
 				if (!isset($event->UID) || (string)$event->UID !== $uid) { throw new InvalidArgumentException(); }
 			}
 			return $this->snapshot($server, $actorId, $pointer, $calendar);
-		} catch (DavException $error) {
+		} catch (FloatingTimezoneUnavailable $error) { throw $error; }
+		catch (DavException $error) {
 			if (in_array($error->getHTTPCode(), [401, 403, 404, 410], true)) { throw new InvalidArgumentException('Event selection unavailable'); }
 			throw new PolicyUnavailable('Native event selection unavailable');
 		} catch (InvalidArgumentException) { throw new InvalidArgumentException('Event selection unavailable'); }
@@ -92,9 +95,14 @@ final class NativePersonalEventSource implements PersonalEventSource {
 			// Native Calendar::getOwner honors owner-principal on shares; getPrincipalURI is the sharee's home.
 			$ownerId = str_starts_with($owner, self::PRINCIPALS) ? substr($owner, strlen(self::PRINCIPALS)) : $owner;
 			IdentityKey::user($ownerId);
-			$properties = $node->getProperties([self::TIMEZONE]);
-			$timezone = CalendarNativeTimezone::fromProperty($properties[self::TIMEZONE] ?? null);
+			$timezone = new DateTimeZone('UTC');
+			if (CalendarEventPolicy::hasFloating($calendar)) {
+				$properties = $node->getProperties([self::TIMEZONE]);
+				try { $timezone = CalendarNativeTimezone::fromProperty($properties[self::TIMEZONE] ?? null); }
+				catch (PolicyUnavailable) { throw new FloatingTimezoneUnavailable(); }
+			}
 			return new PersonalEventSnapshot($ownerId, $calendar, $timezone);
-		} catch (Throwable) { throw new PolicyUnavailable('Native event selection unavailable'); }
+		} catch (FloatingTimezoneUnavailable $error) { throw $error; }
+		catch (Throwable) { throw new PolicyUnavailable('Native event selection unavailable'); }
 	}
 }

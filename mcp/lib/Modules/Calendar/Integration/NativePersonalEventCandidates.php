@@ -62,7 +62,8 @@ final class NativePersonalEventCandidates implements PersonalEventCandidates {
 			if (!array_is_list($hits) || count($hits) > $query->pageSize) { throw new PolicyUnavailable(); }
 			$items = [];
 			foreach ($hits as $hit) {
-				$item = $this->item($actorId, $calendarUri, $query, $hit);
+				try { $item = $this->item($actorId, $calendarUri, $query, $hit); }
+				catch (FloatingTimezoneUnavailable) { continue; }
 				if (isset($items[$item['uid']])) { throw new PolicyUnavailable(); }
 				$items[$item['uid']] = $item;
 			}

@@ -43,7 +43,7 @@ final class NativePersonalOccurrenceDescriptions {
 			try {
 				$snapshot = $this->source->readPointer($actorId, $mark['pointer'], $mark['uid']);
 				$result[$id] = $this->label($snapshot, $mark['uid'], $mark['rid']);
-			} catch (InvalidArgumentException) { /* Missing, unreadable or replaced exact object: the mark remains valid. */ }
+			} catch (InvalidArgumentException|FloatingTimezoneUnavailable) { /* Missing, unreadable or replaced exact object: the mark remains valid. */ }
 			catch (Throwable) { throw new PolicyUnavailable('Native occurrence descriptions unavailable'); }
 		}
 		return $result;

@@ -37,7 +37,7 @@ final class MailDraftAttachmentReceipt {
 			$fetch = $client->fetch($name, $query, ['ids' => new $idsClass([$before['next']])])->first();
 			$size = $fetch?->getSize();
 			// Reject unexpected whole-message growth before the native body/attachment decoder reads it.
-			$maximum = min(128 * 1024 * 1024, 2 * array_sum(array_column($files, 'size')) + 1024 * 1024);
+			$maximum = min(128 * 1024 * 1024, 4 * array_sum(array_column($files, 'size')) + 1024 * 1024);
 			if (!is_int($size) || $size <= 0 || $size > $maximum) { return false; }
 			$structure = $fetch->getStructure();
 			$count = 0;

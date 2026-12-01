@@ -22,7 +22,7 @@ use Psr\Container\ContainerInterface;
 final class MailRegistration implements ModuleRegistration {
 	/** {@inheritDoc} */
 	public function register(IRegistrationContext $context): void {
-		$context->registerService(\OCA\Mcp\Modules\Mail\Contracts\MailAttachmentCopies::class, static fn (ContainerInterface $c): \OCA\Mcp\Modules\Mail\Contracts\MailAttachmentCopies => $c->get(Integration\MailLocalAttachmentCopies::class));
+		$context->registerService(\OCA\Mcp\Modules\Mail\MailAttachmentCopies::class, static fn (ContainerInterface $c): \OCA\Mcp\Modules\Mail\MailAttachmentCopies => $c->get(Integration\MailLocalAttachmentCopies::class));
 		$context->registerService(\OCA\Mcp\Modules\Mail\Creation\MailDraftHtmlPurifier::class,
 			static fn () => new \OCA\Mcp\Modules\Mail\Integration\MailDraftHtmlEngine());
 		$context->registerService(MeetingMailRead::class, static fn (ContainerInterface $c): MeetingMailRead => new MailMeetingSearch(

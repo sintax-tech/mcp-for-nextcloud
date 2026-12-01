@@ -8,7 +8,7 @@ namespace OCA\Mcp\Modules\Mail\Attaching;
 
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
-use OCA\Mcp\Modules\Mail\Contracts\MailAttachmentCopies;
+use OCA\Mcp\Modules\Mail\MailAttachmentCopies;
 use OCA\Mcp\Modules\Mail\Presentation\MailFileMessages;
 use OCA\Mcp\Modules\Mail\Writing\MailSaveBudget;
 use OCA\Mcp\Platform\FileAccess\AttachmentFiles;

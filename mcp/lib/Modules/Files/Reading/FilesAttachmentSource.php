@@ -11,7 +11,10 @@ use OCA\Mcp\Mcp\Tools\Discovery\ToolAccess;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Modules\Files\Tools\ReadFile;
 use OCA\Mcp\Platform\FileAccess\{ActorRoot, AttachmentFiles, CommonMessages, NodeAccess};
-use OCP\Files\{File, Folder, NotFoundException, NotPermittedException};
+use OCP\Files\File;
+use OCP\Files\Folder;
+use OCP\Files\NotFoundException;
+use OCP\Files\NotPermittedException;
 
 /** Reads regular Files nodes only after the same grant, Guests, scope, aliases and exclusion gates as files_read. */
 final class FilesAttachmentSource implements AttachmentFiles {

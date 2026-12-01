@@ -6,7 +6,7 @@
 declare(strict_types=1);
 namespace OCA\Mcp\Modules\Mail\Integration;
 
-use OCA\Mcp\Modules\Mail\Contracts\MailAttachmentCopies;
+use OCA\Mcp\Modules\Mail\MailAttachmentCopies;
 
 /** Copies bytes exactly as Mail's handleCloudAttachment does, through addFileFromString and native appdata. */
 final class MailLocalAttachmentCopies implements MailAttachmentCopies {

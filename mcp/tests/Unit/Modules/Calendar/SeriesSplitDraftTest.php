@@ -275,6 +275,19 @@ final class SeriesSplitDraftTest extends CalendarTestCase {
 		return SeriesSplitCalendars::read(SeriesSplitCalendars::weekly())->serialize();
 	}
 
+	/** @return void Warnings are computed on the new series, where the changes fall, not on the truncated old one. */
+	public function testWarningsFollowTheNewSeries(): void {
+		$this->store->addObject(1, 'simple.ics', self::ics("UID:simple\nDTSTAMP:20260301T000000Z\nDTSTART:20260316T090000Z\nDTEND:20260316T100000Z\nRRULE:FREQ=WEEKLY;COUNT=4\nSUMMARY:Simple"));
+		$this->store->addObject(1, 'dentist.ics', self::ics("UID:dentist\nDTSTAMP:20260301T000000Z\nSUMMARY:Dentista\nDTSTART:20260406T113000Z\nDTEND:20260406T123000Z"));
+		$plan = $this->approval->preview('calendar_update_event', $this->splits, ['calendar' => self::PERSONAL, 'uid' => 'simple',
+			'splitFrom' => '2026-03-30T09:00:00Z', 'start' => '2026-03-30T11:00:00Z', 'end' => '2026-03-30T12:00:00Z'], 'alice');
+		$collisions = array_column(array_filter($plan['warnings'], static fn (array $warning): bool => $warning['type'] === 'collision'), 'message');
+		self::assertCount(1, $collisions);
+		self::assertStringContainsString('Dentista', $collisions[0]);
+		self::assertSame(['exceptions' => 0, 'additionalDates' => 0, 'exceptDates' => 0], $plan['split']['migrated']);
+		$this->assertNoWrites();
+	}
+
 	/** @return void A stale ETag is refused before any projection. */
 	public function testStaleEtagIsRefused(): void {
 		$this->expectException(CalendarException::class);

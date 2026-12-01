@@ -160,6 +160,7 @@ final class ScopeBoundariesTest extends TestCase {
 			'Access/ResourceScope/ScopeWriter.php',
 			'Access/ResourceScope/ScopeWriterContract.php',
 			'Access/ResourceScope/NativeResourceEnumerator.php',
+			'Access/ResourceScope/Groups/GroupScopeNavigation.php',
 		]);
 		$this->assertSame($expected, $users);
 	}

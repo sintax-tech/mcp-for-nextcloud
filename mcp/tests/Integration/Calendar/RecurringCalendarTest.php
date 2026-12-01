@@ -50,9 +50,19 @@ final class RecurringCalendarTest extends IntegrationTestCase {
 		(new RecurringCalendarPatterns($this->scene))->testEndlessSeriesPlanIsBoundedAndHasNoWrite();
 	}
 
-	/** @return void Preserves the published 366-day public window and the production expander's refusal above 500 occurrences. */
+	/** @return void Preserves the published 366-day public window. */
 	public function testPublishedWindowAndOccurrenceLimitsAreHonest(): void {
 		(new RecurringCalendarLimits($this->scene))->testPublishedWindowAndOccurrenceLimitsAreHonest();
+	}
+
+	/** @return void Proves the 500-entry boundary by listing an imported HOURLY series through MCP. */
+	public function testImportedHourlySeriesReachesThePublicOccurrenceLimit(): void {
+		(new RecurringCalendarLimits($this->scene))->testImportedHourlySeriesReachesThePublicOccurrenceLimit();
+	}
+
+	/** @return void Proves the iteration ceiling through MCP on an imported MINUTELY series. */
+	public function testImportedMinutelySeriesReachesThePublicExpansionLimit(): void {
+		(new RecurringCalendarLimits($this->scene))->testImportedMinutelySeriesReachesThePublicExpansionLimit();
 	}
 
 	/** @return void Independently reads the inclusive last occurrence of COUNT 3500 through a bounded native CalDAV REPORT. */

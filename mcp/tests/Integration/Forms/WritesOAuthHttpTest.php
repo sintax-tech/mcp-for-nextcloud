@@ -93,6 +93,7 @@ final class WritesOAuthHttpTest extends OAuthAccountTestCase {
 			$flow->confirm('forms_delete_question', ['form_id' => $id, 'question_id' => $extra], 'forms', 'edit', $snapshot);
 			self::assertSame([$first, $choice], array_column($read()['questions'], 'id'));
 			self::assertSame(0, Server::get(\OCA\Forms\Db\QuestionMapper::class)->findById($extra)->getOrder());
+			self::assertSame($this->uid, Server::get(\OCA\Forms\Db\FormMapper::class)->findById($id)->getLockedBy(), 'The native editing lock belongs to the OAuth actor');
 			self::assertSame($privateBefore, $fixture->api($other->getUID(), 'GET', "forms/$foreign"));
 			self::assertSame($filesBefore, [$snapshot()[1], $snapshot()[2]], 'Text/choice operations create no native Files artifact');
 		} catch (\Throwable $error) {

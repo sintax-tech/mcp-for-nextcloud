@@ -17,6 +17,8 @@ use OCP\{IConfig, IGroupManager, IUser, IUserManager, Server};
 
 /** The shipped admin routes, native membership and an existing Bearer apply and undo the same group restriction. */
 final class GroupScopePanelTest extends IntegrationTestCase {
+	use \OCA\Mcp\Tests\Integration\Support\AdminWebSession;
+
 	/** @var IUser|null Disposable native member. */
 	private ?IUser $actor = null;
 	/** @var string|null Disposable group, whose GID is intentionally different from the navigation UID. */
@@ -46,6 +48,9 @@ final class GroupScopePanelTest extends IntegrationTestCase {
 	 * @return list<string> Session cookies, native app-password authorization and CSRF token.
 	 */
 	private function session(string $uid): array {
+		if ($uid === 'admin') {
+			return $this->adminSession();
+		}
 		$auth = 'Authorization: ' . LoginFactory::basic($uid)->authorization();
 		$response = Http::request('GET', Http::BASE . '/index.php/csrftoken', [$auth, 'Accept: application/json']);
 		preg_match_all('/^Set-Cookie:\s*([^=;\s]+=[^;\r\n]*)/mi', $response['headers'], $cookies);

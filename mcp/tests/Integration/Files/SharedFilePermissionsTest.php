@@ -56,7 +56,7 @@ final class SharedFilePermissionsTest extends ExclusionTestCase {
 		self::assertTrue($read->ok(), $read->describe());
 		self::assertSame($writable, $read->structured()['access']['permissions']['update']);
 		self::assertSame('original content', $read->structured()['text']);
-		$this->assertDav($path, $kind, $bits, $writable);
+		$this->assertDav($path, $bits, $writable);
 		if ($writable) {
 			$write = $client->write('files_edit', ['path' => $path, 'content' => 'updated content', 'confirm_shared' => true]);
 			self::assertTrue($write->ok(), $write->describe());
@@ -110,13 +110,13 @@ final class SharedFilePermissionsTest extends ExclusionTestCase {
 
 	/**
 	 * @param string $path Received single-file mount.
-	 * @param string $kind Native credential type.
 	 * @param int $bits Persisted share permissions.
 	 * @param bool $writable Expected DAV content-write flag.
 	 * @return void
 	 */
-	private function assertDav(string $path, string $kind, int $bits, bool $writable): void {
-		$login = $this->login(self::BOB, $kind);
+	private function assertDav(string $path, int $bits, bool $writable): void {
+		// MCP OAuth tokens belong to this connector; DAV uses the actor's native app password.
+		$login = $this->login(self::BOB, 'basic');
 		$url = Http::BASE . '/remote.php/dav/files/' . rawurlencode(self::BOB) . '/'
 			. implode('/', array_map('rawurlencode', explode('/', ltrim($path, '/'))));
 		$body = '<d:propfind xmlns:d="DAV:" xmlns:oc="http://owncloud.org/ns" xmlns:ocs="http://open-collaboration-services.org/ns"><d:prop><oc:permissions/><ocs:share-permissions/></d:prop></d:propfind>';

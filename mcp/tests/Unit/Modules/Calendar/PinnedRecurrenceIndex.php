@@ -15,7 +15,7 @@ final class PinnedRecurrenceIndex {
 	/** @param string $major Supported server pin. @return object Isolated native index reader over the development Sabre pinned to both servers. */
 	public static function reader(string $major): object {
 		$namespace = __NAMESPACE__ . '\\NativeIndex' . $major;
-		$class = $namespace . '\\Backend';
+		$class = $namespace . '\\IndexProjection';
 		if (!class_exists($class, false)) {
 			$source = self::source($major, 'apps/dav/lib/CalDAV/CalDavBackend.php');
 			preg_match_all('/^use [^;]+;/m', $source, $imports);
@@ -25,7 +25,7 @@ final class PinnedRecurrenceIndex {
 			}
 			$method = self::method($source, 'getDenormalizedData');
 			eval('namespace ' . $namespace . ';' . implode("\n", $imports[0])
-				. 'final class Backend { public const MAX_DATE = "2038-01-01"; public const CLASSIFICATION_PUBLIC = 0;'
+				. 'final class IndexProjection { public const MAX_DATE = "2038-01-01"; public const CLASSIFICATION_PUBLIC = 0;'
 				. 'public const CLASSIFICATION_PRIVATE = 1; public const CLASSIFICATION_CONFIDENTIAL = 2; public ' . $method . '}');
 		}
 		return new $class();

@@ -60,9 +60,9 @@ final class ToolReply {
 		return is_array($data) ? $data : [];
 	}
 
-	/** @return string everything a client reads of the answer: the HTTP status and the whole result (content, structuredContent, _meta, isError) */
+	/** @return string HTTP status and the entire JSON-RPC envelope, excluding only its caller-chosen request id. Error and result envelopes remain distinct. */
 	public function fingerprint(): string {
-		return $this->status . ' ' . json_encode($this->result(), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+		return $this->status . ' ' . json_encode(array_diff_key($this->body, ['id' => true]), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
 	}
 
 	/** @return string a short account for assertion messages */

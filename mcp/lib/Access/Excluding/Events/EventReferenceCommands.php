@@ -13,6 +13,8 @@ use OCP\AppFramework\Utility\ITimeFactory;
 
 /** Intentional occurrence admissions: issue/revoke privately, then atomically consume once with the administrative rule. */
 final class EventReferenceCommands {
+	/** Per-owner live admissions, well below the shared 2000-record envelope. */
+	public const MAX_LIVE_PER_OWNER = 50;
 	/** @param EventRuleTransaction $transaction Shared policy participant. @param EventRuleDocument $document Complete closed registry.
 	 * @param ITimeFactory $time Issuance/expiration clock, using the existing receipt TTL.
 	 */
@@ -29,6 +31,13 @@ final class EventReferenceCommands {
 		$result = $this->transaction->commit($expected, $actor, static fn () => $admission->admit($actor, $selection),
 			function (?string $raw, string $commandId, EventRuleIdentity $identity) use ($actor, &$issued): EventRuleChange {
 				$value = $this->document->decode($raw);
+				$count = 0;
+				foreach ($value['admissionRefs'] as $ref) {
+					if ($ref->owner !== $actor) continue;
+					++$count;
+					if ($ref->createdAt <= $this->time->getTime() && $ref->identity->key() === $identity->key()) { $issued = $ref; return new EventRuleChange(EventRulePayload::REF_ISSUE, $raw); }
+				}
+				if ($count >= self::MAX_LIVE_PER_OWNER) throw new InvalidArgumentException('Event reference unavailable');
 				$issued = new EventAdmissionReference('event-admission:' . $commandId, $actor, $identity, $this->time->getTime());
 				$value['admissionRefs'][] = $issued;
 				return new EventRuleChange(EventRulePayload::REF_ISSUE, $this->document->encode($value['rules'], $value['admissionRefs']));

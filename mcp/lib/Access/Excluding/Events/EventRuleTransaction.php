@@ -8,6 +8,8 @@ declare(strict_types=1);
 namespace OCA\Mcp\Access\Excluding\Events;
 
 use Closure;
+use OCP\AppFramework\Utility\ITimeFactory;
+use OCA\Mcp\Access\Policy\Receipts\ReceiptRestorer;
 use InvalidArgumentException;
 use OCA\Mcp\Access\Policy\{PolicyConflict, PolicyOutbox, PolicyUnavailable, ScopeInactive};
 use OCA\Mcp\Access\Policy\Transactions\{PolicyExecution, PolicyExecutionContract};
@@ -19,13 +21,14 @@ final class EventRuleTransaction {
 	/** @param PolicyExecutionContract $execution Existing shared PolicyWriter execution facade.
 	 * @param EventRuleConfig $config Official app config using that engine's connection.
 	 * @param EventRuleActivation $activation Closed until every enforcement consumer is ready.
+	 * @param ITimeFactory|null $time Mandatory active-participant clock; null is admitted only for a closed discovery fixture.
 	 */
 	public function __construct(private PolicyExecutionContract $execution, private EventRuleConfig $config,
-		private EventRuleActivation $activation = new EventRuleActivation()) {}
+		private EventRuleActivation $activation = new EventRuleActivation(), private ?ITimeFactory $time = null) {}
 
 	/** @param string $expected Canonical revision. @param string $actor Authenticated actor supplied by the owning adapter.
 	 * @param Closure(array,string):mixed $prepare Native admission outside the mutex; no persistence.
-	 * @param Closure(?string,string,mixed):EventRuleChange $mutate Local complete mutation using the stable command ID.
+	 * @param Closure(?string,string,mixed,?string):EventRuleChange $mutate Local complete mutation using the stable command ID.
 	 * @param string|null $undoOf Original validated receipt, only for exact undo actions.
 	 * @return array{revision:string,changed:bool,receiptId:?string} Opaque commit metadata without private snapshots.
 	 * @throws ScopeInactive|PolicyConflict|PolicyUnavailable|EventRuleLimit For a closed barrier, CAS, storage or capacity refusal.
@@ -40,15 +43,21 @@ final class EventRuleTransaction {
 				function ($prepared, array $current, string $commandId, PolicyOutbox $outbox) use ($actor, $mutate, $undoOf, &$receiptId): bool {
 					$receiptId = null;
 					$before = $this->config->read();
-					$change = $mutate($before, $commandId, $prepared);
+					$now = $this->time?->getTime() ?? throw new PolicyUnavailable('Event policy clock unavailable');
+					$document = new EventRuleDocument(EventRuleRegistry::calendar());
+					$value = $document->decode($before);
+					$live = array_values(array_filter($value['admissionRefs'], static fn ($ref): bool => $ref->createdAt + ReceiptRestorer::RECEIPT_TTL > $now));
+					$prunedAt = count($live) !== count($value['admissionRefs']) ? $now : null;
+					$currentRaw = $prunedAt === null ? $before : $document->encode($value['rules'], $live);
+					$change = $mutate($currentRaw, $commandId, $prepared, $before);
 					if (!$change instanceof EventRuleChange) { throw new InvalidArgumentException(); }
-					if ($change->raw === $before) { return false; }
+					if ($change->raw === $currentRaw) { return false; }
 					$revision = PolicyExecution::next($current['revision']);
 					$update = in_array($change->action, EventRulePayload::UPDATES, true);
 					if ($update && $undoOf !== null) { throw new InvalidArgumentException(); }
-					$changes = [EventRulePayload::change($before, $change->raw)];
+					$changes = [EventRulePayload::auditChange($before, $change->raw, $now)];
 					if ($update) {
-						$receipt = EventRulePayload::receipt($actor, $change->action, $current['revision'], $revision, $before, $change->raw);
+						$receipt = EventRulePayload::receipt($actor, $change->action, $current['revision'], $revision, $before, $change->raw, $prunedAt);
 						$receiptId = $outbox->add(PolicyEventsMapper::KIND_RECEIPT, $receipt);
 					}
 					$audit = EventRulePayload::audit($actor, $change->action, $current['revision'], $revision, $receiptId, $undoOf, $update ? [] : $changes);

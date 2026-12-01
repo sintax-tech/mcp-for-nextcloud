@@ -15,6 +15,8 @@ use OCP\AppFramework\Utility\ITimeFactory;
 
 /** Rule-list mutations only; native selection is admitted before locking and references retain their independent lifecycle. */
 final class EventRuleCommands {
+	/** Personal rules across series and occurrence families, bounded independently for each actor. */
+	public const MAX_PERSONAL_PER_ACTOR = 100;
 	/** @param EventRuleTransaction $transaction Existing policy participant. @param EventRuleDocument $document Complete closed registry.
 	 * @param ITimeFactory $time Rule creation clock, never event time.
 	 */
@@ -66,10 +68,10 @@ final class EventRuleCommands {
 	 */
 	public function restoreChange(string $expected, string $actor, string $receiptId, string $action, array $change): array {
 		if (!PolicyEventsMapper::validId($receiptId) || ($change['key'] ?? null) !== EventRuleConfig::KEY) { throw new InvalidArgumentException('Event rule unavailable'); }
-		EventRulePayload::receipt($actor, $action, '0', '1', $change['before'], $change['after']);
+		EventRulePayload::receipt($actor, $action, '0', '1', $change['before'], $change['after'], $change['prunedAt'] ?? null);
 		$undo = $action === EventRulePayload::PERSONAL_UPDATE ? EventRulePayload::PERSONAL_UNDO : EventRulePayload::ADMIN_UNDO;
-		return $this->transaction->commit($expected, $actor, static fn () => null, function (?string $raw) use ($change, $undo): EventRuleChange {
-			if ($raw !== $change['after']) { throw new PolicyConflict(); }
+		return $this->transaction->commit($expected, $actor, static fn () => null, function (?string $raw, string $commandId, mixed $prepared, ?string $original) use ($change, $undo): EventRuleChange {
+			if ($original !== $change['after']) { throw new PolicyConflict(); }
 			$before = $this->document->decode($change['before']);
 			$current = $this->document->decode($raw);
 			$restored = $change['before'] === null && $before['rules'] === [] && $current['admissionRefs'] === []
@@ -87,6 +89,11 @@ final class EventRuleCommands {
 		return $this->transaction->commit($expected, $actor, $prepare, function (?string $raw, string $commandId) use ($identity, $action, $pointer): EventRuleChange {
 			$value = $this->document->decode($raw);
 			foreach ($value['rules'] as $rule) { if ($rule->identity->key() === $identity->key()) { return new EventRuleChange($action, $raw); } }
+			$base = $identity->baseIdentity();
+			if ($base->kind === EventExclusionIdentity::PERSONAL) {
+				$count = count(array_filter($value['rules'], static fn ($rule): bool => $rule->identity->baseIdentity()->kind === EventExclusionIdentity::PERSONAL && $rule->identity->baseIdentity()->subjectId === $base->subjectId));
+				if ($count >= self::MAX_PERSONAL_PER_ACTOR) throw new InvalidArgumentException('Event rule unavailable');
+			}
 			$value['rules'][] = new EventExclusionRule($commandId, $identity, $this->time->getTime(), $pointer);
 			return new EventRuleChange($action, $this->document->encode($value['rules'], $value['admissionRefs']));
 		});

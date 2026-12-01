@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Access\Excluding\Events;
 
 use InvalidArgumentException;
+use OCA\Mcp\Access\Policy\Receipts\ReceiptRestorer;
 
 /** Validate one policy inverse without crossing private layers or resurrecting consumed admission references. */
 final class EventRuleDelta {
@@ -16,16 +17,18 @@ final class EventRuleDelta {
 
 	/** @param string $action Exact Calendar policy action. @param string $actor Internal owning actor.
 	 * @param string|null $before Complete previous snapshot. @param string|null $after Complete next snapshot.
+	 * @param int|null $prunedAt Recorded mutex clock; only additional references already expired at this time may disappear.
 	 * @return void @throws InvalidArgumentException For a no-op, foreign-layer change or incompatible reference mutation.
 	 * @throws \OCA\Mcp\Access\Policy\PolicyUnavailable For any invalid complete document.
 	 */
-	public static function validate(string $action, string $actor, ?string $before, ?string $after): void {
+	public static function validate(string $action, string $actor, ?string $before, ?string $after, ?int $prunedAt = null): void {
 		if ($before === $after) { throw new InvalidArgumentException(); }
 		$document = new EventRuleDocument(EventRuleRegistry::calendar());
 		$a = $document->decode($before);
 		$b = $document->decode($after);
 		$rules = self::changes($a['rules'], $b['rules'], false);
 		$refs = self::changes($a['admissionRefs'], $b['admissionRefs'], true);
+		$refs['removed'] = array_values(array_filter($refs['removed'], static fn ($ref): bool => $prunedAt === null || $ref->createdAt + ReceiptRestorer::RECEIPT_TTL > $prunedAt));
 		$ruleCount = count($rules['added']) + count($rules['removed']);
 		$refCount = count($refs['added']) + count($refs['removed']);
 		if (in_array($action, [EventRulePayload::REF_ISSUE, EventRulePayload::REF_REVOKE, EventRulePayload::REF_CONSUME], true)) {

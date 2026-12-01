@@ -47,7 +47,7 @@ final class EventRuleFixture {
 		$time = $mock(ITimeFactory::class);
 		$time->method('getTime')->willReturnCallback(fn () => $this->policy->now);
 		$this->document = new EventRuleDocument(EventRuleRegistry::calendar());
-		$this->transaction = new EventRuleTransaction($this->policy->writer(), new EventRuleConfig($this->config, $this->document), new EventRuleActivation($active));
+		$this->transaction = new EventRuleTransaction($this->policy->writer(), new EventRuleConfig($this->config, $this->document), new EventRuleActivation($active), $time);
 		$this->commands = new EventRuleCommands($this->transaction, $this->document, $time);
 		$this->references = new EventReferenceCommands($this->transaction, $this->document, $time);
 		$this->undo = new EventRuleUndo($this->policy->events, $time, $this->commands);

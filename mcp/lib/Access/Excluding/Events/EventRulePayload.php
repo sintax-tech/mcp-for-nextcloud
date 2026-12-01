@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Access\Excluding\Events;
 
 use InvalidArgumentException;
+use OCA\Mcp\Access\Policy\Receipts\ReceiptRestorer;
 use OCA\Mcp\Db\{IdentityKey, PolicyEventsMapper};
 use OCA\Mcp\Platform\Numbers\DecimalCounter;
 use Throwable;
@@ -32,12 +33,13 @@ final class EventRulePayload {
 	/** @param string $actor Internal session owner. @param string $action Exact personal/admin update action.
 	 * @param string $from Prior policy revision. @param string $revision Exactly next revision.
 	 * @param string|null $before Complete previous raw envelope. @param string|null $after Complete next envelope.
+	 * @param int|null $prunedAt Clock proving any additional expiration removals.
 	 * @return array<string,mixed> Internal actor-bound receipt; never serialize snapshots into a public response.
 	 * @throws UnexpectedValueException For any invalid header, layer, inverse or complete snapshot.
 	 */
-	public static function receipt(string $actor, string $action, string $from, string $revision, ?string $before, ?string $after): array {
+	public static function receipt(string $actor, string $action, string $from, string $revision, ?string $before, ?string $after, ?int $prunedAt = null): array {
 		return self::validate(PolicyEventsMapper::KIND_RECEIPT, ['v' => 1, 'actor' => $actor, 'action' => $action,
-			'fromRevision' => $from, 'revision' => $revision, 'changes' => [self::change($before, $after)]]);
+			'fromRevision' => $from, 'revision' => $revision, 'changes' => [self::change($before, $after, $prunedAt)]]);
 	}
 
 	/** @param string $actor Internal session actor. @param string $action Exact Calendar update/undo/reference action.
@@ -53,10 +55,26 @@ final class EventRulePayload {
 	}
 
 	/** @param string|null $before Exact previous value. @param string|null $after Exact next value.
-	 * @return array{key:string,before:?string,after:?string} Only the Calendar exclusion key, no fake user subject.
+	 * @param int|null $prunedAt Optional recorded expiration clock, never an approval token.
+	 * @return array{key:string,before:?string,after:?string,prunedAt?:int} Only the Calendar exclusion key, no fake user subject.
 	 */
-	public static function change(?string $before, ?string $after): array {
-		return ['key' => EventRuleConfig::KEY, 'before' => $before, 'after' => $after];
+	public static function change(?string $before, ?string $after, ?int $prunedAt = null): array {
+		return ['key' => EventRuleConfig::KEY, 'before' => $before, 'after' => $after] + ($prunedAt === null ? [] : ['prunedAt' => $prunedAt]);
+	}
+
+	/** @param string|null $before Complete old envelope. @param string|null $after Complete next envelope. @param int $now Mutex clock.
+	 * @return array Compact exact mutation only; expiration housekeeping is not a public receipt or a repeated global snapshot.
+	 */
+	public static function auditChange(?string $before, ?string $after, int $now): array {
+		$doc = new EventRuleDocument(EventRuleRegistry::calendar());
+		$a = $doc->decode($before); $b = $doc->decode($after);
+		$a['admissionRefs'] = array_values(array_filter($a['admissionRefs'], static fn ($ref): bool => $ref->createdAt + ReceiptRestorer::RECEIPT_TTL > $now));
+		foreach (['rules', 'admissionRefs'] as $family) {
+			$left = $a[$family]; $right = $b[$family];
+			$a[$family] = array_values(array_filter($left, static fn ($row): bool => !in_array($row, $right)));
+			$b[$family] = array_values(array_filter($right, static fn ($row): bool => !in_array($row, $left)));
+		}
+		return self::change($doc->encode($a['rules'], $a['admissionRefs']), $doc->encode($b['rules'], $b['admissionRefs']));
 	}
 
 	/** @param string $kind Receipt or audit only. @param array $payload Complete stored/untrusted event.
@@ -91,10 +109,11 @@ final class EventRulePayload {
 			} else { throw new InvalidArgumentException(); }
 			foreach ($payload['changes'] as $change) {
 				if (!is_array($change)) { throw new InvalidArgumentException(); }
-				self::fields($change, ['key', 'before', 'after']);
+				self::fields($change, isset($change['prunedAt']) ? ['key', 'before', 'after', 'prunedAt'] : ['key', 'before', 'after']);
+				if (isset($change['prunedAt']) && (!is_int($change['prunedAt']) || $change['prunedAt'] < 0)) throw new InvalidArgumentException();
 				if ($change['key'] !== EventRuleConfig::KEY || ($change['before'] !== null && !is_string($change['before']))
 					|| ($change['after'] !== null && !is_string($change['after']))) { throw new InvalidArgumentException(); }
-				EventRuleDelta::validate($payload['action'], $payload['actor'], $change['before'], $change['after']);
+				EventRuleDelta::validate($payload['action'], $payload['actor'], $change['before'], $change['after'], $change['prunedAt'] ?? null);
 			}
 		} catch (Throwable) { throw new UnexpectedValueException('Invalid event exclusion payload'); }
 		return $payload;

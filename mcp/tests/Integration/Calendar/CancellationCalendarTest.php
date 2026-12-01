@@ -125,7 +125,8 @@ final class CancellationCalendarTest extends IntegrationTestCase {
 		$result = $scene->client->write('calendar_cancel_occurrence', $args);
 		self::assertTrue($result->ok(), $result->describe());
 		self::assertSame('applied', $result->json()['cancellationReceipt']['status']);
-		$messages = array_map(static fn (string $ics) => Reader::read($ics), array_values(array_diff_key($scene->objects($home . 'inbox/', $dav), $inbox)));
+		$received = array_diff_key($scene->objects($home . 'inbox/', $dav), $inbox);
+		$messages = array_map(static fn (string $ics) => Reader::read($ics), array_values($received));
 		if (!$notify) {
 			self::assertSame([], $messages); self::assertSame($copies, $scene->objects($home . 'personal/', $dav)); return;
 		}
@@ -138,6 +139,10 @@ final class CancellationCalendarTest extends IntegrationTestCase {
 		$afterCopies = array_values(array_filter($scene->objects($home . 'personal/', $dav), static fn (string $ics): bool => (string)Reader::read($ics)->VEVENT->UID === $uid));
 		self::assertCount(1, $afterCopies);
 		$guestCalendar = Reader::read($afterCopies[0]);
+		file_put_contents('/tmp/mcp-it-observations.txt', '[rc5-cancellation-copies] ' . json_encode([
+			'existing' => $existing, 'uid' => $uid, 'recurrenceId' => $id, 'inbox' => $received,
+			'ownerAfter' => $scene->get($uid)['body'], 'guestAfter' => $afterCopies[0],
+		], JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . "\n", FILE_APPEND | LOCK_EX);
 		$cancelled = array_values(array_filter($guestCalendar->select('VEVENT'), static fn ($event): bool => isset($event->{'RECURRENCE-ID'}) && (string)$event->STATUS === 'CANCELLED'));
 		self::assertCount($existing ? 1 : 0, $cancelled);
 		$methods = array_map(static fn ($message): string => (string)$message->METHOD, $messages); sort($methods);

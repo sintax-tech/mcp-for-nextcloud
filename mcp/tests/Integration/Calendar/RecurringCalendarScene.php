@@ -173,6 +173,11 @@ final class RecurringCalendarScene {
 			. '<c:text-match collation="i;octet">' . htmlspecialchars($uid, ENT_XML1) . '</c:text-match>'
 			. '</c:prop-filter></c:comp-filter></c:comp-filter></c:filter></c:calendar-query>', ['Depth: 1', 'Content-Type: application/xml'], $credential);
 		Assert::assertSame(207, $reply['status']);
+		if ($collection !== null) {
+			file_put_contents('/tmp/mcp-it-observations.txt', '[calendar-independent-report] ' . json_encode([
+				'uid' => $uid, 'collection' => $collection, 'body' => $reply['body'],
+			], JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . "\n", FILE_APPEND | LOCK_EX);
+		}
 		$data = self::xml($reply['body'])->query('//c:calendar-data');
 		Assert::assertCount(1, $data);
 		$calendar = Reader::read($data->item(0)->textContent);

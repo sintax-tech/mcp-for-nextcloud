@@ -27,7 +27,7 @@ final class ItemProtectionSnapshotReaderTest extends TestCase {
 			$provider->expects(self::once())->method('snapshot')->willReturnCallback(static function (string $actor, array $targets, array $contexts) use (&$locked, $family, $index): array {
 				self::assertTrue($locked); self::assertSame('alice', $actor); self::assertSame([], $contexts);
 				self::assertCount($family === 'card' ? 1 : 0, $targets);
-				return ['revision' => '7', 'entries' => [['id' => 'rule-' . $index, 'type' => $family, 'rules' => 1, 'createdAt' => $index]],
+				return ['revision' => '7', 'entries' => [['id' => 'rule-' . $index, 'type' => ['card' => 'deck.card', 'event' => 'admin.uid', 'occurrence' => 'occurrence.admin.uid'][$family], 'rules' => 1, 'createdAt' => $index]],
 					'marks' => [], 'status' => $family === 'card' ? ['deck.card:7' => ['markedByYou' => false, 'protectedByAdministrator' => false]] : []];
 			}); $providers[] = $provider;
 		}
@@ -46,7 +46,7 @@ final class ItemProtectionSnapshotReaderTest extends TestCase {
 				if ($case === 'missing' && $family === 'occurrence') { continue; }
 				$provider = $this->createMock(ItemProtectionReadProvider::class); $provider->method('family')->willReturn($family);
 				$value = ['revision' => $case === 'revision' && $family === 'event' ? '8' : '7', 'entries' => [], 'marks' => [], 'status' => []];
-				if ($case === 'private' && $family === 'event') { $value['entries'][] = ['id' => 'opaque', 'type' => 'event', 'rules' => 1, 'createdAt' => 1, 'owner' => 'private']; }
+				if ($case === 'private' && $family === 'event') { $value['entries'][] = ['id' => 'opaque', 'type' => 'admin.uid', 'rules' => 1, 'createdAt' => 1, 'owner' => 'private']; }
 				$provider->method('snapshot')->willReturn($value); $providers[] = $provider;
 			}
 			try {
@@ -56,4 +56,38 @@ final class ItemProtectionSnapshotReaderTest extends TestCase {
 			} catch (PolicyUnavailable) { self::assertTrue(true); }
 		}
 	}
+	/** @return void A family cannot publish another family's admin type or a malformed personal mark. */
+	public function testWrongFamilyAndIncompleteMarksFailTheWholeSnapshot(): void {
+		foreach (['family', 'mark'] as $case) {
+			$execution = $this->createMock(PolicyExecutionContract::class);
+			$execution->method('underMutex')->willReturnCallback(static fn ($read) => $read());
+			$providers = [];
+			foreach (['card', 'event', 'occurrence'] as $family) {
+				$provider = $this->createMock(ItemProtectionReadProvider::class);
+				$provider->method('family')->willReturn($family);
+				$view = ['revision' => '7', 'entries' => [], 'marks' => [], 'status' => []];
+				if ($family === 'card' && $case === 'family') $view['entries'][] = ['id' => 'opaque', 'type' => 'admin.uid', 'rules' => 1, 'createdAt' => 1];
+				if ($family === 'event' && $case === 'mark') $view['marks'][] = ['id' => 'opaque', 'kind' => 'event', 'createdAt' => 1];
+				$provider->method('snapshot')->willReturn($view); $providers[] = $provider;
+			}
+			try { (new ItemProtectionSnapshotReader($execution, $providers))->read('alice'); self::fail('Invalid projection escaped'); }
+			catch (PolicyUnavailable) { self::assertTrue(true); }
+		}
+	}
+
+	/** @return void Equal creation times are ordered globally by opaque ID, independent of provider iteration. */
+	public function testGlobalTieOrderingIsStableAcrossFamilies(): void {
+		$execution = $this->createMock(PolicyExecutionContract::class);
+		$execution->method('underMutex')->willReturnCallback(static fn ($read) => $read());
+		$providers = [];
+		foreach (['card' => ['z', 'deck.card'], 'event' => ['a', 'admin.uid'], 'occurrence' => ['m', 'occurrence.admin.uid']] as $family => [$id, $type]) {
+			$provider = $this->createMock(ItemProtectionReadProvider::class);
+			$provider->method('family')->willReturn($family);
+			$provider->method('snapshot')->willReturn(['revision' => '7', 'entries' => [['id' => $id, 'type' => $type, 'rules' => 1, 'createdAt' => 1]], 'marks' => [], 'status' => []]);
+			$providers[] = $provider;
+		}
+		$view = (new ItemProtectionSnapshotReader($execution, $providers))->read('alice');
+		self::assertSame(['a', 'm', 'z'], array_column($view['entries'], 'id'));
+	}
+
 }

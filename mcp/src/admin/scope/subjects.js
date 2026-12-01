@@ -20,11 +20,11 @@
 		const openUser = context.openUser
 		const save = context.saveModule
 		context.scopePath = (module, suffix = '') => context.groupId === null ? userPath(module, suffix)
-			: '/api/group-scope/' + encodeURIComponent(context.groupId) + '/' + module + suffix
+			: '/api/group-scope/' + module + suffix
 		context.api = (method, path, query, body) => {
 			if (path.startsWith('/api/group-scope/')) {
-				if (method === 'GET') query = { ...query, memberUid: context.uid }
-				else body = { ...body, memberUid: context.uid }
+				if (method === 'GET') query = { ...query, groupId: context.groupId, memberUid: context.uid }
+				else body = { ...body, groupId: context.groupId, memberUid: context.uid }
 			}
 			return request(method, path, query, body)
 		}

@@ -23,7 +23,7 @@
 			rows = null
 			failed = false
 			try {
-				const data = await context.api('GET', '/api/group-scope/' + encodeURIComponent(gid))
+				const data = await context.api('GET', '/api/group-scope?' + new URLSearchParams({ groupId: gid }))
 				if (mine !== sequence || context.current?.groupId !== gid) return
 				if (data.subjectType !== 'group' || data.groupId !== gid || typeof data.revision !== 'string') throw new TypeError('Invalid group scope summary')
 				rows = data.rows
@@ -70,7 +70,7 @@
 					if (target === '') { open(gid, 'files'); return }
 					try {
 						// The saved read uses the same member admission; the inspector then resolves GS-1's actual policy.
-						await context.api('GET', '/api/group-scope/' + encodeURIComponent(gid) + '/files?' + new URLSearchParams({ memberUid: target }))
+						await context.api('GET', '/api/group-scope/files?' + new URLSearchParams({ groupId: gid, memberUid: target }))
 						if (mine === sequence && target === member && context.current?.groupId === gid) admin.inspector?.open(target, inspect)
 					} catch (error) { context.say(t('mcp', 'The member context could not be validated. Nothing was changed.'), true) }
 				} })

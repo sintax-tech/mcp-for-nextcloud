@@ -67,7 +67,8 @@ final class GroupResourceScopeMapper {
 		$groups = $scopes = [];
 		foreach ($rows as $row) {
 			try {
-				$gid = $row['group_id']; $module = $row['module'];
+				$gid = $row['group_id'];
+				$module = $row['module'];
 				if (!is_string($gid) || !is_string($module) || IdentityKey::group($gid) !== $row['group_key']) {
 					throw new \UnexpectedValueException('Invalid saved group identity');
 				}

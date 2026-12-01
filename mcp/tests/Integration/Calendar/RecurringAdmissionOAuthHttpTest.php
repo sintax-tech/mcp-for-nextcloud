@@ -50,7 +50,7 @@ final class RecurringAdmissionOAuthHttpTest extends OAuthAccountTestCase {
 			$text = $flow->confirm('calendar_update_event', $identity + ['summary' => 'Q3 text remains available', 'etag' => $made['etag']], 'calendar', 'edit', $snapshot)->json();
 			$stored = $scene->get($made['uid']);
 			self::assertSame('Q3 text remains available', (string)RecurringCalendarScene::master($stored['calendar'])->SUMMARY);
-			foreach (['RRULE', 'EXDATE', 'RDATE'] as $property) {
+			foreach (['RRULE', 'EXDATE', 'RDATE', 'DTSTART', 'DTEND'] as $property) {
 				$beforeValues = array_map(static fn ($value): string => $value->serialize(), RecurringCalendarScene::master($before['calendar'])->select($property));
 				$afterValues = array_map(static fn ($value): string => $value->serialize(), RecurringCalendarScene::master($stored['calendar'])->select($property));
 				self::assertSame($beforeValues, $afterValues, 'A text-only edit preserves the native ' . $property . ', including absence');

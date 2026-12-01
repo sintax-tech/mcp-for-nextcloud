@@ -27,8 +27,8 @@ final class JoinFileConversationTest extends TestCase {
 	/** Talk's checks, in order, before anything changes. */
 	private const CHECKS = ['accessibleNode:42:alice', 'getRoomByObject:file:42', 'getParticipant:abcd1234:alice'];
 
-	/** The join, its session leave and the read back of the confirmed call. */
-	private const EFFECT = ['joinRoom:abcd1234:alice:no-password:not-passed', 'leaveRoomAsSession:abcd1234', 'getParticipant:abcd1234:alice'];
+	/** The join, its session leave and the read back of the confirmed call, from the database and not Talk's cache. */
+	private const EFFECT = ['joinRoom:abcd1234:alice:no-password:not-passed', 'leaveRoomAsSession:abcd1234', 'currentParticipant:abcd1234:alice'];
 
 	/** @var FileRoomJoinWorld alice's tree and Talk, with every native call recorded */
 	private FileRoomJoinWorld $world;
@@ -158,7 +158,7 @@ final class JoinFileConversationTest extends TestCase {
 		$this->assertCount(1, $this->world->warnings);
 	}
 
-	/** @return void a read back that fails leaves the join unverified, without the token */
+	/** @return void a current read back that fails leaves the join unverified, without the token, whatever Talk's cache holds */
 	public function testAFailedReadBackIsUnverified(): void {
 		$this->world->readbackFails = true;
 
@@ -166,6 +166,21 @@ final class JoinFileConversationTest extends TestCase {
 
 		$this->assertSame('unverified', self::content($answer)['status']);
 		$this->assertStringNotContainsString('abcd1234', json_encode($answer, JSON_THROW_ON_ERROR));
+		$this->assertSame([...self::CHECKS, ...self::EFFECT], $this->world->talkCalls());
+	}
+
+	/**
+	 * @return void a participant Talk's actor cache still holds but the database no longer has is not taken for a join:
+	 *     the read back asks the database, so the answer is unverified, without the token
+	 */
+	public function testACachedParticipantGoneFromTheDatabaseIsUnverified(): void {
+		$this->world->removedAfterJoin = true;
+
+		$answer = $this->join();
+
+		$this->assertSame('unverified', self::content($answer)['status']);
+		$this->assertStringNotContainsString('abcd1234', json_encode($answer, JSON_THROW_ON_ERROR));
+		$this->assertSame([...self::CHECKS, ...self::EFFECT], $this->world->talkCalls());
 	}
 
 	/** @return void without files.read, Guests or the alias, the answer is the not-found one, before Talk */

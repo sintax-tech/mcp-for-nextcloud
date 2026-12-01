@@ -51,8 +51,14 @@ final class FileRoomJoinWorld {
 	/** Failure leaveRoomAsSession() raises, if any. */
 	public ?Throwable $leaveFailure = null;
 
-	/** Whether the read back of alice's participation fails. */
+	/** Whether the read back of alice's current participation fails. */
 	public bool $readbackFails = false;
+
+	/**
+	 * Whether alice was removed from the room after the join, while getParticipant() still answers the participant its
+	 * actor cache kept (Talk 24.0.6/25.0.6 ParticipantService::getParticipant() with a false session id).
+	 */
+	public bool $removedAfterJoin = false;
 
 	/** @var list<string> warnings the module logged */
 	public array $warnings = [];
@@ -123,6 +129,10 @@ final class FileRoomJoinWorld {
 				return $this->world->participation($room->getToken(), $userId);
 			}
 
+			public function getParticipantWithActiveSession(object $room, string $userId): object {
+				return $this->world->current($room->getToken(), $userId);
+			}
+
 			public function joinRoom(object $roomService, object $room, IUser $user, string $password, bool $passedPasswordProtection = false): object {
 				return $this->world->join($room->getToken(), $user->getUID(), $password, $passedPasswordProtection);
 			}
@@ -160,10 +170,21 @@ final class FileRoomJoinWorld {
 	 */
 	public function participation(string $token, string $userId): object {
 		$this->files->calls[] = "getParticipant:$token:$userId";
-		if ($this->participant && $this->readbackFails) {
+		return $this->participant ? new \stdClass() : throw new \OCA\Talk\Exceptions\ParticipantNotFoundException();
+	}
+
+	/**
+	 * @param string $token room
+	 * @param string $userId account
+	 * @return object alice's participant as the database holds it now, never from a cache
+	 * @throws Throwable ParticipantNotFoundException when she is not in the room now, or a failing read
+	 */
+	public function current(string $token, string $userId): object {
+		$this->files->calls[] = "currentParticipant:$token:$userId";
+		if ($this->readbackFails) {
 			throw new \RuntimeException('read back failed');
 		}
-		return $this->participant ? new \stdClass() : throw new \OCA\Talk\Exceptions\ParticipantNotFoundException();
+		return $this->participant && !$this->removedAfterJoin ? new \stdClass() : throw new \OCA\Talk\Exceptions\ParticipantNotFoundException();
 	}
 
 	/**

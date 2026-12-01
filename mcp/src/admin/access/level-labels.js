@@ -27,6 +27,7 @@
 			send: t('mcp', 'Messages, attachments, flags, moving, drafts and sending'),
 			save: t('mcp', 'Messages, attachments, mailbox changes and saving attachments to Files'),
 			reply: t('mcp', 'Messages, attachments, mailbox changes, saving attachments and replying'),
+			attach_files: t('mcp', 'All Mail operations and attaching Files to drafts'),
 			custom: t('mcp', 'Custom'),
 			unknown: t('mcp', 'Unknown'),
 		}

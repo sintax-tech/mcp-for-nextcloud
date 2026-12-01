@@ -65,6 +65,7 @@
 				draft: t('mcp', 'draft'),
 				send: t('mcp', 'send'),
 				save: t('mcp', 'save attachment'),
+				attach_files: t('mcp', 'attach Files to draft'),
 			}
 		}
 

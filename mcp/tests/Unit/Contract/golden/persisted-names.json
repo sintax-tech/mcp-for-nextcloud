@@ -58,6 +58,7 @@
             "OCA\\Mcp\\Access\\Excluding\\CalendarCollections",
             "OCA\\Mcp\\Access\\ResourceScope\\NativeCalendars",
             "OCA\\Mcp\\Modules\\Calendar\\Selftest\\CalendarSelftestReader",
+            "OCA\\Mcp\\Access\\Excluding\\Events\\EventRuleDocument",
             "OCA\\Mcp\\Access\\Excluding\\Events\\PersonalEventSource",
             "OCA\\Mcp\\Modules\\Calendar\\Writing\\CalendarDav",
             "OCA\\Mcp\\Modules\\Calendar\\Locating\\SubscriptionStore",

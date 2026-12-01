@@ -39,10 +39,13 @@ final class GroupScopeSource {
 					$found[] = $backend->getBackendName();
 				}
 			}
-			if (count($found) > 1 || ($found !== [] && !in_array($found[0], ['Database', 'LDAP'], true))) {
+			if (count($found) > 1) {
 				throw new \UnexpectedValueException('Unreliable group source');
 			}
 		} catch (\Throwable $e) { throw new PolicyUnavailable('Cannot read group scope source', previous: $e); }
+		if ($found !== [] && !in_array($found[0], ['Database', 'LDAP'], true)) {
+			throw new UnsupportedGroupSource('Unsupported group restriction source');
+		}
 		if ($found === [] && !$allowMissing) { throw new \InvalidArgumentException('Unknown group'); }
 	}
 }

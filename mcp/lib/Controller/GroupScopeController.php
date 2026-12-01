@@ -9,7 +9,7 @@ namespace OCA\Mcp\Controller;
 
 use InvalidArgumentException;
 use OCA\Mcp\Access\Policy\{MissingRevision, PolicyConflict, PolicyUnavailable, PolicyWriter, ScopeInactive, ScopeItemsInaccessible};
-use OCA\Mcp\Access\ResourceScope\Groups\{GroupScope, GroupScopeActivation, GroupScopeNavigation, GroupScopeSource};
+use OCA\Mcp\Access\ResourceScope\Groups\{GroupScope, GroupScopeActivation, GroupScopeNavigation, GroupScopeSource, UnsupportedGroupSource};
 use OCA\Mcp\Access\ResourceScope\Identity\ScopeFamilies;
 use OCA\Mcp\Db\{GroupResourceScopeMapper, PolicyStateMapper};
 use OCA\Mcp\Platform\Numbers\DecimalCounter;
@@ -25,8 +25,10 @@ use Throwable;
  * separate identities. Preview has no effects; confirmation repeats admission and uses the existing writer CAS
  * and actor-owned receipt. Undo uses the existing /api/grants/undo route, never a second command engine.
  */
-class GroupScopeController extends Controller {
+final class GroupScopeController extends Controller {
 	/**
+	 * @param string $appName Registered app identity.
+	 * @param IRequest $request Native admin request.
 	 * @param GroupResourceScopeMapper $scopes Separate group store, never a fabricated user scope.
 	 * @param GroupScopeNavigation $navigation Existing collection metadata in a validated member's context.
 	 * @param GroupScopeSource $source Restriction admission independent of grant trust.
@@ -44,7 +46,10 @@ class GroupScopeController extends Controller {
 		parent::__construct($appName, $request);
 	}
 
-	/** @return JSONResponse Complete revision-consistent group rows without member enumeration. */
+	/**
+	 * @param string $groupId Exact native group identity.
+	 * @return JSONResponse Complete revision-consistent group rows without member enumeration.
+	 */
 	public function index(string $groupId): JSONResponse {
 		return $this->guard('summary', function () use ($groupId): array {
 			$this->source->assertWritable($groupId);
@@ -53,7 +58,12 @@ class GroupScopeController extends Controller {
 		});
 	}
 
-	/** @return JSONResponse Saved IDs with metadata visible to the explicitly selected current member only. */
+	/**
+	 * @param string $groupId Exact native group identity.
+	 * @param string $module Registered resource family.
+	 * @param string $memberUid Explicit navigation member.
+	 * @return JSONResponse Saved IDs with metadata visible to the explicitly selected current member only.
+	 */
 	public function show(string $groupId, string $module, string $memberUid = ''): JSONResponse {
 		return $this->guard('show', function () use ($groupId, $module, $memberUid): array {
 			ScopeFamilies::for($module);
@@ -67,13 +77,25 @@ class GroupScopeController extends Controller {
 		});
 	}
 
-	/** @return JSONResponse Existing bounded collection metadata page, after fresh membership validation. */
+	/**
+	 * @param string $groupId Exact native group identity.
+	 * @param string $module Registered resource family.
+	 * @param string $memberUid Explicit navigation member.
+	 * @param string $search Bounded collection metadata search.
+	 * @param int $page One-based bounded page.
+	 * @param string $parent Files parent ID or empty for the member root.
+	 * @return JSONResponse Existing bounded collection metadata page, after fresh membership validation.
+	 */
 	public function candidates(string $groupId, string $module, string $memberUid = '', string $search = '', int $page = 1, string $parent = ''): JSONResponse {
 		return $this->guard('candidates', fn (): array => $this->navigation->candidates($groupId, $memberUid, $module,
 			$search, $page, $parent === '' ? null : $parent));
 	}
 
-	/** @return JSONResponse Read-only proposal; confirmation must repeat all context checks and the revision CAS. */
+	/**
+	 * @param string $groupId Exact native group identity.
+	 * @param string $module Registered resource family.
+	 * @return JSONResponse Read-only proposal; confirmation must repeat all context checks and the revision CAS.
+	 */
 	public function preview(string $groupId, string $module): JSONResponse {
 		return $this->guard('preview', function () use ($groupId, $module): array {
 			[$expected, $items] = $this->draft($groupId, $module);
@@ -89,7 +111,11 @@ class GroupScopeController extends Controller {
 		});
 	}
 
-	/** @return JSONResponse Durable result and shared undo receipt; the navigation UID never reaches the writer. */
+	/**
+	 * @param string $groupId Exact native group identity.
+	 * @param string $module Registered resource family.
+	 * @return JSONResponse Durable result and shared undo receipt; the navigation UID never reaches the writer.
+	 */
 	public function update(string $groupId, string $module): JSONResponse {
 		return $this->guard('update', function () use ($groupId, $module): array {
 			[$expected, $items] = $this->draft($groupId, $module);
@@ -128,7 +154,9 @@ class GroupScopeController extends Controller {
 			throw new InvalidArgumentException('Invalid request');
 		}
 		$items = $mode === 'unrestricted' ? null : GroupScope::normalize($module, $raw);
-		$inaccessible = $this->navigation->inaccessible($gid, $member, $module, $items ?? []);
+		$saved = $this->scopes->forModule($gid, $module)?->items ?? [];
+		$added = array_values(array_diff($items ?? [], $saved));
+		$inaccessible = $this->navigation->inaccessible($gid, $member, $module, $added);
 		if ($inaccessible !== []) {
 			throw new ScopeItemsInaccessible($inaccessible);
 		}
@@ -172,6 +200,8 @@ class GroupScopeController extends Controller {
 			$response = new JSONResponse(['error' => 'ScopeInactive'], 422);
 		} catch (ScopeItemsInaccessible $e) {
 			$response = new JSONResponse(['error' => 'Inaccessible', 'items' => $e->items], 422);
+		} catch (UnsupportedGroupSource) {
+			$response = new JSONResponse(['error' => 'UnsupportedGroupSource'], 422);
 		} catch (PolicyUnavailable $e) {
 			$response = new JSONResponse(['error' => 'Unavailable', 'uncertain' => $e->uncertain], 503);
 		} catch (InvalidArgumentException) {

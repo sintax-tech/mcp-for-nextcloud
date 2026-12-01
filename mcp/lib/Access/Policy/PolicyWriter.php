@@ -109,7 +109,7 @@ class PolicyWriter implements PolicyExecutionContract, GlobalCommandsContract, G
 	 * @param NativeResourceEnumerator|null $resources Official resource access enumerator.
 	 * @param ScopeActivation $activation Active resource families.
 	 * @param IGroupManager|null $groupManager Native directory for group restriction admission.
-	 * @param GroupScopeActivation $groupActivation Group-write barrier, closed until GS-1 is complete.
+	 * @param GroupScopeActivation $groupActivation Code-defined group-write barrier for integrated resource families.
 	 */
 	public function __construct(
 		private IDBConnection $db,

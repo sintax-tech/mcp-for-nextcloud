@@ -18,7 +18,7 @@ final class GroupScopeWriter implements GroupScopeWriterContract {
 	 * @param PolicyExecutionContract $execution Shared transaction entry points, not a second engine.
 	 * @param GroupResourceScopeMapper $scopes Group-only persistence on that connection.
 	 * @param GroupScopeSource|null $source Native directory admission; unavailable is never permissive.
-	 * @param GroupScopeActivation $activation Code barrier closed until GS-1 applies the group policy.
+	 * @param GroupScopeActivation $activation Code-defined family barrier; open only for integrated group scope consumers.
 	 */
 	public function __construct(
 		private PolicyExecutionContract $execution,

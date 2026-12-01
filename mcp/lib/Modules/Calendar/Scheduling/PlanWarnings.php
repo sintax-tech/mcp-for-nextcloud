@@ -92,7 +92,8 @@ final class PlanWarnings {
 		$timing = $this->builder->timing($master);
 		$isUpdate = $tool === 'calendar_update_event';
 		$guests = $this->guests($tool, $master, $arguments, $userId);
-		if ($isUpdate && !$this->changed($prepared, $timing, $master)) {
+		// A split creates its new series, so its occurrences are checked even where their times and guests stay.
+		if ($isUpdate && $prepared->split === null && !$this->changed($prepared, $timing, $master)) {
 			return $none;
 		}
 		$zone = $timing['timeZone'] ?? $this->zones?->forUser($userId) ?? new DateTimeZone(date_default_timezone_get() ?: 'UTC');

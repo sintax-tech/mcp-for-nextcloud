@@ -69,7 +69,14 @@ final class FavoriteWriteTest extends IntegrationTestCase {
 		$share = Server::get(IShareManager::class)->newShare();
 		$share->setNode($received)->setShareType(IShare::TYPE_USER)->setSharedWith($alice->getUID())->setSharedBy($bob->getUID())
 			->setPermissions(\OCP\Constants::PERMISSION_READ);
-		$this->shares[] = Server::get(IShareManager::class)->createShare($share);
+		$manager = Server::get(IShareManager::class);
+		$this->shares[] = $created = $manager->createShare($share);
+		// Re-read and persist the fixture ACL as the existing native sharing integration does.
+		$readOnly = $manager->getShareById($created->getFullId());
+		$readOnly->setPermissions(\OCP\Constants::PERMISSION_READ);
+		$manager->updateShare($readOnly);
+		self::assertSame(\OCP\Constants::PERMISSION_READ, $manager->getShareById($created->getFullId())->getPermissions(),
+			'the persisted native share has READ only, before any recipient request');
 		self::assertTrue(Server::get(ITagManager::class)->load('files', [], false, $bob->getUID())->addToFavorites($received->getId()));
 		$this->tags[] = $hidden = Server::get(ISystemTagManager::class)->createTag('mcp-it-favorite-exclusion-' . $suffix, true, true);
 		$config->setAppValue('mcp', VisibilityGuard::CONFIG_KEY, json_encode([$hidden->getId()], JSON_THROW_ON_ERROR));
@@ -86,7 +93,9 @@ final class FavoriteWriteTest extends IntegrationTestCase {
 			self::assertTrue($listed->ok(), $listed->describe());
 			$receivedEntries = array_values(array_filter($listed->json(), static fn (array $entry): bool => $entry['name'] === $received->getName()));
 			self::assertCount(1, $receivedEntries, 'the native received mount is visible');
-			self::assertFalse($receivedEntries[0]['access']['permissions']['update']);
+			self::assertSame([$bob->getUID(), 'shared'], [$receivedEntries[0]['access']['owner'], $receivedEntries[0]['access']['scope']],
+				'the listed entry is the received mount, not an owner-side node');
+			self::assertFalse($receivedEntries[0]['access']['permissions']['update'], json_encode($receivedEntries[0]['access'], JSON_THROW_ON_ERROR));
 			foreach ([[$filePath, (int)$file->getId()], ['/' . $folder->getName(), (int)$folder->getId()], [$receivedEntries[0]['path'], (int)$received->getId()]] as [$path, $id]) {
 				foreach ([true, false] as $favorite) {
 					$args = ['path' => $path, 'favorite' => $favorite];

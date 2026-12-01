@@ -23,13 +23,14 @@ final class EventRuleCommands {
 	/** @param string $expected Required revision. @param string $actor Session actor, revalidated by the service adapter.
 	 * @param EventRuleIdentity $identity Series or occurrence with this actor's PERSONAL base, even for an organizer.
 	 * @param Closure $admit Fresh native UID/ACL/CLASS selection verification outside the mutex, including duplicate marks.
+	 * @param PersonalEventPointer|null $pointer Saved owner-only locator; public mark adapters require the exact selected pointer.
 	 * @return array{revision:string,changed:bool,receiptId:?string} Opaque committed personal result.
 	 * @throws InvalidArgumentException For a foreign actor/layer or unavailable selection.
 	 */
-	public function addPersonal(string $expected, string $actor, EventRuleIdentity $identity, Closure $admit): array {
+	public function addPersonal(string $expected, string $actor, EventRuleIdentity $identity, Closure $admit, ?PersonalEventPointer $pointer = null): array {
 		$base = $identity->baseIdentity();
 		if ($base->kind !== EventExclusionIdentity::PERSONAL || $base->subjectId !== $actor) { throw new InvalidArgumentException('Event rule unavailable'); }
-		return $this->add($expected, $actor, $identity, EventRulePayload::PERSONAL_UPDATE, $admit);
+		return $this->add($expected, $actor, $identity, EventRulePayload::PERSONAL_UPDATE, $admit, $pointer);
 	}
 
 	/** @param string $expected Required revision. @param string $actor Validated administrator.
@@ -79,13 +80,14 @@ final class EventRuleCommands {
 
 	/** @param string $expected Revision. @param string $actor Actor. @param EventRuleIdentity $identity Admitted identity.
 	 * @param string $action Exact layer update. @param Closure $prepare Native work before locking.
+	 * @param PersonalEventPointer|null $pointer Personal metadata, never part of the exclusion key.
 	 * @return array Opaque result after one complete document encoding.
 	 */
-	private function add(string $expected, string $actor, EventRuleIdentity $identity, string $action, Closure $prepare): array {
-		return $this->transaction->commit($expected, $actor, $prepare, function (?string $raw, string $commandId) use ($identity, $action): EventRuleChange {
+	private function add(string $expected, string $actor, EventRuleIdentity $identity, string $action, Closure $prepare, ?PersonalEventPointer $pointer = null): array {
+		return $this->transaction->commit($expected, $actor, $prepare, function (?string $raw, string $commandId) use ($identity, $action, $pointer): EventRuleChange {
 			$value = $this->document->decode($raw);
 			foreach ($value['rules'] as $rule) { if ($rule->identity->key() === $identity->key()) { return new EventRuleChange($action, $raw); } }
-			$value['rules'][] = new EventExclusionRule($commandId, $identity, $this->time->getTime());
+			$value['rules'][] = new EventExclusionRule($commandId, $identity, $this->time->getTime(), $pointer);
 			return new EventRuleChange($action, $this->document->encode($value['rules'], $value['admissionRefs']));
 		});
 	}

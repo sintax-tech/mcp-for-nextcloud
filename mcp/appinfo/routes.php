@@ -62,6 +62,21 @@ return ['routes' => [
 	['name' => 'my_connections#index', 'url' => '/api/my/connections', 'verb' => 'GET'],
 	['name' => 'my_scope#index', 'url' => '/api/my/scope', 'verb' => 'GET'],
 	['name' => 'my_connections#destroy', 'url' => '/api/my/connections/{id}', 'verb' => 'DELETE', 'requirements' => ['id' => '\d+']],
+	// The session owner's own marks and occurrence references; the actor always comes from the session, never the path.
+	['name' => 'my_marks#index', 'url' => '/api/my/marks', 'verb' => 'GET'],
+	['name' => 'my_marks#candidates', 'url' => '/api/my/marks/candidates/{kind}', 'verb' => 'GET'],
+	['name' => 'my_marks#create', 'url' => '/api/my/marks', 'verb' => 'POST'],
+	// POST keeps "undo" from colliding with an opaque mark id on DELETE /api/my/marks/{ref}.
+	['name' => 'my_marks#undo', 'url' => '/api/my/marks/undo', 'verb' => 'POST'],
+	['name' => 'my_protection_references#index', 'url' => '/api/my/marks/references', 'verb' => 'GET'],
+	['name' => 'my_protection_references#create', 'url' => '/api/my/marks/references', 'verb' => 'POST'],
+	['name' => 'my_protection_references#destroy', 'url' => '/api/my/marks/references/{ref}', 'verb' => 'DELETE'],
+	['name' => 'my_marks#destroy', 'url' => '/api/my/marks/{ref}', 'verb' => 'DELETE'],
+	// Administrative item protections: opaque entries only, never titles or content.
+	['name' => 'item_protection#index', 'url' => '/api/protections/items', 'verb' => 'GET'],
+	['name' => 'item_protection#create', 'url' => '/api/protections/items', 'verb' => 'POST'],
+	['name' => 'item_protection#undo', 'url' => '/api/protections/items/undo', 'verb' => 'POST'],
+	['name' => 'item_protection#destroy', 'url' => '/api/protections/items/{ref}', 'verb' => 'DELETE'],
 	['name' => 'backup_settings#show', 'url' => '/api/backup-settings', 'verb' => 'GET'],
 	['name' => 'backup_settings#update', 'url' => '/api/backup-settings', 'verb' => 'PUT'],
 	['name' => 'file_write_policy#show', 'url' => '/api/file-write-policy', 'verb' => 'GET'],

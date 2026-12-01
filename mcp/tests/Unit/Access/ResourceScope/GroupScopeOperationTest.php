@@ -48,7 +48,7 @@ final class GroupScopeOperationTest extends TestCase {
 		$this->backends = [new ArrayGroupBackend(fn () => $this->members, 'LDAP')];
 		$this->manager = $this->createMock(IGroupManager::class);
 		$this->manager->method('getBackends')->willReturnCallback(fn () => $this->backends);
-		$this->commands = new GroupScopeWriter($this->fx->writer(), $this->scopes, new GroupScopeSource($this->manager), new GroupScopeActivation(['files' => true, 'calendar' => true, 'tasks' => true]));
+		$this->commands = new GroupScopeWriter($this->fx->writer(), $this->scopes, new GroupScopeSource($this->manager), new GroupScopeActivation(['files' => true, 'calendar' => true, 'tasks' => true, 'deck' => true]));
 	}
 
 	/** @return PolicyResolver Fresh native membership and group scope reads inside the policy revision window. */
@@ -261,6 +261,23 @@ final class GroupScopeOperationTest extends TestCase {
 		$this->expectException(PolicyUnavailable::class);
 		try { $context->scope()->allows('files', [$this->fx->projects]); }
 		finally { $context->close(); }
+	}
+
+	/** @return void Deck decorators consume exact board intersections through the unchanged BoardScope facade. */
+	public function testDeckBoardScopeUsesEveryGroupSelection(): void {
+		$this->save('team', ['11', '12'], 'deck');
+		$this->save('nested', ['12', '13'], 'deck');
+		$policy = new GrantPolicy($this->fx->config->mock($this), $this->createMock(IUserConfig::class), $this->fx->writer(), $this->resolver());
+		$scope = new \OCA\Mcp\Modules\Deck\Checking\BoardScope($policy);
+		$policy->within('alice', function () use ($scope): void {
+			self::assertTrue($scope->restricted('alice'));
+			self::assertTrue($scope->allows('alice', 12));
+			self::assertFalse($scope->allows('alice', 11));
+			self::assertFalse($scope->allows('alice', 13));
+			self::assertSame([12], $scope->filter('alice', [11, 12, 13], static fn (int $id): int => $id));
+		});
+		$this->save('nested', [], 'deck');
+		self::assertSame([], $scope->filter('alice', [11, 12, 13], static fn (int $id): int => $id));
 	}
 
 }

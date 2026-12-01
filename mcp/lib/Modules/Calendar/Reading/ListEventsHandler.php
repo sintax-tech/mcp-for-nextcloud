@@ -39,6 +39,7 @@ final class ListEventsHandler implements CalendarEventListing {
 	 * @param DateInput $dates date parsing
 	 * @param ITimeFactory $time clock
 	 * @param LoggerInterface $logger logger (never receives event content)
+	 * @param \OCA\Mcp\Modules\Calendar\Locating\SubscriptionStore|null $subscriptions independently typed subscription cache port
 	 */
 	public function __construct(
 		private ScopedCalendarAccess $access,
@@ -50,6 +51,7 @@ final class ListEventsHandler implements CalendarEventListing {
 		private DateInput $dates,
 		private ITimeFactory $time,
 		private LoggerInterface $logger,
+		private ?\OCA\Mcp\Modules\Calendar\Locating\SubscriptionStore $subscriptions = null,
 	) {}
 
 	/**
@@ -66,7 +68,11 @@ final class ListEventsHandler implements CalendarEventListing {
 			: $this->access->visible($userId);
 		$items = [];
 		foreach ($calendars as $calendar) {
-			foreach ($this->store->objects($calendar->id, $this->store->eventUrisInRange($calendar->id, $from, $to)) as $row) {
+			$store = $calendar->subscription ? $this->subscriptions : $this->store;
+			if ($store === null) {
+				throw new \LogicException('Subscription cache port is not bound');
+			}
+			foreach ($store->objects($calendar->id, $store->eventUrisInRange($calendar->id, $from, $to)) as $row) {
 				$vcalendar = $this->events->parse($row['data']);
 				if ($vcalendar === null) {
 					$this->logger->warning('MCP calendar: invalid calendar object skipped: {exception_class}', ['app' => 'mcp', 'exception_class' => 'Sabre\VObject\ParseException']);
@@ -83,7 +89,8 @@ final class ListEventsHandler implements CalendarEventListing {
 						return SchemaBuilder::result($items, ['truncated' => true, 'limit' => self::MAX_ITEMS]);
 					}
 					$items[] = $this->mapper->toItem($occurrence['event'], $occurrence['start'], $occurrence['end'], $calendar, $visibility)
-						+ EventAlarmListing::fields($occurrence['event'], $visibility, $calendar, $userId);
+						+ EventAlarmListing::fields($occurrence['event'], $visibility, $calendar, $userId)
+						+ ($calendar->subscription ? ['subscription' => true, 'readOnly' => true, 'provenance' => 'untrusted-third-party-cache', 'lastUpdated' => $calendar->lastUpdated] : []);
 				}
 			}
 		}

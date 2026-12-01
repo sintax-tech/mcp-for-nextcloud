@@ -34,8 +34,9 @@ class ScopedCalendarAccess implements \OCA\Mcp\Access\ResourceScope\ScopedCalend
 	/**
 	 * @param CalendarAccess $native the user's native calendars
 	 * @param ScopeReader $scope the resource scope of the current operation
+	 * @param SubscriptionAccess|null $subscriptions separately granted external feeds (bound in production)
 	 */
-	public function __construct(private CalendarAccess $native, private ScopeReader $scope) {}
+	public function __construct(private CalendarAccess $native, private ScopeReader $scope, private ?SubscriptionAccess $subscriptions = null) {}
 
 	/**
 	 * The visible calendars of the component, inside the scope of its module.
@@ -55,7 +56,8 @@ class ScopedCalendarAccess implements \OCA\Mcp\Access\ResourceScope\ScopedCalend
 				$out[] = $calendar;
 			}
 		}
-		return $out;
+		return $component === 'VEVENT' && $this->subscriptions !== null
+			? array_merge($out, $this->subscriptions->visible($userId)) : $out;
 	}
 
 	/**
@@ -70,7 +72,18 @@ class ScopedCalendarAccess implements \OCA\Mcp\Access\ResourceScope\ScopedCalend
 		$module = self::module($component);
 		// Before the native lookup: with an unreadable scope a missing and an existing calendar answer alike (503).
 		$this->scope->assertReadable($userId, $module);
-		$calendar = $this->native->resolve($userId, $path, $component);
+		try {
+			$calendar = $this->native->resolve($userId, $path, $component);
+		} catch (CalendarException $e) {
+			if ($component === 'VEVENT' && $this->subscriptions !== null) {
+				foreach ($this->subscriptions->visible($userId) as $subscription) {
+					if (rtrim($subscription->path, '/') === rtrim($path, '/')) {
+						return $subscription;
+					}
+				}
+			}
+			throw $e;
+		}
 		if (!$this->scope->inScope($userId, $module, (string)$calendar->id)) {
 			throw CalendarException::notFound();
 		}

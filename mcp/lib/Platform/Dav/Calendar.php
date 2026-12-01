@@ -12,13 +12,16 @@ namespace OCA\Mcp\Platform\Dav;
  */
 final class Calendar {
 	/**
-	 * @param int $id backend calendar id
+	 * @param int $id backend id, interpreted together with the subscription flag
 	 * @param string $uri URI in the user's calendar home (shared ones end in "_shared_by_<owner>")
 	 * @param string $name display name
 	 * @param string $ownerId UID of the owner
 	 * @param string $ownerPrincipal owner principal, e.g. "principals/users/bob"
 	 * @param bool $writable whether the viewing user may change its events
 	 * @param string $path DAV path used by the tools, "/remote.php/dav/calendars/<uid>/<uri>/"
+	 * @param bool $subscription whether this is untrusted third-party cached content
+	 * @param string|null $source source URL visible to the subscription owner
+	 * @param int|null $lastUpdated last known successful feed refresh, null when unavailable
 	 */
 	public function __construct(
 		public readonly int $id,
@@ -28,6 +31,9 @@ final class Calendar {
 		public readonly string $ownerPrincipal,
 		public readonly bool $writable,
 		public readonly string $path,
+		public readonly bool $subscription = false,
+		public readonly ?string $source = null,
+		public readonly ?int $lastUpdated = null,
 	) {}
 
 	/**

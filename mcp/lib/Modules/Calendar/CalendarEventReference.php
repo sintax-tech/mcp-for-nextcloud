@@ -22,12 +22,14 @@ final class CalendarEventReference implements ReadableCalendarEvent {
 	 * @param CalDavObjects $calendarStore existing object read port
 	 * @param EventRepository $events existing tolerant event parser
 	 * @param Classification $classification existing complete-object classification
+	 * @param \OCA\Mcp\Modules\Calendar\Locating\SubscriptionStore|null $subscriptions independently typed external cache
 	 */
 	public function __construct(
 		private ScopedCalendarLookup $calendars,
 		private CalDavObjects $calendarStore,
 		private EventRepository $events,
 		private Classification $classification,
+		private ?\OCA\Mcp\Modules\Calendar\Locating\SubscriptionStore $subscriptions = null,
 	) {
 	}
 
@@ -35,7 +37,11 @@ final class CalendarEventReference implements ReadableCalendarEvent {
 	public function read(string $userId, string $path, string $uid): ReferenceRead {
 		try {
 			$calendar = $this->calendars->resolve($userId, $path);
-			$row = $this->calendarStore->objectByUid($calendar->id, $uid, 'VEVENT');
+			$store = $calendar->subscription ? $this->subscriptions : $this->calendarStore;
+			if ($store === null) {
+				throw new \LogicException('Subscription cache port is not bound');
+			}
+			$row = $store->objectByUid($calendar->id, $uid, 'VEVENT');
 			$vcalendar = ($row === null || $row['deleted']) ? null : $this->events->parse($row['data']);
 		} catch (CalendarException $e) {
 			return new ReferenceRead(null, $e);
@@ -54,6 +60,6 @@ final class CalendarEventReference implements ReadableCalendarEvent {
 			}
 		}
 		$title = $visibility === Classification::BUSY ? EventMapper::BUSY_SUMMARY : $summary;
-		return new ReferenceRead(['title' => $title, 'path' => $calendar->path, 'uri' => (string)$row['uri']]);
+		return new ReferenceRead(['title' => $title, 'path' => $calendar->path, 'uri' => (string)$row['uri']] + ($calendar->subscription ? ['provenance' => 'untrusted-third-party-cache', 'subscription' => true, 'readOnly' => true, 'lastUpdated' => $calendar->lastUpdated] : []));
 	}
 }

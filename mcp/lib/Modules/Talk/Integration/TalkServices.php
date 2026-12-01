@@ -27,6 +27,8 @@ class TalkServices {
 	private const ATTENDEE_CLASS = 'OCA\\Talk\\Model\\Attendee';
 	private const ROOM_CLASS = 'OCA\\Talk\\Room';
 	private const WEBINARY_CLASS = 'OCA\\Talk\\Webinary';
+	private const FILES_UTIL_CLASS = 'OCA\\Talk\\Files\\Util';
+	private const CONFIG_CLASS = 'OCA\\Talk\\Config';
 
 	/**
 	 * @param IAppManager $appManager app enablement, checked per user on every call
@@ -157,6 +159,43 @@ class TalkServices {
 			throw new TalkUnavailableException();
 		}
 		return (string)constant(self::ROOM_CLASS . '::OBJECT_TYPE_FILE');
+	}
+
+	/**
+	 * OCA\Talk\Files\Util: the file checks Talk's own Files route applies before it creates the room of a file.
+	 *
+	 * @param string $userId authenticated caller
+	 * @return object OCA\Talk\Files\Util
+	 * @throws TalkUnavailableException When spreed is disabled for the user or the class is not loaded
+	 */
+	public function filesUtil(string $userId): object {
+		return $this->resolve(self::FILES_UTIL_CLASS, $userId);
+	}
+
+	/**
+	 * OCA\Talk\Config: Talk's settings, among them whether public rooms need a password.
+	 *
+	 * @param string $userId authenticated caller
+	 * @return object OCA\Talk\Config
+	 * @throws TalkUnavailableException When spreed is disabled for the user or the class is not loaded
+	 */
+	public function talkConfig(string $userId): object {
+		return $this->resolve(self::CONFIG_CLASS, $userId);
+	}
+
+	/**
+	 * The type of the room Talk creates for a file (`Room::TYPE_PUBLIC`, 3 in Talk 24.0.6 and 25.0.6), read from the
+	 * loaded class like the other constants.
+	 *
+	 * @param string $userId authenticated caller
+	 * @return int the public room type
+	 * @throws TalkUnavailableException When spreed is disabled for the user or the class is not loaded
+	 */
+	public function publicRoomType(string $userId): int {
+		if (!$this->isEnabledFor($userId) || !class_exists(self::ROOM_CLASS)) {
+			throw new TalkUnavailableException();
+		}
+		return (int)constant(self::ROOM_CLASS . '::TYPE_PUBLIC');
 	}
 
 	/**

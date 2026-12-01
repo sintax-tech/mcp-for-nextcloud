@@ -45,6 +45,7 @@ final class TalkPlanRenderer {
 				'talk_quote_file' => self::quote($plan),
 				'talk_message_user' => self::directMessage($plan),
 				'talk_create_group' => self::group($plan),
+				FileRoomAnswers::TOOL => FileRoomAnswers::render($plan),
 				default => null,
 			};
 		} catch (Throwable) {

@@ -18,8 +18,9 @@ use OCA\Mcp\Modules\Talk\TalkArguments;
 use OCP\IAppConfig;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
-use RuntimeException;
 use Throwable;
+
+require_once __DIR__ . '/../../../stubs/OCA/Talk/Exceptions/RoomNotFoundException.php';
 
 /**
  * Talk's side of starting the conversation of a file, over alice's tree of FileConversationWorld: the switch of file
@@ -111,7 +112,7 @@ final class FileRoomCreationWorld {
 
 			public function getRoomByObject(string $objectType, string $objectId): object {
 				$token = $this->world->lookup("$objectType:$objectId");
-				return $token === null ? throw new RuntimeException('RoomNotFoundException') : FileConversationWorld::room($token, $objectType, $objectId);
+				return $token === null ? throw new \OCA\Talk\Exceptions\RoomNotFoundException() : FileConversationWorld::room($token, $objectType, $objectId);
 			}
 		});
 		$talk->method('roomService')->willReturn(new class ($this) {

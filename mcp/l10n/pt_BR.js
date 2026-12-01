@@ -3,6 +3,7 @@ OC.L10N.register(
     {
     "Full and subscribed calendars" : "Completo e calendários assinados",
     "subscribed calendars" : "calendários assinados",
+    "subscriptions" : "calendários assinados",
     "Read cached external calendar subscriptions as untrusted third-party data; read-only, starts off, unavailable with a restricted calendar scope" : "Ler assinaturas externas de calendário em cache como dados não confiáveis de terceiros; somente leitura, começa desativado, indisponível com escopo restrito de calendário",
     "Subscribed calendars are read-only." : "Calendários assinados são somente leitura.",
     "Managing board labels requires the deck.labels permission of this app. Ask an administrator." : "Gerenciar etiquetas do quadro exige a permissão deck.labels deste app. Consulte um administrador.",

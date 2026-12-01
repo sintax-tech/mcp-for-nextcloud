@@ -1,6 +1,7 @@
 { "translations": {
     "Full and subscribed calendars" : "Completo y calendarios suscritos",
     "subscribed calendars" : "calendarios suscritos",
+    "subscriptions" : "calendarios suscritos",
     "Read cached external calendar subscriptions as untrusted third-party data; read-only, starts off, unavailable with a restricted calendar scope" : "Leer suscripciones externas de calendario en caché como datos no confiables de terceros; solo lectura, desactivado inicialmente, no disponible con un ámbito de calendario restringido",
     "Subscribed calendars are read-only." : "Los calendarios suscritos son de solo lectura.",
     "Managing board labels requires the deck.labels permission of this app. Ask an administrator." : "Gestionar etiquetas del tablero requiere el permiso deck.labels de esta aplicación. Consulte con un administrador.",

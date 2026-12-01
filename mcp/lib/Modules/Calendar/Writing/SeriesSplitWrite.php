@@ -30,24 +30,33 @@ final class SeriesSplitWrite {
 			$response = $this->dav->put($actor, $calendar->uri, $split->uri, $newDocument->serialize(), $split->notify);
 			$new['write'] = $this->writeState($response->status, 201);
 		} catch (\Throwable $error) { $new['write'] = $this->failureState($error); }
-		if ($new['write'] !== 'accepted') { return $this->finish($new['write'], $new, $old, $split, $calendar, $actor); }
-		$observed = $this->readback->read($calendar, $split->uri, $split->uid, $newDocument, $split->notify, $actor);
-		$hidden = ($observed['hidden'] ?? false) === true; unset($observed['hidden']);
-		$new = array_replace($new, $observed);
+		$hidden = false;
+		if (in_array($new['write'], ['accepted', 'uncertain'], true)) {
+			[$new, $hidden] = $this->observe($new, $calendar, $newDocument, $split->notify, $actor);
+		}
+		// Reading an uncertain outcome helps investigation but never authorizes another write.
+		if ($new['write'] !== 'accepted') { return $this->finish($new['write'], $new, $old, $split, $calendar, $actor, $hidden); }
 		if ($new['readback'] !== 'verified') { return $this->finish('partial', $new, $old, $split, $calendar, $actor, $hidden); }
 		try { $this->admission->check($calendar, $before, $oldDocument, $split, $arguments, $actor); }
-		catch (\Throwable) { return $this->finish('partial', $new, $old, $split, $calendar, $actor, true); }
+		catch (\Throwable) { return $this->finish('partial', $new, $old, $split, $calendar, $actor, original: $before); }
 		try {
 			$response = $this->dav->update($actor, $calendar->uri, $before->uri, $before->etag, $oldDocument->serialize(), $split->notify);
 			$old['write'] = $this->writeState($response->status, 204);
 		} catch (\Throwable $error) { $old['write'] = $this->failureState($error); }
-		if ($old['write'] !== 'accepted') {
-			return $this->finish($old['write'] === 'uncertain' ? 'uncertain' : 'partial', $new, $old, $split, $calendar, $actor);
+		if (in_array($old['write'], ['accepted', 'uncertain'], true)) {
+			[$old, $hidden] = $this->observe($old, $calendar, $oldDocument, $split->notify, $actor);
 		}
-		$observed = $this->readback->read($calendar, $before->uri, $uid, $oldDocument, $split->notify, $actor);
-		$hidden = ($observed['hidden'] ?? false) === true; unset($observed['hidden']);
-		$old = array_replace($old, $observed);
+		if ($old['write'] !== 'accepted') {
+			return $this->finish($old['write'] === 'uncertain' ? 'uncertain' : 'partial', $new, $old, $split, $calendar, $actor, $hidden);
+		}
 		return $this->finish($old['readback'] === 'verified' ? 'applied' : 'partial', $new, $old, $split, $calendar, $actor, $hidden);
+	}
+
+	/** @param array<string, mixed> $stage Known URI/UID and write state. @param Calendar $calendar Admitted collection. @param VCalendar $proposal Detached proposal for comparison. @param bool $notify Scheduling opt-in. @param string $actor Confirmed actor. @return array{array<string, mixed>, bool} One independent observation; write certainty is never upgraded by a later read. */
+	private function observe(array $stage, Calendar $calendar, VCalendar $proposal, bool $notify, string $actor): array {
+		$observed = $this->readback->read($calendar, $stage['uri'], $stage['uid'], $proposal, $notify, $actor);
+		$hidden = ($observed['hidden'] ?? false) === true; unset($observed['hidden']);
+		return [array_replace($stage, $observed), $hidden];
 	}
 
 	/** @param int $status Actual pipeline status. @param int $expected Status required by this operation. @return string A server failure or unexpected response never proves refusal without effects. */
@@ -60,10 +69,10 @@ final class SeriesSplitWrite {
 		return $error instanceof CalendarException && $error->getCode() < 500 ? 'rejected' : 'uncertain';
 	}
 
-	/** @param string $status Aggregate observed outcome. @param array<string, mixed> $new First stage. @param array<string, mixed> $old Second stage. @param SeriesSplitContext $split Confirmed forecasts, not delivered messages. @param Calendar $calendar Prepared collection. @param string $actor Explicit actor. @param bool $hidden A read or admission already withheld details. @return array<string, mixed> Current permission can redact references but cannot erase surviving write states. */
-	private function finish(string $status, array $new, array $old, SeriesSplitContext $split, Calendar $calendar, string $actor, bool $hidden = false): array {
+	/** @param string $status Aggregate observed outcome. @param array<string, mixed> $new First stage. @param array<string, mixed> $old Second stage. @param SeriesSplitContext $split Confirmed forecasts, not delivered messages. @param Calendar $calendar Prepared collection. @param string $actor Explicit actor. @param bool $hidden A read already withheld details. @param StoredEvent|null $original Failed original-object readmission requires checking current disclosure without its stale ETag. @return array<string, mixed> Current permission can redact references but cannot erase surviving write states. */
+	private function finish(string $status, array $new, array $old, SeriesSplitContext $split, Calendar $calendar, string $actor, bool $hidden = false, ?StoredEvent $original = null): array {
 		if (!$hidden) {
-			try { $this->admission->visible($calendar, $actor); }
+			try { $this->admission->visible($calendar, $actor, $original, $split); }
 			catch (\Throwable) { $hidden = true; }
 		}
 		return SeriesSplitReceipt::result($status, $new, $old, $split, $hidden);

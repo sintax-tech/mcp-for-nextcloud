@@ -26,12 +26,19 @@ final class SeriesSplitReadmission {
 		catch (\RuntimeException) { throw CalendarException::forbidden(); }
 	}
 
-	/** @param Calendar $source Original admitted collection. @param string $actor Explicit confirmed actor. @return Calendar Current in-scope collection with the same native identity and owner. @throws \Throwable On unreadable policy, hidden collection, changed identity or session. */
-	public function visible(Calendar $source, string $actor): Calendar {
+	/** @param Calendar $source Original admitted collection. @param string $actor Explicit confirmed actor. @param StoredEvent|null $original Original object when a failed readmission requires a fresh disclosure decision. @param SeriesSplitContext|null $split Confirmed cut for the original exclusion check. @return Calendar Current in-scope collection with the same native identity and owner. @throws \Throwable On unreadable policy, hidden collection or object, changed identity or session. */
+	public function visible(Calendar $source, string $actor, ?StoredEvent $original = null, ?SeriesSplitContext $split = null): Calendar {
 		$this->assertActor($actor);
 		$this->policy->requireGrants($actor);
 		$current = $this->access->resolve($actor, $source->path);
 		$this->sameCollection($source, $current);
+		if ($original !== null && $split !== null) {
+			$uid = (string)$original->master()?->UID;
+			$this->exclusions->assertSplitAllowed($actor, $current->ownerId, $uid, $this->policy->wouldMigrate($split->cut));
+			// A stale ETag, organizer change or native capacity refusal is not a loss of visibility.
+			// Recheck classification without the old ETag and without repeating role or write admission.
+			$this->events->forChange($current, $uid, $actor, null);
+		}
 		return $current;
 	}
 

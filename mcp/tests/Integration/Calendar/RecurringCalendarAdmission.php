@@ -129,7 +129,7 @@ final class RecurringCalendarAdmission extends Assert {
 	public static function invalidRules(): iterable {
 		yield 'RRULE and RDATE' => [['frequency' => 'DAILY', 'dates' => ['2027-06-02']],
 			'Give either a frequency or dates for the series, not both: Nextcloud ignores the rule when a series also has extra dates.'];
-		yield 'COUNT and UNTIL' => [['frequency' => 'DAILY', 'count' => 2, 'until' => '2027-06-03']], 'Give count or until for the series, not both.'];
+		yield 'COUNT and UNTIL' => [['frequency' => 'DAILY', 'count' => 2, 'until' => '2027-06-03'], 'Give count or until for the series, not both.'];
 		yield 'DAILY ignores month days' => [['frequency' => 'DAILY', 'byMonthDay' => [1]],
 			'Nextcloud ignores byMonthDay with the DAILY frequency, so the series would not match the rule; leave byMonthDay out or choose another frequency.'];
 		yield 'excluded date is not an occurrence' => [['frequency' => 'WEEKLY', 'count' => 3, 'exceptDates' => ['2027-06-02']],

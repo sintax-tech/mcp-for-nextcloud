@@ -38,7 +38,9 @@ final class SeriesSplitPlan {
 			'oldSeries' => ['uid' => (string)$prepared->before->master()?->UID, 'uri' => $prepared->before->uri, 'etag' => $prepared->before->etag,
 				'repetitionBefore' => self::rule($prepared->before->vcalendar), 'repetitionAfter' => self::rule($prepared->after)],
 			'newSeries' => ['uid' => $split->uid, 'uri' => $split->uri, 'uidReserved' => false, 'summary' => (string)$new->SUMMARY,
-				'start' => $timing['start']->format($format), 'end' => $timing['end']->format($format), 'repetition' => self::rule($split->series)],
+				'location' => (string)$new->LOCATION, 'description' => (string)$new->DESCRIPTION, 'attendees' => self::attendees($new),
+				'start' => $timing['start']->format($format), 'end' => $timing['end']->format($format), 'allDay' => $timing['allDay'],
+				'timeZone' => $timing['timeZone']?->getName(), 'repetition' => self::rule($split->series)],
 			'migrated' => $split->migrated,
 			'invitations' => ['newSeries' => $split->newSeriesMessages, 'oldSeries' => $split->oldSeriesMessages, 'delivered' => false,
 				'requested' => $split->notify, 'imipEnabled' => $imipEnabled,
@@ -49,6 +51,13 @@ final class SeriesSplitPlan {
 				}],
 			'writes' => SeriesSplitMessages::twoWrites(),
 		]];
+	}
+
+	/** @param \Sabre\VObject\Component\VEvent $master Master of the new series. @return list<string> Its guests, lower case, sorted. */
+	private static function attendees(\Sabre\VObject\Component\VEvent $master): array {
+		$out = array_values(array_unique(array_map(static fn ($attendee): string => strtolower((string)$attendee), $master->select('ATTENDEE'))));
+		sort($out);
+		return $out;
 	}
 
 	/** @param VCalendar $calendar Object. @return string|null Its RRULE value, or null for a list of dates. */

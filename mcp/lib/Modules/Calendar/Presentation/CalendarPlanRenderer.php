@@ -102,6 +102,10 @@ final class CalendarPlanRenderer implements RendersPlans {
 	 * @return string|null the Markdown body, or null when the plan lacks what it needs
 	 */
 	private function renderUpdate(array $plan): ?string {
+		if (isset($plan['split'])) {
+			$split = SeriesSplitPlanText::render($plan, $this->timing, $this->forcedLocale ?? Translator::locale());
+			return $split === null ? null : implode("\n", [$split, ...AlarmPlan::lines($plan), ...$this->sharedLines($plan)]);
+		}
 		$calendarName = $this->calendarName($plan['calendar'] ?? null);
 		$before = $plan['before'] ?? null;
 		$after = $plan['after'] ?? null;

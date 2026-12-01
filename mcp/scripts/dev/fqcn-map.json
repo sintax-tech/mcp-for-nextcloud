@@ -218,6 +218,7 @@
 		{"path":"lib/Modules/Calendar/Locating/ClosedSplitExclusionGate.php","fqcn":"OCA\\Mcp\\Modules\\Calendar\\Locating\\ClosedSplitExclusionGate","target":"stays","owner":"Modules\\Calendar","ticket":null},
 		{"path":"lib/Modules/Calendar/Approval/SeriesSplitContext.php","fqcn":"OCA\\Mcp\\Modules\\Calendar\\Approval\\SeriesSplitContext","target":"stays","owner":"Modules\\Calendar","ticket":null},
 		{"path":"lib/Modules/Calendar/Presentation/SeriesSplitPlan.php","fqcn":"OCA\\Mcp\\Modules\\Calendar\\Presentation\\SeriesSplitPlan","target":"stays","owner":"Modules\\Calendar","ticket":null},
+		{"path":"lib/Modules/Calendar/Presentation/SeriesSplitPlanText.php","fqcn":"OCA\\Mcp\\Modules\\Calendar\\Presentation\\SeriesSplitPlanText","target":"stays","owner":"Modules\\Calendar","ticket":null},
 		{"path":"lib/Modules/Calendar/Presentation/SeriesSplitMessages.php","fqcn":"OCA\\Mcp\\Modules\\Calendar\\Presentation\\SeriesSplitMessages","target":"stays","owner":"Modules\\Calendar","ticket":null},
 		{"path":"lib/Modules/Calendar/Scheduling/InvitationForecast.php","fqcn":"OCA\\Mcp\\Modules\\Calendar\\Scheduling\\InvitationForecast","target":"stays","owner":"Modules\\Calendar","ticket":null},
 		{"path":"lib/Modules/Calendar/Integration/NativeInvitationForecast.php","fqcn":"OCA\\Mcp\\Modules\\Calendar\\Integration\\NativeInvitationForecast","target":"stays","owner":"Modules\\Calendar","ticket":null},

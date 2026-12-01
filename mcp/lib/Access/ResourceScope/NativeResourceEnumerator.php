@@ -17,7 +17,7 @@ use Throwable;
 /**
  * The native resources of a target user that a resource scope may name (contracts B.4, B.6, F4), through the
  * enumeration source of each scope family (SC-0): Files folders from the user's own tree, calendars and task lists
- * from the native CalendarAccess. It ignores the user's MCP grants and any saved scope, so the admin page lists what
+ * from the native CalendarAccess, Deck boards from the Deck module's port (SC-DK). It ignores the user's MCP grants and any saved scope, so the admin page lists what
  * the account can reach in Nextcloud, never what the MCP view shows.
  *
  * Only the admin scope routes, the personal read of one's own scope and the scope writer's external validation use
@@ -37,13 +37,15 @@ class NativeResourceEnumerator {
 	 * @param IRootFolder $rootFolder Native user trees.
 	 * @param NativeCalendars $calendars Native calendar enumeration independent of MCP scope.
 	 * @param VisibilityGuard $guard Exclusion tags used to annotate Files candidates.
+	 * @param DeckScopeResources $deck Deck boards of a target user, bound by the Deck module (SC-DK).
 	 */
-	public function __construct(IRootFolder $rootFolder, NativeCalendars $calendars, VisibilityGuard $guard) {
+	public function __construct(IRootFolder $rootFolder, NativeCalendars $calendars, VisibilityGuard $guard, DeckScopeResources $deck) {
 		$calendarSource = new CalendarScopeResources($calendars);
 		$this->sources = new ScopeResourceSources([
 			'files' => new FilesScopeResources($rootFolder, $guard),
 			'calendar' => $calendarSource,
 			'tasks' => $calendarSource,
+			'deck' => $deck,
 		]);
 	}
 

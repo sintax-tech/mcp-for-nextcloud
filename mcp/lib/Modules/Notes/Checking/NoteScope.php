@@ -30,7 +30,7 @@ final class NoteScope {
 	 * @param NotesFolderResolver $folders Read-only native Notes settings resolution.
 	 * @param VisibilityGuard $visibility Global exclusions, independent of the Files resource scope.
 	 */
-	public function __construct(private GrantPolicy $policy, private IRootFolder $files,
+	public function __construct(private GrantPolicy $policy, IRootFolder $files,
 		NotesFolderResolver $folders, private VisibilityGuard $visibility) {
 		$this->roots = new NotesRoot($files, $folders);
 	}

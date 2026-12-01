@@ -77,7 +77,7 @@ final class ScopedMeetingScopesTest extends TestCase {
 		$contacts = new ScopedUserConversationResolver(new UserConversationResolver($talk, $users, $this->createMock(IManager::class), new UnreadRoomView($users, 1)),
 			new NativeDirectRoomLookup($talk), $rooms, $scope);
 		$attachments = $this->createMock(AttachmentAccess::class);
-		$writer = new ScopedConversationWriter($talk, $this->createMock(ITimeFactory::class), new AttachmentMessage(), $attachments, $scope, $admission);
+		$writer = new ScopedConversationWriter($talk, $this->createMock(ITimeFactory::class), new AttachmentMessage(), $attachments, $admission);
 		$preview = new ScopedWritePreview(new WritePreview($writer, $this->createMock(FileSharer::class), $attachments, new ActorNames($users)), $scope, $admission, $contacts);
 		$args = new TalkArguments(); $logger = new NullLogger(); $errors = new TalkErrors($logger);
 		$draft = new ReplyDraft($args, $rooms, $this->createMock(ReferenceLinker::class), FileRoomGates::binding($this, $rooms));

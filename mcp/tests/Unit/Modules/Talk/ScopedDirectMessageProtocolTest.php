@@ -68,7 +68,7 @@ final class ScopedDirectMessageProtocolTest extends TestCase {
 		$admission = new ConversationAdmission($scope, $rooms);
 		$clock = $this->createMock(ITimeFactory::class); $clock->method('getDateTime')->willReturn(new \DateTime('2026-12-01T12:00:00Z'));
 		$attachments = $this->createMock(AttachmentAccess::class);
-		$writer = new ScopedConversationWriter($services, $clock, new AttachmentMessage(), $attachments, $scope, $admission);
+		$writer = new ScopedConversationWriter($services, $clock, new AttachmentMessage(), $attachments, $admission);
 		$preview = new ScopedWritePreview(new WritePreview($writer, $this->createMock(FileSharer::class), $attachments, new ActorNames($users)), $scope, $admission, $direct);
 		$errors = new TalkErrors($this->createMock(LoggerInterface::class));
 		$arguments = ['user' => 'bob', 'message' => 'Approved message'];

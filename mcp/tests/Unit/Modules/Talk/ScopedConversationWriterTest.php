@@ -42,7 +42,7 @@ final class ScopedConversationWriterTest extends TestCase {
 			$acl = $this->createMock(ConversationResolver::class);
 			$room = ConversationScopeScene::room();
 			$acl->method('resolveForWriting')->willReturn($room);
-			$writer = new ScopedConversationWriter($services, $clock, new AttachmentMessage(), $this->createMock(AttachmentAccess::class), $scope, new ConversationAdmission($scope, $acl));
+			$writer = new ScopedConversationWriter($services, $clock, new AttachmentMessage(), $this->createMock(AttachmentAccess::class), new ConversationAdmission($scope, $acl));
 			$this->assertSame(['conversation_token' => 'room1', 'messageId' => 19], $writer->reply($room, 'alice', 'Approved text'));
 			$this->assertSame(1, $chat->sends);
 			$this->assertSame(1, $participants->fills);
@@ -56,7 +56,7 @@ final class ScopedConversationWriterTest extends TestCase {
 			$scope = ConversationScopeScene::scope($this, $items);
 			$rooms = $this->createMock(ConversationResolver::class); $rooms->expects($this->never())->method('resolveForWriting');
 			$writer = new ScopedConversationWriter($services, $this->createMock(ITimeFactory::class), new AttachmentMessage(),
-				$this->createMock(AttachmentAccess::class), $scope, new ConversationAdmission($scope, $rooms));
+				$this->createMock(AttachmentAccess::class), new ConversationAdmission($scope, $rooms));
 			try { $writer->reply(ConversationScopeScene::room(), 'alice', 'No hidden send'); $this->fail('Excluded write accepted'); }
 			catch (\OCA\Mcp\Modules\Talk\Failures\ConversationAccessException $error) {
 				$this->assertSame(\OCA\Mcp\Modules\Talk\Presentation\Messages::conversationNotFound(), $error->getMessage());

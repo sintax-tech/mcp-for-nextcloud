@@ -9,23 +9,21 @@ namespace OCA\Mcp\Modules\Talk\Writing;
 use OCA\Mcp\Modules\Talk\Attachments\AttachmentAccess;
 use OCA\Mcp\Modules\Talk\Attachments\AttachmentMessage;
 use OCA\Mcp\Modules\Talk\Checking\ConversationAdmission;
-use OCA\Mcp\Modules\Talk\Checking\ConversationScope;
 use OCA\Mcp\Modules\Talk\Integration\TalkServices;
 use OCA\Mcp\Modules\Talk\Locating\Conversation;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\Comments\IComment;
 
-/** Native writer with restricted admission and no implicit participant creation. */
+/** Native writer with current room admission before the official participant fill and send. */
 final class ScopedConversationWriter extends ConversationWriter {
 	/**
 	 * @param TalkServices $talkServices existing native services
 	 * @param ITimeFactory $timeFactory native message clock
 	 * @param AttachmentMessage $attachmentMessage existing envelope projection
 	 * @param AttachmentAccess $attachmentAccess effective room-share access
-	 * @param ConversationScope $scope operation snapshot
 	 * @param ConversationAdmission $admission current room and file binding before effects
 	 */
-	public function __construct(TalkServices $talkServices, ITimeFactory $timeFactory, AttachmentMessage $attachmentMessage, AttachmentAccess $attachmentAccess, private ConversationScope $scope, private ConversationAdmission $admission) {
+	public function __construct(TalkServices $talkServices, ITimeFactory $timeFactory, AttachmentMessage $attachmentMessage, AttachmentAccess $attachmentAccess, private ConversationAdmission $admission) {
 		parent::__construct($talkServices, $timeFactory, $attachmentMessage, $attachmentAccess);
 	}
 	/** {@inheritDoc} */
@@ -47,9 +45,5 @@ final class ScopedConversationWriter extends ConversationWriter {
 	/** {@inheritDoc} */
 	public function sendText(Conversation $conversation, string $userId, string $message): int {
 		return parent::sendText($this->admission->writing($userId, $conversation), $userId, $message);
-	}
-	/** {@inheritDoc} */
-	protected function prepareRoom(string $userId, object $room, object $participants): void {
-		if (!$this->scope->restricted($userId)) parent::prepareRoom($userId, $room, $participants);
 	}
 }

@@ -42,7 +42,7 @@ final class TalkRegistration implements ModuleRegistration {
 		$context->registerService(Attach\AttachmentAccess::class, static fn (ContainerInterface $c): Attach\AttachmentAccess => new Attach\ScopedAttachmentAccess(
 			new Attach\AttachmentAccess($c->get(\OCP\Share\IManager::class), $c->get(\OCA\Mcp\Access\Visibility\VisibilityGuard::class), $c->get(\OCA\Mcp\Access\Visibility\OutputReferenceFilter::class)), $c->get(ConversationAdmission::class)));
 		$context->registerService(Write\ConversationWriter::class, static fn (ContainerInterface $c): Write\ConversationWriter => new Write\ScopedConversationWriter(
-			$c->get(TalkServices::class), $c->get(\OCP\AppFramework\Utility\ITimeFactory::class), $c->get(Attach\AttachmentMessage::class), $c->get(Attach\AttachmentAccess::class), $c->get(ConversationScope::class), $c->get(ConversationAdmission::class)));
+			$c->get(TalkServices::class), $c->get(\OCP\AppFramework\Utility\ITimeFactory::class), $c->get(Attach\AttachmentMessage::class), $c->get(Attach\AttachmentAccess::class), $c->get(ConversationAdmission::class)));
 		$context->registerService(Attach\FileSharer::class, static fn (ContainerInterface $c): Attach\FileSharer => new Attach\ScopedFileSharer(
 			new Attach\FileSharer($c->get(\OCP\Share\IManager::class), $c->get(Locate\UserFileResolver::class), $c->get(Write\ConversationWriter::class), $c->get(Attach\AttachedFile::class)), $c->get(ConversationAdmission::class)));
 		$context->registerService(Write\WritePreview::class, static fn (ContainerInterface $c): Write\WritePreview => new Write\ScopedWritePreview(

@@ -121,8 +121,15 @@ final class OccurrenceCalendarTest extends IntegrationTestCase {
 		self::assertSame($before['etag'], $scene->get('revoked')['etag']);
 	}
 
-	/** @return void A guest's confirmed own-PARTSTAT update travels through native CalDAV scheduling into the organizer's selected instance. */
-	public function testGuestReplyUpdatesOnlyTheOrganizersSelectedInstance(): void {
+	/** @return iterable<string, array{bool}> Native replies with a newly materialized or already delivered exception. */
+	public static function replyPaths(): iterable {
+		yield 'new exception' => [false];
+		yield 'existing exception after organizer REQUEST' => [true];
+	}
+
+	/** @param bool $existing Whether an organizer update first delivers an exception. @return void REQUEST and REPLY preserve the selected original identity through native CalDAV plugins. */
+	#[DataProvider('replyPaths')]
+	public function testGuestReplyUpdatesOnlyTheOrganizersSelectedInstance(bool $existing): void {
 		$scene = $this->scene;
 		$guest = $scene->account();
 		Server::get(GrantPolicy::class)->setGrant($guest, 'calendar', 'occurrence.edit', true);
@@ -138,6 +145,26 @@ final class OccurrenceCalendarTest extends IntegrationTestCase {
 		self::assertCount(1, $copies);
 		$guestUri = array_key_first($copies);
 		$id = $start->modify('+1 day')->format('Y-m-d\TH:i:s\Z');
+		if ($existing) {
+			$inbox = '/remote.php/dav/calendars/' . $guest . '/inbox/';
+			$beforeInbox = $scene->objects($inbox, $guestDav);
+			$ownerUpdate = $scene->client->write('calendar_update_event', ['calendar' => $scene->calendar, 'uid' => $uid,
+				'recurrenceId' => $id, 'summary' => 'Organizer changed this occurrence', 'send_invitations' => true]);
+			self::assertTrue($ownerUpdate->ok(), $ownerUpdate->describe());
+			$messages = array_values(array_diff_key($scene->objects($inbox, $guestDav), $beforeInbox));
+			self::assertCount(1, $messages);
+			$request = Reader::read($messages[0]);
+			self::assertSame('REQUEST', (string)$request->METHOD);
+			$requested = self::selected($request, $id);
+			$ownerInstance = self::selected($scene->get($uid)['calendar'], $id);
+			foreach (['UID', 'RECURRENCE-ID', 'DTSTART', 'DTEND', 'SUMMARY', 'SEQUENCE'] as $name) {
+				self::assertSame($ownerInstance->$name->serialize(), $requested->$name->serialize());
+			}
+			$copies = array_filter($scene->objects($personal, $guestDav), static fn (string $ics): bool => (string)Reader::read($ics)->VEVENT->UID === $uid);
+			self::assertCount(1, $copies);
+			$guestUri = array_key_first($copies);
+			self::assertSame('Organizer changed this occurrence', (string)self::selected(Reader::read($copies[$guestUri]), $id)->SUMMARY);
+		}
 		$client = new McpClient(LoginFactory::bearer($guest));
 		$args = ['calendar' => $personal, 'uid' => $uid, 'recurrenceId' => $id, 'participationStatus' => 'ACCEPTED', 'send_invitations' => true];
 		$plan = $client->tool('calendar_update_event', $args);

@@ -13,14 +13,14 @@ use OCA\Mcp\Modules\Calendar\Failures\{CalendarArgumentException, CalendarExcept
 use OCA\Mcp\Modules\Calendar\Locating\{EventRepository, OccurrenceId, ScopedCalendarAccess, SplitExclusionGate, StoredEvent};
 use OCA\Mcp\Modules\Calendar\Presentation\SeriesSplitMessages;
 use OCA\Mcp\Modules\Calendar\Scheduling\InvitationForecast;
-use OCA\Mcp\Modules\Calendar\Writing\RecurrenceCapacity;
+use OCA\Mcp\Modules\Calendar\Writing\{RecurrenceCapacity, SplitIndexCoverage, SeriesSplitWrite};
 use OCP\AppFramework\Utility\ITimeFactory;
 
 /**
  * Prepares "this and the following" of calendar_update_event: the old series truncated before the cut and a new series
  * from it, with both native admissions and both invitation forecasts, and nothing written. Every check runs again on
- * each preparation, so a confirmed call is decided on the state it finds. The confirmed split has no effect yet: its
- * dispatch refuses and never reports success.
+ * each preparation, so a confirmed call is decided on the state it finds. Dispatch delegates the two single-attempt
+ * native writes and their observed receipts to SeriesSplitWrite; preview never dispatches it.
  */
 final class SeriesSplitDraft implements CalendarDraft {
 	/**
@@ -36,13 +36,14 @@ final class SeriesSplitDraft implements CalendarDraft {
 	 * @param SplitIndexCoverage $coverage Native index range of each document, holding every occurrence.
 	 * @param InvitationForecast $forecast Native invitation messages of each document.
 	 * @param ITimeFactory $time Change-stamp clock.
+	 * @param SeriesSplitWrite $writes Two conditional native writes, each followed by an independent readback.
 	 */
 	public function __construct(private ScopedCalendarAccess $access, private SharedGuard $shared, private EventRepository $events,
 		private SeriesSplitPolicy $policy, private SplitExclusionGate $exclusions, private SeriesPartition $partition,
 		private SeriesSplitChange $changes, private SplitIdentities $identities, private RecurrenceCapacity $capacity,
-		private SplitIndexCoverage $coverage, private InvitationForecast $forecast, private ITimeFactory $time) {}
+		private SplitIndexCoverage $coverage, private InvitationForecast $forecast, private ITimeFactory $time, private SeriesSplitWrite $writes) {}
 
-	/** @param array<string, mixed> $arguments Update arguments with splitFrom. @param string $userId Authenticated actor. @return array<string, mixed> Never a success: the shared-calendar refusal, or the refusal of the dispatch. */
+	/** @param array<string, mixed> $arguments Update arguments with splitFrom. @param string $userId Authenticated actor. @return array<string, mixed> Shared-calendar refusal or the measured two-stage effect receipt. */
 	public function execute(array $arguments, string $userId): array {
 		$prepared = $this->prepare($arguments, $userId);
 		return is_array($prepared) ? $prepared : $prepared->dispatch();
@@ -92,6 +93,6 @@ final class SeriesSplitDraft implements CalendarDraft {
 			$this->identities->counts($split->new, $uid, $migrated),
 			$this->forecast->messages($userId, $principals, $new, null), $this->forecast->messages($userId, $principals, $old, $current), $principals, $notify, $migrated);
 		return new PreparedCalendarWrite($calendar, null, $before, $split->old,
-			static fn (): array => throw CalendarException::blocked(SeriesSplitMessages::effectPending()), null, $context);
+			fn (): array => $this->writes->write($calendar, $before, $split->old, $context, $arguments, $userId), null, $context);
 	}
 }

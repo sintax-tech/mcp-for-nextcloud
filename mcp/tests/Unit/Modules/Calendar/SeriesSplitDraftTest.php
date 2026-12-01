@@ -86,10 +86,14 @@ final class SeriesSplitDraftTest extends CalendarTestCase {
 			/** {@inheritDoc} */
 			public function range(string $calendarData): array { return $this->test->index($calendarData); }
 		};
-		$build = fn (SplitExclusionGate $exclusions): SeriesSplitDraft => new SeriesSplitDraft(ScopeStub::access($this->store, $this->scope), new SharedGuard($this->users()),
-			new EventRepository($this->store, new Classification(), EventRuleDoubles::fromRaw($this, fn (): ?string => $this->eventPolicyRaw)), new SeriesSplitPolicy($grants, $people), $exclusions, SeriesPartitionTest::partition(),
-			new SeriesSplitChange(RecurrenceDoubles::seriesEdit($grants), new EventBuilder(), new DateInput(), $people),
-			new SplitIdentities(new NominalSet()), $capacity, new SplitIndexCoverage($range), $forecast, $time);
+		$build = function (SplitExclusionGate $exclusions) use ($grants, $people, $capacity, $range, $forecast, $time): SeriesSplitDraft {
+			$access = ScopeStub::access($this->store, $this->scope); $shared = new SharedGuard($this->users());
+			$events = new EventRepository($this->store, new Classification(), EventRuleDoubles::fromRaw($this, fn (): ?string => $this->eventPolicyRaw));
+			return new SeriesSplitDraft($access, $shared, $events, new SeriesSplitPolicy($grants, $people), $exclusions, SeriesPartitionTest::partition(),
+				new SeriesSplitChange(RecurrenceDoubles::seriesEdit($grants), new EventBuilder(), new DateInput(), $people),
+				new SplitIdentities(new NominalSet()), $capacity, new SplitIndexCoverage($range), $forecast, $time,
+				SeriesSplitDoubles::writer($this, $access, $shared, $this->dav, $this->store, $events, $people, $grants, $capacity, $exclusions));
+		};
 		$this->splits = $build($gate);
 		$this->guarded = $build(new PolicySplitExclusionGate());
 	}
@@ -180,16 +184,13 @@ final class SeriesSplitDraftTest extends CalendarTestCase {
 		}, $invitations['note']);
 	}
 
-	/** @return void The confirmed call is prepared again and refused; it never reports success or writes. */
-	public function testConfirmedSplitIsRefusedWithoutEffect(): void {
-		try {
-			$this->approval->execute($this->splits, $this->arguments(['confirm' => true]), 'alice');
-			self::fail('RC-6a has no effect to confirm');
-		} catch (CalendarException $error) {
-			self::assertSame(SeriesSplitMessages::effectPending(), $error->getMessage());
-		}
-		$this->assertNoWrites();
-		self::assertCount(2, $this->forecasts, 'The confirmed call revalidates everything before refusing');
+	/** @return void The confirmed call prepares both forecasts again and delegates exactly one creation and one conditional truncation. */
+	public function testConfirmedSplitWritesOnlyItsNewPreparation(): void {
+		$result = self::json($this->approval->execute($this->splits, $this->arguments(['confirm' => true]), 'alice'));
+		self::assertSame('applied', $result['splitReceipt']['status']);
+		self::assertSame(['put', 'update'], array_column($this->dav->calls, 0));
+		self::assertCount(2, $this->forecasts, 'The confirmed call revalidates both forecasts without forecasting a third time');
+		self::assertCount(3, $this->admissions, 'Native capacity runs for both prepared documents and again for the old effect');
 	}
 
 	/** @return iterable<string, array{string}> Every cumulative grant of the split. */

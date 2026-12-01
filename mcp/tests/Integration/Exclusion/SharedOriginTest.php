@@ -8,6 +8,8 @@ declare(strict_types=1);
 namespace OCA\Mcp\Tests\Integration\Exclusion;
 
 use OCA\Mcp\Tests\Integration\Support\McpClient;
+use OCP\Server;
+use OCP\Share\IManager;
 use OCP\Share\IShare;
 use PHPUnit\Framework\Attributes\DataProvider;
 
@@ -39,20 +41,23 @@ final class SharedOriginTest extends ExclusionTestCase {
 	 */
 	#[DataProvider('cases')]
 	public function testTheOwnersChainDecidesWhatTheRecipientSees(string $share, string $tagged, array $hidden, array $visible): void {
-		$this->makeFile('home', self::FILE, 'file content');
-		$this->makeFile('home', self::DEEP, 'deep content');
-		$ownerRoot = $this->path('home', $share === 'file' ? self::FILE : 'proj/inner');
+		$this->makeFile('home', $this->sourcePath(self::FILE, $share), 'file content');
+		$this->makeFile('home', $this->sourcePath(self::DEEP, $share), 'deep content');
+		$ownerRoot = $this->path('home', $this->sourcePath($share === 'file' ? self::FILE : 'proj/inner', $share));
 		$shared = $this->node(self::ALICE, $ownerRoot);
-		$received = $this->shareToUser($shared, self::ALICE, self::BOB);
+		$received = $this->readShare($this->shareToUser($shared, self::ALICE, self::BOB));
+		$hidden = $this->mountedPaths($hidden, $share, $received);
+		$visible = $this->mountedPaths($visible, $share, $received);
 		$this->exclude();
 		$bob = $this->mcp(self::BOB);
 
 		$everything = array_merge($hidden, $visible);
 		foreach ($everything as $path) {
-			$this->assertReachable($bob, $path, 'before any tag', $received, $ownerRoot);
+			$this->assertReachable($bob, $path, sprintf('before any tag (share=%s node=%d target=%s)',
+				$received->getId(), $received->getNodeId(), $received->getTarget()));
 		}
 
-		$target = $this->node(self::ALICE, $this->path('home', $tagged));
+		$target = $this->node(self::ALICE, $this->path('home', $this->sourcePath($tagged, $share)));
 		$this->tag($target);
 		foreach ($hidden as $path) {
 			$this->assertRefusedAsMissing($bob, $this->reach($bob, $path), "bob at $path with $tagged tagged");
@@ -82,21 +87,22 @@ final class SharedOriginTest extends ExclusionTestCase {
 
 	#[DataProvider('receivedShareKinds')]
 	public function testAShareMovedByTheRecipientIntoOneOfTheirTaggedFoldersIsHidden(string $kind): void {
-		$this->makeFile('home', self::FILE, 'file content');
-		$shared = $this->node(self::ALICE, $this->path('home', $kind === 'file' ? self::FILE : 'proj/inner'));
-		$this->shareToUser($shared, self::ALICE, self::BOB, true);
+		$this->makeFile('home', $this->sourcePath(self::FILE, $kind), 'file content');
+		$shared = $this->node(self::ALICE, $this->path('home', $this->sourcePath($kind === 'file' ? self::FILE : 'proj/inner', $kind)));
+		$received = $this->readShare($this->shareToUser($shared, self::ALICE, self::BOB, true));
 		$this->exclude();
 		$bob = $this->mcp(self::BOB);
 		$dav = $this->dav(self::BOB);
-		$shareName = $kind === 'file' ? 'f.txt' : 'inner';
-		$reachable = $kind === 'file' ? '/f.txt' : '/inner/f.txt';
+		$shareTarget = rtrim((string)$received->getTarget(), '/');
+		$shareName = basename($shareTarget);
+		$reachable = $shareTarget . ($kind === 'file' ? '' : '/f.txt');
 		$bobsFolder = 'locked-' . $this->run;
 		$this->later(fn () => $this->deleteQuietly(self::BOB, $bobsFolder));
 
 		$this->assertReadable($bob, $reachable, 'file content', 'the share where it was received');
 		$dav->mkcol('/' . $bobsFolder);
-		$dav->move('/' . $shareName, '/' . $bobsFolder . '/' . $shareName);
-		$moved = '/' . $bobsFolder . ($kind === 'file' ? '/f.txt' : '/inner/f.txt');
+		$dav->move($shareTarget, '/' . $bobsFolder . '/' . $shareName);
+		$moved = '/' . $bobsFolder . '/' . $shareName . ($kind === 'file' ? '' : '/f.txt');
 		$this->assertReadable($bob, $moved, 'file content', 'the share after bob moved it into an untagged folder of his own');
 
 		$folder = $this->node(self::BOB, $bobsFolder);
@@ -114,21 +120,23 @@ final class SharedOriginTest extends ExclusionTestCase {
 	 * the way one web request sees a share received a moment ago; this process still holds the recipient's old mounts.
 	 */
 	public function testOneGuardInstanceKeepsTheVerdictsOfTwoAliasesOfOneFileApart(): void {
-		$this->makeFile('home', self::FILE, 'file content');
-		$shared = $this->node(self::ALICE, $this->path('home', self::FILE));
-		$this->shareToUser($shared, self::ALICE, self::BOB, true);
+		$owner = $this->path('home', $this->sourcePath(self::FILE, 'file'));
+		$this->makeFile('home', $this->sourcePath(self::FILE, 'file'), 'file content');
+		$shared = $this->node(self::ALICE, $owner);
+		$received = $this->readShare($this->shareToUser($shared, self::ALICE, self::BOB, true));
 		$this->exclude();
 		$dav = $this->dav(self::BOB);
 		$bobsFolder = 'locked-' . $this->run;
 		$this->later(fn () => $this->deleteQuietly(self::BOB, $bobsFolder));
 		$dav->mkcol('/' . $bobsFolder);
-		$dav->move('/f.txt', '/' . $bobsFolder . '/f.txt');
+		$shareTarget = rtrim((string)$received->getTarget(), '/');
+		$recipient = $bobsFolder . '/' . basename($shareTarget);
+		$dav->move($shareTarget, '/' . $recipient);
 		$folder = $this->node(self::BOB, $bobsFolder);
 		$this->tag($folder);
 		$this->later(fn () => $this->untag($folder));
 
-		$owner = trim($this->path('home', self::FILE), '/');
-		$recipient = $bobsFolder . '/f.txt';
+		$owner = trim($owner, '/');
 		$ownerFirst = $this->probeAliases('owner', $owner, $recipient);
 		$this->assertSame($ownerFirst['ids'][0], $ownerFirst['ids'][1], 'both aliases are one file id');
 		$this->assertSame([true, false, true, false], $ownerFirst['verdicts'], 'owner path asked first, then the recipient alias, twice');
@@ -159,46 +167,42 @@ final class SharedOriginTest extends ExclusionTestCase {
 			: $client->tool('files_list', ['path' => $path]);
 	}
 
-	/**
-	 * Preserve the first MCP answer; only a failed pre-tag control starts the metadata-only diagnostic process.
-	 * @param McpClient $client Recipient's real MCP client.
-	 * @param string $path Path whose first answer must be reachable.
-	 * @param string $when Assertion context.
-	 * @param IShare|null $share Only pre-tag controls carry the share to diagnose on failure.
-	 * @param string $ownerRoot Owner-relative path of the shared root.
-	 * @return void
-	 */
-	private function assertReachable(McpClient $client, string $path, string $when, ?IShare $share = null, string $ownerRoot = ''): void {
+	private function assertReachable(McpClient $client, string $path, string $when): void {
 		$reply = $this->reach($client, $path);
-		$diagnostic = !$reply->ok() && $share !== null ? $this->diagnoseFailedControl($share, $ownerRoot, $path) : '';
-		$this->assertTrue($reply->ok(), "$path must be reachable $when: " . $reply->describe() . $diagnostic);
+		$this->assertTrue($reply->ok(), "$path must be reachable $when: " . $reply->describe());
 	}
 
 	/**
-	 * Record synthetic share metadata after the failed answer without retrying, warming or repairing the scene.
-	 * Diagnostic errors must not replace the original failed assertion.
-	 * @param IShare $share Native share returned by creation in the test process.
-	 * @param string $ownerRoot Owner-relative path of the shared root.
-	 * @param string $requested Recipient path that failed its first MCP call.
-	 * @return string Captured JSON for both the assertion and observations.txt, or the diagnostic error class.
+	 * Make the shared item's basename unique as well as its owner's run directory: recipients mount by basename.
+	 * @param string $relative Original owner-relative dataset path.
+	 * @param string $kind File share or folder share.
+	 * @return string Same scene with a unique shared root, preserving ancestors and descendants.
 	 */
-	private function diagnoseFailedControl(IShare $share, string $ownerRoot, string $requested): string {
-		try {
-			$context = ['share' => ['id' => $share->getId(), 'full_id' => $share->getFullId(), 'node_id' => $share->getNodeId(),
-				'owner' => $share->getShareOwner(), 'recipient' => $share->getSharedWith(), 'shared_by' => $share->getSharedBy(),
-				'target' => $share->getTarget(), 'status' => $share->getStatus()], 'owner_root' => $ownerRoot, 'requested' => $requested];
-			$output = [];
-			$status = 0;
-			exec('php -d memory_limit=512M ' . escapeshellarg(dirname(__DIR__) . '/Support/shared-origin-probe.php') . ' '
-				. escapeshellarg(json_encode($context, JSON_THROW_ON_ERROR)) . ' 2>&1', $output, $status);
-			$answer = json_decode((string)end($output), true);
-			$context['probe_exit'] = $status;
-			$context['probe'] = is_array($answer) ? $answer : ['invalid_json' => true, 'output_lines' => count($output)];
-			$json = json_encode($context, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE | JSON_UNESCAPED_SLASHES);
-			$this->observe('failed pre-tag share control: ' . $json);
-			return ' | share diagnostic: ' . $json;
-		} catch (\Throwable $e) {
-			return ' | share diagnostic failed: ' . $e::class;
-		}
+	private function sourcePath(string $relative, string $kind): string {
+		$original = $kind === 'file' ? self::FILE : 'proj/inner';
+		$unique = $kind === 'file' ? 'proj/inner/f-' . $this->run . '.txt' : 'proj/inner-' . $this->run;
+		return $relative === $original || str_starts_with($relative, $original . '/')
+			? $unique . substr($relative, strlen($original)) : $relative;
+	}
+
+	/**
+	 * Re-read the native share after creation; getters neither initialize the recipient's mounts nor call MCP.
+	 * @param IShare $created Share returned by the native manager.
+	 * @return IShare Current stored target and identity, not the creation object's stale target.
+	 */
+	private function readShare(IShare $created): IShare {
+		return Server::get(IManager::class)->getShareById($created->getFullId());
+	}
+
+	/**
+	 * @param list<string> $paths Dataset paths under its nominal mount root.
+	 * @param string $kind File share or folder share.
+	 * @param IShare $share Freshly read native share.
+	 * @return list<string> Paths under the server's stored target, preserving each relative descendant.
+	 */
+	private function mountedPaths(array $paths, string $kind, IShare $share): array {
+		$prefix = $kind === 'file' ? '/f.txt' : '/inner';
+		$target = rtrim((string)$share->getTarget(), '/');
+		return array_map(static fn (string $path): string => $target . substr($path, strlen($prefix)), $paths);
 	}
 }

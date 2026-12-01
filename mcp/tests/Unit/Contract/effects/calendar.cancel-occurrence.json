@@ -18,7 +18,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Cancel occurrence**\n\nCancel one occurrence in *Pessoal*: **Stored series**\n- Original occurrence selected: 2026-10-02T12:00:00Z\n- When: 2026-10-02, 12:00–13:00\nThis cancels one occurrence inside the stored series. The series remains stored and this change does not use the calendar trash.\nNo invitations or cancellations will be scheduled in this change.\n\nNothing was changed. Confirm to execute.\n\n*Show this draft to the user and await explicit approval. Only then repeat the same arguments with confirm: true (and the etag of this plan, if present).*\n\n*To confirm, repeat the call with etag `<etag#1>`.*"
+                                "text": "**Cancel occurrence**\n\nCancel one occurrence in *Pessoal*: **Stored series**\n- Original occurrence selected: 2026-10-02T12:00:00Z\n- When: 2026-10-02, 12:00–13:00\n- Consequence: This cancels one occurrence inside the stored series. The series remains stored and this change does not use the calendar trash.\n- Invitations: No invitations or cancellations will be scheduled in this change.\n\nNothing was changed. Confirm to execute.\n\n*Show this draft to the user and await explicit approval. Only then repeat the same arguments with confirm: true (and the etag of this plan, if present).*\n\n*To confirm, repeat the call with etag `<etag#1>`.*"
                             }
                         ],
                         "structuredContent": {
@@ -168,7 +168,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Cancel occurrence**\n\nCancel one occurrence in *Pessoal*: **Stored series**\n- Original occurrence selected: 2026-10-02T12:00:00Z\n- When: 2026-10-02, 12:00–13:00\nThis cancels one occurrence inside the stored series. The series remains stored and this change does not use the calendar trash.\nNo invitations or cancellations will be scheduled in this change.\n\nNothing was changed. Confirm to execute.\n\n*Show this draft to the user and await explicit approval. Only then repeat the same arguments with confirm: true (and the etag of this plan, if present).*\n\n*To confirm, repeat the call with etag `<etag#1>`.*"
+                                "text": "**Cancel occurrence**\n\nCancel one occurrence in *Pessoal*: **Stored series**\n- Original occurrence selected: 2026-10-02T12:00:00Z\n- When: 2026-10-02, 12:00–13:00\n- Consequence: This cancels one occurrence inside the stored series. The series remains stored and this change does not use the calendar trash.\n- Invitations: No invitations or cancellations will be scheduled in this change.\n\nNothing was changed. Confirm to execute.\n\n*Show this draft to the user and await explicit approval. Only then repeat the same arguments with confirm: true (and the etag of this plan, if present).*\n\n*To confirm, repeat the call with etag `<etag#1>`.*"
                             }
                         ],
                         "structuredContent": {
@@ -285,7 +285,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Cancel occurrence**\n\nCancel one occurrence in *Pessoal*: **Stored series**\n- Original occurrence selected: 2026-10-02T12:00:00Z\n- When: 2026-10-02, 12:00–13:00\nThis cancels one occurrence inside the stored series. The series remains stored and this change does not use the calendar trash.\nNo invitations or cancellations will be scheduled in this change.\n\nNothing was changed. Confirm to execute.\n\n*Show this draft to the user and await explicit approval. Only then repeat the same arguments with confirm: true (and the etag of this plan, if present).*\n\n*To confirm, repeat the call with etag `<etag#1>`.*"
+                                "text": "**Cancel occurrence**\n\nCancel one occurrence in *Pessoal*: **Stored series**\n- Original occurrence selected: 2026-10-02T12:00:00Z\n- When: 2026-10-02, 12:00–13:00\n- Consequence: This cancels one occurrence inside the stored series. The series remains stored and this change does not use the calendar trash.\n- Invitations: No invitations or cancellations will be scheduled in this change.\n\nNothing was changed. Confirm to execute.\n\n*Show this draft to the user and await explicit approval. Only then repeat the same arguments with confirm: true (and the etag of this plan, if present).*\n\n*To confirm, repeat the call with etag `<etag#1>`.*"
                             }
                         ],
                         "structuredContent": {

@@ -10,13 +10,12 @@ namespace OCA\Mcp\Modules\Notes\Checking;
 use InvalidArgumentException;
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
-use OCA\Mcp\Access\ResourceScope\Identity\DecimalIdentity;
 use OCA\Mcp\Access\Visibility\VisibilityGuard;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Modules\Notes\Locating\NotesFolderResolver;
+use OCA\Mcp\Modules\Notes\Locating\NotesRoot;
 use OCA\Mcp\Platform\FileAccess\CommonMessages;
 use OCA\Mcp\Platform\FileAccess\PathGuard;
-use OCP\Files\File;
 use OCP\Files\Folder;
 use OCP\Files\IRootFolder;
 use OCP\Files\Node;
@@ -24,6 +23,7 @@ use Throwable;
 
 /** Folder-fileId restriction of Notes only; Files remains an independent scope (decision D4). */
 final class NoteScope {
+	private NotesRoot $roots;
 	/**
 	 * @param GrantPolicy $policy Current operation snapshot, never a scope stored in a credential.
 	 * @param IRootFolder $files Native actor trees for the configured Notes root.
@@ -31,7 +31,9 @@ final class NoteScope {
 	 * @param VisibilityGuard $visibility Global exclusions, independent of the Files resource scope.
 	 */
 	public function __construct(private GrantPolicy $policy, private IRootFolder $files,
-		private NotesFolderResolver $folders, private VisibilityGuard $visibility) {}
+		NotesFolderResolver $folders, private VisibilityGuard $visibility) {
+		$this->roots = new NotesRoot($files, $folders);
+	}
 
 	/** @return string Single actor of the open policy operation. @throws PolicyUnavailable Without an actor. */
 	public function actor(): string {
@@ -45,12 +47,7 @@ final class NoteScope {
 
 	/** @param string $uid Native target account. @return Folder|null Existing configured root; never creates it. */
 	public function root(string $uid): ?Folder {
-		$user = $this->files->getUserFolder($uid);
-		$path = ltrim(PathGuard::normalize($this->folders->path($uid)), '/');
-		if ($path === '') { return $user; }
-		if (!$user->nodeExists($path)) { return null; }
-		$node = $user->get($path);
-		return $node instanceof Folder ? $node : null;
+		return $this->roots->current($uid);
 	}
 
 	/**
@@ -62,7 +59,7 @@ final class NoteScope {
 	public function assertRoot(Folder $root, bool $exact = true): void {
 		if ($this->items() === null) { return; }
 		$current = $this->root($this->actor());
-		if ($current === null || $current->getRelativePath($root->getPath()) === null
+		if ($current === null || !$this->roots->contains($current, $root)
 			|| ($exact && ($current->getPath() !== $root->getPath() || $current->getId() !== $root->getId()))) {
 			throw new ToolFailure(CommonMessages::notFound());
 		}
@@ -83,30 +80,21 @@ final class NoteScope {
 	 * @throws PolicyUnavailable When the operation's policy cannot be read.
 	 */
 	public function allows(Node $node, ?string $uid = null): bool {
-		$items = $this->items($uid);
-		if ($items === null) { return true; }
-		if ($items === []) { return false; }
+		$snapshot = $this->policy->scopeSnapshot($uid ?? $this->actor());
+		if ($snapshot->items('notes') === null) { return true; }
 		try {
 			$root = $this->root($uid ?? $this->actor());
-			if ($root === null || !$node->isReadable() || !$this->visible($node)
-				|| $root->getRelativePath($node->getPath()) === null) { return false; }
-			$current = $node instanceof File ? $node->getParent() : $node;
-			$seen = [];
-			$allowed = false;
-			while ($current instanceof Folder) {
-				$id = (string)$current->getId();
-				$path = $current->getPath();
-				if (!(new DecimalIdentity())->accepts($id) || isset($seen[$id . ':' . $path])
-					|| !$current->isReadable() || !$this->visible($current)
-					|| $root->getRelativePath($path) === null) { return false; }
-				$seen[$id . ':' . $path] = true;
-				$allowed = $allowed || in_array($id, $items, true);
-				if ($path === $root->getPath()) { return $id === (string)$root->getId() && $allowed; }
-				$current = $current->getParent();
+			if ($root === null || !$this->visible($node)) { return false; }
+			$chain = $this->roots->ancestors($root, $node);
+			if ($chain === null) { return false; }
+			$ids = [];
+			foreach ($chain as $folder) {
+				if (!$this->visible($folder)) { return false; }
+				$ids[] = (string)$folder->getId();
 			}
+			return $snapshot->allows('notes', $ids);
 		} catch (PolicyUnavailable $error) { throw $error;
 		} catch (Throwable) { return false; }
-		return false;
 	}
 
 	/** @param Node $node Target note or folder. @param string|null $uid Actor. @return void Generic refusal only. */

@@ -3,6 +3,7 @@
 	"psr4": {"OCA\\Mcp\\": "lib/"},
 	"entries": [
 		{"path":"lib/Modules/Calendar/Writing/SchedulingStatusProjection.php","fqcn":"OCA\\Mcp\\Modules\\Calendar\\Writing\\SchedulingStatusProjection","target":"stays","owner":"Modules\\Calendar","ticket":null},
+		{"path":"lib/Modules/Notes/Locating/NotesRoot.php","fqcn":"OCA\\Mcp\\Modules\\Notes\\Locating\\NotesRoot","target":"stays","owner":"Modules\\Notes","ticket":null},
 		{"path":"lib/Access/ResourceScope/MailObjectScope.php","fqcn":"OCA\\Mcp\\Access\\ResourceScope\\MailObjectScope","target":"stays","owner":"Access","ticket":null},
 		{"path":"lib/Modules/Mail/Integration/MailObjectAccounts.php","fqcn":"OCA\\Mcp\\Modules\\Mail\\Integration\\MailObjectAccounts","target":"stays","owner":"Modules\\Mail","ticket":null},
 		{"path":"lib/Modules/Notifications/Integration/MailNotificationScope.php","fqcn":"OCA\\Mcp\\Modules\\Notifications\\Integration\\MailNotificationScope","target":"stays","owner":"Modules\\Notifications","ticket":null},

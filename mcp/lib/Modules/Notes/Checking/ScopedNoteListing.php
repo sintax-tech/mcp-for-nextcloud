@@ -22,7 +22,6 @@ final class ScopedNoteListing {
 	 * @return list<File> Authorized notes, capped only after admission.
 	 */
 	public function all(Folder $root): array {
-		if ($this->scope->items() === []) { return []; }
 		$this->scope->assertRoot($root, false);
 		$pending = [$root];
 		$seen = [];

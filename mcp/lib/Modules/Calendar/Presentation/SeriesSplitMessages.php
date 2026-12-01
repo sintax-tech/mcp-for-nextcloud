@@ -52,7 +52,6 @@ final class SeriesSplitMessages {
 			$count);
 	}
 
-
 	/** @return string Both lists are a forecast; the call asks to schedule them and email invitations are on. */
 	public static function forecastNote(): string {
 		return Translator::t('These invitation messages are a forecast computed by the Nextcloud scheduling broker; nothing has been sent. After approval, Nextcloud may schedule them, by email and in the calendars of guests on this server.');

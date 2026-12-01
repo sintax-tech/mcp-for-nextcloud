@@ -81,19 +81,28 @@ class EventRepository {
 	 * @throws CalendarException Missing, unreadable, confidential or changed content.
 	 */
 	private function load(Calendar $calendar, string $uid, string $userId, ?string $etag, EventRuleSnapshot $policy): StoredEvent {
-		// An object of another component (a task of a calendar that holds both) is as missing as an unknown UID.
-		$row = $this->store->objectByUid($calendar->id, $uid, 'VEVENT');
-		if ($row === null || $row['deleted']) {
-			throw CalendarException::notFound();
-		}
-		$vcalendar = $this->parse($row['data']);
-		if ($vcalendar === null) {
-			throw CalendarException::blocked(CalendarMessages::eventUnreadable());
-		}
-		$this->classification->assertModifiable($vcalendar, $calendar, $userId);
-		if ($etag !== null && trim($etag, '"') !== trim($row['etag'], '"')) {
+		$stored = $this->forDisclosure($calendar, $uid, $userId, $policy);
+		if ($stored === null) { throw CalendarException::notFound(); }
+		if ($etag !== null && trim($etag, '"') !== trim($stored->etag, '"')) {
 			throw CalendarException::conflict(CalendarMessages::conflictEtag());
 		}
+		return $stored;
+	}
+
+	/**
+	 * @param Calendar $calendar Already admitted collection.
+	 * @param string $uid Exact object identity admitted by the caller's split gate.
+	 * @param string $userId Acting user.
+	 * @param EventRuleSnapshot $policy Same complete snapshot already admitted by the split gate.
+	 * @return StoredEvent|null FULL readable object, or null only for absence/trash. Does not replace the caller's exclusion admission.
+	 * @throws CalendarException When an existing object is hidden, confidential or unreadable.
+	 */
+	public function forDisclosure(Calendar $calendar, string $uid, string $userId, EventRuleSnapshot $policy): ?StoredEvent {
+		$row = $this->store->objectByUid($calendar->id, $uid, 'VEVENT');
+		if ($row === null || $row['deleted']) { return null; }
+		$vcalendar = $this->parse($row['data']);
+		if ($vcalendar === null) { throw CalendarException::blocked(CalendarMessages::eventUnreadable()); }
+		$this->classification->assertModifiable($vcalendar, $calendar, $userId);
 		return new StoredEvent($row['id'], $row['uri'], $row['etag'], $vcalendar, $policy);
 	}
 

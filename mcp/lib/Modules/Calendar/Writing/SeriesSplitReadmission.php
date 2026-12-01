@@ -37,7 +37,11 @@ final class SeriesSplitReadmission {
 			$this->exclusions->assertSplitAllowed($actor, $current->ownerId, $uid, $this->policy->wouldMigrate($split->cut->value()));
 			// A stale ETag, organizer change or native capacity refusal is not a loss of visibility.
 			// Recheck classification without the old ETag and without repeating role or write admission.
-			$this->events->forChange($current, $uid, $actor, null);
+			$this->events->forDisclosure($current, $uid, $actor);
+			// The original may have been deleted by another client. The surviving new object must
+			// still be FULL and at the confirmed URI before its reference and forecasts are disclosed.
+			$new = $this->events->forChange($current, $split->uid, $actor, null);
+			if ($new->uri !== $split->uri) { throw CalendarException::notFound(); }
 		}
 		return $current;
 	}

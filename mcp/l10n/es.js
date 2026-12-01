@@ -2404,6 +2404,7 @@ OC.L10N.register(
     "Talk created the conversation, but it could not be read back to confirm it." : "Talk creó la conversación, pero no se pudo volver a leer para confirmarla.",
     "file conversations" : "conversaciones de archivos",
     "Start the Talk conversation of a shared file and join it, after a plan the user confirms; also needs Files read; starts off" : "Iniciar la conversación de Talk de un archivo compartido y unirse a ella, tras un plan que el usuario confirma; también necesita lectura en Archivos; empieza desactivado",
-    "file.initialize" : "conversaciones de archivos"
+    "file.initialize" : "conversaciones de archivos",
+    "Talk failed while creating the conversation, so it may exist without having been confirmed. Check the file in Files before trying again; nothing was retried or deleted." : "Talk falló al crear la conversación, así que puede existir sin haberse confirmado. Revise el archivo en Archivos antes de volver a intentarlo; no se repitió ni se eliminó nada."
 },
 "nplurals=3; plural=n == 1 ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;");

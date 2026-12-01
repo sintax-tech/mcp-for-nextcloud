@@ -2403,6 +2403,7 @@
     "Talk created the conversation, but it could not be read back to confirm it." : "O Talk criou a conversa, mas não foi possível lê-la de volta para confirmar.",
     "file conversations" : "conversas de arquivos",
     "Start the Talk conversation of a shared file and join it, after a plan the user confirms; also needs Files read; starts off" : "Iniciar a conversa do Talk de um arquivo compartilhado e entrar nela, depois de um plano que o usuário confirma; também precisa de leitura em Arquivos; começa desligada",
-    "file.initialize" : "conversas de arquivos"
+    "file.initialize" : "conversas de arquivos",
+    "Talk failed while creating the conversation, so it may exist without having been confirmed. Check the file in Files before trying again; nothing was retried or deleted." : "O Talk falhou ao criar a conversa, então ela pode existir sem ter sido confirmada. Confira o arquivo em Arquivos antes de tentar novamente; nada foi repetido nem apagado."
 },"pluralForm" : "nplurals=3; plural=(n == 0 || n == 1) ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;"
 }

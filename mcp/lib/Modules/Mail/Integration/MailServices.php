@@ -174,7 +174,7 @@ class MailServices {
 	}
 
 	/**
-	 * OCA\Mail\Service\MailTransmission, used only through saveDraft().
+	 * OCA\Mail\Service\MailTransmission, used through its native draft saves.
 	 *
 	 * @param string $userId authenticated user UID, because app enablement is per user
 	 * @return object OCA\Mail\Service\MailTransmission

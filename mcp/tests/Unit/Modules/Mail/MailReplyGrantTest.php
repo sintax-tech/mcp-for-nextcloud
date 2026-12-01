@@ -82,7 +82,7 @@ final class MailReplyGrantTest extends TestCase {
 	}
 
 	/**
-	 * @return void the admin page offers it as the last Mail level only, after saving, and lists it among the writes that
+	 * @return void the admin page keeps reply in its own tier after saving and before attaching Files, among the writes that
 	 *              warn before being granted
 	 */
 	public function testAdminLevelsKeepReplyBeforeTheNewAttachmentLevel(): void {

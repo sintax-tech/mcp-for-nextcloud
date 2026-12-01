@@ -950,7 +950,8 @@
                                         "draft": false,
                                         "send": false,
                                         "save": false,
-                                        "reply": false
+                                        "reply": false,
+                                        "attach_files": false
                                     },
                                     "tables": {
                                         "read": true,
@@ -1257,6 +1258,10 @@
                                             "reply": {
                                                 "source": "default",
                                                 "groupIds": []
+                                            },
+                                            "attach_files": {
+                                                "source": "default",
+                                                "groupIds": []
                                             }
                                         },
                                         "tables": {
@@ -1537,7 +1542,8 @@
                                         "draft": false,
                                         "send": false,
                                         "save": false,
-                                        "reply": false
+                                        "reply": false,
+                                        "attach_files": false
                                     },
                                     "tables": {
                                         "read": true,
@@ -1842,6 +1848,10 @@
                                                 "groupIds": []
                                             },
                                             "reply": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "attach_files": {
                                                 "source": "default",
                                                 "groupIds": []
                                             }
@@ -2451,7 +2461,8 @@
                                         "draft": false,
                                         "send": false,
                                         "save": false,
-                                        "reply": false
+                                        "reply": false,
+                                        "attach_files": false
                                     },
                                     "tables": {
                                         "read": true,
@@ -2758,6 +2769,10 @@
                                             "reply": {
                                                 "source": "default",
                                                 "groupIds": []
+                                            },
+                                            "attach_files": {
+                                                "source": "default",
+                                                "groupIds": []
                                             }
                                         },
                                         "tables": {
@@ -3038,7 +3053,8 @@
                                         "draft": false,
                                         "send": false,
                                         "save": false,
-                                        "reply": false
+                                        "reply": false,
+                                        "attach_files": false
                                     },
                                     "tables": {
                                         "read": true,
@@ -3343,6 +3359,10 @@
                                                 "groupIds": []
                                             },
                                             "reply": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "attach_files": {
                                                 "source": "default",
                                                 "groupIds": []
                                             }

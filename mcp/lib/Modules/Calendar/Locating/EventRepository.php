@@ -50,11 +50,7 @@ class EventRepository {
 	 */
 	public function forChange(Calendar $calendar, string $uid, string $userId, ?string $etag,
 		?OccurrenceRecurrenceId $rid = null, ?EventRuleSnapshot $snapshot = null): StoredEvent {
-		$policy = $snapshot ?? $this->policySnapshot();
-		$excluded = $rid === null
-			? $policy->excludesSeries($userId, $calendar->ownerId, $uid) || $policy->applicableOccurrenceIds($userId, $calendar->ownerId, $uid) !== []
-			: $policy->excludesOccurrence($userId, $calendar->ownerId, $uid, $rid);
-		if ($excluded) { throw CalendarException::notFound(); }
+		$this->assertAdmitted($calendar, $uid, $userId, $rid, $snapshot);
 		// An object of another component (a task of a calendar that holds both) is as missing as an unknown UID.
 		$row = $this->store->objectByUid($calendar->id, $uid, 'VEVENT');
 		if ($row === null || $row['deleted']) {
@@ -69,6 +65,21 @@ class EventRepository {
 			throw CalendarException::conflict(CalendarMessages::conflictEtag());
 		}
 		return new StoredEvent($row['id'], $row['uri'], $row['etag'], $vcalendar);
+	}
+
+	/** @param Calendar $calendar Native resolved source or destination, before any content lookup or effect.
+	 * @param string $uid Exact UID being transported. @param string $userId Operation actor.
+	 * @param OccurrenceRecurrenceId|null $rid Explicit natively validated occurrence, or whole object.
+	 * @param EventRuleSnapshot|null $snapshot Shared operation snapshot; absence reads complete current policy.
+	 * @return void Both origins must admit a move/transfer. @throws CalendarException Uniform missing response for protected content.
+	 */
+	public function assertAdmitted(Calendar $calendar, string $uid, string $userId,
+		?OccurrenceRecurrenceId $rid = null, ?EventRuleSnapshot $snapshot = null): void {
+		$policy = $snapshot ?? $this->policySnapshot();
+		$excluded = $rid === null
+			? $policy->excludesSeries($userId, $calendar->ownerId, $uid) || $policy->applicableOccurrenceIds($userId, $calendar->ownerId, $uid) !== []
+			: $policy->excludesOccurrence($userId, $calendar->ownerId, $uid, $rid);
+		if ($excluded) { throw CalendarException::notFound(); }
 	}
 
 	/**

@@ -420,6 +420,51 @@ final class SeriesSplitDraftTest extends CalendarTestCase {
 		$this->assertNoWrites();
 	}
 
+	/** @param string $extra Master lines before SUMMARY. @param string $components Further components. @return void A weekly UTC series from 16 March stored as simple.ics. */
+	private function simple(string $extra = '', string $components = ''): void {
+		$this->store->addObject(1, 'simple.ics', self::ics("UID:simple\nDTSTAMP:20260301T000000Z\nDTSTART:20260316T090000Z\nDTEND:20260316T100000Z\nRRULE:FREQ=WEEKLY;COUNT=6\n{$extra}SUMMARY:Simple", $components));
+	}
+
+	/** @param array<string, mixed> $changes Extra fields. @return array<string, mixed> Plan of simple.ics split on 30 March. */
+	private function simplePlan(array $changes = []): array {
+		return $this->approval->preview('calendar_update_event', $this->splits, $changes + ['calendar' => self::PERSONAL, 'uid' => 'simple', 'splitFrom' => '2026-03-30T09:00:00Z'], 'alice');
+	}
+
+	/** @param array<string, mixed> $plan Plan. @param string $type Warning type. @return list<string> Its messages. */
+	private static function warnings(array $plan, string $type): array {
+		return array_values(array_column(array_filter($plan['warnings'], static fn (array $warning): bool => $warning['type'] === $type), 'message'));
+	}
+
+	/** @return void A split without other changes still samples the new series it creates, and never collides with itself. */
+	public function testPureSplitSamplesTheNewSeries(): void {
+		$this->simple();
+		$plan = $this->simplePlan();
+		self::assertCount(1, self::warnings($plan, 'recurrence_warning_scope'));
+		self::assertSame([], self::warnings($plan, 'collision'));
+	}
+
+	/** @return void An exception that stays in the old series stays visible: moved onto the new times, it collides. */
+	public function testEarlierExceptionMovedOntoTheNewSeriesCollides(): void {
+		$this->simple('', "BEGIN:VEVENT\nUID:simple\nDTSTAMP:20260301T000000Z\nRECURRENCE-ID:20260323T090000Z\nDTSTART:20260330T090000Z\nDTEND:20260330T100000Z\nSUMMARY:Moved onto the new times\nEND:VEVENT");
+		$plan = $this->simplePlan(['start' => '2026-03-30T09:30:00Z', 'end' => '2026-03-30T10:30:00Z']);
+		$collisions = self::warnings($plan, 'collision');
+		self::assertCount(1, $collisions);
+		self::assertStringContainsString('Moved onto the new times', $collisions[0]);
+	}
+
+	/** @return void Each new occurrence is compared with the stored occurrence of the same original identity, so a guest is not busy with their own copy. */
+	public function testAvailabilityLeavesOutTheGuestsOwnCopyByIdentity(): void {
+		$this->simple("ORGANIZER:mailto:alice@example.invalid\nATTENDEE;PARTSTAT=ACCEPTED:mailto:bob@example.invalid\n");
+		$this->busyBlocks['bob@example.invalid'] = [['2026-03-30T09:00:00Z', '2026-03-30T10:00:00Z']];
+		$plan = $this->simplePlan(['start' => '2026-03-30T09:30:00Z', 'end' => '2026-03-30T10:30:00Z']);
+		self::assertSame([], self::warnings($plan, 'busy'));
+	}
+
+	/** @return void The reminders of the new series count only the exceptions it takes over. */
+	public function testReminderPlanCountsOnlyMigratedExceptions(): void {
+		self::assertSame(1, $this->plan(['alarms' => [['minutesBefore' => 30]]])['alarmChange']['overrideCount']);
+	}
+
 	/** @return void A stale ETag is refused before any projection. */
 	public function testStaleEtagIsRefused(): void {
 		$this->expectException(CalendarException::class);

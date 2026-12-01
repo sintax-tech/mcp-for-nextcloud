@@ -1062,6 +1062,8 @@
 		{"path":"lib/Controller/MetadataController.php","fqcn":"OCA\\Mcp\\Controller\\MetadataController","target":"stays","owner":"Controller","ticket":null},
 		{"path":"lib/Controller/MyConnectionsController.php","fqcn":"OCA\\Mcp\\Controller\\MyConnectionsController","target":"stays","owner":"Controller","ticket":null},
 		{"path":"lib/Controller/MyScopeController.php","fqcn":"OCA\\Mcp\\Controller\\MyScopeController","target":"stays","owner":"Controller","ticket":null},
+		{"path":"lib/Settings/PersonalMarks/PersonalRoute.php","fqcn":"OCA\\Mcp\\Settings\\PersonalMarks\\PersonalRoute","target":"stays","owner":"Settings","ticket":null},
+		{"path":"lib/Controller/MyProtectionReferencesController.php","fqcn":"OCA\\Mcp\\Controller\\MyProtectionReferencesController","target":"stays","owner":"Controller","ticket":null},
 		{"path":"lib/Access/Excluding/Personal/PersonalCardQuery.php","fqcn":"OCA\\Mcp\\Access\\Excluding\\Personal\\PersonalCardQuery","target":"stays","owner":"Access","ticket":null},
 		{"path":"lib/Access/Excluding/Personal/PersonalCardCandidates.php","fqcn":"OCA\\Mcp\\Access\\Excluding\\Personal\\PersonalCardCandidates","target":"stays","owner":"Access","ticket":null},
 		{"path":"lib/Access/Excluding/Personal/PersonalEventCandidates.php","fqcn":"OCA\\Mcp\\Access\\Excluding\\Personal\\PersonalEventCandidates","target":"stays","owner":"Access","ticket":null},

@@ -12,13 +12,11 @@ use InvalidArgumentException;
 use OCA\Mcp\Access\Excluding\Personal\PersonalCardCandidates;
 use OCA\Mcp\Access\Excluding\Personal\PersonalEventCandidates;
 use OCA\Mcp\Access\Excluding\Personal\PersonalMarks;
-use OCA\Mcp\Access\Policy\PolicyConflict;
-use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use OCA\Mcp\Settings\PersonalMarks\MarkRequest;
 use OCA\Mcp\Settings\PersonalMarks\OwnMarksList;
 use OCA\Mcp\Settings\PersonalMarks\PersonalPicker;
+use OCA\Mcp\Settings\PersonalMarks\PersonalRoute;
 use OCP\AppFramework\Controller;
-use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\IRequest;
@@ -32,6 +30,7 @@ use OCP\IUserSession;
  */
 class MyMarksController extends Controller {
 	private MarkRequest $read;
+	private PersonalRoute $route;
 
 	/**
 	 * @param string $appName app id
@@ -45,6 +44,7 @@ class MyMarksController extends Controller {
 		private PersonalEventCandidates $events, private IUserSession $userSession) {
 		parent::__construct($appName, $request);
 		$this->read = new MarkRequest($request);
+		$this->route = new PersonalRoute($userSession);
 	}
 
 	/**
@@ -54,12 +54,12 @@ class MyMarksController extends Controller {
 	 */
 	#[NoAdminRequired]
 	public function index(int $page = 1, string $uid = ''): JSONResponse {
-		return $this->own($uid, function (string $actor) use ($page): array {
+		return $this->route->run($uid, function (string $actor) use ($page): array {
 			if ($page < 1 || $page > 10000) {
 				throw new InvalidArgumentException('Invalid request');
 			}
 			return (new OwnMarksList($this->marks, $this->cards, $this->events))->page($actor, $page);
-		}, false);
+		});
 	}
 
 	/**
@@ -68,16 +68,16 @@ class MyMarksController extends Controller {
 	 */
 	#[NoAdminRequired]
 	public function candidates(string $kind): JSONResponse {
-		return $this->own('', fn (string $actor): array => (new PersonalPicker($this->cards, $this->events, $this->marks, $this->read))->page($actor, $kind), false);
+		return $this->route->run('', fn (string $actor): array => (new PersonalPicker($this->cards, $this->events, $this->marks, $this->read))->page($actor, $kind));
 	}
 
 	/** @return JSONResponse {revision, receiptId, changed} of marking one item for the owner's MCP clients */
 	#[NoAdminRequired]
 	public function create(): JSONResponse {
-		return $this->own('', function (string $actor): Closure {
+		return $this->route->run('', function (string $actor): Closure {
 			[$revision, $target] = [$this->read->revision(), $this->read->target($actor)];
 			return fn (): array => $this->marks->mark($actor, $revision, $target);
-		}, true);
+		});
 	}
 
 	/**
@@ -86,56 +86,19 @@ class MyMarksController extends Controller {
 	 */
 	#[NoAdminRequired]
 	public function destroy(string $ref): JSONResponse {
-		return $this->own('', function (string $actor) use ($ref): Closure {
+		return $this->route->run('', function (string $actor) use ($ref): Closure {
 			$revision = $this->read->revision();
 			return fn (): array => $this->marks->unmark($actor, $revision, $ref);
-		}, true);
+		});
 	}
 
 	/** @return JSONResponse {revision, receiptId, changed} of undoing the owner's own last change */
 	#[NoAdminRequired]
 	public function undo(): JSONResponse {
-		return $this->own('', function (string $actor): Closure {
+		return $this->route->run('', function (string $actor): Closure {
 			$receipt = $this->read->opaque('receiptId');
 			return fn (): array => $this->marks->undo($actor, $receipt);
-		}, true);
+		});
 	}
 
-	/**
-	 * Runs one route for the enabled session owner and maps every refusal the same way.
-	 *
-	 * @param string $uid requested uid, '' for the session's own
-	 * @param Closure(string): (array|Closure(): array) $work reads the request (400 when malformed), then answers or
-	 *        returns the port call whose own InvalidArgumentException means "not found" (404)
-	 * @param bool $twoStep whether $work returns the port call separately from the request reading
-	 */
-	private function own(string $uid, Closure $work, bool $twoStep): JSONResponse {
-		$user = $this->userSession->getUser();
-		if ($user === null || !$user->isEnabled()) {
-			return new JSONResponse(['error' => 'Unauthorized'], Http::STATUS_UNAUTHORIZED);
-		}
-		$actor = $user->getUID();
-		if ($uid !== '' && $uid !== $actor) {
-			return new JSONResponse(['error' => 'Forbidden'], Http::STATUS_FORBIDDEN);
-		}
-		try {
-			$prepared = $work($actor);
-		} catch (InvalidArgumentException) {
-			return new JSONResponse(['error' => 'Invalid'], Http::STATUS_BAD_REQUEST);
-		} catch (PolicyUnavailable) {
-			return new JSONResponse(['error' => 'Unavailable'], Http::STATUS_SERVICE_UNAVAILABLE);
-		}
-		if (!$twoStep) {
-			return new JSONResponse($prepared);
-		}
-		try {
-			return new JSONResponse($prepared());
-		} catch (InvalidArgumentException) {
-			return new JSONResponse(['error' => 'NotFound'], Http::STATUS_NOT_FOUND);
-		} catch (PolicyConflict) {
-			return new JSONResponse(['error' => 'Conflict'], Http::STATUS_CONFLICT);
-		} catch (PolicyUnavailable) {
-			return new JSONResponse(['error' => 'Unavailable'], Http::STATUS_SERVICE_UNAVAILABLE);
-		}
-	}
 }

@@ -8,9 +8,13 @@ declare(strict_types=1);
 namespace OCA\Mcp\Settings\PersonalMarks;
 
 use DateTimeImmutable;
+use DateTimeZone;
 use InvalidArgumentException;
 use OCA\Mcp\Access\Excluding\Events\EventExclusionIdentity;
+use OCA\Mcp\Access\Excluding\Events\OccurrenceRecurrenceId;
 use OCA\Mcp\Access\Excluding\Events\PersonalEventQuery;
+use OCA\Mcp\Access\Excluding\Events\PersonalEventSelection;
+use OCA\Mcp\Access\Excluding\Events\PersonalOccurrenceSelection;
 use OCA\Mcp\Access\Excluding\Personal\PersonalCardQuery;
 use OCA\Mcp\Access\Excluding\Personal\PersonalMarkTarget;
 use OCP\IRequest;
@@ -74,6 +78,18 @@ final class MarkRequest {
 	}
 
 	/**
+	 * The exact native selection of one occurrence the owner picked: collection, object, UID, the window it was found in
+	 * and its original RID ('date:YYYYMMDD' or 'instant:YYYYMMDDTHHMMSSZ'). The service reopens it natively; this only
+	 * refuses a malformed request.
+	 *
+	 * @throws InvalidArgumentException for a missing part, a malformed RID or a window outside N5
+	 */
+	public function occurrenceSelection(): PersonalOccurrenceSelection {
+		$event = new PersonalEventSelection($this->required('calendarUri'), $this->required('objectUri'), $this->required('uid'), $this->eventQuery());
+		return new PersonalOccurrenceSelection($event, $this->recurrenceId($this->required('rid')));
+	}
+
+	/**
 	 * @param string $name parameter holding a 1-based page
 	 * @return int the page, 1 to 10000
 	 * @throws InvalidArgumentException otherwise
@@ -94,6 +110,29 @@ final class MarkRequest {
 			throw new InvalidArgumentException('Invalid request');
 		}
 		return $value;
+	}
+
+	/** @throws InvalidArgumentException when the parameter is empty */
+	private function required(string $name): string {
+		$value = $this->text($name);
+		if ($value === '') {
+			throw new InvalidArgumentException('Invalid request');
+		}
+		return $value;
+	}
+
+	/** @throws InvalidArgumentException unless the value is a typed DATE or UTC DATE-TIME recurrence id */
+	private function recurrenceId(string $value): OccurrenceRecurrenceId {
+		if (preg_match('/^date:([0-9]{8})$/D', $value, $m) === 1) {
+			return OccurrenceRecurrenceId::date($m[1]);
+		}
+		if (preg_match('/^instant:([0-9]{8}T[0-9]{6}Z)$/D', $value, $m) === 1) {
+			$instant = DateTimeImmutable::createFromFormat('!Ymd\\THis\\Z', $m[1], new DateTimeZone('UTC'));
+			if ($instant !== false && $instant->format('Ymd\\THis\\Z') === $m[1]) {
+				return OccurrenceRecurrenceId::instant($instant);
+			}
+		}
+		throw new InvalidArgumentException('Invalid request');
 	}
 
 	/** @throws InvalidArgumentException unless the parameter is an ISO-8601 date-time */

@@ -224,12 +224,19 @@ final class NodeAccessInfoTest extends TestCase {
 	public function testSharedFolderRootKeepsItsUpdateBit(): void {
 		$folder = $this->createMock(\OCP\Files\Folder::class);
 		$storage = $this->createMock(\OCP\Files\Storage\IStorage::class);
-		$storage->method('instanceOfStorage')->willReturn(true);
+		$storage->method('instanceOfStorage')->willReturnCallback(
+			static fn (string $class): bool => $class === \OCP\Files\Storage\ISharedStorage::class);
 		$storage->expects($this->never())->method('isUpdatable');
+		$mount = $this->createMock(\OCP\Files\Mount\IMountPoint::class);
+		$mount->method('getMountType')->willReturn('shared');
+		$folder->method('getMountPoint')->willReturn($mount);
+		$folder->method('getInternalPath')->willReturn('');
 		$folder->method('getStorage')->willReturn($storage);
 		$folder->method('getPermissions')->willReturn(11);
 		$access = new NodeAccessInfo(FakeUsers::manager($this, FakeUsers::DEFAULTS));
-		self::assertTrue($access->describe($folder, 'alice')['permissions']['update']);
+		$info = $access->describe($folder, 'alice');
+		self::assertSame(NodeAccessInfo::SHARED, $info['scope']);
+		self::assertTrue($info['permissions']['update']);
 	}
 
 	/** The description must never carry anything the client could use to reach the file another way. */

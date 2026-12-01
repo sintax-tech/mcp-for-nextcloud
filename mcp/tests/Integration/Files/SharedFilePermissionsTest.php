@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Tests\Integration\Files;
 
 use OCA\Mcp\Tests\Integration\Exclusion\ExclusionTestCase;
+use OCA\Mcp\Platform\FileAccess\CommonMessages;
 use OCA\Mcp\Tests\Integration\Support\Http;
 use OCP\Constants;
 use OCP\Server;
@@ -62,9 +63,10 @@ final class SharedFilePermissionsTest extends ExclusionTestCase {
 			self::assertSame('updated content', $this->node(self::ALICE, $this->path('home', $file->getName()))->getContent());
 		} else {
 			foreach (['files_edit' => ['content' => 'changed'], 'files_replace' => ['old' => 'original', 'new' => 'changed'],
-				'files_checkout' => [], 'files_upload' => []] as $tool => $arguments) {
+				'files_checkout' => []] as $tool => $arguments) {
 				$reply = $client->write($tool, ['path' => $path, 'confirm_shared' => true] + $arguments);
 				self::assertTrue($reply->isError(), $tool . ': ' . $reply->describe());
+				self::assertStringContainsString(CommonMessages::forbidden(), $reply->text(), $tool);
 			}
 			self::assertSame('original content', $this->node(self::ALICE, $this->path('home', $file->getName()))->getContent());
 		}
@@ -85,6 +87,12 @@ final class SharedFilePermissionsTest extends ExclusionTestCase {
 		$children = $this->mcp(self::BOB)->tool('files_list', ['path' => $path]);
 		self::assertTrue($children->ok(), $children->describe());
 		$this->assertEntry($children->json(), $path . '/child.txt', false);
+		$newPath = $path . '/new-upload.txt';
+		self::assertFalse($this->exists(self::BOB, $newPath));
+		$upload = $this->mcp(self::BOB)->write('files_upload', ['path' => $newPath, 'confirm_shared' => true]);
+		self::assertTrue($upload->isError(), $upload->describe());
+		self::assertStringContainsString(CommonMessages::forbidden(), $upload->text());
+		self::assertFalse($this->exists(self::BOB, $newPath));
 	}
 
 	/**

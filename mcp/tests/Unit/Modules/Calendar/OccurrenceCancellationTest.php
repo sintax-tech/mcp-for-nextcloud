@@ -78,6 +78,9 @@ final class OccurrenceCancellationTest extends TestCase {
 		$selected = (new OccurrenceLocator())->find($stored, '2026-03-30T07:00:00Z');
 		$selected->event->DTSTART->setValue('20260401T090000');
 		$selected->event->add('X-OVERRIDE', 'preserved');
+		$selected->event->{'RECURRENCE-ID'}->setValue('20260330T070000Z');
+		unset($selected->event->{'RECURRENCE-ID'}['TZID']);
+		$selected->event->{'RECURRENCE-ID'}['X-KEEP'] = 'identity-parameter';
 		$stored->vcalendar->add($selected->event);
 		$existing = new LocatedOccurrence($selected->id, $selected->event, true);
 		$master = $stored->master()->serialize();
@@ -86,6 +89,9 @@ final class OccurrenceCancellationTest extends TestCase {
 		self::assertCount(2, $stored->vcalendar->select('VEVENT'));
 		self::assertSame($master, $stored->master()->serialize());
 		self::assertSame('preserved', (string)$existing->event->{'X-OVERRIDE'});
+		self::assertSame('20260330T090000', $existing->event->{'RECURRENCE-ID'}->getValue());
+		self::assertSame('Europe/Berlin', (string)$existing->event->{'RECURRENCE-ID'}['TZID']);
+		self::assertSame('identity-parameter', (string)$existing->event->{'RECURRENCE-ID'}['X-KEEP']);
 		self::assertSame('20260401T090000', $existing->event->DTSTART->getValue());
 		self::assertSame($alarm, $existing->event->VALARM->serialize());
 		self::assertSame('CANCELLED', (string)$existing->event->STATUS);

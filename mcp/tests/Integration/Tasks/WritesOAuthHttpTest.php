@@ -11,6 +11,7 @@ use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Tests\Integration\OAuth\OAuthAccountTestCase;
 use OCA\Mcp\Tests\Integration\Support\OAuthConsentSession;
 use OCA\Mcp\Tests\Integration\Support\OAuthWriteLifecycle;
+use OCA\Mcp\Tests\Integration\Support\NativeCalendarObjects;
 use OCP\IConfig;
 use OCP\IDBConnection;
 use OCP\IUser;
@@ -124,12 +125,6 @@ final class WritesOAuthHttpTest extends OAuthAccountTestCase {
 
 	/** @param int $id Native fixture calendar. @return array<string,array> Live native objects with their exact bytes and ETags. */
 	private function native(int $id): array {
-		$backend = Server::get(CalDavBackend::class);
-		$rows = [];
-		foreach ($backend->getCalendarObjects($id) as $row) {
-			$rows[$row['uri']] = $backend->getCalendarObject($id, $row['uri']);
-		}
-		ksort($rows);
-		return $rows;
+		return NativeCalendarObjects::read($id);
 	}
 }

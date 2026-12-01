@@ -11,7 +11,7 @@ use DateTimeImmutable;
 use OCA\Mcp\Modules\Calendar\Composing\EventBuilder;
 use OCA\Mcp\Modules\Calendar\Deletion\OccurrenceCancellation;
 use OCA\Mcp\Modules\Calendar\Failures\CalendarException;
-use OCA\Mcp\Modules\Calendar\Locating\{LocatedOccurrence, OccurrenceId, OccurrenceLocator, StoredEvent};
+use OCA\Mcp\Modules\Calendar\Locating\{LocatedOccurrence, OccurrenceLocator, StoredEvent};
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Sabre\VObject\Component\VEvent;
@@ -50,7 +50,7 @@ final class OccurrenceCancellationTest extends TestCase {
 	/** @return void The first original start may be excluded while the remaining instances keep their identities. */
 	public function testFirstOccurrenceCanBeCancelledWithoutDeletingTheObject(): void {
 		$stored = $this->stored();
-		$selected = (new OccurrenceLocator())->find($stored, '2026-03-16T07:00:00Z');
+		$selected = (new OccurrenceLocator())->find($stored, '2026-03-16T08:00:00Z');
 		self::assertSame('exdate', $this->cancel($stored, $selected));
 		self::assertCount(1, $stored->vcalendar->select('VEVENT'));
 		self::assertSame('20260316T090000', $stored->master()->DTSTART->getValue());
@@ -136,8 +136,9 @@ final class OccurrenceCancellationTest extends TestCase {
 
 	/** @param string $parameters DTSTART representation. @param string $start Original start. @param string $rule Recurrence rule. @param string $extra Imported properties. @param bool $people Include organizer and attendee. @return StoredEvent Native-parsed, externally supplied series. */
 	private function stored(string $parameters = ';TZID=Europe/Berlin', string $start = '20260316T090000', string $rule = 'FREQ=WEEKLY;COUNT=4', string $extra = '', bool $people = false): StoredEvent {
+		$duration = $parameters === ';VALUE=DATE' ? 'P1D' : 'PT1H';
 		$text = "BEGIN:VCALENDAR\nVERSION:2.0\nPRODID:-//Cancellation tests//EN\nX-ROOT:kept\nBEGIN:VEVENT\n"
-			. "UID:cancel-one\nDTSTAMP:20260301T000000Z\nSEQUENCE:7\nDTSTART$parameters:$start\nDURATION:PT1H\nRRULE:$rule\nSUMMARY:Imported\nX-IMPORT:kept\n"
+			. "UID:cancel-one\nDTSTAMP:20260301T000000Z\nSEQUENCE:7\nDTSTART$parameters:$start\nDURATION:$duration\nRRULE:$rule\nSUMMARY:Imported\nX-IMPORT:kept\n"
 			. ($people ? "ORGANIZER:mailto:owner@example.invalid\nATTENDEE;PARTSTAT=ACCEPTED:mailto:guest@example.invalid\n" : '')
 			. $extra . "\nBEGIN:VALARM\nACTION:DISPLAY\nTRIGGER:-PT15M\nDESCRIPTION:Keep reminder\nEND:VALARM\nEND:VEVENT\nEND:VCALENDAR\n";
 		return new StoredEvent(1, 'cancel-one.ics', '"old"', Reader::read(str_replace("\n", "\r\n", $text)));

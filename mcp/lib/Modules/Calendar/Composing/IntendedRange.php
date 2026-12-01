@@ -46,7 +46,6 @@ final class IntendedRange {
 		}
 		if (!$master instanceof VEvent || !$master->DTSTART instanceof DateProperty) { throw CalendarException::conflict(RecurrenceMessages::unreadableRepetition()); }
 		$ceiling = (new DateTimeImmutable(self::MAX_DATE, new DateTimeZone('UTC')))->getTimestamp();
-		$length = $this->length($master);
 		$parts = isset($master->RRULE) ? array_change_key_case($master->RRULE->getParts(), CASE_UPPER) : [];
 		$endless = isset($master->RRULE) && !isset($parts['COUNT']) && !isset($parts['UNTIL']);
 		$limit = $master->DTSTART->hasTime() ? 'T' . $ceiling : 'D' . self::MAX_DATE;
@@ -57,12 +56,12 @@ final class IntendedRange {
 		foreach (array_unique($keys) as $key) {
 			if (isset($overrides[$key]) || in_array($key, $excluded, true)) { continue; }
 			$start = self::start($key);
-			$spans[] = [$start, $periods[$key] ?? $start + $length];
+			$spans[] = [$start, $periods[$key] ?? $this->end($master, $start)];
 		}
 		foreach ($overrides as $event) {
 			if (strtoupper(trim((string)$event->STATUS)) === 'CANCELLED' || !$event->DTSTART instanceof DateProperty) { continue; }
 			$start = $event->DTSTART->getDateTime(new DateTimeZone('UTC'))->getTimestamp();
-			$spans[] = [$start, $start + $this->length($event)];
+			$spans[] = [$start, $this->end($event, $start)];
 		}
 		if ($spans === []) { return null; }
 		$last = $endless ? $ceiling : max(array_column($spans, 1));
@@ -74,12 +73,20 @@ final class IntendedRange {
 		return $key[0] === 'T' ? (int)substr($key, 1) : (new DateTimeImmutable(substr($key, 1), new DateTimeZone('UTC')))->getTimestamp();
 	}
 
-	/** @param VEvent $event Master or override. @return int Its duration in seconds: DTEND, DURATION, one day for a DATE, else none. */
-	private function length(VEvent $event): int {
+	/**
+	 * @param VEvent $event Master or override whose duration applies.
+	 * @param int $start Start of one of its occurrences.
+	 * @return int End of that occurrence: the exact DTEND difference; a DURATION as nominal time in the zone of DTSTART, so a
+	 *             day is a civil day across daylight saving time; one civil day for a DATE; else the start itself.
+	 */
+	private function end(VEvent $event, int $start): int {
 		$utc = new DateTimeZone('UTC');
-		$start = $event->DTSTART->getDateTime($utc);
-		if ($event->DTEND instanceof DateProperty) { return $event->DTEND->getDateTime($utc)->getTimestamp() - $start->getTimestamp(); }
-		if (isset($event->DURATION)) { return $start->add($event->DURATION->getDateInterval())->getTimestamp() - $start->getTimestamp(); }
-		return $event->DTSTART->hasTime() ? 0 : 86400;
+		if ($event->DTEND instanceof DateProperty) {
+			return $start + $event->DTEND->getDateTime($utc)->getTimestamp() - $event->DTSTART->getDateTime($utc)->getTimestamp();
+		}
+		$zone = $event->DTSTART->hasTime() ? $event->DTSTART->getDateTime($utc)->getTimezone() : $utc;
+		$local = (new DateTimeImmutable('@' . $start))->setTimezone($zone);
+		if (isset($event->DURATION)) { return $local->add($event->DURATION->getDateInterval())->getTimestamp(); }
+		return $event->DTSTART->hasTime() ? $start : $local->modify('+1 day')->getTimestamp();
 	}
 }

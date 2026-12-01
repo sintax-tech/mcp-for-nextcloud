@@ -251,6 +251,16 @@ final class NextcloudApiUsage {
 		'OCA\\Mail\\AddressList::parse' => ['str'],
 		'OCA\\Mail\\Model\\NewMessageData::__construct' => ['account', 'to', 'cc', 'bcc', 'subject', 'body', 'attachments', 'isHtml'],
 		'OCA\\Mail\\Service\\MailTransmission::saveDraft' => ['message', 'previousDraft'],
+		// Files attachments use native copies and a LocalMessage draft, never an SMTP request.
+		'OCA\\Mail\\Service\\MailTransmission::saveLocalDraft' => ['account', 'message'],
+		// addFileFromString has two required-parameter shapes, covered by MailAttachmentCopyShapeTest and runtime dispatch.
+		'OCA\\Mail\\Service\\Attachment\\AttachmentService::getAttachment' => ['userId', 'id'],
+		'OCA\\Mail\\Service\\Attachment\\AttachmentService::deleteAttachment' => ['userId', 'id'],
+		'OCA\\Mail\\Db\\LocalMessage::setRecipients' => ['recipients'],
+		'OCA\\Mail\\Db\\LocalMessage::setAttachments' => ['attachments'],
+		'OCA\\Mail\\Db\\Recipient::setType' => [],
+		'OCA\\Mail\\Db\\Recipient::setEmail' => [],
+		'OCA\\Mail\\Db\\Recipient::setLabel' => [],
 		// One message sent the way the Mail app's interface sends it (OCA\Mcp\Modules\Mail\Integration\MailSendOutbox): the Sent folder
 		// its send chain needs, the sender, an outgoing local message (Entity fields set by magic setters, no send time),
 		// saved with its recipients and no attachment, then sent through the chain, whose status and built message say
@@ -465,7 +475,7 @@ final class NextcloudApiUsage {
 			'methods' => ['status' => ['mailbox', 'flags'], 'fetch' => ['mailbox', 'query', 'options'], 'logout' => [], 'openMailbox' => ['mailbox', 'mode']],
 			// The capabilities of the connection, which OCA\Mcp\Modules\Mail\Moving\MailMoveCapability reads before a move.
 			'properties' => ['capability'],
-			'trailing' => ['opts' => 'status(): no option; the UIDVALIDITY is asked for alone'],
+			'trailing' => ['opts' => 'status(): no option; UIDVALIDITY alone, or with UIDNEXT for the draft receipt'],
 		],
 		'Horde_Imap_Client_Data_Capability' => [
 			'methods' => ['query' => ['capability']],
@@ -496,6 +506,7 @@ final class NextcloudApiUsage {
 		'OCA\\Talk\\Room' => ['READ_ONLY', 'TYPE_CHANGELOG', 'TYPE_GROUP'],
 		'OCA\\Talk\\Webinary' => ['LOBBY_NONE'],
 		'OCA\\DAV\\CalDAV\\CalDavBackend' => ['CALENDAR_TYPE_CALENDAR'],
+		'OCA\\Mail\\Db\\Recipient' => ['TYPE_TO', 'TYPE_CC', 'TYPE_BCC'],
 		'OCA\\Mail\\Service\\Search\\Flag' => ['SEEN', 'FLAGGED', 'DELETED'],
 		// The Nextcloud Tables app, kept with the Tables module's contract.
 		...Tables\TablesApiUsage::CONSTANTS,

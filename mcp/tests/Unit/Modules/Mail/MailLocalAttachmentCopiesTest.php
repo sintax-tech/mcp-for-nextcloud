@@ -9,11 +9,15 @@ namespace OCA\Mcp\Tests\Unit\Modules\Mail;
 use OCA\Mcp\Modules\Mail\Integration\{MailLocalAttachmentCopies, MailServices};
 use OCA\Mcp\Tests\Unit\Tools\Mail\RecordingDouble;
 use PHPUnit\Framework\TestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 /** Native copy verification compares owner-scoped metadata, size and exact content before a draft save. */
 final class MailLocalAttachmentCopiesTest extends TestCase {
-	/** @return void A corrupted appdata copy is refused and removal uses only its native attachment id. */
-	public function testCopyUsesNativeStorageAndDetectsChangedBytes(): void {
+	/** @return iterable<string,array{bool}> Native API shapes pinned in Mail 5.7.0 and 5.9.0/5.12.5. */
+	public static function nativeShapes(): iterable { yield 'four arguments' => [false]; yield 'six arguments' => [true]; }
+	/** @param bool $extended Native disposition signature. @return void A corrupted appdata copy is refused and removal uses only its native attachment id. */
+	#[DataProvider('nativeShapes')]
+	public function testCopyUsesNativeStorageAndDetectsChangedBytes(bool $extended): void {
 		$journal = new \ArrayObject();
 		$bytes = 'one'; $removed = [];
 		$row = new RecordingDouble(label: 'row', journal: $journal, methods: ['getId' => static fn (): int => 17,
@@ -29,6 +33,20 @@ final class MailLocalAttachmentCopiesTest extends TestCase {
 			},
 			'deleteAttachment' => static function (string $user, int $id) use (&$removed): void { $removed[] = [$user, $id]; },
 		]);
+		$native = $extended ? new class($native) {
+			public function __construct(private object $inner) {}
+			public function addFileFromString(string $userId, string $name, string $mime, string $fileContents, ?string $contentId, ?string $disposition): object {
+				TestCase::assertNull($contentId); TestCase::assertSame('attachment', $disposition);
+				return $this->inner->addFileFromString($userId, $name, $mime, $fileContents);
+			}
+			public function __call(string $name, array $arguments): mixed { return $this->inner->$name(...$arguments); }
+		} : new class($native) {
+			public function __construct(private object $inner) {}
+			public function addFileFromString(string $userId, string $name, string $mime, string $fileContents): object {
+				return $this->inner->addFileFromString($userId, $name, $mime, $fileContents);
+			}
+			public function __call(string $name, array $arguments): mixed { return $this->inner->$name(...$arguments); }
+		};
 		$services = $this->createMock(MailServices::class); $services->method('attachmentService')->with('alice')->willReturn($native);
 		$copies = new MailLocalAttachmentCopies($services);
 		$metadata = ['name' => 'proof.pdf', 'mime' => 'application/pdf'];

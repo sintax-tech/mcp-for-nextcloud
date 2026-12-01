@@ -14,7 +14,17 @@ final class MailLocalAttachmentCopies implements MailAttachmentCopies {
 	public function __construct(private MailServices $services) {}
 	/** {@inheritDoc} */
 	public function create(string $userId, array $file, string $bytes): int {
-		$copy = $this->services->attachmentService($userId)->addFileFromString($userId, $file['name'], $file['mime'], $bytes);
+		$service = $this->services->attachmentService($userId);
+		$names = array_map(static fn (\ReflectionParameter $parameter): string => $parameter->getName(),
+			(new \ReflectionMethod($service, 'addFileFromString'))->getParameters());
+		$base = ['userId', 'name', 'mime', 'fileContents'];
+		$arguments = [$userId, $file['name'], $file['mime'], $bytes];
+		if ($names === [...$base, 'contentId', 'disposition']) {
+			$arguments = [...$arguments, null, 'attachment'];
+		} elseif ($names !== $base) {
+			throw new \RuntimeException('Unsupported native attachment copy signature');
+		}
+		$copy = $service->addFileFromString(...$arguments);
 		$id = $copy->getId();
 		if (!is_int($id) || $id <= 0) { throw new \RuntimeException('Invalid native attachment id'); }
 		return $id;

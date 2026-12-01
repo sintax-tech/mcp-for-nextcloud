@@ -32,16 +32,20 @@ use OCA\Mcp\Modules\Calendar\Integration\CalendarAvailability;
 use OCA\Mcp\Modules\Calendar\Integration\NativeAvailability;
 use OCA\Mcp\Modules\Calendar\Integration\DavCalendarSelftestReader;
 use OCA\Mcp\Modules\Calendar\Integration\DavCalendarStore;
+use OCA\Mcp\Modules\Calendar\Integration\DavInvitationForecast;
 use OCA\Mcp\Modules\Calendar\Integration\DavRecurrenceCapacity;
 use OCA\Mcp\Modules\Calendar\Integration\DavSubscriptionStore;
 use OCA\Mcp\Modules\Calendar\Integration\EmbeddedCalDavServerFactory;
 use OCA\Mcp\Modules\Calendar\Integration\MeetingEventSupplement;
 use OCA\Mcp\Modules\Calendar\Locating\CalendarAccess;
 use OCA\Mcp\Modules\Calendar\Locating\CalendarStore;
+use OCA\Mcp\Modules\Calendar\Locating\ClosedSplitExclusionGate;
 use OCA\Mcp\Modules\Calendar\Locating\ScopedCalendarAccess;
+use OCA\Mcp\Modules\Calendar\Locating\SplitExclusionGate;
 use OCA\Mcp\Modules\Calendar\Locating\SubscriptionAccess;
 use OCA\Mcp\Modules\Calendar\Locating\SubscriptionStore;
 use OCA\Mcp\Modules\Calendar\Reading\ListEventsHandler;
+use OCA\Mcp\Modules\Calendar\Scheduling\InvitationForecast;
 use OCA\Mcp\Modules\Calendar\Selftest\CalendarSelftestReader;
 use OCA\Mcp\Modules\Calendar\Writing\CalendarDav;
 use OCA\Mcp\Modules\Calendar\Writing\EmbeddedDavDispatcher;
@@ -104,6 +108,9 @@ final class CalendarRegistration implements ModuleRegistration {
 		// DavCalendarStore resolves CalDavBackend lazily (the app container falls back to the server one) on first use.
 		$context->registerService(CalendarStore::class, static fn (ContainerInterface $c): CalendarStore => new DavCalendarStore($c));
 		$context->registerService(RecurrenceCapacity::class, static fn (ContainerInterface $c): RecurrenceCapacity => new DavRecurrenceCapacity($c));
+		// Until the exclusion snapshot is composed into Calendar, every split is refused before any projection.
+		$context->registerService(SplitExclusionGate::class, static fn (ContainerInterface $c): SplitExclusionGate => new ClosedSplitExclusionGate());
+		$context->registerService(InvitationForecast::class, static fn (ContainerInterface $c): InvitationForecast => new DavInvitationForecast($c));
 		// The dispatcher builds one embedded CalDAV server per operation, so building the module never
 		// loads the DAV app; a DAV app that fails to load only breaks the calendar writes.
 		$context->registerService(EmbeddedDavDispatcher::class, static fn (ContainerInterface $c): EmbeddedDavDispatcher => new EmbeddedDavDispatcher(

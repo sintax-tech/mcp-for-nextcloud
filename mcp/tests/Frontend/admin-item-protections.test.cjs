@@ -95,7 +95,7 @@ test('an unreadable list says so, and a used or expired reference gets the same 
 })
 
 test('administrative type identifier and owner have associated labels', async () => {
-	const { root } = await page(server())
+	const { root } = await page(() => [200, listed])
 	for (const id of ['mcp-item-protection-kind', 'mcp-item-protection-identifier', 'mcp-item-protection-owner']) {
 		assert.equal(root.all((n) => n.tag === 'label' && n.htmlFor === id && n.textContent !== '').length, 1, id)
 	}

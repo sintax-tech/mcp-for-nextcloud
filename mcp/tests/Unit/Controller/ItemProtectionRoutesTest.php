@@ -79,6 +79,17 @@ final class ItemProtectionRoutesTest extends TestCase {
 		$this->assertNoSecret($body);
 	}
 
+	/** The preparation callback must return a deferred callable, not throw TypeError before directory access. */
+	public function testIndexDelegatesTheRequestedPageExactlyOnce(): void {
+		$controller = $this->controller();
+		$this->directory->expects($this->once())->method('entries')->with(2)->willReturn([
+			'revision' => '12', 'entries' => [], 'totalRules' => 0, 'page' => 2, 'pageSize' => 50, 'hasMore' => false,
+		]);
+		$response = $controller->index(2);
+		$this->assertSame(200, $response->getStatus());
+		$this->assertSame(2, $response->getData()['page']);
+	}
+
 	/** @return array<string, array{array<string, string>, AdministrativeItemRule}> */
 	public static function rules(): array {
 		return [

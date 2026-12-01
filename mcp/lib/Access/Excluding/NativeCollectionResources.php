@@ -23,7 +23,7 @@ final class NativeCollectionResources implements CollectionResources {
 		foreach ($this->candidates($actor, $identity->kind) as $candidate) {
 			if ($candidate['resourceId'] === $identity->resourceId) { return; }
 		}
-		throw new InvalidArgumentException('Collection not available');
+		throw new CollectionUnavailable('Collection not available');
 	}
 
 	/** @param string $actor Administrator UID. @param string $kind Exact requested native collection kind.

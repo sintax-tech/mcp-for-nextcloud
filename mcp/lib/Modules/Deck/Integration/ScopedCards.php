@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Deck\Integration;
 
+use Closure;
 use OCA\Deck\Db\Card;
 use OCA\Deck\Db\Stack;
 use OCA\Mcp\Modules\Deck\Checking\BoardScope;
@@ -30,13 +31,7 @@ final class ScopedCards {
 	 * @return Card|null the same card, or a clone whose dependencies keep only cards of boards inside the scope
 	 */
 	public function card(string $userId, ?Card $card): ?Card {
-		if ($card === null || !$this->scope->needsFiltering($userId)) {
-			return $card;
-		}
-		return CardReferenceFilter::narrowDependencies($card, function (int $id) use ($userId): bool {
-			$boardId = $this->parents->ofCard($userId, $id);
-			return $boardId !== null && $this->scope->allows($userId, $boardId);
-		});
+		return $this->narrowCard($userId, $card, $this->scope->predicate($userId));
 	}
 
 	/**
@@ -45,7 +40,9 @@ final class ScopedCards {
 	 * @return list<Card> each card narrowed by card()
 	 */
 	public function cards(string $userId, array $cards): array {
-		return array_map(fn (Card $card): Card => $this->card($userId, $card), $cards);
+		$admit = $this->scope->predicate($userId);
+		if ($admit === null) { return $cards; }
+		return array_map(fn (Card $card): Card => $this->narrowCard($userId, $card, $admit), $cards);
 	}
 
 	/**
@@ -54,12 +51,13 @@ final class ScopedCards {
 	 * @return list<Stack> the same stacks, cloned where an embedded card changed
 	 */
 	public function stacks(string $userId, array $stacks): array {
-		if (!$this->scope->needsFiltering($userId)) {
+		$admit = $this->scope->predicate($userId);
+		if ($admit === null) {
 			return $stacks;
 		}
-		return array_map(function (Stack $stack) use ($userId): Stack {
+		return array_map(function (Stack $stack) use ($userId, $admit): Stack {
 			$cards = $stack->getCards() ?? [];
-			$narrowed = array_map(fn (Card $card): Card => $this->card($userId, $card), $cards);
+			$narrowed = array_map(fn (Card $card): Card => $this->narrowCard($userId, $card, $admit), $cards);
 			if ($narrowed === $cards) {
 				return $stack;
 			}
@@ -121,4 +119,17 @@ final class ScopedCards {
 		}
 		return $state;
 	}
+	/** @param string $userId Authenticated caller.
+	 * @param Card|null $card Native card, cloned only when narrowing dependencies.
+	 * @param Closure(int):bool|null $admit One validated batch snapshot, null when no filtering applies.
+	 * @return Card|null Native card or narrowed clone, without rereading policy for embedded references.
+	 */
+	private function narrowCard(string $userId, ?Card $card, ?Closure $admit): ?Card {
+		if ($card === null || $admit === null) { return $card; }
+		return CardReferenceFilter::narrowDependencies($card, function (int $id) use ($userId, $admit): bool {
+			$boardId = $this->parents->ofCard($userId, $id);
+			return $boardId !== null && $admit($boardId);
+		});
+	}
+
 }

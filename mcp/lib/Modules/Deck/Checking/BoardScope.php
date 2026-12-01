@@ -7,8 +7,9 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Deck\Checking;
 
+use Closure;
 use OCA\Mcp\Access\Grants\GrantPolicy;
-use OCA\Mcp\Access\Excluding\{CollectionExclusions, CollectionIdentity};
+use OCA\Mcp\Access\Excluding\CollectionExclusions;
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use OCA\Mcp\Modules\Deck\Failures\DeckRefusalException;
 use OCA\Mcp\Modules\Deck\Presentation\DeckRefusalMessages;
@@ -43,8 +44,7 @@ final class BoardScope {
 	 * @throws PolicyUnavailable When either policy cannot be read; no unreadable policy becomes an unrestricted path.
 	 */
 	public function needsFiltering(string $userId): bool {
-		$restricted = $this->restricted($userId);
-		return $this->exclusions->hasExclusions('deck.board') || $restricted;
+		return $this->predicate($userId) !== null;
 	}
 
 	/**
@@ -54,9 +54,8 @@ final class BoardScope {
 	 * @throws PolicyUnavailable when the scope cannot be read
 	 */
 	public function allows(string $userId, int $boardId): bool {
-		$items = $this->items($userId);
-		return $boardId > 0 && ($items === null || in_array((string)$boardId, $items, true))
-			&& !$this->exclusions->excludes(new CollectionIdentity('deck.board', (string)$boardId));
+		$admit = $this->predicate($userId);
+		return $boardId > 0 && ($admit === null || $admit($boardId));
 	}
 
 	/**
@@ -82,8 +81,26 @@ final class BoardScope {
 	 * @throws PolicyUnavailable when the scope cannot be read
 	 */
 	public function filter(string $userId, array $items, callable $boardOf): array {
-		$this->needsFiltering($userId);
-		return array_values(array_filter($items, fn (mixed $item): bool => $this->allows($userId, $boardOf($item))));
+		$admit = $this->predicate($userId);
+		if ($admit === null) { return $items; }
+		return array_values(array_filter($items, static fn (mixed $item): bool => $admit($boardOf($item))));
+	}
+
+	/**
+	 * @param string $userId Authenticated caller whose scope is combined with one fresh exclusion snapshot.
+	 * @return Closure(int):bool|null Pure predicate shared by a whole batch; null preserves the unrestricted fast path.
+	 * @throws PolicyUnavailable When either complete policy cannot be read and validated.
+	 */
+	public function predicate(string $userId): ?Closure {
+		$allowed = $this->items($userId);
+		$excluded = $this->exclusions->snapshot();
+		$hasBoardRule = false;
+		foreach ($excluded as $key => $_) {
+			if (str_starts_with($key, 'deck.board:')) { $hasBoardRule = true; break; }
+		}
+		if ($allowed === null && !$hasBoardRule) { return null; }
+		return static fn (int $id): bool => $id > 0 && ($allowed === null || in_array((string)$id, $allowed, true))
+			&& !isset($excluded['deck.board:' . $id]);
 	}
 
 	/**

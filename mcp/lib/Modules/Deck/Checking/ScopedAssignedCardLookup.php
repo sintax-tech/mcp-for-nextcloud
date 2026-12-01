@@ -25,14 +25,14 @@ final class ScopedAssignedCardLookup implements AssignedCardLookup {
 
 	/** {@inheritDoc} */
 	public function ids(string $userId, string $participantUid): array {
-		$restricted = $this->scope->needsFiltering($userId);
+		$admit = $this->scope->predicate($userId);
 		$ids = $this->inner->ids($userId, $participantUid);
-		if (!$restricted) {
+		if ($admit === null) {
 			return $ids;
 		}
-		return array_values(array_filter($ids, function (int $cardId) use ($userId): bool {
+		return array_values(array_filter($ids, function (int $cardId) use ($userId, $admit): bool {
 			$boardId = $this->parents->ofCard($userId, $cardId);
-			return $boardId !== null && $this->scope->allows($userId, $boardId);
+			return $boardId !== null && $admit($boardId);
 		}));
 	}
 }

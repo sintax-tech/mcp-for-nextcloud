@@ -37,7 +37,7 @@ final class DeckBoardCollectionExclusionTest extends TestCase {
 	/** @return void Explicitly allowlisting a board cannot override its administrative exclusion. */
 	public function testAllowlistedBoardStillCannotBeRead(): void {
 		$policy = $this->createMock(GrantPolicy::class); $policy->method('scopeItems')->willReturn(['7']);
-		$exclusions = $this->createMock(CollectionExclusions::class); $exclusions->method('excludes')->willReturn(true);
+		$exclusions = $this->createMock(CollectionExclusions::class); $exclusions->method('snapshot')->willReturn(['deck.board:7' => true]);
 		$scope = new BoardScope($policy, exclusions: $exclusions);
 		self::assertFalse($scope->allows('alice', 7));
 	}

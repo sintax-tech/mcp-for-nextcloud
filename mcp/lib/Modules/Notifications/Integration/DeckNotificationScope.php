@@ -39,7 +39,8 @@ final class DeckNotificationScope {
 			try { $calendar = $container->get(CalendarObjectScope::class); }
 			catch (Throwable $e) { throw new PolicyUnavailable('The notification inbox is unavailable.', previous: $e); }
 			if (!$calendar instanceof CalendarObjectScope) { throw new PolicyUnavailable('The notification inbox is unavailable.'); }
-			return $calendar->allows($actor, (string)$notification->getObjectType(), (string)$notification->getObjectId());
+			try { return $calendar->allows($actor, (string)$notification->getObjectType(), (string)$notification->getObjectId()); }
+			catch (Throwable $e) { throw new PolicyUnavailable('The notification inbox is unavailable.', previous: $e); }
 		}
 		if ($notification->getApp() !== self::APP) {
 			return true;

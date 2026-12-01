@@ -12,6 +12,8 @@ use OCA\Mcp\Access\Excluding\{CollectionExclusions, CollectionIdentity};
 /** Explicit valid empty collection policy for existing fixtures; production has no optional or permissive fallback. */
 final class NoCollectionExclusions implements CollectionExclusions {
 	/** {@inheritDoc} */
+	public function snapshot(): array { return []; }
+	/** {@inheritDoc} */
 	public function excludes(CollectionIdentity $identity): bool { return false; }
 	/** {@inheritDoc} */
 	public function hasExclusions(string $kind): bool { return false; }

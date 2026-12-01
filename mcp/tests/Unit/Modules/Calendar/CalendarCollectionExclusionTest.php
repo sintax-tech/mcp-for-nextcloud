@@ -47,7 +47,7 @@ final class CalendarCollectionExclusionTest extends TestCase {
 	public function testPolicyFailureCannotExposeCollection(): void {
 		$denied = [];
 		$policy = $this->createMock(CollectionExclusions::class);
-		$policy->method('excludes')->willThrowException(new PolicyUnavailable());
+		$policy->method('snapshot')->willThrowException(new PolicyUnavailable());
 		$this->expectException(PolicyUnavailable::class);
 		$this->access($denied, $policy)->visible('alice');
 	}
@@ -77,9 +77,7 @@ final class CalendarCollectionExclusionTest extends TestCase {
 		$scope = new ScopeStub();
 		if ($policy === null) {
 			$policy = $this->createMock(CollectionExclusions::class);
-			$policy->method('excludes')->willReturnCallback(static function (CollectionIdentity $identity) use (&$denied): bool {
-				return in_array($identity->key(), $denied, true);
-			});
+			$policy->method('snapshot')->willReturnCallback(static function () use (&$denied): array { return array_fill_keys($denied, true); });
 		}
 		return new ScopedCalendarAccess(new CalendarAccess($regular), $scope, new SubscriptionAccess($feeds, $grants, $scope), exclusions: $policy);
 	}

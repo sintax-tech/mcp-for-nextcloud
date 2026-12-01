@@ -18,14 +18,17 @@ final class CalendarNotificationCollections implements CalendarObjectScope {
 
 	/** {@inheritDoc} */
 	public function allows(string $actor, string $objectType, string $objectId): bool {
-		$regular = $this->exclusions->hasExclusions('calendar.collection');
-		$feeds = $this->exclusions->hasExclusions('calendar.subscription');
-		if (!$regular && !$feeds) { return true; }
+		$excluded = $this->exclusions->snapshot();
+		$hasCalendarRule = false;
+		foreach ($excluded as $key => $_) {
+			if (str_starts_with($key, 'calendar.collection:') || str_starts_with($key, 'calendar.subscription:')) { $hasCalendarRule = true; break; }
+		}
+		if (!$hasCalendarRule) { return true; }
 		$collections = $this->native->collections($actor);
 		$applies = false;
 		foreach ($collections as $collection) {
 			$identity = new CollectionIdentity($collection['kind'], $collection['resourceId']);
-			$applies = $this->exclusions->excludes($identity) || $applies;
+			$applies = isset($excluded[$identity->key()]) || $applies;
 		}
 		if (!$applies) { return true; }
 
@@ -36,7 +39,7 @@ final class CalendarNotificationCollections implements CalendarObjectScope {
 		if ($kind === null || preg_match('/^[1-9][0-9]*$/D', $objectId) !== 1 || (string)(int)$objectId !== $objectId) { return false; }
 		foreach ($collections as $collection) {
 			if ($collection['kind'] === $kind && $collection['resourceId'] === $objectId) {
-				return !$this->exclusions->excludes(new CollectionIdentity($kind, $objectId));
+				return !isset($excluded[(new CollectionIdentity($kind, $objectId))->key()]);
 			}
 		}
 		return false;

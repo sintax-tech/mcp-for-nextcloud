@@ -145,6 +145,7 @@ final class ScopedDeckGatewayTest extends TestCase {
 	public function testGlobalExclusionCannotUseAnUnrestrictedShortcut(string $method, array $args, array $boards): void {
 		$exclusions = $this->createMock(\OCA\Mcp\Access\Excluding\CollectionExclusions::class);
 		$exclusions->method('hasExclusions')->willReturn(true);
+		$exclusions->method('snapshot')->willReturn(['deck.board:8' => true]);
 		$exclusions->method('excludes')->willReturnCallback(static fn ($id): bool => $id->key() === 'deck.board:8');
 		$gateway = $this->gateway(null, $exclusions);
 		$this->recordInner();

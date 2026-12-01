@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Access\Inspection;
 
 use InvalidArgumentException;
+use OCA\Mcp\Access\Excluding\{CollectionExclusions, CollectionIdentity};
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Access\Policy\PolicyResolver;
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
@@ -32,14 +33,16 @@ class CalendarAccessExplainer {
 	public const OUT_OF_SCOPE = 'out_of_scope';
 	public const NO_NATIVE_ACCESS = 'no_native_access';
 	public const READ_ONLY = 'read_only';
+	public const EXCLUDED = 'excluded';
 	/** A gate could not be evaluated (unknown grant, unreadable scope or policy, native read failure). */
 	public const NOT_EVALUATED = 'not_evaluated';
 
 	/**
 	 * @param PolicyResolver $resolver the resolution the tools use
 	 * @param NativeCalendars $native the user's native calendars, never narrowed by the scope
+	 * @param CollectionExclusions $exclusions Required administrative collection policy.
 	 */
-	public function __construct(private PolicyResolver $resolver, private NativeCalendars $native) {}
+	public function __construct(private PolicyResolver $resolver, private NativeCalendars $native, private CollectionExclusions $exclusions) {}
 
 	/**
 	 * @param string $uid the user whose tools are explained
@@ -72,6 +75,13 @@ class CalendarAccessExplainer {
 		}
 		if ($effective->allowed === false) {
 			return ['reason' => $effective->blockingGate === 'resource_scope' ? self::OUT_OF_SCOPE : self::BLOCKED, 'gate' => $effective->blockingGate];
+		}
+		try {
+			if ($this->exclusions->excludes(new CollectionIdentity('calendar.collection', $calendarId))) {
+				return ['reason' => self::EXCLUDED, 'gate' => 'collection_exclusion'];
+			}
+		} catch (PolicyUnavailable) {
+			return ['reason' => self::NOT_EVALUATED, 'gate' => 'collection_exclusion'];
 		}
 		try {
 			$calendars = $this->native->visible($uid, (string)$component);

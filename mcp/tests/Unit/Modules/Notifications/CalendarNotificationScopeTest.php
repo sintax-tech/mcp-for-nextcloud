@@ -20,7 +20,7 @@ final class CalendarNotificationScopeTest extends TestCase {
 	public function testReminderIsHiddenWithAnyCalendarRuleAndVisibleWithoutRules(): void {
 		$rules = true;
 		$policy = $this->createMock(CollectionExclusions::class);
-		$policy->method('hasExclusions')->willReturnCallback(static function () use (&$rules): bool { return $rules; });
+		$policy->method('snapshot')->willReturnCallback(static function () use (&$rules): array { return $rules ? ['calendar.collection:7' => true] : []; });
 		$native = $this->createMock(CalendarCollections::class);
 		$native->method('collections')->with('alice')->willReturn([['kind' => 'calendar.collection', 'resourceId' => '7', 'name' => 'Excluded'], ['kind' => 'calendar.collection', 'resourceId' => '8', 'name' => 'Not excluded']]);
 		$policy->method('excludes')->willReturnCallback(static fn ($identity): bool => $identity->key() === 'calendar.collection:7');

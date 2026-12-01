@@ -23,19 +23,24 @@ final class CollectionExclusionStore implements CollectionExclusions {
 	public function __construct(private IAppConfig $config) {
 	}
 
+	/** {@inheritDoc} */
+	public function snapshot(): array {
+		return self::identities($this->read());
+	}
+
 	/**
 	 * @param CollectionIdentity $identity Current native collection, including its regular/subscription kind.
 	 * @return bool Whether a valid current document denies this collection.
 	 * @throws PolicyUnavailable On stale-cache risk, unavailable storage or any invalid document.
 	 */
 	public function excludes(CollectionIdentity $identity): bool {
-		return isset(self::identities($this->read())[$identity->key()]);
+		return isset($this->snapshot()[$identity->key()]);
 	}
 
 	/** {@inheritDoc} */
 	public function hasExclusions(string $kind): bool {
 		if (!in_array($kind, CollectionIdentity::KINDS, true)) { throw new InvalidArgumentException('Invalid collection kind'); }
-		foreach (self::identities($this->read()) as $key => $_) {
+		foreach ($this->snapshot() as $key => $_) {
 			if (str_starts_with($key, $kind . ':')) { return true; }
 		}
 		return false;

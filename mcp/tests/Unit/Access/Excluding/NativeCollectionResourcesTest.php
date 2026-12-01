@@ -7,7 +7,6 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Unit\Access\Excluding;
 
-use InvalidArgumentException;
 use OCA\Mcp\Access\Excluding\{CalendarCollections, DeckCollections, CollectionIdentity, NativeCollectionResources};
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use PHPUnit\Framework\TestCase;

@@ -13,7 +13,8 @@ interface CollectionResources {
 	 * @param string $actor Administrator UID whose native ACL must admit this collection.
 	 * @param CollectionIdentity $identity Exact typed native collection being excluded.
 	 * @return void No content is fetched; nonexistent or inaccessible collections are refused.
-	 * @throws \RuntimeException When native admission is unavailable or refuses the collection.
+	 * @throws CollectionUnavailable When the collection is absent or inaccessible.
+	 * @throws \OCA\Mcp\Access\Policy\PolicyUnavailable When native metadata cannot be read.
 	 */
 	public function assertSelectable(string $actor, CollectionIdentity $identity): void;
 }

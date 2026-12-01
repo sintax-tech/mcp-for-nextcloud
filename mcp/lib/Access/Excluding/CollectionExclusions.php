@@ -11,6 +11,11 @@ use OCA\Mcp\Access\Policy\PolicyUnavailable;
 
 /** Global administrative deny rules, independent of native ACLs, grants and resource scopes. */
 interface CollectionExclusions {
+	/** @return array<string,true> Complete validated identity set for one admission or batch; never cached across operations.
+	 * @throws PolicyUnavailable When any part of the current document cannot be read or validated.
+	 */
+	public function snapshot(): array;
+
 	/**
 	 * @param CollectionIdentity $identity The current native collection of the requested content or effect.
 	 * @return bool Whether the collection is excluded; false never grants native or MCP permission.

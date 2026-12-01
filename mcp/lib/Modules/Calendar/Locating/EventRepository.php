@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Calendar\Locating;
 
+use Closure;
 use OCA\Mcp\Platform\Dav\Calendar;
 use OCA\Mcp\Access\Excluding\Events\{EventRuleEnforcement, EventRuleSnapshot, OccurrenceRecurrenceId};
 
@@ -51,6 +52,33 @@ class EventRepository {
 	public function forChange(Calendar $calendar, string $uid, string $userId, ?string $etag,
 		?OccurrenceRecurrenceId $rid = null, ?EventRuleSnapshot $snapshot = null): StoredEvent {
 		$this->assertAdmitted($calendar, $uid, $userId, $rid, $snapshot);
+		return $this->load($calendar, $uid, $userId, $etag);
+	}
+
+	/** @param Calendar $calendar Native resolved collection. @param string $uid Exact event UID.
+	 * @param string $userId Authenticated actor. @param string|null $etag Expected native version.
+	 * @param Closure(StoredEvent):LocatedOccurrence $select Native typed selection only, without mutation, projection or effects.
+	 * @return array{StoredEvent,LocatedOccurrence} Both values admitted by one complete snapshot before any caller projection.
+	 * @throws CalendarException If series or selected original RID is protected, or native admission fails.
+	 */
+	public function forOccurrenceChange(Calendar $calendar, string $uid, string $userId, ?string $etag, Closure $select): array {
+		$policy = $this->policySnapshot();
+		if ($policy->excludesSeries($userId, $calendar->ownerId, $uid)) { throw CalendarException::notFound(); }
+		$stored = $this->load($calendar, $uid, $userId, $etag);
+		$selected = $select($stored);
+		$original = clone $selected->event;
+		$selected->id->applyTo($original);
+		(new OccurrenceExclusionGuard(new OccurrenceRecurrenceIdReader()))->assertAllowed(
+			$policy, $userId, $calendar->ownerId, $original, $calendar->timezone);
+		return [$stored, $selected];
+	}
+
+	/** @param Calendar $calendar Native collection already admitted by the operation's policy. @param string $uid Exact UID.
+	 * @param string $userId Authenticated actor. @param string|null $etag Expected native version.
+	 * @return StoredEvent Single shared native load with unchanged classification and concurrency checks.
+	 * @throws CalendarException Missing, unreadable, confidential or changed content.
+	 */
+	private function load(Calendar $calendar, string $uid, string $userId, ?string $etag): StoredEvent {
 		// An object of another component (a task of a calendar that holds both) is as missing as an unknown UID.
 		$row = $this->store->objectByUid($calendar->id, $uid, 'VEVENT');
 		if ($row === null || $row['deleted']) {

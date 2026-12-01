@@ -92,6 +92,28 @@ final class MyMarksRoutesTest extends TestCase {
 		$this->assertArrayNotHasKey('cardId', $body['items'][0], 'internal identities stay on the server');
 	}
 
+	/** Runs once EX-2b is integrated: event titles are read by the exact pointer kept with the mark, never searched by UID. */
+	public function testEventMarksAreDescribedByTheirPointerAndAStaleOneIsUnavailable(): void {
+		$pointer = new \OCA\Mcp\Access\Excluding\Events\PersonalEventPointer('team', 'retro.ics');
+		$controller = $this->controller();
+		$this->marks->method('list')->willReturn(['revision' => '9', 'page' => 1, 'pageSize' => 50, 'hasMore' => false, 'items' => [
+			['id' => 'm1', 'kind' => 'event', 'createdAt' => 1796120000, 'uid' => 'retro@cloud.example', 'pointer' => $pointer],
+			['id' => 'm2', 'kind' => 'occurrence', 'createdAt' => 1796110000, 'uid' => 'old@cloud.example', 'rid' => 'date:20261215'],
+		]]);
+		$this->events->expects($this->once())->method('describe')->with('alice', ['m1' => ['uid' => 'retro@cloud.example', 'pointer' => $pointer], 'm2' => ['uid' => 'old@cloud.example', 'pointer' => null]])
+			->willReturn(['m1' => ['available' => true, 'title' => 'Retro', 'calendarName' => 'Team'], 'm2' => ['available' => false]]);
+		$body = self::body($controller->index());
+		$this->assertSame([[true, 'Retro', 'Team'], [false, null, null]], array_map(static fn (array $i): array => [$i['found'], $i['title'], $i['context']], $body['items']));
+		$this->assertArrayNotHasKey('pointer', $body['items'][0], 'the pointer stays on the server');
+
+		$controller = $this->controller();
+		$this->marks->method('list')->willReturn(['revision' => '9', 'page' => 1, 'pageSize' => 50, 'hasMore' => false, 'items' => [
+			['id' => 'm1', 'kind' => 'event', 'createdAt' => 1796120000, 'uid' => 'retro@cloud.example', 'pointer' => $pointer],
+		]]);
+		$this->events->method('describe')->willReturn([]);
+		$this->assertSame(503, $controller->index()->getStatus(), 'a missing key is unavailability, never not found');
+	}
+
 	public function testAPageOutOfBoundsIsRefusedBeforeAnyPort(): void {
 		foreach ([0, 10001] as $page) {
 			$controller = $this->controller();

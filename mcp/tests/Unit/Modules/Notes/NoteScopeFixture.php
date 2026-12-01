@@ -52,7 +52,13 @@ final class NoteScopeFixture {
 			TestCase::assertSame('alice', $uid);
 			TestCase::assertSame('notes', $module, 'D4 forbids consulting Files scope for Notes');
 			if ($this->unavailable) { throw new PolicyUnavailable('unavailable'); }
-			return $this->items;
+			$items = $this->items;
+			foreach ($this->groups as $group) {
+				if ($group->module === 'notes') {
+					$items = $items === null ? $group->items : array_values(array_intersect($items, $group->items));
+				}
+			}
+			return $items;
 		});
 		$policy->method('scopeSnapshot')->willReturnCallback(function (): \OCA\Mcp\Access\ResourceScope\ScopeGuard {
 			if ($this->unavailable) { throw new PolicyUnavailable('unavailable'); }

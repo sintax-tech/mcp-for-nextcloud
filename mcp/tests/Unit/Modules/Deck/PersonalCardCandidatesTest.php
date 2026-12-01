@@ -36,4 +36,82 @@ final class PersonalCardCandidatesTest extends TestCase {
 		$this->expectException(InvalidArgumentException::class);
 		$source->describe('alice', array_map(strval(...), range(1, 51)));
 	}
+	/** @return void A missing stack READ refuses before the mapper can read even a bounded card page. */
+	public function testStackAclPrecedesEveryCardQuery(): void {
+		[$source, $spy] = $this->nativeSource(true);
+		try { $source->page('alice', new PersonalCardQuery('7')); self::fail('Unreadable stack listed'); }
+		catch (InvalidArgumentException) { self::assertSame([], $spy->cardQueries); }
+	}
+
+	/** @return void Native search receives literals, lookahead and timestamp cursor unchanged, including the UI tie limitation. */
+	public function testSearchUsesNativeCursorWithoutInventingATieBreaker(): void {
+		[$source, $spy] = $this->nativeSource(false);
+		$page = $source->page('alice', new PersonalCardQuery('7', '100%_literal', null, 1));
+		self::assertSame('1', $page['items'][0]['cardId']);
+		$next = $source->page('alice', new PersonalCardQuery('7', '100%_literal', $page['nextCursor'], 1));
+		self::assertSame('3', $next['items'][0]['cardId'], 'Same-timestamp card 2 is omitted as by the native UI, not recovered by a synthetic cursor');
+		self::assertSame([
+			['search', [7], '100%_literal', 2, null],
+			['search', [7], '100%_literal', 2, 10],
+		], $spy->cardQueries);
+	}
+
+	/** @param bool $denied Whether stack READ fails. @return array Native service spies, never a second SQL implementation. */
+	private function nativeSource(bool $denied): array {
+		$spy = new \stdClass(); $spy->cardQueries = [];
+		$board = new class extends \OCA\Deck\Db\Board {
+			public function getDeletedAt(): int { return 0; }
+			public function getTitle(): string { return 'Board'; }
+		};
+		$stack = new class extends \OCA\Deck\Db\Stack {
+			public function getId(): int { return 3; }
+			public function getBoardId(): int { return 7; }
+			public function getDeletedAt(): int { return 0; }
+			public function getTitle(): string { return 'Stack'; }
+		};
+		$stacks = new class($stack) {
+			public function __construct(private object $stack) {}
+			public function findAll(int $board, ?int $limit = null, int $offset = 0): array { return $offset === 0 ? [$this->stack] : []; }
+			public function find(int $id): object { return $this->stack; }
+		};
+		$permissions = new class($denied) {
+			public function __construct(private bool $denied) {}
+			public function checkPermission($mapper, $id, int $permission): bool {
+				if ($this->denied) { throw new InvalidArgumentException('Not found'); } return true;
+			}
+		};
+		$cards = new class($spy) {
+			public function __construct(private object $spy) {}
+			public function findAll($stackId, ?int $limit = null, int $offset = 0): array {
+				$this->spy->cardQueries[] = ['findAll', $stackId, $limit, $offset]; return [];
+			}
+			public function search(array $boards, object $query, ?int $limit = null, ?int $cursor = null): array {
+				$this->spy->cardQueries[] = ['search', $boards, $query->term, $limit, $cursor];
+				$rows = [];
+				foreach ([[1, 10], [2, 10], [3, 9]] as [$id, $stamp]) {
+					if ($cursor !== null && $stamp >= $cursor) { continue; }
+					$rows[] = new class($id, $stamp) {
+						public function __construct(private int $id, private int $stamp) {}
+						public function getId(): int { return $this->id; }
+						public function getStackId(): int { return 3; }
+						public function getTitle(): string { return 'Equal title'; }
+						public function getLastModified(): int { return $this->stamp; }
+					};
+				}
+				return array_slice($rows, 0, $limit);
+			}
+		};
+		$parser = new class { public function parse(string $term): object { return (object)['term' => $term]; } };
+		$boardService = $this->createMock(\OCA\Deck\Service\BoardService::class);
+		$boardService->method('find')->willReturn($board);
+		$container = $this->createMock(ContainerInterface::class);
+		$services = [\OCA\Deck\Service\BoardService::class => $boardService, \OCA\Deck\Db\StackMapper::class => $stacks,
+			\OCA\Deck\Service\PermissionService::class => $permissions, \OCA\Deck\Db\CardMapper::class => $cards,
+			\OCA\Deck\Search\FilterStringParser::class => $parser];
+		$container->method('get')->willReturnCallback(static fn ($class) => $services[$class]);
+		$user = $this->createMock(\OCP\IUser::class); $user->method('getUID')->willReturn('alice'); $user->method('isEnabled')->willReturn(true);
+		$session = $this->createMock(IUserSession::class); $session->method('getUser')->willReturn($user);
+		return [new PersonalCardCandidatesAdapter(new DeckServiceContext($container), $session, $this->createMock(DeckScopeResources::class)), $spy];
+	}
+
 }

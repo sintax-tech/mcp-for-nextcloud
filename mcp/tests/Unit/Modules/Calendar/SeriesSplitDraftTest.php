@@ -47,6 +47,8 @@ final class SeriesSplitDraftTest extends CalendarTestCase {
 	private bool $narrowIndex = false;
 	/** The draft under test. */
 	private SeriesSplitDraft $splits;
+	/** The same draft over the gate bound in production until the exclusion stack is composed. */
+	private SeriesSplitDraft $closed;
 
 	/** @return void The weekly fixture in alice's personal calendar and a production draft over explicit doubles. */
 	protected function setUp(): void {
@@ -86,10 +88,12 @@ final class SeriesSplitDraftTest extends CalendarTestCase {
 			/** {@inheritDoc} */
 			public function range(string $calendarData): array { return $this->test->index($calendarData); }
 		};
-		$this->splits = new SeriesSplitDraft(ScopeStub::access($this->store, $this->scope), new SharedGuard($this->users()),
-			new EventRepository($this->store, new Classification()), new SeriesSplitPolicy($grants, $people), $gate, SeriesPartitionTest::partition(),
+		$build = fn (SplitExclusionGate $exclusions): SeriesSplitDraft => new SeriesSplitDraft(ScopeStub::access($this->store, $this->scope), new SharedGuard($this->users()),
+			new EventRepository($this->store, new Classification()), new SeriesSplitPolicy($grants, $people), $exclusions, SeriesPartitionTest::partition(),
 			new SeriesSplitChange(RecurrenceDoubles::seriesEdit($grants), new EventBuilder(), new DateInput(), $people),
 			new SplitIdentities(new NominalSet()), $capacity, new SplitIndexCoverage($range), $forecast, $time);
+		$this->splits = $build($gate);
+		$this->closed = $build(new ClosedSplitExclusionGate());
 	}
 
 	/** @param string $after Proposed bytes. @param string|null $before Stored bytes. @return list<array<string, mixed>> One recognizable message per side. */
@@ -224,7 +228,8 @@ final class SeriesSplitDraftTest extends CalendarTestCase {
 		} catch (CalendarException $error) {
 			self::assertSame(CalendarMessages::notOrganizer(), $error->getMessage());
 		}
-		self::assertSame([[], []], [$this->gateCalls, $this->forecasts]);
+		self::assertSame([['alice', 'alice', 'split']], $this->gateCalls, 'Hiding is decided before the stored series is examined');
+		self::assertSame([], $this->forecasts);
 	}
 
 	/** @return void The organizer of an invited series may split it. */
@@ -262,6 +267,28 @@ final class SeriesSplitDraftTest extends CalendarTestCase {
 		$this->expectExceptionMessage(CalendarMessages::notFound());
 		try { (new ClosedSplitExclusionGate())->assertSplitAllowed('alice', 'alice', 'split', function () use (&$called): bool { $called = true; return false; }); }
 		finally { self::assertFalse($called); }
+	}
+
+	/** @return iterable<string, array{array<string, mixed>}> Requests whose specific refusal would reveal the stored series. */
+	public static function oracles(): iterable {
+		yield 'missing series' => [['uid' => 'absent']];
+		yield 'existing series' => [[]];
+		yield 'stale ETag' => [['etag' => '"stale"']];
+		yield 'selector of the other value type' => [['splitFrom' => '2026-03-30']];
+		yield 'instant between occurrences' => [['splitFrom' => '2026-03-31T07:00:00Z']];
+	}
+
+	/** @param array<string, mixed> $changes Request fields. @return void While the gate is closed, every admitted caller gets the same not-found refusal before the object is read. */
+	#[DataProvider('oracles')]
+	public function testClosedGateRefusesBeforeTheSeriesIsRead(array $changes): void {
+		try {
+			$this->approval->preview('calendar_update_event', $this->closed, $changes + $this->arguments(), 'alice');
+			self::fail('The closed gate refuses every split');
+		} catch (CalendarException $error) {
+			self::assertSame(CalendarMessages::notFound(), $error->getMessage());
+		}
+		self::assertSame([[], [], []], [$this->forecasts, $this->admissions, $this->indexed]);
+		$this->assertNoWrites();
 	}
 
 	/** @return void Moving the new series loses one override and one exclusion: refused with that count, before any write. */

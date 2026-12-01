@@ -7,7 +7,10 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Deck\Integration;
 
+use Closure;
 use InvalidArgumentException;
+use Throwable;
+use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use OCA\Deck\Db\{Acl, CardMapper, StackMapper};
 use OCA\Deck\NoPermissionException;
 use OCA\Deck\Search\FilterStringParser;
@@ -30,6 +33,31 @@ final class PersonalCardCandidatesAdapter implements PersonalCardCandidates {
 
 	/** {@inheritDoc} */
 	public function boards(string $actorId, ?string $cursor): array {
+		return $this->read(fn (): array => $this->boardPage($actorId, $cursor));
+	}
+
+	/** {@inheritDoc} */
+	public function page(string $actorId, PersonalCardQuery $query): array {
+		return $this->read(fn (): array => $this->cardPage($actorId, $query));
+	}
+
+	/** {@inheritDoc} */
+	public function describe(string $actorId, array $cardIds): array {
+		return $this->read(fn (): array => $this->describeCards($actorId, $cardIds));
+	}
+
+	/** @param Closure():array $read Native personal read. @return array Native owner projection only.
+	 * @throws InvalidArgumentException On refused/missing/foreign input, with no account or content in the error.
+	 * @throws PolicyUnavailable On indeterminate native failure, without attaching the native exception.
+	 */
+	private function read(Closure $read): array {
+		try { return $read(); }
+		catch (InvalidArgumentException|NoPermissionException|DoesNotExistException) { throw new InvalidArgumentException('Personal card selection unavailable'); }
+		catch (Throwable) { throw new PolicyUnavailable('Personal card selection unavailable'); }
+	}
+
+	/** {@inheritDoc} */
+	private function boardPage(string $actorId, ?string $cursor): array {
 		$this->actor($actorId);
 		$context = json_encode([$actorId, 'boards'], JSON_THROW_ON_ERROR);
 		$state = $this->cursors->open($cursor, $context);
@@ -46,7 +74,7 @@ final class PersonalCardCandidatesAdapter implements PersonalCardCandidates {
 	}
 
 	/** {@inheritDoc} */
-	public function page(string $actorId, PersonalCardQuery $query): array {
+	private function cardPage(string $actorId, PersonalCardQuery $query): array {
 		$this->id($query->boardId);
 		if ($query->pageSize < 1 || $query->pageSize > 50 || !mb_check_encoding($query->search, 'UTF-8') || mb_strlen($query->search) > 100) {
 			throw new InvalidArgumentException('Invalid personal card query');
@@ -59,7 +87,7 @@ final class PersonalCardCandidatesAdapter implements PersonalCardCandidates {
 	}
 
 	/** {@inheritDoc} */
-	public function describe(string $actorId, array $cardIds): array {
+	private function describeCards(string $actorId, array $cardIds): array {
 		if (!array_is_list($cardIds) || count($cardIds) > 50) { throw new InvalidArgumentException('Invalid personal card selection'); }
 		foreach ($cardIds as $id) { $this->id($id); }
 		$this->actor($actorId);
@@ -120,7 +148,7 @@ final class PersonalCardCandidatesAdapter implements PersonalCardCandidates {
 	/** @param string $actor Session owner. @param int $id Native board ID. @return object Native board after READ and deletion checks. */
 	private function board(string $actor, int $id): object {
 		$board = $this->services->bindUser($actor)->find($id, false, false);
-		if ((int)$board->getDeletedAt() !== 0) { throw new InvalidArgumentException('Collection not available'); }
+		if ((int)$board->getDeletedAt() !== 0) { throw new NoPermissionException('Permission denied'); }
 		return $board;
 	}
 
@@ -129,7 +157,7 @@ final class PersonalCardCandidatesAdapter implements PersonalCardCandidates {
 		$mapper = $this->services->get(StackMapper::class);
 		$this->services->get(PermissionService::class)->checkPermission($mapper, $id, Acl::PERMISSION_READ);
 		$stack = $mapper->find($id);
-		if ((int)$stack->getDeletedAt() !== 0) { throw new InvalidArgumentException('Collection not available'); }
+		if ((int)$stack->getDeletedAt() !== 0) { throw new NoPermissionException('Permission denied'); }
 		return $stack;
 	}
 

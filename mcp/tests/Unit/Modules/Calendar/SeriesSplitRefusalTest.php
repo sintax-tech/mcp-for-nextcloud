@@ -31,6 +31,8 @@ final class SeriesSplitRefusalTest extends TestCase {
 		yield 'excluded occurrence' => [$weekly, '2026-04-06T07:00:00Z', SeriesSplitMessages::notOccurrence()];
 		yield 'after the end of the series' => [$weekly, '2026-04-27T07:00:00Z', SeriesSplitMessages::notOccurrence()];
 		yield 'explicit date outside the rule phase' => [str_replace('SUMMARY:Weekly', "RDATE;TZID=Europe/Berlin:20260401T090000\r\nSUMMARY:Weekly", $weekly), '2026-04-01T07:00:00Z', SeriesSplitMessages::outOfPhase()];
+		yield 'period at the cut lasting longer than the master' => [SeriesSplitCalendars::calendar("UID:split\nDTSTAMP:20260101T000000Z\nDTSTART:20260316T090000Z\n"
+			. "DTEND:20260316T100000Z\nRRULE:FREQ=WEEKLY;COUNT=6\nRDATE;VALUE=PERIOD:20260330T090000Z/PT2H\nSUMMARY:Weekly"), '2026-03-30T09:00:00Z', \OCA\Mcp\Modules\Calendar\Presentation\RecurrenceMessages::unreadableRepetition()];
 		$single = SeriesSplitCalendars::calendar("UID:split\nDTSTAMP:20260101T000000Z\nDTSTART:20260302T090000Z\nDTEND:20260302T100000Z\nSUMMARY:Once");
 		yield 'single occurrence at its start' => [$single, '2026-03-02T09:00:00Z', SeriesSplitMessages::firstOccurrence()];
 		yield 'single occurrence elsewhere' => [$single, '2026-03-03T09:00:00Z', SeriesSplitMessages::notOccurrence()];
@@ -96,6 +98,16 @@ final class SeriesSplitRefusalTest extends TestCase {
 		yield 'new end before an override' => [SeriesSplitCalendars::calendar($base . "RRULE:FREQ=WEEKLY;COUNT=2\nEXDATE:20260406T070000Z", $override('20260413T070000Z')), 1];
 		yield 'duplicate original identity' => [SeriesSplitCalendars::calendar($base . 'RRULE:FREQ=WEEKLY;COUNT=4', $override('20260413T070000Z') . "\n" . $override('20260413T070000Z')), 1];
 		yield 'explicit date keeps its override' => [SeriesSplitCalendars::calendar($base . "RRULE:FREQ=WEEKLY;COUNT=2\nRDATE:20260415T070000Z", $override('20260415T070000Z')), 0];
+	}
+
+	/** @return void A migrated PERIOD replaced by a plain date of the same start loses its own end: counted as lost. */
+	public function testPeriodReplacedByAPlainDateIsLost(): void {
+		$series = static fn (string $rdate): \Sabre\VObject\Component\VCalendar => SeriesSplitCalendars::read(SeriesSplitCalendars::calendar(
+			"UID:fork\nDTSTAMP:20260101T000000Z\nDTSTART:20260330T090000Z\nDTEND:20260330T100000Z\nRRULE:FREQ=WEEKLY;COUNT=4\n$rdate\nSUMMARY:New"));
+		$identities = new SplitIdentities(new NominalSet());
+		self::assertSame(1, $identities->lost($series('RDATE;VALUE=PERIOD:20260401T090000Z/PT2H'), $series('RDATE:20260401T090000Z'), 'fork'));
+		self::assertSame(0, $identities->lost($series('RDATE;VALUE=PERIOD:20260401T090000Z/PT1H'), $series('RDATE:20260401T090000Z'), 'fork'), 'Same start and end is the same occurrence');
+		self::assertSame(0, $identities->lost($series('RDATE;VALUE=PERIOD:20260401T090000Z/PT2H'), $series('RDATE;VALUE=PERIOD:20260401T090000Z/PT2H'), 'fork'));
 	}
 
 	/** @param string $ics Proposed new series. @param int $affected Exceptions that would lose their exact identity. @return void Counted without remapping or approximation. */

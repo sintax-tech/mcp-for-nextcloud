@@ -254,6 +254,13 @@ final class SeriesPartitionTest extends TestCase {
 		if ($count !== null) { self::assertCount($count, $new); }
 	}
 
+	/** @return void A PERIOD at the cut lasting exactly as long as the master is the same occurrence: the split keeps it. */
+	public function testPeriodAtTheCutWithTheMasterDurationIsKept(): void {
+		$split = $this->split(SeriesSplitCalendars::calendar("UID:split\nDTSTAMP:20260101T000000Z\nDTSTART:20260316T090000Z\nDTEND:20260316T100000Z\n"
+			. "RRULE:FREQ=WEEKLY;COUNT=6\nRDATE;VALUE=PERIOD:20260330T090000Z/PT1H\nSUMMARY:Weekly"), '2026-03-30T09:00:00Z');
+		self::assertSame('20260330T090000Z', SeriesSplitCalendars::master($split->new)->DTSTART->getValue());
+	}
+
 	/** @return void A floating series keeps a floating UNTIL. */
 	public function testFloatingSeriesKeepsFloatingUntil(): void {
 		$split = $this->split(SeriesSplitCalendars::calendar("UID:split\nDTSTAMP:20260101T000000Z\nDTSTART:20260302T090000\nDTEND:20260302T100000\n"

@@ -63,7 +63,7 @@ final class PrepareMeetingCalendarTest extends TestCase {
 		$this->store->addCalendar('principals/users/alice', 3, 'team_shared_by_bob', 'principals/users/bob');
 		$access = ScopeStub::access($this->store);
 		$classification = new Classification();
-		$repository = new EventRepository($this->store, $classification);
+		$repository = new EventRepository($this->store, $classification, \OCA\Mcp\Tests\Unit\Modules\Calendar\EventRuleDoubles::empty($this));
 		$time = $this->createMock(ITimeFactory::class);
 		$time->method('now')->willReturn(new DateTimeImmutable('2026-04-09T00:00:00Z'));
 		$listing = new ListEventsHandler($access, $this->store, $repository, $classification, new EventExpander(), new EventMapper(), new DateInput(), $time, new NullLogger());

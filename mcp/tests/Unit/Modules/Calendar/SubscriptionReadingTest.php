@@ -50,7 +50,7 @@ final class SubscriptionReadingTest extends TestCase {
 		$scope = new ScopeStub();
 		$this->access = new ScopedCalendarAccess(new CalendarAccess($this->regular), $scope, new SubscriptionAccess($this->subscriptions, $grants, $scope), exclusions: new \OCA\Mcp\Tests\Unit\Access\Excluding\NoCollectionExclusions());
 		$this->classification = new Classification();
-		$this->events = new EventRepository($this->regular, $this->classification);
+		$this->events = new EventRepository($this->regular, $this->classification, \OCA\Mcp\Tests\Unit\Modules\Calendar\EventRuleDoubles::empty($this));
 	}
 
 	/** @param string $title fixture title @return string serialized single event with a common UID */

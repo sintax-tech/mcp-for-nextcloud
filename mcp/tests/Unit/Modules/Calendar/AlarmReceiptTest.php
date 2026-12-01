@@ -64,7 +64,7 @@ final class AlarmReceiptTest extends CalendarTestCase {
 			$written->select('VEVENT')[1]->VALARM->DESCRIPTION = 'Changed override reminder';
 		}
 		$writes = 0;
-		$result = AlarmReceipt::dispatch($proposed, $before, new EventRepository(new FakeCalendarStore(), new Classification()),
+		$result = AlarmReceipt::dispatch($proposed, $before, new EventRepository(new FakeCalendarStore(), new Classification(), \OCA\Mcp\Tests\Unit\Modules\Calendar\EventRuleDoubles::empty($this)),
 			function () use (&$writes, $mode): void {
 				$writes++;
 				if ($mode === 'timeout') {

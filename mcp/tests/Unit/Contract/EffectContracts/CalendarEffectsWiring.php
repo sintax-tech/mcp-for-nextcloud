@@ -126,7 +126,7 @@ final class CalendarEffectsWiring {
 		$logger = new NullLogger();
 		$access = ScopeStub::access($store);
 		$classification = new Classification();
-		$repository = new EventRepository($store, $classification);
+		$repository = new EventRepository($store, $classification, \OCA\Mcp\Tests\Unit\Modules\Calendar\EventRuleDoubles::empty($test));
 		$dates = new DateInput();
 		$mapper = new EventMapper();
 		$builder = new EventBuilder();

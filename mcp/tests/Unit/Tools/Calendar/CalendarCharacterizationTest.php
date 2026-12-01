@@ -221,7 +221,7 @@ final class CalendarCharacterizationTest extends TestCase {
 		$dav = $this->scene->dav;
 		$users = $this->users();
 		$access = ScopeStub::access($store);
-		$repository = new EventRepository($store, new Classification());
+		$repository = new EventRepository($store, new Classification(), \OCA\Mcp\Tests\Unit\Modules\Calendar\EventRuleDoubles::empty($this));
 		$guard = new SharedGuard($users);
 		$time = $this->createMock(ITimeFactory::class);
 		$time->method('now')->willReturn(new DateTimeImmutable(CalendarEffectsWiring::NOW));

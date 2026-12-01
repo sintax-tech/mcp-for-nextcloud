@@ -25,7 +25,7 @@ final class CollisionCheckTest extends CalendarTestCase {
 	protected function setUp(): void {
 		parent::setUp();
 		$classification = new Classification();
-		$repository = new EventRepository($this->store, $classification);
+		$repository = new EventRepository($this->store, $classification, \OCA\Mcp\Tests\Unit\Modules\Calendar\EventRuleDoubles::empty($this));
 		$expander = new EventExpander();
 		$logger = $this->createMock(LoggerInterface::class);
 		$this->checker = new CollisionCheck($this->store, $repository, $classification, $expander, $logger);

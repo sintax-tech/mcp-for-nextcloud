@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Modules\Calendar\Locating;
 
 use OCA\Mcp\Platform\Dav\Calendar;
+use OCA\Mcp\Access\Excluding\Events\{EventRuleEnforcement, EventRuleSnapshot, OccurrenceRecurrenceId};
 
 use Sabre\VObject\Component\VCalendar;
 use Sabre\VObject\ParseException;
@@ -22,11 +23,18 @@ class EventRepository {
 	/**
 	 * @param CalendarStore $store calendar storage port
 	 * @param Classification $classification CLASS rules for other owners' calendars
+	 * @param EventRuleEnforcement $policy Required current event/occurrence policy, never an optional bypass.
 	 */
 	public function __construct(
 		private CalendarStore $store,
 		private Classification $classification,
+		private EventRuleEnforcement $policy,
 	) {}
+
+	/** @return EventRuleSnapshot Fresh complete policy for one operation; reuse within it, reread on every later preview/confirm/effect.
+	 * @throws \OCA\Mcp\Access\Policy\PolicyUnavailable If any current rule/reference cannot be read.
+	 */
+	public function policySnapshot(): EventRuleSnapshot { return $this->policy->snapshot(); }
 
 	/**
 	 * Loads an event the user is about to change.
@@ -35,10 +43,18 @@ class EventRepository {
 	 * @param string $uid event UID
 	 * @param string $userId acting user
 	 * @param string|null $etag expected ETag, when the client sent one
+	 * @param OccurrenceRecurrenceId|null $rid Explicit occurrence mutation, validated natively by its caller; null means whole-series effect.
+	 * @param EventRuleSnapshot|null $snapshot Optional already loaded operation snapshot; absence always reads current complete policy.
 	 * @return StoredEvent the event as stored, checked against classification and the expected ETag
 	 * @throws CalendarException when missing, hidden, confidential, unreadable or changed meanwhile
 	 */
-	public function forChange(Calendar $calendar, string $uid, string $userId, ?string $etag): StoredEvent {
+	public function forChange(Calendar $calendar, string $uid, string $userId, ?string $etag,
+		?OccurrenceRecurrenceId $rid = null, ?EventRuleSnapshot $snapshot = null): StoredEvent {
+		$policy = $snapshot ?? $this->policySnapshot();
+		$excluded = $rid === null
+			? $policy->excludesSeries($userId, $calendar->ownerId, $uid) || $policy->applicableOccurrenceIds($userId, $calendar->ownerId, $uid) !== []
+			: $policy->excludesOccurrence($userId, $calendar->ownerId, $uid, $rid);
+		if ($excluded) { throw CalendarException::notFound(); }
 		// An object of another component (a task of a calendar that holds both) is as missing as an unknown UID.
 		$row = $this->store->objectByUid($calendar->id, $uid, 'VEVENT');
 		if ($row === null || $row['deleted']) {

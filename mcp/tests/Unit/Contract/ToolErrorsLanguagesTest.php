@@ -229,7 +229,7 @@ final class ToolErrorsLanguagesTest extends TestCase {
 		$store = new FakeCalendarStore();
 		$access = ScopeStub::access($store);
 		$classification = new Classification();
-		$repository = new EventRepository($store, $classification);
+		$repository = new EventRepository($store, $classification, \OCA\Mcp\Tests\Unit\Modules\Calendar\EventRuleDoubles::empty($this));
 		$dates = new DateInput();
 		$mapper = new EventMapper();
 		$time = $this->createMock(ITimeFactory::class);

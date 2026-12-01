@@ -51,7 +51,7 @@ final class SubscriptionMeetingProof {
 		$subscriptions->method('eventUrisInRange')->with(7)->willReturn(['feed.ics']);
 		$subscriptions->method('objects')->with(7, ['feed.ics'])->willReturn([self::row('feed', 'untrusted-feed')]);
 		$classify = new Classification();
-		$events = new EventRepository($regular, $classify);
+		$events = new EventRepository($regular, $classify, \OCA\Mcp\Tests\Unit\Modules\Calendar\EventRuleDoubles::empty($test));
 		$clock = $test->getMockBuilder(ITimeFactory::class)->getMock();
 		$clock->method('now')->willReturn(new DateTimeImmutable('2026-04-09T00:00:00Z'));
 		$deps = [$access, $regular, $events, $classify, new EventExpander(), new EventMapper(), new DateInput(), $clock, new NullLogger()];

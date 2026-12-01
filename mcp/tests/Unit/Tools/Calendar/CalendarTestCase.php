@@ -60,6 +60,8 @@ abstract class CalendarTestCase extends TestCase {
 	protected const NOW = '2026-03-10T12:00:00Z';
 
 	protected FakeCalendarStore $store;
+	/** Complete current Calendar item policy for exclusion consumer tests; null is actual config absence. */
+	protected ?string $eventPolicyRaw = null;
 	/** The resource scope the tools read; unrestricted unless a test restricts a module. */
 	protected ScopeStub $scope;
 	protected FakeCalendarDav $dav;
@@ -120,7 +122,7 @@ abstract class CalendarTestCase extends TestCase {
 		$this->scope = new ScopeStub();
 		$access = ScopeStub::access($this->store, $this->scope);
 		$classification = new Classification();
-		$repository = new EventRepository($this->store, $classification);
+		$repository = new EventRepository($this->store, $classification, \OCA\Mcp\Tests\Unit\Modules\Calendar\EventRuleDoubles::fromRaw($this, fn () => $this->eventPolicyRaw));
 		$dates = new DateInput();
 		$mapper = new EventMapper();
 		$builder = new EventBuilder();

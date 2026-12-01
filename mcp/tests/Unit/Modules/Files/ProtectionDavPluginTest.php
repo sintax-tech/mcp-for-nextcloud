@@ -330,6 +330,10 @@ final class ProtectionDavPluginTest extends TestCase {
 			$this->currentUid = $uid;
 			return ['1'];
 		});
+		$scope->method('snapshot')->willReturnCallback(function (string $uid): \OCA\Mcp\Access\ResourceScope\ScopeGuard {
+			$this->currentUid = $uid;
+			return \OCA\Mcp\Tests\Unit\Access\ResourceScope\FilesScopes::snapshot($this, ['1']);
+		});
 		$scope->method('candidates')->willReturnCallback(function (Node $node): array {
 			$this->asked[] = [$this->currentUid, $node];
 			if ($this->answer === EffectiveProtection::UNKNOWN) {

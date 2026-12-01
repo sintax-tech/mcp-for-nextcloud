@@ -57,6 +57,7 @@ final class ScopeGuardTest extends TestCase {
 	}
 
 	private function resolver(ResourceScopeMapper $scopes): PolicyResolver {
+		GroupScopeTestSchema::install($this, $this->fx->database);
 		$backend = $this->createMockForIntersectionOfInterfaces([GroupInterface::class, INamedBackend::class]);
 		$backend->method('getBackendName')->willReturn('Database');
 		$backend->method('getUserGroups')->willReturnCallback(fn () => $this->groups);
@@ -73,7 +74,8 @@ final class ScopeGuardTest extends TestCase {
 			$this->createMock(IAppConfig::class), $this->fx->userManager(), new MembershipReader($manager),
 			new GroupSourceClassifier($manager), new GroupGrantsMapper($this->fx->db), $this->life,
 			new GroupTrustObserver($this->fx->db, $this->writer, $this->life, $this->createMock(LoggerInterface::class)),
-			$apps, $logs, $scopes);
+			$apps, $logs, $scopes,
+			new \OCA\Mcp\Access\ResourceScope\Groups\GroupScopeReader(new \OCA\Mcp\Db\GroupResourceScopeMapper($this->fx->db), new \OCA\Mcp\Access\ResourceScope\Groups\GroupScopeSource($manager)));
 	}
 
 	/** An active Database group of alice granting one operation; alice has no individual value for it. */

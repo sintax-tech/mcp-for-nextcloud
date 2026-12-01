@@ -133,6 +133,7 @@ final class ScopeFixture {
 	 * @param PolicyWriter $writer the writer whose context the resolution checks
 	 */
 	public function resolver(PolicyWriter $writer): \OCA\Mcp\Access\Policy\PolicyResolver {
+		GroupScopeTestSchema::install($this->test, $this->database);
 		$backend = (new \ReflectionMethod($this->test, 'createMockForIntersectionOfInterfaces'))->invoke($this->test, [\OCP\GroupInterface::class, \OCP\Group\Backend\INamedBackend::class]);
 		$backend->method('getBackendName')->willReturn('Database');
 		$backend->method('getUserGroups')->willReturn([]);
@@ -150,7 +151,8 @@ final class ScopeFixture {
 			new \OCA\Mcp\Access\Policy\MembershipReader($groups), new \OCA\Mcp\Access\Policy\GroupSourceClassifier($groups),
 			new \OCA\Mcp\Db\GroupGrantsMapper($this->db), $life,
 			new \OCA\Mcp\Access\Policy\GroupTrustObserver($this->db, $writer, $life, $this->mock(\Psr\Log\LoggerInterface::class)),
-			$apps, $logs, new ResourceScopeMapper($this->db));
+			$apps, $logs, new ResourceScopeMapper($this->db),
+			new \OCA\Mcp\Access\ResourceScope\Groups\GroupScopeReader(new \OCA\Mcp\Db\GroupResourceScopeMapper($this->db), new \OCA\Mcp\Access\ResourceScope\Groups\GroupScopeSource($groups)));
 	}
 
 	/** The GrantPolicy the tools read, over resolver($writer). */

@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Access\ResourceScope;
 
 use OCA\Mcp\Db\ResourceScopeMapper;
+use OCA\Mcp\Access\ResourceScope\Groups\{GroupScope, GroupScopeReader};
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use OCA\Mcp\Access\Policy\Resolution\ScopeResolution;
 use Throwable;
@@ -26,20 +27,24 @@ final class ScopeGuard {
 	/**
 	 * @param array<string, array{policyRev:string, items:list<string>}>|null $scopes restricted modules; null when
 	 *        the read failed
+	 * @param list<GroupScope> $groups Independent predicates of the fresh native membership.
 	 */
-	private function __construct(private ?array $scopes) {}
+	private function __construct(private ?array $scopes, private array $groups = []) {}
 
 	/**
 	 * @param ResourceScopeMapper $mapper scope storage
 	 * @param string|null $uid user of the operation; null for an account that does not exist, which has no scope
+	 * @param GroupScopeReader|null $groups Group storage reader; required when membership is nonempty.
+	 * @param list<string> $gids Fresh native membership of this operation.
 	 * @return self the scope as read now, or an unavailable one when the read failed
 	 */
-	public static function read(ResourceScopeMapper $mapper, ?string $uid): self {
+	public static function read(ResourceScopeMapper $mapper, ?string $uid, ?GroupScopeReader $groups = null, array $gids = []): self {
 		if ($uid === null) {
 			return new self([]);
 		}
 		try {
-			return new self($mapper->forUser($uid));
+			if ($gids !== [] && $groups === null) { throw new PolicyUnavailable('Group scope reader unavailable'); }
+			return new self($mapper->forUser($uid), $groups?->read($gids) ?? []);
 		} catch (Throwable) {
 			return new self(null);
 		}
@@ -57,10 +62,12 @@ final class ScopeGuard {
 		if ($this->scopes === null) {
 			return new ScopeResolution(ScopeResolution::UNAVAILABLE);
 		}
-		$scope = $this->scopes[$module] ?? null;
-		return $scope === null
-			? new ScopeResolution(ScopeResolution::UNRESTRICTED)
-			: new ScopeResolution(ScopeResolution::RESTRICTED, $scope['items'], $scope['policyRev']);
+		$sets = $this->sets($module);
+		if ($sets === []) { return new ScopeResolution(ScopeResolution::UNRESTRICTED); }
+		// Files selections name ancestors, so these are candidate roots only. allows() applies every predicate.
+		$items = $module === 'files' ? array_values(array_unique(array_merge(...$sets)))
+			: array_values(array_reduce(array_slice($sets, 1), static fn (array $ids, array $set): array => array_intersect($ids, $set), $sets[0]));
+		return new ScopeResolution(ScopeResolution::RESTRICTED, $items, $this->scopes[$module]['policyRev'] ?? null);
 	}
 
 	/**
@@ -69,7 +76,7 @@ final class ScopeGuard {
 	 *
 	 * @param string $module any catalog module
 	 * @param list<string> $resourceIds canonical decimal ids of the resource and, for Files, of its ancestors
-	 * @return bool true when unrestricted or when one id is an item; false otherwise, including an empty list
+	 * @return bool true when unrestricted or when every selection matches a candidate; false otherwise, including an empty list
 	 * @throws PolicyUnavailable when the scope of the module could not be read
 	 */
 	public function allows(string $module, array $resourceIds): bool {
@@ -80,12 +87,22 @@ final class ScopeGuard {
 		if ($resolution->mode === ScopeResolution::UNRESTRICTED) {
 			return true;
 		}
-		foreach ($resourceIds as $id) {
-			// Stored ids are canonical decimals; only a byte-equal id matches.
-			if (is_string($id) && in_array($id, $resolution->items, true)) {
-				return true;
+		foreach ($this->sets($module) as $set) {
+			$matched = false;
+			foreach ($resourceIds as $id) {
+				if (is_string($id) && in_array($id, $set, true)) { $matched = true; break; }
 			}
+			if (!$matched) { return false; }
 		}
-		return false;
+		return true;
+	}
+
+	/** @param string $module Scope family. @return list<list<string>> Conjunctive selections; empty set denies. */
+	private function sets(string $module): array {
+		$sets = isset($this->scopes[$module]) ? [$this->scopes[$module]['items']] : [];
+		foreach ($this->groups as $scope) {
+			if ($scope->module === $module) { $sets[] = $scope->items; }
+		}
+		return $sets;
 	}
 }

@@ -101,17 +101,16 @@ final class EffectiveProtectionTest extends TestCase {
 		$this->assertSame(EffectiveProtection::EXCLUDED, $this->protection()->of('alice', $this->node()));
 	}
 
-	/** A listing reads the scope of the user once, even when it could not be read. */
-	public function testTheScopeIsReadOncePerUser(): void {
+	/** A group save has no UID invalidation; a later snapshot must replace a cached protection answer. */
+	public function testTheScopeIsReadFromTheCurrentSnapshot(): void {
 		$protection = $this->protection();
-		$protection->of('alice', $this->node());
-		$protection->of('alice', $this->node());
-		$this->assertSame(1, $this->itemReads);
+		self::assertSame(EffectiveProtection::REACHABLE, $protection->of('alice', $this->node()));
+		$this->items = [];
+		self::assertSame(EffectiveProtection::EXCLUDED, $protection->of('alice', $this->node()));
+		self::assertSame(2, $this->itemReads);
 		$this->items = false;
-		$protection = $this->protection();
-		$protection->of('bob', $this->node());
-		$protection->of('bob', $this->node());
-		$this->assertSame(2, $this->itemReads);
+		self::assertSame(EffectiveProtection::UNKNOWN, $protection->of('alice', $this->node()));
+		self::assertSame(3, $this->itemReads);
 	}
 
 	/** The answer is one of three words: nothing about the step, the tag or the folder that decided it. */
@@ -136,12 +135,9 @@ final class EffectiveProtectionTest extends TestCase {
 			return ['reason' => $this->reason, 'folder' => null];
 		});
 		$scope = $this->createMock(FilesScope::class);
-		$scope->method('items')->willReturnCallback(function (): ?array {
+		$scope->method('snapshot')->willReturnCallback(function (): \OCA\Mcp\Access\ResourceScope\ScopeGuard {
 			$this->itemReads++;
-			if ($this->items === false) {
-				throw new PolicyUnavailable('scope unavailable');
-			}
-			return $this->items;
+			return \OCA\Mcp\Tests\Unit\Access\ResourceScope\FilesScopes::snapshot($this, $this->items);
 		});
 		$scope->method('candidates')->willReturnCallback(function (): array {
 			if ($this->candidates === false) {

@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Access\ResourceScope;
 
 use OCA\Mcp\Access\Guests\ExternalStorageReading;
+use OCA\Mcp\Access\Policy\Resolution\ScopeResolution;
 use OCA\Mcp\Access\Visibility\VisibilityGuard;
 use OCP\Files\Node;
 use Throwable;
@@ -39,8 +40,6 @@ final class EffectiveProtection {
 		VisibilityGuard::EXPLAINED_BACKUP,
 	];
 
-	/** @var array<string, array{0: list<string>|null}|null> scope items per user in this request; null when unreadable */
-	private array $items = [];
 
 	/**
 	 * @param VisibilityGuard $exclusion the plain exclusion facade, never the Files gate that needs an open operation
@@ -83,43 +82,15 @@ final class EffectiveProtection {
 	 * @return bool|null true inside the scope, false outside it, null when the scope or the chain cannot be read
 	 */
 	private function inScope(string $userId, Node $node): ?bool {
-		if (!array_key_exists($userId, $this->items)) {
-			$this->items[$userId] = $this->readItems($userId);
-		}
-		if ($this->items[$userId] === null) {
-			return null;
-		}
-		[$items] = $this->items[$userId];
-		if ($items === null) {
-			return true;
-		}
-		if ($items === []) {
-			return false;
-		}
 		try {
-			$candidates = $this->scope->candidates($node);
-		} catch (Throwable) {
-			return null;
-		}
-		foreach ($candidates as $id) {
-			// Stored ids are canonical decimals; only a byte-equal id matches.
-			if (in_array($id, $items, true)) {
-				return true;
-			}
-		}
-		return false;
-	}
-
-	/**
-	 * @param string $userId authenticated user
-	 * @return array{0: list<string>|null}|null the items wrapped (null inside means unrestricted), null when unreadable
-	 */
-	private function readItems(string $userId): ?array {
-		try {
-			return [$this->scope->items($userId)];
-		} catch (Throwable) {
-			return null;
-		}
+			// A group save carries no UID list. Read the operation's revision snapshot, never a per-UID item cache.
+			$snapshot = $this->scope->snapshot($userId);
+			$resolution = $snapshot->resolution(FilesScope::MODULE);
+			if ($resolution->mode === ScopeResolution::UNAVAILABLE) { return null; }
+			if ($resolution->mode === ScopeResolution::UNRESTRICTED) { return true; }
+			if ($resolution->items === []) { return false; }
+			return $snapshot->allows(FilesScope::MODULE, $this->scope->candidates($node));
+		} catch (Throwable) { return null; }
 	}
 
 	/**

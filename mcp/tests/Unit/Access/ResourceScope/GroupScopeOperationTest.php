@@ -48,7 +48,7 @@ final class GroupScopeOperationTest extends TestCase {
 		$this->backends = [new ArrayGroupBackend(fn () => $this->members, 'LDAP')];
 		$this->manager = $this->createMock(IGroupManager::class);
 		$this->manager->method('getBackends')->willReturnCallback(fn () => $this->backends);
-		$this->commands = new GroupScopeWriter($this->fx->writer(), $this->scopes, new GroupScopeSource($this->manager), new GroupScopeActivation(['files' => true]));
+		$this->commands = new GroupScopeWriter($this->fx->writer(), $this->scopes, new GroupScopeSource($this->manager), new GroupScopeActivation(['files' => true, 'calendar' => true, 'tasks' => true]));
 	}
 
 	/** @return PolicyResolver Fresh native membership and group scope reads inside the policy revision window. */
@@ -67,9 +67,9 @@ final class GroupScopeOperationTest extends TestCase {
 			$apps, $logs, $this->fx->scopes, new GroupScopeReader($this->scopes, new GroupScopeSource($this->manager)));
 	}
 
-	/** @param string $gid Exact GID. @param list<string>|null $items Restriction or explicit removal. @return void */
-	private function save(string $gid, ?array $items): void {
-		$this->commands->setGroupResourceScope($this->fx->revision(), 'root', $gid, 'files', $items);
+	/** @param string $gid Exact GID. @param list<string>|null $items Restriction or explicit removal. @param string $module Family. @return void */
+	private function save(string $gid, ?array $items, string $module = 'files'): void {
+		$this->commands->setGroupResourceScope($this->fx->revision(), 'root', $gid, $module, $items);
 	}
 
 	/** @return void Different ancestor selections must compose predicates, never intersect raw IDs. */
@@ -156,4 +156,83 @@ final class GroupScopeOperationTest extends TestCase {
 		try { $context->scope()->allows('files', [$this->fx->projects]); }
 		finally { $context->close(); }
 	}
+	/** @return void Database/LDAP restrictions never replace a missing operation grant with an allow. */
+	public function testLdapCanRestrictButCannotGrantAnOperation(): void {
+		$this->fx->config->app['mcp']['service_enabled'] = '1';
+		$this->fx->config->user['alice']['mcp']['eligible'] = '1';
+		$this->fx->config->user['alice']['mcp']['connected'] = '1';
+		$this->save('team', [$this->fx->projects]);
+		$context = $this->resolver()->begin('alice');
+		try {
+			self::assertFalse($context->granted('files', 'edit')->allowed);
+			self::assertSame('grant', $context->resolveEffective('files', 'edit', [$this->fx->projects])->blockingGate);
+			self::assertFalse($context->resolveEffective('files', 'read', [$this->fx->archive])->allowed);
+		} finally { $context->close(); }
+	}
+
+	/** @return void Exact-resource families intersect independently, without inheriting a Files restriction. */
+	public function testCalendarAndTasksKeepSeparateConjunctions(): void {
+		$this->save('team', ['11', '12'], 'calendar');
+		$this->save('nested', ['12', '13'], 'calendar');
+		$this->save('team', [], 'tasks');
+		$context = $this->resolver()->begin('alice');
+		try {
+			self::assertTrue($context->scope()->allows('calendar', ['12']));
+			self::assertFalse($context->scope()->allows('calendar', ['11']));
+			self::assertSame(['12'], $context->scope()->resolution('calendar')->items);
+			self::assertFalse($context->scope()->allows('tasks', ['12']));
+			self::assertTrue($context->scope()->allows('files', [$this->fx->archive]));
+		} finally { $context->close(); }
+	}
+
+	/** @return void An individual allow-list cannot widen a disjoint group allow-list. */
+	public function testIndividualAndGroupSelectionsBothApply(): void {
+		$this->save('team', [$this->fx->projects]);
+		$this->fx->writer()->setResourceScope($this->fx->revision(), 'root', 'alice', 'files', [$this->fx->archive]);
+		$context = $this->resolver()->begin('alice');
+		try {
+			self::assertFalse($context->scope()->allows('files', [$this->fx->projects]));
+			self::assertFalse($context->scope()->allows('files', [$this->fx->archive]));
+		} finally { $context->close(); }
+	}
+
+	/** @return void Deleting/recreating a GID preserves its stored restriction without touching user scopes. */
+	public function testARecreatedGroupInheritsItsRestriction(): void {
+		$this->save('team', []);
+		$resolver = $this->resolver();
+		unset($this->members['team']);
+		$context = $resolver->begin('alice');
+		try { self::assertTrue($context->scope()->allows('files', [$this->fx->projects])); }
+		finally { $context->close(); }
+		$this->members['team'] = ['alice'];
+		$context = $resolver->begin('alice');
+		try { self::assertFalse($context->scope()->allows('files', [$this->fx->projects])); }
+		finally { $context->close(); }
+		self::assertSame([], $this->scopes->forModule('team', 'files')->items);
+	}
+
+	/** @return void A backend failure cannot masquerade as an empty, permissive membership. */
+	public function testMembershipBackendFailureIsUnavailable(): void {
+		$backend = $this->createMock(\OCP\GroupInterface::class);
+		$backend->method('getUserGroups')->willThrowException(new \RuntimeException('directory unavailable'));
+		$this->backends = [$backend];
+		$this->expectException(PolicyUnavailable::class);
+		$this->resolver()->begin('alice');
+	}
+
+	/** @return void A group save during assembly cannot pair older rows with a newer revision. */
+	public function testAGroupSaveDuringAssemblyRebuildsTheSnapshot(): void {
+		$this->save('team', [$this->fx->projects]);
+		$saved = false;
+		$this->backends = [new ArrayGroupBackend(fn () => $this->members, 'LDAP', function () use (&$saved): void {
+			if (!$saved) { $saved = true; $this->save('team', [$this->fx->archive]); }
+		})];
+		$context = $this->resolver()->begin('alice');
+		try {
+			self::assertSame($this->fx->revision(), $context->revision);
+			self::assertFalse($context->scope()->allows('files', [$this->fx->projects]));
+			self::assertTrue($context->scope()->allows('files', [$this->fx->archive]));
+		} finally { $context->close(); }
+	}
+
 }

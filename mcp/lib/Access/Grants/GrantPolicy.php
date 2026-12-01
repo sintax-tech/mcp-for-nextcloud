@@ -16,6 +16,7 @@ use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use OCA\Mcp\Access\Policy\PolicyWriter;
 use OCA\Mcp\Access\Policy\Resolution\ScopeResolution;
 use OCA\Mcp\Access\ResourceScope\ScopeReader;
+use OCA\Mcp\Access\ResourceScope\ScopeGuard;
 use OCP\Config\IUserConfig;
 use OCP\IConfig;
 
@@ -113,7 +114,7 @@ class GrantPolicy implements ScopeReader {
 	 *
 	 * @param string $userId authenticated user of the operation
 	 * @param string $module scope module (decision D1); a module without scope is never restricted
-	 * @return list<string>|null the allowed resource ids, possibly none, when the module is restricted; null when not
+	 * @return list<string>|null candidate roots for Files, allowed exact ids for other families, possibly none, when restricted; null when not
 	 * @throws PolicyUnavailable when the scope or the policy cannot be read: never answered as "unrestricted"
 	 */
 	public function scopeItems(string $userId, string $module): ?array {
@@ -125,6 +126,16 @@ class GrantPolicy implements ScopeReader {
 				default => throw new PolicyUnavailable('Resource scope unavailable'),
 			};
 		});
+	}
+
+	/**
+	 * Immutable resource predicates of this operation, including every fresh group restriction.
+	 * Consumers holding the snapshot must call allows(), not authorize from its candidate-root summary.
+	 * @param string $userId Authenticated actor.
+	 * @return ScopeGuard Snapshot rebuilt on the next operation, regardless of UID invalidation events.
+	 */
+	public function scopeSnapshot(string $userId): ScopeGuard {
+		return $this->read($userId, static fn (PolicyOperationContext $context): ScopeGuard => $context->scope());
 	}
 
 	/**

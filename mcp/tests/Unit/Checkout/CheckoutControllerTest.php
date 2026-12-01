@@ -924,6 +924,7 @@ final class CheckoutControllerTest extends TestCase {
 			$value = $items();
 			return $value === false ? throw new \OCA\Mcp\Access\Policy\PolicyUnavailable('Resource scope unavailable') : $value;
 		});
+		$policy->method('scopeSnapshot')->willReturnCallback(fn () => \OCA\Mcp\Tests\Unit\Access\ResourceScope\FilesScopes::snapshot($this, $items()));
 		$tags = $this->createMock(\OCP\SystemTag\ISystemTagObjectMapper::class);
 		$tags->method('getTagIdsForObjects')->willReturn([]);
 		$plain = new \OCA\Mcp\Access\Visibility\VisibilityGuard($this->config->mock($this), $tags, $this->tree->filesystemRoot());

@@ -101,6 +101,24 @@ final class ExplicitDates {
 	}
 
 	/**
+	 * @param VEvent $event Master holding the properties; never changed here.
+	 * @param string $name RDATE or EXDATE.
+	 * @param list<string> $keys Instance keys.
+	 * @param bool $inside Whether to keep the values whose key is in the list, or the values whose key is not.
+	 * @return list<Property> Detached copies holding only those values, each with its own parameters; a PERIOD keeps its duration.
+	 * @throws CalendarException When a value cannot be read.
+	 */
+	public function filter(VEvent $event, string $name, array $keys, bool $inside): array {
+		$out = [];
+		foreach ($event->select($name) as $property) {
+			$parts = [];
+			foreach ($this->entries($property) as [$part, $key]) { if (in_array($key, $keys, true) === $inside) { $parts[] = $part; } }
+			if ($parts !== []) { $out[] = $this->copy($property, $parts); }
+		}
+		return $out;
+	}
+
+	/**
 	 * @param VEvent $event Master whose properties are changed in place.
 	 * @param string $name RDATE or EXDATE.
 	 * @param string $key Value to remove, compared as an instance key.

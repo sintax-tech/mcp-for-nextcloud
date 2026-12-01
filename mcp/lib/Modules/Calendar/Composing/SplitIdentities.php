@@ -64,12 +64,20 @@ final class SplitIdentities {
 	/**
 	 * @param VCalendar $series Proposed new object, after the requested changes.
 	 * @param string $uid UID of the new series.
-	 * @return array{exceptions:int, additionalDates:int, exceptDates:int} Overrides, RDATE values and EXDATE values the new series would hold.
-	 * @throws CalendarException When the new series has no single master or a value cannot be read.
+	 * @param VCalendar $migrated The new object as the split migrated it, before any requested change.
+	 * @return array{exceptions:int, additionalDates:int, exceptDates:int, requestedDates:int, requestedExceptDates:int} Overrides the new
+	 *         series holds, the RDATE and EXDATE values it keeps from the migration, and the ones the call adds.
+	 * @throws CalendarException When either object has no single master or a value cannot be read.
 	 */
-	public function counts(VCalendar $series, string $uid): array {
+	public function counts(VCalendar $series, string $uid, VCalendar $migrated): array {
 		[$master, $overrides] = $this->parts($series, $uid);
-		return ['exceptions' => count($overrides), 'additionalDates' => count($this->dates->keys($master, 'RDATE')), 'exceptDates' => count($this->nominal->excluded($master))];
+		[$before] = $this->parts($migrated, $uid);
+		$dates = array_unique($this->dates->keys($master, 'RDATE'));
+		$excluded = array_unique($this->nominal->excluded($master));
+		$fromDates = array_intersect($dates, $this->dates->keys($before, 'RDATE'));
+		$fromExcluded = array_intersect($excluded, $this->nominal->excluded($before));
+		return ['exceptions' => count($overrides), 'additionalDates' => count($fromDates), 'exceptDates' => count($fromExcluded),
+			'requestedDates' => count($dates) - count($fromDates), 'requestedExceptDates' => count($excluded) - count($fromExcluded)];
 	}
 
 	/**

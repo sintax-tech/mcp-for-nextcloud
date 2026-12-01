@@ -20,7 +20,7 @@ final class SeriesSplitContext {
 	 * @param VCalendar $series New object, with the requested changes applied; clone it before changing it.
 	 * @param string $uid UID of the new series.
 	 * @param string $uri Object URI the new series would be created at.
-	 * @param array{exceptions:int, additionalDates:int, exceptDates:int} $migrated Identities the new series takes over.
+	 * @param array{exceptions:int, additionalDates:int, exceptDates:int, requestedDates:int, requestedExceptDates:int} $migrated Identities the new series takes over, and the dates the call adds.
 	 * @param list<array{uid:string, method:string, sender:string, recipient:string, instances:list<string>, significantChange:bool}> $newSeriesMessages Native forecast of creating the new series.
 	 * @param list<array{uid:string, method:string, sender:string, recipient:string, instances:list<string>, significantChange:bool}> $oldSeriesMessages Native forecast of truncating the old series.
 	 * @param list<string> $principals Calendar owner and actor principals used for both forecasts and admissions.

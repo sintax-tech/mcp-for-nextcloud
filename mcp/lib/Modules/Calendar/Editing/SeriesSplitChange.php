@@ -7,7 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Calendar\Editing;
 
-use OCA\Mcp\Modules\Calendar\Composing\{AttendeeResolver, DateInput, EventAlarms, EventBuilder};
+use OCA\Mcp\Modules\Calendar\Composing\{AttendeeResolver, DateInput, EventAlarms, EventBuilder, ExplicitDates};
 use OCA\Mcp\Modules\Calendar\Failures\{CalendarArgumentException, CalendarException};
 use OCA\Mcp\Modules\Calendar\Locating\StoredEvent;
 use Sabre\VObject\Component\{VCalendar, VEvent};
@@ -28,8 +28,10 @@ final class SeriesSplitChange {
 	 * @param EventBuilder $builder Text, timing and guest writer.
 	 * @param DateInput $dates Strict parsing of public timing arguments.
 	 * @param AttendeeResolver $attendees Internal attendee IDs resolved through the native account directory.
+	 * @param ExplicitDates $explicit RDATE and EXDATE values, merged by identity.
 	 */
-	public function __construct(private SeriesEdit $series, private EventBuilder $builder, private DateInput $dates, private AttendeeResolver $attendees) {}
+	public function __construct(private SeriesEdit $series, private EventBuilder $builder, private DateInput $dates, private AttendeeResolver $attendees,
+		private ExplicitDates $explicit = new ExplicitDates()) {}
 
 	/**
 	 * @param array<string, mixed> $arguments Validated update arguments; splitFrom and the identifying fields are ignored.
@@ -68,19 +70,24 @@ final class SeriesSplitChange {
 
 	/**
 	 * A new repetition is written from the public argument, which cannot express every imported value (a PERIOD, a TZID
-	 * of its own, several properties). The dates the split migrated stay exactly as they were unless the call gives that
-	 * list itself; a given list that drops one of them is counted as lost by {@see \OCA\Mcp\Modules\Calendar\Composing\SplitIdentities}.
+	 * of its own, several properties). The dates the split migrated stay exactly as they were: a list the call leaves out
+	 * is the migrated one, and a list the call gives is merged by identity, keeping each migrated value it names with its
+	 * own parameters and duration and adding only the values it introduces. A migrated value the given list drops is
+	 * counted as lost by {@see \OCA\Mcp\Modules\Calendar\Composing\SplitIdentities}.
 	 *
 	 * @param VEvent $master New master, after the repetition was written.
 	 * @param VEvent $migrated The same master as the split migrated it, before any requested change.
 	 * @param array<string, mixed> $recurrence The explicit repetition argument.
-	 * @return void RDATE and EXDATE the argument leaves out are the migrated properties, cloned with their parameters.
+	 * @return void RDATE and EXDATE hold the migrated values the call keeps, then the values it adds.
+	 * @throws CalendarException When a value cannot be read.
 	 */
 	private function keepMigrated(VEvent $master, VEvent $migrated, array $recurrence): void {
 		foreach (['dates' => 'RDATE', 'exceptDates' => 'EXDATE'] as $field => $name) {
-			if (array_key_exists($field, $recurrence)) { continue; }
+			$given = array_key_exists($field, $recurrence);
+			$kept = $given ? $this->explicit->filter($migrated, $name, $this->explicit->keys($master, $name), true) : array_map(static fn ($property) => clone $property, $migrated->select($name));
+			$added = $given ? $this->explicit->filter($master, $name, $this->explicit->keys($migrated, $name), false) : [];
 			unset($master->{$name});
-			foreach ($migrated->select($name) as $property) { $master->add(clone $property); }
+			foreach ([...$kept, ...$added] as $property) { $master->add($property); }
 		}
 	}
 }

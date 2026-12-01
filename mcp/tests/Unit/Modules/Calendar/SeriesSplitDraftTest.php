@@ -270,6 +270,57 @@ final class SeriesSplitDraftTest extends CalendarTestCase {
 		self::assertSame(self::stored(), $prepared->before->vcalendar->serialize(), 'The before snapshot is the stored series, untouched');
 	}
 
+	/** @param array<string, mixed> $recurrence Explicit repetition of the new series. @return array<string, mixed> Plan of the imported series split on 30 March. */
+	private function importedPlan(array $recurrence): array {
+		$this->store->addObject(1, 'imported.ics', SeriesSplitCalendars::calendar("UID:imported\nDTSTAMP:20260301T000000Z\nDTSTART:20260316T090000Z\n"
+			. "DTEND:20260316T100000Z\nRRULE:FREQ=WEEKLY;COUNT=8\nRDATE;VALUE=PERIOD:20260401T090000Z/PT2H\nEXDATE:20260406T090000Z\nEXDATE:20260413T090000Z\nSUMMARY:Imported"));
+		return $this->approval->preview('calendar_update_event', $this->splits, ['calendar' => self::PERSONAL, 'uid' => 'imported',
+			'splitFrom' => '2026-03-30T09:00:00Z', 'recurrence' => $recurrence], 'alice');
+	}
+
+	/** @return \Sabre\VObject\Component\VEvent Master of the new series the last plan forecast. */
+	private function forecastNewMaster(): \Sabre\VObject\Component\VEvent {
+		return SeriesSplitCalendars::master(SeriesSplitCalendars::read($this->forecasts[0][0]));
+	}
+
+	/** @return void A new COUNT keeps the imported PERIOD and each EXDATE property exactly as they were migrated. */
+	public function testExplicitRepetitionKeepsMigratedDatesVerbatim(): void {
+		$plan = $this->importedPlan(['frequency' => 'WEEKLY', 'count' => 4]);
+		$master = $this->forecastNewMaster();
+		self::assertSame(['COUNT' => '4', 'FREQ' => 'WEEKLY'], SeriesSplitCalendars::rule($master));
+		self::assertSame(['VALUE=PERIOD:20260401T090000Z/PT2H'], SeriesSplitCalendars::values($master, 'RDATE'));
+		self::assertCount(2, $master->select('EXDATE'), 'Each EXDATE property keeps its own grouping and parameters');
+		self::assertSame([':20260406T090000Z', ':20260413T090000Z'], SeriesSplitCalendars::values($master, 'EXDATE'));
+		self::assertSame(['exceptions' => 0, 'additionalDates' => 1, 'exceptDates' => 2], $plan['split']['migrated']);
+	}
+
+	/** @return void Removing the migrated exclusions explicitly loses their identities: refused with that count. */
+	public function testExplicitlyEmptyExclusionsAreCountedAsLost(): void {
+		try {
+			$this->importedPlan(['frequency' => 'WEEKLY', 'count' => 4, 'exceptDates' => []]);
+			self::fail('Migrated exclusions cannot disappear');
+		} catch (CalendarException $error) {
+			self::assertSame(CalendarMessages::conflict(SeriesSplitMessages::affected(2)), $error->getMessage());
+		}
+		$this->assertNoWrites();
+	}
+
+	/** @return void Explicit dates replacing the imported PERIOD lose it: refused, never written as another date. */
+	public function testExplicitDatesThatDropAnImportedDateAreRefused(): void {
+		try {
+			$this->importedPlan(['dates' => ['2026-04-02T09:00:00Z', '2026-04-06T09:00:00Z', '2026-04-13T09:00:00Z']]);
+			self::fail('An imported date cannot be dropped by a new list');
+		} catch (CalendarException $error) {
+			self::assertSame(CalendarMessages::conflict(SeriesSplitMessages::affected(1)), $error->getMessage());
+		}
+	}
+
+	/** @return void The counts of the plan describe the new series as it would be written, after the requested changes. */
+	public function testMigratedCountsComeFromTheFinalDocument(): void {
+		$plan = $this->importedPlan(['frequency' => 'WEEKLY', 'count' => 4, 'exceptDates' => ['2026-04-06T09:00:00Z', '2026-04-13T09:00:00Z', '2026-04-20T09:00:00Z']]);
+		self::assertSame(['exceptions' => 0, 'additionalDates' => 1, 'exceptDates' => 3], $plan['split']['migrated']);
+	}
+
 	/** @return string The fixture as the native parser serializes it, as the draft sends it to the native readers. */
 	private static function stored(): string {
 		return SeriesSplitCalendars::read(SeriesSplitCalendars::weekly())->serialize();

@@ -48,4 +48,20 @@ final class ScopedConversationWriterTest extends TestCase {
 			$this->assertSame(1, $participants->fills);
 		}
 	}
+	/** @return void Empty and nonempty excluded selections refuse before resolving the participant service or sending. */
+	public function testAnExcludedRoomNeverReachesParticipantFillOrSending(): void {
+		foreach ([[], ['other1']] as $items) {
+			$services = $this->createMock(TalkServices::class);
+			foreach (['roomService', 'participantService', 'chatManager'] as $method) $services->expects($this->never())->method($method);
+			$scope = ConversationScopeScene::scope($this, $items);
+			$rooms = $this->createMock(ConversationResolver::class); $rooms->expects($this->never())->method('resolveForWriting');
+			$writer = new ScopedConversationWriter($services, $this->createMock(ITimeFactory::class), new AttachmentMessage(),
+				$this->createMock(AttachmentAccess::class), $scope, new ConversationAdmission($scope, $rooms));
+			try { $writer->reply(ConversationScopeScene::room(), 'alice', 'No hidden send'); $this->fail('Excluded write accepted'); }
+			catch (\OCA\Mcp\Modules\Talk\Failures\ConversationAccessException $error) {
+				$this->assertSame(\OCA\Mcp\Modules\Talk\Presentation\Messages::conversationNotFound(), $error->getMessage());
+			}
+		}
+	}
+
 }

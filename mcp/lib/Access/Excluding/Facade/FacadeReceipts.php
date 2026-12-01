@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Access\Excluding\Facade;
 
 use InvalidArgumentException;
+use OCA\Mcp\Access\Excluding\ReceiptRefusal;
 use OCA\Mcp\Access\Excluding\Cards\{CardProtectionCommands, CardProtectionUndo};
 use OCA\Mcp\Access\Excluding\Events\{EventRulePayload, EventRuleUndo};
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
@@ -16,8 +17,6 @@ use Throwable;
 
 /** Reads only the dispatch header; family undo retains payload, ownership, lifetime, use and CAS validation. */
 final class FacadeReceipts {
-	/** Uniform refusal before and after family dispatch; never identifies a receipt lifecycle state. */
-	public const UNAVAILABLE = 'Protection receipt unavailable';
 	/**
 	 * @param PolicyEventsMapper $events Existing shared receipt store.
 	 * @param CardProtectionUndo $cards Existing card receipt restoration.
@@ -35,7 +34,7 @@ final class FacadeReceipts {
 	 */
 	public function undo(string $actor, string $id, bool $admin): array {
 		if (!PolicyEventsMapper::validId($id)) {
-			throw new InvalidArgumentException(self::UNAVAILABLE);
+			throw new InvalidArgumentException(ReceiptRefusal::MESSAGE);
 		}
 		try {
 			$event = $this->events->find($id);
@@ -45,7 +44,7 @@ final class FacadeReceipts {
 			throw new PolicyUnavailable('Item protection receipt unavailable');
 		}
 		if ($event === null || $event['kind'] !== PolicyEventsMapper::KIND_RECEIPT || ($event['payload']['actor'] ?? null) !== $actor) {
-			throw new InvalidArgumentException(self::UNAVAILABLE);
+			throw new InvalidArgumentException(ReceiptRefusal::MESSAGE);
 		}
 		$action = $event['payload']['action'] ?? null;
 		$cardAction = $admin ? CardProtectionCommands::ADMIN_UPDATE : CardProtectionCommands::PERSONAL_UPDATE;
@@ -54,7 +53,7 @@ final class FacadeReceipts {
 			return $admin ? $this->cards->administrative($actor, $id) : $this->cards->personal($actor, $id);
 		}
 		if ($action !== $eventAction) {
-			throw new InvalidArgumentException(self::UNAVAILABLE);
+			throw new InvalidArgumentException(ReceiptRefusal::MESSAGE);
 		}
 		$revision = $event['payload']['revision'] ?? null;
 		if (!is_string($revision) || preg_match('/^(0|[1-9][0-9]*)$/D', $revision) !== 1) {

@@ -2,6 +2,7 @@
 	"base": "46006682",
 	"psr4": {"OCA\\Mcp\\": "lib/"},
 	"entries": [
+		{"path":"lib/Access/Excluding/ReceiptRefusal.php","fqcn":"OCA\\Mcp\\Access\\Excluding\\ReceiptRefusal","target":"stays","owner":"Access","ticket":null},
 		{"path":"lib/Access/ResourceScope/Identity/TalkTokenIdentity.php","fqcn":"OCA\\Mcp\\Access\\ResourceScope\\Identity\\TalkTokenIdentity","target":"stays","owner":"Access","ticket":null},
 		{"path":"lib/Access/ResourceScope/NativeTalkConversations.php","fqcn":"OCA\\Mcp\\Access\\ResourceScope\\NativeTalkConversations","target":"stays","owner":"Access","ticket":null},
 		{"path":"lib/Access/ResourceScope/TalkObjectScope.php","fqcn":"OCA\\Mcp\\Access\\ResourceScope\\TalkObjectScope","target":"stays","owner":"Access","ticket":null},

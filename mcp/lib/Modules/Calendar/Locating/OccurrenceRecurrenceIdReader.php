@@ -11,6 +11,7 @@ use DateTimeImmutable;
 use DateTimeZone;
 use OCA\Mcp\Access\Excluding\Events\OccurrenceRecurrenceId;
 use RuntimeException;
+use Throwable;
 use Sabre\VObject\Component\VEvent;
 use Sabre\VObject\Property\ICalendar\DateTime;
 
@@ -23,9 +24,14 @@ final class OccurrenceRecurrenceIdReader {
 	 * @throws RuntimeException when the native event has no unambiguous temporal identity
 	 */
 	public function fromEvent(VEvent $event, DateTimeZone $calendarZone): OccurrenceRecurrenceId {
-		$property = $event->{'RECURRENCE-ID'} ?? $event->DTSTART;
-		if (!$property instanceof DateTime) throw new RuntimeException('Occurrence identity unavailable');
-		if (!$property->hasTime()) return OccurrenceRecurrenceId::date($property->getValue());
-		return OccurrenceRecurrenceId::instant(DateTimeImmutable::createFromInterface($property->getDateTime($calendarZone)));
+		try {
+			$property = $event->{'RECURRENCE-ID'} ?? $event->DTSTART;
+			if (!$property instanceof DateTime) throw new RuntimeException();
+			if (!$property->hasTime()) return OccurrenceRecurrenceId::date($property->getValue());
+			return OccurrenceRecurrenceId::instant(DateTimeImmutable::createFromInterface($property->getDateTime($calendarZone)));
+		} catch (Throwable) {
+			// Native parser messages may contain the literal RID. Never propagate them or their exception chain.
+			throw new RuntimeException('Occurrence identity unavailable');
+		}
 	}
 }

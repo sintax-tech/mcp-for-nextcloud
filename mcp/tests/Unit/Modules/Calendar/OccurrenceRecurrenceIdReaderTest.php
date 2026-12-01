@@ -40,6 +40,18 @@ final class OccurrenceRecurrenceIdReaderTest extends TestCase {
 		self::assertNotSame($reader->fromEvent($date, new DateTimeZone('UTC'))->key(), $reader->fromEvent($utc, new DateTimeZone('UTC'))->key());
 	}
 
+	/** @return void native parsing errors do not echo RID bytes or attach a content-bearing exception chain */
+	public function testInvalidNativeRidDoesNotLeakItsValue(): void {
+		$event = $this->event("RECURRENCE-ID:private-invalid-rid\r\nDTSTART:20270315T130000Z\r\n");
+		try {
+			(new OccurrenceRecurrenceIdReader())->fromEvent($event, new DateTimeZone('UTC'));
+			self::fail('Malformed native RID must be refused');
+		} catch (\RuntimeException $error) {
+			self::assertSame('Occurrence identity unavailable', $error->getMessage());
+			self::assertNull($error->getPrevious());
+		}
+	}
+
 	/** @return void floating values require the native collection timezone, never the PHP server default */
 	public function testFloatingValueUsesExplicitNativeCalendarZone(): void {
 		$reader = new OccurrenceRecurrenceIdReader();

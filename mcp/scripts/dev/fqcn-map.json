@@ -2,6 +2,9 @@
 	"base": "46006682",
 	"psr4": {"OCA\\Mcp\\": "lib/"},
 	"entries": [
+		{"path":"lib/Access/ResourceScope/MailObjectScope.php","fqcn":"OCA\\Mcp\\Access\\ResourceScope\\MailObjectScope","target":"stays","owner":"Access","ticket":null},
+		{"path":"lib/Modules/Mail/Integration/MailObjectAccounts.php","fqcn":"OCA\\Mcp\\Modules\\Mail\\Integration\\MailObjectAccounts","target":"stays","owner":"Modules\\Mail","ticket":null},
+		{"path":"lib/Modules/Notifications/Integration/MailNotificationScope.php","fqcn":"OCA\\Mcp\\Modules\\Notifications\\Integration\\MailNotificationScope","target":"stays","owner":"Modules\\Notifications","ticket":null},
 		{"path":"lib/Access/ResourceScope/ProtectionScopeSnapshots.php","fqcn":"OCA\\Mcp\\Access\\ResourceScope\\ProtectionScopeSnapshots","target":"stays","owner":"Access","ticket":null},
 		{"path":"lib/Access/ResourceScope/Groups/GroupScopeReader.php","fqcn":"OCA\\Mcp\\Access\\ResourceScope\\Groups\\GroupScopeReader","target":"stays","owner":"Access","ticket":null},
 		{"path":"lib/Platform/Dav/PrincipalPin.php","fqcn":"OCA\\Mcp\\Platform\\Dav\\PrincipalPin","target":"stays","owner":"Platform\\Dav","ticket":null},

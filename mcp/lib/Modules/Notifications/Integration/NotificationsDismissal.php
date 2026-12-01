@@ -178,6 +178,9 @@ final class NotificationsDismissal {
 		if (!DeckNotificationScope::visible($this->container, $actor, $notification)) {
 			return null;
 		}
+		if (!MailNotificationScope::visible($this->container, $actor, $notification)) {
+			return null;
+		}
 		return [
 			'app' => $notification->getApp(),
 			'datetime' => DateTimeImmutable::createFromInterface($notification->getDateTime())->setTimezone(new DateTimeZone('UTC'))->format(DATE_ATOM),

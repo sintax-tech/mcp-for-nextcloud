@@ -62,4 +62,15 @@ final class MailObjectAccountsTest extends TestCase {
 		try { $this->objects->allows('alice', 'quota', '11'); }
 		finally { self::assertSame([], $this->app->journal->getArrayCopy()); }
 	}
+
+	/** @return void failure to read native ownership is unavailable rather than an absent or visible quota */
+	public function testNativeOwnershipFailureIsUnavailable(): void {
+		$policy = $this->createStub(GrantPolicy::class);
+		$policy->method('scopeItems')->willReturn(['account:11']);
+		$policy->method('inScope')->willReturn(true);
+		$accounts = $this->createStub(MailGateway::class);
+		$accounts->method('ownedAccount')->willThrowException(new \RuntimeException('Native storage unavailable'));
+		$this->expectException(PolicyUnavailable::class);
+		(new MailObjectAccounts(new MailResourceScope($policy), $policy, $accounts))->allows('alice', 'quota', '11');
+	}
 }

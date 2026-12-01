@@ -40,6 +40,7 @@ final class NotificationsGateway {
 			$previous = $id;
 			// SC-DK: a Deck notification about a board outside the caller's scope is not in the inbox.
 			if (!DeckNotificationScope::visible($this->container, $actor, $notification)) continue;
+			if (!MailNotificationScope::visible($this->container, $actor, $notification)) continue;
 			$items[] = ['id' => $id, 'app' => $notification->getApp(),
 				'datetime' => DateTimeImmutable::createFromInterface($notification->getDateTime())->setTimezone(new DateTimeZone('UTC'))->format(DATE_ATOM)];
 		}

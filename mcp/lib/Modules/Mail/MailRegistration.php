@@ -6,12 +6,13 @@
 declare(strict_types=1);
 namespace OCA\Mcp\Modules\Mail;
 
-use OCA\Mcp\Access\ResourceScope\NativeMailAccounts;
+use OCA\Mcp\Access\Grants\GrantPolicy;
+use OCA\Mcp\Access\ResourceScope\{MailObjectScope, NativeMailAccounts};
 use OCA\Mcp\Mcp\Tools\Discovery\ToolAccess;
 use OCA\Mcp\Mcp\Tools\ModuleRegistration;
 use OCA\Mcp\Modules\Mail\Integration\MailAttachmentProbe;
 use OCA\Mcp\Modules\Mail\Integration\MailReplyProbe;
-use OCA\Mcp\Modules\Mail\Integration\{MailGateway, MailMessageGateway, MailScopeAccounts, MailServices, ScopedMailGateway, ScopedMailMessageGateway};
+use OCA\Mcp\Modules\Mail\Integration\{MailGateway, MailMessageGateway, MailObjectAccounts, MailScopeAccounts, MailServices, ScopedMailGateway, ScopedMailMessageGateway};
 use OCA\Mcp\Modules\Mail\Locating\MailResourceScope;
 use OCA\Mcp\Modules\Mail\Reading\MailMessageReading;
 use OCA\Mcp\Platform\Meetings\MeetingMailRead;
@@ -28,6 +29,9 @@ final class MailRegistration implements ModuleRegistration {
 		$context->registerService(\OCA\Mcp\Modules\Mail\MailAttachmentCopies::class, static fn (ContainerInterface $c): \OCA\Mcp\Modules\Mail\MailAttachmentCopies => $c->get(Integration\MailLocalAttachmentCopies::class));
 		$context->registerService(NativeMailAccounts::class,
 			static fn (ContainerInterface $c): NativeMailAccounts => new MailScopeAccounts($c->get(MailServices::class)));
+		$context->registerService(MailObjectScope::class, static fn (ContainerInterface $c): MailObjectScope => new MailObjectAccounts(
+			$c->get(MailResourceScope::class), $c->get(GrantPolicy::class), $c->get(MailGateway::class),
+		));
 		$context->registerService(MailGateway::class, static fn (ContainerInterface $c): MailGateway => new ScopedMailGateway(
 			new MailGateway($c->get(MailServices::class)), $c->get(MailResourceScope::class),
 		));

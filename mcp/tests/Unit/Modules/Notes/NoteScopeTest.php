@@ -74,4 +74,14 @@ final class NoteScopeTest extends TestCase {
 		try { $f->scope->destination('alice', 'other/new'); }
 		finally { self::assertSame([], $f->tree->ops); }
 	}
+	/** @return void Rename preserves the selected fileId; recreating the old name does not inherit it. */
+	public function testRenamePreservesIdentityButRecreationDoesNot(): void {
+		$f = new NoteScopeFixture($this);
+		$f->items = [$f->id('selected')];
+		$f->tree->node('/alice/files/Notes/selected')->move('/alice/files/Notes/renamed');
+		self::assertTrue($f->scope->allows($f->tree->node('/alice/files/Notes/renamed/a.md')));
+		$f->tree->addFile('/alice/files/Notes/selected/new.md', 'new folder');
+		self::assertFalse($f->scope->allows($f->tree->node('/alice/files/Notes/selected/new.md')));
+	}
+
 }

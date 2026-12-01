@@ -23,7 +23,9 @@ use PHPUnit\Framework\TestCase;
 final class NoteScopeFixture {
 	public FakeTree $tree;
 	public NoteScope $scope;
+	public VisibilityGuard $visibility;
 	public ScopedNotesRepository $notes;
+	public \OCA\Mcp\Modules\Notes\Integration\NotesScopeResources $source;
 	/** @var list<string>|null Effective Notes restriction of the current operation. */
 	public ?array $items = null;
 	public bool $unavailable = false;
@@ -51,10 +53,23 @@ final class NoteScopeFixture {
 			return $this->items;
 		});
 		$guard = $mock(VisibilityGuard::class);
+		$this->visibility = $guard;
 		$guard->method('isVisible')->willReturnCallback(fn ($node): bool => !in_array($node->getPath(), $this->hidden, true));
 		$folders = new NotesFolderResolver($root, $config);
 		$this->scope = new NoteScope($policy, $root, $folders, $guard);
+		$this->source = new \OCA\Mcp\Modules\Notes\Integration\NotesScopeResources($root, $folders, $guard);
 		$this->notes = new ScopedNotesRepository(new NotesRepository($root, $config, null, $folders), $this->scope);
+	}
+
+	/** @param TestCase $test PHPUnit native-double owner. @return \OCA\Mcp\Modules\Notes\NotesModule Tools with the scoped repository. */
+	public function module(TestCase $test): \OCA\Mcp\Modules\Notes\NotesModule {
+		$mock = static fn (string $class): object => (new \ReflectionMethod($test, 'createMock'))->invoke($test, $class);
+		$apps = $mock(\OCP\App\IAppManager::class);
+		$apps->method('isEnabledForUser')->willReturn(true);
+		$users = \OCA\Mcp\Tests\Unit\Tools\FakeUsers::manager($test, \OCA\Mcp\Tests\Unit\Tools\FakeUsers::DEFAULTS);
+		$access = new \OCA\Mcp\Platform\FileAccess\NodeAccessInfo($users, $this->tree->shareManager());
+		return \OCA\Mcp\Tests\Unit\Tools\Notes\NotesTestModule::build($this->notes, $apps, $users,
+			new \OCA\Mcp\Platform\FileAccess\SharedWriteGuard($access), $access, $this->visibility);
 	}
 
 	/** @param string $relative Folder relative to Notes. @return string Persisted native fileId. */

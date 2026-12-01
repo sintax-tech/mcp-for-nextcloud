@@ -72,4 +72,16 @@ final class ScopedNotesRepositoryTest extends TestCase {
 		try { $f->notes->folder('alice', true); }
 		finally { self::assertSame([], $f->tree->ops); }
 	}
+	/** @return void A caller-held old root cannot create in a different tree after Notes settings change. */
+	public function testRetainedRootCannotCreateAfterConfigurationChanges(): void {
+		$f = new NoteScopeFixture($this);
+		$oldRoot = $f->notes->folder('alice', false);
+		$f->notesPath = 'Different';
+		$f->tree->addFile('/alice/files/Different/allowed/a.md', 'new root');
+		$f->items = [(string)$f->tree->node('/alice/files/Different/allowed')->getId()];
+		$this->expectException(ToolFailure::class);
+		try { $f->notes->category($oldRoot, 'allowed/new'); }
+		finally { self::assertSame([], $f->tree->ops); }
+	}
+
 }

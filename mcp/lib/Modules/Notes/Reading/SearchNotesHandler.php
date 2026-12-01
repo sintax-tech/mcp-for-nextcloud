@@ -118,7 +118,7 @@ final class SearchNotesHandler {
 		$content = '';
 		$position = false;
 		if ($note->getSize() <= NotesRepository::MAX_BYTES) {
-			$content = mb_scrub((string)$note->getContent(), 'UTF-8');
+			$content = $this->notes->read($note);
 			$position = mb_stripos($content, $query);
 		}
 		if ($position !== false) {

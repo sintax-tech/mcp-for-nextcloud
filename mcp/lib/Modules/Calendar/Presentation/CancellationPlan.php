@@ -40,7 +40,7 @@ final class CancellationPlan {
 		if ($when === null) { return null; }
 		$lines = [Translator::t('Cancel one occurrence in *%s*: **%s**', [PlanText::inline((string)($plan['calendar']['name'] ?? '')),
 			PlanText::inline((string)($before['summary'] ?? ''))]), ...OccurrencePlan::lines($plan),
-			Translator::t('- When: %s', [$when]), CancelOccurrenceMessages::consequence(), (string)($plan['scheduling']['message'] ?? '')];
+			Translator::t('- When: %s', [$when]), CancelOccurrenceMessages::consequence(), PlanText::inline((string)($plan['scheduling']['message'] ?? ''), 300)];
 		foreach ($plan['shared'] ?? [] as $shared) {
 			if (is_string($shared['message'] ?? null)) { $lines[] = PlanText::inline($shared['message']); }
 		}

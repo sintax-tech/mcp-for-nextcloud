@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Tests\Unit\Modules\Calendar;
 
 use DateTimeImmutable;
+use DateTimeZone;
 use OCA\Mcp\L10n\Translator;
 use OCA\Mcp\Modules\Calendar\Composing\{NominalSet, SplitIdentities};
 use OCA\Mcp\Modules\Calendar\Failures\{CalendarArgumentException, CalendarException};
@@ -52,6 +53,30 @@ final class SeriesSplitRefusalTest extends TestCase {
 			self::assertStringContainsString('splitFrom', $error->getMessage());
 			self::assertStringNotContainsString('recurrenceId', $error->getMessage());
 		}
+	}
+
+	/** @return void When daylight saving time ends, two instants share one Berlin local time; only the instant that time reads back as is a cut. */
+	public function testAmbiguousLocalTimeKeepsOnlyTheInstantItReadsBack(): void {
+		$ics = SeriesSplitCalendars::calendar("UID:fold\nDTSTAMP:20261001T000000Z\nDTSTART;TZID=Europe/Berlin:20261020T023000\n"
+			. "DTEND;TZID=Europe/Berlin:20261020T033000\nRRULE:FREQ=DAILY;COUNT=10\nSUMMARY:Fold");
+		$accepted = [];
+		foreach (['2026-10-25T00:30:00Z', '2026-10-25T01:30:00Z'] as $instant) {
+			$calendar = SeriesSplitCalendars::read($ics);
+			$expected = (new DateTimeImmutable($instant))->getTimestamp();
+			try {
+				$id = OccurrenceId::parse($instant, SeriesSplitCalendars::master($calendar), $calendar, 'splitFrom');
+			} catch (CalendarArgumentException $error) {
+				self::assertStringContainsString('splitFrom', $error->getMessage());
+				continue;
+			}
+			$accepted[] = $instant;
+			self::assertSame($expected, $id->property()->getDateTime(new DateTimeZone('UTC'))->getTimestamp(), 'The RECURRENCE-ID reads back as the requested instant');
+			$split = SeriesPartitionTest::partition()->split($calendar, $id, 'fork-uid', new DateTimeImmutable('2026-10-01T12:00:00Z'));
+			$new = SeriesSplitCalendars::master(SeriesSplitCalendars::read($split->new->serialize()));
+			self::assertSame($expected, $new->DTSTART->getDateTime(new DateTimeZone('UTC'))->getTimestamp(), 'The new series starts at the requested instant');
+			self::assertSame(gmdate('Ymd\THis\Z', $expected - 1), SeriesSplitCalendars::rule(SeriesSplitCalendars::master($split->old))['UNTIL']);
+		}
+		self::assertCount(1, $accepted, 'Two different instants never become one original identity');
 	}
 
 	/** @return iterable<string, array{string, int}> New-series proposals and how many migrated identities they lose. */

@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 /**
- * The user's own resource scope, read only (issue #4, B7; contracts B.6): for Files, Calendar and Tasks, whether the
+ * The user's own resource scope, read only (issue #4, B7; contracts B.6): for Files, Calendar, Tasks, Deck and Mail, whether the
  * MCP tools reach every resource or only the ones the administrator selected. GET /api/my/scope answers for the
  * signed-in user only. A scope that cannot be read is said so, never shown as unrestricted.
  */
@@ -22,12 +22,12 @@
 	function line(module, scope) {
 		const names = scope.items.map((item) => item.found === false ? t('mcp', 'a resource that no longer exists') : (item.path || item.name))
 		if (scope.mode !== 'restricted') {
-			return { files: t('mcp', 'Files: every folder'), calendar: t('mcp', 'Calendar: every calendar'), tasks: t('mcp', 'Tasks: every task list'), deck: t('mcp', 'Deck: every board') }[module]
+			return { files: t('mcp', 'Files: every folder'), calendar: t('mcp', 'Calendar: every calendar'), tasks: t('mcp', 'Tasks: every task list'), deck: t('mcp', 'Deck: every board'), mail: t('mcp', 'Mail: every account') }[module]
 		}
 		if (names.length === 0) {
-			return { files: t('mcp', 'Files: no folder'), calendar: t('mcp', 'Calendar: no calendar'), tasks: t('mcp', 'Tasks: no task list'), deck: t('mcp', 'Deck: no board') }[module]
+			return { files: t('mcp', 'Files: no folder'), calendar: t('mcp', 'Calendar: no calendar'), tasks: t('mcp', 'Tasks: no task list'), deck: t('mcp', 'Deck: no board'), mail: t('mcp', 'Mail: no account') }[module]
 		}
-		return { files: t('mcp', 'Files: only {names}', { names: names.join(', ') }, undefined, { escape: false }), calendar: t('mcp', 'Calendar: only {names}', { names: names.join(', ') }, undefined, { escape: false }), tasks: t('mcp', 'Tasks: only {names}', { names: names.join(', ') }, undefined, { escape: false }), deck: t('mcp', 'Deck: only {names}', { names: names.join(', ') }, undefined, { escape: false }) }[module]
+		return { files: t('mcp', 'Files: only {names}', { names: names.join(', ') }, undefined, { escape: false }), calendar: t('mcp', 'Calendar: only {names}', { names: names.join(', ') }, undefined, { escape: false }), tasks: t('mcp', 'Tasks: only {names}', { names: names.join(', ') }, undefined, { escape: false }), deck: t('mcp', 'Deck: only {names}', { names: names.join(', ') }, undefined, { escape: false }), mail: t('mcp', 'Mail: only {names}', { names: names.join(', ') }, undefined, { escape: false }) }[module]
 	}
 
 	async function load() {
@@ -36,7 +36,7 @@
 			const response = await fetch(OC.generateUrl('/apps/mcp/api/my/scope'), { headers: { Accept: 'application/json', requesttoken: OC.requestToken } })
 			const data = await response.json().catch(() => ({}))
 			if (!response.ok) throw new Error(String(response.status))
-			list.replaceChildren(...['files', 'calendar', 'tasks', 'deck'].map((module) => el('li', { textContent: line(module, data.modules[module]) })))
+			list.replaceChildren(...['files', 'calendar', 'tasks', 'deck', 'mail'].map((module) => el('li', { textContent: line(module, data.modules[module]) })))
 			status.textContent = ''
 		} catch (error) {
 			list.replaceChildren()

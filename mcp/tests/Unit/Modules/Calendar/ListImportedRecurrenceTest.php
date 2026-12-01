@@ -8,10 +8,37 @@ declare(strict_types=1);
 namespace OCA\Mcp\Tests\Unit\Modules\Calendar;
 
 use OCA\Mcp\Tests\Unit\Tools\Calendar\CalendarTestCase;
+use OCA\Mcp\L10n\Translator;
+use OCA\Mcp\Tests\Unit\L10n\JsonL10n;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 /** Imported mixed recurrence is explicit in the published list without changing ordinary or redacted output. */
 final class ListImportedRecurrenceTest extends CalendarTestCase {
+	/** @return iterable<string, array{string, string}> Each supported language explains that the rule is ignored. */
+	public static function languages(): iterable {
+		yield 'English' => ['en', 'Nextcloud uses only the extra dates and ignores the rule'];
+		yield 'Portuguese' => ['pt_BR', 'O Nextcloud usa somente as datas adicionais e ignora a regra'];
+		yield 'Spanish' => ['es', 'Nextcloud usa solo las fechas adicionales e ignora la regla'];
+		yield 'German' => ['de', 'Nextcloud verwendet nur die zusätzlichen Termine und ignoriert die Regel'];
+	}
+
+	/**
+	 * @param string $language Account language.
+	 * @param string $meaning Expected explanation in that language.
+	 * @return void The guide publishes the marker and its native limitation without falling back to untranslated English.
+	 */
+	#[DataProvider('languages')]
+	public function testGuideExplainsTheNativeLimitationInEveryLanguage(string $language, string $meaning): void {
+		Translator::use(new JsonL10n($language));
+		try {
+			$notes = array_values(array_filter($this->module->guideNotes(), static fn (string $note): bool => str_contains($note, 'recurrenceSource RRULE+RDATE')));
+			self::assertCount(1, $notes);
+			self::assertStringContainsString($meaning, $notes[0]);
+		} finally {
+			Translator::reset();
+		}
+	}
+
 	/** @return iterable<string, array{string, bool, int}> Stored recurrence, expected marker and effective count. */
 	public static function sources(): iterable {
 		yield 'single event' => ['', false, 1];

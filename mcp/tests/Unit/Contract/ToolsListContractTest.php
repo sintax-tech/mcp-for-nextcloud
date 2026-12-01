@@ -112,6 +112,20 @@ final class ToolsListContractTest extends TestCase {
 		return json_encode($out['body'], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
 	}
 
+	/** @return void Discovery explains that mixed imported recurrence follows native extra dates rather than the rule. */
+	public function testCalendarListingPublishesTheMixedRecurrenceLimitation(): void {
+		$expected = 'An item with recurrenceSource RRULE+RDATE comes from an imported series with both a rule and extra dates; Nextcloud uses only the extra dates and ignores the rule, and the listed items reflect that native expansion.';
+		try {
+			foreach (['en', 'pt_BR', 'es', 'de'] as $language) {
+				Translator::use(new JsonL10n($language));
+				$tools = array_column(json_decode($this->toolsListJson(), true, 512, JSON_THROW_ON_ERROR)['result']['tools'], null, 'name');
+				self::assertStringContainsString($expected, $tools['calendar_list_events']['description'], $language);
+			}
+		} finally {
+			Translator::reset();
+		}
+	}
+
 	public function testEveryToolIsAValidMcpTool(): void {
 		$tools = json_decode($this->toolsListJson(), false, 512, JSON_THROW_ON_ERROR)->result->tools;
 		$this->assertGreaterThan(20, count($tools));

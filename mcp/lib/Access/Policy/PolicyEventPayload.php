@@ -6,6 +6,8 @@
 declare(strict_types=1);
 
 namespace OCA\Mcp\Access\Policy;
+
+use OCA\Mcp\Access\ResourceScope\Groups\GroupScopePayload;
 use OCA\Mcp\Platform\Numbers\DecimalCounter;
 use OCA\Mcp\Access\ResourceScope\Identity\ScopeFamilies;
 use OCA\Mcp\Access\ResourceScope\Identity\ScopeValue;
@@ -213,6 +215,9 @@ final class PolicyEventPayload {
 	 * @throws UnexpectedValueException when the payload does not match its kind
 	 */
 	public static function validate(string $kind, array $payload): array {
+		if (in_array($payload['action'] ?? null, [GroupScopePayload::UPDATE, GroupScopePayload::UNDO], true)) {
+			return GroupScopePayload::validate($kind, $payload);
+		}
 		if ($kind === PolicyEventsMapper::KIND_CLEANUP) {
 			return self::validateCleanup($payload);
 		}

@@ -14,6 +14,7 @@ use OCA\Mcp\Access\Policy\Receipts\{ReceiptRestorer, ReceiptRestorerContract};
 use OCA\Mcp\Access\Policy\Transactions\{PolicyAssembly, PolicyContext, PolicyExecution, PolicyExecutionContract};
 use OCA\Mcp\Db\AuthUsersMapper;
 use OCA\Mcp\Db\GroupGrantsMapper;
+use OCA\Mcp\Db\GroupResourceScopeMapper;
 use OCA\Mcp\Db\GroupLifeMapper;
 use OCA\Mcp\Db\PolicyEventsMapper;
 use OCA\Mcp\Db\PolicyStateMapper;
@@ -22,10 +23,12 @@ use OCA\Mcp\Db\ResourceScopeMapper;
 use OCA\Mcp\Access\ResourceScope\NativeResourceEnumerator;
 use OCA\Mcp\Access\ResourceScope\ScopeActivation;
 use OCA\Mcp\Access\ResourceScope\{ScopeWriter, ScopeWriterContract};
+use OCA\Mcp\Access\ResourceScope\Groups\{GroupScopeActivation, GroupScopeReceipts, GroupScopeSource, GroupScopeWriter, GroupScopeWriterContract};
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\Config\IUserConfig;
 use OCP\IAppConfig;
 use OCP\IConfig;
+use OCP\IGroupManager;
 use OCP\IDBConnection;
 use OCP\IUserManager;
 
@@ -40,7 +43,7 @@ use OCP\IUserManager;
  * global auth epoch. Each revocation writes a cleanup event in the same transaction; the physical delete runs after
  * the commit (PolicyEventProcessor), so it never removes a credential issued after the cut.
  */
-class PolicyWriter implements PolicyExecutionContract, GlobalCommandsContract, GrantCommandsContract, OverrideCommandsContract, LocalCredentialEffectsContract, CauseCommandsContract, GroupGrantCommandsContract, ScopeWriterContract, ReceiptRestorerContract, ConsentCommandsContract, CredentialCommandsContract {
+class PolicyWriter implements PolicyExecutionContract, GlobalCommandsContract, GrantCommandsContract, OverrideCommandsContract, LocalCredentialEffectsContract, CauseCommandsContract, GroupGrantCommandsContract, ScopeWriterContract, ReceiptRestorerContract, ConsentCommandsContract, CredentialCommandsContract, GroupScopeWriterContract {
 	/** Seconds an administrator may undo a command through its receipt (contracts §2.3). */
 	public const RECEIPT_TTL = ReceiptRestorer::RECEIPT_TTL;
 	/** Most users one administrative command may touch. */
@@ -81,6 +84,9 @@ class PolicyWriter implements PolicyExecutionContract, GlobalCommandsContract, G
 	private ConsentCommands $consentCommands;
 	/** Shared receipt undo. */
 	private ReceiptRestorer $receipts;
+	/** Group-only participants share the same execution and never enter the user scope store. */
+	private GroupScopeWriter $groupScopeWriter;
+	private GroupScopeReceipts $groupScopeReceipts;
 
 	/**
 	 * Keeps the historical signature and assembles one execution over one shared context.
@@ -102,6 +108,8 @@ class PolicyWriter implements PolicyExecutionContract, GlobalCommandsContract, G
 	 * @param ResourceScopeMapper|null $scopes Resource scope storage, when available.
 	 * @param NativeResourceEnumerator|null $resources Official resource access enumerator.
 	 * @param ScopeActivation $activation Active resource families.
+	 * @param IGroupManager|null $groupManager Native directory for group restriction admission.
+	 * @param GroupScopeActivation $groupActivation Group-write barrier, closed until GS-1 is complete.
 	 */
 	public function __construct(
 		private IDBConnection $db,
@@ -121,6 +129,8 @@ class PolicyWriter implements PolicyExecutionContract, GlobalCommandsContract, G
 		private ?ResourceScopeMapper $scopes = null,
 		private ?NativeResourceEnumerator $resources = null,
 		private ScopeActivation $activation = new ScopeActivation(),
+		?IGroupManager $groupManager = null,
+		GroupScopeActivation $groupActivation = new GroupScopeActivation(),
 	) {
 		$this->context = new PolicyContext();
 		$this->execution = PolicyAssembly::execution($db, $state, $events, $userConfig, $appConfig, $processor, $this->context);
@@ -135,6 +145,8 @@ class PolicyWriter implements PolicyExecutionContract, GlobalCommandsContract, G
 		$this->consentCommands = new ConsentCommands($this->credentialCommands, $this->admission, $this->config, $this->effects, $this->cells, $this->authUsers);
 		$this->groupPreview = new GroupPreview($this->events, $this->time);
 		$this->scopeWriter = new ScopeWriter($this->execution, $this->admission, $this->scopes, $this->resources, $this->activation);
+		$this->groupScopeWriter = new GroupScopeWriter($this->execution, new GroupResourceScopeMapper($db), $groupManager === null ? null : new GroupScopeSource($groupManager), $groupActivation);
+		$this->groupScopeReceipts = new GroupScopeReceipts($events, $time, $this->groupScopeWriter);
 		$this->receipts = new ReceiptRestorer($this->execution, $this->users, $this->events, $this->time, $this->activation, $this->cells, $this->scopeWriter);
 		$this->groupGrantCommands = new GroupGrantCommands($this->execution, $this->time, $this->life, $this->groupGrants, $this->credentialHolders, $this->effects, $this->groupPreview);
 	}
@@ -221,11 +233,19 @@ class PolicyWriter implements PolicyExecutionContract, GlobalCommandsContract, G
 
 		/** {@inheritDoc} */
 	public function restoreReceipt(string $receiptId, string $expectedRevision, string $actor, ?Closure $inheritance = null): array {
+		if ($this->groupScopeReceipts->recognizes($receiptId)) {
+			return $this->groupScopeReceipts->restore($receiptId, $expectedRevision, $actor);
+		}
 		return $this->receipts->restoreReceipt($receiptId, $expectedRevision, $actor, $inheritance);
 	}
 
 		/** {@inheritDoc} */
 	public function receiptUsers(string $receiptId, string $actor): ?array {
+		try {
+			if ($this->groupScopeReceipts->recognizes($receiptId)) {
+				return $this->groupScopeReceipts->users($receiptId, $actor);
+			}
+		} catch (PolicyUnavailable) { return null; }
 		return $this->receipts->receiptUsers($receiptId, $actor);
 	}
 
@@ -247,6 +267,11 @@ class PolicyWriter implements PolicyExecutionContract, GlobalCommandsContract, G
 		/** {@inheritDoc} */
 	public function setResourceScope(string $expectedRevision, string $actor, string $uid, string $module, ?array $items): array {
 		return $this->scopeWriter->setResourceScope($expectedRevision, $actor, $uid, $module, $items);
+	}
+
+	/** {@inheritDoc} */
+	public function setGroupResourceScope(string $expectedRevision, string $actor, string $gid, string $module, ?array $items): array {
+		return $this->groupScopeWriter->setGroupResourceScope($expectedRevision, $actor, $gid, $module, $items);
 	}
 
 	/** {@inheritDoc} */

@@ -110,8 +110,11 @@ final class ScopeFixture {
 	/**
 	 * @param bool $open whether every module's activation barrier is open; false closes all three, as before B5 and B6
 	 * @param ScopeActivation|null $activation a barrier of its own instead, such as the shipped one (new ScopeActivation())
+	 * @param \OCP\IGroupManager|null $groupManager Directory used only by group scope commands.
+	 * @param \OCA\Mcp\Access\ResourceScope\Groups\GroupScopeActivation|null $groupActivation Test-only group barrier.
 	 */
-	public function writer(bool $open = true, ?NativeResourceEnumerator $resources = null, ?ScopeActivation $activation = null): PolicyWriter {
+	public function writer(bool $open = true, ?NativeResourceEnumerator $resources = null, ?ScopeActivation $activation = null,
+		?\OCP\IGroupManager $groupManager = null, ?\OCA\Mcp\Access\ResourceScope\Groups\GroupScopeActivation $groupActivation = null): PolicyWriter {
 		$time = $this->mock(ITimeFactory::class);
 		$time->method('getTime')->willReturnCallback(fn () => $this->now);
 		return new PolicyWriter($this->db, $this->state, $this->events, $this->config->mock($this->test),
@@ -120,7 +123,8 @@ final class ScopeFixture {
 			new \OCA\Mcp\Access\Policy\PolicyEventProcessor($this->events, $this->oauth, new \Psr\Log\NullLogger(), $time),
 			new \OCA\Mcp\Db\GroupGrantsMapper($this->db), new \OCA\Mcp\Db\GroupLifeMapper($this->db), new \OCA\Mcp\Access\Policy\Credentials\CredentialHolders($this->oauth, $credentialAuthUsers),
 			$this->scopes, $resources ?? $this->enumerator(),
-			$activation ?? new ScopeActivation(['files' => $open, 'calendar' => $open, 'tasks' => $open]));
+			$activation ?? new ScopeActivation(['files' => $open, 'calendar' => $open, 'tasks' => $open]),
+			$groupManager, $groupActivation ?? new \OCA\Mcp\Access\ResourceScope\Groups\GroupScopeActivation());
 	}
 
 	/**

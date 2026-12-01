@@ -113,7 +113,7 @@ final class FavoritesListTest extends IntegrationTestCase {
 			$found = array_intersect_key($state, $expected);
 			ksort($expected);
 			ksort($found);
-			self::assertSame($expected, $found, 'the file bob shared is not alice\'s favorite');
+			self::assertSame($expected, $found, 'the file bob shared is not alice\'s favorite; ' . ($expected === $found ? '' : FavoriteShareDiagnostics::describe($this->shares[0]->getFullId(), $bob->getUID(), $alice->getUID(), $bobs->getName())));
 		}
 		self::assertSame($before, [$favorites->load('files', [], false, $alice->getUID())->getFavorites(),
 			$favorites->load('files', [], false, $bob->getUID())->getFavorites()], 'listing changed no favorite');

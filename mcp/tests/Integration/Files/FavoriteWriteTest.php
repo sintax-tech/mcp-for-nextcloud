@@ -93,7 +93,7 @@ final class FavoriteWriteTest extends IntegrationTestCase {
 			$listed = $client->tool('files_list', ['path' => '/']);
 			self::assertTrue($listed->ok(), $listed->describe());
 			$mounts = array_values(array_filter($listed->json(), static fn (array $entry): bool => $entry['name'] === $sharedFolder->getName()));
-			self::assertCount(1, $mounts, 'the native received folder mount is visible');
+			self::assertCount(1, $mounts, 'the native received folder mount is visible; ' . (count($mounts) === 1 ? '' : FavoriteShareDiagnostics::describe($created->getFullId(), $bob->getUID(), $alice->getUID(), $sharedFolder->getName())));
 			// Mount roots carry synthetic rename/unmount bits. A child has the actual READ-only content ACL.
 			$inside = $client->tool('files_list', ['path' => $mounts[0]['path']]);
 			self::assertTrue($inside->ok(), $inside->describe());

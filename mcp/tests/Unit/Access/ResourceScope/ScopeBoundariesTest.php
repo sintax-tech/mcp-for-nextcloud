@@ -97,7 +97,7 @@ final class ScopeBoundariesTest extends TestCase {
 
 	#[DataProvider('scopeValues')]
 	public function testOnlyTheCanonicalScopeFormIsAReceiptValue(?string $value, bool $valid): void {
-		$this->assertSame($valid, PolicyEventPayload::scopeItems($value) !== false);
+		$this->assertSame($valid, PolicyEventPayload::scopeItems($value, 'files') !== false);
 		$change = ['uid' => 'alice', 'key' => 'scope_files', 'before' => $value === '["5"]' ? null : '["5"]', 'after' => $value];
 		try {
 			PolicyEventPayload::receipt('root', PolicyEventPayload::ACTION_SCOPE, '1', '2', [$change]);

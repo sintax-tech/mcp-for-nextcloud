@@ -88,8 +88,8 @@ final class ScopeWriter implements ScopeWriterContract {
 		$scopes = $this->scopes ?? throw new PolicyUnavailable('Resource scope storage unavailable');
 		try {
 			$stored = $scopes->forModule($uid, $module);
-			$before = PolicyEventPayload::scopeValue($stored === null ? null : $stored['items']);
-			$after = PolicyEventPayload::scopeValue($items);
+			$before = PolicyEventPayload::scopeValue($stored === null ? null : $stored['items'], $module);
+			$after = PolicyEventPayload::scopeValue($items, $module);
 			if ($before === $after) {
 				return null;
 			}

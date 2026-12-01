@@ -9,6 +9,7 @@ namespace OCA\Mcp\Db;
 
 use InvalidArgumentException;
 use LogicException;
+use OCA\Mcp\Access\ResourceScope\Identity\ScopeFamilies;
 use OCA\Mcp\Platform\Numbers\DecimalCounter;
 use OCP\DB\Exception;
 use OCP\IDBConnection;
@@ -17,7 +18,8 @@ use UnexpectedValueException;
 /**
  * Per-user resource scope (contracts B.1–B.3): a mode row restricts one module for one user, and only the resources in
  * its item rows stay reachable, possibly none. No mode row means unrestricted; item rows without a mode have no effect.
- * There is no boolean mode column. Resource ids are the canonical decimal ids of B.2 (Files folder id, calendar id).
+ * There is no boolean mode column. Resource ids follow the typed identity of their family (ScopeFamilies, SC-0): the
+ * canonical decimal ids of B.2 for Files folders, calendars and task lists.
  *
  * Every read compares the stored user id and resource ids byte for byte against their digests, so a collision or an
  * inconsistent row fails the whole read instead of narrowing or widening it. Composition mapper: writes run only
@@ -26,7 +28,7 @@ use UnexpectedValueException;
 class ResourceScopeMapper {
 	public const MODES_TABLE = 'mcp_scope_modes';
 	public const ITEMS_TABLE = 'mcp_scope_items';
-	/** Modules a scope can restrict (decision D1). */
+	/** Modules a scope can restrict (decision D1); always equal to ScopeFamilies::modules(). */
 	public const MODULES = ['files', 'calendar', 'tasks'];
 	/** Most resources one user may keep in the scope of one module. */
 	public const MAX_ITEMS = 200;
@@ -125,7 +127,8 @@ class ResourceScopeMapper {
 	 *
 	 * @param string $uid Nextcloud user id
 	 * @param string $module one of MODULES
-	 * @param list<string>|null $resourceIds unique canonical decimal ids, at most MAX_ITEMS; null for unrestricted
+	 * @param list<string>|null $resourceIds unique canonical ids of the module's family, at most MAX_ITEMS; null for
+	 *        unrestricted
 	 * @param string $policyRev canonical revision of the commit that saves this scope
 	 * @throws LogicException outside the policy writer's transaction
 	 * @throws InvalidArgumentException for an invalid user id, module, revision or resource list
@@ -137,7 +140,7 @@ class ResourceScopeMapper {
 		self::checkModule($module);
 		$userKey = IdentityKey::user($uid);
 		DecimalCounter::validate($policyRev, DecimalCounter::MAX);
-		$items = $resourceIds === null ? null : self::checkedItems($resourceIds);
+		$items = $resourceIds === null ? null : self::checkedItems($module, $resourceIds);
 
 		// Verifies the stored mode and items of this (user, module) before deleting them.
 		$this->modeRows($uid, $userKey, $module);
@@ -321,7 +324,7 @@ class ResourceScopeMapper {
 					continue; // the user has no item row at all
 				}
 				if (!is_string($itemModule) || !in_array($itemModule, self::MODULES, true)
-					|| !is_string($id) || !self::canonical($id) || $key !== IdentityKey::resource($itemModule, $id)) {
+					|| !is_string($id) || !self::canonical($itemModule, $id) || $key !== IdentityKey::resource($itemModule, $id)) {
 					throw new UnexpectedValueException('Invalid stored resource scope');
 				}
 				// The join repeats each item once per mode row of the user; the primary key keeps them distinct.
@@ -332,7 +335,7 @@ class ResourceScopeMapper {
 		}
 		foreach ($scopes as $stored => &$scope) {
 			$ids = array_map('strval', array_keys($items[$stored] ?? []));
-			usort($ids, DecimalCounter::compare(...));
+			usort($ids, ScopeFamilies::for($stored)->compare(...));
 			$scope['items'] = self::checkedCount($ids);
 		}
 		unset($scope);
@@ -379,9 +382,9 @@ class ResourceScopeMapper {
 
 	/**
 	 * Item rows of one user key, optionally of one module, verified in PHP: each resource_key is the digest of its
-	 * module and original id, and the id is canonical.
+	 * module and original id, and the id is a canonical id of the module's family.
 	 *
-	 * @return array<string, list<string>> resource ids by module, in ascending numeric order
+	 * @return array<string, list<string>> resource ids by module, in each family's canonical order
 	 * @throws UnexpectedValueException for a digest collision or an invalid row
 	 */
 	private function itemRows(string $userKey, ?string $module): array {
@@ -398,7 +401,7 @@ class ResourceScopeMapper {
 				$stored = $row['module'] ?? null;
 				$id = $row['resource_id'] ?? null;
 				if (!is_string($stored) || !in_array($stored, self::MODULES, true) || ($module !== null && $stored !== $module)
-					|| !is_string($id) || !self::canonical($id)
+					|| !is_string($id) || !self::canonical($stored, $id)
 					|| ($row['resource_key'] ?? null) !== IdentityKey::resource($stored, $id)) {
 					throw new UnexpectedValueException('Invalid stored resource scope');
 				}
@@ -407,8 +410,8 @@ class ResourceScopeMapper {
 		} finally {
 			$result->closeCursor();
 		}
-		foreach ($items as &$ids) {
-			usort($ids, DecimalCounter::compare(...));
+		foreach ($items as $stored => &$ids) {
+			usort($ids, ScopeFamilies::for($stored)->compare(...));
 		}
 		unset($ids);
 		return $items;
@@ -427,33 +430,35 @@ class ResourceScopeMapper {
 	}
 
 	/**
+	 * @param string $module one of MODULES
 	 * @param mixed $resourceIds candidate resource list
-	 * @return list<string> the ids, in ascending numeric order
+	 * @return list<string> the ids, in the family's canonical order
 	 * @throws InvalidArgumentException for a non-list, a non-canonical id, a duplicate or more than MAX_ITEMS ids
 	 */
-	private static function checkedItems(mixed $resourceIds): array {
+	private static function checkedItems(string $module, mixed $resourceIds): array {
 		if (!is_array($resourceIds) || !array_is_list($resourceIds) || count($resourceIds) > self::MAX_ITEMS) {
 			throw new InvalidArgumentException('Invalid resource scope');
 		}
 		$unique = [];
 		foreach ($resourceIds as $id) {
-			if (!is_string($id) || !self::canonical($id) || isset($unique[$id])) {
+			if (!is_string($id) || !self::canonical($module, $id) || isset($unique[$id])) {
 				throw new InvalidArgumentException('Invalid resource scope');
 			}
 			$unique[$id] = true;
 		}
 		$ids = array_map('strval', array_keys($unique));
-		usort($ids, DecimalCounter::compare(...));
+		usort($ids, ScopeFamilies::for($module)->compare(...));
 		return $ids;
 	}
 
-	/** Whether an id is a positive canonical decimal that fits a signed BIGINT. */
-	private static function canonical(string $id): bool {
-		try {
-			return DecimalCounter::validate($id, DecimalCounter::MAX) !== '0';
-		} catch (InvalidArgumentException) {
-			return false;
-		}
+	/**
+	 * @param string $module one of MODULES
+	 * @param string $id stored or candidate resource id
+	 * @return bool whether the id is a canonical id of the module's family (for files, calendar and tasks a positive
+	 *         decimal that fits a signed BIGINT)
+	 */
+	private static function canonical(string $module, string $id): bool {
+		return ScopeFamilies::for($module)->accepts($id);
 	}
 
 	/** @throws InvalidArgumentException for a module outside MODULES */

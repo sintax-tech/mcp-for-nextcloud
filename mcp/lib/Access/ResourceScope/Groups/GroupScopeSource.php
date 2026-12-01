@@ -25,6 +25,26 @@ final class GroupScopeSource {
 	 * @throws PolicyUnavailable For a failed, unsupported or ambiguous directory source.
 	 */
 	public function assertWritable(string $gid, bool $allowMissing = false): void {
+		$found = $this->inspect($gid);
+		if ($found !== [] && !in_array($found[0], ['Database', 'LDAP'], true)) {
+			throw new UnsupportedGroupSource('Unsupported group restriction source');
+		}
+		if ($found === [] && !$allowMissing) { throw new \InvalidArgumentException('Unknown group'); }
+	}
+	/**
+	 * @param string $gid Exact native group identity.
+	 * @return bool Fresh existence, including a known unsupported source; ambiguity never means absence.
+	 */
+	public function exists(string $gid): bool {
+		return $this->inspect($gid) !== [];
+	}
+
+	/**
+	 * @param string $gid Exact native group identity.
+	 * @return list<string> Zero or one reliable source name.
+	 * @throws PolicyUnavailable For unreadable or ambiguous directory state.
+	 */
+	private function inspect(string $gid): array {
 		IdentityKey::group($gid);
 		try {
 			$backends = $this->groups->getBackends();
@@ -43,9 +63,7 @@ final class GroupScopeSource {
 				throw new \UnexpectedValueException('Unreliable group source');
 			}
 		} catch (\Throwable $e) { throw new PolicyUnavailable('Cannot read group scope source', previous: $e); }
-		if ($found !== [] && !in_array($found[0], ['Database', 'LDAP'], true)) {
-			throw new UnsupportedGroupSource('Unsupported group restriction source');
-		}
-		if ($found === [] && !$allowMissing) { throw new \InvalidArgumentException('Unknown group'); }
+		return $found;
 	}
+
 }

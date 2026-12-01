@@ -1,4 +1,6 @@
 { "translations": {
+    "Nextcloud cannot store this series within its native recurrence expansion limit. Reduce the finite series or add exclusions before confirming." : "Nextcloud no puede guardar esta serie dentro de su límite nativo de expansión de recurrencias. Reduzca la serie finita o añada exclusiones antes de confirmar.",
+    "Nextcloud recurrence validation is unavailable. No event was written; try again later." : "La validación de recurrencias de Nextcloud no está disponible. No se ha guardado ningún evento; inténtelo de nuevo más tarde.",
     "Full and subscribed calendars" : "Completo y calendarios suscritos",
     "subscribed calendars" : "calendarios suscritos",
     "subscriptions" : "calendarios suscritos",

@@ -1,6 +1,8 @@
 OC.L10N.register(
     "mcp",
     {
+    "Nextcloud cannot store this series within its native recurrence expansion limit. Reduce the finite series or add exclusions before confirming." : "O Nextcloud não consegue armazenar esta série dentro do limite nativo de expansão de recorrências. Reduza a série finita ou adicione exclusões antes de confirmar.",
+    "Nextcloud recurrence validation is unavailable. No event was written; try again later." : "A validação de recorrência do Nextcloud está indisponível. Nenhum evento foi gravado; tente novamente mais tarde.",
     "Full and subscribed calendars" : "Completo e calendários assinados",
     "subscribed calendars" : "calendários assinados",
     "subscriptions" : "calendários assinados",

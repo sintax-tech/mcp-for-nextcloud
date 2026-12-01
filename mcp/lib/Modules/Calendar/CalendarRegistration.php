@@ -17,6 +17,7 @@ use OCA\Mcp\Mcp\Tools\ModuleRegistration;
 use OCA\Mcp\Modules\Calendar\Integration\CalendarAvailability;
 use OCA\Mcp\Modules\Calendar\Integration\DavCalendarSelftestReader;
 use OCA\Mcp\Modules\Calendar\Integration\DavCalendarStore;
+use OCA\Mcp\Modules\Calendar\Integration\DavRecurrenceCapacity;
 use OCA\Mcp\Modules\Calendar\Integration\DavSubscriptionStore;
 use OCA\Mcp\Modules\Calendar\Integration\EmbeddedCalDavServerFactory;
 use OCA\Mcp\Modules\Calendar\Integration\MeetingEventSupplement;
@@ -29,6 +30,7 @@ use OCA\Mcp\Modules\Calendar\Reading\ListEventsHandler;
 use OCA\Mcp\Modules\Calendar\Selftest\CalendarSelftestReader;
 use OCA\Mcp\Modules\Calendar\Writing\CalendarDav;
 use OCA\Mcp\Modules\Calendar\Writing\EmbeddedDavDispatcher;
+use OCA\Mcp\Modules\Calendar\Writing\RecurrenceCapacity;
 use OCA\Mcp\Platform\Dav\CalDavObjects;
 use OCA\Mcp\Platform\Dav\CalDavWrite;
 use OCA\Mcp\Platform\Dav\Session;
@@ -62,6 +64,7 @@ final class CalendarRegistration implements ModuleRegistration {
 		));
 		// DavCalendarStore resolves CalDavBackend lazily (the app container falls back to the server one) on first use.
 		$context->registerService(CalendarStore::class, static fn (ContainerInterface $c): CalendarStore => new DavCalendarStore($c));
+		$context->registerService(RecurrenceCapacity::class, static fn (ContainerInterface $c): RecurrenceCapacity => new DavRecurrenceCapacity($c));
 		// The dispatcher builds one embedded CalDAV server per operation, so building the module never
 		// loads the DAV app; a DAV app that fails to load only breaks the calendar writes.
 		$context->registerService(EmbeddedDavDispatcher::class, static fn (ContainerInterface $c): EmbeddedDavDispatcher => new EmbeddedDavDispatcher(

@@ -34,7 +34,7 @@ use Psr\Log\LoggerInterface;
 
 /** Actual preview and handler, native account checks and native-call spies, without a registry double. */
 final class ScopedDirectMessageProtocolTest extends TestCase {
-	public function testRestrictedPreviewAndEffectNeverCreateOrFillTheExistingOneToOne(): void {
+	public function testRestrictedPreviewNeverFillsAndTheAdmittedEffectFillsOnlyTheExistingOneToOne(): void {
 		$room = ConversationScopeScene::room();
 		$effects = new class {
 			public int $creates = 0;
@@ -81,6 +81,6 @@ final class ScopedDirectMessageProtocolTest extends TestCase {
 		$this->assertFalse($result['isError'] ?? false);
 		$this->assertSame(1, $chat->sends);
 		$this->assertSame(0, $effects->creates);
-		$this->assertSame(0, $effects->fills);
+		$this->assertSame(1, $effects->fills);
 	}
 }

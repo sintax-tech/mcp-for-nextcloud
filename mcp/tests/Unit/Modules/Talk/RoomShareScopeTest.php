@@ -59,6 +59,33 @@ final class RoomShareScopeTest extends TestCase {
 		$room = $this->createMock(IShare::class); $room->method('getShareType')->willReturn(IShare::TYPE_ROOM); $room->method('getSharedWith')->willReturn('room1');
 		$this->assertTrue($scope->allows('alice', $room));
 	}
+	/** @return void By id, preview and confirm hide an excluded own room share exactly like an absent id. */
+	public function testUnshareCannotDistinguishAnExcludedRoomShareFromAnAbsentId(): void {
+		$tree = new FakeTree($this); $tree->addFile('/alice/files/shared.txt', 'content', 'text/plain');
+		$node = $tree->node('/alice/files/shared.txt');
+		$shares = new FakeShares($this);
+		$share = $shares->add(['type' => IShare::TYPE_ROOM, 'with' => 'hidden1', 'node' => $node->getId(), 'nodeObject' => $node]);
+		$share->expects($this->never())->method('getSharedWithDisplayName');
+		$port = $this->createMock(TalkObjectScope::class); $port->method('allows')->willReturn(false);
+		$roomScope = new RoomShareScope($port);
+		$guard = $this->createMock(FilesAccessGuard::class); $guard->method('isVisible')->willReturn(true);
+		$manager = $shares->manager();
+		$access = new ShareAccess($manager, $this->createMock(GrantPolicy::class), $guard, $roomScope);
+		$config = new \OCA\Mcp\Tests\Unit\InMemoryConfig(); $config->system['secret'] = 'unshare-scope-test';
+		$remover = new \OCA\Mcp\Modules\Files\Sharing\ShareRemover($access,
+			new ShareRecipientResolver($this->createMock(IUserManager::class), $this->createMock(IGroupManager::class)), $manager,
+			new \Psr\Log\NullLogger(), new \OCA\Mcp\Mcp\Confirmation\PlanState($config->mock($this)), $roomScope);
+		foreach (['plan', 'apply'] as $operation) {
+			$messages = [];
+			foreach ([$share->getFullId(), 'ocinternal:999999'] as $id) {
+				try { $remover->$operation($tree->rootFolder(), 'alice', ['shareId' => $id]); $this->fail('Expected a generic refusal'); }
+				catch (\OCA\Mcp\Mcp\Tools\Results\ToolFailure $error) { $messages[] = $error->getMessage(); }
+			}
+			$this->assertSame([\OCA\Mcp\Platform\FileAccess\CommonMessages::notFound(), \OCA\Mcp\Platform\FileAccess\CommonMessages::notFound()], $messages);
+		}
+		$this->assertSame([], $shares->writes);
+		$this->assertSame([$share], $shares->shares);
+	}
 	public function testUnknownTalkScopeCannotBecomeAPartialShareList(): void {
 		$port = $this->createMock(TalkObjectScope::class); $port->method('allows')->willThrowException(new PolicyUnavailable('unavailable'));
 		$room = $this->createMock(IShare::class); $room->method('getShareType')->willReturn(IShare::TYPE_ROOM); $room->method('getSharedWith')->willReturn('room1');

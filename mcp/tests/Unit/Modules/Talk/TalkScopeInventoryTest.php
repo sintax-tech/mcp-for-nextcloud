@@ -27,6 +27,18 @@ use ReflectionProperty;
 
 /** Closed entrypoint inventory: adding a tool, a facade operation or a native import requires a scope decision. */
 final class TalkScopeInventoryTest extends TestCase {
+	/** @return void Neither list reader may silently substitute an unrestricted native source. */
+	public function testRoomCandidatesAreMandatoryNonnullableConstructorPorts(): void {
+		foreach ([Read\ConversationReader::class, Read\UnreadConversations::class] as $class) {
+			$parameters = (new ReflectionClass($class))->getConstructor()->getParameters();
+			$ports = array_values(array_filter($parameters, static fn ($parameter): bool => $parameter->getName() === 'candidates'));
+			$this->assertCount(1, $ports);
+			$this->assertSame(Read\RoomCandidates::class, $ports[0]->getType()->getName());
+			$this->assertFalse($ports[0]->allowsNull());
+			$this->assertFalse($ports[0]->isOptional());
+			$this->assertFalse($ports[0]->isDefaultValueAvailable());
+		}
+	}
 	/** Native facade => [effective scope decorator, complete nonstatic public operations]. */
 	private const FACADES = [
 		Locate\ConversationResolver::class => [Locate\ScopedConversationResolver::class, ['openElapsedLobby', 'resolveForReading', 'resolveForWriting']],

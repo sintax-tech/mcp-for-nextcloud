@@ -18,7 +18,7 @@ use PHPUnit\Framework\TestCase;
 
 /** D1 spies the real writer path, where the legacy writer fills participants before sending. */
 final class ScopedConversationWriterTest extends TestCase {
-	public function testRestrictedSendingNeverFillsParticipantsButUnrestrictedStillDoes(): void {
+	public function testAdmittedSendingUsesTheNativeParticipantFillInBothModes(): void {
 		foreach ([['room1'], null] as $items) {
 			$participants = new class {
 				public int $fills = 0;
@@ -45,7 +45,7 @@ final class ScopedConversationWriterTest extends TestCase {
 			$writer = new ScopedConversationWriter($services, $clock, new AttachmentMessage(), $this->createMock(AttachmentAccess::class), $scope, new ConversationAdmission($scope, $acl));
 			$this->assertSame(['conversation_token' => 'room1', 'messageId' => 19], $writer->reply($room, 'alice', 'Approved text'));
 			$this->assertSame(1, $chat->sends);
-			$this->assertSame($items === null ? 1 : 0, $participants->fills);
+			$this->assertSame(1, $participants->fills);
 		}
 	}
 }

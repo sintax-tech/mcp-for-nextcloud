@@ -28,7 +28,7 @@ final class DavRecurrenceCapacity implements RecurrenceCapacity {
 	public function __construct(private ContainerInterface $container, private ?EmbeddedCalDavServerFactory $servers = null) {}
 
 	/** {@inheritDoc} */
-	public function assertWritable(string $calendarData, ?string $before = null, array $principals = [], bool $notify = false): void {
+	public function assertWritable(string $actor, string $calendarData, ?string $before = null, array $principals = [], bool $notify = false): void {
 		try {
 			$logger = $this->container->get(LoggerInterface::class);
 			if (!$logger instanceof LoggerInterface) { throw new \RuntimeException('Native logger unavailable'); }
@@ -42,10 +42,17 @@ final class DavRecurrenceCapacity implements RecurrenceCapacity {
 			foreach ($after->select('VEVENT') as $event) { $invited = $invited || isset($event->ATTENDEE); }
 			if (!$invited) { return; }
 			$principals = array_values(array_unique($principals));
-			$actor = $principals[array_key_last($principals)] ?? '';
-			$server = ($this->servers ?? new EmbeddedCalDavServerFactory($this->container))->forPrincipal($actor);
+			if ($principals === [] || !in_array('principals/users/' . $actor, $principals, true)) {
+				throw new \RuntimeException('Native scheduling principals unavailable');
+			}
+			foreach ($principals as $principal) {
+				if (!is_string($principal) || !str_starts_with($principal, 'principals/users/') || $principal === 'principals/users/') {
+					throw new \RuntimeException('Native scheduling principal invalid');
+				}
+			}
+			$server = ($this->servers ?? new EmbeddedCalDavServerFactory($this->container))->forActor($actor);
 			$addresses = [];
-			foreach (array_unique($principals) as $principal) {
+			foreach ($principals as $principal) {
 				$properties = $server->getProperties($principal, [self::ADDRESSES]);
 				if (!isset($properties[self::ADDRESSES])) { throw new \RuntimeException('Native scheduling addresses unavailable'); }
 				array_push($addresses, ...$properties[self::ADDRESSES]->getHrefs());

@@ -25,7 +25,7 @@ use Sabre\DAV\Xml\Property\Href;
 
 /** Native-shaped principal properties are unavailable until the embedded auth plugin is pinned, as in the dispatcher. */
 final class RecurrencePrincipalTest extends TestCase {
-	/** @return iterable<string, array{list<string>}> Owner and optional actor, with the authenticated actor last. */
+	/** @return iterable<string, array{list<string>}> Owner and explicit actor, with order deliberately varied. */
 	public static function principals(): iterable {
 		yield 'own calendar' => [['principals/users/alice']];
 		yield 'shared calendar' => [['principals/users/bob', 'principals/users/alice']];
@@ -36,7 +36,7 @@ final class RecurrencePrincipalTest extends TestCase {
 	#[DataProvider('principals')]
 	public function testAdmissionPinsTheActorBeforeReadingAddresses(array $principals): void {
 		[$adapter, $auth, $service] = $this->scene(true);
-		$adapter->assertWritable($this->invitation(), null, $principals, true);
+		$adapter->assertWritable('alice', $this->invitation(), null, $principals, true);
 		self::assertSame('principals/users/alice', $auth->getCurrentPrincipal());
 		self::assertSame(1, $service->reads);
 	}
@@ -46,7 +46,7 @@ final class RecurrencePrincipalTest extends TestCase {
 		[$adapter, , $service] = $this->scene(false);
 		$this->expectException(CalendarException::class);
 		$this->expectExceptionMessage(RecurrenceCapacityTest::UNAVAILABLE);
-		try { $adapter->assertWritable($this->invitation(), null, ['principals/users/alice'], true); }
+		try { $adapter->assertWritable('alice', $this->invitation(), null, ['principals/users/alice'], true); }
 		finally { self::assertSame(0, $service->reads); }
 	}
 
@@ -65,14 +65,14 @@ final class RecurrencePrincipalTest extends TestCase {
 		[$adapter, $auth, $service] = $this->scene(true, $sessionUid);
 		$this->expectException(CalendarException::class);
 		$this->expectExceptionMessage(RecurrenceCapacityTest::UNAVAILABLE);
-		try { $adapter->assertWritable($this->invitation(), null, $principals, true); }
+		try { $adapter->assertWritable('alice', $this->invitation(), null, $principals, true); }
 		finally { self::assertNull($auth->getCurrentPrincipal()); self::assertSame(0, $service->reads); }
 	}
 
 	/** @return void A suppressed request does not construct or authenticate a scheduling server. */
 	public function testSuppressionDoesNotReadAddresses(): void {
 		[$adapter, $auth, $service] = $this->scene(true);
-		$adapter->assertWritable($this->invitation(), null, ['principals/users/alice'], false);
+		$adapter->assertWritable('alice', $this->invitation(), null, ['principals/users/alice'], false);
 		self::assertNull($auth->getCurrentPrincipal());
 		self::assertSame(0, $service->reads);
 	}

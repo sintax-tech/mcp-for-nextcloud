@@ -102,7 +102,7 @@ final class CreateEventDraft implements \OCA\Mcp\Modules\Calendar\Approval\Calen
 		\OCA\Mcp\Modules\Calendar\Composing\EventAlarms::apply($vcalendar->VEVENT, $arguments);
 		$this->series->apply($arguments, $userId, $vcalendar, $timing);
 		$notify = (bool)($arguments['send_invitations'] ?? false);
-		$this->capacity->assertWritable($vcalendar->serialize(), null, array_values(array_unique([$calendar->ownerPrincipal, 'principals/users/' . $userId])), $notify);
+		$this->capacity->assertWritable($userId, $vcalendar->serialize(), null, array_values(array_unique([$calendar->ownerPrincipal, 'principals/users/' . $userId])), $notify);
 		return new \OCA\Mcp\Modules\Calendar\Approval\PreparedCalendarWrite($calendar, null, null, $vcalendar, function () use ($calendar, $uid, $uri, $vcalendar, $notify, $userId, $timing, $arguments): array {
 			$map = fn ($written, $row): array => $this->mapper->toItem($written->VEVENT, $timing->start, $timing->end, $calendar, Classification::FULL)
 				+ ['etag' => $row['etag'], 'scheduling' => $this->scheduling->report($notify, $written)]

@@ -10,7 +10,6 @@ namespace OCA\Mcp\Modules\Calendar\Integration;
 use OCP\IAppConfig;
 use Psr\Container\ContainerInterface;
 use Sabre\DAV\Server;
-use Sabre\DAV\Auth\Plugin as AuthPlugin;
 use OCA\Mcp\Modules\Calendar\Presentation\CalendarMessages;
 use OCA\Mcp\Modules\Calendar\Scheduling\InvitationSettings;
 use OCA\Mcp\Modules\Calendar\Writing\EmbeddedDavDispatcher;
@@ -68,19 +67,15 @@ final class EmbeddedCalDavServerFactory {
 	}
 
 	/**
-	 * @param string $principal Authenticated principals/users URI, never a public scheduling identity.
-	 * @return Server Fresh native server bound before protected properties are read, following EmbeddedDavDispatcher.
-	 * @throws \RuntimeException When the server cannot accept or retain the authenticated principal.
+	 * @param string $actor Explicit authenticated MCP actor UID, independent of owner/address list ordering.
+	 * @return Server Fresh native server bound to the checked session before protected properties are read.
+	 * @throws \RuntimeException When the session disagrees or the server cannot retain the principal.
 	 */
-	public function forPrincipal(string $principal): Server {
+	public function forActor(string $actor): Server {
+		$pin = new \OCA\Mcp\Platform\Dav\PrincipalPin($this->container->get(\OCA\Mcp\Platform\Dav\Session::class));
+		$pin->assertActor($actor);
 		$server = $this->create();
-		$auth = $server->getPlugin('auth');
-		if (!str_starts_with($principal, 'principals/users/') || $principal === 'principals/users/'
-			|| !$auth instanceof AuthPlugin || !method_exists($auth, 'setCurrentPrincipal')) {
-			throw new \RuntimeException(CalendarMessages::DAV_FAILURE);
-		}
-		$auth->setCurrentPrincipal($principal);
-		if ($auth->getCurrentPrincipal() !== $principal) { throw new \RuntimeException(CalendarMessages::DAV_FAILURE); }
+		$pin->pin($server, $actor);
 		return $server;
 	}
 

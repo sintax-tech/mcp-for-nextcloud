@@ -117,7 +117,7 @@ final class UpdateEventDraft implements \OCA\Mcp\Modules\Calendar\Approval\Calen
 		\OCA\Mcp\Modules\Calendar\Composing\EventAlarms::apply($master, $arguments);
 		$this->builder->touch($master, $this->time->now());
 		$notify = (bool)($arguments['send_invitations'] ?? false);
-		$this->capacity->assertWritable($stored->vcalendar->serialize(), $before->vcalendar->serialize(), array_values(array_unique([$calendar->ownerPrincipal, 'principals/users/' . $userId])), $notify);
+		$this->capacity->assertWritable($userId, $stored->vcalendar->serialize(), $before->vcalendar->serialize(), array_values(array_unique([$calendar->ownerPrincipal, 'principals/users/' . $userId])), $notify);
 		// If-Match always carries the ETag just read, even when the client sent none, so a change
 		// made between the read and the write loses instead of being overwritten (an ETag mismatch aborts the update).
 		return new \OCA\Mcp\Modules\Calendar\Approval\PreparedCalendarWrite($calendar, null, $before, $stored->vcalendar, function () use ($calendar, $stored, $notify, $userId, $arguments, $before, $series): array {

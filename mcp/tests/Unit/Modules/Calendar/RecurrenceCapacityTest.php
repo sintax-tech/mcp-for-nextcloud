@@ -41,7 +41,7 @@ final class RecurrenceCapacityTest extends TestCase {
 			return $reader->getDenormalizedData($bytes);
 		});
 		try {
-			$adapter->assertWritable($data);
+			$adapter->assertWritable('alice', $data);
 			self::assertTrue($accepted, 'A native indexing overflow was admitted');
 		} catch (CalendarException $refusal) {
 			self::assertFalse($accepted, $refusal->getMessage());
@@ -59,7 +59,7 @@ final class RecurrenceCapacityTest extends TestCase {
 		$adapter = RecurrenceCapacityDoubles::adapter(static function (): array { throw new \RuntimeException('private native detail'); }, $logger);
 		$this->expectException(CalendarException::class);
 		$this->expectExceptionMessage(self::UNAVAILABLE);
-		$adapter->assertWritable(RecurrenceCapacityCases::calendar('RRULE:FREQ=DAILY;COUNT=2'));
+		$adapter->assertWritable('alice', RecurrenceCapacityCases::calendar('RRULE:FREQ=DAILY;COUNT=2'));
 	}
 
 	/** @return void Container resolution fails closed too, before an object can be dispatched. */
@@ -70,6 +70,6 @@ final class RecurrenceCapacityTest extends TestCase {
 			? new \Psr\Log\NullLogger() : throw new \RuntimeException('backend absent'));
 		$this->expectException(CalendarException::class);
 		$this->expectExceptionMessage(self::UNAVAILABLE);
-		(new DavRecurrenceCapacity($container))->assertWritable(RecurrenceCapacityCases::calendar('RRULE:FREQ=DAILY;COUNT=2'));
+		(new DavRecurrenceCapacity($container))->assertWritable('alice', RecurrenceCapacityCases::calendar('RRULE:FREQ=DAILY;COUNT=2'));
 	}
 }

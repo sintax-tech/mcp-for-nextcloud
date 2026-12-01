@@ -29,6 +29,8 @@ final class ScopeOAuthHttpTest extends OAuthDeckTestCase {
 			$links = array_values(array_filter($native()[0]['links'], static fn (array $row): bool => (string)$row['card'] === (string)$hidden['cardId']));
 			self::assertCount(1, $links);
 			$attachment = (int)$links[0]['id'];
+			self::assertNotSame((int)$hidden['cardId'], (int)$hidden['peerId'], 'Link and unlink use distinct seeded cards in the omitted board');
+			self::assertSame([], array_values(array_filter($native()[0]['links'], static fn (array $row): bool => (string)$row['card'] === (string)$hidden['peerId'])), 'The link target has no pre-existing association');
 			$writes = self::writes($f, $hidden, $attachment);
 			$confirmations = [];
 			$beforePlans = $native();
@@ -113,7 +115,8 @@ final class ScopeOAuthHttpTest extends OAuthDeckTestCase {
 			['deck_add_card_dependency', ['cardId' => $h['cardId'], 'targetId' => $own['cardId']], 'cardId'],
 			['deck_add_card_dependency', ['cardId' => $own['cardId'], 'targetId' => $h['cardId']], 'targetId'],
 			['deck_remove_card_dependency', ['cardId' => $h['cardId'], 'targetId' => $h['peerId']], 'cardId'],
-			['deck_link_card_file', ['cardId' => $h['cardId'], 'fileId' => $own['fileId']], 'cardId'],
+			// The peer is already seeded in the same omitted board; only the source card has the unlink fixture.
+			['deck_link_card_file', ['cardId' => $h['peerId'], 'fileId' => $own['fileId']], 'cardId'],
 			['deck_unlink_card_file', ['cardId' => $h['cardId'], 'attachmentId' => $attachment], 'cardId'],
 			['deck_create_label', ['boardId' => $h['boardId'], 'title' => 'refused', 'color' => '123456'], 'boardId'],
 			['deck_update_label', ['labelId' => $h['labelId'], 'title' => 'refused'], 'labelId'],

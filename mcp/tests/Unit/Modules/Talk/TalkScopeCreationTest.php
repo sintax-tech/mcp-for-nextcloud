@@ -56,6 +56,21 @@ final class TalkScopeCreationTest extends TestCase {
 			catch (\OCA\Mcp\Modules\Talk\Failures\ConversationAccessException $e) { $this->assertSame(Messages::conversationNotFound(), $e->getMessage()); }
 		}
 	}
+	public function testRestrictedGroupPreviewRefusesBeforeResolvingOrNamingInvitees(): void {
+		foreach ([[], ['room1']] as $items) {
+			$native = $this->createMock(\OCA\Mcp\Modules\Talk\Locating\UserConversationResolver::class);
+			$native->expects($this->never())->method('contacts');
+			$scope = ConversationScopeScene::scope($this, $items);
+			$users = new \OCA\Mcp\Modules\Talk\Locating\ScopedUserConversationResolver($native,
+				$this->createMock(\OCA\Mcp\Modules\Talk\Locating\DirectRoomLookup::class), $this->createMock(\OCA\Mcp\Modules\Talk\Locating\ConversationResolver::class), $scope);
+			$plans = $this->createMock(\OCA\Mcp\Modules\Talk\Writing\WritePreview::class);
+			$plans->expects($this->never())->method('group');
+			$preview = new \OCA\Mcp\Modules\Talk\Groups\CreateGroupPreview(new TalkArguments(), $users, $plans, new TalkErrors($this->createMock(LoggerInterface::class)));
+			try { $preview->plan(['name' => 'New group', 'participants' => ['bob']], 'alice'); $this->fail('Group preview admitted'); }
+			catch (ToolFailure $e) { $this->assertSame(Messages::conversationNotFound(), $e->getMessage()); }
+			$this->assertSame($items, $scope->items('alice'));
+		}
+	}
 	public function testUnrestrictedInitializationAndGroupsKeepTheirNativeResults(): void {
 		$scope = ConversationScopeScene::scope($this, null);
 		$native = $this->createMock(FileRoomChecks::class);

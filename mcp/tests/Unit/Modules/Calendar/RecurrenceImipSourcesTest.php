@@ -48,4 +48,27 @@ final class RecurrenceImipSourcesTest extends TestCase {
 		self::assertStringContainsString('function on(string $eventName, callable $callBack, int $priority = 100)',
 			(string)file_get_contents(__DIR__ . '/../../../../vendor/sabre/event/lib/EmitterTrait.php'));
 	}
+
+	/**
+	 * @param string $major Pinned Nextcloud major.
+	 * @return void The pinned collaborators explain which changed component reaches IMip and how past events are excluded.
+	 */
+	#[DataProvider('pins')]
+	public function testPinnedComparisonAndLastOccurrenceGuards(string $major): void {
+		$root = __DIR__ . '/../../../fixtures/calendar-recurrence-native/' . $major . '/apps/dav/lib/CalDAV/';
+		$comparison = (string)file_get_contents($root . 'EventComparisonService.php');
+		self::assertMatchesRegularExpression("/private const (?:array )?EVENT_DIFF = \\[\\s*'RECURRENCE-ID',\\s*'RRULE',\\s*'SEQUENCE',\\s*'LAST-MODIFIED'\\s*\\];/", $comparison);
+		self::assertStringContainsString('public function findModified(VCalendar $new, ?VCalendar $old): array', $comparison);
+		self::assertStringContainsString('if ($this->removeIfUnchanged($event, $newEventComponents)) {', $comparison);
+		self::assertStringContainsString("IMipService::readPropertyWithDefault(\$filterEvent, \$eventDiff, '')", $comparison);
+		$imip = (string)file_get_contents($root . 'Schedule/IMipService.php');
+		$start = strpos($imip, 'public function getLastOccurrence(VCalendar $vObject)');
+		self::assertIsInt($start);
+		$lastOccurrence = substr($imip, $start);
+		self::assertStringContainsString('new EventIterator($vObject, (string)$component->UID)', $lastOccurrence);
+		self::assertStringContainsString('new \\DateTime(IMipPlugin::MAX_DATE)', $lastOccurrence);
+		self::assertStringContainsString("if (\$it->isInfinite()) {\n\t\t\t\treturn \$maxDate->getTimestamp();", $lastOccurrence);
+		self::assertStringContainsString('while ($it->valid() && $end < $maxDate) {', $lastOccurrence);
+		self::assertStringContainsString('return $end->getTimestamp();', $lastOccurrence);
+	}
 }

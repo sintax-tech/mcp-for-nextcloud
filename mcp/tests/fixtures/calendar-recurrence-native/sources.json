@@ -1,5 +1,5 @@
 {
-  "purpose": "Verbatim sources of the recurrence contract (#43): the official Calendar 6.6.2 save/delete procedure, the calendar-js 8.1.6 split it calls (pinned by the Calendar 6.6.2 lock) and the CalDAV Schedule and IMip plugins of server 34.0.4/35.0.1. Behavioral reference only: no JavaScript is shipped or executed, and tests read these files without network access.",
+  "purpose": "Verbatim sources of the recurrence contract (#43): the official Calendar 6.6.2 save/delete procedure, the calendar-js 8.1.6 split it calls (pinned by the Calendar 6.6.2 lock) and the CalDAV scheduling plugins, EventComparisonService and IMipService of server 34.0.4/35.0.1. Behavioral reference only: no JavaScript is shipped or executed, and tests read these files without network access.",
   "calendar": {
     "tag": "v6.6.2",
     "commit": "1b34383d4cb89ae1f2312caad20677e5c7797285",
@@ -54,6 +54,14 @@
         "apps/dav/lib/CalDAV/Schedule/IMipPlugin.php": {
           "source": "https://raw.githubusercontent.com/nextcloud/server/v34.0.4/apps/dav/lib/CalDAV/Schedule/IMipPlugin.php",
           "sha256": "4113a0dbb567316178d28e6ed514057df50363c4cefc0678d32572b967c9d83c"
+        },
+        "apps/dav/lib/CalDAV/EventComparisonService.php": {
+          "source": "https://raw.githubusercontent.com/nextcloud/server/v34.0.4/apps/dav/lib/CalDAV/EventComparisonService.php",
+          "sha256": "25ae68e23695746ecd87cf471d101b2e40403303f4a7871b56cea41aea6f0e23"
+        },
+        "apps/dav/lib/CalDAV/Schedule/IMipService.php": {
+          "source": "https://raw.githubusercontent.com/nextcloud/server/v34.0.4/apps/dav/lib/CalDAV/Schedule/IMipService.php",
+          "sha256": "82c4bd3afec156d2c187a8c02f606000f6be69729782b00869c170e63b073f6d"
         }
       },
       "thirdparty": {
@@ -85,6 +93,14 @@
         "apps/dav/lib/CalDAV/Schedule/IMipPlugin.php": {
           "source": "https://raw.githubusercontent.com/nextcloud/server/v35.0.1/apps/dav/lib/CalDAV/Schedule/IMipPlugin.php",
           "sha256": "1a9de4eff1b259b380f162dcf14d0bc69a1d6c6aa0e60cd89a7e6c4ca698ab78"
+        },
+        "apps/dav/lib/CalDAV/EventComparisonService.php": {
+          "source": "https://raw.githubusercontent.com/nextcloud/server/v35.0.1/apps/dav/lib/CalDAV/EventComparisonService.php",
+          "sha256": "48076eba43b6043345bb4cf5e84d9fa60287ee82ba7f917dfba0527bc445411f"
+        },
+        "apps/dav/lib/CalDAV/Schedule/IMipService.php": {
+          "source": "https://raw.githubusercontent.com/nextcloud/server/v35.0.1/apps/dav/lib/CalDAV/Schedule/IMipService.php",
+          "sha256": "d6be70763913bf2bc359fae9e42184fefc63ec15bddc31361621ebccc3427ad3"
         }
       },
       "thirdparty": {

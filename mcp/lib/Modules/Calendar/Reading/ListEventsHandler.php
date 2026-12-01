@@ -88,7 +88,7 @@ final class ListEventsHandler implements CalendarEventListing {
 				$masters = [];
 				foreach ($vcalendar->select('VEVENT') as $event) {
 					if (!isset($event->{'RECURRENCE-ID'}) && $this->classification->visibilityOf($event, $vcalendar, $calendar, $userId) === Classification::FULL) {
-						$masters[(string)$event->UID] = $event;
+						$masters[(string)$event->UID] = CalendarEventPolicy::projectSource($event, $policy, $userId, $calendar->ownerId, $timezone);
 					}
 				}
 				foreach ($this->expander->occurrences($vcalendar, $from, $to, $timezone, CalendarEventPolicy::include($policy, $userId, $calendar->ownerId, $timezone)) as $occurrence) {

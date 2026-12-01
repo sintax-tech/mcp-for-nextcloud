@@ -18,6 +18,7 @@ use OCA\Mcp\Modules\Mail\Moving\MailMoveTools;
 use OCA\Mcp\Modules\Mail\Presentation\{MailMessages, MailMoveMessages};
 use OCA\Mcp\Modules\Mail\Replying\{MailReplyPlan, MailReplySource, ReplyMessageHandler, ReplyMessagePreview};
 use OCA\Mcp\Modules\Mail\Sending\{MailSendAccount, MailSendTools};
+use OCA\Mcp\Tests\Unit\Tools\Mail\MailDraftFilesFixture;
 use OCP\EventDispatcher\IEventDispatcher;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -74,6 +75,19 @@ final class MailScopedWritingTest extends TestCase {
 		$this->assertNoEffects();
 	}
 
+	/** @return void MA-56 Files inspection/copies are unreachable when the target account has left the scope */
+	public function testAttachedDraftChecksAccountScopeBeforeReadingOrCopyingFiles(): void {
+		[$preview, $effect] = $this->work('draft');
+		$this->world->grants->setGrant('alice', 'mail', 'attach_files', true);
+		$this->world->allowed = [];
+		$args = $this->arguments('draft', 11, 50) + ['attachments' => ['/source.txt']];
+		// The fixture's Files source throws on ANY inspection/content call, so reaching it cannot look like this refusal.
+		self::assertSame(MailMessages::accountNotFound(), $this->refusal(fn () => $preview($args)));
+		self::assertSame(MailMessages::accountNotFound(), $this->refusal(fn () => $effect($args + ['confirm' => true, PlanState::ARGUMENT => str_repeat('a', 64)])));
+		self::assertSame([], $this->world->app->imapCommands());
+		$this->assertNoEffects();
+	}
+
 	/** @return void restricting a different own account does not prevent a legitimate send, draft or reply */
 	#[DataProvider('writes')]
 	public function testSelectedAccountCanStillCompleteTheNativeEffect(string $kind): void {
@@ -103,7 +117,8 @@ final class MailScopedWritingTest extends TestCase {
 		}
 		$events = $this->createStub(IEventDispatcher::class);
 		$tool = match ($kind) {
-			'draft' => new MailDraftTools($w->app, $w->accounts, $w->messages, $w->links, $w->states, $w->grants, $w->apps),
+			'draft' => new MailDraftTools($w->app, $w->accounts, $w->messages, $w->links, $w->states, $w->grants, $w->apps,
+				MailDraftFilesFixture::make($this, $w->app, $w->grants)),
 			'send' => new MailSendTools($w->app, $w->accounts, $w->messages, $w->states, $w->grants, $w->apps),
 			'flags' => new MailFlagTools($w->app, $w->accounts, $w->messages, $w->timezones, $w->links, $w->states, $w->grants, $events),
 			'move' => new MailMoveTools($w->app, $w->accounts, $w->messages, $w->timezones, $w->links, $w->states, $w->grants, $events),

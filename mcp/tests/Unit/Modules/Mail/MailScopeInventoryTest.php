@@ -72,9 +72,19 @@ final class MailScopeInventoryTest extends TestCase {
 		[NativeResourceEnumerator::class, 'candidates', MailScopeResources::class],
 		[Mail\Creation\MailDraftTools::class, 'call', Mail\Creation\MailDraftTools::class],
 		[Mail\Sending\MailSendTools::class, 'call', Mail\Sending\MailSendTools::class],
+		// MA-56: the target account/Drafts context is authorized before every attachment inspection/copy/save/read-back.
+		[Mail\Attaching\MailDraftFiles::class, 'preview', Mail\Creation\CreateDraftPreview::class],
+		[Mail\Attaching\MailDraftFiles::class, 'prepare', Mail\Creation\CreateDraftHandler::class],
+		[Mail\Attaching\MailDraftFiles::class, 'cleanup', Mail\Creation\CreateDraftHandler::class],
+		[Mail\Integration\MailAttachedDraftStore::class, 'create', Mail\Creation\CreateDraftHandler::class],
+		[Mail\Integration\MailDraftAttachmentReceipt::class, 'before', Mail\Creation\CreateDraftHandler::class],
+		[Mail\Integration\MailDraftAttachmentReceipt::class, 'verify', Mail\Creation\CreateDraftHandler::class],
+		[Mail\Integration\MailLocalAttachmentCopies::class, 'create', Mail\Creation\CreateDraftHandler::class],
+		[Mail\Integration\MailLocalAttachmentCopies::class, 'verify', Mail\Creation\CreateDraftHandler::class],
+		[Mail\Integration\MailLocalAttachmentCopies::class, 'remove', Mail\Creation\CreateDraftHandler::class],
 	];
 
-	/** @return iterable<string,array{class-string,string,class-string}> the 51 points approved in the SC-MA design */
+	/** @return iterable<string,array{class-string,string,class-string}> the original 51 points plus nine attachment paths integrated by MA-56 */
 	public static function points(): iterable {
 		foreach (self::POINTS as $i => [$class, $method, $guard]) { yield $i . ':' . $class . '::' . $method => [$class, $method, $guard]; }
 	}
@@ -97,7 +107,7 @@ final class MailScopeInventoryTest extends TestCase {
 			self::assertTrue($this->reachesBoundary($class, []), $class . ' bypasses all injectable Mail boundaries');
 		}
 		self::assertSame($expected, $actual);
-		self::assertCount(51, self::POINTS);
+		self::assertCount(60, self::POINTS);
 	}
 
 	/**

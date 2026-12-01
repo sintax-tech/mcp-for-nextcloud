@@ -60,7 +60,8 @@
             "reply",
             "attach",
             "quote",
-            "create"
+            "create",
+            "file.initialize"
         ],
         "logs": [
             "read"

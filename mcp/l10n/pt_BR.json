@@ -2388,6 +2388,21 @@
     "Favorite now: yes." : "Favorito agora: sim.",
     "Favorite now: no." : "Favorito agora: não.",
     "Favorite after the change: yes." : "Favorito após a alteração: sim.",
-    "Favorite after the change: no." : "Favorito após a alteração: não."
+    "Favorite after the change: no." : "Favorito após a alteração: não.",
+    "Start the Talk conversation of a file" : "Iniciar a conversa do Talk de um arquivo",
+    "Talk starts a conversation only for a file shared with someone else" : "o Talk só inicia uma conversa para um arquivo compartilhado com outra pessoa",
+    "conversations on files are turned off in Talk on this server" : "as conversas em arquivos estão desligadas no Talk deste servidor",
+    "Talk requires a password for public conversations on this server, so it cannot start the conversation of a file" : "o Talk exige senha para conversas públicas neste servidor, então não pode iniciar a conversa de um arquivo",
+    "the file already has a Talk conversation" : "o arquivo já tem uma conversa no Talk",
+    "I will start the Talk conversation of the file '%s'. Show this plan to the user and only repeat the same call with confirm: true after they explicitly say yes. Without that confirmation the server creates nothing." : "Vou iniciar a conversa do Talk do arquivo '%s'. Mostre este plano ao usuário e só repita a mesma chamada com confirm: true depois que ele disser sim de forma explícita. Sem essa confirmação o servidor não cria nada.",
+    "Talk will create the conversation **%s** of the file **%s**." : "O Talk vai criar a conversa **%s** do arquivo **%s**.",
+    "Everyone the file is shared with can join it from the file in Files." : "Todos com quem o arquivo está compartilhado podem entrar nela pelo arquivo em Arquivos.",
+    "Talk posts the system message “conversation created” in your name." : "O Talk publica a mensagem de sistema “conversa criada” em seu nome.",
+    "You are not added to it: joining the conversation is a separate step." : "Você não é adicionado a ela: entrar na conversa é um passo separado.",
+    "Another conversation of this file was created at the same time; Talk uses the oldest one. Nothing was deleted." : "Outra conversa deste arquivo foi criada ao mesmo tempo; o Talk usa a mais antiga. Nada foi apagado.",
+    "Talk created the conversation, but it could not be read back to confirm it." : "O Talk criou a conversa, mas não foi possível lê-la de volta para confirmar.",
+    "file conversations" : "conversas de arquivos",
+    "Start the Talk conversation of a shared file and join it, after a plan the user confirms; also needs Files read; starts off" : "Iniciar a conversa do Talk de um arquivo compartilhado e entrar nela, depois de um plano que o usuário confirma; também precisa de leitura em Arquivos; começa desligada",
+    "file.initialize" : "conversas de arquivos"
 },"pluralForm" : "nplurals=3; plural=(n == 0 || n == 1) ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;"
 }

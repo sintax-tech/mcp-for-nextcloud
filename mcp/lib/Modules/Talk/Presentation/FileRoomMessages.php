@@ -63,7 +63,7 @@ final class FileRoomMessages {
 
 	/** @return string the system message Talk posts, in the language of the current user */
 	public static function planSystemMessage(): string {
-		return Translator::t('Talk posts the system message "conversation created" in your name.');
+		return Translator::t('Talk posts the system message “conversation created” in your name.');
 	}
 
 	/** @return string that the actor is not added, in the language of the current user */

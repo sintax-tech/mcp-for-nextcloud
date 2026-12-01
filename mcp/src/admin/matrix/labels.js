@@ -53,6 +53,7 @@
 				transfer: t('mcp', 'transfer'),
 				recurrence: t('mcp', 'recurring series'),
 				subscriptions: t('mcp', 'subscribed calendars'),
+				'file.initialize': t('mcp', 'file conversations'),
 				reply: t('mcp', 'reply'),
 				attach: t('mcp', 'attach'),
 				quote: t('mcp', 'quote'),
@@ -78,6 +79,9 @@
 			if (routineHint) return routineHint
 			if (module === 'talk' && operation === 'create') {
 				return t('mcp', 'Open new conversations, which invites people')
+			}
+			if (module === 'talk' && operation === 'file.initialize') {
+				return t('mcp', 'Start the Talk conversation of a shared file and join it, after a plan the user confirms; also needs Files read; starts off')
 			}
 			if (module === 'files' && operation === 'create') {
 				return t('mcp', 'Create folders, copies and new files')

@@ -89,6 +89,7 @@ class TalkModuleTest extends TestCase {
 				'talk_list_unread' => 'read',
 				'talk_read_unread' => 'read',
 				'talk_resolve_file_conversation' => 'read',
+				'talk_initialize_file_conversation' => 'file.initialize',
 			],
 			array_column($this->module->definitions(), 'operation', 'name'),
 		);

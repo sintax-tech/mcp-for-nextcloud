@@ -416,7 +416,15 @@ final class TalkPlanRendererTest extends TestCase {
 			'talk_quote_file' => $this->previews->quote($conversation, 'alice', 77, null),
 			'talk_message_user' => $this->previews->directMessage(new DirectContact('bob', 'Bob Souza'), 'alice', 'oi'),
 			'talk_create_group' => $this->previews->group('alice', 'Projeto X', []),
+			'talk_initialize_file_conversation' => self::fileRoomPlan(),
 		]);
+	}
+
+	/** @return array<string, mixed> the plan of starting the conversation of a file whose name someone else typed */
+	private static function fileRoomPlan(): array {
+		return \OCA\Mcp\Modules\Talk\Presentation\FileRoomAnswers::plan(new \OCA\Mcp\Modules\Talk\Initializing\FileRoomDraft(
+			new \OCA\Mcp\Modules\Talk\Locating\FileTarget(42, 'Proposta do Bob.docx', '/Compartilhados/Proposta do Bob.docx'), 'Proposta do Bob.docx',
+		));
 	}
 
 	/**
@@ -464,6 +472,7 @@ final class TalkPlanRendererTest extends TestCase {
 			'talk_quote_file' => $this->previews->quote($conversation, 'alice', 77, 'olha isto'),
 			'talk_message_user' => $this->previews->directMessage(new DirectContact('bob', 'Bob Souza'), 'alice', 'oi'),
 			'talk_create_group' => $this->previews->group('alice', 'Projeto X', [new DirectContact('bob', 'Bob Souza'), new DirectContact('carol', 'Carol Lima')]),
+			'talk_initialize_file_conversation' => self::fileRoomPlan(),
 		]);
 	}
 

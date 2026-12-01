@@ -29,7 +29,9 @@ final class GrantCatalog {
 		// default like every other operation that is not a read.
 		// Account search; read only, so the model can find who to invite or message.
 		'people' => ['read'],
-		'talk' => ['read', 'reply', 'attach', 'quote', 'create'],
+		// 'file.initialize' (1.5.0) is one literal operation: starting, and joining, the Talk conversation of a file the user
+		// reaches through Files. It starts denied in every installation, upgrade, group and level, and 'create' never implies it.
+		'talk' => ['read', 'reply', 'attach', 'quote', 'create', 'file.initialize'],
 		// Reading the server log; read only, and a read that starts denied (see DENIED_READS).
 		'logs' => ['read'],
 		// Nextcloud Mail: 'read' lists accounts and cached folders; 'messages' lists, searches and reads the messages

@@ -2389,6 +2389,21 @@ OC.L10N.register(
     "Favorite now: yes." : "Favorito ahora: sí.",
     "Favorite now: no." : "Favorito ahora: no.",
     "Favorite after the change: yes." : "Favorito tras el cambio: sí.",
-    "Favorite after the change: no." : "Favorito tras el cambio: no."
+    "Favorite after the change: no." : "Favorito tras el cambio: no.",
+    "Start the Talk conversation of a file" : "Iniciar la conversación de Talk de un archivo",
+    "Talk starts a conversation only for a file shared with someone else" : "Talk solo inicia una conversación para un archivo compartido con otra persona",
+    "conversations on files are turned off in Talk on this server" : "las conversaciones en archivos están desactivadas en Talk en este servidor",
+    "Talk requires a password for public conversations on this server, so it cannot start the conversation of a file" : "Talk exige una contraseña para las conversaciones públicas en este servidor, así que no puede iniciar la conversación de un archivo",
+    "the file already has a Talk conversation" : "el archivo ya tiene una conversación de Talk",
+    "I will start the Talk conversation of the file '%s'. Show this plan to the user and only repeat the same call with confirm: true after they explicitly say yes. Without that confirmation the server creates nothing." : "Voy a iniciar la conversación de Talk del archivo '%s'. Muestre este plan al usuario y solo repita la misma llamada con confirm: true después de que diga que sí de forma explícita. Sin esa confirmación el servidor no crea nada.",
+    "Talk will create the conversation **%s** of the file **%s**." : "Talk creará la conversación **%s** del archivo **%s**.",
+    "Everyone the file is shared with can join it from the file in Files." : "Todas las personas con las que se comparte el archivo pueden unirse desde el archivo en Archivos.",
+    "Talk posts the system message “conversation created” in your name." : "Talk publica el mensaje del sistema “conversación creada” en su nombre.",
+    "You are not added to it: joining the conversation is a separate step." : "No se le añade a ella: unirse a la conversación es un paso aparte.",
+    "Another conversation of this file was created at the same time; Talk uses the oldest one. Nothing was deleted." : "Otra conversación de este archivo se creó al mismo tiempo; Talk usa la más antigua. No se eliminó nada.",
+    "Talk created the conversation, but it could not be read back to confirm it." : "Talk creó la conversación, pero no se pudo volver a leer para confirmarla.",
+    "file conversations" : "conversaciones de archivos",
+    "Start the Talk conversation of a shared file and join it, after a plan the user confirms; also needs Files read; starts off" : "Iniciar la conversación de Talk de un archivo compartido y unirse a ella, tras un plan que el usuario confirma; también necesita lectura en Archivos; empieza desactivado",
+    "file.initialize" : "conversaciones de archivos"
 },
 "nplurals=3; plural=n == 1 ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;");

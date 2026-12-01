@@ -17,6 +17,7 @@ use OCA\Mcp\Modules\Talk\Tools\MessageUser;
 use OCA\Mcp\Modules\Talk\Tools\SendBatch;
 use OCA\Mcp\Modules\Talk\Tools\CreateGroup;
 use OCA\Mcp\Modules\Talk\Tools\ResolveFileConversation;
+use OCA\Mcp\Modules\Talk\Tools\InitializeFileConversation;
 
 /** Talk tools in their published order. Each newer tool comes last so the earlier ones stay in place. */
 final class TalkToolCatalog {
@@ -33,6 +34,7 @@ final class TalkToolCatalog {
 		ListUnread::class,
 		ReadUnread::class,
 		ResolveFileConversation::class,
+		InitializeFileConversation::class,
 	];
 
 	/** Static catalog only. */

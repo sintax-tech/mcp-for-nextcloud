@@ -132,6 +132,7 @@ final class ToolTitles {
 			'talk_message_user' => Translator::t('Direct message in Talk'),
 			'talk_send_batch' => Translator::t('Send batch in Talk'),
 			'talk_create_group' => Translator::t('Create group in Talk'),
+			'talk_initialize_file_conversation' => Translator::t('Start the Talk conversation of a file'),
 			// People
 			'users_search' => Translator::t('Search people'),
 			// Logs

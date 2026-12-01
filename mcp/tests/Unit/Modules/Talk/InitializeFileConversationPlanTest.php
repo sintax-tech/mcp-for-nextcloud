@@ -42,7 +42,7 @@ final class InitializeFileConversationPlanTest extends TestCase {
 			'Talk will create the conversation **Proposal.docx** of the file **/Projects/Proposal.docx**.',
 			'',
 			'- Everyone the file is shared with can join it from the file in Files.',
-			'- Talk posts the system message "conversation created" in your name.',
+			'- Talk posts the system message “conversation created” in your name.',
 			'- You are not added to it: joining the conversation is a separate step.',
 		]), TalkPlanRenderer::render('talk_initialize_file_conversation', FileRoomAnswers::plan(self::draft())));
 		$this->assertNull(TalkPlanRenderer::render('talk_initialize_file_conversation', ['draft' => ['name' => 'Proposal.docx']]));

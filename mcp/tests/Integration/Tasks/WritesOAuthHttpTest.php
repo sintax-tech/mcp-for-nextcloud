@@ -12,6 +12,7 @@ use OCA\Mcp\Tests\Integration\OAuth\OAuthAccountTestCase;
 use OCA\Mcp\Tests\Integration\Support\OAuthConsentSession;
 use OCA\Mcp\Tests\Integration\Support\OAuthWriteLifecycle;
 use OCA\Mcp\Tests\Integration\Support\NativeCalendarObjects;
+use OCA\Mcp\Tests\Integration\Support\OAuthRefusal;
 use OCP\IConfig;
 use OCP\IDBConnection;
 use OCP\IUser;
@@ -70,7 +71,7 @@ final class WritesOAuthHttpTest extends OAuthAccountTestCase {
 			$policy->setGrant($this->uid, 'tasks', 'edit', true);
 			$before = $snapshot();
 			$stale = $client->tool('tasks_edit_task', $identity + ['etag' => '"q3-stale"', 'summary' => 'Refused', 'confirm' => true]);
-			self::assertFalse($stale->ok());
+			OAuthRefusal::tool($stale);
 			self::assertSame($before, $snapshot());
 			$flow->confirm('tasks_edit_task', $identity + ['etag' => $rows[$uri]['etag'], 'summary' => 'Q3 revised'], 'tasks', 'edit', $snapshot);
 			$rows = $this->native($own);
@@ -100,7 +101,7 @@ final class WritesOAuthHttpTest extends OAuthAccountTestCase {
 			self::assertSame(trim($rows[$uri]['etag'], '"'), trim($trash[0]['etag'], '"'));
 			$policy->setGrant($this->uid, 'tasks', 'create', true);
 			$refused = $client->tool('tasks_create_task', ['calendar' => $foreignPath, 'summary' => 'Refused', 'confirm' => true]);
-			self::assertFalse($refused->ok());
+			OAuthRefusal::tool($refused);
 			self::assertStringNotContainsString('Foreign fixture task', $refused->fingerprint());
 			self::assertSame([], $this->native($own));
 			self::assertSame($otherBefore, $this->native($foreign));

@@ -9,6 +9,7 @@ namespace OCA\Mcp\Tests\Integration\Calendar;
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Tests\Integration\OAuth\OAuthAccountTestCase;
 use OCA\Mcp\Tests\Integration\Support\OAuthWriteLifecycle;
+use OCA\Mcp\Tests\Integration\Support\OAuthRefusal;
 use OCP\Server;
 use PHPUnit\Framework\Attributes\DataProviderExternal;
 use PHPUnit\Framework\Attributes\Group;
@@ -28,13 +29,13 @@ final class RecurringAdmissionOAuthHttpTest extends OAuthAccountTestCase {
 				'allDay' => true, 'recurrence' => ['frequency' => 'DAILY', 'count' => 3]];
 			$policy->setGrant($this->uid, 'calendar', 'recurrence', false);
 			foreach ([[], ['confirm' => true]] as $phase) {
-				RecurringCalendarScene::assertRefused($scene->client->tool('calendar_create_event', ['recurrence' => ['count' => 0]] + $args + $phase), self::GRANT, true);
+				OAuthRefusal::toolText($scene->client->tool('calendar_create_event', ['recurrence' => ['count' => 0]] + $args + $phase), self::GRANT);
 				self::assertSame([], $snapshot());
 			}
 			$policy->setGrant($this->uid, 'calendar', 'recurrence', true);
 			self::assertTrue($scene->client->tool('calendar_create_event', $args)->ok());
 			$policy->setGrant($this->uid, 'calendar', 'recurrence', false);
-			RecurringCalendarScene::assertRefused($scene->client->tool('calendar_create_event', $args + ['confirm' => true]), self::GRANT, true);
+			OAuthRefusal::toolText($scene->client->tool('calendar_create_event', $args + ['confirm' => true]), self::GRANT);
 			self::assertSame([], $snapshot());
 			$policy->setGrant($this->uid, 'calendar', 'recurrence', true);
 			$made = $flow->confirm('calendar_create_event', $args, 'calendar', 'create', $snapshot)->json();
@@ -43,8 +44,8 @@ final class RecurringAdmissionOAuthHttpTest extends OAuthAccountTestCase {
 			$update = $identity + ['end' => '2027-06-03', 'etag' => $made['etag']];
 			self::assertTrue($scene->client->tool('calendar_update_event', $update)->ok());
 			$policy->setGrant($this->uid, 'calendar', 'recurrence', false);
-			RecurringCalendarScene::assertRefused($scene->client->tool('calendar_update_event', $update + ['confirm' => true]),
-				'Conflict: changing dates of a recurring series is not supported.', true);
+			OAuthRefusal::toolText($scene->client->tool('calendar_update_event', $update + ['confirm' => true]),
+				'Conflict: changing dates of a recurring series is not supported.');
 			self::assertSame($before['body'], $scene->get($made['uid'])['body']);
 			self::assertSame($before['etag'], $scene->get($made['uid'])['etag']);
 			$text = $flow->confirm('calendar_update_event', $identity + ['summary' => 'Q3 text remains available', 'etag' => $made['etag']], 'calendar', 'edit', $snapshot)->json();
@@ -73,7 +74,7 @@ final class RecurringAdmissionOAuthHttpTest extends OAuthAccountTestCase {
 			$update = ['calendar' => $scene->calendar, 'uid' => 'invalid-source', 'etag' => $scene->get('invalid-source')['etag'], 'recurrence' => $recurrence];
 			foreach (['calendar_create_event' => $create, 'calendar_update_event' => $update] as $tool => $arguments) {
 				foreach ([[], ['confirm' => true]] as $phase) {
-					RecurringCalendarScene::assertRefused($scene->client->tool($tool, $arguments + $phase), $reason);
+					OAuthRefusal::argument($scene->client->tool($tool, $arguments + $phase), $reason);
 					self::assertSame($before, $scene->objects($scene->calendar));
 				}
 			}
@@ -93,7 +94,7 @@ final class RecurringAdmissionOAuthHttpTest extends OAuthAccountTestCase {
 			self::assertSame(204, $put['status']);
 			$winner = $scene->get('race');
 			self::assertNotSame($before['etag'], $winner['etag']);
-			RecurringCalendarScene::assertRefused($scene->client->tool('calendar_update_event', $args + ['confirm' => true]), 'Conflict: the event was changed by another person (etag diverged).');
+			OAuthRefusal::toolText($scene->client->tool('calendar_update_event', $args + ['confirm' => true]), 'Conflict: the event was changed by another person (etag diverged).');
 			self::assertSame($winner['body'], $scene->get('race')['body']);
 			self::assertSame($winner['etag'], $scene->get('race')['etag']);
 			$stale = $scene->request('PUT', $scene->path('race'), $before['body'], ['Content-Type: text/calendar', 'If-Match: ' . $before['etag'], 'X-NC-Scheduling: false']);

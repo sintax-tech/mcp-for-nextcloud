@@ -12,6 +12,7 @@ use OCA\Mcp\Tests\Integration\Support\NativeFileTree;
 use OCA\Mcp\Tests\Integration\Support\OAuthConsentSession;
 use OCA\Mcp\Tests\Integration\Support\OAuthBatchScopeRefusal;
 use OCA\Mcp\Tests\Integration\Support\OAuthWriteLifecycle;
+use OCA\Mcp\Tests\Integration\Support\OAuthRefusal;
 use OCP\Files\IRootFolder;
 use OCP\DB\QueryBuilder\IQueryBuilder;
 use OCP\IDBConnection;
@@ -88,7 +89,7 @@ final class BatchOAuthHttpTest extends OAuthAccountTestCase {
 			$before = $snapshot();
 			$foreign = $client->tool('files_undo_batch', ['batch_id' => $foreignId, 'confirm' => true]);
 			$missing = $client->tool('files_undo_batch', ['batch_id' => 2147483000, 'confirm' => true]);
-			self::assertFalse($foreign->ok());
+			OAuthRefusal::tool($foreign);
 			self::assertSame($missing->fingerprint(), $foreign->fingerprint());
 			self::assertSame($missing->body['error'] ?? null, $foreign->body['error'] ?? null);
 			self::assertSame($before, $snapshot());

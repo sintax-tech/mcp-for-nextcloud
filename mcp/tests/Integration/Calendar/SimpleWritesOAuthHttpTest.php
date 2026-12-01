@@ -13,6 +13,7 @@ use OCA\Mcp\Tests\Integration\OAuth\OAuthAccountTestCase;
 use OCA\Mcp\Tests\Integration\Support\NativeCalendarObjects;
 use OCA\Mcp\Tests\Integration\Support\OAuthConsentSession;
 use OCA\Mcp\Tests\Integration\Support\OAuthWriteLifecycle;
+use OCA\Mcp\Tests\Integration\Support\OAuthRefusal;
 use OCP\App\IAppManager;
 use OCP\IConfig;
 use OCP\IUser;
@@ -90,7 +91,7 @@ final class SimpleWritesOAuthHttpTest extends OAuthAccountTestCase {
 			$policy = Server::get(GrantPolicy::class);
 			$policy->setGrant($this->uid, 'calendar', 'edit', true);
 			$before = $snapshot();
-			self::assertFalse($client->tool('calendar_update_event', $identity + ['summary' => 'Refused', 'etag' => '"q3-stale"', 'confirm' => true])->ok());
+			OAuthRefusal::tool($client->tool('calendar_update_event', $identity + ['summary' => 'Refused', 'etag' => '"q3-stale"', 'confirm' => true]));
 			self::assertSame($before, $snapshot());
 			$flow->confirm('calendar_update_event', $identity + ['summary' => 'Q3 revised', 'alarms' => [], 'etag' => $row['etag']], 'calendar', 'edit', $snapshot);
 			$row = NativeCalendarObjects::byUid($source, $uid);
@@ -108,7 +109,7 @@ final class SimpleWritesOAuthHttpTest extends OAuthAccountTestCase {
 			$transfer = ['calendar' => $targetPath, 'uid' => $uid, 'targetCalendar' => $sharedPath, 'etag' => $row['etag']];
 			$policy->setGrant($this->uid, 'calendar', 'transfer', true);
 			$before = $snapshot();
-			self::assertFalse($client->tool('calendar_transfer_event', $transfer + ['confirm' => true])->ok(), 'A writable foreign calendar still needs shared confirmation');
+			OAuthRefusal::tool($client->tool('calendar_transfer_event', $transfer + ['confirm' => true]), 'A writable foreign calendar still needs shared confirmation');
 			self::assertSame($before, $snapshot());
 			$flow->confirm('calendar_transfer_event', $transfer + ['confirm_shared' => true], 'calendar', 'transfer', $snapshot);
 			self::assertSame([], NativeCalendarObjects::read($target));
@@ -124,7 +125,7 @@ final class SimpleWritesOAuthHttpTest extends OAuthAccountTestCase {
 			self::assertSame($bytes, $trash['calendardata']);
 			$policy->setGrant($this->uid, 'calendar', 'create', true);
 			$foreign = $client->tool('calendar_create_event', ['calendar' => $privatePath, 'summary' => 'Refused', 'confirm' => true] + $dates);
-			self::assertFalse($foreign->ok());
+			OAuthRefusal::tool($foreign);
 			self::assertStringNotContainsString('Private fixture event', $foreign->fingerprint());
 			self::assertSame($privateBefore, NativeCalendarObjects::read($private));
 		} catch (\Throwable $error) {

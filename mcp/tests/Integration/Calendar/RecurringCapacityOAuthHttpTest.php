@@ -11,6 +11,7 @@ use DateTimeZone;
 use OCA\Mcp\Tests\Integration\OAuth\OAuthAccountTestCase;
 use OCA\Mcp\Tests\Integration\Support\LoginFactory;
 use OCA\Mcp\Tests\Integration\Support\OAuthWriteLifecycle;
+use OCA\Mcp\Tests\Integration\Support\OAuthRefusal;
 use PHPUnit\Framework\Attributes\DataProviderExternal;
 use PHPUnit\Framework\Attributes\Group;
 use Sabre\VObject\Reader;
@@ -48,7 +49,7 @@ final class RecurringCapacityOAuthHttpTest extends OAuthAccountTestCase {
 				$before = $snapshot();
 				foreach (['calendar_create_event' => $create, 'calendar_update_event' => $update] as $tool => $arguments) {
 					foreach ([[], ['confirm' => true]] as $phase) {
-						RecurringCalendarScene::assertRefused($scene->client->tool($tool, $arguments + $phase), self::LIMIT);
+						OAuthRefusal::toolText($scene->client->tool($tool, $arguments + $phase), self::LIMIT);
 						self::assertSame($before, $snapshot());
 					}
 				}
@@ -91,7 +92,7 @@ final class RecurringCapacityOAuthHttpTest extends OAuthAccountTestCase {
 				self::assertContains($major, ['34', '35']);
 				if ($count === 3500 && ($major === '34' || ($imip && $notify))) {
 					foreach ([[], ['confirm' => true]] as $phase) {
-						RecurringCalendarScene::assertRefused($scene->client->tool('calendar_create_event', $args + $phase), self::LIMIT);
+						OAuthRefusal::toolText($scene->client->tool('calendar_create_event', $args + $phase), self::LIMIT);
 						self::assertSame($before, $snapshot());
 					}
 					return;

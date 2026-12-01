@@ -11,6 +11,7 @@ use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Tests\Integration\OAuth\OAuthAccountTestCase;
 use OCA\Mcp\Tests\Integration\Support\OAuthConsentSession;
 use OCA\Mcp\Tests\Integration\Support\OAuthWriteLifecycle;
+use OCA\Mcp\Tests\Integration\Support\OAuthRefusal;
 use OCP\App\IAppManager;
 use OCP\Files\File;
 use OCP\Files\Folder;
@@ -76,9 +77,9 @@ final class WritesOAuthHttpTest extends OAuthAccountTestCase {
 			$policy = Server::get(GrantPolicy::class);
 			$policy->setGrant($this->uid, 'contacts', 'edit', true);
 			$before = $snapshot();
-			self::assertFalse($client->tool('contacts_edit_contact', $identity + ['name' => 'Refused', 'etag' => '"q3-stale"', 'confirm' => true])->ok());
+			OAuthRefusal::tool($client->tool('contacts_edit_contact', $identity + ['name' => 'Refused', 'etag' => '"q3-stale"', 'confirm' => true]));
 			$refused = $client->tool('contacts_edit_contact', ['addressbook' => $foreignPath, 'uri' => 'foreign.vcf', 'name' => 'Refused', 'confirm' => true]);
-			self::assertFalse($refused->ok());
+			OAuthRefusal::tool($refused);
 			self::assertStringNotContainsString('Foreign fixture contact', $refused->fingerprint());
 			self::assertSame($before, $snapshot());
 			$flow->confirm('contacts_edit_contact', $identity + ['name' => 'Q3 Revised', 'phones' => ['+15550100'], 'etag' => $rows[$uri]['etag']],

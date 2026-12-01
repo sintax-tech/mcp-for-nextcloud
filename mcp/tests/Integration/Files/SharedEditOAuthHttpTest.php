@@ -11,6 +11,7 @@ use OCA\Mcp\Tests\Integration\OAuth\OAuthAccountTestCase;
 use OCA\Mcp\Tests\Integration\Support\NativeFileTree;
 use OCA\Mcp\Tests\Integration\Support\OAuthConsentSession;
 use OCA\Mcp\Tests\Integration\Support\OAuthWriteLifecycle;
+use OCA\Mcp\Tests\Integration\Support\OAuthRefusal;
 use OCP\Constants;
 use OCP\Files\IRootFolder;
 use OCP\IConfig;
@@ -60,7 +61,7 @@ final class SharedEditOAuthHttpTest extends OAuthAccountTestCase {
 			$snapshot = fn (): array => [NativeFileTree::read($this->owner->getUID()), NativeFileTree::read($this->uid),
 				$shares->getShareById($shareId)->getPermissions()];
 			$before = $snapshot();
-			self::assertFalse($client->tool('files_edit', $args + ['confirm' => true])->ok(), 'Grant and shared confirmation cannot override native READ-only');
+			OAuthRefusal::tool($client->tool('files_edit', $args + ['confirm' => true]), 'Grant and shared confirmation cannot override native READ-only');
 			self::assertSame($before, $snapshot());
 			$shares->updateShare($shares->getShareById($shareId)->setPermissions(Constants::PERMISSION_READ | Constants::PERMISSION_UPDATE));
 			$before = $snapshot();
@@ -71,7 +72,7 @@ final class SharedEditOAuthHttpTest extends OAuthAccountTestCase {
 			$confirmation = ['confirm' => true] + (isset($plan->structured()['plan_state']) ? ['plan_state' => $plan->structured()['plan_state']] : []);
 			$shares->updateShare($shares->getShareById($shareId)->setPermissions(Constants::PERMISSION_READ));
 			$before = $snapshot();
-			self::assertFalse($client->tool('files_edit', $args + $confirmation)->ok(), 'The plan does not retain an UPDATE permission revoked by the native owner');
+			OAuthRefusal::tool($client->tool('files_edit', $args + $confirmation), 'The plan does not retain an UPDATE permission revoked by the native owner');
 			self::assertSame($before, $snapshot());
 			$shares->updateShare($shares->getShareById($shareId)->setPermissions(Constants::PERMISSION_READ | Constants::PERMISSION_UPDATE));
 			$before = $snapshot();

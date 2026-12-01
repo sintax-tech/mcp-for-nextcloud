@@ -11,6 +11,7 @@ use OCA\Mcp\Tests\Integration\OAuth\OAuthAccountTestCase;
 use OCA\Mcp\Tests\Integration\Support\OAuthConsentSession;
 use OCA\Mcp\Tests\Integration\Support\OAuthFilesScopeRefusal;
 use OCA\Mcp\Tests\Integration\Support\OAuthWriteLifecycle;
+use OCA\Mcp\Tests\Integration\Support\OAuthRefusal;
 use OCP\Files\IRootFolder;
 use OCP\Server;
 use OCP\SystemTag\ISystemTag;
@@ -72,7 +73,7 @@ final class TagOAuthHttpTest extends OAuthAccountTestCase {
 			$before = $snapshot();
 			$hidden = $client->tool('files_set_tag', ['path' => '/tagged.txt', 'tag_id' => $invisible->getId(), 'assigned' => true, 'confirm' => true]);
 			$missing = $client->tool('files_set_tag', ['path' => '/tagged.txt', 'tag' => 'missing-' . $this->uid, 'assigned' => true, 'confirm' => true]);
-			self::assertFalse($hidden->ok());
+			OAuthRefusal::tool($hidden);
 			self::assertSame($missing->fingerprint(), $hidden->fingerprint());
 			self::assertSame($before, $snapshot());
 		} catch (\Throwable $error) {

@@ -13,6 +13,7 @@ use OCA\Mcp\Tests\Integration\Support\NativeFileTree;
 use OCA\Mcp\Tests\Integration\Support\OAuthConsentSession;
 use OCA\Mcp\Tests\Integration\Support\OAuthFilesScopeRefusal;
 use OCA\Mcp\Tests\Integration\Support\OAuthWriteLifecycle;
+use OCA\Mcp\Tests\Integration\Support\OAuthRefusal;
 use OCP\App\IAppManager;
 use OCP\Files\File;
 use OCP\Files\IRootFolder;
@@ -73,7 +74,7 @@ final class VersionRestoreOAuthHttpTest extends OAuthAccountTestCase {
 				['path' => '/q3-scope-missing/document.txt', 'version' => $revision], 'restore', $snapshot);
 			$before = $snapshot();
 			$missing = $client->tool('files_version_restore', ['path' => '/q3-versions/document.txt', 'version' => '1', 'confirm' => true]);
-			self::assertFalse($missing->ok());
+			OAuthRefusal::tool($missing);
 			self::assertSame($before, $snapshot(), 'A missing historical revision does not create a backup or alter history');
 			$done = (new OAuthWriteLifecycle($this->uid, $client))->confirm('files_version_restore',
 				['path' => '/q3-versions/document.txt', 'version' => $revision], 'files', 'restore', $snapshot);

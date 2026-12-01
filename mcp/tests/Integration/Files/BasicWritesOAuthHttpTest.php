@@ -13,6 +13,7 @@ use OCA\Mcp\Tests\Integration\Support\NativeActorContext;
 use OCA\Mcp\Tests\Integration\Support\OAuthConsentSession;
 use OCA\Mcp\Tests\Integration\Support\OAuthFilesScopeRefusal;
 use OCA\Mcp\Tests\Integration\Support\OAuthWriteLifecycle;
+use OCA\Mcp\Tests\Integration\Support\OAuthRefusal;
 use OCP\Files\File;
 use OCP\Files\Folder;
 use OCP\Files\IRootFolder;
@@ -71,11 +72,11 @@ final class BasicWritesOAuthHttpTest extends OAuthAccountTestCase {
 			$foreignPath = '/../' . $this->other->getUID() . '/files/q3-control/foreign.txt';
 			$foreignArgs = array_replace($arguments, [isset($arguments['from']) ? 'from' : 'path' => $foreignPath, 'confirm' => true]);
 			$foreign = $client->tool($tool, $foreignArgs);
-			self::assertFalse($foreign->ok());
+			OAuthRefusal::argument($foreign, 'must stay inside your folder: no parent (..) segments or control characters');
 			self::assertStringNotContainsString('Q3 foreign bytes', $foreign->fingerprint());
 			self::assertSame($before, $snapshot());
 			if (!in_array($tool, ['files_mkdir', 'files_create'], true)) {
-				self::assertFalse($client->tool($tool, $arguments + ['etag' => 'q3-stale', 'confirm' => true])->ok());
+				OAuthRefusal::tool($client->tool($tool, $arguments + ['etag' => 'q3-stale', 'confirm' => true]));
 				self::assertSame($before, $snapshot());
 				$arguments['etag'] = $source['etag'];
 			}

@@ -12,6 +12,7 @@ use OCA\Mcp\Tests\Integration\OAuth\OAuthAccountTestCase;
 use OCA\Mcp\Tests\Integration\Support\OAuthConsentSession;
 use OCA\Mcp\Tests\Integration\Support\OAuthFilesScopeRefusal;
 use OCA\Mcp\Tests\Integration\Support\OAuthWriteLifecycle;
+use OCA\Mcp\Tests\Integration\Support\OAuthRefusal;
 use OCP\Comments\ICommentsManager;
 use OCP\Files\IRootFolder;
 use OCP\IDBConnection;
@@ -78,10 +79,10 @@ final class CommentOAuthHttpTest extends OAuthAccountTestCase {
 			Server::get(GrantPolicy::class)->setGrant($this->uid, 'files', 'comments', true);
 			$before = $this->snapshot();
 			$unknown = $client->tool('files_add_comment', ['path' => '/comment.txt', 'text' => 'Hi @missing-' . $this->uid]);
-			self::assertFalse($unknown->ok());
+			OAuthRefusal::tool($unknown);
 			$refused = $client->tool('files_add_comment', ['path' => '/../' . $this->other->getUID() . '/files/foreign.txt', 'text' => 'refused']);
 			$missing = $client->tool('files_add_comment', ['path' => '/missing.txt', 'text' => 'refused']);
-			self::assertFalse($refused->ok());
+			OAuthRefusal::rpc($refused, -32602);
 			// Traversal is invalid input, rejected before storage; it need not use the missing-resource envelope.
 			$rule = 'must stay inside your folder: no parent (..) segments or control characters';
 			self::assertTrue(($refused->body['error'] ?? null) === ['code' => -32602, 'message' => 'path: ' . $rule,
@@ -90,8 +91,7 @@ final class CommentOAuthHttpTest extends OAuthAccountTestCase {
 			foreach ([$this->other->getUID(), 'foreign.txt', 'Q3 foreign bytes'] as $private) {
 				self::assertFalse(str_contains($refused->raw, $private), 'Traversal refusal must not expose foreign metadata or bytes');
 			}
-			self::assertFalse($missing->ok());
-			self::assertTrue($missing->isError(), 'An absent path remains a tool-level refusal');
+			OAuthRefusal::tool($missing, 'An absent path remains a tool-level refusal');
 			self::assertSame($before, $this->snapshot());
 			self::assertSame('Q3 unchanged file', $file->getContent());
 			self::assertSame([], $comments->getForObject('files', (string)$foreign->getId()));

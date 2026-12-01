@@ -109,6 +109,7 @@ final class NextcloudApiUsage {
 		// Talk, held untyped by OCA\Mcp\Tools\Talk.
 		'OCA\\Talk\\Manager::getRoomForUserByToken' => ['token', 'userId'],
 		'OCA\\Talk\\Manager::getRoomsForUser' => ['userId'],
+		'OCA\\Talk\\Manager::getOne2OneRoom' => ['participant1', 'participant2'],
 		'OCA\\Talk\\Manager::getRoomByObject' => ['objectType', 'objectId'],
 		'OCA\\Talk\\Service\\ParticipantService::getParticipant' => ['room', 'userId', 'sessionId'],
 		'OCA\\Talk\\Service\\ParticipantService::ensureOneToOneRoomIsFilled' => ['room'],

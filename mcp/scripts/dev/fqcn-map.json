@@ -94,6 +94,7 @@
 		{"path":"lib/Access/Excluding/CollectionExclusionSnapshot.php","fqcn":"OCA\\Mcp\\Access\\Excluding\\CollectionExclusionSnapshot","target":"stays","owner":"Access","ticket":null},
 		{"path":"lib/Access/Excluding/Events/EventRuleEnforcement.php","fqcn":"OCA\\Mcp\\Access\\Excluding\\Events\\EventRuleEnforcement","target":"stays","owner":"Access","ticket":null},
 		{"path":"lib/Access/Excluding/Events/EventRuleSnapshot.php","fqcn":"OCA\\Mcp\\Access\\Excluding\\Events\\EventRuleSnapshot","target":"stays","owner":"Access","ticket":null},
+		{"path":"lib/Modules/Calendar/Locating/OccurrenceExclusionGuard.php","fqcn":"OCA\\Mcp\\Modules\\Calendar\\Locating\\OccurrenceExclusionGuard","target":"stays","owner":"Modules\\Calendar","ticket":null},
 		{"path":"lib/Access/Excluding/ItemProtectionReadProvider.php","fqcn":"OCA\\Mcp\\Access\\Excluding\\ItemProtectionReadProvider","target":"stays","owner":"Access","ticket":null},
 		{"path":"lib/Access/Excluding/Events/CalendarEventProtectionProvider.php","fqcn":"OCA\\Mcp\\Access\\Excluding\\Events\\CalendarEventProtectionProvider","target":"stays","owner":"Access","ticket":null},
 		{"path":"lib/Access/Excluding/Events/CalendarOccurrenceProtectionProvider.php","fqcn":"OCA\\Mcp\\Access\\Excluding\\Events\\CalendarOccurrenceProtectionProvider","target":"stays","owner":"Access","ticket":null},

@@ -1,0 +1,283 @@
+<?php
+/*
+ * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+declare(strict_types=1);
+
+namespace OCA\Mcp\Tests\Unit\Modules\Calendar;
+
+use Closure;
+use OCA\Mcp\Access\Grants\GrantPolicy;
+use OCA\Mcp\Access\Policy\PolicyUnavailable;
+use OCA\Mcp\L10n\Translator;
+use OCA\Mcp\Mcp\Tools\ArgumentGrants;
+use OCA\Mcp\Modules\Calendar\Approval\SharedGuard;
+use OCA\Mcp\Modules\Calendar\Composing\{AttendeeResolver, DateInput, EventBuilder, NominalSet, SplitIdentities};
+use OCA\Mcp\Modules\Calendar\Editing\{SeriesSplitChange, SeriesSplitDraft, SeriesSplitPolicy, SplitExclusionGate};
+use OCA\Mcp\Modules\Calendar\Failures\{CalendarArgumentException, CalendarException};
+use OCA\Mcp\Modules\Calendar\Locating\{Classification, ClosedSplitExclusionGate, EventRepository};
+use OCA\Mcp\Modules\Calendar\Presentation\{CalendarMessages, SeriesSplitMessages};
+use OCA\Mcp\Modules\Calendar\Scheduling\InvitationForecast;
+use OCA\Mcp\Modules\Calendar\Writing\RecurrenceCapacity;
+use OCA\Mcp\Tests\Unit\Tools\Calendar\CalendarTestCase;
+use OCA\Mcp\Tests\Unit\Tools\Calendar\ScopeStub;
+use OCP\AppFramework\Utility\ITimeFactory;
+use PHPUnit\Framework\Attributes\DataProvider;
+
+/** The split plan over the existing ACL, store, fake DAV and approval: two series, two forecasts, zero effects. */
+final class SeriesSplitDraftTest extends CalendarTestCase {
+	/** Grants of the split; each refusal test removes one. */
+	private array $splitGrants = ['edit', 'create', 'recurrence', 'series.split'];
+	/** Whether the grant policy is unreadable. */
+	private bool $policyUnreadable = false;
+	/** @var list<array{string, ?string}> Forecast requests: proposed and stored bytes. */
+	private array $forecasts = [];
+	/** @var list<array{string, ?string, list<string>, bool}> Native admission requests. */
+	private array $admissions = [];
+	/** @var array<string, ?bool> Native proof given to the exclusion gate, by typed identity. */
+	private array $proofs = [];
+	/** Whether the exclusion gate protects an occurrence. */
+	private bool $protected = false;
+	/** @var list<array{string, string, string}> Actor, owner and UID the gate was asked about. */
+	private array $gateCalls = [];
+	/** The draft under test. */
+	private SeriesSplitDraft $splits;
+
+	/** @return void The weekly fixture in alice's personal calendar and a production draft over explicit doubles. */
+	protected function setUp(): void {
+		parent::setUp();
+		Translator::reset();
+		$this->store->addObject(1, 'split.ics', SeriesSplitCalendars::weekly());
+		$grants = $this->createMock(GrantPolicy::class);
+		$grants->method('granted')->willReturnCallback(fn (string $uid, string $module, string $operation): bool => $this->policyUnreadable
+			? throw new PolicyUnavailable('unreadable') : $module === 'calendar' && in_array($operation, $this->splitGrants, true));
+		$people = new AttendeeResolver($this->users());
+		$time = $this->createMock(ITimeFactory::class);
+		$time->method('now')->willReturn(new \DateTimeImmutable(self::NOW));
+		$capacity = $this->createMock(RecurrenceCapacity::class);
+		$capacity->method('assertWritable')->willReturnCallback(function (string $actor, string $data, ?string $before, array $principals, bool $notify): void {
+			$this->admissions[] = [$data, $before, $principals, $notify];
+		});
+		$test = $this;
+		$forecast = new class($test) implements InvitationForecast {
+			/** @param SeriesSplitDraftTest $test Recorder. */
+			public function __construct(private SeriesSplitDraftTest $test) {}
+			/** {@inheritDoc} */
+			public function messages(string $actor, array $principals, string $after, ?string $before): array {
+				return $this->test->forecast($after, $before);
+			}
+		};
+		$gate = new class($test) implements SplitExclusionGate {
+			/** @param SeriesSplitDraftTest $test Recorder. */
+			public function __construct(private SeriesSplitDraftTest $test) {}
+			/** {@inheritDoc} */
+			public function assertSplitAllowed(string $actorId, string $ownerId, string $uid, Closure $wouldMigrate): void {
+				$this->test->gate($actorId, $ownerId, $uid, $wouldMigrate);
+			}
+		};
+		$this->splits = new SeriesSplitDraft(ScopeStub::access($this->store, $this->scope), new SharedGuard($this->users()),
+			new EventRepository($this->store, new Classification()), new SeriesSplitPolicy($grants, $people), $gate, SeriesPartitionTest::partition(),
+			new SeriesSplitChange(RecurrenceDoubles::seriesEdit($grants), new EventBuilder(), new DateInput(), $people),
+			new SplitIdentities(new NominalSet()), $capacity, $forecast, $time);
+	}
+
+	/** @param string $after Proposed bytes. @param string|null $before Stored bytes. @return list<array<string, mixed>> One recognizable message per side. */
+	public function forecast(string $after, ?string $before): array {
+		$this->forecasts[] = [$after, $before];
+		$uid = (string)SeriesSplitCalendars::master(SeriesSplitCalendars::read($after))->UID;
+		return [['uid' => $uid, 'method' => 'REQUEST', 'sender' => 'mailto:alice@example.invalid', 'recipient' => 'mailto:bob@example.invalid', 'instances' => ['series'], 'significantChange' => true]];
+	}
+
+	/** @param string $actor Actor. @param string $owner Owner. @param string $uid Original UID. @param Closure $wouldMigrate Native proof. @return void Records the proof and protects when asked. */
+	public function gate(string $actor, string $owner, string $uid, Closure $wouldMigrate): void {
+		$this->gateCalls[] = [$actor, $owner, $uid];
+		foreach ([['instant', '20260323T080000Z'], ['instant', '20260330T070000Z'], ['instant', '20260413T070000Z'], ['date', '20260413']] as [$type, $value]) {
+			$this->proofs[$type . ':' . $value] = $wouldMigrate($type, $value);
+		}
+		if ($this->protected) { throw CalendarException::notFound(); }
+	}
+
+	/** @param array<string, mixed> $changes Extra fields. @return array<string, mixed> Split request of the fixture at the cut. */
+	private function arguments(array $changes = []): array {
+		return $changes + ['calendar' => self::PERSONAL, 'uid' => 'split', 'splitFrom' => SeriesSplitCalendars::CUT];
+	}
+
+	/** @param array<string, mixed> $changes Extra fields. @return array<string, mixed> The plan the approval shows. */
+	private function plan(array $changes = []): array {
+		return $this->approval->preview('calendar_update_event', $this->splits, $this->arguments($changes), 'alice');
+	}
+
+	/** @return void Two series, both repetitions, the migrated counts and two forecasts, with nothing written or delivered. */
+	public function testPlanShowsTwoSeriesAndTwoForecastsWithoutEffects(): void {
+		$plan = $this->plan();
+		$split = $plan['split'];
+		self::assertSame(SeriesSplitCalendars::CUT, $split['from']);
+		self::assertSame('split', $split['oldSeries']['uid']);
+		self::assertSame('split.ics', $split['oldSeries']['uri']);
+		self::assertSame($plan['etag'], $split['oldSeries']['etag']);
+		self::assertSame('FREQ=WEEKLY;COUNT=6', $split['oldSeries']['repetitionBefore']);
+		self::assertStringContainsString('UNTIL=20260330T065959Z', $split['oldSeries']['repetitionAfter']);
+		self::assertStringNotContainsString('COUNT', $split['oldSeries']['repetitionAfter']);
+		self::assertMatchesRegularExpression('/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/', $split['newSeries']['uid']);
+		self::assertSame($split['newSeries']['uid'] . '.ics', $split['newSeries']['uri']);
+		self::assertFalse($split['newSeries']['uidReserved']);
+		self::assertSame('Weekly', $split['newSeries']['summary']);
+		self::assertStringContainsString('COUNT=4', $split['newSeries']['repetition']);
+		self::assertSame(['exceptions' => 1, 'additionalDates' => 0, 'exceptDates' => 1], $split['migrated']);
+		self::assertSame($split['newSeries']['uid'], $split['invitations']['newSeries'][0]['uid']);
+		self::assertSame('split', $split['invitations']['oldSeries'][0]['uid']);
+		self::assertFalse($split['invitations']['delivered']);
+		self::assertSame(SeriesSplitMessages::forecastNote(), $split['invitations']['note']);
+		self::assertSame(SeriesSplitMessages::twoWrites(), $split['writes']);
+		self::assertFalse($plan['scheduling']['participantsNotified']);
+		self::assertCount(2, $this->forecasts);
+		self::assertNull($this->forecasts[0][1], 'The new series is forecast against its absence');
+		self::assertStringContainsString('UID:' . $split['newSeries']['uid'], $this->forecasts[0][0]);
+		self::assertSame(self::stored(), $this->forecasts[1][1], 'The truncated old series is forecast against the stored one');
+		self::assertStringContainsString('UNTIL=20260330T065959Z', $this->forecasts[1][0]);
+		self::assertCount(2, $this->admissions);
+		self::assertNull($this->admissions[0][1]);
+		self::assertSame(self::stored(), $this->admissions[1][1]);
+		self::assertContains('principals/users/alice', $this->admissions[0][2]);
+		$this->assertNoWrites();
+		self::assertSame(SeriesSplitCalendars::weekly(), $this->store->objects[1]['split.ics']['data']);
+	}
+
+	/** @return void The confirmed call is prepared again and refused; it never reports success or writes. */
+	public function testConfirmedSplitIsRefusedWithoutEffect(): void {
+		try {
+			$this->approval->execute($this->splits, $this->arguments(['confirm' => true]), 'alice');
+			self::fail('RC-6a has no effect to confirm');
+		} catch (CalendarException $error) {
+			self::assertSame(SeriesSplitMessages::effectPending(), $error->getMessage());
+		}
+		$this->assertNoWrites();
+		self::assertCount(2, $this->forecasts, 'The confirmed call revalidates everything before refusing');
+	}
+
+	/** @return iterable<string, array{string}> Every cumulative grant of the split. */
+	public static function grants(): iterable {
+		foreach (['edit', 'create', 'recurrence', 'series.split'] as $operation) { yield $operation => [$operation]; }
+	}
+
+	/** @param string $operation Revoked grant. @return void Refused before reading the series, with no projection. */
+	#[DataProvider('grants')]
+	public function testEachGrantIsRequired(string $operation): void {
+		$this->splitGrants = array_values(array_diff($this->splitGrants, [$operation]));
+		try {
+			$this->plan();
+			self::fail('A missing grant must refuse the split');
+		} catch (CalendarException $error) {
+			self::assertSame(ArgumentGrants::message('splitFrom', 'calendar.' . $operation), $error->getMessage());
+		}
+		self::assertSame([[], [], []], [$this->gateCalls, $this->forecasts, $this->admissions]);
+	}
+
+	/** @return void An unreadable policy is never read as permission. */
+	public function testUnreadablePolicyFailsClosed(): void {
+		$this->policyUnreadable = true;
+		$this->expectException(PolicyUnavailable::class);
+		$this->plan();
+	}
+
+	/** @return iterable<string, array{array<string, mixed>}> Selectors of other branches. */
+	public static function exclusive(): iterable {
+		yield 'occurrence selector' => [['recurrenceId' => SeriesSplitCalendars::CUT]];
+		yield 'own answer' => [['participationStatus' => 'ACCEPTED']];
+	}
+
+	/** @param array<string, mixed> $other Conflicting selector. @return void splitFrom is exclusive with the RC-4 selectors. */
+	#[DataProvider('exclusive')]
+	public function testSplitIsExclusiveWithOccurrenceSelectors(array $other): void {
+		try {
+			$this->plan($other);
+			self::fail('Selectors of different branches cannot be combined');
+		} catch (CalendarArgumentException $error) {
+			self::assertSame(SeriesSplitMessages::exclusive(), $error->getMessage());
+		}
+		self::assertSame([], $this->gateCalls);
+	}
+
+	/** @return void Calendar ownership does not make a guest the organizer of somebody else's series. */
+	public function testGuestCannotSplitAnOrganizersSeries(): void {
+		$this->store->addObject(1, 'split.ics', str_replace('SUMMARY:Weekly', "ORGANIZER:mailto:bob@example.invalid\r\nATTENDEE;PARTSTAT=ACCEPTED:mailto:alice@example.invalid\r\nSUMMARY:Weekly", SeriesSplitCalendars::weekly()));
+		try {
+			$this->plan();
+			self::fail('Only the organizer splits an invited series');
+		} catch (CalendarException $error) {
+			self::assertSame(CalendarMessages::notOrganizer(), $error->getMessage());
+		}
+		self::assertSame([[], []], [$this->gateCalls, $this->forecasts]);
+	}
+
+	/** @return void The organizer of an invited series may split it. */
+	public function testOrganizerSplitsAnInvitedSeries(): void {
+		$this->store->addObject(1, 'split.ics', str_replace('SUMMARY:Weekly', "ORGANIZER:mailto:alice@example.invalid\r\nATTENDEE;PARTSTAT=ACCEPTED:mailto:bob@example.invalid\r\nSUMMARY:Weekly", SeriesSplitCalendars::weekly()));
+		$plan = $this->plan(['send_invitations' => true]);
+		self::assertSame(1, $plan['split']['migrated']['exceptions']);
+		self::assertTrue($this->admissions[0][3]);
+		self::assertStringContainsString('RSVP=TRUE', $this->forecasts[0][0], 'The new series invites its attendees again');
+	}
+
+	/** @return void The gate gets the original UID and a native proof by original identity only. */
+	public function testExclusionGateGetsNativeProofByOriginalIdentity(): void {
+		$this->plan();
+		self::assertSame([['alice', 'alice', 'split']], $this->gateCalls);
+		self::assertSame(['instant:20260323T080000Z' => false, 'instant:20260330T070000Z' => true, 'instant:20260413T070000Z' => true, 'date:20260413' => null], $this->proofs);
+	}
+
+	/** @return void A protected occurrence blocks before the new UID, counts or forecasts exist. */
+	public function testProtectedOccurrenceBlocksBeforeProjection(): void {
+		$this->protected = true;
+		try {
+			$this->plan();
+			self::fail('A protected occurrence must block the split');
+		} catch (CalendarException $error) {
+			self::assertSame(CalendarMessages::notFound(), $error->getMessage());
+		}
+		self::assertSame([[], []], [$this->forecasts, $this->admissions]);
+	}
+
+	/** @return void Until the EX stack is composed, the bound gate refuses every split without consulting the proof. */
+	public function testClosedGateRefusesEverySplit(): void {
+		$called = false;
+		$this->expectException(CalendarException::class);
+		$this->expectExceptionMessage(CalendarMessages::notFound());
+		try { (new ClosedSplitExclusionGate())->assertSplitAllowed('alice', 'alice', 'split', function () use (&$called): bool { $called = true; return false; }); }
+		finally { self::assertFalse($called); }
+	}
+
+	/** @return void Moving the new series loses one override and one exclusion: refused with that count, before any write. */
+	public function testChangedPatternIsRefusedWithTheAffectedCount(): void {
+		try {
+			$this->plan(['start' => '2026-03-30T08:00:00Z', 'end' => '2026-03-30T09:00:00Z']);
+			self::fail('Exceptions cannot be remapped');
+		} catch (CalendarException $error) {
+			self::assertSame(CalendarMessages::conflict(SeriesSplitMessages::affected(2)), $error->getMessage());
+		}
+		self::assertSame([[], []], [$this->forecasts, $this->admissions]);
+		$this->assertNoWrites();
+	}
+
+	/** @return void Field changes apply only to the new series. */
+	public function testChangesApplyOnlyToTheNewSeries(): void {
+		$prepared = $this->splits->prepare($this->arguments(['summary' => 'Renamed']), 'alice');
+		self::assertNotIsArray($prepared);
+		self::assertSame('Renamed', (string)SeriesSplitCalendars::master($prepared->split->series)->SUMMARY);
+		self::assertSame('Weekly', (string)SeriesSplitCalendars::master($prepared->after)->SUMMARY);
+		self::assertSame('split', (string)SeriesSplitCalendars::master($prepared->after)->UID);
+		self::assertSame(self::stored(), $prepared->before->vcalendar->serialize(), 'The before snapshot is the stored series, untouched');
+	}
+
+	/** @return string The fixture as the native parser serializes it, as the draft sends it to the native readers. */
+	private static function stored(): string {
+		return SeriesSplitCalendars::read(SeriesSplitCalendars::weekly())->serialize();
+	}
+
+	/** @return void A stale ETag is refused before any projection. */
+	public function testStaleEtagIsRefused(): void {
+		$this->expectException(CalendarException::class);
+		$this->plan(['etag' => '"stale"']);
+	}
+}

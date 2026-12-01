@@ -1,0 +1,73 @@
+<?php
+/*
+ * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+declare(strict_types=1);
+
+namespace OCA\Mcp\Tests\Unit\Modules\Calendar;
+
+use DateTimeImmutable;
+use OCA\Mcp\L10n\Translator;
+use OCA\Mcp\Modules\Calendar\Composing\{NominalSet, SplitIdentities};
+use OCA\Mcp\Modules\Calendar\Failures\{CalendarArgumentException, CalendarException};
+use OCA\Mcp\Modules\Calendar\Locating\OccurrenceId;
+use OCA\Mcp\Modules\Calendar\Presentation\SeriesSplitMessages;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+
+/** Cuts that would fabricate an empty series, cut outside the rule or move identities are refused before any write. */
+final class SeriesSplitRefusalTest extends TestCase {
+	/** @return void English source texts. */
+	protected function setUp(): void { Translator::reset(); }
+
+	/** @return iterable<string, array{string, string, string}> Stored object, original identity and the refusal it gets. */
+	public static function refusals(): iterable {
+		$weekly = SeriesSplitCalendars::weekly();
+		yield 'first occurrence' => [$weekly, '2026-03-16T08:00:00Z', SeriesSplitMessages::firstOccurrence()];
+		yield 'excluded first leaves no earlier occurrence' => [str_replace('EXDATE;TZID=Europe/Berlin:20260406T090000', 'EXDATE;TZID=Europe/Berlin:20260316T090000,20260406T090000', $weekly), '2026-03-23T08:00:00Z', SeriesSplitMessages::firstOccurrence()];
+		yield 'instant between occurrences' => [$weekly, '2026-03-31T07:00:00Z', SeriesSplitMessages::notOccurrence()];
+		yield 'excluded occurrence' => [$weekly, '2026-04-06T07:00:00Z', SeriesSplitMessages::notOccurrence()];
+		yield 'after the end of the series' => [$weekly, '2026-04-27T07:00:00Z', SeriesSplitMessages::notOccurrence()];
+		yield 'explicit date outside the rule phase' => [str_replace('SUMMARY:Weekly', "RDATE;TZID=Europe/Berlin:20260401T090000\r\nSUMMARY:Weekly", $weekly), '2026-04-01T07:00:00Z', SeriesSplitMessages::outOfPhase()];
+	}
+
+	/** @param string $ics Stored object. @param string $cut Original identity. @param string $message Exact guidance. @return void Nothing is projected for a refused cut. */
+	#[DataProvider('refusals')]
+	public function testRefusedCut(string $ics, string $cut, string $message): void {
+		$calendar = SeriesSplitCalendars::read($ics);
+		$id = OccurrenceId::parse($cut, SeriesSplitCalendars::master($calendar), $calendar, 'splitFrom');
+		$this->expectException(CalendarException::class);
+		$this->expectExceptionMessage($message);
+		SeriesPartitionTest::partition()->split($calendar, $id, 'fork-uid', new DateTimeImmutable('2026-03-10T12:00:00Z'));
+	}
+
+	/** @return void A selector of the wrong value type names splitFrom, not recurrenceId. */
+	public function testWrongValueTypeNamesTheSplitSelector(): void {
+		$calendar = SeriesSplitCalendars::read(SeriesSplitCalendars::weekly());
+		try {
+			OccurrenceId::parse('2026-03-30', SeriesSplitCalendars::master($calendar), $calendar, 'splitFrom');
+			self::fail('A DATE cannot identify a timed occurrence');
+		} catch (CalendarArgumentException $error) {
+			self::assertStringContainsString('splitFrom', $error->getMessage());
+			self::assertStringNotContainsString('recurrenceId', $error->getMessage());
+		}
+	}
+
+	/** @return iterable<string, array{string, int}> New-series proposals and how many migrated identities they lose. */
+	public static function proposals(): iterable {
+		$base = "UID:fork\nDTSTAMP:20260101T000000Z\nDTSTART:20260330T070000Z\nDTEND:20260330T080000Z\nSUMMARY:New\n";
+		$override = static fn (string $rid): string => "BEGIN:VEVENT\nUID:fork\nDTSTAMP:20260101T000000Z\nRECURRENCE-ID:$rid\nDTSTART:20260402T100000Z\nDTEND:20260402T110000Z\nEND:VEVENT";
+		yield 'unchanged pattern' => [SeriesSplitCalendars::calendar($base . "RRULE:FREQ=WEEKLY;COUNT=4\nEXDATE:20260406T070000Z", $override('20260413T070000Z')), 0];
+		yield 'moved time loses the override and the exclusion' => [SeriesSplitCalendars::calendar(strtr($base, ['T070000Z' => 'T080000Z', 'T080000Z' => 'T090000Z']) . "RRULE:FREQ=WEEKLY;COUNT=4\nEXDATE:20260406T070000Z", $override('20260413T070000Z')), 2];
+		yield 'new end before an override' => [SeriesSplitCalendars::calendar($base . "RRULE:FREQ=WEEKLY;COUNT=2\nEXDATE:20260406T070000Z", $override('20260413T070000Z')), 1];
+		yield 'duplicate original identity' => [SeriesSplitCalendars::calendar($base . 'RRULE:FREQ=WEEKLY;COUNT=4', $override('20260413T070000Z') . "\n" . $override('20260413T070000Z')), 1];
+		yield 'explicit date keeps its override' => [SeriesSplitCalendars::calendar($base . "RRULE:FREQ=WEEKLY;COUNT=2\nRDATE:20260415T070000Z", $override('20260415T070000Z')), 0];
+	}
+
+	/** @param string $ics Proposed new series. @param int $affected Exceptions that would lose their exact identity. @return void Counted without remapping or approximation. */
+	#[DataProvider('proposals')]
+	public function testAffectedIdentitiesAreCountedExactly(string $ics, int $affected): void {
+		self::assertSame($affected, (new SplitIdentities(new NominalSet()))->affected(SeriesSplitCalendars::read($ics), 'fork'));
+	}
+}

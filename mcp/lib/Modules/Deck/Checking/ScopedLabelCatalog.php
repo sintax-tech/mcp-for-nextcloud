@@ -63,6 +63,7 @@ final class ScopedLabelCatalog implements DeckLabelCatalog {
 
 	/** {@inheritDoc} */
 	public function assignCardLabel(string $userId, int $cardId, int $labelId): void {
+		$this->scope->requireCard($userId, $cardId, $this->scope->cards());
 		if ($this->scope->needsFiltering($userId)) {
 			$this->scope->require($userId, $this->parents->ofCard($userId, $cardId) ?? 0);
 			$this->scope->require($userId, $this->parents->ofLabel($userId, $labelId));

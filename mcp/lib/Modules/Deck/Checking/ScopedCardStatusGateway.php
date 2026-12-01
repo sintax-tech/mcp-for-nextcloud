@@ -43,6 +43,7 @@ final class ScopedCardStatusGateway implements CardStatusGatewayInterface {
 
 	/** The card's board must be inside the scope; a missing or unreadable card is refused the same way. */
 	private function card(string $userId, int $cardId): void {
+		$this->scope->requireCard($userId, $cardId, $this->scope->cards());
 		if ($this->scope->needsFiltering($userId)) {
 			$this->scope->require($userId, $this->parents->ofCard($userId, $cardId) ?? 0);
 		}

@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Modules\Deck\Checking;
 
 use OCA\Mcp\Access\Excluding\CollectionExclusionSnapshot;
+use OCA\Mcp\Access\Excluding\Cards\CardProtectionSnapshot;
 use OCA\Mcp\Access\ResourceScope\DeckObjectScope;
 use OCA\Mcp\Access\ResourceScope\Identity\DecimalIdentity;
 use OCA\Mcp\Modules\Deck\Integration\ParentBoards;
@@ -25,7 +26,11 @@ final class DeckObjectBoards implements DeckObjectScope {
 	public function __construct(private BoardScope $scope, private ParentBoards $parents) {}
 
 	/** {@inheritDoc} */
-	public function allows(string $userId, string $objectType, string $objectId, ?CollectionExclusionSnapshot $snapshot = null): bool {
+	public function allows(string $userId, string $objectType, string $objectId, ?CollectionExclusionSnapshot $snapshot = null, ?CardProtectionSnapshot $cards = null): bool {
+		$cards ??= $this->scope->cards();
+		$canonical = (new DecimalIdentity())->accepts($objectId);
+		if ($cards->hasRules($userId) && (!$canonical || !in_array($objectType, ['board', 'card'], true))) { return false; }
+		if ($objectType === 'card' && $canonical && $cards->excludes($userId, $objectId)) { return false; }
 		$admit = $this->scope->predicate($userId, $snapshot);
 		if ($admit === null) {
 			return true;

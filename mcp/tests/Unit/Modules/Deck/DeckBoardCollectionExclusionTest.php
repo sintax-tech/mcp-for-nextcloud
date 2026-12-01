@@ -23,7 +23,7 @@ final class DeckBoardCollectionExclusionTest extends TestCase {
 		$exclusions = $this->createMock(CollectionExclusions::class);
 		$exclusions->method('snapshot')->willReturn(['deck.board:7' => true]);
 		$exclusions->method('excludes')->willReturnCallback(static fn (CollectionIdentity $identity): bool => $identity->key() === 'deck.board:7');
-		$scope = new BoardScope($policy, exclusions: $exclusions);
+		$scope = new BoardScope($policy, exclusions: $exclusions, protections: new \OCA\Mcp\Tests\Unit\Modules\Deck\NoCardProtections($this));
 		self::assertTrue($scope->needsFiltering('alice'));
 		self::assertFalse($scope->restricted('alice'), 'A global deny does not turn unrelated board creation into a scope restriction');
 		$scope->assertMayCreateBoard('alice');
@@ -37,7 +37,7 @@ final class DeckBoardCollectionExclusionTest extends TestCase {
 	public function testAllowlistedBoardStillCannotBeRead(): void {
 		$policy = $this->createMock(GrantPolicy::class); $policy->method('scopeItems')->willReturn(['7']);
 		$exclusions = $this->createMock(CollectionExclusions::class); $exclusions->method('snapshot')->willReturn(['deck.board:7' => true]);
-		$scope = new BoardScope($policy, exclusions: $exclusions);
+		$scope = new BoardScope($policy, exclusions: $exclusions, protections: new \OCA\Mcp\Tests\Unit\Modules\Deck\NoCardProtections($this));
 		self::assertFalse($scope->allows('alice', 7));
 	}
 	/** @return void Status, labels, assigned IDs and inbox object resolution cannot skip a deny under unrestricted scope. */
@@ -45,7 +45,7 @@ final class DeckBoardCollectionExclusionTest extends TestCase {
 		$policy = $this->createMock(GrantPolicy::class); $policy->method('scopeItems')->willReturn(null);
 		$exclusions = $this->createMock(CollectionExclusions::class);
 		$exclusions->method('snapshot')->willReturn(['deck.board:7' => true, 'deck.board:8' => true]); $exclusions->method('excludes')->willReturn(true);
-		$scope = new BoardScope($policy, $exclusions);
+		$scope = new BoardScope($policy, $exclusions, protections: new \OCA\Mcp\Tests\Unit\Modules\Deck\NoCardProtections($this));
 		$parents = $this->createMock(\OCA\Mcp\Modules\Deck\Integration\ParentBoards::class);
 		$parents->method('ofCard')->willReturn(8); $parents->method('ofLabel')->willReturn(8);
 		$nativeStatus = $this->createMock(\OCA\Mcp\Modules\Deck\Integration\CardStatusGatewayInterface::class);
@@ -78,7 +78,7 @@ final class DeckBoardCollectionExclusionTest extends TestCase {
 			$config->expects(self::once())->method('getValueString')->willReturn(json_encode(['v' => 1, 'rules' => $rules === [] ? [] : [
 				['ruleId' => 'deny-7', 'kind' => 'deck.board', 'resourceId' => '7', 'createdAt' => 1],
 			]]));
-			$scope = new BoardScope($policy, new \OCA\Mcp\Access\Excluding\CollectionExclusionStore($config));
+			$scope = new BoardScope($policy, new \OCA\Mcp\Access\Excluding\CollectionExclusionStore($config), protections: new \OCA\Mcp\Tests\Unit\Modules\Deck\NoCardProtections($this));
 			$extractions = 0;
 			$actual = $scope->filter('alice', range(1, 40), static function (int $id) use (&$extractions): int { $extractions++; return $id; });
 			self::assertSame($rules === [] ? range(1, 40) : array_values(array_diff(range(1, 40), [7])), $actual);
@@ -92,7 +92,7 @@ final class DeckBoardCollectionExclusionTest extends TestCase {
 		$config = $this->createMock(\OCP\IAppConfig::class);
 		$config->expects(self::once())->method('clearCache')->with(false);
 		$config->expects(self::once())->method('getValueString')->willReturn('{"v":1,"rules":[]}');
-		$scope = new BoardScope($policy, new \OCA\Mcp\Access\Excluding\CollectionExclusionStore($config));
+		$scope = new BoardScope($policy, new \OCA\Mcp\Access\Excluding\CollectionExclusionStore($config), protections: new \OCA\Mcp\Tests\Unit\Modules\Deck\NoCardProtections($this));
 		$parents = $this->createMock(\OCA\Mcp\Modules\Deck\Integration\ParentBoards::class);
 		$parents->expects(self::never())->method('ofCard');
 		$cards = array_map(static fn (): \OCA\Deck\Db\Card => new \OCA\Deck\Db\Card(), range(1, 40));

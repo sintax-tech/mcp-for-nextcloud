@@ -7,6 +7,8 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Deck\Checking;
 
+use OCA\Mcp\Access\Excluding\Cards\CardProtectionSnapshot;
+
 use OCA\Mcp\Modules\Deck\Integration\AssignedCardLookup;
 use OCA\Mcp\Modules\Deck\Integration\ParentBoards;
 
@@ -24,13 +26,16 @@ final class ScopedAssignedCardLookup implements AssignedCardLookup {
 	public function __construct(private AssignedCardLookup $inner, private BoardScope $scope, private ParentBoards $parents) {}
 
 	/** {@inheritDoc} */
-	public function ids(string $userId, string $participantUid): array {
+	public function ids(string $userId, string $participantUid, ?CardProtectionSnapshot $protection = null): array {
+		$cards = $protection ?? $this->scope->cards();
 		$admit = $this->scope->predicate($userId);
-		$ids = $this->inner->ids($userId, $participantUid);
-		if ($admit === null) {
+		$ids = $this->inner->ids($userId, $participantUid, $cards);
+		if ($admit === null && !$cards->hasRules($userId)) {
 			return $ids;
 		}
-		return array_values(array_filter($ids, function (int $cardId) use ($userId, $admit): bool {
+		return array_values(array_filter($ids, function (int $cardId) use ($userId, $admit, $cards): bool {
+			if ($cardId < 1 || $cards->excludes($userId, (string)$cardId)) { return false; }
+			if ($admit === null) { return true; }
 			$boardId = $this->parents->ofCard($userId, $cardId);
 			return $boardId !== null && $admit($boardId);
 		}));

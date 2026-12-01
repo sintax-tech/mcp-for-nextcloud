@@ -24,7 +24,7 @@ final class BoardScopeTest extends TestCase {
 		$policy = $this->createMock(GrantPolicy::class);
 		$call = $policy->method('scopeItems')->with('alice', 'deck');
 		$items instanceof \Throwable ? $call->willThrowException($items) : $call->willReturn($items);
-		return new BoardScope($policy, exclusions: new \OCA\Mcp\Tests\Unit\Access\Excluding\NoCollectionExclusions());
+		return new BoardScope($policy, exclusions: new \OCA\Mcp\Tests\Unit\Access\Excluding\NoCollectionExclusions(), protections: new \OCA\Mcp\Tests\Unit\Modules\Deck\NoCardProtections($this));
 	}
 
 	public function testUnrestrictedAdmitsEveryBoard(): void {

@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Access\ResourceScope;
 
 use OCA\Mcp\Access\Excluding\CollectionExclusionSnapshot;
+use OCA\Mcp\Access\Excluding\Cards\CardProtectionSnapshot;
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
 
 /**
@@ -21,8 +22,9 @@ interface DeckObjectScope {
 	 * @param string $objectType native object type, 'board' or 'card'; any other type is never inside a restricted scope
 	 * @param string $objectId native object id as Deck stores it
 	 * @param CollectionExclusionSnapshot|null $snapshot Validated exclusion snapshot of this operation; null rereads for a standalone call.
+	 * @param CardProtectionSnapshot|null $cards Immutable batch facts; null reads the mandatory item port.
 	 * @return bool whether the object is inside the scope; always true when the caller is unrestricted
 	 * @throws PolicyUnavailable when the scope, or the object's board, cannot be read
 	 */
-	public function allows(string $userId, string $objectType, string $objectId, ?CollectionExclusionSnapshot $snapshot = null): bool;
+	public function allows(string $userId, string $objectType, string $objectId, ?CollectionExclusionSnapshot $snapshot = null, ?CardProtectionSnapshot $cards = null): bool;
 }

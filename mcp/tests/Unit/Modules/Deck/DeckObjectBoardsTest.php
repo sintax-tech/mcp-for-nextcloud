@@ -29,7 +29,7 @@ final class DeckObjectBoardsTest extends TestCase {
 		$items instanceof \Throwable ? $call->willThrowException($items) : $call->willReturn($items);
 		$parents = $this->createMock(ParentBoards::class);
 		$parents->method('ofCard')->willReturnCallback(function (string $u, int $id): ?int { $this->cards[] = $id; return $id === 99 ? null : intdiv($id, 10); });
-		return new DeckObjectBoards(new BoardScope($policy, exclusions: new \OCA\Mcp\Tests\Unit\Access\Excluding\NoCollectionExclusions()), $parents);
+		return new DeckObjectBoards(new BoardScope($policy, exclusions: new \OCA\Mcp\Tests\Unit\Access\Excluding\NoCollectionExclusions(), protections: new \OCA\Mcp\Tests\Unit\Modules\Deck\NoCardProtections($this)), $parents);
 	}
 
 	public function testUnrestrictedAdmitsEveryObjectWithoutANativeLookup(): void {
@@ -62,7 +62,7 @@ final class DeckObjectBoardsTest extends TestCase {
 		$config = $this->createMock(\OCP\IAppConfig::class);
 		$config->expects(self::once())->method('clearCache')->with(false);
 		$config->expects(self::once())->method('getValueString')->willReturn('{"v":1,"rules":[{"ruleId":"deny","kind":"deck.board","resourceId":"8","createdAt":1}]}');
-		$port = new DeckObjectBoards(new BoardScope($policy, new \OCA\Mcp\Access\Excluding\CollectionExclusionStore($config)), $this->createMock(ParentBoards::class));
+		$port = new DeckObjectBoards(new BoardScope($policy, new \OCA\Mcp\Access\Excluding\CollectionExclusionStore($config), protections: new \OCA\Mcp\Tests\Unit\Modules\Deck\NoCardProtections($this)), $this->createMock(ParentBoards::class));
 		self::assertTrue($port->allows('alice', 'board', '7'));
 	}
 

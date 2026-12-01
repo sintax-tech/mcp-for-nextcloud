@@ -320,7 +320,8 @@
 	const root = document.getElementById('mcp-my-marks')
 	if (!root) return
 	const MAX_WINDOW_DAYS = 90
-	const state = { revision: null, page: 1, receipt: null, referencesPage: 1, collectionPage: 0, collectionCursors: [null], candidatePage: 1, candidateCursors: [null], candidateGeneration: 0, collectionGeneration: 0 }
+	const state = { marksRevision: null, referencesRevision: null, marksGeneration: 0, referencesGeneration: 0, page: 1, receipt: null, referencesPage: 1, collectionPage: 0, collectionCursors: [null], candidatePage: 1, candidateCursors: [null], candidateGeneration: 0, collectionGeneration: 0, collectionPending: false, candidatePending: false }
+	const occurrenceRequests = new WeakMap()
 
 	function el(tag, props = {}, children = []) {
 		const node = document.createElement(tag)
@@ -405,38 +406,44 @@
 	)
 
 	/** The user's own marks, one page, with titles read again for the user only. */
-	async function loadMarks() {
+	async function loadMarks(page = state.page) {
+		const generation = ++state.marksGeneration
 		marksStatus.textContent = t('mcp', 'Loading…')
+		pager.replaceChildren()
 		try {
-			const data = await call('GET', '/api/my/marks', null, { page: state.page })
-			state.revision = data.revision
-			marksList.replaceChildren(...data.items.map(markRow))
+			const data = await call('GET', '/api/my/marks', null, { page })
+			if (generation !== state.marksGeneration) return
+			state.page = page
+			state.marksRevision = data.revision
+			marksList.replaceChildren(...data.items.map((mark) => markRow(mark, data.revision)))
 			marksStatus.textContent = data.items.length === 0 ? t('mcp', 'You have not hidden any item.') : ''
-			pager.replaceChildren(
-				...(state.page > 1 ? [button(t('mcp', 'Previous'), () => { state.page--; loadMarks() })] : []),
-				...(data.hasMore ? [button(t('mcp', 'Next'), () => { state.page++; loadMarks() })] : []),
-			)
+			pageButtons(pager,
+				page > 1 ? () => { if (generation === state.marksGeneration) loadMarks(page - 1) } : null,
+				data.hasMore ? () => { if (generation === state.marksGeneration) loadMarks(page + 1) } : null)
 			return data
 		} catch (error) {
-			state.revision = null
+			if (generation !== state.marksGeneration) return
+			state.marksRevision = null
 			marksList.replaceChildren()
 			pager.replaceChildren()
 			marksStatus.textContent = t('mcp', 'Your marks cannot be read right now. Try again later.')
 		}
 	}
-	/** Refresh both snapshots after every successful mutation; no stale closure owns a revision. */
+	/** Refresh both independent snapshots after mutations; each displayed action retains its own revision. */
 	async function refreshViews() {
-		state.revision = null
-		const marks = await loadMarks()
-		const references = await loadReferences()
-		if (!marks || !references || marks.revision !== references.revision) state.revision = null
-		else state.revision = marks.revision
+		await Promise.all([loadMarks(), loadReferences()])
+		if (state.candidatePending || candidates.children.length > 0) {
+			state.candidateGeneration++
+			state.candidatePending = false
+			await search(false)
+		}
 	}
 	function pageButtons(target, previous, next) {
 		target.replaceChildren(...(previous ? [button(t('mcp', 'Previous'), previous)] : []), ...(next ? [button(t('mcp', 'Next'), next)] : []))
 	}
 	function resetCandidates() {
 		state.candidateGeneration++
+		state.candidatePending = false
 		state.candidatePage = 1
 		state.candidateCursors = [null]
 		candidates.replaceChildren()
@@ -446,28 +453,26 @@
 	function kindLabel(value) {
 		return { card: t('mcp', 'Card'), event: t('mcp', 'Event'), occurrence: t('mcp', 'Occurrence') }[value] || value
 	}
-	function markRow(mark) {
+	function markRow(mark, revision) {
 		const name = mark.found ? mark.title : t('mcp', 'An item that no longer exists or that you can no longer open')
 		const context = mark.found && mark.context ? ' · ' + mark.context : ''
 		return el('li', {}, [
 			el('span', { textContent: kindLabel(mark.kind) + ': ' + name + context }),
-			button(t('mcp', 'Show to my MCP clients again'), () => write('DELETE', '/api/my/marks/' + encodeURIComponent(mark.id), { expectedRevision: state.revision })),
+			button(t('mcp', 'Show to my MCP clients again'), () => write('DELETE', '/api/my/marks/' + encodeURIComponent(mark.id), { expectedRevision: revision })),
 		])
 	}
 
 	/** One write of the user's own marks; a receipt offers Undo, a conflict reloads before anything else. */
 	async function write(method, url, body) {
-		if (state.revision === null) {
+		if (body.expectedRevision === null) {
 			marksStatus.textContent = t('mcp', 'Your marks cannot be read right now. Try again later.')
 			return
 		}
 		try {
 			const data = await call(method, url, body)
-			state.revision = data.revision
 			state.receipt = data.changed ? data.receiptId : null
 			undoArea.replaceChildren(...(state.receipt ? [button(t('mcp', 'Undo'), undo)] : []))
 			await refreshViews()
-			if (candidates.children.length > 0) await search(false)
 		} catch (error) {
 			if (error.status === 409) await refreshViews()
 			marksStatus.textContent = refusal(error)
@@ -479,8 +484,7 @@
 		undoArea.replaceChildren()
 		if (!receipt) return
 		try {
-			const data = await call('POST', '/api/my/marks/undo', { receiptId: receipt })
-			state.revision = data.revision
+			await call('POST', '/api/my/marks/undo', { receiptId: receipt })
 			await refreshViews()
 		} catch (error) {
 			marksStatus.textContent = refusal(error)
@@ -488,28 +492,38 @@
 	}
 
 	/** Boards or calendars the user reads natively, for the chosen kind. */
-	async function loadCollections(reset = true) {
+	async function loadCollections(reset = true, page = state.collectionPage) {
+		if (!reset && state.collectionPending) return
+		if (reset) { page = 0; state.collectionCursors = [null] }
+		const cursor = state.collectionCursors[page]
+		if (page > 0 && typeof cursor !== 'string') return
+		const chosenKind = kind.value
 		const generation = ++state.collectionGeneration
+		state.collectionPending = true
 		collectionsPager.replaceChildren()
-		if (reset) { state.collectionPage = 0; state.collectionCursors = [null] }
 		resetCandidates()
 		collection.replaceChildren()
-		candidates.replaceChildren()
-		dates.hidden = kind.value !== 'event'
+		dates.hidden = chosenKind !== 'event'
 		pickerStatus.textContent = t('mcp', 'Loading…')
 		try {
-			const data = await call('GET', '/api/my/marks/candidates/' + kind.value, null, state.collectionCursors[state.collectionPage] === null ? null : { cursor: state.collectionCursors[state.collectionPage] })
+			const data = await call('GET', '/api/my/marks/candidates/' + chosenKind, null, cursor === null ? null : { cursor })
 			if (generation !== state.collectionGeneration) return
-			state.collectionCursors[state.collectionPage + 1] = data.nextCursor
-			pageButtons(collectionsPager, state.collectionPage > 0 ? () => { state.collectionPage--; loadCollections(false) } : null, data.nextCursor ? () => { state.collectionPage++; loadCollections(false) } : null)
-			collection.replaceChildren(...data.items.map((item) => kind.value === 'card'
+			state.collectionPage = page
+			state.collectionCursors[page + 1] = data.nextCursor
+			state.collectionCursors.length = page + 2
+			pageButtons(collectionsPager,
+				page > 0 ? () => { if (generation === state.collectionGeneration && !state.collectionPending) loadCollections(false, page - 1) } : null,
+				data.nextCursor ? () => { if (generation === state.collectionGeneration && !state.collectionPending) loadCollections(false, page + 1) } : null)
+			collection.replaceChildren(...data.items.map((item) => chosenKind === 'card'
 				? el('option', { value: item.boardId, textContent: item.title })
 				: el('option', { value: item.calendarUri, textContent: item.name })))
 			pickerStatus.textContent = data.items.length === 0
-				? (kind.value === 'card' ? t('mcp', 'You have no board.') : t('mcp', 'You have no calendar.'))
-				: ''
+				? (chosenKind === 'card' ? t('mcp', 'You have no board.') : t('mcp', 'You have no calendar.')) : ''
 		} catch (error) {
+			if (generation !== state.collectionGeneration) return
 			pickerStatus.textContent = refusal(error)
+		} finally {
+			if (generation === state.collectionGeneration) state.collectionPending = false
 		}
 	}
 	function windowQuery() {
@@ -518,88 +532,113 @@
 		return { from: from.value, to: to.value }
 	}
 	/** The native candidates of the chosen board or calendar, each with its two booleans. */
-	async function search(reset = true) {
-		if (reset) resetCandidates()
+	async function search(reset = true, page = state.candidatePage) {
+		if (!reset && state.candidatePending) return
+		if (reset) { resetCandidates(); page = 1 }
 		const generation = ++state.candidateGeneration
-		if (!collection.value) return
+		const chosenKind = kind.value
+		const chosenCollection = collection.value
+		const revisions = { marks: state.marksRevision, references: state.referencesRevision }
+		const cursor = state.candidateCursors[page - 1]
+		if (!chosenCollection || (chosenKind === 'card' && page > 1 && typeof cursor !== 'string')) return
 		const text = query.value.trim()
 		if (text.length > 100) {
 			pickerStatus.textContent = t('mcp', 'Search for at most 100 characters.')
 			return
 		}
 		let params
-		if (kind.value === 'card') {
-			params = { boardId: collection.value, q: text, cursor: state.candidateCursors[state.candidatePage - 1] }
-		} else {
+		if (chosenKind === 'card') params = { boardId: chosenCollection, q: text, cursor }
+		else {
 			const range = windowQuery()
 			if (range === null) {
 				pickerStatus.textContent = t('mcp', 'Choose an end date after the start date, at most 90 days later.')
 				return
 			}
-			params = { calendarUri: collection.value, q: text, page: state.candidatePage, ...range }
+			params = { calendarUri: chosenCollection, q: text, page, ...range }
 		}
+		state.candidatePending = true
+		candidatesPager.replaceChildren()
 		pickerStatus.textContent = t('mcp', 'Loading…')
 		try {
-			const data = await call('GET', '/api/my/marks/candidates/' + kind.value, null, params)
+			const data = await call('GET', '/api/my/marks/candidates/' + chosenKind, null, params)
 			if (generation !== state.candidateGeneration) return
-			candidates.replaceChildren(...data.items.map((item) => kind.value === 'card' ? cardRow(item) : eventRow(item, params)))
-			state.candidateCursors[state.candidatePage] = data.nextCursor
-			const more = kind.value === 'card' ? Boolean(data.nextCursor) : data.hasMore
-			pageButtons(candidatesPager, state.candidatePage > 1 ? () => { state.candidatePage--; search(false) } : null, more ? () => { state.candidatePage++; search(false) } : null)
+			state.candidatePage = page
+			candidates.replaceChildren(...data.items.map((item) => chosenKind === 'card' ? cardRow(item, revisions.marks) : eventRow(item, params, revisions)))
+			state.candidateCursors[page] = data.nextCursor
+			state.candidateCursors.length = page + 1
+			const more = chosenKind === 'card' ? Boolean(data.nextCursor) : data.hasMore
+			pageButtons(candidatesPager,
+				page > 1 ? () => { if (generation === state.candidateGeneration && !state.candidatePending) search(false, page - 1) } : null,
+				more ? () => { if (generation === state.candidateGeneration && !state.candidatePending) search(false, page + 1) } : null)
 			pickerStatus.textContent = data.items.length === 0 ? t('mcp', 'Nothing found.') : ''
 		} catch (error) {
+			if (generation !== state.candidateGeneration) return
 			candidates.replaceChildren()
 			pickerStatus.textContent = refusal(error)
+		} finally {
+			if (generation === state.candidateGeneration) state.candidatePending = false
 		}
 	}
 	/** Protected by the administrator: no button, the user cannot lift it. Already hidden: no button either. */
-	function action(item, mark) {
+	function action(item, mark, revision) {
 		if (item.protectedByAdministrator) return el('span', { className: 'mcp-badge', textContent: t('mcp', 'Protected by the administrator') })
 		if (item.markedByYou) return el('span', { className: 'mcp-badge', textContent: t('mcp', 'Hidden by you') })
+		if (revision === null) return el('span', { textContent: t('mcp', 'Your marks cannot be read right now. Try again later.') })
 		return button(t('mcp', 'Hide from my MCP clients'), mark, true)
 	}
-	function cardRow(item) {
+	function cardRow(item, revision) {
 		return el('li', {}, [
 			el('span', { textContent: item.title + (item.stackTitle ? ' · ' + item.stackTitle : '') }),
-			action(item, () => write('POST', '/api/my/marks', { expectedRevision: state.revision, kind: 'card', cardId: item.cardId })),
+			action(item, () => write('POST', '/api/my/marks', { expectedRevision: revision, kind: 'card', cardId: item.cardId }), revision),
 		])
 	}
-	function eventRow(item, params) {
+	function eventRow(item, params, revisions) {
 		const selection = { calendarUri: params.calendarUri, objectUri: item.objectUri, uid: item.uid, from: params.from, to: params.to, page: params.page }
 		const occurrences = el('ul', { className: 'mcp-my-marks-occurrences' })
 		const children = [
 			el('span', { textContent: item.title + ' · ' + item.start }),
-			action(item, () => write('POST', '/api/my/marks', { expectedRevision: state.revision, kind: 'event', ...selection })),
+			action(item, () => write('POST', '/api/my/marks', { expectedRevision: revisions.marks, kind: 'event', ...selection }), revisions.marks),
 		]
-		if (item.recurring) children.push(button(t('mcp', 'Show occurrences'), () => loadOccurrences(selection, occurrences)), occurrences)
+		if (item.recurring) children.push(button(t('mcp', 'Show occurrences'), () => loadOccurrences(selection, occurrences, 1, revisions)), occurrences)
 		return el('li', {}, children)
 	}
 	/** The occurrences of one series, from its exact native selection. */
-	async function loadOccurrences(source, target, page = 1) {
+	async function loadOccurrences(source, target, page, revisions) {
+		if (occurrenceRequests.get(target)?.pending) return
+		const request = { pending: true }
+		occurrenceRequests.set(target, request)
 		const selection = { ...source, page }
 		target.replaceChildren(el('li', { textContent: t('mcp', 'Loading…') }))
 		try {
 			const data = await call('GET', '/api/my/marks/candidates/occurrence', null, selection)
+			if (occurrenceRequests.get(target) !== request) return
 			target.replaceChildren(...data.items.map((item) => el('li', {}, [
 				el('span', { textContent: item.title + ' · ' + item.start }),
-				action(item, () => write('POST', '/api/my/marks', { expectedRevision: state.revision, kind: 'occurrence', ...selection, rid: item.rid })),
-				button(t('mcp', 'Generate a protection reference for the administrator'), () => issue({ ...selection, rid: item.rid })),
+				action(item, () => write('POST', '/api/my/marks', { expectedRevision: revisions.marks, kind: 'occurrence', ...selection, rid: item.rid }), revisions.marks),
+				...(revisions.references === null ? [] : [button(t('mcp', 'Generate a protection reference for the administrator'), () => issue({ ...selection, rid: item.rid }, revisions.references))]),
 			])))
 			if (data.items.length === 0) target.replaceChildren(el('li', { textContent: t('mcp', 'Nothing found.') }))
 			const navigation = el('li', { className: 'mcp-my-marks-occurrence-pager' })
-			pageButtons(navigation, page > 1 ? () => loadOccurrences(source, target, page - 1) : null, data.hasMore ? () => loadOccurrences(source, target, page + 1) : null)
+			pageButtons(navigation,
+				page > 1 ? () => { if (occurrenceRequests.get(target) === request && !request.pending) loadOccurrences(source, target, page - 1, revisions) } : null,
+				data.hasMore ? () => { if (occurrenceRequests.get(target) === request && !request.pending) loadOccurrences(source, target, page + 1, revisions) } : null)
 			target.append(navigation)
 		} catch (error) {
+			if (occurrenceRequests.get(target) !== request) return
 			target.replaceChildren(el('li', { textContent: refusal(error) }))
+		} finally {
+			if (occurrenceRequests.get(target) === request) request.pending = false
 		}
 	}
 
 	/** One reference, only on the user's explicit click, for the occurrence just selected natively. */
-	async function issue(selection) {
-		if (state.revision === null) return
+	async function issue(selection, revision) {
+		if (revision === null) {
+			issued.textContent = t('mcp', 'Your protection references cannot be read right now. Try again later.')
+			return
+		}
 		try {
-			const data = await call('POST', '/api/my/marks/references', { expectedRevision: state.revision, ...selection })
-			state.revision = data.revision
+			const data = await call('POST', '/api/my/marks/references', { expectedRevision: revision, ...selection })
 			issued.replaceChildren(
 				el('span', { textContent: t('mcp', 'Give this reference to your administrator:') + ' ' }),
 				el('code', { textContent: data.reference }),
@@ -611,31 +650,36 @@
 			issued.textContent = refusal(error)
 		}
 	}
-	async function loadReferences() {
+	async function loadReferences(page = state.referencesPage) {
+		const generation = ++state.referencesGeneration
 		referencesStatus.textContent = t('mcp', 'Loading…')
+		referencesPager.replaceChildren()
 		try {
-			const data = await call('GET', '/api/my/marks/references', null, { page: state.referencesPage })
+			const data = await call('GET', '/api/my/marks/references', null, { page })
+			if (generation !== state.referencesGeneration) return
+			state.referencesPage = page
+			state.referencesRevision = data.revision
 			referencesList.replaceChildren(...data.items.map((item) => el('li', {}, [
 				el('code', { textContent: item.reference }),
 				el('span', { textContent: ' ' + t('mcp', 'Valid until {date}.', { date: when(item.expiresAt) }) }),
-				button(t('mcp', 'Revoke'), () => revoke(item.reference)),
+				button(t('mcp', 'Revoke'), () => revoke(item.reference, data.revision)),
 			])))
 			referencesStatus.textContent = data.items.length === 0 ? t('mcp', 'You have no reference waiting for the administrator.') : ''
-			state.revision = data.revision
-			pageButtons(referencesPager, state.referencesPage > 1 ? () => { state.referencesPage--; loadReferences() } : null, data.hasMore ? () => { state.referencesPage++; loadReferences() } : null)
+			pageButtons(referencesPager,
+				page > 1 ? () => { if (generation === state.referencesGeneration) loadReferences(page - 1) } : null,
+				data.hasMore ? () => { if (generation === state.referencesGeneration) loadReferences(page + 1) } : null)
 			return data
 		} catch (error) {
-			state.revision = null
+			if (generation !== state.referencesGeneration) return
+			state.referencesRevision = null
 			referencesList.replaceChildren()
 			referencesPager.replaceChildren()
 			referencesStatus.textContent = t('mcp', 'Your protection references cannot be read right now. Try again later.')
 		}
 	}
-	async function revoke(reference) {
-		if (state.revision === null) return
+	async function revoke(reference, revision) {
 		try {
-			const data = await call('DELETE', '/api/my/marks/references/' + encodeURIComponent(reference), { expectedRevision: state.revision })
-			state.revision = data.revision
+			await call('DELETE', '/api/my/marks/references/' + encodeURIComponent(reference), { expectedRevision: revision })
 			await refreshViews()
 		} catch (error) {
 			await refreshViews()

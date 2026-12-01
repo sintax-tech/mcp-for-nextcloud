@@ -14,6 +14,7 @@ use OCA\Mcp\Access\Excluding\Events\EventExclusionIdentity;
 use OCA\Mcp\Access\Excluding\ItemProtectionDirectory;
 use OCA\Mcp\Access\Policy\PolicyConflict;
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
+use OCA\Mcp\Access\Policy\ScopeInactive;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\JSONResponse;
@@ -95,6 +96,9 @@ class ItemProtectionController extends Controller {
 			$call = $prepare();
 		} catch (InvalidArgumentException) {
 			return new JSONResponse(['error' => 'Invalid'], Http::STATUS_BAD_REQUEST);
+		} catch (PolicyUnavailable|ScopeInactive $e) {
+			$this->refused($route, $e);
+			return new JSONResponse(['error' => 'Unavailable'], Http::STATUS_SERVICE_UNAVAILABLE);
 		}
 		try {
 			return new JSONResponse($call());
@@ -104,7 +108,7 @@ class ItemProtectionController extends Controller {
 		} catch (PolicyConflict $e) {
 			$this->refused($route, $e);
 			return new JSONResponse(['error' => 'Conflict'], Http::STATUS_CONFLICT);
-		} catch (PolicyUnavailable $e) {
+		} catch (PolicyUnavailable|ScopeInactive $e) {
 			$this->refused($route, $e);
 			return new JSONResponse(['error' => 'Unavailable'], Http::STATUS_SERVICE_UNAVAILABLE);
 		}

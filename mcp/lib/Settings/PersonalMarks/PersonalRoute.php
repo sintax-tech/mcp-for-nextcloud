@@ -11,6 +11,7 @@ use Closure;
 use InvalidArgumentException;
 use OCA\Mcp\Access\Policy\PolicyConflict;
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
+use OCA\Mcp\Access\Policy\ScopeInactive;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\IUserSession;
@@ -18,7 +19,7 @@ use OCP\IUserSession;
 /**
  * Runs one personal UI-SC route for the enabled session owner and maps every refusal the same way for all of them:
  * no enabled session 401, another uid 403, a malformed request 400 (before any port), a foreign or missing item, mark,
- * receipt or reference 404, a stale revision 409 and an unreadable policy 503, never an empty or permissive answer.
+ * receipt or reference 404, a stale revision 409 and an unreadable policy or a closed activation barrier the same generic 503, never an empty or permissive answer.
  */
 final class PersonalRoute {
 	/** @param IUserSession $userSession the signed-in user */
@@ -44,7 +45,7 @@ final class PersonalRoute {
 			$prepared = $work($actor);
 		} catch (InvalidArgumentException) {
 			return new JSONResponse(['error' => 'Invalid'], Http::STATUS_BAD_REQUEST);
-		} catch (PolicyUnavailable) {
+		} catch (PolicyUnavailable|ScopeInactive) {
 			return new JSONResponse(['error' => 'Unavailable'], Http::STATUS_SERVICE_UNAVAILABLE);
 		}
 		if (!$prepared instanceof Closure) {
@@ -56,7 +57,7 @@ final class PersonalRoute {
 			return new JSONResponse(['error' => 'NotFound'], Http::STATUS_NOT_FOUND);
 		} catch (PolicyConflict) {
 			return new JSONResponse(['error' => 'Conflict'], Http::STATUS_CONFLICT);
-		} catch (PolicyUnavailable) {
+		} catch (PolicyUnavailable|ScopeInactive) {
 			return new JSONResponse(['error' => 'Unavailable'], Http::STATUS_SERVICE_UNAVAILABLE);
 		}
 	}

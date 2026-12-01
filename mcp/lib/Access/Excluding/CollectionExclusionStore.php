@@ -36,26 +36,26 @@ final class CollectionExclusionStore implements CollectionExclusions {
 		} catch (Throwable) {
 			throw new PolicyUnavailable('Collection exclusion policy unavailable');
 		}
-		return isset($this->identities($raw)[$identity->key()]);
+		return isset(self::identities($raw)[$identity->key()]);
 	}
 
 	/**
-	 * @param string $raw Complete versioned configuration; absent key is supplied as the empty document.
+	 * @param string $raw Complete snapshot shared by runtime admission and receipt validation; absent key is supplied as the empty document.
 	 * @return array<string, true> Typed identity set, only after validating the entire document.
 	 * @throws PolicyUnavailable When malformed, including duplicate IDs or unexpected metadata.
 	 */
-	private function identities(string $raw): array {
+	public static function identities(string $raw): array {
 		try {
 			// Preserve object/list distinctions: an empty JSON object is not an empty rule list.
 			$document = json_decode($raw, false, 512, JSON_THROW_ON_ERROR);
-			if (!$document instanceof stdClass || !$this->hasFields($document, ['v', 'rules'])
+			if (!$document instanceof stdClass || !self::hasFields($document, ['v', 'rules'])
 				|| $document->v !== 1 || !is_array($document->rules)) {
 				throw new InvalidArgumentException();
 			}
 			$identities = [];
 			$ruleIds = [];
 			foreach ($document->rules as $rule) {
-				if (!$rule instanceof stdClass || !$this->hasFields($rule, ['ruleId', 'kind', 'resourceId', 'createdAt'])
+				if (!$rule instanceof stdClass || !self::hasFields($rule, ['ruleId', 'kind', 'resourceId', 'createdAt'])
 					|| !is_string($rule->ruleId) || $rule->ruleId === '' || preg_match('/[\x00-\x20\x7f]/', $rule->ruleId)
 					|| !is_string($rule->kind) || !is_string($rule->resourceId)
 					|| !is_int($rule->createdAt) || $rule->createdAt < 0) {
@@ -79,7 +79,7 @@ final class CollectionExclusionStore implements CollectionExclusions {
 	 * @param list<string> $fields Exact versioned field names, excluding any native content.
 	 * @return bool Whether there are neither missing nor unknown fields.
 	 */
-	private function hasFields(stdClass $object, array $fields): bool {
+	private static function hasFields(stdClass $object, array $fields): bool {
 		$actual = array_keys(get_object_vars($object));
 		sort($actual);
 		sort($fields);

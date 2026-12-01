@@ -12,6 +12,7 @@ use OCA\Mcp\Access\Excluding\Personal\PersonalCardQuery;
 use OCA\Mcp\Access\Excluding\Personal\PersonalEventCandidates;
 use OCA\Mcp\Access\Excluding\Personal\PersonalMarks;
 use OCA\Mcp\Access\Excluding\Personal\PersonalMarkTarget;
+use OCA\Mcp\Access\Excluding\Personal\PersonalOccurrenceCandidates;
 use OCA\Mcp\Access\Policy\PolicyConflict;
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use OCA\Mcp\Controller\MyMarksController;
@@ -32,6 +33,7 @@ final class MyMarksRoutesTest extends TestCase {
 	private PersonalMarks&MockObject $marks;
 	private PersonalCardCandidates&MockObject $cards;
 	private PersonalEventCandidates&MockObject $events;
+	private PersonalOccurrenceCandidates&MockObject $occurrences;
 	/** @var array<string, mixed> request parameters */
 	private array $params = [];
 
@@ -39,6 +41,7 @@ final class MyMarksRoutesTest extends TestCase {
 		$this->marks = $this->createMock(PersonalMarks::class);
 		$this->cards = $this->createMock(PersonalCardCandidates::class);
 		$this->events = $this->createMock(PersonalEventCandidates::class);
+		$this->occurrences = $this->createMock(PersonalOccurrenceCandidates::class);
 		$request = $this->createMock(IRequest::class);
 		$request->method('getParam')->willReturnCallback(fn (string $key, $default = null) => $this->params[$key] ?? $default);
 		$userSession = $this->createMock(IUserSession::class);
@@ -49,7 +52,7 @@ final class MyMarksRoutesTest extends TestCase {
 			$user->method('isEnabled')->willReturn($enabled);
 		}
 		$userSession->method('getUser')->willReturn($user);
-		return new MyMarksController('mcp', $request, $this->marks, $this->cards, $this->events, $userSession);
+		return new MyMarksController('mcp', $request, $this->marks, $this->cards, $this->events, $this->occurrences, $userSession);
 	}
 
 	/** @return array<string, mixed> */
@@ -98,8 +101,9 @@ final class MyMarksRoutesTest extends TestCase {
 		$controller = $this->controller();
 		$this->marks->method('list')->willReturn(['revision' => '9', 'page' => 1, 'pageSize' => 50, 'hasMore' => false, 'items' => [
 			['id' => 'm1', 'kind' => 'event', 'createdAt' => 1796120000, 'uid' => 'retro@cloud.example', 'pointer' => $pointer],
-			['id' => 'm2', 'kind' => 'occurrence', 'createdAt' => 1796110000, 'uid' => 'old@cloud.example', 'rid' => 'date:20261215'],
+			['id' => 'm2', 'kind' => 'event', 'createdAt' => 1796110000, 'uid' => 'old@cloud.example'],
 		]]);
+		$this->occurrences->expects($this->never())->method('describe');
 		$this->events->expects($this->once())->method('describe')->with('alice', ['m1' => ['uid' => 'retro@cloud.example', 'pointer' => $pointer], 'm2' => ['uid' => 'old@cloud.example', 'pointer' => null]])
 			->willReturn(['m1' => ['available' => true, 'title' => 'Retro', 'calendarName' => 'Team'], 'm2' => ['available' => false]]);
 		$body = self::body($controller->index());
@@ -112,6 +116,50 @@ final class MyMarksRoutesTest extends TestCase {
 		]]);
 		$this->events->method('describe')->willReturn([]);
 		$this->assertSame(503, $controller->index()->getStatus(), 'a missing key is unavailability, never not found');
+	}
+
+	/** Runs once EX-2c is integrated: an occurrence mark is described by its pointer and original RID, by its own port. */
+	public function testOccurrenceMarksAreDescribedByTheOccurrencePort(): void {
+		$pointer = new \OCA\Mcp\Access\Excluding\Events\PersonalEventPointer('team', 'retro.ics');
+		$controller = $this->controller();
+		$this->marks->method('list')->willReturn(['revision' => '9', 'page' => 1, 'pageSize' => 50, 'hasMore' => false, 'items' => [
+			['id' => 'm1', 'kind' => 'occurrence', 'createdAt' => 1796120000, 'uid' => 'retro@cloud.example', 'rid' => 'date:20261215', 'pointer' => $pointer],
+		]]);
+		$this->events->expects($this->never())->method('describe');
+		$this->occurrences->expects($this->once())->method('describe')->with('alice', $this->callback(static fn (array $m): bool => array_keys($m) === ['m1']
+			&& $m['m1']['uid'] === 'retro@cloud.example' && $m['m1']['rid']->key() === 'date:20261215' && $m['m1']['pointer'] === $pointer))
+			->willReturn(['m1' => ['available' => true, 'title' => 'Retro', 'calendarName' => 'Team']]);
+		$body = self::body($controller->index());
+		$this->assertSame([true, 'Retro', 'Team'], [$body['items'][0]['found'], $body['items'][0]['title'], $body['items'][0]['context']]);
+		$this->assertArrayNotHasKey('rid', $body['items'][0], 'the recurrence id stays on the server');
+
+		$controller = $this->controller();
+		$this->marks->method('list')->willReturn(['revision' => '9', 'page' => 1, 'pageSize' => 50, 'hasMore' => false, 'items' => [
+			['id' => 'm1', 'kind' => 'occurrence', 'createdAt' => 1796120000, 'uid' => 'retro@cloud.example', 'rid' => 'garbage'],
+		]]);
+		$this->assertSame(503, $controller->index()->getStatus(), 'a stored RID that cannot be read is unavailability');
+	}
+
+	/** Runs once EX-2c is integrated: occurrences of one series are paged natively and checked with their exact selection. */
+	public function testOccurrenceCandidatesComeFromTheSeriesSelectionWithBooleanStatus(): void {
+		$controller = $this->controller();
+		$this->params = ['calendarUri' => 'team', 'objectUri' => 'retro.ics', 'uid' => 'retro@cloud.example', 'from' => '2026-12-01', 'to' => '2027-02-28'];
+		$this->occurrences->expects($this->once())->method('page')->with('alice', $this->callback(static fn ($s): bool => [$s->calendarUri, $s->objectUri, $s->uid] === ['team', 'retro.ics', 'retro@cloud.example']))
+			->willReturnCallback(static fn (string $a, $series): array => ['page' => 1, 'pageSize' => 50, 'hasMore' => true, 'items' => [
+				['selection' => new \OCA\Mcp\Access\Excluding\Events\PersonalOccurrenceSelection($series, \OCA\Mcp\Access\Excluding\Events\OccurrenceRecurrenceId::date('20261215')),
+					'title' => 'Retro', 'start' => '2026-12-15', 'end' => '2026-12-16', 'allDay' => true],
+			]]);
+		$this->marks->expects($this->once())->method('status')->with('alice', $this->callback(static fn (array $t): bool => count($t) === 1
+			&& $t[0]->kind === PersonalMarkTarget::OCCURRENCE && $t[0]->selection instanceof \OCA\Mcp\Access\Excluding\Events\PersonalOccurrenceSelection))
+			->willReturnCallback(static fn (string $a, array $t): array => [$t[0]->key() => ['markedByYou' => true, 'protectedByAdministrator' => false]]);
+		$body = self::body($controller->candidates('occurrence'));
+		$this->assertTrue($body['hasMore']);
+		$this->assertSame([['rid' => 'date:20261215', 'title' => 'Retro', 'start' => '2026-12-15', 'end' => '2026-12-16', 'allDay' => true, 'markedByYou' => true, 'protectedByAdministrator' => false]], $body['items']);
+
+		$controller = $this->controller();
+		$this->params = ['calendarUri' => 'team', 'uid' => 'retro@cloud.example', 'from' => '2026-12-01', 'to' => '2027-02-28'];
+		$this->occurrences->expects($this->never())->method('page');
+		$this->assertSame(400, $controller->candidates('occurrence')->getStatus(), 'a series without its exact object is refused before Calendar');
 	}
 
 	public function testAPageOutOfBoundsIsRefusedBeforeAnyPort(): void {

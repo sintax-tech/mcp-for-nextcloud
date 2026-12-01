@@ -19,6 +19,11 @@ final class FileWriteGuardCoverageTest extends TestCase {
 	 */
 	private function classified(): array {
 		return [
+			'Modules/Calendar/Editing/OccurrenceEdit.php#apply:touch:1' => 'guarded: OCA\\Mcp\\Tests\\Unit\\Modules\\Calendar\\EditOccurrenceTest::testComponentEditorPreservesTheOtherStoredComponents',
+			'Modules/Calendar/Deletion/OccurrenceCancellation.php#apply:touch:1' => 'guarded: OCA\\Mcp\\Tests\\Unit\\Modules\\Calendar\\OccurrenceCancellationTest::testInvitedInstanceKeepsAttendeesAndExcludesItsOriginalMasterDate',
+			'Modules/Calendar/Deletion/OccurrenceCancellation.php#exclude:touch:1' => 'guarded: OCA\\Mcp\\Tests\\Unit\\Modules\\Calendar\\OccurrenceCancellationTest::testUninvitedOccurrenceUsesTypedExdate',
+			'Modules/Files/Reading/FilesAttachmentSource.php#contents:fopen:1' => 'read: protected Files stream after attachment metadata admission; MailDraftFileCopiesTest proves byte verification before any native draft',
+			'Modules/Mail/Integration/MailAttachedDraftStore.php#create:literal-copy:1' => 'label: attachment preparation stage identifier, not a copy API',
 			'Access/Grants/GrantCatalog.php#<global>:literal-move:1' => 'label: files operation catalog entry',
 			'Access/Grants/GrantCatalog.php#<global>:literal-move:2' => 'label: notes operation catalog entry',
 			'Access/Grants/GrantCatalog.php#<global>:literal-move:3' => 'label: deck operation catalog entry',
@@ -124,8 +129,8 @@ final class FileWriteGuardCoverageTest extends TestCase {
 	public function testLiteralLabelsKeepTheOriginalCallInventory(): void {
 		$calls = FileWriteSinkInventory::calls(FileWriteSinkInventory::sources(__DIR__ . '/../../../lib'));
 		$literals = array_values(array_filter($calls, static fn (string $call): bool => str_contains($call, ':literal-')));
-		self::assertCount(29, $literals);
-		self::assertCount(55, array_diff($calls, $literals));
+		self::assertCount(30, $literals);
+		self::assertCount(59, array_diff($calls, $literals));
 		foreach ($calls as $call) {
 			self::assertDoesNotMatchRegularExpression('/:(?:literal-)?(?:writestream|fputs):/', $call);
 		}

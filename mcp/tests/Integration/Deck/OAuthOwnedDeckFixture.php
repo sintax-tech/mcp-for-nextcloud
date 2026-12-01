@@ -52,6 +52,16 @@ final class OAuthOwnedDeckFixture {
 				'fileId' => (int)$file->getId(), 'fileName' => $file->getName(), 'keepLabelId' => $keepLabel->getId()];
 		}
 		$owned = self::rows('deck_boards', 'owner', [$uid], IQueryBuilder::PARAM_STR_ARRAY);
+		if ($action === 'oauth-owned-scope-seed') {
+			if (!in_array((int)$in['boardId'], array_map('intval', array_column($owned, 'id')), true)) { throw new \RuntimeException('Scope fixture requires its own board'); }
+			$stack = Server::get(StackService::class)->create('Q3 hidden destination', (int)$in['boardId'], 0);
+			$cards = Server::get(CardService::class);
+			$card = $cards->create('Q3 hidden source', $stack->getId(), 'plain', 0, $uid);
+			$peer = $cards->create('Q3 hidden peer', $stack->getId(), 'plain', 1, $uid);
+			$cards->assignDependentCard($card->getId(), $peer->getId());
+			$label = Server::get(\OCA\Deck\Service\LabelService::class)->create('Q3 hidden label', 'abcdef', (int)$in['boardId']);
+			return ['boardId' => (int)$in['boardId'], 'stackId' => $stack->getId(), 'cardId' => $card->getId(), 'peerId' => $peer->getId(), 'labelId' => $label->getId()];
+		}
 		if ($action === 'oauth-owned-cleanup') {
 			foreach ($owned as $row) {
 				if ((int)$row['deleted_at'] === 0) {

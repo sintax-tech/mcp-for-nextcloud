@@ -25,7 +25,7 @@ final class OAuthWriteLifecycle {
 	/**
 	 * Denied and revoked calls must preserve the same native state as the preview. Only one authorized effect follows.
 	 * @param string $tool Published write name.
-	 * @param array<string,mixed> $arguments Exact intended change, without confirmation fields.
+	 * @param array<string,mixed> $arguments Exact change and any shared acknowledgement, without confirm or plan_state.
 	 * @param string $module Grant module.
 	 * @param string $operation Grant operation.
 	 * @param Closure():mixed $snapshot Native state of the affected resources, also covering the other actor if relevant.
@@ -54,6 +54,14 @@ final class OAuthWriteLifecycle {
 			Assert::assertFalse($this->client->tool($tool, $arguments + $confirmation)->ok(), $tool . ': grant revoked after preview');
 			Assert::assertSame($before, $snapshot(), $tool . ': revoked call has no native effect');
 			$policy->setGrant($this->uid, $module, $operation, true);
+			$plan = $this->client->tool($tool, $arguments);
+			Assert::assertTrue($plan->ok(), $plan->describe());
+			Assert::assertTrue($plan->structured()['requiresConfirmation'] ?? false);
+			Assert::assertSame($before, $snapshot(), $tool . ': a fresh preview after restoring the grant still writes nothing');
+			$confirmation = ['confirm' => true];
+			if (isset($plan->structured()['plan_state'])) {
+				$confirmation['plan_state'] = $plan->structured()['plan_state'];
+			}
 			$done = $this->client->tool($tool, $arguments + $confirmation);
 			Assert::assertTrue($done->ok(), $done->describe());
 			return $done;

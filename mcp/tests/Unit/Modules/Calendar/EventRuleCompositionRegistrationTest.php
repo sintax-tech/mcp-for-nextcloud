@@ -63,20 +63,27 @@ final class EventRuleCompositionRegistrationTest extends TestCase {
 		$bindings[PersonalEventCandidates::class]($container);
 	}
 
-	/** @return void The parent registry names only its native series adapter; an unbound occurrence family remains closed. */
-	public function testRegisteredPreparationHasOnlyItsExplicitNativeFamily(): void {
+	/** @return void The child registry composes both explicit native adapters without reads; an actually unbound occurrence still fails closed. */
+	public function testRegisteredPreparationHasBothExplicitNativeFamilies(): void {
 		$source = $this->createMock(\OCA\Mcp\Access\Excluding\Events\PersonalEventSource::class);
 		$source->expects(self::never())->method('read');
 		$series = new \OCA\Mcp\Modules\Calendar\Integration\CalendarSeriesNativePreparation($source);
+		$occurrence = new \OCA\Mcp\Modules\Calendar\Integration\CalendarOccurrenceAdmission($source,
+			new \OCA\Mcp\Modules\Calendar\Locating\EventExpander(), new \OCA\Mcp\Modules\Calendar\Locating\OccurrenceRecurrenceIdReader());
 		$container = $this->createMock(ContainerInterface::class);
-		$container->expects(self::once())->method('get')->with(\OCA\Mcp\Modules\Calendar\Integration\CalendarSeriesNativePreparation::class)->willReturn($series);
+		$container->expects(self::exactly(2))->method('get')->willReturnCallback(static fn (string $id) => match ($id) {
+			\OCA\Mcp\Modules\Calendar\Integration\CalendarSeriesNativePreparation::class => $series,
+			\OCA\Mcp\Modules\Calendar\Integration\CalendarOccurrenceAdmission::class => $occurrence,
+			default => throw new \RuntimeException('Unexpected native preparation'),
+		});
 		$registry = ($this->bindings()[\OCA\Mcp\Access\Excluding\Events\EventRulePreparations::class])($container);
-		self::assertSame(['series'], array_keys((new \ReflectionProperty($registry, 'providers'))->getValue($registry)));
+		self::assertSame(['series', 'occurrence'], array_keys((new \ReflectionProperty($registry, 'providers'))->getValue($registry)));
+		self::assertSame([$series, $occurrence], array_values((new \ReflectionProperty($registry, 'providers'))->getValue($registry)));
 		$query = new \OCA\Mcp\Access\Excluding\Events\PersonalEventQuery(new \DateTimeImmutable('2026-12-01T00:00:00Z'), new \DateTimeImmutable('2026-12-02T00:00:00Z'));
 		$event = new \OCA\Mcp\Access\Excluding\Events\PersonalEventSelection('personal', 'event.ics', 'uid', $query);
 		$selection = new \OCA\Mcp\Access\Excluding\Events\PersonalOccurrenceSelection($event, \OCA\Mcp\Access\Excluding\Events\OccurrenceRecurrenceId::date('20261201'));
 		$this->expectException(\OCA\Mcp\Access\Policy\PolicyUnavailable::class);
-		$registry->prepare('alice', $selection);
+		(new \OCA\Mcp\Access\Excluding\Events\EventRulePreparations([$series]))->prepare('alice', $selection);
 	}
 
 	/** @return array<string,callable> Real service registrations, without invoking DAV/native factories. */

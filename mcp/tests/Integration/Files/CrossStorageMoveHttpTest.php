@@ -112,7 +112,11 @@ final class CrossStorageMoveHttpTest extends IntegrationTestCase {
 		self::assertTrue($this->client->write('files_move', $args)->isError());
 		$this->policy->setGrant(Fixtures::ALICE, 'files', 'move_across', true);
 		$this->policy->setGrant(Fixtures::ALICE, 'files', 'move', false);
-		self::assertTrue($this->client->write('files_move', $args)->isError());
+		// The base grant hides the tool itself; refusal is a JSON-RPC error before a tool result exists.
+		$hidden = $this->client->write('files_move', $args);
+		self::assertFalse($hidden->ok(), $hidden->describe());
+		self::assertSame(-32602, $hidden->body['error']['code'] ?? null, $hidden->describe());
+		self::assertSame('Unknown tool', $hidden->body['error']['message'] ?? null, $hidden->describe());
 		self::assertTrue($this->root()->nodeExists(ltrim($args['from'], '/')));
 		self::assertFalse($this->root()->nodeExists(ltrim($args['to'], '/')));
 		$this->policy->setGrant(Fixtures::ALICE, 'files', 'move', true);

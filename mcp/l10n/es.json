@@ -2591,6 +2591,14 @@
     "Find a conversation of the user" : "Buscar una conversación del usuario",
     "Talk: every conversation" : "Talk: todas las conversaciones",
     "Talk: no conversation" : "Talk: ninguna conversación",
-    "Talk: only {names}" : "Talk: solo {names}"
+    "Talk: only {names}" : "Talk: solo {names}",
+    "splitFrom is the first occurrence of the series. To change the whole series, call calendar_update_event without splitFrom." : "splitFrom es la primera ocurrencia de la serie. Para cambiar toda la serie, llame a calendar_update_event sin splitFrom.",
+    "splitFrom is not an occurrence of this series. Use the original start of an existing, not excluded occurrence after the first one." : "splitFrom no es una ocurrencia de esta serie. Use el inicio original de una ocurrencia existente y no excluida, posterior a la primera.",
+    "splitFrom is an extra date outside the repetition rule. Split at an occurrence of the rule instead." : "splitFrom es una fecha adicional fuera de la regla de repetición. Divida en una ocurrencia de la regla.",
+    "splitFrom cannot be combined with recurrenceId or participationStatus." : "splitFrom no se puede combinar con recurrenceId ni con participationStatus.",
+    "Splitting a series cannot be confirmed yet. Nothing was written." : "La división de una serie aún no se puede confirmar. No se escribió nada.",
+    "These invitation messages are a forecast computed by the Nextcloud scheduling broker. Nothing has been sent; with invitations off they are suppressed." : "Estos mensajes de invitación son una previsión calculada por la programación de Nextcloud. No se envió nada; con las invitaciones desactivadas, se suprimen.",
+    "The confirmed split creates the new series first and changes the old series only after the new one is read back. The two writes are not one transaction and are never retried or rolled back." : "La división confirmada crea primero la serie nueva y solo cambia la serie antigua después de volver a leer la nueva. Las dos escrituras no forman una transacción y nunca se reintentan ni se deshacen.",
+    "_This change would leave %n future exception of the series without its exact occurrence. Adjust it first, or split without changing the repetition pattern._::_This change would leave %n future exceptions of the series without their exact occurrences. Adjust them first, or split without changing the repetition pattern._" : ["Este cambio dejaría %n excepción futura de la serie sin su ocurrencia exacta. Ajústela primero o divida sin cambiar el patrón de repetición.", "Este cambio dejaría %n excepciones futuras de la serie sin sus ocurrencias exactas. Ajústelas primero o divida sin cambiar el patrón de repetición.", "Este cambio dejaría %n excepciones futuras de la serie sin sus ocurrencias exactas. Ajústelas primero o divida sin cambiar el patrón de repetición."]
 },"pluralForm" : "nplurals=3; plural=n == 1 ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;"
 }

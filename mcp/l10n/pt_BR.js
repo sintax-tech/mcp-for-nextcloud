@@ -2592,6 +2592,14 @@ OC.L10N.register(
     "Find a conversation of the user" : "Encontrar uma conversa do usuário",
     "Talk: every conversation" : "Talk: todas as conversas",
     "Talk: no conversation" : "Talk: nenhuma conversa",
-    "Talk: only {names}" : "Talk: somente {names}"
+    "Talk: only {names}" : "Talk: somente {names}",
+    "splitFrom is the first occurrence of the series. To change the whole series, call calendar_update_event without splitFrom." : "splitFrom é a primeira ocorrência da série. Para mudar a série inteira, chame calendar_update_event sem splitFrom.",
+    "splitFrom is not an occurrence of this series. Use the original start of an existing, not excluded occurrence after the first one." : "splitFrom não é uma ocorrência desta série. Use o início original de uma ocorrência existente e não excluída, depois da primeira.",
+    "splitFrom is an extra date outside the repetition rule. Split at an occurrence of the rule instead." : "splitFrom é uma data extra fora da regra de repetição. Divida em uma ocorrência da regra.",
+    "splitFrom cannot be combined with recurrenceId or participationStatus." : "splitFrom não pode ser combinado com recurrenceId nem com participationStatus.",
+    "Splitting a series cannot be confirmed yet. Nothing was written." : "A divisão de uma série ainda não pode ser confirmada. Nada foi gravado.",
+    "These invitation messages are a forecast computed by the Nextcloud scheduling broker. Nothing has been sent; with invitations off they are suppressed." : "Estas mensagens de convite são uma previsão calculada pelo agendamento do Nextcloud. Nada foi enviado; com os convites desligados, elas são suprimidas.",
+    "The confirmed split creates the new series first and changes the old series only after the new one is read back. The two writes are not one transaction and are never retried or rolled back." : "A divisão confirmada cria primeiro a série nova e só altera a série antiga depois de reler a nova. As duas gravações não formam uma transação e nunca são repetidas nem desfeitas.",
+    "_This change would leave %n future exception of the series without its exact occurrence. Adjust it first, or split without changing the repetition pattern._::_This change would leave %n future exceptions of the series without their exact occurrences. Adjust them first, or split without changing the repetition pattern._" : ["Esta mudança deixaria %n exceção futura da série sem a sua ocorrência exata. Ajuste-a antes ou divida sem mudar o padrão de repetição.", "Esta mudança deixaria %n exceções futuras da série sem as suas ocorrências exatas. Ajuste-as antes ou divida sem mudar o padrão de repetição.", "Esta mudança deixaria %n exceções futuras da série sem as suas ocorrências exatas. Ajuste-as antes ou divida sem mudar o padrão de repetição."]
 },
 "nplurals=3; plural=(n == 0 || n == 1) ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;");

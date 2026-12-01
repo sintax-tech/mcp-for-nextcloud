@@ -2592,6 +2592,14 @@ OC.L10N.register(
     "Find a conversation of the user" : "Eine Unterhaltung der Person finden",
     "Talk: every conversation" : "Talk: alle Unterhaltungen",
     "Talk: no conversation" : "Talk: keine Unterhaltung",
-    "Talk: only {names}" : "Talk: nur {names}"
+    "Talk: only {names}" : "Talk: nur {names}",
+    "splitFrom is the first occurrence of the series. To change the whole series, call calendar_update_event without splitFrom." : "splitFrom ist das erste Vorkommen der Serie. Um die ganze Serie zu ändern, rufen Sie calendar_update_event ohne splitFrom auf.",
+    "splitFrom is not an occurrence of this series. Use the original start of an existing, not excluded occurrence after the first one." : "splitFrom ist kein Vorkommen dieser Serie. Verwenden Sie den ursprünglichen Beginn eines vorhandenen, nicht ausgeschlossenen Vorkommens nach dem ersten.",
+    "splitFrom is an extra date outside the repetition rule. Split at an occurrence of the rule instead." : "splitFrom ist ein zusätzliches Datum außerhalb der Wiederholungsregel. Teilen Sie stattdessen bei einem Vorkommen der Regel.",
+    "splitFrom cannot be combined with recurrenceId or participationStatus." : "splitFrom kann nicht mit recurrenceId oder participationStatus kombiniert werden.",
+    "Splitting a series cannot be confirmed yet. Nothing was written." : "Das Teilen einer Serie kann noch nicht bestätigt werden. Es wurde nichts geschrieben.",
+    "These invitation messages are a forecast computed by the Nextcloud scheduling broker. Nothing has been sent; with invitations off they are suppressed." : "Diese Einladungsnachrichten sind eine Vorhersage der Nextcloud-Terminplanung. Es wurde nichts gesendet; bei deaktivierten Einladungen werden sie unterdrückt.",
+    "The confirmed split creates the new series first and changes the old series only after the new one is read back. The two writes are not one transaction and are never retried or rolled back." : "Die bestätigte Teilung erstellt zuerst die neue Serie und ändert die alte Serie erst, nachdem die neue zurückgelesen wurde. Die beiden Schreibvorgänge bilden keine Transaktion und werden nie wiederholt oder rückgängig gemacht.",
+    "_This change would leave %n future exception of the series without its exact occurrence. Adjust it first, or split without changing the repetition pattern._::_This change would leave %n future exceptions of the series without their exact occurrences. Adjust them first, or split without changing the repetition pattern._" : ["Diese Änderung würde %n zukünftige Ausnahme der Serie ohne ihr genaues Vorkommen lassen. Passen Sie sie zuerst an oder teilen Sie, ohne das Wiederholungsmuster zu ändern.", "Diese Änderung würde %n zukünftige Ausnahmen der Serie ohne ihre genauen Vorkommen lassen. Passen Sie sie zuerst an oder teilen Sie, ohne das Wiederholungsmuster zu ändern."]
 },
 "nplurals=2; plural=(n != 1);");

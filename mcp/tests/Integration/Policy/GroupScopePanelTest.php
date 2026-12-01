@@ -94,7 +94,7 @@ final class GroupScopePanelTest extends IntegrationTestCase {
 		$query = $groupQuery . '&memberUid=' . rawurlencode($uid);
 		$summary = $this->request($admin, 'GET', $base . $groupQuery);
 		foreach ($summary['rows'] as $row) {
-			self::assertTrue($row['active'], $row['module']);
+			self::assertSame(in_array($row['module'], ['files', 'calendar', 'tasks', 'deck'], true), $row['active'], $row['module']);
 		}
 		$shown = $this->request($admin, 'GET', $base . '/files' . $query);
 		self::assertSame($this->gid, $shown['groupId']);

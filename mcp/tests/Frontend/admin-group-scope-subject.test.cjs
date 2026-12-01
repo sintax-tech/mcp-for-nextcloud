@@ -17,7 +17,7 @@ function fixture(confirm = true) {
 		openUser: async (uid) => { context.uid = uid; context.seq++ },
 		loadSubject: async (uid) => { context.uid = uid; context.seq++ },
 		mayReplace: () => true, openDrawer: () => {}, current: (state) => state.seq === context.seq,
-		saveModule: async (state) => saves.push(state), rerender: () => {}, note: () => {}, saveFailed: () => {},
+		emptyText: () => 'User scope empty', saveModule: async (state) => saves.push(state), rerender: () => {}, note: () => {}, saveFailed: () => {},
 	}
 	const window = { OCA: { Mcp: { Admin: { modules: { scope: {} }, scope: {} } } },
 		confirm: (text) => { confirmations.push(text); return confirm } }
@@ -97,4 +97,13 @@ test('a draft edited while preview is pending must be previewed again before con
 	await work
 	assert.equal(f.saves.length, 0)
 	assert.equal(f.confirmations.length, 0)
+})
+
+
+test('empty group selections describe the restriction on every member rather than only the navigator', async () => {
+	const f = fixture()
+	await f.public.openGroup('team', 'alice', 'files')
+	assert.match(f.context.emptyText('files'), /every member/)
+	await f.context.openUser('bob')
+	assert.equal(f.context.emptyText('files'), 'User scope empty')
 })

@@ -104,7 +104,7 @@ final class CardRuleCommandsTest extends TestCase {
 	/** @param callable $operation Unusable receipt attempt. @return void No receipt identity/ownership oracle. */
 	private function assertUnavailableReceipt(callable $operation): void {
 		try { $operation(); self::fail('Unusable receipt accepted'); }
-		catch (InvalidArgumentException $error) { self::assertSame('Card receipt unavailable', $error->getMessage()); self::assertNull($error->getPrevious()); }
+		catch (InvalidArgumentException $error) { self::assertSame('Protection receipt unavailable', $error->getMessage()); self::assertNull($error->getPrevious()); }
 	}
 
 	/** @return array Real shared engine plus transactional official-config double; no production schema. */

@@ -20,17 +20,17 @@ final class EventRuleUndoTest extends TestCase {
 		$first = $f->commands->addPersonal($f->policy->revision(), 'alice', EventExclusionIdentity::personal('alice', 'uid'), static fn () => null);
 		foreach ([[str_repeat('f', 32), 'alice', false], [$first['receiptId'], 'bob', false], [$first['receiptId'], 'alice', true]] as [$id, $actor, $admin]) {
 			try { $f->undo->restore($id, $first['revision'], $actor, $admin); self::fail('Foreign or cross-layer undo admitted'); }
-			catch (InvalidArgumentException $error) { self::assertSame('Event receipt unavailable', $error->getMessage()); }
+			catch (InvalidArgumentException $error) { self::assertSame('Protection receipt unavailable', $error->getMessage()); }
 		}
 		$result = $f->undo->restore($first['receiptId'], $first['revision'], 'alice', false);
 		self::assertTrue($result['changed']);
 		self::assertNull($f->raw());
 		try { $f->undo->restore($first['receiptId'], $result['revision'], 'alice', false); self::fail('Reused receipt admitted'); }
-		catch (InvalidArgumentException $error) { self::assertSame('Event receipt unavailable', $error->getMessage()); }
+		catch (InvalidArgumentException $error) { self::assertSame('Protection receipt unavailable', $error->getMessage()); }
 		$second = $f->commands->addPersonal($result['revision'], 'alice', EventExclusionIdentity::personal('alice', 'uid'), static fn () => null);
 		$f->policy->now += ReceiptRestorer::RECEIPT_TTL;
 		try { $f->undo->restore($second['receiptId'], $second['revision'], 'alice', false); self::fail('Expired receipt admitted'); }
-		catch (InvalidArgumentException $error) { self::assertSame('Event receipt unavailable', $error->getMessage()); }
+		catch (InvalidArgumentException $error) { self::assertSame('Protection receipt unavailable', $error->getMessage()); }
 	}
 
 	/** @return void Removing a private mark and undoing it never removes an existing administrative protection. */

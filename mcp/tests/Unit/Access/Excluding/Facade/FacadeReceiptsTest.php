@@ -55,8 +55,8 @@ final class FacadeReceiptsTest extends TestCase {
 			try {
 				(new FacadeReceipts($events, $f->cardUndo, $f->events->undo))->undo('alice', $id, false);
 				self::fail('Non-receipt dispatched');
-			} catch (InvalidArgumentException) {
-				self::assertTrue(true);
+			} catch (InvalidArgumentException $error) {
+				self::assertSame('Protection receipt unavailable', $error->getMessage());
 			}
 		}
 	}

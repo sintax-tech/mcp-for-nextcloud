@@ -20,9 +20,9 @@ use PHPUnit\Framework\TestCase;
  */
 final class ScopeFamiliesTest extends TestCase {
 	public function testTheFamiliesKeepTheirOrderAndMailHasItsOwnTypedIdentity(): void {
-		$this->assertSame(['files', 'calendar', 'tasks', 'deck', 'mail'], ScopeFamilies::modules());
+		$this->assertSame(['files', 'calendar', 'tasks', 'deck', 'mail', 'tables'], ScopeFamilies::modules());
 		$this->assertSame(ResourceScopeMapper::MODULES, ScopeFamilies::modules());
-		foreach (['files', 'calendar', 'tasks', 'deck'] as $module) {
+		foreach (['files', 'calendar', 'tasks', 'deck', 'tables'] as $module) {
 			$this->assertInstanceOf(DecimalIdentity::class, ScopeFamilies::for($module));
 		}
 		$this->assertInstanceOf(CompositeIdentity::class, ScopeFamilies::for('mail'));
@@ -34,7 +34,7 @@ final class ScopeFamiliesTest extends TestCase {
 	/** @return array<string, array{string}> */
 	public static function unknownModules(): array {
 		return [
-			'contacts' => ['contacts'], 'talk' => ['talk'], 'notes' => ['notes'], 'tables' => ['tables'],
+			'contacts' => ['contacts'], 'talk' => ['talk'], 'notes' => ['notes'], 'unknown' => ['not-a-module'],
 			'empty' => [''], 'case' => ['Files'], 'padded' => ['files '], 'subscription' => ['subscription'],
 		];
 	}
@@ -52,7 +52,7 @@ final class ScopeFamiliesTest extends TestCase {
 
 	#[DataProvider('acceptedIds')]
 	public function testDecimalIdsSavedBeforeStayValid(string $id): void {
-		foreach (['files', 'calendar', 'tasks', 'deck'] as $module) {
+		foreach (['files', 'calendar', 'tasks', 'deck', 'tables'] as $module) {
 			$this->assertTrue(ScopeFamilies::for($module)->accepts($id), "$module $id");
 		}
 	}

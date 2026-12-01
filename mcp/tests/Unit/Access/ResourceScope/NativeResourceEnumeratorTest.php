@@ -132,7 +132,7 @@ final class NativeResourceEnumeratorTest extends TestCase {
 		$calendars = $this->createMock(\OCA\Mcp\Modules\Calendar\Locating\CalendarStore::class);
 		$calendars->method('calendarsForPrincipal')->willThrowException(new \RuntimeException('CalDAV down'));
 		$enumerator = new NativeResourceEnumerator($this->createMock(\OCP\Files\IRootFolder::class), new \OCA\Mcp\Modules\Calendar\NativeCalendarsAdapter(new \OCA\Mcp\Modules\Calendar\Locating\CalendarAccess($calendars)), $this->fx->guard, $this->createMock(\OCA\Mcp\Access\ResourceScope\DeckScopeResources::class),
-			new \OCA\Mcp\Access\ResourceScope\MailScopeResources($this->createStub(\OCA\Mcp\Access\ResourceScope\NativeMailAccounts::class)));
+			new \OCA\Mcp\Access\ResourceScope\MailScopeResources($this->createStub(\OCA\Mcp\Access\ResourceScope\NativeMailAccounts::class)), $this->createMock(\OCA\Mcp\Access\ResourceScope\NativeTables::class));
 		$this->expectException(PolicyUnavailable::class);
 		$enumerator->inaccessible('alice', 'calendar', ['11']);
 	}

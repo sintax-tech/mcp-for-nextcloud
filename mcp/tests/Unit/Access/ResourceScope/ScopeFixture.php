@@ -107,7 +107,8 @@ final class ScopeFixture {
 		$root->method('getUserFolder')->willReturnCallback(fn (string $uid) => $uid === 'alice' ? $this->tree->rootFolder() : throw new \OCP\Files\NotFoundException());
 		return new NativeResourceEnumerator($root, new \OCA\Mcp\Modules\Calendar\NativeCalendarsAdapter(new CalendarAccess($this->calendars)), $this->guard,
 			$this->test->getMockBuilder(\OCA\Mcp\Access\ResourceScope\DeckScopeResources::class)->getMock(),
-			new \OCA\Mcp\Access\ResourceScope\MailScopeResources($mail ?? $this->mock(\OCA\Mcp\Access\ResourceScope\NativeMailAccounts::class)));
+			new \OCA\Mcp\Access\ResourceScope\MailScopeResources($mail ?? $this->mock(\OCA\Mcp\Access\ResourceScope\NativeMailAccounts::class)),
+			$this->test->getMockBuilder(\OCA\Mcp\Access\ResourceScope\NativeTables::class)->getMock());
 	}
 
 	/**

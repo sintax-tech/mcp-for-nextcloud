@@ -9,7 +9,7 @@ namespace OCA\Mcp\Modules\Calendar\Composing;
 
 use DateTimeImmutable;
 use DateTimeZone;
-use OCA\Mcp\Modules\Calendar\Failures\CalendarException;
+use OCA\Mcp\Modules\Calendar\Failures\{CalendarArgumentException, CalendarException};
 use OCA\Mcp\Modules\Calendar\Locating\OccurrenceId;
 use OCA\Mcp\Modules\Calendar\Presentation\{RecurrenceMessages, SeriesSplitMessages};
 use Sabre\VObject\Component\{VCalendar, VEvent};
@@ -47,11 +47,21 @@ final class SeriesPartition {
 		$this->admit($old, $oldMaster, $series, $key);
 
 		$newMaster = $this->master($new);
+		$start = InstanceKey::of($newMaster->DTSTART);
+		// DTSTART is always an occurrence: when it is not before the cut, it belongs to the new series and the old one
+		// restarts at its own earliest date; a later original start stays an explicit date of the new series.
+		$late = !InstanceKey::before($start, $key);
 		$used = $this->nominal->ruleSlotsBefore($newMaster, $key);
 		$additional = $this->dates->split($newMaster, 'RDATE', $key, true);
+		if ($late && $start !== $key) {
+			$original = clone $newMaster->DTSTART;
+			$original->name = 'RDATE';
+			$additional['after'][] = $original;
+			++$additional['moved'];
+		}
 		$excluded = $this->dates->split($newMaster, 'EXDATE', $key, false);
 		foreach (['RDATE', 'EXDATE'] as $name) { $this->replace($oldMaster, $name, $this->dates->split($oldMaster, $name, $key, false)['before']); }
-		$this->rules->end($oldMaster, $cut);
+		if ($late) { $this->restart($old, $oldMaster); } else { $this->rules->end($oldMaster, $cut); }
 		$this->builder->touch($oldMaster, $now);
 		$oldMaster->add('RELATED-TO', $uid, ['RELTYPE' => 'SIBLING']);
 
@@ -139,6 +149,31 @@ final class SeriesPartition {
 	private function replace(VEvent $master, string $name, array $properties): void {
 		unset($master->{$name});
 		foreach ($properties as $property) { $master->add($property); }
+	}
+
+	/**
+	 * The old series of a cut at or before the original start holds only explicit dates before the cut: no rule slot
+	 * precedes DTSTART. Its earliest date becomes its start, in the representation of the original start, with the same
+	 * duration; a PERIOD, with a duration of its own, or a date that start cannot represent exactly refuses the split.
+	 *
+	 * @param VCalendar $calendar Old object.
+	 * @param VEvent $master Its master, already holding only the explicit dates before the cut.
+	 * @return void The master starts at its earliest date, which is no longer an explicit date, and has no RRULE.
+	 * @throws CalendarException When the earliest date cannot become the start exactly.
+	 */
+	private function restart(VCalendar $calendar, VEvent $master): void {
+		$earliest = $this->dates->earliest($master, 'RDATE');
+		if ($earliest === null || $earliest['period']) { throw CalendarException::blocked(SeriesSplitMessages::earlierUnrepresentable()); }
+		$key = $earliest['key'];
+		$value = $key[0] === 'T' ? gmdate('Y-m-d\TH:i:s\Z', (int)substr($key, 1)) : substr($key, 1);
+		try {
+			$anchor = OccurrenceId::parse($value, $master, $calendar, 'splitFrom');
+		} catch (CalendarException|CalendarArgumentException) {
+			throw CalendarException::blocked(SeriesSplitMessages::earlierUnrepresentable());
+		}
+		$this->dates->remove($master, 'RDATE', $key);
+		unset($master->RRULE);
+		$this->rebase($master, $anchor);
 	}
 
 	/**

@@ -61,6 +61,37 @@ final class ExplicitDates {
 	}
 
 	/**
+	 * @param VEvent $event Master holding the properties.
+	 * @param string $name RDATE or EXDATE.
+	 * @return array{key: string, period: bool}|null The earliest value and whether it is a PERIOD, or null without values.
+	 * @throws CalendarException When a value cannot be read.
+	 */
+	public function earliest(VEvent $event, string $name): ?array {
+		$earliest = null;
+		foreach ($event->select($name) as $property) {
+			foreach ($this->entries($property) as [, $key]) {
+				if ($earliest === null || InstanceKey::before($key, $earliest['key'])) { $earliest = ['key' => $key, 'period' => $property instanceof Period]; }
+			}
+		}
+		return $earliest;
+	}
+
+	/**
+	 * @param VEvent $event Master whose properties are changed in place.
+	 * @param string $name RDATE or EXDATE.
+	 * @param string $key Value to remove, compared as an instance key.
+	 * @return void Every other value keeps its property and parameters; an emptied property is removed.
+	 * @throws CalendarException When a value cannot be read.
+	 */
+	public function remove(VEvent $event, string $name, string $key): void {
+		foreach ($event->select($name) as $property) {
+			$kept = [];
+			foreach ($this->entries($property) as [$part, $value]) { if ($value !== $key) { $kept[] = $part; } }
+			if ($kept === []) { $event->remove($property); } else { $property->setParts($kept); }
+		}
+	}
+
+	/**
 	 * @param Property $property One RDATE or EXDATE, possibly with several values.
 	 * @return list<array{string, string}> Each raw value with its instance key.
 	 * @throws CalendarException When the property holds something other than dates, instants or periods.

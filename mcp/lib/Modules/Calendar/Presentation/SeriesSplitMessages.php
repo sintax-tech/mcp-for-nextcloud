@@ -29,6 +29,11 @@ final class SeriesSplitMessages {
 		return Translator::t('splitFrom is an extra date outside the repetition rule. Split at an occurrence of the rule instead.');
 	}
 
+	/** @return string The occurrences before the cut cannot be stored as a series of their own without changing an identity or a duration. */
+	public static function earlierUnrepresentable(): string {
+		return Translator::t('The occurrences before splitFrom cannot be kept as a series of their own without changing when they happen or how long they last. Change this series in the Calendar app instead.');
+	}
+
 	/** @return string The split selector belongs to its own branch of the update tool. */
 	public static function exclusive(): string {
 		return Translator::t('splitFrom cannot be combined with recurrenceId or participationStatus.');

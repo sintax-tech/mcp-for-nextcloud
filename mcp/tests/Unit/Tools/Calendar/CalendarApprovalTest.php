@@ -38,6 +38,10 @@ final class CalendarApprovalTest extends CalendarTestCase {
 		foreach (self::writes() as [$tool, $arguments]) {
 			$plans[$tool] = $this->module->preview($tool, $arguments, 'alice');
 		}
+		$this->recurrenceGrants = ['delete', 'recurrence', 'occurrence.delete'];
+		$this->store->addObject(1, 'cancellation.ics', self::ics("UID:cancellation\nSUMMARY:Recurring\nDTSTART:20261001T120000Z\nDTEND:20261001T130000Z\nRRULE:FREQ=DAILY;COUNT=3"));
+		$plans['calendar_cancel_occurrence'] = $this->module->preview('calendar_cancel_occurrence',
+			['calendar' => self::PERSONAL, 'uid' => 'cancellation', 'recurrenceId' => '2026-10-02T12:00:00Z'], 'alice');
 		$this->assertEveryWriteToolHasAReadablePlan($this->module, $plans);
 		$this->assertNoWrites();
 	}

@@ -38,6 +38,18 @@ final class TableReferencesTest extends TestCase {
 		$this->expectException(ToolFailure::class);
 		$refs->requireColumn('alice', $relation);
 	}
+	public function testRelationLabelMustBelongToItsAdmittedDestinationToo(): void {
+		$refs = TableScopeScene::references(TableScopeScene::scope($this, ['1', '2']), ['column:21' => 2, 'column:31' => 3, 'column:11' => 1]);
+		$relation = ['tableId' => 1, 'type' => 'relation', 'customSettings' => ['relationType' => 'table', 'targetId' => 2, 'labelColumn' => 21]];
+		$this->assertTrue($refs->allowsColumn('alice', $relation));
+		$relation['customSettings']['labelColumn'] = 31;
+		$this->assertFalse($refs->allowsColumn('alice', $relation), 'Never publish a label column from an excluded table');
+		$relation['customSettings']['labelColumn'] = 11;
+		$this->assertFalse($refs->allowsColumn('alice', $relation), 'A label from a different selected table is not the relation destination');
+		unset($relation['customSettings']['labelColumn']);
+		$this->assertFalse($refs->allowsColumn('alice', $relation));
+	}
+
 	public function testMalformedOrMissingRelationOriginNeverWidensARestriction(): void {
 		$refs = TableScopeScene::references(TableScopeScene::scope($this, ['1']));
 		foreach ([[], ['relationType' => 'table', 'targetId' => '01'], ['relationType' => 'table', 'targetId' => 0], ['relationType' => 'view', 'targetId' => 999]] as $settings) {

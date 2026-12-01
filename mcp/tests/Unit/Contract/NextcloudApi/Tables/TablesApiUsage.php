@@ -21,6 +21,8 @@ final class TablesApiUsage {
 		'OCA\\Tables\\Db\\Context',
 		// The rows the row reader receives from Row2Mapper::findAll().
 		'OCA\\Tables\\Db\\Row2',
+		// SC-TB resolves notification row parents without reading cell values.
+		'OCA\\Tables\\Db\\RowSleeve',
 		// The view settings of each column (View::getColumnsSettingsArray()), read by the row writes.
 		'OCA\\Tables\\Service\\ValueObject\\ViewColumnInformation',
 	];
@@ -73,6 +75,12 @@ final class TablesApiUsage {
 		'OCA\\Tables\\Service\\PermissionsService::canUpdateRowsByViewId' => ['viewId', 'userId'],
 		'OCA\\Tables\\Service\\PermissionsService::canUpdateRowsByTableId' => ['tableId', 'userId'],
 		'OCA\\Tables\\Db\\ViewMapper::find' => ['id'],
+		// SC-TB metadata candidates and exact current object origins, before row enhancement or effects.
+		'OCA\\Tables\\Db\\ViewMapper::findAll' => ['tableId'],
+		'OCA\\Tables\\Service\\ShareService::findViewsSharedWithMe' => ['userId'],
+		'OCA\\Tables\\Db\\RowSleeveMapper::find' => ['id'],
+		'OCA\\Tables\\Db\\RowSleeve::getTableId' => [],
+		'OCA\\Tables\\Db\\Column::getTableId' => [],
 		'OCA\\Tables\\Db\\TableMapper::find' => ['id'],
 		'OCA\\Tables\\Db\\ColumnMapper::findAll' => ['id'],
 		'OCA\\Tables\\Db\\ColumnMapper::findAllByTable' => ['tableId'],

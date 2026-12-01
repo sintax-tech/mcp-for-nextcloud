@@ -41,6 +41,12 @@ final class TablesScopeInventoryTest extends TestCase {
 		Native\SchemaPreparation::class => ['base', 'column', 'revocation', 'sharing', 'view'],
 		Native\SchemaObservation::class => ['columnCreated', 'node', 'revocation', 'sharing'],
 		Native\SchemaServices::class => ['get', 'version'],
+		Native\ScopeNativeServices::class => ['get'],
+		Native\NativeTableParents::class => ['tableOf'],
+		Native\NativeViewCandidates::class => ['views'],
+		Native\TableQueryScope::class => ['columns', 'rows', 'view'],
+		Native\TablesScopeResources::class => ['candidates', 'inaccessible', 'named'],
+		Native\TablesObjectTables::class => ['allows'],
 		Native\TablesServices::class => ['columnMapper', 'columnService', 'columnsHelper', 'contextService', 'isEnabledFor', 'permissionsService', 'rowMapper', 'rowService', 'tableMapper', 'tableService', 'version', 'viewMapper', 'viewNodeType', 'viewService'],
 	];
 
@@ -73,26 +79,44 @@ final class TablesScopeInventoryTest extends TestCase {
 		}
 		$this->assertSame(24, $entries);
 		foreach (self::FACADES as $parent => [$decorator]) $this->assertInstanceOf($decorator, $resolver->get($parent));
-		$this->assertInstanceOf(Native\TablesScopeResources::class, $resolver->get(NativeTables::class));
+		$source = $resolver->get(NativeTables::class);
+		$this->assertInstanceOf(Native\TablesScopeResources::class, $source);
+		$this->assertSame(Read\TablesDiscovery::class, (new \ReflectionProperty($source, 'tables'))->getValue($source)::class, 'Management must not inherit MCP scope');
+		$adminViews = (new \ReflectionProperty($source, 'views'))->getValue($source);
+		$this->assertInstanceOf(Native\NativeViewCandidates::class, $adminViews);
+		$this->assertTrue((new \ReflectionProperty($adminViews, 'includeCreateOnly'))->getValue($adminViews));
+		$toolViews = $resolver->get(\OCA\Mcp\Modules\Tables\Checking\ViewCandidates::class);
+		$this->assertFalse((new \ReflectionProperty($toolViews, 'includeCreateOnly'))->getValue($toolViews), 'Create-only source is admin-only');
 		$this->assertInstanceOf(Native\TablesObjectTables::class, $resolver->get(TablesObjectScope::class));
+		$parameters = (new ReflectionClass(\OCA\Mcp\Access\ResourceScope\NativeResourceEnumerator::class))->getConstructor()->getParameters();
+		$tables = array_values(array_filter($parameters, static fn ($p): bool => $p->getType()?->getName() === NativeTables::class));
+		$this->assertCount(1, $tables);
+		$this->assertFalse($tables[0]->allowsNull());
+		$this->assertFalse($tables[0]->isDefaultValueAvailable());
 	}
 
 	public function testNativeImportsStayInsideIntegrationAndAllResolverConsumersAreInventoried(): void {
 		$root = dirname(__DIR__, 4) . '/lib/Modules/Tables';
-		$consumers = [];
+		$consumers = []; $nativeReferences = [];
 		foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($root)) as $file) {
 			if (!$file->isFile() || $file->getExtension() !== 'php') continue;
 			$relative = substr($file->getPathname(), strlen($root) + 1);
 			$source = file_get_contents($file->getPathname());
-			if (!str_starts_with($relative, 'Integration/')) {
-				foreach (token_get_all($source) as $token) {
-					if (!is_array($token) || in_array($token[0], [T_COMMENT, T_DOC_COMMENT], true)) continue;
-					$this->assertStringNotContainsString('OCA\\Tables\\', $token[1], $relative);
-					$this->assertStringNotContainsString('OCA\\\\Tables\\\\', $token[1], $relative);
-				}
+			foreach (token_get_all($source) as $token) {
+				if (!is_array($token) || in_array($token[0], [T_COMMENT, T_DOC_COMMENT], true)) continue;
+				$nativeName = str_replace('\\\\', '\\', $token[1]);
+				if (!str_contains($nativeName, 'OCA\\Tables\\')) continue;
+				$this->assertStringStartsWith('Integration/', $relative, 'Native reference outside Integration');
+				$nativeReferences[$relative] = true;
 			}
 			if (preg_match('/->(?:tableService|viewService|columnService|permissionsService|contextService|rowMapper|columnMapper|rowService|viewMapper|tableMapper|columnsHelper|viewNodeType)\s*\(/', $source)) $consumers[] = $relative;
 		}
+		$nativeFiles = array_keys($nativeReferences); sort($nativeFiles);
+		$this->assertSame([
+			'Integration/SchemaApiShape.php', 'Integration/SchemaColumnInput.php', 'Integration/SchemaNativeWriter.php',
+			'Integration/SchemaServices.php', 'Integration/SchemaViewInput.php', 'Integration/SchemaViewShape.php',
+			'Integration/ScopeNativeServices.php', 'Integration/TablesCalls.php', 'Integration/TablesServices.php', 'Integration/TablesWriteCapabilities.php',
+		], $nativeFiles, 'New native API boundary must be added to the scope inventory');
 		sort($consumers);
 		$this->assertSame([
 			'Integration/NativeViewCandidates.php', 'Reading/ColumnLookup.php', 'Reading/RowReader.php',

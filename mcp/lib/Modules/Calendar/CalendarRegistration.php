@@ -15,6 +15,9 @@ use OCA\Mcp\Modules\Calendar\Integration\NativePersonalEventCandidates;
 use OCA\Mcp\Modules\Calendar\Integration\CalendarSeriesNativePreparation;
 use OCA\Mcp\Modules\Calendar\Integration\NativePersonalEventSource;
 use OCA\Mcp\Access\Excluding\Personal\PersonalOccurrenceCandidates;
+use OCA\Mcp\Access\Excluding\Personal\OccurrenceAdmissionReferences;
+use OCA\Mcp\Access\Excluding\Events\{OccurrenceNativeAdmission, PersonalOccurrenceReferences};
+use OCA\Mcp\Modules\Calendar\Integration\CalendarOccurrenceAdmission;
 use OCA\Mcp\Modules\Calendar\Integration\{NativePersonalOccurrenceCandidates, NativePersonalOccurrenceDescriptions};
 use OCA\Mcp\Modules\Calendar\Locating\{EventExpander, OccurrenceRecurrenceIdReader};
 use OCA\Mcp\Modules\Calendar\Integration\{CalendarCollectionMetadata, CalendarNotificationCollections};
@@ -83,6 +86,8 @@ final class CalendarRegistration implements ModuleRegistration {
 		$context->registerService(PersonalEventSource::class, static fn (ContainerInterface $c): PersonalEventSource => new NativePersonalEventSource(
 			static fn (): Server => (new EmbeddedCalDavServerFactory($c))->create(), $c->get(IUserSession::class),
 		));
+		$context->registerService(OccurrenceNativeAdmission::class, static fn (ContainerInterface $c): OccurrenceNativeAdmission => $c->get(CalendarOccurrenceAdmission::class));
+		$context->registerService(OccurrenceAdmissionReferences::class, static fn (ContainerInterface $c): OccurrenceAdmissionReferences => $c->get(PersonalOccurrenceReferences::class));
 		$context->registerService(PersonalOccurrenceCandidates::class, static function (ContainerInterface $c): PersonalOccurrenceCandidates {
 			$source = $c->get(PersonalEventSource::class);
 			$expander = new EventExpander();

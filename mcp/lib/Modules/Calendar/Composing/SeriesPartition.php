@@ -179,7 +179,8 @@ final class SeriesPartition {
 	/**
 	 * @param VEvent $master New master, still with the original start.
 	 * @param OccurrenceId $cut Original identity of the cut.
-	 * @return void DTSTART is the cut in the original representation; DTEND keeps the exact duration in its own.
+	 * @return void DTSTART is the cut in the original representation; DTEND keeps the exact duration in its own, or in UTC
+	 *              when its own local time would read back as another instant.
 	 */
 	private function rebase(VEvent $master, OccurrenceId $cut): void {
 		$utc = new DateTimeZone('UTC');
@@ -199,6 +200,11 @@ final class SeriesPartition {
 					str_ends_with($end->getValue(), 'Z') => $instant->setTimezone($utc)->format('Ymd\THis\Z'),
 					default => $instant->setTimezone($utc)->format('Ymd\THis'),
 				});
+				if ($until->getDateTime($utc)->getTimestamp() !== $instant->getTimestamp()) {
+					// A local end daylight saving time repeats reads back as another instant: UTC keeps the exact duration.
+					unset($until['TZID']);
+					$until->setValue($instant->setTimezone($utc)->format('Ymd\THis\Z'));
+				}
 			}
 			unset($master->DTEND);
 			$master->add($until);

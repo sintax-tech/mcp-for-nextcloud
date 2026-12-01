@@ -7,6 +7,8 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Integration\Calendar;
 
+use DateTimeImmutable;
+use DateTimeZone;
 use PHPUnit\Framework\Assert;
 use OCA\Mcp\Tests\Integration\Support\LoginFactory;
 use OCP\Exceptions\AppConfigUnknownKeyException;
@@ -54,8 +56,10 @@ final class RecurringCalendarScheduling extends Assert {
 		$this->invitationSetting($imip);
 		$inboxBefore = $scene->objects($home . 'inbox/', $dav);
 		$personalBefore = $scene->objects($home . 'personal/', $dav);
+		// A single anchor keeps all calls consistent and the series in the future when the suite runs again.
+		$start = (new DateTimeImmutable('now', new DateTimeZone('UTC')))->modify('+7 days')->setTime(9, 0);
 		$args = ['calendar' => $scene->calendar, 'summary' => 'Native recurring invitation',
-			'start' => '2037-06-01T09:00:00Z', 'end' => '2037-06-01T10:00:00Z', 'timeZone' => 'UTC',
+			'start' => $start->format(DATE_ATOM), 'end' => $start->modify('+1 hour')->format(DATE_ATOM), 'timeZone' => 'UTC',
 			'attendees' => [$guest], 'send_invitations' => $notify,
 			'recurrence' => ['frequency' => 'DAILY', 'count' => 4], 'alarms' => [['minutesBefore' => 15]]];
 		$plan = $scene->client->tool('calendar_create_event', $args);
@@ -110,7 +114,7 @@ final class RecurringCalendarScheduling extends Assert {
 			$inboxAfter = $inboxAlarm;
 			$personalAfter = $personalAlarm;
 		}
-		$update = ['calendar' => $scene->calendar, 'uid' => $uid, 'etag' => $item['etag'], 'end' => '2037-06-01T10:30:00Z',
+		$update = ['calendar' => $scene->calendar, 'uid' => $uid, 'etag' => $item['etag'], 'end' => $start->modify('+90 minutes')->format(DATE_ATOM),
 			'recurrence' => ['frequency' => 'DAILY', 'count' => 5], 'send_invitations' => $notify];
 		$plan = $scene->client->tool('calendar_update_event', $update);
 		self::assertTrue($plan->ok(), $plan->describe());
@@ -134,7 +138,7 @@ final class RecurringCalendarScheduling extends Assert {
 		// A suppressed edit of a previously scheduled object must not attribute its old status to a new delivery.
 		if ($notify) {
 			$suppressed = $scene->client->write('calendar_update_event', ['calendar' => $scene->calendar, 'uid' => $uid,
-				'end' => '2037-06-01T11:00:00Z', 'send_invitations' => false]);
+				'end' => $start->modify('+2 hours')->format(DATE_ATOM), 'send_invitations' => false]);
 			self::assertTrue($suppressed->ok(), $suppressed->describe());
 			self::assertNull($suppressed->json()['scheduling']['participants'][0]['scheduleStatus']);
 			self::assertSame($inboxFinal, $scene->objects($home . 'inbox/', $dav));

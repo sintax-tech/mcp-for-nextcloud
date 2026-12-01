@@ -77,6 +77,9 @@ final class UnreadConversations {
 		}
 		$position = $this->cursor->position($cursor, TalkModule::TOOL_LIST_UNREAD, $userId);
 
+		// Resolve lazy admission and native availability before participant or counter services.
+		$candidates = [...$this->candidates->forUser($userId)];
+
 		$participantService = $this->talkServices->participantService($userId);
 		$chatManager = $this->talkServices->chatManager($userId);
 		$markers = $this->talkServices->unreadMarkers($userId);
@@ -89,7 +92,7 @@ final class UnreadConversations {
 		}
 		$rows = [];
 		$roomsByToken = [];
-		foreach ($this->candidates->forUser($userId) as $room) {
+		foreach ($candidates as $room) {
 			try {
 				$participant = $participantService->getParticipant($room, $userId, false);
 			} catch (TalkUnavailableException $e) {

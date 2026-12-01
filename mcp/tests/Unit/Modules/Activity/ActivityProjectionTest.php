@@ -16,6 +16,18 @@ use PHPUnit\Framework\TestCase;
 
 /** Current-origin authorization for every emitted reference, independent of historical Activity payload text. */
 final class ActivityProjectionTest extends TestCase {
+	/** @return void A page resolves one Calendar policy even for many references; a later page obtains a fresh one. */
+	public function testCalendarPolicyIsSharedOnlyWithinTheCurrentView(): void {
+		$r = new ActivityProjectionRig($this);
+		$r->calendars = [new Calendar(20, 'personal', 'Personal', 'alice', 'principals/users/alice', true, '/calendar/')];
+		$view = $r->projection->begin('alice', null);
+		for ($i = 0; $i < 50; ++$i) $r->projection->project($view, $r::calendar('event-' . $i));
+		self::assertSame(1, $r->calendarPolicyReads);
+		self::assertCount(50, $r->eventReads);
+		$r->projection->project($r->projection->begin('alice', null), $r::calendar('next'));
+		self::assertSame(2, $r->calendarPolicyReads);
+	}
+
 	/** @return void all aliases pass first; canonical output contains only fresh authorized metadata */
 	public function testCurrentFileProjectionDiscardsHistoricalTextAndLinks(): void {
 		$r=new ActivityProjectionRig($this); $folder=$r->node(2,'/alice/files/project',$r->root,true,true);

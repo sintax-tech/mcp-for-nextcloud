@@ -84,7 +84,7 @@ final class ListEventsHandler implements CalendarEventListing {
 					continue;
 				}
 				$vcalendar = CalendarEventPolicy::visibleSeries($vcalendar, $policy, $userId, $calendar->ownerId);
-			$timezone = CalendarEventPolicy::timezone($calendar, $vcalendar, $policy, $userId);
+				$timezone = CalendarEventPolicy::timezone($calendar, $vcalendar, $policy, $userId);
 				$masters = [];
 				foreach ($vcalendar->select('VEVENT') as $event) {
 					if (!isset($event->{'RECURRENCE-ID'}) && $this->classification->visibilityOf($event, $vcalendar, $calendar, $userId) === Classification::FULL) {

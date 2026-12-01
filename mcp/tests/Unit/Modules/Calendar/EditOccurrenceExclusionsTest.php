@@ -14,6 +14,15 @@ use PHPUnit\Framework\Attributes\DataProvider;
 
 /** Editing and cancellation admit the same selected original RID, without granting another protected occurrence. */
 final class EditOccurrenceExclusionsTest extends OccurrenceEditingCase {
+	/** @return void Both whole-event and selected-instance drafts carry admission policy forward into warning generation. */
+	public function testPreparedWriteCarriesTheAdmissionSnapshot(): void {
+		foreach ([[], ['recurrenceId' => self::RID]] as $scope) {
+			$prepared = $this->writeHandlers['calendar_update_event']->prepare($scope + ['calendar' => self::PERSONAL, 'uid' => 'occurrences', 'summary' => 'One update'], 'alice');
+			self::assertNotNull($prepared->before->policy);
+		}
+		self::assertSame([], $this->dav->calls);
+	}
+
 	/** @return iterable<string,array{string,bool}> Only another RID may coexist with an admitted one-instance edit. */
 	public static function protections(): iterable {
 		yield 'other RID' => ['other', false]; yield 'selected RID' => ['target', true]; yield 'series' => ['series', true];

@@ -106,7 +106,7 @@ final class UpdateEventDraft implements \OCA\Mcp\Modules\Calendar\Approval\Calen
 			return $confirmation;
 		}
 		$stored = $this->events->forChange($calendar, $arguments['uid'], $userId, $arguments['etag'] ?? null);
-		$before = new \OCA\Mcp\Modules\Calendar\Locating\StoredEvent($stored->id, $stored->uri, $stored->etag, clone $stored->vcalendar);
+		$before = new \OCA\Mcp\Modules\Calendar\Locating\StoredEvent($stored->id, $stored->uri, $stored->etag, clone $stored->vcalendar, $stored->policy);
 		$master = $stored->master() ?? throw CalendarException::notFound();
 		$series = $this->series->admit($arguments, $userId, $before, $timingChanges !== [], $guestChanges, fn (): bool => $this->isOrganizer($master, $userId));
 		if ($timingChanges !== []) {

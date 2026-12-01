@@ -96,7 +96,7 @@ final class MeetingEventSupplement implements MeetingOccurrenceFacts {
 					continue;
 				}
 				$vcalendar = CalendarEventPolicy::visibleSeries($vcalendar, $policy, $userId, $calendar->ownerId);
-			$timezone = CalendarEventPolicy::timezone($calendar, $vcalendar, $policy, $userId);
+				$timezone = CalendarEventPolicy::timezone($calendar, $vcalendar, $policy, $userId);
 				foreach ($this->expander->occurrences($vcalendar, $from, $to, $timezone, CalendarEventPolicy::include($policy, $userId, $calendar->ownerId, $timezone)) as $occurrence) {
 					$visibility = $this->classification->visibilityOf($occurrence['event'], $vcalendar, $calendar, $userId);
 					if ($visibility === Classification::HIDDEN) {

@@ -26,6 +26,11 @@ final class OccurrencePlan {
 			+ ($selected->participation === null ? [] : ['participationStatusChange' => $selected->participation]);
 	}
 
+	/** @param PreparedCalendarWrite $prepared Selected proposal. @param bool $notify Native scheduling opt-in. @return string|null Own-reply consequence, or no change to the existing whole-event message. */
+	public static function replyNote(PreparedCalendarWrite $prepared, bool $notify): ?string {
+		return $prepared->occurrence?->participation === null ? null : ($notify ? OccurrenceMessages::previewReply() : OccurrenceMessages::replySuppressed());
+	}
+
 	/** @param array<string, mixed> $plan Selected before/after review payload. @return list<string> Original identity and own status when this is an occurrence edit. */
 	public static function lines(array $plan): array {
 		if (!isset($plan['recurrenceId'])) { return []; }

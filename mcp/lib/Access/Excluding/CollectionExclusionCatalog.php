@@ -9,19 +9,20 @@ namespace OCA\Mcp\Access\Excluding;
 
 use InvalidArgumentException;
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
-use OCA\Mcp\Access\Policy\Transactions\PolicyExecutionContract;
 use OCA\Mcp\Db\{IdentityKey, PolicyStateMapper};
+use OCA\Mcp\Platform\Numbers\DecimalCounter;
+use Throwable;
 
-/** Coherent administrative rule views with metadata enrichment outside the policy transaction. */
+/** Coherent read-only administrative rule views with native enrichment outside the revision window. */
 final class CollectionExclusionCatalog {
 	public const PAGE_SIZE = 50;
 	public const MAX_PAGE = 10000;
 
-	/** @param PolicyExecutionContract $execution Same policy engine as the commands.
-	 * @param PolicyStateMapper $state Revision on the shared connection. @param CollectionExclusionConfig $config Exact validated policy document.
+	/** @param PolicyStateMapper $state Read-only revision observations on the shared connection.
+	 * @param CollectionExclusionConfig $config Exact validated policy document.
 	 * @param NativeCollectionResources $native Native collection names/IDs only, with ACL and no MCP filtering.
 	 */
-	public function __construct(private PolicyExecutionContract $execution, private PolicyStateMapper $state,
+	public function __construct(private PolicyStateMapper $state,
 		private CollectionExclusionConfig $config, private NativeCollectionResources $native) {}
 
 	/** @param string $actor Authenticated administrator UID. @param int $page Bounded one-based page.
@@ -34,10 +35,12 @@ final class CollectionExclusionCatalog {
 		usort($rules, static fn (array $a, array $b): int => ($b['createdAt'] <=> $a['createdAt']) ?: strcmp($a['ruleId'], $b['ruleId']));
 		$rows = array_slice($rules, ($page - 1) * self::PAGE_SIZE, self::PAGE_SIZE);
 		$names = []; $unavailable = false;
-		foreach (array_unique(array_column($rows, 'kind')) as $kind) {
+		foreach ([['deck.board'], ['calendar.collection', 'calendar.subscription']] as $families) {
+			$kinds = array_values(array_intersect($families, array_column($rows, 'kind')));
+			if ($kinds === []) { continue; }
 			try {
-				foreach ($this->native->candidates($actor, $kind) as $candidate) {
-					$names[$kind . ':' . $candidate['resourceId']] = $candidate['name'];
+				foreach ($this->native->candidatesForKinds($actor, $kinds) as $candidate) {
+					$names[$candidate['kind'] . ':' . $candidate['resourceId']] = $candidate['name'];
 				}
 			} catch (PolicyUnavailable) { $unavailable = true; }
 		}
@@ -63,18 +66,27 @@ final class CollectionExclusionCatalog {
 		foreach ($snapshot['rules'] as $rule) { $excluded[$rule['kind'] . ':' . $rule['resourceId']] = true; }
 		$items = array_values(array_filter($this->native->candidates($actor, $kind),
 			static fn (array $item): bool => $search === '' || mb_stripos($item['name'], $search) !== false));
+		usort($items, static fn (array $a, array $b): int => [mb_strtolower($a['name']), $a['name'], $a['resourceId']]
+			<=> [mb_strtolower($b['name']), $b['name'], $b['resourceId']]);
 		return ['revision' => $snapshot['revision'], 'items' => array_map(static fn (array $item): array => $item + [
 			'excluded' => isset($excluded[$item['kind'] . ':' . $item['resourceId']]),
 		], array_slice($items, ($page - 1) * self::PAGE_SIZE, self::PAGE_SIZE)),
 			'page' => $page, 'pageSize' => self::PAGE_SIZE, 'hasMore' => $page * self::PAGE_SIZE < count($items)];
 	}
 
-	/** @return array{revision:string,rules:list<array{ruleId:string,kind:string,resourceId:string,createdAt:int}>} One local policy snapshot. */
+	/** @return array{revision:string,rules:list<array{ruleId:string,kind:string,resourceId:string,createdAt:int}>} One coherent read window; never acquires the write mutex. */
 	private function snapshot(): array {
-		return $this->execution->underMutex(function (): array {
-			$raw = $this->config->read();
-			return ['revision' => $this->state->state()['revision'], 'rules' => $raw === null ? [] : json_decode($raw, true, flags: JSON_THROW_ON_ERROR)['rules']];
-		});
+		try {
+			for ($attempt = 0; $attempt < 2; ++$attempt) {
+				$before = DecimalCounter::validate($this->state->state()['revision']);
+				$raw = $this->config->read();
+				$after = DecimalCounter::validate($this->state->state()['revision']);
+				if ($before === $after) {
+					return ['revision' => $after, 'rules' => $raw === null ? [] : json_decode($raw, true, flags: JSON_THROW_ON_ERROR)['rules']];
+				}
+			}
+		} catch (Throwable) { throw new PolicyUnavailable('Collection exclusion catalog unavailable'); }
+		throw new PolicyUnavailable('Collection policy changed during the read');
 	}
 
 	/** @param string $actor Session UID. @param int $page One-based page. @param string $search Metadata search text.

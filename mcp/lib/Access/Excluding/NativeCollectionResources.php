@@ -32,15 +32,32 @@ final class NativeCollectionResources implements CollectionResources {
 	 * @throws InvalidArgumentException On an unsupported collection kind.
 	 */
 	public function candidates(string $actor, string $kind): array {
-		new CollectionIdentity($kind, '1');
+		return $this->candidatesForKinds($actor, [$kind]);
+	}
+
+	/** @param string $actor Administrator UID. @param list<string> $kinds Exact requested collection kinds.
+	 * @return list<array{kind:string,resourceId:string,name:string}> Each native family enumerated once for this call.
+	 * @throws InvalidArgumentException For empty/invalid kinds. @throws PolicyUnavailable On any incomplete native result.
+	 */
+	public function candidatesForKinds(string $actor, array $kinds): array {
+		if (!array_is_list($kinds) || $kinds === [] || count($kinds) > 3) { throw new InvalidArgumentException('Invalid collection kinds'); }
+		foreach ($kinds as $kind) {
+			if (!is_string($kind)) { throw new InvalidArgumentException('Invalid collection kind'); }
+			new CollectionIdentity($kind, '1');
+		}
 		try {
-			$rows = ($kind === 'deck.board' ? $this->boards : $this->calendars)->collections($actor);
 			$out = [];
-			foreach ($rows as $row) {
-				$identity = new CollectionIdentity($row['kind'], $row['resourceId']);
-				if (!is_string($row['name'])) { throw new InvalidArgumentException(); }
-				if ($identity->kind === $kind) {
-					$out[] = ['kind' => $identity->kind, 'resourceId' => $identity->resourceId, 'name' => $row['name']];
+			foreach ([[$this->boards, ['deck.board']], [$this->calendars, ['calendar.collection', 'calendar.subscription']]] as [$source, $families]) {
+				if (array_intersect($kinds, $families) === []) { continue; }
+				$rows = $source->collections($actor);
+				if (!array_is_list($rows)) { throw new InvalidArgumentException(); }
+				foreach ($rows as $row) {
+					if (!is_array($row) || !is_string($row['kind'] ?? null) || !is_string($row['resourceId'] ?? null)
+						|| !is_string($row['name'] ?? null) || !in_array($row['kind'], $families, true)) { throw new InvalidArgumentException(); }
+					$identity = new CollectionIdentity($row['kind'], $row['resourceId']);
+					if (in_array($identity->kind, $kinds, true)) {
+						$out[] = ['kind' => $identity->kind, 'resourceId' => $identity->resourceId, 'name' => $row['name']];
+					}
 				}
 			}
 			return $out;

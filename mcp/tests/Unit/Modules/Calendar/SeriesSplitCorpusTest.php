@@ -51,10 +51,9 @@ final class SeriesSplitCorpusTest extends TestCase {
 			self::assertFileExists(self::ROOT . '/' . $path);
 			self::assertSame($record['sha256'], hash_file('sha256', self::ROOT . '/' . $path), $path);
 			$notice = (string)file_get_contents(self::ROOT . '/' . $path . '.license');
-			self::assertStringContainsString('SPDX-License-Identifier: ' . $record['license'], $notice, $path);
-			foreach ($record['attribution'] as $author) {
-				self::assertStringContainsString('SPDX-FileCopyrightText: ' . $author, $notice, $path);
-			}
+			$expected = array_map(static fn (string $author): string => 'SPDX-FileCopyrightText: ' . $author, $record['attribution']);
+			$expected[] = 'SPDX-License-Identifier: ' . $record['license'];
+			self::assertSame($expected, preg_split('/\r?\n/', rtrim($notice, "\r\n")), $path);
 		}
 		$present = [];
 		$iterator = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(self::ROOT, \FilesystemIterator::SKIP_DOTS));

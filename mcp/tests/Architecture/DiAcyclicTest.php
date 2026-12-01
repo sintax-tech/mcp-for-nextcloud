@@ -128,6 +128,18 @@ final class DiAcyclicTest extends TestCase {
 		$this->resolver($factories)->get(\OCA\Mcp\Modules\Deck\Checking\BoardScope::class);
 	}
 
+	/** @return void Cross-family reads use the existing writer and the three real local providers, without another execution alias. */
+	public function testItemProtectionReaderUsesTheSharedWriterAndAllFamilies(): void {
+		$resolver = $this->resolver();
+		$reader = $resolver->get(\OCA\Mcp\Access\Excluding\ItemProtectionSnapshotReader::class);
+		self::assertSame($resolver->get(\OCA\Mcp\Access\Policy\PolicyWriter::class), (new \ReflectionProperty($reader, 'execution'))->getValue($reader));
+		$providers = (new \ReflectionProperty($reader, 'providers'))->getValue($reader);
+		self::assertSame(['card', 'event', 'occurrence'], array_keys($providers));
+		self::assertInstanceOf(\OCA\Mcp\Access\Excluding\Cards\CardProtectionReadProvider::class, $providers['card']);
+		self::assertInstanceOf(\OCA\Mcp\Access\Excluding\Events\CalendarEventProtectionProvider::class, $providers['event']);
+		self::assertInstanceOf(\OCA\Mcp\Access\Excluding\Events\CalendarOccurrenceProtectionProvider::class, $providers['occurrence']);
+	}
+
 	public function testWrongBindingWithUnchangedKeyFails(): void {
 		$factories = Registrations::capture($this);
 		$factories[CalendarSelftestReader::class] = static fn () => new \stdClass();

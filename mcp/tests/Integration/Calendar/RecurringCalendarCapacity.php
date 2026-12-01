@@ -10,6 +10,7 @@ namespace OCA\Mcp\Tests\Integration\Calendar;
 use DateTimeImmutable;
 use OCA\DAV\CalDAV\CalDavBackend;
 use OCA\Mcp\Tests\Unit\Modules\Calendar\RecurrenceCapacityCases;
+use OCA\Mcp\Tests\Integration\Support\LoginFactory;
 use OCP\Server;
 use PHPUnit\Framework\Assert;
 use Sabre\VObject\Recur\MaxInstancesExceededException;
@@ -26,6 +27,65 @@ final class RecurringCalendarCapacity extends Assert {
 	public static function boundaries(): iterable {
 		require_once __DIR__ . '/../../Unit/Modules/Calendar/RecurrenceCapacityCases.php';
 		yield from RecurrenceCapacityCases::boundaries();
+	}
+
+	/** @return iterable<string, array{int, bool, bool}> Boundary with and without the native email/opt-in route. */
+	public static function switches(): iterable {
+		foreach ([3499, 3500] as $count) {
+			yield $count . ' with email and scheduling' => [$count, true, true];
+			yield $count . ' with local scheduling only' => [$count, false, true];
+			yield $count . ' with scheduling suppressed' => [$count, true, false];
+		}
+	}
+
+	/** @param int $count Boundary count. @param bool $imip Native email switch already set by the caller. @param bool $notify Caller scheduling opt-in. @return void Refuses before any local delivery when native IMip would overflow, otherwise independently reads the owner and guest copies. */
+	public function testInvitationCapacity(int $count, bool $imip, bool $notify): void {
+		$scene = $this->scene;
+		$guest = $scene->account();
+		$dav = LoginFactory::basic($guest);
+		$home = '/remote.php/dav/calendars/' . $guest . '/';
+		$inbox = $scene->objects($home . 'inbox/', $dav);
+		$personal = $scene->objects($home . 'personal/', $dav);
+		$start = (new DateTimeImmutable('now', new \DateTimeZone('UTC')))->modify('+7 days')->setTime(9, 0);
+		$args = ['calendar' => $scene->calendar, 'summary' => 'Native invitation capacity', 'start' => $start->format(DATE_ATOM),
+			'end' => $start->modify('+1 hour')->format(DATE_ATOM), 'timeZone' => 'UTC', 'attendees' => [$guest],
+			'send_invitations' => $notify, 'recurrence' => ['frequency' => 'DAILY', 'count' => $count]];
+		$major = (string)getenv('MCP_IT_NC');
+		self::assertContains($major, ['34', '35']);
+		$refused = $count === 3500 && ($major === '34' || ($imip && $notify));
+		$plan = $scene->client->tool('calendar_create_event', $args);
+		if ($refused) { RecurringCalendarScene::assertRefused($plan, self::LIMIT); }
+		else { self::assertTrue($plan->ok(), $plan->describe()); }
+		self::assertSame([], $scene->objects($scene->calendar));
+		self::assertSame($inbox, $scene->objects($home . 'inbox/', $dav));
+		self::assertSame($personal, $scene->objects($home . 'personal/', $dav));
+		$result = $scene->client->write('calendar_create_event', $args);
+		if ($refused) {
+			RecurringCalendarScene::assertRefused($result, self::LIMIT);
+			self::assertSame([], $scene->objects($scene->calendar));
+			self::assertSame($inbox, $scene->objects($home . 'inbox/', $dav));
+			self::assertSame($personal, $scene->objects($home . 'personal/', $dav));
+			return;
+		}
+		self::assertTrue($result->ok(), $result->describe());
+		$uid = $result->json()['uid'];
+		$read = $scene->get($uid);
+		RecurringCalendarScene::assertReceipt($result->json(), $read);
+		self::assertSame('FREQ=DAILY;COUNT=' . $count, (string)RecurringCalendarScene::master($read['calendar'])->RRULE);
+		$nextInbox = array_diff_key($scene->objects($home . 'inbox/', $dav), $inbox);
+		if (!$notify) {
+			self::assertSame([], $nextInbox);
+			self::assertSame($personal, $scene->objects($home . 'personal/', $dav));
+			return;
+		}
+		self::assertCount(1, $nextInbox);
+		$request = \Sabre\VObject\Reader::read(array_values($nextInbox)[0]);
+		self::assertSame('REQUEST', (string)$request->METHOD);
+		self::assertSame($uid, (string)RecurringCalendarScene::master($request)->UID);
+		self::assertSame('FREQ=DAILY;COUNT=' . $count, (string)RecurringCalendarScene::master($request)->RRULE);
+		$copies = array_filter($scene->objects($home . 'personal/', $dav), static fn (string $bytes): bool => str_contains($bytes, 'UID:' . $uid));
+		self::assertCount(1, $copies);
+		self::assertSame('FREQ=DAILY;COUNT=' . $count, (string)RecurringCalendarScene::master(\Sabre\VObject\Reader::read(array_values($copies)[0]))->RRULE);
 	}
 
 	/** @param string $data External serialized object. @param bool $nc34 NC34 indexing acceptance. @param bool $nc35 NC35 indexing acceptance. @return void Pure indexing only, no backend mutation or query. */

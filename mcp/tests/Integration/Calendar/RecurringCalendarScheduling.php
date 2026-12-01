@@ -209,7 +209,7 @@ final class RecurringCalendarScheduling extends Assert {
 	 * @param bool $enabled Desired native sendInvitations value.
 	 * @return void Captures presence, type, value and laziness before changing the switch through its typed API.
 	 */
-	private function invitationSetting(bool $enabled): void {
+	public function invitationSetting(bool $enabled): void {
 		$config = Server::get(IAppConfig::class);
 		$exists = $config->hasKey('dav', 'sendInvitations', null);
 		try { $boolean = ($config->getValueType('dav', 'sendInvitations', null) & IAppConfig::VALUE_BOOL) !== 0; }

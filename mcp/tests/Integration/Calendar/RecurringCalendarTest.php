@@ -76,6 +76,14 @@ final class RecurringCalendarTest extends IntegrationTestCase {
 		(new RecurringCalendarCapacity($this->scene))->testNativeIndexBoundary($data, $nc34, $nc35);
 	}
 
+	/** @param int $count Native boundary. @param bool $imip Email setting. @param bool $notify Scheduling opt-in. @return void Native index and significant invitation limits are separately enforced before effects. */
+	#[DataProviderExternal(RecurringCalendarCapacity::class, 'switches')]
+	public function testInvitationCapacity(int $count, bool $imip, bool $notify): void {
+		$this->scheduling = new RecurringCalendarScheduling($this->scene);
+		$this->scheduling->invitationSetting($imip);
+		(new RecurringCalendarCapacity($this->scene))->testInvitationCapacity($count, $imip, $notify);
+	}
+
 	/** @param bool $allDay DATE or TZID DATE-TIME. @return void Preserves the raw external override and clears EXDATE explicitly. */
 	#[DataProviderExternal(RecurringCalendarImports::class, 'types')]
 	public function testOverrideBeforeMasterStaysByteForByte(bool $allDay): void {

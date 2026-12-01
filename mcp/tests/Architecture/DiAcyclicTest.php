@@ -33,6 +33,12 @@ final class DiAcyclicTest extends TestCase {
 		\OCA\Mcp\Access\Excluding\DeckCollections::class,
 		\OCA\Mcp\Access\Excluding\CalendarObjectScope::class,
 
+		\OCA\Mcp\Access\Excluding\Cards\CardProtections::class,
+		\OCA\Mcp\Access\Excluding\Cards\CardProtectionCommands::class,
+		\OCA\Mcp\Access\Excluding\Cards\CardProtectionUndo::class,
+		\OCA\Mcp\Access\Excluding\Cards\CardNativeAdmission::class,
+		\OCA\Mcp\Access\Excluding\Personal\PersonalCardCandidates::class,
+
 		\OCA\Mcp\Platform\Meetings\MeetingCalendar::class,
 		\OCA\Mcp\Platform\Meetings\MeetingTalk::class,
 		\OCA\Mcp\Platform\Meetings\MeetingEventRead::class,
@@ -112,6 +118,14 @@ final class DiAcyclicTest extends TestCase {
 		foreach ([\OCA\Mcp\Modules\Deck\Checking\BoardScope::class, \OCA\Mcp\Modules\Calendar\Locating\ScopedCalendarAccess::class] as $consumer) {
 			self::assertSame($policy, (new \ReflectionProperty($resolver->get($consumer), 'exclusions'))->getValue($resolver->get($consumer)));
 		}
+	}
+
+	/** @return void No missing card reader can resolve into an empty policy or a permissive BoardScope. */
+	public function testUnboundCardPolicyCannotBecomeAnUnrestrictedFallback(): void {
+		$factories = Registrations::capture($this);
+		unset($factories[\OCA\Mcp\Access\Excluding\Cards\CardProtections::class]);
+		$this->expectException(LogicException::class);
+		$this->resolver($factories)->get(\OCA\Mcp\Modules\Deck\Checking\BoardScope::class);
 	}
 
 	public function testWrongBindingWithUnchangedKeyFails(): void {

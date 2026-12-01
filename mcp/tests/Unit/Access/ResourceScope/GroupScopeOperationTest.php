@@ -10,6 +10,8 @@ namespace OCA\Mcp\Tests\Unit\Access\ResourceScope;
 use Doctrine\DBAL\Platforms\SQLitePlatform;
 use Doctrine\DBAL\Schema\Schema;
 use OCA\Mcp\Access\Grants\GrantPolicy;
+use OCA\Mcp\Access\Excluding\Cards\{CardRuleConfig, CardRuleEnforcement};
+use OCA\Mcp\Tests\Unit\Access\Excluding\NoCollectionExclusions;
 use OCA\Mcp\Access\ResourceScope\FilesScope;
 use OCA\Mcp\Access\Policy\{GroupSourceClassifier, GroupTrustObserver, LogsRoleReader, MembershipReader, PolicyResolver, PolicyUnavailable};
 use OCA\Mcp\Access\ResourceScope\Groups\{GroupScopeActivation, GroupScopeReader, GroupScopeSource, GroupScopeWriter};
@@ -274,7 +276,8 @@ final class GroupScopeOperationTest extends TestCase {
 		$this->save('team', ['11', '12'], 'deck');
 		$this->save('nested', ['12', '13'], 'deck');
 		$policy = new GrantPolicy($this->fx->config->mock($this), $this->createMock(IUserConfig::class), $this->fx->writer(), $this->resolver());
-		$scope = new \OCA\Mcp\Modules\Deck\Checking\BoardScope($policy, new \OCA\Mcp\Tests\Unit\Access\Excluding\NoCollectionExclusions());
+		$scope = new \OCA\Mcp\Modules\Deck\Checking\BoardScope($policy, new NoCollectionExclusions(),
+			new CardRuleEnforcement(new CardRuleConfig($this->createMock(IAppConfig::class))));
 		$policy->within('alice', function () use ($scope): void {
 			self::assertTrue($scope->restricted('alice'));
 			self::assertTrue($scope->allows('alice', 12));

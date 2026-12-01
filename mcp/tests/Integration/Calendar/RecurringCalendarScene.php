@@ -45,6 +45,21 @@ final class RecurringCalendarScene {
 		$this->owner = $this->account();
 		$this->dav = LoginFactory::basic($this->owner);
 		$this->client = new McpClient(LoginFactory::bearer($this->owner));
+		$this->createCalendar();
+	}
+
+	/** @param string $owner Disposable OAuth account owned by the calling test. @param McpClient $client Already initialized with a token from HTTP consent/PKCE. @return void Create only the independent DAV observation collection; never issue the MCP credential. */
+	public function openForOAuthActor(string $owner, McpClient $client): void {
+		Assert::assertMatchesRegularExpression('/^mcp-it-gen-[a-f0-9]{12}$/D', $owner);
+		Assert::assertSame($owner, $client->uid());
+		$this->owner = $owner;
+		$this->dav = LoginFactory::basic($owner);
+		$this->client = $client;
+		$this->createCalendar();
+	}
+
+	/** @return void Native MKCALENDAR for either caller-owned OAuth actors or the original native recurrence scene. */
+	private function createCalendar(): void {
 		$this->calendar = '/remote.php/dav/calendars/' . $this->owner . '/recurrence-proof/';
 		$reply = $this->request('MKCALENDAR', $this->calendar,
 			'<c:mkcalendar xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav"><d:set><d:prop>'

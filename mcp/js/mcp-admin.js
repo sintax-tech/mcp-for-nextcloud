@@ -3471,9 +3471,13 @@
 	const identifier = el('input', { type: 'text', id: 'mcp-item-protection-identifier', maxLength: 255, placeholder: t('mcp', 'Identifier') })
 	const owner = el('input', { type: 'text', id: 'mcp-item-protection-owner', maxLength: 64, placeholder: t('mcp', 'Owner user ID'), hidden: true })
 
+	const label = (text, field) => el('label', { htmlFor: field.id, textContent: text }, [field])
+	const ownerLabel = label(t('mcp', 'Owner user ID'), owner)
+	ownerLabel.hidden = true
+
 	root.append(
 		el('p', { className: 'settings-hint mcp-hint', textContent: t('mcp', 'Hide single items from every MCP client by their identifier. This list never shows titles, dates or who owns an item; it cannot be used to look into anyone\'s data.') }),
-		el('div', { className: 'mcp-toolbar' }, [kind, identifier, owner, button(t('mcp', 'Protect'), add, true)]),
+		el('div', { className: 'mcp-toolbar' }, [label(t('mcp', 'Item type'), kind), label(t('mcp', 'Identifier'), identifier), ownerLabel, button(t('mcp', 'Protect'), add, true)]),
 		status, summary, list, pager, undoArea,
 	)
 
@@ -3545,7 +3549,7 @@
 		}
 	}
 
-	kind.addEventListener('change', () => { owner.hidden = kind.value !== 'event:common' })
+	kind.addEventListener('change', () => { owner.hidden = ownerLabel.hidden = kind.value !== 'event:common' })
 	load()
 })()
 ;

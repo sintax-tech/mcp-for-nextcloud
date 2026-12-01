@@ -76,9 +76,35 @@ final class DeckScopeInventoryTest extends TestCase {
 	public function testTheRegistrationHandsOutOnlyScopedDoors(): void {
 		$source = (string)file_get_contents(__DIR__ . '/../../../../lib/Modules/Deck/DeckRegistration.php');
 		foreach (self::DECORATORS as $interface => $decorator) {
+			if ($interface === DeckLabelCatalog::class) {
+				continue; // handed out by the scoped gateway's boardLabels(), never registered on its own
+			}
 			$short = substr($decorator, strrpos($decorator, '\\') + 1);
 			$this->assertStringContainsString($short, $source, "the registration must bind $interface to $short");
 		}
+	}
+
+	/** The unscoped native doors are built only by the registration (and the native gateway for its own catalog). */
+	public function testNobodyElseNamesAnUnscopedDoor(): void {
+		$root = __DIR__ . '/../../../../lib';
+		$allowed = ['Modules/Deck/DeckRegistration.php', 'Modules/Deck/Integration/DeckServiceGateway.php'];
+		$found = [];
+		$files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($root, \FilesystemIterator::SKIP_DOTS));
+		foreach ($files as $file) {
+			$path = substr($file->getPathname(), strlen($root) + 1);
+			if (!str_ends_with($path, '.php') || in_array($path, $allowed, true)) {
+				continue;
+			}
+			// Executable code only: a {@see} in a comment is not a door.
+			$code = implode('', array_map(static fn (mixed $t): string => is_array($t) ? (in_array($t[0], [T_COMMENT, T_DOC_COMMENT], true) ? '' : $t[1]) : $t,
+				token_get_all((string)file_get_contents($file->getPathname()))));
+			foreach (['DeckServiceGateway', 'CardStatusGateway', 'AssignedCards', 'DeckBoardLabels'] as $class) {
+				if (preg_match('/\b' . $class . '\b(?!Interface)/', $code) === 1 && !str_ends_with($path, 'Integration/' . $class . '.php')) {
+					$found[] = "$path: $class";
+				}
+			}
+		}
+		$this->assertSame([], $found);
 	}
 
 	/** Native Deck classes are named only in the Integration folder, whose doors are the entry points above. */

@@ -59,11 +59,12 @@
 			render()
 			try {
 				const result = await context.api(row ? 'DELETE' : 'POST', row ? endpoint : '/api/grants/undo', body)
+				if (typeof result.revision !== 'string' || (row && typeof result.changed !== 'boolean')) throw new Error('unconfirmed')
 				undo = null
 				if (row && result.changed && result.receiptId) {
-					const offer = { receiptId: result.receiptId, revision: result.revision }
+					const offer = { receiptId: result.receiptId, revision: result.revision, expired: false, hover: false, focus: false }
 					undo = offer
-					setTimeout(() => { if (undo === offer) { undo = null; render() } }, 10000)
+					setTimeout(() => { offer.expired = true; expire(offer) }, 10000)
 				}
 				window.dispatchEvent(new CustomEvent('mcp-revision-moved', { detail: { from: before, to: result.revision } }))
 				context.say(row ? t('mcp', 'Missing-group restriction removed.') : t('mcp', 'Change undone.'))
@@ -99,8 +100,22 @@
 				nodes.push(context.el('button', { type: 'button', textContent: t('mcp', 'Previous'), disabled: busy || page <= 1, onclick: () => { page--; load() } }),
 					context.el('button', { type: 'button', textContent: t('mcp', 'Next'), disabled: busy || !data.hasMore, onclick: () => { page++; load() } }))
 			}
-			if (undo) nodes.push(context.el('button', { type: 'button', textContent: t('mcp', 'Undo'), disabled: busy, onclick: () => change(null) }))
+			if (undo) {
+				const offer = undo
+				const button = context.el('button', { type: 'button', textContent: t('mcp', 'Undo'), disabled: busy, onclick: () => change(null) })
+				for (const [event, key, value] of [['mouseenter', 'hover', true], ['mouseleave', 'hover', false], ['focus', 'focus', true], ['blur', 'focus', false]]) {
+					button.addEventListener(event, () => { offer[key] = value; if (!value) expire(offer) })
+				}
+				nodes.push(button)
+			}
 			root.replaceChildren(...nodes)
+		}
+/** Remove an expired receipt control only when neither focus nor pointer holds it.
+		 * @param {object} offer exact receipt offer being expired
+		 * @return {void}
+		 */
+		function expire(offer) {
+			if (undo === offer && offer.expired && !offer.hover && !offer.focus) { undo = null; render() }
 		}
 		window.addEventListener?.('mcp-group-policy-saved', load)
 		load()

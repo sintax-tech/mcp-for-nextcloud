@@ -13,7 +13,7 @@ const tick = async () => { for (let i = 0; i < 8; i++) await new Promise(setImme
 async function fixture(handler) {
 	const calls = [], nodes = []
 	const el = (tag, props = {}, children = []) => ({ tag, ...props, children, append(...v) { this.children.push(...v) },
-		replaceChildren(...v) { this.children = v }, setAttribute() {} })
+		replaceChildren(...v) { this.children = v }, setAttribute() {}, addEventListener() {} })
 	const context = { root: { after(node) { nodes.push(node) } }, el, moduleName: (name) => name, say() {},
 		api: async (...args) => { calls.push(args); return handler(...args) } }
 	const window = { OCA: { Mcp: { Admin: { modules: {} } } }, confirm: () => true, dispatchEvent() {}, addEventListener() {} }

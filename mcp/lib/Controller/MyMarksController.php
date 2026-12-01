@@ -13,6 +13,7 @@ use OCA\Mcp\Access\Excluding\Personal\PersonalCardCandidates;
 use OCA\Mcp\Access\Excluding\Personal\PersonalEventCandidates;
 use OCA\Mcp\Access\Excluding\Personal\PersonalMarks;
 use OCA\Mcp\Access\Excluding\Personal\PersonalOccurrenceCandidates;
+use OCA\Mcp\Access\Policy\PolicyConflict;
 use OCA\Mcp\Settings\PersonalMarks\MarkRequest;
 use OCA\Mcp\Settings\PersonalMarks\OwnMarksList;
 use OCA\Mcp\Settings\PersonalMarks\PersonalPicker;
@@ -95,12 +96,19 @@ class MyMarksController extends Controller {
 		});
 	}
 
-	/** @return JSONResponse {revision, receiptId, changed} of undoing the owner's own last change */
+	/** @return JSONResponse {revision, receiptId, changed} of undoing the owner's own last change; any unusable receipt is one generic 404 */
 	#[NoAdminRequired]
 	public function undo(): JSONResponse {
 		return $this->route->run('', function (string $actor): Closure {
 			$receipt = $this->read->opaque('receiptId');
-			return fn (): array => $this->marks->undo($actor, $receipt);
+			return function () use ($actor, $receipt): array {
+				try {
+					return $this->marks->undo($actor, $receipt);
+				} catch (PolicyConflict) {
+					// A receipt whose revision moved is refused like a foreign, expired or reused one.
+					throw new InvalidArgumentException('Not found');
+				}
+			};
 		});
 	}
 

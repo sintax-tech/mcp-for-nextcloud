@@ -76,14 +76,21 @@ class ItemProtectionController extends Controller {
 		});
 	}
 
-	/** @return JSONResponse {revision, receiptId, changed} of undoing the administrator's own last change */
+	/** @return JSONResponse {revision, receiptId, changed} of undoing the administrator's own last change; any unusable receipt is one generic 404 */
 	public function undo(): JSONResponse {
 		return $this->run('undo', function (): Closure {
 			[$admin, $receipt] = [$this->admin(), $this->text('receiptId')];
 			if ($receipt === '' || strlen($receipt) > 128) {
 				throw new InvalidArgumentException('Invalid request');
 			}
-			return fn (): array => self::receipt($this->directory->undo($admin, $receipt));
+			return function () use ($admin, $receipt): array {
+				try {
+					return self::receipt($this->directory->undo($admin, $receipt));
+				} catch (PolicyConflict) {
+					// A receipt whose revision moved is refused like a foreign, expired or reused one.
+					throw new InvalidArgumentException('Not found');
+				}
+			};
 		});
 	}
 

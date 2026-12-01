@@ -9,6 +9,10 @@ namespace OCA\Mcp\AppInfo;
 
 use OCA\Mcp\Access\Excluding\{CollectionExclusions, CollectionExclusionStore, CollectionResources, NativeCollectionResources};
 use OCA\Mcp\Access\Grants\GrantPolicy;
+use OCA\Mcp\Access\Excluding\ItemProtectionSnapshotReader;
+use OCA\Mcp\Access\Excluding\Cards\CardProtectionReadProvider;
+use OCA\Mcp\Access\Excluding\Events\{CalendarEventProtectionProvider, CalendarOccurrenceProtectionProvider};
+use OCA\Mcp\Access\Policy\PolicyWriter;
 use OCA\Mcp\Mcp\Protocol\McpProtocol;
 use OCA\Mcp\Mcp\Protocol\ServerIdentity;
 use OCA\Mcp\Mcp\Prompts\PromptCatalog;
@@ -92,6 +96,10 @@ class Application extends App implements IBootstrap {
 		$context->registerService(\OCA\Mcp\Platform\FileAccess\ActorRoot::class, static fn (ContainerInterface $c) => new \OCA\Mcp\Platform\FileAccess\ActorRoot($c->get(\OCP\Files\IRootFolder::class), $c->get(IUserSession::class)));
 		$context->registerService(CollectionExclusions::class, static fn (ContainerInterface $c): CollectionExclusions => $c->get(CollectionExclusionStore::class));
 		$context->registerService(CollectionResources::class, static fn (ContainerInterface $c): CollectionResources => $c->get(NativeCollectionResources::class));
+		$context->registerService(ItemProtectionSnapshotReader::class, static fn (ContainerInterface $c): ItemProtectionSnapshotReader => new ItemProtectionSnapshotReader(
+			$c->get(PolicyWriter::class), [$c->get(CardProtectionReadProvider::class), $c->get(CalendarEventProtectionProvider::class), $c->get(CalendarOccurrenceProtectionProvider::class)],
+		));
+
 		// The tools read the resource scope from the policy snapshot of their operation.
 		$context->registerService(\OCA\Mcp\Access\ResourceScope\ScopeReader::class, static fn (ContainerInterface $c): \OCA\Mcp\Access\ResourceScope\ScopeReader => $c->get(\OCA\Mcp\Access\Grants\GrantPolicy::class));
 		// The Files scope step of the structured-reference filter: the user's Files resource scope of the operation.

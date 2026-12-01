@@ -15,6 +15,7 @@ use OCA\Mcp\Mcp\Tools\CapabilityProbe;
 use OCA\Mcp\Mcp\Tools\Discovery\ToolAccess;
 use OCA\Mcp\Mcp\Tools\ModuleRegistration;
 use OCA\Mcp\Modules\Calendar\Integration\CalendarAvailability;
+use OCA\Mcp\Modules\Calendar\Integration\NativeAvailability;
 use OCA\Mcp\Modules\Calendar\Integration\DavCalendarSelftestReader;
 use OCA\Mcp\Modules\Calendar\Integration\DavCalendarStore;
 use OCA\Mcp\Modules\Calendar\Integration\DavRecurrenceCapacity;
@@ -54,6 +55,7 @@ final class CalendarRegistration implements ModuleRegistration {
 	 * {@inheritDoc}
 	 */
 	public function register(IRegistrationContext $context): void {
+		$context->registerService(AvailabilitySource::class, static fn (ContainerInterface $c): AvailabilitySource => $c->get(NativeAvailability::class));
 		$context->registerService(CalendarAvailability::class, static fn (ContainerInterface $c): CalendarAvailability => new CalendarAvailability($c));
 		$context->registerService(NativeCalendars::class, static fn (ContainerInterface $c): NativeCalendars => $c->get(NativeCalendarsAdapter::class));
 		$context->registerService(CalendarSelftestReader::class, static fn (ContainerInterface $c): CalendarSelftestReader => new DavCalendarSelftestReader($c));

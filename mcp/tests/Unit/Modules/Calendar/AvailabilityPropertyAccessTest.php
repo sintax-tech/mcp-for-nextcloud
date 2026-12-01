@@ -28,7 +28,7 @@ final class AvailabilityPropertyAccessTest extends TestCase {
 		$server->on('propFind', static function () use (&$hidden): void { $hidden = true; }, 20);
 		try {
 			$find = new PropFind('calendars/bob/inbox', [AvailabilityPropertyAccess::PROPERTY]);
-			$server->emit('propFind', [$find]);
+			$server->emit('propFind', [$find, new \Sabre\DAV\SimpleCollection('inbox')]);
 			self::fail('Denied availability must not be hidden as missing');
 		} catch (Forbidden) {
 			self::assertFalse($hidden);
@@ -44,10 +44,10 @@ final class AvailabilityPropertyAccessTest extends TestCase {
 		$server->addPlugin($acl);
 		(new AvailabilityPropertyAccess())->install($server);
 		$missing = new PropFind('calendars/bob/inbox', [AvailabilityPropertyAccess::PROPERTY]);
-		$server->emit('propFind', [$missing]);
+		$server->emit('propFind', [$missing, new \Sabre\DAV\SimpleCollection('inbox')]);
 		self::assertSame(404, $missing->getStatus(AvailabilityPropertyAccess::PROPERTY));
 		$unrelated = new PropFind('calendars/bob/inbox', ['{DAV:}displayname']);
-		$server->emit('propFind', [$unrelated]);
+		$server->emit('propFind', [$unrelated, new \Sabre\DAV\SimpleCollection('inbox')]);
 		self::assertSame(404, $unrelated->getStatus('{DAV:}displayname'));
 	}
 }

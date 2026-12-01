@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\AppInfo;
 
+use OCA\Mcp\Access\Excluding\{CollectionExclusions, CollectionExclusionStore, CollectionResources, NativeCollectionResources};
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Mcp\Protocol\McpProtocol;
 use OCA\Mcp\Mcp\Protocol\ServerIdentity;
@@ -89,6 +90,8 @@ class Application extends App implements IBootstrap {
 		}
 		$context->registerService(\OCA\Mcp\Platform\FileAccess\WriteVisibility::class, static fn (ContainerInterface $c): \OCA\Mcp\Platform\FileAccess\WriteVisibility => $c->get(VisibilityGuard::class));
 		$context->registerService(\OCA\Mcp\Platform\FileAccess\ActorRoot::class, static fn (ContainerInterface $c) => new \OCA\Mcp\Platform\FileAccess\ActorRoot($c->get(\OCP\Files\IRootFolder::class), $c->get(IUserSession::class)));
+		$context->registerService(CollectionExclusions::class, static fn (ContainerInterface $c): CollectionExclusions => $c->get(CollectionExclusionStore::class));
+		$context->registerService(CollectionResources::class, static fn (ContainerInterface $c): CollectionResources => $c->get(NativeCollectionResources::class));
 		// The tools read the resource scope from the policy snapshot of their operation.
 		$context->registerService(\OCA\Mcp\Access\ResourceScope\ScopeReader::class, static fn (ContainerInterface $c): \OCA\Mcp\Access\ResourceScope\ScopeReader => $c->get(\OCA\Mcp\Access\Grants\GrantPolicy::class));
 		// The Files scope step of the structured-reference filter: the user's Files resource scope of the operation.

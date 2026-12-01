@@ -30,7 +30,7 @@ final class ScopedCards {
 	 * @return Card|null the same card, or a clone whose dependencies keep only cards of boards inside the scope
 	 */
 	public function card(string $userId, ?Card $card): ?Card {
-		if ($card === null || !$this->scope->restricted($userId)) {
+		if ($card === null || !$this->scope->needsFiltering($userId)) {
 			return $card;
 		}
 		return CardReferenceFilter::narrowDependencies($card, function (int $id) use ($userId): bool {
@@ -54,7 +54,7 @@ final class ScopedCards {
 	 * @return list<Stack> the same stacks, cloned where an embedded card changed
 	 */
 	public function stacks(string $userId, array $stacks): array {
-		if (!$this->scope->restricted($userId)) {
+		if (!$this->scope->needsFiltering($userId)) {
 			return $stacks;
 		}
 		return array_map(function (Stack $stack) use ($userId): Stack {
@@ -78,7 +78,7 @@ final class ScopedCards {
 	 * @return array|null the narrowed graph, or null when there was none
 	 */
 	public function graph(string $userId, ?array $graph): ?array {
-		if ($graph === null || !$this->scope->restricted($userId)) {
+		if ($graph === null || !$this->scope->needsFiltering($userId)) {
 			return $graph;
 		}
 		$nodes = $this->scope->filter($userId, $graph['nodes'], static fn (array $node): int => (int)$node['boardId']);
@@ -110,7 +110,7 @@ final class ScopedCards {
 	 * @return array<string, mixed> the narrowed state; unchanged for an unrestricted caller
 	 */
 	public function state(string $userId, array $state): array {
-		if (!$this->scope->restricted($userId)) {
+		if (!$this->scope->needsFiltering($userId)) {
 			return $state;
 		}
 		if (isset($state['origin']['targets'])) {

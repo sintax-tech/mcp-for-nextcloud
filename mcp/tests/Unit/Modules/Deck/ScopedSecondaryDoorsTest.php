@@ -35,7 +35,7 @@ final class ScopedSecondaryDoorsTest extends TestCase {
 		$policy = $this->createMock(GrantPolicy::class);
 		$call = $policy->method('scopeItems')->with('alice', 'deck');
 		$items instanceof \Throwable ? $call->willThrowException($items) : $call->willReturn($items);
-		return new BoardScope($policy);
+		return new BoardScope($policy, exclusions: new \OCA\Mcp\Tests\Unit\Access\Excluding\NoCollectionExclusions());
 	}
 
 	private function parents(): ParentBoards {

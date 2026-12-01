@@ -8,6 +8,8 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Deck;
 
+use OCA\Mcp\Access\Excluding\DeckCollections;
+use OCA\Mcp\Modules\Deck\Integration\DeckCollectionMetadata;
 use OCA\Mcp\Mcp\Tools\ModuleRegistration;
 use OCA\Mcp\Modules\Deck\Integration\DeckCapabilities;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
@@ -31,6 +33,7 @@ final class DeckRegistration implements ModuleRegistration {
 		$context->registerService(\OCA\Mcp\Modules\Deck\Integration\ParentBoards::class, static fn (ContainerInterface $c): \OCA\Mcp\Modules\Deck\Integration\ParentBoards => new \OCA\Mcp\Modules\Deck\Integration\NativeParentBoards(
 			new \OCA\Mcp\Modules\Deck\Integration\DeckServiceContext($c, $c->get(\OCP\ISession::class)),
 		));
+		$context->registerService(DeckCollections::class, static fn (ContainerInterface $c): DeckCollections => $c->get(DeckCollectionMetadata::class));
 		$context->registerService(DeckGatewayInterface::class, static fn (ContainerInterface $c): DeckGatewayInterface => new \OCA\Mcp\Modules\Deck\Integration\ScopedDeckGateway(new DeckServiceGateway(
 			$c,
 			$c->get(ITimeFactory::class),

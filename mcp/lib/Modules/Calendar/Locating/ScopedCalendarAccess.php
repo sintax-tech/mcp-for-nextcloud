@@ -10,6 +10,7 @@ namespace OCA\Mcp\Modules\Calendar\Locating;
 use OCA\Mcp\Platform\Dav\Calendar;
 
 use LogicException;
+use OCA\Mcp\Access\Excluding\{CollectionExclusions, CollectionIdentity};
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use OCA\Mcp\Access\ResourceScope\ScopeReader;
 use OCA\Mcp\Modules\Calendar\Failures\CalendarException;
@@ -35,8 +36,9 @@ class ScopedCalendarAccess implements \OCA\Mcp\Access\ResourceScope\ScopedCalend
 	 * @param CalendarAccess $native the user's native calendars
 	 * @param ScopeReader $scope the resource scope of the current operation
 	 * @param SubscriptionAccess|null $subscriptions separately granted external feeds (bound in production)
+	 * @param CollectionExclusions $exclusions Required global collection policy, never an optional bypass.
 	 */
-	public function __construct(private CalendarAccess $native, private ScopeReader $scope, private ?SubscriptionAccess $subscriptions = null) {}
+	public function __construct(private CalendarAccess $native, private ScopeReader $scope, private ?SubscriptionAccess $subscriptions, private CollectionExclusions $exclusions) {}
 
 	/**
 	 * The visible calendars of the component, inside the scope of its module.
@@ -50,14 +52,15 @@ class ScopedCalendarAccess implements \OCA\Mcp\Access\ResourceScope\ScopedCalend
 		$module = self::module($component);
 		// Before the native list: an unreadable scope fails even a user with no calendar of this kind.
 		$this->scope->assertReadable($userId, $module);
+		$this->exclusions->hasExclusions('calendar.collection');
 		$out = [];
 		foreach ($this->native->visible($userId, $component) as $calendar) {
 			if ($this->scope->inScope($userId, $module, (string)$calendar->id)) {
 				$out[] = $calendar;
 			}
 		}
-		return $component === 'VEVENT' && $this->subscriptions !== null
-			? array_merge($out, $this->subscriptions->visible($userId)) : $out;
+		if ($component === 'VEVENT' && $this->subscriptions !== null) { $out = array_merge($out, $this->subscriptions->visible($userId)); }
+		return array_values(array_filter($out, fn (Calendar $calendar): bool => !$this->excluded($calendar)));
 	}
 
 	/**
@@ -72,19 +75,20 @@ class ScopedCalendarAccess implements \OCA\Mcp\Access\ResourceScope\ScopedCalend
 		$module = self::module($component);
 		// Before the native lookup: with an unreadable scope a missing and an existing calendar answer alike (503).
 		$this->scope->assertReadable($userId, $module);
+		$this->exclusions->hasExclusions('calendar.collection');
 		try {
 			$calendar = $this->native->resolve($userId, $path, $component);
 		} catch (CalendarException $e) {
 			if ($component === 'VEVENT' && $this->subscriptions !== null) {
 				foreach ($this->subscriptions->visible($userId) as $subscription) {
-					if (rtrim($subscription->path, '/') === rtrim($path, '/')) {
+					if (rtrim($subscription->path, '/') === rtrim($path, '/') && !$this->excluded($subscription)) {
 						return $subscription;
 					}
 				}
 			}
 			throw $e;
 		}
-		if (!$this->scope->inScope($userId, $module, (string)$calendar->id)) {
+		if (!$this->scope->inScope($userId, $module, (string)$calendar->id) || $this->excluded($calendar)) {
 			throw CalendarException::notFound();
 		}
 		return $calendar;
@@ -109,6 +113,13 @@ class ScopedCalendarAccess implements \OCA\Mcp\Access\ResourceScope\ScopedCalend
 			throw CalendarException::forbidden();
 		}
 		return $calendar;
+	}
+
+	/** @param Calendar $calendar Native collection whose regular/subscription identity must remain distinct.
+	 * @return bool Current global rule applies to both VEVENT and VTODO of a regular calendar.
+	 */
+	private function excluded(Calendar $calendar): bool {
+		return $this->exclusions->excludes(new CollectionIdentity($calendar->subscription ? 'calendar.subscription' : 'calendar.collection', (string)$calendar->id));
 	}
 
 	/**

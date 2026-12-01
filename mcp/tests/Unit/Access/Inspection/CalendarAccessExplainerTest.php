@@ -45,7 +45,7 @@ final class CalendarAccessExplainerTest extends TestCase {
 		$this->writer = $this->fx->writer();
 		$this->policy = $this->fx->policy($this->writer);
 		$native = new CalendarAccess($this->fx->calendars);
-		$this->tools = new ScopedCalendarAccess($native, $this->policy);
+		$this->tools = new ScopedCalendarAccess($native, $this->policy, subscriptions: null, exclusions: new \OCA\Mcp\Tests\Unit\Access\Excluding\NoCollectionExclusions());
 		$this->explainer = new E($this->fx->resolver($this->writer), new \OCA\Mcp\Modules\Calendar\NativeCalendarsAdapter($native));
 	}
 

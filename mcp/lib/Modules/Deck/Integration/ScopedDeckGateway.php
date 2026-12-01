@@ -28,7 +28,7 @@ final class ScopedDeckGateway extends ScopedDeckReads implements DeckGatewayInte
 	public function changeDependency(string $userId, int $originId, int $targetId, bool $assign, array $expected): void {
 		$this->card($userId, $originId);
 		$this->card($userId, $targetId);
-		if (!$this->scope->restricted($userId)) {
+		if (!$this->scope->needsFiltering($userId)) {
 			$this->inner->changeDependency($userId, $originId, $targetId, $assign, $expected);
 			return;
 		}

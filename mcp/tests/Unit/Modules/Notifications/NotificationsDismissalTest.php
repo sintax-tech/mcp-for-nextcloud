@@ -58,6 +58,21 @@ final class NotificationsDismissalTest extends TestCase {
 		self::assertFalse($surface->dismissSupported());
 	}
 
+	/** @param string $major Native source pin. @return void A hidden DAV reminder has no dismiss callbacks, deletion, push or metadata. */
+	#[DataProvider('pins')]
+	public function testCalendarExclusionMakesReminderAbsentBeforeDismiss(string $major): void {
+		$row = $this->row(8); $row['app'] = 'dav'; $row['object_type'] = 'dav'; $row['object_id'] = hash('sha256', 'unexcluded-calendar-event');
+		$port = $this->createMock(\OCA\Mcp\Access\Excluding\CalendarObjectScope::class);
+		$port->method('allows')->willReturn(false);
+		$world = $this->open($major, $row, calendarScope: $port);
+		$plan = $world->preview->describe('alice', ['id' => 8]);
+		self::assertFalse($plan['found']); self::assertNull($plan['app']); self::assertNull($plan['datetime']);
+		$receipt = json_decode($world->effect->apply('alice', ['id' => 8]), true, flags: JSON_THROW_ON_ERROR);
+		self::assertSame('absent', $receipt['outcome']);
+		self::assertSame(0, $world->script->deletes); self::assertSame(0, $world->script->dismisses);
+		self::assertSame([], $world->push->calls);
+	}
+
 	/** @param string $major source pin @return void preview reads once and never dismisses, pushes or deletes */
 	#[DataProvider('pins')]
 	public function testPreviewDoesNotDismiss(string $major): void {
@@ -269,7 +284,7 @@ final class NotificationsDismissalTest extends TestCase {
 	 * @param array<string,mixed>|null $row native row, or null when the id is absent
 	 * @return stdClass script, preview, effect, push, policy and recorded container ids
 	 */
-	private function open(string $major, ?array $row, ?string $impersonator = null, string $sessionUid = 'alice', bool $grant = true, ?\Throwable $grantError = null): stdClass {
+	private function open(string $major, ?array $row, ?string $impersonator = null, string $sessionUid = 'alice', bool $grant = true, ?\Throwable $grantError = null, ?\OCA\Mcp\Access\Excluding\CalendarObjectScope $calendarScope = null): stdClass {
 		$this->sources($major);
 		$this->declareDismissTypes($major);
 		self::assertTrue((new NotificationsSurface())->dismissSupported());
@@ -306,7 +321,8 @@ final class NotificationsDismissalTest extends TestCase {
 		};
 		$gets = [];
 		$container = $this->createMock(ContainerInterface::class);
-		$container->method('get')->willReturnCallback(function (string $id) use (&$gets, $handler, $push): object {
+		$container->method('get')->willReturnCallback(function (string $id) use (&$gets, $handler, $push, $calendarScope): object {
+			if ($id === \OCA\Mcp\Access\Excluding\CalendarObjectScope::class && $calendarScope !== null) { return $calendarScope; }
 			$gets[] = $id;
 			if ($id === NotificationsSurface::HANDLER) {
 				return $handler;

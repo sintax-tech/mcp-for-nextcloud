@@ -48,7 +48,7 @@ final class DeckNotificationScopeTest extends TestCase {
 
 	public function testOtherAppsNeverResolveTheDeckPort(): void {
 		$container = $this->container([], 0);
-		foreach (['files', 'spreed', 'calendar', 'Deck', ''] as $app) {
+		foreach (['files', 'spreed', 'Deck', ''] as $app) {
 			$this->assertTrue(DeckNotificationScope::visible($container, 'alice', $this->notification($app, 'card', '80')), $app);
 		}
 	}

@@ -73,4 +73,20 @@ final class CollectionExclusionStoreTest extends TestCase {
 			}
 		}
 	}
+	/** @return void Shortcut detection validates the same current document and keeps collection kinds distinct. */
+	public function testShortcutPresenceIsTypedAndFresh(): void {
+		$raw = '{"v":1,"rules":[]}';
+		$config = $this->createMock(IAppConfig::class);
+		$config->method('getValueString')->willReturnCallback(static function () use (&$raw): string { return $raw; });
+		$store = new CollectionExclusionStore($config);
+		self::assertFalse($store->hasExclusions('deck.board'));
+		$raw = '{"v":1,"rules":[{"ruleId":"rule-a","kind":"deck.board","resourceId":"7","createdAt":1796120000}]}';
+		self::assertTrue($store->hasExclusions('deck.board'));
+		self::assertFalse($store->hasExclusions('calendar.collection'));
+		self::assertFalse($store->hasExclusions('calendar.subscription'));
+		$raw = '{}';
+		$this->expectException(PolicyUnavailable::class);
+		$store->hasExclusions('deck.board');
+	}
+
 }

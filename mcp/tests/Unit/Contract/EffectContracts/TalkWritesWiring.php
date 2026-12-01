@@ -225,7 +225,7 @@ final class TalkWritesWiring {
 		$store = $this->mock(CalendarStore::class);
 		$classification = new Classification();
 		$linker = \OCA\Mcp\Tests\Unit\Tools\Talk\ReferenceLinkers::build($this->mock(DeckGatewayInterface::class),
-			new ScopedCalendarAccess($this->mock(CalendarAccess::class), $this->gate->policy()), $store,
+			new ScopedCalendarAccess($this->mock(CalendarAccess::class), $this->gate->policy(), subscriptions: null, exclusions: new \OCA\Mcp\Tests\Unit\Access\Excluding\NoCollectionExclusions()), $store,
 			new EventRepository($store, $classification), $classification, $apps, $this->users, $this->gate->policy(), $urls);
 		return ['talk' => $talk, 'resolver' => $resolver, 'writer' => $writer, 'sharer' => $sharer, 'names' => $names, 'references' => $references,
 			'preview' => new WritePreview($writer, $sharer, $attachments, $names), 'userConversations' => $userConversations,

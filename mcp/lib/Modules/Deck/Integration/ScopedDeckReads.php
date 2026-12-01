@@ -40,13 +40,13 @@ abstract class ScopedDeckReads implements DeckGatewayReads, DependencyNodeSource
 
 	/** {@inheritDoc} */
 	public function listBoards(string $userId): array {
-		$this->scope->restricted($userId);
+		$this->scope->needsFiltering($userId);
 		return $this->scope->filter($userId, $this->inner->listBoards($userId), static fn (Board $b): int => (int)$b->getId());
 	}
 
 	/** {@inheritDoc} */
 	public function ownedBoards(string $userId): array {
-		$this->scope->restricted($userId);
+		$this->scope->needsFiltering($userId);
 		return $this->scope->filter($userId, $this->inner->ownedBoards($userId), static fn (Board $b): int => (int)$b->getId());
 	}
 
@@ -119,7 +119,7 @@ abstract class ScopedDeckReads implements DeckGatewayReads, DependencyNodeSource
 		if ($boardId !== null) {
 			$this->scope->require($userId, $boardId);
 			$result = $this->inner->followupCards($userId, $status, $boardId, $assignee, $dueBefore, $limit);
-		} elseif ($this->scope->restricted($userId)) {
+		} elseif ($this->scope->needsFiltering($userId)) {
 			$result = $this->scopedFollowup($userId, $status, $assignee, $dueBefore, $limit);
 		} else {
 			$result = $this->inner->followupCards($userId, $status, null, $assignee, $dueBefore, $limit);
@@ -158,7 +158,7 @@ abstract class ScopedDeckReads implements DeckGatewayReads, DependencyNodeSource
 	/** {@inheritDoc} */
 	public function cardBoardId(string $userId, int $cardId): int {
 		// The scope is read first: an unreadable scope never reaches the native lookup.
-		$restricted = $this->scope->restricted($userId);
+		$restricted = $this->scope->needsFiltering($userId);
 		$boardId = $this->inner->cardBoardId($userId, $cardId);
 		if ($restricted) {
 			$this->scope->require($userId, $boardId);
@@ -251,14 +251,14 @@ abstract class ScopedDeckReads implements DeckGatewayReads, DependencyNodeSource
 
 	/** The card's board must be inside the scope; the native board lookup runs only for a restricted caller. */
 	protected function card(string $userId, int $cardId): void {
-		if ($this->scope->restricted($userId)) {
+		if ($this->scope->needsFiltering($userId)) {
 			$this->scope->require($userId, $this->inner->cardBoardId($userId, $cardId));
 		}
 	}
 
 	/** The stack's board must be inside the scope; the native board lookup runs only for a restricted caller. */
 	protected function stack(string $userId, int $stackId): void {
-		if ($this->scope->restricted($userId)) {
+		if ($this->scope->needsFiltering($userId)) {
 			$this->scope->require($userId, $this->parents->ofStack($userId, $stackId));
 		}
 	}

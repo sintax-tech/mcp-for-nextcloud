@@ -65,7 +65,7 @@ final class CalendarSubscriptionsTest extends TestCase {
 			['id' => 11, 'uri' => 'feed', 'displayName' => 'Feed', 'source' => null, 'lastUpdated' => null],
 		]);
 		$access = new \OCA\Mcp\Modules\Calendar\Locating\ScopedCalendarAccess(
-			new \OCA\Mcp\Modules\Calendar\Locating\CalendarAccess($fx->calendars), $grants, new SubscriptionAccess($store, $grants, $grants));
+			new \OCA\Mcp\Modules\Calendar\Locating\CalendarAccess($fx->calendars), $grants, new SubscriptionAccess($store, $grants, $grants), exclusions: new \OCA\Mcp\Tests\Unit\Access\Excluding\NoCollectionExclusions());
 		self::assertSame([11], array_map(static fn ($calendar) => $calendar->id, $access->visible('alice')));
 		try {
 			$access->resolve('alice', '/remote.php/dav/calendars/alice/feed/');

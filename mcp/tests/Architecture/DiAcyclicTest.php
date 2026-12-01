@@ -79,6 +79,24 @@ final class DiAcyclicTest extends TestCase {
 		self::assertFalse($visibility[0]->isDefaultValueAvailable());
 	}
 
+	/** @return void Neither a Calendar nor a Deck consumer may construct without the global exclusion port. */
+	public function testUnboundCollectionPolicyCannotBecomeAnUnrestrictedFallback(): void {
+		$factories = Registrations::capture($this);
+		unset($factories[\OCA\Mcp\Access\Excluding\CollectionExclusions::class]);
+		$this->expectException(LogicException::class);
+		$this->resolver($factories)->get(\OCA\Mcp\Modules\Deck\Checking\BoardScope::class);
+	}
+
+	/** @return void The real Calendar factory injects the same required policy reader as the Deck guard. */
+	public function testCollectionConsumersShareTheRealPolicyReader(): void {
+		$resolver = $this->resolver();
+		$policy = $resolver->get(\OCA\Mcp\Access\Excluding\CollectionExclusions::class);
+		self::assertInstanceOf(\OCA\Mcp\Access\Excluding\CollectionExclusionStore::class, $policy);
+		foreach ([\OCA\Mcp\Modules\Deck\Checking\BoardScope::class, \OCA\Mcp\Modules\Calendar\Locating\ScopedCalendarAccess::class] as $consumer) {
+			self::assertSame($policy, (new \ReflectionProperty($resolver->get($consumer), 'exclusions'))->getValue($resolver->get($consumer)));
+		}
+	}
+
 	public function testWrongBindingWithUnchangedKeyFails(): void {
 		$factories = Registrations::capture($this);
 		$factories[CalendarSelftestReader::class] = static fn () => new \stdClass();

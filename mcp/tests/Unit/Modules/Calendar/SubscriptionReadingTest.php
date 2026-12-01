@@ -48,7 +48,7 @@ final class SubscriptionReadingTest extends TestCase {
 		$grants = $this->createMock(GrantPolicy::class);
 		$grants->method('granted')->willReturn(true);
 		$scope = new ScopeStub();
-		$this->access = new ScopedCalendarAccess(new CalendarAccess($this->regular), $scope, new SubscriptionAccess($this->subscriptions, $grants, $scope));
+		$this->access = new ScopedCalendarAccess(new CalendarAccess($this->regular), $scope, new SubscriptionAccess($this->subscriptions, $grants, $scope), exclusions: new \OCA\Mcp\Tests\Unit\Access\Excluding\NoCollectionExclusions());
 		$this->classification = new Classification();
 		$this->events = new EventRepository($this->regular, $this->classification);
 	}

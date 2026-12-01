@@ -29,7 +29,7 @@ final class DeckObjectBoardsTest extends TestCase {
 		$items instanceof \Throwable ? $call->willThrowException($items) : $call->willReturn($items);
 		$parents = $this->createMock(ParentBoards::class);
 		$parents->method('ofCard')->willReturnCallback(function (string $u, int $id): ?int { $this->cards[] = $id; return $id === 99 ? null : intdiv($id, 10); });
-		return new DeckObjectBoards(new BoardScope($policy), $parents);
+		return new DeckObjectBoards(new BoardScope($policy, exclusions: new \OCA\Mcp\Tests\Unit\Access\Excluding\NoCollectionExclusions()), $parents);
 	}
 
 	public function testUnrestrictedAdmitsEveryObjectWithoutANativeLookup(): void {

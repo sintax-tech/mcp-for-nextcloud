@@ -29,14 +29,26 @@ final class CollectionExclusionStore implements CollectionExclusions {
 	 * @throws PolicyUnavailable On stale-cache risk, unavailable storage or any invalid document.
 	 */
 	public function excludes(CollectionIdentity $identity): bool {
-		try {
-			// Preview and effect may share this instance: never retain a permissive earlier snapshot.
-			$this->config->clearCache(false);
-			$raw = $this->config->getValueString('mcp', self::CONFIG_KEY, self::EMPTY_DOCUMENT, true);
-		} catch (Throwable) {
-			throw new PolicyUnavailable('Collection exclusion policy unavailable');
+		return isset(self::identities($this->read())[$identity->key()]);
+	}
+
+	/** {@inheritDoc} */
+	public function hasExclusions(string $kind): bool {
+		if (!in_array($kind, CollectionIdentity::KINDS, true)) { throw new InvalidArgumentException('Invalid collection kind'); }
+		foreach (self::identities($this->read()) as $key => $_) {
+			if (str_starts_with($key, $kind . ':')) { return true; }
 		}
-		return isset(self::identities($raw)[$identity->key()]);
+		return false;
+	}
+
+	/** @return string Current complete document, never a cached permissive snapshot.
+	 * @throws PolicyUnavailable When official cache invalidation or storage fails.
+	 */
+	private function read(): string {
+		try {
+			$this->config->clearCache(false);
+			return $this->config->getValueString('mcp', self::CONFIG_KEY, self::EMPTY_DOCUMENT, true);
+		} catch (Throwable) { throw new PolicyUnavailable('Collection exclusion policy unavailable'); }
 	}
 
 	/**

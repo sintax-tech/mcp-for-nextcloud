@@ -7,6 +7,8 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Calendar;
 
+use OCA\Mcp\Access\Excluding\{CalendarCollections, CalendarObjectScope, CollectionExclusions};
+use OCA\Mcp\Modules\Calendar\Integration\{CalendarCollectionMetadata, CalendarNotificationCollections};
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Access\References\ReadableCalendarEvent;
 use OCA\Mcp\Access\ResourceScope\NativeCalendars;
@@ -57,12 +59,14 @@ final class CalendarRegistration implements ModuleRegistration {
 	public function register(IRegistrationContext $context): void {
 		$context->registerService(AvailabilitySource::class, static fn (ContainerInterface $c): AvailabilitySource => $c->get(NativeAvailability::class));
 		$context->registerService(CalendarAvailability::class, static fn (ContainerInterface $c): CalendarAvailability => new CalendarAvailability($c));
+		$context->registerService(CalendarObjectScope::class, static fn (ContainerInterface $c): CalendarObjectScope => $c->get(CalendarNotificationCollections::class));
+		$context->registerService(CalendarCollections::class, static fn (ContainerInterface $c): CalendarCollections => $c->get(CalendarCollectionMetadata::class));
 		$context->registerService(NativeCalendars::class, static fn (ContainerInterface $c): NativeCalendars => $c->get(NativeCalendarsAdapter::class));
 		$context->registerService(CalendarSelftestReader::class, static fn (ContainerInterface $c): CalendarSelftestReader => new DavCalendarSelftestReader($c));
 		$context->registerService(CalendarDav::class, static fn (ContainerInterface $c): CalendarDav => $c->get(EmbeddedDavDispatcher::class));
 		$context->registerService(SubscriptionStore::class, static fn (ContainerInterface $c): SubscriptionStore => new DavSubscriptionStore($c));
 		$context->registerService(ScopedCalendarAccess::class, static fn (ContainerInterface $c): ScopedCalendarAccess => new ScopedCalendarAccess(
-			$c->get(CalendarAccess::class), $c->get(GrantPolicy::class), $c->get(SubscriptionAccess::class),
+			$c->get(CalendarAccess::class), $c->get(GrantPolicy::class), $c->get(SubscriptionAccess::class), $c->get(CollectionExclusions::class),
 		));
 		// DavCalendarStore resolves CalDavBackend lazily (the app container falls back to the server one) on first use.
 		$context->registerService(CalendarStore::class, static fn (ContainerInterface $c): CalendarStore => new DavCalendarStore($c));

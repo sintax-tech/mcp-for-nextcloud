@@ -37,7 +37,7 @@ final class ScopedLabelCatalog implements DeckLabelCatalog {
 
 	/** {@inheritDoc} */
 	public function stackLabels(string $userId, int $stackId): array {
-		if ($this->scope->restricted($userId)) {
+		if ($this->scope->needsFiltering($userId)) {
 			$this->scope->require($userId, $this->parents->ofStack($userId, $stackId));
 		}
 		return $this->inner->stackLabels($userId, $stackId);
@@ -63,7 +63,7 @@ final class ScopedLabelCatalog implements DeckLabelCatalog {
 
 	/** {@inheritDoc} */
 	public function assignCardLabel(string $userId, int $cardId, int $labelId): void {
-		if ($this->scope->restricted($userId)) {
+		if ($this->scope->needsFiltering($userId)) {
 			$this->scope->require($userId, $this->parents->ofCard($userId, $cardId) ?? 0);
 			$this->scope->require($userId, $this->parents->ofLabel($userId, $labelId));
 		}
@@ -72,7 +72,7 @@ final class ScopedLabelCatalog implements DeckLabelCatalog {
 
 	/** The label's board must be inside the scope; the native lookup runs only for a restricted caller. */
 	private function label(string $userId, int $labelId): void {
-		if ($this->scope->restricted($userId)) {
+		if ($this->scope->needsFiltering($userId)) {
 			$this->scope->require($userId, $this->parents->ofLabel($userId, $labelId));
 		}
 	}

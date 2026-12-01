@@ -35,7 +35,7 @@ final class ScopedDeckGatewayTest extends TestCase {
 	private array $reached = [];
 
 	/** @param list<string>|null|\Throwable $items */
-	private function gateway(array|null|\Throwable $items): ScopedDeckGateway {
+	private function gateway(array|null|\Throwable $items, ?\OCA\Mcp\Access\Excluding\CollectionExclusions $exclusions = null): ScopedDeckGateway {
 		$policy = $this->createMock(GrantPolicy::class);
 		$call = $policy->method('scopeItems')->with('alice', 'deck');
 		$items instanceof \Throwable ? $call->willThrowException($items) : $call->willReturn($items);
@@ -45,7 +45,7 @@ final class ScopedDeckGatewayTest extends TestCase {
 			$this->reached[] = 'stackBoard';
 			return intdiv($stackId, 100);
 		});
-		return new ScopedDeckGateway($this->inner, new BoardScope($policy), $this->stacks);
+		return new ScopedDeckGateway($this->inner, new BoardScope($policy, exclusions: $exclusions ?? new \OCA\Mcp\Tests\Unit\Access\Excluding\NoCollectionExclusions()), $this->stacks);
 	}
 
 	/** Records every inner call; cardBoardId answers card 70 → board 7 and card 80 → board 8. */
@@ -138,6 +138,20 @@ final class ScopedDeckGatewayTest extends TestCase {
 		// Only the native board lookup may run; cardBoardId is itself that lookup and answers nothing more.
 		$this->assertSame($method === 'cardBoardId' ? 1 : 0, count(array_keys($this->reached, $method)), 'the call itself never ran');
 		$this->assertSame([], array_diff($this->reached, ['cardBoardId', 'stackBoard']));
+	}
+
+	/** @return void Global exclusion must reach every same gateway door even when the resource scope is unrestricted. */
+	#[DataProvider('scopedCalls')]
+	public function testGlobalExclusionCannotUseAnUnrestrictedShortcut(string $method, array $args, array $boards): void {
+		$exclusions = $this->createMock(\OCA\Mcp\Access\Excluding\CollectionExclusions::class);
+		$exclusions->method('hasExclusions')->willReturn(true);
+		$exclusions->method('excludes')->willReturnCallback(static fn ($id): bool => $id->key() === 'deck.board:8');
+		$gateway = $this->gateway(null, $exclusions);
+		$this->recordInner();
+		try { $gateway->$method('alice', ...$args); self::fail('Excluded board reached ' . $method); }
+		catch (DeckRefusalException $error) { self::assertSame(DeckRefusalMessages::errorNotFoundOrForbidden(), $error->getMessage()); }
+		self::assertSame($method === 'cardBoardId' ? 1 : 0, count(array_keys($this->reached, $method)));
+		self::assertSame([], array_diff($this->reached, ['cardBoardId', 'stackBoard']));
 	}
 
 	#[DataProvider('scopedCalls')]

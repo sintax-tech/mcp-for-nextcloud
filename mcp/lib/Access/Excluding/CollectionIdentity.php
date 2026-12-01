@@ -11,13 +11,14 @@ use InvalidArgumentException;
 
 /** Native collection IDs are positive and independent across their three resource kinds. */
 final class CollectionIdentity {
+	public const KINDS = ['deck.board', 'calendar.collection', 'calendar.subscription'];
 	/**
 	 * @param string $kind Native collection family, never a module name or user ID.
 	 * @param string $resourceId Canonical positive native integer, with no sign or leading zero.
 	 * @throws InvalidArgumentException When the family or integer is ambiguous or unsupported.
 	 */
 	public function __construct(public readonly string $kind, public readonly string $resourceId) {
-		if (!in_array($kind, ['deck.board', 'calendar.collection', 'calendar.subscription'], true)
+		if (!in_array($kind, self::KINDS, true)
 			|| preg_match('/^[1-9][0-9]*$/D', $resourceId) !== 1
 			|| (string)(int)$resourceId !== $resourceId) {
 			throw new InvalidArgumentException('Invalid collection identity');

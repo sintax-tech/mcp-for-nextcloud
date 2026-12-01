@@ -109,7 +109,7 @@ final class TalkEffectsContractTest extends TestCase {
 		$store = $this->createMock(CalendarStore::class);
 		$classification = new Classification();
 		$linker = \OCA\Mcp\Tests\Unit\Tools\Talk\ReferenceLinkers::build($this->createMock(DeckGatewayInterface::class),
-			new ScopedCalendarAccess($this->createMock(CalendarAccess::class), $this->gate->policy()), $store,
+			new ScopedCalendarAccess($this->createMock(CalendarAccess::class), $this->gate->policy(), subscriptions: null, exclusions: new \OCA\Mcp\Tests\Unit\Access\Excluding\NoCollectionExclusions()), $store,
 			new EventRepository($store, $classification), $classification, $apps, $this->users, $this->gate->policy(), $urls);
 		return \OCA\Mcp\Tests\Unit\Tools\Talk\TalkTestModule::build($talk, new ConversationReader($talk, $resolver, $names, $references, new UnreadCounter($this->users), new UnreadRoomView($this->users, 1), \OCA\Mcp\Tests\Unit\Modules\Talk\FileRoomReferences::inactive($this)), $resolver, $writer, $sharer,
 			new WritePreview($writer, $sharer, $attachments, $names), $userConversations,

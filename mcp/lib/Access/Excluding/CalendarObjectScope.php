@@ -1,0 +1,18 @@
+<?php
+/*
+ * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+declare(strict_types=1);
+
+namespace OCA\Mcp\Access\Excluding;
+
+/** Calendar notification admission before inbox metadata or dismiss; no formatter or historical content is trusted. */
+interface CalendarObjectScope {
+	/** @param string $actor Inbox owner. @param string $objectType Native notification object type.
+	 * @param string $objectId Native object identity, not parsed title/message data.
+	 * @return bool Whether the notification's origin is admitted by current collection/item policy.
+	 * @throws \OCA\Mcp\Access\Policy\PolicyUnavailable On policy or native metadata failure.
+	 */
+	public function allows(string $actor, string $objectType, string $objectId): bool;
+}

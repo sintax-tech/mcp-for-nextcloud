@@ -9,6 +9,7 @@ namespace OCA\Mcp\Modules\Notifications\Integration;
 
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use OCA\Mcp\Access\ResourceScope\DeckObjectScope;
+use OCA\Mcp\Access\Excluding\CalendarObjectScope;
 use OCP\Notification\INotification;
 use Psr\Container\ContainerInterface;
 use Throwable;
@@ -34,6 +35,12 @@ final class DeckNotificationScope {
 	 * @throws PolicyUnavailable when the scope or the port cannot be read
 	 */
 	public static function visible(ContainerInterface $container, string $actor, INotification $notification): bool {
+		if (in_array($notification->getApp(), ['dav', 'calendar'], true)) {
+			try { $calendar = $container->get(CalendarObjectScope::class); }
+			catch (Throwable $e) { throw new PolicyUnavailable('The notification inbox is unavailable.', previous: $e); }
+			if (!$calendar instanceof CalendarObjectScope) { throw new PolicyUnavailable('The notification inbox is unavailable.'); }
+			return $calendar->allows($actor, (string)$notification->getObjectType(), (string)$notification->getObjectId());
+		}
 		if ($notification->getApp() !== self::APP) {
 			return true;
 		}

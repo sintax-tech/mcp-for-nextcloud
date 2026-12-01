@@ -25,7 +25,7 @@ final class DeckObjectBoards implements DeckObjectScope {
 
 	/** {@inheritDoc} */
 	public function allows(string $userId, string $objectType, string $objectId): bool {
-		if (!$this->scope->restricted($userId)) {
+		if (!$this->scope->needsFiltering($userId)) {
 			return true;
 		}
 		if (!(new DecimalIdentity())->accepts($objectId)) {

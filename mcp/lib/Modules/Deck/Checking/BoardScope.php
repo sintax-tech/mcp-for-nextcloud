@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Modules\Deck\Checking;
 
 use OCA\Mcp\Access\Grants\GrantPolicy;
+use OCA\Mcp\Access\Excluding\{CollectionExclusions, CollectionIdentity};
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use OCA\Mcp\Modules\Deck\Failures\DeckRefusalException;
 use OCA\Mcp\Modules\Deck\Presentation\DeckRefusalMessages;
@@ -23,8 +24,8 @@ final class BoardScope {
 	/** Scope module of the Deck family. */
 	public const MODULE = 'deck';
 
-	/** @param GrantPolicy $policy Caller-bound policy operation holding the scope snapshot. */
-	public function __construct(private GrantPolicy $policy) {}
+	/** @param GrantPolicy $policy Caller-bound scope snapshot. @param CollectionExclusions $exclusions Required global deny policy. */
+	public function __construct(private GrantPolicy $policy, private CollectionExclusions $exclusions) {}
 
 	/**
 	 * Asked before anything about a board is looked up natively, so an unreadable scope answers the same whether the
@@ -38,6 +39,14 @@ final class BoardScope {
 		return $this->items($userId) !== null;
 	}
 
+	/** @param string $userId Authenticated caller. @return bool Whether native shortcuts must resolve a board first.
+	 * @throws PolicyUnavailable When either policy cannot be read; no unreadable policy becomes an unrestricted path.
+	 */
+	public function needsFiltering(string $userId): bool {
+		$restricted = $this->restricted($userId);
+		return $this->exclusions->hasExclusions('deck.board') || $restricted;
+	}
+
 	/**
 	 * @param string $userId authenticated caller
 	 * @param int $boardId native board id
@@ -46,7 +55,8 @@ final class BoardScope {
 	 */
 	public function allows(string $userId, int $boardId): bool {
 		$items = $this->items($userId);
-		return $items === null || ($boardId > 0 && in_array((string)$boardId, $items, true));
+		return $boardId > 0 && ($items === null || in_array((string)$boardId, $items, true))
+			&& !$this->exclusions->excludes(new CollectionIdentity('deck.board', (string)$boardId));
 	}
 
 	/**
@@ -72,11 +82,8 @@ final class BoardScope {
 	 * @throws PolicyUnavailable when the scope cannot be read
 	 */
 	public function filter(string $userId, array $items, callable $boardOf): array {
-		$allowed = $this->items($userId);
-		if ($allowed === null) {
-			return $items;
-		}
-		return array_values(array_filter($items, static fn (mixed $item): bool => in_array((string)$boardOf($item), $allowed, true)));
+		$this->needsFiltering($userId);
+		return array_values(array_filter($items, fn (mixed $item): bool => $this->allows($userId, $boardOf($item))));
 	}
 
 	/**

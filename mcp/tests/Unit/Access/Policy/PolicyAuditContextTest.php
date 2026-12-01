@@ -38,7 +38,7 @@ final class PolicyAuditContextTest extends TestCase {
 
 	/** @return void No prefix or a forged private-looking action can silently gain redaction or lose auditing. */
 	public function testUnknownPersonalLookingActionStaysOnTheAdministrativePath(): void {
-		foreach (['event_exclusions.personal.unknown', 'cards.personal.update', 'personal', 'unknown'] as $action) {
+		foreach (['event_exclusions.personal.unknown', 'unregistered.personal.update', 'personal', 'unknown'] as $action) {
 			$context = PolicyAuditContext::forEvent(str_repeat('a', 32), $this->payload($action));
 			self::assertSame('SECRET-ACTOR', $context['actor']);
 			self::assertSame(['alice'], $context['target']);

@@ -29,6 +29,7 @@ final class PolicyAuditDeliveryTest extends TestCase {
 			CollectionExclusionReceipt::audit('root', '1', '2', null, $undo,
 				[['key' => 'excluded_collections', 'before' => '{"v":1,"rules":[]}', 'after' => null]]),
 		];
+		$targets = [['alice'], ['staff'], [null]];
 		foreach ($payloads as $index => $payload) {
 			$id = str_repeat((string)($index + 1), 32);
 			$fx->db->beginTransaction();
@@ -36,7 +37,7 @@ final class PolicyAuditDeliveryTest extends TestCase {
 			$fx->db->commit();
 			$logger = $this->createMock(LoggerInterface::class);
 			$logger->expects(self::once())->method('info')->with('MCP policy changed', ['app' => 'mcp', 'eventId' => $id,
-				'actor' => 'root', 'scope' => $payload['action'], 'target' => [[$index === 0 ? 'alice' : 'staff', null][$index === 2 ? 1 : 0]],
+				'actor' => 'root', 'scope' => $payload['action'], 'target' => $targets[$index],
 				'fromRevision' => '1', 'revision' => '2', 'receiptId' => null, 'undoOf' => $undo, 'result' => 'committed']);
 			$time = $this->createMock(ITimeFactory::class);
 			$time->method('getTime')->willReturn($fx->now);

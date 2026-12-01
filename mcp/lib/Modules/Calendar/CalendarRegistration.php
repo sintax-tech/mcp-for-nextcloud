@@ -8,6 +8,8 @@ declare(strict_types=1);
 namespace OCA\Mcp\Modules\Calendar;
 
 use OCA\Mcp\Access\Excluding\{CalendarCollections, CalendarObjectScope, CollectionExclusions};
+use OCA\Mcp\Access\Excluding\Events\PersonalEventSource;
+use OCA\Mcp\Modules\Calendar\Integration\NativePersonalEventSource;
 use OCA\Mcp\Modules\Calendar\Integration\{CalendarCollectionMetadata, CalendarNotificationCollections};
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Access\References\ReadableCalendarEvent;
@@ -63,6 +65,9 @@ final class CalendarRegistration implements ModuleRegistration {
 		$context->registerService(CalendarCollections::class, static fn (ContainerInterface $c): CalendarCollections => $c->get(CalendarCollectionMetadata::class));
 		$context->registerService(NativeCalendars::class, static fn (ContainerInterface $c): NativeCalendars => $c->get(NativeCalendarsAdapter::class));
 		$context->registerService(CalendarSelftestReader::class, static fn (ContainerInterface $c): CalendarSelftestReader => new DavCalendarSelftestReader($c));
+		$context->registerService(PersonalEventSource::class, static fn (ContainerInterface $c): PersonalEventSource => new NativePersonalEventSource(
+			static fn (): Server => (new EmbeddedCalDavServerFactory($c))->create(), $c->get(IUserSession::class),
+		));
 		$context->registerService(CalendarDav::class, static fn (ContainerInterface $c): CalendarDav => $c->get(EmbeddedDavDispatcher::class));
 		$context->registerService(SubscriptionStore::class, static fn (ContainerInterface $c): SubscriptionStore => new DavSubscriptionStore($c));
 		$context->registerService(ScopedCalendarAccess::class, static fn (ContainerInterface $c): ScopedCalendarAccess => new ScopedCalendarAccess(

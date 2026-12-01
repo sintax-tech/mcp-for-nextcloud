@@ -52,31 +52,39 @@ final class NotificationsNativeTest extends TestCase {
 	/** @param list<array<string,mixed>> $rows native query result @param array<string,object> $services Extra explicit scope services.
 	 * @return NotificationsGateway Real native path with all effects refused.
 	 */
-	private function gateway(array $rows, array $services = []): NotificationsGateway {
+	private function gateway(array $rows, array $services = [], array $prefixes = [200]): NotificationsGateway {
 		$manager=$this->createMock(IManager::class);
 		foreach ((new ReflectionClass(IManager::class))->getMethods() as $method) {
 			if ($method->getName() !== 'createNotification') $manager->expects(self::never())->method($method->getName());
 		}
-		$manager->expects(self::exactly(count($rows)+1))->method('createNotification')->willReturnCallback(fn()=>$this->notification());
+		$factoryCalls = 1 + array_sum(array_map(static fn (int $cap): int => min(count($rows), $cap), $prefixes));
+		$manager->expects(self::exactly($factoryCalls))->method('createNotification')->willReturnCallback(fn()=>$this->notification());
 		$query=$this->createMock(IQueryBuilder::class);
 		foreach (['select','from','orderBy'] as $method) $query->method($method)->willReturnSelf();
-		$query->expects(self::once())->method('orderBy')->with('notification_id','DESC')->willReturnSelf();
-		$query->expects(self::once())->method('setMaxResults')->with(200)->willReturnSelf();
+		$query->expects(self::exactly(count($prefixes)))->method('orderBy')->with('notification_id','DESC')->willReturnSelf();
+		$cap = 0; $call = 0;
+		$query->expects(self::exactly(count($prefixes)))->method('setMaxResults')->willReturnCallback(static function (int $limit) use ($query, $prefixes, &$cap, &$call): IQueryBuilder {
+			self::assertSame($prefixes[$call++], $limit); $cap = $limit; return $query;
+		});
 		$query->method('createNamedParameter')->willReturnCallback(static fn($v)=>(string)$v);
 		$expr=$this->createMock(IExpressionBuilder::class); $expr->method('eq')->willReturnCallback(static fn($c,$v)=>$c.'='.$v);
 		$query->method('expr')->willReturn($expr);
-		$query->expects(self::once())->method('andWhere')->with('user=alice')->willReturnSelf();
+		$query->expects(self::exactly(count($prefixes)))->method('andWhere')->with('user=alice')->willReturnSelf();
 		foreach (['executeStatement','insert','update','delete','set','setValue','values'] as $method) if (method_exists($query,$method)) $query->expects(self::never())->method($method);
-		$result=$this->createMock(IResult::class); $result->method('fetch')->willReturnOnConsecutiveCalls(...[...$rows,false]);
-		$result->expects(self::once())->method('closeCursor'); $query->expects(self::once())->method('executeQuery')->willReturn($result);
+		$query->expects(self::exactly(count($prefixes)))->method('executeQuery')->willReturnCallback(function () use ($rows, &$cap): IResult {
+			$result = $this->createMock(IResult::class);
+			$result->method('fetch')->willReturnOnConsecutiveCalls(...[...array_slice($rows, 0, $cap), false]);
+			$result->expects(self::once())->method('closeCursor');
+			return $result;
+		});
 		$db=$this->createMock(IDBConnection::class);
 		foreach ((new ReflectionClass(IDBConnection::class))->getMethods() as $method) if ($method->getName() !== 'getQueryBuilder') $db->expects(self::never())->method($method->getName());
-		$db->expects(self::once())->method('getQueryBuilder')->willReturn($query);
+		$db->expects(self::exactly(count($prefixes)))->method('getQueryBuilder')->willReturn($query);
 		$handler=new \OCA\Notifications\Handler($db,$manager);
 		$container=$this->createMock(ContainerInterface::class);
 		if ($services === []) { $container->expects(self::once())->method('get')->with(NotificationsSurface::HANDLER)->willReturn($handler); }
 		else { $container->method('get')->willReturnCallback(static fn (string $id): object => ([NotificationsSurface::HANDLER => $handler] + $services)[$id]); }
-		return new NotificationsGateway($container,$manager,new NotificationsSurface());
+		return new NotificationsGateway(new \OCA\Mcp\Tests\Unit\Modules\Deck\CardProtectionContainer($container, new \OCA\Mcp\Tests\Unit\Modules\Deck\NoCardProtections($this)),$manager,new NotificationsSurface());
 	}
 	/** @param string $major Native source pin. @return void An entire mixed inbox page shares one fresh collection snapshot. */
 	#[DataProvider('pins')]
@@ -87,13 +95,13 @@ final class NotificationsNativeTest extends TestCase {
 		$config->expects(self::once())->method('getValueString')->willReturn('{"v":1,"rules":[]}');
 		$store = new \OCA\Mcp\Access\Excluding\CollectionExclusionStore($config);
 		$policy = $this->createMock(\OCA\Mcp\Access\Grants\GrantPolicy::class); $policy->method('scopeItems')->willReturn(null);
-		$deck = new \OCA\Mcp\Modules\Deck\Checking\DeckObjectBoards(new \OCA\Mcp\Modules\Deck\Checking\BoardScope($policy, $store), $this->createMock(\OCA\Mcp\Modules\Deck\Integration\ParentBoards::class));
+		$deck = new \OCA\Mcp\Modules\Deck\Checking\DeckObjectBoards(new \OCA\Mcp\Modules\Deck\Checking\BoardScope($policy, $store, protections: new \OCA\Mcp\Tests\Unit\Modules\Deck\NoCardProtections($this)), $this->createMock(\OCA\Mcp\Modules\Deck\Integration\ParentBoards::class));
 		$calendar = new \OCA\Mcp\Modules\Calendar\Integration\CalendarNotificationCollections($store, $this->createMock(\OCA\Mcp\Access\Excluding\CalendarCollections::class), \OCA\Mcp\Tests\Unit\Modules\Calendar\EventRuleDoubles::empty($this), $this->createMock(\OCA\Mcp\Modules\Calendar\Locating\CalendarAccess::class));
 		$rows = array_map(static function (int $id): array {
 			return array_replace(self::row($id), ['app' => $id % 2 === 0 ? 'deck' : 'dav', 'object_type' => $id % 2 === 0 ? 'board' : 'dav', 'object_id' => '7']);
 		}, range(200, 1));
 		$gateway = $this->gateway($rows, [\OCA\Mcp\Access\Excluding\CollectionExclusions::class => $store,
-			\OCA\Mcp\Access\ResourceScope\DeckObjectScope::class => $deck, \OCA\Mcp\Access\Excluding\CalendarObjectScope::class => $calendar]);
+			\OCA\Mcp\Access\ResourceScope\DeckObjectScope::class => $deck, \OCA\Mcp\Access\Excluding\CalendarObjectScope::class => $calendar], [200, 1000]);
 		self::assertCount(200, $gateway->latest('alice', 200)['items']);
 	}
 
@@ -110,12 +118,12 @@ final class NotificationsNativeTest extends TestCase {
 		self::assertSame(['items','partial','coverage','truncated'],array_keys($data));
 		self::assertStringNotContainsString('secret',json_encode($data));
 	}
-	/** @param string $major source pin @return void requested 200 ceiling and exact-limit ambiguity are explicit */
+	/** @param string $major source pin @return void the expanded native prefix resolves the former exact-200 ambiguity */
 	#[DataProvider('pins')]
-	public function testCeilingIsNotCompleteInboxOrOlderPageCursor(string $major): void {
+	public function testExpandedPrefixConfirmsAnExactlyFullPublicPage(string $major): void {
 		$this->load($major); $rows=array_map(self::row(...),range(200,1));
-		$r=$this->gateway($rows)->latest('alice',200);
-		self::assertCount(200,$r['items']); self::assertTrue($r['truncated']);
+		$r=$this->gateway($rows, prefixes: [200, 1000])->latest('alice',200);
+		self::assertCount(200,$r['items']); self::assertFalse($r['truncated'], 'the expanded native prefix proves the exact requested page is complete');
 		self::assertSame(range(200,1),array_column($r['items'],'id'));
 	}
 	/** @param string $major source pin @return void empty and malformed native rows cannot imply complete coverage */

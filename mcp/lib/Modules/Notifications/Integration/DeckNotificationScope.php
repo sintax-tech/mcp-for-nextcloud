@@ -10,6 +10,7 @@ namespace OCA\Mcp\Modules\Notifications\Integration;
 use OCA\Mcp\Access\Excluding\CollectionExclusionSnapshot;
 use OCA\Mcp\Access\Excluding\Events\EventNotificationContext;
 use Closure;
+use OCA\Mcp\Access\Excluding\Cards\{CardProtections, CardProtectionSnapshot};
 use OCA\Mcp\Access\Excluding\CollectionExclusions;
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use OCA\Mcp\Access\ResourceScope\DeckObjectScope;
@@ -38,7 +39,8 @@ final class DeckNotificationScope {
 	public static function batch(ContainerInterface $container, string $actor): Closure {
 		$snapshot = null;
 		$items = null;
-		return static function (INotification $notification) use ($container, $actor, &$snapshot, &$items): bool {
+		$cards = null;
+		return static function (INotification $notification) use ($container, $actor, &$snapshot, &$items, &$cards): bool {
 			if (in_array($notification->getApp(), ['deck', 'dav', 'calendar'], true) && $snapshot === null) {
 				try {
 					$policy = $container->get(CollectionExclusions::class);
@@ -53,7 +55,10 @@ final class DeckNotificationScope {
 					$items = $calendar->context($actor);
 				} catch (Throwable) { throw new PolicyUnavailable('The notification inbox is unavailable.'); }
 			}
-			return self::visible($container, $actor, $notification, $snapshot, $items);
+			if ($notification->getApp() === self::APP && $cards === null) {
+				$cards = self::cards($container);
+			}
+			return self::visible($container, $actor, $notification, $snapshot, $items, $cards);
 		};
 	}
 
@@ -66,7 +71,7 @@ final class DeckNotificationScope {
 	 * @return bool False for a notification whose native origin is outside current scope or exclusions.
 	 * @throws PolicyUnavailable when the scope or the port cannot be read
 	 */
-	public static function visible(ContainerInterface $container, string $actor, INotification $notification, ?CollectionExclusionSnapshot $snapshot = null, ?EventNotificationContext $items = null): bool {
+	public static function visible(ContainerInterface $container, string $actor, INotification $notification, ?CollectionExclusionSnapshot $snapshot = null, ?EventNotificationContext $items = null, ?CardProtectionSnapshot $cards = null): bool {
 		if (in_array($notification->getApp(), ['dav', 'calendar'], true)) {
 			try { $calendar = $container->get(CalendarObjectScope::class); }
 			catch (Throwable) { throw new PolicyUnavailable('The notification inbox is unavailable.'); }
@@ -85,6 +90,18 @@ final class DeckNotificationScope {
 		if (!$port instanceof DeckObjectScope) {
 			throw new PolicyUnavailable('The notification inbox is unavailable.');
 		}
-		return $port->allows($actor, (string)$notification->getObjectType(), (string)$notification->getObjectId(), $snapshot);
+		return $port->allows($actor, (string)$notification->getObjectType(), (string)$notification->getObjectId(), $snapshot, $cards ?? self::cards($container));
 	}
+	/** @param ContainerInterface $container Mandatory item port, resolved only for Deck notifications.
+	 * @return CardProtectionSnapshot One immutable snapshot shared by the page or dismiss lookup.
+	 * @throws PolicyUnavailable No absent port or unreadable policy becomes an unrestricted inbox.
+	 */
+	private static function cards(ContainerInterface $container): CardProtectionSnapshot {
+		try {
+			$port = $container->get(CardProtections::class);
+			if (!$port instanceof CardProtections) { throw new PolicyUnavailable(); }
+			return $port->snapshot();
+		} catch (Throwable) { throw new PolicyUnavailable('The notification inbox is unavailable.'); }
+	}
+
 }

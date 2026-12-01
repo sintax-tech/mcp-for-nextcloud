@@ -105,7 +105,7 @@ final class CalendarItemNotificationTest extends TestCase {
 			CollectionExclusions::class => $collections, CalendarObjectScope::class => $calendar, DeckObjectScope::class => $deck,
 			default => throw new \RuntimeException('Unexpected service'),
 		});
-		return $container;
+		return new \OCA\Mcp\Tests\Unit\Modules\Deck\CardProtectionContainer($container, new \OCA\Mcp\Tests\Unit\Modules\Deck\NoCardProtections($this));
 	}
 
 	/** @param string $app Native app. @param string $type Native type. @param string $id Native opaque ID. @return INotification No formatter is read. */

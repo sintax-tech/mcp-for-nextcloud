@@ -36,7 +36,7 @@ final class DeckNotificationScopeTest extends TestCase {
 			: $call->willReturnCallback(static fn (string $uid, string $type, string $id): bool => $uid === 'alice' && ($answers["$type:$id"] ?? false));
 		$container = $this->createMock(ContainerInterface::class);
 		$container->expects($this->exactly($gets))->method('get')->with(DeckObjectScope::class)->willReturn($port);
-		return $container;
+		return new \OCA\Mcp\Tests\Unit\Modules\Deck\CardProtectionContainer($container, new \OCA\Mcp\Tests\Unit\Modules\Deck\NoCardProtections($this));
 	}
 
 	public function testDeckNotificationsFollowTheBoardScope(): void {

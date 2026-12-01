@@ -70,8 +70,8 @@ final class MailNotificationInboxTest extends TestCase {
 		foreach (range(201, 2) as $id) { $rows[$id] = $this->row('12'); }
 		$rows[1] = $this->row('11');
 		$capped = $this->open($pin, $rows)->inbox->latest('alice', 1);
-		self::assertSame([], $capped['items'], 'the adapter never reads past the native ceiling');
-		self::assertTrue($capped['truncated'], 'the native ceiling leaves older visibility unknown');
+		self::assertSame([1], array_column($capped['items'], 'id'), 'the expanded native prefix reaches the admitted row after 200 hidden ones');
+		self::assertFalse($capped['truncated'], 'the expanded prefix ends after the admitted row');
 	}
 
 	/** @param string $pin native signature pin @return void stale Mail quotas cannot take down unrelated apps or allow a Mail deletion */
@@ -187,6 +187,7 @@ final class MailNotificationInboxTest extends TestCase {
 		// This Mail fixture leaves Talk unrestricted; its admission port is now mandatory for spreed rows.
 		$talk = $this->createStub(TalkObjectScope::class); $talk->method('allows')->willReturn(true);
 		$c->method('get')->willReturnCallback(static fn (string $id): object => match ($id) { \OCA\Mcp\Access\Excluding\CollectionExclusions::class => new \OCA\Mcp\Tests\Unit\Access\Excluding\NoCollectionExclusions(), MailObjectScope::class => $objects, TalkObjectScope::class => $talk, DeckObjectScope::class => $deck, NotificationsSurface::HANDLER => $w->handler, NotificationsSurface::PUSH => $w->push, default => throw new \LogicException($id) });
+		$c = new \OCA\Mcp\Tests\Unit\Modules\Deck\CardProtectionContainer($c, new \OCA\Mcp\Tests\Unit\Modules\Deck\NoCardProtections($this));
 		$manager = $this->createMock(IManager::class);
 		$manager->method('createNotification')->willReturn($this->row('', '', '', 'alice', 0));
 		$session = $this->createStub(IUserSession::class); $session->method('getImpersonatingUserID')->willReturn(null);

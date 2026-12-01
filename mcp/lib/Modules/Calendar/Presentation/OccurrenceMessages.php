@@ -15,9 +15,21 @@ final class OccurrenceMessages {
 	public const SELECTOR = 'Original start of one occurrence to change, not its current moved start: YYYY-MM-DD for an all-day series or an ISO instant with Z/offset for a timed series. Needs calendar.edit, calendar.recurrence and calendar.occurrence.edit. The UID and the rest of the series stay unchanged; do not combine with recurrence.';
 	/** Fixed English description of the RSVP-only input. */
 	public const PARTICIPATION = 'Change only your own participation status on the occurrence selected by recurrenceId. You must already be an attendee. Do not combine with any other event change. Needs calendar.edit, calendar.recurrence and calendar.occurrence.edit; send_invitations controls the native reply to the organizer.';
+	/** Fixed English addition to the existing update-tool description. */
+	public const UPDATE = ' With recurrenceId, edits only the occurrence identified by its original start. Needs calendar.edit, calendar.recurrence and calendar.occurrence.edit; omit recurrence. Ordinary occurrence edits require organizer authority unless the series has no attendees. participationStatus instead changes only your own existing attendee answer, with no other mutation in the same call.';
 
 	/** Static source texts only. */
 	private function __construct() {}
+
+	/** @return string Read identity is omitted when either the instance or its master is not fully visible. */
+	public static function identityNote(): string {
+		return Translator::t('When an occurrence and its series master are fully visible, recurring items include recurrenceId (the original start, not a moved start), recurrence (the stored rule, dates, exceptDates and ends), exception and cancelled. Single events, busy-only items and hidden series do not expose these fields. Cancelled occurrences remain omitted from the event list.');
+	}
+
+	/** @return string Original-instance editing and RSVP are distinct operations with the same cumulative grants. */
+	public static function editNote(): string {
+		return Translator::t('calendar_update_event with recurrenceId changes only that original occurrence and needs calendar.edit, calendar.recurrence and calendar.occurrence.edit. Other series components remain unchanged. Occurrence fields may be changed only by the organizer or when the series has no attendees. participationStatus changes only the actor\'s own existing attendee answer, must be used with recurrenceId and cannot be combined with other changes. send_invitations controls native REQUEST or REPLY scheduling; email delivery is not verified.');
+	}
 
 	/** @return string Refusal before changing either a component or its series. */
 	public static function seriesArguments(): string {

@@ -172,7 +172,8 @@ final class CalendarPlanRenderer implements RendersPlans {
 		// 6. Scheduling message
 		$invitations = PlanText::inline($this->text($plan['scheduling']['message'] ?? null), self::LONG_TEXT);
 		if ($invitations !== '') {
-			$lines[] = Translator::t('- Invitations: %s', [$invitations]);
+			$lines[] = isset($plan['participationStatusChange']) ? Translator::t('- Participation reply: %s', [$invitations])
+				: Translator::t('- Invitations: %s', [$invitations]);
 		}
 		if (count($lines) === 1) {
 			$lines[] = Translator::t('- No changes');

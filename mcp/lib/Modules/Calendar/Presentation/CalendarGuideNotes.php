@@ -40,6 +40,8 @@ final class CalendarGuideNotes {
 				. 'recurring event is expanded into its occurrences before it reaches the user.',
 			EventAlarmListing::note(),
 			RecurrenceMessages::importedSourceNote(),
+			OccurrenceMessages::identityNote(),
+			OccurrenceMessages::editNote(),
 			'send_invitations hands the invitation to the CalDAV scheduling of the server. The plan and the result '
 				. 'say whether the server has e-mail invitations switched on (imipEnabled); when it is off, say so to '
 				. 'the user instead of claiming an e-mail was sent.',

@@ -16,13 +16,13 @@ use OCA\Mcp\Modules\Tables\Checking\TableScopeRefusal;
 use OCA\Mcp\Tests\Unit\Access\ResourceScope\ScopeFixture;
 use PHPUnit\Framework\TestCase;
 
-/** Real scope storage and the operation resolver, independently of the still-closed shipped barrier. */
+/** Real scope storage and the operation resolver through the shipped Tables activation barrier. */
 final class TablesScopePolicyTest extends TestCase {
 	public function testAConfirmationSeesTheNewSelectionInsteadOfThePreviewSelection(): void {
 		$fx = new ScopeFixture($this);
 		$native = $this->createMock(NativeResourceEnumerator::class);
 		$native->method('inaccessible')->with('alice', 'tables', $this->anything())->willReturn([]);
-		$writer = $fx->writer(false, $native, new ScopeActivation(['tables' => true]));
+		$writer = $fx->writer(false, $native, new ScopeActivation());
 		$first = $writer->setResourceScope($fx->revision(), 'root', 'alice', 'tables', ['12']);
 		$policy = $fx->policy($writer); $scope = new TableScope($policy);
 		$policy->within('alice', function () use ($scope): void {

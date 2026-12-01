@@ -57,7 +57,7 @@ const show = {
 	tasks: { uid: 'alice', module: 'tasks', active: true, mode: 'unrestricted', items: [], limit: 200, revision: '7' },
 	deck: { uid: 'alice', module: 'deck', active: true, mode: 'unrestricted', items: [], limit: 200, revision: '7' },
 	mail: { uid: 'alice', module: 'mail', active: true, mode: 'unrestricted', items: [], limit: 200, revision: '7' },
-	tables: { uid: 'alice', module: 'tables', active: false, mode: 'unrestricted', items: [], limit: 200, revision: '7' },
+	tables: { uid: 'alice', module: 'tables', active: true, mode: 'unrestricted', items: [], limit: 200, revision: '7' },
 }
 const candidates = { items: [{ id: '11', name: 'Personal', path: null, excluded: false }, { id: '12', name: 'Team', path: null, excluded: false }], page: 1, pageSize: 50, total: 2, hasMore: false, parent: null }
 
@@ -628,11 +628,18 @@ test('Mail scope selects canonical own account ids through the existing flat pic
 	assert.match(ui.module('mail').textContent, /Work · alice@example.com/)
 })
 
-// SC-TB: the module is displayed while the activation barrier remains closed.
-test('Tables scope has its own tab and collection wording while saving stays closed', async () => {
-	const ui = await app()
+// SC-TB: the shipped barrier accepts a deliberate empty selection without widening native ACLs.
+test('Tables scope has its own collection wording and saves a selected scope', async () => {
+	const ui = await app((url, method) => method === 'PUT' ? [200, { revision: '8', changed: true, receiptId: '41', scope: { mode: 'restricted', count: 0 } }] : undefined)
 	await ui.open()
 	assert.match(ui.module('tables').textContent, /Tables: tables/)
-	assert.equal(ui.module('tables').button('Save').disabled, true)
-	assert.match(ui.module('tables').textContent, /Not available in this version/)
+	assert.doesNotMatch(ui.module('tables').textContent, /Not available in this version/)
+	const restricted = ui.module('tables').find((node) => node.tag === 'input' && node.value === 'restricted')
+	restricted.checked = true
+	restricted.listeners.change()
+	assert.equal(ui.module('tables').button('Save').disabled, false)
+	await ui.click(ui.module('tables').button('Save'))
+	const put = ui.calls.find((call) => call.method === 'PUT')
+	assert.deepEqual([put.url, put.body], ['/apps/mcp/api/scope/alice/tables', { expectedRevision: '7', mode: 'restricted', items: [] }])
+	assert.match(ui.module('tables').textContent, /Saved\. It applies from the next MCP call/)
 })

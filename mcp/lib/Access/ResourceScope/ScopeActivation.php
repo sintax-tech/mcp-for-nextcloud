@@ -21,7 +21,8 @@ class ScopeActivation {
 	 * scope step; B6 narrows every calendar and task tool through ScopedCalendarAccess; SC-DK narrows every door to
 	 * Deck (gateway, card status, labels, assigned cards of the meeting preparation, Talk references, MailCard and
 	 * Deck notifications) through the board scope. SC-MA narrows Mail reads, effects, attachments and workflow ports
-	 * through the account-scoped gateways.
+	 * through the account-scoped gateways. SC-TB narrows Tables tools, relations and notifications through
+	 * the table scope while management keeps its independent native enumeration.
 	 */
 	public const MODULES = [
 		'files' => true,
@@ -29,8 +30,7 @@ class ScopeActivation {
 		'tasks' => true,
 		'deck' => true,
 		'mail' => true,
-		// SC-TB stays closed until its complete composition and final activation commit.
-		'tables' => false,
+		'tables' => true,
 	];
 
 	/**

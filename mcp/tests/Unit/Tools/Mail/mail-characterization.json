@@ -209,10 +209,13 @@
             "moved": []
         },
         "mail_list_mailboxes": {
-            "exception": {
-                "class": "LogicException",
-                "message": "Mailbox::getDelimiter() must not be called by the Mail tools",
-                "code": 0
+            "result": {
+                "content": [
+                    {
+                        "type": "text",
+                        "text": "{\n    \"account\": {\n        \"id\": 1,\n        \"name\": \"Work\",\n        \"email\": \"alice@example.com\"\n    },\n    \"mailboxes\": [\n        {\n            \"id\": 5,\n            \"path\": \"INBOX\",\n            \"name\": \"INBOX\",\n            \"delimiter\": \".\",\n            \"special\": \"inbox\",\n            \"unread\": 0,\n            \"total\": 0,\n            \"selectable\": true,\n            \"url\": \"https://cloud.example/index.php/apps/mail/box/5\"\n        },\n        {\n            \"id\": 8,\n            \"path\": \"Archive\",\n            \"name\": \"Archive\",\n            \"delimiter\": \".\",\n            \"special\": null,\n            \"unread\": 0,\n            \"total\": 0,\n            \"selectable\": true,\n            \"url\": \"https://cloud.example/index.php/apps/mail/box/8\"\n        },\n        {\n            \"id\": 7,\n            \"path\": \"Drafts\",\n            \"name\": \"Drafts\",\n            \"delimiter\": \".\",\n            \"special\": null,\n            \"unread\": 0,\n            \"total\": 0,\n            \"selectable\": true,\n            \"url\": \"https://cloud.example/index.php/apps/mail/box/7\"\n        },\n        {\n            \"id\": 6,\n            \"path\": \"Sent\",\n            \"name\": \"Sent\",\n            \"delimiter\": \".\",\n            \"special\": null,\n            \"unread\": 0,\n            \"total\": 0,\n            \"selectable\": true,\n            \"url\": \"https://cloud.example/index.php/apps/mail/box/6\"\n        }\n    ],\n    \"mailboxCount\": 4,\n    \"hasMore\": false,\n    \"nextOffset\": null\n}"
+                    }
+                ]
             },
             "calls": [
                 "AccountService::find",
@@ -224,7 +227,51 @@
                 "Account::getId",
                 "Mailbox::getId",
                 "Mailbox::getName",
-                "Mailbox::getDelimiter"
+                "Mailbox::getDelimiter",
+                "Mailbox::getDelimiter",
+                "Mailbox::getSpecialUse",
+                "Mailbox::getUnseen",
+                "Mailbox::getUnseen",
+                "Mailbox::getMessages",
+                "Mailbox::getMessages",
+                "Mailbox::getSelectable",
+                "Mailbox::getSelectable",
+                "Mailbox::getId",
+                "Mailbox::getName",
+                "Mailbox::getDelimiter",
+                "Mailbox::getDelimiter",
+                "Mailbox::getSpecialUse",
+                "Mailbox::getUnseen",
+                "Mailbox::getUnseen",
+                "Mailbox::getMessages",
+                "Mailbox::getMessages",
+                "Mailbox::getSelectable",
+                "Mailbox::getSelectable",
+                "Mailbox::getId",
+                "Mailbox::getName",
+                "Mailbox::getDelimiter",
+                "Mailbox::getDelimiter",
+                "Mailbox::getSpecialUse",
+                "Mailbox::getUnseen",
+                "Mailbox::getUnseen",
+                "Mailbox::getMessages",
+                "Mailbox::getMessages",
+                "Mailbox::getSelectable",
+                "Mailbox::getSelectable",
+                "Mailbox::getId",
+                "Mailbox::getName",
+                "Mailbox::getDelimiter",
+                "Mailbox::getDelimiter",
+                "Mailbox::getSpecialUse",
+                "Mailbox::getUnseen",
+                "Mailbox::getUnseen",
+                "Mailbox::getMessages",
+                "Mailbox::getMessages",
+                "Mailbox::getSelectable",
+                "Mailbox::getSelectable",
+                "Account::getId",
+                "Account::getName",
+                "Account::getEmail"
             ],
             "outbox": [],
             "drafts": [],

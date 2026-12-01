@@ -9,8 +9,10 @@ namespace OCA\Mcp\Migration;
 
 use Closure;
 use OCA\Mcp\Db\GroupResourceScopeMapper;
-use OCP\DB\{ISchemaWrapper, Types};
-use OCP\Migration\{IOutput, SimpleMigrationStep};
+use OCP\DB\ISchemaWrapper;
+use OCP\DB\Types;
+use OCP\Migration\IOutput;
+use OCP\Migration\SimpleMigrationStep;
 
 /** Adds only group-identity scope tables, with no seeds, legacy changes or foreign-key lifecycle coupling. */
 final class Version001500Date20261201000000 extends SimpleMigrationStep {

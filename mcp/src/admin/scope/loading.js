@@ -80,7 +80,7 @@
 		async function reloadAll(origin, current) {
 			for (const module of context.MODULES) {
 				const state = context.modules[module]
-				if (!state || !current(origin)) return
+				if (!state || !context.current(origin)) return
 				if (state === origin || !context.dirty(state)) {
 					await context.reload(state).catch(() => {})
 				} else if (current === undefined || state.revision !== current) {

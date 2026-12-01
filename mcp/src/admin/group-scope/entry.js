@@ -14,7 +14,7 @@
 	 * @return {void}
 	 */
 	admin.modules.groupScope.entry = function (context) {
-		let groupId = null, member = '', rows = null, failed = false, sequence = 0
+		let groupId = null, member = '', rows = null, failed = false, sequence = 0, memberInput = null
 		/** Read a complete saved summary; superseded or failed reads never become neutral rows.
 		 * @return {Promise<void>}
 		 */
@@ -45,7 +45,7 @@
 			if (gid !== groupId || context.current?.groupId !== gid) return
 			if (member === '') {
 				context.say(t('mcp', 'Choose a member of this group to browse their collections.'), true)
-				document.getElementById('mcp-group-scope-member')?.focus?.()
+				memberInput?.focus?.()
 				return
 			}
 			admin.scope?.openGroup(gid, member, module, document.activeElement)
@@ -63,6 +63,7 @@
 			}
 			const input = context.el('input', { type: 'text', id: 'mcp-group-scope-member', name: 'mcp-group-scope-member',
 				value: member, autocomplete: 'off', spellcheck: false, disabled: context.busy })
+			memberInput = input
 			input.addEventListener('input', () => { member = input.value.trim() })
 			const inspect = context.el('button', { type: 'button', className: 'mcp-link-button', disabled: context.busy,
 				textContent: t('mcp', 'Inspect the member’s effective access'), onclick: async () => {

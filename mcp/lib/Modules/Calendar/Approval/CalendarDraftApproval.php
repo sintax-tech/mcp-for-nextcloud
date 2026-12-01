@@ -55,7 +55,7 @@ final class CalendarDraftApproval {
 			+ $this->plan($name, $prepared, $arguments)
 			+ ['timezone' => $this->zones?->forUser($userId)->getName()]
 			+ ['shared' => $shared]
-			+ ($this->warnings->applies($name) ? \OCA\Mcp\Modules\Calendar\Scheduling\SeriesWarnings::forWrite($this->warnings, $name, $prepared, $arguments, $userId) : [])));
+			+ ($this->warnings->applies($name) ? \OCA\Mcp\Modules\Calendar\Scheduling\SeriesWarnings::forWrite($this->warnings, $name, self::changed($prepared), $arguments, $userId) : [])));
 	}
 
 	/**
@@ -127,11 +127,21 @@ final class CalendarDraftApproval {
 			'scheduling' => ['requested' => $notify, 'imipEnabled' => $this->scheduling->imipEnabled(), 'participantsNotified' => false,
 				'message' => $replyNote ?? ($moving ? CalendarMessages::participantsNotNotified() : ($notify ? ($deleting ? CalendarMessages::previewCancel() : CalendarMessages::previewInvitations()) : CalendarMessages::previewSuppressed())),
 				'proofScope' => CalendarMessages::previewInvitationProof()]]
-			+ \OCA\Mcp\Modules\Calendar\Presentation\AlarmPlan::extend($name, $prepared, $arguments)
+			+ \OCA\Mcp\Modules\Calendar\Presentation\AlarmPlan::extend($name, self::changed($prepared), $arguments)
 			+ \OCA\Mcp\Modules\Calendar\Presentation\RecurrencePlan::extend($name, $prepared, $arguments)
 			+ \OCA\Mcp\Modules\Calendar\Presentation\OccurrencePlan::extend($prepared)
 			+ \OCA\Mcp\Modules\Calendar\Presentation\CancellationPlan::extend($prepared)
 			+ \OCA\Mcp\Modules\Calendar\Presentation\SeriesSplitPlan::extend($prepared);
+	}
+
+	/**
+	 * @param PreparedCalendarWrite $prepared prepared write
+	 * @return PreparedCalendarWrite the write the requested fields change: for a split, the new series replacing the stored
+	 *                               one, whose warnings and reminders the plan shows; any other write as it is
+	 */
+	private static function changed(PreparedCalendarWrite $prepared): PreparedCalendarWrite {
+		return $prepared->split === null ? $prepared : new PreparedCalendarWrite($prepared->source, null, $prepared->before, $prepared->split->series,
+			static fn (): array => throw new \LogicException('A series checked for warnings is never written'));
 	}
 
 	/**

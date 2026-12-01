@@ -12,9 +12,9 @@ use DateTimeImmutable;
 use DateTimeZone;
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Mcp\Tools\ArgumentGrants;
-use OCA\Mcp\Modules\Calendar\Composing\{AttendeeResolver, InstanceKey};
+use OCA\Mcp\Modules\Calendar\Composing\{AttendeeResolver, DateInput, InstanceKey};
 use OCA\Mcp\Modules\Calendar\Failures\{CalendarArgumentException, CalendarException};
-use OCA\Mcp\Modules\Calendar\Locating\{OccurrenceId, StoredEvent};
+use OCA\Mcp\Modules\Calendar\Locating\StoredEvent;
 use OCA\Mcp\Modules\Calendar\Presentation\{CalendarMessages, SeriesSplitMessages};
 
 /**
@@ -62,15 +62,18 @@ final class SeriesSplitPolicy {
 	}
 
 	/**
-	 * The native proof the exclusion gate asks for, decided by the original identity alone: the partition is by
-	 * RECURRENCE-ID, so an occurrence moves to the new series exactly when its original identity is at or after the cut.
+	 * The native proof the exclusion gate asks for, decided by the requested original identity alone and built before the
+	 * stored series is read, so the gate decides first and no later refusal can reveal a hidden series: the partition is
+	 * by RECURRENCE-ID, so an occurrence moves to the new series exactly when its original identity is at or after the cut.
 	 *
-	 * @param OccurrenceId $cut Original identity of the cut, typed like the series.
+	 * @param string $selector splitFrom as given: a civil day or an ISO instant with Z or an offset.
 	 * @return Closure(string, string): ?bool false for an identity before the cut, true at or after it, null for a malformed value or the other value type.
+	 * @throws CalendarArgumentException When the selector is no valid day or instant.
 	 */
-	public function wouldMigrate(OccurrenceId $cut): Closure {
-		$key = InstanceKey::of($cut->property());
-		$timed = $cut->property()->hasTime();
+	public function wouldMigrate(string $selector): Closure {
+		$dates = new DateInput();
+		$timed = !$dates->isDateOnly($selector);
+		$key = InstanceKey::instant($timed ? $dates->parse($selector, 'splitFrom') : $dates->day($selector, 'splitFrom'), $timed);
 		return static function (string $type, string $value) use ($key, $timed): ?bool {
 			$format = $timed ? 'Ymd\THis\Z' : 'Ymd';
 			if ($type !== ($timed ? 'instant' : 'date')) { return null; }

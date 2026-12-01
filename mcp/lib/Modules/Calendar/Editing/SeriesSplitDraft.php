@@ -59,16 +59,17 @@ final class SeriesSplitDraft implements CalendarDraft {
 	public function prepare(array $arguments, string $userId): PreparedCalendarWrite|array {
 		$this->policy->requireGrants($userId);
 		$selector = $this->policy->selector($arguments);
+		$proof = $this->policy->wouldMigrate($selector);
 		$calendar = $this->access->resolveWritable($userId, $arguments['calendar']);
 		if (($refusal = $this->shared->confirm($calendar, $userId, $arguments)) !== null) { return $refusal; }
+		// Before the object is read: a hidden series gets the generic refusal, never an ETag, type, zone or role answer.
+		$this->exclusions->assertSplitAllowed($userId, $calendar->ownerId, (string)$arguments['uid'], $proof);
 		$stored = $this->events->forChange($calendar, $arguments['uid'], $userId, $arguments['etag'] ?? null);
 		$before = new StoredEvent($stored->id, $stored->uri, $stored->etag, clone $stored->vcalendar);
 		$master = $before->master();
 		if ($master === null || !$before->recurring()) { throw CalendarException::blocked(SeriesSplitMessages::notOccurrence()); }
 		$cut = OccurrenceId::parse($selector, $master, $before->vcalendar, 'splitFrom');
 		$this->policy->requireRole($before, $userId);
-		// Before any new UID, count or forecast exists: a protected occurrence never reaches a series it would escape into.
-		$this->exclusions->assertSplitAllowed($userId, $calendar->ownerId, (string)$master->UID, $this->policy->wouldMigrate($cut));
 		$uid = EventUid::random();
 		$split = $this->partition->split($before->vcalendar, $cut, $uid, $this->time->now());
 		$migrated = clone $split->new;

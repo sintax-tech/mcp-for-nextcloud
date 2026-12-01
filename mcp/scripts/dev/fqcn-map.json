@@ -27,6 +27,8 @@
 		{"path":"lib/Modules/Talk/Reading/ScopedRoomCandidates.php","fqcn":"OCA\\Mcp\\Modules\\Talk\\Reading\\ScopedRoomCandidates","target":"stays","owner":"Modules\\Talk","ticket":null},
 		{"path":"lib/Modules/Talk/Writing/ScopedConversationWriter.php","fqcn":"OCA\\Mcp\\Modules\\Talk\\Writing\\ScopedConversationWriter","target":"stays","owner":"Modules\\Talk","ticket":null},
 		{"path":"lib/Modules/Talk/Writing/ScopedWritePreview.php","fqcn":"OCA\\Mcp\\Modules\\Talk\\Writing\\ScopedWritePreview","target":"stays","owner":"Modules\\Talk","ticket":null},
+		{"path":"lib/Modules/Deck/Integration/AdmittedCardPage.php","fqcn":"OCA\\Mcp\\Modules\\Deck\\Integration\\AdmittedCardPage","target":"stays","owner":"Modules\\Deck","ticket":null},
+		{"path":"lib/Modules/Deck/Integration/CardProtectionRead.php","fqcn":"OCA\\Mcp\\Modules\\Deck\\Integration\\CardProtectionRead","target":"stays","owner":"Modules\\Deck","ticket":null},
 		{"path":"lib/Access/Excluding/Facade/FacadePage.php","fqcn":"OCA\\Mcp\\Access\\Excluding\\Facade\\FacadePage","target":"stays","owner":"Access","ticket":null},
 		{"path":"lib/Access/Excluding/Facade/FacadeSession.php","fqcn":"OCA\\Mcp\\Access\\Excluding\\Facade\\FacadeSession","target":"stays","owner":"Access","ticket":null},
 		{"path":"lib/Access/Excluding/Facade/FacadeProjection.php","fqcn":"OCA\\Mcp\\Access\\Excluding\\Facade\\FacadeProjection","target":"stays","owner":"Access","ticket":null},

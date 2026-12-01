@@ -29,13 +29,15 @@ final class EventRuleCompositionRegistrationTest extends TestCase {
 		$writer = $f->policy->writer();
 		$config = new EventRuleConfig($f->config, $f->document);
 		$activation = new EventRuleActivation(true);
+		$time = $this->createMock(ITimeFactory::class); $time->method('getTime')->willReturnCallback(fn () => $f->policy->now);
 		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->willReturnCallback(static fn (string $id) => match ($id) {
-			PolicyWriter::class => $writer, EventRuleConfig::class => $config, EventRuleActivation::class => $activation,
+			PolicyWriter::class => $writer, EventRuleConfig::class => $config, EventRuleActivation::class => $activation, ITimeFactory::class => $time,
 			default => throw new \RuntimeException('Unexpected DI dependency'),
 		});
 		$transaction = $bindings[EventRuleTransaction::class]($container);
 		self::assertSame($writer, (new \ReflectionProperty($transaction, 'execution'))->getValue($transaction));
+		self::assertSame($time, (new \ReflectionProperty($transaction, 'time'))->getValue($transaction));
 		$time = $this->createMock(ITimeFactory::class); $time->method('getTime')->willReturnCallback(fn () => $f->policy->now);
 		$commands = new EventRuleCommands($transaction, $f->document, $time);
 		$before = $f->policy->revision();

@@ -9,7 +9,11 @@ namespace OCA\Mcp\Tests\Integration\Support;
 
 /** Ordinary disposable users follow AdminWebSession's native login form, cookies and CSRF token path. */
 trait UserWebSession {
-	/** @return list<string> Real session headers; never Basic authentication or an OCS/CSRF bypass. */
+	/**
+	 * @return list<string> Real session headers; never Basic authentication or an OCS/CSRF bypass.
+	 * @param string $uid Native session user ID; never an administrative identity supplied by a client.
+	 * @param string $password Disposable native login password, never persisted or included in assertion messages.
+	 */
 	protected function userSession(string $uid, string $password): array {
 		$browser = curl_init();
 		curl_setopt_array($browser, [CURLOPT_RETURNTRANSFER => true, CURLOPT_HEADER => true,

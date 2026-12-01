@@ -36,6 +36,11 @@ final class ItemProtectionRoutesTest extends TestCase {
 	/** @var array<string, mixed> */
 	private array $params = [];
 
+	/**
+	 * Focused controller boundary.
+	 * @param bool $active Explicit code activation used only by the unit fixture.
+	 * @return ItemProtectionController Result of this operation.
+	 */
 	private function controller(bool $active = true): ItemProtectionController {
 		$this->directory = $this->createMock(ItemProtectionDirectory::class);
 		$request = $this->createMock(IRequest::class);
@@ -54,10 +59,20 @@ final class ItemProtectionRoutesTest extends TestCase {
 		return new ItemProtectionController('mcp', $request, $this->directory, $session, $logger, new \OCA\Mcp\Settings\PersonalMarks\ItemProtectionAvailability(new \OCA\Mcp\Access\Excluding\CollectionExclusionActivation($active), new \OCA\Mcp\Access\Excluding\Cards\CardRuleActivation($active), new \OCA\Mcp\Access\Excluding\Events\EventRuleActivation($active)));
 	}
 
+	/**
+	 * Focused body boundary.
+	 * @param JSONResponse $response Controller response whose public JSON data is inspected.
+	 * @return array Result of this operation.
+	 */
 	private static function body(JSONResponse $response): array {
 		return $response->getData();
 	}
 
+	/**
+	 * Focused assert no secret boundary.
+	 * @param mixed $value Value whose public projection or refusal is inspected.
+	 * @return void No value is returned.
+	 */
 	private function assertNoSecret(mixed $value): void {
 		$text = json_encode($value) . implode("\n", $this->logged);
 		foreach (self::SECRETS as $secret) {
@@ -65,6 +80,10 @@ final class ItemProtectionRoutesTest extends TestCase {
 		}
 	}
 
+	/**
+	 * Exercise test entries are opaque even when the directory returns more.
+	 * @return void No value is returned.
+	 */
 	public function testEntriesAreOpaqueEvenWhenTheDirectoryReturnsMore(): void {
 		$controller = $this->controller();
 		$this->directory->expects($this->once())->method('entries')->with(1)->willReturn(['revision' => '12', 'totalRules' => 3, 'page' => 1, 'pageSize' => 50, 'hasMore' => false, 'entries' => [
@@ -80,7 +99,10 @@ final class ItemProtectionRoutesTest extends TestCase {
 		$this->assertNoSecret($body);
 	}
 
-	/** The preparation callback must return a deferred callable, not throw TypeError before directory access. */
+	/**
+	 * The preparation callback must return a deferred callable, not throw TypeError before directory access.
+	 * @return void No value is returned.
+	 */
 	public function testIndexDelegatesTheRequestedPageExactlyOnce(): void {
 		$controller = $this->controller();
 		$this->directory->expects($this->once())->method('entries')->with(2)->willReturn([
@@ -99,6 +121,12 @@ final class ItemProtectionRoutesTest extends TestCase {
 		];
 	}
 
+	/**
+	 * Exercise test rules are added only by the supplied identifier.
+	 * @param array<string,mixed> $params Request parameters used by the route test.
+	 * @param AdministrativeItemRule $expected Expected typed value or public answer.
+	 * @return void No value is returned.
+	 */
 	#[\PHPUnit\Framework\Attributes\DataProvider('rules')]
 	public function testRulesAreAddedOnlyByTheSuppliedIdentifier(array $params, AdministrativeItemRule $expected): void {
 		$controller = $this->controller();
@@ -108,6 +136,10 @@ final class ItemProtectionRoutesTest extends TestCase {
 		$this->assertSame(['revision' => '13', 'receiptId' => 'r9', 'changed' => true], self::body($controller->create()));
 	}
 
+	/**
+	 * Exercise test an event rule needs its scheduling type and for a common event its owner.
+	 * @return void No value is returned.
+	 */
 	public function testAnEventRuleNeedsItsSchedulingTypeAndForACommonEventItsOwner(): void {
 		foreach ([['eventType' => 'common'], ['eventType' => 'other'], []] as $extra) {
 			$controller = $this->controller();
@@ -117,6 +149,10 @@ final class ItemProtectionRoutesTest extends TestCase {
 		}
 	}
 
+	/**
+	 * Exercise test a malformed rule is refused before the directory.
+	 * @return void No value is returned.
+	 */
 	public function testAMalformedRuleIsRefusedBeforeTheDirectory(): void {
 		foreach ([['kind' => 'card', 'identifier' => '042'], ['kind' => 'board', 'identifier' => '7'], ['kind' => 'occurrence', 'identifier' => "or\n1"], ['kind' => 'card', 'identifier' => '42', 'expectedRevision' => 'x']] as $params) {
 			$controller = $this->controller();
@@ -126,6 +162,10 @@ final class ItemProtectionRoutesTest extends TestCase {
 		}
 	}
 
+	/**
+	 * Exercise test unknown expired and used references answer the same without details.
+	 * @return void No value is returned.
+	 */
 	public function testUnknownExpiredAndUsedReferencesAnswerTheSameWithoutDetails(): void {
 		$answers = [];
 		foreach (['unknown', 'expired', 'used'] as $why) {
@@ -139,6 +179,10 @@ final class ItemProtectionRoutesTest extends TestCase {
 		$this->assertSame([[404, ['error' => 'NotFound']], [404, ['error' => 'NotFound']], [404, ['error' => 'NotFound']]], $answers);
 	}
 
+	/**
+	 * Exercise test stale and unavailable are mapped for every write.
+	 * @return void No value is returned.
+	 */
 	public function testStaleAndUnavailableAreMappedForEveryWrite(): void {
 		foreach ([[new PolicyConflict(), 409], [new PolicyUnavailable('x'), 503]] as [$failure, $status]) {
 			$controller = $this->controller();
@@ -153,7 +197,10 @@ final class ItemProtectionRoutesTest extends TestCase {
 		$this->assertSame(503, $controller->undo()->getStatus());
 	}
 
-	/** A foreign, expired, reused receipt or one whose revision moved: one generic refusal, never a conflict of its own. */
+	/**
+	 * A foreign, expired, reused receipt or one whose revision moved: one generic refusal, never a conflict of its own.
+	 * @return void No value is returned.
+	 */
 	public function testUndoRefusesEveryUnusableReceiptTheSame(): void {
 		$answers = [];
 		foreach ([new InvalidArgumentException('foreign'), new InvalidArgumentException('expired'), new InvalidArgumentException('reused'), new PolicyConflict()] as $failure) {
@@ -166,7 +213,10 @@ final class ItemProtectionRoutesTest extends TestCase {
 		$this->assertSame(array_fill(0, 4, [404, ['error' => 'NotFound']]), $answers);
 	}
 
-	/** A closed activation barrier answers every route like an unreadable policy: same body, no message in the log. */
+	/**
+	 * A closed activation barrier answers every route like an unreadable policy: same body, no message in the log.
+	 * @return void No value is returned.
+	 */
 	public function testAClosedBarrierIsUnavailableWithTheSameBodyOnEveryRoute(): void {
 		$controller = $this->controller();
 		$this->params = ['kind' => 'card', 'identifier' => '42', 'expectedRevision' => '12', 'receiptId' => 'r9'];
@@ -180,12 +230,19 @@ final class ItemProtectionRoutesTest extends TestCase {
 		$this->assertNoSecret($answers);
 	}
 
+	/**
+	 * Exercise test routes are admin only and keep csrf.
+	 * @return void No value is returned.
+	 */
 	public function testRoutesAreAdminOnlyAndKeepCsrf(): void {
 		foreach (['index', 'create', 'destroy', 'undo'] as $method) {
 			$this->assertSame([], (new \ReflectionMethod(ItemProtectionController::class, $method))->getAttributes(), $method);
 		}
 	}
-	/** The native session is admitted before the real gate; no administrative read occurs while closed. */
+	/**
+	 * The native session is admitted before the real gate; no administrative read occurs while closed.
+	 * @return void No value is returned.
+	 */
 	public function testClosedActivationDoesNotReadTheAdministrativeDirectory(): void {
 		$controller = $this->controller(false);
 		$this->directory->expects($this->never())->method('entries');

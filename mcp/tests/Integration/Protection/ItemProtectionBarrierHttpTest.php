@@ -11,6 +11,10 @@ use OCA\Mcp\Access\Excluding\Events\EventRuleActivation;
 
 /** Preactivation HTTP RED: a missing route, login redirect or uncaught ScopeInactive/500 is NOT a refusal proof. */
 final class ItemProtectionBarrierHttpTest extends ItemProtectionHttpTestCase {
+	/**
+	 * Exercise test joint barrier refuses native selections without changing policy.
+	 * @return void No value is returned.
+	 */
 	public function testJointBarrierRefusesNativeSelectionsWithoutChangingPolicy(): void {
 		self::assertFalse((new EventRuleActivation())->isActive(), 'This commit proves the shipped closed barrier.');
 		$before = $this->policyState();

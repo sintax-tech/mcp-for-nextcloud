@@ -33,6 +33,12 @@ final class MyProtectionReferencesRoutesTest extends TestCase {
 	/** @var array<string, mixed> */
 	private array $params = [];
 
+	/**
+	 * Focused controller boundary.
+	 * @param ?string $session Native unit-session user ID, or null for an anonymous actor.
+	 * @param bool $active Explicit code activation used only by the unit fixture.
+	 * @return MyProtectionReferencesController Result of this operation.
+	 */
 	private function controller(?string $session = 'alice', bool $active = true): MyProtectionReferencesController {
 		$this->references = $this->createMock(OccurrenceAdmissionReferences::class);
 		$request = $this->createMock(IRequest::class);
@@ -48,6 +54,11 @@ final class MyProtectionReferencesRoutesTest extends TestCase {
 		return new MyProtectionReferencesController('mcp', $request, $this->references, $userSession, new \OCA\Mcp\Settings\PersonalMarks\ItemProtectionAvailability(new \OCA\Mcp\Access\Excluding\CollectionExclusionActivation($active), new \OCA\Mcp\Access\Excluding\Cards\CardRuleActivation($active), new \OCA\Mcp\Access\Excluding\Events\EventRuleActivation($active)));
 	}
 
+	/**
+	 * Focused body boundary.
+	 * @param JSONResponse $response Controller response whose public JSON data is inspected.
+	 * @return array Result of this operation.
+	 */
 	private static function body(JSONResponse $response): array {
 		return $response->getData();
 	}
@@ -58,12 +69,20 @@ final class MyProtectionReferencesRoutesTest extends TestCase {
 			'from' => '2026-12-01', 'to' => '2027-02-28', 'rid' => 'instant:20261215T100000Z'];
 	}
 
+	/**
+	 * Exercise test without a session nothing is asked.
+	 * @return void No value is returned.
+	 */
 	public function testWithoutASessionNothingIsAsked(): void {
 		$controller = $this->controller(null);
 		$this->references->expects($this->never())->method($this->anything());
 		$this->assertSame(401, $controller->index()->getStatus());
 	}
 
+	/**
+	 * Exercise test the owner lists only their own live references.
+	 * @return void No value is returned.
+	 */
 	public function testTheOwnerListsOnlyTheirOwnLiveReferences(): void {
 		$controller = $this->controller();
 		$listed = ['revision' => '12', 'items' => [['reference' => 'or-8f1c2e7a', 'uid' => 'retro@cloud.example', 'rid' => 'instant:20261215T100000Z', 'createdAt' => 1796120000, 'expiresAt' => 1796724800]], 'page' => 2, 'pageSize' => 50, 'hasMore' => false];
@@ -71,6 +90,10 @@ final class MyProtectionReferencesRoutesTest extends TestCase {
 		$this->assertSame($listed, self::body($controller->index(2)));
 	}
 
+	/**
+	 * Exercise test issuing carries the exact native selection of the session owner.
+	 * @return void No value is returned.
+	 */
 	public function testIssuingCarriesTheExactNativeSelectionOfTheSessionOwner(): void {
 		$controller = $this->controller();
 		$this->params = self::selection();
@@ -80,6 +103,10 @@ final class MyProtectionReferencesRoutesTest extends TestCase {
 		$this->assertSame(['revision' => '13', 'reference' => 'or-8f1c2e7a', 'expiresAt' => 1796724800], self::body($controller->create()));
 	}
 
+	/**
+	 * Exercise test a whole day occurrence keeps its date type.
+	 * @return void No value is returned.
+	 */
 	public function testAWholeDayOccurrenceKeepsItsDateType(): void {
 		$controller = $this->controller();
 		$this->params = ['rid' => 'date:20261215'] + self::selection();
@@ -88,6 +115,10 @@ final class MyProtectionReferencesRoutesTest extends TestCase {
 		$this->assertSame(200, $controller->create()->getStatus());
 	}
 
+	/**
+	 * Exercise test a malformed selection is refused before the service.
+	 * @return void No value is returned.
+	 */
 	public function testAMalformedSelectionIsRefusedBeforeTheService(): void {
 		foreach ([['rid' => '20261215'], ['rid' => 'instant:2026-12-15 10:00'], ['rid' => 'date:2026121'], ['objectUri' => ''], ['uid' => ''], ['to' => '2027-06-01'], ['expectedRevision' => 'x']] as $broken) {
 			$controller = $this->controller();
@@ -97,6 +128,10 @@ final class MyProtectionReferencesRoutesTest extends TestCase {
 		}
 	}
 
+	/**
+	 * Exercise test unknown foreign expired and used references answer the same.
+	 * @return void No value is returned.
+	 */
 	public function testUnknownForeignExpiredAndUsedReferencesAnswerTheSame(): void {
 		$answers = [];
 		foreach (['unknown', 'foreign', 'expired', 'used'] as $why) {
@@ -109,6 +144,10 @@ final class MyProtectionReferencesRoutesTest extends TestCase {
 		$this->assertSame(array_fill(0, 4, [404, ['error' => 'NotFound']]), $answers);
 	}
 
+	/**
+	 * Exercise test stale and unavailable are mapped.
+	 * @return void No value is returned.
+	 */
 	public function testStaleAndUnavailableAreMapped(): void {
 		foreach ([[new PolicyConflict(), 409], [new PolicyUnavailable('x'), 503]] as [$failure, $status]) {
 			$controller = $this->controller();
@@ -119,7 +158,10 @@ final class MyProtectionReferencesRoutesTest extends TestCase {
 		}
 	}
 
-	/** A closed activation barrier answers every route with the same generic unavailability, never a 500 or its message. */
+	/**
+	 * A closed activation barrier answers every route with the same generic unavailability, never a 500 or its message.
+	 * @return void No value is returned.
+	 */
 	public function testAClosedBarrierIsUnavailableWithTheSameBodyOnEveryRoute(): void {
 		$controller = $this->controller();
 		$this->params = self::selection();
@@ -131,13 +173,20 @@ final class MyProtectionReferencesRoutesTest extends TestCase {
 			array_map(static fn (JSONResponse $r): array => [$r->getStatus(), $r->getData()], [$controller->index(), $controller->create(), $controller->destroy('or-1')]));
 	}
 
+	/**
+	 * Exercise test every route keeps csrf and needs no admin.
+	 * @return void No value is returned.
+	 */
 	public function testEveryRouteKeepsCsrfAndNeedsNoAdmin(): void {
 		foreach (['index', 'create', 'destroy'] as $method) {
 			$names = array_map(static fn (\ReflectionAttribute $a): string => $a->getName(), (new \ReflectionMethod(MyProtectionReferencesController::class, $method))->getAttributes());
 			$this->assertSame([\OCP\AppFramework\Http\Attribute\NoAdminRequired::class], $names, $method);
 		}
 	}
-	/** References are unavailable before policy reads when the joint activation is closed. */
+	/**
+	 * References are unavailable before policy reads when the joint activation is closed.
+	 * @return void No value is returned.
+	 */
 	public function testClosedActivationDoesNotReadReferences(): void {
 		$controller = $this->controller('alice', false);
 		$this->references->expects($this->never())->method('list');
@@ -145,7 +194,10 @@ final class MyProtectionReferencesRoutesTest extends TestCase {
 		$this->assertSame([503, ['error' => 'Unavailable']], [$response->getStatus(), $response->getData()]);
 	}
 
-	/** Reference issuance shares the strict date parser, without native admission on malformed input. */
+	/**
+	 * Reference issuance shares the strict date parser, without native admission on malformed input.
+	 * @return void No value is returned.
+	 */
 	public function testReferenceDatesRejectWarningsAndValueErrorsBeforeAdmission(): void {
 		foreach (['2030-02-30', "2030-01-01\0", '2030-01-01garbage'] as $date) {
 			$controller = $this->controller();

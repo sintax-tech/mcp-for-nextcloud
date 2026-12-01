@@ -28,6 +28,7 @@ final class OwnMarksList {
 	 * @param PersonalCardCandidates $cards native Deck titles for the owner
 	 * @param PersonalEventCandidates $events native Calendar titles of series marks for the owner
 	 * @param PersonalOccurrenceCandidates $occurrences native Calendar titles of occurrence marks for the owner
+	 * @return void No value is returned.
 	 */
 	public function __construct(private PersonalMarks $marks, private PersonalCardCandidates $cards, private PersonalEventCandidates $events,
 		private PersonalOccurrenceCandidates $occurrences) {}

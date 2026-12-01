@@ -17,11 +17,19 @@ use PHPUnit\Framework\TestCase;
  * bounds is refused before Deck is asked.
  */
 final class PersonalCardQueryTest extends TestCase {
+	/**
+	 * Exercise test the defaults ask for the first fifty cards without search.
+	 * @return void No value is returned.
+	 */
 	public function testTheDefaultsAskForTheFirstFiftyCardsWithoutSearch(): void {
 		$query = new PersonalCardQuery('7');
 		$this->assertSame(['7', '', null, 50], [$query->boardId, $query->search, $query->cursor, $query->pageSize]);
 	}
 
+	/**
+	 * Exercise test the limits themselves are accepted.
+	 * @return void No value is returned.
+	 */
 	public function testTheLimitsThemselvesAreAccepted(): void {
 		$query = new PersonalCardQuery('9223372036854775807', str_repeat('é', 100), str_repeat('c', 256), 1);
 		$this->assertSame(100, mb_strlen($query->search));
@@ -29,6 +37,10 @@ final class PersonalCardQueryTest extends TestCase {
 		$this->assertSame(50, (new PersonalCardQuery('7', '', null, 50))->pageSize);
 	}
 
+	/**
+	 * Exercise test the search is kept exactly as typed.
+	 * @return void No value is returned.
+	 */
 	public function testTheSearchIsKeptExactlyAsTyped(): void {
 		$this->assertSame('  Q3 Budget  ', (new PersonalCardQuery('7', '  Q3 Budget  '))->search);
 	}
@@ -51,6 +63,14 @@ final class PersonalCardQueryTest extends TestCase {
 		];
 	}
 
+	/**
+	 * Exercise test anything outside the bounds is refused before deck.
+	 * @param string $board Argument for this focused test anything outside the bounds is refused before deck operation.
+	 * @param string $search Bounded native search input.
+	 * @param ?string $cursor Argument for this focused test anything outside the bounds is refused before deck operation.
+	 * @param int $size Argument for this focused test anything outside the bounds is refused before deck operation.
+	 * @return void No value is returned.
+	 */
 	#[DataProvider('outOfBounds')]
 	public function testAnythingOutsideTheBoundsIsRefusedBeforeDeck(string $board, string $search, ?string $cursor, int $size): void {
 		$this->expectException(InvalidArgumentException::class);

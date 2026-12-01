@@ -43,6 +43,8 @@ class MyMarksController extends Controller {
 	 * @param PersonalEventCandidates $events native Calendar reading for the owner
 	 * @param PersonalOccurrenceCandidates $occurrences native occurrences of one series for the owner (EX-2c)
 	 * @param IUserSession $userSession the signed-in user
+	 * @param ItemProtectionAvailability $availability Joint code activation gate, evaluated only after native session admission.
+	 * @return void No value is returned.
 	 */
 	public function __construct(string $appName, IRequest $request, private PersonalMarks $marks, private PersonalCardCandidates $cards,
 		private PersonalEventCandidates $events, private PersonalOccurrenceCandidates $occurrences, private IUserSession $userSession, ItemProtectionAvailability $availability = new ItemProtectionAvailability()) {

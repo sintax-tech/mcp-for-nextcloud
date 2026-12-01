@@ -34,6 +34,8 @@ class MyProtectionReferencesController extends Controller {
 	 * @param IRequest $request current request
 	 * @param OccurrenceAdmissionReferences $references the owner's references (EX-2c)
 	 * @param IUserSession $userSession the signed-in user
+	 * @param ItemProtectionAvailability $availability Joint code activation gate, evaluated only after native session admission.
+	 * @return void No value is returned.
 	 */
 	public function __construct(string $appName, IRequest $request, private OccurrenceAdmissionReferences $references, IUserSession $userSession, ItemProtectionAvailability $availability = new ItemProtectionAvailability()) {
 		parent::__construct($appName, $request);

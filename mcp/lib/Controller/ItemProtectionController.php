@@ -39,6 +39,8 @@ class ItemProtectionController extends Controller {
 	 * @param ItemProtectionDirectory $directory opaque protections (EX-2 facade)
 	 * @param IUserSession $userSession the signed-in administrator
 	 * @param LoggerInterface $logger receives the route and the refusal class only
+	 * @param ItemProtectionAvailability $availability Joint code activation gate, evaluated only after native session admission.
+	 * @return void No value is returned.
 	 */
 	public function __construct(string $appName, IRequest $request, private ItemProtectionDirectory $directory,
 		private IUserSession $userSession, private LoggerInterface $logger, private ItemProtectionAvailability $availability = new ItemProtectionAvailability()) {
@@ -98,6 +100,7 @@ class ItemProtectionController extends Controller {
 	/**
 	 * @param string $route route name for the log
 	 * @param Closure(): Closure(): array $prepare reads the request (400 when malformed) and returns the directory call
+	 * @return JSONResponse Public response or mapped refusal.
 	 */
 	private function run(string $route, Closure $prepare): JSONResponse {
 		$user = $this->userSession->getUser();
@@ -127,7 +130,12 @@ class ItemProtectionController extends Controller {
 		}
 	}
 
-	/** Logs the route and the refusal class, never the message: a message may name an item. */
+	/**
+	 * Logs the route and the refusal class, never the message: a message may name an item.
+	 * @param string $route Fixed route label used for content-free logging.
+	 * @param \Throwable $e Failure whose class is logged; message and previous exceptions stay private.
+	 * @return void No value is returned.
+	 */
 	private function refused(string $route, \Throwable $e): void {
 		$this->logger->info('MCP item protection refused: {route} ({class})', ['route' => $route, 'class' => $e::class]);
 	}
@@ -147,7 +155,10 @@ class ItemProtectionController extends Controller {
 		];
 	}
 
-	/** @return array{revision:string, receiptId:?string, changed:bool} only the receipt envelope, nothing else */
+	/**
+	 * @return array{revision:string, receiptId:?string, changed:bool} only the receipt envelope, nothing else
+	 * @param array<string,mixed> $result Committed mutation metadata, projected to its public envelope.
+	 */
 	private static function receipt(array $result): array {
 		return ['revision' => (string)$result['revision'], 'receiptId' => isset($result['receiptId']) ? (string)$result['receiptId'] : null, 'changed' => (bool)$result['changed']];
 	}
@@ -170,7 +181,10 @@ class ItemProtectionController extends Controller {
 		};
 	}
 
-	/** @throws InvalidArgumentException unless the expected revision is a canonical decimal */
+	/**
+	 * @throws InvalidArgumentException unless the expected revision is a canonical decimal
+	 * @return string Result of this operation.
+	 */
 	private function revision(): string {
 		$revision = $this->text('expectedRevision');
 		if (preg_match('/^(0|[1-9][0-9]{0,18})$/D', $revision) !== 1) {
@@ -179,7 +193,11 @@ class ItemProtectionController extends Controller {
 		return $revision;
 	}
 
-	/** @throws InvalidArgumentException when the parameter is empty */
+	/**
+	 * @throws InvalidArgumentException when the parameter is empty
+	 * @param string $name Request field name.
+	 * @return string Result of this operation.
+	 */
 	private function required(string $name): string {
 		$value = $this->text($name);
 		if ($value === '') {
@@ -188,7 +206,10 @@ class ItemProtectionController extends Controller {
 		return $value;
 	}
 
-	/** @return string a string parameter, '' when absent; never coerced from arrays */
+	/**
+	 * @return string a string parameter, '' when absent; never coerced from arrays
+	 * @param string $name Request field name.
+	 */
 	private function text(string $name): string {
 		$value = $this->request->getParam($name, '');
 		if (!is_string($value)) {

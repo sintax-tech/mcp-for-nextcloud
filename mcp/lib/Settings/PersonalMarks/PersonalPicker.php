@@ -33,6 +33,7 @@ final class PersonalPicker {
 	 * @param PersonalOccurrenceCandidates $occurrences native occurrences of one series for the owner
 	 * @param PersonalMarks $marks booleans of the owner's marks and administrative protection
 	 * @param MarkRequest $request the bounded request values
+	 * @return void No value is returned.
 	 */
 	public function __construct(private PersonalCardCandidates $cards, private PersonalEventCandidates $events,
 		private PersonalOccurrenceCandidates $occurrences, private PersonalMarks $marks, private MarkRequest $request) {}
@@ -71,7 +72,12 @@ final class PersonalPicker {
 		throw new InvalidArgumentException('Invalid request');
 	}
 
-	/** @throws PolicyUnavailable when the port answers a row without a native occurrence selection */
+	/**
+	 * @throws PolicyUnavailable when the port answers a row without a native occurrence selection
+	 * @param string $actorId Admitted session owner.
+	 * @param mixed $selection Argument for this focused occurrence operation.
+	 * @return PersonalMarkTarget Result of this operation.
+	 */
 	private static function occurrence(string $actorId, mixed $selection): PersonalMarkTarget {
 		if (!$selection instanceof PersonalOccurrenceSelection) {
 			throw new PolicyUnavailable('Malformed occurrence');
@@ -86,6 +92,7 @@ final class PersonalPicker {
 	 * @param (callable(array<string, mixed>): array<string, mixed>)|null $present public shape of one candidate, as is when null
 	 * @return array<string, mixed> the same page, each item with markedByYou and protectedByAdministrator
 	 * @throws PolicyUnavailable when the status leaves a row out; never answered as false
+	 * @param string $actorId Admitted session owner.
 	 */
 	private function withStatus(string $actorId, array $page, callable $target, ?callable $present = null): array {
 		$targets = array_map($target, $page['items']);

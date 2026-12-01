@@ -24,7 +24,10 @@ use OCP\IRequest;
  * Anything malformed is an InvalidArgumentException, which the routes answer as a bad request.
  */
 final class MarkRequest {
-	/** @param IRequest $request the current request */
+	/**
+	 * @param IRequest $request the current request
+	 * @return void No value is returned.
+	 */
 	public function __construct(private IRequest $request) {}
 
 	/**
@@ -66,13 +69,19 @@ final class MarkRequest {
 		return $value;
 	}
 
-	/** @throws InvalidArgumentException outside the N5 bounds */
+	/**
+	 * @throws InvalidArgumentException outside the N5 bounds
+	 * @return PersonalCardQuery Result of this operation.
+	 */
 	public function cardQuery(): PersonalCardQuery {
 		$cursor = $this->text('cursor');
 		return new PersonalCardQuery($this->text('boardId'), $this->text('q'), $cursor === '' ? null : $cursor);
 	}
 
-	/** @throws InvalidArgumentException outside the N5 bounds or for a malformed date */
+	/**
+	 * @throws InvalidArgumentException outside the N5 bounds or for a malformed date
+	 * @return PersonalEventQuery Result of this operation.
+	 */
 	public function eventQuery(): PersonalEventQuery {
 		return new PersonalEventQuery($this->date('from'), $this->date('to'), $this->page('page'), 50, $this->text('q'));
 	}
@@ -83,6 +92,7 @@ final class MarkRequest {
 	 * refuses a malformed request.
 	 *
 	 * @throws InvalidArgumentException for a missing part, a malformed RID or a window outside N5
+	 * @return PersonalOccurrenceSelection Result of this operation.
 	 */
 	public function occurrenceSelection(): PersonalOccurrenceSelection {
 		return new PersonalOccurrenceSelection($this->eventSelection(), RecurrenceKey::parse($this->required('rid')));
@@ -96,7 +106,11 @@ final class MarkRequest {
 		return new PersonalEventSelection($this->required('calendarUri'), $this->required('objectUri'), $this->required('uid'), $this->eventQuery());
 	}
 
-	/** @throws InvalidArgumentException for a malformed occurrence selection */
+	/**
+	 * @throws InvalidArgumentException for a malformed occurrence selection
+	 * @param string $actorId Admitted session owner.
+	 * @return PersonalMarkTarget Result of this operation.
+	 */
 	private function occurrenceTarget(string $actorId): PersonalMarkTarget {
 		$selection = $this->occurrenceSelection();
 		$identity = new OccurrenceExclusionIdentity(EventExclusionIdentity::personal($actorId, $selection->event->uid), $selection->rid);
@@ -117,7 +131,10 @@ final class MarkRequest {
 		return $page;
 	}
 
-	/** @return string a string parameter, '' when absent; never coerced from arrays */
+	/**
+	 * @return string a string parameter, '' when absent; never coerced from arrays
+	 * @param string $name Request field name.
+	 */
 	public function text(string $name): string {
 		$value = $this->request->getParam($name, '');
 		if (!is_string($value)) {
@@ -126,7 +143,11 @@ final class MarkRequest {
 		return $value;
 	}
 
-	/** @throws InvalidArgumentException when the parameter is empty */
+	/**
+	 * @throws InvalidArgumentException when the parameter is empty
+	 * @param string $name Request field name.
+	 * @return string Result of this operation.
+	 */
 	private function required(string $name): string {
 		$value = $this->text($name);
 		if ($value === '') {

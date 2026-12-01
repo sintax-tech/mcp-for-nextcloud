@@ -22,7 +22,11 @@ use OCP\IUserSession;
  * receipt or reference 404, a stale revision 409 and an unreadable policy or a closed activation barrier the same generic 503, never an empty or permissive answer.
  */
 final class PersonalRoute {
-	/** @param IUserSession $userSession the signed-in user */
+	/**
+	 * @param IUserSession $userSession the signed-in user
+	 * @param ItemProtectionAvailability $availability Joint code activation gate, evaluated only after native session admission.
+	 * @return void No value is returned.
+	 */
 	public function __construct(private IUserSession $userSession, private ItemProtectionAvailability $availability = new ItemProtectionAvailability()) {}
 
 	/**

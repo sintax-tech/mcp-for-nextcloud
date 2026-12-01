@@ -38,6 +38,10 @@ abstract class ItemProtectionHttpTestCase extends IntegrationTestCase {
 	/** @var array<int,string> Owned DAV collection paths, deleted before the disposable users. */
 	private array $calendars = [];
 
+	/**
+	 * Focused set up boundary.
+	 * @return void No value is returned.
+	 */
 	protected function setUp(): void {
 		parent::setUp();
 		$this->scene = new FunctionalDeckScene();
@@ -62,6 +66,10 @@ abstract class ItemProtectionHttpTestCase extends IntegrationTestCase {
 		}
 	}
 
+	/**
+	 * Focused tear down boundary.
+	 * @return void No value is returned.
+	 */
 	protected function tearDown(): void {
 		try {
 			foreach ($this->calendars as $index => $path) {
@@ -73,7 +81,11 @@ abstract class ItemProtectionHttpTestCase extends IntegrationTestCase {
 		}
 	}
 
-	/** @return array<string,string> Canonical native event/occurrence selection for these three finite instances. */
+	/**
+	 * @return array<string,string> Canonical native event/occurrence selection for these three finite instances.
+	 * @param int $index Disposable fixture actor index: owner 0, peer 1 or outsider 3.
+	 * @param string $uid Native session user ID; never an administrative identity supplied by a client.
+	 */
 	private function seedEvent(int $index, string $uid): array {
 		$uri = 'http-protection-' . bin2hex(random_bytes(5));
 		$path = '/remote.php/dav/calendars/' . rawurlencode($this->scene->uid($index)) . '/' . $uri . '/';
@@ -93,7 +105,13 @@ abstract class ItemProtectionHttpTestCase extends IntegrationTestCase {
 			'from' => '2030-01-01T00:00:00+00:00', 'to' => '2030-01-05T00:00:00+00:00'];
 	}
 
-	/** @return array{status:int,json:array<string,mixed>} No credentials, response headers or private server exceptions in assertion messages. */
+	/**
+	 * @return array{status:int,json:array<string,mixed>} No credentials, response headers or private server exceptions in assertion messages.
+	 * @param string $method HTTP request method.
+	 * @param string $path Observed application route or owned native resource path.
+	 * @param list<string> $session Real cookie and CSRF headers for the admitted fixture actor.
+	 * @param ?array $body JSON request payload, or null for a bodyless request.
+	 */
 	protected function api(string $method, string $path, array $session, ?array $body = null): array {
 		$response = Http::request($method, Http::BASE . '/index.php/apps/mcp' . $path,
 			[...$session, 'Accept: application/json', 'Content-Type: application/json', 'Origin: http://localhost'],
@@ -119,14 +137,24 @@ abstract class ItemProtectionHttpTestCase extends IntegrationTestCase {
 		return $state;
 	}
 
-	/** @return array<string,mixed> Public mark request with exact native selection and no actor supplied by the client. */
+	/**
+	 * @return array<string,mixed> Public mark request with exact native selection and no actor supplied by the client.
+	 * @param string $kind Closed item family: card, event or occurrence.
+	 * @param int $index Disposable fixture actor index: owner 0, peer 1 or outsider 3.
+	 */
 	protected function target(string $kind, int $index = 0): array {
 		if ($kind === 'card') { return ['kind' => $kind, 'cardId' => (string)$this->deck['card']]; }
 		return ['kind' => $kind] + $this->events[$index]
 			+ ($kind === 'occurrence' ? ['rid' => 'instant:20300102T100000Z'] : []);
 	}
 
-	/** @return array<string,mixed> Successful mutation through the HTTP route, with canonical revision and receipt. */
+	/**
+	 * @return array<string,mixed> Successful mutation through the HTTP route, with canonical revision and receipt.
+	 * @param string $method HTTP request method.
+	 * @param string $path Observed application route or owned native resource path.
+	 * @param list<string> $session Real cookie and CSRF headers for the admitted fixture actor.
+	 * @param array<string,mixed> $body JSON request payload, or null for a bodyless request.
+	 */
 	protected function mutate(string $method, string $path, array $session, array $body): array {
 		$response = $this->api($method, $path, $session, $body);
 		self::assertSame(200, $response['status']);
@@ -137,7 +165,10 @@ abstract class ItemProtectionHttpTestCase extends IntegrationTestCase {
 		return $response['json'];
 	}
 
-	/** @return array<string,mixed> Owner-only public list, including the revision from the same snapshot. */
+	/**
+	 * @return array<string,mixed> Owner-only public list, including the revision from the same snapshot.
+	 * @param int $index Disposable fixture actor index: owner 0, peer 1 or outsider 3.
+	 */
 	protected function marks(int $index = 0): array {
 		$response = $this->api('GET', '/api/my/marks', $this->sessions[$index]);
 		self::assertSame(200, $response['status']);
@@ -145,7 +176,10 @@ abstract class ItemProtectionHttpTestCase extends IntegrationTestCase {
 		return $response['json'];
 	}
 
-	/** @return array{body:string,etag:string} Independent native GET readback, outside every MCP route. */
+	/**
+	 * @return array{body:string,etag:string} Independent native GET readback, outside every MCP route.
+	 * @param int $index Disposable fixture actor index: owner 0, peer 1 or outsider 3.
+	 */
 	protected function nativeEvent(int $index = 0): array {
 		$response = Http::request('GET', Http::BASE . $this->calendars[$index] . 'series.ics', $this->sessions[$index]);
 		self::assertSame(200, $response['status']);

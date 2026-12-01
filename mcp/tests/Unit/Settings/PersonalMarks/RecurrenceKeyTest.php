@@ -17,6 +17,10 @@ use PHPUnit\Framework\TestCase;
  * Runs once EX-2c (OccurrenceRecurrenceId) is integrated.
  */
 final class RecurrenceKeyTest extends TestCase {
+	/**
+	 * Exercise test both typed keys round trip.
+	 * @return void No value is returned.
+	 */
 	public function testBothTypedKeysRoundTrip(): void {
 		foreach (['date:20261215', 'instant:20261215T130000Z'] as $key) {
 			$this->assertSame($key, RecurrenceKey::parse($key)->key());
@@ -30,6 +34,11 @@ final class RecurrenceKeyTest extends TestCase {
 			'other type' => ['period:20261215']];
 	}
 
+	/**
+	 * Exercise test any other value is refused.
+	 * @param string $value Value whose public projection or refusal is inspected.
+	 * @return void No value is returned.
+	 */
 	#[DataProvider('malformed')]
 	public function testAnyOtherValueIsRefused(string $value): void {
 		$this->expectException(InvalidArgumentException::class);

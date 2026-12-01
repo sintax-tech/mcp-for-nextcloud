@@ -38,6 +38,13 @@ final class MyMarksRoutesTest extends TestCase {
 	/** @var array<string, mixed> request parameters */
 	private array $params = [];
 
+	/**
+	 * Focused controller boundary.
+	 * @param ?string $session Native unit-session user ID, or null for an anonymous actor.
+	 * @param bool $enabled Whether the native unit session is enabled.
+	 * @param bool $active Explicit code activation used only by the unit fixture.
+	 * @return MyMarksController Result of this operation.
+	 */
 	private function controller(?string $session = 'alice', bool $enabled = true, bool $active = true): MyMarksController {
 		$this->marks = $this->createMock(PersonalMarks::class);
 		$this->cards = $this->createMock(PersonalCardCandidates::class);
@@ -56,11 +63,18 @@ final class MyMarksRoutesTest extends TestCase {
 		return new MyMarksController('mcp', $request, $this->marks, $this->cards, $this->events, $this->occurrences, $userSession, new \OCA\Mcp\Settings\PersonalMarks\ItemProtectionAvailability(new \OCA\Mcp\Access\Excluding\CollectionExclusionActivation($active), new \OCA\Mcp\Access\Excluding\Cards\CardRuleActivation($active), new \OCA\Mcp\Access\Excluding\Events\EventRuleActivation($active)));
 	}
 
-	/** @return array<string, mixed> */
+	/**
+	 * @return array<string, mixed>
+	 * @param JSONResponse $response Controller response whose public JSON data is inspected.
+	 */
 	private static function body(JSONResponse $response): array {
 		return $response->getData();
 	}
 
+	/**
+	 * Exercise test without an enabled session nothing is asked.
+	 * @return void No value is returned.
+	 */
 	public function testWithoutAnEnabledSessionNothingIsAsked(): void {
 		foreach ([[null, true], ['alice', false]] as [$session, $enabled]) {
 			$controller = $this->controller($session, $enabled);
@@ -69,6 +83,10 @@ final class MyMarksRoutesTest extends TestCase {
 		}
 	}
 
+	/**
+	 * Exercise test another uid is refused before any port.
+	 * @return void No value is returned.
+	 */
 	public function testAnotherUidIsRefusedBeforeAnyPort(): void {
 		$controller = $this->controller();
 		$this->marks->expects($this->never())->method($this->anything());
@@ -77,6 +95,10 @@ final class MyMarksRoutesTest extends TestCase {
 		$this->assertSame([403, ['error' => 'Forbidden']], [$response->getStatus(), self::body($response)]);
 	}
 
+	/**
+	 * Exercise test the list shows own marks with titles read again for the owner only.
+	 * @return void No value is returned.
+	 */
 	public function testTheListShowsOwnMarksWithTitlesReadAgainForTheOwnerOnly(): void {
 		$controller = $this->controller();
 		$this->marks->expects($this->once())->method('list')->with('alice', 1)->willReturn(['revision' => '9', 'page' => 1, 'pageSize' => 50, 'hasMore' => false, 'items' => [
@@ -96,7 +118,10 @@ final class MyMarksRoutesTest extends TestCase {
 		$this->assertArrayNotHasKey('cardId', $body['items'][0], 'internal identities stay on the server');
 	}
 
-	/** Runs once EX-2b is integrated: event titles are read by the exact pointer kept with the mark, never searched by UID. */
+	/**
+	 * Runs once EX-2b is integrated: event titles are read by the exact pointer kept with the mark, never searched by UID.
+	 * @return void No value is returned.
+	 */
 	public function testEventMarksAreDescribedByTheirPointerAndAStaleOneIsUnavailable(): void {
 		$pointer = new \OCA\Mcp\Access\Excluding\Events\PersonalEventPointer('team', 'retro.ics');
 		$controller = $this->controller();
@@ -119,7 +144,10 @@ final class MyMarksRoutesTest extends TestCase {
 		$this->assertSame(503, $controller->index()->getStatus(), 'a missing key is unavailability, never not found');
 	}
 
-	/** Runs once EX-2c is integrated: an occurrence mark is described by its pointer and original RID, by its own port. */
+	/**
+	 * Runs once EX-2c is integrated: an occurrence mark is described by its pointer and original RID, by its own port.
+	 * @return void No value is returned.
+	 */
 	public function testOccurrenceMarksAreDescribedByTheOccurrencePort(): void {
 		$pointer = new \OCA\Mcp\Access\Excluding\Events\PersonalEventPointer('team', 'retro.ics');
 		$controller = $this->controller();
@@ -141,7 +169,10 @@ final class MyMarksRoutesTest extends TestCase {
 		$this->assertSame(503, $controller->index()->getStatus(), 'a stored RID that cannot be read is unavailability');
 	}
 
-	/** Runs once EX-2c is integrated: occurrences of one series are paged natively and checked with their exact selection. */
+	/**
+	 * Runs once EX-2c is integrated: occurrences of one series are paged natively and checked with their exact selection.
+	 * @return void No value is returned.
+	 */
 	public function testOccurrenceCandidatesComeFromTheSeriesSelectionWithBooleanStatus(): void {
 		$controller = $this->controller();
 		$this->params = ['calendarUri' => 'team', 'objectUri' => 'retro.ics', 'uid' => 'retro@cloud.example', 'from' => '2026-12-01', 'to' => '2027-02-28'];
@@ -163,6 +194,10 @@ final class MyMarksRoutesTest extends TestCase {
 		$this->assertSame(400, $controller->candidates('occurrence')->getStatus(), 'a series without its exact object is refused before Calendar');
 	}
 
+	/**
+	 * Exercise test a page out of bounds is refused before any port.
+	 * @return void No value is returned.
+	 */
 	public function testAPageOutOfBoundsIsRefusedBeforeAnyPort(): void {
 		foreach ([0, 10001] as $page) {
 			$controller = $this->controller();
@@ -171,13 +206,20 @@ final class MyMarksRoutesTest extends TestCase {
 		}
 	}
 
+	/**
+	 * Exercise test an unreadable policy is unavailable never an empty list.
+	 * @return void No value is returned.
+	 */
 	public function testAnUnreadablePolicyIsUnavailableNeverAnEmptyList(): void {
 		$controller = $this->controller();
 		$this->marks->method('list')->willThrowException(new PolicyUnavailable('x'));
 		$this->assertSame(503, $controller->index()->getStatus());
 	}
 
-	/** A closed activation barrier answers every route with the same generic unavailability, never a 500 or its message. */
+	/**
+	 * A closed activation barrier answers every route with the same generic unavailability, never a 500 or its message.
+	 * @return void No value is returned.
+	 */
 	public function testAClosedBarrierIsUnavailableWithTheSameBodyOnEveryRoute(): void {
 		$closed = static fn (): ScopeInactive => new ScopeInactive('deck.card barrier closed for alice');
 		$answers = [];
@@ -197,6 +239,10 @@ final class MyMarksRoutesTest extends TestCase {
 			array_map(static fn (JSONResponse $r): array => [$r->getStatus(), $r->getData()], $answers));
 	}
 
+	/**
+	 * Exercise test card candidates are bounded before deck and carry only boolean status.
+	 * @return void No value is returned.
+	 */
 	public function testCardCandidatesAreBoundedBeforeDeckAndCarryOnlyBooleanStatus(): void {
 		$controller = $this->controller();
 		$this->params = ['boardId' => '7', 'q' => str_repeat('a', 101)];
@@ -214,6 +260,10 @@ final class MyMarksRoutesTest extends TestCase {
 		$this->assertSame([[true, false], [false, true]], array_map(static fn (array $i): array => [$i['markedByYou'], $i['protectedByAdministrator']], $body['items']));
 	}
 
+	/**
+	 * Exercise test a status that leaves a row out is unavailable never false.
+	 * @return void No value is returned.
+	 */
 	public function testAStatusThatLeavesARowOutIsUnavailableNeverFalse(): void {
 		$controller = $this->controller();
 		$this->params = ['boardId' => '7'];
@@ -222,7 +272,10 @@ final class MyMarksRoutesTest extends TestCase {
 		$this->assertSame(503, $controller->candidates('card')->getStatus());
 	}
 
-	/** Runs once EX-2b is integrated: an event row is asked about with its exact native selection, never by UID alone. */
+	/**
+	 * Runs once EX-2b is integrated: an event row is asked about with its exact native selection, never by UID alone.
+	 * @return void No value is returned.
+	 */
 	public function testEventCandidatesAskTheStatusWithTheirNativeSelection(): void {
 		$controller = $this->controller();
 		$this->params = ['calendarUri' => 'team', 'from' => '2026-12-01', 'to' => '2027-02-28'];
@@ -235,6 +288,10 @@ final class MyMarksRoutesTest extends TestCase {
 		$this->assertTrue($body['items'][0]['protectedByAdministrator']);
 	}
 
+	/**
+	 * Exercise test marking a card goes to the own marks with the expected revision.
+	 * @return void No value is returned.
+	 */
 	public function testMarkingACardGoesToTheOwnMarksWithTheExpectedRevision(): void {
 		$controller = $this->controller();
 		$this->params = ['expectedRevision' => '9', 'kind' => 'card', 'cardId' => '42'];
@@ -244,7 +301,10 @@ final class MyMarksRoutesTest extends TestCase {
 		$this->assertSame([200, ['revision' => '10', 'receiptId' => 'r1', 'changed' => true]], [$response->getStatus(), self::body($response)]);
 	}
 
-	/** Runs once EX-2b/EX-2c are integrated: an event or occurrence mark carries its exact native selection. */
+	/**
+	 * Runs once EX-2b/EX-2c are integrated: an event or occurrence mark carries its exact native selection.
+	 * @return void No value is returned.
+	 */
 	public function testMarkingAnEventOrOccurrenceCarriesItsNativeSelection(): void {
 		$base = ['expectedRevision' => '9', 'calendarUri' => 'team', 'objectUri' => 'retro.ics', 'uid' => 'retro@cloud.example', 'from' => '2026-12-01', 'to' => '2027-02-28'];
 		foreach ([['kind' => 'event'], ['kind' => 'occurrence', 'rid' => 'date:20261215']] as $extra) {
@@ -258,6 +318,10 @@ final class MyMarksRoutesTest extends TestCase {
 		}
 	}
 
+	/**
+	 * Exercise test stale foreign and unavailable answers are mapped.
+	 * @return void No value is returned.
+	 */
 	public function testStaleForeignAndUnavailableAnswersAreMapped(): void {
 		foreach ([[new PolicyConflict(), 409], [new InvalidArgumentException('x'), 404], [new PolicyUnavailable('x'), 503]] as [$failure, $status]) {
 			$controller = $this->controller();
@@ -269,7 +333,10 @@ final class MyMarksRoutesTest extends TestCase {
 		}
 	}
 
-	/** A foreign, expired, reused receipt or one whose revision moved: one generic refusal, never a conflict of its own. */
+	/**
+	 * A foreign, expired, reused receipt or one whose revision moved: one generic refusal, never a conflict of its own.
+	 * @return void No value is returned.
+	 */
 	public function testUndoRefusesEveryUnusableReceiptTheSame(): void {
 		$answers = [];
 		foreach ([new InvalidArgumentException('foreign'), new InvalidArgumentException('expired'), new InvalidArgumentException('reused'), new PolicyConflict()] as $failure) {
@@ -282,6 +349,10 @@ final class MyMarksRoutesTest extends TestCase {
 		$this->assertSame(array_fill(0, 4, [404, ['error' => 'NotFound']]), $answers);
 	}
 
+	/**
+	 * Exercise test a foreign mark and a missing one answer the same.
+	 * @return void No value is returned.
+	 */
 	public function testAForeignMarkAndAMissingOneAnswerTheSame(): void {
 		$controller = $this->controller();
 		$this->params = ['expectedRevision' => '9'];
@@ -292,6 +363,10 @@ final class MyMarksRoutesTest extends TestCase {
 		$this->assertSame(['error' => 'NotFound'], self::body($foreign));
 	}
 
+	/**
+	 * Exercise test a malformed mark is refused before the policy.
+	 * @return void No value is returned.
+	 */
 	public function testAMalformedMarkIsRefusedBeforeThePolicy(): void {
 		foreach ([['kind' => 'card', 'cardId' => '042'], ['kind' => 'board', 'cardId' => '42'], ['kind' => 'card'], ['cardId' => '42']] as $params) {
 			$controller = $this->controller();
@@ -301,13 +376,20 @@ final class MyMarksRoutesTest extends TestCase {
 		}
 	}
 
+	/**
+	 * Exercise test every route keeps csrf and needs no admin.
+	 * @return void No value is returned.
+	 */
 	public function testEveryRouteKeepsCsrfAndNeedsNoAdmin(): void {
 		foreach (['index', 'candidates', 'create', 'destroy', 'undo'] as $method) {
 			$names = array_map(static fn (\ReflectionAttribute $a): string => $a->getName(), (new \ReflectionMethod(MyMarksController::class, $method))->getAttributes());
 			$this->assertSame([\OCP\AppFramework\Http\Attribute\NoAdminRequired::class], $names, $method);
 		}
 	}
-	/** A real closed gate rejects list and collection pickers before any facade/native method. */
+	/**
+	 * A real closed gate rejects list and collection pickers before any facade/native method.
+	 * @return void No value is returned.
+	 */
 	public function testClosedActivationStopsListsAndNativeCollectionEnumeration(): void {
 		$controller = $this->controller('alice', true, false);
 		$this->marks->expects($this->never())->method('list');
@@ -318,7 +400,10 @@ final class MyMarksRoutesTest extends TestCase {
 		}
 	}
 
-	/** Calendar normalization warnings, trailing bytes and NUL input are generic 400 before native calls. */
+	/**
+	 * Calendar normalization warnings, trailing bytes and NUL input are generic 400 before native calls.
+	 * @return void No value is returned.
+	 */
 	public function testMalformedDatesCannotNormalizeOrEscapeTheRequestBoundary(): void {
 		foreach (['2030-02-30', '2030-13-01', '2030-01-01T25:00:00+00:00', "2030-01-01\0", '2030-01-01garbage'] as $date) {
 			$controller = $this->controller();
@@ -332,7 +417,10 @@ final class MyMarksRoutesTest extends TestCase {
 		}
 	}
 
-	/** Date-only, UTC Z and explicit offsets remain valid exact ISO input. */
+	/**
+	 * Date-only, UTC Z and explicit offsets remain valid exact ISO input.
+	 * @return void No value is returned.
+	 */
 	public function testStrictDatesKeepValidUtcAndOffsetRequests(): void {
 		foreach (['2030-02-28', '2030-02-28T10:00:00Z', '2030-02-28T10:00:00-03:00'] as $date) {
 			$controller = $this->controller();

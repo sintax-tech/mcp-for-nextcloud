@@ -18,6 +18,7 @@ final class ItemProtectionAvailability {
 	 * @param CollectionExclusionActivation $collections Collection consumer composition switch.
 	 * @param CardRuleActivation $cards Card consumer composition switch.
 	 * @param EventRuleActivation $events Event and occurrence consumer composition switch.
+	 * @return void No value is returned.
 	 */
 	public function __construct(private CollectionExclusionActivation $collections = new CollectionExclusionActivation(),
 		private CardRuleActivation $cards = new CardRuleActivation(), private EventRuleActivation $events = new EventRuleActivation()) {}

@@ -41,6 +41,12 @@ final readonly class OccurrenceRecurrenceId {
 		return new self('instant', $value->setTimezone(new DateTimeZone('UTC'))->format('Ymd\THis\Z'));
 	}
 
+	/** @return string date or instant discriminator for the strict internal persistence codec */
+	public function type(): string { return $this->type; }
+
+	/** @return string canonical internal RID payload, never an administrative display field */
+	public function value(): string { return $this->value; }
+
 	/** @return string internal typed value, never an administrative reference or display field */
 	public function key(): string { return $this->type . ':' . $this->value; }
 }

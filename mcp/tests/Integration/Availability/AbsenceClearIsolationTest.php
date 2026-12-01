@@ -20,7 +20,10 @@ use OCP\IUserManager;
 use OCP\Server;
 use OCP\User\Events\OutOfOfficeClearedEvent;
 
-/** Documents the native clear blocker; run only in the disposable integration instance. */
+/**
+ * Documents the native clear blocker; run only in the disposable integration instance.
+ * Red here means upstream fixed clearAbsence; revisit OO-2/OO-3.
+ */
 final class AbsenceClearIsolationTest extends IntegrationTestCase {
 	/** @var list<IUser> accounts owned by this test */
 	private array $actors = [];

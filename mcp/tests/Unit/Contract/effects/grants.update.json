@@ -650,6 +650,10 @@
                         "deck": {
                             "mode": "unrestricted",
                             "count": null
+                        },
+                        "mail": {
+                            "mode": "unrestricted",
+                            "count": null
                         }
                     },
                     "revision": "7",
@@ -1338,6 +1342,10 @@
                             "count": null
                         },
                         "deck": {
+                            "mode": "unrestricted",
+                            "count": null
+                        },
+                        "mail": {
                             "mode": "unrestricted",
                             "count": null
                         }
@@ -2733,6 +2741,10 @@
                                     "deck": {
                                         "mode": "unrestricted",
                                         "count": null
+                                    },
+                                    "mail": {
+                                        "mode": "unrestricted",
+                                        "count": null
                                     }
                                 }
                             }
@@ -3723,6 +3735,10 @@
                             "count": null
                         },
                         "deck": {
+                            "mode": "unrestricted",
+                            "count": null
+                        },
+                        "mail": {
                             "mode": "unrestricted",
                             "count": null
                         }

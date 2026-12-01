@@ -24,6 +24,21 @@ use PHPUnit\Framework\TestCase;
 
 /** Actual list and unread projections: a hidden room contributes no metadata, counter or continuation. */
 final class ScopedConversationListsTest extends TestCase {
+	/** @return void A lazy source refusal is resolved before native participant or counter dependencies. */
+	public function testUnavailableScopeStopsBeforeParticipantServicesAreResolved(): void {
+		$services = $this->createMock(TalkServices::class);
+		foreach (['participantService', 'chatManager', 'unreadMarkers', 'conversationConstants'] as $method) $services->expects($this->never())->method($method);
+		$source = new class implements RoomCandidates {
+			/** {@inheritDoc} */
+			public function forUser(string $actor): iterable { yield from []; throw new \OCA\Mcp\Access\Policy\PolicyUnavailable(); }
+		};
+		$users = $this->createMock(IUserManager::class);
+		$config = new InMemoryConfig(); $config->system['secret'] = 'scope-list-test';
+		$unread = new UnreadConversations($services, new UnreadRoomView($users, 1), new UnreadCounter($users),
+			new UnreadCursor(new PlanState($config->mock($this))), FileRoomReferences::inactive($this), $source);
+		$this->expectException(\OCA\Mcp\Access\Policy\PolicyUnavailable::class);
+		$unread->list('alice', 1, null);
+	}
 	public function testBothReadersFilterBeforeParticipantNamesCountersAndCursor(): void {
 		$visible = new class {
 			public string $name = 'Visible room';

@@ -38,6 +38,6 @@ final class ScopeResourceSourcesTest extends TestCase {
 	public function testASourceForAnUnknownFamilyIsRefusedAtConstruction(): void {
 		// A binding for a family ScopeFamilies does not know would be a silently dead port: refused up front.
 		$this->expectException(InvalidArgumentException::class);
-		new ScopeResourceSources(['files' => $this->createMock(ScopeResourceSource::class), 'talk' => $this->createMock(ScopeResourceSource::class)]);
+		new ScopeResourceSources(['files' => $this->createMock(ScopeResourceSource::class), 'contacts' => $this->createMock(ScopeResourceSource::class)]);
 	}
 }

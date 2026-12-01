@@ -9,7 +9,7 @@ namespace OCA\Mcp\Tests\Unit\Modules\Notifications;
 use DateTime;
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
-use OCA\Mcp\Access\ResourceScope\{DeckObjectScope, MailObjectScope};
+use OCA\Mcp\Access\ResourceScope\{DeckObjectScope, MailObjectScope, TalkObjectScope};
 use OCA\Mcp\Modules\Mail\Integration\{MailGateway, MailObjectAccounts};
 use OCA\Mcp\Modules\Mail\Locating\MailResourceScope;
 use OCA\Mcp\Modules\Notifications\Integration\{NotificationsDismissal, NotificationsGateway, NotificationsSurface};
@@ -184,7 +184,9 @@ final class MailNotificationInboxTest extends TestCase {
 		};
 		$c = $this->createStub(ContainerInterface::class);
 		$deck = $this->createStub(DeckObjectScope::class); $deck->method('allows')->willReturnCallback(static fn (): bool => $w->state->deckAllowed);
-		$c->method('get')->willReturnCallback(static fn (string $id): object => match ($id) { \OCA\Mcp\Access\Excluding\CollectionExclusions::class => new \OCA\Mcp\Tests\Unit\Access\Excluding\NoCollectionExclusions(), MailObjectScope::class => $objects, DeckObjectScope::class => $deck, NotificationsSurface::HANDLER => $w->handler, NotificationsSurface::PUSH => $w->push, default => throw new \LogicException($id) });
+		// This Mail fixture leaves Talk unrestricted; its admission port is now mandatory for spreed rows.
+		$talk = $this->createStub(TalkObjectScope::class); $talk->method('allows')->willReturn(true);
+		$c->method('get')->willReturnCallback(static fn (string $id): object => match ($id) { \OCA\Mcp\Access\Excluding\CollectionExclusions::class => new \OCA\Mcp\Tests\Unit\Access\Excluding\NoCollectionExclusions(), MailObjectScope::class => $objects, TalkObjectScope::class => $talk, DeckObjectScope::class => $deck, NotificationsSurface::HANDLER => $w->handler, NotificationsSurface::PUSH => $w->push, default => throw new \LogicException($id) });
 		$manager = $this->createMock(IManager::class);
 		$manager->method('createNotification')->willReturn($this->row('', '', '', 'alice', 0));
 		$session = $this->createStub(IUserSession::class); $session->method('getImpersonatingUserID')->willReturn(null);

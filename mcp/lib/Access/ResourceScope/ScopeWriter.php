@@ -15,9 +15,9 @@ use OCA\Mcp\Access\Policy\ScopeInactive;
 use OCA\Mcp\Access\Policy\ScopeItemsInaccessible;
 use OCA\Mcp\Access\Policy\ScopeTooLarge;
 use OCA\Mcp\Access\Policy\Transactions\PolicyExecution;
+use OCA\Mcp\Access\ResourceScope\Identity\ScopeFamilies;
 use OCA\Mcp\Db\PolicyEventsMapper;
 use OCA\Mcp\Db\ResourceScopeMapper;
-use OCA\Mcp\Platform\Numbers\DecimalCounter;
 
 /** Saves one user's resource scope on the shared policy transaction. */
 final class ScopeWriter implements ScopeWriterContract {
@@ -45,7 +45,7 @@ final class ScopeWriter implements ScopeWriterContract {
 		if (!$this->activation->isActive($module)) {
 			throw new ScopeInactive('Resource scope is not active for this module');
 		}
-		$items = $items === null ? null : self::scopeItems($items);
+		$items = $items === null ? null : self::scopeItems($module, $items);
 		$scopes = $this->scopes;
 		$resources = $this->resources;
 		if ($scopes === null || $resources === null) {
@@ -56,7 +56,7 @@ final class ScopeWriter implements ScopeWriterContract {
 			$this->admission->assertUser($uid);
 			$missing = $items === null ? [] : $resources->inaccessible($uid, $module, $items);
 			if ($missing !== []) {
-				usort($missing, DecimalCounter::compare(...));
+				usort($missing, ScopeFamilies::for($module)->compare(...));
 				throw new ScopeItemsInaccessible($missing);
 			}
 		}, function ($snapshot, array $current, string $commandId, PolicyOutbox $outbox) use ($actor, $uid, $module, $items, &$receiptId): bool {
@@ -101,25 +101,23 @@ final class ScopeWriter implements ScopeWriterContract {
 	}
 
 	/**
-	 * Sorts and checks the resource ids of one scope command.
+	 * Sorts and checks the resource ids of one scope command against the typed identity of its family.
 	 *
+	 * @param string $module the resource family, already known to ScopeFamilies
 	 * @param array<mixed> $items candidate ids
-	 * @return list<string> the distinct ids, in ascending numeric order
-	 * @throws \InvalidArgumentException for a non-list or an id that is not a positive canonical decimal string
+	 * @return list<string> the distinct ids, in the family's canonical order
+	 * @throws \InvalidArgumentException for a non-list or an id that is not a canonical id of the family
 	 * @throws ScopeTooLarge for more than ResourceScopeMapper::MAX_ITEMS distinct ids
 	 */
-	private static function scopeItems(array $items): array {
+	private static function scopeItems(string $module, array $items): array {
 		if (!array_is_list($items)) {
 			throw new \InvalidArgumentException('Invalid command');
 		}
+		$identity = ScopeFamilies::for($module);
 		$unique = [];
 		foreach ($items as $id) {
-			try {
-				if (!is_string($id) || DecimalCounter::validate($id, DecimalCounter::MAX) === '0') {
-					throw new \InvalidArgumentException('Invalid command');
-				}
-			} catch (\InvalidArgumentException $e) {
-				throw new \InvalidArgumentException('Invalid command', 0, $e);
+			if (!is_string($id) || !$identity->accepts($id)) {
+				throw new \InvalidArgumentException('Invalid command');
 			}
 			$unique[$id] = true;
 			if (count($unique) > ResourceScopeMapper::MAX_ITEMS) {
@@ -127,7 +125,7 @@ final class ScopeWriter implements ScopeWriterContract {
 			}
 		}
 		$ids = array_map('strval', array_keys($unique));
-		usort($ids, DecimalCounter::compare(...));
+		usort($ids, $identity->compare(...));
 		return $ids;
 	}
 }

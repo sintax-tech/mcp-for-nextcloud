@@ -36,8 +36,7 @@ final class FavoriteOAuthHttpTest extends OAuthAccountTestCase {
 			$shares = Server::get(IManager::class);
 			$share = $shares->createShare($shares->newShare()->setNode($sharedFolder)->setShareType(IShare::TYPE_USER)
 				->setSharedBy($other->getUID())->setSharedWith($this->uid)->setPermissions(Constants::PERMISSION_READ));
-			$persisted = $shares->getShareById($share->getFullId());
-			$shares->updateShare($persisted->setPermissions(Constants::PERMISSION_READ));
+			self::assertSame(Constants::PERMISSION_READ, $shares->getShareById($share->getFullId())->getPermissions(), 'Native folder share persisted READ only');
 			$target = rtrim($shares->getShareById($share->getFullId())->getTarget(), '/') . '/received.txt';
 			self::assertTrue(Server::get(ITagManager::class)->load('files', [], false, $other->getUID())->addToFavorites($received->getId()));
 			Server::get(GrantPolicy::class)->setGrant($this->uid, 'files', 'read', true);

@@ -64,7 +64,7 @@ final class InitializeOAuthHttpTest extends OAuthTalkTestCase {
 			self::assertSame(\OCA\Talk\Room::TYPE_PUBLIC, (int)$room['type']);
 			self::assertSame($file->getName(), $room['name']);
 			self::assertSame('', $room['password']);
-			self::assertStringNotContainsString($room['token'], $done->raw, 'Creation does not expose a token before native participation');
+			self::assertFalse(str_contains($done->raw, $room['token']), 'Creation must not expose a room token before native participation');
 			self::assertSame([], OAuthTalkFixture::attendees($room['token']), 'Initialization never adds a participant or session');
 			$messages = OAuthTalkFixture::messages($room['token']);
 			self::assertCount(1, $messages);
@@ -75,7 +75,7 @@ final class InitializeOAuthHttpTest extends OAuthTalkTestCase {
 			$before = $snapshot();
 			$duplicate = $client->tool('talk_initialize_file_conversation', $args);
 			self::assertFalse($duplicate->ok(), 'The preview refuses an already initialized file; this is not an effect retry');
-			self::assertStringNotContainsString($room['token'], $duplicate->raw);
+			self::assertFalse(str_contains($duplicate->raw, $room['token']), 'A duplicate preview must not expose a room token');
 			self::assertSame($before, $snapshot());
 		});
 	}

@@ -14,7 +14,13 @@ final class InstrumentedWriter {
 		$arguments = [];
 		foreach ((new \ReflectionMethod(PolicyWriter::class, '__construct'))->getParameters() as $parameter) {
 			$name = $parameter->getName();
-			$arguments[] = $name === 'events' ? $events : (new \ReflectionProperty(PolicyWriter::class, $name))->getValue($official);
+			$arguments[] = match ($name) {
+				'events' => $events,
+				// These inputs build participants but are not promoted properties of the facade.
+				'groupManager' => \OCP\Server::get(\OCP\IGroupManager::class),
+				'groupActivation' => \OCP\Server::get(\OCA\Mcp\Access\ResourceScope\Groups\GroupScopeActivation::class),
+				default => (new \ReflectionProperty(PolicyWriter::class, $name))->getValue($official),
+			};
 		}
 		return new PolicyWriter(...$arguments);
 	}

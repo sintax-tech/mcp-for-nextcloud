@@ -79,6 +79,7 @@
             "OCA\\Mcp\\Access\\Guests\\NativeGuests",
             "OCA\\Mcp\\Modules\\Mail\\MailAttachmentCopies",
             "OCA\\Mcp\\Access\\ResourceScope\\NativeMailAccounts",
+            "OCA\\Mcp\\Access\\ResourceScope\\MailObjectScope",
             "OCA\\Mcp\\Modules\\Mail\\Integration\\MailGateway",
             "OCA\\Mcp\\Modules\\Mail\\Integration\\MailMessageGateway",
             "OCA\\Mcp\\Modules\\Mail\\Creation\\MailDraftHtmlPurifier",

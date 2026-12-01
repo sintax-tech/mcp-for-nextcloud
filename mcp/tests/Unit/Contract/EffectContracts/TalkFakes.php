@@ -41,6 +41,7 @@ final class TalkChat {
 			'OCA\\Talk\\Service\\RoomService' => TalkFakeRoomService::class,
 			'OCA\\Talk\\Files\\Util' => TalkFakeFilesUtil::class, 'OCA\\Talk\\Config' => TalkFakeConfig::class,
 			'OCA\\Talk\\Exceptions\\RoomNotFoundException' => TalkFakeRoomNotFound::class,
+			'OCA\\Talk\\Exceptions\\ParticipantNotFoundException' => TalkFakeParticipantNotFound::class,
 		] as $talk => $fake) {
 			if (!class_exists($talk)) {
 				class_alias($fake, $talk);

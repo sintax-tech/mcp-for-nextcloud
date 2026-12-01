@@ -7,7 +7,8 @@ declare(strict_types=1);
 
 /**
  * The Talk pieces the conversation of a file needs in the effect contract, next to TalkFakes.php: Files\Util over the
- * fake tree, Config without forced passwords and the miss of getRoomByObject. {@see TalkChat::install()} aliases them.
+ * fake tree, Config without forced passwords, the miss of getRoomByObject and of getParticipant. {@see TalkChat::install()}
+ * aliases them.
  */
 
 namespace OCA\Mcp\Tests\Unit\Contract\EffectContracts;
@@ -60,4 +61,8 @@ final class TalkFakeConfig {
 
 /** `OCA\Talk\Exceptions\RoomNotFoundException`. */
 final class TalkFakeRoomNotFound extends \Exception {
+}
+
+/** `OCA\Talk\Exceptions\ParticipantNotFoundException`. */
+final class TalkFakeParticipantNotFound extends \OutOfBoundsException {
 }

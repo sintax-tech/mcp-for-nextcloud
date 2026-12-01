@@ -53,6 +53,12 @@ use OCA\Mcp\Modules\Talk\Integration\TalkFileRooms;
 use OCA\Mcp\Modules\Talk\Locating\FileAdmission;
 use OCA\Mcp\Modules\Talk\Locating\FileAliases;
 use OCA\Mcp\Modules\Talk\Tools\InitializeFileConversation;
+use OCA\Mcp\Modules\Talk\Tools\JoinFileConversation;
+use OCA\Mcp\Modules\Talk\Integration\TalkFileRoomSessions;
+use OCA\Mcp\Modules\Talk\Joining\FileRoomJoiner;
+use OCA\Mcp\Modules\Talk\Joining\FileRoomJoinPrecondition;
+use OCA\Mcp\Modules\Talk\Joining\JoinFileConversationHandler;
+use OCA\Mcp\Modules\Talk\Joining\JoinFileConversationPreview;
 use OCA\Mcp\Platform\FileAccess\ActorRoot;
 use OCP\IAppConfig;
 use OCP\IUser;
@@ -111,7 +117,8 @@ final class TalkWritesWiring {
 		$parts = $this->parts();
 		return \OCA\Mcp\Tests\Unit\Tools\Talk\TalkTestModule::build($parts['talk'], new ConversationReader($parts['talk'], $parts['resolver'], $parts['names'], $parts['references'], new UnreadCounter($this->users), new UnreadRoomView($this->users, 1), \OCA\Mcp\Tests\Unit\Modules\Talk\FileRoomReferences::inactive($this->test)), $parts['resolver'], $parts['writer'], $parts['sharer'],
 			$parts['preview'], $parts['userConversations'], $parts['groups'], $parts['linker'], $parts['logger'],
-			[InitializeFileConversation::class => $this->fileRooms($parts['talk'], $parts['logger'])]);
+			[InitializeFileConversation::class => $this->fileRooms($parts['talk'], $parts['logger']),
+				JoinFileConversation::class => $this->fileJoins($parts['talk'], $parts['logger'])]);
 	}
 
 	/**
@@ -159,6 +166,29 @@ final class TalkWritesWiring {
 			new ReplyPreview($draft, $parts['preview'], $errors),
 			new ReplyHandler($draft, $parts['writer'], $parts['resolver'], $errors),
 			$urls, $parts['logger']);
+	}
+
+	/**
+	 * talk_join_file_conversation over the real Files gate of the fake tree and the native join doubles.
+	 *
+	 * @param TalkServices $talk Talk of the request
+	 * @param LoggerInterface $logger module log
+	 * @return JoinFileConversation the tool, built as the container autowires it
+	 */
+	private function fileJoins(TalkServices $talk, LoggerInterface $logger): JoinFileConversation {
+		$alice = $this->mock(IUser::class);
+		$alice->method('getUID')->willReturn('alice');
+		$session = $this->mock(IUserSession::class);
+		$session->method('getUser')->willReturn($alice);
+		$guests = $this->mock(GuestRestrictions::class);
+		$guests->method('allowsApp')->willReturn(true);
+		$sessions = new TalkFileRoomSessions($talk, $this->users);
+		$precondition = new FileRoomJoinPrecondition(new FileAdmission($this->gate->policy(), $guests, $this->files->access()),
+			new FileAliases(new ActorRoot($this->files->root(), $session), $this->files->access()), new TalkFileRooms($talk, $this->mock(IAppConfig::class)), $sessions);
+		$arguments = new TalkArguments();
+		$errors = new TalkErrors($logger);
+		return new JoinFileConversation(new JoinFileConversationHandler($arguments, new FileRoomJoiner($precondition, $sessions, $logger), $errors),
+			new JoinFileConversationPreview($arguments, $precondition, $errors));
 	}
 
 	/** @return array<string, object> the collaborators of one request, shared by the module and the meeting port */

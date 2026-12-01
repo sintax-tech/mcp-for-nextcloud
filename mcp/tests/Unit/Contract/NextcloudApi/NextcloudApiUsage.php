@@ -128,6 +128,8 @@ final class NextcloudApiUsage {
 		'OCA\\Talk\\Files\\Util::getUsersWithAccessFile' => ['fileId', 'userId'],
 		'OCA\\Talk\\Files\\Util::canGuestsAccessFile' => ['fileId'],
 		'OCA\\Talk\\Config::isPasswordEnforced' => [],
+		'OCA\\Talk\\Service\\ParticipantService::joinRoom' => ['roomService', 'room', 'user', 'password', 'passedPasswordProtection'],
+		'OCA\\Talk\\Service\\ParticipantService::leaveRoomAsSession' => ['room', 'participant'],
 		'OCA\\Talk\\Service\\RoomService::createOneToOneConversation' => ['actor', 'targetUser'],
 		'OCA\\Talk\\Room::getDisplayName' => ['userId', 'forceName'],
 		'OCA\\Talk\\Room::getToken' => [],
@@ -339,6 +341,9 @@ final class NextcloudApiUsage {
 		],
 		'OCA\\Talk\\Service\\ParticipantService::addUsers' => [
 			'bansAlreadyChecked' => 'false: Talk checks the bans itself',
+		],
+		'OCA\\Talk\\Service\\ParticipantService::leaveRoomAsSession' => [
+			'duplicatedParticipant' => 'false: the session MCP opened to join is the only one it closes',
 		],
 		'OCA\\Talk\\Chat\\ChatManager::sendMessage' => [
 			'referenceId' => "'': the module sends no client reference id",

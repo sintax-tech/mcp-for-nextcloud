@@ -15,6 +15,10 @@ final class TalkCreationNative {
 	public array $created = [];
 	/** @var list<array<string, mixed>> native participant additions */
 	public array $invited = [];
+	/** @var list<array{room:string, user:string, password:string, passed:bool}> joinRoom() calls that added alice to a file room */
+	public array $joined = [];
+	/** @var list<string> rooms whose join session was left */
+	public array $left = [];
 
 	/** @param TalkChat $chat rooms and messages */
 	public function __construct(private TalkChat $chat) {
@@ -78,7 +82,36 @@ final class TalkCreationNative {
 	 * @return TalkFakeParticipant member
 	 */
 	public function getParticipant(TalkFakeRoom $room, string $uid, bool|string $session = false): TalkFakeParticipant {
+		// alice takes part in every room but a file room, which she enters only by joining it.
+		if ($room->getObjectType() === TalkFakeRoom::OBJECT_TYPE_FILE && !in_array($room->getToken(), array_column($this->joined, 'room'), true)) {
+			throw new TalkFakeParticipantNotFound();
+		}
 		return new TalkFakeParticipant();
+	}
+
+	/**
+	 * joinRoom() as Talk's Files listener lets it through: the account becomes a lasting participant of the file room.
+	 *
+	 * @param object $roomService RoomService of the call
+	 * @param TalkFakeRoom $room room
+	 * @param IUser $user account
+	 * @param string $password password sent
+	 * @param bool $passed whether the password protection counts as passed
+	 * @return TalkFakeParticipant the participant of the session the join opened
+	 */
+	public function joinRoom(object $roomService, TalkFakeRoom $room, IUser $user, string $password, bool $passed = false): TalkFakeParticipant {
+		$this->joined[] = ['room' => $room->getToken(), 'user' => $user->getUID(), 'password' => $password, 'passed' => $passed];
+		return new TalkFakeParticipant();
+	}
+
+	/**
+	 * @param TalkFakeRoom $room room
+	 * @param TalkFakeParticipant $participant the participant of the session
+	 * @param bool $duplicated whether the session is a duplicate
+	 * @return void the session is gone
+	 */
+	public function leaveRoomAsSession(TalkFakeRoom $room, TalkFakeParticipant $participant, bool $duplicated = false): void {
+		$this->left[] = $room->getToken();
 	}
 
 	/**

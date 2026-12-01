@@ -73,4 +73,11 @@ final class MailObjectAccountsTest extends TestCase {
 		$this->expectException(PolicyUnavailable::class);
 		(new MailObjectAccounts(new MailResourceScope($policy), $policy, $accounts))->allows('alice', 'quota', '11');
 	}
+
+	/** @return void a stale quota for disabled or unsupported Mail is absent without making the inbox unavailable */
+	public function testDisabledMailMakesItsQuotaAbsent(): void {
+		$this->app->enabled = false;
+		self::assertFalse($this->objects->allows('alice', 'quota', '11'));
+		self::assertSame([], $this->app->journal->getArrayCopy());
+	}
 }

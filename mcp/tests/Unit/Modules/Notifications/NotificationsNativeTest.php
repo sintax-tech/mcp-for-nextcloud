@@ -49,8 +49,8 @@ final class NotificationsNativeTest extends TestCase {
 			'message'=>'secret-message','message_parameters'=>'["secret-path"]','link'=>'https://secret.invalid/token', 'icon'=>'https://secret.invalid/icon',
 			'actions'=>'[{"label":"secret-action","link":"https://secret.invalid/action-token","type":"DELETE","primary":true}]'];
 	}
-	/** @param list<array<string,mixed>> $rows native query result @param int $limit strict SQL bound @return NotificationsGateway real native path with all effects refused */
-	private function gateway(array $rows, int $limit): NotificationsGateway {
+	/** @param list<array<string,mixed>> $rows native query result @return NotificationsGateway real native path with all effects refused */
+	private function gateway(array $rows): NotificationsGateway {
 		$manager=$this->createMock(IManager::class);
 		foreach ((new ReflectionClass(IManager::class))->getMethods() as $method) {
 			if ($method->getName() !== 'createNotification') $manager->expects(self::never())->method($method->getName());
@@ -59,7 +59,7 @@ final class NotificationsNativeTest extends TestCase {
 		$query=$this->createMock(IQueryBuilder::class);
 		foreach (['select','from','orderBy'] as $method) $query->method($method)->willReturnSelf();
 		$query->expects(self::once())->method('orderBy')->with('notification_id','DESC')->willReturnSelf();
-		$query->expects(self::once())->method('setMaxResults')->with($limit)->willReturnSelf();
+		$query->expects(self::once())->method('setMaxResults')->with(200)->willReturnSelf();
 		$query->method('createNamedParameter')->willReturnCallback(static fn($v)=>(string)$v);
 		$expr=$this->createMock(IExpressionBuilder::class); $expr->method('eq')->willReturnCallback(static fn($c,$v)=>$c.'='.$v);
 		$query->method('expr')->willReturn($expr);
@@ -79,7 +79,7 @@ final class NotificationsNativeTest extends TestCase {
 	#[DataProvider('pins')]
 	public function testRealHandlerReturnsOnlyOpaqueOwnedMetadataWithoutEffects(string $major): void {
 		$this->load($major);
-		$tool=new ListNotifications(new ListNotificationsHandler($this->gateway([self::row(8),self::row(6)],50),new NotificationsInput()));
+		$tool=new ListNotifications(new ListNotificationsHandler($this->gateway([self::row(8),self::row(6)]),new NotificationsInput()));
 		$reply=$tool->execute([],new ToolContext('alice'));
 		self::assertEmpty($reply['isError']??false);
 		$data=json_decode($reply['content'][0]['text'],true,512,JSON_THROW_ON_ERROR);
@@ -92,7 +92,7 @@ final class NotificationsNativeTest extends TestCase {
 	#[DataProvider('pins')]
 	public function testCeilingIsNotCompleteInboxOrOlderPageCursor(string $major): void {
 		$this->load($major); $rows=array_map(self::row(...),range(200,1));
-		$r=$this->gateway($rows,200)->latest('alice',200);
+		$r=$this->gateway($rows)->latest('alice',200);
 		self::assertCount(200,$r['items']); self::assertTrue($r['truncated']);
 		self::assertSame(range(200,1),array_column($r['items'],'id'));
 	}
@@ -100,13 +100,13 @@ final class NotificationsNativeTest extends TestCase {
 	#[DataProvider('pins')]
 	public function testNativeMalformedRowsAreOmittedWithoutRendering(string $major): void {
 		$this->load($major); $row=self::row(8); $row['app']='';
-		$r=$this->gateway([$row],50)->latest('alice',50); self::assertSame([],$r['items']);
+		$r=$this->gateway([$row])->latest('alice',50); self::assertSame([],$r['items']);
 	}
 	/** @param string $major source pin @return void even a faulty native owner result fails closed */
 	#[DataProvider('pins')]
 	public function testForeignRowNeverLeavesTheAdapter(string $major): void {
 		$this->load($major); $row=self::row(8); $row['user']='bob';
-		$this->expectException(PolicyUnavailable::class); $this->gateway([$row],50)->latest('alice',50);
+		$this->expectException(PolicyUnavailable::class); $this->gateway([$row])->latest('alice',50);
 	}
 	/** @param string $major source pin @return void source provenance and real accepted prerelease manifest */
 	#[DataProvider('pins')]

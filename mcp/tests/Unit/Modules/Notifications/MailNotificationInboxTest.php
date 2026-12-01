@@ -52,7 +52,43 @@ final class MailNotificationInboxTest extends TestCase {
 		}
 		$visible = $this->open($pin, [9 => $this->row('11')])->inbox->latest('alice', 1);
 		self::assertSame([9], array_column($visible['items'], 'id'));
-		self::assertTrue($visible['truncated']);
+		self::assertFalse($visible['truncated'], 'one visible item fits without reaching the native ceiling');
+	}
+
+	/** @param string $pin native signature pin @return void filtering precedes the public cut and preserves a conservative signal at the native ceiling */
+	#[DataProvider('pins')]
+	public function testOlderVisibleRowsSurviveHiddenRowsBeforeTheRequestedCut(string $pin): void {
+		$w = $this->open($pin, [9 => $this->row('12'), 8 => $this->row('11'), 7 => $this->row('12'),
+			6 => $this->row('11'), 5 => $this->row('11'), 4 => $this->row('11')]);
+		$page = $w->inbox->latest('alice', 3);
+		self::assertSame([8, 6, 5], array_column($page['items'], 'id'));
+		self::assertTrue($page['truncated'], 'an older admitted item remains after the cut');
+		$fits = $this->open($pin, [9 => $this->row('11'), 8 => $this->row('11'), 7 => $this->row('11')])->inbox->latest('alice', 3);
+		self::assertSame([9, 8, 7], array_column($fits['items'], 'id'));
+		self::assertFalse($fits['truncated']);
+		$rows = [];
+		foreach (range(201, 2) as $id) { $rows[$id] = $this->row('12'); }
+		$rows[1] = $this->row('11');
+		$capped = $this->open($pin, $rows)->inbox->latest('alice', 1);
+		self::assertSame([], $capped['items'], 'the adapter never reads past the native ceiling');
+		self::assertTrue($capped['truncated'], 'the native ceiling leaves older visibility unknown');
+	}
+
+	/** @param string $pin native signature pin @return void stale Mail quotas cannot take down unrelated apps or allow a Mail deletion */
+	#[DataProvider('pins')]
+	public function testDisabledMailLeavesTalkDeckAndFilesNotificationsAvailable(string $pin): void {
+		$w = $this->open($pin, [9 => $this->row('11'), 8 => $this->row('11', 'notice', 'spreed'),
+			7 => $this->row('11', 'notice', 'deck'), 6 => $this->row('11', 'notice', 'files_sharing')]);
+		$w->accounts->enabled = false;
+		$w->state->deckAllowed = true;
+		$page = $w->inbox->latest('alice', 3);
+		self::assertSame([8, 7, 6], array_column($page['items'], 'id'));
+		self::assertFalse($page['truncated']);
+		self::assertFalse($w->dismiss->describe('alice', 9)['found']);
+		self::assertSame('absent', $w->dismiss->apply('alice', 9)['outcome']);
+		self::assertArrayHasKey(9, $w->handler->rows);
+		self::assertSame(0, $w->handler->deletes);
+		self::assertSame([], $w->push->calls);
 	}
 
 	/** @param string $pin native signature pin @return void all absence cases have the same plan/receipt and skip delete and push */
@@ -117,7 +153,7 @@ final class MailNotificationInboxTest extends TestCase {
 	private function open(string $pin, array $rows): stdClass {
 		foreach (['Exceptions/NotificationNotFoundException', 'Push'] as $source) { require_once __DIR__ . '/../../../fixtures/notifications-native/' . $pin . '/' . $source . '.php'; }
 		$w = new stdClass();
-		$w->state = (object)['items' => ['account:11'], 'available' => true];
+		$w->state = (object)['items' => ['account:11'], 'available' => true, 'deckAllowed' => false];
 		$policy = $this->createMock(GrantPolicy::class);
 		$policy->method('assertReadable')->willReturnCallback(static function () use ($w): void { if (!$w->state->available) throw new PolicyUnavailable(); });
 		$policy->method('scopeItems')->willReturnCallback(static fn (): ?array => $w->state->items);
@@ -147,7 +183,7 @@ final class MailNotificationInboxTest extends TestCase {
 			public function pushDeleteToDevice(string $user, ?array $ids, string $app = ''): void { $this->calls[] = [$user, $ids, $app]; }
 		};
 		$c = $this->createStub(ContainerInterface::class);
-		$deck = $this->createStub(DeckObjectScope::class); $deck->method('allows')->willReturn(false);
+		$deck = $this->createStub(DeckObjectScope::class); $deck->method('allows')->willReturnCallback(static fn (): bool => $w->state->deckAllowed);
 		$c->method('get')->willReturnCallback(static fn (string $id): object => match ($id) { MailObjectScope::class => $objects, DeckObjectScope::class => $deck, NotificationsSurface::HANDLER => $w->handler, NotificationsSurface::PUSH => $w->push, default => throw new \LogicException($id) });
 		$manager = $this->createMock(IManager::class);
 		$manager->method('createNotification')->willReturn($this->row('', '', '', 'alice', 0));

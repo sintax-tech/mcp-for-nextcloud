@@ -85,6 +85,8 @@
 		{"path":"lib/Modules/Calendar/Presentation/CancellationPlan.php","fqcn":"OCA\\Mcp\\Modules\\Calendar\\Presentation\\CancellationPlan","target":"stays","owner":"Modules\\Calendar","ticket":null},
 		{"path":"lib/Modules/Calendar/Tools/CancelOccurrence.php","fqcn":"OCA\\Mcp\\Modules\\Calendar\\Tools\\CancelOccurrence","target":"stays","owner":"Modules\\Calendar","ticket":null},
 		{"path":"lib/Access/Excluding/CollectionExclusionSnapshot.php","fqcn":"OCA\\Mcp\\Access\\Excluding\\CollectionExclusionSnapshot","target":"stays","owner":"Access","ticket":null},
+		{"path":"lib/Access/Excluding/ItemProtectionReadProvider.php","fqcn":"OCA\\Mcp\\Access\\Excluding\\ItemProtectionReadProvider","target":"stays","owner":"Access","ticket":null},
+		{"path":"lib/Access/Excluding/Events/CalendarEventProtectionProvider.php","fqcn":"OCA\\Mcp\\Access\\Excluding\\Events\\CalendarEventProtectionProvider","target":"stays","owner":"Access","ticket":null},
 		{"path":"lib/Access/Excluding/AdministrativeItemRule.php","fqcn":"OCA\\Mcp\\Access\\Excluding\\AdministrativeItemRule","target":"stays","owner":"Access","ticket":null},
 		{"path":"lib/Access/Excluding/Events/EventRuleNativeContext.php","fqcn":"OCA\\Mcp\\Access\\Excluding\\Events\\EventRuleNativeContext","target":"stays","owner":"Access","ticket":null},
 		{"path":"lib/Access/Excluding/Events/EventRuleNativePreparation.php","fqcn":"OCA\\Mcp\\Access\\Excluding\\Events\\EventRuleNativePreparation","target":"stays","owner":"Access","ticket":null},

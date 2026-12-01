@@ -21,11 +21,12 @@ final class CancelOccurrenceSchemaTest extends TestCase {
 		self::assertSame('delete', $definition['operation']);
 		self::assertSame('occurrence.delete', $definition['argumentGrants']['recurrenceId']);
 		$schema = $definition['inputSchema'];
+		$properties = (array)$schema['properties'];
 		self::assertFalse($schema['additionalProperties']);
 		self::assertSame(['calendar', 'uid', 'recurrenceId'], $schema['required']);
-		self::assertSame(['calendar', 'uid', 'recurrenceId', 'etag', 'send_invitations', 'confirm_shared'], array_keys((array)$schema['properties']));
-		self::assertSame('string', $schema['properties']['recurrenceId']['type']);
-		self::assertStringContainsString('original start', strtolower($schema['properties']['recurrenceId']['description']));
+		self::assertSame(['calendar', 'uid', 'recurrenceId', 'etag', 'send_invitations', 'confirm_shared'], array_keys($properties));
+		self::assertSame('string', $properties['recurrenceId']['type']);
+		self::assertStringContainsString('original start', strtolower($properties['recurrenceId']['description']));
 		self::assertStringContainsString('never deletes the whole object', strtolower($definition['description']));
 	}
 

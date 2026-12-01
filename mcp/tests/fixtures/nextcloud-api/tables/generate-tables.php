@@ -76,9 +76,14 @@ try {
 		...array_keys((new LibScanner(dirname(__DIR__, 4) . '/lib'))->classes()),
 		...NextcloudApiUsage::EXTRA_CLASSES,
 	], $isTables)));
-	// Newer schema APIs have their own versioned surfaces, never the minimum-version fixture.
+	// A schema class may also serve an explicitly declared minimum read/row call.
 	$schema = json_decode((string)file_get_contents(__DIR__ . '/schema-api-surfaces.json'), true, 512, JSON_THROW_ON_ERROR);
-	$classes = array_values(array_diff($classes, $schema['classes']));
+	$minimum = [];
+	foreach (array_keys(NextcloudApiUsage::POSITIONAL) as $call) {
+		[$class, $method] = explode('::', $call);
+		if ($isTables($class)) { $minimum[$class][] = $method; }
+	}
+	$classes = array_values(array_diff($classes, array_diff($schema['classes'], array_keys($minimum))));
 	$file = $fixtures . '/' . $major . '.php';
 	$fixture = require $file;
 	$fixture['classes'] = array_filter($fixture['classes'], static fn (string $class): bool => !$isTables($class), ARRAY_FILTER_USE_KEY);
@@ -87,6 +92,15 @@ try {
 		$surface = $parser->surface($class);
 		if ($surface === null) {
 			throw new RuntimeException('Official source lacks ' . $class);
+		}
+		if (in_array($class, $schema['classes'], true)) {
+			foreach ($minimum[$class] ?? [] as $method) {
+				$entityField = preg_match('/^(?:get|set|is)([A-Z].*)$/D', $method, $match) === 1
+					&& in_array(lcfirst($match[1]), $surface['fields'], true);
+				if (!isset($surface['methods'][$method]) && !$entityField) {
+					throw new RuntimeException('Official source lacks ' . $class . '::' . $method);
+				}
+			}
 		}
 		$fixture['classes'][$class] = $surface;
 	}

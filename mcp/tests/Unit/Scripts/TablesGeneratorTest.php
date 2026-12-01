@@ -31,7 +31,7 @@ final class TablesGeneratorTest extends TestCase {
 		copy($app . '/tests/Unit/Contract/NextcloudApi/Tables/TablesSourcePins.php', $pins);
 		// A fresh CLI loads the actual scanner/parser through Composer; the native pin points at this temp tree.
 		$usage = $this->directory . '/usage.php';
-		file_put_contents($usage, '<?php namespace OCA\\Mcp\\Tests\\Unit\\Contract\\NextcloudApi; final class NextcloudApiUsage { public const EXTRA_CLASSES = []; }');
+		file_put_contents($usage, '<?php namespace OCA\\Mcp\\Tests\\Unit\\Contract\\NextcloudApi; final class NextcloudApiUsage { public const EXTRA_CLASSES = []; public const POSITIONAL = []; }');
 		file_put_contents($this->directory . '/vendor/autoload.php', '<?php require ' . var_export($pins, true)
 			. '; require ' . var_export($usage, true) . '; require ' . var_export($app . '/vendor/autoload.php', true) . ';');
 		$this->fixture = dirname($tables) . '/34.php';
@@ -73,6 +73,28 @@ final class TablesGeneratorTest extends TestCase {
 		self::assertSame(['OCA\\Tables\\Db\\Required'], array_keys($fixture['classes']));
 	}
 
+	/** @return void An optional schema class also used by a declared minimum call belongs in the minimum fixture. */
+	public function testAPositionalMinimumCallRetainsItsOptionalClass(): void {
+		$this->uses(['OCA\\Tables\\Service\\ValueObject\\ShareCreate']);
+		$this->positional(['OCA\\Tables\\Service\\ValueObject\\ShareCreate::read' => []]);
+		[$status, $output] = $this->generate();
+		self::assertSame(0, $status, $output);
+		$fixture = require $this->fixture;
+		self::assertArrayHasKey('OCA\\Tables\\Service\\ValueObject\\ShareCreate', $fixture['classes']);
+		self::assertSame([], $fixture['classes']['OCA\\Tables\\Service\\ValueObject\\ShareCreate']['methods']['read']);
+	}
+
+	/** @return void Retention is not permission to declare a minimum method absent from its native source. */
+	public function testAMissingPositionalMinimumMethodRefusesBeforeWriting(): void {
+		$this->uses(['OCA\\Tables\\Service\\ValueObject\\ShareCreate']);
+		$this->positional(['OCA\\Tables\\Service\\ValueObject\\ShareCreate::missing' => []]);
+		$before = file_get_contents($this->fixture);
+		[$status, $output] = $this->generate();
+		self::assertNotSame(0, $status);
+		self::assertStringContainsString('Official source lacks OCA\\Tables\\Service\\ValueObject\\ShareCreate::missing', $output);
+		self::assertSame($before, file_get_contents($this->fixture));
+	}
+
 	/** @return void A genuinely missing minimum API remains fatal and leaves the previous fixture untouched. */
 	public function testAnUnlistedMissingClassStillRefusesGenerationWithoutWriting(): void {
 		$this->uses(['OCA\\Tables\\Db\\Required', 'OCA\\Tables\\Db\\MissingRequired']);
@@ -81,6 +103,13 @@ final class TablesGeneratorTest extends TestCase {
 		self::assertNotSame(0, $status);
 		self::assertStringContainsString('Official source lacks OCA\\Tables\\Db\\MissingRequired', $output);
 		self::assertSame($before, file_get_contents($this->fixture));
+	}
+
+	/** @param array<string,list<string>> $calls Minimum positional API inventory. @return void */
+	private function positional(array $calls): void {
+		$file = $this->directory . '/usage.php';
+		$source = (string)file_get_contents($file);
+		file_put_contents($file, str_replace('public const POSITIONAL = [];', 'public const POSITIONAL = ' . var_export($calls, true) . ';', $source));
 	}
 
 	/** @param list<string> $classes Native names consumed by the isolated app. @return void */
@@ -95,7 +124,7 @@ final class TablesGeneratorTest extends TestCase {
 		$archive = new \PharData($this->directory . '/tables-2.0.0.tar');
 		$archive->addFromString('tables/appinfo/info.xml', '<info><version>2.0.0</version></info>');
 		$archive->addFromString('tables/lib/Db/Required.php', '<?php namespace OCA\\Tables\\Db; final class Required { public function getId(): int { return 1; } }');
-		$archive->addFromString('tables/lib/Service/ValueObject/ShareCreate.php', '<?php namespace OCA\\Tables\\Service\\ValueObject; final class ShareCreate {}');
+		$archive->addFromString('tables/lib/Service/ValueObject/ShareCreate.php', '<?php namespace OCA\\Tables\\Service\\ValueObject; final class ShareCreate { public function read(): void {} }');
 		$archive->compress(\Phar::GZ);
 		unset($archive);
 		$pin = ['tables' => ['version' => '2.0.0', 'url' => 'https://fixture.invalid/tables.tar.gz',

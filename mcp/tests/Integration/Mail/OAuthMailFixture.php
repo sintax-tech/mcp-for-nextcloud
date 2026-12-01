@@ -31,9 +31,10 @@ final class OAuthMailFixture {
 
 	/**
 	 * Uses the pinned Mail 5.12.5 account entity/service, like create-imap, with the cell's existing private IMAP/sink.
+	 * @param bool $messages Seed copies of the existing synthetic message/attachment corpus before synchronization.
 	 * @return int Native account id; account synchronization follows the existing Mail cell sequence.
 	 */
-	public function seed(): int {
+	public function seed(bool $messages = false): int {
 		Assert::assertSame('1', getenv('MCP_IT_WITH_MAIL'), 'Requires an explicitly provisioned disposable Mail cell');
 		$apps = Server::get(IAppManager::class);
 		Assert::assertTrue($apps->isEnabledForAnyone('mail'));
@@ -67,6 +68,9 @@ final class OAuthMailFixture {
 		$account->setOutboundPassword(Server::get(ICrypto::class)->encrypt($password));
 		$account->setClassificationEnabled(Server::get(ClassificationSettingsService::class)->isClassificationEnabledByDefault());
 		$this->account = (int)$service->save($account)->getId();
+		if ($messages) {
+			OAuthMailCorpus::seed($this->uid, $this->account, $this->probe);
+		}
 		$this->command([PHP_BINARY, getenv('NEXTCLOUD_ROOT') . '/occ', 'mail:account:sync', (string)$this->account]);
 		$this->command([PHP_BINARY, dirname(__DIR__) . '/ci/mail/enable-background-sync.php', (string)$this->account]);
 		$this->command([PHP_BINARY, getenv('NEXTCLOUD_ROOT') . '/occ', 'mail:account:sync', (string)$this->account]);

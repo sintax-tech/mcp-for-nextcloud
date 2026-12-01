@@ -100,7 +100,7 @@ final class FavoriteWriteTest extends IntegrationTestCase {
 			$receivedEntries = array_values(array_filter($inside->json(), static fn (array $entry): bool => $entry['name'] === $received->getName()));
 			self::assertCount(1, $receivedEntries, 'the native received child is visible');
 			self::assertSame([$bob->getUID(), 'shared'], [$receivedEntries[0]['access']['owner'], $receivedEntries[0]['access']['scope']],
-				'the listed entry is the received mount, not an owner-side node');
+				'the listed entry is the received child, not an owner-side node');
 			self::assertFalse($receivedEntries[0]['access']['permissions']['update'], json_encode($receivedEntries[0]['access'], JSON_THROW_ON_ERROR));
 			foreach ([[$filePath, (int)$file->getId()], ['/' . $folder->getName(), (int)$folder->getId()], [$receivedEntries[0]['path'], (int)$received->getId()]] as [$path, $id]) {
 				foreach ([true, false] as $favorite) {

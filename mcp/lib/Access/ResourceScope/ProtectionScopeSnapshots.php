@@ -13,6 +13,7 @@ use Throwable;
 
 /** Request-local DAV scope snapshots, reused by actor only while the global policy revision remains unchanged. */
 final class ProtectionScopeSnapshots {
+	/** @var string|null Revision the cached snapshots belong to; null before the first read. */
 	private ?string $revision = null;
 	/** @var array<string,ScopeGuard|null> Complete immutable snapshots; null is a known unavailable read. */
 	private array $snapshots = [];

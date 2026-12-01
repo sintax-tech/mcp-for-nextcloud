@@ -8,7 +8,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Tests\Unit\Access\Excluding;
 
 use InvalidArgumentException;
-use OCA\Mcp\Access\Excluding\Events\{EventExclusionIdentity, EventExclusionRule, EventRuleDocument};
+use OCA\Mcp\Access\Excluding\Events\{EventExclusionIdentity, EventExclusionRule, EventRuleDocument, EventRuleLimit};
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use PHPUnit\Framework\TestCase;
 
@@ -80,8 +80,21 @@ final class EventRuleDocumentTest extends TestCase {
 		}
 		self::assertCount(EventRuleDocument::MAX_ENTRIES, $codec->decode($codec->encode($rules, []))['rules']);
 		$rules[] = new EventExclusionRule(str_repeat('f', 32), EventExclusionIdentity::personal('alice', 'overflow'), 1);
-		$this->expectException(InvalidArgumentException::class);
+		$this->expectException(EventRuleLimit::class);
 		$codec->encode($rules, []);
+	}
+
+	/** @return void The byte cap is inclusive and does not silently truncate a UID when it is exceeded. */
+	public function testExactEncodedByteBoundaryIsAcceptedAndOneMoreByteIsRefused(): void {
+		$codec = new EventRuleDocument();
+		$rule = static fn (string $uid): EventExclusionRule => new EventExclusionRule(str_repeat('a', 32), EventExclusionIdentity::personal('alice', $uid), 1);
+		$overhead = strlen($codec->encode([$rule('x')], [])) - 1;
+		$uid = str_repeat('x', EventRuleDocument::MAX_BYTES - $overhead);
+		$raw = $codec->encode([$rule($uid)], []);
+		self::assertSame(EventRuleDocument::MAX_BYTES, strlen($raw));
+		self::assertSame($uid, $codec->decode($raw)['rules'][0]->identity->baseIdentity()->uid);
+		$this->expectException(EventRuleLimit::class);
+		$codec->encode([$rule($uid . 'x')], []);
 	}
 
 	/** @return void UTF-8 data is capped in encoded bytes, not a misleading character count. */

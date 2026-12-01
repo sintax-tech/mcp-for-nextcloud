@@ -14,6 +14,9 @@ use OCA\Mcp\Access\Policy\PolicyWriter;
 use OCA\Mcp\Modules\Calendar\Integration\NativePersonalEventCandidates;
 use OCA\Mcp\Modules\Calendar\Integration\CalendarSeriesNativePreparation;
 use OCA\Mcp\Modules\Calendar\Integration\NativePersonalEventSource;
+use OCA\Mcp\Access\Excluding\Personal\PersonalOccurrenceCandidates;
+use OCA\Mcp\Modules\Calendar\Integration\{NativePersonalOccurrenceCandidates, NativePersonalOccurrenceDescriptions};
+use OCA\Mcp\Modules\Calendar\Locating\{EventExpander, OccurrenceRecurrenceIdReader};
 use OCA\Mcp\Modules\Calendar\Integration\{CalendarCollectionMetadata, CalendarNotificationCollections};
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Access\References\ReadableCalendarEvent;
@@ -80,6 +83,13 @@ final class CalendarRegistration implements ModuleRegistration {
 		$context->registerService(PersonalEventSource::class, static fn (ContainerInterface $c): PersonalEventSource => new NativePersonalEventSource(
 			static fn (): Server => (new EmbeddedCalDavServerFactory($c))->create(), $c->get(IUserSession::class),
 		));
+		$context->registerService(PersonalOccurrenceCandidates::class, static function (ContainerInterface $c): PersonalOccurrenceCandidates {
+			$source = $c->get(PersonalEventSource::class);
+			$expander = new EventExpander();
+			$ids = new OccurrenceRecurrenceIdReader();
+			return new NativePersonalOccurrenceCandidates($source, $expander, $ids,
+				new NativePersonalOccurrenceDescriptions($source, $c->get(IUserSession::class), $expander, $ids));
+		});
 		$context->registerService(CalendarDav::class, static fn (ContainerInterface $c): CalendarDav => $c->get(EmbeddedDavDispatcher::class));
 		$context->registerService(SubscriptionStore::class, static fn (ContainerInterface $c): SubscriptionStore => new DavSubscriptionStore($c));
 		$context->registerService(ScopedCalendarAccess::class, static fn (ContainerInterface $c): ScopedCalendarAccess => new ScopedCalendarAccess(

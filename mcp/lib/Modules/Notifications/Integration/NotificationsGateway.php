@@ -16,6 +16,8 @@ use Psr\Container\ContainerInterface;
 
 /** Native Handler::get only; opaque projection never calls a formatter or origin service. */
 final class NotificationsGateway {
+	/** One bounded native read; filtering precedes the caller's requested cut. */
+	private const NATIVE_LIMIT = 200;
 	/** @param ContainerInterface $container lazy native handler @param IManager $notifications in-memory filter factory @param NotificationsSurface $surface read signature guard */
 	public function __construct(private ContainerInterface $container, private IManager $notifications, private NotificationsSurface $surface) {}
 	/**
@@ -25,15 +27,15 @@ final class NotificationsGateway {
 	 * @throws PolicyUnavailable on incompatible native output; never widen to an unfiltered read
 	 */
 	public function latest(string $actor, int $limit): array {
-		if ($actor === '' || $limit < 1 || $limit > 200 || !$this->surface->supported()) throw new PolicyUnavailable('The notification inbox is unavailable.');
+		if ($actor === '' || $limit < 1 || $limit > self::NATIVE_LIMIT || !$this->surface->supported()) throw new PolicyUnavailable('The notification inbox is unavailable.');
 		$filter = $this->notifications->createNotification();
 		$filter->setUser($actor);
 		// The native factory initializes the timestamp to epoch; setDateTime deliberately rejects epoch.
 		// Verify the empty filter rather than narrowing the query to the current time.
 		if ($filter->getUser() !== $actor || $filter->getDateTime()->getTimestamp() !== 0 || $filter->getApp() !== ''
 			|| $filter->getObjectType() !== '' || $filter->getObjectId() !== '' || $filter->getSubject() !== '' || $filter->getMessage() !== '') throw new PolicyUnavailable('The notification inbox is unavailable.');
-		$rows = $this->container->get(NotificationsSurface::HANDLER)->get($filter, $limit);
-		if (!is_array($rows) || count($rows) > $limit) throw new PolicyUnavailable('The notification inbox is unavailable.');
+		$rows = $this->container->get(NotificationsSurface::HANDLER)->get($filter, self::NATIVE_LIMIT);
+		if (!is_array($rows) || count($rows) > self::NATIVE_LIMIT) throw new PolicyUnavailable('The notification inbox is unavailable.');
 		$items = []; $previous = PHP_INT_MAX;
 		foreach ($rows as $id => $notification) {
 			if (!is_int($id) || $id < 1 || $id >= $previous || !$notification instanceof INotification || $notification->getUser() !== $actor) throw new PolicyUnavailable('The notification inbox is unavailable.');
@@ -44,7 +46,8 @@ final class NotificationsGateway {
 			$items[] = ['id' => $id, 'app' => $notification->getApp(),
 				'datetime' => DateTimeImmutable::createFromInterface($notification->getDateTime())->setTimezone(new DateTimeZone('UTC'))->format(DATE_ATOM)];
 		}
-		// The bounded native page may contain hidden rows. Only admitted items contribute to its public signal.
-		return ['items' => $items, 'truncated' => count($items) === $limit];
+		// More admitted items are omitted by the cut, or older visibility is unknown beyond the native ceiling.
+		$truncated = count($items) > $limit || count($rows) === self::NATIVE_LIMIT;
+		return ['items' => array_slice($items, 0, $limit), 'truncated' => $truncated];
 	}
 }

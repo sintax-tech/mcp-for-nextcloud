@@ -11,6 +11,7 @@ use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use OCA\Mcp\Access\ResourceScope\Identity\DecimalIdentity;
 use OCA\Mcp\Access\ResourceScope\MailObjectScope;
 use OCA\Mcp\Modules\Mail\Locating\MailResourceScope;
+use OCA\Mcp\Modules\Mail\MailUnavailableException;
 use Throwable;
 
 /** Account-wide quotas require an admitted whole account and native ownership; delegation never grants ownership. */
@@ -30,6 +31,9 @@ final class MailObjectAccounts implements MailObjectScope {
 		}
 		try {
 			return $this->accounts->ownedAccount($userId, (int)$objectId) !== null;
+		} catch (MailUnavailableException) {
+			// Mail disabled or unsupported for this actor makes its stale quota absent, without blocking other apps.
+			return false;
 		} catch (PolicyUnavailable $error) {
 			throw $error;
 		} catch (Throwable $error) {

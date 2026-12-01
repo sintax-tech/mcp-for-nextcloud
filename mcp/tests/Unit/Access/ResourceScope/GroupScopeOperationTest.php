@@ -1,0 +1,159 @@
+<?php
+/*
+ * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+declare(strict_types=1);
+
+namespace OCA\Mcp\Tests\Unit\Access\ResourceScope;
+
+use Doctrine\DBAL\Platforms\SQLitePlatform;
+use Doctrine\DBAL\Schema\Schema;
+use OCA\Mcp\Access\Grants\GrantPolicy;
+use OCA\Mcp\Access\ResourceScope\FilesScope;
+use OCA\Mcp\Access\Policy\{GroupSourceClassifier, GroupTrustObserver, LogsRoleReader, MembershipReader, PolicyResolver, PolicyUnavailable};
+use OCA\Mcp\Access\ResourceScope\Groups\{GroupScopeActivation, GroupScopeReader, GroupScopeSource, GroupScopeWriter};
+use OCA\Mcp\Db\{GroupGrantsMapper, GroupLifeMapper, GroupResourceScopeMapper};
+use OCA\Mcp\Migration\Version001500Date20261201000000;
+use OCA\Mcp\Tests\Unit\ArrayGroupBackend;
+use OCP\App\IAppManager;
+use OCP\Config\IUserConfig;
+use OCP\DB\ISchemaWrapper;
+use OCP\{IAppConfig, IGroupManager};
+use OCP\Migration\IOutput;
+use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
+
+/** Operation snapshots must apply group restrictions independently of the source of grants. */
+final class GroupScopeOperationTest extends TestCase {
+	private ScopeFixture $fx;
+	private GroupResourceScopeMapper $scopes;
+	private IGroupManager $manager;
+	private GroupScopeWriter $commands;
+	/** @var array<string,list<string>> Live directory state, never copied into user policy. */
+	private array $members = ['team' => ['alice'], 'nested' => ['alice']];
+	/** @var list<\OCP\GroupInterface> Registered native sources. */
+	private array $backends = [];
+
+	/** @return void Use the packaged migration and the existing real policy fixture. */
+	protected function setUp(): void {
+		$this->fx = new ScopeFixture($this);
+		$schema = new Schema();
+		$wrapper = $this->createMock(ISchemaWrapper::class);
+		$wrapper->method('hasTable')->willReturnCallback($schema->hasTable(...));
+		$wrapper->method('createTable')->willReturnCallback($schema->createTable(...));
+		(new Version001500Date20261201000000())->changeSchema($this->createMock(IOutput::class), fn () => $wrapper, []);
+		foreach ($schema->toSql(new SQLitePlatform()) as $sql) { $this->fx->database->dbal->executeStatement($sql); }
+		$this->scopes = new GroupResourceScopeMapper($this->fx->db);
+		$this->backends = [new ArrayGroupBackend(fn () => $this->members, 'LDAP')];
+		$this->manager = $this->createMock(IGroupManager::class);
+		$this->manager->method('getBackends')->willReturnCallback(fn () => $this->backends);
+		$this->commands = new GroupScopeWriter($this->fx->writer(), $this->scopes, new GroupScopeSource($this->manager), new GroupScopeActivation(['files' => true]));
+	}
+
+	/** @return PolicyResolver Fresh native membership and group scope reads inside the policy revision window. */
+	private function resolver(): PolicyResolver {
+		$writer = $this->fx->writer();
+		$life = new GroupLifeMapper($this->fx->db);
+		$apps = $this->createMock(IAppManager::class);
+		$apps->method('isEnabledForUser')->willReturn(true);
+		$logs = $this->createMock(LogsRoleReader::class);
+		$logs->method('read')->willReturn(['available' => true, 'permitted' => true]);
+		return new PolicyResolver($this->fx->state, $writer, $this->fx->config->mock($this),
+			$this->createMock(IUserConfig::class), $this->createMock(IAppConfig::class), $this->fx->userManager(),
+			new MembershipReader($this->manager), new GroupSourceClassifier($this->manager),
+			new GroupGrantsMapper($this->fx->db), $life,
+			new GroupTrustObserver($this->fx->db, $writer, $life, $this->createMock(LoggerInterface::class)),
+			$apps, $logs, $this->fx->scopes, new GroupScopeReader($this->scopes, new GroupScopeSource($this->manager)));
+	}
+
+	/** @param string $gid Exact GID. @param list<string>|null $items Restriction or explicit removal. @return void */
+	private function save(string $gid, ?array $items): void {
+		$this->commands->setGroupResourceScope($this->fx->revision(), 'root', $gid, 'files', $items);
+	}
+
+	/** @return void Different ancestor selections must compose predicates, never intersect raw IDs. */
+	public function testEveryGroupMustAdmitTheSameResourceChain(): void {
+		$this->save('team', [$this->fx->projects]);
+		$this->save('nested', [$this->fx->file]);
+		$context = $this->resolver()->begin('alice');
+		try {
+			self::assertTrue($context->scope()->allows('files', [$this->fx->file, $this->fx->projects]));
+			self::assertFalse($context->scope()->allows('files', [$this->fx->projects]));
+			self::assertFalse($context->scope()->allows('files', [$this->fx->archive]));
+		} finally { $context->close(); }
+	}
+
+	/** @return void A missing group mode is neutral; an explicit empty group mode denies. */
+	public function testAbsentAndEmptyHaveDifferentMeanings(): void {
+		$resolver = $this->resolver();
+		$context = $resolver->begin('alice');
+		try { self::assertTrue($context->scope()->allows('files', [$this->fx->archive])); }
+		finally { $context->close(); }
+		$this->save('team', []);
+		$context = $resolver->begin('alice');
+		try { self::assertFalse($context->scope()->allows('files', [$this->fx->archive])); }
+		finally { $context->close(); }
+	}
+
+	/** @return void Group saves use no UID invalidation list; the next snapshot still sees the new revision. */
+	public function testAGroupSaveReplacesTheNextSnapshotWithoutAUserInvalidation(): void {
+		$this->save('team', [$this->fx->projects]);
+		$resolver = $this->resolver();
+		$before = $resolver->begin('alice');
+		$this->save('team', [$this->fx->archive]);
+		try {
+			self::assertTrue($before->scope()->allows('files', [$this->fx->projects]));
+			self::assertFalse($before->scope()->allows('files', [$this->fx->archive]));
+		} finally { $before->close(); }
+		$after = $resolver->begin('alice');
+		try {
+			self::assertSame($this->fx->revision(), $after->revision);
+			self::assertFalse($after->scope()->allows('files', [$this->fx->projects]));
+			self::assertTrue($after->scope()->allows('files', [$this->fx->archive]));
+		} finally { $after->close(); }
+	}
+
+	/** @return void The same resolver reads native membership again after removal and re-creation of a GID. */
+	public function testMembershipChangesApplyWithoutMaterializingMembers(): void {
+		$this->save('team', []);
+		$resolver = $this->resolver();
+		foreach ([false, true, false] as $allowed) {
+			$this->members['team'] = $allowed ? [] : ['alice'];
+			$context = $resolver->begin('alice');
+			try { self::assertSame($allowed, $context->scope()->allows('files', [$this->fx->projects])); }
+			finally { $context->close(); }
+		}
+		self::assertNull($this->fx->scopes->forModule('alice', 'files'));
+	}
+
+	/** @return void FilesScope must evaluate every predicate, including its roots and reference consumers. */
+	public function testFilesScopeDoesNotUnionTheSelectedFolders(): void {
+		$parent = $this->fx->projects;
+		$child = (string)$this->fx->tree->addFolder('/alice/files/Projects/Nested');
+		$this->fx->tree->addFile('/alice/files/Projects/Nested/allowed.txt', 'allowed');
+		$this->fx->tree->addFile('/alice/files/Projects/outside.txt', 'outside');
+		$this->save('team', [$parent]);
+		$this->save('nested', [$child]);
+		$writer = $this->fx->writer();
+		$policy = new GrantPolicy($this->fx->config->mock($this), $this->createMock(IUserConfig::class), $writer, $this->resolver());
+		$scope = new FilesScope($policy, $this->fx->guard, $this->fx->tree->filesystemRoot());
+		$policy->within('alice', function () use ($scope, $child): void {
+			self::assertTrue($scope->allows('alice', $this->fx->tree->node('/alice/files/Projects/Nested/allowed.txt')));
+			self::assertFalse($scope->allows('alice', $this->fx->tree->node('/alice/files/Projects/outside.txt')));
+			self::assertSame([$child], array_map(static fn ($node): string => (string)$node->getId(), $scope->roots('alice', $this->fx->tree->rootFolder())));
+		});
+		$this->save('nested', []);
+		self::assertFalse($scope->allows('alice', $this->fx->tree->node('/alice/files/Projects/Nested/allowed.txt')), 'next operation observes the group save without UID invalidation');
+	}
+
+	/** @return void Duplicate GIDs from native sources cannot become unrestricted membership. */
+	public function testAnAmbiguousGroupSourceFailsClosed(): void {
+		$this->save('team', []);
+		$this->backends[] = new ArrayGroupBackend(fn () => $this->members, 'Database');
+		$this->expectException(PolicyUnavailable::class);
+		$context = $this->resolver()->begin('alice');
+		try { $context->scope()->allows('files', [$this->fx->projects]); }
+		finally { $context->close(); }
+	}
+}

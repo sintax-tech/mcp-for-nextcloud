@@ -14,7 +14,7 @@
 	const root = document.getElementById('mcp-my-marks')
 	if (!root) return
 	const MAX_WINDOW_DAYS = 90
-	const state = { revision: null, page: 1, receipt: null, referencesPage: 1, collectionPage: 0, collectionCursors: [null], candidatePage: 1, candidateCursors: [null] }
+	const state = { revision: null, page: 1, receipt: null, referencesPage: 1, collectionPage: 0, collectionCursors: [null], candidatePage: 1, candidateCursors: [null], candidateGeneration: 0, collectionGeneration: 0 }
 
 	function el(tag, props = {}, children = []) {
 		const node = document.createElement(tag)
@@ -130,6 +130,7 @@
 		target.replaceChildren(...(previous ? [button(t('mcp', 'Previous'), previous)] : []), ...(next ? [button(t('mcp', 'Next'), next)] : []))
 	}
 	function resetCandidates() {
+		state.candidateGeneration++
 		state.candidatePage = 1
 		state.candidateCursors = [null]
 		candidates.replaceChildren()
@@ -182,6 +183,8 @@
 
 	/** Boards or calendars the user reads natively, for the chosen kind. */
 	async function loadCollections(reset = true) {
+		const generation = ++state.collectionGeneration
+		collectionsPager.replaceChildren()
 		if (reset) { state.collectionPage = 0; state.collectionCursors = [null] }
 		resetCandidates()
 		collection.replaceChildren()
@@ -190,6 +193,7 @@
 		pickerStatus.textContent = t('mcp', 'Loading…')
 		try {
 			const data = await call('GET', '/api/my/marks/candidates/' + kind.value, null, state.collectionCursors[state.collectionPage] === null ? null : { cursor: state.collectionCursors[state.collectionPage] })
+			if (generation !== state.collectionGeneration) return
 			state.collectionCursors[state.collectionPage + 1] = data.nextCursor
 			pageButtons(collectionsPager, state.collectionPage > 0 ? () => { state.collectionPage--; loadCollections(false) } : null, data.nextCursor ? () => { state.collectionPage++; loadCollections(false) } : null)
 			collection.replaceChildren(...data.items.map((item) => kind.value === 'card'
@@ -204,12 +208,13 @@
 	}
 	function windowQuery() {
 		const days = (Date.parse(to.value) - Date.parse(from.value)) / 86400000
-		if (!(days >= 0 && days <= MAX_WINDOW_DAYS)) return null
+		if (!(days > 0 && days <= MAX_WINDOW_DAYS)) return null
 		return { from: from.value, to: to.value }
 	}
 	/** The native candidates of the chosen board or calendar, each with its two booleans. */
 	async function search(reset = true) {
 		if (reset) resetCandidates()
+		const generation = ++state.candidateGeneration
 		if (!collection.value) return
 		const text = query.value.trim()
 		if (text.length > 100) {
@@ -230,6 +235,7 @@
 		pickerStatus.textContent = t('mcp', 'Loading…')
 		try {
 			const data = await call('GET', '/api/my/marks/candidates/' + kind.value, null, params)
+			if (generation !== state.candidateGeneration) return
 			candidates.replaceChildren(...data.items.map((item) => kind.value === 'card' ? cardRow(item) : eventRow(item, params)))
 			state.candidateCursors[state.candidatePage] = data.nextCursor
 			const more = kind.value === 'card' ? Boolean(data.nextCursor) : data.hasMore

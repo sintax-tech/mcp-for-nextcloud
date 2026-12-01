@@ -13,8 +13,10 @@ use OCA\Mcp\Access\Policy\PolicyUnavailable;
 
 /**
  * Item protections as the administrator sees them (UI-SC contract v2, agreed with EX-2a/b/c), implemented by a facade
- * that delegates by kind to the EX-2a/b/c services. Entries are opaque: id, stable type (deck.card, personal.uid,
- * admin.uid, admin.owner_uid and the occurrence types), number of RULES and creation of the rule. Never an account,
+ * that delegates by kind to the EX-2a/b/c services. Entries are opaque: id, stable type, number of RULES and creation of
+ * the rule. The types are exactly deck.card.personal and deck.card (EX-2a), personal.uid, admin.uid and admin.owner_uid
+ * (EX-2b), occurrence.personal.uid, occurrence.admin.uid and occurrence.admin.owner_uid (EX-2c); the page derives
+ * origin and reach from the type alone. Never an account,
  * owner, UID, RID, title, date, participant, link or path, in results, receipts, revisions, undo or logs.
  */
 interface ItemProtectionDirectory {

@@ -68,6 +68,7 @@ final class MailDraftFiles {
 	}
 	/** @param list<array<string,mixed>> $rows Metadata. @param int $limit Captured aggregate budget. @return void Refuse before bytes or native copies are read. */
 	private function withinBudget(array $rows, int $limit): void {
+		if ($rows !== [] && $limit <= 0) { throw new ToolFailure(MailFileMessages::tooLarge()); }
 		$total = 0;
 		foreach ($rows as $row) {
 			$size = $row['size'] ?? null;

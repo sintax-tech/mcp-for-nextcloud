@@ -19,7 +19,7 @@ use Psr\Log\NullLogger;
 
 /** Adapts the existing Mail fixtures to the real catalog with their original collaborators. */
 final class MailTestModule {
-	public static function build(Integration\MailServices $services, UserTimezone $timezones, MailLinks $links, PlanState $states, GrantPolicy $grants, IAppManager $apps, ITempManager $temp, IEventDispatcher $events): MailModule {
+	public static function build(Integration\MailServices $services, UserTimezone $timezones, MailLinks $links, PlanState $states, GrantPolicy $grants, IAppManager $apps, ITempManager $temp, IEventDispatcher $events, ?\OCA\Mcp\Platform\FileAccess\AttachmentFiles $fileSource = null): MailModule {
 		$accounts = new Integration\MailGateway($services);
 		$messages = new Integration\MailMessageGateway($services);
 		$locator = new \OCA\Mcp\Modules\Mail\Locating\MailMessageLocator($accounts, $messages);
@@ -28,7 +28,7 @@ final class MailTestModule {
 		$moves = new Moving\MoveMessageContext($services, $accounts, $timezones, $links, $states, $grants, $events);
 		$draftAccount = new Creation\MailDraftAccount($accounts, new Creation\MailDraftFolder($messages));
 		$stub = \Closure::bind(static fn (string $type): object => \PHPUnit\Framework\TestCase::createStub($type), null, \PHPUnit\Framework\TestCase::class);
-		$source = new class implements \OCA\Mcp\Platform\FileAccess\AttachmentFiles {
+		$source = $fileSource ?? new class implements \OCA\Mcp\Platform\FileAccess\AttachmentFiles {
 			public function inspect(string $userId, array $paths): array { throw new \LogicException('Configure the Files fixture before attaching files'); }
 			public function contents(string $userId, array $snapshots, int $limit): array { throw new \LogicException('Configure the Files fixture before reading files'); }
 		};

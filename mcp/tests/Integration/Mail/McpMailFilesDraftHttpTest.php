@@ -1,0 +1,75 @@
+<?php
+/*
+ * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+declare(strict_types=1);
+namespace OCA\Mcp\Tests\Integration\Mail;
+
+use OCA\Mcp\Access\Grants\GrantPolicy;
+use OCA\Mcp\Tests\Integration\Exclusion\ExclusionTestCase;
+use OCP\{Server, Files\IRootFolder, App\IAppManager};
+use PHPUnit\Framework\Attributes\Group;
+
+/** Real Files bytes are copied into a native draft, never sent by the MCP attachment path. */
+#[Group('mail')]
+final class McpMailFilesDraftHttpTest extends ExclusionTestCase {
+	use MailCellRows;
+	use MailSinkSessions;
+
+	/** @return void Restore the new attachment permission and existing writes. */
+	protected function tearDown(): void {
+		if (getenv('MCP_IT_WITH_MAIL') === '1') {
+			foreach (['attach_files', 'draft', 'send', 'reply'] as $operation) { Server::get(GrantPolicy::class)->setGrant(self::ALICE, 'mail', $operation, false); }
+		}
+		parent::tearDown();
+	}
+	/** @return void Both credential paths preserve the original and save one byte-exact attachment without SMTP. */
+	public function testDraftCopiesExactFilesBytesWithoutSending(): void {
+		if (getenv('MCP_IT_WITH_MAIL') !== '1') { self::markTestSkipped('Existing disposable Mail cells only'); }
+		Server::get(IAppManager::class)->loadApp('mail');
+		$policy = Server::get(GrantPolicy::class);
+		$policy->setGrant(self::ALICE, 'mail', 'draft', true);
+		$policy->setGrant(self::ALICE, 'files', 'read', true);
+		$root = Server::get(IRootFolder::class)->getUserFolder(self::ALICE)->newFolder($this->run);
+		$expected = "%PDF-1.4\r\n%\xe2\xe3\xcf\xd3\r\nBinary proof \x00\xff\r\n%%EOF\r\n";
+		$file = $root->newFile('proof.pdf', $expected);
+		$path = '/' . $this->run . '/proof.pdf';
+		$original = [$file->getId(), $file->getEtag(), $file->getContent()];
+		$probe = $this->imap();
+		$smtp = $this->sinkSessions();
+		try {
+			foreach (['basic', 'bearer'] as $kind) {
+				$client = $this->mcp(self::ALICE, $kind);
+				$args = ['account_id' => $this->account(self::ALICE), 'to' => ['bob@example.com'], 'subject' => 'Files proof ' . $kind,
+					'body' => 'Review this draft before sending.', 'attachments' => [$path]];
+				$before = $probe->state();
+				$policy->setGrant(self::ALICE, 'mail', 'attach_files', false);
+				self::assertTrue($client->tool('mail_create_draft', $args)->isError());
+				self::assertSame($before, $probe->state());
+				$policy->setGrant(self::ALICE, 'mail', 'attach_files', true);
+				$plan = $client->tool('mail_create_draft', $args);
+				self::assertTrue($plan->ok(), $plan->describe());
+				self::assertSame($before, $probe->state());
+				self::assertSame(strlen($expected), $plan->structured()['draft']['attachments'][0]['size']);
+				$done = $client->tool('mail_create_draft', $args + ['confirm' => true, 'plan_state' => $plan->structured()['plan_state']]);
+				self::assertTrue($done->ok(), $done->describe());
+				$receipt = $done->json();
+				self::assertTrue($receipt['attachmentsVerified']); self::assertFalse($receipt['sent']); self::assertNull($receipt['uid']);
+				self::assertSame(hash('sha256', $expected), $receipt['attachments'][0]['sha256']);
+				$after = $probe->state();
+				$new = array_values(array_diff(array_keys($after['Drafts']['flags']), array_keys($before['Drafts']['flags'])));
+				self::assertCount(1, $new);
+				$mime = \Horde_Mime_Part::parseMessage($probe->raw('Drafts', $new[0]), ['forcemime' => true]);
+				$attachments = array_values(array_filter($mime->getParts(), static fn (object $part): bool => $part->isAttachment()));
+				self::assertCount(1, $attachments);
+				self::assertSame('proof.pdf', $attachments[0]->getName()); self::assertSame($expected, $attachments[0]->getContents());
+				self::assertSame($original, [$file->getId(), $file->getEtag(), $file->getContent()]);
+				$policy->setGrant(self::ALICE, 'mail', 'send', true);
+				$refused = $client->tool('mail_send_message', $args);
+				self::assertTrue($refused->isError(), $refused->describe()); self::assertStringContainsString('draft', strtolower($refused->text()));
+				self::assertSame($after, $probe->state()); self::assertSame($smtp, $this->sinkSessions());
+			}
+		} finally { $probe->close(); }
+	}
+}

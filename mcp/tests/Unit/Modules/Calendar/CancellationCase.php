@@ -32,7 +32,7 @@ abstract class CancellationCase extends OccurrenceEditingCase {
 		$this->recurrenceGrants = ['delete', 'recurrence', 'occurrence.delete'];
 		$grants = $this->createMock(GrantPolicy::class);
 		$grants->method('granted')->willReturnCallback(fn (string $uid, string $module, string $operation): bool => $module === 'calendar' && in_array($operation, $this->recurrenceGrants, true));
-		$events = new EventRepository($this->store, new Classification());
+		$events = new EventRepository($this->store, new Classification(), EventRuleDoubles::fromRaw($this, fn () => $this->eventPolicyRaw));
 		$time = $this->createMock(ITimeFactory::class); $time->method('now')->willReturn(new \DateTimeImmutable(self::NOW));
 		$config = $this->createMock(IAppConfig::class);
 		$config->method('getValueString')->willReturnCallback(fn (): string => $this->sendInvitations);

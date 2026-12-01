@@ -6787,7 +6787,7 @@
 		 * @return {void}
 		 */
 		function render() {
-			root.hidden = Boolean(page === 1 && data && data.items.length === 0 && !data.hasMore && !undo && !failed)
+			root.hidden = !(failed || undo || page > 1 || (data && (data.items.length > 0 || data.hasMore)))
 			root.setAttribute('aria-busy', String(busy || (!data && !failed)))
 			const nodes = [context.el('h3', { textContent: t('mcp', 'Restrictions of groups that no longer exist') })]
 			if (!data) {

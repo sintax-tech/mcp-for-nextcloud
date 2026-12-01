@@ -10,9 +10,9 @@ namespace OCA\Mcp\Tests\Unit\Modules\Calendar;
 use DateTimeImmutable;
 use DateTimeZone;
 use OCA\Mcp\Access\Excluding\Events\{EventExclusionIdentity, EventExclusionRule, EventRuleDocument, EventRuleRegistry, EventRuleSnapshot, OccurrenceExclusionIdentity, OccurrenceRecurrenceId};
-use OCA\Mcp\Modules\Calendar\Locating\{EventExpander, OccurrenceRecurrenceIdReader};
+use OCA\Mcp\Modules\Calendar\Locating\{CalendarEventPolicy, EventExpander};
 use PHPUnit\Framework\TestCase;
-use Sabre\VObject\Component\{VCalendar, VEvent};
+use Sabre\VObject\Component\VCalendar;
 use Sabre\VObject\Reader;
 
 /** Native expansion composes with one occurrence-policy snapshot before visible item limits and output projection. */
@@ -60,10 +60,9 @@ final class OccurrenceExpansionPolicyTest extends TestCase {
 	 * @return array Native admitted occurrences; this composition does not implement a recurrence or policy engine.
 	 */
 	private function expand(VCalendar $calendar, EventRuleSnapshot $policy, string $actor, string $owner, string $from, string $to): array {
-		$ids = new OccurrenceRecurrenceIdReader();
 		$zone = new DateTimeZone('UTC');
 		return (new EventExpander())->occurrences($calendar, new DateTimeImmutable($from . 'T00:00:00Z'), new DateTimeImmutable($to . 'T00:00:00Z'), $zone,
-			static fn (VEvent $event): bool => !$policy->excludesOccurrence($actor, $owner, (string)$event->UID, $ids->fromEvent($event, $zone)));
+			CalendarEventPolicy::include($policy, $actor, $owner, $zone));
 	}
 
 	/** @param array $identities Complete bounded rules. @return EventRuleSnapshot Real codec/document/matchers, never a mocked verdict. */

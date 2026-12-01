@@ -58,6 +58,7 @@
 		{"path":"lib/Modules/Calendar/Presentation/CancelOccurrenceMessages.php","fqcn":"OCA\\Mcp\\Modules\\Calendar\\Presentation\\CancelOccurrenceMessages","target":"stays","owner":"Modules\\Calendar","ticket":null},
 		{"path":"lib/Modules/Calendar/Presentation/CancellationPlan.php","fqcn":"OCA\\Mcp\\Modules\\Calendar\\Presentation\\CancellationPlan","target":"stays","owner":"Modules\\Calendar","ticket":null},
 		{"path":"lib/Modules/Calendar/Tools/CancelOccurrence.php","fqcn":"OCA\\Mcp\\Modules\\Calendar\\Tools\\CancelOccurrence","target":"stays","owner":"Modules\\Calendar","ticket":null},
+		{"path":"lib/Access/Excluding/CollectionExclusionSnapshot.php","fqcn":"OCA\\Mcp\\Access\\Excluding\\CollectionExclusionSnapshot","target":"stays","owner":"Access","ticket":null},
 		{"path":"lib/Access/Excluding/CalendarCollections.php","fqcn":"OCA\\Mcp\\Access\\Excluding\\CalendarCollections","target":"stays","owner":"Access","ticket":null},
 		{"path":"lib/Access/Excluding/CalendarObjectScope.php","fqcn":"OCA\\Mcp\\Access\\Excluding\\CalendarObjectScope","target":"stays","owner":"Access","ticket":null},
 		{"path":"lib/Access/Excluding/CollectionExclusionActivation.php","fqcn":"OCA\\Mcp\\Access\\Excluding\\CollectionExclusionActivation","target":"stays","owner":"Access","ticket":null},

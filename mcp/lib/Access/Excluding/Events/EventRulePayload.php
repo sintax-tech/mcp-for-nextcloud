@@ -70,9 +70,12 @@ final class EventRulePayload {
 		$a = $doc->decode($before); $b = $doc->decode($after);
 		$a['admissionRefs'] = array_values(array_filter($a['admissionRefs'], static fn ($ref): bool => $ref->createdAt + ReceiptRestorer::RECEIPT_TTL > $now));
 		foreach (['rules', 'admissionRefs'] as $family) {
-			$left = $a[$family]; $right = $b[$family];
-			$a[$family] = array_values(array_filter($left, static fn ($row): bool => !in_array($row, $right)));
-			$b[$family] = array_values(array_filter($right, static fn ($row): bool => !in_array($row, $left)));
+			$left = $right = [];
+			foreach ($a[$family] as $row) $left[$family === 'rules' ? $row->id : $row->ref] = $row;
+			foreach ($b[$family] as $row) $right[$family === 'rules' ? $row->id : $row->ref] = $row;
+			foreach (array_intersect_key($left, $right) as $id => $row) { if ($row != $right[$id]) throw new InvalidArgumentException(); }
+			$a[$family] = array_values(array_diff_key($left, $right));
+			$b[$family] = array_values(array_diff_key($right, $left));
 		}
 		return self::change($doc->encode($a['rules'], $a['admissionRefs']), $doc->encode($b['rules'], $b['admissionRefs']));
 	}

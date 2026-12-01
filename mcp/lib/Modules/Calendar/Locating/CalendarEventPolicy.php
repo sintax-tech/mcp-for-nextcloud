@@ -60,36 +60,38 @@ final class CalendarEventPolicy {
 	 * @return VEvent Projection-only master with protected RIDs represented identically to ordinary native exclusions.
 	 */
 	public static function projectSource(VEvent $source, EventRuleSnapshot $policy, string $actorId, string $ownerId, DateTimeZone $timezone): VEvent {
-		$ids = $policy->applicableOccurrenceIds($actorId, $ownerId, (string)$source->UID);
-		if ($ids === []) return $source;
-		$copy = clone $source; $keys = array_fill_keys(array_map(static fn ($id): string => $id->key(), $ids), true);
-		foreach ($copy->select('RDATE') as $property) {
-			if (!$property instanceof DateProperty) throw new PolicyUnavailable('Calendar item policy unavailable');
-			$raw = explode(',', $property->getValue()); $keep = [];
-			foreach ($property->getDateTimes($timezone) as $index => $date) {
-				$id = $property->hasTime() ? OccurrenceRecurrenceId::instant(DateTimeImmutable::createFromInterface($date)) : OccurrenceRecurrenceId::date($date->format('Ymd'));
-				if (!isset($keys[$id->key()])) $keep[] = $raw[$index];
+		try {
+			$ids = $policy->applicableOccurrenceIds($actorId, $ownerId, (string)$source->UID);
+			if ($ids === []) return $source;
+			$copy = clone $source; $keys = array_fill_keys(array_map(static fn ($id): string => $id->key(), $ids), true);
+			foreach ($copy->select('RDATE') as $property) {
+				if (!$property instanceof DateProperty) throw new PolicyUnavailable('Calendar item policy unavailable');
+				$raw = explode(',', $property->getValue()); $keep = [];
+				foreach ($property->getDateTimes($timezone) as $index => $date) {
+					$id = $property->hasTime() ? OccurrenceRecurrenceId::instant(DateTimeImmutable::createFromInterface($date)) : OccurrenceRecurrenceId::date($date->format('Ymd'));
+					if (!isset($keys[$id->key()])) $keep[] = $raw[$index];
+				}
+				if ($keep === []) $copy->remove($property); else $property->setValue(implode(',', $keep));
 			}
-			if ($keep === []) $copy->remove($property); else $property->setValue(implode(',', $keep));
-		}
-		$existing = [];
-		foreach ($copy->select('EXDATE') as $property) {
-			if (!$property instanceof DateProperty) throw new PolicyUnavailable('Calendar item policy unavailable');
-			foreach ($property->getDateTimes($timezone) as $date) {
-				$id = $property->hasTime() ? OccurrenceRecurrenceId::instant(DateTimeImmutable::createFromInterface($date)) : OccurrenceRecurrenceId::date($date->format('Ymd'));
-				$existing[$id->key()] = true;
+			$existing = [];
+			foreach ($copy->select('EXDATE') as $property) {
+				if (!$property instanceof DateProperty) throw new PolicyUnavailable('Calendar item policy unavailable');
+				foreach ($property->getDateTimes($timezone) as $date) {
+					$id = $property->hasTime() ? OccurrenceRecurrenceId::instant(DateTimeImmutable::createFromInterface($date)) : OccurrenceRecurrenceId::date($date->format('Ymd'));
+					$existing[$id->key()] = true;
+				}
 			}
-		}
-		foreach ($ids as $id) {
-			if (isset($existing[$id->key()])) continue;
-			$property = clone $source->DTSTART; $property->name = 'EXDATE';
-			if (!$property instanceof DateProperty || ($id->type() === 'date') === $property->hasTime()) continue;
-			$date = new DateTimeImmutable($id->value(), new DateTimeZone('UTC'));
-			$format = !$property->hasTime() ? 'Ymd' : (str_ends_with($property->getValue(), 'Z') ? 'Ymd\THis\Z' : 'Ymd\THis');
-			$property->setValue($date->setTimezone($property->getDateTime($timezone)->getTimezone())->format($format));
-			$copy->add($property);
-		}
-		return $copy;
+			foreach ($ids as $id) {
+				if (isset($existing[$id->key()])) continue;
+				$property = clone $source->DTSTART; $property->name = 'EXDATE';
+				if (!$property instanceof DateProperty || ($id->type() === 'date') === $property->hasTime()) continue;
+				$date = new DateTimeImmutable($id->value(), new DateTimeZone('UTC'));
+				$format = !$property->hasTime() ? 'Ymd' : (str_ends_with($property->getValue(), 'Z') ? 'Ymd\THis\Z' : 'Ymd\THis');
+				$property->setValue($date->setTimezone($property->getDateTime($timezone)->getTimezone())->format($format));
+				$copy->add($property);
+			}
+			return $copy;
+		} catch (Throwable) { throw new PolicyUnavailable('Calendar item policy unavailable'); }
 	}
 
 	/** @param EventRuleSnapshot $policy Complete shared snapshot. @param string $actorId Operation actor.

@@ -108,9 +108,13 @@ final class TalkScopeHttpScene {
 	}
 	/** @param object $old Old file room. @return object New token for the same file, not added to the scope. */
 	public function replaceFileRoom(object $old): object {
-		Server::get(\OCA\Talk\Service\RoomService::class)->deleteRoom($old);
-		unset($this->rooms[(string)$old->getToken()]);
+		$this->removeRoom($old);
 		return $this->newFileRoom();
+	}
+	/** @param object $room Owned fixture room @return void Remove only this room, leaving the same shared file readable. */
+	public function removeRoom(object $room): void {
+		Server::get(\OCA\Talk\Service\RoomService::class)->deleteRoom($room);
+		unset($this->rooms[(string)$room->getToken()]);
 	}
 	/** @param object $first Admitted native group. @param object $second Excluded native group. @return void Create two room references owned by the actor. */
 	public function roomShares(object $first, object $second): void {

@@ -33,24 +33,43 @@ final class ScopedTalkHttpTest extends IntegrationTestCase {
 		$s = $this->scene;
 		$selected = (string)$s->group('Selected scope group')->getToken();
 		$hidden = (string)$s->group('Hidden scope group must not appear')->getToken();
+		$fileRoom = $s->fileRoom(); $fileToken = (string)$fileRoom->getToken();
+		$tokens = [$selected, $hidden, $fileToken]; $noRoom = [];
 		$s->select($s->actor, [$selected]);
 		foreach (['basic', 'bearer'] as $kind) {
 			$client = $s->client($s->actor, $kind);
-			$before = $this->states([$selected, $hidden]);
+			$before = $this->states($tokens);
 			foreach (['talk_list_conversations', 'talk_list_unread'] as $tool) {
 				$reply = $client->tool($tool);
 				self::assertTrue($reply->ok(), $reply->describe());
 				self::assertSame([$selected], array_column($reply->json()['conversations'], 'token'));
 				self::assertStringNotContainsString($hidden, $reply->raw);
+				self::assertStringNotContainsString($fileToken, $reply->raw);
 				self::assertStringNotContainsString('Hidden scope group', $reply->raw);
 			}
-			$denied = $client->tool('talk_read_messages', ['conversation_token' => $hidden]);
-			$absent = $client->tool('talk_read_messages', ['conversation_token' => 'absent' . bin2hex(random_bytes(5))]);
-			self::assertTrue($denied->isError(), $denied->describe());
-			self::assertSame($absent->fingerprint(), $denied->fingerprint());
+			foreach (['talk_read_messages', 'talk_read_unread'] as $tool) {
+				$denied = $client->tool($tool, ['conversation_token' => $hidden]);
+				$absent = $client->tool($tool, ['conversation_token' => 'absent' . bin2hex(random_bytes(5))]);
+				self::assertTrue($denied->isError(), $denied->describe());
+				self::assertSame($absent->fingerprint(), $denied->fingerprint());
+			}
+			$noRoom[$kind] = $client->tool('talk_resolve_file_conversation', ['path' => $s->filePath]);
+			self::assertTrue($noRoom[$kind]->ok(), $noRoom[$kind]->describe());
+			self::assertSame('none', $noRoom[$kind]->json()['status']);
+			self::assertNull($noRoom[$kind]->json()['conversation']);
+			self::assertStringNotContainsString($fileToken, $noRoom[$kind]->raw);
 			$read = $client->tool('talk_read_messages', ['conversation_token' => $selected]);
 			self::assertTrue($read->ok(), $read->describe());
-			self::assertSame($before, $this->states([$selected, $hidden]));
+			// The reader uses getHistory, not the native receive/read-marker path: keep the complete state oracle.
+			self::assertSame($before, $this->states($tokens));
+		}
+		// Change fixture state explicitly, outside the observed calls, then compare absence for the very same file.
+		$s->removeRoom($fileRoom);
+		foreach (['basic', 'bearer'] as $kind) {
+			$before = $this->states($tokens);
+			$absent = $s->client($s->actor, $kind)->tool('talk_resolve_file_conversation', ['path' => $s->filePath]);
+			self::assertSame($absent->fingerprint(), $noRoom[$kind]->fingerprint());
+			self::assertSame($before, $this->states($tokens));
 		}
 	}
 	/** @return void An existing selected DM is reused; preview and an absent pair never create rooms. */

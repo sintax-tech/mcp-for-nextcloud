@@ -42,7 +42,7 @@ final class CancellationReceipt {
 			$written = $row === null ? null : $this->events->parse($row['data']);
 			if ($written === null || (string)$written->getBaseComponent()?->UID !== $uid) { return $this->uncertain($uid, $selected); }
 			$cancelled = CancellationReadback::cancelled($written, $uid, $selected->id);
-			$other = CancellationReadback::preserved($before->vcalendar, $written, $uid, $selected->id, $mode, $notify);
+			$other = CancellationReadback::preserved($before->vcalendar, $written, $uid, $selected->id, $mode, $notify, $selected->cancellation['existing']);
 			$status = $cancelled && $other && CancellationReadback::matches($proposed->vcalendar, $written, $notify) ? 'applied' : 'partial';
 			$component = null;
 			foreach ($written->select('VEVENT') as $event) {

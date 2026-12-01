@@ -34,15 +34,16 @@ final class CancellationReadback {
 		return self::canonical(clone $proposed, $notify) === self::canonical(clone $observed, $notify);
 	}
 
-	/** @param VCalendar $before Unmodified object before the PUT. @param VCalendar $observed Persisted object. @param string $uid Original UID. @param OccurrenceId $id Selected original identity. @param string $mode Proposed representation. @param bool $notify Whether scheduling-status changes were requested. @return bool Original components and properties outside the explicitly cancelled scope are unchanged. */
-	public static function preserved(VCalendar $before, VCalendar $observed, string $uid, OccurrenceId $id, string $mode, bool $notify): bool {
-		$projection = static function (VCalendar $input) use ($uid, $id, $mode, $notify): string {
+	/** @param VCalendar $before Unmodified object before the PUT. @param VCalendar $observed Persisted object. @param string $uid Original UID. @param OccurrenceId $id Selected original identity. @param string $mode Proposed representation. @param bool $notify Whether scheduling-status changes were requested. @param bool $existingOverride Whether the selected override existed before cancellation; only a new invited override also changes the master exclusion. @return bool Original components and properties outside the explicitly cancelled scope are unchanged. */
+	public static function preserved(VCalendar $before, VCalendar $observed, string $uid, OccurrenceId $id, string $mode, bool $notify, bool $existingOverride = true): bool {
+		$masterExclusion = $mode === 'exdate' || ($mode === 'cancelled-override' && !$existingOverride);
+		$projection = static function (VCalendar $input) use ($uid, $id, $masterExclusion, $notify): string {
 			$copy = clone $input;
 			foreach ($copy->select('VEVENT') as $event) {
 				if ((string)$event->UID !== $uid) { continue; }
 				$rid = $event->{'RECURRENCE-ID'};
 				if ($rid instanceof DateTime && $id->matches($rid)) { $copy->remove($event); continue; }
-				if ($rid === null && $mode === 'exdate') {
+				if ($rid === null && $masterExclusion) {
 					CancellationSelector::removeExclusion($event, $id);
 					foreach (['SEQUENCE', 'DTSTAMP', 'LAST-MODIFIED'] as $name) { unset($event->{$name}); }
 				}

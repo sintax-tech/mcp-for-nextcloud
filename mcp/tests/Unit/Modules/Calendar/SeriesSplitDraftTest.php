@@ -14,12 +14,12 @@ use OCA\Mcp\L10n\Translator;
 use OCA\Mcp\Mcp\Tools\ArgumentGrants;
 use OCA\Mcp\Modules\Calendar\Approval\SharedGuard;
 use OCA\Mcp\Modules\Calendar\Composing\{AttendeeResolver, DateInput, EventBuilder, NominalSet, SplitIdentities};
-use OCA\Mcp\Modules\Calendar\Editing\{SeriesSplitChange, SeriesSplitDraft, SeriesSplitPolicy};
+use OCA\Mcp\Modules\Calendar\Editing\{SeriesSplitChange, SeriesSplitDraft, SeriesSplitPolicy, SplitIndexCoverage};
 use OCA\Mcp\Modules\Calendar\Failures\{CalendarArgumentException, CalendarException};
 use OCA\Mcp\Modules\Calendar\Locating\{Classification, ClosedSplitExclusionGate, EventRepository, SplitExclusionGate};
 use OCA\Mcp\Modules\Calendar\Presentation\{CalendarMessages, SeriesSplitMessages};
 use OCA\Mcp\Modules\Calendar\Scheduling\InvitationForecast;
-use OCA\Mcp\Modules\Calendar\Writing\RecurrenceCapacity;
+use OCA\Mcp\Modules\Calendar\Writing\{IndexedRange, RecurrenceCapacity};
 use OCA\Mcp\Tests\Unit\Tools\Calendar\CalendarTestCase;
 use OCA\Mcp\Tests\Unit\Tools\Calendar\ScopeStub;
 use OCP\AppFramework\Utility\ITimeFactory;
@@ -41,6 +41,10 @@ final class SeriesSplitDraftTest extends CalendarTestCase {
 	private bool $protected = false;
 	/** @var list<array{string, string, string}> Actor, owner and UID the gate was asked about. */
 	private array $gateCalls = [];
+	/** @var list<string> Documents whose native index range was read. */
+	private array $indexed = [];
+	/** Whether the native index range leaves occurrences out. */
+	private bool $narrowIndex = false;
 	/** The draft under test. */
 	private SeriesSplitDraft $splits;
 
@@ -76,10 +80,16 @@ final class SeriesSplitDraftTest extends CalendarTestCase {
 				$this->test->gate($actorId, $ownerId, $uid, $wouldMigrate);
 			}
 		};
+		$range = new class($test) implements IndexedRange {
+			/** @param SeriesSplitDraftTest $test Recorder. */
+			public function __construct(private SeriesSplitDraftTest $test) {}
+			/** {@inheritDoc} */
+			public function range(string $calendarData): array { return $this->test->index($calendarData); }
+		};
 		$this->splits = new SeriesSplitDraft(ScopeStub::access($this->store, $this->scope), new SharedGuard($this->users()),
 			new EventRepository($this->store, new Classification()), new SeriesSplitPolicy($grants, $people), $gate, SeriesPartitionTest::partition(),
 			new SeriesSplitChange(RecurrenceDoubles::seriesEdit($grants), new EventBuilder(), new DateInput(), $people),
-			new SplitIdentities(new NominalSet()), $capacity, $forecast, $time);
+			new SplitIdentities(new NominalSet()), $capacity, new SplitIndexCoverage($range), $forecast, $time);
 	}
 
 	/** @param string $after Proposed bytes. @param string|null $before Stored bytes. @return list<array<string, mixed>> One recognizable message per side. */
@@ -87,6 +97,12 @@ final class SeriesSplitDraftTest extends CalendarTestCase {
 		$this->forecasts[] = [$after, $before];
 		$uid = (string)SeriesSplitCalendars::master(SeriesSplitCalendars::read($after))->UID;
 		return [['uid' => $uid, 'method' => 'REQUEST', 'sender' => 'mailto:alice@example.invalid', 'recipient' => 'mailto:bob@example.invalid', 'instances' => ['series'], 'significantChange' => true]];
+	}
+
+	/** @param string $data Proposed bytes. @return array{first:int, last:int} The whole native range, or a range that misses everything when narrowed. */
+	public function index(string $data): array {
+		$this->indexed[] = $data;
+		return $this->narrowIndex ? ['first' => PHP_INT_MAX, 'last' => 0] : ['first' => 0, 'last' => PHP_INT_MAX];
 	}
 
 	/** @param string $actor Actor. @param string $owner Owner. @param string $uid Original UID. @param Closure $wouldMigrate Native proof. @return void Records the proof and protects when asked. */
@@ -336,6 +352,23 @@ final class SeriesSplitDraftTest extends CalendarTestCase {
 		self::assertCount(1, $collisions);
 		self::assertStringContainsString('Dentista', $collisions[0]);
 		self::assertSame(['exceptions' => 0, 'additionalDates' => 0, 'exceptDates' => 0], $plan['split']['migrated']);
+		$this->assertNoWrites();
+	}
+
+	/** @return void Both documents are checked against the native index; a range that misses occurrences refuses before any forecast. */
+	public function testNativeIndexMustCoverBothSeries(): void {
+		$this->plan();
+		self::assertCount(2, $this->indexed);
+		self::assertStringContainsString('COUNT=4', $this->indexed[0]);
+		self::assertStringContainsString('UNTIL=20260330T065959Z', $this->indexed[1]);
+		[$this->indexed, $this->forecasts, $this->narrowIndex] = [[], [], true];
+		try {
+			$this->plan();
+			self::fail('A series the index cannot find must not be stored');
+		} catch (CalendarException $error) {
+			self::assertSame(SeriesSplitMessages::unindexable(), $error->getMessage());
+		}
+		self::assertSame([], $this->forecasts);
 		$this->assertNoWrites();
 	}
 

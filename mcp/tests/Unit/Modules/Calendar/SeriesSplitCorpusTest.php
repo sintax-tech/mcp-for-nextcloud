@@ -22,6 +22,15 @@ final class SeriesSplitCorpusTest extends TestCase {
 		self::assertSame('source-derived-form', $manifest['calendarSourceForm']['evidence']);
 		self::assertFalse($manifest['guiClientExecuted']);
 		self::assertFalse($manifest['javascriptExecuted']);
+		self::assertCount(7, $manifest['referenceSources']);
+		foreach ($manifest['referenceSources'] as $reference) {
+			self::assertMatchesRegularExpression('/^[a-f0-9]{40}$/D', $reference['commit']);
+			self::assertMatchesRegularExpression('/^[a-f0-9]{64}$/D', $reference['sha256']);
+			self::assertStringContainsString('/' . $reference['commit'] . '/', $reference['sourceUrl']);
+			self::assertNotEmpty($reference['attribution']);
+			self::assertNotEmpty($reference['context']);
+			self::assertArrayNotHasKey('path', $reference);
+		}
 		self::assertSame(['thunderbird', 'apple', 'outlook-exchange', 'davx5', 'calendar-6.6.2'], array_column($manifest['cases'], 'id'));
 		foreach ($manifest['calendarSourceForm']['existingSourceFiles'] as $source) {
 			self::assertSame($source['sha256'], hash_file('sha256', __DIR__ . '/../../../../' . $source['path']));

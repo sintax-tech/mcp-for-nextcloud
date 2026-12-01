@@ -199,15 +199,24 @@ final class FakeTablesRowsApp extends FakeTablesApp {
 	 *
 	 * @return TablesDouble the double
 	 */
-	private function tablesWithSort(): TablesDouble {
+	private function tablesWithSort(): object {
 		return new TablesDouble('TableService', [
-			'find' => function (int $id, bool $skip = false, ?string $userId = null): TablesDouble {
+			'find' => function (int $id, bool $skip = false, ?string $userId = null): object {
 				$sort = $this->tableSort[$id] ?? null;
-				return new TablesDouble("Table#$id", [
+				$metadata = new TablesDouble("Table#$id", [
 					'getId' => static fn (): int => $id,
 					'getSort' => static fn (): ?string => $sort,
 					'getSortArray' => static fn (): array => $sort === null ? [] : (array)json_decode($sort, true),
 				], $this->journal);
+				if (version_compare($this->version(), '2.2.2', '<')) { return $metadata; }
+				// Native metadata declares this capability; a magic __call does not satisfy method_exists.
+				return new class($metadata) {
+					public function __construct(private TablesDouble $inner) {}
+					/** @return array<mixed> The native-shaped declared table-sort capability. */
+					public function getSortArray(): array { return $this->inner->getSortArray(); }
+					/** @param string $name Allowed metadata method. @param list<mixed> $args Arguments. @return mixed Recorded strict answer. */
+					public function __call(string $name, array $args): mixed { return $this->inner->$name(...$args); }
+				};
 			},
 		], $this->journal);
 	}

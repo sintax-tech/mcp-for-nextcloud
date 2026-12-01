@@ -69,14 +69,14 @@
 			const activeId = context.visibleItems()[context.activeIndex]?.dataset.optionId
 			context.list.replaceChildren()
 			context.options.forEach((option, index) => {
-				const item = el('li', {
+				const item = context.el('li', {
 					id: context.listId + '-opt-' + index,
 					className: 'mcp-picker-option',
 					role: 'option',
 					'aria-selected': context.selected.has(option.id) ? 'true' : 'false',
 				}, [option.label])
 				if (option.badge) {
-					item.append(el('span', {
+					item.append(context.el('span', {
 						className: 'mcp-tag-type ' + (option.badge.className || ''),
 						title: option.badge.title || '',
 						textContent: option.badge.text,

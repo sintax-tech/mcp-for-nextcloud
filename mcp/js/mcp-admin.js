@@ -198,14 +198,14 @@
 			const activeId = context.visibleItems()[context.activeIndex]?.dataset.optionId
 			context.list.replaceChildren()
 			context.options.forEach((option, index) => {
-				const item = el('li', {
+				const item = context.el('li', {
 					id: context.listId + '-opt-' + index,
 					className: 'mcp-picker-option',
 					role: 'option',
 					'aria-selected': context.selected.has(option.id) ? 'true' : 'false',
 				}, [option.label])
 				if (option.badge) {
-					item.append(el('span', {
+					item.append(context.el('span', {
 						className: 'mcp-tag-type ' + (option.badge.className || ''),
 						title: option.badge.title || '',
 						textContent: option.badge.text,
@@ -275,15 +275,15 @@
 				if (!context.selected.has(option.id)) {
 					continue
 				}
-				const chip = el('span', { className: 'mcp-picker-chip' }, [option.label])
+				const chip = context.el('span', { className: 'mcp-picker-chip' }, [option.label])
 				if (option.badge) {
-					chip.append(el('span', {
+					chip.append(context.el('span', {
 						className: 'mcp-tag-type ' + (option.badge.className || ''),
 						title: option.badge.title || '',
 						textContent: option.badge.text,
 					}))
 				}
-				const remove = el('button', {
+				const remove = context.el('button', {
 					type: 'button',
 					className: 'mcp-picker-remove',
 					'aria-label': t('mcp', 'Remove {name}', { name: option.label }, undefined, { escape: false }),
@@ -3348,7 +3348,8 @@
 				}
 
 				updateWarning(picker.getSelected())
-			} catch {
+			} catch (error) {
+				console.error(error)
 				container.setAttribute('aria-busy', 'false')
 				container.replaceChildren(context.el('p', { className: 'mcp-empty', textContent: t('mcp', 'Could not load system tags.') }))
 			}
@@ -3715,6 +3716,7 @@
 				try {
 					show(await context.api('GET', '/api/logs-access'))
 				} catch (e) {
+					console.error(e)
 					if (picker) {
 						picker.showFallback(t('mcp', 'Could not load the groups.'))
 					} else {

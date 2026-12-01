@@ -20,11 +20,13 @@ use OCA\Mcp\Access\Policy\PolicyUnavailable;
  */
 interface PersonalMarks {
 	/**
-	 * The actor's own marks, newest first. cardId, uid and rid go to the owner only, to read titles again natively.
+	 * The actor's own marks, newest first. cardId, uid and rid go to the owner only, to read titles again natively. The
+	 * list never says whether an administrator also protects an item: without the native context it cannot be decided
+	 * (coordinator decision of 01/12/2026); that boolean exists only in status().
 	 *
 	 * @param string $actorId session owner
 	 * @param int $page 1 to 10000, at most 50 marks per page
-	 * @return array{revision:string, items: list<array{id:string, kind:string, createdAt:int, cardId?:string, uid?:string, rid?:string, protectedByAdministrator:bool}>, page:int, pageSize:int, hasMore:bool} revision of the same snapshot
+	 * @return array{revision:string, items: list<array{id:string, kind:string, createdAt:int, cardId?:string, uid?:string, rid?:string}>, page:int, pageSize:int, hasMore:bool} revision of the same snapshot
 	 * @throws InvalidArgumentException for a page out of range
 	 * @throws PolicyUnavailable when the marks or the policy cannot be read
 	 */
@@ -66,12 +68,17 @@ interface PersonalMarks {
 	public function undo(string $actorId, string $receiptId): array;
 
 	/**
-	 * Booleans for the picker rows; no type, count or origin of an administrative rule.
+	 * Booleans for the picker rows; no type, count or origin of an administrative rule. An event or occurrence target
+	 * must carry its native selection, as in mark(): the service revalidates session, ACL, CLASS, UID and RID from that
+	 * exact source before the policy snapshot and compares the rules in a typed native context (native owner, ORGANIZER
+	 * classification, UID, RID). No default, no owner assumed to be the actor, no false by approximation.
 	 *
 	 * @param string $actorId session owner
 	 * @param list<PersonalMarkTarget> $targets at most 50
 	 * @return array<string, array{markedByYou:bool, protectedByAdministrator:bool}> by PersonalMarkTarget::key()
-	 * @throws PolicyUnavailable when the policy cannot be read; never answered as false
+	 * @throws InvalidArgumentException for an event or occurrence target without its native selection
+	 * @throws PolicyUnavailable when the policy or the native source cannot be read, or the native context diverges;
+	 *         never answered as false
 	 */
 	public function status(string $actorId, array $targets): array;
 }

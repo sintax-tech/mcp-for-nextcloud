@@ -12,6 +12,7 @@ use OCA\Mcp\Mcp\Tools\WriteTool;
 use OCA\Mcp\Modules\Talk\Attachments as Attach;
 use OCA\Mcp\Modules\Talk\Groups as Group;
 use OCA\Mcp\Modules\Talk\Initializing as Init;
+use OCA\Mcp\Modules\Talk\Joining as Join;
 use OCA\Mcp\Modules\Talk\Integration as Native;
 use OCA\Mcp\Modules\Talk\Locating as Locate;
 use OCA\Mcp\Modules\Talk\Reading as Read;
@@ -49,19 +50,21 @@ final class TalkScopeInventoryTest extends TestCase {
 			foreach ($expected as $method) $this->assertSame($decorator, $class->getMethod($method)->getDeclaringClass()->getName(), $method);
 		}
 	}
-	public function testAllTwelveToolsAndNineteenEntriesUseTheEffectiveScopedComposition(): void {
+	public function testAllThirteenToolsAndTwentyOneEntriesUseTheEffectiveScopedComposition(): void {
 		$resolver = new ServiceResolver(Registrations::capture($this), function (string $class): object {
 			$this->assertFalse(str_starts_with($class, 'OCA\\Mcp\\'), 'Never double an internal gate');
 			return $this->createMock($class);
 		});
-		$this->assertCount(12, TalkToolCatalog::TOOLS);
+		$this->assertCount(13, TalkToolCatalog::TOOLS);
 		$entries = 0;
 		foreach (TalkToolCatalog::TOOLS as $class) {
 			$this->assertInstanceOf($class, $resolver->get($class));
 			$entries += is_a($class, WriteTool::class, true) ? 2 : 1;
 		}
-		$this->assertSame(19, $entries);
+		$this->assertSame(21, $entries);
 		foreach (self::FACADES as $parent => [$decorator]) $this->assertInstanceOf($decorator, $resolver->get($parent));
+		$join = $resolver->get(Join\FileRoomJoinPrecondition::class);
+		$this->assertInstanceOf(Join\FileRoomJoinScope::class, (new ReflectionProperty($join, 'scope'))->getValue($join));
 		$this->assertInstanceOf(Init\ScopedFileRoomChecks::class, $resolver->get(Init\FileRoomChecks::class));
 		$this->assertInstanceOf(Read\ScopedRoomCandidates::class, $resolver->get(Read\RoomCandidates::class));
 		$admin = $resolver->get(NativeTalkConversations::class);
@@ -71,6 +74,23 @@ final class TalkScopeInventoryTest extends TestCase {
 		foreach ([Read\ConversationReader::class, Read\UnreadConversations::class] as $reader) {
 			$native = $reader === Read\ConversationReader::class ? (new ReflectionProperty($resolver->get($reader), 'native'))->getValue($resolver->get($reader)) : $resolver->get($reader);
 			$this->assertInstanceOf(Read\ScopedRoomCandidates::class, (new ReflectionProperty($native, 'candidates'))->getValue($native));
+		}
+	}
+	public function testEveryJoinBoundaryHasItsCompletePublicOperationInventory(): void {
+		foreach ([
+			Join\FileRoomJoinPrecondition::class => ['check'],
+			Join\FileRoomJoinScope::class => ['require'],
+			Join\FileRoomJoiner::class => ['join'],
+			Native\TalkFileRoomSessions::class => ['join', 'leave', 'participates', 'participatesNow', 'room'],
+		] as $class => $expected) {
+			$reflection = new ReflectionClass($class);
+			$this->assertTrue($reflection->isFinal());
+			$methods = [];
+			foreach ($reflection->getMethods(ReflectionMethod::IS_PUBLIC) as $method) {
+				if (!$method->isConstructor()) $methods[] = $method->getName();
+			}
+			sort($methods);
+			$this->assertSame($expected, $methods, $class);
 		}
 	}
 	public function testOptionalNativeNamesOnlyExistInsideTalkIntegration(): void {

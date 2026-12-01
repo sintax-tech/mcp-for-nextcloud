@@ -13,6 +13,7 @@ use OCA\Mcp\Modules\Talk\Integration\TalkFileRoomSessions;
 use OCA\Mcp\Modules\Talk\Integration\TalkServices;
 use OCA\Mcp\Modules\Talk\Joining\FileRoomJoiner;
 use OCA\Mcp\Modules\Talk\Joining\FileRoomJoinPrecondition;
+use OCA\Mcp\Modules\Talk\Joining\FileRoomJoinScope;
 use OCA\Mcp\Modules\Talk\Joining\JoinFileConversationHandler;
 use OCA\Mcp\Modules\Talk\Joining\JoinFileConversationPreview;
 use OCA\Mcp\Modules\Talk\TalkArguments;
@@ -33,6 +34,9 @@ require_once __DIR__ . '/../../../stubs/OCA/Talk/Exceptions/UnauthorizedExceptio
  * call joins the world's ordered $calls, after the Files gate calls.
  */
 final class FileRoomJoinWorld {
+	/** @var list<string>|null|Throwable Current Talk selection; null preserves the unrestricted native flow. */
+	public array|null|Throwable $talkScope = null;
+
 	/** Whether Talk's Util finds a regular file of alice's own tree for the id. */
 	public bool $direct = true;
 
@@ -95,7 +99,8 @@ final class FileRoomJoinWorld {
 	/** @return FileRoomJoinPrecondition the checks shared by the plan and the effect */
 	private function precondition(): FileRoomJoinPrecondition {
 		$config = $this->mock(IAppConfig::class);
-		return new FileRoomJoinPrecondition($this->files->admission(), $this->files->aliases(), new TalkFileRooms($this->talk(), $config), $this->sessions());
+		return new FileRoomJoinPrecondition($this->files->admission(), $this->files->aliases(), new TalkFileRooms($this->talk(), $config), $this->sessions(),
+			new FileRoomJoinScope(ConversationScopeScene::scope($this->test, $this->talkScope)));
 	}
 
 	/** @return TalkFileRoomSessions the native join boundary over the Talk double */

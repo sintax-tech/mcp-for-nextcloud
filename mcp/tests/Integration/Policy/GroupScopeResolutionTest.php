@@ -77,7 +77,7 @@ final class GroupScopeResolutionTest extends IntegrationTestCase {
 		$refused = $client->tool('files_read', ['path' => '/Outer/outside.txt']);
 		self::assertTrue($refused->isError());
 		self::assertSame($client->tool('files_read', ['path' => '/Outer/missing.txt'])->fingerprint(), $refused->fingerprint());
-		$two->setDisplayName('Renamed display label');
+		self::assertTrue($two->setDisplayName('Renamed display label'));
 		self::assertTrue($client->tool('files_read', ['path' => '/Outer/outside.txt'])->isError());
 		$two->removeUser($this->actor);
 		self::assertTrue($client->tool('files_read', ['path' => '/Outer/outside.txt'])->ok());

@@ -34,6 +34,11 @@ final class SeriesSplitMessages {
 		return Translator::t('The occurrences before splitFrom cannot be kept as a series of their own without changing when they happen or how long they last. Change this series in the Calendar app instead.');
 	}
 
+	/** @return string The running server would leave an occurrence of one side outside the range its searches use. */
+	public static function unindexable(): string {
+		return Translator::t('Nextcloud would not find every occurrence of one of the two series when it searches a period of time, so the split is refused. Change this series in the Calendar app instead.');
+	}
+
 	/** @return string The split selector belongs to its own branch of the update tool. */
 	public static function exclusive(): string {
 		return Translator::t('splitFrom cannot be combined with recurrenceId or participationStatus.');

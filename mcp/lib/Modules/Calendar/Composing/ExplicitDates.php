@@ -77,6 +77,30 @@ final class ExplicitDates {
 	}
 
 	/**
+	 * @param VEvent $event Master holding the properties.
+	 * @return array<string, int> End of every RDATE PERIOD, as a Unix timestamp, by the key of its start.
+	 * @throws CalendarException When a period cannot be read.
+	 */
+	public function periodEnds(VEvent $event): array {
+		$ends = [];
+		foreach ($event->select('RDATE') as $property) {
+			if (!$property instanceof Period) { continue; }
+			try {
+				$zone = isset($property['TZID']) ? TimeZoneUtil::getTimeZone((string)$property['TZID'], $property->root, true) : new DateTimeZone('UTC');
+				foreach ($property->getParts() as $part) {
+					[$from, $to] = explode('/', (string)$part, 2) + [1 => ''];
+					$start = DateTimeParser::parse($from, $zone);
+					$end = str_starts_with($to, 'P') || str_starts_with($to, '-P') ? $start->add(DateTimeParser::parseDuration($to)) : DateTimeParser::parse($to, $zone);
+					$ends[InstanceKey::instant($start, true)] = $end->getTimestamp();
+				}
+			} catch (\Throwable) {
+				throw CalendarException::conflict(RecurrenceMessages::unreadableRepetition());
+			}
+		}
+		return $ends;
+	}
+
+	/**
 	 * @param VEvent $event Master whose properties are changed in place.
 	 * @param string $name RDATE or EXDATE.
 	 * @param string $key Value to remove, compared as an instance key.

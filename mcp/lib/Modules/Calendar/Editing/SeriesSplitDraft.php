@@ -33,13 +33,14 @@ final class SeriesSplitDraft implements CalendarDraft {
 	 * @param SeriesSplitChange $changes Requested fields, on the new series only.
 	 * @param SplitIdentities $identities Exceptions the new series would lose.
 	 * @param RecurrenceCapacity $capacity Native read-only index and invitation admission of each document.
+	 * @param SplitIndexCoverage $coverage Native index range of each document, holding every occurrence.
 	 * @param InvitationForecast $forecast Native invitation messages of each document.
 	 * @param ITimeFactory $time Change-stamp clock.
 	 */
 	public function __construct(private ScopedCalendarAccess $access, private SharedGuard $shared, private EventRepository $events,
 		private SeriesSplitPolicy $policy, private SplitExclusionGate $exclusions, private SeriesPartition $partition,
 		private SeriesSplitChange $changes, private SplitIdentities $identities, private RecurrenceCapacity $capacity,
-		private InvitationForecast $forecast, private ITimeFactory $time) {}
+		private SplitIndexCoverage $coverage, private InvitationForecast $forecast, private ITimeFactory $time) {}
 
 	/** @param array<string, mixed> $arguments Update arguments with splitFrom. @param string $userId Authenticated actor. @return array<string, mixed> Never a success: the shared-calendar refusal, or the refusal of the dispatch. */
 	public function execute(array $arguments, string $userId): array {
@@ -82,6 +83,8 @@ final class SeriesSplitDraft implements CalendarDraft {
 		[$old, $new, $current] = [$split->old->serialize(), $split->new->serialize(), $before->vcalendar->serialize()];
 		$this->capacity->assertWritable($userId, $new, null, $principals, $notify);
 		$this->capacity->assertWritable($userId, $old, $current, $principals, $notify);
+		$this->coverage->assertCovered($split->new);
+		$this->coverage->assertCovered($split->old);
 		$context = new SeriesSplitContext($cut, $split->new, $uid, $uri,
 			$this->identities->counts($split->new, $uid),
 			$this->forecast->messages($userId, $principals, $new, null), $this->forecast->messages($userId, $principals, $old, $current), $principals, $notify);

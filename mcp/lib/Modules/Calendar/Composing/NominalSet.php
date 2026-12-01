@@ -60,6 +60,18 @@ final class NominalSet {
 
 	/**
 	 * @param VEvent $master Series master.
+	 * @param string $limit Last identity of interest, inclusive.
+	 * @return list<string> Every RRULE slot up to the limit, DTSTART included; none without RRULE.
+	 * @throws CalendarException When the repetition cannot be read or the walk passes the native ceiling.
+	 */
+	public function ruleSlotsUntil(VEvent $master, string $limit): array {
+		$slots = [];
+		$this->walk($master, $limit, static function (string $slot) use (&$slots): void { $slots[] = $slot; });
+		return $slots;
+	}
+
+	/**
+	 * @param VEvent $master Series master.
 	 * @return list<string> Keys of its EXDATE values.
 	 * @throws CalendarException When a value cannot be read.
 	 */

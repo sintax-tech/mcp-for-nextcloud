@@ -48,6 +48,24 @@ final class ScopedDeckGatewayTest extends TestCase {
 		return new ScopedDeckGateway($this->inner, new BoardScope($policy, exclusions: $exclusions ?? new \OCA\Mcp\Tests\Unit\Access\Excluding\NoCollectionExclusions()), $this->stacks);
 	}
 
+	/** @return void Each native board page uses one fresh policy read, before entering the native gateway. */
+	public function testBoardListsReadExclusionsOnceBeforeNativeLookup(): void {
+		foreach (['listBoards', 'ownedBoards'] as $method) {
+			$config = $this->createMock(\OCP\IAppConfig::class);
+			$read = false;
+			$config->expects(self::once())->method('clearCache')->with(false);
+			$config->expects(self::once())->method('getValueString')->willReturnCallback(static function () use (&$read): string {
+				$read = true; return '{"v":1,"rules":[]}';
+			});
+			$gateway = $this->gateway(null, new \OCA\Mcp\Access\Excluding\CollectionExclusionStore($config));
+			$boards = array_map(static fn (int $id): Board => new Board(['id' => $id]), range(1, 40));
+			$this->inner->expects(self::once())->method($method)->willReturnCallback(static function () use (&$read, $boards): array {
+				self::assertTrue($read); return $boards;
+			});
+			self::assertSame($boards, $gateway->$method('alice'));
+		}
+	}
+
 	/** Records every inner call; cardBoardId answers card 70 → board 7 and card 80 → board 8. */
 	private function recordInner(): void {
 		foreach ((new \ReflectionClass(DeckGatewayInterface::class))->getMethods() as $method) {

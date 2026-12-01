@@ -83,6 +83,9 @@ final class OccurrenceReferenceCompositionTest extends TestCase {
 	/** @return iterable<string, array{string}> Distinct native failures must never issue any local policy effect. */
 	public static function refusals(): iterable {
 		yield 'moved DTSTART instead of original RID' => ['moved'];
+		yield 'cancelled native override' => ['cancelled'];
+		yield 'DATE instead of native DATE-TIME RID' => ['wrong-rid-type'];
+		yield 'series selection instead of occurrence' => ['wrong-family'];
 		yield 'revoked native ACL or session' => ['revoked'];
 		yield 'indeterminate native source' => ['unavailable'];
 	}
@@ -94,13 +97,22 @@ final class OccurrenceReferenceCompositionTest extends TestCase {
 		$revision = $f->policy->revision();
 		$selection = $this->selection(false);
 		$source = $this->createMock(PersonalEventSource::class);
-		$source->expects(self::once())->method('read')->willReturnCallback(function () use ($f, $failure): PersonalEventSnapshot {
+		$source->expects($failure === 'wrong-family' ? self::never() : self::once())->method('read')->willReturnCallback(function () use ($f, $failure): PersonalEventSnapshot {
 			self::assertFalse($f->policy->database->dbal->isTransactionActive());
 			if ($failure === 'revoked') throw new InvalidArgumentException('private UID RID owner');
 			if ($failure === 'unavailable') throw new PolicyUnavailable('private UID RID owner');
-			return $this->snapshot(false);
+			$snapshot = $this->snapshot(false);
+			if ($failure === 'cancelled') {
+				$events = $snapshot->calendar->select('VEVENT');
+				$events[1]->STATUS = 'CANCELLED';
+			}
+			return $snapshot;
 		});
-		if ($failure === 'moved') {
+		if ($failure === 'wrong-family') {
+			$selection = $selection->event;
+		} elseif ($failure === 'wrong-rid-type') {
+			$selection = new PersonalOccurrenceSelection($selection->event, OccurrenceRecurrenceId::date('20270316'));
+		} elseif ($failure === 'moved') {
 			$selection = new PersonalOccurrenceSelection($selection->event, OccurrenceRecurrenceId::instant(new DateTimeImmutable('2027-03-18T17:00:00Z')));
 		}
 		try {

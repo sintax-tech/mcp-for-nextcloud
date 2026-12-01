@@ -33,11 +33,11 @@ final class ResourceScopeWriterTest extends TestCase {
 		return ['files' => ['files'], 'calendar' => ['calendar'], 'tasks' => ['tasks']];
 	}
 
-	/** B5 and B6 opened every module: each slice wired all the consumers of its modules. */
+	/** B5, B6 and SC-DK opened every module: each slice wired all the consumers of its modules. */
 	public function testTheShippedBarrierOpensEveryModule(): void {
-		$this->assertSame(['files' => true, 'calendar' => true, 'tasks' => true], ScopeActivation::MODULES);
+		$this->assertSame(['files' => true, 'calendar' => true, 'tasks' => true, 'deck' => true], ScopeActivation::MODULES);
 		$this->assertSame(ResourceScopeMapper::MODULES, array_keys(ScopeActivation::MODULES));
-		$this->assertSame(['files' => true, 'calendar' => true, 'tasks' => true], (new ScopeActivation())->modules());
+		$this->assertSame(['files' => true, 'calendar' => true, 'tasks' => true, 'deck' => true], (new ScopeActivation())->modules());
 		$this->assertFalse((new ScopeActivation())->isActive('notes'));
 	}
 

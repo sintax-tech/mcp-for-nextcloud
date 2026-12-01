@@ -18,12 +18,15 @@ class ScopeActivation {
 	/**
 	 * Whether saving a scope is open, by scope module (decision D1). Every module is open: B5 narrows every Files
 	 * consumer through the Files gate (tools, nc://files, checkout) and the structured references through the Files
-	 * scope step; B6 narrows every calendar and task tool through ScopedCalendarAccess.
+	 * scope step; B6 narrows every calendar and task tool through ScopedCalendarAccess; SC-DK narrows every door to
+	 * Deck (gateway, card status, labels, assigned cards of the meeting preparation, Talk references, MailCard and
+	 * Deck notifications) through the board scope.
 	 */
 	public const MODULES = [
 		'files' => true,
 		'calendar' => true,
 		'tasks' => true,
+		'deck' => true,
 	];
 
 	/**

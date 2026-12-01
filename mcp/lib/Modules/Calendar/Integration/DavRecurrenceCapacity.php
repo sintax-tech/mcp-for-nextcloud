@@ -21,9 +21,6 @@ use Sabre\VObject\Recur\MaxInstancesExceededException;
 
 /** Uses the running server's pure indexer, preserving its exact version, exclusions, RDATE and 2038 behavior. */
 final class DavRecurrenceCapacity implements RecurrenceCapacity {
-	/** Native property read by the scheduling plugin for each calendar principal. */
-	private const ADDRESSES = '{urn:ietf:params:xml:ns:caldav}calendar-user-address-set';
-
 	/** @param ContainerInterface $container Lazy native readers; constructing a tool never loads or writes DAV. @param EmbeddedCalDavServerFactory|null $servers Optional server factory for isolated native-context tests. */
 	public function __construct(private ContainerInterface $container, private ?EmbeddedCalDavServerFactory $servers = null) {}
 
@@ -41,24 +38,8 @@ final class DavRecurrenceCapacity implements RecurrenceCapacity {
 			$invited = false;
 			foreach ($after->select('VEVENT') as $event) { $invited = $invited || isset($event->ATTENDEE); }
 			if (!$invited) { return; }
-			$principals = array_values(array_unique($principals));
-			if ($principals === [] || !in_array('principals/users/' . $actor, $principals, true)) {
-				throw new \RuntimeException('Native scheduling principals unavailable');
-			}
-			foreach ($principals as $principal) {
-				if (!is_string($principal) || !str_starts_with($principal, 'principals/users/') || $principal === 'principals/users/') {
-					throw new \RuntimeException('Native scheduling principal invalid');
-				}
-			}
-			$server = ($this->servers ?? new EmbeddedCalDavServerFactory($this->container))->forActor($actor);
-			$addresses = [];
-			foreach ($principals as $principal) {
-				$properties = $server->getProperties($principal, [self::ADDRESSES]);
-				if (!isset($properties[self::ADDRESSES])) { throw new \RuntimeException('Native scheduling addresses unavailable'); }
-				array_push($addresses, ...$properties[self::ADDRESSES]->getHrefs());
-			}
-			if ($addresses === []) { throw new \RuntimeException('Native scheduling addresses unavailable'); }
-			(new ImipRecurrenceCapacity($this->container))->assertReadable($after, $before === null ? null : Reader::read($before), array_values(array_unique($addresses)));
+			$addresses = (new SchedulingAddresses($this->container, $this->servers))->resolve($actor, $principals);
+			(new ImipRecurrenceCapacity($this->container))->assertReadable($after, $before === null ? null : Reader::read($before), $addresses);
 		} catch (MaxInstancesExceededException) {
 			throw CalendarException::blocked(RecurrenceMessages::nativeCapacityLimit());
 		} catch (\Throwable $exception) {

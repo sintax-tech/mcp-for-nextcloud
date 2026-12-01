@@ -202,6 +202,7 @@
 		{"path":"lib/Platform/Dav/PrincipalPin.php","fqcn":"OCA\\Mcp\\Platform\\Dav\\PrincipalPin","target":"stays","owner":"Platform\\Dav","ticket":null},
 		{"path":"lib/Modules/Calendar/Integration/DavRecurrenceCapacity.php","fqcn":"OCA\\Mcp\\Modules\\Calendar\\Integration\\DavRecurrenceCapacity","target":"stays","owner":"Modules\\Calendar","ticket":null},
 		{"path":"lib/Modules/Calendar/Integration/ImipRecurrenceCapacity.php","fqcn":"OCA\\Mcp\\Modules\\Calendar\\Integration\\ImipRecurrenceCapacity","target":"stays","owner":"Modules\\Calendar","ticket":null},
+		{"path":"lib/Modules/Calendar/Integration/SchedulingAddresses.php","fqcn":"OCA\\Mcp\\Modules\\Calendar\\Integration\\SchedulingAddresses","target":"stays","owner":"Modules\\Calendar","ticket":null},
 		{"path":"lib/Modules/Calendar/Writing/RecurrenceCapacity.php","fqcn":"OCA\\Mcp\\Modules\\Calendar\\Writing\\RecurrenceCapacity","target":"stays","owner":"Modules\\Calendar","ticket":null},
 		{"path":"lib/Modules/Mail/Attaching/MailDraftFileSupport.php","fqcn":"OCA\\Mcp\\Modules\\Mail\\Attaching\\MailDraftFileSupport","target":"stays","owner":"Modules\\Mail","ticket":null},
 		{"path":"lib/Modules/Files/Reading/FilesAttachmentSource.php","fqcn":"OCA\\Mcp\\Modules\\Files\\Reading\\FilesAttachmentSource","target":"stays","owner":"Modules\\Files","ticket":null},

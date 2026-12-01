@@ -60,6 +60,7 @@ final class CalendarSubscriptionsTest extends IntegrationTestCase {
 		self::assertTrue($list->ok(), $list->describe());
 		self::assertNotContains($path, array_column($list->json(), 'path'));
 		$policy->setGrant($uid, 'calendar', 'subscriptions', true);
+		$policy->setGrant($uid, 'routines', 'prepare', true);
 		foreach ([$client, new McpClient(LoginFactory::bearer($uid))] as $reader) {
 			$list = $reader->tool('calendar_list_calendars');
 			self::assertTrue($list->ok(), $list->describe());
@@ -70,6 +71,15 @@ final class CalendarSubscriptionsTest extends IntegrationTestCase {
 			self::assertTrue($events->ok(), $events->describe());
 			self::assertCount(2, $events->json());
 			self::assertSame('untrusted-third-party-cache', $events->json()[0]['provenance']);
+			// Resolves MeetingEventSupplement and its eleventh constructor argument through the real app container.
+			$dossier = $reader->tool('routines_prepare_meeting', [
+				'calendar' => $path, 'uid' => 'subscription-proof', 'from' => '2031-06-01', 'to' => '2031-06-04',
+			]);
+			self::assertTrue($dossier->ok(), $dossier->describe());
+			self::assertSame('subscription-proof', $dossier->json()['event']['uid']);
+			self::assertSame([], $dossier->json()['participants']);
+			self::assertTrue($dossier->json()['untrustedDossier']);
+			self::assertFalse($dossier->json()['written']);
 			$write = $reader->tool('calendar_delete_event', ['calendar' => $path, 'uid' => 'subscription-proof', 'confirm' => true]);
 			self::assertFalse($write->ok(), $write->describe());
 		}

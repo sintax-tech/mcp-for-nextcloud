@@ -32,6 +32,7 @@ final class CreateDraft implements WriteTool {
 			'body' => MailSchema::body('Text of the draft: plain text by default, or HTML when html is true.'),
 			'html' => ['type' => 'boolean', 'default' => false, 'description' => 'Create a sanitized HTML draft instead of plain text. Images are forbidden; no account signature is added.'],
 			'plan_state' => MailSchema::planState(),
+			'attachments' => MailSchema::attachmentPaths(),
 		], ['account_id'], null, [], false);
 	}
 

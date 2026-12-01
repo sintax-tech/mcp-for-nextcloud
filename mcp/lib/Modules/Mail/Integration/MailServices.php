@@ -276,6 +276,11 @@ class MailServices {
 		return MailSearchValues::flag($this->isEnabledFor($userId), $constant, $isSet);
 	}
 
+	/** @param string $userId Actor. @return object Native Mail attachment service, scoped by explicit owner on every call. */
+	public function attachmentService(string $userId): object {
+		return $this->resolve('OCA\\Mail\\Service\\Attachment\\AttachmentService', $userId);
+	}
+
 	/**
 	 * Resolves a Mail class by name only after the app is confirmed enabled and the class exists.
 	 *

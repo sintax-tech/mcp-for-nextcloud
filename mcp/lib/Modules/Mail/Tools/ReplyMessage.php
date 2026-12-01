@@ -32,6 +32,7 @@ final class ReplyMessage implements WriteTool {
 			'subject' => MailSchema::subject(),
 			'body' => MailSchema::body('Text of the reply, plain text. The original message is not quoted.'),
 			'plan_state' => MailSchema::planState(),
+			'attachments' => MailSchema::attachmentPaths(),
 		], ['message_id', 'body'], null, ['mail.reply']);
 	}
 

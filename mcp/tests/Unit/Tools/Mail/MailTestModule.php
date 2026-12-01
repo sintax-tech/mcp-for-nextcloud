@@ -27,13 +27,19 @@ final class MailTestModule {
 		$flags = new Editing\FlagMessageContext($services, $accounts, $timezones, $links, $states, $grants, $events);
 		$moves = new Moving\MoveMessageContext($services, $accounts, $timezones, $links, $states, $grants, $events);
 		$draftAccount = new Creation\MailDraftAccount($accounts, new Creation\MailDraftFolder($messages));
-		$draftPlan = new Creation\MailDraftPlan($states, $grants);
+		$stub = \Closure::bind(static fn (string $type): object => \PHPUnit\Framework\TestCase::createStub($type), null, \PHPUnit\Framework\TestCase::class);
+		$source = new class implements \OCA\Mcp\Platform\FileAccess\AttachmentFiles {
+			public function inspect(string $userId, array $paths): array { throw new \LogicException('Configure the Files fixture before attaching files'); }
+			public function contents(string $userId, array $snapshots, int $limit): array { throw new \LogicException('Configure the Files fixture before reading files'); }
+		};
+		$draftFiles = new \OCA\Mcp\Modules\Mail\Attaching\MailDraftFiles($grants, $source,
+			new Integration\MailLocalAttachmentCopies($services), new \OCA\Mcp\Modules\Mail\Writing\MailSaveBudget($stub(\OCP\IConfig::class)));
+		$draftPlan = new Creation\MailDraftPlan($states, $grants, $draftFiles);
 		$draftHtml = new Creation\MailDraftHtml(new Integration\MailDraftHtmlEngine());
 		$sendAccount = new Sending\MailSendAccount($accounts, $messages);
 		$sendPlan = new Sending\MailSendPlan($states, $grants, $apps);
 		$replySource = new Replying\MailReplySource($grants, $locator, $sendAccount, new Integration\MailBodyReader($services));
 		$replyPlan = new Replying\MailReplyPlan($states, $grants, $apps);
-		$stub = \Closure::bind(static fn (string $type): object => \PHPUnit\Framework\TestCase::createStub($type), null, \PHPUnit\Framework\TestCase::class);
 		$save = new \OCA\Mcp\Modules\Mail\Writing\MailSaveContext($grants, $services, $apps, $locator,
 			new Integration\MailSaveReader($services, new \OCA\Mcp\Modules\Mail\Writing\MailSavePreflight()),
 			new \OCA\Mcp\Modules\Mail\Writing\MailSaveBudget($stub(\OCP\IConfig::class)), new MailSaveDestinationFixture(), new MailReplacementFixture());
@@ -48,7 +54,7 @@ final class MailTestModule {
 			Tools\ReadAttachment::class => new Tools\ReadAttachment(new Reading\ReadAttachmentHandler($locator, new Integration\MailAttachmentReader($services), new Extraction\MailAttachmentText(new Extraction\MailAttachmentDocument($temp)))),
 			Tools\SetFlags::class => new Tools\SetFlags(new Editing\SetFlagsHandler($flags), new Editing\SetFlagsPreview($flags)),
 			Tools\MoveMessage::class => new Tools\MoveMessage(new Moving\MoveMessageHandler($moves), new Moving\MoveMessagePreview($moves)),
-			Tools\CreateDraft::class => new Tools\CreateDraft(new Creation\CreateDraftHandler($draftAccount, $draftPlan, new Integration\MailDraftStore($services), $links, $apps, $draftHtml), new Creation\CreateDraftPreview($draftAccount, $draftPlan, $apps, $draftHtml)),
+			Tools\CreateDraft::class => new Tools\CreateDraft(new Creation\CreateDraftHandler($draftAccount, $draftPlan, new Integration\MailDraftStore($services), $links, $apps, $draftHtml, new Integration\MailAttachedDraftStore($services, $draftFiles, new Integration\MailDraftAttachmentReceipt($services))), new Creation\CreateDraftPreview($draftAccount, $draftPlan, $apps, $draftHtml)),
 			Tools\SendMessage::class => new Tools\SendMessage(new Sending\SendMessageHandler($sendAccount, $sendPlan, new Integration\MailSendOutbox($services), $services), new Sending\SendMessagePreview($sendAccount, $sendPlan)),
 			Tools\ReplyMessage::class => new Tools\ReplyMessage(new Replying\ReplyMessageHandler($replySource, $replyPlan, new Integration\MailSendOutbox($services), $services), new Replying\ReplyMessagePreview($replySource, $replyPlan)),
 		];

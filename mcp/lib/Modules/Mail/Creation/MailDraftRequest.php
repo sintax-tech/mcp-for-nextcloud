@@ -40,6 +40,8 @@ final class MailDraftRequest {
 	 * @param string $body plain text or sanitized HTML
 	 * @param bool $html whether the native draft is HTML
 	 * @param array<string,mixed> $htmlDetails HTML preview and removal report
+	 * @param list<string> $attachmentPaths Requested Files paths
+	 * @param list<array<string,mixed>> $attachmentFiles Authorized metadata snapshots
 	 * @return void
 	 */
 	private function __construct(
@@ -48,6 +50,8 @@ final class MailDraftRequest {
 		public readonly string $body,
 		public readonly bool $html = false,
 		public readonly array $htmlDetails = [],
+		public readonly array $attachmentPaths = [],
+		public readonly array $attachmentFiles = [],
 	) {
 	}
 
@@ -85,7 +89,7 @@ final class MailDraftRequest {
 		if (mb_strlen($body) > self::MAX_BODY) {
 			throw new ArgumentValidationException('Invalid argument: body', 'body', MailDraftMessages::htmlTooLong());
 		}
-		return new self($recipients, $subject, $body, $arguments['html'] ?? false);
+		return new self($recipients, $subject, $body, $arguments['html'] ?? false, [], \OCA\Mcp\Modules\Mail\Attaching\MailFileArguments::paths($arguments));
 	}
 
 	/**
@@ -101,7 +105,12 @@ final class MailDraftRequest {
 		}
 		$result = $sanitizer->sanitize($this->body);
 		return new self($this->recipients, $this->subject, $result['body'], true,
-			\OCA\Mcp\Modules\Mail\Presentation\MailDraftHtmlView::fields($result));
+			\OCA\Mcp\Modules\Mail\Presentation\MailDraftHtmlView::fields($result), $this->attachmentPaths, $this->attachmentFiles);
+	}
+
+	/** @param list<array<string,mixed>> $files Authorized attachment snapshots. @return self Draft with the exact files covered by confirmation. */
+	public function withFiles(array $files): self {
+		return new self($this->recipients, $this->subject, $this->body, $this->html, $this->htmlDetails, $this->attachmentPaths, $files);
 	}
 
 	/**

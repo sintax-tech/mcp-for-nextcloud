@@ -43,6 +43,7 @@ final class MailReplyRequest {
 	 *     or a text with NUL
 	 */
 	public static function from(array $arguments): self {
+		\OCA\Mcp\Modules\Mail\Attaching\MailFileArguments::refuseDelivery($arguments);
 		foreach (['cc', 'bcc'] as $field) {
 			foreach ((array)($arguments[$field] ?? []) as $address) {
 				// A new message trims its addresses; a reply refuses a blank or control character at either end instead.

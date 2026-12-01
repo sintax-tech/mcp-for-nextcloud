@@ -49,6 +49,7 @@ final class CreateDraftHandler {
 	 * @param MailLinks $links direct links into the Mail app, for the Drafts folder
 	 * @param MailDraftHtml $html restricted draft sanitization pipeline
 	 * @param IAppManager $apps app manager, for the installed Mail version
+	 * @param \OCA\Mcp\Modules\Mail\Integration\MailAttachedDraftStore $attached Native attachment draft save and read-back
 	 * @return void
 	 */
 	public function __construct(
@@ -58,6 +59,7 @@ final class CreateDraftHandler {
 		private MailLinks $links,
 		private IAppManager $apps,
 		private MailDraftHtml $html,
+		private \OCA\Mcp\Modules\Mail\Integration\MailAttachedDraftStore $attached,
 	) {
 	}
 
@@ -81,19 +83,20 @@ final class CreateDraftHandler {
 		// Checked again: Mail may have been replaced by an older release since the plan.
 		MailDraftBcc::assertKept($draft, $this->apps);
 		[$account, $drafts] = $this->accounts->resolve($userId, (int)$arguments['account_id']);
-		$draft = $draft->sanitized($this->html);
+		$draft = $this->plans->withFiles($userId, $draft->sanitized($this->html));
 		if (!PlanState::matches($this->plans->state($userId, $account, $drafts, $draft), $arguments)) {
 			throw new PlanChanged($this->plans->plan($userId, $account, $drafts, $draft, true));
 		}
-		$uid = $this->store->create($userId, $account, $draft);
+		$receipt = $draft->attachmentFiles === []
+			? ['uid' => $this->store->create($userId, $account, $draft)]
+			: $this->attached->create($userId, $account, $drafts, $draft);
 		return ToolResult::json([
 			'created' => true,
 			'accountId' => (int)$account->getId(),
 			'draftsMailboxId' => (int)$drafts->getId(),
 			'draftsUrl' => $this->links->mailbox((int)$drafts->getId()),
-			'uid' => $uid,
 			'sent' => false,
-		]);
+		] + $receipt);
 	}
 
 

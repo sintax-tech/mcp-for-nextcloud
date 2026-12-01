@@ -66,7 +66,8 @@ final class MailSendToolsRegistryTest extends TestCase {
 		$this->assertFalse($tool['annotations']['readOnlyHint'] ?? false);
 		$this->assertArrayHasKey('confirm', (array)$tool['inputSchema']['properties']);
 		$this->assertArrayHasKey(PlanState::ARGUMENT, (array)$tool['inputSchema']['properties']);
-		foreach (['attachments', 'in_reply_to', 'alias_id', 'html', 'send_at'] as $extra) {
+		self::assertArrayHasKey('attachments', (array)$tool['inputSchema']['properties'], 'Direct attachment requests are explicitly refused');
+		foreach (['in_reply_to', 'alias_id', 'html', 'send_at'] as $extra) {
 			$this->assertArrayNotHasKey($extra, (array)$tool['inputSchema']['properties'], "no $extra: not asked for");
 		}
 

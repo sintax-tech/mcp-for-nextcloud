@@ -15,7 +15,9 @@ use UnexpectedValueException;
 
 /** Exact Card participant envelope: ownership is internal, while audit/public views use opaque projections. */
 final class CardRulePayload {
+	/** Exact actions allowed to create an undo receipt. */
 	public const UPDATES = [CardProtectionCommands::PERSONAL_UPDATE, CardProtectionCommands::ADMIN_UPDATE];
+	/** Exact restoration actions, without a new receipt. */
 	public const UNDOS = [CardProtectionCommands::PERSONAL_UNDO, CardProtectionCommands::ADMIN_UNDO];
 
 	/** Not instantiable: pure complete event construction/validation. */

@@ -9,8 +9,8 @@ declare(strict_types=1);
 namespace OCA\Mcp\Modules\Deck\Integration;
 
 use OCA\Deck\Db\CardMapper;
-use OCA\Mcp\Access\Excluding\Cards\CardProtectionSnapshot;
 use OCA\Deck\Db\StackMapper;
+use OCA\Mcp\Access\Excluding\Cards\CardProtectionSnapshot;
 
 /** Counts cards of one list or of every list of a board, with no ACL check and no session bind. */
 final class DeckCardCounts {
@@ -57,6 +57,7 @@ final class DeckCardCounts {
 
 		return $cards;
 	}
+
 	/** @param string $actor Exact caller, already authorized for the container.
 	 * @param int $stackId Native list. @param CardProtectionSnapshot $snapshot Operation facts.
 	 * @return void Refuse before exposing counts or deleting a container containing any protected card.
@@ -79,5 +80,4 @@ final class DeckCardCounts {
 			$this->requireUnprotectedStack($actor, (int)$stack->getId(), $snapshot);
 		}
 	}
-
 }

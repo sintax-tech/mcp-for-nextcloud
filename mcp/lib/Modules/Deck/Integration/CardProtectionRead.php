@@ -14,6 +14,7 @@ use Throwable;
 
 /** Explicit batch facts; legacy native callers must resolve the mandatory port, never an empty fallback. */
 final class CardProtectionRead {
+	/** Pure per-operation helpers; instances cannot retain policy facts. */
 	private function __construct() {}
 
 	/** @param DeckServiceContext $services Injected native context. @param CardProtectionSnapshot|null $snapshot Caller batch.

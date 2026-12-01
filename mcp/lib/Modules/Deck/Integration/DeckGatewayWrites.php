@@ -7,11 +7,10 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Deck\Integration;
 
-use OCA\Mcp\Access\Excluding\Cards\CardProtectionSnapshot;
-
 use OCA\Deck\Db\Board;
 use OCA\Deck\Db\Card;
 use OCA\Deck\Db\Stack;
+use OCA\Mcp\Access\Excluding\Cards\CardProtectionSnapshot;
 
 /** The unchanged Deck writes of the composed gateway. */
 interface DeckGatewayWrites {

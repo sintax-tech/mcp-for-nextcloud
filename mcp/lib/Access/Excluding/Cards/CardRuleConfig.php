@@ -13,6 +13,7 @@ use Throwable;
 
 /** Presence-aware official config participant; called inside the same policy transaction as revision and outbox. */
 final class CardRuleConfig {
+	/** Official app-wide key containing both card protection layers. */
 	public const CONFIG_KEY = 'excluded_card_objects';
 
 	/** @param IAppConfig $config Official app configuration sharing the policy engine connection.

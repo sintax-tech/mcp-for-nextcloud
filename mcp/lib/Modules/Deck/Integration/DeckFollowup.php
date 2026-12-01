@@ -8,8 +8,6 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Deck\Integration;
 
-use OCA\Mcp\Access\Excluding\Cards\CardProtectionSnapshot;
-
 use OCA\Deck\Db\Acl;
 use OCA\Deck\Db\Board;
 use OCA\Deck\Db\Card;
@@ -17,6 +15,7 @@ use OCA\Deck\Db\CardMapper;
 use OCA\Deck\Db\Stack;
 use OCA\Deck\Db\StackMapper;
 use OCA\Deck\Service\PermissionService;
+use OCA\Mcp\Access\Excluding\Cards\CardProtectionSnapshot;
 use OCA\Mcp\Platform\Time\UserTimezone;
 use OCA\Mcp\Modules\Deck\Integration\CardCriteria;
 use OCA\Mcp\Modules\Deck\Integration\DeckErrors;

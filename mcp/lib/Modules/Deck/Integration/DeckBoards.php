@@ -8,13 +8,12 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Deck\Integration;
 
-use OCA\Mcp\Access\Excluding\Cards\CardProtectionSnapshot;
-
 use OCA\Deck\Db\Acl;
 use OCA\Deck\Db\Board;
 use OCA\Deck\Db\BoardMapper;
 use OCA\Deck\Service\BoardService;
 use OCA\Deck\Service\PermissionService;
+use OCA\Mcp\Access\Excluding\Cards\CardProtectionSnapshot;
 use OCA\Mcp\Modules\Deck\Integration\DeckErrors;
 
 /** Lists and creates boards, counts the cards of a board the caller may manage, and reads the boards the caller owns. */

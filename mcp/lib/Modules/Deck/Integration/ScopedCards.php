@@ -7,11 +7,10 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Deck\Integration;
 
-use OCA\Mcp\Access\Excluding\Cards\CardProtectionSnapshot;
-
 use Closure;
 use OCA\Deck\Db\Card;
 use OCA\Deck\Db\Stack;
+use OCA\Mcp\Access\Excluding\Cards\CardProtectionSnapshot;
 use OCA\Mcp\Modules\Deck\Checking\BoardScope;
 
 /**

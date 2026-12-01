@@ -8,14 +8,13 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Deck\Integration;
 
-use OCA\Mcp\Access\Excluding\Cards\CardProtectionSnapshot;
-
 use OCA\Deck\Db\Acl;
 use OCA\Deck\Db\CardMapper;
 use OCA\Deck\Db\StackMapper;
 use OCA\Deck\NoPermissionException;
 use OCA\Deck\Service\BoardService;
 use OCA\Deck\Service\PermissionService;
+use OCA\Mcp\Access\Excluding\Cards\CardProtectionSnapshot;
 use OCA\Mcp\Modules\Deck\Integration\DeckErrors;
 
 /** Reads who owns a board, a list or a card after the caller's own permission check. */

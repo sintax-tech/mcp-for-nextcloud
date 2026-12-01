@@ -10,9 +10,13 @@ use Closure;
 
 /** Card mutations through the existing PolicyWriter engine; session/admin admission belongs to the calling facade. */
 interface CardProtectionCommands {
+	/** Personal mark addition/removal action in the shared policy engine. */
 	public const PERSONAL_UPDATE = 'card_exclusions.personal.update';
+	/** Receipt-bound personal mark restoration action. */
 	public const PERSONAL_UNDO = 'card_exclusions.personal.undo';
+	/** Administrative card rule addition/removal action. */
 	public const ADMIN_UPDATE = 'card_exclusions.administrative.update';
+	/** Receipt-bound administrative rule restoration action. */
 	public const ADMIN_UNDO = 'card_exclusions.administrative.undo';
 
 	/** @param string $expectedRevision Canonical required revision. @param string $actorId Enabled session owner.

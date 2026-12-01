@@ -7,9 +7,8 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Deck\Integration;
 
-use OCA\Mcp\Access\Excluding\Cards\CardProtectionSnapshot;
-
 use OCA\Deck\Db\Card;
+use OCA\Mcp\Access\Excluding\Cards\CardProtectionSnapshot;
 
 /** The fresh READ boundary needed to expand one node of the bounded native dependency graph. */
 interface DependencyNodeSource {

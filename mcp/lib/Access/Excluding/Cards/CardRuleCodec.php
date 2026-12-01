@@ -16,6 +16,7 @@ use TypeError;
 
 /** Bounded card-only configuration envelope; no native content, Calendar UID, scope row or sentinel user. */
 final class CardRuleCodec {
+	/** Maximum complete persisted envelope size, checked before writing. */
 	public const MAX_BYTES = 1048576;
 
 	/** @param string|null $raw Complete persisted value; null alone means the key is absent.

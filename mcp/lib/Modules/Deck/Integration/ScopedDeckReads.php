@@ -7,10 +7,9 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Deck\Integration;
 
-use OCA\Mcp\Access\Excluding\Cards\CardProtectionSnapshot;
-
 use Closure;
 use OCA\Deck\Db\Board;
+use OCA\Mcp\Access\Excluding\Cards\CardProtectionSnapshot;
 use OCA\Mcp\Modules\Deck\Failures\DeckRefusalException;
 use OCA\Mcp\Modules\Deck\Presentation\DeckRefusalMessages;
 use OCA\Deck\Db\Card;
@@ -175,8 +174,8 @@ abstract class ScopedDeckReads implements DeckGatewayReads, DependencyNodeSource
 
 	/** {@inheritDoc} */
 	public function cardBoardId(string $userId, int $cardId, ?CardProtectionSnapshot $protection = null): int {
-		$this->scope->requireCard($userId, $cardId, $protection ??= $this->scope->cards());
 		$protection ??= $this->scope->cards();
+		$this->scope->requireCard($userId, $cardId, $protection);
 		// The scope is read first: an unreadable scope never reaches the native lookup.
 		$restricted = $this->scope->needsFiltering($userId);
 		$boardId = $this->inner->cardBoardId($userId, $cardId, $protection);

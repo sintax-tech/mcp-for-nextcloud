@@ -7,8 +7,8 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Deck\Checking;
 
-use OCA\Mcp\Access\Excluding\CollectionExclusionSnapshot;
 use OCA\Mcp\Access\Excluding\Cards\CardProtectionSnapshot;
+use OCA\Mcp\Access\Excluding\CollectionExclusionSnapshot;
 use OCA\Mcp\Access\ResourceScope\DeckObjectScope;
 use OCA\Mcp\Access\ResourceScope\Identity\DecimalIdentity;
 use OCA\Mcp\Modules\Deck\Integration\ParentBoards;

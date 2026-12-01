@@ -8,8 +8,6 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Deck\Integration;
 
-use OCA\Mcp\Access\Excluding\Cards\CardProtectionSnapshot;
-
 use OCA\Deck\Db\Acl;
 use OCA\Deck\Db\Assignment;
 use OCA\Deck\Db\CardMapper;
@@ -17,6 +15,7 @@ use OCA\Deck\Db\StackMapper;
 use OCA\Deck\Notification\NotificationHelper;
 use OCA\Deck\Service\AssignmentService;
 use OCA\Deck\Service\PermissionService;
+use OCA\Mcp\Access\Excluding\Cards\CardProtectionSnapshot;
 use OCA\Mcp\L10n\Translator;
 use OCA\Mcp\Modules\Deck\Failures\DeckRetryWithheldException;
 use OCA\Mcp\Mcp\Tools\Validation\ArgumentValidationException;

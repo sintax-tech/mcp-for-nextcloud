@@ -9,6 +9,7 @@ namespace OCA\Mcp\Access\Excluding\Cards;
 
 /** Complete card rule snapshot: personal identities and administrative targets never share a layer. */
 final readonly class CardRuleDocument {
+	/** Combined capacity across personal and administrative rules. */
 	public const MAX_RULES = 2000;
 
 	/** @param list<CardExclusionRule> $personal Exact actor-bound personal rules.

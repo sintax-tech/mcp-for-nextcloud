@@ -7,8 +7,6 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Deck\Integration;
 
-use OCA\Mcp\Access\Excluding\Cards\CardProtectionSnapshot;
-
 use OCA\Deck\Db\Acl;
 use OCA\Deck\Db\Card;
 use OCA\Deck\Db\CardMapper;
@@ -16,6 +14,7 @@ use OCA\Deck\NoPermissionException;
 use OCA\Deck\Service\AttachmentService;
 use OCA\Deck\Service\PermissionService;
 use OCA\Deck\Sharing\DeckShareProvider;
+use OCA\Mcp\Access\Excluding\Cards\CardProtectionSnapshot;
 use OCP\Files\File;
 use OCP\Share\Exceptions\ShareNotFound;
 use OCP\Share\IShare;

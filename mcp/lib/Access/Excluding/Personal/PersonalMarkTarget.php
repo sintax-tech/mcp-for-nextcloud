@@ -18,9 +18,10 @@ use OCA\Mcp\Access\ResourceScope\Identity\DecimalIdentity;
  * What the session owner marks for their own MCP clients (UI-SC contract v2, agreed with EX-2a/b/c): a card, an event
  * series or one occurrence. A value without I/O: it refuses administrative identities, but it is not authorization;
  * the service compares the actor with the enabled session on every mark, unmark, undo and status. An event or an
- * occurrence may carry the exact native selection it was picked from (collection, object, UID, window, RID): mark()
- * requires it, to reread the item natively before the effect without a global search; status() and key() only use the
- * identity, so picker rows can be checked with or without it.
+ * occurrence carries the exact native selection it was picked from (collection, object, UID, window, RID): mark() and
+ * status() require it, to revalidate the item natively before the policy snapshot without a global search (coordinator
+ * decision of 01/12/2026). Only key() ignores it. The selection stays optional here so that a value can be built and
+ * compared, but a target without it is refused by both operations.
  */
 final readonly class PersonalMarkTarget {
 	public const CARD = 'card';
@@ -50,7 +51,7 @@ final readonly class PersonalMarkTarget {
 
 	/**
 	 * @param EventExclusionIdentity $identity EventExclusionIdentity::personal(actor, uid) only
-	 * @param PersonalEventSelection|null $selection the exact native selection, required by mark(); same UID
+	 * @param PersonalEventSelection|null $selection the exact native selection, required by mark() and status(); same UID
 	 * @throws InvalidArgumentException for an administrative identity or a selection of another UID
 	 */
 	public static function event(EventExclusionIdentity $identity, ?PersonalEventSelection $selection = null): self {
@@ -63,7 +64,7 @@ final readonly class PersonalMarkTarget {
 
 	/**
 	 * @param OccurrenceExclusionIdentity $identity occurrence of a personal event identity, with its original RID
-	 * @param PersonalOccurrenceSelection|null $selection the exact native selection, required by mark(); same UID and RID
+	 * @param PersonalOccurrenceSelection|null $selection the exact native selection, required by mark() and status(); same UID and RID
 	 * @throws InvalidArgumentException for an occurrence of an administrative identity or a selection of another item
 	 */
 	public static function occurrence(OccurrenceExclusionIdentity $identity, ?PersonalOccurrenceSelection $selection = null): self {
@@ -74,7 +75,7 @@ final readonly class PersonalMarkTarget {
 		return new self(self::OCCURRENCE, null, null, $identity, $selection);
 	}
 
-	/** @return string stable key of this target, used by PersonalMarks::status(); never shown to an administrator */
+	/** @return string stable key of this target, used by PersonalMarks::status() results; ignores the selection; never shown to an administrator */
 	public function key(): string {
 		return match ($this->kind) {
 			self::CARD => 'deck.card:' . $this->cardId,

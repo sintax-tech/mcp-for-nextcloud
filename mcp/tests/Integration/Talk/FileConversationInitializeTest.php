@@ -114,13 +114,13 @@ final class FileConversationInitializeTest extends IntegrationTestCase {
 		$this->assertCount(1, $rooms, 'one room is bound to the file');
 		[$room] = $rooms;
 		$this->assertSame(['type' => '3', 'name' => 'initialize.md', 'object_type' => 'file', 'object_id' => (string)$file->getId(), 'password' => ''],
-			array_intersect_key($room, array_flip(['type', 'name', 'object_type', 'object_id', 'password'])), 'a public room of the file, as Files creates it');
+			self::columns($room, ['type', 'name', 'object_type', 'object_id', 'password']), 'a public room of the file, as Files creates it');
 		$this->assertStringNotContainsString($room['token'], $created->raw, 'no token before Alice takes part');
 		$this->assertSame([], $this->attendeesOf((int)$room['id']), 'nobody is added to the room');
 		$messages = (new FileConversationState($this->official(), Fixtures::ALICE))->read(0, $room['token'])['messages'];
 		$this->assertCount(1, $messages);
 		$this->assertSame(['verb' => 'system', 'actor_type' => 'users', 'actor_id' => Fixtures::ALICE],
-			array_intersect_key($messages[0], array_flip(['verb', 'actor_type', 'actor_id'])));
+			self::columns($messages[0], ['verb', 'actor_type', 'actor_id']));
 		$this->assertSame('conversation_created', json_decode((string)$messages[0]['message'], true)['message'] ?? null);
 
 		$again = $client->write(self::TOOL, ['path' => $path]);
@@ -175,6 +175,15 @@ final class FileConversationInitializeTest extends IntegrationTestCase {
 		$this->assertFalse($reply->ok(), $reply->describe());
 		$this->assertSame('Unknown tool', $reply->body['error']['message'] ?? null, $reply->describe());
 		$this->assertSame([], $this->roomsOf($file));
+	}
+
+	/**
+	 * @param array<string, string|null> $row a database row
+	 * @param list<string> $columns the columns to keep
+	 * @return array<string, string|null> those columns, in the order asked, whatever the order of the table
+	 */
+	private static function columns(array $row, array $columns): array {
+		return array_combine($columns, array_map(static fn (string $column): ?string => $row[$column] ?? null, $columns));
 	}
 
 	/**

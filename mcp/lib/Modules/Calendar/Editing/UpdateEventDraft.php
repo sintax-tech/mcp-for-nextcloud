@@ -190,15 +190,6 @@ final class UpdateEventDraft implements \OCA\Mcp\Modules\Calendar\Approval\Calen
 	 * @throws CalendarArgumentException when all-day changes without both dates, or a value is invalid
 	 */
 	private function mergeTiming(VEvent $master, array $changes, ?\DateTimeZone $storedZone = null): EventTiming {
-		$current = $this->builder->timing($master);
-		$allDay = $changes['allDay'] ?? $current['allDay'];
-		if ($allDay !== $current['allDay'] && (!isset($changes['start']) || !isset($changes['end']))) {
-			throw new CalendarArgumentException(CalendarMessages::allDayNeedsDates());
-		}
-		$parse = fn (string $value, string $label) => $allDay ? $this->dates->day($value, $label) : $this->dates->parse($value, $label);
-		$start = isset($changes['start']) ? $parse($changes['start'], 'start') : $current['start'];
-		$end = isset($changes['end']) ? $parse($changes['end'], 'end') : $current['end'];
-		$zone = $allDay ? null : (isset($changes['timeZone']) ? $this->dates->timeZone($changes['timeZone']) : ($current['timeZone'] ?? $storedZone));
-		return new EventTiming($start, $end, $allDay, $zone);
+		return (new EventTimingChange($this->builder, $this->dates))->merge($master, $changes, $storedZone);
 	}
 }

@@ -28,7 +28,7 @@ final class EventMapper {
 	 * @param Calendar $calendar calendar holding the event
 	 * @param string $visibility Classification::FULL or Classification::BUSY
 	 * @param VEvent|null $source Visible stored master, supplied by listing before Sabre removes recurrence properties.
-	 * @return array{uid:string, summary:string, start:string, end:string, location:string, allDay:bool, timeZone?:string, calendar:string, recurrenceSource?:string} the item the calendar tools return for this occurrence
+	 * @return array<string, mixed> Published event fields, with recurrence identity only for a FULL-visible series and master.
 	 */
 	public function toItem(VEvent $event, DateTimeImmutable $start, DateTimeImmutable $end, Calendar $calendar, string $visibility, ?VEvent $source = null): array {
 		$allDay = $this->isAllDay($event);
@@ -46,10 +46,10 @@ final class EventMapper {
 			$item['timeZone'] = $timeZone;
 		}
 		$item['calendar'] = $calendar->path;
-		if (!$busy && $source !== null && isset($source->RRULE, $source->RDATE)) {
+		if ($visibility === Classification::FULL && $source !== null && isset($source->RRULE, $source->RDATE)) {
 			$item['recurrenceSource'] = 'RRULE+RDATE';
 		}
-		return $item;
+		return $item + ($visibility === Classification::FULL ? OccurrenceIdentity::fields($event, $source) : []);
 	}
 
 	/**

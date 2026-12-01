@@ -139,10 +139,10 @@ final class RecurrencePlan {
 	}
 
 	/**
-	 * @param VEvent $event master VEVENT
+	 * @param VEvent $event master VEVENT already admitted for FULL presentation
 	 * @return array{rule: string|null, dates: list<string>, exceptDates: list<string>, ends: bool} what the event repeats by
 	 */
-	private static function stored(VEvent $event): array {
+	public static function stored(VEvent $event): array {
 		$rule = isset($event->RRULE) ? (string)$event->RRULE : null;
 		$parts = $rule === null ? [] : $event->RRULE->getParts();
 		return ['rule' => $rule, 'dates' => self::dates($event, 'RDATE'), 'exceptDates' => self::dates($event, 'EXDATE'),

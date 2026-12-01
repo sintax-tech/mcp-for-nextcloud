@@ -33,7 +33,13 @@ final class OccurrenceLocator {
 		$matching = [];
 		foreach ($stored->vcalendar->select('VEVENT') as $event) {
 			$rid = $event->{'RECURRENCE-ID'};
-			if ((string)$event->UID === $uid && $rid instanceof DateProperty && $id->matches($rid)) { $matching[] = $event; }
+			if ((string)$event->UID !== $uid || $rid === null) { continue; }
+			// A wrongly typed exception can coexist with the real occurrence in Sabre. Adding another would preserve
+			// that ambiguity. A RANGE exception changes later instances too, so it is never an isolated override.
+			if (!$rid instanceof DateProperty || $rid->hasTime() !== $master->DTSTART->hasTime() || isset($rid['RANGE'])) {
+				throw CalendarException::conflict(RecurrenceMessages::unreadableRepetition());
+			}
+			if ($id->matches($rid)) { $matching[] = $event; }
 		}
 		if (count($matching) > 1) { throw CalendarException::conflict(RecurrenceMessages::unreadableRepetition()); }
 		if ($matching !== []) { return new LocatedOccurrence($id, $matching[0], true); }

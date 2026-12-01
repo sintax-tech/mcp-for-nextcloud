@@ -129,6 +129,20 @@ final class MyMarksRoutesTest extends TestCase {
 		$this->assertSame([200, ['revision' => '10', 'receiptId' => 'r1', 'changed' => true]], [$response->getStatus(), self::body($response)]);
 	}
 
+	/** Runs once EX-2b/EX-2c are integrated: an event or occurrence mark carries its exact native selection. */
+	public function testMarkingAnEventOrOccurrenceCarriesItsNativeSelection(): void {
+		$base = ['expectedRevision' => '9', 'calendarUri' => 'team', 'objectUri' => 'retro.ics', 'uid' => 'retro@cloud.example', 'from' => '2026-12-01', 'to' => '2027-02-28'];
+		foreach ([['kind' => 'event'], ['kind' => 'occurrence', 'rid' => 'date:20261215']] as $extra) {
+			$controller = $this->controller();
+			$this->params = $extra + $base;
+			$this->marks->expects($this->once())->method('mark')->with('alice', '9', $this->callback(static function (PersonalMarkTarget $t) use ($extra): bool {
+				$event = $t->selection instanceof \OCA\Mcp\Access\Excluding\Events\PersonalOccurrenceSelection ? $t->selection->event : $t->selection;
+				return $t->kind === $extra['kind'] && $event !== null && [$event->calendarUri, $event->objectUri, $event->uid] === ['team', 'retro.ics', 'retro@cloud.example'];
+			}))->willReturn(['revision' => '10', 'receiptId' => 'r1', 'changed' => true]);
+			$this->assertSame(200, $controller->create()->getStatus());
+		}
+	}
+
 	public function testStaleForeignAndUnavailableAnswersAreMapped(): void {
 		foreach ([[new PolicyConflict(), 409], [new InvalidArgumentException('x'), 404], [new PolicyUnavailable('x'), 503]] as [$failure, $status]) {
 			$controller = $this->controller();

@@ -9,6 +9,7 @@ namespace OCA\Mcp\Tests\Integration\Talk;
 use Closure;
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Tests\Integration\Support\{McpClient, OAuthWriteLifecycle};
+use OCA\Mcp\Tests\Integration\Support\OAuthRefusal;
 use OCP\Constants;
 use OCP\Files\IRootFolder;
 use OCP\Server;
@@ -30,7 +31,7 @@ final class InitializeOAuthHttpTest extends OAuthTalkTestCase {
 			$policy->setGrant($this->uid, 'files', 'read', true);
 			$policy->setGrant($this->uid, 'talk', 'file.initialize', true);
 			$before = $snapshot();
-			self::assertFalse($client->tool('talk_initialize_file_conversation', $args)->ok(), 'A file with nobody else allowed has no native room precondition');
+			OAuthRefusal::tool($client->tool('talk_initialize_file_conversation', $args), 'A file with nobody else allowed has no native room precondition');
 			self::assertSame($before, $snapshot());
 			$shares = Server::get(IManager::class);
 			$share = $shares->createShare($shares->newShare()->setNode($file)->setShareType(IShare::TYPE_USER)
@@ -42,14 +43,14 @@ final class InitializeOAuthHttpTest extends OAuthTalkTestCase {
 			self::assertSame($before, $snapshot());
 			$policy->setGrant($this->uid, 'files', 'read', false);
 			try {
-				self::assertFalse($client->tool('talk_initialize_file_conversation', $args + ['confirm' => true])->ok());
+				OAuthRefusal::tool($client->tool('talk_initialize_file_conversation', $args + ['confirm' => true]));
 				self::assertSame($before, $snapshot(), 'Withdrawing files.read after preview creates no room');
 			} finally { $policy->setGrant($this->uid, 'files', 'read', true); }
 			$plan = $client->tool('talk_initialize_file_conversation', $args);
 			self::assertTrue($plan->ok(), $plan->describe());
 			$shares->deleteShare($share);
 			$before = $snapshot();
-			self::assertFalse($client->tool('talk_initialize_file_conversation', $args + ['confirm' => true])->ok());
+			OAuthRefusal::tool($client->tool('talk_initialize_file_conversation', $args + ['confirm' => true]));
 			self::assertSame($before, $snapshot(), 'A lost native sharing precondition after preview creates no room');
 			// Explicit fixture setup restores shared access; the effect still needs another full preview/confirmation cycle.
 			$shares->createShare($shares->newShare()->setNode($file)->setShareType(IShare::TYPE_USER)
@@ -74,7 +75,7 @@ final class InitializeOAuthHttpTest extends OAuthTalkTestCase {
 			$policy->setGrant($this->uid, 'talk', 'file.initialize', true);
 			$before = $snapshot();
 			$duplicate = $client->tool('talk_initialize_file_conversation', $args);
-			self::assertFalse($duplicate->ok(), 'The preview refuses an already initialized file; this is not an effect retry');
+			OAuthRefusal::tool($duplicate, 'The preview refuses an already initialized file; this is not an effect retry');
 			self::assertFalse(str_contains($duplicate->raw, $room['token']), 'A duplicate preview must not expose a room token');
 			self::assertSame($before, $snapshot());
 		});

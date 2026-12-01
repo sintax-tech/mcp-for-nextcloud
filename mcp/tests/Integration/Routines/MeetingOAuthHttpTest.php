@@ -10,6 +10,7 @@ use Closure;
 use OCA\DAV\CalDAV\CalDavBackend;
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Tests\Integration\Support\{McpClient, NativeCalendarObjects, OAuthWriteLifecycle};
+use OCA\Mcp\Tests\Integration\Support\OAuthRefusal;
 use OCA\Mcp\Tests\Integration\Talk\{OAuthTalkFixture, OAuthTalkTestCase};
 use OCP\App\IAppManager;
 use OCP\IUserManager;
@@ -58,7 +59,7 @@ final class MeetingOAuthHttpTest extends OAuthTalkTestCase {
 					$policy->setGrant($this->uid, $module, $operation, false);
 					try {
 						$refused = $client->tool('routines_create_meeting', $args + ['confirm' => true]);
-						self::assertFalse($refused->ok());
+						OAuthRefusal::tool($refused);
 						self::assertSame('refused', $refused->json()['status']);
 						self::assertSame(['room', 'agenda', 'event'], $refused->json()['not_done']);
 						self::assertSame(['not_started', 'not_started', 'not_started'], array_column($refused->json()['steps'], 'status'));
@@ -66,7 +67,7 @@ final class MeetingOAuthHttpTest extends OAuthTalkTestCase {
 					} finally { $policy->setGrant($this->uid, $module, $operation, true); }
 				}
 				$before = $snapshot();
-				self::assertFalse($client->tool('routines_create_meeting', ['calendar' => $paths[1]] + $args)->ok());
+				OAuthRefusal::tool($client->tool('routines_create_meeting', ['calendar' => $paths[1]] + $args));
 				self::assertSame($before, $snapshot());
 				$beforeRooms = count(OAuthTalkFixture::ownedRooms([$this->uid, $other]));
 				$done = (new OAuthWriteLifecycle($this->uid, $client))->confirm('routines_create_meeting', $args, 'routines', 'meeting', $snapshot)->json();

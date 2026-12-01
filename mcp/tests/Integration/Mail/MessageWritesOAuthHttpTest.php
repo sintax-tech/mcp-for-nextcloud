@@ -10,6 +10,7 @@ use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Tests\Integration\OAuth\OAuthAccountTestCase;
 use OCA\Mcp\Tests\Integration\Support\OAuthConsentSession;
 use OCA\Mcp\Tests\Integration\Support\OAuthWriteLifecycle;
+use OCA\Mcp\Tests\Integration\Support\OAuthRefusal;
 use OCP\Files\IRootFolder;
 use OCP\Server;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -87,7 +88,7 @@ final class MessageWritesOAuthHttpTest extends OAuthAccountTestCase {
 				self::assertSame($before, $probe->state(), 'Saving an attachment never marks the source as read or answered');
 				$policy->setGrant($this->uid, 'mail', $grant, true);
 				$occupied = $client->tool($tool, $args + ['confirm' => true]);
-				self::assertFalse($occupied->ok());
+				OAuthRefusal::tool($occupied);
 				self::assertSame($expected, $root->get($path)->getContent(), 'The repeated call cannot overwrite an occupied file');
 			}
 			self::assertSame($smtp, count($this->sinkSessions()), 'None of these operations sends a message');

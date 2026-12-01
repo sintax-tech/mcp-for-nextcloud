@@ -10,6 +10,7 @@ use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Tests\Integration\OAuth\OAuthAccountTestCase;
 use OCA\Mcp\Tests\Integration\Support\OAuthConsentSession;
 use OCA\Mcp\Tests\Integration\Support\OAuthWriteLifecycle;
+use OCA\Mcp\Tests\Integration\Support\OAuthRefusal;
 use OCP\Server;
 use PHPUnit\Framework\Attributes\Group;
 
@@ -48,7 +49,7 @@ final class ReplyOAuthHttpTest extends OAuthAccountTestCase {
 			self::assertSame($unchanged, $snapshot());
 			$policy->setGrant($this->uid, 'mail', 'messages', false);
 			$refused = $client->tool('mail_reply_message', $args + ['confirm' => true, 'plan_state' => $plan->structured()['plan_state']]);
-			self::assertFalse($refused->ok(), 'Reply also requires current mail.messages');
+			OAuthRefusal::tool($refused, 'Reply also requires current mail.messages');
 			self::assertSame($unchanged, $snapshot());
 			$policy->setGrant($this->uid, 'mail', 'messages', true);
 			(new OAuthWriteLifecycle($this->uid, $client))->confirm('mail_reply_message', $args, 'mail', 'reply', $snapshot);

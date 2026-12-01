@@ -15,6 +15,7 @@ use OCA\Mcp\Tests\Integration\Mail\OAuthMailFixture;
 use OCA\Mcp\Tests\Integration\OAuth\OAuthAccountTestCase;
 use OCA\Mcp\Tests\Integration\Support\OAuthConsentSession;
 use OCA\Mcp\Tests\Integration\Support\OAuthWriteLifecycle;
+use OCA\Mcp\Tests\Integration\Support\OAuthRefusal;
 use OCP\Files\IRootFolder;
 use OCP\IConfig;
 use OCP\Server;
@@ -58,7 +59,7 @@ final class MailCardOAuthHttpTest extends OAuthAccountTestCase {
 			$plan = $client->tool('routines_create_mail_card', $args);
 			self::assertTrue($plan->ok(), $plan->describe());
 			$unshared = $client->tool('routines_create_mail_card', $args + ['confirm' => true, 'plan_state' => $plan->structured()['plan_state']]);
-			self::assertFalse($unshared->ok());
+			OAuthRefusal::tool($unshared);
 			self::assertSame($before, $snapshot());
 			$args['confirm_shared'] = true;
 			foreach ([['mail', 'save'], ['deck', 'create']] as [$module, $grant]) {
@@ -66,7 +67,7 @@ final class MailCardOAuthHttpTest extends OAuthAccountTestCase {
 				self::assertTrue($plan->ok(), $plan->describe());
 				$policy->setGrant($this->uid, $module, $grant, false);
 				$denied = $client->tool('routines_create_mail_card', $args + ['confirm' => true, 'plan_state' => $plan->structured()['plan_state']]);
-				self::assertFalse($denied->ok(), 'Revoked ' . $module . '.' . $grant . ' must prevent the routine effects');
+				OAuthRefusal::tool($denied, 'Revoked ' . $module . '.' . $grant . ' must prevent the routine effects');
 				self::assertSame($before, $snapshot());
 				$policy->setGrant($this->uid, $module, $grant, true);
 			}
@@ -102,7 +103,7 @@ final class MailCardOAuthHttpTest extends OAuthAccountTestCase {
 			}
 			self::assertSame($fileId, (int)$root->get(ltrim($path, '/'))->getId());
 			$again = $client->tool('routines_create_mail_card', $args + ['confirm' => true, 'plan_state' => $newPlan->structured()['plan_state']]);
-			self::assertFalse($again->ok());
+			OAuthRefusal::tool($again);
 			self::assertSame('refused', $again->json()['status']);
 			self::assertSame('file', $again->json()['refused_at']);
 			self::assertSame(MailSaveMessages::occupied(), $again->json()['steps'][0]['message']);

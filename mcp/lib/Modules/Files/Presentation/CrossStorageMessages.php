@@ -36,7 +36,7 @@ final class CrossStorageMessages {
 		return Translator::t('A batch containing a cross-storage move cannot be undone with files_undo_batch. Undo refuses the whole batch before any change. To move an item back, request a new move with files.move and files.move_across and review its consequences.');
 	}
 
-	/** @return string measured failure, with no automatic cleanup or retry */
+	/** @return string measured failure, with no automatic removal or retry */
 	public static function failed(): string {
 		return Translator::t('The cross-storage move failed. Source and destination presence are reported where readable; destination completeness is unknown. Nothing was cleaned up, retried or rolled back.');
 	}

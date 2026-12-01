@@ -11,7 +11,7 @@ use InvalidArgumentException;
 use OCA\Mcp\Db\IdentityKey;
 
 /** A series-wide deny identity, independent of calendar/path, organizer inference or recurrence instances. */
-final readonly class EventExclusionIdentity {
+final readonly class EventExclusionIdentity implements EventRuleIdentity {
 	public const PERSONAL = 'personal.uid';
 	public const ADMIN_GLOBAL = 'admin.uid';
 	public const ADMIN_OWNER = 'admin.owner_uid';
@@ -55,4 +55,10 @@ final readonly class EventExclusionIdentity {
 	public function key(): string {
 		return hash('sha256', "event-exclusion\0" . $this->kind . "\0" . ($this->subjectId ?? '') . "\0" . $this->uid);
 	}
+
+	/** @return string Series-wide granularity; occurrences wrap this identity rather than changing it. */
+	public function family(): string { return 'series'; }
+
+	/** @return self Exact layer and UID, without stripping data from an occurrence wrapper. */
+	public function baseIdentity(): self { return $this; }
 }

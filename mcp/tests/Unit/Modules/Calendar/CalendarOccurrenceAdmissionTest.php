@@ -12,6 +12,7 @@ use DateTimeZone;
 use InvalidArgumentException;
 use OCA\Mcp\Access\Excluding\Events\EventExclusionIdentity;
 use OCA\Mcp\Access\Excluding\Events\OccurrenceRecurrenceId;
+use OCA\Mcp\Access\Excluding\Events\OccurrenceExclusionIdentity;
 use OCA\Mcp\Access\Excluding\Events\PersonalEventQuery;
 use OCA\Mcp\Access\Excluding\Events\PersonalEventSelection;
 use OCA\Mcp\Access\Excluding\Events\PersonalEventSnapshot;
@@ -26,6 +27,26 @@ use Sabre\VObject\Reader;
 
 /** Shared native read plus real Sabre expansion; no storage, session impersonation or client owner/organizer claims. */
 final class CalendarOccurrenceAdmissionTest extends TestCase {
+	/** @return void context keeps the native owner even when scheduling scope is global */
+	public function testPreparationKeepsOwnerActorAndOriginalRidFromOneFreshSnapshot(): void {
+		$snapshot = $this->snapshot("ORGANIZER:mailto:organizer@example.invalid\r\n");
+		$before = $snapshot->calendar->serialize();
+		$base = $this->base();
+		$source = $this->createMock(PersonalEventSource::class);
+		$source->expects(self::once())->method('read')->with('sharee', $base)->willReturn($snapshot);
+		$preparation = new CalendarOccurrenceAdmission($source, new EventExpander(), new OccurrenceRecurrenceIdReader());
+		$rid = OccurrenceRecurrenceId::instant(new DateTimeImmutable('2027-03-16T13:00:00Z'));
+		$context = $preparation->prepare('sharee', new PersonalOccurrenceSelection($base, $rid));
+		self::assertSame('occurrence', $preparation->family());
+		self::assertSame('sharee', $context->actorId);
+		self::assertSame('native-owner', $context->ownerId);
+		self::assertSame('exact-uid', $context->uid);
+		self::assertTrue($context->scheduled);
+		self::assertSame($rid->key(), $context->rid->key());
+		self::assertSame((new OccurrenceExclusionIdentity(EventExclusionIdentity::personal('sharee', 'exact-uid'), $rid))->key(), $context->key());
+		self::assertSame($before, $snapshot->calendar->serialize());
+	}
+
 	/** @return PersonalEventSelection exact object/query pointers supplied to the fresh native reader */
 	private function base(): PersonalEventSelection {
 		return new PersonalEventSelection('shared-calendar', 'event.ics', 'exact-uid', new PersonalEventQuery(

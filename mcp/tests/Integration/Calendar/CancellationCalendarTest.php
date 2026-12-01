@@ -59,7 +59,9 @@ final class CancellationCalendarTest extends IntegrationTestCase {
 		self::assertSame(trim($after['etag'], '"'), trim($item['etag'], '"'));
 		self::assertSame('master-import', (string)RecurringCalendarScene::master($after['calendar'])->{'X-KEEP'});
 		self::assertSame(array_values($before['calendar']->select('VEVENT'))[1]->serialize(), array_values($after['calendar']->select('VEVENT'))[1]->serialize());
-		self::assertSame(['2026-03-16', '2026-03-24', '2026-04-06'], $scene->expanded('cancel-one', '20260301T000000Z', '20260408T000000Z'));
+		$expected = $allDay ? ['2026-03-16', '2026-03-24', '2026-04-06']
+			: ['2026-03-16T08:00:00+00:00', '2026-03-24T08:00:00+00:00', '2026-04-06T07:00:00+00:00'];
+		self::assertSame($expected, $scene->expanded('cancel-one', '20260301T000000Z', '20260408T000000Z'));
 		RecurringCalendarScene::assertRefused($scene->client->write('calendar_cancel_occurrence', $args), 'etag', true);
 		$again = $scene->client->write('calendar_cancel_occurrence', array_diff_key($args, ['etag' => true]));
 		self::assertTrue($again->ok(), $again->describe());

@@ -32,7 +32,10 @@ final class ActivityCalendarReferences {
 		if (!$view->calendarAllowed) return null;
 		if ($view->calendars === null) {
 			$view->calendars = [];
-			foreach ($this->calendars->visible($view->actor, 'VEVENT') as $calendar) $view->calendars[$calendar->id][] = $calendar;
+			foreach ($this->calendars->visible($view->actor, 'VEVENT') as $calendar) {
+				// DAV Activity identities refer only to regular collections, never subscription-cache ids.
+				if (!$calendar->subscription) $view->calendars[$calendar->id][] = $calendar;
+			}
 		}
 		$candidates = $view->calendars[$id] ?? [];
 		if ($candidates === []) return null;

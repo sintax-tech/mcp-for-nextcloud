@@ -149,4 +149,21 @@ final class ActivityProjectionTest extends TestCase {
 		foreach([['app'=>'deck','object_type'=>'deck_card','object_id'=>10],['app'=>'deck','object_type'=>'deck_board','object_id'=>10],array_replace($r::calendar(),['subject'=>'object_move_event']),array_replace($r::calendar(),['subject'=>'object_update_todo'])] as $row)self::assertNull($r->projection->project($r->projection->begin('alice',null),$row));
 		self::assertSame(0,$r->calendarLists);self::assertSame(0,$r->rootReads);
 	}
+	/** Activity calendar IDs always mean regular collections, even when a feed shares the number and sorts first. */
+	public function testSubscriptionWithSameIdCannotReplaceRegularActivityReference(): void {
+		$r = new ActivityProjectionRig($this);
+		$regular = '/remote.php/dav/calendars/alice/z-regular/';
+		$feed = '/remote.php/dav/calendars/alice/a-feed/';
+		$r->calendars = [new Calendar(20, 'z-regular', 'Regular', 'alice', 'principals/users/alice', true, $regular),
+			new Calendar(20, 'a-feed', 'Feed', 'alice', 'principals/users/alice', false, $feed, true)];
+		$r->pathEvents[$regular] = new ReferenceRead(['title' => 'Regular', 'path' => $regular, 'uri' => 'regular.ics']);
+		$r->pathEvents[$feed] = new ReferenceRead(['title' => 'External bait', 'path' => $feed, 'uri' => 'feed.ics']);
+		$out = $r->projection->project($r->projection->begin('alice', null), $r::calendar());
+		self::assertSame('Regular', $out['references'][0]['name']);
+		self::assertSame([['alice', $regular, 'event-uid']], $r->eventReads);
+		$r->calendars = [$r->calendars[1]];
+		self::assertNull($r->projection->project($r->projection->begin('alice', null), $r::calendar()));
+		self::assertCount(1, $r->eventReads, 'A subscription alone never triggers an Activity event lookup');
+	}
+
 }

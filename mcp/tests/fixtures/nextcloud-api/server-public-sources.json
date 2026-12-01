@@ -41,6 +41,10 @@
       "lib/public/Calendar/IAvailabilityResult.php": {
         "url": "https://raw.githubusercontent.com/nextcloud/server/v34.0.0/lib/public/Calendar/IAvailabilityResult.php",
         "sha256": "856839c0c76ad78539c3d6f4b67f17a99f1dcfa2f6eac18e8e27e123ffce7eba"
+      },
+      "lib/public/Calendar/ICalendar.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v34.0.0/lib/public/Calendar/ICalendar.php",
+        "sha256": "9d575b0600f4ea66418d71307b357f7dcab53feca3e348b560d289ba4a348c4b"
       }
     }
   },
@@ -86,6 +90,10 @@
       "lib/public/Calendar/IAvailabilityResult.php": {
         "url": "https://raw.githubusercontent.com/nextcloud/server/v35.0.0/lib/public/Calendar/IAvailabilityResult.php",
         "sha256": "856839c0c76ad78539c3d6f4b67f17a99f1dcfa2f6eac18e8e27e123ffce7eba"
+      },
+      "lib/public/Calendar/ICalendar.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v35.0.0/lib/public/Calendar/ICalendar.php",
+        "sha256": "bc37713e53e2aac0ba38afd5c2d0374ddc10e18ba2eb546e1a6a324a82e6a859"
       }
     }
   }

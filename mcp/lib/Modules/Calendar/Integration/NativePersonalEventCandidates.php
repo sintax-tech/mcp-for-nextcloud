@@ -13,8 +13,10 @@ use OCA\Mcp\Access\Excluding\Events\{PersonalEventQuery, PersonalEventSelection,
 use OCA\Mcp\Access\Excluding\Personal\PersonalEventCandidates;
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use OCA\Mcp\Modules\Calendar\Locating\CalendarAccess;
-use OCP\Calendar\{ICalendar, IManager};
-use OCP\{Constants, IUserSession};
+use OCP\Calendar\ICalendar;
+use OCP\Calendar\IManager;
+use OCP\Constants;
+use OCP\IUserSession;
 use Throwable;
 
 /** Native session-owned series picker: bounded search in one collection, followed by exact fresh GETs, without MCP filtering. */

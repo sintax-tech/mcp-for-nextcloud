@@ -10,10 +10,10 @@ namespace OCA\Mcp\Tests\Unit\Modules\Calendar;
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Modules\Calendar\Approval\SharedGuard;
 use OCA\Mcp\Modules\Calendar\Composing\{AttendeeResolver, DateInput, EventBuilder, NominalSet, SplitIdentities};
-use OCA\Mcp\Modules\Calendar\Editing\{SeriesSplitChange, SeriesSplitDraft, SeriesSplitPolicy};
+use OCA\Mcp\Modules\Calendar\Editing\{SeriesSplitChange, SeriesSplitDraft, SeriesSplitPolicy, SplitIndexCoverage};
 use OCA\Mcp\Modules\Calendar\Locating\{CalendarStore, Classification, EventRepository, ScopedCalendarAccess, SplitExclusionGate};
 use OCA\Mcp\Modules\Calendar\Scheduling\InvitationForecast;
-use OCA\Mcp\Modules\Calendar\Writing\{CalendarDav, RecurrenceCapacity, SeriesSplitReadback, SeriesSplitReadmission, SeriesSplitWrite};
+use OCA\Mcp\Modules\Calendar\Writing\{CalendarDav, IndexedRange, RecurrenceCapacity, SeriesSplitReadback, SeriesSplitReadmission, SeriesSplitWrite};
 use OCA\Mcp\Platform\Dav\Session;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\{IUser, IUserSession};
@@ -30,9 +30,11 @@ final class SeriesSplitDoubles {
 		$gate = $test->getMockBuilder(SplitExclusionGate::class)->getMock();
 		$forecast = $test->getMockBuilder(InvitationForecast::class)->getMock();
 		$forecast->method('messages')->willReturn([]);
+		$range = $test->getMockBuilder(IndexedRange::class)->getMock();
+		$range->method('range')->willReturn(['first' => PHP_INT_MIN, 'last' => PHP_INT_MAX]);
 		return new SeriesSplitDraft($access, $shared, $events, new SeriesSplitPolicy($grants, $people), $gate, SeriesPartitionTest::partition(),
 			new SeriesSplitChange(RecurrenceDoubles::seriesEdit($grants), new EventBuilder(), new DateInput(), $people), new SplitIdentities(new NominalSet()),
-			$capacity, $forecast, $time, self::writer($test, $access, $shared, $dav, $store, $events, $people, $grants, $capacity, $gate));
+			$capacity, new SplitIndexCoverage($range), $forecast, $time, self::writer($test, $access, $shared, $dav, $store, $events, $people, $grants, $capacity, $gate));
 	}
 
 	/** @param TestCase $test Owner of an Alice session double. @param ScopedCalendarAccess $access Fixture scope and ACL. @param SharedGuard $shared Shared confirmation. @param CalendarDav $dav Recorded pipeline. @param CalendarStore $store Stored readbacks. @param EventRepository $events Classification and ETag. @param AttendeeResolver $people Fixture accounts. @param GrantPolicy $grants Mutable fixture policy. @param RecurrenceCapacity $capacity Native reader double. @param SplitExclusionGate $gate The same snapshot reader as the preparation. @return SeriesSplitWrite The actual writer, readback and revalidation; nothing has run yet. */
@@ -40,7 +42,9 @@ final class SeriesSplitDoubles {
 		EventRepository $events, AttendeeResolver $people, GrantPolicy $grants, RecurrenceCapacity $capacity, SplitExclusionGate $gate): SeriesSplitWrite {
 		$user = $test->getMockBuilder(IUser::class)->getMock(); $user->method('getUID')->willReturn('alice');
 		$session = $test->getMockBuilder(IUserSession::class)->getMock(); $session->method('getUser')->willReturn($user);
-		$admission = new SeriesSplitReadmission(new Session($session), $access, $shared, $events, new SeriesSplitPolicy($grants, $people), $gate, $capacity);
+		$range = $test->getMockBuilder(IndexedRange::class)->getMock();
+		$range->method('range')->willReturn(['first' => PHP_INT_MIN, 'last' => PHP_INT_MAX]);
+		$admission = new SeriesSplitReadmission(new Session($session), $access, $shared, $events, new SeriesSplitPolicy($grants, $people), $gate, $capacity, new SplitIndexCoverage($range));
 		return new SeriesSplitWrite($dav, new SeriesSplitReadback($store, $events, new Classification(), $admission), $admission);
 	}
 }

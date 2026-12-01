@@ -13,10 +13,10 @@ use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use OCA\Mcp\L10n\Translator;
 use OCA\Mcp\Modules\Calendar\Approval\{SeriesSplitContext, SharedGuard};
 use OCA\Mcp\Modules\Calendar\Composing\AttendeeResolver;
-use OCA\Mcp\Modules\Calendar\Editing\SeriesSplitPolicy;
+use OCA\Mcp\Modules\Calendar\Editing\{SeriesSplitPolicy, SplitIndexCoverage};
 use OCA\Mcp\Modules\Calendar\Failures\CalendarException;
 use OCA\Mcp\Modules\Calendar\Locating\{CalendarStore, Classification, EventRepository, OccurrenceId, SplitExclusionGate, StoredEvent};
-use OCA\Mcp\Modules\Calendar\Writing\{CalendarDav, RecurrenceCapacity, SeriesSplitReadback, SeriesSplitReadmission, SeriesSplitWrite};
+use OCA\Mcp\Modules\Calendar\Writing\{CalendarDav, IndexedRange, RecurrenceCapacity, SeriesSplitReadback, SeriesSplitReadmission, SeriesSplitWrite};
 use OCA\Mcp\Platform\Dav\{Calendar, DavResult, Session};
 use OCA\Mcp\Tests\Unit\Tools\Calendar\{CalendarTestCase, ScopeStub};
 use OCP\IUserSession;
@@ -43,6 +43,9 @@ abstract class SeriesSplitWriteCase extends CalendarTestCase {
 	/** Fail-closed policy and exclusion states. */
 	protected bool $unreadable = false;
 	protected bool $protected = false;
+	/** Mutable native index range, kept separate from write-capacity admission. */
+	protected bool $narrowIndex = false;
+	protected int $indexReads = 0;
 	/** @var list<array{actor:string, owner:string, uid:string, before:?bool, at:?bool}> Proofs used by the actual readmission. */
 	protected array $proofs = [];
 	/** @var list<array{string, ?string, array, bool}> Native capacity requests, never writes. */
@@ -103,9 +106,13 @@ abstract class SeriesSplitWriteCase extends CalendarTestCase {
 		$capacity->method('assertWritable')->willReturnCallback(function (string $actor, string $after, ?string $before, array $principals, bool $notify): void {
 			$this->capacityCalls[] = [$after, $before, $principals, $notify];
 		});
+		$range = $this->createMock(IndexedRange::class);
+		$range->method('range')->willReturnCallback(function (string $data): array {
+			$this->indexReads++; return $this->narrowIndex ? ['first' => 0, 'last' => 0] : ['first' => PHP_INT_MIN, 'last' => PHP_INT_MAX];
+		});
 		$events = new EventRepository($reads, new Classification());
 		$this->readmission = new SeriesSplitReadmission(new Session($session), ScopeStub::access($this->store, $this->scope), new SharedGuard($this->users()),
-			$events, new SeriesSplitPolicy($grants, new AttendeeResolver($this->users())), $gate, $capacity);
+			$events, new SeriesSplitPolicy($grants, new AttendeeResolver($this->users())), $gate, $capacity, new SplitIndexCoverage($range));
 		$this->readback = new SeriesSplitReadback($reads, $events, new Classification(), $this->readmission);
 		$dav = $this->createMock(CalendarDav::class);
 		$dav->method('put')->willReturnCallback(function (string $actor, string $calendar, string $uri, string $ics, bool $notify): DavResult {
@@ -140,13 +147,13 @@ abstract class SeriesSplitWriteCase extends CalendarTestCase {
 			'recipient' => 'mailto:bob@example.invalid', 'instances' => ['series'], 'significantChange' => true]];
 		$this->context = new SeriesSplitContext($cut, $parts->new, 'new-split', 'new-split.ics',
 			['exceptions' => $parts->exceptions, 'additionalDates' => $parts->additionalDates, 'exceptDates' => $parts->exceptDates],
-			$message('new-split'), $message('split'), [$this->source->ownerPrincipal, self::ALICE], false);
+			$message('new-split'), $message('split'), [$this->source->ownerPrincipal, self::ALICE], false, clone $parts->new);
 	}
 
 	/** @param bool $notify Whether both writes request native scheduling. @return array<string, mixed> Actual public-style result; no forecast is dispatched by the test. */
 	protected function runSplit(bool $notify = false): array {
 		$c = $this->context;
-		$context = new SeriesSplitContext($c->cut, $c->series, $c->uid, $c->uri, $c->migrated, $c->newSeriesMessages, $c->oldSeriesMessages, $c->principals, $notify);
+		$context = new SeriesSplitContext($c->cut, $c->series, $c->uid, $c->uri, $c->migrated, $c->newSeriesMessages, $c->oldSeriesMessages, $c->principals, $notify, $c->migratedSeries);
 		return $this->writer->write($this->source, $this->original, $this->truncated, $context,
 			['calendar' => $this->source->path, 'uid' => 'split', 'splitFrom' => SeriesSplitCalendars::CUT, 'confirm_shared' => true, 'send_invitations' => $notify], 'alice');
 	}

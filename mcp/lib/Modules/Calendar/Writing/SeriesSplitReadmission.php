@@ -8,7 +8,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Modules\Calendar\Writing;
 
 use OCA\Mcp\Modules\Calendar\Approval\{SeriesSplitContext, SharedGuard};
-use OCA\Mcp\Modules\Calendar\Editing\SeriesSplitPolicy;
+use OCA\Mcp\Modules\Calendar\Editing\{SeriesSplitPolicy, SplitIndexCoverage};
 use OCA\Mcp\Modules\Calendar\Failures\CalendarException;
 use OCA\Mcp\Modules\Calendar\Locating\{EventRepository, ScopedCalendarAccess, SplitExclusionGate, StoredEvent};
 use OCA\Mcp\Platform\Dav\{Calendar, PrincipalPin, Session};
@@ -16,9 +16,9 @@ use Sabre\VObject\Component\VCalendar;
 
 /** Rechecks current authority on the original object without rebuilding a partition, UID or invitation forecast. */
 final class SeriesSplitReadmission {
-	/** @param Session $session Native authenticated actor. @param ScopedCalendarAccess $access Current native ACL and scope. @param SharedGuard $shared Existing shared-calendar acknowledgment. @param EventRepository $events Classification and original ETag. @param SeriesSplitPolicy $policy Cumulative grants, organizer and original-identity proof. @param SplitExclusionGate $exclusions Fail-closed protection of the original UID. @param RecurrenceCapacity $capacity Read-only native admission of the already prepared old document. */
+	/** @param Session $session Native authenticated actor. @param ScopedCalendarAccess $access Current native ACL and scope. @param SharedGuard $shared Existing shared-calendar acknowledgment. @param EventRepository $events Classification and original ETag. @param SeriesSplitPolicy $policy Cumulative grants, organizer and original-identity proof. @param SplitExclusionGate $exclusions Fail-closed protection of the original UID. @param RecurrenceCapacity $capacity Read-only native admission of the already prepared old document. @param SplitIndexCoverage $coverage Running native index range of the prepared old document. */
 	public function __construct(private Session $session, private ScopedCalendarAccess $access, private SharedGuard $shared,
-		private EventRepository $events, private SeriesSplitPolicy $policy, private SplitExclusionGate $exclusions, private RecurrenceCapacity $capacity) {}
+		private EventRepository $events, private SeriesSplitPolicy $policy, private SplitExclusionGate $exclusions, private RecurrenceCapacity $capacity, private SplitIndexCoverage $coverage) {}
 
 	/** @param string $actor Explicit confirmed actor. @return void Session absence or mismatch never becomes a write. @throws CalendarException On an unauthenticated or changed session, without either account's identity. */
 	public function assertActor(string $actor): void {
@@ -34,7 +34,7 @@ final class SeriesSplitReadmission {
 		$this->sameCollection($source, $current);
 		if ($original !== null && $split !== null) {
 			$uid = (string)$original->master()?->UID;
-			$this->exclusions->assertSplitAllowed($actor, $current->ownerId, $uid, $this->policy->wouldMigrate($split->cut));
+			$this->exclusions->assertSplitAllowed($actor, $current->ownerId, $uid, $this->policy->wouldMigrate($split->cut->value()));
 			// A stale ETag, organizer change or native capacity refusal is not a loss of visibility.
 			// Recheck classification without the old ETag and without repeating role or write admission.
 			$this->events->forChange($current, $uid, $actor, null);
@@ -46,15 +46,18 @@ final class SeriesSplitReadmission {
 	public function check(Calendar $source, StoredEvent $before, VCalendar $truncated, SeriesSplitContext $split, array $arguments, string $actor): void {
 		$this->assertActor($actor);
 		$this->policy->requireGrants($actor);
+		$selector = $this->policy->selector($arguments);
+		$proof = $this->policy->wouldMigrate($selector);
 		$current = $this->access->resolveWritable($actor, $source->path);
 		$this->sameCollection($source, $current);
 		if ($this->shared->confirm($current, $actor, $arguments) !== null) { throw CalendarException::forbidden(); }
 		$uid = (string)$before->master()?->UID;
+		$this->exclusions->assertSplitAllowed($actor, $current->ownerId, $uid, $proof);
 		$stored = $this->events->forChange($current, $uid, $actor, $before->etag);
 		$this->policy->requireRole($stored, $actor);
-		$this->exclusions->assertSplitAllowed($actor, $current->ownerId, $uid, $this->policy->wouldMigrate($split->cut));
 		$this->capacity->assertWritable($actor, $truncated->serialize(), $before->vcalendar->serialize(),
 			array_values(array_unique([$current->ownerPrincipal, 'principals/users/' . $actor])), $split->notify);
+		$this->coverage->assertCovered($truncated);
 	}
 
 	/** @param Calendar $before Prepared native identity. @param Calendar $current Current scoped identity. @return void Never redirect a prepared split to a replacement, subscription or new owner. @throws CalendarException The same refusal as a hidden resource. */

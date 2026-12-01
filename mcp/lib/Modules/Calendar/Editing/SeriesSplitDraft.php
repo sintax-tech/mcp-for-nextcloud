@@ -13,7 +13,7 @@ use OCA\Mcp\Modules\Calendar\Failures\{CalendarArgumentException, CalendarExcept
 use OCA\Mcp\Modules\Calendar\Locating\{EventRepository, OccurrenceId, ScopedCalendarAccess, SplitExclusionGate, StoredEvent};
 use OCA\Mcp\Modules\Calendar\Presentation\SeriesSplitMessages;
 use OCA\Mcp\Modules\Calendar\Scheduling\InvitationForecast;
-use OCA\Mcp\Modules\Calendar\Writing\{RecurrenceCapacity, SplitIndexCoverage, SeriesSplitWrite};
+use OCA\Mcp\Modules\Calendar\Writing\{RecurrenceCapacity, SeriesSplitWrite};
 use OCP\AppFramework\Utility\ITimeFactory;
 
 /**

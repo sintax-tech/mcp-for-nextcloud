@@ -56,4 +56,14 @@ final class DeckObjectBoardsTest extends TestCase {
 		$this->expectException(PolicyUnavailable::class);
 		$this->port(new PolicyUnavailable('Resource scope unavailable'))->allows('alice', 'board', '7');
 	}
+	/** @return void A standalone notification admission reads scope and exclusion policy exactly once. */
+	public function testNotificationReadsExclusionsOnce(): void {
+		$policy = $this->createMock(\OCA\Mcp\Access\Grants\GrantPolicy::class); $policy->method('scopeItems')->willReturn(null);
+		$config = $this->createMock(\OCP\IAppConfig::class);
+		$config->expects(self::once())->method('clearCache')->with(false);
+		$config->expects(self::once())->method('getValueString')->willReturn('{"v":1,"rules":[{"ruleId":"deny","kind":"deck.board","resourceId":"8","createdAt":1}]}');
+		$port = new DeckObjectBoards(new BoardScope($policy, new \OCA\Mcp\Access\Excluding\CollectionExclusionStore($config)), $this->createMock(ParentBoards::class));
+		self::assertTrue($port->allows('alice', 'board', '7'));
+	}
+
 }

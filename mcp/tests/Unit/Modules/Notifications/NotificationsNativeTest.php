@@ -49,8 +49,10 @@ final class NotificationsNativeTest extends TestCase {
 			'message'=>'secret-message','message_parameters'=>'["secret-path"]','link'=>'https://secret.invalid/token', 'icon'=>'https://secret.invalid/icon',
 			'actions'=>'[{"label":"secret-action","link":"https://secret.invalid/action-token","type":"DELETE","primary":true}]'];
 	}
-	/** @param list<array<string,mixed>> $rows native query result @return NotificationsGateway real native path with all effects refused */
-	private function gateway(array $rows): NotificationsGateway {
+	/** @param list<array<string,mixed>> $rows native query result @param array<string,object> $services Extra explicit scope services.
+	 * @return NotificationsGateway Real native path with all effects refused.
+	 */
+	private function gateway(array $rows, array $services = []): NotificationsGateway {
 		$manager=$this->createMock(IManager::class);
 		foreach ((new ReflectionClass(IManager::class))->getMethods() as $method) {
 			if ($method->getName() !== 'createNotification') $manager->expects(self::never())->method($method->getName());
@@ -72,9 +74,29 @@ final class NotificationsNativeTest extends TestCase {
 		$db->expects(self::once())->method('getQueryBuilder')->willReturn($query);
 		$handler=new \OCA\Notifications\Handler($db,$manager);
 		$container=$this->createMock(ContainerInterface::class);
-		$container->expects(self::once())->method('get')->with(NotificationsSurface::HANDLER)->willReturn($handler);
+		if ($services === []) { $container->expects(self::once())->method('get')->with(NotificationsSurface::HANDLER)->willReturn($handler); }
+		else { $container->method('get')->willReturnCallback(static fn (string $id): object => ([NotificationsSurface::HANDLER => $handler] + $services)[$id]); }
 		return new NotificationsGateway($container,$manager,new NotificationsSurface());
 	}
+	/** @param string $major Native source pin. @return void An entire mixed inbox page shares one fresh collection snapshot. */
+	#[DataProvider('pins')]
+	public function testInboxPageReadsExclusionsOnce(string $major): void {
+		$this->load($major);
+		$config = $this->createMock(\OCP\IAppConfig::class);
+		$config->expects(self::once())->method('clearCache')->with(false);
+		$config->expects(self::once())->method('getValueString')->willReturn('{"v":1,"rules":[]}');
+		$store = new \OCA\Mcp\Access\Excluding\CollectionExclusionStore($config);
+		$policy = $this->createMock(\OCA\Mcp\Access\Grants\GrantPolicy::class); $policy->method('scopeItems')->willReturn(null);
+		$deck = new \OCA\Mcp\Modules\Deck\Checking\DeckObjectBoards(new \OCA\Mcp\Modules\Deck\Checking\BoardScope($policy, $store), $this->createMock(\OCA\Mcp\Modules\Deck\Integration\ParentBoards::class));
+		$calendar = new \OCA\Mcp\Modules\Calendar\Integration\CalendarNotificationCollections($store, $this->createMock(\OCA\Mcp\Access\Excluding\CalendarCollections::class));
+		$rows = array_map(static function (int $id): array {
+			return array_replace(self::row($id), ['app' => $id % 2 === 0 ? 'deck' : 'dav', 'object_type' => $id % 2 === 0 ? 'board' : 'dav', 'object_id' => '7']);
+		}, range(200, 1));
+		$gateway = $this->gateway($rows, [\OCA\Mcp\Access\Excluding\CollectionExclusions::class => $store,
+			\OCA\Mcp\Access\ResourceScope\DeckObjectScope::class => $deck, \OCA\Mcp\Access\Excluding\CalendarObjectScope::class => $calendar]);
+		self::assertCount(200, $gateway->latest('alice', 200)['items']);
+	}
+
 	/** @param string $major source pin @return void real SQL owner predicate, whitelist, no formatter/notifier/write/push/dismiss */
 	#[DataProvider('pins')]
 	public function testRealHandlerReturnsOnlyOpaqueOwnedMetadataWithoutEffects(string $major): void {

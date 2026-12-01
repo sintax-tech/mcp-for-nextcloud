@@ -66,6 +66,23 @@ final class ScopedDeckGatewayTest extends TestCase {
 		}
 	}
 
+	/** @return void Followup admission and every returned reference share one policy read, even with rules. */
+	public function testFollowupPageReadsExclusionsOnce(): void {
+		foreach ([null, 7] as $boardId) {
+			foreach ([false, true] as $hasRule) {
+				$config = $this->createMock(\OCP\IAppConfig::class);
+				$config->expects(self::once())->method('clearCache')->with(false);
+				$config->expects(self::once())->method('getValueString')->willReturn($hasRule
+					? '{"v":1,"rules":[{"ruleId":"deny","kind":"deck.board","resourceId":"8","createdAt":1}]}' : '{"v":1,"rules":[]}');
+				$gateway = $this->gateway(null, new \OCA\Mcp\Access\Excluding\CollectionExclusionStore($config));
+				$items = array_map(static fn (int $id): array => ['card' => new Card(['id' => $id]), 'boardId' => 7], range(1, 50));
+				$this->inner->method('listBoards')->willReturn([new Board(['id' => 7])]);
+				$this->inner->expects(self::once())->method('followupCards')->willReturn(['items' => $items, 'truncated' => false]);
+				self::assertSame($items, $gateway->followupCards('alice', 'open', $boardId, null, null, 50)['items']);
+			}
+		}
+	}
+
 	/** Records every inner call; cardBoardId answers card 70 → board 7 and card 80 → board 8. */
 	private function recordInner(): void {
 		foreach ((new \ReflectionClass(DeckGatewayInterface::class))->getMethods() as $method) {

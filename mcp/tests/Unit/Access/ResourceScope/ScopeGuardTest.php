@@ -213,8 +213,8 @@ final class ScopeGuardTest extends TestCase {
 			}
 		}
 		// A module without a scope is not affected, and a missing grant still blocks first.
-		$deck = $context->resolveEffective('deck', 'read');
-		self::assertSame([true, 'allowed', null], [$deck->allowed, $deck->reasonCode, $deck->blockingGate]);
+		$contacts = $context->resolveEffective('contacts', 'read');
+		self::assertSame([true, 'allowed', null], [$contacts->allowed, $contacts->reasonCode, $contacts->blockingGate]);
 		self::assertSame('grant', $context->resolveEffective('files', 'edit')->blockingGate);
 		$context->close();
 	}

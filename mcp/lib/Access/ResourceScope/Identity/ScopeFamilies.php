@@ -20,6 +20,8 @@ final class ScopeFamilies {
 		'files' => DecimalIdentity::class,
 		'calendar' => DecimalIdentity::class,
 		'tasks' => DecimalIdentity::class,
+		// SC-DK: Deck boards, by their native integer id (Board::getId() in Deck v1.18.5 and v1.19.0).
+		'deck' => DecimalIdentity::class,
 	];
 
 	/** Not instantiable: a fixed registry. */

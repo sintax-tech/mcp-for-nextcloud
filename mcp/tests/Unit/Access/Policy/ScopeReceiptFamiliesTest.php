@@ -17,7 +17,7 @@ use PHPUnit\Framework\TestCase;
  */
 final class ScopeReceiptFamiliesTest extends TestCase {
 	public function testTheCanonicalValueOfEachLegacyFamilyIsUnchanged(): void {
-		foreach (['files', 'calendar', 'tasks'] as $module) {
+		foreach (['files', 'calendar', 'tasks', 'deck'] as $module) {
 			$this->assertSame('["2","10","9223372036854775807"]', PolicyEventPayload::scopeValue(['10', '9223372036854775807', '2'], $module), $module);
 			$this->assertSame('[]', PolicyEventPayload::scopeValue([], $module), $module);
 			$this->assertNull(PolicyEventPayload::scopeValue(null, $module), $module);
@@ -45,7 +45,7 @@ final class ScopeReceiptFamiliesTest extends TestCase {
 			'calendar subscription key' => ['calendar', '["subscription:5"]'],
 			'talk token in files' => ['files', '["abc123de"]'],
 			'composite in tasks' => ['tasks', '["1:2"]'],
-			'unregistered family' => ['deck', '["5"]'],
+			'unregistered family' => ['contacts', '["5"]'],
 			'unregistered empty family' => ['notes', '[]'],
 		];
 	}

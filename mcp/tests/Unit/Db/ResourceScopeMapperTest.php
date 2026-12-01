@@ -156,7 +156,7 @@ final class ResourceScopeMapperTest extends TestCase {
 			}
 		}
 		$this->expectException(\InvalidArgumentException::class);
-		$this->scopes->forModule('alice', 'deck');
+		$this->scopes->forModule('alice', 'contacts');
 	}
 
 	public function testWritesOutsideTheWriterTransactionAreRefused(): void {
@@ -250,7 +250,7 @@ final class ResourceScopeMapperTest extends TestCase {
 	}
 
 	public function testAnInvalidStoredModeOrRevisionFailsTheRead(): void {
-		foreach ([['module' => 'deck', 'policy_rev' => '1'], ['module' => 'files', 'policy_rev' => '-3']] as $row) {
+		foreach ([['module' => 'contacts', 'policy_rev' => '1'], ['module' => 'files', 'policy_rev' => '-3']] as $row) {
 			$this->database->dbal->executeStatement('DELETE FROM ' . ResourceScopeMapper::MODES_TABLE);
 			$this->database->dbal->insert(ResourceScopeMapper::MODES_TABLE, $row + ['user_key' => IdentityKey::user('alice'), 'user_id' => 'alice']);
 			try {

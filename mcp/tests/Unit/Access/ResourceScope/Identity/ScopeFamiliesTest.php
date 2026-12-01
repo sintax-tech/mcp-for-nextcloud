@@ -18,8 +18,8 @@ use PHPUnit\Framework\TestCase;
  * contracts B.2 byte for byte, and no other family is admitted before its own ticket wires every consumer.
  */
 final class ScopeFamiliesTest extends TestCase {
-	public function testOnlyTheFamiliesSavedSinceOnePointOneAreRegisteredInTheirOrder(): void {
-		$this->assertSame(['files', 'calendar', 'tasks'], ScopeFamilies::modules());
+	public function testOnlyTheDecimalFamiliesAreRegisteredInTheirOrder(): void {
+		$this->assertSame(['files', 'calendar', 'tasks', 'deck'], ScopeFamilies::modules());
 		$this->assertSame(ResourceScopeMapper::MODULES, ScopeFamilies::modules());
 		foreach (ScopeFamilies::modules() as $module) {
 			$this->assertInstanceOf(DecimalIdentity::class, ScopeFamilies::for($module));
@@ -29,7 +29,7 @@ final class ScopeFamiliesTest extends TestCase {
 	/** @return array<string, array{string}> */
 	public static function unknownModules(): array {
 		return [
-			'deck' => ['deck'], 'talk' => ['talk'], 'mail' => ['mail'], 'notes' => ['notes'], 'tables' => ['tables'],
+			'contacts' => ['contacts'], 'talk' => ['talk'], 'mail' => ['mail'], 'notes' => ['notes'], 'tables' => ['tables'],
 			'empty' => [''], 'case' => ['Files'], 'padded' => ['files '], 'subscription' => ['subscription'],
 		];
 	}

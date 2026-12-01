@@ -32,7 +32,7 @@ final class ScopeResourceSourcesTest extends TestCase {
 	public function testAnUnknownFamilyIsNeverResolved(): void {
 		$sources = new ScopeResourceSources(['files' => $this->createMock(ScopeResourceSource::class)]);
 		$this->expectException(InvalidArgumentException::class);
-		$sources->for('deck');
+		$sources->for('contacts');
 	}
 
 	public function testASourceForAnUnknownFamilyIsRefusedAtConstruction(): void {

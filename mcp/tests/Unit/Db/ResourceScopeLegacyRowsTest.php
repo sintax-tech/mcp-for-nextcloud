@@ -62,6 +62,17 @@ final class ResourceScopeLegacyRowsTest extends TestCase {
 		$this->assertSame(['alice' => ['calendar' => 1, 'files' => 3, 'tasks' => 0], 'bob' => ['files' => 1]], $this->scopes->counts(['alice', 'bob']));
 	}
 
+	/** SC-DK: a Deck board scope uses the very same rows and digest, with the board id as resource id. */
+	public function testADeckBoardScopeIsStoredInTheSameShape(): void {
+		$this->legacy('alice', 'deck', '21', ['120', '9']);
+		$this->assertSame(['policyRev' => '21', 'items' => ['9', '120']], $this->scopes->forModule('alice', 'deck'));
+		$this->db->beginTransaction();
+		$this->scopes->replace('alice', 'deck', ['9', '120'], '22');
+		$this->db->commit();
+		$this->assertSame(hash('sha256', "deck\0" . '9'), IdentityKey::resource('deck', '9'));
+		$this->assertSame(['policyRev' => '22', 'items' => ['9', '120']], $this->scopes->forModule('alice', 'deck'));
+	}
+
 	public function testANewSaveOverALegacyScopeWritesTheSameRowShape(): void {
 		$this->legacy('alice', 'files', '3', ['45', '9']);
 		$legacy = $this->rows(ResourceScopeMapper::ITEMS_TABLE);
@@ -90,7 +101,7 @@ final class ResourceScopeLegacyRowsTest extends TestCase {
 	/** @return array<string, array{string, string}> shapes of other families, stored with a matching digest */
 	public static function foreignShapes(): array {
 		$cases = [];
-		foreach (['files', 'calendar', 'tasks'] as $module) {
+		foreach (['files', 'calendar', 'tasks', 'deck'] as $module) {
 			foreach (['calendar subscription key' => 'subscription:5', 'talk token' => 'abc123de', 'composite' => '1:2', 'leading zero' => '05', 'zero' => '0'] as $name => $id) {
 				$cases["$module $name"] = [$module, $id];
 			}

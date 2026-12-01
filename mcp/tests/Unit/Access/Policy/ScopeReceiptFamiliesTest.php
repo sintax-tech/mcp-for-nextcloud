@@ -54,7 +54,7 @@ final class ScopeReceiptFamiliesTest extends TestCase {
 			'talk token in files' => ['files', '["abc123de"]'],
 			'composite in tasks' => ['tasks', '["1:2"]'],
 			'unregistered family' => ['contacts', '["5"]'],
-			'unregistered empty family' => ['notes', '[]'],
+			'unregistered empty family' => ['unknown-family', '[]'],
 		];
 	}
 

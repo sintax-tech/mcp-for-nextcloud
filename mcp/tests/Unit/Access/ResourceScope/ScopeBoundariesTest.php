@@ -53,6 +53,7 @@ final class ScopeBoundariesTest extends TestCase {
 			'deck' => ['mode' => 'unrestricted', 'count' => null],
 			'mail' => ['mode' => 'unrestricted', 'count' => null],
 			'tables' => ['mode' => 'unrestricted', 'count' => null],
+			'notes' => ['mode' => 'unrestricted', 'count' => null],
 		], $rows[0]['scope']);
 		$this->assertSame(['unrestricted'], array_values(array_unique(array_column($rows[1]['scope'], 'mode'))));
 		$this->assertStringNotContainsString($this->fx->projects, (string)json_encode($rows));
@@ -112,7 +113,9 @@ final class ScopeBoundariesTest extends TestCase {
 
 	public function testScopeKeysAreNoGrantCellsAndGrantCommandsCannotWriteThem(): void {
 		$this->assertSame('files', PolicyEventPayload::scopeModule('scope_files'));
-		$this->assertNull(PolicyEventPayload::scopeModule('scope_notes'));
+		$this->assertSame('notes', PolicyEventPayload::scopeModule('scope_notes'));
+		$this->assertNull(PolicyEventPayload::scopeModule('scope_unknown_family'));
+		$this->assertFalse(PolicyEventPayload::validUserKey('scope_notes'));
 		$this->assertFalse(PolicyEventPayload::validUserKey('scope_files'));
 		$this->expectException(\InvalidArgumentException::class);
 		$this->fx->writer()->applyCells($this->fx->revision(), 'root', PolicyEventPayload::ACTION_COMMANDS, [['uid' => 'alice', 'key' => 'scope_files', 'value' => null]]);

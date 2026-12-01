@@ -228,7 +228,8 @@ final class ScopeGuardTest extends TestCase {
 		$guard = ScopeGuard::read($mapper, 'alice');
 
 		self::assertSame(ScopeResolution::UNAVAILABLE, $guard->resolution('tasks')->mode);
-		self::assertSame(ScopeResolution::UNRESTRICTED, $guard->resolution('notes')->mode, 'Notes has no scope (D4)');
+		self::assertSame(ScopeResolution::UNAVAILABLE, $guard->resolution('notes')->mode, 'Notes has an independent scope (D4)');
+		self::assertSame(ScopeResolution::UNRESTRICTED, $guard->resolution('contacts')->mode, 'Modules without scope remain unaffected');
 		$this->expectException(PolicyUnavailable::class);
 		$guard->allows('files', [$this->fx->projects]);
 	}

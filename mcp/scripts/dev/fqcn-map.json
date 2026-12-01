@@ -80,7 +80,7 @@
 		{"path":"lib/Modules/Mail/Locating/MailResourceScope.php","fqcn":"OCA\\Mcp\\Modules\\Mail\\Locating\\MailResourceScope","target":"stays","owner":"Modules\\Mail","ticket":null},
 		{"path":"lib/Access/ResourceScope/NotesObjectScope.php","fqcn":"OCA\\Mcp\\Access\\ResourceScope\\NotesObjectScope","target":"stays","owner":"Access","ticket":null},
 		{"path":"lib/Modules/Notes/Integration/NotesNotificationObjects.php","fqcn":"OCA\\Mcp\\Modules\\Notes\\Integration\\NotesNotificationObjects","target":"stays","owner":"Modules\\Notes","ticket":null},
-		{"path":"lib/Modules/Notifications/Checking/NotesNotificationScope.php","fqcn":"OCA\\Mcp\\Modules\\Notifications\\Checking\\NotesNotificationScope","target":"stays","owner":"Modules\\Notifications","ticket":null},
+		{"path":"lib/Modules/Notifications/NotesNotificationScope.php","fqcn":"OCA\\Mcp\\Modules\\Notifications\\NotesNotificationScope","target":"stays","owner":"Modules\\Notifications","ticket":null},
 		{"path":"lib/Access/ResourceScope/Groups/GroupScopeActivation.php","fqcn":"OCA\\Mcp\\Access\\ResourceScope\\Groups\\GroupScopeActivation","target":"stays","owner":"Access","ticket":null},
 		{"path":"lib/Access/ResourceScope/Groups/GroupScopeWriterContract.php","fqcn":"OCA\\Mcp\\Access\\ResourceScope\\Groups\\GroupScopeWriterContract","target":"stays","owner":"Access","ticket":null},
 		{"path":"lib/Access/ResourceScope/Groups/GroupScopeSource.php","fqcn":"OCA\\Mcp\\Access\\ResourceScope\\Groups\\GroupScopeSource","target":"stays","owner":"Access","ticket":null},

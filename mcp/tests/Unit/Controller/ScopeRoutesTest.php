@@ -167,7 +167,7 @@ final class ScopeRoutesTest extends TestCase {
 	}
 
 	public function testAnUnknownUserOrModuleIs400AndIsNotNamedInTheAudit(): void {
-		foreach ([['nobody', 'files'], ['alice', 'notes']] as [$uid, $module]) {
+		foreach ([['nobody', 'files'], ['alice', 'unknown-family']] as [$uid, $module]) {
 			foreach (['show', 'candidates'] as $route) {
 				$this->assertSame(400, $this->controller()->{$route}($uid, $module)->getStatus());
 			}

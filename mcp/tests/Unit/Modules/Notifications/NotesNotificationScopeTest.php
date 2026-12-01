@@ -9,7 +9,7 @@ namespace OCA\Mcp\Tests\Unit\Modules\Notifications;
 
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use OCA\Mcp\Access\ResourceScope\NotesObjectScope;
-use OCA\Mcp\Modules\Notifications\Checking\NotesNotificationScope;
+use OCA\Mcp\Modules\Notifications\NotesNotificationScope;
 use OCP\Notification\INotification;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -50,7 +50,7 @@ final class NotesNotificationScopeTest extends TestCase {
 
 	/** @return void Both native boundaries must keep the common hook before returning or mutating the row. */
 	public function testInboxAndDismissBothCallTheHook(): void {
-		$root = dirname((new \ReflectionClass(NotesNotificationScope::class))->getFileName(), 2) . '/Integration/';
+		$root = dirname((new \ReflectionClass(NotesNotificationScope::class))->getFileName()) . '/Integration/';
 		foreach (['NotificationsGateway.php', 'NotificationsDismissal.php'] as $file) {
 			self::assertStringContainsString('NotesNotificationScope::visible($this->container, $actor, $notification)', file_get_contents($root . $file));
 		}

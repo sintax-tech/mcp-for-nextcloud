@@ -51,7 +51,7 @@ final class CatalogContractTest extends ArchitectureCase {
 		self::assertSame([], ToolContracts::registration(null, [PortlessWork::class], $here));
 		self::assertNotSame([], ToolContracts::registration(null, [PortlessWork::class, PortWork::class], $here));
 		self::assertSame([], ToolContracts::registration(\OCA\Mcp\Modules\Notes\NotesRegistration::class, [PortWork::class], $here, $this->bindings(\OCA\Mcp\Modules\Notes\NotesRegistration::class)));
-		self::assertSame(1, $this->bindings(\OCA\Mcp\Modules\Notes\NotesRegistration::class));
+		self::assertSame(4, $this->bindings(\OCA\Mcp\Modules\Notes\NotesRegistration::class));
 		self::assertSame(0, $this->bindings(EmptyRegistrationFixture::class));
 		self::assertNotSame([], ToolContracts::registration(EmptyRegistrationFixture::class, [PortlessWork::class], $here, $this->bindings(EmptyRegistrationFixture::class)));
 		self::assertNotSame([], ToolContracts::registration(\stdClass::class, [], $here));

@@ -96,7 +96,7 @@ final class NativeResourceEnumeratorTest extends TestCase {
 			fn () => $enumerator->candidates('alice', 'calendar', '', 1, $this->fx->projects),
 			fn () => $enumerator->candidates('alice', 'files', '', 0),
 			fn () => $enumerator->candidates('alice', 'files', str_repeat('a', 101), 1),
-			fn () => $enumerator->candidates('alice', 'notes', '', 1),
+			fn () => $enumerator->candidates('alice', 'unknown-family', '', 1),
 		] as $index => $call) {
 			try {
 				$call();

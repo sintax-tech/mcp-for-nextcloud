@@ -34,7 +34,7 @@ final class ScopeFamiliesTest extends TestCase {
 	/** @return array<string, array{string}> */
 	public static function unknownModules(): array {
 		return [
-			'contacts' => ['contacts'], 'talk' => ['talk'], 'notes' => ['notes'], 'unknown' => ['not-a-module'],
+			'contacts' => ['contacts'], 'talk' => ['talk'], 'unknown-family' => ['unknown-family'], 'unknown' => ['not-a-module'],
 			'empty' => [''], 'case' => ['Files'], 'padded' => ['files '], 'subscription' => ['subscription'],
 		];
 	}

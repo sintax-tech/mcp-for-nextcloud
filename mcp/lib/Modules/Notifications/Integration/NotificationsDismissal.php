@@ -14,7 +14,7 @@ use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use OCA\Mcp\Modules\Notifications\Reading\TablesNotificationScope;
 use OCA\Mcp\L10n\Translator;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
-use OCA\Mcp\Modules\Notifications\Checking\NotesNotificationScope;
+use OCA\Mcp\Modules\Notifications\NotesNotificationScope;
 use OCP\IUser;
 use OCP\IUserSession;
 use OCP\Notification\INotification;

@@ -84,13 +84,14 @@ final class ListEventsHandler implements CalendarEventListing {
 					continue;
 				}
 				$vcalendar = CalendarEventPolicy::visibleSeries($vcalendar, $policy, $userId, $calendar->ownerId);
+			$timezone = CalendarEventPolicy::timezone($calendar, $vcalendar, $policy, $userId);
 				$masters = [];
 				foreach ($vcalendar->select('VEVENT') as $event) {
 					if (!isset($event->{'RECURRENCE-ID'}) && $this->classification->visibilityOf($event, $vcalendar, $calendar, $userId) === Classification::FULL) {
 						$masters[(string)$event->UID] = $event;
 					}
 				}
-				foreach ($this->expander->occurrences($vcalendar, $from, $to, $calendar->timezone, CalendarEventPolicy::include($policy, $userId, $calendar->ownerId, $calendar->timezone)) as $occurrence) {
+				foreach ($this->expander->occurrences($vcalendar, $from, $to, $timezone, CalendarEventPolicy::include($policy, $userId, $calendar->ownerId, $timezone)) as $occurrence) {
 					// The CLASS belongs to the component the occurrence comes from: a private override of a public series
 					// is hidden alone, and an override with no CLASS takes the one of its master.
 					$visibility = $this->classification->visibilityOf($occurrence['event'], $vcalendar, $calendar, $userId);

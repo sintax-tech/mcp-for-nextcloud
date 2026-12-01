@@ -54,7 +54,7 @@ class DavCalendarStore implements CalendarStore {
 	 * and shared calendars; shared rows carry the "_shared_by_<owner>" URI and the read-only flag.
 	 *
 	 * @param string $principalUri e.g. "principals/users/alice"
-	 * @return list<array{id:int, uri:string, displayName:string, ownerPrincipal:string, readOnly:bool, components:list<string>, deleted:bool, timezone?:\DateTimeZone}> the calendars of the principal, owned and shared, as backend rows
+	 * @return list<array{id:int, uri:string, displayName:string, ownerPrincipal:string, readOnly:bool, components:list<string>, deleted:bool, timezone?:\DateTimeZone,timezoneResolver?:\Closure}> the calendars of the principal, owned and shared, as backend rows
 	 */
 	public function calendarsForPrincipal(string $principalUri): array {
 		$out = [];
@@ -70,7 +70,8 @@ class DavCalendarStore implements CalendarStore {
 				'deleted' => ($row[self::DELETED_AT] ?? null) !== null,
 			];
 			if (isset($row['{urn:ietf:params:xml:ns:caldav}calendar-timezone'])) {
-				$item['timezone'] = CalendarNativeTimezone::fromProperty($row['{urn:ietf:params:xml:ns:caldav}calendar-timezone']);
+				$property = $row['{urn:ietf:params:xml:ns:caldav}calendar-timezone'];
+				$item['timezoneResolver'] = static fn (bool $required): \DateTimeZone => CalendarNativeTimezone::resolve($property, $required);
 			}
 			$out[] = $item;
 		}

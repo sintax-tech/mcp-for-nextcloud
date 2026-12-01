@@ -69,7 +69,7 @@ class EventRepository {
 		$original = clone $selected->event;
 		$selected->id->applyTo($original);
 		(new OccurrenceExclusionGuard(new OccurrenceRecurrenceIdReader()))->assertAllowed(
-			$policy, $userId, $calendar->ownerId, $original, $calendar->timezone);
+			$policy, $userId, $calendar->ownerId, $original, CalendarEventPolicy::timezone($calendar, $stored->vcalendar, $policy, $userId));
 		return [$stored, $selected];
 	}
 

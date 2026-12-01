@@ -8,6 +8,8 @@ declare(strict_types=1);
 namespace OCA\Mcp\Modules\Calendar\Locating;
 
 use Closure;
+use OCA\Mcp\Platform\Dav\Calendar;
+use Sabre\VObject\Property\ICalendar\DateTime as DateProperty;
 use DateTimeZone;
 use OCA\Mcp\Access\Excluding\Events\EventRuleSnapshot;
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
@@ -34,6 +36,23 @@ final class CalendarEventPolicy {
 		} catch (Throwable) { throw new PolicyUnavailable('Calendar item policy unavailable'); }
 	}
 
+	/** @param Calendar $calendar Resolved native collection with deferred metadata. @param VCalendar $object Current native content.
+	 * @param EventRuleSnapshot $policy Complete operation snapshot. @param string $actorId Authenticated actor.
+	 * @return DateTimeZone Native floating zone, otherwise the historical UTC without consulting calendar-timezone.
+	 */
+	public static function timezone(Calendar $calendar, VCalendar $object, EventRuleSnapshot $policy, string $actorId): DateTimeZone {
+		$floating = $required = false;
+		foreach ($object->select('VEVENT') as $event) {
+			foreach (['DTSTART', 'RECURRENCE-ID'] as $name) {
+				$date = $event->{$name};
+				if (!$date instanceof DateProperty || !$date->hasTime() || !$date->isFloating()) continue;
+				$floating = true;
+				$required = $required || $policy->applicableOccurrenceIds($actorId, $calendar->ownerId, (string)$event->UID) !== [];
+			}
+		}
+		return $floating ? $calendar->resolveTimezone($required) : new DateTimeZone('UTC');
+	}
+
 	/** @param EventRuleSnapshot $policy Complete shared snapshot. @param string $actorId Operation actor.
 	 * @param string $ownerId Fresh native owner. @param DateTimeZone $timezone Native floating timezone, never a client claim.
 	 * @return Closure(VEvent):bool Generic native-iterator admission, called before accumulation/counting; false never grants ACL.
@@ -44,6 +63,7 @@ final class CalendarEventPolicy {
 				if (!isset($event->UID)) { throw new PolicyUnavailable(); }
 				$uid = (string)$event->UID;
 				if ($policy->excludesSeries($actorId, $ownerId, $uid)) { return false; }
+				if ($policy->applicableOccurrenceIds($actorId, $ownerId, $uid) === []) return true;
 				$rid = (new OccurrenceRecurrenceIdReader())->fromEvent($event, $timezone);
 				return !$policy->excludesOccurrence($actorId, $ownerId, $uid, $rid);
 			} catch (Throwable) { throw new PolicyUnavailable('Calendar item policy unavailable'); }

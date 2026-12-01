@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Platform\Dav;
 
 use DateTimeZone;
+use Closure;
 
 /**
  * A calendar as seen by one user: backend identity, owner and effective write access.
@@ -24,6 +25,7 @@ final class Calendar {
 	 * @param bool $subscription whether this is untrusted third-party cached content
 	 * @param string|null $source source URL visible to the subscription owner
 	 * @param int|null $lastUpdated last known successful feed refresh, null when unavailable
+	 * @param Closure(bool):DateTimeZone|null $timezoneResolver Deferred native metadata, invoked only for floating event operations.
 	 * @param DateTimeZone $timezone Native floating timezone; internal metadata omitted from the published toArray shape.
 	 */
 	public function __construct(
@@ -38,7 +40,15 @@ final class Calendar {
 		public readonly ?string $source = null,
 		public readonly ?int $lastUpdated = null,
 		public readonly DateTimeZone $timezone = new DateTimeZone('UTC'),
+		public readonly ?Closure $timezoneResolver = null,
 	) {}
+
+	/** @param bool $required Whether an applicable occurrence rule requires an exact native zone.
+	 * @return DateTimeZone Deferred native result; plain fixture calendars retain their explicit internal zone.
+	 */
+	public function resolveTimezone(bool $required): DateTimeZone {
+		return $this->timezoneResolver === null ? $this->timezone : ($this->timezoneResolver)($required);
+	}
 
 	/**
 	 * Keeps the published calendar representation independent of internal subscription metadata.

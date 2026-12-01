@@ -101,7 +101,8 @@ final class CollisionCheck {
 			}
 
 			$vcalendar = CalendarEventPolicy::visibleSeries($vcalendar, $policy, $userId, $calendar->ownerId);
-			foreach ($this->expander->occurrences($vcalendar, $queryStart, $queryEnd, $calendar->timezone, CalendarEventPolicy::include($policy, $userId, $calendar->ownerId, $calendar->timezone)) as $occurrence) {
+			$timezone = CalendarEventPolicy::timezone($calendar, $vcalendar, $policy, $userId);
+			foreach ($this->expander->occurrences($vcalendar, $queryStart, $queryEnd, $timezone, CalendarEventPolicy::include($policy, $userId, $calendar->ownerId, $timezone)) as $occurrence) {
 				$event = $occurrence['event'];
 				if ($row['uri'] === $excludeUri && $excludeOccurrence !== null && $this->sameOccurrence($event, $excludeOccurrence)) { continue; }
 				[$from, $to] = $this->isAllDay($event) ? $civil : [$searchStart, $searchEnd];

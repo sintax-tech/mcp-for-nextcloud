@@ -75,7 +75,8 @@
             "draft",
             "send",
             "save",
-            "reply"
+            "reply",
+            "attach_files"
         ],
         "tables": [
             "read",

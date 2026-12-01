@@ -330,6 +330,6 @@ final class MailDraftToolsTest extends TestCase {
 		$config->method('getSystemValueString')->willReturn('instance-secret');
 		$apps = $this->createStub(IAppManager::class);
 		$apps->method('getAppVersion')->willReturnCallback(fn (): string => $this->mailVersion);
-		return new MailDraftTools($this->app, new MailGateway($this->app), FakeMailLinks::create($this), new PlanState($config), $this->policy, $apps);
+		return new MailDraftTools($this->app, new MailGateway($this->app), FakeMailLinks::create($this), new PlanState($config), $this->policy, $apps, MailDraftFilesFixture::make($this, $this->app, $this->policy));
 	}
 }

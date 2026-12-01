@@ -95,6 +95,7 @@ final class CreateDraftHandler {
 			'accountId' => (int)$account->getId(),
 			'draftsMailboxId' => (int)$drafts->getId(),
 			'draftsUrl' => $this->links->mailbox((int)$drafts->getId()),
+			'uid' => $receipt['uid'],
 			'sent' => false,
 		] + $receipt);
 	}

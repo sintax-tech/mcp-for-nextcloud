@@ -36,7 +36,7 @@ final class MailDraftHtmlConfirmationTest extends TestCase {
 		};
 		$this->states = new PlanState($config);
 		$this->tools = new MailDraftTools($this->app, new MailGateway($this->app), FakeMailLinks::create($this),
-			$this->states, $policy, $apps, new MailDraftHtml($engine));
+			$this->states, $policy, $apps, MailDraftFilesFixture::make($this, $this->app, $policy), new MailDraftHtml($engine));
 	}
 
 	public function testConfirmedHtmlMatchesTheEntirePlanAndEquivalentSourcesShareState(): void {

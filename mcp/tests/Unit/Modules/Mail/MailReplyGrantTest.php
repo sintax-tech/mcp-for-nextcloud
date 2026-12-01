@@ -30,7 +30,7 @@ final class MailReplyGrantTest extends TestCase {
 	public function testNewOperationIsCatalogedAndDeniedByDefault(): void {
 		self::assertSame('reply', ReplyMessage::definition()->operation);
 		self::assertSame(['mail.reply'], ReplyMessage::definition()->requires);
-		self::assertSame([...self::LEGACY, 'reply'], GrantCatalog::CATALOG['mail']);
+		self::assertSame([...self::LEGACY, 'reply', 'attach_files'], GrantCatalog::CATALOG['mail']);
 		self::assertTrue(GrantPolicy::inCatalog('mail', 'reply'));
 		self::assertFalse(GrantPolicy::defaultGranted('mail', 'reply'));
 		$data = new InMemoryConfig();
@@ -85,12 +85,12 @@ final class MailReplyGrantTest extends TestCase {
 	 * @return void the admin page offers it as the last Mail level only, after saving, and lists it among the writes that
 	 *              warn before being granted
 	 */
-	public function testAdminLevelsOfferItOnlyInTheLastMailLevel(): void {
+	public function testAdminLevelsKeepReplyBeforeTheNewAttachmentLevel(): void {
 		$source = (string)file_get_contents(dirname(__DIR__, 4) . '/src/admin/access/levels/mail.js');
 		self::assertSame(1, preg_match('/catalog\.tiers\.mail = (\[.*\])/', $source, $match));
 		$tiers = json_decode(str_replace("'", '"', $match[1]), true, flags: JSON_THROW_ON_ERROR);
-		self::assertSame(['reply'], $tiers[array_key_last($tiers)]);
-		self::assertSame([], array_values(array_filter(array_slice($tiers, 0, -1), static fn (array $tier): bool => in_array('reply', $tier, true))));
-		self::assertMatchesRegularExpression("/const WRITE_OPERATIONS = \\[[^\\]]*'reply'\\]/", $source);
+		self::assertSame(['reply'], $tiers[count($tiers) - 2]);
+		self::assertSame([], array_values(array_filter(array_slice($tiers, 0, -2), static fn (array $tier): bool => in_array('reply', $tier, true))));
+		self::assertMatchesRegularExpression("/const WRITE_OPERATIONS = \\[[^\\]]*'reply'[^\\]]*\\]/", $source);
 	}
 }

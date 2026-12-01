@@ -15,7 +15,7 @@ final class CardExclusionAdminViewTest extends TestCase {
 	/** @return void Admin sees only opaque rule identity, type, rule creation and number of rules. */
 	public function testOpaqueMetadataContainsNoActorOrCardIdentity(): void {
 		$rule = new CardExclusionRule(str_repeat('a', 32), 'alice-private', '79431', 1796120000);
-		self::assertSame(['rules' => [['id' => str_repeat('a', 32), 'type' => 'deck.card', 'createdAt' => 1796120000]],
+		self::assertSame(['rules' => [['id' => str_repeat('a', 32), 'type' => 'deck.card', 'rules' => 1, 'createdAt' => 1796120000]],
 			'totalRules' => 1], (new CardExclusionAdminView())->project([$rule]));
 		self::assertSame(['rules' => [], 'totalRules' => 0], (new CardExclusionAdminView())->project([]));
 	}

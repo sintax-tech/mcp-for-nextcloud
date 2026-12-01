@@ -9,8 +9,8 @@ namespace OCA\Mcp\Tests\Unit\Contract\NextcloudApi;
 
 /**
  * Adds only the server public surfaces the app came to use after the full fixtures were generated, parsed from
- * checksum-pinned official sources without executing them: ICrypto (the files_search_by_tag cursor) and ITagManager
- * with ITags (the actor's own favorites).
+ * checksum-pinned official sources without executing them: public tag/crypto interfaces and the DAV scheduling
+ * services used by native availability reads.
  */
 final class ServerPublicApiFixtures {
 	/** The server public interfaces this generator adds. */

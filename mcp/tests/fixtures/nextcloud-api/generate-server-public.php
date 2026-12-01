@@ -6,7 +6,7 @@
 declare(strict_types=1);
 
 /**
- * Reproduces the server public surfaces the app came to use (ICrypto, ITagManager, ITags) from the official sources
+ * Reproduces the server public and DAV scheduling surfaces the app came to use from the official sources
  * pinned in server-public-sources.json; tokenization only.
  * Usage: php generate-server-public.php <major> <tree>, where <tree> holds each pinned file at its relative path.
  */

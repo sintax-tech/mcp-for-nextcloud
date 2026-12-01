@@ -19,6 +19,7 @@
 	admin.modules.groups.drafts(context)
 	admin.modules.groups.rendering(context)
 	admin.modules.groups.saving(context)
+	admin.modules.groupScope.entry(context)
 	context.search.addEventListener('input', () => {
 		clearTimeout(context.timer)
 		context.timer = setTimeout(() => { context.page = 1; context.loadList() }, 300)

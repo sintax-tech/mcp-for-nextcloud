@@ -11,8 +11,8 @@ use OCA\Mcp\Modules\Tables\Checking\ViewCandidates;
 
 /** The three native view sources without ViewService enhancement, row counts or tutorial writes. */
 final class NativeViewCandidates implements ViewCandidates {
-	/** @param TablesServices $services Native ACLs and contexts. @param TableMetadataServices $native Raw metadata. */
-	public function __construct(private TablesServices $services, private TableMetadataServices $native) {}
+	/** @param TablesServices $services Native ACLs and contexts. @param TableMetadataServices $native Raw metadata. @param bool $includeCreateOnly Admin parent enumeration only; never enable for tool discovery. */
+	public function __construct(private TablesServices $services, private TableMetadataServices $native, private bool $includeCreateOnly = false) {}
 	/** {@inheritDoc} */
 	public function views(string $uid, array $tables): array {
 		$mapper = TablesCalls::run(fn (): object => $this->native->get('view', $uid));
@@ -36,7 +36,8 @@ final class NativeViewCandidates implements ViewCandidates {
 		foreach ($candidates as [$view, $via]) {
 			$id = $view->getId();
 			if (!is_int($id) || $id < 1) throw new \UnexpectedValueException('Invalid native Tables view identity');
-			if (!TablesCalls::run(fn (): bool => $permissions->canAccessView($view, $uid))) continue;
+			if (!TablesCalls::run(fn (): bool => $permissions->canAccessView($view, $uid)
+				|| ($this->includeCreateOnly && $permissions->canCreateRows($view, 'view', $uid)))) continue;
 			$found[$id] ??= ['view' => $view, 'via' => []];
 			if (!in_array($via, $found[$id]['via'], true)) $found[$id]['via'][] = $via;
 		}

@@ -37,7 +37,11 @@ final class TableReferences {
 		if (!is_array($settings)) return false;
 		$kind = $settings['relationType'] ?? null;
 		$id = self::id($settings['targetId'] ?? null);
-		return in_array($kind, ['table', 'view'], true) && $id !== null && $this->allows($uid, $kind, $id);
+		if (!in_array($kind, ['table', 'view'], true) || $id === null || !$this->allows($uid, $kind, $id)) return false;
+		$label = self::id($settings['labelColumn'] ?? null);
+		if ($label === null) return false;
+		$destination = $kind === 'table' ? $id : $this->parents->tableOf($uid, 'view', $id);
+		return $destination !== null && $this->parents->tableOf($uid, 'column', $label) === $destination;
 	}
 	/** @param string $uid Actor. @param array<string,mixed> $column Native serialized column. @return void @throws TableScopeRefusal Without revealing foreign IDs. */
 	public function requireColumn(string $uid, array $column): void {

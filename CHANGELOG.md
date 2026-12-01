@@ -7,6 +7,16 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 All notable changes to the native Nextcloud app (`mcp/`). Versions follow `mcp/appinfo/info.xml`.
 
+## Unreleased
+
+### Added
+
+- **Tables resource scope:** administrators can restrict a user's Tables tools to selected tables. Views, columns, rows and sharing follow their actual parent table and still require native permissions. The selector also offers a view-only or create-only share's parent by ID with a generic label when its title is inaccessible; selecting it grants no additional native access. Creating a new table is refused while the scope is restricted.
+
+### Changed
+
+- Under a restricted Tables scope, relation columns and their cells are omitted when the related table is outside the selection. Queries, saved rules and writes that depend on such a relation are refused; omitted cells are not reported as empty values. Lists and counts reflect only admitted resources.
+
 ## 1.4.0 — 2026-11-13
 
 Minor release on top of 1.3.5. It adds routine reads and writes around the calendar, Talk, notifications, absence, user status, file tags and comments, mail attachments and Deck labels, plus two write routines that combine apps after one confirmation and a read-only meeting preparation. Every new permission is denied by default: an upgrade grants no new access, saved policies, groups and levels keep their effective grants, and a permission missing from a saved policy counts as denied. No database migration; updating from 1.3.5 needs no extra step.

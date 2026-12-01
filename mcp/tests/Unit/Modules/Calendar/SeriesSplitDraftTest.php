@@ -144,7 +144,7 @@ final class SeriesSplitDraftTest extends CalendarTestCase {
 		self::assertFalse($split['newSeries']['uidReserved']);
 		self::assertSame('Weekly', $split['newSeries']['summary']);
 		self::assertStringContainsString('COUNT=4', $split['newSeries']['repetition']);
-		self::assertSame(['exceptions' => 1, 'additionalDates' => 0, 'exceptDates' => 1], $split['migrated']);
+		self::assertSame(['exceptions' => 1, 'additionalDates' => 0, 'exceptDates' => 1, 'requestedDates' => 0, 'requestedExceptDates' => 0], $split['migrated']);
 		self::assertSame($split['newSeries']['uid'], $split['invitations']['newSeries'][0]['uid']);
 		self::assertSame('split', $split['invitations']['oldSeries'][0]['uid']);
 		self::assertFalse($split['invitations']['delivered']);
@@ -335,9 +335,9 @@ final class SeriesSplitDraftTest extends CalendarTestCase {
 	}
 
 	/** @param array<string, mixed> $recurrence Explicit repetition of the new series. @return array<string, mixed> Plan of the imported series split on 30 March. */
-	private function importedPlan(array $recurrence): array {
+	private function importedPlan(array $recurrence, string $exclusions = "EXDATE:20260406T090000Z\nEXDATE:20260413T090000Z"): array {
 		$this->store->addObject(1, 'imported.ics', SeriesSplitCalendars::calendar("UID:imported\nDTSTAMP:20260301T000000Z\nDTSTART:20260316T090000Z\n"
-			. "DTEND:20260316T100000Z\nRRULE:FREQ=WEEKLY;COUNT=8\nRDATE;VALUE=PERIOD:20260401T090000Z/PT2H\nEXDATE:20260406T090000Z\nEXDATE:20260413T090000Z\nSUMMARY:Imported"));
+			. "DTEND:20260316T100000Z\nRRULE:FREQ=WEEKLY;COUNT=8\nRDATE;VALUE=PERIOD:20260401T090000Z/PT2H\n$exclusions\nSUMMARY:Imported"));
 		return $this->approval->preview('calendar_update_event', $this->splits, ['calendar' => self::PERSONAL, 'uid' => 'imported',
 			'splitFrom' => '2026-03-30T09:00:00Z', 'recurrence' => $recurrence], 'alice');
 	}
@@ -355,7 +355,7 @@ final class SeriesSplitDraftTest extends CalendarTestCase {
 		self::assertSame(['VALUE=PERIOD:20260401T090000Z/PT2H'], SeriesSplitCalendars::values($master, 'RDATE'));
 		self::assertCount(2, $master->select('EXDATE'), 'Each EXDATE property keeps its own grouping and parameters');
 		self::assertSame([':20260406T090000Z', ':20260413T090000Z'], SeriesSplitCalendars::values($master, 'EXDATE'));
-		self::assertSame(['exceptions' => 0, 'additionalDates' => 1, 'exceptDates' => 2], $plan['split']['migrated']);
+		self::assertSame(['exceptions' => 0, 'additionalDates' => 1, 'exceptDates' => 2, 'requestedDates' => 0, 'requestedExceptDates' => 0], $plan['split']['migrated']);
 	}
 
 	/** @return void Removing the migrated exclusions explicitly loses their identities: refused with that count. */
@@ -379,10 +379,25 @@ final class SeriesSplitDraftTest extends CalendarTestCase {
 		}
 	}
 
+	/** @return void An explicit list naming the start of a migrated PERIOD keeps that period, with its own duration; only new dates are added. */
+	public function testExplicitDatesKeepAMigratedPeriodOfTheSameStart(): void {
+		$plan = $this->importedPlan(['dates' => ['2026-04-01T09:00:00Z', '2026-04-06T09:00:00Z', '2026-04-13T09:00:00Z']]);
+		self::assertSame([':20260406T090000Z', ':20260413T090000Z', 'VALUE=PERIOD:20260401T090000Z/PT2H'], SeriesSplitCalendars::values($this->forecastNewMaster(), 'RDATE'));
+		self::assertSame([1, 2], [$plan['split']['migrated']['additionalDates'], $plan['split']['migrated']['requestedDates']]);
+	}
+
+	/** @return void An explicit exclusion equal to a migrated one keeps the migrated value with its own TZID. */
+	public function testExplicitExclusionsKeepTheirOwnParameters(): void {
+		$plan = $this->importedPlan(['frequency' => 'WEEKLY', 'count' => 4, 'exceptDates' => ['2026-04-06T09:00:00Z', '2026-04-13T09:00:00Z']],
+			"EXDATE;TZID=Europe/Berlin:20260406T110000\nEXDATE:20260413T090000Z");
+		self::assertSame([':20260413T090000Z', 'TZID=Europe/Berlin:20260406T110000'], SeriesSplitCalendars::values($this->forecastNewMaster(), 'EXDATE'));
+		self::assertSame([2, 0], [$plan['split']['migrated']['exceptDates'], $plan['split']['migrated']['requestedExceptDates']]);
+	}
+
 	/** @return void The counts of the plan describe the new series as it would be written, after the requested changes. */
 	public function testMigratedCountsComeFromTheFinalDocument(): void {
 		$plan = $this->importedPlan(['frequency' => 'WEEKLY', 'count' => 4, 'exceptDates' => ['2026-04-06T09:00:00Z', '2026-04-13T09:00:00Z', '2026-04-20T09:00:00Z']]);
-		self::assertSame(['exceptions' => 0, 'additionalDates' => 1, 'exceptDates' => 3], $plan['split']['migrated']);
+		self::assertSame(['exceptions' => 0, 'additionalDates' => 1, 'exceptDates' => 2, 'requestedDates' => 0, 'requestedExceptDates' => 1], $plan['split']['migrated'], 'Migrated identities and requested additions are counted apart');
 	}
 
 	/** @return string The fixture as the native parser serializes it, as the draft sends it to the native readers. */
@@ -399,7 +414,7 @@ final class SeriesSplitDraftTest extends CalendarTestCase {
 		$collisions = array_column(array_filter($plan['warnings'], static fn (array $warning): bool => $warning['type'] === 'collision'), 'message');
 		self::assertCount(1, $collisions);
 		self::assertStringContainsString('Dentista', $collisions[0]);
-		self::assertSame(['exceptions' => 0, 'additionalDates' => 0, 'exceptDates' => 0], $plan['split']['migrated']);
+		self::assertSame(['exceptions' => 0, 'additionalDates' => 0, 'exceptDates' => 0, 'requestedDates' => 0, 'requestedExceptDates' => 0], $plan['split']['migrated']);
 		$this->assertNoWrites();
 	}
 

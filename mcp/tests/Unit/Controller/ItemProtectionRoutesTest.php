@@ -1,0 +1,145 @@
+<?php
+/*
+ * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+declare(strict_types=1);
+namespace OCA\Mcp\Tests\Unit\Controller;
+
+use InvalidArgumentException;
+use OCA\Mcp\Access\Excluding\AdministrativeItemRule;
+use OCA\Mcp\Access\Excluding\ItemProtectionDirectory;
+use OCA\Mcp\Access\Policy\PolicyConflict;
+use OCA\Mcp\Access\Policy\PolicyUnavailable;
+use OCA\Mcp\Controller\ItemProtectionController;
+use OCP\AppFramework\Http\JSONResponse;
+use OCP\IRequest;
+use OCP\IUser;
+use OCP\IUserSession;
+use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
+
+/**
+ * UI-SC administrative routes: opaque entries only. The answer, the refusals and the log carry the entry id, its type,
+ * its number of rules and the creation of the rule, never a title, an item date, a participant, a link, a UID, a RID
+ * or the account that made a personal mark, even when the directory behind it returned more. Rules are added only
+ * by card id, typed administrative event identity or the owner's occurrence reference. Admin-only; CSRF stays on.
+ */
+final class ItemProtectionRoutesTest extends TestCase {
+	private const SECRETS = ['SECRET-TITLE-7f3a', '2027-01-12T09:30', 'secret-uid-91@cloud.example', 'alice-secret', 'date:20270112'];
+
+	private ItemProtectionDirectory&MockObject $directory;
+	/** @var list<string> */
+	private array $logged = [];
+	/** @var array<string, mixed> */
+	private array $params = [];
+
+	private function controller(): ItemProtectionController {
+		$this->directory = $this->createMock(ItemProtectionDirectory::class);
+		$request = $this->createMock(IRequest::class);
+		$request->method('getParam')->willReturnCallback(fn (string $key, $default = null) => $this->params[$key] ?? $default);
+		$user = $this->createMock(IUser::class);
+		$user->method('getUID')->willReturn('root');
+		$session = $this->createMock(IUserSession::class);
+		$session->method('getUser')->willReturn($user);
+		$logger = $this->createMock(LoggerInterface::class);
+		foreach (['debug', 'info', 'notice', 'warning', 'error', 'critical', 'alert', 'emergency'] as $level) {
+			$logger->method($level)->willReturnCallback(function (string|\Stringable $message, array $context = []): void {
+				$this->logged[] = $message . ' ' . json_encode($context);
+			});
+		}
+		return new ItemProtectionController('mcp', $request, $this->directory, $session, $logger);
+	}
+
+	private static function body(JSONResponse $response): array {
+		return $response->getData();
+	}
+
+	private function assertNoSecret(mixed $value): void {
+		$text = json_encode($value) . implode("\n", $this->logged);
+		foreach (self::SECRETS as $secret) {
+			$this->assertStringNotContainsString($secret, $text, 'leaked to the administrator');
+		}
+	}
+
+	public function testEntriesAreOpaqueEvenWhenTheDirectoryReturnsMore(): void {
+		$controller = $this->controller();
+		$this->directory->expects($this->once())->method('entries')->with(1)->willReturn(['revision' => '12', 'totalRules' => 3, 'page' => 1, 'pageSize' => 50, 'hasMore' => false, 'entries' => [
+			['id' => 'pm-4f2a9c', 'type' => 'personal.uid', 'rules' => 1, 'createdAt' => 1796120000, 'title' => self::SECRETS[0], 'start' => self::SECRETS[1], 'uid' => self::SECRETS[2], 'owner' => self::SECRETS[3]],
+			['id' => 'ar-07aa12', 'type' => 'deck.card', 'rules' => 2, 'createdAt' => 1796110000, 'rid' => self::SECRETS[4]],
+		]]);
+		$body = self::body($controller->index());
+		$this->assertSame([
+			['id' => 'pm-4f2a9c', 'type' => 'personal.uid', 'rules' => 1, 'createdAt' => 1796120000],
+			['id' => 'ar-07aa12', 'type' => 'deck.card', 'rules' => 2, 'createdAt' => 1796110000],
+		], $body['entries']);
+		$this->assertSame(['12', 3, false], [$body['revision'], $body['totalRules'], $body['hasMore']]);
+		$this->assertNoSecret($body);
+	}
+
+	/** @return array<string, array{array<string, string>, AdministrativeItemRule}> */
+	public static function rules(): array {
+		return [
+			'card' => [['kind' => 'card', 'identifier' => '42'], AdministrativeItemRule::card('42')],
+			'occurrence by reference' => [['kind' => 'occurrence', 'identifier' => 'or-8f1c2e7a'], AdministrativeItemRule::occurrenceFromReference('or-8f1c2e7a')],
+		];
+	}
+
+	#[\PHPUnit\Framework\Attributes\DataProvider('rules')]
+	public function testRulesAreAddedOnlyByTheSuppliedIdentifier(array $params, AdministrativeItemRule $expected): void {
+		$controller = $this->controller();
+		$this->params = $params + ['expectedRevision' => '12'];
+		$this->directory->expects($this->once())->method('addAdministrativeRule')->with('root', '12', $this->equalTo($expected))
+			->willReturn(['revision' => '13', 'receiptId' => 'r9', 'changed' => true]);
+		$this->assertSame(['revision' => '13', 'receiptId' => 'r9', 'changed' => true], self::body($controller->create()));
+	}
+
+	public function testAnEventRuleNeedsItsSchedulingTypeAndForACommonEventItsOwner(): void {
+		foreach ([['eventType' => 'common'], ['eventType' => 'other'], []] as $extra) {
+			$controller = $this->controller();
+			$this->params = ['kind' => 'event', 'identifier' => 'u@x', 'expectedRevision' => '12'] + $extra;
+			$this->directory->expects($this->never())->method('addAdministrativeRule');
+			$this->assertSame(400, $controller->create()->getStatus());
+		}
+	}
+
+	public function testAMalformedRuleIsRefusedBeforeTheDirectory(): void {
+		foreach ([['kind' => 'card', 'identifier' => '042'], ['kind' => 'board', 'identifier' => '7'], ['kind' => 'occurrence', 'identifier' => "or\n1"], ['kind' => 'card', 'identifier' => '42', 'expectedRevision' => 'x']] as $params) {
+			$controller = $this->controller();
+			$this->params = $params + ['expectedRevision' => '12'];
+			$this->directory->expects($this->never())->method('addAdministrativeRule');
+			$this->assertSame(400, $controller->create()->getStatus());
+		}
+	}
+
+	public function testUnknownExpiredAndUsedReferencesAnswerTheSameWithoutDetails(): void {
+		$answers = [];
+		foreach (['unknown', 'expired', 'used'] as $why) {
+			$controller = $this->controller();
+			$this->params = ['kind' => 'occurrence', 'identifier' => 'or-' . $why, 'expectedRevision' => '12'];
+			$this->directory->method('addAdministrativeRule')->willThrowException(new InvalidArgumentException($why . ' ' . self::SECRETS[2]));
+			$response = $controller->create();
+			$answers[] = [$response->getStatus(), self::body($response)];
+			$this->assertNoSecret(self::body($response));
+		}
+		$this->assertSame([[404, ['error' => 'NotFound']], [404, ['error' => 'NotFound']], [404, ['error' => 'NotFound']]], $answers);
+	}
+
+	public function testStaleAndUnavailableAreMappedForEveryWrite(): void {
+		foreach ([[new PolicyConflict(), 409], [new PolicyUnavailable('x'), 503]] as [$failure, $status]) {
+			$controller = $this->controller();
+			$this->params = ['kind' => 'card', 'identifier' => '42', 'expectedRevision' => '12', 'receiptId' => 'r9'];
+			$this->directory->method('addAdministrativeRule')->willThrowException($failure);
+			$this->directory->method('remove')->willThrowException($failure);
+			$this->directory->method('undo')->willThrowException($failure);
+			$this->assertSame([$status, $status, $status], [$controller->create()->getStatus(), $controller->destroy('ar-07aa12')->getStatus(), $controller->undo()->getStatus()]);
+		}
+	}
+
+	public function testRoutesAreAdminOnlyAndKeepCsrf(): void {
+		foreach (['index', 'create', 'destroy', 'undo'] as $method) {
+			$this->assertSame([], (new \ReflectionMethod(ItemProtectionController::class, $method))->getAttributes(), $method);
+		}
+	}
+}

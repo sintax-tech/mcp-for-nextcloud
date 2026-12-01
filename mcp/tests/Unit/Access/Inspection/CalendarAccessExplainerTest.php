@@ -49,6 +49,28 @@ final class CalendarAccessExplainerTest extends TestCase {
 		$this->explainer = new E($this->fx->resolver($this->writer), new \OCA\Mcp\Modules\Calendar\NativeCalendarsAdapter($native));
 	}
 
+	/** @return void Administrative exclusion is explained before native access, including task lists. */
+	public function testExclusionPrecedesNativeAcl(): void {
+		$policy = $this->createMock(\OCA\Mcp\Access\Excluding\CollectionExclusions::class);
+		$policy->method('excludes')->willReturnCallback(static fn ($identity): bool => $identity->key() === 'calendar.collection:12');
+		$native = $this->createMock(\OCA\Mcp\Access\ResourceScope\NativeCalendars::class);
+		$native->expects(self::never())->method('visible');
+		$explainer = new E($this->fx->resolver($this->writer), $native, $policy);
+		foreach (['calendar', 'tasks'] as $module) {
+			self::assertSame(['reason' => 'excluded', 'gate' => 'collection_exclusion'], $explainer->explain('alice', $module, '12'));
+		}
+	}
+
+	/** @return void An unreadable exclusion policy cannot be diagnosed as native permission. */
+	public function testExclusionFailureIsNamedBeforeNativeAcl(): void {
+		$policy = $this->createMock(\OCA\Mcp\Access\Excluding\CollectionExclusions::class);
+		$policy->method('excludes')->willThrowException(new \OCA\Mcp\Access\Policy\PolicyUnavailable());
+		$native = $this->createMock(\OCA\Mcp\Access\ResourceScope\NativeCalendars::class);
+		$native->expects(self::never())->method('visible');
+		$explainer = new E($this->fx->resolver($this->writer), $native, $policy);
+		self::assertSame(['reason' => E::NOT_EVALUATED, 'gate' => 'collection_exclusion'], $explainer->explain('alice', 'calendar', '12'));
+	}
+
 	private function scope(string $module, ?array $items): void {
 		$this->writer->setResourceScope($this->fx->revision(), 'root', 'alice', $module, $items);
 	}

@@ -35,4 +35,54 @@ final class CalendarNotificationScopeTest extends TestCase {
 		$rules = false;
 		self::assertTrue(DeckNotificationScope::visible($container, 'alice', $notification));
 	}
+	/** @return void A rule on someone else's collection leaves this actor's reminder visible. */
+	public function testUnreachableRuleDoesNotHideReminderAndReadsOnce(): void {
+		$config = $this->createMock(\OCP\IAppConfig::class);
+		$config->expects(self::once())->method('clearCache')->with(false);
+		$config->expects(self::once())->method('getValueString')->willReturn('{"v":1,"rules":[{"ruleId":"other","kind":"calendar.collection","resourceId":"99","createdAt":1}]}');
+		$native = $this->createMock(CalendarCollections::class);
+		$native->method('collections')->with('alice')->willReturn(array_map(static fn (int $id): array => [
+			'kind' => 'calendar.collection', 'resourceId' => (string)$id, 'name' => 'Calendar',
+		], range(1, 40)));
+		$port = new CalendarNotificationCollections(new \OCA\Mcp\Access\Excluding\CollectionExclusionStore($config), $native);
+		self::assertTrue($port->allows('alice', 'dav', hash('sha256', 'uid')));
+	}
+
+	/** @return void Exact calendar and subscription identities never cross-admit the same numeric ID. */
+	public function testExactCollectionIdentityIsFiltered(): void {
+		$config = $this->createMock(\OCP\IAppConfig::class);
+		$config->method('getValueString')->willReturn('{"v":1,"rules":[{"ruleId":"deny","kind":"calendar.collection","resourceId":"7","createdAt":1}]}');
+		$native = $this->createMock(CalendarCollections::class);
+		$native->method('collections')->willReturn([
+			['kind' => 'calendar.collection', 'resourceId' => '7', 'name' => 'Excluded'],
+			['kind' => 'calendar.collection', 'resourceId' => '8', 'name' => 'Admitted'],
+			['kind' => 'calendar.subscription', 'resourceId' => '7', 'name' => 'Feed'],
+		]);
+		$port = new CalendarNotificationCollections(new \OCA\Mcp\Access\Excluding\CollectionExclusionStore($config), $native);
+		self::assertFalse($port->allows('alice', 'calendar', '7'));
+		self::assertTrue($port->allows('alice', 'calendar', '8'));
+		self::assertTrue($port->allows('alice', 'subscription', '7'));
+		self::assertFalse($port->allows('alice', 'subscription', '8'));
+	}
+
+	/** @return void Missing, invalid and failing Calendar ports all refuse the inbox rather than exposing reminders. */
+	public function testUnavailableCalendarPortFailsClosed(): void {
+		foreach (['missing', 'invalid', 'failure'] as $mode) {
+			$container = $this->createMock(ContainerInterface::class);
+			if ($mode === 'missing') { $container->method('get')->willThrowException(new \RuntimeException('not bound')); }
+			elseif ($mode === 'invalid') { $container->method('get')->willReturn(new \stdClass()); }
+			else {
+				$port = $this->createMock(CalendarObjectScope::class);
+				$port->method('allows')->willThrowException(new \RuntimeException('native failure'));
+				$container->method('get')->willReturn($port);
+			}
+			$notification = $this->createMock(INotification::class);
+			$notification->method('getApp')->willReturn('dav');
+			$notification->method('getObjectType')->willReturn('dav');
+			$notification->method('getObjectId')->willReturn('hash');
+			try { DeckNotificationScope::visible($container, 'alice', $notification); self::fail('Unavailable port admitted a reminder'); }
+			catch (\OCA\Mcp\Access\Policy\PolicyUnavailable) { self::assertTrue(true); }
+		}
+	}
+
 }

@@ -52,6 +52,17 @@ final class CalendarCollectionExclusionTest extends TestCase {
 		$this->access($denied, $policy)->visible('alice');
 	}
 
+	/** @return void A calendar page reads the complete configuration once for every native collection. */
+	public function testCalendarPageReadsPolicyOnce(): void {
+		$config = $this->createMock(\OCP\IAppConfig::class);
+		$config->expects(self::once())->method('clearCache')->with(false);
+		$config->expects(self::once())->method('getValueString')->willReturn('{"v":1,"rules":[]}');
+		$regular = new FakeCalendarStore();
+		foreach (range(1, 40) as $id) { $regular->addCalendar('principals/users/alice', $id, 'calendar-' . $id, 'principals/users/alice'); }
+		$access = new ScopedCalendarAccess(new CalendarAccess($regular), new ScopeStub(), null, new \OCA\Mcp\Access\Excluding\CollectionExclusionStore($config));
+		self::assertCount(40, $access->visible('alice'));
+	}
+
 	/** @param list<string> $denied Mutable typed keys. @param CollectionExclusions|null $policy Failure injection.
 	 * @return ScopedCalendarAccess Existing scope and subscription admission, composed with exclusion policy.
 	 */

@@ -68,4 +68,22 @@ final class DeckBoardCollectionExclusionTest extends TestCase {
 		self::assertFalse($notifications->allows('alice', 'board', '8'));
 	}
 
+	/** @return void A board page validates policy once, and an empty policy preserves the original fast path. */
+	public function testBatchReadsPolicyOnceAndSkipsBoardExtractionWithoutRules(): void {
+		foreach ([[], ['deck.board:7' => true]] as $rules) {
+			$policy = $this->createMock(GrantPolicy::class);
+			$policy->method('scopeItems')->willReturn(null);
+			$config = $this->createMock(\OCP\IAppConfig::class);
+			$config->expects(self::once())->method('clearCache')->with(false);
+			$config->expects(self::once())->method('getValueString')->willReturn(json_encode(['v' => 1, 'rules' => $rules === [] ? [] : [
+				['ruleId' => 'deny-7', 'kind' => 'deck.board', 'resourceId' => '7', 'createdAt' => 1],
+			]]));
+			$scope = new BoardScope($policy, new \OCA\Mcp\Access\Excluding\CollectionExclusionStore($config));
+			$extractions = 0;
+			$actual = $scope->filter('alice', range(1, 40), static function (int $id) use (&$extractions): int { $extractions++; return $id; });
+			self::assertSame($rules === [] ? range(1, 40) : array_values(array_diff(range(1, 40), [7])), $actual);
+			self::assertSame($rules === [] ? 0 : 40, $extractions);
+		}
+	}
+
 }

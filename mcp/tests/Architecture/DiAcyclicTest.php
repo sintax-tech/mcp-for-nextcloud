@@ -22,6 +22,12 @@ final class DiAcyclicTest extends TestCase {
 	private const COMPOSITION_PORTS = [
 		\OCA\Mcp\Access\ResourceScope\MailObjectScope::class,
 		\OCA\Mcp\Access\ResourceScope\NativeMailAccounts::class,
+		\OCA\Mcp\Access\Excluding\CollectionExclusions::class,
+		\OCA\Mcp\Access\Excluding\CollectionResources::class,
+		\OCA\Mcp\Access\Excluding\CalendarCollections::class,
+		\OCA\Mcp\Access\Excluding\DeckCollections::class,
+		\OCA\Mcp\Access\Excluding\CalendarObjectScope::class,
+
 		\OCA\Mcp\Platform\Meetings\MeetingCalendar::class,
 		\OCA\Mcp\Platform\Meetings\MeetingTalk::class,
 		\OCA\Mcp\Platform\Meetings\MeetingEventRead::class,

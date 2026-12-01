@@ -24,7 +24,7 @@ final class NativeCollectionResourcesTest extends TestCase {
 		$resources->assertSelectable('root', new CollectionIdentity('calendar.collection', '7'));
 		foreach (['calendar.subscription', 'deck.board'] as $kind) {
 			try { $resources->assertSelectable('root', new CollectionIdentity($kind, '7')); self::fail('Collection kind was ignored'); }
-			catch (InvalidArgumentException) { self::assertTrue(true); }
+			catch (\OCA\Mcp\Access\Excluding\CollectionUnavailable) { self::assertTrue(true); }
 		}
 	}
 

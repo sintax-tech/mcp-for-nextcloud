@@ -6537,6 +6537,169 @@
 	context.matrix.refresh()
 })((globalThis.window || globalThis).OCA.Mcp.Admin)
 ;
+/* admin/group-scope/rows.js */
+/*
+ * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+/** Define detached group-scope rows; no startup, request or policy effect is registered here.
+ * @param {object} admin shared administrator namespace
+ * @return {void}
+ */
+(function (admin) {
+	'use strict'
+
+	/** Validate the whole saved summary before creating any row or retaining a click target.
+	 * @param {string} groupId exact GID currently open in the group editor
+	 * @param {object[]} rows complete group presentation rows from a successful read
+	 * @return {void}
+	 * @throws {TypeError} when the read is malformed or belongs to another group
+	 */
+	function validate(groupId, rows) {
+		if (typeof groupId !== 'string' || groupId === '' || !Array.isArray(rows) || rows.length === 0) throw new TypeError('Invalid group scope rows')
+		const seen = new Set()
+		for (const row of rows) {
+			if (!row || row.subjectType !== 'group' || row.groupId !== groupId || typeof row.module !== 'string'
+				|| !/^[a-z][a-z_]*$/.test(row.module) || seen.has(row.module) || typeof row.active !== 'boolean'
+				|| !(row.mode === 'unrestricted' && row.count === null
+					|| row.mode === 'restricted' && Number.isSafeInteger(row.count) && row.count >= 0)) {
+				throw new TypeError('Invalid group scope rows')
+			}
+			seen.add(row.module)
+		}
+	}
+
+	/** Build additional rows using existing group-editor DOM classes, without changing grant controls.
+	 * Text and opening the editor are supplied by the future adapter; there is no route or activation fallback.
+	 * @param {string} groupId exact GID currently open in the group editor
+	 * @param {object[]} rows saved restriction metadata, never effective access
+	 * @param {object} view existing el/moduleName helpers, translated labels, busy state and explicit open callback
+	 * @return {HTMLElement[]} detached rows; callers own their placement and lifecycle
+	 */
+	function render(groupId, rows, view) {
+		validate(groupId, rows)
+		return rows.map((row) => {
+			const summary = row.mode === 'unrestricted' ? view.labels.unrestricted
+				: row.count === 0 ? view.labels.empty : view.labels.selected(row.count)
+			const button = view.el('button', { type: 'button', className: 'mcp-link-button', textContent: summary,
+				disabled: Boolean(view.busy) || !row.active })
+			button.setAttribute('aria-label', view.moduleName(row.module) + ': ' + view.labels.scope + ': ' + summary)
+			button.addEventListener('click', () => {
+				if (!button.disabled) view.open(groupId, row.module)
+			})
+			return view.el('div', { className: 'mcp-group-row' }, [
+				view.el('span', { className: 'mcp-group-module', textContent: view.moduleName(row.module) + ': ' + view.labels.scope }),
+				button,
+				view.el('span', { className: 'mcp-hint', textContent: row.active ? view.labels.noSharing : view.labels.unavailable }),
+			])
+		})
+	}
+
+	admin.groupScopeRows = { render }
+})((globalThis.window || globalThis).OCA.Mcp.Admin)
+;
+/* admin/group-scope/entry.js */
+/*
+ * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+/** Attach saved group scope rows without changing the grants fieldset or matrix layout.
+ * @param {object} admin shared administrator registry
+ * @return {void}
+ */
+(function (admin) {
+	'use strict'
+	admin.modules.groupScope = admin.modules.groupScope || {}
+	/** Own the current group's complete summary and its explicit member navigation control.
+	 * @param {object} context existing groups editor
+	 * @return {void}
+	 */
+	admin.modules.groupScope.entry = function (context) {
+		let groupId = null, member = '', rows = null, failed = false, sequence = 0
+		/** Read a complete saved summary; superseded or failed reads never become neutral rows.
+		 * @return {Promise<void>}
+		 */
+		async function load() {
+			const gid = groupId, mine = ++sequence
+			rows = null
+			failed = false
+			try {
+				const data = await context.api('GET', '/api/group-scope?' + new URLSearchParams({ groupId: gid }))
+				if (mine !== sequence || context.current?.groupId !== gid) return
+				if (data.subjectType !== 'group' || data.groupId !== gid || typeof data.revision !== 'string') throw new TypeError('Invalid group scope summary')
+				rows = data.rows
+				context.render()
+			} catch (error) {
+				if (mine !== sequence || context.current?.groupId !== gid) return
+				rows = null
+				failed = true
+				context.render()
+			}
+		}
+
+		/** Open a group scope only after the administrator supplies a separate member context.
+		 * @param {string} gid exact native group ID
+		 * @param {string} module selected family
+		 * @return {void}
+		 */
+		function open(gid, module) {
+			if (gid !== groupId || context.current?.groupId !== gid) return
+			if (member === '') {
+				context.say(t('mcp', 'Choose a member of this group to browse their collections.'), true)
+				document.getElementById('mcp-group-scope-member')?.focus?.()
+				return
+			}
+			admin.scope?.openGroup(gid, member, module, document.activeElement)
+		}
+
+		/** Build the additional rows outside grants; trust for granting is deliberately not consulted.
+		 * @param {string} gid exact group currently being rendered
+		 * @return {HTMLElement[]} member control followed by saved rows or an honest loading/error state
+		 */
+		function renderGroupScopes(gid) {
+			if (gid !== groupId) {
+				groupId = gid
+				member = ''
+				load()
+			}
+			const input = context.el('input', { type: 'text', id: 'mcp-group-scope-member', name: 'mcp-group-scope-member',
+				value: member, autocomplete: 'off', spellcheck: false, disabled: context.busy })
+			input.addEventListener('input', () => { member = input.value.trim() })
+			const inspect = context.el('button', { type: 'button', className: 'mcp-link-button', disabled: context.busy,
+				textContent: t('mcp', 'Inspect the member’s effective access'), onclick: async () => {
+					const target = member, mine = sequence
+					if (target === '') { open(gid, 'files'); return }
+					try {
+						// The saved read uses the same member admission; the inspector then resolves GS-1's actual policy.
+						await context.api('GET', '/api/group-scope/files?' + new URLSearchParams({ groupId: gid, memberUid: target }))
+						if (mine === sequence && target === member && context.current?.groupId === gid) admin.inspector?.open(target, inspect)
+					} catch (error) { context.say(t('mcp', 'The member context could not be validated. Nothing was changed.'), true) }
+				} })
+			const controls = context.el('div', { className: 'mcp-group-row' }, [
+				context.el('label', { className: 'mcp-group-module', htmlFor: input.id, textContent: t('mcp', 'Browse as member') }),
+				input, inspect,
+			])
+			if (rows === null) {
+				const message = context.el('p', { className: 'mcp-hint', textContent: failed
+					? t('mcp', 'Group resource scopes could not be read. Their state is unknown.') : t('mcp', 'Loading group resource scopes…') })
+				if (failed) message.append(context.el('button', { type: 'button', className: 'mcp-link-button',
+					textContent: t('mcp', 'Retry reading group scopes'), onclick: () => { load(); context.render() } }))
+				return [controls, message]
+			}
+			return [controls, ...admin.groupScopeRows.render(gid, rows, { el: context.el, moduleName: context.moduleName,
+				busy: context.busy, open, labels: {
+					scope: t('mcp', 'Resource scope'), unrestricted: t('mcp', 'All resources'), empty: t('mcp', 'Nothing selected'),
+					selected: (count) => t('mcp', '{count} selected', { count }),
+					noSharing: t('mcp', 'Choosing does not share resources.'), unavailable: t('mcp', 'Not available in this version.'),
+				} })]
+		}
+		context.renderGroupScopes = renderGroupScopes
+		window.addEventListener?.('mcp-scope-saved', () => {
+			if (context.current?.groupId === groupId) { load(); context.render() }
+		})
+	}
+})((globalThis.window || globalThis).OCA.Mcp.Admin)
+;
 /* admin/groups/unknown-grants.js */
 /*
  * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
@@ -7323,7 +7486,7 @@
 				api: context.api, say: context.say, setBusy: (value) => { context.busy = value; context.root.setAttribute('aria-busy', String(value)); context.render() },
 				refresh: async (gid) => { await context.open(gid, true, true) },
 				saved: () => window.dispatchEvent(new Event('mcp-group-policy-saved')),
-			})), toolbar, fields, exceptions]
+			})), toolbar, fields, ...context.renderGroupScopes(context.current.groupId), exceptions]
 			const save = keyed('save', context.el('button', { type: 'button', className: 'primary', textContent: t('mcp', 'Save group policy'), disabled: context.busy || !context.preview, onclick: () => context.run('save') }))
 			const review = keyed('review', context.el('button', { type: 'button', className: 'primary', textContent: t('mcp', 'Review and save'), disabled: !editable, onclick: () => context.run('preview') }))
 			for (const button of [review, confirm, clear, save]) button.setAttribute('aria-describedby', 'mcp-group-diagnosis')
@@ -7454,6 +7617,7 @@
 	admin.modules.groups.drafts(context)
 	admin.modules.groups.rendering(context)
 	admin.modules.groups.saving(context)
+	admin.modules.groupScope.entry(context)
 	context.search.addEventListener('input', () => {
 		clearTimeout(context.timer)
 		context.timer = setTimeout(() => { context.page = 1; context.loadList() }, 300)
@@ -7605,6 +7769,7 @@
 		 * @return {string}
 		 */
 		function label(item) {
+			if (item.memberVisible === false) return t('mcp', '{id} — not visible to this member', { id: item.id }, undefined, { escape: false })
 			if (item.found === false) return t('mcp', 'Resource no longer found ({id})', { id: item.id }, undefined, { escape: false })
 			return item.path || item.name
 		}
@@ -7694,7 +7859,7 @@
 		 * @param {string|null|undefined} focusModule resource module whose heading should receive focus
 		 * @return {Promise<void>}
 		 */
-		async function openUser(target, focusModule) {
+		async function loadSubject(target, focusModule) {
 			const mine = ++context.seq
 			context.uid = target
 			context.modules = {}
@@ -7708,14 +7873,14 @@
 				if (mine !== context.seq) return
 				loaded.forEach((data) => {
 					context.modules[data.module] = {
-						module: data.module, active: data.active, limit: data.limit, revision: data.revision,
+						seq: mine, module: data.module, active: data.active, limit: data.limit, revision: data.revision,
 						mode: data.mode, savedMode: data.mode, items: [...data.items], savedItems: [...data.items],
 						search: '', parents: [], results: null, page: 1, undo: null, saving: false, stale: false,
 					}
 				})
 				context.MODULES.forEach((module) => context.container.append(context.renderModule(context.modules[module])))
 				context.renderTabs()
-				context.say(t('mcp', 'Resource scope of {user}.', { user: context.uid }, undefined, { escape: false }))
+				context.say(context.groupId ? t('mcp', 'Resource scope of group {group}. Browsing as member {user}; this does not share resources.', { group: context.groupId, user: context.uid }, undefined, { escape: false }) : t('mcp', 'Resource scope of {user}.', { user: context.uid }, undefined, { escape: false }))
 				const heading = document.getElementById('mcp-scope-heading-' + (focusModule || context.MODULES[0]))
 				if (focusModule && heading) {
 					heading.scrollIntoView?.({ block: 'start' })
@@ -7736,6 +7901,7 @@
 		 */
 		async function reload(state) {
 			const data = await context.api('GET', context.scopePath(state.module))
+			if (!current(state)) return
 			Object.assign(state, { active: data.active, revision: data.revision, stale: false,
 				mode: data.mode, savedMode: data.mode, items: [...data.items], savedItems: [...data.items] })
 			context.rerender(state)
@@ -7753,6 +7919,7 @@
 		async function reloadAll(origin, current) {
 			for (const module of context.MODULES) {
 				const state = context.modules[module]
+				if (!state || !current(origin)) return
 				if (state === origin || !context.dirty(state)) {
 					await context.reload(state).catch(() => {})
 				} else if (current === undefined || state.revision !== current) {
@@ -7763,7 +7930,14 @@
 			}
 		}
 
-		Object.assign(context, { openUser, reload, reloadAll })
+		/** Whether an asynchronous answer still belongs to this drawer and module instance.
+		 * @param {object} state module draft captured before the request
+		 * @return {boolean} false after changing subject, member or replacing the module
+		 */
+		function current(state) {
+			return state.seq === context.seq && context.modules[state.module] === state
+		}
+		Object.assign(context, { openUser: loadSubject, loadSubject, current, reload, reloadAll })
 	}
 })((globalThis.window || globalThis).OCA.Mcp.Admin)
 ;
@@ -7910,7 +8084,7 @@
 		 * @return {boolean}
 		 */
 		function mayReplace() {
-			return !context.hasDraft() || window.confirm(t('mcp', 'Open another person? The changes that are not saved for {user} are lost.', { user: context.uid }, undefined, { escape: false }))
+			return !context.hasDraft() || window.confirm(context.groupId ? t('mcp', 'Open another resource scope? The changes that are not saved are lost.') : t('mcp', 'Open another person? The changes that are not saved for {user} are lost.', { user: context.uid }, undefined, { escape: false }))
 		}
 
 		/**
@@ -7957,6 +8131,7 @@
 		 * @return {void}
 		 */
 		function rerender(state, focusId) {
+			if (!context.current(state)) return
 			const old = document.getElementById('mcp-scope-module-' + state.module)
 			const fresh = context.renderModule(state)
 			if (old) old.replaceWith(fresh)
@@ -7980,7 +8155,7 @@
 			if (!state.active) {
 				section.append(context.el('p', { className: 'mcp-scope-inactive', textContent: t('mcp', 'Not available in this version: the tools of this module do not apply a scope yet, so nothing can be saved. You can still browse.') }))
 			}
-			const fieldset = context.el('fieldset', {}, [context.el('legend', { textContent: t('mcp', 'Resources the MCP tools of {user} may reach', { user: context.uid }, undefined, { escape: false }) })])
+			const fieldset = context.el('fieldset', {}, [context.el('legend', { textContent: context.groupId ? t('mcp', 'Resource restriction for group {group}', { group: context.groupId }, undefined, { escape: false }) : t('mcp', 'Resources the MCP tools of {user} may reach', { user: context.uid }, undefined, { escape: false }) })])
 			;[['unrestricted', t('mcp', 'All resources')], ['restricted', t('mcp', 'Only selected')]].forEach(([value, text]) => {
 				const id = 'mcp-scope-mode-' + module + '-' + value
 				const radio = context.el('input', { type: 'radio', name: 'mcp-scope-mode-' + module, id, value, checked: state.mode === value })
@@ -8161,14 +8336,17 @@
 		 * @return {Promise<void>}
 		 */
 		async function browse(state, focusId, append = false) {
+			if (!context.current(state)) return
 			const query = { search: state.search, page: String(state.page) }
 			const here = state.parents[state.parents.length - 1]
 			if (state.module === 'files' && here) query.parent = here.id
 			try {
 				const data = await context.api('GET', context.scopePath(state.module, '/candidates'), query)
+				if (!context.current(state)) return
 				state.results = append && state.results ? Object.assign(data, { items: [...state.results.items, ...data.items] }) : data
 				state.line = ''
 			} catch (error) {
+				if (!context.current(state)) return
 				state.results = null
 				context.note(state, context.failure(error), true)
 			}
@@ -8202,7 +8380,7 @@
 		 * @return {Promise<void>}
 		 */
 		async function saveModule(state) {
-			if (state.saving) return
+			if (state.saving || !context.current(state)) return
 			// The revision this module's draft was read at, never one another module moved to since.
 			const body = state.mode === 'unrestricted'
 				? { expectedRevision: state.revision, mode: 'unrestricted' }
@@ -8212,14 +8390,17 @@
 			context.rerender(state)
 			try {
 				const result = await context.api('PUT', context.scopePath(state.module), null, body)
+				if (!context.current(state)) { context.announce(body.expectedRevision, result.revision); return }
 				state.saving = false
 				context.announce(body.expectedRevision, result.revision)
 				await context.reloadAll(state, result.revision)
-				context.note(state, result.changed ? t('mcp', 'Saved. It applies from the next MCP call of the user; sessions are not ended.') : t('mcp', 'Nothing changed.'))
+				if (!context.current(state)) return
+				context.note(state, result.changed && context.groupId ? t('mcp', 'Saved. The group restriction applies from each member’s next MCP call; sessions are not ended.') : result.changed ? t('mcp', 'Saved. It applies from the next MCP call of the user; sessions are not ended.') : t('mcp', 'Nothing changed.'))
 				if (result.changed && result.receiptId) context.offerUndo(state, result.receiptId, result.revision)
 				context.rerender(state, 'mcp-scope-line-' + state.module)
 				window.dispatchEvent(new Event('mcp-scope-saved'))
 			} catch (error) {
+				if (!context.current(state)) return
 				state.saving = false
 				await context.saveFailed(state, error)
 			}
@@ -8295,7 +8476,7 @@
 		 * @return {Promise<void>}
 		 */
 		async function undoModule(state) {
-			if (state.saving) return
+			if (state.saving || !context.current(state)) return
 			const { receiptId, savedRevision } = state.undo
 			state.undo = null
 			state.saving = true
@@ -8304,9 +8485,11 @@
 			try {
 				current = (await context.api('POST', '/api/grants/undo', null, { receiptId, expectedRevision: savedRevision })).revision
 				context.announce(savedRevision, current)
+				if (!context.current(state)) return
 				context.note(state, t('mcp', 'Change undone.'))
 				window.dispatchEvent(new Event('mcp-scope-saved'))
 			} catch (error) {
+				if (!context.current(state)) return
 				context.note(state, error.message === 'unconfirmed'
 					? t('mcp', 'The save could not be confirmed: it may have been applied. The saved scope is shown again; check it before changing it.')
 					: error.status === 409
@@ -8318,6 +8501,7 @@
 			state.saving = false
 			const line = state.line
 			await context.reloadAll(state, current)
+			if (!context.current(state)) return
 			state.line = line
 			context.rerender(state, 'mcp-scope-line-' + state.module)
 		}
@@ -8387,7 +8571,7 @@
 		function open(target, module, trigger) {
 			if (!context.root) return false
 			// The same person in the open drawer: only the tab changes, and the draft stays.
-			if (context.root.classList?.contains('mcp-drawer-open') && target === context.uid && Object.keys(context.modules).length > 0) {
+			if (context.root.classList?.contains('mcp-drawer-open') && !context.groupId && target === context.uid && Object.keys(context.modules).length > 0) {
 				if (module) context.selectTab(module, true)
 				return true
 			}
@@ -8414,6 +8598,12 @@
 		window.OCA.Mcp.Admin.matrix?.refresh?.()
 		if (!context.root) return
 		context.entryButton?.addEventListener('click', () => {
+			if (context.groupId) {
+				if (!context.mayReplace()) return
+				context.forget()
+				context.groupId = null
+				context.form.hidden = false
+			}
 			context.openDrawer(context.entryButton)
 			context.userInput.focus?.()
 		})
@@ -8439,6 +8629,105 @@
 	}
 })((globalThis.window || globalThis).OCA.Mcp.Admin)
 ;
+/* admin/scope/subjects.js */
+/*
+ * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+/** Attach explicit group subjects to the existing scope drawer, never replacing a GID with a UID.
+ * @param {object} admin shared administrator registry
+ * @return {void}
+ */
+(function (admin) {
+	'use strict'
+	admin.modules.scope = admin.modules.scope || {}
+	/** Reuse the drawer's collection, save and undo flow with a separately validated member context.
+	 * @param {object} context composed scope drawer
+	 * @return {void}
+	 */
+	admin.modules.scope.subjects = function (context) {
+		context.groupId = null
+		const userPath = context.scopePath
+		const request = context.api
+		const openUser = context.openUser
+		const save = context.saveModule
+		const userEmptyText = context.emptyText
+		context.emptyText = (module) => context.groupId === null ? userEmptyText(module)
+			: t('mcp', 'Nothing selected: this group restriction denies resources of this module to every member.')
+		context.scopePath = (module, suffix = '') => context.groupId === null ? userPath(module, suffix)
+			: '/api/group-scope/' + module + suffix
+		context.api = (method, path, query, body) => {
+			if (path.startsWith('/api/group-scope/')) {
+				if (method === 'GET') query = { ...query, groupId: context.groupId, memberUid: context.uid }
+				else body = { ...body, groupId: context.groupId, memberUid: context.uid }
+			}
+			return request(method, path, query, body)
+		}
+		context.openUser = (uid, module) => {
+			context.groupId = null
+			context.form.hidden = false
+			return openUser(uid, module)
+		}
+
+		/** Open the same drawer on an explicit group and member; the server checks the member on every read.
+		 * @param {string} gid exact native group ID
+		 * @param {string} member explicit navigation user ID, never persisted
+		 * @param {string} module family whose tab opens
+		 * @param {HTMLElement} trigger control that receives focus on close
+		 * @return {Promise<boolean>} whether opening was accepted
+		 */
+		async function openGroup(gid, member, module, trigger) {
+			if (typeof gid !== 'string' || gid === '' || typeof member !== 'string' || member === '' || !context.mayReplace()) return false
+			context.openDrawer(trigger)
+			context.groupId = gid
+			context.form.hidden = true
+			context.userInput.value = member
+			await context.loadSubject(member, module)
+			return true
+		}
+
+		/** Preview the group proposal before confirming it through the existing save/receipt implementation.
+		 * @param {object} state current module draft and read revision
+		 * @return {Promise<void>}
+		 */
+		context.saveModule = async (state) => {
+			if (context.groupId === null) return save(state)
+			if (state.saving || !context.current(state)) return
+			const gid = context.groupId
+			const fingerprint = () => JSON.stringify([state.mode, state.items.map((item) => item.id).sort()])
+			const previewedDraft = fingerprint()
+			const body = state.mode === 'unrestricted' ? { expectedRevision: state.revision, mode: state.mode }
+				: { expectedRevision: state.revision, mode: state.mode, items: state.items.map((item) => item.id) }
+			state.saving = true
+			context.rerender(state)
+			try {
+				const preview = await context.api('POST', context.scopePath(state.module, '/preview'), null, body)
+				if (!context.current(state)) return
+				if (fingerprint() !== previewedDraft) {
+					context.note(state, t('mcp', 'The selection changed while the preview was loading. Review and save again.'), true)
+					return
+				}
+				const selected = preview.proposed.mode === 'unrestricted' ? t('mcp', 'All resources') : String(preview.proposed.count)
+				const excluded = state.items.filter((item) => item.excluded).length
+				const accepted = window.confirm(t('mcp', 'Apply the resource scope to group {group}? Selected: {count}. Excluded selections: {excluded}. Each member remains limited by their own access and other restrictions. Choosing does not share resources. You can undo the saved change.',
+					{ group: gid, count: selected, excluded }, undefined, { escape: false }))
+				state.saving = false
+				if (accepted) await save(state)
+			} catch (error) {
+				if (!context.current(state)) return
+				state.saving = false
+				await context.saveFailed(state, error)
+			} finally {
+				if (context.current(state)) {
+					state.saving = false
+					context.rerender(state)
+				}
+			}
+		}
+		admin.scope.openGroup = openGroup
+	}
+})((globalThis.window || globalThis).OCA.Mcp.Admin)
+;
 /* admin/scope/start.js */
 /*
  * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
@@ -8460,6 +8749,7 @@
 	admin.modules.scope.browsing(context)
 	admin.modules.scope.saving(context)
 	admin.modules.scope.entry(context)
+	admin.modules.scope.subjects(context)
 })((globalThis.window || globalThis).OCA.Mcp.Admin)
 ;
 /* admin/inspector/session.js */

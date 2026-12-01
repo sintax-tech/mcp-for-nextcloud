@@ -6,6 +6,7 @@
 declare(strict_types=1);
 namespace OCA\Mcp\Tests\Integration\Calendar;
 
+use OCA\Mcp\Tests\Integration\Support\OAuthRefusal;
 use OCA\DAV\CalDAV\CalDavBackend;
 use OCA\DAV\CalDAV\Calendar;
 use OCA\Mcp\Access\Grants\GrantPolicy;
@@ -71,7 +72,7 @@ final class ScopeOAuthHttpTest extends OAuthAccountTestCase {
 				self::assertTrue($client->tool('tasks_read_task', ['calendar' => $mixedPath, 'uid' => 'q3-task'])->ok());
 				$missingPath = '/remote.php/dav/calendars/' . $this->uid . '/q3-missing/';
 				$hiddenRead = $client->tool('calendar_list_events', ['calendar' => $outsidePath, 'from' => '2031-06-01', 'to' => '2031-06-03']);
-				self::assertTrue($hiddenRead->isError());
+				OAuthRefusal::tool($hiddenRead);
 				self::assertSame($client->tool('calendar_list_events', ['calendar' => $missingPath, 'from' => '2031-06-01', 'to' => '2031-06-03'])->fingerprint(), $hiddenRead->fingerprint());
 				$snapshot = fn (): array => array_map(NativeCalendarObjects::read(...), $this->calendars);
 				$before = $snapshot();
@@ -89,7 +90,7 @@ final class ScopeOAuthHttpTest extends OAuthAccountTestCase {
 					foreach ([[], ['confirm' => true]] as $phase) {
 						$denied = $client->tool($tool, $arguments + $phase);
 						$missing = $client->tool($tool, array_replace($arguments, [$field => $missingPath]) + $phase);
-						self::assertTrue($denied->isError(), $tool . ': hidden collections must be refused');
+						OAuthRefusal::tool($denied, $tool . ': hidden collections must be refused');
 						self::assertSame($missing->fingerprint(), $denied->fingerprint());
 						self::assertFalse(str_contains($denied->raw, 'Q3 private event bytes'), 'No private native event in a refusal');
 						self::assertSame($before, $snapshot());
@@ -104,7 +105,7 @@ final class ScopeOAuthHttpTest extends OAuthAccountTestCase {
 					foreach ([[], ['confirm' => true]] as $phase) {
 						if ($tool === 'tasks_read_task' && $phase !== []) { continue; }
 						$denied = $client->tool($tool, $arguments + $phase);
-						self::assertTrue($denied->isError());
+						OAuthRefusal::tool($denied);
 						self::assertSame($client->tool($tool, array_replace($arguments, ['calendar' => $missingPath]) + $phase)->fingerprint(), $denied->fingerprint());
 						self::assertSame($before, $snapshot());
 					}
@@ -115,7 +116,7 @@ final class ScopeOAuthHttpTest extends OAuthAccountTestCase {
 				$plan = $client->tool('calendar_create_event', $args);
 				self::assertTrue($plan->ok(), $plan->describe()); self::assertSame($before, $snapshot());
 				$scopes->set('calendar', []);
-				self::assertFalse($client->tool('calendar_create_event', $args + ['confirm' => true])->ok());
+				OAuthRefusal::tool($client->tool('calendar_create_event', $args + ['confirm' => true]));
 				self::assertSame($before, $snapshot());
 				self::assertTrue($client->tool('tasks_read_task', $task)->ok(), 'An empty Calendar scope does not hide the Tasks family');
 				$scopes->set('calendar', [(string)$source, (string)$mixed]);

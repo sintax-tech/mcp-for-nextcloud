@@ -6,6 +6,7 @@
 declare(strict_types=1);
 namespace OCA\Mcp\Tests\Integration\Files;
 
+use OCA\Mcp\Tests\Integration\Support\OAuthRefusal;
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Tests\Integration\OAuth\OAuthAccountTestCase;
 use OCA\Mcp\Tests\Integration\Policy\ClosedGroupScopeFixture;
@@ -39,7 +40,7 @@ final class ScopeOAuthHttpTest extends OAuthAccountTestCase {
 					self::assertTrue($client->tool('files_read', ['path' => '/q3-allowed/source.txt'])->ok());
 					$hidden = $client->tool('files_read', ['path' => '/q3-outside/secret.txt']);
 					$missing = $client->tool('files_read', ['path' => '/q3-missing/secret.txt']);
-					self::assertTrue($hidden->isError());
+					OAuthRefusal::tool($hidden);
 					self::assertSame($missing->fingerprint(), $hidden->fingerprint());
 					$search = $client->tool('files_search', ['query' => 'secret.txt', 'mode' => 'name']);
 					self::assertTrue($search->ok(), $search->describe());
@@ -57,7 +58,7 @@ final class ScopeOAuthHttpTest extends OAuthAccountTestCase {
 						foreach ([[], ['confirm' => true]] as $phase) {
 							$denied = $client->tool($tool, $arguments + $phase);
 							$missing = $client->tool($tool, $absent + $phase);
-							self::assertTrue($denied->isError(), $tool . ': scope must refuse before confirmation or storage');
+							OAuthRefusal::tool($denied, $tool . ': scope must refuse before confirmation or storage');
 							self::assertSame($missing->fingerprint(), $denied->fingerprint());
 							self::assertFalse(str_contains($denied->raw, 'Q3 private scope bytes'), 'No private native bytes in a refusal');
 							self::assertSame($before, $snapshot());
@@ -70,7 +71,7 @@ final class ScopeOAuthHttpTest extends OAuthAccountTestCase {
 					$confirmation = ['confirm' => true];
 					foreach (['plan_state', 'file_state'] as $key) { if (isset($plan->structured()[$key])) { $confirmation[$key] = $plan->structured()[$key]; } }
 					$scopes->set('files', []);
-					self::assertFalse($client->tool('files_create', $args + $confirmation)->ok(), 'A preview cannot retain a scope withdrawn before the effect');
+					OAuthRefusal::tool($client->tool('files_create', $args + $confirmation), 'A preview cannot retain a scope withdrawn before the effect');
 					$empty = $client->tool('files_list', ['path' => '/']);
 					self::assertTrue($empty->ok());
 					self::assertSame([], $empty->json());

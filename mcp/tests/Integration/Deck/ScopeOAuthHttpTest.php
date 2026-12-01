@@ -6,6 +6,7 @@
 declare(strict_types=1);
 namespace OCA\Mcp\Tests\Integration\Deck;
 
+use OCA\Mcp\Tests\Integration\Support\OAuthRefusal;
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Tests\Integration\Policy\ClosedGroupScopeFixture;
 use OCA\Mcp\Tests\Integration\Support\OAuthResourceScopes;
@@ -28,17 +29,23 @@ final class ScopeOAuthHttpTest extends OAuthDeckTestCase {
 			$links = array_values(array_filter($native()[0]['links'], static fn (array $row): bool => (string)$row['card'] === (string)$hidden['cardId']));
 			self::assertCount(1, $links);
 			$attachment = (int)$links[0]['id'];
-			$statusConfirmations = [];
+			$writes = self::writes($f, $hidden, $attachment);
+			$confirmations = [];
 			$beforePlans = $native();
-			foreach (['deck_set_card_done' => 'done', 'deck_set_card_archived' => 'archived'] as $tool => $field) {
-				$plan = $client->tool($tool, ['cardId' => $hidden['cardId'], $field => true]);
-				self::assertTrue($plan->ok(), $tool . ': admit the status plan before restricting its board');
+			foreach ($writes as $i => [$tool, $arguments]) {
+				if (!in_array($tool, ['deck_edit_card_labels', 'deck_set_card_done', 'deck_set_card_archived',
+					'deck_add_card_dependency', 'deck_remove_card_dependency', 'deck_link_card_file', 'deck_unlink_card_file',
+					'deck_create_label', 'deck_update_label', 'deck_delete_label'], true)) { continue; }
+				$plan = $client->tool($tool, $arguments);
+				self::assertTrue($plan->ok(), $tool . ': admit its exact signed intent before restricting the board');
 				self::assertIsString($plan->structured()['plan_state']);
-				$statusConfirmations[$tool] = ['plan_state' => $plan->structured()['plan_state']];
-				self::assertSame($beforePlans, $native(), 'Status plans never mutate native persistence');
+				foreach (['plan_state', 'file_state'] as $field) {
+					if (isset($plan->structured()[$field])) { $confirmations[$i][$field] = $plan->structured()[$field]; }
+				}
+				self::assertSame($beforePlans, $native(), 'Admitted plans never mutate native persistence');
 			}
-			ClosedGroupScopeFixture::run($this->uid, function () use ($client, $f, $hidden, $attachment, $native, $flow, $statusConfirmations): void {
-				(new OAuthResourceScopes($this->uid))->run(function (OAuthResourceScopes $scopes) use ($client, $f, $hidden, $attachment, $native, $flow, $statusConfirmations): void {
+			ClosedGroupScopeFixture::run($this->uid, function () use ($client, $f, $hidden, $attachment, $native, $flow, $confirmations, $writes): void {
+				(new OAuthResourceScopes($this->uid))->run(function (OAuthResourceScopes $scopes) use ($client, $f, $hidden, $attachment, $native, $flow, $confirmations, $writes): void {
 					$scopes->set('deck', [(string)$f['boardId']]);
 					$before = $native();
 					self::assertArrayHasKey($hidden['boardId'], $before[0]['boards'], 'Native ownership still reaches the omitted board');
@@ -49,22 +56,20 @@ final class ScopeOAuthHttpTest extends OAuthDeckTestCase {
 					$missingId = 999999999;
 					foreach ($before[0]['boards'] as $id => $_) { self::assertNotSame($missingId, (int)$id); }
 					$hiddenRead = $client->tool('deck_read_card', ['cardId' => $hidden['cardId']]);
-					self::assertTrue($hiddenRead->isError());
+					OAuthRefusal::tool($hiddenRead);
 					self::assertSame($client->tool('deck_read_card', ['cardId' => $missingId])->fingerprint(), $hiddenRead->fingerprint());
-					foreach (self::writes($f, $hidden, $attachment) as [$tool, $arguments, $identity]) {
-						foreach (['preview' => [], 'confirm' => ['confirm' => true] + ($statusConfirmations[$tool] ?? [])] as $phaseName => $phase) {
+					foreach ($writes as $i => [$tool, $arguments, $identity]) {
+						foreach (['preview' => [], 'confirm' => ['confirm' => true] + ($confirmations[$i] ?? [])] as $phaseName => $phase) {
 							$denied = $client->tool($tool, $arguments + $phase);
 							$missing = $client->tool($tool, array_replace($arguments, [$identity => $missingId]) + $phase);
 							self::assertSame($before, $native());
-							self::assertFalse($denied->ok(), $tool . ' ' . $phaseName . ': scope must refuse independently of the native owner ACL');
-							self::assertTrue($denied->isError(), $tool . ' ' . $phaseName . ': expected a tool refusal, never an invalid confirmation');
+							OAuthRefusal::tool($denied, $tool . ' ' . $phaseName . ': expected a tool refusal, never an invalid confirmation');
 							self::assertSame($missing->fingerprint(), $denied->fingerprint());
 							self::assertFalse(str_contains($denied->raw, 'Q3 hidden'), 'A refused write must not project the hidden resource');
-							self::assertSame($before, $native());
 						}
 					}
 					foreach ([[], ['confirm' => true]] as $phase) {
-						self::assertFalse($client->tool('deck_create_board', ['title' => 'Q3 must not widen scope', 'color' => 'abcdef'] + $phase)->ok());
+						OAuthRefusal::tool($client->tool('deck_create_board', ['title' => 'Q3 must not widen scope', 'color' => 'abcdef'] + $phase));
 						self::assertSame($before, $native(), 'Creation never adds a board to a restrictive scope');
 					}
 					$args = ['boardId' => $f['boardId'], 'title' => 'Q3 allowed extra list', 'order' => 2];
@@ -72,7 +77,7 @@ final class ScopeOAuthHttpTest extends OAuthDeckTestCase {
 					self::assertTrue($plan->ok(), $plan->describe());
 					self::assertSame($before, $native());
 					$scopes->set('deck', []);
-					self::assertFalse($client->tool('deck_create_stack', $args + ['confirm' => true])->ok());
+					OAuthRefusal::tool($client->tool('deck_create_stack', $args + ['confirm' => true]));
 					$empty = $client->tool('deck_list_boards');
 					self::assertTrue($empty->ok());
 					self::assertSame([], $empty->json()['boards']);

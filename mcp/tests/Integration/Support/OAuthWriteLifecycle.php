@@ -39,11 +39,11 @@ final class OAuthWriteLifecycle {
 		$before = $snapshot();
 		try {
 			$unknown = $this->client->tool('q3_nonexistent_write');
-			Assert::assertFalse($unknown->ok());
+			OAuthRefusal::rpc($unknown, -32602);
 			Assert::assertSame('Unknown tool', $unknown->body['error']['message'] ?? null);
 			$policy->setGrant($this->uid, $module, $operation, false);
 			$denied = $this->client->tool($tool, $arguments + ['confirm' => true]);
-			Assert::assertFalse($denied->ok(), $tool . ': denied grant');
+			OAuthRefusal::rpc($denied, -32602, $tool . ': denied grant');
 			Assert::assertSame($unknown->fingerprint(), $denied->fingerprint());
 			Assert::assertSame($unknown->body['error'], $denied->body['error'] ?? null, $tool . ': denied as an unknown tool');
 			Assert::assertSame($before, $snapshot(), $tool . ': denied call has no native effect');
@@ -60,7 +60,7 @@ final class OAuthWriteLifecycle {
 			}
 			$policy->setGrant($this->uid, $module, $operation, false);
 			$revoked = $this->client->tool($tool, $arguments + $confirmation);
-			Assert::assertFalse($revoked->ok(), $tool . ': grant revoked after preview');
+			OAuthRefusal::rpc($revoked, -32602, $tool . ': grant revoked after preview');
 			Assert::assertSame($unknown->fingerprint(), $revoked->fingerprint());
 			Assert::assertSame($unknown->body['error'], $revoked->body['error'] ?? null, $tool . ': revoked as an unknown tool');
 			Assert::assertSame($before, $snapshot(), $tool . ': revoked call has no native effect');

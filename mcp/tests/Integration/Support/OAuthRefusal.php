@@ -30,4 +30,16 @@ final class OAuthRefusal {
 		Assert::assertFalse($reply->isError(), $message);
 		Assert::assertSame($code, $reply->body['error']['code'] ?? null, $message);
 	}
+
+	/** @param ToolReply $reply HTTP response. @param string $source Fixed expected refusal reason. @return void A tool-level reason must not be supplied by an unrelated protocol error. */
+	public static function toolText(ToolReply $reply, string $source): void {
+		self::tool($reply);
+		Assert::assertStringContainsString($source, $reply->text(), 'Expected the specific tool refusal');
+	}
+
+	/** @param ToolReply $reply HTTP response. @param string $source Fixed expected validation reason. @return void Invalid inputs explicitly expect JSON-RPC -32602 and its specific reason. */
+	public static function argument(ToolReply $reply, string $source): void {
+		self::rpc($reply, -32602);
+		Assert::assertStringContainsString($source, $reply->body['error']['message'] ?? '', 'Expected the specific argument refusal');
+	}
 }

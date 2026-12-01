@@ -42,8 +42,8 @@ final class OAuthBatchScopeRefusal {
 			Assert::assertSame($before, $snapshot());
 			$blocked = $client->tool('files_move_batch', $arguments + ['confirm' => true]);
 			$missing = $client->tool('files_move_batch', $absent + ['confirm' => true]);
-			Assert::assertTrue($blocked->isError());
-			Assert::assertTrue($missing->isError());
+			OAuthRefusal::tool($blocked);
+			OAuthRefusal::tool($missing);
 			Assert::assertSame($missing->fingerprint(), $blocked->fingerprint());
 			Assert::assertSame($missing->body['error'] ?? null, $blocked->body['error'] ?? null);
 			Assert::assertSame($before, $snapshot(), 'A rejected batch must not create files, directories or persistence');
@@ -68,7 +68,7 @@ final class OAuthBatchScopeRefusal {
 			$hidden = [];
 			foreach ([[], ['confirm' => true]] as $i => $phase) {
 				$hidden[$i] = $client->tool('files_undo_batch', $identity + $phase);
-				Assert::assertTrue($hidden[$i]->isError());
+				OAuthRefusal::tool($hidden[$i]);
 				Assert::assertSame('This batch can no longer be undone because one of its items is not available to the MCP tools. Nothing was undone.', $hidden[$i]->text());
 				Assert::assertSame($before, $snapshot());
 			}
@@ -81,7 +81,7 @@ final class OAuthBatchScopeRefusal {
 				$absentBefore = $snapshot();
 				foreach ([[], ['confirm' => true]] as $i => $phase) {
 					$missing = $client->tool('files_undo_batch', $identity + $phase);
-					Assert::assertTrue($missing->isError());
+					OAuthRefusal::tool($missing);
 					Assert::assertSame($hidden[$i]->fingerprint(), $missing->fingerprint(), 'Same batch: hidden and removed node must not be distinguishable');
 					Assert::assertSame($hidden[$i]->body['error'] ?? null, $missing->body['error'] ?? null);
 					Assert::assertSame($absentBefore, $snapshot());

@@ -41,8 +41,8 @@ final class OAuthFilesScopeRefusal {
 				foreach ([[], $confirmation] as $phase) {
 					$denied = $client->tool($tool, $arguments + $phase);
 					$missing = $client->tool($tool, $absent + $phase);
-					Assert::assertTrue($denied->isError(), $tool . ': scope refuses an otherwise admitted native target');
-					Assert::assertTrue($missing->isError(), $tool . ': missing target is an independent refusal control');
+					OAuthRefusal::tool($denied, $tool . ': scope refuses an otherwise admitted native target');
+					OAuthRefusal::tool($missing, $tool . ': missing target is an independent refusal control');
 					Assert::assertSame($missing->fingerprint(), $denied->fingerprint(), $tool . ': hidden and absent resources are indistinguishable');
 					Assert::assertSame($missing->body['error'] ?? null, $denied->body['error'] ?? null);
 					Assert::assertSame($before, $snapshot(), $tool . ': neither phase changes native state or app persistence');

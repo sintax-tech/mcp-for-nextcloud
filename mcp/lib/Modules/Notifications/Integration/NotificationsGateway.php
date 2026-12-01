@@ -10,6 +10,7 @@ namespace OCA\Mcp\Modules\Notifications\Integration;
 use DateTimeImmutable;
 use DateTimeZone;
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
+use OCA\Mcp\Modules\Notifications\Checking\NotesNotificationScope;
 use OCA\Mcp\Modules\Notifications\Reading\TablesNotificationScope;
 use OCP\Notification\IManager;
 use OCP\Notification\INotification;
@@ -45,6 +46,7 @@ final class NotificationsGateway {
 			if (!DeckNotificationScope::visible($this->container, $actor, $notification)) continue;
 			if (!MailNotificationScope::visible($this->container, $actor, $notification)) continue;
 			if (!TablesNotificationScope::visible($this->container, $actor, $notification)) continue;
+			if (!NotesNotificationScope::visible($this->container, $actor, $notification)) continue;
 			$items[] = ['id' => $id, 'app' => $notification->getApp(),
 				'datetime' => DateTimeImmutable::createFromInterface($notification->getDateTime())->setTimezone(new DateTimeZone('UTC'))->format(DATE_ATOM)];
 		}

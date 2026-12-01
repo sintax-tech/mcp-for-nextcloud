@@ -123,7 +123,7 @@ final class DiAcyclicTest extends TestCase {
 	}
 
 	public function testMissingPortsFailWithoutGenericInternalDoubles(): void {
-		foreach ([\OCA\Mcp\Platform\FileAccess\AttachmentFiles::class, \OCA\Mcp\Modules\Mail\MailAttachmentCopies::class, \OCA\Mcp\Platform\FileAccess\NewFileDestination::class, \OCA\Mcp\Platform\FileAccess\FileReplacement::class, \OCA\Mcp\Mcp\Resources\FileTextResource::class, WriteVisibility::class, NativeCalendars::class, \OCA\Mcp\Access\Guests\NativeGuests::class, \OCA\Mcp\Mcp\Resources\NoteResource::class, \OCA\Mcp\Platform\Dav\CalDavObjects::class, \OCA\Mcp\Platform\Dav\CalDavWrite::class, \OCA\Mcp\Platform\Dav\MetadataServer::class, \OCA\Mcp\Access\ResourceScope\ScopedCalendarLookup::class, \OCA\Mcp\Access\References\ReadableDeckCard::class, \OCA\Mcp\Access\References\ReadableCalendarEvent::class, ...self::COMPOSITION_PORTS] as $port) {
+		foreach ([\OCA\Mcp\Platform\FileAccess\AttachmentFiles::class, \OCA\Mcp\Modules\Mail\MailAttachmentCopies::class, \OCA\Mcp\Platform\FileAccess\NewFileDestination::class, \OCA\Mcp\Platform\FileAccess\FileReplacement::class, \OCA\Mcp\Mcp\Resources\FileTextResource::class, WriteVisibility::class, NativeCalendars::class, \OCA\Mcp\Access\ResourceScope\NativeNotes::class, \OCA\Mcp\Access\ResourceScope\NotesObjectScope::class, \OCA\Mcp\Access\Guests\NativeGuests::class, \OCA\Mcp\Mcp\Resources\NoteResource::class, \OCA\Mcp\Platform\Dav\CalDavObjects::class, \OCA\Mcp\Platform\Dav\CalDavWrite::class, \OCA\Mcp\Platform\Dav\MetadataServer::class, \OCA\Mcp\Access\ResourceScope\ScopedCalendarLookup::class, \OCA\Mcp\Access\References\ReadableDeckCard::class, \OCA\Mcp\Access\References\ReadableCalendarEvent::class, ...self::COMPOSITION_PORTS] as $port) {
 			$factories = Registrations::capture($this); unset($factories[$port]);
 			try { $this->resolver($factories)->get($port); self::fail('Missing port resolved'); }
 			catch (LogicException $error) { self::assertStringContainsString('Missing internal binding', $error->getMessage()); }
@@ -155,6 +155,34 @@ final class DiAcyclicTest extends TestCase {
 		$this->expectException(LogicException::class);
 		ConstructionGraph::assertAcyclic(['A' => ['B'], 'B' => ['A']]);
 	}
+	/** @return void Every Notes tool pipeline and resource uses the same decorator, never the raw repository. */
+	public function testAllNotesEntriesReceiveTheScopedRepository(): void {
+		$resolver = $this->resolver();
+		$repository = $resolver->get(\OCA\Mcp\Modules\Notes\Locating\NotesRepository::class);
+		self::assertInstanceOf(\OCA\Mcp\Modules\Notes\Locating\ScopedNotesRepository::class, $repository);
+		foreach ([...\OCA\Mcp\Modules\Notes\NotesToolCatalog::TOOLS, \OCA\Mcp\Mcp\Resources\NoteResource::class] as $entry) {
+			$pending = [$resolver->get($entry)];
+			$seen = [];
+			$found = false;
+			while ($pending !== []) {
+				$object = array_pop($pending);
+				if (isset($seen[spl_object_id($object)])) { continue; }
+				$seen[spl_object_id($object)] = true;
+				if ($object instanceof \OCA\Mcp\Modules\Notes\Locating\NotesRepository) {
+					self::assertSame($repository, $object, $entry);
+					$found = true;
+					continue;
+				}
+				foreach ((new ReflectionClass($object))->getProperties() as $property) {
+					if ($property->isStatic() || !$property->isInitialized($object)) { continue; }
+					$value = $property->getValue($object);
+					if (is_object($value) && str_starts_with($value::class, 'OCA\\Mcp\\Modules\\Notes\\')) { $pending[] = $value; }
+				}
+			}
+			self::assertTrue($found, 'No scoped Notes repository in ' . $entry);
+		}
+	}
+
 }
 
 final class ConstructorCycleA { public function __construct(public ConstructorCycleB $b) {} }

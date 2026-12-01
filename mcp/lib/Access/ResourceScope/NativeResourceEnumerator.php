@@ -40,9 +40,10 @@ class NativeResourceEnumerator {
 	 * @param VisibilityGuard $guard Exclusion tags used to annotate Files candidates.
 	 * @param DeckScopeResources $deck Deck boards of a target user, bound by the Deck module (SC-DK).
 	 * @param MailScopeResources $mail Own Mail accounts, through the native port bound by MailRegistration (SC-MA).
+	 * @param NativeNotes $notes Native Notes folders, independent of MCP policy.
 	 * @param NativeTables $tables Native tables and view-only parents, independent of the MCP selection (SC-TB).
 	 */
-	public function __construct(IRootFolder $rootFolder, NativeCalendars $calendars, VisibilityGuard $guard, DeckScopeResources $deck, MailScopeResources $mail, NativeTables $tables) {
+	public function __construct(IRootFolder $rootFolder, NativeCalendars $calendars, VisibilityGuard $guard, DeckScopeResources $deck, MailScopeResources $mail, NativeTables $tables, NativeNotes $notes) {
 		$calendarSource = new CalendarScopeResources($calendars);
 		$this->sources = new ScopeResourceSources([
 			'files' => new FilesScopeResources($rootFolder, $guard),
@@ -51,6 +52,7 @@ class NativeResourceEnumerator {
 			'deck' => $deck,
 			'mail' => $mail,
 			'tables' => $tables,
+			'notes' => $notes,
 		]);
 	}
 

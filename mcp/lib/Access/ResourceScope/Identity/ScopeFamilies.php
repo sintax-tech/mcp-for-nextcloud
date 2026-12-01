@@ -26,6 +26,8 @@ final class ScopeFamilies {
 		'mail' => CompositeIdentity::class,
 		// SC-TB: native table IDs; view/column/row identities inherit their current table.
 		'tables' => DecimalIdentity::class,
+		// Notes 6.0.2: folder fileId, never a category name.
+		'notes' => DecimalIdentity::class,
 	];
 
 	/** Not instantiable: a fixed registry. */

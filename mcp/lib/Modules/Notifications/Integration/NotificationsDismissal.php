@@ -14,6 +14,7 @@ use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use OCA\Mcp\Modules\Notifications\Reading\TablesNotificationScope;
 use OCA\Mcp\L10n\Translator;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
+use OCA\Mcp\Modules\Notifications\Checking\NotesNotificationScope;
 use OCP\IUser;
 use OCP\IUserSession;
 use OCP\Notification\INotification;
@@ -177,10 +178,9 @@ final class NotificationsDismissal {
 		}
 		// SC-DK: a Deck notification about a board outside the caller's scope is absent, exactly like a foreign id.
 		if (!DeckNotificationScope::visible($this->container, $actor, $notification)
-			|| !TablesNotificationScope::visible($this->container, $actor, $notification)) {
-			return null;
-		}
-		if (!MailNotificationScope::visible($this->container, $actor, $notification)) {
+			|| !MailNotificationScope::visible($this->container, $actor, $notification)
+			|| !TablesNotificationScope::visible($this->container, $actor, $notification)
+			|| !NotesNotificationScope::visible($this->container, $actor, $notification)) {
 			return null;
 		}
 		return [

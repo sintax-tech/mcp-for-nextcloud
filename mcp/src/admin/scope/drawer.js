@@ -20,7 +20,7 @@
 		 * @param {object} state live scope module draft, saved values, revision and persistence state
 		 */
 		function tabLabel(state) {
-			const name = { files: t('mcp', 'Files'), calendar: t('mcp', 'Calendar'), tasks: t('mcp', 'Tasks'), deck: t('mcp', 'Deck'), mail: t('mcp', 'Mail'), tables: t('mcp', 'Tables') }[state.module]
+			const name = { files: t('mcp', 'Files'), calendar: t('mcp', 'Calendar'), tasks: t('mcp', 'Tasks'), deck: t('mcp', 'Deck'), mail: t('mcp', 'Mail'), tables: t('mcp', 'Tables'), notes: t('mcp', 'Notes') }[state.module]
 			const saved = state.savedMode === 'restricted'
 				? t('mcp', '{module}: {count}', { module: name, count: state.savedItems.length }, undefined, { escape: false })
 				: t('mcp', '{module}: all', { module: name }, undefined, { escape: false })

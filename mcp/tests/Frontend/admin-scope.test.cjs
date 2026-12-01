@@ -58,6 +58,7 @@ const show = {
 	deck: { uid: 'alice', module: 'deck', active: true, mode: 'unrestricted', items: [], limit: 200, revision: '7' },
 	mail: { uid: 'alice', module: 'mail', active: true, mode: 'unrestricted', items: [], limit: 200, revision: '7' },
 	tables: { uid: 'alice', module: 'tables', active: true, mode: 'unrestricted', items: [], limit: 200, revision: '7' },
+	notes: { uid: 'alice', module: 'notes', active: false, mode: 'unrestricted', items: [], limit: 200, revision: '7' },
 }
 const candidates = { items: [{ id: '11', name: 'Personal', path: null, excluded: false }, { id: '12', name: 'Team', path: null, excluded: false }], page: 1, pageSize: 50, total: 2, hasMore: false, parent: null }
 
@@ -179,7 +180,7 @@ test('S14: a conflict never repeats the write; it shows the saved scope again', 
 	await ui.click(ui.module('calendar').button('Remove'))
 	await ui.click(ui.module('calendar').button('Save'))
 	assert.equal(ui.calls.filter((c) => c.method === 'PUT').length, 1)
-	assert.deepEqual(ui.calls.slice(-6).map((c) => c.url.split('/').pop()), ['files', 'calendar', 'tasks', 'deck', 'mail', 'tables'], 'the revision moved: all six modules are read again')
+	assert.deepEqual(ui.calls.slice(-7).map((c) => c.url.split('/').pop()), ['files', 'calendar', 'tasks', 'deck', 'mail', 'tables', 'notes'], 'the revision moved: all seven modules are read again')
 	assert.match(ui.module('calendar').textContent, /The policy changed after this scope was loaded, so nothing was saved\./)
 	assert.match(ui.module('calendar').textContent, /1 of at most 200 selected/, 'the saved scope is back on screen')
 	assert.match(ui.ids['mcp-scope-alert'].textContent, /^Calendar: calendars: The policy changed after this scope was loaded/, 'a refusal is an alert')
@@ -307,7 +308,7 @@ test('B7 review M1: a draft whose revision moved by a change this page did not m
 	await ui.click(ui.module('tasks').button('Save'))
 	// The refusal moved the revision by a write this page never saw: Files, Tasks, Deck, Mail and Tables are read again, the Calendar
 	// draft is kept, never overwritten, and says it is stale.
-	assert.deepEqual(ui.calls.filter((c) => c.method === 'GET' && !c.url.includes('candidates')).slice(-5).map((c) => c.url.split('/').pop()), ['files', 'tasks', 'deck', 'mail', 'tables'])
+	assert.deepEqual(ui.calls.filter((c) => c.method === 'GET' && !c.url.includes('candidates')).slice(-5).map((c) => c.url.split('/').pop()), ['files', 'tasks', 'deck', 'mail', 'tables', 'notes'])
 	assert.match(ui.module('calendar').textContent, /Changed before the policy moved, so saving will be refused\./)
 	assert.deepEqual(ui.events, [], 'a refused save announces nothing')
 	await ui.click(ui.module('calendar').button('Save'))

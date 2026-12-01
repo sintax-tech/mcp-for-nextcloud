@@ -31,6 +31,7 @@ class ScopeActivation {
 		'deck' => true,
 		'mail' => true,
 		'tables' => true,
+		'notes' => false,
 	];
 
 	/**

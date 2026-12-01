@@ -17,7 +17,7 @@ use PHPUnit\Framework\TestCase;
  */
 final class ScopeReceiptFamiliesTest extends TestCase {
 	public function testTheCanonicalValueOfEachLegacyFamilyIsUnchanged(): void {
-		foreach (['files', 'calendar', 'tasks', 'deck', 'tables'] as $module) {
+		foreach (['files', 'calendar', 'tasks', 'deck', 'tables', 'notes'] as $module) {
 			$this->assertSame('["2","10","9223372036854775807"]', PolicyEventPayload::scopeValue(['10', '9223372036854775807', '2'], $module), $module);
 			$this->assertSame('[]', PolicyEventPayload::scopeValue([], $module), $module);
 			$this->assertNull(PolicyEventPayload::scopeValue(null, $module), $module);

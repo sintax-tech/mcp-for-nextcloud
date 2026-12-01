@@ -101,7 +101,7 @@ final class ResourceScopeLegacyRowsTest extends TestCase {
 	/** @return array<string, array{string, string}> shapes of other families, stored with a matching digest */
 	public static function foreignShapes(): array {
 		$cases = [];
-		foreach (['files', 'calendar', 'tasks', 'deck'] as $module) {
+		foreach (['files', 'calendar', 'tasks', 'deck', 'notes'] as $module) {
 			foreach (['calendar subscription key' => 'subscription:5', 'talk token' => 'abc123de', 'composite' => '1:2', 'leading zero' => '05', 'zero' => '0'] as $name => $id) {
 				$cases["$module $name"] = [$module, $id];
 			}

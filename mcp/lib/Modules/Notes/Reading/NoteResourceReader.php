@@ -13,13 +13,12 @@ use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Modules\Notes\Locating\NotesRepository;
 
 /**
- * Reads the note behind an `nc://notes/{id}` resource. The repository it gets looks notes up without the
- * administrator exclusions, and the exclusions are then asserted on the note found: the resource keeps the plain
- * guard and the answer it has always given (D4).
+ * Reads the note behind an `nc://notes/{id}` resource through the same Notes-scoped repository as the tools.
+ * The plain visibility guard applies global exclusions; Files resource scope remains independent (D4).
  */
 final class NoteResourceReader implements NoteResource {
 	/**
-	 * @param NotesRepository $notes note lookup and reads, built without the visibility guard
+	 * @param NotesRepository $notes scoped note lookup and reads, bound by NotesRegistration
 	 * @param VisibilityGuard $visibilityGuard administrator exclusions, asserted on the note found
 	 */
 	public function __construct(

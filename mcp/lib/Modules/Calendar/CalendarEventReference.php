@@ -6,14 +6,16 @@
 declare(strict_types=1);
 namespace OCA\Mcp\Modules\Calendar;
 
+use LogicException;
 use OCA\Mcp\Access\References\ReadableCalendarEvent;
 use OCA\Mcp\Access\ResourceScope\ScopedCalendarLookup;
-use OCA\Mcp\Platform\Dav\CalDavObjects;
-use OCA\Mcp\Platform\References\ReferenceRead;
 use OCA\Mcp\Modules\Calendar\Failures\CalendarException;
 use OCA\Mcp\Modules\Calendar\Locating\Classification;
 use OCA\Mcp\Modules\Calendar\Locating\EventRepository;
+use OCA\Mcp\Modules\Calendar\Locating\SubscriptionStore;
 use OCA\Mcp\Modules\Calendar\Presentation\EventMapper;
+use OCA\Mcp\Platform\Dav\CalDavObjects;
+use OCA\Mcp\Platform\References\ReferenceRead;
 
 /** Projects an event through the Calendar module's existing scope, parsing and classification rules. */
 final class CalendarEventReference implements ReadableCalendarEvent {
@@ -22,14 +24,14 @@ final class CalendarEventReference implements ReadableCalendarEvent {
 	 * @param CalDavObjects $calendarStore existing object read port
 	 * @param EventRepository $events existing tolerant event parser
 	 * @param Classification $classification existing complete-object classification
-	 * @param \OCA\Mcp\Modules\Calendar\Locating\SubscriptionStore|null $subscriptions independently typed external cache
+	 * @param SubscriptionStore|null $subscriptions independently typed external cache
 	 */
 	public function __construct(
 		private ScopedCalendarLookup $calendars,
 		private CalDavObjects $calendarStore,
 		private EventRepository $events,
 		private Classification $classification,
-		private ?\OCA\Mcp\Modules\Calendar\Locating\SubscriptionStore $subscriptions = null,
+		private ?SubscriptionStore $subscriptions = null,
 	) {
 	}
 
@@ -39,7 +41,7 @@ final class CalendarEventReference implements ReadableCalendarEvent {
 			$calendar = $this->calendars->resolve($userId, $path);
 			$store = $calendar->subscription ? $this->subscriptions : $this->calendarStore;
 			if ($store === null) {
-				throw new \LogicException('Subscription cache port is not bound');
+				throw new LogicException('Subscription cache port is not bound');
 			}
 			$row = $store->objectByUid($calendar->id, $uid, 'VEVENT');
 			$vcalendar = ($row === null || $row['deleted']) ? null : $this->events->parse($row['data']);

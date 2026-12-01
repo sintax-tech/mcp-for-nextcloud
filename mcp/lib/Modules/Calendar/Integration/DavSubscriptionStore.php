@@ -11,6 +11,8 @@ use DateTime;
 use DateTimeImmutable;
 use OCA\DAV\CalDAV\CalDavBackend;
 use OCA\Mcp\Modules\Calendar\Locating\SubscriptionStore;
+use OCP\DB\QueryBuilder\IQueryBuilder;
+use OCP\IDBConnection;
 use Psr\Container\ContainerInterface;
 
 /** Reads the native subscription cache, always with the subscription calendar type; never fetches a feed. */
@@ -66,12 +68,12 @@ final class DavSubscriptionStore implements SubscriptionStore {
 
 	/** {@inheritDoc} */
 	public function objectByUid(int $calendarId, string $uid, string $component): ?array {
-		$qb = $this->container->get(\OCP\IDBConnection::class)->getQueryBuilder();
+		$qb = $this->container->get(IDBConnection::class)->getQueryBuilder();
 		$qb->select('uri')->from('calendarobjects')
-			->where($qb->expr()->eq('calendarid', $qb->createNamedParameter($calendarId, \OCP\DB\QueryBuilder\IQueryBuilder::PARAM_INT)))
+			->where($qb->expr()->eq('calendarid', $qb->createNamedParameter($calendarId, IQueryBuilder::PARAM_INT)))
 			->andWhere($qb->expr()->eq('uid', $qb->createNamedParameter($uid)))
 			->andWhere($qb->expr()->eq('componenttype', $qb->createNamedParameter($component)))
-			->andWhere($qb->expr()->eq('calendartype', $qb->createNamedParameter(CalDavBackend::CALENDAR_TYPE_SUBSCRIPTION, \OCP\DB\QueryBuilder\IQueryBuilder::PARAM_INT)))
+			->andWhere($qb->expr()->eq('calendartype', $qb->createNamedParameter(CalDavBackend::CALENDAR_TYPE_SUBSCRIPTION, IQueryBuilder::PARAM_INT)))
 			->andWhere($qb->expr()->isNull('deleted_at'));
 		$result = $qb->setMaxResults(1)->executeQuery();
 		$row = $result->fetch();

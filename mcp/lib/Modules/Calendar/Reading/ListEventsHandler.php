@@ -7,20 +7,23 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Calendar\Reading;
 
-use OCA\Mcp\Modules\Calendar\Locating\ScopedCalendarAccess;
+use LogicException;
+use OCA\Mcp\Mcp\Tools\Schema\SchemaBuilder;
+use OCA\Mcp\Modules\Calendar\Composing\DateInput;
+use OCA\Mcp\Modules\Calendar\Failures\CalendarArgumentException;
+use OCA\Mcp\Modules\Calendar\Failures\CalendarException;
+use OCA\Mcp\Modules\Calendar\Failures\CalendarFailures;
 use OCA\Mcp\Modules\Calendar\Locating\CalendarStore;
 use OCA\Mcp\Modules\Calendar\Locating\Classification;
-use OCA\Mcp\Modules\Calendar\Composing\DateInput;
 use OCA\Mcp\Modules\Calendar\Locating\EventExpander;
-use OCA\Mcp\Modules\Calendar\Presentation\EventMapper;
-use OCA\Mcp\Modules\Calendar\Presentation\EventAlarmListing;
 use OCA\Mcp\Modules\Calendar\Locating\EventRepository;
+use OCA\Mcp\Modules\Calendar\Locating\ScopedCalendarAccess;
+use OCA\Mcp\Modules\Calendar\Locating\SubscriptionStore;
+use OCA\Mcp\Modules\Calendar\Presentation\EventAlarmListing;
+use OCA\Mcp\Modules\Calendar\Presentation\EventMapper;
 use OCP\AppFramework\Utility\ITimeFactory;
 use Psr\Log\LoggerInterface;
-use OCA\Mcp\Modules\Calendar\Failures\CalendarArgumentException;
-use OCA\Mcp\Modules\Calendar\Failures\CalendarFailures;
 use RuntimeException;
-use OCA\Mcp\Mcp\Tools\Schema\SchemaBuilder;
 
 /**
  * calendar_list_events: occurrences overlapping a window of at most 366 days, capped at 2 000 items.
@@ -39,7 +42,7 @@ final class ListEventsHandler implements CalendarEventListing {
 	 * @param DateInput $dates date parsing
 	 * @param ITimeFactory $time clock
 	 * @param LoggerInterface $logger logger (never receives event content)
-	 * @param \OCA\Mcp\Modules\Calendar\Locating\SubscriptionStore|null $subscriptions independently typed subscription cache port
+	 * @param SubscriptionStore|null $subscriptions independently typed subscription cache port
 	 */
 	public function __construct(
 		private ScopedCalendarAccess $access,
@@ -51,15 +54,15 @@ final class ListEventsHandler implements CalendarEventListing {
 		private DateInput $dates,
 		private ITimeFactory $time,
 		private LoggerInterface $logger,
-		private ?\OCA\Mcp\Modules\Calendar\Locating\SubscriptionStore $subscriptions = null,
+		private ?SubscriptionStore $subscriptions = null,
 	) {}
 
 	/**
 	 * @param array{calendar?: string, from?: string, to?: string} $arguments tool arguments, already validated against the schema
 	 * @param string $userId authenticated UID
 	 * @return array{content: list<array{type:string, text:string}>} items, plus {truncated, limit} when cut
-	 * @throws \OCA\Mcp\Modules\Calendar\Failures\CalendarException when the calendar is not visible or a limit is exceeded
-	 * @throws \OCA\Mcp\Modules\Calendar\Failures\CalendarArgumentException on invalid dates
+	 * @throws CalendarException when the calendar is not visible or a limit is exceeded
+	 * @throws CalendarArgumentException on invalid dates
 	 */
 	private function read(array $arguments, string $userId): array {
 		[$from, $to] = $this->dates->window($arguments['from'] ?? null, $arguments['to'] ?? null, $this->time->now());
@@ -70,7 +73,7 @@ final class ListEventsHandler implements CalendarEventListing {
 		foreach ($calendars as $calendar) {
 			$store = $calendar->subscription ? $this->subscriptions : $this->store;
 			if ($store === null) {
-				throw new \LogicException('Subscription cache port is not bound');
+				throw new LogicException('Subscription cache port is not bound');
 			}
 			foreach ($store->objects($calendar->id, $store->eventUrisInRange($calendar->id, $from, $to)) as $row) {
 				$vcalendar = $this->events->parse($row['data']);

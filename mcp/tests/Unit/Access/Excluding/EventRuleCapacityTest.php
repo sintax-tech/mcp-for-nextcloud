@@ -88,6 +88,18 @@ final class EventRuleCapacityTest extends TestCase {
 		self::assertSame([], $f->document->decode($f->raw())['admissionRefs']);
 	}
 
+	/** @return void Issuance audit stores only its own delta, never a second copy of other actors' unchanged rules. */
+	public function testReferenceAuditDoesNotCopyTheSharedDocument(): void {
+		$f = new EventRuleFixture($this); $rules = [];
+		for ($i = 0; $i < 100; ++$i) $rules[] = new \OCA\Mcp\Access\Excluding\Events\EventExclusionRule(sprintf('%032x', $i + 1), EventExclusionIdentity::administrative('scheduled', 'unrelated-' . $i, null), 1);
+		$f->seed($f->document->encode($rules, []));
+		$this->issue($f, 'fresh');
+		$event = $f->policy->events->find($f->policy->eventRows()[0]['id']);
+		self::assertLessThan(1500, strlen(json_encode($event['payload'])));
+		self::assertStringNotContainsString('unrelated-', json_encode($event['payload']));
+		self::assertCount(100, $f->document->decode($f->raw())['rules']);
+	}
+
 	/** @param EventRuleFixture $f Shared engine. @param string $uid Selected UID. @param string $actor Issuer. @return array Issuance result after fresh native admission. */
 	private function issue(EventRuleFixture $f, string $uid, string $actor = 'alice'): array {
 		$selection = new PersonalEventSelection('calendar', 'event.ics', $uid, new PersonalEventQuery(new DateTimeImmutable('2026-12-01'), new DateTimeImmutable('2026-12-02')));

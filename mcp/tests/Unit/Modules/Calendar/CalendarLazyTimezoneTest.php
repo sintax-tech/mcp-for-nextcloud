@@ -46,10 +46,12 @@ final class CalendarLazyTimezoneTest extends TestCase {
 		CalendarEventPolicy::timezone($this->calendar('Private/Unknown'), $this->event('20261201T090000'), EventRuleSnapshot::fromRaw($raw), 'alice');
 	}
 
-	/** @return void UTC events never inspect calendar-timezone, even when native metadata would throw. */
+	/** @return void UTC and TZID events never inspect calendar-timezone, even when native metadata would throw. */
 	public function testUtcNeverInvokesTheLazyResolver(): void {
 		$calendar = new Calendar(1, 'personal', 'Personal', 'alice', 'principals/users/alice', true, '/calendar/', timezoneResolver: static function (): DateTimeZone { self::fail('UTC consulted calendar-timezone'); });
-		self::assertSame('UTC', CalendarEventPolicy::timezone($calendar, $this->event('20261201T090000Z'), EventRuleSnapshot::fromRaw(null), 'alice')->getName());
+		$utc = $this->event('20261201T090000Z'); $tzid = $this->event('20261201T090000');
+		$tzid->VEVENT->DTSTART['TZID'] = 'Europe/Berlin';
+		foreach ([$utc, $tzid] as $object) self::assertSame('UTC', CalendarEventPolicy::timezone($calendar, $object, EventRuleSnapshot::fromRaw(null), 'alice')->getName());
 	}
 
 	/** @param string $tzid Native metadata. @return Calendar Deferred native property, never resolved by listing calendars. */

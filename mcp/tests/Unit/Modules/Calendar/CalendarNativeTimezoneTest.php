@@ -34,6 +34,20 @@ final class CalendarNativeTimezoneTest extends TestCase {
 		self::assertSame('UTC', CalendarNativeTimezone::fromProperty(null)->getName());
 	}
 
+	/** @return void An imported unknown TZID cannot break collection enumeration, Activity candidates or inbox owner lookup. */
+	public function testUnknownTimezoneDoesNotBreakNativeCollectionDiscovery(): void {
+		$backend = $this->createMock(\OCA\DAV\CalDAV\CalDavBackend::class);
+		$backend->method('getCalendarsForUser')->willReturn([[
+			'id' => 1, 'uri' => 'imported', 'principaluri' => 'principals/users/alice',
+			'{urn:ietf:params:xml:ns:caldav}calendar-timezone' => str_replace('America/Sao_Paulo', 'Private/Unknown', $this->property()),
+		]]);
+		$container = $this->createMock(ContainerInterface::class); $container->method('get')->willReturn($backend);
+		$calendars = (new CalendarAccess(new DavCalendarStore($container)))->visible('alice');
+		self::assertCount(1, $calendars);
+		self::assertSame('imported', $calendars[0]->toArray()['uri']);
+		self::assertSame('UTC', $calendars[0]->resolveTimezone(false)->getName());
+	}
+
 	/** @return void Malformed metadata is unavailable rather than a silent UTC fallback with incorrect RID equality. */
 	public function testInvalidNativeTimezoneFailsClosedWithoutRawData(): void {
 		foreach (['', 'PRIVATE INVALID TIMEZONE', 42, "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nEND:VCALENDAR\r\n"] as $value) {

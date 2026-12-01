@@ -16,6 +16,14 @@ use OCA\Mcp\Modules\Calendar\Composing\SeriesSample;
 use OCA\Mcp\Modules\Calendar\Creation\RecurringSeries;
 use OCA\Mcp\Modules\Calendar\Editing\SeriesEdit;
 use OCA\Mcp\Modules\Calendar\Editing\StoredRepetition;
+use OCA\Mcp\Modules\Calendar\Approval\SharedGuard;
+use OCA\Mcp\Modules\Calendar\Composing\AttendeeResolver;
+use OCA\Mcp\Modules\Calendar\Editing\{OccurrenceDraft, OccurrenceEdit, OccurrencePolicy};
+use OCA\Mcp\Modules\Calendar\Locating\{CalendarStore, EventRepository, OccurrenceLocator, ScopedCalendarAccess};
+use OCA\Mcp\Modules\Calendar\Presentation\EventMapper;
+use OCA\Mcp\Modules\Calendar\Scheduling\Scheduling;
+use OCA\Mcp\Modules\Calendar\Writing\{CalendarDav, OccurrenceReceipt};
+use OCP\AppFramework\Utility\ITimeFactory;
 
 /**
  * The real repetition of calendar_create_event and series change of calendar_update_event over a given policy, for the
@@ -41,5 +49,28 @@ final class RecurrenceDoubles {
 	 */
 	public static function seriesEdit(GrantPolicy $grants): SeriesEdit {
 		return new SeriesEdit($grants, new EventBuilder(), new StoredRepetition(), new RecurrenceInput(new DateInput()), new RecurrenceWriter(), new SeriesSample());
+	}
+
+	/**
+	 * @param ScopedCalendarAccess $access Existing fixture calendar admission.
+	 * @param SharedGuard $guard Existing shared confirmation.
+	 * @param CalendarDav $dav Fixture native write port.
+	 * @param CalendarStore $store Fixture read port.
+	 * @param EventRepository $events Existing parser/classification/ETag admission.
+	 * @param EventBuilder $builder Existing component writer.
+	 * @param EventMapper $mapper Existing output mapper.
+	 * @param DateInput $dates Existing date parsing.
+	 * @param AttendeeResolver $attendees Fixture accounts, including actor addresses.
+	 * @param Scheduling $scheduling Existing invitation configuration.
+	 * @param ITimeFactory $time Fixture clock.
+	 * @param GrantPolicy $grants The same grant mock re-read by preview and effect.
+	 * @return OccurrenceDraft Production occurrence path, without replacing its collaborators with a permissive test implementation.
+	 */
+	public static function occurrenceDraft(ScopedCalendarAccess $access, SharedGuard $guard, CalendarDav $dav, CalendarStore $store,
+		EventRepository $events, EventBuilder $builder, EventMapper $mapper, DateInput $dates, AttendeeResolver $attendees,
+		Scheduling $scheduling, ITimeFactory $time, GrantPolicy $grants): OccurrenceDraft {
+		$locator = new OccurrenceLocator();
+		return new OccurrenceDraft($access, $guard, $events, $locator, new OccurrencePolicy($grants, $attendees),
+			new OccurrenceEdit($builder, $dates, $attendees), new OccurrenceReceipt($dav, $store, $events, $locator, $builder, $mapper, $scheduling), $time);
 	}
 }

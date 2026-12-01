@@ -53,6 +53,7 @@ final class UpdateEventDraft implements \OCA\Mcp\Modules\Calendar\Approval\Calen
 	 * @param ITimeFactory $time clock
 	 * @param SeriesEdit $series the change of a whole series and its grant
 	 * @param \OCA\Mcp\Modules\Calendar\Writing\RecurrenceCapacity $capacity Read-only native indexing and invitation admission on every preparation.
+	 * @param OccurrenceDraft $occurrences Separately admitted change of one original occurrence or its own participation answer.
 	 */
 	public function __construct(
 		private ScopedCalendarAccess $access,
@@ -68,6 +69,7 @@ final class UpdateEventDraft implements \OCA\Mcp\Modules\Calendar\Approval\Calen
 		private ITimeFactory $time,
 		private SeriesEdit $series,
 		private \OCA\Mcp\Modules\Calendar\Writing\RecurrenceCapacity $capacity,
+		private OccurrenceDraft $occurrences,
 	) {}
 
 	/**
@@ -90,6 +92,9 @@ final class UpdateEventDraft implements \OCA\Mcp\Modules\Calendar\Approval\Calen
 	 * @return \OCA\Mcp\Modules\Calendar\Approval\PreparedCalendarWrite|array{content: list<array{type:string, text:string}>} prepared write or SharedGuard refusal result
 	 */
 	public function prepare(array $arguments, string $userId): \OCA\Mcp\Modules\Calendar\Approval\PreparedCalendarWrite|array {
+		if (array_key_exists('recurrenceId', $arguments) || array_key_exists('participationStatus', $arguments)) {
+			return $this->occurrences->prepare($arguments, $userId);
+		}
 		$timingChanges = array_intersect_key($arguments, array_flip(self::TIMING_FIELDS));
 		$textChanges = array_intersect_key($arguments, array_flip(self::TEXT_FIELDS));
 		$guestChanges = array_key_exists('attendees', $arguments);

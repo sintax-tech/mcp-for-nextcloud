@@ -31,6 +31,22 @@ final class PinnedRecurrenceIndex {
 		return new $class();
 	}
 
+	/** @param string $major Supported server pin. @return object Only the native last-occurrence method, with its hash-checked MAX_DATE constant. */
+	public static function imipReader(string $major): object {
+		$namespace = __NAMESPACE__ . '\\NativeIndex' . $major;
+		$class = $namespace . '\\ImipReader';
+		if (!class_exists($class, false)) {
+			$source = self::source($major, 'apps/dav/lib/CalDAV/Schedule/IMipService.php');
+			$plugin = self::source($major, 'apps/dav/lib/CalDAV/Schedule/IMipPlugin.php');
+			if (!str_contains($plugin, "public const MAX_DATE = '2038-01-01';")) { throw new \RuntimeException('Native IMip MAX_DATE changed'); }
+			preg_match_all('/^use [^;]+;/m', $source, $imports);
+			eval('namespace ' . $namespace . ';' . implode("\n", $imports[0])
+				. 'final class IMipPlugin { public const MAX_DATE = "2038-01-01"; } final class ImipReader { public '
+				. self::method($source, 'getLastOccurrence') . '}');
+		}
+		return new $class();
+	}
+
 	/** @param string $major Server major. @param string $relative Native source path. @return string Exactly the bytes verified and later evaluated. */
 	private static function source(string $major, string $relative): string {
 		$root = __DIR__ . '/../../../fixtures/calendar-recurrence-native';

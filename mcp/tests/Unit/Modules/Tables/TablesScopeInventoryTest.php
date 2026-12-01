@@ -125,6 +125,20 @@ final class TablesScopeInventoryTest extends TestCase {
 		], $consumers, 'New raw reader/sink consumer needs a scope route and behavioral regression');
 	}
 
+	public function testNoOtherModuleOrCommonLayerNamesANativeTablesClass(): void {
+		$root = dirname(__DIR__, 4) . '/lib';
+		foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($root)) as $file) {
+			if (!$file->isFile() || $file->getExtension() !== 'php') continue;
+			$relative = substr($file->getPathname(), strlen($root) + 1);
+			foreach (token_get_all(file_get_contents($file->getPathname())) as $token) {
+				if (!is_array($token) || in_array($token[0], [T_COMMENT, T_DOC_COMMENT], true)) continue;
+				if (str_contains(str_replace('\\\\', '\\', $token[1]), 'OCA\\Tables\\')) {
+					$this->assertStringStartsWith('Modules/Tables/Integration/', $relative);
+				}
+			}
+		}
+	}
+
 	/** @param class-string $class Boundary class. @return list<string> Every public non-constructor operation. */
 	private function operations(string $class): array {
 		$names = [];

@@ -8,12 +8,13 @@ declare(strict_types=1);
 namespace OCA\Mcp\Modules\Deck\Structure;
 
 use InvalidArgumentException;
+use OCA\Mcp\Modules\Deck\Checking\BoardScope;
 use OCA\Mcp\Modules\Deck\Structure\CreateBoardHandler;
 
 /** Prepares the same CreateBoard confirmation without a write. */
 final class CreateBoardPreview {
-	/** @param \OCA\Mcp\Modules\Deck\DeckExecutionContext $context lazy per-caller collaborators */
-	public function __construct(private \OCA\Mcp\Modules\Deck\DeckExecutionContext $context) {
+	/** @param \OCA\Mcp\Modules\Deck\DeckExecutionContext $context lazy per-caller collaborators @param BoardScope $scope Same policy gate the confirmed scoped gateway uses. */
+	public function __construct(private \OCA\Mcp\Modules\Deck\DeckExecutionContext $context, private BoardScope $scope) {
 	}
 
 	/**
@@ -35,6 +36,7 @@ final class CreateBoardPreview {
 	 * @throws InvalidArgumentException Naming the field when the structure is refused.
 	 */
 	private function prepare(array $arguments, string $userId): array {
+		$this->scope->assertMayCreateBoard($userId);
 		$blueprint = \OCA\Mcp\Modules\Deck\Structure\BoardBlueprint::parse($arguments, $userId, $this->context->formatter($userId)->timezone());
 		// Only the owner can be assigned on a new board, and BoardBlueprint has already refused anybody else.
 		$self = ['uid' => $userId, 'displayName' => $this->context->displayName($userId)];

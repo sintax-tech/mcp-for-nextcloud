@@ -30,11 +30,12 @@ function fixture(confirm = true) {
 test('group and member stay separate and the member is only transient request context', async () => {
 	const f = fixture()
 	await f.public.openGroup('team/a', 'alice', 'files')
-	assert.equal(f.context.scopePath('files'), '/api/group-scope/team%2Fa/files')
+	assert.equal(f.context.scopePath('files'), '/api/group-scope/files')
 	await f.context.api('GET', f.context.scopePath('files'), { page: '2' })
-	assert.deepEqual(JSON.parse(JSON.stringify(f.calls[0])), ['GET', '/api/group-scope/team%2Fa/files', { page: '2', memberUid: 'alice' }, null])
+	assert.deepEqual(JSON.parse(JSON.stringify(f.calls[0])), ['GET', '/api/group-scope/files', { page: '2', groupId: 'team/a', memberUid: 'alice' }, null])
 	await f.context.api('PUT', f.context.scopePath('files'), null, { items: ['42'] })
 	assert.equal(f.calls[1][3].memberUid, 'alice')
+	assert.equal(f.calls[1][3].groupId, 'team/a')
 	assert.equal(f.context.uid, 'alice')
 	await f.context.openUser('bob')
 	assert.equal(f.context.groupId, null)
@@ -48,7 +49,7 @@ test('group confirmation uses the server preview and never saves after cancellat
 	const state = { module: 'files', seq: f.context.seq, revision: '7', mode: 'restricted', items: [{ id: '42' }] }
 	await f.context.saveModule(state)
 	assert.equal(f.calls[0][0], 'POST')
-	assert.equal(f.calls[0][1], '/api/group-scope/team/files/preview')
+	assert.equal(f.calls[0][1], '/api/group-scope/files/preview')
 	assert.equal(f.calls[0][3].expectedRevision, '7')
 	assert.match(f.confirmations[0], /team/)
 	assert.match(f.confirmations[0], /1/)

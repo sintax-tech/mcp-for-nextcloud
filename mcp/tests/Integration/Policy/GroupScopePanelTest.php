@@ -89,15 +89,16 @@ final class GroupScopePanelTest extends IntegrationTestCase {
 		self::assertTrue($client->tool('files_read', ['path' => '/outside.txt'])->ok());
 		$admin = $this->session('admin');
 		$member = $this->session($uid);
-		$base = '/api/group-scope/' . rawurlencode($this->gid);
-		$query = '?memberUid=' . rawurlencode($uid);
-		$summary = $this->request($admin, 'GET', $base);
+		$base = '/api/group-scope';
+		$groupQuery = '?groupId=' . rawurlencode($this->gid);
+		$query = $groupQuery . '&memberUid=' . rawurlencode($uid);
+		$summary = $this->request($admin, 'GET', $base . $groupQuery);
 		foreach ($summary['rows'] as $row) {
 			self::assertTrue($row['active'], $row['module']);
 		}
 		$shown = $this->request($admin, 'GET', $base . '/files' . $query);
 		self::assertSame($this->gid, $shown['groupId']);
-		$draft = ['expectedRevision' => $shown['revision'], 'mode' => 'restricted', 'items' => [(string)$folder->getId()], 'memberUid' => $uid];
+		$draft = ['groupId' => $this->gid, 'expectedRevision' => $shown['revision'], 'mode' => 'restricted', 'items' => [(string)$folder->getId()], 'memberUid' => $uid];
 		$preview = $this->request($admin, 'POST', $base . '/files/preview', $draft);
 		self::assertSame(1, $preview['proposed']['count']);
 		self::assertSame($shown['revision'], Server::get(PolicyStateMapper::class)->state()['revision']);
@@ -111,7 +112,7 @@ final class GroupScopePanelTest extends IntegrationTestCase {
 		$this->request($admin, 'PUT', $base . '/files', $draft, 409);
 		$this->request($admin, 'POST', '/api/grants/undo', ['expectedRevision' => $saved['revision'], 'receiptId' => $saved['receiptId']]);
 		self::assertTrue($client->tool('files_read', ['path' => '/outside.txt'])->ok());
-		foreach ([['GET', $base], ['GET', $base . '/files' . $query], ['GET', $base . '/files/candidates' . $query],
+		foreach ([['GET', $base . $groupQuery], ['GET', $base . '/files' . $query], ['GET', $base . '/files/candidates' . $query],
 			['POST', $base . '/files/preview'], ['PUT', $base . '/files']] as [$method, $path]) {
 			$this->request($member, $method, $path, in_array($method, ['POST', 'PUT'], true) ? $draft : null, 403);
 		}

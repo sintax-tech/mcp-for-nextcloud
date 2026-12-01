@@ -774,7 +774,7 @@ test('group defaults match policy defaults for every module and operation', asyn
 })
 
 test('GS-2: LDAP scope rows remain outside disabled grants, before exceptions, with a separate member context', async () => {
-	const a = await app(({ url }) => url.includes('/api/group-scope/') ? [200, { subjectType: 'group', groupId: 'staff', revision: '7',
+	const a = await app(({ url }) => url.includes('/api/group-scope?') ? [200, { subjectType: 'group', groupId: 'staff', revision: '7',
 		rows: ['files', 'calendar', 'tasks', 'deck'].map((module) => ({ subjectType: 'group', groupId: 'staff', module, active: true, mode: 'unrestricted', count: null })) }] : undefined,
 	stored({ trusted: false, state: 'unsupported' }))
 	await a.open()
@@ -792,7 +792,7 @@ test('GS-2: LDAP scope rows remain outside disabled grants, before exceptions, w
 })
 
 test('GS-2: an unreadable group scope stays unavailable and never displays neutral rows', async () => {
-	const a = await app(({ url }) => url.includes('/api/group-scope/') ? [503, { error: 'Unavailable' }] : undefined)
+	const a = await app(({ url }) => url.includes('/api/group-scope?') ? [503, { error: 'Unavailable' }] : undefined)
 	await a.open()
 	assert.match(a.ids['mcp-group-detail'].textContent, /Group resource scopes could not be read/)
 	assert.equal(a.ids['mcp-group-detail'].all('button').filter((node) => node.textContent === 'All resources').length, 0)

@@ -22,7 +22,7 @@ final class OAuthBoardFixture {
 
 	/**
 	 * @param string $uid Bound native fixture owner; never the HTTP caller's session.
-	 * @param string $action oauth-board-seed, oauth-board-read, oauth-board-cards or oauth-board-cleanup.
+	 * @param string $action oauth-board-seed/read/cards/permission/cleanup.
 	 * @param array<string,mixed> $in Disposable editor on seed; owned board/card ids afterwards.
 	 * @return array<string,mixed> Native IDs or persistence observations, never MCP tool results.
 	 */
@@ -58,7 +58,9 @@ final class OAuthBoardFixture {
 			$labels = array_map(static fn ($label): int => (int)$label->getId(), $card->getLabels());
 			sort($labels);
 			return ['id' => $card->getId(), 'owner' => $card->getOwner(), 'title' => $card->getTitle(),
-				'description' => $card->getDescription(), 'stack' => $card->getStackId(), 'labels' => $labels];
+				'description' => $card->getDescription(), 'stack' => $card->getStackId(), 'labels' => $labels,
+				'done' => $card->getDone()?->getTimestamp(), 'archived' => (bool)$card->getArchived(),
+				'duedate' => $card->getDuedate()?->getTimestamp()];
 		}
 		if ($action === 'oauth-board-cards') {
 			$cards = [];
@@ -73,6 +75,15 @@ final class OAuthBoardFixture {
 			$boards->delete((int)$in['boardId']);
 			$boards->deleteForce((int)$in['boardId']);
 			return ['cleaned' => true];
+		}
+		if ($action === 'oauth-board-permission') {
+			foreach (Server::get(\OCA\Deck\Db\AclMapper::class)->findAll((int)$in['boardId']) as $acl) {
+				if ($acl->getParticipant() === $in['editor']) {
+					$boards->updateAcl($acl->getId(), (bool)$in['edit'], false, false);
+					return ['updated' => true];
+				}
+			}
+			throw new RuntimeException('Disposable OAuth editor ACL was not found');
 		}
 		throw new RuntimeException('Unknown OAuth board fixture action');
 	}

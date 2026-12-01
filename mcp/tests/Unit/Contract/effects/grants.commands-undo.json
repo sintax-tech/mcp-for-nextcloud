@@ -922,7 +922,8 @@
                                         "delete": false,
                                         "transfer": false,
                                         "availability": false,
-                                        "recurrence": false
+                                        "recurrence": false,
+                                        "subscriptions": false
                                     },
                                     "people": {
                                         "read": true
@@ -1163,6 +1164,10 @@
                                                 "groupIds": []
                                             },
                                             "recurrence": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "subscriptions": {
                                                 "source": "default",
                                                 "groupIds": []
                                             }
@@ -1485,7 +1490,8 @@
                                         "delete": false,
                                         "transfer": false,
                                         "availability": false,
-                                        "recurrence": false
+                                        "recurrence": false,
+                                        "subscriptions": false
                                     },
                                     "people": {
                                         "read": true
@@ -1726,6 +1732,10 @@
                                                 "groupIds": []
                                             },
                                             "recurrence": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "subscriptions": {
                                                 "source": "default",
                                                 "groupIds": []
                                             }
@@ -2375,7 +2385,8 @@
                                         "delete": false,
                                         "transfer": false,
                                         "availability": false,
-                                        "recurrence": false
+                                        "recurrence": false,
+                                        "subscriptions": false
                                     },
                                     "people": {
                                         "read": true
@@ -2616,6 +2627,10 @@
                                                 "groupIds": []
                                             },
                                             "recurrence": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "subscriptions": {
                                                 "source": "default",
                                                 "groupIds": []
                                             }
@@ -2938,7 +2953,8 @@
                                         "delete": false,
                                         "transfer": false,
                                         "availability": false,
-                                        "recurrence": false
+                                        "recurrence": false,
+                                        "subscriptions": false
                                     },
                                     "people": {
                                         "read": true
@@ -3179,6 +3195,10 @@
                                                 "groupIds": []
                                             },
                                             "recurrence": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "subscriptions": {
                                                 "source": "default",
                                                 "groupIds": []
                                             }

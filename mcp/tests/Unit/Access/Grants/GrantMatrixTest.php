@@ -28,13 +28,13 @@ final class GrantMatrixTest extends TestCase {
 	}
 
 	public function testCalendarCatalogOffersEveryOperationWithoutAnySelftest(): void {
-		self::assertSame(['read', 'create', 'edit', 'move', 'delete', 'transfer', 'availability', 'recurrence'], $this->fx->matrix()->page('', '', 1)['catalog']['calendar']);
+		self::assertSame(['read', 'create', 'edit', 'move', 'delete', 'transfer', 'availability', 'recurrence', 'subscriptions'], $this->fx->matrix()->page('', '', 1)['catalog']['calendar']);
 	}
 
 	public function testCalendarWritesAreDeniedByDefault(): void {
 		$grants = $this->fx->matrix()->page('', '', 1)['users'][0]['grants']['calendar'];
 		self::assertTrue($grants['read']);
-		foreach (['create', 'edit', 'move', 'delete', 'transfer'] as $operation) {
+		foreach (['create', 'edit', 'move', 'delete', 'transfer', 'subscriptions'] as $operation) {
 			self::assertFalse($grants[$operation], $operation);
 		}
 	}

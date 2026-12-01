@@ -95,7 +95,7 @@ final class GrantPolicyTest extends TestCase {
 
 	public function testCatalogMatchesContractAndUnknownOperationsAreRefused(): void {
 		$this->assertSame(['read', 'edit', 'create', 'move', 'restore', 'share', 'link', 'delete', 'tags', 'comments'], GrantCatalog::CATALOG['files']);
-		$this->assertSame(['read', 'create', 'edit', 'move', 'delete', 'transfer', 'availability', 'recurrence'], GrantCatalog::CATALOG['calendar']);
+		$this->assertSame(['read', 'create', 'edit', 'move', 'delete', 'transfer', 'availability', 'recurrence', 'subscriptions'], GrantCatalog::CATALOG['calendar']);
 		$this->assertSame(['read', 'reply', 'attach', 'quote', 'create'], GrantCatalog::CATALOG['talk']);
 		$this->expectException(InvalidArgumentException::class);
 		$this->policy->setGrant('alice', 'files', 'destroy', true);

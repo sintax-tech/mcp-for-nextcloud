@@ -108,17 +108,30 @@ final class GroupScopeStorageTest extends IntegrationTestCase {
 		self::assertSame(['1'], (new GroupResourceScopeMapper($this->openIndependentConnection()))->forModule($this->gid, 'files')->items);
 	}
 
-	/** @return void Production DI supplies the native source, but the shipping group command still refuses writes. */
-	public function testTheShippedContainerKeepsGroupWritesClosed(): void {
+	/** @return void Production opens only the reviewed group families; a native group restriction commits and undoes. */
+	public function testTheShippedContainerKeepsReviewedGroupWritesOpen(): void {
 		$writer = Server::get(PolicyWriter::class);
 		$participant = (new \ReflectionProperty(PolicyWriter::class, 'groupScopeWriter'))->getValue($writer);
 		self::assertInstanceOf(GroupScopeWriter::class, $participant);
 		self::assertInstanceOf(GroupScopeSource::class, (new \ReflectionProperty(GroupScopeWriter::class, 'source'))->getValue($participant));
-		self::assertFalse(Server::get(GroupScopeActivation::class)->isActive('files'));
+		$activation = Server::get(GroupScopeActivation::class);
+		foreach (['files', 'calendar', 'tasks', 'deck'] as $module) { self::assertTrue($activation->isActive($module), $module); }
+		foreach (['notes', 'mail', 'tables', 'talk'] as $module) {
+			self::assertFalse($activation->isActive($module), $module);
+			$before = Server::get(PolicyStateMapper::class)->state();
+			try { $writer->setGroupResourceScope($before['revision'], 'admin', $this->gid, $module, []); self::fail('Closed family accepted: ' . $module); }
+			catch (ScopeInactive) {}
+			self::assertSame($before, Server::get(PolicyStateMapper::class)->state());
+		}
+		self::assertNotNull(Server::get(IGroupManager::class)->createGroup($this->gid));
 		$before = Server::get(PolicyStateMapper::class)->state();
-		try { $writer->setGroupResourceScope($before['revision'], 'admin', $this->gid, 'files', []); self::fail('Closed group barrier accepted'); }
-		catch (ScopeInactive) {}
-		self::assertSame($before, Server::get(PolicyStateMapper::class)->state());
-		self::assertNull(Server::get(GroupResourceScopeMapper::class)->forModule($this->gid, 'files'));
+		$saved = $writer->setGroupResourceScope($before['revision'], 'admin', $this->gid, 'files', []);
+		self::assertTrue($saved['changed']);
+		self::assertNotSame($before['revision'], $saved['revision']);
+		$other = new GroupResourceScopeMapper($this->openIndependentConnection());
+		self::assertSame([], $other->forModule($this->gid, 'files')->items);
+		self::assertSame($saved['revision'], $other->forModule($this->gid, 'files')->policyRev);
+		$writer->restoreReceipt((string)$saved['receiptId'], $saved['revision'], 'admin');
+		self::assertNull($other->forModule($this->gid, 'files'));
 	}
 }

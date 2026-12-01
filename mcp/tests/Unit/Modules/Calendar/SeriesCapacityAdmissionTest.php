@@ -13,6 +13,12 @@ use PHPUnit\Framework\Attributes\DataProvider;
 
 /** Both public write phases consult native capacity, including revalidation after a successful preview. */
 final class SeriesCapacityAdmissionTest extends CalendarTestCase {
+	/** @return void English source reasons are asserted independently of the shared fixture's translated locale. */
+	protected function setUp(): void {
+		parent::setUp();
+		\OCA\Mcp\L10n\Translator::reset();
+	}
+
 	/** @return iterable<string, array{string}> The existing public tools; no new recurrence tool. */
 	public static function tools(): iterable {
 		yield 'create' => ['calendar_create_event'];

@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Access\Policy;
 
 use OCA\Mcp\Access\Excluding\CollectionExclusionReceipt;
+use OCA\Mcp\Access\Excluding\Events\EventRulePayload;
 use OCA\Mcp\Access\ResourceScope\Groups\GroupScopePayload;
 
 /** Closed action-to-validator routing, so each new policy family leaves the large legacy validator unchanged. */
@@ -18,6 +19,13 @@ final class PolicyPayloadFamilies {
 		CollectionExclusionReceipt::UNDO => CollectionExclusionReceipt::class,
 		GroupScopePayload::UPDATE => GroupScopePayload::class,
 		GroupScopePayload::UNDO => GroupScopePayload::class,
+		EventRulePayload::PERSONAL_UPDATE => EventRulePayload::class,
+		EventRulePayload::PERSONAL_UNDO => EventRulePayload::class,
+		EventRulePayload::ADMIN_UPDATE => EventRulePayload::class,
+		EventRulePayload::ADMIN_UNDO => EventRulePayload::class,
+		EventRulePayload::REF_ISSUE => EventRulePayload::class,
+		EventRulePayload::REF_REVOKE => EventRulePayload::class,
+		EventRulePayload::REF_CONSUME => EventRulePayload::class,
 	];
 
 	/** Not instantiable: only code can extend the closed dispatch map. */

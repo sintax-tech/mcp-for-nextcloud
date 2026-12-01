@@ -47,6 +47,22 @@ final class EditOccurrenceTest extends OccurrenceEditingCase {
 		self::assertSame([], $this->dav->calls);
 	}
 
+	/** @return void A sibling instance of the same UID remains a collision; only the selected original slot is excluded. */
+	public function testMovingOntoAnotherOccurrenceOfTheSameSeriesWarns(): void {
+		$args = $this->arguments(['start' => '2026-03-24T11:00:00Z', 'end' => '2026-03-24T12:00:00Z']);
+		$plan = $this->approval->preview('calendar_update_event', $this->writeHandlers['calendar_update_event'], $args, 'alice');
+		self::assertContains('collision', array_column($plan['warnings'], 'type'));
+		self::assertSame([], $this->dav->calls);
+	}
+
+	/** @return void Extending the selected occurrence does not report its own original slot as another event. */
+	public function testSelectedOriginalSlotIsExcludedFromItsOwnCollisionCheck(): void {
+		$args = $this->arguments(['end' => '2026-03-30T08:30:00Z']);
+		$plan = $this->approval->preview('calendar_update_event', $this->writeHandlers['calendar_update_event'], $args, 'alice');
+		self::assertNotContains('collision', array_column($plan['warnings'] ?? [], 'type'));
+		self::assertSame([], $this->dav->calls);
+	}
+
 	/** @return void A single PUT keeps the master and unrelated imported override byte-for-byte and returns the selected readback. */
 	public function testTimingTextAndAlarmsChangeOnlyTheSelectedOccurrence(): void {
 		$before = $this->stored();

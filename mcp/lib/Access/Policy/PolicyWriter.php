@@ -23,6 +23,7 @@ use OCA\Mcp\Db\ResourceScopeMapper;
 use OCA\Mcp\Access\ResourceScope\NativeResourceEnumerator;
 use OCA\Mcp\Access\ResourceScope\ScopeActivation;
 use OCA\Mcp\Access\ResourceScope\{ScopeWriter, ScopeWriterContract};
+use OCA\Mcp\Access\Excluding\{CollectionExclusionCommands, CollectionExclusionUndo};
 use OCA\Mcp\Access\ResourceScope\Groups\{GroupScopeActivation, GroupScopeReceipts, GroupScopeSource, GroupScopeWriter, GroupScopeWriterContract};
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\Config\IUserConfig;
@@ -87,6 +88,8 @@ class PolicyWriter implements PolicyExecutionContract, GlobalCommandsContract, G
 	/** Group-only participants share the same execution and never enter the user scope store. */
 	private GroupScopeWriter $groupScopeWriter;
 	private GroupScopeReceipts $groupScopeReceipts;
+	/** Global collection receipts use their own presence-aware restoration. */
+	private CollectionExclusionUndo $collectionUndo;
 
 	/**
 	 * Keeps the historical signature and assembles one execution over one shared context.
@@ -147,6 +150,7 @@ class PolicyWriter implements PolicyExecutionContract, GlobalCommandsContract, G
 		$this->scopeWriter = new ScopeWriter($this->execution, $this->admission, $this->scopes, $this->resources, $this->activation);
 		$this->groupScopeWriter = new GroupScopeWriter($this->execution, new GroupResourceScopeMapper($db), $groupManager === null ? null : new GroupScopeSource($groupManager), $groupActivation);
 		$this->groupScopeReceipts = new GroupScopeReceipts($events, $time, $this->groupScopeWriter);
+		$this->collectionUndo = new CollectionExclusionUndo($events, $time, new CollectionExclusionCommands($this->execution, $appConfig, $time));
 		$this->receipts = new ReceiptRestorer($this->execution, $this->users, $this->events, $this->time, $this->activation, $this->cells, $this->scopeWriter);
 		$this->groupGrantCommands = new GroupGrantCommands($this->execution, $this->time, $this->life, $this->groupGrants, $this->credentialHolders, $this->effects, $this->groupPreview);
 	}
@@ -233,6 +237,7 @@ class PolicyWriter implements PolicyExecutionContract, GlobalCommandsContract, G
 
 		/** {@inheritDoc} */
 	public function restoreReceipt(string $receiptId, string $expectedRevision, string $actor, ?Closure $inheritance = null): array {
+		if ($this->collectionUndo->recognizes($receiptId)) { return $this->collectionUndo->restore($receiptId, $expectedRevision, $actor); }
 		if ($this->groupScopeReceipts->recognizes($receiptId)) {
 			return $this->groupScopeReceipts->restore($receiptId, $expectedRevision, $actor);
 		}
@@ -242,6 +247,7 @@ class PolicyWriter implements PolicyExecutionContract, GlobalCommandsContract, G
 		/** {@inheritDoc} */
 	public function receiptUsers(string $receiptId, string $actor): ?array {
 		try {
+			if ($this->collectionUndo->recognizes($receiptId)) { return $this->collectionUndo->users($receiptId, $actor); }
 			if ($this->groupScopeReceipts->recognizes($receiptId)) {
 				return $this->groupScopeReceipts->users($receiptId, $actor);
 			}

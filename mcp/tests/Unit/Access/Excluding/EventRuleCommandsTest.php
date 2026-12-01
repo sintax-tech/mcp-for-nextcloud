@@ -18,7 +18,7 @@ final class EventRuleCommandsTest extends TestCase {
 		$f = new EventRuleFixture($this);
 		$a = $f->commands->addPersonal($f->policy->revision(), 'alice', EventExclusionIdentity::personal('alice', 'organizer-uid'), static fn () => null);
 		$b = $f->commands->addPersonal($a['revision'], 'bob', EventExclusionIdentity::personal('bob', 'organizer-uid'), static fn () => null);
-		$c = $f->commands->addAdministrative($b['revision'], 'root', EventExclusionIdentity::administrative('scheduled', 'organizer-uid'));
+		$c = $f->commands->addAdministrative($b['revision'], 'root', EventExclusionIdentity::administrative('scheduled', 'organizer-uid', null));
 		$rules = $f->document->decode($f->raw())['rules'];
 		self::assertCount(3, $rules);
 		foreach ([$rules[1]->id, $rules[2]->id, str_repeat('f', 32)] as $id) {
@@ -34,12 +34,12 @@ final class EventRuleCommandsTest extends TestCase {
 	public function testWrongLayerAndActorCannotBeSubmitted(): void {
 		$f = new EventRuleFixture($this);
 		$revision = $f->policy->revision();
-		foreach ([EventExclusionIdentity::personal('bob', 'uid'), EventExclusionIdentity::administrative('scheduled', 'uid')] as $identity) {
+		foreach ([EventExclusionIdentity::personal('bob', 'uid'), EventExclusionIdentity::administrative('scheduled', 'uid', null)] as $identity) {
 			try { $f->commands->addPersonal($revision, 'alice', $identity, static fn () => self::fail('Wrong layer reached native admission')); self::fail('Wrong personal identity admitted'); }
-			catch (InvalidArgumentException) {}
+			catch (InvalidArgumentException $error) { self::assertSame('Event rule unavailable', $error->getMessage()); }
 		}
 		try { $f->commands->addAdministrative($revision, 'root', EventExclusionIdentity::personal('alice', 'uid')); self::fail('Personal promoted'); }
-		catch (InvalidArgumentException) {}
+		catch (InvalidArgumentException $error) { self::assertSame('Event rule unavailable', $error->getMessage()); }
 		self::assertNull($f->raw());
 		self::assertSame($revision, $f->policy->revision());
 	}
@@ -77,7 +77,7 @@ final class EventRuleCommandsTest extends TestCase {
 		$f = new EventRuleFixture($this);
 		$rules = [];
 		for ($i = 0; $i < EventRuleDocument::MAX_ENTRIES; $i++) {
-			$rules[] = new EventExclusionRule(str_pad(dechex($i + 1), 32, '0', STR_PAD_LEFT), EventExclusionIdentity::administrative('scheduled', 'event-' . $i), $f->policy->now);
+			$rules[] = new EventExclusionRule(str_pad(dechex($i + 1), 32, '0', STR_PAD_LEFT), EventExclusionIdentity::administrative('scheduled', 'event-' . $i, null), $f->policy->now);
 		}
 		$f->seed($f->document->encode($rules, []));
 		$raw = $f->raw();

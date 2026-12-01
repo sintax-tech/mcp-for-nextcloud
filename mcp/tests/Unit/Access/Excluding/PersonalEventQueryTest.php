@@ -31,7 +31,7 @@ final class PersonalEventQueryTest extends TestCase {
 			try {
 				new PersonalEventQuery($from, $from->modify('+1 day'), $page, $size, $search);
 				self::fail('Unbounded native query accepted');
-			} catch (InvalidArgumentException) {}
+			} catch (InvalidArgumentException $error) { self::assertSame('Invalid personal event query', $error->getMessage()); }
 		}
 	}
 
@@ -42,7 +42,7 @@ final class PersonalEventQueryTest extends TestCase {
 			try {
 				new PersonalEventQuery($from, $to);
 				self::fail('Invalid calendar window accepted');
-			} catch (InvalidArgumentException) {}
+			} catch (InvalidArgumentException $error) { self::assertSame('Invalid personal event query', $error->getMessage()); }
 		}
 	}
 

@@ -34,7 +34,7 @@ final class EventRulePointerTest extends TestCase {
 	/** @return void Administrative identities cannot store a private locator; missing/extra/wrong pointer fields close the read. */
 	public function testInvalidOrAdministrativePointersFailClosed(): void {
 		try {
-			new EventExclusionRule(str_repeat('a', 32), EventExclusionIdentity::administrative('scheduled', 'uid'), 1, new PersonalEventPointer('private', 'private.ics'));
+			new EventExclusionRule(str_repeat('a', 32), EventExclusionIdentity::administrative('scheduled', 'uid', null), 1, new PersonalEventPointer('private', 'private.ics'));
 			self::fail('Administrative locator accepted');
 		} catch (InvalidArgumentException) {}
 		$document = new EventRuleDocument();

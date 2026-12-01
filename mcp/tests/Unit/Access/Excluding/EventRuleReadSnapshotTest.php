@@ -56,7 +56,7 @@ final class EventRuleReadSnapshotTest extends TestCase {
 		$identity = new OccurrenceExclusionIdentity($base, $rid);
 		$f->seed($f->document->encode([
 			new EventExclusionRule(str_repeat('a', 32), $base, 1),
-			new EventExclusionRule(str_repeat('b', 32), new OccurrenceExclusionIdentity(EventExclusionIdentity::administrative('scheduled', 'uid'), $rid), 2),
+			new EventExclusionRule(str_repeat('b', 32), new OccurrenceExclusionIdentity(EventExclusionIdentity::administrative('scheduled', 'uid', null), $rid), 2),
 		], []));
 		$target = PersonalMarkTarget::occurrence($identity, new PersonalOccurrenceSelection($this->selection(), $rid));
 		$result = $f->policy->writer()->underMutex(fn () => $this->reader($f)->snapshot('occurrence', 'alice', [$target], [

@@ -36,7 +36,7 @@ final class EventRuleUndoTest extends TestCase {
 	/** @return void Removing a private mark and undoing it never removes an existing administrative protection. */
 	public function testPersonalRemoveAndUndoPreserveAdministrativeRules(): void {
 		$f = new EventRuleFixture($this);
-		$a = $f->commands->addAdministrative($f->policy->revision(), 'root', EventExclusionIdentity::administrative('scheduled', 'uid'));
+		$a = $f->commands->addAdministrative($f->policy->revision(), 'root', EventExclusionIdentity::administrative('scheduled', 'uid', null));
 		$b = $f->commands->addPersonal($a['revision'], 'alice', EventExclusionIdentity::personal('alice', 'uid'), static fn () => null);
 		$rules = $f->document->decode($f->raw())['rules'];
 		$c = $f->commands->removePersonal($b['revision'], 'alice', $rules[1]->id);

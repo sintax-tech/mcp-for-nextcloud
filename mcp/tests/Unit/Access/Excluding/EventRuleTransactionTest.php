@@ -21,7 +21,7 @@ final class EventRuleTransactionTest extends TestCase {
 		$engine->expects(self::never())->method('runAdmin');
 		$config = $this->createMock(IAppConfig::class);
 		$config->expects(self::never())->method('setValueString');
-		$transaction = new EventRuleTransaction($engine, new EventRuleConfig($config));
+		$transaction = new EventRuleTransaction($engine, new EventRuleConfig($config, new \OCA\Mcp\Access\Excluding\Events\EventRuleDocument(\OCA\Mcp\Access\Excluding\Events\EventRuleRegistry::calendar())));
 		$this->expectException(ScopeInactive::class);
 		$transaction->commit('1', 'alice', static fn () => self::fail('Native admission ran while closed'), static fn () => self::fail('Mutation ran while closed'));
 	}
@@ -58,7 +58,7 @@ final class EventRuleTransactionTest extends TestCase {
 		$revision = $f->policy->revision();
 		$f->policy->database->dbal->executeStatement("CREATE TRIGGER reject_event_write AFTER INSERT ON test_event_config BEGIN SELECT RAISE(ABORT, 'private-uid-private-owner'); END");
 		try {
-			$f->commands->addAdministrative($revision, 'root', EventExclusionIdentity::administrative('scheduled', 'private-uid'));
+			$f->commands->addAdministrative($revision, 'root', EventExclusionIdentity::administrative('scheduled', 'private-uid', null));
 			self::fail('Injected failure committed');
 		} catch (PolicyUnavailable $error) {
 			self::assertNull($error->getPrevious());

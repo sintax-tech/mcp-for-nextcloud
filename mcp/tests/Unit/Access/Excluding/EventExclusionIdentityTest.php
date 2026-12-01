@@ -31,7 +31,10 @@ final class EventExclusionIdentityTest extends TestCase {
 			try {
 				EventExclusionIdentity::administrative($type, 'meeting@example.test', $owner);
 				self::fail('Ambiguous administrative input accepted');
-			} catch (InvalidArgumentException) {}
+			} catch (InvalidArgumentException $error) {
+				self::assertNull($error->getPrevious());
+				self::assertStringNotContainsString('meeting@example.test', $error->getMessage());
+			}
 		}
 	}
 

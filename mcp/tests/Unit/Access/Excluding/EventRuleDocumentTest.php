@@ -61,7 +61,7 @@ final class EventRuleDocumentTest extends TestCase {
 		$a = new EventExclusionRule(str_repeat('a', 32), EventExclusionIdentity::personal('alice', 'uid'), 1);
 		foreach ([[$a, $a], [$a, new EventExclusionRule(str_repeat('b', 32), $a->identity, 2)]] as $rules) {
 			try { $codec->encode($rules, []); self::fail('Ambiguous duplicate accepted'); }
-			catch (InvalidArgumentException) {}
+			catch (InvalidArgumentException $error) { self::assertSame('Invalid or duplicate event rule', $error->getMessage()); }
 		}
 	}
 
@@ -103,7 +103,7 @@ final class EventRuleDocumentTest extends TestCase {
 		try {
 			$codec->encode([new EventExclusionRule(str_repeat('a', 32), EventExclusionIdentity::personal('alice', str_repeat('é', EventRuleDocument::MAX_BYTES)), 1)], []);
 			self::fail('Oversize policy accepted');
-		} catch (InvalidArgumentException) {}
+		} catch (EventRuleLimit $error) { self::assertSame('Event exclusion policy capacity exceeded', $error->getMessage()); }
 		$this->expectException(PolicyUnavailable::class);
 		$codec->decode(str_repeat(' ', EventRuleDocument::MAX_BYTES + 1));
 	}

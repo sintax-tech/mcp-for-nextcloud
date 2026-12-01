@@ -20,7 +20,7 @@ final class EventRuleEnforcementTest extends TestCase {
 		$raw = $this->document()->encode([
 			new EventExclusionRule(str_repeat('a', 32), EventExclusionIdentity::personal('alice', 'same-uid'), 1),
 			new EventExclusionRule(str_repeat('b', 32), EventExclusionIdentity::administrative('common', 'common-uid', 'native-owner'), 1),
-			new EventExclusionRule(str_repeat('c', 32), EventExclusionIdentity::administrative('scheduled', 'global-uid'), 1),
+			new EventExclusionRule(str_repeat('c', 32), EventExclusionIdentity::administrative('scheduled', 'global-uid', null), 1),
 		], []);
 		$config = $this->createMock(IAppConfig::class);
 		$config->expects(self::once())->method('clearCache')->with(false);

@@ -47,7 +47,7 @@ final class EventSeriesCodecTest extends TestCase {
 		foreach ([['kind' => 'admin.uid', 'subjectId' => 'actor', 'uid' => 'uid'],
 			['kind' => 'admin.owner_uid', 'subjectId' => null, 'uid' => 'uid']] as $value) {
 			try { $codec->decode($value); self::fail('Invalid administrative scope accepted'); }
-			catch (InvalidArgumentException) {}
+			catch (InvalidArgumentException $error) { self::assertSame('Invalid administrative event identity', $error->getMessage()); }
 		}
 	}
 }

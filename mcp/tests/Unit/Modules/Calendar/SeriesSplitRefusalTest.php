@@ -31,6 +31,10 @@ final class SeriesSplitRefusalTest extends TestCase {
 		yield 'excluded occurrence' => [$weekly, '2026-04-06T07:00:00Z', SeriesSplitMessages::notOccurrence()];
 		yield 'after the end of the series' => [$weekly, '2026-04-27T07:00:00Z', SeriesSplitMessages::notOccurrence()];
 		yield 'explicit date outside the rule phase' => [str_replace('SUMMARY:Weekly', "RDATE;TZID=Europe/Berlin:20260401T090000\r\nSUMMARY:Weekly", $weekly), '2026-04-01T07:00:00Z', SeriesSplitMessages::outOfPhase()];
+		$single = SeriesSplitCalendars::calendar("UID:split\nDTSTAMP:20260101T000000Z\nDTSTART:20260302T090000Z\nDTEND:20260302T100000Z\nSUMMARY:Once");
+		yield 'single occurrence at its start' => [$single, '2026-03-02T09:00:00Z', SeriesSplitMessages::firstOccurrence()];
+		yield 'single occurrence elsewhere' => [$single, '2026-03-03T09:00:00Z', SeriesSplitMessages::notOccurrence()];
+		yield 'after the last slot of a COUNT' => [SeriesSplitCalendars::calendar("UID:split\nDTSTAMP:20260101T000000Z\nDTSTART:20260302T090000Z\nDTEND:20260302T100000Z\nRRULE:FREQ=DAILY;COUNT=5\nSUMMARY:Daily"), '2026-03-07T09:00:00Z', SeriesSplitMessages::notOccurrence()];
 		$cancelled = static fn (string $rid): string => str_replace('END:VCALENDAR', "BEGIN:VEVENT\r\nUID:split\r\nDTSTAMP:20260302T000000Z\r\n"
 			. "RECURRENCE-ID;TZID=Europe/Berlin:$rid\r\nDTSTART;TZID=Europe/Berlin:$rid\r\nSTATUS:CANCELLED\r\nEND:VEVENT\r\nEND:VCALENDAR", $weekly);
 		yield 'only earlier occurrence is cancelled' => [$cancelled('20260316T090000'), '2026-03-23T08:00:00Z', SeriesSplitMessages::firstOccurrence()];

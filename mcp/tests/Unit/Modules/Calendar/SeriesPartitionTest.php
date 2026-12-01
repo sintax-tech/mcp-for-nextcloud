@@ -216,6 +216,32 @@ final class SeriesPartitionTest extends TestCase {
 			. "RRULE:FREQ=DAILY;COUNT=3\nRDATE;VALUE=PERIOD:20260301T090000Z/PT3H\nSUMMARY:Period"), '2026-03-02T09:00:00Z');
 	}
 
+	/** @return iterable<string, array{string, string, int|null}> Stored object, cut, and how many occurrences the new series must hold when it matters. */
+	public static function expansions(): iterable {
+		$series = static fn (string $lines): string => SeriesSplitCalendars::calendar("UID:split\nDTSTAMP:20200101T000000Z\n$lines\nSUMMARY:Series");
+		yield 'weekly across DST with exclusions' => [SeriesSplitCalendars::weekly(), SeriesSplitCalendars::CUT, null];
+		yield 'all-day daily' => [$series("DTSTART;VALUE=DATE:20260301\nDTEND;VALUE=DATE:20260302\nRRULE:FREQ=DAILY;COUNT=10"), '2026-03-04', 7];
+		yield 'monthly by weekday until' => [$series("DTSTART:20260105T100000Z\nDTEND:20260105T110000Z\nRRULE:FREQ=MONTHLY;BYDAY=1MO;UNTIL=20260601T100000Z"), '2026-03-02T10:00:00Z', 4];
+		yield 'biweekly with explicit dates' => [$series("DTSTART:20260105T090000Z\nDTEND:20260105T100000Z\nRRULE:FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,WE,FR;COUNT=9\nEXDATE:20260107T090000Z\nRDATE:20260114T090000Z"), '2026-01-21T09:00:00Z', 5];
+		yield 'last slot of a COUNT' => [$series("DTSTART:20260302T090000Z\nDTEND:20260302T100000Z\nRRULE:FREQ=DAILY;COUNT=5"), '2026-03-06T09:00:00Z', 1];
+		yield 'yearly every two years' => [$series("DTSTART:20200615T090000Z\nDTEND:20200615T100000Z\nRRULE:FREQ=YEARLY;INTERVAL=2;COUNT=5"), '2024-06-15T09:00:00Z', 3];
+		yield 'monthly every three months' => [$series("DTSTART:20260115T090000Z\nDTEND:20260115T100000Z\nRRULE:FREQ=MONTHLY;INTERVAL=3;BYMONTHDAY=15;COUNT=4"), '2026-07-15T09:00:00Z', 2];
+	}
+
+	/** @param string $ics Stored object. @param string $cut Original identity. @param int|null $count Occurrences of the new series. @return void Read independently, the two sides are disjoint and together are exactly the original occurrences. */
+	#[\PHPUnit\Framework\Attributes\DataProvider('expansions')]
+	public function testSidesPartitionTheExpandedSeries(string $ics, string $cut, ?int $count): void {
+		$split = $this->split($ics, $cut);
+		$old = SeriesSplitCalendars::instances(SeriesSplitCalendars::read($split->old->serialize()));
+		$new = SeriesSplitCalendars::instances(SeriesSplitCalendars::read($split->new->serialize()));
+		self::assertSame([], array_values(array_intersect($old, $new)));
+		$all = array_merge($old, $new);
+		sort($all);
+		self::assertSame(SeriesSplitCalendars::instances(SeriesSplitCalendars::read($ics)), $all);
+		self::assertNotSame([], $old, 'The old series keeps an occurrence');
+		if ($count !== null) { self::assertCount($count, $new); }
+	}
+
 	/** @return void A floating series keeps a floating UNTIL. */
 	public function testFloatingSeriesKeepsFloatingUntil(): void {
 		$split = $this->split(SeriesSplitCalendars::calendar("UID:split\nDTSTAMP:20260101T000000Z\nDTSTART:20260302T090000\nDTEND:20260302T100000\n"

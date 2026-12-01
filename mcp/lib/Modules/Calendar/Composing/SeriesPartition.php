@@ -27,8 +27,10 @@ final class SeriesPartition {
 	 * @param ExplicitDates $dates RDATE and EXDATE divided value by value.
 	 * @param RuleTruncation $rules The two ends of the RRULE.
 	 * @param EventBuilder $builder Change stamp of the old master.
+	 * @param IntendedRange $range End of one occurrence by the master's duration.
 	 */
-	public function __construct(private NominalSet $nominal, private ExplicitDates $dates, private RuleTruncation $rules, private EventBuilder $builder) {}
+	public function __construct(private NominalSet $nominal, private ExplicitDates $dates, private RuleTruncation $rules, private EventBuilder $builder,
+		private IntendedRange $range = new IntendedRange()) {}
 
 	/**
 	 * @param VCalendar $stored Stored object, already admitted; never changed.
@@ -68,6 +70,11 @@ final class SeriesPartition {
 		$this->replace($newMaster, 'RDATE', $additional['after']);
 		$this->replace($newMaster, 'EXDATE', $excluded['after']);
 		$this->rebase($newMaster, $cut);
+		// A PERIOD starting at the cut is the same occurrence as the new DTSTART only when it lasts exactly as long.
+		$period = $this->dates->periodEnds($newMaster)[$key] ?? null;
+		if ($period !== null && $period !== $this->range->end($newMaster, IntendedRange::start($key))) {
+			throw CalendarException::conflict(RecurrenceMessages::unreadableRepetition());
+		}
 		$this->rules->remaining($newMaster, $used);
 		$this->identity($newMaster, $uid, $series, $now);
 

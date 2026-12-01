@@ -19,8 +19,12 @@ use Sabre\VObject\Property\ICalendar\DateTime as DateProperty;
  * approximated; the caller refuses any count above zero.
  */
 final class SplitIdentities {
-	/** @param NominalSet $nominal Native membership of identities in a series. @param ExplicitDates $dates RDATE and EXDATE values. */
-	public function __construct(private NominalSet $nominal, private ExplicitDates $dates = new ExplicitDates()) {}
+	/**
+	 * @param NominalSet $nominal Native membership of identities in a series.
+	 * @param ExplicitDates $dates RDATE and EXDATE values.
+	 * @param IntendedRange $range End of one occurrence by the master's duration.
+	 */
+	public function __construct(private NominalSet $nominal, private ExplicitDates $dates = new ExplicitDates(), private IntendedRange $range = new IntendedRange()) {}
 
 	/**
 	 * @param VCalendar $series Proposed new object, after the requested changes.
@@ -48,15 +52,20 @@ final class SplitIdentities {
 	 * @param VCalendar $migrated The new object as the split migrated it, before any requested change.
 	 * @param VCalendar $series Proposed new object, after the requested changes.
 	 * @param string $uid UID of the new series.
-	 * @return int Migrated EXDATE values the proposal no longer excludes and migrated RDATE values that are no longer an occurrence.
+	 * @return int Migrated EXDATE values the proposal no longer excludes, and migrated RDATE values that are no longer an
+	 *             occurrence or, for a PERIOD, no longer end when it did.
 	 * @throws CalendarException When either object has no single master or its repetition cannot be read.
 	 */
 	public function lost(VCalendar $migrated, VCalendar $series, string $uid): int {
 		[$before] = $this->parts($migrated, $uid);
 		[$after] = $this->parts($series, $uid);
 		$lost = count(array_diff($this->nominal->excluded($before), $this->nominal->excluded($after)));
+		$periods = $this->dates->periodEnds($before);
+		$kept = $this->dates->periodEnds($after);
 		foreach ($this->dates->keys($before, 'RDATE') as $key) {
-			if (!$this->nominal->contains($after, $key)) { ++$lost; }
+			if (!$this->nominal->contains($after, $key)) { ++$lost; continue; }
+			// Same type, start and end: a PERIOD stays one only while some occurrence of that start still ends with it.
+			if (isset($periods[$key]) && ($kept[$key] ?? $this->range->end($after, IntendedRange::start($key))) !== $periods[$key]) { ++$lost; }
 		}
 		return $lost;
 	}

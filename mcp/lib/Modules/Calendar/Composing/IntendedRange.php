@@ -69,7 +69,7 @@ final class IntendedRange {
 	}
 
 	/** @param string $key Instance key. @return int Its start; a civil day starts at UTC midnight, as the server reads a DATE. */
-	private static function start(string $key): int {
+	public static function start(string $key): int {
 		return $key[0] === 'T' ? (int)substr($key, 1) : (new DateTimeImmutable(substr($key, 1), new DateTimeZone('UTC')))->getTimestamp();
 	}
 
@@ -79,7 +79,7 @@ final class IntendedRange {
 	 * @return int End of that occurrence: the exact DTEND difference; a DURATION as nominal time in the zone of DTSTART, so a
 	 *             day is a civil day across daylight saving time; one civil day for a DATE; else the start itself.
 	 */
-	private function end(VEvent $event, int $start): int {
+	public function end(VEvent $event, int $start): int {
 		$utc = new DateTimeZone('UTC');
 		if ($event->DTEND instanceof DateProperty) {
 			return $start + $event->DTEND->getDateTime($utc)->getTimestamp() - $event->DTSTART->getDateTime($utc)->getTimestamp();

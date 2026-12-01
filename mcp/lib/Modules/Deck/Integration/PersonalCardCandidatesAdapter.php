@@ -1,0 +1,142 @@
+<?php
+/*
+ * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+declare(strict_types=1);
+
+namespace OCA\Mcp\Modules\Deck\Integration;
+
+use InvalidArgumentException;
+use OCA\Deck\Db\{Acl, CardMapper, StackMapper};
+use OCA\Deck\NoPermissionException;
+use OCA\Deck\Search\FilterStringParser;
+use OCA\Deck\Service\{CardService, PermissionService};
+use OCA\Mcp\Access\Excluding\Cards\PersonalCardCursor;
+use OCA\Mcp\Access\Excluding\Personal\{PersonalCardCandidates, PersonalCardQuery};
+use OCA\Mcp\Access\ResourceScope\DeckScopeResources;
+use OCP\AppFramework\Db\DoesNotExistException;
+use OCP\IUserSession;
+
+/** Owner-only native Deck picker. No SQL, MCP-filtered gateway, native writes or administrative content projection. */
+final class PersonalCardCandidatesAdapter implements PersonalCardCandidates {
+	/** @param DeckServiceContext $services Caller-bound native Deck services.
+	 * @param IUserSession $session Enabled personal session, checked byte for byte on every operation.
+	 * @param DeckScopeResources $boards Existing native collection metadata source from SC-DK.
+	 * @param PersonalCardCursor $cursors Bounded actor/query navigation state, never permission.
+	 */
+	public function __construct(private DeckServiceContext $services, private IUserSession $session,
+		private DeckScopeResources $boards, private PersonalCardCursor $cursors = new PersonalCardCursor()) {}
+
+	/** {@inheritDoc} */
+	public function boards(string $actorId, ?string $cursor): array {
+		$this->actor($actorId);
+		$context = json_encode([$actorId, 'boards'], JSON_THROW_ON_ERROR);
+		$state = $this->cursors->open($cursor, $context);
+		// Collections are metadata: reuse the union the native Deck/SC-DK source already provides.
+		$rows = $this->boards->candidates($actorId, 'deck', null)['items'];
+		$page = array_slice($rows, $state['offset'], 50);
+		$missing = $this->boards->inaccessible($actorId, 'deck', array_column($page, 'id'));
+		$items = [];
+		foreach ($page as $row) {
+			if (!in_array($row['id'], $missing, true)) { $items[] = ['boardId' => $row['id'], 'title' => $row['name']]; }
+		}
+		return ['items' => $items, 'nextCursor' => count($rows) > $state['offset'] + 50
+			? $this->cursors->next($context, $state, 0, $state['offset'] + 50, null) : null];
+	}
+
+	/** {@inheritDoc} */
+	public function page(string $actorId, PersonalCardQuery $query): array {
+		$this->id($query->boardId);
+		if ($query->pageSize < 1 || $query->pageSize > 50 || !mb_check_encoding($query->search, 'UTF-8') || mb_strlen($query->search) > 100) {
+			throw new InvalidArgumentException('Invalid personal card query');
+		}
+		$this->actor($actorId);
+		$context = json_encode([$actorId, $query->boardId, $query->search, $query->pageSize], JSON_THROW_ON_ERROR);
+		$state = $this->cursors->open($query->cursor, $context);
+		$this->board($actorId, (int)$query->boardId);
+		return $query->search === '' ? $this->stackPage($query, $state, $context) : $this->searchPage($query, $state, $context);
+	}
+
+	/** {@inheritDoc} */
+	public function describe(string $actorId, array $cardIds): array {
+		if (!array_is_list($cardIds) || count($cardIds) > 50) { throw new InvalidArgumentException('Invalid personal card selection'); }
+		foreach ($cardIds as $id) { $this->id($id); }
+		$this->actor($actorId);
+		$out = [];
+		foreach ($cardIds as $id) {
+			try {
+				$card = $this->services->get(CardService::class)->find((int)$id);
+				$stack = $this->stack((int)$card->getStackId());
+				$board = $this->board($actorId, (int)$stack->getBoardId());
+				$out[$id] = ['title' => (string)$card->getTitle(), 'boardTitle' => (string)$board->getTitle()];
+			} catch (NoPermissionException|DoesNotExistException) { continue; }
+		}
+		return $out;
+	}
+
+	/** @param PersonalCardQuery $query Valid bounded query. @param array $state Validated cursor.
+	 * @param string $context Actor/query binding. @return array One native stack's bounded card page; no whole-stack scan.
+	 */
+	private function stackPage(PersonalCardQuery $query, array $state, string $context): array {
+		$stacks = $this->services->get(StackMapper::class)->findAll((int)$query->boardId, 1, $state['stack']);
+		if ($stacks === []) { return ['items' => [], 'nextCursor' => null]; }
+		$stack = $this->stack((int)$stacks[0]->getId());
+		if ((int)$stack->getBoardId() !== (int)$query->boardId) { throw new InvalidArgumentException('Collection not available'); }
+		$cards = $this->services->get(CardMapper::class)->findAll((int)$stack->getId(), $query->pageSize, $state['offset']);
+		$more = count($cards) === $query->pageSize;
+		return ['items' => array_map(static fn ($card): array => ['cardId' => (string)$card->getId(),
+			'title' => (string)$card->getTitle(), 'stackTitle' => (string)$stack->getTitle()], $cards),
+			'nextCursor' => $this->cursors->next($context, $state, $more ? $state['stack'] : $state['stack'] + 1,
+				$more ? $state['offset'] + $query->pageSize : 0, null)];
+	}
+
+	/** @param PersonalCardQuery $query Valid bounded search. @param array $state Validated cursor.
+	 * @param string $context Actor/query binding. @return array Native search page; timestamp ties retain the UI's limitation.
+	 */
+	private function searchPage(PersonalCardQuery $query, array $state, string $context): array {
+		$parsed = $this->services->get(FilterStringParser::class)->parse($query->search);
+		$cards = $this->services->get(CardMapper::class)->search([(int)$query->boardId], $parsed, $query->pageSize + 1, $state['stamp']);
+		$more = count($cards) > $query->pageSize;
+		$cards = array_slice($cards, 0, $query->pageSize);
+		$items = []; $stamp = null;
+		foreach ($cards as $card) {
+			$stamp = (int)$card->getLastModified();
+			$stack = $this->stack((int)$card->getStackId());
+			if ((int)$stack->getBoardId() !== (int)$query->boardId) { throw new InvalidArgumentException('Collection not available'); }
+			$items[] = ['cardId' => (string)$card->getId(), 'title' => (string)$card->getTitle(), 'stackTitle' => (string)$stack->getTitle()];
+		}
+		return ['items' => $items, 'nextCursor' => $more && $stamp !== null
+			? $this->cursors->next($context, $state, 0, 0, $stamp) : null];
+	}
+
+	/** @param string $actor Enabled session owner. @return void No native service is resolved for a foreign actor. */
+	private function actor(string $actor): void {
+		$user = $this->session->getUser();
+		if ($user === null || !$user->isEnabled() || $user->getUID() !== $actor) { throw new InvalidArgumentException('Personal selection unavailable'); }
+		$this->services->bindUser($actor);
+	}
+
+	/** @param string $actor Session owner. @param int $id Native board ID. @return object Native board after READ and deletion checks. */
+	private function board(string $actor, int $id): object {
+		$board = $this->services->bindUser($actor)->find($id, false, false);
+		if ((int)$board->getDeletedAt() !== 0) { throw new InvalidArgumentException('Collection not available'); }
+		return $board;
+	}
+
+	/** @param int $id Native stack ID. @return object Native stack, only after READ and deletion checks, before card queries. */
+	private function stack(int $id): object {
+		$mapper = $this->services->get(StackMapper::class);
+		$this->services->get(PermissionService::class)->checkPermission($mapper, $id, Acl::PERMISSION_READ);
+		$stack = $mapper->find($id);
+		if ((int)$stack->getDeletedAt() !== 0) { throw new InvalidArgumentException('Collection not available'); }
+		return $stack;
+	}
+
+	/** @param mixed $id Untrusted ID from a validated query or own marks. @return void Reject before any native read. */
+	private function id(mixed $id): void {
+		if (!is_string($id) || preg_match('/^[1-9][0-9]*$/D', $id) !== 1 || (string)(int)$id !== $id) {
+			throw new InvalidArgumentException('Invalid personal card identity');
+		}
+	}
+}

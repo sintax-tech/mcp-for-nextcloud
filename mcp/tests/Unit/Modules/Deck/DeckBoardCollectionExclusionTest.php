@@ -22,6 +22,7 @@ final class DeckBoardCollectionExclusionTest extends TestCase {
 		$policy = $this->createMock(GrantPolicy::class); $policy->method('scopeItems')->willReturn(null);
 		$exclusions = $this->createMock(CollectionExclusions::class);
 		$exclusions->method('hasExclusions')->willReturn(true);
+		$exclusions->method('snapshot')->willReturn(['deck.board:7' => true]);
 		$exclusions->method('excludes')->willReturnCallback(static fn (CollectionIdentity $identity): bool => $identity->key() === 'deck.board:7');
 		$scope = new BoardScope($policy, exclusions: $exclusions);
 		self::assertTrue($scope->needsFiltering('alice'));
@@ -44,7 +45,8 @@ final class DeckBoardCollectionExclusionTest extends TestCase {
 	public function testSecondaryDoorsApplyGlobalExclusionWithoutScopeRestriction(): void {
 		$policy = $this->createMock(GrantPolicy::class); $policy->method('scopeItems')->willReturn(null);
 		$exclusions = $this->createMock(CollectionExclusions::class);
-		$exclusions->method('hasExclusions')->willReturn(true); $exclusions->method('excludes')->willReturn(true);
+		$exclusions->method('hasExclusions')->willReturn(true);
+		$exclusions->method('snapshot')->willReturn(['deck.board:7' => true, 'deck.board:8' => true]); $exclusions->method('excludes')->willReturn(true);
 		$scope = new BoardScope($policy, $exclusions);
 		$parents = $this->createMock(\OCA\Mcp\Modules\Deck\Integration\ParentBoards::class);
 		$parents->method('ofCard')->willReturn(8); $parents->method('ofLabel')->willReturn(8);
@@ -84,6 +86,19 @@ final class DeckBoardCollectionExclusionTest extends TestCase {
 			self::assertSame($rules === [] ? range(1, 40) : array_values(array_diff(range(1, 40), [7])), $actual);
 			self::assertSame($rules === [] ? 0 : 40, $extractions);
 		}
+	}
+
+	/** @return void Embedded cards and dependencies share a single policy read for the complete native batch. */
+	public function testEmbeddedCardsReadPolicyOnce(): void {
+		$policy = $this->createMock(GrantPolicy::class); $policy->method('scopeItems')->willReturn(null);
+		$config = $this->createMock(\OCP\IAppConfig::class);
+		$config->expects(self::once())->method('clearCache')->with(false);
+		$config->expects(self::once())->method('getValueString')->willReturn('{"v":1,"rules":[]}');
+		$scope = new BoardScope($policy, new \OCA\Mcp\Access\Excluding\CollectionExclusionStore($config));
+		$parents = $this->createMock(\OCA\Mcp\Modules\Deck\Integration\ParentBoards::class);
+		$parents->expects(self::never())->method('ofCard');
+		$cards = array_map(static fn (): \OCA\Deck\Db\Card => new \OCA\Deck\Db\Card(), range(1, 40));
+		self::assertSame($cards, (new \OCA\Mcp\Modules\Deck\Integration\ScopedCards($scope, $parents))->cards('alice', $cards));
 	}
 
 }

@@ -9,6 +9,8 @@ namespace OCA\Mcp\Modules\Calendar\Integration;
 
 use InvalidArgumentException;
 use OCA\Mcp\Access\Excluding\Events\EventExclusionIdentity;
+use OCA\Mcp\Access\Excluding\Events\EventRuleNativeContext;
+use OCA\Mcp\Access\Excluding\Events\EventRuleNativePreparation;
 use OCA\Mcp\Access\Excluding\Events\EventRuleSelection;
 use OCA\Mcp\Access\Excluding\Events\OccurrenceExclusionIdentity;
 use OCA\Mcp\Access\Excluding\Events\OccurrenceNativeAdmission;
@@ -20,7 +22,7 @@ use OCA\Mcp\Modules\Calendar\Locating\OccurrenceRecurrenceIdReader;
 use Throwable;
 
 /** Fresh shared native read and Sabre expansion before issuing an intentional owner's administrative reference. */
-final class CalendarOccurrenceAdmission implements OccurrenceNativeAdmission {
+final class CalendarOccurrenceAdmission implements OccurrenceNativeAdmission, EventRuleNativePreparation {
 	/**
 	 * @param PersonalEventSource $source shared enabled-session/ACL/CLASS/UID re-reader, without MCP filters
 	 * @param EventExpander $expander existing bounded native recurrence expansion
@@ -37,6 +39,22 @@ final class CalendarOccurrenceAdmission implements OccurrenceNativeAdmission {
 	 * @throws PolicyUnavailable when native admission cannot be safely determined
 	 */
 	public function admit(string $actorId, EventRuleSelection $selection): OccurrenceExclusionIdentity {
+		$context = $this->prepare($actorId, $selection);
+		$event = EventExclusionIdentity::administrative($context->scheduled ? 'scheduled' : 'common', $context->uid, $context->scheduled ? null : $context->ownerId);
+		return new OccurrenceExclusionIdentity($event, $context->rid);
+	}
+
+	/** @return string closed native preparation family */
+	public function family(): string { return 'occurrence'; }
+
+	/**
+	 * @param string $actorId session actor revalidated by the shared native reader
+	 * @param EventRuleSelection $selection exact bounded occurrence selection, never proof of access
+	 * @return EventRuleNativeContext fresh native facts, including the owner even for global scheduling scope
+	 * @throws InvalidArgumentException when the selection cannot be admitted
+	 * @throws PolicyUnavailable when native facts cannot be determined safely
+	 */
+	public function prepare(string $actorId, EventRuleSelection $selection): EventRuleNativeContext {
 		if (!$selection instanceof PersonalOccurrenceSelection) throw new InvalidArgumentException('Invalid occurrence selection');
 		try {
 			$base = $selection->baseSelection();
@@ -55,8 +73,7 @@ final class CalendarOccurrenceAdmission implements OccurrenceNativeAdmission {
 					if ((string)($occurrence['event']->UID ?? '') !== $base->uid) continue;
 					$rid = $this->ids->fromEvent($occurrence['event'], $snapshot->timezone);
 					if ($rid->key() !== $selection->rid->key()) continue;
-					$event = EventExclusionIdentity::administrative($scheduled ? 'scheduled' : 'common', $base->uid, $scheduled ? null : $snapshot->ownerId);
-					return new OccurrenceExclusionIdentity($event, $rid);
+					return new EventRuleNativeContext($actorId, $snapshot->ownerId, $base->uid, $rid, $scheduled);
 				}
 				throw new InvalidArgumentException();
 			} finally {

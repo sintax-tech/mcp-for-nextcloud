@@ -10,6 +10,8 @@ namespace OCA\Mcp\Tests\Unit\Tools\Deck;
 use OCA\Mcp\Modules\Deck\{DeckModule, DeckExecutionContext, DeckToolCatalog};
 use OCA\Mcp\Modules\Deck\Integration\{DeckGatewayInterface, DeckServiceGateway, DeckCapabilities};
 use OCA\Mcp\Modules\Deck\Presentation\DeckGuideNotes;
+use OCA\Mcp\Modules\Deck\Checking\BoardScope;
+use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Platform\Time\UserTimezone;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -23,7 +25,7 @@ final class DeckTestModule {
 	private static ?\WeakMap $capabilities = null;
 	public static function build(ContainerInterface $native, IAppManager $apps, LoggerInterface $logger,
 		IURLGenerator $urls, ITimeFactory $time, ?IUserManager $users = null, ?IConfig $config = null,
-		?ISession $session = null, ?DeckCapabilities $capabilities = null): DeckModule {
+		?ISession $session = null, ?DeckCapabilities $capabilities = null, ?BoardScope $boardScope = null): DeckModule {
 		$capabilities ??= new DeckCapabilities($apps);
 		$gateway = null;
 		$container = new class($native, $time, $config, $session, $gateway) implements ContainerInterface {
@@ -54,7 +56,7 @@ final class DeckTestModule {
 		$container->tools[\OCA\Mcp\Modules\Deck\Tools\MoveCard::class] = new \OCA\Mcp\Modules\Deck\Tools\MoveCard($context, new \OCA\Mcp\Modules\Deck\Moving\MoveCardPreview($context));
 		$container->tools[\OCA\Mcp\Modules\Deck\Tools\DeleteCard::class] = new \OCA\Mcp\Modules\Deck\Tools\DeleteCard($context, new \OCA\Mcp\Modules\Deck\Deletion\DeleteCardPreview($context));
 		$container->tools[\OCA\Mcp\Modules\Deck\Tools\FollowupCards::class] = new \OCA\Mcp\Modules\Deck\Tools\FollowupCards($context);
-		$container->tools[\OCA\Mcp\Modules\Deck\Tools\CreateBoard::class] = new \OCA\Mcp\Modules\Deck\Tools\CreateBoard($context, new \OCA\Mcp\Modules\Deck\Structure\CreateBoardPreview($context));
+		$container->tools[\OCA\Mcp\Modules\Deck\Tools\CreateBoard::class] = new \OCA\Mcp\Modules\Deck\Tools\CreateBoard($context, new \OCA\Mcp\Modules\Deck\Structure\CreateBoardPreview($context, $boardScope ?? self::unrestrictedBoards()));
 		$container->tools[\OCA\Mcp\Modules\Deck\Tools\CreateStack::class] = new \OCA\Mcp\Modules\Deck\Tools\CreateStack($context, new \OCA\Mcp\Modules\Deck\Structure\CreateStackPreview($context));
 		$container->tools[\OCA\Mcp\Modules\Deck\Tools\DeleteStack::class] = new \OCA\Mcp\Modules\Deck\Tools\DeleteStack($context, new \OCA\Mcp\Modules\Deck\Structure\DeleteStackPreview($context));
 		$container->tools[\OCA\Mcp\Modules\Deck\Tools\DeleteBoard::class] = new \OCA\Mcp\Modules\Deck\Tools\DeleteBoard($context, new \OCA\Mcp\Modules\Deck\Structure\DeleteBoardPreview($context));
@@ -72,6 +74,14 @@ final class DeckTestModule {
 		self::$capabilities ??= new \WeakMap();
 		self::$capabilities[$module] = $capabilities;
 		return $module;
+	}
+	/** @return BoardScope Explicit unrestricted policy of legacy plan-content fixtures; scope regressions supply their real policy gate. */
+	private static function unrestrictedBoards(): BoardScope {
+		return new BoardScope(new class extends GrantPolicy {
+			public function __construct() {}
+			/** @return null Legacy plan fixtures have no resource restriction. */
+			public function scopeItems(string $userId, string $module): ?array { return null; }
+		});
 	}
 	public static function capability(DeckModule $module): DeckCapabilities { return self::$capabilities[$module]; }
 	public static function context(DeckModule $module): DeckExecutionContext { return self::$contexts[$module]; }

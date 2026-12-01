@@ -49,7 +49,7 @@ class ItemProtectionController extends Controller {
 	 * @return JSONResponse {revision, entries: list<{id, type, rules, createdAt}>, totalRules, page, pageSize, hasMore}
 	 */
 	public function index(int $page = 1): JSONResponse {
-		return $this->run('index', function () use ($page): array {
+		return $this->run('index', function () use ($page): Closure {
 			if ($page < 1 || $page > 10000) {
 				throw new InvalidArgumentException('Invalid request');
 			}

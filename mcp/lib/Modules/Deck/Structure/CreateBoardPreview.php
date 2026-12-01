@@ -21,6 +21,8 @@ final class CreateBoardPreview {
 	 * @param array<string,mixed> $arguments validated arguments
 	 * @param string $userId authenticated caller
 	 * @return array<string,mixed> unchanged read-only plan
+	 * @throws \OCA\Mcp\Mcp\Tools\Results\ToolFailure When the shared board policy refuses creation.
+	 * @throws \OCA\Mcp\Access\Policy\PolicyUnavailable When the current scope cannot be read.
 	 */
 	public function plan(array $arguments, string $userId): array {
 		return $this->context->preview(CreateBoardHandler::TOOL, fn (): array => $this->prepare($arguments, $userId), $userId);
@@ -34,6 +36,8 @@ final class CreateBoardPreview {
 	 * @param string $userId UID of the authenticated caller, the owner of the board.
 	 * @return array<string, mixed>
 	 * @throws InvalidArgumentException Naming the field when the structure is refused.
+	 * @throws \OCA\Mcp\Modules\Deck\Failures\DeckRefusalException Under any restrictive board scope, as on confirmation.
+	 * @throws \OCA\Mcp\Access\Policy\PolicyUnavailable When the current scope cannot be read.
 	 */
 	private function prepare(array $arguments, string $userId): array {
 		$this->scope->assertMayCreateBoard($userId);

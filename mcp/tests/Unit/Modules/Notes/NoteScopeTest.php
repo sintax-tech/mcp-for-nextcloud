@@ -94,7 +94,7 @@ final class NoteScopeTest extends TestCase {
 		self::assertTrue($f->scope->allows($nested));
 		self::assertFalse($f->scope->allows($f->tree->node('/alice/files/Notes/selected/a.md')));
 		$root = $f->scope->root('alice');
-		self::assertSame([$nested], $f->notes->all($root));
+		self::assertSame([$nested->getId()], array_map(static fn ($note) => $note->getId(), $f->notes->all($root)));
 	}
 
 }

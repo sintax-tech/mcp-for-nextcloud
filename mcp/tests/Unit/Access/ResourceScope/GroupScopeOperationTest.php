@@ -235,4 +235,32 @@ final class GroupScopeOperationTest extends TestCase {
 		} finally { $context->close(); }
 	}
 
+	/** @return void A broad root in one group cannot bypass another group in listings or DAV protection. */
+	public function testRootSelectionAndProtectionStillRequireEveryGroup(): void {
+		$root = $this->fx->tree->rootFolder();
+		$this->save('team', [(string)$root->getId()]);
+		$this->save('nested', [$this->fx->projects]);
+		$policy = new GrantPolicy($this->fx->config->mock($this), $this->createMock(IUserConfig::class), $this->fx->writer(), $this->resolver());
+		$scope = new FilesScope($policy, $this->fx->guard, $this->fx->tree->filesystemRoot());
+		$apps = $this->createMock(IAppManager::class);
+		$apps->method('isEnabledForAnyone')->willReturn(false);
+		$protection = new \OCA\Mcp\Access\ResourceScope\EffectiveProtection($this->fx->guard, $scope,
+			new \OCA\Mcp\Access\Guests\ExternalStorageReading($apps, $this->createMock(\OCA\Mcp\Access\Guests\NativeGuests::class)));
+		self::assertSame([$this->fx->projects], array_map(static fn ($node): string => (string)$node->getId(), $scope->roots('alice', $root)));
+		self::assertSame('excluded', $protection->of('alice', $this->fx->tree->node('/alice/files/Archive')));
+		self::assertSame('reachable', $protection->of('alice', $this->fx->tree->node('/alice/files/Projects')));
+		$this->save('nested', []);
+		self::assertSame('excluded', $protection->of('alice', $this->fx->tree->node('/alice/files/Projects')), 'no cached UID answer survives a group revision');
+	}
+
+	/** @return void Inconsistent storage becomes unavailable, never an absent group mode. */
+	public function testCorruptGroupRowsFailClosed(): void {
+		$this->save('team', [$this->fx->projects]);
+		$this->fx->database->dbal->executeStatement("UPDATE mcp_group_scope_items SET resource_key = 'corrupt'");
+		$context = $this->resolver()->begin('alice');
+		$this->expectException(PolicyUnavailable::class);
+		try { $context->scope()->allows('files', [$this->fx->projects]); }
+		finally { $context->close(); }
+	}
+
 }

@@ -48,6 +48,7 @@ final class CollisionCheck {
 	 * @param bool $allDay whether the window represents full civil day(s)
 	 * @param string|null $excludeUri object URI to exclude (e.g. self when editing or moving)
 	 * @param int $limit maximum number of colliding items to return
+	 * @param VEvent|null $excludeOccurrence Original selected instance; when given, siblings in excludeUri are still checked.
 	 * @return array{items: list<array{uri:string, summary:?string, start:string, end:string, allDay:bool, busyOnly:bool}>, more:int} the colliding occurrences, at most the shown limit, and how many more there are
 	 *   items: up to $limit occurrences overlapping [start, end) in the calendar, ordered by start time;
 	 *   summary is null when busyOnly; start/end are ISO 8601 UTC; more: count of collisions beyond limit.
@@ -60,6 +61,7 @@ final class CollisionCheck {
 		bool $allDay,
 		?string $excludeUri = null,
 		int $limit = 5,
+		?VEvent $excludeOccurrence = null,
 	): array {
 		[$searchStart, $searchEnd] = $this->window($start, $end, $allDay);
 		// An all-day event has no zone: its days, as the expander reads them, are UTC midnights. Whatever the new event
@@ -71,7 +73,7 @@ final class CollisionCheck {
 		$queryEnd = max($searchEnd, $civil[1]);
 
 		$uris = $this->store->eventUrisInRange($calendar->id, $queryStart, $queryEnd);
-		if ($excludeUri !== null) {
+		if ($excludeUri !== null && $excludeOccurrence === null) {
 			$uris = array_values(array_filter($uris, static fn (string $uri) => $uri !== $excludeUri));
 		}
 
@@ -83,7 +85,7 @@ final class CollisionCheck {
 		$rows = $this->store->objects($calendar->id, array_values(array_unique($uris)));
 
 		foreach ($rows as $row) {
-			if ($excludeUri !== null && $row['uri'] === $excludeUri) {
+			if ($excludeUri !== null && $row['uri'] === $excludeUri && $excludeOccurrence === null) {
 				continue;
 			}
 
@@ -98,6 +100,7 @@ final class CollisionCheck {
 
 			foreach ($this->expander->occurrences($vcalendar, $queryStart, $queryEnd) as $occurrence) {
 				$event = $occurrence['event'];
+				if ($row['uri'] === $excludeUri && $excludeOccurrence !== null && $this->sameOccurrence($event, $excludeOccurrence)) { continue; }
 				[$from, $to] = $this->isAllDay($event) ? $civil : [$searchStart, $searchEnd];
 				if ($occurrence['start'] >= $to || $occurrence['end'] <= $from) {
 					continue;
@@ -153,6 +156,17 @@ final class CollisionCheck {
 			'items' => $items,
 			'more' => max(0, $total - count($items)),
 		];
+	}
+
+	/** @param VEvent $event Expanded candidate. @param VEvent $excluded Selected before snapshot. @return bool Same UID and original typed identity, regardless of a moved DTSTART. */
+	private function sameOccurrence(VEvent $event, VEvent $excluded): bool {
+		if ((string)$event->UID !== (string)$excluded->UID) { return false; }
+		$left = $event->{'RECURRENCE-ID'} ?? $event->DTSTART;
+		$right = $excluded->{'RECURRENCE-ID'} ?? $excluded->DTSTART;
+		if (!$left instanceof DateTimeProperty || !$right instanceof DateTimeProperty || $left->hasTime() !== $right->hasTime()) { return false; }
+		$zone = new DateTimeZone('UTC');
+		return $left->hasTime() ? $left->getDateTime($zone)->getTimestamp() === $right->getDateTime($zone)->getTimestamp()
+			: $left->getDateTime($zone)->format('Y-m-d') === $right->getDateTime($zone)->format('Y-m-d');
 	}
 
 	/**

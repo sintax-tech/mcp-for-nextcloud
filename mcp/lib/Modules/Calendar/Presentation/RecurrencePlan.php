@@ -61,6 +61,7 @@ final class RecurrencePlan {
 	 *              with `recurrence` or with new dates or guests of a stored series
 	 */
 	public static function isSeriesWrite(string $name, PreparedCalendarWrite $prepared, array $arguments): bool {
+		if ($prepared->occurrence !== null) { return false; }
 		if ($name !== 'calendar_create_event' && $name !== 'calendar_update_event') {
 			return false;
 		}

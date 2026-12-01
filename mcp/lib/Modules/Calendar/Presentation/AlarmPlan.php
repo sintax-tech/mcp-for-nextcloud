@@ -26,12 +26,20 @@ final class AlarmPlan {
 		if (!in_array($name, ['calendar_create_event', 'calendar_update_event'], true) || !array_key_exists('alarms', $arguments)) {
 			return [];
 		}
-		$before = EventAlarms::inspect($prepared->before?->vcalendar);
-		$after = EventAlarms::inspect($prepared->after);
+		$selected = $prepared->occurrence;
+		$before = $selected === null ? EventAlarms::inspect($prepared->before?->vcalendar) : EventAlarms::inspectEvent($selected->before);
+		$after = $selected === null ? EventAlarms::inspect($prepared->after) : EventAlarms::inspectEvent($selected->after);
+		$count = count(EventAlarms::overrides($prepared->before?->vcalendar));
+		if ($selected !== null) {
+			foreach ($prepared->before?->vcalendar->select('VEVENT') ?? [] as $event) {
+				$rid = $event->{'RECURRENCE-ID'};
+				if ((string)$event->UID === (string)$selected->before->UID && $rid instanceof \Sabre\VObject\Property\ICalendar\DateTime && $selected->id->matches($rid)) { --$count; }
+			}
+		}
 		return ['alarmChange' => [
-			'scope' => 'master', 'operation' => 'replace-display-start',
+			'scope' => $selected === null ? 'master' : 'occurrence', 'operation' => 'replace-display-start',
 			'before' => $before['managed'], 'after' => $after['managed'], 'preserved' => $before['preserved'],
-			'overrideCount' => count(EventAlarms::overrides($prepared->before?->vcalendar)),
+			'overrideCount' => $count,
 		]];
 	}
 

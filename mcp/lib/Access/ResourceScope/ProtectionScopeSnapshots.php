@@ -24,29 +24,30 @@ final class ProtectionScopeSnapshots {
 	public function __construct(private FilesScope $scope, private PolicyStateMapper $state) {}
 
 	/**
+	 * Assembles at most one snapshot per call. It never retries a snapshot call or repeats an effect.
+	 * Reads the revision before and after assembly; any concurrent change fails closed instead of caching
+	 * an inconsistent value. Cache hits read the authoritative revision without rebuilding policy.
 	 * @param string $uid Authenticated actor of the DAV listing.
 	 * @return ScopeGuard|null Snapshot or unavailable result for this actor and revision.
-	 * @throws PolicyUnavailable When the revision cannot be read or keeps changing during assembly.
+	 * @throws PolicyUnavailable When the revision cannot be read or changes during assembly.
 	 */
 	public function forUser(string $uid): ?ScopeGuard {
 		$key = 'u' . $uid;
-		for ($attempt = 0; $attempt < 2; ++$attempt) {
-			$before = $this->state->state()['revision'];
-			if ($before !== $this->revision) {
-				$this->revision = $before;
-				$this->snapshots = [];
-			}
-			if (array_key_exists($key, $this->snapshots)) {
-				return $this->snapshots[$key];
-			}
-			try {
-				$snapshot = $this->scope->snapshot($uid);
-			} catch (Throwable) {
-				$snapshot = null;
-			}
-			if ($before === $this->state->state()['revision']) {
-				return $this->snapshots[$key] = $snapshot;
-			}
+		$before = $this->state->state()['revision'];
+		if ($before !== $this->revision) {
+			$this->revision = $before;
+			$this->snapshots = [];
+		}
+		if (array_key_exists($key, $this->snapshots)) {
+			return $this->snapshots[$key];
+		}
+		try {
+			$snapshot = $this->scope->snapshot($uid);
+		} catch (Throwable) {
+			$snapshot = null;
+		}
+		if ($before === $this->state->state()['revision']) {
+			return $this->snapshots[$key] = $snapshot;
 		}
 		throw new PolicyUnavailable('Policy changed while reading DAV protection');
 	}

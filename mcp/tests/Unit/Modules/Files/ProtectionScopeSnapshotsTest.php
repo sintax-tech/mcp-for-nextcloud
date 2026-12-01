@@ -17,6 +17,7 @@ use PHPUnit\Framework\TestCase;
 final class ProtectionScopeSnapshotsTest extends TestCase {
 	private string $revision = '0';
 	private int $reads = 0;
+	private bool $stateFails = false;
 
 	/**
 	 * @param \Closure(string): mixed|null $onRead Optional snapshot interleaving.
@@ -24,7 +25,12 @@ final class ProtectionScopeSnapshotsTest extends TestCase {
 	 */
 	private function cache(?\Closure $onRead = null): ProtectionScopeSnapshots {
 		$state = $this->createMock(PolicyStateMapper::class);
-		$state->method('state')->willReturnCallback(fn (): array => ['revision' => $this->revision, 'lock_seq' => '0', 'auth_epoch' => '0']);
+		$state->method('state')->willReturnCallback(function (): array {
+			if ($this->stateFails) {
+				throw new PolicyUnavailable('Cannot read policy revision');
+			}
+			return ['revision' => $this->revision, 'lock_seq' => '0', 'auth_epoch' => '0'];
+		});
 		$scope = $this->createMock(FilesScope::class);
 		$scope->method('snapshot')->willReturnCallback(function (string $uid) use ($onRead) {
 			$this->reads++;
@@ -67,12 +73,15 @@ final class ProtectionScopeSnapshotsTest extends TestCase {
 		self::assertSame(2, $this->reads);
 	}
 
-	/** @return void A snapshot cannot be labelled with a revision saved while it was assembled. */
-	public function testRevisionChangeDuringAssemblyRepeatsTheRead(): void {
+	/** @return void A changed revision fails closed after one assembly; no snapshot call or its effects repeat. */
+	public function testRevisionChangeDuringAssemblyDoesNotRepeatTheRead(): void {
 		$cache = $this->cache(function (): void { $this->revision = '1'; });
-		self::assertTrue($cache->forUser('alice')->allows('files', ['8']));
-		self::assertFalse($cache->forUser('alice')->allows('files', ['7']));
-		self::assertSame(2, $this->reads);
+		try {
+			$cache->forUser('alice');
+			self::fail('Concurrent revision must not retry snapshot assembly');
+		} catch (PolicyUnavailable) {
+			self::assertSame(1, $this->reads);
+		}
 	}
 
 	/** @return void Continuous concurrent writes never return a stale cached allow. */
@@ -81,4 +90,14 @@ final class ProtectionScopeSnapshotsTest extends TestCase {
 		$this->expectException(PolicyUnavailable::class);
 		$cache->forUser('alice');
 	}
+	/** @return void A failed revision read cannot return the prior revision's cached allow. */
+	public function testStateReadFailureNeverReusesACachedAllow(): void {
+		$cache = $this->cache();
+		self::assertTrue($cache->forUser('alice')->allows('files', ['7']));
+		$this->stateFails = true;
+		$this->expectException(PolicyUnavailable::class);
+		try { $cache->forUser('alice'); }
+		finally { self::assertSame(1, $this->reads); }
+	}
+
 }

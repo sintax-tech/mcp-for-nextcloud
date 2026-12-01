@@ -9,6 +9,7 @@ namespace OCA\Mcp\Tests\Integration\Files;
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Tests\Integration\OAuth\OAuthAccountTestCase;
 use OCA\Mcp\Tests\Integration\Support\NativeFileTree;
+use OCA\Mcp\Tests\Integration\Support\NativeActorContext;
 use OCA\Mcp\Tests\Integration\Support\OAuthConsentSession;
 use OCA\Mcp\Tests\Integration\Support\OAuthWriteLifecycle;
 use OCP\Files\File;
@@ -17,7 +18,6 @@ use OCP\Files\IRootFolder;
 use OCP\IConfig;
 use OCP\IUser;
 use OCP\IUserManager;
-use OCP\IUserSession;
 use OCP\Server;
 use PHPUnit\Framework\Attributes\DataProvider;
 
@@ -124,17 +124,11 @@ final class BasicWritesOAuthHttpTest extends OAuthAccountTestCase {
 
 	/** @param string $name Deleted fixture basename. @return void One explicit native restore, never a product retry or rollback. */
 	private function restore(string $name): void {
-		$session = Server::get(IUserSession::class);
-		$previous = $session->getUser();
-		try {
-			$session->setUser($this->user);
-			\OC_Util::setupFS($this->uid);
+		NativeActorContext::run($this->uid, function () use ($name): void {
 			$manager = Server::get('OCA\\Files_Trashbin\\Trash\\ITrashManager');
 			$items = array_values(array_filter($manager->listTrashRoot($this->user), static fn ($item): bool => $item->getName() === $name));
 			self::assertCount(1, $items);
 			$manager->restoreItem($items[0]);
-		} finally {
-			$session->setUser($previous);
-		}
+		});
 	}
 }

@@ -8,6 +8,7 @@ namespace OCA\Mcp\Tests\Integration\Notes;
 
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Tests\Integration\OAuth\OAuthAccountTestCase;
+use OCA\Mcp\Tests\Integration\Support\NativeActorContext;
 use OCA\Mcp\Tests\Integration\Support\OAuthConsentSession;
 use OCA\Mcp\Tests\Integration\Support\OAuthWriteLifecycle;
 use OCP\App\IAppManager;
@@ -18,7 +19,6 @@ use OCP\Files\Node;
 use OCP\IConfig;
 use OCP\IUser;
 use OCP\IUserManager;
-use OCP\IUserSession;
 use OCP\Server;
 use PHPUnit\Framework\Attributes\Group;
 
@@ -121,17 +121,11 @@ final class WritesOAuthHttpTest extends OAuthAccountTestCase {
 
 	/** @param string $basename Owned deleted note. @return void Restore once through the native trash service in its owner's session. */
 	private function restore(string $basename): void {
-		$session = Server::get(IUserSession::class);
-		$before = $session->getUser();
-		try {
-			$session->setUser($this->user);
-			\OC_Util::setupFS($this->uid);
+		NativeActorContext::run($this->uid, function () use ($basename): void {
 			$trash = Server::get('OCA\\Files_Trashbin\\Trash\\ITrashManager');
 			$items = array_values(array_filter($trash->listTrashRoot($this->user), static fn ($item): bool => $item->getName() === $basename));
 			self::assertCount(1, $items);
 			$trash->restoreItem($items[0]);
-		} finally {
-			$session->setUser($before);
-		}
+		});
 	}
 }

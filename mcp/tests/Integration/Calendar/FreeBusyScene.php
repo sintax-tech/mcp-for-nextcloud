@@ -9,6 +9,10 @@ namespace OCA\Mcp\Tests\Integration\Calendar;
 
 use DateTimeImmutable;
 use DateTimeZone;
+use OCA\DAV\BackgroundJob\OutOfOfficeEventDispatcherJob;
+use OCA\DAV\Db\AbsenceMapper;
+use OCA\DAV\Service\AbsenceService;
+use OCP\BackgroundJob\IJobList;
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Tests\Integration\Support\Http;
 use OCA\Mcp\Tests\Integration\Support\LoginFactory;
@@ -45,9 +49,19 @@ final class FreeBusyScene {
 
 	/** @return void remove only owned accounts and restore global switch */
 	public function close(): void {
+		$absence = Server::get(AbsenceService::class)->getAbsence($this->owner->getUID());
+		if ($absence !== null) {
+			foreach (['start', 'end'] as $event) Server::get(IJobList::class)->remove(OutOfOfficeEventDispatcherJob::class, ['id' => $absence->getId(), 'event' => $event]);
+			Server::get(AbsenceMapper::class)->deleteByUserId($this->owner->getUID());
+		}
 		$this->actor->delete(); $this->owner->delete();
 		$config = Server::get(IConfig::class);
 		$this->service === '' ? $config->deleteAppValue('mcp', GrantPolicy::SERVICE_KEY) : $config->setAppValue('mcp', GrantPolicy::SERVICE_KEY, $this->service);
+	}
+
+	/** @return void create the owner's future absence through the native service and its calendar listener */
+	public function absence(): void {
+		Server::get(AbsenceService::class)->createOrUpdateAbsence($this->owner, '2027-03-15', '2027-03-16', 'Away', 'Private absence message', null, null);
 	}
 
 	/** @param string $ics native availability document @return void */

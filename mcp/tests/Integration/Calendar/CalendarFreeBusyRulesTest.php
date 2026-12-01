@@ -45,6 +45,13 @@ final class CalendarFreeBusyRulesTest extends IntegrationTestCase {
 		self::assertSame($before, $this->scene->eventBytes());
 	}
 
+	/** @return void native absence scheduling produces a busy calendar object without exposing its message */
+	public function testNativeAbsenceIsBusyForAnotherOrganizer(): void {
+		$this->scene = new FreeBusyScene();
+		$this->scene->absence();
+		$this->scene->compare('2027-03-15T14:00:00Z', '2027-03-15T15:00:00Z', false);
+	}
+
 	/** @return iterable<string,array{string,string,bool}> same daily local hours across the spring DST transition */
 	public static function windows(): iterable {
 		yield 'before DST, before work' => ['2027-03-12T13:00:00Z', '2027-03-12T14:00:00Z', false];

@@ -27,6 +27,8 @@ final class GroupScopeControllerTest extends TestCase {
 	private GroupResourceScopeMapper $scopes;
 	/** @var list<string> Mutable native membership. */
 	private array $members = ['alice'];
+	/** @var string Native group source selected by the fixture. */
+	private string $sourceName = 'LDAP';
 	/** @var NativeResourceEnumerator Existing native metadata source. */
 	private NativeResourceEnumerator $resources;
 	/** @var PolicyWriter Facade observed only at the write boundary. */
@@ -49,7 +51,7 @@ final class GroupScopeControllerTest extends TestCase {
 		$request = $this->createMock(IRequest::class);
 		$request->method('getParam')->willReturnCallback(static fn (string $key, mixed $default = null): mixed => $params[$key] ?? $default);
 		$groups = $this->createMock(IGroupManager::class);
-		$groups->method('getBackends')->willReturn([new ArrayGroupBackend(fn (): array => ['team' => $this->members], 'LDAP')]);
+		$groups->method('getBackends')->willReturn([new ArrayGroupBackend(fn (): array => ['team' => $this->members], $this->sourceName)]);
 		$source = new GroupScopeSource($groups);
 		$user = $this->createMock(IUser::class);
 		$user->method('getUID')->willReturn('alice');
@@ -124,4 +126,35 @@ final class GroupScopeControllerTest extends TestCase {
 		$this->fx->database->dbal->executeStatement('DROP TABLE mcp_group_scope_modes');
 		self::assertSame(503, $this->controller()->index('team')->getStatus());
 	}
+	/** @return void An opaque saved ID can remain while a member adds a collection they can see. */
+	public function testAnInvisibleSavedItemDoesNotPreventAddingAVisibleItem(): void {
+		$this->fx->db->beginTransaction();
+		$this->scopes->replace('team', 'files', ['41'], $this->fx->revision());
+		$this->fx->db->commit();
+		$revision = $this->fx->revision();
+		$this->resources->expects(self::exactly(2))->method('inaccessible')->with('alice', 'files', ['42'])->willReturn([]);
+		$this->writer->expects(self::once())->method('setGroupResourceScope')->with($revision, 'alice', 'team', 'files', ['41', '42'])
+			->willReturn(['revision' => '2', 'changed' => true, 'receiptId' => 'receipt']);
+		$controller = $this->controller(['expectedRevision' => $revision, 'mode' => 'restricted', 'items' => ['41', '42'], 'memberUid' => 'alice']);
+		self::assertSame(200, $controller->preview('team', 'files')->getStatus());
+		self::assertSame(200, $controller->update('team', 'files')->getStatus());
+	}
+
+	/** @return void Newly supplied invisible identities are still refused without any write. */
+	public function testANewInvisibleItemIsRefused(): void {
+		$this->resources->expects(self::once())->method('inaccessible')->with('alice', 'files', ['42'])->willReturn(['42']);
+		$this->writer->expects(self::never())->method('setGroupResourceScope');
+		$response = $this->controller(['expectedRevision' => $this->fx->revision(), 'mode' => 'restricted', 'items' => ['42'], 'memberUid' => 'alice'])->update('team', 'files');
+		self::assertSame(422, $response->getStatus());
+		self::assertSame(['42'], $response->getData()['items']);
+	}
+
+	/** @return void A known unsupported source is a stable refusal, independent of transient directory failure. */
+	public function testUnsupportedSourceHasATypedRefusal(): void {
+		$this->sourceName = 'Guests';
+		$response = $this->controller()->index('team');
+		self::assertSame(422, $response->getStatus());
+		self::assertSame('UnsupportedGroupSource', $response->getData()['error']);
+	}
+
 }

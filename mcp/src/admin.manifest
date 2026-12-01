@@ -43,6 +43,7 @@ admin/matrix/notices.js
 admin/matrix/commands.js
 admin/matrix/interactions.js
 admin/protection/exclusion-tags.js
+admin/protection/item-protections.js
 admin/checkout/upload-limit.js
 admin/checkout/read-limit.js
 admin/logs/privacy.js

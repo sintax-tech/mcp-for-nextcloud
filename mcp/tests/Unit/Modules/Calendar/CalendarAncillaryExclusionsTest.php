@@ -62,6 +62,25 @@ final class CalendarAncillaryExclusionsTest extends TestCase {
 		self::assertStringNotContainsString('/f/secret', json_encode($result));
 	}
 
+	/** @return void Activity reuses the real filtered Calendar reference and cannot reconstruct a hidden title or URL. */
+	public function testActivityConsumerDoesNotRestoreAnExcludedCalendarReference(): void {
+		$grants = $this->createMock(\OCA\Mcp\Access\Grants\GrantPolicy::class); $grants->method('granted')->willReturn(true);
+		$guests = $this->createMock(\OCA\Mcp\Access\Guests\GuestRestrictions::class); $guests->method('allowsApp')->willReturn(true);
+		$apps = $this->createMock(\OCP\App\IAppManager::class); $apps->method('isEnabledForUser')->willReturn(true);
+		$user = $this->createMock(\OCP\IUser::class); $user->method('getUID')->willReturn('alice');
+		$session = $this->createMock(\OCP\IUserSession::class); $session->method('getUser')->willReturn($user);
+		$origin = new \OCA\Mcp\Modules\Activity\Reading\ActivityOriginAccess($grants, $guests, $apps, $session);
+		foreach ([EventExclusionIdentity::personal('alice', 'uid'), new OccurrenceExclusionIdentity(
+			EventExclusionIdentity::personal('alice', 'uid'), OccurrenceRecurrenceId::date('20260101'))] as $identity) {
+			[$store, $repository, $access] = $this->scene($identity);
+			$reference = new CalendarEventReference($access, $store, $repository, new Classification());
+			$urls = $this->createMock(IURLGenerator::class);
+			$urls->expects(self::never())->method('getWebroot'); $urls->expects(self::never())->method('getAbsoluteURL');
+			$consumer = new \OCA\Mcp\Modules\Activity\Reading\ActivityCalendarReferences($origin, $access, $reference, $urls);
+			self::assertNull($consumer->project(new \OCA\Mcp\Modules\Activity\Reading\ActivityReferenceView('alice', null), 1, 'uid'));
+		}
+	}
+
 	/** @param EventRuleIdentity $identity Complete series/occurrence rule. @return array Shared real Calendar parsing/expansion with only native storage doubled. */
 	private function scene(EventRuleIdentity $identity): array {
 		$store = new FakeCalendarStore();

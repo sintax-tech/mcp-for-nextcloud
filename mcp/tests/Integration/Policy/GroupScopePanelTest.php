@@ -122,5 +122,25 @@ final class GroupScopePanelTest extends IntegrationTestCase {
 		$this->request($admin, 'GET', $base . '/files/candidates' . $query, null, 400);
 		$draft['expectedRevision'] = Server::get(PolicyStateMapper::class)->state()['revision'];
 		$this->request($admin, 'PUT', $base . '/files', $draft, 400);
+		// Orphan rules remain visible without a member and can be removed and undone through real routes.
+		$group->addUser($this->actor);
+		$draft['expectedRevision'] = Server::get(PolicyStateMapper::class)->state()['revision'];
+		$this->request($admin, 'PUT', $base . '/files', $draft);
+		$group->delete();
+		$orphans = $this->request($admin, 'GET', '/api/group-scope-orphans?page=1');
+		$ours = array_values(array_filter($orphans['items'], fn (array $row): bool => $row['groupId'] === $this->gid));
+		self::assertCount(1, $ours);
+		self::assertSame(['groupId', 'module', 'count'], array_keys($ours[0]));
+		$remove = ['groupId' => $this->gid, 'module' => 'files', 'expectedRevision' => $orphans['revision']];
+		$recreated = Server::get(IGroupManager::class)->createGroup($this->gid);
+		self::assertNotNull($recreated);
+		$this->request($admin, 'DELETE', '/api/group-scope-orphans', $remove, 400);
+		$recreated->delete();
+		$removed = $this->request($admin, 'DELETE', '/api/group-scope-orphans', $remove);
+		self::assertNull(Server::get(GroupResourceScopeMapper::class)->forModule($this->gid, 'files'));
+		$this->request($admin, 'POST', '/api/grants/undo', ['expectedRevision' => $removed['revision'], 'receiptId' => $removed['receiptId']]);
+		self::assertNotNull(Server::get(GroupResourceScopeMapper::class)->forModule($this->gid, 'files'));
+		$this->request($member, 'GET', '/api/group-scope-orphans', null, 403);
+		$this->request($member, 'DELETE', '/api/group-scope-orphans', $remove, 403);
 	}
 }

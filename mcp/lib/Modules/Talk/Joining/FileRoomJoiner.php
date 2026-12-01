@@ -21,7 +21,7 @@ use Throwable;
 /**
  * Joins the conversation of a file once: every precondition again, joinRoom() — whose Files listener adds the actor
  * as a persistent participant, as when they open the file's chat in Files —, leaveRoomAsSession() for the session the
- * join opened, then a read back of the participation.
+ * join opened, then a read back of the participation from the database, never from Talk's participant cache.
  *
  * A joinRoom() that fails once called, other than Talk's own refusal, is uncertain: the listener may have added the
  * actor before the failure. A session that cannot be closed is reported open; it times out by itself. Nothing is
@@ -66,7 +66,7 @@ final class FileRoomJoiner {
 			$this->warn('Talk could not close the session MCP opened for {user} in the room of file {file}: {exception}', $userId, $draft, $e);
 		}
 		try {
-			$joined = $this->sessions->participates($userId, $draft->room);
+			$joined = $this->sessions->participatesNow($userId, $draft->room);
 		} catch (Throwable) {
 			$joined = false;
 		}

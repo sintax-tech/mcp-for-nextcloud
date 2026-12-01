@@ -90,6 +90,15 @@ final class TalkCreationNative {
 	}
 
 	/**
+	 * @param TalkFakeRoom $room room
+	 * @param string $uid account
+	 * @return TalkFakeParticipant the participant as the database holds it now
+	 */
+	public function getParticipantWithActiveSession(TalkFakeRoom $room, string $uid): TalkFakeParticipant {
+		return $this->getParticipant($room, $uid);
+	}
+
+	/**
 	 * joinRoom() as Talk's Files listener lets it through: the account becomes a lasting participant of the file room.
 	 *
 	 * @param object $roomService RoomService of the call

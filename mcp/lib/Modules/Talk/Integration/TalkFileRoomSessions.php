@@ -76,6 +76,30 @@ final class TalkFileRoomSessions {
 	}
 
 	/**
+	 * The actor's participation as the database holds it now. getParticipant() with a false session id answers from
+	 * Talk's actor cache (ParticipantService in Talk 24.0.6 and 25.0.6), which a join or leave listener may have filled
+	 * before a concurrent removal; getParticipantWithActiveSession() always queries talk_attendees, with a LEFT JOIN on
+	 * the sessions, so it also finds an attendee without a session.
+	 *
+	 * @param string $userId authenticated actor
+	 * @param object $room native room
+	 * @return bool whether the actor is an attendee of the room now
+	 * @throws TalkUnavailableException When spreed is unavailable
+	 * @throws Throwable When the read fails: an unknown answer is never taken as a participation
+	 */
+	public function participatesNow(string $userId, object $room): bool {
+		try {
+			$this->talkServices->participantService($userId)->getParticipantWithActiveSession($room, $userId);
+			return true;
+		} catch (Throwable $e) {
+			if (is_a($e, self::PARTICIPANT_NOT_FOUND)) {
+				return false;
+			}
+			throw $e;
+		}
+	}
+
+	/**
 	 * Joins the room as the Files sidebar does: no password, the Files listener deciding and adding the participant.
 	 *
 	 * @param string $userId authenticated actor

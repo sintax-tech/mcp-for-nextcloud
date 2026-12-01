@@ -130,6 +130,7 @@ final class NextcloudApiUsage {
 		'OCA\\Talk\\Config::isPasswordEnforced' => [],
 		'OCA\\Talk\\Service\\ParticipantService::joinRoom' => ['roomService', 'room', 'user', 'password', 'passedPasswordProtection'],
 		'OCA\\Talk\\Service\\ParticipantService::leaveRoomAsSession' => ['room', 'participant'],
+		'OCA\\Talk\\Service\\ParticipantService::getParticipantWithActiveSession' => ['room', 'userId'],
 		'OCA\\Talk\\Service\\RoomService::createOneToOneConversation' => ['actor', 'targetUser'],
 		'OCA\\Talk\\Room::getDisplayName' => ['userId', 'forceName'],
 		'OCA\\Talk\\Room::getToken' => [],

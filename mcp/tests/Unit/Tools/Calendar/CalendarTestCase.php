@@ -236,7 +236,7 @@ abstract class CalendarTestCase extends TestCase {
 	 *
 	 * @return IUserManager double
 	 */
-	private function users(): IUserManager {
+	protected function users(): IUserManager {
 		$users = $this->createMock(IUserManager::class);
 		$users->method('get')->willReturnCallback(function ($uid): ?IUser {
 			$names = ['alice' => 'Alice Silva', 'bob' => 'Roberto Almeida', 'carla' => 'Carla Dias', 'dave' => 'Dave Lima'];

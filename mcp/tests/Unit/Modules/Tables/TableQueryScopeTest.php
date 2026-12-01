@@ -18,7 +18,7 @@ final class TableQueryScopeTest extends TestCase {
 		$refs = TableScopeScene::references(TableScopeScene::scope($this, ['1']), ['column:12' => 1]);
 		$column = TableScopeScene::column(['tableId' => 1, 'type' => 'relation', 'customSettings' => ['relationType' => 'table', 'targetId' => 3, 'labelColumn' => 31]]);
 		$native = $this->createMock(TableMetadataServices::class);
-		$native->method('get')->with('column', 'alice')->willReturn(new class($column) {
+		$native->method('get')->with($this->anything(), 'alice')->willReturnCallback(static fn (string $kind): object => new class($kind === 'table' ? TableScopeScene::table(1) : $column) {
 			public function __construct(private object $column) {}
 			public function find(int $id): object { return $this->column; }
 		});
@@ -39,5 +39,48 @@ final class TableQueryScopeTest extends TestCase {
 		});
 		$this->expectException(TableScopeRefusal::class);
 		(new TableQueryScope($refs, $native))->view('alice', 21);
+	}
+
+	public function testSavedTableSortOnExcludedRelationFailsBeforeTheRowQuery(): void {
+		$refs = TableScopeScene::references(TableScopeScene::scope($this, ['1']), ['column:12' => 1]);
+		$column = TableScopeScene::column(['tableId' => 1, 'type' => 'relation', 'customSettings' => ['relationType' => 'table', 'targetId' => 3, 'labelColumn' => 31]]);
+		$native = $this->sortedTable($column);
+		$this->expectException(TableScopeRefusal::class);
+		(new TableQueryScope($refs, $native))->rows('alice', RowsRequest::of(['table_id' => 1]));
+	}
+	public function testSavedTableSortOnAdmittedRelationPasses(): void {
+		$refs = TableScopeScene::references(TableScopeScene::scope($this, ['1', '3']), ['column:12' => 1, 'column:31' => 3]);
+		$column = TableScopeScene::column(['tableId' => 1, 'type' => 'relation', 'customSettings' => ['relationType' => 'table', 'targetId' => 3, 'labelColumn' => 31]]);
+		(new TableQueryScope($refs, $this->sortedTable($column)))->rows('alice', RowsRequest::of(['table_id' => 1]));
+	}
+	public function testSavedTableSortOnPlainColumnPasses(): void {
+		$refs = TableScopeScene::references(TableScopeScene::scope($this, ['1']), ['column:12' => 1]);
+		$column = TableScopeScene::column(['tableId' => 1, 'type' => 'text']);
+		(new TableQueryScope($refs, $this->sortedTable($column)))->rows('alice', RowsRequest::of(['table_id' => 1]));
+	}
+	public function testUnrestrictedTableDoesNotReadScopeMetadata(): void {
+		$refs = TableScopeScene::references(TableScopeScene::scope($this, null));
+		$native = $this->createMock(TableMetadataServices::class);
+		$native->expects($this->never())->method('get');
+		(new TableQueryScope($refs, $native))->rows('alice', RowsRequest::of(['table_id' => 1]));
+	}
+	/** @param object $column Metadata returned for column 12. @return TableMetadataServices Saved table sort and its column. */
+	private function sortedTable(object $column): TableMetadataServices {
+		$table = new class {
+			public function getSortArray(): array { return [['columnId' => 12, 'mode' => 'ASC']]; }
+		};
+		$native = $this->createMock(TableMetadataServices::class);
+		$native->expects($this->exactly(2))->method('get')->with($this->anything(), 'alice')
+			->willReturnCallback(function (string $kind) use ($table, $column): object {
+				$this->assertContains($kind, ['table', 'column']);
+				return new class($kind === 'table' ? $table : $column, $kind === 'table' ? 1 : 12) {
+					public function __construct(private object $value, private int $expectedId) {}
+					public function find(int $id): object {
+						\PHPUnit\Framework\Assert::assertSame($this->expectedId, $id);
+						return $this->value;
+					}
+				};
+			});
+		return $native;
 	}
 }

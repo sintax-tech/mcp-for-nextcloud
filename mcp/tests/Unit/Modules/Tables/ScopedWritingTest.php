@@ -10,6 +10,9 @@ namespace OCA\Mcp\Tests\Unit\Modules\Tables;
 use OCA\Mcp\Modules\Tables\Writing\{RelationWriteGate, ScopedRelationWriteGate, RowWriteColumns, ScopedRowWriteColumns, RowWriteRequest, RowWriteTarget};
 use OCA\Mcp\Modules\Tables\Integration\{TableMetadataServices, TableQueryScope};
 use OCA\Mcp\Modules\Tables\Checking\TableScopeRefusal;
+use OCA\Mcp\Modules\Tables\TablesSessionGuard;
+use OCA\Mcp\Modules\Tables\Writing\{RowWriteRefusal, RowWritePreflight, CellValueDomain, ViewDefaultsGate, RowCurrentState};
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /** Writes cannot reach a foreign relation parser or weaken native create-only access. */
@@ -35,11 +38,35 @@ final class ScopedWritingTest extends TestCase {
 		$this->assertSame([11 => $plain], $target->columns);
 		$this->assertFalse($target->ownedByCaller);
 	}
-	public function testExplicitWriteOfOmittedRelationUsesGenericRefusal(): void {
+	/** @return array<string,array{bool,int}> Creation/update and omitted/unknown column IDs. */
+	public static function refusedCells(): array {
+		return ['create omitted' => [false, 12], 'create unknown' => [false, 99], 'update omitted' => [true, 12], 'update unknown' => [true, 99]];
+	}
+	#[DataProvider('refusedCells')]
+	public function testOmittedAndUnknownCellsHaveTheSameWriteRefusal(bool $update, int $columnId): void {
 		$refs = TableScopeScene::references(TableScopeScene::scope($this, ['1']));
 		$inner = $this->createMock(RowWriteColumns::class);
-		$request = RowWriteRequest::of(['table_id' => 1, 'cells' => [['column_id' => 12, 'value' => null]]], false);
+		$request = new RowWriteRequest('table', 1, $update ? 7 : null, [$columnId => null], false);
 		$hidden = ['id' => 12, 'tableId' => 1, 'type' => 'relation', 'customSettings' => ['relationType' => 'table', 'targetId' => 3, 'labelColumn' => 31]];
+		$inner->method('target')->willReturn(new RowWriteTarget('table', 1, 1, null, [12 => $hidden], [], true, '2.2.2'));
+		$domain = $this->createMock(CellValueDomain::class);
+		$domain->expects($this->never())->method('cell');
+		$relations = $this->createMock(RelationWriteGate::class);
+		$relations->expects($this->never())->method('check');
+		$defaults = $this->createMock(ViewDefaultsGate::class);
+		$defaults->expects($this->never())->method('resolve');
+		$current = $this->createMock(RowCurrentState::class);
+		$current->expects($this->never())->method('read');
+		$preflight = new RowWritePreflight($this->createMock(TablesSessionGuard::class), new ScopedRowWriteColumns($inner, $refs), $domain, $relations, $defaults, $current);
+		$this->expectException(RowWriteRefusal::class);
+		$this->expectExceptionMessage(RowWriteRefusal::column()->getMessage());
+		$preflight->prepare($request, 'alice');
+	}
+	public function testCreationWithAnUnusedMandatoryHiddenColumnStillRefusesTheTarget(): void {
+		$refs = TableScopeScene::references(TableScopeScene::scope($this, ['1']));
+		$inner = $this->createMock(RowWriteColumns::class);
+		$request = new RowWriteRequest('table', 1, null, [11 => 'hello'], false);
+		$hidden = ['id' => 12, 'tableId' => 1, 'mandatory' => true, 'type' => 'relation', 'customSettings' => ['relationType' => 'table', 'targetId' => 3, 'labelColumn' => 31]];
 		$inner->method('target')->willReturn(new RowWriteTarget('table', 1, 1, null, [12 => $hidden], [], true, '2.2.2'));
 		$this->expectException(TableScopeRefusal::class);
 		(new ScopedRowWriteColumns($inner, $refs))->target($request, 'alice');

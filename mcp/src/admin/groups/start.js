@@ -20,7 +20,6 @@
 	admin.modules.groups.rendering(context)
 	admin.modules.groups.saving(context)
 	admin.modules.groupScope.entry(context)
-	admin.modules.groupScope.orphans(context)
 	context.search.addEventListener('input', () => {
 		clearTimeout(context.timer)
 		context.timer = setTimeout(() => { context.page = 1; context.loadList() }, 300)
@@ -28,4 +27,5 @@
 	context.prev.addEventListener('click', () => { context.page = Math.max(1, context.page - 1); context.loadList() })
 	context.next.addEventListener('click', () => { context.page++; context.loadList() })
 	context.loadList()
+	admin.modules.groupScope.orphans(context)
 })((globalThis.window || globalThis).OCA.Mcp.Admin)

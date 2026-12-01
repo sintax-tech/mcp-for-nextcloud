@@ -60,6 +60,34 @@ final class PersonalMarkTargetTest extends TestCase {
 		}
 	}
 
+	/** Coordinator decision 01/12: mark() rereads the exact native selection; status and key use the identity only. */
+	public function testAnEventOrOccurrenceCarriesItsNativeSelectionOfTheSameItem(): void {
+		$query = new \OCA\Mcp\Access\Excluding\Events\PersonalEventQuery(new \DateTimeImmutable('2026-12-01T00:00:00Z'), new \DateTimeImmutable('2027-02-28T00:00:00Z'));
+		$selection = new \OCA\Mcp\Access\Excluding\Events\PersonalEventSelection('team', 'retro.ics', 'retro@cloud.example', $query);
+		$personal = EventExclusionIdentity::personal('alice', 'retro@cloud.example');
+		$event = PersonalMarkTarget::event($personal, $selection);
+		$this->assertSame([$selection, $personal->key()], [$event->selection, $event->key()]);
+		$this->assertSame(PersonalMarkTarget::event($personal)->key(), $event->key(), 'status keys ignore the selection');
+
+		$rid = OccurrenceRecurrenceId::date('20261215');
+		$occurrenceSelection = new \OCA\Mcp\Access\Excluding\Events\PersonalOccurrenceSelection($selection, $rid);
+		$occurrence = PersonalMarkTarget::occurrence(new OccurrenceExclusionIdentity($personal, $rid), $occurrenceSelection);
+		$this->assertSame($occurrenceSelection, $occurrence->selection);
+
+		foreach ([
+			fn () => PersonalMarkTarget::event(EventExclusionIdentity::personal('alice', 'other@cloud.example'), $selection),
+			fn () => PersonalMarkTarget::occurrence(new OccurrenceExclusionIdentity($personal, OccurrenceRecurrenceId::date('20261216')), $occurrenceSelection),
+			fn () => PersonalMarkTarget::occurrence(new OccurrenceExclusionIdentity(EventExclusionIdentity::personal('alice', 'other@cloud.example'), $rid), $occurrenceSelection),
+		] as $index => $call) {
+			try {
+				$call();
+				$this->fail("Selection of another item accepted in case $index");
+			} catch (InvalidArgumentException) {
+				$this->addToAssertionCount(1);
+			}
+		}
+	}
+
 	public function testAnAdministrativeRuleNeverTakesAPersonalIdentity(): void {
 		$this->assertSame(AdministrativeItemRule::EVENT, AdministrativeItemRule::event(EventExclusionIdentity::administrative('scheduled', 'u@x', null))->kind);
 		$this->expectException(InvalidArgumentException::class);

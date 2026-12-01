@@ -65,9 +65,10 @@ final class FavoriteWriteTest extends IntegrationTestCase {
 		$suffix = bin2hex(random_bytes(4));
 		$file = $home->newFile('favorite-' . $suffix . '.txt', 'unchanged content');
 		$folder = $home->newFolder('favorite-folder-' . $suffix);
-		$received = $roots->getUserFolder($bob->getUID())->newFile('received-' . $suffix . '.txt', 'owner content');
+		$sharedFolder = $roots->getUserFolder($bob->getUID())->newFolder('received-folder-' . $suffix);
+		$received = $sharedFolder->newFile('received-' . $suffix . '.txt', 'owner content');
 		$share = Server::get(IShareManager::class)->newShare();
-		$share->setNode($received)->setShareType(IShare::TYPE_USER)->setSharedWith($alice->getUID())->setSharedBy($bob->getUID())
+		$share->setNode($sharedFolder)->setShareType(IShare::TYPE_USER)->setSharedWith($alice->getUID())->setSharedBy($bob->getUID())
 			->setPermissions(\OCP\Constants::PERMISSION_READ);
 		$manager = Server::get(IShareManager::class);
 		$this->shares[] = $created = $manager->createShare($share);
@@ -91,8 +92,13 @@ final class FavoriteWriteTest extends IntegrationTestCase {
 			$policy->setGrant($alice->getUID(), 'files', 'favorites', true);
 			$listed = $client->tool('files_list', ['path' => '/']);
 			self::assertTrue($listed->ok(), $listed->describe());
-			$receivedEntries = array_values(array_filter($listed->json(), static fn (array $entry): bool => $entry['name'] === $received->getName()));
-			self::assertCount(1, $receivedEntries, 'the native received mount is visible');
+			$mounts = array_values(array_filter($listed->json(), static fn (array $entry): bool => $entry['name'] === $sharedFolder->getName()));
+			self::assertCount(1, $mounts, 'the native received folder mount is visible');
+			// Mount roots carry synthetic rename/unmount bits. A child has the actual READ-only content ACL.
+			$inside = $client->tool('files_list', ['path' => $mounts[0]['path']]);
+			self::assertTrue($inside->ok(), $inside->describe());
+			$receivedEntries = array_values(array_filter($inside->json(), static fn (array $entry): bool => $entry['name'] === $received->getName()));
+			self::assertCount(1, $receivedEntries, 'the native received child is visible');
 			self::assertSame([$bob->getUID(), 'shared'], [$receivedEntries[0]['access']['owner'], $receivedEntries[0]['access']['scope']],
 				'the listed entry is the received mount, not an owner-side node');
 			self::assertFalse($receivedEntries[0]['access']['permissions']['update'], json_encode($receivedEntries[0]['access'], JSON_THROW_ON_ERROR));

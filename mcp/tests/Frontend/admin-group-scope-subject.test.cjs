@@ -83,3 +83,17 @@ test('a GID is never silently used as a member UID', async () => {
 	assert.equal(f.context.uid, null)
 	assert.equal(f.calls.length, 0)
 })
+
+test('a draft edited while preview is pending must be previewed again before confirmation', async () => {
+	const f = fixture()
+	await f.public.openGroup('team', 'alice', 'files')
+	let answer
+	f.context.api = () => new Promise((resolve) => { answer = resolve })
+	const state = { module: 'files', seq: f.context.seq, revision: '7', mode: 'restricted', items: [{ id: '42' }] }
+	const work = f.context.saveModule(state)
+	state.items = [{ id: '43' }]
+	answer({ current: { count: 0 }, proposed: { mode: 'restricted', count: 1 } })
+	await work
+	assert.equal(f.saves.length, 0)
+	assert.equal(f.confirmations.length, 0)
+})

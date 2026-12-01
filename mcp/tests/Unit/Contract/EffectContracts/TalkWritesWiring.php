@@ -184,7 +184,8 @@ final class TalkWritesWiring {
 		$guests->method('allowsApp')->willReturn(true);
 		$sessions = new TalkFileRoomSessions($talk, $this->users);
 		$precondition = new FileRoomJoinPrecondition(new FileAdmission($this->gate->policy(), $guests, $this->files->access()),
-			new FileAliases(new ActorRoot($this->files->root(), $session), $this->files->access()), new TalkFileRooms($talk, $this->mock(IAppConfig::class)), $sessions);
+			new FileAliases(new ActorRoot($this->files->root(), $session), $this->files->access()), new TalkFileRooms($talk, $this->mock(IAppConfig::class)), $sessions,
+			new \OCA\Mcp\Modules\Talk\Joining\FileRoomJoinScope(new \OCA\Mcp\Modules\Talk\Checking\ConversationScope($this->gate->policy())));
 		$arguments = new TalkArguments();
 		$errors = new TalkErrors($logger);
 		return new JoinFileConversation(new JoinFileConversationHandler($arguments, new FileRoomJoiner($precondition, $sessions, $logger), $errors),

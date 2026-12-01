@@ -25,7 +25,7 @@ use Throwable;
  * every alias), so a file the actor may not reach is "file not found or not accessible" and Talk is not asked. Then
  * the check Talk's Files listener applies to a join, direct access to the file: without it the listener would cancel
  * the join and Talk would remove the actor from the room, so the tool refuses first. Then the room of the file, which
- * must exist, and the actor's participation, which must not.
+ * must exist and satisfy the Talk scope, before the actor's participation is asked, which must not exist.
  */
 final class FileRoomJoinPrecondition {
 	/**
@@ -33,12 +33,14 @@ final class FileRoomJoinPrecondition {
 	 * @param FileAliases $files the file in the actor's tree, every alias checked
 	 * @param TalkFileRooms $rooms Talk's own check of direct access to the file
 	 * @param TalkFileRoomSessions $sessions the room of the file and the actor's participation
+	 * @param FileRoomJoinScope $scope The room selection, before participation or preview projection
 	 */
 	public function __construct(
 		private FileAdmission $admission,
 		private FileAliases $files,
 		private TalkFileRooms $rooms,
 		private TalkFileRoomSessions $sessions,
+		private FileRoomJoinScope $scope,
 	) {
 	}
 
@@ -48,7 +50,7 @@ final class FileRoomJoinPrecondition {
 	 * @return FileJoinDraft the file and its room
 	 * @throws FileAccessException When the file is missing or out of the actor's direct reach, through Files or for Talk
 	 * @throws ConversationAccessException When the file has no room, or the actor already takes part in it
-	 * @throws PolicyUnavailable When the files.read grant or the Files scope cannot be read
+	 * @throws PolicyUnavailable When the files.read grant, Files scope or Talk scope cannot be read
 	 * @throws TalkUnavailableException When spreed is unavailable
 	 * @throws Throwable When Talk fails otherwise: an unknown answer is never taken as "no room" or "not a participant"
 	 */
@@ -57,7 +59,7 @@ final class FileRoomJoinPrecondition {
 		if ($file === null || $this->rooms->fileName($userId, $file->id) === null) {
 			throw new FileAccessException(Messages::fileNotFound());
 		}
-		$room = $this->sessions->room($userId, $file->id) ?? throw new ConversationAccessException(FileJoinMessages::noConversation());
+		$room = $this->scope->require($userId, $this->sessions->room($userId, $file->id));
 		if ($this->sessions->participates($userId, $room)) {
 			throw new ConversationAccessException(FileJoinMessages::alreadyJoined());
 		}

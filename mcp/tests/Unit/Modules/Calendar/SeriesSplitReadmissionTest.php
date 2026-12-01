@@ -72,6 +72,36 @@ final class SeriesSplitReadmissionTest extends SeriesSplitWriteCase {
 		self::assertStringContainsString('Concurrent', $this->store->objects[1]['split.ics']['data']);
 	}
 
+	/** @return iterable<string, array{bool}> Another client may purge or trash the original after the new write. */
+	public static function deletionStates(): iterable { yield 'purged' => [false]; yield 'trashed' => [true]; }
+
+	/** @param bool $trashed The old row remains as trash. @return void Absence of the old object is a state change and cannot hide the still-visible new series. */
+	#[DataProvider('deletionStates')]
+	public function testDeletedOriginalKeepsTheSurvivingNewReference(bool $trashed): void {
+		$this->afterNewRead = function () use ($trashed): void {
+			if ($trashed) { $this->store->objects[1]['split.ics']['deleted'] = true; }
+			else { unset($this->store->objects[1]['split.ics']); }
+		};
+		$item = self::json($this->runSplit());
+		self::assertSame('partial', $item['splitReceipt']['status']); self::assertFalse($item['splitReceipt']['detailsOmitted']);
+		self::assertSame('new-split', $item['splitReceipt']['newSeries']['uid']);
+		self::assertSame('new-split.ics', $item['splitReceipt']['newSeries']['uri']);
+		self::assertSame('verified', $item['splitReceipt']['newSeries']['readback']);
+		self::assertSame('notAttempted', $item['splitReceipt']['oldSeries']['write']); self::assertCount(1, $this->dav->calls);
+	}
+
+	/** @return void A missing original must not turn a newly private guest-visible copy into a disclosed reference. */
+	public function testDeletedOriginalDoesNotOverrideTheNewObjectsClassification(): void {
+		$this->prepareFixture(true);
+		$this->afterNewRead = function (): void {
+			unset($this->store->objects[3]['split.ics']);
+			$copy = SeriesSplitCalendars::read($this->store->objects[3]['new-split.ics']['data']);
+			SeriesSplitCalendars::master($copy)->CLASS = 'PRIVATE';
+			$this->store->applyUpdate(3, 'new-split.ics', $copy->serialize());
+		};
+		$this->assertStoppedAndRedacted();
+	}
+
 	/** @return iterable<string, array{string}> Syntax is independent of any stored series or exclusion state. */
 	public static function malformed(): iterable {
 		foreach (['invalid', '', '2026-02-30', '2026-03-30T09:00:00'] as $value) { yield $value => [$value]; }

@@ -21,6 +21,11 @@ final class DiAcyclicTest extends TestCase {
 	/** Ports a composition resolves directly, before any tool consumes them: roots of the construction like the modules. */
 	private const COMPOSITION_PORTS = [
 		\OCA\Mcp\Access\ResourceScope\MailObjectScope::class,
+		\OCA\Mcp\Access\ResourceScope\NativeTalkConversations::class,
+		\OCA\Mcp\Access\ResourceScope\TalkObjectScope::class,
+		\OCA\Mcp\Modules\Talk\Locating\DirectRoomLookup::class,
+		\OCA\Mcp\Modules\Talk\Reading\RoomCandidates::class,
+		\OCA\Mcp\Modules\Talk\Initializing\FileRoomChecks::class,
 		\OCA\Mcp\Access\ResourceScope\NativeMailAccounts::class,
 		\OCA\Mcp\Access\Excluding\CollectionExclusions::class,
 		\OCA\Mcp\Access\Excluding\CollectionResources::class,

@@ -71,6 +71,8 @@ final class TalkScopeInventoryTest extends TestCase {
 		$this->assertInstanceOf(Native\TalkScopeResources::class, $admin);
 		$this->assertSame(Native\NativeRoomCandidates::class, (new ReflectionProperty($admin, 'native'))->getValue($admin)::class, 'Management must not inherit MCP scope');
 		$this->assertInstanceOf(Native\TalkObjects::class, $resolver->get(TalkObjectScope::class));
+		$shares = $resolver->get(\OCA\Mcp\Modules\Files\Sharing\RoomShareScope::class);
+		$this->assertInstanceOf(Native\TalkObjects::class, (new ReflectionProperty($shares, 'talk'))->getValue($shares));
 		$parameters = (new ReflectionClass(\OCA\Mcp\Access\ResourceScope\NativeResourceEnumerator::class))->getConstructor()->getParameters();
 		$talk = array_values(array_filter($parameters, static fn ($p): bool => $p->getType()?->getName() === NativeTalkConversations::class));
 		$this->assertCount(1, $talk);

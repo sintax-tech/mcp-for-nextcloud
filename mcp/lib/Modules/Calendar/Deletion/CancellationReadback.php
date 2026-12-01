@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Modules\Calendar\Deletion;
 
 use OCA\Mcp\Modules\Calendar\Locating\OccurrenceId;
+use OCA\Mcp\Modules\Calendar\Writing\SchedulingStatusProjection;
 use Sabre\VObject\Component\VCalendar;
 use Sabre\VObject\Property\ICalendar\DateTime;
 
@@ -53,11 +54,7 @@ final class CancellationReadback {
 
 	/** @param VCalendar $copy Detached projection. @param bool $notify Scheduling was requested on the actual PUT. @return string Canonical parsed content without native-only delivery annotations when requested. */
 	private static function canonical(VCalendar $copy, bool $notify): string {
-		if ($notify) {
-			foreach ($copy->select('VEVENT') as $event) {
-				foreach (['ATTENDEE', 'ORGANIZER'] as $name) { foreach ($event->select($name) as $property) { unset($property['SCHEDULE-STATUS']); } }
-			}
-		}
+		if ($notify) { SchedulingStatusProjection::strip($copy); }
 		return $copy->serialize();
 	}
 }

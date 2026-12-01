@@ -38,11 +38,16 @@ final class CancellationPlan {
 		$when = $timing->format($before['start'] ?? null, $before['end'] ?? null, ($before['allDay'] ?? false) === true,
 			$before['timeZone'] ?? null, $plan['timezone'] ?? null, $locale);
 		if ($when === null) { return null; }
-		$lines = [Translator::t('Cancel one occurrence in *%s*: **%s**', [PlanText::inline((string)($plan['calendar']['name'] ?? '')),
-			PlanText::inline((string)($before['summary'] ?? ''))]), ...OccurrencePlan::lines($plan),
-			Translator::t('- When: %s', [$when]), CancelOccurrenceMessages::consequence(), PlanText::inline((string)($plan['scheduling']['message'] ?? ''), 300)];
+		$name = trim((string)($plan['calendar']['name'] ?? ''));
+		$summary = trim((string)($before['summary'] ?? ''));
+		$lines = [Translator::t('Cancel one occurrence in *%s*: **%s**', [
+			PlanText::inline($name !== '' ? $name : Translator::t('unnamed calendar')),
+			PlanText::inline($summary !== '' ? $summary : Translator::t('(no title)'))]), ...OccurrencePlan::lines($plan),
+			Translator::t('- When: %s', [$when]), Translator::t('- Consequence: %s', [PlanText::inline(CancelOccurrenceMessages::consequence(), 300)])];
+		$invitations = PlanText::inline((string)($plan['scheduling']['message'] ?? ''), 300);
+		if ($invitations !== '') { $lines[] = Translator::t('- Invitations: %s', [$invitations]); }
 		foreach ($plan['shared'] ?? [] as $shared) {
-			if (is_string($shared['message'] ?? null)) { $lines[] = PlanText::inline($shared['message']); }
+			if (is_string($shared['message'] ?? null)) { $lines[] = '- ' . PlanText::inline($shared['message']); }
 		}
 		return implode("\n", $lines);
 	}

@@ -90,11 +90,7 @@ final class OccurrenceReceipt {
 	/** @param VEvent $event Proposed or observed component. @param bool $notify Native scheduling may rewrite status only. @return string Canonical component with native scheduling status omitted when applicable. */
 	private function component(VEvent $event, bool $notify): string {
 		$copy = clone $event;
-		if ($notify) {
-			foreach (['ATTENDEE', 'ORGANIZER'] as $name) {
-				foreach ($copy->select($name) as $property) { unset($property['SCHEDULE-STATUS']); }
-			}
-		}
+		if ($notify) { SchedulingStatusProjection::strip($copy); }
 		return $copy->serialize();
 	}
 
@@ -104,12 +100,8 @@ final class OccurrenceReceipt {
 		foreach ($copy->select('VEVENT') as $event) {
 			$rid = $event->{'RECURRENCE-ID'};
 			if ((string)$event->UID === $uid && $rid instanceof DateTime && $id->matches($rid)) { $copy->remove($event); continue; }
-			if ($notify) {
-				foreach (['ATTENDEE', 'ORGANIZER'] as $name) {
-					foreach ($event->select($name) as $property) { unset($property['SCHEDULE-STATUS']); }
-				}
-			}
 		}
+		if ($notify) { SchedulingStatusProjection::strip($copy); }
 		return $copy->serialize();
 	}
 }

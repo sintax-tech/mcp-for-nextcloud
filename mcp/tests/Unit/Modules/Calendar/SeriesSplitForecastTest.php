@@ -10,7 +10,7 @@ namespace OCA\Mcp\Tests\Unit\Modules\Calendar;
 use DateTimeImmutable;
 use OCA\Mcp\L10n\Translator;
 use OCA\Mcp\Modules\Calendar\Failures\CalendarException;
-use OCA\Mcp\Modules\Calendar\Integration\{DavInvitationForecast, NativeInvitationForecast};
+use OCA\Mcp\Modules\Calendar\Integration\{DavInvitationForecast, NativeInvitationForecast, SchedulingAddresses};
 use OCA\Mcp\Modules\Calendar\Locating\OccurrenceId;
 use OCA\Mcp\Modules\Calendar\Presentation\RecurrenceMessages;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -87,6 +87,31 @@ final class SeriesSplitForecastTest extends TestCase {
 		$container->method('get')->willReturn($broker);
 		$messages = (new NativeInvitationForecast($container))->messages($message, null, ['mailto:a@example.invalid']);
 		self::assertSame(['series', '2026-04-13T07:00:00Z', '2026-04-14T12:00:00Z', '2026-04-15'], $messages[0]['instances']);
+	}
+
+	/** @param string $major Pin. @return void The plugin url-decodes each address before the broker; an encoded address would not recognize the organizer. */
+	#[DataProvider('pins')]
+	public function testAddressesAreDecodedLikeTheSchedulingPlugin(string $major): void {
+		$addresses = SchedulingAddresses::native(['mailto:alice%40example.invalid', 'mailto:alice@example.invalid']);
+		self::assertSame(['mailto:alice@example.invalid'], $addresses);
+		[, $new] = $this->split();
+		$forecast = new NativeInvitationForecast($this->container($major));
+		self::assertNotSame([], $forecast->messages($new, null, $addresses));
+		self::assertSame([], $forecast->messages($new, null, ['mailto:alice%40example.invalid']), 'The broker compares addresses exactly');
+	}
+
+	/** @param string $major Pin. @return void A guest invited only to a migrated exception leaves the old series: the broker cancels for them there. */
+	#[DataProvider('pins')]
+	public function testGuestOfAMigratedExceptionIsCancelledOnTheOldSeries(string $major): void {
+		$stored = SeriesSplitCalendars::read(str_replace("SUMMARY:Future exception", "ATTENDEE;PARTSTAT=ACCEPTED:mailto:carol@example.invalid\r\nSUMMARY:Future exception", $this->invited()));
+		$id = OccurrenceId::parse(SeriesSplitCalendars::CUT, SeriesSplitCalendars::master($stored), $stored, 'splitFrom');
+		$split = SeriesPartitionTest::partition()->split($stored, $id, 'fork-uid', new DateTimeImmutable('2026-03-10T12:00:00Z'));
+		$messages = (new NativeInvitationForecast($this->container($major)))->messages($split->old, $stored, ['mailto:alice@example.invalid']);
+		$carol = array_values(array_filter($messages, static fn (array $message): bool => $message['recipient'] === 'mailto:carol@example.invalid'));
+		self::assertCount(1, $carol);
+		self::assertSame('CANCEL', $carol[0]['method']);
+		self::assertTrue($carol[0]['significantChange']);
+		self::assertSame('split', $carol[0]['uid']);
 	}
 
 	/** @return void Without attendees the port reads no native service at all. */

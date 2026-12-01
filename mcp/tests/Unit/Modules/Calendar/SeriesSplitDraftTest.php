@@ -148,7 +148,7 @@ final class SeriesSplitDraftTest extends CalendarTestCase {
 		self::assertSame($split['newSeries']['uid'], $split['invitations']['newSeries'][0]['uid']);
 		self::assertSame('split', $split['invitations']['oldSeries'][0]['uid']);
 		self::assertFalse($split['invitations']['delivered']);
-		self::assertSame(SeriesSplitMessages::forecastNote(), $split['invitations']['note']);
+		self::assertSame(SeriesSplitMessages::forecastSuppressed(), $split['invitations']['note']);
 		self::assertSame(SeriesSplitMessages::twoWrites(), $split['writes']);
 		self::assertFalse($plan['scheduling']['participantsNotified']);
 		self::assertCount(2, $this->forecasts);
@@ -162,6 +162,27 @@ final class SeriesSplitDraftTest extends CalendarTestCase {
 		self::assertContains('principals/users/alice', $this->admissions[0][2]);
 		$this->assertNoWrites();
 		self::assertSame(SeriesSplitCalendars::weekly(), $this->store->objects[1]['split.ics']['data']);
+	}
+
+	/** @return iterable<string, array{bool, string, bool, string}> Call, server email setting, and what the plan must say. */
+	public static function schedulingConfigurations(): iterable {
+		yield 'not requested' => [false, 'yes', false, 'suppressed'];
+		yield 'requested with email' => [true, 'yes', true, 'scheduled'];
+		yield 'requested without email' => [true, 'no', false, 'local'];
+	}
+
+	/** @param bool $requested send_invitations. @param string $server dav sendInvitations. @param bool $imip Expected email flag. @param string $note Expected note. @return void The plan says whether the split schedules, and that without email only guests on this server may get them. */
+	#[DataProvider('schedulingConfigurations')]
+	public function testInvitationNoteFollowsTheRequestAndTheServer(bool $requested, string $server, bool $imip, string $note): void {
+		$this->sendInvitations = $server;
+		$invitations = $this->plan(['send_invitations' => $requested])['split']['invitations'];
+		self::assertSame($requested, $invitations['requested']);
+		self::assertSame($imip, $invitations['imipEnabled']);
+		self::assertSame(match ($note) {
+			'suppressed' => SeriesSplitMessages::forecastSuppressed(),
+			'scheduled' => SeriesSplitMessages::forecastNote(),
+			default => SeriesSplitMessages::forecastLocal(),
+		}, $invitations['note']);
 	}
 
 	/** @return void The confirmed call is prepared again and refused; it never reports success or writes. */

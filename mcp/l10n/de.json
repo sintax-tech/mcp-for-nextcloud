@@ -1,4 +1,8 @@
 { "translations": {
+    "Item type" : "Elementtyp",
+    "Collection" : "Sammlung",
+    "Start date" : "Startdatum",
+    "End date" : "Enddatum",
     "This request is not valid. Check the search, the dates and the page." : "Diese Anfrage ist ungültig. Prüfe die Suche, die Daten und die Seite.",
     "This item is no longer available." : "Dieses Element ist nicht mehr verfügbar.",
     "Your marks changed in the meantime. The list was loaded again; try once more." : "Deine Markierungen haben sich inzwischen geändert. Die Liste wurde neu geladen; versuche es noch einmal.",

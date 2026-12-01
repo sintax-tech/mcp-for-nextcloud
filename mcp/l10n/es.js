@@ -1,6 +1,10 @@
 OC.L10N.register(
     "mcp",
     {
+    "Item type" : "Tipo de elemento",
+    "Collection" : "Colección",
+    "Start date" : "Fecha de inicio",
+    "End date" : "Fecha de fin",
     "This request is not valid. Check the search, the dates and the page." : "Esta solicitud no es válida. Revisa la búsqueda, las fechas y la página.",
     "This item is no longer available." : "Este elemento ya no está disponible.",
     "Your marks changed in the meantime. The list was loaded again; try once more." : "Tus marcas cambiaron mientras tanto. La lista se volvió a cargar; inténtalo una vez más.",

@@ -535,39 +535,6 @@
       "sourceUrl": "https://raw.githubusercontent.com/sabre-io/vobject/900266bb3bd448a9f7f41f82344ad0aba237cb27/tests/VObject/ITip/BrokerUpdateEventTest.php",
       "commit": "900266bb3bd448a9f7f41f82344ad0aba237cb27"
     },
-    "upstream/calendar-REUSE.toml.txt": {
-      "sha256": "8bbb05df77ba1d8ce5485818a106ae6ce3ad20304946d01738fdfefaaf8d90b2",
-      "bytes": 7379,
-      "role": "license-evidence",
-      "license": "AGPL-3.0-or-later",
-      "attribution": [
-        "2024 Nextcloud GmbH and Nextcloud contributors"
-      ],
-      "sourceUrl": "https://raw.githubusercontent.com/nextcloud/calendar/1b34383d4cb89ae1f2312caad20677e5c7797285/REUSE.toml",
-      "commit": "1b34383d4cb89ae1f2312caad20677e5c7797285"
-    },
-    "upstream/calendar-js-icalFactory.js.txt": {
-      "sha256": "61484afcf6b4be109ec194d13e1da91d0cc32a473357a757a8b097323af6f881",
-      "bytes": 1995,
-      "role": "calendar-format-source",
-      "license": "AGPL-3.0-or-later",
-      "attribution": [
-        "2019 Georg Ehrke"
-      ],
-      "sourceUrl": "https://raw.githubusercontent.com/nextcloud/calendar-js/4efa41276423a13efa2863e58475337f0043c96e/src/factories/icalFactory.js",
-      "commit": "4efa41276423a13efa2863e58475337f0043c96e"
-    },
-    "upstream/calendar-settings.js.txt": {
-      "sha256": "7224dc1e630393f1109c4c3ef78da10fe2768582aabc9bb50b1cf5c455c2735f",
-      "bytes": 13939,
-      "role": "calendar-format-source",
-      "license": "AGPL-3.0-or-later",
-      "attribution": [
-        "2020 Nextcloud GmbH and Nextcloud contributors"
-      ],
-      "sourceUrl": "https://raw.githubusercontent.com/nextcloud/calendar/1b34383d4cb89ae1f2312caad20677e5c7797285/src/store/settings.js",
-      "commit": "1b34383d4cb89ae1f2312caad20677e5c7797285"
-    },
     "upstream/calendar-vcalendar-event-recurring.ics": {
       "sha256": "98f2044cd7cdf17a91b844446914cd04bf8e8e22fc2f25b089981b17e1405a67",
       "bytes": 2247,
@@ -579,39 +546,6 @@
       "sourceUrl": "https://raw.githubusercontent.com/nextcloud/calendar/1b34383d4cb89ae1f2312caad20677e5c7797285/tests/assets/ics/vcalendars/vcalendar-event-recurring.ics",
       "commit": "1b34383d4cb89ae1f2312caad20677e5c7797285"
     },
-    "upstream/davx5-AUTHORS.txt": {
-      "sha256": "44be72251cc78b5b8485b9b240c07ad2a4edd51bf434e38ad6051ea497bbd1ab",
-      "bytes": 374,
-      "role": "attribution-source",
-      "license": "GPL-3.0-only",
-      "attribution": [
-        "All Contributors to DAVx5 (see upstream AUTHORS)"
-      ],
-      "sourceUrl": "https://raw.githubusercontent.com/bitfireAT/davx5-ose/97683c953437edaa5f2d6d9710e967b063807ad3/AUTHORS",
-      "commit": "97683c953437edaa5f2d6d9710e967b063807ad3"
-    },
-    "upstream/davx5-CalendarSyncManager.kt.txt": {
-      "sha256": "44327df735f5c951673ca4c86169d89f4df2cb1e65bd2bf1305c8cd47cb6df82",
-      "bytes": 7408,
-      "role": "native-serialization-source",
-      "license": "GPL-3.0-only",
-      "attribution": [
-        "All Contributors to DAVx5 (see upstream AUTHORS)"
-      ],
-      "sourceUrl": "https://raw.githubusercontent.com/bitfireAT/davx5-ose/97683c953437edaa5f2d6d9710e967b063807ad3/core/src/main/kotlin/at/bitfire/davdroid/sync/CalendarSyncManager.kt",
-      "commit": "97683c953437edaa5f2d6d9710e967b063807ad3"
-    },
-    "upstream/davx5-ICalendarGenerator.kt.txt": {
-      "sha256": "a9e46cd16914976bf13d55dc3bbd4bbd047b7568f45b1422f9bc86f18f353d8d",
-      "bytes": 7369,
-      "role": "native-serialization-source",
-      "license": "GPL-3.0-only",
-      "attribution": [
-        "All Contributors to DAVx5 (see upstream AUTHORS)"
-      ],
-      "sourceUrl": "https://raw.githubusercontent.com/bitfireAT/davx5-ose/97683c953437edaa5f2d6d9710e967b063807ad3/synctools/src/main/kotlin/at/bitfire/synctools/icalendar/ICalendarGenerator.kt",
-      "commit": "97683c953437edaa5f2d6d9710e967b063807ad3"
-    },
     "upstream/davx5-ICalendarGeneratorTest.kt.txt": {
       "sha256": "a8b81f0735e80c9a72ff08fb37ebc3126f36b7ffb31dda46ece742c5b6870cd8",
       "bytes": 10500,
@@ -622,17 +556,92 @@
       ],
       "sourceUrl": "https://raw.githubusercontent.com/bitfireAT/davx5-ose/97683c953437edaa5f2d6d9710e967b063807ad3/synctools/src/test/kotlin/at/bitfire/synctools/icalendar/ICalendarGeneratorTest.kt",
       "commit": "97683c953437edaa5f2d6d9710e967b063807ad3"
+    }
+  },
+  "referenceSources": [
+    {
+      "id": "calendar-template-license",
+      "sourceUrl": "https://raw.githubusercontent.com/nextcloud/calendar/1b34383d4cb89ae1f2312caad20677e5c7797285/REUSE.toml",
+      "commit": "1b34383d4cb89ae1f2312caad20677e5c7797285",
+      "sha256": "8bbb05df77ba1d8ce5485818a106ae6ce3ad20304946d01738fdfefaaf8d90b2",
+      "bytes": 7379,
+      "license": "AGPL-3.0-or-later",
+      "attribution": [
+        "2024 Nextcloud GmbH and Nextcloud contributors"
+      ],
+      "context": "Upstream attribution annotation for the Calendar ICS template; the relevant attribution/license is preserved in calendarSourceForm.licenseEvidence."
     },
-    "upstream/davx5-ProductIds.kt.txt": {
-      "sha256": "5163e23944a8ec279ac3abc400151ef58375c7c3a84e75df5474110247b5bd98",
-      "bytes": 992,
-      "role": "native-serialization-source",
+    {
+      "id": "calendar-js-format",
+      "sourceUrl": "https://raw.githubusercontent.com/nextcloud/calendar-js/4efa41276423a13efa2863e58475337f0043c96e/src/factories/icalFactory.js",
+      "commit": "4efa41276423a13efa2863e58475337f0043c96e",
+      "sha256": "61484afcf6b4be109ec194d13e1da91d0cc32a473357a757a8b097323af6f881",
+      "bytes": 1995,
+      "license": "AGPL-3.0-or-later",
+      "attribution": [
+        "2019 Georg Ehrke"
+      ],
+      "context": "Read-only source reference for CalendarComponent creation and configured PRODID; no JS execution or source reconstruction by the focal."
+    },
+    {
+      "id": "calendar-product-id",
+      "sourceUrl": "https://raw.githubusercontent.com/nextcloud/calendar/1b34383d4cb89ae1f2312caad20677e5c7797285/src/store/settings.js",
+      "commit": "1b34383d4cb89ae1f2312caad20677e5c7797285",
+      "sha256": "7224dc1e630393f1109c4c3ef78da10fe2768582aabc9bb50b1cf5c455c2735f",
+      "bytes": 13939,
+      "license": "AGPL-3.0-or-later",
+      "attribution": [
+        "2020 Nextcloud GmbH and Nextcloud contributors"
+      ],
+      "context": "Read-only source reference for the Calendar app version PRODID; the derived resource uses the explicitly declared literal transformation."
+    },
+    {
+      "id": "davx5-attribution",
+      "sourceUrl": "https://raw.githubusercontent.com/bitfireAT/davx5-ose/97683c953437edaa5f2d6d9710e967b063807ad3/AUTHORS",
+      "commit": "97683c953437edaa5f2d6d9710e967b063807ad3",
+      "sha256": "44be72251cc78b5b8485b9b240c07ad2a4edd51bf434e38ad6051ea497bbd1ab",
+      "bytes": 374,
       "license": "GPL-3.0-only",
       "attribution": [
         "All Contributors to DAVx5 (see upstream AUTHORS)"
       ],
+      "context": "Upstream statement refers contributors to the version-control history; pinned attribution reference retained with the original copyright and license notices."
+    },
+    {
+      "id": "davx5-sync-generator-link",
+      "sourceUrl": "https://raw.githubusercontent.com/bitfireAT/davx5-ose/97683c953437edaa5f2d6d9710e967b063807ad3/core/src/main/kotlin/at/bitfire/davdroid/sync/CalendarSyncManager.kt",
+      "commit": "97683c953437edaa5f2d6d9710e967b063807ad3",
+      "sha256": "44327df735f5c951673ca4c86169d89f4df2cb1e65bd2bf1305c8cd47cb6df82",
+      "bytes": 7408,
+      "license": "GPL-3.0-only",
+      "attribution": [
+        "All Contributors to DAVx5 (see upstream AUTHORS)"
+      ],
+      "context": "Read-only source reference showing ICalendarGenerator used for real DAVx5 uploads; not used to extract the test expected output."
+    },
+    {
+      "id": "davx5-generator",
+      "sourceUrl": "https://raw.githubusercontent.com/bitfireAT/davx5-ose/97683c953437edaa5f2d6d9710e967b063807ad3/synctools/src/main/kotlin/at/bitfire/synctools/icalendar/ICalendarGenerator.kt",
+      "commit": "97683c953437edaa5f2d6d9710e967b063807ad3",
+      "sha256": "a9e46cd16914976bf13d55dc3bbd4bbd047b7568f45b1422f9bc86f18f353d8d",
+      "bytes": 7369,
+      "license": "GPL-3.0-only",
+      "attribution": [
+        "All Contributors to DAVx5 (see upstream AUTHORS)"
+      ],
+      "context": "Read-only implementation reference establishing the generator behind the expected-output test; no Kotlin execution."
+    },
+    {
+      "id": "davx5-product-id",
       "sourceUrl": "https://raw.githubusercontent.com/bitfireAT/davx5-ose/97683c953437edaa5f2d6d9710e967b063807ad3/core/src/main/kotlin/at/bitfire/davdroid/ProductIds.kt",
-      "commit": "97683c953437edaa5f2d6d9710e967b063807ad3"
+      "commit": "97683c953437edaa5f2d6d9710e967b063807ad3",
+      "sha256": "5163e23944a8ec279ac3abc400151ef58375c7c3a84e75df5474110247b5bd98",
+      "bytes": 992,
+      "license": "GPL-3.0-only",
+      "attribution": [
+        "All Contributors to DAVx5 (see upstream AUTHORS)"
+      ],
+      "context": "Read-only context for the actual DAVx5 PRODID shape. The expected-output test corpus retains its original TestUA/1.0 PRODID."
     }
-  }
+  ]
 }

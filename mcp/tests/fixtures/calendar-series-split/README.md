@@ -31,8 +31,8 @@ source reading). The latter is not a fifth externally exported client sample.
   authored EXDATE and moved override. The original publish document is retained.
 - **DAVx5 form:** the literal expected output of the real DAVx5 generator's test,
   with COUNT, two VTIMEZONEs and an existing moved override. The test's TestUA/1.0
-  PRODID is retained. The production sync source shows this generator being used
-  for uploads. The derivative adds EXDATE and completes the test's trigger-only
+  PRODID is retained. The pinned production sync reference in the manifest documents this generator
+  being used for uploads. Its complete content is not duplicated in this tree. The derivative adds EXDATE and completes the test's trigger-only
   VALARM with ACTION:DISPLAY and DESCRIPTION. This is not a captured device export.
 - **Calendar source form:** the official Calendar recurring test template, its
   settings.js product identifier, the calendar-js factory and existing pinned
@@ -64,12 +64,20 @@ implemented here. Never send to the original sample's participants.
 
 ## Notices and offline verification
 
-Every payload has its SHA-256 and attribution/license record in the manifest,
+Fourteen retained payloads have their SHA-256 and attribution/license record in
+the manifest,
 and an SPDX sidecar. The unmodified Sabre and DAVx5 notices are retained under
-`notices/`; DAVx5's AUTHORS statement is in `upstream/`. Root LICENSES contains
+`notices/`; DAVx5's AUTHORS statement is pinned by link/hash in
+`referenceSources` rather than copied into the tree. Root LICENSES contains
 BSD-3-Clause and GPL-3.0-only texts in addition to the existing AGPL text.
 Derivatives preserve upstream license obligations and identify Sintax additions.
-These are development/test fixtures, not a new application dependency.
+These are development/test fixtures, not a new application dependency. Seven
+context-only upstream files are represented by immutable links, complete-file
+hashes, licenses, attribution and context in `referenceSources`. The offline
+focal checks that metadata; it does not read or hash absent reference contents.
+Only the two extraction source programs and the Calendar reconstruction template
+remain as complete upstream content, alongside the original/derived ICS and
+license notices.
 
 `SeriesSplitCorpusTest.php` checks origin classification, payload inventory,
 sidecars/hashes, literal extraction, declared transformations and parsed UID/RID

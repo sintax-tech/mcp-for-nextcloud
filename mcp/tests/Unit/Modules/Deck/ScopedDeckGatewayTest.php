@@ -57,9 +57,18 @@ final class ScopedDeckGatewayTest extends TestCase {
 				if ($name === 'cardBoardId') {
 					return intdiv((int)$args[1], 10);
 				}
+				if ($name === 'dependencyChangeState') {
+					return self::dependencyState();
+				}
 				return self::value((string)$method->getReturnType());
 			});
 		}
+	}
+
+	/** @return array<string, mixed> a readable dependency state of cards 70 and 71, both on board 7 */
+	private static function dependencyState(): array {
+		return ['origin' => ['card' => new Card(['id' => 70]), 'boardId' => 7, 'targets' => []], 'target' => ['card' => new Card(['id' => 71]), 'boardId' => 7],
+			'present' => false, 'graph' => null, 'board' => []];
 	}
 
 	private static function value(string $type): mixed {
@@ -98,8 +107,8 @@ final class ScopedDeckGatewayTest extends TestCase {
 			'cardAssignments' => ['cardAssignments', [80], [8]],
 			'stacksOf' => ['stacksOf', [8], [8]],
 			'deletedStack' => ['deletedStack', [800], [8]],
-			'changeDependency' => ['changeDependency', [70, 80, true, []], [7, 8]],
-			'changeDependency from outside' => ['changeDependency', [80, 70, false, []], [8, 7]],
+			'changeDependency' => ['changeDependency', [70, 80, true, \OCA\Mcp\Modules\Deck\Dependencies\DependencyChange::snapshot(self::dependencyState())], [7, 8]],
+			'changeDependency from outside' => ['changeDependency', [80, 70, false, \OCA\Mcp\Modules\Deck\Dependencies\DependencyChange::snapshot(self::dependencyState())], [8, 7]],
 			'unlinkCardFile' => ['unlinkCardFile', [80, 5, []], [8]],
 			'changeCardLabel' => ['changeCardLabel', [80, 3, true, [], []], [8]],
 			'assignCardUser' => ['assignCardUser', [80, 'bob'], [8]],

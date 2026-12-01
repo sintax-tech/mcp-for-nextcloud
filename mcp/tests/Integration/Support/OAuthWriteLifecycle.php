@@ -53,8 +53,10 @@ final class OAuthWriteLifecycle {
 			Assert::assertTrue($plan->structured()['requiresConfirmation'] ?? false, $tool . ': separate confirmation');
 			Assert::assertSame($before, $snapshot(), $tool . ': preview has no native effect');
 			$confirmation = ['confirm' => true];
-			if (isset($plan->structured()['plan_state'])) {
-				$confirmation['plan_state'] = $plan->structured()['plan_state'];
+			foreach (['plan_state', 'file_state'] as $field) {
+				if (isset($plan->structured()[$field])) {
+					$confirmation[$field] = $plan->structured()[$field];
+				}
 			}
 			$policy->setGrant($this->uid, $module, $operation, false);
 			$revoked = $this->client->tool($tool, $arguments + $confirmation);
@@ -68,8 +70,10 @@ final class OAuthWriteLifecycle {
 			Assert::assertTrue($plan->structured()['requiresConfirmation'] ?? false);
 			Assert::assertSame($before, $snapshot(), $tool . ': a fresh preview after restoring the grant still writes nothing');
 			$confirmation = ['confirm' => true];
-			if (isset($plan->structured()['plan_state'])) {
-				$confirmation['plan_state'] = $plan->structured()['plan_state'];
+			foreach (['plan_state', 'file_state'] as $field) {
+				if (isset($plan->structured()[$field])) {
+					$confirmation[$field] = $plan->structured()[$field];
+				}
 			}
 			$done = $this->client->tool($tool, $arguments + $confirmation);
 			Assert::assertTrue($done->ok(), $done->describe());

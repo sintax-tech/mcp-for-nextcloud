@@ -8,6 +8,12 @@ declare(strict_types=1);
 namespace OCA\Mcp\Tests\Unit\Modules\Calendar;
 
 use OCA\Mcp\L10n\Translator;
+use OCA\Mcp\Access\Grants\GrantPolicy;
+use OCA\Mcp\Modules\Calendar\Approval\SharedGuard;
+use OCA\Mcp\Modules\Calendar\Composing\AttendeeResolver;
+use OCA\Mcp\Modules\Calendar\Locating\{EventRepository, ScopedCalendarAccess};
+use OCA\Mcp\Modules\Calendar\Writing\RecurrenceCapacity;
+use OCP\AppFramework\Utility\ITimeFactory;
 use OCA\Mcp\Modules\Calendar\Failures\{CalendarArgumentException, CalendarException};
 use OCA\Mcp\Tests\Unit\Tools\Calendar\CalendarTestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -69,4 +75,20 @@ final class SeriesSplitUpdateTest extends CalendarTestCase {
 		$this->expectExceptionMessage('splitFrom cannot be combined with recurrenceId or participationStatus.');
 		$this->writeHandlers['calendar_update_event']->prepare($this->arguments(['recurrenceId' => SeriesSplitCalendars::CUT]), 'alice');
 	}
+	/** @return iterable<string, array{string}> Invalid syntax must have the same result regardless of UID existence. */
+	public static function invalidSelectors(): iterable { yield 'existing' => ['split']; yield 'missing' => ['absent']; }
+
+	/** @param string $uid Series identity. @return void The complete split draft rejects syntax before native calendar or event I/O. */
+	#[DataProvider('invalidSelectors')]
+	public function testMalformedSplitHasNoCalendarOrObjectIo(string $uid): void {
+		$access = $this->createMock(ScopedCalendarAccess::class); $access->expects(self::never())->method('resolveWritable');
+		$events = $this->createMock(EventRepository::class); $events->expects(self::never())->method('forChange');
+		$grants = $this->createMock(GrantPolicy::class); $grants->method('granted')->willReturn(true);
+		$draft = SeriesSplitDoubles::draft($this, $access, new SharedGuard($this->users()), $this->dav, $this->store, $events,
+			new AttendeeResolver($this->users()), $this->createMock(ITimeFactory::class), $grants, $this->createMock(RecurrenceCapacity::class));
+		$this->expectException(CalendarArgumentException::class);
+		try { $draft->prepare(['calendar' => self::PERSONAL, 'uid' => $uid, 'splitFrom' => '2026-03-30T09:00:00'], 'alice'); }
+		finally { $this->assertNoWrites(); }
+	}
+
 }

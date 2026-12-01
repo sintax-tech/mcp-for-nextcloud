@@ -47,6 +47,7 @@ final class SeriesSplitNativeFailureTest extends IntegrationTestCase {
 		yield 'refused before first delegate' => ['reject-new', 'rejected', 1, 'notAttempted', false];
 		yield 'first response lost after native write' => ['lost-new', 'uncertain', 1, 'notAttempted', false];
 		yield 'first read unavailable after native write' => ['read-new', 'partial', 1, 'notAttempted', false];
+		yield 'ETag changed before readmission' => ['race-admission', 'partial', 1, 'notAttempted', false];
 		yield 'real If-Match race on second write' => ['race-old', 'partial', 2, 'rejected', false];
 		yield 'second response lost after native write' => ['lost-old', 'uncertain', 2, 'uncertain', true];
 		yield 'final read unavailable after native write' => ['read-old', 'partial', 2, 'accepted', true];
@@ -89,7 +90,14 @@ final class SeriesSplitNativeFailureTest extends IntegrationTestCase {
 			return $result;
 		});
 		$store = Server::get(CalendarStore::class); $reads = $this->createMock(CalendarStore::class);
-		$reads->method('object')->willReturnCallback(static function (int $id, string $uri) use ($store, $prepared, $fault): ?array {
+		$observedReads = [];
+		$reads->method('object')->willReturnCallback(static function (int $id, string $uri) use ($store, $prepared, $fault, $scene, $before, $uid, &$observedReads): ?array {
+			$observedReads[] = $uri;
+			if ($fault === 'race-admission' && $uri === $prepared->split->uri) {
+				$external = $scene->request('PUT', $scene->path($uid), str_replace('Failure boundaries', 'Concurrent native edit', $before['body']),
+					['Content-Type: text/calendar', 'If-Match: ' . $before['etag'], 'X-NC-Scheduling: false']);
+				self::assertSame(204, $external['status']);
+			}
 			if (($fault === 'read-new' && $uri === $prepared->split->uri) || ($fault === 'read-old' && $uri === $prepared->before->uri)) {
 				throw new \RuntimeException('local read interruption');
 			}
@@ -102,14 +110,26 @@ final class SeriesSplitNativeFailureTest extends IntegrationTestCase {
 		self::assertTrue($result['isError']); $item = json_decode($result['content'][0]['text'], true, flags: JSON_THROW_ON_ERROR);
 		self::assertSame($status, $item['splitReceipt']['status']); self::assertSame($oldState, $item['splitReceipt']['oldSeries']['write']);
 		self::assertFalse($item['splitReceipt']['automaticRetry']); self::assertCount($attempts, $calls);
+		if (in_array($fault, ['lost-new', 'lost-old'], true)) {
+			$stage = $fault === 'lost-new' ? 'newSeries' : 'oldSeries';
+			self::assertSame('uncertain', $item['splitReceipt'][$stage]['write']);
+			self::assertSame('verified', $item['splitReceipt'][$stage]['readback']);
+			self::assertCount($attempts, $observedReads);
+		}
+		if ($fault === 'race-admission') {
+			self::assertFalse($item['splitReceipt']['detailsOmitted']);
+			self::assertSame($prepared->split->uid, $item['splitReceipt']['newSeries']['uid']);
+		}
 		self::assertSame($fault === 'reject-new' ? 404 : 200, $scene->request('GET', $scene->path($prepared->split->uid))['status']);
 		$after = $scene->get($uid);
 		if ($truncated) { self::assertNotSame($before['body'], $after['body']); self::assertStringContainsString('UNTIL=', $after['body']); }
-		elseif ($fault === 'race-old') { self::assertSame(412, $conflictStatus); self::assertStringContainsString('Concurrent native edit', $after['body']); }
+		elseif (in_array($fault, ['race-old', 'race-admission'], true)) {
+			self::assertSame($fault === 'race-old' ? 412 : null, $conflictStatus); self::assertStringContainsString('Concurrent native edit', $after['body']);
+		}
 		else { self::assertSame($before['body'], $after['body']); self::assertSame($before['etag'], $after['etag']); }
 		$newGet = $scene->request('GET', $scene->path($prepared->split->uid));
 		file_put_contents('/tmp/mcp-it-observations.txt', '[rc6b-native-boundary] ' . json_encode([
-			'fault' => $fault, 'calls' => $calls, 'receipt' => $item, 'oldBefore' => $before['body'], 'oldAfter' => $after['body'],
+			'fault' => $fault, 'calls' => $calls, 'observedReads' => $observedReads, 'receipt' => $item, 'oldBefore' => $before['body'], 'oldAfter' => $after['body'],
 			'newGet' => ['status' => $newGet['status'], 'body' => $newGet['body']],
 		], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES) . "\n", FILE_APPEND | LOCK_EX);
 	}

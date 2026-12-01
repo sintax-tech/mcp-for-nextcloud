@@ -40,6 +40,8 @@ final class SeriesSplitCalendarTest extends IntegrationTestCase {
 		$scene = $this->scene; $start = self::start(); $cut = $start->modify('+2 days');
 		$format = $allDay ? 'Y-m-d' : 'Y-m-d\TH:i:s\Z';
 		$before = $scene->seed('split-native', self::series($start, $allDay));
+		$from = $start->modify('-1 day')->format('Ymd\THis\Z'); $to = $start->modify('+6 days')->format('Ymd\THis\Z');
+		$originalSet = $scene->expanded('split-native', $from, $to);
 		$args = ['calendar' => $scene->calendar, 'uid' => 'split-native', 'splitFrom' => $cut->format($format), 'etag' => $before['etag']];
 		$plan = $scene->client->tool('calendar_update_event', $args);
 		self::assertTrue($plan->ok(), $plan->describe());
@@ -60,16 +62,15 @@ final class SeriesSplitCalendarTest extends IntegrationTestCase {
 			self::assertSame(trim($read['etag'], '"'), trim($item['splitReceipt'][$stage]['etag'], '"'));
 			self::assertSame('external property', (string)RecurringCalendarScene::master($read['calendar'])->{'X-SPLIT-KEEP'});
 		}
-		$from = $start->modify('-1 day')->format('Ymd\THis\Z'); $to = $start->modify('+6 days')->format('Ymd\THis\Z');
 		$oldSet = $scene->expanded('split-native', $from, $to); $newSet = $scene->expanded($newUid, $from, $to);
 		$expected = array_map(static fn (int $i): string => $start->modify('+' . $i . ' days')->format($allDay ? 'Y-m-d' : DATE_ATOM), range(0, 3));
 		self::assertSame(array_slice($expected, 0, 2), $oldSet); self::assertSame(array_slice($expected, 2), $newSet);
-		self::assertSame([], array_values(array_intersect($oldSet, $newSet))); self::assertSame($expected, [...$oldSet, ...$newSet]);
+		self::assertSame([], array_values(array_intersect($oldSet, $newSet))); self::assertSame($expected, $originalSet); self::assertSame($originalSet, [...$oldSet, ...$newSet]);
 		$listed = $scene->client->tool('calendar_list_events', ['calendar' => $scene->calendar,
 			'from' => $start->format('Y-m-d'), 'to' => $start->modify('+6 days')->format('Y-m-d')]);
 		self::assertTrue($listed->ok(), $listed->describe()); self::assertCount(4, $listed->json());
 		file_put_contents('/tmp/mcp-it-observations.txt', '[rc6b-split-objects] ' . json_encode([
-			'allDay' => $allDay, 'receipt' => $item, 'old' => $old['body'], 'new' => $new['body'], 'oldSet' => $oldSet, 'newSet' => $newSet,
+			'allDay' => $allDay, 'receipt' => $item, 'old' => $old['body'], 'new' => $new['body'], 'originalSet' => $originalSet, 'oldSet' => $oldSet, 'newSet' => $newSet,
 		], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES) . "\n", FILE_APPEND | LOCK_EX);
 	}
 

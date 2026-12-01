@@ -56,6 +56,22 @@ final class EventRuleCommandsTest extends TestCase {
 		self::assertSame([], $f->document->decode($f->raw())['rules']);
 	}
 
+	/** @return void A saved personal locator survives remove/undo while the identity key stays actor+UID. */
+	public function testPersonalPointerIsPersistedAndRestoredWithoutChangingIdentity(): void {
+		$f = new EventRuleFixture($this);
+		$identity = EventExclusionIdentity::personal('alice', 'uid');
+		$pointer = new \OCA\Mcp\Access\Excluding\Events\PersonalEventPointer('shared', 'event.ics');
+		$a = $f->commands->addPersonal($f->policy->revision(), 'alice', $identity, static fn () => null, $pointer);
+		$rule = $f->document->decode($f->raw())['rules'][0];
+		self::assertEquals($pointer, $rule->pointer);
+		self::assertSame($identity->key(), $rule->identity->key());
+		$b = $f->commands->removePersonal($a['revision'], 'alice', $rule->id);
+		$f->undo->restore($b['receiptId'], $b['revision'], 'alice', false);
+		$restored = $f->document->decode($f->raw())['rules'][0];
+		self::assertEquals($pointer, $restored->pointer);
+		self::assertSame($identity->key(), $restored->identity->key());
+	}
+
 	/** @return void Capacity refusal occurs before any raw config write or policy revision change. */
 	public function testRuleCapacityRefusesWithoutTruncationOrSideEffects(): void {
 		$f = new EventRuleFixture($this);

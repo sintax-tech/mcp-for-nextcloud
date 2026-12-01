@@ -40,6 +40,9 @@ final class CollisionCheck {
 		private ?LoggerInterface $logger = null,
 	) {}
 
+	/** @return EventRuleSnapshot One complete snapshot for a caller preparing several collision windows. */
+	public function policySnapshot(): EventRuleSnapshot { return $this->events->policySnapshot(); }
+
 	/**
 	 * Finds colliding occurrences in the target calendar within [start, end).
 	 *

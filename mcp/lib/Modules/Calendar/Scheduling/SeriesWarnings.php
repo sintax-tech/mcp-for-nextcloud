@@ -43,6 +43,7 @@ final class SeriesWarnings {
 		if (!RecurrencePlan::isSeriesWrite($tool, $prepared, $arguments) || !$master instanceof VEvent || (!isset($master->RRULE) && !isset($master->RDATE))) {
 			return $warnings->forWrite($tool, $prepared, $arguments, $userId);
 		}
+		$policy = $prepared->before?->policy ?? $warnings->policySnapshot();
 		$samples = new SeriesSample();
 		$sample = $samples->firstEvents($prepared->after, (string)$master->UID);
 		$previous = self::previous($samples, $prepared, $master, $sample['ids']);
@@ -52,7 +53,7 @@ final class SeriesWarnings {
 			$single = new VCalendar(['PRODID' => EventBuilder::PRODID]);
 			$single->add($occurrence);
 			$one = $warnings->forWrite($tool, new PreparedCalendarWrite($prepared->source, $prepared->target, $previous[$index] ?? null, $single,
-				static fn (): array => throw new RuntimeException('An occurrence checked for warnings is never written')), $arguments, $userId);
+				static fn (): array => throw new RuntimeException('An occurrence checked for warnings is never written')), $arguments, $userId, $policy);
 			$when = $occurrence->DTSTART->getDateTime()->format($occurrence->DTSTART->hasTime() ? 'Y-m-d H:i' : 'Y-m-d');
 			foreach ($one['warnings'] as $warning) {
 				if (!in_array($warning['type'], self::TIMELESS, true)) {

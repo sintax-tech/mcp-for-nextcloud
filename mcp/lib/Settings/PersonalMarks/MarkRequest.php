@@ -1,0 +1,107 @@
+<?php
+/*
+ * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+declare(strict_types=1);
+
+namespace OCA\Mcp\Settings\PersonalMarks;
+
+use DateTimeImmutable;
+use InvalidArgumentException;
+use OCA\Mcp\Access\Excluding\Events\EventExclusionIdentity;
+use OCA\Mcp\Access\Excluding\Events\PersonalEventQuery;
+use OCA\Mcp\Access\Excluding\Personal\PersonalCardQuery;
+use OCA\Mcp\Access\Excluding\Personal\PersonalMarkTarget;
+use OCP\IRequest;
+
+/**
+ * Reads the owner's personal mark requests (UI-SC) into the typed values of the contract, before any port is asked.
+ * The actor never comes from the request: personal event identities are built for the session owner passed in.
+ * Anything malformed is an InvalidArgumentException, which the routes answer as a bad request.
+ */
+final class MarkRequest {
+	/** @param IRequest $request the current request */
+	public function __construct(private IRequest $request) {}
+
+	/**
+	 * @param string $actorId session owner
+	 * @return PersonalMarkTarget the item to mark, from kind and its id
+	 * @throws InvalidArgumentException for an unknown kind or a malformed id
+	 */
+	public function target(string $actorId): PersonalMarkTarget {
+		return match ($this->text('kind')) {
+			PersonalMarkTarget::CARD => PersonalMarkTarget::card($this->text('cardId')),
+			PersonalMarkTarget::EVENT => PersonalMarkTarget::event(EventExclusionIdentity::personal($actorId, $this->text('uid'))),
+			default => throw new InvalidArgumentException('Invalid request'),
+		};
+	}
+
+	/**
+	 * @return string the expected policy revision, a canonical decimal
+	 * @throws InvalidArgumentException when it is missing or malformed
+	 */
+	public function revision(): string {
+		$revision = $this->text('expectedRevision');
+		if (preg_match('/^(0|[1-9][0-9]{0,18})$/D', $revision) !== 1) {
+			throw new InvalidArgumentException('Invalid request');
+		}
+		return $revision;
+	}
+
+	/**
+	 * @param string $name parameter holding an opaque id (a receipt)
+	 * @return string the id, 1 to 128 printable ASCII bytes
+	 * @throws InvalidArgumentException otherwise
+	 */
+	public function opaque(string $name): string {
+		$value = $this->text($name);
+		if ($value === '' || strlen($value) > 128 || preg_match('/^[\x21-\x7E]+$/D', $value) !== 1) {
+			throw new InvalidArgumentException('Invalid request');
+		}
+		return $value;
+	}
+
+	/** @throws InvalidArgumentException outside the N5 bounds */
+	public function cardQuery(): PersonalCardQuery {
+		$cursor = $this->text('cursor');
+		return new PersonalCardQuery($this->text('boardId'), $this->text('q'), $cursor === '' ? null : $cursor);
+	}
+
+	/** @throws InvalidArgumentException outside the N5 bounds or for a malformed date */
+	public function eventQuery(): PersonalEventQuery {
+		return new PersonalEventQuery($this->date('from'), $this->date('to'), $this->page('page'), 50, $this->text('q'));
+	}
+
+	/**
+	 * @param string $name parameter holding a 1-based page
+	 * @return int the page, 1 to 10000
+	 * @throws InvalidArgumentException otherwise
+	 */
+	public function page(string $name): int {
+		$raw = $this->request->getParam($name, 1);
+		$page = is_int($raw) ? $raw : (is_string($raw) && preg_match('/^[1-9][0-9]{0,4}$/D', $raw) === 1 ? (int)$raw : 0);
+		if ($page < 1 || $page > 10000) {
+			throw new InvalidArgumentException('Invalid request');
+		}
+		return $page;
+	}
+
+	/** @return string a string parameter, '' when absent; never coerced from arrays */
+	public function text(string $name): string {
+		$value = $this->request->getParam($name, '');
+		if (!is_string($value)) {
+			throw new InvalidArgumentException('Invalid request');
+		}
+		return $value;
+	}
+
+	/** @throws InvalidArgumentException unless the parameter is an ISO-8601 date-time */
+	private function date(string $name): DateTimeImmutable {
+		$value = DateTimeImmutable::createFromFormat(DATE_ATOM, $this->text($name)) ?: DateTimeImmutable::createFromFormat('!Y-m-d', $this->text($name));
+		if ($value === false) {
+			throw new InvalidArgumentException('Invalid request');
+		}
+		return $value;
+	}
+}

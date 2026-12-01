@@ -14,7 +14,7 @@
 	 * @return {void}
 	 */
 	admin.modules.groupScope.entry = function (context) {
-		let groupId = null, member = '', rows = null, failed = false, sequence = 0, memberInput = null
+		let groupId = null, member = '', rows = null, failed = false, unsupported = false, sequence = 0, memberInput = null
 		/** Read a complete saved summary; superseded or failed reads never become neutral rows.
 		 * @return {Promise<void>}
 		 */
@@ -22,6 +22,7 @@
 			const gid = groupId, mine = ++sequence
 			rows = null
 			failed = false
+			unsupported = false
 			try {
 				const data = await context.api('GET', '/api/group-scope?' + new URLSearchParams({ groupId: gid }))
 				if (mine !== sequence || context.current?.groupId !== gid) return
@@ -31,7 +32,8 @@
 			} catch (error) {
 				if (mine !== sequence || context.current?.groupId !== gid) return
 				rows = null
-				failed = true
+				unsupported = error.data?.error === 'UnsupportedGroupSource'
+				failed = !unsupported
 				context.render()
 			}
 		}
@@ -61,6 +63,7 @@
 				member = ''
 				load()
 			}
+			if (unsupported) return [context.el('p', { className: 'mcp-hint', textContent: t('mcp', 'Resource restrictions are not available for groups from this source.') })]
 			const input = context.el('input', { type: 'text', id: 'mcp-group-scope-member', name: 'mcp-group-scope-member',
 				value: member, autocomplete: 'off', spellcheck: false, disabled: context.busy })
 			memberInput = input

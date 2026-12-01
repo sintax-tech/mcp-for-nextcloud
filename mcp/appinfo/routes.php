@@ -40,6 +40,8 @@ return ['routes' => [
 	['name' => 'scope#candidates', 'url' => '/api/scope/{uid}/{module}/candidates', 'verb' => 'GET'],
 	['name' => 'scope#update', 'url' => '/api/scope/{uid}/{module}', 'verb' => 'PUT'],
 	// Opaque GIDs stay in query/body; only the fixed scope family travels in the path.
+	['name' => 'group_scope_orphans#index', 'url' => '/api/group-scope-orphans', 'verb' => 'GET'],
+	['name' => 'group_scope_orphans#destroy', 'url' => '/api/group-scope-orphans', 'verb' => 'DELETE'],
 	['name' => 'group_scope#index', 'url' => '/api/group-scope', 'verb' => 'GET'],
 	['name' => 'group_scope#show', 'url' => '/api/group-scope/{module}', 'verb' => 'GET'],
 	['name' => 'group_scope#candidates', 'url' => '/api/group-scope/{module}/candidates', 'verb' => 'GET'],

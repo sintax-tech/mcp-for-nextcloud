@@ -72,6 +72,7 @@ admin/overrides/saving.js
 admin/overrides/start.js
 admin/group-scope/rows.js
 admin/group-scope/entry.js
+admin/group-scope/orphans.js
 admin/groups/unknown-grants.js
 admin/groups/session.js
 admin/groups/directory.js

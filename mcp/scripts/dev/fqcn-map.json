@@ -392,6 +392,7 @@
 		{"path":"lib/Modules/Talk/Locating/FileAliases.php","fqcn":"OCA\\Mcp\\Modules\\Talk\\Locating\\FileAliases","target":"stays","owner":"Modules\\Talk","ticket":null},
 		{"path":"lib/Modules/Talk/Locating/FileBinding.php","fqcn":"OCA\\Mcp\\Modules\\Talk\\Locating\\FileBinding","target":"stays","owner":"Modules\\Talk","ticket":null},
 		{"path":"lib/Modules/Talk/Locating/FileRoomGate.php","fqcn":"OCA\\Mcp\\Modules\\Talk\\Locating\\FileRoomGate","target":"stays","owner":"Modules\\Talk","ticket":null},
+		{"path":"lib/Modules/Talk/Failures/FileRoomUncertainException.php","fqcn":"OCA\\Mcp\\Modules\\Talk\\Failures\\FileRoomUncertainException","target":"stays","owner":"Modules\\Talk","ticket":null},
 		{"path":"lib/Modules/Talk/Initializing/FileRoomDraft.php","fqcn":"OCA\\Mcp\\Modules\\Talk\\Initializing\\FileRoomDraft","target":"stays","owner":"Modules\\Talk","ticket":null},
 		{"path":"lib/Modules/Talk/Initializing/FileRoomInitializer.php","fqcn":"OCA\\Mcp\\Modules\\Talk\\Initializing\\FileRoomInitializer","target":"stays","owner":"Modules\\Talk","ticket":null},
 		{"path":"lib/Modules/Talk/Initializing/FileRoomPrecondition.php","fqcn":"OCA\\Mcp\\Modules\\Talk\\Initializing\\FileRoomPrecondition","target":"stays","owner":"Modules\\Talk","ticket":null},

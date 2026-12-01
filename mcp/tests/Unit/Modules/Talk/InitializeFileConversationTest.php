@@ -142,15 +142,30 @@ final class InitializeFileConversationTest extends TestCase {
 		$this->assertCount(1, array_filter($this->world->talkCalls(), static fn (string $call): bool => str_starts_with($call, 'createConversation:')));
 	}
 
-	/** @return void a creation Talk refuses is one attempt, answered without Talk's own message */
-	public function testAFailedCreationIsOneAttempt(): void {
-		$this->world->createFailure = new RuntimeException('native detail');
+	/**
+	 * @return void a createConversation() that fails once called is uncertain, whether Talk stored the room before its
+	 *     listener failed or not: one attempt, no lookup that could take a concurrent room for this one, no token, and
+	 *     Talk's message only in the server log
+	 */
+	public function testAFailureOfTheCreationIsUncertainAndOneAttempt(): void {
+		foreach ([false, true] as $afterInsert) {
+			$this->setUp();
+			$this->world->createFailure = new RuntimeException('native detail');
+			$this->world->failAfterInsert = $afterInsert;
 
-		$answer = $this->initialize();
+			$answer = $this->initialize();
 
-		$this->assertSame('conversation not created by Talk', self::refusal($answer));
-		$this->assertStringNotContainsString('native detail', json_encode($answer, JSON_THROW_ON_ERROR));
-		$this->assertSame([...self::PRECONDITIONS, 'getRoomByObject:file:42', 'createConversation:3:Proposal.docx:no-owner:file:42'], $this->world->talkCalls());
+			$content = self::content($answer);
+			$this->assertNull(self::refusal($answer));
+			$this->assertSame('uncertain', $content['status']);
+			$this->assertSame(['name' => 'Proposal.docx', 'participant' => false], $content['conversation']);
+			$this->assertStringContainsString('may exist', $content['message']);
+			$this->assertStringNotContainsString('native detail', json_encode($answer, JSON_THROW_ON_ERROR));
+			$this->assertStringNotContainsString('newroom1', json_encode($answer, JSON_THROW_ON_ERROR));
+			$this->assertSame([...self::PRECONDITIONS, 'getRoomByObject:file:42', 'createConversation:3:Proposal.docx:no-owner:file:42'], $this->world->talkCalls());
+			$this->assertCount(1, $this->world->warnings);
+			$this->assertStringContainsString('RuntimeException', $this->world->warnings[0]);
+		}
 	}
 
 	/** @return void without files.read, Guests, the alias or a file of Talk's own, the answer is the not-found one, before Talk */

@@ -55,6 +55,12 @@ final class FileRoomCreationWorld {
 	/** Failure createConversation() raises, if any. */
 	public ?Throwable $createFailure = null;
 
+	/** Whether that failure comes after the room is stored, as a failing RoomCreatedEvent listener does in Talk. */
+	public bool $failAfterInsert = false;
+
+	/** @var list<string> warnings the module logged */
+	public array $warnings = [];
+
 	/** Token of the room createConversation() creates. */
 	public string $created = 'newroom1';
 
@@ -78,7 +84,11 @@ final class FileRoomCreationWorld {
 
 	/** @return InitializeFileConversationHandler the effect over this world */
 	public function handler(): InitializeFileConversationHandler {
-		return new InitializeFileConversationHandler(new TalkArguments(), new FileRoomInitializer($this->precondition(), $this->rooms()), $this->errors());
+		$logger = $this->mock(LoggerInterface::class);
+		$logger->method('warning')->willReturnCallback(function (string|\Stringable $message, array $context = []): void {
+			$this->warnings[] = (string)$message . ' ' . json_encode($context);
+		});
+		return new InitializeFileConversationHandler(new TalkArguments(), new FileRoomInitializer($this->precondition(), $this->rooms(), $logger), $this->errors());
 	}
 
 	/** @return list<string> the Talk calls made, in order, without the Files gate calls */
@@ -178,6 +188,7 @@ final class FileRoomCreationWorld {
 	public function create(int $type, string $name, ?object $owner, string $objectType, string $objectId): string {
 		$this->files->calls[] = 'createConversation:' . $type . ':' . $name . ':' . ($owner === null ? 'no-owner' : 'owner') . ":$objectType:$objectId";
 		if ($this->createFailure !== null) {
+			$this->done = $this->failAfterInsert;
 			throw $this->createFailure;
 		}
 		$this->done = true;

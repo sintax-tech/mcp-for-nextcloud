@@ -76,6 +76,11 @@ final class FileRoomMessages {
 		return Translator::t('Another conversation of this file was created at the same time; Talk uses the oldest one. Nothing was deleted.');
 	}
 
+	/** @return string the outcome when Talk failed during the creation, in the language of the current user */
+	public static function uncertain(): string {
+		return Translator::t('Talk failed while creating the conversation, so it may exist without having been confirmed. Check the file in Files before trying again; nothing was retried or deleted.');
+	}
+
 	/** @return string the outcome when the new room could not be read back, in the language of the current user */
 	public static function unverified(): string {
 		return Translator::t('Talk created the conversation, but it could not be read back to confirm it.');

@@ -26,6 +26,9 @@ final class FileRoomAnswers {
 	/** The read back failed, so the creation is not confirmed. */
 	public const UNVERIFIED = 'unverified';
 
+	/** Talk failed once the creation had started, so the room may exist without being handed back. */
+	public const UNCERTAIN = 'uncertain';
+
 	/** Static presentation only. */
 	private function __construct() {
 	}
@@ -44,7 +47,7 @@ final class FileRoomAnswers {
 	}
 
 	/**
-	 * @param string $status self::CREATED, self::CONCURRENT or self::UNVERIFIED
+	 * @param string $status self::CREATED, self::CONCURRENT, self::UNVERIFIED or self::UNCERTAIN
 	 * @param FileRoomDraft $draft the file and the name of the room
 	 * @return array<string, mixed> the outcome as read back, with an explanation when it is not a plain creation
 	 */
@@ -57,6 +60,7 @@ final class FileRoomAnswers {
 		return match ($status) {
 			self::CONCURRENT => $result + ['message' => FileRoomMessages::concurrent()],
 			self::UNVERIFIED => $result + ['message' => FileRoomMessages::unverified()],
+			self::UNCERTAIN => $result + ['message' => FileRoomMessages::uncertain()],
 			default => $result,
 		};
 	}

@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Talk\Integration;
 
+use OCA\Mcp\Modules\Talk\Failures\FileRoomUncertainException;
 use OCA\Mcp\Modules\Talk\Failures\TalkUnavailableException;
 use OCP\IAppConfig;
 use Throwable;
@@ -108,14 +109,18 @@ final class TalkFileRooms {
 	 * @param int $fileId native file id
 	 * @param string $roomName the name roomName() gave the room
 	 * @return string the token of the new room
-	 * @throws TalkUnavailableException When spreed is unavailable
-	 * @throws Throwable When Talk refuses the creation
+	 * @throws TalkUnavailableException When spreed is unavailable, before anything is created
+	 * @throws FileRoomUncertainException When createConversation() fails once called: the room may exist
 	 */
 	public function create(string $userId, int $fileId, string $roomName): string {
 		$type = $this->talkServices->publicRoomType($userId);
 		$objectType = $this->talkServices->fileObjectType($userId);
-		$room = $this->talkServices->roomService($userId)->createConversation($type, $roomName, null, $objectType, (string)$fileId);
-		return (string)$room->getToken();
+		$roomService = $this->talkServices->roomService($userId);
+		try {
+			return (string)$roomService->createConversation($type, $roomName, null, $objectType, (string)$fileId)->getToken();
+		} catch (Throwable $e) {
+			throw new FileRoomUncertainException($e);
+		}
 	}
 
 	/**

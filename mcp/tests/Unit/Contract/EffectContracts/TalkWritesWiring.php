@@ -135,7 +135,7 @@ final class TalkWritesWiring {
 			new FileAliases(new ActorRoot($this->files->root(), $session), $this->files->access()), $rooms);
 		$arguments = new TalkArguments();
 		$errors = new TalkErrors($logger);
-		return new InitializeFileConversation(new InitializeFileConversationHandler($arguments, new FileRoomInitializer($precondition, $rooms), $errors),
+		return new InitializeFileConversation(new InitializeFileConversationHandler($arguments, new FileRoomInitializer($precondition, $rooms, $logger), $errors),
 			new InitializeFileConversationPreview($arguments, $precondition, $errors));
 	}
 

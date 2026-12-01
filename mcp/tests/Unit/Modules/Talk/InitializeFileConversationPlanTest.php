@@ -52,7 +52,7 @@ final class InitializeFileConversationPlanTest extends TestCase {
 	public function testTheOutcomesExplainThemselvesWithoutToken(): void {
 		$created = FileRoomAnswers::result(FileRoomAnswers::CREATED, self::draft());
 		$this->assertSame(['status', 'file', 'conversation'], array_keys($created));
-		foreach ([FileRoomAnswers::CONCURRENT, FileRoomAnswers::UNVERIFIED] as $status) {
+		foreach ([FileRoomAnswers::CONCURRENT, FileRoomAnswers::UNVERIFIED, FileRoomAnswers::UNCERTAIN] as $status) {
 			$result = FileRoomAnswers::result($status, self::draft());
 			$this->assertSame($status, $result['status']);
 			$this->assertSame(['name' => 'Proposal.docx', 'participant' => false], $result['conversation']);

@@ -21,6 +21,26 @@ final class OccurrenceAdmissionTest extends OccurrenceEditingCase {
 		self::assertSame('string', $properties['recurrenceId']['type']);
 		self::assertSame('occurrence.edit', $definition['argumentGrants']['recurrenceId']);
 	}
+	/** @return void The two optional inputs use one naming convention, preserve published names and expose exactly the approved own-answer enum. */
+	public function testSelectedInputsHaveIndependentGrantsAndKeepThePublishedSchema(): void {
+		$definition = \OCA\Mcp\Modules\Calendar\Tools\UpdateEvent::definition()->toArray();
+		$schema = $definition['inputSchema'];
+		$properties = (array)$schema['properties'];
+		foreach (['recurrenceId', 'participationStatus'] as $argument) {
+			self::assertArrayHasKey($argument, $properties);
+			self::assertSame('string', $properties[$argument]['type']);
+			self::assertSame('occurrence.edit', $definition['argumentGrants'][$argument]);
+			self::assertNotContains($argument, $schema['required']);
+		}
+		self::assertSame(['NEEDS-ACTION', 'ACCEPTED', 'TENTATIVE', 'DECLINED'], $properties['participationStatus']['enum']);
+		foreach (['allDay', 'timeZone', 'send_invitations', 'confirm_shared', 'recurrence'] as $published) {
+			self::assertArrayHasKey($published, $properties);
+		}
+		self::assertSame('recurrence', $definition['argumentGrants']['recurrence']);
+		self::assertStringContainsString('original start', $properties['recurrenceId']['description']);
+		self::assertStringContainsString('only your own', $properties['participationStatus']['description']);
+		self::assertStringContainsString('Ordinary occurrence edits require organizer authority', $definition['description']);
+	}
 	/** @return iterable<string, array{string}> Each of the three operations is independently required. */
 	public static function missingGrants(): iterable {
 		foreach (['edit', 'recurrence', 'occurrence.edit'] as $operation) { yield $operation => [$operation]; }

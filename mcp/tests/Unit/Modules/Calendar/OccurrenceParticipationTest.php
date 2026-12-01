@@ -12,6 +12,29 @@ use PHPUnit\Framework\Attributes\DataProvider;
 
 /** An attendee can answer only for themselves on one occurrence; organizer-owned fields and SEQUENCE stay intact. */
 final class OccurrenceParticipationTest extends OccurrenceEditingCase {
+	/** @return iterable<string, array{mixed}> Values outside the deliberately restricted attendee-answer contract. */
+	public static function invalidAnswers(): iterable {
+		yield 'native delegation is outside this operation' => ['DELEGATED'];
+		yield 'enum is case sensitive' => ['accepted'];
+		yield 'empty answer' => [''];
+		yield 'non-string answer' => [42];
+	}
+
+	/** @param mixed $answer Unsupported own answer. @return void Backend revalidation rejects invalid PARTSTAT before a DAV call, independently of schema filtering. */
+	#[DataProvider('invalidAnswers')]
+	public function testUnsupportedParticipationAnswerHasNoEffect(mixed $answer): void {
+		$this->invitation();
+		$before = $this->store->objects[1]['occurrences.ics'];
+		$this->expectException(CalendarArgumentException::class);
+		$this->expectExceptionMessage('participationStatus must be NEEDS-ACTION, ACCEPTED, TENTATIVE or DECLINED.');
+		try {
+			$this->writeHandlers['calendar_update_event']->execute($this->arguments(['participationStatus' => $answer]), 'alice');
+		} finally {
+			self::assertSame($before, $this->store->objects[1]['occurrences.ics']);
+			self::assertSame([], $this->dav->calls);
+		}
+	}
+
 	/** @return iterable<string, array{string}> Supported native participation answers. */
 	public static function answers(): iterable {
 		foreach (['NEEDS-ACTION', 'ACCEPTED', 'TENTATIVE', 'DECLINED'] as $answer) { yield $answer => [$answer]; }

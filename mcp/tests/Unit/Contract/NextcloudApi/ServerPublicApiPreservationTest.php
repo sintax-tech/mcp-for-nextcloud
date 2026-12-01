@@ -15,7 +15,7 @@ final class ServerPublicApiPreservationTest extends TestCase {
 		$directory = sys_get_temp_dir() . '/server-surfaces-' . bin2hex(random_bytes(8));
 		mkdir($directory);
 		$files = [];
-		$classes = ['OCP\\ITagManager', 'OCP\\ITags', 'OCP\\Security\\ICrypto', 'OCA\\DAV\\CalDAV\\TipBroker', 'OCA\\DAV\\CalDAV\\Schedule\\IMipService'];
+		$classes = ['OCP\\ITagManager', 'OCP\\ITags', 'OCP\\Security\\ICrypto', 'OCA\\DAV\\CalDAV\\TipBroker', 'OCA\\DAV\\CalDAV\\Schedule\\IMipService', 'OCA\\DAV\\CalDAV\\DefaultCalendarValidator', 'OCA\\DAV\\DAV\\CustomPropertiesBackend', 'OCA\\DAV\\Db\\PropertyMapper', 'OCA\\DAV\\ServerFactory', 'OCP\\Calendar\\IAvailabilityResult'];
 		try {
 			foreach ($classes as $class) {
 				$relative = str_starts_with($class, 'OCP\\') ? 'lib/public/' . substr($class, 4) : 'apps/dav/lib/' . substr($class, 8);

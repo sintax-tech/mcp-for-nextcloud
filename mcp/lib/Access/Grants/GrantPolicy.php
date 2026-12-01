@@ -14,7 +14,6 @@ use OCA\Mcp\Access\Policy\PolicyOperationContext;
 use OCA\Mcp\Access\Policy\PolicyResolver;
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use OCA\Mcp\Access\Policy\PolicyWriter;
-use OCA\Mcp\Access\Policy\Resolution\ScopeResolution;
 use OCA\Mcp\Access\ResourceScope\ScopeReader;
 use OCA\Mcp\Access\ResourceScope\ScopeGuard;
 use OCP\Config\IUserConfig;
@@ -118,14 +117,7 @@ class GrantPolicy implements ScopeReader {
 	 * @throws PolicyUnavailable when the scope or the policy cannot be read: never answered as "unrestricted"
 	 */
 	public function scopeItems(string $userId, string $module): ?array {
-		return $this->read($userId, static function (PolicyOperationContext $context) use ($module): ?array {
-			$scope = $context->scope()->resolution($module);
-			return match ($scope->mode) {
-				ScopeResolution::UNRESTRICTED => null,
-				ScopeResolution::RESTRICTED => $scope->items,
-				default => throw new PolicyUnavailable('Resource scope unavailable'),
-			};
-		});
+		return $this->scopeSnapshot($userId)->items($module);
 	}
 
 	/**
@@ -350,11 +342,7 @@ class GrantPolicy implements ScopeReader {
 	 * @throws PolicyUnavailable when the scope of the module, or the policy, cannot be read
 	 */
 	public function assertReadable(string $userId, string $module): void {
-		$this->read($userId, static function (PolicyOperationContext $context) use ($module): void {
-			if ($context->scope()->resolution($module)->mode === ScopeResolution::UNAVAILABLE) {
-				throw new PolicyUnavailable('Resource scope unavailable');
-			}
-		});
+		$this->scopeSnapshot($userId)->items($module);
 	}
 
 	/**

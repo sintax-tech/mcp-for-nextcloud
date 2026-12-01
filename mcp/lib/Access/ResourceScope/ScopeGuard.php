@@ -71,6 +71,20 @@ final class ScopeGuard {
 	}
 
 	/**
+	 * @param string $module Scope family.
+	 * @return list<string>|null Candidate roots for Files, exact allowed IDs otherwise; null when unrestricted.
+	 * @throws PolicyUnavailable When the snapshot could not read the policy.
+	 */
+	public function items(string $module): ?array {
+		$resolution = $this->resolution($module);
+		return match ($resolution->mode) {
+			ScopeResolution::UNRESTRICTED => null,
+			ScopeResolution::RESTRICTED => $resolution->items,
+			default => throw new PolicyUnavailable('Resource scope unavailable'),
+		};
+	}
+
+	/**
 	 * Whether a resource is inside the scope. For Files a node is inside when it or any ancestor, in the mounted or
 	 * the owner's chain, is an item: the caller passes every candidate id and one match is enough.
 	 *

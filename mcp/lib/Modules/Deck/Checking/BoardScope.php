@@ -87,6 +87,20 @@ final class BoardScope {
 	}
 
 	/**
+	 * @template T
+	 * @param string $userId Authenticated caller.
+	 * @param callable():list<T> $read Native page, entered only after both policies have been validated.
+	 * @param callable(T):int $boardOf Native board identity of each returned item.
+	 * @return list<T> Admitted page, using the same single snapshot before and after native discovery.
+	 * @throws PolicyUnavailable When either policy cannot be read.
+	 */
+	public function filterNative(string $userId, callable $read, callable $boardOf): array {
+		$admit = $this->predicate($userId);
+		$items = $read();
+		return $admit === null ? $items : array_values(array_filter($items, static fn (mixed $item): bool => $admit($boardOf($item))));
+	}
+
+	/**
 	 * @param string $userId Authenticated caller whose scope is combined with one fresh exclusion snapshot.
 	 * @return Closure(int):bool|null Pure predicate shared by a whole batch; null preserves the unrestricted fast path.
 	 * @throws PolicyUnavailable When either complete policy cannot be read and validated.

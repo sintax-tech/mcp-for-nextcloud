@@ -40,14 +40,12 @@ abstract class ScopedDeckReads implements DeckGatewayReads, DependencyNodeSource
 
 	/** {@inheritDoc} */
 	public function listBoards(string $userId): array {
-		$this->scope->needsFiltering($userId);
-		return $this->scope->filter($userId, $this->inner->listBoards($userId), static fn (Board $b): int => (int)$b->getId());
+		return $this->scope->filterNative($userId, fn (): array => $this->inner->listBoards($userId), static fn (Board $b): int => (int)$b->getId());
 	}
 
 	/** {@inheritDoc} */
 	public function ownedBoards(string $userId): array {
-		$this->scope->needsFiltering($userId);
-		return $this->scope->filter($userId, $this->inner->ownedBoards($userId), static fn (Board $b): int => (int)$b->getId());
+		return $this->scope->filterNative($userId, fn (): array => $this->inner->ownedBoards($userId), static fn (Board $b): int => (int)$b->getId());
 	}
 
 	/** {@inheritDoc} */

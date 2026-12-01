@@ -21,6 +21,12 @@ final class AvailabilityCheckTest extends TestCase {
 	private const CARLA = ['uid' => 'carla', 'email' => 'Carla@Example.Invalid', 'displayName' => 'Carla'];
 
 	/** @return void */
+	public function testConflictingDuplicateVerdictsStayUnverifiable(): void {
+		$manager = $this->manager([$this->verdict('bob@example.invalid', true), $this->verdict('MAILTO:Bob@example.invalid', false), $this->verdict('bob@example.invalid', true)]);
+		self::assertSame(['busy' => [], 'unverifiable' => [['uid' => 'bob', 'displayName' => 'Roberto']], 'failed' => false], $this->runCheck($manager, [self::BOB]));
+	}
+
+	/** @return void */
 	public function testFreeAttendeeIsNeitherBusyNorUnverifiable(): void {
 		$manager = $this->manager([$this->verdict('bob@example.invalid', true)]);
 

@@ -139,4 +139,56 @@ final class CancelOccurrenceFlowTest extends CancellationCase {
 		self::assertStringNotContainsString('private native detail', json_encode($result, JSON_THROW_ON_ERROR));
 		self::assertCount(1, $this->dav->calls);
 	}
+	/** @return void Cancellation does not depend on trash retention; whole-object deletion keeps its separate policy. */
+	public function testCancellationDoesNotRequireCalendarTrash(): void {
+		$this->retention = '0';
+		$item = self::json($this->cancelEffect($this->arguments()));
+		self::assertSame('applied', $item['cancellationReceipt']['status']);
+		self::assertSame('update', $this->dav->calls[0][0]);
+	}
+
+	/** @return void Preview may show a shared calendar, but the effect still needs explicit shared acknowledgment. */
+	public function testSharedCalendarNeedsConfirmationAgainAtTheEffect(): void {
+		$this->store->addObject(3, 'occurrences.ics', $this->store->objects[1]['occurrences.ics']['data']);
+		$args = $this->arguments(['calendar' => self::TEAM]);
+		$plan = $this->cancelPlan($args);
+		self::assertNotEmpty($plan['shared']);
+		$this->expectException(CalendarException::class);
+		try { $this->cancelEffect($args); } finally { self::assertSame([], $this->dav->calls); }
+	}
+
+	/** @return void Full-object classification protects even a public-looking selected override in another owner's private series. */
+	public function testPrivateSharedSeriesDoesNotExposeAnInstancePlan(): void {
+		$calendar = $this->stored(); $this->master($calendar)->CLASS = 'PRIVATE';
+		$this->store->addObject(3, 'occurrences.ics', $calendar->serialize());
+		try {
+			$this->cancelPlan($this->arguments(['calendar' => self::TEAM]));
+			self::fail('A private series exposed a cancellation preview');
+		} catch (CalendarException $error) {
+			self::assertStringNotContainsString('Master', $error->getMessage());
+			self::assertStringNotContainsString('External moved occurrence', $error->getMessage());
+		}
+		self::assertSame([], $this->dav->calls);
+	}
+
+	/** @return iterable<string, array{bool}> Scope exclusion and an unreadable scope are distinct fail-closed states. */
+	public static function scopes(): iterable { yield 'excluded' => [false]; yield 'unavailable' => [true]; }
+
+	/** @param bool $unavailable Native scope storage is unavailable instead of empty. @return void Scope admission precedes a malformed selector, with no effect or event projection. */
+	#[DataProvider('scopes')]
+	public function testScopeCannotBeBypassedByCancellation(bool $unavailable): void {
+		if ($unavailable) { $this->scope->unavailable = true; } else { $this->scope->restrict('calendar', []); }
+		$this->expectException(\RuntimeException::class);
+		try { $this->cancelPlan($this->arguments(['recurrenceId' => 'invalid'])); }
+		finally { self::assertSame([], $this->dav->calls); }
+	}
+
+	/** @return void A write-time conflict remains a definite refusal and is never retried with a fresh ETag. */
+	public function testNativePreconditionFailureHasOneAttempt(): void {
+		$this->dav->failureFor['update'] = new CalendarException('Native precondition failed', 412);
+		$this->expectException(CalendarException::class);
+		$this->expectExceptionCode(412);
+		try { $this->cancelEffect($this->arguments()); } finally { self::assertCount(1, $this->dav->calls); }
+	}
+
 }

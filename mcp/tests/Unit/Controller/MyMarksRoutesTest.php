@@ -264,11 +264,22 @@ final class MyMarksRoutesTest extends TestCase {
 			$this->params = ['expectedRevision' => '9', 'kind' => 'card', 'cardId' => '42', 'receiptId' => 'r1'];
 			$this->marks->method('mark')->willThrowException($failure);
 			$this->marks->method('unmark')->willThrowException($failure);
-			$this->marks->method('undo')->willThrowException($failure);
 			$this->assertSame($status, $controller->create()->getStatus());
 			$this->assertSame($status, $controller->destroy('m1')->getStatus());
-			$this->assertSame($status, $controller->undo()->getStatus());
 		}
+	}
+
+	/** A foreign, expired, reused receipt or one whose revision moved: one generic refusal, never a conflict of its own. */
+	public function testUndoRefusesEveryUnusableReceiptTheSame(): void {
+		$answers = [];
+		foreach ([new InvalidArgumentException('foreign'), new InvalidArgumentException('expired'), new InvalidArgumentException('reused'), new PolicyConflict()] as $failure) {
+			$controller = $this->controller();
+			$this->params = ['receiptId' => 'r1'];
+			$this->marks->method('undo')->willThrowException($failure);
+			$response = $controller->undo();
+			$answers[] = [$response->getStatus(), $response->getData()];
+		}
+		$this->assertSame(array_fill(0, 4, [404, ['error' => 'NotFound']]), $answers);
 	}
 
 	public function testAForeignMarkAndAMissingOneAnswerTheSame(): void {

@@ -133,9 +133,25 @@ final class ItemProtectionRoutesTest extends TestCase {
 			$this->params = ['kind' => 'card', 'identifier' => '42', 'expectedRevision' => '12', 'receiptId' => 'r9'];
 			$this->directory->method('addAdministrativeRule')->willThrowException($failure);
 			$this->directory->method('remove')->willThrowException($failure);
-			$this->directory->method('undo')->willThrowException($failure);
-			$this->assertSame([$status, $status, $status], [$controller->create()->getStatus(), $controller->destroy('ar-07aa12')->getStatus(), $controller->undo()->getStatus()]);
+			$this->assertSame([$status, $status], [$controller->create()->getStatus(), $controller->destroy('ar-07aa12')->getStatus()]);
 		}
+		$controller = $this->controller();
+		$this->params = ['receiptId' => 'r9'];
+		$this->directory->method('undo')->willThrowException(new PolicyUnavailable('x'));
+		$this->assertSame(503, $controller->undo()->getStatus());
+	}
+
+	/** A foreign, expired, reused receipt or one whose revision moved: one generic refusal, never a conflict of its own. */
+	public function testUndoRefusesEveryUnusableReceiptTheSame(): void {
+		$answers = [];
+		foreach ([new InvalidArgumentException('foreign'), new InvalidArgumentException('expired'), new InvalidArgumentException('reused'), new PolicyConflict()] as $failure) {
+			$controller = $this->controller();
+			$this->params = ['receiptId' => 'r9'];
+			$this->directory->method('undo')->willThrowException($failure);
+			$response = $controller->undo();
+			$answers[] = [$response->getStatus(), $response->getData()];
+		}
+		$this->assertSame(array_fill(0, 4, [404, ['error' => 'NotFound']]), $answers);
 	}
 
 	/** A closed activation barrier answers every route like an unreadable policy: same body, no message in the log. */

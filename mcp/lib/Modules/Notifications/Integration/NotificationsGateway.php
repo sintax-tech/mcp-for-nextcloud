@@ -47,13 +47,13 @@ final class NotificationsGateway {
 		foreach ([self::NATIVE_LIMIT, self::NATIVE_CEILING] as $cap) {
 			$rows = $handler->get($filter, $cap);
 			if (!is_array($rows) || count($rows) > $cap) throw new PolicyUnavailable('The notification inbox is unavailable.');
-			// A concurrent reorder cannot silently duplicate/skip a row or authorize a changed prefix.
-			if ($prefix !== [] && array_slice(array_keys($rows), 0, count($prefix)) !== $prefix) throw new PolicyUnavailable('The notification inbox is unavailable.');
+			// Concurrent arrivals are beyond the original horizon; dismissed IDs may disappear.
+			// Strict descending validation below still rejects reordered surviving IDs.
 			$previous = PHP_INT_MAX;
 			foreach ($rows as $id => $notification) {
 				if (!is_int($id) || $id < 1 || $id >= $previous || !$notification instanceof INotification || $notification->getUser() !== $actor) throw new PolicyUnavailable('The notification inbox is unavailable.');
 				$previous = $id;
-				if (in_array($id, $prefix, true)) continue;
+				if ($prefix !== [] && ($id > array_key_first($prefix) || isset($prefix[$id]))) continue;
 				if (!$visible($notification)) continue;
 				if (!MailNotificationScope::visible($this->container, $actor, $notification)) continue;
 				if (!TablesNotificationScope::visible($this->container, $actor, $notification)) continue;
@@ -65,7 +65,7 @@ final class NotificationsGateway {
 			}
 			$truncated = count($items) > $limit || ($cap === self::NATIVE_CEILING && count($rows) === $cap);
 			if (count($items) > $limit || count($rows) < $cap) { break; }
-			$prefix = array_keys($rows);
+			$prefix = array_fill_keys(array_keys($rows), true);
 		}
 
 		return ['items' => array_slice($items, 0, $limit), 'truncated' => $truncated];

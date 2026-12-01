@@ -758,7 +758,7 @@
 	'use strict'
 
 	const catalog = root.OCA.Mcp.Admin.levelCatalog = root.OCA.Mcp.Admin.levelCatalog || { tiers: {}, tierNames: {} }
-	catalog.tiers.calendar = [['read'], ['create', 'edit', 'move'], ['delete', 'transfer', 'availability', 'recurrence'], ['subscriptions']]
+	catalog.tiers.calendar = [['read'], ['create', 'edit', 'move'], ['delete', 'transfer', 'availability', 'recurrence', 'occurrence.edit'], ['subscriptions']]
 	catalog.tierNames.calendar = ['read', 'edit', 'full', 'subscriptions']
 })(typeof window !== 'undefined' ? window : globalThis)
 ;
@@ -1385,6 +1385,7 @@
 				restore: t('mcp', 'restore'),
 				transfer: t('mcp', 'transfer'),
 				recurrence: t('mcp', 'recurring series'),
+				'occurrence.edit': t('mcp', 'edit one occurrence'),
 				subscriptions: t('mcp', 'subscribed calendars'),
 				'file.initialize': t('mcp', 'file conversations'),
 				reply: t('mcp', 'reply'),
@@ -1440,6 +1441,9 @@
 			}
 			if (module === 'files' && operation === 'move_across') {
 				return t('mcp', 'Move files between storages after a confirmed plan, personal folder and Team folders only; also needs move. The source may be removed without trash recovery; starts off')
+			}
+			if (module === 'calendar' && operation === 'occurrence.edit') {
+				return t('mcp', 'Edit one original calendar occurrence, or change only your own attendee answer, after a confirmed plan; also needs edit and recurrence; starts off')
 			}
 			if (module === 'calendar' && operation === 'recurrence') {
 				return t('mcp', 'Create and change recurring series, together with create or edit; starts off')

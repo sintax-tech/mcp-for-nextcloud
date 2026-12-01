@@ -50,7 +50,8 @@
             "transfer",
             "availability",
             "recurrence",
-            "subscriptions"
+            "subscriptions",
+            "occurrence.edit"
         ],
         "people": [
             "read"

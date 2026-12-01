@@ -161,15 +161,17 @@ final class RecurringCalendarScene {
 	 * @param string $uid Series UID in this scene's calendar.
 	 * @param string $start Inclusive UTC window start, basic iCalendar format.
 	 * @param string $end Exclusive UTC window end, basic iCalendar format.
+	 * @param string|null $collection Alternate observed calendar collection, otherwise the owner fixture.
+	 * @param Credential|null $credential Its independent reader, otherwise the fixture owner.
 	 * @return list<string> Effective starts expanded by the real CalDAV server, UTC or civil DATE.
 	 */
-	public function expanded(string $uid, string $start, string $end): array {
-		$reply = $this->request('REPORT', $this->calendar,
+	public function expanded(string $uid, string $start, string $end, ?string $collection = null, ?Credential $credential = null): array {
+		$reply = $this->request('REPORT', $collection ?? $this->calendar,
 			'<c:calendar-query xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav"><d:prop><c:calendar-data>'
 			. '<c:expand start="' . $start . '" end="' . $end . '"/></c:calendar-data></d:prop><c:filter>'
 			. '<c:comp-filter name="VCALENDAR"><c:comp-filter name="VEVENT"><c:prop-filter name="UID">'
 			. '<c:text-match collation="i;octet">' . htmlspecialchars($uid, ENT_XML1) . '</c:text-match>'
-			. '</c:prop-filter></c:comp-filter></c:comp-filter></c:filter></c:calendar-query>', ['Depth: 1', 'Content-Type: application/xml']);
+			. '</c:prop-filter></c:comp-filter></c:comp-filter></c:filter></c:calendar-query>', ['Depth: 1', 'Content-Type: application/xml'], $credential);
 		Assert::assertSame(207, $reply['status']);
 		$data = self::xml($reply['body'])->query('//c:calendar-data');
 		Assert::assertCount(1, $data);

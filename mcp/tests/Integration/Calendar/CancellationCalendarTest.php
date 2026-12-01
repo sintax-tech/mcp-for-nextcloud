@@ -139,7 +139,17 @@ final class CancellationCalendarTest extends IntegrationTestCase {
 		self::assertCount(1, $afterCopies);
 		$guestCalendar = Reader::read($afterCopies[0]);
 		$cancelled = array_values(array_filter($guestCalendar->select('VEVENT'), static fn ($event): bool => isset($event->{'RECURRENCE-ID'}) && (string)$event->STATUS === 'CANCELLED'));
-		self::assertCount(1, $cancelled);
+		self::assertCount($existing ? 1 : 0, $cancelled);
+		$methods = array_map(static fn ($message): string => (string)$message->METHOD, $messages); sort($methods);
+		self::assertSame($existing ? ['REQUEST'] : ['CANCEL', 'REQUEST'], $methods);
+		if (!$existing) {
+			// CANCEL is followed by a replacement master REQUEST. Its EXDATE must keep the selected
+			// date absent from the guest's real REPORT expansion, not merely present in the inbox.
+			$guestMaster = RecurringCalendarScene::master($guestCalendar);
+			self::assertSame($start->modify('+1 day')->format('Ymd\THis\Z'), $guestMaster->EXDATE->getValue());
+			self::assertSame([$start->format(DATE_ATOM), $start->modify('+2 days')->format(DATE_ATOM)],
+				$scene->expanded($uid, $start->modify('-1 day')->format('Ymd\THis\Z'), $start->modify('+4 days')->format('Ymd\THis\Z'), $home . 'personal/', $dav));
+		}
 	}
 
 	/** @param bool $allDay Imported DATE or TZID series with an unrelated moved override. @return string Complete VEVENT blocks without reconstructing them through the tool. */

@@ -42,4 +42,14 @@ final class ConversationScopeTest extends TestCase {
 			catch (PolicyUnavailable $e) { $this->assertSame('unavailable', $e->getMessage()); }
 		}
 	}
+	public function testStoredTokensAndReceiptsRemainExactWhileTheShippedSaveBarrierIsClosed(): void {
+		$fx = new \OCA\Mcp\Tests\Unit\Access\ResourceScope\ScopeFixture($this);
+		$this->assertNull($fx->scopes->forModule('alice', 'talk'));
+		$fx->db->beginTransaction();
+		$fx->scopes->replace('alice', 'talk', ['room1', '0011'], '1');
+		$fx->db->commit();
+		$this->assertSame(['0011', 'room1'], $fx->scopes->forModule('alice', 'talk')['items']);
+		$this->assertSame('["0011","room1"]', \OCA\Mcp\Access\Policy\PolicyEventPayload::scopeValue(['room1', '0011'], 'talk'));
+		$this->assertFalse((new \OCA\Mcp\Access\ResourceScope\ScopeActivation())->isActive('talk'));
+	}
 }

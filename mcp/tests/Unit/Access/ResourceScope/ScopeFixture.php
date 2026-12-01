@@ -109,7 +109,7 @@ final class ScopeFixture {
 			$this->test->getMockBuilder(\OCA\Mcp\Access\ResourceScope\DeckScopeResources::class)->getMock(),
 			new \OCA\Mcp\Access\ResourceScope\MailScopeResources($mail ?? $this->mock(\OCA\Mcp\Access\ResourceScope\NativeMailAccounts::class)),
 			$this->test->getMockBuilder(\OCA\Mcp\Access\ResourceScope\NativeTables::class)->getMock(),
-			$this->mock(\OCA\Mcp\Access\ResourceScope\NativeNotes::class));
+			$this->mock(\OCA\Mcp\Access\ResourceScope\NativeNotes::class), $this->mock(\OCA\Mcp\Access\ResourceScope\NativeTalkConversations::class));
 	}
 
 	/**

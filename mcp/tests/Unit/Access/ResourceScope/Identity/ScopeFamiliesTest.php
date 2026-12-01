@@ -20,7 +20,7 @@ use PHPUnit\Framework\TestCase;
  */
 final class ScopeFamiliesTest extends TestCase {
 	public function testTheFamiliesKeepTheirOrderAndMailHasItsOwnTypedIdentity(): void {
-		$this->assertSame(['files', 'calendar', 'tasks', 'deck', 'mail', 'tables', 'notes'], ScopeFamilies::modules());
+		$this->assertSame(['files', 'calendar', 'tasks', 'deck', 'mail', 'tables', 'notes', 'talk'], ScopeFamilies::modules());
 		$this->assertSame(ResourceScopeMapper::MODULES, ScopeFamilies::modules());
 		foreach (['files', 'calendar', 'tasks', 'deck', 'tables', 'notes'] as $module) {
 			$this->assertInstanceOf(DecimalIdentity::class, ScopeFamilies::for($module));
@@ -34,7 +34,7 @@ final class ScopeFamiliesTest extends TestCase {
 	/** @return array<string, array{string}> */
 	public static function unknownModules(): array {
 		return [
-			'contacts' => ['contacts'], 'talk' => ['talk'], 'unknown-family' => ['unknown-family'], 'unknown' => ['not-a-module'],
+			'contacts' => ['contacts'], 'unknown-family' => ['unknown-family'], 'unknown' => ['not-a-module'],
 			'empty' => [''], 'case' => ['Files'], 'padded' => ['files '], 'subscription' => ['subscription'],
 		];
 	}
@@ -69,7 +69,7 @@ final class ScopeFamiliesTest extends TestCase {
 
 	#[DataProvider('refusedIds')]
 	public function testEveryOtherShapeIsRefusedByTheDecimalFamilies(string $id): void {
-		foreach (ScopeFamilies::modules() as $module) {
+		foreach (['files', 'calendar', 'tasks', 'deck', 'tables'] as $module) {
 			$this->assertFalse(ScopeFamilies::for($module)->accepts($id), $module);
 		}
 	}

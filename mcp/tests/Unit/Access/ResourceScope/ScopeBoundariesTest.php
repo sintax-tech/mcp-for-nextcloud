@@ -54,6 +54,7 @@ final class ScopeBoundariesTest extends TestCase {
 			'mail' => ['mode' => 'unrestricted', 'count' => null],
 			'tables' => ['mode' => 'unrestricted', 'count' => null],
 			'notes' => ['mode' => 'unrestricted', 'count' => null],
+			'talk' => ['mode' => 'unrestricted', 'count' => null],
 		], $rows[0]['scope']);
 		$this->assertSame(['unrestricted'], array_values(array_unique(array_column($rows[1]['scope'], 'mode'))));
 		$this->assertStringNotContainsString($this->fx->projects, (string)json_encode($rows));

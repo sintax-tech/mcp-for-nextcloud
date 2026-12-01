@@ -67,7 +67,7 @@ final class NativeResourceEnumeratorTest extends TestCase {
 	public function testCandidatesNeverConsultTheMcpPolicy(): void {
 		$constructor = (new \ReflectionClass(NativeResourceEnumerator::class))->getConstructor();
 		$types = array_map(static fn (\ReflectionParameter $p): string => (string)$p->getType(), $constructor->getParameters());
-		$this->assertSame([\OCP\Files\IRootFolder::class, \OCA\Mcp\Access\ResourceScope\NativeCalendars::class, \OCA\Mcp\Access\Visibility\VisibilityGuard::class, \OCA\Mcp\Access\ResourceScope\DeckScopeResources::class, \OCA\Mcp\Access\ResourceScope\MailScopeResources::class, \OCA\Mcp\Access\ResourceScope\NativeTables::class, \OCA\Mcp\Access\ResourceScope\NativeNotes::class], $types);
+		$this->assertSame([\OCP\Files\IRootFolder::class, \OCA\Mcp\Access\ResourceScope\NativeCalendars::class, \OCA\Mcp\Access\Visibility\VisibilityGuard::class, \OCA\Mcp\Access\ResourceScope\DeckScopeResources::class, \OCA\Mcp\Access\ResourceScope\MailScopeResources::class, \OCA\Mcp\Access\ResourceScope\NativeTables::class, \OCA\Mcp\Access\ResourceScope\NativeNotes::class, \OCA\Mcp\Access\ResourceScope\NativeTalkConversations::class], $types);
 		$this->assertNotSame([], $this->fx->enumerator()->candidates('alice', 'calendar', '', 1)['items']);
 	}
 
@@ -132,7 +132,7 @@ final class NativeResourceEnumeratorTest extends TestCase {
 		$calendars = $this->createMock(\OCA\Mcp\Modules\Calendar\Locating\CalendarStore::class);
 		$calendars->method('calendarsForPrincipal')->willThrowException(new \RuntimeException('CalDAV down'));
 		$enumerator = new NativeResourceEnumerator($this->createMock(\OCP\Files\IRootFolder::class), new \OCA\Mcp\Modules\Calendar\NativeCalendarsAdapter(new \OCA\Mcp\Modules\Calendar\Locating\CalendarAccess($calendars)), $this->fx->guard, $this->createMock(\OCA\Mcp\Access\ResourceScope\DeckScopeResources::class),
-			new \OCA\Mcp\Access\ResourceScope\MailScopeResources($this->createStub(\OCA\Mcp\Access\ResourceScope\NativeMailAccounts::class)), $this->createMock(\OCA\Mcp\Access\ResourceScope\NativeTables::class), $this->createMock(\OCA\Mcp\Access\ResourceScope\NativeNotes::class));
+			new \OCA\Mcp\Access\ResourceScope\MailScopeResources($this->createStub(\OCA\Mcp\Access\ResourceScope\NativeMailAccounts::class)), $this->createMock(\OCA\Mcp\Access\ResourceScope\NativeTables::class), $this->createMock(\OCA\Mcp\Access\ResourceScope\NativeNotes::class), $this->createMock(\OCA\Mcp\Access\ResourceScope\NativeTalkConversations::class));
 		$this->expectException(PolicyUnavailable::class);
 		$enumerator->inaccessible('alice', 'calendar', ['11']);
 	}

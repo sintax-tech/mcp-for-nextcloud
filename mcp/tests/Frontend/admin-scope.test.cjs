@@ -59,6 +59,7 @@ const show = {
 	mail: { uid: 'alice', module: 'mail', active: true, mode: 'unrestricted', items: [], limit: 200, revision: '7' },
 	tables: { uid: 'alice', module: 'tables', active: true, mode: 'unrestricted', items: [], limit: 200, revision: '7' },
 	notes: { uid: 'alice', module: 'notes', active: true, mode: 'unrestricted', items: [], limit: 200, revision: '7' },
+	talk: { uid: 'alice', module: 'talk', active: false, mode: 'unrestricted', items: [], limit: 200, revision: '7' },
 }
 const candidates = { items: [{ id: '11', name: 'Personal', path: null, excluded: false }, { id: '12', name: 'Team', path: null, excluded: false }], page: 1, pageSize: 50, total: 2, hasMore: false, parent: null }
 
@@ -100,7 +101,7 @@ async function app(handler = () => undefined, options = {}) {
 				const [status, data] = custom
 				return { ok: status < 400, status, json: async () => { if (data instanceof Error) throw data; return data } }
 			}
-			const module = (url.match(/\/api\/scope\/[^/]+\/(files|calendar|tasks|deck|mail|tables|notes)/) || [])[1]
+			const module = (url.match(/\/api\/scope\/[^/]+\/(files|calendar|tasks|deck|mail|tables|notes|talk)/) || [])[1]
 			const data = url.includes('/candidates') ? candidates : options.method === 'GET' && module ? show[module] : {}
 			return { ok: true, status: 200, json: async () => data }
 		},
@@ -129,7 +130,7 @@ async function app(handler = () => undefined, options = {}) {
 test('S14: each module shows its saved scope; a module the tools do not scope yet says so and cannot be saved', async () => {
 	const ui = await app()
 	await ui.open()
-	assert.deepEqual(ui.calls.map((c) => c.url), ['/apps/mcp/api/scope/alice/files', '/apps/mcp/api/scope/alice/calendar', '/apps/mcp/api/scope/alice/tasks', '/apps/mcp/api/scope/alice/deck', '/apps/mcp/api/scope/alice/mail', '/apps/mcp/api/scope/alice/tables', '/apps/mcp/api/scope/alice/notes'])
+	assert.deepEqual(ui.calls.map((c) => c.url), ['/apps/mcp/api/scope/alice/files', '/apps/mcp/api/scope/alice/calendar', '/apps/mcp/api/scope/alice/tasks', '/apps/mcp/api/scope/alice/deck', '/apps/mcp/api/scope/alice/mail', '/apps/mcp/api/scope/alice/tables', '/apps/mcp/api/scope/alice/notes', '/apps/mcp/api/scope/alice/talk'])
 	assert.equal(ui.calls[0].headers.requesttoken, 'token', 'the CSRF token travels with every request')
 	const files = ui.module('files')
 	assert.match(files.textContent, /Not available in this version: the tools of this module do not apply a scope yet/)
@@ -181,7 +182,7 @@ test('S14: a conflict never repeats the write; it shows the saved scope again', 
 	await ui.click(ui.module('calendar').button('Remove'))
 	await ui.click(ui.module('calendar').button('Save'))
 	assert.equal(ui.calls.filter((c) => c.method === 'PUT').length, 1)
-	assert.deepEqual(ui.calls.slice(-7).map((c) => c.url.split('/').pop()), ['files', 'calendar', 'tasks', 'deck', 'mail', 'tables', 'notes'], 'the revision moved: all seven modules are read again')
+	assert.deepEqual(ui.calls.slice(-8).map((c) => c.url.split('/').pop()), ['files', 'calendar', 'tasks', 'deck', 'mail', 'tables', 'notes', 'talk'], 'the revision moved: all eight modules are read again')
 	assert.match(ui.module('calendar').textContent, /The policy changed after this scope was loaded, so nothing was saved\./)
 	assert.match(ui.module('calendar').textContent, /1 of at most 200 selected/, 'the saved scope is back on screen')
 	assert.match(ui.ids['mcp-scope-alert'].textContent, /^Calendar: calendars: The policy changed after this scope was loaded/, 'a refusal is an alert')
@@ -275,9 +276,10 @@ test('personal settings: the user reads their own scope, and an unreadable scope
 		mail: { mode: 'restricted', items: [{ id: 'account:11', found: true, name: 'Work · alice@example.com', path: null }] },
 		tables: { mode: 'restricted', items: [{ id: '31', found: true, name: 'Operations', path: null }] },
 		notes: { mode: 'restricted', items: [{ id: '41', found: true, name: 'Selected notes', path: '/Notes/Selected' }] },
+		talk: { mode: 'restricted', items: [{ id: 'room1', found: true, name: 'Planning', path: null }] },
 	} }])
 	assert.deepEqual(ids['mcp-my-scope-list'].children.map((li) => li.textContent),
-		['Files: every folder', 'Calendar: only Personal, a resource that no longer exists', 'Tasks: no task list', 'Deck: only Roadmap', 'Mail: only Work · alice@example.com', 'Tables: only Operations', 'Notes: only /Notes/Selected'])
+		['Files: every folder', 'Calendar: only Personal, a resource that no longer exists', 'Tasks: no task list', 'Deck: only Roadmap', 'Mail: only Work · alice@example.com', 'Tables: only Operations', 'Notes: only /Notes/Selected', 'Talk: only Planning'])
 	const failed = await personal(() => [503, { error: 'Unavailable' }])
 	assert.equal(failed['mcp-my-scope-status'].textContent, 'Your resource scope cannot be read right now. Try again later.')
 	assert.equal(failed['mcp-my-scope-list'].children.length, 0)
@@ -310,7 +312,7 @@ test('B7 review M1: a draft whose revision moved by a change this page did not m
 	await ui.click(ui.module('tasks').button('Save'))
 	// The refusal moved the revision by a write this page never saw: Files, Tasks, Deck, Mail, Tables and Notes are read again, the Calendar
 	// draft is kept, never overwritten, and says it is stale.
-	assert.deepEqual(ui.calls.filter((c) => c.method === 'GET' && !c.url.includes('candidates')).slice(-6).map((c) => c.url.split('/').pop()), ['files', 'tasks', 'deck', 'mail', 'tables', 'notes'])
+	assert.deepEqual(ui.calls.filter((c) => c.method === 'GET' && !c.url.includes('candidates')).slice(-7).map((c) => c.url.split('/').pop()), ['files', 'tasks', 'deck', 'mail', 'tables', 'notes', 'talk'])
 	assert.match(ui.module('calendar').textContent, /Changed before the policy moved, so saving will be refused\./)
 	assert.deepEqual(ui.events, [], 'a refused save announces nothing')
 	await ui.click(ui.module('calendar').button('Save'))
@@ -433,8 +435,8 @@ test('S9: the drawer opens on a user from the matrix, shows one module per tab w
 	assert.equal(root.attributes.role, 'dialog')
 	assert.equal(ui.ids['mcp-scope-user'].value, 'alice')
 	const tabs = ui.ids['mcp-scope-tabs'].children
-	assert.deepEqual(tabs.map((tab) => tab.textContent), ['Files: all', 'Calendar: 1', 'Tasks: all', 'Deck: all', 'Mail: all', 'Tables: all', 'Notes: all'])
-	assert.deepEqual(tabs.map((tab) => tab.attributes['aria-selected']), ['false', 'true', 'false', 'false', 'false', 'false', 'false'], 'it opens on the module it was asked for')
+	assert.deepEqual(tabs.map((tab) => tab.textContent), ['Files: all', 'Calendar: 1', 'Tasks: all', 'Deck: all', 'Mail: all', 'Tables: all', 'Notes: all', 'Talk: all'])
+	assert.deepEqual(tabs.map((tab) => tab.attributes['aria-selected']), ['false', 'true', 'false', 'false', 'false', 'false', 'false', 'false'], 'it opens on the module it was asked for')
 	assert.ok(tabs.every((tab) => tab.attributes.role === 'tab'))
 	assert.equal(tabs[1].attributes['aria-controls'], 'mcp-scope-module-calendar')
 	assert.deepEqual(['files', 'calendar', 'tasks'].map((name) => ui.module(name).hidden), [true, false, true], 'one module at a time')
@@ -645,4 +647,13 @@ test('Tables scope has its own collection wording and saves a selected scope', a
 	const put = ui.calls.find((call) => call.method === 'PUT')
 	assert.deepEqual([put.url, put.body], ['/apps/mcp/api/scope/alice/tables', { expectedRevision: '7', mode: 'restricted', items: [] }])
 	assert.match(ui.module('tables').textContent, /Saved\. It applies from the next MCP call/)
+})
+
+// SC-TK keeps scope saving closed until every consumer and the native join are proven.
+test('Talk scope has its own conversation wording while saving remains closed', async () => {
+	const ui = await app()
+	await ui.open()
+	assert.match(ui.module('talk').textContent, /Talk: conversations/)
+	assert.equal(ui.module('talk').button('Save').disabled, true)
+	assert.match(ui.module('talk').textContent, /Not available in this version/)
 })

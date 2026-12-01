@@ -11,6 +11,7 @@ use OCA\Mcp\Tests\Integration\OAuth\OAuthAccountTestCase;
 use OCA\Mcp\Tests\Integration\Support\NativeFileTree;
 use OCA\Mcp\Tests\Integration\Support\OAuthConsentSession;
 use OCA\Mcp\Tests\Integration\Support\OAuthWriteLifecycle;
+use OCA\Mcp\Tests\Integration\Support\OAuthRefusal;
 use OCP\App\IAppManager;
 use OCP\IUserManager;
 use OCP\Server;
@@ -58,7 +59,7 @@ final class WritesOAuthHttpTest extends OAuthAccountTestCase {
 			[$first, $choice] = array_column($form['questions'], 'id');
 			Server::get(GrantPolicy::class)->setGrant($this->uid, 'forms', 'edit', true);
 			$before = $snapshot();
-			self::assertFalse($client->tool('forms_update_question', ['form_id' => $foreign, 'question_id' => $privateQuestion['id'], 'changes' => ['text' => 'Refused']])->ok());
+			OAuthRefusal::tool($client->tool('forms_update_question', ['form_id' => $foreign, 'question_id' => $privateQuestion['id'], 'changes' => ['text' => 'Refused']]));
 			self::assertSame($before, $snapshot());
 			$added = $flow->confirm('forms_add_question', ['form_id' => $id, 'type' => 'short', 'text' => 'Q3 extra'], 'forms', 'edit', $snapshot);
 			$extra = (int)$added->json()['questionId'];
@@ -73,7 +74,7 @@ final class WritesOAuthHttpTest extends OAuthAccountTestCase {
 			self::assertSame('long', $question['type']);
 			self::assertSame('Preserved on type change', $question['description']);
 			$before = $snapshot();
-			self::assertFalse($client->tool('forms_change_question_type', $target + ['type' => 'grid'])->ok());
+			OAuthRefusal::rpc($client->tool('forms_change_question_type', $target + ['type' => 'grid']), -32602);
 			self::assertSame($before, $snapshot());
 			$flow->confirm('forms_reorder_questions', ['form_id' => $id, 'question_ids' => [$extra, $first, $choice]], 'forms', 'edit', $snapshot);
 			self::assertSame([$extra, $first, $choice], array_column($read()['questions'], 'id'));

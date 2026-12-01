@@ -9,6 +9,7 @@ namespace OCA\Mcp\Tests\Integration\Tables;
 use Closure;
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Tests\Integration\Support\{McpClient, OAuthWriteLifecycle};
+use OCA\Mcp\Tests\Integration\Support\OAuthRefusal;
 use OCP\Server;
 use PHPUnit\Framework\Attributes\Group;
 
@@ -54,7 +55,7 @@ final class SchemaOAuthHttpTest extends OAuthTablesTestCase {
 			$policy = Server::get(GrantPolicy::class);
 			$policy->setGrant($this->uid, 'tables', 'schema', true);
 			$before = $snapshot();
-			self::assertFalse($client->tool('tables_update_table', ['table_id' => $private, 'patch' => ['title' => 'Refused']])->ok());
+			OAuthRefusal::tool($client->tool('tables_update_table', ['table_id' => $private, 'patch' => ['title' => 'Refused']]));
 			self::assertSame($before, $snapshot());
 			// Native concurrent edit invalidates a preview; submitting it is a deliberate refusal proof, never an effect retry.
 			$args = ['table_id' => $table, 'patch' => ['description' => 'Stale effect must not run']];

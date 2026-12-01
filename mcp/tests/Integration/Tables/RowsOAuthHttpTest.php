@@ -9,6 +9,7 @@ namespace OCA\Mcp\Tests\Integration\Tables;
 use Closure;
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Tests\Integration\Support\{McpClient, OAuthWriteLifecycle};
+use OCA\Mcp\Tests\Integration\Support\OAuthRefusal;
 use OCP\Server;
 use PHPUnit\Framework\Attributes\Group;
 
@@ -41,8 +42,8 @@ final class RowsOAuthHttpTest extends OAuthTablesTestCase {
 			$policy = Server::get(GrantPolicy::class);
 			$policy->setGrant($this->uid, 'tables', 'edit', true);
 			$before = $snapshot();
-			self::assertFalse($client->tool('tables_update_row', ['table_id' => $private, 'row_id' => $privateRow, 'cells' => [['column_id' => $foreignColumn, 'value' => 'Refused']]])->ok());
-			self::assertFalse($client->tool('tables_update_row', ['table_id' => $table, 'row_id' => $row, 'cells' => [['column_id' => $foreignColumn, 'value' => 'Refused']]])->ok());
+			OAuthRefusal::tool($client->tool('tables_update_row', ['table_id' => $private, 'row_id' => $privateRow, 'cells' => [['column_id' => $foreignColumn, 'value' => 'Refused']]]));
+			OAuthRefusal::tool($client->tool('tables_update_row', ['table_id' => $table, 'row_id' => $row, 'cells' => [['column_id' => $foreignColumn, 'value' => 'Refused']]]));
 			self::assertSame($before, $snapshot());
 			$args = ['table_id' => $table, 'row_id' => $row, 'cells' => [['column_id' => $amount, 'value' => 25]]];
 			$plan = $client->tool('tables_update_row', $args);

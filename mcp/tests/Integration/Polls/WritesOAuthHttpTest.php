@@ -8,6 +8,7 @@ namespace OCA\Mcp\Tests\Integration\Polls;
 
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Tests\Integration\Support\OAuthWriteLifecycle;
+use OCA\Mcp\Tests\Integration\Support\OAuthRefusal;
 use OCP\Server;
 use PHPUnit\Framework\Attributes\Group;
 
@@ -31,7 +32,7 @@ final class WritesOAuthHttpTest extends OAuthPollsTestCase {
 			$policy = Server::get(GrantPolicy::class);
 			$policy->setGrant($this->uid, 'polls', 'configure', true);
 			$before = $snapshot();
-			self::assertFalse($client->tool('polls_update_poll', ['poll_id' => $foreign, 'changes' => ['title' => 'Refused']])->ok());
+			OAuthRefusal::tool($client->tool('polls_update_poll', ['poll_id' => $foreign, 'changes' => ['title' => 'Refused']]));
 			self::assertSame($before, $snapshot());
 			$flow->confirm('polls_update_poll', ['poll_id' => $id, 'changes' => ['title' => 'Q3 revised poll', 'allowMaybe' => false]], 'polls', 'configure', $snapshot);
 			self::assertSame('Q3 revised poll', $read()['polls'][$id]['title']);

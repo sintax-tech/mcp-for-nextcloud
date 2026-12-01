@@ -9,6 +9,7 @@ namespace OCA\Mcp\Tests\Integration\Collectives;
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Tests\Integration\OAuth\OAuthAccountTestCase;
 use OCA\Mcp\Tests\Integration\Support\{OAuthConsentSession, OAuthWriteLifecycle};
+use OCA\Mcp\Tests\Integration\Support\OAuthRefusal;
 use OCP\IConfig;
 use OCP\IUserManager;
 use OCP\Server;
@@ -54,7 +55,7 @@ final class WritesOAuthHttpTest extends OAuthAccountTestCase {
 			$policy = Server::get(GrantPolicy::class);
 			$policy->setGrant($this->uid, 'collectives', 'members', true);
 			$before = $snapshot();
-			self::assertFalse($client->tool('collectives_remove_member', ['collective_id' => $cid, 'member_id' => $ownerMembership])->ok());
+			OAuthRefusal::tool($client->tool('collectives_remove_member', ['collective_id' => $cid, 'member_id' => $ownerMembership]));
 			self::assertSame($before, $snapshot());
 			$flow->confirm('collectives_remove_member', ['collective_id' => $cid, 'member_id' => $member], 'collectives', 'members', $snapshot);
 			self::assertSame($state['members'][$cid], $snapshot()[0]['members'][$cid]);
@@ -81,7 +82,7 @@ final class WritesOAuthHttpTest extends OAuthAccountTestCase {
 			self::assertTrue($plan->ok(), $plan->describe());
 			OAuthCollectivesFixture::run($this->uid, 'change-page', $target + ['content' => 'Q3 native concurrent change']);
 			$before = $snapshot();
-			self::assertFalse($client->tool('collectives_edit', $args + ['confirm' => true, 'plan_state' => $plan->structured()['plan_state']])->ok());
+			OAuthRefusal::tool($client->tool('collectives_edit', $args + ['confirm' => true, 'plan_state' => $plan->structured()['plan_state']]));
 			self::assertSame($before, $snapshot());
 			$parent = OAuthCollectivesFixture::run($this->uid, 'seed-page', ['collective_id' => $cid, 'parent_id' => $landing, 'title' => 'Q3 destination'])['id'];
 			$bytes = $read()['content'];
@@ -94,9 +95,9 @@ final class WritesOAuthHttpTest extends OAuthAccountTestCase {
 			self::assertSame([$page], $parentRead['page']['subpageOrder']);
 			$before = $snapshot();
 			$policy->setGrant($this->uid, 'collectives', 'create', true);
-			self::assertFalse($client->tool('collectives_create', ['collective_id' => $foreign, 'parent_id' => 0, 'title' => 'Refused'])->ok());
+			OAuthRefusal::tool($client->tool('collectives_create', ['collective_id' => $foreign, 'parent_id' => 0, 'title' => 'Refused']));
 			$policy->setGrant($this->uid, 'collectives', 'move', true);
-			self::assertFalse($client->tool('collectives_move', $target + ['parent_id' => $page])->ok());
+			OAuthRefusal::tool($client->tool('collectives_move', $target + ['parent_id' => $page]));
 			self::assertSame($before, $snapshot());
 			self::assertSame($privateBefore, $snapshot()[1], 'The other private collective, memberships and Files are intact');
 		} catch (\Throwable $error) { $failure = $error; throw $error; }

@@ -8,6 +8,7 @@ namespace OCA\Mcp\Tests\Integration\Deck;
 
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Tests\Integration\Support\OAuthWriteLifecycle;
+use OCA\Mcp\Tests\Integration\Support\OAuthRefusal;
 use OCP\Server;
 use PHPUnit\Framework\Attributes\Group;
 
@@ -26,9 +27,9 @@ final class BoardLabelsOAuthHttpTest extends OAuthDeckTestCase {
 			self::assertSame('Q3 new OAuth label', $native()[0]['labels'][$id]['title']);
 			Server::get(GrantPolicy::class)->setGrant($this->uid, 'deck', 'labels', true);
 			$state = $native();
-			self::assertFalse($client->tool('deck_create_label', ['boardId' => $f['boardId'], 'title' => 'Q3 new OAuth label'])->ok());
+			OAuthRefusal::tool($client->tool('deck_create_label', ['boardId' => $f['boardId'], 'title' => 'Q3 new OAuth label']));
 			self::assertSame($state, $native(), 'A duplicate title is not created again');
-			self::assertFalse($client->tool('deck_update_label', ['labelId' => $foreign['keepLabelId'], 'title' => 'Refused'])->ok());
+			OAuthRefusal::tool($client->tool('deck_update_label', ['labelId' => $foreign['keepLabelId'], 'title' => 'Refused']));
 			self::assertSame($state, $native());
 			$flow->confirm('deck_update_label', ['labelId' => $id, 'title' => 'Q3 renamed OAuth label', 'color' => 'fedcba'], 'deck', 'labels', $native);
 			self::assertSame('Q3 renamed OAuth label', $native()[0]['labels'][$id]['title']);

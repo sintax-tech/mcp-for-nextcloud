@@ -8,6 +8,7 @@ namespace OCA\Mcp\Tests\Integration\Deck;
 
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Tests\Integration\Support\OAuthWriteLifecycle;
+use OCA\Mcp\Tests\Integration\Support\OAuthRefusal;
 use OCP\Server;
 use PHPUnit\Framework\Attributes\Group;
 
@@ -31,9 +32,9 @@ final class CardWritesOAuthHttpTest extends OAuthDeckTestCase {
 			$policy = Server::get(GrantPolicy::class);
 			$policy->setGrant($this->uid, 'deck', 'edit', true);
 			$state = $native();
-			self::assertFalse($client->tool('deck_edit_card', ['cardId' => $id, 'description' => 'Refused', 'lastModified' => 0, 'confirm' => true])->ok());
+			OAuthRefusal::tool($client->tool('deck_edit_card', ['cardId' => $id, 'description' => 'Refused', 'lastModified' => 0, 'confirm' => true]));
 			self::assertSame($state, $native());
-			self::assertFalse($client->tool('deck_edit_card', ['cardId' => $foreign['cardId'], 'description' => 'Refused', 'confirm' => true, 'confirm_shared' => true])->ok());
+			OAuthRefusal::tool($client->tool('deck_edit_card', ['cardId' => $foreign['cardId'], 'description' => 'Refused', 'confirm' => true, 'confirm_shared' => true]));
 			self::assertSame($state, $native());
 			$flow->confirm('deck_edit_card', ['cardId' => $id, 'description' => 'Revised OAuth description',
 				'lastModified' => (int)$own['cards'][$id]['last_modified']], 'deck', 'edit', $native);

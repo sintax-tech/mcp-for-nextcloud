@@ -8,6 +8,7 @@ namespace OCA\Mcp\Tests\Integration\Deck;
 
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Tests\Integration\Support\OAuthWriteLifecycle;
+use OCA\Mcp\Tests\Integration\Support\OAuthRefusal;
 use OCP\Constants;
 use OCP\Server;
 use PHPUnit\Framework\Attributes\Group;
@@ -22,7 +23,7 @@ final class CardRelationsOAuthHttpTest extends OAuthDeckTestCase {
 			$policy = Server::get(GrantPolicy::class);
 			$policy->setGrant($this->uid, 'deck', 'edit', true);
 			foreach ([$f['cardId'], $foreign['cardId']] as $target) {
-				self::assertFalse($client->tool('deck_add_card_dependency', ['cardId' => $f['cardId'], 'targetId' => $target])->ok());
+				OAuthRefusal::tool($client->tool('deck_add_card_dependency', ['cardId' => $f['cardId'], 'targetId' => $target]));
 				self::assertSame($before, $native());
 			}
 			$flow = new OAuthWriteLifecycle($this->uid, $client);
@@ -56,11 +57,11 @@ final class CardRelationsOAuthHttpTest extends OAuthDeckTestCase {
 				$plan = $client->tool('deck_link_card_file', $args);
 				self::assertTrue($plan->ok());
 				$policy->setGrant($this->uid, 'files', $operation, false);
-				self::assertFalse($client->tool('deck_link_card_file', $args + ['confirm' => true, 'plan_state' => $plan->structured()['plan_state']])->ok());
+				OAuthRefusal::tool($client->tool('deck_link_card_file', $args + ['confirm' => true, 'plan_state' => $plan->structured()['plan_state']]));
 				self::assertSame($before, $native());
 				$policy->setGrant($this->uid, 'files', $operation, true);
 			}
-			self::assertFalse($client->tool('deck_link_card_file', ['cardId' => $f['cardId'], 'fileId' => $foreign['fileId']])->ok());
+			OAuthRefusal::tool($client->tool('deck_link_card_file', ['cardId' => $f['cardId'], 'fileId' => $foreign['fileId']]));
 			self::assertSame($before, $native());
 			$flow = new OAuthWriteLifecycle($this->uid, $client);
 			$flow->confirm('deck_link_card_file', $args, 'deck', 'edit', $native);
@@ -78,10 +79,10 @@ final class CardRelationsOAuthHttpTest extends OAuthDeckTestCase {
 			$confirmation = ['confirm' => true, 'plan_state' => $plan->structured()['plan_state'], 'file_state' => $plan->structured()['file_state']];
 			$forged = $confirmation;
 			$forged['file_state']['fileId']++;
-			self::assertFalse($client->tool('deck_unlink_card_file', $args + $forged)->ok());
+			OAuthRefusal::tool($client->tool('deck_unlink_card_file', $args + $forged));
 			self::assertSame($linked, $native());
 			$policy->setGrant($this->uid, 'files', 'read', false);
-			self::assertFalse($client->tool('deck_unlink_card_file', $args + $confirmation)->ok());
+			OAuthRefusal::tool($client->tool('deck_unlink_card_file', $args + $confirmation));
 			self::assertSame($linked, $native());
 			$policy->setGrant($this->uid, 'files', 'read', true);
 			$flow->confirm('deck_unlink_card_file', $args, 'deck', 'edit', $native);

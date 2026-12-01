@@ -10,6 +10,7 @@ use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Tests\Integration\OAuth\OAuthAccountTestCase;
 use OCA\Mcp\Tests\Integration\Support\OAuthConsentSession;
 use OCA\Mcp\Tests\Integration\Support\OAuthWriteLifecycle;
+use OCA\Mcp\Tests\Integration\Support\OAuthRefusal;
 use OCP\Server;
 use PHPUnit\Framework\Attributes\Group;
 
@@ -40,7 +41,7 @@ final class CardStatusOAuthHttpTest extends OAuthAccountTestCase {
 			self::assertSame($before, $native());
 			$acl = $board + ['editor' => $this->uid];
 			self::assertTrue(DeckFixture::run(DeckFixture::OWNER, 'oauth-board-permission', $acl + ['edit' => false])['updated']);
-			self::assertFalse($client->tool('deck_set_card_done', $args + $confirmation + ['confirm_shared' => true])->ok());
+			OAuthRefusal::tool($client->tool('deck_set_card_done', $args + $confirmation + ['confirm_shared' => true]));
 			self::assertSame($before, $native(), 'The former plan and grant do not retain a revoked native board permission');
 			self::assertTrue(DeckFixture::run(DeckFixture::OWNER, 'oauth-board-permission', $acl + ['edit' => true])['updated']);
 			$flow = new OAuthWriteLifecycle($this->uid, $client);
@@ -60,7 +61,7 @@ final class CardStatusOAuthHttpTest extends OAuthAccountTestCase {
 				self::assertSame(array_replace($completed, ['archived' => $archived]), $native());
 				if ($archived) {
 					$state = $native();
-					self::assertFalse($client->tool('deck_set_card_done', ['cardId' => $board['cardId'], 'done' => false])->ok());
+					OAuthRefusal::tool($client->tool('deck_set_card_done', ['cardId' => $board['cardId'], 'done' => false]));
 					self::assertSame($state, $native(), 'An archived card is not reopened by changing done');
 				}
 			}

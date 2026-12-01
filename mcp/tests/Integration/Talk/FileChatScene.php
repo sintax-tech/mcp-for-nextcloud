@@ -121,7 +121,8 @@ trait FileChatScene {
 	 * @param string $token the room
 	 * @param string $objectType 'room' for an invitation, 'chat' for a message notification such as a mention (Talk
 	 *     24.0.6/25.0.6 Chat/Notifier.php sets the chat object on the room token)
-	 * @param string $subject notification subject
+	 * @param string $subject notification subject; a direct mention is 'mention_direct' (Notifier::notifyMentionedUsers
+	 *     appends the mention reason)
 	 * @return list<array<string, string|null>> the account's Talk notifications of the room with that object and subject
 	 */
 	private function notificationsOf(string $uid, string $token, string $objectType, string $subject): array {

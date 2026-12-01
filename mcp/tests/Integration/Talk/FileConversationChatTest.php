@@ -168,13 +168,13 @@ final class FileConversationChatTest extends IntegrationTestCase {
 		$this->assertIsArray($read->json()['messages'] ?? null, $read->describe());
 		$this->assertSame($path, $plan->structured()['conversation']['file']['path'] ?? null, $plan->describe());
 
-		$mentions = count($this->notificationsOf($other, $token, 'chat', 'mention'));
+		$mentions = count($this->notificationsOf($other, $token, 'chat', 'mention_direct'));
 		$activity = $this->spreedActivity();
 		$sent = $client->write('talk_reply', $arguments);
 		$this->assertTrue($sent->ok(), $sent->describe());
 		$this->assertSame([$actor], $this->posted($token, $message), 'the message is posted once, by the actor');
 		if ((new FileConversationState($this->official(), $other))->notifications() !== null) {
-			$this->assertCount($mentions + 1, $this->notificationsOf($other, $token, 'chat', 'mention'), 'one mention notification, as Talk sends it');
+			$this->assertCount($mentions + 1, $this->notificationsOf($other, $token, 'chat', 'mention_direct'), 'one mention notification, as Talk sends it');
 		}
 		$this->assertSame($activity, $this->spreedActivity(), 'no Talk activity for a chat message');
 	}

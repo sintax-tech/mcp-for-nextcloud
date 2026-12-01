@@ -69,6 +69,26 @@ final class SeriesSplitForecastTest extends TestCase {
 		self::assertSame([[], []], [$forecast->messages($split->new, null, ['mailto:alice@example.invalid']), $forecast->messages($split->old, $calendar, ['mailto:alice@example.invalid'])]);
 	}
 
+	/** @return void A RECURRENCE-ID in a zone is projected as its UTC instant, a DATE as its civil day; a floating value as written. */
+	public function testIdentitiesAreProjectedAsInstantsOrDays(): void {
+		$message = SeriesSplitCalendars::read(SeriesSplitCalendars::calendar("UID:split\nDTSTAMP:20260101T000000Z\nDTSTART;TZID=Europe/Berlin:20260316T090000\nSUMMARY:Master",
+			"BEGIN:VEVENT\nUID:split\nDTSTAMP:20260101T000000Z\nRECURRENCE-ID;TZID=Europe/Berlin:20260413T090000\nDTSTART;TZID=Europe/Berlin:20260413T090000\nEND:VEVENT\n"
+			. "BEGIN:VEVENT\nUID:split\nDTSTAMP:20260101T000000Z\nRECURRENCE-ID;TZID=America/Sao_Paulo:20260414T090000\nDTSTART;TZID=America/Sao_Paulo:20260414T090000\nEND:VEVENT\n"
+			. "BEGIN:VEVENT\nUID:split\nDTSTAMP:20260101T000000Z\nRECURRENCE-ID;VALUE=DATE:20260415\nDTSTART;VALUE=DATE:20260415\nEND:VEVENT"));
+		$broker = new class($message) {
+			/** @param \Sabre\VObject\Component\VCalendar $message Generated message. */
+			public function __construct(private \Sabre\VObject\Component\VCalendar $message) {}
+			/** @param mixed ...$arguments Ignored. @return list<object> One native-shaped message. */
+			public function parseEvent(mixed ...$arguments): array {
+				return [(object)['uid' => 'split', 'method' => 'REQUEST', 'sender' => 'mailto:a@example.invalid', 'recipient' => 'mailto:b@example.invalid', 'message' => $this->message, 'significantChange' => true]];
+			}
+		};
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('get')->willReturn($broker);
+		$messages = (new NativeInvitationForecast($container))->messages($message, null, ['mailto:a@example.invalid']);
+		self::assertSame(['series', '2026-04-13T07:00:00Z', '2026-04-14T12:00:00Z', '2026-04-15'], $messages[0]['instances']);
+	}
+
 	/** @return void Without attendees the port reads no native service at all. */
 	public function testPortSkipsNativeReadsWithoutAttendees(): void {
 		$container = $this->createMock(ContainerInterface::class);

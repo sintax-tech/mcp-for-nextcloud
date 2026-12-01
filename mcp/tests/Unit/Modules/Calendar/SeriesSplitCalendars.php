@@ -66,7 +66,8 @@ final class SeriesSplitCalendars {
 		foreach ($calendar->select('VEVENT') as $event) {
 			$rid = $event->{'RECURRENCE-ID'};
 			if ($rid === null) { continue; }
-			$out[] = $rid->hasTime() ? $rid->getDateTime(new DateTimeZone('UTC'))->format('Y-m-d\TH:i:s\Z') : $rid->getDateTime(new DateTimeZone('UTC'))->format('Y-m-d');
+			// A TZID value is read in its own zone: the instant is converted to UTC, never relabeled.
+			$out[] = $rid->hasTime() ? $rid->getDateTime()->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d\TH:i:s\Z') : $rid->getDateTime()->format('Y-m-d');
 		}
 		sort($out);
 		return $out;

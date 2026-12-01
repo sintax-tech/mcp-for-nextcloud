@@ -14,7 +14,7 @@ namespace OCA\Mcp\Tests\Unit\Contract\NextcloudApi;
  */
 final class ServerPublicApiFixtures {
 	/** The server public interfaces this generator adds. */
-	public const CLASSES = ['OCP\\ITagManager', 'OCP\\ITags', 'OCP\\Security\\ICrypto'];
+	public const CLASSES = ['OCP\\ITagManager', 'OCP\\ITags', 'OCP\\Security\\ICrypto', 'OCA\\DAV\\CalDAV\\TipBroker', 'OCA\\DAV\\CalDAV\\Schedule\\IMipService'];
 
 	/** Static generator only. */
 	private function __construct() {

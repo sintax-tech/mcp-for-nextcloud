@@ -1,0 +1,112 @@
+<?php
+/*
+ * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+declare(strict_types=1);
+
+namespace OCA\Mcp\Tests\Unit\Modules\Calendar;
+
+use OCA\Mcp\Modules\Calendar\Failures\{CalendarArgumentException, CalendarException};
+use PHPUnit\Framework\Attributes\DataProvider;
+
+/** An attendee can answer only for themselves on one occurrence; organizer-owned fields and SEQUENCE stay intact. */
+final class OccurrenceParticipationTest extends OccurrenceEditingCase {
+	/** @return iterable<string, array{string}> Supported native participation answers. */
+	public static function answers(): iterable {
+		foreach (['NEEDS-ACTION', 'ACCEPTED', 'TENTATIVE', 'DECLINED'] as $answer) { yield $answer => [$answer]; }
+	}
+
+	/** @param string $answer Requested own PARTSTAT. @return void Only the actor's answer changes and native scheduling stays an explicit opt-in. */
+	#[DataProvider('answers')]
+	public function testAttendeeChangesOnlyTheirOwnPartstat(string $answer): void {
+		$this->invitation();
+		$before = $this->stored();
+		$master = $this->master($before)->serialize();
+		$other = array_values($before->select('VEVENT'))[1]->serialize();
+		$item = self::json($this->call('calendar_update_event', $this->arguments(['participationStatus' => $answer, 'send_invitations' => true])));
+		$after = $this->stored();
+		self::assertSame($master, $this->master($after)->serialize());
+		self::assertSame($other, array_values($after->select('VEVENT'))[1]->serialize());
+		$selected = $this->override($after);
+		$guests = array_values($selected->select('ATTENDEE'));
+		self::assertCount(2, $guests);
+		self::assertSame('mailto:alice@example.invalid', (string)$guests[0]);
+		self::assertSame($answer, (string)$guests[0]['PARTSTAT']);
+		self::assertSame('keep-own-parameter', (string)$guests[0]['X-CLIENT']);
+		self::assertSame('NEEDS-ACTION', (string)$guests[1]['PARTSTAT']);
+		self::assertSame('mailto:bob@example.invalid', (string)$selected->ORGANIZER);
+		self::assertSame('7', (string)$selected->SEQUENCE, 'An attendee does not increment organizer-owned SEQUENCE');
+		self::assertSame('20260301T000000Z', $selected->DTSTAMP->getValue());
+		self::assertSame(self::RID, $item['recurrenceId']);
+		self::assertTrue($item['scheduling']['requested']);
+		self::assertCount(1, $this->dav->calls);
+	}
+
+	/** @return void Preview names the own status change and its native REPLY consequence, without implying organizer edits. */
+	public function testPreviewExplainsTheParticipationReplyWithoutWriting(): void {
+		$this->invitation();
+		$before = $this->store->objects[1]['occurrences.ics'];
+		$plan = $this->approval->preview('calendar_update_event', $this->writeHandlers['calendar_update_event'],
+			$this->arguments(['participationStatus' => 'ACCEPTED', 'send_invitations' => true]), 'alice');
+		self::assertSame('NEEDS-ACTION', $plan['participationStatusChange']['before']);
+		self::assertSame('ACCEPTED', $plan['participationStatusChange']['after']);
+		self::assertStringContainsString('reply', $plan['scheduling']['message']);
+		self::assertSame($before, $this->store->objects[1]['occurrences.ics']);
+		self::assertSame([], $this->dav->calls);
+	}
+
+	/** @return iterable<string, array{array<string, mixed>}> Mutations forbidden in the same RSVP request, even for an organizer. */
+	public static function mixedChanges(): iterable {
+		yield 'text' => [['summary' => 'Not allowed']];
+		yield 'timing' => [['end' => '2026-03-30T09:00:00Z']];
+		yield 'alarms' => [['alarms' => []]];
+		yield 'guests' => [['attendees' => ['alice']]];
+		yield 'series' => [['recurrence' => ['frequency' => 'DAILY', 'count' => 2]]];
+	}
+
+	/** @param array<string, mixed> $changes Another requested mutation. @return void No other change can hide inside an own-answer call. */
+	#[DataProvider('mixedChanges')]
+	public function testParticipationCannotBeMixedWithOtherMutations(array $changes): void {
+		$this->invitation();
+		$before = $this->store->objects[1]['occurrences.ics'];
+		try {
+			$this->writeHandlers['calendar_update_event']->execute($this->arguments($changes + ['participationStatus' => 'ACCEPTED']), 'alice');
+			self::fail('An RSVP call was allowed to mutate unrelated fields');
+		} catch (CalendarArgumentException $error) {
+			self::assertStringContainsString('participationStatus', $error->getMessage());
+		}
+		self::assertSame($before, $this->store->objects[1]['occurrences.ics']);
+		self::assertSame([], $this->dav->calls);
+	}
+
+	/** @return void An account not invited to the selected component cannot manufacture an ATTENDEE to answer with. */
+	public function testNonAttendeeCannotAddTheirOwnAnswer(): void {
+		$this->seed("ORGANIZER:mailto:bob@example.invalid\nATTENDEE;PARTSTAT=NEEDS-ACTION:mailto:carla@example.invalid\n");
+		$this->expectException(CalendarException::class);
+		try {
+			$this->writeHandlers['calendar_update_event']->execute($this->arguments(['participationStatus' => 'ACCEPTED']), 'alice');
+		} finally {
+			self::assertSame([], $this->dav->calls);
+		}
+	}
+
+	/** @return void The status input never falls through into an unselected master update. */
+	public function testParticipationRequiresAnOriginalOccurrenceSelector(): void {
+		$this->invitation();
+		$this->expectException(CalendarArgumentException::class);
+		$this->expectExceptionMessage('recurrenceId');
+		try {
+			$this->writeHandlers['calendar_update_event']->execute(['calendar' => self::PERSONAL, 'uid' => 'occurrences', 'participationStatus' => 'ACCEPTED'], 'alice');
+		} finally {
+			self::assertSame([], $this->dav->calls);
+		}
+	}
+
+	/** @return void A native invitation to the actor and a second attendee, with actor-owned custom attendee parameters. */
+	private function invitation(): void {
+		$this->seed("ORGANIZER:mailto:bob@example.invalid\n"
+			. "ATTENDEE;PARTSTAT=NEEDS-ACTION;X-CLIENT=keep-own-parameter:mailto:alice@example.invalid\n"
+			. "ATTENDEE;PARTSTAT=NEEDS-ACTION:mailto:carla@example.invalid\n");
+	}
+}

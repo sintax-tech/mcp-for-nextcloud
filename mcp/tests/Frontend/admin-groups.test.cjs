@@ -798,3 +798,10 @@ test('GS-2: an unreadable group scope stays unavailable and never displays neutr
 	assert.equal(a.ids['mcp-group-detail'].all('button').filter((node) => node.textContent === 'All resources').length, 0)
 	assert.ok(a.button('Retry reading group scopes'))
 })
+
+test('GS-2: a known unsupported scope source has a stable message without an endless retry', async () => {
+	const a = await app(({ url }) => url.includes('/api/group-scope?') ? [422, { error: 'UnsupportedGroupSource' }] : undefined)
+	await a.open()
+	assert.match(a.ids['mcp-group-detail'].textContent, /Resource restrictions are not available for groups from this source/)
+	assert.equal(a.button('Retry reading group scopes'), undefined)
+})

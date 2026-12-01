@@ -168,11 +168,60 @@ final class ScopedDeckGatewayTest extends TestCase {
 		$this->assertSame([$boards[0]], $gateway->ownedBoards('alice'));
 	}
 
-	public function testFollowupAcrossBoardsKeepsOnlyCardsOfBoardsInsideTheScope(): void {
+	/**
+	 * Review A (Codex): the followup scan is narrowed to the boards inside the scope BEFORE the limit and the native
+	 * ceiling of 100 boards apply, so cards and boards outside neither fill the answer nor mark it truncated.
+	 *
+	 * @param list<Board> $boards native board order
+	 * @param array<int, int> $cards matching cards per board id
+	 * @return list<int|null> the board id of every inner followup call
+	 */
+	private function nativeFollowup(array $boards, array $cards): array {
+		$calls = [];
+		$this->inner->method('listBoards')->willReturn($boards);
+		$this->inner->method('followupCards')->willReturnCallback(function (string $u, string $status, ?int $boardId, ?string $a, ?string $d, int $limit) use (&$calls, $cards): array {
+			$calls[] = $boardId;
+			$items = [];
+			for ($i = 1; $i <= ($cards[$boardId] ?? 0); $i++) {
+				$items[] = ['card' => new Card(['id' => $boardId * 1000 + $i]), 'boardId' => $boardId];
+			}
+			return ['items' => array_slice($items, 0, $limit), 'truncated' => count($items) > $limit];
+		});
+		return $calls;
+	}
+
+	public function testFollowupCardsOfBoardsOutsideNeverFillTheLimitOrTruncate(): void {
 		$gateway = $this->gateway(['7']);
-		$items = [['card' => new Card(['id' => 70]), 'boardId' => 7], ['card' => new Card(['id' => 80]), 'boardId' => 8]];
-		$this->inner->method('followupCards')->with('alice', 'open', null, null, null, 10)->willReturn(['items' => $items, 'truncated' => false]);
-		$this->assertSame(['items' => [$items[0]], 'truncated' => false], $gateway->followupCards('alice', 'open', null, null, null, 10));
+		$this->nativeFollowup([new Board(['id' => 8]), new Board(['id' => 7])], [8 => 50, 7 => 2]);
+		$result = $gateway->followupCards('alice', 'open', null, null, null, 10);
+		$this->assertSame([7001, 7002], array_map(static fn (array $i): int => $i['card']->getId(), $result['items']));
+		$this->assertFalse($result['truncated'], 'cards outside are never evidence of more');
+	}
+
+	public function testFollowupLooksPastMoreThanAHundredBoardsOutside(): void {
+		$gateway = $this->gateway(['7']);
+		$boards = array_map(static fn (int $id): Board => new Board(['id' => $id]), range(1000, 1150));
+		$boards[] = new Board(['id' => 7]);
+		$this->nativeFollowup($boards, [7 => 1]);
+		$result = $gateway->followupCards('alice', 'open', null, null, null, 10);
+		$this->assertSame([7001], array_map(static fn (array $i): int => $i['card']->getId(), $result['items']));
+		$this->assertFalse($result['truncated']);
+	}
+
+	public function testFollowupInsideTheScopeStillCutsAtTheLimitAndSaysSo(): void {
+		$gateway = $this->gateway(['7', '9']);
+		$this->nativeFollowup([new Board(['id' => 7]), new Board(['id' => 8]), new Board(['id' => 9])], [7 => 3, 8 => 5, 9 => 3]);
+		$result = $gateway->followupCards('alice', 'open', null, null, null, 4);
+		$this->assertSame([7001, 7002, 7003, 9001], array_map(static fn (array $i): int => $i['card']->getId(), $result['items']));
+		$this->assertTrue($result['truncated']);
+	}
+
+	public function testUnrestrictedFollowupIsTheSingleNativeScan(): void {
+		$gateway = $this->gateway(null);
+		$items = [['card' => new Card(['id' => 80]), 'boardId' => 8]];
+		$this->inner->expects($this->never())->method('listBoards');
+		$this->inner->expects($this->once())->method('followupCards')->with('alice', 'open', null, null, null, 10)->willReturn(['items' => $items, 'truncated' => true]);
+		$this->assertSame(['items' => $items, 'truncated' => true], $gateway->followupCards('alice', 'open', null, null, null, 10));
 	}
 
 	public function testDependencyTargetsOnBoardsOutsideAreDroppedWithoutACount(): void {

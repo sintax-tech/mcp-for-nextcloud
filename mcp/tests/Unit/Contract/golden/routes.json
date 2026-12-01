@@ -157,6 +157,48 @@
             "resolves": "ScopeController::update"
         },
         {
+            "name": "group_scope_orphans#index",
+            "url": "/api/group-scope-orphans",
+            "verb": "GET",
+            "resolves": "GroupScopeOrphansController::index"
+        },
+        {
+            "name": "group_scope_orphans#destroy",
+            "url": "/api/group-scope-orphans",
+            "verb": "DELETE",
+            "resolves": "GroupScopeOrphansController::destroy"
+        },
+        {
+            "name": "group_scope#index",
+            "url": "/api/group-scope",
+            "verb": "GET",
+            "resolves": "GroupScopeController::index"
+        },
+        {
+            "name": "group_scope#show",
+            "url": "/api/group-scope/{module}",
+            "verb": "GET",
+            "resolves": "GroupScopeController::show"
+        },
+        {
+            "name": "group_scope#candidates",
+            "url": "/api/group-scope/{module}/candidates",
+            "verb": "GET",
+            "resolves": "GroupScopeController::candidates"
+        },
+        {
+            "name": "group_scope#preview",
+            "url": "/api/group-scope/{module}/preview",
+            "verb": "POST",
+            "resolves": "GroupScopeController::preview"
+        },
+        {
+            "name": "group_scope#update",
+            "url": "/api/group-scope/{module}",
+            "verb": "PUT",
+            "resolves": "GroupScopeController::update"
+        },
+        {
             "name": "inspector#access",
             "url": "/api/inspector/access",
             "verb": "GET",

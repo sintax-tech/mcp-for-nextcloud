@@ -29,9 +29,6 @@ use Throwable;
  * continues after the last row of this page for this same reader.
  */
 final class UnreadConversations {
-	/** @var RoomCandidates admitted raw room source */
-	private RoomCandidates $candidates;
-
 	/** Largest page the tool returns, the bound shared with the published schema. */
 	public const MAX_PAGE = 50;
 
@@ -46,8 +43,8 @@ final class UnreadConversations {
 	 * @param UnreadRoomView $rooms lobby and name, both read from values Talk already stored
 	 * @param UnreadCounter $counter unread count and read marker as Talk reports them
 	 * @param UnreadCursor $cursor continuation bound to this tool and this reader
-	 * @param RoomCandidates|null $candidates effective scoped room source; native default for legacy callers
 	 * @param FileRoomReference $fileRooms the file a file room is bound to, when the reader may see it through Files
+	 * @param RoomCandidates $candidates mandatory admitted source, supplied explicitly by composition
 	 */
 	public function __construct(
 		private TalkServices $talkServices,
@@ -55,9 +52,8 @@ final class UnreadConversations {
 		private UnreadCounter $counter,
 		private UnreadCursor $cursor,
 		private FileRoomReference $fileRooms,
-		?RoomCandidates $candidates = null,
+		private RoomCandidates $candidates,
 	) {
-		$this->candidates = $candidates ?? new \OCA\Mcp\Modules\Talk\Integration\NativeRoomCandidates($talkServices);
 	}
 
 	/**

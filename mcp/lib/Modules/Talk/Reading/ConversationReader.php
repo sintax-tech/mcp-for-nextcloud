@@ -21,9 +21,6 @@ use Throwable;
  * counters, notifications, room activity or the name Talk stored.
  */
 class ConversationReader {
-	/** @var RoomCandidates admitted raw room source */
-	private RoomCandidates $candidates;
-
 	public const MAX_MESSAGES = 200;
 	/**
 	 * Comment verbs under which Talk stores its own JSON envelopes: rich objects (shares) and system messages.
@@ -46,8 +43,8 @@ class ConversationReader {
 	 * @param OutputReferenceFilter $references existing resource reference policy
 	 * @param UnreadCounter $counter unread count Talk shows in its own list, shared with the unread listing
 	 * @param UnreadRoomView $rooms lobby and display name, both read from values Talk already stored
-	 * @param RoomCandidates|null $candidates effective scoped room source; native default for legacy callers
 	 * @param FileRoomReference $fileRooms the file a file room is bound to, when the reader may see it through Files
+	 * @param RoomCandidates $candidates mandatory admitted source, supplied explicitly by composition
 	 */
 	public function __construct(
 		private TalkServices $talkServices,
@@ -57,9 +54,8 @@ class ConversationReader {
 		private UnreadCounter $counter,
 		private UnreadRoomView $rooms,
 		private FileRoomReference $fileRooms,
-		?RoomCandidates $candidates = null,
+		private RoomCandidates $candidates,
 	) {
-		$this->candidates = $candidates ?? new \OCA\Mcp\Modules\Talk\Integration\NativeRoomCandidates($talkServices);
 	}
 
 	/**

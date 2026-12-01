@@ -20,15 +20,15 @@ class ScopeActivation {
 	 * consumer through the Files gate (tools, nc://files, checkout) and the structured references through the Files
 	 * scope step; B6 narrows every calendar and task tool through ScopedCalendarAccess; SC-DK narrows every door to
 	 * Deck (gateway, card status, labels, assigned cards of the meeting preparation, Talk references, MailCard and
-	 * Deck notifications) through the board scope. Mail stays closed while SC-MA completes its composition and proof.
+	 * Deck notifications) through the board scope. SC-MA narrows Mail reads, effects, attachments and workflow ports
+	 * through the account-scoped gateways.
 	 */
 	public const MODULES = [
 		'files' => true,
 		'calendar' => true,
 		'tasks' => true,
 		'deck' => true,
-		// Closed while SC-MA composes and proves every consumer; opened in its final commit only.
-		'mail' => false,
+		'mail' => true,
 	];
 
 	/**

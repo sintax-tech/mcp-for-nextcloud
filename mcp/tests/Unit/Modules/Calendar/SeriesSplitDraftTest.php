@@ -465,6 +465,26 @@ final class SeriesSplitDraftTest extends CalendarTestCase {
 		self::assertSame(1, $this->plan(['alarms' => [['minutesBefore' => 30]]])['alarmChange']['overrideCount']);
 	}
 
+	/** @return void The plan text shows the split, both series, the changed fields of the new one and both forecasts, never a plain update. */
+	public function testPlanTextDescribesBothSeries(): void {
+		$this->store->addObject(1, 'split.ics', str_replace('SUMMARY:Weekly', "ORGANIZER:mailto:alice@example.invalid\r\nATTENDEE;PARTSTAT=ACCEPTED:mailto:bob@example.invalid\r\nSUMMARY:Weekly", SeriesSplitCalendars::weekly()));
+		$plan = $this->plan(['summary' => 'Renamed', 'location' => 'Room 2', 'send_invitations' => true]);
+		$new = $plan['split']['newSeries'];
+		self::assertSame(['Room 2', '', ['mailto:bob@example.invalid']], [$new['location'], $new['description'], $new['attendees']]);
+		$text = (string)(new \OCA\Mcp\Modules\Calendar\Presentation\CalendarPlanRenderer('en'))->renderPlan('calendar_update_event', $plan);
+		self::assertStringNotContainsString('Update event', $text);
+		self::assertStringContainsString('Split the series', $text);
+		self::assertStringContainsString('FREQ=WEEKLY;COUNT=6', $text, 'The current series shows its repetition before');
+		self::assertStringContainsString('UNTIL=20260330T065959Z', $text, 'and after the cut');
+		self::assertStringContainsString('COUNT=4', $text, 'The new series shows its own repetition');
+		self::assertStringContainsString('Weekly → Renamed', $text);
+		self::assertStringContainsString('Room 2', $text);
+		self::assertStringContainsString('REQUEST bob@example.invalid', $text);
+		self::assertSame(2, substr_count($text, 'REQUEST bob@example.invalid'), 'Both forecasts are listed');
+		self::assertStringContainsString(SeriesSplitMessages::twoWrites(), $text);
+		self::assertStringContainsString(SeriesSplitMessages::forecastNote(), $text);
+	}
+
 	/** @return void A stale ETag is refused before any projection. */
 	public function testStaleEtagIsRefused(): void {
 		$this->expectException(CalendarException::class);

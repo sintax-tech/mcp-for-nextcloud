@@ -7,7 +7,9 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Unit\Modules\Calendar;
 
-use OCA\Mcp\Modules\Calendar\Failures\CalendarException;
+use OCA\Mcp\Modules\Calendar\Failures\{CalendarArgumentException, CalendarException};
+use OCA\Mcp\Modules\Calendar\Locating\StoredEvent;
+use OCA\Mcp\Modules\Calendar\Presentation\CalendarMessages;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 /** No permission lease spans the two writes; a new UID never bypasses an original protected identity. */
@@ -70,6 +72,37 @@ final class SeriesSplitReadmissionTest extends SeriesSplitWriteCase {
 		self::assertStringContainsString('Concurrent', $this->store->objects[1]['split.ics']['data']);
 	}
 
+	/** @return iterable<string, array{string}> Syntax is independent of any stored series or exclusion state. */
+	public static function malformed(): iterable {
+		foreach (['invalid', '', '2026-02-30', '2026-03-30T09:00:00'] as $value) { yield $value => [$value]; }
+	}
+
+	/** @param string $selector Invalid public selector. @return void Syntax fails before the native object or exclusion proof can be consulted. */
+	#[DataProvider('malformed')]
+	public function testMalformedSelectorDoesNotReadTheOriginal(string $selector): void {
+		$this->expectException(CalendarArgumentException::class);
+		try {
+			$this->readmission->check($this->source, $this->original, $this->truncated, $this->context,
+				['calendar' => self::PERSONAL, 'uid' => 'split', 'splitFrom' => $selector], 'alice');
+		} finally { self::assertSame(0, $this->sourceReads); self::assertSame([], $this->proofs); $this->assertNoWrites(); }
+	}
+
+	/** @return iterable<string, array{bool}> A stale or missing object must be indistinguishable behind the exclusion gate. */
+	public static function hiddenOriginals(): iterable { yield 'stale' => [false]; yield 'missing' => [true]; }
+
+	/** @param bool $missing Original UID is absent. @return void The closed/protected gate wins before object existence or ETag can produce a specific refusal. */
+	#[DataProvider('hiddenOriginals')]
+	public function testExclusionPrecedesOriginalLookupAndEtag(bool $missing): void {
+		$this->protected = true; $document = clone $this->original->vcalendar;
+		if ($missing) { SeriesSplitCalendars::master($document)->UID = 'absent'; }
+		$before = new StoredEvent($this->original->id, $this->original->uri, 'stale', $document);
+		$this->expectException(CalendarException::class); $this->expectExceptionMessage(CalendarMessages::notFound());
+		try {
+			$this->readmission->check($this->source, $before, $this->truncated, $this->context,
+				['calendar' => self::PERSONAL, 'uid' => $missing ? 'absent' : 'split', 'splitFrom' => SeriesSplitCalendars::CUT], 'alice');
+		} finally { self::assertSame(0, $this->sourceReads); $this->assertNoWrites(); }
+	}
+
 	/** @return void The recheck uses the original source identity and prepared bytes, without making another partition or forecast. */
 	public function testOriginalUidAndEtagStillIdentifyTheReadmission(): void {
 		$this->runSplit(true);
@@ -86,7 +119,7 @@ final class SeriesSplitReadmissionTest extends SeriesSplitWriteCase {
 	public function testSharedConfirmationIsRequiredByTheRestrictedReadmission(): void {
 		$this->prepareFixture(true); $this->expectException(CalendarException::class);
 		$this->readmission->check($this->source, $this->original, $this->truncated, $this->context,
-			['calendar' => self::TEAM, 'uid' => 'split', 'confirm_shared' => false], 'alice');
+			['calendar' => self::TEAM, 'uid' => 'split', 'splitFrom' => SeriesSplitCalendars::CUT, 'confirm_shared' => false], 'alice');
 	}
 
 	/** @return void Partials preserve observed write/read states but no longer disclose UID, URI, ETag, RID, guests or migrated counts. */

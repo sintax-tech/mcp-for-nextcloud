@@ -49,6 +49,8 @@ abstract class SeriesSplitWriteCase extends CalendarTestCase {
 	protected array $capacityCalls = [];
 	/** @var array<string, string> Read faults keyed by the exact object URI. */
 	protected array $readFaults = [];
+	/** Original-object reads, separate from the exact-URI evidence reads. */
+	protected int $sourceReads = 0;
 	/** Explicit deterministic interleavings, invoked once at their named boundary. */
 	protected ?Closure $afterNewRead = null;
 	protected ?Closure $beforeUpdate = null;
@@ -63,9 +65,12 @@ abstract class SeriesSplitWriteCase extends CalendarTestCase {
 		$this->store->addObject(1, 'split.ics', SeriesSplitCalendars::weekly());
 		$this->prepareFixture();
 		$reads = $this->createMock(CalendarStore::class);
-		foreach (['calendarsForPrincipal', 'eventUrisInRange', 'objects', 'objectByUid', 'sharesOf'] as $method) {
+		foreach (['calendarsForPrincipal', 'eventUrisInRange', 'objects', 'sharesOf'] as $method) {
 			$reads->method($method)->willReturnCallback(fn (...$args) => $this->store->{$method}(...$args));
 		}
+		$reads->method('objectByUid')->willReturnCallback(function (...$args): ?array {
+			$this->sourceReads++; return $this->store->objectByUid(...$args);
+		});
 		$reads->method('object')->willReturnCallback(function (int $id, string $uri): ?array {
 			$this->steps[] = $uri === $this->context->uri ? 'read-new' : 'read-old';
 			$row = $this->store->object($id, $uri);

@@ -11,15 +11,16 @@ use RuntimeException;
 use Throwable;
 
 /**
- * Talk's createConversation() failed after it had started: in Talk 24.0.6 and 25.0.6 Manager::createRoom() inserts the
- * room before it dispatches RoomCreatedEvent, so a failing listener leaves a room that was never handed back. The room
- * may exist; the cause is kept only for the server log.
+ * A Talk call that changes the room of a file failed after it had started, so its effect may exist. In Talk 24.0.6
+ * and 25.0.6 Manager::createRoom() inserts the room before it dispatches RoomCreatedEvent, and joinRoom() lets the
+ * Files listener add the participant before it opens the session and dispatches UserJoinedRoomEvent: a failure after
+ * either step leaves a room or a participant that was never handed back. The cause is kept only for the server log.
  */
 final class FileRoomUncertainException extends RuntimeException {
 	/**
 	 * @param Throwable $previous the failure of the native call
 	 */
 	public function __construct(Throwable $previous) {
-		parent::__construct('createConversation failed after it started', 0, $previous);
+		parent::__construct('a Talk call on the room of a file failed after it started', 0, $previous);
 	}
 }

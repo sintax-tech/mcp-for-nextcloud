@@ -31,4 +31,26 @@ final class CardProtectionCompositionTest extends TestCase {
 		$this->expectException(PolicyUnavailable::class);
 		$gateway->findCard('alice', 70);
 	}
+	/** @return void Omitting a snapshot with a real binding still applies its denial before any Deck content read. */
+	public function testOmittedSnapshotReadsTheMandatoryRealPolicyInsteadOfBypassingIt(): void {
+		$config = $this->createMock(\OCP\IAppConfig::class); $config->method('hasKey')->willReturn(true);
+		$config->expects(self::once())->method('getValueString')->willReturn((new \OCA\Mcp\Access\Excluding\Cards\CardRuleCodec())->encode(
+			new \OCA\Mcp\Access\Excluding\Cards\CardRuleDocument([], [new \OCA\Mcp\Access\Excluding\Cards\CardAdministrativeRule(str_repeat('a', 32), '70', 1)]),
+		));
+		$reader = new \OCA\Mcp\Access\Excluding\Cards\CardRuleEnforcement(new \OCA\Mcp\Access\Excluding\Cards\CardRuleConfig($config));
+		$container = $this->createMock(ContainerInterface::class);
+		$container->expects(self::once())->method('get')->with(CardProtections::class)->willReturn($reader);
+		$gateway = new DeckServiceGateway($container, $this->createMock(ITimeFactory::class));
+		$this->expectException(\OCA\Mcp\Modules\Deck\Failures\DeckRefusalException::class);
+		$gateway->findCard('alice', 70);
+	}
+
+	/** @return void The native personal picker never receives an MCP card/board filter. */
+	public function testPersonalPickerKeepsItsNativeReadContract(): void {
+		$source = (string)file_get_contents(__DIR__ . '/../../lib/Modules/Deck/Integration/PersonalCardCandidatesAdapter.php');
+		foreach (['CardProtections', 'CardProtectionSnapshot', 'BoardScope', 'ScopedDeckGateway'] as $forbidden) {
+			self::assertStringNotContainsString($forbidden, $source);
+		}
+	}
+
 }

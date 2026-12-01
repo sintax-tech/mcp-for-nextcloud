@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Access\Excluding\Events;
 
 use InvalidArgumentException;
+use OCA\Mcp\Access\Excluding\Facade\FacadeReceipts;
 use OCA\Mcp\Access\Policy\{PolicyConflict, PolicyUnavailable};
 use OCA\Mcp\Access\Policy\Receipts\ReceiptRestorer;
 use OCA\Mcp\Db\PolicyEventsMapper;
@@ -33,7 +34,7 @@ final class EventRuleUndo {
 			$payload = $this->load($id, $actor, $administrative);
 			if ($payload['revision'] !== $expected) { throw new InvalidArgumentException(); }
 			return $this->commands->restoreChange($expected, $actor, $id, $payload['action'], $payload['changes'][0]);
-		} catch (InvalidArgumentException|PolicyConflict) { throw new InvalidArgumentException('Event receipt unavailable'); }
+		} catch (InvalidArgumentException|PolicyConflict) { throw new InvalidArgumentException(FacadeReceipts::UNAVAILABLE); }
 	}
 
 	/** @param string $id Candidate receipt ID. @param string $actor Authenticated receipt owner.

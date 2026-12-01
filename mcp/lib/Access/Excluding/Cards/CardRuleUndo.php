@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Access\Excluding\Cards;
 
 use InvalidArgumentException;
+use OCA\Mcp\Access\Excluding\Facade\FacadeReceipts;
 use OCA\Mcp\Access\Policy\{PolicyConflict, PolicyUnavailable};
 use OCA\Mcp\Access\Policy\Receipts\ReceiptRestorer;
 use OCA\Mcp\Db\PolicyEventsMapper;
@@ -41,7 +42,7 @@ final class CardRuleUndo implements CardProtectionUndo {
 		try {
 			$payload = $this->load($id, $actor, $administrative);
 			return $this->commands->restoreChange($payload['revision'], $actor, $id, $payload['action'], $payload['changes'][0]);
-		} catch (InvalidArgumentException|PolicyConflict) { throw new InvalidArgumentException('Card receipt unavailable'); }
+		} catch (InvalidArgumentException|PolicyConflict) { throw new InvalidArgumentException(FacadeReceipts::UNAVAILABLE); }
 	}
 
 	/** @param string $id Candidate receipt ID. @param string $actor Authenticated receipt owner.

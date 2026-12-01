@@ -10,6 +10,7 @@ namespace OCA\Mcp\Tests\Unit\Mcp\Resources;
 use InvalidArgumentException;
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Mcp\Protocol\McpProtocol;
+use OCA\Mcp\Mcp\Protocol\ServerIdentity;
 use OCA\Mcp\Mcp\Prompts\PromptCatalog;
 use OCA\Mcp\Access\Guests\GuestRestrictions;
 use OCA\Mcp\Mcp\Resources\ResourceRegistry;
@@ -34,6 +35,7 @@ use OCP\Files\File;
 use OCP\Files\IRootFolder;
 use OCP\Files\Node;
 use OCP\ITempManager;
+use OCP\IURLGenerator;
 use OCP\IUser;
 use OCP\IUserManager;
 use PHPUnit\Framework\TestCase;
@@ -343,7 +345,7 @@ final class ResourceRegistryTest extends TestCase {
 			new PromptCatalog(),
 			$this->policy,
 			$this->createMock(LoggerInterface::class),
-			$this->installedApp(),
+			new ServerIdentity($this->installedApp(), $this->createMock(IURLGenerator::class)),
 			$this->registry,
 		);
 
@@ -491,7 +493,7 @@ final class ResourceRegistryTest extends TestCase {
 			new PromptCatalog(),
 			$this->policy,
 			$this->createMock(LoggerInterface::class),
-			$this->installedApp(),
+			new ServerIdentity($this->installedApp(), $this->createMock(IURLGenerator::class)),
 			$registry,
 		);
 
@@ -636,7 +638,7 @@ final class ResourceRegistryTest extends TestCase {
 	#[\PHPUnit\Framework\Attributes\DataProvider('erasProvider')]
 	public function testAHiddenNoteAnswersAsAMissingResourceInBothEras(int $code, string $version): void {
 		$protocol = new McpProtocol($this->toolRegistry, new PromptCatalog(), $this->policy, $this->createMock(LoggerInterface::class),
-			$this->installedApp(), $this->registryWith($this->guardHiding([$this->noteId])));
+			new ServerIdentity($this->installedApp(), $this->createMock(IURLGenerator::class)), $this->registryWith($this->guardHiding([$this->noteId])));
 		$params = ['uri' => 'nc://notes/' . $this->noteId]
 			+ ($version === McpProtocol::MODERN_VERSION ? ['_meta' => [McpProtocol::META_VERSION => McpProtocol::MODERN_VERSION]] : []);
 

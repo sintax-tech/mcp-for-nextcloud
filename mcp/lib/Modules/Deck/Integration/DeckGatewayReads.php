@@ -108,7 +108,7 @@ interface DeckGatewayReads {
 	 * @param string $userId UID of the authenticated caller.
 	 * @param int $stackId Stack to list.
 	 * @param int $limit Maximum number of cards.
-	 * @param int $offset Number of cards to skip.
+	 * @param int $offset Number of admitted cards to skip.
 	 * @return array{items: list<Card>, boardId: int} Cards and the board they belong to.
 	 * @throws \Throwable Any Deck failure; the caller maps it with {@see DeckErrors}.
 	 */

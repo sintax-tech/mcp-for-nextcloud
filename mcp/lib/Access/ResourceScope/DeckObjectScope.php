@@ -13,7 +13,7 @@ use OCA\Mcp\Access\Policy\PolicyUnavailable;
 
 /**
  * Whether a native Deck object, as Deck names it in its notifications (a board or a card), is inside the caller's
- * Deck board scope (SC-DK). Declared here so another module can ask without naming Deck; the Deck module binds it
+ * Deck board scope and current card protections. Declared here so another module can ask without naming Deck; the Deck module binds it
  * through its Registration and no generic answer exists without that binding.
  */
 interface DeckObjectScope {
@@ -23,7 +23,7 @@ interface DeckObjectScope {
 	 * @param string $objectId native object id as Deck stores it
 	 * @param CollectionExclusionSnapshot|null $snapshot Validated exclusion snapshot of this operation; null rereads for a standalone call.
 	 * @param CardProtectionSnapshot|null $cards Immutable batch facts; null reads the mandatory item port.
-	 * @return bool whether the object is inside the scope; always true when the caller is unrestricted
+	 * @return bool Whether current collection scope and item rules permit this opaque native origin
 	 * @throws PolicyUnavailable when the scope, or the object's board, cannot be read
 	 */
 	public function allows(string $userId, string $objectType, string $objectId, ?CollectionExclusionSnapshot $snapshot = null, ?CardProtectionSnapshot $cards = null): bool;

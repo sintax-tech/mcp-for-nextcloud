@@ -24,8 +24,8 @@ use OCA\Mcp\Modules\Deck\Checking\ScopedLabelCatalog;
  * Read side of the Deck gateway narrowed to the caller's board scope (SC-DK); {@see ScopedDeckGateway} completes it with
  * the writes. The scope is read first, so an unreadable scope is unavailability before anything native runs; a read of
  * a board outside, or of a list, card or label of it, gets the same refusal as a missing or unreadable one before Deck
- * runs it; lists, followup cards, dependency targets and embedded references keep only boards inside. An unrestricted
- * caller runs exactly the 1.4 call, with no extra native lookup.
+ * runs it; lists, followup cards, dependency targets and embedded references keep only boards inside. With no collection or item restriction,
+ * the native call order is preserved after validating the mandatory policy.
  */
 abstract class ScopedDeckReads implements DeckGatewayReads, DependencyNodeSource {
 	/** Native ceiling of boards one followup scan examines (DeckFollowup::MAX_BOARDS), applied to the scope. */

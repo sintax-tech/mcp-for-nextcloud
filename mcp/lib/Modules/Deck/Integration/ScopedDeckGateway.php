@@ -21,8 +21,8 @@ use OCA\Mcp\Modules\Deck\Presentation\DeckDependencyMessages;
  * The Deck gateway narrowed to the caller's board scope (SC-DK), the door the tools, Talk references, MailCard and
  * the meeting preparation all use. The scope is read first, so an unreadable scope is unavailability before anything
  * native runs; a call on a board outside, or on a list, card or label of it, gets the same refusal as a missing or
- * unreadable one before Deck runs it; lists and embedded references keep only boards inside. An unrestricted caller
- * runs exactly the 1.4 call, with no extra native lookup. The reads live in {@see ScopedDeckReads}; this class adds
+ * unreadable one before Deck runs it; lists and embedded references keep only boards inside. With no collection or item restriction,
+ * the native call order is preserved after validating the mandatory policy. The reads live in {@see ScopedDeckReads}; this class adds
  * the writes, and a board created under a restricted scope is refused since it would never enter it.
  */
 final class ScopedDeckGateway extends ScopedDeckReads implements DeckGatewayInterface {

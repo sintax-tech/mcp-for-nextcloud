@@ -114,7 +114,7 @@ final class ToolsListContractTest extends TestCase {
 
 	/** @return void Discovery explains that mixed imported recurrence follows native extra dates rather than the rule. */
 	public function testCalendarListingPublishesTheMixedRecurrenceLimitation(): void {
-		$expected = 'An item with recurrenceSource RRULE+RDATE comes from an imported series with both a rule and extra dates; Nextcloud uses only the extra dates and ignores the rule, and the listed items reflect that native expansion.';
+		$expected = 'An item with recurrenceSource RRULE+RDATE comes from an imported series with both a rule and extra dates; Nextcloud uses the start and the extra dates only, ignoring the rule, and the listed items reflect that native expansion.';
 		try {
 			foreach (['en', 'pt_BR', 'es', 'de'] as $language) {
 				Translator::use(new JsonL10n($language));

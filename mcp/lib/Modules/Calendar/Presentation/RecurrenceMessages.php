@@ -15,7 +15,7 @@ use OCA\Mcp\L10n\Translator;
  */
 final class RecurrenceMessages {
 	/** Fixed English description of the limitation declared by recurrenceSource in listing imported series. */
-	public const IMPORTED_SOURCE_NOTE = 'An item with recurrenceSource RRULE+RDATE comes from an imported series with both a rule and extra dates; Nextcloud uses only the extra dates and ignores the rule, and the listed items reflect that native expansion.';
+	public const IMPORTED_SOURCE_NOTE = 'An item with recurrenceSource RRULE+RDATE comes from an imported series with both a rule and extra dates; Nextcloud uses the start and the extra dates only, ignoring the rule, and the listed items reflect that native expansion.';
 	/** Description of the `recurrence` property of calendar_create_event. */
 	public const PROPERTY = 'Optional repetition that turns the event into a recurring series; needs the calendar.recurrence permission. Give either frequency (with interval, byDay, byMonthDay, byMonth and at most one of count or until) or dates, never both, because Nextcloud ignores the rule when a series also has extra dates. Dates use the format of start (YYYY-MM-DD for all-day events). Omit it for a single event.';
 	/** Description of the `recurrence` property of calendar_update_event. */
@@ -45,7 +45,7 @@ final class RecurrenceMessages {
 
 	/** @return string localized guide note explaining the native limitation of mixed imported recurrence */
 	public static function importedSourceNote(): string {
-		return Translator::t('An item with recurrenceSource RRULE+RDATE comes from an imported series with both a rule and extra dates; Nextcloud uses only the extra dates and ignores the rule, and the listed items reflect that native expansion.');
+		return Translator::t('An item with recurrenceSource RRULE+RDATE comes from an imported series with both a rule and extra dates; Nextcloud uses the start and the extra dates only, ignoring the rule, and the listed items reflect that native expansion.');
 	}
 
 	/** @return string refusal of a rule and extra dates together */

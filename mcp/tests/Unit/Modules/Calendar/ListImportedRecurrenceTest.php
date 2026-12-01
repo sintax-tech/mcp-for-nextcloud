@@ -16,10 +16,10 @@ use PHPUnit\Framework\Attributes\DataProvider;
 final class ListImportedRecurrenceTest extends CalendarTestCase {
 	/** @return iterable<string, array{string, string}> Each supported language explains that the rule is ignored. */
 	public static function languages(): iterable {
-		yield 'English' => ['en', 'Nextcloud uses only the extra dates and ignores the rule'];
-		yield 'Portuguese' => ['pt_BR', 'O Nextcloud usa somente as datas adicionais e ignora a regra'];
-		yield 'Spanish' => ['es', 'Nextcloud usa solo las fechas adicionales e ignora la regla'];
-		yield 'German' => ['de', 'Nextcloud verwendet nur die zusätzlichen Termine und ignoriert die Regel'];
+		yield 'English' => ['en', 'Nextcloud uses the start and the extra dates only, ignoring the rule'];
+		yield 'Portuguese' => ['pt_BR', 'O Nextcloud usa somente o início e as datas adicionais e ignora a regra'];
+		yield 'Spanish' => ['es', 'Nextcloud usa solo el inicio y las fechas adicionales e ignora la regla'];
+		yield 'German' => ['de', 'Nextcloud verwendet nur den Beginn und die zusätzlichen Termine und ignoriert die Regel'];
 	}
 
 	/**

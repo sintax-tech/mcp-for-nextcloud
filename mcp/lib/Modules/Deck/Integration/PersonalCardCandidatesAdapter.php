@@ -15,14 +15,14 @@ use OCA\Deck\Db\{Acl, CardMapper, StackMapper};
 use OCA\Deck\NoPermissionException;
 use OCA\Deck\Search\FilterStringParser;
 use OCA\Deck\Service\{CardService, PermissionService};
-use OCA\Mcp\Access\Excluding\Cards\PersonalCardCursor;
+use OCA\Mcp\Access\Excluding\Cards\{CardNativeAdmission, PersonalCardCursor};
 use OCA\Mcp\Access\Excluding\Personal\{PersonalCardCandidates, PersonalCardQuery};
 use OCA\Mcp\Access\ResourceScope\DeckScopeResources;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\IUserSession;
 
 /** Owner-only native Deck picker. No SQL, MCP-filtered gateway, native writes or administrative content projection. */
-final class PersonalCardCandidatesAdapter implements PersonalCardCandidates {
+final class PersonalCardCandidatesAdapter implements PersonalCardCandidates, CardNativeAdmission {
 	/** @param DeckServiceContext $services Caller-bound native Deck services.
 	 * @param IUserSession $session Enabled personal session, checked byte for byte on every operation.
 	 * @param DeckScopeResources $boards Existing native collection metadata source from SC-DK.
@@ -44,6 +44,14 @@ final class PersonalCardCandidatesAdapter implements PersonalCardCandidates {
 	/** {@inheritDoc} */
 	public function describe(string $actorId, array $cardIds): array {
 		return $this->read(fn (): array => $this->describeCards($actorId, $cardIds));
+	}
+
+	/** @inheritDoc */
+	public function assertReadable(string $actorId, array $cardIds): void {
+		$visible = $this->describe($actorId, $cardIds);
+		foreach ($cardIds as $id) {
+			if (!array_key_exists($id, $visible)) { throw new InvalidArgumentException('Personal card selection unavailable'); }
+		}
 	}
 
 	/** @param Closure():array $read Native personal read. @return array Native owner projection only.

@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Access\Policy;
 
 use OCA\Mcp\Access\Excluding\CollectionExclusionReceipt;
+use OCA\Mcp\Access\Excluding\Cards\{CardProtectionCommands, CardRulePayload};
 use OCA\Mcp\Access\Excluding\Events\EventRulePayload;
 use OCA\Mcp\Access\ResourceScope\Groups\GroupScopePayload;
 
@@ -26,6 +27,10 @@ final class PolicyPayloadFamilies {
 		EventRulePayload::REF_ISSUE => EventRulePayload::class,
 		EventRulePayload::REF_REVOKE => EventRulePayload::class,
 		EventRulePayload::REF_CONSUME => EventRulePayload::class,
+		CardProtectionCommands::PERSONAL_UPDATE => CardRulePayload::class,
+		CardProtectionCommands::PERSONAL_UNDO => CardRulePayload::class,
+		CardProtectionCommands::ADMIN_UPDATE => CardRulePayload::class,
+		CardProtectionCommands::ADMIN_UNDO => CardRulePayload::class,
 	];
 
 	/** Not instantiable: only code can extend the closed dispatch map. */

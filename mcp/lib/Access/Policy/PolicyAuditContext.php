@@ -15,6 +15,8 @@ final class PolicyAuditContext {
 		'event_exclusions.personal.undo',
 		'event_exclusions.references.issue',
 		'event_exclusions.references.revoke',
+		'card_exclusions.personal.update',
+		'card_exclusions.personal.undo',
 	];
 
 	/** Not instantiable: one projection for every participant in the shared policy engine. */

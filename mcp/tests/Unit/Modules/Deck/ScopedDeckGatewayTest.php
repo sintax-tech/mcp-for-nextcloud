@@ -66,6 +66,8 @@ final class ScopedDeckGatewayTest extends TestCase {
 		return match (ltrim($type, '?')) {
 			'array' => [], 'int' => 1, 'bool' => true, 'void' => null,
 			Card::class => new Card(['id' => 70]), Board::class => new Board(['id' => 7]),
+			\OCA\Deck\Db\Stack::class => new \OCA\Deck\Db\Stack(['id' => 700, 'boardId' => 7]),
+			\OCA\Deck\Db\Assignment::class => (new \ReflectionClass(\OCA\Deck\Db\Assignment::class))->newInstanceWithoutConstructor(),
 			default => null,
 		};
 	}

@@ -174,6 +174,10 @@ final class NotificationsDismissal {
 		if (!$notification instanceof INotification || $notification->getUser() !== $actor) {
 			throw new PolicyUnavailable(Translator::t('Dismissing notifications is not available.'));
 		}
+		// SC-DK: a Deck notification about a board outside the caller's scope is absent, exactly like a foreign id.
+		if (!DeckNotificationScope::visible($this->container, $actor, $notification)) {
+			return null;
+		}
 		return [
 			'app' => $notification->getApp(),
 			'datetime' => DateTimeImmutable::createFromInterface($notification->getDateTime())->setTimezone(new DateTimeZone('UTC'))->format(DATE_ATOM),

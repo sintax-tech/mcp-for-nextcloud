@@ -27,21 +27,28 @@ final class DeckRegistration implements ModuleRegistration {
 	 */
 	public function register(IRegistrationContext $context): void {
 		// The Talk references read Deck cards through the same gateway the Deck tools use; it resolves Deck lazily.
-		$context->registerService(DeckGatewayInterface::class, static fn (ContainerInterface $c): DeckGatewayInterface => new DeckServiceGateway(
+		// SC-DK: every door to Deck is narrowed to the caller's board scope before the native gateway.
+		$context->registerService(\OCA\Mcp\Modules\Deck\Integration\ParentBoards::class, static fn (ContainerInterface $c): \OCA\Mcp\Modules\Deck\Integration\ParentBoards => new \OCA\Mcp\Modules\Deck\Integration\NativeParentBoards(
+			new \OCA\Mcp\Modules\Deck\Integration\DeckServiceContext($c, $c->get(\OCP\ISession::class)),
+		));
+		$context->registerService(DeckGatewayInterface::class, static fn (ContainerInterface $c): DeckGatewayInterface => new \OCA\Mcp\Modules\Deck\Checking\ScopedDeckGateway(new DeckServiceGateway(
 			$c,
 			$c->get(ITimeFactory::class),
 			new UserTimezone($c->get(IConfig::class)),
 			$c->get(\OCP\ISession::class),
-		));
-		$context->registerService(\OCA\Mcp\Modules\Deck\Integration\CardStatusGatewayInterface::class, static fn (ContainerInterface $c): \OCA\Mcp\Modules\Deck\Integration\CardStatusGatewayInterface => new \OCA\Mcp\Modules\Deck\Integration\CardStatusGateway(
+		), $c->get(\OCA\Mcp\Modules\Deck\Checking\BoardScope::class), $c->get(\OCA\Mcp\Modules\Deck\Integration\ParentBoards::class)));
+		$context->registerService(\OCA\Mcp\Modules\Deck\Integration\CardStatusGatewayInterface::class, static fn (ContainerInterface $c): \OCA\Mcp\Modules\Deck\Integration\CardStatusGatewayInterface => new \OCA\Mcp\Modules\Deck\Checking\ScopedCardStatusGateway(new \OCA\Mcp\Modules\Deck\Integration\CardStatusGateway(
 			new \OCA\Mcp\Modules\Deck\Integration\DeckServiceContext($c, $c->get(\OCP\ISession::class)), $c->get(IConfig::class),
-		));
+		), $c->get(\OCA\Mcp\Modules\Deck\Checking\BoardScope::class), $c->get(\OCA\Mcp\Modules\Deck\Integration\ParentBoards::class)));
 		$context->registerService(\OCA\Mcp\Access\References\ReadableDeckCard::class, static fn (ContainerInterface $c): \OCA\Mcp\Access\References\ReadableDeckCard => $c->get(\OCA\Mcp\Modules\Deck\DeckCardReference::class));
 		$context->registerService(\OCA\Mcp\Platform\Meetings\MeetingDeckRead::class, static fn (ContainerInterface $c): \OCA\Mcp\Platform\Meetings\MeetingDeckRead => new DeckMeetingCards(
 			$c->get(\OCA\Mcp\Mcp\Tools\Discovery\ToolAccess::class),
 			$c->get(DeckExecutionContext::class),
-			$c->get(\OCA\Mcp\Modules\Deck\Integration\AssignedCards::class),
+			new \OCA\Mcp\Modules\Deck\Checking\ScopedAssignedCardLookup($c->get(\OCA\Mcp\Modules\Deck\Integration\AssignedCards::class),
+				$c->get(\OCA\Mcp\Modules\Deck\Checking\BoardScope::class), $c->get(\OCA\Mcp\Modules\Deck\Integration\ParentBoards::class)),
 		));
+		$context->registerService(\OCA\Mcp\Access\ResourceScope\DeckObjectScope::class, static fn (ContainerInterface $c): \OCA\Mcp\Access\ResourceScope\DeckObjectScope => $c->get(\OCA\Mcp\Modules\Deck\Checking\DeckObjectBoards::class));
+		$context->registerService(\OCA\Mcp\Access\ResourceScope\DeckScopeResources::class, static fn (ContainerInterface $c): \OCA\Mcp\Access\ResourceScope\DeckScopeResources => new \OCA\Mcp\Modules\Deck\Integration\DeckBoardResources($c));
 		$context->registerService(\OCA\Mcp\Platform\MailCards\DeckCardCreate::class, static fn (ContainerInterface $c): \OCA\Mcp\Platform\MailCards\DeckCardCreate => $c->get(DeckCardCreateSteps::class));
 	}
 

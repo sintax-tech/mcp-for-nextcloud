@@ -38,6 +38,8 @@ final class NotificationsGateway {
 		foreach ($rows as $id => $notification) {
 			if (!is_int($id) || $id < 1 || $id >= $previous || !$notification instanceof INotification || $notification->getUser() !== $actor) throw new PolicyUnavailable('The notification inbox is unavailable.');
 			$previous = $id;
+			// SC-DK: a Deck notification about a board outside the caller's scope is not in the inbox.
+			if (!DeckNotificationScope::visible($this->container, $actor, $notification)) continue;
 			$items[] = ['id' => $id, 'app' => $notification->getApp(),
 				'datetime' => DateTimeImmutable::createFromInterface($notification->getDateTime())->setTimezone(new DateTimeZone('UTC'))->format(DATE_ATOM)];
 		}

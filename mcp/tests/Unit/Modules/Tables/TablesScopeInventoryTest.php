@@ -35,6 +35,11 @@ final class TablesScopeInventoryTest extends TestCase {
 		Native\SchemaGateway::class => [Native\ScopedSchemaGateway::class, ['apply', 'observe', 'prepare']],
 		Native\SchemaTargetReader::class => [Native\ScopedSchemaTargetReader::class, ['columns', 'shares', 'target']],
 	];
+	/** Static predicates over supplied metadata; no actor, lookup or tool operation enters through them. */
+	private const PREDICATES = [
+		Write\RowWriteColumns::class => ['federated'],
+		Write\ViewDefaultsGate::class => ['isRawEffect'],
+	];
 	/** Lower-level operations reachable only through the decorated facades and typed schema Actions. */
 	private const INTERNAL = [
 		Native\SchemaNativeWriter::class => ['createColumn', 'createTable', 'createView', 'shareNode', 'unshareNode', 'updateColumn', 'updateTable', 'updateView'],
@@ -52,7 +57,14 @@ final class TablesScopeInventoryTest extends TestCase {
 
 	public function testEveryFacadeOperationIsOverriddenByAFinalScopeDecorator(): void {
 		foreach (self::FACADES as $parent => [$decorator, $expected]) {
-			$this->assertSame($expected, $this->operations($parent), 'Unclassified facade operation: ' . $parent);
+			$predicates = self::PREDICATES[$parent] ?? [];
+			$classified = [...$expected, ...$predicates]; sort($classified);
+			$this->assertSame($classified, $this->operations($parent), 'Unclassified facade operation: ' . $parent);
+			foreach ($predicates as $method) {
+				$predicate = new \ReflectionMethod($parent, $method);
+				$this->assertTrue($predicate->isStatic());
+				$this->assertSame('bool', $predicate->getReturnType()?->getName());
+			}
 			$reflection = new ReflectionClass($decorator);
 			$this->assertTrue($reflection->isFinal(), $decorator);
 			$this->assertTrue($reflection->isSubclassOf($parent), $decorator);

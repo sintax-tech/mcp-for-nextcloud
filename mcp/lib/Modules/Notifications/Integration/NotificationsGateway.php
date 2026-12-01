@@ -10,7 +10,7 @@ namespace OCA\Mcp\Modules\Notifications\Integration;
 use DateTimeImmutable;
 use DateTimeZone;
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
-use OCA\Mcp\Modules\Notifications\Checking\TablesNotificationScope;
+use OCA\Mcp\Modules\Notifications\Reading\TablesNotificationScope;
 use OCP\Notification\IManager;
 use OCP\Notification\INotification;
 use Psr\Container\ContainerInterface;

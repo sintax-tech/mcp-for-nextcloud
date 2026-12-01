@@ -9,7 +9,7 @@ namespace OCA\Mcp\Tests\Unit\Modules\Tables;
 
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use OCA\Mcp\Access\ResourceScope\TablesObjectScope;
-use OCA\Mcp\Modules\Notifications\Checking\TablesNotificationScope;
+use OCA\Mcp\Modules\Notifications\Reading\TablesNotificationScope;
 use OCP\Notification\INotification;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;

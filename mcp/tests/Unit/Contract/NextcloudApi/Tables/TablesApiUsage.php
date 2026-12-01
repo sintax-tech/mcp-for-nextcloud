@@ -131,6 +131,7 @@ final class TablesApiUsage {
 			'fallback' => 'OCA\\Tables\\Db\\Row2Mapper::findAll',
 			'by' => \OCA\Mcp\Modules\Tables\Reading\RowReader::class,
 			'elsewhere' => [
+				'Modules/Tables/Integration/TableQueryScope.php' => 'OCA\\Tables\\Db\\View::getSortArray',
 				'Modules/Tables/Writing/RelationWriteGate.php' => 'OCA\\Tables\\Db\\View::getSortArray',
 				'Modules/Tables/Writing/ViewDefaultsGate.php' => 'OCA\\Tables\\Db\\View::getSortArray',
 			],

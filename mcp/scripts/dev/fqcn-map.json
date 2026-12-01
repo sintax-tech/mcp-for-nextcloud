@@ -7,7 +7,7 @@
 		{"path":"lib/Modules/Notifications/Integration/MailNotificationScope.php","fqcn":"OCA\\Mcp\\Modules\\Notifications\\Integration\\MailNotificationScope","target":"stays","owner":"Modules\\Notifications","ticket":null},
 		{"path":"lib/Access/ResourceScope/NativeTables.php","fqcn":"OCA\\Mcp\\Access\\ResourceScope\\NativeTables","target":"stays","owner":"Access","ticket":null},
 		{"path":"lib/Access/ResourceScope/TablesObjectScope.php","fqcn":"OCA\\Mcp\\Access\\ResourceScope\\TablesObjectScope","target":"stays","owner":"Access","ticket":null},
-		{"path":"lib/Modules/Notifications/Checking/TablesNotificationScope.php","fqcn":"OCA\\Mcp\\Modules\\Notifications\\Checking\\TablesNotificationScope","target":"stays","owner":"Modules\\Notifications","ticket":null},
+		{"path":"lib/Modules/Notifications/Reading/TablesNotificationScope.php","fqcn":"OCA\\Mcp\\Modules\\Notifications\\Reading\\TablesNotificationScope","target":"stays","owner":"Modules\\Notifications","ticket":null},
 		{"path":"lib/Modules/Tables/Checking/TableParents.php","fqcn":"OCA\\Mcp\\Modules\\Tables\\Checking\\TableParents","target":"stays","owner":"Modules\\Tables","ticket":null},
 		{"path":"lib/Modules/Tables/Checking/TableReferences.php","fqcn":"OCA\\Mcp\\Modules\\Tables\\Checking\\TableReferences","target":"stays","owner":"Modules\\Tables","ticket":null},
 		{"path":"lib/Modules/Tables/Checking/TableScope.php","fqcn":"OCA\\Mcp\\Modules\\Tables\\Checking\\TableScope","target":"stays","owner":"Modules\\Tables","ticket":null},

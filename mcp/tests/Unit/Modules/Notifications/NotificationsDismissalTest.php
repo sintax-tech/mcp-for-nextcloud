@@ -73,6 +73,28 @@ final class NotificationsDismissalTest extends TestCase {
 		self::assertSame([], $world->push->calls);
 	}
 
+	/** @param string $major Native pin. @return void Item policy changes between preview and apply prevent every dismiss effect. */
+	#[DataProvider('pins')]
+	public function testConfirmedDismissRevalidatesItemPolicyBeforeNativeEffects(string $major): void {
+		$raw = null; $reads = 0;
+		$items = \OCA\Mcp\Tests\Unit\Modules\Calendar\EventRuleDoubles::fromRaw($this, static function () use (&$raw, &$reads): ?string { $reads++; return $raw; });
+		$native = $this->createMock(\OCA\Mcp\Modules\Calendar\Locating\CalendarAccess::class);
+		$native->expects(self::never())->method('visible');
+		$port = new \OCA\Mcp\Modules\Calendar\Integration\CalendarNotificationCollections(
+			new \OCA\Mcp\Tests\Unit\Access\Excluding\NoCollectionExclusions(), $this->createMock(\OCA\Mcp\Access\Excluding\CalendarCollections::class), $items, $native,
+		);
+		$row = $this->row(8); $row['app'] = 'dav'; $row['object_type'] = 'dav'; $row['object_id'] = hash('sha256', 'protected-event');
+		$world = $this->open($major, $row, calendarScope: $port);
+		self::assertTrue($world->preview->describe('alice', ['id' => 8])['found']);
+		$identity = \OCA\Mcp\Access\Excluding\Events\EventExclusionIdentity::personal('alice', 'protected-event');
+		$document = new \OCA\Mcp\Access\Excluding\Events\EventRuleDocument(\OCA\Mcp\Access\Excluding\Events\EventRuleRegistry::calendar());
+		$raw = $document->encode([new \OCA\Mcp\Access\Excluding\Events\EventExclusionRule(str_repeat('b', 32), $identity, 1)], []);
+		$receipt = json_decode($world->effect->apply('alice', ['id' => 8])['content'][0]['text'], true, flags: JSON_THROW_ON_ERROR);
+		self::assertSame('absent', $receipt['outcome']);
+		self::assertSame(0, $world->script->deletes); self::assertSame(0, $world->script->dismisses); self::assertSame([], $world->push->calls);
+		self::assertSame(3, $reads);
+	}
+
 	/** @param string $major source pin @return void preview reads once and never dismisses, pushes or deletes */
 	#[DataProvider('pins')]
 	public function testPreviewDoesNotDismiss(string $major): void {

@@ -58,7 +58,7 @@ const show = {
 	deck: { uid: 'alice', module: 'deck', active: true, mode: 'unrestricted', items: [], limit: 200, revision: '7' },
 	mail: { uid: 'alice', module: 'mail', active: true, mode: 'unrestricted', items: [], limit: 200, revision: '7' },
 	tables: { uid: 'alice', module: 'tables', active: true, mode: 'unrestricted', items: [], limit: 200, revision: '7' },
-	notes: { uid: 'alice', module: 'notes', active: false, mode: 'unrestricted', items: [], limit: 200, revision: '7' },
+	notes: { uid: 'alice', module: 'notes', active: true, mode: 'unrestricted', items: [], limit: 200, revision: '7' },
 }
 const candidates = { items: [{ id: '11', name: 'Personal', path: null, excluded: false }, { id: '12', name: 'Team', path: null, excluded: false }], page: 1, pageSize: 50, total: 2, hasMore: false, parent: null }
 
@@ -138,6 +138,7 @@ test('S14: each module shows its saved scope; a module the tools do not scope ye
 	assert.match(calendar.textContent, /1 of at most 200 selected/)
 	assert.ok(calendar.find((node) => node.attributes['aria-label'] === 'Remove Personal'), 'each item has a labelled remove button')
 	assert.equal(ui.module('calendar').attributes['aria-labelledby'], 'mcp-scope-heading-calendar', 'the module region is named by its heading')
+	assert.doesNotMatch(ui.module('notes').textContent, /Not available in this version/)
 	assert.equal(ui.ids['mcp-scope-status'].textContent, 'Resource scope of alice.')
 })
 

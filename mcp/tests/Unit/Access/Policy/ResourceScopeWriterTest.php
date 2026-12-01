@@ -35,10 +35,10 @@ final class ResourceScopeWriterTest extends TestCase {
 
 	/** Every shipped family is open after its slice wires all consumers; SC-MA includes Mail workflow ports. */
 	public function testTheShippedBarrierOpensEveryComposedFamily(): void {
-		$this->assertSame(['files' => true, 'calendar' => true, 'tasks' => true, 'deck' => true, 'mail' => true, 'tables' => true, 'notes' => false], ScopeActivation::MODULES);
+		$this->assertSame(['files' => true, 'calendar' => true, 'tasks' => true, 'deck' => true, 'mail' => true, 'tables' => true, 'notes' => true], ScopeActivation::MODULES);
 		$this->assertSame(ResourceScopeMapper::MODULES, array_keys(ScopeActivation::MODULES));
-		$this->assertSame(['files' => true, 'calendar' => true, 'tasks' => true, 'deck' => true, 'mail' => true, 'tables' => true, 'notes' => false], (new ScopeActivation())->modules());
-		$this->assertFalse((new ScopeActivation())->isActive('notes'));
+		$this->assertSame(['files' => true, 'calendar' => true, 'tasks' => true, 'deck' => true, 'mail' => true, 'tables' => true, 'notes' => true], (new ScopeActivation())->modules());
+		$this->assertTrue((new ScopeActivation())->isActive('notes'));
 	}
 
 	/** F1: with the barrier closed the direct writer call is refused before anything is read or written. */

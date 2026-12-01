@@ -116,19 +116,21 @@ final class CalendarDraftApproval {
 		$notify = ($arguments['send_invitations'] ?? false) === true;
 		$moving = $prepared->target !== null;
 		$deleting = $name === 'calendar_delete_event';
-		$replyNote = \OCA\Mcp\Modules\Calendar\Presentation\OccurrencePlan::replyNote($prepared, $notify);
+		$replyNote = \OCA\Mcp\Modules\Calendar\Presentation\OccurrencePlan::replyNote($prepared, $notify)
+			?? \OCA\Mcp\Modules\Calendar\Presentation\CancellationPlan::schedulingNote($prepared, $notify);
 		return ['action' => $name, 'calendar' => $prepared->source->toArray(), 'destination' => $prepared->target === null ? null : $prepared->target->toArray(),
 			'uid' => $prepared->before === null ? null : (string)$prepared->before->master()?->UID,
 			'etag' => $prepared->before?->etag, 'before' => $before, 'after' => $after,
 			'participants' => ['current' => $old, 'proposed' => $new, 'added' => array_values(array_diff($new, $old)), 'removed' => array_values(array_diff($old, $new)),
 				'names' => $this->names($prepared->before?->vcalendar, $prepared->after, $prepared->occurrence)],
-			'recoverable' => $deleting, 'consequence' => $deleting ? CalendarMessages::previewTrash() : null,
+			'recoverable' => $deleting, 'consequence' => $deleting ? CalendarMessages::previewTrash() : ($prepared->occurrence?->cancellation === null ? null : \OCA\Mcp\Modules\Calendar\Presentation\CancelOccurrenceMessages::consequence()),
 			'scheduling' => ['requested' => $notify, 'imipEnabled' => $this->scheduling->imipEnabled(), 'participantsNotified' => false,
 				'message' => $replyNote ?? ($moving ? CalendarMessages::participantsNotNotified() : ($notify ? ($deleting ? CalendarMessages::previewCancel() : CalendarMessages::previewInvitations()) : CalendarMessages::previewSuppressed())),
 				'proofScope' => CalendarMessages::previewInvitationProof()]]
 			+ \OCA\Mcp\Modules\Calendar\Presentation\AlarmPlan::extend($name, $prepared, $arguments)
 			+ \OCA\Mcp\Modules\Calendar\Presentation\RecurrencePlan::extend($name, $prepared, $arguments)
-			+ \OCA\Mcp\Modules\Calendar\Presentation\OccurrencePlan::extend($prepared);
+			+ \OCA\Mcp\Modules\Calendar\Presentation\OccurrencePlan::extend($prepared)
+			+ \OCA\Mcp\Modules\Calendar\Presentation\CancellationPlan::extend($prepared);
 	}
 
 	/**

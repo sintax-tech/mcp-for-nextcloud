@@ -138,12 +138,15 @@ abstract class CalendarTestCase extends TestCase {
 		$moveEvent = new MoveEventDraft($access, $relocator, $guard);
 		$deleteEvent = new DeleteEventDraft($access, $guard, $this->dav, $this->store, $repository, new TrashPolicy($config), $scheduling);
 		$transferEvent = new TransferEventDraft($relocator);
+		$cancellation = \OCA\Mcp\Tests\Unit\Modules\Calendar\CancellationDoubles::draft($access, $guard, $this->dav, $this->store, $repository, $builder,
+			$attendees, $scheduling, $time, $grants, $this->createMock(\OCA\Mcp\Modules\Calendar\Writing\RecurrenceCapacity::class));
 		$this->writeHandlers = [
 			'calendar_create_event' => $createEvent,
 			'calendar_update_event' => $updateEvent,
 			'calendar_move_event' => $moveEvent,
 			'calendar_delete_event' => $deleteEvent,
 			'calendar_transfer_event' => $transferEvent,
+			'calendar_cancel_occurrence' => $cancellation,
 		];
 		$calendarManager = $this->createMock(AvailabilitySource::class);
 		$calendarManager->method('checkAvailability')->willReturnCallback(function ($start, $end, $organizer, array $emails): array {
@@ -188,6 +191,7 @@ abstract class CalendarTestCase extends TestCase {
 			$deleteEvent,
 			$transferEvent,
 			$this->approval = new \OCA\Mcp\Modules\Calendar\Approval\CalendarDraftApproval($scheduling, $builder, $guard, $warnings, $zones),
+			$cancellation,
 			CalendarAvailabilityFixture::handler($this->createMock(\OCA\Mcp\Access\Grants\GrantPolicy::class), $this->users(), $this->createMock(\Psr\Container\ContainerInterface::class), $calendarManager, array_keys($this->emails)),
 			CalendarAvailabilityFixture::suggestion($this->createMock(\OCA\Mcp\Access\Grants\GrantPolicy::class), $this->users(), $this->createMock(\Psr\Container\ContainerInterface::class), $calendarManager, array_keys($this->emails)),
 		);

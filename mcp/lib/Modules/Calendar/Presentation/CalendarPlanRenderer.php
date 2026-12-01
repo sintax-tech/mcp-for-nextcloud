@@ -42,6 +42,7 @@ final class CalendarPlanRenderer implements RendersPlans {
 				'calendar_move_event' => $this->renderMove($plan),
 				'calendar_transfer_event' => $this->renderTransfer($plan),
 				'calendar_delete_event' => $this->renderDelete($plan),
+				'calendar_cancel_occurrence' => CancellationPlan::render($plan, $this->timing, $this->forcedLocale ?? Translator::locale()),
 				default => null,
 			};
 		} catch (Throwable) {

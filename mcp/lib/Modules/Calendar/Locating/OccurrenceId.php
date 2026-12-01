@@ -85,6 +85,17 @@ final class OccurrenceId {
 		return $left->hasTime() ? $a->getTimestamp() === $b->getTimestamp() : $a->format('Y-m-d') === $b->format('Y-m-d');
 	}
 
+	/** @param VEvent $event Selected override to attach or update. @return void Restores the original master's value type/TZID while preserving unrelated RID parameters. */
+	public function applyTo(VEvent $event): void {
+		$canonical = $this->property();
+		$rid = clone ($event->{'RECURRENCE-ID'} ?? $canonical);
+		$rid->setValue($canonical->getValue());
+		unset($rid['VALUE'], $rid['TZID']);
+		foreach (['VALUE', 'TZID'] as $parameter) { if (isset($canonical[$parameter])) { $rid[$parameter] = (string)$canonical[$parameter]; } }
+		unset($event->{'RECURRENCE-ID'});
+		$event->add($rid);
+	}
+
 	/** @return DateProperty A fresh RID node; callers cannot mutate the identity by attaching or editing it. */
 	public function property(): DateProperty { return clone $this->rid; }
 

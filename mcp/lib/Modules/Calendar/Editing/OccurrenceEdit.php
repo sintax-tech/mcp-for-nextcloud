@@ -59,16 +59,7 @@ final class OccurrenceEdit {
 			if (array_key_exists('attendees', $arguments)) { $this->guests($event, $arguments['attendees'], $userId); }
 			EventAlarms::apply($event, $arguments);
 		}
-		// Keep unknown RID parameters, but restore the original master's value type and timezone representation.
-		$canonical = $selected->id->property();
-		$rid = clone ($event->{'RECURRENCE-ID'} ?? $canonical);
-		$rid->setValue($canonical->getValue());
-		unset($rid['VALUE'], $rid['TZID']);
-		foreach (['VALUE', 'TZID'] as $parameter) {
-			if (isset($canonical[$parameter])) { $rid[$parameter] = (string)$canonical[$parameter]; }
-		}
-		unset($event->{'RECURRENCE-ID'});
-		$event->add($rid);
+		$selected->id->applyTo($event);
 		if ($participation === null) { $this->builder->touch($event, $now); }
 		if (!$selected->existing) { $stored->vcalendar->add($event); }
 		return $participation;

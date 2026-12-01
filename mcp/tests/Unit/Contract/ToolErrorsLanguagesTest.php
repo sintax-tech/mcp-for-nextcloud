@@ -270,6 +270,8 @@ final class ToolErrorsLanguagesTest extends TestCase {
 				$users,
 				$logger,
 			)),
+			\OCA\Mcp\Tests\Unit\Modules\Calendar\CancellationDoubles::draft($access, $guard, $dav, $store, $repository, $builder, $attendees, $scheduling, $time,
+				$this->createMock(\OCA\Mcp\Access\Grants\GrantPolicy::class), $this->createMock(\OCA\Mcp\Modules\Calendar\Writing\RecurrenceCapacity::class)),
 		);
 	}
 }

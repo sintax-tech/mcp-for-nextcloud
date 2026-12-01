@@ -87,6 +87,8 @@ final class CalendarEffectsWiring {
 			new DeleteEventDraft($access, $guard, $dav, $store, $repository, new TrashPolicy($config), $scheduling),
 			new TransferEventDraft($relocator),
 			$approval,
+			\OCA\Mcp\Tests\Unit\Modules\Calendar\CancellationDoubles::draft($access, $guard, $dav, $store, $repository, $builder, $attendees, $scheduling, $time,
+				self::mock($test, \OCA\Mcp\Access\Grants\GrantPolicy::class), self::mock($test, \OCA\Mcp\Modules\Calendar\Writing\RecurrenceCapacity::class)),
 		);
 	}
 

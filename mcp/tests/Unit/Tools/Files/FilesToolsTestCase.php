@@ -244,7 +244,8 @@ abstract class FilesToolsTestCase extends TestCase {
 		$manager = $this->shares->manager();
 		$talk = $this->createMock(\OCA\Mcp\Access\ResourceScope\TalkObjectScope::class);
 		$talk->method('allows')->willReturn(true);
-		$access = new \OCA\Mcp\Modules\Files\Sharing\ShareAccess($manager, $this->sharePolicy, $this->visibilityGuard ?? $this->shares->guardShowingAll(), new \OCA\Mcp\Modules\Files\Sharing\RoomShareScope($talk));
+		$roomShares = new \OCA\Mcp\Modules\Files\Sharing\RoomShareScope($talk);
+		$access = new \OCA\Mcp\Modules\Files\Sharing\ShareAccess($manager, $this->sharePolicy, $this->visibilityGuard ?? $this->shares->guardShowingAll(), $roomShares);
 		$recipients = new \OCA\Mcp\Modules\Files\Sharing\ShareRecipientResolver($accounts, $groups);
 		$formatter = new \OCA\Mcp\Modules\Files\Sharing\ShareFormatter($recipients, $urls);
 		$this->shareLogger = $this->createMock(\Psr\Log\LoggerInterface::class);
@@ -258,7 +259,7 @@ abstract class FilesToolsTestCase extends TestCase {
 				new \OCA\Mcp\Modules\Files\Sharing\RecipientShareChange($access, $rules, $expiry, $manager, $zones),
 				new \OCA\Mcp\Modules\Files\Sharing\LinkShareChange($access, $rules, $expiry, $manager, $zones),
 				new \OCA\Mcp\Modules\Files\Sharing\ShareCoreWrite($manager, $this->shareLogger)),
-			'shareRemover' => new \OCA\Mcp\Modules\Files\Sharing\ShareRemover($access, $recipients, $manager, $this->shareLogger, $states),
+			'shareRemover' => new \OCA\Mcp\Modules\Files\Sharing\ShareRemover($access, $recipients, $manager, $this->shareLogger, $states, $roomShares),
 		];
 	}
 

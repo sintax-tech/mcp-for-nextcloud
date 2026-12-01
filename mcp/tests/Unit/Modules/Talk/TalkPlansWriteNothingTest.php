@@ -195,7 +195,7 @@ final class TalkPlansWriteNothingTest extends TestCase {
 		$writer = new ConversationWriter($talk, $time, new AttachmentMessage(), $attachments);
 		$names = new ActorNames($users);
 		$userConversations = new UserConversationResolver($talk, $users, $shares, $views);
-		$reader = new ConversationReader($talk, $resolver, $names, OutputReferenceFilters::inactive($this), new UnreadCounter($users), $views, \OCA\Mcp\Tests\Unit\Modules\Talk\FileRoomReferences::inactive($this));
+		$reader = new ConversationReader($talk, $resolver, $names, OutputReferenceFilters::inactive($this), new UnreadCounter($users), $views, \OCA\Mcp\Tests\Unit\Modules\Talk\FileRoomReferences::inactive($this), new \OCA\Mcp\Modules\Talk\Integration\NativeRoomCandidates($talk));
 
 		return TalkTestModule::build($talk, $reader, $resolver, $writer, $sharer, new WritePreview($writer, $sharer, $attachments, $names),
 			$userConversations, $this->createMock(GroupCreator::class), $this->createMock(ReferenceLinker::class), $this->createMock(LoggerInterface::class));

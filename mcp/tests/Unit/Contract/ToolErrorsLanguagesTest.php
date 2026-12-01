@@ -210,7 +210,7 @@ final class ToolErrorsLanguagesTest extends TestCase {
 		$services = $this->createMock(TalkServices::class);
 		$services->method('manager')->willThrowException(new \RuntimeException('spreed is unreachable'));
 		$resolver = new ConversationResolver($services, new UnreadRoomView($this->createMock(IUserManager::class), 1), \OCA\Mcp\Tests\Unit\Modules\Talk\FileRoomGates::inactive($this));
-		$reader = new ConversationReader($services, $resolver, $this->createMock(ActorNames::class), \OCA\Mcp\Tests\Unit\Access\Visibility\OutputReferenceFilters::inactive($this), new UnreadCounter($this->createMock(IUserManager::class)), new UnreadRoomView($this->createMock(IUserManager::class), 1), \OCA\Mcp\Tests\Unit\Modules\Talk\FileRoomReferences::inactive($this));
+		$reader = new ConversationReader($services, $resolver, $this->createMock(ActorNames::class), \OCA\Mcp\Tests\Unit\Access\Visibility\OutputReferenceFilters::inactive($this), new UnreadCounter($this->createMock(IUserManager::class)), new UnreadRoomView($this->createMock(IUserManager::class), 1), \OCA\Mcp\Tests\Unit\Modules\Talk\FileRoomReferences::inactive($this), new \OCA\Mcp\Modules\Talk\Integration\NativeRoomCandidates($services));
 		return \OCA\Mcp\Tests\Unit\Tools\Talk\TalkTestModule::build(
 			$services,
 			$reader,

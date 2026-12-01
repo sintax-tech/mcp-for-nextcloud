@@ -67,7 +67,7 @@ final class UnreadConversationsTest extends TestCase {
 			}
 			return $uid === 'noname' ? null : $uid;
 		});
-		$this->listing = new UnreadConversations($this->services, new UnreadRoomView($users, 1), new UnreadCounter($users), $this->cursor, \OCA\Mcp\Tests\Unit\Modules\Talk\FileRoomReferences::inactive($this));
+		$this->listing = new UnreadConversations($this->services, new UnreadRoomView($users, 1), new UnreadCounter($users), $this->cursor, \OCA\Mcp\Tests\Unit\Modules\Talk\FileRoomReferences::inactive($this), new \OCA\Mcp\Modules\Talk\Integration\NativeRoomCandidates($this->services));
 	}
 
 	protected function tearDown(): void {
@@ -86,7 +86,7 @@ final class UnreadConversationsTest extends TestCase {
 		$world->files[42] = [['path' => '/Projects/Proposal.docx', 'visible' => true, 'readable' => true]];
 		$users = $this->createMock(IUserManager::class);
 		$users->method('getDisplayName')->willReturnArgument(0);
-		$listing = new UnreadConversations($this->services, new UnreadRoomView($users, 1), new UnreadCounter($users), $this->cursor, $world->reference());
+		$listing = new UnreadConversations($this->services, new UnreadRoomView($users, 1), new UnreadCounter($users), $this->cursor, $world->reference(), new \OCA\Mcp\Modules\Talk\Integration\NativeRoomCandidates($this->services));
 
 		$page = array_column($listing->list('alice', 50, null)['conversations'], null, 'token');
 

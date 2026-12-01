@@ -37,7 +37,7 @@ class ConversationReaderTest extends TestCase {
 		$this->resolver = $this->createMock(ConversationResolver::class);
 		$this->userManager = $this->createMock(IUserManager::class);
 		// The real ActorNames over the mocked accounts: the reader still owns the reading, not the naming rule.
-		$this->reader = new ConversationReader($this->talkServices, $this->resolver, new ActorNames($this->userManager), \OCA\Mcp\Tests\Unit\Access\Visibility\OutputReferenceFilters::inactive($this), new UnreadCounter($this->userManager), new UnreadRoomView($this->userManager, 1), \OCA\Mcp\Tests\Unit\Modules\Talk\FileRoomReferences::inactive($this));
+		$this->reader = new ConversationReader($this->talkServices, $this->resolver, new ActorNames($this->userManager), \OCA\Mcp\Tests\Unit\Access\Visibility\OutputReferenceFilters::inactive($this), new UnreadCounter($this->userManager), new UnreadRoomView($this->userManager, 1), \OCA\Mcp\Tests\Unit\Modules\Talk\FileRoomReferences::inactive($this), new \OCA\Mcp\Modules\Talk\Integration\NativeRoomCandidates($this->talkServices));
 	}
 
 	protected function tearDown(): void {
@@ -296,7 +296,7 @@ class ConversationReaderTest extends TestCase {
 		$world = new \OCA\Mcp\Tests\Unit\Modules\Talk\FileConversationWorld($this);
 		$world->files[42] = [['path' => '/Projects/Proposal.docx', 'visible' => true, 'readable' => true]];
 		$reader = new ConversationReader($this->talkServices, $this->resolver, new ActorNames($this->userManager), \OCA\Mcp\Tests\Unit\Access\Visibility\OutputReferenceFilters::inactive($this),
-			new UnreadCounter($this->userManager), new UnreadRoomView($this->userManager, 1), $world->reference());
+			new UnreadCounter($this->userManager), new UnreadRoomView($this->userManager, 1), $world->reference(), new \OCA\Mcp\Modules\Talk\Integration\NativeRoomCandidates($this->talkServices));
 
 		$conversations = array_column($reader->listConversations('alice'), null, 'token');
 

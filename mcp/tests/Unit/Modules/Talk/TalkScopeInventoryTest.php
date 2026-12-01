@@ -85,6 +85,8 @@ final class TalkScopeInventoryTest extends TestCase {
 		$this->assertInstanceOf(Native\TalkObjects::class, $resolver->get(TalkObjectScope::class));
 		$shares = $resolver->get(\OCA\Mcp\Modules\Files\Sharing\RoomShareScope::class);
 		$this->assertInstanceOf(Native\TalkObjects::class, (new ReflectionProperty($shares, 'talk'))->getValue($shares));
+		$remover = $resolver->get(\OCA\Mcp\Modules\Files\Sharing\ShareRemover::class);
+		$this->assertSame($shares, (new ReflectionProperty($remover, 'roomShares'))->getValue($remover));
 		$parameters = (new ReflectionClass(\OCA\Mcp\Access\ResourceScope\NativeResourceEnumerator::class))->getConstructor()->getParameters();
 		$talk = array_values(array_filter($parameters, static fn ($p): bool => $p->getType()?->getName() === NativeTalkConversations::class));
 		$this->assertCount(1, $talk);

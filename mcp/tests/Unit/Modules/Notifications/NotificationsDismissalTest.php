@@ -67,7 +67,7 @@ final class NotificationsDismissalTest extends TestCase {
 		$world = $this->open($major, $row, calendarScope: $port);
 		$plan = $world->preview->describe('alice', ['id' => 8]);
 		self::assertFalse($plan['found']); self::assertNull($plan['app']); self::assertNull($plan['datetime']);
-		$receipt = json_decode($world->effect->apply('alice', ['id' => 8]), true, flags: JSON_THROW_ON_ERROR);
+		$receipt = json_decode($world->effect->apply('alice', ['id' => 8])['content'][0]['text'], true, flags: JSON_THROW_ON_ERROR);
 		self::assertSame('absent', $receipt['outcome']);
 		self::assertSame(0, $world->script->deletes); self::assertSame(0, $world->script->dismisses);
 		self::assertSame([], $world->push->calls);

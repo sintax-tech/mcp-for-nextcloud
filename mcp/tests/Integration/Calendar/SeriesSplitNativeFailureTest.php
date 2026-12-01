@@ -107,9 +107,10 @@ final class SeriesSplitNativeFailureTest extends IntegrationTestCase {
 		if ($truncated) { self::assertNotSame($before['body'], $after['body']); self::assertStringContainsString('UNTIL=', $after['body']); }
 		elseif ($fault === 'race-old') { self::assertSame(412, $conflictStatus); self::assertStringContainsString('Concurrent native edit', $after['body']); }
 		else { self::assertSame($before['body'], $after['body']); self::assertSame($before['etag'], $after['etag']); }
+		$newGet = $scene->request('GET', $scene->path($prepared->split->uid));
 		file_put_contents('/tmp/mcp-it-observations.txt', '[rc6b-native-boundary] ' . json_encode([
 			'fault' => $fault, 'calls' => $calls, 'receipt' => $item, 'oldBefore' => $before['body'], 'oldAfter' => $after['body'],
-			'newGet' => $scene->request('GET', $scene->path($prepared->split->uid)),
+			'newGet' => ['status' => $newGet['status'], 'body' => $newGet['body']],
 		], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES) . "\n", FILE_APPEND | LOCK_EX);
 	}
 }

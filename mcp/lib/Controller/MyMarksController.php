@@ -12,6 +12,7 @@ use InvalidArgumentException;
 use OCA\Mcp\Access\Excluding\Personal\PersonalCardCandidates;
 use OCA\Mcp\Access\Excluding\Personal\PersonalEventCandidates;
 use OCA\Mcp\Access\Excluding\Personal\PersonalMarks;
+use OCA\Mcp\Access\Excluding\Personal\PersonalOccurrenceCandidates;
 use OCA\Mcp\Settings\PersonalMarks\MarkRequest;
 use OCA\Mcp\Settings\PersonalMarks\OwnMarksList;
 use OCA\Mcp\Settings\PersonalMarks\PersonalPicker;
@@ -38,10 +39,11 @@ class MyMarksController extends Controller {
 	 * @param PersonalMarks $marks the owner's marks (EX-2 facade)
 	 * @param PersonalCardCandidates $cards native Deck reading for the owner
 	 * @param PersonalEventCandidates $events native Calendar reading for the owner
+	 * @param PersonalOccurrenceCandidates $occurrences native occurrences of one series for the owner (EX-2c)
 	 * @param IUserSession $userSession the signed-in user
 	 */
 	public function __construct(string $appName, IRequest $request, private PersonalMarks $marks, private PersonalCardCandidates $cards,
-		private PersonalEventCandidates $events, private IUserSession $userSession) {
+		private PersonalEventCandidates $events, private PersonalOccurrenceCandidates $occurrences, private IUserSession $userSession) {
 		parent::__construct($appName, $request);
 		$this->read = new MarkRequest($request);
 		$this->route = new PersonalRoute($userSession);
@@ -58,17 +60,18 @@ class MyMarksController extends Controller {
 			if ($page < 1 || $page > 10000) {
 				throw new InvalidArgumentException('Invalid request');
 			}
-			return (new OwnMarksList($this->marks, $this->cards, $this->events))->page($actor, $page);
+			return (new OwnMarksList($this->marks, $this->cards, $this->events, $this->occurrences))->page($actor, $page);
 		});
 	}
 
 	/**
-	 * @param string $kind card or event
+	 * @param string $kind card, event or occurrence
 	 * @return JSONResponse boards/calendars, or native candidates with boolean status
 	 */
 	#[NoAdminRequired]
 	public function candidates(string $kind): JSONResponse {
-		return $this->route->run('', fn (string $actor): array => (new PersonalPicker($this->cards, $this->events, $this->marks, $this->read))->page($actor, $kind));
+		$picker = new PersonalPicker($this->cards, $this->events, $this->occurrences, $this->marks, $this->read);
+		return $this->route->run('', fn (string $actor): array => $picker->page($actor, $kind));
 	}
 
 	/** @return JSONResponse {revision, receiptId, changed} of marking one item for the owner's MCP clients */

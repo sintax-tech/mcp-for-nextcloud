@@ -7,9 +7,11 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Settings\PersonalMarks;
 
+use InvalidArgumentException;
 use OCA\Mcp\Access\Excluding\Personal\PersonalCardCandidates;
 use OCA\Mcp\Access\Excluding\Personal\PersonalEventCandidates;
 use OCA\Mcp\Access\Excluding\Personal\PersonalMarks;
+use OCA\Mcp\Access\Excluding\Personal\PersonalOccurrenceCandidates;
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
 
 /**
@@ -24,9 +26,11 @@ final class OwnMarksList {
 	/**
 	 * @param PersonalMarks $marks the owner's marks (EX-2 facade)
 	 * @param PersonalCardCandidates $cards native Deck titles for the owner
-	 * @param PersonalEventCandidates $events native Calendar titles for the owner
+	 * @param PersonalEventCandidates $events native Calendar titles of series marks for the owner
+	 * @param PersonalOccurrenceCandidates $occurrences native Calendar titles of occurrence marks for the owner
 	 */
-	public function __construct(private PersonalMarks $marks, private PersonalCardCandidates $cards, private PersonalEventCandidates $events) {}
+	public function __construct(private PersonalMarks $marks, private PersonalCardCandidates $cards, private PersonalEventCandidates $events,
+		private PersonalOccurrenceCandidates $occurrences) {}
 
 	/**
 	 * @param string $actorId session owner
@@ -48,36 +52,54 @@ final class OwnMarksList {
 	}
 
 	/**
-	 * Native titles of the event and occurrence marks, read by the pointer kept with each mark.
+	 * Native titles of the event and occurrence marks, read by the pointer kept with each mark: a series by its UID, an
+	 * occurrence also by its original recurrence id, each through its own port.
 	 *
 	 * @param string $actorId session owner
 	 * @param list<array<string, mixed>> $marks one page of the owner's marks
 	 * @return array<string, array{title:string, calendarName?:string}> by mark id, only the available ones
-	 * @throws PolicyUnavailable when the answer does not have exactly the keys asked, or an entry is malformed
+	 * @throws PolicyUnavailable when a stored recurrence id cannot be read, or an answer is incomplete or malformed
 	 */
 	private function events(string $actorId, array $marks): array {
-		$asked = [];
+		[$series, $occurrences] = [[], []];
 		foreach ($marks as $mark) {
-			if (isset($mark['uid'])) {
-				$asked[(string)$mark['id']] = ['uid' => (string)$mark['uid'], 'pointer' => $mark['pointer'] ?? null];
+			if (!isset($mark['uid'])) {
+				continue;
+			}
+			$asked = ['uid' => (string)$mark['uid'], 'pointer' => $mark['pointer'] ?? null];
+			if (!isset($mark['rid'])) {
+				$series[(string)$mark['id']] = $asked;
+				continue;
+			}
+			try {
+				$occurrences[(string)$mark['id']] = $asked + ['rid' => RecurrenceKey::parse((string)$mark['rid'])];
+			} catch (InvalidArgumentException) {
+				throw new PolicyUnavailable('Unreadable recurrence id');
 			}
 		}
-		if ($asked === []) {
-			return [];
-		}
-		$described = $this->events->describe($actorId, $asked);
+		return ($series === [] ? [] : self::available($series, $this->events->describe($actorId, $series)))
+			+ ($occurrences === [] ? [] : self::available($occurrences, $this->occurrences->describe($actorId, $occurrences)));
+	}
+
+	/**
+	 * @param array<string, mixed> $asked the entries asked, by mark id
+	 * @param array<array-key, mixed> $described the port's answer
+	 * @return array<string, array{title:string, calendarName?:string}> the available entries, by mark id
+	 * @throws PolicyUnavailable when the answer does not have exactly the keys asked, or an entry is malformed
+	 */
+	private static function available(array $asked, array $described): array {
 		$keys = array_map('strval', array_keys($described));
 		if (count($described) !== count($asked) || array_diff($keys, array_map('strval', array_keys($asked))) !== []) {
 			throw new PolicyUnavailable('Incomplete description');
 		}
 		$available = [];
-		foreach ($described as $id => $event) {
-			$isAvailable = $event['available'] ?? null;
-			if (!is_bool($isAvailable) || ($isAvailable && !is_string($event['title'] ?? null))) {
+		foreach ($described as $id => $entry) {
+			$isAvailable = is_array($entry) ? ($entry['available'] ?? null) : null;
+			if (!is_bool($isAvailable) || ($isAvailable && !is_string($entry['title'] ?? null))) {
 				throw new PolicyUnavailable('Incomplete description');
 			}
 			if ($isAvailable) {
-				$available[(string)$id] = $event;
+				$available[(string)$id] = $entry;
 			}
 		}
 		return $available;

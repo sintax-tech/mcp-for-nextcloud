@@ -1074,6 +1074,7 @@
 		{"path":"lib/Access/Excluding/AdministrativeItemRule.php","fqcn":"OCA\\Mcp\\Access\\Excluding\\AdministrativeItemRule","target":"stays","owner":"Access","ticket":null},
 		{"path":"lib/Access/Excluding/ItemProtectionDirectory.php","fqcn":"OCA\\Mcp\\Access\\Excluding\\ItemProtectionDirectory","target":"stays","owner":"Access","ticket":null},
 		{"path":"lib/Settings/PersonalMarks/MarkRequest.php","fqcn":"OCA\\Mcp\\Settings\\PersonalMarks\\MarkRequest","target":"stays","owner":"Settings","ticket":null},
+		{"path":"lib/Settings/PersonalMarks/RecurrenceKey.php","fqcn":"OCA\\Mcp\\Settings\\PersonalMarks\\RecurrenceKey","target":"stays","owner":"Settings","ticket":null},
 		{"path":"lib/Settings/PersonalMarks/OwnMarksList.php","fqcn":"OCA\\Mcp\\Settings\\PersonalMarks\\OwnMarksList","target":"stays","owner":"Settings","ticket":null},
 		{"path":"lib/Settings/PersonalMarks/PersonalPicker.php","fqcn":"OCA\\Mcp\\Settings\\PersonalMarks\\PersonalPicker","target":"stays","owner":"Settings","ticket":null},
 		{"path":"lib/Controller/MyMarksController.php","fqcn":"OCA\\Mcp\\Controller\\MyMarksController","target":"stays","owner":"Controller","ticket":null},

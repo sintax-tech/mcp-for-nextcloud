@@ -64,7 +64,7 @@ final class OAuthTalkFixture {
 	public static function ownedRooms(array $owners): array {
 		foreach ($owners as $uid) { if (preg_match('/^mcp-it-gen-[a-f0-9]{12}$/D', $uid) !== 1) { throw new \RuntimeException('Not an owned Talk fixture user'); } }
 		return array_values(array_filter(self::rows('talk_rooms'), static function (array $room) use ($owners): bool {
-			foreach ($owners as $uid) { if (str_starts_with($room['name'], 'Q3 ' . $uid . ' ')) { return true; } }
+			foreach ($owners as $uid) { if (str_starts_with((string)$room['name'], 'Q3 ' . $uid . ' ')) { return true; } }
 			if ((int)$room['type'] !== \OCA\Talk\Room::TYPE_ONE_TO_ONE) { return false; }
 			$attendees = self::rows('talk_attendees', 'room_id', (int)$room['id']);
 			return count($attendees) === 2 && count(array_unique(array_column($attendees, 'actor_id'))) === 2

@@ -32,7 +32,7 @@ try {
 	} elseif ($action === 'cleanup') {
 		$failure = null;
 
-		$owned = static fn (array $room): bool => str_starts_with($room['name'], 'Q3 ' . $uid . ' ')
+		$owned = static fn (array $room): bool => str_starts_with((string)$room['name'], 'Q3 ' . $uid . ' ')
 			|| ((int)$room['type'] === Room::TYPE_ONE_TO_ONE && $uid === $in['owners'][0]);
 		foreach (array_filter(OAuthTalkFixture::ownedRooms($in['owners']), $owned) as $room) {
 			try { $rooms->deleteRoom(Server::get(\OCA\Talk\Manager::class)->getRoomByToken($room['token'])); }

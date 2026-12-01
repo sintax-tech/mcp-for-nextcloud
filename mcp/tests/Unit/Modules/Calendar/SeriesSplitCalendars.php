@@ -85,6 +85,40 @@ final class SeriesSplitCalendars {
 		return $out;
 	}
 
+	/**
+	 * Nominal occurrences of the master read independently of the production partition: DTSTART, every RRULE slot from
+	 * Sabre's rule iterator, every RDATE value (a PERIOD by its start), minus every EXDATE value.
+	 *
+	 * @param VCalendar $calendar Object.
+	 * @return list<string> UTC instants or civil days, sorted.
+	 */
+	public static function instances(VCalendar $calendar): array {
+		$master = self::master($calendar);
+		$timed = $master->DTSTART->hasTime();
+		$utc = new DateTimeZone('UTC');
+		$key = static fn (\DateTimeInterface $value): string => $timed
+			? \DateTimeImmutable::createFromInterface($value)->setTimezone($utc)->format('Y-m-d\TH:i:s\Z') : $value->format('Y-m-d');
+		$found = [$key($master->DTSTART->getDateTime())];
+		if (isset($master->RRULE)) {
+			$slots = new \Sabre\VObject\Recur\RRuleIterator($master->RRULE->getParts(), $master->DTSTART->getDateTime());
+			for ($i = 0; $slots->valid() && $i < 500; ++$i, $slots->next()) { $found[] = $key($slots->current()); }
+		}
+		foreach ($master->select('RDATE') as $property) {
+			if ($property instanceof \Sabre\VObject\Property\ICalendar\Period) {
+				foreach ($property->getParts() as $part) { $found[] = $key(\Sabre\VObject\DateTimeParser::parse(explode('/', (string)$part)[0], $utc)); }
+				continue;
+			}
+			foreach ($property->getDateTimes() as $value) { $found[] = $key($value); }
+		}
+		$excluded = [];
+		foreach ($master->select('EXDATE') as $property) {
+			foreach ($property->getDateTimes() as $value) { $excluded[] = $key($value); }
+		}
+		$out = array_values(array_unique(array_diff($found, $excluded)));
+		sort($out);
+		return $out;
+	}
+
 	/** @param VEvent $event Component. @return array<string, string> RRULE parts, case-normalized keys. */
 	public static function rule(VEvent $event): array {
 		$parts = [];

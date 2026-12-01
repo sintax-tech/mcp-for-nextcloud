@@ -171,6 +171,51 @@ final class SeriesPartitionTest extends TestCase {
 		self::assertSame(1, $split->additionalDates);
 	}
 
+	/** @return iterable<string, array{string, string, list<string>, list<string>}> Series whose start is not before the cut, the cut, and the occurrences each side keeps. */
+	public static function earlierExplicitDates(): iterable {
+		yield 'rule starting at the cut after an earlier explicit date' => ["DTSTART:20260302T090000Z\nDTEND:20260302T100000Z\nRRULE:FREQ=DAILY;COUNT=3\nRDATE:20260301T090000Z",
+			'2026-03-02T09:00:00Z', ['2026-03-01T09:00:00Z'], ['2026-03-02T09:00:00Z', '2026-03-03T09:00:00Z', '2026-03-04T09:00:00Z']];
+		yield 'explicit dates with the start at the cut' => ["DTSTART:20260302T090000Z\nDTEND:20260302T100000Z\nRDATE:20260301T090000Z,20260305T090000Z",
+			'2026-03-02T09:00:00Z', ['2026-03-01T09:00:00Z'], ['2026-03-02T09:00:00Z', '2026-03-05T09:00:00Z']];
+		yield 'explicit dates cut before the start' => ["DTSTART:20260305T090000Z\nDTEND:20260305T100000Z\nRDATE:20260301T090000Z,20260303T090000Z",
+			'2026-03-03T09:00:00Z', ['2026-03-01T09:00:00Z'], ['2026-03-03T09:00:00Z', '2026-03-05T09:00:00Z']];
+		yield 'all-day explicit dates cut before the start' => ["DTSTART;VALUE=DATE:20260305\nDTEND;VALUE=DATE:20260306\nRDATE;VALUE=DATE:20260301,20260303",
+			'2026-03-03', ['2026-03-01'], ['2026-03-03', '2026-03-05']];
+	}
+
+	/**
+	 * @param string $timing Master timing and repetition lines.
+	 * @param string $cut Original identity of the cut.
+	 * @param list<string> $old Occurrences the old series must keep.
+	 * @param list<string> $new Occurrences the new series must hold.
+	 * @return void The old series starts at its own earliest date, so no occurrence at or after the cut stays on both sides.
+	 */
+	#[\PHPUnit\Framework\Attributes\DataProvider('earlierExplicitDates')]
+	public function testStartNotBeforeTheCutIsRepresentedOnTheRightSide(string $timing, string $cut, array $old, array $new): void {
+		$ics = SeriesSplitCalendars::calendar("UID:split\nDTSTAMP:20260101T000000Z\n$timing\nSUMMARY:Dates");
+		$split = $this->split($ics, $cut);
+		$oldSide = SeriesSplitCalendars::instances(SeriesSplitCalendars::read($split->old->serialize()));
+		$newSide = SeriesSplitCalendars::instances(SeriesSplitCalendars::read($split->new->serialize()));
+		self::assertSame($old, $oldSide);
+		self::assertSame($new, $newSide);
+		self::assertSame([], array_values(array_intersect($oldSide, $newSide)), 'No occurrence on both sides');
+		$all = array_merge($oldSide, $newSide);
+		sort($all);
+		self::assertSame(SeriesSplitCalendars::instances(SeriesSplitCalendars::read($ics)), $all, 'Together the sides hold exactly the original occurrences');
+		$oldMaster = SeriesSplitCalendars::master($split->old);
+		self::assertNull($oldMaster->RRULE, 'No rule slot is before the cut, so the old series keeps no rule');
+		$duration = static fn ($master): int => $master->DTEND->getDateTime()->getTimestamp() - $master->DTSTART->getDateTime()->getTimestamp();
+		self::assertSame($duration(SeriesSplitCalendars::master(SeriesSplitCalendars::read($ics))), $duration($oldMaster), 'The old series keeps the duration');
+	}
+
+	/** @return void A PERIOD has its own duration, so it cannot become the start of the old series: the split is refused. */
+	public function testEarlierPeriodCannotStartTheOldSeries(): void {
+		$this->expectException(\OCA\Mcp\Modules\Calendar\Failures\CalendarException::class);
+		$this->expectExceptionMessage(\OCA\Mcp\Modules\Calendar\Presentation\SeriesSplitMessages::earlierUnrepresentable());
+		$this->split(SeriesSplitCalendars::calendar("UID:split\nDTSTAMP:20260101T000000Z\nDTSTART:20260302T090000Z\nDTEND:20260302T100000Z\n"
+			. "RRULE:FREQ=DAILY;COUNT=3\nRDATE;VALUE=PERIOD:20260301T090000Z/PT3H\nSUMMARY:Period"), '2026-03-02T09:00:00Z');
+	}
+
 	/** @return void A floating series keeps a floating UNTIL. */
 	public function testFloatingSeriesKeepsFloatingUntil(): void {
 		$split = $this->split(SeriesSplitCalendars::calendar("UID:split\nDTSTAMP:20260101T000000Z\nDTSTART:20260302T090000\nDTEND:20260302T100000\n"

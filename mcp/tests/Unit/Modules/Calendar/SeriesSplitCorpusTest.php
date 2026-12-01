@@ -22,6 +22,10 @@ final class SeriesSplitCorpusTest extends TestCase {
 		self::assertSame('source-derived-form', $manifest['calendarSourceForm']['evidence']);
 		self::assertFalse($manifest['guiClientExecuted']);
 		self::assertFalse($manifest['javascriptExecuted']);
+		self::assertSame(['thunderbird', 'apple', 'outlook-exchange', 'davx5', 'calendar-6.6.2'], array_column($manifest['cases'], 'id'));
+		foreach ($manifest['calendarSourceForm']['existingSourceFiles'] as $source) {
+			self::assertSame($source['sha256'], hash_file('sha256', __DIR__ . '/../../../../' . $source['path']));
+		}
 		foreach ($manifest['externalOrigins'] as $origin) {
 			self::assertSame('public-test-fixture', $origin['evidence']);
 			self::assertMatchesRegularExpression('/^[a-f0-9]{40}$/D', $origin['commit']);
@@ -47,7 +51,7 @@ final class SeriesSplitCorpusTest extends TestCase {
 		$iterator = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(self::ROOT, \FilesystemIterator::SKIP_DOTS));
 		foreach ($iterator as $file) {
 			$relative = substr($file->getPathname(), strlen(self::ROOT) + 1);
-			if (str_ends_with($relative, '.license') || in_array($relative, ['manifest.json', 'README.md'], true)) { continue; }
+			if (str_ends_with($relative, '.license') || in_array($relative, ['manifest.json', 'README.md', '.gitattributes'], true)) { continue; }
 			$present[] = $relative;
 		}
 		$expected = array_keys($files);
@@ -67,7 +71,9 @@ final class SeriesSplitCorpusTest extends TestCase {
 			self::assertSame($original, file_get_contents(self::ROOT . '/' . $origin['originalPath']));
 		}
 		foreach ($manifest['cases'] as $case) {
-			$body = str_replace("\r\n", "\n", (string)file_get_contents(self::ROOT . '/' . $case['basePath']));
+			$base = (string)file_get_contents(self::ROOT . '/' . $case['basePath']);
+			self::assertSame($case['baseSha256'], hash('sha256', $base));
+			$body = str_replace("\r\n", "\n", $base);
 			foreach ($case['transformations'] as $operation) {
 				self::assertSame($operation['occurrences'], substr_count($body, $operation['before']), $case['id']);
 				$body = str_replace($operation['before'], $operation['after'], $body);

@@ -1,6 +1,11 @@
 OC.L10N.register(
     "mcp",
     {
+    "Notes: folders" : "Notas: pastas",
+    "Nothing selected: the Notes tools of this user reach no note." : "Nada selecionado: as ferramentas de Notas deste usuário não acessam nenhuma nota.",
+    "Notes: every folder" : "Notas: todas as pastas",
+    "Notes: no folder" : "Notas: nenhuma pasta",
+    "Notes: only {names}" : "Notas: somente {names}",
     "Cancelling an occurrence needs recurrenceId, the original start of the occurrence." : "Para cancelar uma ocorrência, informe recurrenceId, o início original da ocorrência.",
     "This is the last remaining occurrence of the finite series. Use calendar_delete_event to delete the whole series instead." : "Esta é a última ocorrência restante da série finita. Use calendar_delete_event para excluir a série inteira.",
     "This cancels one occurrence inside the stored series. The series remains stored and this change does not use the calendar trash." : "Isso cancela uma ocorrência da série armazenada. A série continua armazenada e esta alteração não usa a lixeira do calendário.",

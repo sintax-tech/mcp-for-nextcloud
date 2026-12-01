@@ -184,7 +184,7 @@ final class MailNotificationInboxTest extends TestCase {
 		};
 		$c = $this->createStub(ContainerInterface::class);
 		$deck = $this->createStub(DeckObjectScope::class); $deck->method('allows')->willReturnCallback(static fn (): bool => $w->state->deckAllowed);
-		$c->method('get')->willReturnCallback(static fn (string $id): object => match ($id) { MailObjectScope::class => $objects, DeckObjectScope::class => $deck, NotificationsSurface::HANDLER => $w->handler, NotificationsSurface::PUSH => $w->push, default => throw new \LogicException($id) });
+		$c->method('get')->willReturnCallback(static fn (string $id): object => match ($id) { \OCA\Mcp\Access\Excluding\CollectionExclusions::class => new \OCA\Mcp\Tests\Unit\Access\Excluding\NoCollectionExclusions(), MailObjectScope::class => $objects, DeckObjectScope::class => $deck, NotificationsSurface::HANDLER => $w->handler, NotificationsSurface::PUSH => $w->push, default => throw new \LogicException($id) });
 		$manager = $this->createMock(IManager::class);
 		$manager->method('createNotification')->willReturn($this->row('', '', '', 'alice', 0));
 		$session = $this->createStub(IUserSession::class); $session->method('getImpersonatingUserID')->willReturn(null);

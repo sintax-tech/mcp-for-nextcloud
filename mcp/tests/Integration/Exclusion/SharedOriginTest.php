@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Tests\Integration\Exclusion;
 
 use OCA\Mcp\Tests\Integration\Support\McpClient;
+use OCP\Share\IShare;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
@@ -40,14 +41,15 @@ final class SharedOriginTest extends ExclusionTestCase {
 	public function testTheOwnersChainDecidesWhatTheRecipientSees(string $share, string $tagged, array $hidden, array $visible): void {
 		$this->makeFile('home', self::FILE, 'file content');
 		$this->makeFile('home', self::DEEP, 'deep content');
-		$shared = $this->node(self::ALICE, $this->path('home', $share === 'file' ? self::FILE : 'proj/inner'));
-		$this->shareToUser($shared, self::ALICE, self::BOB);
+		$ownerRoot = $this->path('home', $share === 'file' ? self::FILE : 'proj/inner');
+		$shared = $this->node(self::ALICE, $ownerRoot);
+		$received = $this->shareToUser($shared, self::ALICE, self::BOB);
 		$this->exclude();
 		$bob = $this->mcp(self::BOB);
 
 		$everything = array_merge($hidden, $visible);
 		foreach ($everything as $path) {
-			$this->assertReachable($bob, $path, 'before any tag');
+			$this->assertReachable($bob, $path, 'before any tag', $received, $ownerRoot);
 		}
 
 		$target = $this->node(self::ALICE, $this->path('home', $tagged));
@@ -157,8 +159,46 @@ final class SharedOriginTest extends ExclusionTestCase {
 			: $client->tool('files_list', ['path' => $path]);
 	}
 
-	private function assertReachable(McpClient $client, string $path, string $when): void {
+	/**
+	 * Preserve the first MCP answer; only a failed pre-tag control starts the metadata-only diagnostic process.
+	 * @param McpClient $client Recipient's real MCP client.
+	 * @param string $path Path whose first answer must be reachable.
+	 * @param string $when Assertion context.
+	 * @param IShare|null $share Only pre-tag controls carry the share to diagnose on failure.
+	 * @param string $ownerRoot Owner-relative path of the shared root.
+	 * @return void
+	 */
+	private function assertReachable(McpClient $client, string $path, string $when, ?IShare $share = null, string $ownerRoot = ''): void {
 		$reply = $this->reach($client, $path);
-		$this->assertTrue($reply->ok(), "$path must be reachable $when: " . $reply->describe());
+		$diagnostic = !$reply->ok() && $share !== null ? $this->diagnoseFailedControl($share, $ownerRoot, $path) : '';
+		$this->assertTrue($reply->ok(), "$path must be reachable $when: " . $reply->describe() . $diagnostic);
+	}
+
+	/**
+	 * Record synthetic share metadata after the failed answer without retrying, warming or repairing the scene.
+	 * Diagnostic errors must not replace the original failed assertion.
+	 * @param IShare $share Native share returned by creation in the test process.
+	 * @param string $ownerRoot Owner-relative path of the shared root.
+	 * @param string $requested Recipient path that failed its first MCP call.
+	 * @return string Captured JSON for both the assertion and observations.txt, or the diagnostic error class.
+	 */
+	private function diagnoseFailedControl(IShare $share, string $ownerRoot, string $requested): string {
+		try {
+			$context = ['share' => ['id' => $share->getId(), 'full_id' => $share->getFullId(), 'node_id' => $share->getNodeId(),
+				'owner' => $share->getShareOwner(), 'recipient' => $share->getSharedWith(), 'shared_by' => $share->getSharedBy(),
+				'target' => $share->getTarget(), 'status' => $share->getStatus()], 'owner_root' => $ownerRoot, 'requested' => $requested];
+			$output = [];
+			$status = 0;
+			exec('php -d memory_limit=512M ' . escapeshellarg(dirname(__DIR__) . '/Support/shared-origin-probe.php') . ' '
+				. escapeshellarg(json_encode($context, JSON_THROW_ON_ERROR)) . ' 2>&1', $output, $status);
+			$answer = json_decode((string)end($output), true);
+			$context['probe_exit'] = $status;
+			$context['probe'] = is_array($answer) ? $answer : ['invalid_json' => true, 'output_lines' => count($output)];
+			$json = json_encode($context, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE | JSON_UNESCAPED_SLASHES);
+			$this->observe('failed pre-tag share control: ' . $json);
+			return ' | share diagnostic: ' . $json;
+		} catch (\Throwable $e) {
+			return ' | share diagnostic failed: ' . $e::class;
+		}
 	}
 }

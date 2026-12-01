@@ -118,14 +118,14 @@ final class FakeMailMessageApp extends FakeMailApp {
 	 * Stores a cached folder of an account.
 	 *
 	 * @param int $accountId Mail account id
-	 * @param array<string, mixed> $fields id, name, specialUse, cached, locked, selectable, and the three sync tokens
+	 * @param array<string, mixed> $fields id, name, delimiter, unseen, messages, specialUse, cached, locked, selectable, and the three sync tokens
 	 *     newToken/changedToken/vanishedToken (default: Horde tokens of UIDVALIDITY 7, as after a sync)
 	 * @return self this app
 	 */
 	public function withFolder(int $accountId, array $fields): self {
 		$token = self::syncToken('7');
 		$this->folders[(int)$fields['id']] = $fields + ['accountId' => $accountId, 'specialUse' => '[]', 'cached' => true, 'locked' => false, 'selectable' => true,
-			'newToken' => $token, 'changedToken' => $token, 'vanishedToken' => $token];
+			'delimiter' => '.', 'unseen' => 0, 'messages' => 0, 'newToken' => $token, 'changedToken' => $token, 'vanishedToken' => $token];
 		return $this;
 	}
 
@@ -609,6 +609,9 @@ final class FakeMailMessageApp extends FakeMailApp {
 		return new RecordingDouble('Mailbox', [
 			'getId' => static fn (): int => $row['id'],
 			'getName' => static fn (): string => $row['name'],
+			'getDelimiter' => static fn (): ?string => $row['delimiter'],
+			'getUnseen' => static fn (): ?int => $row['unseen'],
+			'getMessages' => static fn (): ?int => $row['messages'],
 			'getAccountId' => static fn (): int => $row['accountId'],
 			'getSpecialUse' => static fn (): string => $row['specialUse'],
 			'getSelectable' => static fn (): ?bool => $row['selectable'],

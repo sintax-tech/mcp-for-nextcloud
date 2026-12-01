@@ -67,6 +67,24 @@ final class PersonalCardCandidatesTest extends TestCase {
 		}
 	}
 
+	/** @return void Native admission rereads every requested ID and refuses a missing card generically. */
+	public function testAdmissionRequiresEveryExactCard(): void {
+		[$source, $spy] = $this->nativeSource(false);
+		$source->assertReadable('alice', ['1', '2']);
+		self::assertSame([1, 2], $spy->individualReads);
+		try { $source->assertReadable('alice', ['3']); self::fail('Missing native card admitted'); }
+		catch (InvalidArgumentException $error) { self::assertSame('Personal card selection unavailable', $error->getMessage()); self::assertNull($error->getPrevious()); }
+	}
+
+	/** @return void Every identifier and the batch ceiling are validated before any service is resolved. */
+	public function testAdmissionRejectsInvalidBatchBeforeNativeReads(): void {
+		$container = $this->createMock(ContainerInterface::class); $container->expects(self::never())->method('get');
+		$source = new PersonalCardCandidatesAdapter(new DeckServiceContext($container), $this->createMock(IUserSession::class), $this->createMock(DeckScopeResources::class));
+		foreach ([['1', '02'], array_map(strval(...), range(1, 51))] as $ids) {
+			try { $source->assertReadable('alice', $ids); self::fail('Invalid batch admitted'); } catch (InvalidArgumentException) { self::assertTrue(true); }
+		}
+	}
+
 	/** @param bool $denied Whether stack READ fails. @return array Native service spies, never a second SQL implementation. */
 	private function nativeSource(bool $denied): array {
 		$spy = new \stdClass(); $spy->cardQueries = [];
@@ -113,13 +131,26 @@ final class PersonalCardCandidatesTest extends TestCase {
 				return array_slice($rows, 0, $limit);
 			}
 		};
+		$spy->individualReads = [];
+		$cardService = new class($spy) {
+			public function __construct(private object $spy) {}
+			public function find(int $id): object {
+				$this->spy->individualReads[] = $id;
+				if ($id === 3) { throw new \OCP\AppFramework\Db\DoesNotExistException('Missing'); }
+				return new class {
+					public function getStackId(): int { return 3; }
+					public function getTitle(): string { return 'Native title'; }
+				};
+			}
+		};
+
 		$parser = new class { public function parse(string $term): object { return (object)['term' => $term]; } };
 		$boardService = $this->createMock(\OCA\Deck\Service\BoardService::class);
 		$boardService->method('find')->willReturn($board);
 		$container = $this->createMock(ContainerInterface::class);
 		$services = [\OCA\Deck\Service\BoardService::class => $boardService, \OCA\Deck\Db\StackMapper::class => $stacks,
 			\OCA\Deck\Service\PermissionService::class => $permissions, \OCA\Deck\Db\CardMapper::class => $cards,
-			\OCA\Deck\Search\FilterStringParser::class => $parser];
+			\OCA\Deck\Search\FilterStringParser::class => $parser, \OCA\Deck\Service\CardService::class => $cardService];
 		$container->method('get')->willReturnCallback(static fn ($class) => $services[$class]);
 		$user = $this->createMock(\OCP\IUser::class); $user->method('getUID')->willReturn('alice'); $user->method('isEnabled')->willReturn(true);
 		$session = $this->createMock(IUserSession::class); $session->method('getUser')->willReturn($user);

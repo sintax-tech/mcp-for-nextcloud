@@ -8,7 +8,10 @@ declare(strict_types=1);
 namespace OCA\Mcp\Modules\Calendar;
 
 use OCA\Mcp\Access\Excluding\{CalendarCollections, CalendarObjectScope, CollectionExclusions};
-use OCA\Mcp\Access\Excluding\Events\{EventRuleDocument, EventRuleRegistry, PersonalEventSource};
+use OCA\Mcp\Access\Excluding\Events\{EventRuleActivation, EventRuleConfig, EventRuleDocument, EventRuleRegistry, EventRuleTransaction, PersonalEventSource};
+use OCA\Mcp\Access\Excluding\Personal\PersonalEventCandidates;
+use OCA\Mcp\Access\Policy\PolicyWriter;
+use OCA\Mcp\Modules\Calendar\Integration\NativePersonalEventCandidates;
 use OCA\Mcp\Modules\Calendar\Integration\NativePersonalEventSource;
 use OCA\Mcp\Modules\Calendar\Integration\{CalendarCollectionMetadata, CalendarNotificationCollections};
 use OCA\Mcp\Access\Grants\GrantPolicy;
@@ -65,6 +68,10 @@ final class CalendarRegistration implements ModuleRegistration {
 		$context->registerService(CalendarCollections::class, static fn (ContainerInterface $c): CalendarCollections => $c->get(CalendarCollectionMetadata::class));
 		$context->registerService(NativeCalendars::class, static fn (ContainerInterface $c): NativeCalendars => $c->get(NativeCalendarsAdapter::class));
 		$context->registerService(CalendarSelftestReader::class, static fn (ContainerInterface $c): CalendarSelftestReader => new DavCalendarSelftestReader($c));
+		$context->registerService(EventRuleTransaction::class, static fn (ContainerInterface $c): EventRuleTransaction => new EventRuleTransaction(
+			$c->get(PolicyWriter::class), $c->get(EventRuleConfig::class), $c->get(EventRuleActivation::class),
+		));
+		$context->registerService(PersonalEventCandidates::class, static fn (ContainerInterface $c): PersonalEventCandidates => $c->get(NativePersonalEventCandidates::class));
 		$context->registerService(EventRuleDocument::class, static fn (ContainerInterface $c): EventRuleDocument => new EventRuleDocument(EventRuleRegistry::calendar()));
 		$context->registerService(PersonalEventSource::class, static fn (ContainerInterface $c): PersonalEventSource => new NativePersonalEventSource(
 			static fn (): Server => (new EmbeddedCalDavServerFactory($c))->create(), $c->get(IUserSession::class),

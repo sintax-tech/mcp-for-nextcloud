@@ -110,7 +110,8 @@ final class DeckCapabilitiesProbeTest extends TestCase {
 	public function testRegistrationNamesTheProbeAndIsNotAModule(): void {
 		$registration = new DeckRegistration();
 		$context = $this->createMock(IRegistrationContext::class);
-		$context->expects(self::exactly(5))->method('registerService');
+		// SC-DK adds the parent-board lookup and the two scope ports to the five original services.
+		$context->expects(self::exactly(8))->method('registerService');
 		$registration->register($context);
 		self::assertSame([DeckCapabilities::class], $registration->probes());
 		self::assertNotContains(DeckRegistration::class, Application::MODULES);

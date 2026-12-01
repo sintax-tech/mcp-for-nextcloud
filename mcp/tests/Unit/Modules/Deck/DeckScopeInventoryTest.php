@@ -10,7 +10,7 @@ require_once __DIR__ . '/../../Tools/Deck/Stubs/deck_stubs.php';
 
 use OCA\Mcp\Modules\Deck\Checking\ScopedAssignedCardLookup;
 use OCA\Mcp\Modules\Deck\Checking\ScopedCardStatusGateway;
-use OCA\Mcp\Modules\Deck\Checking\ScopedDeckGateway;
+use OCA\Mcp\Modules\Deck\Integration\ScopedDeckGateway;
 use OCA\Mcp\Modules\Deck\Checking\ScopedLabelCatalog;
 use OCA\Mcp\Modules\Deck\Integration\AssignedCardLookup;
 use OCA\Mcp\Modules\Deck\Integration\CardStatusGatewayInterface;
@@ -118,8 +118,8 @@ final class DeckScopeInventoryTest extends TestCase {
 				continue;
 			}
 			$code = (string)file_get_contents($file->getPathname());
-			// Return and parameter types of the gateway contracts may name native entities; no service or mapper.
-			if (preg_match_all('/OCA\\\\Deck\\\\(?!Db\\\\(?:Board|Card|Stack|Assignment|Acl)\b)[A-Za-z\\\\]+/', $code, $m) > 0) {
+			// Not even a native entity type: the decorators that need one live in Integration too (contract §9.5).
+			if (preg_match_all('/OCA\\\\Deck\\\\[A-Za-z\\\\]+/', $code, $m) > 0) {
 				$outside[$path] = array_values(array_unique($m[0]));
 			}
 		}

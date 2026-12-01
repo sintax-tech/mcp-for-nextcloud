@@ -55,6 +55,7 @@ const show = {
 	files: { uid: 'alice', module: 'files', active: false, mode: 'unrestricted', items: [], limit: 200, revision: '7' },
 	calendar: { uid: 'alice', module: 'calendar', active: true, mode: 'restricted', items: [{ id: '11', found: true, name: 'Personal', path: null, excluded: false }], limit: 200, revision: '7' },
 	tasks: { uid: 'alice', module: 'tasks', active: true, mode: 'unrestricted', items: [], limit: 200, revision: '7' },
+	deck: { uid: 'alice', module: 'deck', active: true, mode: 'unrestricted', items: [], limit: 200, revision: '7' },
 }
 const candidates = { items: [{ id: '11', name: 'Personal', path: null, excluded: false }, { id: '12', name: 'Team', path: null, excluded: false }], page: 1, pageSize: 50, total: 2, hasMore: false, parent: null }
 
@@ -96,7 +97,7 @@ async function app(handler = () => undefined, options = {}) {
 				const [status, data] = custom
 				return { ok: status < 400, status, json: async () => { if (data instanceof Error) throw data; return data } }
 			}
-			const module = (url.match(/\/api\/scope\/[^/]+\/(files|calendar|tasks)/) || [])[1]
+			const module = (url.match(/\/api\/scope\/[^/]+\/(files|calendar|tasks|deck)/) || [])[1]
 			const data = url.includes('/candidates') ? candidates : options.method === 'GET' && module ? show[module] : {}
 			return { ok: true, status: 200, json: async () => data }
 		},
@@ -125,7 +126,7 @@ async function app(handler = () => undefined, options = {}) {
 test('S14: each module shows its saved scope; a module the tools do not scope yet says so and cannot be saved', async () => {
 	const ui = await app()
 	await ui.open()
-	assert.deepEqual(ui.calls.map((c) => c.url), ['/apps/mcp/api/scope/alice/files', '/apps/mcp/api/scope/alice/calendar', '/apps/mcp/api/scope/alice/tasks'])
+	assert.deepEqual(ui.calls.map((c) => c.url), ['/apps/mcp/api/scope/alice/files', '/apps/mcp/api/scope/alice/calendar', '/apps/mcp/api/scope/alice/tasks', '/apps/mcp/api/scope/alice/deck'])
 	assert.equal(ui.calls[0].headers.requesttoken, 'token', 'the CSRF token travels with every request')
 	const files = ui.module('files')
 	assert.match(files.textContent, /Not available in this version: the tools of this module do not apply a scope yet/)
@@ -176,7 +177,7 @@ test('S14: a conflict never repeats the write; it shows the saved scope again', 
 	await ui.click(ui.module('calendar').button('Remove'))
 	await ui.click(ui.module('calendar').button('Save'))
 	assert.equal(ui.calls.filter((c) => c.method === 'PUT').length, 1)
-	assert.deepEqual(ui.calls.slice(-3).map((c) => c.url.split('/').pop()), ['files', 'calendar', 'tasks'], 'the revision moved: the three modules are read again')
+	assert.deepEqual(ui.calls.slice(-4).map((c) => c.url.split('/').pop()), ['files', 'calendar', 'tasks', 'deck'], 'the revision moved: the four modules are read again')
 	assert.match(ui.module('calendar').textContent, /The policy changed after this scope was loaded, so nothing was saved\./)
 	assert.match(ui.module('calendar').textContent, /1 of at most 200 selected/, 'the saved scope is back on screen')
 	assert.match(ui.ids['mcp-scope-alert'].textContent, /^Calendar: calendars: The policy changed after this scope was loaded/, 'a refusal is an alert')
@@ -266,9 +267,10 @@ test('personal settings: the user reads their own scope, and an unreadable scope
 		files: { mode: 'unrestricted', items: [] },
 		calendar: { mode: 'restricted', items: [{ id: '11', found: true, name: 'Personal', path: null }, { id: '9', found: false, name: null, path: null }] },
 		tasks: { mode: 'restricted', items: [] },
+		deck: { mode: 'restricted', items: [{ id: '7', found: true, name: 'Roadmap', path: null }] },
 	} }])
 	assert.deepEqual(ids['mcp-my-scope-list'].children.map((li) => li.textContent),
-		['Files: every folder', 'Calendar: only Personal, a resource that no longer exists', 'Tasks: no task list'])
+		['Files: every folder', 'Calendar: only Personal, a resource that no longer exists', 'Tasks: no task list', 'Deck: only Roadmap'])
 	const failed = await personal(() => [503, { error: 'Unavailable' }])
 	assert.equal(failed['mcp-my-scope-status'].textContent, 'Your resource scope cannot be read right now. Try again later.')
 	assert.equal(failed['mcp-my-scope-list'].children.length, 0)
@@ -299,9 +301,9 @@ test('B7 review M1: a draft whose revision moved by a change this page did not m
 	await ui.open()
 	await twoDrafts(ui)
 	await ui.click(ui.module('tasks').button('Save'))
-	// The refusal moved the revision by a write this page never saw: Files and Tasks are read again, the Calendar draft
-	// is kept, never overwritten, and says it is stale.
-	assert.deepEqual(ui.calls.filter((c) => c.method === 'GET' && !c.url.includes('candidates')).slice(-2).map((c) => c.url.split('/').pop()), ['files', 'tasks'])
+	// The refusal moved the revision by a write this page never saw: Files, Tasks and Deck are read again, the Calendar
+	// draft is kept, never overwritten, and says it is stale.
+	assert.deepEqual(ui.calls.filter((c) => c.method === 'GET' && !c.url.includes('candidates')).slice(-3).map((c) => c.url.split('/').pop()), ['files', 'tasks', 'deck'])
 	assert.match(ui.module('calendar').textContent, /Changed before the policy moved, so saving will be refused\./)
 	assert.deepEqual(ui.events, [], 'a refused save announces nothing')
 	await ui.click(ui.module('calendar').button('Save'))
@@ -424,8 +426,8 @@ test('S9: the drawer opens on a user from the matrix, shows one module per tab w
 	assert.equal(root.attributes.role, 'dialog')
 	assert.equal(ui.ids['mcp-scope-user'].value, 'alice')
 	const tabs = ui.ids['mcp-scope-tabs'].children
-	assert.deepEqual(tabs.map((tab) => tab.textContent), ['Files: all', 'Calendar: 1', 'Tasks: all'])
-	assert.deepEqual(tabs.map((tab) => tab.attributes['aria-selected']), ['false', 'true', 'false'], 'it opens on the module it was asked for')
+	assert.deepEqual(tabs.map((tab) => tab.textContent), ['Files: all', 'Calendar: 1', 'Tasks: all', 'Deck: all'])
+	assert.deepEqual(tabs.map((tab) => tab.attributes['aria-selected']), ['false', 'true', 'false', 'false'], 'it opens on the module it was asked for')
 	assert.ok(tabs.every((tab) => tab.attributes.role === 'tab'))
 	assert.equal(tabs[1].attributes['aria-controls'], 'mcp-scope-module-calendar')
 	assert.deepEqual(['files', 'calendar', 'tasks'].map((name) => ui.module(name).hidden), [true, false, true], 'one module at a time')

@@ -13,7 +13,7 @@ use OCA\Deck\Db\Card;
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use OCA\Mcp\Modules\Deck\Checking\BoardScope;
-use OCA\Mcp\Modules\Deck\Checking\ScopedDeckGateway;
+use OCA\Mcp\Modules\Deck\Integration\ScopedDeckGateway;
 use OCA\Mcp\Modules\Deck\Failures\DeckRefusalException;
 use OCA\Mcp\Modules\Deck\Integration\DeckGatewayInterface;
 use OCA\Mcp\Modules\Deck\Integration\DeckLabelCatalog;

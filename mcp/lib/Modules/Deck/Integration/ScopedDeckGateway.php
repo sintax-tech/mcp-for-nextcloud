@@ -5,13 +5,12 @@
  */
 declare(strict_types=1);
 
-namespace OCA\Mcp\Modules\Deck\Checking;
+namespace OCA\Mcp\Modules\Deck\Integration;
 
 use OCA\Deck\Db\Assignment;
 use OCA\Deck\Db\Board;
 use OCA\Deck\Db\Card;
 use OCA\Deck\Db\Stack;
-use OCA\Mcp\Modules\Deck\Integration\DeckGatewayInterface;
 
 /**
  * The Deck gateway narrowed to the caller's board scope (SC-DK), the door the tools, Talk references, MailCard and

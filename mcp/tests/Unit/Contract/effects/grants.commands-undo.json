@@ -1427,6 +1427,10 @@
                                     "tasks": {
                                         "mode": "unrestricted",
                                         "count": null
+                                    },
+                                    "deck": {
+                                        "mode": "unrestricted",
+                                        "count": null
                                     }
                                 }
                             },
@@ -2008,6 +2012,10 @@
                                         "count": null
                                     },
                                     "tasks": {
+                                        "mode": "unrestricted",
+                                        "count": null
+                                    },
+                                    "deck": {
                                         "mode": "unrestricted",
                                         "count": null
                                     }
@@ -2920,6 +2928,10 @@
                                     "tasks": {
                                         "mode": "unrestricted",
                                         "count": null
+                                    },
+                                    "deck": {
+                                        "mode": "unrestricted",
+                                        "count": null
                                     }
                                 }
                             },
@@ -3501,6 +3513,10 @@
                                         "count": null
                                     },
                                     "tasks": {
+                                        "mode": "unrestricted",
+                                        "count": null
+                                    },
+                                    "deck": {
                                         "mode": "unrestricted",
                                         "count": null
                                     }

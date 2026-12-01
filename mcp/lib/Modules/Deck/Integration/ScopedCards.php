@@ -5,11 +5,11 @@
  */
 declare(strict_types=1);
 
-namespace OCA\Mcp\Modules\Deck\Checking;
+namespace OCA\Mcp\Modules\Deck\Integration;
 
 use OCA\Deck\Db\Card;
 use OCA\Deck\Db\Stack;
-use OCA\Mcp\Modules\Deck\Integration\ParentBoards;
+use OCA\Mcp\Modules\Deck\Checking\BoardScope;
 
 /**
  * Narrows what Deck returns to the board scope (SC-DK) after a call already admitted by its own board: the native
@@ -30,23 +30,13 @@ final class ScopedCards {
 	 * @return Card|null the same card, or a clone whose dependencies keep only cards of boards inside the scope
 	 */
 	public function card(string $userId, ?Card $card): ?Card {
-		if ($card === null || !method_exists($card, 'getDependentCards') || !$this->scope->restricted($userId)) {
+		if ($card === null || !$this->scope->restricted($userId)) {
 			return $card;
 		}
-		$ids = $card->getDependentCards() ?? [];
-		if ($ids === []) {
-			return $card;
-		}
-		$kept = array_values(array_filter($ids, function (mixed $id) use ($userId): bool {
-			$boardId = $this->parents->ofCard($userId, (int)$id);
+		return CardReferenceFilter::narrowDependencies($card, function (int $id) use ($userId): bool {
+			$boardId = $this->parents->ofCard($userId, $id);
 			return $boardId !== null && $this->scope->allows($userId, $boardId);
-		}));
-		if ($kept === array_values($ids)) {
-			return $card;
-		}
-		$card = clone $card;
-		$card->setDependentCards($kept);
-		return $card;
+		});
 	}
 
 	/**

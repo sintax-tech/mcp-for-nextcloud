@@ -31,7 +31,7 @@ final class DeckRegistration implements ModuleRegistration {
 		$context->registerService(\OCA\Mcp\Modules\Deck\Integration\ParentBoards::class, static fn (ContainerInterface $c): \OCA\Mcp\Modules\Deck\Integration\ParentBoards => new \OCA\Mcp\Modules\Deck\Integration\NativeParentBoards(
 			new \OCA\Mcp\Modules\Deck\Integration\DeckServiceContext($c, $c->get(\OCP\ISession::class)),
 		));
-		$context->registerService(DeckGatewayInterface::class, static fn (ContainerInterface $c): DeckGatewayInterface => new \OCA\Mcp\Modules\Deck\Checking\ScopedDeckGateway(new DeckServiceGateway(
+		$context->registerService(DeckGatewayInterface::class, static fn (ContainerInterface $c): DeckGatewayInterface => new \OCA\Mcp\Modules\Deck\Integration\ScopedDeckGateway(new DeckServiceGateway(
 			$c,
 			$c->get(ITimeFactory::class),
 			new UserTimezone($c->get(IConfig::class)),

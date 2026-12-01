@@ -75,6 +75,29 @@ final class CardReferenceFilter {
 	}
 
 	/**
+	 * Narrows the native dependencies of a returned card to the ids a caller keeps (SC-DK board scope), behind the
+	 * same capability guard as filter(): a Deck without dependentCards returns the card unchanged. The card is cloned
+	 * only when something is removed, so a cached native entity is never altered.
+	 *
+	 * @param Card $card card returned by Deck, its references already filtered for READ
+	 * @param callable(int): bool $keep whether one referenced card id stays
+	 * @return Card the same card, or a clone without the removed references
+	 */
+	public static function narrowDependencies(Card $card, callable $keep): Card {
+		if (!property_exists($card, 'dependentCards')) {
+			return $card;
+		}
+		$ids = array_values(array_map('intval', $card->getDependentCards() ?? []));
+		$kept = array_values(array_filter($ids, static fn (int $id): bool => $keep($id)));
+		if ($kept === $ids) {
+			return $card;
+		}
+		$card = clone $card;
+		$card->setDependentCards($kept);
+		return $card;
+	}
+
+	/**
 	 * Set native adjacency on the caller's already cloned card, after its capability guard succeeded.
 	 *
 	 * Precondition: the caller has already checked the native dependentCards capability.

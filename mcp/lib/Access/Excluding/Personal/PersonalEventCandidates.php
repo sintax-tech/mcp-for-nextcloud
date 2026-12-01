@@ -8,7 +8,9 @@ declare(strict_types=1);
 namespace OCA\Mcp\Access\Excluding\Personal;
 
 use InvalidArgumentException;
+use OCA\Mcp\Access\Excluding\Events\PersonalEventPointer;
 use OCA\Mcp\Access\Excluding\Events\PersonalEventQuery;
+use OCA\Mcp\Access\Policy\PolicyUnavailable;
 
 /**
  * Native Calendar reading for the owner's event picker (UI-SC, N5). Declared here; the Calendar module implements it
@@ -41,12 +43,16 @@ interface PersonalEventCandidates {
 	public function page(string $actorId, string $calendarUri, PersonalEventQuery $query): array;
 
 	/**
-	 * Titles of the owner's own marked events, read again for the owner's list; never called by an administrative route.
+	 * Titles of the owner's own marked events, read again for the owner's list by the exact pointer kept with each mark
+	 * (no search by UID); never called by an administrative route. A null or stale pointer, or an object whose UID
+	 * diverges, is available false without a title, and the mark stays valid. The answer has exactly the keys asked.
 	 *
 	 * @param string $actorId session owner
-	 * @param list<string> $uids at most 50 UIDs from the owner's own marks
-	 * @return array<string, array{title:string, calendarName:string}> by UID; a missing or unreadable event is absent
-	 * @throws \Throwable when Calendar cannot be read
+	 * @param array<string, array{uid:string, pointer:?PersonalEventPointer}> $marks at most 50, by mark id
+	 * @return array<string, array{available:bool, title?:string, calendarName?:string}> by mark id; title present only
+	 *         when available
+	 * @throws InvalidArgumentException for more than 50 marks or an empty mark id
+	 * @throws PolicyUnavailable when the answer cannot be determined
 	 */
-	public function describe(string $actorId, array $uids): array;
+	public function describe(string $actorId, array $marks): array;
 }

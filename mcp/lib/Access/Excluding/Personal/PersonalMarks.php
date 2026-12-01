@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Access\Excluding\Personal;
 
 use InvalidArgumentException;
+use OCA\Mcp\Access\Excluding\Events\PersonalEventPointer;
 use OCA\Mcp\Access\Policy\PolicyConflict;
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
 
@@ -22,11 +23,13 @@ interface PersonalMarks {
 	/**
 	 * The actor's own marks, newest first. cardId, uid and rid go to the owner only, to read titles again natively. The
 	 * list never says whether an administrator also protects an item: without the native context it cannot be decided
-	 * (coordinator decision of 01/12/2026); that boolean exists only in status().
+	 * (coordinator decision of 01/12/2026); that boolean exists only in status(). An event or occurrence mark carries the
+	 * pointer stored with it (calendar and object URI of the event, metadata outside the key), or null for a legacy mark;
+	 * it goes to the owner only, to read the title again by that exact pointer.
 	 *
 	 * @param string $actorId session owner
 	 * @param int $page 1 to 10000, at most 50 marks per page
-	 * @return array{revision:string, items: list<array{id:string, kind:string, createdAt:int, cardId?:string, uid?:string, rid?:string}>, page:int, pageSize:int, hasMore:bool} revision of the same snapshot
+	 * @return array{revision:string, items: list<array{id:string, kind:string, createdAt:int, cardId?:string, uid?:string, rid?:string, pointer?:PersonalEventPointer|null}>, page:int, pageSize:int, hasMore:bool} revision of the same snapshot
 	 * @throws InvalidArgumentException for a page out of range
 	 * @throws PolicyUnavailable when the marks or the policy cannot be read
 	 */

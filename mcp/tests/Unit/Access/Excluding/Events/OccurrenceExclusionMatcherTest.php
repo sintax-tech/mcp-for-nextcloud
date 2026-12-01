@@ -13,6 +13,7 @@ use OCA\Mcp\Access\Excluding\Events\OccurrenceExclusionIdentity;
 use OCA\Mcp\Access\Excluding\Events\OccurrenceExclusionMatcher;
 use OCA\Mcp\Access\Excluding\Events\OccurrenceRecurrenceId;
 use PHPUnit\Framework\TestCase;
+use OCA\Mcp\Access\Policy\PolicyUnavailable;
 
 /** Occurrence rules add RID matching to the event codec; they never widen its actor or administrative scope. */
 final class OccurrenceExclusionMatcherTest extends TestCase {
@@ -44,6 +45,14 @@ final class OccurrenceExclusionMatcherTest extends TestCase {
 		$matcher = new OccurrenceExclusionMatcher();
 		self::assertTrue($matcher->excludes([$rule], 'bob', 'alice', 'event-uid', $rid));
 		self::assertFalse($matcher->excludes([$rule], 'bob', 'carol', 'event-uid', $rid));
+	}
+
+	/** @return void even a malformed tail after an early match must fail the whole policy closed */
+	public function testCompleteRuleListIsValidatedBeforeMatching(): void {
+		$rid = OccurrenceRecurrenceId::date('20270315');
+		$rule = new OccurrenceExclusionIdentity(EventExclusionIdentity::personal('alice', 'event-uid'), $rid);
+		$this->expectException(PolicyUnavailable::class);
+		(new OccurrenceExclusionMatcher())->excludes([$rule, new \stdClass()], 'alice', 'alice', 'event-uid', $rid);
 	}
 
 	/** @return void removing a personal rule does not remove the administrative denial */

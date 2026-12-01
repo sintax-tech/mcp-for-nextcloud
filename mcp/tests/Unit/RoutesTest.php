@@ -162,6 +162,8 @@ final class RoutesTest extends TestCase {
 			'file_read_limit#show' => [], 'file_read_limit#update' => [],
 			'tags#index' => [], 'tags#update' => [],
 			'scope#show' => [], 'scope#candidates' => [], 'scope#update' => [],
+			'group_scope#index' => [], 'group_scope#show' => [], 'group_scope#candidates' => [],
+			'group_scope#preview' => [], 'group_scope#update' => [],
 			'inspector#access' => [], 'inspector#path' => [], 'inspector#calendar' => [],
 			// Discovery documents are public by design.
 			'metadata#protectedResource' => ['NoCSRFRequired', 'PublicPage'], 'metadata#authorizationServer' => ['NoCSRFRequired', 'PublicPage'],

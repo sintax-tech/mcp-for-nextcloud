@@ -60,6 +60,34 @@ final class EventRuleCapacityTest extends TestCase {
 		self::assertCount(101, $f->document->decode($f->raw())['rules']);
 	}
 
+	/** @return void One oversized native UID cannot evade record quotas and fill the global byte envelope. */
+	public function testActorByteQuotaRejectsLargeReferenceAndPersonalUidGenerically(): void {
+		foreach (['reference', 'personal'] as $kind) {
+			$f = new EventRuleFixture($this); $uid = str_repeat('x', 70000);
+			try {
+				if ($kind === 'reference') $this->issue($f, $uid);
+				else $f->commands->addPersonal($f->policy->revision(), 'alice', EventExclusionIdentity::personal('alice', $uid), static fn () => null);
+				self::fail('Actor consumed the shared byte envelope with one record');
+			} catch (InvalidArgumentException $error) {
+				self::assertSame($kind === 'reference' ? 'Event reference unavailable' : 'Event rule unavailable', $error->getMessage());
+			}
+			self::assertNull($f->raw()); self::assertSame([], $f->policy->eventRows());
+		}
+	}
+
+	/** @return void A rule mutation prunes expired refs atomically and its receipt cannot resurrect them on undo. */
+	public function testRuleReceiptRecordsPruningAndUndoNeverRestoresExpiredReferences(): void {
+		$f = new EventRuleFixture($this);
+		$ref = new EventAdmissionReference('event-admission:' . str_repeat('f', 32), 'other-owner', $this->identity('old'), $f->policy->now - ReceiptRestorer::RECEIPT_TTL);
+		$f->seed($f->document->encode([], [$ref]));
+		$change = $f->commands->addPersonal($f->policy->revision(), 'alice', EventExclusionIdentity::personal('alice', 'uid'), static fn () => null);
+		self::assertSame([], $f->document->decode($f->raw())['admissionRefs']);
+		$receipt = $f->policy->events->find($change['receiptId']);
+		self::assertSame($f->policy->now, $receipt['payload']['changes'][0]['prunedAt']);
+		$f->undo->restore($change['receiptId'], $change['revision'], 'alice', false);
+		self::assertSame([], $f->document->decode($f->raw())['admissionRefs']);
+	}
+
 	/** @param EventRuleFixture $f Shared engine. @param string $uid Selected UID. @param string $actor Issuer. @return array Issuance result after fresh native admission. */
 	private function issue(EventRuleFixture $f, string $uid, string $actor = 'alice'): array {
 		$selection = new PersonalEventSelection('calendar', 'event.ics', $uid, new PersonalEventQuery(new DateTimeImmutable('2026-12-01'), new DateTimeImmutable('2026-12-02')));

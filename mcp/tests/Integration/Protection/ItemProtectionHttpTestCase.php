@@ -84,7 +84,7 @@ abstract class ItemProtectionHttpTestCase extends IntegrationTestCase {
 	/**
 	 * @return array<string,string> Canonical native event/occurrence selection for these three finite instances.
 	 * @param int $index Disposable fixture actor index: owner 0, peer 1 or outsider 3.
-	 * @param string $uid Native session user ID; never an administrative identity supplied by a client.
+	 * @param string $uid UID of the iCalendar event; $index selects the native session actor.
 	 */
 	private function seedEvent(int $index, string $uid): array {
 		$uri = 'http-protection-' . bin2hex(random_bytes(5));

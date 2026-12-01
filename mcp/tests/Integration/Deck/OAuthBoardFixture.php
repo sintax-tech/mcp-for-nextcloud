@@ -10,6 +10,7 @@ use OCA\Deck\Service\BoardService;
 use OCA\Deck\Service\CardService;
 use OCA\Deck\Service\LabelService;
 use OCA\Deck\Service\StackService;
+use OCA\Deck\Db\CardMapper;
 use OCP\Server;
 use RuntimeException;
 
@@ -21,7 +22,7 @@ final class OAuthBoardFixture {
 
 	/**
 	 * @param string $uid Bound native fixture owner; never the HTTP caller's session.
-	 * @param string $action oauth-board-seed, oauth-board-read or oauth-board-cleanup.
+	 * @param string $action oauth-board-seed, oauth-board-read, oauth-board-cards or oauth-board-cleanup.
 	 * @param array<string,mixed> $in Disposable editor on seed; owned board/card ids afterwards.
 	 * @return array<string,mixed> Native IDs or persistence observations, never MCP tool results.
 	 */
@@ -58,6 +59,15 @@ final class OAuthBoardFixture {
 			sort($labels);
 			return ['id' => $card->getId(), 'owner' => $card->getOwner(), 'title' => $card->getTitle(),
 				'description' => $card->getDescription(), 'stack' => $card->getStackId(), 'labels' => $labels];
+		}
+		if ($action === 'oauth-board-cards') {
+			$cards = [];
+			foreach (Server::get(CardMapper::class)->findAll((int)$in['stackId']) as $card) {
+				$cards[(int)$card->getId()] = ['id' => (int)$card->getId(), 'title' => $card->getTitle(),
+					'owner' => $card->getOwner(), 'description' => $card->getDescription()];
+			}
+			ksort($cards);
+			return $cards;
 		}
 		if ($action === 'oauth-board-cleanup') {
 			$boards->delete((int)$in['boardId']);

@@ -10,17 +10,17 @@ namespace OCA\Mcp\Tests\Unit\Admin;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The RE-12 split of the old `js/connections.js` kept the executable code of both blocks byte for byte.
+ * The RE-12 connections split remains byte-for-byte; the personal scope baseline includes the approved SC-TK families.
  *
  * The hashes are those of the two blocks as they stood in `js/connections.js` at 1.2.5 (lines 13-254, the connections
- * script, and lines 261-298, the personal scope script). Only comments and blank lines around them were free to change.
+ * script, and lines 261-298, the personal scope script). The personal block subsequently gained the approved Deck/Mail/Tables/Notes/Talk scope labels; its reviewed SC-TK hash is explicit below.
  */
 final class ExtractedBlocksTest extends TestCase {
 	/** SHA-256 of the connections IIFE, the old lines 13-254. */
 	private const CONNECTIONS = 'ca4d6dcdccf4d8dde2f59e239c5204ca59a1d86ec99fdf87fe36b0b8a9644067';
 
-	/** SHA-256 of the personal scope IIFE, the old lines 261-298. */
-	private const SCOPE = '84c0579979c3764e46968a3bc0d4ca35951a681b614cb3f8ee0b28291bc07fac';
+	/** SHA-256 of the personal scope IIFE after the reviewed SC-TK composition. */
+	private const SCOPE = '2d5c38b3f92648366d7decae44e9151022927649376a9cce4cd36114cf034054';
 
 	/**
 	 * The shared fragment still carries the connections IIFE exactly and ends with it.

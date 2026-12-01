@@ -88,6 +88,8 @@ final class NotesReadTest extends TestCase {
 		$this->assertObjectNotHasProperty('error', $reply['body']);
 		$result = $reply['body']->result;
 		$this->assertFalse($result->isError ?? false, json_encode($result));
-		return json_decode($result->content[0]->text, true, 512, JSON_THROW_ON_ERROR);
+		return $tool === 'notes_read'
+			? json_decode(json_encode($result->structuredContent, JSON_THROW_ON_ERROR), true, 512, JSON_THROW_ON_ERROR)
+			: json_decode($result->content[0]->text, true, 512, JSON_THROW_ON_ERROR);
 	}
 }

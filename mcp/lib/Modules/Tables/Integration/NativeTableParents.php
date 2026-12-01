@@ -17,9 +17,10 @@ final class NativeTableParents implements TableParents {
 	public function __construct(private TableMetadataServices $native) {}
 	/** {@inheritDoc} */
 	public function tableOf(string $uid, string $kind, int $id): ?int {
-		if ($id < 1 || !in_array($kind, ['view', 'column', 'row'], true)) return null;
+		if ($id < 1 || !in_array($kind, ['table', 'view', 'column', 'row'], true)) return null;
 		try {
-			$parent = $this->native->get($kind, $uid)->find($id)->getTableId();
+			$node = $this->native->get($kind, $uid)->find($id);
+			$parent = $kind === 'table' ? $node->getId() : $node->getTableId();
 			return is_int($parent) && $parent > 0 ? $parent : null;
 		} catch (TablesUnavailableException $e) {
 			throw $e;

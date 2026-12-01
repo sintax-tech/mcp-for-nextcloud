@@ -9,6 +9,6 @@ namespace OCA\Mcp\Modules\Tables\Checking;
 
 /** Minimal native metadata needed to apply a table selection to child objects. */
 interface TableParents {
-	/** @param string $uid Actor. @param string $kind view/column/row. @param int $id Child ID. @return int|null Actual table, or null for a missing/invalid child. */
+	/** @param string $uid Actor. @param string $kind table/view/column/row. @param int $id Child ID. @return int|null Actual table (the ID itself for an existing table), or null for a missing/invalid child. */
 	public function tableOf(string $uid, string $kind, int $id): ?int;
 }

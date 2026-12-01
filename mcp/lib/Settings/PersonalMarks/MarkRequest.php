@@ -135,12 +135,23 @@ final class MarkRequest {
 		return $value;
 	}
 
-	/** @throws InvalidArgumentException unless the parameter is an ISO-8601 date-time */
+	/**
+	 * @param string $name Date field, in exact Y-m-d or ISO-8601 DATE_ATOM form.
+	 * @return DateTimeImmutable Parsed date without normalization, warnings or trailing bytes.
+	 * @throws InvalidArgumentException For malformed, impossible or NUL-containing input, without a private chain.
+	 */
 	private function date(string $name): DateTimeImmutable {
-		$value = DateTimeImmutable::createFromFormat(DATE_ATOM, $this->text($name)) ?: DateTimeImmutable::createFromFormat('!Y-m-d', $this->text($name));
-		if ($value === false) {
-			throw new InvalidArgumentException('Invalid request');
+		$text = $this->text($name);
+		foreach (['!Y-m-d', DATE_ATOM] as $format) {
+			try { $value = DateTimeImmutable::createFromFormat($format, $text); }
+			catch (\ValueError) { throw new InvalidArgumentException('Invalid request'); }
+			$errors = DateTimeImmutable::getLastErrors();
+			$output = $format === '!Y-m-d' ? 'Y-m-d' : DATE_ATOM;
+			if ($value !== false && ($errors === false || ($errors['warning_count'] === 0 && $errors['error_count'] === 0))
+				&& $value->format($output) === $text) {
+				return $value;
+			}
 		}
-		return $value;
+		throw new InvalidArgumentException('Invalid request');
 	}
 }

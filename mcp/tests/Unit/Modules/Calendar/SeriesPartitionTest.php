@@ -208,6 +208,18 @@ final class SeriesPartitionTest extends TestCase {
 		self::assertSame($duration(SeriesSplitCalendars::master(SeriesSplitCalendars::read($ics))), $duration($oldMaster), 'The old series keeps the duration');
 	}
 
+	/** @return void An end that falls on a local time daylight saving time repeats is written so it reads back as the exact instant. */
+	public function testAmbiguousLocalEndKeepsTheExactDuration(): void {
+		$split = $this->split(SeriesSplitCalendars::calendar("UID:split\nDTSTAMP:20260101T000000Z\nDTSTART;TZID=Europe/Berlin:20261026T013000\n"
+			. "DTEND;TZID=Europe/Berlin:20261026T023000\nRRULE:FREQ=DAILY;COUNT=2\nRDATE;TZID=Europe/Berlin:20261025T013000\nSUMMARY:Fold"), '2026-10-26T00:30:00Z');
+		$utc = new \DateTimeZone('UTC');
+		$old = SeriesSplitCalendars::master(SeriesSplitCalendars::read($split->old->serialize()));
+		$new = SeriesSplitCalendars::master(SeriesSplitCalendars::read($split->new->serialize()));
+		self::assertSame('2026-10-24T23:30:00Z', $old->DTSTART->getDateTime($utc)->setTimezone($utc)->format('Y-m-d\TH:i:s\Z'));
+		self::assertSame('2026-10-25T00:30:00Z', $old->DTEND->getDateTime($utc)->setTimezone($utc)->format('Y-m-d\TH:i:s\Z'), 'Not the second 02:30 of that night');
+		self::assertSame('2026-10-26T01:30:00Z', $new->DTEND->getDateTime($utc)->setTimezone($utc)->format('Y-m-d\TH:i:s\Z'));
+	}
+
 	/** @return void A PERIOD has its own duration, so it cannot become the start of the old series: the split is refused. */
 	public function testEarlierPeriodCannotStartTheOldSeries(): void {
 		$this->expectException(\OCA\Mcp\Modules\Calendar\Failures\CalendarException::class);

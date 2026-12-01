@@ -55,9 +55,9 @@ final class OccurrenceDraft implements CalendarDraft {
 		}
 		$calendar = $this->access->resolveWritable($userId, $arguments['calendar']);
 		if (($refusal = $this->shared->confirm($calendar, $userId, $arguments)) !== null) { return $refusal; }
-		$stored = $this->events->forChange($calendar, $arguments['uid'], $userId, $arguments['etag'] ?? null);
+		[$stored, $selected] = $this->events->forOccurrenceChange($calendar, $arguments['uid'], $userId, $arguments['etag'] ?? null,
+			fn (StoredEvent $event) => $this->locator->find($event, $arguments['recurrenceId']));
 		$before = new StoredEvent($stored->id, $stored->uri, $stored->etag, clone $stored->vcalendar);
-		$selected = $this->locator->find($stored, $arguments['recurrenceId']);
 		$this->policy->requireRole($before, $selected, $userId, $arguments);
 		$previous = clone $selected->event;
 		$participation = $this->editor->apply($stored, $selected, $arguments, $userId, $this->time->now());

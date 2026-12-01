@@ -2404,6 +2404,13 @@
     "file conversations" : "conversas de arquivos",
     "Start the Talk conversation of a shared file and join it, after a plan the user confirms; also needs Files read; starts off" : "Iniciar a conversa do Talk de um arquivo compartilhado e entrar nela, depois de um plano que o usuário confirma; também precisa de leitura em Arquivos; começa desligada",
     "file.initialize" : "conversas de arquivos",
-    "Talk failed while creating the conversation, so it may exist without having been confirmed. Check the file in Files before trying again; nothing was retried or deleted." : "O Talk falhou ao criar a conversa, então ela pode existir sem ter sido confirmada. Confira o arquivo em Arquivos antes de tentar novamente; nada foi repetido nem apagado."
+    "Talk failed while creating the conversation, so it may exist without having been confirmed. Check the file in Files before trying again; nothing was retried or deleted." : "O Talk falhou ao criar a conversa, então ela pode existir sem ter sido confirmada. Confira o arquivo em Arquivos antes de tentar novamente; nada foi repetido nem apagado.",
+    "Deck: boards" : "Deck: quadros",
+    "Nothing selected: the Deck tools of this user reach no board." : "Nada selecionado: as ferramentas do Deck deste usuário não alcançam nenhum quadro.",
+    "Find a board of the user" : "Encontrar um quadro do usuário",
+    "Deck: every board" : "Deck: todos os quadros",
+    "Deck: no board" : "Deck: nenhum quadro",
+    "Deck: only {names}" : "Deck: somente {names}",
+    "Your administrator limited MCP to chosen Deck boards, so it cannot create a new board." : "O administrador limitou o MCP a quadros escolhidos do Deck, por isso ele não pode criar um quadro novo."
 },"pluralForm" : "nplurals=3; plural=(n == 0 || n == 1) ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;"
 }

@@ -28,7 +28,7 @@
 			const run = () => { state.search = search.value; state.page = 1; state.results = null; context.browse(state, searchId) }
 			go.addEventListener('click', run)
 			search.addEventListener('keydown', (event) => { if (event.key === 'Enter') { event.preventDefault(); run() } })
-			picker.append(context.el('label', { htmlFor: searchId, textContent: module === 'files' ? t('mcp', 'Find a folder of the user') : t('mcp', 'Find a calendar or task list of the user') }), search, go)
+			picker.append(context.el('label', { htmlFor: searchId, textContent: module === 'files' ? t('mcp', 'Find a folder of the user') : module === 'deck' ? t('mcp', 'Find a board of the user') : t('mcp', 'Find a calendar or task list of the user') }), search, go)
 			if (module === 'files') {
 				const here = state.parents[state.parents.length - 1]
 				picker.append(context.el('p', { className: 'mcp-scope-where', textContent: here ? t('mcp', 'In folder {path}', { path: here.path }, undefined, { escape: false }) : t('mcp', 'In the top folder of the user') }))

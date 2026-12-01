@@ -7467,7 +7467,7 @@
 	 * @return {void}
 	 */
 	admin.modules.scope.session = function (context) {
-		const MODULES = ['files', 'calendar', 'tasks']
+		const MODULES = ['files', 'calendar', 'tasks', 'deck']
 		const UNDO_SECONDS = 10
 		/** Delay before a message is written, so the same message twice in a row is announced twice (as in the matrix). */
 		const SAY_DELAY = 60
@@ -7557,7 +7557,7 @@
 		 * @return {string|undefined}
 		 */
 		function title(module) {
-			return { files: t('mcp', 'Files: folders'), calendar: t('mcp', 'Calendar: calendars'), tasks: t('mcp', 'Tasks: task lists') }[module]
+			return { files: t('mcp', 'Files: folders'), calendar: t('mcp', 'Calendar: calendars'), tasks: t('mcp', 'Tasks: task lists'), deck: t('mcp', 'Deck: boards') }[module]
 		}
 
 		/** Describe the effect of an empty selected scope for the given resource module.
@@ -7569,6 +7569,7 @@
 				files: t('mcp', 'Nothing selected: the Files tools of this user reach no folder.'),
 				calendar: t('mcp', 'Nothing selected: the Calendar tools of this user reach no calendar.'),
 				tasks: t('mcp', 'Nothing selected: the Tasks tools of this user reach no task list.'),
+				deck: t('mcp', 'Nothing selected: the Deck tools of this user reach no board.'),
 			}[module]
 		}
 
@@ -7773,7 +7774,7 @@
 		 * @param {object} state live scope module draft, saved values, revision and persistence state
 		 */
 		function tabLabel(state) {
-			const name = { files: t('mcp', 'Files'), calendar: t('mcp', 'Calendar'), tasks: t('mcp', 'Tasks') }[state.module]
+			const name = { files: t('mcp', 'Files'), calendar: t('mcp', 'Calendar'), tasks: t('mcp', 'Tasks'), deck: t('mcp', 'Deck') }[state.module]
 			const saved = state.savedMode === 'restricted'
 				? t('mcp', '{module}: {count}', { module: name, count: state.savedItems.length }, undefined, { escape: false })
 				: t('mcp', '{module}: all', { module: name }, undefined, { escape: false })
@@ -8075,7 +8076,7 @@
 			const run = () => { state.search = search.value; state.page = 1; state.results = null; context.browse(state, searchId) }
 			go.addEventListener('click', run)
 			search.addEventListener('keydown', (event) => { if (event.key === 'Enter') { event.preventDefault(); run() } })
-			picker.append(context.el('label', { htmlFor: searchId, textContent: module === 'files' ? t('mcp', 'Find a folder of the user') : t('mcp', 'Find a calendar or task list of the user') }), search, go)
+			picker.append(context.el('label', { htmlFor: searchId, textContent: module === 'files' ? t('mcp', 'Find a folder of the user') : module === 'deck' ? t('mcp', 'Find a board of the user') : t('mcp', 'Find a calendar or task list of the user') }), search, go)
 			if (module === 'files') {
 				const here = state.parents[state.parents.length - 1]
 				picker.append(context.el('p', { className: 'mcp-scope-where', textContent: here ? t('mcp', 'In folder {path}', { path: here.path }, undefined, { escape: false }) : t('mcp', 'In the top folder of the user') }))

@@ -15,7 +15,7 @@
 	 * @return {void}
 	 */
 	admin.modules.scope.session = function (context) {
-		const MODULES = ['files', 'calendar', 'tasks']
+		const MODULES = ['files', 'calendar', 'tasks', 'deck']
 		const UNDO_SECONDS = 10
 		/** Delay before a message is written, so the same message twice in a row is announced twice (as in the matrix). */
 		const SAY_DELAY = 60
@@ -105,7 +105,7 @@
 		 * @return {string|undefined}
 		 */
 		function title(module) {
-			return { files: t('mcp', 'Files: folders'), calendar: t('mcp', 'Calendar: calendars'), tasks: t('mcp', 'Tasks: task lists') }[module]
+			return { files: t('mcp', 'Files: folders'), calendar: t('mcp', 'Calendar: calendars'), tasks: t('mcp', 'Tasks: task lists'), deck: t('mcp', 'Deck: boards') }[module]
 		}
 
 		/** Describe the effect of an empty selected scope for the given resource module.
@@ -117,6 +117,7 @@
 				files: t('mcp', 'Nothing selected: the Files tools of this user reach no folder.'),
 				calendar: t('mcp', 'Nothing selected: the Calendar tools of this user reach no calendar.'),
 				tasks: t('mcp', 'Nothing selected: the Tasks tools of this user reach no task list.'),
+				deck: t('mcp', 'Nothing selected: the Deck tools of this user reach no board.'),
 			}[module]
 		}
 

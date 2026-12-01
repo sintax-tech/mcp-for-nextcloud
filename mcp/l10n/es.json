@@ -2404,6 +2404,13 @@
     "file conversations" : "conversaciones de archivos",
     "Start the Talk conversation of a shared file and join it, after a plan the user confirms; also needs Files read; starts off" : "Iniciar la conversación de Talk de un archivo compartido y unirse a ella, tras un plan que el usuario confirma; también necesita lectura en Archivos; empieza desactivado",
     "file.initialize" : "conversaciones de archivos",
-    "Talk failed while creating the conversation, so it may exist without having been confirmed. Check the file in Files before trying again; nothing was retried or deleted." : "Talk falló al crear la conversación, así que puede existir sin haberse confirmado. Revise el archivo en Archivos antes de volver a intentarlo; no se repitió ni se eliminó nada."
+    "Talk failed while creating the conversation, so it may exist without having been confirmed. Check the file in Files before trying again; nothing was retried or deleted." : "Talk falló al crear la conversación, así que puede existir sin haberse confirmado. Revise el archivo en Archivos antes de volver a intentarlo; no se repitió ni se eliminó nada.",
+    "Deck: boards" : "Deck: tableros",
+    "Nothing selected: the Deck tools of this user reach no board." : "Nada seleccionado: las herramientas de Deck de este usuario no alcanzan ningún tablero.",
+    "Find a board of the user" : "Buscar un tablero del usuario",
+    "Deck: every board" : "Deck: todos los tableros",
+    "Deck: no board" : "Deck: ningún tablero",
+    "Deck: only {names}" : "Deck: solo {names}",
+    "Your administrator limited MCP to chosen Deck boards, so it cannot create a new board." : "El administrador limitó MCP a tableros de Deck elegidos, por eso no puede crear un tablero nuevo."
 },"pluralForm" : "nplurals=3; plural=n == 1 ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;"
 }

@@ -78,4 +78,27 @@ final class CardItemNotificationTest extends TestCase {
 		self::assertSame(['items' => [], 'truncated' => true], $gateway->latest('alice', 1));
 		self::assertSame([200, 1000], $source->calls);
 	}
+	/** @return void New arrivals stay beyond the original horizon, even when the new row would be readable. */
+	public function testArrivalBetweenPrefixesDoesNotChangeTheOriginalHorizon(): void {
+		[$gateway, $source] = $this->inbox(201, true);
+		$source->change = static fn (array $rows): array => [202 => $rows[1]] + $rows;
+		$page = $gateway->latest('alice', 1);
+		self::assertSame([1], array_column($page['items'], 'id')); self::assertFalse($page['truncated']);
+	}
+
+	/** @return void A dismissed prefix row does not make the remaining inbox unavailable. */
+	public function testDismissBetweenPrefixesDoesNotInvalidateSurvivingIds(): void {
+		[$gateway, $source] = $this->inbox(201, true);
+		$source->change = static function (array $rows): array { unset($rows[200]); return $rows; };
+		self::assertSame([1], array_column($gateway->latest('alice', 1)['items'], 'id'));
+	}
+
+	/** @return void Concurrent changes never excuse a native result whose IDs are reordered. */
+	public function testExpandedPrefixStillRejectsReorderedIds(): void {
+		[$gateway, $source] = $this->inbox(201, true);
+		$source->change = static fn (array $rows): array => [1 => $rows[1]] + $rows;
+		$this->expectException(\OCA\Mcp\Access\Policy\PolicyUnavailable::class);
+		$gateway->latest('alice', 1);
+	}
+
 }

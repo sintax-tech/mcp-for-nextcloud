@@ -73,6 +73,12 @@
 		window.OCA.Mcp.Admin.matrix?.refresh?.()
 		if (!context.root) return
 		context.entryButton?.addEventListener('click', () => {
+			if (context.groupId) {
+				if (!context.mayReplace()) return
+				context.forget()
+				context.groupId = null
+				context.form.hidden = false
+			}
 			context.openDrawer(context.entryButton)
 			context.userInput.focus?.()
 		})

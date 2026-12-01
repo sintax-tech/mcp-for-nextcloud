@@ -59,6 +59,8 @@
 			if (context.groupId === null) return save(state)
 			if (state.saving || !context.current(state)) return
 			const gid = context.groupId
+			const fingerprint = () => JSON.stringify([state.mode, state.items.map((item) => item.id).sort()])
+			const previewedDraft = fingerprint()
 			const body = state.mode === 'unrestricted' ? { expectedRevision: state.revision, mode: state.mode }
 				: { expectedRevision: state.revision, mode: state.mode, items: state.items.map((item) => item.id) }
 			state.saving = true
@@ -66,6 +68,10 @@
 			try {
 				const preview = await context.api('POST', context.scopePath(state.module, '/preview'), null, body)
 				if (!context.current(state)) return
+				if (fingerprint() !== previewedDraft) {
+					context.note(state, t('mcp', 'The selection changed while the preview was loading. Review and save again.'), true)
+					return
+				}
 				const selected = preview.proposed.mode === 'unrestricted' ? t('mcp', 'All resources') : String(preview.proposed.count)
 				const excluded = state.items.filter((item) => item.excluded).length
 				const accepted = window.confirm(t('mcp', 'Apply the resource scope to group {group}? Selected: {count}. Excluded selections: {excluded}. Each member remains limited by their own access and other restrictions. Choosing does not share resources. You can undo the saved change.',

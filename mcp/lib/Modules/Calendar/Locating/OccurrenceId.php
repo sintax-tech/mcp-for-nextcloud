@@ -59,11 +59,21 @@ final class OccurrenceId {
 		$rid->name = 'RECURRENCE-ID';
 		$format = !$start->hasTime() ? 'Ymd' : (str_ends_with($start->getValue(), 'Z') ? 'Ymd\THis\Z' : 'Ymd\THis');
 		$rid->setValue($date->setTimezone($zone)->format($format));
-		$id = new self($date, $rid);
-		if (!$id->matches($rid)) {
+		if (!self::readsBack($rid, $date)) {
+			// A local time that daylight saving time repeats or skips reads back as another instant: never one identity for two.
 			throw new CalendarArgumentException(CalendarMessages::invalidIsoDate($field), $field);
 		}
-		return $id;
+		return new self($date, $rid);
+	}
+
+	/**
+	 * @param DateProperty $rid RECURRENCE-ID written in the series' representation.
+	 * @param DateTimeImmutable $date Instant, or civil day at UTC midnight, that was requested.
+	 * @return bool Whether Sabre reads the written value back as exactly the requested instant or day.
+	 */
+	private static function readsBack(DateProperty $rid, DateTimeImmutable $date): bool {
+		$read = $rid->getDateTime(new DateTimeZone('UTC'));
+		return $rid->hasTime() ? $read->getTimestamp() === $date->getTimestamp() : $read->format('Y-m-d') === $date->format('Y-m-d');
 	}
 
 	/**

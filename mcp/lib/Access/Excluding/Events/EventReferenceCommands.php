@@ -38,13 +38,15 @@ final class EventReferenceCommands {
 
 	/** @param string $expected Required revision. @param string $actor Session issuer. @param string $reference Opaque admission token.
 	 * @return array{revision:string,changed:bool} No undo; a revoked admission stays absent.
-	 * @throws InvalidArgumentException Uniform missing/consumed/foreign reference refusal.
+	 * @throws InvalidArgumentException Uniform missing/expired/future/consumed/foreign reference refusal.
 	 */
 	public function revoke(string $expected, string $actor, string $reference): array {
 		$result = $this->transaction->commit($expected, $actor, static fn () => null, function (?string $raw) use ($actor, $reference): EventRuleChange {
 			$value = $this->document->decode($raw);
 			foreach ($value['admissionRefs'] as $index => $ref) {
 				if ($ref->ref !== $reference || $ref->owner !== $actor) { continue; }
+				$now = $this->time->getTime();
+				if ($now < $ref->createdAt || $now >= $ref->createdAt + ReceiptRestorer::RECEIPT_TTL) { break; }
 				unset($value['admissionRefs'][$index]);
 				return new EventRuleChange(EventRulePayload::REF_REVOKE, $this->document->encode($value['rules'], array_values($value['admissionRefs'])));
 			}

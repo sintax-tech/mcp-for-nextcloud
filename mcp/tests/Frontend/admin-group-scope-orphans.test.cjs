@@ -46,5 +46,17 @@ test('removal uses GID and family only and undo uses the existing receipt endpoi
 test('a failed read stays unavailable with an explicit retry, without displaying an empty saved policy', async () => {
 	const f = await fixture(() => { throw new Error('Unavailable') })
 	assert.ok(f.all().some((n) => n.textContent === 'Retry reading missing-group restrictions'))
+	assert.equal(f.nodes[0].hidden, false)
 	assert.equal(f.all().some((n) => n.textContent === 'Remove restriction'), false)
+})
+
+
+test('an empty first page without more rules is hidden when no undo or failure needs attention', async () => {
+	const f = await fixture(() => ({ items: [], revision: '7', page: 1, hasMore: false }))
+	assert.equal(f.nodes[0].hidden, true)
+})
+
+test('an empty filtered page with more saved rules remains visible for pagination', async () => {
+	const f = await fixture(() => ({ items: [], revision: '7', page: 1, hasMore: true }))
+	assert.equal(f.nodes[0].hidden, false)
 })

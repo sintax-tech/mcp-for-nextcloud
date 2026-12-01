@@ -141,4 +141,32 @@ final class GroupResourceScopeMapperTest extends TestCase {
 		$this->transaction(fn () => $this->mapper->replace('team', 'files', $items, '1'));
 		self::assertSame($items, $this->mapper->forModule('team', 'files')->items);
 	}
+	/** @return void Bounded pages return validated scopes once each, including an explicit empty mode. */
+	public function testModePagesPreserveEveryStoredScopeAndIdentity(): void {
+		$this->transaction(function (): void {
+			$this->mapper->replace('team/a', 'files', ['10'], '1');
+			$this->mapper->replace('team/a', 'calendar', [], '1');
+			$this->mapper->replace('team/b', 'files', ['20'], '1');
+		});
+		$first = $this->mapper->modesPage(0, 2);
+		$second = $this->mapper->modesPage(2, 2);
+		self::assertCount(2, $first);
+		self::assertCount(1, $second);
+		$identities = [];
+		foreach ([...$first, ...$second] as $scope) {
+			self::assertInstanceOf(GroupScope::class, $scope);
+			$identities[] = $scope->groupId . ':' . $scope->module;
+		}
+		self::assertCount(3, array_unique($identities));
+		self::assertSame([], $this->mapper->modesPage(3, 2));
+	}
+
+	/** @return void Pagination cannot hide a corrupt persisted GID/digest association. */
+	public function testModePagesRejectStoredIdentityCollisions(): void {
+		$this->transaction(fn () => $this->mapper->replace('team', 'files', [], '1'));
+		$this->database->dbal->executeStatement('UPDATE mcp_group_scope_modes SET group_id = ?', ['other']);
+		$this->expectException(\UnexpectedValueException::class);
+		$this->mapper->modesPage(0, 2);
+	}
+
 }

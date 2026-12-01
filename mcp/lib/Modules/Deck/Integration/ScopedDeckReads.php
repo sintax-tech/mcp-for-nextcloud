@@ -23,6 +23,9 @@ use OCA\Mcp\Modules\Deck\Checking\ScopedLabelCatalog;
  * caller runs exactly the 1.4 call, with no extra native lookup.
  */
 abstract class ScopedDeckReads implements DeckGatewayReads, DependencyNodeSource {
+	/** Native ceiling of boards one followup scan examines (DeckFollowup::MAX_BOARDS), applied to the scope. */
+	private const MAX_BOARDS = 100;
+
 	/** Narrows cards, stacks and graphs Deck returns. */
 	protected ScopedCards $cards;
 
@@ -51,11 +54,7 @@ abstract class ScopedDeckReads implements DeckGatewayReads, DependencyNodeSource
 	public function dependencyChangeState(string $userId, int $originId, int $targetId, bool $assign, bool $checkCycle = true): array {
 		$this->card($userId, $originId);
 		$this->card($userId, $targetId);
-		$state = $this->inner->dependencyChangeState($userId, $originId, $targetId, $assign, $checkCycle);
-		if (array_key_exists('graph', $state)) {
-			$state['graph'] = $this->cards->graph($userId, $state['graph']);
-		}
-		return $state;
+		return $this->cards->state($userId, $this->inner->dependencyChangeState($userId, $originId, $targetId, $assign, $checkCycle));
 	}
 
 	/** {@inheritDoc} */
@@ -117,8 +116,14 @@ abstract class ScopedDeckReads implements DeckGatewayReads, DependencyNodeSource
 
 	/** {@inheritDoc} */
 	public function followupCards(string $userId, string $status, ?int $boardId, ?string $assignee, ?string $dueBefore, int $limit): array {
-		$boardId === null ? $this->scope->restricted($userId) : $this->scope->require($userId, $boardId);
-		$result = $this->inner->followupCards($userId, $status, $boardId, $assignee, $dueBefore, $limit);
+		if ($boardId !== null) {
+			$this->scope->require($userId, $boardId);
+			$result = $this->inner->followupCards($userId, $status, $boardId, $assignee, $dueBefore, $limit);
+		} elseif ($this->scope->restricted($userId)) {
+			$result = $this->scopedFollowup($userId, $status, $assignee, $dueBefore, $limit);
+		} else {
+			$result = $this->inner->followupCards($userId, $status, null, $assignee, $dueBefore, $limit);
+		}
 		if (isset($result['items'])) {
 			$items = $this->scope->filter($userId, $result['items'], static fn (array $item): int => (int)$item['boardId']);
 			$result['items'] = array_map(fn (array $item): array => ['card' => $this->cards->card($userId, $item['card'])] + $item, $items);
@@ -217,6 +222,31 @@ abstract class ScopedDeckReads implements DeckGatewayReads, DependencyNodeSource
 			$node['targets'] = $this->scope->filter($userId, $node['targets'], static fn (array $t): int => (int)$t['boardId']);
 		}
 		return $node;
+	}
+
+	/**
+	 * The followup scan of a restricted caller: the native board order narrowed to the scope BEFORE the native ceiling
+	 * of {@see self::MAX_BOARDS} boards and the limit, then each board scanned natively (manage permission included)
+	 * with what is still missing plus one. Cards and boards outside never fill the answer or mark it truncated.
+	 *
+	 * @return array{items: list<array{card: Card, boardId: int}>, truncated: bool}
+	 */
+	private function scopedFollowup(string $userId, string $status, ?string $assignee, ?string $dueBefore, int $limit): array {
+		$boards = $this->scope->filter($userId, $this->inner->listBoards($userId), static fn (Board $b): int => (int)$b->getId());
+		$truncated = count($boards) > self::MAX_BOARDS;
+		$items = [];
+		foreach (array_slice($boards, 0, self::MAX_BOARDS) as $board) {
+			if (count($items) > $limit) {
+				break;
+			}
+			$part = $this->inner->followupCards($userId, $status, (int)$board->getId(), $assignee, $dueBefore, $limit - count($items) + 1);
+			array_push($items, ...($part['items'] ?? []));
+		}
+		if (count($items) > $limit) {
+			$truncated = true;
+			$items = array_slice($items, 0, $limit);
+		}
+		return ['items' => $items, 'truncated' => $truncated];
 	}
 
 	/** The card's board must be inside the scope; the native board lookup runs only for a restricted caller. */

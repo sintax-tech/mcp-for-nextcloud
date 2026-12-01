@@ -11,6 +11,9 @@ use OCA\Deck\Db\Assignment;
 use OCA\Deck\Db\Board;
 use OCA\Deck\Db\Card;
 use OCA\Deck\Db\Stack;
+use OCA\Mcp\Modules\Deck\Dependencies\DependencyChange;
+use OCA\Mcp\Modules\Deck\Failures\DeckConflictException;
+use OCA\Mcp\Modules\Deck\Presentation\DeckDependencyMessages;
 
 /**
  * The Deck gateway narrowed to the caller's board scope (SC-DK), the door the tools, Talk references, MailCard and
@@ -25,7 +28,17 @@ final class ScopedDeckGateway extends ScopedDeckReads implements DeckGatewayInte
 	public function changeDependency(string $userId, int $originId, int $targetId, bool $assign, array $expected): void {
 		$this->card($userId, $originId);
 		$this->card($userId, $targetId);
-		$this->inner->changeDependency($userId, $originId, $targetId, $assign, $expected);
+		if (!$this->scope->restricted($userId)) {
+			$this->inner->changeDependency($userId, $originId, $targetId, $assign, $expected);
+			return;
+		}
+		// The plan signed the scope-narrowed state: compare it the same way right before the effect, then hand the
+		// native gateway its own fresh snapshot, so only a change inside the scope (or a native cycle) refuses.
+		$native = $this->inner->dependencyChangeState($userId, $originId, $targetId, $assign);
+		if (DependencyChange::snapshot($this->cards->state($userId, $native)) !== $expected) {
+			throw new DeckConflictException(DeckDependencyMessages::dependencyPlanChanged());
+		}
+		$this->inner->changeDependency($userId, $originId, $targetId, $assign, DependencyChange::snapshot($native));
 	}
 
 	/** {@inheritDoc} */

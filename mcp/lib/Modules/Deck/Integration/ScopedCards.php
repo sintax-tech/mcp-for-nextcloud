@@ -81,10 +81,44 @@ final class ScopedCards {
 		if ($graph === null || !$this->scope->restricted($userId)) {
 			return $graph;
 		}
-		$graph['nodes'] = $this->scope->filter($userId, $graph['nodes'], static fn (array $node): int => (int)$node['boardId']);
-		$kept = array_flip(array_map(static fn (array $node): int => (int)$node['card']->getId(), $graph['nodes']));
-		$graph['edges'] = array_values(array_filter($graph['edges'],
-			static fn (array $edge): bool => isset($kept[(int)$edge['originId']], $kept[(int)$edge['targetId']])));
+		$nodes = $this->scope->filter($userId, $graph['nodes'], static fn (array $node): int => (int)$node['boardId']);
+		$inside = array_flip(array_map(static fn (array $node): int => (int)$node['card']->getId(), $nodes));
+		$edges = array_values(array_filter($graph['edges'],
+			static fn (array $edge): bool => isset($inside[(int)$edge['originId']], $inside[(int)$edge['targetId']])));
+		// Only what the root reaches through cards inside stays: no path through a hidden card is suggested.
+		$reached = isset($inside[(int)$graph['rootId']]) ? [(int)$graph['rootId'] => true] : [];
+		for ($queue = array_keys($reached); $queue !== []; ) {
+			$from = array_shift($queue);
+			foreach ($edges as $edge) {
+				if ((int)$edge['originId'] === $from && !isset($reached[(int)$edge['targetId']])) {
+					$reached[(int)$edge['targetId']] = true;
+					$queue[] = (int)$edge['targetId'];
+				}
+			}
+		}
+		$graph['nodes'] = array_values(array_filter($nodes, static fn (array $node): bool => isset($reached[(int)$node['card']->getId()])));
+		$graph['edges'] = array_values(array_filter($edges, static fn (array $edge): bool => isset($reached[(int)$edge['originId']])));
 		return $graph;
+	}
+
+	/**
+	 * Narrows a dependency change state to the scope, the same way for the signed plan and right before the effect:
+	 * the origin's relations and the preview graph keep only cards of boards inside. Origin and target were admitted.
+	 *
+	 * @param string $userId authenticated caller
+	 * @param array<string, mixed> $state native readable state of DeckDependencyGateway
+	 * @return array<string, mixed> the narrowed state; unchanged for an unrestricted caller
+	 */
+	public function state(string $userId, array $state): array {
+		if (!$this->scope->restricted($userId)) {
+			return $state;
+		}
+		if (isset($state['origin']['targets'])) {
+			$state['origin']['targets'] = $this->scope->filter($userId, $state['origin']['targets'], static fn (array $t): int => (int)$t['boardId']);
+		}
+		if (array_key_exists('graph', $state)) {
+			$state['graph'] = $this->graph($userId, $state['graph']);
+		}
+		return $state;
 	}
 }

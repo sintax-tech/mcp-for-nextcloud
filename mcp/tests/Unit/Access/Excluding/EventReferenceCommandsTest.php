@@ -55,6 +55,21 @@ final class EventReferenceCommandsTest extends TestCase {
 		self::assertSame($rows, $f->policy->eventRows());
 	}
 
+	/** @return void Revocation applies the same strict clock window as consumption, without changing config, revision or outbox. */
+	public function testExpiredOrFutureReferenceCannotBeRevoked(): void {
+		foreach ([-1, ReceiptRestorer::RECEIPT_TTL, ReceiptRestorer::RECEIPT_TTL + 1] as $age) {
+			$f = new EventRuleFixture($this);
+			$issued = $this->issue($f);
+			$raw = $f->raw(); $rows = $f->policy->eventRows();
+			$f->policy->now += $age;
+			try { $f->references->revoke($issued['revision'], 'alice', $issued['reference']); self::fail('Expired or future reference was revoked'); }
+			catch (InvalidArgumentException $error) { self::assertSame('Event reference unavailable', $error->getMessage()); }
+			self::assertSame($raw, $f->raw());
+			self::assertSame($issued['revision'], $f->policy->revision());
+			self::assertSame($rows, $f->policy->eventRows());
+		}
+	}
+
 	/** @return void An already-present rule still burns a new reference once, with audit but no artificial undo receipt. */
 	public function testDuplicateAdministrativeRuleStillConsumesTheAdmission(): void {
 		$f = new EventRuleFixture($this);

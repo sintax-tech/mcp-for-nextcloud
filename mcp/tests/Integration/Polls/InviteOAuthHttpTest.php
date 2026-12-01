@@ -8,7 +8,6 @@ namespace OCA\Mcp\Tests\Integration\Polls;
 
 use OCA\Mcp\Tests\Integration\Mail\MailSinkSessions;
 use OCA\Mcp\Tests\Integration\Support\OAuthWriteLifecycle;
-use OCP\IConfig;
 use OCP\IDBConnection;
 use OCP\Server;
 use PHPUnit\Framework\Attributes\Group;
@@ -17,19 +16,24 @@ use PHPUnit\Framework\Attributes\Group;
 #[Group('polls')]
 final class InviteOAuthHttpTest extends OAuthPollsTestCase {
 	use MailSinkSessions;
+	/** @var LocalSmtpFixture|null Only present in an opted-in Polls cell; no new sink is started. */
+	private ?LocalSmtpFixture $smtp = null;
+
+	/** @return void Route only this disposable instance's core SMTP to the existing sink before the test. */
+	protected function setUp(): void {
+		parent::setUp();
+		if (getenv('MCP_IT_WITH_POLLS') !== '1') { return; }
+		$this->smtp = LocalSmtpFixture::open($this->uid);
+	}
+
+	/** @return void Restore and verify SMTP before deleting the actor required by the independent readback. */
+	protected function tearDown(): void {
+		try { $this->smtp?->restore(); }
+		finally { parent::tearDown(); }
+	}
 
 	/** @return void Preview/revocation notify/send nothing; one confirmed individual invite reaches one local recipient and the native inbox. */
 	public function testOAuthInvitationReachesTheLocalSinkExactlyOnce(): void {
-		if (getenv('MCP_IT_WITH_POLLS') !== '1' || getenv('MCP_IT_WITH_MAIL') !== '1') {
-			self::markTestSkipped('Q3 Polls invitation requires Polls plus the existing Mail SMTP sink cell; delivery remains pending otherwise');
-		}
-		// This test does not change core SMTP or start a listener. Fail before any send unless fixture preparation is local.
-		$config = Server::get(IConfig::class);
-		self::assertSame('smtp', $config->getSystemValueString('mail_smtpmode', ''));
-		self::assertSame('127.0.0.1', $config->getSystemValueString('mail_smtphost', ''));
-		self::assertSame(2525, (int)$config->getSystemValue('mail_smtpport', 0));
-		self::assertFalse($config->getSystemValueBool('mail_smtpauth', false));
-		self::assertSame('', $config->getSystemValueString('mail_smtpsecure', ''));
 		$this->withPolls(function ($client, $other, int $foreign, \Closure $native, \Closure $read): void {
 			$foreignBefore = OAuthPollsFixture::run($other->getUID(), 'snapshot');
 			$filesBefore = [$native()[1], $native()[2]];
@@ -53,6 +57,7 @@ final class InviteOAuthHttpTest extends OAuthPollsTestCase {
 			self::assertTrue($sent[0]['data']);
 			self::assertTrue($sent[0]['answered']);
 			self::assertSame(['q3-polls-recipient@example.com'], array_column($sent[0]['rcpt'], 'address'));
+			self::assertSame(250, $sent[0]['rcpt'][0]['reply']);
 			self::assertGreaterThan(0, (int)$read()['shares'][$shareId]['invitation_sent']);
 			$added = array_values(array_filter($this->inbox($other->getUID()), static fn (array $row): bool => !in_array($row['notification_id'], array_column($beforeInbox, 'notification_id'), true)));
 			self::assertCount(1, $added);

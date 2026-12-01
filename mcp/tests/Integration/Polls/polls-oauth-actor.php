@@ -20,6 +20,7 @@ final class OAuthPollsNativeActor {
 		if (preg_match('/^mcp-it-gen-[a-f0-9]{12}$/D', $uid) !== 1) { throw new \RuntimeException('Not a disposable OAuth Polls owner'); }
 		Server::get(\OCP\IUserSession::class)->setUser(Server::get(\OCP\IUserManager::class)->get($uid));
 		Server::get(\OCP\ISession::class)->set('user_id', $uid);
+		if ($action === 'smtp-proof') { return \OCA\Mcp\Tests\Integration\Polls\LocalSmtpFixture::proof(); }
 		Server::get(\OCP\App\IAppManager::class)->loadApp('polls');
 		if ($action === 'seed') {
 			$service = Server::get(PollService::class);

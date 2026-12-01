@@ -33,7 +33,8 @@ final readonly class CardProtectionSnapshot {
 	 * @return bool Whether item filtering is required; false never grants access or bypasses native ACL/collection policy.
 	 */
 	public function hasRules(string $actorId): bool {
-		return $this->administrative !== [] || isset($this->personal[IdentityKey::user($actorId)]);
+		$actor = IdentityKey::user($actorId);
+		return $this->administrative !== [] || isset($this->personal[$actor]);
 	}
 
 	/** @param string $actorId Current actor, never the owner assumed from a board.

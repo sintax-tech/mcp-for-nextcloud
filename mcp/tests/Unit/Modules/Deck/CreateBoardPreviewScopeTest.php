@@ -63,7 +63,7 @@ final class CreateBoardPreviewScopeTest extends TestCase {
 		$policy->method('grantedAny')->willReturn(true);
 		$read = $policy->method('scopeItems')->with('alice', 'deck');
 		$items instanceof PolicyUnavailable ? $read->willThrowException($items) : $read->willReturn($items);
-		$scope = new BoardScope($policy, new \OCA\Mcp\Tests\Unit\Access\Excluding\NoCollectionExclusions());
+		$scope = new BoardScope($policy, new \OCA\Mcp\Tests\Unit\Access\Excluding\NoCollectionExclusions(), new NoCardProtections($this));
 		$inner = $this->createMock(DeckGatewayInterface::class);
 		$inner->expects(self::never())->method('createBoard');
 		$inner->expects($confirm ? self::once() : self::never())->method('ownedBoards')->willReturn([]);

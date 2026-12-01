@@ -77,6 +77,7 @@ final class CalendarRegistration implements ModuleRegistration {
 		$context->registerService(CalendarSelftestReader::class, static fn (ContainerInterface $c): CalendarSelftestReader => new DavCalendarSelftestReader($c));
 		$context->registerService(EventRulePreparations::class, static fn (ContainerInterface $c): EventRulePreparations => new EventRulePreparations([
 			$c->get(CalendarSeriesNativePreparation::class),
+			$c->get(CalendarOccurrenceAdmission::class),
 		]));
 		$context->registerService(EventRuleTransaction::class, static fn (ContainerInterface $c): EventRuleTransaction => new EventRuleTransaction(
 			$c->get(PolicyWriter::class), $c->get(EventRuleConfig::class), $c->get(EventRuleActivation::class),

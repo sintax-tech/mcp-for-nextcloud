@@ -19,16 +19,16 @@ final class NativeFileTree {
 
 	/** @param string $uid Disposable fixture owner. @return array<string,array<string,mixed>> Its whole live tree, including configured backup destinations. */
 	public static function read(string $uid): array {
-		return self::children(Server::get(IRootFolder::class)->getUserFolder($uid));
+		return self::readFolder(Server::get(IRootFolder::class)->getUserFolder($uid));
 	}
 
 	/** @param Folder $folder Native fixture folder. @return array<string,array<string,mixed>> Entries enumerated afresh; folder ETags are deliberately not reused. */
-	private static function children(Folder $folder): array {
+	public static function readFolder(Folder $folder): array {
 		$out = [];
 		foreach ($folder->getDirectoryListing() as $node) {
 			$out[$node->getName()] = $node instanceof File
 				? ['id' => (int)$node->getId(), 'etag' => $node->getEtag(), 'sha256' => hash('sha256', $node->getContent())]
-				: ['id' => (int)$node->getId(), 'children' => self::children($node)];
+				: ['id' => (int)$node->getId(), 'children' => self::readFolder($node)];
 		}
 		ksort($out);
 		return $out;

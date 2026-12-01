@@ -17,9 +17,9 @@ use Throwable;
 /**
  * The native resources of a target user that a resource scope may name (contracts B.4, B.6, F4), through the
  * enumeration source of each scope family (SC-0): Files folders from the user's own tree, calendars and task lists
-	 * from the native CalendarAccess, Deck boards and own Mail accounts through their modules' ports (SC-DK/SC-MA).
-	 * It ignores the user's MCP grants and any saved scope, so the admin page lists what
- * the account can reach in Nextcloud, never what the MCP view shows.
+ * from native CalendarAccess, and Deck boards and own Mail accounts through their modules' ports (SC-DK/SC-MA).
+ * It ignores the user's MCP grants and any saved scope: the admin page lists what the account can reach in Nextcloud,
+ * never what the MCP view shows.
  *
  * Only the admin scope routes, the personal read of one's own scope and the scope writer's external validation use
  * it; no tool does. It returns names and paths for display, never content.

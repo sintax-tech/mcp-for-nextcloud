@@ -112,7 +112,7 @@ final class ScopeGuard {
 	 * the owner's chain, is an item: the caller passes every candidate id and one match is enough.
 	 *
 	 * @param string $module any catalog module
-	 * @param list<string> $resourceIds canonical decimal ids of the resource and, for Files, of its ancestors
+	 * @param list<string> $resourceIds canonical family identities (Mail account:<n>); for Files, resource and ancestor decimal ids
 	 * @return bool true when unrestricted or when every selection matches a candidate; false otherwise, including an empty list
 	 * @throws PolicyUnavailable when the scope of the module could not be read
 	 */

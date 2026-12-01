@@ -351,7 +351,7 @@ class GrantPolicy implements ScopeReader {
 	 *
 	 * @param string $userId authenticated user of the operation
 	 * @param string $module scope module (decision D1)
-	 * @param string $resourceId canonical decimal id of the resource
+	 * @param string $resourceId canonical family identity: decimal resource id or typed Mail account:<n>
 	 * @return bool whether the resource is inside the user's scope of that module
 	 * @throws PolicyUnavailable when the scope or the policy cannot be read
 	 */

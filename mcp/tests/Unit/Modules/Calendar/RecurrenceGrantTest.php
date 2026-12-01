@@ -25,7 +25,7 @@ final class RecurrenceGrantTest extends TestCase {
 	private const LEGACY = ['read', 'create', 'edit', 'move', 'delete', 'transfer', 'availability'];
 
 	/**
-	 * @return void the operation is the one the series admission checks, appended last, and denied by default
+	 * @return void the series operation keeps its published catalog position and remains denied by default
 	 */
 	public function testNewOperationIsCatalogedAndDeniedByDefault(): void {
 		self::assertSame('recurrence', RecurringSeries::OPERATION);

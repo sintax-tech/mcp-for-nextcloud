@@ -37,7 +37,7 @@ final class OccurrenceAdmissionTest extends OccurrenceEditingCase {
 			self::assertArrayHasKey($published, $properties);
 		}
 		self::assertSame('recurrence', $definition['argumentGrants']['recurrence']);
-		self::assertStringContainsString('original start', $properties['recurrenceId']['description']);
+		self::assertStringContainsString('Original start', $properties['recurrenceId']['description']);
 		self::assertStringContainsString('only your own', $properties['participationStatus']['description']);
 		self::assertStringContainsString('Ordinary occurrence edits require organizer authority', $definition['description']);
 	}

@@ -11,6 +11,7 @@ use DateTimeImmutable;
 use DateTimeZone;
 use InvalidArgumentException;
 use OCA\Mcp\Access\Excluding\Events\EventExclusionIdentity;
+use OCA\Mcp\Access\Excluding\Events\OccurrenceExclusionIdentity;
 use OCA\Mcp\Access\Excluding\Events\OccurrenceRecurrenceId;
 use OCA\Mcp\Access\Excluding\Events\PersonalEventQuery;
 use OCA\Mcp\Access\Excluding\Events\PersonalEventSelection;
@@ -36,7 +37,8 @@ final class MarkRequest {
 	public function target(string $actorId): PersonalMarkTarget {
 		return match ($this->text('kind')) {
 			PersonalMarkTarget::CARD => PersonalMarkTarget::card($this->text('cardId')),
-			PersonalMarkTarget::EVENT => PersonalMarkTarget::event(EventExclusionIdentity::personal($actorId, $this->text('uid'))),
+			PersonalMarkTarget::EVENT => PersonalMarkTarget::event(EventExclusionIdentity::personal($actorId, $this->required('uid')), $this->eventSelection()),
+			PersonalMarkTarget::OCCURRENCE => $this->occurrenceTarget($actorId),
 			default => throw new InvalidArgumentException('Invalid request'),
 		};
 	}
@@ -85,8 +87,22 @@ final class MarkRequest {
 	 * @throws InvalidArgumentException for a missing part, a malformed RID or a window outside N5
 	 */
 	public function occurrenceSelection(): PersonalOccurrenceSelection {
-		$event = new PersonalEventSelection($this->required('calendarUri'), $this->required('objectUri'), $this->required('uid'), $this->eventQuery());
-		return new PersonalOccurrenceSelection($event, $this->recurrenceId($this->required('rid')));
+		return new PersonalOccurrenceSelection($this->eventSelection(), $this->recurrenceId($this->required('rid')));
+	}
+
+	/**
+	 * @return PersonalEventSelection the exact native selection of one event or series: collection, object, UID, window
+	 * @throws InvalidArgumentException for a missing part or a window outside N5
+	 */
+	public function eventSelection(): PersonalEventSelection {
+		return new PersonalEventSelection($this->required('calendarUri'), $this->required('objectUri'), $this->required('uid'), $this->eventQuery());
+	}
+
+	/** @throws InvalidArgumentException for a malformed occurrence selection */
+	private function occurrenceTarget(string $actorId): PersonalMarkTarget {
+		$selection = $this->occurrenceSelection();
+		$identity = new OccurrenceExclusionIdentity(EventExclusionIdentity::personal($actorId, $selection->event->uid), $selection->rid);
+		return PersonalMarkTarget::occurrence($identity, $selection);
 	}
 
 	/**

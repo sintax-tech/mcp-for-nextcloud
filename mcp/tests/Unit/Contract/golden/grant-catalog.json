@@ -51,7 +51,8 @@
             "availability",
             "recurrence",
             "subscriptions",
-            "occurrence.edit"
+            "occurrence.edit",
+            "occurrence.delete"
         ],
         "people": [
             "read"

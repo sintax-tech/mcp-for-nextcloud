@@ -135,7 +135,8 @@
                             "availability": false,
                             "recurrence": false,
                             "subscriptions": false,
-                            "occurrence.edit": false
+                            "occurrence.edit": false,
+                            "occurrence.delete": false
                         },
                         "people": {
                             "read": true
@@ -394,6 +395,10 @@
                                     "groupIds": []
                                 },
                                 "occurrence.edit": {
+                                    "source": "default",
+                                    "groupIds": []
+                                },
+                                "occurrence.delete": {
                                     "source": "default",
                                     "groupIds": []
                                 }
@@ -829,7 +834,8 @@
                             "availability": false,
                             "recurrence": false,
                             "subscriptions": false,
-                            "occurrence.edit": false
+                            "occurrence.edit": false,
+                            "occurrence.delete": false
                         },
                         "people": {
                             "read": true
@@ -1088,6 +1094,10 @@
                                     "groupIds": []
                                 },
                                 "occurrence.edit": {
+                                    "source": "default",
+                                    "groupIds": []
+                                },
+                                "occurrence.delete": {
                                     "source": "default",
                                     "groupIds": []
                                 }
@@ -2226,7 +2236,8 @@
                                         "availability": false,
                                         "recurrence": false,
                                         "subscriptions": false,
-                                        "occurrence.edit": false
+                                        "occurrence.edit": false,
+                                        "occurrence.delete": false
                                     },
                                     "people": {
                                         "read": true
@@ -2485,6 +2496,10 @@
                                                 "groupIds": []
                                             },
                                             "occurrence.edit": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "occurrence.delete": {
                                                 "source": "default",
                                                 "groupIds": []
                                             }
@@ -3222,7 +3237,8 @@
                             "availability": false,
                             "recurrence": false,
                             "subscriptions": false,
-                            "occurrence.edit": false
+                            "occurrence.edit": false,
+                            "occurrence.delete": false
                         },
                         "people": {
                             "read": true
@@ -3481,6 +3497,10 @@
                                     "groupIds": []
                                 },
                                 "occurrence.edit": {
+                                    "source": "default",
+                                    "groupIds": []
+                                },
+                                "occurrence.delete": {
                                     "source": "default",
                                     "groupIds": []
                                 }

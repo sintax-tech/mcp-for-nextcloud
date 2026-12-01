@@ -78,6 +78,7 @@ final class ToolTitles {
 			'calendar_move_event' => Translator::t('Move event to another calendar'),
 			'calendar_transfer_event' => Translator::t('Transfer event to another person\'s calendar'),
 			'calendar_delete_event' => Translator::t('Delete event'),
+			'calendar_cancel_occurrence' => Translator::t('Cancel occurrence'),
 			// Contacts
 			'contacts_list_addressbooks' => Translator::t('List address books'),
 			'contacts_search_contacts' => Translator::t('Search contacts'),

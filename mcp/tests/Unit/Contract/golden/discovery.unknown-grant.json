@@ -2282,6 +2282,66 @@
                         }
                     },
                     {
+                        "name": "calendar_cancel_occurrence",
+                        "title": "Cancel occurrence",
+                        "description": "Cancels one recurring occurrence selected by its original start, not its moved start, and never deletes the whole object. Needs calendar.delete, calendar.recurrence and calendar.occurrence.delete. Only the organizer or a series without attendees can be changed. The first occurrence may be cancelled; the last remaining occurrence of a finite series is refused, so use calendar_delete_event for the whole series. Nextcloud schedules native CANCEL for a new cancelled override, or an update REQUEST for an existing override; no email delivery is verified. Attendees are only notified with send_invitations: true, depending on server configuration; sending does not confirm receipt. If the resource belongs to someone else, the agent MUST ask the user before sending confirm_shared: true. First returns a detailed plan without writing. Show it to the user and wait for explicit approval; then repeat the same arguments with confirm=true, adding the etag returned in the plan when it has one.",
+                        "inputSchema": {
+                            "type": "object",
+                            "properties": {
+                                "calendar": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 1024,
+                                    "description": "calendar path, as returned by calendar_list_calendars"
+                                },
+                                "uid": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 255,
+                                    "description": "event UID"
+                                },
+                                "recurrenceId": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 64,
+                                    "description": "Original start of the occurrence to cancel: YYYY-MM-DD for an all-day series or an ISO instant with Z/offset for a timed series. Needs calendar.delete, calendar.recurrence and calendar.occurrence.delete. Other occurrences and the UID stay unchanged."
+                                },
+                                "etag": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 128,
+                                    "description": "expected etag; if it differs, nothing is changed"
+                                },
+                                "send_invitations": {
+                                    "type": "boolean",
+                                    "default": false,
+                                    "description": "true delivers the invitation to Nextcloud scheduling; email depends on server settings and does not confirm receipt"
+                                },
+                                "confirm_shared": {
+                                    "type": "boolean",
+                                    "description": "set to true only after the user confirms changing a calendar that belongs to someone else"
+                                },
+                                "confirm": {
+                                    "type": "boolean",
+                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                }
+                            },
+                            "additionalProperties": false,
+                            "required": [
+                                "calendar",
+                                "uid",
+                                "recurrenceId"
+                            ]
+                        },
+                        "annotations": {
+                            "title": "Cancel occurrence",
+                            "readOnlyHint": false,
+                            "destructiveHint": true,
+                            "idempotentHint": false,
+                            "openWorldHint": false
+                        }
+                    },
+                    {
                         "name": "contacts_list_addressbooks",
                         "title": "List address books",
                         "description": "List your own and shared address books plus, when the admin exposes it, the read-only accounts catalog of the instance.",

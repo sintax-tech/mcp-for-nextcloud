@@ -21,4 +21,13 @@ interface PersonalEventSource {
 	 * @throws \OCA\Mcp\Access\Policy\PolicyUnavailable For indeterminate native reads, without raw content/previous exceptions.
 	 */
 	public function read(string $actorId, PersonalEventSelection $selection): PersonalEventSnapshot;
+
+	/** Reopen a saved owner-only locator without content search, expansion or an invented time window.
+	 * @param string $actorId Enabled session UID. @param PersonalEventPointer $pointer Saved collection/object, never proof of access.
+	 * @param string $uid Expected identity UID, required to equal the freshly read object.
+	 * @return PersonalEventSnapshot Original actor-readable native object and metadata.
+	 * @throws \InvalidArgumentException Same generic stale/missing/denied/mismatching refusal.
+	 * @throws \OCA\Mcp\Access\Policy\PolicyUnavailable Indeterminate native failure without previous exceptions.
+	 */
+	public function readPointer(string $actorId, PersonalEventPointer $pointer, string $uid): PersonalEventSnapshot;
 }

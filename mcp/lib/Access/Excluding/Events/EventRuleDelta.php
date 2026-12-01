@@ -74,7 +74,7 @@ final class EventRuleDelta {
 		foreach (array_intersect_key($a, $b) as $id => $row) {
 			$other = $b[$id];
 			if ($row->identity->key() !== $other->identity->key() || $row->createdAt !== $other->createdAt
-				|| ($references && $row->owner !== $other->owner)) { throw new InvalidArgumentException(); }
+				|| ($references && $row->owner !== $other->owner) || (!$references && $row->pointer != $other->pointer)) { throw new InvalidArgumentException(); }
 		}
 		return ['added' => array_values(array_diff_key($b, $a)), 'removed' => array_values(array_diff_key($a, $b))];
 	}

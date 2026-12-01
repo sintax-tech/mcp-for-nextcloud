@@ -10,13 +10,12 @@ namespace OCA\Mcp\Modules\Calendar\Integration;
 use Closure;
 use DateTimeZone;
 use InvalidArgumentException;
-use OCA\Mcp\Access\Excluding\Events\{PersonalEventSelection, PersonalEventSnapshot, PersonalEventSource};
+use OCA\Mcp\Access\Excluding\Events\{PersonalEventPointer, PersonalEventSelection, PersonalEventSnapshot, PersonalEventSource};
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use OCA\Mcp\Db\IdentityKey;
 use OCA\Mcp\Modules\Calendar\Writing\DavPathBuilder;
-use OCA\Mcp\Platform\Dav\CapturingSapi;
+use OCA\Mcp\Platform\Dav\{CapturingSapi, PrincipalPin, Session};
 use OCP\IUserSession;
-use Sabre\DAV\Auth\Plugin as AuthPlugin;
 use Sabre\DAV\Exception as DavException;
 use Sabre\DAV\IProperties;
 use Sabre\DAV\Server;
@@ -42,16 +41,18 @@ final class NativePersonalEventSource implements PersonalEventSource {
 	 * @throws PolicyUnavailable Indeterminate native pipeline/metadata, sanitized without raw data or previous exceptions.
 	 */
 	public function read(string $actorId, PersonalEventSelection $selection): PersonalEventSnapshot {
+		return $this->readPointer($actorId, new PersonalEventPointer($selection->calendarUri, $selection->objectUri), $selection->uid);
+	}
+
+	/** {@inheritDoc} */
+	public function readPointer(string $actorId, PersonalEventPointer $pointer, string $uid): PersonalEventSnapshot {
 		try {
 			$user = $this->session->getUser();
 			if ($user === null || !$user->isEnabled() || $user->getUID() !== $actorId) { throw new InvalidArgumentException(); }
-			try { $path = DavPathBuilder::objectPath($actorId, $selection->calendarUri, $selection->objectUri); }
+			try { $path = DavPathBuilder::objectPath($actorId, $pointer->calendarUri, $pointer->objectUri); }
 			catch (Throwable) { throw new InvalidArgumentException(); }
 			$server = ($this->serverFactory)();
-			$auth = $server->getPlugin('auth');
-			if (!$auth instanceof AuthPlugin || !method_exists($auth, 'setCurrentPrincipal')) { throw new PolicyUnavailable(); }
-			$auth->setCurrentPrincipal(self::PRINCIPALS . $actorId);
-			if ($auth->getCurrentPrincipal() !== self::PRINCIPALS . $actorId) { throw new PolicyUnavailable(); }
+			(new PrincipalPin(new Session($this->session)))->pin($server, $actorId);
 			$request = new Request('GET', $server->getBaseUri() . $path, ['Accept' => 'text/calendar']);
 			$request->setBaseUrl($server->getBaseUri());
 			$response = new Response();
@@ -67,9 +68,9 @@ final class NativePersonalEventSource implements PersonalEventSource {
 			catch (Throwable) { throw new PolicyUnavailable(); }
 			if (!$calendar instanceof VCalendar || $calendar->select('VEVENT') === []) { throw new PolicyUnavailable(); }
 			foreach ($calendar->select('VEVENT') as $event) {
-				if (!isset($event->UID) || (string)$event->UID !== $selection->uid) { throw new InvalidArgumentException(); }
+				if (!isset($event->UID) || (string)$event->UID !== $uid) { throw new InvalidArgumentException(); }
 			}
-			return $this->snapshot($server, $actorId, $selection, $calendar);
+			return $this->snapshot($server, $actorId, $pointer, $calendar);
 		} catch (DavException $error) {
 			if (in_array($error->getHTTPCode(), [401, 403, 404, 410], true)) { throw new InvalidArgumentException('Event selection unavailable'); }
 			throw new PolicyUnavailable('Native event selection unavailable');
@@ -78,14 +79,14 @@ final class NativePersonalEventSource implements PersonalEventSource {
 	}
 
 	/** @param Server $server Fresh server which already authorized the successful GET.
-	 * @param string $actorId Session owner of the calendar home. @param PersonalEventSelection $selection Exact collection.
+	 * @param string $actorId Session owner of the calendar home. @param PersonalEventPointer $pointer Exact collection locator.
 	 * @param VCalendar $calendar Original actor-readable object.
 	 * @return PersonalEventSnapshot Metadata from the native collection, never from the client or its requested owner.
 	 * @throws PolicyUnavailable Missing/invalid native metadata, without leaking it through an error chain.
 	 */
-	private function snapshot(Server $server, string $actorId, PersonalEventSelection $selection, VCalendar $calendar): PersonalEventSnapshot {
+	private function snapshot(Server $server, string $actorId, PersonalEventPointer $pointer, VCalendar $calendar): PersonalEventSnapshot {
 		try {
-			$node = $server->tree->getNodeForPath(DavPathBuilder::calendarPath($actorId, $selection->calendarUri));
+			$node = $server->tree->getNodeForPath(DavPathBuilder::calendarPath($actorId, $pointer->calendarUri));
 			if (!$node instanceof IACL || !$node instanceof IProperties) { throw new PolicyUnavailable(); }
 			$owner = $node->getOwner();
 			if (!is_string($owner)) { throw new PolicyUnavailable(); }

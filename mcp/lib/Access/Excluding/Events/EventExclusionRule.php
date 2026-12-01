@@ -13,10 +13,11 @@ use OCA\Mcp\Db\PolicyEventsMapper;
 /** One internal typed rule: administrative views use the explicit projection rather than serializing this value. */
 final readonly class EventExclusionRule {
 	/** @param string $id Opaque policy command ID. @param EventRuleIdentity $identity Complete series/occurrence identity.
-	 * @param int $createdAt Rule creation, never content time.
+	 * @param int $createdAt Rule creation, never content time. @param PersonalEventPointer|null $pointer Owner-only native locator, outside identity.
 	 * @throws InvalidArgumentException For invalid opaque metadata.
 	 */
-	public function __construct(public string $id, public EventRuleIdentity $identity, public int $createdAt) {
-		if (!PolicyEventsMapper::validId($id) || $createdAt < 0) { throw new InvalidArgumentException('Invalid event exclusion rule'); }
+	public function __construct(public string $id, public EventRuleIdentity $identity, public int $createdAt, public ?PersonalEventPointer $pointer = null) {
+		if (!PolicyEventsMapper::validId($id) || $createdAt < 0
+			|| ($pointer !== null && $identity->baseIdentity()->kind !== EventExclusionIdentity::PERSONAL)) { throw new InvalidArgumentException('Invalid event exclusion rule'); }
 	}
 }

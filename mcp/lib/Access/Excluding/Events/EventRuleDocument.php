@@ -37,11 +37,17 @@ final class EventRuleDocument {
 			$rules = [];
 			$refs = [];
 			foreach ($value->rules as $row) {
-				self::fields($row, ['ruleId', 'family', 'identity', 'createdAt']);
+				self::fields($row, property_exists($row, 'pointer') ? ['ruleId', 'family', 'identity', 'createdAt', 'pointer'] : ['ruleId', 'family', 'identity', 'createdAt']);
 				if (!is_string($row->ruleId) || !is_string($row->family) || !$row->identity instanceof stdClass || !is_int($row->createdAt)) {
 					throw new InvalidArgumentException();
 				}
-				$rules[] = new EventExclusionRule($row->ruleId, $this->registry->decode($row->family, $row->identity), $row->createdAt);
+				$pointer = null;
+				if (property_exists($row, 'pointer')) {
+					self::fields($row->pointer, ['calendarUri', 'objectUri']);
+					if (!is_string($row->pointer->calendarUri) || !is_string($row->pointer->objectUri)) { throw new InvalidArgumentException(); }
+					$pointer = new PersonalEventPointer($row->pointer->calendarUri, $row->pointer->objectUri);
+				}
+				$rules[] = new EventExclusionRule($row->ruleId, $this->registry->decode($row->family, $row->identity), $row->createdAt, $pointer);
 			}
 			foreach ($value->admissionRefs as $row) {
 				self::fields($row, ['ref', 'owner', 'identity', 'createdAt']);
@@ -67,8 +73,10 @@ final class EventRuleDocument {
 		self::unique($rules, $refs);
 		$value = ['v' => 1, 'rules' => [], 'admissionRefs' => []];
 		foreach ($rules as $rule) {
-			$value['rules'][] = ['ruleId' => $rule->id, 'family' => $rule->identity->family(),
+			$row = ['ruleId' => $rule->id, 'family' => $rule->identity->family(),
 				'identity' => $this->registry->encode($rule->identity), 'createdAt' => $rule->createdAt];
+			if ($rule->pointer !== null) { $row['pointer'] = ['calendarUri' => $rule->pointer->calendarUri, 'objectUri' => $rule->pointer->objectUri]; }
+			$value['rules'][] = $row;
 		}
 		foreach ($refs as $ref) {
 			$value['admissionRefs'][] = ['ref' => $ref->ref, 'owner' => $ref->owner,

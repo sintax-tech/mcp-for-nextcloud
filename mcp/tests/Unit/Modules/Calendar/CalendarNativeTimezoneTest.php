@@ -29,7 +29,7 @@ final class CalendarNativeTimezoneTest extends TestCase {
 		$container->method('get')->willReturn($backend);
 		$calendar = (new CalendarAccess(new DavCalendarStore($container)))->visible('alice')[0];
 		self::assertSame('bob', $calendar->ownerId);
-		self::assertSame('America/Sao_Paulo', $calendar->timezone->getName());
+		self::assertSame('America/Sao_Paulo', $calendar->resolveTimezone(true)->getName());
 		self::assertArrayNotHasKey('timezone', $calendar->toArray());
 		self::assertSame('UTC', CalendarNativeTimezone::fromProperty(null)->getName());
 	}

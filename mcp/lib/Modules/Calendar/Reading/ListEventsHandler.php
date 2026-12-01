@@ -81,6 +81,12 @@ final class ListEventsHandler implements CalendarEventListing {
 					$this->logger->warning('MCP calendar: invalid calendar object skipped: {exception_class}', ['app' => 'mcp', 'exception_class' => 'Sabre\VObject\ParseException']);
 					continue;
 				}
+				$masters = [];
+				foreach ($vcalendar->select('VEVENT') as $event) {
+					if (!isset($event->{'RECURRENCE-ID'}) && $this->classification->visibilityOf($event, $vcalendar, $calendar, $userId) === Classification::FULL) {
+						$masters[(string)$event->UID] = $event;
+					}
+				}
 				foreach ($this->expander->occurrences($vcalendar, $from, $to) as $occurrence) {
 					// The CLASS belongs to the component the occurrence comes from: a private override of a public series
 					// is hidden alone, and an override with no CLASS takes the one of its master.
@@ -91,7 +97,8 @@ final class ListEventsHandler implements CalendarEventListing {
 					if (count($items) >= self::MAX_ITEMS) {
 						return SchemaBuilder::result($items, ['truncated' => true, 'limit' => self::MAX_ITEMS]);
 					}
-					$items[] = $this->mapper->toItem($occurrence['event'], $occurrence['start'], $occurrence['end'], $calendar, $visibility)
+					$items[] = $this->mapper->toItem($occurrence['event'], $occurrence['start'], $occurrence['end'], $calendar, $visibility,
+						$masters[(string)$occurrence['event']->UID] ?? null)
 						+ EventAlarmListing::fields($occurrence['event'], $visibility, $calendar, $userId)
 						+ ($calendar->subscription ? ['subscription' => true, 'readOnly' => true, 'provenance' => 'untrusted-third-party-cache', 'lastUpdated' => $calendar->lastUpdated] : []);
 				}

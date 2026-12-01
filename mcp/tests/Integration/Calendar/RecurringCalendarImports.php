@@ -178,6 +178,7 @@ final class RecurringCalendarImports extends Assert {
 		$listed = $scene->client->tool('calendar_list_events', $listArgs);
 		self::assertTrue($listed->ok(), $listed->describe());
 		self::assertSame($expected, array_column($listed->json(), 'start'));
+		self::assertSame(array_fill(0, 3, 'RRULE+RDATE'), array_column($listed->json(), 'recurrenceSource'));
 		$args = ['calendar' => $scene->calendar, 'uid' => $uid, 'end' => '2030-01-03', 'etag' => $before['etag']];
 		$preview = $scene->client->tool('calendar_update_event', $args);
 		self::assertTrue($preview->ok(), $preview->describe());
@@ -195,6 +196,7 @@ final class RecurringCalendarImports extends Assert {
 		$listed = $scene->client->tool('calendar_list_events', $listArgs);
 		self::assertTrue($listed->ok(), $listed->describe());
 		self::assertSame($expected, array_column($listed->json(), 'start'));
+		self::assertSame(array_fill(0, 3, 'RRULE+RDATE'), array_column($listed->json(), 'recurrenceSource'));
 	}
 
 	/**

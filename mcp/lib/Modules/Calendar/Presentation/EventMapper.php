@@ -27,9 +27,10 @@ final class EventMapper {
 	 * @param DateTimeImmutable $end occurrence end (exclusive)
 	 * @param Calendar $calendar calendar holding the event
 	 * @param string $visibility Classification::FULL or Classification::BUSY
-	 * @return array{uid:string, summary:string, start:string, end:string, location:string, allDay:bool, timeZone?:string, calendar:string} the item the calendar tools return for this occurrence
+	 * @param VEvent|null $source Visible stored master, supplied by listing before Sabre removes recurrence properties.
+	 * @return array{uid:string, summary:string, start:string, end:string, location:string, allDay:bool, timeZone?:string, calendar:string, recurrenceSource?:string} the item the calendar tools return for this occurrence
 	 */
-	public function toItem(VEvent $event, DateTimeImmutable $start, DateTimeImmutable $end, Calendar $calendar, string $visibility): array {
+	public function toItem(VEvent $event, DateTimeImmutable $start, DateTimeImmutable $end, Calendar $calendar, string $visibility, ?VEvent $source = null): array {
 		$allDay = $this->isAllDay($event);
 		$busy = $visibility === Classification::BUSY;
 		$item = [
@@ -45,6 +46,9 @@ final class EventMapper {
 			$item['timeZone'] = $timeZone;
 		}
 		$item['calendar'] = $calendar->path;
+		if (!$busy && $source !== null && isset($source->RRULE, $source->RDATE)) {
+			$item['recurrenceSource'] = 'RRULE+RDATE';
+		}
 		return $item;
 	}
 

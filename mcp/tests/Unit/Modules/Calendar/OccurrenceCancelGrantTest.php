@@ -23,7 +23,7 @@ final class OccurrenceCancelGrantTest extends TestCase {
 	/** @return void The new literal operation is cataloged and a fresh installation leaves it denied without writing policy. */
 	public function testOccurrenceCancellationIsCatalogedAndStartsDenied(): void {
 		self::assertSame('occurrence.delete', OccurrenceCancellationPolicy::OPERATION);
-		self::assertSame([...self::EARLIER, 'occurrence.delete'], GrantCatalog::CATALOG['calendar']);
+		self::assertSame([...self::EARLIER, 'occurrence.delete', 'series.split'], GrantCatalog::CATALOG['calendar']);
 		self::assertFalse(GrantPolicy::defaultGranted('calendar', 'occurrence.delete'));
 		$data = new InMemoryConfig();
 		$policy = InMemoryConfig::policy($data->mock($this), new InMemoryOAuthStore());

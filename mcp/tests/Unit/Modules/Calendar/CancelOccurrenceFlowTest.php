@@ -122,7 +122,7 @@ final class CancelOccurrenceFlowTest extends CancellationCase {
 			$calendar = \Sabre\VObject\Reader::read($ics); $calendar->VEVENT->SUMMARY = 'Changed by native plugin'; return $calendar->serialize();
 		};
 		$result = $this->cancelEffect($this->arguments(['send_invitations' => true]));
-		$item = self::json($result);
+		$item = json_decode($result['content'][0]['text'], true, 512, JSON_THROW_ON_ERROR);
 		self::assertSame('partial', $item['cancellationReceipt']['status']);
 		self::assertFalse($item['cancellationReceipt']['otherComponentsUnchanged']);
 		self::assertTrue($result['isError']);
@@ -132,7 +132,7 @@ final class CancelOccurrenceFlowTest extends CancellationCase {
 	/** @return void An ambiguous write failure exposes no native error content and never triggers a second attempt. */
 	public function testAmbiguousWriteFailureIsUncertain(): void {
 		$this->dav->failureFor['update'] = new \RuntimeException('private native detail');
-		$result = $this->cancelEffect($this->arguments()); $item = self::json($result);
+		$result = $this->cancelEffect($this->arguments()); $item = json_decode($result['content'][0]['text'], true, 512, JSON_THROW_ON_ERROR);
 		self::assertSame('uncertain', $item['cancellationReceipt']['status']);
 		self::assertNull($item['cancelled']);
 		self::assertTrue($result['isError']);

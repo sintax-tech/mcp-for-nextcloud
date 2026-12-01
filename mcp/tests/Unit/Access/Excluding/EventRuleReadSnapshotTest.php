@@ -9,7 +9,7 @@ namespace OCA\Mcp\Tests\Unit\Access\Excluding;
 
 use DateTimeImmutable;
 use InvalidArgumentException;
-use OCA\Mcp\Access\Excluding\Events\{EventExclusionIdentity, EventExclusionRule, EventRuleConfig, EventRuleNativeContext, EventRuleReadSnapshot, OccurrenceExclusionIdentity, OccurrenceRecurrenceId, PersonalEventPointer, PersonalEventQuery, PersonalEventSelection, PersonalOccurrenceSelection};
+use OCA\Mcp\Access\Excluding\Events\{CalendarEventProtectionProvider, EventExclusionIdentity, EventExclusionRule, EventRuleConfig, EventRuleNativeContext, EventRuleReadSnapshot, OccurrenceExclusionIdentity, OccurrenceRecurrenceId, PersonalEventPointer, PersonalEventQuery, PersonalEventSelection, PersonalOccurrenceSelection};
 use OCA\Mcp\Access\Excluding\Personal\PersonalMarkTarget;
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use PHPUnit\Framework\TestCase;
@@ -27,8 +27,10 @@ final class EventRuleReadSnapshotTest extends TestCase {
 			new EventExclusionRule(str_repeat('c', 32), EventExclusionIdentity::administrative('common', 'uid', 'native-owner'), 3),
 		], []));
 		$target = PersonalMarkTarget::event($personal, $this->selection());
-		$reader = $this->reader($f);
-		$result = $f->policy->writer()->underMutex(fn () => $reader->snapshot('event', 'alice', [$target], [
+		$reader = new CalendarEventProtectionProvider($this->reader($f));
+		self::assertInstanceOf(\OCA\Mcp\Access\Excluding\ItemProtectionReadProvider::class, $reader);
+		self::assertSame('event', $reader->family());
+		$result = $f->policy->writer()->underMutex(fn () => $reader->snapshot('alice', [$target], [
 			$target->key() => new EventRuleNativeContext('alice', 'native-owner', 'uid', null, false),
 		]));
 		self::assertSame($f->policy->revision(), $result['revision']);
@@ -40,7 +42,7 @@ final class EventRuleReadSnapshotTest extends TestCase {
 		self::assertEquals($pointer, $result['marks'][0]['pointer']);
 		self::assertArrayNotHasKey('protectedByAdministrator', $result['marks'][0]);
 		self::assertSame(['markedByYou' => true, 'protectedByAdministrator' => true], $result['status'][$target->key()]);
-		$otherOwner = $f->policy->writer()->underMutex(fn () => $reader->snapshot('event', 'alice', [$target], [
+		$otherOwner = $f->policy->writer()->underMutex(fn () => $reader->snapshot('alice', [$target], [
 			$target->key() => new EventRuleNativeContext('alice', 'different-owner', 'uid', null, false),
 		]));
 		self::assertFalse($otherOwner['status'][$target->key()]['protectedByAdministrator']);

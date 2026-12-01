@@ -92,6 +92,7 @@ final class OAuthConsentSession {
 		Assert::assertStringNotContainsString('/login', $loginLocation[1]);
 		$mapper = Server::get(OAuthClientsMapper::class);
 		$this->saved = array_map(static fn (array $c): array => array_diff_key($c, ['gen' => 1]), CustomClient::clients($mapper));
+		Assert::assertSame([], array_filter($this->saved, static fn (array $client): bool => $client['name'] === 'Mistral HTTP proof'), 'leftover fixture client');
 		$service = Server::get(OAuthClientsService::class);
 		$service->update(Server::get(PolicyStateMapper::class)->state()['revision'], null, null,
 			[...$this->saved, ['name' => 'Mistral HTTP proof', 'enabled' => true, 'redirectUris' => ['https://chat.mistral.ai/oauth/callback']]]);
@@ -174,8 +175,14 @@ final class OAuthConsentSession {
 		Assert::assertStringContainsString('The authorization request expired.', $replay['body']);
 	}
 
-	/** @return void Revoke remaining connections of this disposable actor, then restore custom clients even on failure. */
-	public function close(): void {
+	/**
+	 * Revoke remaining connections, then independently restore clients; cleanup never replaces an in-flight test error.
+	 * @param \Throwable|null $previous Original scenario failure, which the caller is already propagating.
+	 * @return void Each cleanup failure is recorded by class/code only, without response bodies, cookies or tokens.
+	 * @throws \Throwable The first cleanup failure when the scenario itself succeeded.
+	 */
+	public function close(?\Throwable $previous = null): void {
+		$failure = null;
 		try {
 			if ($this->csrf !== '') {
 				$base = Http::BASE . '/index.php/apps/mcp/api/my/connections';
@@ -187,13 +194,32 @@ final class OAuthConsentSession {
 					Assert::assertSame(200, $reply['status']);
 				}
 			}
-		} finally {
+		} catch (\Throwable $error) {
+			$failure = $error;
+			$this->recordCleanupFailure('connections', $error);
+		}
+		try {
 			if ($this->saved !== null) {
 				Server::get(OAuthClientsService::class)->update(Server::get(PolicyStateMapper::class)->state()['revision'], null, null, $this->saved);
-				$this->saved = null;
 			}
+		} catch (\Throwable $error) {
+			$failure ??= $error;
+			$this->recordCleanupFailure('clients', $error);
+		} finally {
+			$this->saved = null;
 			$this->csrf = '';
 			unset($this->browser);
+		}
+		if ($previous === null && $failure !== null) {
+			throw $failure;
+		}
+	}
+
+	/** @param string $phase Independent cleanup phase. @param \Throwable $error Failure whose message may contain secrets. @return void */
+	private function recordCleanupFailure(string $phase, \Throwable $error): void {
+		$line = sprintf("[Q3 OAuth cleanup] phase=%s class=%s code=%s\n", $phase, $error::class, (string)$error->getCode());
+		if (@file_put_contents('/tmp/mcp-it-observations.txt', $line, FILE_APPEND) === false) {
+			error_log($line);
 		}
 	}
 }

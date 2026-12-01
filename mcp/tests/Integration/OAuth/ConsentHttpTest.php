@@ -56,12 +56,16 @@ final class ConsentHttpTest extends OAuthAccountTestCase {
 	 */
 	public function testConsentReturnsToTheExternalClientAndRejectsReplay(): void {
 		$session = new \OCA\Mcp\Tests\Integration\Support\OAuthConsentSession($this->user, self::VERIFIER, self::CHALLENGE);
+		$failure = null;
 		try {
 			$tokens = $session->authorize();
 			$this->bearerLifecycle($tokens, $session->clientId(), $session->csrf(), $session);
 			$session->assertConsentCannotReplay();
+		} catch (\Throwable $error) {
+			$failure = $error;
+			throw $error;
 		} finally {
-			$session->close();
+			$session->close($failure);
 		}
 	}
 

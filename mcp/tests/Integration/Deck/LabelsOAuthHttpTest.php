@@ -20,6 +20,7 @@ final class LabelsOAuthHttpTest extends OAuthAccountTestCase {
 	public function testOAuthLabelsRequireCurrentGrantAndSharedConfirmation(): void {
 		$session = new OAuthConsentSession($this->user, self::VERIFIER, self::CHALLENGE);
 		$board = null;
+		$failure = null;
 		try {
 			$client = $session->mcp($session->authorize());
 			$board = DeckFixture::run(DeckFixture::OWNER, 'oauth-board-seed', ['editor' => $this->uid]);
@@ -44,13 +45,22 @@ final class LabelsOAuthHttpTest extends OAuthAccountTestCase {
 				sort($expected['labels']);
 				self::assertSame($expected, $native());
 			}
+		} catch (\Throwable $error) {
+			$failure = $error;
+			throw $error;
 		} finally {
 			try {
 				if ($board !== null) {
 					self::assertTrue(DeckFixture::run(DeckFixture::OWNER, 'oauth-board-cleanup', $board)['cleaned']);
 				}
+			} catch (\Throwable $cleanup) {
+				if ($failure === null) {
+					$failure = $cleanup;
+					throw $cleanup;
+				}
+				@file_put_contents('/tmp/mcp-it-observations.txt', sprintf("[Q3 Deck board cleanup] class=%s code=%s\n", $cleanup::class, (string)$cleanup->getCode()), FILE_APPEND);
 			} finally {
-				$session->close();
+				$session->close($failure);
 			}
 		}
 	}

@@ -38,8 +38,14 @@ final class OAuthWriteLifecycle {
 		$previous = $overrides[$this->uid] ?? null;
 		$before = $snapshot();
 		try {
+			$unknown = $this->client->tool('q3_nonexistent_write');
+			Assert::assertFalse($unknown->ok());
+			Assert::assertSame('Unknown tool', $unknown->body['error']['message'] ?? null);
 			$policy->setGrant($this->uid, $module, $operation, false);
-			Assert::assertFalse($this->client->tool($tool, $arguments + ['confirm' => true])->ok(), $tool . ': denied grant');
+			$denied = $this->client->tool($tool, $arguments + ['confirm' => true]);
+			Assert::assertFalse($denied->ok(), $tool . ': denied grant');
+			Assert::assertSame($unknown->fingerprint(), $denied->fingerprint());
+			Assert::assertSame($unknown->body['error'], $denied->body['error'] ?? null, $tool . ': denied as an unknown tool');
 			Assert::assertSame($before, $snapshot(), $tool . ': denied call has no native effect');
 			$policy->setGrant($this->uid, $module, $operation, true);
 			$plan = $this->client->tool($tool, $arguments);
@@ -51,7 +57,10 @@ final class OAuthWriteLifecycle {
 				$confirmation['plan_state'] = $plan->structured()['plan_state'];
 			}
 			$policy->setGrant($this->uid, $module, $operation, false);
-			Assert::assertFalse($this->client->tool($tool, $arguments + $confirmation)->ok(), $tool . ': grant revoked after preview');
+			$revoked = $this->client->tool($tool, $arguments + $confirmation);
+			Assert::assertFalse($revoked->ok(), $tool . ': grant revoked after preview');
+			Assert::assertSame($unknown->fingerprint(), $revoked->fingerprint());
+			Assert::assertSame($unknown->body['error'], $revoked->body['error'] ?? null, $tool . ': revoked as an unknown tool');
 			Assert::assertSame($before, $snapshot(), $tool . ': revoked call has no native effect');
 			$policy->setGrant($this->uid, $module, $operation, true);
 			$plan = $this->client->tool($tool, $arguments);

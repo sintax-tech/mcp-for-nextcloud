@@ -35,6 +35,7 @@ final class TagOAuthHttpTest extends OAuthAccountTestCase {
 	/** @return void Each assignment and removal needs its own preview and current grant, with native readback. */
 	public function testOAuthAssignAndRemovePreserveTheOtherRelationAndBytes(): void {
 		$session = new OAuthConsentSession($this->user, self::VERIFIER, self::CHALLENGE);
+		$failure = null;
 		try {
 			$client = $session->mcp($session->authorize());
 			Server::get(GrantPolicy::class)->setGrant($this->uid, 'files', 'read', true);
@@ -71,8 +72,11 @@ final class TagOAuthHttpTest extends OAuthAccountTestCase {
 			self::assertFalse($hidden->ok());
 			self::assertSame($missing->fingerprint(), $hidden->fingerprint());
 			self::assertSame($before, $snapshot());
+		} catch (\Throwable $error) {
+			$failure = $error;
+			throw $error;
 		} finally {
-			$session->close();
+			$session->close($failure);
 		}
 	}
 }

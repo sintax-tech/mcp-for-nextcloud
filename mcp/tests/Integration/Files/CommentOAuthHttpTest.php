@@ -43,6 +43,7 @@ final class CommentOAuthHttpTest extends OAuthAccountTestCase {
 	/** @return void Refused calls and preview preserve rows, markers and inbox; the confirmation adds exactly one comment. */
 	public function testOAuthCommentHasOneAuthorAndOneMentionEffect(): void {
 		$session = new OAuthConsentSession($this->user, self::VERIFIER, self::CHALLENGE);
+		$failure = null;
 		try {
 			$client = $session->mcp($session->authorize());
 			Server::get(GrantPolicy::class)->setGrant($this->uid, 'files', 'read', true);
@@ -82,8 +83,11 @@ final class CommentOAuthHttpTest extends OAuthAccountTestCase {
 			self::assertSame($before, $this->snapshot());
 			self::assertSame([], $comments->getForObject('files', (string)$foreign->getId()));
 			self::assertSame('Q3 foreign bytes', $foreign->getContent());
+		} catch (\Throwable $error) {
+			$failure = $error;
+			throw $error;
 		} finally {
-			$session->close();
+			$session->close($failure);
 		}
 	}
 

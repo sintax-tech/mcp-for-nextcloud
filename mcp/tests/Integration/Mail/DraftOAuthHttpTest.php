@@ -23,6 +23,7 @@ final class DraftOAuthHttpTest extends OAuthAccountTestCase {
 		}
 		$session = new OAuthConsentSession($this->user, self::VERIFIER, self::CHALLENGE);
 		$mail = new OAuthMailFixture($this->uid);
+		$failure = null;
 		try {
 			$client = $session->mcp($session->authorize());
 			$account = $mail->seed();
@@ -41,11 +42,20 @@ final class DraftOAuthHttpTest extends OAuthAccountTestCase {
 			self::assertMatchesRegularExpression('/^Subject: Q3 OAuth draft\r?$/mi', $probe->raw('Drafts', $added[0]));
 			unset($before['Drafts'], $after['Drafts']);
 			self::assertSame($before, $after, 'No send or mutation of another folder');
+		} catch (\Throwable $error) {
+			$failure = $error;
+			throw $error;
 		} finally {
 			try {
 				$mail->close();
+			} catch (\Throwable $cleanup) {
+				if ($failure === null) {
+					$failure = $cleanup;
+					throw $cleanup;
+				}
+				@file_put_contents('/tmp/mcp-it-observations.txt', sprintf("[Q3 Mail fixture cleanup] class=%s code=%s\n", $cleanup::class, (string)$cleanup->getCode()), FILE_APPEND);
 			} finally {
-				$session->close();
+				$session->close($failure);
 			}
 		}
 	}

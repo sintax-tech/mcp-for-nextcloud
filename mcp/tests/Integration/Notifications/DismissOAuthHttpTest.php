@@ -36,6 +36,7 @@ final class DismissOAuthHttpTest extends OAuthAccountTestCase {
 	public function testOAuthDismissKeepsTheForeignInboxAndAnotherOwnRow(): void {
 		self::assertTrue(Server::get(IAppManager::class)->isEnabledForAnyone('notifications'), 'The native Notifications app is required');
 		$session = new OAuthConsentSession($this->user, self::VERIFIER, self::CHALLENGE);
+		$failure = null;
 		try {
 			$client = $session->mcp($session->authorize());
 			$this->other = Server::get(IUserManager::class)->createUser('mcp-it-q3-inbox-' . bin2hex(random_bytes(5)), bin2hex(random_bytes(24))) ?: null;
@@ -60,8 +61,11 @@ final class DismissOAuthHttpTest extends OAuthAccountTestCase {
 			self::assertSame($missingReceipt, $foreignReceipt);
 			self::assertSame('absent', $foreignReceipt['outcome']);
 			self::assertSame($before, [$this->inbox($this->uid), $this->inbox($this->other->getUID())]);
+		} catch (\Throwable $error) {
+			$failure = $error;
+			throw $error;
 		} finally {
-			$session->close();
+			$session->close($failure);
 		}
 	}
 

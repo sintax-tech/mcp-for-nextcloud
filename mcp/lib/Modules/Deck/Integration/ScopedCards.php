@@ -18,7 +18,7 @@ use OCA\Mcp\Modules\Deck\Checking\BoardScope;
  * Narrows what Deck returns to the board scope (SC-DK) after a call already admitted by its own board: the native
  * dependencies embedded in a card, the cards embedded in a stack and the nodes of a dependency graph keep only cards
  * of boards inside the scope, with no count of the others. A returned native entity is cloned before it changes, so
- * a cached Deck entity is never altered. Nothing runs for an unrestricted caller.
+ * a cached Deck entity is never altered. Item rules still apply when the board scope is unrestricted.
  */
 final class ScopedCards {
 	/**

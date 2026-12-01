@@ -16,7 +16,8 @@ use OCA\Mcp\Modules\Deck\Integration\ParentBoards;
 /**
  * The Deck answer to {@see DeckObjectScope} (SC-DK): a board by its own id, a card by the board it belongs to, read
  * after the caller's native READ on the card. Any other object type, a malformed id and a missing or unreadable card
- * are never inside a restricted scope. Nothing native runs for an unrestricted caller.
+ * are never inside a restricted scope. Item facts are shared by the batch; unknown origins fail closed only when
+ * item rules apply to this actor. No native card lookup is added for an unrestricted board scope.
  */
 final class DeckObjectBoards implements DeckObjectScope {
 	/**

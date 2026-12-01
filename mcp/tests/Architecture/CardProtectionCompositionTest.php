@@ -48,6 +48,8 @@ final class CardProtectionCompositionTest extends TestCase {
 	/** @return void The native personal picker never receives an MCP card/board filter. */
 	public function testPersonalPickerKeepsItsNativeReadContract(): void {
 		$source = (string)file_get_contents(__DIR__ . '/../../lib/Modules/Deck/Integration/PersonalCardCandidatesAdapter.php');
+		$source = implode('', array_map(static fn (mixed $token): string => is_array($token)
+			? (in_array($token[0], [T_COMMENT, T_DOC_COMMENT], true) ? '' : $token[1]) : $token, token_get_all($source)));
 		foreach (['CardProtections', 'CardProtectionSnapshot', 'BoardScope', 'ScopedDeckGateway'] as $forbidden) {
 			self::assertStringNotContainsString($forbidden, $source);
 		}

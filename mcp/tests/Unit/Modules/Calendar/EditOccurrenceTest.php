@@ -132,4 +132,36 @@ final class EditOccurrenceTest extends OccurrenceEditingCase {
 		self::assertSame('1.2;Native instance status', $item['scheduling']['participants'][0]['scheduleStatus']);
 		self::assertNull($this->master($this->stored())->ATTENDEE['SCHEDULE-STATUS']);
 	}
+
+	/** @return void The result reports the observed component and declares a partial write when a plugin rewrites it. */
+	public function testReadbackDisagreementDoesNotEchoTheProposalAsSuccess(): void {
+		$this->dav->schedule = static function (string $ics): string {
+			$calendar = Reader::read($ics);
+			foreach ($calendar->select('VEVENT') as $event) {
+				if (isset($event->{'RECURRENCE-ID'}) && $event->{'RECURRENCE-ID'}->getValue() === '20260330T090000') {
+					$event->SUMMARY = 'Observed server value';
+				}
+			}
+			return $calendar->serialize();
+		};
+		$item = self::json($this->call('calendar_update_event', $this->arguments(['summary' => 'Requested value', 'send_invitations' => true])));
+		self::assertSame('Observed server value', $item['summary']);
+		self::assertSame('partial', $item['occurrenceReceipt']['status']);
+		self::assertTrue($item['occurrenceReceipt']['otherComponentsUnchanged']);
+		self::assertCount(1, $this->dav->calls);
+	}
+
+	/** @return void An uncertain write result gives the known identities, never a fabricated observed snapshot or an automatic retry. */
+	public function testUncertainWriteResultHasNoFabricatedSnapshotOrRetry(): void {
+		$this->dav->failureFor['update'] = new \RuntimeException('Transport result unavailable');
+		$result = $this->call('calendar_update_event', $this->arguments(['summary' => 'Uncertain']));
+		self::assertTrue($result['isError']);
+		$item = $result['structuredContent'] ?? json_decode($result['content'][0]['text'], true, 512, JSON_THROW_ON_ERROR);
+		self::assertSame('occurrences', $item['uid']);
+		self::assertSame(self::RID, $item['recurrenceId']);
+		self::assertSame('uncertain', $item['occurrenceReceipt']['status']);
+		self::assertNull($item['occurrenceReceipt']['otherComponentsUnchanged']);
+		self::assertArrayNotHasKey('start', $item);
+		self::assertCount(1, $this->dav->calls);
+	}
 }

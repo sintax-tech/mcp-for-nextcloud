@@ -344,7 +344,9 @@ final class ProtectionDavPluginTest extends TestCase {
 		$apps = $this->createMock(IAppManager::class);
 		$apps->method('isEnabledForAnyone')->willReturn(false);
 		$guests = new ExternalStorageReading($apps, $this->createMock(NativeGuests::class));
-		return new EffectiveProtection($guard, $scope, $guests);
+		$state = $this->createMock(\OCA\Mcp\Db\PolicyStateMapper::class);
+		$state->method('state')->willReturn(['revision' => '0', 'lock_seq' => '0', 'auth_epoch' => '0']);
+		return new EffectiveProtection($guard, $scope, $guests, new \OCA\Mcp\Access\ResourceScope\ProtectionScopeSnapshots($scope, $state));
 	}
 
 	/** @return IUserSession the session of {@see self::$sessionUid} */

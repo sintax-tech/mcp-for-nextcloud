@@ -39,6 +39,7 @@ final class EffectiveProtectionTest extends TestCase {
 	/** @var string|false reason of explain(); false makes explain() throw */
 	private string|false $reason = VisibilityGuard::EXPLAINED_TAG_DIRECT;
 	private int $itemReads = 0;
+	private string $revision = '0';
 	private int $explains = 0;
 
 	public function testEveryStepReadAndAllowedIsReachable(): void {
@@ -101,14 +102,29 @@ final class EffectiveProtectionTest extends TestCase {
 		$this->assertSame(EffectiveProtection::EXCLUDED, $this->protection()->of('alice', $this->node()));
 	}
 
+	/** A listing reads the scope once per user even when that scope is unavailable. */
+	public function testTheScopeIsReadOncePerUser(): void {
+		$protection = $this->protection();
+		$protection->of('alice', $this->node());
+		$protection->of('alice', $this->node());
+		self::assertSame(1, $this->itemReads);
+		$this->items = false;
+		$protection = $this->protection();
+		$protection->of('bob', $this->node());
+		$protection->of('bob', $this->node());
+		self::assertSame(2, $this->itemReads);
+	}
+
 	/** A group save has no UID invalidation; a later snapshot must replace a cached protection answer. */
 	public function testTheScopeIsReadFromTheCurrentSnapshot(): void {
 		$protection = $this->protection();
 		self::assertSame(EffectiveProtection::REACHABLE, $protection->of('alice', $this->node()));
 		$this->items = [];
+		$this->revision = '1';
 		self::assertSame(EffectiveProtection::EXCLUDED, $protection->of('alice', $this->node()));
 		self::assertSame(2, $this->itemReads);
 		$this->items = false;
+		$this->revision = '2';
 		self::assertSame(EffectiveProtection::UNKNOWN, $protection->of('alice', $this->node()));
 		self::assertSame(3, $this->itemReads);
 	}
@@ -156,7 +172,9 @@ final class EffectiveProtectionTest extends TestCase {
 		$nativeGuests->method('isGuest')->willReturn(true);
 		$nativeGuests->method('allowExternalStorage')->willReturnCallback(fn (): bool => !$this->guestsHide);
 		$guests = new ExternalStorageReading($apps, $nativeGuests);
-		return new EffectiveProtection($guard, $scope, $guests);
+		$state = $this->createMock(\OCA\Mcp\Db\PolicyStateMapper::class);
+		$state->method('state')->willReturnCallback(fn (): array => ['revision' => $this->revision, 'lock_seq' => '0', 'auth_epoch' => '0']);
+		return new EffectiveProtection($guard, $scope, $guests, new \OCA\Mcp\Access\ResourceScope\ProtectionScopeSnapshots($scope, $state));
 	}
 
 	/** @return Node a node whose mount type comes from {@see self::$mountType} */

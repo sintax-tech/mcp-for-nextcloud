@@ -245,7 +245,8 @@ final class GroupScopeOperationTest extends TestCase {
 		$apps = $this->createMock(IAppManager::class);
 		$apps->method('isEnabledForAnyone')->willReturn(false);
 		$protection = new \OCA\Mcp\Access\ResourceScope\EffectiveProtection($this->fx->guard, $scope,
-			new \OCA\Mcp\Access\Guests\ExternalStorageReading($apps, $this->createMock(\OCA\Mcp\Access\Guests\NativeGuests::class)));
+			new \OCA\Mcp\Access\Guests\ExternalStorageReading($apps, $this->createMock(\OCA\Mcp\Access\Guests\NativeGuests::class)),
+			new \OCA\Mcp\Access\ResourceScope\ProtectionScopeSnapshots($scope, $this->fx->state));
 		self::assertSame([$this->fx->projects], array_map(static fn ($node): string => (string)$node->getId(), $scope->roots('alice', $root)));
 		self::assertSame('excluded', $protection->of('alice', $this->fx->tree->node('/alice/files/Archive')));
 		self::assertSame('reachable', $protection->of('alice', $this->fx->tree->node('/alice/files/Projects')));

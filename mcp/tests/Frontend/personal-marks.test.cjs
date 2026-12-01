@@ -110,3 +110,69 @@ test('a stale revision reloads the list and says so', async () => {
 	assert.match(root.textContent, /Your marks changed in the meantime/)
 	assert.equal(requests.filter((request) => request.method === 'GET' && request.url.startsWith('/apps/mcp/api/my/marks?')).length, 2)
 })
+
+/** Native cursors are opaque and must remain attached to the collection/candidate that produced them. */
+test('collection and Deck candidate next pages remain reachable', async () => {
+	const { root, requests } = await page(server({
+		'GET /apps/mcp/api/my/marks/candidates/card': (request) => {
+			const url = new URL(request.url, 'http://localhost')
+			if (!url.searchParams.has('boardId')) return [200, { items: [{ boardId: url.searchParams.has('cursor') ? '4' : '3', title: 'Board' }], nextCursor: url.searchParams.has('cursor') ? null : 'collections-2' }]
+			return [200, { items: [{ cardId: url.searchParams.has('cursor') ? '20' : '10', title: 'Native card', markedByYou: false, protectedByAdministrator: false }], nextCursor: url.searchParams.has('cursor') ? null : 'cards-2' }]
+		},
+	}))
+	root.all((n) => n.className === 'mcp-my-marks-collections-pager')[0].button('Next')[0].listeners.click()
+	await tick()
+	assert.ok(requests.some((r) => r.url.includes('cursor=collections-2')))
+	root.button('Search')[0].listeners.click()
+	await tick()
+	root.all((n) => n.className === 'mcp-my-marks-candidates-pager')[0].button('Next')[0].listeners.click()
+	await tick()
+	assert.ok(requests.some((r) => r.url.includes('boardId=4') && r.url.includes('cursor=cards-2')))
+	root.all((n) => n.id === 'mcp-my-marks-query')[0].value = 'new filter'
+	root.button('Search')[0].listeners.click()
+	await tick()
+	const last = requests.filter((r) => r.url.includes('boardId=4')).at(-1)
+	assert.equal(new URL(last.url, 'http://localhost').searchParams.has('cursor'), false)
+})
+
+test('reference pagination and a mark mutation share the refreshed revision', async () => {
+	let revision = '7'
+	let live = true
+	const { root, requests } = await page(server({
+		'GET /apps/mcp/api/my/marks/references': (request) => [200, { revision, items: live ? [{ reference: 'ref1', expiresAt: 2000000000 }] : [], hasMore: new URL(request.url, 'http://localhost').searchParams.get('page') !== '2' }],
+		'GET /apps/mcp/api/my/marks?': () => [200, { ...marks, revision }],
+		'DELETE /apps/mcp/api/my/marks/m1': () => { revision = '8'; return [200, { revision, receiptId: 'r1', changed: true }] },
+		'DELETE /apps/mcp/api/my/marks/references/ref1': (request) => {
+			assert.equal(request.body.expectedRevision, '8')
+			live = false; revision = '9'; return [200, { revision, changed: true }]
+		},
+	}))
+	root.all((n) => n.className === 'mcp-my-references-pager')[0].button('Next')[0].listeners.click()
+	await tick()
+	assert.ok(requests.some((r) => r.url.includes('/references?page=2')))
+	root.button('Show to my MCP clients again')[0].listeners.click()
+	await tick()
+	root.button('Revoke')[0].listeners.click()
+	await tick()
+	assert.ok(requests.filter((r) => r.url.includes('/api/my/marks?')).length >= 3)
+	assert.ok(requests.filter((r) => r.url.includes('/references?page=')).length >= 4)
+})
+
+test('reference conflict stays visible after both snapshots reload without retrying the write', async () => {
+	const { root, requests } = await page(server({
+		'GET /apps/mcp/api/my/marks/references': [200, { revision: '7', items: [{ reference: 'ref1', expiresAt: 2000000000 }], hasMore: false }],
+		'DELETE /apps/mcp/api/my/marks/references/ref1': [409, { error: 'Conflict' }],
+	}))
+	root.button('Revoke')[0].listeners.click()
+	await tick()
+	assert.match(root.textContent, /Your marks changed in the meantime/)
+	assert.equal(requests.filter((r) => r.method === 'DELETE').length, 1)
+})
+
+test('all personal picker controls have translated associated labels', async () => {
+	const { root } = await page(server())
+	for (const id of ['mcp-my-marks-kind', 'mcp-my-marks-collection', 'mcp-my-marks-query', 'mcp-my-marks-from', 'mcp-my-marks-to']) {
+		const labels = root.all((n) => n.tag === 'label' && n.htmlFor === id && n.textContent !== '')
+		assert.equal(labels.length, 1, id)
+	}
+})

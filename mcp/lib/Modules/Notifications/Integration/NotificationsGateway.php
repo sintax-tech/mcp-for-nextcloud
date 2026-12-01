@@ -44,6 +44,7 @@ final class NotificationsGateway {
 			$items[] = ['id' => $id, 'app' => $notification->getApp(),
 				'datetime' => DateTimeImmutable::createFromInterface($notification->getDateTime())->setTimezone(new DateTimeZone('UTC'))->format(DATE_ATOM)];
 		}
-		return ['items' => $items, 'truncated' => count($rows) === $limit];
+		// The bounded native page may contain hidden rows. Only admitted items contribute to its public signal.
+		return ['items' => $items, 'truncated' => count($items) === $limit];
 	}
 }

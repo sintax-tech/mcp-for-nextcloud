@@ -9,7 +9,7 @@ namespace OCA\Mcp\Tests\Unit\Modules\Notifications;
 use DateTimeImmutable;
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
-use OCA\Mcp\Access\ResourceScope\MailObjectScope;
+use OCA\Mcp\Access\ResourceScope\{DeckObjectScope, MailObjectScope};
 use OCA\Mcp\Modules\Mail\Integration\{MailGateway, MailObjectAccounts};
 use OCA\Mcp\Modules\Mail\Locating\MailResourceScope;
 use OCA\Mcp\Modules\Notifications\Integration\{NotificationsDismissal, NotificationsGateway, NotificationsSurface};
@@ -39,6 +39,20 @@ final class MailNotificationInboxTest extends TestCase {
 		self::assertStringNotContainsString('secret', json_encode($result, JSON_THROW_ON_ERROR));
 		self::assertSame(0, $w->handler->deletes);
 		self::assertSame([], $w->push->calls);
+	}
+
+	/** @param string $pin native signature pin @return void a hidden row cannot expose its existence through the shared truncation signal */
+	#[DataProvider('pins')]
+	public function testHiddenOnlyPageMatchesAnEmptyInboxAtLimitOne(string $pin): void {
+		$empty = $this->open($pin, [])->inbox->latest('alice', 1);
+		self::assertSame(['items' => [], 'truncated' => false], $empty);
+		foreach (['mail', 'deck'] as $app) {
+			$hidden = $this->open($pin, [9 => $this->row('12', 'quota_depleted', $app)]);
+			self::assertSame($empty, $hidden->inbox->latest('alice', 1), $app);
+		}
+		$visible = $this->open($pin, [9 => $this->row('11')])->inbox->latest('alice', 1);
+		self::assertSame([9], array_column($visible['items'], 'id'));
+		self::assertTrue($visible['truncated']);
 	}
 
 	/** @param string $pin native signature pin @return void all absence cases have the same plan/receipt and skip delete and push */
@@ -133,7 +147,8 @@ final class MailNotificationInboxTest extends TestCase {
 			public function pushDeleteToDevice(string $user, ?array $ids, string $app = ''): void { $this->calls[] = [$user, $ids, $app]; }
 		};
 		$c = $this->createStub(ContainerInterface::class);
-		$c->method('get')->willReturnCallback(static fn (string $id): object => match ($id) { MailObjectScope::class => $objects, NotificationsSurface::HANDLER => $w->handler, NotificationsSurface::PUSH => $w->push, default => throw new \LogicException($id) });
+		$deck = $this->createStub(DeckObjectScope::class); $deck->method('allows')->willReturn(false);
+		$c->method('get')->willReturnCallback(static fn (string $id): object => match ($id) { MailObjectScope::class => $objects, DeckObjectScope::class => $deck, NotificationsSurface::HANDLER => $w->handler, NotificationsSurface::PUSH => $w->push, default => throw new \LogicException($id) });
 		$manager = $this->createMock(IManager::class);
 		$manager->method('createNotification')->willReturn($this->row('', '', '', 'alice', 0));
 		$session = $this->createStub(IUserSession::class); $session->method('getImpersonatingUserID')->willReturn(null);

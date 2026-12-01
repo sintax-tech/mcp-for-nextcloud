@@ -18,6 +18,8 @@ final class EventRuleDocument {
 	public const MAX_ENTRIES = 2000;
 	/** Encoded UTF-8 document bytes; keeps paired receipt snapshots bounded too. */
 	public const MAX_BYTES = 1048576;
+	/** Combined encoded personal rules and live references contributed by one ordinary actor. */
+	public const MAX_ACTOR_BYTES = 65536;
 
 	/** @param EventRuleRegistry $registry Closed code bindings; missing occurrence support fails its entire read. */
 	public function __construct(private EventRuleRegistry $registry = new EventRuleRegistry()) {}
@@ -85,6 +87,18 @@ final class EventRuleDocument {
 		$raw = json_encode($value, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
 		if (strlen($raw) > self::MAX_BYTES) { throw new EventRuleLimit(); }
 		return $raw;
+	}
+
+	/** @param array $rules Complete typed rules after the proposed mutation. @param array $refs Pruned current live references.
+	 * @param string $actor Exact contributor. @param string $refusal Uniform owning-command refusal.
+	 * @return void @throws InvalidArgumentException When this account's contribution exceeds 64 KiB, before global encoding.
+	 */
+	public function assertActorCapacity(array $rules, array $refs, string $actor, string $refusal): void {
+		$ownRules = array_values(array_filter($rules, static fn ($rule): bool => $rule->identity->baseIdentity()->kind === EventExclusionIdentity::PERSONAL && $rule->identity->baseIdentity()->subjectId === $actor));
+		$ownRefs = array_values(array_filter($refs, static fn ($ref): bool => $ref->owner === $actor));
+		try { $bytes = strlen($this->encode($ownRules, $ownRefs)); }
+		catch (EventRuleLimit) { throw new InvalidArgumentException($refusal); }
+		if ($bytes > self::MAX_ACTOR_BYTES) throw new InvalidArgumentException($refusal);
 	}
 
 	/** @param mixed $value Candidate JSON object. @param list<string> $expected Exact versioned fields.

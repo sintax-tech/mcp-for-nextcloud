@@ -95,6 +95,7 @@ final class EventRuleCommands {
 				if ($count >= self::MAX_PERSONAL_PER_ACTOR) throw new InvalidArgumentException('Event rule unavailable');
 			}
 			$value['rules'][] = new EventExclusionRule($commandId, $identity, $this->time->getTime(), $pointer);
+			if ($base->kind === EventExclusionIdentity::PERSONAL) $this->document->assertActorCapacity($value['rules'], $value['admissionRefs'], $base->subjectId, 'Event rule unavailable');
 			return new EventRuleChange($action, $this->document->encode($value['rules'], $value['admissionRefs']));
 		});
 	}

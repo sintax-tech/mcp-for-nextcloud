@@ -40,6 +40,7 @@ final class EventReferenceCommands {
 				if ($count >= self::MAX_LIVE_PER_OWNER) throw new InvalidArgumentException('Event reference unavailable');
 				$issued = new EventAdmissionReference('event-admission:' . $commandId, $actor, $identity, $this->time->getTime());
 				$value['admissionRefs'][] = $issued;
+				$this->document->assertActorCapacity($value['rules'], $value['admissionRefs'], $actor, 'Event reference unavailable');
 				return new EventRuleChange(EventRulePayload::REF_ISSUE, $this->document->encode($value['rules'], $value['admissionRefs']));
 			});
 		return ['revision' => $result['revision'], 'reference' => $issued->ref, 'expiresAt' => $issued->createdAt + ReceiptRestorer::RECEIPT_TTL];

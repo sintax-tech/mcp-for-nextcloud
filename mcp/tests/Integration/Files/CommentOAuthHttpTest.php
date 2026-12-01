@@ -79,8 +79,18 @@ final class CommentOAuthHttpTest extends OAuthAccountTestCase {
 			$refused = $client->tool('files_add_comment', ['path' => '/../' . $this->other->getUID() . '/files/foreign.txt', 'text' => 'refused']);
 			$missing = $client->tool('files_add_comment', ['path' => '/missing.txt', 'text' => 'refused']);
 			self::assertFalse($refused->ok());
-			self::assertSame($missing->fingerprint(), $refused->fingerprint());
+			// Traversal is invalid input, rejected before storage; it need not use the missing-resource envelope.
+			$rule = 'must stay inside your folder: no parent (..) segments or control characters';
+			self::assertTrue(($refused->body['error'] ?? null) === ['code' => -32602, 'message' => 'path: ' . $rule,
+				'data' => ['field' => 'path', 'rule' => $rule]], 'Traversal exposes only the fixed argument-validation rule');
+			self::assertSame([], $refused->result());
+			foreach ([$this->other->getUID(), 'foreign.txt', 'Q3 foreign bytes'] as $private) {
+				self::assertFalse(str_contains($refused->raw, $private), 'Traversal refusal must not expose foreign metadata or bytes');
+			}
+			self::assertFalse($missing->ok());
+			self::assertTrue($missing->isError(), 'An absent path remains a tool-level refusal');
 			self::assertSame($before, $this->snapshot());
+			self::assertSame('Q3 unchanged file', $file->getContent());
 			self::assertSame([], $comments->getForObject('files', (string)$foreign->getId()));
 			self::assertSame('Q3 foreign bytes', $foreign->getContent());
 		} catch (\Throwable $error) {

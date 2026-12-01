@@ -24,8 +24,9 @@ final class DeckObjectBoards implements DeckObjectScope {
 	public function __construct(private BoardScope $scope, private ParentBoards $parents) {}
 
 	/** {@inheritDoc} */
-	public function allows(string $userId, string $objectType, string $objectId): bool {
-		if (!$this->scope->needsFiltering($userId)) {
+	public function allows(string $userId, string $objectType, string $objectId, ?array $snapshot = null): bool {
+		$admit = $this->scope->predicate($userId, $snapshot);
+		if ($admit === null) {
 			return true;
 		}
 		if (!(new DecimalIdentity())->accepts($objectId)) {
@@ -36,6 +37,6 @@ final class DeckObjectBoards implements DeckObjectScope {
 			'card' => $this->parents->ofCard($userId, (int)$objectId),
 			default => null,
 		};
-		return $boardId !== null && $this->scope->allows($userId, $boardId);
+		return $boardId !== null && $admit($boardId);
 	}
 }

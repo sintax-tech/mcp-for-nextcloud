@@ -79,14 +79,14 @@ final class CollectionExclusionStoreTest extends TestCase {
 		$config = $this->createMock(IAppConfig::class);
 		$config->method('getValueString')->willReturnCallback(static function () use (&$raw): string { return $raw; });
 		$store = new CollectionExclusionStore($config);
-		self::assertFalse($store->hasExclusions('deck.board'));
+		self::assertFalse(CollectionExclusionStore::hasKind($store->snapshot(), 'deck.board'));
 		$raw = '{"v":1,"rules":[{"ruleId":"rule-a","kind":"deck.board","resourceId":"7","createdAt":1796120000}]}';
-		self::assertTrue($store->hasExclusions('deck.board'));
-		self::assertFalse($store->hasExclusions('calendar.collection'));
-		self::assertFalse($store->hasExclusions('calendar.subscription'));
+		self::assertTrue(CollectionExclusionStore::hasKind($store->snapshot(), 'deck.board'));
+		self::assertFalse(CollectionExclusionStore::hasKind($store->snapshot(), 'calendar.collection'));
+		self::assertFalse(CollectionExclusionStore::hasKind($store->snapshot(), 'calendar.subscription'));
 		$raw = '{}';
 		$this->expectException(PolicyUnavailable::class);
-		$store->hasExclusions('deck.board');
+		CollectionExclusionStore::hasKind($store->snapshot(), 'deck.board');
 	}
 
 }

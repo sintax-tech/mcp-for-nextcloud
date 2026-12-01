@@ -7,7 +7,10 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Deck\Integration;
 
+use Closure;
 use OCA\Deck\Db\Board;
+use OCA\Mcp\Modules\Deck\Failures\DeckRefusalException;
+use OCA\Mcp\Modules\Deck\Presentation\DeckRefusalMessages;
 use OCA\Deck\Db\Card;
 use OCA\Deck\Db\Stack;
 use OCP\Files\File;
@@ -114,17 +117,18 @@ abstract class ScopedDeckReads implements DeckGatewayReads, DependencyNodeSource
 
 	/** {@inheritDoc} */
 	public function followupCards(string $userId, string $status, ?int $boardId, ?string $assignee, ?string $dueBefore, int $limit): array {
+		$admit = $this->scope->predicate($userId);
 		if ($boardId !== null) {
-			$this->scope->require($userId, $boardId);
+			if ($boardId < 1 || ($admit !== null && !$admit($boardId))) { throw new DeckRefusalException(DeckRefusalMessages::errorNotFoundOrForbidden()); }
 			$result = $this->inner->followupCards($userId, $status, $boardId, $assignee, $dueBefore, $limit);
-		} elseif ($this->scope->needsFiltering($userId)) {
-			$result = $this->scopedFollowup($userId, $status, $assignee, $dueBefore, $limit);
+		} elseif ($admit !== null) {
+			$result = $this->scopedFollowup($userId, $status, $assignee, $dueBefore, $limit, $admit);
 		} else {
 			$result = $this->inner->followupCards($userId, $status, null, $assignee, $dueBefore, $limit);
 		}
 		if (isset($result['items'])) {
-			$items = $this->scope->filter($userId, $result['items'], static fn (array $item): int => (int)$item['boardId']);
-			$result['items'] = array_map(fn (array $item): array => ['card' => $this->cards->card($userId, $item['card'])] + $item, $items);
+			$items = $admit === null ? $result['items'] : array_values(array_filter($result['items'], static fn (array $item): bool => $admit((int)$item['boardId'])));
+			$result['items'] = array_map(fn (array $item): array => ['card' => $this->cards->narrowCard($userId, $item['card'], $admit)] + $item, $items);
 		}
 		return $result;
 	}
@@ -227,10 +231,11 @@ abstract class ScopedDeckReads implements DeckGatewayReads, DependencyNodeSource
 	 * of {@see self::MAX_BOARDS} boards and the limit, then each board scanned natively (manage permission included)
 	 * with what is still missing plus one. Cards and boards outside never fill the answer or mark it truncated.
 	 *
+	 * @param Closure(int):bool $admit Validated batch predicate, reused for boards, cards and references.
 	 * @return array{items: list<array{card: Card, boardId: int}>, truncated: bool}
 	 */
-	private function scopedFollowup(string $userId, string $status, ?string $assignee, ?string $dueBefore, int $limit): array {
-		$boards = $this->scope->filter($userId, $this->inner->listBoards($userId), static fn (Board $b): int => (int)$b->getId());
+	private function scopedFollowup(string $userId, string $status, ?string $assignee, ?string $dueBefore, int $limit, Closure $admit): array {
+		$boards = array_values(array_filter($this->inner->listBoards($userId), static fn (Board $b): bool => $admit((int)$b->getId())));
 		$truncated = count($boards) > self::MAX_BOARDS;
 		$items = [];
 		foreach (array_slice($boards, 0, self::MAX_BOARDS) as $board) {

@@ -69,7 +69,7 @@ final class DeckNotificationScopeTest extends TestCase {
 	public function testTheListingAndTheDismissLookupApplyTheFilter(): void {
 		$root = __DIR__ . '/../../../../lib/Modules/Notifications/Integration/';
 		foreach (['NotificationsGateway.php', 'NotificationsDismissal.php'] as $file) {
-			$this->assertStringContainsString('DeckNotificationScope::visible($this->container, $actor, $notification)', (string)file_get_contents($root . $file), $file);
+			$this->assertStringContainsString('DeckNotificationScope::batch($this->container, $actor)', (string)file_get_contents($root . $file), $file);
 		}
 	}
 }

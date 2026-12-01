@@ -39,11 +39,12 @@ final class NotificationsGateway {
 		$rows = $this->container->get(NotificationsSurface::HANDLER)->get($filter, self::NATIVE_LIMIT);
 		if (!is_array($rows) || count($rows) > self::NATIVE_LIMIT) throw new PolicyUnavailable('The notification inbox is unavailable.');
 		$items = []; $previous = PHP_INT_MAX;
+		$visible = DeckNotificationScope::batch($this->container, $actor);
 		foreach ($rows as $id => $notification) {
 			if (!is_int($id) || $id < 1 || $id >= $previous || !$notification instanceof INotification || $notification->getUser() !== $actor) throw new PolicyUnavailable('The notification inbox is unavailable.');
 			$previous = $id;
 			// SC-DK: a Deck notification about a board outside the caller's scope is not in the inbox.
-			if (!DeckNotificationScope::visible($this->container, $actor, $notification)) continue;
+			if (!$visible($notification)) continue;
 			if (!MailNotificationScope::visible($this->container, $actor, $notification)) continue;
 			if (!TablesNotificationScope::visible($this->container, $actor, $notification)) continue;
 			if (!NotesNotificationScope::visible($this->container, $actor, $notification)) continue;

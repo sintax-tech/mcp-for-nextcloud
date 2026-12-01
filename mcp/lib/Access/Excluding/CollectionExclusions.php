@@ -22,9 +22,4 @@ interface CollectionExclusions {
 	 * @throws PolicyUnavailable When the rules cannot be read and validated.
 	 */
 	public function excludes(CollectionIdentity $identity): bool;
-	/** @param string $kind Supported collection family. @return bool Whether shortcuts must apply collection filtering.
-	 * @throws PolicyUnavailable When the complete policy cannot be read and validated, even if no matching rule exists.
-	 */
-	public function hasExclusions(string $kind): bool;
-
 }

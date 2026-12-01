@@ -15,6 +15,4 @@ final class NoCollectionExclusions implements CollectionExclusions {
 	public function snapshot(): array { return []; }
 	/** {@inheritDoc} */
 	public function excludes(CollectionIdentity $identity): bool { return false; }
-	/** {@inheritDoc} */
-	public function hasExclusions(string $kind): bool { return false; }
 }

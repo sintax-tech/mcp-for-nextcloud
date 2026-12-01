@@ -9,7 +9,7 @@ namespace OCA\Mcp\Modules\Deck\Checking;
 
 use Closure;
 use OCA\Mcp\Access\Grants\GrantPolicy;
-use OCA\Mcp\Access\Excluding\CollectionExclusions;
+use OCA\Mcp\Access\Excluding\{CollectionExclusions, CollectionExclusionStore};
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use OCA\Mcp\Modules\Deck\Failures\DeckRefusalException;
 use OCA\Mcp\Modules\Deck\Presentation\DeckRefusalMessages;
@@ -102,17 +102,14 @@ final class BoardScope {
 
 	/**
 	 * @param string $userId Authenticated caller whose scope is combined with one fresh exclusion snapshot.
+	 * @param array<string,true>|null $snapshot Optional validated snapshot owned by the current batch.
 	 * @return Closure(int):bool|null Pure predicate shared by a whole batch; null preserves the unrestricted fast path.
 	 * @throws PolicyUnavailable When either complete policy cannot be read and validated.
 	 */
-	public function predicate(string $userId): ?Closure {
+	public function predicate(string $userId, ?array $snapshot = null): ?Closure {
 		$allowed = $this->items($userId);
-		$excluded = $this->exclusions->snapshot();
-		$hasBoardRule = false;
-		foreach ($excluded as $key => $_) {
-			if (str_starts_with($key, 'deck.board:')) { $hasBoardRule = true; break; }
-		}
-		if ($allowed === null && !$hasBoardRule) { return null; }
+		$excluded = $snapshot ?? $this->exclusions->snapshot();
+		if ($allowed === null && !CollectionExclusionStore::hasKind($excluded, 'deck.board')) { return null; }
 		return static fn (int $id): bool => $id > 0 && ($allowed === null || in_array((string)$id, $allowed, true))
 			&& !isset($excluded['deck.board:' . $id]);
 	}

@@ -124,7 +124,7 @@ final class ScopedCards {
 	 * @param Closure(int):bool|null $admit One validated batch snapshot, null when no filtering applies.
 	 * @return Card|null Native card or narrowed clone, without rereading policy for embedded references.
 	 */
-	private function narrowCard(string $userId, ?Card $card, ?Closure $admit): ?Card {
+	public function narrowCard(string $userId, ?Card $card, ?Closure $admit): ?Card {
 		if ($card === null || $admit === null) { return $card; }
 		return CardReferenceFilter::narrowDependencies($card, function (int $id) use ($userId, $admit): bool {
 			$boardId = $this->parents->ofCard($userId, $id);

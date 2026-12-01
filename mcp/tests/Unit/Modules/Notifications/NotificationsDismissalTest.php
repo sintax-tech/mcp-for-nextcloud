@@ -323,6 +323,7 @@ final class NotificationsDismissalTest extends TestCase {
 		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->willReturnCallback(function (string $id) use (&$gets, $handler, $push, $calendarScope): object {
 			if ($id === \OCA\Mcp\Access\Excluding\CalendarObjectScope::class && $calendarScope !== null) { return $calendarScope; }
+			if ($id === \OCA\Mcp\Access\Excluding\CollectionExclusions::class) { return new \OCA\Mcp\Tests\Unit\Access\Excluding\NoCollectionExclusions(); }
 			$gets[] = $id;
 			if ($id === NotificationsSurface::HANDLER) {
 				return $handler;

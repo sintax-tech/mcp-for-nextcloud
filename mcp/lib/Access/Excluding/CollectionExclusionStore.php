@@ -37,11 +37,14 @@ final class CollectionExclusionStore implements CollectionExclusions {
 		return isset($this->snapshot()[$identity->key()]);
 	}
 
-	/** {@inheritDoc} */
-	public function hasExclusions(string $kind): bool {
-		if (!in_array($kind, CollectionIdentity::KINDS, true)) { throw new InvalidArgumentException('Invalid collection kind'); }
-		foreach ($this->snapshot() as $key => $_) {
-			if (str_starts_with($key, $kind . ':')) { return true; }
+	/** @param array<string,true> $snapshot Complete validated snapshot, without further storage access.
+	 * @param string ...$kinds Supported families to match. @return bool Whether any family has a deny rule.
+	 * @throws InvalidArgumentException For an unsupported family.
+	 */
+	public static function hasKind(array $snapshot, string ...$kinds): bool {
+		foreach ($kinds as $kind) {
+			if (!in_array($kind, CollectionIdentity::KINDS, true)) { throw new InvalidArgumentException('Invalid collection kind'); }
+			foreach ($snapshot as $key => $_) { if (str_starts_with($key, $kind . ':')) { return true; } }
 		}
 		return false;
 	}

@@ -7,7 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Calendar\Integration;
 
-use OCA\Mcp\Access\Excluding\{CalendarObjectScope, CalendarCollections, CollectionExclusions, CollectionIdentity};
+use OCA\Mcp\Access\Excluding\{CalendarObjectScope, CalendarCollections, CollectionExclusions, CollectionExclusionStore, CollectionIdentity};
 
 /** Native reminders use a UID hash with no resolvable collection: fail closed when calendar exclusions exist. */
 final class CalendarNotificationCollections implements CalendarObjectScope {
@@ -17,13 +17,9 @@ final class CalendarNotificationCollections implements CalendarObjectScope {
 	public function __construct(private CollectionExclusions $exclusions, private CalendarCollections $native) {}
 
 	/** {@inheritDoc} */
-	public function allows(string $actor, string $objectType, string $objectId): bool {
-		$excluded = $this->exclusions->snapshot();
-		$hasCalendarRule = false;
-		foreach ($excluded as $key => $_) {
-			if (str_starts_with($key, 'calendar.collection:') || str_starts_with($key, 'calendar.subscription:')) { $hasCalendarRule = true; break; }
-		}
-		if (!$hasCalendarRule) { return true; }
+	public function allows(string $actor, string $objectType, string $objectId, ?array $snapshot = null): bool {
+		$excluded = $snapshot ?? $this->exclusions->snapshot();
+		if (!CollectionExclusionStore::hasKind($excluded, 'calendar.collection', 'calendar.subscription')) { return true; }
 		$collections = $this->native->collections($actor);
 		$applies = false;
 		foreach ($collections as $collection) {

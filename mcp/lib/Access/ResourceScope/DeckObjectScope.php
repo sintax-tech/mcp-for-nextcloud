@@ -19,8 +19,9 @@ interface DeckObjectScope {
 	 * @param string $userId authenticated caller
 	 * @param string $objectType native object type, 'board' or 'card'; any other type is never inside a restricted scope
 	 * @param string $objectId native object id as Deck stores it
+	 * @param array<string,true>|null $snapshot Validated exclusion snapshot of this operation; null rereads for a standalone call.
 	 * @return bool whether the object is inside the scope; always true when the caller is unrestricted
 	 * @throws PolicyUnavailable when the scope, or the object's board, cannot be read
 	 */
-	public function allows(string $userId, string $objectType, string $objectId): bool;
+	public function allows(string $userId, string $objectType, string $objectId, ?array $snapshot = null): bool;
 }

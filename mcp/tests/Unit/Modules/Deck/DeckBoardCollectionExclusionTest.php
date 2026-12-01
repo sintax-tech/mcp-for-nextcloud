@@ -21,7 +21,6 @@ final class DeckBoardCollectionExclusionTest extends TestCase {
 	public function testExclusionWinsScopeAndFiltersBeforeCounts(): void {
 		$policy = $this->createMock(GrantPolicy::class); $policy->method('scopeItems')->willReturn(null);
 		$exclusions = $this->createMock(CollectionExclusions::class);
-		$exclusions->method('hasExclusions')->willReturn(true);
 		$exclusions->method('snapshot')->willReturn(['deck.board:7' => true]);
 		$exclusions->method('excludes')->willReturnCallback(static fn (CollectionIdentity $identity): bool => $identity->key() === 'deck.board:7');
 		$scope = new BoardScope($policy, exclusions: $exclusions);
@@ -45,7 +44,6 @@ final class DeckBoardCollectionExclusionTest extends TestCase {
 	public function testSecondaryDoorsApplyGlobalExclusionWithoutScopeRestriction(): void {
 		$policy = $this->createMock(GrantPolicy::class); $policy->method('scopeItems')->willReturn(null);
 		$exclusions = $this->createMock(CollectionExclusions::class);
-		$exclusions->method('hasExclusions')->willReturn(true);
 		$exclusions->method('snapshot')->willReturn(['deck.board:7' => true, 'deck.board:8' => true]); $exclusions->method('excludes')->willReturn(true);
 		$scope = new BoardScope($policy, $exclusions);
 		$parents = $this->createMock(\OCA\Mcp\Modules\Deck\Integration\ParentBoards::class);

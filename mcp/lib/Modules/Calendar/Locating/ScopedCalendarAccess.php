@@ -102,6 +102,9 @@ class ScopedCalendarAccess implements \OCA\Mcp\Access\ResourceScope\ScopedCalend
 	 */
 	public function resolveWritable(string $userId, string $path, string $component = 'VEVENT'): Calendar {
 		$calendar = $this->resolve($userId, $path, $component);
+		if ($calendar->subscription) {
+			throw CalendarException::blocked(\OCA\Mcp\L10n\Translator::t('Subscribed calendars are read-only.'));
+		}
 		if (!$calendar->writable) {
 			throw CalendarException::forbidden();
 		}

@@ -2,6 +2,9 @@
 	"base": "46006682",
 	"psr4": {"OCA\\Mcp\\": "lib/"},
 	"entries": [
+		{"path":"lib/Modules/Calendar/Integration/DavSubscriptionStore.php","fqcn":"OCA\\Mcp\\Modules\\Calendar\\Integration\\DavSubscriptionStore","target":"stays","owner":"Modules\\Calendar","ticket":null},
+		{"path":"lib/Modules/Calendar/Locating/SubscriptionStore.php","fqcn":"OCA\\Mcp\\Modules\\Calendar\\Locating\\SubscriptionStore","target":"stays","owner":"Modules\\Calendar","ticket":null},
+		{"path":"lib/Modules/Calendar/Locating/SubscriptionAccess.php","fqcn":"OCA\\Mcp\\Modules\\Calendar\\Locating\\SubscriptionAccess","target":"stays","owner":"Modules\\Calendar","ticket":null},
 		{"path":"lib/Modules/Files/Extraction/TextReadResult.php","fqcn":"OCA\\Mcp\\Modules\\Files\\Extraction\\TextReadResult","target":"stays","owner":"Modules\\Files","ticket":null},
 		{"path":"lib/Modules/Files/Extraction/ExtractionAttempt.php","fqcn":"OCA\\Mcp\\Modules\\Files\\Extraction\\ExtractionAttempt","target":"stays","owner":"Modules\\Files","ticket":null},
 		{"path":"lib/Modules/Files/Extraction/ToolTextContent.php","fqcn":"OCA\\Mcp\\Modules\\Files\\Extraction\\ToolTextContent","target":"stays","owner":"Modules\\Files","ticket":null},

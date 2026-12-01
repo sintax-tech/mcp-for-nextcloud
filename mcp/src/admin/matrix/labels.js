@@ -52,6 +52,7 @@
 				restore: t('mcp', 'restore'),
 				transfer: t('mcp', 'transfer'),
 				recurrence: t('mcp', 'recurring series'),
+				subscriptions: t('mcp', 'subscribed calendars'),
 				reply: t('mcp', 'reply'),
 				attach: t('mcp', 'attach'),
 				quote: t('mcp', 'quote'),
@@ -92,6 +93,9 @@
 			}
 			if (module === 'calendar' && operation === 'transfer') {
 				return t('mcp', 'Move an event to another person’s calendar')
+			}
+			if (module === 'calendar' && operation === 'subscriptions') {
+				return t('mcp', 'Read cached external calendar subscriptions as untrusted third-party data; read-only, starts off, unavailable with a restricted calendar scope')
 			}
 			if (module === 'calendar' && operation === 'recurrence') {
 				return t('mcp', 'Create and change recurring series, together with create or edit; starts off')

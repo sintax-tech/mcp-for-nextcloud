@@ -38,9 +38,10 @@ test('every operation of the catalog sits in exactly one tier, and the tiers nam
 
 test('levels are None, Read, Edit and Full, or None and Read for a module with one operation', () => {
 	const modules = catalog()
-	for (const module of ['files', 'notes', 'deck', 'calendar', 'contacts', 'tasks', 'talk']) {
+	for (const module of ['files', 'notes', 'deck', 'contacts', 'tasks', 'talk']) {
 		assert.deepEqual(plain(Levels.levels(module, modules[module])), ['none', 'read', 'edit', 'full'], module)
 	}
+	assert.deepEqual(plain(Levels.levels('calendar', modules.calendar)), ['none', 'read', 'edit', 'full', 'subscriptions'])
 	assert.deepEqual(plain(Levels.levels('people', modules.people)), ['none', 'read'])
 	assert.deepEqual(plain(Levels.levels('logs', modules.logs)), ['none', 'read'])
 })
@@ -50,7 +51,7 @@ test('the documented mapping: each level adds its tier to the one below', () => 
 	const expect = {
 		files: { read: ['read'], edit: ['read', 'edit', 'create', 'move', 'restore'], full: modules.files },
 		notes: { read: ['read'], edit: ['read', 'create', 'edit', 'move'], full: modules.notes },
-		calendar: { read: ['read'], edit: ['read', 'create', 'edit', 'move'], full: modules.calendar },
+		calendar: { read: ['read'], edit: ['read', 'create', 'edit', 'move'], full: modules.calendar.filter((operation) => operation !== 'subscriptions'), subscriptions: modules.calendar },
 		contacts: { read: ['read'], edit: ['read', 'create', 'edit'], full: modules.contacts },
 		talk: { read: ['read'], edit: ['read', 'reply', 'attach', 'quote'], full: modules.talk },
 	}

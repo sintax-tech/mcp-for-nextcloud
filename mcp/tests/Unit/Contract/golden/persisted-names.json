@@ -49,6 +49,8 @@
             "OCA\\Mcp\\Access\\ResourceScope\\NativeCalendars",
             "OCA\\Mcp\\Modules\\Calendar\\Selftest\\CalendarSelftestReader",
             "OCA\\Mcp\\Modules\\Calendar\\Writing\\CalendarDav",
+            "OCA\\Mcp\\Modules\\Calendar\\Locating\\SubscriptionStore",
+            "OCA\\Mcp\\Modules\\Calendar\\Locating\\ScopedCalendarAccess",
             "OCA\\Mcp\\Modules\\Calendar\\Locating\\CalendarStore",
             "OCA\\Mcp\\Modules\\Calendar\\Writing\\EmbeddedDavDispatcher",
             "OCA\\Mcp\\Platform\\Dav\\CalDavObjects",

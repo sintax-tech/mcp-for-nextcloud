@@ -38,6 +38,10 @@ final class CalendarRegistration implements ModuleRegistration {
 		$context->registerService(NativeCalendars::class, static fn (ContainerInterface $c): NativeCalendars => $c->get(NativeCalendarsAdapter::class));
 		$context->registerService(CalendarSelftestReader::class, static fn (ContainerInterface $c): CalendarSelftestReader => new DavCalendarSelftestReader($c));
 		$context->registerService(CalendarDav::class, static fn (ContainerInterface $c): CalendarDav => $c->get(EmbeddedDavDispatcher::class));
+		$context->registerService(\OCA\Mcp\Modules\Calendar\Locating\SubscriptionStore::class, static fn (ContainerInterface $c): \OCA\Mcp\Modules\Calendar\Locating\SubscriptionStore => new \OCA\Mcp\Modules\Calendar\Integration\DavSubscriptionStore($c));
+		$context->registerService(\OCA\Mcp\Modules\Calendar\Locating\ScopedCalendarAccess::class, static fn (ContainerInterface $c): \OCA\Mcp\Modules\Calendar\Locating\ScopedCalendarAccess => new \OCA\Mcp\Modules\Calendar\Locating\ScopedCalendarAccess(
+			$c->get(\OCA\Mcp\Modules\Calendar\Locating\CalendarAccess::class), $c->get(\OCA\Mcp\Access\Grants\GrantPolicy::class), $c->get(\OCA\Mcp\Modules\Calendar\Locating\SubscriptionAccess::class),
+		));
 		// DavCalendarStore resolves CalDavBackend lazily (the app container falls back to the server one) on first use.
 		$context->registerService(CalendarStore::class, static fn (ContainerInterface $c): CalendarStore => new DavCalendarStore($c));
 		// The dispatcher builds one embedded CalDAV server per operation, so building the module never

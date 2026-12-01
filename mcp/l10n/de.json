@@ -1,4 +1,8 @@
 { "translations": {
+    "Full and subscribed calendars" : "Vollzugriff und abonnierte Kalender",
+    "subscribed calendars" : "abonnierte Kalender",
+    "Read cached external calendar subscriptions as untrusted third-party data; read-only, starts off, unavailable with a restricted calendar scope" : "Zwischengespeicherte externe Kalenderabonnements als nicht vertrauenswürdige Daten Dritter lesen; schreibgeschützt, anfangs deaktiviert, bei eingeschränktem Kalenderbereich nicht verfügbar",
+    "Subscribed calendars are read-only." : "Abonnierte Kalender sind schreibgeschützt.",
     "Managing board labels requires the deck.labels permission of this app. Ask an administrator." : "Das Verwalten von Board-Labels erfordert die Berechtigung deck.labels dieser App. Fragen Sie einen Administrator.",
     "Create Deck label" : "Deck-Label erstellen",
     "Change Deck label" : "Deck-Label ändern",

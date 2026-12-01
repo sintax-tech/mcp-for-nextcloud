@@ -53,4 +53,28 @@ final class CalendarSubscriptionsTest extends TestCase {
 		$scope = (new ScopeStub())->restrict('calendar', ['7']);
 		self::assertSame([], (new SubscriptionAccess($store, $grants, $scope))->visible('alice'));
 	}
+	/** A persisted old numeric restriction keeps regular access but conceals a same-id feed and its existence. */
+	public function testPersistedRegularScopeNeverGrantsSubscriptionWithSameId(): void {
+		$fx = new \OCA\Mcp\Tests\Unit\Access\ResourceScope\ScopeFixture($this);
+		$writer = $fx->writer(false, null, new \OCA\Mcp\Access\ResourceScope\ScopeActivation());
+		$writer->setResourceScope($fx->revision(), 'root', 'alice', 'calendar', ['11']);
+		$grants = $fx->policy($writer);
+		$grants->setGrant('alice', 'calendar', 'subscriptions', true);
+		$store = $this->createMock(SubscriptionStore::class);
+		$store->method('subscriptionsForPrincipal')->willReturn([
+			['id' => 11, 'uri' => 'feed', 'displayName' => 'Feed', 'source' => null, 'lastUpdated' => null],
+		]);
+		$access = new \OCA\Mcp\Modules\Calendar\Locating\ScopedCalendarAccess(
+			new \OCA\Mcp\Modules\Calendar\Locating\CalendarAccess($fx->calendars), $grants, new SubscriptionAccess($store, $grants, $grants));
+		self::assertSame([11], array_map(static fn ($calendar) => $calendar->id, $access->visible('alice')));
+		try {
+			$access->resolve('alice', '/remote.php/dav/calendars/alice/feed/');
+			self::fail('Restricted feed resolved');
+		} catch (\OCA\Mcp\Modules\Calendar\Failures\CalendarException $e) {
+			self::assertSame(\OCA\Mcp\Modules\Calendar\Failures\CalendarException::notFound()->getMessage(), $e->getMessage());
+		}
+		$writer->setResourceScope($fx->revision(), 'root', 'alice', 'calendar', null);
+		self::assertTrue($access->resolve('alice', '/remote.php/dav/calendars/alice/feed/')->subscription);
+	}
+
 }

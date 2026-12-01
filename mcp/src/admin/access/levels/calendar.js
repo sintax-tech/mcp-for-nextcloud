@@ -11,5 +11,6 @@
 	'use strict'
 
 	const catalog = root.OCA.Mcp.Admin.levelCatalog = root.OCA.Mcp.Admin.levelCatalog || { tiers: {}, tierNames: {} }
-	catalog.tiers.calendar = [['read'], ['create', 'edit', 'move'], ['delete', 'transfer', 'availability', 'recurrence']]
+	catalog.tiers.calendar = [['read'], ['create', 'edit', 'move'], ['delete', 'transfer', 'availability', 'recurrence'], ['subscriptions']]
+	catalog.tierNames.calendar = ['read', 'edit', 'full', 'subscriptions']
 })(typeof window !== 'undefined' ? window : globalThis)

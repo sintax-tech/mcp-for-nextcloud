@@ -14,6 +14,7 @@
 			read: t('mcp', 'Read'),
 			edit: t('mcp', 'Edit'),
 			full: t('mcp', 'Full'),
+			subscriptions: t('mcp', 'Full and subscribed calendars'),
 			forms_write: t('mcp', 'Read and write forms'),
 			forms_write_results: t('mcp', 'Read and write forms and read responses'),
 			folders: t('mcp', 'Accounts and folders'),

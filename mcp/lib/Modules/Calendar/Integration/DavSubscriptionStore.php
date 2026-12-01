@@ -66,11 +66,17 @@ final class DavSubscriptionStore implements SubscriptionStore {
 
 	/** {@inheritDoc} */
 	public function objectByUid(int $calendarId, string $uid, string $component): ?array {
-		$row = $this->backend()->findCalendarObjectByUid($calendarId, $uid, CalDavBackend::CALENDAR_TYPE_SUBSCRIPTION);
-		if ($row === null || ($row['component'] ?? $row['componenttype'] ?? '') !== $component) {
-			return null;
-		}
-		return $this->row($row);
+		$qb = $this->container->get(\OCP\IDBConnection::class)->getQueryBuilder();
+		$qb->select('uri')->from('calendarobjects')
+			->where($qb->expr()->eq('calendarid', $qb->createNamedParameter($calendarId, \OCP\DB\QueryBuilder\IQueryBuilder::PARAM_INT)))
+			->andWhere($qb->expr()->eq('uid', $qb->createNamedParameter($uid)))
+			->andWhere($qb->expr()->eq('componenttype', $qb->createNamedParameter($component)))
+			->andWhere($qb->expr()->eq('calendartype', $qb->createNamedParameter(CalDavBackend::CALENDAR_TYPE_SUBSCRIPTION, \OCP\DB\QueryBuilder\IQueryBuilder::PARAM_INT)))
+			->andWhere($qb->expr()->isNull('deleted_at'));
+		$result = $qb->setMaxResults(1)->executeQuery();
+		$row = $result->fetch();
+		$result->closeCursor();
+		return $row ? $this->object($calendarId, (string)$row['uri']) : null;
 	}
 
 	/**

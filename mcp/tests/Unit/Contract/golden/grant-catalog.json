@@ -47,7 +47,8 @@
             "delete",
             "transfer",
             "availability",
-            "recurrence"
+            "recurrence",
+            "subscriptions"
         ],
         "people": [
             "read"

@@ -604,6 +604,7 @@
 			read: t('mcp', 'Read'),
 			edit: t('mcp', 'Edit'),
 			full: t('mcp', 'Full'),
+			subscriptions: t('mcp', 'Full and subscribed calendars'),
 			forms_write: t('mcp', 'Read and write forms'),
 			forms_write_results: t('mcp', 'Read and write forms and read responses'),
 			folders: t('mcp', 'Accounts and folders'),
@@ -754,7 +755,8 @@
 	'use strict'
 
 	const catalog = root.OCA.Mcp.Admin.levelCatalog = root.OCA.Mcp.Admin.levelCatalog || { tiers: {}, tierNames: {} }
-	catalog.tiers.calendar = [['read'], ['create', 'edit', 'move'], ['delete', 'transfer', 'availability', 'recurrence']]
+	catalog.tiers.calendar = [['read'], ['create', 'edit', 'move'], ['delete', 'transfer', 'availability', 'recurrence'], ['subscriptions']]
+	catalog.tierNames.calendar = ['read', 'edit', 'full', 'subscriptions']
 })(typeof window !== 'undefined' ? window : globalThis)
 ;
 /* admin/access/levels/contacts.js */
@@ -1374,6 +1376,7 @@
 				restore: t('mcp', 'restore'),
 				transfer: t('mcp', 'transfer'),
 				recurrence: t('mcp', 'recurring series'),
+				subscriptions: t('mcp', 'subscribed calendars'),
 				reply: t('mcp', 'reply'),
 				attach: t('mcp', 'attach'),
 				quote: t('mcp', 'quote'),
@@ -1414,6 +1417,9 @@
 			}
 			if (module === 'calendar' && operation === 'transfer') {
 				return t('mcp', 'Move an event to another person’s calendar')
+			}
+			if (module === 'calendar' && operation === 'subscriptions') {
+				return t('mcp', 'Read cached external calendar subscriptions as untrusted third-party data; read-only, starts off, unavailable with a restricted calendar scope')
 			}
 			if (module === 'calendar' && operation === 'recurrence') {
 				return t('mcp', 'Create and change recurring series, together with create or edit; starts off')

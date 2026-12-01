@@ -29,7 +29,7 @@ final class RecurrenceGrantTest extends TestCase {
 	 */
 	public function testNewOperationIsCatalogedAndDeniedByDefault(): void {
 		self::assertSame('recurrence', RecurringSeries::OPERATION);
-		self::assertSame([...self::LEGACY, 'recurrence'], GrantCatalog::CATALOG['calendar']);
+		self::assertSame([...self::LEGACY, 'recurrence', 'subscriptions'], GrantCatalog::CATALOG['calendar']);
 		self::assertTrue(GrantPolicy::inCatalog('calendar', 'recurrence'));
 		self::assertFalse(GrantPolicy::defaultGranted('calendar', 'recurrence'));
 		$data = new InMemoryConfig();
@@ -88,6 +88,6 @@ final class RecurrenceGrantTest extends TestCase {
 		$tiers = json_decode(str_replace("'", '"', $match[1]), true, flags: JSON_THROW_ON_ERROR);
 		self::assertSame(['read'], $tiers[0]);
 		self::assertNotContains('recurrence', $tiers[1]);
-		self::assertContains('recurrence', $tiers[array_key_last($tiers)]);
+		self::assertContains('recurrence', $tiers[2]);
 	}
 }

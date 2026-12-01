@@ -9,7 +9,7 @@ namespace OCA\Mcp\Tests\Unit\Modules\Calendar;
 
 use DateTimeImmutable;
 use InvalidArgumentException;
-use OCA\Mcp\Access\Excluding\Events\{PersonalEventQuery, PersonalEventSelection};
+use OCA\Mcp\Access\Excluding\Events\{PersonalEventPointer, PersonalEventQuery, PersonalEventSelection};
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use OCA\Mcp\Modules\Calendar\Integration\NativePersonalEventSource;
 use OCP\{IUser, IUserSession};
@@ -30,6 +30,14 @@ final class NativePersonalEventSourceTest extends TestCase {
 		self::assertSame('secret-uid', (string)$snapshot->calendar->VEVENT->UID);
 		self::assertTrue(isset($snapshot->calendar->VEVENT->RRULE), 'must not substitute expanded search results');
 		self::assertSame('kept', (string)$snapshot->calendar->VEVENT->{'X-PRIVATE-TEST'});
+	}
+
+	/** @return void An owner's saved locator is reread by exact GET without inventing a query or searching by UID. */
+	public function testSavedPointerUsesTheSameNativeAclReadWithoutAQuery(): void {
+		[$source] = $this->fixture(200, $this->ics());
+		$snapshot = $source->readPointer('alice', new PersonalEventPointer('shared', 'event.ics'), 'secret-uid');
+		self::assertSame('native-owner', $snapshot->ownerId);
+		self::assertSame('secret-uid', (string)$snapshot->calendar->VEVENT->UID);
 	}
 
 	/** @return void A forged actor is rejected before constructing any native server or reading content. */

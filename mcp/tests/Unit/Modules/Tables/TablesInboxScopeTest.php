@@ -10,7 +10,7 @@ namespace OCA\Mcp\Tests\Unit\Modules\Tables;
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use OCA\Mcp\Access\ResourceScope\TablesObjectScope;
-use OCA\Mcp\Modules\Notifications\Integration\{NotificationsGateway, NotificationsDismissal, NotificationsSurface};
+use OCA\Mcp\Modules\Notifications\Integration\{DeckNotificationScope, NotificationsGateway, NotificationsDismissal, NotificationsSurface};
 use OCP\IUserSession;
 use OCP\Notification\{IManager, INotification};
 use PHPUnit\Framework\TestCase;
@@ -36,19 +36,21 @@ final class TablesInboxScopeTest extends TestCase {
 		$port = $this->createMock(TablesObjectScope::class);
 		$port->method('allows')->with('alice', 'tables_row', '12')->willReturn(false);
 		$handler = new TablesInboxHandler([8 => $this->note()]);
-		$dismiss = new NotificationsDismissal($this->container($handler, $port), new NotificationsSurface(TablesInboxHandler::class),
+		$container = $this->container($handler, $port);
+		$dismiss = new NotificationsDismissal($container, new NotificationsSurface(TablesInboxHandler::class),
 			$this->createMock(IUserSession::class), $this->createMock(GrantPolicy::class));
-		$this->assertNull((new \ReflectionMethod($dismiss, 'fetch'))->invoke($dismiss, $handler, 'alice', 8));
+		$this->assertNull((new \ReflectionMethod($dismiss, 'fetch'))->invoke($dismiss, $handler, 'alice', 8, DeckNotificationScope::batch($container, 'alice')));
 		$this->assertSame(0, $handler->deletes);
 	}
 	public function testUnreadableTableScopeCannotBecomeAnAbsentSuccessfulDismissal(): void {
 		$port = $this->createMock(TablesObjectScope::class);
 		$port->method('allows')->willThrowException(new PolicyUnavailable('scope unavailable'));
 		$handler = new TablesInboxHandler([8 => $this->note()]);
-		$dismiss = new NotificationsDismissal($this->container($handler, $port), new NotificationsSurface(TablesInboxHandler::class),
+		$container = $this->container($handler, $port);
+		$dismiss = new NotificationsDismissal($container, new NotificationsSurface(TablesInboxHandler::class),
 			$this->createMock(IUserSession::class), $this->createMock(GrantPolicy::class));
 		$this->expectException(PolicyUnavailable::class);
-		(new \ReflectionMethod($dismiss, 'fetch'))->invoke($dismiss, $handler, 'alice', 8);
+		(new \ReflectionMethod($dismiss, 'fetch'))->invoke($dismiss, $handler, 'alice', 8, DeckNotificationScope::batch($container, 'alice'));
 	}
 	/** @return INotification Synthetic owned note with no formatter. */
 	private function note(): INotification {

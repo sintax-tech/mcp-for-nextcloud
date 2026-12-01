@@ -55,8 +55,7 @@ final class GroupScopeSource {
 				$exists = $backend->groupExists($gid);
 				if (!is_bool($exists)) { throw new \UnexpectedValueException('Invalid group existence result'); }
 				if ($exists) {
-					if (!$backend instanceof INamedBackend) { throw new \UnexpectedValueException('Unnamed group source'); }
-					$found[] = $backend->getBackendName();
+					$found[] = $backend instanceof INamedBackend ? $backend->getBackendName() : '';
 				}
 			}
 			if (count($found) > 1) {

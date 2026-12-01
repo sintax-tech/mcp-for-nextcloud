@@ -52,7 +52,8 @@
             "recurrence",
             "subscriptions",
             "occurrence.edit",
-            "occurrence.delete"
+            "occurrence.delete",
+            "series.split"
         ],
         "people": [
             "read"

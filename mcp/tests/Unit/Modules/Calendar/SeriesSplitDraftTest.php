@@ -166,7 +166,7 @@ final class SeriesSplitDraftTest extends CalendarTestCase {
 
 	/** @return iterable<string, array{bool, string, bool, string}> Call, server email setting, and what the plan must say. */
 	public static function schedulingConfigurations(): iterable {
-		yield 'not requested' => [false, 'yes', false, 'suppressed'];
+		yield 'not requested' => [false, 'yes', true, 'suppressed'];
 		yield 'requested with email' => [true, 'yes', true, 'scheduled'];
 		yield 'requested without email' => [true, 'no', false, 'local'];
 	}

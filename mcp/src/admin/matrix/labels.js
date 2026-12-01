@@ -54,6 +54,7 @@
 				recurrence: t('mcp', 'recurring series'),
 				'occurrence.edit': t('mcp', 'edit one occurrence'),
 				'occurrence.delete': t('mcp', 'cancel one occurrence'),
+				'series.split': t('mcp', 'split a recurring series'),
 				subscriptions: t('mcp', 'subscribed calendars'),
 				'file.initialize': t('mcp', 'file conversations'),
 				reply: t('mcp', 'reply'),
@@ -109,6 +110,9 @@
 			}
 			if (module === 'files' && operation === 'move_across') {
 				return t('mcp', 'Move files between storages after a confirmed plan, personal folder and Team folders only; also needs move. The source may be removed without trash recovery; starts off')
+			}
+			if (module === 'calendar' && operation === 'series.split') {
+				return t('mcp', 'Split this and following occurrences into a new series after a confirmed plan; also needs edit, create and recurrence; starts off; the two writes are not atomic')
 			}
 			if (module === 'calendar' && operation === 'occurrence.delete') {
 				return t('mcp', 'Cancel one original calendar occurrence after a confirmed plan, without deleting the stored series; also needs delete and recurrence; starts off')

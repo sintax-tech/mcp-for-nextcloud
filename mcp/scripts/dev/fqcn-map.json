@@ -2179,7 +2179,8 @@
 		{"path":"lib/Modules/Calendar/Presentation/SeriesSplitReceiptMessages.php","fqcn":"OCA\\Mcp\\Modules\\Calendar\\Presentation\\SeriesSplitReceiptMessages","target":"stays","owner":"Modules\\Calendar","ticket":null},
 		{"path":"lib/Modules/Calendar/Writing/SeriesSplitReadback.php","fqcn":"OCA\\Mcp\\Modules\\Calendar\\Writing\\SeriesSplitReadback","target":"stays","owner":"Modules\\Calendar","ticket":null},
 		{"path":"lib/Modules/Calendar/Writing/SeriesSplitReadmission.php","fqcn":"OCA\\Mcp\\Modules\\Calendar\\Writing\\SeriesSplitReadmission","target":"stays","owner":"Modules\\Calendar","ticket":null},
-		{"path":"lib/Modules/Calendar/Writing/SeriesSplitWrite.php","fqcn":"OCA\\Mcp\\Modules\\Calendar\\Writing\\SeriesSplitWrite","target":"stays","owner":"Modules\\Calendar","ticket":null}
+		{"path":"lib/Modules/Calendar/Writing/SeriesSplitWrite.php","fqcn":"OCA\\Mcp\\Modules\\Calendar\\Writing\\SeriesSplitWrite","target":"stays","owner":"Modules\\Calendar","ticket":null},
+		{"path":"lib/Modules/Calendar/Presentation/SeriesSplitSchema.php","fqcn":"OCA\\Mcp\\Modules\\Calendar\\Presentation\\SeriesSplitSchema","target":"stays","owner":"Modules\\Calendar","ticket":null}
 	],
 	"tests": [
 		{"fqcn":"OCA\\Mcp\\Tests\\Unit\\Service\\ServerInfoTest","target":"OCA\\Mcp\\Tests\\Unit\\Mcp\\Protocol\\ServerInfoTest"},

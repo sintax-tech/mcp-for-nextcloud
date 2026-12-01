@@ -12,6 +12,7 @@ use OCA\Mcp\Mcp\Tools\ToolDefinition;
 use OCA\Mcp\Mcp\Tools\WriteTool;
 use OCA\Mcp\Modules\Calendar\Editing\OccurrenceParticipation;
 use OCA\Mcp\Modules\Calendar\Editing\OccurrencePolicy;
+use OCA\Mcp\Modules\Calendar\Editing\SeriesSplitPolicy;
 use OCA\Mcp\Modules\Calendar\Editing\UpdateEventHandler;
 use OCA\Mcp\Modules\Calendar\Editing\UpdateEventPreview;
 use OCA\Mcp\Modules\Calendar\Failures\CalendarArgumentException;
@@ -19,6 +20,7 @@ use OCA\Mcp\Modules\Calendar\Failures\CalendarException;
 use OCA\Mcp\Modules\Calendar\Presentation\CalendarMessages;
 use OCA\Mcp\Modules\Calendar\Presentation\CalendarSchema;
 use OCA\Mcp\Modules\Calendar\Presentation\OccurrenceMessages;
+use OCA\Mcp\Modules\Calendar\Presentation\SeriesSplitSchema;
 use RuntimeException;
 
 /** Existing event update, optionally selecting one original occurrence or only the actor's own attendee answer. */
@@ -43,11 +45,13 @@ final class UpdateEvent implements WriteTool {
 			CalendarMessages::TOOL_UPDATE_EVENT
 				. \OCA\Mcp\Modules\Calendar\Presentation\AlarmMessages::UPDATE
 				. OccurrenceMessages::UPDATE
+				. SeriesSplitSchema::UPDATE
 				. CalendarMessages::INVITES_OTHERS . CalendarMessages::SEND_INVITATIONS_NOTE . CalendarMessages::SHARED_CONFIRMATION_SUFFIX,
 			[
 				'calendar' => CalendarSchema::calendar(),
 				'uid' => CalendarSchema::uid(),
 				'recurrenceId' => CalendarSchema::text(OccurrenceMessages::SELECTOR, 1, 64),
+				'splitFrom' => SeriesSplitSchema::selector(),
 				'summary' => CalendarSchema::text(CalendarMessages::propertyDescription('updated-summary'), 1, 255),
 				'start' => CalendarSchema::date(CalendarMessages::propertyDescription('updated-start')),
 				'end' => CalendarSchema::date(CalendarMessages::propertyDescription('updated-end')),
@@ -64,7 +68,8 @@ final class UpdateEvent implements WriteTool {
 			],
 			['calendar', 'uid'], true,
 			['recurrence' => \OCA\Mcp\Modules\Calendar\Creation\RecurringSeries::OPERATION,
-				'recurrenceId' => OccurrencePolicy::OPERATION, 'participationStatus' => OccurrencePolicy::OPERATION],
+				'recurrenceId' => OccurrencePolicy::OPERATION, 'participationStatus' => OccurrencePolicy::OPERATION,
+				'splitFrom' => SeriesSplitPolicy::OPERATION],
 		);
 	}
 

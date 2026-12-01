@@ -18,7 +18,7 @@ use OCA\Mcp\Modules\Calendar\Reading\CheckAvailabilityHandler;
 use OCA\Mcp\Modules\Calendar\Reading\SuggestTimesHandler;
 use OCA\Mcp\Modules\Calendar\Reading\SuggestionInput;
 use OCP\Calendar\IAvailabilityResult;
-use OCP\Calendar\IManager;
+use OCA\Mcp\Modules\Calendar\AvailabilitySource;
 use OCP\IUser;
 use OCP\IUserManager;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -42,7 +42,7 @@ final class AvailabilityInstantTest extends TestCase {
 	 * @return ContainerInterface lazy container resolving the double
 	 */
 	private function native(): ContainerInterface {
-		$manager = $this->createMock(IManager::class);
+		$manager = $this->createMock(AvailabilitySource::class);
 		$manager->method('checkAvailability')->willReturnCallback(function (DateTimeImmutable $start, DateTimeImmutable $end, IUser $organizer, array $emails): array {
 			$this->asked[] = [$start, $end];
 			$calendar = new VCalendar();
@@ -59,7 +59,7 @@ final class AvailabilityInstantTest extends TestCase {
 			return [$result];
 		});
 		$container = $this->createMock(ContainerInterface::class);
-		$container->method('get')->with(IManager::class)->willReturn($manager);
+		$container->method('get')->with(AvailabilitySource::class)->willReturn($manager);
 		return $container;
 	}
 

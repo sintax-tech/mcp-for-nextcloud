@@ -41,7 +41,7 @@ use OCA\Mcp\Modules\Calendar\Scheduling\SharedCalendarFinder;
 use OCA\Mcp\Modules\Calendar\Approval\SharedGuard;
 use OCA\Mcp\Modules\Calendar\Writing\TrashPolicy;
 use OCP\AppFramework\Utility\ITimeFactory;
-use OCP\Calendar\IManager;
+use OCA\Mcp\Modules\Calendar\AvailabilitySource;
 use OCP\IAppConfig;
 use OCP\IConfig;
 use OCP\IGroupManager;
@@ -131,7 +131,7 @@ final class CalendarEffectsWiring {
 		$scheduling = new Scheduling($appConfig);
 		$relocator = new EventRelocator($access, $store, $dav, $repository);
 		$zones = new UserTimezone($config);
-		$availability = self::mock($test, IManager::class);
+		$availability = self::mock($test, AvailabilitySource::class);
 		$availability->method('checkAvailability')->willReturn([]);
 		$groups = self::mock($test, IGroupManager::class);
 		$groups->method('getUserGroupIds')->willReturn([]);

@@ -262,7 +262,7 @@ final class ToolErrorsLanguagesTest extends TestCase {
 			$transferEvent,
 			new \OCA\Mcp\Modules\Calendar\Approval\CalendarDraftApproval($scheduling, $builder, $guard, new \OCA\Mcp\Modules\Calendar\Scheduling\PlanWarnings(
 				new \OCA\Mcp\Modules\Calendar\Scheduling\CollisionCheck($store, $repository, $classification, new EventExpander(), $logger),
-				new \OCA\Mcp\Modules\Calendar\Scheduling\AvailabilityCheck($this->createMock(\OCP\Calendar\IManager::class), $users, $logger),
+				new \OCA\Mcp\Modules\Calendar\Scheduling\AvailabilityCheck($this->createMock(\OCA\Mcp\Modules\Calendar\AvailabilitySource::class), $users, $logger),
 				new \OCA\Mcp\Modules\Calendar\Scheduling\SharedCalendarFinder($access, $store, $users, $this->createMock(\OCP\IGroupManager::class)),
 				$attendees,
 				$builder,

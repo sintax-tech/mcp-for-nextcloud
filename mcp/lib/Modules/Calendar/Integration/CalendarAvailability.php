@@ -9,11 +9,11 @@ namespace OCA\Mcp\Modules\Calendar\Integration;
 
 use DateTimeImmutable;
 use DateTimeZone;
-use OCP\Calendar\IManager;
+use OCA\Mcp\Modules\Calendar\AvailabilitySource;
 use OCP\IUser;
 use Psr\Container\ContainerInterface;
 
-/** Lazy public API adapter; native CalDAV scheduling evaluates the organizer's free/busy privileges. */
+/** Lazy native scheduling adapter; native CalDAV scheduling evaluates the organizer's free/busy privileges. */
 final class CalendarAvailability {
 	/** @param ContainerInterface $container resolves the calendar manager only when a permitted read actually runs */
 	public function __construct(private ContainerInterface $container) {}
@@ -29,7 +29,7 @@ final class CalendarAvailability {
 		if ($emails === []) return [];
 		// Sabre writes an offset-only zone as an unresolvable TZID and reads it back as UTC wall time; UTC keeps the instant.
 		$utc = new DateTimeZone('UTC');
-		$results = $this->container->get(IManager::class)->checkAvailability($start->setTimezone($utc), $end->setTimezone($utc), $organizer, $emails);
+		$results = $this->container->get(AvailabilitySource::class)->checkAvailability($start->setTimezone($utc), $end->setTimezone($utc), $organizer, $emails);
 		$verdicts = [];
 		foreach ($results as $result) {
 			$email = strtolower(preg_replace('/^mailto:/i', '', $result->getAttendeeEmail()));

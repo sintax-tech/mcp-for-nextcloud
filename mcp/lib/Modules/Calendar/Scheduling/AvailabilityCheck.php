@@ -8,25 +8,25 @@ declare(strict_types=1);
 namespace OCA\Mcp\Modules\Calendar\Scheduling;
 
 use DateTimeImmutable;
-use OCP\Calendar\IManager;
+use OCA\Mcp\Modules\Calendar\AvailabilitySource;
 use OCP\IUserManager;
 use Psr\Log\LoggerInterface;
 
 /**
  * Asks Nextcloud whether the attendees of an event are free in a time range.
  *
- * Uses the official scheduling API, which only reports on accounts of this instance and never
+ * Uses the native scheduling pipeline, which only reports on accounts of this instance and never
  * exposes the content of an appointment: only the free/busy verdict per attendee comes back.
  * Neither e-mail addresses nor appointment content are ever logged: a failure records the exception class only.
  */
 final class AvailabilityCheck {
 	/**
-	 * @param IManager $calendarManager core calendar manager
+	 * @param AvailabilitySource $calendarManager native scheduling query
 	 * @param IUserManager $users resolves the organizer account
 	 * @param LoggerInterface $logger receives the failure warning
 	 */
 	public function __construct(
-		private IManager $calendarManager,
+		private AvailabilitySource $calendarManager,
 		private IUserManager $users,
 		private LoggerInterface $logger,
 	) {}

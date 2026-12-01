@@ -34,7 +34,7 @@ use OCA\Mcp\Modules\Calendar\Writing\TrashPolicy;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IAppConfig;
 use OCP\Calendar\IAvailabilityResult;
-use OCP\Calendar\IManager;
+use OCA\Mcp\Modules\Calendar\AvailabilitySource;
 use OCP\IConfig;
 use OCP\IGroupManager;
 use OCP\IUser;
@@ -144,7 +144,7 @@ abstract class CalendarTestCase extends TestCase {
 			'calendar_delete_event' => $deleteEvent,
 			'calendar_transfer_event' => $transferEvent,
 		];
-		$calendarManager = $this->createMock(IManager::class);
+		$calendarManager = $this->createMock(AvailabilitySource::class);
 		$calendarManager->method('checkAvailability')->willReturnCallback(function ($start, $end, $organizer, array $emails): array {
 			$this->availabilityAsked[] = [$start->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d\TH:i:s\Z'), $end->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d\TH:i:s\Z')];
 			if ($this->availabilityFails) {

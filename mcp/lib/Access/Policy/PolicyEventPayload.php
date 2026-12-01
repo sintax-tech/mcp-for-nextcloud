@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Access\Policy;
 use OCA\Mcp\Platform\Numbers\DecimalCounter;
 use OCA\Mcp\Access\ResourceScope\Identity\ScopeFamilies;
+use OCA\Mcp\Access\ResourceScope\Identity\ScopeValue;
 use OCA\Mcp\Db\PolicyEventsMapper;
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use UnexpectedValueException;
@@ -308,44 +309,19 @@ final class PolicyEventPayload {
 	/**
 	 * @param list<string>|null $items canonical ids of the module's family, unique, or null for unrestricted
 	 * @param string $module scope module, one of ScopeFamilies::modules()
-	 * @return string|null the raw scope a receipt stores: null, or the JSON list in the family's canonical order
-	 * @throws \InvalidArgumentException for a module outside ScopeFamilies
+	 * @return string|null the raw scope a receipt stores ({@see ScopeValue::encode()})
 	 */
 	public static function scopeValue(?array $items, string $module): ?string {
-		$identity = ScopeFamilies::for($module);
-		if ($items === null) {
-			return null;
-		}
-		usort($items, $identity->compare(...));
-		return json_encode(array_values($items), JSON_THROW_ON_ERROR);
+		return ScopeValue::encode($items, $module);
 	}
 
 	/**
 	 * @param string|null $value raw scope as stored in a receipt
 	 * @param string $module scope module the value belongs to
-	 * @return list<string>|null|false the ids (null for unrestricted), or false when the value is not a canonical scope
-	 *         of the module's family, or the module is not a scope family
+	 * @return list<string>|null|false the ids, null for unrestricted, or false for a non-canonical value ({@see ScopeValue::decode()})
 	 */
 	public static function scopeItems(?string $value, string $module): array|null|false {
-		try {
-			$identity = ScopeFamilies::for($module);
-		} catch (\InvalidArgumentException) {
-			return false;
-		}
-		if ($value === null) {
-			return null;
-		}
-		$items = json_decode($value, true);
-		if (!is_array($items) || !array_is_list($items) || count($items) > \OCA\Mcp\Db\ResourceScopeMapper::MAX_ITEMS) {
-			return false;
-		}
-		foreach ($items as $id) {
-			if (!is_string($id) || !$identity->accepts($id)) {
-				return false;
-			}
-		}
-		// Canonical form only: sorted, unique and encoded exactly as scopeValue() does.
-		return count(array_unique($items)) === count($items) && self::scopeValue($items, $module) === $value ? $items : false;
+		return ScopeValue::decode($value, $module);
 	}
 
 	/** @return bool a user id the official user config accepts: non-empty, valid UTF-8, without NUL */

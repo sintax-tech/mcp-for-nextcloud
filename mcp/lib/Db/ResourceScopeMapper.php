@@ -127,8 +127,7 @@ class ResourceScopeMapper {
 	 *
 	 * @param string $uid Nextcloud user id
 	 * @param string $module one of MODULES
-	 * @param list<string>|null $resourceIds unique canonical ids of the module's family, at most MAX_ITEMS; null for
-	 *        unrestricted
+	 * @param list<string>|null $resourceIds unique canonical ids of the module's family, at most MAX_ITEMS; null if unrestricted
 	 * @param string $policyRev canonical revision of the commit that saves this scope
 	 * @throws LogicException outside the policy writer's transaction
 	 * @throws InvalidArgumentException for an invalid user id, module, revision or resource list
@@ -451,12 +450,7 @@ class ResourceScopeMapper {
 		return $ids;
 	}
 
-	/**
-	 * @param string $module one of MODULES
-	 * @param string $id stored or candidate resource id
-	 * @return bool whether the id is a canonical id of the module's family (for files, calendar and tasks a positive
-	 *         decimal that fits a signed BIGINT)
-	 */
+	/** Whether an id is a canonical id of the module's family (a positive decimal BIGINT for files/calendar/tasks). */
 	private static function canonical(string $module, string $id): bool {
 		return ScopeFamilies::for($module)->accepts($id);
 	}

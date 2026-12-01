@@ -431,7 +431,7 @@ test('S9: the drawer opens on a user from the matrix, shows one module per tab w
 	assert.equal(ui.ids['mcp-scope-user'].value, 'alice')
 	const tabs = ui.ids['mcp-scope-tabs'].children
 	assert.deepEqual(tabs.map((tab) => tab.textContent), ['Files: all', 'Calendar: 1', 'Tasks: all', 'Deck: all', 'Mail: all', 'Tables: all'])
-	assert.deepEqual(tabs.map((tab) => tab.attributes['aria-selected']), ['false', 'true', 'false', 'false', 'false'], 'it opens on the module it was asked for')
+	assert.deepEqual(tabs.map((tab) => tab.attributes['aria-selected']), ['false', 'true', 'false', 'false', 'false', 'false'], 'it opens on the module it was asked for')
 	assert.ok(tabs.every((tab) => tab.attributes.role === 'tab'))
 	assert.equal(tabs[1].attributes['aria-controls'], 'mcp-scope-module-calendar')
 	assert.deepEqual(['files', 'calendar', 'tasks'].map((name) => ui.module(name).hidden), [true, false, true], 'one module at a time')

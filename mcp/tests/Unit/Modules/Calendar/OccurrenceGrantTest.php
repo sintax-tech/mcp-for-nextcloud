@@ -23,7 +23,7 @@ final class OccurrenceGrantTest extends TestCase {
 	/** @return void The new literal operation is cataloged and a fresh installation leaves it denied without writing policy. */
 	public function testOccurrenceEditingIsCatalogedAndStartsDenied(): void {
 		self::assertSame('occurrence.edit', OccurrencePolicy::OPERATION);
-		self::assertSame([...self::EARLIER, 'occurrence.edit'], GrantCatalog::CATALOG['calendar']);
+		self::assertSame([...self::EARLIER, 'occurrence.edit', 'occurrence.delete'], GrantCatalog::CATALOG['calendar']);
 		self::assertFalse(GrantPolicy::defaultGranted('calendar', 'occurrence.edit'));
 		$data = new InMemoryConfig();
 		$policy = InMemoryConfig::policy($data->mock($this), new InMemoryOAuthStore());

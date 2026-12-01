@@ -49,6 +49,7 @@ final class NativeAvailability implements AvailabilitySource {
 		$path = $server->getBaseUri() . 'calendars/' . rawurlencode($organizer->getUID()) . '/outbox/';
 		try {
 			$request = new Request('POST', $path, ['Content-Type' => 'text/calendar', 'Depth' => '0'], $calendar->serialize());
+			$request->setBaseUrl($server->getBaseUri());
 			$response = $this->dispatch->send($server, $organizer->getUID(), $request);
 			if ($response->getStatus() !== 200) throw new RuntimeException('Scheduling query failed');
 			return $this->responses->read($response->getBodyAsString(), $start, $end);

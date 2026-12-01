@@ -12,8 +12,10 @@ use OCA\Mcp\Modules\Calendar\Failures\CalendarException;
 use OCA\Mcp\Modules\Calendar\Presentation\RecurrenceMessages;
 use OCA\Mcp\Modules\Calendar\Scheduling\InvitationSettings;
 use OCA\Mcp\Modules\Calendar\Writing\RecurrenceCapacity;
+use OCA\Mcp\Platform\Logging\ExceptionDetails;
 use OCP\IAppConfig;
 use Psr\Container\ContainerInterface;
+use Psr\Log\LoggerInterface;
 use Sabre\VObject\Reader;
 use Sabre\VObject\Recur\MaxInstancesExceededException;
 
@@ -22,12 +24,14 @@ final class DavRecurrenceCapacity implements RecurrenceCapacity {
 	/** Native property read by the scheduling plugin for each calendar principal. */
 	private const ADDRESSES = '{urn:ietf:params:xml:ns:caldav}calendar-user-address-set';
 
-	/** @param ContainerInterface $container Lazy native readers; constructing a tool never loads or writes DAV. */
-	public function __construct(private ContainerInterface $container) {}
+	/** @param ContainerInterface $container Lazy native readers; constructing a tool never loads or writes DAV. @param EmbeddedCalDavServerFactory|null $servers Optional server factory for isolated native-context tests. */
+	public function __construct(private ContainerInterface $container, private ?EmbeddedCalDavServerFactory $servers = null) {}
 
 	/** {@inheritDoc} */
 	public function assertWritable(string $calendarData, ?string $before = null, array $principals = [], bool $notify = false): void {
 		try {
+			$logger = $this->container->get(LoggerInterface::class);
+			if (!$logger instanceof LoggerInterface) { throw new \RuntimeException('Native logger unavailable'); }
 			$backend = $this->container->get(CalDavBackend::class);
 			if (!$backend instanceof CalDavBackend) { throw new \RuntimeException('Native index reader unavailable'); }
 			// Pure parse/index projection. Never call backend create/update or SQL.
@@ -37,7 +41,9 @@ final class DavRecurrenceCapacity implements RecurrenceCapacity {
 			$invited = false;
 			foreach ($after->select('VEVENT') as $event) { $invited = $invited || isset($event->ATTENDEE); }
 			if (!$invited) { return; }
-			$server = (new EmbeddedCalDavServerFactory($this->container))->create();
+			$principals = array_values(array_unique($principals));
+			$actor = $principals[array_key_last($principals)] ?? '';
+			$server = ($this->servers ?? new EmbeddedCalDavServerFactory($this->container))->forPrincipal($actor);
 			$addresses = [];
 			foreach (array_unique($principals) as $principal) {
 				$properties = $server->getProperties($principal, [self::ADDRESSES]);
@@ -48,7 +54,11 @@ final class DavRecurrenceCapacity implements RecurrenceCapacity {
 			(new ImipRecurrenceCapacity($this->container))->assertReadable($after, $before === null ? null : Reader::read($before), array_values(array_unique($addresses)));
 		} catch (MaxInstancesExceededException) {
 			throw CalendarException::blocked(RecurrenceMessages::nativeCapacityLimit());
-		} catch (\Throwable) {
+		} catch (\Throwable $exception) {
+			if (isset($logger) && $logger instanceof LoggerInterface) {
+				$logger->error('MCP calendar: recurrence admission unavailable: {exception_class} (code {exception_code})',
+					['app' => 'mcp', 'exception_class' => $exception::class, 'exception_code' => ExceptionDetails::code($exception)]);
+			}
 			throw CalendarException::blocked(RecurrenceMessages::nativeCapacityUnavailable());
 		}
 	}

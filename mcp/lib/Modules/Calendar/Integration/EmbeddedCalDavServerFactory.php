@@ -10,6 +10,7 @@ namespace OCA\Mcp\Modules\Calendar\Integration;
 use OCP\IAppConfig;
 use Psr\Container\ContainerInterface;
 use Sabre\DAV\Server;
+use Sabre\DAV\Auth\Plugin as AuthPlugin;
 use OCA\Mcp\Modules\Calendar\Presentation\CalendarMessages;
 use OCA\Mcp\Modules\Calendar\Scheduling\InvitationSettings;
 use OCA\Mcp\Modules\Calendar\Writing\EmbeddedDavDispatcher;
@@ -63,6 +64,23 @@ final class EmbeddedCalDavServerFactory {
 		if ($server->getPlugin(self::IMIP_NAME) === null && $this->invitationsOn()) {
 			$server->addPlugin($this->container->get(self::IMIP_PLUGIN));
 		}
+		return $server;
+	}
+
+	/**
+	 * @param string $principal Authenticated principals/users URI, never a public scheduling identity.
+	 * @return Server Fresh native server bound before protected properties are read, following EmbeddedDavDispatcher.
+	 * @throws \RuntimeException When the server cannot accept or retain the authenticated principal.
+	 */
+	public function forPrincipal(string $principal): Server {
+		$server = $this->create();
+		$auth = $server->getPlugin('auth');
+		if (!str_starts_with($principal, 'principals/users/') || $principal === 'principals/users/'
+			|| !$auth instanceof AuthPlugin || !method_exists($auth, 'setCurrentPrincipal')) {
+			throw new \RuntimeException(CalendarMessages::DAV_FAILURE);
+		}
+		$auth->setCurrentPrincipal($principal);
+		if ($auth->getCurrentPrincipal() !== $principal) { throw new \RuntimeException(CalendarMessages::DAV_FAILURE); }
 		return $server;
 	}
 

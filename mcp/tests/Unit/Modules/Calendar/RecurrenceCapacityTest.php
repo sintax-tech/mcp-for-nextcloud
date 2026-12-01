@@ -53,7 +53,10 @@ final class RecurrenceCapacityTest extends TestCase {
 	/** @return void A backend or read failure is not misreported as the known limit, and cannot authorize the write. */
 	public function testUnexpectedNativeFailureIsUnavailable(): void {
 		Translator::reset();
-		$adapter = RecurrenceCapacityDoubles::adapter(static function (): array { throw new \RuntimeException('private native detail'); });
+		$logger = $this->createMock(\Psr\Log\LoggerInterface::class);
+		$logger->expects(self::once())->method('error')->with('MCP calendar: recurrence admission unavailable: {exception_class} (code {exception_code})',
+			['app' => 'mcp', 'exception_class' => \RuntimeException::class, 'exception_code' => 0]);
+		$adapter = RecurrenceCapacityDoubles::adapter(static function (): array { throw new \RuntimeException('private native detail'); }, $logger);
 		$this->expectException(CalendarException::class);
 		$this->expectExceptionMessage(self::UNAVAILABLE);
 		$adapter->assertWritable(RecurrenceCapacityCases::calendar('RRULE:FREQ=DAILY;COUNT=2'));
@@ -63,7 +66,8 @@ final class RecurrenceCapacityTest extends TestCase {
 	public function testMissingNativeBackendIsUnavailable(): void {
 		Translator::reset();
 		$container = $this->createMock(ContainerInterface::class);
-		$container->expects(self::once())->method('get')->willThrowException(new \RuntimeException('backend absent'));
+		$container->expects(self::exactly(2))->method('get')->willReturnCallback(static fn (string $id): object => $id === \Psr\Log\LoggerInterface::class
+			? new \Psr\Log\NullLogger() : throw new \RuntimeException('backend absent'));
 		$this->expectException(CalendarException::class);
 		$this->expectExceptionMessage(self::UNAVAILABLE);
 		(new DavRecurrenceCapacity($container))->assertWritable(RecurrenceCapacityCases::calendar('RRULE:FREQ=DAILY;COUNT=2'));

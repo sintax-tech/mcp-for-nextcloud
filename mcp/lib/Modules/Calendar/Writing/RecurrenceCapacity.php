@@ -12,7 +12,7 @@ interface RecurrenceCapacity {
 	/**
 	 * @param string $calendarData Proposed serialized object, never mutated by the reader.
 	 * @param string|null $before Stored object for native scheduling comparison, or null on create.
-	 * @param list<string> $principals Calendar owner and, when shared, the acting principal whose native addresses schedule the change.
+	 * @param list<string> $principals Calendar owner first, authenticated actor last; native addresses of both schedule a shared change.
 	 * @param bool $notify Whether the confirmed call would enable native scheduling.
 	 * @return void The running pin can index this object and read significant outgoing invitation messages.
 	 * @throws \OCA\Mcp\Modules\Calendar\Failures\CalendarException Clear refusal on overflow, unavailable on any other native read failure.

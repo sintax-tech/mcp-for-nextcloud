@@ -69,7 +69,7 @@ final class ScopeFamiliesTest extends TestCase {
 
 	#[DataProvider('refusedIds')]
 	public function testEveryOtherShapeIsRefusedByTheDecimalFamilies(string $id): void {
-		foreach (['files', 'calendar', 'tasks', 'deck', 'tables'] as $module) {
+		foreach (['files', 'calendar', 'tasks', 'deck', 'tables', 'notes'] as $module) {
 			$this->assertFalse(ScopeFamilies::for($module)->accepts($id), $module);
 		}
 	}

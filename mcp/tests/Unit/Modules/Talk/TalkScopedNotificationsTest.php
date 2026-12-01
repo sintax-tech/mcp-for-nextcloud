@@ -9,7 +9,7 @@ namespace OCA\Mcp\Tests\Unit\Modules\Talk;
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use OCA\Mcp\Access\ResourceScope\TalkObjectScope;
-use OCA\Mcp\Modules\Notifications\Integration\{NotificationsGateway, NotificationsDismissal, NotificationsSurface};
+use OCA\Mcp\Modules\Notifications\Integration\{NotificationsGateway, NotificationsDismissal, NotificationsSurface, DeckNotificationScope};
 use OCA\Mcp\Modules\Notifications\Reading\TalkScopedNotifications;
 use OCP\IUserSession;
 use OCP\Notification\{IManager, INotification};
@@ -38,15 +38,15 @@ final class TalkScopedNotificationsTest extends TestCase {
 	public function testHiddenOwnedNotificationIsAbsentBeforeDismissMetadataOrEffect(): void {
 		$port = $this->createMock(TalkObjectScope::class);
 		$port->method('allows')->with('alice', 'chat', 'hidden1')->willReturn(false);
-		[, $dismiss, $handler] = $this->world([9 => $this->row('chat', 'hidden1')], $port);
-		$this->assertNull((new \ReflectionMethod($dismiss, 'fetch'))->invoke($dismiss, $handler, 'alice', 9));
+		[, $dismiss, $handler, $container] = $this->world([9 => $this->row('chat', 'hidden1')], $port);
+		$this->assertNull((new \ReflectionMethod($dismiss, 'fetch'))->invoke($dismiss, $handler, 'alice', 9, DeckNotificationScope::batch($container, 'alice')));
 		$this->assertSame(0, $handler->deletes);
 	}
 	public function testUnreadablePolicyStopsListAndPreDismissInsteadOfOmittingItSuccessfully(): void {
 		$port = $this->createMock(TalkObjectScope::class);
 		$port->method('allows')->willThrowException(new PolicyUnavailable('scope unavailable'));
-		[$gateway, $dismiss, $handler] = $this->world([9 => $this->row('chat', 'room1')], $port);
-		foreach ([fn () => $gateway->latest('alice', 1), fn () => (new \ReflectionMethod($dismiss, 'fetch'))->invoke($dismiss, $handler, 'alice', 9)] as $call) {
+		[$gateway, $dismiss, $handler, $container] = $this->world([9 => $this->row('chat', 'room1')], $port);
+		foreach ([fn () => $gateway->latest('alice', 1), fn () => (new \ReflectionMethod($dismiss, 'fetch'))->invoke($dismiss, $handler, 'alice', 9, DeckNotificationScope::batch($container, 'alice'))] as $call) {
 			try { $call(); $this->fail('Unreadable policy answered successfully'); }
 			catch (PolicyUnavailable) { $this->assertSame(0, $handler->deletes); }
 		}
@@ -67,7 +67,7 @@ final class TalkScopedNotificationsTest extends TestCase {
 		foreach (['getParsedSubject', 'getParsedMessage', 'getSubjectParameters', 'getMessageParameters'] as $method) $row->expects($this->never())->method($method);
 		return $row;
 	}
-	/** @param array<int,INotification> $rows Raw native page. @param TalkObjectScope $port Scope decision. @return array{NotificationsGateway,NotificationsDismissal,TalkScopeInboxHandler} Actual boundaries. */
+	/** @param array<int,INotification> $rows Raw native page. @param TalkObjectScope $port Scope decision. @return array{NotificationsGateway,NotificationsDismissal,TalkScopeInboxHandler,ContainerInterface} Actual boundaries. */
 	private function world(array $rows, TalkObjectScope $port): array {
 		$handler = new TalkScopeInboxHandler($rows);
 		$container = $this->createMock(ContainerInterface::class);
@@ -79,7 +79,7 @@ final class TalkScopedNotificationsTest extends TestCase {
 		$manager->method('createNotification')->willReturn($filter);
 		$surface = new NotificationsSurface(TalkScopeInboxHandler::class);
 		return [new NotificationsGateway($container, $manager, $surface), new NotificationsDismissal($container, $surface,
-			$this->createMock(IUserSession::class), $this->createMock(GrantPolicy::class)), $handler];
+			$this->createMock(IUserSession::class), $this->createMock(GrantPolicy::class)), $handler, $container];
 	}
 }
 

@@ -59,8 +59,8 @@ final class OAuthBoardFixture {
 			sort($labels);
 			return ['id' => $card->getId(), 'owner' => $card->getOwner(), 'title' => $card->getTitle(),
 				'description' => $card->getDescription(), 'stack' => $card->getStackId(), 'labels' => $labels,
-				'done' => $card->getDone()?->getTimestamp(), 'archived' => (bool)$card->getArchived(),
-				'duedate' => $card->getDuedate()?->getTimestamp()];
+				'done' => ($done = $card->getDone()) instanceof \DateTimeInterface ? $done->getTimestamp() : null, 'archived' => (bool)$card->getArchived(),
+				'duedate' => ($due = $card->getDuedate()) instanceof \DateTimeInterface ? $due->getTimestamp() : null];
 		}
 		if ($action === 'oauth-board-cards') {
 			$cards = [];

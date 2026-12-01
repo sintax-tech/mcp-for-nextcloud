@@ -1,0 +1,93 @@
+<?php
+/*
+ * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+declare(strict_types=1);
+
+namespace OCA\Mcp\Tests\Unit\Modules\Calendar;
+
+use OCA\Mcp\Modules\Calendar\Failures\CalendarException;
+use PHPUnit\Framework\Attributes\DataProvider;
+
+/** No permission lease spans the two writes; a new UID never bypasses an original protected identity. */
+final class SeriesSplitReadmissionTest extends SeriesSplitWriteCase {
+	/** @return iterable<string, array{?string}> An absent or different native session cannot start a write. */
+	public static function sessions(): iterable { yield 'absent' => [null]; yield 'different' => ['bob']; }
+
+	/** @param string|null $uid Current native session. @return void No PUT occurs before a verified actor. */
+	#[DataProvider('sessions')]
+	public function testInitialSessionMustMatchTheExplicitActor(?string $uid): void {
+		$this->actorSession = $uid; $this->expectException(CalendarException::class);
+		try { $this->runSplit(); } finally { self::assertSame([], $this->steps); $this->assertNoWrites(); }
+	}
+
+	/** @return iterable<string, array{string}> Every cumulative grant remains independently revocable. */
+	public static function grants(): iterable {
+		foreach (['edit', 'create', 'recurrence', 'series.split'] as $grant) { yield $grant => [$grant]; }
+	}
+
+	/** @param string $grant Grant revoked after the new readback. @return void The new result is partial, the old write is not attempted, and hidden references/forecasts/counts are omitted. */
+	#[DataProvider('grants')]
+	public function testRevocationBetweenWritesStopsTheOldPut(string $grant): void {
+		$this->afterNewRead = function () use ($grant): void { $this->allowed = array_values(array_diff($this->allowed, [$grant])); };
+		$this->assertStoppedAndRedacted();
+	}
+
+	/** @return iterable<string, array{string}> Policy, scope, session and collection identity changes. */
+	public static function changes(): iterable {
+		foreach (['policy', 'scope', 'session', 'owner', 'etag', 'exclusion'] as $change) { yield $change => [$change]; }
+	}
+
+	/** @param string $change Current admission that changes. @return void Fail closed and retain the actual first-write outcome without leaking protected data. */
+	#[DataProvider('changes')]
+	public function testChangedAdmissionStopsTheSecondWrite(string $change): void {
+		$this->afterNewRead = function () use ($change): void {
+			switch ($change) {
+				case 'policy': $this->unreadable = true; break;
+				case 'scope': $this->scope->restrict('calendar', []); break;
+				case 'session': $this->actorSession = 'bob'; break;
+				case 'owner': $this->store->calendars[self::ALICE][0]['ownerPrincipal'] = self::BOB; break;
+				case 'etag': $this->store->applyUpdate(1, 'split.ics', str_replace('Weekly', 'Concurrent', $this->original->vcalendar->serialize())); break;
+				case 'exclusion': $this->protected = true; break;
+			}
+		};
+		$this->assertStoppedAndRedacted();
+	}
+
+	/** @return void The recheck uses the original source identity and prepared bytes, without making another partition or forecast. */
+	public function testOriginalUidAndEtagStillIdentifyTheReadmission(): void {
+		$this->runSplit(true);
+		self::assertSame([['actor' => 'alice', 'owner' => 'alice', 'uid' => 'split', 'before' => false, 'at' => true]], $this->proofs);
+		self::assertCount(1, $this->capacityCalls);
+		self::assertSame($this->truncated->serialize(), $this->capacityCalls[0][0]);
+		self::assertSame($this->original->vcalendar->serialize(), $this->capacityCalls[0][1]);
+		self::assertSame([self::ALICE], $this->capacityCalls[0][2]);
+		self::assertTrue($this->capacityCalls[0][3]);
+		self::assertSame($this->original->etag, $this->dav->calls[1][1][2]);
+	}
+
+	/** @return void Revalidation does not turn a shared-calendar confirmation request into permission. */
+	public function testSharedConfirmationIsRequiredByTheRestrictedReadmission(): void {
+		$this->prepareFixture(true); $this->expectException(CalendarException::class);
+		$this->readmission->check($this->source, $this->original, $this->truncated, $this->context,
+			['calendar' => self::TEAM, 'uid' => 'split', 'confirm_shared' => false], 'alice');
+	}
+
+	/** @return void Partials preserve observed write/read states but no longer disclose UID, URI, ETag, RID, guests or migrated counts. */
+	private function assertStoppedAndRedacted(): void {
+		$item = self::json($result = $this->runSplit());
+		self::assertTrue($result['isError']);
+		self::assertSame('partial', $item['splitReceipt']['status']);
+		self::assertSame('accepted', $item['splitReceipt']['newSeries']['write']);
+		self::assertSame('verified', $item['splitReceipt']['newSeries']['readback']);
+		self::assertSame('notAttempted', $item['splitReceipt']['oldSeries']['write']);
+		self::assertTrue($item['splitReceipt']['detailsOmitted']);
+		self::assertArrayNotHasKey('split', $item);
+		foreach (['newSeries', 'oldSeries'] as $side) {
+			foreach (['uid', 'uri', 'etag'] as $key) { self::assertArrayNotHasKey($key, $item['splitReceipt'][$side]); }
+		}
+		self::assertCount(1, $this->dav->calls);
+		self::assertStringNotContainsString('private policy failure', json_encode($result));
+	}
+}

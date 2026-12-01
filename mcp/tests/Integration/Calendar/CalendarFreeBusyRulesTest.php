@@ -81,6 +81,9 @@ final class CalendarFreeBusyRulesTest extends IntegrationTestCase {
 			public function getACL() { return []; }
 		};
 		$server = new Server(new SimpleCollection('', [$node]));
+		$auth = new \OCA\DAV\CalDAV\Auth\CustomPrincipalPlugin();
+		$auth->setCurrentPrincipal('principals/users/mcp-it-denied-actor');
+		$server->addPlugin($auth);
 		$server->addPlugin(new Plugin());
 		(new AvailabilityPropertyAccess())->install($server);
 		self::assertFalse($server->getPlugin('acl')->checkPrivileges('inbox', '{DAV:}read', Plugin::R_PARENT, false));

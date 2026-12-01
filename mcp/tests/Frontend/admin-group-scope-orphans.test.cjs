@@ -60,3 +60,13 @@ test('an empty filtered page with more saved rules remains visible for paginatio
 	const f = await fixture(() => ({ items: [], revision: '7', page: 1, hasMore: true }))
 	assert.equal(f.nodes[0].hidden, false)
 })
+
+test('the initial read stays hidden until a failure needs attention', async () => {
+	let rejectRead
+	const f = await fixture(() => new Promise((resolve, reject) => { rejectRead = reject }))
+	assert.equal(f.nodes[0].hidden, true)
+	rejectRead(new Error('Unavailable'))
+	await tick()
+	assert.equal(f.nodes[0].hidden, false)
+	assert.ok(f.all().some((n) => n.textContent === 'Retry reading missing-group restrictions'))
+})

@@ -56,6 +56,17 @@ final class PersonalCardCandidatesTest extends TestCase {
 		], $spy->cardQueries);
 	}
 
+	/** @return void Native failure cannot put actor, query or content details into an administrative error chain. */
+	public function testNativeFailuresAreSanitizedBeforeLeavingTheAdapter(): void {
+		[$source, $spy] = $this->nativeSource(false);
+		$spy->failure = new \RuntimeException('alice private title feed-token');
+		try { $source->page('alice', new PersonalCardQuery('7', 'private search')); self::fail('Native failure was swallowed'); }
+		catch (\OCA\Mcp\Access\Policy\PolicyUnavailable $failure) {
+			self::assertSame('Personal card selection unavailable', $failure->getMessage());
+			self::assertNull($failure->getPrevious());
+		}
+	}
+
 	/** @param bool $denied Whether stack READ fails. @return array Native service spies, never a second SQL implementation. */
 	private function nativeSource(bool $denied): array {
 		$spy = new \stdClass(); $spy->cardQueries = [];
@@ -87,6 +98,7 @@ final class PersonalCardCandidatesTest extends TestCase {
 			}
 			public function search(array $boards, object $query, ?int $limit = null, ?int $cursor = null): array {
 				$this->spy->cardQueries[] = ['search', $boards, $query->term, $limit, $cursor];
+				if (($this->spy->failure ?? null) !== null) { throw $this->spy->failure; }
 				$rows = [];
 				foreach ([[1, 10], [2, 10], [3, 9]] as [$id, $stamp]) {
 					if ($cursor !== null && $stamp >= $cursor) { continue; }

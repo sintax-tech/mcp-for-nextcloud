@@ -56,7 +56,7 @@ final class PersonalCardCandidatesAdapter implements PersonalCardCandidates {
 		catch (Throwable) { throw new PolicyUnavailable('Personal card selection unavailable'); }
 	}
 
-	/** {@inheritDoc} */
+	/** @param string $actorId Session owner. @param string|null $cursor Validated navigation token. @return array Native collection metadata page. */
 	private function boardPage(string $actorId, ?string $cursor): array {
 		$this->actor($actorId);
 		$context = json_encode([$actorId, 'boards'], JSON_THROW_ON_ERROR);
@@ -73,7 +73,7 @@ final class PersonalCardCandidatesAdapter implements PersonalCardCandidates {
 			? $this->cursors->next($context, $state, 0, $state['offset'] + 50, null) : null];
 	}
 
-	/** {@inheritDoc} */
+	/** @param string $actorId Session owner. @param PersonalCardQuery $query Bounded native query. @return array Personal card page only. */
 	private function cardPage(string $actorId, PersonalCardQuery $query): array {
 		$this->id($query->boardId);
 		if ($query->pageSize < 1 || $query->pageSize > 50 || !mb_check_encoding($query->search, 'UTF-8') || mb_strlen($query->search) > 100) {
@@ -86,7 +86,7 @@ final class PersonalCardCandidatesAdapter implements PersonalCardCandidates {
 		return $query->search === '' ? $this->stackPage($query, $state, $context) : $this->searchPage($query, $state, $context);
 	}
 
-	/** {@inheritDoc} */
+	/** @param string $actorId Session owner. @param list<string> $cardIds Own marks to reread. @return array Reachable titles by native ID. */
 	private function describeCards(string $actorId, array $cardIds): array {
 		if (!array_is_list($cardIds) || count($cardIds) > 50) { throw new InvalidArgumentException('Invalid personal card selection'); }
 		foreach ($cardIds as $id) { $this->id($id); }

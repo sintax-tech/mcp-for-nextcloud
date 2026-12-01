@@ -36,6 +36,12 @@ final class DiAcyclicTest extends TestCase {
 		\OCA\Mcp\Platform\MailCards\DeckCardCreate::class,
 	];
 
+	/** @return void The read-only admin catalog resolves without an unbound execution interface or a write-engine alias. */
+	public function testCollectionExclusionCatalogHasAutowirableReadDependencies(): void {
+		$class = \OCA\Mcp\Access\Excluding\CollectionExclusionCatalog::class;
+		self::assertInstanceOf($class, $this->resolver()->get($class));
+	}
+
 	private function resolver(?array $factories = null): ServiceResolver {
 		return new ServiceResolver($factories ?? Registrations::capture($this), function (string $class): object {
 			self::assertFalse(str_starts_with($class, 'OCA\\Mcp\\'), 'Internal services must never be doubled');

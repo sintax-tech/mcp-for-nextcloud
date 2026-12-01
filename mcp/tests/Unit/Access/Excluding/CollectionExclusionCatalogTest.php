@@ -42,6 +42,12 @@ final class CollectionExclusionCatalogTest extends TestCase {
 			'hasMore' => false, 'metadataUnavailable' => false], $page);
 	}
 
+	/** @return void Reading remains possible at the final valid revision without requiring a counter increment. */
+	public function testReadAcceptsTheMaximumPersistedRevision(): void {
+		$maximum = \OCA\Mcp\Platform\Numbers\DecimalCounter::MAX;
+		self::assertSame($maximum, $this->catalog(null, revisions: [$maximum, $maximum], nativeReads: 0)->index('root')['revision']);
+	}
+
 	/** @return void A corrupt rule document refuses the complete read before querying names. */
 	public function testCorruptDocumentFailsClosed(): void {
 		$this->expectException(PolicyUnavailable::class);

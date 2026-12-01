@@ -57,7 +57,7 @@ final class OccurrenceDraft implements CalendarDraft {
 		$this->policy->requireRole($before, $selected, $userId, $arguments);
 		$previous = clone $selected->event;
 		$participation = $this->editor->apply($stored, $selected, $arguments, $userId, $this->time->now());
-		$this->capacity->assertWritable($stored->vcalendar->serialize(), $before->vcalendar->serialize(),
+		$this->capacity->assertWritable($userId, $stored->vcalendar->serialize(), $before->vcalendar->serialize(),
 			array_values(array_unique([$calendar->ownerPrincipal, 'principals/users/' . $userId])), ($arguments['send_invitations'] ?? false) === true);
 		$context = new OccurrenceWriteContext($selected->id, $previous, clone $selected->event, $participation);
 		return new PreparedCalendarWrite($calendar, null, $before, $stored->vcalendar,

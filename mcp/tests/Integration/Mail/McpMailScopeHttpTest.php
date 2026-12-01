@@ -11,7 +11,9 @@ use OCA\Mcp\Access\Policy\{PolicyWriter, ScopeItemsInaccessible};
 use OCA\Mcp\Db\{PolicyStateMapper, ResourceScopeMapper};
 use OCA\Mcp\Mcp\Confirmation\PlanState;
 use OCA\Mcp\Tests\Integration\Exclusion\ExclusionTestCase;
+use OCA\Notifications\Handler as NativeNotifications;
 use OCP\IConfig;
+use OCP\Notification\IManager as NotificationManager;
 use OCP\Server;
 use PHPUnit\Framework\Attributes\Group;
 
@@ -178,6 +180,54 @@ final class McpMailScopeHttpTest extends ExclusionTestCase {
 				self::assertContains('\\Answered', $after[$fixture['source']]['flags'][$source['uid']]);
 			}
 		} finally { $probe->close(); }
+	}
+
+	/** @return void registered Mail notification scope protects real HTTP listing and dismiss after a fresh policy change */
+	public function testNativeMailQuotasCannotEscapeThroughNotifications(): void {
+		$config = Server::get(IConfig::class);
+		foreach (['read', 'dismiss'] as $operation) {
+			$old = $config->getUserValueForUsers('mcp', 'grant_notifications_' . $operation, [self::ALICE])[self::ALICE] ?? null;
+			$this->later(static function () use ($old, $operation): void {
+				$old === null ? Server::get(PolicyWriter::class)->resetOverride(self::ALICE, 'notifications', $operation)
+					: Server::get(GrantPolicy::class)->setGrant(self::ALICE, 'notifications', $operation, $old === '1');
+			});
+			Server::get(GrantPolicy::class)->setGrant(self::ALICE, 'notifications', $operation, true);
+		}
+		$account = $this->account(self::ALICE);
+		$handler = Server::get(NativeNotifications::class);
+		$manager = Server::get(NotificationManager::class);
+		foreach (['account_delegation', 'quota_depleted'] as $subject) {
+			$n = $manager->createNotification()->setUser(self::ALICE)->setApp('mail')->setDateTime(new \DateTime())
+				->setObject('quota', (string)$account)->setSubject($subject, ['id' => $account, 'account_email' => 'scope-secret@example.com'])
+				->setMessage('scope-secret', ['quota' => 99]);
+			$id = $handler->add($n);
+			$this->later(static function () use ($handler, $id): void { $handler->deleteById($id, self::ALICE); });
+			$ids[$subject] = $id;
+		}
+		foreach (['basic', 'bearer'] as $kind) {
+			$client = $this->mcp(self::ALICE, $kind);
+			$this->scope(['account:' . $account]);
+			$list = $client->tool('notifications_list', ['limit' => 25]);
+			self::assertTrue($list->ok(), $list->describe());
+			self::assertContains($ids['quota_depleted'], array_column($list->json()['items'], 'id'));
+			self::assertNotContains($ids['account_delegation'], array_column($list->json()['items'], 'id'));
+			$plan = $client->tool('notifications_dismiss', ['id' => $ids['quota_depleted']]);
+			self::assertTrue($plan->ok(), $plan->describe()); self::assertTrue($plan->structured()['found']);
+			$this->scope([]);
+			$hiddenPage = $client->tool('notifications_list', ['limit' => 1]);
+			self::assertTrue($hiddenPage->ok(), $hiddenPage->describe());
+			self::assertSame([], $hiddenPage->json()['items']); self::assertFalse($hiddenPage->json()['truncated']);
+			$hidden = $client->tool('notifications_dismiss', ['id' => $ids['quota_depleted']])->structured();
+			$missing = $client->tool('notifications_dismiss', ['id' => 2147483647])->structured();
+			unset($hidden['id'], $missing['id']); self::assertSame($missing, $hidden); self::assertFalse($hidden['found']);
+			$receipt = $client->tool('notifications_dismiss', ['id' => $ids['quota_depleted'], 'confirm' => true]);
+			self::assertTrue($receipt->ok(), $receipt->describe()); self::assertSame('absent', $receipt->json()['outcome']);
+			self::assertSame((string)$account, $handler->getById($ids['quota_depleted'], self::ALICE)->getObjectId(), 'hidden native row survives confirm');
+			self::assertStringNotContainsString('scope-secret', $receipt->fingerprint());
+		}
+		$this->scope(['account:' . $account]);
+		$done = $this->mcp(self::ALICE)->tool('notifications_dismiss', ['id' => $ids['quota_depleted'], 'confirm' => true]);
+		self::assertTrue($done->ok(), $done->describe()); self::assertSame('dismissed', $done->json()['outcome']);
 	}
 
 	/** @param list<string>|null $items canonical whole-account identities; null means unrestricted @return void */

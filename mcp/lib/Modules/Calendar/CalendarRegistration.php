@@ -80,7 +80,7 @@ final class CalendarRegistration implements ModuleRegistration {
 			$c->get(CalendarOccurrenceAdmission::class),
 		]));
 		$context->registerService(EventRuleTransaction::class, static fn (ContainerInterface $c): EventRuleTransaction => new EventRuleTransaction(
-			$c->get(PolicyWriter::class), $c->get(EventRuleConfig::class), $c->get(EventRuleActivation::class), $c->get(ITimeFactory::class),
+			$c->get(PolicyWriter::class), $c->get(EventRuleConfig::class), $c->get(EventRuleActivation::class), $c->get(\OCP\AppFramework\Utility\ITimeFactory::class),
 		));
 		$context->registerService(PersonalEventCandidates::class, static fn (ContainerInterface $c): PersonalEventCandidates => $c->get(NativePersonalEventCandidates::class));
 		$context->registerService(EventRuleDocument::class, static fn (ContainerInterface $c): EventRuleDocument => new EventRuleDocument(EventRuleRegistry::calendar()));

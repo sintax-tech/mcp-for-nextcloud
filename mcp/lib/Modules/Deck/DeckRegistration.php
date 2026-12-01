@@ -9,6 +9,12 @@ declare(strict_types=1);
 namespace OCA\Mcp\Modules\Deck;
 
 use OCA\Mcp\Access\Excluding\DeckCollections;
+use OCA\Mcp\Access\Excluding\Cards\{CardNativeAdmission, CardProtectionCommands, CardProtectionUndo, CardProtections, CardRuleActivation, CardRuleCommands, CardRuleConfig, CardRuleEnforcement, CardRuleTransaction, CardRuleUndo};
+use OCA\Mcp\Access\Excluding\Personal\PersonalCardCandidates;
+use OCA\Mcp\Access\Policy\PolicyWriter;
+use OCA\Mcp\Modules\Deck\Integration\{DeckServiceContext, PersonalCardCandidatesAdapter};
+use OCA\Mcp\Access\ResourceScope\DeckScopeResources;
+use OCP\{ISession, IUserSession};
 use OCA\Mcp\Modules\Deck\Integration\DeckCollectionMetadata;
 use OCA\Mcp\Mcp\Tools\ModuleRegistration;
 use OCA\Mcp\Modules\Deck\Integration\DeckCapabilities;
@@ -28,6 +34,18 @@ final class DeckRegistration implements ModuleRegistration {
 	 * @return void
 	 */
 	public function register(IRegistrationContext $context): void {
+		$context->registerService(CardProtections::class, static fn (ContainerInterface $c): CardProtections => $c->get(CardRuleEnforcement::class));
+		$context->registerService(CardProtectionCommands::class, static fn (ContainerInterface $c): CardProtectionCommands => $c->get(CardRuleCommands::class));
+		$context->registerService(CardProtectionUndo::class, static fn (ContainerInterface $c): CardProtectionUndo => $c->get(CardRuleUndo::class));
+		$context->registerService(CardRuleTransaction::class, static fn (ContainerInterface $c): CardRuleTransaction => new CardRuleTransaction(
+			$c->get(PolicyWriter::class), $c->get(CardRuleConfig::class), $c->get(CardRuleActivation::class),
+		));
+		$context->registerService(PersonalCardCandidatesAdapter::class, static fn (ContainerInterface $c): PersonalCardCandidatesAdapter => new PersonalCardCandidatesAdapter(
+			new DeckServiceContext($c, $c->get(ISession::class)), $c->get(IUserSession::class), $c->get(DeckScopeResources::class),
+		));
+		$context->registerService(CardNativeAdmission::class, static fn (ContainerInterface $c): CardNativeAdmission => $c->get(PersonalCardCandidatesAdapter::class));
+		$context->registerService(PersonalCardCandidates::class, static fn (ContainerInterface $c): PersonalCardCandidates => $c->get(PersonalCardCandidatesAdapter::class));
+
 		// The Talk references read Deck cards through the same gateway the Deck tools use; it resolves Deck lazily.
 		// SC-DK: every door to Deck is narrowed to the caller's board scope before the native gateway.
 		$context->registerService(\OCA\Mcp\Modules\Deck\Integration\ParentBoards::class, static fn (ContainerInterface $c): \OCA\Mcp\Modules\Deck\Integration\ParentBoards => new \OCA\Mcp\Modules\Deck\Integration\NativeParentBoards(

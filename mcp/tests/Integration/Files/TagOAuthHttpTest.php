@@ -9,6 +9,7 @@ namespace OCA\Mcp\Tests\Integration\Files;
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Tests\Integration\OAuth\OAuthAccountTestCase;
 use OCA\Mcp\Tests\Integration\Support\OAuthConsentSession;
+use OCA\Mcp\Tests\Integration\Support\OAuthFilesScopeRefusal;
 use OCA\Mcp\Tests\Integration\Support\OAuthWriteLifecycle;
 use OCP\Files\IRootFolder;
 use OCP\Server;
@@ -55,6 +56,8 @@ final class TagOAuthHttpTest extends OAuthAccountTestCase {
 			};
 			$lifecycle = new OAuthWriteLifecycle($this->uid, $client);
 			foreach ([true, false] as $assigned) {
+				OAuthFilesScopeRefusal::check($client, 'files_set_tag', ['path' => '/tagged.txt', 'tag_id' => $toggle->getId(), 'assigned' => $assigned],
+					['path' => '/q3-scope-missing/tagged.txt', 'tag_id' => $toggle->getId(), 'assigned' => $assigned], 'tags', $snapshot);
 				$done = $lifecycle->confirm('files_set_tag', ['path' => '/tagged.txt', 'tag_id' => $toggle->getId(), 'assigned' => $assigned],
 					'files', 'tags', $snapshot);
 				self::assertSame($assigned, $mapper->haveTag([$id], 'files', $toggle->getId()));

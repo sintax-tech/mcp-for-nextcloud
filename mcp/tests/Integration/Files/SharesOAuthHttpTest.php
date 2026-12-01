@@ -12,6 +12,7 @@ use OCA\Mcp\Tests\Integration\Support\Http;
 use OCA\Mcp\Tests\Integration\Support\LoginFactory;
 use OCA\Mcp\Tests\Integration\Support\NativeFileTree;
 use OCA\Mcp\Tests\Integration\Support\OAuthConsentSession;
+use OCA\Mcp\Tests\Integration\Support\OAuthFilesScopeRefusal;
 use OCA\Mcp\Tests\Integration\Support\OAuthWriteLifecycle;
 use OCP\Constants;
 use OCP\Files\IRootFolder;
@@ -66,6 +67,7 @@ final class SharesOAuthHttpTest extends OAuthAccountTestCase {
 				$args['password'] = true;
 			}
 			$flow = new OAuthWriteLifecycle($this->uid, $client);
+			OAuthFilesScopeRefusal::check($client, 'files_share', $args, array_replace($args, ['path' => '/q3-scope-missing/shared.txt']), $grant, $snapshot);
 			$created = $flow->confirm('files_share', $args, 'files', $grant, $snapshot);
 			$manager = Server::get(IManager::class);
 			$native = array_values($manager->getSharesBy($this->uid, $type, $file, true, -1, 0));
@@ -91,6 +93,8 @@ final class SharesOAuthHttpTest extends OAuthAccountTestCase {
 				self::assertSame(200, $get['status']);
 				self::assertSame('Q3 shared bytes', $get['body']);
 			}
+			$missingShare = explode(':', $share->getFullId(), 2)[0] . ':2147483000';
+			OAuthFilesScopeRefusal::check($client, 'files_unshare', ['shareId' => $share->getFullId()], ['shareId' => $missingShare], $grant, $snapshot);
 			$flow->confirm('files_unshare', ['shareId' => $share->getFullId()], 'files', $grant, $snapshot);
 			self::assertSame([], $this->shares($file));
 			self::assertSame($fileId, (int)$root->get($name)->getId());

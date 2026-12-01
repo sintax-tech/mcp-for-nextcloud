@@ -11,6 +11,7 @@ use OCA\Mcp\Tests\Integration\OAuth\OAuthAccountTestCase;
 use OCA\Mcp\Tests\Integration\Support\NativeActorContext;
 use OCA\Mcp\Tests\Integration\Support\NativeFileTree;
 use OCA\Mcp\Tests\Integration\Support\OAuthConsentSession;
+use OCA\Mcp\Tests\Integration\Support\OAuthFilesScopeRefusal;
 use OCA\Mcp\Tests\Integration\Support\OAuthWriteLifecycle;
 use OCP\App\IAppManager;
 use OCP\Files\File;
@@ -68,6 +69,8 @@ final class VersionRestoreOAuthHttpTest extends OAuthAccountTestCase {
 			$snapshot = fn (): array => [NativeFileTree::read($this->uid), NativeFileTree::readFolder($root->getParent()->get('files_versions'))];
 			$policy = Server::get(GrantPolicy::class);
 			$policy->setGrant($this->uid, 'files', 'restore', true);
+			OAuthFilesScopeRefusal::check($client, 'files_version_restore', ['path' => '/q3-versions/document.txt', 'version' => $revision],
+				['path' => '/q3-scope-missing/document.txt', 'version' => $revision], 'restore', $snapshot);
 			$before = $snapshot();
 			$missing = $client->tool('files_version_restore', ['path' => '/q3-versions/document.txt', 'version' => '1', 'confirm' => true]);
 			self::assertFalse($missing->ok());

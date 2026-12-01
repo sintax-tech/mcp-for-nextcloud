@@ -11,6 +11,7 @@ use OCA\Mcp\Tests\Integration\OAuth\OAuthAccountTestCase;
 use OCA\Mcp\Tests\Integration\Support\NativeFileTree;
 use OCA\Mcp\Tests\Integration\Support\NativeActorContext;
 use OCA\Mcp\Tests\Integration\Support\OAuthConsentSession;
+use OCA\Mcp\Tests\Integration\Support\OAuthFilesScopeRefusal;
 use OCA\Mcp\Tests\Integration\Support\OAuthWriteLifecycle;
 use OCP\Files\File;
 use OCP\Files\Folder;
@@ -77,6 +78,9 @@ final class BasicWritesOAuthHttpTest extends OAuthAccountTestCase {
 				self::assertFalse($client->tool($tool, $arguments + ['etag' => 'q3-stale', 'confirm' => true])->ok());
 				self::assertSame($before, $snapshot());
 				$arguments['etag'] = $source['etag'];
+			}
+			if (in_array($tool, ['files_mkdir', 'files_replace', 'files_delete'], true)) {
+				OAuthFilesScopeRefusal::check($client, $tool, $arguments, array_replace($arguments, ['path' => '/q3-scope-missing/source.txt']), $grant, $snapshot);
 			}
 			$done = (new OAuthWriteLifecycle($this->uid, $client))->confirm($tool, $arguments, 'files', $grant, $snapshot);
 			if ($tool === 'files_delete') {

@@ -11,6 +11,7 @@ use OCA\Mcp\Tests\Integration\OAuth\OAuthAccountTestCase;
 use OCA\Mcp\Tests\Integration\Support\CheckoutCapabilityHttp;
 use OCA\Mcp\Tests\Integration\Support\NativeFileTree;
 use OCA\Mcp\Tests\Integration\Support\OAuthConsentSession;
+use OCA\Mcp\Tests\Integration\Support\OAuthFilesScopeRefusal;
 use OCA\Mcp\Tests\Integration\Support\OAuthWriteLifecycle;
 use OCP\App\IAppManager;
 use OCP\Files\IRootFolder;
@@ -69,6 +70,7 @@ final class CheckoutOAuthHttpTest extends OAuthAccountTestCase {
 			// The capability outlives the MCP request; keep its grant enabled until the explicit revocation below.
 			$policy->setGrant($this->uid, 'files', $grant, true);
 			$snapshot = fn (): array => [NativeFileTree::read($this->uid), $this->rows()];
+			OAuthFilesScopeRefusal::check($client, $tool, $args, array_replace($args, ['path' => '/q3-scope-missing/document.txt']), $grant, $snapshot);
 			$flow = new OAuthWriteLifecycle($this->uid, $client);
 			$tree = NativeFileTree::read($this->uid);
 			$revoked = $flow->confirm($tool, $args, 'files', $grant, $snapshot);

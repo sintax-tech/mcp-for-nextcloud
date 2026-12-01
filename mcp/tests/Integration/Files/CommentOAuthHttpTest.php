@@ -10,6 +10,7 @@ use DateTime;
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Tests\Integration\OAuth\OAuthAccountTestCase;
 use OCA\Mcp\Tests\Integration\Support\OAuthConsentSession;
+use OCA\Mcp\Tests\Integration\Support\OAuthFilesScopeRefusal;
 use OCA\Mcp\Tests\Integration\Support\OAuthWriteLifecycle;
 use OCP\Comments\ICommentsManager;
 use OCP\Files\IRootFolder;
@@ -61,6 +62,8 @@ final class CommentOAuthHttpTest extends OAuthAccountTestCase {
 			self::assertNotNull($otherMarker);
 			$beforeNotifications = $this->notifications();
 			$text = 'OAuth Q3 review, @' . $this->other->getUID();
+			OAuthFilesScopeRefusal::check($client, 'files_add_comment', ['path' => '/comment.txt', 'text' => $text],
+				['path' => '/q3-scope-missing/comment.txt', 'text' => $text], 'comments', fn (): array => $this->snapshot());
 			$done = (new OAuthWriteLifecycle($this->uid, $client))->confirm('files_add_comment',
 				['path' => '/comment.txt', 'text' => $text], 'files', 'comments', fn (): array => $this->snapshot());
 			$stored = $comments->getForObject('files', $this->object);

@@ -8,7 +8,7 @@ namespace OCA\Mcp\Tests\Integration\Files;
 
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Tests\Integration\OAuth\OAuthAccountTestCase;
-use OCA\Mcp\Tests\Integration\Support\{NativeFileTree, OAuthConsentSession, OAuthWriteLifecycle};
+use OCA\Mcp\Tests\Integration\Support\{NativeFileTree, OAuthConsentSession, OAuthFilesScopeRefusal, OAuthWriteLifecycle};
 use OCP\Constants;
 use OCP\Files\IRootFolder;
 use OCP\ITagManager;
@@ -51,6 +51,8 @@ final class FavoriteOAuthHttpTest extends OAuthAccountTestCase {
 				$shares->getShareById($share->getFullId())->getPermissions()];
 			$filesBefore = array_slice($snapshot(), 2);
 			$flow = new OAuthWriteLifecycle($this->uid, $client);
+			OAuthFilesScopeRefusal::check($client, 'files_set_favorite', ['path' => '/q3-favorite.txt', 'favorite' => true],
+				['path' => '/q3-scope-missing/favorite.txt', 'favorite' => true], 'favorites', $snapshot);
 			foreach ([['/q3-favorite.txt', (int)$file->getId()], ['/q3-favorite-folder', (int)$folder->getId()], [$target, (int)$received->getId()]] as [$path, $id]) {
 				foreach ([true, false] as $favorite) {
 					$args = ['path' => $path, 'favorite' => $favorite];

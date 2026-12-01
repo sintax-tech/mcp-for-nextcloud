@@ -35,7 +35,7 @@ final class OccurrenceExclusionGuardTest extends TestCase {
 	public function testDirectMovedOverrideUsesTheOperationSnapshot(string $kind, string $actor, string $owner, bool $denied): void {
 		$event = Reader::read("BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//MCP//Exclusion guard//EN\r\nBEGIN:VEVENT\r\nUID:private-uid\r\nDTSTAMP:20270101T000000Z\r\nRECURRENCE-ID:20270316T130000Z\r\nDTSTART:20270318T170000Z\r\nDTEND:20270318T180000Z\r\nSUMMARY:Hidden appointment\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n")->VEVENT;
 		$before = $event->serialize();
-		$base = $kind === 'scheduled' ? EventExclusionIdentity::administrative('scheduled', 'private-uid')
+		$base = $kind === 'scheduled' ? EventExclusionIdentity::administrative('scheduled', 'private-uid', null)
 			: ($kind === 'common' ? EventExclusionIdentity::administrative('common', 'private-uid', 'owner') : EventExclusionIdentity::personal('alice', 'private-uid'));
 		$rid = $kind === 'date' ? OccurrenceRecurrenceId::date('20270316') : OccurrenceRecurrenceId::instant(new DateTimeImmutable('2027-03-16T13:00:00Z'));
 		$identity = $kind === 'series' ? $base : new OccurrenceExclusionIdentity($base, $rid);

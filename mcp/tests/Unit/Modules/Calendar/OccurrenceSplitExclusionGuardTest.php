@@ -53,7 +53,7 @@ final class OccurrenceSplitExclusionGuardTest extends TestCase {
 	public function testNativeProofRunsOncePerApplicableOriginalRid(): void {
 		$rid = OccurrenceRecurrenceId::date('20261201');
 		$personal = new OccurrenceExclusionIdentity(EventExclusionIdentity::personal('alice', 'private-uid'), $rid);
-		$global = new OccurrenceExclusionIdentity(EventExclusionIdentity::administrative('scheduled', 'private-uid'), $rid);
+		$global = new OccurrenceExclusionIdentity(EventExclusionIdentity::administrative('scheduled', 'private-uid', null), $rid);
 		$otherActor = new OccurrenceExclusionIdentity(EventExclusionIdentity::personal('bob', 'private-uid'), OccurrenceRecurrenceId::date('20261202'));
 		$otherOwner = new OccurrenceExclusionIdentity(EventExclusionIdentity::administrative('common', 'private-uid', 'other-owner'), OccurrenceRecurrenceId::date('20261203'));
 		$seen = [];

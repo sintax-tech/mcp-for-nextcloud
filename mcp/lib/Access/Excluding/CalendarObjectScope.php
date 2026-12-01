@@ -11,9 +11,9 @@ namespace OCA\Mcp\Access\Excluding;
 interface CalendarObjectScope {
 	/** @param string $actor Inbox owner. @param string $objectType Native notification object type.
 	 * @param string $objectId Native object identity, not parsed title/message data.
-	 * @param array<string,true>|null $snapshot Validated exclusion snapshot of this operation; null rereads for a standalone call.
+	 * @param CollectionExclusionSnapshot|null $snapshot Validated exclusion snapshot of this operation; null rereads for a standalone call.
 	 * @return bool Whether the notification's origin is admitted by current collection/item policy.
 	 * @throws \OCA\Mcp\Access\Policy\PolicyUnavailable On policy or native metadata failure.
 	 */
-	public function allows(string $actor, string $objectType, string $objectId, ?array $snapshot = null): bool;
+	public function allows(string $actor, string $objectType, string $objectId, ?CollectionExclusionSnapshot $snapshot = null): bool;
 }

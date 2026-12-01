@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Notifications\Integration;
 
+use OCA\Mcp\Access\Excluding\CollectionExclusionSnapshot;
 use Closure;
 use OCA\Mcp\Access\Excluding\CollectionExclusions;
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
@@ -40,7 +41,7 @@ final class DeckNotificationScope {
 				try {
 					$policy = $container->get(CollectionExclusions::class);
 					if (!$policy instanceof CollectionExclusions) { throw new PolicyUnavailable(); }
-					$snapshot = $policy->snapshot();
+					$snapshot = CollectionExclusionSnapshot::fromStore($policy);
 				} catch (Throwable $e) { throw new PolicyUnavailable('The notification inbox is unavailable.', previous: $e); }
 			}
 			return self::visible($container, $actor, $notification, $snapshot);
@@ -51,11 +52,11 @@ final class DeckNotificationScope {
 	 * @param ContainerInterface $container the adapter's container, holding the Deck module's port
 	 * @param string $actor authenticated owner of the inbox
 	 * @param INotification $notification native notification already owned by the actor
-	 * @param array<string,true>|null $snapshot Validated policy of the owning batch; null for a standalone admission.
+	 * @param CollectionExclusionSnapshot|null $snapshot Validated policy of the owning batch; null for a standalone admission.
 	 * @return bool false only for a Deck notification about a board outside the scope
 	 * @throws PolicyUnavailable when the scope or the port cannot be read
 	 */
-	public static function visible(ContainerInterface $container, string $actor, INotification $notification, ?array $snapshot = null): bool {
+	public static function visible(ContainerInterface $container, string $actor, INotification $notification, ?CollectionExclusionSnapshot $snapshot = null): bool {
 		if (in_array($notification->getApp(), ['dav', 'calendar'], true)) {
 			try { $calendar = $container->get(CalendarObjectScope::class); }
 			catch (Throwable $e) { throw new PolicyUnavailable('The notification inbox is unavailable.', previous: $e); }

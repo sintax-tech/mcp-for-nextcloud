@@ -120,4 +120,11 @@ final class SubscriptionReadingTest extends TestCase {
 		self::assertTrue($result['isError']);
 	}
 
+	/** Every Tasks consumer requests VTODO, which never admits VEVENT-only MCP subscriptions. */
+	public function testTaskCalendarAccessCannotResolveSubscriptionAsRegularId(): void {
+		self::assertSame([self::OWN], array_column($this->access->visible('alice', 'VTODO'), 'path'));
+		$this->expectException(CalendarException::class);
+		$this->access->resolve('alice', self::FEED, 'VTODO');
+	}
+
 }

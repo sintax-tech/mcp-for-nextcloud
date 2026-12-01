@@ -13,6 +13,7 @@ use OCA\Mcp\Modules\Calendar\Locating\Classification;
 use OCA\Mcp\Modules\Calendar\Locating\EventExpander;
 use OCA\Mcp\Modules\Calendar\Locating\EventRepository;
 use OCA\Mcp\Modules\Calendar\Locating\ScopedCalendarAccess;
+use OCA\Mcp\Modules\Calendar\Locating\SubscriptionStore;
 use OCA\Mcp\Modules\Calendar\Presentation\EventMapper;
 use OCA\Mcp\Modules\Calendar\Reading\ListEventsHandler;
 use OCP\AppFramework\Utility\ITimeFactory;
@@ -37,7 +38,8 @@ final class MeetingEventSupplement implements MeetingOccurrenceFacts {
 	 * @param DateInput $dates date parsing
 	 * @param ITimeFactory $time clock
 	 * @param LoggerInterface $logger logger (never receives event content)
-	 * @param MeetingEventFacts $facts participants and links of one full occurrence
+	 * @param MeetingEventFacts $facts participants and links of one full regular occurrence
+	 * @param SubscriptionStore|null $subscriptions typed external cache port, required when a subscription is visible
 	 */
 	public function __construct(
 		private ScopedCalendarAccess $access,
@@ -50,6 +52,7 @@ final class MeetingEventSupplement implements MeetingOccurrenceFacts {
 		private ITimeFactory $time,
 		private LoggerInterface $logger,
 		private MeetingEventFacts $facts,
+		private ?SubscriptionStore $subscriptions = null,
 	) {
 	}
 
@@ -80,7 +83,11 @@ final class MeetingEventSupplement implements MeetingOccurrenceFacts {
 			: $this->access->visible($userId);
 		$rows = [];
 		foreach ($calendars as $calendar) {
-			foreach ($this->store->objects($calendar->id, $this->store->eventUrisInRange($calendar->id, $from, $to)) as $object) {
+			$store = $calendar->subscription ? $this->subscriptions : $this->store;
+			if ($store === null) {
+				throw new \LogicException('Subscription cache port is not bound');
+			}
+			foreach ($store->objects($calendar->id, $store->eventUrisInRange($calendar->id, $from, $to)) as $object) {
 				$vcalendar = $this->events->parse($object['data']);
 				if ($vcalendar === null) {
 					$this->logger->warning('MCP calendar: invalid calendar object skipped: {exception_class}', ['app' => 'mcp', 'exception_class' => 'Sabre\VObject\ParseException']);
@@ -99,7 +106,7 @@ final class MeetingEventSupplement implements MeetingOccurrenceFacts {
 						'uid' => (string)$item['uid'],
 						'start' => (string)$item['start'],
 						'calendar' => (string)$item['calendar'],
-						'extra' => $visibility === Classification::FULL ? $this->facts->of($occurrence['event']) : [],
+						'extra' => !$calendar->subscription && $visibility === Classification::FULL ? $this->facts->of($occurrence['event']) : [],
 					];
 				}
 			}

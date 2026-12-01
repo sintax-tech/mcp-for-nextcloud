@@ -56,6 +56,24 @@ final class OccurrenceParticipationTest extends OccurrenceEditingCase {
 		self::assertSame([], $this->dav->calls);
 	}
 
+	/** @return void A reply receipt names the organizer and its observed status; a suppressed answer does not reuse that status. */
+	public function testReplyReceiptReadsTheOrganizerStatusAndSuppressionClearsHistoricalAttribution(): void {
+		$this->invitation();
+		$this->dav->schedule = static function (string $ics): string {
+			$calendar = \Sabre\VObject\Reader::read($ics);
+			foreach ($calendar->select('VEVENT') as $event) {
+				if (!isset($event->{'RECURRENCE-ID'})) { $event->ORGANIZER['SCHEDULE-STATUS'] = '1.2;Observed reply status'; }
+			}
+			return $calendar->serialize();
+		};
+		$item = self::json($this->call('calendar_update_event', $this->arguments(['participationStatus' => 'ACCEPTED', 'send_invitations' => true])));
+		self::assertSame('mailto:bob@example.invalid', $item['scheduling']['participants'][0]['email']);
+		self::assertSame('1.2;Observed reply status', $item['scheduling']['participants'][0]['scheduleStatus']);
+		$suppressed = self::json($this->call('calendar_update_event', $this->arguments(['participationStatus' => 'TENTATIVE', 'send_invitations' => false])));
+		self::assertFalse($suppressed['scheduling']['requested']);
+		self::assertNull($suppressed['scheduling']['participants'][0]['scheduleStatus']);
+	}
+
 	/** @return iterable<string, array{array<string, mixed>}> Mutations forbidden in the same RSVP request, even for an organizer. */
 	public static function mixedChanges(): iterable {
 		yield 'text' => [['summary' => 'Not allowed']];

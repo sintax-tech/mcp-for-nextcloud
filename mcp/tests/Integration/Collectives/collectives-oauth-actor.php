@@ -41,7 +41,8 @@ final class OAuthCollectivesNativeActor {
 			}
 			$cid = (int)$in['collective_id'];
 			if ($action === 'seed-page') {
-				return ['id' => (int)$pages->create($cid, 0, (string)$in['title'], null, $uid)->getId()];
+				// Collectives 4.7.1 resolves 0 only inside createBase; create then orders children under the original id.
+				return ['id' => (int)$pages->create($cid, (int)$in['parent_id'], (string)$in['title'], null, $uid)->getId()];
 			}
 			$id = (int)$in['page_id'];
 			if ($action === 'change-page') { $pages->getPageFile($cid, $id, $uid)->putContent((string)$in['content']); }

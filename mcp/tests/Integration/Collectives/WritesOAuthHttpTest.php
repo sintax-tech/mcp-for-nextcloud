@@ -83,7 +83,7 @@ final class WritesOAuthHttpTest extends OAuthAccountTestCase {
 			$before = $snapshot();
 			self::assertFalse($client->tool('collectives_edit', $args + ['confirm' => true, 'plan_state' => $plan->structured()['plan_state']])->ok());
 			self::assertSame($before, $snapshot());
-			$parent = OAuthCollectivesFixture::run($this->uid, 'seed-page', ['collective_id' => $cid, 'title' => 'Q3 destination'])['id'];
+			$parent = OAuthCollectivesFixture::run($this->uid, 'seed-page', ['collective_id' => $cid, 'parent_id' => $landing, 'title' => 'Q3 destination'])['id'];
 			$bytes = $read()['content'];
 			$flow->confirm('collectives_move', $target + ['parent_id' => $parent, 'index' => 0], 'collectives', 'move', $snapshot);
 			$moved = $read();

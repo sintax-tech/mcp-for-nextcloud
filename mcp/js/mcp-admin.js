@@ -7776,7 +7776,7 @@
 	 * @return {void}
 	 */
 	admin.modules.scope.session = function (context) {
-		const MODULES = ['files', 'calendar', 'tasks', 'deck', 'mail', 'tables', 'notes']
+		const MODULES = ['files', 'calendar', 'tasks', 'deck', 'mail', 'tables', 'notes', 'talk']
 		const UNDO_SECONDS = 10
 		/** Delay before a message is written, so the same message twice in a row is announced twice (as in the matrix). */
 		const SAY_DELAY = 60
@@ -7866,7 +7866,7 @@
 		 * @return {string|undefined}
 		 */
 		function title(module) {
-			return { files: t('mcp', 'Files: folders'), calendar: t('mcp', 'Calendar: calendars'), tasks: t('mcp', 'Tasks: task lists'), deck: t('mcp', 'Deck: boards'), mail: t('mcp', 'Mail: accounts'), tables: t('mcp', 'Tables: tables'), notes: t('mcp', 'Notes: folders') }[module]
+			return { files: t('mcp', 'Files: folders'), calendar: t('mcp', 'Calendar: calendars'), tasks: t('mcp', 'Tasks: task lists'), deck: t('mcp', 'Deck: boards'), mail: t('mcp', 'Mail: accounts'), tables: t('mcp', 'Tables: tables'), notes: t('mcp', 'Notes: folders'), talk: t('mcp', 'Talk: conversations') }[module]
 		}
 
 		/** Describe the effect of an empty selected scope for the given resource module.
@@ -7882,6 +7882,7 @@
 				mail: t('mcp', 'Nothing selected: the Mail tools of this user reach no account.'),
 				tables: t('mcp', 'Nothing selected: the Tables tools of this user reach no table.'),
 				notes: t('mcp', 'Nothing selected: the Notes tools of this user reach no note.'),
+				talk: t('mcp', 'Nothing selected: the Talk tools of this user reach no conversation.'),
 			}[module]
 		}
 
@@ -8096,7 +8097,7 @@
 		 * @param {object} state live scope module draft, saved values, revision and persistence state
 		 */
 		function tabLabel(state) {
-			const name = { files: t('mcp', 'Files'), calendar: t('mcp', 'Calendar'), tasks: t('mcp', 'Tasks'), deck: t('mcp', 'Deck'), mail: t('mcp', 'Mail'), tables: t('mcp', 'Tables'), notes: t('mcp', 'Notes') }[state.module]
+			const name = { files: t('mcp', 'Files'), calendar: t('mcp', 'Calendar'), tasks: t('mcp', 'Tasks'), deck: t('mcp', 'Deck'), mail: t('mcp', 'Mail'), tables: t('mcp', 'Tables'), notes: t('mcp', 'Notes'), talk: t('mcp', 'Talk') }[state.module]
 			const saved = state.savedMode === 'restricted'
 				? t('mcp', '{module}: {count}', { module: name, count: state.savedItems.length }, undefined, { escape: false })
 				: t('mcp', '{module}: all', { module: name }, undefined, { escape: false })
@@ -8399,7 +8400,7 @@
 			const run = () => { state.search = search.value; state.page = 1; state.results = null; context.browse(state, searchId) }
 			go.addEventListener('click', run)
 			search.addEventListener('keydown', (event) => { if (event.key === 'Enter') { event.preventDefault(); run() } })
-			picker.append(context.el('label', { htmlFor: searchId, textContent: module === 'files' || module === 'notes' ? t('mcp', 'Find a folder of the user') : module === 'deck' ? t('mcp', 'Find a board of the user') : module === 'mail' ? t('mcp', 'Find an account of the user') : module === 'tables' ? t('mcp', 'Find a table of the user') : t('mcp', 'Find a calendar or task list of the user') }), search, go)
+			picker.append(context.el('label', { htmlFor: searchId, textContent: module === 'files' || module === 'notes' ? t('mcp', 'Find a folder of the user') : module === 'deck' ? t('mcp', 'Find a board of the user') : module === 'mail' ? t('mcp', 'Find an account of the user') : module === 'tables' ? t('mcp', 'Find a table of the user') : module === 'talk' ? t('mcp', 'Find a conversation of the user') : t('mcp', 'Find a calendar or task list of the user') }), search, go)
 			if (module === 'files' || module === 'notes') {
 				const here = state.parents[state.parents.length - 1]
 				picker.append(context.el('p', { className: 'mcp-scope-where', textContent: here ? t('mcp', 'In folder {path}', { path: here.path }, undefined, { escape: false }) : t('mcp', 'In the top folder of the user') }))

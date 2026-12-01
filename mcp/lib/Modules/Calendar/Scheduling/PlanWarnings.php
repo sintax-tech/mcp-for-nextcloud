@@ -99,9 +99,8 @@ final class PlanWarnings {
 		$calendar = $prepared->target ?? $prepared->source;
 		// The days of an all-day event belong to the zone of the account: collision and free/busy both look at them there.
 		$timing = $this->inZone($timing, $zone);
-		$warnings = $this->collisionWarnings($calendar, $userId, $timing, $prepared->before?->uri, $zone, $prepared->occurrence?->before, $policy ?? $prepared->before?->policy);
-		$shared = [];
-		$suggested = null;
+		$warnings = $this->collisionWarnings($calendar, $userId, $timing, $prepared->before?->uri, $zone, $prepared->occurrence?->before, $policy ?? $prepared->before?->policy, SplitCollisionScope::excludes($prepared->split));
+		[$shared, $suggested] = [[], null];
 		if ($guests !== null && $guests !== []) {
 			array_push($warnings, ...$this->availabilityWarnings($userId, $timing, $guests, $this->ownSlot($prepared, $zone)));
 			if ($tool === 'calendar_create_event' || array_key_exists('attendees', $arguments)) {
@@ -200,11 +199,12 @@ final class PlanWarnings {
 	 * @param DateTimeZone $zone zone the times are written in
 	 * @param VEvent|null $selectedBefore Selected original instance; excludes only this identity, keeping sibling collisions visible.
 	 * @param EventRuleSnapshot|null $policy Complete snapshot already loaded by draft admission.
+	 * @param \Closure|null $excludes Occurrences of the stored object a split moves to its new series; the rest stays visible.
 	 * @return list<array{type:string, message:string}> one warning per overlap, plus the remainder
 	 */
-	private function collisionWarnings(Calendar $calendar, string $userId, array $timing, ?string $excludeUri, DateTimeZone $zone, ?VEvent $selectedBefore = null, ?EventRuleSnapshot $policy = null): array {
+	private function collisionWarnings(Calendar $calendar, string $userId, array $timing, ?string $excludeUri, DateTimeZone $zone, ?VEvent $selectedBefore = null, ?EventRuleSnapshot $policy = null, ?\Closure $excludes = null): array {
 		try {
-			$found = $this->collisions->find($calendar, $userId, $timing['start'], $timing['end'], $timing['allDay'], $excludeUri, 5, $selectedBefore, $policy);
+			$found = $this->collisions->find($calendar, $userId, $timing['start'], $timing['end'], $timing['allDay'], $excludeUri, 5, $selectedBefore, $policy, $excludes);
 		} catch (Throwable $e) {
 			$this->failed($e);
 			return [];

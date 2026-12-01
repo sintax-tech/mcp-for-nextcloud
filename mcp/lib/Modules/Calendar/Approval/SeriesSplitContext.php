@@ -25,6 +25,7 @@ final class SeriesSplitContext {
 	 * @param list<array{uid:string, method:string, sender:string, recipient:string, instances:list<string>, significantChange:bool}> $oldSeriesMessages Native forecast of truncating the old series.
 	 * @param list<string> $principals Calendar owner and actor principals used for both forecasts and admissions.
 	 * @param bool $notify Whether the call asks for native scheduling.
+	 * @param VCalendar $migratedSeries New object as the split migrated it, before the requested changes; clone it before changing it.
 	 */
 	public function __construct(
 		public readonly OccurrenceId $cut,
@@ -36,5 +37,6 @@ final class SeriesSplitContext {
 		public readonly array $oldSeriesMessages,
 		public readonly array $principals,
 		public readonly bool $notify,
+		public readonly VCalendar $migratedSeries,
 	) {}
 }

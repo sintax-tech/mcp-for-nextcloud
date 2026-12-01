@@ -136,12 +136,12 @@ final class CalendarDraftApproval {
 
 	/**
 	 * @param PreparedCalendarWrite $prepared prepared write
-	 * @return PreparedCalendarWrite the write the requested fields change: for a split, the new series replacing the stored
-	 *                               one, whose warnings and reminders the plan shows; any other write as it is
+	 * @return PreparedCalendarWrite the write the requested fields change: for a split, the new series against the stored
+	 *                               one, still carrying the split so its warnings and reminders follow the cut; any other write as it is
 	 */
 	private static function changed(PreparedCalendarWrite $prepared): PreparedCalendarWrite {
 		return $prepared->split === null ? $prepared : new PreparedCalendarWrite($prepared->source, null, $prepared->before, $prepared->split->series,
-			static fn (): array => throw new \LogicException('A series checked for warnings is never written'));
+			static fn (): array => throw new \LogicException('A series checked for warnings is never written'), null, $prepared->split);
 	}
 
 	/**

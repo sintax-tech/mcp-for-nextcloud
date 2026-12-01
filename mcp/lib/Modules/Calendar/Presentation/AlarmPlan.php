@@ -29,7 +29,8 @@ final class AlarmPlan {
 		$selected = $prepared->occurrence;
 		$before = $selected === null ? EventAlarms::inspect($prepared->before?->vcalendar) : EventAlarms::inspectEvent($selected->before);
 		$after = $selected === null ? EventAlarms::inspect($prepared->after) : EventAlarms::inspectEvent($selected->after);
-		$count = count(EventAlarms::overrides($prepared->before?->vcalendar));
+		// A split changes the reminders of its new series only, so only the exceptions that series takes over count.
+		$count = count(EventAlarms::overrides($prepared->split?->series ?? $prepared->before?->vcalendar));
 		if ($selected !== null) {
 			foreach ($prepared->before?->vcalendar->select('VEVENT') ?? [] as $event) {
 				$rid = $event->{'RECURRENCE-ID'};

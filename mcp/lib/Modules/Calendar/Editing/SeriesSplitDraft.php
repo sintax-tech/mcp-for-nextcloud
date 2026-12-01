@@ -88,7 +88,7 @@ final class SeriesSplitDraft implements CalendarDraft {
 		$this->coverage->assertCovered($split->old);
 		$context = new SeriesSplitContext($cut, $split->new, $uid, $uri,
 			$this->identities->counts($split->new, $uid),
-			$this->forecast->messages($userId, $principals, $new, null), $this->forecast->messages($userId, $principals, $old, $current), $principals, $notify);
+			$this->forecast->messages($userId, $principals, $new, null), $this->forecast->messages($userId, $principals, $old, $current), $principals, $notify, $migrated);
 		return new PreparedCalendarWrite($calendar, null, $before, $split->old,
 			static fn (): array => throw CalendarException::blocked(SeriesSplitMessages::effectPending()), null, $context);
 	}

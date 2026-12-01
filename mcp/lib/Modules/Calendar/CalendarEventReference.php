@@ -7,6 +7,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Modules\Calendar;
 
 use LogicException;
+use OCA\Mcp\Access\Excluding\Events\EventRuleSnapshot;
 use OCA\Mcp\Access\References\ReadableCalendarEvent;
 use OCA\Mcp\Access\ResourceScope\ScopedCalendarLookup;
 use OCA\Mcp\Modules\Calendar\Failures\CalendarException;
@@ -36,9 +37,12 @@ final class CalendarEventReference implements ReadableCalendarEvent {
 	}
 
 	/** {@inheritDoc} */
-	public function read(string $userId, string $path, string $uid): ReferenceRead {
+	public function snapshot(): EventRuleSnapshot { return $this->events->policySnapshot(); }
+
+	/** {@inheritDoc} */
+	public function read(string $userId, string $path, string $uid, ?EventRuleSnapshot $policy = null): ReferenceRead {
 		try {
-			$policy = $this->events->policySnapshot();
+			$policy ??= $this->snapshot();
 			$calendar = $this->calendars->resolve($userId, $path);
 			if ($policy->excludesSeries($userId, $calendar->ownerId, $uid) || $policy->applicableOccurrenceIds($userId, $calendar->ownerId, $uid) !== []) { return new ReferenceRead(); }
 			$store = $calendar->subscription ? $this->subscriptions : $this->calendarStore;

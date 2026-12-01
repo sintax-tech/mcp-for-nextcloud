@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Modules\Calendar\Scheduling;
 
 use DateTimeImmutable;
+use OCA\Mcp\Access\Excluding\Events\EventRuleSnapshot;
 use DateTimeZone;
 use OCA\Mcp\Modules\Calendar\Presentation\CalendarTimingFormatter;
 use OCA\Mcp\L10n\Translator;
@@ -93,7 +94,7 @@ final class PlanWarnings {
 		$calendar = $prepared->target ?? $prepared->source;
 		// The days of an all-day event belong to the zone of the account: collision and free/busy both look at them there.
 		$timing = $this->inZone($timing, $zone);
-		$warnings = $this->collisionWarnings($calendar, $userId, $timing, $prepared->before?->uri, $zone, $prepared->occurrence?->before);
+		$warnings = $this->collisionWarnings($calendar, $userId, $timing, $prepared->before?->uri, $zone, $prepared->occurrence?->before, $prepared->before?->policy);
 		$shared = [];
 		$suggested = null;
 		if ($guests !== null && $guests !== []) {
@@ -193,11 +194,12 @@ final class PlanWarnings {
 	 * @param string|null $excludeUri object of the event itself, when it already exists
 	 * @param DateTimeZone $zone zone the times are written in
 	 * @param VEvent|null $selectedBefore Selected original instance; excludes only this identity, keeping sibling collisions visible.
+	 * @param EventRuleSnapshot|null $policy Complete snapshot already loaded by draft admission.
 	 * @return list<array{type:string, message:string}> one warning per overlap, plus the remainder
 	 */
-	private function collisionWarnings(Calendar $calendar, string $userId, array $timing, ?string $excludeUri, DateTimeZone $zone, ?VEvent $selectedBefore = null): array {
+	private function collisionWarnings(Calendar $calendar, string $userId, array $timing, ?string $excludeUri, DateTimeZone $zone, ?VEvent $selectedBefore = null, ?EventRuleSnapshot $policy = null): array {
 		try {
-			$found = $this->collisions->find($calendar, $userId, $timing['start'], $timing['end'], $timing['allDay'], $excludeUri, 5, $selectedBefore);
+			$found = $this->collisions->find($calendar, $userId, $timing['start'], $timing['end'], $timing['allDay'], $excludeUri, 5, $selectedBefore, $policy);
 		} catch (Throwable $e) {
 			$this->failed($e);
 			return [];

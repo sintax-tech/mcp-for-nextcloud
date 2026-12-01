@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Modules\Calendar\Scheduling;
 
 use DateTimeImmutable;
+use OCA\Mcp\Access\Excluding\Events\EventRuleSnapshot;
 use DateTimeZone;
 use OCA\Mcp\Platform\Dav\Calendar;
 use OCA\Mcp\Modules\Calendar\Locating\CalendarStore;
@@ -50,6 +51,7 @@ final class CollisionCheck {
 	 * @param string|null $excludeUri object URI to exclude (e.g. self when editing or moving)
 	 * @param int $limit maximum number of colliding items to return
 	 * @param VEvent|null $excludeOccurrence Original selected instance; when given, siblings in excludeUri are still checked.
+	 * @param EventRuleSnapshot|null $policy Shared draft snapshot, fresh only when this is the first policy consumer.
 	 * @return array{items: list<array{uri:string, summary:?string, start:string, end:string, allDay:bool, busyOnly:bool}>, more:int} the colliding occurrences, at most the shown limit, and how many more there are
 	 *   items: up to $limit occurrences overlapping [start, end) in the calendar, ordered by start time;
 	 *   summary is null when busyOnly; start/end are ISO 8601 UTC; more: count of collisions beyond limit.
@@ -63,8 +65,9 @@ final class CollisionCheck {
 		?string $excludeUri = null,
 		int $limit = 5,
 		?VEvent $excludeOccurrence = null,
+		?EventRuleSnapshot $policy = null,
 	): array {
-		$policy = $this->events->policySnapshot();
+		$policy ??= $this->events->policySnapshot();
 		[$searchStart, $searchEnd] = $this->window($start, $end, $allDay);
 		// An all-day event has no zone: its days, as the expander reads them, are UTC midnights. Whatever the new event
 		// is, an existing all-day event is compared as days: the civil days the new event covers in its own zone, as

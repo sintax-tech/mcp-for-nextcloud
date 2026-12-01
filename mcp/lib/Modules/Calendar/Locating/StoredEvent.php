@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Modules\Calendar\Locating;
 
 use Sabre\VObject\Component\VCalendar;
+use OCA\Mcp\Access\Excluding\Events\EventRuleSnapshot;
 use Sabre\VObject\Component\VEvent;
 
 /**
@@ -19,12 +20,14 @@ final class StoredEvent {
 	 * @param string $uri object URI inside the calendar
 	 * @param string $etag current ETag (quoted, as the backend returns it)
 	 * @param VCalendar $vcalendar parsed content
+	 * @param EventRuleSnapshot|null $policy Owning operation policy, absent only in isolated native projections.
 	 */
 	public function __construct(
 		public readonly int $id,
 		public readonly string $uri,
 		public readonly string $etag,
 		public readonly VCalendar $vcalendar,
+		public readonly ?EventRuleSnapshot $policy = null,
 	) {}
 
 	/**

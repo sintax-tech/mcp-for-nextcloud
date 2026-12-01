@@ -51,8 +51,9 @@ class EventRepository {
 	 */
 	public function forChange(Calendar $calendar, string $uid, string $userId, ?string $etag,
 		?OccurrenceRecurrenceId $rid = null, ?EventRuleSnapshot $snapshot = null): StoredEvent {
+		$snapshot ??= $this->policySnapshot();
 		$this->assertAdmitted($calendar, $uid, $userId, $rid, $snapshot);
-		return $this->load($calendar, $uid, $userId, $etag);
+		return $this->load($calendar, $uid, $userId, $etag, $snapshot);
 	}
 
 	/** @param Calendar $calendar Native resolved collection. @param string $uid Exact event UID.
@@ -64,7 +65,7 @@ class EventRepository {
 	public function forOccurrenceChange(Calendar $calendar, string $uid, string $userId, ?string $etag, Closure $select): array {
 		$policy = $this->policySnapshot();
 		if ($policy->excludesSeries($userId, $calendar->ownerId, $uid)) { throw CalendarException::notFound(); }
-		$stored = $this->load($calendar, $uid, $userId, $etag);
+		$stored = $this->load($calendar, $uid, $userId, $etag, $policy);
 		$selected = $select($stored);
 		$original = clone $selected->event;
 		$selected->id->applyTo($original);
@@ -75,10 +76,11 @@ class EventRepository {
 
 	/** @param Calendar $calendar Native collection already admitted by the operation's policy. @param string $uid Exact UID.
 	 * @param string $userId Authenticated actor. @param string|null $etag Expected native version.
+	 * @param EventRuleSnapshot $policy Complete snapshot already loaded by this operation.
 	 * @return StoredEvent Single shared native load with unchanged classification and concurrency checks.
 	 * @throws CalendarException Missing, unreadable, confidential or changed content.
 	 */
-	private function load(Calendar $calendar, string $uid, string $userId, ?string $etag): StoredEvent {
+	private function load(Calendar $calendar, string $uid, string $userId, ?string $etag, EventRuleSnapshot $policy): StoredEvent {
 		// An object of another component (a task of a calendar that holds both) is as missing as an unknown UID.
 		$row = $this->store->objectByUid($calendar->id, $uid, 'VEVENT');
 		if ($row === null || $row['deleted']) {
@@ -92,7 +94,7 @@ class EventRepository {
 		if ($etag !== null && trim($etag, '"') !== trim($row['etag'], '"')) {
 			throw CalendarException::conflict(CalendarMessages::conflictEtag());
 		}
-		return new StoredEvent($row['id'], $row['uri'], $row['etag'], $vcalendar);
+		return new StoredEvent($row['id'], $row['uri'], $row['etag'], $vcalendar, $policy);
 	}
 
 	/** @param Calendar $calendar Native resolved source or destination, before any content lookup or effect.

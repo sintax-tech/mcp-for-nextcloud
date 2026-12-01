@@ -101,7 +101,7 @@ final class SeriesWarnings {
 			if ($event !== null) {
 				$calendar->add($event);
 			}
-			$out[$index] = new StoredEvent($before->id, $before->uri, $before->etag, $calendar);
+			$out[$index] = new StoredEvent($before->id, $before->uri, $before->etag, $calendar, $before->policy);
 		}
 		return $out;
 	}

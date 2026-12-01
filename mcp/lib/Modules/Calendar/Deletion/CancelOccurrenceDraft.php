@@ -38,7 +38,7 @@ final class CancelOccurrenceDraft implements CalendarDraft {
 		if (($refusal = $this->shared->confirm($calendar, $userId, $arguments)) !== null) { return $refusal; }
 		[$stored, $selected] = $this->events->forOccurrenceChange($calendar, $arguments['uid'], $userId, $arguments['etag'] ?? null,
 			fn (StoredEvent $event) => $this->selector->find($event, $arguments['recurrenceId']));
-		$before = new StoredEvent($stored->id, $stored->uri, $stored->etag, clone $stored->vcalendar);
+		$before = new StoredEvent($stored->id, $stored->uri, $stored->etag, clone $stored->vcalendar, $stored->policy);
 		$this->policy->requireRole($before, $selected, $userId);
 		$previous = clone $selected->event;
 		$mode = $this->changes->apply($stored, $selected, $this->time->now());

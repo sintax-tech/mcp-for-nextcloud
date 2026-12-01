@@ -24,7 +24,7 @@ final class CancellationSelector {
 		if (!$stored->recurring() || $master === null) { throw CalendarException::notFound(); }
 		$id = OccurrenceId::parse($selector, $master, $stored->vcalendar);
 		if (!self::excluded($master, $id)) { return $this->locator->find($stored, $selector); }
-		$plain = new StoredEvent($stored->id, $stored->uri, $stored->etag, clone $stored->vcalendar);
+		$plain = new StoredEvent($stored->id, $stored->uri, $stored->etag, clone $stored->vcalendar, $stored->policy);
 		self::removeExclusion($plain->master(), $id);
 		$nominal = $this->locator->find($plain, $selector);
 		// An override takes precedence over the master's exclusion in Sabre and may still be a live event.

@@ -20,6 +20,7 @@ final class PreparedCalendarWrite {
 	 * @param VCalendar|null $after the event as the write would leave it; null when the write deletes it
 	 * @param Closure(): array<string, mixed> $write the dispatch itself, run only by dispatch()
 	 * @param OccurrenceWriteContext|null $occurrence Selected-instance snapshots, absent for every published whole-event operation.
+	 * @param SeriesSplitContext|null $split The new series of a split, whose old series is $before truncated into $after; absent for every other write.
 	 */
 	public function __construct(
 		public readonly Calendar $source,
@@ -28,6 +29,7 @@ final class PreparedCalendarWrite {
 		public readonly ?VCalendar $after,
 		private Closure $write,
 		public readonly ?OccurrenceWriteContext $occurrence = null,
+		public readonly ?SeriesSplitContext $split = null,
 	) {}
 
 	/**

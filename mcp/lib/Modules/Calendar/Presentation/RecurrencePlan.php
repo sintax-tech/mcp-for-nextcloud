@@ -61,7 +61,8 @@ final class RecurrencePlan {
 	 *              with `recurrence` or with new dates or guests of a stored series
 	 */
 	public static function isSeriesWrite(string $name, PreparedCalendarWrite $prepared, array $arguments): bool {
-		if ($prepared->occurrence !== null) { return false; }
+		// A split shows its own two series (SeriesSplitPlan); its arguments change the new series, never the stored one.
+		if ($prepared->occurrence !== null || $prepared->split !== null) { return false; }
 		if ($name !== 'calendar_create_event' && $name !== 'calendar_update_event') {
 			return false;
 		}

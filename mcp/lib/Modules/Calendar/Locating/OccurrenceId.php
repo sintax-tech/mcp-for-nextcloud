@@ -31,20 +31,21 @@ final class OccurrenceId {
 	 * @param string $input Civil DATE or ISO timestamp with Z/offset; never the moved DTSTART of an override.
 	 * @param VEvent $master Master of the recurring object.
 	 * @param VCalendar $calendar Object supplying any VTIMEZONE definitions.
+	 * @param string $field Public argument named by a refusal: recurrenceId, or splitFrom for a split.
 	 * @return self Typed identity with a native round-trip preserving the requested instant.
 	 * @throws CalendarArgumentException On a mismatched type, fractional instant or ambiguous local representation.
 	 * @throws CalendarException On an unreadable series timezone.
 	 */
-	public static function parse(string $input, VEvent $master, VCalendar $calendar): self {
+	public static function parse(string $input, VEvent $master, VCalendar $calendar, string $field = 'recurrenceId'): self {
 		$start = $master->DTSTART;
 		if (!$start instanceof DateProperty) { throw CalendarException::notFound(); }
 		$dates = new DateInput();
 		if ($start->hasTime() === $dates->isDateOnly($input)) {
-			throw new CalendarArgumentException(CalendarMessages::invalidIsoDate('recurrenceId'), 'recurrenceId');
+			throw new CalendarArgumentException(CalendarMessages::invalidIsoDate($field), $field);
 		}
-		$date = $start->hasTime() ? $dates->parse($input, 'recurrenceId') : $dates->day($input, 'recurrenceId');
+		$date = $start->hasTime() ? $dates->parse($input, $field) : $dates->day($input, $field);
 		if ($date->format('u') !== '000000') {
-			throw new CalendarArgumentException(CalendarMessages::invalidIsoDate('recurrenceId'), 'recurrenceId');
+			throw new CalendarArgumentException(CalendarMessages::invalidIsoDate($field), $field);
 		}
 		$zone = new DateTimeZone('UTC');
 		if ($start->hasTime() && isset($start['TZID'])) {
@@ -60,7 +61,7 @@ final class OccurrenceId {
 		$rid->setValue($date->setTimezone($zone)->format($format));
 		$id = new self($date, $rid);
 		if (!$id->matches($rid)) {
-			throw new CalendarArgumentException(CalendarMessages::invalidIsoDate('recurrenceId'), 'recurrenceId');
+			throw new CalendarArgumentException(CalendarMessages::invalidIsoDate($field), $field);
 		}
 		return $id;
 	}

@@ -91,7 +91,7 @@ final class CreateEventDraft implements \OCA\Mcp\Modules\Calendar\Approval\Calen
 		$timing = $this->dates->timing($arguments['start'], $arguments['end'], (bool)($arguments['allDay'] ?? false), $arguments['timeZone'] ?? null);
 		$guests = $this->attendees->resolve($arguments['attendees'] ?? [], $userId);
 		$organizer = $guests === [] ? null : $this->attendees->organizer($userId);
-		$uid = $this->newUid();
+		$uid = \OCA\Mcp\Modules\Calendar\Composing\EventUid::random();
 		$uri = $uid . '.ics';
 		$this->events->assertFree($calendar, $uid, $uri);
 		$text = array_intersect_key($arguments, ['summary' => true, 'location' => true, 'description' => true]);
@@ -122,15 +122,5 @@ final class CreateEventDraft implements \OCA\Mcp\Modules\Calendar\Approval\Calen
 			$written = $this->events->parse($row['data']) ?? throw new \RuntimeException(CalendarMessages::DAV_FAILURE);
 			return SchemaBuilder::result($map($written, $row));
 		});
-	}
-
-	/**
-	 * @return string random RFC 4122 version 4 UUID
-	 */
-	private function newUid(): string {
-		$bytes = random_bytes(16);
-		$bytes[6] = chr((ord($bytes[6]) & 0x0f) | 0x40);
-		$bytes[8] = chr((ord($bytes[8]) & 0x3f) | 0x80);
-		return vsprintf('%s%s-%s-%s-%s-%s%s%s', str_split(bin2hex($bytes), 4));
 	}
 }

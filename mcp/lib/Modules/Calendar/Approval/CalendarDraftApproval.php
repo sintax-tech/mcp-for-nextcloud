@@ -130,7 +130,8 @@ final class CalendarDraftApproval {
 			+ \OCA\Mcp\Modules\Calendar\Presentation\AlarmPlan::extend($name, $prepared, $arguments)
 			+ \OCA\Mcp\Modules\Calendar\Presentation\RecurrencePlan::extend($name, $prepared, $arguments)
 			+ \OCA\Mcp\Modules\Calendar\Presentation\OccurrencePlan::extend($prepared)
-			+ \OCA\Mcp\Modules\Calendar\Presentation\CancellationPlan::extend($prepared);
+			+ \OCA\Mcp\Modules\Calendar\Presentation\CancellationPlan::extend($prepared)
+			+ \OCA\Mcp\Modules\Calendar\Presentation\SeriesSplitPlan::extend($prepared);
 	}
 
 	/**

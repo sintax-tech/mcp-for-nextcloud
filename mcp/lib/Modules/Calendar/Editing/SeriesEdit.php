@@ -15,6 +15,7 @@ use OCA\Mcp\Mcp\Tools\ArgumentGrants;
 use OCA\Mcp\Modules\Calendar\Composing\EventBuilder;
 use OCA\Mcp\Modules\Calendar\Composing\EventTiming;
 use OCA\Mcp\Modules\Calendar\Composing\RecurrenceInput;
+use OCA\Mcp\Modules\Calendar\Composing\RecurrenceRule;
 use OCA\Mcp\Modules\Calendar\Composing\RecurrenceWriter;
 use OCA\Mcp\Modules\Calendar\Composing\SeriesSample;
 use OCA\Mcp\Modules\Calendar\Creation\RecurringSeries;
@@ -141,10 +142,37 @@ final class SeriesEdit {
 	 * @throws CalendarArgumentException when the repetition is invalid or leaves no occurrence
 	 */
 	public function apply(array $arguments, StoredEvent $before, VEvent $master, bool $startsMove): void {
+		$rule = $this->rewrite($arguments, $before, $master, $startsMove);
+		if ($rule === null) {
+			return;
+		}
+		$plain = new VCalendar(['PRODID' => EventBuilder::PRODID]);
+		$plain->add(clone $master);
+		unset($plain->VEVENT->EXDATE);
+		if ($this->samples->missing($plain, (string)$master->UID, $this->overrides($before->vcalendar), $rule->count !== null) !== []) {
+			throw CalendarException::conflict(RecurrenceMessages::changedOccurrencesOff());
+		}
+	}
+
+	/**
+	 * The repetition part of {@see apply()}, without its final check of the changed occurrences: a split counts the
+	 * exceptions it would lose itself, so the user learns how many to adjust.
+	 *
+	 * @param array<string, mixed> $arguments validated tool arguments
+	 * @param StoredEvent $before event as stored, before any change
+	 * @param VEvent $master master being changed, inside the calendar object that is written
+	 * @param bool $startsMove whether the start or its zone changes, which moves every occurrence
+	 * @param bool $exclusionsCounted whether the caller counts the kept excluded dates that no longer fit, as a split
+	 *                                does; excluded dates given explicitly in this call are always checked here
+	 * @return RecurrenceRule|null the validated repetition the master now describes, or null when nothing about it changes
+	 * @throws CalendarException when the stored repetition cannot be read
+	 * @throws CalendarArgumentException when the repetition is invalid or leaves no occurrence
+	 */
+	public function rewrite(array $arguments, StoredEvent $before, VEvent $master, bool $startsMove, bool $exclusionsCounted = false): ?RecurrenceRule {
 		$current = $this->builder->timing($master);
 		$allDay = $current['allDay'];
 		if (!array_key_exists('recurrence', $arguments) && !$startsMove) {
-			return;
+			return null;
 		}
 		// The zone of the start as it stands now: a TZID the builder cannot read (a Windows alias) is resolved as Sabre
 		// resolves it, while a start without TZID (now in UTC) stays in UTC, never the zone it had before.
@@ -163,14 +191,14 @@ final class SeriesEdit {
 			$stored = $this->repetition->read($master, $allDay) ?? throw CalendarException::conflict(RecurrenceMessages::unreadableRepetition());
 			$rule = $this->input->parse($stored, $timing);
 		}
-		$uid = (string)$master->UID;
 		$plain = new VCalendar(['PRODID' => EventBuilder::PRODID]);
 		$plain->add(clone $master);
-		$this->samples->verify($plain, $uid, $rule);
-		unset($plain->VEVENT->EXDATE);
-		if ($this->samples->missing($plain, $uid, $this->overrides($before->vcalendar), $rule->count !== null) !== []) {
-			throw CalendarException::conflict(RecurrenceMessages::changedOccurrencesOff());
-		}
+		$given = array_key_exists('exceptDates', (array)($arguments['recurrence'] ?? []));
+		$checked = $exclusionsCounted && !$given
+			? new RecurrenceRule($rule->frequency, $rule->interval, $rule->count, $rule->until, $rule->byDay, $rule->byMonthDay, $rule->byMonth, $rule->dates, [])
+			: $rule;
+		$this->samples->verify($plain, (string)$master->UID, $checked);
+		return $rule;
 	}
 
 	/**

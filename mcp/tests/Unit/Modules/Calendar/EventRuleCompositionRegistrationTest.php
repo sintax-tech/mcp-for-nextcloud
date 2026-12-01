@@ -1,0 +1,74 @@
+<?php
+/*
+ * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+declare(strict_types=1);
+
+namespace OCA\Mcp\Tests\Unit\Modules\Calendar;
+
+use OCA\Mcp\Access\Excluding\Events\{EventExclusionIdentity, EventRuleActivation, EventRuleCommands, EventRuleConfig, EventRuleTransaction};
+use OCA\Mcp\Access\Excluding\Personal\PersonalEventCandidates;
+use OCA\Mcp\Access\Policy\PolicyWriter;
+use OCA\Mcp\Access\Policy\Transactions\PolicyExecutionContract;
+use OCA\Mcp\Modules\Calendar\CalendarRegistration;
+use OCA\Mcp\Tests\Unit\Access\Excluding\EventRuleFixture;
+use OCP\AppFramework\Bootstrap\IRegistrationContext;
+use OCP\AppFramework\Utility\ITimeFactory;
+use PHPUnit\Framework\TestCase;
+use Psr\Container\ContainerInterface;
+
+/** Calendar DI supplies only its participant, using the existing shared PolicyWriter rather than another engine or a global execution alias. */
+final class EventRuleCompositionRegistrationTest extends TestCase {
+	/** @return void The real factory advances the existing engine's revision and writes its same config/outbox atomically. */
+	public function testRegisteredParticipantUsesTheExistingWriterAndConnection(): void {
+		$bindings = $this->bindings();
+		self::assertArrayHasKey(EventRuleTransaction::class, $bindings);
+		self::assertArrayNotHasKey(PolicyExecutionContract::class, $bindings);
+		$f = new EventRuleFixture($this);
+		$writer = $f->policy->writer();
+		$config = new EventRuleConfig($f->config, $f->document);
+		$activation = new EventRuleActivation(true);
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('get')->willReturnCallback(static fn (string $id) => match ($id) {
+			PolicyWriter::class => $writer, EventRuleConfig::class => $config, EventRuleActivation::class => $activation,
+			default => throw new \RuntimeException('Unexpected DI dependency'),
+		});
+		$transaction = $bindings[EventRuleTransaction::class]($container);
+		self::assertSame($writer, (new \ReflectionProperty($transaction, 'execution'))->getValue($transaction));
+		$time = $this->createMock(ITimeFactory::class); $time->method('getTime')->willReturnCallback(fn () => $f->policy->now);
+		$commands = new EventRuleCommands($transaction, $f->document, $time);
+		$before = $f->policy->revision();
+		$result = $commands->addPersonal($before, 'alice', EventExclusionIdentity::personal('alice', 'uid'), static function (): void {});
+		self::assertTrue($result['changed']); self::assertNotSame($before, $result['revision']);
+		self::assertSame($result['revision'], $f->policy->revision());
+		self::assertCount(1, $f->document->decode($f->raw())['rules']);
+		self::assertCount(2, $f->policy->eventRows());
+	}
+
+	/** @return void Missing writer resolution cannot silently create another policy engine. */
+	public function testMissingWriterFailsInsteadOfConstructingAnIndependentEngine(): void {
+		$container = $this->createMock(ContainerInterface::class);
+		$container->expects(self::once())->method('get')->with(PolicyWriter::class)->willThrowException(new \RuntimeException('writer unavailable'));
+		$this->expectException(\RuntimeException::class);
+		($this->bindings()[EventRuleTransaction::class])($container);
+	}
+
+	/** @return void The owner picker port has a real mandatory native binding, independent of policy activation. */
+	public function testPickerBindingCannotBeResolvedWithoutItsNativeImplementation(): void {
+		$bindings = $this->bindings(); self::assertArrayHasKey(PersonalEventCandidates::class, $bindings);
+		$container = $this->createMock(ContainerInterface::class);
+		$container->expects(self::once())->method('get')->with(\OCA\Mcp\Modules\Calendar\Integration\NativePersonalEventCandidates::class)->willThrowException(new \RuntimeException('native picker unavailable'));
+		$this->expectException(\RuntimeException::class);
+		$bindings[PersonalEventCandidates::class]($container);
+	}
+
+	/** @return array<string,callable> Real service registrations, without invoking DAV/native factories. */
+	private function bindings(): array {
+		$bindings = [];
+		$context = $this->createMock(IRegistrationContext::class);
+		$context->method('registerService')->willReturnCallback(static function (string $id, callable $factory) use (&$bindings): void { $bindings[$id] = $factory; });
+		(new CalendarRegistration())->register($context);
+		return $bindings;
+	}
+}

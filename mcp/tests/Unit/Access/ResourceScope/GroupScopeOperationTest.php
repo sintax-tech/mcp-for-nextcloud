@@ -274,7 +274,7 @@ final class GroupScopeOperationTest extends TestCase {
 		$this->save('team', ['11', '12'], 'deck');
 		$this->save('nested', ['12', '13'], 'deck');
 		$policy = new GrantPolicy($this->fx->config->mock($this), $this->createMock(IUserConfig::class), $this->fx->writer(), $this->resolver());
-		$scope = new \OCA\Mcp\Modules\Deck\Checking\BoardScope($policy);
+		$scope = new \OCA\Mcp\Modules\Deck\Checking\BoardScope($policy, new \OCA\Mcp\Tests\Unit\Access\Excluding\NoCollectionExclusions());
 		$policy->within('alice', function () use ($scope): void {
 			self::assertTrue($scope->restricted('alice'));
 			self::assertTrue($scope->allows('alice', 12));

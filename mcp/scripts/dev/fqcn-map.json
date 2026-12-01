@@ -157,6 +157,7 @@
 		{"path":"lib/Access/ResourceScope/NotesObjectScope.php","fqcn":"OCA\\Mcp\\Access\\ResourceScope\\NotesObjectScope","target":"stays","owner":"Access","ticket":null},
 		{"path":"lib/Modules/Notes/Integration/NotesNotificationObjects.php","fqcn":"OCA\\Mcp\\Modules\\Notes\\Integration\\NotesNotificationObjects","target":"stays","owner":"Modules\\Notes","ticket":null},
 		{"path":"lib/Modules/Notifications/NotesNotificationScope.php","fqcn":"OCA\\Mcp\\Modules\\Notifications\\NotesNotificationScope","target":"stays","owner":"Modules\\Notifications","ticket":null},
+		{"path":"lib/Access/Excluding/Events/PersonalOccurrenceSelection.php","fqcn":"OCA\\Mcp\\Access\\Excluding\\Events\\PersonalOccurrenceSelection","target":"stays","owner":"Access","ticket":null},
 		{"path":"lib/Access/Excluding/Events/OccurrenceRuleCodec.php","fqcn":"OCA\\Mcp\\Access\\Excluding\\Events\\OccurrenceRuleCodec","target":"stays","owner":"Access","ticket":null},
 		{"path":"lib/Access/Excluding/Events/OccurrenceRecurrenceId.php","fqcn":"OCA\\Mcp\\Access\\Excluding\\Events\\OccurrenceRecurrenceId","target":"stays","owner":"Access","ticket":null},
 		{"path":"lib/Access/Excluding/Events/OccurrenceExclusionIdentity.php","fqcn":"OCA\\Mcp\\Access\\Excluding\\Events\\OccurrenceExclusionIdentity","target":"stays","owner":"Access","ticket":null},

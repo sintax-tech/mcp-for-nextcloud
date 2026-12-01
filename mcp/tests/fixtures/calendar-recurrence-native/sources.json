@@ -1,5 +1,5 @@
 {
-  "purpose": "Verbatim sources of the recurrence contract (#43): the official Calendar 6.6.2 save/delete procedure, the calendar-js 8.1.6 split it calls (pinned by the Calendar 6.6.2 lock) and the CalDAV scheduling plugins, EventComparisonService and IMipService of server 34.0.4/35.0.1. Behavioral reference only: no JavaScript is shipped or executed, and tests read these files without network access.",
+  "purpose": "Verbatim sources of the recurrence contract (#43): the official Calendar 6.6.2 save/delete procedure, the calendar-js 8.1.6 split it calls (pinned by the Calendar 6.6.2 lock) and the CalDAV scheduling plugins, EventComparisonService IMipService and read-only recurrence indexing of server 34.0.4/35.0.1. Behavioral reference only: no JavaScript is shipped or executed, and tests read these files without network access.",
   "calendar": {
     "tag": "v6.6.2",
     "commit": "1b34383d4cb89ae1f2312caad20677e5c7797285",
@@ -62,6 +62,10 @@
         "apps/dav/lib/CalDAV/Schedule/IMipService.php": {
           "source": "https://raw.githubusercontent.com/nextcloud/server/v34.0.4/apps/dav/lib/CalDAV/Schedule/IMipService.php",
           "sha256": "82c4bd3afec156d2c187a8c02f606000f6be69729782b00869c170e63b073f6d"
+        },
+        "apps/dav/lib/CalDAV/CalDavBackend.php": {
+          "source": "https://raw.githubusercontent.com/nextcloud/server/v34.0.4/apps/dav/lib/CalDAV/CalDavBackend.php",
+          "sha256": "4c601bd51b4e1563258e7f9d5dabcd9121faa2676ebc7184b789478fcf655aa2"
         }
       },
       "thirdparty": {
@@ -101,6 +105,14 @@
         "apps/dav/lib/CalDAV/Schedule/IMipService.php": {
           "source": "https://raw.githubusercontent.com/nextcloud/server/v35.0.1/apps/dav/lib/CalDAV/Schedule/IMipService.php",
           "sha256": "d6be70763913bf2bc359fae9e42184fefc63ec15bddc31361621ebccc3427ad3"
+        },
+        "apps/dav/lib/CalDAV/CalDavBackend.php": {
+          "source": "https://raw.githubusercontent.com/nextcloud/server/v35.0.1/apps/dav/lib/CalDAV/CalDavBackend.php",
+          "sha256": "a4cbb8347de58216394aa1c2c009e4a4fe1432a3e6e84c07b2a880f22f15d0c2"
+        },
+        "apps/dav/lib/CalDAV/EventReaderRRule.php": {
+          "source": "https://raw.githubusercontent.com/nextcloud/server/v35.0.1/apps/dav/lib/CalDAV/EventReaderRRule.php",
+          "sha256": "20b0c1f42c02c269759ac366ca4f250dce7d690a3d7cfe17e3e2c340ac713acd"
         }
       },
       "thirdparty": {

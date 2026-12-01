@@ -65,9 +65,15 @@ final class RecurringCalendarTest extends IntegrationTestCase {
 		(new RecurringCalendarLimits($this->scene))->testImportedMinutelySeriesReachesThePublicExpansionLimit();
 	}
 
-	/** @return void Independently reads the inclusive last occurrence of COUNT 3500 through a bounded native CalDAV REPORT. */
-	public function testCount3500LastOccurrenceIsReadThroughNativeReport(): void {
-		(new RecurringCalendarLimits($this->scene))->testCount3500LastOccurrenceIsReadThroughNativeReport();
+	/** @return void Native storage capacity is checked before promising the write, with no artificial cross-version COUNT reduction. */
+	public function testFiniteSeriesCapacityIsAdmittedBeforeTheWrite(): void {
+		(new RecurringCalendarCapacity($this->scene))->testFiniteSeriesCapacityIsAdmittedBeforeTheWrite();
+	}
+
+	/** @param string $data Proposed native object. @param bool $nc34 Acceptance in NC34. @param bool $nc35 Acceptance in NC35. @return void Characterizes the actual running pin without SQL or backend writes. */
+	#[DataProviderExternal(RecurringCalendarCapacity::class, 'boundaries')]
+	public function testNativeIndexBoundary(string $data, bool $nc34, bool $nc35): void {
+		(new RecurringCalendarCapacity($this->scene))->testNativeIndexBoundary($data, $nc34, $nc35);
 	}
 
 	/** @param bool $allDay DATE or TZID DATE-TIME. @return void Preserves the raw external override and clears EXDATE explicitly. */

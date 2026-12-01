@@ -17,6 +17,10 @@ class CalDavBackend {
 
 	/** @param string $principalUri owner principal @return list<array<string,mixed>> subscription metadata */
 	public function getSubscriptionsForUser($principalUri) { return []; }
+	/** @param string $calendarData Serialized calendar object. @return array<string, mixed> Read-only index projection, same public signature in NC34.0.4 and NC35.0.1. */
+	public function getDenormalizedData(string $calendarData): array {
+		return [];
+	}
 
 	/**
 	 * @param int $calendarId backend calendar id

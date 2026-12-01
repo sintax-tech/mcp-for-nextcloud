@@ -30,18 +30,19 @@ final class LocalSmtpFixture {
 		Assert::assertSame('/var/www/html', getenv('NEXTCLOUD_ROOT'), 'Core SMTP setup is restricted to the official disposable cell');
 		Assert::assertContains(getenv('MCP_IT_NC'), ['34', '35']);
 		Assert::assertMatchesRegularExpression('/^mcp-it-gen-[a-f0-9]{12}$/D', $uid);
+		self::assertSink();
 		$self = new self($uid);
 		$config = Server::get(IConfig::class);
 		$keys = Server::get(SystemConfig::class)->getKeys();
 		foreach (self::SETTINGS as $key => $value) {
-			$self->before[$key] = ['had' => in_array($key, $keys, true), 'value' => $config->getSystemValue($key, null)];
+			$saved = $config->getSystemValue($key, null);
+			$self->before[$key] = ['had' => in_array($key, $keys, true) && $saved !== null, 'value' => $saved];
 		}
 		try {
 			$config->setSystemValues(self::SETTINGS);
 			foreach (self::SETTINGS as $key => $value) {
 				Assert::assertTrue($config->getSystemValue($key, null) === $value, 'Core SMTP fixture configuration must take effect');
 			}
-			self::assertSink();
 			return $self;
 		} catch (\Throwable $error) {
 			try { $self->restore(); }
@@ -56,12 +57,14 @@ final class LocalSmtpFixture {
 		$keys = Server::get(SystemConfig::class)->getKeys();
 		$out = [];
 		foreach (self::SETTINGS as $key => $value) {
-			$out[$key] = ['had' => in_array($key, $keys, true), 'digest' => hash('sha256', serialize($config->getSystemValue($key, null)))];
+			$saved = $config->getSystemValue($key, null);
+			// Core treats a null value as absent; both proof processes use that same effective presence.
+			$out[$key] = ['had' => in_array($key, $keys, true) && $saved !== null, 'digest' => hash('sha256', serialize($saved))];
 		}
 		return $out;
 	}
 
-	/** @return void Every key is attempted; missing keys are deleted, present nulls are set individually rather than deleted by setSystemValues. */
+	/** @return void Every key is attempted; missing or null keys are deleted as core does, and other typed values are restored. */
 	public function restore(): void {
 		if ($this->restored) { return; }
 		$config = Server::get(IConfig::class);

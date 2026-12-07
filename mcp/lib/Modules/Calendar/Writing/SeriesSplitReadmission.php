@@ -34,13 +34,14 @@ final class SeriesSplitReadmission {
 		$this->sameCollection($source, $current);
 		if ($original !== null && $split !== null) {
 			$uid = (string)$original->master()?->UID;
-			$this->exclusions->assertSplitAllowed($actor, $current->ownerId, $uid, $this->policy->wouldMigrate($split->cut->value()));
+			$policy = $this->events->policySnapshot();
+			$this->exclusions->assertSplitAllowed($policy, $actor, $current->ownerId, $uid, $this->policy->wouldMigrate($split->cut->value()));
 			// A stale ETag, organizer change or native capacity refusal is not a loss of visibility.
 			// Recheck classification without the old ETag and without repeating role or write admission.
-			$this->events->forDisclosure($current, $uid, $actor);
+			$this->events->forDisclosure($current, $uid, $actor, $policy);
 			// The original may have been deleted by another client. The surviving new object must
 			// still be FULL and at the confirmed URI before its reference and forecasts are disclosed.
-			$new = $this->events->forChange($current, $split->uid, $actor, null);
+			$new = $this->events->forChange($current, $split->uid, $actor, null, null, $policy);
 			if ($new->uri !== $split->uri) { throw CalendarException::notFound(); }
 		}
 		return $current;
@@ -56,8 +57,10 @@ final class SeriesSplitReadmission {
 		$this->sameCollection($source, $current);
 		if ($this->shared->confirm($current, $actor, $arguments) !== null) { throw CalendarException::forbidden(); }
 		$uid = (string)$before->master()?->UID;
-		$this->exclusions->assertSplitAllowed($actor, $current->ownerId, $uid, $proof);
-		$stored = $this->events->forChange($current, $uid, $actor, $before->etag);
+		// This is a new operation after the first PUT, never the snapshot retained by prepare().
+		$policy = $this->events->policySnapshot();
+		$this->exclusions->assertSplitAllowed($policy, $actor, $current->ownerId, $uid, $proof);
+		$stored = $this->events->forSplit($current, $uid, $actor, $before->etag, $policy);
 		$this->policy->requireRole($stored, $actor);
 		$this->capacity->assertWritable($actor, $truncated->serialize(), $before->vcalendar->serialize(),
 			array_values(array_unique([$current->ownerPrincipal, 'principals/users/' . $actor])), $split->notify);

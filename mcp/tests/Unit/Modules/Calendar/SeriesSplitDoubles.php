@@ -11,7 +11,7 @@ use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Modules\Calendar\Approval\SharedGuard;
 use OCA\Mcp\Modules\Calendar\Composing\{AttendeeResolver, DateInput, EventBuilder, NominalSet, SplitIdentities};
 use OCA\Mcp\Modules\Calendar\Editing\{SeriesSplitChange, SeriesSplitDraft, SeriesSplitPolicy, SplitIndexCoverage};
-use OCA\Mcp\Modules\Calendar\Locating\{CalendarStore, Classification, EventRepository, ScopedCalendarAccess, SplitExclusionGate};
+use OCA\Mcp\Modules\Calendar\Locating\{CalendarStore, Classification, EventRepository, ScopedCalendarAccess, PolicySplitExclusionGate, SplitExclusionGate};
 use OCA\Mcp\Modules\Calendar\Scheduling\InvitationForecast;
 use OCA\Mcp\Modules\Calendar\Writing\{CalendarDav, IndexedRange, RecurrenceCapacity, SeriesSplitReadback, SeriesSplitReadmission, SeriesSplitWrite};
 use OCA\Mcp\Platform\Dav\Session;
@@ -24,10 +24,10 @@ final class SeriesSplitDoubles {
 	/** Static unit construction only. */
 	private function __construct() {}
 
-	/** @param TestCase $test Owner of the doubles. @param ScopedCalendarAccess $access Fixture scope and ACL. @param SharedGuard $shared Shared confirmation. @param CalendarDav $dav Recorded pipeline. @param CalendarStore $store Stored readbacks. @param EventRepository $events Classification and ETag. @param AttendeeResolver $people Fixture accounts. @param ITimeFactory $time Fixed clock. @param GrantPolicy $grants Mutable fixture policy. @param RecurrenceCapacity $capacity Native reader double. @return SeriesSplitDraft The real prepare/effect graph, with an explicit empty protection snapshot and no attendees forecast by default. */
+	/** @param TestCase $test Owner of the doubles. @param ScopedCalendarAccess $access Fixture scope and ACL. @param SharedGuard $shared Shared confirmation. @param CalendarDav $dav Recorded pipeline. @param CalendarStore $store Stored readbacks. @param EventRepository $events Classification and ETag. @param AttendeeResolver $people Fixture accounts. @param ITimeFactory $time Fixed clock. @param GrantPolicy $grants Mutable fixture policy. @param RecurrenceCapacity $capacity Native reader double. @return SeriesSplitDraft The real prepare/effect graph, with an current fixture protection policy and no attendees forecast by default. */
 	public static function draft(TestCase $test, ScopedCalendarAccess $access, SharedGuard $shared, CalendarDav $dav, CalendarStore $store,
 		EventRepository $events, AttendeeResolver $people, ITimeFactory $time, GrantPolicy $grants, RecurrenceCapacity $capacity): SeriesSplitDraft {
-		$gate = $test->getMockBuilder(SplitExclusionGate::class)->getMock();
+		$gate = new PolicySplitExclusionGate();
 		$forecast = $test->getMockBuilder(InvitationForecast::class)->getMock();
 		$forecast->method('messages')->willReturn([]);
 		$range = $test->getMockBuilder(IndexedRange::class)->getMock();

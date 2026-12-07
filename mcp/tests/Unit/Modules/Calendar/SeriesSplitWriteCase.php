@@ -9,13 +9,14 @@ namespace OCA\Mcp\Tests\Unit\Modules\Calendar;
 
 use Closure;
 use OCA\Mcp\Access\Grants\GrantPolicy;
+use OCA\Mcp\Access\Excluding\Events\EventRuleSnapshot;
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use OCA\Mcp\L10n\Translator;
 use OCA\Mcp\Modules\Calendar\Approval\{SeriesSplitContext, SharedGuard};
 use OCA\Mcp\Modules\Calendar\Composing\AttendeeResolver;
 use OCA\Mcp\Modules\Calendar\Editing\{SeriesSplitPolicy, SplitIndexCoverage};
 use OCA\Mcp\Modules\Calendar\Failures\CalendarException;
-use OCA\Mcp\Modules\Calendar\Locating\{CalendarStore, Classification, EventRepository, OccurrenceId, SplitExclusionGate, StoredEvent};
+use OCA\Mcp\Modules\Calendar\Locating\{CalendarStore, Classification, EventRepository, OccurrenceId, PolicySplitExclusionGate, SplitExclusionGate, StoredEvent};
 use OCA\Mcp\Modules\Calendar\Writing\{CalendarDav, IndexedRange, RecurrenceCapacity, SeriesSplitReadback, SeriesSplitReadmission, SeriesSplitWrite};
 use OCA\Mcp\Platform\Dav\{Calendar, DavResult, Session};
 use OCA\Mcp\Tests\Unit\Tools\Calendar\{CalendarTestCase, ScopeStub};
@@ -48,6 +49,8 @@ abstract class SeriesSplitWriteCase extends CalendarTestCase {
 	protected int $indexReads = 0;
 	/** @var list<array{actor:string, owner:string, uid:string, before:?bool, at:?bool}> Proofs used by the actual readmission. */
 	protected array $proofs = [];
+	/** @var list<EventRuleSnapshot> Actual complete snapshots supplied to the gate. */
+	protected array $gateSnapshots = [];
 	/** @var list<array{string, ?string, array, bool}> Native capacity requests, never writes. */
 	protected array $capacityCalls = [];
 	/** @var array<string, string> Read faults keyed by the exact object URI. */
@@ -96,11 +99,13 @@ abstract class SeriesSplitWriteCase extends CalendarTestCase {
 		$session = $this->createMock(IUserSession::class);
 		$session->method('getUser')->willReturnCallback(fn () => $this->actorSession === null ? null : $this->users()->get($this->actorSession));
 		$gate = $this->createMock(SplitExclusionGate::class);
-		$gate->method('assertSplitAllowed')->willReturnCallback(function (string $actor, string $owner, string $uid, Closure $wouldMigrate): void {
+		$gate->method('assertSplitAllowed')->willReturnCallback(function (EventRuleSnapshot $policy, string $actor, string $owner, string $uid, Closure $wouldMigrate): void {
 			$this->steps[] = 'admit-old';
+			$this->gateSnapshots[] = $policy;
 			$this->proofs[] = ['actor' => $actor, 'owner' => $owner, 'uid' => $uid,
 				'before' => $wouldMigrate('instant', '20260323T080000Z'), 'at' => $wouldMigrate('instant', '20260330T070000Z')];
 			if ($this->protected) { throw CalendarException::notFound(); }
+			(new PolicySplitExclusionGate())->assertSplitAllowed($policy, $actor, $owner, $uid, $wouldMigrate);
 		});
 		$capacity = $this->createMock(RecurrenceCapacity::class);
 		$capacity->method('assertWritable')->willReturnCallback(function (string $actor, string $after, ?string $before, array $principals, bool $notify): void {
@@ -110,7 +115,7 @@ abstract class SeriesSplitWriteCase extends CalendarTestCase {
 		$range->method('range')->willReturnCallback(function (string $data): array {
 			$this->indexReads++; return $this->narrowIndex ? ['first' => 0, 'last' => 0] : ['first' => PHP_INT_MIN, 'last' => PHP_INT_MAX];
 		});
-		$events = new EventRepository($reads, new Classification());
+		$events = new EventRepository($reads, new Classification(), EventRuleDoubles::fromRaw($this, fn (): ?string => $this->eventPolicyRaw));
 		$this->readmission = new SeriesSplitReadmission(new Session($session), ScopeStub::access($this->store, $this->scope), new SharedGuard($this->users()),
 			$events, new SeriesSplitPolicy($grants, new AttendeeResolver($this->users())), $gate, $capacity, new SplitIndexCoverage($range));
 		$this->readback = new SeriesSplitReadback($reads, $events, new Classification(), $this->readmission);
@@ -139,7 +144,7 @@ abstract class SeriesSplitWriteCase extends CalendarTestCase {
 		if ($shared) { $this->store->addObject(3, 'split.ics', SeriesSplitCalendars::weekly()); }
 		$this->source = ScopeStub::access($this->store, $this->scope)->resolveWritable('alice', $path);
 		$row = $this->store->object($id, 'split.ics');
-		$this->original = new StoredEvent($row['id'], $row['uri'], $row['etag'], SeriesSplitCalendars::read($row['data']));
+		$this->original = new StoredEvent($row['id'], $row['uri'], $row['etag'], SeriesSplitCalendars::read($row['data']), EventRuleSnapshot::fromRaw($this->eventPolicyRaw));
 		$cut = OccurrenceId::parse(SeriesSplitCalendars::CUT, $this->original->master(), $this->original->vcalendar, 'splitFrom');
 		$parts = SeriesPartitionTest::partition()->split($this->original->vcalendar, $cut, 'new-split', new \DateTimeImmutable(self::NOW));
 		$this->truncated = $parts->old;

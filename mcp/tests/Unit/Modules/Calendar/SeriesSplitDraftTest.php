@@ -16,7 +16,8 @@ use OCA\Mcp\Modules\Calendar\Approval\SharedGuard;
 use OCA\Mcp\Modules\Calendar\Composing\{AttendeeResolver, DateInput, EventBuilder, NominalSet, SplitIdentities};
 use OCA\Mcp\Modules\Calendar\Editing\{SeriesSplitChange, SeriesSplitDraft, SeriesSplitPolicy, SplitIndexCoverage};
 use OCA\Mcp\Modules\Calendar\Failures\{CalendarArgumentException, CalendarException};
-use OCA\Mcp\Modules\Calendar\Locating\{Classification, ClosedSplitExclusionGate, EventRepository, SplitExclusionGate};
+use OCA\Mcp\Access\Excluding\Events\{EventExclusionIdentity, EventExclusionRule, EventRuleDocument, EventRuleRegistry, EventRuleSnapshot, OccurrenceExclusionIdentity, OccurrenceRecurrenceId};
+use OCA\Mcp\Modules\Calendar\Locating\{Classification, EventRepository, PolicySplitExclusionGate, SplitExclusionGate};
 use OCA\Mcp\Modules\Calendar\Presentation\{CalendarMessages, SeriesSplitMessages};
 use OCA\Mcp\Modules\Calendar\Scheduling\InvitationForecast;
 use OCA\Mcp\Modules\Calendar\Writing\{IndexedRange, RecurrenceCapacity};
@@ -47,8 +48,8 @@ final class SeriesSplitDraftTest extends CalendarTestCase {
 	private bool $narrowIndex = false;
 	/** The draft under test. */
 	private SeriesSplitDraft $splits;
-	/** The same draft over the gate bound in production until the exclusion stack is composed. */
-	private SeriesSplitDraft $closed;
+	/** The same draft over the gate bound in production, reading the active item protections. */
+	private SeriesSplitDraft $guarded;
 
 	/** @return void The weekly fixture in alice's personal calendar and a production draft over explicit doubles. */
 	protected function setUp(): void {
@@ -78,7 +79,7 @@ final class SeriesSplitDraftTest extends CalendarTestCase {
 			/** @param SeriesSplitDraftTest $test Recorder. */
 			public function __construct(private SeriesSplitDraftTest $test) {}
 			/** {@inheritDoc} */
-			public function assertSplitAllowed(string $actorId, string $ownerId, string $uid, Closure $wouldMigrate): void {
+			public function assertSplitAllowed(EventRuleSnapshot $policy, string $actorId, string $ownerId, string $uid, Closure $wouldMigrate): void {
 				$this->test->gate($actorId, $ownerId, $uid, $wouldMigrate);
 			}
 		};
@@ -89,11 +90,11 @@ final class SeriesSplitDraftTest extends CalendarTestCase {
 			public function range(string $calendarData): array { return $this->test->index($calendarData); }
 		};
 		$build = fn (SplitExclusionGate $exclusions): SeriesSplitDraft => new SeriesSplitDraft(ScopeStub::access($this->store, $this->scope), new SharedGuard($this->users()),
-			new EventRepository($this->store, new Classification()), new SeriesSplitPolicy($grants, $people), $exclusions, SeriesPartitionTest::partition(),
+			new EventRepository($this->store, new Classification(), EventRuleDoubles::fromRaw($this, fn (): ?string => $this->eventPolicyRaw)), new SeriesSplitPolicy($grants, $people), $exclusions, SeriesPartitionTest::partition(),
 			new SeriesSplitChange(RecurrenceDoubles::seriesEdit($grants), new EventBuilder(), new DateInput(), $people),
 			new SplitIdentities(new NominalSet()), $capacity, new SplitIndexCoverage($range), $forecast, $time);
 		$this->splits = $build($gate);
-		$this->closed = $build(new ClosedSplitExclusionGate());
+		$this->guarded = $build(new PolicySplitExclusionGate());
 	}
 
 	/** @param string $after Proposed bytes. @param string|null $before Stored bytes. @return list<array<string, mixed>> One recognizable message per side. */
@@ -281,13 +282,33 @@ final class SeriesSplitDraftTest extends CalendarTestCase {
 		self::assertSame([[], []], [$this->forecasts, $this->admissions]);
 	}
 
-	/** @return void Until the EX stack is composed, the bound gate refuses every split without consulting the proof. */
-	public function testClosedGateRefusesEverySplit(): void {
-		$called = false;
-		$this->expectException(CalendarException::class);
-		$this->expectExceptionMessage(CalendarMessages::notFound());
-		try { (new ClosedSplitExclusionGate())->assertSplitAllowed('alice', 'alice', 'split', function () use (&$called): bool { $called = true; return false; }); }
-		finally { self::assertFalse($called); }
+	/** @param string $uid Series. @param string|null $occurrence Protected original instant, or null for the whole series. @return void The production policy holds one rule. */
+	private function protect(string $uid, ?string $occurrence = null): void {
+		$base = EventExclusionIdentity::personal('alice', $uid);
+		$identity = $occurrence === null ? $base : new OccurrenceExclusionIdentity($base, OccurrenceRecurrenceId::instant(new \DateTimeImmutable($occurrence)));
+		$this->eventPolicyRaw = (new EventRuleDocument(EventRuleRegistry::calendar()))->encode([new EventExclusionRule(str_repeat('a', 32), $identity, 1)], []);
+	}
+
+	/** @return void A protected occurrence before the cut stays untouched in the old series: the split is planned. */
+	public function testProtectedOccurrenceBeforeTheCutAllowsTheSplit(): void {
+		$this->protect('split', '2026-03-23T08:00:00Z');
+		$plan = $this->approval->preview('calendar_update_event', $this->guarded, $this->arguments(), 'alice');
+		self::assertSame(SeriesSplitCalendars::CUT, $plan['split']['from']);
+		self::assertCount(2, $this->forecasts);
+		$this->assertNoWrites();
+	}
+
+	/** @return void A protected occurrence the new series would take over refuses generically, before any projection. */
+	public function testProtectedOccurrenceAfterTheCutRefusesTheSplit(): void {
+		$this->protect('split', '2026-04-13T07:00:00Z');
+		try {
+			$this->approval->preview('calendar_update_event', $this->guarded, $this->arguments(), 'alice');
+			self::fail('A protected occurrence cannot escape into a new series');
+		} catch (CalendarException $error) {
+			self::assertSame(CalendarMessages::notFound(), $error->getMessage());
+		}
+		self::assertSame([[], [], []], [$this->forecasts, $this->admissions, $this->indexed]);
+		$this->assertNoWrites();
 	}
 
 	/** @return iterable<string, array{array<string, mixed>}> Requests whose specific refusal would reveal the stored series. */
@@ -299,12 +320,13 @@ final class SeriesSplitDraftTest extends CalendarTestCase {
 		yield 'instant between occurrences' => [['splitFrom' => '2026-03-31T07:00:00Z']];
 	}
 
-	/** @param array<string, mixed> $changes Request fields. @return void While the gate is closed, every admitted caller gets the same not-found refusal before the object is read. */
+	/** @param array<string, mixed> $changes Request fields. @return void For a protected series, every admitted caller gets the same not-found refusal before the object is read. */
 	#[DataProvider('oracles')]
-	public function testClosedGateRefusesBeforeTheSeriesIsRead(array $changes): void {
+	public function testProtectedSeriesRefusesBeforeTheSeriesIsRead(array $changes): void {
+		$this->protect((string)($changes['uid'] ?? 'split'));
 		try {
-			$this->approval->preview('calendar_update_event', $this->closed, $changes + $this->arguments(), 'alice');
-			self::fail('The closed gate refuses every split');
+			$this->approval->preview('calendar_update_event', $this->guarded, $changes + $this->arguments(), 'alice');
+			self::fail('A protected series is never split');
 		} catch (CalendarException $error) {
 			self::assertSame(CalendarMessages::notFound(), $error->getMessage());
 		}

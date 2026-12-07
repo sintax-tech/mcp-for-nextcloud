@@ -125,8 +125,8 @@ final class CardDueTimeTest extends TestCase {
 		self::assertSame('2026-10-01 15:30 (America/Sao\_Paulo, UTC-03:00)', CardDueDateView::formatPlan('2026-10-01T15:30', $zone));
 		self::assertSame('2026-10-01 15:30:19 (America/Sao\_Paulo, UTC-03:00)', CardDueDateView::formatPlan('2026-10-01T18:30:19Z', $zone));
 		self::assertSame('2026-10-01 15:30 (Asia/Tokyo, UTC+09:00)', CardDueDateView::formatPlan('2026-10-01T15:30', new DateTimeZone('Asia/Tokyo')));
-		self::assertSame('2026-11-01 00:00 (America/Havana, UTC-04:00)', CardDueDateView::formatPlan('2026-11-01T00:00', new DateTimeZone('America/Havana')));
-		self::assertSame('2026-11-01 00:00 (America/Havana, UTC-04:00)', CardDueDateView::formatPlan('2026-11-01', new DateTimeZone('America/Havana')));
+		self::assertSame('2025-11-02 00:00 (America/Havana, UTC-04:00)', CardDueDateView::formatPlan('2025-11-02T00:00', new DateTimeZone('America/Havana')));
+		self::assertSame('2025-11-02 00:00 (America/Havana, UTC-04:00)', CardDueDateView::formatPlan('2025-11-02', new DateTimeZone('America/Havana')));
 		self::assertSame('2026-09-06 01:00 (America/Santiago, UTC-03:00)', CardDueDateView::formatPlan('2026-09-06', new DateTimeZone('America/Santiago')));
 		self::assertSame('2026-10-01 07:00 (America/Sao\_Paulo, UTC-03:00)', CardDueDateView::formatPlan('2026-10-01T10:00-00:00', $zone));
 		self::assertSame(CardDueDateView::planValue('2026-10-01T10:00Z', $zone), CardDueDateView::planValue('2026-10-01T10:00-00:00', $zone));

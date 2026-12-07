@@ -27,6 +27,7 @@ final class MailScopeAccounts implements NativeMailAccounts {
 			'id' => (string)$row['id'], 'name' => MailRows::text($row['name']), 'email' => MailRows::text($row['email']),
 		], $this->native->accounts($uid));
 	}
+
 	/** {@inheritDoc} */
 	public function folders(string $uid, string $accountId): array {
 		CompositeIdentity::account($accountId);

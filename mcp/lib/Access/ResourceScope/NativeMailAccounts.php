@@ -16,6 +16,7 @@ interface NativeMailAccounts {
 	 * @throws \Throwable when native access is unavailable; never turn a failure into an empty successful list
 	 */
 	public function accounts(string $uid): array;
+
 	/**
 	 * @param string $uid target native owner
 	 * @param string $accountId canonical decimal id of an owned native account

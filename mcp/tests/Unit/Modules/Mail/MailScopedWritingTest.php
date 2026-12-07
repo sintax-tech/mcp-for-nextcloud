@@ -105,6 +105,44 @@ final class MailScopedWritingTest extends TestCase {
 		};
 	}
 
+	/** @return void exact source and persistence folders suffice without admitting the whole account */
+	#[DataProvider('writes')]
+	public function testMailboxOnlySelectionSupportsEachWriteAndRevalidatesItsDestination(string $kind): void {
+		$w = $this->world;
+		$w->allowed = match ($kind) {
+			'draft' => ['mailbox:11:5'],
+			'send' => ['mailbox:11:4'],
+			'reply', 'move' => ['mailbox:11:1', 'mailbox:11:4'],
+			'flags' => ['mailbox:11:1'],
+		};
+		[$preview, $effect] = $this->work($kind);
+		$args = $this->arguments($kind, 11, 50);
+		$plan = $preview($args);
+		self::assertNotEmpty($plan[PlanState::ARGUMENT]);
+		// Keep the account resolvable as context while revoking the actual source or persistence folder.
+		$w->allowed = $kind === 'flags' ? ['mailbox:11:4'] : ['mailbox:11:1'];
+		$w->app->journal->exchangeArray([]);
+		try { $effect($args + ['confirm' => true, PlanState::ARGUMENT => $plan[PlanState::ARGUMENT]]); self::fail('Revoked mailbox write succeeded'); }
+		catch (ToolFailure) { $this->assertNoEffects(); }
+	}
+
+	/** @return void each exact persistence folder can reach its native write once; context never implies siblings */
+	#[DataProvider('writes')]
+	public function testMailboxOnlySelectionCanCompleteItsApprovedWrite(string $kind): void {
+		$this->world->allowed = ['mailbox:11:1', 'mailbox:11:4', 'mailbox:11:5'];
+		[$preview, $effect] = $this->work($kind);
+		$args = $this->arguments($kind, 11, 50);
+		$plan = $preview($args);
+		$result = $effect($args + ['confirm' => true, PlanState::ARGUMENT => $plan[PlanState::ARGUMENT]]);
+		self::assertArrayNotHasKey('isError', $result);
+		match ($kind) {
+			'draft' => self::assertCount(1, $this->world->app->drafts),
+			'send', 'reply' => self::assertCount(1, $this->world->app->outbox),
+			'flags' => self::assertContains('imap:store:+\\seen', $this->world->app->imapCommands()),
+			'move' => self::assertCount(1, $this->world->app->moved),
+		};
+	}
+
 	/** @param string $kind write path @return array{Closure,Closure} actual preview and effect closures */
 	private function work(string $kind): array {
 		$w = $this->world;

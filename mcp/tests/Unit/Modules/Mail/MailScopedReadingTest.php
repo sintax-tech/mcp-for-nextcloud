@@ -64,6 +64,22 @@ final class MailScopedReadingTest extends TestCase {
 		self::assertContains('imap:body', $this->world->app->imapCommands());
 	}
 
+	/** @return void a thread shared across sibling folders is filtered before its public count and truncation */
+	public function testMailboxOnlyThreadAndSearchHideSiblingNamesCountsAndSkippedFolders(): void {
+		$w = $this->world;
+		$w->allowed = ['mailbox:11:1'];
+		$w->app->withMessage(4, ['id' => 51, 'subject' => 'Hidden sibling subject', 'threadRootId' => '<shared@example.com>']);
+		$w->app->withFolder(11, ['id' => 10, 'name' => 'Hidden unsynchronized sibling', 'cached' => false]);
+		$thread = $this->call('mail_read_thread', ['message_id' => 50, 'limit' => 1]);
+		self::assertSame([50], array_column($thread['messages'], 'id'));
+		self::assertSame(1, $thread['threadSize']);
+		self::assertFalse($thread['truncated']);
+		$search = $this->call('mail_search_messages', ['body' => 'Body']);
+		self::assertSame([1], array_column($search['folders'], 'mailboxId'));
+		self::assertSame([], $search['skippedFolders']);
+		self::assertStringNotContainsString('Hidden', json_encode([$thread, $search], JSON_THROW_ON_ERROR));
+	}
+
 	/** @return iterable<string, array{string, string, int, string}> hidden ids and nonexistent ids must have the same refusal */
 	public static function hiddenReads(): iterable {
 		yield 'account folders' => ['mail_list_mailboxes', 'account_id', 22, MailMessages::accountNotFound()];

@@ -42,12 +42,23 @@ final class MailScopedConsumersTest extends TestCase {
 		self::assertSame([], $w->app->imapCommands());
 	}
 
+	/** @return void routine preparation sees exactly selected mailbox ids, without sibling budget/count input */
+	public function testMeetingPreparationOnlyUsesSelectedFoldersWithinAnAccount(): void {
+		$w = $this->world;
+		$w->allowed = ['mailbox:11:1'];
+		$port = new MailMeetingSearch($this->access(), $this->reading(), $w->accounts, $w->messages);
+		self::assertSame([1], $port->folders('alice'));
+		$out = json_decode($port->search('alice', [])['content'][0]['text'], true, 512, JSON_THROW_ON_ERROR);
+		self::assertSame([50], array_column($out['messages'], 'id'));
+	}
+
 	/** @return void MailCard and attachment text cannot read a hidden source even with the required grant */
 	public function testCardSourceAndAttachmentTextHideKnownAndMissingMessagesIdentically(): void {
 		$w = $this->world;
+		$w->allowed = ['mailbox:11:4'];
 		$card = new MailCardSourceSteps($this->access(), $this->reading());
 		$text = new MailAttachmentTools($w->app, $w->accounts, $w->messages, $w->apps, $this->createStub(ITempManager::class));
-		foreach ([60, 999999] as $id) {
+		foreach ([50, 60, 999999] as $id) {
 			self::assertSame(MailMessages::messageNotFound(), $this->refusal(fn () => $card->read('alice', $id, '2', 100)));
 			self::assertSame(MailMessages::messageNotFound(), $this->refusal(fn () => $text->call('mail_read_attachment', ['message_id' => $id, 'attachment_id' => '2'], 'alice')));
 		}
@@ -73,7 +84,7 @@ final class MailScopedConsumersTest extends TestCase {
 		self::assertSame(50, (new SaveAttachmentPreview($save))->plan($args, 'alice')['messageId']);
 		self::assertNotContains('imap:attachment:2', $w->app->imapCommands());
 		$w->app->journal->exchangeArray([]);
-		$w->allowed = [];
+		$w->allowed = ['mailbox:11:4'];
 		self::assertSame(MailMessages::messageNotFound(), $this->refusal(fn () => (new SaveAttachmentHandler($save))->handle($args + ['confirm' => true], 'alice')));
 		self::assertSame([], $w->app->imapCommands());
 	}

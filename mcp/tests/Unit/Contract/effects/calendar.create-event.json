@@ -323,7 +323,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "{\n    \"uid\": \"<drawn-uid#1>\",\n    \"summary\": \"Reunião de equipe\",\n    \"start\": \"2026-03-12T12:00:00.000Z\",\n    \"end\": \"2026-03-12T13:00:00.000Z\",\n    \"location\": \"Sala 2\",\n    \"allDay\": false,\n    \"timeZone\": \"America/Sao_Paulo\",\n    \"calendar\": \"/remote.php/dav/calendars/alice/personal/\",\n    \"etag\": \"\\\"<etag-of-drawn-object#1>\\\"\",\n    \"scheduling\": {\n        \"requested\": false,\n        \"imipEnabled\": true,\n        \"message\": \"no invitations were scheduled\"\n    }\n}"
+                                "text": "{\n    \"uid\": \"<drawn-uid#1>\",\n    \"summary\": \"Reunião de equipe\",\n    \"start\": \"2026-03-12T12:00:00.000Z\",\n    \"end\": \"2026-03-12T13:00:00.000Z\",\n    \"location\": \"Sala 2\",\n    \"allDay\": false,\n    \"availability\": \"busy\",\n    \"timeZone\": \"America/Sao_Paulo\",\n    \"calendar\": \"/remote.php/dav/calendars/alice/personal/\",\n    \"etag\": \"\\\"<etag-of-drawn-object#1>\\\"\",\n    \"scheduling\": {\n        \"requested\": false,\n        \"imipEnabled\": true,\n        \"message\": \"no invitations were scheduled\"\n    }\n}"
                             }
                         ]
                     }

@@ -1739,6 +1739,14 @@
                                         }
                                     }
                                 },
+                                "availability": {
+                                    "type": "string",
+                                    "enum": [
+                                        "busy",
+                                        "free"
+                                    ],
+                                    "description": "Whether the event blocks time in free/busy lookups: busy blocks time, free does not. If omitted, the event is busy by default."
+                                },
                                 "attendees": {
                                     "type": "array",
                                     "items": {
@@ -1968,6 +1976,14 @@
                                             }
                                         }
                                     }
+                                },
+                                "availability": {
+                                    "type": "string",
+                                    "enum": [
+                                        "busy",
+                                        "free"
+                                    ],
+                                    "description": "Whether the event blocks time in free/busy lookups: busy blocks time, free does not. Omit to preserve availability. Applies to the whole series and its overrides, to one occurrence with recurrenceId, or to the new segment with splitFrom."
                                 },
                                 "attendees": {
                                     "type": "array",

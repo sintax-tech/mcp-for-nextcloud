@@ -88,6 +88,7 @@ class MailGateway {
 	public function mailboxes(string $userId, object $account): array {
 		$rows = [];
 		foreach ($this->services->mailboxMapper($userId)->findAll($account) as $mailbox) {
+			if ((int)$mailbox->getAccountId() !== (int)$account->getId()) { continue; }
 			$rows[] = [
 				'id' => (int)$mailbox->getId(),
 				'name' => (string)$mailbox->getName(),

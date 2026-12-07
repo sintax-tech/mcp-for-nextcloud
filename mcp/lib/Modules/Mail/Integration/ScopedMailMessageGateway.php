@@ -26,7 +26,8 @@ final class ScopedMailMessageGateway extends MailMessageGateway {
 			return [];
 		}
 		return array_values(array_filter($this->native->mailboxes($userId, $account),
-			static fn (object $mailbox): bool => (int)$mailbox->getAccountId() === $id));
+			fn (object $mailbox): bool => (int)$mailbox->getAccountId() === $id
+				&& $this->scope->allowsMailbox($userId, $id, (int)$mailbox->getId())));
 	}
 
 	/** {@inheritDoc} */
@@ -64,7 +65,9 @@ final class ScopedMailMessageGateway extends MailMessageGateway {
 	public function mailbox(string $userId, int $mailboxId): ?object {
 		$this->scope->assertReadable($userId);
 		$mailbox = $this->native->mailbox($userId, $mailboxId);
-		return $mailbox !== null && $this->ownedAndAllowed($userId, (int)$mailbox->getAccountId()) ? $mailbox : null;
+		return $mailbox !== null
+			&& $this->scope->allowsMailbox($userId, (int)$mailbox->getAccountId(), (int)$mailbox->getId())
+			&& $this->accounts->ownedAccount($userId, (int)$mailbox->getAccountId()) !== null ? $mailbox : null;
 	}
 
 	/** {@inheritDoc} */
@@ -84,7 +87,14 @@ final class ScopedMailMessageGateway extends MailMessageGateway {
 	 * @throws \OCA\Mcp\Access\Policy\PolicyUnavailable when policy cannot be read
 	 */
 	private function ownedAndAllowed(string $userId, int $accountId): bool {
-		return $this->scope->allowsAccount($userId, $accountId) && $this->accounts->ownedAccount($userId, $accountId) !== null;
+		$owned = $this->accounts->ownedAccount($userId, $accountId);
+		if ($owned === null) { return false; }
+		if ($this->scope->allowsAccount($userId, $accountId)) { return true; }
+		foreach ($this->native->mailboxes($userId, $owned) as $mailbox) {
+			if ((int)$mailbox->getAccountId() === $accountId
+				&& $this->scope->allowsMailbox($userId, $accountId, (int)$mailbox->getId())) { return true; }
+		}
+		return false;
 	}
 
 	/**

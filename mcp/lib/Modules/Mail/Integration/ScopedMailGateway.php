@@ -21,23 +21,30 @@ final class ScopedMailGateway extends MailGateway {
 	public function accounts(string $userId): array {
 		$this->scope->assertReadable($userId);
 		return array_values(array_filter($this->native->accounts($userId),
-			fn (array $row): bool => $this->scope->allowsAccount($userId, $row['id'])));
+			fn (array $row): bool => $this->ownedAccount($userId, $row['id']) !== null));
 	}
 
 	/** {@inheritDoc} */
 	public function ownedAccount(string $userId, int $accountId): ?object {
 		$this->scope->assertReadable($userId);
-		return $this->scope->allowsAccount($userId, $accountId) ? $this->native->ownedAccount($userId, $accountId) : null;
+		$account = $this->native->ownedAccount($userId, $accountId);
+		if ($account === null || $this->scope->allowsAccount($userId, $accountId)) { return $account; }
+		// The account is context only: every folder consumer still asks allowsMailbox independently.
+		foreach ($this->native->mailboxes($userId, $account) as $row) {
+			if ($this->scope->allowsMailbox($userId, $accountId, $row['id'])) { return $account; }
+		}
+		return null;
 	}
 
 	/** {@inheritDoc} */
 	public function mailboxes(string $userId, object $account): array {
 		$this->scope->assertReadable($userId);
-		if ((string)$account->getUserId() !== $userId || !$this->scope->allowsAccount($userId, (int)$account->getId())) {
+		if ((string)$account->getUserId() !== $userId) {
 			return [];
 		}
 		$owned = $this->native->ownedAccount($userId, (int)$account->getId());
-		return $owned === null ? [] : $this->native->mailboxes($userId, $owned);
+		return $owned === null ? [] : array_values(array_filter($this->native->mailboxes($userId, $owned),
+			fn (array $row): bool => $this->scope->allowsMailbox($userId, (int)$owned->getId(), $row['id'])));
 	}
 
 	/**

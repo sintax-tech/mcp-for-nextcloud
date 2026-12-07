@@ -32,7 +32,7 @@ final class TalkScopedNotificationsTest extends TestCase {
 		$this->assertTrue($gateway->latest('alice', 1)['truncated']);
 		$hidden = $this->createMock(TalkObjectScope::class);
 		$hidden->method('allows')->willReturn(false);
-		[$gateway] = $this->world(array_fill_keys(range(200, 1), $this->row('chat', 'hidden1')), $hidden);
+		[$gateway] = $this->world(array_fill_keys(range(1000, 1), $this->row('chat', 'hidden1')), $hidden);
 		$this->assertSame(['items' => [], 'truncated' => true], $gateway->latest('alice', 1));
 	}
 	public function testHiddenOwnedNotificationIsAbsentBeforeDismissMetadataOrEffect(): void {

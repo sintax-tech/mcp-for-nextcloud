@@ -111,6 +111,27 @@ final class EventRuleCapacityTest extends TestCase {
 		self::assertCount(1, $f->document->decode($f->raw())['admissionRefs']);
 	}
 
+	/** @return void The 64 KiB budget combines both personal marks and references; neither family grants a second budget. */
+	public function testEncodedQuotaCombinesBothFamiliesAndDoesNotLimitAdministrativeUid(): void {
+		foreach (['mark-first', 'reference-first'] as $order) {
+			$f = new EventRuleFixture($this); $uid = str_repeat('x', 35000);
+			if ($order === 'mark-first') $f->commands->addPersonal($f->policy->revision(), 'alice', EventExclusionIdentity::personal('alice', 'mark-' . $uid), static fn () => null);
+			else $this->issue($f, 'reference-' . $uid);
+			$raw = $f->raw(); $revision = $f->policy->revision(); $rows = $f->policy->eventRows();
+			try {
+				if ($order === 'mark-first') $this->issue($f, 'reference-' . $uid);
+				else $f->commands->addPersonal($revision, 'alice', EventExclusionIdentity::personal('alice', 'mark-' . $uid), static fn () => null);
+				self::fail('Reference and personal mark used separate byte budgets');
+			} catch (InvalidArgumentException $error) {
+				self::assertSame($order === 'mark-first' ? 'Event reference unavailable' : 'Event rule unavailable', $error->getMessage());
+			}
+			self::assertSame($raw, $f->raw()); self::assertSame($revision, $f->policy->revision()); self::assertSame($rows, $f->policy->eventRows());
+		}
+		$f = new EventRuleFixture($this); $uid = str_repeat('a', 70000);
+		$f->commands->addAdministrative($f->policy->revision(), 'root', EventExclusionIdentity::administrative('scheduled', $uid, null));
+		self::assertSame($uid, $f->document->decode($f->raw())['rules'][0]->identity->baseIdentity()->uid);
+	}
+
 	/** @param EventRuleFixture $f Shared engine. @param string $uid Selected UID. @param string $actor Issuer. @return array Issuance result after fresh native admission. */
 	private function issue(EventRuleFixture $f, string $uid, string $actor = 'alice'): array {
 		$selection = new PersonalEventSelection('calendar', 'event.ics', $uid, new PersonalEventQuery(new DateTimeImmutable('2026-12-01'), new DateTimeImmutable('2026-12-02')));

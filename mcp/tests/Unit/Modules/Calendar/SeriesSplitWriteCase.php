@@ -151,7 +151,7 @@ abstract class SeriesSplitWriteCase extends CalendarTestCase {
 		$message = static fn (string $uid): array => [['uid' => $uid, 'method' => 'REQUEST', 'sender' => 'mailto:alice@example.invalid',
 			'recipient' => 'mailto:bob@example.invalid', 'instances' => ['series'], 'significantChange' => true]];
 		$this->context = new SeriesSplitContext($cut, $parts->new, 'new-split', 'new-split.ics',
-			['exceptions' => $parts->exceptions, 'additionalDates' => $parts->additionalDates, 'exceptDates' => $parts->exceptDates],
+			['exceptions' => $parts->exceptions, 'additionalDates' => $parts->additionalDates, 'exceptDates' => $parts->exceptDates, 'requestedDates' => 0, 'requestedExceptDates' => 0],
 			$message('new-split'), $message('split'), [$this->source->ownerPrincipal, self::ALICE], false, clone $parts->new);
 	}
 

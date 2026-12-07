@@ -34,7 +34,7 @@ final class SplitIndexCoverageTest extends TestCase {
 		yield 'NC34 day-long occurrence ending after the clocks go forward' => ['34', $spring, true];
 		yield 'NC35 day-long occurrence ending after the clocks go forward' => ['35', $spring, true];
 		yield 'NC35 day-long occurrence ending after the clocks go back' => ['35', $autumn, true];
-		yield 'NC34 counts a day-long duration in seconds, an hour short after the clocks go back' => ['34', $autumn, false];
+		yield 'NC34 native civil-day range also covers the autumn transition' => ['34', $autumn, true];
 		yield 'NC34 explicit dates of a single component are not indexed' => ['34', "DTSTART:20260330T070000Z\nDTEND:20260330T080000Z\nRDATE:20260402T070000Z", false];
 		yield 'NC35 indexes explicit dates without a rule' => ['35', "DTSTART:20260330T070000Z\nDTEND:20260330T080000Z\nRDATE:20260402T070000Z", true];
 		yield 'NC35 rule end hides a later explicit date' => ['35', $weekly . "\nRDATE:20260601T070000Z", false];
@@ -50,6 +50,10 @@ final class SplitIndexCoverageTest extends TestCase {
 	public function testNativeRangeMustCoverEveryOccurrence(string $major, string $lines, bool $covered): void {
 		$document = SeriesSplitCalendars::read(SeriesSplitCalendars::calendar("UID:fork\nDTSTAMP:20260101T000000Z\nSUMMARY:Side\n" . $lines));
 		$coverage = new SplitIndexCoverage(self::pinned($major));
+		if (str_contains($lines, 'DURATION:P1D')) {
+			// The SHA-checked native method adds DateInterval to the local DateTime; it does not add 86400 seconds.
+			self::assertSame((new \OCA\Mcp\Modules\Calendar\Composing\IntendedRange())->of($document), self::pinned($major)->range($document->serialize()));
+		}
 		if (!$covered) {
 			$this->expectException(CalendarException::class);
 			$this->expectExceptionMessage(SeriesSplitMessages::unindexable());

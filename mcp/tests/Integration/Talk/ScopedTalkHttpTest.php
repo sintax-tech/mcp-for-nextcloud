@@ -9,7 +9,6 @@ namespace OCA\Mcp\Tests\Integration\Talk;
 use OCA\Mcp\Access\ResourceScope\ScopeActivation;
 use OCA\Mcp\Tests\Integration\IntegrationTestCase;
 use OCP\App\IAppManager;
-use OCP\Files\IRootFolder;
 use OCP\Server;
 use PHPUnit\Framework\Attributes\Group;
 
@@ -200,7 +199,7 @@ final class ScopedTalkHttpTest extends IntegrationTestCase {
 		self::assertTrue($plan->structured()['requiresConfirmation'] ?? false, $plan->describe());
 		$new = $s->replaceFileRoom($old); $replacement = (string)$new->getToken();
 		self::assertNotSame($token, $replacement);
-		self::assertSame($s->file->getId(), Server::get(IRootFolder::class)->getUserFolder($s->actor)->get($s->filePath)->getId(), 'direct Files access remains');
+		self::assertSame($s->file->getId(), $s->actorFileId(), 'direct Files access remains');
 		$before = $this->states([$replacement]);
 		$refused = $client->write('talk_join_file_conversation', $args);
 		self::assertTrue($refused->isError(), $refused->describe());

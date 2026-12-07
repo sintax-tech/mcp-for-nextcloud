@@ -63,15 +63,7 @@ final class TalkScopeHttpScene {
 	public function select(string $uid, ?array $tokens): void {
 		try {
 			if (!array_key_exists($uid, $this->scopes)) { throw new \RuntimeException('Not an owned Talk actor'); }
-			$process = proc_open([PHP_BINARY, __DIR__ . '/talk-scope-actor.php'], [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
-			if (!is_resource($process)) { throw new \RuntimeException('Cannot start native Talk policy actor'); }
-			fwrite($pipes[0], json_encode([$uid, $tokens], JSON_THROW_ON_ERROR)); fclose($pipes[0]);
-			$out = stream_get_contents($pipes[1]); $stderr = stream_get_contents($pipes[2]); fclose($pipes[1]); fclose($pipes[2]);
-			$status = proc_close($process);
-			$result = json_decode($out, true, 512, JSON_THROW_ON_ERROR);
-			if ($status !== 0 || ($result['saved'] ?? false) !== true) {
-				throw new \RuntimeException('Native Talk policy actor failed: ' . ($result['error'] ?? 'invalid result') . '; stderr digest=' . hash('sha256', $stderr));
-			}
+			\PHPUnit\Framework\Assert::assertTrue(TalkScopeFixtureActor::run($uid, 'select', ['tokens' => $tokens])['saved']);
 		} catch (\Throwable $error) {
 			if ($this->file !== null && $tokens !== null && $tokens !== []) {
 				try { $this->selectionFailure($uid, $tokens[0]); } catch (\Throwable $probeError) {
@@ -134,8 +126,17 @@ final class TalkScopeHttpScene {
 	}
 	/** @param object $room Selected file room. @return void Revoke native participation, keeping direct file access. */
 	public function removeActor(object $room): void {
-		Server::get(\OCA\Talk\Service\ParticipantService::class)->removeUser($room, Server::get(IUserManager::class)->get($this->actor), \OCA\Talk\Events\AAttendeeRemovedEvent::REASON_LEFT);
+		$result = TalkScopeFixtureActor::run($this->actor, 'leave', ['token' => (string)$room->getToken()]);
+		\PHPUnit\Framework\Assert::assertGreaterThan(0, $result['removedAttendeeId']);
+		\PHPUnit\Framework\Assert::assertSame(0, $result['remaining'], 'Native fixture leave must remove the current attendee before the baseline');
 	}
+	/** @return int Independently read the shared file in a fresh native actor, without the parent's stale mount set. */
+	public function actorFileId(): int {
+		$result = TalkScopeFixtureActor::run($this->actor, 'file', ['path' => $this->filePath]);
+		\PHPUnit\Framework\Assert::assertTrue($result['readable'], 'Direct native Files access must remain readable');
+		return $result['id'];
+	}
+
 	/** @param object $old Old file room. @return object New token for the same file, not added to the scope. */
 	public function replaceFileRoom(object $old): object {
 		$this->removeRoom($old);

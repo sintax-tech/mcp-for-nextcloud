@@ -9,7 +9,7 @@ namespace OCA\Mcp\Tests\Integration\Files;
 use OCA\Mcp\Tests\Integration\Support\OAuthRefusal;
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Tests\Integration\OAuth\OAuthAccountTestCase;
-use OCA\Mcp\Tests\Integration\Policy\ClosedGroupScopeFixture;
+use OCA\Mcp\Tests\Integration\Policy\NeutralGroupScopeFixture;
 use OCA\Mcp\Tests\Integration\Support\NativeFileTree;
 use OCA\Mcp\Tests\Integration\Support\OAuthConsentSession;
 use OCA\Mcp\Tests\Integration\Support\OAuthResourceScopes;
@@ -31,7 +31,7 @@ final class ScopeOAuthHttpTest extends OAuthAccountTestCase {
 			$allowed->newFile('source.txt', 'Q3 allowed source');
 			$outside->newFile('secret.txt', 'Q3 private scope bytes');
 			foreach (['read', 'create', 'edit', 'move'] as $op) { Server::get(GrantPolicy::class)->setGrant($this->uid, 'files', $op, true); }
-			ClosedGroupScopeFixture::run($this->uid, function () use ($client, $allowed, $outside): void {
+			NeutralGroupScopeFixture::run($this->uid, function () use ($client, $allowed, $outside): void {
 				(new OAuthResourceScopes($this->uid))->run(function (OAuthResourceScopes $scopes) use ($client, $allowed, $outside): void {
 					$scopes->set('files', [(string)$allowed->getId()]);
 					$list = $client->tool('files_list', ['path' => '/']);

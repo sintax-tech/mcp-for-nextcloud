@@ -7,24 +7,21 @@ declare(strict_types=1);
 namespace OCA\Mcp\Tests\Integration\Policy;
 
 use Closure;
-use OCA\Mcp\Access\Policy\PolicyWriter;
-use OCA\Mcp\Access\Policy\ScopeInactive;
 use OCA\Mcp\Access\ResourceScope\Groups\GroupScopeActivation;
 use OCA\Mcp\Db\GroupResourceScopeMapper;
-use OCA\Mcp\Db\PolicyStateMapper;
 use OCP\IGroupManager;
 use OCP\IUserManager;
 use OCP\Server;
 use PHPUnit\Framework\Assert;
 use Throwable;
 
-/** GS-0's shipped barrier plus a neutral native group; this is policy setup, never a fabricated OAuth group-write tool. */
-final class ClosedGroupScopeFixture {
+/** GS-2's active families plus a neutral native group; this is policy setup, never a fabricated OAuth group-write tool. */
+final class NeutralGroupScopeFixture {
 	/** No instance or custom activation map. */
 	private function __construct() {
 	}
 
-	/** @param string $uid Disposable OAuth actor, also used as a distinct group identity. @param Closure():void $action Real OAuth operations under the actor's personal scope. @return void Assert every group command is refused without persistence, then remove only the fresh group. */
+	/** @param string $uid Disposable OAuth actor, also used as a distinct group identity. @param Closure():void $action Real OAuth operations under the actor's personal scope. @return void Prove absent group restrictions before and after personal-scope calls, then remove only the fresh group. */
 	public static function run(string $uid, Closure $action): void {
 		Assert::assertMatchesRegularExpression('/^mcp-it-gen-[a-f0-9]{12}$/D', $uid);
 		$groups = Server::get(IGroupManager::class);
@@ -37,19 +34,9 @@ final class ClosedGroupScopeFixture {
 			Assert::assertNotNull($user);
 			$group->addUser($user);
 			Assert::assertTrue($group->inGroup($user));
-			foreach (['files', 'calendar', 'tasks', 'deck'] as $module) {
-				Assert::assertFalse(Server::get(GroupScopeActivation::class)->isActive($module), 'Replace this barrier scene when GS-2 opens the family');
-				$before = Server::get(PolicyStateMapper::class)->state();
-				Assert::assertNull(Server::get(GroupResourceScopeMapper::class)->forModule($uid, $module));
-				try {
-					Server::get(PolicyWriter::class)->setGroupResourceScope($before['revision'], 'admin', $uid, $module, []);
-					Assert::fail('A closed group scope was persisted');
-				} catch (ScopeInactive) {
-				}
-				Assert::assertSame($before, Server::get(PolicyStateMapper::class)->state());
-				Assert::assertNull(Server::get(GroupResourceScopeMapper::class)->forModule($uid, $module));
-			}
+			self::assertNeutral($uid);
 			$action();
+			self::assertNeutral($uid);
 		} catch (Throwable $error) { $failure = $error; throw $error; }
 		finally {
 			try { Assert::assertTrue($group->delete()); Assert::assertFalse($groups->groupExists($uid)); }
@@ -59,4 +46,12 @@ final class ClosedGroupScopeFixture {
 			}
 		}
 	}
+	/** @param string $uid Native group identity. @return void Activated policy with no persisted restriction cannot widen the personal scope. */
+	private static function assertNeutral(string $uid): void {
+		foreach (['files', 'calendar', 'tasks', 'deck'] as $module) {
+			Assert::assertTrue(Server::get(GroupScopeActivation::class)->isActive($module));
+			Assert::assertNull(Server::get(GroupResourceScopeMapper::class)->forModule($uid, $module));
+		}
+	}
+
 }

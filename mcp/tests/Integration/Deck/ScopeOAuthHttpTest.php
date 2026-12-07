@@ -8,7 +8,7 @@ namespace OCA\Mcp\Tests\Integration\Deck;
 
 use OCA\Mcp\Tests\Integration\Support\OAuthRefusal;
 use OCA\Mcp\Access\Grants\GrantPolicy;
-use OCA\Mcp\Tests\Integration\Policy\ClosedGroupScopeFixture;
+use OCA\Mcp\Tests\Integration\Policy\NeutralGroupScopeFixture;
 use OCA\Mcp\Tests\Integration\Support\OAuthResourceScopes;
 use OCA\Mcp\Tests\Integration\Support\OAuthWriteLifecycle;
 use OCP\Server;
@@ -46,7 +46,7 @@ final class ScopeOAuthHttpTest extends OAuthDeckTestCase {
 				}
 				self::assertSame($beforePlans, $native(), 'Admitted plans never mutate native persistence');
 			}
-			ClosedGroupScopeFixture::run($this->uid, function () use ($client, $f, $hidden, $attachment, $native, $flow, $confirmations, $writes): void {
+			NeutralGroupScopeFixture::run($this->uid, function () use ($client, $f, $hidden, $attachment, $native, $flow, $confirmations, $writes): void {
 				(new OAuthResourceScopes($this->uid))->run(function (OAuthResourceScopes $scopes) use ($client, $f, $hidden, $attachment, $native, $flow, $confirmations, $writes): void {
 					$scopes->set('deck', [(string)$f['boardId']]);
 					$before = $native();

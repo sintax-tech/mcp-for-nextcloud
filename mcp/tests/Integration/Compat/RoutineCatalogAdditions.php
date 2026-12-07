@@ -12,7 +12,7 @@ final class RoutineCatalogAdditions {
 	/** @var array<string,list<string>> Exact 1.4.0/1.5.0 additions, all denied: G-1, Deck labels (DK-L) and Mail saving (MA-2). */
 	public const PAIRS = [
 		'files' => ['tags', 'comments', 'move_across', 'favorites'], 'deck' => ['labels'],
-		'calendar' => ['availability', 'recurrence', 'subscriptions', 'occurrence.edit', 'occurrence.delete'],
+		'calendar' => ['availability', 'recurrence', 'subscriptions', 'occurrence.edit', 'occurrence.delete', 'series.split'],
 		'mail' => ['save', 'reply', 'attach_files'], 'talk' => ['file.initialize'],
 		'activity' => ['read'], 'notifications' => ['read', 'dismiss'],
 		'availability' => ['read', 'absence'], 'status' => ['read', 'edit'],

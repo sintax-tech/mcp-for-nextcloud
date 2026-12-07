@@ -28,7 +28,8 @@ final class ScopeFamiliesTest extends TestCase {
 		$this->assertInstanceOf(CompositeIdentity::class, ScopeFamilies::for('mail'));
 		$this->assertTrue(ScopeFamilies::for('mail')->accepts('account:11'));
 		$this->assertFalse(ScopeFamilies::for('mail')->accepts('11'));
-		$this->assertFalse(ScopeFamilies::for('mail')->accepts('mailbox:11:12'));
+		$this->assertTrue(ScopeFamilies::for('mail')->accepts('mailbox:11:12'));
+		$this->assertFalse(ScopeFamilies::for('mail')->accepts('mailbox:11:012'));
 	}
 
 	/** @return array<string, array{string}> */

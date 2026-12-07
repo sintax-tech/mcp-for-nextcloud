@@ -68,7 +68,7 @@ final class MailScopePolicyTest extends TestCase {
 		$fx = new ScopeFixture($this);
 		$app = (new FakeMailApp())->withAccount(11, 'alice', 'Work', 'alice@example.com')
 			->withMailbox(11, ['id' => 9, 'name' => 'INBOX'])->withMailbox(11, ['id' => 10, 'name' => 'INBOX/Private']);
-		$writer = $fx->writer(true, $fx->enumerator(new MailScopeAccounts($app)));
+		$writer = $fx->writer(true, $fx->enumerator(new MailScopeAccounts($app)), new ScopeActivation());
 		$policy = $fx->policy($writer);
 		$accounts = new ScopedMailGateway(new MailGateway($app), new MailResourceScope($policy));
 		$seen = fn (): array => array_column($accounts->mailboxes('alice', $accounts->ownedAccount('alice', 11)), 'id');

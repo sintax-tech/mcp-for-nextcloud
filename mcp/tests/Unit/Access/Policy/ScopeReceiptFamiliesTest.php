@@ -26,12 +26,13 @@ final class ScopeReceiptFamiliesTest extends TestCase {
 		}
 	}
 
-	/** @return void Mail receipts keep the full typed identity and cannot introduce mailbox items before SC-MB */
+	/** @return void Mail receipts keep canonical typed account and exact mailbox identities */
 	public function testMailReceiptsUseCanonicalTypedAccounts(): void {
 		$this->assertSame('["account:2","account:10"]', PolicyEventPayload::scopeValue(['account:10', 'account:2'], 'mail'));
 		$this->assertSame(['account:2', 'account:10'], PolicyEventPayload::scopeItems('["account:2","account:10"]', 'mail'));
 		$this->assertFalse(PolicyEventPayload::scopeItems('["2"]', 'mail'));
-		$this->assertFalse(PolicyEventPayload::scopeItems('["mailbox:2:3"]', 'mail'));
+		$this->assertSame(['mailbox:2:3'], PolicyEventPayload::scopeItems('["mailbox:2:3"]', 'mail'));
+		$this->assertFalse(PolicyEventPayload::scopeItems('["mailbox:2:03"]', 'mail'));
 	}
 
 	/** A receipt written by 1.4 for each family, raw as stored in mcp_policy_events, still validates. */

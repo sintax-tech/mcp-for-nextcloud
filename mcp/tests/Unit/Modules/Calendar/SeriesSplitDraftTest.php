@@ -36,8 +36,6 @@ final class SeriesSplitDraftTest extends CalendarTestCase {
 	private array $forecasts = [];
 	/** @var list<array{string, ?string, list<string>, bool}> Native admission requests. */
 	private array $admissions = [];
-	/** @var array<string, ?bool> Native proof given to the exclusion gate, by typed identity. */
-	private array $proofs = [];
 	/** Whether the exclusion gate protects an occurrence. */
 	private bool $protected = false;
 	/** @var list<array{string, string, string}> Actor, owner and UID the gate was asked about. */
@@ -79,8 +77,8 @@ final class SeriesSplitDraftTest extends CalendarTestCase {
 			/** @param SeriesSplitDraftTest $test Recorder. */
 			public function __construct(private SeriesSplitDraftTest $test) {}
 			/** {@inheritDoc} */
-			public function assertSplitAllowed(EventRuleSnapshot $policy, string $actorId, string $ownerId, string $uid, Closure $wouldMigrate): void {
-				$this->test->gate($actorId, $ownerId, $uid, $wouldMigrate);
+			public function assertSplitAllowed(EventRuleSnapshot $policy, string $actorId, string $ownerId, string $uid): void {
+				$this->test->gate($actorId, $ownerId, $uid);
 			}
 		};
 		$range = new class($test) implements IndexedRange {
@@ -110,12 +108,9 @@ final class SeriesSplitDraftTest extends CalendarTestCase {
 		return $this->narrowIndex ? ['first' => PHP_INT_MAX, 'last' => 0] : ['first' => 0, 'last' => PHP_INT_MAX];
 	}
 
-	/** @param string $actor Actor. @param string $owner Owner. @param string $uid Original UID. @param Closure $wouldMigrate Native proof. @return void Records the proof and protects when asked. */
-	public function gate(string $actor, string $owner, string $uid, Closure $wouldMigrate): void {
+	/** @param string $actor Actor. @param string $owner Owner. @param string $uid Original UID. @return void Records the question and protects when asked. */
+	public function gate(string $actor, string $owner, string $uid): void {
 		$this->gateCalls[] = [$actor, $owner, $uid];
-		foreach ([['instant', '20260323T080000Z'], ['instant', '20260330T070000Z'], ['instant', '20260413T070000Z'], ['date', '20260413']] as [$type, $value]) {
-			$this->proofs[$type . ':' . $value] = $wouldMigrate($type, $value);
-		}
 		if ($this->protected) { throw CalendarException::notFound(); }
 	}
 
@@ -263,11 +258,10 @@ final class SeriesSplitDraftTest extends CalendarTestCase {
 		self::assertStringContainsString('RSVP=TRUE', $this->forecasts[0][0], 'The new series invites its attendees again');
 	}
 
-	/** @return void The gate gets the original UID and a native proof by original identity only. */
-	public function testExclusionGateGetsNativeProofByOriginalIdentity(): void {
+	/** @return void The gate is asked once about the original series of the requested UID and its native owner. */
+	public function testExclusionGateGetsTheOriginalSeries(): void {
 		$this->plan();
 		self::assertSame([['alice', 'alice', 'split']], $this->gateCalls);
-		self::assertSame(['instant:20260323T080000Z' => false, 'instant:20260330T070000Z' => true, 'instant:20260413T070000Z' => true, 'date:20260413' => null], $this->proofs);
 	}
 
 	/** @return void A protected occurrence blocks before the new UID, counts or forecasts exist. */
@@ -289,13 +283,32 @@ final class SeriesSplitDraftTest extends CalendarTestCase {
 		$this->eventPolicyRaw = (new EventRuleDocument(EventRuleRegistry::calendar()))->encode([new EventExclusionRule(str_repeat('a', 32), $identity, 1)], []);
 	}
 
-	/** @return void A protected occurrence before the cut stays untouched in the old series: the split is planned. */
-	public function testProtectedOccurrenceBeforeTheCutAllowsTheSplit(): void {
+	/** @return void A protected exception before the cut refuses too, before its exclusive guest or identity reaches any projection. */
+	public function testProtectedOccurrenceBeforeTheCutRefusesWithoutDisclosure(): void {
+		$this->store->addObject(1, 'split.ics', str_replace("SUMMARY:Moved across the cut", "ATTENDEE;CN=Carol Secret:mailto:carol@example.invalid\r\nSUMMARY:Moved across the cut", SeriesSplitCalendars::weekly()));
 		$this->protect('split', '2026-03-23T08:00:00Z');
-		$plan = $this->approval->preview('calendar_update_event', $this->guarded, $this->arguments(), 'alice');
-		self::assertSame(SeriesSplitCalendars::CUT, $plan['split']['from']);
-		self::assertCount(2, $this->forecasts);
+		try {
+			$this->approval->preview('calendar_update_event', $this->guarded, $this->arguments(), 'alice');
+			self::fail('A series with a protected occurrence is never split');
+		} catch (CalendarException $error) {
+			self::assertSame(CalendarMessages::notFound(), $error->getMessage());
+			self::assertStringNotContainsString('carol', strtolower($error->getMessage()));
+		}
+		self::assertSame([[], [], []], [$this->forecasts, $this->admissions, $this->indexed]);
 		$this->assertNoWrites();
+	}
+
+	/** @return void A floating series is refused by the presence of a protection alone, never by comparing local times across zones. */
+	public function testFloatingSeriesWithAProtectedOccurrenceIsRefused(): void {
+		$this->store->addObject(1, 'floating.ics', self::ics("UID:floating\nDTSTAMP:20260301T000000Z\nDTSTART:20260316T090000\nDTEND:20260316T100000\nRRULE:FREQ=WEEKLY;COUNT=6\nSUMMARY:Floating"));
+		$this->protect('floating', '2026-04-13T07:00:00Z');
+		try {
+			$this->approval->preview('calendar_update_event', $this->guarded, ['calendar' => self::PERSONAL, 'uid' => 'floating', 'splitFrom' => '2026-04-13T09:00:00Z'], 'alice');
+			self::fail('A series with a protected occurrence is never split');
+		} catch (CalendarException $error) {
+			self::assertSame(CalendarMessages::notFound(), $error->getMessage());
+		}
+		self::assertSame([[], [], []], [$this->forecasts, $this->admissions, $this->indexed]);
 	}
 
 	/** @return void A protected occurrence the new series would take over refuses generically, before any projection. */

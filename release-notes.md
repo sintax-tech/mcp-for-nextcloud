@@ -45,6 +45,8 @@ MCP for Cloud 1.5.0 adds resource restrictions for users and groups, personal an
 
 ### Fixed
 
+- **Imported event periods:** fixed a risk of HTTP 500 errors when listing imported events with `RDATE;VALUE=PERIOD`. Period durations, exceptions and cancellations are preserved without changing the stored calendar data. The listing defect predates 1.5.0.
+- **Indeterminate calendar identities:** a calendar read is refused when the event or occurrence cannot be identified from its native data, even when no occurrence protection rule applies. An unreadable identity never becomes permission to disclose the event.
 - **Admin page system tag and log reader pickers ([#59](https://github.com/sintax-tech/mcp-for-nextcloud/issues/59)):** every picker with options failed with "Could not load system tags." because of a missing element helper in the admin bundle; the exclusion tag and log reader pickers load again. Defect present since 1.3.0.
 - **Content permission of a single shared file:** for a file received through a read-only share, `access.permissions.update` now reflects whether the content can be changed. Nextcloud adds UPDATE and DELETE to the root of a movable share mount to allow moving or removing the mount, and the app announced that as permission to edit. Writing was still refused by Nextcloud; only the announced capability was wrong. Folders and the other permission fields are unchanged.
 - **Working hours in calendar availability:** `calendar_check_availability` and `calendar_suggest_times` now apply the working hours a person configured in Nextcloud, through the native scheduling and its property storage, the same way Nextcloud's own free/busy does. In 1.4.0 only calendar events counted.

@@ -115,6 +115,13 @@ final class DeckCapabilitiesProbeTest extends TestCase {
 		$context->method('registerService')->willReturnCallback(static function (string $name, callable $factory) use (&$registered): void { $registered[] = $name; });
 		$registration->register($context);
 		self::assertSame([
+			\OCA\Mcp\Access\Excluding\Cards\CardProtections::class,
+			\OCA\Mcp\Access\Excluding\Cards\CardProtectionCommands::class,
+			\OCA\Mcp\Access\Excluding\Cards\CardProtectionUndo::class,
+			\OCA\Mcp\Access\Excluding\Cards\CardRuleTransaction::class,
+			\OCA\Mcp\Modules\Deck\Integration\PersonalCardCandidatesAdapter::class,
+			\OCA\Mcp\Access\Excluding\Cards\CardNativeAdmission::class,
+			\OCA\Mcp\Access\Excluding\Personal\PersonalCardCandidates::class,
 			\OCA\Mcp\Modules\Deck\Integration\ParentBoards::class,
 			\OCA\Mcp\Access\Excluding\DeckCollections::class,
 			\OCA\Mcp\Modules\Deck\Integration\DeckGatewayInterface::class,

@@ -132,6 +132,18 @@ final class EventRuleCapacityTest extends TestCase {
 		self::assertSame($uid, $f->document->decode($f->raw())['rules'][0]->identity->baseIdentity()->uid);
 	}
 
+	/** @return void A still-live undo receipt cannot restore an admission that expires between the mark and its undo. */
+	public function testUndoPrunesReferencesThatExpireAfterReceiptCreation(): void {
+		$f = new EventRuleFixture($this);
+		$ref = new EventAdmissionReference('event-admission:' . str_repeat('e', 32), 'alice', $this->identity('near-expiry'), $f->policy->now - ReceiptRestorer::RECEIPT_TTL + 10);
+		$f->seed($f->document->encode([], [$ref]));
+		$mark = $f->commands->addPersonal($f->policy->revision(), 'alice', EventExclusionIdentity::personal('alice', 'uid'), static fn () => null);
+		self::assertCount(1, $f->document->decode($f->raw())['admissionRefs']);
+		$f->policy->now += 10;
+		$f->undo->restore($mark['receiptId'], $mark['revision'], 'alice', false);
+		self::assertSame(['rules' => [], 'admissionRefs' => []], $f->document->decode($f->raw()));
+	}
+
 	/** @param EventRuleFixture $f Shared engine. @param string $uid Selected UID. @param string $actor Issuer. @return array Issuance result after fresh native admission. */
 	private function issue(EventRuleFixture $f, string $uid, string $actor = 'alice'): array {
 		$selection = new PersonalEventSelection('calendar', 'event.ics', $uid, new PersonalEventQuery(new DateTimeImmutable('2026-12-01'), new DateTimeImmutable('2026-12-02')));

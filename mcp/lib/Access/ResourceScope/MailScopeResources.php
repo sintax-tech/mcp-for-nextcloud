@@ -11,7 +11,7 @@ use InvalidArgumentException;
 use OCA\Mcp\Access\ResourceScope\Identity\CompositeIdentity;
 use UnexpectedValueException;
 
-/** Adapts the native account enumeration to the existing flat administrative scope picker. */
+/** Adapts owned accounts and exact cached folders to the existing flat administrative picker. */
 final class MailScopeResources implements ScopeResourceSource {
 	/** @param NativeMailAccounts $native native accounts, deliberately independent of MCP policy */
 	public function __construct(private NativeMailAccounts $native) {}
@@ -41,7 +41,7 @@ final class MailScopeResources implements ScopeResourceSource {
 	 * @param string $module requested family
 	 * @param list<string> $ids saved canonical identities
 	 * @return void
-	 * @throws InvalidArgumentException for another family or an invalid/premature mailbox identity
+	 * @throws InvalidArgumentException for another family or an invalid collection identity
 	 */
 	private function check(string $module, array $ids): void {
 		if ($module !== 'mail') {
@@ -69,6 +69,12 @@ final class MailScopeResources implements ScopeResourceSource {
 			}
 			$name = $account['name'] === '' ? $account['email'] : $account['name'] . ' · ' . $account['email'];
 			$rows[$id] = ['id' => $id, 'name' => $name, 'path' => null, 'excluded' => false];
+			foreach ($this->native->folders($uid, $account['id']) as $folder) {
+				if ($folder['accountId'] !== $account['id']) { throw new UnexpectedValueException('Inconsistent native Mail folder parent'); }
+				$key = CompositeIdentity::mailbox($folder['accountId'], $folder['id']);
+				if (isset($rows[$key])) { throw new UnexpectedValueException('Ambiguous native Mail folder'); }
+				$rows[$key] = ['id' => $key, 'name' => $name . ' / ' . $folder['name'], 'path' => null, 'excluded' => false];
+			}
 		}
 		return $rows;
 	}

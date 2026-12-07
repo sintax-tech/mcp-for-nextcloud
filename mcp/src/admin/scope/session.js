@@ -105,7 +105,7 @@
 		 * @return {string|undefined}
 		 */
 		function title(module) {
-			return { files: t('mcp', 'Files: folders'), calendar: t('mcp', 'Calendar: calendars'), tasks: t('mcp', 'Tasks: task lists'), deck: t('mcp', 'Deck: boards'), mail: t('mcp', 'Mail: accounts'), tables: t('mcp', 'Tables: tables'), notes: t('mcp', 'Notes: folders'), talk: t('mcp', 'Talk: conversations') }[module]
+			return { files: t('mcp', 'Files: folders'), calendar: t('mcp', 'Calendar: calendars'), tasks: t('mcp', 'Tasks: task lists'), deck: t('mcp', 'Deck: boards'), mail: t('mcp', 'Mail: accounts and folders'), tables: t('mcp', 'Tables: tables'), notes: t('mcp', 'Notes: folders'), talk: t('mcp', 'Talk: conversations') }[module]
 		}
 
 		/** Describe the effect of an empty selected scope for the given resource module.

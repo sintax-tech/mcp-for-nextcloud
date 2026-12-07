@@ -8026,7 +8026,7 @@
 		 * @return {string|undefined}
 		 */
 		function title(module) {
-			return { files: t('mcp', 'Files: folders'), calendar: t('mcp', 'Calendar: calendars'), tasks: t('mcp', 'Tasks: task lists'), deck: t('mcp', 'Deck: boards'), mail: t('mcp', 'Mail: accounts'), tables: t('mcp', 'Tables: tables'), notes: t('mcp', 'Notes: folders'), talk: t('mcp', 'Talk: conversations') }[module]
+			return { files: t('mcp', 'Files: folders'), calendar: t('mcp', 'Calendar: calendars'), tasks: t('mcp', 'Tasks: task lists'), deck: t('mcp', 'Deck: boards'), mail: t('mcp', 'Mail: accounts and folders'), tables: t('mcp', 'Tables: tables'), notes: t('mcp', 'Notes: folders'), talk: t('mcp', 'Talk: conversations') }[module]
 		}
 
 		/** Describe the effect of an empty selected scope for the given resource module.
@@ -8560,7 +8560,7 @@
 			const run = () => { state.search = search.value; state.page = 1; state.results = null; context.browse(state, searchId) }
 			go.addEventListener('click', run)
 			search.addEventListener('keydown', (event) => { if (event.key === 'Enter') { event.preventDefault(); run() } })
-			picker.append(context.el('label', { htmlFor: searchId, textContent: module === 'files' || module === 'notes' ? t('mcp', 'Find a folder of the user') : module === 'deck' ? t('mcp', 'Find a board of the user') : module === 'mail' ? t('mcp', 'Find an account of the user') : module === 'tables' ? t('mcp', 'Find a table of the user') : module === 'talk' ? t('mcp', 'Find a conversation of the user') : t('mcp', 'Find a calendar or task list of the user') }), search, go)
+			picker.append(context.el('label', { htmlFor: searchId, textContent: module === 'files' || module === 'notes' ? t('mcp', 'Find a folder of the user') : module === 'deck' ? t('mcp', 'Find a board of the user') : module === 'mail' ? t('mcp', 'Find an account or exact mail folder of the user') : module === 'tables' ? t('mcp', 'Find a table of the user') : module === 'talk' ? t('mcp', 'Find a conversation of the user') : t('mcp', 'Find a calendar or task list of the user') }), search, go)
 			if (module === 'files' || module === 'notes') {
 				const here = state.parents[state.parents.length - 1]
 				picker.append(context.el('p', { className: 'mcp-scope-where', textContent: here ? t('mcp', 'In folder {path}', { path: here.path }, undefined, { escape: false }) : t('mcp', 'In the top folder of the user') }))

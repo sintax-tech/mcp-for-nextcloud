@@ -618,14 +618,14 @@ test('Mail scope selects canonical own account ids through the existing flat pic
 	})
 	await ui.open()
 	const mail = ui.module('mail')
-	assert.match(mail.textContent, /Mail: accounts/)
+	assert.match(mail.textContent, /Mail: accounts and folders/)
 	const radios = mail.all((node) => node.tag === 'input' && node.type === 'radio')
 	assert.equal(radios.length, 2)
 	radios[1].checked = true
 	radios[1].listeners.change()
 	await tick()
 	assert.match(ui.module('mail').textContent, /Nothing selected: the Mail tools of this user reach no account/)
-	assert.match(ui.module('mail').textContent, /Find an account of the user/)
+	assert.match(ui.module('mail').textContent, /Find an account or exact mail folder of the user/)
 	await ui.click(ui.module('mail').button('Search'))
 	assert.equal(ui.module('mail').button('Open'), undefined, 'accounts have no folder navigation')
 	await ui.click(ui.module('mail').button('Add'))
@@ -670,4 +670,34 @@ test('Talk scope saves a selected token without losing its leading zeros', async
 	const put = ui.calls.find((call) => call.method === 'PUT')
 	assert.deepEqual([put.url, put.body], ['/apps/mcp/api/scope/alice/talk', { expectedRevision: '7', mode: 'restricted', items: ['0011'] }])
 	assert.match(ui.module('talk').textContent, /Saved\. It applies from the next MCP call/)
+})
+
+// SC-MB reuses the flat picker: selecting a folder never adds its account or a sibling.
+test('Mail exact folder selection saves only the canonical pair in the existing flat picker', async () => {
+	let saved = false
+	const folder = { id: 'mailbox:11:9', name: 'Work · alice@example.com / INBOX', path: null, excluded: false }
+	const ui = await app((url, method, body) => {
+		if (url.endsWith('/mail/candidates?search=&page=1')) return [200, {
+			items: [folder], page: 1, pageSize: 50, total: 1, hasMore: false, parent: null,
+		}]
+		if (method === 'PUT' && url.endsWith('/mail')) {
+			assert.deepEqual(body.items, ['mailbox:11:9'])
+			saved = true
+			return [200, { revision: '8', changed: true }]
+		}
+		if (method === 'GET' && url.endsWith('/mail')) return [200, {
+			...show.mail, mode: saved ? 'restricted' : 'unrestricted', items: saved ? [{ ...folder, found: true }] : [], revision: saved ? '8' : '7',
+		}]
+	})
+	await ui.open()
+	const radios = ui.module('mail').all((node) => node.tag === 'input' && node.type === 'radio')
+	radios[1].checked = true
+	radios[1].listeners.change()
+	await tick()
+	await ui.click(ui.module('mail').button('Search'))
+	assert.equal(ui.module('mail').button('Open'), undefined)
+	await ui.click(ui.module('mail').button('Add'))
+	await ui.click(ui.module('mail').button('Save'))
+	assert.equal(saved, true)
+	assert.match(ui.module('mail').textContent, /INBOX/)
 })

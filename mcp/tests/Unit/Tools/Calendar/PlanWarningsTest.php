@@ -17,9 +17,8 @@ final class PlanWarningsTest extends CalendarTestCase {
 	/** @return void Policy uncertainty is admission failure, not an optional collision warning that may be silently skipped. */
 	public function testCollisionPolicyFailureRemainsClosed(): void {
 		$warnings = (new \ReflectionProperty($this->approval, 'warnings'))->getValue($this->approval);
-		$collisions = $this->createMock(\OCA\Mcp\Modules\Calendar\Scheduling\CollisionCheck::class);
-		$collisions->method('find')->willThrowException(new \OCA\Mcp\Access\Policy\PolicyUnavailable('Calendar item policy unavailable'));
-		(new \ReflectionProperty($warnings, 'collisions'))->setValue($warnings, $collisions);
+		// The real final collision checker reads a complete policy from the existing repository port.
+		$this->eventPolicyRaw = '{invalid';
 		$calendar = \OCA\Mcp\Tests\Unit\Tools\Calendar\ScopeStub::access($this->store, $this->scope)->resolve('alice', self::PERSONAL);
 		$object = \Sabre\VObject\Reader::read(self::ics("UID:new\nDTSTART:20261001T170000Z\nDTEND:20261001T180000Z"));
 		$prepared = new \OCA\Mcp\Modules\Calendar\Approval\PreparedCalendarWrite($calendar, null, null, $object, static fn (): array => []);

@@ -362,7 +362,7 @@ final class SeriesSplitDraftTest extends CalendarTestCase {
 	/** @return void Field changes apply only to the new series. */
 	public function testChangesApplyOnlyToTheNewSeries(): void {
 		$prepared = $this->splits->prepare($this->arguments(['summary' => 'Renamed']), 'alice');
-		self::assertNotIsArray($prepared);
+		self::assertInstanceOf(\OCA\Mcp\Modules\Calendar\Approval\PreparedCalendarWrite::class, $prepared);
 		self::assertSame('Renamed', (string)SeriesSplitCalendars::master($prepared->split->series)->SUMMARY);
 		self::assertSame('Weekly', (string)SeriesSplitCalendars::master($prepared->after)->SUMMARY);
 		self::assertSame('split', (string)SeriesSplitCalendars::master($prepared->after)->UID);

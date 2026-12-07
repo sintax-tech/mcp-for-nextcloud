@@ -29,6 +29,24 @@ final class WritesOAuthHttpTest extends OAuthPollsTestCase {
 			self::assertSame([$id], array_map('intval', array_keys($own['polls'])));
 			self::assertSame($this->uid, $own['polls'][$id]['owner']);
 			self::assertSame('private', $own['polls'][$id]['access']);
+			if (!$this->mutationsAvailable()) {
+				$option = (int)array_key_first($read()['options']);
+				$this->assertUnavailableMutations($client, [
+					['polls_update_poll', 'configure', ['poll_id' => $id, 'changes' => ['title' => 'Refused']]],
+					['polls_set_poll_state', 'configure', ['poll_id' => $id, 'state' => 'closed']],
+					['polls_add_option', 'options', ['poll_id' => $id, 'option' => ['text' => 'Refused']]],
+					['polls_update_option', 'options', ['poll_id' => $id, 'option_id' => $option, 'option' => ['text' => 'Refused']]],
+					['polls_reorder_options', 'options', ['poll_id' => $id, 'option_ids' => array_map('intval', array_keys($read()['options']))]],
+					['polls_remove_option', 'options.remove', ['poll_id' => $id, 'option_id' => $option]],
+					['polls_restore_option', 'options.remove', ['poll_id' => $id, 'option_id' => $option]],
+					['polls_add_share', 'share', ['poll_id' => $id, 'type' => 'user', 'recipient' => ['user_id' => $other->getUID()]]],
+					['polls_update_share', 'share', ['poll_id' => $id, 'share_id' => 1, 'action' => 'lock']],
+					['polls_invite_share', 'invite', ['poll_id' => $id, 'share_id' => 1]],
+				], $snapshot);
+				self::assertSame($foreignBefore, OAuthPollsFixture::run($other->getUID(), 'snapshot'));
+				self::assertSame($files, [$snapshot()[1], $snapshot()[2]]);
+				return;
+			}
 			$policy = Server::get(GrantPolicy::class);
 			$policy->setGrant($this->uid, 'polls', 'configure', true);
 			$before = $snapshot();

@@ -42,6 +42,16 @@ final class InviteOAuthHttpTest extends OAuthPollsTestCase {
 			$flow = new OAuthWriteLifecycle($this->uid, $client);
 			$made = $flow->confirm('polls_create_poll', ['type' => 'textPoll', 'title' => 'Q3 OAuth invitation'], 'polls', 'create', $native);
 			$id = (int)$made->json()['pollId'];
+			if (!$this->mutationsAvailable()) {
+				$snapshot = fn (): array => [$native(), count($this->sinkSessions()), $this->inbox($other->getUID()), $this->inbox($this->uid)];
+				$this->assertUnavailableMutations($client, [
+					['polls_add_share', 'share', ['poll_id' => $id, 'type' => 'user', 'recipient' => ['user_id' => $other->getUID()]]],
+					['polls_invite_share', 'invite', ['poll_id' => $id, 'share_id' => 1]],
+				], $snapshot);
+				self::assertSame($foreignBefore, OAuthPollsFixture::run($other->getUID(), 'snapshot'));
+				self::assertSame($filesBefore, [$native()[1], $native()[2]]);
+				return;
+			}
 			$flow->confirm('polls_add_share', ['poll_id' => $id, 'type' => 'user', 'recipient' => ['user_id' => $other->getUID()]], 'polls', 'share', $native);
 			$shares = array_values(array_filter($read()['shares'], static fn (array $row): bool => $row['user_id'] === $other->getUID()));
 			self::assertCount(1, $shares);

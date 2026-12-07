@@ -7,6 +7,11 @@ declare(strict_types=1);
 namespace OCA\Mcp\Tests\Integration\Polls;
 
 use Closure;
+use OCA\Mcp\Access\Grants\GrantPolicy;
+use OCA\Mcp\Modules\Polls\Integration\PollsMutationProbe;
+use OCA\Mcp\Tests\Integration\Support\OAuthRefusal;
+use OCP\App\IAppManager;
+use OCP\Util;
 use OCA\Mcp\Tests\Integration\OAuth\OAuthAccountTestCase;
 use OCA\Mcp\Tests\Integration\Support\NativeFileTree;
 use OCA\Mcp\Tests\Integration\Support\McpClient;
@@ -41,6 +46,36 @@ abstract class OAuthPollsTestCase extends OAuthAccountTestCase {
 			catch (\Throwable $cleanup) { $failure ??= $cleanup; self::record($cleanup); }
 			$session->close($failure);
 			if ($primary === null && $failure !== null) { throw $failure; }
+		}
+	}
+
+	/** @return bool Runtime capability must agree with the exact native version/major bounds; an unexpected shape failure is never a skip. */
+	protected function mutationsAvailable(): bool {
+		$apps = Server::get(IAppManager::class);
+		$apps->loadApp('polls');
+		$version = (string)$apps->getAppVersion('polls');
+		self::assertSame(getenv('MCP_IT_POLLS_VERSION'), $version, 'The actual Polls version matches the pinned cell');
+		$bounds = PollsMutationProbe::VERSIONS[(int)Util::getVersion()[0]] ?? null;
+		self::assertNotNull($bounds, 'The cell uses a source-proven Nextcloud major');
+		$expected = version_compare($version, $bounds[0], '>=') && version_compare($version, $bounds[1], '<');
+		self::assertSame($expected, Server::get(PollsMutationProbe::class)->supports('polls.native_mutation_api'), 'Native Polls mutation capability agrees with the pinned bounds');
+		return $expected;
+	}
+
+	/** @param McpClient $client Real OAuth client. @param list<array{string,string,array<string,mixed>}> $cases Tool, grant and request. @param Closure():array $snapshot Independent native state, optionally including SMTP/inboxes. @return void Unavailable mutations remain unknown with every grant enabled, both as preview and confirm, and never change native state. */
+	protected function assertUnavailableMutations(McpClient $client, array $cases, Closure $snapshot): void {
+		$before = $snapshot();
+		$unknown = $client->tool('q3_nonexistent_write');
+		OAuthRefusal::rpc($unknown, -32602);
+		self::assertSame('Unknown tool', $unknown->body['error']['message'] ?? null);
+		foreach ($cases as [$tool, $grant, $arguments]) {
+			Server::get(GrantPolicy::class)->setGrant($this->uid, 'polls', $grant, true);
+			foreach ([false, true] as $confirm) {
+				$refused = $client->tool($tool, $arguments + ['confirm' => $confirm]);
+				OAuthRefusal::rpc($refused, -32602, 'An unavailable Polls mutation stays unknown');
+				self::assertSame($unknown->fingerprint(), $refused->fingerprint());
+				self::assertSame($before, $snapshot(), 'An unavailable mutation has no native effect');
+			}
 		}
 	}
 

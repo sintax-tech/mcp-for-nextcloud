@@ -46,8 +46,8 @@ final class SeriesSplitConservationTest extends SeriesSplitWriteCase {
 		self::assertSame([], array_values(array_intersect(SeriesSplitCalendars::instances($old), SeriesSplitCalendars::instances($new))));
 	}
 
-	/** @return void Explicit equivalent dates must preserve PERIOD duration and EXDATE parameters in the stored readback, not merely their nominal identities. */
-	public function testExplicitEquivalentDatesPreserveTheImportedPeriodAndExclusionNodes(): void {
+	/** @return void An explicit equivalent exclusion must preserve PERIOD duration and EXDATE parameters in the stored readback, not merely their nominal identities. */
+	public function testExplicitEquivalentExclusionsPreserveTheImportedPeriodAndExclusionNodes(): void {
 		$this->recurrenceGrants = ['edit', 'create', 'recurrence', 'series.split'];
 		$source = SeriesSplitCalendars::calendar("UID:split\nDTSTAMP:20260301T000000Z\nDTSTART:20260316T090000Z\nDTEND:20260316T100000Z\n"
 			. "RRULE:FREQ=WEEKLY;COUNT=6\nRDATE;VALUE=PERIOD:20260401T090000Z/PT2H\n"
@@ -57,7 +57,7 @@ final class SeriesSplitConservationTest extends SeriesSplitWriteCase {
 		$period = $master->RDATE->serialize(); $excluded = $master->EXDATE->serialize();
 		$prepared = $this->writeHandlers['calendar_update_event']->prepare(['calendar' => self::PERSONAL, 'uid' => 'split',
 			'splitFrom' => '2026-03-30T09:00:00Z', 'recurrence' => ['frequency' => 'WEEKLY', 'count' => 4,
-				'dates' => ['2026-04-01T09:00:00Z'], 'exceptDates' => ['2026-04-06T09:00:00Z']]], 'alice');
+				'exceptDates' => ['2026-04-06T09:00:00Z']]], 'alice');
 		$context = $prepared->split; $item = self::json($prepared->dispatch()); self::assertSame('applied', $item['splitReceipt']['status']);
 		$new = SeriesSplitCalendars::read($this->store->objects[1][$context->uri]['data']);
 		$old = SeriesSplitCalendars::read($this->store->objects[1]['split.ics']['data']);

@@ -70,4 +70,15 @@ final class CalendarRecurrencePrivacyTest extends TestCase {
 		self::assertSame($before, $calendar->serialize());
 	}
 
+	/** @return void Native PERIOD values keep their exact duration and cannot make a related protected RID break the listing. */
+	public function testNativePeriodMetadataRemainsIntactWhenProjectingAnExclusion(): void {
+		$calendar = Reader::read("BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nUID:uid\r\nDTSTART:20261201T090000Z\r\nRRULE:FREQ=DAILY;COUNT=3\r\nRDATE;VALUE=PERIOD:20261202T090000Z/PT2H\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n");
+		$id = new OccurrenceExclusionIdentity(EventExclusionIdentity::personal('alice', 'uid'), OccurrenceRecurrenceId::instant(new DateTimeImmutable('2026-12-02T09:00:00Z')));
+		$raw = (new EventRuleDocument(EventRuleRegistry::calendar()))->encode([new EventExclusionRule(str_repeat('a', 32), $id, 1)], []);
+		$native = clone $calendar; $native->VEVENT->add('EXDATE', '20261202T090000Z');
+		$projected = CalendarEventPolicy::projectSource($calendar->VEVENT, EventRuleSnapshot::fromRaw($raw), 'alice', 'owner', new DateTimeZone('UTC'));
+		self::assertSame(RecurrencePlan::stored($native->VEVENT), RecurrencePlan::stored($projected));
+		self::assertSame($calendar->VEVENT->RDATE->serialize(), $projected->RDATE->serialize());
+	}
+
 }

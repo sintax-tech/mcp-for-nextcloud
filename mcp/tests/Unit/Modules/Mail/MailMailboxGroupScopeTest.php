@@ -30,6 +30,7 @@ final class MailMailboxGroupScopeTest extends TestCase {
 		yield 'different accounts' => [['account:11'], [['mailbox:22:1']], []];
 		yield 'empty group' => [['account:11'], [[]], []];
 		yield 'absent user, two groups' => [null, [['account:11'], ['mailbox:11:1']], ['mailbox:11:1']];
+		yield 'single predicate redundant child' => [['account:11', 'mailbox:11:1'], [], ['account:11']];
 		yield 'absent groups' => [['mailbox:11:1'], [], ['mailbox:11:1']];
 	}
 	/** @param list<string>|null $user @param list<list<string>> $groups @param list<string> $expected @return void Native group scope remains inactive for writes; latent persisted predicates are still read safely. */
@@ -58,8 +59,8 @@ final class MailMailboxGroupScopeTest extends TestCase {
 		self::assertSame($expected, $scope->resolution('mail')->items);
 		self::assertSame(count($expected), $scope->resolution('mail')->count());
 		self::assertSame($expected !== [], $scope->allows('mail', ['mailbox:11:1']));
-		self::assertFalse($scope->allows('mail', ['mailbox:11:2']));
-		self::assertFalse($scope->allows('mail', ['account:11']));
+		self::assertSame(in_array('account:11', $expected, true), $scope->allows('mail', ['mailbox:11:2']));
+		self::assertSame(in_array('account:11', $expected, true), $scope->allows('mail', ['account:11']));
 		self::assertFalse($scope->allows('mail', ['mailbox:22:1']));
 		if ($expected === []) { self::assertFalse($scope->allows('mail', ['mailbox:11:1', 'mailbox:22:1']), 'different candidates cannot satisfy different groups'); }
 	}

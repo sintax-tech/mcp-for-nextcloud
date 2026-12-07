@@ -70,11 +70,11 @@ final class ScopeGuard {
 			return new ScopeResolution(ScopeResolution::UNRESTRICTED);
 		}
 		// Files selections name ancestors, so these are candidate roots only. allows() applies every predicate.
-		$items = $module === 'files' ? array_values(array_unique(array_merge(...$sets)))
-			: array_values(array_reduce(array_slice($sets, 1), static fn (array $ids, array $set): array => array_intersect($ids, $set), $sets[0]));
-		if ($module === 'mail') {
-			$items = array_reduce(array_slice($sets, 1), CompositeIdentity::intersect(...), $sets[0]);
-		}
+		$items = match ($module) {
+			'files' => array_values(array_unique(array_merge(...$sets))),
+			'mail' => array_reduce(array_slice($sets, 1), CompositeIdentity::intersect(...), CompositeIdentity::intersect($sets[0], $sets[0])),
+			default => array_values(array_reduce(array_slice($sets, 1), static fn (array $ids, array $set): array => array_intersect($ids, $set), $sets[0])),
+		};
 		return new ScopeResolution(ScopeResolution::RESTRICTED, $items, $this->scopes[$module]['policyRev'] ?? null);
 	}
 
@@ -116,7 +116,7 @@ final class ScopeGuard {
 	 * the owner's chain, is an item: the caller passes every candidate id and one match is enough.
 	 *
 	 * @param string $module any catalog module
-	 * @param list<string> $resourceIds canonical family identities (Mail account:<n>); for Files, resource and ancestor decimal ids
+	 * @param list<string> $resourceIds canonical family identities; Mail account:<n> or mailbox:<account>:<mailbox> is evaluated by its chain; Files uses resource and ancestor decimal ids
 	 * @return bool true when unrestricted or when every selection matches a candidate; false otherwise, including an empty list
 	 * @throws PolicyUnavailable when the scope of the module could not be read
 	 */

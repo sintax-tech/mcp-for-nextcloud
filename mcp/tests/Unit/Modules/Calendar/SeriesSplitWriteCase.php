@@ -161,4 +161,16 @@ abstract class SeriesSplitWriteCase extends CalendarTestCase {
 		return $this->writer->write($this->source, $this->original, $this->truncated, $context,
 			['calendar' => $this->source->path, 'uid' => 'split', 'splitFrom' => SeriesSplitCalendars::CUT, 'confirm_shared' => true, 'send_invitations' => $notify], 'alice');
 	}
+	/** @param array<string, mixed> $result Actual split response. @return array<string, mixed> Receipt with the exact success/error envelope for its stage status. */
+	protected static function splitResult(array $result): array {
+		$item = $result['structuredContent'] ?? json_decode($result['content'][0]['text'], true, 512, JSON_THROW_ON_ERROR);
+		self::assertIsArray($item);
+		self::assertArrayHasKey('splitReceipt', $item);
+		$status = $item['splitReceipt']['status'];
+		self::assertContains($status, ['applied', 'partial', 'rejected', 'uncertain']);
+		if ($status === 'applied') { self::assertArrayNotHasKey('isError', $result); }
+		else { self::assertSame(true, $result['isError'] ?? null, 'Every incomplete split is a tool error, with its measured receipt'); }
+		return $item;
+	}
+
 }

@@ -59,7 +59,7 @@ final class SeriesSplitReadbackTest extends SeriesSplitWriteCase {
 			$copy = clone $this->context->series; $copy->VEVENT->CLASS = $class;
 			$this->store->applyUpdate(3, $this->context->uri, $copy->serialize());
 		};
-		$item = self::json($result = $this->runSplit());
+		$item = self::splitResult($result = $this->runSplit());
 		self::assertTrue($result['isError']); self::assertSame('partial', $item['splitReceipt']['status']);
 		self::assertTrue($item['splitReceipt']['detailsOmitted']); self::assertArrayNotHasKey('split', $item);
 		self::assertArrayNotHasKey('uid', $item['splitReceipt']['newSeries']);

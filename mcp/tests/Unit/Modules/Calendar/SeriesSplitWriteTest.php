@@ -19,7 +19,7 @@ final class SeriesSplitWriteTest extends SeriesSplitWriteCase {
 	#[DataProvider('switches')]
 	public function testCreateReadbackRevalidationUpdateAndReadbackHaveOneFixedOrder(bool $notify): void {
 		$before = $this->original->vcalendar->serialize(); $new = $this->context->series->serialize(); $old = $this->truncated->serialize();
-		$result = $this->runSplit($notify); $item = self::json($result); $receipt = $item['splitReceipt'];
+		$result = $this->runSplit($notify); $item = self::splitResult($result); $receipt = $item['splitReceipt'];
 		self::assertSame(['put-new', 'read-new', 'admit-old', 'put-old', 'read-old'], $this->steps);
 		self::assertSame('applied', $receipt['status']);
 		self::assertFalse($result['isError'] ?? false);
@@ -47,7 +47,7 @@ final class SeriesSplitWriteTest extends SeriesSplitWriteCase {
 	#[DataProvider('createFailures')]
 	public function testCreateFailureStopsBeforeTheOldSeries(int $status, string $expected): void {
 		$this->dav->failureFor['put'] = new CalendarException('private native details', $status);
-		$item = self::json($result = $this->runSplit());
+		$item = self::splitResult($result = $this->runSplit());
 		self::assertTrue($result['isError']); self::assertSame($expected, $item['splitReceipt']['status']);
 		self::assertSame($expected, $item['splitReceipt']['newSeries']['write']);
 		self::assertSame('notAttempted', $item['splitReceipt']['oldSeries']['write']);
@@ -59,7 +59,7 @@ final class SeriesSplitWriteTest extends SeriesSplitWriteCase {
 	/** @return void A persisted new series plus lost response remains uncertain and cannot authorize truncation. */
 	public function testLostCreateResponseDoesNotContinueOrClaimTheObjectAbsent(): void {
 		$this->loseCreateResponse = true;
-		$item = self::json($this->runSplit());
+		$item = self::splitResult($this->runSplit());
 		self::assertSame('uncertain', $item['splitReceipt']['status']);
 		self::assertSame('uncertain', $item['splitReceipt']['newSeries']['write']);
 		self::assertSame('verified', $item['splitReceipt']['newSeries']['readback']);
@@ -78,7 +78,7 @@ final class SeriesSplitWriteTest extends SeriesSplitWriteCase {
 	#[DataProvider('reads')]
 	public function testUnverifiedNewReadbackStopsTheSecondWrite(string $fault, string $expected): void {
 		$this->readFaults['new-split.ics'] = $fault;
-		$item = self::json($result = $this->runSplit());
+		$item = self::splitResult($result = $this->runSplit());
 		self::assertTrue($result['isError']); self::assertSame('partial', $item['splitReceipt']['status']);
 		self::assertSame('accepted', $item['splitReceipt']['newSeries']['write']);
 		self::assertSame($expected, $item['splitReceipt']['newSeries']['readback']);
@@ -89,7 +89,7 @@ final class SeriesSplitWriteTest extends SeriesSplitWriteCase {
 	/** @return void The original ETag survives a race after revalidation and reaches the actual second PUT. */
 	public function testConcurrentEditIsNotOverwrittenAfterTheRecheck(): void {
 		$this->beforeUpdate = function (): void { $this->store->applyUpdate(1, 'split.ics', str_replace('Weekly', 'Concurrent edit', $this->original->vcalendar->serialize())); };
-		$item = self::json($result = $this->runSplit());
+		$item = self::splitResult($result = $this->runSplit());
 		self::assertTrue($result['isError']); self::assertSame('partial', $item['splitReceipt']['status']);
 		self::assertSame('rejected', $item['splitReceipt']['oldSeries']['write']);
 		self::assertSame('notRead', $item['splitReceipt']['oldSeries']['readback']);
@@ -101,7 +101,7 @@ final class SeriesSplitWriteTest extends SeriesSplitWriteCase {
 	/** @return void An ambiguous second write never turns the accepted first result into complete success. */
 	public function testLostUpdateResponseIsAnUncertainSplitWithoutRetry(): void {
 		$this->loseUpdateResponse = true;
-		$item = self::json($result = $this->runSplit());
+		$item = self::splitResult($result = $this->runSplit());
 		self::assertTrue($result['isError']); self::assertSame('uncertain', $item['splitReceipt']['status']);
 		self::assertSame('verified', $item['splitReceipt']['newSeries']['readback']);
 		self::assertSame('uncertain', $item['splitReceipt']['oldSeries']['write']);
@@ -115,7 +115,7 @@ final class SeriesSplitWriteTest extends SeriesSplitWriteCase {
 	#[DataProvider('reads')]
 	public function testUnverifiedOldReadbackIsPartial(string $fault, string $expected): void {
 		$this->readFaults['split.ics'] = $fault;
-		$item = self::json($result = $this->runSplit());
+		$item = self::splitResult($result = $this->runSplit());
 		self::assertTrue($result['isError']); self::assertSame('partial', $item['splitReceipt']['status']);
 		self::assertSame('accepted', $item['splitReceipt']['oldSeries']['write']);
 		self::assertSame($expected, $item['splitReceipt']['oldSeries']['readback']);

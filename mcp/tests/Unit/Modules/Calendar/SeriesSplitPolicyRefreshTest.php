@@ -28,7 +28,7 @@ final class SeriesSplitPolicyRefreshTest extends SeriesSplitWriteCase {
 		$preparedPolicy = $this->original->policy;
 		self::assertNotNull($preparedPolicy); self::assertFalse($preparedPolicy->excludesSeries('alice', 'alice', 'split'));
 		$this->afterNewRead = function () use ($rid, $uid): void { $this->protect(EventExclusionIdentity::personal('alice', $uid), $rid); };
-		$item = self::json($result = $this->runSplit());
+		$item = self::splitResult($result = $this->runSplit());
 		self::assertNotEmpty($this->gateSnapshots, 'The actual native-policy gate must have received a current snapshot');
 		self::assertNotSame($preparedPolicy, $this->gateSnapshots[0]);
 		self::assertSame([], $preparedPolicy->applicableOccurrenceIds('alice', 'alice', 'split'), 'The earlier immutable snapshot is not rewritten');
@@ -52,7 +52,7 @@ final class SeriesSplitPolicyRefreshTest extends SeriesSplitWriteCase {
 	/** @return void An unreadable replacement policy is unavailable and cannot be treated as the previous empty snapshot. */
 	public function testUnreadableCurrentPolicyStopsWithoutOriginalLookupOrLeak(): void {
 		$this->afterNewRead = function (): void { $this->eventPolicyRaw = '{broken'; };
-		$item = self::json($result = $this->runSplit());
+		$item = self::splitResult($result = $this->runSplit());
 		self::assertTrue($result['isError'] ?? false); self::assertSame('partial', $item['splitReceipt']['status']);
 		self::assertSame('notAttempted', $item['splitReceipt']['oldSeries']['write']);
 		self::assertTrue($item['splitReceipt']['detailsOmitted']); self::assertArrayNotHasKey('split', $item);
@@ -64,7 +64,7 @@ final class SeriesSplitPolicyRefreshTest extends SeriesSplitWriteCase {
 	public function testNewAdminRuleForTheSharedOwnerStopsTheSecondPut(): void {
 		$this->prepareFixture(true);
 		$this->afterNewRead = function (): void { $this->protect(EventExclusionIdentity::administrative('common', 'split', 'bob'), null); };
-		$item = self::json($this->runSplit());
+		$item = self::splitResult($this->runSplit());
 		self::assertSame('partial', $item['splitReceipt']['status']); self::assertTrue($item['splitReceipt']['detailsOmitted']);
 		self::assertSame('notAttempted', $item['splitReceipt']['oldSeries']['write']); self::assertCount(1, $this->dav->calls);
 		self::assertTrue($this->gateSnapshots[0]->excludesSeries('alice', 'bob', 'split'));

@@ -31,7 +31,7 @@ final class SeriesSplitPartialReceiptTest extends SeriesSplitWriteCase {
 		else { $this->beforeUpdate = function (): void { $this->store->applyUpdate(1, 'split.ics', str_replace('Weekly', 'Concurrent', $this->original->vcalendar->serialize())); }; }
 		Translator::use(new JsonL10n($language));
 		try {
-			$item = self::json($this->runSplit()); $receipt = $item['splitReceipt'];
+			$item = self::splitResult($this->runSplit()); $receipt = $item['splitReceipt'];
 			self::assertSame('partial', $receipt['status']); self::assertFalse($receipt['detailsOmitted']);
 			self::assertStringContainsString($meaning, $receipt['message']);
 			self::assertStringContainsString('new-split', $receipt['message']);
@@ -42,7 +42,7 @@ final class SeriesSplitPartialReceiptTest extends SeriesSplitWriteCase {
 	/** @return void Even a helpful partial message must not interpolate a UID after authority is lost. */
 	public function testHiddenPartialMessageContainsNoReference(): void {
 		$this->afterNewRead = function (): void { $this->protected = true; };
-		$item = self::json($this->runSplit());
+		$item = self::splitResult($this->runSplit());
 		self::assertTrue($item['splitReceipt']['detailsOmitted']);
 		self::assertStringNotContainsString('new-split', $item['splitReceipt']['message']);
 		self::assertArrayNotHasKey('split', $item);

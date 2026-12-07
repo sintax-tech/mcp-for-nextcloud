@@ -61,7 +61,7 @@ final class SeriesSplitReadmissionTest extends SeriesSplitWriteCase {
 		$this->afterNewRead = function (): void {
 			$this->store->applyUpdate(1, 'split.ics', str_replace('Weekly', 'Concurrent', $this->original->vcalendar->serialize()));
 		};
-		$item = self::json($result = $this->runSplit());
+		$item = self::splitResult($result = $this->runSplit());
 		self::assertTrue($result['isError']); self::assertSame('partial', $item['splitReceipt']['status']);
 		self::assertFalse($item['splitReceipt']['detailsOmitted']);
 		self::assertSame('new-split', $item['splitReceipt']['newSeries']['uid']);
@@ -82,7 +82,7 @@ final class SeriesSplitReadmissionTest extends SeriesSplitWriteCase {
 			if ($trashed) { $this->store->objects[1]['split.ics']['deleted'] = true; }
 			else { unset($this->store->objects[1]['split.ics']); }
 		};
-		$item = self::json($this->runSplit());
+		$item = self::splitResult($this->runSplit());
 		self::assertSame('partial', $item['splitReceipt']['status']); self::assertFalse($item['splitReceipt']['detailsOmitted']);
 		self::assertSame('new-split', $item['splitReceipt']['newSeries']['uid']);
 		self::assertSame('new-split.ics', $item['splitReceipt']['newSeries']['uri']);
@@ -136,7 +136,7 @@ final class SeriesSplitReadmissionTest extends SeriesSplitWriteCase {
 	/** @return void Native index admission may fail after creation without withdrawing the actor's right to inspect that creation. */
 	public function testIndexCapacityChangeKeepsTheCreatedSeriesVisible(): void {
 		$this->afterNewRead = function (): void { $this->narrowIndex = true; };
-		$item = self::json($this->runSplit());
+		$item = self::splitResult($this->runSplit());
 		self::assertSame('partial', $item['splitReceipt']['status']); self::assertFalse($item['splitReceipt']['detailsOmitted']);
 		self::assertSame('new-split', $item['splitReceipt']['newSeries']['uid']);
 		self::assertSame('notAttempted', $item['splitReceipt']['oldSeries']['write']);
@@ -164,7 +164,7 @@ final class SeriesSplitReadmissionTest extends SeriesSplitWriteCase {
 
 	/** @return void Partials preserve observed write/read states but no longer disclose UID, URI, ETag, RID, guests or migrated counts. */
 	private function assertStoppedAndRedacted(): void {
-		$item = self::json($result = $this->runSplit());
+		$item = self::splitResult($result = $this->runSplit());
 		self::assertTrue($result['isError']);
 		self::assertSame('partial', $item['splitReceipt']['status']);
 		self::assertSame('accepted', $item['splitReceipt']['newSeries']['write']);

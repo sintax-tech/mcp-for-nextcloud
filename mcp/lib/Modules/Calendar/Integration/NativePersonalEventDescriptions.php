@@ -10,7 +10,7 @@ namespace OCA\Mcp\Modules\Calendar\Integration;
 use InvalidArgumentException;
 use OCA\Mcp\Access\Excluding\Events\{PersonalEventPointer, PersonalEventSource};
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
-use OCA\Mcp\Db\IdentityKey;
+use OCA\Mcp\Access\Excluding\Events\EventExclusionIdentity;
 use OCP\IUserSession;
 use Throwable;
 
@@ -35,7 +35,7 @@ final class NativePersonalEventDescriptions {
 				sort($keys);
 				if ($keys !== ['pointer', 'uid'] || !is_string($mark['uid'])
 					|| ($mark['pointer'] !== null && !$mark['pointer'] instanceof PersonalEventPointer)) { throw new InvalidArgumentException(); }
-				IdentityKey::checked($mark['uid']);
+				EventExclusionIdentity::personal($actorId, $mark['uid']);
 			}
 		} catch (Throwable) { throw new InvalidArgumentException('Event descriptions unavailable'); }
 		$result = [];

@@ -12,7 +12,7 @@ use DateTimeZone;
 use InvalidArgumentException;
 use OCA\Mcp\Access\Excluding\Events\{OccurrenceRecurrenceId, PersonalEventPointer, PersonalEventSnapshot, PersonalEventSource};
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
-use OCA\Mcp\Db\IdentityKey;
+use OCA\Mcp\Access\Excluding\Events\EventExclusionIdentity;
 use OCA\Mcp\Modules\Calendar\Locating\{EventExpander, OccurrenceRecurrenceIdReader};
 use OCP\IUserSession;
 use Sabre\VObject\Component\{VCalendar, VEvent};
@@ -103,7 +103,7 @@ final class NativePersonalOccurrenceDescriptions {
 				sort($keys);
 				if ($keys !== ['pointer', 'rid', 'uid'] || !is_string($mark['uid']) || !$mark['rid'] instanceof OccurrenceRecurrenceId
 					|| ($mark['pointer'] !== null && !$mark['pointer'] instanceof PersonalEventPointer)) throw new InvalidArgumentException();
-				IdentityKey::checked($mark['uid']);
+				EventExclusionIdentity::personal($actorId, $mark['uid']);
 			}
 		} catch (Throwable) { throw new InvalidArgumentException('Occurrence descriptions unavailable'); }
 	}

@@ -13,7 +13,6 @@ use OCA\Mcp\Modules\Calendar\Locating\CalendarEventPolicy;
 use InvalidArgumentException;
 use OCA\Mcp\Access\Excluding\Events\{PersonalEventPointer, PersonalEventSelection, PersonalEventSnapshot, PersonalEventSource};
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
-use OCA\Mcp\Db\IdentityKey;
 use OCA\Mcp\Modules\Calendar\Writing\DavPathBuilder;
 use OCA\Mcp\Platform\Dav\{CapturingSapi, PrincipalPin, Session};
 use OCP\IUserSession;
@@ -94,7 +93,6 @@ final class NativePersonalEventSource implements PersonalEventSource {
 			if (!is_string($owner)) { throw new PolicyUnavailable(); }
 			// Native Calendar::getOwner honors owner-principal on shares; getPrincipalURI is the sharee's home.
 			$ownerId = str_starts_with($owner, self::PRINCIPALS) ? substr($owner, strlen(self::PRINCIPALS)) : $owner;
-			IdentityKey::user($ownerId);
 			$timezone = new DateTimeZone('UTC');
 			if (CalendarEventPolicy::hasFloating($calendar)) {
 				$properties = $node->getProperties([self::TIMEZONE]);

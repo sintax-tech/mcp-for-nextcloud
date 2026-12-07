@@ -394,6 +394,21 @@ final class SeriesSplitDraftTest extends CalendarTestCase {
 		self::assertSame([2, 0], [$plan['split']['migrated']['exceptDates'], $plan['split']['migrated']['requestedExceptDates']]);
 	}
 
+	/** @return void Editing only the end leaves a PERIOD at the new start that no longer ends with it: refused before any forecast. */
+	public function testChangedEndThatNoLongerMatchesThePeriodAtTheStartIsRefused(): void {
+		$this->store->addObject(1, 'period.ics', SeriesSplitCalendars::calendar("UID:period\nDTSTAMP:20260301T000000Z\nDTSTART:20260316T090000Z\n"
+			. "DTEND:20260316T100000Z\nRRULE:FREQ=WEEKLY;COUNT=6\nRDATE;VALUE=PERIOD:20260330T090000Z/PT1H\nSUMMARY:Period"));
+		try {
+			$this->approval->preview('calendar_update_event', $this->splits, ['calendar' => self::PERSONAL, 'uid' => 'period',
+				'splitFrom' => '2026-03-30T09:00:00Z', 'end' => '2026-03-30T11:00:00Z'], 'alice');
+			self::fail('The period and the new start would describe two different occurrences');
+		} catch (CalendarException $error) {
+			self::assertStringContainsString(\OCA\Mcp\Modules\Calendar\Presentation\RecurrenceMessages::unreadableRepetition(), $error->getMessage());
+		}
+		self::assertSame([[], [], []], [$this->forecasts, $this->admissions, $this->indexed]);
+		$this->assertNoWrites();
+	}
+
 	/** @return void The counts of the plan describe the new series as it would be written, after the requested changes. */
 	public function testMigratedCountsComeFromTheFinalDocument(): void {
 		$plan = $this->importedPlan(['frequency' => 'WEEKLY', 'count' => 4, 'exceptDates' => ['2026-04-06T09:00:00Z', '2026-04-13T09:00:00Z', '2026-04-20T09:00:00Z']]);

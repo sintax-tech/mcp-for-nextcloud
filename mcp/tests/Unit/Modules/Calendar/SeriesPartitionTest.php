@@ -258,7 +258,9 @@ final class SeriesPartitionTest extends TestCase {
 	public function testPeriodAtTheCutWithTheMasterDurationIsKept(): void {
 		$split = $this->split(SeriesSplitCalendars::calendar("UID:split\nDTSTAMP:20260101T000000Z\nDTSTART:20260316T090000Z\nDTEND:20260316T100000Z\n"
 			. "RRULE:FREQ=WEEKLY;COUNT=6\nRDATE;VALUE=PERIOD:20260330T090000Z/PT1H\nSUMMARY:Weekly"), '2026-03-30T09:00:00Z');
-		self::assertSame('20260330T090000Z', SeriesSplitCalendars::master($split->new)->DTSTART->getValue());
+		$new = SeriesSplitCalendars::master(SeriesSplitCalendars::read($split->new->serialize()));
+		self::assertSame('20260330T090000Z', $new->DTSTART->getValue());
+		self::assertSame(['VALUE=PERIOD:20260330T090000Z/PT1H'], SeriesSplitCalendars::values($new, 'RDATE'), 'The period is written as it was');
 	}
 
 	/** @return void A floating series keeps a floating UNTIL. */

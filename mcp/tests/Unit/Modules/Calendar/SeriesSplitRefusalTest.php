@@ -31,6 +31,10 @@ final class SeriesSplitRefusalTest extends TestCase {
 		yield 'excluded occurrence' => [$weekly, '2026-04-06T07:00:00Z', SeriesSplitMessages::notOccurrence()];
 		yield 'after the end of the series' => [$weekly, '2026-04-27T07:00:00Z', SeriesSplitMessages::notOccurrence()];
 		yield 'explicit date outside the rule phase' => [str_replace('SUMMARY:Weekly', "RDATE;TZID=Europe/Berlin:20260401T090000\r\nSUMMARY:Weekly", $weekly), '2026-04-01T07:00:00Z', SeriesSplitMessages::outOfPhase()];
+		$periods = static fn (string $values): string => SeriesSplitCalendars::calendar("UID:split\nDTSTAMP:20260101T000000Z\nDTSTART:20260316T090000Z\n"
+			. "DTEND:20260316T100000Z\nRRULE:FREQ=WEEKLY;COUNT=6\nRDATE;VALUE=PERIOD:$values\nSUMMARY:Weekly");
+		yield 'periods of one start with conflicting ends, matching one last' => [$periods('20260330T090000Z/PT2H,20260330T090000Z/PT1H'), '2026-03-30T09:00:00Z', \OCA\Mcp\Modules\Calendar\Presentation\RecurrenceMessages::unreadableRepetition()];
+		yield 'periods of one start with conflicting ends, matching one first' => [$periods('20260330T090000Z/PT1H,20260330T090000Z/PT2H'), '2026-03-30T09:00:00Z', \OCA\Mcp\Modules\Calendar\Presentation\RecurrenceMessages::unreadableRepetition()];
 		yield 'period at the cut lasting longer than the master' => [SeriesSplitCalendars::calendar("UID:split\nDTSTAMP:20260101T000000Z\nDTSTART:20260316T090000Z\n"
 			. "DTEND:20260316T100000Z\nRRULE:FREQ=WEEKLY;COUNT=6\nRDATE;VALUE=PERIOD:20260330T090000Z/PT2H\nSUMMARY:Weekly"), '2026-03-30T09:00:00Z', \OCA\Mcp\Modules\Calendar\Presentation\RecurrenceMessages::unreadableRepetition()];
 		$single = SeriesSplitCalendars::calendar("UID:split\nDTSTAMP:20260101T000000Z\nDTSTART:20260302T090000Z\nDTEND:20260302T100000Z\nSUMMARY:Once");

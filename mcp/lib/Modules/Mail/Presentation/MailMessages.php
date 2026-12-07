@@ -17,6 +17,9 @@ use OCA\Mcp\L10n\Translator;
  * {@see Translator}, in the language of the authenticated user.
  */
 final class MailMessages {
+	/** Exact folder scope behavior shared by the model-facing guide. */
+	public const SCOPE_GUIDE_NOTES = ['A Mail scope selects a whole account or an exact account and mailbox id. Selecting a folder admits its account only as context, never sibling folders or descendants by path. Every source and destination required by a write, including Sent or Drafts, must be selected. Native reply handling may mark other copies answered outside the selected folders, without revealing their names or counts.'];
+
 	/** Cache freshness warning shared by message discovery and operations by cached id. */
 	public const SYNC_NOTE = ' Very recent messages may be missing until the Mail app synchronizes again. Background synchronization '
 		. 'depends on the instance background jobs and Mail configuration; there is no guaranteed delay. Tell the user about '

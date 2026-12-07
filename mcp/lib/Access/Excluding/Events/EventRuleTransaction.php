@@ -28,7 +28,7 @@ final class EventRuleTransaction {
 
 	/** @param string $expected Canonical revision. @param string $actor Authenticated actor supplied by the owning adapter.
 	 * @param Closure(array,string):mixed $prepare Native admission outside the mutex; no persistence.
-	 * @param Closure(?string,string,mixed,?string):EventRuleChange $mutate Local complete mutation using the stable command ID.
+	 * @param Closure(?string,string,mixed,?string,int):EventRuleChange $mutate Local complete mutation using the stable command ID.
 	 * @param string|null $undoOf Original validated receipt, only for exact undo actions.
 	 * @return array{revision:string,changed:bool,receiptId:?string} Opaque commit metadata without private snapshots.
 	 * @throws ScopeInactive|PolicyConflict|PolicyUnavailable|EventRuleLimit For a closed barrier, CAS, storage or capacity refusal.
@@ -49,7 +49,7 @@ final class EventRuleTransaction {
 					$live = array_values(array_filter($value['admissionRefs'], static fn ($ref): bool => $ref->createdAt + ReceiptRestorer::RECEIPT_TTL > $now));
 					$prunedAt = count($live) !== count($value['admissionRefs']) ? $now : null;
 					$currentRaw = $prunedAt === null ? $before : $document->encode($value['rules'], $live);
-					$change = $mutate($currentRaw, $commandId, $prepared, $before);
+					$change = $mutate($currentRaw, $commandId, $prepared, $before, $now);
 					if (!$change instanceof EventRuleChange) { throw new InvalidArgumentException(); }
 					if ($change->raw === $currentRaw) { return false; }
 					$revision = PolicyExecution::next($current['revision']);

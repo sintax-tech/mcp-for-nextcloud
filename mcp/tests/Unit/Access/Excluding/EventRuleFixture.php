@@ -51,7 +51,7 @@ final class EventRuleFixture {
 		$this->document = new EventRuleDocument(EventRuleRegistry::calendar());
 		$this->transaction = new EventRuleTransaction($this->policy->writer(), new EventRuleConfig($this->config, $this->document), new EventRuleActivation($active), $time);
 		$this->commands = new EventRuleCommands($this->transaction, $this->document, $time);
-		$this->references = new EventReferenceCommands($this->transaction, $this->document, $time);
+		$this->references = new EventReferenceCommands($this->transaction, $this->document);
 		$this->undo = new EventRuleUndo($this->policy->events, $time, $this->commands);
 	}
 

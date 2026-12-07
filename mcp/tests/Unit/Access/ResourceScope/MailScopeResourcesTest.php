@@ -41,12 +41,12 @@ final class MailScopeResourcesTest extends TestCase {
 		(new MailScopeResources($native))->candidates('alice', 'mail', 'account:12');
 	}
 
-	/** @return void malformed and future mailbox items never reach native enumeration */
+	/** @return void malformed mailbox items never reach native enumeration */
 	public function testInvalidItemDoesNotBecomeAnInaccessibleButAcceptedItem(): void {
 		$native = $this->createMock(NativeMailAccounts::class);
 		$native->expects($this->never())->method('accounts');
 		$this->expectException(InvalidArgumentException::class);
-		(new MailScopeResources($native))->named('alice', 'mail', ['mailbox:12:9']);
+		(new MailScopeResources($native))->named('alice', 'mail', ['mailbox:12:09']);
 	}
 
 	/** @return void the source cannot serve a different scope module */
@@ -75,4 +75,29 @@ final class MailScopeResourcesTest extends TestCase {
 		$this->expectException(\UnexpectedValueException::class);
 		(new MailScopeResources($native))->candidates('alice', 'mail', null);
 	}
+	/** @return void an exact folder is validated against its real parent and never selected by path or prefix */
+	public function testFlatCandidatesAndWriterNamesIncludeExactOwnedMailboxes(): void {
+		$native = $this->createMock(NativeMailAccounts::class);
+		$native->method('accounts')->willReturn([['id' => '12', 'name' => 'Work', 'email' => 'alice@example.org']]);
+		$native->method('folders')->with('alice', '12')->willReturn([
+			['id' => '9', 'accountId' => '12', 'name' => 'INBOX'],
+			['id' => '10', 'accountId' => '12', 'name' => 'INBOX/Private'],
+		]);
+		$source = new MailScopeResources($native);
+		$list = $source->candidates('alice', 'mail', null);
+		self::assertSame(['account:12', 'mailbox:12:9', 'mailbox:12:10'], array_column($list['items'], 'id'));
+		self::assertSame('Work · alice@example.org / INBOX', $list['items'][1]['name']);
+		self::assertSame(['mailbox:12:9'], array_keys($source->named('alice', 'mail', ['mailbox:12:9'])));
+		self::assertSame(['mailbox:99:9'], $source->inaccessible('alice', 'mail', ['mailbox:99:9']));
+	}
+
+	/** @return void a malformed native relationship is not silently relabeled under another account */
+	public function testMismatchedNativeFolderParentFailsClosed(): void {
+		$native = $this->createMock(NativeMailAccounts::class);
+		$native->method('accounts')->willReturn([['id' => '12', 'name' => 'Work', 'email' => 'alice@example.org']]);
+		$native->method('folders')->willReturn([['id' => '9', 'accountId' => '99', 'name' => 'Private']]);
+		$this->expectException(\UnexpectedValueException::class);
+		(new MailScopeResources($native))->candidates('alice', 'mail', null);
+	}
+
 }

@@ -130,7 +130,7 @@ final class McpMailScopeHttpTest extends ExclusionTestCase {
 				self::assertSame([], $hidden['folders']);
 				self::assertSame('failed', $hidden['saveStep']['status']);
 				self::assertSame([], $hidden['saveStep']['ids']);
-				self::assertSame(['account:' . $account], array_column($hidden['admin']['items'], 'id'), 'admin enumeration is independent of MCP resource scope');
+				self::assertContains('account:' . $account, array_column($hidden['admin']['items'], 'id'), 'admin enumeration is independent of MCP resource scope');
 				self::assertFalse($this->exists(self::ALICE, $path));
 				self::assertSame($before, [$probe->state(), $this->cacheHash($account), $this->select('mail_local_messages', 'account_id', $account, 'id')]);
 				usleep(300_000);
@@ -139,8 +139,8 @@ final class McpMailScopeHttpTest extends ExclusionTestCase {
 		} finally { $probe->close(); }
 	}
 
-	/** @return void a native foreign account cannot be selected and a mailbox item is still refused until SC-MB */
-	public function testTheWriterAcceptsOnlyOwnedCanonicalWholeAccounts(): void {
+	/** @return void a native foreign account and malformed collection ids cannot be selected */
+	public function testTheWriterAcceptsOnlyOwnedCanonicalCollections(): void {
 		$writer = Server::get(PolicyWriter::class);
 		$this->scope(['account:' . $this->account(self::ALICE)]);
 		$before = [Server::get(PolicyStateMapper::class)->state(), Server::get(ResourceScopeMapper::class)->forUser(self::ALICE)];
@@ -148,15 +148,15 @@ final class McpMailScopeHttpTest extends ExclusionTestCase {
 			$this->scope(['account:' . $this->account(self::BOB)]);
 			self::fail('Foreign native account was selected');
 		} catch (ScopeItemsInaccessible) { self::assertSame($before, [Server::get(PolicyStateMapper::class)->state(), Server::get(ResourceScopeMapper::class)->forUser(self::ALICE)]); }
-		foreach (['account:01', 'mailbox:' . $this->account(self::ALICE) . ':1'] as $id) {
+		foreach (['account:01', 'mailbox:' . $this->account(self::ALICE) . ':01'] as $id) {
 			try {
 				$writer->setResourceScope($before[0]['revision'], 'admin', self::ALICE, 'mail', [$id]);
-				self::fail('Noncanonical or premature Mail item was selected');
+				self::fail('Noncanonical Mail item was selected');
 			} catch (\InvalidArgumentException) { self::assertSame($before, [Server::get(PolicyStateMapper::class)->state(), Server::get(ResourceScopeMapper::class)->forUser(self::ALICE)]); }
 		}
 	}
 
-	/** @return void a selected account still sends exactly one reply through native SMTP and creates its Sent copy */
+	/** @return void selected source and Sent folders send once; D10 may flag an inaccessible copy without revealing it */
 	public function testASelectedAccountStillPerformsOneNativeReply(): void {
 		$account = $this->account(self::ALICE);
 		$this->scope(['account:' . $account]);
@@ -165,10 +165,17 @@ final class McpMailScopeHttpTest extends ExclusionTestCase {
 			foreach (['basic', 'bearer'] as $kind) {
 				$fixture = MailActor::run(self::ALICE, 'reply-fixture');
 				$source = $fixture['messages'][$fixture['source']];
-				$args = ['message_id' => $source['id'], 'body' => 'Reply from a selected account'];
+				$this->scope(['mailbox:' . $account . ':' . $source['mailboxId'], 'mailbox:' . $account . ':' . $fixture['messages']['Sent']['mailboxId']]);
+				$args = ['message_id' => $source['id'], 'body' => 'Reply from selected folders'];
 				$client = $this->mcp(self::ALICE, $kind);
 				$plan = $client->tool('mail_reply_message', $args);
 				self::assertTrue($plan->ok(), $plan->describe());
+				self::assertStringNotContainsString($fixture['outside'], $plan->fingerprint());
+				$hidden = $client->tool('mail_read_message', ['message_id' => $fixture['messages'][$fixture['outside']]['id']]);
+				self::assertTrue($hidden->isError());
+				$thread = $client->tool('mail_read_thread', ['message_id' => $source['id']]);
+				self::assertTrue($thread->ok(), $thread->describe());
+				self::assertStringNotContainsString($fixture['outside'], $thread->fingerprint());
 				$sent = $probe->state()['Sent']['exists'];
 				$sessions = count($this->sinkSessions());
 				$done = $client->tool('mail_reply_message', $args + ['confirm' => true, PlanState::ARGUMENT => $plan->structured()[PlanState::ARGUMENT]]);
@@ -178,6 +185,7 @@ final class McpMailScopeHttpTest extends ExclusionTestCase {
 				$after = $probe->state();
 				self::assertSame($sent + 1, $after['Sent']['exists']);
 				self::assertContains('\\Answered', $after[$fixture['source']]['flags'][$source['uid']]);
+				self::assertContains('\\Answered', $after[$fixture['outside']]['flags'][$fixture['messages'][$fixture['outside']]['uid']], 'D10 native derived effect remains outside direct MCP access');
 			}
 		} finally { $probe->close(); }
 	}

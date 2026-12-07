@@ -76,7 +76,7 @@ class FakeMailApp extends MailServices {
 	 * @return self this app
 	 */
 	public function withMailbox(int $accountId, array $fields): self {
-		$this->mailboxes[$accountId][] = $fields + ['delimiter' => '.', 'specialUse' => '[]', 'unseen' => 0, 'messages' => 0, 'selectable' => true];
+		$this->mailboxes[$accountId][] = $fields + ['accountId' => $accountId, 'delimiter' => '.', 'specialUse' => '[]', 'unseen' => 0, 'messages' => 0, 'selectable' => true];
 		return $this;
 	}
 
@@ -180,6 +180,7 @@ class FakeMailApp extends MailServices {
 	private function mailbox(array $row): object {
 		return new RecordingDouble('Mailbox', [
 			'getId' => static fn (): int => $row['id'],
+			'getAccountId' => static fn (): int => $row['accountId'],
 			'getName' => static fn (): string => $row['name'],
 			'getDelimiter' => static fn (): ?string => $row['delimiter'],
 			'getSpecialUse' => static fn (): ?string => $row['specialUse'],

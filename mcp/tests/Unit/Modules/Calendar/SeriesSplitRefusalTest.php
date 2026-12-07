@@ -73,7 +73,12 @@ final class SeriesSplitRefusalTest extends TestCase {
 	public function testAmbiguousLocalTimeKeepsOnlyTheInstantItReadsBack(): void {
 		$ics = SeriesSplitCalendars::calendar("UID:fold\nDTSTAMP:20261001T000000Z\nDTSTART;TZID=Europe/Berlin:20261020T023000\n"
 			. "DTEND;TZID=Europe/Berlin:20261020T033000\nRRULE:FREQ=DAILY;COUNT=10\nSUMMARY:Fold");
-		$accepted = [];
+		$master = SeriesSplitCalendars::master(SeriesSplitCalendars::read($ics));
+		$native = new \Sabre\VObject\Recur\RRuleIterator($master->RRULE->getParts(), $master->DTSTART->getDateTime(new DateTimeZone('UTC')));
+		$slots = [];
+		while ($native->valid()) { $slots[] = $native->current()->getTimestamp(); $native->next(); }
+		self::assertCount(10, $slots, 'The independent native RRULE walk must be complete');
+		$accepted = []; $roundTrips = [];
 		foreach (['2026-10-25T00:30:00Z', '2026-10-25T01:30:00Z'] as $instant) {
 			$calendar = SeriesSplitCalendars::read($ics);
 			$expected = (new DateTimeImmutable($instant))->getTimestamp();
@@ -83,14 +88,24 @@ final class SeriesSplitRefusalTest extends TestCase {
 				self::assertStringContainsString('splitFrom', $error->getMessage());
 				continue;
 			}
-			$accepted[] = $instant;
+			$roundTrips[] = $expected;
+			if (!in_array($expected, $slots, true)) {
+				try {
+					SeriesPartitionTest::partition()->split($calendar, $id, 'fork-uid', new DateTimeImmutable('2026-10-01T12:00:00Z'));
+					self::fail('A round-tripping RID outside the native rule must be refused');
+				} catch (CalendarException $error) { self::assertSame(SeriesSplitMessages::notOccurrence(), $error->getMessage()); }
+				self::assertSame($ics, $calendar->serialize(), 'Refusal never changes the source');
+				continue;
+			}
+			$accepted[] = $expected;
 			self::assertSame($expected, $id->property()->getDateTime(new DateTimeZone('UTC'))->getTimestamp(), 'The RECURRENCE-ID reads back as the requested instant');
 			$split = SeriesPartitionTest::partition()->split($calendar, $id, 'fork-uid', new DateTimeImmutable('2026-10-01T12:00:00Z'));
 			$new = SeriesSplitCalendars::master(SeriesSplitCalendars::read($split->new->serialize()));
 			self::assertSame($expected, $new->DTSTART->getDateTime(new DateTimeZone('UTC'))->getTimestamp(), 'The new series starts at the requested instant');
 			self::assertSame(gmdate('Ymd\THis\Z', $expected - 1), SeriesSplitCalendars::rule(SeriesSplitCalendars::master($split->old))['UNTIL']);
 		}
-		self::assertCount(1, $accepted, 'Two different instants never become one original identity');
+		self::assertCount(1, $roundTrips, 'Two different instants never become one original identity');
+		self::assertSame(array_values(array_intersect($roundTrips, $slots)), $accepted, 'Admit exactly the native rule and round-trip intersection');
 	}
 
 	/** @return iterable<string, array{string, int}> New-series proposals and how many migrated identities they lose. */

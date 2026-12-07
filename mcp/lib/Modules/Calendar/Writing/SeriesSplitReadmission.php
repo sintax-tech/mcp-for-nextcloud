@@ -35,7 +35,7 @@ final class SeriesSplitReadmission {
 		if ($original !== null && $split !== null) {
 			$uid = (string)$original->master()?->UID;
 			$policy = $this->events->policySnapshot();
-			$this->exclusions->assertSplitAllowed($policy, $actor, $current->ownerId, $uid, $this->policy->wouldMigrate($split->cut->value()));
+			$this->exclusions->assertSplitAllowed($policy, $actor, $current->ownerId, $uid);
 			// A stale ETag, organizer change or native capacity refusal is not a loss of visibility.
 			// Recheck classification without the old ETag and without repeating role or write admission.
 			$this->events->forDisclosure($current, $uid, $actor, $policy);
@@ -51,16 +51,15 @@ final class SeriesSplitReadmission {
 	public function check(Calendar $source, StoredEvent $before, VCalendar $truncated, SeriesSplitContext $split, array $arguments, string $actor): void {
 		$this->assertActor($actor);
 		$this->policy->requireGrants($actor);
-		$selector = $this->policy->selector($arguments);
-		$proof = $this->policy->wouldMigrate($selector);
+		$this->policy->selector($arguments);
 		$current = $this->access->resolveWritable($actor, $source->path);
 		$this->sameCollection($source, $current);
 		if ($this->shared->confirm($current, $actor, $arguments) !== null) { throw CalendarException::forbidden(); }
 		$uid = (string)$before->master()?->UID;
 		// This is a new operation after the first PUT, never the snapshot retained by prepare().
 		$policy = $this->events->policySnapshot();
-		$this->exclusions->assertSplitAllowed($policy, $actor, $current->ownerId, $uid, $proof);
-		$stored = $this->events->forSplit($current, $uid, $actor, $before->etag, $policy);
+		$this->exclusions->assertSplitAllowed($policy, $actor, $current->ownerId, $uid);
+		$stored = $this->events->forChange($current, $uid, $actor, $before->etag, null, $policy);
 		$this->policy->requireRole($stored, $actor);
 		$this->capacity->assertWritable($actor, $truncated->serialize(), $before->vcalendar->serialize(),
 			array_values(array_unique([$current->ownerPrincipal, 'principals/users/' . $actor])), $split->notify);

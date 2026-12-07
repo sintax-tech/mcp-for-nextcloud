@@ -13,23 +13,23 @@ use OCA\Mcp\Access\ResourceScope\Identity\DecimalIdentity;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-/** Mail scope names native accounts exactly; SC-MB mailbox identities are not admitted early. */
+/** Mail scope names whole accounts and exact native account/mailbox pairs. */
 final class CompositeIdentityTest extends TestCase {
 	/** @return iterable<string, array{string, bool}> canonical and ambiguous identity spellings */
 	public static function ids(): iterable {
-		foreach (['account:1', 'account:42', 'account:9223372036854775807'] as $id) {
+		foreach (['account:1', 'account:42', 'account:9223372036854775807', 'mailbox:1:2'] as $id) {
 			yield $id => [$id, true];
 		}
 		foreach (['', '1', '0', 'account:', 'account:0', 'account:01', 'account:+1', 'account:-1', 'account:1e2',
 			'account:1.0', 'account:9223372036854775808', 'account:١', 'Account:1', ' account:1', "account:1\n",
-			"account:1\0", 'account:1:2', 'account:*', 'account:alice@example.com', 'mailbox:1:2', 'mailbox:1:02'] as $id) {
+			"account:1\0", 'account:1:2', 'account:*', 'account:alice@example.com', 'mailbox:1:0', 'mailbox:1:02'] as $id) {
 			yield 'refuse ' . bin2hex($id) => [$id, false];
 		}
 	}
 
-	/** @return void nothing is trimmed, case-folded, cast or accepted as a future mailbox item */
+	/** @return void nothing is trimmed, case-folded or cast */
 	#[DataProvider('ids')]
-	public function testOnlyTheCanonicalAccountFormIsAccepted(string $id, bool $accepted): void {
+	public function testOnlyCanonicalCollectionFormsAreAccepted(string $id, bool $accepted): void {
 		self::assertSame($accepted, (new CompositeIdentity())->accepts($id));
 	}
 
@@ -49,9 +49,9 @@ final class CompositeIdentityTest extends TestCase {
 		CompositeIdentity::account('042');
 	}
 
-	/** @return void comparison never treats an invalid or premature identity as equal to an account */
-	public function testComparisonRejectsMailboxIdsUntilTheirTicket(): void {
+	/** @return void comparison never treats a malformed identity as equal to an account */
+	public function testComparisonRejectsMalformedMailboxIds(): void {
 		$this->expectException(InvalidArgumentException::class);
-		(new CompositeIdentity())->compare('account:1', 'mailbox:1:2');
+		(new CompositeIdentity())->compare('account:1', 'mailbox:1:02');
 	}
 }

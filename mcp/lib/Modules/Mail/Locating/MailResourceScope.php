@@ -34,4 +34,16 @@ final class MailResourceScope {
 		$this->assertReadable($uid);
 		return $this->reader->inScope($uid, 'mail', CompositeIdentity::account((string)$accountId));
 	}
+	/**
+	 * @param string $uid authenticated actor
+	 * @param int $accountId actual native parent account id, not inferred from a saved item's prefix
+	 * @param int $mailboxId actual native mailbox id
+	 * @return bool account-wide selection OR the exact pair, never siblings or name descendants
+	 * @throws \OCA\Mcp\Access\Policy\PolicyUnavailable when policy cannot be read
+	 */
+	public function allowsMailbox(string $uid, int $accountId, int $mailboxId): bool {
+		return $this->allowsAccount($uid, $accountId)
+			|| $this->reader->inScope($uid, 'mail', CompositeIdentity::mailbox((string)$accountId, (string)$mailboxId));
+	}
+
 }

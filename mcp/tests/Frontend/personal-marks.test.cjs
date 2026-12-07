@@ -49,7 +49,12 @@ async function page(handler) {
 			return { ok: status < 400, status, json: async () => data }
 		},
 	}
-	vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../../src/settings/my-marks.js'), 'utf8'), context)
+	context.window = context
+	vm.createContext(context)
+	const manifest = fs.readFileSync(path.join(__dirname, '../../src/settings.manifest'), 'utf8').trim().split('\n')
+	for (const unit of manifest.filter((name) => name.startsWith('settings/my-marks'))) {
+		vm.runInContext(fs.readFileSync(path.join(__dirname, '../../src', unit), 'utf8'), context)
+	}
 	await tick()
 	return { root, requests }
 }

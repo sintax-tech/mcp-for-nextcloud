@@ -52,7 +52,7 @@ final class ExtractedBlocksTest extends TestCase {
 	 */
 	public function testThePersonalManifestIsTheSharedFragmentThenTheScopeFragment(): void {
 		$manifest = file(dirname(__DIR__, 3) . '/src/settings.manifest', FILE_IGNORE_NEW_LINES) ?: [];
-		$this->assertSame(['shared/connections.js', 'settings/my-scope.js', 'settings/my-marks.js'], $manifest);
+		$this->assertSame(['shared/connections.js', 'settings/my-scope.js', 'settings/my-marks-picker.js', 'settings/my-marks.js'], $manifest);
 	}
 
 	/**

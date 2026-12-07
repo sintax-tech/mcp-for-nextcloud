@@ -121,7 +121,7 @@ final class SeriesSample {
 	 */
 	private function events(VCalendar $vcalendar, string $uid, ?int $limit, ?int $until): array {
 		try {
-			$iterator = new EventIterator($vcalendar, $uid, new DateTimeZone('UTC'));
+			$iterator = new EventIterator(PeriodProjection::forIteration($vcalendar, $uid, new DateTimeZone('UTC')), $uid, new DateTimeZone('UTC'));
 		} catch (NoInstancesException) {
 			return [];
 		}
@@ -161,7 +161,7 @@ final class SeriesSample {
 	 */
 	private function walk(VCalendar $vcalendar, string $uid, ?int $limit, ?int $until, bool $boundedByCount): array {
 		try {
-			$iterator = new EventIterator($vcalendar, $uid, new DateTimeZone('UTC'));
+			$iterator = new EventIterator(PeriodProjection::forIteration($vcalendar, $uid, new DateTimeZone('UTC')), $uid, new DateTimeZone('UTC'));
 		} catch (NoInstancesException) {
 			return [];
 		}

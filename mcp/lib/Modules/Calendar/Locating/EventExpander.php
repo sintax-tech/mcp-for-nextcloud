@@ -115,7 +115,7 @@ final class EventExpander {
 	 * @throws CalendarException Native iteration limit exceeded; predicate failures propagate.
 	 */
 	private function iterate(VCalendar $vcalendar, string $uid, DateTimeImmutable $from, DateTimeImmutable $to, DateTimeZone $timezone, ?Closure $include): Generator {
-		try { $iterator = new EventIterator($vcalendar, $uid, $timezone); }
+		try { $iterator = new EventIterator(\OCA\Mcp\Modules\Calendar\Composing\PeriodProjection::forIteration($vcalendar, $uid, $timezone), $uid, $timezone); }
 		catch (NoInstancesException) { return; }
 		$steps = 0;
 		try {

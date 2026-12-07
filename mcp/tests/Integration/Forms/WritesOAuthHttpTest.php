@@ -7,6 +7,8 @@ declare(strict_types=1);
 namespace OCA\Mcp\Tests\Integration\Forms;
 
 use OCA\Mcp\Access\Grants\GrantPolicy;
+use OCA\Mcp\Modules\Forms\FormsVersionProfiles;
+use OCA\Mcp\Modules\Forms\Presentation\StructureMessages;
 use OCA\Mcp\Tests\Integration\OAuth\OAuthAccountTestCase;
 use OCA\Mcp\Tests\Integration\Support\NativeFileTree;
 use OCA\Mcp\Tests\Integration\Support\OAuthConsentSession;
@@ -69,10 +71,26 @@ final class WritesOAuthHttpTest extends OAuthAccountTestCase {
 			$question = array_column($read()['questions'], null, 'id')[$extra];
 			self::assertSame('Q3 revised', $question['text']);
 			self::assertTrue($question['isRequired']);
-			$flow->confirm('forms_change_question_type', $target + ['type' => 'long'], 'forms', 'edit', $snapshot);
-			$question = array_column($read()['questions'], null, 'id')[$extra];
-			self::assertSame('long', $question['type']);
-			self::assertSame('Preserved on type change', $question['description']);
+			$version = (string)$apps->getAppVersion('forms');
+			self::assertSame(getenv('MCP_IT_FORMS_VERSION'), $version, 'The actual Forms version matches the pinned cell');
+			$profile = FormsVersionProfiles::get($version);
+			self::assertNotNull($profile, 'The installed Forms pin has a source-proven profile');
+			if ($profile['updateQuestionAllowsType']) {
+				$flow->confirm('forms_change_question_type', $target + ['type' => 'long'], 'forms', 'edit', $snapshot);
+				self::assertSame('long', array_column($read()['questions'], null, 'id')[$extra]['type']);
+			} else {
+				// This pin cannot issue a type-change plan. A real edit token prevents missing-state validation from standing in for the native restriction.
+				$editPlan = $client->tool('forms_update_question', $target + ['changes' => ['text' => 'Q3 revised']]);
+				self::assertTrue($editPlan->ok(), $editPlan->describe());
+				$before = $snapshot();
+				foreach ([false, true] as $confirm) {
+					OAuthRefusal::toolText($client->tool('forms_change_question_type', $target + ['type' => 'long', 'confirm' => $confirm,
+						'plan_state' => $editPlan->structured()['plan_state']]), StructureMessages::typeChangeUnavailable($version));
+					self::assertSame($before, $snapshot(), 'A restricted pin never attempts the type change');
+				}
+				self::assertSame('short', array_column($read()['questions'], null, 'id')[$extra]['type']);
+			}
+			self::assertSame('Preserved on type change', array_column($read()['questions'], null, 'id')[$extra]['description']);
 			$before = $snapshot();
 			OAuthRefusal::rpc($client->tool('forms_change_question_type', $target + ['type' => 'grid']), -32602);
 			self::assertSame($before, $snapshot());

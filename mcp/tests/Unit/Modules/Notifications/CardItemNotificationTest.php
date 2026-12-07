@@ -37,7 +37,7 @@ final class CardItemNotificationTest extends TestCase {
 			$n = $this->createMock(INotification::class);
 			$n->method('getUser')->willReturn('alice'); $n->method('getApp')->willReturn('deck');
 			$n->method('getObjectType')->willReturn('card'); $n->method('getObjectId')->willReturn($lastVisible && $id === 1 ? '71' : '70');
-			$n->method('getDateTime')->willReturn(new \DateTimeImmutable('@1800000000'));
+			$n->method('getDateTime')->willReturn(new \DateTime('@1800000000'));
 			$n->expects(self::never())->method('getSubject'); $n->expects(self::never())->method('getMessage');
 			$rows[$id] = $n;
 		}
@@ -50,7 +50,7 @@ final class CardItemNotificationTest extends TestCase {
 		});
 		$filter = $this->createMock(INotification::class);
 		$filter->method('setUser')->willReturnSelf(); $filter->method('getUser')->willReturn('alice');
-		$filter->method('getDateTime')->willReturn(new \DateTimeImmutable('@0'));
+		$filter->method('getDateTime')->willReturn(new \DateTime('@0'));
 		foreach (['getApp','getObjectType','getObjectId','getSubject','getMessage'] as $m) { $filter->method($m)->willReturn(''); }
 		$manager = $this->createMock(IManager::class); $manager->method('createNotification')->willReturn($filter);
 		return [new NotificationsGateway($c, $manager, new NotificationsSurface(CardNotificationSource::class)), $source];

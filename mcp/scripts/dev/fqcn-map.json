@@ -215,7 +215,7 @@
 		{"path":"lib/Modules/Calendar/Editing/SeriesSplitChange.php","fqcn":"OCA\\Mcp\\Modules\\Calendar\\Editing\\SeriesSplitChange","target":"stays","owner":"Modules\\Calendar","ticket":null},
 		{"path":"lib/Modules/Calendar/Editing/SeriesSplitDraft.php","fqcn":"OCA\\Mcp\\Modules\\Calendar\\Editing\\SeriesSplitDraft","target":"stays","owner":"Modules\\Calendar","ticket":null},
 		{"path":"lib/Modules/Calendar/Locating/SplitExclusionGate.php","fqcn":"OCA\\Mcp\\Modules\\Calendar\\Locating\\SplitExclusionGate","target":"stays","owner":"Modules\\Calendar","ticket":null},
-		{"path":"lib/Modules/Calendar/Locating/ClosedSplitExclusionGate.php","fqcn":"OCA\\Mcp\\Modules\\Calendar\\Locating\\ClosedSplitExclusionGate","target":"stays","owner":"Modules\\Calendar","ticket":null},
+		{"path":"lib/Modules/Calendar/Locating/PolicySplitExclusionGate.php","fqcn":"OCA\\Mcp\\Modules\\Calendar\\Locating\\PolicySplitExclusionGate","target":"stays","owner":"Modules\\Calendar","ticket":null},
 		{"path":"lib/Modules/Calendar/Approval/SeriesSplitContext.php","fqcn":"OCA\\Mcp\\Modules\\Calendar\\Approval\\SeriesSplitContext","target":"stays","owner":"Modules\\Calendar","ticket":null},
 		{"path":"lib/Modules/Calendar/Presentation/SeriesSplitPlan.php","fqcn":"OCA\\Mcp\\Modules\\Calendar\\Presentation\\SeriesSplitPlan","target":"stays","owner":"Modules\\Calendar","ticket":null},
 		{"path":"lib/Modules/Calendar/Presentation/SeriesSplitPlanText.php","fqcn":"OCA\\Mcp\\Modules\\Calendar\\Presentation\\SeriesSplitPlanText","target":"stays","owner":"Modules\\Calendar","ticket":null},

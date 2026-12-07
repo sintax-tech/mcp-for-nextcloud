@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Modules\Calendar\Locating;
 
 use Closure;
+use OCA\Mcp\Access\Excluding\Events\EventRuleSnapshot;
 
 /**
  * Administrative and personal exclusions of a series that would be split. It must finish before the split projects a
@@ -16,6 +17,7 @@ use Closure;
  */
 interface SplitExclusionGate {
 	/**
+	 * @param EventRuleSnapshot $policy Complete snapshot of this operation, read once and reused for loading the series.
 	 * @param string $actorId Authenticated operation actor.
 	 * @param string $ownerId Current native owner of the original series.
 	 * @param string $uid Original exact UID, before any new identity exists.
@@ -26,5 +28,5 @@ interface SplitExclusionGate {
 	 * @throws \OCA\Mcp\Modules\Calendar\Failures\CalendarException Generic not-found refusal, naming no rule, identity or count.
 	 * @throws \OCA\Mcp\Access\Policy\PolicyUnavailable When the exclusions cannot be evaluated safely.
 	 */
-	public function assertSplitAllowed(string $actorId, string $ownerId, string $uid, Closure $wouldMigrate): void;
+	public function assertSplitAllowed(EventRuleSnapshot $policy, string $actorId, string $ownerId, string $uid, Closure $wouldMigrate): void;
 }

@@ -40,7 +40,7 @@ use OCA\Mcp\Modules\Calendar\Integration\EmbeddedCalDavServerFactory;
 use OCA\Mcp\Modules\Calendar\Integration\MeetingEventSupplement;
 use OCA\Mcp\Modules\Calendar\Locating\CalendarAccess;
 use OCA\Mcp\Modules\Calendar\Locating\CalendarStore;
-use OCA\Mcp\Modules\Calendar\Locating\ClosedSplitExclusionGate;
+use OCA\Mcp\Modules\Calendar\Locating\PolicySplitExclusionGate;
 use OCA\Mcp\Modules\Calendar\Locating\ScopedCalendarAccess;
 use OCA\Mcp\Modules\Calendar\Locating\SplitExclusionGate;
 use OCA\Mcp\Modules\Calendar\Locating\SubscriptionAccess;
@@ -111,7 +111,7 @@ final class CalendarRegistration implements ModuleRegistration {
 		$context->registerService(CalendarStore::class, static fn (ContainerInterface $c): CalendarStore => new DavCalendarStore($c));
 		$context->registerService(RecurrenceCapacity::class, static fn (ContainerInterface $c): RecurrenceCapacity => new DavRecurrenceCapacity($c));
 		// Until the exclusion snapshot is composed into Calendar, every split is refused before any projection.
-		$context->registerService(SplitExclusionGate::class, static fn (ContainerInterface $c): SplitExclusionGate => new ClosedSplitExclusionGate());
+		$context->registerService(SplitExclusionGate::class, static fn (ContainerInterface $c): SplitExclusionGate => new PolicySplitExclusionGate());
 		$context->registerService(InvitationForecast::class, static fn (ContainerInterface $c): InvitationForecast => new DavInvitationForecast($c));
 		$context->registerService(IndexedRange::class, static fn (ContainerInterface $c): IndexedRange => new DavIndexedRange($c));
 		// The dispatcher builds one embedded CalDAV server per operation, so building the module never

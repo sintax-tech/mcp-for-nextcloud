@@ -63,9 +63,10 @@ final class SeriesSplitDraft implements CalendarDraft {
 		$calendar = $this->access->resolveWritable($userId, $arguments['calendar']);
 		if (($refusal = $this->shared->confirm($calendar, $userId, $arguments)) !== null) { return $refusal; }
 		// Before the object is read: a hidden series gets the generic refusal, never an ETag, type, zone or role answer.
-		$this->exclusions->assertSplitAllowed($userId, $calendar->ownerId, (string)$arguments['uid'], $proof);
-		$stored = $this->events->forChange($calendar, $arguments['uid'], $userId, $arguments['etag'] ?? null);
-		$before = new StoredEvent($stored->id, $stored->uri, $stored->etag, clone $stored->vcalendar);
+		$policy = $this->events->policySnapshot();
+		$this->exclusions->assertSplitAllowed($policy, $userId, $calendar->ownerId, (string)$arguments['uid'], $proof);
+		$stored = $this->events->forSplit($calendar, $arguments['uid'], $userId, $arguments['etag'] ?? null, $policy);
+		$before = new StoredEvent($stored->id, $stored->uri, $stored->etag, clone $stored->vcalendar, $stored->policy);
 		$master = $before->master();
 		if ($master === null || !$before->recurring()) { throw CalendarException::blocked(SeriesSplitMessages::notOccurrence()); }
 		$cut = OccurrenceId::parse($selector, $master, $before->vcalendar, 'splitFrom');

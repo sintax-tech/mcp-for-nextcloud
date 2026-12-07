@@ -7,8 +7,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Tests\Integration\Talk;
 
 use OCA\Mcp\Access\Grants\GrantPolicy;
-use OCA\Mcp\Access\Policy\PolicyWriter;
-use OCA\Mcp\Db\{PolicyStateMapper, ResourceScopeMapper};
+use OCA\Mcp\Db\ResourceScopeMapper;
 use OCA\Mcp\Tests\Integration\Support\{LoginFactory, McpClient, PolicyCellSnapshot};
 use OCP\Files\{File, Folder, IRootFolder};
 use OCP\{IDBConnection, IUser, IUserManager, Server};
@@ -60,11 +59,20 @@ final class TalkScopeHttpScene {
 			foreach ($grants as [$module, $operation]) $policy->setGrant($uid, $module, $operation, true);
 		}
 	}
-	/** @param string $uid Owned actor. @param list<string>|null $tokens Exact selection. @return void Official admin write. */
+	/** @param string $uid Owned actor. @param list<string>|null $tokens Exact selection. @return void Official admin write in one fresh native actor process, never a retry. */
 	public function select(string $uid, ?array $tokens): void {
 		try {
-			Server::get(PolicyWriter::class)->setResourceScope(Server::get(PolicyStateMapper::class)->state()['revision'], 'admin', $uid, 'talk', $tokens);
-		} catch (\OCA\Mcp\Access\Policy\ScopeItemsInaccessible $error) {
+			if (!array_key_exists($uid, $this->scopes)) { throw new \RuntimeException('Not an owned Talk actor'); }
+			$process = proc_open([PHP_BINARY, __DIR__ . '/talk-scope-actor.php'], [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
+			if (!is_resource($process)) { throw new \RuntimeException('Cannot start native Talk policy actor'); }
+			fwrite($pipes[0], json_encode([$uid, $tokens], JSON_THROW_ON_ERROR)); fclose($pipes[0]);
+			$out = stream_get_contents($pipes[1]); $stderr = stream_get_contents($pipes[2]); fclose($pipes[1]); fclose($pipes[2]);
+			$status = proc_close($process);
+			$result = json_decode($out, true, 512, JSON_THROW_ON_ERROR);
+			if ($status !== 0 || ($result['saved'] ?? false) !== true) {
+				throw new \RuntimeException('Native Talk policy actor failed: ' . ($result['error'] ?? 'invalid result') . '; stderr digest=' . hash('sha256', $stderr));
+			}
+		} catch (\Throwable $error) {
 			if ($this->file !== null && $tokens !== null && $tokens !== []) {
 				try { $this->selectionFailure($uid, $tokens[0]); } catch (\Throwable $probeError) {
 					file_put_contents('/tmp/mcp-it-observations.txt', '[Talk selection probe failed] ' . $probeError::class . "\n", FILE_APPEND);

@@ -216,7 +216,7 @@ O Claude (claude.ai e Claude Desktop), o ChatGPT e o Gemini CLI entram com OAuth
 
 ## Requisitos
 
-Nextcloud 32–35 e PHP 8.2 ou superior; a 1.5.0 oferece suporte ao Nextcloud 34 e 35, e nada novo visa o 32 ou o 33. Mail 5.0.0+ (texto de anexos a partir do 5.10.11, anexos do Arquivos em rascunhos a partir do 5.12.5), Tables 1.0.0+, Forms 5.3.0+ e Polls 8.6.3+ são opcionais. O Deck e o Talk são opcionais: as ferramentas deles só aparecem com o app ativo numa versão suportada.
+Nextcloud 32–35 e PHP 8.2 ou superior; a 1.5.0 oferece suporte ao Nextcloud 34 e 35, e nada novo visa o 32 ou o 33. Mail 5.0.0+ (texto de anexos 5.10.11+, anexos do Arquivos em rascunhos 5.12.5+), Tables 1.0.0+, Forms 5.3.0+ e Polls 8.6.3+ são opcionais. O Deck e o Talk são opcionais: as ferramentas deles só aparecem com o app ativo numa versão suportada.
     ]]></description>
     <description lang="es"><![CDATA[
 ## Novedades de la 1.5.0
@@ -322,7 +322,7 @@ Claude (claude.ai y Claude Desktop), ChatGPT y Gemini CLI inician sesión con OA
 
 ## Requisitos
 
-Nextcloud 32–35 y PHP 8.2 o superior; la 1.5.0 es compatible con Nextcloud 34 y 35, y nada nuevo apunta a 32 o 33. Mail 5.0.0+ (texto de adjuntos desde 5.10.11, adjuntos de Archivos en borradores desde 5.12.5), Tables 1.0.0+, Forms 5.3.0+ y Polls 8.6.3+ son opcionales. Deck y Talk son opcionales: sus herramientas solo aparecen con la aplicación activa en una versión compatible.
+Nextcloud 32–35 y PHP 8.2 o superior; la 1.5.0 es compatible con Nextcloud 34 y 35, y nada nuevo apunta a 32 o 33. Mail 5.0.0+ (texto de adjuntos 5.10.11+, adjuntos de Archivos en borradores 5.12.5+), Tables 1.0.0+, Forms 5.3.0+ y Polls 8.6.3+ son opcionales. Deck y Talk son opcionales: sus herramientas solo aparecen con la aplicación activa en una versión compatible.
     ]]></description>
     <description lang="de"><![CDATA[
 ## Neu in 1.5.0
@@ -428,9 +428,9 @@ Claude (claude.ai und Claude Desktop), ChatGPT und Gemini CLI melden sich mit OA
 
 ## Voraussetzungen
 
-Nextcloud 32–35, PHP 8.2+; 1.5.0 unterstützt Nextcloud 34 und 35, nichts Neues zielt auf 32 oder 33. Mail 5.0.0+ (Anhangtext ab 5.10.11, Dateianhänge in Entwürfen ab 5.12.5), Tables 1.0.0+, Forms 5.3.0+ und Polls 8.6.3+; Notes, Mail, Tables, Forms, Polls, Deck und Talk sind optional: ihre Werkzeuge erscheinen nur, wenn die App in einer unterstützten Version aktiviert ist. Der Administrator verwaltet Berechtigungen, Ausschluss-Tags und Ressourcenbereiche. Bestehende Dateikopien und Versions-Voraussetzungen bleiben gültig; Kontaktlöschung braucht eine geprüfte Sicherung.
+Nextcloud 32–35, PHP 8.2+; 1.5.0 unterstützt Nextcloud 34 und 35, nichts Neues zielt auf 32 oder 33. Mail 5.0.0+ (Anhangtext 5.10.11+, Dateianhänge in Entwürfen 5.12.5+), Tables 1.0.0+, Forms 5.3.0+ und Polls 8.6.3+; Notes, Mail, Tables, Forms, Polls, Deck und Talk sind optional: ihre Werkzeuge erscheinen nur, wenn die App in einer unterstützten Version aktiviert ist. Der Administrator verwaltet Berechtigungen, Ausschluss-Tags und Ressourcenbereiche. Bestehende Dateikopien und Versions-Voraussetzungen bleiben gültig; Kontaktlöschung braucht eine geprüfte Sicherung.
     ]]></description>
-    <version>1.4.0</version>
+    <version>1.5.0</version>
     <licence>AGPL-3.0-or-later</licence>
     <author mail="jhonatan@sintax.tech">Jhonatan Jaworski</author>
     <namespace>Mcp</namespace>

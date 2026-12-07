@@ -38,7 +38,7 @@ final class EventRuleCompositionRegistrationTest extends TestCase {
 		$transaction = $bindings[EventRuleTransaction::class]($container);
 		self::assertSame($writer, (new \ReflectionProperty($transaction, 'execution'))->getValue($transaction));
 		self::assertSame($time, (new \ReflectionProperty($transaction, 'time'))->getValue($transaction));
-		$commands = new EventRuleCommands($transaction, $f->document, $time);
+		$commands = new EventRuleCommands($transaction, $f->document);
 		$before = $f->policy->revision();
 		$result = $commands->addPersonal($before, 'alice', EventExclusionIdentity::personal('alice', 'uid'), static function (): void {});
 		self::assertTrue($result['changed']); self::assertNotSame($before, $result['revision']);

@@ -11,16 +11,15 @@ use Closure;
 use InvalidArgumentException;
 use OCA\Mcp\Access\Policy\PolicyConflict;
 use OCA\Mcp\Db\PolicyEventsMapper;
-use OCP\AppFramework\Utility\ITimeFactory;
 
 /** Rule-list mutations only; native selection is admitted before locking and references retain their independent lifecycle. */
 final class EventRuleCommands {
 	/** Personal rules across series and occurrence families, bounded independently for each actor. */
 	public const MAX_PERSONAL_PER_ACTOR = 100;
 	/** @param EventRuleTransaction $transaction Existing policy participant. @param EventRuleDocument $document Complete closed registry.
-	 * @param ITimeFactory $time Rule creation clock, never event time.
+	 * Rule creation time comes only from the existing participant's mutex timestamp.
 	 */
-	public function __construct(private EventRuleTransaction $transaction, private EventRuleDocument $document, private ITimeFactory $time) {}
+	public function __construct(private EventRuleTransaction $transaction, private EventRuleDocument $document) {}
 
 	/** @param string $expected Required revision. @param string $actor Session actor, revalidated by the service adapter.
 	 * @param EventRuleIdentity $identity Series or occurrence with this actor's PERSONAL base, even for an organizer.
@@ -86,7 +85,7 @@ final class EventRuleCommands {
 	 * @return array Opaque result after one complete document encoding.
 	 */
 	private function add(string $expected, string $actor, EventRuleIdentity $identity, string $action, Closure $prepare, ?PersonalEventPointer $pointer = null): array {
-		return $this->transaction->commit($expected, $actor, $prepare, function (?string $raw, string $commandId) use ($identity, $action, $pointer): EventRuleChange {
+		return $this->transaction->commit($expected, $actor, $prepare, function (?string $raw, string $commandId, mixed $prepared, ?string $original, int $now) use ($identity, $action, $pointer): EventRuleChange {
 			$value = $this->document->decode($raw);
 			foreach ($value['rules'] as $rule) { if ($rule->identity->key() === $identity->key()) { return new EventRuleChange($action, $raw); } }
 			$base = $identity->baseIdentity();
@@ -94,7 +93,7 @@ final class EventRuleCommands {
 				$count = count(array_filter($value['rules'], static fn ($rule): bool => $rule->identity->baseIdentity()->kind === EventExclusionIdentity::PERSONAL && $rule->identity->baseIdentity()->subjectId === $base->subjectId));
 				if ($count >= self::MAX_PERSONAL_PER_ACTOR) throw new InvalidArgumentException('Event rule unavailable');
 			}
-			$value['rules'][] = new EventExclusionRule($commandId, $identity, $this->time->getTime(), $pointer);
+			$value['rules'][] = new EventExclusionRule($commandId, $identity, $now, $pointer);
 			if ($base->kind === EventExclusionIdentity::PERSONAL) $this->document->assertActorCapacity($value['rules'], $value['admissionRefs'], $base->subjectId, 'Event rule unavailable');
 			return new EventRuleChange($action, $this->document->encode($value['rules'], $value['admissionRefs']));
 		});

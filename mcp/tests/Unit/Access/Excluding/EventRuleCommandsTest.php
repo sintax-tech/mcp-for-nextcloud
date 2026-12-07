@@ -13,6 +13,18 @@ use PHPUnit\Framework\TestCase;
 
 /** Per-layer mutations never turn a private actor+UID into an administrative rule. */
 final class EventRuleCommandsTest extends TestCase {
+	/** @return void Personal and administrative rules are dated by the single mutex clock, without another clock read. */
+	public function testNewRulesUseTheMutexTimestamp(): void {
+		$f = new EventRuleFixture($this); $firstTime = $f->policy->now;
+		$f->commands->addPersonal($f->policy->revision(), 'alice', EventExclusionIdentity::personal('alice', 'personal-uid'), static fn () => null);
+		self::assertSame(1, $f->clockReads);
+		self::assertSame($firstTime, $f->document->decode($f->raw())['rules'][0]->createdAt);
+		++$f->policy->now;
+		$f->commands->addAdministrative($f->policy->revision(), 'root', EventExclusionIdentity::administrative('scheduled', 'admin-uid', null));
+		self::assertSame(2, $f->clockReads);
+		self::assertSame($f->policy->now, $f->document->decode($f->raw())['rules'][1]->createdAt);
+	}
+
 	/** @return void Organizer-like UID stays actor-local; personal removal cannot touch another layer or actor. */
 	public function testPersonalMarksRemainSeparateFromOtherActorsAndAdministration(): void {
 		$f = new EventRuleFixture($this);

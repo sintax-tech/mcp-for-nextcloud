@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Access\ResourceScope;
 
 use OCA\Mcp\Db\ResourceScopeMapper;
+use OCA\Mcp\Access\ResourceScope\Identity\CompositeIdentity;
 use OCA\Mcp\Access\ResourceScope\Groups\{GroupScope, GroupScopeReader};
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use OCA\Mcp\Access\Policy\Resolution\ScopeResolution;
@@ -71,6 +72,9 @@ final class ScopeGuard {
 		// Files selections name ancestors, so these are candidate roots only. allows() applies every predicate.
 		$items = $module === 'files' ? array_values(array_unique(array_merge(...$sets)))
 			: array_values(array_reduce(array_slice($sets, 1), static fn (array $ids, array $set): array => array_intersect($ids, $set), $sets[0]));
+		if ($module === 'mail') {
+			$items = array_reduce(array_slice($sets, 1), CompositeIdentity::intersect(...), $sets[0]);
+		}
 		return new ScopeResolution(ScopeResolution::RESTRICTED, $items, $this->scopes[$module]['policyRev'] ?? null);
 	}
 
@@ -123,6 +127,18 @@ final class ScopeGuard {
 		}
 		if ($resolution->mode === ScopeResolution::UNRESTRICTED) {
 			return true;
+		}
+		if ($module === 'mail') {
+			// One actual candidate chain must satisfy every independent selection; never combine different resources.
+			foreach ($resourceIds as $id) {
+				$chain = is_string($id) ? CompositeIdentity::chain($id) : [];
+				$admitted = $chain !== [];
+				foreach ($this->sets($module) as $set) {
+					if (array_intersect($chain, $set) === []) { $admitted = false; break; }
+				}
+				if ($admitted) { return true; }
+			}
+			return false;
 		}
 		foreach ($this->sets($module) as $set) {
 			$matched = false;

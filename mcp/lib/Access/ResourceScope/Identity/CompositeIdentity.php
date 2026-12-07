@@ -63,4 +63,31 @@ final class CompositeIdentity implements ScopeIdentity {
 		return 'mailbox:' . $accountId . ':' . $mailboxId;
 	}
 
+	/** @param string $id Candidate collection identity. @return list<string> The exact folder and its account, or the whole account; malformed identities admit nothing. */
+	public static function chain(string $id): array {
+		if (!(new self())->accepts($id)) { return []; }
+		$parts = explode(':', $id);
+		return $parts[0] === 'account' ? [$id] : [$id, self::account($parts[1])];
+	}
+
+	/**
+	 * @param list<string> $left One independent selection, a union within that predicate.
+	 * @param list<string> $right Another independent selection.
+	 * @return list<string> Semantic intersection: account intersecting its own exact folder is the folder.
+	 */
+	public static function intersect(array $left, array $right): array {
+		$result = [];
+		foreach (array_unique([...$left, ...$right]) as $id) {
+			$chain = self::chain($id);
+			if (array_intersect($chain, $left) !== [] && array_intersect($chain, $right) !== []) { $result[] = $id; }
+		}
+		// A whole selected account already includes its own exact children; do not inflate the resolved count.
+		$result = array_values(array_filter($result, static function (string $id) use ($result): bool {
+			$chain = self::chain($id);
+			return count($chain) === 1 || !in_array($chain[1], $result, true);
+		}));
+		usort($result, (new self())->compare(...));
+		return $result;
+	}
+
 }

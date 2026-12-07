@@ -40,6 +40,7 @@ final class EventMapper {
 			'end' => $this->format($end, $allDay),
 			'location' => $busy ? '' : (string)($event->LOCATION ?? ''),
 			'allDay' => $allDay,
+			'availability' => \OCA\Mcp\Modules\Calendar\Composing\EventAvailability::read($event),
 		];
 		$timeZone = $allDay ? null : $this->timeZone($event);
 		if ($timeZone !== null) {

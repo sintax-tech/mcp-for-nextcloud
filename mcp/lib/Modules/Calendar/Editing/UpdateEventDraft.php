@@ -75,7 +75,7 @@ final class UpdateEventDraft implements \OCA\Mcp\Modules\Calendar\Approval\Calen
 	) {}
 
 	/**
-	 * @param array{calendar: string, uid: string, summary?: string, start?: string, end?: string, allDay?: bool, timeZone?: string, location?: string, description?: string, attendees?: list<string>, send_invitations?: bool, etag?: string, confirm_shared?: bool, alarms?: list<array{minutesBefore:int, description?:string}>} $arguments tool arguments, already validated against the schema
+	 * @param array{calendar: string, uid: string, summary?: string, start?: string, end?: string, allDay?: bool, timeZone?: string, location?: string, description?: string, attendees?: list<string>, send_invitations?: bool, etag?: string, confirm_shared?: bool, availability?: 'busy'|'free', alarms?: list<array{minutesBefore:int, description?:string}>} $arguments tool arguments, already validated against the schema
 	 * @param string $userId authenticated UID
 	 * @return array{content: list<array{type:string, text:string}>} updated event item plus etag and scheduling
 	 * @throws CalendarException when not visible, not writable, changed meanwhile or a recurring timing change
@@ -101,7 +101,7 @@ final class UpdateEventDraft implements \OCA\Mcp\Modules\Calendar\Approval\Calen
 		$timingChanges = array_intersect_key($arguments, array_flip(self::TIMING_FIELDS));
 		$textChanges = array_intersect_key($arguments, array_flip(self::TEXT_FIELDS));
 		$guestChanges = array_key_exists('attendees', $arguments);
-		if ($timingChanges === [] && $textChanges === [] && !$guestChanges && !array_key_exists('alarms', $arguments) && !array_key_exists('recurrence', $arguments)) {
+		if ($timingChanges === [] && $textChanges === [] && !$guestChanges && !array_key_exists('alarms', $arguments) && !array_key_exists('recurrence', $arguments) && !array_key_exists('availability', $arguments)) {
 			throw new CalendarArgumentException(CalendarMessages::noFieldGiven());
 		}
 		$calendar = $this->access->resolveWritable($userId, $arguments['calendar']);
@@ -123,6 +123,7 @@ final class UpdateEventDraft implements \OCA\Mcp\Modules\Calendar\Approval\Calen
 			$this->series->apply($arguments, $before, $master, array_intersect_key($timingChanges, ['start' => true, 'timeZone' => true, 'allDay' => true]) !== []);
 		}
 		\OCA\Mcp\Modules\Calendar\Composing\EventAlarms::apply($master, $arguments);
+		\OCA\Mcp\Modules\Calendar\Composing\EventAvailability::apply($master, $arguments, $stored->vcalendar);
 		$this->builder->touch($master, $this->time->now());
 		$notify = (bool)($arguments['send_invitations'] ?? false);
 		$this->capacity->assertWritable($userId, $stored->vcalendar->serialize(), $before->vcalendar->serialize(), array_values(array_unique([$calendar->ownerPrincipal, 'principals/users/' . $userId])), $notify);

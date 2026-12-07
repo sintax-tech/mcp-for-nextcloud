@@ -65,7 +65,7 @@ final class CreateEventDraft implements \OCA\Mcp\Modules\Calendar\Approval\Calen
 	) {}
 
 	/**
-	 * @param array{calendar: string, summary: string, start: string, end: string, allDay?: bool, timeZone?: string, location?: string, description?: string, attendees?: list<string>, send_invitations?: bool, confirm_shared?: bool, alarms?: list<array{minutesBefore:int, description?:string}>, recurrence?: array<string, mixed>} $arguments tool arguments, already validated against the schema
+	 * @param array{calendar: string, summary: string, start: string, end: string, allDay?: bool, timeZone?: string, location?: string, description?: string, attendees?: list<string>, send_invitations?: bool, confirm_shared?: bool, availability?: 'busy'|'free', alarms?: list<array{minutesBefore:int, description?:string}>, recurrence?: array<string, mixed>} $arguments tool arguments, already validated against the schema
 	 * @param string $userId authenticated UID
 	 * @return array{content: list<array{type:string, text:string}>} created event item plus etag and scheduling
 	 * @throws CalendarException when the calendar is not visible, not writable, the UID is taken or the pipeline refuses
@@ -100,6 +100,7 @@ final class CreateEventDraft implements \OCA\Mcp\Modules\Calendar\Approval\Calen
 			$this->builder->setAttendees($vcalendar->VEVENT, $guests, $organizer['email'], $organizer['displayName']);
 		}
 		\OCA\Mcp\Modules\Calendar\Composing\EventAlarms::apply($vcalendar->VEVENT, $arguments);
+		\OCA\Mcp\Modules\Calendar\Composing\EventAvailability::apply($vcalendar->VEVENT, $arguments);
 		$this->series->apply($arguments, $userId, $vcalendar, $timing);
 		$notify = (bool)($arguments['send_invitations'] ?? false);
 		$this->capacity->assertWritable($userId, $vcalendar->serialize(), null, array_values(array_unique([$calendar->ownerPrincipal, 'principals/users/' . $userId])), $notify);

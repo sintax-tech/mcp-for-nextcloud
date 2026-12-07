@@ -60,6 +60,7 @@ final class UpdateEvent implements WriteTool {
 				'location' => CalendarSchema::text(CalendarMessages::propertyDescription('updated-location'), 0, 255),
 				'description' => CalendarSchema::text(CalendarMessages::propertyDescription('updated-description'), 0, 65536),
 				'alarms' => CalendarSchema::alarms(),
+				'availability' => CalendarSchema::availability(true),
 				'attendees' => CalendarSchema::attendees(true),
 				'participationStatus' => ['type' => 'string', 'enum' => OccurrenceParticipation::STATUSES, 'description' => OccurrenceMessages::PARTICIPATION],
 				'send_invitations' => CalendarSchema::sendInvitations(),

@@ -66,6 +66,7 @@ final class SeriesSplitChange {
 			if (array_key_exists('recurrence', $arguments)) { $this->keepMigrated($master, $before->master() ?? throw CalendarException::notFound(), (array)$arguments['recurrence']); }
 		}
 		EventAlarms::apply($master, $arguments);
+		\OCA\Mcp\Modules\Calendar\Composing\EventAvailability::apply($master, $arguments, $series);
 	}
 
 	/**

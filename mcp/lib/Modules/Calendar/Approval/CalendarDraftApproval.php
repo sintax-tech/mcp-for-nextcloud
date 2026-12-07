@@ -128,6 +128,7 @@ final class CalendarDraftApproval {
 				'message' => $replyNote ?? ($moving ? CalendarMessages::participantsNotNotified() : ($notify ? ($deleting ? CalendarMessages::previewCancel() : CalendarMessages::previewInvitations()) : CalendarMessages::previewSuppressed())),
 				'proofScope' => CalendarMessages::previewInvitationProof()]]
 			+ \OCA\Mcp\Modules\Calendar\Presentation\AlarmPlan::extend($name, self::changed($prepared), $arguments)
+			+ \OCA\Mcp\Modules\Calendar\Presentation\EventAvailabilityPlan::extend($prepared, $arguments)
 			+ \OCA\Mcp\Modules\Calendar\Presentation\RecurrencePlan::extend($name, $prepared, $arguments)
 			+ \OCA\Mcp\Modules\Calendar\Presentation\OccurrencePlan::extend($prepared)
 			+ \OCA\Mcp\Modules\Calendar\Presentation\CancellationPlan::extend($prepared)

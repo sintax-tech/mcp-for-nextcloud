@@ -50,6 +50,7 @@ final class CreateEvent implements WriteTool {
 				'location' => CalendarSchema::text(CalendarMessages::propertyDescription('location'), 0, 255),
 				'description' => CalendarSchema::text(CalendarMessages::propertyDescription('description'), 0, 65536),
 				'alarms' => CalendarSchema::alarms(),
+				'availability' => CalendarSchema::availability(),
 				'attendees' => CalendarSchema::attendees(),
 				'send_invitations' => CalendarSchema::sendInvitations(),
 				'recurrence' => \OCA\Mcp\Modules\Calendar\Presentation\RecurrenceSchema::property(),

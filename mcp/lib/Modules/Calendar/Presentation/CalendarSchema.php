@@ -60,6 +60,18 @@ final class CalendarSchema {
 	}
 
 	/**
+	 * @param bool $updating Whether the caller edits an existing event and can select its scope.
+	 * @return array{type: string, enum: list<string>, description: string} Optional event availability without a default.
+	 */
+	public static function availability(bool $updating = false): array {
+		return ['type' => 'string', 'enum' => \OCA\Mcp\Modules\Calendar\Composing\EventAvailability::values(),
+			'description' => 'Whether the event blocks time in free/busy lookups: busy blocks time, free does not.'
+				. ($updating
+					? ' Omit to preserve availability. Applies to the whole series and its overrides, to one occurrence with recurrenceId, or to the new segment with splitFrom.'
+					: ' If omitted, the event is busy by default.')];
+	}
+
+	/**
 	 * The definition of a Calendar write: the shared-calendar acknowledgement as its last property, and the note that
 	 * asks for the plan first at the end of its description. `confirm` itself is published by the registry.
 	 *

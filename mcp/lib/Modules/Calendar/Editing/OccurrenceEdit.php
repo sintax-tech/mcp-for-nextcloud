@@ -9,7 +9,7 @@ namespace OCA\Mcp\Modules\Calendar\Editing;
 
 use DateTimeImmutable;
 use DateTimeZone;
-use OCA\Mcp\Modules\Calendar\Composing\{AttendeeResolver, DateInput, EventAlarms, EventBuilder};
+use OCA\Mcp\Modules\Calendar\Composing\{AttendeeResolver, DateInput, EventAlarms, EventAvailability, EventBuilder};
 use OCA\Mcp\Modules\Calendar\Failures\{CalendarArgumentException, CalendarException};
 use OCA\Mcp\Modules\Calendar\Locating\{LocatedOccurrence, StoredEvent};
 use OCA\Mcp\Modules\Calendar\Presentation\{CalendarMessages, OccurrenceMessages, RecurrenceMessages};
@@ -39,7 +39,7 @@ final class OccurrenceEdit {
 		if (!array_key_exists('participationStatus', $arguments) && array_key_exists('recurrence', $arguments)) {
 			throw new CalendarArgumentException(OccurrenceMessages::seriesArguments(), 'recurrence', OccurrenceMessages::seriesArguments());
 		}
-		if (array_intersect_key($arguments, array_flip(['start', 'end', 'allDay', 'timeZone', 'summary', 'description', 'location', 'attendees', 'alarms', 'participationStatus'])) === []) {
+		if (array_intersect_key($arguments, array_flip(['start', 'end', 'allDay', 'timeZone', 'summary', 'description', 'location', 'attendees', 'alarms', 'availability', 'participationStatus'])) === []) {
 			throw new CalendarArgumentException(CalendarMessages::noFieldGiven());
 		}
 		$event = $selected->event;
@@ -58,6 +58,7 @@ final class OccurrenceEdit {
 			$this->builder->setText($event, array_intersect_key($arguments, array_flip(['summary', 'description', 'location'])));
 			if (array_key_exists('attendees', $arguments)) { $this->guests($event, $arguments['attendees'], $userId); }
 			EventAlarms::apply($event, $arguments);
+			EventAvailability::apply($event, $arguments);
 		}
 		$selected->id->applyTo($event);
 		if ($participation === null) { $this->builder->touch($event, $now); }

@@ -62,7 +62,7 @@ final class CalendarPlanRenderer implements RendersPlans {
 		}
 		$summary = $this->summary($after);
 		$header = Translator::t('Create event in *%s*: **%s**', [$calendarName, $summary]);
-		$lines = [$header, ...AlarmPlan::lines($plan)];
+		$lines = [$header, ...AlarmPlan::lines($plan), ...EventAvailabilityPlan::lines($plan)];
 
 		$timing = $this->formatTiming(
 			$after['start'] ?? null,
@@ -104,7 +104,7 @@ final class CalendarPlanRenderer implements RendersPlans {
 	private function renderUpdate(array $plan): ?string {
 		if (isset($plan['split'])) {
 			$split = SeriesSplitPlanText::render($plan, $this->timing, $this->forcedLocale ?? Translator::locale());
-			return $split === null ? null : implode("\n", [$split, ...AlarmPlan::lines($plan), ...$this->sharedLines($plan)]);
+			return $split === null ? null : implode("\n", [$split, ...AlarmPlan::lines($plan), ...EventAvailabilityPlan::lines($plan), ...$this->sharedLines($plan)]);
 		}
 		$calendarName = $this->calendarName($plan['calendar'] ?? null);
 		$before = $plan['before'] ?? null;
@@ -114,7 +114,7 @@ final class CalendarPlanRenderer implements RendersPlans {
 		}
 		$summary = $this->summary($after !== [] ? $after : $before);
 		$header = Translator::t('Update event in *%s*: **%s**', [$calendarName, $summary]);
-		$lines = [$header, ...AlarmPlan::lines($plan)];
+		$lines = [$header, ...AlarmPlan::lines($plan), ...EventAvailabilityPlan::lines($plan)];
 
 		// 1. Title change
 		$beforeSummary = $this->text($before['summary'] ?? null);

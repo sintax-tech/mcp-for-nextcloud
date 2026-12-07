@@ -97,7 +97,14 @@ final class McpMailScopeHttpTest extends ExclusionTestCase {
 				self::assertSame($attachment, $ports['card']['message']['id']);
 				self::assertSame($attachment, $ports['savePlan']['messageId']);
 				self::assertNotSame([], $ports['folders']);
-				self::assertSame(['account:' . $account], array_column($ports['admin']['items'], 'id'));
+				// Independent native cache oracle includes every owned mailbox added by SC-MB.
+				$expectedItems = ['account:' . $account];
+				foreach ($this->select('mail_mailboxes', 'account_id', $account, 'id') as $mailbox) {
+					$expectedItems[] = 'mailbox:' . $account . ':' . (int)$mailbox['id'];
+				}
+				$actualItems = array_column($ports['admin']['items'], 'id');
+				sort($expectedItems); sort($actualItems);
+				self::assertSame($expectedItems, $actualItems);
 				$before = [$probe->state(), $this->cacheHash($account), $this->select('mail_local_messages', 'account_id', $account, 'id')];
 				$sessions = count($this->sinkSessions());
 				$this->scope([]);

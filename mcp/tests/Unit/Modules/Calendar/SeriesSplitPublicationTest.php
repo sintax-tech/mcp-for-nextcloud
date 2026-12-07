@@ -24,7 +24,7 @@ final class SeriesSplitPublicationTest extends TestCase {
 		self::assertSame('series.split', $definition->argumentGrants['splitFrom']);
 		self::assertSame('occurrence.edit', $definition->argumentGrants['recurrenceId']);
 		self::assertNotContains('splitFrom', $definition->inputSchema['required']);
-		$selector = $definition->inputSchema['properties']['splitFrom'];
+		$selector = ((array)$definition->inputSchema['properties'])['splitFrom'];
 		self::assertSame('string', $selector['type']);
 		self::assertSame(1, $selector['minLength']);
 		self::assertSame(64, $selector['maxLength']);
@@ -43,11 +43,14 @@ final class SeriesSplitPublicationTest extends TestCase {
 		yield 'German' => ['de', 'Die Aufteilung ist unvollständig'];
 	}
 
-	/** @param string $language Account language. @param string $meaning Partial result wording. @return void New published and receipt keys all have local translations with no English fallback. */
+	/** @param string $language Account language. @param string $meaning Partial result wording. @return void Discovery remains fixed English while every receipt source has a local translation, with no fallback. */
 	#[DataProvider('languages')]
 	public function testPublicationAndOutcomesAreTranslated(string $language, string $meaning): void {
 		Translator::reset();
-		$sources = [SeriesSplitSchema::UPDATE, SeriesSplitSchema::SELECTOR, SeriesSplitReceiptMessages::forecast(),
+		$definition = UpdateEvent::definition();
+		self::assertStringContainsString(SeriesSplitSchema::UPDATE, $definition->description);
+		self::assertSame(SeriesSplitSchema::SELECTOR, ((array)$definition->inputSchema['properties'])['splitFrom']['description']);
+		$sources = [SeriesSplitReceiptMessages::forecast(),
 			...array_map(SeriesSplitReceiptMessages::outcome(...), ['applied', 'rejected', 'partial', 'uncertain'])];
 		$l10n = new JsonL10n($language);
 		foreach ($sources as $source) { self::assertNotSame($source, $l10n->t($source), $language . ': ' . $source); }

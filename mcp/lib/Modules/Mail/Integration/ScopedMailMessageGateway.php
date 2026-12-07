@@ -89,12 +89,8 @@ final class ScopedMailMessageGateway extends MailMessageGateway {
 	private function ownedAndAllowed(string $userId, int $accountId): bool {
 		$owned = $this->accounts->ownedAccount($userId, $accountId);
 		if ($owned === null) { return false; }
-		if ($this->scope->allowsAccount($userId, $accountId)) { return true; }
-		foreach ($this->native->mailboxes($userId, $owned) as $mailbox) {
-			if ((int)$mailbox->getAccountId() === $accountId
-				&& $this->scope->allowsMailbox($userId, $accountId, (int)$mailbox->getId())) { return true; }
-		}
-		return false;
+		return $this->scope->admitsAccountContext($userId, $accountId,
+			fn (): array => array_column($this->accounts->mailboxes($userId, $owned), 'id'));
 	}
 
 	/**

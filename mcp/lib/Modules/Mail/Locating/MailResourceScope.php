@@ -46,4 +46,17 @@ final class MailResourceScope {
 			|| $this->reader->inScope($uid, 'mail', CompositeIdentity::mailbox((string)$accountId, (string)$mailboxId));
 	}
 
+	/**
+	 * @param string $uid authenticated actor
+	 * @param int $accountId native account whose ownership the caller already checked
+	 * @param callable():list<int> $mailboxIds lazy ids of that account's natively validated folders
+	 * @return bool whether the account is admitted whole or as context of at least one admitted exact folder
+	 */
+	public function admitsAccountContext(string $uid, int $accountId, callable $mailboxIds): bool {
+		if ($this->allowsAccount($uid, $accountId)) { return true; }
+		foreach ($mailboxIds() as $mailboxId) {
+			if ($this->allowsMailbox($uid, $accountId, $mailboxId)) { return true; }
+		}
+		return false;
+	}
 }

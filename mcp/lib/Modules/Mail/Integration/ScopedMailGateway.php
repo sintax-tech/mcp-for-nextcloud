@@ -28,12 +28,9 @@ final class ScopedMailGateway extends MailGateway {
 	public function ownedAccount(string $userId, int $accountId): ?object {
 		$this->scope->assertReadable($userId);
 		$account = $this->native->ownedAccount($userId, $accountId);
-		if ($account === null || $this->scope->allowsAccount($userId, $accountId)) { return $account; }
-		// The account is context only: every folder consumer still asks allowsMailbox independently.
-		foreach ($this->native->mailboxes($userId, $account) as $row) {
-			if ($this->scope->allowsMailbox($userId, $accountId, $row['id'])) { return $account; }
-		}
-		return null;
+		if ($account === null) { return null; }
+		return $this->scope->admitsAccountContext($userId, $accountId,
+			fn (): array => array_column($this->native->mailboxes($userId, $account), 'id')) ? $account : null;
 	}
 
 	/** {@inheritDoc} */

@@ -75,6 +75,10 @@ final class FileWriteGuardCoverageTest extends TestCase {
 			'Modules/Mail/Extraction/MailAttachmentDocument.php#text:file_put_contents:1' => 'temporary: ITempManager local zip of a mail attachment, not a Files node',
 			'Modules/Mail/Integration/MailMoveStore.php#move:move:1' => 'guarded: OCA\\Mcp\\Tests\\Unit\\Tools\\Mail\\MailMoveToolsTest::testAnotherGenerationNeverMovesAMessage',
 			'Modules/Mail/Moving/MoveMessageHandler.php#handle:move:1' => 'guarded: OCA\\Mcp\\Tests\\Unit\\Tools\\Mail\\MailMoveToolsTest::testAConfirmedCallMovesOnTheCheckedSelection',
+			'Modules/Calendar/Composing/ExplicitDates.php#filter:copy:1' => 'DAV: clone an in-memory recurrence property, not a Files copy',
+			'Modules/Calendar/Composing/ExplicitDates.php#split:copy:1' => 'DAV: clone an in-memory recurrence property into the old series, not Files',
+			'Modules/Calendar/Composing/ExplicitDates.php#split:copy:2' => 'DAV: clone an in-memory recurrence property into the new series, not Files',
+			'Modules/Calendar/Composing/SeriesPartition.php#split:touch:1' => 'DAV: update the in-memory old series timestamp, not Files touch',
 			'Modules/Calendar/Editing/UpdateEventDraft.php#prepare:touch:1' => 'DAV: update an in-memory event timestamp, not Files touch',
 			'Access/FileTypes/FileWritePolicy.php#recoverStringType:rollback:1' => 'database: rollback owned configuration repair, not Files',
 
@@ -122,7 +126,7 @@ final class FileWriteGuardCoverageTest extends TestCase {
 	}
 
 	/**
-	 * Keep all 48 calls, including the two reorganization facade delegations, and all 21 explicit literals visible.
+	 * Keep all 63 calls, including the recurrence property copies, and all 30 explicit literals visible.
 	 *
 	 * @return void
 	 */
@@ -130,7 +134,7 @@ final class FileWriteGuardCoverageTest extends TestCase {
 		$calls = FileWriteSinkInventory::calls(FileWriteSinkInventory::sources(__DIR__ . '/../../../lib'));
 		$literals = array_values(array_filter($calls, static fn (string $call): bool => str_contains($call, ':literal-')));
 		self::assertCount(30, $literals);
-		self::assertCount(59, array_diff($calls, $literals));
+		self::assertCount(63, array_diff($calls, $literals));
 		foreach ($calls as $call) {
 			self::assertDoesNotMatchRegularExpression('/:(?:literal-)?(?:writestream|fputs):/', $call);
 		}

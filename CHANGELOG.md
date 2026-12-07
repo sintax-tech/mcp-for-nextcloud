@@ -57,6 +57,8 @@ MCP for Cloud 1.5.0 adds resource restrictions for users and groups, personal an
 
 ### Fixed
 
+- **Files resource scope picker ([#67](https://github.com/sintax-tech/mcp-for-nextcloud/issues/67)):** administrators can browse Team folders that the target user can read even when advanced ACLs deny sharing and writing. Folder metadata is read in the target account's temporary native context, then the original active account is restored. Folders without read access remain unavailable.
+
 - **Imported event periods:** fixed a risk of HTTP 500 errors when listing imported events with `RDATE;VALUE=PERIOD`. Period durations, exceptions and cancellations are preserved without changing the stored calendar data. The listing defect predates 1.5.0.
 - **Indeterminate calendar identities:** a calendar read is refused when the event or occurrence cannot be identified from its native data, even when no occurrence protection rule applies. An unreadable identity never becomes permission to disclose the event.
 - **Admin page system tag and log reader pickers ([#59](https://github.com/sintax-tech/mcp-for-nextcloud/issues/59)):** every picker with options failed with "Could not load system tags." because of a missing element helper in the admin bundle; the exclusion tag and log reader pickers load again. Defect present since 1.3.0.

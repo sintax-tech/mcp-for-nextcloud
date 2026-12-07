@@ -9,8 +9,8 @@ namespace OCA\Mcp\Access\ResourceScope;
 
 use InvalidArgumentException;
 use OCA\Mcp\Access\Visibility\VisibilityGuard;
+use OCA\Mcp\Platform\FileAccess\TargetUserFilesContext;
 use OCP\Files\Folder;
-use OCP\Files\IRootFolder;
 
 /**
  * The Files folders of a target user's own tree that a scope may name (contracts B.4, F4). Folders excluded by tag are
@@ -24,47 +24,49 @@ use OCP\Files\IRootFolder;
  */
 final class FilesScopeResources implements ScopeResourceSource {
 	/**
-	 * @param IRootFolder $rootFolder Native user trees.
+	 * @param TargetUserFilesContext $files Target-account native mount context for eager metadata reads.
 	 * @param VisibilityGuard $guard Exclusion tags used to annotate the candidates.
 	 */
 	public function __construct(
-		private IRootFolder $rootFolder,
+		private TargetUserFilesContext $files,
 		private VisibilityGuard $guard,
 	) {}
 
 	/** {@inheritDoc} */
 	public function inaccessible(string $uid, string $module, array $ids): array {
-		$root = $this->rootFolder->getUserFolder($uid);
-		return array_values(array_filter($ids, fn (string $id): bool => $this->folder($root, $id) === null));
+		return $this->files->read($uid, fn (Folder $root): array =>
+			array_values(array_filter($ids, fn (string $id): bool => $this->folder($root, $id) === null)));
 	}
 
 	/** {@inheritDoc} */
 	public function candidates(string $uid, string $module, ?string $parent): array {
-		$root = $this->rootFolder->getUserFolder($uid);
-		$folder = $parent === null ? $root : $this->folder($root, $parent);
-		if ($folder === null) {
-			throw new InvalidArgumentException('Invalid request');
-		}
-		$items = [];
-		foreach ($folder->getDirectoryListing() as $child) {
-			if ($child instanceof Folder && $child->isReadable()) {
-				$items[] = $this->describe($root, $child);
+		return $this->files->read($uid, function (Folder $root) use ($parent): array {
+			$folder = $parent === null ? $root : $this->folder($root, $parent);
+			if ($folder === null) {
+				throw new InvalidArgumentException('Invalid request');
 			}
-		}
-		return ['items' => $items, 'parent' => $this->describe($root, $folder)];
+			$items = [];
+			foreach ($folder->getDirectoryListing() as $child) {
+				if ($child instanceof Folder && $child->isReadable()) {
+					$items[] = $this->describe($root, $child);
+				}
+			}
+			return ['items' => $items, 'parent' => $this->describe($root, $folder)];
+		});
 	}
 
 	/** {@inheritDoc} */
 	public function named(string $uid, string $module, array $ids): array {
-		$root = $this->rootFolder->getUserFolder($uid);
-		$named = [];
-		foreach ($ids as $id) {
-			$folder = $this->folder($root, $id);
-			if ($folder !== null) {
-				$named[$id] = $this->describe($root, $folder);
+		return $this->files->read($uid, function (Folder $root) use ($ids): array {
+			$named = [];
+			foreach ($ids as $id) {
+				$folder = $this->folder($root, $id);
+				if ($folder !== null) {
+					$named[$id] = $this->describe($root, $folder);
+				}
 			}
-		}
-		return $named;
+			return $named;
+		});
 	}
 
 	/**

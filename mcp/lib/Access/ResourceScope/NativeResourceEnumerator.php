@@ -11,7 +11,10 @@ use InvalidArgumentException;
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use OCA\Mcp\Access\ResourceScope\Identity\ScopeFamilies;
 use OCA\Mcp\Access\Visibility\VisibilityGuard;
+use OCA\Mcp\Platform\FileAccess\TargetUserFilesContext;
 use OCP\Files\IRootFolder;
+use OCP\IUserManager;
+use OCP\IUserSession;
 use Throwable;
 
 /**
@@ -43,11 +46,13 @@ class NativeResourceEnumerator {
 	 * @param NativeNotes $notes Native Notes folders, independent of MCP policy.
 	 * @param NativeTables $tables Native tables and view-only parents, independent of the MCP selection (SC-TB).
 	 * @param NativeTalkConversations $talk Native participating conversations, independent of MCP policy (SC-TK).
+	 * @param IUserSession $session Request-local active account for target Files mount ACLs.
+	 * @param IUserManager $users Live target identities for Files metadata reads.
 	 */
-	public function __construct(IRootFolder $rootFolder, NativeCalendars $calendars, VisibilityGuard $guard, DeckScopeResources $deck, MailScopeResources $mail, NativeTables $tables, NativeNotes $notes, NativeTalkConversations $talk) {
+	public function __construct(IRootFolder $rootFolder, NativeCalendars $calendars, VisibilityGuard $guard, DeckScopeResources $deck, MailScopeResources $mail, NativeTables $tables, NativeNotes $notes, NativeTalkConversations $talk, IUserSession $session, IUserManager $users) {
 		$calendarSource = new CalendarScopeResources($calendars);
 		$this->sources = new ScopeResourceSources([
-			'files' => new FilesScopeResources($rootFolder, $guard),
+			'files' => new FilesScopeResources(new TargetUserFilesContext($rootFolder, $session, $users), $guard),
 			'calendar' => $calendarSource,
 			'tasks' => $calendarSource,
 			'deck' => $deck,

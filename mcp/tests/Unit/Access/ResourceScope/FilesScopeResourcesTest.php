@@ -28,6 +28,7 @@ final class FilesScopeResourcesTest extends TestCase {
 	private IUser $target;
 	private int $permissions = Constants::PERMISSION_READ;
 	private bool $failListing = false;
+	private bool $failRoot = false;
 	private bool $enabled = true;
 	private bool $exists = true;
 	/** @var list<string> Accounts that resolve a native root or list its children. */
@@ -82,14 +83,17 @@ final class FilesScopeResourcesTest extends TestCase {
 
 	/** @return void A native listing failure still restores the administrator before propagating unavailability. */
 	public function testNativeFailureRestoresThePreviousActiveUser(): void {
-		$this->failListing = true;
-		try {
-			$this->native()->candidates('alice', 'files', '', 1, '2');
-			$this->fail('Native failure was hidden');
-		} catch (PolicyUnavailable $error) {
-			$this->assertInstanceOf(RuntimeException::class, $error->getPrevious());
-			$this->assertSame(['alice'], array_values(array_unique($this->readers)));
-			$this->assertSame($this->admin, $this->active);
+		foreach ([false, true] as $rootFails) {
+			$this->failRoot = $rootFails;
+			$this->failListing = !$rootFails;
+			try {
+				$this->native()->candidates('alice', 'files', '', 1, '2');
+				$this->fail('Native failure was hidden');
+			} catch (PolicyUnavailable $error) {
+				$this->assertInstanceOf(RuntimeException::class, $error->getPrevious());
+				$this->assertSame(['alice'], array_values(array_unique($this->readers)));
+				$this->assertSame($this->admin, $this->active);
+			}
 		}
 	}
 
@@ -99,6 +103,15 @@ final class FilesScopeResourcesTest extends TestCase {
 		$native = $this->native();
 		$this->assertSame(1, $native->candidates('alice', 'files', 'child', 1, '2')['total']);
 		$this->assertSame('Team', $native->describe('alice', 'files', ['2'])[0]['name']);
+		$scopes = $this->createMock(\OCA\Mcp\Db\ResourceScopeMapper::class);
+		$scopes->method('forUser')->with('alice')->willReturn(['files' => ['items' => ['2']]]);
+		$session = $this->createMock(IUserSession::class);
+		$session->method('getUser')->willReturnCallback(fn () => $this->active);
+		$personal = new \OCA\Mcp\Controller\MyScopeController('mcp', $this->createMock(\OCP\IRequest::class), $scopes, $native, $session);
+		$response = $personal->index();
+		$this->assertSame(200, $response->getStatus());
+		$this->assertSame([['id' => '2', 'found' => true, 'name' => 'Team', 'path' => '/Team']], $response->getData()['modules']['files']['items']);
+		$this->assertSame(403, $personal->index('admin')->getStatus());
 		$this->assertSame($this->target, $this->active);
 	}
 
@@ -154,6 +167,7 @@ final class FilesScopeResourcesTest extends TestCase {
 		$roots = $this->createMock(IRootFolder::class);
 		$roots->method('getUserFolder')->with('alice')->willReturnCallback(function () use ($root): Folder {
 			$this->readers[] = $this->active?->getUID() ?? '';
+			if ($this->failRoot) throw new RuntimeException('Native root failed');
 			return $root;
 		});
 		$guard = $this->createMock(VisibilityGuard::class);

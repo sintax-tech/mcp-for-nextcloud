@@ -105,11 +105,13 @@ final class ScopeFixture {
 	public function enumerator(?\OCA\Mcp\Access\ResourceScope\NativeMailAccounts $mail = null): NativeResourceEnumerator {
 		$root = $this->mock(\OCP\Files\IRootFolder::class);
 		$root->method('getUserFolder')->willReturnCallback(fn (string $uid) => $uid === 'alice' ? $this->tree->rootFolder() : throw new \OCP\Files\NotFoundException());
+		$session = $this->mock(\OCP\IUserSession::class);
+		$session->method('getUser')->willReturn($this->user('admin'));
 		return new NativeResourceEnumerator($root, new \OCA\Mcp\Modules\Calendar\NativeCalendarsAdapter(new CalendarAccess($this->calendars)), $this->guard,
 			$this->test->getMockBuilder(\OCA\Mcp\Access\ResourceScope\DeckScopeResources::class)->getMock(),
 			new \OCA\Mcp\Access\ResourceScope\MailScopeResources($mail ?? $this->mock(\OCA\Mcp\Access\ResourceScope\NativeMailAccounts::class)),
 			$this->test->getMockBuilder(\OCA\Mcp\Access\ResourceScope\NativeTables::class)->getMock(),
-			$this->mock(\OCA\Mcp\Access\ResourceScope\NativeNotes::class), $this->mock(\OCA\Mcp\Access\ResourceScope\NativeTalkConversations::class));
+			$this->mock(\OCA\Mcp\Access\ResourceScope\NativeNotes::class), $this->mock(\OCA\Mcp\Access\ResourceScope\NativeTalkConversations::class), $session, $this->userManager());
 	}
 
 	/**

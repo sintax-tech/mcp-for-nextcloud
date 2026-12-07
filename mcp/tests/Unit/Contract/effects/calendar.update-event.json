@@ -347,7 +347,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "{\n    \"uid\": \"event\",\n    \"summary\": \"Planejamento trimestral\",\n    \"start\": \"2026-10-01T12:00:00.000Z\",\n    \"end\": \"2026-10-01T13:00:00.000Z\",\n    \"location\": \"Sala 3\",\n    \"allDay\": false,\n    \"calendar\": \"/remote.php/dav/calendars/alice/personal/\",\n    \"etag\": \"\\\"6dd2f0df92a2f8aa84e4b554a62e778f\\\"\",\n    \"scheduling\": {\n        \"requested\": false,\n        \"imipEnabled\": true,\n        \"message\": \"no invitations were scheduled\"\n    }\n}"
+                                "text": "{\n    \"uid\": \"event\",\n    \"summary\": \"Planejamento trimestral\",\n    \"start\": \"2026-10-01T12:00:00.000Z\",\n    \"end\": \"2026-10-01T13:00:00.000Z\",\n    \"location\": \"Sala 3\",\n    \"allDay\": false,\n    \"availability\": \"busy\",\n    \"calendar\": \"/remote.php/dav/calendars/alice/personal/\",\n    \"etag\": \"\\\"6dd2f0df92a2f8aa84e4b554a62e778f\\\"\",\n    \"scheduling\": {\n        \"requested\": false,\n        \"imipEnabled\": true,\n        \"message\": \"no invitations were scheduled\"\n    }\n}"
                             }
                         ]
                     }

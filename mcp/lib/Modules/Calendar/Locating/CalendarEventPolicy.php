@@ -120,7 +120,7 @@ final class CalendarEventPolicy {
 				if (!isset($event->UID)) { throw new PolicyUnavailable(); }
 				$uid = (string)$event->UID;
 				if ($policy->excludesSeries($actorId, $ownerId, $uid)) { return false; }
-				if ($policy->applicableOccurrenceIds($actorId, $ownerId, $uid) === []) return true;
+				// Even an empty rule set cannot establish an indeterminate native identity.
 				$rid = (new OccurrenceRecurrenceIdReader())->fromEvent($event, $timezone);
 				return !$policy->excludesOccurrence($actorId, $ownerId, $uid, $rid);
 			} catch (Throwable) { throw new PolicyUnavailable('Calendar item policy unavailable'); }

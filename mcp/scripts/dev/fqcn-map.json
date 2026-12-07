@@ -226,6 +226,7 @@
 		{"path":"lib/Modules/Calendar/Writing/IndexedRange.php","fqcn":"OCA\\Mcp\\Modules\\Calendar\\Writing\\IndexedRange","target":"stays","owner":"Modules\\Calendar","ticket":null},
 		{"path":"lib/Modules/Calendar/Integration/DavIndexedRange.php","fqcn":"OCA\\Mcp\\Modules\\Calendar\\Integration\\DavIndexedRange","target":"stays","owner":"Modules\\Calendar","ticket":null},
 		{"path":"lib/Modules/Calendar/Composing/IntendedRange.php","fqcn":"OCA\\Mcp\\Modules\\Calendar\\Composing\\IntendedRange","target":"stays","owner":"Modules\\Calendar","ticket":null},
+		{"path":"lib/Modules/Calendar/Composing/PeriodAtStart.php","fqcn":"OCA\\Mcp\\Modules\\Calendar\\Composing\\PeriodAtStart","target":"stays","owner":"Modules\\Calendar","ticket":null},
 		{"path":"lib/Modules/Calendar/Editing/SplitIndexCoverage.php","fqcn":"OCA\\Mcp\\Modules\\Calendar\\Editing\\SplitIndexCoverage","target":"stays","owner":"Modules\\Calendar","ticket":null},
 		{"path":"lib/Modules/Calendar/Scheduling/SplitCollisionScope.php","fqcn":"OCA\\Mcp\\Modules\\Calendar\\Scheduling\\SplitCollisionScope","target":"stays","owner":"Modules\\Calendar","ticket":null},
 		{"path":"lib/Modules/Calendar/Writing/RecurrenceCapacity.php","fqcn":"OCA\\Mcp\\Modules\\Calendar\\Writing\\RecurrenceCapacity","target":"stays","owner":"Modules\\Calendar","ticket":null},

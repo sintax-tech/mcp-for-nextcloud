@@ -79,7 +79,7 @@ final class ExplicitDates {
 	/**
 	 * @param VEvent $event Master holding the properties.
 	 * @return array<string, int> End of every RDATE PERIOD, as a Unix timestamp, by the key of its start.
-	 * @throws CalendarException When a period cannot be read.
+	 * @throws CalendarException When a period cannot be read, or periods of one start end differently, in any order.
 	 */
 	public function periodEnds(VEvent $event): array {
 		$ends = [];
@@ -91,7 +91,10 @@ final class ExplicitDates {
 					[$from, $to] = explode('/', (string)$part, 2) + [1 => ''];
 					$start = DateTimeParser::parse($from, $zone);
 					$end = str_starts_with($to, 'P') || str_starts_with($to, '-P') ? $start->add(DateTimeParser::parseDuration($to)) : DateTimeParser::parse($to, $zone);
-					$ends[InstanceKey::instant($start, true)] = $end->getTimestamp();
+					$key = InstanceKey::instant($start, true);
+					// Two periods of one start with different ends describe two occurrences of one identity: never guessed.
+					if (isset($ends[$key]) && $ends[$key] !== $end->getTimestamp()) { throw new \UnexpectedValueException('Conflicting periods'); }
+					$ends[$key] = $end->getTimestamp();
 				}
 			} catch (\Throwable) {
 				throw CalendarException::conflict(RecurrenceMessages::unreadableRepetition());

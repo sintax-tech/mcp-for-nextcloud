@@ -23,8 +23,10 @@ final class SplitIdentities {
 	 * @param NominalSet $nominal Native membership of identities in a series.
 	 * @param ExplicitDates $dates RDATE and EXDATE values.
 	 * @param IntendedRange $range End of one occurrence by the master's duration.
+	 * @param PeriodAtStart $startPeriod A PERIOD at the start must be the same occurrence.
 	 */
-	public function __construct(private NominalSet $nominal, private ExplicitDates $dates = new ExplicitDates(), private IntendedRange $range = new IntendedRange()) {}
+	public function __construct(private NominalSet $nominal, private ExplicitDates $dates = new ExplicitDates(), private IntendedRange $range = new IntendedRange(),
+		private PeriodAtStart $startPeriod = new PeriodAtStart()) {}
 
 	/**
 	 * @param VCalendar $series Proposed new object, after the requested changes.
@@ -68,6 +70,17 @@ final class SplitIdentities {
 			if (isset($periods[$key]) && ($kept[$key] ?? $this->range->end($after, IntendedRange::start($key))) !== $periods[$key]) { ++$lost; }
 		}
 		return $lost;
+	}
+
+	/**
+	 * @param VCalendar $series Proposed new object, after the requested changes.
+	 * @param string $uid UID of the new series.
+	 * @return void A PERIOD at its final start still ends with the occurrence that start defines.
+	 * @throws CalendarException Generic conflict when it does not, or when periods of one start disagree.
+	 */
+	public function assertStartPeriod(VCalendar $series, string $uid): void {
+		[$master] = $this->parts($series, $uid);
+		$this->startPeriod->assertSameOccurrence($master);
 	}
 
 	/**

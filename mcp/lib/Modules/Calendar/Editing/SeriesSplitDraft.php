@@ -77,6 +77,8 @@ final class SeriesSplitDraft implements CalendarDraft {
 		if (($affected = $this->identities->affected($split->new, $uid) + $this->identities->lost($migrated, $split->new, $uid)) > 0) {
 			throw CalendarException::conflict(SeriesSplitMessages::affected($affected));
 		}
+		// The requested changes may move the end away from a PERIOD the partition kept at the new start.
+		$this->identities->assertStartPeriod($split->new, $uid);
 		$uri = $uid . '.ics';
 		$this->events->assertFree($calendar, $uid, $uri);
 		$principals = array_values(array_unique([$calendar->ownerPrincipal, 'principals/users/' . $userId]));

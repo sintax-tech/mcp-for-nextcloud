@@ -82,7 +82,7 @@ final class SeriesSplitUpdateTest extends CalendarTestCase {
 	#[DataProvider('invalidSelectors')]
 	public function testMalformedSplitHasNoCalendarOrObjectIo(string $uid): void {
 		$access = $this->createMock(ScopedCalendarAccess::class); $access->expects(self::never())->method('resolveWritable');
-		$events = $this->createMock(EventRepository::class); $events->expects(self::never())->method('forSplit');
+		$events = $this->createMock(EventRepository::class); $events->expects(self::never())->method('forChange');
 		$events->expects(self::never())->method('policySnapshot');
 		$grants = $this->createMock(GrantPolicy::class); $grants->method('granted')->willReturn(true);
 		$draft = SeriesSplitDoubles::draft($this, $access, new SharedGuard($this->users()), $this->dav, $this->store, $events,

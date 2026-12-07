@@ -33,7 +33,7 @@ final class SeriesSplitPolicyRefreshTest extends SeriesSplitWriteCase {
 		self::assertNotSame($preparedPolicy, $this->gateSnapshots[0]);
 		self::assertSame([], $preparedPolicy->applicableOccurrenceIds('alice', 'alice', 'split'), 'The earlier immutable snapshot is not rewritten');
 		if ($stops) {
-			self::assertTrue($result['isError']); self::assertSame('partial', $item['splitReceipt']['status']);
+			self::assertTrue($result['isError'] ?? false); self::assertSame('partial', $item['splitReceipt']['status']);
 			self::assertSame('accepted', $item['splitReceipt']['newSeries']['write']);
 			self::assertSame('verified', $item['splitReceipt']['newSeries']['readback']);
 			self::assertSame('notAttempted', $item['splitReceipt']['oldSeries']['write']);
@@ -53,7 +53,7 @@ final class SeriesSplitPolicyRefreshTest extends SeriesSplitWriteCase {
 	public function testUnreadableCurrentPolicyStopsWithoutOriginalLookupOrLeak(): void {
 		$this->afterNewRead = function (): void { $this->eventPolicyRaw = '{broken'; };
 		$item = self::json($result = $this->runSplit());
-		self::assertTrue($result['isError']); self::assertSame('partial', $item['splitReceipt']['status']);
+		self::assertTrue($result['isError'] ?? false); self::assertSame('partial', $item['splitReceipt']['status']);
 		self::assertSame('notAttempted', $item['splitReceipt']['oldSeries']['write']);
 		self::assertTrue($item['splitReceipt']['detailsOmitted']); self::assertArrayNotHasKey('split', $item);
 		self::assertSame(0, $this->sourceReads); self::assertCount(1, $this->dav->calls);

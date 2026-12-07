@@ -47,8 +47,8 @@ abstract class SeriesSplitWriteCase extends CalendarTestCase {
 	/** Mutable native index range, kept separate from write-capacity admission. */
 	protected bool $narrowIndex = false;
 	protected int $indexReads = 0;
-	/** @var list<array{actor:string, owner:string, uid:string, before:?bool, at:?bool}> Proofs used by the actual readmission. */
-	protected array $proofs = [];
+	/** @var list<array{actor:string, owner:string, uid:string}> Original identities admitted by the current exclusion snapshot. */
+	protected array $gateCalls = [];
 	/** @var list<EventRuleSnapshot> Actual complete snapshots supplied to the gate. */
 	protected array $gateSnapshots = [];
 	/** @var list<array{string, ?string, array, bool}> Native capacity requests, never writes. */
@@ -99,13 +99,12 @@ abstract class SeriesSplitWriteCase extends CalendarTestCase {
 		$session = $this->createMock(IUserSession::class);
 		$session->method('getUser')->willReturnCallback(fn () => $this->actorSession === null ? null : $this->users()->get($this->actorSession));
 		$gate = $this->createMock(SplitExclusionGate::class);
-		$gate->method('assertSplitAllowed')->willReturnCallback(function (EventRuleSnapshot $policy, string $actor, string $owner, string $uid, Closure $wouldMigrate): void {
+		$gate->method('assertSplitAllowed')->willReturnCallback(function (EventRuleSnapshot $policy, string $actor, string $owner, string $uid): void {
 			$this->steps[] = 'admit-old';
 			$this->gateSnapshots[] = $policy;
-			$this->proofs[] = ['actor' => $actor, 'owner' => $owner, 'uid' => $uid,
-				'before' => $wouldMigrate('instant', '20260323T080000Z'), 'at' => $wouldMigrate('instant', '20260330T070000Z')];
+			$this->gateCalls[] = ['actor' => $actor, 'owner' => $owner, 'uid' => $uid];
 			if ($this->protected) { throw CalendarException::notFound(); }
-			(new PolicySplitExclusionGate())->assertSplitAllowed($policy, $actor, $owner, $uid, $wouldMigrate);
+			(new PolicySplitExclusionGate())->assertSplitAllowed($policy, $actor, $owner, $uid);
 		});
 		$capacity = $this->createMock(RecurrenceCapacity::class);
 		$capacity->method('assertWritable')->willReturnCallback(function (string $actor, string $after, ?string $before, array $principals, bool $notify): void {

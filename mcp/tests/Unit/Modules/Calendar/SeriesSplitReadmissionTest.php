@@ -114,7 +114,7 @@ final class SeriesSplitReadmissionTest extends SeriesSplitWriteCase {
 		try {
 			$this->readmission->check($this->source, $this->original, $this->truncated, $this->context,
 				['calendar' => self::PERSONAL, 'uid' => 'split', 'splitFrom' => $selector], 'alice');
-		} finally { self::assertSame(0, $this->sourceReads); self::assertSame([], $this->proofs); $this->assertNoWrites(); }
+		} finally { self::assertSame(0, $this->sourceReads); self::assertSame([], $this->gateCalls); $this->assertNoWrites(); }
 	}
 
 	/** @return iterable<string, array{bool}> A stale or missing object must be indistinguishable behind the exclusion gate. */
@@ -146,7 +146,7 @@ final class SeriesSplitReadmissionTest extends SeriesSplitWriteCase {
 	/** @return void The recheck uses the original source identity and prepared bytes, without making another partition or forecast. */
 	public function testOriginalUidAndEtagStillIdentifyTheReadmission(): void {
 		$this->runSplit(true);
-		self::assertSame([['actor' => 'alice', 'owner' => 'alice', 'uid' => 'split', 'before' => false, 'at' => true]], $this->proofs);
+		self::assertSame([['actor' => 'alice', 'owner' => 'alice', 'uid' => 'split']], $this->gateCalls);
 		self::assertCount(1, $this->capacityCalls);
 		self::assertSame($this->truncated->serialize(), $this->capacityCalls[0][0]);
 		self::assertSame($this->original->vcalendar->serialize(), $this->capacityCalls[0][1]);

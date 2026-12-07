@@ -98,6 +98,7 @@ class EventRepository {
 	 * @throws CalendarException When an existing object is hidden, confidential or unreadable.
 	 */
 	public function forDisclosure(Calendar $calendar, string $uid, string $userId, EventRuleSnapshot $policy): ?StoredEvent {
+		// An object of another component is as missing as an unknown UID, even in a mixed calendar.
 		$row = $this->store->objectByUid($calendar->id, $uid, 'VEVENT');
 		if ($row === null || $row['deleted']) { return null; }
 		$vcalendar = $this->parse($row['data']);

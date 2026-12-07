@@ -110,7 +110,7 @@ final class CalendarRegistration implements ModuleRegistration {
 		// DavCalendarStore resolves CalDavBackend lazily (the app container falls back to the server one) on first use.
 		$context->registerService(CalendarStore::class, static fn (ContainerInterface $c): CalendarStore => new DavCalendarStore($c));
 		$context->registerService(RecurrenceCapacity::class, static fn (ContainerInterface $c): RecurrenceCapacity => new DavRecurrenceCapacity($c));
-		// Until the exclusion snapshot is composed into Calendar, every split is refused before any projection.
+		// A series is split only when neither it nor any of its occurrences is protected for the actor.
 		$context->registerService(SplitExclusionGate::class, static fn (ContainerInterface $c): SplitExclusionGate => new PolicySplitExclusionGate());
 		$context->registerService(InvitationForecast::class, static fn (ContainerInterface $c): InvitationForecast => new DavInvitationForecast($c));
 		$context->registerService(IndexedRange::class, static fn (ContainerInterface $c): IndexedRange => new DavIndexedRange($c));

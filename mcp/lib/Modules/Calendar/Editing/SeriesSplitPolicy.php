@@ -7,12 +7,9 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Calendar\Editing;
 
-use Closure;
-use DateTimeImmutable;
-use DateTimeZone;
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Mcp\Tools\ArgumentGrants;
-use OCA\Mcp\Modules\Calendar\Composing\{AttendeeResolver, DateInput, InstanceKey};
+use OCA\Mcp\Modules\Calendar\Composing\{AttendeeResolver, DateInput};
 use OCA\Mcp\Modules\Calendar\Failures\{CalendarArgumentException, CalendarException};
 use OCA\Mcp\Modules\Calendar\Locating\StoredEvent;
 use OCA\Mcp\Modules\Calendar\Presentation\{CalendarMessages, SeriesSplitMessages};
@@ -55,33 +52,16 @@ final class SeriesSplitPolicy {
 		if (array_key_exists('recurrenceId', $arguments) || array_key_exists('participationStatus', $arguments)) {
 			throw new CalendarArgumentException(SeriesSplitMessages::exclusive(), 'splitFrom', SeriesSplitMessages::exclusive());
 		}
-		if (!is_string($arguments['splitFrom'] ?? null)) {
+		$selector = $arguments['splitFrom'] ?? null;
+		if (!is_string($selector)) {
 			throw new CalendarArgumentException(CalendarMessages::invalidIsoDate('splitFrom'), 'splitFrom');
 		}
-		return $arguments['splitFrom'];
+		// The form is checked before any read, so a malformed selector never depends on what is stored.
+		$dates = new DateInput();
+		$dates->isDateOnly($selector) ? $dates->day($selector, 'splitFrom') : $dates->parse($selector, 'splitFrom');
+		return $selector;
 	}
 
-	/**
-	 * The native proof the exclusion gate asks for, decided by the requested original identity alone and built before the
-	 * stored series is read, so the gate decides first and no later refusal can reveal a hidden series: the partition is
-	 * by RECURRENCE-ID, so an occurrence moves to the new series exactly when its original identity is at or after the cut.
-	 *
-	 * @param string $selector splitFrom as given: a civil day or an ISO instant with Z or an offset.
-	 * @return Closure(string, string): ?bool false for an identity before the cut, true at or after it, null for a malformed value or the other value type.
-	 * @throws CalendarArgumentException When the selector is no valid day or instant.
-	 */
-	public function wouldMigrate(string $selector): Closure {
-		$dates = new DateInput();
-		$timed = !$dates->isDateOnly($selector);
-		$key = InstanceKey::instant($timed ? $dates->parse($selector, 'splitFrom') : $dates->day($selector, 'splitFrom'), $timed);
-		return static function (string $type, string $value) use ($key, $timed): ?bool {
-			$format = $timed ? 'Ymd\THis\Z' : 'Ymd';
-			if ($type !== ($timed ? 'instant' : 'date')) { return null; }
-			$date = DateTimeImmutable::createFromFormat('!' . $format, $value, new DateTimeZone('UTC'));
-			if ($date === false || $date->format($format) !== $value) { return null; }
-			return !InstanceKey::before(InstanceKey::instant($date, $timed), $key);
-		};
-	}
 
 	/**
 	 * @param StoredEvent $stored Entire admitted object, including participants of every exception.

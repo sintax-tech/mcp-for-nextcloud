@@ -74,17 +74,6 @@ class EventRepository {
 		return [$stored, $selected];
 	}
 
-	/**
-	 * Loads a series about to be split. The split admits it through its own gate with this same snapshot first: a
-	 * protected occurrence it leaves untouched in the old series must not deny the whole series, as forChange() does.
-	 * @param Calendar $calendar Native resolved collection. @param string $uid Exact UID. @param string $userId Actor.
-	 * @param string|null $etag Expected native version. @param EventRuleSnapshot $policy Snapshot the split gate admitted.
-	 * @return StoredEvent The shared native load, carrying the snapshot. @throws CalendarException Missing, unreadable, confidential or changed.
-	 */
-	public function forSplit(Calendar $calendar, string $uid, string $userId, ?string $etag, EventRuleSnapshot $policy): StoredEvent {
-		return $this->load($calendar, $uid, $userId, $etag, $policy);
-	}
-
 	/** @param Calendar $calendar Native collection already admitted by the operation's policy. @param string $uid Exact UID.
 	 * @param string $userId Authenticated actor. @param string|null $etag Expected native version.
 	 * @param EventRuleSnapshot $policy Complete snapshot already loaded by this operation.

@@ -81,8 +81,18 @@ final class WritesOAuthHttpTest extends OAuthAccountTestCase {
 			$plan = $client->tool('collectives_edit', $args);
 			self::assertTrue($plan->ok(), $plan->describe());
 			OAuthCollectivesFixture::run($this->uid, 'change-page', $target + ['content' => 'Q3 native concurrent change']);
+			$current = $read();
+			self::assertSame('Q3 native concurrent change', $current['content'], 'The native concurrent write completed');
 			$before = $snapshot();
-			OAuthRefusal::tool($client->tool('collectives_edit', $args + ['confirm' => true, 'plan_state' => $plan->structured()['plan_state']]));
+			$stale = $client->tool('collectives_edit', $args + ['confirm' => true, 'plan_state' => $plan->structured()['plan_state']]);
+			// Both strings have 27 bytes: local storage can keep the ETag within one mtime second.
+			// A changed ETag refuses; unchanged ETag plus changed bytes returns a new approval plan, never a write.
+			if ($current['etag'] !== $args['etag']) {
+				OAuthRefusal::toolText($stale, 'The page changed since it was read; nothing was written.');
+			} else {
+				OAuthRefusal::replanned($stale, 'collectives_edit', $plan->structured()['plan_state']);
+				self::assertSame($current['etag'], $stale->structured()['etag']);
+			}
 			self::assertSame($before, $snapshot());
 			$parent = OAuthCollectivesFixture::run($this->uid, 'seed-page', ['collective_id' => $cid, 'parent_id' => $landing, 'title' => 'Q3 destination'])['id'];
 			$bytes = $read()['content'];

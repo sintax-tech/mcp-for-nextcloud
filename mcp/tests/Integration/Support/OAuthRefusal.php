@@ -31,6 +31,19 @@ final class OAuthRefusal {
 		Assert::assertSame($code, $reply->body['error']['code'] ?? null, $message);
 	}
 
+	/** @param ToolReply $reply Public response to a stale confirmation. @param string $tool Expected write. @param string $previousState State previously approved. @return void Require a new approval plan, never an applied receipt or an unrelated error. */
+	public static function replanned(ToolReply $reply, string $tool, string $previousState): void {
+		Assert::assertTrue($reply->ok(), 'Expected a new plan without a write');
+		$plan = $reply->structured();
+		Assert::assertSame(true, $plan['requiresConfirmation'] ?? null, 'The changed state needs new approval');
+		Assert::assertSame($tool, $plan['tool'] ?? null, 'The new plan belongs to the same write');
+		Assert::assertTrue(is_string($plan['plan_state'] ?? null), 'The new plan has signed state');
+		Assert::assertNotSame('', $plan['plan_state'], 'The new plan has nonempty signed state');
+		Assert::assertFalse($previousState === '' || hash_equals($previousState, $plan['plan_state']), 'The new plan does not reuse the stale approval');
+		Assert::assertArrayNotHasKey('status', $plan, 'A new plan is not an effect receipt');
+		Assert::assertArrayNotHasKey('nativeCallAttempted', $plan, 'A new plan is not an attempted write');
+	}
+
 	/** @param ToolReply $reply HTTP response. @param string $source Fixed expected refusal reason. @return void A tool-level reason must not be supplied by an unrelated protocol error. */
 	public static function toolText(ToolReply $reply, string $source): void {
 		self::tool($reply);

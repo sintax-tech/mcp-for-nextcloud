@@ -22,6 +22,8 @@ final class EventRuleFixture {
 	public EventRuleCommands $commands;
 	public EventReferenceCommands $references;
 	public EventRuleUndo $undo;
+	/** Reads of the shared Calendar mutation clock, independent of the engine fixture clock. */
+	public int $clockReads = 0;
 
 	/** @param TestCase $test Owning test. @param bool $active Test-only enforcement proof flag. */
 	public function __construct(TestCase $test, bool $active = true) {
@@ -45,7 +47,7 @@ final class EventRuleFixture {
 			$db->executeStatement('DELETE FROM test_event_config WHERE app=? AND name=?', [$app, $key]);
 		});
 		$time = $mock(ITimeFactory::class);
-		$time->method('getTime')->willReturnCallback(fn () => $this->policy->now);
+		$time->method('getTime')->willReturnCallback(function (): int { ++$this->clockReads; return $this->policy->now; });
 		$this->document = new EventRuleDocument(EventRuleRegistry::calendar());
 		$this->transaction = new EventRuleTransaction($this->policy->writer(), new EventRuleConfig($this->config, $this->document), new EventRuleActivation($active), $time);
 		$this->commands = new EventRuleCommands($this->transaction, $this->document, $time);

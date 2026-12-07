@@ -100,6 +100,17 @@ final class EventRuleCapacityTest extends TestCase {
 		self::assertCount(100, $f->document->decode($f->raw())['rules']);
 	}
 
+	/** @return void Pruning, duplicate admission and expiration decisions share one mutex timestamp, not independent clock ticks. */
+	public function testReferenceLifetimeUsesOneClockReadPerMutation(): void {
+		$f = new EventRuleFixture($this);
+		$first = $this->issue($f, 'uid'); self::assertSame(1, $f->clockReads);
+		self::assertSame($first, $this->issue($f, 'uid')); self::assertSame(2, $f->clockReads);
+		$f->policy->now = $first['expiresAt'];
+		$next = $this->issue($f, 'uid'); self::assertSame(3, $f->clockReads);
+		self::assertNotSame($first['reference'], $next['reference']);
+		self::assertCount(1, $f->document->decode($f->raw())['admissionRefs']);
+	}
+
 	/** @param EventRuleFixture $f Shared engine. @param string $uid Selected UID. @param string $actor Issuer. @return array Issuance result after fresh native admission. */
 	private function issue(EventRuleFixture $f, string $uid, string $actor = 'alice'): array {
 		$selection = new PersonalEventSelection('calendar', 'event.ics', $uid, new PersonalEventQuery(new DateTimeImmutable('2026-12-01'), new DateTimeImmutable('2026-12-02')));

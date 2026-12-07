@@ -62,8 +62,30 @@ final class TalkScopeHttpScene {
 	}
 	/** @param string $uid Owned actor. @param list<string>|null $tokens Exact selection. @return void Official admin write. */
 	public function select(string $uid, ?array $tokens): void {
-		Server::get(PolicyWriter::class)->setResourceScope(Server::get(PolicyStateMapper::class)->state()['revision'], 'admin', $uid, 'talk', $tokens);
+		try {
+			Server::get(PolicyWriter::class)->setResourceScope(Server::get(PolicyStateMapper::class)->state()['revision'], 'admin', $uid, 'talk', $tokens);
+		} catch (\OCA\Mcp\Access\Policy\ScopeItemsInaccessible $error) {
+			if ($this->file !== null && $tokens !== null && $tokens !== []) {
+				try { $this->selectionFailure($uid, $tokens[0]); } catch (\Throwable $probeError) {
+					file_put_contents('/tmp/mcp-it-observations.txt', '[Talk selection probe failed] ' . $probeError::class . "\n", FILE_APPEND);
+				}
+			}
+			throw $error;
+		}
 	}
+	/** @param string $uid Owned actor. @param string $token First refused synthetic room. @return void Observe only after the first failure, never retry selection. */
+	private function selectionFailure(string $uid, string $token): void {
+		$data = ['current' => TalkSelectionProbe::read($uid, $this->file->getId(), $token), 'shares' => []];
+		foreach ($this->shares as $share) { $data['shares'][] = ['id' => $share->getId(), 'target' => $share->getTarget(), 'status' => $share->getStatus(), 'permissions' => $share->getPermissions()]; }
+		$process = proc_open([PHP_BINARY, __DIR__ . '/talk-selection-probe.php'], [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
+		if (!is_resource($process)) { throw new \RuntimeException('Cannot start Talk selection probe'); }
+		fwrite($pipes[0], json_encode([$uid, $this->file->getId(), $token], JSON_THROW_ON_ERROR)); fclose($pipes[0]);
+		$out = stream_get_contents($pipes[1]); $stderr = stream_get_contents($pipes[2]); fclose($pipes[1]); fclose($pipes[2]);
+		$status = proc_close($process);
+		$data['fresh'] = $status === 0 ? json_decode($out, true, 512, JSON_THROW_ON_ERROR) : ['exit' => $status, 'stderrHash' => hash('sha256', $stderr)];
+		file_put_contents('/tmp/mcp-it-observations.txt', '[Talk selection failure] ' . json_encode($data, JSON_THROW_ON_ERROR) . "\n", FILE_APPEND);
+	}
+
 	/** @param string $uid Owned account. @param string $kind Basic or Bearer. @return McpClient Stateless real HTTP caller. */
 	public function client(string $uid, string $kind = 'basic'): McpClient {
 		return $this->clients[$uid . ':' . $kind] ??= new McpClient($kind === 'bearer' ? LoginFactory::bearer($uid) : LoginFactory::basic($uid));

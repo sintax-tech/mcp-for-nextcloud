@@ -63,4 +63,24 @@ final class MailScopePolicyTest extends TestCase {
 		$writer->restoreReceipt((string)$receipt['receiptId'], $receipt['revision'], 'root');
 		self::assertSame([11, 22], $policy->within('alice', $seen));
 	}
+	/** @return void writer and Undo validate exact native pairs and preserve the account as context only */
+	public function testTheRealWriterAndUndoRetainAnExactFolderSelection(): void {
+		$fx = new ScopeFixture($this);
+		$app = (new FakeMailApp())->withAccount(11, 'alice', 'Work', 'alice@example.com')
+			->withMailbox(11, ['id' => 9, 'name' => 'INBOX'])->withMailbox(11, ['id' => 10, 'name' => 'INBOX/Private']);
+		$writer = $fx->writer(true, $fx->enumerator(new MailScopeAccounts($app)));
+		$policy = $fx->policy($writer);
+		$accounts = new ScopedMailGateway(new MailGateway($app), new MailResourceScope($policy));
+		$seen = fn (): array => array_column($accounts->mailboxes('alice', $accounts->ownedAccount('alice', 11)), 'id');
+		$writer->setResourceScope($fx->revision(), 'root', 'alice', 'mail', ['mailbox:11:9']);
+		self::assertSame([9], $policy->within('alice', $seen));
+		$receipt = $writer->setResourceScope($fx->revision(), 'root', 'alice', 'mail', ['account:11']);
+		self::assertSame([9, 10], $policy->within('alice', $seen));
+		$writer->restoreReceipt((string)$receipt['receiptId'], $receipt['revision'], 'root');
+		self::assertSame([9], $policy->within('alice', $seen));
+		$before = $fx->snapshot();
+		try { $writer->setResourceScope($fx->revision(), 'root', 'alice', 'mail', ['mailbox:99:9']); self::fail('Forged parent was accepted'); }
+		catch (ScopeItemsInaccessible) { self::assertSame($before, $fx->snapshot()); }
+	}
+
 }

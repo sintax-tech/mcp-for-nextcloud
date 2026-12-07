@@ -9,7 +9,6 @@ namespace OCA\Mcp\Access\ResourceScope;
 
 use InvalidArgumentException;
 use OCA\Mcp\Access\Visibility\VisibilityGuard;
-use OCA\Mcp\Platform\FileAccess\TargetUserFilesContext;
 use OCP\Files\Folder;
 
 /**

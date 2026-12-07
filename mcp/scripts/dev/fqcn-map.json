@@ -2,7 +2,7 @@
 	"base": "46006682",
 	"psr4": {"OCA\\Mcp\\": "lib/"},
 	"entries": [
-		{"path":"lib/Platform/FileAccess/TargetUserFilesContext.php","fqcn":"OCA\\Mcp\\Platform\\FileAccess\\TargetUserFilesContext","target":"stays","owner":"Platform","ticket":null},
+		{"path":"lib/Access/ResourceScope/TargetUserFilesContext.php","fqcn":"OCA\\Mcp\\Access\\ResourceScope\\TargetUserFilesContext","target":"stays","owner":"Access","ticket":null},
 		{"path":"lib/Modules/Calendar/Composing/EventAvailability.php","fqcn":"OCA\\Mcp\\Modules\\Calendar\\Composing\\EventAvailability","target":"stays","owner":"Modules\\Calendar","ticket":null},
 		{"path":"lib/Modules/Calendar/Presentation/EventAvailabilityPlan.php","fqcn":"OCA\\Mcp\\Modules\\Calendar\\Presentation\\EventAvailabilityPlan","target":"stays","owner":"Modules\\Calendar","ticket":null},
 		{"path":"lib/Modules/Calendar/Composing/PeriodProjection.php","fqcn":"OCA\\Mcp\\Modules\\Calendar\\Composing\\PeriodProjection","target":"stays","owner":"Modules\\Calendar","ticket":null},

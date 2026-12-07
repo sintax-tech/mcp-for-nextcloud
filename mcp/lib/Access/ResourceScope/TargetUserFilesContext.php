@@ -5,7 +5,7 @@
  */
 declare(strict_types=1);
 
-namespace OCA\Mcp\Platform\FileAccess;
+namespace OCA\Mcp\Access\ResourceScope;
 
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use OCP\Files\Folder;

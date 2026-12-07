@@ -11,7 +11,6 @@ use InvalidArgumentException;
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use OCA\Mcp\Access\ResourceScope\Identity\ScopeFamilies;
 use OCA\Mcp\Access\Visibility\VisibilityGuard;
-use OCA\Mcp\Platform\FileAccess\TargetUserFilesContext;
 use OCP\Files\IRootFolder;
 use OCP\IUserManager;
 use OCP\IUserSession;

@@ -12,6 +12,7 @@ use DateTimeImmutable;
 use OCA\Mcp\Access\Excluding\Events\OccurrenceRecurrenceId;
 use OCA\Mcp\Platform\Dav\Calendar;
 use Sabre\VObject\Property\ICalendar\DateTime as DateProperty;
+use Sabre\VObject\Property\ICalendar\Period;
 use DateTimeZone;
 use OCA\Mcp\Access\Excluding\Events\EventRuleSnapshot;
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
@@ -78,6 +79,8 @@ final class CalendarEventPolicy {
 			if ($ids === []) return $source;
 			$copy = clone $source; $keys = array_fill_keys(array_map(static fn ($id): string => $id->key(), $ids), true);
 			foreach ($copy->select('RDATE') as $property) {
+				// RecurrencePlan never publishes PERIODs in dates; keep native start/end bytes and project only EXDATE.
+				if ($property instanceof Period) continue;
 				if (!$property instanceof DateProperty) throw new PolicyUnavailable('Calendar item policy unavailable');
 				$raw = explode(',', $property->getValue()); $keep = [];
 				foreach ($property->getDateTimes($timezone) as $index => $date) {

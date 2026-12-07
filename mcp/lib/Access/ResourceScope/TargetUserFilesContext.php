@@ -25,17 +25,18 @@ final class TargetUserFilesContext {
 	/**
 	 * Only scope metadata readers may run here, never tool effects or authentication changes. The caller has already
 	 * authorized the target (admin/group scope or personal read). Native mount setup and listing keep their existing
-	 * platform behavior; this changes neither the persisted session nor any permission bit.
+	 * platform behavior; this changes neither the persisted session nor any permission bit. Authorized CLI/internal
+	 * callers may start without an active account; that null context is restored just like a previous user.
 	 *
 	 * @param string $uid Authorized target account.
 	 * @param callable(Folder):array $read Eager metadata read; no node or lazy iterator escapes the context.
 	 * @return array Materialized scope metadata.
-	 * @throws PolicyUnavailable When the actor or live target identity is unavailable.
+	 * @throws PolicyUnavailable When the live target identity is unavailable or does not match the requested account.
 	 */
 	public function read(string $uid, callable $read): array {
 		$previous = $this->session->getUser();
 		$target = $this->users->get($uid);
-		if ($previous === null || $target === null || !$target->isEnabled() || $target->getUID() !== $uid) {
+		if ($target === null || !$target->isEnabled() || $target->getUID() !== $uid) {
 			throw new PolicyUnavailable('Native resources unavailable');
 		}
 		try {

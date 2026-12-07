@@ -33,6 +33,8 @@ final class FilesScopeResourcesTest extends TestCase {
 	private bool $exists = true;
 	/** @var list<string> Accounts that resolve a native root or list its children. */
 	private array $readers = [];
+	/** @var list<?string> Exact volatile-user transitions, including restoration to no active account. */
+	private array $switches = [];
 
 	/** @return void Each simulated HTTP request starts as the administrator. */
 	protected function setUp(): void {
@@ -64,6 +66,22 @@ final class FilesScopeResourcesTest extends TestCase {
 		$this->assertSame($this->admin, $this->active);
 	}
 
+	/** @param string $operation Source operation. @return void CLI/internal callers need no previous login; metadata is read as the target and null is restored. */
+	#[DataProvider('reads')]
+	public function testSessionlessCallReadsAsTheTargetAndRestoresNull(string $operation): void {
+		$this->active = null;
+		$result = $this->read($this->native(), $operation);
+		$observed = match ($operation) {
+			'candidates' => array_column($result['items'], 'id'),
+			'named' => array_column($result, 'found'),
+			'inaccessible' => $result,
+		};
+		$this->assertSame(match ($operation) { 'candidates' => ['3'], 'named' => [true], 'inaccessible' => [] }, $observed);
+		$this->assertSame(['alice'], array_values(array_unique($this->readers)));
+		$this->assertSame(['alice', null], $this->switches);
+		$this->assertNull($this->active);
+	}
+
 	/** @return void An unreadable folder and an absent ID return the same generic refusal, without metadata. */
 	public function testUnreadableParentIsIndistinguishableFromMissingParent(): void {
 		$this->permissions = 0;
@@ -81,18 +99,22 @@ final class FilesScopeResourcesTest extends TestCase {
 		}
 	}
 
-	/** @return void A native listing failure still restores the administrator before propagating unavailability. */
+	/** @return void Native root/listing failures restore the exact previous context, including null, before propagating unavailability. */
 	public function testNativeFailureRestoresThePreviousActiveUser(): void {
-		foreach ([false, true] as $rootFails) {
-			$this->failRoot = $rootFails;
-			$this->failListing = !$rootFails;
-			try {
-				$this->native()->candidates('alice', 'files', '', 1, '2');
-				$this->fail('Native failure was hidden');
-			} catch (PolicyUnavailable $error) {
-				$this->assertInstanceOf(RuntimeException::class, $error->getPrevious());
-				$this->assertSame(['alice'], array_values(array_unique($this->readers)));
-				$this->assertSame($this->admin, $this->active);
+		foreach ([$this->admin, null] as $previous) {
+			$this->active = $previous;
+			foreach ([false, true] as $rootFails) {
+				$this->failRoot = $rootFails;
+				$this->failListing = !$rootFails;
+				try {
+					$this->native()->candidates('alice', 'files', '', 1, '2');
+					$this->fail('Native failure was hidden');
+				} catch (PolicyUnavailable $error) {
+					$this->assertInstanceOf(RuntimeException::class, $error->getPrevious());
+					$this->assertSame(['alice'], array_values(array_unique($this->readers)));
+					$this->assertSame(['alice', $previous?->getUID()], array_slice($this->switches, -2));
+					$this->assertSame($previous, $this->active);
+				}
 			}
 		}
 	}
@@ -115,19 +137,23 @@ final class FilesScopeResourcesTest extends TestCase {
 		$this->assertSame($this->target, $this->active);
 	}
 
-	/** @return void Missing/disabled target or missing actor cannot trigger a native root lookup. */
+	/** @return void Missing, disabled or mismatched target fails closed with or without a previous active user, before any native root lookup. */
 	public function testUnavailableIdentityFailsClosedBeforeReadingTheTree(): void {
-		foreach (['missing', 'disabled', 'anonymous'] as $case) {
-			$this->exists = $case !== 'missing';
-			$this->enabled = $case !== 'disabled';
-			$this->active = $case === 'anonymous' ? null : $this->admin;
-			$previous = $this->active;
-			try {
-				$this->native()->candidates('alice', 'files', '', 1, '2');
-				$this->fail('Unavailable identity was admitted');
-			} catch (PolicyUnavailable) {
-				$this->assertSame([], $this->readers);
-				$this->assertSame($previous, $this->active);
+		foreach ([$this->admin, null] as $previous) {
+			foreach (['missing', 'disabled', 'mismatched'] as $case) {
+				$this->exists = $case !== 'missing';
+				$this->enabled = $case !== 'disabled';
+				$this->target = $this->user($case === 'mismatched' ? 'bob' : 'alice');
+				$this->active = $previous;
+				try {
+					$this->native()->candidates('alice', 'files', '', 1, '2');
+					$this->fail('Unavailable identity was admitted');
+				} catch (PolicyUnavailable $error) {
+					$this->assertSame('Native resources unavailable', $error->getMessage());
+					$this->assertSame([], $this->readers);
+					$this->assertSame([], $this->switches);
+					$this->assertSame($previous, $this->active);
+				}
 			}
 		}
 	}
@@ -146,7 +172,7 @@ final class FilesScopeResourcesTest extends TestCase {
 		$session = $this->createMock(IUserSession::class);
 		$session->method('getUser')->willReturnCallback(fn () => $this->active);
 		$session->expects($this->never())->method('setUser');
-		$session->method('setVolatileActiveUser')->willReturnCallback(function (?IUser $user): void { $this->active = $user; });
+		$session->method('setVolatileActiveUser')->willReturnCallback(function (?IUser $user): void { $this->switches[] = $user?->getUID(); $this->active = $user; });
 		$users = $this->createMock(IUserManager::class);
 		$users->method('get')->with('alice')->willReturnCallback(fn () => $this->exists ? $this->target : null);
 		$child = $this->folder(3, '/alice/files/Team/Child');

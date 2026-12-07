@@ -13,20 +13,21 @@ use PHPUnit\Framework\Attributes\DataProvider;
 
 /** Real EX codec, snapshot and split gate: protection may change after creation and before the conditional old PUT. */
 final class SeriesSplitPolicyRefreshTest extends SeriesSplitWriteCase {
-	/** @return iterable<string, array{?string, bool}> New personal series/RID protection, with the expected stop decision. */
+	/** @return iterable<string, array{?string, string, bool}> New personal series/RID protection, target UID and expected stop decision. */
 	public static function changes(): iterable {
-		yield 'whole series' => [null, true];
-		yield 'RID before cut remains untouched' => ['2026-03-23T08:00:00Z', false];
-		yield 'RID at cut would migrate' => [SeriesSplitCalendars::CUT, true];
-		yield 'RID after cut would migrate' => ['2026-04-13T07:00:00Z', true];
+		yield 'whole series' => [null, 'split', true];
+		yield 'RID before cut still refuses the entire split' => ['2026-03-23T08:00:00Z', 'split', true];
+		yield 'RID at cut' => [SeriesSplitCalendars::CUT, 'split', true];
+		yield 'RID after cut' => ['2026-04-13T07:00:00Z', 'split', true];
+		yield 'RID of another series does not apply' => ['2026-03-23T08:00:00Z', 'other-series', false];
 	}
 
-	/** @param string|null $rid Newly protected original occurrence, or whole series. @param bool $stops Whether it would migrate. @return void Readmission reads a different complete snapshot, never the one carried by the original preparation. */
+	/** @param string|null $rid Newly protected original occurrence, or whole series. @param string $uid Protected series. @param bool $stops Whether the protection applies to this original UID. @return void Any applicable occurrence protection stops before the second PUT, including an earlier RID, without projecting protected participants or comparing floating timezones. */
 	#[DataProvider('changes')]
-	public function testNewProtectionIsReadBetweenTheTwoWrites(?string $rid, bool $stops): void {
+	public function testNewProtectionIsReadBetweenTheTwoWrites(?string $rid, string $uid, bool $stops): void {
 		$preparedPolicy = $this->original->policy;
 		self::assertNotNull($preparedPolicy); self::assertFalse($preparedPolicy->excludesSeries('alice', 'alice', 'split'));
-		$this->afterNewRead = function () use ($rid): void { $this->protect(EventExclusionIdentity::personal('alice', 'split'), $rid); };
+		$this->afterNewRead = function () use ($rid, $uid): void { $this->protect(EventExclusionIdentity::personal('alice', $uid), $rid); };
 		$item = self::json($result = $this->runSplit());
 		self::assertNotEmpty($this->gateSnapshots, 'The actual native-policy gate must have received a current snapshot');
 		self::assertNotSame($preparedPolicy, $this->gateSnapshots[0]);
@@ -43,7 +44,8 @@ final class SeriesSplitPolicyRefreshTest extends SeriesSplitWriteCase {
 		} else {
 			self::assertSame('applied', $item['splitReceipt']['status']); self::assertCount(2, $this->dav->calls);
 			self::assertSame($this->truncated->serialize(), $this->store->objects[1]['split.ics']['data']);
-			self::assertCount(1, $this->gateSnapshots[0]->applicableOccurrenceIds('alice', 'alice', 'split'));
+			self::assertSame([], $this->gateSnapshots[0]->applicableOccurrenceIds('alice', 'alice', 'split'));
+			self::assertCount(1, $this->gateSnapshots[0]->applicableOccurrenceIds('alice', 'alice', $uid));
 		}
 	}
 

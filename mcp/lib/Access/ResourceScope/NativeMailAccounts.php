@@ -16,4 +16,11 @@ interface NativeMailAccounts {
 	 * @throws \Throwable when native access is unavailable; never turn a failure into an empty successful list
 	 */
 	public function accounts(string $uid): array;
+	/**
+	 * @param string $uid target native owner
+	 * @param string $accountId canonical decimal id of an owned native account
+	 * @return list<array{id:string,accountId:string,name:string}> exact cached folders of that account; no messages or counters
+	 * @throws \Throwable on native failure or inconsistent ownership/relationship
+	 */
+	public function folders(string $uid, string $accountId): array;
 }

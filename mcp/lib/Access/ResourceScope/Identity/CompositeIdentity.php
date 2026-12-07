@@ -49,6 +49,7 @@ final class CompositeIdentity implements ScopeIdentity {
 		}
 		return self::ACCOUNT . $id;
 	}
+
 	/**
 	 * @param string $accountId positive canonical native account id
 	 * @param string $mailboxId positive canonical native mailbox id, unrelated to name or IMAP UID generation
@@ -89,5 +90,4 @@ final class CompositeIdentity implements ScopeIdentity {
 		usort($result, (new self())->compare(...));
 		return $result;
 	}
-
 }

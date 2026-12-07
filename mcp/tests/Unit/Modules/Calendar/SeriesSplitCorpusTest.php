@@ -51,8 +51,10 @@ final class SeriesSplitCorpusTest extends TestCase {
 			self::assertFileExists(self::ROOT . '/' . $path);
 			self::assertSame($record['sha256'], hash_file('sha256', self::ROOT . '/' . $path), $path);
 			$notice = (string)file_get_contents(self::ROOT . '/' . $path . '.license');
+			// REUSE-IgnoreStart
 			$expected = array_map(static fn (string $author): string => 'SPDX-FileCopyrightText: ' . $author, $record['attribution']);
 			$expected[] = 'SPDX-License-Identifier: ' . $record['license'];
+			// REUSE-IgnoreEnd
 			self::assertSame($expected, preg_split('/\r?\n/', rtrim($notice, "\r\n")), $path);
 		}
 		$present = [];

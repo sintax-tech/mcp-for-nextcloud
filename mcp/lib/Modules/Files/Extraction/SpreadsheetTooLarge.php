@@ -9,10 +9,10 @@ namespace OCA\Mcp\Modules\Files\Extraction;
 
 use OCA\Mcp\Modules\Files\Presentation\ReadingMessages;
 
-/** A spreadsheet that expands past {@see OdsText::MAX_CELLS}: its text is refused whole, never returned in part. */
+/** A spreadsheet that exceeds the cell or byte ceiling: its text is refused whole, never returned in part. */
 final class SpreadsheetTooLarge extends \RuntimeException {
-	/** @param int $limit the ceiling of expanded cells */
-	public function __construct(public readonly int $limit) {
-		parent::__construct(ReadingMessages::spreadsheetTooLarge($limit));
+	/** Provides the localized refusal for both extraction ceilings. */
+	public function __construct() {
+		parent::__construct(ReadingMessages::spreadsheetTooLarge());
 	}
 }

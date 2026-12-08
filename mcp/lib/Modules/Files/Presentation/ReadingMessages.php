@@ -110,12 +110,9 @@ final class ReadingMessages {
 		return Translator::t('[could not extract text from %s]', [$name]);
 	}
 
-	/**
-	 * @param int $limit most cells a spreadsheet may expand to
-	 * @return string refusal of a spreadsheet past that ceiling; no part of its text is returned
-	 */
-	public static function spreadsheetTooLarge(int $limit): string {
-		return Translator::t('The spreadsheet expands to more than %s cells, so its text was not extracted. No part of it is shown.', [(string)$limit]);
+	/** @return string whole-spreadsheet refusal when either extraction ceiling is exceeded */
+	public static function spreadsheetTooLarge(): string {
+		return Translator::t('The spreadsheet is too large to extract as text.');
 	}
 
 	/** @return string appends to text cut by files_read */

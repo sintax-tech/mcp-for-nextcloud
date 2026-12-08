@@ -2692,6 +2692,6 @@ OC.L10N.register(
     "- Guests removed: %s" : "- Convidados removidos: %s",
     "On update, external_guests requires attendees in the same request. Use attendees:[] for no internal accounts; both lists replace all guests." : "Na edição, external_guests exige attendees na mesma solicitação. Use attendees:[] para nenhuma conta interna; as duas listas substituem todos os convidados.",
     "external_guests" : "convidados externos",
-    "The spreadsheet expands to more than %s cells, so its text was not extracted. No part of it is shown." : "A planilha se expande para mais de %s células, então o texto dela não foi extraído. Nenhuma parte é mostrada."
+    "The spreadsheet is too large to extract as text." : "A planilha é grande demais para extrair como texto."
 },
 "nplurals=3; plural=(n == 0 || n == 1) ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;");

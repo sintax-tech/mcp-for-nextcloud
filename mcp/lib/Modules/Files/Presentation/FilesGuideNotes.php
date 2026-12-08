@@ -49,8 +49,11 @@ final class FilesGuideNotes {
 			'files_read, files_version_read and nc://files read an ODS spreadsheet as text: one "## <sheet>" section per '
 				. 'sheet, one line per row, cells separated by a tab, the values as Calc shows them; merged cells stay empty '
 				. 'columns, a break inside a cell becomes " / ", and empty cells and rows at the end are dropped. A spreadsheet '
-				. 'that expands past ' . \OCA\Mcp\Modules\Files\Extraction\OdsText::MAX_CELLS . ' cells is refused whole '
-				. '(lossless_reason spreadsheet_too_large), never cut. The text is for reading: to change the file use files_checkout.',
+				. 'that expands past ' . \OCA\Mcp\Modules\Files\Extraction\OdsText::MAX_CELLS . ' cells or '
+				. \OCA\Mcp\Modules\Files\Extraction\OdsText::MAX_BYTES . ' bytes of text is refused whole '
+				. '(lossless_reason spreadsheet_too_large). The text is for reading: to change the file use files_checkout.',
+			'Text extracted from ODS, ODT, DOCX and PDF is neutralized: bidirectional formatting and control characters '
+				. 'are removed, with tabs and line breaks kept as separators.',
 			Deletion\DeleteMessages::tool(),
 			'files_undo_batch is the way back from files_move_batch, and files_version_restore '
 				. 'writes the content of a stored version back over the file, following the administrator MCP backup setting.',

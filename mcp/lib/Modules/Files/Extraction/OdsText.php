@@ -20,7 +20,7 @@ use XMLReader;
  *
  * Repetitions (`table:number-columns-repeated`, `table:number-rows-repeated`) are never expanded in memory: an empty
  * run costs nothing unless content follows it, and every cell or row actually written counts against
- * {@see self::MAX_CELLS}, and every byte against {@see self::MAX_BYTES}, before it is built. Past a ceiling nothing more
+ * {@see self::MAX_CELLS}, and every output byte against {@see self::MAX_BYTES}, before it is written. Raw text buffers have the same byte cap. Past a ceiling nothing more
  * is built, the XML is still read to its end (malformed XML is refused as such), and then the whole extraction is
  * refused ({@see SpreadsheetTooLarge}), never cut. Sheet names and cells are neutralized ({@see TextNeutralizer}).
  * A document with a DTD is refused: no entity is ever declared, expanded or loaded, and nothing is read from the network.
@@ -51,7 +51,7 @@ final class OdsText {
 	/**
 	 * @param string $xml content.xml of the spreadsheet, in UTF-8, already within the zip-entry ceiling
 	 * @return string the sheets as text
-	 * @throws SpreadsheetTooLarge when the expanded sheets pass {@see self::MAX_CELLS}
+	 * @throws SpreadsheetTooLarge when the expanded sheets pass a cell or byte ceiling
 	 * @throws \RuntimeException when the XML is not a readable spreadsheet
 	 */
 	public static function extract(string $xml): string {
@@ -71,7 +71,7 @@ final class OdsText {
 				throw new \RuntimeException('malformed spreadsheet');
 			}
 			if ($extractor->over) {
-				throw new SpreadsheetTooLarge(self::MAX_CELLS);
+				throw new SpreadsheetTooLarge();
 			}
 			return $text;
 		} finally {
@@ -86,13 +86,19 @@ final class OdsText {
 	 * @return string every sheet, separated by a blank line
 	 */
 	private function sheets(XMLReader $reader): string {
-		$sheets = [];
+		$sheets = '';
 		while ($this->next($reader)) {
 			if ($reader->nodeType === XMLReader::ELEMENT && $reader->namespaceURI === self::TABLE && $reader->localName === 'table') {
-				$sheets[] = $this->sheet($reader);
+				$separator = $sheets === '' ? '' : "\n\n";
+				if (!$this->count(0, strlen($separator))) {
+					$sheet = $this->sheet($reader);
+					if (!$this->over) {
+						$sheets .= $separator . $sheet;
+					}
+				}
 			}
 		}
-		return implode("\n\n", $sheets);
+		return $sheets;
 	}
 
 	/**
@@ -100,10 +106,16 @@ final class OdsText {
 	 * @return string "## name" and its rows
 	 */
 	private function sheet(XMLReader $reader): string {
-		$lines = ['## ' . self::flat((string)$reader->getAttributeNs('name', self::TABLE))];
-		$this->count(0, strlen($lines[0]) + 2);
+		// XMLReader supplies the raw attribute. Check its length before normalizing it or building the heading.
+		$name = (string)$reader->getAttributeNs('name', self::TABLE);
+		if ($this->exceedsBuffer(3 + strlen($name))) {
+			return '';
+		}
+		$sheet = '## ' . self::flat($name);
+		unset($name);
+		$this->count(0, strlen($sheet));
 		if ($reader->isEmptyElement) {
-			return $lines[0];
+			return $sheet;
 		}
 		$depth = $reader->depth;
 		$pendingEmpty = 0;
@@ -119,12 +131,15 @@ final class OdsText {
 			}
 			// Empty rows between rows with content are kept, one line each, and they count; the first copy of the row
 			// was counted while it was read.
-			if (!$this->count($pendingEmpty + ($repeat - 1) * (substr_count($row, "\t") + 1), $pendingEmpty + $repeat * (strlen($row) + 1))) {
-				array_push($lines, ...array_fill(0, $pendingEmpty, ''), ...array_fill(0, $repeat, $row));
+			$extraCopies = $repeat - 1;
+			$extraCells = $pendingEmpty + $extraCopies * (substr_count($row, "\t") + 1);
+			$extraBytes = $pendingEmpty + $repeat + $extraCopies * strlen($row);
+			if (!$this->count($extraCells, $extraBytes)) {
+				$sheet .= str_repeat("\n", $pendingEmpty) . str_repeat("\n" . $row, $repeat);
 			}
 			$pendingEmpty = 0;
 		}
-		return implode("\n", $lines);
+		return $sheet;
 	}
 
 	/**
@@ -136,7 +151,7 @@ final class OdsText {
 			return '';
 		}
 		$depth = $reader->depth;
-		$cells = [];
+		$row = '';
 		$pendingEmpty = 0;
 		while ($this->next($reader) && !($reader->nodeType === XMLReader::END_ELEMENT && $reader->depth === $depth)) {
 			if ($reader->nodeType !== XMLReader::ELEMENT || $reader->namespaceURI !== self::TABLE
@@ -149,12 +164,13 @@ final class OdsText {
 				$pendingEmpty += $repeat;
 				continue;
 			}
-			if (!$this->count($pendingEmpty + $repeat, $pendingEmpty + $repeat * (strlen($text) + 1))) {
-				array_push($cells, ...array_fill(0, $pendingEmpty, ''), ...array_fill(0, $repeat, $text));
+			$tabs = $pendingEmpty + $repeat - ($row === '' ? 1 : 0);
+			if (!$this->count($pendingEmpty + $repeat, $tabs + $repeat * strlen($text))) {
+				$row .= str_repeat("\t", $tabs - ($repeat - 1)) . $text . str_repeat("\t" . $text, $repeat - 1);
 			}
 			$pendingEmpty = 0;
 		}
-		return implode("\t", $cells);
+		return $row;
 	}
 
 	/**
@@ -166,7 +182,7 @@ final class OdsText {
 			return '';
 		}
 		$depth = $reader->depth;
-		$paragraphs = [];
+		$text = '';
 		$current = null;
 		while ($this->next($reader) && !($reader->nodeType === XMLReader::END_ELEMENT && $reader->depth === $depth)) {
 			if ($reader->nodeType === XMLReader::ELEMENT && $reader->namespaceURI === self::OFFICE && $reader->localName === 'annotation') {
@@ -175,37 +191,47 @@ final class OdsText {
 			}
 			if ($reader->namespaceURI === self::TEXT && in_array($reader->localName, ['p', 'h'], true)) {
 				if ($reader->nodeType === XMLReader::ELEMENT) {
-					$current = '';
-					if ($reader->isEmptyElement) {
-						$paragraphs[] = '';
-						$current = null;
-					}
+					$current = $reader->isEmptyElement ? null : '';
 				} elseif ($reader->nodeType === XMLReader::END_ELEMENT && $current !== null) {
-					$paragraphs[] = $current;
+					$paragraph = trim($current);
 					$current = null;
+					if ($paragraph !== '') {
+						$separator = $text === '' ? '' : ' / ';
+						if (!$this->exceedsBuffer(strlen($text) + strlen($separator) + strlen($paragraph))) {
+							$text .= $separator . $paragraph;
+						}
+					}
 				}
 				continue;
 			}
-			if ($current === null || $this->over) {
+			if ($current === null) {
 				continue;
 			}
-			if (strlen($current) > self::MAX_BYTES) {
-				$this->over = true; // one cell alone past the byte ceiling: stop building it
-				continue;
-			}
-			if ($reader->nodeType === XMLReader::TEXT || $reader->nodeType === XMLReader::SIGNIFICANT_WHITESPACE
-				|| $reader->nodeType === XMLReader::CDATA) {
-				$current .= $reader->value;
-			} elseif ($reader->nodeType === XMLReader::ELEMENT && $reader->namespaceURI === self::TEXT) {
-				$current .= match ($reader->localName) {
-					's' => str_repeat(' ', min(100, self::repeat($reader, 'c', self::TEXT))),
-					'tab' => ' ',
-					'line-break' => ' / ',
-					default => '',
-				};
+			$fragment = match ($reader->nodeType) {
+				XMLReader::TEXT, XMLReader::SIGNIFICANT_WHITESPACE, XMLReader::CDATA => $reader->value,
+				XMLReader::ELEMENT => $reader->namespaceURI === self::TEXT ? $this->spacing($reader) : '',
+				default => '',
+			};
+			if (!$this->exceedsBuffer(strlen($current) + strlen($fragment))) {
+				$current .= $fragment;
 			}
 		}
-		return self::flat(implode(' / ', array_filter(array_map('trim', $paragraphs), static fn (string $p): bool => $p !== '')));
+		return $this->over ? '' : self::flat($text);
+	}
+
+	/** @param XMLReader $reader on a text element @return string its inline spacing */
+	private function spacing(XMLReader $reader): string {
+		return match ($reader->localName) {
+			's' => str_repeat(' ', min(100, self::repeat($reader, 'c', self::TEXT))),
+			'tab' => ' ',
+			'line-break' => ' / ',
+			default => '',
+		};
+	}
+
+	/** @param int $bytes intermediate text bytes @return bool whether the buffer would exceed the byte ceiling */
+	private function exceedsBuffer(int $bytes): bool {
+		return $this->over = $bytes > self::MAX_BYTES;
 	}
 
 	/**
@@ -226,6 +252,12 @@ final class OdsText {
 	 * @return bool whether a node was read; libxml errors are collected and checked once at the end
 	 */
 	private function next(XMLReader $reader): bool {
+		if ($this->over) {
+			// Keep validating the XML, without asking for element names, values or attributes.
+			while ($reader->read()) {
+			}
+			return false;
+		}
 		return $reader->read();
 	}
 
@@ -238,23 +270,23 @@ final class OdsText {
 	 * @return bool whether a ceiling is passed (now or before), in which case the caller writes nothing
 	 */
 	private function count(int $cells, int $bytes): bool {
+		if ($this->over || $bytes > self::MAX_BYTES - $this->bytes || $cells > self::MAX_CELLS - $this->cells) {
+			return $this->over = true;
+		}
 		$this->cells += $cells;
 		$this->bytes += $bytes;
-		if ($this->cells > self::MAX_CELLS || $this->bytes > self::MAX_BYTES) {
-			$this->over = true;
-		}
-		return $this->over;
+		return false;
 	}
 
 	/**
 	 * @param XMLReader $reader on the element
 	 * @param string $attribute repetition attribute
 	 * @param string $namespace namespace of the attribute
-	 * @return int the repetition, at least 1
+	 * @return int the repetition, capped above the largest usable run
 	 */
 	private static function repeat(XMLReader $reader, string $attribute, string $namespace = self::TABLE): int {
 		$value = $reader->getAttributeNs($attribute, $namespace);
-		return is_string($value) && ctype_digit($value) && (int)$value > 0 ? (int)$value : 1;
+		return is_string($value) && ctype_digit($value) && (int)$value > 0 ? min(self::MAX_CELLS + 1, (int)$value) : 1;
 	}
 
 	/**

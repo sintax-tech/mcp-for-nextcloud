@@ -83,9 +83,19 @@ final class OdsTextTest extends TestCase {
 		$row = '<table:table-row table:number-rows-repeated="' . (OdsText::MAX_CELLS + 1) . '"><table:table-cell><text:p>x</text:p></table:table-cell></table:table-row>';
 		$result = (new ToolTextContent($this->extractor()))->fromBytes($this->ods($this->sheet('S', $this->row('cabeçalho') . $row)), 'grande.ods', TextExtractor::ODS);
 		self::assertSame(['text' => '', 'extraction_method' => 'ods', 'lossless' => false, 'lossless_reason' => 'spreadsheet_too_large',
-			'notice' => ReadingMessages::spreadsheetTooLarge(OdsText::MAX_CELLS)], $result);
-		self::assertSame(ReadingMessages::spreadsheetTooLarge(OdsText::MAX_CELLS),
+			'notice' => ReadingMessages::spreadsheetTooLarge()], $result);
+		self::assertSame(ReadingMessages::spreadsheetTooLarge(),
 			$this->extractor()->extractBytes($this->ods($this->sheet('S', $row)), 'grande.ods', TextExtractor::ODS));
+	}
+
+	/** The byte refusal has the same truthful notice and empty text as the cell refusal. */
+	public function testByteLimitRefusalNotice(): void {
+		$ods = $this->ods($this->sheet('S', $this->row(str_repeat('x', OdsText::MAX_BYTES - 4))));
+		$result = (new ToolTextContent($this->extractor()))->fromBytes($ods, 'large.ods', TextExtractor::ODS);
+		self::assertSame([
+			'text' => '', 'extraction_method' => 'ods', 'lossless' => false,
+			'lossless_reason' => 'spreadsheet_too_large', 'notice' => 'The spreadsheet is too large to extract as text.',
+		], $result);
 	}
 
 	/** @return iterable<string,array{string}> a large text repeated across columns or rows */
@@ -101,14 +111,47 @@ final class OdsTextTest extends TestCase {
 	 */
 	#[\PHPUnit\Framework\Attributes\DataProvider('largeRepetitions')]
 	public function testLargeRepeatedTextIsRefusedWithinLowMemory(string $row): void {
+		$this->assertLowMemoryResult('refused', $this->sheet('S', sprintf($row, str_repeat('x', 100000))));
+	}
+
+	/** The first row copy is counted once, including its exact separators and sheet heading. */
+	public function testSingleCellByteBoundaryWithinLowMemory(): void {
+		foreach ([900000, OdsText::MAX_BYTES - 6, OdsText::MAX_BYTES - 5, OdsText::MAX_BYTES - 4] as $length) {
+			$bytes = strlen("## S\n") + $length;
+			$expected = $bytes <= OdsText::MAX_BYTES ? (string)$bytes : 'refused';
+			$this->assertLowMemoryResult($expected, $this->sheet('S', $this->row(str_repeat('x', $length))));
+		}
+	}
+
+	/** Paragraph separators count toward the same cell budget, and malformed XML still wins after refusal. */
+	public function testParagraphsShareOneBudgetWithinLowMemory(): void {
+		$paragraph = '<text:p>' . str_repeat('x', 997) . '</text:p>';
+		$row = '<table:table-row><table:table-cell>' . str_repeat($paragraph, 1601)
+			. '</table:table-cell></table:table-row>';
+		$this->assertLowMemoryResult('refused', $this->sheet('S', $row));
+		$this->assertLowMemoryResult('malformed spreadsheet', $this->sheet('S', $row) . '<unclosed>');
+	}
+
+	/** Both a single heading and many small headings share the byte ceiling. */
+	public function testSheetHeadingsShareTheByteBudgetWithinLowMemory(): void {
+		$this->assertLowMemoryResult((string)OdsText::MAX_BYTES, $this->sheet(str_repeat('x', OdsText::MAX_BYTES - 3), ''));
+		$this->assertLowMemoryResult('refused', $this->sheet(str_repeat('x', OdsText::MAX_BYTES - 2), ''));
+		$sheet = $this->sheet(str_repeat('x', 95), '');
+		$this->assertLowMemoryResult((string)(OdsText::MAX_BYTES - 2), str_repeat($sheet, 16000));
+		$this->assertLowMemoryResult('refused', str_repeat($sheet, 16000) . $this->sheet('', ''));
+	}
+
+	/** @param string $expected result marker @param string $sheets table elements to read */
+	private function assertLowMemoryResult(string $expected, string $sheets): void {
 		$xml = '<?xml version="1.0" encoding="UTF-8"?><office:document-content ' . self::NS . '><office:body><office:spreadsheet>'
-			. $this->sheet('S', sprintf($row, str_repeat('x', 100000))) . '</office:spreadsheet></office:body></office:document-content>';
+			. $sheets . '</office:spreadsheet></office:body></office:document-content>';
 		$input = tempnam(sys_get_temp_dir(), 'ods');
 		file_put_contents($input, $xml);
 		$script = '<?php require ' . var_export(dirname(__DIR__, 5) . '/vendor/autoload.php', true) . ';'
-			. ' class_exists(\\OCA\\Mcp\\L10n\\Translator::class);'
-			. ' try { \\OCA\\Mcp\\Modules\\Files\\Extraction\\OdsText::extract((string)file_get_contents($argv[1])); echo "extracted"; }'
-			. ' catch (\\OCA\\Mcp\\Modules\\Files\\Extraction\\SpreadsheetTooLarge $e) { echo "refused"; }';
+			. ' class_exists(\OCA\Mcp\L10n\Translator::class);'
+			. ' try { echo strlen(\OCA\Mcp\Modules\Files\Extraction\OdsText::extract((string)file_get_contents($argv[1]))); }'
+			. ' catch (\OCA\Mcp\Modules\Files\Extraction\SpreadsheetTooLarge $e) { echo "refused"; }'
+			. ' catch (\RuntimeException $e) { echo $e->getMessage(); }';
 		$runner = tempnam(sys_get_temp_dir(), 'odsrun');
 		file_put_contents($runner, $script);
 		try {
@@ -117,7 +160,7 @@ final class OdsTextTest extends TestCase {
 			unlink($input);
 			unlink($runner);
 		}
-		self::assertSame([0, 'refused'], [$status, implode("\n", $output)]);
+		self::assertSame([0, $expected], [$status, implode("\n", $output)]);
 	}
 
 	/** Bidi overrides, isolates, marks and control characters never reach the text, in a sheet name or a cell. */

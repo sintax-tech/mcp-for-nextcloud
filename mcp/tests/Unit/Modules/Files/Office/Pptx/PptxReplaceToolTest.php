@@ -147,6 +147,7 @@ final class PptxReplaceToolTest extends TestCase {
 
 	/** Full flow: preview writes nothing, confirmed call with plan_state creates backup, writes once and confirms read-back. */
 	public function testPlanConfirmWritesCreatesBackupAndVerifiesReadBack(): void {
+		$original = $this->tree->nodes[self::NODE]['content'];
 		$plan = $this->tool->preview(['path' => self::PATH, 'find' => 'Draft Roadmap', 'replace' => 'Final Roadmap'], new ToolContext('alice'));
 
 		self::assertFalse($plan['ambiguous']);
@@ -169,6 +170,8 @@ final class PptxReplaceToolTest extends TestCase {
 		self::assertTrue($receipt['verified']);
 		self::assertTrue($receipt['contentVerified']);
 		self::assertNotSame('', $receipt['backup']);
+		self::assertSame($original, $this->tree->nodes['/alice/files' . $receipt['backup']]['content']);
+		self::assertCount(1, array_filter($this->tree->ops, static fn (string $op): bool => $op === 'write ' . self::NODE));
 		self::assertStringContainsString('Final Roadmap', $this->extractText($this->tree->nodes[self::NODE]['content']));
 	}
 

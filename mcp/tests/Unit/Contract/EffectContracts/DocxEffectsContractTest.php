@@ -29,4 +29,33 @@ final class DocxEffectsContractTest extends TestCase {
 			->hiding(function () use ($wiring, $tree, $path): void { $wiring->hidden = [$tree->nodes[$path]['id']]; }, function () use ($wiring): void { $wiring->hidden = []; });
 		(new FlowRunner($this, $gate, 'files'))->run($flow);
 	}
+	/** @return void A shared file needs its separate confirmation before any backup, write or read-back receipt. */
+	public function testSharedFileRequiresSharedConfirmation(): void {
+		$tree = new FakeTree($this);
+		$path = '/alice/files/shared.docx';
+		$tree->addFile($path, OoxmlFixture::zip(OoxmlFixture::docxParts()), 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', ['scope' => 'shared']);
+		$gate = new EffectsGate($this);
+		$wiring = new FilesContractWiring($this, $gate, $tree, new FakeShares($this));
+		$gate->serve(fn (): array => [$wiring->module()]);
+		$args = ['path' => '/shared.docx', 'find' => 'Olá', 'replace' => 'Hello'];
+		$plan = $gate->call('files_office_docx_replace', $args)['body']->result->structuredContent;
+		self::assertTrue($plan->requiresSharedConfirmation);
+		$confirmed = $args + ['confirm' => true, 'plan_state' => $plan->plan_state];
+		$before = $tree->nodes;
+		foreach ([[], ['confirm_shared' => false]] as $extra) {
+			$answer = $gate->call('files_office_docx_replace', $confirmed + $extra)['body']->result;
+			self::assertFalse($answer->isError ?? false);
+			$data = json_decode($answer->content[0]->text, true, 512, JSON_THROW_ON_ERROR);
+			self::assertTrue($data['requiresConfirmation']);
+			self::assertSame($before, $tree->nodes, 'No backup or write before shared confirmation');
+			self::assertArrayNotHasKey('docx_verified', $data, 'A confirmation request is not a write receipt');
+		}
+		$answer = $gate->call('files_office_docx_replace', $confirmed + ['confirm_shared' => true])['body']->result;
+		self::assertFalse($answer->isError ?? false);
+		$data = json_decode($answer->content[0]->text, true, 512, JSON_THROW_ON_ERROR);
+		self::assertTrue($data['docx_verified']);
+		self::assertTrue($data['backupVerified']);
+		self::assertNotSame($before, $tree->nodes);
+	}
+
 }

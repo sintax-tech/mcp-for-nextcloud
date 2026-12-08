@@ -30,6 +30,8 @@ final class DocxReplaceAction {
 		if ($built['bytes'] === null) { throw new ToolFailure(Translator::t('Choose a DOCX occurrence before confirming the edit.')); }
 		$this->access->require($uid);
 		$receipt = $this->files->replace($uid, $plan['path'], $built['bytes'], ($args['confirm_shared'] ?? false) === true, $plan['replaces']['fileId'], $plan['replaces']['etag']);
+		// The protected writer returns the shared-write request before any backup or mutation.
+		if (($receipt['requiresConfirmation'] ?? false) === true) { return ToolResult::json($receipt); }
 		$verified = false;
 		try {
 			$verified = $this->context->run($uid, function (Folder $root) use ($plan, $built): array {

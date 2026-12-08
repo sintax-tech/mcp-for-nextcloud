@@ -71,6 +71,7 @@ final class PersonalCardCandidatesAdapter implements PersonalCardCandidates, Car
 		$state = $this->cursors->open($cursor, $context);
 		// Collections are metadata: reuse the union the native Deck/SC-DK source already provides.
 		$rows = $this->boards->candidates($actorId, 'deck', null)['items'];
+		usort($rows, static fn (array $a, array $b): int => (int)$a['id'] <=> (int)$b['id']);
 		$page = array_slice($rows, $state['offset'], 50);
 		$missing = $this->boards->inaccessible($actorId, 'deck', array_column($page, 'id'));
 		$items = [];
@@ -88,7 +89,7 @@ final class PersonalCardCandidatesAdapter implements PersonalCardCandidates, Car
 			throw new InvalidArgumentException('Invalid personal card query');
 		}
 		$this->actor($actorId);
-		$context = json_encode([$actorId, $query->boardId, $query->search, $query->pageSize], JSON_THROW_ON_ERROR);
+		$context = json_encode([$actorId, $query->boardId, $query->search, $query->pageSize, 'stack-id-v1'], JSON_THROW_ON_ERROR);
 		$state = $this->cursors->open($query->cursor, $context);
 		$this->board($actorId, (int)$query->boardId);
 		return $query->search === '' ? $this->stackPage($query, $state, $context) : $this->searchPage($query, $state, $context);
@@ -111,20 +112,28 @@ final class PersonalCardCandidatesAdapter implements PersonalCardCandidates, Car
 		return $out;
 	}
 
-	/** @param PersonalCardQuery $query Valid bounded query. @param array $state Validated cursor.
-	 * @param string $context Actor/query binding. @return array One native stack's bounded card page; no whole-stack scan.
+	/** @param PersonalCardQuery $query Valid bounded query. @param array $state Validated ID seek and card offset.
+	 * @param string $context Actor/query binding. @return array One native stack's bounded card page, never all board cards.
 	 */
 	private function stackPage(PersonalCardQuery $query, array $state, string $context): array {
-		$stacks = $this->services->get(StackMapper::class)->findAll((int)$query->boardId, 1, $state['stack']);
-		if ($stacks === []) { return ['items' => [], 'nextCursor' => null]; }
-		$stack = $this->stack((int)$stacks[0]->getId());
+		// Deck's stack mapper has no ORDER BY. Read at most 501 metadata rows to detect overflow;
+		// sort the admitted set before seeking, never paginate unordered native rows by offset.
+		$stacks = $this->services->get(StackMapper::class)->findAll((int)$query->boardId, 501);
+		if (count($stacks) > 500) { throw new InvalidArgumentException('Collection not available'); }
+		usort($stacks, static fn ($a, $b): int => (int)$a->getId() <=> (int)$b->getId());
+		$pending = array_values(array_filter($stacks, static fn ($stack): bool => $state['offset'] > 0
+			? (int)$stack->getId() >= $state['stack'] : (int)$stack->getId() > $state['stack']));
+		if ($pending === []) { return ['items' => [], 'nextCursor' => null]; }
+		$stack = $this->stack((int)$pending[0]->getId());
 		if ((int)$stack->getBoardId() !== (int)$query->boardId) { throw new InvalidArgumentException('Collection not available'); }
-		$cards = $this->services->get(CardMapper::class)->findAll((int)$stack->getId(), $query->pageSize, $state['offset']);
+		// If the active stack disappeared, the next stack starts at its first card.
+		$offset = (int)$stack->getId() === $state['stack'] ? $state['offset'] : 0;
+		$cards = $this->services->get(CardMapper::class)->findAll((int)$stack->getId(), $query->pageSize, $offset);
 		$more = count($cards) === $query->pageSize;
 		return ['items' => array_map(static fn ($card): array => ['cardId' => (string)$card->getId(),
 			'title' => (string)$card->getTitle(), 'stackTitle' => (string)$stack->getTitle()], $cards),
-			'nextCursor' => $this->cursors->next($context, $state, $more ? $state['stack'] : $state['stack'] + 1,
-				$more ? $state['offset'] + $query->pageSize : 0, null)];
+			'nextCursor' => $this->cursors->next($context, $state, (int)$stack->getId(),
+				$more ? $offset + $query->pageSize : 0, null)];
 	}
 
 	/** @param PersonalCardQuery $query Valid bounded search. @param array $state Validated cursor.

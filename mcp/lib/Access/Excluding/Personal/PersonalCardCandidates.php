@@ -27,7 +27,9 @@ interface PersonalCardCandidates {
 	public function boards(string $actorId, ?string $cursor): array;
 
 	/**
-	 * Cards of one board the session reads, with Deck's own paging and search (limit and cursor at the source).
+	 * Cards of one board the session reads, with Deck's card limit and search cursor at the source.
+	 * Browsing seeks native stack IDs through at most 500 stack metadata rows; an oversized board refuses
+	 * generically, never truncates silently. No whole-board card scan is used. Empty stacks may yield a next cursor.
 	 *
 	 * @param string $actorId session owner
 	 * @param PersonalCardQuery $query one bounded page

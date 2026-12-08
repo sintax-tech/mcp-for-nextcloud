@@ -7,6 +7,8 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Unit\Modules\Deck;
 
+require_once __DIR__ . '/../../Tools/Deck/Stubs/deck_stubs.php';
+
 use InvalidArgumentException;
 use OCA\Mcp\Access\Excluding\Personal\PersonalCardQuery;
 use OCA\Mcp\Access\ResourceScope\DeckScopeResources;
@@ -85,6 +87,53 @@ final class PersonalCardCandidatesTest extends TestCase {
 		}
 	}
 
+	/** @return void Shuffled native stack rows and an empty stack cannot repeat or hide cards across pages. */
+	public function testStackSeekSurvivesNativeReorderingAndRemovalBeforeTheCursor(): void {
+		[$source, $spy] = $this->nativeSource(false);
+		$spy->stackIds = [30003, 30001, 30002];
+		$spy->cardsByStack = [30002 => [11, 12], 30003 => [13]];
+		$cursor = null; $ids = []; $pages = 0;
+		do {
+			$page = $source->page('alice', new PersonalCardQuery('7', '', $cursor, 1));
+			$ids = array_merge($ids, array_column($page['items'], 'cardId'));
+			$cursor = $page['nextCursor'];
+			if (++$pages === 1) {
+				self::assertSame([], $page['items'], 'The empty first stack still has a next page');
+				self::assertNotNull($cursor);
+				$spy->stackIds = [30003, 30002]; // Removing an earlier stack must not shift a seek cursor.
+			} else { $spy->stackIds = array_reverse($spy->stackIds); }
+			self::assertLessThan(10, $pages, 'Pagination must terminate');
+		} while ($cursor !== null);
+		self::assertSame(['11', '12', '13'], $ids);
+		foreach ($spy->cardQueries as $query) { self::assertSame(1, $query[2], 'Cards stay limited at the native source'); }
+	}
+
+	/** @return void Board metadata also has a deterministic order before the fifty-item page is sliced. */
+	public function testBoardPagesIgnoreNativeRowOrder(): void {
+		[$source, $spy] = $this->nativeSource(false);
+		$rows = array_map(static fn (int $id): array => ['id' => (string)$id, 'name' => 'Board'], range(1, 51));
+		$spy->boards->method('candidates')->willReturnOnConsecutiveCalls(['items' => array_reverse($rows)], ['items' => $rows]);
+		$spy->boards->method('inaccessible')->willReturn([]);
+		$first = $source->boards('alice', null);
+		$last = $source->boards('alice', $first['nextCursor']);
+		self::assertSame(array_map(strval(...), range(1, 51)), array_column(array_merge($first['items'], $last['items']), 'boardId'));
+		self::assertNull($last['nextCursor']);
+	}
+
+	/** @return void The metadata ceiling refuses generically before reading any card, without silent truncation. */
+	public function testStackMetadataCeilingFailsClosed(): void {
+		[$source, $spy] = $this->nativeSource(false);
+		$spy->stackIds = range(1, 501);
+		try { $source->page('alice', new PersonalCardQuery('7')); self::fail('Oversized board admitted'); }
+		catch (InvalidArgumentException $error) {
+			self::assertSame('Personal card selection unavailable', $error->getMessage());
+			self::assertNull($error->getPrevious());
+			self::assertSame([], $spy->cardQueries);
+		}
+		$spy->stackIds = range(1, 500);
+		self::assertSame([], $source->page('alice', new PersonalCardQuery('7'))['items']);
+	}
+
 	/** @param bool $denied Whether stack READ fails. @return array Native service spies, never a second SQL implementation. */
 	private function nativeSource(bool $denied): array {
 		$spy = new \stdClass(); $spy->cardQueries = [];
@@ -92,16 +141,21 @@ final class PersonalCardCandidatesTest extends TestCase {
 			public function getDeletedAt(): int { return 0; }
 			public function getTitle(): string { return 'Board'; }
 		};
-		$stack = new class extends \OCA\Deck\Db\Stack {
-			public function getId(): int { return 3; }
-			public function getBoardId(): int { return 7; }
-			public function getDeletedAt(): int { return 0; }
-			public function getTitle(): string { return 'Stack'; }
-		};
-		$stacks = new class($stack) {
-			public function __construct(private object $stack) {}
-			public function findAll(int $board, ?int $limit = null, int $offset = 0): array { return $offset === 0 ? [$this->stack] : []; }
-			public function find(int $id): object { return $this->stack; }
+		$spy->stackIds = [3]; $spy->cardsByStack = [];
+		$stacks = new class($spy) {
+			public function __construct(private object $spy) {}
+			public function findAll(int $board, ?int $limit = null, int $offset = 0): array {
+				return array_map($this->find(...), array_slice($this->spy->stackIds, $offset, $limit));
+			}
+			public function find(int $id): object {
+				return new class($id) extends \OCA\Deck\Db\Stack {
+					public function __construct(private int $nativeId) { parent::__construct(); }
+					public function getId(): int { return $this->nativeId; }
+					public function getBoardId(): int { return 7; }
+					public function getDeletedAt(): int { return 0; }
+					public function getTitle(): string { return 'Stack'; }
+				};
+			}
 		};
 		$permissions = new class($denied) {
 			public function __construct(private bool $denied) {}
@@ -112,7 +166,12 @@ final class PersonalCardCandidatesTest extends TestCase {
 		$cards = new class($spy) {
 			public function __construct(private object $spy) {}
 			public function findAll($stackId, ?int $limit = null, int $offset = 0): array {
-				$this->spy->cardQueries[] = ['findAll', $stackId, $limit, $offset]; return [];
+				$this->spy->cardQueries[] = ['findAll', $stackId, $limit, $offset];
+				return array_map(static fn (int $id): object => new class($id) {
+					public function __construct(private int $id) {}
+					public function getId(): int { return $this->id; }
+					public function getTitle(): string { return 'Card'; }
+				}, array_slice($this->spy->cardsByStack[$stackId] ?? [], $offset, $limit));
 			}
 			public function search(array $boards, object $query, ?int $limit = null, ?int $cursor = null): array {
 				$this->spy->cardQueries[] = ['search', $boards, $query->term, $limit, $cursor];
@@ -154,7 +213,8 @@ final class PersonalCardCandidatesTest extends TestCase {
 		$container->method('get')->willReturnCallback(static fn ($class) => $services[$class]);
 		$user = $this->createMock(\OCP\IUser::class); $user->method('getUID')->willReturn('alice'); $user->method('isEnabled')->willReturn(true);
 		$session = $this->createMock(IUserSession::class); $session->method('getUser')->willReturn($user);
-		return [new PersonalCardCandidatesAdapter(new DeckServiceContext($container), $session, $this->createMock(DeckScopeResources::class)), $spy];
+		$spy->boards = $this->createMock(DeckScopeResources::class);
+		return [new PersonalCardCandidatesAdapter(new DeckServiceContext($container), $session, $spy->boards), $spy];
 	}
 
 }

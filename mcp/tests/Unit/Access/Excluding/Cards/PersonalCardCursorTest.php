@@ -25,6 +25,13 @@ final class PersonalCardCursorTest extends TestCase {
 		$codec->open($next, 'bob/board7/search');
 	}
 
+	/** @return void Native stack IDs are seek positions, independent of the ten-thousand-page ceiling. */
+	public function testNativeStackIdIsNotConfusedWithAPageOffset(): void {
+		$codec = new PersonalCardCursor();
+		$next = $codec->next('own', $codec->open(null, 'own'), 30003, 0, null);
+		self::assertSame(30003, $codec->open($next, 'own')['stack']);
+	}
+
 	/** @return void There is no navigation past page ten thousand, no oversized or malformed cursor. */
 	public function testBoundsAreValidatedBeforeNativeCalls(): void {
 		$codec = new PersonalCardCursor();

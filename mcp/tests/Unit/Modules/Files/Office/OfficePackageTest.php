@@ -118,6 +118,15 @@ final class OfficePackageTest extends TestCase {
 		self::assertTrue($package->$feature());
 	}
 
+	/** w:trackRevisions turned off (false, 0 or off) does not track changes; on, 1, true or no value does. */
+	public function testTrackRevisionsHonorsItsValue(): void {
+		$settings = static fn (string $attribute): array => ['word/settings.xml' => '<?xml version="1.0"?><w:settings xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:trackRevisions' . $attribute . '/></w:settings>'];
+		foreach (['false' => false, '0' => false, 'off' => false, 'true' => true, '1' => true, 'on' => true] as $value => $tracked) {
+			self::assertSame($tracked, $this->open(OoxmlFixture::zip(OoxmlFixture::docxParts(extra: $settings(' w:val="' . $value . '"'))))->trackedChanges(), (string)$value);
+		}
+		self::assertTrue($this->open(OoxmlFixture::zip(OoxmlFixture::docxParts(extra: $settings(''))))->trackedChanges(), 'no value');
+	}
+
 	/** Revisions only count in text parts, and a clean header, footer or note part is not a pending revision. */
 	public function testCleanTextPartsHoldNoRevision(): void {
 		$header = '<?xml version="1.0"?><w:hdr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:p><w:r><w:t>cabeçalho</w:t></w:r></w:p></w:hdr>';

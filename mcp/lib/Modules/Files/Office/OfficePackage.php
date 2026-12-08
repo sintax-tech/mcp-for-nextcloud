@@ -175,8 +175,8 @@ final class OfficePackage {
 	}
 
 	/**
-	 * Whether a DOCX tracks changes (w:trackRevisions in its settings) or holds pending revisions in any text part: the
-	 * body, headers, footers, footnotes, endnotes and comments. Revisions are insertions, deletions and moves of text or
+	 * Whether a DOCX tracks changes (w:trackRevisions on in its settings: no w:val, or one other than false, 0 or off) or
+	 * holds pending revisions in any text part: the body, headers, footers, footnotes, endnotes and comments. Revisions are insertions, deletions and moves of text or
 	 * table cells and changes of run, paragraph, section, table, row, cell, grid or numbering properties. Every part is
 	 * streamed, never loaded as a DOM.
 	 *
@@ -204,7 +204,9 @@ final class OfficePackage {
 	private static function holds(string $xml, array $names): bool {
 		return OfficeXml::stream($xml, static function (XMLReader $reader) use ($names): bool {
 			while ($reader->read()) {
-				if ($reader->nodeType === XMLReader::ELEMENT && $reader->namespaceURI === self::WORD && in_array($reader->localName, $names, true)) {
+				// An on/off element turned off (w:val false, 0 or off, as w:trackRevisions may be) does not count.
+				if ($reader->nodeType === XMLReader::ELEMENT && $reader->namespaceURI === self::WORD && in_array($reader->localName, $names, true)
+					&& !in_array(strtolower((string)$reader->getAttributeNs('val', self::WORD)), ['false', '0', 'off'], true)) {
 					return true;
 				}
 			}

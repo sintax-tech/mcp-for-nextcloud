@@ -16,6 +16,8 @@ final class XlsxRefusal extends \RuntimeException {
 	public const SIGNED = 'signed';
 	/** The workbook is a legacy shared workbook with a revision log this editor would leave inconsistent. */
 	public const SHARED_WORKBOOK = 'shared_workbook';
+	/** The workbook is saved in Strict Open XML, which this editor does not write. */
+	public const STRICT = 'strict';
 	/** No sheet of that name in the workbook. */
 	public const NO_SHEET = 'no_sheet';
 	/** The sheet is a chart sheet or a dialog sheet, not a grid of cells. */

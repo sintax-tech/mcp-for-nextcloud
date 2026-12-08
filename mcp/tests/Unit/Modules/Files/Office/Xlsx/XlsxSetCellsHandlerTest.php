@@ -117,8 +117,14 @@ final class XlsxSetCellsHandlerTest extends TestCase {
 		self::assertSame(['requiresConfirmation' => true, 'scope' => 'shared'], json_decode($receipt['content'][0]['text'], true));
 	}
 
+	public function testAMacroEnabledWorkbookIsPlannedWithTheMacroNote(): void {
+		$plan = $this->handler($this->replacement(), true, 'f.xlsm')->plan($this->arguments(), 'alice');
+		self::assertSame('files_office_xlsx_set_cells', $plan['action']);
+		self::assertSame(2, $plan['count']);
+	}
+
 	public function testAFileThatIsNotAWorkbookIsRefused(): void {
-		$this->expectExceptionMessage('.xlsx workbooks only');
+		$this->expectExceptionMessage('.xlsx and .xlsm workbooks only');
 		$this->handler($this->replacement(), true, 'f.txt')->plan($this->arguments(), 'alice');
 	}
 
@@ -159,7 +165,11 @@ final class XlsxSetCellsHandlerTest extends TestCase {
 		$policy->method('granted')->willReturnCallback(static fn (string $uid, string $module, string $operation): bool => $edit && [$module, $operation] === ['files', 'edit']);
 		$file = $this->createMock(File::class);
 		$file->method('getName')->willReturn($name);
-		$file->method('getMimetype')->willReturn($name === 'f.xlsx' ? OfficeDocumentText::XLSX : 'text/plain');
+		$file->method('getMimetype')->willReturn(match (pathinfo($name, PATHINFO_EXTENSION)) {
+			'xlsx' => OfficeDocumentText::XLSX,
+			'xlsm' => OfficeDocumentText::XLSM,
+			default => 'text/plain',
+		});
 		$file->method('isReadable')->willReturn(true);
 		$file->method('getEtag')->willReturnCallback(fn (): string => $this->etag);
 		$file->method('getSize')->willReturnCallback(fn (): int => strlen($this->stored));

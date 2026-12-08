@@ -2811,7 +2811,6 @@
     "Cell %s is named more than once." : "A célula %s foi informada mais de uma vez.",
     "The value of %1$s must be text of at most %2$s characters, a finite number or true/false." : "O valor de %1$s deve ser um texto de no máximo %2$s caracteres, um número finito ou true/false.",
     "The values add up to more than %s bytes; split the change into several calls." : "Os valores somam mais de %s bytes; divida a alteração em várias chamadas.",
-    "This tool edits .xlsx workbooks only." : "Esta ferramenta edita somente pastas de trabalho .xlsx.",
     "The workbook is encrypted or protected by a password; nothing was changed." : "A pasta de trabalho está criptografada ou protegida por senha; nada foi alterado.",
     "The workbook is larger than the limits for editing; nothing was changed." : "A pasta de trabalho é maior que os limites para edição; nada foi alterado.",
     "The workbook has a structure this tool does not edit; nothing was changed." : "A pasta de trabalho tem uma estrutura que esta ferramenta não edita; nada foi alterado.",
@@ -2834,6 +2833,8 @@
     "Sheet %s is too large to edit on the server; nothing was changed. Open it in the Nextcloud editor instead." : "A aba %s é grande demais para editar no servidor; nada foi alterado. Abra-a no editor do Nextcloud.",
     "Sheet %s would become too large to edit on the server after this change; nothing was changed. Write less text or use the Nextcloud editor." : "A aba %s ficaria grande demais para editar no servidor depois desta alteração; nada foi alterado. Grave menos texto ou use o editor do Nextcloud.",
     "The changed sheet did not hold the values asked for when it was read again; nothing was changed." : "A aba alterada não continha os valores pedidos quando foi relida; nada foi alterado.",
-    "The workbook holds a part too large to edit on the server; nothing was changed. Open it in the Nextcloud editor instead." : "A pasta de trabalho contém uma parte grande demais para editar no servidor; nada foi alterado. Abra-a no editor do Nextcloud."
+    "The workbook holds a part too large to edit on the server; nothing was changed. Open it in the Nextcloud editor instead." : "A pasta de trabalho contém uma parte grande demais para editar no servidor; nada foi alterado. Abra-a no editor do Nextcloud.",
+    "This tool edits .xlsx and .xlsm workbooks only." : "Esta ferramenta edita somente pastas de trabalho .xlsx e .xlsm.",
+    "The workbook is saved as Strict Open XML, which this tool does not edit; nothing was changed. Save it as a regular Excel workbook or edit it in the Nextcloud editor." : "A pasta de trabalho está salva como Strict Open XML, que esta ferramenta não edita; nada foi alterado. Salve-a como pasta de trabalho comum do Excel ou edite no editor do Nextcloud."
 },"pluralForm" : "nplurals=3; plural=(n == 0 || n == 1) ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;"
 }

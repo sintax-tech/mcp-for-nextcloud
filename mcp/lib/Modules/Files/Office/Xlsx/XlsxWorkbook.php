@@ -44,7 +44,7 @@ final class XlsxWorkbook {
 	 * @param OfficePackage $package the open package
 	 * @return self its workbook
 	 * @throws OfficeRefusal when it has no transitional SpreadsheetML workbook
-	 * @throws XlsxRefusal when the workbook or a relationship part passes its ceiling
+	 * @throws XlsxRefusal when the workbook or a relationship part passes its ceiling, or the workbook is Strict Open XML
 	 */
 	public static function of(OfficePackage $package): self {
 		$part = OfficePartKind::firstTarget(XlsxPartBudget::relationships($package, ''), 'officeDocument');
@@ -61,8 +61,10 @@ final class XlsxWorkbook {
 				}
 				if ($root) {
 					// Strict SpreadsheetML is read by files_read, but this editor writes the transitional vocabulary only.
-					if (OoxmlNamespaces::isStrict((string)$reader->namespaceURI, OoxmlNamespaces::SPREADSHEET)
-						|| $reader->namespaceURI !== self::MAIN || $reader->localName !== 'workbook') {
+					if (OoxmlNamespaces::isStrict((string)$reader->namespaceURI, OoxmlNamespaces::SPREADSHEET)) {
+						throw new XlsxRefusal(XlsxRefusal::STRICT);
+					}
+					if ($reader->namespaceURI !== self::MAIN || $reader->localName !== 'workbook') {
 						return null;
 					}
 					$root = false;

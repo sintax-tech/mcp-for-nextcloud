@@ -103,7 +103,7 @@ final class FilesGuideNotes {
 				. 'The occurrence list labels Choice and Fallback in AlternateContent. The plan warns that other variants may still show the original text. The tool '
 				. 'limits find to 16 KiB, replace to 64 KiB without LF or TAB, and search to 100 occurrences, lists all occurrences when ambiguous without `occurrence`, and confirms with plan_state.',
 			'files_office_xlsx_set_cells writes text, numbers or booleans into up to '
-				. \OCA\Mcp\Modules\Files\Office\Xlsx\XlsxCellInput::MAX_CELLS . ' cells of one sheet of an .xlsx in place, '
+				. \OCA\Mcp\Modules\Files\Office\Xlsx\XlsxCellInput::MAX_CELLS . ' cells of one sheet of an .xlsx or .xlsm in place, '
 				. 'keeping styles and every other part of the file; it needs files.office_edit and files.edit. Read the '
 				. 'workbook with files_read first to find the sheet name and the cells. It never writes a formula and refuses '
 				. 'a cell that holds one, a cell inside an array formula, a merged cell other than the top-left one, a '
@@ -117,7 +117,7 @@ final class FilesGuideNotes {
 				. ' nodes, any part with more than ' . \OCA\Mcp\Modules\Files\Office\Xlsx\XlsxPartBudget::MAX_MARKUP . ' comments or processing instructions, or shared strings over '
 				. intdiv(\OCA\Mcp\Modules\Files\Office\Xlsx\XlsxCellReading::MAX_SHARED_PART_BYTES, 1024 * 1024) . ' MiB when a changed cell holds one: '
 				. 'edit it in the Nextcloud editor. Dependent formulas recalculate only when the file is opened in '
-				. 'Excel, LibreOffice or the Nextcloud editor. Macros are kept. The write uses the files_replace safeguards '
+				. 'Excel, LibreOffice or the Nextcloud editor. The VBA project of an .xlsm is kept byte for byte and never read or run. The write uses the files_replace safeguards '
 				. '(etag, backup copy, version, confirm_shared) and the receipt reads every cell back; when it says not '
 				. 'confirmed, check the file before repeating.',
 		];

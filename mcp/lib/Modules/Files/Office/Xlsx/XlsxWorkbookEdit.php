@@ -69,6 +69,8 @@ final class XlsxWorkbookEdit {
 		try {
 			$package = $this->packages->open($bytes);
 			try {
+				// Markup compatibility in any relationship part refuses the whole package, as files_read does.
+				$package->assertNoCompatibility();
 				return $work($package);
 			} finally {
 				$package->close();

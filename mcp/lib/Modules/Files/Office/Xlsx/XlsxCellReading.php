@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Modules\Files\Office\Xlsx;
 
 use DOMElement;
+use OCA\Mcp\Modules\Files\Office\OfficeRefusal;
 use OCA\Mcp\Modules\Files\Office\OfficeXml;
 use XMLReader;
 
@@ -70,6 +71,7 @@ final class XlsxCellReading {
 	 * @param DOMElement|null $cell a c element, null when the cell does not exist
 	 * @param array<int,string> $shared shared strings by index, at least those the cells point to
 	 * @return array{kind:string,value:string} its kind (empty, text, number, boolean, error, date) and its stored text
+	 * @throws OfficeRefusal when a shared string cell has no index, or one the shared strings do not hold
 	 */
 	public static function read(?DOMElement $cell, array $shared): array {
 		if ($cell === null) {
@@ -77,7 +79,8 @@ final class XlsxCellReading {
 		}
 		$value = self::text($cell, 'v');
 		$read = match ($cell->getAttribute('t')) {
-			's' => ['kind' => XlsxCellValue::TEXT, 'value' => ($index = self::sharedIndex($cell)) === null ? '' : ($shared[$index] ?? '')],
+			// A shared string cell without an index, or with one the table does not hold, is refused as files_read does.
+			's' => ['kind' => XlsxCellValue::TEXT, 'value' => $shared[self::sharedIndex($cell) ?? -1] ?? throw new OfficeRefusal(OfficeRefusal::MALFORMED, 'shared string')],
 			'inlineStr' => ['kind' => XlsxCellValue::TEXT, 'value' => XlsxXstring::decode(self::inline($cell))],
 			'str' => ['kind' => XlsxCellValue::TEXT, 'value' => XlsxXstring::decode($value)],
 			'b' => ['kind' => XlsxCellValue::BOOLEAN, 'value' => trim($value) === '1' ? 'TRUE' : 'FALSE'],

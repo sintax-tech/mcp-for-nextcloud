@@ -138,7 +138,10 @@ final class XlsxWorkbookEditTest extends TestCase {
 		yield 'signed' => [OoxmlFixture::zip($plain + ['_xmlsignatures/sig1.xml' => '<Signature/>']), 'digitally signed'];
 		yield 'shared workbook' => [OoxmlFixture::zip($plain + ['xl/revisions/revisionHeaders.xml' => '<headers/>']), 'legacy shared workbook'];
 		yield 'not a zip' => ['plain text', 'structure this tool does not edit'];
-		yield 'strict namespace' => [OoxmlFixture::zip(['xl/workbook.xml' => '<?xml version="1.0"?><workbook xmlns="http://purl.oclc.org/ooxml/spreadsheetml/main"/>'] + $plain), 'structure this tool does not edit'];
+		yield 'strict namespace' => [OoxmlFixture::zip(['xl/workbook.xml' => '<?xml version="1.0"?><workbook xmlns="http://purl.oclc.org/ooxml/spreadsheetml/main"/>'] + $plain), 'saved as Strict Open XML'];
+		yield 'markup compatibility in a relationship part the editor never follows' => [OoxmlFixture::zip($plain + ['docProps/_rels/app.xml.rels' => '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:x="urn:x" mc:Ignorable="x"/>']), 'structure this tool does not edit'];
+		yield 'shared string index the table does not hold' => [OoxmlFixture::zip(['xl/worksheets/sheet1.xml' => '<?xml version="1.0"?><worksheet ' . XlsxEditFixture::NS . '><sheetData><row r="1"><c r="A1" t="s"><v>7</v></c></row></sheetData></worksheet>'] + $plain), 'structure this tool does not edit'];
+		yield 'shared string cell without an index' => [OoxmlFixture::zip(['xl/worksheets/sheet1.xml' => '<?xml version="1.0"?><worksheet ' . XlsxEditFixture::NS . '><sheetData><row r="1"><c r="A1" t="s"/></row></sheetData></worksheet>'] + $plain), 'structure this tool does not edit'];
 		yield 'sheet too large' => [OoxmlFixture::zip(['xl/worksheets/sheet1.xml' => '<?xml version="1.0"?><worksheet ' . XlsxEditFixture::NS . '><sheetData/>' . '<!--' . bin2hex(random_bytes(5300000)) . '-->' . '</worksheet>'] + $plain), 'too large to edit on the server'];
 	}
 
@@ -222,6 +225,20 @@ final class XlsxWorkbookEditTest extends TestCase {
 			}
 		}
 		self::assertSame('Plan', $this->edit()->apply($bytes, 'Plan', $this->cells(['A' . XlsxSheetSize::MAX_ROWS => 'x']), true)['sheet'], 'the last row stays editable');
+	}
+
+	public function testAMacroEnabledWorkbookIsEditedWithItsVbaProjectKeptByteForByte(): void {
+		$parts = XlsxEditFixture::parts(['Plan' => XlsxEditFixture::sheet('<row r="1"><c r="A1"><v>1</v></c></row>')]);
+		$parts['[Content_Types].xml'] = str_replace(\OCA\Mcp\Modules\Files\Office\OfficeDocumentText::XLSX . '.main+xml', 'application/vnd.ms-excel.sheet.macroEnabled.main+xml',
+			str_replace('</Types>', '<Default Extension="bin" ContentType="application/vnd.ms-office.vbaProject"/></Types>', $parts['[Content_Types].xml']));
+		$parts['xl/_rels/workbook.xml.rels'] = str_replace('</Relationships>', '<Relationship Id="rIdV" Type="http://schemas.microsoft.com/office/2006/relationships/vbaProject" Target="vbaProject.bin"/></Relationships>', $parts['xl/_rels/workbook.xml.rels']);
+		$parts['xl/vbaProject.bin'] = "\xD0\xCF\x11\xE0vba-project-" . str_repeat("\x00\x7F", 64);
+		$edit = $this->edit()->apply(OoxmlFixture::zip($parts), 'Plan', $this->cells(['A1' => 2]), true);
+		self::assertTrue($edit['macros'], 'the plan warns that the macros are kept');
+		$after = $this->parts($edit['bytes']);
+		self::assertSame($parts['xl/vbaProject.bin'], $after['xl/vbaProject.bin']);
+		self::assertSame($parts['[Content_Types].xml'], $after['[Content_Types].xml'], 'still a macro-enabled workbook');
+		self::assertSame($parts['xl/_rels/workbook.xml.rels'], $after['xl/_rels/workbook.xml.rels']);
 	}
 
 	public function testMacrosAreReportedAndKept(): void {

@@ -7,9 +7,12 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Files\Office\Xlsx;
 
+use OCA\Mcp\Modules\Files\Office\XlsxCellRef as BaseRef;
+
 /**
  * One A1 cell reference inside the grid Excel allows (columns A to XFD, rows 1 to 1048576), and the ranges
- * (`A1:C3`) a worksheet declares for merges, tables and array formulas.
+ * (`A1:C3`) a worksheet declares for merges, tables and array formulas. The letters convert through
+ * {@see BaseRef}, the helper the reader of files_read uses.
  */
 final class XlsxCellRef {
 	/** Last column Excel allows (XFD). */
@@ -29,14 +32,12 @@ final class XlsxCellRef {
 	 * @return self|null the cell, or null when it is not a reference inside the grid
 	 */
 	public static function parse(string $ref): ?self {
-		if (preg_match('/^([A-Z]{1,3})([1-9][0-9]{0,6})$/', strtoupper($ref), $match) !== 1) {
+		if (preg_match('/^[A-Z]{1,3}([1-9][0-9]{0,6})$/', strtoupper($ref), $match) !== 1) {
 			return null;
 		}
-		$column = 0;
-		foreach (str_split($match[1]) as $letter) {
-			$column = $column * 26 + ord($letter) - 64;
-		}
-		$row = (int)$match[2];
+		// The letters are converted by the reader's own helper, so reading and editing agree on every column.
+		$column = (int)BaseRef::column($ref);
+		$row = (int)$match[1];
 		return $column > self::MAX_COLUMN || $row > self::MAX_ROW ? null : new self($column, $row);
 	}
 
@@ -56,7 +57,7 @@ final class XlsxCellRef {
 
 	/** @return string the reference as Excel writes it */
 	public function a1(): string {
-		return self::letters($this->column) . $this->row;
+		return BaseRef::ref($this->column, $this->row);
 	}
 
 	/**
@@ -82,10 +83,6 @@ final class XlsxCellRef {
 
 	/** @param int $column 1-based column @return string its letters */
 	public static function letters(int $column): string {
-		$letters = '';
-		for (; $column > 0; $column = intdiv($column - 1, 26)) {
-			$letters = chr(65 + ($column - 1) % 26) . $letters;
-		}
-		return $letters;
+		return rtrim(BaseRef::ref($column, 1), '1');
 	}
 }

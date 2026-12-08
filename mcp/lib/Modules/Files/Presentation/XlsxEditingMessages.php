@@ -21,7 +21,7 @@ final class XlsxEditingMessages {
 
 	/** @return string description of files_office_xlsx_set_cells */
 	public static function tool(): string {
-		return 'Write values into cells of one sheet of an existing .xlsx workbook in place, keeping every other part of the '
+		return 'Write values into cells of one sheet of an existing .xlsx or .xlsm workbook in place, keeping every other part of the '
 			. 'file byte for byte. cells maps A1 references to a text, a number or a boolean (at most ' . XlsxCellInput::MAX_CELLS
 			. ' cells per call). The cell style is kept; text is stored as an inline string. Formulas are never written: a cell '
 			. 'holding a formula is refused, and dependent formulas are recalculated only when the file is next opened in '
@@ -31,7 +31,7 @@ final class XlsxEditingMessages {
 
 	/** @return string description of the path parameter */
 	public static function path(): string {
-		return 'Path of the .xlsx file, relative to the user folder (e.g. /Finance/budget.xlsx).';
+		return 'Path of the .xlsx or .xlsm file, relative to the user folder (e.g. /Finance/budget.xlsx).';
 	}
 
 	/** @return string description of the sheet parameter */
@@ -76,7 +76,7 @@ final class XlsxEditingMessages {
 
 	/** @return string refusal of a file that is not an XLSX workbook */
 	public static function notXlsx(): string {
-		return Translator::t('This tool edits .xlsx workbooks only.');
+		return Translator::t('This tool edits .xlsx and .xlsm workbooks only.');
 	}
 
 	/** @param string $reason an {@see OfficeRefusal} reason @return string the refusal of the package */
@@ -98,6 +98,7 @@ final class XlsxEditingMessages {
 		return match ($reason) {
 			XlsxRefusal::SIGNED => Translator::t('The workbook is digitally signed and editing it would invalidate the signature; nothing was changed.'),
 			XlsxRefusal::SHARED_WORKBOOK => Translator::t('The workbook is a legacy shared workbook with a change history; nothing was changed.'),
+			XlsxRefusal::STRICT => Translator::t('The workbook is saved as Strict Open XML, which this tool does not edit; nothing was changed. Save it as a regular Excel workbook or edit it in the Nextcloud editor.'),
 			XlsxRefusal::NO_SHEET => Translator::t('The workbook has no worksheet with that name.'),
 			XlsxRefusal::NOT_WORKSHEET => Translator::t('Sheet %s is a chart or dialog sheet, not a grid of cells.', [$where]),
 			XlsxRefusal::PROTECTED => Translator::t('Sheet %s is protected; remove the protection in Excel or LibreOffice first.', [$where]),

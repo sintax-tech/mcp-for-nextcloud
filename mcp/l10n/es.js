@@ -2813,7 +2813,6 @@ OC.L10N.register(
     "Cell %s is named more than once." : "La celda %s se indica más de una vez.",
     "The value of %1$s must be text of at most %2$s characters, a finite number or true/false." : "El valor de %1$s debe ser un texto de como máximo %2$s caracteres, un número finito o true/false.",
     "The values add up to more than %s bytes; split the change into several calls." : "Los valores suman más de %s bytes; divida el cambio en varias llamadas.",
-    "This tool edits .xlsx workbooks only." : "Esta herramienta solo edita libros .xlsx.",
     "The workbook is encrypted or protected by a password; nothing was changed." : "El libro está cifrado o protegido con contraseña; no se cambió nada.",
     "The workbook is larger than the limits for editing; nothing was changed." : "El libro supera los límites para la edición; no se cambió nada.",
     "The workbook has a structure this tool does not edit; nothing was changed." : "El libro tiene una estructura que esta herramienta no edita; no se cambió nada.",
@@ -2836,6 +2835,8 @@ OC.L10N.register(
     "Sheet %s is too large to edit on the server; nothing was changed. Open it in the Nextcloud editor instead." : "La hoja %s es demasiado grande para editarla en el servidor; no se cambió nada. Ábrala en el editor de Nextcloud.",
     "Sheet %s would become too large to edit on the server after this change; nothing was changed. Write less text or use the Nextcloud editor." : "La hoja %s quedaría demasiado grande para editarla en el servidor tras este cambio; no se cambió nada. Escriba menos texto o use el editor de Nextcloud.",
     "The changed sheet did not hold the values asked for when it was read again; nothing was changed." : "La hoja modificada no contenía los valores pedidos al volver a leerla; no se cambió nada.",
-    "The workbook holds a part too large to edit on the server; nothing was changed. Open it in the Nextcloud editor instead." : "El libro contiene una parte demasiado grande para editarla en el servidor; no se cambió nada. Ábralo en el editor de Nextcloud."
+    "The workbook holds a part too large to edit on the server; nothing was changed. Open it in the Nextcloud editor instead." : "El libro contiene una parte demasiado grande para editarla en el servidor; no se cambió nada. Ábralo en el editor de Nextcloud.",
+    "This tool edits .xlsx and .xlsm workbooks only." : "Esta herramienta solo edita libros .xlsx y .xlsm.",
+    "The workbook is saved as Strict Open XML, which this tool does not edit; nothing was changed. Save it as a regular Excel workbook or edit it in the Nextcloud editor." : "El libro está guardado como Strict Open XML, que esta herramienta no edita; no se cambió nada. Guárdelo como un libro de Excel normal o edítelo en el editor de Nextcloud."
 },
 "nplurals=3; plural=n == 1 ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;");

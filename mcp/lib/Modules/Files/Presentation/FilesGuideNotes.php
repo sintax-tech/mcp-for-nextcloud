@@ -89,6 +89,7 @@ final class FilesGuideNotes {
 				. 'for all of them. Confirm with the plan_state of the plan, as for files_share.',
 			'files_hash computes md5 and/or sha256 (both by default) from the native file stream on every call, up to 512 MiB, with files.read. It never uses a cached checksum and '
 				. 'refuses a file that changes during the read.',
+			'files_office_docx_replace requires files.office_edit and files.edit. Searches body, tables, headers and footers across runs, keeping the first run formatting. Choose a numbered occurrence when ambiguous (maximum 100). Empty replacement deletes; no tabs or line breaks. Refuses encrypted, signed, tracked-change documents and protected boundaries. Macros are preserved. Plan and confirm with plan_state; Files backup, native versioning, ETag, locks and shared-write protection apply. Receipt reopens the stored DOCX; check an unconfirmed edit before repeating.',
 		];
 
 	}

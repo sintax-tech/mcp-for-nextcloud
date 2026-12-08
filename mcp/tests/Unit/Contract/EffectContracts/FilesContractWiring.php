@@ -116,6 +116,8 @@ final class FilesContractWiring {
 	private function known(string $class): ?object {
 		return match ($class) {
 			\Psr\Container\ContainerInterface::class => $this->container(),
+			\OCA\Mcp\Platform\FileAccess\FileReplacement::class => $this->resolve(\OCA\Mcp\Modules\Files\Editing\ProtectedFileReplacement::class),
+			\OCP\ITempManager::class => $this->temp(),
 			IConfig::class => $this->gate->config(),
 			GrantPolicy::class, ScopeReader::class => $this->gate->policy(),
 			IShareManager::class => $this->shares->manager(),
@@ -218,4 +220,11 @@ final class FilesContractWiring {
 	private function mock(string $class): MockObject {
 		return (new \ReflectionMethod($this->test, 'createMock'))->invoke($this->test, $class);
 	}
+	/** @return \OCP\ITempManager real disposable ZIP paths */
+	private function temp(): \OCP\ITempManager {
+		$temp = $this->mock(\OCP\ITempManager::class);
+		$temp->method('getTemporaryFile')->willReturnCallback(static fn () => tempnam(sys_get_temp_dir(), 'docx-flow-'));
+		return $temp;
+	}
+
 }

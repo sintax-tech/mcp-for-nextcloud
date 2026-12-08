@@ -44,6 +44,7 @@ final class FilesToolCatalog {
 		Tools\ListFavorites::class,
 		Tools\SetFavorite::class,
 		Tools\HashFile::class,
+		Tools\OfficeDocxReplace::class,
 	];
 	/** Static catalog only. */
 	private function __construct() {

@@ -55,6 +55,7 @@ final class ToolTitles {
 			'files_list_favorites' => Translator::t('List favorite files'),
 			'files_set_favorite' => Translator::t('Set file favorite'),
 			'files_hash' => Translator::t('Hash file'),
+			'files_office_docx_replace' => Translator::t('Replace DOCX text'),
 			'files_image_view' => Translator::t('View image'),
 			'files_images_view' => Translator::t('View several images'),
 			'files_image_search' => Translator::t('Search images'),

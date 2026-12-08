@@ -67,6 +67,7 @@ final class VisibilityContractTest extends TestCase {
 		'files_delete' => 'delete',
 		'files_edit' => 'edit',
 		'files_replace' => 'replace',
+		'files_office_docx_replace' => 'office_docx_replace',
 		'files_checkout' => 'checkout',
 		'files_versions_list' => 'versions_list',
 		'files_version_read' => 'version_read',

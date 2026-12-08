@@ -38,7 +38,7 @@ final class ToolTextContent {
 		$extension = strtolower(pathinfo($name, PATHINFO_EXTENSION));
 		$method = match (true) {
 			strtolower($mime) === 'application/pdf' || $extension === 'pdf' => 'pdf',
-			strtolower($mime) === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' || $extension === 'docx' => 'docx',
+			TextExtractor::isWordDocument($name, $mime) => 'docx',
 			strtolower($mime) === 'application/vnd.oasis.opendocument.text' || $extension === 'odt' => 'odt',
 			strtolower($mime) === TextExtractor::ODS || $extension === 'ods' => 'ods',
 			\OCA\Mcp\Modules\Files\Office\OfficeDocumentText::kind($name, $mime) !== null => (string)\OCA\Mcp\Modules\Files\Office\OfficeDocumentText::kind($name, $mime),

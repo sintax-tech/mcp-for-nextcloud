@@ -59,7 +59,8 @@ final class FilesGuideNotes {
 				. 'and PPTX as one "## Slide N" '
 				. 'section per slide in presentation order, the text of its shapes and tables, then "Notes:" with the speaker notes. An '
 				. 'encrypted or password-protected document is refused (lossless_reason encrypted), and one past the package limits '
-				. '(parts, size, compression) is refused whole (document_too_large).',
+				. '(parts, size, compression) is refused whole (document_too_large). Macro-enabled DOCM, XLSM and PPTM read exactly like '
+				. 'DOCX, XLSX and PPTX, by extension or MIME type: only their text, their macros are never run nor read.',
 			'Text extracted from ODS, XLSX, PPTX, ODT, DOCX and PDF is neutralized: bidirectional formatting and control characters '
 				. 'are removed, with tabs and line breaks kept as separators.',
 			'The XML inside ODS, XLSX, PPTX, ODT and DOCX files must be UTF-8 without a DTD (no DOCTYPE or ENTITY declaration). '

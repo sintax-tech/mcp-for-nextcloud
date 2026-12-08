@@ -9,12 +9,16 @@ namespace OCA\Mcp\Modules\Files\Office;
 
 use OCA\Mcp\Modules\Files\Extraction\SpreadsheetTooLarge;
 
-/** The text of an XLSX workbook or a PPTX presentation, from the bytes of the file, through a safe package. */
+/** The text of an XLSX or XLSM workbook or a PPTX or PPTM presentation, from the bytes of the file, through a safe package. */
 final class OfficeDocumentText {
 	/** MIME type of Excel workbooks. */
 	public const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 	/** MIME type of PowerPoint presentations. */
 	public const PPTX = 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
+	/** MIME type of macro-enabled Excel workbooks: read as text like an XLSX, the macros never read. */
+	public const XLSM = 'application/vnd.ms-excel.sheet.macroEnabled.12';
+	/** MIME type of macro-enabled PowerPoint presentations: read as text like a PPTX, the macros never read. */
+	public const PPTM = 'application/vnd.ms-powerpoint.presentation.macroEnabled.12';
 
 	/** @param OfficePackages $packages opens the package from the bytes */
 	public function __construct(private OfficePackages $packages) {
@@ -23,14 +27,15 @@ final class OfficeDocumentText {
 	/**
 	 * @param string $name file name
 	 * @param string $mime MIME type of the file
-	 * @return string|null 'xlsx', 'pptx', or null for any other file
+	 * @return string|null 'xlsx' for XLSX and XLSM, 'pptx' for PPTX and PPTM, or null for any other file
 	 */
 	public static function kind(string $name, string $mime): ?string {
 		$mime = strtolower($mime);
 		$extension = strtolower(pathinfo($name, PATHINFO_EXTENSION));
+		// Macro-enabled workbooks and presentations read the same way: only their text, never their VBA project.
 		return match (true) {
-			$mime === self::XLSX || $extension === 'xlsx' => 'xlsx',
-			$mime === self::PPTX || $extension === 'pptx' => 'pptx',
+			in_array($mime, [self::XLSX, strtolower(self::XLSM)], true) || in_array($extension, ['xlsx', 'xlsm'], true) => 'xlsx',
+			in_array($mime, [self::PPTX, strtolower(self::PPTM)], true) || in_array($extension, ['pptx', 'pptm'], true) => 'pptx',
 			default => null,
 		};
 	}

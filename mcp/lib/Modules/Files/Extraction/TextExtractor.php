@@ -31,6 +31,8 @@ class TextExtractor {
 	private const TEXT_MIMES = ['application/json', 'application/xml', 'application/x-yaml', 'application/yaml', 'application/javascript', 'application/x-php', 'application/sql', 'image/svg+xml'];
 	/** MIME type of Word documents. */
 	private const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+	/** Macro-enabled Word document: read as text like a DOCX. */
+	public const DOCM = 'application/vnd.ms-word.document.macroEnabled.12';
 	/** MIME type of OpenDocument text. */
 	private const ODT = 'application/vnd.oasis.opendocument.text';
 	/** MIME type of OpenDocument spreadsheets (#72). */
@@ -87,11 +89,21 @@ class TextExtractor {
 		$mime = strtolower($mime);
 		$extension = strtolower(pathinfo($name, PATHINFO_EXTENSION));
 		return $mime === 'application/pdf' || $extension === 'pdf'
-			|| $mime === self::DOCX || $extension === 'docx'
+			|| self::isWordDocument($name, $mime)
 			|| $mime === self::ODT || $extension === 'odt'
 			|| $mime === self::ODS || $extension === 'ods'
 			|| OfficeDocumentText::kind($name, $mime) !== null
 			|| self::isTextNamed($name, $mime);
+	}
+
+	/**
+	 * @param string $name file name
+	 * @param string $mime MIME type of the file
+	 * @return bool whether it is a Word document read as text: DOCX, or macro-enabled DOCM whose macros are never read
+	 */
+	public static function isWordDocument(string $name, string $mime): bool {
+		$extension = strtolower(pathinfo($name, PATHINFO_EXTENSION));
+		return in_array(strtolower($mime), [self::DOCX, strtolower(self::DOCM)], true) || in_array($extension, ['docx', 'docm'], true);
 	}
 
 	/**
@@ -103,7 +115,7 @@ class TextExtractor {
 		$lowerMime = strtolower($mime);
 		$extension = strtolower(pathinfo($name, PATHINFO_EXTENSION));
 		if ($lowerMime === 'application/pdf' || $extension === 'pdf'
-			|| $lowerMime === self::DOCX || $extension === 'docx'
+			|| self::isWordDocument($name, $mime)
 			|| $lowerMime === self::ODT || $extension === 'odt'
 			|| $lowerMime === self::ODS || $extension === 'ods'
 			|| OfficeDocumentText::kind($name, $mime) !== null) {
@@ -131,7 +143,7 @@ class TextExtractor {
 		if ($mime === 'application/pdf' || $extension === 'pdf') {
 			return ExtractionAttempt::run($name, fn () => $this->pdf($bytes, $limit), $throwOnFailure);
 		}
-		if ($mime === self::DOCX || $extension === 'docx') {
+		if (self::isWordDocument($name, $mime)) {
 			// A DOCX is an OPC package: markup compatibility in any of its relationship parts refuses it, as for XLSX and PPTX.
 			return ExtractionAttempt::run($name, fn () => $this->zipXml($bytes, 'word/document.xml', ['#</w:p>#' => "\n", '#<w:tab\s*/>#' => "\t", '#<w:(br|cr)\b[^>]*/>#' => "\n"],
 				RelationshipsPart::assertNoCompatibility(...)), $throwOnFailure);

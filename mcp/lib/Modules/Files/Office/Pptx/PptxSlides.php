@@ -16,6 +16,7 @@ use OCA\Mcp\Modules\Files\Office\OfficePackage;
 use OCA\Mcp\Modules\Files\Office\OfficePartKind;
 use OCA\Mcp\Modules\Files\Office\OfficeRefusal;
 use OCA\Mcp\Modules\Files\Office\OfficeXml;
+use OCA\Mcp\Modules\Files\Office\OoxmlNamespaces;
 use OCA\Mcp\Modules\Files\Presentation\OfficePptxMessages;
 
 /**
@@ -57,6 +58,10 @@ final class PptxSlides {
 		}
 		$dom = OfficeXml::dom($budget->read($main));
 		$root = $dom->documentElement;
+		if ($root instanceof DOMElement && $root->localName === 'presentation'
+			&& OoxmlNamespaces::isStrict((string)$root->namespaceURI, OoxmlNamespaces::PRESENTATION)) {
+			throw new ToolFailure(OfficePptxMessages::strictPresentation());
+		}
 		PptxPartTypes::assertUnambiguous($budget->read('[Content_Types].xml'), array_column($package->entries(), 'name'));
 		$contentType = $package->contentType($main);
 		if (!$root instanceof DOMElement || $root->namespaceURI !== self::PRESENTATION || $root->localName !== 'presentation'

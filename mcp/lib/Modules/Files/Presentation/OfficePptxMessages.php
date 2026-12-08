@@ -114,7 +114,7 @@ final class OfficePptxMessages {
 
 	/** @return string description of files_office_pptx_replace */
 	public static function replaceTool(): string {
-		return 'Replace one text passage in a PowerPoint presentation (.pptx) inside slide shapes, and optionally speaker notes, preserving formatting, layouts, masters, themes and media. Requires both files.office_edit and files.edit grants and files_versions. Pre-write copies follow the administrator MCP backup setting.';
+		return 'Replace one text passage in a PowerPoint presentation (.pptx or .pptm) inside slide shapes, and optionally speaker notes, preserving formatting, layouts, masters, themes and media. Requires both files.office_edit and files.edit grants and files_versions. Pre-write copies follow the administrator MCP backup setting.';
 	}
 
 	/** @return string description of the find parameter */
@@ -157,17 +157,25 @@ final class OfficePptxMessages {
 		return Translator::t('This file is not a supported PowerPoint presentation (.pptx).');
 	}
 
+	/** @return string refusal for ISO Strict presentations */
+	public static function strictPresentation(): string {
+		return Translator::t('Strict PowerPoint presentations cannot be edited. Save a copy in the standard PowerPoint Presentation format (.pptx) and try again.');
+	}
+
 	/** @return string refusal when the package is digitally signed */
 	public static function signed(): string {
 		return Translator::t('This presentation is digitally signed; editing it would invalidate the signature.');
 	}
 
 	/**
-	 * @param string $reason one of the {@see OfficeRefusal} reason constants
+	 * @param OfficeRefusal $error the package refusal
 	 * @return string translated refusal for the package failure
 	 */
-	public static function refusal(string $reason): string {
-		return match ($reason) {
+	public static function refusal(OfficeRefusal $error): string {
+		if ($error->detail === OfficeRefusal::COMPATIBILITY) {
+			return Translator::t('This presentation uses markup compatibility in its package relationships and cannot be edited.');
+		}
+		return match ($error->reason) {
 			OfficeRefusal::ENCRYPTED => Translator::t('This presentation is encrypted or password-protected and cannot be edited.'),
 			OfficeRefusal::TOO_LARGE => Translator::t('This presentation exceeds the Office size ceiling and cannot be edited here.'),
 			OfficeRefusal::DTD => Translator::t('This presentation contains an unsafe XML declaration and was refused.'),

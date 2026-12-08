@@ -2797,6 +2797,8 @@
     "The total XML search budget was exceeded. Search without notes to edit only the slide." : "Se superó el límite total de búsqueda de XML. Busca sin notas para editar solo la diapositiva.",
     "The total XML search budget was exceeded. The selected slide cannot be edited safely." : "Se superó el límite total de búsqueda de XML. La diapositiva seleccionada no se puede editar de forma segura.",
     "The total XML search budget was exceeded. Specify a slide to narrow the search." : "Se superó el límite total de búsqueda de XML. Indica una diapositiva para acotar la búsqueda.",
-    "These matches include compatibility variants. Each edit changes only the selected occurrence. Other variants may still show the original text." : "Estas coincidencias incluyen variantes de compatibilidad. Cada edición cambia solo la coincidencia seleccionada. Las demás variantes pueden seguir mostrando el texto original."
+    "These matches include compatibility variants. Each edit changes only the selected occurrence. Other variants may still show the original text." : "Estas coincidencias incluyen variantes de compatibilidad. Cada edición cambia solo la coincidencia seleccionada. Las demás variantes pueden seguir mostrando el texto original.",
+    "Strict PowerPoint presentations cannot be edited. Save a copy in the standard PowerPoint Presentation format (.pptx) and try again." : "Las presentaciones Strict de PowerPoint no se pueden editar. Guarda una copia en el formato estándar Presentación de PowerPoint (.pptx) y vuelve a intentarlo.",
+    "This presentation uses markup compatibility in its package relationships and cannot be edited." : "Esta presentación usa extensiones de compatibilidad en las relaciones del paquete y no se puede editar."
 },"pluralForm" : "nplurals=3; plural=n == 1 ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;"
 }

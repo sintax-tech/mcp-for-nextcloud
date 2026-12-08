@@ -298,6 +298,15 @@ final class PptxDocumentTest extends TestCase {
 		$this->pptx->prepare($bytes, 'needle', 'ok', 1, null, true, self::MAX_BYTES);
 	}
 
+	/** Markup compatibility in any relationship part is refused, including parts outside the slide path. */
+	public function testCompatibilityInUnusedRelationshipsIsRefused(): void {
+		$bytes = $this->richPptx(['ppt/_rels/unused.xml.rels' =>
+			'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"'
+			. ' xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"><mc:AlternateContent/></Relationships>']);
+		$this->expectFailure(fn () => $this->pptx->prepare($bytes, 'Deck Title', 'ok', 1, null, false, self::MAX_BYTES),
+			'markup compatibility in its package relationships');
+	}
+
 	/** Replaces one passage in presentation order even when zip slide numbers are reversed. */
 	public function testReplacesInPresentationOrderAndVerifiesParagraph(): void {
 		$bytes = OoxmlFixture::pptx([

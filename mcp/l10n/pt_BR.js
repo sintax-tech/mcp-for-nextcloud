@@ -2799,6 +2799,8 @@ OC.L10N.register(
     "The total XML search budget was exceeded. Search without notes to edit only the slide." : "O limite total de busca no XML foi excedido. Busque sem notas para editar apenas o slide.",
     "The total XML search budget was exceeded. The selected slide cannot be edited safely." : "O limite total de busca no XML foi excedido. O slide selecionado não pode ser editado com segurança.",
     "The total XML search budget was exceeded. Specify a slide to narrow the search." : "O limite total de busca no XML foi excedido. Indique um slide para restringir a busca.",
-    "These matches include compatibility variants. Each edit changes only the selected occurrence. Other variants may still show the original text." : "Estas ocorrências incluem variantes de compatibilidade. Cada edição altera apenas a ocorrência selecionada. As demais variantes podem continuar exibindo o texto original."
+    "These matches include compatibility variants. Each edit changes only the selected occurrence. Other variants may still show the original text." : "Estas ocorrências incluem variantes de compatibilidade. Cada edição altera apenas a ocorrência selecionada. As demais variantes podem continuar exibindo o texto original.",
+    "Strict PowerPoint presentations cannot be edited. Save a copy in the standard PowerPoint Presentation format (.pptx) and try again." : "Apresentações do PowerPoint no formato Strict não podem ser editadas. Salve uma cópia no formato padrão Apresentação do PowerPoint (.pptx) e tente novamente.",
+    "This presentation uses markup compatibility in its package relationships and cannot be edited." : "Esta apresentação usa extensões de compatibilidade nas relações do pacote e não pode ser editada."
 },
 "nplurals=3; plural=(n == 0 || n == 1) ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;");

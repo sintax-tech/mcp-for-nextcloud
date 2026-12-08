@@ -58,6 +58,7 @@ final class PptxDocument {
 		$cleanReplace = PptxParagraph::validateText($find, $replace);
 		$package = $this->open($bytes);
 		try {
+			$package->assertNoCompatibility();
 			if ($package->signed()) {
 				throw new ToolFailure(OfficePptxMessages::signed());
 			}
@@ -104,7 +105,7 @@ final class PptxDocument {
 				'expectedParagraph' => $expectedParagraph,
 			];
 		} catch (OfficeRefusal $e) {
-			throw new ToolFailure(OfficePptxMessages::refusal($e->reason));
+			throw new ToolFailure(OfficePptxMessages::refusal($e));
 		} finally {
 			$package->close();
 		}
@@ -131,6 +132,7 @@ final class PptxDocument {
 	): bool {
 		$package = $this->packages->open($bytes);
 		try {
+			$package->assertNoCompatibility();
 			if (!$package->has($part)) {
 				return false;
 			}
@@ -159,7 +161,7 @@ final class PptxDocument {
 		try {
 			return $this->packages->open($bytes);
 		} catch (OfficeRefusal $e) {
-			throw new ToolFailure(OfficePptxMessages::refusal($e->reason));
+			throw new ToolFailure(OfficePptxMessages::refusal($e));
 		}
 	}
 

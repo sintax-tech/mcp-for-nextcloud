@@ -175,6 +175,79 @@ final class PptxReplaceToolTest extends TestCase {
 		self::assertStringContainsString('Final Roadmap', $this->extractText($this->tree->nodes[self::NODE]['content']));
 	}
 
+	/** A genuine Strict package fails before a plan or any write, even if confirm is sent directly. */
+	public function testStrictPresentationIsRefusedBeforePlanningOrWriting(): void {
+		$parts = $this->parts(OoxmlFixture::pptx([[OoxmlFixture::shape('', 'Draft'), null]]));
+		$strict = OoxmlFixture::zip(array_map(static fn (string $xml): string => strtr($xml, [
+			'http://schemas.openxmlformats.org/presentationml/2006/main' => 'http://purl.oclc.org/ooxml/presentationml/main',
+			'http://schemas.openxmlformats.org/drawingml/2006/main' => 'http://purl.oclc.org/ooxml/drawingml/main',
+			'http://schemas.openxmlformats.org/officeDocument/2006/relationships' => 'http://purl.oclc.org/ooxml/officeDocument/relationships',
+		]), $parts));
+		$this->tree->nodes[self::NODE]['content'] = $strict;
+		$args = ['path' => self::PATH, 'find' => 'Draft', 'replace' => 'Final'];
+		$context = new ToolContext('alice');
+
+		foreach ([
+			fn () => $this->tool->preview($args, $context),
+			fn () => $this->tool->execute($args + ['confirm' => true, PlanState::ARGUMENT => 'stale'], $context),
+		] as $request) {
+			try {
+				$request();
+				self::fail('Expected an explicit Strict refusal');
+			} catch (ToolFailure $error) {
+				self::assertStringContainsString('Strict PowerPoint presentations cannot be edited', $error->getMessage());
+			}
+		}
+		self::assertSame([], $this->tree->ops);
+		self::assertSame($strict, $this->tree->nodes[self::NODE]['content']);
+	}
+
+	/** A PPTM edits slide text while preserving the VBA bytes and warning in the confirmed plan. */
+	public function testMacroEnabledPresentationWarnsAndPreservesVba(): void {
+		$parts = $this->parts(OoxmlFixture::pptx([[OoxmlFixture::shape('', 'Draft'), null]]));
+		$vba = 'ppt/vbaProject.bin';
+		$parts['[Content_Types].xml'] = OoxmlFixture::types([
+			'ppt/presentation.xml' => 'application/vnd.ms-powerpoint.presentation.macroEnabled.main+xml',
+			'ppt/slides/slide1.xml' => 'application/vnd.openxmlformats-officedocument.presentationml.slide+xml',
+			$vba => 'application/vnd.ms-office.vbaProject',
+		]);
+		$parts['ppt/_rels/presentation.xml.rels'] = str_replace('</Relationships>',
+			'<Relationship Id="rIdVba" Type="http://schemas.microsoft.com/office/2006/relationships/vbaProject" Target="vbaProject.bin"/></Relationships>',
+			$parts['ppt/_rels/presentation.xml.rels']);
+		$parts[$vba] = "\x00VBA fixture\xFF";
+		$path = '/Decks/roadmap.pptm';
+		$node = '/alice/files' . $path;
+		$this->tree->addFile($node, OoxmlFixture::zip($parts), OfficeDocumentText::PPTM);
+		$args = ['path' => $path, 'find' => 'Draft', 'replace' => 'Final'];
+		$context = new ToolContext('alice');
+
+		$plan = $this->tool->preview($args, $context);
+		self::assertContains('macros_preserved', array_column($plan['warnings'], 'code'));
+		self::assertSame([], $this->tree->ops);
+		$this->tool->execute($args + ['confirm' => true, PlanState::ARGUMENT => $plan[PlanState::ARGUMENT]], $context);
+		$written = $this->parts($this->tree->nodes[$node]['content']);
+		self::assertStringContainsString('<a:t>Final</a:t>', $written['ppt/slides/slide1.xml']);
+		foreach ($parts as $name => $xml) {
+			if ($name !== 'ppt/slides/slide1.xml') {
+				self::assertSame($xml, $written[$name], $name);
+			}
+		}
+	}
+
+	/** @param string $bytes PPTX archive bytes @return array<string,string> package parts */
+	private function parts(string $bytes): array {
+		$package = $this->packages->open($bytes);
+		try {
+			$parts = [];
+			foreach ($package->entries() as $entry) {
+				$parts[$entry['name']] = $package->part($entry['name']);
+			}
+			return $parts;
+		} finally {
+			$package->close();
+		}
+	}
+
 	/** Ambiguous match lists occurrences in preview and refuses confirmation without occurrence. */
 	public function testAmbiguousMatchListsOccurrencesAndRefusesConfirmWithoutChoice(): void {
 		$plan = $this->tool->preview(['path' => self::PATH, 'find' => 'Milestone', 'replace' => 'Deliverable'], new ToolContext('alice'));

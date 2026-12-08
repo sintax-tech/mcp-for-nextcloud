@@ -1,0 +1,184 @@
+{
+  "purpose": "Recurrence patterns required by #43, expanded by the Sabre VObject 4.5.6 shipped with server 34.0.4 and 35.0.1 (sources in calendar-recurrence-native/sources.json). Expected starts are UTC and were checked by hand against RFC 5545; the MCP never computes recurrence itself.",
+  "cases": {
+    "daily-count": {
+      "covers": ["FREQ=DAILY", "COUNT", "TZID"],
+      "ics": [
+        "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//MCP for Cloud//recurrence contract//EN",
+        "BEGIN:VEVENT", "UID:rc-daily-count", "DTSTAMP:20261117T120000Z",
+        "DTSTART;TZID=America/Sao_Paulo:20261201T090000", "DTEND;TZID=America/Sao_Paulo:20261201T093000",
+        "SUMMARY:Daily stand-up", "RRULE:FREQ=DAILY;COUNT=5",
+        "END:VEVENT", "END:VCALENDAR"
+      ],
+      "window": ["2026-11-01T00:00:00Z", "2027-01-01T00:00:00Z"],
+      "starts": ["2026-12-01T12:00:00Z", "2026-12-02T12:00:00Z", "2026-12-03T12:00:00Z", "2026-12-04T12:00:00Z", "2026-12-05T12:00:00Z"]
+    },
+    "weekly-several-days-until": {
+      "covers": ["FREQ=WEEKLY", "BYDAY several days", "UNTIL date-time"],
+      "ics": [
+        "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//MCP for Cloud//recurrence contract//EN",
+        "BEGIN:VEVENT", "UID:rc-weekly-mo-we-fr", "DTSTAMP:20261117T120000Z",
+        "DTSTART;TZID=America/Sao_Paulo:20261130T140000", "DTEND;TZID=America/Sao_Paulo:20261130T150000",
+        "SUMMARY:Training", "RRULE:FREQ=WEEKLY;BYDAY=MO,WE,FR;UNTIL=20261211T170000Z",
+        "END:VEVENT", "END:VCALENDAR"
+      ],
+      "window": ["2026-11-01T00:00:00Z", "2027-01-01T00:00:00Z"],
+      "starts": ["2026-11-30T17:00:00Z", "2026-12-02T17:00:00Z", "2026-12-04T17:00:00Z", "2026-12-07T17:00:00Z", "2026-12-09T17:00:00Z", "2026-12-11T17:00:00Z"]
+    },
+    "weekly-every-two-weeks": {
+      "covers": ["FREQ=WEEKLY", "INTERVAL=2", "BYDAY one day", "COUNT"],
+      "ics": [
+        "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//MCP for Cloud//recurrence contract//EN",
+        "BEGIN:VEVENT", "UID:rc-weekly-interval", "DTSTAMP:20261117T120000Z",
+        "DTSTART;TZID=America/Sao_Paulo:20261201T100000", "DTEND;TZID=America/Sao_Paulo:20261201T110000",
+        "SUMMARY:Service review", "RRULE:FREQ=WEEKLY;INTERVAL=2;BYDAY=TU;COUNT=4",
+        "END:VEVENT", "END:VCALENDAR"
+      ],
+      "window": ["2026-11-01T00:00:00Z", "2027-02-01T00:00:00Z"],
+      "starts": ["2026-12-01T13:00:00Z", "2026-12-15T13:00:00Z", "2026-12-29T13:00:00Z", "2027-01-12T13:00:00Z"]
+    },
+    "monthly-second-wednesday": {
+      "covers": ["FREQ=MONTHLY", "BYDAY ordinal (second Wednesday)", "COUNT"],
+      "ics": [
+        "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//MCP for Cloud//recurrence contract//EN",
+        "BEGIN:VEVENT", "UID:rc-monthly-ordinal", "DTSTAMP:20261117T120000Z",
+        "DTSTART;TZID=America/Sao_Paulo:20261209T150000", "DTEND;TZID=America/Sao_Paulo:20261209T160000",
+        "SUMMARY:Board meeting", "RRULE:FREQ=MONTHLY;BYDAY=2WE;COUNT=4",
+        "END:VEVENT", "END:VCALENDAR"
+      ],
+      "window": ["2026-11-01T00:00:00Z", "2027-06-01T00:00:00Z"],
+      "starts": ["2026-12-09T18:00:00Z", "2027-01-13T18:00:00Z", "2027-02-10T18:00:00Z", "2027-03-10T18:00:00Z"]
+    },
+    "monthly-every-three-months": {
+      "covers": ["FREQ=MONTHLY", "INTERVAL=3", "BYMONTHDAY", "COUNT"],
+      "ics": [
+        "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//MCP for Cloud//recurrence contract//EN",
+        "BEGIN:VEVENT", "UID:rc-monthly-interval", "DTSTAMP:20261117T120000Z",
+        "DTSTART;TZID=America/Sao_Paulo:20261215T090000", "DTEND;TZID=America/Sao_Paulo:20261215T100000",
+        "SUMMARY:Quarterly review", "RRULE:FREQ=MONTHLY;INTERVAL=3;BYMONTHDAY=15;COUNT=4",
+        "END:VEVENT", "END:VCALENDAR"
+      ],
+      "window": ["2026-11-01T00:00:00Z", "2028-01-01T00:00:00Z"],
+      "starts": ["2026-12-15T12:00:00Z", "2027-03-15T12:00:00Z", "2027-06-15T12:00:00Z", "2027-09-15T12:00:00Z"]
+    },
+    "yearly": {
+      "covers": ["FREQ=YEARLY", "BYMONTH", "BYMONTHDAY", "COUNT"],
+      "ics": [
+        "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//MCP for Cloud//recurrence contract//EN",
+        "BEGIN:VEVENT", "UID:rc-yearly", "DTSTAMP:20261117T120000Z",
+        "DTSTART;TZID=America/Sao_Paulo:20261117T080000", "DTEND;TZID=America/Sao_Paulo:20261117T090000",
+        "SUMMARY:Annual audit", "RRULE:FREQ=YEARLY;BYMONTH=11;BYMONTHDAY=17;COUNT=3",
+        "END:VEVENT", "END:VCALENDAR"
+      ],
+      "window": ["2026-11-01T00:00:00Z", "2030-01-01T00:00:00Z"],
+      "starts": ["2026-11-17T11:00:00Z", "2027-11-17T11:00:00Z", "2028-11-17T11:00:00Z"]
+    },
+    "rrule-with-exdate": {
+      "covers": ["EXDATE", "FREQ=DAILY", "COUNT"],
+      "ics": [
+        "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//MCP for Cloud//recurrence contract//EN",
+        "BEGIN:VEVENT", "UID:rc-rrule-exdate", "DTSTAMP:20261117T120000Z",
+        "DTSTART;TZID=America/Sao_Paulo:20261201T090000", "DTEND;TZID=America/Sao_Paulo:20261201T100000",
+        "SUMMARY:Workshop", "RRULE:FREQ=DAILY;COUNT=5",
+        "EXDATE;TZID=America/Sao_Paulo:20261203T090000",
+        "END:VEVENT", "END:VCALENDAR"
+      ],
+      "window": ["2026-11-01T00:00:00Z", "2027-01-01T00:00:00Z"],
+      "starts": ["2026-12-01T12:00:00Z", "2026-12-02T12:00:00Z", "2026-12-04T12:00:00Z", "2026-12-05T12:00:00Z"]
+    },
+    "rdate-list-with-exdate": {
+      "covers": ["RDATE list in one property", "EXDATE"],
+      "ics": [
+        "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//MCP for Cloud//recurrence contract//EN",
+        "BEGIN:VEVENT", "UID:rc-rdate-exdate", "DTSTAMP:20261117T120000Z",
+        "DTSTART;TZID=America/Sao_Paulo:20261201T090000", "DTEND;TZID=America/Sao_Paulo:20261201T100000",
+        "SUMMARY:Workshop", "RDATE;TZID=America/Sao_Paulo:20261210T090000,20261217T090000",
+        "EXDATE;TZID=America/Sao_Paulo:20261210T090000",
+        "END:VEVENT", "END:VCALENDAR"
+      ],
+      "window": ["2026-11-01T00:00:00Z", "2027-01-01T00:00:00Z"],
+      "starts": ["2026-12-01T12:00:00Z", "2026-12-17T12:00:00Z"]
+    },
+    "rrule-and-rdate": {
+      "covers": ["native limit: RDATE replaces RRULE in EventIterator:170-179"],
+      "nativeLimit": true,
+      "ics": [
+        "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//External Client//Import//EN",
+        "BEGIN:VEVENT", "UID:rc-rrule-rdate", "DTSTAMP:20261117T120000Z",
+        "DTSTART;TZID=America/Sao_Paulo:20261201T090000", "DTEND;TZID=America/Sao_Paulo:20261201T100000",
+        "SUMMARY:Workshop", "RRULE:FREQ=DAILY;COUNT=5", "RDATE;TZID=America/Sao_Paulo:20261210T090000",
+        "END:VEVENT", "END:VCALENDAR"
+      ],
+      "window": ["2026-11-01T00:00:00Z", "2027-01-01T00:00:00Z"],
+      "starts": ["2026-12-01T12:00:00Z", "2026-12-10T12:00:00Z"]
+    },
+    "several-rdate-properties": {
+      "covers": ["native limit: only the first RDATE property is read"],
+      "nativeLimit": true,
+      "ics": [
+        "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//External Client//Import//EN",
+        "BEGIN:VEVENT", "UID:rc-several-rdate", "DTSTAMP:20261117T120000Z",
+        "DTSTART;TZID=America/Sao_Paulo:20261201T090000", "DTEND;TZID=America/Sao_Paulo:20261201T100000",
+        "SUMMARY:Workshop", "RDATE;TZID=America/Sao_Paulo:20261210T090000", "RDATE;TZID=America/Sao_Paulo:20261217T090000",
+        "END:VEVENT", "END:VCALENDAR"
+      ],
+      "window": ["2026-11-01T00:00:00Z", "2027-01-01T00:00:00Z"],
+      "starts": ["2026-12-01T12:00:00Z", "2026-12-10T12:00:00Z"]
+    },
+    "all-day-until-date": {
+      "covers": ["VALUE=DATE", "UNTIL date", "FREQ=WEEKLY"],
+      "ics": [
+        "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//MCP for Cloud//recurrence contract//EN",
+        "BEGIN:VEVENT", "UID:rc-all-day", "DTSTAMP:20261117T120000Z",
+        "DTSTART;VALUE=DATE:20261201", "DTEND;VALUE=DATE:20261202",
+        "SUMMARY:Office day", "RRULE:FREQ=WEEKLY;UNTIL=20261222",
+        "END:VEVENT", "END:VCALENDAR"
+      ],
+      "window": ["2026-11-01T00:00:00Z", "2027-01-01T00:00:00Z"],
+      "starts": ["2026-12-01T00:00:00Z", "2026-12-08T00:00:00Z", "2026-12-15T00:00:00Z", "2026-12-22T00:00:00Z"]
+    },
+    "daylight-saving-change": {
+      "covers": ["TZID with DST", "local wall time kept across the change"],
+      "ics": [
+        "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//MCP for Cloud//recurrence contract//EN",
+        "BEGIN:VEVENT", "UID:rc-dst", "DTSTAMP:20261117T120000Z",
+        "DTSTART;TZID=Europe/Berlin:20271020T090000", "DTEND;TZID=Europe/Berlin:20271020T100000",
+        "SUMMARY:Partner call", "RRULE:FREQ=WEEKLY;COUNT=3",
+        "END:VEVENT", "END:VCALENDAR"
+      ],
+      "window": ["2027-10-01T00:00:00Z", "2027-12-01T00:00:00Z"],
+      "starts": ["2027-10-20T07:00:00Z", "2027-10-27T07:00:00Z", "2027-11-03T08:00:00Z"]
+    },
+    "imported-series": {
+      "covers": ["external client series", "moved override", "cancelled override", "unknown and X- properties", "VALARM", "ATTENDEE"],
+      "ics": [
+        "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//External Client//Import//EN",
+        "BEGIN:VEVENT", "UID:rc-imported@example.org", "DTSTAMP:20261117T120000Z", "SEQUENCE:3",
+        "DTSTART;TZID=America/Sao_Paulo:20261202T090000", "DTEND;TZID=America/Sao_Paulo:20261202T100000",
+        "SUMMARY:Imported weekly", "RRULE:FREQ=WEEKLY;COUNT=4",
+        "ORGANIZER;CN=Owner:mailto:owner@example.org",
+        "ATTENDEE;CN=Guest;PARTSTAT=ACCEPTED;ROLE=REQ-PARTICIPANT:mailto:guest@example.org",
+        "COLOR:teal", "X-EXTERNAL-CLIENT-ID:abc-123", "X-MICROSOFT-CDO-BUSYSTATUS:BUSY",
+        "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:Reminder", "TRIGGER:-PT15M", "END:VALARM",
+        "END:VEVENT",
+        "BEGIN:VEVENT", "UID:rc-imported@example.org", "DTSTAMP:20261117T120000Z", "SEQUENCE:3",
+        "RECURRENCE-ID;TZID=America/Sao_Paulo:20261209T090000",
+        "DTSTART;TZID=America/Sao_Paulo:20261209T110000", "DTEND;TZID=America/Sao_Paulo:20261209T120000",
+        "SUMMARY:Imported weekly (moved)",
+        "ORGANIZER;CN=Owner:mailto:owner@example.org",
+        "ATTENDEE;CN=Guest;PARTSTAT=ACCEPTED;ROLE=REQ-PARTICIPANT:mailto:guest@example.org",
+        "X-EXTERNAL-CLIENT-ID:abc-123",
+        "END:VEVENT",
+        "BEGIN:VEVENT", "UID:rc-imported@example.org", "DTSTAMP:20261117T120000Z", "SEQUENCE:3",
+        "RECURRENCE-ID;TZID=America/Sao_Paulo:20261216T090000",
+        "DTSTART;TZID=America/Sao_Paulo:20261216T090000", "DTEND;TZID=America/Sao_Paulo:20261216T100000",
+        "SUMMARY:Imported weekly", "STATUS:CANCELLED",
+        "ORGANIZER;CN=Owner:mailto:owner@example.org",
+        "END:VEVENT",
+        "END:VCALENDAR"
+      ],
+      "window": ["2026-11-01T00:00:00Z", "2027-01-01T00:00:00Z"],
+      "starts": ["2026-12-02T12:00:00Z", "2026-12-09T14:00:00Z", "2026-12-23T12:00:00Z"]
+    }
+  }
+}

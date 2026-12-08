@@ -7,6 +7,8 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Deck\Dependencies;
 
+use OCA\Mcp\Access\Excluding\Cards\CardProtectionSnapshot;
+
 /** Bounded breadth-first traversal of the authorized outgoing native graph, never a global graph assertion. */
 final class DependencyGraph {
 	public const MAX_NODES = 100;
@@ -33,7 +35,8 @@ final class DependencyGraph {
 	 * @throws \Throwable When a fresh node read fails; no partial graph is returned.
 	 * @throws DeckRefusalException When the readable subgraph exceeds any bound.
 	 */
-	public function read(string $userId, int $rootId, ?array &$view = null): array {
+	public function read(string $userId, int $rootId, ?array &$view = null, ?CardProtectionSnapshot $protection = null): array {
+		$protection ??= $this->gateway->cardProtectionSnapshot();
 		$view ??= [];
 		$queue = [[$rootId, 0]];
 		$visited = [$rootId => true];
@@ -41,7 +44,7 @@ final class DependencyGraph {
 		$edges = [];
 		for ($cursor = 0; $cursor < count($queue); $cursor++) {
 			[$id, $depth] = $queue[$cursor];
-			$node = $this->gateway->dependencyNode($userId, $id, $view);
+			$node = $this->gateway->dependencyNode($userId, $id, $view, $protection);
 			$nodes[$id] = ['card' => $node['card'], 'boardId' => $node['boardId']];
 			foreach ($node['targets'] as $target) {
 				$targetId = (int)$target['card']->getId();

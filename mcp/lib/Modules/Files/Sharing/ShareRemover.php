@@ -32,17 +32,26 @@ use Psr\Log\LoggerInterface;
  * {@see PlanState}, and a confirmed call that finds the share changed, or another share for the same recipient,
  * removes nothing and answers with the new plan ({@see PlanChanged}). What is not the user's own answers exactly like what does not exist: a share of somebody else,
  * a share of a file somebody else owns, a type this app does not manage, an unknown id and a hidden node are all
- * "not found". The only exception is the user's own Talk attachment, which gets the Talk message because the
- * person already knows it exists. The grant of the removed type is checked last, so a missing grant cannot reveal a
+ * "not found". The only exception is the user's own Talk attachment in an admitted conversation, which gets the Talk message.
+ * A room share outside Talk scope remains indistinguishable from an absent id. The grant of the removed type is checked last, so a missing grant cannot reveal a
  * share either. Only the share goes: no file or folder is ever touched. Stateless: the user is a parameter of every call.
  */
 final class ShareRemover {
+	/**
+	 * @param ShareAccess $access existing node visibility and share grants
+	 * @param ShareRecipientResolver $recipients native recipient identities
+	 * @param IShareManager $shareManager native share lookup and removal
+	 * @param LoggerInterface $logger existing failure boundary
+	 * @param PlanState $states stateless confirmation binding
+	 * @param RoomShareScope $roomShares mandatory Talk admission before revealing an attachment by id
+	 */
 	public function __construct(
 		private ShareAccess $access,
 		private ShareRecipientResolver $recipients,
 		private IShareManager $shareManager,
 		private LoggerInterface $logger,
 		private PlanState $states,
+		private RoomShareScope $roomShares,
 	) {}
 
 	/**
@@ -158,8 +167,9 @@ final class ShareRemover {
 	 * @param string $uid authenticated user
 	 * @param string $id full share id, as files_list_shares returns it
 	 * @return array{IShare, Node} the share and its node as the user sees it
+	 * @throws \OCA\Mcp\Access\Policy\PolicyUnavailable when Talk scope cannot be read
 	 * @throws ToolFailure not found, for anything that is not the user's own or whose node is hidden; the Talk message only
-	 *   for the user's own attachment of a visible node of the user
+	 *   for the user's own attachment of a visible node in an admitted conversation
 	 */
 	private function byId(Folder $userFolder, string $uid, string $id): array {
 		try {
@@ -172,6 +182,9 @@ final class ShareRemover {
 		}
 		// Visibility comes before anything that would say more than "not found": a hidden node does not exist (invariant 1).
 		$node = $this->access->nodeOf($userFolder, $share) ?? throw new ToolFailure(CommonMessages::notFound());
+		if (!$this->roomShares->allows($uid, $share)) {
+			throw new ToolFailure(CommonMessages::notFound());
+		}
 		if ($share->getShareType() === IShare::TYPE_ROOM) {
 			throw new ToolFailure(SharingMessages::shareTypeUnsupported());
 		}

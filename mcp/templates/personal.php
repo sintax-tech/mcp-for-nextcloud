@@ -7,7 +7,7 @@ declare(strict_types=1);
 /**
  * Personal page of the "MCP for Cloud" settings section: a status card (service, administrator eligibility,
  * own connection) with the Connect/Disconnect switch, the user's own OAuth connections (filled by
- * src/shared/connections.js), the user's own resource scope (read only, src/settings/my-scope.js; both in js/mcp-personal.js) and the app-password guidance. Every visible string goes through the IL10N that
+ * src/shared/connections.js), the user's own resource scope (read only, src/settings/my-scope.js), the items the user hides from their own MCP clients and their protection references (src/settings/my-marks.js; all in js/mcp-personal.js) and the app-password guidance. Every visible string goes through the IL10N that
  * \OC\Template\Base injects as $l, so the page follows the user language.
  *
  * @var array $_ template parameters provided by \OCA\Mcp\Settings\PersonalSettings
@@ -80,6 +80,10 @@ $canConnect = $_['connected'] || ($_['eligible'] === true && $_['global']);
         <p class="mcp-hint"><?= $l->t('Your administrator can restrict what your MCP clients reach to selected folders, calendars and task lists. It never changes what you can do in Nextcloud itself.') ?></p>
         <p id="mcp-my-scope-status" role="status" aria-live="polite"></p>
         <ul id="mcp-my-scope-list" class="mcp-scope-list"></ul>
+    </div>
+    <div class="section mcp-block" id="mcp-my-marks-section">
+        <h2><?= $l->t('Hidden items') ?></h2>
+        <div id="mcp-my-marks"></div>
     </div>
     <div class="section mcp-block" id="mcp-personal-app-password">
         <h2><?= $l->t('App password') ?></h2>

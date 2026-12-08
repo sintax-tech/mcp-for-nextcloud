@@ -179,7 +179,7 @@ final class MountsTest extends ExclusionTestCase {
 		$expected = null;
 		foreach ($versions->json()['versions'] ?? [] as $entry) {
 			$stored = $alice->tool('files_version_read', ['path' => $path, 'version' => (string)$entry['revision']]);
-			$text = $stored->ok() ? ($stored->json()['text'] ?? null) : null;
+			$text = $stored->ok() ? ($stored->structured()['text'] ?? null) : null;
 			$this->observe('groupfolder version ' . $entry['revision'] . ' reads as ' . json_encode($text));
 			if (is_string($text) && $text !== 'third') {
 				$revision = (string)$entry['revision'];

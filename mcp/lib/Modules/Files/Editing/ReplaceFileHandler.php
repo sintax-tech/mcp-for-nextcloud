@@ -21,6 +21,7 @@ use OCA\Mcp\Modules\Files\Presentation\EditingMessages;
 use OCA\Mcp\Modules\Files\FilesModule;
 use OCA\Mcp\Modules\Files\Editing\ReplaceSource;
 use OCA\Mcp\Modules\Files\Extraction\TextExtractor;
+use OCA\Mcp\Modules\Files\Extraction\ToolTextContent;
 use OCA\Mcp\Platform\Text\UnifiedDiff;
 use OCA\Mcp\Platform\Text\UniqueSnippet;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
@@ -37,7 +38,7 @@ use OCP\Files\NotFoundException;
  */
 final class ReplaceFileHandler {
 	/**
-	 * @param TextExtractor $extractor Reads the current text for the diff only. The substitution uses the raw bytes.
+	 * @param ToolTextContent $extractor Reads the current text for the diff only. The substitution uses the raw bytes.
 	 * @param SharedWriteGuard $shared Confirmation of a write outside the personal scope.
 	 * @param ContentWritePlan $plans Shared plan fields. No backup is taken there.
 	 * @param ContentCommit $commit Backup and write. Receives the module's backup at execution time.
@@ -47,7 +48,7 @@ final class ReplaceFileHandler {
 	 * @param FilesAccessGuard|null $visibilityGuard Scope and exclusion tags of the resolved file.
 	 */
 	public function __construct(
-		private TextExtractor $extractor,
+		private ToolTextContent $extractor,
 		private SharedWriteGuard $shared,
 		private ContentWritePlan $plans,
 		private ContentCommit $commit,
@@ -89,16 +90,15 @@ final class ReplaceFileHandler {
 			// UniqueSnippet only answers for a snippet found, and replaced, exactly once.
 			'snippet' => ['occurrences' => 1, 'replaced' => 1],
 			'size' => ['before' => (int)$file->getSize(), 'after' => strlen($updated)],
-			'diff' => UnifiedDiff::between($this->extractor->extract($file), $updated),
+			'diff' => UnifiedDiff::between($this->extractor->read($file)['text'], $updated),
 			'message' => EditingMessages::planReplace(),
 		]);
 	}
 
 	/**
-	 * Replaces one snippet. The extracted text is only for the diff: it went through mb_scrub, which drops a BOM
-	 * and turns every byte of a Latin-1 file into "?", so writing it back would silently corrupt the whole file
-	 * when the snippet touches one line. `old` therefore has to be valid UTF-8, and the substitution happens on
-	 * whatever the file actually holds.
+	 * Replaces one snippet over stored bytes. The diff uses the same readable text as files_read, preserving
+	 * its BOM; invalid UTF-8 is repaired only for display. Writing that repaired text would change bytes outside
+	 * the snippet, so substitution always uses the raw source and requires a valid UTF-8 snippet.
 	 *
 	 * @param Folder $root The user's folder.
 	 * @param string $userId Authenticated user.
@@ -129,7 +129,7 @@ final class ReplaceFileHandler {
 		}
 		$raw = ReplaceSource::read($file, $this->extractor->maxFileBytes());
 		$updated = UniqueSnippet::replace($raw, $old, $new);
-		return ToolResult::json($this->commit->commit($backup, $root, $userId, $file, $path, $updated, $etag, $this->extractor->extract($file)));
+		return ToolResult::json($this->commit->commit($backup, $root, $userId, $file, $path, $updated, $etag, $this->extractor->read($file)['text']));
 	}
 
 	/**

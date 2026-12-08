@@ -72,11 +72,12 @@ final class CheckoutRefusals {
 	 * The status a refusal of a new file maps to, so the agent knows whether to rename, ask or give up.
 	 *
 	 * @param Throwable $e what target() or write() raised
+	 * @param bool $written Whether creation returned before receipt construction failed.
 	 * @return Response 409 for a taken name, 400 for a name or a path Nextcloud refuses, 403 for a denied folder,
 	 *         404 for a missing or hidden one, 423 for a lock, 507 for a full quota and 500 for a write that failed; after
 	 *         the file exists, the status of the reason with the message that names the file left
 	 */
-	public function createRefusal(Throwable $e): Response {
+	public function createRefusal(Throwable $e, bool $written = false): Response {
 		if ($e instanceof \OCA\Mcp\Modules\Files\Creation\FileCreationFailure) {
 			// The file exists: the status is the one of the reason the write stopped, the message names the file left.
 			$reason = $e->getPrevious();
@@ -87,7 +88,9 @@ final class CheckoutRefusals {
 		}
 		if (!$e instanceof ToolFailure) {
 			$this->logger->error('MCP create upload failed: {exception_class} (code {exception_code})', ['app' => 'mcp', 'exception_class' => $e::class, 'exception_code' => ExceptionDetails::code($e)]);
-			return $this->refuse(Http::STATUS_INTERNAL_SERVER_ERROR, \OCA\Mcp\Modules\Files\Presentation\CreationMessages::createFailed());
+			return $this->refuse(Http::STATUS_INTERNAL_SERVER_ERROR, $written
+				? \OCA\Mcp\Modules\Files\Presentation\CreationMessages::writeUnconfirmed()
+				: \OCA\Mcp\Modules\Files\Presentation\CreationMessages::createFailed());
 		}
 		return $this->refuse($this->createStatus($e), $e->getMessage());
 	}

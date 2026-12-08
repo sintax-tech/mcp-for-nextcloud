@@ -110,8 +110,28 @@ final class DeckCapabilitiesProbeTest extends TestCase {
 	public function testRegistrationNamesTheProbeAndIsNotAModule(): void {
 		$registration = new DeckRegistration();
 		$context = $this->createMock(IRegistrationContext::class);
-		$context->expects(self::exactly(5))->method('registerService');
+		// Every composed port is explicit; neither added nor missing bindings pass silently.
+		$registered = [];
+		$context->method('registerService')->willReturnCallback(static function (string $name, callable $factory) use (&$registered): void { $registered[] = $name; });
 		$registration->register($context);
+		self::assertSame([
+			\OCA\Mcp\Access\Excluding\Cards\CardProtections::class,
+			\OCA\Mcp\Access\Excluding\Cards\CardProtectionCommands::class,
+			\OCA\Mcp\Access\Excluding\Cards\CardProtectionUndo::class,
+			\OCA\Mcp\Access\Excluding\Cards\CardRuleTransaction::class,
+			\OCA\Mcp\Modules\Deck\Integration\PersonalCardCandidatesAdapter::class,
+			\OCA\Mcp\Access\Excluding\Cards\CardNativeAdmission::class,
+			\OCA\Mcp\Access\Excluding\Personal\PersonalCardCandidates::class,
+			\OCA\Mcp\Modules\Deck\Integration\ParentBoards::class,
+			\OCA\Mcp\Access\Excluding\DeckCollections::class,
+			\OCA\Mcp\Modules\Deck\Integration\DeckGatewayInterface::class,
+			\OCA\Mcp\Modules\Deck\Integration\CardStatusGatewayInterface::class,
+			\OCA\Mcp\Access\References\ReadableDeckCard::class,
+			\OCA\Mcp\Platform\Meetings\MeetingDeckRead::class,
+			\OCA\Mcp\Access\ResourceScope\DeckObjectScope::class,
+			\OCA\Mcp\Access\ResourceScope\DeckScopeResources::class,
+			\OCA\Mcp\Platform\MailCards\DeckCardCreate::class,
+		], $registered);
 		self::assertSame([DeckCapabilities::class], $registration->probes());
 		self::assertNotContains(DeckRegistration::class, Application::MODULES);
 	}

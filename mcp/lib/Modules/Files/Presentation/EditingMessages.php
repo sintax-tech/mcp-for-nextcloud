@@ -84,6 +84,14 @@ final class EditingMessages {
 	}
 
 	/**
+	 * @param string $backup Verified pre-write copy, or empty when MCP copies are suspended.
+	 * @return string A completed write whose current state could not be confirmed.
+	 */
+	public static function writeUnconfirmed(string $backup): string {
+		return \OCA\Mcp\Modules\Files\Backups\BackupMessages::writeUnconfirmed($backup);
+	}
+
+	/**
 	 * @param string $backup user-relative path of the backup taken before the refused write
 	 * @return string closing sentence of a lock refusal that came after the backup
 	 */

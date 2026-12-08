@@ -45,7 +45,7 @@ final class SetTagTest extends TestCase {
 
 		$receipt = $this->confirm(['path' => '/f42.txt', 'tag' => 'Contract', 'assigned' => true], $plan);
 		self::assertSame([['assign', '42', SetTagWorld::CONTRACT]], $this->world->writes);
-		self::assertSame(['changed' => true, 'path' => '/f42.txt', 'tag' => ['id' => '1', 'name' => 'Contract'], 'assigned' => true],
+		self::assertSame(['changed' => true, 'outcome' => 'changed', 'path' => '/f42.txt', 'tag' => ['id' => '1', 'name' => 'Contract'], 'assigned' => true],
 			array_diff_key($receipt, ['tags' => 0]));
 		self::assertSame(['1'], array_column($receipt['tags'], 'id'), 'the receipt reads the relation back like files_list_tags');
 		self::assertContains('PUT systemtags-relations/files/42/1', $this->world->native->methods);

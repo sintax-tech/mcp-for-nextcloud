@@ -31,6 +31,7 @@ final class SendMessage implements WriteTool {
 			'subject' => MailSchema::subject(),
 			'body' => MailSchema::body('Text of the message, plain text.'),
 			'plan_state' => MailSchema::planState(),
+			'attachments' => MailSchema::attachmentPaths(),
 		], ['account_id'], null, [], false);
 	}
 

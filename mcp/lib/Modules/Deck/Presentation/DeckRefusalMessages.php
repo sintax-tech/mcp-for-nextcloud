@@ -124,6 +124,15 @@ final class DeckRefusalMessages {
 	}
 
 	/**
+	 * Board creation while the administrator restricted the caller to chosen boards (SC-DK): a new board would never
+	 * enter that scope.
+	 * @return string The message in the language of the current user.
+	 */
+	public static function boardScopeRestricted(): string {
+		return Translator::t('Your administrator limited MCP to chosen Deck boards, so it cannot create a new board.');
+	}
+
+	/**
 	 * Board or card archived.
 	 * @return string The message in the language of the current user.
 	 */

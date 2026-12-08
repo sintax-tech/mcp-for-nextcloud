@@ -57,7 +57,7 @@ class NodeAccessInfo {
 			'scope' => $scope,
 			'owner' => $owner?->getUID() ?? $viewerUid,
 			'ownerDisplayName' => $owner?->getDisplayName() ?? $viewerUid,
-			'permissions' => $this->permissions($node),
+			'permissions' => $this->permissions($node, $scope),
 		];
 		if ($scope === self::TEAM) {
 			$info['teamFolder'] = $this->teamFolder($node);
@@ -157,13 +157,14 @@ class NodeAccessInfo {
 
 	/**
 	 * @param Node $node node to inspect
+	 * @param string $scope resolved native ownership scope
 	 * @return array{read:bool, update:bool, create:bool, delete:bool, share:bool} OCP permission bitmask decoded
 	 */
-	private function permissions(Node $node): array {
+	private function permissions(Node $node, string $scope): array {
 		$bits = (int)$node->getPermissions();
 		return [
 			'read' => ($bits & Constants::PERMISSION_READ) !== 0,
-			'update' => ($bits & Constants::PERMISSION_UPDATE) !== 0,
+			'update' => ($bits & Constants::PERMISSION_UPDATE) !== 0 && SharedFileUpdate::allows($node, $scope),
 			'create' => ($bits & Constants::PERMISSION_CREATE) !== 0,
 			'delete' => ($bits & Constants::PERMISSION_DELETE) !== 0,
 			'share' => ($bits & Constants::PERMISSION_SHARE) !== 0,

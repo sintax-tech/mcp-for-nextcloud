@@ -69,7 +69,10 @@ class EventRelocator {
 		if ($crossOwner && $sameOwner) {
 			throw CalendarException::blocked(CalendarMessages::transferNeedsMove());
 		}
-		$stored = $this->events->forChange($source, $uid, $userId, $etag);
+		$policy = $this->events->policySnapshot();
+		$this->events->assertAdmitted($source, $uid, $userId, snapshot: $policy);
+		$this->events->assertAdmitted($target, $uid, $userId, snapshot: $policy);
+		$stored = $this->events->forChange($source, $uid, $userId, $etag, snapshot: $policy);
 		if ($crossOwner && $this->hasAttendees($stored->vcalendar)) {
 			throw CalendarException::blocked(CalendarMessages::transferWithAttendees());
 		}

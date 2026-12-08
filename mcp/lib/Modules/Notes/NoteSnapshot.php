@@ -47,7 +47,7 @@ final class NoteSnapshot {
 			throw new ToolFailure(NotesMessages::noteTooLargeForReading(NotesRepository::MAX_BYTES));
 		}
 		return $this->notes->info($note, $root) + [
-			'content' => self::excerpt((string)$note->getContent()),
+			'content' => self::excerpt($this->notes->read($note)),
 			'bytes' => $size,
 		];
 	}

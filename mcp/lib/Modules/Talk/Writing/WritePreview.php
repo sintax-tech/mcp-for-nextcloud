@@ -226,7 +226,7 @@ class WritePreview {
 	 * @param string $action Tool the plan belongs to
 	 * @param Conversation $conversation Conversation the write would land in, named as the caller knows it
 	 * @param array<string, mixed> $draft What the confirmed call would publish
-	 * @return array{requiresConfirmation:true, action:string, conversation:array{token:string, displayName:string}, draft:array<string, mixed>, message:string}
+	 * @return array{requiresConfirmation:true, action:string, conversation:array{token:string, displayName:string, file?:array{fileId:int, name:string, path:string}}, draft:array<string, mixed>, message:string}
 	 */
 	private function payload(string $action, Conversation $conversation, array $draft): array {
 		$displayName = $conversation->displayName();
@@ -234,10 +234,11 @@ class WritePreview {
 		return [
 			'requiresConfirmation' => true,
 			'action' => $action,
+			// The conversation of a file names that file, as the caller reaches it through Files.
 			'conversation' => [
 				'token' => $conversation->token(),
 				'displayName' => $displayName,
-			],
+			] + ($conversation->file === null ? [] : ['file' => $conversation->file->toArray()]),
 			'draft' => $draft,
 			// A room whose name cannot be read without writing is named by its token, the identifier the user sees.
 			'message' => \OCA\Mcp\Modules\Talk\Presentation\TalkPlanMessages::confirmationInstruction($displayName !== '' ? $displayName : $conversation->token()),

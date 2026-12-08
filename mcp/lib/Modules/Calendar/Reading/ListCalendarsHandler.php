@@ -30,7 +30,14 @@ final class ListCalendarsHandler {
 	private function read(array $arguments, string $userId): array {
 		$out = [];
 		foreach ($this->access->visible($userId) as $calendar) {
-			$out[] = ['name' => $calendar->name, 'path' => $calendar->path, 'owner' => $calendar->ownerId, 'writable' => $calendar->writable];
+			$item = ['name' => $calendar->name, 'path' => $calendar->path, 'owner' => $calendar->ownerId, 'writable' => $calendar->writable];
+			if ($calendar->subscription) {
+				$item += ['subscription' => true, 'readOnly' => true, 'provenance' => 'untrusted-third-party-cache', 'lastUpdated' => $calendar->lastUpdated];
+				if ($calendar->source !== null) {
+					$item['source'] = $calendar->source;
+				}
+			}
+			$out[] = $item;
 		}
 		return SchemaBuilder::result($out);
 	}

@@ -109,7 +109,12 @@ final class RoutineGrantCatalogTest extends TestCase {
 			self::assertEqualsCanonicalizing(GrantCatalog::CATALOG[$module], array_merge(...$tiers));
 			if (in_array($module, ['files', 'calendar'], true)) {
 				self::assertSame(['read'], $tiers[0]);
-				foreach ($operations as $operation) self::assertContains($operation, $tiers[array_key_last($tiers)]);
+				foreach ($operations as $operation) self::assertContains($operation, $tiers[2]);
+				if ($module === 'calendar') {
+					self::assertSame(['subscriptions'], $tiers[3]);
+					self::assertNotContains('subscriptions', $tiers[2]);
+					self::assertFalse(GrantPolicy::defaultGranted('calendar', 'subscriptions'));
+				}
 			}
 		}
 		self::assertSame(['activity', 'notifications', 'dav', 'user_status', ''], array_map(

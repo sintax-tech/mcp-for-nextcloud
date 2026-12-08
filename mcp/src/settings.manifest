@@ -1,2 +1,4 @@
 shared/connections.js
 settings/my-scope.js
+settings/my-marks-picker.js
+settings/my-marks.js

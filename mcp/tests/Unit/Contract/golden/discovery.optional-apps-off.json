@@ -234,7 +234,7 @@
                     {
                         "name": "files_move",
                         "title": "Move file",
-                        "description": "Move or rename a file or folder within the same file area, without overwriting the destination. Reports id before and after, as well as version and share counts when corresponding apps are enabled. Does not move across different storages: there Nextcloud treats it as a copy and the id changes. If source or destination is outside your personal folder, ask the user first and retry with confirm_shared.",
+                        "description": "Move or rename a file or folder without overwriting the destination. Reports measured IDs, versions and shares before and after. Crossing storages (personal folder and Team folders only) additionally requires files.move_across: the native move may copy then remove the source without trash recovery. Review the preview for metadata and link risks. If source or destination is outside your personal folder, ask the user first and retry with confirm_shared.",
                         "inputSchema": {
                             "type": "object",
                             "properties": {
@@ -278,7 +278,7 @@
                     {
                         "name": "files_move_batch",
                         "title": "Move files in bulk",
-                        "description": "Move several files and create folders, in the given order. Without confirm: true writes nothing and returns the full plan: what would succeed, what conflicts, what Nextcloud denies, what belongs to someone else, and which folders would be created. With confirm: true it executes in order, creates the folders beforehand and returns a batch_id to undo with files_undo_batch. An item failing midway halts the batch: items already moved remain recorded and can be undone, and unattempted items are returned as not_attempted.",
+                        "description": "Move several files and create folders, in the given order. Without confirm: true writes nothing and returns the full plan: what would succeed, what conflicts, what Nextcloud denies, what belongs to someone else, and which folders would be created. With confirm: true it executes in order, creates the folders beforehand and returns a batch_id to undo with files_undo_batch. An item failing midway halts the batch: items already moved remain recorded and can be undone, and unattempted items are returned as not_attempted. Cross-storage items (personal folder and Team folders only) additionally require files.move_across, may remove the source without trash recovery, and prevent files_undo_batch from undoing the batch.",
                         "inputSchema": {
                             "type": "object",
                             "properties": {
@@ -341,7 +341,7 @@
                     {
                         "name": "files_undo_batch",
                         "title": "Undo bulk operation",
-                        "description": "Undo a files_move_batch, returning each node to its source path in reverse order. Before making any changes checks the whole batch: if any item is no longer what the batch placed at destination, if the source path is already occupied, or if permissions changed, nothing is undone and the response identifies the blocking item. Removes only empty folders that the batch itself created; a folder with content is preserved and listed in kept_dirs.",
+                        "description": "Undo a files_move_batch that contains no cross-storage moves, returning each node to its source path in reverse order. Before making any changes checks the whole batch: if any item is no longer what the batch placed at destination, if the source path is already occupied, or if permissions changed, nothing is undone and the response identifies the blocking item. Removes only empty folders that the batch itself created; a folder with content is preserved and listed in kept_dirs.",
                         "inputSchema": {
                             "type": "object",
                             "properties": {
@@ -371,7 +371,7 @@
                     {
                         "name": "files_read",
                         "title": "Read file",
-                        "description": "Read the text of a file from Nextcloud (plain text/markdown directly; PDF/DOCX/ODT via text extraction).",
+                        "description": "Read the text of a file from Nextcloud (plain text/markdown directly; PDF/DOCX/ODT via text extraction). The single content text block contains only file text; metadata is in structuredContent. When truncated=true, never overwrite the whole file with files_edit; use files_replace for a snippet change over the stored bytes or files_checkout. Text is byte-for-byte identical to the file only when lossless=true (for a truncated read, only the returned prefix). When lossless=false, do not write the whole text back with files_edit; use files_checkout for arbitrary bytes.",
                         "inputSchema": {
                             "type": "object",
                             "properties": {
@@ -977,7 +977,7 @@
                     {
                         "name": "files_set_tag",
                         "title": "Add or remove a file tag",
-                        "description": "Assign one existing collaborative (system) tag to one file or folder, or remove it, through the native Nextcloud tag relation. Name the tag by tag_id (from files_list_tags) or by its exact name, never both. Nextcloud decides as in the web interface: the tag must be one the user may see and assign, and the user must be allowed to change the file. Tags the administrator uses to hide files from MCP can never be assigned or removed here. A hidden, missing or unchangeable file and an unknown or unusable tag get the same not-found answer. Tags are seen by everyone who sees the file and may start automated rules. No file content changes and nothing is deleted. Requires the files.tags permission, a plan, confirm: true with its plan_state, and confirm_shared for a file of someone else.",
+                        "description": "Assign one existing collaborative (system) tag to one file or folder, or remove it, through the native Nextcloud tag relation. Name the tag by tag_id (from files_list_tags) or by its exact name, never both. Only user-visible tags can be named: invisible tags are refused, also for administrators. Nextcloud then decides as in the web interface: the user must be allowed to assign the tag and to change the file. Tags the administrator uses to hide files from MCP can never be assigned or removed here. A hidden, missing or unchangeable file and an unknown or unusable tag get the same not-found answer. Tags are seen by everyone who sees the file and may start automated rules. No file content changes and nothing is deleted. Requires the files.tags permission, a plan, confirm: true with its plan_state, and confirm_shared for a file of someone else.",
                         "inputSchema": {
                             "type": "object",
                             "properties": {
@@ -989,7 +989,7 @@
                                 "tag_id": {
                                     "type": "string",
                                     "pattern": "^[1-9][0-9]{0,18}$",
-                                    "description": "ID of an existing tag, as files_list_tags returns it. Give tag_id or tag, not both."
+                                    "description": "ID of an existing tag, as files_list_tags or files_list_visible_tags returns it. Give tag_id or tag, not both."
                                 },
                                 "tag": {
                                     "type": "string",
@@ -1073,6 +1073,154 @@
                             "title": "Add file comment",
                             "readOnlyHint": false,
                             "destructiveHint": true,
+                            "idempotentHint": false,
+                            "openWorldHint": false
+                        }
+                    },
+                    {
+                        "name": "files_list_visible_tags",
+                        "title": "List visible tags",
+                        "description": "List the collaborative (system) tags of this Nextcloud that users can see, one page at a time, in the native order by name, read from the native tag catalog. Each tag comes with its id, name and the native flags user_visible, user_assignable and can_assign (whether this user may assign it). Invisible tags are never listed, also for administrators, and neither are the tags the administrator uses to hide files from MCP. next_offset gives the offset of the next page and is null on the last one. Nothing about a tag changes: use files_set_tag to assign one to a file. Read-only.",
+                        "inputSchema": {
+                            "type": "object",
+                            "properties": {
+                                "limit": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 500,
+                                    "default": 100,
+                                    "description": "Maximum number of tags in this page."
+                                },
+                                "offset": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "default": 0,
+                                    "description": "Tags to skip; use the next_offset of the previous page."
+                                }
+                            },
+                            "additionalProperties": false
+                        },
+                        "annotations": {
+                            "title": "List visible tags",
+                            "readOnlyHint": true,
+                            "destructiveHint": false,
+                            "idempotentHint": true,
+                            "openWorldHint": false
+                        }
+                    },
+                    {
+                        "name": "files_search_by_tag",
+                        "title": "Search files by tag",
+                        "description": "Find the files and folders that carry one collaborative (system) tag, by its exact name, inside the user's files or one folder of them, one page at a time. Only a tag users can see is accepted, also for administrators; an unknown, invisible or ambiguous name gets the same tag-not-found answer. Each result is confirmed to carry that very tag and to be reachable by the user before it is listed, with the same entry as files_search. A page can hold fewer results than the limit, or none, while next_cursor is set: continue with next_cursor until it is null. Files hidden from MCP never appear and are never counted. Read-only.",
+                        "inputSchema": {
+                            "type": "object",
+                            "properties": {
+                                "tag": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 255,
+                                    "description": "Exact name of a tag users can see, as files_list_visible_tags returns it."
+                                },
+                                "folder": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "description": "Folder to search in, with its subfolders; the whole of the user's files when omitted."
+                                },
+                                "limit": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 100,
+                                    "default": 50,
+                                    "description": "Maximum number of native results this page looks at."
+                                },
+                                "cursor": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 512,
+                                    "description": "The next_cursor of the previous page of the same search; omit it for the first page."
+                                }
+                            },
+                            "additionalProperties": false,
+                            "required": [
+                                "tag"
+                            ]
+                        },
+                        "annotations": {
+                            "title": "Search files by tag",
+                            "readOnlyHint": true,
+                            "destructiveHint": false,
+                            "idempotentHint": true,
+                            "openWorldHint": false
+                        }
+                    },
+                    {
+                        "name": "files_list_favorites",
+                        "title": "List favorite files",
+                        "description": "List the user's own favorite files and folders, one page at a time in path order, as Nextcloud keeps them for this user (never someone else's favorites, also on shared files). Each entry is the same as in files_list, whose favorite field also tells, for any listed file, whether it is a favorite (true, false, or null when Nextcloud cannot tell). Favorites hidden from MCP, removed or no longer reachable are left out and never counted. next_offset gives the offset of the next page and is null on the last one. If Nextcloud cannot read the favorites the call fails instead of answering an empty list. Read-only.",
+                        "inputSchema": {
+                            "type": "object",
+                            "properties": {
+                                "limit": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 200,
+                                    "default": 50,
+                                    "description": "Maximum number of favorites in this page."
+                                },
+                                "offset": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "default": 0,
+                                    "description": "Favorites to skip; use the next_offset of the previous page."
+                                }
+                            },
+                            "additionalProperties": false
+                        },
+                        "annotations": {
+                            "title": "List favorite files",
+                            "readOnlyHint": true,
+                            "destructiveHint": false,
+                            "idempotentHint": true,
+                            "openWorldHint": false
+                        }
+                    },
+                    {
+                        "name": "files_set_favorite",
+                        "title": "Set file favorite",
+                        "description": "Set whether one readable file or folder is in your own favorites: favorite must be explicitly true or false. First call without confirm for the current and requested state, then send confirm:true and that plan_state. Only your favorites change, including on received read-only shares; the owner and other users are untouched. No content change, deletion, UPDATE permission or confirm_shared. Requires the separate files.favorites grant (denied by default). Revalidates access, grant and state before one native attempt; no-op, changed, not_changed and uncertain outcomes are distinct. favorite in the receipt is the fresh read-back or null when unknown; verified is true only when that read-back matches the requested state. No automatic retry.",
+                        "inputSchema": {
+                            "type": "object",
+                            "properties": {
+                                "path": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "description": "Path of the file or folder, e.g. /Documents/report.pdf"
+                                },
+                                "favorite": {
+                                    "type": "boolean",
+                                    "description": "true to add this item to your own favorites; false to remove it. Required; never toggles implicitly."
+                                },
+                                "plan_state": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 128,
+                                    "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                                },
+                                "confirm": {
+                                    "type": "boolean",
+                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                }
+                            },
+                            "additionalProperties": false,
+                            "required": [
+                                "path",
+                                "favorite"
+                            ]
+                        },
+                        "annotations": {
+                            "title": "Set file favorite",
+                            "readOnlyHint": false,
+                            "destructiveHint": false,
                             "idempotentHint": false,
                             "openWorldHint": false
                         }

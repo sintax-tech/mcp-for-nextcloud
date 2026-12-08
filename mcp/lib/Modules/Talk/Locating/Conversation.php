@@ -19,11 +19,14 @@ final class Conversation {
 	 * @param object $room native room already resolved for the caller
 	 * @param object $participant native participant already resolved for the caller
 	 * @param string $displayName name the caller knows the room by, read without writing, or '' when it cannot be
+	 * @param FileTarget|null $file the file the room is bound to, already admitted through Files, or null for a room
+	 *     bound to no file
 	 */
 	public function __construct(
 		public readonly object $room,
 		public readonly object $participant,
 		private string $displayName = '',
+		public readonly ?FileTarget $file = null,
 	) {}
 
 	/**

@@ -19,7 +19,7 @@
                         "count": 2,
                         "notes": [
                             "Paths are absolute inside the folder of the user calling and start at \"/\"; they are never relative and never leave the storage Nextcloud already lets that user reach.",
-                            "To find something, use files_search for full-text content search when available (or by file name), files_tree for the shape of a folder (depth 5, 2000 entries) and files_list for a single folder. The `access` field of every entry says who owns it and what it allows.",
+                            "To find something, use files_search for full-text content search when available (or by file name), files_tree for the shape of a folder (depth 5, 2000 entries) and files_list for a single folder. The `access` field of every entry says who owns it and what it allows; `favorite` says whether it is one of the user's own favorites, and is null when Nextcloud cannot tell (never read null as false).",
                             "Reorganization is the only way files change places: a copy is capped at 2000 items and 1 GiB, a batch takes at most 200 moves, and nothing overwrites the destination.",
                             "Pass `etag` when changing what was just read: a different etag aborts the write instead of dropping the change someone else made in the meantime.",
                             "Anything outside the personal folder is refused on a write until the user has been asked and the call repeats with confirm_shared: true. A calendar, a share or a file owned by somebody else is that case.",

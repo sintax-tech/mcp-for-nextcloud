@@ -32,6 +32,7 @@ final class Reply implements WriteTool {
 				'message' => TalkSchema::message(),
 				'reply_to' => TalkSchema::identifier(),
 				'reference' => TalkSchema::reference(),
+				'path' => TalkSchema::path(),
 			],
 			['conversation_token', 'message'],
 		);

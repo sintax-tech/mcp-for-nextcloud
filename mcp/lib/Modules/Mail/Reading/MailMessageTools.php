@@ -45,6 +45,7 @@ final class MailMessageTools {
 	 *
 	 * @param MailServices $services resolver of the Mail classes
 	 * @param MailGateway $accounts read-only access to the accounts and folders of the Mail app
+	 * @param MailMessageGateway $messages injected message boundary, including the current operation's scope
 	 * @param UserTimezone $timezones time zone of each user
 	 * @param MailLinks $links direct links into the Mail app
 	 * @return void
@@ -52,6 +53,7 @@ final class MailMessageTools {
 	public function __construct(
 		private MailServices $services,
 		private MailGateway $accounts,
+		private MailMessageGateway $messages,
 		private UserTimezone $timezones,
 		private MailLinks $links,
 	) {
@@ -87,7 +89,7 @@ final class MailMessageTools {
 	 * @throws \OCA\Mcp\Mcp\Tools\Results\ToolFailure when a message, folder or account is not found or Mail is not available
 	 */
 	public function call(string $name, array $arguments, string $userId): array {
-		$work = new MailMessageReading($this->services, $this->accounts, $this->timezones, $this->links);
+		$work = new MailMessageReading($this->services, $this->accounts, $this->messages, $this->timezones, $this->links);
 		return match ($name) {
 			ListMessagesHandler::TOOL => $work->listMessages($arguments, $userId),
 			SearchMessagesHandler::TOOL => $work->searchMessages($arguments, $userId),

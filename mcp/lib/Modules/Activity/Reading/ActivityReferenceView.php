@@ -17,6 +17,8 @@ final class ActivityReferenceView {
 	public ?bool $filesAllowed = null;
 	/** Null until this call first attempts a Calendar projection. */
 	public ?bool $calendarAllowed = null;
+	/** One complete policy per call, including every Calendar reference on this page. */
+	public ?\OCA\Mcp\Access\Excluding\Events\EventRuleSnapshot $calendarPolicy = null;
 	/** @var array<int,list<\OCA\Mcp\Platform\Dav\Calendar>>|null current scoped collection candidates; event read revalidates the chosen path */
 	public ?array $calendars = null;
 	/**

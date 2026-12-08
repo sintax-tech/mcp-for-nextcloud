@@ -9,7 +9,6 @@ namespace OCA\Mcp\Modules\Calendar\Writing;
 
 use OCP\IConfig;
 use Psr\Log\LoggerInterface;
-use Sabre\DAV\Auth\Plugin as AuthPlugin;
 use Sabre\DAV\Exception as DavException;
 use Sabre\DAV\Server;
 use Sabre\HTTP\{Request, Response};
@@ -54,8 +53,6 @@ class EmbeddedDavDispatcher implements CalendarDav {
 	private const SCHEDULING_HEADER = 'x-nc-scheduling';
 	/** Value of the scheduling header that suppresses every message. */
 	private const SCHEDULING_OFF = 'false';
-	/** Principal prefix of Nextcloud users. */
-	private const PRINCIPAL_PREFIX = 'principals/users/';
 	/** Sabre name of the CalDAV schedule plugin, the Nextcloud one included. */
 	private const SCHEDULE_PLUGIN = 'caldav-schedule';
 
@@ -182,10 +179,16 @@ class EmbeddedDavDispatcher implements CalendarDav {
 	 * @throws CalendarException on any pipeline refusal, mapped to a user-facing message
 	 */
 	private function dispatch(string $method, string $path, string $userId, array $headers, ?string $body, array $acceptedStatuses, ?string $destination = null): \OCA\Mcp\Platform\Dav\DavResult {
-		$this->assertSessionMatches($userId);
+		$pin = new \OCA\Mcp\Platform\Dav\PrincipalPin($this->session);
+		try { $pin->assertActor($userId); }
+		catch (\RuntimeException) { throw new \RuntimeException(CalendarMessages::DAV_FAILURE); }
 		\OCA\Mcp\Platform\Dav\CapturingSapi::reset();
 		$server = ($this->serverFactory)();
-		$this->pinPrincipal($server, $userId);
+		try { $pin->pin($server, $userId); }
+		catch (\RuntimeException $exception) {
+			$this->logger->error('MCP calendar: DAV principal pin failed: {exception_class}', ['app' => 'mcp', 'exception_class' => $exception::class]);
+			throw new \RuntimeException(CalendarMessages::DAV_FAILURE, 0, $exception);
+		}
 		if ($method === 'DELETE' && ($headers[self::SCHEDULING_HEADER] ?? null) === self::SCHEDULING_OFF) {
 			$this->detachUnbindScheduling($server);
 		}
@@ -230,45 +233,6 @@ class EmbeddedDavDispatcher implements CalendarDav {
 		$schedule = $server->getPlugin(self::SCHEDULE_PLUGIN);
 		if ($schedule !== null) {
 			$server->removeListener('beforeUnbind', [$schedule, 'beforeUnbind']);
-		}
-	}
-
-	/**
-	 * @param string $userId authenticated UID the caller claims to act as
-	 * @return void nothing when the session belongs to the user
-	 * @throws CalendarException when the server session is a different user, or has none
-	 */
-	private function assertSessionMatches(string $userId): void {
-		if ($this->session->uid() !== $userId) {
-			throw new \RuntimeException(CalendarMessages::DAV_FAILURE);
-		}
-	}
-
-	/**
-	 * Pins the request to the authenticated user.
-	 *
-	 * The check is structural on purpose. Naming OCA\DAV\CalDAV\Auth\CustomPrincipalPlugin would
-	 * mean loading the DAV app just to answer a question, and it would make this class untestable
-	 * off a server. On stable33 exactly one auth plugin exposes `setCurrentPrincipal`, which is
-	 * CustomPrincipalPlugin (apps/dav/lib/CalDAV/Auth/CustomPrincipalPlugin.php:17-20); the public
-	 * variant hardcodes `getCurrentPrincipal()` and has no setter
-	 * (apps/dav/lib/CalDAV/Auth/PublicPrincipalPlugin.php:17-19), so a public server is refused here.
-	 *
-	 * @param Server $server fresh embedded server
-	 * @param string $userId authenticated UID
-	 * @return void the server answers for that principal from now on
-	 * @throws \RuntimeException when the server cannot take a pinned principal
-	 */
-	private function pinPrincipal(Server $server, string $userId): void {
-		$auth = $server->getPlugin('auth');
-		if (!$auth instanceof AuthPlugin || !method_exists($auth, 'setCurrentPrincipal')) {
-			$this->logger->error('MCP calendar: DAV server cannot take a pinned principal: {exception_class}', ['app' => 'mcp', 'exception_class' => self::class]);
-			throw new \RuntimeException(CalendarMessages::DAV_FAILURE);
-		}
-		$auth->setCurrentPrincipal(self::PRINCIPAL_PREFIX . $userId);
-		if ($auth->getCurrentPrincipal() !== self::PRINCIPAL_PREFIX . $userId) {
-			$this->logger->error('MCP calendar: DAV server refused the pinned principal: {exception_class}', ['app' => 'mcp', 'exception_class' => self::class]);
-			throw new \RuntimeException(CalendarMessages::DAV_FAILURE);
 		}
 	}
 

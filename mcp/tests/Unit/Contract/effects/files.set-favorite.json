@@ -1,0 +1,449 @@
+{
+    "tool": "files_set_favorite",
+    "grant": "files.favorites",
+    "steps": [
+        {
+            "step": "preview",
+            "arguments": {
+                "path": "/shared.txt",
+                "favorite": true
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Set file favorite**\n\nAdd **/shared.txt** to your favorites.\n\n- Favorite now: no.\n- Favorite after the change: yes.\n- Only your favorites change, even on a received read-only share. The file content and other users’ favorites stay unchanged; nothing is deleted.\n\nNothing was changed. Confirm to execute.\n\n*Show this plan to the user, ask whether they want it done, and only then repeat the same call with confirm: true.*\n\n*To confirm, repeat the call with plan_state `<plan_state#1>`.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "files_set_favorite",
+                            "title": "Set file favorite",
+                            "action": "files_set_favorite",
+                            "path": "/shared.txt",
+                            "isDir": false,
+                            "favorite_now": false,
+                            "favorite_after": true,
+                            "nothing_to_do": false,
+                            "personal_only": true,
+                            "consequence": "Only your favorites change, even on a received read-only share. The file content and other users’ favorites stay unchanged; nothing is deleted.",
+                            "message": "Nothing was changed. Show this plan to the user, ask whether they want it done, and only then repeat the same call with confirm: true.",
+                            "plan_state": "<plan_state#1>"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "favorites": {
+                    "alice": [],
+                    "bob": [
+                        42
+                    ]
+                },
+                "attempts": []
+            }
+        },
+        {
+            "step": "confirm-not-boolean",
+            "arguments": {
+                "path": "/shared.txt",
+                "favorite": true,
+                "confirm": "true"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "confirm: expected boolean",
+                        "data": {
+                            "field": "confirm",
+                            "rule": "expected boolean"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "favorites": {
+                    "alice": [],
+                    "bob": [
+                        42
+                    ]
+                },
+                "attempts": []
+            }
+        },
+        {
+            "step": "confirm-false",
+            "arguments": {
+                "path": "/shared.txt",
+                "favorite": true,
+                "confirm": false
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Set file favorite**\n\nAdd **/shared.txt** to your favorites.\n\n- Favorite now: no.\n- Favorite after the change: yes.\n- Only your favorites change, even on a received read-only share. The file content and other users’ favorites stay unchanged; nothing is deleted.\n\nNothing was changed. Confirm to execute.\n\n*Show this plan to the user, ask whether they want it done, and only then repeat the same call with confirm: true.*\n\n*To confirm, repeat the call with plan_state `<plan_state#1>`.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "files_set_favorite",
+                            "title": "Set file favorite",
+                            "action": "files_set_favorite",
+                            "path": "/shared.txt",
+                            "isDir": false,
+                            "favorite_now": false,
+                            "favorite_after": true,
+                            "nothing_to_do": false,
+                            "personal_only": true,
+                            "consequence": "Only your favorites change, even on a received read-only share. The file content and other users’ favorites stay unchanged; nothing is deleted.",
+                            "message": "Nothing was changed. Show this plan to the user, ask whether they want it done, and only then repeat the same call with confirm: true.",
+                            "plan_state": "<plan_state#1>"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "favorites": {
+                    "alice": [],
+                    "bob": [
+                        42
+                    ]
+                },
+                "attempts": []
+            }
+        },
+        {
+            "step": "plan-changed",
+            "arguments": {
+                "path": "/shared.txt",
+                "favorite": true,
+                "confirm": true,
+                "plan_state": "<plan_state#1>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Set file favorite**\n\nAdd **/shared.txt** to your favorites.\n\n- Favorite now: no.\n- Favorite after the change: yes.\n- Only your favorites change, even on a received read-only share. The file content and other users’ favorites stay unchanged; nothing is deleted.\n\n### Warnings\n\n- The item or your favorite state changed since the plan. Nothing was changed by this call; review the new plan.\n\nNothing was changed. Confirm to execute.\n\n*Show this plan to the user, ask whether they want it done, and only then repeat the same call with confirm: true.*\n\n*To confirm, repeat the call with plan_state `<plan_state#2>`.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "files_set_favorite",
+                            "title": "Set file favorite",
+                            "action": "files_set_favorite",
+                            "path": "/shared.txt",
+                            "isDir": false,
+                            "favorite_now": false,
+                            "favorite_after": true,
+                            "nothing_to_do": false,
+                            "personal_only": true,
+                            "consequence": "Only your favorites change, even on a received read-only share. The file content and other users’ favorites stay unchanged; nothing is deleted.",
+                            "message": "Nothing was changed. Show this plan to the user, ask whether they want it done, and only then repeat the same call with confirm: true.",
+                            "plan_state": "<plan_state#2>",
+                            "warnings": [
+                                {
+                                    "message": "The item or your favorite state changed since the plan. Nothing was changed by this call; review the new plan."
+                                }
+                            ]
+                        }
+                    }
+                }
+            },
+            "state": {
+                "favorites": {
+                    "alice": [],
+                    "bob": [
+                        42
+                    ]
+                },
+                "attempts": []
+            }
+        },
+        {
+            "step": "preview-before-confirm",
+            "arguments": {
+                "path": "/shared.txt",
+                "favorite": true
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Set file favorite**\n\nAdd **/shared.txt** to your favorites.\n\n- Favorite now: no.\n- Favorite after the change: yes.\n- Only your favorites change, even on a received read-only share. The file content and other users’ favorites stay unchanged; nothing is deleted.\n\nNothing was changed. Confirm to execute.\n\n*Show this plan to the user, ask whether they want it done, and only then repeat the same call with confirm: true.*\n\n*To confirm, repeat the call with plan_state `<plan_state#2>`.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "files_set_favorite",
+                            "title": "Set file favorite",
+                            "action": "files_set_favorite",
+                            "path": "/shared.txt",
+                            "isDir": false,
+                            "favorite_now": false,
+                            "favorite_after": true,
+                            "nothing_to_do": false,
+                            "personal_only": true,
+                            "consequence": "Only your favorites change, even on a received read-only share. The file content and other users’ favorites stay unchanged; nothing is deleted.",
+                            "message": "Nothing was changed. Show this plan to the user, ask whether they want it done, and only then repeat the same call with confirm: true.",
+                            "plan_state": "<plan_state#2>"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "favorites": {
+                    "alice": [],
+                    "bob": [
+                        42
+                    ]
+                },
+                "attempts": []
+            }
+        },
+        {
+            "step": "confirmed",
+            "arguments": {
+                "path": "/shared.txt",
+                "favorite": true,
+                "confirm": true,
+                "plan_state": "<plan_state#2>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "{\n    \"outcome\": \"changed\",\n    \"changed\": true,\n    \"path\": \"/shared.txt\",\n    \"requested_favorite\": true,\n    \"favorite\": true,\n    \"verified\": true\n}"
+                            }
+                        ]
+                    }
+                }
+            },
+            "state": {
+                "favorites": {
+                    "alice": [
+                        43
+                    ],
+                    "bob": [
+                        42
+                    ]
+                },
+                "attempts": [
+                    [
+                        "alice",
+                        43,
+                        true
+                    ]
+                ]
+            }
+        },
+        {
+            "step": "no-grant",
+            "arguments": {
+                "path": "/shared.txt",
+                "favorite": true,
+                "confirm": true,
+                "plan_state": "<plan_state#3>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "Unknown tool",
+                        "data": {
+                            "field": "name",
+                            "rule": "unknown tool; use one listed by tools/list"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "favorites": {
+                    "alice": [
+                        43
+                    ],
+                    "bob": [
+                        42
+                    ]
+                },
+                "attempts": [
+                    [
+                        "alice",
+                        43,
+                        true
+                    ]
+                ]
+            }
+        },
+        {
+            "step": "guest",
+            "arguments": {
+                "path": "/shared.txt",
+                "favorite": true
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Set file favorite**\n\nNothing to do: **/shared.txt** is already in your favorites.\n\n- Favorite now: yes.\n- Favorite after the change: yes.\n- Only your favorites change, even on a received read-only share. The file content and other users’ favorites stay unchanged; nothing is deleted.\n\nNothing was changed. Confirm to execute.\n\n*Show this plan to the user, ask whether they want it done, and only then repeat the same call with confirm: true.*\n\n*To confirm, repeat the call with plan_state `<plan_state#3>`.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "files_set_favorite",
+                            "title": "Set file favorite",
+                            "action": "files_set_favorite",
+                            "path": "/shared.txt",
+                            "isDir": false,
+                            "favorite_now": true,
+                            "favorite_after": true,
+                            "nothing_to_do": true,
+                            "personal_only": true,
+                            "consequence": "Only your favorites change, even on a received read-only share. The file content and other users’ favorites stay unchanged; nothing is deleted.",
+                            "message": "Nothing was changed. Show this plan to the user, ask whether they want it done, and only then repeat the same call with confirm: true.",
+                            "plan_state": "<plan_state#3>"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "favorites": {
+                    "alice": [
+                        43
+                    ],
+                    "bob": [
+                        42
+                    ]
+                },
+                "attempts": [
+                    [
+                        "alice",
+                        43,
+                        true
+                    ]
+                ]
+            }
+        },
+        {
+            "step": "guest-confirmed",
+            "arguments": {
+                "path": "/shared.txt",
+                "favorite": true,
+                "confirm": true,
+                "plan_state": "<plan_state#3>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "{\n    \"outcome\": \"nothing_to_do\",\n    \"changed\": false,\n    \"path\": \"/shared.txt\",\n    \"requested_favorite\": true,\n    \"favorite\": true,\n    \"verified\": true\n}"
+                            }
+                        ]
+                    }
+                }
+            },
+            "state": {
+                "favorites": {
+                    "alice": [
+                        43
+                    ],
+                    "bob": [
+                        42
+                    ]
+                },
+                "attempts": [
+                    [
+                        "alice",
+                        43,
+                        true
+                    ]
+                ]
+            }
+        },
+        {
+            "step": "hidden",
+            "arguments": {
+                "path": "/shared.txt",
+                "favorite": true,
+                "confirm": true,
+                "plan_state": "<plan_state#3>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "Resource not found in Nextcloud."
+                            }
+                        ],
+                        "isError": true
+                    }
+                }
+            },
+            "state": {
+                "favorites": {
+                    "alice": [
+                        43
+                    ],
+                    "bob": [
+                        42
+                    ]
+                },
+                "attempts": [
+                    [
+                        "alice",
+                        43,
+                        true
+                    ]
+                ]
+            }
+        }
+    ]
+}

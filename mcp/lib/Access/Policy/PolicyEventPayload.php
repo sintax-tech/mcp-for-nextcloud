@@ -6,7 +6,10 @@
 declare(strict_types=1);
 
 namespace OCA\Mcp\Access\Policy;
+
 use OCA\Mcp\Platform\Numbers\DecimalCounter;
+use OCA\Mcp\Access\ResourceScope\Identity\ScopeFamilies;
+use OCA\Mcp\Access\ResourceScope\Identity\ScopeValue;
 use OCA\Mcp\Db\PolicyEventsMapper;
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use UnexpectedValueException;
@@ -23,8 +26,9 @@ use UnexpectedValueException;
  *   are user cells only, 1..PolicyWriter::MAX_CELLS of them, each with before !== after.
  *
  * A resource scope change is a user cell too, under the key scope_<module> (contracts B.4): before/after hold the raw
- * scope, null for unrestricted (no mode row) or the canonical JSON list of its resource ids in ascending numeric
- * order ('[]' is restricted to nothing). Undo writes that raw scope back, absence included.
+ * scope, null for unrestricted (no mode row) or the canonical JSON list of its resource ids in the canonical order of
+ * the module's family (ScopeFamilies; ascending numeric for files, calendar and tasks, byte-identical to earlier
+ * releases). '[]' is restricted to nothing. Undo writes that raw scope back, absence included.
  * - audit (version 1): {v, actor, action, fromRevision, revision, receiptId, undoOf, changes}. One per committed
  *   administrative command. A command that has a receipt links it and leaves changes empty (the receipt holds them);
  *   undo links the receipt it restored in undoOf; service and logs-access changes carry their single app-wide change.
@@ -210,6 +214,10 @@ final class PolicyEventPayload {
 	 * @throws UnexpectedValueException when the payload does not match its kind
 	 */
 	public static function validate(string $kind, array $payload): array {
+		$extension = PolicyPayloadFamilies::validate($kind, $payload);
+		if ($extension !== null) {
+			return $extension;
+		}
 		if ($kind === PolicyEventsMapper::KIND_CLEANUP) {
 			return self::validateCleanup($payload);
 		}
@@ -300,44 +308,25 @@ final class PolicyEventPayload {
 			return null;
 		}
 		$module = substr($key, strlen(self::SCOPE_PREFIX));
-		return in_array($module, \OCA\Mcp\Db\ResourceScopeMapper::MODULES, true) ? $module : null;
+		return in_array($module, ScopeFamilies::modules(), true) ? $module : null;
 	}
 
 	/**
-	 * @param list<string>|null $items canonical ids, unique, or null for unrestricted
-	 * @return string|null the raw scope a receipt stores: null, or the JSON list in ascending numeric order
+	 * @param list<string>|null $items canonical ids of the module's family, unique, or null for unrestricted
+	 * @param string $module scope module, one of ScopeFamilies::modules()
+	 * @return string|null the raw scope a receipt stores ({@see ScopeValue::encode()})
 	 */
-	public static function scopeValue(?array $items): ?string {
-		if ($items === null) {
-			return null;
-		}
-		usort($items, DecimalCounter::compare(...));
-		return json_encode(array_values($items), JSON_THROW_ON_ERROR);
+	public static function scopeValue(?array $items, string $module): ?string {
+		return ScopeValue::encode($items, $module);
 	}
 
 	/**
 	 * @param string|null $value raw scope as stored in a receipt
-	 * @return list<string>|null|false the ids (null for unrestricted), or false when the value is not a canonical scope
+	 * @param string $module scope module the value belongs to
+	 * @return list<string>|null|false the ids, null for unrestricted, or false for a non-canonical value ({@see ScopeValue::decode()})
 	 */
-	public static function scopeItems(?string $value): array|null|false {
-		if ($value === null) {
-			return null;
-		}
-		$items = json_decode($value, true);
-		if (!is_array($items) || !array_is_list($items) || count($items) > \OCA\Mcp\Db\ResourceScopeMapper::MAX_ITEMS) {
-			return false;
-		}
-		foreach ($items as $id) {
-			try {
-				if (!is_string($id) || DecimalCounter::validate($id, DecimalCounter::MAX) === '0') {
-					return false;
-				}
-			} catch (\InvalidArgumentException) {
-				return false;
-			}
-		}
-		// Canonical form only: sorted, unique and encoded exactly as scopeValue() does.
-		return count(array_unique($items)) === count($items) && self::scopeValue($items) === $value ? $items : false;
+	public static function scopeItems(?string $value, string $module): array|null|false {
+		return ScopeValue::decode($value, $module);
 	}
 
 	/** @return bool a user id the official user config accepts: non-empty, valid UTF-8, without NUL */
@@ -431,8 +420,9 @@ final class PolicyEventPayload {
 		if ($uid === null) {
 			return !$receipt && in_array($key, self::APP_KEYS, true);
 		}
-		if (self::scopeModule($key) !== null) {
-			return is_string($uid) && self::validUid($uid) && self::scopeItems($before) !== false && self::scopeItems($after) !== false;
+		$module = self::scopeModule($key);
+		if ($module !== null) {
+			return is_string($uid) && self::validUid($uid) && self::scopeItems($before, $module) !== false && self::scopeItems($after, $module) !== false;
 		}
 		return is_string($uid) && self::validUid($uid) && self::validUserKey($key);
 	}

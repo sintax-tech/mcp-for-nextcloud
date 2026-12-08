@@ -26,7 +26,7 @@ use OCA\Mcp\Modules\Calendar\Tools\CheckAvailability;
 use OCA\Mcp\Modules\Calendar\Tools\SuggestTimes;
 use OCP\App\IAppManager;
 use OCP\Calendar\IAvailabilityResult;
-use OCP\Calendar\IManager;
+use OCA\Mcp\Modules\Calendar\AvailabilitySource;
 use OCP\IUser;
 use OCP\IUserManager;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -62,9 +62,9 @@ final class SuggestTimesTest extends TestCase {
 		$users->method('get')->willReturnCallback(static fn ($id) => $accounts[strtolower($id)] ?? null);
 		$users->method('getByEmail')->willReturnCallback(static fn ($email) => array_values(array_filter($accounts, static fn ($user) => $user->getEMailAddress() === $email)));
 		$users->expects(self::never())->method('search');
-		$manager = $this->createMock(IManager::class);
+		$manager = $this->createMock(AvailabilitySource::class);
 		// Any read with maintenance or write API is forbidden, including methods added by a future SDK.
-		foreach ((new \ReflectionClass(IManager::class))->getMethods() as $method) {
+		foreach ((new \ReflectionClass(AvailabilitySource::class))->getMethods() as $method) {
 			if ($method->getName() !== 'checkAvailability') $manager->expects(self::never())->method($method->getName());
 		}
 		$manager->method('checkAvailability')->willReturnCallback(function ($start, $end, $actor, $emails) use ($mode): array {
@@ -83,7 +83,7 @@ final class SuggestTimesTest extends TestCase {
 			return $results;
 		});
 		$native = $this->createMock(ContainerInterface::class);
-		$native->method('get')->with(IManager::class)->willReturn($manager);
+		$native->method('get')->with(AvailabilitySource::class)->willReturn($manager);
 		$policy = $this->createMock(GrantPolicy::class);
 		$policy->method('grantedAny')->willReturnCallback(static fn ($uid, $module, $operations) => $module === 'calendar' && $operations === ['availability'] && $granted);
 		$policy->method('scopeItems')->willReturnCallback(static function () use ($scope, $unavailable) {

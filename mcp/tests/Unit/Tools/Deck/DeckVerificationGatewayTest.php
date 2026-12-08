@@ -59,7 +59,7 @@ final class DeckVerificationGatewayTest extends TestCase {
 		});
 		$time = $this->createMock(ITimeFactory::class);
 		$time->method('getTime')->willReturn(self::NOW);
-		$this->gateway = new DeckServiceGateway($container, $time);
+		$this->gateway = new DeckServiceGateway(new \OCA\Mcp\Tests\Unit\Modules\Deck\CardProtectionContainer($container, new \OCA\Mcp\Tests\Unit\Modules\Deck\NoCardProtections($this)), $time);
 	}
 
 	/** @return list<string> the calls without the binding */
@@ -165,7 +165,7 @@ final class DeckVerificationGatewayTest extends TestCase {
 		$session->method('get')->willReturn(null);
 		$container = $this->createMock(ContainerInterface::class);
 		$container->expects(self::never())->method('get');
-		$gateway = new DeckServiceGateway($container, $this->createMock(ITimeFactory::class), null, $session);
+		$gateway = new DeckServiceGateway(new \OCA\Mcp\Tests\Unit\Modules\Deck\CardProtectionContainer($container, new \OCA\Mcp\Tests\Unit\Modules\Deck\NoCardProtections($this)), $this->createMock(ITimeFactory::class), null, $session);
 
 		foreach ([
 			fn () => $gateway->cardState('alice', 7),

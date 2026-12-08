@@ -102,7 +102,7 @@
 				api: context.api, say: context.say, setBusy: (value) => { context.busy = value; context.root.setAttribute('aria-busy', String(value)); context.render() },
 				refresh: async (gid) => { await context.open(gid, true, true) },
 				saved: () => window.dispatchEvent(new Event('mcp-group-policy-saved')),
-			})), toolbar, fields, exceptions]
+			})), toolbar, fields, ...context.renderGroupScopes(context.current.groupId), exceptions]
 			const save = keyed('save', context.el('button', { type: 'button', className: 'primary', textContent: t('mcp', 'Save group policy'), disabled: context.busy || !context.preview, onclick: () => context.run('save') }))
 			const review = keyed('review', context.el('button', { type: 'button', className: 'primary', textContent: t('mcp', 'Review and save'), disabled: !editable, onclick: () => context.run('preview') }))
 			for (const button of [review, confirm, clear, save]) button.setAttribute('aria-describedby', 'mcp-group-diagnosis')

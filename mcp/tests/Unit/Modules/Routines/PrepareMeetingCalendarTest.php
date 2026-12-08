@@ -63,7 +63,7 @@ final class PrepareMeetingCalendarTest extends TestCase {
 		$this->store->addCalendar('principals/users/alice', 3, 'team_shared_by_bob', 'principals/users/bob');
 		$access = ScopeStub::access($this->store);
 		$classification = new Classification();
-		$repository = new EventRepository($this->store, $classification);
+		$repository = new EventRepository($this->store, $classification, \OCA\Mcp\Tests\Unit\Modules\Calendar\EventRuleDoubles::empty($this));
 		$time = $this->createMock(ITimeFactory::class);
 		$time->method('now')->willReturn(new DateTimeImmutable('2026-04-09T00:00:00Z'));
 		$listing = new ListEventsHandler($access, $this->store, $repository, $classification, new EventExpander(), new EventMapper(), new DateInput(), $time, new NullLogger());
@@ -127,6 +127,32 @@ final class PrepareMeetingCalendarTest extends TestCase {
 		self::assertSame('no_path', $dossier['sources']['files']['reason']);
 		self::assertSame([], $dossier['sources']['deck']['candidates']);
 		self::assertSame([], $dossier['sources']['files']['candidates']);
+	}
+
+	/** Feed id 7 cannot read a foreign regular id 7 or shift enrichment of the next visible collection. */
+	public function testSubscriptionCollisionCannotLeakFactsOrMisalignFollowingCalendar(): void {
+		$proof = new SubscriptionMeetingProof($this, $this->link());
+		$result = $proof->listing->handle('alice', self::window());
+		$items = OccurrenceItems::fromResult($proof->supplement->apply('alice', self::window(), $result));
+		self::assertSame(['feed', 'regular'], array_column($items, 'uid'));
+		self::assertNotContains(7, $proof->regularIds);
+		self::assertArrayNotHasKey('attendees', $items[0]);
+		self::assertArrayNotHasKey('links', $items[0]);
+		self::assertSame('safe@example.com', $items[1]['attendees'][0]['email']);
+		self::assertSame(['https://cloud.example/f/safe'], $items[1]['links']);
+		$args = self::window() + ['calendar' => SubscriptionMeetingProof::FEED];
+		$items = OccurrenceItems::fromResult($proof->supplement->apply('alice', $args, $proof->listing->handle('alice', $args)));
+		self::assertCount(1, $items);
+		self::assertArrayNotHasKey('attendees', $items[0]);
+		self::assertNotContains(7, $proof->regularIds);
+	}
+
+	/** Missing subscription cache binding refuses enrichment rather than reading a same-id regular collection. */
+	public function testSubscriptionEnrichmentWithoutItsPortFailsClosed(): void {
+		$proof = new SubscriptionMeetingProof($this, $this->link());
+		$result = $proof->listing->handle('alice', self::window());
+		$this->expectException(\LogicException::class);
+		$proof->withoutPort->apply('alice', self::window(), $result);
 	}
 
 	/**

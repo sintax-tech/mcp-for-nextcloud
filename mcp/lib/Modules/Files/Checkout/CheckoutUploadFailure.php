@@ -52,9 +52,10 @@ final class CheckoutUploadFailure {
 	 * @param File $file The file being replaced.
 	 * @param string $copy User-relative path of the copy, empty when copies are suspended or none was taken yet.
 	 * @param bool $copied Whether the copy step finished, so a refusal must account for it.
+	 * @param bool $written Whether the native write returned before receipt construction failed.
 	 * @return Response The refusal with its status.
 	 */
-	public function response(\Throwable $error, File $file, string $copy, bool $copied): Response {
+	public function response(\Throwable $error, File $file, string $copy, bool $copied, bool $written = false): Response {
 		if ($error instanceof PolicyUnavailable) {
 			return $this->refusals->refuse(Http::STATUS_SERVICE_UNAVAILABLE, CheckoutMessages::uploadUnavailableAfterSpend());
 		}
@@ -76,6 +77,9 @@ final class CheckoutUploadFailure {
 			return $this->refusals->refuse(Http::STATUS_FORBIDDEN, $error->getMessage() . $note);
 		}
 		if ($error instanceof LockedException) {
+			if ($written) {
+				return $this->refusals->refuse(Http::STATUS_INTERNAL_SERVER_ERROR, EditingMessages::writeUnconfirmed($copy));
+			}
 			$error = NodeAccess::lockFailure($error);
 			if (!$error instanceof LockWriteFailure) {
 				return $this->refusals->refuse(Http::STATUS_LOCKED, $error->getMessage() . $note . ' ' . LockMessages::newCheckoutNeeded());
@@ -92,8 +96,10 @@ final class CheckoutUploadFailure {
 				default => $this->refusals->refuse(Http::STATUS_BAD_REQUEST, $error->getMessage() . $note),
 			};
 		}
-		$this->logger->error('MCP checkout upload failed: {exception}', ['app' => 'mcp', 'exception' => ExceptionDetails::describe($error)]);
+		$this->logger->error('MCP checkout upload failed: {exception_class} (code {exception_code})', [
+			'app' => 'mcp', 'exception_class' => $error::class, 'exception_code' => ExceptionDetails::code($error),
+		]);
 		// The copy exists by now, so the message can point at the one thing that still holds the original.
-		return $this->refusals->refuse(Http::STATUS_INTERNAL_SERVER_ERROR, CheckoutMessages::uploadFailed($copy));
+		return $this->refusals->refuse(Http::STATUS_INTERNAL_SERVER_ERROR, $written ? EditingMessages::writeUnconfirmed($copy) : CheckoutMessages::uploadFailed($copy));
 	}
 }

@@ -18,7 +18,7 @@ use OCA\Mcp\Modules\Calendar\Presentation\CalendarMessages;
 use OCA\Mcp\Modules\Calendar\Presentation\CalendarSchema;
 use RuntimeException;
 
-/** `calendar_create_event`: a single, non-recurring event in a writable calendar. */
+/** `calendar_create_event`: an event in a writable calendar, or a recurring series with `recurrence`. */
 final class CreateEvent implements WriteTool {
 	/**
 	 * @param CreateEventHandler $creates the confirmed write
@@ -50,10 +50,13 @@ final class CreateEvent implements WriteTool {
 				'location' => CalendarSchema::text(CalendarMessages::propertyDescription('location'), 0, 255),
 				'description' => CalendarSchema::text(CalendarMessages::propertyDescription('description'), 0, 65536),
 				'alarms' => CalendarSchema::alarms(),
+				'availability' => CalendarSchema::availability(),
 				'attendees' => CalendarSchema::attendees(),
 				'send_invitations' => CalendarSchema::sendInvitations(),
+				'recurrence' => \OCA\Mcp\Modules\Calendar\Presentation\RecurrenceSchema::property(),
 			],
 			['calendar', 'summary', 'start', 'end'], true,
+			['recurrence' => \OCA\Mcp\Modules\Calendar\Creation\RecurringSeries::OPERATION],
 		);
 	}
 

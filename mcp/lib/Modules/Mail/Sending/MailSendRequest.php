@@ -42,6 +42,7 @@ final class MailSendRequest {
 	 *     character, a text with NUL, or no recipient at all
 	 */
 	public static function from(array $arguments): self {
+		\OCA\Mcp\Modules\Mail\Attaching\MailFileArguments::refuseDelivery($arguments);
 		$draft = MailDraftRequest::from($arguments);
 		if ($draft->recipients['to'] === [] && $draft->recipients['cc'] === [] && $draft->recipients['bcc'] === []) {
 			throw new ArgumentValidationException('Invalid argument: to', 'to', MailSendMessages::noRecipient());

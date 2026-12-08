@@ -55,6 +55,11 @@ const show = {
 	files: { uid: 'alice', module: 'files', active: false, mode: 'unrestricted', items: [], limit: 200, revision: '7' },
 	calendar: { uid: 'alice', module: 'calendar', active: true, mode: 'restricted', items: [{ id: '11', found: true, name: 'Personal', path: null, excluded: false }], limit: 200, revision: '7' },
 	tasks: { uid: 'alice', module: 'tasks', active: true, mode: 'unrestricted', items: [], limit: 200, revision: '7' },
+	deck: { uid: 'alice', module: 'deck', active: true, mode: 'unrestricted', items: [], limit: 200, revision: '7' },
+	mail: { uid: 'alice', module: 'mail', active: true, mode: 'unrestricted', items: [], limit: 200, revision: '7' },
+	tables: { uid: 'alice', module: 'tables', active: true, mode: 'unrestricted', items: [], limit: 200, revision: '7' },
+	notes: { uid: 'alice', module: 'notes', active: true, mode: 'unrestricted', items: [], limit: 200, revision: '7' },
+	talk: { uid: 'alice', module: 'talk', active: true, mode: 'unrestricted', items: [], limit: 200, revision: '7' },
 }
 const candidates = { items: [{ id: '11', name: 'Personal', path: null, excluded: false }, { id: '12', name: 'Team', path: null, excluded: false }], page: 1, pageSize: 50, total: 2, hasMore: false, parent: null }
 
@@ -96,7 +101,7 @@ async function app(handler = () => undefined, options = {}) {
 				const [status, data] = custom
 				return { ok: status < 400, status, json: async () => { if (data instanceof Error) throw data; return data } }
 			}
-			const module = (url.match(/\/api\/scope\/[^/]+\/(files|calendar|tasks)/) || [])[1]
+			const module = (url.match(/\/api\/scope\/[^/]+\/(files|calendar|tasks|deck|mail|tables|notes|talk)/) || [])[1]
 			const data = url.includes('/candidates') ? candidates : options.method === 'GET' && module ? show[module] : {}
 			return { ok: true, status: 200, json: async () => data }
 		},
@@ -125,7 +130,7 @@ async function app(handler = () => undefined, options = {}) {
 test('S14: each module shows its saved scope; a module the tools do not scope yet says so and cannot be saved', async () => {
 	const ui = await app()
 	await ui.open()
-	assert.deepEqual(ui.calls.map((c) => c.url), ['/apps/mcp/api/scope/alice/files', '/apps/mcp/api/scope/alice/calendar', '/apps/mcp/api/scope/alice/tasks'])
+	assert.deepEqual(ui.calls.map((c) => c.url), ['/apps/mcp/api/scope/alice/files', '/apps/mcp/api/scope/alice/calendar', '/apps/mcp/api/scope/alice/tasks', '/apps/mcp/api/scope/alice/deck', '/apps/mcp/api/scope/alice/mail', '/apps/mcp/api/scope/alice/tables', '/apps/mcp/api/scope/alice/notes', '/apps/mcp/api/scope/alice/talk'])
 	assert.equal(ui.calls[0].headers.requesttoken, 'token', 'the CSRF token travels with every request')
 	const files = ui.module('files')
 	assert.match(files.textContent, /Not available in this version: the tools of this module do not apply a scope yet/)
@@ -134,6 +139,7 @@ test('S14: each module shows its saved scope; a module the tools do not scope ye
 	assert.match(calendar.textContent, /1 of at most 200 selected/)
 	assert.ok(calendar.find((node) => node.attributes['aria-label'] === 'Remove Personal'), 'each item has a labelled remove button')
 	assert.equal(ui.module('calendar').attributes['aria-labelledby'], 'mcp-scope-heading-calendar', 'the module region is named by its heading')
+	assert.doesNotMatch(ui.module('notes').textContent, /Not available in this version/)
 	assert.equal(ui.ids['mcp-scope-status'].textContent, 'Resource scope of alice.')
 })
 
@@ -176,7 +182,7 @@ test('S14: a conflict never repeats the write; it shows the saved scope again', 
 	await ui.click(ui.module('calendar').button('Remove'))
 	await ui.click(ui.module('calendar').button('Save'))
 	assert.equal(ui.calls.filter((c) => c.method === 'PUT').length, 1)
-	assert.deepEqual(ui.calls.slice(-3).map((c) => c.url.split('/').pop()), ['files', 'calendar', 'tasks'], 'the revision moved: the three modules are read again')
+	assert.deepEqual(ui.calls.slice(-8).map((c) => c.url.split('/').pop()), ['files', 'calendar', 'tasks', 'deck', 'mail', 'tables', 'notes', 'talk'], 'the revision moved: all eight modules are read again')
 	assert.match(ui.module('calendar').textContent, /The policy changed after this scope was loaded, so nothing was saved\./)
 	assert.match(ui.module('calendar').textContent, /1 of at most 200 selected/, 'the saved scope is back on screen')
 	assert.match(ui.ids['mcp-scope-alert'].textContent, /^Calendar: calendars: The policy changed after this scope was loaded/, 'a refusal is an alert')
@@ -266,9 +272,14 @@ test('personal settings: the user reads their own scope, and an unreadable scope
 		files: { mode: 'unrestricted', items: [] },
 		calendar: { mode: 'restricted', items: [{ id: '11', found: true, name: 'Personal', path: null }, { id: '9', found: false, name: null, path: null }] },
 		tasks: { mode: 'restricted', items: [] },
+		deck: { mode: 'restricted', items: [{ id: '7', found: true, name: 'Roadmap', path: null }] },
+		mail: { mode: 'restricted', items: [{ id: 'account:11', found: true, name: 'Work · alice@example.com', path: null }] },
+		tables: { mode: 'restricted', items: [{ id: '31', found: true, name: 'Operations', path: null }] },
+		notes: { mode: 'restricted', items: [{ id: '41', found: true, name: 'Selected notes', path: '/Notes/Selected' }] },
+		talk: { mode: 'restricted', items: [{ id: 'room1', found: true, name: 'Planning', path: null }] },
 	} }])
 	assert.deepEqual(ids['mcp-my-scope-list'].children.map((li) => li.textContent),
-		['Files: every folder', 'Calendar: only Personal, a resource that no longer exists', 'Tasks: no task list'])
+		['Files: every folder', 'Calendar: only Personal, a resource that no longer exists', 'Tasks: no task list', 'Deck: only Roadmap', 'Mail: only Work · alice@example.com', 'Tables: only Operations', 'Notes: only /Notes/Selected', 'Talk: only Planning'])
 	const failed = await personal(() => [503, { error: 'Unavailable' }])
 	assert.equal(failed['mcp-my-scope-status'].textContent, 'Your resource scope cannot be read right now. Try again later.')
 	assert.equal(failed['mcp-my-scope-list'].children.length, 0)
@@ -299,9 +310,9 @@ test('B7 review M1: a draft whose revision moved by a change this page did not m
 	await ui.open()
 	await twoDrafts(ui)
 	await ui.click(ui.module('tasks').button('Save'))
-	// The refusal moved the revision by a write this page never saw: Files and Tasks are read again, the Calendar draft
-	// is kept, never overwritten, and says it is stale.
-	assert.deepEqual(ui.calls.filter((c) => c.method === 'GET' && !c.url.includes('candidates')).slice(-2).map((c) => c.url.split('/').pop()), ['files', 'tasks'])
+	// The refusal moved the revision by a write this page never saw: Files, Tasks, Deck, Mail, Tables and Notes are read again, the Calendar
+	// draft is kept, never overwritten, and says it is stale.
+	assert.deepEqual(ui.calls.filter((c) => c.method === 'GET' && !c.url.includes('candidates')).slice(-7).map((c) => c.url.split('/').pop()), ['files', 'tasks', 'deck', 'mail', 'tables', 'notes', 'talk'])
 	assert.match(ui.module('calendar').textContent, /Changed before the policy moved, so saving will be refused\./)
 	assert.deepEqual(ui.events, [], 'a refused save announces nothing')
 	await ui.click(ui.module('calendar').button('Save'))
@@ -424,8 +435,8 @@ test('S9: the drawer opens on a user from the matrix, shows one module per tab w
 	assert.equal(root.attributes.role, 'dialog')
 	assert.equal(ui.ids['mcp-scope-user'].value, 'alice')
 	const tabs = ui.ids['mcp-scope-tabs'].children
-	assert.deepEqual(tabs.map((tab) => tab.textContent), ['Files: all', 'Calendar: 1', 'Tasks: all'])
-	assert.deepEqual(tabs.map((tab) => tab.attributes['aria-selected']), ['false', 'true', 'false'], 'it opens on the module it was asked for')
+	assert.deepEqual(tabs.map((tab) => tab.textContent), ['Files: all', 'Calendar: 1', 'Tasks: all', 'Deck: all', 'Mail: all', 'Tables: all', 'Notes: all', 'Talk: all'])
+	assert.deepEqual(tabs.map((tab) => tab.attributes['aria-selected']), ['false', 'true', 'false', 'false', 'false', 'false', 'false', 'false'], 'it opens on the module it was asked for')
 	assert.ok(tabs.every((tab) => tab.attributes.role === 'tab'))
 	assert.equal(tabs[1].attributes['aria-controls'], 'mcp-scope-module-calendar')
 	assert.deepEqual(['files', 'calendar', 'tasks'].map((name) => ui.module(name).hidden), [true, false, true], 'one module at a time')
@@ -586,4 +597,107 @@ test('issue #11: an unreadable undo response never claims the scope change was u
 	assert.deepEqual(ui.events, events)
 	assert.match(ui.ids['mcp-scope-alert'].textContent, /The save could not be confirmed: it may have been applied/)
 	assert.doesNotMatch(ui.module('tasks').textContent, /Change undone\.|SyntaxError/)
+})
+
+
+test('Mail scope selects canonical own account ids through the existing flat picker', async () => {
+	let saved = false
+	const ui = await app((url, method, body) => {
+		if (url.endsWith('/mail/candidates?search=&page=1')) return [200, {
+			items: [{ id: 'account:11', name: 'Work · alice@example.com', path: null, excluded: false }],
+			page: 1, pageSize: 50, total: 1, hasMore: false, parent: null,
+		}]
+		if (method === 'PUT' && url.endsWith('/mail')) {
+			assert.deepEqual(body.items, ['account:11'])
+			saved = true
+			return [200, { revision: '8', changed: true }]
+		}
+		if (method === 'GET' && url.endsWith('/mail')) {
+			return [200, { ...show.mail, mode: saved ? 'restricted' : 'unrestricted', items: saved ? [{ id: 'account:11', found: true, name: 'Work · alice@example.com', path: null }] : [], revision: saved ? '8' : '7' }]
+		}
+	})
+	await ui.open()
+	const mail = ui.module('mail')
+	assert.match(mail.textContent, /Mail: accounts and folders/)
+	const radios = mail.all((node) => node.tag === 'input' && node.type === 'radio')
+	assert.equal(radios.length, 2)
+	radios[1].checked = true
+	radios[1].listeners.change()
+	await tick()
+	assert.match(ui.module('mail').textContent, /Nothing selected: the Mail tools of this user reach no account/)
+	assert.match(ui.module('mail').textContent, /Find an account or exact mail folder of the user/)
+	await ui.click(ui.module('mail').button('Search'))
+	assert.equal(ui.module('mail').button('Open'), undefined, 'accounts have no folder navigation')
+	await ui.click(ui.module('mail').button('Add'))
+	await ui.click(ui.module('mail').button('Save'))
+	assert.match(ui.module('mail').textContent, /Work · alice@example.com/)
+})
+
+// SC-TB: the shipped barrier accepts a deliberate empty selection without widening native ACLs.
+test('Tables scope has its own collection wording and saves a selected scope', async () => {
+	const ui = await app((url, method) => method === 'PUT' ? [200, { revision: '8', changed: true, receiptId: '41', scope: { mode: 'restricted', count: 0 } }] : undefined)
+	await ui.open()
+	assert.match(ui.module('tables').textContent, /Tables: tables/)
+	assert.doesNotMatch(ui.module('tables').textContent, /Not available in this version/)
+	const restricted = ui.module('tables').find((node) => node.tag === 'input' && node.value === 'restricted')
+	restricted.checked = true
+	restricted.listeners.change()
+	assert.equal(ui.module('tables').button('Save').disabled, false)
+	await ui.click(ui.module('tables').button('Save'))
+	const put = ui.calls.find((call) => call.method === 'PUT')
+	assert.deepEqual([put.url, put.body], ['/apps/mcp/api/scope/alice/tables', { expectedRevision: '7', mode: 'restricted', items: [] }])
+	assert.match(ui.module('tables').textContent, /Saved\. It applies from the next MCP call/)
+})
+
+// SC-TK opens saving after composing all conversation consumers, including the native file join.
+test('Talk scope saves a selected token without losing its leading zeros', async () => {
+	const ui = await app((url, method) => url.includes('/talk/candidates')
+		? [200, { ...candidates, items: [{ id: '0011', name: 'Planning', path: null }], total: 1 }]
+		: method === 'PUT' ? [200, { revision: '8', changed: true, receiptId: '42', scope: { mode: 'restricted', count: 1 } }] : undefined)
+	await ui.open()
+	assert.match(ui.module('talk').textContent, /Talk: conversations/)
+	assert.doesNotMatch(ui.module('talk').textContent, /Not available in this version/)
+	const restricted = ui.module('talk').find((node) => node.tag === 'input' && node.value === 'restricted')
+	restricted.checked = true
+	restricted.listeners.change()
+	await tick()
+	assert.match(ui.module('talk').textContent, /Nothing selected: the Talk tools of this user reach no conversation/)
+	assert.match(ui.module('talk').textContent, /Find a conversation of the user/)
+	await ui.click(ui.module('talk').button('Search'))
+	await ui.click(ui.module('talk').button('Add'))
+	assert.equal(ui.module('talk').button('Save').disabled, false)
+	await ui.click(ui.module('talk').button('Save'))
+	const put = ui.calls.find((call) => call.method === 'PUT')
+	assert.deepEqual([put.url, put.body], ['/apps/mcp/api/scope/alice/talk', { expectedRevision: '7', mode: 'restricted', items: ['0011'] }])
+	assert.match(ui.module('talk').textContent, /Saved\. It applies from the next MCP call/)
+})
+
+// SC-MB reuses the flat picker: selecting a folder never adds its account or a sibling.
+test('Mail exact folder selection saves only the canonical pair in the existing flat picker', async () => {
+	let saved = false
+	const folder = { id: 'mailbox:11:9', name: 'Work · alice@example.com / INBOX', path: null, excluded: false }
+	const ui = await app((url, method, body) => {
+		if (url.endsWith('/mail/candidates?search=&page=1')) return [200, {
+			items: [folder], page: 1, pageSize: 50, total: 1, hasMore: false, parent: null,
+		}]
+		if (method === 'PUT' && url.endsWith('/mail')) {
+			assert.deepEqual(body.items, ['mailbox:11:9'])
+			saved = true
+			return [200, { revision: '8', changed: true }]
+		}
+		if (method === 'GET' && url.endsWith('/mail')) return [200, {
+			...show.mail, mode: saved ? 'restricted' : 'unrestricted', items: saved ? [{ ...folder, found: true }] : [], revision: saved ? '8' : '7',
+		}]
+	})
+	await ui.open()
+	const radios = ui.module('mail').all((node) => node.tag === 'input' && node.type === 'radio')
+	radios[1].checked = true
+	radios[1].listeners.change()
+	await tick()
+	await ui.click(ui.module('mail').button('Search'))
+	assert.equal(ui.module('mail').button('Open'), undefined)
+	await ui.click(ui.module('mail').button('Add'))
+	await ui.click(ui.module('mail').button('Save'))
+	assert.equal(saved, true)
+	assert.match(ui.module('mail').textContent, /INBOX/)
 })

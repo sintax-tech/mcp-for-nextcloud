@@ -49,6 +49,65 @@ final class TalkWritesEffectsContractTest extends TestCase {
 		$this->assertCount(1, $this->wiring->creation->invited);
 	}
 
+	/**
+	 * @return void the room of a visible shared file is created once on confirm, as Talk's Files route does; after it the
+	 *     refusal steps plan the next file without a room, which a hidden tag then refuses
+	 */
+	public function testStartingTheConversationOfAFile(): void {
+		$tree = $this->wiring->files->tree;
+		$tree->addFile('/alice/files/minutes.pdf', 'minutes', 'application/pdf');
+		$free = function () use ($tree): string {
+			$taken = array_column($this->wiring->creation->created, 'object');
+			foreach (['/report.pdf', '/minutes.pdf'] as $path) {
+				if (!in_array('file:' . $tree->nodes['/alice/files' . $path]['id'], $taken, true)) {
+					return $path;
+				}
+			}
+			throw new \LogicException('every file of the flow has its room');
+		};
+		$flow = (new CriticalFlow('initialize-file-conversation', 'talk_initialize_file_conversation', 'talk', 'file.initialize',
+			fn (): array => ['path' => $free()], fn (): array => $this->wiring->state()))
+			->withoutPlanChanged('Talk does not sign a PlanState; the confirmed call checks the file and looks the room up again.')
+			->hiding(function () use ($tree, $free): void {
+				$this->wiring->files->hidden = [$tree->nodes['/alice/files' . $free()]['id']];
+			}, fn () => $this->wiring->files->hidden = []);
+		(new FlowRunner($this, $this->gate, 'talk'))->run($flow);
+		$this->assertSame([['kind' => 3, 'name' => 'report.pdf', 'owner' => null, 'object' => 'file:' . $tree->nodes['/alice/files/report.pdf']['id'], 'token' => 'fileroom0']],
+			$this->wiring->creation->created);
+	}
+
+	/**
+	 * @return void alice joins the existing room of a visible file once on confirm, through joinRoom() without password
+	 *     and then leaving its session; after it the refusal steps plan the next file whose room she is not in, which a
+	 *     hidden tag then refuses
+	 */
+	public function testJoiningTheConversationOfAFile(): void {
+		$tree = $this->wiring->files->tree;
+		$tree->addFile('/alice/files/minutes.pdf', 'minutes', 'application/pdf');
+		foreach (['/report.pdf' => 'fileroomr', '/minutes.pdf' => 'fileroomm'] as $path => $token) {
+			$this->wiring->chat->rooms[$token] = new TalkFakeRoom($token, basename($path), 'file', (string)$tree->nodes['/alice/files' . $path]['id']);
+		}
+		$free = function (): string {
+			$joined = array_column($this->wiring->creation->joined, 'room');
+			foreach (['/report.pdf' => 'fileroomr', '/minutes.pdf' => 'fileroomm'] as $path => $token) {
+				if (!in_array($token, $joined, true)) {
+					return $path;
+				}
+			}
+			throw new \LogicException('alice joined every room of the flow');
+		};
+		$state = fn (): array => $this->wiring->state() + ['joined' => $this->wiring->creation->joined, 'left' => $this->wiring->creation->left];
+		$flow = (new CriticalFlow('join-file-conversation', 'talk_join_file_conversation', 'talk', 'file.initialize', fn (): array => ['path' => $free()], $state))
+			->withoutPlanChanged('Talk does not sign a PlanState; the confirmed call checks the file, the room and the participation again.')
+			->hiding(function () use ($tree, $free): void {
+				$this->wiring->files->hidden = [$tree->nodes['/alice/files' . $free()]['id']];
+			}, fn () => $this->wiring->files->hidden = []);
+		(new FlowRunner($this, $this->gate, 'talk'))->run($flow);
+		$this->assertSame([['room' => 'fileroomr', 'user' => 'alice', 'password' => '', 'passed' => false]], $this->wiring->creation->joined);
+		$this->assertSame(['fileroomr'], $this->wiring->creation->left);
+		$this->assertSame([], $this->wiring->creation->invited, 'nobody is added directly');
+	}
+
 	/** @return void quoting a visible existing room share creates a message, and a hidden node refuses */
 	public function testQuotingAFile(): void {
 		$this->wiring->seedAttachment();

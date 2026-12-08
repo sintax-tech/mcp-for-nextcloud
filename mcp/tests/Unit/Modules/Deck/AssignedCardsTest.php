@@ -46,7 +46,7 @@ final class AssignedCardsTest extends TestCase {
 				default => throw new \RuntimeException($class),
 			};
 		});
-		$cards = new AssignedCards(new DeckServiceContext($container, $session));
+		$cards = new AssignedCards(new DeckServiceContext(new CardProtectionContainer($container, new NoCardProtections($this)), $session));
 		self::assertSame([12, 4], $cards->ids('alice', 'pedro'));
 	}
 
@@ -73,7 +73,7 @@ final class AssignedCardsTest extends TestCase {
 				default => throw new \RuntimeException($class),
 			};
 		});
-		$cards = new AssignedCards(new DeckServiceContext($container, $session));
+		$cards = new AssignedCards(new DeckServiceContext(new CardProtectionContainer($container, new NoCardProtections($this)), $session));
 		self::assertSame(range(1, AssignedCards::MAX_IDS), $cards->ids('alice', 'pedro'));
 	}
 }

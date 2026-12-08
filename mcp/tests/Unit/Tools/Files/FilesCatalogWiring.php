@@ -70,6 +70,8 @@ final class FilesCatalogWiring implements ContainerInterface {
 		?\OCA\Mcp\Platform\FileAccess\LockAwareWrite $locks = null,
 		?\OCA\Mcp\Access\FileTypes\FileTypeGuard $fileTypes = null,
 		?\OCA\Mcp\Platform\Backups\BackupLocation $backupLocation = null,
+		?\OCA\Mcp\Modules\Files\Reorganization\CrossStorageAccess $crossStorage = null,
+		?\OCA\Mcp\Modules\Files\Reorganization\CrossStoragePlan $crossStoragePlan = null,
 	): \OCA\Mcp\Modules\Files\Reorganization\Reorganization {
 		return (new self([
 			\OCA\Mcp\Platform\FileAccess\NodeAccessInfo::class => $access,
@@ -80,6 +82,8 @@ final class FilesCatalogWiring implements ContainerInterface {
 			\OCA\Mcp\Platform\FileAccess\LockAwareWrite::class => $locks,
 			\OCA\Mcp\Access\FileTypes\FileTypeGuard::class => $fileTypes,
 			\OCA\Mcp\Platform\Backups\BackupLocation::class => $backupLocation,
+			\OCA\Mcp\Modules\Files\Reorganization\CrossStorageAccess::class => $crossStorage,
+			\OCA\Mcp\Modules\Files\Reorganization\CrossStoragePlan::class => $crossStoragePlan,
 		]))->get(\OCA\Mcp\Modules\Files\Reorganization\Reorganization::class);
 	}
 	private function __construct(private array $services) {
@@ -138,6 +142,8 @@ final class FilesCatalogWiring implements ContainerInterface {
 	public function get(string $id): mixed {
 		if (array_key_exists($id, $this->services)) { return $this->services[$id]; }
 		if (isset($this->cache[$id])) { return $this->cache[$id]; }
+		// The actor's native favorites: none unless a test gives its own FakeFavorites.
+		if ($id === \OCP\ITagManager::class) { return $this->cache[$id] = new FakeFavorites(); }
 		if (!$this->has($id)) { throw new \LogicException('Unexpected Files test service ' . $id); }
 		$r = new \ReflectionClass($id);
 		$args = [];
@@ -150,6 +156,6 @@ final class FilesCatalogWiring implements ContainerInterface {
 		return $this->cache[$id] = $r->newInstanceArgs($args);
 	}
 	public function has(string $id): bool {
-		return array_key_exists($id, $this->services) || (str_starts_with($id, 'OCA\\Mcp\\Modules\\Files\\') && class_exists($id) && (new \ReflectionClass($id))->isInstantiable());
+		return array_key_exists($id, $this->services) || $id === \OCP\ITagManager::class || (str_starts_with($id, 'OCA\\Mcp\\Modules\\Files\\') && class_exists($id) && (new \ReflectionClass($id))->isInstantiable());
 	}
 }

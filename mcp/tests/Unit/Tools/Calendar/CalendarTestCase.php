@@ -34,7 +34,7 @@ use OCA\Mcp\Modules\Calendar\Writing\TrashPolicy;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IAppConfig;
 use OCP\Calendar\IAvailabilityResult;
-use OCP\Calendar\IManager;
+use OCA\Mcp\Modules\Calendar\AvailabilitySource;
 use OCP\IConfig;
 use OCP\IGroupManager;
 use OCP\IUser;
@@ -60,6 +60,8 @@ abstract class CalendarTestCase extends TestCase {
 	protected const NOW = '2026-03-10T12:00:00Z';
 
 	protected FakeCalendarStore $store;
+	/** Complete current Calendar item policy for exclusion consumer tests; null is actual config absence. */
+	protected ?string $eventPolicyRaw = null;
 	/** The resource scope the tools read; unrestricted unless a test restricts a module. */
 	protected ScopeStub $scope;
 	protected FakeCalendarDav $dav;
@@ -85,6 +87,10 @@ abstract class CalendarTestCase extends TestCase {
 	protected array $accountTimezones = [];
 	/** @var list<string> e-mail addresses the availability API gives no verdict for */
 	protected array $unknownEmails = [];
+	/** @var list<string> Calendar grant operations the policy answers true for in the create draft; none by default. */
+	protected array $recurrenceGrants = [];
+	/** Whether reading calendar.recurrence fails, as an unreadable policy does. */
+	protected bool $recurrenceUnreadable = false;
 	/** Whether the availability API throws. */
 	protected bool $availabilityFails = false;
 	/** E-mail addresses per account id, for the guest list. */
@@ -116,7 +122,7 @@ abstract class CalendarTestCase extends TestCase {
 		$this->scope = new ScopeStub();
 		$access = ScopeStub::access($this->store, $this->scope);
 		$classification = new Classification();
-		$repository = new EventRepository($this->store, $classification);
+		$repository = new EventRepository($this->store, $classification, \OCA\Mcp\Tests\Unit\Modules\Calendar\EventRuleDoubles::fromRaw($this, fn () => $this->eventPolicyRaw));
 		$dates = new DateInput();
 		$mapper = new EventMapper();
 		$builder = new EventBuilder();
@@ -126,19 +132,26 @@ abstract class CalendarTestCase extends TestCase {
 		$scheduling = new Scheduling($appConfig);
 		$listCalendars = new ListCalendarsHandler($access);
 		$listEvents = new ListEventsHandler($access, $this->store, $repository, $classification, new EventExpander(), $mapper, $dates, $time, $logger);
-		$createEvent = new CreateEventDraft($access, $guard, $this->dav, $this->store, $repository, $builder, $mapper, $dates, $attendees, $scheduling, $time);
-		$updateEvent = new UpdateEventDraft($access, $guard, $this->dav, $this->store, $repository, $builder, $mapper, $dates, $attendees, $scheduling, $time);
+		$grants = $this->createMock(\OCA\Mcp\Access\Grants\GrantPolicy::class);
+		$grants->method('granted')->willReturnCallback(fn (string $uid, string $module, string $operation): bool => $module === 'calendar' && in_array($operation, $this->recurrenceGrants, true));
+		$createEvent = new CreateEventDraft($access, $guard, $this->dav, $this->store, $repository, $builder, $mapper, $dates, $attendees, $scheduling, $time, \OCA\Mcp\Tests\Unit\Modules\Calendar\RecurrenceDoubles::series($grants), $this->createMock(\OCA\Mcp\Modules\Calendar\Writing\RecurrenceCapacity::class));
+		$updateEvent = new UpdateEventDraft($access, $guard, $this->dav, $this->store, $repository, $builder, $mapper, $dates, $attendees, $scheduling, $time, \OCA\Mcp\Tests\Unit\Modules\Calendar\RecurrenceDoubles::seriesEdit($grants), $this->createMock(\OCA\Mcp\Modules\Calendar\Writing\RecurrenceCapacity::class),
+			\OCA\Mcp\Tests\Unit\Modules\Calendar\RecurrenceDoubles::occurrenceDraft($access, $guard, $this->dav, $this->store, $repository, $builder, $mapper, $dates, $attendees, $scheduling, $time, $grants, $this->createMock(\OCA\Mcp\Modules\Calendar\Writing\RecurrenceCapacity::class)),
+			\OCA\Mcp\Tests\Unit\Modules\Calendar\SeriesSplitDoubles::draft($this, $access, $guard, $this->dav, $this->store, $repository, $attendees, $time, $grants, $this->createMock(\OCA\Mcp\Modules\Calendar\Writing\RecurrenceCapacity::class)));
 		$moveEvent = new MoveEventDraft($access, $relocator, $guard);
 		$deleteEvent = new DeleteEventDraft($access, $guard, $this->dav, $this->store, $repository, new TrashPolicy($config), $scheduling);
 		$transferEvent = new TransferEventDraft($relocator);
+		$cancellation = \OCA\Mcp\Tests\Unit\Modules\Calendar\CancellationDoubles::draft($access, $guard, $this->dav, $this->store, $repository, $builder,
+			$attendees, $scheduling, $time, $grants, $this->createMock(\OCA\Mcp\Modules\Calendar\Writing\RecurrenceCapacity::class));
 		$this->writeHandlers = [
 			'calendar_create_event' => $createEvent,
 			'calendar_update_event' => $updateEvent,
 			'calendar_move_event' => $moveEvent,
 			'calendar_delete_event' => $deleteEvent,
 			'calendar_transfer_event' => $transferEvent,
+			'calendar_cancel_occurrence' => $cancellation,
 		];
-		$calendarManager = $this->createMock(IManager::class);
+		$calendarManager = $this->createMock(AvailabilitySource::class);
 		$calendarManager->method('checkAvailability')->willReturnCallback(function ($start, $end, $organizer, array $emails): array {
 			$this->availabilityAsked[] = [$start->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d\TH:i:s\Z'), $end->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d\TH:i:s\Z')];
 			if ($this->availabilityFails) {
@@ -181,11 +194,14 @@ abstract class CalendarTestCase extends TestCase {
 			$deleteEvent,
 			$transferEvent,
 			$this->approval = new \OCA\Mcp\Modules\Calendar\Approval\CalendarDraftApproval($scheduling, $builder, $guard, $warnings, $zones),
+			$cancellation,
 			CalendarAvailabilityFixture::handler($this->createMock(\OCA\Mcp\Access\Grants\GrantPolicy::class), $this->users(), $this->createMock(\Psr\Container\ContainerInterface::class), $calendarManager, array_keys($this->emails)),
 			CalendarAvailabilityFixture::suggestion($this->createMock(\OCA\Mcp\Access\Grants\GrantPolicy::class), $this->users(), $this->createMock(\Psr\Container\ContainerInterface::class), $calendarManager, array_keys($this->emails)),
 		);
 		$policy = $this->createMock(\OCA\Mcp\Access\Grants\GrantPolicy::class);
-		$policy->method('granted')->willReturn(true);
+		// calendar.recurrence follows the same list as the create draft; every other grant is allowed, as before.
+		$policy->method('granted')->willReturnCallback(fn (string $uid, string $module, string $operation): bool => $operation !== 'recurrence'
+			|| ($this->recurrenceUnreadable ? throw new \OCA\Mcp\Access\Policy\PolicyUnavailable('unreadable') : in_array('recurrence', $this->recurrenceGrants, true)));
 		// The registry admits a tool through grantedAny (its operation, or its grantAnyOf alternatives).
 		$policy->method('grantedAny')->willReturn(true);
 		$apps = $this->createMock(\OCP\App\IAppManager::class);
@@ -223,7 +239,7 @@ abstract class CalendarTestCase extends TestCase {
 	 *
 	 * @return IUserManager double
 	 */
-	private function users(): IUserManager {
+	protected function users(): IUserManager {
 		$users = $this->createMock(IUserManager::class);
 		$users->method('get')->willReturnCallback(function ($uid): ?IUser {
 			$names = ['alice' => 'Alice Silva', 'bob' => 'Roberto Almeida', 'carla' => 'Carla Dias', 'dave' => 'Dave Lima'];

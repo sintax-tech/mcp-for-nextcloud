@@ -1,0 +1,100 @@
+{
+  "34": {
+    "server": "34.0.0",
+    "files": {
+      "lib/public/Security/ICrypto.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v34.0.0/lib/public/Security/ICrypto.php",
+        "sha256": "397bb7217877afaa06a7019cdb34f6895164ea457478ffc4910146f27fcbb78c"
+      },
+      "lib/public/ITagManager.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v34.0.0/lib/public/ITagManager.php",
+        "sha256": "baa7362e1d30ea9cae84f0fcf8aa9944f04dca026dede06fa2803d48e9c180e0"
+      },
+      "lib/public/ITags.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v34.0.0/lib/public/ITags.php",
+        "sha256": "b4e3305a1cafcf37e9bb7694f544cb62e24d1338a457ad4fd9d9e0ff8e0e9b65"
+      },
+      "apps/dav/lib/CalDAV/TipBroker.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v34.0.0/apps/dav/lib/CalDAV/TipBroker.php",
+        "sha256": "475e08abaa481cb10cc6f82fae737856005a77db733a17d0006312f10c0752bc"
+      },
+      "apps/dav/lib/CalDAV/Schedule/IMipService.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v34.0.0/apps/dav/lib/CalDAV/Schedule/IMipService.php",
+        "sha256": "82c4bd3afec156d2c187a8c02f606000f6be69729782b00869c170e63b073f6d"
+      },
+      "apps/dav/lib/CalDAV/DefaultCalendarValidator.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v34.0.0/apps/dav/lib/CalDAV/DefaultCalendarValidator.php",
+        "sha256": "3701729c9f9075eeffbb4ff04dcb2c01221ee01ffee4bab9729b4cf3974c7a70"
+      },
+      "apps/dav/lib/DAV/CustomPropertiesBackend.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v34.0.0/apps/dav/lib/DAV/CustomPropertiesBackend.php",
+        "sha256": "16db142079b700db7fa69e90789ac1a4d8a3cdcfc609175df8c90f13af1f3229"
+      },
+      "apps/dav/lib/Db/PropertyMapper.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v34.0.0/apps/dav/lib/Db/PropertyMapper.php",
+        "sha256": "5979dd00c0afd45eec58b5faec67caaf2f17f127a5837f6225ceb0092de42670"
+      },
+      "apps/dav/lib/ServerFactory.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v34.0.0/apps/dav/lib/ServerFactory.php",
+        "sha256": "add9a65f02f984db3f65572b16aa1c4a00723f15b59bb937a949ecb3b63087b2"
+      },
+      "lib/public/Calendar/IAvailabilityResult.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v34.0.0/lib/public/Calendar/IAvailabilityResult.php",
+        "sha256": "856839c0c76ad78539c3d6f4b67f17a99f1dcfa2f6eac18e8e27e123ffce7eba"
+      },
+      "lib/public/Calendar/ICalendar.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v34.0.0/lib/public/Calendar/ICalendar.php",
+        "sha256": "9d575b0600f4ea66418d71307b357f7dcab53feca3e348b560d289ba4a348c4b"
+      }
+    }
+  },
+  "35": {
+    "server": "35.0.0",
+    "files": {
+      "lib/public/Security/ICrypto.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v35.0.0/lib/public/Security/ICrypto.php",
+        "sha256": "49efc0a91f50a90453fdd663ef7d7ab8abd263d85db716912f7296bd1a2dea17"
+      },
+      "lib/public/ITagManager.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v35.0.0/lib/public/ITagManager.php",
+        "sha256": "baa7362e1d30ea9cae84f0fcf8aa9944f04dca026dede06fa2803d48e9c180e0"
+      },
+      "lib/public/ITags.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v35.0.0/lib/public/ITags.php",
+        "sha256": "fd00510e412b4fa965b420844d4b708a0eaecaf88f3fd7b11b7dade5484a125c"
+      },
+      "apps/dav/lib/CalDAV/TipBroker.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v35.0.0/apps/dav/lib/CalDAV/TipBroker.php",
+        "sha256": "eb070af7f49565c35d3ece8f3196864fb9ebe420b98f1f2006fb417440b13d74"
+      },
+      "apps/dav/lib/CalDAV/Schedule/IMipService.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v35.0.0/apps/dav/lib/CalDAV/Schedule/IMipService.php",
+        "sha256": "66da3f8a1d1c242530d6ed6a49ba2286f83e44784e3ef0c9ea19ff0622823f77"
+      },
+      "apps/dav/lib/CalDAV/DefaultCalendarValidator.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v35.0.0/apps/dav/lib/CalDAV/DefaultCalendarValidator.php",
+        "sha256": "3701729c9f9075eeffbb4ff04dcb2c01221ee01ffee4bab9729b4cf3974c7a70"
+      },
+      "apps/dav/lib/DAV/CustomPropertiesBackend.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v35.0.0/apps/dav/lib/DAV/CustomPropertiesBackend.php",
+        "sha256": "d4521c5be9c42948ce5b16ea25d5b4d7c78e6421866b3fc35ec269931d7a6fa1"
+      },
+      "apps/dav/lib/Db/PropertyMapper.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v35.0.0/apps/dav/lib/Db/PropertyMapper.php",
+        "sha256": "30942b18567c7f6cb7e09b50a30a23e36999345f1fc61bb08c072c9a78117773"
+      },
+      "apps/dav/lib/ServerFactory.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v35.0.0/apps/dav/lib/ServerFactory.php",
+        "sha256": "add9a65f02f984db3f65572b16aa1c4a00723f15b59bb937a949ecb3b63087b2"
+      },
+      "lib/public/Calendar/IAvailabilityResult.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v35.0.0/lib/public/Calendar/IAvailabilityResult.php",
+        "sha256": "856839c0c76ad78539c3d6f4b67f17a99f1dcfa2f6eac18e8e27e123ffce7eba"
+      },
+      "lib/public/Calendar/ICalendar.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v35.0.0/lib/public/Calendar/ICalendar.php",
+        "sha256": "bc37713e53e2aac0ba38afd5c2d0374ddc10e18ba2eb546e1a6a324a82e6a859"
+      }
+    }
+  }
+}

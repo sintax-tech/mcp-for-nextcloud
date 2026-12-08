@@ -35,7 +35,8 @@ final class CatalogContractTest extends ArchitectureCase {
 		$position = array_search('mail_set_flags', $names, true);
 		self::assertNotFalse($position);
 		array_splice($names, $position, 0, ['mail_read_attachment']);
-		array_splice($names, array_search('mail_send_message', $names, true) + 1, 0, ['mail_save_attachment']);
+		// The reply needs the mail.reply capability, which the legacy golden has none of either: last of the Mail catalog.
+		array_splice($names, array_search('mail_send_message', $names, true) + 1, 0, ['mail_save_attachment', 'mail_reply_message']);
 		// The mail card routine also needs the attachment capability, so the legacy golden has none either.
 		array_splice($names, array_search('routines_create_meeting', $names, true) + 1, 0, ['routines_create_mail_card']);
 		$attachment = array_values(array_filter($definitions, static fn (array $row): bool => $row['name'] === 'mail_read_attachment'));
@@ -50,7 +51,7 @@ final class CatalogContractTest extends ArchitectureCase {
 		self::assertSame([], ToolContracts::registration(null, [PortlessWork::class], $here));
 		self::assertNotSame([], ToolContracts::registration(null, [PortlessWork::class, PortWork::class], $here));
 		self::assertSame([], ToolContracts::registration(\OCA\Mcp\Modules\Notes\NotesRegistration::class, [PortWork::class], $here, $this->bindings(\OCA\Mcp\Modules\Notes\NotesRegistration::class)));
-		self::assertSame(1, $this->bindings(\OCA\Mcp\Modules\Notes\NotesRegistration::class));
+		self::assertSame(4, $this->bindings(\OCA\Mcp\Modules\Notes\NotesRegistration::class));
 		self::assertSame(0, $this->bindings(EmptyRegistrationFixture::class));
 		self::assertNotSame([], ToolContracts::registration(EmptyRegistrationFixture::class, [PortlessWork::class], $here, $this->bindings(EmptyRegistrationFixture::class)));
 		self::assertNotSame([], ToolContracts::registration(\stdClass::class, [], $here));

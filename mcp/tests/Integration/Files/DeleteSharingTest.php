@@ -69,7 +69,7 @@ final class DeleteSharingTest extends ExclusionTestCase {
 			$client = new McpClient($kind === 'bearer' ? LoginFactory::bearer(self::BOB) : LoginFactory::basic(self::BOB));
 			$read = $client->tool('files_read', ['path' => $path]);
 			self::assertTrue($read->ok(), $read->describe());
-			$metadata = json_decode($read->result()['content'][1]['text'], true);
+			$metadata = $read->structured();
 			self::assertTrue($metadata['access']['permissions']['delete']);
 			self::assertFalse($metadata['access']['permissions']['update']);
 			self::assertTrue($client->write('files_delete', ['path' => $target, 'confirm_shared' => true])->isError());

@@ -10,12 +10,19 @@ namespace OCA\Mcp\Modules\Notifications\Integration;
 use DateTimeImmutable;
 use DateTimeZone;
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
+use OCA\Mcp\Modules\Notifications\NotesNotificationScope;
+use OCA\Mcp\Modules\Notifications\Reading\TablesNotificationScope;
+use OCA\Mcp\Modules\Notifications\Reading\TalkScopedNotifications;
 use OCP\Notification\IManager;
 use OCP\Notification\INotification;
 use Psr\Container\ContainerInterface;
 
 /** Native Handler::get only; opaque projection never calls a formatter or origin service. */
 final class NotificationsGateway {
+	/** Common native prefix. Handler::get has no descending cursor/offset on NC34/35 (:239–260). */
+	private const NATIVE_LIMIT = 200;
+	/** Expanded prefix, read at most once: 1000 unique rows and at most 1200 physical rows over both calls. */
+	private const NATIVE_CEILING = 1000;
 	/** @param ContainerInterface $container lazy native handler @param IManager $notifications in-memory filter factory @param NotificationsSurface $surface read signature guard */
 	public function __construct(private ContainerInterface $container, private IManager $notifications, private NotificationsSurface $surface) {}
 	/**
@@ -25,22 +32,42 @@ final class NotificationsGateway {
 	 * @throws PolicyUnavailable on incompatible native output; never widen to an unfiltered read
 	 */
 	public function latest(string $actor, int $limit): array {
-		if ($actor === '' || $limit < 1 || $limit > 200 || !$this->surface->supported()) throw new PolicyUnavailable('The notification inbox is unavailable.');
+		if ($actor === '' || $limit < 1 || $limit > self::NATIVE_LIMIT || !$this->surface->supported()) throw new PolicyUnavailable('The notification inbox is unavailable.');
 		$filter = $this->notifications->createNotification();
 		$filter->setUser($actor);
 		// The native factory initializes the timestamp to epoch; setDateTime deliberately rejects epoch.
 		// Verify the empty filter rather than narrowing the query to the current time.
 		if ($filter->getUser() !== $actor || $filter->getDateTime()->getTimestamp() !== 0 || $filter->getApp() !== ''
 			|| $filter->getObjectType() !== '' || $filter->getObjectId() !== '' || $filter->getSubject() !== '' || $filter->getMessage() !== '') throw new PolicyUnavailable('The notification inbox is unavailable.');
-		$rows = $this->container->get(NotificationsSurface::HANDLER)->get($filter, $limit);
-		if (!is_array($rows) || count($rows) > $limit) throw new PolicyUnavailable('The notification inbox is unavailable.');
-		$items = []; $previous = PHP_INT_MAX;
-		foreach ($rows as $id => $notification) {
-			if (!is_int($id) || $id < 1 || $id >= $previous || !$notification instanceof INotification || $notification->getUser() !== $actor) throw new PolicyUnavailable('The notification inbox is unavailable.');
-			$previous = $id;
-			$items[] = ['id' => $id, 'app' => $notification->getApp(),
-				'datetime' => DateTimeImmutable::createFromInterface($notification->getDateTime())->setTimezone(new DateTimeZone('UTC'))->format(DATE_ATOM)];
+		$handler = $this->container->get(NotificationsSurface::HANDLER);
+		$items = [];
+		$prefix = [];
+		$visible = DeckNotificationScope::batch($this->container, $actor);
+		$truncated = false;
+		foreach ([self::NATIVE_LIMIT, self::NATIVE_CEILING] as $cap) {
+			$rows = $handler->get($filter, $cap);
+			if (!is_array($rows) || count($rows) > $cap) throw new PolicyUnavailable('The notification inbox is unavailable.');
+			// Concurrent arrivals are beyond the original horizon; dismissed IDs may disappear.
+			// Strict descending validation below still rejects reordered surviving IDs.
+			$previous = PHP_INT_MAX;
+			foreach ($rows as $id => $notification) {
+				if (!is_int($id) || $id < 1 || $id >= $previous || !$notification instanceof INotification || $notification->getUser() !== $actor) throw new PolicyUnavailable('The notification inbox is unavailable.');
+				$previous = $id;
+				if ($prefix !== [] && ($id > array_key_first($prefix) || isset($prefix[$id]))) continue;
+				if (!$visible($notification)) continue;
+				if (!MailNotificationScope::visible($this->container, $actor, $notification)) continue;
+				if (!TablesNotificationScope::visible($this->container, $actor, $notification)) continue;
+				if (!NotesNotificationScope::visible($this->container, $actor, $notification)) continue;
+				if (!TalkScopedNotifications::visible($this->container, $actor, $notification)) continue;
+				$items[] = ['id' => $id, 'app' => $notification->getApp(),
+					'datetime' => DateTimeImmutable::createFromInterface($notification->getDateTime())->setTimezone(new DateTimeZone('UTC'))->format(DATE_ATOM)];
+				if (count($items) > $limit) { break; }
+			}
+			$truncated = count($items) > $limit || ($cap === self::NATIVE_CEILING && count($rows) === $cap);
+			if (count($items) > $limit || count($rows) < $cap) { break; }
+			$prefix = array_fill_keys(array_keys($rows), true);
 		}
-		return ['items' => $items, 'truncated' => count($rows) === $limit];
+
+		return ['items' => array_slice($items, 0, $limit), 'truncated' => $truncated];
 	}
 }

@@ -13,7 +13,7 @@ final class AlarmSchema {
 	public static function property(): array {
 		return [
 			'type' => 'array', 'minItems' => 0, 'maxItems' => 5,
-			'description' => 'Optional DISPLAY reminders relative to the start (start of day for all-day events), up to 4 weeks. Omit to keep current behavior. On update, replaces only DISPLAY reminders relative to the start; [] removes those reminders. Other reminders and recurrence overrides stay unchanged.',
+			'description' => 'Optional DISPLAY reminders relative to the start (start of day for all-day events), up to 4 weeks. Omit to keep current behavior. On update, replaces only DISPLAY reminders relative to the start; [] removes those reminders. Applies to the master unless recurrenceId selects one occurrence; other reminders and all other components stay unchanged.',
 			'items' => [
 				'type' => 'object', 'additionalProperties' => false, 'required' => ['minutesBefore'],
 				'properties' => [

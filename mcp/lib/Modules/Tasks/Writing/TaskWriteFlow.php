@@ -137,7 +137,7 @@ final class TaskWriteFlow {
 			'requiresConfirmation' => true,
 			'message' => Translator::t('Nothing was changed. Show this plan and ask for explicit confirmation.'),
 			'action' => $name,
-			'calendar' => (array)$calendar,
+			'calendar' => $calendar->toArray(),
 			'etag' => $row['etag'] ?? null,
 			'before' => $before,
 			// A new task has no uid the person could use yet: the confirmed call generates a random one and returns it.

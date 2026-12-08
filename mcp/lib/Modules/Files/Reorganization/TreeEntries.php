@@ -8,6 +8,7 @@ declare(strict_types=1);
 /** Sort and describe the readable entries of a Files tree. */
 namespace OCA\Mcp\Modules\Files\Reorganization;
 
+use OCA\Mcp\Modules\Files\Reading\FavoriteSet;
 use OCA\Mcp\Platform\FileAccess\NodeAccess;
 use OCA\Mcp\Platform\FileAccess\NodeAccessInfo;
 use OCP\Files\Folder;
@@ -18,10 +19,12 @@ final class TreeEntries {
 	/**
 	 * Bind the existing collaborators without storing operation state.
 	 * @param NodeAccessInfo $access access collaborator.
+	 * @param FavoriteSet $favorites the actor's own favorites, read natively
 	 * @return void
 	 */
 	public function __construct(
 		private readonly NodeAccessInfo $access,
+		private readonly FavoriteSet $favorites,
 	) {
 	}
 
@@ -49,7 +52,8 @@ final class TreeEntries {
 	 * @param string $userId authenticated user
 	 * @param Node $node entry to describe
 	 * @param string $relative user-relative path of the entry
-	 * @return array{name:string, path:string, isDir:bool, size:int, mtime:string, mime:string, access:array<string, mixed>}
+	 * @return array{name:string, path:string, isDir:bool, size:int, mtime:string, mime:string, access:array<string, mixed>, favorite:bool|null}
+	 *     favorite is the actor's own favorite state, null when Nextcloud cannot tell
 	 */
 	public function entry(Folder $root, string $userId, Node $node, string $relative): array {
 		$isDir = NodeAccess::isFolder($node);
@@ -61,6 +65,7 @@ final class TreeEntries {
 			'mtime' => gmdate('D, d M Y H:i:s \\G\\M\\T', (int)$node->getMTime()),
 			'mime' => $isDir ? 'httpd/unix-directory' : (string)$node->getMimetype(),
 			'access' => $this->access->describe($node, $userId),
+			'favorite' => $this->favorites->isFavorite($userId, (int)$node->getId()),
 		];
 	}
 }

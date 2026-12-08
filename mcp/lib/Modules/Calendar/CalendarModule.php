@@ -14,7 +14,7 @@ use OCA\Mcp\Modules\Calendar\Presentation\CalendarPlanRenderer;
 /**
  * The Calendar module: the tools of {@see CalendarToolCatalog}, their behaviour notes and the Markdown of their plans.
  * Every write is planned first and only runs when the same call comes back with `confirm: true`; a calendar of
- * somebody else also needs `confirm_shared: true`, and a deletion only happens where the calendar trash bin keeps it.
+ * somebody else also needs `confirm_shared: true`, and a whole-object deletion only happens where the calendar trash bin keeps it. Cancelling one occurrence updates the stored series.
  */
 final class CalendarModule extends CatalogModule {
 	/**

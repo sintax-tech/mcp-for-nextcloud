@@ -9,11 +9,13 @@ namespace OCA\Mcp\Tests\Unit\Mcp\Prompts;
 
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Mcp\Protocol\McpProtocol;
+use OCA\Mcp\Mcp\Protocol\ServerIdentity;
 use OCA\Mcp\Mcp\Prompts\PromptCatalog;
 use OCA\Mcp\Tests\Unit\InMemoryConfig;
 use OCA\Mcp\Tests\Unit\InstalledApp;
 use OCA\Mcp\Mcp\Tools\ToolRegistry;
 use OCP\App\IAppManager;
+use OCP\IURLGenerator;
 use OCP\IUserManager;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -42,9 +44,12 @@ final class PromptCatalogTest extends TestCase {
 	private function build(GrantPolicy $policy): McpProtocol {
 		$apps = $this->createMock(IAppManager::class);
 		InstalledApp::mock($apps);
+		$urls = $this->createMock(IURLGenerator::class);
+		$urls->method('imagePath')->willReturnCallback(static fn (string $app, string $image): string => "/apps/$app/img/$image");
+		$urls->method('getAbsoluteURL')->willReturnCallback(static fn (string $url): string => 'https://cloud.example' . $url);
 		return new McpProtocol(new ToolRegistry([], $policy, $apps,
 			$this->createMock(IUserManager::class), $this->createMock(LoggerInterface::class)),
-			new PromptCatalog(), $policy, $this->createMock(LoggerInterface::class), $apps);
+			new PromptCatalog(), $policy, $this->createMock(LoggerInterface::class), new ServerIdentity($apps, $urls));
 	}
 
 	/**
@@ -214,7 +219,14 @@ final class PromptCatalogTest extends TestCase {
 		$this->assertSame('complete', $result->resultType);
 		$this->assertSame([0, 'private'], [$result->ttlMs, $result->cacheScope]);
 		$version = InstalledApp::version();
-		$this->assertSame(['name' => McpProtocol::SERVER_NAME, 'version' => $version], (array)$result->_meta->{'io.modelcontextprotocol/serverInfo'});
+		$this->assertSame([
+			'name' => McpProtocol::SERVER_NAME,
+			'version' => $version,
+			'icons' => [
+				['src' => 'https://cloud.example/apps/mcp/img/app-dark.svg', 'mimeType' => 'image/svg+xml', 'theme' => 'light'],
+				['src' => 'https://cloud.example/apps/mcp/img/app.svg', 'mimeType' => 'image/svg+xml', 'theme' => 'dark'],
+			],
+		], json_decode(json_encode($result->_meta->{'io.modelcontextprotocol/serverInfo'}, JSON_THROW_ON_ERROR), true, 512, JSON_THROW_ON_ERROR));
 		$this->assertSame([PromptCatalog::EDIT_LOCALLY], array_column($result->prompts, 'name'));
 	}
 

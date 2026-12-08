@@ -7,12 +7,16 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Notifications\Integration;
 
+use Closure;
 use DateTimeImmutable;
 use DateTimeZone;
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
+use OCA\Mcp\Modules\Notifications\Reading\TablesNotificationScope;
+use OCA\Mcp\Modules\Notifications\Reading\TalkScopedNotifications;
 use OCA\Mcp\L10n\Translator;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
+use OCA\Mcp\Modules\Notifications\NotesNotificationScope;
 use OCP\IUser;
 use OCP\IUserSession;
 use OCP\Notification\INotification;
@@ -44,7 +48,7 @@ final class NotificationsDismissal {
 	 */
 	public function describe(string $actor, int $id): array {
 		$this->admit($actor);
-		$row = $this->before($this->handler(), $actor, $id);
+		$row = $this->before($this->handler(), $actor, $id, DeckNotificationScope::batch($this->container, $actor));
 		if ($row === null) {
 			return $this->plan($id, false, null, null,
 				Translator::t('No notification with this id is in your inbox. A missing id and an id owned by somebody else are reported the same way, and nothing is removed.'),
@@ -65,7 +69,8 @@ final class NotificationsDismissal {
 	public function apply(string $actor, int $id): array {
 		$this->admit($actor);
 		$handler = $this->handler();
-		$row = $this->before($handler, $actor, $id);
+		$visible = DeckNotificationScope::batch($this->container, $actor);
+		$row = $this->before($handler, $actor, $id, $visible);
 		if ($row === null) {
 			return $this->receipt($id, 'absent', false, 'not_sent', false, null, null,
 				Translator::t('No notification with this id is in your inbox. A missing id and an id owned by somebody else are reported the same way, and nothing is removed.'));
@@ -93,7 +98,7 @@ final class NotificationsDismissal {
 			}
 		}
 		try {
-			$again = $this->fetch($handler, $actor, $id);
+			$again = $this->fetch($handler, $actor, $id, $visible);
 			$present = $again !== null;
 		} catch (Throwable) {
 			return $this->receipt($id, 'uncertain', null, $push, true, $row['app'], $row['datetime'],
@@ -141,12 +146,13 @@ final class NotificationsDismissal {
 	 * @param object $handler native handler
 	 * @param string $actor authenticated account
 	 * @param int $id notification id
+	 * @param Closure(INotification):bool $visible Admission snapshot owned by this describe/effect operation.
 	 * @return array{app:string,datetime:string,notification:INotification}|null owned row, or null when it is not in this inbox
 	 * @throws PolicyUnavailable when the first read fails before an effect
 	 */
-	private function before(object $handler, string $actor, int $id): ?array {
+	private function before(object $handler, string $actor, int $id, Closure $visible): ?array {
 		try {
-			return $this->fetch($handler, $actor, $id);
+			return $this->fetch($handler, $actor, $id, $visible);
 		} catch (PolicyUnavailable $error) {
 			throw $error;
 		} catch (Throwable) {
@@ -158,11 +164,12 @@ final class NotificationsDismissal {
 	 * @param object $handler native handler
 	 * @param string $actor authenticated account
 	 * @param int $id notification id
+	 * @param Closure(INotification):bool $visible Admission snapshot owned by this describe/effect operation.
 	 * @return array{app:string,datetime:string,notification:INotification}|null owned row
 	 * @throws PolicyUnavailable when the row is not the actor's
 	 * @throws Throwable when the read fails for a reason other than a missing row
 	 */
-	private function fetch(object $handler, string $actor, int $id): ?array {
+	private function fetch(object $handler, string $actor, int $id, Closure $visible): ?array {
 		try {
 			$notification = $handler->getById($id, $actor);
 		} catch (Throwable $error) {
@@ -174,6 +181,14 @@ final class NotificationsDismissal {
 		if (!$notification instanceof INotification || $notification->getUser() !== $actor) {
 			throw new PolicyUnavailable(Translator::t('Dismissing notifications is not available.'));
 		}
+		// SC-DK: a Deck notification about a board outside the caller's scope is absent, exactly like a foreign id.
+		if (!$visible($notification)
+			|| !MailNotificationScope::visible($this->container, $actor, $notification)
+			|| !TablesNotificationScope::visible($this->container, $actor, $notification)
+			|| !NotesNotificationScope::visible($this->container, $actor, $notification)) {
+			return null;
+		}
+		if (!TalkScopedNotifications::visible($this->container, $actor, $notification)) return null;
 		return [
 			'app' => $notification->getApp(),
 			'datetime' => DateTimeImmutable::createFromInterface($notification->getDateTime())->setTimezone(new DateTimeZone('UTC'))->format(DATE_ATOM),

@@ -16,7 +16,7 @@ use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 
 /**
  * Reads the body of one cached message of the user through the Mail app, only when the cache and the server are in
- * the same UID generation and the message fits the size budget.
+ * the same UID generation and the message fits the size budget; {@see self::envelope()} reads it without its body.
  *
  * Everything runs on one IMAP client of the Mail app, logged out at the end:
  * 1. the UIDVALIDITY of the folder on the server (STATUS, before the folder is selected) must equal the one of the
@@ -61,6 +61,39 @@ class MailBodyReader {
 	 * @throws MailUnavailableException when Mail is not available for the user
 	 */
 	public function read(string $userId, object $account, object $mailbox, object $message): object {
+		return $this->fetch($userId, $account, $mailbox, $message, true);
+	}
+
+	/**
+	 * The message without its body, as the Mail app reads it: its envelope (sender, recipients, Reply-To, Message-ID),
+	 * for a reply. Steps 1, 3 and 5 hold as for the body; the size budget of step 2 does not apply, because no content
+	 * is read, and the UIDVALIDITY of the selection is checked once the Mail app's fetch selected the folder.
+	 *
+	 * @param string $userId authenticated user UID
+	 * @param object $account OCA\Mail\Account the user owns
+	 * @param object $mailbox OCA\Mail\Db\Mailbox of that account, as stored now
+	 * @param object $message OCA\Mail\Db\Message of that folder
+	 * @return object OCA\Mail\Model\IMAPMessage without its body
+	 * @throws ToolFailure when the cache is of another UID generation, the message changed, is gone or the server
+	 *     cannot be read
+	 * @throws MailUnavailableException when Mail is not available for the user
+	 */
+	public function envelope(string $userId, object $account, object $mailbox, object $message): object {
+		return $this->fetch($userId, $account, $mailbox, $message, false);
+	}
+
+	/**
+	 * @param string $userId authenticated user UID
+	 * @param object $account OCA\Mail\Account the user owns
+	 * @param object $mailbox OCA\Mail\Db\Mailbox of that account, as stored now
+	 * @param object $message OCA\Mail\Db\Message of that folder
+	 * @param bool $body whether the body is read, after the size preflight
+	 * @return object OCA\Mail\Model\IMAPMessage
+	 * @throws ToolFailure when the cache is of another UID generation, the message changed, is gone, is too large or
+	 *     the server cannot be read
+	 * @throws MailUnavailableException when Mail is not available for the user
+	 */
+	private function fetch(string $userId, object $account, object $mailbox, object $message, bool $body): object {
 		$manager = $this->services->mailManager($userId);
 		$factory = $this->services->clientFactory($userId);
 		$cached = MailCacheGeneration::of($mailbox);
@@ -76,12 +109,15 @@ class MailBodyReader {
 			if ($this->preflight->uidValidity($client, $name) !== $cached) {
 				throw new ToolFailure(MailMessages::messageChanged());
 			}
-			$this->preflight->check($client, $name, $uid, $cachedId);
-			if ($this->preflight->uidValidity($client, $name) !== $cached) {
-				throw new ToolFailure(MailMessages::messageChanged());
+			if ($body) {
+				$this->preflight->check($client, $name, $uid, $cachedId);
+				if ($this->preflight->uidValidity($client, $name) !== $cached) {
+					throw new ToolFailure(MailMessages::messageChanged());
+				}
 			}
-			$imap = $manager->getImapMessage($client, $account, $mailbox, $uid, true);
-			if (!MailBodyPreflight::sameMessage($cachedId, (string)$imap->getMessageId())) {
+			$imap = $manager->getImapMessage($client, $account, $mailbox, $uid, $body);
+			if ((!$body && $this->preflight->uidValidity($client, $name) !== $cached)
+				|| !MailBodyPreflight::sameMessage($cachedId, (string)$imap->getMessageId())) {
 				throw new ToolFailure(MailMessages::messageChanged());
 			}
 			return $imap;

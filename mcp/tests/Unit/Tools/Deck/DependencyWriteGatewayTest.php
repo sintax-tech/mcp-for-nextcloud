@@ -51,7 +51,7 @@ final class DependencyWriteGatewayTest extends TestCase {
 		});
 		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->willReturnCallback(fn ($id) => $this->services[$id]);
-		$this->gateway = new DeckServiceGateway($container, $this->createMock(\OCP\AppFramework\Utility\ITimeFactory::class));
+		$this->gateway = new DeckServiceGateway(new \OCA\Mcp\Tests\Unit\Modules\Deck\CardProtectionContainer($container, new \OCA\Mcp\Tests\Unit\Modules\Deck\NoCardProtections($this)), $this->createMock(\OCP\AppFramework\Utility\ITimeFactory::class));
 	}
 
 	public function testTraversalLoadsParentsOncePerOperationWithoutCardServiceFind(): void {

@@ -94,9 +94,9 @@ final class GrantPolicyTest extends TestCase {
 	}
 
 	public function testCatalogMatchesContractAndUnknownOperationsAreRefused(): void {
-		$this->assertSame(['read', 'edit', 'create', 'move', 'restore', 'share', 'link', 'delete', 'tags', 'comments'], GrantCatalog::CATALOG['files']);
-		$this->assertSame(['read', 'create', 'edit', 'move', 'delete', 'transfer', 'availability'], GrantCatalog::CATALOG['calendar']);
-		$this->assertSame(['read', 'reply', 'attach', 'quote', 'create'], GrantCatalog::CATALOG['talk']);
+		$this->assertSame(['read', 'edit', 'create', 'move', 'restore', 'share', 'link', 'delete', 'tags', 'comments', 'move_across', 'favorites'], GrantCatalog::CATALOG['files']);
+		$this->assertSame(['read', 'create', 'edit', 'move', 'delete', 'transfer', 'availability', 'recurrence', 'subscriptions', 'occurrence.edit', 'occurrence.delete', 'series.split'], GrantCatalog::CATALOG['calendar']);
+		$this->assertSame(['read', 'reply', 'attach', 'quote', 'create', 'file.initialize'], GrantCatalog::CATALOG['talk']);
 		$this->expectException(InvalidArgumentException::class);
 		$this->policy->setGrant('alice', 'files', 'destroy', true);
 	}
@@ -156,7 +156,7 @@ final class GrantPolicyTest extends TestCase {
 		$this->assertTrue($state['alice']['eligible']);
 		$this->assertFalse($state['alice']['grants']['files']['read']);
 		$this->assertTrue($state['bob']['grants']['notes']['delete']);
-		$this->assertSame(['read' => true, 'edit' => false, 'create' => false, 'move' => false, 'restore' => false, 'share' => false, 'link' => false, 'delete' => false, 'tags' => false, 'comments' => false], $state['carol']['grants']['files']);
+		$this->assertSame(['read' => true, 'edit' => false, 'create' => false, 'move' => false, 'restore' => false, 'share' => false, 'link' => false, 'delete' => false, 'tags' => false, 'comments' => false, 'move_across' => false, 'favorites' => false], $state['carol']['grants']['files']);
 		foreach (['alice', 'bob', 'carol'] as $uid) {
 			foreach (GrantCatalog::CATALOG as $module => $operations) {
 				foreach ($operations as $operation) {

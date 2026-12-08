@@ -34,6 +34,7 @@ final class MailMessageReading implements MailSearchListing {
 	 *
 	 * @param MailServices $services resolver of the Mail classes
 	 * @param MailGateway $accounts read-only access to the accounts and folders of the Mail app
+	 * @param MailMessageGateway $messages injected message boundary, including the current operation's scope
 	 * @param UserTimezone $timezones time zone of each user
 	 * @param MailLinks $links direct links into the Mail app
 	 * @return void
@@ -41,6 +42,7 @@ final class MailMessageReading implements MailSearchListing {
 	public function __construct(
 		private MailServices $services,
 		private MailGateway $accounts,
+		private MailMessageGateway $messages,
 		private UserTimezone $timezones,
 		private MailLinks $links,
 	) {
@@ -92,7 +94,7 @@ final class MailMessageReading implements MailSearchListing {
 	 */
 	private function forUser(string $userId): array {
 		$zone = $this->timezones->forUser($userId);
-		$messages = new MailMessageGateway($this->services);
+		$messages = $this->messages;
 		$rows = new MailMessageRows($zone, $this->links);
 		$answer = new MailMessageAnswer($rows);
 		$search = new MailMessageSearch($this->services, $messages);

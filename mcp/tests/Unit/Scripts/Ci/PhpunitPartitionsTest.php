@@ -25,7 +25,8 @@ final class PhpunitPartitionsTest extends TestCase {
 		mkdir($this->work);
 		$prefix = 'OCA\\Mcp\\Tests\\Unit\\Contract\\EffectContracts\\';
 		$identities = [];
-		foreach (['CalendarEffectsContractTest::testCreationOfAnEvent', 'CalendarWritesEffectsContractTest::testMovingAnEvent',
+		foreach (['CalendarEffectsContractTest::testCreationOfAnEvent', 'CalendarCancellationEffectsContractTest::testCancellingOneOccurrence',
+			'CalendarWritesEffectsContractTest::testMovingAnEvent',
 			'CalendarWritesEffectsContractTest::testDeletingAnEvent', 'CalendarWritesEffectsContractTest::testTransferringAnEvent',
 			'TasksEffectsContractTest::testCreationOfATask', 'TasksWritesEffectsContractTest::testCompletionOfATask',
 			'AdminSettingsEffectsContractTest::testCheckoutLimit', 'FilesUploadRestoreEffectsContractTest::testUploadAndTheCreateRoute'] as $name) {
@@ -63,10 +64,10 @@ final class PhpunitPartitionsTest extends TestCase {
 
 	/** @return void All four profiles retain ownership; the verifier accepts their exact executed union. */
 	public function testPrepareAndVerifyKeepEveryIdentityExactlyOnce(): void {
-		$this->expectOutputRegex('/Complete official inventory verified: 11 cases, no gaps or duplicates/');
+		$this->expectOutputRegex('/Complete official inventory verified: 12 cases, no gaps or duplicates/');
 		PhpunitCoverage::prepare($this->work, PhpunitProfiles::filters());
 		$parts = json_decode(file_get_contents($this->work . '/inventory.json'), true, flags: JSON_THROW_ON_ERROR);
-		self::assertSame(['oracle' => 6, 'recordings' => 2, 'dev' => 1, 'supported' => 2], array_map('count', $parts));
+		self::assertSame(['oracle' => 7, 'recordings' => 2, 'dev' => 1, 'supported' => 2], array_map('count', $parts));
 		PhpunitCoverage::verify($this->work);
 	}
 

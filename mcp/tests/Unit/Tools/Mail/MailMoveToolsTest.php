@@ -14,6 +14,7 @@ use OCA\Mcp\Tests\Unit\InMemoryConfig;
 use OCA\Mcp\Tests\Unit\OAuth\Storage\InMemoryOAuthStore;
 use OCA\Mcp\Mcp\Tools\Validation\ArgumentValidationException;
 use OCA\Mcp\Modules\Mail\Integration\MailGateway;
+use OCA\Mcp\Modules\Mail\Integration\MailMessageGateway;
 use OCA\Mcp\Modules\Mail\Presentation\MailMessages;
 use OCA\Mcp\Modules\Mail\Presentation\MailMoveMessages;
 use OCA\Mcp\Modules\Mail\Presentation\MailMovePlanRenderer;
@@ -483,7 +484,7 @@ final class MailMoveToolsTest extends TestCase {
 			}
 			$this->events[] = $event;
 		});
-		return new MailMoveTools($this->app, new MailGateway($this->app), new UserTimezone($config), FakeMailLinks::create($this),
+		return new MailMoveTools($this->app, new MailGateway($this->app), new MailMessageGateway($this->app), new UserTimezone($config), FakeMailLinks::create($this),
 			new PlanState($config), $this->policy, $events);
 	}
 }

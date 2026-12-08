@@ -10,7 +10,7 @@ namespace OCA\Mcp\Tests\Unit\Tools\Calendar\Scheduling;
 use DateTimeImmutable;
 use OCA\Mcp\Modules\Calendar\Scheduling\AvailabilityCheck;
 use OCP\Calendar\IAvailabilityResult;
-use OCP\Calendar\IManager;
+use OCA\Mcp\Modules\Calendar\AvailabilitySource;
 use OCP\IUser;
 use OCP\IUserManager;
 use PHPUnit\Framework\TestCase;
@@ -19,6 +19,12 @@ use Psr\Log\LoggerInterface;
 final class AvailabilityCheckTest extends TestCase {
 	private const BOB = ['uid' => 'bob', 'email' => 'bob@example.invalid', 'displayName' => 'Roberto'];
 	private const CARLA = ['uid' => 'carla', 'email' => 'Carla@Example.Invalid', 'displayName' => 'Carla'];
+
+	/** @return void */
+	public function testConflictingDuplicateVerdictsStayUnverifiable(): void {
+		$manager = $this->manager([$this->verdict('bob@example.invalid', true), $this->verdict('MAILTO:Bob@example.invalid', false), $this->verdict('bob@example.invalid', true)]);
+		self::assertSame(['busy' => [], 'unverifiable' => [['uid' => 'bob', 'displayName' => 'Roberto']], 'failed' => false], $this->runCheck($manager, [self::BOB]));
+	}
 
 	/** @return void */
 	public function testFreeAttendeeIsNeitherBusyNorUnverifiable(): void {
@@ -63,7 +69,7 @@ final class AvailabilityCheckTest extends TestCase {
 
 	/** @return void */
 	public function testApiExceptionFailsAndLogsOnlyTheClass(): void {
-		$manager = $this->createMock(IManager::class);
+		$manager = $this->createMock(AvailabilitySource::class);
 		$manager->method('checkAvailability')->willThrowException(new \RuntimeException('boom'));
 		$logger = $this->createMock(LoggerInterface::class);
 		$logger->expects(self::once())->method('warning')->with(
@@ -77,7 +83,7 @@ final class AvailabilityCheckTest extends TestCase {
 
 	/** @return void */
 	public function testNothingFromTheExceptionMessageIsLogged(): void {
-		$manager = $this->createMock(IManager::class);
+		$manager = $this->createMock(AvailabilitySource::class);
 		$manager->method('checkAvailability')->willThrowException(
 			new \RuntimeException('no calendar for bob@example.invalid <carla@example.invalid> Reunião sobre o diagnóstico da paciente ' . str_repeat('x', 500)),
 		);
@@ -92,7 +98,7 @@ final class AvailabilityCheckTest extends TestCase {
 
 	/** @return void */
 	public function testMissingOrganizerFailsWithoutCallingTheApi(): void {
-		$manager = $this->createMock(IManager::class);
+		$manager = $this->createMock(AvailabilitySource::class);
 		$manager->expects(self::never())->method('checkAvailability');
 
 		$out = $this->runCheck($manager, [self::BOB], 'ghost');
@@ -102,7 +108,7 @@ final class AvailabilityCheckTest extends TestCase {
 
 	/** @return void */
 	public function testEmptyAttendeeListDoesNotCallTheApi(): void {
-		$manager = $this->createMock(IManager::class);
+		$manager = $this->createMock(AvailabilitySource::class);
 		$manager->expects(self::never())->method('checkAvailability');
 
 		self::assertSame(['busy' => [], 'unverifiable' => [], 'failed' => false], $this->runCheck($manager, []));
@@ -112,7 +118,7 @@ final class AvailabilityCheckTest extends TestCase {
 	public function testPassesNormalisedEmailsAndRangeToTheApi(): void {
 		$start = new DateTimeImmutable('2026-10-05 10:00');
 		$end = new DateTimeImmutable('2026-10-05 11:00');
-		$manager = $this->createMock(IManager::class);
+		$manager = $this->createMock(AvailabilitySource::class);
 		$manager->expects(self::once())->method('checkAvailability')
 			->with($start, $end, self::isInstanceOf(IUser::class), ['bob@example.invalid', 'carla@example.invalid'])
 			->willReturn([]);
@@ -122,10 +128,10 @@ final class AvailabilityCheckTest extends TestCase {
 
 	/**
 	 * @param list<IAvailabilityResult> $results
-	 * @return IManager
+	 * @return AvailabilitySource
 	 */
-	private function manager(array $results): IManager {
-		$manager = $this->createMock(IManager::class);
+	private function manager(array $results): AvailabilitySource {
+		$manager = $this->createMock(AvailabilitySource::class);
 		$manager->method('checkAvailability')->willReturn($results);
 		return $manager;
 	}
@@ -139,7 +145,7 @@ final class AvailabilityCheckTest extends TestCase {
 	}
 
 	/** @return AvailabilityCheck */
-	private function check(IManager $manager, ?LoggerInterface $logger = null): AvailabilityCheck {
+	private function check(AvailabilitySource $manager, ?LoggerInterface $logger = null): AvailabilityCheck {
 		$users = $this->createMock(IUserManager::class);
 		$users->method('get')->willReturnCallback(
 			fn (string $uid) => $uid === 'alice' ? $this->createMock(IUser::class) : null,
@@ -151,7 +157,7 @@ final class AvailabilityCheckTest extends TestCase {
 	 * @param list<array{uid:string, email:string, displayName:string}> $attendees
 	 * @return array{busy: list<array{uid:string, displayName:string}>, unverifiable: list<array{uid:string, displayName:string}>, failed: bool}
 	 */
-	private function runCheck(IManager $manager, array $attendees, string $organizer = 'alice', ?LoggerInterface $logger = null): array {
+	private function runCheck(AvailabilitySource $manager, array $attendees, string $organizer = 'alice', ?LoggerInterface $logger = null): array {
 		return $this->check($manager, $logger)->check(
 			$organizer,
 			new DateTimeImmutable('2026-10-05 10:00'),

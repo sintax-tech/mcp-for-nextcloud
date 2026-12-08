@@ -22,7 +22,7 @@ use OCA\Mcp\Modules\Calendar\Reading\CheckAvailabilityHandler;
 use OCA\Mcp\Modules\Calendar\Tools\CheckAvailability;
 use OCP\App\IAppManager;
 use OCP\Calendar\IAvailabilityResult;
-use OCP\Calendar\IManager;
+use OCA\Mcp\Modules\Calendar\AvailabilitySource;
 use OCP\IUser;
 use OCP\IUserManager;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -59,10 +59,10 @@ final class CheckAvailabilityTest extends TestCase {
 		$users->method('get')->willReturnCallback(static fn ($id) => $accounts[$id] ?? null);
 		$users->method('getByEmail')->willReturnCallback(static fn ($email) => array_values(array_filter($accounts, static fn ($user) => $user->getEMailAddress() === $email)));
 		$users->expects(self::never())->method('search');
-		$manager = $this->createMock(IManager::class);
+		$manager = $this->createMock(AvailabilitySource::class);
 		$manager->method('checkAvailability')->willReturnCallback($check ?? fn () => [$this->verdict('bob@example.invalid', true)]);
 		$native = $this->createMock(ContainerInterface::class);
-		$native->method('get')->with(IManager::class)->willReturn($manager);
+		$native->method('get')->with(AvailabilitySource::class)->willReturn($manager);
 		$policy = $this->createMock(GrantPolicy::class);
 		$policy->method('grantedAny')->willReturnCallback(static fn ($uid, $module, $operations) => $module === 'calendar' && $operations === ['availability'] && $granted);
 		$policy->method('scopeItems')->with('alice', 'calendar')->willReturnCallback(static function () use ($scope, $unavailable) {

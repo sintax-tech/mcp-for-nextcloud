@@ -268,9 +268,13 @@ final class McpProtocolTest extends TestCase {
 		$policy = \OCA\Mcp\Tests\Unit\InMemoryConfig::policy((new InMemoryConfig())->mock($test), new \OCA\Mcp\Tests\Unit\OAuth\Storage\InMemoryOAuthStore());
 		$apps = $mock(\OCP\App\IAppManager::class);
 		InstalledApp::mock($apps);
+		$urls = $mock(\OCP\IURLGenerator::class);
+		$urls->method('imagePath')->willReturnCallback(static fn (string $app, string $image): string => "/apps/$app/img/$image");
+		$urls->method('getAbsoluteURL')->willReturnCallback(static fn (string $url): string => 'https://cloud.example' . $url);
 		return new McpProtocol(new \OCA\Mcp\Mcp\Tools\ToolRegistry($modules, $policy,
 			$apps, $mock(\OCP\IUserManager::class), $mock(\Psr\Log\LoggerInterface::class)),
-			new \OCA\Mcp\Mcp\Prompts\PromptCatalog(), $policy, $logger ?? $mock(\Psr\Log\LoggerInterface::class), $apps);
+			new \OCA\Mcp\Mcp\Prompts\PromptCatalog(), $policy, $logger ?? $mock(\Psr\Log\LoggerInterface::class),
+			new \OCA\Mcp\Mcp\Protocol\ServerIdentity($apps, $urls));
 	}
 
 	private function codes(array $out): array {

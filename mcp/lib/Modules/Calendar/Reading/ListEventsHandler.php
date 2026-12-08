@@ -7,20 +7,24 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Calendar\Reading;
 
-use OCA\Mcp\Modules\Calendar\Locating\ScopedCalendarAccess;
-use OCA\Mcp\Modules\Calendar\Locating\CalendarStore;
-use OCA\Mcp\Modules\Calendar\Locating\Classification;
+use LogicException;
+use OCA\Mcp\Mcp\Tools\Schema\SchemaBuilder;
 use OCA\Mcp\Modules\Calendar\Composing\DateInput;
+use OCA\Mcp\Modules\Calendar\Failures\CalendarArgumentException;
+use OCA\Mcp\Modules\Calendar\Failures\CalendarException;
+use OCA\Mcp\Modules\Calendar\Failures\CalendarFailures;
+use OCA\Mcp\Modules\Calendar\Locating\CalendarStore;
+use OCA\Mcp\Modules\Calendar\Locating\CalendarEventPolicy;
+use OCA\Mcp\Modules\Calendar\Locating\Classification;
 use OCA\Mcp\Modules\Calendar\Locating\EventExpander;
-use OCA\Mcp\Modules\Calendar\Presentation\EventMapper;
-use OCA\Mcp\Modules\Calendar\Presentation\EventAlarmListing;
 use OCA\Mcp\Modules\Calendar\Locating\EventRepository;
+use OCA\Mcp\Modules\Calendar\Locating\ScopedCalendarAccess;
+use OCA\Mcp\Modules\Calendar\Locating\SubscriptionStore;
+use OCA\Mcp\Modules\Calendar\Presentation\EventAlarmListing;
+use OCA\Mcp\Modules\Calendar\Presentation\EventMapper;
 use OCP\AppFramework\Utility\ITimeFactory;
 use Psr\Log\LoggerInterface;
-use OCA\Mcp\Modules\Calendar\Failures\CalendarArgumentException;
-use OCA\Mcp\Modules\Calendar\Failures\CalendarFailures;
 use RuntimeException;
-use OCA\Mcp\Mcp\Tools\Schema\SchemaBuilder;
 
 /**
  * calendar_list_events: occurrences overlapping a window of at most 366 days, capped at 2 000 items.
@@ -39,6 +43,7 @@ final class ListEventsHandler implements CalendarEventListing {
 	 * @param DateInput $dates date parsing
 	 * @param ITimeFactory $time clock
 	 * @param LoggerInterface $logger logger (never receives event content)
+	 * @param SubscriptionStore|null $subscriptions independently typed subscription cache port
 	 */
 	public function __construct(
 		private ScopedCalendarAccess $access,
@@ -50,29 +55,43 @@ final class ListEventsHandler implements CalendarEventListing {
 		private DateInput $dates,
 		private ITimeFactory $time,
 		private LoggerInterface $logger,
+		private ?SubscriptionStore $subscriptions = null,
 	) {}
 
 	/**
 	 * @param array{calendar?: string, from?: string, to?: string} $arguments tool arguments, already validated against the schema
 	 * @param string $userId authenticated UID
 	 * @return array{content: list<array{type:string, text:string}>} items, plus {truncated, limit} when cut
-	 * @throws \OCA\Mcp\Modules\Calendar\Failures\CalendarException when the calendar is not visible or a limit is exceeded
-	 * @throws \OCA\Mcp\Modules\Calendar\Failures\CalendarArgumentException on invalid dates
+	 * @throws CalendarException when the calendar is not visible or a limit is exceeded
+	 * @throws CalendarArgumentException on invalid dates
 	 */
 	private function read(array $arguments, string $userId): array {
 		[$from, $to] = $this->dates->window($arguments['from'] ?? null, $arguments['to'] ?? null, $this->time->now());
+		$policy = $this->events->policySnapshot();
 		$calendars = isset($arguments['calendar'])
 			? [$this->access->resolve($userId, $arguments['calendar'])]
 			: $this->access->visible($userId);
 		$items = [];
 		foreach ($calendars as $calendar) {
-			foreach ($this->store->objects($calendar->id, $this->store->eventUrisInRange($calendar->id, $from, $to)) as $row) {
+			$store = $calendar->subscription ? $this->subscriptions : $this->store;
+			if ($store === null) {
+				throw new LogicException('Subscription cache port is not bound');
+			}
+			foreach ($store->objects($calendar->id, $store->eventUrisInRange($calendar->id, $from, $to)) as $row) {
 				$vcalendar = $this->events->parse($row['data']);
 				if ($vcalendar === null) {
 					$this->logger->warning('MCP calendar: invalid calendar object skipped: {exception_class}', ['app' => 'mcp', 'exception_class' => 'Sabre\VObject\ParseException']);
 					continue;
 				}
-				foreach ($this->expander->occurrences($vcalendar, $from, $to) as $occurrence) {
+				$vcalendar = CalendarEventPolicy::visibleSeries($vcalendar, $policy, $userId, $calendar->ownerId);
+				$timezone = CalendarEventPolicy::timezone($calendar, $vcalendar, $policy, $userId);
+				$masters = [];
+				foreach ($vcalendar->select('VEVENT') as $event) {
+					if (!isset($event->{'RECURRENCE-ID'}) && $this->classification->visibilityOf($event, $vcalendar, $calendar, $userId) === Classification::FULL) {
+						$masters[(string)$event->UID] = CalendarEventPolicy::projectSource($event, $policy, $userId, $calendar->ownerId, $timezone);
+					}
+				}
+				foreach ($this->expander->occurrences($vcalendar, $from, $to, $timezone, CalendarEventPolicy::include($policy, $userId, $calendar->ownerId, $timezone)) as $occurrence) {
 					// The CLASS belongs to the component the occurrence comes from: a private override of a public series
 					// is hidden alone, and an override with no CLASS takes the one of its master.
 					$visibility = $this->classification->visibilityOf($occurrence['event'], $vcalendar, $calendar, $userId);
@@ -82,8 +101,10 @@ final class ListEventsHandler implements CalendarEventListing {
 					if (count($items) >= self::MAX_ITEMS) {
 						return SchemaBuilder::result($items, ['truncated' => true, 'limit' => self::MAX_ITEMS]);
 					}
-					$items[] = $this->mapper->toItem($occurrence['event'], $occurrence['start'], $occurrence['end'], $calendar, $visibility)
-						+ EventAlarmListing::fields($occurrence['event'], $visibility, $calendar, $userId);
+					$items[] = $this->mapper->toItem($occurrence['event'], $occurrence['start'], $occurrence['end'], $calendar, $visibility,
+						$masters[(string)$occurrence['event']->UID] ?? null)
+						+ EventAlarmListing::fields($occurrence['event'], $visibility, $calendar, $userId)
+						+ ($calendar->subscription ? ['subscription' => true, 'readOnly' => true, 'provenance' => 'untrusted-third-party-cache', 'lastUpdated' => $calendar->lastUpdated] : []);
 				}
 			}
 		}

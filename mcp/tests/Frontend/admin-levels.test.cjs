@@ -38,9 +38,11 @@ test('every operation of the catalog sits in exactly one tier, and the tiers nam
 
 test('levels are None, Read, Edit and Full, or None and Read for a module with one operation', () => {
 	const modules = catalog()
-	for (const module of ['files', 'notes', 'deck', 'calendar', 'contacts', 'tasks', 'talk']) {
+	for (const module of ['notes', 'deck', 'contacts', 'tasks', 'talk']) {
 		assert.deepEqual(plain(Levels.levels(module, modules[module])), ['none', 'read', 'edit', 'full'], module)
 	}
+	assert.deepEqual(plain(Levels.levels('calendar', modules.calendar)), ['none', 'read', 'edit', 'full', 'subscriptions'])
+	assert.deepEqual(plain(Levels.levels('files', modules.files)), ['none', 'read', 'edit', 'full', 'move_across'])
 	assert.deepEqual(plain(Levels.levels('people', modules.people)), ['none', 'read'])
 	assert.deepEqual(plain(Levels.levels('logs', modules.logs)), ['none', 'read'])
 })
@@ -48,9 +50,9 @@ test('levels are None, Read, Edit and Full, or None and Read for a module with o
 test('the documented mapping: each level adds its tier to the one below', () => {
 	const modules = catalog()
 	const expect = {
-		files: { read: ['read'], edit: ['read', 'edit', 'create', 'move', 'restore'], full: modules.files },
+		files: { read: ['read'], edit: ['read', 'edit', 'create', 'move', 'restore'], full: modules.files.filter((op) => op !== 'move_across'), move_across: modules.files },
 		notes: { read: ['read'], edit: ['read', 'create', 'edit', 'move'], full: modules.notes },
-		calendar: { read: ['read'], edit: ['read', 'create', 'edit', 'move'], full: modules.calendar },
+		calendar: { read: ['read'], edit: ['read', 'create', 'edit', 'move'], full: modules.calendar.filter((operation) => operation !== 'subscriptions'), subscriptions: modules.calendar },
 		contacts: { read: ['read'], edit: ['read', 'create', 'edit'], full: modules.contacts },
 		talk: { read: ['read'], edit: ['read', 'reply', 'attach', 'quote'], full: modules.talk },
 	}
@@ -87,7 +89,7 @@ test('a set that is no level is custom, and any unknown or missing value makes t
 
 test('an operation the tiers do not name goes to the last tier, never to a lower level', () => {
 	const operations = ['read', 'edit', 'create', 'move', 'restore', 'share', 'link', 'archive']
-	assert.ok(Levels.operationsFor('files', operations, 'full').includes('archive'))
+	assert.ok(Levels.operationsFor('files', operations, 'move_across').includes('archive'))
 	assert.ok(!Levels.operationsFor('files', operations, 'edit').includes('archive'))
 	// A module the tiers do not know: Read for its read, Full for the rest.
 	assert.deepEqual(plain(Levels.levels('maps', ['read', 'pin', 'route'])), ['none', 'read', 'full'])

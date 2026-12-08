@@ -8,7 +8,6 @@ declare(strict_types=1);
 namespace OCA\Mcp\Platform\Dav;
 
 use RuntimeException;
-use Sabre\DAV\Auth\Plugin as AuthPlugin;
 use Sabre\DAV\Server;
 use Sabre\HTTP\Request;
 use Sabre\HTTP\Response;
@@ -30,9 +29,6 @@ use Sabre\HTTP\Response;
  * Permissions stay native: the tree nodes read `IUserSession`, the ACL plugin reads the pinned principal.
  */
 final class PinnedDispatch {
-	/** Principal prefix shared by the authenticated user and native DAV ACL. */
-	private const PRINCIPAL_PREFIX = 'principals/users/';
-
 	/** @param Session $session authenticated Nextcloud session */
 	public function __construct(private Session $session) {}
 
@@ -47,34 +43,16 @@ final class PinnedDispatch {
 	 * @throws \Sabre\DAV\Exception when the native pipeline refuses the request
 	 */
 	public function send(Server $server, string $actor, Request $request): Response {
-		$this->assertActor($actor);
-		$auth = $server->getPlugin('auth');
-		if (!$auth instanceof AuthPlugin || !method_exists($auth, 'setCurrentPrincipal')) {
-			throw new RuntimeException('DAV principal cannot be pinned');
-		}
-		$principal = self::PRINCIPAL_PREFIX . $actor;
-		$auth->setCurrentPrincipal($principal);
-		if ($auth->getCurrentPrincipal() !== $principal) {
-			throw new RuntimeException('DAV principal mismatch');
-		}
+		$pin = new PrincipalPin($this->session);
+		$pin->pin($server, $actor);
 		$response = new Response();
 		$server->httpRequest = $request;
 		$server->httpResponse = $response;
 		$server->sapi = new CapturingSapi();
 		CapturingSapi::reset();
 		$server->invokeMethod($request, $response, false);
-		$this->assertActor($actor);
+		$pin->assertActor($actor);
 		return $response;
 	}
 
-	/**
-	 * @param string $actor UID the request must run as
-	 * @return void
-	 * @throws RuntimeException when there is no session, or it belongs to someone else
-	 */
-	private function assertActor(string $actor): void {
-		if ($actor === '' || $this->session->uid() !== $actor) {
-			throw new RuntimeException('DAV session mismatch');
-		}
-	}
 }

@@ -70,4 +70,19 @@ final class LibScannerTest extends TestCase {
 			'OCP\\Security\\Events\\ValidatePasswordPolicyEvent' => [['file' => 'Sample.php', 'arguments' => 2, 'spread' => false, 'named' => []]],
 		], $constructions);
 	}
+	/** @return void Group prefixes are namespaces, while every member and alias remains an exact native class dependency. */
+	public function testGroupedImportsResolveTheirClassesAndAliasesWithoutInventingNamespaceClasses(): void {
+		file_put_contents($this->root . '/Groups.php', <<<'PHP'
+<?php
+namespace OCA\Mcp\Example;
+use OCA\Deck\Db\{Acl, CardMapper as Cards};
+use OCA\Deck\Service\{CardService as CardsApi, function helper, const FLAG};
+new Cards(7);
+CardsApi::class;
+PHP);
+		$scanner = new LibScanner($this->root);
+		self::assertSame(['OCA\\Deck\\Db\\Acl', 'OCA\\Deck\\Db\\CardMapper', 'OCA\\Deck\\Service\\CardService'], array_keys($scanner->classes()));
+		self::assertSame(['OCA\\Deck\\Db\\CardMapper' => [['file' => 'Groups.php', 'arguments' => 1, 'spread' => false, 'named' => []]]], $scanner->constructions());
+	}
+
 }

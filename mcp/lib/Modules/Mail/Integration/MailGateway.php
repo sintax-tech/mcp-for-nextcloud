@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Modules\Mail\Integration;
 
 use OCA\Mcp\Modules\Mail\MailUnavailableException;
+use UnexpectedValueException;
 
 /**
  * Thin read-only boundary to the Mail app: turns its accounts and cached folders into plain arrays, so the handlers
@@ -88,6 +89,7 @@ class MailGateway {
 	public function mailboxes(string $userId, object $account): array {
 		$rows = [];
 		foreach ($this->services->mailboxMapper($userId)->findAll($account) as $mailbox) {
+			if ((int)$mailbox->getAccountId() !== (int)$account->getId()) { throw new UnexpectedValueException('Inconsistent native Mail folder parent'); }
 			$rows[] = [
 				'id' => (int)$mailbox->getId(),
 				'name' => (string)$mailbox->getName(),

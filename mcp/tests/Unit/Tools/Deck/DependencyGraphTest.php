@@ -32,6 +32,7 @@ final class DependencyGraphTest extends TestCase {
 	 */
 	private function gateway(array $adjacency, string $interface = DependencyNodeSource::class): DependencyNodeSource {
 		$gateway = $this->createMock($interface);
+		$gateway->method('cardProtectionSnapshot')->willReturn((new \OCA\Mcp\Tests\Unit\Modules\Deck\NoCardProtections($this))->snapshot());
 		$gateway->method('dependencyNode')->willReturnCallback(static function (string $uid, int $id) use ($adjacency): array {
 			if (!array_key_exists($id, $adjacency)) {
 				throw new \RuntimeException('read failed');

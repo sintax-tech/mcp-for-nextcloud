@@ -66,6 +66,19 @@ final class EmbeddedCalDavServerFactory {
 		return $server;
 	}
 
+	/**
+	 * @param string $actor Explicit authenticated MCP actor UID, independent of owner/address list ordering.
+	 * @return Server Fresh native server bound to the checked session before protected properties are read.
+	 * @throws \RuntimeException When the session disagrees or the server cannot retain the principal.
+	 */
+	public function forActor(string $actor): Server {
+		$pin = new \OCA\Mcp\Platform\Dav\PrincipalPin($this->container->get(\OCA\Mcp\Platform\Dav\Session::class));
+		$pin->assertActor($actor);
+		$server = $this->create();
+		$pin->pin($server, $actor);
+		return $server;
+	}
+
 	/** @return bool whether the admin left dav/sendInvitations on, as Nextcloud reads it */
 	private function invitationsOn(): bool {
 		return InvitationSettings::enabled($this->container->get(IAppConfig::class));

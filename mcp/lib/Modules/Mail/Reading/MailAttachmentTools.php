@@ -44,6 +44,7 @@ final class MailAttachmentTools {
 	 *
 	 * @param MailServices $services resolver of the Mail classes
 	 * @param MailGateway $accounts read-only access to the accounts and folders of the Mail app
+	 * @param MailMessageGateway $messages injected message boundary, including the current operation's scope
 	 * @param IAppManager $apps tells the installed Mail version
 	 * @param ITempManager $tempManager temporary files for the DOCX and ODT reader
 	 * @return void
@@ -51,6 +52,7 @@ final class MailAttachmentTools {
 	public function __construct(
 		private MailServices $services,
 		private MailGateway $accounts,
+		private MailMessageGateway $messages,
 		private IAppManager $apps,
 		private ITempManager $tempManager,
 	) {
@@ -90,7 +92,7 @@ final class MailAttachmentTools {
 		if (!self::handles($name)) {
 			throw new InvalidArgumentException('Unknown tool');
 		}
-		$locator = new MailMessageLocator($this->accounts, new MailMessageGateway($this->services));
+		$locator = new MailMessageLocator($this->accounts, $this->messages);
 		$text = new MailAttachmentText(new MailAttachmentDocument($this->tempManager));
 		return (new ReadAttachmentHandler($locator, new MailAttachmentReader($this->services), $text))->handle($arguments, $userId);
 	}

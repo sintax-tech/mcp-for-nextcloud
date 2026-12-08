@@ -10,6 +10,7 @@ namespace OCA\Mcp\Tests\Unit\Tools\Mail;
 use OCA\Mcp\Platform\Time\UserTimezone;
 use OCA\Mcp\Modules\Mail\Reading\MailBodyPreflight;
 use OCA\Mcp\Modules\Mail\Integration\MailGateway;
+use OCA\Mcp\Modules\Mail\Integration\MailMessageGateway;
 use OCA\Mcp\Modules\Mail\Presentation\MailMessages;
 use OCA\Mcp\Modules\Mail\Locating\MailMessageScope;
 use OCA\Mcp\Modules\Mail\Reading\MailMessageTools;
@@ -455,6 +456,6 @@ final class MailMessageToolsTest extends TestCase {
 	private function tools(): MailMessageTools {
 		$config = $this->createStub(IConfig::class);
 		$config->method('getUserValue')->willReturn('UTC');
-		return new MailMessageTools($this->app, new MailGateway($this->app), new UserTimezone($config), FakeMailLinks::create($this));
+		return new MailMessageTools($this->app, new MailGateway($this->app), new MailMessageGateway($this->app), new UserTimezone($config), FakeMailLinks::create($this));
 	}
 }

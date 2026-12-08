@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Modules\Talk\Locating;
 use OCA\Mcp\Modules\Talk\{Failures\ConversationAccessException, Presentation\Messages, Integration\TalkServices, Integration\UnreadRoomView, Failures\TalkUnavailableException};
 use InvalidArgumentException;
+use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use Throwable;
 
 /**
@@ -26,10 +27,12 @@ class ConversationResolver {
 	 * Keeps the lazy native Talk boundary for conversation access checks.
 	 * @param TalkServices $talkServices lazy native Talk services and per-user enablement
 	 * @param UnreadRoomView $rooms lobby and display name decided from values already loaded, never written back
+	 * @param FileRoomGate $files the Files check of a room bound to a file, on every resolution
 	 */
 	public function __construct(
 		private TalkServices $talkServices,
 		private UnreadRoomView $rooms,
+		private FileRoomGate $files,
 	) {}
 
 	/**
@@ -89,7 +92,8 @@ class ConversationResolver {
 	}
 
 	/**
-	 * Turns a conversation token into the room and the caller's participant, nothing else checked.
+	 * Turns a conversation token into the room and the caller's participant. A room bound to a file also needs the
+	 * file through Files ({@see FileRoomGate}); nothing else is checked here.
 	 *
 	 * Every resolution error becomes the same answer, see the class description.
 	 *
@@ -97,11 +101,23 @@ class ConversationResolver {
 	 * @param string $token Conversation token
 	 * @return Conversation native room and caller participant before operation-specific checks
 	 * @throws InvalidArgumentException When the token is malformed
-	 * @throws ConversationAccessException When the conversation is missing or the user is not a participant
+	 * @throws ConversationAccessException When the conversation is missing, the user is not a participant or the
+	 *     room is bound to a file the user may not reach through Files
 	 * @throws TalkUnavailableException When spreed is unavailable
+	 * @throws \OCA\Mcp\Access\Policy\PolicyUnavailable When the Files scope cannot be read and the token names a file room
+	 *     or no room the caller may reach: the same 503 for all of them
 	 */
 	private function resolve(string $userId, string $token): Conversation {
 		$this->assertValidToken($token);
+		// The Files scope is read before the lookup. An ordinary room the caller takes part in needs nothing of Files,
+		// so a failure is held and answered only for a file room or a token that reaches no room: those cannot be told
+		// apart while the scope is unreadable, and a file room is never resolved without it.
+		$unavailable = null;
+		try {
+			$this->files->assertScopeReadable();
+		} catch (PolicyUnavailable $e) {
+			$unavailable = $e;
+		}
 
 		try {
 			$manager = $this->talkServices->manager($userId);
@@ -113,11 +129,15 @@ class ConversationResolver {
 			// so the module says why it cannot try at all.
 			throw $e;
 		} catch (Throwable $e) {
-			throw new ConversationAccessException(Messages::conversationNotFound(), $e);
+			throw $unavailable ?? new ConversationAccessException(Messages::conversationNotFound(), $e);
 		}
+		if ($unavailable !== null && $this->files->isFileRoom($room, $userId)) {
+			throw $unavailable;
+		}
+		$file = $this->files->fileOf($room, $userId);
 		$changelog = $this->talkServices->conversationConstants($userId)['changelogType'];
 
-		return new Conversation($room, $participant, $this->rooms->displayName($room, $userId, $changelog, $participantService));
+		return new Conversation($room, $participant, $this->rooms->displayName($room, $userId, $changelog, $participantService), $file);
 	}
 
 	/**

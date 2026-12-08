@@ -37,7 +37,7 @@ class ConversationReaderTest extends TestCase {
 		$this->resolver = $this->createMock(ConversationResolver::class);
 		$this->userManager = $this->createMock(IUserManager::class);
 		// The real ActorNames over the mocked accounts: the reader still owns the reading, not the naming rule.
-		$this->reader = new ConversationReader($this->talkServices, $this->resolver, new ActorNames($this->userManager), \OCA\Mcp\Tests\Unit\Access\Visibility\OutputReferenceFilters::inactive($this), new UnreadCounter($this->userManager), new UnreadRoomView($this->userManager, 1));
+		$this->reader = new ConversationReader($this->talkServices, $this->resolver, new ActorNames($this->userManager), \OCA\Mcp\Tests\Unit\Access\Visibility\OutputReferenceFilters::inactive($this), new UnreadCounter($this->userManager), new UnreadRoomView($this->userManager, 1), \OCA\Mcp\Tests\Unit\Modules\Talk\FileRoomReferences::inactive($this), new \OCA\Mcp\Modules\Talk\Integration\NativeRoomCandidates($this->talkServices));
 	}
 
 	protected function tearDown(): void {
@@ -285,6 +285,24 @@ class ConversationReaderTest extends TestCase {
 		$messages = $this->reader->readMessages('alice', 'abcd', 10);
 
 		$this->assertSame('guest-9', $messages[0]['actorDisplayName']);
+	}
+
+	/** A file room also names its file when the reader may see it through Files; the other rooms stay unchanged. */
+	public function testListingNamesTheFileOfAFileRoom(): void {
+		[$file, $fileParticipant] = $this->givenRoom('file1', 3, 0, 3, false, 1700, objectType: 'file');
+		$file->objectId = '42';
+		[$group, $groupParticipant] = $this->givenRoom('group1', 2, 0, 3, false, 1500);
+		$this->givenListing($this->managerOf([$file, $group]), $this->participantsOf(['file1' => $fileParticipant, 'group1' => $groupParticipant]));
+		$world = new \OCA\Mcp\Tests\Unit\Modules\Talk\FileConversationWorld($this);
+		$world->files[42] = [['path' => '/Projects/Proposal.docx', 'visible' => true, 'readable' => true]];
+		$reader = new ConversationReader($this->talkServices, $this->resolver, new ActorNames($this->userManager), \OCA\Mcp\Tests\Unit\Access\Visibility\OutputReferenceFilters::inactive($this),
+			new UnreadCounter($this->userManager), new UnreadRoomView($this->userManager, 1), $world->reference(), new \OCA\Mcp\Modules\Talk\Integration\NativeRoomCandidates($this->talkServices));
+
+		$conversations = array_column($reader->listConversations('alice'), null, 'token');
+
+		$this->assertSame(['fileId' => 42, 'name' => 'Proposal.docx', 'path' => '/Projects/Proposal.docx',
+			'link' => 'https://cloud.example/files.viewcontroller.showFile/42'], $conversations['file1']['file']);
+		$this->assertArrayNotHasKey('file', $conversations['group1']);
 	}
 
 	public function testListingNormalizesRoomsMostRecentlyActiveFirst(): void {
@@ -761,6 +779,7 @@ final class ReaderRoomStub {
 		private int $lastMessageId = 0,
 		public string $name = 'Sala nova',
 		public string $objectType = '',
+		public string $objectId = '',
 	) {}
 
 	public function getToken(): string {
@@ -773,6 +792,10 @@ final class ReaderRoomStub {
 
 	public function getObjectType(): string {
 		return $this->objectType;
+	}
+
+	public function getObjectId(): string {
+		return $this->objectId;
 	}
 
 	public function getLobbyState(): int {

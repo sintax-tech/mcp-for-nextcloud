@@ -21,6 +21,9 @@ final class FakeLocalMessage {
 	/** The message as the Mail app built it, once sent. */
 	public ?string $raw = null;
 
+	/** The Message-ID of the message a reply answers; null for a new message. */
+	public ?string $inReplyToMessageId = null;
+
 	/**
 	 * Keeps the fields of an outgoing message.
 	 *

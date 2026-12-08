@@ -66,7 +66,7 @@ final class MailDraftToolsRegistryTest extends TestCase {
 		$this->assertFalse($tool['annotations']['readOnlyHint'] ?? false);
 		$this->assertArrayHasKey('confirm', (array)$tool['inputSchema']['properties']);
 		$this->assertArrayHasKey(PlanState::ARGUMENT, (array)$tool['inputSchema']['properties']);
-		$this->assertArrayNotHasKey('attachments', (array)$tool['inputSchema']['properties'], 'no attachment: not asked for');
+		$this->assertArrayHasKey('attachments', (array)$tool['inputSchema']['properties'], 'Files attachments require their separate grant');
 
 		[$denied] = $this->registry(['move' => true]);
 		$this->expectException(UnknownToolException::class);

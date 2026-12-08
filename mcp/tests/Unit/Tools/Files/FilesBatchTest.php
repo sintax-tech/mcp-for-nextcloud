@@ -260,7 +260,7 @@ final class FilesBatchTest extends FilesToolsTestCase {
 			'mkdirs' => ['/External/New'],
 		]);
 		$this->assertFalse($plan['ok']);
-		$this->assertCount(1, $plan['conflicts']);
+		$this->assertCount(1, $plan['denied']);
 		$this->assertSame([], $this->tree->ops);
 	}
 

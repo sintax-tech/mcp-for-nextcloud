@@ -447,7 +447,7 @@ final class FileTypeEditRestoreTest extends IntegrationTestCase {
 				'version' => (string)($entry['revision'] ?? ''),
 			]);
 			$this->assertTrue($stored->ok(), $stored->describe());
-			if (($stored->json()['text'] ?? null) === $php) {
+			if (($stored->structured()['text'] ?? null) === $php) {
 				$revision = (string)$entry['revision'];
 				break;
 			}

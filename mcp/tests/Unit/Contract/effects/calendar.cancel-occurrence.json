@@ -1,0 +1,572 @@
+{
+    "tool": "calendar_cancel_occurrence",
+    "grant": "calendar.delete",
+    "steps": [
+        {
+            "step": "preview",
+            "arguments": {
+                "calendar": "/remote.php/dav/calendars/alice/personal/",
+                "uid": "cancel-series",
+                "recurrenceId": "2026-10-02T12:00:00Z"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Cancel occurrence**\n\nCancel one occurrence in *Pessoal*: **Stored series**\n- Original occurrence selected: 2026-10-02T12:00:00Z\n- When: 2026-10-02, 12:00–13:00\n- Consequence: This cancels one occurrence inside the stored series. The series remains stored and this change does not use the calendar trash.\n- Invitations: No invitations or cancellations will be scheduled in this change.\n\nNothing was changed. Confirm to execute.\n\n*Show this draft to the user and await explicit approval. Only then repeat the same arguments with confirm: true (and the etag of this plan, if present).*\n\n*To confirm, repeat the call with etag `<etag#1>`.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "calendar_cancel_occurrence",
+                            "title": "Cancel occurrence",
+                            "message": "Show this draft to the user and await explicit approval. Only then repeat the same arguments with confirm: true (and the etag of this plan, if present).",
+                            "action": "calendar_cancel_occurrence",
+                            "calendar": {
+                                "id": 1,
+                                "uri": "personal",
+                                "name": "Pessoal",
+                                "ownerId": "alice",
+                                "ownerPrincipal": "principals/users/alice",
+                                "writable": true,
+                                "path": "/remote.php/dav/calendars/alice/personal/"
+                            },
+                            "destination": null,
+                            "uid": "cancel-series",
+                            "etag": "<etag#1>",
+                            "before": {
+                                "summary": "Stored series",
+                                "location": "",
+                                "description": "",
+                                "start": "2026-10-02T12:00:00+00:00",
+                                "end": "2026-10-02T13:00:00+00:00",
+                                "allDay": false,
+                                "timeZone": null,
+                                "attendees": [],
+                                "organizer": null,
+                                "recurring": true
+                            },
+                            "after": {
+                                "summary": "Stored series",
+                                "location": "",
+                                "description": "",
+                                "start": "2026-10-02T12:00:00+00:00",
+                                "end": "2026-10-02T13:00:00+00:00",
+                                "allDay": false,
+                                "timeZone": null,
+                                "attendees": [],
+                                "organizer": null,
+                                "recurring": true
+                            },
+                            "participants": {
+                                "current": [],
+                                "proposed": [],
+                                "added": [],
+                                "removed": [],
+                                "names": []
+                            },
+                            "recoverable": false,
+                            "consequence": "This cancels one occurrence inside the stored series. The series remains stored and this change does not use the calendar trash.",
+                            "scheduling": {
+                                "requested": false,
+                                "imipEnabled": true,
+                                "participantsNotified": false,
+                                "message": "No invitations or cancellations will be scheduled in this change.",
+                                "proofScope": "Invitations are handed to the CalDAV scheduling of this server; receipt of external email is not proved."
+                            },
+                            "recurrenceId": "2026-10-02T12:00:00Z",
+                            "occurrenceChange": {
+                                "scope": "occurrence",
+                                "originalStart": "2026-10-02T12:00:00Z",
+                                "recurrence": {
+                                    "rule": "FREQ=DAILY;COUNT=4",
+                                    "dates": [],
+                                    "exceptDates": [],
+                                    "ends": true
+                                }
+                            },
+                            "cancellation": {
+                                "scope": "occurrence",
+                                "representation": "exdate",
+                                "alreadyCancelled": false,
+                                "seriesObjectPreserved": true
+                            },
+                            "timezone": "UTC",
+                            "shared": []
+                        }
+                    }
+                }
+            },
+            "state": {
+                "objects": {
+                    "1": {
+                        "cancel-series.ics": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//test//EN\r\nBEGIN:VEVENT\r\nUID:cancel-series\r\nDTSTAMP:20260301T100000Z\r\nSUMMARY:Stored series\r\nDTSTART:20261001T120000Z\r\nDTEND:20261001T130000Z\r\nRRULE:FREQ=DAILY;COUNT=4\r\nX-CLIENT:preserved\r\nSEQUENCE:0\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
+                    },
+                    "2": [],
+                    "3": []
+                },
+                "trash": [],
+                "dav": [],
+                "scheduled": []
+            }
+        },
+        {
+            "step": "confirm-not-boolean",
+            "arguments": {
+                "calendar": "/remote.php/dav/calendars/alice/personal/",
+                "uid": "cancel-series",
+                "recurrenceId": "2026-10-02T12:00:00Z",
+                "confirm": "true"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "confirm: expected boolean",
+                        "data": {
+                            "field": "confirm",
+                            "rule": "expected boolean"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "objects": {
+                    "1": {
+                        "cancel-series.ics": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//test//EN\r\nBEGIN:VEVENT\r\nUID:cancel-series\r\nDTSTAMP:20260301T100000Z\r\nSUMMARY:Stored series\r\nDTSTART:20261001T120000Z\r\nDTEND:20261001T130000Z\r\nRRULE:FREQ=DAILY;COUNT=4\r\nX-CLIENT:preserved\r\nSEQUENCE:0\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
+                    },
+                    "2": [],
+                    "3": []
+                },
+                "trash": [],
+                "dav": [],
+                "scheduled": []
+            }
+        },
+        {
+            "step": "confirm-false",
+            "arguments": {
+                "calendar": "/remote.php/dav/calendars/alice/personal/",
+                "uid": "cancel-series",
+                "recurrenceId": "2026-10-02T12:00:00Z",
+                "confirm": false
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Cancel occurrence**\n\nCancel one occurrence in *Pessoal*: **Stored series**\n- Original occurrence selected: 2026-10-02T12:00:00Z\n- When: 2026-10-02, 12:00–13:00\n- Consequence: This cancels one occurrence inside the stored series. The series remains stored and this change does not use the calendar trash.\n- Invitations: No invitations or cancellations will be scheduled in this change.\n\nNothing was changed. Confirm to execute.\n\n*Show this draft to the user and await explicit approval. Only then repeat the same arguments with confirm: true (and the etag of this plan, if present).*\n\n*To confirm, repeat the call with etag `<etag#1>`.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "calendar_cancel_occurrence",
+                            "title": "Cancel occurrence",
+                            "message": "Show this draft to the user and await explicit approval. Only then repeat the same arguments with confirm: true (and the etag of this plan, if present).",
+                            "action": "calendar_cancel_occurrence",
+                            "calendar": {
+                                "id": 1,
+                                "uri": "personal",
+                                "name": "Pessoal",
+                                "ownerId": "alice",
+                                "ownerPrincipal": "principals/users/alice",
+                                "writable": true,
+                                "path": "/remote.php/dav/calendars/alice/personal/"
+                            },
+                            "destination": null,
+                            "uid": "cancel-series",
+                            "etag": "<etag#1>",
+                            "before": {
+                                "summary": "Stored series",
+                                "location": "",
+                                "description": "",
+                                "start": "2026-10-02T12:00:00+00:00",
+                                "end": "2026-10-02T13:00:00+00:00",
+                                "allDay": false,
+                                "timeZone": null,
+                                "attendees": [],
+                                "organizer": null,
+                                "recurring": true
+                            },
+                            "after": {
+                                "summary": "Stored series",
+                                "location": "",
+                                "description": "",
+                                "start": "2026-10-02T12:00:00+00:00",
+                                "end": "2026-10-02T13:00:00+00:00",
+                                "allDay": false,
+                                "timeZone": null,
+                                "attendees": [],
+                                "organizer": null,
+                                "recurring": true
+                            },
+                            "participants": {
+                                "current": [],
+                                "proposed": [],
+                                "added": [],
+                                "removed": [],
+                                "names": []
+                            },
+                            "recoverable": false,
+                            "consequence": "This cancels one occurrence inside the stored series. The series remains stored and this change does not use the calendar trash.",
+                            "scheduling": {
+                                "requested": false,
+                                "imipEnabled": true,
+                                "participantsNotified": false,
+                                "message": "No invitations or cancellations will be scheduled in this change.",
+                                "proofScope": "Invitations are handed to the CalDAV scheduling of this server; receipt of external email is not proved."
+                            },
+                            "recurrenceId": "2026-10-02T12:00:00Z",
+                            "occurrenceChange": {
+                                "scope": "occurrence",
+                                "originalStart": "2026-10-02T12:00:00Z",
+                                "recurrence": {
+                                    "rule": "FREQ=DAILY;COUNT=4",
+                                    "dates": [],
+                                    "exceptDates": [],
+                                    "ends": true
+                                }
+                            },
+                            "cancellation": {
+                                "scope": "occurrence",
+                                "representation": "exdate",
+                                "alreadyCancelled": false,
+                                "seriesObjectPreserved": true
+                            },
+                            "timezone": "UTC",
+                            "shared": []
+                        }
+                    }
+                }
+            },
+            "state": {
+                "objects": {
+                    "1": {
+                        "cancel-series.ics": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//test//EN\r\nBEGIN:VEVENT\r\nUID:cancel-series\r\nDTSTAMP:20260301T100000Z\r\nSUMMARY:Stored series\r\nDTSTART:20261001T120000Z\r\nDTEND:20261001T130000Z\r\nRRULE:FREQ=DAILY;COUNT=4\r\nX-CLIENT:preserved\r\nSEQUENCE:0\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
+                    },
+                    "2": [],
+                    "3": []
+                },
+                "trash": [],
+                "dav": [],
+                "scheduled": []
+            }
+        },
+        {
+            "step": "plan-changed",
+            "skipped": "Calendar uses the ETag from the preview and If-Match at confirmation instead of a stored plan fingerprint."
+        },
+        {
+            "step": "preview-before-confirm",
+            "arguments": {
+                "calendar": "/remote.php/dav/calendars/alice/personal/",
+                "uid": "cancel-series",
+                "recurrenceId": "2026-10-02T12:00:00Z"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Cancel occurrence**\n\nCancel one occurrence in *Pessoal*: **Stored series**\n- Original occurrence selected: 2026-10-02T12:00:00Z\n- When: 2026-10-02, 12:00–13:00\n- Consequence: This cancels one occurrence inside the stored series. The series remains stored and this change does not use the calendar trash.\n- Invitations: No invitations or cancellations will be scheduled in this change.\n\nNothing was changed. Confirm to execute.\n\n*Show this draft to the user and await explicit approval. Only then repeat the same arguments with confirm: true (and the etag of this plan, if present).*\n\n*To confirm, repeat the call with etag `<etag#1>`.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "calendar_cancel_occurrence",
+                            "title": "Cancel occurrence",
+                            "message": "Show this draft to the user and await explicit approval. Only then repeat the same arguments with confirm: true (and the etag of this plan, if present).",
+                            "action": "calendar_cancel_occurrence",
+                            "calendar": {
+                                "id": 1,
+                                "uri": "personal",
+                                "name": "Pessoal",
+                                "ownerId": "alice",
+                                "ownerPrincipal": "principals/users/alice",
+                                "writable": true,
+                                "path": "/remote.php/dav/calendars/alice/personal/"
+                            },
+                            "destination": null,
+                            "uid": "cancel-series",
+                            "etag": "<etag#1>",
+                            "before": {
+                                "summary": "Stored series",
+                                "location": "",
+                                "description": "",
+                                "start": "2026-10-02T12:00:00+00:00",
+                                "end": "2026-10-02T13:00:00+00:00",
+                                "allDay": false,
+                                "timeZone": null,
+                                "attendees": [],
+                                "organizer": null,
+                                "recurring": true
+                            },
+                            "after": {
+                                "summary": "Stored series",
+                                "location": "",
+                                "description": "",
+                                "start": "2026-10-02T12:00:00+00:00",
+                                "end": "2026-10-02T13:00:00+00:00",
+                                "allDay": false,
+                                "timeZone": null,
+                                "attendees": [],
+                                "organizer": null,
+                                "recurring": true
+                            },
+                            "participants": {
+                                "current": [],
+                                "proposed": [],
+                                "added": [],
+                                "removed": [],
+                                "names": []
+                            },
+                            "recoverable": false,
+                            "consequence": "This cancels one occurrence inside the stored series. The series remains stored and this change does not use the calendar trash.",
+                            "scheduling": {
+                                "requested": false,
+                                "imipEnabled": true,
+                                "participantsNotified": false,
+                                "message": "No invitations or cancellations will be scheduled in this change.",
+                                "proofScope": "Invitations are handed to the CalDAV scheduling of this server; receipt of external email is not proved."
+                            },
+                            "recurrenceId": "2026-10-02T12:00:00Z",
+                            "occurrenceChange": {
+                                "scope": "occurrence",
+                                "originalStart": "2026-10-02T12:00:00Z",
+                                "recurrence": {
+                                    "rule": "FREQ=DAILY;COUNT=4",
+                                    "dates": [],
+                                    "exceptDates": [],
+                                    "ends": true
+                                }
+                            },
+                            "cancellation": {
+                                "scope": "occurrence",
+                                "representation": "exdate",
+                                "alreadyCancelled": false,
+                                "seriesObjectPreserved": true
+                            },
+                            "timezone": "UTC",
+                            "shared": []
+                        }
+                    }
+                }
+            },
+            "state": {
+                "objects": {
+                    "1": {
+                        "cancel-series.ics": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//test//EN\r\nBEGIN:VEVENT\r\nUID:cancel-series\r\nDTSTAMP:20260301T100000Z\r\nSUMMARY:Stored series\r\nDTSTART:20261001T120000Z\r\nDTEND:20261001T130000Z\r\nRRULE:FREQ=DAILY;COUNT=4\r\nX-CLIENT:preserved\r\nSEQUENCE:0\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
+                    },
+                    "2": [],
+                    "3": []
+                },
+                "trash": [],
+                "dav": [],
+                "scheduled": []
+            }
+        },
+        {
+            "step": "confirmed",
+            "arguments": {
+                "calendar": "/remote.php/dav/calendars/alice/personal/",
+                "uid": "cancel-series",
+                "recurrenceId": "2026-10-02T12:00:00Z",
+                "confirm": true,
+                "etag": "<etag#1>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "{\n    \"uid\": \"cancel-series\",\n    \"calendar\": \"/remote.php/dav/calendars/alice/personal/\",\n    \"etag\": \"\\\"4afb545dadd9c3eca295759b55dbd269\\\"\",\n    \"recurrenceId\": \"2026-10-02T12:00:00Z\",\n    \"cancelled\": true,\n    \"alreadyCancelled\": false,\n    \"cancellationReceipt\": {\n        \"status\": \"applied\",\n        \"objectPreserved\": true,\n        \"otherComponentsUnchanged\": true,\n        \"message\": \"The occurrence cancellation was verified by reading the series back.\"\n    },\n    \"scheduling\": {\n        \"requested\": false,\n        \"imipEnabled\": true,\n        \"message\": \"no invitations were scheduled\",\n        \"attempted\": false\n    }\n}"
+                            }
+                        ]
+                    }
+                }
+            },
+            "state": {
+                "objects": {
+                    "1": {
+                        "cancel-series.ics": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//test//EN\r\nBEGIN:VEVENT\r\nUID:cancel-series\r\nSUMMARY:Stored series\r\nDTSTART:20261001T120000Z\r\nDTEND:20261001T130000Z\r\nRRULE:FREQ=DAILY;COUNT=4\r\nX-CLIENT:preserved\r\nEXDATE:20261002T120000Z\r\nSEQUENCE:1\r\nDTSTAMP:20260310T120000Z\r\nLAST-MODIFIED:20260310T120000Z\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
+                    },
+                    "2": [],
+                    "3": []
+                },
+                "trash": [],
+                "dav": [
+                    {
+                        "operation": "update",
+                        "calendar": "personal",
+                        "object": "cancel-series.ics",
+                        "etag": "<etag#1>",
+                        "ics": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//test//EN\r\nBEGIN:VEVENT\r\nUID:cancel-series\r\nSUMMARY:Stored series\r\nDTSTART:20261001T120000Z\r\nDTEND:20261001T130000Z\r\nRRULE:FREQ=DAILY;COUNT=4\r\nX-CLIENT:preserved\r\nEXDATE:20261002T120000Z\r\nSEQUENCE:1\r\nDTSTAMP:20260310T120000Z\r\nLAST-MODIFIED:20260310T120000Z\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n",
+                        "scheduling": false
+                    }
+                ],
+                "scheduled": []
+            }
+        },
+        {
+            "step": "no-grant",
+            "arguments": {
+                "calendar": "/remote.php/dav/calendars/alice/personal/",
+                "uid": "cancel-series",
+                "recurrenceId": "2026-10-03T12:00:00Z",
+                "confirm": true,
+                "etag": "<etag#2>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "Unknown tool",
+                        "data": {
+                            "field": "name",
+                            "rule": "unknown tool; use one listed by tools/list"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "objects": {
+                    "1": {
+                        "cancel-series.ics": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//test//EN\r\nBEGIN:VEVENT\r\nUID:cancel-series\r\nSUMMARY:Stored series\r\nDTSTART:20261001T120000Z\r\nDTEND:20261001T130000Z\r\nRRULE:FREQ=DAILY;COUNT=4\r\nX-CLIENT:preserved\r\nEXDATE:20261002T120000Z\r\nSEQUENCE:1\r\nDTSTAMP:20260310T120000Z\r\nLAST-MODIFIED:20260310T120000Z\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
+                    },
+                    "2": [],
+                    "3": []
+                },
+                "trash": [],
+                "dav": [
+                    {
+                        "operation": "update",
+                        "calendar": "personal",
+                        "object": "cancel-series.ics",
+                        "etag": "<etag#1>",
+                        "ics": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//test//EN\r\nBEGIN:VEVENT\r\nUID:cancel-series\r\nSUMMARY:Stored series\r\nDTSTART:20261001T120000Z\r\nDTEND:20261001T130000Z\r\nRRULE:FREQ=DAILY;COUNT=4\r\nX-CLIENT:preserved\r\nEXDATE:20261002T120000Z\r\nSEQUENCE:1\r\nDTSTAMP:20260310T120000Z\r\nLAST-MODIFIED:20260310T120000Z\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n",
+                        "scheduling": false
+                    }
+                ],
+                "scheduled": []
+            }
+        },
+        {
+            "step": "guest",
+            "arguments": {
+                "calendar": "/remote.php/dav/calendars/alice/personal/",
+                "uid": "cancel-series",
+                "recurrenceId": "2026-10-03T12:00:00Z"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "Unknown tool",
+                        "data": {
+                            "field": "name",
+                            "rule": "unknown tool; use one listed by tools/list"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "objects": {
+                    "1": {
+                        "cancel-series.ics": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//test//EN\r\nBEGIN:VEVENT\r\nUID:cancel-series\r\nSUMMARY:Stored series\r\nDTSTART:20261001T120000Z\r\nDTEND:20261001T130000Z\r\nRRULE:FREQ=DAILY;COUNT=4\r\nX-CLIENT:preserved\r\nEXDATE:20261002T120000Z\r\nSEQUENCE:1\r\nDTSTAMP:20260310T120000Z\r\nLAST-MODIFIED:20260310T120000Z\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
+                    },
+                    "2": [],
+                    "3": []
+                },
+                "trash": [],
+                "dav": [
+                    {
+                        "operation": "update",
+                        "calendar": "personal",
+                        "object": "cancel-series.ics",
+                        "etag": "<etag#1>",
+                        "ics": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//test//EN\r\nBEGIN:VEVENT\r\nUID:cancel-series\r\nSUMMARY:Stored series\r\nDTSTART:20261001T120000Z\r\nDTEND:20261001T130000Z\r\nRRULE:FREQ=DAILY;COUNT=4\r\nX-CLIENT:preserved\r\nEXDATE:20261002T120000Z\r\nSEQUENCE:1\r\nDTSTAMP:20260310T120000Z\r\nLAST-MODIFIED:20260310T120000Z\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n",
+                        "scheduling": false
+                    }
+                ],
+                "scheduled": []
+            }
+        },
+        {
+            "step": "guest-confirmed",
+            "arguments": {
+                "calendar": "/remote.php/dav/calendars/alice/personal/",
+                "uid": "cancel-series",
+                "recurrenceId": "2026-10-03T12:00:00Z",
+                "confirm": true,
+                "etag": "<etag#2>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "Unknown tool",
+                        "data": {
+                            "field": "name",
+                            "rule": "unknown tool; use one listed by tools/list"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "objects": {
+                    "1": {
+                        "cancel-series.ics": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//test//EN\r\nBEGIN:VEVENT\r\nUID:cancel-series\r\nSUMMARY:Stored series\r\nDTSTART:20261001T120000Z\r\nDTEND:20261001T130000Z\r\nRRULE:FREQ=DAILY;COUNT=4\r\nX-CLIENT:preserved\r\nEXDATE:20261002T120000Z\r\nSEQUENCE:1\r\nDTSTAMP:20260310T120000Z\r\nLAST-MODIFIED:20260310T120000Z\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
+                    },
+                    "2": [],
+                    "3": []
+                },
+                "trash": [],
+                "dav": [
+                    {
+                        "operation": "update",
+                        "calendar": "personal",
+                        "object": "cancel-series.ics",
+                        "etag": "<etag#1>",
+                        "ics": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//test//EN\r\nBEGIN:VEVENT\r\nUID:cancel-series\r\nSUMMARY:Stored series\r\nDTSTART:20261001T120000Z\r\nDTEND:20261001T130000Z\r\nRRULE:FREQ=DAILY;COUNT=4\r\nX-CLIENT:preserved\r\nEXDATE:20261002T120000Z\r\nSEQUENCE:1\r\nDTSTAMP:20260310T120000Z\r\nLAST-MODIFIED:20260310T120000Z\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n",
+                        "scheduling": false
+                    }
+                ],
+                "scheduled": []
+            }
+        },
+        {
+            "step": "hidden",
+            "skipped": "Calendar objects are not Files nodes: no system tag or excluded folder can hide a calendar or an event from MCP (VisibilityGuard and FilesAccessGuard do not apply). What narrows the reachable calendars is the administrator resource scope and the native ACL, which are scope and permission refusals, not visibility."
+        }
+    ]
+}

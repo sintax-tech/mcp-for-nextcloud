@@ -101,17 +101,27 @@ final class ScopeFixture {
 		$this->calendars->addCalendar('principals/users/bob', 14, 'bob-only', 'principals/users/bob', ['name' => 'Bob only', 'components' => ['VEVENT']]);
 	}
 
-	public function enumerator(): NativeResourceEnumerator {
+	/** @param \OCA\Mcp\Access\ResourceScope\NativeMailAccounts|null $mail independent native Mail account source */
+	public function enumerator(?\OCA\Mcp\Access\ResourceScope\NativeMailAccounts $mail = null): NativeResourceEnumerator {
 		$root = $this->mock(\OCP\Files\IRootFolder::class);
 		$root->method('getUserFolder')->willReturnCallback(fn (string $uid) => $uid === 'alice' ? $this->tree->rootFolder() : throw new \OCP\Files\NotFoundException());
-		return new NativeResourceEnumerator($root, new \OCA\Mcp\Modules\Calendar\NativeCalendarsAdapter(new CalendarAccess($this->calendars)), $this->guard);
+		$session = $this->mock(\OCP\IUserSession::class);
+		$session->method('getUser')->willReturn($this->user('admin'));
+		return new NativeResourceEnumerator($root, new \OCA\Mcp\Modules\Calendar\NativeCalendarsAdapter(new CalendarAccess($this->calendars)), $this->guard,
+			$this->test->getMockBuilder(\OCA\Mcp\Access\ResourceScope\DeckScopeResources::class)->getMock(),
+			new \OCA\Mcp\Access\ResourceScope\MailScopeResources($mail ?? $this->mock(\OCA\Mcp\Access\ResourceScope\NativeMailAccounts::class)),
+			$this->test->getMockBuilder(\OCA\Mcp\Access\ResourceScope\NativeTables::class)->getMock(),
+			$this->mock(\OCA\Mcp\Access\ResourceScope\NativeNotes::class), $this->mock(\OCA\Mcp\Access\ResourceScope\NativeTalkConversations::class), $session, $this->userManager());
 	}
 
 	/**
 	 * @param bool $open whether every module's activation barrier is open; false closes all three, as before B5 and B6
 	 * @param ScopeActivation|null $activation a barrier of its own instead, such as the shipped one (new ScopeActivation())
+	 * @param \OCP\IGroupManager|null $groupManager Directory used only by group scope commands.
+	 * @param \OCA\Mcp\Access\ResourceScope\Groups\GroupScopeActivation|null $groupActivation Test-only group barrier.
 	 */
-	public function writer(bool $open = true, ?NativeResourceEnumerator $resources = null, ?ScopeActivation $activation = null): PolicyWriter {
+	public function writer(bool $open = true, ?NativeResourceEnumerator $resources = null, ?ScopeActivation $activation = null,
+		?\OCP\IGroupManager $groupManager = null, ?\OCA\Mcp\Access\ResourceScope\Groups\GroupScopeActivation $groupActivation = null): PolicyWriter {
 		$time = $this->mock(ITimeFactory::class);
 		$time->method('getTime')->willReturnCallback(fn () => $this->now);
 		return new PolicyWriter($this->db, $this->state, $this->events, $this->config->mock($this->test),
@@ -120,7 +130,8 @@ final class ScopeFixture {
 			new \OCA\Mcp\Access\Policy\PolicyEventProcessor($this->events, $this->oauth, new \Psr\Log\NullLogger(), $time),
 			new \OCA\Mcp\Db\GroupGrantsMapper($this->db), new \OCA\Mcp\Db\GroupLifeMapper($this->db), new \OCA\Mcp\Access\Policy\Credentials\CredentialHolders($this->oauth, $credentialAuthUsers),
 			$this->scopes, $resources ?? $this->enumerator(),
-			$activation ?? new ScopeActivation(['files' => $open, 'calendar' => $open, 'tasks' => $open]));
+			$activation ?? new ScopeActivation(['files' => $open, 'calendar' => $open, 'tasks' => $open]),
+			$groupManager, $groupActivation ?? new \OCA\Mcp\Access\ResourceScope\Groups\GroupScopeActivation());
 	}
 
 	/**
@@ -129,6 +140,7 @@ final class ScopeFixture {
 	 * @param PolicyWriter $writer the writer whose context the resolution checks
 	 */
 	public function resolver(PolicyWriter $writer): \OCA\Mcp\Access\Policy\PolicyResolver {
+		GroupScopeTestSchema::install($this->test, $this->database);
 		$backend = (new \ReflectionMethod($this->test, 'createMockForIntersectionOfInterfaces'))->invoke($this->test, [\OCP\GroupInterface::class, \OCP\Group\Backend\INamedBackend::class]);
 		$backend->method('getBackendName')->willReturn('Database');
 		$backend->method('getUserGroups')->willReturn([]);
@@ -146,7 +158,8 @@ final class ScopeFixture {
 			new \OCA\Mcp\Access\Policy\MembershipReader($groups), new \OCA\Mcp\Access\Policy\GroupSourceClassifier($groups),
 			new \OCA\Mcp\Db\GroupGrantsMapper($this->db), $life,
 			new \OCA\Mcp\Access\Policy\GroupTrustObserver($this->db, $writer, $life, $this->mock(\Psr\Log\LoggerInterface::class)),
-			$apps, $logs, new ResourceScopeMapper($this->db));
+			$apps, $logs, new ResourceScopeMapper($this->db),
+			new \OCA\Mcp\Access\ResourceScope\Groups\GroupScopeReader(new \OCA\Mcp\Db\GroupResourceScopeMapper($this->db), new \OCA\Mcp\Access\ResourceScope\Groups\GroupScopeSource($groups)));
 	}
 
 	/** The GrantPolicy the tools read, over resolver($writer). */

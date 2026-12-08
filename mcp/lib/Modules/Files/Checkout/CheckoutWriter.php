@@ -117,6 +117,7 @@ final class CheckoutWriter {
 		}
 		$copy = '';
 		$copied = false;
+		$written = false;
 		try {
 			NodeAccess::checkEtag($file, $row->etag);
 			$asUser = $this->policy->actsAsUser($row->userId);
@@ -128,6 +129,7 @@ final class CheckoutWriter {
 			$write = static fn () => $file->putContent((string)file_get_contents($body));
 			// Checked again right before the write: the backup took time, and files_lock does not refuse every lock.
 			NodeAccess::mutate(fn () => $this->locks === null ? $write() : $this->locks->run($write, $file, $row->userId, $row->path, $asUser), $this->visibilityGuard);
+			$written = true;
 			$node = NodeAccess::requireFile(NodeAccess::get($root, $row->path, $this->visibilityGuard));
 			// Built inside the block: metadata that cannot be read after the write still names the copy.
 			return $this->refusals->json(Http::STATUS_OK, [
@@ -138,7 +140,7 @@ final class CheckoutWriter {
 				'backup' => $copy,
 			]);
 		} catch (Throwable $e) {
-			return (new CheckoutUploadFailure($this->refusals, $this->logger, $this->visibilityGuard))->response($e, $file, $copy, $copied);
+			return (new CheckoutUploadFailure($this->refusals, $this->logger, $this->visibilityGuard))->response($e, $file, $copy, $copied, $written);
 		}
 	}
 
@@ -184,15 +186,17 @@ final class CheckoutWriter {
 			return $failure;
 		}
 		$handle = null;
+		$written = false;
 		try {
 			$content = $size === 0 ? '' : ($handle = fopen($body, 'rb'));
 			if ($content === false) {
 				throw new ToolFailure(\OCA\Mcp\Modules\Files\Presentation\CreationMessages::createFailed());
 			}
 			$file = NodeAccess::run(fn (): File => $creation->write($target['folder'], $target['name'], $content, $uid, $this->policy->actsAsUser($uid)));
+			$written = true;
 			return $this->refusals->json(Http::STATUS_CREATED, $creation->receipt($target, $file, $uid));
 		} catch (Throwable $e) {
-			return $this->refusals->createRefusal($e);
+			return $this->refusals->createRefusal($e, $written);
 		} finally {
 			if (is_resource($handle)) {
 				fclose($handle);

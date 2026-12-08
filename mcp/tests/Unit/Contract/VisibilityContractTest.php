@@ -83,6 +83,10 @@ final class VisibilityContractTest extends TestCase {
 		'files_read_comments' => 'read_comments',
 		'files_set_tag' => 'set_tag',
 		'files_add_comment' => 'add_comment',
+		'files_list_visible_tags' => 'list_visible_tags',
+		'files_search_by_tag' => 'search_by_tag',
+		'files_list_favorites' => 'list_favorites',
+		'files_set_favorite' => 'set_favorite',
 		'notes_list' => 'notes_list',
 		'notes_search' => 'notes_search',
 		'notes_read' => 'notes_read',
@@ -105,11 +109,14 @@ final class VisibilityContractTest extends TestCase {
 	/** @var array<string, \OCP\Share\IShare> what getShareById() answers, by full share id */
 	private array $sharesById = [];
 	private ?GrantPolicy $policy = null;
+	/** alice's native favorites */
+	private \OCA\Mcp\Tests\Unit\Tools\Files\FakeFavorites $favorites;
 
 	protected function setUp(): void {
 		parent::setUp();
 		$this->config = new InMemoryConfig();
 		$this->tree = new FakeTree($this, '/alice/files');
+		$this->favorites = new \OCA\Mcp\Tests\Unit\Tools\Files\FakeFavorites();
 		$this->tagAssignments = [];
 
 		$this->tagMapper = $this->createMock(ISystemTagObjectMapper::class);
@@ -211,6 +218,11 @@ final class VisibilityContractTest extends TestCase {
 			if ($name === GrantPolicy::class) {
 				// The policy every tool reads, also from inside a module (a share type): alice holds every grant.
 				$args[] = $this->policy();
+				continue;
+			}
+			if ($name === \OCP\ITagManager::class) {
+				// alice's own favorites, the hidden files among them.
+				$args[] = $this->favorites;
 				continue;
 			}
 			if ($name === IRootFolder::class) {
@@ -433,6 +445,16 @@ final class VisibilityContractTest extends TestCase {
 			}
 		}
 
+		// Personal favorites still obey all Files exclusions before either plan or effect.
+		foreach (['/secret_direct.txt', '/SecretFolder/secret_ancestral.txt', '/SecretFolder'] as $p) {
+			foreach ([[], ['confirm' => true, 'plan_state' => str_repeat('a', 64)]] as $confirm) {
+				$res = $registry->call('files_set_favorite', ['path' => $p, 'favorite' => true] + $confirm, 'alice');
+				$this->assertTrue($res['isError'] ?? false);
+				$this->assertStringContainsString(CommonMessages::notFound(), $res['content'][0]['text']);
+				$assertNoLeak($res['content'][0]['text']);
+			}
+		}
+
 		// 5e. files_add_comment: plan and confirmed call refused before any DAV request, like a missing file
 		foreach (['/secret_direct.txt', '/SecretFolder/secret_ancestral.txt', '/SecretFolder'] as $p) {
 			foreach ([[], ['confirm' => true, 'plan_state' => str_repeat('a', 64)]] as $confirm) {
@@ -500,7 +522,12 @@ final class VisibilityContractTest extends TestCase {
 		$holidays->method('getId')->willReturn('30');
 		$holidays->method('getName')->willReturn('ferias');
 		$holidays->method('isUserVisible')->willReturn(true);
-		$this->tagManager->method('getAllTags')->willReturn([$holidays]);
+		// The exclusion tag is user-visible in the native catalog: only the MCP selection keeps it out.
+		$exclusion = $this->createMock(ISystemTag::class);
+		$exclusion->method('getId')->willReturn(self::HIDDEN_TAG);
+		$exclusion->method('getName')->willReturn('SecretFolder marker');
+		$exclusion->method('isUserVisible')->willReturn(true);
+		$this->tagManager->method('getAllTags')->willReturn([$holidays, $exclusion]);
 		$this->tagMapper->method('getObjectIdsForTags')->willReturn([(string)$directImgId, (string)$ancestralImgId, (string)$visibleImgId]);
 		$res = $registry->call('files_image_search', ['tag' => 'ferias'], 'alice');
 		$this->assertArrayNotHasKey('isError', $res);
@@ -510,6 +537,38 @@ final class VisibilityContractTest extends TestCase {
 		$res = $registry->call('files_image_search', ['folder' => '/SecretFolder'], 'alice');
 		$this->assertTrue($res['isError'] ?? false);
 		$this->assertSame(CommonMessages::notFound(), $res['content'][0]['text']);
+
+		// 10b. files_list_visible_tags: the catalog never names the exclusion tag, by ID, name or count
+		$res = $registry->call('files_list_visible_tags', [], 'alice');
+		$this->assertArrayNotHasKey('isError', $res);
+		$this->assertSame(['30'], array_column(json_decode($res['content'][0]['text'], true)['tags'], 'id'));
+		$this->assertStringNotContainsString('"' . self::HIDDEN_TAG . '"', $res['content'][0]['text']);
+		$assertNoLeak($res['content'][0]['text']);
+
+		// 10c. files_search_by_tag: the native rows carry the tag, but only the image the gate admits comes out
+		$this->tree->taggedByName['ferias'] = ['/alice/files/secret_direct.jpg', '/alice/files/SecretFolder/secret_ancestral.jpg', '/alice/files/visible.jpg'];
+		$this->tagMapper->method('haveTag')->willReturnCallback(fn (array $ids, string $type, string $tagId): bool => $tagId === '30'
+			&& in_array((int)$ids[0], [$directImgId, $ancestralImgId, $visibleImgId], true));
+		$res = $registry->call('files_search_by_tag', ['tag' => 'ferias'], 'alice');
+		$this->assertArrayNotHasKey('isError', $res);
+		$this->assertSame(['/visible.jpg'], array_column(json_decode($res['content'][0]['text'], true)['files'], 'path'));
+		$assertNoLeak($res['content'][0]['text']);
+		$res = $registry->call('files_search_by_tag', ['tag' => 'ferias', 'folder' => '/SecretFolder'], 'alice');
+		$this->assertTrue($res['isError'] ?? false);
+		$this->assertSame(CommonMessages::notFound(), $res['content'][0]['text']);
+
+		// 10d. files_list_favorites: hidden favorites (direct, ancestral, by the folder) never come out nor count
+		$this->favorites->favorites['alice'] = [$directFileId, $ancestralFileId, $ancestorFolderId, $visibleImgId];
+		$res = $registry->call('files_list_favorites', [], 'alice');
+		$this->assertArrayNotHasKey('isError', $res);
+		$listed = json_decode($res['content'][0]['text'], true);
+		$this->assertSame(['/visible.jpg'], array_column($listed['files'], 'path'));
+		$this->assertSame([0, null], [$listed['offset'], $listed['next_offset']]);
+		$this->assertSame(['offset', 'limit', 'next_offset', 'files'], array_keys($listed), 'no count of hidden favorites');
+		$assertNoLeak($res['content'][0]['text']);
+		// files_list tells the favorite state of what it shows
+		$entries = json_decode($registry->call('files_list', ['path' => '/'], 'alice')['content'][0]['text'], true);
+		$this->assertSame([true], array_values(array_unique(array_column(array_filter($entries, static fn (array $e): bool => $e['path'] === '/visible.jpg'), 'favorite'))));
 
 		// 11. files_list
 		$res = $registry->call('files_list', ['path' => '/'], 'alice');
@@ -968,6 +1027,8 @@ final class VisibilityContractTest extends TestCase {
 			['files_read_comments', ['path' => '/private']],
 			['files_set_tag', ['path' => '/private.jpg', 'tag' => 'Contract', 'assigned' => true]],
 			['files_set_tag', ['path' => '/private', 'tag_id' => '7', 'assigned' => false]],
+			['files_set_favorite', ['path' => '/private.jpg', 'favorite' => true]],
+			['files_set_favorite', ['path' => '/private', 'favorite' => false]],
 			['files_add_comment', ['path' => '/private.jpg', 'text' => 'Hi']],
 			['files_add_comment', ['path' => '/private', 'text' => 'Hi']],
 			['files_version_read', ['path' => '/private.jpg', 'version' => '1']],
@@ -992,7 +1053,7 @@ final class VisibilityContractTest extends TestCase {
 		];
 		foreach ($cases as [$tool, $args]) {
 			foreach ([false, true] as $confirm) {
-				$write = in_array($tool, ['files_set_tag', 'files_version_restore', 'files_edit', 'files_replace', 'files_checkout', 'files_copy', 'files_move', 'files_share', 'files_unshare', 'notes_edit', 'notes_move', 'notes_delete'], true);
+				$write = in_array($tool, ['files_set_favorite', 'files_set_tag', 'files_version_restore', 'files_edit', 'files_replace', 'files_checkout', 'files_copy', 'files_move', 'files_share', 'files_unshare', 'notes_edit', 'notes_move', 'notes_delete'], true);
 				$input = $write ? $args + ['confirm' => $confirm] : $args;
 				$excluded = $registry->call($tool, $input, 'alice');
 				$nodes = $this->tree->nodes;

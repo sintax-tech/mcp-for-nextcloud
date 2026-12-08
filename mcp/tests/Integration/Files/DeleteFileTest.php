@@ -13,7 +13,7 @@ use OCA\Mcp\Tests\Integration\Support\McpClient;
 use OCA\Mcp\Modules\Files\Deletion\DeleteMessages;
 use OCP\IAppConfig;
 use OCP\IUserManager;
-use OCP\IUserSession;
+use OCA\Mcp\Tests\Integration\Support\NativeActorContext;
 use OCP\Server;
 
 /** Real authenticated MCP preview/confirm, native trash restoration and negative admission. */
@@ -59,19 +59,13 @@ final class DeleteFileTest extends ExclusionTestCase {
 	 * @return void Restore through the native trash app API under the synthetic actor session.
 	 */
 	private function restore(string $name, string $path): void {
-		$session = Server::get(IUserSession::class);
-		$before = $session->getUser();
-		$user = Server::get(IUserManager::class)->get(self::ALICE);
-		$session->setUser($user);
-		\OC_Util::setupFS(self::ALICE);
-		try {
+		NativeActorContext::run(self::ALICE, function () use ($name, $path): void {
+			$user = Server::get(IUserManager::class)->get(self::ALICE);
 			$manager = Server::get('OCA\\Files_Trashbin\\Trash\\ITrashManager');
 			$items = array_values(array_filter($manager->listTrashRoot($user), static fn ($item): bool => $item->getName() === $name));
 			self::assertCount(1, $items, $path);
 			$manager->restoreItem($items[0]);
-		} finally {
-			$session->setUser($before);
-		}
+		});
 	}
 
 	/** @return void An old grant set without delete and an ungranted actor cause no effect; direct confirm is also gated. */

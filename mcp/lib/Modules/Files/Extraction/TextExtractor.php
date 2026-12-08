@@ -7,7 +7,6 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Files\Extraction;
 
-use OCA\Mcp\Platform\Text\ExtractedText;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Platform\Text\PdfSupplementaryCharacters;
 use OCA\Mcp\Platform\Text\PdfTextParser;
@@ -94,66 +93,32 @@ class TextExtractor {
 	}
 
 	/**
-	 * Extracts text from a file, enforcing the byte limit and truncating to MAX_CHARS.
-	 * Shared by files_read and resources/read.
-	 *
-	 * @param File $file readable file within MAX_BYTES
-	 * @param int $maxChars character limit before truncation
-	 * @return string extracted and truncated text
-	 * @throws ToolFailure over the byte limit, unreadable or unsupported format
-	 */
-	public function readText(File $file, int $maxChars = self::MAX_CHARS): string {
-		$limit = $this->maxFileBytes();
-		if ($file->getSize() > $limit) {
-			throw new ToolFailure(self::tooLarge($limit));
-		}
-		$text = $this->extractLimited($file, $limit);
-		return mb_strlen($text) > $maxChars
-			? mb_substr($text, 0, $maxChars) . "\n\n" . \OCA\Mcp\Modules\Files\Presentation\ReadingMessages::textTruncated()
-			: $text;
-	}
-
-	/**
-	 * @param File $file readable file within the byte limit
-	 * @return string extracted text; a localized extraction-failure notice (see \OCA\Mcp\Modules\Files\Presentation\ReadingMessages::notExtracted) for corrupt PDF/DOCX/ODT
-	 * @throws ToolFailure over the byte limit, unreadable or unsupported format
-	 */
-	public function extract(File $file): string {
-		return $this->extractLimited($file, $this->maxFileBytes());
-	}
-
-	/**
-	 * One ceiling for the size check, the buffered read and the PDF decode allowance of this call.
-	 */
-	private function extractLimited(File $file, int $limit): string {
-		return $this->extractBytes($this->readLimited($file, $limit), $file->getName(), (string)$file->getMimetype(), $limit);
-	}
-
-	/**
 	 * Same extraction for content that is not a node, so a stored version reads exactly like a file.
 	 *
 	 * @param string $bytes raw content within MAX_BYTES
 	 * @param string $name file name the content came from, whose extension counts as text
 	 * @param string $mime MIME type the content came from
-	 * @return string extracted text; a localized extraction-failure notice (see \OCA\Mcp\Modules\Files\Presentation\ReadingMessages::notExtracted) for a corrupt PDF/DOCX/ODT
+	 * @param int|null $limit already selected read ceiling
+	 * @param bool $throwOnFailure propagate parser errors so tool notices can stay outside the text
+	 * @return string extracted text; a localized extraction-failure notice for a corrupt PDF/DOCX/ODT unless errors propagate
 	 * @throws ToolFailure for an unsupported format
+	 * @throws \Throwable on parser failure when $throwOnFailure is true
 	 */
-	public function extractBytes(string $bytes, string $name, string $mime, ?int $limit = null): string {
+	public function extractBytes(string $bytes, string $name, string $mime, ?int $limit = null, bool $throwOnFailure = false): string {
 		$limit ??= $this->maxFileBytes();
 		$mime = strtolower($mime);
 		$extension = strtolower(pathinfo($name, PATHINFO_EXTENSION));
 		if ($mime === 'application/pdf' || $extension === 'pdf') {
-			return $this->guarded($name, fn () => $this->pdf($bytes, $limit));
+			return ExtractionAttempt::run($name, fn () => $this->pdf($bytes, $limit), $throwOnFailure);
 		}
 		if ($mime === self::DOCX || $extension === 'docx') {
-			return $this->guarded($name, fn () => $this->zipXml($bytes, 'word/document.xml', ['#</w:p>#' => "\n", '#<w:tab\s*/>#' => "\t", '#<w:(br|cr)\b[^>]*/>#' => "\n"]));
+			return ExtractionAttempt::run($name, fn () => $this->zipXml($bytes, 'word/document.xml', ['#</w:p>#' => "\n", '#<w:tab\s*/>#' => "\t", '#<w:(br|cr)\b[^>]*/>#' => "\n"]), $throwOnFailure);
 		}
 		if ($mime === self::ODT || $extension === 'odt') {
-			return $this->guarded($name, fn () => $this->zipXml($bytes, 'content.xml', ['#</text:(p|h)>#' => "\n", '#<text:tab\s*/>#' => "\t", '#<text:line-break\s*/>#' => "\n", '#<text:s\s*/>#' => ' ']));
+			return ExtractionAttempt::run($name, fn () => $this->zipXml($bytes, 'content.xml', ['#</text:(p|h)>#' => "\n", '#<text:tab\s*/>#' => "\t", '#<text:line-break\s*/>#' => "\n", '#<text:s\s*/>#' => ' ']), $throwOnFailure);
 		}
 		if (self::isTextNamed($name, $mime)) {
-			$text = mb_scrub($bytes, 'UTF-8');
-			return str_starts_with($text, "\u{FEFF}") ? substr($text, 3) : $text;
+			return mb_scrub($bytes, 'UTF-8');
 		}
 		throw new ToolFailure(\OCA\Mcp\Modules\Files\Presentation\ReadingMessages::unsupportedFormat());
 	}
@@ -162,11 +127,12 @@ class TextExtractor {
 	 * Refuses before opening when the size is known, and never buffers more than the limit + 1 byte.
 	 *
 	 * @param File $file file to read
+	 * @param int|null $limit ceiling already selected by a tool read
 	 * @return string raw bytes
 	 * @throws ToolFailure over the byte limit or when the stream cannot be read
 	 */
-	public function read(File $file): string {
-		return $this->readLimited($file, $this->maxFileBytes());
+	public function read(File $file, ?int $limit = null): string {
+		return $this->readLimited($file, $limit ?? $this->maxFileBytes());
 	}
 
 	/**
@@ -200,19 +166,6 @@ class TextExtractor {
 	 */
 	public static function tooLarge(int $limit = self::MAX_BYTES): string {
 		return \OCA\Mcp\Modules\Files\Presentation\ReadingMessages::readTooLarge($limit);
-	}
-
-	/**
-	 * @param string $name file name named in the failure notice
-	 * @param callable():string $extract parser call whose failures become a generic notice
-	 * @return string the extracted text or the notice
-	 */
-	private function guarded(string $name, callable $extract): string {
-		try {
-			return trim(ExtractedText::utf8($extract()));
-		} catch (\Throwable) {
-			return \OCA\Mcp\Modules\Files\Presentation\ReadingMessages::notExtracted($name);
-		}
 	}
 
 	/**

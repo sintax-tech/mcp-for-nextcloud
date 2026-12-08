@@ -469,23 +469,37 @@ image_digests() {
 # Records what actually ran: image digests, PHP, Nextcloud and database versions, app version. Each value is
 # captured by its own assignment, so a failing command fails the step (set -e) before anything is published,
 # instead of leaving a green step with a partial summary. The report is also kept with the uploaded logs.
+# Preserve status and stderr, and name the failed collection command before set -e exits.
+report_value() {
+    label=$1
+    shift
+    if value=$("$@"); then
+        printf '%s\n' "$value"
+    else
+        status=$?
+        if [ -n "$value" ]; then printf '%s\n' "$value" >&2; fi
+        printf 'Runtime report failed: %s (exit %s)\n' "$label" "$status" >&2
+        return "$status"
+    fi
+}
+
 cmd_report() {
-    nc_digests=$(image_digests "$MCP_IT_NC_IMAGE")
+    nc_digests=$(report_value "Nextcloud image digest" image_digests "$MCP_IT_NC_IMAGE")
     db_digests=none
     if [ -n "${MCP_IT_DB_IMAGE:-}" ]; then
-        db_digests=$(image_digests "$MCP_IT_DB_IMAGE")
+        db_digests=$(report_value "database image digest" image_digests "$MCP_IT_DB_IMAGE")
     fi
-    database=$(db_version)
-    php_version=$(docker exec "$NC" php -v)
-    status=$(occ status)
-    installed=$(occ config:app:get mcp installed_version)
-    expected=$(cat "$WORK/expected-version")
+    database=$(report_value "database version" db_version)
+    php_version=$(report_value "PHP version" docker exec "$NC" php -v)
+    status=$(report_value "Nextcloud status" occ status)
+    installed=$(report_value "MCP installed_version" occ config:app:get mcp installed_version)
+    expected=$(report_value "expected MCP version" cat "$WORK/expected-version")
     pin_releases
     deck=disabled-for-comparison
     if [ "${MCP_IT_WITH_DECK:-1}" = 1 ]; then
-        deck="$(occ config:app:get deck installed_version) (expected ${DECK_TAG#v}; archive sha256 $DECK_SHA)"
+        deck="$(report_value "Deck installed_version" occ config:app:get deck installed_version) (expected ${DECK_TAG#v}; archive sha256 $DECK_SHA)"
     fi
-    contacts="$(occ config:app:get contacts installed_version) (expected ${CONTACTS_TAG#v}; archive sha256 $CONTACTS_SHA)"
+    contacts="$(report_value "Contacts installed_version" occ config:app:get contacts installed_version) (expected ${CONTACTS_TAG#v}; archive sha256 $CONTACTS_SHA)"
     fence='```'
     report="$ARTIFACTS/runtime.md"
     cat > "$report" <<REPORT

@@ -70,7 +70,12 @@ final class NoteWrite {
 	 * @return T What the write returned.
 	 */
 	public function locked(callable $write, File $note, string $userId, bool $untouched = true): mixed {
-		return NodeAccess::mutate(fn () => $this->locks === null ? $write() : $this->locks->run($write, $note, $userId, null, true, $untouched), $this->visibilityGuard);
+		$checked = function () use ($write, $note, $userId): mixed {
+			$current = $this->notes->find($this->notes->folder($userId, false), (int)$note->getId());
+			if ($current->getPath() !== $note->getPath()) { throw new ToolFailure(CommonMessages::notFound()); }
+			return $write();
+		};
+		return NodeAccess::mutate(fn () => $this->locks === null ? $checked() : $this->locks->run($checked, $note, $userId, null, true, $untouched), $this->visibilityGuard);
 	}
 
 	/**

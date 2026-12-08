@@ -77,18 +77,18 @@ final class TreeBatchFilePolicyTest extends IntegrationTestCase {
 		$moveLocks = new MoveLocks();
 		$boundary = new FolderBoundary();
 		$rules = new MoveGuards(
-			new MoveInspection($destination),
+			new MoveInspection($destination, null),
 			$moveLocks,
 			new BatchVisibility(),
 			new UndoConflicts($moveLocks, $destination),
 			new BatchDirectories(),
 			new FolderCreator(new FolderLevels(), $guard, $boundary),
 			$boundary,
-			new TreeMeasure(new TreeEntries($access)),
+			new TreeMeasure(new TreeEntries($access, new \OCA\Mcp\Modules\Files\Reading\FavoriteSet(Server::get(\OCP\ITagManager::class)))),
 			$destination,
 			new MoveReceipt($guard, $access, $report, $users),
 		);
-		return new CopyMoveContext($rules, $access, $report, null, null, $fileTypes);
+		return new CopyMoveContext($rules, $access, $report, null, null, $fileTypes, crossStoragePlan: null);
 	}
 
 	/** Restore only app configuration; the official harness destroys fixture containers and volumes.

@@ -157,6 +157,48 @@
             "resolves": "ScopeController::update"
         },
         {
+            "name": "group_scope_orphans#index",
+            "url": "/api/group-scope-orphans",
+            "verb": "GET",
+            "resolves": "GroupScopeOrphansController::index"
+        },
+        {
+            "name": "group_scope_orphans#destroy",
+            "url": "/api/group-scope-orphans",
+            "verb": "DELETE",
+            "resolves": "GroupScopeOrphansController::destroy"
+        },
+        {
+            "name": "group_scope#index",
+            "url": "/api/group-scope",
+            "verb": "GET",
+            "resolves": "GroupScopeController::index"
+        },
+        {
+            "name": "group_scope#show",
+            "url": "/api/group-scope/{module}",
+            "verb": "GET",
+            "resolves": "GroupScopeController::show"
+        },
+        {
+            "name": "group_scope#candidates",
+            "url": "/api/group-scope/{module}/candidates",
+            "verb": "GET",
+            "resolves": "GroupScopeController::candidates"
+        },
+        {
+            "name": "group_scope#preview",
+            "url": "/api/group-scope/{module}/preview",
+            "verb": "POST",
+            "resolves": "GroupScopeController::preview"
+        },
+        {
+            "name": "group_scope#update",
+            "url": "/api/group-scope/{module}",
+            "verb": "PUT",
+            "resolves": "GroupScopeController::update"
+        },
+        {
             "name": "inspector#access",
             "url": "/api/inspector/access",
             "verb": "GET",
@@ -239,6 +281,78 @@
                 "id": "\\d+"
             },
             "resolves": "MyConnectionsController::destroy"
+        },
+        {
+            "name": "my_marks#index",
+            "url": "/api/my/marks",
+            "verb": "GET",
+            "resolves": "MyMarksController::index"
+        },
+        {
+            "name": "my_marks#candidates",
+            "url": "/api/my/marks/candidates/{kind}",
+            "verb": "GET",
+            "resolves": "MyMarksController::candidates"
+        },
+        {
+            "name": "my_marks#create",
+            "url": "/api/my/marks",
+            "verb": "POST",
+            "resolves": "MyMarksController::create"
+        },
+        {
+            "name": "my_marks#undo",
+            "url": "/api/my/marks/undo",
+            "verb": "POST",
+            "resolves": "MyMarksController::undo"
+        },
+        {
+            "name": "my_protection_references#index",
+            "url": "/api/my/marks/references",
+            "verb": "GET",
+            "resolves": "MyProtectionReferencesController::index"
+        },
+        {
+            "name": "my_protection_references#create",
+            "url": "/api/my/marks/references",
+            "verb": "POST",
+            "resolves": "MyProtectionReferencesController::create"
+        },
+        {
+            "name": "my_protection_references#destroy",
+            "url": "/api/my/marks/references/{ref}",
+            "verb": "DELETE",
+            "resolves": "MyProtectionReferencesController::destroy"
+        },
+        {
+            "name": "my_marks#destroy",
+            "url": "/api/my/marks/{ref}",
+            "verb": "DELETE",
+            "resolves": "MyMarksController::destroy"
+        },
+        {
+            "name": "item_protection#index",
+            "url": "/api/protections/items",
+            "verb": "GET",
+            "resolves": "ItemProtectionController::index"
+        },
+        {
+            "name": "item_protection#create",
+            "url": "/api/protections/items",
+            "verb": "POST",
+            "resolves": "ItemProtectionController::create"
+        },
+        {
+            "name": "item_protection#undo",
+            "url": "/api/protections/items/undo",
+            "verb": "POST",
+            "resolves": "ItemProtectionController::undo"
+        },
+        {
+            "name": "item_protection#destroy",
+            "url": "/api/protections/items/{ref}",
+            "verb": "DELETE",
+            "resolves": "ItemProtectionController::destroy"
         },
         {
             "name": "backup_settings#show",

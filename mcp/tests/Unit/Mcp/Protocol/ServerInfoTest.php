@@ -8,25 +8,27 @@ declare(strict_types=1);
 namespace OCA\Mcp\Tests\Unit\Mcp\Protocol;
 
 use OCA\Mcp\Mcp\Protocol\McpProtocol;
+use OCA\Mcp\Mcp\Protocol\ServerIdentity;
 use OCA\Mcp\Mcp\Prompts\PromptCatalog;
 use OCA\Mcp\Tests\Unit\InMemoryConfig;
 use OCA\Mcp\Tests\Unit\InstalledApp;
 use OCA\Mcp\Tests\Unit\OAuth\Storage\InMemoryOAuthStore;
 use OCA\Mcp\Mcp\Tools\ToolRegistry;
 use OCP\App\IAppManager;
+use OCP\IURLGenerator;
 use OCP\IUserManager;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
- * The server identity announced to MCP clients is whatever IAppManager reports, not a version baked into the code.
+ * The server identity announced to MCP clients is whatever IAppManager and IURLGenerator report, not baked-in values.
  */
 final class ServerInfoTest extends TestCase {
 	/** A version that is not the one in appinfo/info.xml, so a hardcoded manifest string cannot pass. */
 	private const SENTINEL = '9.9.9-sentinel';
 
 	/**
-	 * initialize, server/discover and a modern tools/call report the version the app manager returns.
+	 * initialize, server/discover and a modern tools/call report the version and icons from IAppManager and IURLGenerator.
 	 *
 	 * The manager is required to be consulted, with the cache left on. A separate check ties
 	 * InstalledApp::version() to the version element of info.xml.
@@ -38,11 +40,23 @@ final class ServerInfoTest extends TestCase {
 
 		$apps = $this->createMock(IAppManager::class);
 		InstalledApp::mock($apps, self::SENTINEL, $this->atLeastOnce());
+		$urls = $this->createMock(IURLGenerator::class);
+		$urls->method('imagePath')->willReturnCallback(static fn (string $app, string $image): string => "/apps/$app/img/$image");
+		$urls->method('getAbsoluteURL')->willReturnCallback(static fn (string $url): string => 'https://cloud.example' . $url);
+		$identity = new ServerIdentity($apps, $urls);
+
 		$policy = InMemoryConfig::policy((new InMemoryConfig())->mock($this), new InMemoryOAuthStore());
 		$protocol = new McpProtocol(new ToolRegistry([], $policy, $apps,
 			$this->createMock(IUserManager::class), $this->createMock(LoggerInterface::class)),
-			new PromptCatalog(), $policy, $this->createMock(LoggerInterface::class), $apps);
-		$expected = ['name' => 'mcp-for-cloud', 'version' => self::SENTINEL];
+			new PromptCatalog(), $policy, $this->createMock(LoggerInterface::class), $identity);
+		$expected = [
+			'name' => 'mcp-for-cloud',
+			'version' => self::SENTINEL,
+			'icons' => [
+				['src' => 'https://cloud.example/apps/mcp/img/app-dark.svg', 'mimeType' => 'image/svg+xml', 'theme' => 'light'],
+				['src' => 'https://cloud.example/apps/mcp/img/app.svg', 'mimeType' => 'image/svg+xml', 'theme' => 'dark'],
+			],
+		];
 
 		$this->assertSame($expected, $protocol->serverInfo());
 

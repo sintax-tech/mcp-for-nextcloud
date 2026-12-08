@@ -46,6 +46,6 @@ final class ScopeStub implements ScopeReader {
 
 	/** The tools' calendar access over a store, narrowed by $scope (unrestricted by default). */
 	public static function access(CalendarStore $store, ?self $scope = null): ScopedCalendarAccess {
-		return new ScopedCalendarAccess(new CalendarAccess($store), $scope ?? new self());
+		return new ScopedCalendarAccess(new CalendarAccess($store), $scope ?? new self(), subscriptions: null, exclusions: new \OCA\Mcp\Tests\Unit\Access\Excluding\NoCollectionExclusions());
 	}
 }

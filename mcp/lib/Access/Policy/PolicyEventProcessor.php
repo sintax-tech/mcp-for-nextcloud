@@ -157,12 +157,7 @@ class PolicyEventProcessor {
 					'scope' => $payload['scope'], 'target' => $payload['uid'], 'cut' => $payload['cut'],
 					'epoch' => $payload['epoch'], 'result' => 'cleaned']);
 			} else {
-				$this->logger->info('MCP policy changed', ['app' => 'mcp', 'eventId' => $event['id'],
-					'actor' => $payload['actor'], 'scope' => $payload['action'],
-					// A group save names its group; every other change names its user (null: app-wide).
-					'target' => array_values(array_unique(array_map(static fn (array $change): ?string => $change['gid'] ?? $change['uid'], $payload['changes']))),
-					'fromRevision' => $payload['fromRevision'], 'revision' => $payload['revision'],
-					'receiptId' => $payload['receiptId'], 'undoOf' => $payload['undoOf'], 'result' => 'committed']);
+				$this->logger->info('MCP policy changed', PolicyAuditContext::forEvent($event['id'], $payload));
 			}
 			$this->events->complete($event['id']);
 			return true;

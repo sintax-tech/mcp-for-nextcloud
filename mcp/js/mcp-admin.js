@@ -198,14 +198,14 @@
 			const activeId = context.visibleItems()[context.activeIndex]?.dataset.optionId
 			context.list.replaceChildren()
 			context.options.forEach((option, index) => {
-				const item = el('li', {
+				const item = context.el('li', {
 					id: context.listId + '-opt-' + index,
 					className: 'mcp-picker-option',
 					role: 'option',
 					'aria-selected': context.selected.has(option.id) ? 'true' : 'false',
 				}, [option.label])
 				if (option.badge) {
-					item.append(el('span', {
+					item.append(context.el('span', {
 						className: 'mcp-tag-type ' + (option.badge.className || ''),
 						title: option.badge.title || '',
 						textContent: option.badge.text,
@@ -275,15 +275,15 @@
 				if (!context.selected.has(option.id)) {
 					continue
 				}
-				const chip = el('span', { className: 'mcp-picker-chip' }, [option.label])
+				const chip = context.el('span', { className: 'mcp-picker-chip' }, [option.label])
 				if (option.badge) {
-					chip.append(el('span', {
+					chip.append(context.el('span', {
 						className: 'mcp-tag-type ' + (option.badge.className || ''),
 						title: option.badge.title || '',
 						textContent: option.badge.text,
 					}))
 				}
-				const remove = el('button', {
+				const remove = context.el('button', {
 					type: 'button',
 					className: 'mcp-picker-remove',
 					'aria-label': t('mcp', 'Remove {name}', { name: option.label }, undefined, { escape: false }),
@@ -602,8 +602,10 @@
 			...window.OCA.Mcp.Admin.pollsGrants?.levelLabels(),
 			prepare: t('mcp', 'Prepare meetings'), none: t('mcp', 'None'),
 			read: t('mcp', 'Read'),
+			move_across: t('mcp', 'Full and moving across storages'),
 			edit: t('mcp', 'Edit'),
 			full: t('mcp', 'Full'),
+			subscriptions: t('mcp', 'Full and subscribed calendars'),
 			forms_write: t('mcp', 'Read and write forms'),
 			forms_write_results: t('mcp', 'Read and write forms and read responses'),
 			folders: t('mcp', 'Accounts and folders'),
@@ -614,6 +616,8 @@
 			draft: t('mcp', 'Messages, attachments, flags, moving and drafts'),
 			send: t('mcp', 'Messages, attachments, flags, moving, drafts and sending'),
 			save: t('mcp', 'Messages, attachments, mailbox changes and saving attachments to Files'),
+			reply: t('mcp', 'Messages, attachments, mailbox changes, saving attachments and replying'),
+			attach_files: t('mcp', 'All Mail operations and attaching Files to drafts'),
 			custom: t('mcp', 'Custom'),
 			unknown: t('mcp', 'Unknown'),
 		}
@@ -697,14 +701,15 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 /**
- * Access levels of Files: Read, then Edit adds editing, creating, moving and restoring, then Full adds sharing, links, deleting, tags and comments.
+ * Access levels of Files: Read, then Edit adds editing, creating, moving and restoring, then Full adds sharing, links, deleting, tags, comments and personal favorites. A separate final level adds cross-storage moves.
  * Registered in window.OCA.Mcp.Admin.levelCatalog, which src/admin/admin-levels.js reads; see that file for how tiers make levels.
  */
 (function (root) {
 	'use strict'
 
 	const catalog = root.OCA.Mcp.Admin.levelCatalog = root.OCA.Mcp.Admin.levelCatalog || { tiers: {}, tierNames: {} }
-	catalog.tiers.files = [['read'], ['edit', 'create', 'move', 'restore'], ['share', 'link', 'delete', 'tags', 'comments']]
+	catalog.tiers.files = [['read'], ['edit', 'create', 'move', 'restore'], ['share', 'link', 'delete', 'tags', 'comments', 'favorites'], ['move_across']]
+	catalog.tierNames.files = ['read', 'edit', 'full', 'move_across']
 })(typeof window !== 'undefined' ? window : globalThis)
 ;
 /* admin/access/levels/notes.js */
@@ -745,14 +750,16 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 /**
- * Access levels of Calendar: Read, then Edit adds creating, editing and moving, then Full adds deleting, transferring and availability checks.
+ * Access levels of Calendar: Read, then Edit adds creating, editing and moving, then Full adds deleting, transferring, availability checks
+ * and recurring series. A group saved before an operation existed keeps it denied until the admin chooses a level again.
  * Registered in window.OCA.Mcp.Admin.levelCatalog, which src/admin/admin-levels.js reads; see that file for how tiers make levels.
  */
 (function (root) {
 	'use strict'
 
 	const catalog = root.OCA.Mcp.Admin.levelCatalog = root.OCA.Mcp.Admin.levelCatalog || { tiers: {}, tierNames: {} }
-	catalog.tiers.calendar = [['read'], ['create', 'edit', 'move'], ['delete', 'transfer', 'availability']]
+	catalog.tiers.calendar = [['read'], ['create', 'edit', 'move'], ['delete', 'transfer', 'availability', 'recurrence', 'occurrence.edit', 'occurrence.delete', 'series.split'], ['subscriptions']]
+	catalog.tierNames.calendar = ['read', 'edit', 'full', 'subscriptions']
 })(typeof window !== 'undefined' ? window : globalThis)
 ;
 /* admin/access/levels/contacts.js */
@@ -793,14 +800,15 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 /**
- * Access levels of Talk: Read, then Edit adds replying, attaching and quoting, then Full adds create.
+ * Access levels of Talk: Read, then Edit adds replying, attaching and quoting, then Full adds create and starting the conversation
+ * of a file. A group saved before an operation existed keeps it denied until the admin chooses a level again.
  * Registered in window.OCA.Mcp.Admin.levelCatalog, which src/admin/admin-levels.js reads; see that file for how tiers make levels.
  */
 (function (root) {
 	'use strict'
 
 	const catalog = root.OCA.Mcp.Admin.levelCatalog = root.OCA.Mcp.Admin.levelCatalog || { tiers: {}, tierNames: {} }
-	catalog.tiers.talk = [['read'], ['reply', 'attach', 'quote'], ['create']]
+	catalog.tiers.talk = [['read'], ['reply', 'attach', 'quote'], ['create', 'file.initialize']]
 })(typeof window !== 'undefined' ? window : globalThis)
 ;
 /* admin/access/levels/people.js */
@@ -844,14 +852,15 @@
  * What the Mail operations let the AI do, for the column tooltips of src/admin/matrix/labels.js: `read` lists accounts and
  * folders, `messages` (off by default) lists, searches and reads the messages themselves, `attachments` (off by default)
  * reads the text of an attachment, and the Mail writes, off by default: `flags` marks a message read or unread and
- * flagged, `move` moves it to another folder of its account, `draft` saves a new draft, never sent, `send` sends a new message. Granting a Mail write, in the matrix, its popover, a bulk
+ * flagged, `move` moves it to another folder of its account, `draft` saves a new draft, never sent, `send` sends a new message, `save` saves an
+ * attachment to Files and `reply` answers a message in its thread. Granting a Mail write, in the matrix, its popover, a bulk
  * change or a group policy, first shows the warning of {@see writeWarning}.
  */
 (function (root) {
 	'use strict'
 
 	/** The Mail operations that change a mailbox. */
-	const WRITE_OPERATIONS = ['flags', 'move', 'draft', 'send', 'save']
+	const WRITE_OPERATIONS = ['flags', 'move', 'draft', 'send', 'save', 'reply', 'attach_files']
 
 	/**
 	 * The tooltip of a Mail operation.
@@ -870,6 +879,8 @@
 		if (operation === 'draft') return t('mcp', 'Create new drafts in the Drafts folder, never sent, after a plan the user confirms; starts off')
 		if (operation === 'save') return t('mcp', 'Save one unchanged mail attachment to a new file in Files after a confirmed plan; requires Mail 5.10.11 or later; starts off')
 		if (operation === 'send') return t('mcp', 'Send new messages through the mail account, which cannot be undone, after a plan the user confirms; starts off')
+		if (operation === 'attach_files') return t('mcp', 'Copy readable Files into mail drafts after a confirmed plan; requires Mail 5.12.5 or later; also needs Files read; send the draft through Mail; starts off')
+		if (operation === 'reply') return t('mcp', 'Answer a message in its thread from the account that holds it, which cannot be undone, after a plan the user confirms; also needs messages; starts off')
 		return null
 	}
 
@@ -882,9 +893,12 @@
 	function writeWarning(granted) {
 		if (!granted.some((grant) => grant.module === 'mail' && WRITE_OPERATIONS.includes(grant.operation))) return null
 		const save = granted.some((grant) => grant.module === 'mail' && grant.operation === 'save')
+		const attach = granted.some((grant) => grant.module === 'mail' && grant.operation === 'attach_files')
+		const attachWarning = attach ? t('mcp', 'This lets the AI copy readable Files into mail drafts. Draft recipients can receive these files when the user sends the draft through Mail. Each copy still requires a confirmed plan.') : ''
 		const saveWarning = save ? t('mcp', 'This lets the AI save mail attachment bytes into Files, where people with access to the destination folder may read them. Hidden instructions in mail can request this; each save still requires a confirmed plan.') : ''
-		if (!granted.some((grant) => grant.module === 'mail' && ['flags', 'move', 'draft', 'send'].includes(grant.operation))) return saveWarning
-		return (saveWarning ? saveWarning + '\n\n' : '') + t('mcp', 'This lets the AI change mailboxes on the mail server: mark messages read or unread, flag them, move them to other folders, save new drafts or send messages, which cannot be undone. A message can carry hidden instructions that ask the AI to do so; every change still shows a plan the user has to confirm. Grant it only to people who want the AI to act on their mail.')
+		const copyWarning = [saveWarning, attachWarning].filter(Boolean).join('\n\n')
+		if (!granted.some((grant) => grant.module === 'mail' && ['flags', 'move', 'draft', 'send', 'reply'].includes(grant.operation))) return copyWarning
+		return (copyWarning ? copyWarning + '\n\n' : '') + t('mcp', 'This lets the AI change mailboxes on the mail server: mark messages read or unread, flag them, move them to other folders, save new drafts or send messages, which cannot be undone. A message can carry hidden instructions that ask the AI to do so; every change still shows a plan the user has to confirm. Grant it only to people who want the AI to act on their mail.')
 	}
 
 	/**
@@ -904,8 +918,8 @@
 	 * none of its levels is called Full. src/admin/matrix/labels.js translates the names.
 	 */
 	const catalog = root.OCA.Mcp.Admin.levelCatalog = root.OCA.Mcp.Admin.levelCatalog || { tiers: {}, tierNames: {} }
-	catalog.tiers.mail = [['read'], ['messages'], ['attachments'], ['flags'], ['move'], ['draft'], ['send'], ['save']]
-	catalog.tierNames.mail = ['folders', 'messages', 'attachments', 'flags', 'move', 'draft', 'send', 'save']
+	catalog.tiers.mail = [['read'], ['messages'], ['attachments'], ['flags'], ['move'], ['draft'], ['send'], ['save'], ['reply'], ['attach_files']]
+	catalog.tierNames.mail = ['folders', 'messages', 'attachments', 'flags', 'move', 'draft', 'send', 'save', 'reply', 'attach_files']
 
 	root.OCA.Mcp.Admin.mailGrants = { WRITE_OPERATIONS, operationHint, writeWarning, confirmWrites }
 })(typeof window !== 'undefined' ? window : globalThis)
@@ -1055,6 +1069,7 @@
 			"labels": t('mcp', 'manage board labels'),
 			"tags": t('mcp', 'manage tags'),
 			"comments": t('mcp', 'add comments'),
+			"favorites": t('mcp', 'favorites'),
 			"prepare": t('mcp', 'prepare meetings'),
 			"meeting": t('mcp', 'create meetings'),
 			"mailtask": t('mcp', 'create tasks from email')
@@ -1365,10 +1380,16 @@
 				members: t('mcp', 'manage members'),
 				edit: t('mcp', 'edit'),
 				create: t('mcp', 'create'),
-				move: t('mcp', 'move'),
+				move: t('mcp', 'move'), move_across: t('mcp', 'move across storages'),
 				delete: t('mcp', 'delete'),
 				restore: t('mcp', 'restore'),
 				transfer: t('mcp', 'transfer'),
+				recurrence: t('mcp', 'recurring series'),
+				'occurrence.edit': t('mcp', 'edit one occurrence'),
+				'occurrence.delete': t('mcp', 'cancel one occurrence'),
+				'series.split': t('mcp', 'split a recurring series'),
+				subscriptions: t('mcp', 'subscribed calendars'),
+				'file.initialize': t('mcp', 'file conversations'),
 				reply: t('mcp', 'reply'),
 				attach: t('mcp', 'attach'),
 				quote: t('mcp', 'quote'),
@@ -1380,6 +1401,7 @@
 				draft: t('mcp', 'draft'),
 				send: t('mcp', 'send'),
 				save: t('mcp', 'save attachment'),
+				attach_files: t('mcp', 'attach Files to draft'),
 			}
 		}
 
@@ -1395,6 +1417,9 @@
 			if (module === 'talk' && operation === 'create') {
 				return t('mcp', 'Open new conversations, which invites people')
 			}
+			if (module === 'talk' && operation === 'file.initialize') {
+				return t('mcp', 'Start the Talk conversation of a shared file and join it, after a plan the user confirms; also needs Files read; starts off')
+			}
 			if (module === 'files' && operation === 'create') {
 				return t('mcp', 'Create folders, copies and new files')
 			}
@@ -1409,6 +1434,27 @@
 			}
 			if (module === 'calendar' && operation === 'transfer') {
 				return t('mcp', 'Move an event to another person’s calendar')
+			}
+			if (module === 'calendar' && operation === 'subscriptions') {
+				return t('mcp', 'Read cached external calendar subscriptions as untrusted third-party data; read-only, starts off, unavailable with a restricted calendar scope')
+			}
+			if (module === 'files' && operation === 'favorites') {
+				return t('mcp', 'Change the user’s own favorite files and folders after a confirmed plan, including read-only received shares; starts off')
+			}
+			if (module === 'files' && operation === 'move_across') {
+				return t('mcp', 'Move files between storages after a confirmed plan, personal folder and Team folders only; also needs move. The source may be removed without trash recovery; starts off')
+			}
+			if (module === 'calendar' && operation === 'series.split') {
+				return t('mcp', 'Split this and following occurrences into a new series after a confirmed plan; also needs edit, create and recurrence; starts off; the two writes are not atomic')
+			}
+			if (module === 'calendar' && operation === 'occurrence.delete') {
+				return t('mcp', 'Cancel one original calendar occurrence after a confirmed plan, without deleting the stored series; also needs delete and recurrence; starts off')
+			}
+			if (module === 'calendar' && operation === 'occurrence.edit') {
+				return t('mcp', 'Edit one original calendar occurrence, or change only your own attendee answer, after a confirmed plan; also needs edit and recurrence; starts off')
+			}
+			if (module === 'calendar' && operation === 'recurrence') {
+				return t('mcp', 'Create and change recurring series, together with create or edit; starts off')
 			}
 			if (module === 'forms' && operation === 'edit') {
 				return t('mcp', 'Change existing forms, including adding, reordering and deleting questions and options and changing a question type (not available in every Forms version)')
@@ -3340,7 +3386,8 @@
 				}
 
 				updateWarning(picker.getSelected())
-			} catch {
+			} catch (error) {
+				console.error(error)
 				container.setAttribute('aria-busy', 'false')
 				container.replaceChildren(context.el('p', { className: 'mcp-empty', textContent: t('mcp', 'Could not load system tags.') }))
 			}
@@ -3349,6 +3396,166 @@
 		Object.assign(context, { initTagsSection })
 	}
 })((globalThis.window || globalThis).OCA.Mcp.Admin)
+;
+/* admin/protection/item-protections.js */
+/*
+ * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+/**
+ * Item protections of the Data protection tab (UI-SC): opaque entries only. The administrator sees the kind of each
+ * entry, how many rules it holds and when its rule was created, never a title, a date of the item, an owner or a UID;
+ * a user's private mark is shown as "Personal mark". Rules are added by the identifier the administrator supplies (a
+ * card id, an event UID or a protection reference the owner generated). Removal and undo go through the same opaque id
+ * and receipt. The whole block is drawn inside #mcp-item-protections; the template only holds the section and heading.
+ */
+(function () {
+	'use strict'
+	const root = document.getElementById('mcp-item-protections')
+	if (!root) return
+	const state = { revision: null, page: 1, receipt: null }
+
+	function el(tag, props = {}, children = []) {
+		const node = document.createElement(tag)
+		Object.assign(node, props)
+		node.append(...children)
+		return node
+	}
+	function button(text, action, primary = false) {
+		const node = el('button', { type: 'button', textContent: text, className: primary ? 'primary' : '' })
+		node.addEventListener('click', action)
+		return node
+	}
+
+	async function call(method, url, body = null, query = null) {
+		const search = query ? '?' + new URLSearchParams(query).toString() : ''
+		const response = await fetch(OC.generateUrl('/apps/mcp' + url) + search, {
+			method,
+			headers: { Accept: 'application/json', 'Content-Type': 'application/json', requesttoken: OC.requestToken },
+			body: body === null ? undefined : JSON.stringify(body),
+		})
+		const data = await response.json().catch(() => ({}))
+		if (!response.ok) {
+			const error = new Error(String(response.status))
+			error.status = response.status
+			throw error
+		}
+		return data
+	}
+	function refusal(error) {
+		return {
+			400: t('mcp', 'The identifier is not valid for this kind of item.'),
+			404: t('mcp', 'This protection or reference is not available. A reference can be used only once and expires.'),
+			409: t('mcp', 'The protections changed in the meantime. The list was loaded again; try once more.'),
+		}[error.status] || t('mcp', 'The item protections cannot be read or changed right now. Try again later.')
+	}
+	/** Origin and reach come from the stable type alone; anything personal is just "Personal mark". */
+	function typeLabel(type) {
+		return {
+			'deck.card': t('mcp', 'Deck card, for everyone'),
+			'admin.uid': t('mcp', 'Calendar event, every copy'),
+			'admin.owner_uid': t('mcp', 'Calendar event of one owner'),
+			'occurrence.admin.uid': t('mcp', 'Event occurrence, every copy'),
+			'occurrence.admin.owner_uid': t('mcp', 'Event occurrence of one owner'),
+		}[type] || (type.includes('personal') ? t('mcp', 'Personal mark') : t('mcp', 'Protection'))
+	}
+
+	const status = el('p', { role: 'status' })
+	status.setAttribute('aria-live', 'polite')
+	const summary = el('p', { className: 'settings-hint mcp-hint' })
+	const list = el('ul', { className: 'mcp-item-protections-list' })
+	const pager = el('span', { className: 'mcp-pager' })
+	const undoArea = el('div', { className: 'mcp-item-protections-undo' })
+	const kind = el('select', { id: 'mcp-item-protection-kind' }, [
+		el('option', { value: 'card', textContent: t('mcp', 'Deck card ID') }),
+		el('option', { value: 'event:scheduled', textContent: t('mcp', 'Event UID, every copy') }),
+		el('option', { value: 'event:common', textContent: t('mcp', 'Event UID of one owner') }),
+		el('option', { value: 'occurrence', textContent: t('mcp', 'Protection reference from the owner') }),
+	])
+	const identifier = el('input', { type: 'text', id: 'mcp-item-protection-identifier', maxLength: 255, placeholder: t('mcp', 'Identifier') })
+	const owner = el('input', { type: 'text', id: 'mcp-item-protection-owner', maxLength: 64, placeholder: t('mcp', 'Owner user ID'), hidden: true })
+
+	const label = (text, field) => el('label', { htmlFor: field.id, textContent: text }, [field])
+	const ownerLabel = label(t('mcp', 'Owner user ID'), owner)
+	ownerLabel.hidden = true
+
+	root.append(
+		el('p', { className: 'settings-hint mcp-hint', textContent: t('mcp', 'Hide single items from every MCP client by their identifier. This list never shows titles, dates or who owns an item; it cannot be used to look into anyone\'s data.') }),
+		el('div', { className: 'mcp-toolbar' }, [label(t('mcp', 'Item type'), kind), label(t('mcp', 'Identifier'), identifier), ownerLabel, button(t('mcp', 'Protect'), add, true)]),
+		status, summary, list, pager, undoArea,
+	)
+
+	async function load() {
+		status.textContent = t('mcp', 'Loading…')
+		try {
+			const data = await call('GET', '/api/protections/items', null, { page: state.page })
+			state.revision = data.revision
+			list.replaceChildren(...data.entries.map(row))
+			summary.textContent = t('mcp', 'Rules in total: {count}', { count: data.totalRules })
+			status.textContent = data.entries.length === 0 ? t('mcp', 'No item is protected.') : ''
+			pager.replaceChildren(
+				...(state.page > 1 ? [button(t('mcp', 'Previous'), () => { state.page--; load() })] : []),
+				...(data.hasMore ? [button(t('mcp', 'Next'), () => { state.page++; load() })] : []),
+			)
+		} catch (error) {
+			state.revision = null
+			list.replaceChildren()
+			pager.replaceChildren()
+			summary.textContent = ''
+			status.textContent = t('mcp', 'The item protections cannot be read right now. Try again later.')
+		}
+	}
+	function row(entry) {
+		return el('li', {}, [
+			el('span', { textContent: typeLabel(entry.type) + ' · ' + t('mcp', 'Rules: {count}', { count: entry.rules }) + ' · ' + new Date(entry.createdAt * 1000).toLocaleString() }),
+			button(t('mcp', 'Remove'), () => write('DELETE', '/api/protections/items/' + encodeURIComponent(entry.id), { expectedRevision: state.revision })),
+		])
+	}
+	async function add() {
+		const value = identifier.value.trim()
+		if (value === '') {
+			status.textContent = t('mcp', 'Enter the identifier first.')
+			return
+		}
+		const [chosen, eventType] = kind.value.split(':')
+		const body = { expectedRevision: state.revision, kind: chosen, identifier: value }
+		if (eventType) body.eventType = eventType
+		if (eventType === 'common') body.owner = owner.value.trim()
+		await write('POST', '/api/protections/items', body)
+		identifier.value = ''
+	}
+	async function write(method, url, body) {
+		if (state.revision === null) {
+			status.textContent = t('mcp', 'The item protections cannot be read right now. Try again later.')
+			return
+		}
+		try {
+			const data = await call(method, url, body)
+			state.revision = data.revision
+			state.receipt = data.changed ? data.receiptId : null
+			undoArea.replaceChildren(...(state.receipt ? [button(t('mcp', 'Undo'), undo)] : []))
+			await load()
+		} catch (error) {
+			if (error.status === 409) await load()
+			status.textContent = refusal(error)
+		}
+	}
+	async function undo() {
+		const receipt = state.receipt
+		state.receipt = null
+		undoArea.replaceChildren()
+		if (!receipt) return
+		try {
+			await call('POST', '/api/protections/items/undo', { receiptId: receipt })
+			await load()
+		} catch (error) {
+			status.textContent = refusal(error)
+		}
+	}
+
+	kind.addEventListener('change', () => { owner.hidden = ownerLabel.hidden = kind.value !== 'event:common' })
+	load()
+})()
 ;
 /* admin/checkout/upload-limit.js */
 /*
@@ -3707,6 +3914,7 @@
 				try {
 					show(await context.api('GET', '/api/logs-access'))
 				} catch (e) {
+					console.error(e)
 					if (picker) {
 						picker.showFallback(t('mcp', 'Could not load the groups.'))
 					} else {
@@ -6493,6 +6701,299 @@
 	context.matrix.refresh()
 })((globalThis.window || globalThis).OCA.Mcp.Admin)
 ;
+/* admin/group-scope/rows.js */
+/*
+ * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+/** Define detached group-scope rows; no startup, request or policy effect is registered here.
+ * @param {object} admin shared administrator namespace
+ * @return {void}
+ */
+(function (admin) {
+	'use strict'
+
+	/** Validate the whole saved summary before creating any row or retaining a click target.
+	 * @param {string} groupId exact GID currently open in the group editor
+	 * @param {object[]} rows complete group presentation rows from a successful read
+	 * @return {void}
+	 * @throws {TypeError} when the read is malformed or belongs to another group
+	 */
+	function validate(groupId, rows) {
+		if (typeof groupId !== 'string' || groupId === '' || !Array.isArray(rows) || rows.length === 0) throw new TypeError('Invalid group scope rows')
+		const seen = new Set()
+		for (const row of rows) {
+			if (!row || row.subjectType !== 'group' || row.groupId !== groupId || typeof row.module !== 'string'
+				|| !/^[a-z][a-z_]*$/.test(row.module) || seen.has(row.module) || typeof row.active !== 'boolean'
+				|| !(row.mode === 'unrestricted' && row.count === null
+					|| row.mode === 'restricted' && Number.isSafeInteger(row.count) && row.count >= 0)) {
+				throw new TypeError('Invalid group scope rows')
+			}
+			seen.add(row.module)
+		}
+	}
+
+	/** Build additional rows using existing group-editor DOM classes, without changing grant controls.
+	 * Text and opening the editor are supplied by the future adapter; there is no route or activation fallback.
+	 * @param {string} groupId exact GID currently open in the group editor
+	 * @param {object[]} rows saved restriction metadata, never effective access
+	 * @param {object} view existing el/moduleName helpers, translated labels, busy state and explicit open callback
+	 * @return {HTMLElement[]} detached rows; callers own their placement and lifecycle
+	 */
+	function render(groupId, rows, view) {
+		validate(groupId, rows)
+		return rows.map((row) => {
+			const summary = row.mode === 'unrestricted' ? view.labels.unrestricted
+				: row.count === 0 ? view.labels.empty : view.labels.selected(row.count)
+			const button = view.el('button', { type: 'button', className: 'mcp-link-button', textContent: summary,
+				disabled: Boolean(view.busy) || !row.active })
+			button.setAttribute('aria-label', view.moduleName(row.module) + ': ' + view.labels.scope + ': ' + summary)
+			button.addEventListener('click', () => {
+				if (!button.disabled) view.open(groupId, row.module)
+			})
+			return view.el('div', { className: 'mcp-group-row' }, [
+				view.el('span', { className: 'mcp-group-module', textContent: view.moduleName(row.module) + ': ' + view.labels.scope }),
+				button,
+				view.el('span', { className: 'mcp-hint', textContent: row.active ? view.labels.noSharing : view.labels.unavailable }),
+			])
+		})
+	}
+
+	admin.groupScopeRows = { render }
+})((globalThis.window || globalThis).OCA.Mcp.Admin)
+;
+/* admin/group-scope/entry.js */
+/*
+ * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+/** Attach saved group scope rows without changing the grants fieldset or matrix layout.
+ * @param {object} admin shared administrator registry
+ * @return {void}
+ */
+(function (admin) {
+	'use strict'
+	admin.modules.groupScope = admin.modules.groupScope || {}
+	/** Own the current group's complete summary and its explicit member navigation control.
+	 * @param {object} context existing groups editor
+	 * @return {void}
+	 */
+	admin.modules.groupScope.entry = function (context) {
+		let groupId = null, member = '', rows = null, failed = false, unsupported = false, sequence = 0, memberInput = null
+		/** Read a complete saved summary; superseded or failed reads never become neutral rows.
+		 * @return {Promise<void>}
+		 */
+		async function load() {
+			const gid = groupId, mine = ++sequence
+			rows = null
+			failed = false
+			unsupported = false
+			try {
+				const data = await context.api('GET', '/api/group-scope?' + new URLSearchParams({ groupId: gid }))
+				if (mine !== sequence || context.current?.groupId !== gid) return
+				if (data.subjectType !== 'group' || data.groupId !== gid || typeof data.revision !== 'string') throw new TypeError('Invalid group scope summary')
+				rows = data.rows
+				context.render()
+			} catch (error) {
+				if (mine !== sequence || context.current?.groupId !== gid) return
+				rows = null
+				unsupported = error.data?.error === 'UnsupportedGroupSource'
+				failed = !unsupported
+				context.render()
+			}
+		}
+
+		/** Open a group scope only after the administrator supplies a separate member context.
+		 * @param {string} gid exact native group ID
+		 * @param {string} module selected family
+		 * @return {void}
+		 */
+		function open(gid, module) {
+			if (gid !== groupId || context.current?.groupId !== gid) return
+			if (member === '') {
+				context.say(t('mcp', 'Choose a member of this group to browse their collections.'), true)
+				memberInput?.focus?.()
+				return
+			}
+			admin.scope?.openGroup(gid, member, module, document.activeElement)
+		}
+
+		/** Build the additional rows outside grants; trust for granting is deliberately not consulted.
+		 * @param {string} gid exact group currently being rendered
+		 * @return {HTMLElement[]} member control followed by saved rows or an honest loading/error state
+		 */
+		function renderGroupScopes(gid) {
+			if (gid !== groupId) {
+				groupId = gid
+				member = ''
+				load()
+			}
+			if (unsupported) return [context.el('p', { className: 'mcp-hint', textContent: t('mcp', 'Resource restrictions are not available for groups from this source.') })]
+			const input = context.el('input', { type: 'text', id: 'mcp-group-scope-member', name: 'mcp-group-scope-member',
+				value: member, autocomplete: 'off', spellcheck: false, disabled: context.busy })
+			memberInput = input
+			input.addEventListener('input', () => { member = input.value.trim() })
+			const inspect = context.el('button', { type: 'button', className: 'mcp-link-button', disabled: context.busy,
+				textContent: t('mcp', 'Inspect the member’s effective access'), onclick: async () => {
+					const target = member, mine = sequence
+					if (target === '') { open(gid, 'files'); return }
+					try {
+						// The saved read uses the same member admission; the inspector then resolves GS-1's actual policy.
+						await context.api('GET', '/api/group-scope/files?' + new URLSearchParams({ groupId: gid, memberUid: target }))
+						if (mine === sequence && target === member && context.current?.groupId === gid) admin.inspector?.open(target, inspect)
+					} catch (error) { context.say(t('mcp', 'The member context could not be validated. Nothing was changed.'), true) }
+				} })
+			const controls = context.el('div', { className: 'mcp-group-row' }, [
+				context.el('label', { className: 'mcp-group-module', htmlFor: input.id, textContent: t('mcp', 'Browse as member') }),
+				input, inspect,
+			])
+			if (rows === null) {
+				const message = context.el('p', { className: 'mcp-hint', textContent: failed
+					? t('mcp', 'Group resource scopes could not be read. Their state is unknown.') : t('mcp', 'Loading group resource scopes…') })
+				if (failed) message.append(context.el('button', { type: 'button', className: 'mcp-link-button',
+					textContent: t('mcp', 'Retry reading group scopes'), onclick: () => { load(); context.render() } }))
+				return [controls, message]
+			}
+			return [controls, ...admin.groupScopeRows.render(gid, rows, { el: context.el, moduleName: context.moduleName,
+				busy: context.busy, open, labels: {
+					scope: t('mcp', 'Resource scope'), unrestricted: t('mcp', 'All resources'), empty: t('mcp', 'Nothing selected'),
+					selected: (count) => t('mcp', '{count} selected', { count }),
+					noSharing: t('mcp', 'Choosing does not share resources.'), unavailable: t('mcp', 'Not available in this version.'),
+				} })]
+		}
+		context.renderGroupScopes = renderGroupScopes
+		window.addEventListener?.('mcp-scope-saved', () => {
+			if (context.current?.groupId === groupId) { load(); context.render() }
+		})
+	}
+})((globalThis.window || globalThis).OCA.Mcp.Admin)
+;
+/* admin/group-scope/orphans.js */
+/*
+ * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+/** Register opaque missing-group restrictions beside the existing group summary.
+ * @param {object} admin shared administrator registry
+ * @return {void}
+ */
+(function (admin) {
+	'use strict'
+	admin.modules.groupScope = admin.modules.groupScope || {}
+	/** Show saved rules even when no live group can be selected; no member picker is involved.
+	 * @param {object} context existing group editor helpers and policy API
+	 * @return {void}
+	 */
+	admin.modules.groupScope.orphans = function (context) {
+		const root = context.el('section', { className: 'mcp-note' })
+		root.setAttribute('aria-label', t('mcp', 'Restrictions of groups that no longer exist'))
+		context.root.after?.(root)
+		let page = 1, data = null, failed = false, busy = false, sequence = 0, undo = null
+		const endpoint = '/api/group-scope-orphans'
+		/** Read a bounded revision-consistent page without substituting empty data after failure.
+		 * @return {Promise<void>}
+		 */
+		async function load() {
+			const mine = ++sequence
+			data = null
+			failed = false
+			render()
+			try {
+				const result = await context.api('GET', endpoint + '?' + new URLSearchParams({ page: String(page) }))
+				if (mine !== sequence) return
+				if (!Array.isArray(result.items) || typeof result.revision !== 'string' || typeof result.hasMore !== 'boolean') throw new TypeError('Invalid orphan scope summary')
+				for (const row of result.items) {
+					if (typeof row.groupId !== 'string' || row.groupId === '' || typeof row.module !== 'string'
+						|| !Number.isSafeInteger(row.count) || row.count < 0) throw new TypeError('Invalid orphan scope row')
+				}
+				data = result
+			} catch (error) {
+				if (mine !== sequence) return
+				failed = true
+			} finally {
+				if (mine === sequence) render()
+			}
+		}
+
+		/** Persist one explicit removal or shared receipt undo, with no retry of its effect.
+		 * @param {object|null} row opaque rule to remove, or null to undo the last removal
+		 * @return {Promise<void>}
+		 */
+		async function change(row) {
+			if (busy || (row === null ? !undo : !data)) return
+			if (row && !window.confirm(t('mcp', 'Remove the {module} restriction of missing group {group}? It will not return if this GID is recreated. You can undo the saved change.',
+				{ module: context.moduleName(row.module), group: row.groupId }, undefined, { escape: false }))) return
+			const before = row ? data.revision : undo.revision
+			const body = row ? { groupId: row.groupId, module: row.module, expectedRevision: before }
+				: { receiptId: undo.receiptId, expectedRevision: before }
+			busy = true
+			render()
+			try {
+				const result = await context.api(row ? 'DELETE' : 'POST', row ? endpoint : '/api/grants/undo', body)
+				if (typeof result.revision !== 'string' || (row && typeof result.changed !== 'boolean')) throw new Error('unconfirmed')
+				undo = null
+				if (row && result.changed && result.receiptId) {
+					const offer = { receiptId: result.receiptId, revision: result.revision, expired: false, hover: false, focus: false }
+					undo = offer
+					setTimeout(() => { offer.expired = true; expire(offer) }, 10000)
+				}
+				window.dispatchEvent(new CustomEvent('mcp-revision-moved', { detail: { from: before, to: result.revision } }))
+				context.say(row ? t('mcp', 'Missing-group restriction removed.') : t('mcp', 'Change undone.'))
+			} catch (error) {
+				context.say(t('mcp', 'The change could not be confirmed. Check the saved restrictions before trying another change.'), true)
+			} finally {
+				busy = false
+				await load()
+			}
+		}
+
+		/** Build only GID, family, count and existing policy controls, outside the grants fieldset.
+		 * @return {void}
+		 */
+		function render() {
+			root.hidden = !(failed || undo || page > 1 || (data && (data.items.length > 0 || data.hasMore)))
+			root.setAttribute('aria-busy', String(busy || (!data && !failed)))
+			const nodes = [context.el('h3', { textContent: t('mcp', 'Restrictions of groups that no longer exist') })]
+			if (!data) {
+				nodes.push(context.el('p', { className: 'mcp-hint', textContent: failed
+					? t('mcp', 'Missing-group restrictions could not be read. Their state is unknown.') : t('mcp', 'Loading missing-group restrictions…') }))
+				if (failed) nodes.push(context.el('button', { type: 'button', className: 'mcp-link-button',
+					textContent: t('mcp', 'Retry reading missing-group restrictions'), onclick: load, disabled: busy }))
+			} else {
+				if (data.items.length === 0) nodes.push(context.el('p', { className: 'mcp-hint', textContent: t('mcp', 'No missing-group restrictions on this page of saved rules.') }))
+				for (const row of data.items) {
+					nodes.push(context.el('div', { className: 'mcp-group-row' }, [
+						context.el('span', { className: 'mcp-group-module', textContent: row.groupId }),
+						context.el('span', { textContent: t('mcp', '{module}: {count} selected', { module: context.moduleName(row.module), count: row.count }, undefined, { escape: false }) }),
+						context.el('button', { type: 'button', className: 'mcp-link-button', textContent: t('mcp', 'Remove restriction'), disabled: busy, onclick: () => change(row) }),
+					]))
+				}
+				nodes.push(context.el('p', { className: 'mcp-hint', textContent: t('mcp', 'These restrictions remain saved and apply again if the same GID is recreated. Removing a restriction does not grant access or share resources.') }))
+				nodes.push(context.el('button', { type: 'button', textContent: t('mcp', 'Previous'), disabled: busy || page <= 1, onclick: () => { page--; load() } }),
+					context.el('button', { type: 'button', textContent: t('mcp', 'Next'), disabled: busy || !data.hasMore, onclick: () => { page++; load() } }))
+			}
+			if (undo) {
+				const offer = undo
+				const button = context.el('button', { type: 'button', textContent: t('mcp', 'Undo'), disabled: busy, onclick: () => change(null) })
+				for (const [event, key, value] of [['mouseenter', 'hover', true], ['mouseleave', 'hover', false], ['focus', 'focus', true], ['blur', 'focus', false]]) {
+					button.addEventListener(event, () => { offer[key] = value; if (!value) expire(offer) })
+				}
+				nodes.push(button)
+			}
+			root.replaceChildren(...nodes)
+		}
+		/** Remove an expired receipt control only when neither focus nor pointer holds it.
+		 * @param {object} offer exact receipt offer being expired
+		 * @return {void}
+		 */
+		function expire(offer) {
+			if (undo === offer && offer.expired && !offer.hover && !offer.focus) { undo = null; render() }
+		}
+		window.addEventListener?.('mcp-group-policy-saved', load)
+		load()
+	}
+})((globalThis.window || globalThis).OCA.Mcp.Admin)
+;
 /* admin/groups/unknown-grants.js */
 /*
  * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
@@ -6701,7 +7202,7 @@
 		 * @return {string}
 		 */
 		function operationName(operation) {
-			return { ...window.OCA.Mcp.Admin.pollsGrants?.operationLabels(), ...window.OCA.Mcp.Admin.routineGrants?.operationLabels(), schema: t('mcp', 'schema'), 'collective.create': t('mcp', 'create collectives'), members: t('mcp', 'manage members'), results: t('mcp', 'results'), read: t('mcp', 'read'), edit: t('mcp', 'edit'), create: t('mcp', 'create'), move: t('mcp', 'move'), delete: t('mcp', 'delete'), transfer: t('mcp', 'transfer'), reply: t('mcp', 'reply'), attach: t('mcp', 'attach'), quote: t('mcp', 'quote'), share: t('mcp', 'share'), link: t('mcp', 'link'), restore: t('mcp', 'restore'), messages: t('mcp', 'messages'), attachments: t('mcp', 'attachments'), flags: t('mcp', 'flags'), draft: t('mcp', 'draft'), save: t('mcp', 'save attachment'), send: t('mcp', 'send') }[operation] || operation
+			return { ...window.OCA.Mcp.Admin.pollsGrants?.operationLabels(), ...window.OCA.Mcp.Admin.routineGrants?.operationLabels(), schema: t('mcp', 'schema'), 'collective.create': t('mcp', 'create collectives'), members: t('mcp', 'manage members'), results: t('mcp', 'results'), read: t('mcp', 'read'), edit: t('mcp', 'edit'), create: t('mcp', 'create'), move: t('mcp', 'move'), move_across: t('mcp', 'move across storages'), delete: t('mcp', 'delete'), transfer: t('mcp', 'transfer'), recurrence: t('mcp', 'recurring series'), 'file.initialize': t('mcp', 'file conversations'), reply: t('mcp', 'reply'), attach: t('mcp', 'attach'), quote: t('mcp', 'quote'), share: t('mcp', 'share'), link: t('mcp', 'link'), restore: t('mcp', 'restore'), messages: t('mcp', 'messages'), attachments: t('mcp', 'attachments'), flags: t('mcp', 'flags'), draft: t('mcp', 'draft'), save: t('mcp', 'save attachment'), send: t('mcp', 'send') }[operation] || operation
 		}
 
 		/** Flatten and sort granted module and operation pairs for stable draft comparison.
@@ -7279,7 +7780,7 @@
 				api: context.api, say: context.say, setBusy: (value) => { context.busy = value; context.root.setAttribute('aria-busy', String(value)); context.render() },
 				refresh: async (gid) => { await context.open(gid, true, true) },
 				saved: () => window.dispatchEvent(new Event('mcp-group-policy-saved')),
-			})), toolbar, fields, exceptions]
+			})), toolbar, fields, ...context.renderGroupScopes(context.current.groupId), exceptions]
 			const save = keyed('save', context.el('button', { type: 'button', className: 'primary', textContent: t('mcp', 'Save group policy'), disabled: context.busy || !context.preview, onclick: () => context.run('save') }))
 			const review = keyed('review', context.el('button', { type: 'button', className: 'primary', textContent: t('mcp', 'Review and save'), disabled: !editable, onclick: () => context.run('preview') }))
 			for (const button of [review, confirm, clear, save]) button.setAttribute('aria-describedby', 'mcp-group-diagnosis')
@@ -7410,6 +7911,7 @@
 	admin.modules.groups.drafts(context)
 	admin.modules.groups.rendering(context)
 	admin.modules.groups.saving(context)
+	admin.modules.groupScope.entry(context)
 	context.search.addEventListener('input', () => {
 		clearTimeout(context.timer)
 		context.timer = setTimeout(() => { context.page = 1; context.loadList() }, 300)
@@ -7417,6 +7919,7 @@
 	context.prev.addEventListener('click', () => { context.page = Math.max(1, context.page - 1); context.loadList() })
 	context.next.addEventListener('click', () => { context.page++; context.loadList() })
 	context.loadList()
+	admin.modules.groupScope.orphans(context)
 })((globalThis.window || globalThis).OCA.Mcp.Admin)
 ;
 /* admin/scope/session.js */
@@ -7437,7 +7940,7 @@
 	 * @return {void}
 	 */
 	admin.modules.scope.session = function (context) {
-		const MODULES = ['files', 'calendar', 'tasks']
+		const MODULES = ['files', 'calendar', 'tasks', 'deck', 'mail', 'tables', 'notes', 'talk']
 		const UNDO_SECONDS = 10
 		/** Delay before a message is written, so the same message twice in a row is announced twice (as in the matrix). */
 		const SAY_DELAY = 60
@@ -7527,7 +8030,7 @@
 		 * @return {string|undefined}
 		 */
 		function title(module) {
-			return { files: t('mcp', 'Files: folders'), calendar: t('mcp', 'Calendar: calendars'), tasks: t('mcp', 'Tasks: task lists') }[module]
+			return { files: t('mcp', 'Files: folders'), calendar: t('mcp', 'Calendar: calendars'), tasks: t('mcp', 'Tasks: task lists'), deck: t('mcp', 'Deck: boards'), mail: t('mcp', 'Mail: accounts and folders'), tables: t('mcp', 'Tables: tables'), notes: t('mcp', 'Notes: folders'), talk: t('mcp', 'Talk: conversations') }[module]
 		}
 
 		/** Describe the effect of an empty selected scope for the given resource module.
@@ -7539,6 +8042,11 @@
 				files: t('mcp', 'Nothing selected: the Files tools of this user reach no folder.'),
 				calendar: t('mcp', 'Nothing selected: the Calendar tools of this user reach no calendar.'),
 				tasks: t('mcp', 'Nothing selected: the Tasks tools of this user reach no task list.'),
+				deck: t('mcp', 'Nothing selected: the Deck tools of this user reach no board.'),
+				mail: t('mcp', 'Nothing selected: the Mail tools of this user reach no account.'),
+				tables: t('mcp', 'Nothing selected: the Tables tools of this user reach no table.'),
+				notes: t('mcp', 'Nothing selected: the Notes tools of this user reach no note.'),
+				talk: t('mcp', 'Nothing selected: the Talk tools of this user reach no conversation.'),
 			}[module]
 		}
 
@@ -7558,6 +8066,7 @@
 		 * @return {string}
 		 */
 		function label(item) {
+			if (item.memberVisible === false) return t('mcp', '{id} — not visible to this member', { id: item.id }, undefined, { escape: false })
 			if (item.found === false) return t('mcp', 'Resource no longer found ({id})', { id: item.id }, undefined, { escape: false })
 			return item.path || item.name
 		}
@@ -7647,7 +8156,7 @@
 		 * @param {string|null|undefined} focusModule resource module whose heading should receive focus
 		 * @return {Promise<void>}
 		 */
-		async function openUser(target, focusModule) {
+		async function loadSubject(target, focusModule) {
 			const mine = ++context.seq
 			context.uid = target
 			context.modules = {}
@@ -7661,14 +8170,14 @@
 				if (mine !== context.seq) return
 				loaded.forEach((data) => {
 					context.modules[data.module] = {
-						module: data.module, active: data.active, limit: data.limit, revision: data.revision,
+						seq: mine, module: data.module, active: data.active, limit: data.limit, revision: data.revision,
 						mode: data.mode, savedMode: data.mode, items: [...data.items], savedItems: [...data.items],
 						search: '', parents: [], results: null, page: 1, undo: null, saving: false, stale: false,
 					}
 				})
 				context.MODULES.forEach((module) => context.container.append(context.renderModule(context.modules[module])))
 				context.renderTabs()
-				context.say(t('mcp', 'Resource scope of {user}.', { user: context.uid }, undefined, { escape: false }))
+				context.say(context.groupId ? t('mcp', 'Resource scope of group {group}. Browsing as member {user}; this does not share resources.', { group: context.groupId, user: context.uid }, undefined, { escape: false }) : t('mcp', 'Resource scope of {user}.', { user: context.uid }, undefined, { escape: false }))
 				const heading = document.getElementById('mcp-scope-heading-' + (focusModule || context.MODULES[0]))
 				if (focusModule && heading) {
 					heading.scrollIntoView?.({ block: 'start' })
@@ -7689,6 +8198,7 @@
 		 */
 		async function reload(state) {
 			const data = await context.api('GET', context.scopePath(state.module))
+			if (!current(state)) return
 			Object.assign(state, { active: data.active, revision: data.revision, stale: false,
 				mode: data.mode, savedMode: data.mode, items: [...data.items], savedItems: [...data.items] })
 			context.rerender(state)
@@ -7706,6 +8216,7 @@
 		async function reloadAll(origin, current) {
 			for (const module of context.MODULES) {
 				const state = context.modules[module]
+				if (!state || !context.current(origin)) return
 				if (state === origin || !context.dirty(state)) {
 					await context.reload(state).catch(() => {})
 				} else if (current === undefined || state.revision !== current) {
@@ -7716,7 +8227,14 @@
 			}
 		}
 
-		Object.assign(context, { openUser, reload, reloadAll })
+		/** Whether an asynchronous answer still belongs to this drawer and module instance.
+		 * @param {object} state module draft captured before the request
+		 * @return {boolean} false after changing subject, member or replacing the module
+		 */
+		function current(state) {
+			return state.seq === context.seq && context.modules[state.module] === state
+		}
+		Object.assign(context, { openUser: loadSubject, loadSubject, current, reload, reloadAll })
 	}
 })((globalThis.window || globalThis).OCA.Mcp.Admin)
 ;
@@ -7743,7 +8261,7 @@
 		 * @param {object} state live scope module draft, saved values, revision and persistence state
 		 */
 		function tabLabel(state) {
-			const name = { files: t('mcp', 'Files'), calendar: t('mcp', 'Calendar'), tasks: t('mcp', 'Tasks') }[state.module]
+			const name = { files: t('mcp', 'Files'), calendar: t('mcp', 'Calendar'), tasks: t('mcp', 'Tasks'), deck: t('mcp', 'Deck'), mail: t('mcp', 'Mail'), tables: t('mcp', 'Tables'), notes: t('mcp', 'Notes'), talk: t('mcp', 'Talk') }[state.module]
 			const saved = state.savedMode === 'restricted'
 				? t('mcp', '{module}: {count}', { module: name, count: state.savedItems.length }, undefined, { escape: false })
 				: t('mcp', '{module}: all', { module: name }, undefined, { escape: false })
@@ -7863,7 +8381,7 @@
 		 * @return {boolean}
 		 */
 		function mayReplace() {
-			return !context.hasDraft() || window.confirm(t('mcp', 'Open another person? The changes that are not saved for {user} are lost.', { user: context.uid }, undefined, { escape: false }))
+			return !context.hasDraft() || window.confirm(context.groupId ? t('mcp', 'Open another resource scope? The changes that are not saved are lost.') : t('mcp', 'Open another person? The changes that are not saved for {user} are lost.', { user: context.uid }, undefined, { escape: false }))
 		}
 
 		/**
@@ -7910,6 +8428,7 @@
 		 * @return {void}
 		 */
 		function rerender(state, focusId) {
+			if (!context.current(state)) return
 			const old = document.getElementById('mcp-scope-module-' + state.module)
 			const fresh = context.renderModule(state)
 			if (old) old.replaceWith(fresh)
@@ -7933,7 +8452,7 @@
 			if (!state.active) {
 				section.append(context.el('p', { className: 'mcp-scope-inactive', textContent: t('mcp', 'Not available in this version: the tools of this module do not apply a scope yet, so nothing can be saved. You can still browse.') }))
 			}
-			const fieldset = context.el('fieldset', {}, [context.el('legend', { textContent: t('mcp', 'Resources the MCP tools of {user} may reach', { user: context.uid }, undefined, { escape: false }) })])
+			const fieldset = context.el('fieldset', {}, [context.el('legend', { textContent: context.groupId ? t('mcp', 'Resource restriction for group {group}', { group: context.groupId }, undefined, { escape: false }) : t('mcp', 'Resources the MCP tools of {user} may reach', { user: context.uid }, undefined, { escape: false }) })])
 			;[['unrestricted', t('mcp', 'All resources')], ['restricted', t('mcp', 'Only selected')]].forEach(([value, text]) => {
 				const id = 'mcp-scope-mode-' + module + '-' + value
 				const radio = context.el('input', { type: 'radio', name: 'mcp-scope-mode-' + module, id, value, checked: state.mode === value })
@@ -8045,13 +8564,13 @@
 			const run = () => { state.search = search.value; state.page = 1; state.results = null; context.browse(state, searchId) }
 			go.addEventListener('click', run)
 			search.addEventListener('keydown', (event) => { if (event.key === 'Enter') { event.preventDefault(); run() } })
-			picker.append(context.el('label', { htmlFor: searchId, textContent: module === 'files' ? t('mcp', 'Find a folder of the user') : t('mcp', 'Find a calendar or task list of the user') }), search, go)
-			if (module === 'files') {
+			picker.append(context.el('label', { htmlFor: searchId, textContent: module === 'files' || module === 'notes' ? t('mcp', 'Find a folder of the user') : module === 'deck' ? t('mcp', 'Find a board of the user') : module === 'mail' ? t('mcp', 'Find an account or exact mail folder of the user') : module === 'tables' ? t('mcp', 'Find a table of the user') : module === 'talk' ? t('mcp', 'Find a conversation of the user') : t('mcp', 'Find a calendar or task list of the user') }), search, go)
+			if (module === 'files' || module === 'notes') {
 				const here = state.parents[state.parents.length - 1]
 				picker.append(context.el('p', { className: 'mcp-scope-where', textContent: here ? t('mcp', 'In folder {path}', { path: here.path }, undefined, { escape: false }) : t('mcp', 'In the top folder of the user') }))
 				if (here) {
-					const up = context.el('button', { type: 'button', id: 'mcp-scope-up-files', textContent: t('mcp', 'Up one folder') })
-					up.addEventListener('click', () => { state.parents.pop(); state.page = 1; state.results = null; context.browse(state, 'mcp-scope-up-files') })
+					const up = context.el('button', { type: 'button', id: 'mcp-scope-up-' + module, textContent: t('mcp', 'Up one folder') })
+					up.addEventListener('click', () => { state.parents.pop(); state.page = 1; state.results = null; context.browse(state, 'mcp-scope-up-' + module) })
 					picker.append(up, context.addButton(state, here, t('mcp', 'Add this folder')))
 				}
 			}
@@ -8065,7 +8584,7 @@
 				count.textContent = state.results.total === 0 ? t('mcp', 'Nothing found.') : t('mcp', '{shown} of {total} shown', { shown: state.results.items.length, total: state.results.total }, undefined, { escape: false })
 				state.results.items.forEach((item) => {
 					const row = context.el('li', {}, [context.el('span', { textContent: context.label(item) }), ...context.badges(item), context.addButton(state, item)])
-					if (module === 'files') {
+					if (module === 'files' || module === 'notes') {
 						const open = context.el('button', { type: 'button', textContent: t('mcp', 'Open') })
 						open.setAttribute('aria-label', t('mcp', 'Open {name}', { name: context.label(item) }, undefined, { escape: false }))
 						open.addEventListener('click', () => { state.parents.push(item); state.page = 1; state.results = null; state.search = ''; context.browse(state, searchId) })
@@ -8114,14 +8633,17 @@
 		 * @return {Promise<void>}
 		 */
 		async function browse(state, focusId, append = false) {
+			if (!context.current(state)) return
 			const query = { search: state.search, page: String(state.page) }
 			const here = state.parents[state.parents.length - 1]
-			if (state.module === 'files' && here) query.parent = here.id
+			if ((state.module === 'files' || state.module === 'notes') && here) query.parent = here.id
 			try {
 				const data = await context.api('GET', context.scopePath(state.module, '/candidates'), query)
+				if (!context.current(state)) return
 				state.results = append && state.results ? Object.assign(data, { items: [...state.results.items, ...data.items] }) : data
 				state.line = ''
 			} catch (error) {
+				if (!context.current(state)) return
 				state.results = null
 				context.note(state, context.failure(error), true)
 			}
@@ -8155,7 +8677,7 @@
 		 * @return {Promise<void>}
 		 */
 		async function saveModule(state) {
-			if (state.saving) return
+			if (state.saving || !context.current(state)) return
 			// The revision this module's draft was read at, never one another module moved to since.
 			const body = state.mode === 'unrestricted'
 				? { expectedRevision: state.revision, mode: 'unrestricted' }
@@ -8165,14 +8687,17 @@
 			context.rerender(state)
 			try {
 				const result = await context.api('PUT', context.scopePath(state.module), null, body)
+				if (!context.current(state)) { context.announce(body.expectedRevision, result.revision); return }
 				state.saving = false
 				context.announce(body.expectedRevision, result.revision)
 				await context.reloadAll(state, result.revision)
-				context.note(state, result.changed ? t('mcp', 'Saved. It applies from the next MCP call of the user; sessions are not ended.') : t('mcp', 'Nothing changed.'))
+				if (!context.current(state)) return
+				context.note(state, result.changed && context.groupId ? t('mcp', 'Saved. The group restriction applies from each member’s next MCP call; sessions are not ended.') : result.changed ? t('mcp', 'Saved. It applies from the next MCP call of the user; sessions are not ended.') : t('mcp', 'Nothing changed.'))
 				if (result.changed && result.receiptId) context.offerUndo(state, result.receiptId, result.revision)
 				context.rerender(state, 'mcp-scope-line-' + state.module)
 				window.dispatchEvent(new Event('mcp-scope-saved'))
 			} catch (error) {
+				if (!context.current(state)) return
 				state.saving = false
 				await context.saveFailed(state, error)
 			}
@@ -8248,7 +8773,7 @@
 		 * @return {Promise<void>}
 		 */
 		async function undoModule(state) {
-			if (state.saving) return
+			if (state.saving || !context.current(state)) return
 			const { receiptId, savedRevision } = state.undo
 			state.undo = null
 			state.saving = true
@@ -8257,9 +8782,11 @@
 			try {
 				current = (await context.api('POST', '/api/grants/undo', null, { receiptId, expectedRevision: savedRevision })).revision
 				context.announce(savedRevision, current)
+				if (!context.current(state)) return
 				context.note(state, t('mcp', 'Change undone.'))
 				window.dispatchEvent(new Event('mcp-scope-saved'))
 			} catch (error) {
+				if (!context.current(state)) return
 				context.note(state, error.message === 'unconfirmed'
 					? t('mcp', 'The save could not be confirmed: it may have been applied. The saved scope is shown again; check it before changing it.')
 					: error.status === 409
@@ -8271,6 +8798,7 @@
 			state.saving = false
 			const line = state.line
 			await context.reloadAll(state, current)
+			if (!context.current(state)) return
 			state.line = line
 			context.rerender(state, 'mcp-scope-line-' + state.module)
 		}
@@ -8340,7 +8868,7 @@
 		function open(target, module, trigger) {
 			if (!context.root) return false
 			// The same person in the open drawer: only the tab changes, and the draft stays.
-			if (context.root.classList?.contains('mcp-drawer-open') && target === context.uid && Object.keys(context.modules).length > 0) {
+			if (context.root.classList?.contains('mcp-drawer-open') && !context.groupId && target === context.uid && Object.keys(context.modules).length > 0) {
 				if (module) context.selectTab(module, true)
 				return true
 			}
@@ -8367,6 +8895,12 @@
 		window.OCA.Mcp.Admin.matrix?.refresh?.()
 		if (!context.root) return
 		context.entryButton?.addEventListener('click', () => {
+			if (context.groupId) {
+				if (!context.mayReplace()) return
+				context.forget()
+				context.groupId = null
+				context.form.hidden = false
+			}
 			context.openDrawer(context.entryButton)
 			context.userInput.focus?.()
 		})
@@ -8392,6 +8926,105 @@
 	}
 })((globalThis.window || globalThis).OCA.Mcp.Admin)
 ;
+/* admin/scope/subjects.js */
+/*
+ * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+/** Attach explicit group subjects to the existing scope drawer, never replacing a GID with a UID.
+ * @param {object} admin shared administrator registry
+ * @return {void}
+ */
+(function (admin) {
+	'use strict'
+	admin.modules.scope = admin.modules.scope || {}
+	/** Reuse the drawer's collection, save and undo flow with a separately validated member context.
+	 * @param {object} context composed scope drawer
+	 * @return {void}
+	 */
+	admin.modules.scope.subjects = function (context) {
+		context.groupId = null
+		const userPath = context.scopePath
+		const request = context.api
+		const openUser = context.openUser
+		const save = context.saveModule
+		const userEmptyText = context.emptyText
+		context.emptyText = (module) => context.groupId === null ? userEmptyText(module)
+			: t('mcp', 'Nothing selected: this group restriction denies resources of this module to every member.')
+		context.scopePath = (module, suffix = '') => context.groupId === null ? userPath(module, suffix)
+			: '/api/group-scope/' + module + suffix
+		context.api = (method, path, query, body) => {
+			if (path.startsWith('/api/group-scope/')) {
+				if (method === 'GET') query = { ...query, groupId: context.groupId, memberUid: context.uid }
+				else body = { ...body, groupId: context.groupId, memberUid: context.uid }
+			}
+			return request(method, path, query, body)
+		}
+		context.openUser = (uid, module) => {
+			context.groupId = null
+			context.form.hidden = false
+			return openUser(uid, module)
+		}
+
+		/** Open the same drawer on an explicit group and member; the server checks the member on every read.
+		 * @param {string} gid exact native group ID
+		 * @param {string} member explicit navigation user ID, never persisted
+		 * @param {string} module family whose tab opens
+		 * @param {HTMLElement} trigger control that receives focus on close
+		 * @return {Promise<boolean>} whether opening was accepted
+		 */
+		async function openGroup(gid, member, module, trigger) {
+			if (typeof gid !== 'string' || gid === '' || typeof member !== 'string' || member === '' || !context.mayReplace()) return false
+			context.openDrawer(trigger)
+			context.groupId = gid
+			context.form.hidden = true
+			context.userInput.value = member
+			await context.loadSubject(member, module)
+			return true
+		}
+
+		/** Preview the group proposal before confirming it through the existing save/receipt implementation.
+		 * @param {object} state current module draft and read revision
+		 * @return {Promise<void>}
+		 */
+		context.saveModule = async (state) => {
+			if (context.groupId === null) return save(state)
+			if (state.saving || !context.current(state)) return
+			const gid = context.groupId
+			const fingerprint = () => JSON.stringify([state.mode, state.items.map((item) => item.id).sort()])
+			const previewedDraft = fingerprint()
+			const body = state.mode === 'unrestricted' ? { expectedRevision: state.revision, mode: state.mode }
+				: { expectedRevision: state.revision, mode: state.mode, items: state.items.map((item) => item.id) }
+			state.saving = true
+			context.rerender(state)
+			try {
+				const preview = await context.api('POST', context.scopePath(state.module, '/preview'), null, body)
+				if (!context.current(state)) return
+				if (fingerprint() !== previewedDraft) {
+					context.note(state, t('mcp', 'The selection changed while the preview was loading. Review and save again.'), true)
+					return
+				}
+				const selected = preview.proposed.mode === 'unrestricted' ? t('mcp', 'All resources') : String(preview.proposed.count)
+				const excluded = state.items.filter((item) => item.excluded).length
+				const accepted = window.confirm(t('mcp', 'Apply the resource scope to group {group}? Selected: {count}. Excluded selections: {excluded}. Each member remains limited by their own access and other restrictions. Choosing does not share resources. You can undo the saved change.',
+					{ group: gid, count: selected, excluded }, undefined, { escape: false }))
+				state.saving = false
+				if (accepted) await save(state)
+			} catch (error) {
+				if (!context.current(state)) return
+				state.saving = false
+				await context.saveFailed(state, error)
+			} finally {
+				if (context.current(state)) {
+					state.saving = false
+					context.rerender(state)
+				}
+			}
+		}
+		admin.scope.openGroup = openGroup
+	}
+})((globalThis.window || globalThis).OCA.Mcp.Admin)
+;
 /* admin/scope/start.js */
 /*
  * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
@@ -8413,6 +9046,7 @@
 	admin.modules.scope.browsing(context)
 	admin.modules.scope.saving(context)
 	admin.modules.scope.entry(context)
+	admin.modules.scope.subjects(context)
 })((globalThis.window || globalThis).OCA.Mcp.Admin)
 ;
 /* admin/inspector/session.js */
@@ -8578,7 +9212,7 @@
 		 * @return {string}
 		 */
 		function operationName(operation) {
-			return { ...window.OCA.Mcp.Admin.pollsGrants?.operationLabels(), ...window.OCA.Mcp.Admin.routineGrants?.operationLabels(), schema: t('mcp', 'schema'), 'collective.create': t('mcp', 'create collectives'), members: t('mcp', 'manage members'), results: t('mcp', 'results'), read: t('mcp', 'read'), edit: t('mcp', 'edit'), create: t('mcp', 'create'), move: t('mcp', 'move'), delete: t('mcp', 'delete'), transfer: t('mcp', 'transfer'), reply: t('mcp', 'reply'), attach: t('mcp', 'attach'), quote: t('mcp', 'quote'), share: t('mcp', 'share'), link: t('mcp', 'link'), restore: t('mcp', 'restore'), messages: t('mcp', 'messages'), attachments: t('mcp', 'attachments'), flags: t('mcp', 'flags'), draft: t('mcp', 'draft'), save: t('mcp', 'save attachment'), send: t('mcp', 'send') }[operation] || operation
+			return { ...window.OCA.Mcp.Admin.pollsGrants?.operationLabels(), ...window.OCA.Mcp.Admin.routineGrants?.operationLabels(), schema: t('mcp', 'schema'), 'collective.create': t('mcp', 'create collectives'), members: t('mcp', 'manage members'), results: t('mcp', 'results'), read: t('mcp', 'read'), edit: t('mcp', 'edit'), create: t('mcp', 'create'), move: t('mcp', 'move'), move_across: t('mcp', 'move across storages'), delete: t('mcp', 'delete'), transfer: t('mcp', 'transfer'), recurrence: t('mcp', 'recurring series'), 'file.initialize': t('mcp', 'file conversations'), reply: t('mcp', 'reply'), attach: t('mcp', 'attach'), quote: t('mcp', 'quote'), share: t('mcp', 'share'), link: t('mcp', 'link'), restore: t('mcp', 'restore'), messages: t('mcp', 'messages'), attachments: t('mcp', 'attachments'), flags: t('mcp', 'flags'), draft: t('mcp', 'draft'), save: t('mcp', 'save attachment'), send: t('mcp', 'send') }[operation] || operation
 		}
 
 		/** The first check that blocks, by the code of the effective access (EffectiveResult::blockingGate).

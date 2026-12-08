@@ -34,6 +34,7 @@ final class CalendarModuleTest extends CalendarTestCase {
 			'calendar_transfer_event' => 'transfer',
 			'calendar_check_availability' => 'read',
 			'calendar_suggest_times' => 'read',
+			'calendar_cancel_occurrence' => 'delete',
 		], $operations);
 	}
 
@@ -49,9 +50,10 @@ final class CalendarModuleTest extends CalendarTestCase {
 		foreach (['create', 'edit', 'move', 'delete', 'transfer'] as $operation) {
 			$policy->setGrant('alice', 'calendar', $operation, true);
 		}
-		self::assertCount(5, $writes($registry->list('alice')));
+		self::assertCount(6, $writes($registry->list('alice')));
 		$policy->setGrant('alice', 'calendar', 'delete', false);
 		self::assertNotContains('calendar_delete_event', $writes($registry->list('alice')));
+		self::assertNotContains('calendar_cancel_occurrence', $writes($registry->list('alice')));
 	}
 
 	public function testInvitationRequestReportsTheServerSettingHonestly(): void {

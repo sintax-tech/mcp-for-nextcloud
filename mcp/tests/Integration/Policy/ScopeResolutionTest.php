@@ -62,7 +62,7 @@ final class ScopeResolutionTest extends IntegrationTestCase {
 			$this->assertFalse($context->scope()->allows('files', ['42']));
 			$this->assertFalse($context->scope()->allows('calendar', ['1']));
 			$this->assertTrue($context->scope()->allows('tasks', ['1']), 'tasks keeps its own scope');
-			$this->assertTrue($context->scope()->allows('deck', ['1']), 'Deck has no scope');
+			$this->assertTrue($context->scope()->allows('contacts', ['1']), 'Contacts has no scope');
 		} finally { $context->close(); }
 		$this->assertSame($epoch, Server::get(PolicyStateMapper::class)->state()['auth_epoch']);
 	}
@@ -83,7 +83,7 @@ final class ScopeResolutionTest extends IntegrationTestCase {
 				$this->assertSame(ScopeResolution::UNAVAILABLE, $result->scopeResolution->mode, $module);
 				$this->assertNotTrue($result->allowed, $module);
 			}
-			$this->assertSame(ScopeResolution::UNRESTRICTED, $context->scope()->resolution('deck')->mode);
+			$this->assertSame(ScopeResolution::UNRESTRICTED, $context->scope()->resolution('contacts')->mode);
 			$this->expectException(PolicyUnavailable::class);
 			$context->scope()->allows('files', ['1']);
 		} finally { $context->close(); }

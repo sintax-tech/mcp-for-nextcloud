@@ -29,11 +29,7 @@ final class AttachFile implements WriteTool {
 			'talk_attach_file', 'attach', TalkDescriptions::TOOL_ATTACH_FILE,
 			[
 				'conversation_token' => TalkSchema::token(),
-				'path' => [
-				'type' => 'string',
-				'minLength' => 1,
-				'maxLength' => 4000,
-			],
+				'path' => TalkSchema::path(),
 				'message' => TalkSchema::message(),
 			],
 			['conversation_token', 'path'],

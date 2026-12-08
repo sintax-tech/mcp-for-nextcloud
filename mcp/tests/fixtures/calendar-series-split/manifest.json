@@ -1,0 +1,647 @@
+{
+  "formatVersion": 1,
+  "proofScope": "Offline public-source and derived-corpus provenance only; no native protocol, scheduling, GUI, JS or Kotlin execution is asserted.",
+  "guiClientExecuted": false,
+  "javascriptExecuted": false,
+  "externalOrigins": {
+    "thunderbird": {
+      "evidence": "public-test-fixture",
+      "repo": "nextcloud/server",
+      "commit": "3c012e618ab46ac73c61a96f5bb7168a693ca1fb",
+      "sourceUrl": "https://raw.githubusercontent.com/nextcloud/server/3c012e618ab46ac73c61a96f5bb7168a693ca1fb/apps/dav/tests/unit/test_fixtures/caldav-search-limit-timerange-1.ics",
+      "sourcePath": "originals/thunderbird.ics",
+      "sourceSha256": "d9a70b460eab398ab4f665321dfcc2b6f00bf29f1821e46c03c509e16d5a8f7d",
+      "originalPath": "originals/thunderbird.ics",
+      "originalSha256": "d9a70b460eab398ab4f665321dfcc2b6f00bf29f1821e46c03c509e16d5a8f7d",
+      "extraction": {
+        "kind": "verbatim"
+      },
+      "license": "AGPL-3.0-or-later",
+      "attribution": [
+        "2023 Nextcloud GmbH and Nextcloud contributors"
+      ],
+      "clientGuiExecution": false,
+      "licenseEvidence": {
+        "sourceUrl": "https://raw.githubusercontent.com/nextcloud/server/3c012e618ab46ac73c61a96f5bb7168a693ca1fb/REUSE.toml",
+        "sha256": "599bb511d8f2c13118b7fb69b3192e5ecbe8cf4837a62000fc9a4b45a8fd21bb",
+        "annotation": {
+          "SPDX-FileCopyrightText": "2023 Nextcloud GmbH and Nextcloud contributors",
+          "SPDX-License-Identifier": "AGPL-3.0-or-later"
+        }
+      },
+      "qualification": "Mozilla Calendar PRODID and X-MOZ-GENERATION in Nextcloud test fixture; public corpus evidence, not a claimed Thunderbird version."
+    },
+    "apple": {
+      "evidence": "public-test-fixture",
+      "repo": "sabre-io/vobject",
+      "commit": "900266bb3bd448a9f7f41f82344ad0aba237cb27",
+      "sourceUrl": "https://raw.githubusercontent.com/sabre-io/vobject/900266bb3bd448a9f7f41f82344ad0aba237cb27/tests/VObject/ITip/BrokerUpdateEventTest.php",
+      "sourcePath": "upstream/apple-BrokerUpdateEventTest.php.txt",
+      "sourceSha256": "504b2e169f30b2ddbe6064bf168005d616e21f4e9a60b7720de58facaa16c4e9",
+      "originalPath": "originals/apple.ics",
+      "originalSha256": "bbcd40cc5e83ce131c053c59156ac0367e66976ebff36fcd5118d82de85cd357",
+      "extraction": {
+        "kind": "literal-lines",
+        "firstLine": 732,
+        "lastLine": 752
+      },
+      "license": "BSD-3-Clause",
+      "attribution": [
+        "2011-2016 fruux GmbH (https://fruux.com/)"
+      ],
+      "clientGuiExecution": false,
+      "qualification": "Apple PRODID heredoc from a public Sabre scheduling regression test; not a captured GUI session."
+    },
+    "outlook-exchange": {
+      "evidence": "public-test-fixture",
+      "repo": "bitfireAT/davx5-ose",
+      "commit": "97683c953437edaa5f2d6d9710e967b063807ad3",
+      "sourceUrl": "https://raw.githubusercontent.com/bitfireAT/davx5-ose/97683c953437edaa5f2d6d9710e967b063807ad3/synctools/src/test/resources/events/outlook1.ics",
+      "sourcePath": "originals/outlook-exchange.ics",
+      "sourceSha256": "609ada48910c621412b4449db7a79d788e18a4defe5f9c787a78c10b0801e052",
+      "originalPath": "originals/outlook-exchange.ics",
+      "originalSha256": "609ada48910c621412b4449db7a79d788e18a4defe5f9c787a78c10b0801e052",
+      "extraction": {
+        "kind": "verbatim"
+      },
+      "license": "GPL-3.0-only",
+      "attribution": [
+        "All Contributors to DAVx5 (see upstream AUTHORS)"
+      ],
+      "clientGuiExecution": false,
+      "qualification": "Exchange Server 2010 PRODID fixture maintained by DAVx5; public corpus evidence, not Outlook GUI execution."
+    },
+    "davx5": {
+      "evidence": "public-test-fixture",
+      "repo": "bitfireAT/davx5-ose",
+      "commit": "97683c953437edaa5f2d6d9710e967b063807ad3",
+      "sourceUrl": "https://raw.githubusercontent.com/bitfireAT/davx5-ose/97683c953437edaa5f2d6d9710e967b063807ad3/synctools/src/test/kotlin/at/bitfire/synctools/icalendar/ICalendarGeneratorTest.kt",
+      "sourcePath": "upstream/davx5-ICalendarGeneratorTest.kt.txt",
+      "sourceSha256": "a8b81f0735e80c9a72ff08fb37ebc3126f36b7ffb31dda46ece742c5b6870cd8",
+      "originalPath": "originals/davx5.ics",
+      "originalSha256": "1c6c4b87fd297a60a4701cae3f39afec71891eb842be4fb13f702132080c825c",
+      "extraction": {
+        "kind": "kotlin-string-literals",
+        "firstLine": 68,
+        "lastLine": 126
+      },
+      "license": "GPL-3.0-only",
+      "attribution": [
+        "All Contributors to DAVx5 (see upstream AUTHORS)"
+      ],
+      "clientGuiExecution": false,
+      "qualification": "Literal expected output from the real DAVx5 generator test; PRODID TestUA/1.0 is intentionally retained. Not an authenticated device export."
+    }
+  },
+  "calendarSourceForm": {
+    "id": "calendar-6.6.2",
+    "evidence": "source-derived-form",
+    "calendarCommit": "1b34383d4cb89ae1f2312caad20677e5c7797285",
+    "calendarJsVersion": "8.1.6",
+    "calendarJsCommit": "4efa41276423a13efa2863e58475337f0043c96e",
+    "templatePath": "upstream/calendar-vcalendar-event-recurring.ics",
+    "templateSha256": "98f2044cd7cdf17a91b844446914cd04bf8e8e22fc2f25b089981b17e1405a67",
+    "templateAttribution": [
+      "2020 Nextcloud GmbH and Nextcloud contributors"
+    ],
+    "licenseEvidence": {
+      "sourceUrl": "https://raw.githubusercontent.com/nextcloud/calendar/1b34383d4cb89ae1f2312caad20677e5c7797285/REUSE.toml",
+      "sha256": "8bbb05df77ba1d8ce5485818a106ae6ce3ad20304946d01738fdfefaaf8d90b2",
+      "annotation": {
+        "SPDX-FileCopyrightText": "2020 Nextcloud GmbH and Nextcloud contributors",
+        "SPDX-License-Identifier": "AGPL-3.0-or-later"
+      }
+    },
+    "existingSourceFiles": [
+      {
+        "path": "tests/fixtures/calendar-recurrence-native/calendar-6.6.2/src/store/calendarObjectInstance.js",
+        "sourceUrl": "https://github.com/nextcloud/calendar/blob/1b34383d4cb89ae1f2312caad20677e5c7797285/src/store/calendarObjectInstance.js",
+        "commit": "1b34383d4cb89ae1f2312caad20677e5c7797285",
+        "sha256": "02664103c35da6e8703fe8aaaeaeaa68f07ef877374d50de68c840ab46706d8e"
+      },
+      {
+        "path": "tests/fixtures/calendar-recurrence-native/calendar-6.6.2/src/models/event.js",
+        "sourceUrl": "https://github.com/nextcloud/calendar/blob/1b34383d4cb89ae1f2312caad20677e5c7797285/src/models/event.js",
+        "commit": "1b34383d4cb89ae1f2312caad20677e5c7797285",
+        "sha256": "5241ccf363b7545c6853377dae7e4d038d969b50da38e7db7694482116e0a43d"
+      },
+      {
+        "path": "tests/fixtures/calendar-recurrence-native/calendar-6.6.2/src/models/recurrenceRule.js",
+        "sourceUrl": "https://github.com/nextcloud/calendar/blob/1b34383d4cb89ae1f2312caad20677e5c7797285/src/models/recurrenceRule.js",
+        "commit": "1b34383d4cb89ae1f2312caad20677e5c7797285",
+        "sha256": "7aeef47caca3f13508953fc929fecc8551d6f39d967b39e3fc8b9376538891d3"
+      },
+      {
+        "path": "tests/fixtures/calendar-recurrence-native/calendar-js-8.1.6/src/components/root/abstractRecurringComponent.js",
+        "sourceUrl": "https://github.com/nextcloud/calendar-js/blob/4efa41276423a13efa2863e58475337f0043c96e/src/components/root/abstractRecurringComponent.js",
+        "commit": "4efa41276423a13efa2863e58475337f0043c96e",
+        "sha256": "df9be128bf8e921b2a493c21d11ef5f733a39f2fcf42a02496ace93d930dd3df"
+      },
+      {
+        "path": "tests/fixtures/calendar-recurrence-native/calendar-js-8.1.6/src/values/recurValue.js",
+        "sourceUrl": "https://github.com/nextcloud/calendar-js/blob/4efa41276423a13efa2863e58475337f0043c96e/src/values/recurValue.js",
+        "commit": "4efa41276423a13efa2863e58475337f0043c96e",
+        "sha256": "43f7d1b0210d0c1bdb3c207ded9e8d916669b48c0627ba64fb74e0285a00ef66"
+      }
+    ],
+    "qualification": "Assembled from the official Calendar test template, settings PRODID and pinned calendar-js representation. JavaScript was neither executed nor imported as a runtime dependency. This is not a fifth external-client fixture origin."
+  },
+  "cases": [
+    {
+      "id": "thunderbird",
+      "origin": "thunderbird",
+      "basePath": "originals/thunderbird.ics",
+      "baseSha256": "d9a70b460eab398ab4f665321dfcc2b6f00bf29f1821e46c03c509e16d5a8f7d",
+      "path": "derived/thunderbird.ics",
+      "derivedSha256": "3c098bbcc304f24721c016f62ceae7982cb407542c91f88cef1195b6086d9248",
+      "lineEndings": "CRLF",
+      "uid": "07514c7b-1014-425c-b1b8-2c35ab0eea1d",
+      "rrule": "FREQ=YEARLY",
+      "overrideIdentities": [
+        [
+          "DATE-TIME",
+          "Europe/Berlin",
+          "20260101T101500"
+        ]
+      ],
+      "cut": {
+        "value": "20250101T101500",
+        "type": "DATE-TIME",
+        "tzid": "Europe/Berlin",
+        "splitFrom": "2025-01-01T10:15:00+01:00"
+      },
+      "transformations": [
+        {
+          "before": "RRULE:FREQ=YEARLY\n",
+          "after": "RRULE:FREQ=YEARLY\nEXDATE;TZID=Europe/Berlin:20270101T101500\n",
+          "occurrences": 1,
+          "reason": "Authored excluded future slot; original YEARLY rule unchanged."
+        },
+        {
+          "before": "END:VCALENDAR\n",
+          "after": "BEGIN:VEVENT\nUID:07514c7b-1014-425c-b1b8-2c35ab0eea1d\nDTSTAMP:20240507T121113Z\nRECURRENCE-ID;TZID=Europe/Berlin:20260101T101500\nDTSTART;TZID=Europe/Berlin:20260102T101500\nDTEND;TZID=Europe/Berlin:20260102T111500\nSUMMARY:Authored moved Thunderbird-form override\nEND:VEVENT\nEND:VCALENDAR\n",
+          "occurrences": 1,
+          "reason": "Authored RID-bearing scenario; original Mozilla fixture has no override."
+        }
+      ],
+      "schedulingRuntime": "Future runtime variants must remap participants to disposable actors and use a declared coherent future date anchor; this historical corpus is not proof of iMIP delivery."
+    },
+    {
+      "id": "apple",
+      "origin": "apple",
+      "basePath": "originals/apple.ics",
+      "baseSha256": "bbcd40cc5e83ce131c053c59156ac0367e66976ebff36fcd5118d82de85cd357",
+      "path": "derived/apple.ics",
+      "derivedSha256": "0e54b8ce2cccb13967aaaaff7f83621dc84f00d4f9674746dd6ddd8565027c18",
+      "lineEndings": "CRLF",
+      "uid": "foobar",
+      "rrule": "FREQ=WEEKLY",
+      "overrideIdentities": [
+        [
+          "DATE-TIME",
+          "",
+          "20150115T160000Z"
+        ]
+      ],
+      "cut": {
+        "value": "20141218T160000Z",
+        "type": "DATE-TIME",
+        "tzid": null,
+        "splitFrom": "2014-12-18T16:00:00Z"
+      },
+      "transformations": [
+        {
+          "before": "UID:foobar\nSEQUENCE:0\n",
+          "after": "UID:foobar\nDTSTAMP:20141201T120000Z\nSEQUENCE:0\n",
+          "occurrences": 1,
+          "reason": "Complete the public broker test master with a fixed DTSTAMP for a valid CalDAV VEVENT resource."
+        },
+        {
+          "before": "strunk@example.org",
+          "after": "organizer@example.invalid",
+          "occurrences": 3,
+          "reason": "Synthetic organizer address for the public fixture; no external recipient is contacted."
+        },
+        {
+          "before": "one@example.org",
+          "after": "attendee@example.invalid",
+          "occurrences": 2,
+          "reason": "Synthetic attendee address; includes EMAIL parameter."
+        },
+        {
+          "before": "END:VCALENDAR\n",
+          "after": "BEGIN:VEVENT\nUID:foobar\nDTSTAMP:20240507T121113Z\nRECURRENCE-ID:20150115T160000Z\nDTSTART:20150116T170000Z\nDTEND:20150116T180000Z\nSUMMARY:Authored moved Apple-form override\nEND:VEVENT\nEND:VCALENDAR\n",
+          "occurrences": 1,
+          "reason": "Authored RID-bearing scenario; source has EXDATE but no override."
+        },
+        {
+          "before": "ATTENDEE;CN=Strunk;CUTYPE=INDIVIDUAL;EMAIL=organizer@example.invalid;PARTSTAT=ACCE\n",
+          "after": "ATTENDEE;CN=Strunk;CUTYPE=INDIVIDUAL;EMAIL=organizer@example.invalid;PARTST\n AT=ACCE\n",
+          "occurrences": 1,
+          "reason": "Fold an over-75-octet content line without changing its unfolded value; final CRLF conversion is recorded separately."
+        },
+        {
+          "before": "ATTENDEE;CN=One;CUTYPE=INDIVIDUAL;EMAIL=attendee@example.invalid;PARTSTAT=ACCEPTED;R\n",
+          "after": "ATTENDEE;CN=One;CUTYPE=INDIVIDUAL;EMAIL=attendee@example.invalid;PARTSTAT=A\n CCEPTED;R\n",
+          "occurrences": 1,
+          "reason": "Fold an over-75-octet content line without changing its unfolded value; final CRLF conversion is recorded separately."
+        }
+      ],
+      "schedulingRuntime": "Future runtime variants must remap participants to disposable actors and use a declared coherent future date anchor; this historical corpus is not proof of iMIP delivery."
+    },
+    {
+      "id": "outlook-exchange",
+      "origin": "outlook-exchange",
+      "basePath": "originals/outlook-exchange.ics",
+      "baseSha256": "609ada48910c621412b4449db7a79d788e18a4defe5f9c787a78c10b0801e052",
+      "path": "derived/outlook-exchange.ics",
+      "derivedSha256": "c7c571ae90ec5be250d73e4b851bfd7af5b7c27b661eb6d1a418fa462e83631a",
+      "lineEndings": "CRLF",
+      "uid": "040000008200E00074C5B7101A82E00800000000907682BE2B88D50100000000000000001000000077F6CDA3B634104B9BC1ED539119F558",
+      "rrule": "FREQ=WEEKLY;UNTIL=20191218T080000Z;INTERVAL=1;BYDAY=WE;WKST=MO",
+      "overrideIdentities": [
+        [
+          "DATE-TIME",
+          "W. Europe Standard Time",
+          "20191120T090000"
+        ]
+      ],
+      "cut": {
+        "value": "20191106T090000",
+        "type": "DATE-TIME",
+        "tzid": "W. Europe Standard Time",
+        "splitFrom": "2019-11-06T09:00:00+01:00"
+      },
+      "transformations": [
+        {
+          "before": "METHOD:PUBLISH\n",
+          "after": "",
+          "occurrences": 1,
+          "reason": "Remove METHOD from the CalDAV resource; preserve the original publish document separately."
+        },
+        {
+          "before": "RRULE:FREQ=WEEKLY;UNTIL=20191218T080000Z;INTERVAL=1;BYDAY=WE;WKST=MO\n",
+          "after": "RRULE:FREQ=WEEKLY;UNTIL=20191218T080000Z;INTERVAL=1;BYDAY=WE;WKST=MO\nEXDATE;TZID=W. Europe Standard Time:20191113T090000\n",
+          "occurrences": 1,
+          "reason": "Authored exclusion on an original Wednesday slot; native Windows TZID retained."
+        },
+        {
+          "before": "END:VCALENDAR\n",
+          "after": "BEGIN:VEVENT\nUID:040000008200E00074C5B7101A82E00800000000907682BE2B88D50100000000000000001000000077F6CDA3B634104B9BC1ED539119F558\nDTSTAMP:20240507T121113Z\nRECURRENCE-ID;TZID=W. Europe Standard Time:20191120T090000\nDTSTART;TZID=W. Europe Standard Time:20191121T090000\nDTEND;TZID=W. Europe Standard Time:20191121T093000\nSUMMARY:Authored moved Exchange-form override\nEND:VEVENT\nEND:VCALENDAR\n",
+          "occurrences": 1,
+          "reason": "Authored override preserves the source UID, including original folded master UID; no recurrence rule rewrite."
+        },
+        {
+          "before": "UID:040000008200E00074C5B7101A82E00800000000907682BE2B88D50100000000000000001000000077F6CDA3B634104B9BC1ED539119F558\n",
+          "after": "UID:040000008200E00074C5B7101A82E00800000000907682BE2B88D501000000000000000\n 01000000077F6CDA3B634104B9BC1ED539119F558\n",
+          "occurrences": 1,
+          "reason": "Fold an over-75-octet content line without changing its unfolded value; final CRLF conversion is recorded separately."
+        }
+      ],
+      "schedulingRuntime": "Future runtime variants must remap participants to disposable actors and use a declared coherent future date anchor; this historical corpus is not proof of iMIP delivery."
+    },
+    {
+      "id": "davx5",
+      "origin": "davx5",
+      "basePath": "originals/davx5.ics",
+      "baseSha256": "1c6c4b87fd297a60a4701cae3f39afec71891eb842be4fb13f702132080c825c",
+      "path": "derived/davx5.ics",
+      "derivedSha256": "3a573df1fb7830852da3bbfbd4635bb7bfe18497232fd57f10ce9a3afc867886",
+      "lineEndings": "CRLF",
+      "uid": "SAMPLEUID",
+      "rrule": "FREQ=DAILY;COUNT=5",
+      "overrideIdentities": [
+        [
+          "DATE-TIME",
+          "Europe/Berlin",
+          "20190102T100000"
+        ]
+      ],
+      "cut": {
+        "value": "20190102T100000",
+        "type": "DATE-TIME",
+        "tzid": "Europe/Berlin",
+        "splitFrom": "2019-01-02T10:00:00+01:00"
+      },
+      "transformations": [
+        {
+          "before": "RRULE:FREQ=DAILY;COUNT=5\n",
+          "after": "RRULE:FREQ=DAILY;COUNT=5\nEXDATE;TZID=Europe/Berlin:20190104T100000\n",
+          "occurrences": 1,
+          "reason": "Authored COUNT/EXDATE case; keeps the real generator test master and moved override."
+        },
+        {
+          "before": "TRIGGER:-PT1H\n",
+          "after": "TRIGGER:-PT1H\nACTION:DISPLAY\nDESCRIPTION:Fixture reminder\n",
+          "occurrences": 1,
+          "reason": "Explicit validity completion: the upstream generator test creates a VALARM with only TRIGGER, not a full DISPLAY alarm."
+        }
+      ],
+      "schedulingRuntime": "Future runtime variants must remap participants to disposable actors and use a declared coherent future date anchor; this historical corpus is not proof of iMIP delivery."
+    },
+    {
+      "id": "calendar-6.6.2",
+      "origin": null,
+      "basePath": "upstream/calendar-vcalendar-event-recurring.ics",
+      "baseSha256": "98f2044cd7cdf17a91b844446914cd04bf8e8e22fc2f25b089981b17e1405a67",
+      "path": "derived/calendar-6.6.2.ics",
+      "derivedSha256": "4c3fdde7d3ed0c33ea40e9dc4c90001953d75f6877bd59309f1f58200181649e",
+      "lineEndings": "CRLF",
+      "uid": "0AD16F58-01B3-463B-A215-FD09FC729A02",
+      "rrule": "FREQ=WEEKLY;COUNT=9",
+      "overrideIdentities": [
+        [
+          "DATE-TIME",
+          "Europe/Berlin",
+          "20200308T150000"
+        ],
+        [
+          "DATE-TIME",
+          "Europe/Berlin",
+          "20200315T150000"
+        ],
+        [
+          "DATE-TIME",
+          "Europe/Berlin",
+          "20200405T150000"
+        ],
+        [
+          "DATE-TIME",
+          "Europe/Berlin",
+          "20200412T150000"
+        ],
+        [
+          "DATE-TIME",
+          "Europe/Berlin",
+          "20200426T150000"
+        ]
+      ],
+      "cut": {
+        "value": "20200322T150000",
+        "type": "DATE-TIME",
+        "tzid": "Europe/Berlin",
+        "splitFrom": "2020-03-22T15:00:00+01:00"
+      },
+      "transformations": [
+        {
+          "before": "PRODID:-//Tests//\n",
+          "after": "PRODID:-//IDN nextcloud.com//Calendar app 6.6.2//EN\n",
+          "occurrences": 1,
+          "reason": "Source-derived product form from settings.js and calendar-js icalFactory; not an exported Calendar session."
+        },
+        {
+          "before": "RRULE:FREQ=WEEKLY\n",
+          "after": "RRULE:FREQ=WEEKLY;COUNT=9\nEXDATE;TZID=Europe/Berlin:20200419T150000\nSEQUENCE:2\nX-RC6C-FORM:source-derived-calendar\n",
+          "occurrences": 1,
+          "reason": "Authored finite split corpus, one future EXDATE, explicit sequence and a preserved unknown property/alarm; original weekly phase and moved overrides retained."
+        },
+        {
+          "before": "DTEND;TZID=Europe/Berlin:20200301T160000\n",
+          "after": "DTEND;TZID=Europe/Berlin:20200301T160000\nBEGIN:VALARM\nACTION:DISPLAY\nTRIGGER:-PT15M\nDESCRIPTION:Fixture reminder\nEND:VALARM\n",
+          "occurrences": 1,
+          "reason": "Add the authored DISPLAY alarm after all master properties, before END:VEVENT."
+        },
+        {
+          "before": "BEGIN:VEVENT\nCREATED:20160809T163629Z\nDTSTAMP:20160809T163629Z\nUID:0AD16F58-01B3-463B-A215-FD09FC729A02\nSUMMARY:INVALID RECURRENCE-ID\nRECURRENCE-ID;TZID=Europe/Berlin:20200427T150000\nDTSTART;TZID=Europe/Berlin:20200420T150000\nDTEND;TZID=Europe/Berlin:20200420T160000\nEND:VEVENT\n",
+          "after": "",
+          "occurrences": 1,
+          "reason": "Remove the upstream deliberately invalid Monday RECURRENCE-ID from the positive weekly corpus; keep it in the unmodified source template."
+        }
+      ],
+      "schedulingRuntime": "Future runtime variants must remap participants to disposable actors and use a declared coherent future date anchor; this historical corpus is not proof of iMIP delivery."
+    }
+  ],
+  "files": {
+    "derived/apple.ics": {
+      "sha256": "0e54b8ce2cccb13967aaaaff7f83621dc84f00d4f9674746dd6ddd8565027c18",
+      "bytes": 899,
+      "role": "derived-calendar-resource",
+      "license": "BSD-3-Clause AND AGPL-3.0-or-later",
+      "attribution": [
+        "2011-2016 fruux GmbH (https://fruux.com/)",
+        "2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>"
+      ]
+    },
+    "derived/calendar-6.6.2.ics": {
+      "sha256": "4c3fdde7d3ed0c33ea40e9dc4c90001953d75f6877bd59309f1f58200181649e",
+      "bytes": 2267,
+      "role": "derived-calendar-resource",
+      "license": "AGPL-3.0-or-later",
+      "attribution": [
+        "2020 Nextcloud GmbH and Nextcloud contributors",
+        "2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>"
+      ]
+    },
+    "derived/davx5.ics": {
+      "sha256": "3a573df1fb7830852da3bbfbd4635bb7bfe18497232fd57f10ce9a3afc867886",
+      "bytes": 1227,
+      "role": "derived-calendar-resource",
+      "license": "GPL-3.0-only AND AGPL-3.0-or-later",
+      "attribution": [
+        "All Contributors to DAVx5 (see upstream AUTHORS)",
+        "2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>"
+      ]
+    },
+    "derived/outlook-exchange.ics": {
+      "sha256": "c7c571ae90ec5be250d73e4b851bfd7af5b7c27b661eb6d1a418fa462e83631a",
+      "bytes": 2254,
+      "role": "derived-calendar-resource",
+      "license": "GPL-3.0-only AND AGPL-3.0-or-later",
+      "attribution": [
+        "All Contributors to DAVx5 (see upstream AUTHORS)",
+        "2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>"
+      ]
+    },
+    "derived/thunderbird.ics": {
+      "sha256": "3c098bbcc304f24721c016f62ceae7982cb407542c91f88cef1195b6086d9248",
+      "bytes": 746,
+      "role": "derived-calendar-resource",
+      "license": "AGPL-3.0-or-later",
+      "attribution": [
+        "2023 Nextcloud GmbH and Nextcloud contributors",
+        "2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>"
+      ]
+    },
+    "notices/davx5-LICENSE.txt": {
+      "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+      "bytes": 35147,
+      "role": "upstream-license",
+      "license": "GPL-3.0-only",
+      "attribution": [
+        "2007 Free Software Foundation, Inc."
+      ],
+      "sourceUrl": "https://raw.githubusercontent.com/bitfireAT/davx5-ose/97683c953437edaa5f2d6d9710e967b063807ad3/LICENSE",
+      "commit": "97683c953437edaa5f2d6d9710e967b063807ad3"
+    },
+    "notices/sabre-vobject-LICENSE.txt": {
+      "sha256": "9202ae75b7612024aa44fefb6ae9c8966a79946a3b64899ae42d931b58e09050",
+      "bytes": 1569,
+      "role": "upstream-license",
+      "license": "BSD-3-Clause",
+      "attribution": [
+        "2011-2016 fruux GmbH (https://fruux.com/)"
+      ],
+      "sourceUrl": "https://raw.githubusercontent.com/sabre-io/vobject/900266bb3bd448a9f7f41f82344ad0aba237cb27/LICENSE",
+      "commit": "900266bb3bd448a9f7f41f82344ad0aba237cb27"
+    },
+    "originals/apple.ics": {
+      "sha256": "bbcd40cc5e83ce131c053c59156ac0367e66976ebff36fcd5118d82de85cd357",
+      "bytes": 617,
+      "role": "external-original-extracted",
+      "license": "BSD-3-Clause",
+      "attribution": [
+        "2011-2016 fruux GmbH (https://fruux.com/)"
+      ]
+    },
+    "originals/davx5.ics": {
+      "sha256": "1c6c4b87fd297a60a4701cae3f39afec71891eb842be4fb13f702132080c825c",
+      "bytes": 1138,
+      "role": "external-original-extracted",
+      "license": "GPL-3.0-only",
+      "attribution": [
+        "All Contributors to DAVx5 (see upstream AUTHORS)"
+      ]
+    },
+    "originals/outlook-exchange.ics": {
+      "sha256": "609ada48910c621412b4449db7a79d788e18a4defe5f9c787a78c10b0801e052",
+      "bytes": 1759,
+      "role": "external-original",
+      "license": "GPL-3.0-only",
+      "attribution": [
+        "All Contributors to DAVx5 (see upstream AUTHORS)"
+      ],
+      "sourceUrl": "https://raw.githubusercontent.com/bitfireAT/davx5-ose/97683c953437edaa5f2d6d9710e967b063807ad3/synctools/src/test/resources/events/outlook1.ics",
+      "commit": "97683c953437edaa5f2d6d9710e967b063807ad3"
+    },
+    "originals/thunderbird.ics": {
+      "sha256": "d9a70b460eab398ab4f665321dfcc2b6f00bf29f1821e46c03c509e16d5a8f7d",
+      "bytes": 406,
+      "role": "external-original",
+      "license": "AGPL-3.0-or-later",
+      "attribution": [
+        "2023 Nextcloud GmbH and Nextcloud contributors"
+      ],
+      "sourceUrl": "https://raw.githubusercontent.com/nextcloud/server/3c012e618ab46ac73c61a96f5bb7168a693ca1fb/apps/dav/tests/unit/test_fixtures/caldav-search-limit-timerange-1.ics",
+      "commit": "3c012e618ab46ac73c61a96f5bb7168a693ca1fb"
+    },
+    "upstream/apple-BrokerUpdateEventTest.php.txt": {
+      "sha256": "504b2e169f30b2ddbe6064bf168005d616e21f4e9a60b7720de58facaa16c4e9",
+      "bytes": 21766,
+      "role": "extraction-source",
+      "license": "BSD-3-Clause",
+      "attribution": [
+        "2011-2016 fruux GmbH (https://fruux.com/)"
+      ],
+      "sourceUrl": "https://raw.githubusercontent.com/sabre-io/vobject/900266bb3bd448a9f7f41f82344ad0aba237cb27/tests/VObject/ITip/BrokerUpdateEventTest.php",
+      "commit": "900266bb3bd448a9f7f41f82344ad0aba237cb27"
+    },
+    "upstream/calendar-vcalendar-event-recurring.ics": {
+      "sha256": "98f2044cd7cdf17a91b844446914cd04bf8e8e22fc2f25b089981b17e1405a67",
+      "bytes": 2247,
+      "role": "calendar-source-template",
+      "license": "AGPL-3.0-or-later",
+      "attribution": [
+        "2020 Nextcloud GmbH and Nextcloud contributors"
+      ],
+      "sourceUrl": "https://raw.githubusercontent.com/nextcloud/calendar/1b34383d4cb89ae1f2312caad20677e5c7797285/tests/assets/ics/vcalendars/vcalendar-event-recurring.ics",
+      "commit": "1b34383d4cb89ae1f2312caad20677e5c7797285"
+    },
+    "upstream/davx5-ICalendarGeneratorTest.kt.txt": {
+      "sha256": "a8b81f0735e80c9a72ff08fb37ebc3126f36b7ffb31dda46ece742c5b6870cd8",
+      "bytes": 10500,
+      "role": "extraction-source",
+      "license": "GPL-3.0-only",
+      "attribution": [
+        "All Contributors to DAVx5 (see upstream AUTHORS)"
+      ],
+      "sourceUrl": "https://raw.githubusercontent.com/bitfireAT/davx5-ose/97683c953437edaa5f2d6d9710e967b063807ad3/synctools/src/test/kotlin/at/bitfire/synctools/icalendar/ICalendarGeneratorTest.kt",
+      "commit": "97683c953437edaa5f2d6d9710e967b063807ad3"
+    }
+  },
+  "referenceSources": [
+    {
+      "id": "calendar-template-license",
+      "sourceUrl": "https://raw.githubusercontent.com/nextcloud/calendar/1b34383d4cb89ae1f2312caad20677e5c7797285/REUSE.toml",
+      "commit": "1b34383d4cb89ae1f2312caad20677e5c7797285",
+      "sha256": "8bbb05df77ba1d8ce5485818a106ae6ce3ad20304946d01738fdfefaaf8d90b2",
+      "bytes": 7379,
+      "license": "AGPL-3.0-or-later",
+      "attribution": [
+        "2024 Nextcloud GmbH and Nextcloud contributors"
+      ],
+      "context": "Upstream attribution annotation for the Calendar ICS template; the relevant attribution/license is preserved in calendarSourceForm.licenseEvidence."
+    },
+    {
+      "id": "calendar-js-format",
+      "sourceUrl": "https://raw.githubusercontent.com/nextcloud/calendar-js/4efa41276423a13efa2863e58475337f0043c96e/src/factories/icalFactory.js",
+      "commit": "4efa41276423a13efa2863e58475337f0043c96e",
+      "sha256": "61484afcf6b4be109ec194d13e1da91d0cc32a473357a757a8b097323af6f881",
+      "bytes": 1995,
+      "license": "AGPL-3.0-or-later",
+      "attribution": [
+        "2019 Georg Ehrke"
+      ],
+      "context": "Read-only source reference for CalendarComponent creation and configured PRODID; no JS execution or source reconstruction by the focal."
+    },
+    {
+      "id": "calendar-product-id",
+      "sourceUrl": "https://raw.githubusercontent.com/nextcloud/calendar/1b34383d4cb89ae1f2312caad20677e5c7797285/src/store/settings.js",
+      "commit": "1b34383d4cb89ae1f2312caad20677e5c7797285",
+      "sha256": "7224dc1e630393f1109c4c3ef78da10fe2768582aabc9bb50b1cf5c455c2735f",
+      "bytes": 13939,
+      "license": "AGPL-3.0-or-later",
+      "attribution": [
+        "2020 Nextcloud GmbH and Nextcloud contributors"
+      ],
+      "context": "Read-only source reference for the Calendar app version PRODID; the derived resource uses the explicitly declared literal transformation."
+    },
+    {
+      "id": "davx5-attribution",
+      "sourceUrl": "https://raw.githubusercontent.com/bitfireAT/davx5-ose/97683c953437edaa5f2d6d9710e967b063807ad3/AUTHORS",
+      "commit": "97683c953437edaa5f2d6d9710e967b063807ad3",
+      "sha256": "44be72251cc78b5b8485b9b240c07ad2a4edd51bf434e38ad6051ea497bbd1ab",
+      "bytes": 374,
+      "license": "GPL-3.0-only",
+      "attribution": [
+        "All Contributors to DAVx5 (see upstream AUTHORS)"
+      ],
+      "context": "Upstream statement refers contributors to the version-control history; pinned attribution reference retained with the original copyright and license notices."
+    },
+    {
+      "id": "davx5-sync-generator-link",
+      "sourceUrl": "https://raw.githubusercontent.com/bitfireAT/davx5-ose/97683c953437edaa5f2d6d9710e967b063807ad3/core/src/main/kotlin/at/bitfire/davdroid/sync/CalendarSyncManager.kt",
+      "commit": "97683c953437edaa5f2d6d9710e967b063807ad3",
+      "sha256": "44327df735f5c951673ca4c86169d89f4df2cb1e65bd2bf1305c8cd47cb6df82",
+      "bytes": 7408,
+      "license": "GPL-3.0-only",
+      "attribution": [
+        "All Contributors to DAVx5 (see upstream AUTHORS)"
+      ],
+      "context": "Read-only source reference showing ICalendarGenerator used for real DAVx5 uploads; not used to extract the test expected output."
+    },
+    {
+      "id": "davx5-generator",
+      "sourceUrl": "https://raw.githubusercontent.com/bitfireAT/davx5-ose/97683c953437edaa5f2d6d9710e967b063807ad3/synctools/src/main/kotlin/at/bitfire/synctools/icalendar/ICalendarGenerator.kt",
+      "commit": "97683c953437edaa5f2d6d9710e967b063807ad3",
+      "sha256": "a9e46cd16914976bf13d55dc3bbd4bbd047b7568f45b1422f9bc86f18f353d8d",
+      "bytes": 7369,
+      "license": "GPL-3.0-only",
+      "attribution": [
+        "All Contributors to DAVx5 (see upstream AUTHORS)"
+      ],
+      "context": "Read-only implementation reference establishing the generator behind the expected-output test; no Kotlin execution."
+    },
+    {
+      "id": "davx5-product-id",
+      "sourceUrl": "https://raw.githubusercontent.com/bitfireAT/davx5-ose/97683c953437edaa5f2d6d9710e967b063807ad3/core/src/main/kotlin/at/bitfire/davdroid/ProductIds.kt",
+      "commit": "97683c953437edaa5f2d6d9710e967b063807ad3",
+      "sha256": "5163e23944a8ec279ac3abc400151ef58375c7c3a84e75df5474110247b5bd98",
+      "bytes": 992,
+      "license": "GPL-3.0-only",
+      "attribution": [
+        "All Contributors to DAVx5 (see upstream AUTHORS)"
+      ],
+      "context": "Read-only context for the actual DAVx5 PRODID shape. The expected-output test corpus retains its original TestUA/1.0 PRODID."
+    }
+  ]
+}

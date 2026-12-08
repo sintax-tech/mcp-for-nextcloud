@@ -13,7 +13,7 @@ use PHPUnit\Framework\TestCase;
 final class OracleRuntime {
 	/** These plans were frozen without the optional Intl date formatter. */
 	private const WITHOUT_INTL = [
-		'calendar.create-event.json', 'calendar.move-event.json', 'calendar.delete-event.json',
+		'calendar.create-event.json', 'calendar.move-event.json', 'calendar.delete-event.json', 'calendar.cancel-occurrence.json',
 		'calendar.transfer-event.json', 'tasks.create-task.json', 'tasks.complete-task.json',
 	];
 	/** These transcripts include the PHP request-body limit, frozen at eight MiB. */

@@ -163,6 +163,82 @@ final class NodeAccessInfoTest extends TestCase {
 		}
 	}
 
+	/** @return iterable<string,array{bool,string,string,int,bool,bool}> Native listing and storage can disagree. */
+	public static function sharedRootUpdates(): iterable {
+		yield 'read-only root wrapper' => [false, '', 'shared', 11, false, false];
+		yield 'editable root wrapper' => [false, '', 'shared', 11, true, false];
+		yield 'group superShare read-only' => [true, '', 'shared', 11, false, false];
+		yield 'group superShare editable' => [true, '', 'shared', 11, true, false];
+		yield 'origin restricts an editable share' => [true, '', 'shared', 11, false, false];
+		yield 'resolution fails closed' => [false, '', 'shared', 11, false, true];
+		yield 'storage never grants absent node update' => [false, '', 'shared', 9, true, false];
+		yield 'descendant unchanged' => [false, 'child.txt', 'shared', 11, false, false];
+		yield 'personal unchanged' => [false, '', 'personal', 11, false, false];
+		yield 'external unchanged' => [false, '', 'external', 11, false, false];
+		yield 'team unchanged' => [false, '', 'group', 11, false, false];
+	}
+
+	/**
+	 * @param bool $direct Whether storage directly implements the share interface.
+	 * @param string $internal Internal path, empty only at the mount root.
+	 * @param string $mountType Native mount type.
+	 * @param int $bits Listing mask, independent of effective content permission.
+	 * @param bool $writable Effective storage capability after origin and aggregate-share restrictions.
+	 * @param bool $failure Whether native capability lookup fails.
+	 * @return void
+	 */
+	#[\PHPUnit\Framework\Attributes\DataProvider('sharedRootUpdates')]
+	public function testSharedRootContentUpdate(bool $direct, string $internal, string $mountType, int $bits, bool $writable, bool $failure): void {
+		$storage = $direct
+			? $this->createMock(\OCP\Files\Storage\ISharedStorage::class)
+			: $this->createMock(\OCP\Files\Storage\IStorage::class);
+		$storage->method('instanceOfStorage')->willReturnCallback(
+			static fn (string $class): bool => $mountType === 'shared' && $class === \OCP\Files\Storage\ISharedStorage::class);
+		if ($direct) {
+			$share = $this->createMock(\OCP\Share\IShare::class);
+			$share->method('getSharedBy')->willReturn('pedro');
+			$share->method('getPermissions')->willReturn(3);
+			$storage->method('getShare')->willReturn($share);
+		}
+		$checked = $mountType === 'shared' && $internal === '' && ($bits & 2) !== 0;
+		$call = $storage->expects($checked ? $this->once() : $this->never())->method('isUpdatable')->with('');
+		$failure ? $call->willThrowException(new \RuntimeException('unavailable')) : $call->willReturn($writable);
+		$mount = $this->createMock(\OCP\Files\Mount\IMountPoint::class);
+		$mount->method('getMountType')->willReturn($mountType);
+		$mount->method('getMountPoint')->willReturn('/alice/files/mount/');
+		$file = $this->createMock(\OCP\Files\File::class);
+		$file->method('getStorage')->willReturn($storage);
+		$file->method('getMountPoint')->willReturn($mount);
+		$file->method('getInternalPath')->willReturn($internal);
+		$file->method('getPermissions')->willReturn($bits);
+		$access = new NodeAccessInfo(FakeUsers::manager($this, FakeUsers::DEFAULTS));
+		$permissions = $access->describe($file, 'alice')['permissions'];
+		self::assertSame([
+			'read' => (bool)($bits & 1),
+			'update' => (bool)($bits & 2) && (!$checked || (!$failure && $writable)),
+			'create' => (bool)($bits & 4), 'delete' => (bool)($bits & 8), 'share' => (bool)($bits & 16),
+		], $permissions);
+	}
+
+	/** @return void A read-only folder root retains its native mount manipulation bits. */
+	public function testSharedFolderRootKeepsItsUpdateBit(): void {
+		$folder = $this->createMock(\OCP\Files\Folder::class);
+		$storage = $this->createMock(\OCP\Files\Storage\IStorage::class);
+		$storage->method('instanceOfStorage')->willReturnCallback(
+			static fn (string $class): bool => $class === \OCP\Files\Storage\ISharedStorage::class);
+		$storage->expects($this->never())->method('isUpdatable');
+		$mount = $this->createMock(\OCP\Files\Mount\IMountPoint::class);
+		$mount->method('getMountType')->willReturn('shared');
+		$folder->method('getMountPoint')->willReturn($mount);
+		$folder->method('getInternalPath')->willReturn('');
+		$folder->method('getStorage')->willReturn($storage);
+		$folder->method('getPermissions')->willReturn(11);
+		$access = new NodeAccessInfo(FakeUsers::manager($this, FakeUsers::DEFAULTS));
+		$info = $access->describe($folder, 'alice');
+		self::assertSame(NodeAccessInfo::SHARED, $info['scope']);
+		self::assertTrue($info['permissions']['update']);
+	}
+
 	/** The description must never carry anything the client could use to reach the file another way. */
 	public function testDescriptionCarriesNoShareToken(): void {
 		$this->tree->addFile('/alice/files/Compartilhado/plano.md', 'x', 'text/markdown', ['scope' => 'shared']);

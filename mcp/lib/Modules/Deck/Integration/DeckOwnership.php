@@ -14,6 +14,7 @@ use OCA\Deck\Db\StackMapper;
 use OCA\Deck\NoPermissionException;
 use OCA\Deck\Service\BoardService;
 use OCA\Deck\Service\PermissionService;
+use OCA\Mcp\Access\Excluding\Cards\CardProtectionSnapshot;
 use OCA\Mcp\Modules\Deck\Integration\DeckErrors;
 
 /** Reads who owns a board, a list or a card after the caller's own permission check. */
@@ -68,7 +69,10 @@ final class DeckOwnership {
 	 * @throws \Throwable Any Deck failure; the caller maps it with {@see DeckErrors}.
 	 * @see DeckGatewayInterface::cardOwnership()
 	 */
-	public function cardOwnership(string $userId, int $cardId): array {
+	public function cardOwnership(string $userId, int $cardId, ?CardProtectionSnapshot $protection = null): array {
+		$this->services->assertUser($userId);
+		$protection = CardProtectionRead::snapshot($this->services, $protection);
+		CardProtectionRead::require($userId, $cardId, $protection);
 		$this->services->bindUser($userId);
 
 		/** @var PermissionService $permissionService */

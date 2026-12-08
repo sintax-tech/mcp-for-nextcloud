@@ -92,6 +92,14 @@ final class BackupMessages {
 	}
 
 	/**
+	 * @param string $backup Verified pre-write copy, or empty when MCP copies are suspended.
+	 * @return string A completed write whose receipt could not confirm the file's current state.
+	 */
+	public static function writeUnconfirmed(string $backup): string {
+		return Translator::t('The file was written, but its current state could not be confirmed. Check Files before trying again; nothing was retried or rolled back.') . ' ' . self::originalKept($backup);
+	}
+
+	/**
 	 * @param string $backup user-relative path of the backup taken before the refused write
 	 * @return string closing sentence of a lock refusal that came after the backup
 	 */

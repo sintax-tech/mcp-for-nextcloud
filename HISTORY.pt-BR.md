@@ -2,6 +2,13 @@
 
 [English](HISTORY.md) · Português (Brasil) · [Deutsch](HISTORY.de.md) · [Español](HISTORY.es.md)
 
+## Novidades da 1.4.0
+
+- **Rotinas:** com uma confirmação, `routines_create_meeting` cria uma sala privada do Talk, publica a pauta e cria o evento no calendário com o link da sala; `routines_create_mail_card` salva um anexo de e-mail como arquivo novo e cria um cartão do Deck que o referencia. `routines_prepare_meeting` é somente leitura e não pede confirmação: monta um dossiê de um evento que você já vê. Uma rotina de escrita para no primeiro passo que falha ou fica incerto e mantém o que foi criado: sem desfazer, sem nova tentativa e sem garantia de entrega de convites. A rotina do cartão nunca compartilha o arquivo salvo com o quadro, porque essa divulgação precisa de decisão própria.
+- **Ferramentas novas:** disponibilidade e sugestão de horários no calendário (livre/ocupado local, até 20 pessoas, no máximo 7 dias), o seu próprio feed de Atividades, conversas e mensagens não lidas do Talk (o marcador de leitura nunca avança), as suas notificações (listar e dispensar), a sua ausência (ler, criar e alterar), o seu status de usuário, etiquetas e comentários de arquivos, salvar um anexo de e-mail no Arquivos ([#36](https://github.com/sintax-tech/mcp-for-nextcloud/issues/36)) e gestão de etiquetas do Deck. Agradecimento a @Roman991 ([#37](https://github.com/sintax-tech/mcp-for-nextcloud/pull/37)) pelo código das etiquetas do Deck.
+- **Permissões opcionais:** as 15 permissões novas começam negadas, inclusive as leituras novas, e a atualização não concede acesso novo. Limpar uma ausência não é oferecido: a limpeza do próprio Nextcloud pode remover os jobs de ausência de todos os usuários, então fica de fora até a correção no Nextcloud.
+- **Nextcloud 34 e 35** são as versões suportadas e testadas. A faixa de instalação declarada continua 32–35 e o código existente para 32/33 é mantido, sem garantias novas. Sem migração de banco de dados; atualizar da 1.3.5 não exige passo adicional.
+
 ## Novidades da 1.3.5
 
 - O Forms 5.4.2 passa a aceitar criação de formulários privados e alterações na estrutura de perguntas/opções ([#35](https://github.com/sintax-tech/mcp-for-nextcloud/issues/35)), com a prévia, confirmação e verificações de permissão existentes. A troca de tipo de uma pergunta no Forms 5.4.2 é recusada antes de qualquer chamada nativa ou lock de edição. As verificações e os avisos de pastas cobrem a 5.4.1 e a 5.4.2, e as mensagens de recusa distinguem a versão instalada da permissão para criar. Sem mudança no banco de dados ou nas permissões; atualizar da 1.3.4 não exige passo adicional.

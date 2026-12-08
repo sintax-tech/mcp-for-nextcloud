@@ -44,15 +44,20 @@ final class DeckServiceContext {
 	 * @throws DeckSessionException When the session the Deck services read is not the caller's.
 	 */
 	public function bindUser(string $userId): BoardService {
-		if ($this->session !== null && $this->session->get('user_id') !== $userId) {
-			throw new DeckSessionException('The session user is not the authenticated caller');
-		}
+		$this->assertUser($userId);
 
 		/** @var BoardService $boardService */
 		$boardService = $this->get(BoardService::class);
 		$boardService->setUserId($userId);
 
 		return $boardService;
+	}
+
+	/** @param string $userId Exact actor. @return void Validate session without resolving native services. */
+	public function assertUser(string $userId): void {
+		if ($this->session !== null && $this->session->get('user_id') !== $userId) {
+			throw new DeckSessionException('The session user is not the authenticated caller');
+		}
 	}
 
 	/**

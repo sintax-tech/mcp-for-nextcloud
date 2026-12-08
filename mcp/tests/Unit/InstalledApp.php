@@ -14,12 +14,14 @@ use PHPUnit\Framework\MockObject\Rule\InvocationOrder;
 /**
  * The installed MCP app, as unit tests stand in for IAppManager.
  *
- * The version comes from appinfo/info.xml. The test creates the mock; this helper only
- * configures getAppVersion, which answers solely for mcp and leaves the core cache on.
+ * The version comes from appinfo/info.xml. The test creates the mock; this helper configures
+ * getAppVersion and getAppPath, which answer solely for mcp and leave the core cache on.
  */
 final class InstalledApp {
+	/** App root directory containing appinfo/info.xml and img/. */
+	private const ROOT = __DIR__ . '/../..';
 	/** App manifest the announced version has to match. */
-	private const MANIFEST = __DIR__ . '/../../appinfo/info.xml';
+	private const MANIFEST = self::ROOT . '/appinfo/info.xml';
 
 	/**
 	 * Version declared in appinfo/info.xml.
@@ -35,7 +37,7 @@ final class InstalledApp {
 	}
 
 	/**
-	 * Point getAppVersion at one version.
+	 * Point getAppVersion at one version and getAppPath at the app root.
 	 *
 	 * A call for another app, or with the cache turned off, fails the test.
 	 *
@@ -50,6 +52,12 @@ final class InstalledApp {
 				throw new \LogicException('server info reads getAppVersion("mcp") with the core cache on');
 			}
 			return $version ?? self::version();
+		});
+		$apps->method('getAppPath')->willReturnCallback(static function (string $appId, bool $ignoreCache = false): string {
+			if ($appId !== 'mcp' || $ignoreCache !== false) {
+				throw new \LogicException('server info reads getAppPath("mcp") with the core cache on');
+			}
+			return self::ROOT;
 		});
 	}
 }

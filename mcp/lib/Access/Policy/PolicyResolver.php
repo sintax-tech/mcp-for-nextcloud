@@ -17,6 +17,7 @@ use OCA\Mcp\Access\Grants\GrantMatrix;
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Access\Grants\GrantCatalog;
 use OCA\Mcp\Access\ResourceScope\ScopeGuard;
+use OCA\Mcp\Access\ResourceScope\Groups\GroupScopeReader;
 use OCP\App\IAppManager;
 use OCP\Config\IUserConfig;
 use OCP\IAppConfig;
@@ -50,6 +51,7 @@ class PolicyResolver {
 		private IAppManager $apps,
 		private LogsRoleReader $logs,
 		private ResourceScopeMapper $scopes,
+		private GroupScopeReader $groupScopes,
 	) {}
 
 	/**
@@ -233,7 +235,7 @@ class PolicyResolver {
 					// Read inside the revision window: every scope write bumps the revision, so a scope saved while
 					// the snapshot was assembled repeats it instead of pairing new rows with old grants. A failed read
 					// is kept as unavailable for the scope modules only.
-					$scope = $grantsOnly ? null : ScopeGuard::read($this->scopes, $user === null ? null : $uid);
+					$scope = $grantsOnly ? null : ScopeGuard::read($this->scopes, $user === null ? null : $uid, $this->groupScopes, $ids[$uid]);
 					$parts[$uid] = [$raw[$uid], $candidates, $user !== null && $user->isEnabled(), $enabled, $logs, $scope];
 				}
 				$after = $this->state->state();

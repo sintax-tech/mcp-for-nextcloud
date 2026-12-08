@@ -49,7 +49,7 @@ final class CreateDraftPreview {
 		$draft = MailDraftRequest::from($arguments);
 		MailDraftBcc::assertKept($draft, $this->apps);
 		[$account, $drafts] = $this->accounts->resolve($userId, (int)$arguments['account_id']);
-		$draft = $draft->sanitized($this->html);
+		$draft = $this->plans->withFiles($userId, $draft->sanitized($this->html));
 		return $this->plans->plan($userId, $account, $drafts, $draft);
 	}
 }

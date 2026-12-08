@@ -37,7 +37,7 @@ final class CalendarScopeActivationTest extends TestCase {
 	/** @return array{GrantPolicy, ScopedCalendarAccess} what alice's tools read, through $writer's context */
 	private function tools(PolicyWriter $writer): array {
 		$policy = $this->fx->policy($writer);
-		return [$policy, new ScopedCalendarAccess(new CalendarAccess($this->fx->calendars), $policy)];
+		return [$policy, new ScopedCalendarAccess(new CalendarAccess($this->fx->calendars), $policy, subscriptions: null, exclusions: new \OCA\Mcp\Tests\Unit\Access\Excluding\NoCollectionExclusions())];
 	}
 
 	/** @return list<int> ids of the calendars alice's tools see for the component, in one operation */

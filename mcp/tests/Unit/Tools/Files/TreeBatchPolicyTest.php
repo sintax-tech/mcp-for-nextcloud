@@ -232,7 +232,7 @@ final class TreeBatchPolicyTest extends FilesToolsTestCase {
 		$visible = $this->createMock(\OCA\Mcp\Access\ResourceScope\FilesAccessGuard::class);
 		$visible->method('isVisible')->willReturnCallback(static fn (\OCP\Files\Node $node): bool => (int)$node->getId() !== $hidden);
 		$old = $this->context();
-		$context = new CopyMoveContext($old->reorganization, $old->access, $old->report, $visible, $old->locks, CopyMovePolicyFixture::guard($this));
+		$context = new CopyMoveContext($old->reorganization, $old->access, $old->report, $visible, $old->locks, CopyMovePolicyFixture::guard($this), crossStoragePlan: $old->crossStoragePlan);
 		try {
 			(new FileTypePreflight($context))->inspect($source, '/target', $context->policy()->snapshot(), true);
 			self::fail('Hidden descendants must refuse generically');
@@ -353,7 +353,7 @@ final class TreeBatchPolicyTest extends FilesToolsTestCase {
 				throw new ToolFailure(\OCA\Mcp\Platform\FileAccess\CommonMessages::notFound());
 			}
 		});
-		$context = new CopyMoveContext($old->reorganization, $old->access, $old->report, $visible, $old->locks, CopyMovePolicyFixture::guard($this));
+		$context = new CopyMoveContext($old->reorganization, $old->access, $old->report, $visible, $old->locks, CopyMovePolicyFixture::guard($this), crossStoragePlan: $old->crossStoragePlan);
 		$root = $this->tree->rootFolder();
 		$source = $root->get('src.php');
 		$list = (new FileTypePreflight($context))->inspect($source, '/copy', $context->policy()->snapshot(), true);
@@ -419,7 +419,7 @@ final class TreeBatchPolicyTest extends FilesToolsTestCase {
 		$old = $this->context();
 		$visible = $this->createMock(\OCA\Mcp\Access\ResourceScope\FilesAccessGuard::class);
 		$visible->method('isVisible')->willReturnCallback(static fn (\OCP\Files\Node $node): bool => !str_ends_with($node->getPath(), '/2009.txt'));
-		$context = new CopyMoveContext($old->reorganization, $old->access, $old->report, $visible, $old->locks, CopyMovePolicyFixture::guard($this));
+		$context = new CopyMoveContext($old->reorganization, $old->access, $old->report, $visible, $old->locks, CopyMovePolicyFixture::guard($this), crossStoragePlan: $old->crossStoragePlan);
 		try {
 			(new FileTypePreflight($context))->inspect($this->tree->node('/alice/files/wide'), '/target', $context->policy()->snapshot());
 			self::fail('Pending nodes cannot disclose their count');

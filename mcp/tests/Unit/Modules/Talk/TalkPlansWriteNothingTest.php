@@ -191,11 +191,11 @@ final class TalkPlansWriteNothingTest extends TestCase {
 		$sharer->method('attach')->willReturn(['conversation_token' => 'grupo1234', 'attachmentId' => 5, 'file' => ['path' => '/a.pdf', 'name' => 'a.pdf', 'size' => 3], 'caption' => null, 'captionSent' => null]);
 
 		$views = new UnreadRoomView($users, 1);
-		$resolver = new ConversationResolver($talk, $views);
+		$resolver = new ConversationResolver($talk, $views, \OCA\Mcp\Tests\Unit\Modules\Talk\FileRoomGates::inactive($this));
 		$writer = new ConversationWriter($talk, $time, new AttachmentMessage(), $attachments);
 		$names = new ActorNames($users);
 		$userConversations = new UserConversationResolver($talk, $users, $shares, $views);
-		$reader = new ConversationReader($talk, $resolver, $names, OutputReferenceFilters::inactive($this), new UnreadCounter($users), $views);
+		$reader = new ConversationReader($talk, $resolver, $names, OutputReferenceFilters::inactive($this), new UnreadCounter($users), $views, \OCA\Mcp\Tests\Unit\Modules\Talk\FileRoomReferences::inactive($this), new \OCA\Mcp\Modules\Talk\Integration\NativeRoomCandidates($talk));
 
 		return TalkTestModule::build($talk, $reader, $resolver, $writer, $sharer, new WritePreview($writer, $sharer, $attachments, $names),
 			$userConversations, $this->createMock(GroupCreator::class), $this->createMock(ReferenceLinker::class), $this->createMock(LoggerInterface::class));

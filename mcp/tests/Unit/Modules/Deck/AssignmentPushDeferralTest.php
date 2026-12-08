@@ -110,7 +110,7 @@ final class AssignmentPushDeferralTest extends TestCase {
 		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->willReturnCallback(static fn (string $id): object => $services[$id]
 			?? throw new \LogicException('Unexpected container lookup: ' . $id));
-		return new DeckServiceGateway($container, $this->createMock(ITimeFactory::class));
+		return new DeckServiceGateway(new \OCA\Mcp\Tests\Unit\Modules\Deck\CardProtectionContainer($container, new \OCA\Mcp\Tests\Unit\Modules\Deck\NoCardProtections($this)), $this->createMock(ITimeFactory::class));
 	}
 
 	/**

@@ -13,6 +13,7 @@ use OCA\Mcp\Mcp\Confirmation\{PlanState, PlanChanged};
 use OCA\Mcp\Mcp\Tools\Results\{ToolResult, ToolFailure};
 use OCA\Mcp\Modules\Tables\Integration\{SchemaGateway, SchemaAction, TablesWriteCapabilities};
 use OCA\Mcp\Modules\Tables\Presentation\SchemaMessages;
+use OCA\Mcp\Modules\Tables\Checking\{TableScopeRefusal, TableScopeUnavailable};
 use OCA\Mcp\Modules\Tables\Presentation\TablesMessages;
 use OCA\Mcp\Modules\Tables\TablesSessionGuard;
 use OCA\Mcp\Platform\FileAccess\CommonMessages;
@@ -57,6 +58,8 @@ class SchemaFlow {
 		if (!$p['noop']) {
 			try {
 				$returned = $this->gateway->apply($action, $p, $uid);
+			} catch (TableScopeRefusal|TableScopeUnavailable $e) {
+				throw $e;
 			} catch (\Throwable) {
 				$failed = true;
 			}

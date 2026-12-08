@@ -185,8 +185,8 @@ final class FileContentTypePolicyTest extends TestCase {
 			new OcrSupport($apps),
 			locks: $lockService,
 			timezone: new UserTimezone($iConfig),
-			editFile: new EditFileHandler($extractor, $shared, $plans, $commit, $this->gate, $lockService, null),
-			replaceFile: new ReplaceFileHandler($extractor, $shared, $plans, $commit, $this->gate, $lockService, null),
+			editFile: new EditFileHandler(new \OCA\Mcp\Modules\Files\Extraction\ToolTextContent($extractor), $shared, $plans, $commit, $this->gate, $lockService, null),
+			replaceFile: new ReplaceFileHandler(new \OCA\Mcp\Modules\Files\Extraction\ToolTextContent($extractor), $shared, $plans, $commit, $this->gate, $lockService, null),
 			restoreVersion: new RestoreVersionHandler($access, $shared, $this->gate, $lockService, null),
 		);
 	}

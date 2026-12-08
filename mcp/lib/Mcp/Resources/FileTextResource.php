@@ -16,6 +16,6 @@ interface FileTextResource {
 	public function canExtract(string $name, string $mime): bool;
 	/** @param string $name file name @param string $mime file MIME type @return string extracted text MIME type */
 	public function textMime(string $name, string $mime): string;
-	/** @param File $file readable native file @param int $maxChars character budget @return string extracted text */
-	public function readText(File $file, int $maxChars = self::MAX_CHARS): string;
+	/** @param File $file readable native file @param int $maxChars character budget @return array{text:string, _meta:array<string,mixed>} pure text and resource-item metadata */
+	public function readContent(File $file, int $maxChars = self::MAX_CHARS): array;
 }

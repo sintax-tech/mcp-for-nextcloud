@@ -1,0 +1,42 @@
+{
+    "5.0.0": {
+        "url": "https://raw.githubusercontent.com/nextcloud/mail/v5.0.0/lib/Service/MailTransmission.php",
+        "sha256": "0b2d067e241d26cb6c2a5d9a56aa14c02ee7c69c2bcd5fd3b075e76bd1f659ec",
+        "line": 170,
+        "endLine": 248,
+        "attachmentsKept": false,
+        "path": "discardedHandleAttachment"
+    },
+    "5.7.0": {
+        "url": "https://raw.githubusercontent.com/nextcloud/mail/v5.7.0/lib/Service/MailTransmission.php",
+        "sha256": "15a1c67c34044437a172362d0dbc019dc393c36e37fa0b2287774d555ef96d81",
+        "line": 192,
+        "endLine": 265,
+        "attachmentsKept": false,
+        "path": "discardedHandleAttachment"
+    },
+    "5.9.0": {
+        "url": "https://raw.githubusercontent.com/nextcloud/mail/v5.9.0/lib/Service/MailTransmission.php",
+        "sha256": "ee741ffa0d91cad529922626ffbdca693507e897f4a73b03a760d93db4fda348",
+        "line": 200,
+        "endLine": 259,
+        "attachmentsKept": false,
+        "path": "discardedHandleAttachment"
+    },
+    "5.12.4": {
+        "url": "https://raw.githubusercontent.com/nextcloud/mail/v5.12.4/lib/Service/MailTransmission.php",
+        "sha256": "283a2844e237113c54ca1982a0fac055afce6b7038b37c37489d57c20bad3a00",
+        "line": 227,
+        "endLine": 283,
+        "attachmentsKept": false,
+        "path": "discardedHandleAttachment"
+    },
+    "5.12.5": {
+        "url": "https://raw.githubusercontent.com/nextcloud/mail/v5.12.5/lib/Service/MailTransmission.php",
+        "sha256": "2dc3035b02cfd2bcfb2b3baa67a9ea3a899b75a7decbbebfd62e452220c98ba8",
+        "line": 210,
+        "endLine": 257,
+        "attachmentsKept": true,
+        "path": "buildMimePart"
+    }
+}

@@ -80,8 +80,37 @@ final class VersionToolsTest extends TestCase {
 		$this->tools = new VersionTools($this->apps, $this->users, $this->backup,
 			$access, $container,
 			versionRestore: $this->wiredRestore($access, $container, null, null));
-		$this->reader = new ReadVersionHandler(new FilesCallContext($this->createMock(\OCP\Files\IRootFolder::class)), $this->tools, new ReadableFile(),
-			new TextExtractor($temp, new FileReadLimit($config)), new \OCA\Mcp\Modules\Files\Images\OcrSupport($this->apps));
+		$root = $this->createMock(\OCP\Files\IRootFolder::class);
+		$root->method('getUserFolder')->willReturnCallback(fn () => $this->tree->rootFolder());
+		$extractor = new TextExtractor($temp, new FileReadLimit($config));
+		$this->reader = new ReadVersionHandler(new FilesCallContext($root), $this->tools, new ReadableFile(),
+			$extractor, new \OCA\Mcp\Modules\Files\Extraction\ToolTextContent($extractor), new \OCA\Mcp\Modules\Files\Images\OcrSupport($this->apps));
+	}
+
+	/** A version exposes pure text and separate metadata, keeping valid UTF-8 bytes including a BOM. */
+	public function testVersionResponseSeparatesTextAndMetadata(): void {
+		$bytes = "\u{FEFF}# old\r\n😀\r\n";
+		$this->manager->versions[0]->withContent($bytes);
+		$result = $this->reader->handle(['path' => '/Documentos/ata.md', 'version' => '1759200000'], 'alice');
+		$this->assertSame([['type' => 'text', 'text' => $bytes]], $result['content']);
+		$this->assertSame('1759200000', $result['structuredContent']['version']);
+		$this->assertSame($bytes, $result['structuredContent']['text']);
+		$this->assertTrue($result['structuredContent']['lossless']);
+	}
+
+	/** The same cut and lossless status apply to stored versions as to current files. */
+	public function testVersionResponseTruncatesWithoutANoticeAndMarksInvalidUtf8(): void {
+		$prefix = str_repeat('a', TextExtractor::MAX_CHARS - 1) . '😀';
+		$this->manager->versions[0]->withContent($prefix . 'tail');
+		$args = ['path' => '/Documentos/ata.md', 'version' => '1759200000'];
+		$result = $this->reader->handle($args, 'alice');
+		$this->assertSame([['type' => 'text', 'text' => $prefix]], $result['content']);
+		$this->assertTrue($result['structuredContent']['truncated']);
+		$this->assertSame(TextExtractor::MAX_CHARS + 4, $result['structuredContent']['total_characters']);
+		$this->manager->versions[0]->withContent("Jo\xE3o");
+		$result = $this->reader->handle($args, 'alice');
+		$this->assertFalse($result['structuredContent']['lossless']);
+		$this->assertSame('invalid_utf8', $result['structuredContent']['lossless_reason']);
 	}
 
 	private function file(): \OCP\Files\File {
@@ -151,7 +180,7 @@ final class VersionToolsTest extends TestCase {
 		$this->assertFalse($out['text_layer']);
 		$this->assertFalse($out['ocr_active']);
 		$this->assertSame(\OCA\Mcp\Modules\Files\Presentation\ImageMessages::noTextOcrInactive(), $out['notice']);
-		$this->assertSame($out['notice'], $out['text']);
+		$this->assertSame('', $out['text']);
 	}
 
 	public function testReadRefusesAnUnknownVersion(): void {

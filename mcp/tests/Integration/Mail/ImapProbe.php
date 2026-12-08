@@ -138,18 +138,41 @@ final class ImapProbe {
 	 *
 	 * @param string $name folder name
 	 * @param int $uid UID of the message
-	 * @return string the raw message, lines joined with CRLF; empty when there is no such message
+	 * @return string Exact literal octets, including the original final line ending; empty when there is no such message.
 	 * @throws RuntimeException when the server refuses
 	 */
 	public function raw(string $name, int $uid): string {
 		$this->command('EXAMINE ' . self::quote($name));
-		$lines = $this->command('UID FETCH ' . $uid . ' (BODY.PEEK[])');
+		$raw = $this->fetchRaw($uid);
 		$this->command('CLOSE');
-		if ($lines === [] || preg_match('/\{\d+\}$/', $lines[0]) !== 1) {
-			return '';
+		return $raw;
+	}
+
+	/** @param int $uid Message UID in the examined folder. @return string Literal bytes, never parsed as protocol lines. @throws RuntimeException On refusal, EOF or a truncated literal. */
+	private function fetchRaw(int $uid): string {
+		$tag = 'p' . (++$this->tag);
+		fwrite($this->socket, "$tag UID FETCH $uid (BODY.PEEK[])\r\n");
+		$raw = '';
+		while (true) {
+			$line = $this->line();
+			if (str_starts_with($line, "$tag ")) {
+				if (!str_starts_with($line, "$tag OK")) {
+					throw new RuntimeException('IMAP command refused: UID: ' . $line);
+				}
+				return $raw;
+			}
+			if (preg_match('/^\* \d+ FETCH .*BODY\[\] \{(\d+)\}$/', $line, $match) === 1) {
+				$raw = '';
+				$length = (int)$match[1];
+				while (strlen($raw) < $length) {
+					$part = fread($this->socket, $length - strlen($raw));
+					if ($part === false || $part === '') {
+						throw new RuntimeException('IMAP literal ended before its advertised length');
+					}
+					$raw .= $part;
+				}
+			}
 		}
-		// The literal follows the FETCH line; the last line closes the FETCH response.
-		return implode("\r\n", array_slice($lines, 1, -1));
 	}
 
 	/**

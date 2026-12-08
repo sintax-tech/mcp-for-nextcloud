@@ -10,6 +10,7 @@ namespace OCA\Mcp\Modules\Deck\Integration;
 
 use OCA\Deck\Db\CardMapper;
 use OCA\Deck\Db\StackMapper;
+use OCA\Mcp\Access\Excluding\Cards\CardProtectionSnapshot;
 
 /** Counts cards of one list or of every list of a board, with no ACL check and no session bind. */
 final class DeckCardCounts {
@@ -55,5 +56,28 @@ final class DeckCardCounts {
 		}
 
 		return $cards;
+	}
+
+	/** @param string $actor Exact caller, already authorized for the container.
+	 * @param int $stackId Native list. @param CardProtectionSnapshot $snapshot Operation facts.
+	 * @return void Refuse before exposing counts or deleting a container containing any protected card.
+	 */
+	public function requireUnprotectedStack(string $actor, int $stackId, CardProtectionSnapshot $snapshot): void {
+		if (!$snapshot->hasRules($actor)) { return; }
+		$mapper = $this->services->get(CardMapper::class);
+		foreach ([$mapper->findAll($stackId) ?: [], $mapper->findAllArchived($stackId) ?: []] as $cards) {
+			foreach ($cards as $card) { CardProtectionRead::require($actor, (int)$card->getId(), $snapshot); }
+		}
+	}
+
+	/** @param string $actor Authorized actor. @param int $boardId Native board.
+	 * @param CardProtectionSnapshot $snapshot Same batch as the subsequent authoritative count.
+	 * @return void No zero fabricated from filtering; active and archived protected cards prevent deletion.
+	 */
+	public function requireUnprotectedBoard(string $actor, int $boardId, CardProtectionSnapshot $snapshot): void {
+		if (!$snapshot->hasRules($actor)) { return; }
+		foreach ($this->services->get(StackMapper::class)->findAll($boardId) as $stack) {
+			$this->requireUnprotectedStack($actor, (int)$stack->getId(), $snapshot);
+		}
 	}
 }

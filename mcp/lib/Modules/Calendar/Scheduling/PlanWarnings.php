@@ -8,6 +8,8 @@ declare(strict_types=1);
 namespace OCA\Mcp\Modules\Calendar\Scheduling;
 
 use DateTimeImmutable;
+use OCA\Mcp\Access\Policy\PolicyUnavailable;
+use OCA\Mcp\Access\Excluding\Events\EventRuleSnapshot;
 use DateTimeZone;
 use OCA\Mcp\Modules\Calendar\Presentation\CalendarTimingFormatter;
 use OCA\Mcp\L10n\Translator;
@@ -27,7 +29,7 @@ use Throwable;
  * Gathers the scheduling warnings of a Calendar write plan: collisions in the target calendar, participants
  * who are busy or cannot be checked, and calendars the participants already share.
  *
- * Warnings only inform: they never throw and never block the confirmed call, so a source that fails is
+ * Ordinary warning sources only inform; policy uncertainty is a fail-closed admission error. A source that fails is
  * left out of the plan rather than breaking it. They name the participants and the user's own events, and
  * never the content of an appointment that is only visible as busy.
  */
@@ -64,6 +66,9 @@ final class PlanWarnings {
 		return in_array($tool, self::TOOLS, true);
 	}
 
+	/** @return EventRuleSnapshot Complete caller-owned policy for all sampled windows of one series proposal. */
+	public function policySnapshot(): EventRuleSnapshot { return $this->collisions->policySnapshot(); }
+
 	/**
 	 * Builds the warnings of a prepared write.
 	 *
@@ -75,27 +80,27 @@ final class PlanWarnings {
 	 * @param PreparedCalendarWrite $prepared proposed write
 	 * @param array<string, mixed> $arguments tool arguments, as validated
 	 * @param string $userId acting user
+	 * @param EventRuleSnapshot|null $policy Shared series/draft operation snapshot.
 	 * @return array{warnings: list<array{type:string, message:string}>, sharedCalendars: list<array{path:string, name:string, owner?:string}>, suggestedCalendar: array{path:string, name:string}|null} the warnings of the plan and the calendars the participants share
 	 */
-	public function forWrite(string $tool, PreparedCalendarWrite $prepared, array $arguments, string $userId): array {
+	public function forWrite(string $tool, PreparedCalendarWrite $prepared, array $arguments, string $userId, ?EventRuleSnapshot $policy = null): array {
 		$none = ['warnings' => [], 'sharedCalendars' => [], 'suggestedCalendar' => null];
-		$master = $prepared->after?->VEVENT ?? null;
+		$master = $prepared->occurrence?->after ?? $prepared->after?->VEVENT ?? null;
 		if (!$master instanceof VEvent) {
 			return $none;
 		}
 		$timing = $this->builder->timing($master);
 		$isUpdate = $tool === 'calendar_update_event';
 		$guests = $this->guests($tool, $master, $arguments, $userId);
-		if ($isUpdate && !$this->changed($prepared, $timing, $master)) {
+		if ($isUpdate && $prepared->split === null && !$this->changed($prepared, $timing, $master)) {
 			return $none;
 		}
 		$zone = $timing['timeZone'] ?? $this->zones?->forUser($userId) ?? new DateTimeZone(date_default_timezone_get() ?: 'UTC');
 		$calendar = $prepared->target ?? $prepared->source;
 		// The days of an all-day event belong to the zone of the account: collision and free/busy both look at them there.
 		$timing = $this->inZone($timing, $zone);
-		$warnings = $this->collisionWarnings($calendar, $userId, $timing, $prepared->before?->uri, $zone);
-		$shared = [];
-		$suggested = null;
+		$warnings = $this->collisionWarnings($calendar, $userId, $timing, $prepared->before?->uri, $zone, $prepared->occurrence?->before, $policy ?? $prepared->before?->policy, SplitCollisionScope::excludes($prepared->split));
+		[$shared, $suggested] = [[], null];
 		if ($guests !== null && $guests !== []) {
 			array_push($warnings, ...$this->availabilityWarnings($userId, $timing, $guests, $this->ownSlot($prepared, $zone)));
 			if ($tool === 'calendar_create_event' || array_key_exists('attendees', $arguments)) {
@@ -145,7 +150,7 @@ final class PlanWarnings {
 	 * @return bool whether the start, end, all-day flag or guest list differ from the stored event
 	 */
 	private function changed(PreparedCalendarWrite $prepared, array $timing, VEvent $master): bool {
-		$before = $prepared->before?->master();
+		$before = $prepared->occurrence?->before ?? $prepared->before?->master();
 		if ($before === null) {
 			return true;
 		}
@@ -192,11 +197,14 @@ final class PlanWarnings {
 	 * @param array{start: DateTimeImmutable, end: DateTimeImmutable, allDay: bool, timeZone: DateTimeZone|null} $timing proposed timing
 	 * @param string|null $excludeUri object of the event itself, when it already exists
 	 * @param DateTimeZone $zone zone the times are written in
+	 * @param VEvent|null $selectedBefore Selected original instance; excludes only this identity, keeping sibling collisions visible.
+	 * @param EventRuleSnapshot|null $policy Complete snapshot already loaded by draft admission.
+	 * @param \Closure|null $excludes Occurrences of the stored object a split moves to its new series; the rest stays visible.
 	 * @return list<array{type:string, message:string}> one warning per overlap, plus the remainder
 	 */
-	private function collisionWarnings(Calendar $calendar, string $userId, array $timing, ?string $excludeUri, DateTimeZone $zone): array {
+	private function collisionWarnings(Calendar $calendar, string $userId, array $timing, ?string $excludeUri, DateTimeZone $zone, ?VEvent $selectedBefore = null, ?EventRuleSnapshot $policy = null, ?\Closure $excludes = null): array {
 		try {
-			$found = $this->collisions->find($calendar, $userId, $timing['start'], $timing['end'], $timing['allDay'], $excludeUri);
+			$found = $this->collisions->find($calendar, $userId, $timing['start'], $timing['end'], $timing['allDay'], $excludeUri, 5, $selectedBefore, $policy, $excludes);
 		} catch (Throwable $e) {
 			$this->failed($e);
 			return [];
@@ -226,7 +234,7 @@ final class PlanWarnings {
 	 * @return array{start: DateTimeImmutable, end: DateTimeImmutable, guests: list<string>}|null current slot and guest addresses (lower case, no `mailto:`), null when the event is new
 	 */
 	private function ownSlot(PreparedCalendarWrite $prepared, DateTimeZone $zone): ?array {
-		$before = $prepared->before?->master();
+		$before = $prepared->occurrence?->before ?? $prepared->before?->master();
 		if ($before === null) {
 			return null;
 		}
@@ -368,6 +376,7 @@ final class PlanWarnings {
 	 * @return void only the log line is written
 	 */
 	private function failed(Throwable $e): void {
+		if ($e instanceof PolicyUnavailable) throw $e;
 		$this->logger?->warning('MCP calendar: scheduling warning skipped: {exception_class} (code {exception_code})', ['app' => 'mcp', 'exception_class' => $e::class, 'exception_code' => ExceptionDetails::code($e)]);
 	}
 }

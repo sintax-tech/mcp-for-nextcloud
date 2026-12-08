@@ -209,8 +209,8 @@ final class ToolErrorsLanguagesTest extends TestCase {
 	private function talkModule(): TalkModule {
 		$services = $this->createMock(TalkServices::class);
 		$services->method('manager')->willThrowException(new \RuntimeException('spreed is unreachable'));
-		$resolver = new ConversationResolver($services, new UnreadRoomView($this->createMock(IUserManager::class), 1));
-		$reader = new ConversationReader($services, $resolver, $this->createMock(ActorNames::class), \OCA\Mcp\Tests\Unit\Access\Visibility\OutputReferenceFilters::inactive($this), new UnreadCounter($this->createMock(IUserManager::class)), new UnreadRoomView($this->createMock(IUserManager::class), 1));
+		$resolver = new ConversationResolver($services, new UnreadRoomView($this->createMock(IUserManager::class), 1), \OCA\Mcp\Tests\Unit\Modules\Talk\FileRoomGates::inactive($this));
+		$reader = new ConversationReader($services, $resolver, $this->createMock(ActorNames::class), \OCA\Mcp\Tests\Unit\Access\Visibility\OutputReferenceFilters::inactive($this), new UnreadCounter($this->createMock(IUserManager::class)), new UnreadRoomView($this->createMock(IUserManager::class), 1), \OCA\Mcp\Tests\Unit\Modules\Talk\FileRoomReferences::inactive($this), new \OCA\Mcp\Modules\Talk\Integration\NativeRoomCandidates($services));
 		return \OCA\Mcp\Tests\Unit\Tools\Talk\TalkTestModule::build(
 			$services,
 			$reader,
@@ -229,7 +229,7 @@ final class ToolErrorsLanguagesTest extends TestCase {
 		$store = new FakeCalendarStore();
 		$access = ScopeStub::access($store);
 		$classification = new Classification();
-		$repository = new EventRepository($store, $classification);
+		$repository = new EventRepository($store, $classification, \OCA\Mcp\Tests\Unit\Modules\Calendar\EventRuleDoubles::empty($this));
 		$dates = new DateInput();
 		$mapper = new EventMapper();
 		$time = $this->createMock(ITimeFactory::class);
@@ -247,8 +247,10 @@ final class ToolErrorsLanguagesTest extends TestCase {
 		$attendees = new AttendeeResolver($users);
 		$scheduling = new Scheduling($appConfig);
 		$relocator = new EventRelocator($access, $store, $dav, $repository);
-		$createEvent = new CreateEventDraft($access, $guard, $dav, $store, $repository, $builder, $mapper, $dates, $attendees, $scheduling, $time);
-		$updateEvent = new UpdateEventDraft($access, $guard, $dav, $store, $repository, $builder, $mapper, $dates, $attendees, $scheduling, $time);
+		$createEvent = new CreateEventDraft($access, $guard, $dav, $store, $repository, $builder, $mapper, $dates, $attendees, $scheduling, $time, \OCA\Mcp\Tests\Unit\Modules\Calendar\RecurrenceDoubles::series($this->createMock(\OCA\Mcp\Access\Grants\GrantPolicy::class)), $this->createMock(\OCA\Mcp\Modules\Calendar\Writing\RecurrenceCapacity::class));
+		$updateEvent = new UpdateEventDraft($access, $guard, $dav, $store, $repository, $builder, $mapper, $dates, $attendees, $scheduling, $time, \OCA\Mcp\Tests\Unit\Modules\Calendar\RecurrenceDoubles::seriesEdit($this->createMock(\OCA\Mcp\Access\Grants\GrantPolicy::class)), $this->createMock(\OCA\Mcp\Modules\Calendar\Writing\RecurrenceCapacity::class),
+			\OCA\Mcp\Tests\Unit\Modules\Calendar\RecurrenceDoubles::occurrenceDraft($access, $guard, $dav, $store, $repository, $builder, $mapper, $dates, $attendees, $scheduling, $time, $this->createMock(\OCA\Mcp\Access\Grants\GrantPolicy::class), $this->createMock(\OCA\Mcp\Modules\Calendar\Writing\RecurrenceCapacity::class)),
+			\OCA\Mcp\Tests\Unit\Modules\Calendar\SeriesSplitDoubles::draft($this, $access, $guard, $dav, $store, $repository, $attendees, $time, $this->createMock(\OCA\Mcp\Access\Grants\GrantPolicy::class), $this->createMock(\OCA\Mcp\Modules\Calendar\Writing\RecurrenceCapacity::class)));
 		$moveEvent = new MoveEventDraft($access, $relocator, $guard);
 		$deleteEvent = new DeleteEventDraft($access, $guard, $dav, $store, $repository, new TrashPolicy($config), $scheduling);
 		$transferEvent = new TransferEventDraft($relocator);
@@ -262,13 +264,15 @@ final class ToolErrorsLanguagesTest extends TestCase {
 			$transferEvent,
 			new \OCA\Mcp\Modules\Calendar\Approval\CalendarDraftApproval($scheduling, $builder, $guard, new \OCA\Mcp\Modules\Calendar\Scheduling\PlanWarnings(
 				new \OCA\Mcp\Modules\Calendar\Scheduling\CollisionCheck($store, $repository, $classification, new EventExpander(), $logger),
-				new \OCA\Mcp\Modules\Calendar\Scheduling\AvailabilityCheck($this->createMock(\OCP\Calendar\IManager::class), $users, $logger),
+				new \OCA\Mcp\Modules\Calendar\Scheduling\AvailabilityCheck($this->createMock(\OCA\Mcp\Modules\Calendar\AvailabilitySource::class), $users, $logger),
 				new \OCA\Mcp\Modules\Calendar\Scheduling\SharedCalendarFinder($access, $store, $users, $this->createMock(\OCP\IGroupManager::class)),
 				$attendees,
 				$builder,
 				$users,
 				$logger,
 			)),
+			\OCA\Mcp\Tests\Unit\Modules\Calendar\CancellationDoubles::draft($access, $guard, $dav, $store, $repository, $builder, $attendees, $scheduling, $time,
+				$this->createMock(\OCA\Mcp\Access\Grants\GrantPolicy::class), $this->createMock(\OCA\Mcp\Modules\Calendar\Writing\RecurrenceCapacity::class)),
 		);
 	}
 }

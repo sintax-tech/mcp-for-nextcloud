@@ -19,7 +19,10 @@ final class VersionMessages {
 	/** @return string description of files_version_read */
 	public static function versionReadTool(): string {
 		return 'Read the text of a previous file version, with the same limit and text extraction as '
-			. 'files_read.';
+			. 'files_read. The single content text block contains only version text; metadata is in structuredContent. '
+			. 'When truncated=true, never overwrite the whole file with files_edit; use files_replace for a snippet change over the stored bytes or files_checkout. '
+			. 'Text is byte-for-byte identical only when lossless=true (only the returned prefix when truncated). '
+			. 'When lossless=false, do not write the whole text back with files_edit; use files_checkout for arbitrary bytes.';
 	}
 
 	/** @return string description of files_version_restore */

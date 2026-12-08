@@ -27,7 +27,8 @@ use Sabre\VObject\Component\VEvent;
 use OCA\Mcp\Mcp\Tools\Schema\SchemaBuilder;
 
 /**
- * calendar_update_event: changes text and, for non-recurring events, timing of the master VEVENT.
+ * calendar_update_event: changes text and, for non-recurring events, timing of the master VEVENT; with calendar.recurrence
+ * also the dates, repetition and guests of a whole series (see {@see SeriesEdit}).
  *
  * The write itself goes through the CalDAV pipeline (CalendarDav) with If-Match always set to the
  * ETag that was just read, so a concurrent edit by somebody else loses instead of overwriting.
@@ -50,6 +51,10 @@ final class UpdateEventDraft implements \OCA\Mcp\Modules\Calendar\Approval\Calen
 	 * @param AttendeeResolver $attendees internal guest list
 	 * @param Scheduling $scheduling honest report of what was scheduled
 	 * @param ITimeFactory $time clock
+	 * @param SeriesEdit $series the change of a whole series and its grant
+	 * @param \OCA\Mcp\Modules\Calendar\Writing\RecurrenceCapacity $capacity Read-only native indexing and invitation admission on every preparation.
+	 * @param OccurrenceDraft $occurrences Separately admitted change of one original occurrence or its own participation answer.
+	 * @param SeriesSplitDraft $splits Separately admitted two-series preparation and single-attempt effect.
 	 */
 	public function __construct(
 		private ScopedCalendarAccess $access,
@@ -63,10 +68,14 @@ final class UpdateEventDraft implements \OCA\Mcp\Modules\Calendar\Approval\Calen
 		private AttendeeResolver $attendees,
 		private Scheduling $scheduling,
 		private ITimeFactory $time,
+		private SeriesEdit $series,
+		private \OCA\Mcp\Modules\Calendar\Writing\RecurrenceCapacity $capacity,
+		private OccurrenceDraft $occurrences,
+		private SeriesSplitDraft $splits,
 	) {}
 
 	/**
-	 * @param array{calendar: string, uid: string, summary?: string, start?: string, end?: string, allDay?: bool, timeZone?: string, location?: string, description?: string, attendees?: list<string>, send_invitations?: bool, etag?: string, confirm_shared?: bool, alarms?: list<array{minutesBefore:int, description?:string}>} $arguments tool arguments, already validated against the schema
+	 * @param array{calendar: string, uid: string, summary?: string, start?: string, end?: string, allDay?: bool, timeZone?: string, location?: string, description?: string, attendees?: list<string>, send_invitations?: bool, etag?: string, confirm_shared?: bool, availability?: 'busy'|'free', alarms?: list<array{minutesBefore:int, description?:string}>} $arguments tool arguments, already validated against the schema
 	 * @param string $userId authenticated UID
 	 * @return array{content: list<array{type:string, text:string}>} updated event item plus etag and scheduling
 	 * @throws CalendarException when not visible, not writable, changed meanwhile or a recurring timing change
@@ -85,10 +94,14 @@ final class UpdateEventDraft implements \OCA\Mcp\Modules\Calendar\Approval\Calen
 	 * @return \OCA\Mcp\Modules\Calendar\Approval\PreparedCalendarWrite|array{content: list<array{type:string, text:string}>} prepared write or SharedGuard refusal result
 	 */
 	public function prepare(array $arguments, string $userId): \OCA\Mcp\Modules\Calendar\Approval\PreparedCalendarWrite|array {
+		if (array_key_exists('splitFrom', $arguments)) { return $this->splits->prepare($arguments, $userId); }
+		if (array_key_exists('recurrenceId', $arguments) || array_key_exists('participationStatus', $arguments)) {
+			return $this->occurrences->prepare($arguments, $userId);
+		}
 		$timingChanges = array_intersect_key($arguments, array_flip(self::TIMING_FIELDS));
 		$textChanges = array_intersect_key($arguments, array_flip(self::TEXT_FIELDS));
 		$guestChanges = array_key_exists('attendees', $arguments);
-		if ($timingChanges === [] && $textChanges === [] && !$guestChanges && !array_key_exists('alarms', $arguments)) {
+		if ($timingChanges === [] && $textChanges === [] && !$guestChanges && !array_key_exists('alarms', $arguments) && !array_key_exists('recurrence', $arguments) && !array_key_exists('availability', $arguments)) {
 			throw new CalendarArgumentException(CalendarMessages::noFieldGiven());
 		}
 		$calendar = $this->access->resolveWritable($userId, $arguments['calendar']);
@@ -96,28 +109,34 @@ final class UpdateEventDraft implements \OCA\Mcp\Modules\Calendar\Approval\Calen
 			return $confirmation;
 		}
 		$stored = $this->events->forChange($calendar, $arguments['uid'], $userId, $arguments['etag'] ?? null);
-		$before = new \OCA\Mcp\Modules\Calendar\Locating\StoredEvent($stored->id, $stored->uri, $stored->etag, clone $stored->vcalendar);
+		$before = new \OCA\Mcp\Modules\Calendar\Locating\StoredEvent($stored->id, $stored->uri, $stored->etag, clone $stored->vcalendar, $stored->policy);
 		$master = $stored->master() ?? throw CalendarException::notFound();
+		$series = $this->series->admit($arguments, $userId, $before, $timingChanges !== [], $guestChanges, fn (): bool => $this->isOrganizer($master, $userId));
 		if ($timingChanges !== []) {
-			if ($stored->recurring()) {
-				throw CalendarException::conflict(CalendarMessages::recurringTiming());
-			}
-			$this->builder->setTiming($master, $this->mergeTiming($master, $timingChanges));
+			$this->builder->setTiming($master, $this->mergeTiming($master, $timingChanges, $series ? $this->series->zone($before) : null));
 		}
 		$this->builder->setText($master, $textChanges);
 		if ($guestChanges) {
-			$this->replaceGuests($master, $stored, $arguments['attendees'] ?? [], $userId);
+			$this->replaceGuests($master, $arguments['attendees'] ?? [], $userId, $series);
+		}
+		if ($series) {
+			$this->series->apply($arguments, $before, $master, array_intersect_key($timingChanges, ['start' => true, 'timeZone' => true, 'allDay' => true]) !== []);
 		}
 		\OCA\Mcp\Modules\Calendar\Composing\EventAlarms::apply($master, $arguments);
+		\OCA\Mcp\Modules\Calendar\Composing\EventAvailability::apply($master, $arguments, $stored->vcalendar);
 		$this->builder->touch($master, $this->time->now());
 		$notify = (bool)($arguments['send_invitations'] ?? false);
+		$this->capacity->assertWritable($userId, $stored->vcalendar->serialize(), $before->vcalendar->serialize(), array_values(array_unique([$calendar->ownerPrincipal, 'principals/users/' . $userId])), $notify);
 		// If-Match always carries the ETag just read, even when the client sent none, so a change
 		// made between the read and the write loses instead of being overwritten (an ETag mismatch aborts the update).
-		return new \OCA\Mcp\Modules\Calendar\Approval\PreparedCalendarWrite($calendar, null, $before, $stored->vcalendar, function () use ($calendar, $stored, $notify, $userId, $arguments, $before): array {
-			$map = function ($written, $row) use ($calendar, $notify): array {
-				$timing = $this->builder->timing($written->VEVENT);
-				return $this->mapper->toItem($written->VEVENT, $timing['start'], $timing['end'], $calendar, Classification::FULL)
-					+ ['etag' => $row['etag'], 'scheduling' => $this->scheduling->report($notify, $written)];
+		return new \OCA\Mcp\Modules\Calendar\Approval\PreparedCalendarWrite($calendar, null, $before, $stored->vcalendar, function () use ($calendar, $stored, $notify, $userId, $arguments, $before, $series): array {
+			$map = function ($written, $row) use ($calendar, $notify, $series): array {
+				// The master is the VEVENT without RECURRENCE-ID, wherever the object stores it.
+				$master = \OCA\Mcp\Modules\Calendar\Presentation\RecurrencePlan::master($written) ?? $written->VEVENT;
+				$timing = $this->builder->timing($master);
+				return $this->mapper->toItem($master, $timing['start'], $timing['end'], $calendar, Classification::FULL)
+					+ ['etag' => $row['etag'], 'scheduling' => $this->scheduling->report($notify, $written)]
+					+ ($series ? \OCA\Mcp\Modules\Calendar\Presentation\RecurrencePlan::receipt($written) : []);
 			};
 			if (array_key_exists('alarms', $arguments)) {
 				return \OCA\Mcp\Modules\Calendar\Writing\AlarmReceipt::dispatch($stored->vcalendar, $before->vcalendar, $this->events,
@@ -135,21 +154,20 @@ final class UpdateEventDraft implements \OCA\Mcp\Modules\Calendar\Approval\Calen
 	}
 
 	/**
-	 * Replaces the guest list of a series or of somebody else's event only when the caller may.
+	 * Replaces the guest list of somebody else's event only when the caller may. A series change reaches here already
+	 * admitted by {@see SeriesEdit::admit()}, which requires the organizer only when somebody is invited on the master or
+	 * on a changed occurrence; any other event keeps the published organizer check.
 	 *
 	 * @param VEvent $master event being changed
-	 * @param \OCA\Mcp\Modules\Calendar\Locating\StoredEvent $stored event as read from the store
 	 * @param list<string> $uids internal account ids sent by the caller; an empty list removes every guest
 	 * @param string $userId acting user
+	 * @param bool $admitted whether the series change admission already decided who may change it
 	 * @return void the event is changed in place
 	 * @throws CalendarArgumentException when a UID cannot be invited
 	 * @throws CalendarException when the guest list may not be changed here
 	 */
-	private function replaceGuests(VEvent $master, \OCA\Mcp\Modules\Calendar\Locating\StoredEvent $stored, array $uids, string $userId): void {
-		if ($stored->recurring()) {
-			throw CalendarException::blocked(CalendarMessages::recurringAttendees());
-		}
-		if (!$this->isOrganizer($master, $userId)) {
+	private function replaceGuests(VEvent $master, array $uids, string $userId, bool $admitted): void {
+		if (!$admitted && !$this->isOrganizer($master, $userId)) {
 			throw CalendarException::blocked(CalendarMessages::notOrganizer());
 		}
 		if ($uids === []) {
@@ -176,19 +194,11 @@ final class UpdateEventDraft implements \OCA\Mcp\Modules\Calendar\Approval\Calen
 	/**
 	 * @param VEvent $master event being changed
 	 * @param array{start?: string, end?: string, allDay?: bool, timeZone?: string} $changes requested timing changes
+	 * @param \DateTimeZone|null $storedZone zone of a series start the builder cannot read itself, resolved by {@see SeriesEdit::zone()}
 	 * @return EventTiming merged timing
 	 * @throws CalendarArgumentException when all-day changes without both dates, or a value is invalid
 	 */
-	private function mergeTiming(VEvent $master, array $changes): EventTiming {
-		$current = $this->builder->timing($master);
-		$allDay = $changes['allDay'] ?? $current['allDay'];
-		if ($allDay !== $current['allDay'] && (!isset($changes['start']) || !isset($changes['end']))) {
-			throw new CalendarArgumentException(CalendarMessages::allDayNeedsDates());
-		}
-		$parse = fn (string $value, string $label) => $allDay ? $this->dates->day($value, $label) : $this->dates->parse($value, $label);
-		$start = isset($changes['start']) ? $parse($changes['start'], 'start') : $current['start'];
-		$end = isset($changes['end']) ? $parse($changes['end'], 'end') : $current['end'];
-		$zone = $allDay ? null : (isset($changes['timeZone']) ? $this->dates->timeZone($changes['timeZone']) : $current['timeZone']);
-		return new EventTiming($start, $end, $allDay, $zone);
+	private function mergeTiming(VEvent $master, array $changes, ?\DateTimeZone $storedZone = null): EventTiming {
+		return (new EventTimingChange($this->builder, $this->dates))->merge($master, $changes, $storedZone);
 	}
 }

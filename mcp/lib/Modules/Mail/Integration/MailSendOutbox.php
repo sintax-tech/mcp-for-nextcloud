@@ -47,14 +47,16 @@ class MailSendOutbox {
 	 * @param string $userId authenticated user UID
 	 * @param object $account OCA\Mail\Account the user owns
 	 * @param MailSendRequest $message the message asked for
+	 * @param string|null $inReplyToMessageId the Message-ID of the message a reply answers, null for a new message; the
+	 *     Mail app's send sets In-Reply-To and References from it and flags the answered message (mail-reply-path.json)
 	 * @return array{status:int|null, raw:string|null, outboxId:int|null} the status the send chain recorded, the message
 	 *     as the Mail app built it (null when it did not), and the id of the message in the Outbox
 	 * @throws ToolFailure when the save failed (not sent) or the send failed (outcome unknown)
 	 * @throws MailUnavailableException when Mail is not available for the user
 	 */
-	public function send(string $userId, object $account, MailSendRequest $message): array {
+	public function send(string $userId, object $account, MailSendRequest $message, ?string $inReplyToMessageId = null): array {
 		$outbox = $this->services->outboxService($userId);
-		$local = $this->services->newOutgoingMessage($userId, (int)$account->getId(), $message->subject, $message->body);
+		$local = $this->services->newOutgoingMessage($userId, (int)$account->getId(), $message->subject, $message->body, $inReplyToMessageId);
 		try {
 			$saved = $outbox->saveMessage($account, $local, $message->outboxRecipients('to'), $message->outboxRecipients('cc'), $message->outboxRecipients('bcc'), []);
 		} catch (\Throwable $e) {

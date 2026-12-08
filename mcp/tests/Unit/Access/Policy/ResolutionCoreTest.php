@@ -71,7 +71,7 @@ final class ResolutionCoreTest extends TestCase {
 	protected function setUp(): void {
 		$this->database = new SqliteDatabase($this, [new Version001100Date20261014000000(),
 			new Version001100Date20261015000000($this->createMock(IDBConnection::class)),
-			new Version001100Date20261015010000(), new Version001100Date20261015020000()]);
+			new Version001100Date20261015010000(), new Version001100Date20261015020000(), new \OCA\Mcp\Migration\Version001500Date20261201000000()]);
 		$this->db = $this->database->connection();
 		(new Version001100Date20261015000000($this->db))->postSchemaChange($this->createMock(IOutput::class), fn () => null, []);
 		$this->state = new PolicyStateMapper($this->db);
@@ -112,7 +112,8 @@ final class ResolutionCoreTest extends TestCase {
 			new GroupGrantsMapper($this->db), $this->life,
 			new GroupTrustObserver($this->db, $this->writer, $this->life, $this->createMock(LoggerInterface::class)),
 			$this->apps, new LogsRoleReader($this->config, $this->logsGroups(), $this->manager, $this->createMock(\OCP\Security\Ip\IRemoteAddress::class), $this->createMock(\OCP\IUserSession::class)),
-			new ResourceScopeMapper($this->db));
+			new ResourceScopeMapper($this->db),
+			new \OCA\Mcp\Access\ResourceScope\Groups\GroupScopeReader(new \OCA\Mcp\Db\GroupResourceScopeMapper($this->db), new \OCA\Mcp\Access\ResourceScope\Groups\GroupScopeSource($this->manager)));
 	}
 
 	/** No group listed for the logs role: only administrators hold it. */
@@ -507,8 +508,9 @@ final class ResolutionCoreTest extends TestCase {
 		$elapsed = (hrtime(true) - $started) / 1e6;
 		$cells = array_sum(array_map('count', GrantCatalog::CATALOG)) + 2;
 		$this->assertSame(50 * $cells, $this->data->batchCalls);
-		// Four policy SELECTs per unit plus the one resource scope read of B4.
-		$this->assertSame(250, $this->database->queryCount);
+		// Each fresh unit needs four policy SELECTs, one personal scope read and one group scope read.
+		// seed() gives this account one group: caching that extra read across the 50 units would hide policy changes.
+		$this->assertSame(300, $this->database->queryCount);
 		$this->assertSame(50, $this->membershipReads);
 		$this->assertSame(50, $this->classifications);
 		fwrite(STDERR, sprintf("T15 core: 50 units, %d app SELECTs, %d official config batch reads, 50 membership reads, 50 classifications, %.3f ms (SQLite memory + backend doubles; no member enumeration)\n",

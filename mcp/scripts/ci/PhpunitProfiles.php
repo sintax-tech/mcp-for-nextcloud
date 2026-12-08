@@ -12,6 +12,7 @@ final class PhpunitProfiles {
 	/** @var list<string> Frozen flows whose dates were recorded without intl. */
 	private const ORACLE = [
 		'CalendarEffectsContractTest::testCreationOfAnEvent',
+		'CalendarCancellationEffectsContractTest::testCancellingOneOccurrence',
 		'CalendarWritesEffectsContractTest::testMovingAnEvent',
 		'CalendarWritesEffectsContractTest::testDeletingAnEvent',
 		'CalendarWritesEffectsContractTest::testTransferringAnEvent',
@@ -42,7 +43,7 @@ final class PhpunitProfiles {
 	 */
 	public static function assertExplicitInventory(array $inventory): void {
 		$prefix = 'OCA\\Mcp\\Tests\\Unit\\Contract\\EffectContracts\\';
-		foreach (['oracle' => [self::ORACLE, 6], 'recordings' => [self::RECORDINGS, 2]] as $profile => [$names, $expected]) {
+		foreach (['oracle' => [self::ORACLE, 7], 'recordings' => [self::RECORDINGS, 2]] as $profile => [$names, $expected]) {
 			$total = 0;
 			foreach ($names as $name) {
 				$pattern = '~^' . preg_quote($prefix . $name, '~') . '(?:$| with data set )~';
@@ -101,6 +102,9 @@ final class PhpunitProfiles {
 			$limit = $profile === 'recordings' ? '8M' : '50M';
 			$command = [PHP_BINARY, '-d', 'post_max_size=' . $limit, '-d', 'upload_max_filesize=' . $limit, $app . '/vendor/bin/phpunit',
 				'-c', $work . '/phpunit.xml', '--do-not-cache-result'];
+		}
+		if ($profile === 'dev' && !function_exists('pcntl_alarm')) {
+			fwrite(STDERR, "Warning: pcntl is unavailable; dev test timeouts are disabled.\n");
 		}
 		return self::execute([...$command, '--filter', $filter,
 			'--log-junit', $work . '/' . $profile . '.xml'], $environment);

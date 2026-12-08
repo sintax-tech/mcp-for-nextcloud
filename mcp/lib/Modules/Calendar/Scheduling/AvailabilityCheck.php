@@ -8,25 +8,26 @@ declare(strict_types=1);
 namespace OCA\Mcp\Modules\Calendar\Scheduling;
 
 use DateTimeImmutable;
-use OCP\Calendar\IManager;
+use OCA\Mcp\Modules\Calendar\AvailabilityAttendees;
+use OCA\Mcp\Modules\Calendar\AvailabilitySource;
 use OCP\IUserManager;
 use Psr\Log\LoggerInterface;
 
 /**
  * Asks Nextcloud whether the attendees of an event are free in a time range.
  *
- * Uses the official scheduling API, which only reports on accounts of this instance and never
+ * Uses the native scheduling pipeline, which only reports on accounts of this instance and never
  * exposes the content of an appointment: only the free/busy verdict per attendee comes back.
  * Neither e-mail addresses nor appointment content are ever logged: a failure records the exception class only.
  */
 final class AvailabilityCheck {
 	/**
-	 * @param IManager $calendarManager core calendar manager
+	 * @param AvailabilitySource $availability native scheduling query
 	 * @param IUserManager $users resolves the organizer account
 	 * @param LoggerInterface $logger receives the failure warning
 	 */
 	public function __construct(
-		private IManager $calendarManager,
+		private AvailabilitySource $availability,
 		private IUserManager $users,
 		private LoggerInterface $logger,
 	) {}
@@ -52,9 +53,9 @@ final class AvailabilityCheck {
 			return $failed;
 		}
 
-		$emails = array_map(fn (array $a): string => self::normalise($a['email']), $attendees);
+		$emails = array_map(fn (array $a): string => AvailabilityAttendees::address($a['email']), $attendees);
 		try {
-			$results = $this->calendarManager->checkAvailability($start, $end, $organizer, $emails);
+			$results = $this->availability->checkAvailability($start, $end, $organizer, $emails);
 		} catch (\Throwable $e) {
 			// Only the class is logged: a core message can carry appointment text or addresses.
 			$this->logger->warning('Availability check failed: ' . $e::class);
@@ -63,15 +64,17 @@ final class AvailabilityCheck {
 
 		$verdict = [];
 		foreach ($results as $result) {
-			$verdict[self::normalise($result->getAttendeeEmail())] = $result->isAvailable();
+			$key = AvailabilityAttendees::address($result->getAttendeeEmail());
+			$value = $result->isAvailable();
+			$verdict[$key] = array_key_exists($key, $verdict) && $verdict[$key] !== $value ? null : $value;
 		}
 
 		$busy = [];
 		$unverifiable = [];
 		foreach ($attendees as $attendee) {
 			$entry = ['uid' => $attendee['uid'], 'displayName' => $attendee['displayName']];
-			$key = self::normalise($attendee['email']);
-			if (!array_key_exists($key, $verdict)) {
+			$key = AvailabilityAttendees::address($attendee['email']);
+			if (!array_key_exists($key, $verdict) || $verdict[$key] === null) {
 				$unverifiable[] = $entry;
 			} elseif ($verdict[$key] === false) {
 				$busy[] = $entry;
@@ -80,15 +83,4 @@ final class AvailabilityCheck {
 		return ['busy' => $busy, 'unverifiable' => $unverifiable, 'failed' => false];
 	}
 
-	/**
-	 * @param string $email address, possibly prefixed with `mailto:`
-	 * @return string lower-cased address without the prefix
-	 */
-	private static function normalise(string $email): string {
-		$email = trim($email);
-		if (stripos($email, 'mailto:') === 0) {
-			$email = substr($email, 7);
-		}
-		return strtolower($email);
-	}
 }

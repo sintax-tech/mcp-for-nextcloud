@@ -10,12 +10,19 @@ declare(strict_types=1);
  * - accounts: the Mail accounts of the user, read natively through the Mail AccountService (fixture lookup);
  * - observe: the Mail tools listed for the user and the answers of mail_list_accounts and of mail_list_mailboxes for
  *   the own account, another user's account and an account that does not exist, through the real ToolRegistry;
- * - tools, calls, pages: the message tools actions of MailMessageActions.
+ * - tools, calls, pages: the message tools actions of MailMessageActions;
+ * - scope-ports: native admin enumeration and registered meeting/MailCard/attachment-save ports (SC-MA);
+ * - reply-fixture: incoming synthetic messages used by the reply proof;
+ * - reply-mutation: native move, cached Message-ID change or live UID generation change of a reply fixture;
+ * - outbox-flush: GLOBAL OutboxService::flush(), exactly as the worker runs it, for this disposable cell only.
+ *   It processes due outgoing messages of every account, not just the actor's account.
  */
 
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Tests\Integration\Mail\MailActor;
 use OCA\Mcp\Tests\Integration\Mail\MailMessageActions;
+use OCA\Mcp\Tests\Integration\Mail\MailScopeActions;
+use OCA\Mcp\Tests\Integration\Mail\MailReplyFixture;
 use OCA\Mcp\Modules\Mail\MailModule;
 use OCA\Mcp\Mcp\Tools\ToolRegistry;
 use OCP\App\IAppManager;
@@ -77,6 +84,19 @@ switch ($action) {
 	case 'calls':
 	case 'pages':
 		$out = MailMessageActions::run($action, $uid, $apps, $in);
+		break;
+	case 'reply-fixture':
+		$out = MailReplyFixture::seed($uid, $in);
+		break;
+	case 'scope-ports':
+		$out = MailScopeActions::run($uid, $in);
+		break;
+	case 'reply-mutation':
+		$out = MailReplyFixture::mutate($uid, $in);
+		break;
+	case 'outbox-flush':
+		Server::get('OCA\\Mail\\Service\\OutboxService')->flush();
+		$out = ['flushed' => true];
 		break;
 	default:
 		throw new RuntimeException('Unknown Mail actor action ' . $action);

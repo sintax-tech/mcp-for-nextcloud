@@ -48,16 +48,18 @@ final class MailNativeMessages {
 
 	/**
 	 * A new outgoing OCA\Mail\Db\LocalMessage, as OutboxController::create() fills it for a plain text message: no send
-	 * time, no alias, no reply, no signature or encryption.
+	 * time, no alias, no signature or encryption, and the Message-ID of the message answered only for a reply (the
+	 * column a new message leaves empty, mail-reply-path.json).
 	 *
 	 * @param bool $enabled whether the Mail app is enabled for the actor on this call
 	 * @param int $accountId the account it is sent from
 	 * @param string $subject subject
 	 * @param string $body plain text
+	 * @param string|null $inReplyToMessageId the Message-ID of the message answered, null for a new message
 	 * @return object OCA\Mail\Db\LocalMessage
 	 * @throws MailUnavailableException when Mail is disabled for the user or the class is not loaded
 	 */
-	public static function newOutgoingMessage(bool $enabled, int $accountId, string $subject, string $body): object {
+	public static function newOutgoingMessage(bool $enabled, int $accountId, string $subject, string $body, ?string $inReplyToMessageId = null): object {
 		$class = self::LOCAL_MESSAGE_CLASS;
 		if (!$enabled || !class_exists($class)) {
 			throw new MailUnavailableException();
@@ -70,6 +72,9 @@ final class MailNativeMessages {
 		$message->setBodyHtml(null);
 		$message->setHtml(false);
 		$message->setSendAt(null);
+		if ($inReplyToMessageId !== null) {
+			$message->setInReplyToMessageId($inReplyToMessageId);
+		}
 		return $message;
 	}
 

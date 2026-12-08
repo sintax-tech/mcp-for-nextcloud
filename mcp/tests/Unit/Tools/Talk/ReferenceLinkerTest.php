@@ -75,7 +75,7 @@ class ReferenceLinkerTest extends TestCase {
 			$this->deck,
 			$this->calendars,
 			$this->store,
-			new EventRepository($this->store, $classification),
+			new EventRepository($this->store, $classification, \OCA\Mcp\Tests\Unit\Modules\Calendar\EventRuleDoubles::empty($this)),
 			$classification,
 			$this->appManager,
 			$users,
@@ -170,7 +170,7 @@ class ReferenceLinkerTest extends TestCase {
 		$guests = $this->createMock(\OCA\Mcp\Access\Guests\GuestRestrictions::class);
 		$guests->method('allowsApp')->willReturnCallback(static fn (string $uid, string $app): bool => $app !== 'deck');
 		$classification = new Classification();
-		$linker = \OCA\Mcp\Tests\Unit\Tools\Talk\ReferenceLinkers::build($this->deck, $this->calendars, $this->store, new EventRepository($this->store, $classification),
+		$linker = \OCA\Mcp\Tests\Unit\Tools\Talk\ReferenceLinkers::build($this->deck, $this->calendars, $this->store, new EventRepository($this->store, $classification, \OCA\Mcp\Tests\Unit\Modules\Calendar\EventRuleDoubles::empty($this)),
 			$classification, $this->appManager, $this->users, $this->grants, $this->urls, $guests);
 		$this->deck->expects($this->never())->method('findCard');
 
@@ -205,7 +205,7 @@ class ReferenceLinkerTest extends TestCase {
 		$scope->unavailable = true;
 		$classification = new Classification();
 		$linker = \OCA\Mcp\Tests\Unit\Tools\Talk\ReferenceLinkers::build($this->deck, \OCA\Mcp\Tests\Unit\Tools\Calendar\ScopeStub::access($store, $scope), $store,
-			new EventRepository($store, $classification), $classification, $this->appManager, $this->users, $this->grants, $this->urls);
+			new EventRepository($store, $classification, \OCA\Mcp\Tests\Unit\Modules\Calendar\EventRuleDoubles::empty($this)), $classification, $this->appManager, $this->users, $this->grants, $this->urls);
 		$outcomes = [];
 		foreach ([self::CALENDAR_PATH, '/remote.php/dav/calendars/alice/missing/'] as $path) {
 			try {
@@ -229,7 +229,7 @@ class ReferenceLinkerTest extends TestCase {
 		$scope = (new \OCA\Mcp\Tests\Unit\Tools\Calendar\ScopeStub())->restrict('calendar', ['3'])->restrict('tasks', []);
 		$classification = new Classification();
 		$linker = \OCA\Mcp\Tests\Unit\Tools\Talk\ReferenceLinkers::build($this->deck, \OCA\Mcp\Tests\Unit\Tools\Calendar\ScopeStub::access($store, $scope), $store,
-			new EventRepository($store, $classification), $classification, $this->appManager, $this->users, $this->grants, $this->urls);
+			new EventRepository($store, $classification, \OCA\Mcp\Tests\Unit\Modules\Calendar\EventRuleDoubles::empty($this)), $classification, $this->appManager, $this->users, $this->grants, $this->urls);
 		$outcomes = [];
 		foreach (['todo1', 'no-such-uid'] as $uid) {
 			try {

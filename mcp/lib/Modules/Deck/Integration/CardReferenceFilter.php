@@ -14,6 +14,7 @@ use OCA\Deck\Db\Stack;
 use OCA\Deck\Db\StackMapper;
 use OCA\Deck\NoPermissionException;
 use OCA\Deck\Service\PermissionService;
+use OCA\Mcp\Access\Excluding\Cards\CardProtectionSnapshot;
 
 /** One reference boundary for every returned Card; no hidden edge, count or handle escapes. */
 final class CardReferenceFilter {
@@ -41,7 +42,10 @@ final class CardReferenceFilter {
 	 * @throws \Throwable In strict mode for an uncertain lookup.
 	 */
 	public function filter(string $userId, Card $card, ?array &$view = null,
-		bool $strict = false, ?array &$targets = null): Card {
+		bool $strict = false, ?array &$targets = null, ?CardProtectionSnapshot $protection = null): Card {
+		$this->services->assertUser($userId);
+		$protection = CardProtectionRead::snapshot($this->services, $protection);
+		CardProtectionRead::require($userId, (int)$card->getId(), $protection);
 		if (!property_exists($card, 'dependentCards')) {
 			return $card;
 		}
@@ -52,8 +56,9 @@ final class CardReferenceFilter {
 		$view ??= [];
 		$readable = [];
 		foreach (array_unique($ids) as $id) {
+			if (!CardProtectionRead::allows($userId, (int)$id, $protection)) { continue; }
 			try {
-				$target = $this->target($userId, (int)$id, $view);
+				$target = $this->target($userId, (int)$id, $view, $protection);
 				if ($target !== null) {
 					$readable[] = (int)$id;
 					if ($targets !== null) {
@@ -71,6 +76,29 @@ final class CardReferenceFilter {
 		}
 		$card = clone $card;
 		$this->setNativeDependencies($card, array_values(array_unique($readable)));
+		return $card;
+	}
+
+	/**
+	 * Narrows the native dependencies of a returned card to the ids a caller keeps (SC-DK board scope), behind the
+	 * same capability guard as filter(): a Deck without dependentCards returns the card unchanged. The card is cloned
+	 * only when something is removed, so a cached native entity is never altered.
+	 *
+	 * @param Card $card card returned by Deck, its references already filtered for READ
+	 * @param callable(int): bool $keep whether one referenced card id stays
+	 * @return Card the same card, or a clone without the removed references
+	 */
+	public static function narrowDependencies(Card $card, callable $keep): Card {
+		if (!property_exists($card, 'dependentCards')) {
+			return $card;
+		}
+		$ids = array_values(array_map('intval', $card->getDependentCards() ?? []));
+		$kept = array_values(array_filter($ids, static fn (int $id): bool => $keep($id)));
+		if ($kept === $ids) {
+			return $card;
+		}
+		$card = clone $card;
+		$card->setDependentCards($kept);
 		return $card;
 	}
 
@@ -97,7 +125,10 @@ final class CardReferenceFilter {
 	 * @return array{card: Card, boardId: int}|null A readable card with active parents, or a deleted/missing parent.
 	 * @throws \Throwable When READ is denied or lookup fails; the caller distinguishes denial from uncertainty.
 	 */
-	public function target(string $userId, int $id, array &$view): ?array {
+	public function target(string $userId, int $id, array &$view, ?CardProtectionSnapshot $protection = null): ?array {
+		$this->services->assertUser($userId);
+		$protection = CardProtectionRead::snapshot($this->services, $protection);
+		CardProtectionRead::require($userId, $id, $protection);
 		$boards = $this->services->bindUser($userId);
 		$mapper = $this->services->get(CardMapper::class);
 		$this->services->get(PermissionService::class)->checkPermission($mapper, $id, Acl::PERMISSION_READ);

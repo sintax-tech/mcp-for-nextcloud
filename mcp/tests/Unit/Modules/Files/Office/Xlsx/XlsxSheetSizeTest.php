@@ -119,7 +119,7 @@ final class XlsxSheetSizeTest extends TestCase {
 	/**
 	 * @param string $shape how the worksheet fills the node ceiling
 	 * @return string a workbook whose worksheet sits at its ceilings, with every other part the edit reads at its own:
-	 *                shared strings just under their ceiling, workbook, table and relationships near theirs
+	 *                shared strings just under their ceiling, workbook, table and relationships near theirs and the package's own
 	 */
 	private static function worstWorkbook(string $shape): string {
 		$budget = XlsxSheetSize::MAX_NODES - 50;
@@ -140,8 +140,8 @@ final class XlsxSheetSizeTest extends TestCase {
 		$sheet = ['body' => '<sheetData>' . $data . '</sheetData>', 'rels' => [['t', 'table', '../tables/t.xml']]];
 		$parts = XlsxEditFixture::parts(['Plan' => $sheet], array_map(static fn (): string => bin2hex(random_bytes(8000)), range(1, 510)));
 		$parts['xl/workbook.xml'] = str_replace('<extLst/>', '<extLst>' . str_repeat('<ext uri="x"/>', XlsxPartBudget::MAX_ELEMENTS - 100) . '</extLst>', $parts['xl/workbook.xml']);
-		$parts['xl/tables/t.xml'] = '<table ' . XlsxEditFixture::NS . ' ref="E1:F2"><tableColumns>' . str_repeat('<tableColumn id="1" name="x"/>', XlsxPartBudget::MAX_ELEMENTS - 100) . '</tableColumns></table>';
-		$parts['xl/worksheets/_rels/sheet1.xml.rels'] = str_replace('</Relationships>', str_repeat('<Relationship Id="x" Type="x" Target="x" TargetMode="External"/>', 16000) . '</Relationships>',
+		$parts['xl/tables/t.xml'] = '<table ' . XlsxEditFixture::NS . ' ref="E1:F2"><tableColumns>' . str_repeat('<tableColumn id="1" name="x"/>', min(XlsxPartBudget::MAX_ELEMENTS, \OCA\Mcp\Modules\Files\Office\OfficeLimits::MAX_COLUMNS) - 100) . '</tableColumns></table>';
+		$parts['xl/worksheets/_rels/sheet1.xml.rels'] = str_replace('</Relationships>', str_repeat('<Relationship Id="x" Type="x" Target="x" TargetMode="External"/>', \OCA\Mcp\Modules\Files\Office\OfficeLimits::MAX_RELATIONSHIPS - 100) . '</Relationships>',
 			\OCA\Mcp\Tests\Unit\Modules\Files\Office\OoxmlFixture::rels([['t', 'table', '../tables/t.xml']]));
 		return \OCA\Mcp\Tests\Unit\Modules\Files\Office\OoxmlFixture::zip($parts, array_fill_keys(array_keys($parts), 1));
 	}

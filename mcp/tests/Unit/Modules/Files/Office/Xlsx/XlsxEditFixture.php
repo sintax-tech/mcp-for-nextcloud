@@ -17,6 +17,8 @@ use OCA\Mcp\Tests\Unit\Modules\Files\Office\OoxmlFixture;
  */
 final class XlsxEditFixture {
 	/** SpreadsheetML namespace declarations of a worksheet. */
+	/** Prefix of the SpreadsheetML part content types. */
+	public const TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.';
 	public const NS = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="' . OoxmlFixture::REL . '"';
 
 	/** Static builders only. */
@@ -50,7 +52,18 @@ final class XlsxEditFixture {
 		foreach ($strings as $text) {
 			$sst .= '<si><t>' . htmlspecialchars($text, ENT_XML1) . '</t><phoneticPr fontId="1"/></si>';
 		}
-		return ['[Content_Types].xml' => OoxmlFixture::types(['xl/workbook.xml' => OfficeDocumentText::XLSX . '.main+xml']),
+		$types = ['xl/workbook.xml' => OfficeDocumentText::XLSX . '.main+xml', 'xl/sharedStrings.xml' => self::TYPE . 'sharedStrings+xml',
+			'xl/styles.xml' => self::TYPE . 'styles+xml'];
+		$i = 0;
+		foreach ($sheets as $sheet) {
+			$types['xl/worksheets/sheet' . ++$i . '.xml'] = self::TYPE . ($sheet['type'] ?? 'worksheet') . '+xml';
+		}
+		foreach (array_keys($extra) as $part) {
+			if (str_starts_with($part, 'xl/tables/')) {
+				$types[$part] = self::TYPE . 'table+xml';
+			}
+		}
+		return ['[Content_Types].xml' => OoxmlFixture::types($types),
 			'_rels/.rels' => OoxmlFixture::rels([['rId1', 'officeDocument', 'xl/workbook.xml']]),
 			'xl/workbook.xml' => $book, 'xl/_rels/workbook.xml.rels' => OoxmlFixture::rels($rels),
 			'xl/styles.xml' => '<?xml version="1.0"?><styleSheet ' . self::NS . '><cellXfs count="3"><xf/><xf/><xf/></cellXfs></styleSheet>',

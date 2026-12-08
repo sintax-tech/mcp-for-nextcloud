@@ -142,6 +142,25 @@ final class XlsxWorkbookEditTest extends TestCase {
 		yield 'sheet too large' => [OoxmlFixture::zip(['xl/worksheets/sheet1.xml' => '<?xml version="1.0"?><worksheet ' . XlsxEditFixture::NS . '><sheetData/>' . '<!--' . bin2hex(random_bytes(5300000)) . '-->' . '</worksheet>'] + $plain), 'too large to edit on the server'];
 	}
 
+	public function testTheSheetRelationshipMustNameAWorksheetByItsWholeTypeAndContentType(): void {
+		$parts = XlsxEditFixture::parts(['Plan' => XlsxEditFixture::sheet('')]);
+		$foreign = $parts;
+		$foreign['xl/_rels/workbook.xml.rels'] = str_replace(OoxmlFixture::REL . '/worksheet', 'urn:example:worksheet', $parts['xl/_rels/workbook.xml.rels']);
+		$untyped = $parts;
+		$untyped['[Content_Types].xml'] = str_replace(XlsxEditFixture::TYPE . 'worksheet+xml', 'application/xml', $parts['[Content_Types].xml']);
+		$strict = $parts;
+		$strict['xl/_rels/workbook.xml.rels'] = str_replace(OoxmlFixture::REL . '/worksheet', 'http://purl.oclc.org/ooxml/officeDocument/relationships/worksheet', $parts['xl/_rels/workbook.xml.rels']);
+		foreach (['foreign type with the same suffix' => $foreign, 'worksheet without its content type' => $untyped] as $case => $bad) {
+			try {
+				$this->edit()->apply(OoxmlFixture::zip($bad), 'Plan', $this->cells(['A1' => 1]), false);
+				self::fail('accepted: ' . $case);
+			} catch (ToolFailure $failure) {
+				self::assertStringContainsString('structure this tool does not edit', $failure->getMessage(), $case);
+			}
+		}
+		self::assertSame('Plan', $this->edit()->apply(OoxmlFixture::zip($strict), 'Plan', $this->cells(['A1' => 1]), false)['sheet'], 'the Strict type URI names a worksheet too');
+	}
+
 	/** @param string $bytes the workbook @param string $message part of the refusal */
 	#[\PHPUnit\Framework\Attributes\DataProvider('refusedWorkbooks')]
 	public function testRefusedWorkbooks(string $bytes, string $message): void {

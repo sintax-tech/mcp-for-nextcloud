@@ -81,7 +81,10 @@ final class OfficeXlsxSetCellsOAuthHttpTest extends OAuthAccountTestCase {
 		$rel = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
 		$main = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
 		try {
-			$zip->addFromString('[Content_Types].xml', '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="xml" ContentType="application/xml"/><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/></Types>');
+			$zip->addFromString('[Content_Types].xml', '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="xml" ContentType="application/xml"/><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'
+				. '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'
+				. '<Override PartName="/xl/sharedStrings.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sharedStrings+xml"/>'
+				. '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>');
 			$zip->addFromString('_rels/.rels', '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="r1" Type="' . $rel . '/officeDocument" Target="xl/workbook.xml"/></Relationships>');
 			$zip->addFromString('xl/workbook.xml', '<workbook xmlns="' . $main . '" xmlns:r="' . $rel . '"><sheets><sheet name="Plan" sheetId="1" r:id="s1"/></sheets><calcPr calcId="191029"/></workbook>');
 			$zip->addFromString('xl/_rels/workbook.xml.rels', '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="s1" Type="' . $rel . '/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="ss" Type="' . $rel . '/sharedStrings" Target="sharedStrings.xml"/><Relationship Id="st" Type="' . $rel . '/styles" Target="styles.xml"/></Relationships>');

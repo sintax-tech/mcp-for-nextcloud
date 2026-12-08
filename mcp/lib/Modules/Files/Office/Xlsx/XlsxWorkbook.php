@@ -9,8 +9,10 @@ namespace OCA\Mcp\Modules\Files\Office\Xlsx;
 
 use DOMElement;
 use OCA\Mcp\Modules\Files\Office\OfficePackage;
+use OCA\Mcp\Modules\Files\Office\OfficePartKind;
 use OCA\Mcp\Modules\Files\Office\OfficeRefusal;
 use OCA\Mcp\Modules\Files\Office\OfficeXml;
+use OCA\Mcp\Modules\Files\Office\OoxmlNamespaces;
 use XMLReader;
 
 /**
@@ -32,9 +34,10 @@ final class XlsxWorkbook {
 	 * @param string $part the workbook part name
 	 * @param string $xml the workbook part, within its ceilings
 	 * @param list<array{name:string,id:string}> $sheets the sheets in workbook order
-	 * @param array<string,array{type:string,target:string}> $rels internal relationships of the workbook, by id
+	 * @param array<string,array{id:string,type:string,target:string,external:bool}> $rels relationships of the workbook, by id
+	 * @param OfficePackage $package the open package, to check what a sheet relationship leads to
 	 */
-	private function __construct(public readonly string $part, private string $xml, private array $sheets, private array $rels) {
+	private function __construct(public readonly string $part, private string $xml, private array $sheets, private array $rels, private OfficePackage $package) {
 	}
 
 	/**
@@ -44,13 +47,7 @@ final class XlsxWorkbook {
 	 * @throws XlsxRefusal when the workbook or a relationship part passes its ceiling
 	 */
 	public static function of(OfficePackage $package): self {
-		$part = null;
-		foreach (XlsxPartBudget::relationships($package, '') as $rel) {
-			if (!$rel['external'] && str_ends_with($rel['type'], '/officeDocument')) {
-				$part = $rel['target'];
-				break;
-			}
-		}
+		$part = OfficePartKind::firstTarget(XlsxPartBudget::relationships($package, ''), 'officeDocument');
 		$xml = $part === null ? null : XlsxPartBudget::read($package, $part);
 		if ($part === null || $xml === null) {
 			throw new OfficeRefusal(OfficeRefusal::MALFORMED, 'workbook');
@@ -63,7 +60,9 @@ final class XlsxWorkbook {
 					continue;
 				}
 				if ($root) {
-					if ($reader->namespaceURI !== self::MAIN || $reader->localName !== 'workbook') {
+					// Strict SpreadsheetML is read by files_read, but this editor writes the transitional vocabulary only.
+					if (OoxmlNamespaces::isStrict((string)$reader->namespaceURI, OoxmlNamespaces::SPREADSHEET)
+						|| $reader->namespaceURI !== self::MAIN || $reader->localName !== 'workbook') {
 						return null;
 					}
 					$root = false;
@@ -78,18 +77,18 @@ final class XlsxWorkbook {
 		}
 		$rels = [];
 		foreach (XlsxPartBudget::relationships($package, $part) as $rel) {
-			if (!$rel['external']) {
-				$rels[$rel['id']] = ['type' => $rel['type'], 'target' => $rel['target']];
-			}
+			$rels[$rel['id']] ??= $rel;
 		}
-		return new self($part, $xml, $sheets, $rels);
+		return new self($part, $xml, $sheets, $rels, $package);
 	}
 
 	/**
 	 * @param string $name the sheet name as the caller wrote it; an exact match wins, then the single one that differs
 	 *                     only by case (Excel never holds two such names)
 	 * @return array{name:string,part:string} the sheet name as stored and its worksheet part
-	 * @throws XlsxRefusal when no sheet has that name, or it is not a worksheet
+	 * @throws XlsxRefusal when no sheet has that name, or it is a chart or dialog sheet
+	 * @throws OfficeRefusal when its relationship has another type, is external, or leads to a part that is missing or
+	 *         declared with another content type
 	 */
 	public function sheet(string $name): array {
 		$found = null;
@@ -106,9 +105,14 @@ final class XlsxWorkbook {
 		if ($found === null || $rel === null) {
 			throw new XlsxRefusal(XlsxRefusal::NO_SHEET, $name);
 		}
-		if (!str_ends_with($rel['type'], '/worksheet')) {
+		// The type is compared by its whole URI, transitional or Strict; a chart or dialog sheet has no cells to write,
+		// and any other type is a package this editor does not trust.
+		$kind = OfficePartKind::of($rel, [OfficePartKind::WORKSHEET, OfficePartKind::CHARTSHEET, OfficePartKind::DIALOGSHEET]);
+		if ($kind === OfficePartKind::CHARTSHEET || $kind === OfficePartKind::DIALOGSHEET) {
 			throw new XlsxRefusal(XlsxRefusal::NOT_WORKSHEET, $found['name']);
 		}
+		// Internal, present, and declared with the worksheet content type, or the package is malformed.
+		OfficePartKind::target($this->package, $rel, OfficePartKind::WORKSHEET, 'sheet');
 		return ['name' => $found['name'], 'part' => $rel['target']];
 	}
 
@@ -117,12 +121,8 @@ final class XlsxWorkbook {
 	 * @return string|null the shared strings part, null when the workbook has none
 	 */
 	public function sharedStrings(OfficePackage $package): ?string {
-		foreach ($this->rels as $rel) {
-			if (str_ends_with($rel['type'], '/sharedStrings') && $package->has($rel['target'])) {
-				return $rel['target'];
-			}
-		}
-		return null;
+		$part = OfficePartKind::firstTarget(array_values($this->rels), 'sharedStrings');
+		return $part !== null && $package->has($part) ? $part : null;
 	}
 
 	/** @return string the workbook asking Excel, LibreOffice and the Nextcloud editor to recalculate on open */

@@ -10,6 +10,7 @@ namespace OCA\Mcp\Modules\Files\Office\Xlsx;
 use DOMDocument;
 use DOMElement;
 use OCA\Mcp\Modules\Files\Office\OfficePackage;
+use OCA\Mcp\Modules\Files\Office\OfficePartKind;
 use OCA\Mcp\Modules\Files\Office\OfficeXml;
 use XMLReader;
 
@@ -48,10 +49,11 @@ final class XlsxSheetRules {
 			if ($rel['external']) {
 				continue;
 			}
-			if (str_ends_with($rel['type'], '/pivotTable')) {
+			// Types compare by their whole URI, transitional or Strict.
+			if (OfficePartKind::firstTarget([$rel], 'pivotTable') !== null) {
 				throw new XlsxRefusal(XlsxRefusal::PIVOT, $name);
 			}
-			if (str_ends_with($rel['type'], '/table') && ($table = XlsxPartBudget::read($package, $rel['target'])) !== null) {
+			if (OfficePartKind::firstTarget([$rel], 'table') !== null && ($table = XlsxPartBudget::read($package, $rel['target'])) !== null) {
 				array_push($edges, ...self::tableEdges($table));
 			}
 		}

@@ -81,7 +81,11 @@ final class NotificationsPlanRendererTest extends TestCase {
 		self::assertSame(1, $handler->reads);
 		self::assertSame('dismiss', DismissNotification::definition()->operation);
 		self::assertTrue(DismissNotification::definition()->destructiveHint);
-		self::assertSame([NotificationsSchema::NOTE, NotificationsSchema::DISMISS], $module->guideNotes());
+		// The reading and dismissal notes, then the note on sending (GU-1).
+		$notes = $module->guideNotes();
+		self::assertSame([NotificationsSchema::NOTE, NotificationsSchema::DISMISS], array_slice($notes, 0, 2));
+		self::assertCount(3, $notes);
+		self::assertStringStartsWith('notifications_send sends a native notification only to the authenticated user', $notes[2]);
 	}
 
 	/**

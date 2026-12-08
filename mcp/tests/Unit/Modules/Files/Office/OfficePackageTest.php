@@ -103,6 +103,20 @@ final class OfficePackageTest extends TestCase {
 		$this->open(OoxmlFixture::zip($parts))->contentType('word/document.xml');
 	}
 
+	/** The common API refuses a Relationship element outside the OPC namespace, in a transitional or a Strict DOCX. */
+	public function testForeignRelationshipElementsAreRefused(): void {
+		$parts = OoxmlFixture::docxParts();
+		$parts['word/_rels/document.xml.rels'] = (string)preg_replace('/<Relationship\b/', '<Relationship xmlns="urn:unknown:relationships"', $parts['word/_rels/document.xml.rels'], 1);
+		foreach ([OoxmlFixture::zip($parts), OoxmlFixture::strict(OoxmlFixture::zip($parts))] as $bytes) {
+			try {
+				$this->open($bytes)->relationships('word/document.xml');
+				self::fail('listed');
+			} catch (OfficeRefusal $refusal) {
+				self::assertSame([OfficeRefusal::MALFORMED, 'malformed: relationships'], [$refusal->reason, $refusal->getMessage()]);
+			}
+		}
+	}
+
 	/** A clean DOCX has no signature, macros or tracked changes; its types and relationships resolve. */
 	public function testCleanDocx(): void {
 		$package = $this->open(OoxmlFixture::zip(OoxmlFixture::docxParts()));

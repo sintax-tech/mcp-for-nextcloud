@@ -117,6 +117,41 @@ final class OfficeTextTest extends TestCase {
 		self::assertStringContainsString('1904-01-01', XlsxText::DATE_NOTE_1904);
 	}
 
+	/**
+	 * A Relationship element outside the OPC namespace under a valid root is refused, and a sheet or slide that points
+	 * at no relationship is refused too: neither reads as an empty success, in transitional or Strict packages.
+	 */
+	public function testForeignRelationshipsAndDanglingReferencesAreRefused(): void {
+		$opc = 'http://schemas.openxmlformats.org/package/2006/relationships';
+		$xlsx = $this->xlsx(['S' => '<row r="1"><c r="A1" t="inlineStr"><is><t>a</t></is></c></row>']);
+		$pptx = OoxmlFixture::pptx([[OoxmlFixture::shape('', 'a'), null]]);
+		foreach (['transitional' => static fn (string $b): string => $b, 'Strict' => static fn (string $b): string => OoxmlFixture::strict($b)] as $variant => $make) {
+			foreach (['x.xlsx' => [$make($xlsx), 'xl/_rels/workbook.xml.rels'], 'x.pptx' => [$make($pptx), 'ppt/_rels/presentation.xml.rels']] as $name => [$bytes, $part]) {
+				$rels = self::partOf($bytes, $part);
+				$foreign = preg_replace('/<Relationship\b/', '<Relationship xmlns="urn:unknown:relationships"', $rels, 1);
+				$dangling = (string)preg_replace('/<Relationship [^>]*(worksheet|\/slide")[^>]*\/>/', '', $rels);
+				self::assertNotSame($rels, $dangling, $name . ': the sheet or slide relationship was removed');
+				foreach (['foreign Relationship' => $foreign, 'dangling reference' => $dangling] as $case => $content) {
+					$result = $this->tool(OoxmlFixture::replace($bytes, [$part => (string)$content]), $name);
+					self::assertSame(['', 'extraction_failed'], [$result['text'], $result['lossless_reason'] ?? null], $variant . ' ' . $name . ': ' . $case);
+				}
+			}
+		}
+		self::assertStringContainsString($opc, self::partOf($xlsx, 'xl/_rels/workbook.xml.rels'));
+	}
+
+	/** @param string $bytes a package @param string $part one of its parts @return string that part */
+	private static function partOf(string $bytes, string $part): string {
+		$path = (string)tempnam(sys_get_temp_dir(), 'part');
+		file_put_contents($path, $bytes);
+		$zip = new \ZipArchive();
+		$zip->open($path);
+		$content = (string)$zip->getFromName($part);
+		$zip->close();
+		unlink($path);
+		return $content;
+	}
+
 	/** A cell in a far column of many rows passes the cell ceiling: the whole text is refused, never cut. */
 	public function testXlsxCeilingRefusesTheWholeText(): void {
 		$rows = '';

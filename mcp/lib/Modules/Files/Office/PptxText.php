@@ -69,8 +69,8 @@ final class PptxText {
 		$number = 0;
 		foreach (self::slideIds($package->part($main)) as $id) {
 			$part = $byId[$id] ?? null;
-			if ($part === null || !$package->has($part)) {
-				continue;
+			if ($part === null || !$package->has($part)) { // a slide without its part is refused, not skipped
+				throw new OfficeRefusal(OfficeRefusal::MALFORMED, 'slide');
 			}
 			$number++;
 			$this->count(0, strlen('## Slide ' . $number) + 2);

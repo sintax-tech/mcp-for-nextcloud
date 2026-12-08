@@ -151,7 +151,7 @@ final class OfficePackage {
 	 *
 	 * @param string $name source part ('' for the package itself)
 	 * @return list<array{id:string,type:string,target:string,external:bool}> its relationships, in document order
-	 * @throws OfficeRefusal when the relationship part is unsafe, its root is not OPC Relationships, or past
+	 * @throws OfficeRefusal when the relationship part is unsafe, its root or any element under it is not OPC, or past
 	 *         {@see OfficeLimits::MAX_RELATIONSHIPS}
 	 */
 	public function relationships(string $name): array {
@@ -169,8 +169,12 @@ final class OfficePackage {
 					&& ($reader->namespaceURI !== self::REL || $reader->localName !== 'Relationships')) {
 					throw new OfficeRefusal(OfficeRefusal::MALFORMED, 'relationships');
 				}
-				if ($reader->nodeType !== XMLReader::ELEMENT || $reader->namespaceURI !== self::REL || $reader->localName !== 'Relationship') {
+				if ($reader->nodeType !== XMLReader::ELEMENT || $reader->depth === 0) {
 					continue;
+				}
+				// Every element under the root is an OPC Relationship: one in another namespace would vanish from the list.
+				if ($reader->namespaceURI !== self::REL || $reader->localName !== 'Relationship') {
+					throw new OfficeRefusal(OfficeRefusal::MALFORMED, 'relationships');
 				}
 				if (count($out) >= OfficeLimits::MAX_RELATIONSHIPS) { // refused before one more is kept
 					throw new OfficeRefusal(OfficeRefusal::TOO_LARGE, 'relationships');

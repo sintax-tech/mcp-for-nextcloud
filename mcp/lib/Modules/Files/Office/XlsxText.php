@@ -76,7 +76,10 @@ final class XlsxText {
 			$name = self::flat($name);
 			$this->count(0, strlen($name) + 5);
 			$part = $byId[$id] ?? null;
-			[$rows, $range] = $part === null || !$package->has($part) ? [[], null] : $this->sheet($package->part($part), $strings);
+			if ($part === null || !$package->has($part)) { // a sheet without its worksheet is refused, not read as empty
+				throw new OfficeRefusal(OfficeRefusal::MALFORMED, 'sheet');
+			}
+			[$rows, $range] = $this->sheet($package->part($part), $strings);
 			$sections[] = implode("\n", ['## ' . $name, ...$rows]);
 			$sheets[] = ['name' => $name, 'range' => $range];
 		}

@@ -259,9 +259,14 @@ final class OfficeTextTest extends TestCase {
 			self::partOf($xlsx, 'xl/_rels/workbook.xml.rels'))]);
 		$pastTheTable = $this->xlsx(['S' => $sheet . '<row r="2"><c r="A2" t="s"><v>2</v></c></row>'], ['<t>um</t>', '<t>dois</t>']);
 		$notAnIndex = $this->xlsx(['S' => '<row r="1"><c r="A1" t="s"><v>x</v></c></row>'], ['<t>um</t>']);
+		$selfClosed = $this->xlsx(['S' => '<row r="1"><c r="A1" t="s"/><c r="B1" t="inlineStr"><is><t>b</t></is></c></row>'], ['<t>um</t>']);
+		$noValue = $this->xlsx(['S' => '<row r="1"><c r="A1" t="s"><f>A2</f></c></row>'], ['<t>um</t>']);
+		$emptyString = $this->xlsx(['S' => '<row r="1"><c r="A1" t="s"><v>0</v></c><c r="B1" t="inlineStr"><is><t>b</t></is></c></row>'], ['<t></t>']);
 		foreach (['transitional' => static fn (string $b): string => $b, 'Strict' => static fn (string $b): string => OoxmlFixture::strict($b)] as $variant => $make) {
 			self::assertSame("## S\num\tdois", $this->tool($make($xlsx), 'ok.xlsx')['text'], $variant);
-			foreach (['no shared-strings table' => $noTable, 'index past the table' => $pastTheTable, 'not an index' => $notAnIndex] as $case => $bytes) {
+			self::assertSame("## S\n\tb", $this->tool($make($emptyString), 'e.xlsx')['text'], $variant . ': a valid index to an empty string reads');
+			foreach (['no shared-strings table' => $noTable, 'index past the table' => $pastTheTable, 'not an index' => $notAnIndex,
+				'self-closed cell' => $selfClosed, 'cell without a value' => $noValue] as $case => $bytes) {
 				$result = $this->tool($make($bytes), 'x.xlsx');
 				self::assertSame(['', 'extraction_failed'], [$result['text'], $result['lossless_reason'] ?? null], $variant . ' ' . $case);
 			}

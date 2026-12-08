@@ -191,6 +191,9 @@ final class XlsxText {
 			}
 			$column = XlsxCellRef::column((string)$reader->getAttribute('r')) ?? $column + 1;
 			$type = (string)$reader->getAttribute('t');
+			if ($reader->isEmptyElement && $type === 's' && !$this->over) { // a shared-string cell with no index resolves nothing
+				throw new OfficeRefusal(OfficeRefusal::MALFORMED, 'shared string');
+			}
 			$text = $reader->isEmptyElement ? '' : $this->value($reader, $type, $strings);
 			// The cells of one row are kept until the row ends: each counts against the columns Excel has and the cell
 			// ceiling before it is kept.

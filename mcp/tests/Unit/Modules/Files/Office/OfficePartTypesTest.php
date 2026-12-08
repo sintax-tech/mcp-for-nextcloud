@@ -45,6 +45,31 @@ final class OfficePartTypesTest extends TestCase {
 		}
 	}
 
+	/**
+	 * Part names (ECMA-376-2 7.2.3.5) and media types (RFC 9110 8.3.1) compare without regard to case: an Override whose
+	 * PartName or ContentType differs only in case still declares the part, and still takes precedence over a Default.
+	 */
+	public function testPartNamesAndContentTypesIgnoreCase(): void {
+		$xlsx = OoxmlFixture::xlsx(['S' => '<row r="1"><c r="A1" t="inlineStr"><is><t>a</t></is></c></row>']);
+		$pptx = OoxmlFixture::pptx([[OoxmlFixture::shape('', 'slide'), null]]);
+		$types = static fn (string $part, string $type, string $default = ''): string => OoxmlFixture::types(
+			['xl/workbook.xml' => OoxmlFixture::XLSX . '.main+xml', 'ppt/presentation.xml' => OoxmlFixture::PPTX . '.main+xml', $part => $type], $default);
+		$reads = [
+			'part name case' => [$xlsx, 'x.xlsx', $types('XL/Worksheets/SHEET1.xml', self::WORKSHEET)],
+			'content type case' => [$xlsx, 'x.xlsx', $types('xl/worksheets/sheet1.xml', strtoupper(self::WORKSHEET))],
+			'both, in a presentation' => [$pptx, 'x.pptx', $types('PPT/Slides/Slide1.XML', 'Application/Vnd.OpenXmlFormats-OfficeDocument.PresentationML.Slide+XML')],
+		];
+		foreach ($reads as $case => [$bytes, $name, $declared]) {
+			foreach (['transitional' => $bytes, 'Strict' => OoxmlFixture::strict($bytes)] as $variant => $package) {
+				$result = $this->tool(OoxmlFixture::replace($package, ['[Content_Types].xml' => $declared]), $name);
+				self::assertNotSame('', $result['text'], $variant . ' ' . $case);
+				self::assertSame('document_extraction', $result['lossless_reason'] ?? null, $variant . ' ' . $case);
+			}
+		}
+		$override = $types('XL/WORKSHEETS/sheet1.xml', 'application/xml', '<Default Extension="XML" ContentType="' . self::WORKSHEET . '"/>');
+		self::assertSame('extraction_failed', $this->tool(OoxmlFixture::replace($xlsx, ['[Content_Types].xml' => $override]), 'x.xlsx')['lossless_reason'] ?? null, 'the Override wins over the Default');
+	}
+
 	/** Chart and dialog sheets are listed with their type and no cells; worksheets keep their text; a macro sheet is refused. */
 	public function testChartAndDialogSheetsAreListedExplicitly(): void {
 		$xlsx = OoxmlFixture::xlsx(['Dados' => '<row r="1"><c r="A1" t="inlineStr"><is><t>valor</t></is></c></row>']);

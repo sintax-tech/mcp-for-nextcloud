@@ -32,6 +32,9 @@ final class OfficePackage {
 	/** @var array{overrides:array<string,string>,defaults:array<string,string>}|null [Content_Types].xml, once indexed */
 	private ?array $types = null;
 
+	/** @var array<string,string>|null the overrides by lower-case part name, for lookups that ignore case */
+	private ?array $overrides = null;
+
 	/** Whether {@see self::close()} already ran. */
 	private bool $closed = false;
 
@@ -105,8 +108,15 @@ final class OfficePackage {
 	 * @throws OfficeRefusal when [Content_Types].xml is missing or unsafe
 	 */
 	public function contentType(string $name): string {
+		// Part names compare without regard to case (ECMA-376-2 7.2.3.5); an Override still wins over a Default.
 		$types = $this->contentTypes();
-		return $types['overrides'][$name] ?? $types['defaults'][strtolower(pathinfo($name, PATHINFO_EXTENSION))] ?? '';
+		if ($this->overrides === null) {
+			$this->overrides = [];
+			foreach ($types['overrides'] as $part => $type) {
+				$this->overrides[strtolower($part)] ??= $type;
+			}
+		}
+		return $this->overrides[strtolower($name)] ?? $types['defaults'][strtolower(pathinfo($name, PATHINFO_EXTENSION))] ?? '';
 	}
 
 	/**

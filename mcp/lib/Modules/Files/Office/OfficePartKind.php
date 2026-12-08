@@ -74,7 +74,7 @@ final class OfficePartKind {
 	 */
 	public static function target(OfficePackage $package, ?array $rel, string $kind, string $what): string {
 		if ($rel === null || $rel['external'] || self::of($rel, [$kind]) !== $kind || !$package->has($rel['target'])
-			|| $package->contentType($rel['target']) !== self::KINDS[$kind][1]) {
+			|| strcasecmp($package->contentType($rel['target']), self::KINDS[$kind][1]) !== 0) { // media types ignore case (RFC 9110 8.3.1)
 			throw new OfficeRefusal(OfficeRefusal::MALFORMED, $what);
 		}
 		return $rel['target'];

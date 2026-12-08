@@ -30,9 +30,10 @@ final class EventGuestChange {
 	 * @param array<string,mixed> $arguments Requested patches.
 	 * @param string $actor Organizer actor.
 	 * @param VCalendar|null $series Whole series when the caller is changing its master.
+	 * @param bool $keepExistingOrganizer Retain the selected occurrence organizer, including an inherited organizer.
 	 * @return list<array{uid:string, email:string, displayName:string, kind:string}> Admitted external guests for the proposal.
 	 */
-	public function apply(VEvent $event, array $arguments, string $actor, ?VCalendar $series = null): array {
+	public function apply(VEvent $event, array $arguments, string $actor, ?VCalendar $series = null, bool $keepExistingOrganizer = false): array {
 		$includesExternal = array_key_exists('external_guests', $arguments);
 		if (!array_key_exists('attendees', $arguments) && !$includesExternal) {
 			return [];
@@ -55,7 +56,7 @@ final class EventGuestChange {
 
 		$previous = (string)$event->ORGANIZER;
 		$organizer = $this->internal->organizer($actor);
-		$this->builder->setAttendees($event, $guests, $organizer['email'], $organizer['displayName']);
+		$this->builder->setAttendees($event, $guests, $organizer['email'], $organizer['displayName'], $keepExistingOrganizer);
 		if ($series !== null && $previous !== '' && strcasecmp($previous, (string)$event->ORGANIZER) !== 0) {
 			// Sabre requires one organizer across a series. Migrate explicit copies of the former organizer.
 			foreach ($series->select('VEVENT') as $component) {

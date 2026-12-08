@@ -41,7 +41,7 @@ final class OccurrencePolicy {
 	 * @param LocatedOccurrence $selected Original occurrence to edit.
 	 * @param string $userId Authenticated actor.
 	 * @param array<string, mixed> $arguments Requested organizer mutation or RSVP-only answer.
-	 * @return void Organizer authority when guests are present or proposed, or an existing actor ATTENDEE for RSVP-only answers.
+	 * @return void Organizer authority for stored invitations and external guest requests, or attendee authority for RSVP.
 	 * @throws CalendarException If invited data has no organizer or the actor is not its organizer.
 	 */
 	public function requireRole(StoredEvent $stored, LocatedOccurrence $selected, string $userId, array $arguments): void {
@@ -53,15 +53,14 @@ final class OccurrencePolicy {
 		foreach ($stored->vcalendar->select('VEVENT') as $event) {
 			if (isset($event->ATTENDEE)) { $invited = true; break; }
 		}
-		if (!$invited && empty($arguments['attendees']) && empty($arguments['external_guests'])) { return; }
+		if (!$invited && !array_key_exists('external_guests', $arguments)) { return; }
 		$master = $stored->master();
 		$organizer = $master?->ORGANIZER;
 		$instanceOrganizer = $selected->event->ORGANIZER ?? $organizer;
-		if (!$invited && $organizer === null && $instanceOrganizer === null) { return; }
+		if (!$invited && $instanceOrganizer === null) { return; }
 		$actor = 'mailto:' . strtolower($this->attendees->organizer($userId)['email']);
-		if (($invited && $organizer === null)
-			|| ($organizer !== null && strcasecmp((string)$organizer, $actor) !== 0)
-			|| ($instanceOrganizer !== null && strcasecmp((string)$instanceOrganizer, $actor) !== 0)) {
+		if (($invited && strcasecmp((string)$organizer, $actor) !== 0)
+			|| strcasecmp((string)$instanceOrganizer, $actor) !== 0) {
 			throw CalendarException::blocked(CalendarMessages::notOrganizer());
 		}
 	}

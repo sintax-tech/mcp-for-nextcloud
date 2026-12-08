@@ -60,7 +60,7 @@ final class OccurrenceEdit {
 			}
 			$this->builder->setText($event, array_intersect_key($arguments, array_flip(['summary', 'description', 'location'])));
 			$this->guestChanges->requireCompleteUpdate($arguments);
-			$externalGuests = $this->guestChanges->apply($event, $arguments, $userId);
+			$externalGuests = $this->guestChanges->apply($event, $arguments, $userId, keepExistingOrganizer: true);
 			EventAlarms::apply($event, $arguments);
 			EventAvailability::apply($event, $arguments);
 		}

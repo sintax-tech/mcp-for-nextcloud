@@ -202,6 +202,29 @@ final class McpExternalGuestsTest extends IntegrationTestCase {
 			$bob->setEMailAddress('eg66-hidden-account@example.net');
 			foreach ($groups as $group) { $group->removeUser($bob); }
 			$config->setAppValue('core','shareapi_only_share_with_group_members','yes');
+			$foreignUid = 'eg66-foreign-organizer';
+			$foreignOrganizer = 'ORGANIZER;CN=Imported Organizer:mailto:eg66-former@example.net';
+			$backend->createCalendarObject($this->calendar, 'foreign.ics', str_replace(
+				[$uid, $organizer], [$foreignUid, $foreignOrganizer], $ics,
+			));
+			$foreignTarget = ['calendar' => $path, 'uid' => $foreignUid, 'recurrenceId' => '2026-12-10T12:00:00Z'];
+			$original = $this->readDav($path . 'foreign.ics', $credential);
+			$previousSessions = count($this->sinkSessions());
+			$external = $client->write('calendar_update_event', $foreignTarget + [
+				'attendees' => [], 'external_guests' => ['eg66-foreign-external@example.net'], 'send_invitations' => true,
+			]);
+			self::assertFalse($external->ok(), $external->describe());
+			self::assertSame($original, $this->readDav($path . 'foreign.ics', $credential));
+			self::assertSame($previousSessions, count($this->sinkSessions()));
+			$internal = $client->write('calendar_update_event', $foreignTarget + [
+				'attendees' => [Fixtures::BOB], 'send_invitations' => false,
+			]);
+			self::assertTrue($internal->ok(), $internal->describe());
+			$foreign = array_values(\Sabre\VObject\Reader::read($this->readDav($path . 'foreign.ics', $credential))->select('VEVENT'));
+			self::assertCount(2, $foreign);
+			self::assertSame('mailto:eg66-former@example.net', (string)$foreign[1]->ORGANIZER);
+			self::assertSame('mailto:eg66-hidden-account@example.net', (string)$foreign[1]->ATTENDEE);
+
 			$created = $client->write('calendar_create_event', ['calendar'=>$path,'summary'=>'Hidden UID guest','start'=>'2026-12-09T15:00:00Z','end'=>'2026-12-09T16:00:00Z','attendees'=>[Fixtures::BOB],'send_invitations'=>false]);
 			self::assertTrue($created->ok(), $created->describe());
 			$target = $created->json()['uid'];

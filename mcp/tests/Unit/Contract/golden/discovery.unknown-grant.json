@@ -1221,6 +1221,50 @@
                         }
                     },
                     {
+                        "name": "files_hash",
+                        "title": "Hash file",
+                        "description": "Return the md5 and/or sha256 hash of one file, to identify it across clouds and systems where names and sizes differ. Read-only: the file is never changed. Every hash is computed from the file content by this call (source \"computed\"); one read serves both algorithms. Files above the hash size limit and folders are refused.",
+                        "inputSchema": {
+                            "type": "object",
+                            "properties": {
+                                "path": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "description": "Path of the file, relative to the user folder (e.g. /Documents/report.pdf)."
+                                },
+                                "algorithms": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "string",
+                                        "enum": [
+                                            "md5",
+                                            "sha256"
+                                        ]
+                                    },
+                                    "minItems": 1,
+                                    "maxItems": 2,
+                                    "uniqueItems": true,
+                                    "default": [
+                                        "md5",
+                                        "sha256"
+                                    ],
+                                    "description": "Hash algorithms to return: \"md5\", \"sha256\" or both (default both)."
+                                }
+                            },
+                            "additionalProperties": false,
+                            "required": [
+                                "path"
+                            ]
+                        },
+                        "annotations": {
+                            "title": "Hash file",
+                            "readOnlyHint": true,
+                            "destructiveHint": false,
+                            "idempotentHint": true,
+                            "openWorldHint": false
+                        }
+                    },
+                    {
                         "name": "notes_list",
                         "title": "List notes",
                         "description": "Lists the notes (Notes app) of the user.",

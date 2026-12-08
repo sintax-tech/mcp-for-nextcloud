@@ -87,6 +87,7 @@ final class VisibilityContractTest extends TestCase {
 		'files_search_by_tag' => 'search_by_tag',
 		'files_list_favorites' => 'list_favorites',
 		'files_set_favorite' => 'set_favorite',
+		'files_hash' => 'hash',
 		'notes_list' => 'notes_list',
 		'notes_search' => 'notes_search',
 		'notes_read' => 'notes_read',
@@ -418,6 +419,17 @@ final class VisibilityContractTest extends TestCase {
 			$this->assertStringContainsString(CommonMessages::notFound(), $res['content'][0]['text']);
 			$assertNoLeak($res['content'][0]['text']);
 		}
+
+		// 5a. files_hash: refused before the content is read, like a missing file
+		foreach (['/secret_direct.txt', '/SecretFolder/secret_ancestral.txt'] as $p) {
+			$res = $registry->call('files_hash', ['path' => $p], 'alice');
+			$this->assertTrue($res['isError'] ?? false);
+			$this->assertStringContainsString(CommonMessages::notFound(), $res['content'][0]['text']);
+			$assertNoLeak($res['content'][0]['text']);
+		}
+		$this->tree->addFile('/alice/files/hash_control.txt', 'abc');
+		$control = $registry->call('files_hash', ['path' => '/hash_control.txt'], 'alice');
+		$this->assertSame(md5('abc'), $control['structuredContent']['hashes']['md5']['value'] ?? null, 'positive control: ' . json_encode($control));
 
 		// 5b. files_list_tags
 		foreach (['/secret_direct.txt', '/SecretFolder/secret_ancestral.txt', '/SecretFolder'] as $p) {
@@ -1021,6 +1033,8 @@ final class VisibilityContractTest extends TestCase {
 			['files_image_view', ['path' => '/private.jpg']],
 			['files_images_view', ['paths' => ['/private.jpg']]],
 			['files_versions_list', ['path' => '/private.jpg']],
+			['files_hash', ['path' => '/private.jpg']],
+			['files_hash', ['path' => '/private']],
 			['files_list_tags', ['path' => '/private.jpg']],
 			['files_list_tags', ['path' => '/private']],
 			['files_read_comments', ['path' => '/private.jpg']],

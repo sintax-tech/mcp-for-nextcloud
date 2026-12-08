@@ -1226,6 +1226,50 @@
                         }
                     },
                     {
+                        "name": "files_hash",
+                        "title": "Hash file",
+                        "description": "Return the md5 and/or sha256 hash of one file, to identify it across clouds and systems where names and sizes differ. Read-only: the file is never changed. Every hash is computed from the file content by this call (source \"computed\"); one read serves both algorithms. Files above the hash size limit and folders are refused.",
+                        "inputSchema": {
+                            "type": "object",
+                            "properties": {
+                                "path": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "description": "Path of the file, relative to the user folder (e.g. /Documents/report.pdf)."
+                                },
+                                "algorithms": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "string",
+                                        "enum": [
+                                            "md5",
+                                            "sha256"
+                                        ]
+                                    },
+                                    "minItems": 1,
+                                    "maxItems": 2,
+                                    "uniqueItems": true,
+                                    "default": [
+                                        "md5",
+                                        "sha256"
+                                    ],
+                                    "description": "Hash algorithms to return: \"md5\", \"sha256\" or both (default both)."
+                                }
+                            },
+                            "additionalProperties": false,
+                            "required": [
+                                "path"
+                            ]
+                        },
+                        "annotations": {
+                            "title": "Hash file",
+                            "readOnlyHint": true,
+                            "destructiveHint": false,
+                            "idempotentHint": true,
+                            "openWorldHint": false
+                        }
+                    },
+                    {
                         "name": "talk_list_conversations",
                         "title": "List Talk conversations",
                         "description": "Lists the Talk conversations the authenticated user takes part in, with the number of unread messages Talk shows in its own list. When that count cannot be read, the conversation is still listed and unreadMessages is null. A conversation the lobby bars is still listed and unreadMessages is 0. A lobby whose timer has already passed is treated as open for this answer only, and a lobby that cannot be read counts as closed. The display name is the name Talk already stored: a direct conversation names the other participant from the stored pair of account ids, or from the participants already in the room when the stored name is empty or still the legacy account id, and the name is empty when that read fails or the other participant cannot be identified, a group with no stored name is empty, and the release notes conversation and a password request use the names Talk gives them. It changes no state: it does not mark anything as read, does not open a lobby, does not rename a conversation, does not touch notifications and does not touch activity.",

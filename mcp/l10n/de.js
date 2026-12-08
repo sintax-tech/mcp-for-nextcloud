@@ -2627,6 +2627,9 @@ OC.L10N.register(
     "The new series was accepted, but its contents could not be verified. The MCP did not shorten the original series; occurrences may be duplicated from the split. Review both series before another action; do not repeat this write automatically." : "Die neue Serie wurde angenommen, aber ihr Inhalt konnte nicht überprüft werden. Der MCP hat die ursprüngliche Serie nicht verkürzt; Termine erscheinen ab der Aufteilung möglicherweise doppelt. Prüfen Sie beide Serien vor einer weiteren Aktion; wiederholen Sie diesen Schreibvorgang nicht automatisch.",
     "The shortened original series was accepted, but its readback could not be verified. The new series was created and verified. Review both series before another action; do not repeat this write automatically." : "Die verkürzte ursprüngliche Serie wurde angenommen, aber ihr erneutes Lesen konnte nicht überprüft werden. Die neue Serie wurde erstellt und überprüft. Prüfen Sie beide Serien vor einer weiteren Aktion; wiederholen Sie diesen Schreibvorgang nicht automatisch.",
     "New series UID: %s." : "UID der neuen Serie: %s.",
-    "series.split" : "eine wiederkehrende Serie aufteilen"
+    "series.split" : "eine wiederkehrende Serie aufteilen",
+    "Hash file" : "Datei-Hash berechnen",
+    "File exceeds the hash limit of %s bytes; no hash was calculated." : "Die Datei überschreitet das Hash-Limit von %s Bytes; es wurde kein Hash berechnet.",
+    "The file changed while its hash was calculated; no hash was returned. Try again." : "Die Datei hat sich während der Hash-Berechnung geändert; es wurde kein Hash zurückgegeben. Versuche es erneut."
 },
 "nplurals=2; plural=(n != 1);");

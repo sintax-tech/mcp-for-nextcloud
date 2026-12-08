@@ -54,6 +54,7 @@ final class ToolTitles {
 			'files_search_by_tag' => Translator::t('Search files by tag'),
 			'files_list_favorites' => Translator::t('List favorite files'),
 			'files_set_favorite' => Translator::t('Set file favorite'),
+			'files_hash' => Translator::t('Hash file'),
 			'files_image_view' => Translator::t('View image'),
 			'files_images_view' => Translator::t('View several images'),
 			'files_image_search' => Translator::t('Search images'),

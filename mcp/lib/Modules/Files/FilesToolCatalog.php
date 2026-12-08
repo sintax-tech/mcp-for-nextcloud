@@ -43,6 +43,7 @@ final class FilesToolCatalog {
 		Tools\SearchByTag::class,
 		Tools\ListFavorites::class,
 		Tools\SetFavorite::class,
+		Tools\HashFile::class,
 	];
 	/** Static catalog only. */
 	private function __construct() {

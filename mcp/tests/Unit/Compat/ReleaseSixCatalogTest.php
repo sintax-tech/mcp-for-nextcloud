@@ -71,6 +71,11 @@ final class ReleaseSixCatalogTest extends TestCase {
 		self::assertSame('office_edit', GrantCatalog::CATALOG['files'][array_key_last(GrantCatalog::CATALOG['files'])]);
 		self::assertTrue(GrantPolicy::inCatalog('files', 'office_edit'));
 		self::assertFalse(GrantPolicy::defaultGranted('files', 'office_edit'));
+		$tool = \OCA\Mcp\Modules\Files\Tools\ReplacePptxText::definition();
+		self::assertSame(['files_office_pptx_replace', 'files', 'office_edit'], [$tool->name, $tool->module, $tool->operation]);
+		self::assertSame(['path', 'find', 'replace'], $tool->inputSchema['required']);
+		self::assertSame(16384, ((array)$tool->inputSchema['properties'])['find']['maxLength']);
+		self::assertSame(65536, ((array)$tool->inputSchema['properties'])['replace']['maxLength']);
 	}
 	/** @return void OF-1 publishes one DOCX write under the denied Office grant. */
 	public function testDocxReplaceUsesOfficeEdit(): void {

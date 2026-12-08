@@ -21,7 +21,7 @@ final class RoutineGrantCatalogTest extends TestCase {
 	private const NEW_GRANTS = [
 		'mail' => ['save'], 'deck' => ['labels'],
 		'files' => ['tags', 'comments'], 'calendar' => ['availability'],
-		'activity' => ['read'], 'notifications' => ['read', 'dismiss'],
+		'activity' => ['read'], 'notifications' => ['read', 'dismiss', 'send'],
 		'availability' => ['read', 'absence'], 'status' => ['read', 'edit'],
 		'routines' => ['prepare', 'meeting', 'mailtask'],
 	];

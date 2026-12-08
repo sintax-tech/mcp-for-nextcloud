@@ -1,0 +1,270 @@
+{
+    "tool": "notifications_send",
+    "grant": "notifications.send",
+    "steps": [
+        {
+            "step": "preview",
+            "arguments": {
+                "subject": "Batch done",
+                "message": "3 items need review",
+                "link": "https://cloud.example/apps/files"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Send own notification**\n\nSend a notification to your own account.\nSubject: Batch done\nMessage: 3 items need review\nLink: https\\://cloud.example/apps/files\nThe notification is delivered to your own account and cannot be recalled once sent.\n\nNothing was changed. Confirm to execute.\n\n*3 items need review*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "notifications_send",
+                            "title": "Send own notification",
+                            "subject": "Batch done",
+                            "message": "3 items need review",
+                            "link": "https://cloud.example/apps/files",
+                            "warning": "The notification is delivered to your own account and cannot be recalled once sent."
+                        }
+                    }
+                }
+            },
+            "state": {
+                "sends": 0,
+                "stored": []
+            }
+        },
+        {
+            "step": "confirm-not-boolean",
+            "arguments": {
+                "subject": "Batch done",
+                "message": "3 items need review",
+                "link": "https://cloud.example/apps/files",
+                "confirm": "true"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "confirm: expected boolean",
+                        "data": {
+                            "field": "confirm",
+                            "rule": "expected boolean"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "sends": 0,
+                "stored": []
+            }
+        },
+        {
+            "step": "confirm-false",
+            "arguments": {
+                "subject": "Batch done",
+                "message": "3 items need review",
+                "link": "https://cloud.example/apps/files",
+                "confirm": false
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Send own notification**\n\nSend a notification to your own account.\nSubject: Batch done\nMessage: 3 items need review\nLink: https\\://cloud.example/apps/files\nThe notification is delivered to your own account and cannot be recalled once sent.\n\nNothing was changed. Confirm to execute.\n\n*3 items need review*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "notifications_send",
+                            "title": "Send own notification",
+                            "subject": "Batch done",
+                            "message": "3 items need review",
+                            "link": "https://cloud.example/apps/files",
+                            "warning": "The notification is delivered to your own account and cannot be recalled once sent."
+                        }
+                    }
+                }
+            },
+            "state": {
+                "sends": 0,
+                "stored": []
+            }
+        },
+        {
+            "step": "plan-changed",
+            "skipped": "notifications_send carries no plan_state: the confirmed call re-reads the grant and the session, and every confirmation sends one more notification."
+        },
+        {
+            "step": "preview-before-confirm",
+            "arguments": {
+                "subject": "Batch done",
+                "message": "3 items need review",
+                "link": "https://cloud.example/apps/files"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Send own notification**\n\nSend a notification to your own account.\nSubject: Batch done\nMessage: 3 items need review\nLink: https\\://cloud.example/apps/files\nThe notification is delivered to your own account and cannot be recalled once sent.\n\nNothing was changed. Confirm to execute.\n\n*3 items need review*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "notifications_send",
+                            "title": "Send own notification",
+                            "subject": "Batch done",
+                            "message": "3 items need review",
+                            "link": "https://cloud.example/apps/files",
+                            "warning": "The notification is delivered to your own account and cannot be recalled once sent."
+                        }
+                    }
+                }
+            },
+            "state": {
+                "sends": 0,
+                "stored": []
+            }
+        },
+        {
+            "step": "confirmed",
+            "arguments": {
+                "subject": "Batch done",
+                "message": "3 items need review",
+                "link": "https://cloud.example/apps/files",
+                "confirm": true
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "{\n    \"outcome\": \"sent\",\n    \"id\": 41,\n    \"verified\": true,\n    \"subject\": \"Batch done\",\n    \"message\": \"3 items need review\",\n    \"link\": \"https://cloud.example/apps/files\",\n    \"note\": \"The notification was sent to your own account. A later read shows it with this id.\"\n}"
+                            }
+                        ]
+                    }
+                }
+            },
+            "state": {
+                "sends": 1,
+                "stored": {
+                    "41": "Batch done"
+                }
+            }
+        },
+        {
+            "step": "no-grant",
+            "arguments": {
+                "subject": "Batch done",
+                "message": "3 items need review",
+                "link": "https://cloud.example/apps/files",
+                "confirm": true
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "Unknown tool",
+                        "data": {
+                            "field": "name",
+                            "rule": "unknown tool; use one listed by tools/list"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "sends": 1,
+                "stored": {
+                    "41": "Batch done"
+                }
+            }
+        },
+        {
+            "step": "guest",
+            "arguments": {
+                "subject": "Batch done",
+                "message": "3 items need review",
+                "link": "https://cloud.example/apps/files"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "Unknown tool",
+                        "data": {
+                            "field": "name",
+                            "rule": "unknown tool; use one listed by tools/list"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "sends": 1,
+                "stored": {
+                    "41": "Batch done"
+                }
+            }
+        },
+        {
+            "step": "guest-confirmed",
+            "arguments": {
+                "subject": "Batch done",
+                "message": "3 items need review",
+                "link": "https://cloud.example/apps/files",
+                "confirm": true
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "Unknown tool",
+                        "data": {
+                            "field": "name",
+                            "rule": "unknown tool; use one listed by tools/list"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "sends": 1,
+                "stored": {
+                    "41": "Batch done"
+                }
+            }
+        },
+        {
+            "step": "hidden",
+            "skipped": "A notification is an inbox row, not a file: no system tag or excluded folder can hide it from MCP."
+        }
+    ]
+}

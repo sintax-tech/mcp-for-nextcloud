@@ -9081,6 +9081,44 @@
                         }
                     },
                     {
+                        "name": "notifications_send",
+                        "title": "Send own notification",
+                        "description": "Sends one native Nextcloud notification to the authenticated user's own account, the account this session acts for; another recipient is never accepted. subject is a short one-liner and is required, at most 255 characters; message is an optional longer body of at most 1000 characters and link an optional absolute http or https URL of at most 2048 characters that is opened when the notification is clicked. Without confirm set to true the call returns a plan and sends nothing. With confirm set to true the notification is created through the server-side notification manager (OCP Notification API) under the app id mcp, so it appears in the web UI, the mobile apps and, with notify_push installed, as a native push. The receipt reads the stored row back and reports its id; a failed or unverifiable send is reported and is not retried. Impersonation is refused. Requires the opt-in notifications.send grant and the compatible Notifications app.",
+                        "inputSchema": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                                "subject"
+                            ],
+                            "properties": {
+                                "subject": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 255
+                                },
+                                "message": {
+                                    "type": "string",
+                                    "maxLength": 1000
+                                },
+                                "link": {
+                                    "type": "string",
+                                    "maxLength": 2048
+                                },
+                                "confirm": {
+                                    "type": "boolean",
+                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                }
+                            }
+                        },
+                        "annotations": {
+                            "title": "Send own notification",
+                            "readOnlyHint": false,
+                            "destructiveHint": false,
+                            "idempotentHint": false,
+                            "openWorldHint": false
+                        }
+                    },
+                    {
                         "name": "availability_read_absence",
                         "title": "Read own absence",
                         "description": "Reads the authenticated user's own out-of-office absence as stored by Nextcloud; there is no user argument and no other account can be read. Returns configured=false when none is stored. Otherwise returns state (in_effect, upcoming or ended at read time), inclusive first_day/last_day (YYYY-MM-DD), timezone, starts_at/ends_at (ISO 8601, last day until 23:59), the short status, the message and the replacement user, if any. An ended absence is reported as stored; nothing is cleared. Refused when the administrator turned absence settings off. The read never creates, changes or clears an absence, schedules or removes background jobs, sends events or refreshes the absence cache.",

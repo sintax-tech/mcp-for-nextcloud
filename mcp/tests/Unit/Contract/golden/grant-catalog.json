@@ -118,7 +118,8 @@
         ],
         "notifications": [
             "read",
-            "dismiss"
+            "dismiss",
+            "send"
         ],
         "availability": [
             "read",

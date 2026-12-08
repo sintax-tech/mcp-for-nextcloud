@@ -202,7 +202,8 @@
                         },
                         "notifications": {
                             "read": false,
-                            "dismiss": false
+                            "dismiss": false,
+                            "send": false
                         },
                         "availability": {
                             "read": false,
@@ -606,6 +607,10 @@
                                 "dismiss": {
                                     "source": "default",
                                     "groupIds": []
+                                },
+                                "send": {
+                                    "source": "default",
+                                    "groupIds": []
                                 }
                             },
                             "availability": {
@@ -918,7 +923,8 @@
                         },
                         "notifications": {
                             "read": false,
-                            "dismiss": false
+                            "dismiss": false,
+                            "send": false
                         },
                         "availability": {
                             "read": false,
@@ -1320,6 +1326,10 @@
                                     "groupIds": []
                                 },
                                 "dismiss": {
+                                    "source": "default",
+                                    "groupIds": []
+                                },
+                                "send": {
                                     "source": "default",
                                     "groupIds": []
                                 }
@@ -2337,7 +2347,8 @@
                                     },
                                     "notifications": {
                                         "read": false,
-                                        "dismiss": false
+                                        "dismiss": false,
+                                        "send": false
                                     },
                                     "availability": {
                                         "read": false,
@@ -2739,6 +2750,10 @@
                                                 "groupIds": []
                                             },
                                             "dismiss": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "send": {
                                                 "source": "default",
                                                 "groupIds": []
                                             }
@@ -3355,7 +3370,8 @@
                         },
                         "notifications": {
                             "read": false,
-                            "dismiss": false
+                            "dismiss": false,
+                            "send": false
                         },
                         "availability": {
                             "read": false,
@@ -3757,6 +3773,10 @@
                                     "groupIds": []
                                 },
                                 "dismiss": {
+                                    "source": "default",
+                                    "groupIds": []
+                                },
+                                "send": {
                                     "source": "default",
                                     "groupIds": []
                                 }

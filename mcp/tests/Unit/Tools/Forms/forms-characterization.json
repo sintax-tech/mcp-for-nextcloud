@@ -3080,6 +3080,42 @@
                         "maxLength": 255,
                         "description": "UID of the parent task, making this task its subtask as in the Tasks app. The parent must be in the same calendar; null makes the task top-level; omit to preserve it."
                     },
+                    "alarms": {
+                        "type": "array",
+                        "minItems": 0,
+                        "maxItems": 5,
+                        "description": "Optional DISPLAY reminders. Omit to preserve every existing alarm; a supplied list replaces ALL task alarms, including alarms from other clients; [] clears all. Relative reminders require their explicit task date (DUE by default, or DTSTART); date-only anchors use start of day in the calendar client. Notification delivery is not verified.",
+                        "items": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "properties": {
+                                "minutesBefore": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 40320,
+                                    "description": "Minutes before the selected task date; 0 means at that date."
+                                },
+                                "description": {
+                                    "type": "string",
+                                    "minLength": 0,
+                                    "maxLength": 65536,
+                                    "description": "Reminder text; omitted or empty uses the final task title, or Task reminder when untitled."
+                                },
+                                "related": {
+                                    "type": "string",
+                                    "enum": [
+                                        "DUE",
+                                        "DTSTART"
+                                    ],
+                                    "description": "Relative anchor; defaults to DUE, with no fallback."
+                                },
+                                "at": {
+                                    "type": "string",
+                                    "description": "Absolute RFC3339 instant with timezone. Mutually exclusive with minutesBefore and related."
+                                }
+                            }
+                        }
+                    },
                     "confirm_shared": {
                         "type": "boolean",
                         "description": "Acknowledge changing a collection owned by another person after showing the shared notice."
@@ -3193,6 +3229,42 @@
                         "minLength": 1,
                         "maxLength": 255,
                         "description": "UID of the parent task, making this task its subtask as in the Tasks app. The parent must be in the same calendar; null makes the task top-level; omit to preserve it."
+                    },
+                    "alarms": {
+                        "type": "array",
+                        "minItems": 0,
+                        "maxItems": 5,
+                        "description": "Optional DISPLAY reminders. Omit to preserve every existing alarm; a supplied list replaces ALL task alarms, including alarms from other clients; [] clears all. Relative reminders require their explicit task date (DUE by default, or DTSTART); date-only anchors use start of day in the calendar client. Notification delivery is not verified.",
+                        "items": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "properties": {
+                                "minutesBefore": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 40320,
+                                    "description": "Minutes before the selected task date; 0 means at that date."
+                                },
+                                "description": {
+                                    "type": "string",
+                                    "minLength": 0,
+                                    "maxLength": 65536,
+                                    "description": "Reminder text; omitted or empty uses the final task title, or Task reminder when untitled."
+                                },
+                                "related": {
+                                    "type": "string",
+                                    "enum": [
+                                        "DUE",
+                                        "DTSTART"
+                                    ],
+                                    "description": "Relative anchor; defaults to DUE, with no fallback."
+                                },
+                                "at": {
+                                    "type": "string",
+                                    "description": "Absolute RFC3339 instant with timezone. Mutually exclusive with minutesBefore and related."
+                                }
+                            }
+                        }
                     },
                     "confirm_shared": {
                         "type": "boolean",

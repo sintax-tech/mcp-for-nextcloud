@@ -18,8 +18,8 @@ final class NotificationsSurface {
 	public const PUSH = 'OCA\\Notifications\\Push';
 	/** Exception the native getById throws for a missing row and for another user's id. */
 	public const NOT_FOUND = 'OCA\\Notifications\\Exceptions\\NotificationNotFoundException';
-	/** @param string $handler native class override for source-shape tests @param string $manager OCP manager interface override for source-shape tests */
-	public function __construct(private string $handler = self::HANDLER, private string $manager = 'OCP\\Notification\\IManager') {}
+	/** @param string $handler native class override for source-shape tests @param string $manager OCP manager interface override for source-shape tests @param string $core core manager class that adds notify(), override for source-shape tests */
+	public function __construct(private string $handler = self::HANDLER, private string $manager = 'OCP\\Notification\\IManager', private string $core = 'OC\\Notification\\Manager') {}
 	/** @return bool exact read prefix, without calling constructors, notifiers or the database */
 	public function supported(): bool {
 		try {
@@ -71,29 +71,31 @@ final class NotificationsSurface {
 	 */
 	public function sendSupported(): bool {
 		try {
-			if (!interface_exists($this->manager) || !interface_exists('OCP\\Notification\\INotification')) {
+			if (!interface_exists($this->manager) || !interface_exists('OCP\\Notification\\INotification') || !class_exists($this->core)) {
 				return false;
 			}
-			return $this->signature($this->manager, 'createNotification', 'OCP\\Notification\\INotification', [], 0)
-				&& $this->signature($this->manager, 'notify', 'void', [
-					['OCP\\Notification\\INotification', false],
+			$notification = 'OCP\\Notification\\INotification';
+			return $this->signature($this->manager, 'createNotification', $notification, [], 0)
+				// notify() is not on the OCP interface; the core manager class adds it.
+				&& $this->signature($this->core, 'notify', 'void', [
+					[$notification, false],
 				], 1)
-				&& $this->signature('OCP\\Notification\\INotification', 'setApp', 'OCP\\Notification\\INotification', [
+				&& $this->signature($notification, 'setApp', $notification, [
 					['string', false],
 				], 1)
-				&& $this->signature('OCP\\Notification\\INotification', 'setUser', 'OCP\\Notification\\INotification', [
+				&& $this->signature($notification, 'setUser', $notification, [
 					['string', false],
 				], 1)
-				&& $this->signature('OCP\\Notification\\INotification', 'setDateTime', 'OCP\\Notification\\INotification', [
-					['DateTimeInterface', false],
+				&& $this->signature($notification, 'setDateTime', $notification, [
+					['DateTime', false],
 				], 1)
-				&& $this->signature('OCP\\Notification\\INotification', 'setSubject', 'OCP\\Notification\\INotification', [
-					['string', false],
+				&& $this->signature($notification, 'setSubject', $notification, [
+					['string', false], ['array', true],
 				], 1)
-				&& $this->signature('OCP\\Notification\\INotification', 'setMessage', 'OCP\\Notification\\INotification', [
-					['string', false],
+				&& $this->signature($notification, 'setMessage', $notification, [
+					['string', false], ['array', true],
 				], 1)
-				&& $this->signature('OCP\\Notification\\INotification', 'setLink', 'OCP\\Notification\\INotification', [
+				&& $this->signature($notification, 'setLink', $notification, [
 					['string', false],
 				], 1);
 		} catch (Throwable) {

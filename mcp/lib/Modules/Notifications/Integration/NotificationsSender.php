@@ -7,7 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Notifications\Integration;
 
-use DateTimeImmutable;
+use DateTime;
 use DateTimeZone;
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
@@ -121,7 +121,7 @@ final class NotificationsSender {
 		$notification = $this->notifications->createNotification();
 		$notification->setApp(self::APP);
 		$notification->setUser($actor);
-		$notification->setDateTime(new DateTimeImmutable('now', new DateTimeZone('UTC')));
+		$notification->setDateTime(new DateTime('now', new DateTimeZone('UTC')));
 		$notification->setSubject($payload['subject']);
 		if ($payload['message'] !== '') {
 			$notification->setMessage($payload['message']);

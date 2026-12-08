@@ -17,16 +17,18 @@ use XMLReader;
  * one line per row, cells separated by a tab, empty cells and rows at the end dropped, gaps between them kept.
  *
  * A cell shows its stored text: shared strings, inline strings, formula strings, TRUE/FALSE, error codes, and numbers
- * as stored (a date is the serial number Excel keeps; see {@see self::DATE_NOTE}); `_xHHHH_` escapes are decoded
- * ({@see XlsxEscapes}). A line break inside a cell becomes " / " and a tab a space; sheet names and cells are neutralized
- * ({@see TextNeutralizer}). The workbook, its shared strings and its worksheets are streamed, never loaded as a DOM;
+ * as stored (a date is the serial number Excel keeps, from 1899-12-30 or, in a 1904 workbook, from 1904-01-01; see
+ * {@see self::DATE_NOTE}); `_xHHHH_` escapes are decoded ({@see XlsxEscapes}). A line break inside a cell becomes
+ * " / " and a tab a space; sheet names and cells are neutralized ({@see TextNeutralizer}). The workbook, its shared strings and its worksheets are streamed, never loaded as a DOM;
  * every cell or empty line counts against {@see OdsText::MAX_CELLS} and every fragment, sheet name and shared string
  * against {@see OdsText::MAX_BYTES}, before it is kept. Past a ceiling nothing more is built and the whole text is
  * refused ({@see SpreadsheetTooLarge}), never cut.
  */
 final class XlsxText {
-	/** Note returned with the text of a workbook. */
+	/** Note returned with the text of a workbook on the default 1900 date system. */
 	public const DATE_NOTE = 'Numbers are shown as stored: a date or a time is the serial number Excel keeps (days since 1899-12-30), not the formatted value.';
+	/** Note returned with the text of a workbook on the 1904 date system (workbookPr date1904). */
+	public const DATE_NOTE_1904 = 'Numbers are shown as stored: a date or a time is the serial number Excel keeps (days since 1904-01-01, the 1904 date system of this workbook), not the formatted value.';
 
 
 	/** Cells and empty lines written so far. */
@@ -40,7 +42,8 @@ final class XlsxText {
 
 	/**
 	 * @param OfficePackage $package the open workbook
-	 * @return array{text:string,sheets:list<array{name:string,range:string|null}>} the text and the A1 range used by each sheet
+	 * @return array{text:string,sheets:list<array{name:string,range:string|null}>,note:string} the text, the A1 range used by
+	 *         each sheet and the date note of its date system ({@see self::DATE_NOTE} or {@see self::DATE_NOTE_1904})
 	 * @throws OfficeRefusal when a part is missing or unsafe
 	 * @throws SpreadsheetTooLarge past the cell ceiling
 	 */
@@ -55,7 +58,7 @@ final class XlsxText {
 
 	/**
 	 * @param OfficePackage $package the open workbook
-	 * @return array{text:string,sheets:list<array{name:string,range:string|null}>}
+	 * @return array{text:string,sheets:list<array{name:string,range:string|null}>,note:string}
 	 */
 	private function workbook(OfficePackage $package): array {
 		$main = self::target($package->relationships(''), '/officeDocument') ?? throw new OfficeRefusal(OfficeRefusal::MALFORMED, 'workbook');
@@ -68,7 +71,8 @@ final class XlsxText {
 		}
 		$sections = [];
 		$sheets = [];
-		foreach (self::sheets($package->part($main)) as [$name, $id]) {
+		[$list, $date1904] = self::sheets($package->part($main));
+		foreach ($list as [$name, $id]) {
 			$name = self::flat($name);
 			$this->count(0, strlen($name) + 5);
 			$part = $byId[$id] ?? null;
@@ -76,19 +80,24 @@ final class XlsxText {
 			$sections[] = implode("\n", ['## ' . $name, ...$rows]);
 			$sheets[] = ['name' => $name, 'range' => $range];
 		}
-		return ['text' => implode("\n\n", $sections), 'sheets' => $sheets];
+		return ['text' => implode("\n\n", $sections), 'sheets' => $sheets, 'note' => $date1904 ? self::DATE_NOTE_1904 : self::DATE_NOTE];
 	}
 
 	/**
 	 * @param string $xml the workbook part, streamed like the sheets
-	 * @return list<array{0:string,1:string}> name and relationship id of each sheet, in workbook order
+	 * @return array{0:list<array{0:string,1:string}>,1:bool} name and relationship id of each sheet, in workbook order, and
+	 *                                                        whether the workbook uses the 1904 date system
 	 */
 	private static function sheets(string $xml): array {
 		return OfficeXml::stream($xml, static function (XMLReader $reader): array {
 			$sheets = [];
+			$date1904 = false;
 			while ($reader->read()) {
 				if ($reader->nodeType === XMLReader::ELEMENT && $reader->depth === 0) {
 					OoxmlNamespaces::assertRoot($reader, OoxmlNamespaces::SPREADSHEET);
+				}
+				if ($reader->nodeType === XMLReader::ELEMENT && $reader->localName === 'workbookPr' && OoxmlNamespaces::is((string)$reader->namespaceURI, OoxmlNamespaces::SPREADSHEET)) {
+					$date1904 = in_array(strtolower((string)$reader->getAttribute('date1904')), ['1', 'true', 'on'], true);
 				}
 				if ($reader->nodeType === XMLReader::ELEMENT && OoxmlNamespaces::is((string)$reader->namespaceURI, OoxmlNamespaces::SPREADSHEET) && $reader->localName === 'sheet') {
 					if (count($sheets) >= OfficeLimits::MAX_ENTRIES) { // every sheet is a part: more cannot be real
@@ -97,7 +106,7 @@ final class XlsxText {
 					$sheets[] = [(string)$reader->getAttribute('name'), OoxmlNamespaces::relationshipId($reader)];
 				}
 			}
-			return $sheets;
+			return [$sheets, $date1904];
 		});
 	}
 

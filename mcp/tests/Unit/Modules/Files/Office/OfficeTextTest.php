@@ -98,6 +98,25 @@ final class OfficeTextTest extends TestCase {
 		}
 	}
 
+	/** A workbook on the 1904 date system says so in its note: serial numbers count days since 1904-01-01 there. */
+	public function testDateNoteFollowsTheWorkbookDateSystem(): void {
+		$xlsx = $this->xlsx(['S' => '<row r="1"><c r="A1"><v>1</v></c></row>']);
+		$path = (string)tempnam(sys_get_temp_dir(), 'wb');
+		file_put_contents($path, $xlsx);
+		$zip = new \ZipArchive();
+		$zip->open($path);
+		$workbook = (string)$zip->getFromName('xl/workbook.xml');
+		$zip->close();
+		unlink($path);
+		foreach (['1' => XlsxText::DATE_NOTE_1904, 'true' => XlsxText::DATE_NOTE_1904, 'on' => XlsxText::DATE_NOTE_1904,
+			'0' => XlsxText::DATE_NOTE, 'false' => XlsxText::DATE_NOTE, 'off' => XlsxText::DATE_NOTE] as $value => $note) {
+			$book = str_replace('<sheets>', '<workbookPr date1904="' . $value . '"/><sheets>', $workbook);
+			self::assertSame($note, $this->tool(OoxmlFixture::replace($xlsx, ['xl/workbook.xml' => $book]), 'd.xlsx')['note'], (string)$value);
+		}
+		self::assertSame(XlsxText::DATE_NOTE, $this->tool($xlsx, 'd.xlsx')['note'], 'no workbookPr');
+		self::assertStringContainsString('1904-01-01', XlsxText::DATE_NOTE_1904);
+	}
+
 	/** A cell in a far column of many rows passes the cell ceiling: the whole text is refused, never cut. */
 	public function testXlsxCeilingRefusesTheWholeText(): void {
 		$rows = '';

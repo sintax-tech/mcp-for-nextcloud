@@ -47,7 +47,7 @@ final class OfficeDocumentText {
 		$package = $this->packages->open($bytes);
 		try {
 			if ($kind === 'xlsx') {
-				return XlsxText::extract($package) + ['note' => XlsxText::DATE_NOTE];
+				return XlsxText::extract($package); // its note names the date system of the workbook
 			}
 			return ['text' => PptxText::extract($package)];
 		} finally {

@@ -7,5 +7,5 @@
 	'use strict'
 
 	const catalog = root.OCA.Mcp.Admin.levelCatalog = root.OCA.Mcp.Admin.levelCatalog || { tiers: {}, tierNames: {} }
-	catalog.tiers.notifications = [['read'], ['dismiss']]
+	catalog.tiers.notifications = [['read'], ['dismiss'], ['send']]
 })(typeof window !== 'undefined' ? window : globalThis)

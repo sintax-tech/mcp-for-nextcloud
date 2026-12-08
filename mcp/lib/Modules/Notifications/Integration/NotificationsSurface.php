@@ -10,7 +10,7 @@ namespace OCA\Mcp\Modules\Notifications\Integration;
 use ReflectionMethod;
 use Throwable;
 
-/** Lazy signature guard for the native read and the one-id dismiss path shared by the NC34/35 pins. */
+/** Lazy signature guard for the native read, the one-id dismiss and the send path shared by the NC34/35 pins. */
 final class NotificationsSurface {
 	/** Native storage owner; never instantiated during discovery. */
 	public const HANDLER = 'OCA\\Notifications\\Handler';
@@ -18,8 +18,8 @@ final class NotificationsSurface {
 	public const PUSH = 'OCA\\Notifications\\Push';
 	/** Exception the native getById throws for a missing row and for another user's id. */
 	public const NOT_FOUND = 'OCA\\Notifications\\Exceptions\\NotificationNotFoundException';
-	/** @param string $handler native class override for source-shape tests */
-	public function __construct(private string $handler = self::HANDLER) {}
+	/** @param string $handler native class override for source-shape tests @param string $manager OCP manager interface override for source-shape tests @param string $core core manager class that adds notify(), override for source-shape tests */
+	public function __construct(private string $handler = self::HANDLER, private string $manager = 'OCP\\Notification\\IManager', private string $core = 'OC\\Notification\\Manager') {}
 	/** @return bool exact read prefix, without calling constructors, notifiers or the database */
 	public function supported(): bool {
 		try {
@@ -56,6 +56,48 @@ final class NotificationsSurface {
 				&& $this->signature(self::PUSH, 'pushDeleteToDevice', 'void', [
 					['string', false], ['array', true], ['string', false],
 				], 2);
+		} catch (Throwable) {
+			return false;
+		}
+	}
+
+	/**
+	 * Whether one notification can be sent through the server-side notification manager.
+	 *
+	 * The list and dismiss capabilities stay valid without this. The factory, the sender and the setters the send
+	 * path uses are required only here.
+	 *
+	 * @return bool exact createNotification, notify and INotification setter prefixes, without calling them
+	 */
+	public function sendSupported(): bool {
+		try {
+			if (!interface_exists($this->manager) || !interface_exists('OCP\\Notification\\INotification') || !class_exists($this->core)) {
+				return false;
+			}
+			$notification = 'OCP\\Notification\\INotification';
+			return $this->signature($this->manager, 'createNotification', $notification, [], 0)
+				// notify() is not on the OCP interface; the core manager class adds it.
+				&& $this->signature($this->core, 'notify', 'void', [
+					[$notification, false],
+				], 1)
+				&& $this->signature($notification, 'setApp', $notification, [
+					['string', false],
+				], 1)
+				&& $this->signature($notification, 'setUser', $notification, [
+					['string', false],
+				], 1)
+				&& $this->signature($notification, 'setDateTime', $notification, [
+					['DateTime', false],
+				], 1)
+				&& $this->signature($notification, 'setSubject', $notification, [
+					['string', false], ['array', false],
+				], 1)
+				&& $this->signature($notification, 'setMessage', $notification, [
+					['string', false], ['array', false],
+				], 1)
+				&& $this->signature($notification, 'setLink', $notification, [
+					['string', false],
+				], 1);
 		} catch (Throwable) {
 			return false;
 		}

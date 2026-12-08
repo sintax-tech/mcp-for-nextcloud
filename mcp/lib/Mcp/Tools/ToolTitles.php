@@ -218,6 +218,7 @@ final class ToolTitles {
 			'activity_list_events' => Translator::t('List own activity'),
 			'notifications_list' => Translator::t('List own notifications'),
 			'notifications_dismiss' => Translator::t('Dismiss own notification'),
+			'notifications_send' => Translator::t('Send own notification'),
 			// Availability
 			'availability_read_absence' => Translator::t('Read own absence'),
 			// Status

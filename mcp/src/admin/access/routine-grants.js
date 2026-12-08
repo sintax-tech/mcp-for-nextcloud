@@ -22,6 +22,7 @@
 		return {
 			"availability": t('mcp', 'check availability'),
 			"dismiss": t('mcp', 'dismiss notifications'),
+			"send": t('mcp', 'send notifications'),
 			"absence": t('mcp', 'set absence'),
 			"labels": t('mcp', 'manage board labels'),
 			"tags": t('mcp', 'manage tags'),
@@ -44,6 +45,7 @@
 			"activity.read": t('mcp', 'Read own activity events with period, app and folder filters; starts off'),
 			"notifications.read": t('mcp', 'Read own notifications; starts off'),
 			"notifications.dismiss": t('mcp', 'Dismiss own notifications; starts off'),
+			"notifications.send": t('mcp', 'Send own notifications to the own account; starts off'),
 			"availability.read": t('mcp', 'Read own current or planned absence; starts off'),
 			"availability.absence": t('mcp', 'Create or update own absence; starts off'),
 			"status.read": t('mcp', 'Read own configured status and message; starts off'),

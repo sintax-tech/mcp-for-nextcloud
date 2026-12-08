@@ -2691,6 +2691,7 @@ OC.L10N.register(
     "Invite external email guests through native scheduling after a confirmed plan; also needs create or edit; starts off" : "Invitar a personas externas por correo mediante la programación nativa tras un plan confirmado; también requiere crear o editar; empieza desactivado",
     "- Guests removed: %s" : "- Invitados eliminados: %s",
     "On update, external_guests requires attendees in the same request. Use attendees:[] for no internal accounts; both lists replace all guests." : "Al editar, external_guests requiere attendees en la misma solicitud. Use attendees:[] para ninguna cuenta interna; ambas listas sustituyen a todos los invitados.",
-    "external_guests" : "invitados externos"
+    "external_guests" : "invitados externos",
+    "The spreadsheet expands to more than %s cells, so its text was not extracted. No part of it is shown." : "La hoja de cálculo se expande a más de %s celdas, así que no se extrajo su texto. No se muestra ninguna parte."
 },
 "nplurals=3; plural=n == 1 ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;");

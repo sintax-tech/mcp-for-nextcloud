@@ -25,7 +25,8 @@ final class ExtractionAttempt {
 			if ($throwOnFailure) {
 				throw $error;
 			}
-			return ReadingMessages::notExtracted($name);
+			// A spreadsheet past its cell ceiling says so, instead of looking corrupt.
+			return $error instanceof SpreadsheetTooLarge ? $error->getMessage() : ReadingMessages::notExtracted($name);
 		}
 	}
 }

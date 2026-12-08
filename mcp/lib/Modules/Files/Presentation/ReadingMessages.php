@@ -23,7 +23,8 @@ final class ReadingMessages {
 
 	/** @return string description of files_read */
 	public static function readTool(): string {
-		return 'Read the text of a file from Nextcloud (plain text/markdown directly; PDF/DOCX/ODT via text extraction). '
+		return 'Read the text of a file from Nextcloud (plain text/markdown directly; PDF/DOCX/ODT via text extraction; ODS spreadsheets '
+			. 'as one "## sheet" section per sheet, one line per row and tab-separated cells). '
 			. 'The single content text block contains only file text; metadata is in structuredContent. '
 			. 'When truncated=true, never overwrite the whole file with files_edit; use files_replace for a snippet change over the stored bytes or files_checkout. '
 			. 'Text is byte-for-byte identical to the file only when lossless=true (for a truncated read, only the returned prefix). '
@@ -107,6 +108,14 @@ final class ReadingMessages {
 	 */
 	public static function notExtracted(string $name): string {
 		return Translator::t('[could not extract text from %s]', [$name]);
+	}
+
+	/**
+	 * @param int $limit most cells a spreadsheet may expand to
+	 * @return string refusal of a spreadsheet past that ceiling; no part of its text is returned
+	 */
+	public static function spreadsheetTooLarge(int $limit): string {
+		return Translator::t('The spreadsheet expands to more than %s cells, so its text was not extracted. No part of it is shown.', [(string)$limit]);
 	}
 
 	/** @return string appends to text cut by files_read */

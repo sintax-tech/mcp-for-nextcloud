@@ -40,6 +40,7 @@ final class ToolTextContent {
 			strtolower($mime) === 'application/pdf' || $extension === 'pdf' => 'pdf',
 			strtolower($mime) === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' || $extension === 'docx' => 'docx',
 			strtolower($mime) === 'application/vnd.oasis.opendocument.text' || $extension === 'odt' => 'odt',
+			strtolower($mime) === TextExtractor::ODS || $extension === 'ods' => 'ods',
 			default => 'plain_text',
 		};
 		if ($method === 'plain_text' && TextExtractor::isTextNamed($name, $mime)) {
@@ -53,6 +54,10 @@ final class ToolTextContent {
 		} catch (\Throwable $error) {
 			if ($method === 'plain_text') {
 				throw $error;
+			}
+			if ($error instanceof SpreadsheetTooLarge) {
+				return ['text' => '', 'extraction_method' => $method, 'lossless' => false,
+					'lossless_reason' => 'spreadsheet_too_large', 'notice' => $error->getMessage()];
 			}
 			return ['text' => '', 'extraction_method' => $method, 'lossless' => false,
 				'lossless_reason' => 'extraction_failed', 'notice' => ReadingMessages::notExtracted($name)];

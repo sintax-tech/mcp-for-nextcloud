@@ -1,0 +1,152 @@
+<?php
+/*
+ * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+declare(strict_types=1);
+
+namespace OCA\Mcp\Tests\Unit\Modules\Files\Extraction;
+
+use OCA\Mcp\Modules\Files\Extraction\FileReadLimit;
+use OCA\Mcp\Modules\Files\Extraction\OdsText;
+use OCA\Mcp\Modules\Files\Extraction\TextExtractor;
+use OCA\Mcp\Modules\Files\Extraction\ToolTextContent;
+use OCA\Mcp\Modules\Files\Presentation\ReadingMessages;
+use OCA\Mcp\Platform\Php\MemoryLimit;
+use OCA\Mcp\Tests\Unit\InMemoryConfig;
+use OCP\ITempManager;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * #72: OpenDocument spreadsheets read as text, from real .ods archives built here with ZipArchive: sheets, rows and
+ * tab-separated cells, merged cells, repetitions collapsed without expansion, displayed values of numbers and dates,
+ * breaks inside a cell, and the ceiling that refuses the whole text.
+ */
+final class OdsTextTest extends TestCase {
+	private const NS = 'xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" '
+		. 'xmlns:table="urn:oasis:names:tc:opendocument:xmlns:table:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0"';
+
+	/** Several sheets, one section each, one line per row, cells separated by tabs. */
+	public function testSheetsRowsAndCells(): void {
+		$text = $this->read($this->sheet('Plano', $this->row('Item', 'Qtd') . $this->row('Café', 'Dois'))
+			. $this->sheet('Resumo', $this->row('Total')));
+		self::assertSame("## Plano\nItem\tQtd\nCafé\tDois\n\n## Resumo\nTotal", $text);
+	}
+
+	/** Numbers and dates read as Calc displays them (text:p), not as their stored value. */
+	public function testDisplayedValuesOfNumbersAndDates(): void {
+		$cells = '<table:table-cell office:value-type="float" office:value="1234.5"><text:p>1.234,50</text:p></table:table-cell>'
+			. '<table:table-cell office:value-type="date" office:date-value="2026-12-08"><text:p>08/12/2026</text:p></table:table-cell>';
+		self::assertSame("## S\n1.234,50\t08/12/2026", $this->read($this->sheet('S', '<table:table-row>' . $cells . '</table:table-row>')));
+	}
+
+	/** A merged area keeps its columns: a covered cell is an empty cell between tabs. */
+	public function testCoveredCellsKeepTheirColumns(): void {
+		$row = '<table:table-row><table:table-cell table:number-columns-spanned="2"><text:p>Mesclado</text:p></table:table-cell>'
+			. '<table:covered-table-cell/><table:table-cell><text:p>Depois</text:p></table:table-cell></table:table-row>';
+		self::assertSame("## S\nMesclado\t\tDepois", $this->read($this->sheet('S', $row)));
+	}
+
+	/** Huge empty repetitions collapse: trailing ones vanish, empty runs before content cost only what is written. */
+	public function testRepetitionsCollapseWithoutExpansion(): void {
+		$row = '<table:table-row><table:table-cell><text:p>A</text:p></table:table-cell>'
+			. '<table:table-cell table:number-columns-repeated="2"/><table:table-cell><text:p>D</text:p></table:table-cell>'
+			. '<table:table-cell table:number-columns-repeated="16380"/></table:table-row>';
+		$sheet = $this->sheet('S', $row . '<table:table-row table:number-rows-repeated="2"><table:table-cell table:number-columns-repeated="1024"/></table:table-row>'
+			. $this->row('Fim') . '<table:table-row table:number-rows-repeated="1048570"><table:table-cell table:number-columns-repeated="1024"/></table:table-row>');
+		$before = memory_get_peak_usage();
+		self::assertSame("## S\nA\t\t\tD\n\n\nFim", $this->read($sheet));
+		self::assertLessThan(64 * 1024 * 1024, memory_get_peak_usage() - $before, 'the repetitions were not expanded');
+	}
+
+	/** A repeated cell or row with content is written as often as it repeats. */
+	public function testRepeatedContentIsWritten(): void {
+		$row = '<table:table-row table:number-rows-repeated="2"><table:table-cell table:number-columns-repeated="3"><text:p>x</text:p></table:table-cell></table:table-row>';
+		self::assertSame("## S\nx\tx\tx\nx\tx\tx", $this->read($this->sheet('S', $row)));
+	}
+
+	/** Paragraphs and line breaks inside a cell become " / ", a tab inside it a space: the row never breaks. */
+	public function testBreaksInsideACellStayOnTheRow(): void {
+		$cell = '<table:table-cell><text:p>Linha 1<text:line-break/>Linha 2</text:p><text:p>Par<text:tab/>2<text:s text:c="2"/>fim</text:p></table:table-cell>';
+		self::assertSame("## S\nLinha 1 / Linha 2 / Par 2  fim\tB",
+			$this->read($this->sheet('S', '<table:table-row>' . $cell . '<table:table-cell><text:p>B</text:p></table:table-cell></table:table-row>')));
+	}
+
+	/** A comment on a cell is not what the cell shows. */
+	public function testCellCommentsAreLeftOut(): void {
+		$cell = '<table:table-cell><office:annotation><text:p>comentário</text:p></office:annotation><text:p>valor</text:p></table:table-cell>';
+		self::assertSame("## S\nvalor", $this->read($this->sheet('S', '<table:table-row>' . $cell . '</table:table-row>')));
+	}
+
+	/** Past the ceiling of expanded cells the whole text is refused with the reason, never cut. */
+	public function testCeilingRefusesTheWholeText(): void {
+		$row = '<table:table-row table:number-rows-repeated="' . (OdsText::MAX_CELLS + 1) . '"><table:table-cell><text:p>x</text:p></table:table-cell></table:table-row>';
+		$result = (new ToolTextContent($this->extractor()))->fromBytes($this->ods($this->sheet('S', $this->row('cabeçalho') . $row)), 'grande.ods', TextExtractor::ODS);
+		self::assertSame(['text' => '', 'extraction_method' => 'ods', 'lossless' => false, 'lossless_reason' => 'spreadsheet_too_large',
+			'notice' => ReadingMessages::spreadsheetTooLarge(OdsText::MAX_CELLS)], $result);
+		self::assertSame(ReadingMessages::spreadsheetTooLarge(OdsText::MAX_CELLS),
+			$this->extractor()->extractBytes($this->ods($this->sheet('S', $row)), 'grande.ods', TextExtractor::ODS));
+	}
+
+	/** A document with a DTD is refused: no entity is declared, expanded or loaded. */
+	public function testDocumentWithADtdIsRefused(): void {
+		$xml = '<?xml version="1.0"?><!DOCTYPE x [<!ENTITY e SYSTEM "file:///etc/passwd">]><office:document-content ' . self::NS
+			. '><office:body><office:spreadsheet>' . $this->sheet('S', $this->row('&e;')) . '</office:spreadsheet></office:body></office:document-content>';
+		$result = (new ToolTextContent($this->extractor()))->fromBytes($this->zip($xml), 'x.ods', TextExtractor::ODS);
+		self::assertSame(['', 'extraction_failed'], [$result['text'], $result['lossless_reason']]);
+	}
+
+	/** The extension or the MIME type is enough, and the text reads as plain text. */
+	public function testRecognizedByExtensionOrMime(): void {
+		self::assertTrue(TextExtractor::canExtract('a.ods', 'application/octet-stream'));
+		self::assertTrue(TextExtractor::canExtract('a', TextExtractor::ODS));
+		self::assertSame('text/plain', TextExtractor::textMime('a.ods', TextExtractor::ODS));
+		$result = (new ToolTextContent($this->extractor()))->fromBytes($this->ods($this->sheet('S', $this->row('ok'))), 'a.ods', 'application/octet-stream');
+		self::assertSame(['## S' . "\nok", 'ods', 'document_extraction'], [$result['text'], $result['extraction_method'], $result['lossless_reason']]);
+	}
+
+	/** @param string $xml sheets @return string the text files_read returns */
+	private function read(string $xml): string {
+		return $this->extractor()->extractBytes($this->ods($xml), 'planilha.ods', TextExtractor::ODS, throwOnFailure: true);
+	}
+
+	/** @param string $name sheet @param string $rows rows @return string one table:table */
+	private function sheet(string $name, string $rows): string {
+		return '<table:table table:name="' . htmlspecialchars($name, ENT_XML1) . '">' . $rows . '</table:table>';
+	}
+
+	/** @param string ...$cells texts @return string one row of text cells */
+	private function row(string ...$cells): string {
+		return '<table:table-row>' . implode('', array_map(static fn (string $c): string => '<table:table-cell><text:p>' . $c . '</text:p></table:table-cell>', $cells)) . '</table:table-row>';
+	}
+
+	/** @param string $sheets table:table elements @return string a real .ods archive */
+	private function ods(string $sheets): string {
+		return $this->zip('<?xml version="1.0" encoding="UTF-8"?><office:document-content ' . self::NS . '><office:body><office:spreadsheet>'
+			. $sheets . '</office:spreadsheet></office:body></office:document-content>');
+	}
+
+	/** @param string $content content.xml @return string the archive bytes, with the OpenDocument mimetype entry first */
+	private function zip(string $content): string {
+		$path = tempnam(sys_get_temp_dir(), 'ods');
+		$zip = new \ZipArchive();
+		$zip->open($path, \ZipArchive::OVERWRITE);
+		$zip->addFromString('mimetype', TextExtractor::ODS);
+		$zip->setCompressionName('mimetype', \ZipArchive::CM_STORE);
+		$zip->addFromString('content.xml', $content);
+		$zip->addFromString('META-INF/manifest.xml', '<manifest:manifest xmlns:manifest="urn:oasis:names:tc:opendocument:xmlns:manifest:1.0"/>');
+		$zip->close();
+		$bytes = (string)file_get_contents($path);
+		unlink($path);
+		return $bytes;
+	}
+
+	/** @return TextExtractor the extractor with the default ceilings */
+	private function extractor(): TextExtractor {
+		$temp = $this->createMock(ITempManager::class);
+		$temp->method('getTemporaryFile')->willReturnCallback(static fn () => tempnam(sys_get_temp_dir(), 'mcp'));
+		$memory = $this->createMock(MemoryLimit::class);
+		$memory->method('value')->willReturn('-1');
+		return new TextExtractor($temp, new FileReadLimit((new InMemoryConfig())->mock($this), $memory));
+	}
+}

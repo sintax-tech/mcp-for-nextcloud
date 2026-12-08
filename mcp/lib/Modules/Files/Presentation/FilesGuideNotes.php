@@ -46,6 +46,11 @@ final class FilesGuideNotes {
 				. 'instead of an error: the file is a scan. If the Workflow OCR app is active it recognises the text in '
 				. 'the background (by the administrator\'s rule) and writes it into the PDF as a new version, so read '
 				. 'again later; otherwise view the page as an image with the image tools.',
+			'files_read, files_version_read and nc://files read an ODS spreadsheet as text: one "## <sheet>" section per '
+				. 'sheet, one line per row, cells separated by a tab, the values as Calc shows them; merged cells stay empty '
+				. 'columns, a break inside a cell becomes " / ", and empty cells and rows at the end are dropped. A spreadsheet '
+				. 'that expands past ' . \OCA\Mcp\Modules\Files\Extraction\OdsText::MAX_CELLS . ' cells is refused whole '
+				. '(lossless_reason spreadsheet_too_large), never cut. The text is for reading: to change the file use files_checkout.',
 			Deletion\DeleteMessages::tool(),
 			'files_undo_batch is the way back from files_move_batch, and files_version_restore '
 				. 'writes the content of a stored version back over the file, following the administrator MCP backup setting.',

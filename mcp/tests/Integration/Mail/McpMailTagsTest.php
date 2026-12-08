@@ -66,9 +66,15 @@ final class McpMailTagsTest extends IntegrationTestCase {
 			self::assertSame($before[$fixture['outside']], $after[$fixture['outside']], 'no keyword is written on another copy');
 			$copy = MailActor::run(MailActor::ALICE, 'tag-read', ['messageId' => $outside['id']]);
 			self::assertContains($tag['id'], array_column($copy['tags'], 'id'), 'native user-wide Message-ID association, even outside selection');
-			$search = $this->decoded($this->call('mail_search_messages', ['account_id' => $fixture['accountId'], 'mailbox_id' => $source['mailboxId'], 'tag' => $tag['id']]));
+			$search = $this->decoded($this->call('mail_search_messages', ['account_id' => $fixture['accountId'], 'tag' => $tag['id']]));
 			self::assertContains($source['id'], array_column($search['messages'], 'id'));
 			self::assertNotContains($outside['id'], array_column($search['messages'], 'id'), 'search never expands the selected folder');
+			$bobTag = MailActor::run(MailActor::BOB, 'tag-fixture', []);
+			MailActor::run(MailActor::BOB, 'tag-link-fixture', ['messageIdHeader' => $fixture['parent'], 'tagId' => $bobTag['id']]);
+			$foreignSearch = $this->call('mail_search_messages', ['account_id' => $fixture['accountId'], 'tag' => $bobTag['id']]);
+			$missingSearch = $this->call('mail_search_messages', ['account_id' => $fixture['accountId'], 'tag' => 2147483647]);
+			self::assertSame([], $this->decoded($foreignSearch)['messages']);
+			self::assertSame($missingSearch, $foreignSearch, 'another user tag on the same Message-ID is indistinguishable from missing');
 			$hidden = $this->call('mail_set_tags', ['message_id' => $outside['id'], 'add' => [$tag['id']]]);
 			$missing = $this->call('mail_set_tags', ['message_id' => 2147483647, 'add' => [$tag['id']]]);
 			self::assertSame($missing, $hidden, 'outside selection and nonexistent are identical');

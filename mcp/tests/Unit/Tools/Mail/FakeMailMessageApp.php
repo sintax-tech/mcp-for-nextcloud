@@ -568,6 +568,14 @@ final class FakeMailMessageApp extends FakeMailApp {
 				return false;
 			}
 			// As recipientsMatch() of the Mail mapper: within one field any fragment matches (label or address); fields AND.
+			if ($query->tags !== []) {
+				$matchesTag = false;
+				foreach ($this->tags()->links as $key => $ids) {
+					// Native Mail joins tag ids by Message-ID, without an owner predicate.
+					if (str_ends_with($key, ':' . $m['messageId']) && array_intersect($query->tags, $ids) !== []) { $matchesTag = true; }
+				}
+				if (!$matchesTag) { return false; }
+			}
 			foreach (['from' => $query->from, 'to' => $query->to, 'cc' => $query->cc] as $field => $fragments) {
 				if ($fragments !== [] && array_filter($m[$field], static fn (array $a): bool => array_filter($fragments,
 					static fn (string $fragment): bool => stripos((string)$a[0], $fragment) !== false || stripos((string)$a[1], $fragment) !== false) !== []) === []) {

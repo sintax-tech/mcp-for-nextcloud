@@ -19,6 +19,12 @@ final class MailTagGateway {
 	/** @param MailServices $services Actor-aware native Mail service resolver. @param ContainerInterface $container Native tag mapper container. @param MailTagSession $session Checked native selection. */
 	public function __construct(private MailServices $services, private ContainerInterface $container, private MailTagSession $session) {}
 
+	/** @param MailServices $services Actor-aware Mail boundary. @param string $userId Actor. @param int $id Requested search tag. @return bool Only an existing tag owned by this actor may reach native search. */
+	public static function ownsSearchTag(MailServices $services, string $userId, int $id): bool {
+		try { $services->tagMapper($userId)->getTagForUser($id, $userId); return true; }
+		catch (DoesNotExistException) { return false; }
+	}
+
 	/** @param string $userId Actor. @return list<array{id:int,name:string,imapLabel:string,color:string}> User-wide catalogue. */
 	public function catalog(string $userId): array {
 		return $this->rows($this->mapper($userId)->getAllTagsForUser($userId));

@@ -19,6 +19,21 @@ use PHPUnit\Framework\TestCase;
 
 /** Both tag grants are enforced at the real protocol boundary, before validation and again on confirmation. */
 final class MailTagRegistryTest extends TestCase {
+	/** @return void A colleague's tag on the same Message-ID cannot filter the actor's messages. */
+	public function testForeignAndMissingSearchTagsHaveTheSameEmptyEnvelopeWithoutQueries(): void {
+		[$registry, $policy, $app] = $this->scene();
+		$policy->setGrant('alice', 'mail', 'messages', true);
+		$app->tags()->links['bob:<m7@example.com>'] = [9];
+		$answers = [];
+		foreach ([9, 999] as $tag) {
+			$app->journal->exchangeArray([]);
+			$answers[] = $registry->call('mail_search_messages', ['account_id' => 11, 'tag' => $tag], 'alice');
+			self::assertNotContains('MessageMapper::findIdsByQuery', $app->journal->getArrayCopy());
+			self::assertSame([], json_decode($answers[array_key_last($answers)]['content'][0]['text'], true)['messages']);
+		}
+		self::assertSame($answers[0], $answers[1]);
+	}
+
 	/** @return void A tag grant alone cannot read a message through the preview, even with malformed arguments. */
 	public function testMessagesGrantIsRequiredBeforeValidationInBothPhases(): void {
 		[$registry, $policy, $app] = $this->scene();

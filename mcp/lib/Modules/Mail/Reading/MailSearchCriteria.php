@@ -105,10 +105,11 @@ final class MailSearchCriteria {
 	/**
 	 * A stable fingerprint of the filters, part of the cursor fingerprint.
 	 *
+	 * @param bool $tagAdmitted False canonicalizes every unowned/missing tag to the same empty-search identity.
 	 * @return array<string, mixed> the filters in a fixed order
 	 */
-	public function fingerprintData(): array {
-		return [$this->from, $this->to, $this->cc, $this->subject, $this->body, $this->since, $this->until, $this->unread, $this->flagged, $this->withAttachments, ...($this->tag === null ? [] : [$this->tag])];
+	public function fingerprintData(bool $tagAdmitted = true): array {
+		return [$this->from, $this->to, $this->cc, $this->subject, $this->body, $this->since, $this->until, $this->unread, $this->flagged, $this->withAttachments, ...($this->tag === null ? [] : [$tagAdmitted ? $this->tag : 0])];
 	}
 
 	/**

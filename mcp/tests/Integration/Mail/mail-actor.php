@@ -68,6 +68,12 @@ switch ($action) {
 		$tag = $manager->createTag('MCP tag fixture ' . bin2hex(random_bytes(4)), '#336699', $uid);
 		$out = ['id' => (int)$tag->getId(), 'imapLabel' => $tag->getImapLabel()];
 		break;
+	case 'tag-link-fixture':
+		if (preg_match('/^<reply-[a-f0-9]{16}@mcp-it\.example>$/D', $in['messageIdHeader']) !== 1) { throw new RuntimeException('Only synthetic Message-ID'); }
+		$mapper = Server::get('OCA\\Mail\\Db\\TagMapper');
+		$mapper->tagMessage($mapper->getTagForUser((int)$in['tagId'], $uid), $in['messageIdHeader'], $uid);
+		$out = ['linked' => true];
+		break;
 	case 'tag-read':
 		$manager = Server::get('OCA\\Mail\\Service\\MailManager');
 		$message = $manager->getMessage($uid, (int)$in['messageId']);

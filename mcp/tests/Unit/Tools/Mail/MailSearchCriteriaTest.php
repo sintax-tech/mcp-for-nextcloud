@@ -25,6 +25,7 @@ final class MailSearchCriteriaTest extends TestCase {
 		$tagged = MailSearchCriteria::fromArguments(['tag' => 12], new DateTimeZone('UTC'));
 		self::assertSame([[], [], [], null, null, null, null, null, null, false], $plain->fingerprintData());
 		self::assertSame([...$plain->fingerprintData(), 12], $tagged->fingerprintData());
+		self::assertSame($tagged->fingerprintData(false), MailSearchCriteria::fromArguments(['tag' => 999], new DateTimeZone('UTC'))->fingerprintData(false));
 		self::assertSame([12], $tagged->toQuery(new FakeMailMessageApp(), 'alice', false)->tags);
 	}
 

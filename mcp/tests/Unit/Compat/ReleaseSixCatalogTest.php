@@ -11,6 +11,7 @@ use OCA\Mcp\Access\Grants\GrantCatalog;
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Modules\Files\Tools\HashFile;
 use OCA\Mcp\Modules\Files\Tools\OfficeDocxReplace;
+use OCA\Mcp\Modules\Files\Tools\SetXlsxCells;
 use OCA\Mcp\Modules\Tasks\Tools\{CreateTask, EditTask};
 use OCA\Mcp\Modules\Notifications\Tools\SendNotification;
 use OCA\Mcp\Modules\Deck\Tools\{CloneCard, CreateCard, EditCard};
@@ -86,4 +87,14 @@ final class ReleaseSixCatalogTest extends TestCase {
 		self::assertSame('integer', $tool->inputSchema['properties']['occurrence']['type']);
 	}
 
+
+	/** @return void OF-2: files_office_xlsx_set_cells is admitted by files.office_edit alone in the registry, adds no argument grant, and checks files.edit itself. */
+	public function testXlsxCellEditorIsAdmittedByOfficeEdit(): void {
+		$tool = SetXlsxCells::definition();
+		self::assertSame(['files_office_xlsx_set_cells', 'files', 'office_edit'], [$tool->name, $tool->module, $tool->operation]);
+		self::assertSame([], $tool->argumentGrants);
+		self::assertSame(['path', 'sheet', 'cells', 'etag', 'confirm_shared'], array_keys((array)$tool->inputSchema['properties']));
+		self::assertSame(['path', 'sheet', 'cells'], $tool->inputSchema['required']);
+		self::assertTrue(GrantPolicy::inCatalog('files', 'edit'));
+	}
 }

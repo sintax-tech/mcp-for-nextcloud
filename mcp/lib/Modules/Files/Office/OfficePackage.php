@@ -22,7 +22,6 @@ use ZipArchive;
 final class OfficePackage {
 	private const REL = 'http://schemas.openxmlformats.org/package/2006/relationships';
 	private const TYPES = 'http://schemas.openxmlformats.org/package/2006/content-types';
-	private const WORD = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
 	/** Pending revisions of WordprocessingML: an edit over any of them would accept or lose a change nobody reviewed. */
 	private const REVISIONS = ['ins', 'del', 'moveFrom', 'moveTo', 'moveFromRangeStart', 'moveToRangeStart', 'cellIns', 'cellDel',
 		'cellMerge', 'rPrChange', 'pPrChange', 'sectPrChange', 'tblPrChange', 'tblPrExChange', 'trPrChange', 'tcPrChange',
@@ -205,8 +204,11 @@ final class OfficePackage {
 		return OfficeXml::stream($xml, static function (XMLReader $reader) use ($names): bool {
 			while ($reader->read()) {
 				// An on/off element turned off (w:val false, 0 or off, as w:trackRevisions may be) does not count.
-				if ($reader->nodeType === XMLReader::ELEMENT && $reader->namespaceURI === self::WORD && in_array($reader->localName, $names, true)
-					&& !in_array(strtolower((string)$reader->getAttributeNs('val', self::WORD)), ['false', '0', 'off'], true)) {
+				if ($reader->nodeType === XMLReader::ELEMENT && $reader->depth === 0) {
+					OoxmlNamespaces::assertRoot($reader, OoxmlNamespaces::WORD);
+				}
+				if ($reader->nodeType === XMLReader::ELEMENT && OoxmlNamespaces::is((string)$reader->namespaceURI, OoxmlNamespaces::WORD) && in_array($reader->localName, $names, true)
+					&& !in_array(strtolower((string)$reader->getAttributeNs('val', (string)$reader->namespaceURI)), ['false', '0', 'off'], true)) {
 					return true;
 				}
 			}

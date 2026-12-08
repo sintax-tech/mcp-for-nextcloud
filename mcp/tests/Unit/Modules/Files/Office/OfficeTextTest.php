@@ -67,6 +67,19 @@ final class OfficeTextTest extends TestCase {
 		self::assertSame([['name' => 'S', 'range' => 'A1:B3']], $result['sheets']);
 	}
 
+	/** ISO Strict packages (purl.oclc.org namespaces) read like transitional ones; an unknown namespace is refused, never empty. */
+	public function testStrictNamespacesReadAndUnknownOnesAreRefused(): void {
+		$xlsx = $this->xlsx(['S' => '<row r="1"><c r="A1" t="s"><v>0</v></c><c r="B1"><v>2</v></c></row>'], ['<t>Strict</t>']);
+		$pptx = OoxmlFixture::pptx([[OoxmlFixture::shape('', 'Strict'), OoxmlFixture::shape('body', 'nota')]]);
+		self::assertSame("## S\nStrict\t2", $this->tool(OoxmlFixture::strict($xlsx), 's.xlsx')['text']);
+		self::assertSame("## Slide 1\nStrict\nNotes:\nnota", $this->tool(OoxmlFixture::strict($pptx), 's.pptx')['text']);
+		foreach (['x.xlsx' => $xlsx, 'x.pptx' => $pptx] as $name => $bytes) {
+			$unknown = OoxmlFixture::strict($bytes, 'urn:unknown:');
+			$result = $this->tool($unknown, $name);
+			self::assertSame(['', 'extraction_failed'], [$result['text'], $result['lossless_reason'] ?? null], $name);
+		}
+	}
+
 	/** A cell in a far column of many rows passes the cell ceiling: the whole text is refused, never cut. */
 	public function testXlsxCeilingRefusesTheWholeText(): void {
 		$rows = '';

@@ -28,8 +28,6 @@ final class XlsxText {
 	/** Note returned with the text of a workbook. */
 	public const DATE_NOTE = 'Numbers are shown as stored: a date or a time is the serial number Excel keeps (days since 1899-12-30), not the formatted value.';
 
-	private const MAIN = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
-	private const DOC = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
 
 	/** Cells and empty lines written so far. */
 	private int $cells = 0;
@@ -89,11 +87,14 @@ final class XlsxText {
 		return OfficeXml::stream($xml, static function (XMLReader $reader): array {
 			$sheets = [];
 			while ($reader->read()) {
-				if ($reader->nodeType === XMLReader::ELEMENT && $reader->namespaceURI === self::MAIN && $reader->localName === 'sheet') {
+				if ($reader->nodeType === XMLReader::ELEMENT && $reader->depth === 0) {
+					OoxmlNamespaces::assertRoot($reader, OoxmlNamespaces::SPREADSHEET);
+				}
+				if ($reader->nodeType === XMLReader::ELEMENT && OoxmlNamespaces::is((string)$reader->namespaceURI, OoxmlNamespaces::SPREADSHEET) && $reader->localName === 'sheet') {
 					if (count($sheets) >= OfficeLimits::MAX_ENTRIES) { // every sheet is a part: more cannot be real
 						throw new OfficeRefusal(OfficeRefusal::TOO_LARGE, 'sheets');
 					}
-					$sheets[] = [(string)$reader->getAttribute('name'), (string)$reader->getAttributeNs('id', self::DOC)];
+					$sheets[] = [(string)$reader->getAttribute('name'), OoxmlNamespaces::relationshipId($reader)];
 				}
 			}
 			return $sheets;
@@ -112,7 +113,10 @@ final class XlsxText {
 			$lastWritten = 0; // the last row written: the gap to the next written row is counted from it
 			$bounds = null;
 			while ($reader->read()) {
-				if ($reader->nodeType !== XMLReader::ELEMENT || $reader->namespaceURI !== self::MAIN || $reader->localName !== 'row') {
+				if ($reader->nodeType === XMLReader::ELEMENT && $reader->depth === 0) {
+					OoxmlNamespaces::assertRoot($reader, OoxmlNamespaces::SPREADSHEET);
+				}
+				if ($reader->nodeType !== XMLReader::ELEMENT || !OoxmlNamespaces::is((string)$reader->namespaceURI, OoxmlNamespaces::SPREADSHEET) || $reader->localName !== 'row') {
 					continue;
 				}
 				$number = ctype_digit((string)$reader->getAttribute('r')) ? (int)$reader->getAttribute('r') : $lastRead + 1;
@@ -150,7 +154,7 @@ final class XlsxText {
 		$cells = [];
 		$column = 0;
 		while ($reader->read() && !($reader->nodeType === XMLReader::END_ELEMENT && $reader->depth === $depth)) {
-			if ($reader->nodeType !== XMLReader::ELEMENT || $reader->namespaceURI !== self::MAIN || $reader->localName !== 'c') {
+			if ($reader->nodeType !== XMLReader::ELEMENT || !OoxmlNamespaces::is((string)$reader->namespaceURI, OoxmlNamespaces::SPREADSHEET) || $reader->localName !== 'c') {
 				continue;
 			}
 			$column = self::column((string)$reader->getAttribute('r')) ?? $column + 1;
@@ -179,7 +183,7 @@ final class XlsxText {
 		$inline = '';
 		$in = null;
 		while ($reader->read() && !($reader->nodeType === XMLReader::END_ELEMENT && $reader->depth === $depth)) {
-			if ($reader->nodeType === XMLReader::ELEMENT && $reader->namespaceURI === self::MAIN) {
+			if ($reader->nodeType === XMLReader::ELEMENT && OoxmlNamespaces::is((string)$reader->namespaceURI, OoxmlNamespaces::SPREADSHEET)) {
 				if ($reader->localName === 'rPh') {
 					$reader->isEmptyElement || $this->skip($reader); // a phonetic hint is not what the cell shows
 				} elseif (in_array($reader->localName, ['v', 't'], true) && !$reader->isEmptyElement) {

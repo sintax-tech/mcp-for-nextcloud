@@ -23,9 +23,6 @@ use XMLReader;
  * large, never cut.
  */
 final class PptxText {
-	private const PRESENTATION = 'http://schemas.openxmlformats.org/presentationml/2006/main';
-	private const DRAWING = 'http://schemas.openxmlformats.org/drawingml/2006/main';
-	private const DOC = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
 	/** Placeholders of a notes page that are not the notes. */
 	private const NOT_NOTES = ['sldNum', 'dt', 'ftr', 'hdr', 'sldImg'];
 
@@ -101,11 +98,14 @@ final class PptxText {
 		return OfficeXml::stream($xml, static function (XMLReader $reader): array {
 			$ids = [];
 			while ($reader->read()) {
-				if ($reader->nodeType === XMLReader::ELEMENT && $reader->namespaceURI === self::PRESENTATION && $reader->localName === 'sldId') {
+				if ($reader->nodeType === XMLReader::ELEMENT && $reader->depth === 0) {
+					OoxmlNamespaces::assertRoot($reader, OoxmlNamespaces::PRESENTATION);
+				}
+				if ($reader->nodeType === XMLReader::ELEMENT && OoxmlNamespaces::is((string)$reader->namespaceURI, OoxmlNamespaces::PRESENTATION) && $reader->localName === 'sldId') {
 					if (count($ids) >= OfficeLimits::MAX_ENTRIES) { // every slide is a part: more cannot be real
 						throw new OfficeRefusal(OfficeRefusal::TOO_LARGE, 'slides');
 					}
-					$ids[] = (string)$reader->getAttributeNs('id', self::DOC);
+					$ids[] = OoxmlNamespaces::relationshipId($reader);
 				}
 			}
 			return $ids;
@@ -124,8 +124,11 @@ final class PptxText {
 			$text = null;
 			$inText = false;
 			while ($reader->read()) {
+				if ($reader->nodeType === XMLReader::ELEMENT && $reader->depth === 0) {
+					OoxmlNamespaces::assertRoot($reader, OoxmlNamespaces::PRESENTATION);
+				}
 				$element = $reader->nodeType === XMLReader::ELEMENT;
-				if (($element || $reader->nodeType === XMLReader::END_ELEMENT) && $reader->namespaceURI === self::PRESENTATION) {
+				if (($element || $reader->nodeType === XMLReader::END_ELEMENT) && OoxmlNamespaces::is((string)$reader->namespaceURI, OoxmlNamespaces::PRESENTATION)) {
 					if ($reader->localName === 'sp' && $element && !$reader->isEmptyElement) {
 						$shapes[] = '';
 					} elseif ($reader->localName === 'sp' && !$element) {
@@ -133,7 +136,7 @@ final class PptxText {
 					} elseif ($reader->localName === 'ph' && $element && $shapes !== []) {
 						$shapes[array_key_last($shapes)] = (string)$reader->getAttribute('type');
 					}
-				} elseif ($reader->namespaceURI === self::DRAWING && ($element || $reader->nodeType === XMLReader::END_ELEMENT)) {
+				} elseif (OoxmlNamespaces::is((string)$reader->namespaceURI, OoxmlNamespaces::DRAWING) && ($element || $reader->nodeType === XMLReader::END_ELEMENT)) {
 					if ($reader->localName === 'p') {
 						if ($element && !$reader->isEmptyElement) {
 							$skip = $notes && in_array(end($shapes), self::NOT_NOTES, true);

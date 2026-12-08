@@ -15,8 +15,6 @@ use XMLReader;
  * fragment counts against {@see OdsText::MAX_BYTES} before it is kept, apart from the text written out of it.
  */
 final class XlsxSharedStrings {
-	private const MAIN = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
-
 	/**
 	 * @param string $xml the sharedStrings part
 	 * @return list<string>|null each string item, its runs joined, phonetic hints left out, `_xHHHH_` escapes decoded;
@@ -37,7 +35,10 @@ final class XlsxSharedStrings {
 					}
 					continue;
 				}
-				if ($reader->nodeType === XMLReader::ELEMENT && $reader->namespaceURI === self::MAIN) {
+				if ($reader->nodeType === XMLReader::ELEMENT && $reader->depth === 0) {
+					OoxmlNamespaces::assertRoot($reader, OoxmlNamespaces::SPREADSHEET);
+				}
+				if ($reader->nodeType === XMLReader::ELEMENT && OoxmlNamespaces::is((string)$reader->namespaceURI, OoxmlNamespaces::SPREADSHEET)) {
 					if ($reader->localName === 'si') {
 						if (count($strings) >= OdsText::MAX_CELLS) { // more strings than cells could ever show
 							return null;
@@ -59,7 +60,7 @@ final class XlsxSharedStrings {
 						return null;
 					}
 					$current .= $reader->value;
-				} elseif ($reader->nodeType === XMLReader::END_ELEMENT && $reader->namespaceURI === self::MAIN) {
+				} elseif ($reader->nodeType === XMLReader::END_ELEMENT && OoxmlNamespaces::is((string)$reader->namespaceURI, OoxmlNamespaces::SPREADSHEET)) {
 					if ($reader->localName === 't') {
 						$inText = false;
 					} elseif ($reader->localName === 'si' && $current !== null) {

@@ -127,6 +127,13 @@ final class OfficePackageTest extends TestCase {
 		self::assertTrue($this->open(OoxmlFixture::zip(OoxmlFixture::docxParts(extra: $settings(''))))->trackedChanges(), 'no value');
 	}
 
+	/** A pending revision in an ISO Strict DOCX counts like one in a transitional DOCX. */
+	public function testStrictDocxRevisionsAreDetected(): void {
+		$docx = OoxmlFixture::zip(OoxmlFixture::docxParts('<w:p><w:ins w:id="1" w:author="a"><w:r><w:t>n</w:t></w:r></w:ins></w:p>'));
+		self::assertTrue($this->open(OoxmlFixture::strict($docx))->trackedChanges());
+		self::assertFalse($this->open(OoxmlFixture::strict(OoxmlFixture::zip(OoxmlFixture::docxParts())))->trackedChanges());
+	}
+
 	/** Revisions only count in text parts, and a clean header, footer or note part is not a pending revision. */
 	public function testCleanTextPartsHoldNoRevision(): void {
 		$header = '<?xml version="1.0"?><w:hdr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:p><w:r><w:t>cabeçalho</w:t></w:r></w:p></w:hdr>';

@@ -185,4 +185,32 @@ final class OoxmlFixture {
 		unlink($path);
 		return $bytes;
 	}
+
+	/**
+	 * @param string $bytes a transitional package built here
+	 * @param string $base what replaces the transitional namespaces: the ISO Strict ones by default
+	 * @return string the same package in those namespaces (relationship types included; the OPC package ones stay)
+	 */
+	public static function strict(string $bytes, string $base = 'http://purl.oclc.org/ooxml/'): string {
+		$map = ['http://schemas.openxmlformats.org/spreadsheetml/2006/main' => $base . 'spreadsheetml/main',
+			'http://schemas.openxmlformats.org/presentationml/2006/main' => $base . 'presentationml/main',
+			'http://schemas.openxmlformats.org/drawingml/2006/main' => $base . 'drawingml/main',
+			'http://schemas.openxmlformats.org/wordprocessingml/2006/main' => $base . 'wordprocessingml/main',
+			'http://schemas.openxmlformats.org/officeDocument/2006/relationships' => $base . 'officeDocument/relationships'];
+		$path = (string)tempnam(sys_get_temp_dir(), 'ooxml');
+		file_put_contents($path, $bytes);
+		$zip = new \ZipArchive();
+		$zip->open($path);
+		$parts = [];
+		for ($i = 0; $i < $zip->numFiles; $i++) {
+			$parts[(string)$zip->getNameIndex($i)] = strtr((string)$zip->getFromIndex($i), $map);
+		}
+		foreach ($parts as $name => $content) {
+			$zip->addFromString($name, $content);
+		}
+		$zip->close();
+		$bytes = (string)file_get_contents($path);
+		unlink($path);
+		return $bytes;
+	}
 }

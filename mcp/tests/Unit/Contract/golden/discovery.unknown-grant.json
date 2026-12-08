@@ -9197,6 +9197,47 @@
                         }
                     },
                     {
+                        "name": "notifications_send",
+                        "title": "Send notification to yourself",
+                        "description": "Sends one native Nextcloud notification to the authenticated user only: it appears in the notification bell, the mobile apps and, with notify_push, as a push. There is no recipient parameter and no way to reach another account. subject is one line of plain text; message is optional plain text; link is optional and must be a URL of this Nextcloud instance. HTML and control characters are refused. The notification is shown as coming from MCP for Cloud. Nothing is sent until the same call returns with confirm set to true; the receipt is read back from the Notifications app, and an uncertain result is reported and never retried. Requires the opt-in notifications.send grant and the Notifications app.",
+                        "inputSchema": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                                "subject"
+                            ],
+                            "properties": {
+                                "subject": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 255,
+                                    "description": "One line of plain text shown as the notification title (at most 255 characters)."
+                                },
+                                "message": {
+                                    "type": "string",
+                                    "maxLength": 4000,
+                                    "description": "Optional plain-text body (at most 4000 characters; line breaks allowed)."
+                                },
+                                "link": {
+                                    "type": "string",
+                                    "maxLength": 4000,
+                                    "description": "Optional URL of this Nextcloud instance opened when the notification is clicked: absolute, or a path that starts with \"/\". Links to other sites are refused."
+                                },
+                                "confirm": {
+                                    "type": "boolean",
+                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                }
+                            }
+                        },
+                        "annotations": {
+                            "title": "Send notification to yourself",
+                            "readOnlyHint": false,
+                            "destructiveHint": false,
+                            "idempotentHint": false,
+                            "openWorldHint": false
+                        }
+                    },
+                    {
                         "name": "availability_read_absence",
                         "title": "Read own absence",
                         "description": "Reads the authenticated user's own out-of-office absence as stored by Nextcloud; there is no user argument and no other account can be read. Returns configured=false when none is stored. Otherwise returns state (in_effect, upcoming or ended at read time), inclusive first_day/last_day (YYYY-MM-DD), timezone, starts_at/ends_at (ISO 8601, last day until 23:59), the short status, the message and the replacement user, if any. An ended absence is reported as stored; nothing is cleared. Refused when the administrator turned absence settings off. The read never creates, changes or clears an absence, schedules or removes background jobs, sends events or refreshes the absence cache.",

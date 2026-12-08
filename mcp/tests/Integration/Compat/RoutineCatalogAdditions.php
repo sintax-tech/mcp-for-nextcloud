@@ -7,14 +7,14 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Integration\Compat;
 
-/** Only the approved 1.4.0/1.5.0 opt-in additions may extend the released upgrade snapshot. */
+/** Only the approved 1.4.0/1.5.0/1.6.0 opt-in additions may extend the released upgrade snapshot. */
 final class RoutineCatalogAdditions {
-	/** @var array<string,list<string>> Exact 1.4.0/1.5.0 additions, all denied: G-1, Deck labels (DK-L) and Mail saving (MA-2). */
+	/** @var array<string,list<string>> Exact 1.4.0/1.5.0/1.6.0 additions, all denied: G-1, Deck labels (DK-L), Mail saving (MA-2) and notifications.send (NS-57). */
 	public const PAIRS = [
 		'files' => ['tags', 'comments', 'move_across', 'favorites'], 'deck' => ['labels'],
 		'calendar' => ['availability', 'recurrence', 'subscriptions', 'occurrence.edit', 'occurrence.delete', 'series.split'],
 		'mail' => ['save', 'reply', 'attach_files'], 'talk' => ['file.initialize'],
-		'activity' => ['read'], 'notifications' => ['read', 'dismiss'],
+		'activity' => ['read'], 'notifications' => ['read', 'dismiss', 'send'],
 		'availability' => ['read', 'absence'], 'status' => ['read', 'edit'],
 		'routines' => ['prepare', 'meeting', 'mailtask'],
 	];

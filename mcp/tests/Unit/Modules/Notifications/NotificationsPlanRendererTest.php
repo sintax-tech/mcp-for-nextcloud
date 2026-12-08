@@ -23,7 +23,7 @@ use OCP\Notification\INotification;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 
-/** The readability contract of the one-id dismiss plan. */
+/** The readability contract of the one-id dismiss plan and of the send plan. */
 final class NotificationsPlanRendererTest extends TestCase {
 	use AssertsReadablePlans;
 
@@ -76,11 +76,30 @@ final class NotificationsPlanRendererTest extends TestCase {
 		$modules->method('get')->willReturn($tool);
 		$module = new NotificationsModule($modules);
 		$plan = $module->preview('notifications_dismiss', ['id' => 4], 'alice');
-		$this->assertEveryWriteToolHasAReadablePlan($module, ['notifications_dismiss' => $plan]);
+		$this->assertEveryWriteToolHasAReadablePlan($module, ['notifications_dismiss' => $plan, 'notifications_send' => $this->sendPlan($session, $grants)]);
 		self::assertSame(0, $handler->deletes);
 		self::assertSame(1, $handler->reads);
 		self::assertSame('dismiss', DismissNotification::definition()->operation);
 		self::assertTrue(DismissNotification::definition()->destructiveHint);
 		self::assertSame([NotificationsSchema::NOTE, NotificationsSchema::DISMISS], $module->guideNotes());
+	}
+
+	/**
+	 * @param IUserSession $session alice, not impersonating
+	 * @param GrantPolicy $grants every grant
+	 * @return array<string,mixed> the plan notifications_send produces for a subject, a message and a link
+	 */
+	private function sendPlan(IUserSession $session, GrantPolicy $grants): array {
+		$config = $this->createMock(\OCP\IConfig::class);
+		$config->method('getSystemValue')->willReturn(['cloud.example.com']);
+		$config->method('getSystemValueString')->willReturnCallback(static fn (string $key, string $default = ''): string => $key === 'overwrite.cli.url' ? 'https://cloud.example.com' : $default);
+		$apps = $this->createMock(\OCP\App\IAppManager::class);
+		$apps->method('isEnabledForUser')->willReturn(true);
+		$input = new \OCA\Mcp\Modules\Notifications\Sending\SendNotificationInput(new \OCA\Mcp\Modules\Notifications\Sending\InstanceLink($config, $this->createMock(\OCP\IURLGenerator::class)));
+		$admission = new \OCA\Mcp\Modules\Notifications\Sending\SendAdmission($apps, new NotificationsSurface(SendHandlerStub::class), $session, $grants);
+		$plan = (new \OCA\Mcp\Modules\Notifications\Sending\SendNotificationPreview($input, $admission))
+			->describe('alice', ['subject' => 'Batch done', 'message' => 'Three items need review', 'link' => '/apps/files/']);
+		self::assertSame('Batch done', $plan['subject']);
+		return $plan;
 	}
 }

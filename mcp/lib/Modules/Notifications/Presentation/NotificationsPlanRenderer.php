@@ -10,14 +10,17 @@ namespace OCA\Mcp\Modules\Notifications\Presentation;
 use OCA\Mcp\L10n\Translator;
 use OCA\Mcp\Mcp\Confirmation\PlanText;
 
-/** Readable body of the one-id dismiss plan. Every third-party string is escaped. */
+/** Readable body of the one-id dismiss plan and of the send plan. Every third-party string is escaped. */
 final class NotificationsPlanRenderer {
 	/**
 	 * @param string $tool published tool name
 	 * @param array<string,mixed> $plan preview returned by the tool
-	 * @return string|null plan body, or null when this is not the dismiss plan
+	 * @return string|null plan body, or null when this is neither the dismiss nor the send plan
 	 */
 	public function render(string $tool, array $plan): ?string {
+		if ($tool === 'notifications_send') {
+			return SendPlanText::render($plan);
+		}
 		if ($tool !== 'notifications_dismiss' || !is_string($plan['message'] ?? null) || !is_string($plan['warning'] ?? null)) {
 			return null;
 		}

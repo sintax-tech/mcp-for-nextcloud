@@ -992,12 +992,15 @@
  * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
-/** Explicit opt-in access levels; the highest level includes every operation of this module. */
+/**
+ * Explicit opt-in access levels; the highest level includes every operation of this module. Sending to oneself (1.6.0)
+ * joins the Full level; a level saved before keeps it denied until the admin chooses a level again.
+ */
 (function (root) {
 	'use strict'
 
 	const catalog = root.OCA.Mcp.Admin.levelCatalog = root.OCA.Mcp.Admin.levelCatalog || { tiers: {}, tierNames: {} }
-	catalog.tiers.notifications = [['read'], ['dismiss']]
+	catalog.tiers.notifications = [['read'], ['dismiss', 'send']]
 })(typeof window !== 'undefined' ? window : globalThis)
 ;
 /* admin/access/levels/availability.js */
@@ -1087,6 +1090,7 @@
 			"activity.read": t('mcp', 'Read own activity events with period, app and folder filters; starts off'),
 			"notifications.read": t('mcp', 'Read own notifications; starts off'),
 			"notifications.dismiss": t('mcp', 'Dismiss own notifications; starts off'),
+			"notifications.send": t('mcp', 'Send a notification to yourself only, after a plan you confirm; links only to this server; starts off'),
 			"availability.read": t('mcp', 'Read own current or planned absence; starts off'),
 			"availability.absence": t('mcp', 'Create or update own absence; starts off'),
 			"status.read": t('mcp', 'Read own configured status and message; starts off'),

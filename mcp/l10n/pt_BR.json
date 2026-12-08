@@ -2638,6 +2638,26 @@
     "Task reminder" : "Lembrete da tarefa",
     "Absolute reminder" : "Lembrete absoluto",
     "Due date" : "Data de vencimento",
-    "Unrecognized reminder" : "Lembrete não reconhecido"
+    "Unrecognized reminder" : "Lembrete não reconhecido",
+    "MCP for Cloud: %s" : "MCP for Cloud: %s",
+    "Provide a subject of one line with 1 to %s characters." : "Informe um assunto de uma linha com 1 a %s caracteres.",
+    "The message can have at most %s characters." : "A mensagem pode ter no máximo %s caracteres.",
+    "The notification text must be plain text, without HTML or control characters." : "O texto da notificação deve ser texto simples, sem HTML nem caracteres de controle.",
+    "The link must be a URL of this Nextcloud instance." : "O link deve ser uma URL desta instância do Nextcloud.",
+    "Sending notifications is not available: the Notifications app is not enabled." : "Enviar notificações não está disponível: o app Notificações não está habilitado.",
+    "Sending a notification while impersonating another account is not allowed." : "Enviar uma notificação enquanto se personifica outra conta não é permitido.",
+    "The signed-in account does not match the account that would receive this notification." : "A conta conectada não corresponde à conta que receberia esta notificação.",
+    "You cannot send notifications." : "Você não pode enviar notificações.",
+    "One notification will be sent to you only, shown as coming from MCP for Cloud." : "Uma notificação será enviada só para você, identificada como vinda do MCP for Cloud.",
+    "It appears on your devices; you can dismiss it later." : "Ela aparece nos seus dispositivos; você pode dispensá-la depois.",
+    "The notification was sent. A later read shows it in your notifications." : "A notificação foi enviada. Uma leitura posterior mostra que ela está nas suas notificações.",
+    "The notification may have been sent, but the result is uncertain. It was not tried again." : "A notificação pode ter sido enviada, mas o resultado é incerto. Não houve nova tentativa.",
+    "The notification was not sent. Nothing was stored." : "A notificação não foi enviada. Nada foi gravado.",
+    "Recipient: %s (you)." : "Destinatário: %s (você).",
+    "Title: %s" : "Título: %s",
+    "Message:" : "Mensagem:",
+    "Opens: %s" : "Abre: %s",
+    "Send notification to yourself" : "Enviar notificação para você mesmo",
+    "Send a notification to yourself only, after a plan you confirm; links only to this server; starts off" : "Enviar uma notificação só para você mesmo, depois de um plano que você confirma; links só para este servidor; começa desligado"
 },"pluralForm" : "nplurals=3; plural=(n == 0 || n == 1) ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;"
 }

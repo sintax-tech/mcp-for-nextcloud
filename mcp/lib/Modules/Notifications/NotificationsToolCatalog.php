@@ -9,11 +9,12 @@ namespace OCA\Mcp\Modules\Notifications;
 
 use OCA\Mcp\Modules\Notifications\Tools\DismissNotification;
 use OCA\Mcp\Modules\Notifications\Tools\ListNotifications;
+use OCA\Mcp\Modules\Notifications\Tools\SendNotification;
 
 /** Ordered notifications catalog; new tools append here. */
 final class NotificationsToolCatalog {
-	/** Own-notification read, then the one-id dismiss. */
-	public const TOOLS = [ListNotifications::class, DismissNotification::class];
+	/** Own-notification read, the one-id dismiss, then the send to oneself. */
+	public const TOOLS = [ListNotifications::class, DismissNotification::class, SendNotification::class];
 	/** Static catalog only. */
 	private function __construct() {}
 }

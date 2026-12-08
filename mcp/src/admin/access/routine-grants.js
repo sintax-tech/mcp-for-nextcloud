@@ -44,6 +44,7 @@
 			"activity.read": t('mcp', 'Read own activity events with period, app and folder filters; starts off'),
 			"notifications.read": t('mcp', 'Read own notifications; starts off'),
 			"notifications.dismiss": t('mcp', 'Dismiss own notifications; starts off'),
+			"notifications.send": t('mcp', 'Send a notification to yourself only, after a plan you confirm; links only to this server; starts off'),
 			"availability.read": t('mcp', 'Read own current or planned absence; starts off'),
 			"availability.absence": t('mcp', 'Create or update own absence; starts off'),
 			"status.read": t('mcp', 'Read own configured status and message; starts off'),

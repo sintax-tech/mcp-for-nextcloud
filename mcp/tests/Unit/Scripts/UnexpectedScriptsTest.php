@@ -12,6 +12,7 @@ use OCA\Mcp\Scripts\UnexpectedScripts;
 use PHPUnit\Framework\TestCase;
 
 require_once __DIR__ . '/../../../scripts/AssetBuilder.php';
+require_once __DIR__ . '/../../../scripts/ArchiveMembers.php';
 require_once __DIR__ . '/../../../scripts/PackagedAssets.php';
 
 /**

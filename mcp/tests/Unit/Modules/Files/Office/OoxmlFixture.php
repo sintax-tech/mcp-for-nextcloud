@@ -1,0 +1,138 @@
+<?php
+/*
+ * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+declare(strict_types=1);
+
+namespace OCA\Mcp\Tests\Unit\Modules\Files\Office;
+
+/** Real DOCX, XLSX and PPTX packages built with ZipArchive, part by part, as Office lays them out. */
+final class OoxmlFixture {
+	public const REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+	public const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+	public const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+	public const PPTX = 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
+
+	/** Static builders only. */
+	private function __construct() {
+	}
+
+	/**
+	 * @param array<string,string> $parts content per part name, in archive order
+	 * @param array<string,int> $store parts stored without compression
+	 * @return string the archive bytes
+	 */
+	public static function zip(array $parts, array $store = []): string {
+		$path = tempnam(sys_get_temp_dir(), 'ooxml');
+		$zip = new \ZipArchive();
+		$zip->open($path, \ZipArchive::OVERWRITE);
+		foreach ($parts as $name => $content) {
+			$zip->addFromString($name, $content);
+			$zip->setCompressionName($name, isset($store[$name]) ? \ZipArchive::CM_STORE : \ZipArchive::CM_DEFLATE);
+			$zip->setMtimeName($name, 1700000000 + crc32($name) % 100000);
+		}
+		$zip->close();
+		$bytes = (string)file_get_contents($path);
+		unlink($path);
+		return $bytes;
+	}
+
+	/** @param array<string,string> $overrides part => content type @return string [Content_Types].xml */
+	public static function types(array $overrides, string $extra = ''): string {
+		$xml = '<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+			. '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+			. '<Default Extension="xml" ContentType="application/xml"/>' . $extra;
+		foreach ($overrides as $part => $type) {
+			$xml .= '<Override PartName="/' . $part . '" ContentType="' . $type . '"/>';
+		}
+		return $xml . '</Types>';
+	}
+
+	/** @param list<array{0:string,1:string,2:string}> $rels id, type suffix, target @return string a .rels part */
+	public static function rels(array $rels): string {
+		$xml = '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">';
+		foreach ($rels as [$id, $type, $target]) {
+			$xml .= '<Relationship Id="' . $id . '" Type="' . self::REL . '/' . $type . '" Target="' . $target . '"/>';
+		}
+		return $xml . '</Relationships>';
+	}
+
+	/**
+	 * @param string $body inside w:body
+	 * @param array<string,string> $extra more parts (settings, signatures, macros)
+	 * @return array<string,string> the parts of a DOCX
+	 */
+	public static function docxParts(string $body = '<w:p><w:r><w:t>Olá</w:t></w:r></w:p>', array $extra = []): array {
+		return ['[Content_Types].xml' => self::types(['word/document.xml' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml']),
+			'_rels/.rels' => self::rels([['rId1', 'officeDocument', 'word/document.xml']]),
+			'word/document.xml' => '<?xml version="1.0" encoding="UTF-8"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>'
+				. $body . '</w:body></w:document>',
+			'word/_rels/document.xml.rels' => self::rels([['rId9', 'styles', 'styles.xml']]),
+			'word/styles.xml' => '<?xml version="1.0"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"/>',
+			'word/media/image1.png' => "\x89PNG\r\n\x1a\n" . str_repeat("\x00\x01", 64)] + $extra;
+	}
+
+	/**
+	 * @param array<string,string> $sheets sheet name => sheetData inner XML
+	 * @param list<string> $strings shared strings
+	 * @return string a real XLSX
+	 */
+	public static function xlsx(array $sheets, array $strings = []): string {
+		$ns = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="' . self::REL . '"';
+		$book = '<?xml version="1.0" encoding="UTF-8"?><workbook ' . $ns . '><sheets>';
+		$rels = [['rIdS', 'sharedStrings', 'sharedStrings.xml']];
+		$parts = [];
+		$i = 0;
+		foreach ($sheets as $name => $data) {
+			$i++;
+			$book .= '<sheet name="' . htmlspecialchars($name, ENT_XML1) . '" sheetId="' . $i . '" r:id="rId' . $i . '"/>';
+			$rels[] = ['rId' . $i, 'worksheet', 'worksheets/sheet' . $i . '.xml'];
+			$parts['xl/worksheets/sheet' . $i . '.xml'] = '<?xml version="1.0" encoding="UTF-8"?><worksheet ' . $ns . '><sheetData>' . $data . '</sheetData></worksheet>';
+		}
+		$sst = '<?xml version="1.0" encoding="UTF-8"?><sst ' . $ns . '>';
+		foreach ($strings as $s) {
+			$sst .= '<si>' . $s . '</si>';
+		}
+		return self::zip(['[Content_Types].xml' => self::types(['xl/workbook.xml' => self::XLSX . '.main+xml']),
+			'_rels/.rels' => self::rels([['rId1', 'officeDocument', 'xl/workbook.xml']]),
+			'xl/workbook.xml' => $book . '</sheets></workbook>', 'xl/_rels/workbook.xml.rels' => self::rels($rels),
+			'xl/sharedStrings.xml' => $sst . '</sst>'] + $parts);
+	}
+
+	/**
+	 * @param list<array{0:string,1:string|null}> $slides slide body (p:spTree inner XML) and notes body, in presentation order
+	 * @return string a real PPTX whose slide parts are numbered in reverse of their order
+	 */
+	public static function pptx(array $slides): string {
+		$p = 'xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="' . self::REL . '"';
+		$list = '';
+		$rels = [];
+		$parts = [];
+		$count = count($slides);
+		foreach ($slides as $index => [$body, $notes]) {
+			$file = $count - $index;
+			$list .= '<p:sldId id="' . (256 + $index) . '" r:id="rId' . $file . '"/>';
+			$rels[] = ['rId' . $file, 'slide', 'slides/slide' . $file . '.xml'];
+			$parts['ppt/slides/slide' . $file . '.xml'] = '<?xml version="1.0"?><p:sld ' . $p . '><p:cSld><p:spTree>' . $body . '</p:spTree></p:cSld></p:sld>';
+			if ($notes !== null) {
+				$parts['ppt/slides/_rels/slide' . $file . '.xml.rels'] = self::rels([['rIdN', 'notesSlide', '../notesSlides/notesSlide' . $file . '.xml']]);
+				$parts['ppt/notesSlides/notesSlide' . $file . '.xml'] = '<?xml version="1.0"?><p:notes ' . $p . '><p:cSld><p:spTree>' . $notes . '</p:spTree></p:cSld></p:notes>';
+			}
+		}
+		return self::zip(['[Content_Types].xml' => self::types(['ppt/presentation.xml' => self::PPTX . '.main+xml']),
+			'_rels/.rels' => self::rels([['rId0', 'officeDocument', 'ppt/presentation.xml']]),
+			'ppt/presentation.xml' => '<?xml version="1.0"?><p:presentation ' . $p . '><p:sldIdLst>' . $list . '</p:sldIdLst></p:presentation>',
+			'ppt/_rels/presentation.xml.rels' => self::rels($rels)] + $parts);
+	}
+
+	/** @param string ...$paragraphs texts @param string $placeholder ph type @return string one p:sp with those paragraphs */
+	public static function shape(string $placeholder = '', string ...$paragraphs): string {
+		$ph = $placeholder === '' ? '' : '<p:ph type="' . $placeholder . '"/>';
+		$xml = '<p:sp><p:nvSpPr><p:cNvPr id="1" name="s"/><p:cNvSpPr/><p:nvPr>' . $ph . '</p:nvPr></p:nvSpPr><p:txBody>';
+		foreach ($paragraphs as $text) {
+			$xml .= '<a:p><a:r><a:t>' . $text . '</a:t></a:r></a:p>';
+		}
+		return $xml . '</p:txBody></p:sp>';
+	}
+}

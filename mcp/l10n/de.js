@@ -2627,6 +2627,21 @@ OC.L10N.register(
     "The new series was accepted, but its contents could not be verified. The MCP did not shorten the original series; occurrences may be duplicated from the split. Review both series before another action; do not repeat this write automatically." : "Die neue Serie wurde angenommen, aber ihr Inhalt konnte nicht überprüft werden. Der MCP hat die ursprüngliche Serie nicht verkürzt; Termine erscheinen ab der Aufteilung möglicherweise doppelt. Prüfen Sie beide Serien vor einer weiteren Aktion; wiederholen Sie diesen Schreibvorgang nicht automatisch.",
     "The shortened original series was accepted, but its readback could not be verified. The new series was created and verified. Review both series before another action; do not repeat this write automatically." : "Die verkürzte ursprüngliche Serie wurde angenommen, aber ihr erneutes Lesen konnte nicht überprüft werden. Die neue Serie wurde erstellt und überprüft. Prüfen Sie beide Serien vor einer weiteren Aktion; wiederholen Sie diesen Schreibvorgang nicht automatisch.",
     "New series UID: %s." : "UID der neuen Serie: %s.",
-    "series.split" : "eine wiederkehrende Serie aufteilen"
+    "series.split" : "eine wiederkehrende Serie aufteilen",
+    "Send own notification" : "Eigene Benachrichtigung senden",
+    "MCP for Cloud" : "MCP for Cloud",
+    "Send a notification to your own account." : "Sende eine Benachrichtigung an dein eigenes Konto.",
+    "Link: %s" : "Link: %s",
+    "The notification is delivered to your own account and cannot be recalled once sent." : "Die Benachrichtigung wird an dein eigenes Konto zugestellt und kann nach dem Versand nicht zur\u00fcckgerufen werden.",
+    "The notification was sent to your own account. A later read shows it with this id." : "Die Benachrichtigung wurde an dein eigenes Konto gesendet. Ein sp\u00e4teres Lesen zeigt sie mit dieser ID.",
+    "The notification could not be sent. Nothing was stored, and it was not tried again." : "Die Benachrichtigung konnte nicht gesendet werden. Es wurde nichts gespeichert, und es wurde nicht erneut versucht.",
+    "The notification may have been sent, but the result is uncertain. It was not tried again." : "Die Benachrichtigung wurde m\u00f6glicherweise gesendet, aber das Ergebnis ist ungewiss. Es wurde nicht erneut versucht.",
+    "Sending notifications is not available." : "Das Senden von Benachrichtigungen ist nicht verf\u00fcgbar.",
+    "Sending a notification while impersonating another account is not allowed." : "Das Senden einer Benachrichtigung w\u00e4hrend der Identit\u00e4ts\u00fcbernahme eines anderen Kontos ist nicht erlaubt.",
+    "The signed-in account does not match the account that would receive this notification." : "Das angemeldete Konto stimmt nicht mit dem Konto \u00fcberein, das diese Benachrichtigung erhalten w\u00fcrde.",
+    "You cannot send notifications." : "Du kannst keine Benachrichtigungen senden.",
+    "Provide a subject of 1 to 255 characters, an optional message of at most 1000 characters and an optional http(s) link of at most 2048 characters." : "Gib einen Betreff mit 1 bis 255 Zeichen, eine optionale Nachricht mit h\u00f6chstens 1000 Zeichen und einen optionalen http(s)-Link mit h\u00f6chstens 2048 Zeichen an.",
+    "send notifications" : "Benachrichtigungen senden",
+    "Send own notifications to the own account; starts off" : "Eigene Benachrichtigungen an das eigene Konto senden; anfangs deaktiviert"
 },
 "nplurals=2; plural=(n != 1);");

@@ -602,7 +602,7 @@
 			...window.OCA.Mcp.Admin.pollsGrants?.levelLabels(),
 			prepare: t('mcp', 'Prepare meetings'), none: t('mcp', 'None'),
 			read: t('mcp', 'Read'),
-			move_across: t('mcp', 'Full and moving across storages'),
+			move_across: t('mcp', 'Edit and moving across storages'),
 			edit: t('mcp', 'Edit'),
 			full: t('mcp', 'Full'),
 			subscriptions: t('mcp', 'Full and subscribed calendars'),
@@ -701,15 +701,15 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 /**
- * Access levels of Files: Read, then Edit adds editing, creating, moving and restoring, then Full adds sharing, links, deleting, tags, comments and personal favorites. A separate final level adds cross-storage moves.
+ * Access levels of Files: Read, then Edit adds editing, creating, moving and restoring, then Edit and moving across storages adds cross-storage moves, then Full adds sharing, links, deleting, tags, comments and personal favorites.
  * Registered in window.OCA.Mcp.Admin.levelCatalog, which src/admin/admin-levels.js reads; see that file for how tiers make levels.
  */
 (function (root) {
 	'use strict'
 
 	const catalog = root.OCA.Mcp.Admin.levelCatalog = root.OCA.Mcp.Admin.levelCatalog || { tiers: {}, tierNames: {} }
-	catalog.tiers.files = [['read'], ['edit', 'create', 'move', 'restore'], ['share', 'link', 'delete', 'tags', 'comments', 'favorites'], ['move_across']]
-	catalog.tierNames.files = ['read', 'edit', 'full', 'move_across']
+	catalog.tiers.files = [['read'], ['edit', 'create', 'move', 'restore'], ['move_across'], ['share', 'link', 'delete', 'tags', 'comments', 'favorites']]
+	catalog.tierNames.files = ['read', 'edit', 'move_across', 'full']
 })(typeof window !== 'undefined' ? window : globalThis)
 ;
 /* admin/access/levels/notes.js */

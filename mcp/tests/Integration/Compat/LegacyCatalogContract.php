@@ -9,6 +9,8 @@ namespace OCA\Mcp\Tests\Integration\Compat;
 
 /** Keeps the complete legacy operation matrix, explicitly allowing only the documented 1.2.2 and approved 1.3.0 F00 and Collectives C01–C04 and denied 1.4.0/1.5.0 opt-in additions. */
 final class LegacyCatalogContract {
+	/** The approved workflow order of the Files operations (#73); the catalog keeps the operations, the matrix follows this order. */
+	public const FILES_ORDER = ['read', 'edit', 'create', 'move', 'move_across', 'restore', 'delete', 'share', 'link', 'tags', 'comments', 'favorites'];
 	/**
 	 * @param array<string, list<string>> $baseline catalog actually read from the released 1.0.8 code
 	 * @param array<string, list<string>> $current candidate catalog
@@ -27,6 +29,10 @@ final class LegacyCatalogContract {
 			'collectives' => ['read', 'create', 'edit', 'move', 'collective.create', 'members'],
 		];
 		$expected = RoutineCatalogAdditions::catalog($expected);
+		$expected['files'] = array_values(array_merge(
+			array_intersect(self::FILES_ORDER, $expected['files']),
+			array_diff($expected['files'], self::FILES_ORDER),
+		));
 		if (RoutineCatalogAdditions::overlaps($baseline) || array_intersect(['mail', 'tables', 'forms', 'polls', 'collectives'], array_keys($baseline)) !== []
 			|| in_array('delete', $baseline['files'], true) || $current !== $expected) {
 			throw new \UnexpectedValueException('Legacy catalog changed beyond the documented 1.2.2 and approved 1.3.0 F00, Collectives C01–C04 and denied 1.4.0/1.5.0 opt-in additions');

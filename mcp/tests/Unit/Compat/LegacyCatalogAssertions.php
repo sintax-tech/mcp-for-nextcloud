@@ -39,7 +39,7 @@ final class LegacyCatalogAssertions {
 		Assert::assertSame($released, LegacyCatalogContract::baseline($released, GrantCatalog::CATALOG));
 
 		$baseline = ['files' => ['read', 'edit'], 'notes' => ['read'], 'calendar' => ['read']];
-		$current = RoutineCatalogAdditions::catalog(['files' => ['read', 'edit', 'delete'], 'notes' => ['read'], 'calendar' => ['read']] + self::MODULES);
+		$current = RoutineCatalogAdditions::catalog(['files' => ['read', 'edit', 'move_across', 'delete', 'tags', 'comments', 'favorites'], 'notes' => ['read'], 'calendar' => ['read']] + self::MODULES);
 		Assert::assertSame($baseline, LegacyCatalogContract::baseline($baseline, $current));
 		$missing = $current;
 		$missing['files'] = ['read', 'delete'];

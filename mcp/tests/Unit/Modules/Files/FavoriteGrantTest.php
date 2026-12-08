@@ -25,11 +25,11 @@ final class FavoriteGrantTest extends TestCase {
 	private const LEGACY = ['read', 'edit', 'create', 'move', 'restore', 'share', 'link', 'delete', 'tags', 'comments', 'move_across'];
 
 	/**
-	 * @return void the operation is the one the personal favorite tool is admitted by, appended last, and denied by default
+	 * @return void the operation is the one the personal favorite tool is admitted by, catalogued in the workflow order, and denied by default
 	 */
 	public function testNewOperationIsCatalogedAndDeniedByDefault(): void {
 		self::assertSame('favorites', SetFavorite::definition()->operation);
-		self::assertSame([...self::LEGACY, 'favorites'], GrantCatalog::CATALOG['files']);
+		self::assertSame(['read', 'edit', 'create', 'move', 'move_across', 'restore', 'delete', 'share', 'link', 'tags', 'comments', 'favorites'], GrantCatalog::CATALOG['files']);
 		self::assertTrue(GrantPolicy::inCatalog('files', 'favorites'));
 		self::assertFalse(GrantPolicy::defaultGranted('files', 'favorites'));
 		$data = new InMemoryConfig();
@@ -87,6 +87,6 @@ final class FavoriteGrantTest extends TestCase {
 		$tiers = json_decode(str_replace("'", '"', $match[1]), true, flags: JSON_THROW_ON_ERROR);
 		self::assertNotContains('favorites', $tiers[0]);
 		self::assertNotContains('favorites', $tiers[1]);
-		self::assertContains('favorites', $tiers[2]);
+		self::assertContains('favorites', $tiers[3]);
 	}
 }

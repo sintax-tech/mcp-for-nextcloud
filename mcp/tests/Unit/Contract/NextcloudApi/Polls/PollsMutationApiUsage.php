@@ -27,6 +27,7 @@ final class PollsMutationApiUsage {
 		],
 		'OCA\\Polls\\Db\\Option::setDateTime' => [
 			'missing' => ['31', '32'], 'fallback' => 'OCA\\Polls\\Db\\Option::setOption', 'by' => PollsOptionValues::class,
+			'elsewhere' => ['Modules/Notifications/Integration/NotificationsDelivery.php' => 'OCP\\Notification\\INotification::setDateTime'],
 		],
 		'OCA\\Polls\\Db\\Option::setOption' => [
 			'missing' => ['33', '34', '35'], 'fallback' => 'OCA\\Polls\\Db\\Option::setDateTime', 'by' => PollsOptionValues::class,

@@ -129,6 +129,27 @@ final class OfficePartTypesTest extends TestCase {
 		self::assertSame('extraction_failed', $this->tool($macro, 'm.xlsx')['lossless_reason'] ?? null);
 	}
 
+	/** A chart or dialog sheet is read to its end, keeping nothing: malformed XML far after its root is refused, not listed. */
+	public function testMalformedChartAndDialogSheetsAreRefused(): void {
+		$xlsx = OoxmlFixture::xlsx(['Dados' => '<row r="1"><c r="A1" t="inlineStr"><is><t>valor</t></is></c></row>']);
+		$ns = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="' . OoxmlFixture::REL . '"';
+		foreach (['chartsheet', 'dialogsheet'] as $kind) {
+			$book = '<?xml version="1.0"?><workbook ' . $ns . '><sheets><sheet name="Aba" sheetId="1" r:id="rIdX"/></sheets></workbook>';
+			$rels = OoxmlFixture::rels([['rIdX', $kind, $kind . 's/sheet1.xml']]);
+			$types = OoxmlFixture::types(['xl/workbook.xml' => OoxmlFixture::XLSX . '.main+xml',
+				'xl/' . $kind . 's/sheet1.xml' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.' . $kind . '+xml']);
+			$far = str_repeat('<sheetPr codeName="' . str_repeat('x', 200) . '"/>', 1500); // the error comes well after the root
+			foreach (['<' . $kind . ' ' . $ns . '>' . $far . '<unclosed></' . $kind . '>', '<' . $kind . ' ' . $ns . '>' . $far . '<a></b></' . $kind . '>'] as $broken) {
+				$bytes = OoxmlFixture::replace($xlsx, ['[Content_Types].xml' => $types, 'xl/workbook.xml' => $book, 'xl/_rels/workbook.xml.rels' => $rels,
+					'xl/' . $kind . 's/sheet1.xml' => '<?xml version="1.0"?>' . $broken]);
+				foreach (['transitional' => $bytes, 'Strict' => OoxmlFixture::strict($bytes)] as $variant => $package) {
+					$result = $this->tool($package, 'b.xlsx');
+					self::assertSame(['', 'extraction_failed'], [$result['text'], $result['lossless_reason'] ?? null], $variant . ' ' . $kind);
+				}
+			}
+		}
+	}
+
 	/**
 	 * @param string $case the mismatch
 	 * @return array{0:string,1:string} the package and its file name

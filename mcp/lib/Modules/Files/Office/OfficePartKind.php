@@ -97,7 +97,8 @@ final class OfficePartKind {
 	}
 
 	/**
-	 * For a part whose content is not read (a chart or dialog sheet): only up to its root element.
+	 * For a part whose content is not used (a chart or dialog sheet): its root is checked and the rest is streamed to the
+	 * end, keeping nothing, so malformed XML anywhere in it refuses, within the ceilings of {@see OfficeXml::stream()}.
 	 *
 	 * @param string $xml the part
 	 * @param string $kind the kind it must be
@@ -109,6 +110,8 @@ final class OfficePartKind {
 			while ($reader->read() && $reader->nodeType !== XMLReader::ELEMENT) {
 			}
 			self::assertRoot($reader, $kind, $what);
+			while ($reader->read()) {
+			}
 		});
 	}
 

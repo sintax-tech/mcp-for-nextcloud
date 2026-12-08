@@ -10,8 +10,9 @@ namespace OCA\Mcp\Modules\Files\Office;
 /**
  * The `_xHHHH_` escapes of an XLSX string (ST_Xstring): Excel writes a character that XML cannot carry, such as a
  * control character, as `_x` and four hex digits and `_`, and a literal `_x` as `_x005F_x`. Decoding never makes the
- * text longer, so the bytes counted before it stay an upper bound. A surrogate pair becomes its character; a lone
- * surrogate becomes U+FFFD. Control characters that come out are left to {@see \OCA\Mcp\Modules\Files\Extraction\TextNeutralizer}.
+ * text longer, so the bytes counted before it stay an upper bound. A surrogate pair becomes its character, and a second
+ * escape is consumed only when it closes such a pair; a lone surrogate becomes U+FFFD. Control characters that come
+ * out are left to {@see \OCA\Mcp\Modules\Files\Extraction\TextNeutralizer}.
  */
 final class XlsxEscapes {
 	/**
@@ -22,14 +23,14 @@ final class XlsxEscapes {
 		if (!str_contains($text, '_x')) {
 			return $text;
 		}
-		return (string)preg_replace_callback('/_x([0-9A-Fa-f]{4})_(?:_x([0-9A-Fa-f]{4})_)?/', static function (array $match): string {
-			$first = hexdec($match[1]);
-			$second = isset($match[2]) ? hexdec($match[2]) : null;
-			if ($first >= 0xD800 && $first <= 0xDBFF && $second !== null && $second >= 0xDC00 && $second <= 0xDFFF) {
-				return mb_chr(0x10000 + (($first - 0xD800) << 10) + ($second - 0xDC00), 'UTF-8');
-			}
-			return self::character($first) . ($second === null ? '' : self::character($second));
-		}, $text);
+		// A second escape is taken only when the first is a high surrogate and the second a low one: a valid pair.
+		return (string)preg_replace_callback('/_x([dD][89abAB][0-9A-Fa-f]{2})__x([dD][c-fC-F][0-9A-Fa-f]{2})_|_x([0-9A-Fa-f]{4})_/',
+			static function (array $match): string {
+				if (($match[3] ?? '') !== '') {
+					return self::character((int)hexdec($match[3]));
+				}
+				return (string)mb_chr(0x10000 + (((int)hexdec($match[1]) - 0xD800) << 10) + ((int)hexdec($match[2]) - 0xDC00), 'UTF-8');
+			}, $text);
 	}
 
 	/** @param int $code one UTF-16 code unit @return string its character, U+FFFD for a lone surrogate */

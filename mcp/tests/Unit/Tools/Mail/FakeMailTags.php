@@ -11,6 +11,8 @@ namespace OCA\Mcp\Tests\Unit\Tools\Mail;
 final class FakeMailTags {
 	/** @var array<string,list<int>> Links by actor and Message-ID. */
 	public array $links = [];
+	/** Native catalogue failure, distinct from a missing or foreign tag. */
+	public ?\Throwable $lookupFailure = null;
 	/** @var list<array{int,bool}> Native attempts. */
 	public array $attempts = [];
 	/** @param \ArrayObject<int,string> $journal Native call journal. */
@@ -19,7 +21,7 @@ final class FakeMailTags {
 	public function mapper(string $userId): object {
 		return new RecordingDouble('TagMapper', [
 			'getAllTagsForUser' => fn (string $uid): array => [$this->tag(1), $this->tag(2)],
-			'getTagForUser' => fn (int $id, string $uid): object => in_array($id, [1, 2], true) ? $this->tag($id) : throw new \OCP\AppFramework\Db\DoesNotExistException('missing'),
+			'getTagForUser' => fn (int $id, string $uid): object => $this->lookupFailure !== null ? throw $this->lookupFailure : (in_array($id, [1, 2], true) ? $this->tag($id) : throw new \OCP\AppFramework\Db\DoesNotExistException('missing')),
 			'getAllTagsForMessages' => function (array $messages, string $uid): array {
 				$out = [];
 				foreach ($messages as $message) { $key = (string)$message->getMessageId(); $out[$key] = array_map($this->tag(...), $this->links[$uid . ':' . $key] ?? []); }

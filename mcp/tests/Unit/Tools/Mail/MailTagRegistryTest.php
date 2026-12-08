@@ -19,6 +19,23 @@ use PHPUnit\Framework\TestCase;
 
 /** Both tag grants are enforced at the real protocol boundary, before validation and again on confirmation. */
 final class MailTagRegistryTest extends TestCase {
+	/** @return void A broken catalogue is an error, never an empty success or an unguarded search. */
+	public function testCatalogueFailurePropagatesWithoutNativeSearchOrResults(): void {
+		[$registry, $policy, $app] = $this->scene();
+		$policy->setGrant('alice', 'mail', 'messages', true);
+		$failure = new \RuntimeException('tag catalogue unavailable');
+		$app->tags()->lookupFailure = $failure;
+		try {
+			\OCA\Mcp\Modules\Mail\Integration\MailTagGateway::ownsSearchTag($app, 'alice', 1);
+			self::fail('catalogue failure must propagate');
+		} catch (\RuntimeException $error) { self::assertSame($failure, $error); }
+		$result = $registry->call('mail_search_messages', ['account_id' => 11, 'tag' => 1], 'alice');
+		self::assertTrue($result['isError']);
+		self::assertArrayNotHasKey('messages', $result);
+		self::assertStringNotContainsString('tag catalogue unavailable', $result['content'][0]['text']);
+		self::assertNotContains('MessageMapper::findIdsByQuery', $app->journal->getArrayCopy());
+	}
+
 	/** @return void A colleague's tag on the same Message-ID cannot filter the actor's messages. */
 	public function testForeignAndMissingSearchTagsHaveTheSameEmptyEnvelopeWithoutQueries(): void {
 		[$registry, $policy, $app] = $this->scene();

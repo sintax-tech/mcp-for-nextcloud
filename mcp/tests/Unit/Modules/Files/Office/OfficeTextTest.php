@@ -153,6 +153,22 @@ final class OfficeTextTest extends TestCase {
 		return $content;
 	}
 
+	/**
+	 * The date notes state the serial systems exactly: in 1900, serial 1 is 1900-01-01 and serial 60 the 1900-02-29 that
+	 * never existed, so later serials count from 1899-12-30; in 1904, serials count from 1904-01-01. A cell stored as a
+	 * date (t="d") keeps its ISO date, and both notes say so.
+	 */
+	public function testDateNotesStateTheSerialSystemsAndIsoCells(): void {
+		foreach (['1900-01-01', 'serial 60', '1900-02-29', '1899-12-30', 't="d"'] as $fact) {
+			self::assertStringContainsString($fact, XlsxText::DATE_NOTE, $fact);
+		}
+		foreach (['1904-01-01', 't="d"'] as $fact) {
+			self::assertStringContainsString($fact, XlsxText::DATE_NOTE_1904, $fact);
+		}
+		$sheet = '<row r="1"><c r="A1" t="d"><v>2026-12-08T09:30:00</v></c><c r="B1"><v>46364.395833333336</v></c></row>';
+		self::assertSame("## S\n2026-12-08T09:30:00\t46364.395833333336", $this->tool($this->xlsx(['S' => $sheet]), 'd.xlsx')['text']);
+	}
+
 	/** A cell in a far column of many rows passes the cell ceiling: the whole text is refused, never cut. */
 	public function testXlsxCeilingRefusesTheWholeText(): void {
 		$rows = '';

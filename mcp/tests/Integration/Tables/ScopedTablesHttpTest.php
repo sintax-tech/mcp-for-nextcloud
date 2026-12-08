@@ -75,7 +75,9 @@ final class ScopedTablesHttpTest extends IntegrationTestCase {
 		$this->actors->scope(WriteCellScene::OWNER, [$s->source, $s->destination]);
 		$columns = $this->client(WriteCellScene::OWNER)->tool('tables_list_columns', ['table_id' => $s->source]);
 		self::assertTrue($columns->ok(), $columns->describe());
-		self::assertSame([$s->plain, $s->relation], array_column($columns->json()['columns'], 'id'));
+		$expected = [$s->plain, $s->relation]; $actual = array_column($columns->json()['columns'], 'id');
+		sort($expected, SORT_NUMERIC); sort($actual, SORT_NUMERIC);
+		self::assertSame($expected, $actual, 'Both admitted columns must return, regardless of native row order');
 	}
 
 	public function testQueriesSavedRulesAndCrossTableRelationWritesRefuseBeforeAnyNativeEffect(): void {

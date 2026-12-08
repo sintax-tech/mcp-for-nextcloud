@@ -223,15 +223,25 @@ abstract class ItemProtectionHttpTestCase extends IntegrationTestCase {
 	 */
 	protected function candidate(string $kind, int $index = 0): array {
 		$query = $kind === 'card' ? ['boardId' => (string)$this->deck['board']] : $this->events[$index];
-		$response = $this->api('GET', '/api/my/marks/candidates/' . $kind . '?' . http_build_query($query), $this->sessions[$index]);
-		self::assertSame(200, $response['status']);
-		self::assertLessThanOrEqual(50, count($response['json']['items']));
-		$rows = array_values(array_filter($response['json']['items'], fn (array $row): bool => match ($kind) {
-			'card' => (string)$row['cardId'] === (string)$this->deck['card'],
-			'event' => $row['uid'] === $this->events[$index]['uid'] && $row['objectUri'] === 'series.ics',
-			'occurrence' => $row['rid'] === 'instant:20300102T100000Z',
-		}));
-		self::assertNotEmpty($rows, 'The native fixture must be present in the HTTP picker.');
+		$seen = []; $rows = [];
+		do {
+			$response = $this->api('GET', '/api/my/marks/candidates/' . $kind . '?' . http_build_query($query), $this->sessions[$index]);
+			self::assertSame(200, $response['status']);
+			self::assertLessThanOrEqual(50, count($response['json']['items']));
+			$rows = array_merge($rows, array_values(array_filter($response['json']['items'], fn (array $row): bool => match ($kind) {
+				'card' => (string)$row['cardId'] === (string)$this->deck['card'],
+				'event' => $row['uid'] === $this->events[$index]['uid'] && $row['objectUri'] === 'series.ics',
+				'occurrence' => $row['rid'] === 'instant:20300102T100000Z',
+			})));
+			$cursor = $response['json']['nextCursor'];
+			if ($cursor !== null) {
+				self::assertIsString($cursor);
+				self::assertArrayNotHasKey($cursor, $seen, 'Picker cursor must progress');
+				$seen[$cursor] = true; $query['cursor'] = $cursor;
+				self::assertLessThan(10000, count($seen));
+			}
+		} while ($cursor !== null);
+		self::assertCount(1, $rows, 'The native fixture must occur exactly once across the HTTP picker pages.');
 		self::assertIsBool($rows[0]['markedByYou']);
 		self::assertIsBool($rows[0]['protectedByAdministrator']);
 		return $rows[0];

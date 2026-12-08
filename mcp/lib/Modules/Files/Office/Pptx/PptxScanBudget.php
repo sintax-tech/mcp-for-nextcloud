@@ -17,8 +17,16 @@ final class PptxScanBudget {
 	private int $bytesLeft = PptxEditLimits::MAX_SCAN_BYTES;
 	private int $costLeft = PptxEditLimits::MAX_SCAN_COST;
 
-	/** @param OfficePackage $package open presentation */
-	public function __construct(private readonly OfficePackage $package) {
+	/**
+	 * @param OfficePackage $package open presentation
+	 * @param bool $filtered whether one slide was already selected
+	 * @param bool $includeNotes whether the request also searches notes
+	 */
+	public function __construct(
+		private readonly OfficePackage $package,
+		private readonly bool $filtered,
+		private readonly bool $includeNotes,
+	) {
 		$this->partSizes = array_column($package->entries(), 'size', 'name');
 	}
 
@@ -35,13 +43,13 @@ final class PptxScanBudget {
 		}
 		$this->bytesLeft -= $size;
 		if ($this->bytesLeft < 0) {
-			throw new ToolFailure(OfficePptxMessages::scanTotalTooLarge());
+			throw new ToolFailure(OfficePptxMessages::scanTotalTooLarge($this->filtered, $this->includeNotes));
 		}
 
 		$xml = $this->package->part($part);
 		$this->costLeft -= PptxEditLimits::check($xml, $refusal);
 		if ($this->costLeft < 0) {
-			throw new ToolFailure(OfficePptxMessages::scanTotalTooLarge());
+			throw new ToolFailure(OfficePptxMessages::scanTotalTooLarge($this->filtered, $this->includeNotes));
 		}
 		return $xml;
 	}

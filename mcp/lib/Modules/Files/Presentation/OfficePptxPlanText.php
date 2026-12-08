@@ -81,6 +81,10 @@ final class OfficePptxPlanText {
 			$place = ($item['location'] ?? 'slide') === 'notes'
 				? Translator::t('Speaker notes of slide %s', [(string)$item['slide']])
 				: Translator::t('Slide %s', [(string)$item['slide']]);
+			$variant = $item['variant'] ?? null;
+			if ($variant === 'choice' || $variant === 'fallback') {
+				$place .= ' · ' . ucfirst($variant);
+			}
 			$lines[] = '- ' . Translator::t('#%s — %s (%s): %s', [
 				(string)$item['occurrence'],
 				$place,

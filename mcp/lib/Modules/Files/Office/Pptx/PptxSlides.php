@@ -22,6 +22,7 @@ use OCA\Mcp\Modules\Files\Presentation\OfficePptxMessages;
 final class PptxSlides {
 	private const PRESENTATION = 'http://schemas.openxmlformats.org/presentationml/2006/main';
 	private const DRAWING = 'http://schemas.openxmlformats.org/drawingml/2006/main';
+	private const PART_TYPE = 'application/vnd.openxmlformats-officedocument.presentationml.';
 	private const DOC = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
 	/** Notes placeholders that belong to page chrome rather than speaker notes. */
 	private const NOT_NOTES = ['sldNum', 'dt', 'ftr', 'hdr', 'sldImg'];
@@ -61,7 +62,8 @@ final class PptxSlides {
 		}
 		$dom = OfficeXml::dom($budget->read($main));
 		$root = $dom->documentElement;
-		$contentType = $package->contentType($main);
+		$types = PptxPartTypes::read($budget->read('[Content_Types].xml'), array_column($package->entries(), 'name'));
+		$contentType = $types->of($main);
 		if (!$root instanceof DOMElement || $root->namespaceURI !== self::PRESENTATION || $root->localName !== 'presentation'
 			|| (stripos($contentType, 'presentation') === false && stripos($contentType, 'slideshow') === false)) {
 			throw new ToolFailure(OfficePptxMessages::notPptx());
@@ -86,12 +88,16 @@ final class PptxSlides {
 			if ($part === null || !$package->has($part)) {
 				throw new ToolFailure(OfficePptxMessages::notPptx());
 			}
+			if ($types->of($part) !== self::PART_TYPE . 'slide+xml') {
+				throw new ToolFailure(OfficePptxMessages::unexpectedStructure());
+			}
 			self::claimPart($part, $seenParts);
 			$number++;
 			$notesPart = null;
 			foreach ($package->relationships($part) as $rel) {
-				if (!$rel['external'] && str_ends_with($rel['type'], '/notesSlide') && $package->has($rel['target'])) {
-					if ($notesPart !== null) {
+				if (str_ends_with($rel['type'], '/notesSlide')) {
+					if ($notesPart !== null || $rel['external'] || !$package->has($rel['target'])
+						|| $types->of($rel['target']) !== self::PART_TYPE . 'notesSlide+xml') {
 						throw new ToolFailure(OfficePptxMessages::unexpectedStructure());
 					}
 					$notesPart = $rel['target'];
@@ -101,6 +107,11 @@ final class PptxSlides {
 			$out[] = ['number' => $number, 'part' => $part, 'notes' => $notesPart];
 		}
 		return $out;
+	}
+
+	/** @param string|null $namespace XML namespace @param string $name local name @param bool $notes expected notes part */
+	public static function isPartRoot(?string $namespace, string $name, bool $notes): bool {
+		return $namespace === self::PRESENTATION && $name === ($notes ? 'notes' : 'sld');
 	}
 
 	/** @param string $part resolved ZIP member @param array<string,true> $seenParts already claimed slide or notes parts */

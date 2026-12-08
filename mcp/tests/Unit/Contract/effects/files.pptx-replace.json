@@ -39,8 +39,8 @@
                             "context_before": "Olá",
                             "context_after": "Olá!",
                             "size": {
-                                "before": 1541,
-                                "after": 1544
+                                "before": 1555,
+                                "after": 1558
                             },
                             "macros": false,
                             "backup": "/MCP backups",
@@ -73,7 +73,7 @@
                 },
                 "/alice/files/document.pptx": {
                     "id": 101,
-                    "hash": "855615c08b1056dc92241aa9ae87ba28f17fd3e49e45c0dd37b73baa73332267"
+                    "hash": "acd8d87f6846a980ba4e11e91f51468644be55458b1fafa30ba135e211c61bd4"
                 }
             }
         },
@@ -107,7 +107,7 @@
                 },
                 "/alice/files/document.pptx": {
                     "id": 101,
-                    "hash": "855615c08b1056dc92241aa9ae87ba28f17fd3e49e45c0dd37b73baa73332267"
+                    "hash": "acd8d87f6846a980ba4e11e91f51468644be55458b1fafa30ba135e211c61bd4"
                 }
             }
         },
@@ -149,8 +149,8 @@
                             "context_before": "Olá",
                             "context_after": "Olá!",
                             "size": {
-                                "before": 1541,
-                                "after": 1544
+                                "before": 1555,
+                                "after": 1558
                             },
                             "macros": false,
                             "backup": "/MCP backups",
@@ -183,7 +183,7 @@
                 },
                 "/alice/files/document.pptx": {
                     "id": 101,
-                    "hash": "855615c08b1056dc92241aa9ae87ba28f17fd3e49e45c0dd37b73baa73332267"
+                    "hash": "acd8d87f6846a980ba4e11e91f51468644be55458b1fafa30ba135e211c61bd4"
                 }
             }
         },
@@ -231,8 +231,8 @@
                             "context_before": "Olá",
                             "context_after": "Olá!",
                             "size": {
-                                "before": 1541,
-                                "after": 1544
+                                "before": 1555,
+                                "after": 1558
                             },
                             "macros": false,
                             "backup": "/MCP backups",
@@ -265,7 +265,7 @@
                 },
                 "/alice/files/document.pptx": {
                     "id": 101,
-                    "hash": "855615c08b1056dc92241aa9ae87ba28f17fd3e49e45c0dd37b73baa73332267"
+                    "hash": "acd8d87f6846a980ba4e11e91f51468644be55458b1fafa30ba135e211c61bd4"
                 }
             }
         },
@@ -306,8 +306,8 @@
                             "context_before": "Olá",
                             "context_after": "Olá!",
                             "size": {
-                                "before": 1541,
-                                "after": 1544
+                                "before": 1555,
+                                "after": 1558
                             },
                             "macros": false,
                             "backup": "/MCP backups",
@@ -340,7 +340,7 @@
                 },
                 "/alice/files/document.pptx": {
                     "id": 101,
-                    "hash": "855615c08b1056dc92241aa9ae87ba28f17fd3e49e45c0dd37b73baa73332267"
+                    "hash": "acd8d87f6846a980ba4e11e91f51468644be55458b1fafa30ba135e211c61bd4"
                 }
             }
         },
@@ -362,7 +362,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "{\n    \"path\": \"/document.pptx\",\n    \"replaced\": {\n        \"fileId\": 101,\n        \"size\": 1541,\n        \"etag\": \"changed\"\n    },\n    \"backup\": \"/MCP backups/document.pptx.20260921-141320.bak\",\n    \"backupNote\": \"The original is kept in /MCP backups/document.pptx.20260921-141320.bak.\",\n    \"backupVerified\": true,\n    \"backupSize\": 1541,\n    \"size\": 1544,\n    \"etag\": \"<etag#3>\",\n    \"fileId\": 101,\n    \"access\": {\n        \"scope\": \"personal\",\n        \"owner\": \"alice\",\n        \"ownerDisplayName\": \"Alice\",\n        \"permissions\": {\n            \"read\": true,\n            \"update\": true,\n            \"create\": true,\n            \"delete\": true,\n            \"share\": true\n        }\n    },\n    \"sha256\": \"cda64c61c6d26032a4b8ebf0b95005bb654be02374aeb35937f1a74101c25d1f\",\n    \"outcome\": \"replaced\",\n    \"verified\": true,\n    \"slide\": 1,\n    \"location\": \"slide\",\n    \"shape\": \"s\",\n    \"occurrence\": 1,\n    \"before\": \"Olá\",\n    \"after\": \"Olá!\",\n    \"macros\": false,\n    \"contentVerified\": true,\n    \"message\": \"Text replaced and verified in the saved presentation.\"\n}"
+                                "text": "{\n    \"path\": \"/document.pptx\",\n    \"replaced\": {\n        \"fileId\": 101,\n        \"size\": 1555,\n        \"etag\": \"changed\"\n    },\n    \"backup\": \"/MCP backups/document.pptx.20260921-141320.bak\",\n    \"backupNote\": \"The original is kept in /MCP backups/document.pptx.20260921-141320.bak.\",\n    \"backupVerified\": true,\n    \"backupSize\": 1555,\n    \"size\": 1558,\n    \"etag\": \"<etag#3>\",\n    \"fileId\": 101,\n    \"access\": {\n        \"scope\": \"personal\",\n        \"owner\": \"alice\",\n        \"ownerDisplayName\": \"Alice\",\n        \"permissions\": {\n            \"read\": true,\n            \"update\": true,\n            \"create\": true,\n            \"delete\": true,\n            \"share\": true\n        }\n    },\n    \"sha256\": \"8057c92aef86e01a30eebd56d6a69297e8ad8a1d1e660d6de29b44fd2295aa67\",\n    \"outcome\": \"replaced\",\n    \"verified\": true,\n    \"slide\": 1,\n    \"location\": \"slide\",\n    \"shape\": \"s\",\n    \"occurrence\": 1,\n    \"before\": \"Olá\",\n    \"after\": \"Olá!\",\n    \"macros\": false,\n    \"contentVerified\": true,\n    \"message\": \"Text replaced and verified in the saved presentation.\"\n}"
                             }
                         ]
                     }
@@ -375,7 +375,7 @@
                 },
                 "/alice/files/document.pptx": {
                     "id": 101,
-                    "hash": "cda64c61c6d26032a4b8ebf0b95005bb654be02374aeb35937f1a74101c25d1f"
+                    "hash": "8057c92aef86e01a30eebd56d6a69297e8ad8a1d1e660d6de29b44fd2295aa67"
                 },
                 "/alice/files/MCP backups": {
                     "id": 102,
@@ -383,7 +383,7 @@
                 },
                 "/alice/files/MCP backups/document.pptx.20260921-141320.bak": {
                     "id": 103,
-                    "hash": "855615c08b1056dc92241aa9ae87ba28f17fd3e49e45c0dd37b73baa73332267"
+                    "hash": "acd8d87f6846a980ba4e11e91f51468644be55458b1fafa30ba135e211c61bd4"
                 }
             }
         },
@@ -418,7 +418,7 @@
                 },
                 "/alice/files/document.pptx": {
                     "id": 101,
-                    "hash": "cda64c61c6d26032a4b8ebf0b95005bb654be02374aeb35937f1a74101c25d1f"
+                    "hash": "8057c92aef86e01a30eebd56d6a69297e8ad8a1d1e660d6de29b44fd2295aa67"
                 },
                 "/alice/files/MCP backups": {
                     "id": 102,
@@ -426,7 +426,7 @@
                 },
                 "/alice/files/MCP backups/document.pptx.20260921-141320.bak": {
                     "id": 103,
-                    "hash": "855615c08b1056dc92241aa9ae87ba28f17fd3e49e45c0dd37b73baa73332267"
+                    "hash": "acd8d87f6846a980ba4e11e91f51468644be55458b1fafa30ba135e211c61bd4"
                 }
             }
         },
@@ -467,8 +467,8 @@
                             "context_before": "Olá!",
                             "context_after": "Olá!!",
                             "size": {
-                                "before": 1544,
-                                "after": 1546
+                                "before": 1558,
+                                "after": 1560
                             },
                             "macros": false,
                             "backup": "/MCP backups",
@@ -501,7 +501,7 @@
                 },
                 "/alice/files/document.pptx": {
                     "id": 101,
-                    "hash": "cda64c61c6d26032a4b8ebf0b95005bb654be02374aeb35937f1a74101c25d1f"
+                    "hash": "8057c92aef86e01a30eebd56d6a69297e8ad8a1d1e660d6de29b44fd2295aa67"
                 },
                 "/alice/files/MCP backups": {
                     "id": 102,
@@ -509,7 +509,7 @@
                 },
                 "/alice/files/MCP backups/document.pptx.20260921-141320.bak": {
                     "id": 103,
-                    "hash": "855615c08b1056dc92241aa9ae87ba28f17fd3e49e45c0dd37b73baa73332267"
+                    "hash": "acd8d87f6846a980ba4e11e91f51468644be55458b1fafa30ba135e211c61bd4"
                 }
             }
         },
@@ -531,7 +531,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "{\n    \"path\": \"/document.pptx\",\n    \"replaced\": {\n        \"fileId\": 101,\n        \"size\": 1544,\n        \"etag\": \"<etag#3>\"\n    },\n    \"backup\": \"/MCP backups/document.pptx.20260921-141320-2.bak\",\n    \"backupNote\": \"The original is kept in /MCP backups/document.pptx.20260921-141320-2.bak.\",\n    \"backupVerified\": true,\n    \"backupSize\": 1544,\n    \"size\": 1546,\n    \"etag\": \"<etag#3>+\",\n    \"fileId\": 101,\n    \"access\": {\n        \"scope\": \"personal\",\n        \"owner\": \"alice\",\n        \"ownerDisplayName\": \"Alice\",\n        \"permissions\": {\n            \"read\": true,\n            \"update\": true,\n            \"create\": true,\n            \"delete\": true,\n            \"share\": true\n        }\n    },\n    \"sha256\": \"da84d937684a3d867bf030a08ab85ab1f6e18153bdba695769bce8ab392aafb0\",\n    \"outcome\": \"replaced\",\n    \"verified\": true,\n    \"slide\": 1,\n    \"location\": \"slide\",\n    \"shape\": \"s\",\n    \"occurrence\": 1,\n    \"before\": \"Olá\",\n    \"after\": \"Olá!\",\n    \"macros\": false,\n    \"contentVerified\": true,\n    \"message\": \"Text replaced and verified in the saved presentation.\"\n}"
+                                "text": "{\n    \"path\": \"/document.pptx\",\n    \"replaced\": {\n        \"fileId\": 101,\n        \"size\": 1558,\n        \"etag\": \"<etag#3>\"\n    },\n    \"backup\": \"/MCP backups/document.pptx.20260921-141320-2.bak\",\n    \"backupNote\": \"The original is kept in /MCP backups/document.pptx.20260921-141320-2.bak.\",\n    \"backupVerified\": true,\n    \"backupSize\": 1558,\n    \"size\": 1560,\n    \"etag\": \"<etag#3>+\",\n    \"fileId\": 101,\n    \"access\": {\n        \"scope\": \"personal\",\n        \"owner\": \"alice\",\n        \"ownerDisplayName\": \"Alice\",\n        \"permissions\": {\n            \"read\": true,\n            \"update\": true,\n            \"create\": true,\n            \"delete\": true,\n            \"share\": true\n        }\n    },\n    \"sha256\": \"26b0b94a2ac700afa1e6a75670eb3410e735d151c479738d57ba8e49a5b6b9a1\",\n    \"outcome\": \"replaced\",\n    \"verified\": true,\n    \"slide\": 1,\n    \"location\": \"slide\",\n    \"shape\": \"s\",\n    \"occurrence\": 1,\n    \"before\": \"Olá\",\n    \"after\": \"Olá!\",\n    \"macros\": false,\n    \"contentVerified\": true,\n    \"message\": \"Text replaced and verified in the saved presentation.\"\n}"
                             }
                         ]
                     }
@@ -544,7 +544,7 @@
                 },
                 "/alice/files/document.pptx": {
                     "id": 101,
-                    "hash": "da84d937684a3d867bf030a08ab85ab1f6e18153bdba695769bce8ab392aafb0"
+                    "hash": "26b0b94a2ac700afa1e6a75670eb3410e735d151c479738d57ba8e49a5b6b9a1"
                 },
                 "/alice/files/MCP backups": {
                     "id": 102,
@@ -552,11 +552,11 @@
                 },
                 "/alice/files/MCP backups/document.pptx.20260921-141320.bak": {
                     "id": 103,
-                    "hash": "855615c08b1056dc92241aa9ae87ba28f17fd3e49e45c0dd37b73baa73332267"
+                    "hash": "acd8d87f6846a980ba4e11e91f51468644be55458b1fafa30ba135e211c61bd4"
                 },
                 "/alice/files/MCP backups/document.pptx.20260921-141320-2.bak": {
                     "id": 104,
-                    "hash": "cda64c61c6d26032a4b8ebf0b95005bb654be02374aeb35937f1a74101c25d1f"
+                    "hash": "8057c92aef86e01a30eebd56d6a69297e8ad8a1d1e660d6de29b44fd2295aa67"
                 }
             }
         },
@@ -592,7 +592,7 @@
                 },
                 "/alice/files/document.pptx": {
                     "id": 101,
-                    "hash": "da84d937684a3d867bf030a08ab85ab1f6e18153bdba695769bce8ab392aafb0"
+                    "hash": "26b0b94a2ac700afa1e6a75670eb3410e735d151c479738d57ba8e49a5b6b9a1"
                 },
                 "/alice/files/MCP backups": {
                     "id": 102,
@@ -600,11 +600,11 @@
                 },
                 "/alice/files/MCP backups/document.pptx.20260921-141320.bak": {
                     "id": 103,
-                    "hash": "855615c08b1056dc92241aa9ae87ba28f17fd3e49e45c0dd37b73baa73332267"
+                    "hash": "acd8d87f6846a980ba4e11e91f51468644be55458b1fafa30ba135e211c61bd4"
                 },
                 "/alice/files/MCP backups/document.pptx.20260921-141320-2.bak": {
                     "id": 104,
-                    "hash": "cda64c61c6d26032a4b8ebf0b95005bb654be02374aeb35937f1a74101c25d1f"
+                    "hash": "8057c92aef86e01a30eebd56d6a69297e8ad8a1d1e660d6de29b44fd2295aa67"
                 }
             }
         }

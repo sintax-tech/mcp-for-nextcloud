@@ -305,6 +305,11 @@ final class PptxReplaceToolTest extends TestCase {
 		$args = ['path' => self::PATH, 'find' => 'Draft', 'replace' => 'Final'];
 		$list = $this->tool->preview($args, $context);
 		self::assertSame(2, $list['total_occurrences']);
+		self::assertSame(['choice', 'fallback'], array_column($list['occurrences'], 'variant'));
+		self::assertStringContainsString('These matches include compatibility variants.', $list['warnings'][0]['message']);
+		$rendered = (string)FilesPlanRenderer::render('files_office_pptx_replace', $list);
+		self::assertStringContainsString('Choice', $rendered);
+		self::assertStringContainsString('Fallback', $rendered);
 		self::assertContains('alternate_shape', array_column($list['warnings'], 'code'));
 
 		$args['occurrence'] = 2;

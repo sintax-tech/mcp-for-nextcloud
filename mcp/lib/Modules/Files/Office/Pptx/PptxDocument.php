@@ -61,14 +61,14 @@ final class PptxDocument {
 			if ($package->signed()) {
 				throw new ToolFailure(OfficePptxMessages::signed());
 			}
-			$budget = new PptxScanBudget($package);
+			$budget = new PptxScanBudget($package, $slide !== null, $notes);
 			foreach ($package->entries() as $entry) {
-				if ($entry['name'] === '[Content_Types].xml' || str_ends_with($entry['name'], '.rels')) {
+				if (str_ends_with($entry['name'], '.rels')) {
 					$budget->read($entry['name']);
 				}
 			}
-			$macros = $package->macros();
 			$slides = PptxSlides::resolve($package, $budget);
+			$macros = $package->macros();
 			if ($slide !== null && ($slide < 1 || $slide > count($slides))) {
 				throw new ToolFailure(OfficePptxMessages::slideOutOfRange($slide, count($slides)));
 			}
@@ -136,7 +136,12 @@ final class PptxDocument {
 			}
 			$xml = $package->part($part);
 			PptxEditLimits::check($xml);
-			$xpath = PptxSlides::xpath(OfficeXml::dom($xml));
+			$dom = OfficeXml::dom($xml);
+			$root = $dom->documentElement;
+			if ($root === null || !PptxSlides::isPartRoot($root->namespaceURI, $root->localName, $isNotes)) {
+				return false;
+			}
+			$xpath = PptxSlides::xpath($dom);
 			$shapes = PptxSlides::shapes($xpath, $isNotes);
 			$paragraph = isset($shapes[$shapeIndex]) ? PptxSlides::paragraphAt($xpath, $shapes[$shapeIndex], $paragraphIndex) : null;
 			return $paragraph !== null && PptxParagraph::paragraphText($paragraph) === $expectedParagraph;

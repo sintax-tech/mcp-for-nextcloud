@@ -44,6 +44,9 @@ final class PptxScan {
 			$tableText = '';
 			while ($r->read()) {
 				if ($r->nodeType === XMLReader::ELEMENT) {
+					if ($r->depth === 0 && !PptxSlides::isPartRoot($r->namespaceURI, $r->localName, $notes)) {
+						throw new ToolFailure(OfficePptxMessages::unexpectedStructure());
+					}
 					$prefix = match ($r->namespaceURI) {
 						self::P => 'p:',
 						self::A => 'a:',
@@ -58,7 +61,7 @@ final class PptxScan {
 					if ($name === 'a:tbl') { $table = $r->depth; $tableText = ''; }
 					if ($name === 'p:sp') {
 						$shape = ['depth' => $r->depth, 'name' => '', 'id' => '', 'skip' => false, 'body' => false, 'paragraphs' => [],
-							'seen' => [], 'alternate' => in_array('mc:AlternateContent', $stack, true)];
+							'seen' => [], 'variant' => self::variant($stack)];
 					}
 					if ($shape !== null) {
 						$relative = implode('/', array_slice($stack, $shape['depth'] + 1, $r->depth - $shape['depth']));
@@ -114,7 +117,7 @@ final class PptxScan {
 							$identity = PptxSlides::shapeIdentity($shape['id'], $shape['name']);
 							foreach ($scan['matches'] as $hit) {
 								if (count($out['matches']) >= PptxParagraph::MAX_OCCURRENCES) { throw new ToolFailure(OfficePptxMessages::tooManyOccurrences()); }
-								$out['matches'][] = $hit + ['shapeIndex' => $index, 'shape' => $label, 'shapeIdentity' => $identity, 'alternate' => $shape['alternate']];
+								$out['matches'][] = $hit + ['shapeIndex' => $index, 'shape' => $label, 'shapeIdentity' => $identity, 'variant' => $shape['variant']];
 							}
 							$index++;
 						}
@@ -126,4 +129,18 @@ final class PptxScan {
 			return $out;
 		});
 	}
+	/** @param list<string> $stack open elements @return 'choice'|'fallback'|'alternate'|null innermost compatibility branch */
+	private static function variant(array $stack): ?string {
+		for ($i = count($stack) - 2; $i >= 0; $i--) {
+			if ($stack[$i] === 'mc:AlternateContent') {
+				return match ($stack[$i + 1]) {
+					'mc:Choice' => 'choice',
+					'mc:Fallback' => 'fallback',
+					default => 'alternate',
+				};
+			}
+		}
+		return null;
+	}
+
 }

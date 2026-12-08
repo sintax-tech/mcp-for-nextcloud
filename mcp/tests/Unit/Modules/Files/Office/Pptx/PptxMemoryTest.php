@@ -44,7 +44,8 @@ final class PptxMemoryTest extends TestCase {
 		self::assertSame(0, proc_close($process), $output . $timing);
 		$answer = $accepted ? 'accepted' : 'refused: ' . match ($mode) {
 			'repeated-reference' => 'This presentation has an unexpected slide structure and cannot be edited.',
-			'large-parts', 'dense-parts' => 'The total XML search budget was exceeded. Specify a slide to narrow the search or search without notes.',
+			'dense-parts' => 'The total XML search budget was exceeded. Specify a slide to narrow the search.',
+			'large-parts' => 'The total XML search budget was exceeded. Specify a slide to narrow the search or search without notes.',
 			default => 'Slide 1 exceeds the safe XML limit. Specify another slide to narrow the search.',
 		};
 		self::assertSame($answer, trim($output));

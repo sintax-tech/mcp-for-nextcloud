@@ -74,9 +74,9 @@ final class PptxReplacePlan {
 		$raw = $this->readBytes($uid, $inspect['path'], (int)$inspect['replaces']['fileId'], (string)$inspect['replaces']['etag'], $maxBytes);
 		$analysis = $this->pptx->prepare($raw, $find, $replace, $slide, $occurrence, $notes, $maxBytes);
 		$alternate = $analysis['ambiguous']
-			? in_array(true, array_column($analysis['matches'], 'alternate'), true)
-			: $analysis['selected']['alternate'];
-		$warnings = self::warnings($inspect, (bool)$analysis['macros'], $alternate);
+			? array_filter(array_column($analysis['matches'], 'variant')) !== []
+			: $analysis['selected']['variant'] !== null;
+		$warnings = self::warnings($inspect, (bool)$analysis['macros'], $alternate, $analysis['ambiguous']);
 
 		if ($analysis['ambiguous']) {
 			$plan = $this->ambiguousPlan($inspect, $analysis, $warnings);
@@ -120,6 +120,7 @@ final class PptxReplacePlan {
 				'location' => $match['location'],
 				'shape' => $match['shape'],
 				'context' => $match['context_before'],
+				'variant' => $match['variant'],
 			];
 		}
 		return [
@@ -178,8 +179,8 @@ final class PptxReplacePlan {
 			'size_before' => $inspect['replaces']['size'],
 			'size_after' => $sizeAfter,
 		];
-		if ($selected['alternate']) {
-			$shown['alternate'] = true;
+		if ($selected['variant'] !== null) {
+			$shown['variant'] = $selected['variant'];
 		}
 		return [
 			'action' => self::TOOL,
@@ -212,15 +213,16 @@ final class PptxReplacePlan {
 	 * @param array<string, mixed> $inspect inspect result
 	 * @param bool $macros whether the presentation carries macros
 	 * @param bool $alternate whether a match is in compatibility markup
+	 * @param bool $ambiguous whether the plan lists multiple matches
 	 * @return list<array<string, mixed>>
 	 */
-	private static function warnings(array $inspect, bool $macros, bool $alternate): array {
+	private static function warnings(array $inspect, bool $macros, bool $alternate, bool $ambiguous): array {
 		$warnings = is_array($inspect['warnings'] ?? null) ? array_values($inspect['warnings']) : [];
 		if ($macros) {
 			$warnings[] = ['code' => 'macros_preserved', 'message' => OfficePptxMessages::macrosPreserved()];
 		}
 		if ($alternate) {
-			$warnings[] = ['code' => 'alternate_shape', 'message' => OfficePptxMessages::alternateShapeWarning()];
+			$warnings[] = ['code' => 'alternate_shape', 'message' => OfficePptxMessages::alternateShapeWarning($ambiguous)];
 		}
 		return $warnings;
 	}

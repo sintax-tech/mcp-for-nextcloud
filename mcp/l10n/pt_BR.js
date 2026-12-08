@@ -2796,6 +2796,10 @@ OC.L10N.register(
     "The total paragraph limit for this search was exceeded on slide %s." : "O limite total de parágrafos desta busca foi excedido no slide %s.",
     "Specify a slide to narrow the search." : "Indique um slide para restringir a busca.",
     "Search without notes to edit only the slide." : "Busque sem notas para editar apenas o slide.",
-    "This match is in a compatibility variant. Only the selected variant is edited. Other variants may still show the original text." : "Esta ocorrência está em uma variante de compatibilidade. A edição afeta apenas a variante selecionada. As demais podem continuar exibindo o texto original."
+    "This match is in a compatibility variant. Only the selected variant is edited. Other variants may still show the original text." : "Esta ocorrência está em uma variante de compatibilidade. A edição afeta apenas a variante selecionada. As demais podem continuar exibindo o texto original.",
+    "The total XML search budget was exceeded. Search without notes to edit only the slide." : "O limite total de busca no XML foi excedido. Busque sem notas para editar apenas o slide.",
+    "The total XML search budget was exceeded. The selected slide cannot be edited safely." : "O limite total de busca no XML foi excedido. O slide selecionado não pode ser editado com segurança.",
+    "The total XML search budget was exceeded. Specify a slide to narrow the search." : "O limite total de busca no XML foi excedido. Indique um slide para restringir a busca.",
+    "These matches include compatibility variants. Each edit changes only the selected occurrence. Other variants may still show the original text." : "Estas ocorrências incluem variantes de compatibilidade. Cada edição altera apenas a ocorrência selecionada. As demais variantes podem continuar exibindo o texto original."
 },
 "nplurals=3; plural=(n == 0 || n == 1) ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;");

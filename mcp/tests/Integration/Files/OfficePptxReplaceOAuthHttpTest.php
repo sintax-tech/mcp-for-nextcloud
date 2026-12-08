@@ -69,7 +69,7 @@ final class OfficePptxReplaceOAuthHttpTest extends OAuthAccountTestCase {
 		$p = 'http://schemas.openxmlformats.org/presentationml/2006/main';
 		$a = 'http://schemas.openxmlformats.org/drawingml/2006/main';
 		try {
-			$zip->addFromString('[Content_Types].xml', '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="xml" ContentType="application/xml"/><Override PartName="/ppt/presentation.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml"/></Types>');
+			$zip->addFromString('[Content_Types].xml', '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="xml" ContentType="application/xml"/><Override PartName="/ppt/presentation.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml"/><Override PartName="/ppt/slides/slide1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slide+xml"/></Types>');
 			$zip->addFromString('_rels/.rels', '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="r1" Type="' . $rel . '/officeDocument" Target="ppt/presentation.xml"/></Relationships>');
 			$zip->addFromString('ppt/presentation.xml', '<p:presentation xmlns:p="' . $p . '" xmlns:r="' . $rel . '"><p:sldIdLst><p:sldId id="256" r:id="s1"/></p:sldIdLst></p:presentation>');
 			$zip->addFromString('ppt/_rels/presentation.xml.rels', '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="s1" Type="' . $rel . '/slide" Target="slides/slide1.xml"/></Relationships>');

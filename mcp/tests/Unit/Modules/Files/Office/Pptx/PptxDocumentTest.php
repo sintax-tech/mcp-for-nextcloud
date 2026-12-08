@@ -207,6 +207,69 @@ final class PptxDocumentTest extends TestCase {
 		$this->pptx->prepare($bytes, 'needle', 'ok', null, null, false, self::MAX_BYTES);
 	}
 
+	/** The content type of a slide relationship target must identify a slide, even with a valid slide root. */
+	public function testSlideTargetWithWrongContentTypeIsRefused(): void {
+		$type = 'application/vnd.openxmlformats-officedocument.presentationml';
+		$bytes = $this->richPptx(['[Content_Types].xml' => OoxmlFixture::types([
+			'ppt/presentation.xml' => $type . '.presentation.main+xml',
+			'ppt/slides/slide1.xml' => $type . '.slide+xml',
+			'ppt/slides/slide2.xml' => $type . '.slideLayout+xml',
+		])]);
+		$this->expectFailure(fn () => $this->pptx->prepare($bytes, 'Untouched Slide', 'ok', null, null, false, self::MAX_BYTES), 'unexpected slide structure');
+	}
+
+	/** A matching relationship and MIME type do not make a layout root editable as a slide. */
+	public function testSlideTargetWithLayoutRootIsRefused(): void {
+		$bytes = $this->richPptx(['ppt/slides/slide2.xml' => '<p:sldLayout ' . self::P_NS . '><p:cSld><p:spTree>'
+			. self::namedShape('Layout title', '<a:p><a:r><a:t>Layout text</a:t></a:r></a:p>') . '</p:spTree></p:cSld></p:sldLayout>']);
+		$this->expectFailure(fn () => $this->pptx->prepare($bytes, 'Layout text', 'ok', null, null, false, self::MAX_BYTES), 'unexpected slide structure');
+	}
+
+	/** A notes relationship may not point at the main presentation part. */
+	public function testNotesTargetWithWrongContentTypeIsRefused(): void {
+		$bytes = $this->richPptx(['ppt/slides/_rels/slide1.xml.rels' => OoxmlFixture::rels([
+			['rIdN', 'notesSlide', '../presentation.xml'],
+		])]);
+		$this->expectException(ToolFailure::class);
+		$this->expectExceptionMessage('unexpected slide structure');
+		$this->pptx->prepare($bytes, 'Deck Title', 'ok', 1, null, true, self::MAX_BYTES);
+	}
+
+	/** The notes XML must have the notes root even when the registered MIME type is correct. */
+	public function testNotesTargetWithSlideRootIsRefused(): void {
+		$bytes = $this->richPptx([
+			'ppt/slides/_rels/slide1.xml.rels' => OoxmlFixture::rels([['rIdN', 'notesSlide', '../notesSlides/notesSlide1.xml']]),
+			'ppt/notesSlides/notesSlide1.xml' => '<p:sld ' . self::P_NS . '/>',
+		]);
+		$this->expectException(ToolFailure::class);
+		$this->expectExceptionMessage('unexpected slide structure');
+		$this->pptx->prepare($bytes, 'Deck Title', 'ok', 1, null, true, self::MAX_BYTES);
+	}
+
+	/** A scoped search that exceeds the total byte limit can suggest excluding notes, but already has a slide. */
+	public function testFilteredTotalBudgetRefusalOnlySuggestsExcludingNotes(): void {
+		$package = $this->packages->open(OoxmlFixture::pptx([[OoxmlFixture::shape('', 'needle'), '']]));
+		try {
+			$main = 'ppt/presentation.xml';
+			$slide = 'ppt/slides/slide1.xml';
+			$notes = 'ppt/notesSlides/notesSlide1.xml';
+			$bytes = OoxmlFixture::zip([
+				'[Content_Types].xml' => $package->part('[Content_Types].xml'),
+				'_rels/.rels' => $package->part('_rels/.rels'),
+				'ppt/_rels/presentation.xml.rels' => $package->part('ppt/_rels/presentation.xml.rels'),
+				'ppt/slides/_rels/slide1.xml.rels' => $package->part('ppt/slides/_rels/slide1.xml.rels'),
+				$main => $package->part($main) . str_repeat(' ', 3000000),
+				$slide => $package->part($slide) . str_repeat(' ', 5500000),
+				$notes => $package->part($notes) . str_repeat(' ', 5500000),
+			], [$main => 1, $slide => 1, $notes => 1]);
+		} finally {
+			$package->close();
+		}
+		$this->expectException(ToolFailure::class);
+		$this->expectExceptionMessageMatches('/^The total XML search budget was exceeded\. Search without notes to edit only the slide\.$/');
+		$this->pptx->prepare($bytes, 'needle', 'ok', 1, null, true, self::MAX_BYTES);
+	}
+
 	/** Replaces one passage in presentation order even when zip slide numbers are reversed. */
 	public function testReplacesInPresentationOrderAndVerifiesParagraph(): void {
 		$bytes = OoxmlFixture::pptx([
@@ -423,7 +486,12 @@ final class PptxDocumentTest extends TestCase {
 			? 'application/vnd.ms-powerpoint.presentation.macroEnabled.main+xml'
 			: OfficeDocumentText::PPTX . '.main+xml';
 		$parts = [
-			'[Content_Types].xml' => OoxmlFixture::types(['ppt/presentation.xml' => $mainType]),
+			'[Content_Types].xml' => OoxmlFixture::types([
+				'ppt/presentation.xml' => $mainType,
+				'ppt/slides/slide1.xml' => 'application/vnd.openxmlformats-officedocument.presentationml.slide+xml',
+				'ppt/slides/slide2.xml' => 'application/vnd.openxmlformats-officedocument.presentationml.slide+xml',
+				'ppt/notesSlides/notesSlide1.xml' => 'application/vnd.openxmlformats-officedocument.presentationml.notesSlide+xml',
+			]),
 			'_rels/.rels' => OoxmlFixture::rels([['rId0', 'officeDocument', 'ppt/presentation.xml']]),
 			'ppt/presentation.xml' => '<?xml version="1.0"?><p:presentation ' . self::P_NS . '><p:sldIdLst><p:sldId id="256" r:id="rId1"/><p:sldId id="257" r:id="rId2"/></p:sldIdLst></p:presentation>',
 			'ppt/_rels/presentation.xml.rels' => OoxmlFixture::rels([

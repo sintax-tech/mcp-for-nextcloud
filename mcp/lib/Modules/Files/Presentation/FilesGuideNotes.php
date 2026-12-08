@@ -98,7 +98,7 @@ final class FilesGuideNotes {
 				. '(inflated bytes plus 16 bytes per XML event or attribute and 32 extra per comment or processing instruction). '
 				. 'Each part allows up to 55000 inline segments and 64 nesting levels. Across the search, the limits are 12 MiB of inflated XML, '
 				. '48 MiB of weighted XML cost and 100000 paragraphs. Use slide to narrow the search. '
-				. 'If a match is in AlternateContent, the plan warns that other compatibility variants may still show the original text. The tool '
+				. 'The occurrence list labels Choice and Fallback in AlternateContent. The plan warns that other variants may still show the original text. The tool '
 				. 'limits find to 16 KiB, replace to 64 KiB without LF or TAB, and search to 100 occurrences, lists all occurrences when ambiguous without `occurrence`, and confirms with plan_state.',
 		];
 

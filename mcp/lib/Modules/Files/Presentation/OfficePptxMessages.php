@@ -45,9 +45,16 @@ final class OfficePptxMessages {
 			: Translator::t('Slide %s exceeds the safe XML limit. Specify another slide to narrow the search.', [(string)$slide]);
 	}
 
-	/** @return string refusal for the combined size or work of the search */
-	public static function scanTotalTooLarge(): string {
-		return Translator::t('The total XML search budget was exceeded. Specify a slide to narrow the search or search without notes.');
+	/** @param bool $filtered selected slide @param bool $notes requested notes @return string refusal for the total search budget */
+	public static function scanTotalTooLarge(bool $filtered, bool $notes): string {
+		if ($filtered) {
+			return $notes
+				? Translator::t('The total XML search budget was exceeded. Search without notes to edit only the slide.')
+				: Translator::t('The total XML search budget was exceeded. The selected slide cannot be edited safely.');
+		}
+		return $notes
+			? Translator::t('The total XML search budget was exceeded. Specify a slide to narrow the search or search without notes.')
+			: Translator::t('The total XML search budget was exceeded. Specify a slide to narrow the search.');
 	}
 
 	/** @param int $slide presentation-order number @param bool $notes notes location @param bool $filtered explicit slide filter @return string contextual refusal */
@@ -74,9 +81,11 @@ final class OfficePptxMessages {
 		return $notes ? ' ' . Translator::t('Search without notes to edit only the slide.') : '';
 	}
 
-	/** @return string warning about PowerPoint compatibility variants */
-	public static function alternateShapeWarning(): string {
-		return Translator::t('This match is in a compatibility variant. Only the selected variant is edited. Other variants may still show the original text.');
+	/** @param bool $ambiguous whether the plan lists multiple matches @return string warning about compatibility variants */
+	public static function alternateShapeWarning(bool $ambiguous): string {
+		return $ambiguous
+			? Translator::t('These matches include compatibility variants. Each edit changes only the selected occurrence. Other variants may still show the original text.')
+			: Translator::t('This match is in a compatibility variant. Only the selected variant is edited. Other variants may still show the original text.');
 	}
 
 	/** @return string translated editing refusal */

@@ -96,7 +96,8 @@
                             "tags": false,
                             "comments": false,
                             "move_across": false,
-                            "favorites": false
+                            "favorites": false,
+                            "office_edit": false
                         },
                         "notes": {
                             "read": true,
@@ -273,6 +274,10 @@
                                     "groupIds": []
                                 },
                                 "favorites": {
+                                    "source": "default",
+                                    "groupIds": []
+                                },
+                                "office_edit": {
                                     "source": "default",
                                     "groupIds": []
                                 }
@@ -827,7 +832,8 @@
                             "tags": false,
                             "comments": false,
                             "move_across": false,
-                            "favorites": false
+                            "favorites": false,
+                            "office_edit": false
                         },
                         "notes": {
                             "read": true,
@@ -1004,6 +1010,10 @@
                                     "groupIds": []
                                 },
                                 "favorites": {
+                                    "source": "default",
+                                    "groupIds": []
+                                },
+                                "office_edit": {
                                     "source": "default",
                                     "groupIds": []
                                 }
@@ -2261,7 +2271,8 @@
                                         "tags": false,
                                         "comments": false,
                                         "move_across": false,
-                                        "favorites": false
+                                        "favorites": false,
+                                        "office_edit": false
                                     },
                                     "notes": {
                                         "read": true,
@@ -2438,6 +2449,10 @@
                                                 "groupIds": []
                                             },
                                             "favorites": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "office_edit": {
                                                 "source": "default",
                                                 "groupIds": []
                                             }
@@ -3294,7 +3309,8 @@
                             "tags": false,
                             "comments": false,
                             "move_across": false,
-                            "favorites": false
+                            "favorites": false,
+                            "office_edit": false
                         },
                         "notes": {
                             "read": true,
@@ -3471,6 +3487,10 @@
                                     "groupIds": []
                                 },
                                 "favorites": {
+                                    "source": "default",
+                                    "groupIds": []
+                                },
+                                "office_edit": {
                                     "source": "default",
                                     "groupIds": []
                                 }

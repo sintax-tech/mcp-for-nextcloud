@@ -17,7 +17,9 @@ final class GrantCatalog {
 		// other, and removing a share asks for the operation of its type. Listing shares stays a 'read'.
 		// Personal favorites are a separate opt-in; an old Full policy keeps favorites denied.
 		// Crossing storage boundaries is a separate opt-in, added to move; old policies never acquire it.
-		'files' => ['read', 'edit', 'create', 'move', 'restore', 'share', 'link', 'delete', 'tags', 'comments', 'move_across', 'favorites'],
+		// 'office_edit' (1.6.0) edits text, cells and slide text inside DOCX, XLSX and PPTX on the server, together with 'edit';
+		// it starts denied in every installation, upgrade, group and level, and 'edit' alone never implies it.
+		'files' => ['read', 'edit', 'create', 'move', 'restore', 'share', 'link', 'delete', 'tags', 'comments', 'move_across', 'favorites', 'office_edit'],
 		'notes' => ['read', 'create', 'edit', 'move', 'delete'],
 		'deck' => ['read', 'create', 'edit', 'move', 'delete', 'labels'],
 		'contacts' => ['read', 'create', 'edit', 'delete'],

@@ -2705,6 +2705,9 @@
     "Apply or remove existing Mail tags after a confirmed plan; also needs messages; starts off" : "Aplicar o quitar etiquetas existentes de Mail tras confirmar un plan; también requiere mensajes; comienza desactivado",
     "Mail tags are associated with Message-ID and may appear on copies in other folders or accounts, including outside the MCP selection. Each change requires a confirmed plan." : "Las etiquetas de Mail se asocian al Message-ID y pueden aparecer en copias en otras carpetas o cuentas, incluso fuera de la selección de MCP. Cada cambio requiere un plan confirmado.",
     "The Mail tag change could not be started. Nothing was changed." : "No se pudo iniciar el cambio de etiquetas de Mail. No se cambió nada.",
-    "The Mail app reported no support for custom IMAP keywords in this folder. The tag change was verified only in Nextcloud; other email clients may not see it." : "La app Mail indicó que esta carpeta no admite palabras clave IMAP personalizadas. El cambio de etiquetas se verificó solo en Nextcloud; puede que otros clientes de correo no lo muestren."
+    "The Mail app reported no support for custom IMAP keywords in this folder. The tag change was verified only in Nextcloud; other email clients may not see it." : "La app Mail indicó que esta carpeta no admite palabras clave IMAP personalizadas. El cambio de etiquetas se verificó solo en Nextcloud; puede que otros clientes de correo no lo muestren.",
+    "edit Office documents" : "editar documentos de Office",
+    "Edit text, cells and slide text inside DOCX, XLSX and PPTX files on the server, after a plan you confirm; also needs edit; starts off" : "Editar texto, celdas y texto de diapositivas dentro de archivos DOCX, XLSX y PPTX en el servidor, tras un plan que usted confirma; también necesita edición; empieza desactivado",
+    "office_edit" : "editar documentos de Office"
 },"pluralForm" : "nplurals=3; plural=n == 1 ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;"
 }

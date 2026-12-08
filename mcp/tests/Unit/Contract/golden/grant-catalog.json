@@ -12,7 +12,8 @@
             "tags",
             "comments",
             "move_across",
-            "favorites"
+            "favorites",
+            "office_edit"
         ],
         "notes": [
             "read",

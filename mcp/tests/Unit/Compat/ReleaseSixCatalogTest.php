@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Unit\Compat;
 
+use OCA\Mcp\Access\Grants\GrantCatalog;
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Modules\Files\Tools\HashFile;
 use OCA\Mcp\Modules\Tasks\Tools\{CreateTask, EditTask};
@@ -62,5 +63,12 @@ final class ReleaseSixCatalogTest extends TestCase {
 			self::assertSame('external_guests', $tool->argumentGrants['external_guests']);
 		}
 		self::assertFalse(GrantPolicy::defaultGranted('calendar', 'external_guests'));
+	}
+
+	/** @return void OF-0 adds files.office_edit, last in the files list and denied by default; the Office editors use it. */
+	public function testOfficeEditIsTheLastFilesOperationAndDeniedByDefault(): void {
+		self::assertSame('office_edit', GrantCatalog::CATALOG['files'][array_key_last(GrantCatalog::CATALOG['files'])]);
+		self::assertTrue(GrantPolicy::inCatalog('files', 'office_edit'));
+		self::assertFalse(GrantPolicy::defaultGranted('files', 'office_edit'));
 	}
 }

@@ -25,9 +25,9 @@ namespace OCA\Mcp\Tests\Integration\Compat;
  * tools or optional arguments that reuse existing operations, nor accept any unreviewed grant or reordering.
  */
 final class RoutineCatalogAdditions {
-	/** @var array<string,list<string>> Exact 1.4.0/1.5.0/1.6.0 additions, all denied: G-1, Deck labels (DK-L), Mail saving (MA-2) notifications.send (NS-57) and calendar.external_guests (EG-66). */
+	/** @var array<string,list<string>> Exact 1.4.0/1.5.0/1.6.0 additions, all denied: G-1, Deck labels (DK-L), Mail saving (MA-2) notifications.send (NS-57), calendar.external_guests (EG-66) and files.office_edit (OF-0). */
 	public const PAIRS = [
-		'files' => ['tags', 'comments', 'move_across', 'favorites'], 'deck' => ['labels'],
+		'files' => ['tags', 'comments', 'move_across', 'favorites', 'office_edit'], 'deck' => ['labels'],
 		'calendar' => ['availability', 'recurrence', 'subscriptions', 'occurrence.edit', 'occurrence.delete', 'series.split', 'external_guests'],
 		'mail' => ['save', 'reply', 'attach_files', 'tags'], 'talk' => ['file.initialize'],
 		'activity' => ['read'], 'notifications' => ['read', 'dismiss', 'send'],

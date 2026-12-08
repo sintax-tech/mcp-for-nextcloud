@@ -702,14 +702,14 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 /**
- * Access levels of Files: Read, then Edit adds editing, creating, moving and restoring, then Full adds sharing, links, deleting, tags, comments and personal favorites. A separate final level adds cross-storage moves.
+ * Access levels of Files: Read, then Edit adds editing, creating, moving and restoring, then Full adds sharing, links, deleting, tags, comments, personal favorites and editing Office documents. A separate final level adds cross-storage moves.
  * Registered in window.OCA.Mcp.Admin.levelCatalog, which src/admin/admin-levels.js reads; see that file for how tiers make levels.
  */
 (function (root) {
 	'use strict'
 
 	const catalog = root.OCA.Mcp.Admin.levelCatalog = root.OCA.Mcp.Admin.levelCatalog || { tiers: {}, tierNames: {} }
-	catalog.tiers.files = [['read'], ['edit', 'create', 'move', 'restore'], ['share', 'link', 'delete', 'tags', 'comments', 'favorites'], ['move_across']]
+	catalog.tiers.files = [['read'], ['edit', 'create', 'move', 'restore'], ['share', 'link', 'delete', 'tags', 'comments', 'favorites', 'office_edit'], ['move_across']]
 	catalog.tierNames.files = ['read', 'edit', 'full', 'move_across']
 })(typeof window !== 'undefined' ? window : globalThis)
 ;
@@ -1076,6 +1076,7 @@
 			"tags": t('mcp', 'manage tags'),
 			"comments": t('mcp', 'add comments'),
 			"favorites": t('mcp', 'favorites'),
+			"office_edit": t('mcp', 'edit Office documents'),
 			"prepare": t('mcp', 'prepare meetings'),
 			"meeting": t('mcp', 'create meetings'),
 			"mailtask": t('mcp', 'create tasks from email')
@@ -1101,6 +1102,7 @@
 			"deck.labels": t('mcp', 'Create, edit and permanently delete Deck board labels, and use labels when creating a card; starts off'),
 			"files.tags": t('mcp', 'Assign or unassign existing file tags; starts off'),
 			"files.comments": t('mcp', 'Add comments to accessible files; starts off'),
+			"files.office_edit": t('mcp', 'Edit text, cells and slide text inside DOCX, XLSX and PPTX files on the server, after a plan you confirm; also needs edit; starts off'),
 			"routines.prepare": t('mcp', 'Prepare a meeting using permitted sources; starts off'),
 			"routines.meeting": t('mcp', 'Create a private meeting with a Talk room and agenda; starts off'),
 			"routines.mailtask": t('mcp', 'Create a task from email and save its attachment privately; starts off')

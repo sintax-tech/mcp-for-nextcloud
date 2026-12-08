@@ -1,0 +1,80 @@
+<?php
+/*
+ * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+declare(strict_types=1);
+
+namespace OCA\Mcp\Modules\Deck\Cloning;
+
+use OCA\Mcp\Access\Grants\GrantPolicy;
+use OCA\Mcp\Modules\Deck\DeckExecutionContext;
+use OCA\Mcp\Modules\Deck\Presentation\DeckCloneMessages;
+use OCP\IUserManager;
+
+/**
+ * The read-only plan of deck_clone_card: the original and what Deck will copy, both places, the labels Deck will create
+ * on another board, the owner the copy keeps and the two writes without rollback. Nothing is written.
+ */
+final class CloneCardPreview {
+	/**
+	 * @param DeckExecutionContext $context lazy per-caller collaborators
+	 * @param GrantPolicy $grants permissions of this app the copy needs
+	 * @param IUserManager|null $users display names of the owner and the assignees; uids are shown without it
+	 */
+	public function __construct(private DeckExecutionContext $context, private GrantPolicy $grants, private ?IUserManager $users = null) {
+	}
+
+	/**
+	 * @param array<string,mixed> $arguments cardId and the optional stackId
+	 * @param string $userId authenticated caller
+	 * @return array<string,mixed> the plan
+	 */
+	public function plan(array $arguments, string $userId): array {
+		return $this->context->preview(CloneCardHandler::TOOL, fn (): array => $this->prepare($arguments, $userId), $userId);
+	}
+
+	/**
+	 * @param array<string,mixed> $arguments cardId and the optional stackId
+	 * @param string $userId authenticated caller
+	 * @return array<string,mixed> the plan body
+	 */
+	private function prepare(array $arguments, string $userId): array {
+		$gateway = $this->context->gateway();
+		$source = CloneSource::read($gateway, $userId, (int)$arguments['cardId']);
+		$source->requireGrants(fn (string $operation): bool => $this->grants->granted($userId, 'deck', $operation));
+		$stackId = isset($arguments['stackId']) ? (int)$arguments['stackId'] : $source->stackId;
+		$origin = $this->context->place($userId, $source->stackId);
+		$destination = $this->context->place($userId, $stackId);
+		// Only labels make the destination board matter: Deck reuses or creates them there, and needs manage to do it.
+		$target = $source->labels === [] ? null : $gateway->boardLabels()->stackLabels($userId, $stackId);
+		$crossBoard = $target === null ? null : (int)$target['boardId'] !== $source->boardId;
+		$existing = $target === null ? [] : array_column($target['labels'], 'title');
+		return [
+			'action' => CloneCardHandler::TOOL,
+			'card' => ['id' => $source->id, 'title' => $source->title, 'color' => $source->color, 'owner' => $source->owner,
+				'ownerDisplayName' => $this->name($source->owner), 'labels' => $source->labelTitles(),
+				'assignees' => array_map(fn (string $uid): string => $this->name($uid), $source->assignees)],
+			'origin' => $origin,
+			'destination' => $destination,
+			'sameList' => $source->stackId === $stackId,
+			'crossBoard' => $crossBoard,
+			'labelsCreated' => $crossBoard === true && $target['manage'] ? array_values(array_diff($source->labelTitles(), $existing)) : [],
+			'labelsNeedManage' => $crossBoard === true && !$target['manage'],
+			'foreignOwner' => $source->owner !== $userId,
+			'colorStep' => $source->color !== null,
+			'shared' => array_values(array_filter([$origin, $destination], static fn (array $place): bool => $place['shared'])),
+			'recoverable' => false,
+			'message' => $source->color === null ? DeckCloneMessages::planWithoutColor() : DeckCloneMessages::plan(),
+		] + ($source->color === null ? [] : ['warning' => DeckCloneMessages::noRollback()]);
+	}
+
+	/**
+	 * @param string $uid account
+	 * @return string its display name, or the uid when it cannot be resolved
+	 */
+	private function name(string $uid): string {
+		$name = $this->users?->get($uid)?->getDisplayName();
+		return is_string($name) && $name !== '' ? $name : $uid;
+	}
+}

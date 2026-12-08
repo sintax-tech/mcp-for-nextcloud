@@ -4573,6 +4573,43 @@
             }
         },
         {
+            "name": "deck_clone_card",
+            "title": "Clone card in Deck",
+            "description": "Copies one Deck card into a list (stack), on the same board or another one, with Deck's own clone, and then gives the copy the color of the original. Deck copies the title, the description, the labels (on another board it reuses or creates labels of the same name, which needs manage permission there) and the assignees who can see the copy; it does not copy the due or start date, attachments, comments, dependencies or the done and archived state. The copy keeps the owner of the original card. The original is never changed. Without stackId the copy goes to the list of the original. These are two writes without rollback: the receipt, read back from Deck, says what the copy really has and what was missed. If the resource belongs to somebody else, the agent MUST ask the user before sending confirm_shared: true.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "cardId": {
+                        "type": "integer",
+                        "description": "Id of the Deck card."
+                    },
+                    "stackId": {
+                        "type": "integer",
+                        "description": "Destination list (stack) id; the list of the original card when omitted."
+                    },
+                    "confirm_shared": {
+                        "type": "boolean",
+                        "description": "Set to true only after the user has confirmed the change on somebody else's board."
+                    },
+                    "confirm": {
+                        "type": "boolean",
+                        "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "cardId"
+                ]
+            },
+            "annotations": {
+                "title": "Clone card in Deck",
+                "readOnlyHint": false,
+                "destructiveHint": false,
+                "idempotentHint": false,
+                "openWorldHint": false
+            }
+        },
+        {
             "name": "talk_list_conversations",
             "title": "List Talk conversations",
             "description": "Lists the Talk conversations the authenticated user takes part in, with the number of unread messages Talk shows in its own list. When that count cannot be read, the conversation is still listed and unreadMessages is null. A conversation the lobby bars is still listed and unreadMessages is 0. A lobby whose timer has already passed is treated as open for this answer only, and a lobby that cannot be read counts as closed. The display name is the name Talk already stored: a direct conversation names the other participant from the stored pair of account ids, or from the participants already in the room when the stored name is empty or still the legacy account id, and the name is empty when that read fails or the other participant cannot be identified, a group with no stored name is empty, and the release notes conversation and a password request use the names Talk gives them. It changes no state: it does not mark anything as read, does not open a lobby, does not rename a conversation, does not touch notifications and does not touch activity.",

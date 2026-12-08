@@ -2658,6 +2658,26 @@
     "Message:" : "Mensaje:",
     "Opens: %s" : "Abre: %s",
     "Send notification to yourself" : "Enviarse una notificación",
-    "Send a notification to yourself only, after a plan you confirm; links only to this server; starts off" : "Enviarse una notificación solo a usted, tras un plan que usted confirma; enlaces solo a este servidor; empieza desactivado"
+    "Send a notification to yourself only, after a plan you confirm; links only to this server; starts off" : "Enviarse una notificación solo a usted, tras un plan que usted confirma; enlaces solo a este servidor; empieza desactivado",
+    "Clone card in Deck" : "Clonar tarjeta en Deck",
+    "Nothing was changed. After your approval Deck copies the card below into the destination list, and the copy then gets the color of the original." : "No se ha cambiado nada. Tras su aprobación, Deck copia la tarjeta siguiente en la lista de destino y después la copia recibe el color del original.",
+    "These are two writes without rollback: if the color cannot be set, the copy stays without it." : "Son dos escrituras sin reversión: si no se puede asignar el color, la copia se queda sin él.",
+    "Not copied: due date, start date, attachments, comments, dependencies, done and archived state." : "No se copia: fecha de vencimiento, fecha de inicio, adjuntos, comentarios, dependencias, estado de completada y de archivada.",
+    "The copy keeps the owner of the original card: %s, not you." : "La copia mantiene el propietario de la tarjeta original: %s, no usted.",
+    "You cannot manage the destination board, so Deck copies none of the labels there." : "No gestiona el tablero de destino, así que Deck no copia allí ninguna de las etiquetas.",
+    "This card has labels, and copying them requires the deck.labels permission of this app. Ask an administrator." : "Esta tarjeta tiene etiquetas, y copiarlas requiere el permiso deck.labels de esta aplicación. Pida a un administrador.",
+    "This card has a color, and setting it on the copy requires the deck.edit permission of this app. Ask an administrator." : "Esta tarjeta tiene color, y asignarlo a la copia requiere el permiso deck.edit de esta aplicación. Pida a un administrador.",
+    "The card was cloned without the color: setting it failed. The copy exists; it was not tried again and nothing was deleted." : "La tarjeta se clonó sin el color: falló al asignarlo. La copia existe; no se volvió a intentar y no se eliminó nada.",
+    "Deck did not copy every label of the original; see missingLabels." : "Deck no copió todas las etiquetas del original; vea missingLabels.",
+    "Deck did not copy every assignee of the original (only people who can see the copy are kept); see missingAssignees." : "Deck no copió todas las personas asignadas al original (solo se mantienen las que pueden ver la copia); vea missingAssignees.",
+    "Clone card: **%s**" : "Clonar tarjeta: **%s**",
+    "title" : "título",
+    "description" : "descripción",
+    "labels: %s" : "etiquetas: %s",
+    "assignees who can see the copy: %s" : "personas asignadas que pueden ver la copia: %s",
+    "color %s" : "color %s",
+    "- Copied: %s" : "- Copiado: %s",
+    "- Label created on the destination board: %s" : "- Etiqueta creada en el tablero de destino: %s",
+    "Nothing was changed. After your approval Deck copies the card below into the destination list." : "No se ha cambiado nada. Tras su aprobación, Deck copia la tarjeta siguiente en la lista de destino."
 },"pluralForm" : "nplurals=3; plural=n == 1 ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;"
 }

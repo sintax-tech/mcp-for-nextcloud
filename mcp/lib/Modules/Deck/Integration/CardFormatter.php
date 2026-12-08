@@ -111,7 +111,7 @@ final class CardFormatter {
 			'title' => $card->getTitle(),
 			'description' => (string)$card->getDescription(),
 			'type' => $card->getType(),
-			'color' => self::cardColor($card),
+			'color' => CardColors::of($card),
 			'owner' => (string)$card->getOwner(),
 			'order' => $card->getOrder(),
 			'archived' => (bool)$card->getArchived(),
@@ -140,17 +140,6 @@ final class CardFormatter {
 			'title' => (string)$label->getTitle(),
 			'color' => (string)$label->getColor(),
 		], array_values($card->getLabels() ?? []))];
-	}
-
-	/**
-	 * The native card color, as Deck stores it for boards and labels (hex without "#"), or null when the card has none.
-	 *
-	 * @param Card $card card read through the Deck services
-	 * @return string|null the color, or null for a card without one
-	 */
-	private static function cardColor(Card $card): ?string {
-		$color = $card->getColor();
-		return is_string($color) && $color !== '' ? $color : null;
 	}
 
 	/**

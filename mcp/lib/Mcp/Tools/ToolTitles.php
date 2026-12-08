@@ -114,6 +114,7 @@ final class ToolTitles {
 			'deck_create_card' => Translator::t('Create card in Deck'),
 			'deck_edit_card' => Translator::t('Edit Deck card'),
 			'deck_move_card' => Translator::t('Move card in Deck'),
+			'deck_clone_card' => Translator::t('Clone card in Deck'),
 			'deck_delete_card' => Translator::t('Delete Deck card'),
 			'deck_followup_cards' => Translator::t('Follow up on Deck tasks'),
 			'deck_create_board' => Translator::t('Create Deck board'),

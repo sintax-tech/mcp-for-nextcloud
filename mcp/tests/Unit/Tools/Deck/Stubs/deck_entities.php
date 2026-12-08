@@ -143,6 +143,11 @@ class Card {
 		return $this->fields['color'] ?? null;
 	}
 
+	/** @param string|null $color native card color, as the clone sets it before the update */
+	public function setColor(?string $color): void {
+		$this->fields['color'] = $color;
+	}
+
 	public function getType(): string {
 		return (string)($this->fields['type'] ?? 'note');
 	}

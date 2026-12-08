@@ -68,6 +68,8 @@ final class DeckTestModule {
 		$container->tools[\OCA\Mcp\Modules\Deck\Tools\CreateLabel::class] = new \OCA\Mcp\Modules\Deck\Tools\CreateLabel($context, new \OCA\Mcp\Modules\Deck\Labels\CreateLabelPreview($context));
 		$container->tools[\OCA\Mcp\Modules\Deck\Tools\UpdateLabel::class] = new \OCA\Mcp\Modules\Deck\Tools\UpdateLabel($context, new \OCA\Mcp\Modules\Deck\Labels\LabelChangePreview($context));
 		$container->tools[\OCA\Mcp\Modules\Deck\Tools\DeleteLabel::class] = new \OCA\Mcp\Modules\Deck\Tools\DeleteLabel($context, new \OCA\Mcp\Modules\Deck\Labels\LabelChangePreview($context));
+		$container->tools[\OCA\Mcp\Modules\Deck\Tools\CloneCard::class] = new \OCA\Mcp\Modules\Deck\Tools\CloneCard($context, new \OCA\Mcp\Modules\Deck\Cloning\CloneCardPreview($context,
+			$native->has(GrantPolicy::class) ? $native->get(GrantPolicy::class) : self::everyDeckGrant(), $users));
 		$module = new DeckModule($container, new DeckGuideNotes($capabilities));
 		self::$contexts ??= new \WeakMap();
 		self::$contexts[$module] = $context;
@@ -82,6 +84,14 @@ final class DeckTestModule {
 			/** @return null Legacy plan fixtures have no resource restriction. */
 			public function scopeItems(string $userId, string $module): ?array { return null; }
 		}, new \OCA\Mcp\Tests\Unit\Access\Excluding\NoCollectionExclusions(), new \OCA\Mcp\Tests\Unit\Modules\Deck\NoCardProtections());
+	}
+	/** @return GrantPolicy every deck operation granted, for fixtures without a real policy */
+	private static function everyDeckGrant(): GrantPolicy {
+		return new class extends GrantPolicy {
+			public function __construct() {}
+			/** @return bool every operation is granted in these fixtures */
+			public function granted(string $uid, string $module, string $operation): bool { return true; }
+		};
 	}
 	public static function capability(DeckModule $module): DeckCapabilities { return self::$capabilities[$module]; }
 	public static function context(DeckModule $module): DeckExecutionContext { return self::$contexts[$module]; }

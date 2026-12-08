@@ -100,6 +100,25 @@ final class DeckGatewayEffectsContractTest extends TestCase {
 		$this->assertSame([2, 2], [$this->deck->cards[8]['stackId'], $this->deck->cards[9]['stackId']]);
 	}
 
+	/** @return void deck_clone_card (#64) to another list: plan, strict confirm, Deck's own clone, the original untouched, every refusal */
+	public function testCloneOfACard(): void {
+		$before = null;
+		$flow = (new CriticalFlow('clone-card', 'deck_clone_card', 'deck', 'create',
+			fn (): array => ['cardId' => $this->deck->cardsOf(2)[0]->getId(), 'stackId' => 3],
+			function () use (&$before): array {
+				$before ??= $this->deck->cards[7];
+				return $this->deck->state();
+			}))
+			->withoutPlanChanged(self::NO_PLAN_STATE)->withoutVisibility(self::NO_VISIBILITY);
+		(new FlowRunner($this, $this->gate, 'deck'))->run($flow);
+
+		// One native clone of card 7 into list 3, as alice; card 7 itself is unchanged.
+		$this->assertSame([['call' => 'CardService::cloneCard', 'as' => 'alice', 'args' => [7, 3]]], $this->deck->writes);
+		$this->assertSame($before, $this->deck->cards[7]);
+		$clone = $this->deck->cardsOf(3)[array_key_last($this->deck->cardsOf(3))];
+		$this->assertSame([$this->deck->cards[7]['title'], 'alice'], [$clone->getTitle(), $clone->getOwner()]);
+	}
+
 	/** @return void deck_delete_card: plan, strict confirm, the native soft delete of that card only, every refusal */
 	public function testDeletionOfACard(): void {
 		$flow = (new CriticalFlow('delete-card', 'deck_delete_card', 'deck', 'delete',

@@ -169,6 +169,9 @@ final class DeckServiceGateway implements DeckGatewayInterface {
 		return $this->changes->moveCard($userId, $cardId, $stackId, $order, $protection);
 	}
 
+	/** {@inheritDoc} Deck's own clone (#64), in its focused class. */
+	public function cloneCard(string $userId, int $cardId, int $stackId, ?CardProtectionSnapshot $protection = null): Card { return (new DeckCardCloning($this->services, $this->references))->clone($userId, $cardId, $stackId, $protection); }
+
 	/** {@inheritDoc} */
 	public function deleteCard(string $userId, int $cardId, ?CardProtectionSnapshot $protection = null): Card {
 		return $this->changes->deleteCard($userId, $cardId, $protection);

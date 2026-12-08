@@ -26,7 +26,7 @@ final class ExtractionAttempt {
 				throw $error;
 			}
 			// A spreadsheet past an extraction ceiling says so, instead of looking corrupt.
-			return $error instanceof SpreadsheetTooLarge ? $error->getMessage() : ReadingMessages::notExtracted($name);
+			return OfficeRefusals::notice($error) ?? ($error instanceof SpreadsheetTooLarge ? $error->getMessage() : ReadingMessages::notExtracted($name));
 		}
 	}
 }

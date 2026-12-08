@@ -2710,6 +2710,8 @@ OC.L10N.register(
     "The Mail app reported no support for custom IMAP keywords in this folder. The tag change was verified only in Nextcloud; other email clients may not see it." : "La app Mail indicó que esta carpeta no admite palabras clave IMAP personalizadas. El cambio de etiquetas se verificó solo en Nextcloud; puede que otros clientes de correo no lo muestren.",
     "edit Office documents" : "editar documentos de Office",
     "Edit text, cells and slide text inside DOCX, XLSX and PPTX files on the server, after a plan you confirm; also needs edit; starts off" : "Editar texto, celdas y texto de diapositivas dentro de archivos DOCX, XLSX y PPTX en el servidor, tras un plan que usted confirma; también necesita edición; empieza desactivado",
-    "office_edit" : "editar documentos de Office"
+    "office_edit" : "editar documentos de Office",
+    "The document is protected by a password or encrypted, so its text cannot be read." : "El documento está protegido con contraseña o cifrado, así que no se puede leer su texto.",
+    "The document is larger than the limits for reading it (parts, size or compression), so its text was not extracted. No part of it is shown." : "El documento supera los límites para leerlo (partes, tamaño o compresión), así que no se extrajo su texto. No se muestra ninguna parte."
 },
 "nplurals=3; plural=n == 1 ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;");

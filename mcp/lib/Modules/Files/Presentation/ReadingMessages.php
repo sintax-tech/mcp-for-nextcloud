@@ -23,8 +23,8 @@ final class ReadingMessages {
 
 	/** @return string description of files_read */
 	public static function readTool(): string {
-		return 'Read the text of a file from Nextcloud (plain text/markdown directly; PDF/DOCX/ODT via text extraction; ODS spreadsheets '
-			. 'as one "## sheet" section per sheet, one line per row and tab-separated cells). '
+		return 'Read the text of a file from Nextcloud (plain text/markdown directly; PDF/DOCX/ODT via text extraction; ODS and XLSX spreadsheets '
+			. 'as one "## sheet" section per sheet, one line per row and tab-separated cells; PPTX as one "## Slide N" section per slide with its notes). '
 			. 'The single content text block contains only file text; metadata is in structuredContent. '
 			. 'When truncated=true, never overwrite the whole file with files_edit; use files_replace for a snippet change over the stored bytes or files_checkout. '
 			. 'Text is byte-for-byte identical to the file only when lossless=true (for a truncated read, only the returned prefix). '
@@ -113,6 +113,16 @@ final class ReadingMessages {
 	/** @return string whole-spreadsheet refusal when either extraction ceiling is exceeded */
 	public static function spreadsheetTooLarge(): string {
 		return Translator::t('The spreadsheet is too large to extract as text.');
+	}
+
+	/** @return string refusal of an encrypted or password-protected Office document */
+	public static function documentEncrypted(): string {
+		return Translator::t('The document is protected by a password or encrypted, so its text cannot be read.');
+	}
+
+	/** @return string refusal of an Office document past the size limits of a package */
+	public static function documentTooLarge(): string {
+		return Translator::t('The document is larger than the limits for reading it (parts, size or compression), so its text was not extracted. No part of it is shown.');
 	}
 
 	/** @return string appends to text cut by files_read */

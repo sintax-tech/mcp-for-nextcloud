@@ -52,7 +52,12 @@ final class FilesGuideNotes {
 				. 'that expands past ' . \OCA\Mcp\Modules\Files\Extraction\OdsText::MAX_CELLS . ' cells or '
 				. \OCA\Mcp\Modules\Files\Extraction\OdsText::MAX_BYTES . ' bytes of text is refused whole '
 				. '(lossless_reason spreadsheet_too_large). The text is for reading: to change the file use files_checkout.',
-			'Text extracted from ODS, ODT, DOCX and PDF is neutralized: bidirectional formatting and control characters '
+			'They read XLSX the same way (cells show the stored value: shared and inline strings, TRUE/FALSE, and numbers as stored, '
+				. 'so a date is its Excel serial number; `sheets` gives the A1 range used by each sheet), and PPTX as one "## Slide N" '
+				. 'section per slide in presentation order, the text of its shapes and tables, then "Notes:" with the speaker notes. An '
+				. 'encrypted or password-protected document is refused (lossless_reason encrypted), and one past the package limits '
+				. '(parts, size, compression) is refused whole (document_too_large).',
+			'Text extracted from ODS, XLSX, PPTX, ODT, DOCX and PDF is neutralized: bidirectional formatting and control characters '
 				. 'are removed, with tabs and line breaks kept as separators.',
 			Deletion\DeleteMessages::tool(),
 			'files_undo_batch is the way back from files_move_batch, and files_version_restore '

@@ -1,0 +1,266 @@
+<?php
+/*
+ * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+declare(strict_types=1);
+
+namespace OCA\Mcp\Modules\Files\Office;
+
+use OCA\Mcp\Modules\Files\Extraction\OdsText;
+use OCA\Mcp\Modules\Files\Extraction\SpreadsheetTooLarge;
+use OCA\Mcp\Modules\Files\Extraction\TextNeutralizer;
+use XMLReader;
+
+/**
+ * The text of an XLSX workbook, in the shape of an ODS one ({@see OdsText}): `## <sheet>` per sheet in workbook order,
+ * one line per row, cells separated by a tab, empty cells and rows at the end dropped, gaps between them kept.
+ *
+ * A cell shows its stored text: shared strings, inline strings, formula strings, TRUE/FALSE, error codes, and numbers
+ * as stored (a date is the serial number Excel keeps; see {@see self::DATE_NOTE}); `_xHHHH_` escapes are decoded
+ * ({@see XlsxEscapes}). A line break inside a cell becomes " / " and a tab a space; sheet names and cells are neutralized
+ * ({@see TextNeutralizer}). The workbook, its shared strings and its worksheets are streamed, never loaded as a DOM;
+ * every cell or empty line counts against {@see OdsText::MAX_CELLS} and every fragment, sheet name and shared string
+ * against {@see OdsText::MAX_BYTES}, before it is kept. Past a ceiling nothing more is built and the whole text is
+ * refused ({@see SpreadsheetTooLarge}), never cut.
+ */
+final class XlsxText {
+	/** Note returned with the text of a workbook. */
+	public const DATE_NOTE = 'Numbers are shown as stored: a date or a time is the serial number Excel keeps (days since 1899-12-30), not the formatted value.';
+
+	private const MAIN = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+	private const DOC = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+
+	/** Cells and empty lines written so far. */
+	private int $cells = 0;
+
+	/** Bytes of text written so far. */
+	private int $bytes = 0;
+
+	/** Whether a ceiling was passed: nothing more is built, the parts are still read to their end, then all is refused. */
+	private bool $over = false;
+
+	/**
+	 * @param OfficePackage $package the open workbook
+	 * @return array{text:string,sheets:list<array{name:string,range:string|null}>} the text and the A1 range used by each sheet
+	 * @throws OfficeRefusal when a part is missing or unsafe
+	 * @throws SpreadsheetTooLarge past the cell ceiling
+	 */
+	public static function extract(OfficePackage $package): array {
+		$extractor = new self();
+		$result = $extractor->workbook($package);
+		if ($extractor->over) {
+			throw new SpreadsheetTooLarge();
+		}
+		return $result;
+	}
+
+	/**
+	 * @param OfficePackage $package the open workbook
+	 * @return array{text:string,sheets:list<array{name:string,range:string|null}>}
+	 */
+	private function workbook(OfficePackage $package): array {
+		$main = self::target($package->relationships(''), '/officeDocument') ?? throw new OfficeRefusal(OfficeRefusal::MALFORMED, 'workbook');
+		$rels = $package->relationships($main);
+		$byId = array_column($rels, 'target', 'id');
+		$strings = ($shared = self::target($rels, '/sharedStrings')) === null ? [] : XlsxSharedStrings::read($package->part($shared));
+		if ($strings === null) {
+			$this->over = true;
+			$strings = [];
+		}
+		$sections = [];
+		$sheets = [];
+		foreach (self::sheets($package->part($main)) as [$name, $id]) {
+			$name = self::flat($name);
+			$this->count(0, strlen($name) + 5);
+			$part = $byId[$id] ?? null;
+			[$rows, $range] = $part === null || !$package->has($part) ? [[], null] : $this->sheet($package->part($part), $strings);
+			$sections[] = implode("\n", ['## ' . $name, ...$rows]);
+			$sheets[] = ['name' => $name, 'range' => $range];
+		}
+		return ['text' => implode("\n\n", $sections), 'sheets' => $sheets];
+	}
+
+	/**
+	 * @param string $xml the workbook part, streamed like the sheets
+	 * @return list<array{0:string,1:string}> name and relationship id of each sheet, in workbook order
+	 */
+	private static function sheets(string $xml): array {
+		return OfficeXml::stream($xml, static function (XMLReader $reader): array {
+			$sheets = [];
+			while ($reader->read()) {
+				if ($reader->nodeType === XMLReader::ELEMENT && $reader->namespaceURI === self::MAIN && $reader->localName === 'sheet') {
+					$sheets[] = [(string)$reader->getAttribute('name'), (string)$reader->getAttributeNs('id', self::DOC)];
+				}
+			}
+			return $sheets;
+		});
+	}
+
+	/**
+	 * @param string $xml worksheet part
+	 * @param list<string> $strings shared strings
+	 * @return array{0:list<string>,1:string|null} the lines and the A1 range of the cells with content
+	 */
+	private function sheet(string $xml, array $strings): array {
+		return OfficeXml::stream($xml, function (XMLReader $reader) use ($strings): array {
+			$lines = [];
+			$lastRow = 0;
+			$bounds = null;
+			while ($reader->read()) {
+				if ($reader->nodeType !== XMLReader::ELEMENT || $reader->namespaceURI !== self::MAIN || $reader->localName !== 'row') {
+					continue;
+				}
+				$number = ctype_digit((string)$reader->getAttribute('r')) ? (int)$reader->getAttribute('r') : $lastRow + 1;
+				$cells = $reader->isEmptyElement ? [] : $this->row($reader, $strings, $number);
+				if ($cells === [] || $number <= $lastRow) {
+					$lastRow = max($lastRow, $number);
+					continue;
+				}
+				$width = max(array_keys($cells));
+				$gap = $lines === [] ? 0 : $number - $lastRow - 1;
+				// The cell texts were counted fragment by fragment while read; the separators are counted here, before the
+				// line is built, so a far column or a far row never materializes past a ceiling.
+				if (!$this->count($gap + $width, $gap + $width)) {
+					array_push($lines, ...array_fill(0, $gap, ''));
+					$lines[] = implode("\t", array_map(static fn (int $col): string => $cells[$col] ?? '', range(1, $width)));
+				}
+				$bounds = [min($bounds[0] ?? $number, $number), min($bounds[1] ?? PHP_INT_MAX, min(array_keys($cells))),
+					$number, max($bounds[3] ?? 0, $width)];
+				$lastRow = $number;
+			}
+			$range = $bounds === null ? null : self::ref($bounds[1], $bounds[0]) . ':' . self::ref($bounds[3], $bounds[2]);
+			return [$lines, $range];
+		});
+	}
+
+	/**
+	 * @param XMLReader $reader on a row element
+	 * @param list<string> $strings shared strings
+	 * @param int $number the row number
+	 * @return array<int,string> non-empty cell text per 1-based column
+	 */
+	private function row(XMLReader $reader, array $strings, int $number): array {
+		$depth = $reader->depth;
+		$cells = [];
+		$column = 0;
+		while ($reader->read() && !($reader->nodeType === XMLReader::END_ELEMENT && $reader->depth === $depth)) {
+			if ($reader->nodeType !== XMLReader::ELEMENT || $reader->namespaceURI !== self::MAIN || $reader->localName !== 'c') {
+				continue;
+			}
+			$column = self::column((string)$reader->getAttribute('r')) ?? $column + 1;
+			$type = (string)$reader->getAttribute('t');
+			$text = $reader->isEmptyElement ? '' : $this->value($reader, $type, $strings);
+			if ($text !== '') {
+				$cells[$column] = $text;
+			}
+		}
+		return $cells;
+	}
+
+	/**
+	 * @param XMLReader $reader on a c element with content
+	 * @param string $type the t attribute
+	 * @param list<string> $strings shared strings
+	 * @return string the text the cell stores
+	 */
+	private function value(XMLReader $reader, string $type, array $strings): string {
+		$depth = $reader->depth;
+		$value = '';
+		$inline = '';
+		$in = null;
+		while ($reader->read() && !($reader->nodeType === XMLReader::END_ELEMENT && $reader->depth === $depth)) {
+			if ($reader->nodeType === XMLReader::ELEMENT && $reader->namespaceURI === self::MAIN) {
+				if ($reader->localName === 'rPh') {
+					$reader->isEmptyElement || $this->skip($reader); // a phonetic hint is not what the cell shows
+				} elseif (in_array($reader->localName, ['v', 't'], true) && !$reader->isEmptyElement) {
+					$in = $reader->localName;
+				}
+			} elseif ($reader->nodeType === XMLReader::END_ELEMENT && in_array($reader->localName, ['v', 't'], true)) {
+				$in = null;
+			} elseif ($in !== null && in_array($reader->nodeType, [XMLReader::TEXT, XMLReader::SIGNIFICANT_WHITESPACE, XMLReader::CDATA], true)) {
+				// Each fragment is counted before it is appended; the index of a shared string is not text of its own.
+				$counted = $type === 's' && $in === 'v' ? $this->over : $this->count(0, strlen($reader->value));
+				if (!$counted) {
+					$in === 'v' ? $value .= $reader->value : $inline .= $reader->value;
+				}
+			}
+		}
+		if ($type === 's' && ctype_digit(trim($value))) {
+			$shared = $strings[(int)trim($value)] ?? '';
+			if ($this->count(0, strlen($shared))) {
+				return '';
+			}
+		}
+		return self::flat(match ($type) {
+			's' => isset($shared) ? $shared : '',
+			'inlineStr' => XlsxEscapes::decode($inline),
+			'str' => XlsxEscapes::decode($value),
+			'b' => trim($value) === '1' ? 'TRUE' : (trim($value) === '0' ? 'FALSE' : $value),
+			default => $value,
+		});
+	}
+
+	/** @param XMLReader $reader on an element whose content is skipped */
+	private function skip(XMLReader $reader): void {
+		$depth = $reader->depth;
+		while ($reader->read() && !($reader->nodeType === XMLReader::END_ELEMENT && $reader->depth === $depth)) {
+		}
+	}
+
+	/**
+	 * Counts what is about to be written, before it is built, against the cell and byte ceilings of {@see OdsText}.
+	 *
+	 * @param int $cells cells and empty lines about to be written
+	 * @param int $bytes bytes of text about to be written, separators included
+	 * @return bool whether a ceiling is passed (now or before), in which case the caller writes nothing
+	 */
+	private function count(int $cells, int $bytes): bool {
+		$this->cells += $cells;
+		$this->bytes += $bytes;
+		if ($this->cells > OdsText::MAX_CELLS || $this->bytes > OdsText::MAX_BYTES) {
+			$this->over = true;
+		}
+		return $this->over;
+	}
+
+	/**
+	 * @param list<array{id:string,type:string,target:string,external:bool}> $rels relationships
+	 * @param string $suffix end of the relationship type
+	 * @return string|null the internal target of the first one of that type
+	 */
+	private static function target(array $rels, string $suffix): ?string {
+		foreach ($rels as $rel) {
+			if (!$rel['external'] && str_ends_with($rel['type'], $suffix)) {
+				return $rel['target'];
+			}
+		}
+		return null;
+	}
+
+	/** @param string $ref A1 reference @return int|null its 1-based column */
+	private static function column(string $ref): ?int {
+		if (preg_match('/^([A-Z]{1,3})\d+$/', strtoupper($ref), $match) !== 1) {
+			return null;
+		}
+		$column = 0;
+		foreach (str_split($match[1]) as $letter) {
+			$column = $column * 26 + ord($letter) - 64;
+		}
+		return $column;
+	}
+
+	/** @param int $column 1-based column @param int $row 1-based row @return string the A1 reference */
+	private static function ref(int $column, int $row): string {
+		$letters = '';
+		for (; $column > 0; $column = intdiv($column - 1, 26)) {
+			$letters = chr(65 + ($column - 1) % 26) . $letters;
+		}
+		return $letters . $row;
+	}
+
+	/** @param string $text cell or sheet text @return string on one line, neutralized: breaks become " / ", tabs spaces */
+	private static function flat(string $text): string {
+		return trim(TextNeutralizer::clean((string)preg_replace(['/\r\n|\r|\n|\x0C/', '/\t/'], [' / ', ' '], $text)));
+	}
+}

@@ -2710,6 +2710,8 @@ OC.L10N.register(
     "The Mail app reported no support for custom IMAP keywords in this folder. The tag change was verified only in Nextcloud; other email clients may not see it." : "Die Mail-App meldete keine Unterstützung für benutzerdefinierte IMAP-Schlüsselwörter in diesem Ordner. Die Schlagwortänderung wurde nur in Nextcloud geprüft; andere E-Mail-Programme zeigen sie möglicherweise nicht an.",
     "edit Office documents" : "Office-Dokumente bearbeiten",
     "Edit text, cells and slide text inside DOCX, XLSX and PPTX files on the server, after a plan you confirm; also needs edit; starts off" : "Text, Zellen und Folientext in DOCX-, XLSX- und PPTX-Dateien auf dem Server bearbeiten, nach einem Plan, den Sie bestätigen; erfordert auch Bearbeiten; anfangs deaktiviert",
-    "office_edit" : "Office-Dokumente bearbeiten"
+    "office_edit" : "Office-Dokumente bearbeiten",
+    "The document is protected by a password or encrypted, so its text cannot be read." : "Das Dokument ist durch ein Passwort geschützt oder verschlüsselt, daher kann sein Text nicht gelesen werden.",
+    "The document is larger than the limits for reading it (parts, size or compression), so its text was not extracted. No part of it is shown." : "Das Dokument überschreitet die Grenzen zum Lesen (Teile, Größe oder Komprimierung), daher wurde sein Text nicht extrahiert. Es wird kein Teil davon angezeigt."
 },
 "nplurals=2; plural=(n != 1);");

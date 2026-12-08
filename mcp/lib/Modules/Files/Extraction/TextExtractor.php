@@ -11,11 +11,13 @@ use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Platform\Text\PdfSupplementaryCharacters;
 use OCA\Mcp\Platform\Text\PdfTextParser;
 use OCA\Mcp\Platform\Text\XmlCharset;
+use OCA\Mcp\Modules\Files\Office\OfficeDocumentText;
+use OCA\Mcp\Modules\Files\Office\OfficePackages;
 use OCP\Files\File;
 use OCP\ITempManager;
 use Smalot\PdfParser\Config;
 
-/** Reads a file within a byte limit and turns text, PDF, DOCX, ODT and ODS into plain text. */
+/** Reads a file within a byte limit and turns text, PDF, DOCX, ODT, ODS, XLSX and PPTX into plain text. */
 class TextExtractor {
 	/** Default file-read ceiling when the administrator set none, in bytes. Not the zip-entry cap. */
 	public const MAX_BYTES = FileReadLimit::DEFAULT_MAX_BYTES;
@@ -32,10 +34,20 @@ class TextExtractor {
 	/** MIME type of OpenDocument spreadsheets (#72). */
 	public const ODS = 'application/vnd.oasis.opendocument.spreadsheet';
 
+	/** XLSX and PPTX, through a safe package. */
+	private OfficeDocumentText $office;
+
+	/**
+	 * @param ITempManager $tempManager the server's temporary files
+	 * @param FileReadLimit $readLimit the administrator's read ceiling
+	 * @param OfficeDocumentText|null $office XLSX and PPTX text; built on the same temporary files when not given
+	 */
 	public function __construct(
 		private ITempManager $tempManager,
 		private FileReadLimit $readLimit,
+		?OfficeDocumentText $office = null,
 	) {
+		$this->office = $office ?? new OfficeDocumentText(new OfficePackages($tempManager));
 	}
 
 	/**
@@ -67,7 +79,7 @@ class TextExtractor {
 	/**
 	 * @param string $name file name
 	 * @param string $mime MIME type of the file
-	 * @return bool whether the file can be extracted into text (plain text, PDF, DOCX, ODT, ODS)
+	 * @return bool whether the file can be extracted into text (plain text, PDF, DOCX, ODT, ODS, XLSX, PPTX)
 	 */
 	public static function canExtract(string $name, string $mime): bool {
 		$mime = strtolower($mime);
@@ -76,6 +88,7 @@ class TextExtractor {
 			|| $mime === self::DOCX || $extension === 'docx'
 			|| $mime === self::ODT || $extension === 'odt'
 			|| $mime === self::ODS || $extension === 'ods'
+			|| OfficeDocumentText::kind($name, $mime) !== null
 			|| self::isTextNamed($name, $mime);
 	}
 
@@ -90,7 +103,8 @@ class TextExtractor {
 		if ($lowerMime === 'application/pdf' || $extension === 'pdf'
 			|| $lowerMime === self::DOCX || $extension === 'docx'
 			|| $lowerMime === self::ODT || $extension === 'odt'
-			|| $lowerMime === self::ODS || $extension === 'ods') {
+			|| $lowerMime === self::ODS || $extension === 'ods'
+			|| OfficeDocumentText::kind($name, $mime) !== null) {
 			return 'text/plain';
 		}
 		return $mime !== '' ? $mime : 'text/plain';
@@ -104,7 +118,7 @@ class TextExtractor {
 	 * @param string $mime MIME type the content came from
 	 * @param int|null $limit already selected read ceiling
 	 * @param bool $throwOnFailure propagate parser errors so tool notices can stay outside the text
-	 * @return string extracted text; a localized extraction-failure notice for a corrupt PDF/DOCX/ODT/ODS unless errors propagate
+	 * @return string extracted text; a localized extraction-failure notice for a corrupt document unless errors propagate
 	 * @throws ToolFailure for an unsupported format
 	 * @throws \Throwable on parser failure when $throwOnFailure is true
 	 */
@@ -121,6 +135,9 @@ class TextExtractor {
 		if ($mime === self::ODT || $extension === 'odt') {
 			return ExtractionAttempt::run($name, fn () => $this->zipXml($bytes, 'content.xml', ['#</text:(p|h)>#' => "\n", '#<text:tab\s*/>#' => "\t", '#<text:line-break\s*/>#' => "\n", '#<text:s\s*/>#' => ' ']), $throwOnFailure);
 		}
+		if (($kind = OfficeDocumentText::kind($name, $mime)) !== null) {
+			return ExtractionAttempt::run($name, fn () => $this->office->read($bytes, $kind)['text'], $throwOnFailure);
+		}
 		if ($mime === self::ODS || $extension === 'ods') {
 			return ExtractionAttempt::run($name, fn () => OdsText::extract($this->zipEntry($bytes, 'content.xml')), $throwOnFailure);
 		}
@@ -128,6 +145,16 @@ class TextExtractor {
 			return mb_scrub($bytes, 'UTF-8');
 		}
 		throw new ToolFailure(\OCA\Mcp\Modules\Files\Presentation\ReadingMessages::unsupportedFormat());
+	}
+
+	/**
+	 * @param string $bytes the whole XLSX or PPTX file
+	 * @param string $kind 'xlsx' or 'pptx'
+	 * @return array<string,mixed> the text, and for a workbook the A1 range of each sheet and the note on stored numbers
+	 * @throws \Throwable the refusal of the package or of the cell ceiling
+	 */
+	public function office(string $bytes, string $kind): array {
+		return $this->office->read($bytes, $kind);
 	}
 
 	/**

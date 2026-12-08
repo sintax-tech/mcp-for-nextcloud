@@ -5,13 +5,13 @@
             "edit",
             "create",
             "move",
+            "move_across",
             "restore",
+            "delete",
             "share",
             "link",
-            "delete",
             "tags",
             "comments",
-            "move_across",
             "favorites"
         ],
         "notes": [

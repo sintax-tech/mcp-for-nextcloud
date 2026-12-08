@@ -117,7 +117,7 @@ final class GrantMatrixTest extends TestCase {
 	 */
 	public function testTheNewFilesRestoreColumnArrivesWithTheCatalog(): void {
 		$page = $this->fx->matrix()->page('', '', 1);
-		$this->assertSame(['read', 'edit', 'create', 'move', 'restore', 'share', 'link', 'delete', 'tags', 'comments', 'move_across', 'favorites'], $page['catalog']['files']);
+		$this->assertSame(['read', 'edit', 'create', 'move', 'move_across', 'restore', 'delete', 'share', 'link', 'tags', 'comments', 'favorites'], $page['catalog']['files']);
 		$this->assertNotSame([], $page['users']);
 		foreach ($page['users'] as $user) {
 			foreach (['restore', 'create', 'move', 'share', 'link', 'move_across', 'favorites'] as $operation) {

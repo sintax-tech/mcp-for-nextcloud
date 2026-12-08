@@ -7,6 +7,12 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 All notable changes to the native Nextcloud app (`mcp/`). Versions follow `mcp/appinfo/info.xml`.
 
+## Unreleased
+
+### Changed
+
+- **Files permission order and levels ([#73](https://github.com/sintax-tech/mcp-for-nextcloud/issues/73)):** the Files columns of the permission matrix follow the workflow: read, edit, create, move, move_across, restore, delete, share, link, tags, comments, favorites. The levels are None, Read, Edit, Edit and moving across storages (adds cross-storage moves) and Full, and Full now selects every Files operation, cross-storage moves included. The server keeps receiving operations; saved policies, groups and levels keep their effective grants, and a saved set that matches no level still shows as Custom.
+
 ## 1.5.0 — 2026-12-07
 
 MCP for Cloud 1.5.0 adds resource restrictions for users and groups, personal and administrative protection for individual items, and more ways to work with recurring events, Talk file conversations and Mail. The catalog adds nine tools and ten permissions. All ten permissions start denied, including in saved Full levels and groups. Upgrading grants no new access. The database migration creates two empty tables for group resource scopes and leaves existing tables and rows intact.

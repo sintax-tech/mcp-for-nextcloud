@@ -2522,7 +2522,7 @@
     "Your favorite" : "Seu favorito",
     "Could not be read" : "Não pôde ser lido",
     "Moving across different storages requires the administrator to enable files.move_across in addition to files.move." : "Mover entre armazenamentos diferentes exige que o administrador libere files.move_across além de files.move.",
-    "Full and moving across storages" : "Completo e movimento entre armazenamentos",
+    "Edit and moving across storages" : "Editar e mover entre armazenamentos",
     "move across storages" : "mover entre armazenamentos",
     "Move files between storages after a confirmed plan, personal folder and Team folders only; also needs move. The source may be removed without trash recovery; starts off" : "Mover arquivos entre armazenamentos após um plano confirmado, apenas pasta pessoal e pastas de equipe; também exige move. A origem pode ser removida sem recuperação pela lixeira; começa desativado",
     "move_across" : "mover entre armazenamentos",

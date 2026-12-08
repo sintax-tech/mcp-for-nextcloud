@@ -58,7 +58,7 @@ final class GuestDisclosure {
 		return $guests;
 	}
 
-	/** @param PreparedCalendarWrite $prepared Admitted proposal. @param string $actor Explicit actor. @param bool $notify Requested sending. @return array<string,mixed> Optional review extension. */
+	/** @param PreparedCalendarWrite $prepared Admitted proposal. @param string $actor Explicit actor. @param bool $notify Requested sending. @param bool $disclose Include opt-in participant classification. @return array<string,mixed> Optional review extension. */
 	public function plan(PreparedCalendarWrite $prepared, string $actor, bool $notify, bool $disclose = false): array {
 		$calendar = $prepared->split?->series ?? $prepared->after;
 		$event = $prepared->occurrence?->after ?? ($calendar === null ? null : (new StoredEvent(0, '', '', $calendar))->master());

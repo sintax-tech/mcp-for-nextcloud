@@ -7,7 +7,6 @@ declare(strict_types=1);
 namespace OCA\Mcp\Modules\Calendar\Approval;
 
 use OCA\Mcp\Modules\Calendar\Presentation\GuestDisclosure;
-
 use OCA\Mcp\Platform\Time\UserTimezone;
 use OCA\Mcp\Modules\Calendar\Scheduling\PlanWarnings;
 use Sabre\VObject\Component\VCalendar;
@@ -35,6 +34,7 @@ final class CalendarDraftApproval {
 	 * @param SharedGuard $sharedGuard finds the calendars of somebody else the write touches
 	 * @param PlanWarnings $warnings the collision, availability and sharing warnings of the plan
 	 * @param UserTimezone|null $zones timezone of the account: the plan names it, so every time of it reads in the zone the user lives in
+	 * @param GuestDisclosure|null $guests Optional participant classification from admitted native objects.
 	 */
 	public function __construct(private Scheduling $scheduling, private EventBuilder $builder, private SharedGuard $sharedGuard, private PlanWarnings $warnings, private ?UserTimezone $zones = null, private ?GuestDisclosure $guests = null) {}
 

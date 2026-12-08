@@ -16,7 +16,7 @@ use OCA\Mcp\Modules\Calendar\Presentation\CalendarMessages;
 use OCA\Mcp\Modules\Calendar\Scheduling\InvitationSettings;
 use OCP\IAppConfig;
 
-/** Opt-in participant admission using discoverable accounts before external email addresses. */
+/** Admits external addresses while directing discoverable accounts to the released UID argument. */
 final class ExternalGuestAdmission {
 	/** @param GrantPolicy $grants Current actor grants. @param InvitableGuestAccounts $accounts Restricted account search. @param IAppConfig $config Native iMIP setting. */
 	public function __construct(private GrantPolicy $grants, private InvitableGuestAccounts $accounts, private IAppConfig $config) {}

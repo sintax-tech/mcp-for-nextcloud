@@ -8,7 +8,6 @@ declare(strict_types=1);
 namespace OCA\Mcp\Modules\Calendar\Editing;
 
 use OCA\Mcp\Modules\Calendar\Composing\EventGuestChange;
-
 use DateTimeImmutable;
 use DateTimeZone;
 use OCA\Mcp\Modules\Calendar\Composing\{AttendeeResolver, DateInput, EventAlarms, EventAvailability, EventBuilder};
@@ -24,6 +23,7 @@ final class OccurrenceEdit {
 	 * @param EventBuilder $builder Existing text, timing, participants and change-stamp writer.
 	 * @param DateInput $dates Strict parsing of public timing arguments.
 	 * @param AttendeeResolver $attendees Internal attendee IDs resolved through the native account directory.
+	 * @param EventGuestChange|null $guestChanges Optional external partition admission and released attendee replacement.
 	 */
 	public function __construct(private EventBuilder $builder, private DateInput $dates, private AttendeeResolver $attendees, private ?EventGuestChange $guestChanges = null) {}
 

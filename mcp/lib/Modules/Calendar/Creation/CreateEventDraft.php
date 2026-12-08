@@ -8,7 +8,6 @@ declare(strict_types=1);
 namespace OCA\Mcp\Modules\Calendar\Creation;
 
 use OCA\Mcp\Modules\Calendar\Composing\EventGuestChange;
-
 use OCA\Mcp\Modules\Calendar\Composing\AttendeeResolver;
 use OCA\Mcp\Modules\Calendar\Locating\ScopedCalendarAccess;
 use OCA\Mcp\Modules\Calendar\Failures\CalendarArgumentException;

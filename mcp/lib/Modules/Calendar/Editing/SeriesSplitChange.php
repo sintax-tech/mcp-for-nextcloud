@@ -8,7 +8,6 @@ declare(strict_types=1);
 namespace OCA\Mcp\Modules\Calendar\Editing;
 
 use OCA\Mcp\Modules\Calendar\Composing\EventGuestChange;
-
 use OCA\Mcp\Modules\Calendar\Composing\{AttendeeResolver, DateInput, EventAlarms, EventBuilder, ExplicitDates};
 use OCA\Mcp\Modules\Calendar\Failures\{CalendarArgumentException, CalendarException};
 use OCA\Mcp\Modules\Calendar\Locating\StoredEvent;
@@ -31,6 +30,7 @@ final class SeriesSplitChange {
 	 * @param DateInput $dates Strict parsing of public timing arguments.
 	 * @param AttendeeResolver $attendees Internal attendee IDs resolved through the native account directory.
 	 * @param ExplicitDates $explicit RDATE and EXDATE values, merged by identity.
+	 * @param EventGuestChange|null $guestChanges Optional external partition admission and released attendee replacement.
 	 */
 	public function __construct(private SeriesEdit $series, private EventBuilder $builder, private DateInput $dates, private AttendeeResolver $attendees,
 		private ExplicitDates $explicit = new ExplicitDates(), private ?EventGuestChange $guestChanges = null) {}

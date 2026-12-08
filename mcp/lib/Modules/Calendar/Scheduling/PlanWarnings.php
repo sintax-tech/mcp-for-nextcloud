@@ -8,7 +8,6 @@ declare(strict_types=1);
 namespace OCA\Mcp\Modules\Calendar\Scheduling;
 
 use OCA\Mcp\Modules\Calendar\Presentation\GuestDisclosure;
-
 use DateTimeImmutable;
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use OCA\Mcp\Access\Excluding\Events\EventRuleSnapshot;
@@ -48,6 +47,7 @@ final class PlanWarnings {
 	 * @param IUserManager $users names the owner of a shared calendar that is not the user's
 	 * @param LoggerInterface|null $logger receives the class of a failure, never its message
 	 * @param UserTimezone|null $zones timezone of the account, the one the times of an event without its own read in
+	 * @param GuestDisclosure|null $guestDisclosure Optional participant classification for warnings.
 	 */
 	public function __construct(
 		private CollisionCheck $collisions,

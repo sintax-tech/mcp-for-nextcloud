@@ -10,7 +10,6 @@ namespace OCA\Mcp\Modules\Calendar\Editing;
 use OCA\Mcp\Modules\Calendar\Locating\StoredEvent;
 
 use OCA\Mcp\Modules\Calendar\Composing\EventGuestChange;
-
 use OCA\Mcp\Modules\Calendar\Composing\AttendeeResolver;
 use OCA\Mcp\Modules\Calendar\Locating\ScopedCalendarAccess;
 use OCA\Mcp\Modules\Calendar\Failures\CalendarArgumentException;
@@ -59,6 +58,7 @@ final class UpdateEventDraft implements \OCA\Mcp\Modules\Calendar\Approval\Calen
 	 * @param \OCA\Mcp\Modules\Calendar\Writing\RecurrenceCapacity $capacity Read-only native indexing and invitation admission on every preparation.
 	 * @param OccurrenceDraft $occurrences Separately admitted change of one original occurrence or its own participation answer.
 	 * @param SeriesSplitDraft $splits Separately admitted two-series preparation and single-attempt effect.
+	 * @param EventGuestChange|null $guestChanges Optional external partition admission and released attendee replacement.
 	 */
 	public function __construct(
 		private ScopedCalendarAccess $access,

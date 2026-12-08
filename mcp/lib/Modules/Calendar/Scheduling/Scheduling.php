@@ -31,6 +31,7 @@ use OCA\Mcp\Modules\Calendar\Presentation\CalendarMessages;
 final class Scheduling {
 	/**
 	 * @param IAppConfig $config Nextcloud configuration
+	 * @param GuestDisclosure|null $guests Optional participant classification from admitted native objects.
 	 */
 	public function __construct(private IAppConfig $config, private ?GuestDisclosure $guests = null) {}
 
@@ -46,6 +47,7 @@ final class Scheduling {
 	 * @param VCalendar|null $vcalendar object re-read after the write, or null when there is none
 	 * @param string $note sentence appended to the result, from CalendarMessages
 	 * @param VEvent|null $selected Readback of a selected occurrence; null retains the master-based whole-event report.
+	 * @param string|null $actor Actor requesting opt-in participant classification, or null for the released report.
 	 * @return array<string, mixed> the scheduling block of the tool result
 	 */
 	public function report(bool $requested, ?VCalendar $vcalendar, string $note = '', ?VEvent $selected = null, ?string $actor = null): array {

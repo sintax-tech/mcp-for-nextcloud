@@ -23,7 +23,7 @@ final class SeriesSplitGrantTest extends TestCase {
 	/** @return void The new literal operation is cataloged and a fresh installation leaves it denied without writing policy. */
 	public function testSeriesSplitIsCatalogedAndStartsDenied(): void {
 		self::assertSame('series.split', SeriesSplitPolicy::OPERATION);
-		self::assertSame([...self::EARLIER, 'series.split'], GrantCatalog::CATALOG['calendar']);
+		self::assertSame([...self::EARLIER, 'series.split', 'external_guests'], GrantCatalog::CATALOG['calendar']);
 		self::assertFalse(GrantPolicy::defaultGranted('calendar', 'series.split'));
 		$data = new InMemoryConfig();
 		$policy = InMemoryConfig::policy($data->mock($this), new InMemoryOAuthStore());

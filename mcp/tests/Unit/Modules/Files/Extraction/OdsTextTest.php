@@ -125,11 +125,39 @@ final class OdsTextTest extends TestCase {
 
 	/** Paragraph separators count toward the same cell budget, and malformed XML still wins after refusal. */
 	public function testParagraphsShareOneBudgetWithinLowMemory(): void {
-		$paragraph = '<text:p>' . str_repeat('x', 997) . '</text:p>';
-		$row = '<table:table-row><table:table-cell>' . str_repeat($paragraph, 1601)
-			. '</table:table-cell></table:table-row>';
-		$this->assertLowMemoryResult('refused', $this->sheet('S', $row));
+		$row = '<table:table-row>' . $this->oversizedParagraphCell() . '</table:table-row>';
+		$this->assertLowMemoryResult('refused', $this->sheet('S', $row), '24M');
 		$this->assertLowMemoryResult('malformed spreadsheet', $this->sheet('S', $row) . '<unclosed>');
+	}
+
+	/** The cell parser discards the oversized text before the row parser receives it. */
+	public function testOversizedCellDiscardsTextBeforeRowAssembly(): void {
+		$reader = new \XMLReader();
+		self::assertTrue($reader->XML('<root ' . self::NS . '>' . $this->oversizedParagraphCell() . '</root>'));
+		try {
+			self::assertTrue($reader->read());
+			self::assertTrue($reader->read());
+			self::assertSame('table-cell', $reader->localName);
+			$cell = new \ReflectionMethod(OdsText::class, 'cell');
+			self::assertSame(0, strlen($cell->invoke(new OdsText(), $reader)));
+		} finally {
+			$reader->close();
+		}
+	}
+
+	/** A successful size check cannot clear a refusal already recorded for the document. */
+	public function testBufferRefusalIsSticky(): void {
+		$extractor = new OdsText();
+		$check = new \ReflectionMethod(OdsText::class, 'exceedsBuffer');
+		self::assertFalse($check->invoke($extractor, OdsText::MAX_BYTES));
+		self::assertTrue($check->invoke($extractor, OdsText::MAX_BYTES + 1));
+		self::assertTrue($check->invoke($extractor, 0));
+	}
+
+	/** @return string a cell just above the byte ceiling after joining its paragraphs */
+	private function oversizedParagraphCell(): string {
+		$paragraph = '<text:p>' . str_repeat('x', 997) . '</text:p>';
+		return '<table:table-cell>' . str_repeat($paragraph, 1601) . '</table:table-cell>';
 	}
 
 	/** Both a single heading and many small headings share the byte ceiling. */
@@ -141,8 +169,12 @@ final class OdsTextTest extends TestCase {
 		$this->assertLowMemoryResult('refused', str_repeat($sheet, 16000) . $this->sheet('', ''));
 	}
 
-	/** @param string $expected result marker @param string $sheets table elements to read */
-	private function assertLowMemoryResult(string $expected, string $sheets): void {
+	/**
+	 * @param string $expected result marker
+	 * @param string $sheets table elements to read
+	 * @param string $memoryLimit PHP memory ceiling in the subprocess
+	 */
+	private function assertLowMemoryResult(string $expected, string $sheets, string $memoryLimit = '64M'): void {
 		$xml = '<?xml version="1.0" encoding="UTF-8"?><office:document-content ' . self::NS . '><office:body><office:spreadsheet>'
 			. $sheets . '</office:spreadsheet></office:body></office:document-content>';
 		$input = tempnam(sys_get_temp_dir(), 'ods');
@@ -155,7 +187,7 @@ final class OdsTextTest extends TestCase {
 		$runner = tempnam(sys_get_temp_dir(), 'odsrun');
 		file_put_contents($runner, $script);
 		try {
-			exec(escapeshellarg(PHP_BINARY) . ' -d memory_limit=64M ' . escapeshellarg($runner) . ' ' . escapeshellarg($input) . ' 2>&1', $output, $status);
+			exec(escapeshellarg(PHP_BINARY) . ' -d ' . escapeshellarg('memory_limit=' . $memoryLimit) . ' ' . escapeshellarg($runner) . ' ' . escapeshellarg($input) . ' 2>&1', $output, $status);
 		} finally {
 			unlink($input);
 			unlink($runner);

@@ -18,11 +18,9 @@ use XMLReader;
  * empty cell, and a comment on a cell is left out. Empty cells at the end of a row and empty rows at the end of a sheet
  * are dropped.
  *
- * Repetitions (`table:number-columns-repeated`, `table:number-rows-repeated`) are never expanded in memory: an empty
- * run costs nothing unless content follows it, and every cell or row actually written counts against
- * {@see self::MAX_CELLS}, and every output byte against {@see self::MAX_BYTES}, before it is written. Raw text buffers have the same byte cap. Past a ceiling nothing more
- * is built, the XML is still read to its end (malformed XML is refused as such), and then the whole extraction is
- * refused ({@see SpreadsheetTooLarge}), never cut. Sheet names and cells are neutralized ({@see TextNeutralizer}).
+ * Empty runs cost nothing unless followed by content. Repetitions, output and raw buffers are checked against
+ * {@see self::MAX_CELLS} and {@see self::MAX_BYTES} before assembly. On overflow, read to the end for XML errors, then
+ * refuse the whole extraction ({@see SpreadsheetTooLarge}). Sheet names and cells are neutralized ({@see TextNeutralizer}).
  * A document with a DTD is refused: no entity is ever declared, expanded or loaded, and nothing is read from the network.
  */
 final class OdsText {
@@ -231,7 +229,10 @@ final class OdsText {
 
 	/** @param int $bytes intermediate text bytes @return bool whether the buffer would exceed the byte ceiling */
 	private function exceedsBuffer(int $bytes): bool {
-		return $this->over = $bytes > self::MAX_BYTES;
+		if ($bytes > self::MAX_BYTES) {
+			$this->over = true;
+		}
+		return $this->over;
 	}
 
 	/**

@@ -49,7 +49,7 @@ final class XlsxSharedStrings {
 					} elseif ($reader->localName === 't') {
 						$inText = !$reader->isEmptyElement;
 					}
-				} elseif (($reader->nodeType === XMLReader::TEXT || $reader->nodeType === XMLReader::SIGNIFICANT_WHITESPACE) && $inText && $current !== null) {
+				} elseif ($inText && $current !== null && in_array($reader->nodeType, [XMLReader::TEXT, XMLReader::SIGNIFICANT_WHITESPACE, XMLReader::CDATA], true)) {
 					// The table is kept in memory: its own fragments count against the byte ceiling before they are kept.
 					$bytes += strlen($reader->value);
 					if ($bytes > OdsText::MAX_BYTES) {

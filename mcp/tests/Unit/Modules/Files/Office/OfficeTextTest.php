@@ -49,6 +49,15 @@ final class OfficeTextTest extends TestCase {
 		self::assertSame("## S\nAAx\tBB\t_x0041_\t\u{1F600} \u{FFFD}", $result['text']);
 	}
 
+	/** CDATA sections are text: in shared strings, inline strings, stored values and slide paragraphs alike. */
+	public function testCdataIsReadAsText(): void {
+		$sheet = '<row r="1"><c r="A1" t="s"><v>0</v></c><c r="B1" t="inlineStr"><is><t><![CDATA[in<line]]></t></is></c>'
+			. '<c r="C1" t="str"><v><![CDATA[fórmula]]></v></c></row>';
+		self::assertSame("## S\nhello & bye\tin<line\tfórmula", $this->tool($this->xlsx(['S' => $sheet], ['<t><![CDATA[hello & bye]]></t>']), 'c.xlsx')['text']);
+		$pptx = OoxmlFixture::pptx([['<p:sp><p:txBody><a:p><a:r><a:t><![CDATA[a < b]]></a:t></a:r></a:p></p:txBody></p:sp>', null]]);
+		self::assertSame("## Slide 1\na < b", $this->tool($pptx, 'c.pptx')['text']);
+	}
+
 	/** A cell in a far column of many rows passes the cell ceiling: the whole text is refused, never cut. */
 	public function testXlsxCeilingRefusesTheWholeText(): void {
 		$rows = '';

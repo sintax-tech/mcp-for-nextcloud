@@ -7,6 +7,8 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Calendar\Scheduling;
 
+use OCA\Mcp\Modules\Calendar\Presentation\GuestDisclosure;
+
 use DateTimeImmutable;
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use OCA\Mcp\Access\Excluding\Events\EventRuleSnapshot;
@@ -56,7 +58,7 @@ final class PlanWarnings {
 		private IUserManager $users,
 		private ?LoggerInterface $logger = null,
 		private ?UserTimezone $zones = null,
-		private ?\OCA\Mcp\Modules\Calendar\Presentation\GuestDisclosure $guestDisclosure = null,
+		private ?GuestDisclosure $guestDisclosure = null,
 	) {}
 
 	/**

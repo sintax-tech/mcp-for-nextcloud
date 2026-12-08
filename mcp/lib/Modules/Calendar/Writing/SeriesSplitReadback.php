@@ -7,6 +7,8 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Calendar\Writing;
 
+use OCA\Mcp\Modules\Calendar\Presentation\GuestDisclosure;
+
 use OCA\Mcp\Modules\Calendar\Locating\{CalendarStore, Classification, EventRepository};
 use OCA\Mcp\Platform\Dav\Calendar;
 use Sabre\VObject\Component\{VCalendar, VEvent};
@@ -14,7 +16,7 @@ use Sabre\VObject\Component\{VCalendar, VEvent};
 /** Independent whole-object evidence from the exact URI; proposed content and PUT response metadata are never readback. */
 final class SeriesSplitReadback {
 	/** @param CalendarStore $store Native read port. @param EventRepository $events Existing safe parser. @param Classification $classification FULL visibility of every component. @param SeriesSplitReadmission $admission Current session, grants, scoped collection and owner. */
-	public function __construct(private CalendarStore $store, private EventRepository $events, private Classification $classification, private SeriesSplitReadmission $admission, private ?\OCA\Mcp\Modules\Calendar\Presentation\GuestDisclosure $guests = null) {}
+	public function __construct(private CalendarStore $store, private EventRepository $events, private Classification $classification, private SeriesSplitReadmission $admission, private ?GuestDisclosure $guests = null) {}
 
 	/** @param Calendar $source Prepared collection. @param string $uri Exact object URI written. @param string $uid Proposed UID, never a search for another resource. @param VCalendar $proposal Detached prepared document. @param bool $notify Whether this PUT requested scheduling. @param string $actor Explicit actor. @return array{readback:string, etag?:string, hidden?:bool} Only current observed metadata; no raw calendar data or unobserved ETag. */
 	public function read(Calendar $source, string $uri, string $uid, VCalendar $proposal, bool $notify, string $actor, bool $discloseGuests = false): array {

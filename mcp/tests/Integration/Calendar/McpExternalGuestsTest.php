@@ -149,7 +149,7 @@ final class McpExternalGuestsTest extends IntegrationTestCase {
 		self::assertCount(1, $sessions);
 		self::assertSame(['eg66-recipient@example.net'], array_column($sessions[0]['rcpt'],'address'));
 		self::assertTrue($sessions[0]['answered']);
-		self::assertStringContainsString('METHOD:REQUEST',(string)$sessions[0]['message']);
+		self::assertTrue(stripos((string)$sessions[0]['message'], 'Content-Type: text/calendar; method=REQUEST') !== false, 'The SMTP message must contain the native iMIP REQUEST calendar MIME part');
 		self::assertFalse($sent->json()['scheduling']['guestDisclosure']['notificationDeliveryVerified']);
 	}
 

@@ -7,6 +7,8 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Calendar\Editing;
 
+use OCA\Mcp\Modules\Calendar\Composing\EventGuestChange;
+
 use OCA\Mcp\Modules\Calendar\Composing\{AttendeeResolver, DateInput, EventAlarms, EventBuilder, ExplicitDates};
 use OCA\Mcp\Modules\Calendar\Failures\{CalendarArgumentException, CalendarException};
 use OCA\Mcp\Modules\Calendar\Locating\StoredEvent;
@@ -31,7 +33,7 @@ final class SeriesSplitChange {
 	 * @param ExplicitDates $explicit RDATE and EXDATE values, merged by identity.
 	 */
 	public function __construct(private SeriesEdit $series, private EventBuilder $builder, private DateInput $dates, private AttendeeResolver $attendees,
-		private ExplicitDates $explicit = new ExplicitDates(), private ?\OCA\Mcp\Modules\Calendar\Composing\EventGuestChange $guestChanges = null) {}
+		private ExplicitDates $explicit = new ExplicitDates(), private ?EventGuestChange $guestChanges = null) {}
 
 	/**
 	 * @param array<string, mixed> $arguments Validated update arguments; splitFrom and the identifying fields are ignored.

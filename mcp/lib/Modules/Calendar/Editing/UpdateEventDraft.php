@@ -7,6 +7,10 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Calendar\Editing;
 
+use OCA\Mcp\Modules\Calendar\Locating\StoredEvent;
+
+use OCA\Mcp\Modules\Calendar\Composing\EventGuestChange;
+
 use OCA\Mcp\Modules\Calendar\Composing\AttendeeResolver;
 use OCA\Mcp\Modules\Calendar\Locating\ScopedCalendarAccess;
 use OCA\Mcp\Modules\Calendar\Failures\CalendarArgumentException;
@@ -72,7 +76,7 @@ final class UpdateEventDraft implements \OCA\Mcp\Modules\Calendar\Approval\Calen
 		private \OCA\Mcp\Modules\Calendar\Writing\RecurrenceCapacity $capacity,
 		private OccurrenceDraft $occurrences,
 		private SeriesSplitDraft $splits,
-		private ?\OCA\Mcp\Modules\Calendar\Composing\EventGuestChange $guestChanges = null,
+		private ?EventGuestChange $guestChanges = null,
 	) {}
 
 	/**
@@ -110,7 +114,7 @@ final class UpdateEventDraft implements \OCA\Mcp\Modules\Calendar\Approval\Calen
 			return $confirmation;
 		}
 		$stored = $this->events->forChange($calendar, $arguments['uid'], $userId, $arguments['etag'] ?? null);
-		$before = new \OCA\Mcp\Modules\Calendar\Locating\StoredEvent($stored->id, $stored->uri, $stored->etag, clone $stored->vcalendar, $stored->policy);
+		$before = new StoredEvent($stored->id, $stored->uri, $stored->etag, clone $stored->vcalendar, $stored->policy);
 		$master = $stored->master() ?? throw CalendarException::notFound();
 		$series = $this->series->admit($arguments, $userId, $before, $timingChanges !== [], $guestChanges, fn (): bool => $this->isOrganizer($master, $userId));
 		if ($timingChanges !== []) {

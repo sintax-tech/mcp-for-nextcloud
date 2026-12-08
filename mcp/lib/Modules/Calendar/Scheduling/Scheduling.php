@@ -7,6 +7,8 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Calendar\Scheduling;
 
+use OCA\Mcp\Modules\Calendar\Locating\StoredEvent;
+
 use OCP\IAppConfig;
 use OCA\Mcp\Modules\Calendar\Presentation\GuestDisclosure;
 use Sabre\VObject\Component\VCalendar;
@@ -53,7 +55,7 @@ final class Scheduling {
 			$block['participants'] = $participants;
 		}
 		if ($actor !== null) {
-			$event = $selected ?? ($vcalendar === null ? null : (new \OCA\Mcp\Modules\Calendar\Locating\StoredEvent(0, '', '', $vcalendar))->master());
+			$event = $selected ?? ($vcalendar === null ? null : (new StoredEvent(0, '', '', $vcalendar))->master());
 			$disclosure = $this->guests?->describe($event, $actor, $requested) ?? [];
 			if ($disclosure !== []) {
 				$block['guestDisclosure'] = $disclosure;
@@ -98,7 +100,7 @@ final class Scheduling {
 		}
 		// The guests of the master, the VEVENT without RECURRENCE-ID, wherever the object stores it: a changed occurrence
 		// keeps guests and statuses of its own, which are not those of the event.
-		$event = $selected ?? (new \OCA\Mcp\Modules\Calendar\Locating\StoredEvent(0, '', '', $vcalendar))->master() ?? $vcalendar->VEVENT;
+		$event = $selected ?? (new StoredEvent(0, '', '', $vcalendar))->master() ?? $vcalendar->VEVENT;
 		if ($event === null || !isset($event->ATTENDEE)) {
 			return [];
 		}

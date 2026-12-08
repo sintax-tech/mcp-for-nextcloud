@@ -7,6 +7,8 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Calendar\Creation;
 
+use OCA\Mcp\Modules\Calendar\Composing\EventGuestChange;
+
 use OCA\Mcp\Modules\Calendar\Composing\AttendeeResolver;
 use OCA\Mcp\Modules\Calendar\Locating\ScopedCalendarAccess;
 use OCA\Mcp\Modules\Calendar\Failures\CalendarArgumentException;
@@ -46,6 +48,7 @@ final class CreateEventDraft implements \OCA\Mcp\Modules\Calendar\Approval\Calen
 	 * @param Scheduling $scheduling honest report of what was scheduled
 	 * @param ITimeFactory $time clock
 	 * @param RecurringSeries $series the optional repetition and its grant
+	 * @param EventGuestChange|null $guestChanges Optional argument-gated external participant changes.
 	 * @param \OCA\Mcp\Modules\Calendar\Writing\RecurrenceCapacity $capacity Read-only native indexing and invitation admission on every preparation.
 	 */
 	public function __construct(
@@ -62,7 +65,7 @@ final class CreateEventDraft implements \OCA\Mcp\Modules\Calendar\Approval\Calen
 		private ITimeFactory $time,
 		private RecurringSeries $series,
 		private \OCA\Mcp\Modules\Calendar\Writing\RecurrenceCapacity $capacity,
-		private ?\OCA\Mcp\Modules\Calendar\Composing\EventGuestChange $guestChanges = null,
+		private ?EventGuestChange $guestChanges = null,
 	) {}
 
 	/**
@@ -88,6 +91,9 @@ final class CreateEventDraft implements \OCA\Mcp\Modules\Calendar\Approval\Calen
 		$calendar = $this->access->resolveWritable($userId, $arguments['calendar']);
 		if (($confirmation = $this->guard->confirm($calendar, $userId, $arguments)) !== null) {
 			return $confirmation;
+		}
+		if (array_key_exists('external_guests', $arguments) && $this->guestChanges === null) {
+			throw CalendarException::blocked(CalendarMessages::DAV_FAILURE);
 		}
 		$timing = $this->dates->timing($arguments['start'], $arguments['end'], (bool)($arguments['allDay'] ?? false), $arguments['timeZone'] ?? null);
 		$guests = $this->attendees->resolve($arguments['attendees'] ?? [], $userId);

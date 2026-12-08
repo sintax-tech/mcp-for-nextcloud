@@ -9,6 +9,8 @@ namespace OCA\Mcp\Modules\Calendar\Composing;
 
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\L10n\Translator;
+use OCA\Mcp\Mcp\Tools\ArgumentGrants;
+use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Modules\Calendar\Failures\CalendarArgumentException;
 use OCA\Mcp\Modules\Calendar\Presentation\CalendarMessages;
 use OCA\Mcp\Modules\Calendar\Scheduling\InvitationSettings;
@@ -33,7 +35,7 @@ final class ExternalGuestAdmission {
 	 */
 	public function resolve(array $inputs, string $actor, bool $notify, AttendeeResolver $legacy): array {
 		if (!$this->allowed($actor)) {
-			throw new \OCA\Mcp\Mcp\Tools\Results\ToolFailure(\OCA\Mcp\Mcp\Tools\ArgumentGrants::message('external_guests', 'calendar.external_guests'));
+			throw new ToolFailure(ArgumentGrants::message('external_guests', 'calendar.external_guests'));
 		}
 		if (!array_is_list($inputs) || count($inputs) > AttendeeResolver::MAX_ATTENDEES) {
 			throw new CalendarArgumentException(CalendarMessages::attendeesInvalid());

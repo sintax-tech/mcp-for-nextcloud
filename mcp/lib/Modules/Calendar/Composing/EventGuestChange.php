@@ -33,12 +33,10 @@ final class EventGuestChange {
 			if ($this->accounts->find($email) === null) { $oldExternal[] = clone $property; }
 		}
 		if ($replaceExternal && $oldExternal !== []) { $this->external->assertSending(($arguments['send_invitations'] ?? false) === true); }
-		$external = $replaceExternal
-			? $this->external->resolve($arguments['external_guests'], $actor, ($arguments['send_invitations'] ?? false) === true, $this->internal)
-			: null;
+		$external = $this->external->resolve($arguments['external_guests'], $actor, ($arguments['send_invitations'] ?? false) === true, $this->internal);
 		if ($replaceInternal) {
 			$this->replaceInternal($event, $arguments['attendees'], $actor);
-		} elseif ($replaceExternal) {
+		} else {
 			foreach ($event->select('ATTENDEE') as $property) {
 				if (in_array(strtolower((string)$property), array_map(static fn ($p) => strtolower((string)$p), $oldExternal), true)) {
 					$event->remove($property);

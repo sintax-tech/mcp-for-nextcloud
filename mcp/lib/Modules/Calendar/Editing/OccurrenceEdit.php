@@ -7,6 +7,8 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Calendar\Editing;
 
+use OCA\Mcp\Modules\Calendar\Composing\EventGuestChange;
+
 use DateTimeImmutable;
 use DateTimeZone;
 use OCA\Mcp\Modules\Calendar\Composing\{AttendeeResolver, DateInput, EventAlarms, EventAvailability, EventBuilder};
@@ -23,7 +25,7 @@ final class OccurrenceEdit {
 	 * @param DateInput $dates Strict parsing of public timing arguments.
 	 * @param AttendeeResolver $attendees Internal attendee IDs resolved through the native account directory.
 	 */
-	public function __construct(private EventBuilder $builder, private DateInput $dates, private AttendeeResolver $attendees, private ?\OCA\Mcp\Modules\Calendar\Composing\EventGuestChange $guestChanges = null) {}
+	public function __construct(private EventBuilder $builder, private DateInput $dates, private AttendeeResolver $attendees, private ?EventGuestChange $guestChanges = null) {}
 
 	/**
 	 * @param StoredEvent $stored Mutable proposal, separate from the before snapshot.

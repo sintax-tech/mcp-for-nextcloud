@@ -34,4 +34,4 @@ try {
 } catch (\Throwable $error) {
 	$result = $error->getMessage();
 }
-echo ($rss() - $before), ' ', $result, "\n";
+echo ($rss() - $before), ' ', $rss(), ' ', $result, "\n";

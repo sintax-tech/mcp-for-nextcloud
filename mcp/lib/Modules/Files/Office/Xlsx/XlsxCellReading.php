@@ -22,7 +22,7 @@ final class XlsxCellReading {
 	/** Most nodes (runs, their formatting, attributes, text, comments) one shared string the edit reads may hold. */
 	public const MAX_SHARED_ELEMENTS = 10000;
 	/** Largest shared strings part read for the cells of an edit: it costs about 2.6 times its size in resident memory. */
-	public const MAX_SHARED_PART_BYTES = 8 * 1024 * 1024;
+	public const MAX_SHARED_PART_BYTES = 6 * 1024 * 1024;
 	/** Most bytes of text one shared string the edit reads may hold: Excel keeps 32767 characters in a cell. */
 	public const MAX_SHARED_BYTES = 32767 * 4;
 

@@ -14,10 +14,11 @@ use XMLReader;
  * The ceilings of a worksheet this editor holds as a tree. libxml allocates the tree outside PHP's memory_limit, so
  * the cost is bounded before the tree is built: the bytes of the part, its processing instructions and comments on the
  * bytes ({@see XlsxPartBudget::MAX_MARKUP}), then its rows, cells, elements and nodes (every node libxml allocates:
- * elements, attributes, text, whitespace), counted by streaming and stopped at the first ceiling passed. Measured with the
- * real resident set size (macOS, PHP 8.5), with every other part the edit reads at its own ceiling (shared strings of
- * 8 MiB, workbook, table and relationships near theirs): about 105 MiB for the worst sheet (attributes on every row and
- * cell), against a target of 128 MiB for the whole edit. A larger sheet is edited in the Nextcloud editor.
+ * elements, attributes, text, whitespace), counted by streaming and stopped at the first ceiling passed. Measured as the
+ * peak resident set size of the whole PHP process (macOS, PHP 8.5, memory_limit 128M), the workbook read from a file and
+ * every other part the edit reads at its own ceiling (shared strings of 6 MiB, workbook, table and relationships near
+ * theirs): the worst sheet (attributes on every row and cell) stays under the 128 MiB target. A larger sheet is edited in
+ * the Nextcloud editor.
  */
 final class XlsxSheetSize {
 	/** Largest worksheet part, before and after the edit, in bytes. */
@@ -25,11 +26,11 @@ final class XlsxSheetSize {
 	/** Most rows of a worksheet. */
 	public const MAX_ROWS = 40000;
 	/** Most cells of a worksheet. */
-	public const MAX_CELLS = 120000;
+	public const MAX_CELLS = 100000;
 	/** Most elements of a worksheet, every kind counted (rich text runs and formatting included). */
-	public const MAX_ELEMENTS = 320000;
+	public const MAX_ELEMENTS = 240000;
 	/** Most nodes of a worksheet tree: elements, attributes, text, CDATA, comments, processing instructions and whitespace. */
-	public const MAX_NODES = 400000;
+	public const MAX_NODES = 300000;
 
 	/** Static checks only. */
 	private function __construct() {

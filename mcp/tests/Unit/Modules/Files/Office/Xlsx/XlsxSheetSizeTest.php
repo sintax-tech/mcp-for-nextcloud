@@ -20,6 +20,8 @@ use PHPUnit\Framework\TestCase;
 final class XlsxSheetSizeTest extends TestCase {
 	/** Resident set size an edit may take with every part at its ceiling: the target (128 MiB) plus a margin for the platform. */
 	private const RSS_BUDGET = 144 * 1024 * 1024;
+	/** Peak resident set size of the whole process (PHP, the workbook read from its file, the edit) under memory_limit 128M. */
+	private const PROCESS_BUDGET = 128 * 1024 * 1024;
 
 	/** @return iterable<string,array{0:string,1:bool}> worksheet data and whether it is within the ceilings */
 	public static function sheets(): iterable {
@@ -70,12 +72,13 @@ final class XlsxSheetSizeTest extends TestCase {
 		$path = tempnam(sys_get_temp_dir(), 'xlsxrss');
 		file_put_contents($path, self::worstWorkbook($shape));
 		try {
-			[$used, $result] = $this->probe($path, ['A1' => 'x']);
+			[$used, $result, $peak] = $this->probe($path, ['A1' => 'x'], '128M');
 		} finally {
 			unlink($path);
 		}
 		self::assertSame('ok', $result, 'the worst edit within the ceilings is accepted');
 		self::assertLessThan(self::RSS_BUDGET, $used, sprintf('edit took %.1f MiB of resident memory', $used / 1048576));
+		self::assertLessThan(self::PROCESS_BUDGET, $peak, sprintf('the process peaked at %.1f MiB of resident memory', $peak / 1048576));
 	}
 
 	/** @return iterable<string,array{0:string}> worksheet data past the node ceiling, every kind of node */
@@ -138,7 +141,8 @@ final class XlsxSheetSizeTest extends TestCase {
 			$nodes += $cost;
 		}
 		$sheet = ['body' => '<sheetData>' . $data . '</sheetData>', 'rels' => [['t', 'table', '../tables/t.xml']]];
-		$parts = XlsxEditFixture::parts(['Plan' => $sheet], array_map(static fn (): string => bin2hex(random_bytes(8000)), range(1, 510)));
+		// Shared strings of 16 KB each, filling their own ceiling.
+		$parts = XlsxEditFixture::parts(['Plan' => $sheet], array_map(static fn (): string => bin2hex(random_bytes(8000)), range(1, intdiv(XlsxCellReading::MAX_SHARED_PART_BYTES, 16100))));
 		$parts['xl/workbook.xml'] = str_replace('<extLst/>', '<extLst>' . str_repeat('<ext uri="x"/>', XlsxPartBudget::MAX_ELEMENTS - 100) . '</extLst>', $parts['xl/workbook.xml']);
 		$parts['xl/tables/t.xml'] = '<table ' . XlsxEditFixture::NS . ' ref="E1:F2"><tableColumns>' . str_repeat('<tableColumn id="1" name="x"/>', min(XlsxPartBudget::MAX_ELEMENTS, \OCA\Mcp\Modules\Files\Office\OfficeLimits::MAX_COLUMNS) - 100) . '</tableColumns></table>';
 		$parts['xl/worksheets/_rels/sheet1.xml.rels'] = str_replace('</Relationships>', str_repeat('<Relationship Id="x" Type="x" Target="x" TargetMode="External"/>', \OCA\Mcp\Modules\Files\Office\OfficeLimits::MAX_RELATIONSHIPS - 100) . '</Relationships>',
@@ -224,14 +228,15 @@ final class XlsxSheetSizeTest extends TestCase {
 	/**
 	 * @param string $path the workbook
 	 * @param array<string,mixed>|null $cells the cells to write, null for B2 and A1
-	 * @return array{0:int,1:string} resident bytes the edit took and its result
+	 * @param string $limit memory_limit of the child process
+	 * @return array{0:int,1:string,2:int} resident bytes the edit took, its result and the peak of the whole process
 	 */
-	private function probe(string $path, ?array $cells = null): array {
+	private function probe(string $path, ?array $cells = null, string $limit = '-1'): array {
 		$output = [];
-		exec(escapeshellarg(PHP_BINARY) . ' -d memory_limit=-1 ' . escapeshellarg(__DIR__ . '/xlsx-rss-probe.php') . ' ' . escapeshellarg($path)
+		exec(escapeshellarg(PHP_BINARY) . ' -d memory_limit=' . $limit . ' ' . escapeshellarg(__DIR__ . '/xlsx-rss-probe.php') . ' ' . escapeshellarg($path)
 			. ($cells === null ? '' : ' ' . escapeshellarg((string)json_encode($cells))) . ' 2>&1', $output, $status);
 		self::assertSame(0, $status, implode("\n", $output));
-		[$used, $result] = explode(' ', (string)end($output), 2);
-		return [(int)$used, $result];
+		[$used, $peak, $result] = explode(' ', (string)end($output), 3);
+		return [(int)$used, $result, (int)$peak];
 	}
 }

@@ -2835,6 +2835,7 @@ OC.L10N.register(
     "Write %1$s cells in sheet %2$s of %3$s." : "Gravar %1$s células na aba %2$s de %3$s.",
     "Sheet %s is too large to edit on the server; nothing was changed. Open it in the Nextcloud editor instead." : "A aba %s é grande demais para editar no servidor; nada foi alterado. Abra-a no editor do Nextcloud.",
     "Sheet %s would become too large to edit on the server after this change; nothing was changed. Write less text or use the Nextcloud editor." : "A aba %s ficaria grande demais para editar no servidor depois desta alteração; nada foi alterado. Grave menos texto ou use o editor do Nextcloud.",
-    "The changed sheet did not hold the values asked for when it was read again; nothing was changed." : "A aba alterada não continha os valores pedidos quando foi relida; nada foi alterado."
+    "The changed sheet did not hold the values asked for when it was read again; nothing was changed." : "A aba alterada não continha os valores pedidos quando foi relida; nada foi alterado.",
+    "The workbook holds a part too large to edit on the server; nothing was changed. Open it in the Nextcloud editor instead." : "A pasta de trabalho contém uma parte grande demais para editar no servidor; nada foi alterado. Abra-a no editor do Nextcloud."
 },
 "nplurals=3; plural=(n == 0 || n == 1) ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;");

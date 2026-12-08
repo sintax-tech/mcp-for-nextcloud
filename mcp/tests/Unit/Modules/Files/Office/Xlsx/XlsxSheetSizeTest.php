@@ -7,6 +7,8 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Unit\Modules\Files\Office\Xlsx;
 
+use OCA\Mcp\Modules\Files\Office\Xlsx\XlsxCellReading;
+use OCA\Mcp\Modules\Files\Office\Xlsx\XlsxPartBudget;
 use OCA\Mcp\Modules\Files\Office\Xlsx\XlsxRefusal;
 use OCA\Mcp\Modules\Files\Office\Xlsx\XlsxSheetSize;
 use PHPUnit\Framework\TestCase;
@@ -16,7 +18,7 @@ use PHPUnit\Framework\TestCase;
  * worst sheet within the ceilings is edited in a child process and its real resident set size is measured.
  */
 final class XlsxSheetSizeTest extends TestCase {
-	/** Resident set size an edit may take at the ceilings: the calibration target (128 MiB) plus a margin for the platform. */
+	/** Resident set size an edit may take at the ceilings, shared strings included: the target (128 MiB) plus a margin for the platform. */
 	private const RSS_BUDGET = 160 * 1024 * 1024;
 
 	/** @return iterable<string,array{0:string,1:bool}> worksheet data and whether it is within the ceilings */
@@ -55,26 +57,39 @@ final class XlsxSheetSizeTest extends TestCase {
 		}
 	}
 
-	public function testTheWorstSheetWithinTheCeilingsStaysWithinTheMemoryBudget(): void {
-		$data = '';
+	public function testTheWorstEditWithinTheCeilingsStaysWithinTheMemoryBudget(): void {
+		// The sheet at its ceilings, its first column made of shared strings whose part sits just under its own ceiling.
 		$per = intdiv(XlsxSheetSize::MAX_CELLS, XlsxSheetSize::MAX_ROWS);
+		$data = '';
 		for ($r = 1; $r <= XlsxSheetSize::MAX_ROWS; $r++) {
-			$data .= '<row r="' . $r . '">';
-			for ($c = 1; $c <= $per; $c++) {
+			$data .= '<row r="' . $r . '"><c r="A' . $r . '" t="s"><v>' . ($r % 500) . '</v></c>';
+			for ($c = 2; $c <= $per; $c++) {
 				$data .= '<c r="' . \OCA\Mcp\Modules\Files\Office\Xlsx\XlsxCellRef::letters($c) . $r . '"><v>' . $r . '</v></c>';
 			}
 			$data .= '</row>';
 		}
+		$strings = array_map(static fn (): string => bin2hex(random_bytes(intdiv(XlsxCellReading::MAX_SHARED_PART_BYTES, 1040))), range(1, 510));
 		$path = tempnam(sys_get_temp_dir(), 'xlsxrss');
-		file_put_contents($path, XlsxEditFixture::xlsx(['Plan' => ['body' => '<sheetData>' . $data . '</sheetData>']]));
-		unset($data);
+		file_put_contents($path, XlsxEditFixture::xlsx(['Plan' => ['body' => '<sheetData>' . $data . '</sheetData>']], $strings));
+		unset($data, $strings);
 		try {
-			[$used, $result] = $this->probe($path);
+			[$used, $result] = $this->probe($path, ['A499' => 'x', 'A100' => 'y']);
 		} finally {
 			unlink($path);
 		}
-		self::assertSame('ok', $result, 'the worst sheet within the ceilings is editable');
+		self::assertSame('ok', $result, 'the worst edit within the ceilings is accepted');
 		self::assertLessThan(self::RSS_BUDGET, $used, sprintf('edit took %.1f MiB of resident memory', $used / 1048576));
+	}
+
+	public function testSharedStringsPastTheirCeilingAreRefusedWhenAChangedCellHoldsOne(): void {
+		$strings = array_map(static fn (): string => bin2hex(random_bytes(8192)), range(1, intdiv(XlsxCellReading::MAX_SHARED_PART_BYTES, 16384) + 2));
+		$bytes = XlsxEditFixture::xlsx(['Plan' => XlsxEditFixture::sheet('<row r="1"><c r="A1" t="s"><v>0</v></c><c r="B1"><v>1</v></c></row>')], $strings);
+		$temp = $this->createMock(\OCP\ITempManager::class);
+		$temp->method('getTemporaryFile')->willReturnCallback(static fn () => tempnam(sys_get_temp_dir(), 'xlsx'));
+		$edit = new \OCA\Mcp\Modules\Files\Office\Xlsx\XlsxWorkbookEdit(new \OCA\Mcp\Modules\Files\Office\OfficePackages($temp));
+		self::assertSame('Plan', $edit->apply($bytes, 'Plan', \OCA\Mcp\Modules\Files\Office\Xlsx\XlsxCellInput::parse(['B1' => 2]), false)['sheet'], 'a cell without a shared string does not read them');
+		$this->expectExceptionMessage('part too large to edit on the server');
+		$edit->apply($bytes, 'Plan', \OCA\Mcp\Modules\Files\Office\Xlsx\XlsxCellInput::parse(['A1' => 'x']), false);
 	}
 
 	public function testASheetPastTheCeilingsIsRefusedBeforeTheTreeIsBuilt(): void {
@@ -92,10 +107,62 @@ final class XlsxSheetSizeTest extends TestCase {
 		self::assertLessThan(32 * 1024 * 1024, $used, sprintf('the refusal took %.1f MiB of resident memory', $used / 1048576));
 	}
 
-	/** @param string $path the workbook @return array{0:int,1:string} resident bytes the edit took and its result */
-	private function probe(string $path): array {
+	/** @return iterable<string,array{0:\Closure(array<string,string>):array<string,string>}> parts besides the worksheet, built to exhaust memory (review r2) */
+	public static function hugeParts(): iterable {
+		yield 'workbook with a million extensions' => [static fn (array $parts): array => ['xl/workbook.xml' => str_replace('<extLst/>', '<extLst>' . str_repeat('<ext uri="x"/>', 1000000) . '</extLst>', $parts['xl/workbook.xml'])] + $parts];
+		yield 'table with 600 thousand columns' => [static fn (array $parts): array => array_replace($parts, ['xl/tables/table1.xml' => '<table ' . XlsxEditFixture::NS . ' ref="A1:B2"><tableColumns>' . str_repeat('<tableColumn id="1" name="a"/>', 600000) . '</tableColumns></table>'])];
+		yield 'shared string of 32 thousand runs' => [static fn (array $parts): array => ['xl/sharedStrings.xml' => '<sst ' . XlsxEditFixture::NS . '><si>' . str_repeat('<r><t>x</t></r>', 32000) . '</si></sst>'] + $parts];
+		yield 'worksheet relationships of 100 thousand entries' => [static fn (array $parts): array => array_replace($parts, ['xl/worksheets/_rels/sheet1.xml.rels' => \OCA\Mcp\Tests\Unit\Modules\Files\Office\OoxmlFixture::rels(array_merge([['rIdT', 'table', '../tables/table1.xml']], array_map(static fn (int $i): array => ['r' . $i, 'hyperlink', 'x' . $i . '.xml'], range(1, 100000))))])];
+	}
+
+	/** @param \Closure(array<string,string>):array<string,string> $grow adds the huge part */
+	#[\PHPUnit\Framework\Attributes\DataProvider('hugeParts')]
+	public function testAHugePartBesidesTheWorksheetIsRefusedBeforeItIsHeld(\Closure $grow): void {
+		$sheet = XlsxEditFixture::sheet('<row r="1"><c r="A1" t="s"><v>0</v></c></row>');
+		$sheet['rels'] = [['rIdT', 'table', '../tables/table1.xml']];
+		$parts = $grow(XlsxEditFixture::parts(['Plan' => $sheet], ['old']) + ['xl/tables/table1.xml' => '<table ' . XlsxEditFixture::NS . ' ref="C1:D2"/>']);
+		$path = tempnam(sys_get_temp_dir(), 'xlsxrss');
+		// Stored without compression, as the review built them, so no package ratio refuses them first.
+		file_put_contents($path, \OCA\Mcp\Tests\Unit\Modules\Files\Office\OoxmlFixture::zip($parts, array_fill_keys(array_keys($parts), 1)));
+		unset($parts);
+		$started = microtime(true);
+		try {
+			[$used, $result] = $this->probe($path, ['A1' => 'x']);
+		} finally {
+			unlink($path);
+		}
+		self::assertStringContainsString('part too large to edit on the server', $result);
+		self::assertLessThan(32 * 1024 * 1024, $used, sprintf('the refusal took %.1f MiB of resident memory', $used / 1048576));
+		self::assertLessThan(10.0, microtime(true) - $started, 'the refusal is quick');
+	}
+
+	public function testAWorkbookAndTablesWithinTheirCeilingsAreEditedWithinTheBudget(): void {
+		$count = intdiv(XlsxPartBudget::MAX_ELEMENTS, 2) - 50;
+		$sheet = XlsxEditFixture::sheet('<row r="1"><c r="A1" t="s"><v>0</v></c></row>');
+		$sheet['rels'] = [['rIdT', 'table', '../tables/table1.xml']];
+		$parts = XlsxEditFixture::parts(['Plan' => $sheet], ['old']);
+		$parts['xl/workbook.xml'] = str_replace('<extLst/>', '<extLst>' . str_repeat('<ext uri="x"/>', $count) . '</extLst>', $parts['xl/workbook.xml']);
+		$parts['xl/tables/table1.xml'] = '<table ' . XlsxEditFixture::NS . ' ref="C1:D2"><tableColumns>' . str_repeat('<tableColumn id="1" name="a"/>', $count) . '</tableColumns></table>';
+		$path = tempnam(sys_get_temp_dir(), 'xlsxrss');
+		file_put_contents($path, \OCA\Mcp\Tests\Unit\Modules\Files\Office\OoxmlFixture::zip($parts));
+		try {
+			[$used, $result] = $this->probe($path, ['A1' => 'x']);
+		} finally {
+			unlink($path);
+		}
+		self::assertSame('ok', $result);
+		self::assertLessThan(32 * 1024 * 1024, $used, sprintf('the edit took %.1f MiB of resident memory', $used / 1048576));
+	}
+
+	/**
+	 * @param string $path the workbook
+	 * @param array<string,mixed>|null $cells the cells to write, null for B2 and A1
+	 * @return array{0:int,1:string} resident bytes the edit took and its result
+	 */
+	private function probe(string $path, ?array $cells = null): array {
 		$output = [];
-		exec(escapeshellarg(PHP_BINARY) . ' -d memory_limit=-1 ' . escapeshellarg(__DIR__ . '/xlsx-rss-probe.php') . ' ' . escapeshellarg($path) . ' 2>&1', $output, $status);
+		exec(escapeshellarg(PHP_BINARY) . ' -d memory_limit=-1 ' . escapeshellarg(__DIR__ . '/xlsx-rss-probe.php') . ' ' . escapeshellarg($path)
+			. ($cells === null ? '' : ' ' . escapeshellarg((string)json_encode($cells))) . ' 2>&1', $output, $status);
 		self::assertSame(0, $status, implode("\n", $output));
 		[$used, $result] = explode(' ', (string)end($output), 2);
 		return [(int)$used, $result];

@@ -7,16 +7,17 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Files\Office\Xlsx;
 
-use DOMDocument;
 use DOMElement;
 use OCA\Mcp\Modules\Files\Office\OfficePackage;
 use OCA\Mcp\Modules\Files\Office\OfficeRefusal;
 use OCA\Mcp\Modules\Files\Office\OfficeXml;
+use XMLReader;
 
 /**
  * The workbook part of an XLSX and what an edit needs from it: the worksheet part of a sheet found by name through the
- * workbook relationships, the parts that sheet points to (tables, pivot tables), and the workbook with the request to
- * recalculate every formula when it is next opened (`calcPr fullCalcOnLoad="1"`).
+ * workbook relationships, and the workbook with the request to recalculate every formula when it is next opened
+ * (`calcPr fullCalcOnLoad="1"`). The workbook and its relationships pass {@see XlsxPartBudget} first; the sheets are read
+ * by streaming, and only the calcPr change holds the (bounded) workbook as a tree.
  */
 final class XlsxWorkbook {
 	/** SpreadsheetML (transitional) namespace. */
@@ -29,39 +30,59 @@ final class XlsxWorkbook {
 
 	/**
 	 * @param string $part the workbook part name
-	 * @param DOMDocument $dom the parsed workbook
+	 * @param string $xml the workbook part, within its ceilings
+	 * @param list<array{name:string,id:string}> $sheets the sheets in workbook order
 	 * @param array<string,array{type:string,target:string}> $rels internal relationships of the workbook, by id
 	 */
-	private function __construct(public readonly string $part, private DOMDocument $dom, private array $rels) {
+	private function __construct(public readonly string $part, private string $xml, private array $sheets, private array $rels) {
 	}
 
 	/**
 	 * @param OfficePackage $package the open package
 	 * @return self its workbook
 	 * @throws OfficeRefusal when it has no transitional SpreadsheetML workbook
+	 * @throws XlsxRefusal when the workbook or a relationship part passes its ceiling
 	 */
 	public static function of(OfficePackage $package): self {
 		$part = null;
-		foreach ($package->relationships('') as $rel) {
+		foreach (XlsxPartBudget::relationships($package, '') as $rel) {
 			if (!$rel['external'] && str_ends_with($rel['type'], '/officeDocument')) {
 				$part = $rel['target'];
 				break;
 			}
 		}
-		if ($part === null || !$package->has($part)) {
+		$xml = $part === null ? null : XlsxPartBudget::read($package, $part);
+		if ($part === null || $xml === null) {
 			throw new OfficeRefusal(OfficeRefusal::MALFORMED, 'workbook');
 		}
-		$dom = OfficeXml::dom($package->part($part));
-		if ($dom->documentElement?->namespaceURI !== self::MAIN || $dom->documentElement->localName !== 'workbook') {
+		$sheets = OfficeXml::stream($xml, static function (XMLReader $reader): ?array {
+			$sheets = [];
+			$root = true;
+			while ($reader->read()) {
+				if ($reader->nodeType !== XMLReader::ELEMENT) {
+					continue;
+				}
+				if ($root) {
+					if ($reader->namespaceURI !== self::MAIN || $reader->localName !== 'workbook') {
+						return null;
+					}
+					$root = false;
+				} elseif ($reader->namespaceURI === self::MAIN && $reader->localName === 'sheet') {
+					$sheets[] = ['name' => (string)$reader->getAttribute('name'), 'id' => (string)$reader->getAttributeNs('id', self::DOC)];
+				}
+			}
+			return $sheets;
+		});
+		if ($sheets === null) {
 			throw new OfficeRefusal(OfficeRefusal::MALFORMED, 'workbook namespace');
 		}
 		$rels = [];
-		foreach ($package->relationships($part) as $rel) {
+		foreach (XlsxPartBudget::relationships($package, $part) as $rel) {
 			if (!$rel['external']) {
 				$rels[$rel['id']] = ['type' => $rel['type'], 'target' => $rel['target']];
 			}
 		}
-		return new self($part, $dom, $rels);
+		return new self($part, $xml, $sheets, $rels);
 	}
 
 	/**
@@ -72,29 +93,23 @@ final class XlsxWorkbook {
 	 */
 	public function sheet(string $name): array {
 		$found = null;
-		foreach ($this->dom->getElementsByTagNameNS(self::MAIN, 'sheet') as $sheet) {
-			if (!$sheet instanceof DOMElement) {
-				continue;
-			}
-			$stored = $sheet->getAttribute('name');
-			if ($stored === $name || ($found === null && mb_strtolower($stored) === mb_strtolower($name))) {
+		foreach ($this->sheets as $sheet) {
+			if ($sheet['name'] === $name) {
 				$found = $sheet;
-				if ($stored === $name) {
-					break;
-				}
+				break;
+			}
+			if ($found === null && mb_strtolower($sheet['name']) === mb_strtolower($name)) {
+				$found = $sheet;
 			}
 		}
-		if ($found === null) {
-			throw new XlsxRefusal(XlsxRefusal::NO_SHEET, $name);
-		}
-		$rel = $this->rels[$found->getAttributeNS(self::DOC, 'id')] ?? null;
-		if ($rel === null) {
+		$rel = $found === null ? null : ($this->rels[$found['id']] ?? null);
+		if ($found === null || $rel === null) {
 			throw new XlsxRefusal(XlsxRefusal::NO_SHEET, $name);
 		}
 		if (!str_ends_with($rel['type'], '/worksheet')) {
-			throw new XlsxRefusal(XlsxRefusal::NOT_WORKSHEET, $found->getAttribute('name'));
+			throw new XlsxRefusal(XlsxRefusal::NOT_WORKSHEET, $found['name']);
 		}
-		return ['name' => $found->getAttribute('name'), 'part' => $rel['target']];
+		return ['name' => $found['name'], 'part' => $rel['target']];
 	}
 
 	/**
@@ -112,7 +127,8 @@ final class XlsxWorkbook {
 
 	/** @return string the workbook asking Excel, LibreOffice and the Nextcloud editor to recalculate on open */
 	public function withFullCalcOnLoad(): string {
-		$root = $this->dom->documentElement ?? throw new OfficeRefusal(OfficeRefusal::MALFORMED, 'workbook');
+		$dom = OfficeXml::dom($this->xml);
+		$root = $dom->documentElement ?? throw new OfficeRefusal(OfficeRefusal::MALFORMED, 'workbook');
 		$calc = null;
 		foreach ($root->childNodes as $child) {
 			if ($child instanceof DOMElement && $child->namespaceURI === self::MAIN && $child->localName === 'calcPr') {
@@ -120,15 +136,15 @@ final class XlsxWorkbook {
 			}
 		}
 		if ($calc === null) {
-			$calc = $this->dom->createElementNS(self::MAIN, $root->prefix === '' || $root->prefix === null ? 'calcPr' : $root->prefix . ':calcPr');
-			$root->insertBefore($calc, $this->firstAfterCalc($root));
+			$calc = $dom->createElementNS(self::MAIN, $root->prefix === '' || $root->prefix === null ? 'calcPr' : $root->prefix . ':calcPr');
+			$root->insertBefore($calc, self::firstAfterCalc($root));
 		}
 		$calc->setAttribute('fullCalcOnLoad', '1');
-		return (string)$this->dom->saveXML();
+		return (string)$dom->saveXML();
 	}
 
 	/** @param DOMElement $root the workbook element @return DOMElement|null the first child that schema puts after calcPr */
-	private function firstAfterCalc(DOMElement $root): ?DOMElement {
+	private static function firstAfterCalc(DOMElement $root): ?DOMElement {
 		foreach ($root->childNodes as $child) {
 			if ($child instanceof DOMElement && in_array($child->localName, self::AFTER_CALC, true)) {
 				return $child;

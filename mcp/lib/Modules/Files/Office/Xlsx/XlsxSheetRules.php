@@ -11,6 +11,7 @@ use DOMDocument;
 use DOMElement;
 use OCA\Mcp\Modules\Files\Office\OfficePackage;
 use OCA\Mcp\Modules\Files\Office\OfficeXml;
+use XMLReader;
 
 /**
  * What a worksheet forbids an edit to touch, decided before any change: a protected sheet, a sheet holding a pivot
@@ -43,15 +44,15 @@ final class XlsxSheetRules {
 			}
 		}
 		$edges = [];
-		foreach ($package->relationships($part) as $rel) {
+		foreach (XlsxPartBudget::relationships($package, $part) as $rel) {
 			if ($rel['external']) {
 				continue;
 			}
 			if (str_ends_with($rel['type'], '/pivotTable')) {
 				throw new XlsxRefusal(XlsxRefusal::PIVOT, $name);
 			}
-			if (str_ends_with($rel['type'], '/table') && $package->has($rel['target'])) {
-				array_push($edges, ...self::tableEdges(OfficeXml::dom($package->part($rel['target']))));
+			if (str_ends_with($rel['type'], '/table') && ($table = XlsxPartBudget::read($package, $rel['target'])) !== null) {
+				array_push($edges, ...self::tableEdges($table));
 			}
 		}
 		$merges = [];
@@ -104,17 +105,25 @@ final class XlsxSheetRules {
 	}
 
 	/**
-	 * @param DOMDocument $table a table part
+	 * @param string $table a table part, within {@see XlsxPartBudget}; only its root element is read
 	 * @return list<array{0:XlsxCellRef,1:XlsxCellRef}> its header rows and its totals rows
 	 */
-	private static function tableEdges(DOMDocument $table): array {
-		$root = $table->documentElement;
-		$range = $root === null ? null : XlsxCellRef::range($root->getAttribute('ref'));
+	private static function tableEdges(string $table): array {
+		$root = OfficeXml::stream($table, static function (XMLReader $reader): ?array {
+			while ($reader->read()) {
+				if ($reader->nodeType === XMLReader::ELEMENT) {
+					return ['ref' => (string)$reader->getAttribute('ref'), 'header' => $reader->getAttribute('headerRowCount'),
+						'totals' => (string)$reader->getAttribute('totalsRowCount')];
+				}
+			}
+			return null;
+		});
+		$range = $root === null ? null : XlsxCellRef::range($root['ref']);
 		if ($root === null || $range === null) {
 			return [];
 		}
-		$header = $root->hasAttribute('headerRowCount') ? max(0, (int)$root->getAttribute('headerRowCount')) : 1;
-		$totals = max(0, (int)$root->getAttribute('totalsRowCount'));
+		$header = $root['header'] !== null ? max(0, (int)$root['header']) : 1;
+		$totals = max(0, (int)$root['totals']);
 		$edges = [];
 		[$from, $to] = $range;
 		if ($header > 0) {

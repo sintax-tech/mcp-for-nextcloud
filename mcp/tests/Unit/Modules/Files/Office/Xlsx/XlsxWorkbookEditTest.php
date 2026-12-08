@@ -190,6 +190,21 @@ final class XlsxWorkbookEditTest extends TestCase {
 		self::assertSame('Plan', $this->edit()->apply($bytes, 'Plan', $this->cells(['B1' => 'small']), true)['sheet'], 'a small edit still fits');
 	}
 
+	public function testAnEditThatWouldPassTheRowCeilingIsRefusedInThePlanAndTheWrite(): void {
+		// Review r2: A50001 on a sheet of 50000 rows was planned and written, then the receipt refused the sheet.
+		$data = implode('', array_map(static fn (int $r): string => '<row r="' . $r . '"/>', range(1, XlsxSheetSize::MAX_ROWS)));
+		$bytes = XlsxEditFixture::xlsx(['Plan' => XlsxEditFixture::sheet($data)]);
+		foreach ([false, true] as $rewrite) {
+			try {
+				$this->edit()->apply($bytes, 'Plan', $this->cells(['A' . (XlsxSheetSize::MAX_ROWS + 1) => 'x']), $rewrite);
+				self::fail('a row past the ceiling was ' . ($rewrite ? 'built' : 'planned'));
+			} catch (ToolFailure $failure) {
+				self::assertStringContainsString('would become too large to edit on the server', $failure->getMessage());
+			}
+		}
+		self::assertSame('Plan', $this->edit()->apply($bytes, 'Plan', $this->cells(['A' . XlsxSheetSize::MAX_ROWS => 'x']), true)['sheet'], 'the last row stays editable');
+	}
+
 	public function testMacrosAreReportedAndKept(): void {
 		$parts = XlsxEditFixture::parts(['Plan' => XlsxEditFixture::sheet('')]) + ['xl/vbaProject.bin' => "\x01\x02macro"];
 		$edit = $this->edit()->apply(OoxmlFixture::zip($parts), 'Plan', $this->cells(['A1' => 1]), true);

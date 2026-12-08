@@ -5,7 +5,7 @@
  */
 declare(strict_types=1);
 
-// Child process of XlsxSheetSizeTest: edits the workbook named by argv[1] and prints the resident set size it took, in
+// Child process of XlsxSheetSizeTest: edits the workbook named by argv[1] (the cells of argv[2], JSON, or B2 and A1) and prints the resident set size it took, in
 // bytes, then "ok" or the refusal. Run apart so libxml memory, which memory_limit does not see, is measured alone.
 require __DIR__ . '/../../../../../bootstrap.php';
 
@@ -29,7 +29,7 @@ $bytes = (string)file_get_contents($argv[1]);
 $before = $rss();
 $edit = new \OCA\Mcp\Modules\Files\Office\Xlsx\XlsxWorkbookEdit(new \OCA\Mcp\Modules\Files\Office\OfficePackages($temp));
 try {
-	$edit->apply($bytes, 'Plan', \OCA\Mcp\Modules\Files\Office\Xlsx\XlsxCellInput::parse(['B2' => 'x', 'Z1' => 1]), true);
+	$edit->apply($bytes, 'Plan', \OCA\Mcp\Modules\Files\Office\Xlsx\XlsxCellInput::parse(isset($argv[2]) ? json_decode($argv[2], true) : ['B2' => 'x', 'A1' => 1]), true);
 	$result = 'ok';
 } catch (\Throwable $error) {
 	$result = $error->getMessage();

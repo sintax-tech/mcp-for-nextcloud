@@ -2783,6 +2783,7 @@ OC.L10N.register(
     "Write %1$s cells in sheet %2$s of %3$s." : "%1$s Zellen im Blatt %2$s von %3$s schreiben.",
     "Sheet %s is too large to edit on the server; nothing was changed. Open it in the Nextcloud editor instead." : "Das Blatt %s ist zu groß, um es auf dem Server zu bearbeiten; es wurde nichts geändert. Öffnen Sie es stattdessen im Nextcloud-Editor.",
     "Sheet %s would become too large to edit on the server after this change; nothing was changed. Write less text or use the Nextcloud editor." : "Das Blatt %s würde nach dieser Änderung zu groß, um es auf dem Server zu bearbeiten; es wurde nichts geändert. Schreiben Sie weniger Text oder verwenden Sie den Nextcloud-Editor.",
-    "The changed sheet did not hold the values asked for when it was read again; nothing was changed." : "Das geänderte Blatt enthielt beim erneuten Lesen nicht die angeforderten Werte; es wurde nichts geändert."
+    "The changed sheet did not hold the values asked for when it was read again; nothing was changed." : "Das geänderte Blatt enthielt beim erneuten Lesen nicht die angeforderten Werte; es wurde nichts geändert.",
+    "The workbook holds a part too large to edit on the server; nothing was changed. Open it in the Nextcloud editor instead." : "Die Arbeitsmappe enthält einen Teil, der zu groß ist, um ihn auf dem Server zu bearbeiten; es wurde nichts geändert. Öffnen Sie sie stattdessen im Nextcloud-Editor."
 },
 "nplurals=2; plural=(n != 1);");

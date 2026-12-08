@@ -19,6 +19,12 @@ use XMLReader;
 final class XlsxCellReading {
 	/** Kind of a cell with no value. */
 	public const EMPTY = 'empty';
+	/** Most elements (runs and their formatting) one shared string the edit reads may hold. */
+	public const MAX_SHARED_ELEMENTS = 10000;
+	/** Largest shared strings part read for the cells of an edit: it costs about 2.6 times its size in resident memory. */
+	public const MAX_SHARED_PART_BYTES = 8 * 1024 * 1024;
+	/** Most bytes of text one shared string the edit reads may hold: Excel keeps 32767 characters in a cell. */
+	public const MAX_SHARED_BYTES = 32767 * 4;
 
 	/** Static reading only. */
 	private function __construct() {
@@ -34,6 +40,30 @@ final class XlsxCellReading {
 		}
 		$value = trim(self::text($cell, 'v'));
 		return ctype_digit($value) ? (int)$value : null;
+	}
+
+	/**
+	 * @param string $xml a worksheet, within {@see XlsxSheetSize}
+	 * @param list<XlsxCellRef> $refs the cells wanted
+	 * @return list<int> the shared string indexes those cells point to, found by streaming
+	 * @throws \OCA\Mcp\Modules\Files\Office\OfficeRefusal when the part is unsafe
+	 */
+	public static function sharedIndexes(string $xml, array $refs): array {
+		$wanted = array_flip(array_map(static fn (XlsxCellRef $ref): string => $ref->a1(), $refs));
+		return OfficeXml::stream($xml, static function (XMLReader $reader) use ($wanted): array {
+			$indexes = [];
+			while ($reader->read()) {
+				if ($reader->nodeType === XMLReader::ELEMENT && $reader->localName === 'c' && $reader->namespaceURI === XlsxWorkbook::MAIN
+					&& $reader->getAttribute('t') === 's' && isset($wanted[strtoupper((string)$reader->getAttribute('r'))])) {
+					$cell = $reader->expand();
+					$index = $cell instanceof DOMElement ? self::sharedIndex($cell) : null;
+					if ($index !== null) {
+						$indexes[$index] = $index;
+					}
+				}
+			}
+			return array_values($indexes);
+		});
 	}
 
 	/**
@@ -63,6 +93,8 @@ final class XlsxCellReading {
 	 * @param string $xml the shared strings part
 	 * @param list<int> $indexes the indexes wanted
 	 * @return array<int,string> the text of each wanted index found, runs joined, phonetic hints left out, escapes decoded
+	 * @throws XlsxRefusal when a wanted string holds more than {@see self::MAX_SHARED_ELEMENTS} elements or
+	 *                     {@see self::MAX_SHARED_BYTES} bytes of text
 	 * @throws \OCA\Mcp\Modules\Files\Office\OfficeRefusal when the part is unsafe
 	 */
 	public static function shared(string $xml, array $indexes): array {
@@ -71,23 +103,58 @@ final class XlsxCellReading {
 		}
 		$wanted = array_flip($indexes);
 		$last = max($indexes);
-		return OfficeXml::stream($xml, static function (XMLReader $reader) use ($wanted, $last): array {
+		$found = OfficeXml::stream($xml, static function (XMLReader $reader) use ($wanted, $last): ?array {
 			$found = [];
 			$index = -1;
-			$skip = 0;
-			while ($index <= $last && $reader->read()) {
-				if ($reader->nodeType !== XMLReader::ELEMENT || $reader->namespaceURI !== XlsxWorkbook::MAIN) {
+			$text = null;
+			$elements = 0;
+			$inText = false;
+			$skip = null;
+			while ($reader->read()) {
+				$type = $reader->nodeType;
+				if ($type === XMLReader::ELEMENT && $reader->depth === 1 && $reader->localName === 'si') {
+					if (++$index > $last) {
+						break;
+					}
+					$text = isset($wanted[$index]) ? '' : null;
+					$elements = 0;
+					if ($text !== null && $reader->isEmptyElement) {
+						$found[$index] = '';
+						$text = null;
+					}
+				} elseif ($text === null) {
 					continue;
-				}
-				if ($reader->localName === 'si' && $reader->depth === 1) {
-					$index++;
-					if (isset($wanted[$index])) {
-						$found[$index] = $reader->isEmptyElement ? '' : XlsxXstring::decode(self::inline(self::expand($reader)));
+				} elseif ($type === XMLReader::ELEMENT) {
+					if (++$elements > self::MAX_SHARED_ELEMENTS) {
+						return null;
+					}
+					if ($skip === null && $reader->localName === 'rPh' && !$reader->isEmptyElement) {
+						$skip = $reader->depth;
+					} elseif ($skip === null && $reader->localName === 't') {
+						$inText = !$reader->isEmptyElement;
+					}
+				} elseif ($type === XMLReader::END_ELEMENT) {
+					if ($skip !== null && $reader->depth === $skip) {
+						$skip = null;
+					} elseif ($reader->localName === 't') {
+						$inText = false;
+					} elseif ($reader->depth === 1 && $reader->localName === 'si') {
+						$found[$index] = XlsxXstring::decode($text);
+						$text = null;
+					}
+				} elseif ($inText && $skip === null && in_array($type, [XMLReader::TEXT, XMLReader::SIGNIFICANT_WHITESPACE, XMLReader::CDATA], true)) {
+					$text .= $reader->value;
+					if (strlen($text) > self::MAX_SHARED_BYTES) {
+						return null;
 					}
 				}
 			}
 			return $found;
 		});
+		if ($found === null) {
+			throw new XlsxRefusal(XlsxRefusal::PART_TOO_LARGE);
+		}
+		return $found;
 	}
 
 	/** @param DOMElement $cell a c element @return string its inline string, runs joined, phonetic hints left out */
@@ -113,14 +180,5 @@ final class XlsxCellReading {
 			}
 		}
 		return '';
-	}
-
-	/** @param XMLReader $reader on an si element @return DOMElement that element, read whole */
-	private static function expand(XMLReader $reader): DOMElement {
-		$node = $reader->expand();
-		if (!$node instanceof DOMElement) {
-			throw new \OCA\Mcp\Modules\Files\Office\OfficeRefusal(\OCA\Mcp\Modules\Files\Office\OfficeRefusal::MALFORMED, 'shared string');
-		}
-		return $node;
 	}
 }

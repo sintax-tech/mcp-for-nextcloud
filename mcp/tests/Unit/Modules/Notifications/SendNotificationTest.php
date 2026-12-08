@@ -124,6 +124,9 @@ final class SendNotificationTest extends TestCase {
 		yield 'long message' => [['subject' => 'x', 'message' => str_repeat('a', 4001)], SendingMessages::badMessage(4000)];
 		yield 'script message' => [['subject' => 'x', 'message' => '<script>alert(1)</script>'], SendingMessages::notPlainText()];
 		yield 'control message' => [['subject' => 'x', 'message' => "a\x07b"], SendingMessages::notPlainText()];
+		foreach (self::unicodeControlArguments() as $name => [$arguments]) {
+			yield $name => [$arguments, SendingMessages::notPlainText()];
+		}
 		yield 'invalid utf8' => [['subject' => "a\xC3"], SendingMessages::notPlainText()];
 		yield 'foreign link' => [['subject' => 'x', 'link' => 'https://evil.example/'], SendingMessages::foreignLink()];
 		yield 'protocol relative' => [['subject' => 'x', 'link' => '//evil.example/'], SendingMessages::foreignLink()];
@@ -158,6 +161,27 @@ final class SendNotificationTest extends TestCase {
 			self::assertSame(['content' => [['type' => 'text', 'text' => $refusal]], 'isError' => true], $out);
 		}
 		self::assertSame(0, $this->inbox->dispatches);
+	}
+
+	/** @return iterable<string,array{array{subject:string,message:string}}> C1 and directional marks in both fields */
+	public static function unicodeControlArguments(): iterable {
+		foreach ([...range(0x80, 0x9F), 0x061C, 0x200E, 0x200F] as $codePoint) {
+			$name = sprintf('U+%04X', $codePoint);
+			$text = 'before' . mb_chr($codePoint, 'UTF-8') . 'after';
+			yield $name . ' in subject' => [['subject' => $text, 'message' => 'Body']];
+			yield $name . ' in message' => [['subject' => 'Title', 'message' => $text]];
+		}
+	}
+
+	/** @param array{subject:string,message:string} $arguments text injected into a stored notification */
+	#[DataProvider('unicodeControlArguments')]
+	public function testNotifierRefusesStoredUnicodeControls(array $arguments): void {
+		$notification = $this->notification();
+		$notification->setApp(McpNotifier::APP)
+			->setSubject(McpNotifier::SUBJECT, ['subject' => $arguments['subject']])
+			->setMessage(McpNotifier::SUBJECT, ['message' => $arguments['message']]);
+		$this->expectException(\OCP\Notification\UnknownNotificationException::class);
+		$this->notifier()->prepare($notification, 'en');
 	}
 
 	/** @return iterable<string,array{string,string}> accepted links and the URL stored */
@@ -252,10 +276,12 @@ final class SendNotificationTest extends TestCase {
 	public function testNotifierRendersPlainTextAndIgnoresOthers(): void {
 		$notifier = $this->notifier();
 		self::assertSame(['mcp', 'MCP for Cloud'], [$notifier->getID(), $notifier->getName()]);
-		$this->receipt(['subject' => 'Done', 'message' => "Line 1\nLine 2", 'link' => '/apps/files/', 'confirm' => true]);
+		$subject = 'مرحبا שלום 👩‍💻';
+		$message = "Línea 1\tمرحبا\r\nשלום 👩‍💻\nLínea 3";
+		$this->receipt(['subject' => $subject, 'message' => $message, 'link' => '/apps/files/', 'confirm' => true]);
 		$prepared = $notifier->prepare($this->inbox->rows[1], 'pt_BR');
-		self::assertSame('MCP for Cloud: Done', $prepared->getParsedSubject());
-		self::assertSame("Line 1\nLine 2", $prepared->getParsedMessage());
+		self::assertSame('MCP for Cloud: ' . $subject, $prepared->getParsedSubject());
+		self::assertSame($message, $prepared->getParsedMessage());
 		self::assertSame('https://cloud.example.com/nc/apps/mcp/img/app-dark.svg', $prepared->getIcon());
 		self::assertSame('', $prepared->getRichSubject());
 		$other = $this->notification();

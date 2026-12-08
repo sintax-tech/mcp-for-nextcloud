@@ -69,7 +69,7 @@ final class SendNotificationInput {
 	public static function isPlain(string $text, bool $multiline): bool {
 		$controls = $multiline ? '/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/u' : '/[\x00-\x1F\x7F]/u';
 		return mb_check_encoding($text, 'UTF-8') && preg_match($controls, $text) === 0
-			&& preg_match('/[\x{2028}\x{2029}\x{202A}-\x{202E}\x{2066}-\x{2069}]/u', $text) === 0
+			&& preg_match('/[\x{0080}-\x{009F}\x{061C}\x{200E}\x{200F}\x{2028}-\x{202E}\x{2066}-\x{2069}]/u', $text) === 0
 			&& preg_match('/<\s*[\/!?a-zA-Z]|&#?[a-zA-Z0-9]+;/', $text) === 0;
 	}
 

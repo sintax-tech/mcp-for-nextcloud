@@ -136,6 +136,17 @@ final class SendNotificationTest extends TestCase {
 		yield 'ftp' => [['subject' => 'x', 'link' => 'ftp://cloud.example.com/nc/'], SendingMessages::foreignLink()];
 		yield 'space' => [['subject' => 'x', 'link' => 'https://cloud.example.com/nc/a b'], SendingMessages::foreignLink()];
 		yield 'not a string' => [['subject' => 'x', 'link' => 5], SendingMessages::foreignLink()];
+		foreach (['dot-dot' => '/nc/../outside', 'encoded dot-dot' => '/nc/%2e%2e/outside', 'upper encoded dot-dot' => '/nc/%2E%2E/outside',
+			'double encoded dot-dot' => '/nc/%252e%252e/outside', 'mixed dot-dot' => '/nc/.%2e/outside', 'single dot' => '/nc/./x',
+			'encoded single dot' => '/nc/%2e/x', 'backslash' => '/nc/..\\outside', 'encoded backslash' => '/nc/%5c..%5coutside',
+			'encoded slash' => '/nc/a%2f..%2f..%2foutside', 'double encoded slash' => '/nc/a%252f..', 'encoded control' => '/nc/a%0ab',
+			'sibling webroot' => '/nc2/apps/files/', 'trailing dot-dot' => '/nc/apps/..', 'webroot dot-dot' => '/nc/..'] as $name => $path) {
+			yield 'absolute ' . $name => [['subject' => 'x', 'link' => 'https://cloud.example.com' . $path], SendingMessages::foreignLink()];
+		}
+		foreach (['dot-dot' => '/../outside', 'encoded dot-dot' => '/%2e%2e/outside', 'backslash' => '/..\\outside',
+			'encoded slash' => '/a%2f..%2f..%2foutside', 'nested dot-dot' => '/apps/../../outside'] as $name => $path) {
+			yield 'relative ' . $name => [['subject' => 'x', 'link' => $path], SendingMessages::foreignLink()];
+		}
 	}
 
 	/** @param array<string,mixed> $arguments refused arguments @param string $refusal the expected text */
@@ -155,8 +166,12 @@ final class SendNotificationTest extends TestCase {
 		yield 'configured port' => ['https://cloud.example.com:8443/nc/x', 'https://cloud.example.com:8443/nc/x'];
 		yield 'path' => ['/apps/files/?dir=/a', 'https://cloud.example.com/nc/apps/files/?dir=/a'];
 		yield 'path with webroot' => ['/nc/apps/files/', 'https://cloud.example.com/nc/apps/files/'];
-		yield 'upper-case host' => ['https://CLOUD.example.com/nc/', 'https://CLOUD.example.com/nc/'];
+		yield 'upper-case host' => ['https://CLOUD.example.com/nc/', 'https://cloud.example.com/nc/'];
 		yield 'explicit default port' => ['https://cloud.example.com:443/nc/', 'https://cloud.example.com:443/nc/'];
+		yield 'upper-case scheme and host' => ['HTTPS://CLOUD.Example.COM/nc/apps/files/?dir=/A', 'https://cloud.example.com/nc/apps/files/?dir=/A'];
+		yield 'webroot itself' => ['https://cloud.example.com/nc', 'https://cloud.example.com/nc'];
+		yield 'encoded name' => ['https://cloud.example.com/nc/apps/files/?dir=%2Fa%20b#f', 'https://cloud.example.com/nc/apps/files/?dir=%2Fa%20b#f'];
+		yield 'dots inside a name' => ['https://cloud.example.com/nc/remote.php/dav/files/a..b.txt', 'https://cloud.example.com/nc/remote.php/dav/files/a..b.txt'];
 	}
 
 	/** @param string $link given link @param string $stored the absolute URL kept */

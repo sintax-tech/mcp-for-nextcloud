@@ -18,7 +18,9 @@ use OCP\IURLGenerator;
  * The instance is what the administrator configured, never what a request header claims: the host must be one of the
  * literal trusted_domains (wildcard entries are not honoured, so they never widen the check) or the host of
  * overwrite.cli.url, a port other than the scheme's default must be declared with that host, and the path must stay
- * below the instance web root. A path that starts with "/" is made absolute
+ * below the instance web root, compared segment by segment. A path a browser could resolve elsewhere (a "." or ".."
+ * segment, raw or percent-encoded at any depth, a backslash, an encoded slash or a control character) is refused, never
+ * repaired. The URL comes back with its scheme and host in lower case, as the native notification requires. A path that starts with "/" is made absolute
  * from overwrite.cli.url, or from the URL generator when that is unset, and is then checked the same way. Only http and
  * https are accepted, without user information, whitespace or control characters.
  */
@@ -43,10 +45,11 @@ final class InstanceLink {
 			throw new InvalidArgumentException(SendingMessages::foreignLink());
 		}
 		$absolute = str_starts_with($link, '/') && !str_starts_with($link, '//') ? $this->fromPath($link) : $link;
-		if (strlen($absolute) > self::MAX_LENGTH || !$this->ownInstance($absolute)) {
+		$own = strlen($absolute) > self::MAX_LENGTH ? null : $this->ownInstance($absolute);
+		if ($own === null) {
 			throw new InvalidArgumentException(SendingMessages::foreignLink());
 		}
-		return $absolute;
+		return $own;
 	}
 
 	/**
@@ -65,24 +68,64 @@ final class InstanceLink {
 
 	/**
 	 * @param string $url absolute URL
-	 * @return bool whether it is http(s), without user information, on a configured host and below the web root
+	 * @return string|null the same URL with its scheme and host in lower case, or null when it is not a URL of this
+	 *                     instance: not http(s), with user information, on an undeclared host or port, with a path a
+	 *                     browser could resolve elsewhere, or outside the web root
 	 */
-	private function ownInstance(string $url): bool {
+	private function ownInstance(string $url): ?string {
 		$parts = parse_url($url);
 		if (!is_array($parts) || !in_array(strtolower((string)($parts['scheme'] ?? '')), ['http', 'https'], true)
 			|| !isset($parts['host']) || $parts['host'] === '' || isset($parts['user']) || isset($parts['pass'])) {
-			return false;
+			return null;
 		}
+		$scheme = strtolower($parts['scheme']);
 		$host = strtolower($parts['host']);
-		$default = ['http' => 80, 'https' => 443][strtolower($parts['scheme'])];
+		$default = ['http' => 80, 'https' => 443][$scheme];
 		// A port other than the scheme's default must be declared with the host; a bare host never opens other ports.
 		$authority = isset($parts['port']) && $parts['port'] !== $default ? $host . ':' . $parts['port'] : $host;
 		if (!in_array($authority, $this->hosts(), true)) {
-			return false;
+			return null;
 		}
-		$webroot = rtrim($this->webroot(), '/');
-		$path = (string)($parts['path'] ?? '/');
-		return $webroot === '' || $path === $webroot || str_starts_with($path, $webroot . '/');
+		$path = (string)($parts['path'] ?? '');
+		$segments = self::segments($path === '' ? '/' : $path);
+		$root = self::segments(rtrim($this->webroot(), '/') === '' ? '/' : rtrim($this->webroot(), '/'));
+		if ($segments === null || $root === null || array_slice($segments, 0, count($root)) !== $root) {
+			return null;
+		}
+		return $scheme . '://' . $host . (isset($parts['port']) ? ':' . $parts['port'] : '') . $path
+			. (isset($parts['query']) ? '?' . $parts['query'] : '') . (isset($parts['fragment']) ? '#' . $parts['fragment'] : '');
+	}
+
+	/**
+	 * The segments of an absolute path, decoded, or null when a browser or a server could read the path as another one:
+	 * a "." or ".." segment, raw or percent-encoded at any depth, a backslash, an encoded slash or a control character.
+	 * Such a path is refused, never repaired.
+	 *
+	 * @param string $path absolute path, as written in the URL
+	 * @return list<string>|null decoded segments (empty ones dropped), or null for an ambiguous path
+	 */
+	private static function segments(string $path): ?array {
+		if (!str_starts_with($path, '/')) {
+			return null;
+		}
+		$segments = [];
+		foreach (explode('/', substr($path, 1)) as $raw) {
+			$decoded = $raw;
+			for ($depth = 0; $depth < 4 && str_contains($decoded, '%'); $depth++) {
+				$decoded = rawurldecode($decoded);
+			}
+			if (str_contains($decoded, '%') && preg_match('/%[0-9a-fA-F]{2}/', $decoded) === 1) {
+				return null; // still encoded after several rounds: too deep to tell what it is
+			}
+			if ($decoded === '.' || $decoded === '..' || str_contains($decoded, '/') || str_contains($decoded, '\\')
+				|| preg_match('/[\x00-\x1F\x7F]/', $decoded) === 1) {
+				return null;
+			}
+			if ($decoded !== '') {
+				$segments[] = $decoded;
+			}
+		}
+		return $segments;
 	}
 
 	/** @return list<string> lower-case literal hosts (with port when configured) the administrator declared */

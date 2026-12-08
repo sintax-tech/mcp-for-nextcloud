@@ -13,7 +13,8 @@ use XMLReader;
 
 /**
  * The ceiling of every part besides the worksheet that an edit reads (the workbook, the relationship parts, the tables):
- * its bytes from the zip directory, then its elements counted by streaming, both before the part is held as a tree or
+ * its bytes from the zip directory, then its elements and all its nodes (attributes, text, comments, processing
+ * instructions and whitespace included) counted by streaming, both before the part is held as a tree or
  * read into memory. A real workbook of any size stays far below; a part built only to exhaust memory is refused.
  */
 final class XlsxPartBudget {
@@ -21,6 +22,14 @@ final class XlsxPartBudget {
 	public const MAX_BYTES = 1024 * 1024;
 	/** Most elements of a workbook, relationship or table part. */
 	public const MAX_ELEMENTS = 20000;
+	/** Most nodes of such a part: elements, attributes, text, comments, processing instructions and whitespace. */
+	public const MAX_NODES = 100000;
+	/**
+	 * Most processing instructions, comments and CDATA sections (`<?`, `<!`) any part may hold. libxml's streaming reader
+	 * keeps these nodes until their parent closes, so they are counted on the bytes, before any reader: Office writes
+	 * only the XML declaration.
+	 */
+	public const MAX_MARKUP = 1000;
 
 	/** Static checks only. */
 	private function __construct() {
@@ -43,10 +52,16 @@ final class XlsxPartBudget {
 			}
 		}
 		$xml = $package->part($part);
+		self::assertFewMarkup($xml, new XlsxRefusal(XlsxRefusal::PART_TOO_LARGE));
 		$within = OfficeXml::stream($xml, static function (XMLReader $reader): bool {
-			$elements = 0;
+			$elements = $nodes = 0;
 			while ($reader->read()) {
-				if ($reader->nodeType === XMLReader::ELEMENT && ++$elements > self::MAX_ELEMENTS) {
+				if ($reader->nodeType === XMLReader::END_ELEMENT) {
+					continue;
+				}
+				$element = $reader->nodeType === XMLReader::ELEMENT;
+				$nodes += 1 + ($element ? $reader->attributeCount : 0);
+				if (($element && ++$elements > self::MAX_ELEMENTS) || $nodes > self::MAX_NODES) {
 					return false;
 				}
 			}
@@ -56,6 +71,17 @@ final class XlsxPartBudget {
 			throw new XlsxRefusal(XlsxRefusal::PART_TOO_LARGE);
 		}
 		return $xml;
+	}
+
+	/**
+	 * @param string $xml any part, before a streaming reader or a tree sees it
+	 * @param XlsxRefusal $refusal what too many is answered with
+	 * @throws XlsxRefusal when it holds more than {@see self::MAX_MARKUP} processing instructions, comments or CDATA sections
+	 */
+	public static function assertFewMarkup(string $xml, XlsxRefusal $refusal): void {
+		if (substr_count($xml, '<?') + substr_count($xml, '<!') > self::MAX_MARKUP) {
+			throw $refusal;
+		}
 	}
 
 	/**

@@ -18,8 +18,8 @@ use PHPUnit\Framework\TestCase;
  * worst sheet within the ceilings is edited in a child process and its real resident set size is measured.
  */
 final class XlsxSheetSizeTest extends TestCase {
-	/** Resident set size an edit may take at the ceilings, shared strings included: the target (128 MiB) plus a margin for the platform. */
-	private const RSS_BUDGET = 160 * 1024 * 1024;
+	/** Resident set size an edit may take with every part at its ceiling: the target (128 MiB) plus a margin for the platform. */
+	private const RSS_BUDGET = 144 * 1024 * 1024;
 
 	/** @return iterable<string,array{0:string,1:bool}> worksheet data and whether it is within the ceilings */
 	public static function sheets(): iterable {
@@ -57,28 +57,93 @@ final class XlsxSheetSizeTest extends TestCase {
 		}
 	}
 
-	public function testTheWorstEditWithinTheCeilingsStaysWithinTheMemoryBudget(): void {
-		// The sheet at its ceilings, its first column made of shared strings whose part sits just under its own ceiling.
-		$per = intdiv(XlsxSheetSize::MAX_CELLS, XlsxSheetSize::MAX_ROWS);
-		$data = '';
-		for ($r = 1; $r <= XlsxSheetSize::MAX_ROWS; $r++) {
-			$data .= '<row r="' . $r . '"><c r="A' . $r . '" t="s"><v>' . ($r % 500) . '</v></c>';
-			for ($c = 2; $c <= $per; $c++) {
-				$data .= '<c r="' . \OCA\Mcp\Modules\Files\Office\Xlsx\XlsxCellRef::letters($c) . $r . '"><v>' . $r . '</v></c>';
-			}
-			$data .= '</row>';
-		}
-		$strings = array_map(static fn (): string => bin2hex(random_bytes(intdiv(XlsxCellReading::MAX_SHARED_PART_BYTES, 1040))), range(1, 510));
+	/** @return iterable<string,array{0:string}> worksheet shapes that fill the node ceiling in different ways (review r3) */
+	public static function worstShapes(): iterable {
+		yield 'attributes on every row and cell' => ['attributes'];
+		yield 'whitespace between rows' => ['whitespace'];
+		yield 'processing instructions and comments at their ceiling, attributes after them' => ['markup'];
+	}
+
+	/** @param string $shape how the worksheet fills its ceilings */
+	#[\PHPUnit\Framework\Attributes\DataProvider('worstShapes')]
+	public function testTheWorstEditWithinTheCeilingsStaysWithinTheMemoryBudget(string $shape): void {
 		$path = tempnam(sys_get_temp_dir(), 'xlsxrss');
-		file_put_contents($path, XlsxEditFixture::xlsx(['Plan' => ['body' => '<sheetData>' . $data . '</sheetData>']], $strings));
-		unset($data, $strings);
+		file_put_contents($path, self::worstWorkbook($shape));
 		try {
-			[$used, $result] = $this->probe($path, ['A499' => 'x', 'A100' => 'y']);
+			[$used, $result] = $this->probe($path, ['A1' => 'x']);
 		} finally {
 			unlink($path);
 		}
 		self::assertSame('ok', $result, 'the worst edit within the ceilings is accepted');
 		self::assertLessThan(self::RSS_BUDGET, $used, sprintf('edit took %.1f MiB of resident memory', $used / 1048576));
+	}
+
+	/** @return iterable<string,array{0:string}> worksheet data past the node ceiling, every kind of node */
+	public static function nodeFloods(): iterable {
+		$count = XlsxSheetSize::MAX_NODES + 1;
+		yield 'processing instructions' => [str_repeat('<?a?>', $count)];
+		yield 'comments' => [str_repeat('<!--c-->', $count)];
+		yield 'whitespace' => ['<row r="1">' . str_repeat(' <c r="A1"/>', intdiv($count, 3) + 1) . '</row>'];
+		yield 'attributes' => [implode('', array_map(static fn (int $r): string => '<row r="' . $r . '" s="1" customFormat="1" customHeight="1" ht="15" spans="1:1" x14ac:dyDescent="0.25" xmlns:x14ac="urn:x"/>', range(1, intdiv($count, 9) + 1)))];
+	}
+
+	/** @param string $data sheetData children past the node ceiling */
+	#[\PHPUnit\Framework\Attributes\DataProvider('nodeFloods')]
+	public function testEveryKindOfNodeCountsAgainstTheCeiling(string $data): void {
+		$this->expectExceptionObject(new XlsxRefusal(XlsxRefusal::SHEET_TOO_LARGE, 'Plan'));
+		XlsxSheetSize::assertEditable('<worksheet ' . XlsxEditFixture::NS . '><sheetData>' . $data . '</sheetData></worksheet>', 'Plan');
+	}
+
+	/** @return iterable<string,array{0:string}> worksheet data that libxml's streaming reader would keep whole (review of OF-1) */
+	public static function markupFloods(): iterable {
+		yield 'processing instructions' => [str_repeat('<?a b?>', 700000)];
+		yield 'comments' => [str_repeat('<!--c-->', 600000)];
+	}
+
+	/** @param string $data sheetData children made of nodes the streaming reader keeps */
+	#[\PHPUnit\Framework\Attributes\DataProvider('markupFloods')]
+	public function testProcessingInstructionsAndCommentsAreRefusedOnTheBytes(string $data): void {
+		$parts = XlsxEditFixture::parts(['Plan' => ['body' => '<sheetData><row r="1"><c r="A1"><v>1</v></c></row>' . $data . '</sheetData>']]);
+		$path = tempnam(sys_get_temp_dir(), 'xlsxrss');
+		file_put_contents($path, \OCA\Mcp\Tests\Unit\Modules\Files\Office\OoxmlFixture::zip($parts, array_fill_keys(array_keys($parts), 1)));
+		unset($parts);
+		try {
+			[$used, $result] = $this->probe($path, ['A1' => 'x']);
+		} finally {
+			unlink($path);
+		}
+		self::assertStringContainsString('too large to edit on the server', $result);
+		self::assertLessThan(32 * 1024 * 1024, $used, sprintf('the refusal took %.1f MiB of resident memory', $used / 1048576));
+	}
+
+	/**
+	 * @param string $shape how the worksheet fills the node ceiling
+	 * @return string a workbook whose worksheet sits at its ceilings, with every other part the edit reads at its own:
+	 *                shared strings just under their ceiling, workbook, table and relationships near theirs
+	 */
+	private static function worstWorkbook(string $shape): string {
+		$budget = XlsxSheetSize::MAX_NODES - 50;
+		$data = '<row r="1"><c r="A1" t="s"><v>1</v></c></row>';
+		$nodes = 7;
+		for ($r = 2;; $r++) {
+			[$piece, $cost] = match ($shape) {
+				'attributes' => ['<row r="' . $r . '" s="1" customFormat="1" customHeight="1" ht="15"><c r="A' . $r . '" s="1" t="s"><v>' . ($r % 500) . '</v></c><c r="B' . $r . '" s="1" t="n"><v>1</v></c></row>', 18],
+				'whitespace' => ['<row r="' . $r . '"> </row> ', 4],
+				default => [$r <= 11 ? str_repeat('<?a?><!--c-->', 45) : '<row r="' . $r . '" s="1" customFormat="1" customHeight="1" ht="15"><c r="A' . $r . '" s="1" t="s"><v>' . ($r % 500) . '</v></c><c r="B' . $r . '" s="1" t="n"><v>1</v></c></row>', $r <= 11 ? 90 : 18],
+			};
+			if ($nodes + $cost > $budget || $r > XlsxSheetSize::MAX_ROWS - 1 || strlen($data) + strlen($piece) > XlsxSheetSize::MAX_BYTES - 4096) {
+				break;
+			}
+			$data .= $piece;
+			$nodes += $cost;
+		}
+		$sheet = ['body' => '<sheetData>' . $data . '</sheetData>', 'rels' => [['t', 'table', '../tables/t.xml']]];
+		$parts = XlsxEditFixture::parts(['Plan' => $sheet], array_map(static fn (): string => bin2hex(random_bytes(8000)), range(1, 510)));
+		$parts['xl/workbook.xml'] = str_replace('<extLst/>', '<extLst>' . str_repeat('<ext uri="x"/>', XlsxPartBudget::MAX_ELEMENTS - 100) . '</extLst>', $parts['xl/workbook.xml']);
+		$parts['xl/tables/t.xml'] = '<table ' . XlsxEditFixture::NS . ' ref="E1:F2"><tableColumns>' . str_repeat('<tableColumn id="1" name="x"/>', XlsxPartBudget::MAX_ELEMENTS - 100) . '</tableColumns></table>';
+		$parts['xl/worksheets/_rels/sheet1.xml.rels'] = str_replace('</Relationships>', str_repeat('<Relationship Id="x" Type="x" Target="x" TargetMode="External"/>', 16000) . '</Relationships>',
+			\OCA\Mcp\Tests\Unit\Modules\Files\Office\OoxmlFixture::rels([['t', 'table', '../tables/t.xml']]));
+		return \OCA\Mcp\Tests\Unit\Modules\Files\Office\OoxmlFixture::zip($parts, array_fill_keys(array_keys($parts), 1));
 	}
 
 	public function testSharedStringsPastTheirCeilingAreRefusedWhenAChangedCellHoldsOne(): void {
@@ -112,6 +177,8 @@ final class XlsxSheetSizeTest extends TestCase {
 		yield 'workbook with a million extensions' => [static fn (array $parts): array => ['xl/workbook.xml' => str_replace('<extLst/>', '<extLst>' . str_repeat('<ext uri="x"/>', 1000000) . '</extLst>', $parts['xl/workbook.xml'])] + $parts];
 		yield 'table with 600 thousand columns' => [static fn (array $parts): array => array_replace($parts, ['xl/tables/table1.xml' => '<table ' . XlsxEditFixture::NS . ' ref="A1:B2"><tableColumns>' . str_repeat('<tableColumn id="1" name="a"/>', 600000) . '</tableColumns></table>'])];
 		yield 'shared string of 32 thousand runs' => [static fn (array $parts): array => ['xl/sharedStrings.xml' => '<sst ' . XlsxEditFixture::NS . '><si>' . str_repeat('<r><t>x</t></r>', 32000) . '</si></sst>'] + $parts];
+		yield 'workbook of 100 thousand comments' => [static fn (array $parts): array => ['xl/workbook.xml' => str_replace('<extLst/>', str_repeat('<!--c-->', XlsxPartBudget::MAX_NODES + 1) . '<extLst/>', $parts['xl/workbook.xml'])] + $parts];
+		yield 'shared string of 20 thousand processing instructions' => [static fn (array $parts): array => ['xl/sharedStrings.xml' => '<sst ' . XlsxEditFixture::NS . '><si><t>a</t>' . str_repeat('<?a?>', 20000) . '</si></sst>'] + $parts];
 		yield 'worksheet relationships of 100 thousand entries' => [static fn (array $parts): array => array_replace($parts, ['xl/worksheets/_rels/sheet1.xml.rels' => \OCA\Mcp\Tests\Unit\Modules\Files\Office\OoxmlFixture::rels(array_merge([['rIdT', 'table', '../tables/table1.xml']], array_map(static fn (int $i): array => ['r' . $i, 'hyperlink', 'x' . $i . '.xml'], range(1, 100000))))])];
 	}
 

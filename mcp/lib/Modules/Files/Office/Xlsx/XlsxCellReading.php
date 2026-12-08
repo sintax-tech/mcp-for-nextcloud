@@ -19,7 +19,7 @@ use XMLReader;
 final class XlsxCellReading {
 	/** Kind of a cell with no value. */
 	public const EMPTY = 'empty';
-	/** Most elements (runs and their formatting) one shared string the edit reads may hold. */
+	/** Most nodes (runs, their formatting, attributes, text, comments) one shared string the edit reads may hold. */
 	public const MAX_SHARED_ELEMENTS = 10000;
 	/** Largest shared strings part read for the cells of an edit: it costs about 2.6 times its size in resident memory. */
 	public const MAX_SHARED_PART_BYTES = 8 * 1024 * 1024;
@@ -124,10 +124,9 @@ final class XlsxCellReading {
 					}
 				} elseif ($text === null) {
 					continue;
+				} elseif ($type !== XMLReader::END_ELEMENT && ($elements += 1 + ($type === XMLReader::ELEMENT ? $reader->attributeCount : 0)) > self::MAX_SHARED_ELEMENTS) {
+					return null;
 				} elseif ($type === XMLReader::ELEMENT) {
-					if (++$elements > self::MAX_SHARED_ELEMENTS) {
-						return null;
-					}
 					if ($skip === null && $reader->localName === 'rPh' && !$reader->isEmptyElement) {
 						$skip = $reader->depth;
 					} elseif ($skip === null && $reader->localName === 't') {

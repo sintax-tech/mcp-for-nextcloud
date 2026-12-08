@@ -110,9 +110,11 @@ final class FilesGuideNotes {
 				. 'header or totals cell of a table, a protected sheet, a sheet with a pivot table, and an encrypted, '
 				. 'signed or shared (legacy) workbook. A sheet over ' . intdiv(\OCA\Mcp\Modules\Files\Office\Xlsx\XlsxSheetSize::MAX_BYTES, 1024 * 1024)
 				. ' MiB, ' . \OCA\Mcp\Modules\Files\Office\Xlsx\XlsxSheetSize::MAX_ROWS . ' rows, ' . \OCA\Mcp\Modules\Files\Office\Xlsx\XlsxSheetSize::MAX_CELLS
-				. ' cells or ' . \OCA\Mcp\Modules\Files\Office\Xlsx\XlsxSheetSize::MAX_ELEMENTS . ' XML elements, before or after the change, is '
+				. ' cells, ' . \OCA\Mcp\Modules\Files\Office\Xlsx\XlsxSheetSize::MAX_ELEMENTS . ' XML elements or '
+				. \OCA\Mcp\Modules\Files\Office\Xlsx\XlsxSheetSize::MAX_NODES . ' XML nodes (attributes and text included), before or after the change, is '
 				. 'refused, and so is a workbook, relationship or table part over ' . intdiv(\OCA\Mcp\Modules\Files\Office\Xlsx\XlsxPartBudget::MAX_BYTES, 1024 * 1024)
-				. ' MiB or ' . \OCA\Mcp\Modules\Files\Office\Xlsx\XlsxPartBudget::MAX_ELEMENTS . ' elements, or shared strings over '
+				. ' MiB, ' . \OCA\Mcp\Modules\Files\Office\Xlsx\XlsxPartBudget::MAX_ELEMENTS . ' elements or ' . \OCA\Mcp\Modules\Files\Office\Xlsx\XlsxPartBudget::MAX_NODES
+				. ' nodes, any part with more than ' . \OCA\Mcp\Modules\Files\Office\Xlsx\XlsxPartBudget::MAX_MARKUP . ' comments or processing instructions, or shared strings over '
 				. intdiv(\OCA\Mcp\Modules\Files\Office\Xlsx\XlsxCellReading::MAX_SHARED_PART_BYTES, 1024 * 1024) . ' MiB when a changed cell holds one: '
 				. 'edit it in the Nextcloud editor. Dependent formulas recalculate only when the file is opened in '
 				. 'Excel, LibreOffice or the Nextcloud editor. Macros are kept. The write uses the files_replace safeguards '

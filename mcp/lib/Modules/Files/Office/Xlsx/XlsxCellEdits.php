@@ -130,6 +130,8 @@ final class XlsxCellEdits {
 				throw new XlsxRefusal(XlsxRefusal::PART_TOO_LARGE);
 			}
 		}
-		return XlsxCellReading::shared($package->part($part), $indexes);
+		$xml = $package->part($part);
+		XlsxPartBudget::assertFewMarkup($xml, new XlsxRefusal(XlsxRefusal::PART_TOO_LARGE));
+		return XlsxCellReading::shared($xml, $indexes);
 	}
 }

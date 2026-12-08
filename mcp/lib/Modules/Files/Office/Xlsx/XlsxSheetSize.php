@@ -12,11 +12,12 @@ use XMLReader;
 
 /**
  * The ceilings of a worksheet this editor holds as a tree. libxml allocates the tree outside PHP's memory_limit, so
- * the cost is bounded before the tree is built: the bytes of the part, then its rows, cells and elements, counted by
- * streaming and stopped at the first ceiling passed. Measured with the real resident set size (macOS, PHP 8.5): about
- * 0.5 KiB per row and 0.65 KiB per cell, so a sheet at these ceilings costs about 100 MiB to edit, and the shared
- * strings read for its cells ({@see XlsxCellReading::MAX_SHARED_PART_BYTES}) at most about 21 MiB more: about 128 MiB for
- * the whole edit. A larger sheet is edited in the Nextcloud editor.
+ * the cost is bounded before the tree is built: the bytes of the part, its processing instructions and comments on the
+ * bytes ({@see XlsxPartBudget::MAX_MARKUP}), then its rows, cells, elements and nodes (every node libxml allocates:
+ * elements, attributes, text, whitespace), counted by streaming and stopped at the first ceiling passed. Measured with the
+ * real resident set size (macOS, PHP 8.5), with every other part the edit reads at its own ceiling (shared strings of
+ * 8 MiB, workbook, table and relationships near theirs): about 105 MiB for the worst sheet (attributes on every row and
+ * cell), against a target of 128 MiB for the whole edit. A larger sheet is edited in the Nextcloud editor.
  */
 final class XlsxSheetSize {
 	/** Largest worksheet part, before and after the edit, in bytes. */
@@ -27,6 +28,8 @@ final class XlsxSheetSize {
 	public const MAX_CELLS = 120000;
 	/** Most elements of a worksheet, every kind counted (rich text runs and formatting included). */
 	public const MAX_ELEMENTS = 320000;
+	/** Most nodes of a worksheet tree: elements, attributes, text, CDATA, comments, processing instructions and whitespace. */
+	public const MAX_NODES = 400000;
 
 	/** Static checks only. */
 	private function __construct() {
@@ -67,10 +70,19 @@ final class XlsxSheetSize {
 		if (strlen($xml) > self::MAX_BYTES) {
 			throw $refusal;
 		}
+		XlsxPartBudget::assertFewMarkup($xml, $refusal);
 		$within = OfficeXml::stream($xml, static function (XMLReader $reader): bool {
-			$rows = $cells = $elements = 0;
+			$rows = $cells = $elements = $nodes = 0;
 			while ($reader->read()) {
+				if ($reader->nodeType === XMLReader::END_ELEMENT) {
+					continue;
+				}
+				// Text, CDATA, comments, processing instructions and whitespace are nodes of the tree as well.
+				$nodes += 1 + ($reader->nodeType === XMLReader::ELEMENT ? $reader->attributeCount : 0);
 				if ($reader->nodeType !== XMLReader::ELEMENT) {
+					if ($nodes > self::MAX_NODES) {
+						return false;
+					}
 					continue;
 				}
 				$elements++;
@@ -78,7 +90,7 @@ final class XlsxSheetSize {
 					$rows += $reader->localName === 'row' ? 1 : 0;
 					$cells += $reader->localName === 'c' ? 1 : 0;
 				}
-				if ($rows > self::MAX_ROWS || $cells > self::MAX_CELLS || $elements > self::MAX_ELEMENTS) {
+				if ($rows > self::MAX_ROWS || $cells > self::MAX_CELLS || $elements > self::MAX_ELEMENTS || $nodes > self::MAX_NODES) {
 					return false;
 				}
 			}

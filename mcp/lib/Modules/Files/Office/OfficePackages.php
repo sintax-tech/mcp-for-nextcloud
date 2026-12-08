@@ -53,7 +53,9 @@ final class OfficePackages {
 
 	/**
 	 * A new package with the changed parts replaced and every other part kept: same names, same order, same content
-	 * byte for byte, same compression method and modification time. Nothing is written to Files here.
+	 * byte for byte, same compression method and modification time. The package's temporary file is copied and only the
+	 * changed parts are written into the copy, so an unchanged part never becomes a PHP string: libzip carries its
+	 * compressed bytes over as they are. Nothing is written to Files here.
 	 *
 	 * @param OfficePackage $package the original, open
 	 * @param array<string,string> $changes new content per existing part name
@@ -62,25 +64,24 @@ final class OfficePackages {
 	 * @throws \RuntimeException when the archive cannot be written
 	 */
 	public function rewrite(OfficePackage $package, array $changes): string {
-		$names = array_column($package->entries(), 'name');
+		$entries = array_column($package->entries(), null, 'name');
 		foreach (array_keys($changes) as $name) {
-			if (!in_array($name, $names, true)) {
+			if (!isset($entries[$name])) {
 				throw new OfficeRefusal(OfficeRefusal::MALFORMED, 'unknown part ' . $name);
 			}
 		}
 		$path = $this->file('');
-		@unlink($path);
-		$zip = new ZipArchive();
-		if ($zip->open($path, ZipArchive::CREATE | ZipArchive::EXCL) !== true) {
-			throw new \RuntimeException('cannot create package');
-		}
 		try {
-			foreach ($package->entries() as $index => $entry) {
-				$content = $changes[$entry['name']] ?? $package->part($entry['name']);
-				if (!$zip->addFromString($entry['name'], $content)
-					|| !$zip->setCompressionIndex($index, $entry['method'] === ZipArchive::CM_STORE ? ZipArchive::CM_STORE : ZipArchive::CM_DEFLATE)
-					|| !$zip->setMtimeIndex($index, $entry['mtime'])) {
-					throw new \RuntimeException('cannot add part');
+			$zip = new ZipArchive();
+			if (!copy($package->file(), $path) || $zip->open($path) !== true) {
+				throw new \RuntimeException('cannot copy package');
+			}
+			foreach ($changes as $name => $content) {
+				$entry = $entries[$name];
+				if (!$zip->addFromString($name, $content, ZipArchive::FL_OVERWRITE)
+					|| !$zip->setCompressionName($name, $entry['method'] === ZipArchive::CM_STORE ? ZipArchive::CM_STORE : ZipArchive::CM_DEFLATE)
+					|| !$zip->setMtimeName($name, $entry['mtime'])) {
+					throw new \RuntimeException('cannot replace part');
 				}
 			}
 			if (!$zip->close()) {

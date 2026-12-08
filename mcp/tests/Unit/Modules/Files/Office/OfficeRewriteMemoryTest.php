@@ -1,0 +1,87 @@
+<?php
+/*
+ * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+declare(strict_types=1);
+
+namespace OCA\Mcp\Tests\Unit\Modules\Files\Office;
+
+use OCA\Mcp\Modules\Files\Office\OfficeLimits;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * Rewriting a package copies its unchanged parts inside the archive and holds only the changed ones as PHP strings:
+ * a package of about 90 MiB uncompressed, one small part edited, is rewritten by a PHP of its own with a 64 MB memory
+ * limit, and every unchanged part comes back byte for byte.
+ */
+final class OfficeRewriteMemoryTest extends TestCase {
+	/** Five media parts of 18 MiB each (compressible about tenfold, within the ratio ceiling) and a small document. */
+	public function testRewriteDoesNotMaterializeTheUnchangedParts(): void {
+		$path = (string)tempnam(sys_get_temp_dir(), 'big');
+		$zip = new \ZipArchive();
+		$zip->open($path, \ZipArchive::OVERWRITE);
+		foreach (OoxmlFixture::docxParts() as $name => $content) {
+			$zip->addFromString($name, $content);
+		}
+		$total = 0;
+		for ($i = 1; $i <= 5; $i++) {
+			$media = '';
+			while (strlen($media) < 18 * 1024 * 1024) {
+				$media .= bin2hex(random_bytes(4)) . str_repeat('m', 56);
+			}
+			$total += strlen($media);
+			$zip->addFromString('word/media/big' . $i . '.bin', $media);
+			unset($media);
+		}
+		$zip->close();
+		self::assertGreaterThanOrEqual(90 * 1024 * 1024, $total);
+		self::assertLessThan(OfficeLimits::MAX_TOTAL_BYTES, $total);
+		$script = '<?php require ' . var_export(dirname(__DIR__, 4) . '/bootstrap.php', true) . ';'
+			. ' $bytes = (string)file_get_contents($argv[1]); $unit = PHP_OS_FAMILY === "Darwin" ? 1 : 1024; $before = getrusage()["ru_maxrss"] * $unit;'
+			. ' $temp = new class implements \\OCP\\ITempManager { public function getTemporaryFile($postFix = ""): string|false { return tempnam(sys_get_temp_dir(), "x"); }'
+			. ' public function getTemporaryFolder($postFix = ""): string|false { return false; } public function clean(): void {} public function cleanOld(): void {} public function getTempBaseDir(): string { return sys_get_temp_dir(); } };'
+			. ' $packages = new \\OCA\\Mcp\\Modules\\Files\\Office\\OfficePackages($temp); $package = $packages->open($bytes);'
+			. ' $new = $packages->rewrite($package, ["word/document.xml" => str_replace("Olá", "Olá mundo", $package->part("word/document.xml"))]);'
+			. ' $package->close(); file_put_contents($argv[2], $new);'
+			. ' echo "rewritten peak=" . intdiv(memory_get_peak_usage(true), 1048576) . " rss+" . intdiv(max(0, getrusage()["ru_maxrss"] * $unit - $before), 1048576);';
+		$runner = (string)tempnam(sys_get_temp_dir(), 'rwrun');
+		$out = (string)tempnam(sys_get_temp_dir(), 'rwout');
+		file_put_contents($runner, $script);
+		try {
+			exec(escapeshellarg(PHP_BINARY) . ' -d memory_limit=64M ' . escapeshellarg($runner) . ' ' . escapeshellarg($path) . ' ' . escapeshellarg($out) . ' 2>&1', $output, $status);
+			$printed = implode("\n", $output);
+			self::assertSame(0, $status, $printed);
+			self::assertMatchesRegularExpression('/^rewritten peak=(\d+) rss\+(\d+)$/', $printed);
+			self::assertLessThan(48, (int)explode('=', explode(' ', $printed)[1])[1], 'PHP peak in MiB: ' . $printed);
+			$this->assertSameParts($path, $out);
+		} finally {
+			unlink($path);
+			unlink($runner);
+			unlink($out);
+		}
+	}
+
+	/**
+	 * @param string $original the original package
+	 * @param string $rewritten the rewritten one: same names in the same order, only the document changed
+	 */
+	private function assertSameParts(string $original, string $rewritten): void {
+		$before = new \ZipArchive();
+		$after = new \ZipArchive();
+		self::assertTrue($before->open($original) === true && $after->open($rewritten) === true);
+		self::assertSame($before->numFiles, $after->numFiles);
+		for ($i = 0; $i < $before->numFiles; $i++) {
+			$name = (string)$before->getNameIndex($i);
+			self::assertSame($name, $after->getNameIndex($i));
+			if ($name === 'word/document.xml') {
+				self::assertStringContainsString('Olá mundo', (string)$after->getFromIndex($i));
+			} else {
+				self::assertSame($before->statIndex($i)['crc'], $after->statIndex($i)['crc'], $name);
+				self::assertSame($before->statIndex($i)['size'], $after->statIndex($i)['size'], $name);
+			}
+		}
+		$before->close();
+		$after->close();
+	}
+}

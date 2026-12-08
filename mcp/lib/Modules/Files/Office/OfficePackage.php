@@ -212,6 +212,14 @@ final class OfficePackage {
 		});
 	}
 
+	/**
+	 * @return string the package's temporary file on the server (a copy of the bytes it was opened from, never a Files
+	 *                node), for {@see OfficePackages::rewrite()} to copy; gone once the package is closed
+	 */
+	public function file(): string {
+		return $this->path;
+	}
+
 	/** Closes the archive and has its temporary file removed by whoever made it; a second call does nothing. */
 	public function close(): void {
 		if ($this->closed) {

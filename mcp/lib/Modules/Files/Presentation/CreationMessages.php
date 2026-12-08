@@ -14,9 +14,11 @@ use OCA\Mcp\Platform\FileAccess\CommonMessages;
 final class CreationMessages {
 	/** @return string description of files_upload, read by the model and therefore fixed English */
 	public static function uploadTool(): string {
-		return 'Create a NEW file of any type (docx, xlsx, pdf, image, zip) that you generated locally, without passing '
-			. 'its content through the model. Without confirm: true it returns the plan; with confirm: true it returns '
-			. 'uploadUrl, a single-use link valid for 15 minutes and bound to you and this path. Send the bytes with '
+		return 'Create a NEW file of any type (docx, xlsx, pdf, image, zip), without passing its content through the model. '
+			. 'Two ways to supply the bytes: pass the `file` object of an attachment in this conversation (declared in '
+			. 'the tool _meta as an OpenAI file param; the server downloads the download_url itself and writes the file), '
+			. 'or, from a client with a shell, omit `file`: without confirm: true the call returns the plan, with confirm: true '
+			. 'it returns uploadUrl, a single-use link valid for 15 minutes and bound to you and this path, and you send the bytes with '
 			. 'curl -sS -T /tmp/file -X PUT -H "Content-Type: application/octet-stream" "$UPLOAD_URL"; the answer '
 			. 'carries path, size, etag and fileId. Never overwrites a file with content: an existing name is refused, so use '
 			. 'files_checkout to replace an existing file. For a small text file use files_create. The folder must '
@@ -39,7 +41,35 @@ final class CreationMessages {
 
 	/** @return string description of the size argument of files_upload */
 	public static function uploadSize(): string {
-		return 'Size of the local file in bytes, optional: a size over the upload limit is refused before any link is issued';
+		return 'Size of the file in bytes, optional: a size over the upload limit is refused before any link is issued or any download starts';
+	}
+
+	/** @return string description of the file argument of files_upload: the OpenAI file-param object of a chat attachment */
+	public static function uploadFile(): string {
+		return 'A file attached to this conversation, as the host fills it in for a field declared in the tool _meta '
+			. 'openai/fileParams: an object with download_url and file_id (required) plus optional mime_type and file_name. '
+			. 'With confirm: true the server downloads the download_url itself (HTTPS only, redirects refused, up to the '
+			. 'upload limit) and writes the file. Omit file when you upload through the returned uploadUrl instead.';
+	}
+
+	/** @return string description of the download_url of the file argument of files_upload */
+	public static function uploadFileDownloadUrl(): string {
+		return 'Temporary HTTPS URL the host generated for the attached file; the server downloads it once, without following redirects';
+	}
+
+	/** @return string description of the file_id of the file argument of files_upload */
+	public static function uploadFileId(): string {
+		return 'The host file identifier of the attachment';
+	}
+
+	/** @return string description of the optional mime_type of the file argument of files_upload */
+	public static function uploadFileMimeType(): string {
+		return 'MIME type of the attached file, when the host reports one';
+	}
+
+	/** @return string description of the optional file_name of the file argument of files_upload */
+	public static function uploadFileName(): string {
+		return 'Original name of the attached file, when the host reports one';
 	}
 
 	/** @return string description of the content argument of files_create */
@@ -50,6 +80,21 @@ final class CreationMessages {
 	/** @return string the plan of files_upload */
 	public static function planUpload(): string {
 		return Translator::t('Nothing was changed. After your approval a single-use upload link is issued that creates this new file; the file only appears once the bytes are sent to it.');
+	}
+
+	/** @return string the plan of files_upload with a file object: the server will download and write it */
+	public static function planImport(): string {
+		return Translator::t('Nothing was changed. After your approval the server downloads the attached file itself and creates this new file from its bytes.');
+	}
+
+	/** @return string the download_url of a file object is not an acceptable source */
+	public static function importSourceRefused(): string {
+		return Translator::t('The file source is refused: only a plain HTTPS URL without credentials is accepted, and the server never follows redirects.');
+	}
+
+	/** @return string the download of a file object failed or answered something unusable */
+	public static function importFailed(): string {
+		return Translator::t('The attached file could not be downloaded. Nothing was written; ask the user to re-attach the file or use another name.');
 	}
 
 	/** @return string the plan of files_create */

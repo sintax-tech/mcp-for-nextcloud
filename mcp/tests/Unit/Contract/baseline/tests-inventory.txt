@@ -5755,6 +5755,7 @@ OCA\Mcp\Tests\Unit\McpProtocolTest::testToolsCallReturnsContentWithOrWithoutArgu
 OCA\Mcp\Tests\Unit\McpProtocolTest::testToolsListExposesTheTwoBuiltInTools
 OCA\Mcp\Tests\Unit\McpProtocolTest::testUnknownOrMalformedVersionIs400AndLoggedAtDebug
 OCA\Mcp\Tests\Unit\McpProtocolTest::testUnknownToolOrArgumentsAreInvalidParams
+OCA\Mcp\Tests\Unit\Mcp\Tools\ToolRegistryTest::testListedDefinitionsCarryToolMetaOnlyWhenDeclared
 OCA\Mcp\Tests\Unit\Migration\AuthSchemaTest::testFreshInstallUpgradeAndReexecutionGiveTheSameSchema
 OCA\Mcp\Tests\Unit\Migration\AuthSchemaTest::testNewTablesHaveTheContractShapeWithoutIndexOnTextOrForeignKeys
 OCA\Mcp\Tests\Unit\Migration\CheckoutTokensSchemaTest::testKindFitsTheLongestKindAndSharedConfirmedDefaultsToNo
@@ -10293,6 +10294,16 @@ OCA\Mcp\Tests\Unit\Tools\Files\FilesImageToolsTest::testImagesViewRefusesWhenPat
 OCA\Mcp\Tests\Unit\Tools\Files\FilesImageToolsTest::testInvisibleTagCannotBeSearchedAndIsOmittedFromResults
 OCA\Mcp\Tests\Unit\Tools\Files\FilesImageToolsTest::testMtimeFormatIsIso8601UtcAcrossTools
 OCA\Mcp\Tests\Unit\Tools\Files\FilesImageToolsTest::testSelectFromFolderSearchesAsAuthenticatedUserOnSharedFolder
+OCA\Mcp\Tests\Unit\Tools\Files\FilesImportTest::testAFailedDownloadWritesNothing
+OCA\Mcp\Tests\Unit\Tools\Files\FilesImportTest::testAnExistingNameIsRefusedEvenWithAFileObject
+OCA\Mcp\Tests\Unit\Tools\Files\FilesImportTest::testAnUnacceptableSourceUrlIsRefusedWithoutAnyRequest
+OCA\Mcp\Tests\Unit\Tools\Files\FilesImportTest::testFilesReadAsFileIsBoundedByTheExistingReadLimit
+OCA\Mcp\Tests\Unit\Tools\Files\FilesImportTest::testFilesReadAsFileReturnsTheBytesInline
+OCA\Mcp\Tests\Unit\Tools\Files\FilesImportTest::testFilesUploadDeclaresTheFileParamAndAdvertisesItAsAnOpenaiFileParam
+OCA\Mcp\Tests\Unit\Tools\Files\FilesImportTest::testTheConfirmedImportDownloadsTheBytesAndWritesTheFile
+OCA\Mcp\Tests\Unit\Tools\Files\FilesImportTest::testTheDownloadIsBoundedByTheExistingUploadLimit
+OCA\Mcp\Tests\Unit\Tools\Files\FilesImportTest::testTheFileObjectNeedsDownloadUrlAndFileId
+OCA\Mcp\Tests\Unit\Tools\Files\FilesImportTest::testTheImportPlanDescribesTheSourceWithoutFetchingOrMinting
 OCA\Mcp\Tests\Unit\Tools\Files\FilesListSharesTest::testALinkTheUserMadeOfAReceivedFileIsNotListed
 OCA\Mcp\Tests\Unit\Tools\Files\FilesListSharesTest::testAMissingPathIsNotFound
 OCA\Mcp\Tests\Unit\Tools\Files\FilesListSharesTest::testANodeOfAnotherOwnerIsRefused

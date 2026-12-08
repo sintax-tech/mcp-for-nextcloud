@@ -60,7 +60,7 @@ final class ToolRegistryTest extends TestCase {
 				return [
 					['name' => 'a_read', 'description' => 'r', 'inputSchema' => ToolRegistryTest::schema(), 'module' => 'files', 'operation' => 'read'],
 					['name' => 'a_edit', 'description' => 'e', 'inputSchema' => ToolRegistryTest::schema(), 'module' => 'files', 'operation' => 'edit'],
-					['name' => 'n_read', 'description' => 'n', 'inputSchema' => ToolRegistryTest::schema(), 'module' => 'notes', 'operation' => 'read', 'app' => 'notes'],
+					['name' => 'n_read', 'description' => 'n', 'inputSchema' => ToolRegistryTest::schema(), 'module' => 'notes', 'operation' => 'read', 'app' => 'notes', '_meta' => ['openai/fileParams' => ['file']]],
 					['name' => 'c_read', 'description' => 'c', 'inputSchema' => ToolRegistryTest::schema(), 'module' => 'calendar', 'operation' => 'read', 'app' => 'calendar'],
 					['name' => 'd_read', 'description' => 'd', 'inputSchema' => ToolRegistryTest::schema(), 'module' => 'deck', 'operation' => 'read', 'app' => 'deck'],
 					['name' => 't_read', 'description' => 't', 'inputSchema' => ToolRegistryTest::schema(), 'module' => 'talk', 'operation' => 'read', 'app' => 'spreed'],
@@ -301,6 +301,15 @@ final class ToolRegistryTest extends TestCase {
 	public function testListedDefinitionsExposeOnlyMcpFields(): void {
 		$this->assertSame(['name', 'title', 'description', 'inputSchema', 'annotations'], array_keys($this->registry()->list('alice')[0]));
 		$this->assertSame(['name', 'title', 'description', 'inputSchema', 'annotations'], array_keys($this->registry()->list('alice')[1]));
+	}
+
+	/** A tool's extension `_meta` (such as openai/fileParams) is published, and only when the definition declares it. */
+	public function testListedDefinitionsCarryToolMetaOnlyWhenDeclared(): void {
+		$listed = array_column($this->registry()->list('alice'), null, 'name');
+		$this->assertSame(['openai/fileParams' => ['file']], $listed['n_read']['_meta']);
+		$this->assertArrayNotHasKey('_meta', $listed['a_read']);
+		$defs = array_column($this->registry()->definitions('alice'), null, 'name');
+		$this->assertSame(['openai/fileParams' => ['file']], $defs['n_read']['_meta']);
 	}
 
 	public function testListedDefinitionsCarryTitleAndAnnotations(): void {

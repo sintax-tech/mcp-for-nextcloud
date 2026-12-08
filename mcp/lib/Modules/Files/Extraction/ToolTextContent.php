@@ -28,6 +28,17 @@ final class ToolTextContent {
 	}
 
 	/**
+	 * Raw bytes of a file, bounded by the same read ceiling as a text read: no new limit exists for binary delivery.
+	 *
+	 * @param File $file admitted file
+	 * @return string the exact file bytes, at most maxFileBytes() long
+	 * @throws \OCA\Mcp\Mcp\Tools\Results\ToolFailure when the file is over the read ceiling or cannot be read
+	 */
+	public function raw(File $file): string {
+		return $this->extractor->read($file, $this->extractor->maxFileBytes());
+	}
+
+	/**
 	 * @param string $bytes bounded source bytes
 	 * @param string $name original file name
 	 * @param string $mime original MIME type

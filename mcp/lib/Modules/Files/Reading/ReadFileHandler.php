@@ -40,22 +40,29 @@ final class ReadFileHandler implements FileTextListing {
 	 * @return array<string,mixed> unchanged tool result
 	 */
 	public function handle(array $arguments, string $userId): array {
-		return $this->context->run($userId, fn (Folder $root): array => $this->read($root, $userId, $arguments['path']));
+		return $this->context->run($userId, fn (Folder $root): array => $this->read($root, $userId, $arguments['path'], (bool)($arguments['as_file'] ?? false)));
 	}
 
 	/**
-	 * The sole text block contains file text. Source, access and truncation remain structured metadata.
+	 * The sole text block contains file text, or with as_file the raw bytes come back as one embedded base64
+	 * resource. Source, access and truncation remain structured metadata.
 	 *
-	 * @return array{content:list<array{type:string, text:string}>, structuredContent:array<string,mixed>}
+	 * @return array{content:list<array<string, mixed>>, structuredContent:array<string,mixed>}
 	 * @param Folder $root actor folder used to resolve relative paths
 	 * @param string $userId authenticated actor identifier
 	 * @param string $path user-relative file path
+	 * @param bool $asFile return raw bytes inline instead of extracted text
 	 */
-	private function read(Folder $root, string $userId, string $path): array {
+	private function read(Folder $root, string $userId, string $path, bool $asFile): array {
 		$path = PathGuard::normalize($path);
 		$file = $this->readable->get($root, $path);
 		$meta = ['path' => $path, 'etag' => (string)$file->getEtag(), 'size' => (int)$file->getSize(),
 			'mime' => (string)$file->getMimetype(), 'access' => $this->accessInfo->describe($file, $userId)];
+		if ($asFile) {
+			$bytes = $this->extractor->raw($file);
+			$meta['encoding'] = 'base64';
+			return \OCA\Mcp\Mcp\Tools\Results\ToolResult::embeddedResource('mcp://files' . $path, (string)$file->getMimetype(), $bytes, $meta);
+		}
 		$scannable = OcrSupport::canLackText($file->getName(), (string)$file->getMimetype());
 		$isImage = $scannable && str_starts_with(strtolower((string)$file->getMimetype()), 'image/');
 		$extracted = $isImage ? ['text' => '', 'extraction_method' => 'ocr', 'lossless' => false, 'lossless_reason' => 'no_text_layer'] : $this->extractor->read($file);

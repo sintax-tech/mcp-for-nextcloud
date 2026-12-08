@@ -64,6 +64,27 @@ final class ToolResult {
 	}
 
 	/**
+	 * One MCP embedded binary resource (base64 blob) followed by a metadata JSON text block. This is how a file
+	 * reaches a client that cannot perform the download HTTP request itself, such as a sandboxed chat client.
+	 *
+	 * @param string $uri resource URI of the file, e.g. mcp://files/Documents/report.pdf
+	 * @param string $mimeType e.g. 'application/pdf'
+	 * @param string $bytes raw file bytes, already within the read limit
+	 * @param array<string, mixed> $metadata metadata JSON, also returned as structuredContent
+	 * @return array{content: list<array<string, mixed>>, structuredContent: array<string, mixed>}
+	 * @throws \JsonException when the metadata cannot be encoded
+	 */
+	public static function embeddedResource(string $uri, string $mimeType, string $bytes, array $metadata): array {
+		return [
+			'content' => [
+				['type' => 'resource', 'resource' => ['uri' => $uri, 'mimeType' => $mimeType, 'blob' => base64_encode($bytes)]],
+				['type' => 'text', 'text' => json_encode($metadata, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR)],
+			],
+			'structuredContent' => $metadata,
+		];
+	}
+
+	/**
 	 * MCP image content, optionally followed by metadata JSON text blocks. Bytes are base64-encoded here;
 	 * $metadata is appended as pretty JSON text so the model can place and attribute the image.
 	 *

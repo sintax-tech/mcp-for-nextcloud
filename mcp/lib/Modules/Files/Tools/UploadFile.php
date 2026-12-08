@@ -22,6 +22,28 @@ final class UploadFile implements WriteTool {
 	public function __construct(private \OCA\Mcp\Modules\Files\Creation\UploadFileAction $handler, private \OCA\Mcp\Modules\Files\Creation\UploadFilePreview $plans) {
 	}
 
+	/**
+	 * The file object a host fills in for a field declared in `_meta["openai/fileParams"]`: download_url and
+	 * file_id are required, mime_type and file_name optional, nothing else, exactly as the OpenAI contract demands.
+	 *
+	 * @return array<string, mixed> the schema of the `file` argument
+	 */
+	private static function fileParam(): array {
+		$messages = \OCA\Mcp\Modules\Files\Presentation\CreationMessages::class;
+		return [
+			'type' => 'object',
+			'description' => $messages::uploadFile(),
+			'properties' => [
+				'download_url' => ['type' => 'string', 'minLength' => 1, 'description' => $messages::uploadFileDownloadUrl()],
+				'file_id' => ['type' => 'string', 'minLength' => 1, 'description' => $messages::uploadFileId()],
+				'mime_type' => ['type' => 'string', 'description' => $messages::uploadFileMimeType()],
+				'file_name' => ['type' => 'string', 'description' => $messages::uploadFileName()],
+			],
+			'required' => ['download_url', 'file_id'],
+			'additionalProperties' => false,
+		];
+	}
+
 	/** @return ToolDefinition unchanged static definition */
 	public static function definition(): ToolDefinition {
 		$confirmShared = ['type' => 'boolean', 'description' => FilesMessages::confirmShared()];
@@ -30,8 +52,12 @@ final class UploadFile implements WriteTool {
 				'inputSchema' => FilesSchema::schema([
 					'path' => ['type' => 'string', 'minLength' => 1, 'description' => \OCA\Mcp\Modules\Files\Presentation\CreationMessages::newFilePath()],
 					'size' => ['type' => 'integer', 'minimum' => 0, 'description' => \OCA\Mcp\Modules\Files\Presentation\CreationMessages::uploadSize()],
+					'file' => self::fileParam(),
 					'confirm_shared' => $confirmShared,
-				], ['path'])]);
+				], ['path']),
+				// Hosts that support OpenAI file params (ChatGPT, and Mistral's sandboxed clients the same way)
+				// fill `file` with the attached file instead of performing the upload HTTP request themselves.
+				'meta' => ['openai/fileParams' => ['file']]]);
 	}
 
 	/**

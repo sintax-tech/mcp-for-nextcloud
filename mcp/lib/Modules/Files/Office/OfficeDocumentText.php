@@ -46,6 +46,7 @@ final class OfficeDocumentText {
 	public function read(string $bytes, string $kind): array {
 		$package = $this->packages->open($bytes);
 		try {
+			$package->assertNoCompatibility(); // any relationship part, read or not, refuses the whole package
 			if ($kind === 'xlsx') {
 				return XlsxText::extract($package); // its note names the date system of the workbook
 			}

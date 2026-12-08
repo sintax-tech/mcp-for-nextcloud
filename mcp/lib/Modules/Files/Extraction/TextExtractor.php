@@ -14,6 +14,7 @@ use OCA\Mcp\Platform\Text\XmlCharset;
 use OCA\Mcp\Modules\Files\Office\OfficeDocumentText;
 use OCA\Mcp\Modules\Files\Office\OfficePackages;
 use OCA\Mcp\Modules\Files\Office\OfficeXml;
+use OCA\Mcp\Modules\Files\Office\RelationshipsPart;
 use OCP\Files\File;
 use OCP\ITempManager;
 use Smalot\PdfParser\Config;
@@ -131,7 +132,9 @@ class TextExtractor {
 			return ExtractionAttempt::run($name, fn () => $this->pdf($bytes, $limit), $throwOnFailure);
 		}
 		if ($mime === self::DOCX || $extension === 'docx') {
-			return ExtractionAttempt::run($name, fn () => $this->zipXml($bytes, 'word/document.xml', ['#</w:p>#' => "\n", '#<w:tab\s*/>#' => "\t", '#<w:(br|cr)\b[^>]*/>#' => "\n"]), $throwOnFailure);
+			// A DOCX is an OPC package: markup compatibility in any of its relationship parts refuses it, as for XLSX and PPTX.
+			return ExtractionAttempt::run($name, fn () => $this->zipXml($bytes, 'word/document.xml', ['#</w:p>#' => "\n", '#<w:tab\s*/>#' => "\t", '#<w:(br|cr)\b[^>]*/>#' => "\n"],
+				RelationshipsPart::assertNoCompatibility(...)), $throwOnFailure);
 		}
 		if ($mime === self::ODT || $extension === 'odt') {
 			return ExtractionAttempt::run($name, fn () => $this->zipXml($bytes, 'content.xml', ['#</text:(p|h)>#' => "\n", '#<text:tab\s*/>#' => "\t", '#<text:line-break\s*/>#' => "\n", '#<text:s\s*/>#' => ' ']), $throwOnFailure);
@@ -225,11 +228,12 @@ class TextExtractor {
 	/**
 	 * @param string $entry XML entry holding the document body
 	 * @param array<string, string> $breaks regex => replacement applied before stripping tags
+	 * @param (callable(\ZipArchive):void)|null $inspect checks the whole archive before the entry is read
 	 * @throws \RuntimeException when the archive or entry is missing, unreadable or too large
 	 * @throws \OCA\Mcp\Modules\Files\Office\OfficeRefusal for a DTD or past the markup ceiling ({@see OfficeXml::guard()})
 	 */
-	private function zipXml(string $bytes, string $entry, array $breaks): string {
-		$xml = $this->zipEntry($bytes, $entry);
+	private function zipXml(string $bytes, string $entry, array $breaks, ?callable $inspect = null): string {
+		$xml = $this->zipEntry($bytes, $entry, $inspect);
 		OfficeXml::guard($xml); // the same checks as every other document part: no DTD, no flood of markup
 		$text = strip_tags((string)preg_replace(array_keys($breaks), array_values($breaks), $xml));
 		return html_entity_decode($text, ENT_QUOTES | ENT_XML1, 'UTF-8');
@@ -240,10 +244,11 @@ class TextExtractor {
 	 *
 	 * @param string $bytes the archive
 	 * @param string $entry XML entry holding the document body
+	 * @param (callable(\ZipArchive):void)|null $inspect checks the whole archive before the entry is read
 	 * @return string the entry, in UTF-8
 	 * @throws \RuntimeException when the archive or entry is missing, unreadable or too large
 	 */
-	private function zipEntry(string $bytes, string $entry): string {
+	private function zipEntry(string $bytes, string $entry, ?callable $inspect = null): string {
 		$path = $this->tempManager->getTemporaryFile('.zip');
 		if ($path === false) {
 			throw new \RuntimeException('no temp file');
@@ -255,6 +260,9 @@ class TextExtractor {
 				throw new \RuntimeException('not a zip');
 			}
 			try {
+				if ($inspect !== null) {
+					$inspect($zip);
+				}
 				$stat = $zip->statName($entry);
 				// The declared size guards against zip bombs; the read length caps a lying header.
 				// This cap stays fixed when the administrator raises the file-read ceiling.

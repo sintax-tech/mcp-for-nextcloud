@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Modules\Files\Office;
 
 use XMLReader;
+use ZipArchive;
 
 /**
  * One OPC relationships part (`_rels/*.rels`): an OPC Relationships root holding only OPC Relationship elements.
@@ -59,6 +60,41 @@ final class RelationshipsPart {
 			}
 			return $out;
 		});
+	}
+
+	/**
+	 * Every relationship part of a package, whether a reader would follow it or not, is checked for markup compatibility
+	 * before any text is read, so the refusal covers the whole package. Only `.rels` parts are read, each within
+	 * {@see OfficeLimits::MAX_PART_BYTES} and all of them together within it too; nothing is kept.
+	 *
+	 * @param ZipArchive $zip the open package
+	 * @throws OfficeRefusal ({@see OfficeRefusal::MALFORMED}, detail {@see OfficeRefusal::COMPATIBILITY}) when one of them
+	 *         uses markup compatibility; ({@see OfficeRefusal::TOO_LARGE}) past the ceilings; malformed or unsafe XML as such
+	 */
+	public static function assertNoCompatibility(ZipArchive $zip): void {
+		$total = 0;
+		$count = 0;
+		for ($i = 0; $i < $zip->numFiles; $i++) {
+			$stat = $zip->statIndex($i);
+			if ($stat === false || !str_ends_with(strtolower((string)$stat['name']), '.rels')) {
+				continue;
+			}
+			$total += (int)$stat['size'];
+			if (++$count > OfficeLimits::MAX_ENTRIES || $stat['size'] > OfficeLimits::MAX_PART_BYTES || $total > OfficeLimits::MAX_PART_BYTES) {
+				throw new OfficeRefusal(OfficeRefusal::TOO_LARGE, 'relationships');
+			}
+			$xml = $zip->getFromIndex($i, (int)$stat['size']);
+			if (!is_string($xml) || strlen($xml) !== (int)$stat['size']) {
+				throw new OfficeRefusal(OfficeRefusal::MALFORMED, 'relationships');
+			}
+			OfficeXml::stream($xml, static function (XMLReader $reader): void {
+				while ($reader->read()) {
+					if ($reader->nodeType === XMLReader::ELEMENT) {
+						self::refuseCompatibility($reader);
+					}
+				}
+			});
+		}
 	}
 
 	/**

@@ -244,6 +244,14 @@ final class OfficePackage {
 		return $this->path;
 	}
 
+	/**
+	 * @throws OfficeRefusal when any relationship part of the package uses markup compatibility, which is not supported:
+	 *         the whole package is refused ({@see RelationshipsPart::assertNoCompatibility()})
+	 */
+	public function assertNoCompatibility(): void {
+		RelationshipsPart::assertNoCompatibility($this->zip);
+	}
+
 	/** Closes the archive and has its temporary file removed by whoever made it; a second call does nothing. */
 	public function close(): void {
 		if ($this->closed) {

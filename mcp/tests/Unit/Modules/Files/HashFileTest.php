@@ -200,6 +200,61 @@ final class HashFileTest extends TestCase {
 		$this->assertSame(1000, $result['mtime']);
 	}
 
+	/** A stream that fails in the middle of the read is closed, and the failure answers no hash. */
+	public function testStreamIsClosedWhenTheReadFails(): void {
+		$file = $this->createMock(File::class);
+		$file->method('getSize')->willReturn(10);
+		stream_wrapper_register('mcp-hash-failing', FailingHashStream::class);
+		try {
+			FailingHashStream::$closed = false;
+			$file->method('fopen')->willReturnCallback(static fn () => fopen('mcp-hash-failing://x', 'r'));
+			try {
+				FileDigests::of($file, FileDigests::ALGORITHMS);
+				$this->fail('a failing read answered a hash');
+			} catch (\RuntimeException $failure) {
+				$this->assertSame('storage gone', $failure->getMessage());
+			}
+			$this->assertTrue(FailingHashStream::$closed, 'the native stream is closed on failure');
+		} finally {
+			stream_wrapper_unregister('mcp-hash-failing');
+		}
+	}
+
+	/** Another file put at the same path during the read (same path, another id) answers no hash. */
+	public function testFileReplacedAtTheSamePathIsRefused(): void {
+		$this->file('/abc.txt', 'abc', 7);
+		$replacement = $this->snapshot(8, 'etag-7', 1000, 3, '/alice/files/abc.txt');
+		$this->aliases[8] = [$replacement];
+		$this->later['/abc.txt'] = $replacement;
+		$this->assertRefused(['path' => '/abc.txt'], HashingMessages::changedDuringRead());
+	}
+
+	/** A replacement the gate hides answers like a missing file, never with a hash. */
+	public function testHiddenReplacementIsNotFound(): void {
+		$this->file('/abc.txt', 'abc', 7);
+		$replacement = $this->snapshot(8, 'etag-8', 1000, 3, '/alice/files/abc.txt');
+		$this->aliases[8] = [$replacement];
+		$this->hidden[] = $replacement;
+		$this->later['/abc.txt'] = $replacement;
+		$this->assertRefused(['path' => '/abc.txt'], CommonMessages::notFound());
+	}
+
+	/** The admission after the read drops the gate's caches first. */
+	public function testSecondAdmissionClearsTheGateCache(): void {
+		$this->file('/abc.txt', 'abc', 7);
+		$this->guard->expects($this->once())->method('clearCache');
+		$this->call(['path' => '/abc.txt']);
+	}
+
+	/** A file without read permission answers like a missing one. */
+	public function testUnreadableFileIsNotFound(): void {
+		$file = $this->createMock(File::class);
+		$file->method('isReadable')->willReturn(false);
+		$file->expects($this->never())->method('fopen');
+		$this->nodes['/locked.txt'] = $file;
+		$this->assertRefused(['path' => '/locked.txt'], CommonMessages::notFound());
+	}
+
 	/** The definition is a read of files under files.read with the two algorithms. */
 	public function testDefinitionIsAFilesRead(): void {
 		$definition = HashFile::definition()->toArray();
@@ -253,12 +308,13 @@ final class HashFileTest extends TestCase {
 	 * @param string $etag etag it reports
 	 * @param int $mtime modification time it reports
 	 * @param int $size size it reports
+	 * @param string|null $absolute its absolute path; the first alias of the id by default
 	 * @return File&MockObject a readable, never opened resolution that is its own alias
 	 */
-	private function snapshot(int $id, string $etag, int $mtime, int $size): File&MockObject {
+	private function snapshot(int $id, string $etag, int $mtime, int $size, ?string $absolute = null): File&MockObject {
 		$file = $this->createMock(File::class);
 		$file->method('getId')->willReturn($id);
-		$file->method('getPath')->willReturn($this->aliases[$id][0]->getPath());
+		$file->method('getPath')->willReturn($absolute ?? $this->aliases[$id][0]->getPath());
 		$file->method('getEtag')->willReturn($etag);
 		$file->method('getMTime')->willReturn($mtime);
 		$file->method('getSize')->willReturn($size);
@@ -303,5 +359,33 @@ final class HashFileTest extends TestCase {
 		} catch (ToolFailure $failure) {
 			$this->assertSame($message, $failure->getMessage());
 		}
+	}
+}
+
+/** A native stream that fails on its first read and records that it was closed. */
+final class FailingHashStream {
+	/** Whether the last stream was closed. */
+	public static bool $closed = false;
+	/** @var resource|null stream context PHP sets on wrappers */
+	public $context;
+
+	/** @return bool opened */
+	public function stream_open(string $path, string $mode, int $options, ?string &$opened): bool {
+		return true;
+	}
+
+	/** @return string never: the storage fails */
+	public function stream_read(int $count): string {
+		throw new \RuntimeException('storage gone');
+	}
+
+	/** @return bool not at the end */
+	public function stream_eof(): bool {
+		return false;
+	}
+
+	/** Records the close. */
+	public function stream_close(): void {
+		self::$closed = true;
 	}
 }

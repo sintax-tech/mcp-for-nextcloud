@@ -7,6 +7,10 @@ declare(strict_types=1);
 namespace OCA\Mcp\Tests\Integration\Files;
 
 use OCA\Mcp\Tests\Integration\Exclusion\ExclusionTestCase;
+use OCP\Files\File;
+use OCP\IDBConnection;
+use OCP\IUserManager;
+use OCP\Server;
 
 /** FH-63 (#63): files_hash over the MCP HTTP boundary, on a file of a team folder, with no effect on the file. */
 final class HashFileTest extends ExclusionTestCase {
@@ -16,6 +20,8 @@ final class HashFileTest extends ExclusionTestCase {
 		$file = $this->makeFile('groupfolder', 'hash.bin', $content);
 		$etag = $file->getEtag();
 		$mtime = $file->getMTime();
+		$versions = $this->versionCount($file);
+		$activity = $this->lastActivityId();
 		$client = $this->mcp();
 		$reply = $client->tool('files_hash', ['path' => $this->path('groupfolder', 'hash.bin')]);
 		self::assertTrue($reply->ok(), $reply->describe());
@@ -30,6 +36,27 @@ final class HashFileTest extends ExclusionTestCase {
 		self::assertSame($etag, $after->getEtag());
 		self::assertSame($mtime, $after->getMTime());
 		self::assertSame($content, $file->getContent());
+		self::assertInstanceOf(File::class, $after);
+		self::assertSame($versions, $this->versionCount($after), 'no new version');
+		self::assertSame($activity, $this->lastActivityId(), 'no activity event');
+	}
+
+	/**
+	 * @param File $file the file
+	 * @return int how many versions Nextcloud lists for it, read after one listing synced the native metadata
+	 */
+	private function versionCount(File $file): int {
+		$manager = Server::get('OCA\\Files_Versions\\Versions\\IVersionManager');
+		$user = Server::get(IUserManager::class)->get(self::ALICE);
+		self::assertNotNull($user);
+		$manager->getVersionsForFile($user, $file);
+		return count($manager->getVersionsForFile($user, $file));
+	}
+
+	/** @return int the newest activity id of the whole instance, 0 when there is none */
+	private function lastActivityId(): int {
+		$query = Server::get(IDBConnection::class)->getQueryBuilder();
+		return (int)$query->select('activity_id')->from('activity')->orderBy('activity_id', 'DESC')->setMaxResults(1)->executeQuery()->fetchOne();
 	}
 
 	/** An excluded file answers exactly like a missing one, and a folder is refused. */

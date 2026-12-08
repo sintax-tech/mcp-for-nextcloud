@@ -10,8 +10,8 @@ namespace OCA\Mcp\Modules\Files\Office;
 use XMLReader;
 
 /**
- * The kinds of part the readers open through a relationship, and the three things that must agree for each: the end
- * of the relationship type (the same in transitional and Strict), the content type the package declares for the target
+ * The kinds of part the readers open through a relationship, and the three things that must agree for each: the whole
+ * relationship type URI (transitional or Strict), the content type the package declares for the target
  * part, and the root element of that part. A relationship that points at a part of another kind (a sheet at the styles,
  * a slide at a slide master) is refused as malformed, so it is never read as empty nor as another part's text.
  */
@@ -22,13 +22,16 @@ final class OfficePartKind {
 	public const SLIDE = 'slide';
 	public const NOTES = 'notesSlide';
 
-	/** @var array<string,array{0:string,1:string,2:string,3:string}> relationship type end, content type, vocabulary, root */
+	/** Relationship type URIs are these bases plus the type name, transitional and Strict (ECMA-376-2 6.5.3.4). */
+	private const TYPE_BASES = ['http://schemas.openxmlformats.org/officeDocument/2006/relationships/', 'http://purl.oclc.org/ooxml/officeDocument/relationships/'];
+
+	/** @var array<string,array{0:string,1:string,2:string,3:string}> relationship type name, content type, vocabulary, root */
 	private const KINDS = [
-		self::WORKSHEET => ['/worksheet', 'application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml', OoxmlNamespaces::SPREADSHEET, 'worksheet'],
-		self::CHARTSHEET => ['/chartsheet', 'application/vnd.openxmlformats-officedocument.spreadsheetml.chartsheet+xml', OoxmlNamespaces::SPREADSHEET, 'chartsheet'],
-		self::DIALOGSHEET => ['/dialogsheet', 'application/vnd.openxmlformats-officedocument.spreadsheetml.dialogsheet+xml', OoxmlNamespaces::SPREADSHEET, 'dialogsheet'],
-		self::SLIDE => ['/slide', 'application/vnd.openxmlformats-officedocument.presentationml.slide+xml', OoxmlNamespaces::PRESENTATION, 'sld'],
-		self::NOTES => ['/notesSlide', 'application/vnd.openxmlformats-officedocument.presentationml.notesSlide+xml', OoxmlNamespaces::PRESENTATION, 'notes'],
+		self::WORKSHEET => ['worksheet', 'application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml', OoxmlNamespaces::SPREADSHEET, 'worksheet'],
+		self::CHARTSHEET => ['chartsheet', 'application/vnd.openxmlformats-officedocument.spreadsheetml.chartsheet+xml', OoxmlNamespaces::SPREADSHEET, 'chartsheet'],
+		self::DIALOGSHEET => ['dialogsheet', 'application/vnd.openxmlformats-officedocument.spreadsheetml.dialogsheet+xml', OoxmlNamespaces::SPREADSHEET, 'dialogsheet'],
+		self::SLIDE => ['slide', 'application/vnd.openxmlformats-officedocument.presentationml.slide+xml', OoxmlNamespaces::PRESENTATION, 'sld'],
+		self::NOTES => ['notesSlide', 'application/vnd.openxmlformats-officedocument.presentationml.notesSlide+xml', OoxmlNamespaces::PRESENTATION, 'notes'],
 	];
 
 	/** Static checks only. */
@@ -42,7 +45,7 @@ final class OfficePartKind {
 	 */
 	public static function of(?array $rel, array $kinds): ?string {
 		foreach ($kinds as $kind) {
-			if ($rel !== null && str_ends_with($rel['type'], self::KINDS[$kind][0])) {
+			if ($rel !== null && self::isType($rel['type'], self::KINDS[$kind][0])) {
 				return $kind;
 			}
 		}
@@ -51,12 +54,12 @@ final class OfficePartKind {
 
 	/**
 	 * @param list<array{id:string,type:string,target:string,external:bool}> $rels relationships
-	 * @param string $suffix end of the relationship type, the same in transitional and Strict
+	 * @param string $name the relationship type name (officeDocument, sharedStrings), transitional or Strict
 	 * @return string|null the internal target of the first one of that type
 	 */
-	public static function firstTarget(array $rels, string $suffix): ?string {
+	public static function firstTarget(array $rels, string $name): ?string {
 		foreach ($rels as $rel) {
-			if (!$rel['external'] && str_ends_with($rel['type'], $suffix)) {
+			if (!$rel['external'] && self::isType($rel['type'], $name)) {
 				return $rel['target'];
 			}
 		}
@@ -107,5 +110,19 @@ final class OfficePartKind {
 			}
 			self::assertRoot($reader, $kind, $what);
 		});
+	}
+
+	/**
+	 * @param string $uri a relationship type
+	 * @param string $name a type name
+	 * @return bool whether the whole URI is that type, transitional or Strict; a URI that only ends with it is not
+	 */
+	private static function isType(string $uri, string $name): bool {
+		foreach (self::TYPE_BASES as $base) {
+			if ($uri === $base . $name) {
+				return true;
+			}
+		}
+		return false;
 	}
 }

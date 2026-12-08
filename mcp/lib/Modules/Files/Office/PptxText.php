@@ -54,7 +54,7 @@ final class PptxText {
 	 * @return string every slide, separated by a blank line
 	 */
 	private function presentation(OfficePackage $package): string {
-		$main = OfficePartKind::firstTarget($package->relationships(''), '/officeDocument')
+		$main = OfficePartKind::firstTarget($package->relationships(''), 'officeDocument')
 			?? throw new OfficeRefusal(OfficeRefusal::MALFORMED, 'presentation');
 		$byId = array_column($package->relationships($main), null, 'id');
 		$sections = [];

@@ -72,10 +72,10 @@ final class XlsxText {
 	 * @return array{text:string,sheets:list<array{name:string,range:string|null,type:string}>,note:string}
 	 */
 	private function workbook(OfficePackage $package): array {
-		$main = OfficePartKind::firstTarget($package->relationships(''), '/officeDocument') ?? throw new OfficeRefusal(OfficeRefusal::MALFORMED, 'workbook');
+		$main = OfficePartKind::firstTarget($package->relationships(''), 'officeDocument') ?? throw new OfficeRefusal(OfficeRefusal::MALFORMED, 'workbook');
 		$rels = $package->relationships($main);
 		$byId = array_column($rels, null, 'id');
-		$strings = ($shared = OfficePartKind::firstTarget($rels, '/sharedStrings')) === null ? [] : XlsxSharedStrings::read($package->part($shared));
+		$strings = ($shared = OfficePartKind::firstTarget($rels, 'sharedStrings')) === null ? [] : XlsxSharedStrings::read($package->part($shared));
 		if ($strings === null) {
 			$this->over = true;
 			$strings = [];

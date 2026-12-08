@@ -70,6 +70,40 @@ final class OfficePartTypesTest extends TestCase {
 		self::assertSame('extraction_failed', $this->tool(OoxmlFixture::replace($xlsx, ['[Content_Types].xml' => $override]), 'x.xlsx')['lossless_reason'] ?? null, 'the Override wins over the Default');
 	}
 
+	/**
+	 * A relationship type is the whole URI (ECMA-376-2 6.5.3.4): one that only ends like a known type, such as
+	 * http://example.com/x/worksheet, names no known part, so the sheet, slide, notes or main part it leads to is refused.
+	 */
+	public function testRelationshipTypesCompareWholeUris(): void {
+		$xlsx = OoxmlFixture::xlsx(['S' => '<row r="1"><c r="A1" t="inlineStr"><is><t>a</t></is></c></row>']);
+		$pptx = OoxmlFixture::pptx([[OoxmlFixture::shape('', 'slide'), OoxmlFixture::shape('body', 'nota')]]);
+		$retype = static fn (string $rels, string $type): string => (string)preg_replace('#Type="[^"]*/' . $type . '"#', 'Type="http://example.com/x/' . $type . '"', $rels);
+		$cases = ['worksheet' => [$xlsx, 'xl/_rels/workbook.xml.rels', 'worksheet', 'x.xlsx'], 'slide' => [$pptx, 'ppt/_rels/presentation.xml.rels', 'slide', 'x.pptx'],
+			'notes slide' => [$pptx, 'ppt/slides/_rels/slide1.xml.rels', 'notesSlide', 'x.pptx'], 'main part' => [$xlsx, '_rels/.rels', 'officeDocument', 'y.xlsx']];
+		foreach ($cases as $case => [$bytes, $part, $type, $name]) {
+			foreach (['transitional' => $bytes, 'Strict' => OoxmlFixture::strict($bytes)] as $variant => $package) {
+				$rels = $retype(self::read($package, $part), $type);
+				self::assertStringContainsString('http://example.com/x/' . $type, $rels, $case);
+				$result = $this->tool(OoxmlFixture::replace($package, [$part => $rels]), $name);
+				$case === 'notes slide'
+					? self::assertSame("## Slide 1\nslide", $result['text'], $variant . ' ' . $case . ': an unknown relationship is not the notes')
+					: self::assertSame(['', 'extraction_failed'], [$result['text'], $result['lossless_reason'] ?? null], $variant . ' ' . $case);
+			}
+		}
+	}
+
+	/** @param string $bytes a package @param string $name a part @return string that part */
+	private static function read(string $bytes, string $name): string {
+		$path = (string)tempnam(sys_get_temp_dir(), 'pt');
+		file_put_contents($path, $bytes);
+		$zip = new \ZipArchive();
+		$zip->open($path);
+		$content = (string)$zip->getFromName($name);
+		$zip->close();
+		unlink($path);
+		return $content;
+	}
+
 	/** Chart and dialog sheets are listed with their type and no cells; worksheets keep their text; a macro sheet is refused. */
 	public function testChartAndDialogSheetsAreListedExplicitly(): void {
 		$xlsx = OoxmlFixture::xlsx(['Dados' => '<row r="1"><c r="A1" t="inlineStr"><is><t>valor</t></is></c></row>']);

@@ -295,6 +295,34 @@ final class PptxReplaceToolTest extends TestCase {
 		self::assertStringContainsString('MCP backups', $result['message']);
 	}
 
+	/** Choice and Fallback are separate occurrences and confirmation edits only the warned variant. */
+	public function testAlternateContentWarnsAndEditsOnlyTheSelectedVariant(): void {
+		$shape = OoxmlFixture::shape('', 'Draft');
+		$alternate = '<mc:AlternateContent xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006">'
+			. '<mc:Choice Requires="a">' . $shape . '</mc:Choice><mc:Fallback>' . $shape . '</mc:Fallback></mc:AlternateContent>';
+		$this->tree->nodes[self::NODE]['content'] = OoxmlFixture::pptx([[$alternate, null]]);
+		$context = new ToolContext('alice');
+		$args = ['path' => self::PATH, 'find' => 'Draft', 'replace' => 'Final'];
+		$list = $this->tool->preview($args, $context);
+		self::assertSame(2, $list['total_occurrences']);
+		self::assertContains('alternate_shape', array_column($list['warnings'], 'code'));
+
+		$args['occurrence'] = 2;
+		$plan = $this->tool->preview($args, $context);
+		self::assertContains('alternate_shape', array_column($plan['warnings'], 'code'));
+		self::assertSame([], $this->tree->ops);
+		$this->tool->execute($args + ['confirm' => true, 'plan_state' => $plan['plan_state']], $context);
+
+		$package = $this->packages->open($this->tree->nodes[self::NODE]['content']);
+		try {
+			$xml = $package->part('ppt/slides/slide1.xml');
+			self::assertMatchesRegularExpression('~<mc:Choice[^>]*>.*?<a:t>Draft</a:t>.*?</mc:Choice>~s', $xml);
+			self::assertMatchesRegularExpression('~<mc:Fallback>.*?<a:t>Final</a:t>.*?</mc:Fallback>~s', $xml);
+		} finally {
+			$package->close();
+		}
+	}
+
 	/** Plan renders clearly in English and pt-BR for both single and ambiguous plans, keeping hostile Markdown inert. */
 	public function testPlanRendersInEnglishAndPortugueseAndKeepsHostileMarkdownInert(): void {
 		$single = $this->tool->preview(['path' => self::PATH, 'find' => 'Draft Roadmap', 'replace' => '**Bold** [x](javascript:1) ### Warnings'], new ToolContext('alice'));

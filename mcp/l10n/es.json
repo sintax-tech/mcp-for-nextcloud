@@ -2784,6 +2784,16 @@
     "The edited presentation could not be verified before writing. Nothing was changed." : "No se pudo verificar la presentación editada antes de guardarla. No se ha cambiado nada.",
     "This presentation has an unexpected slide structure and cannot be edited." : "Esta presentación tiene una estructura de diapositivas inesperada y no se puede editar.",
     "Speaker notes for slide %s exceed the safe XML limit. Search without notes or select another slide." : "Las notas de la diapositiva %s superan el límite seguro de XML. Busca sin notas o selecciona otra diapositiva.",
-    "Slide %s exceeds the safe XML limit. Specify another slide to narrow the search." : "La diapositiva %s supera el límite seguro de XML. Indica otra diapositiva para acotar la búsqueda."
+    "Slide %s exceeds the safe XML limit. Specify another slide to narrow the search." : "La diapositiva %s supera el límite seguro de XML. Indica otra diapositiva para acotar la búsqueda.",
+    "Speaker notes for slide %s cannot be edited safely because they exceed the XML limit." : "Las notas de la diapositiva %s superan el límite de XML y no se pueden editar de forma segura.",
+    "Slide %s cannot be edited safely because it exceeds the XML limit." : "La diapositiva %s supera el límite de XML y no se puede editar de forma segura.",
+    "The total XML search budget was exceeded. Specify a slide to narrow the search or search without notes." : "Se superó el límite total de búsqueda de XML. Indica una diapositiva para acotar la búsqueda o busca sin notas.",
+    "Speaker notes for slide %s have too many text segments to edit safely." : "Las notas de la diapositiva %s tienen demasiados segmentos de texto para editarlas de forma segura.",
+    "Slide %s has too many text segments to edit safely." : "La diapositiva %s tiene demasiados segmentos de texto para editarla de forma segura.",
+    "The total paragraph limit for this search was exceeded in the speaker notes for slide %s." : "Se superó el límite total de párrafos de esta búsqueda en las notas de la diapositiva %s.",
+    "The total paragraph limit for this search was exceeded on slide %s." : "Se superó el límite total de párrafos de esta búsqueda en la diapositiva %s.",
+    "Specify a slide to narrow the search." : "Indica una diapositiva para acotar la búsqueda.",
+    "Search without notes to edit only the slide." : "Busca sin notas para editar solo la diapositiva.",
+    "This match is in a compatibility variant. Only the selected variant is edited. Other variants may still show the original text." : "Esta coincidencia está en una variante de compatibilidad. Solo se edita la variante seleccionada. Las demás pueden seguir mostrando el texto original."
 },"pluralForm" : "nplurals=3; plural=n == 1 ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;"
 }

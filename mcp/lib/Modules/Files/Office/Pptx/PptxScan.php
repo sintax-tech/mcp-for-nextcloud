@@ -15,6 +15,7 @@ use XMLReader;
 final class PptxScan {
 	private const P = 'http://schemas.openxmlformats.org/presentationml/2006/main';
 	private const A = 'http://schemas.openxmlformats.org/drawingml/2006/main';
+	private const MC = 'http://schemas.openxmlformats.org/markup-compatibility/2006';
 	private const CHROME = ['sldNum', 'dt', 'ftr', 'hdr', 'sldImg'];
 
 	/** Paths of singleton elements within a shape. The DOM otherwise uses the first while streaming sees each. */
@@ -28,10 +29,12 @@ final class PptxScan {
 	 * @param bool $notes whether to skip notes chrome
 	 * @param string $find search text
 	 * @param string $replace replacement text
+	 * @param int $slide presentation-order number for diagnostics
+	 * @param bool $filtered whether the caller selected this slide
 	 * @return array<string,mixed> matches and boundary flags
 	 */
-	public static function part(string $xml, bool $notes, string $find, string $replace): array {
-		return OfficeXml::stream($xml, static function (XMLReader $r) use ($notes, $find, $replace): array {
+	public static function part(string $xml, bool $notes, string $find, string $replace, int $slide, bool $filtered): array {
+		return OfficeXml::stream($xml, static function (XMLReader $r) use ($notes, $find, $replace, $slide, $filtered): array {
 			$out = ['matches' => [], 'paragraphs' => 0, 'crossedField' => false, 'crossedParagraph' => false, 'crossedInline' => false, 'table' => false];
 			$stack = [];
 			$shape = null;
@@ -41,13 +44,22 @@ final class PptxScan {
 			$tableText = '';
 			while ($r->read()) {
 				if ($r->nodeType === XMLReader::ELEMENT) {
-					$name = ($r->namespaceURI === self::P ? 'p:' : ($r->namespaceURI === self::A ? 'a:' : '?')) . $r->localName;
+					$prefix = match ($r->namespaceURI) {
+						self::P => 'p:',
+						self::A => 'a:',
+						self::MC => 'mc:',
+						default => '?',
+					};
+					$name = $prefix . $r->localName;
 					if (($stack[$r->depth - 1] ?? null) === 'a:t' || ($name === 'p:sp' && $shape !== null)) {
 						throw new ToolFailure(OfficePptxMessages::unexpectedStructure());
 					}
 					$stack[$r->depth] = $name;
 					if ($name === 'a:tbl') { $table = $r->depth; $tableText = ''; }
-					if ($name === 'p:sp') { $shape = ['depth' => $r->depth, 'name' => '', 'id' => '', 'skip' => false, 'body' => false, 'paragraphs' => [], 'seen' => []]; }
+					if ($name === 'p:sp') {
+						$shape = ['depth' => $r->depth, 'name' => '', 'id' => '', 'skip' => false, 'body' => false, 'paragraphs' => [],
+							'seen' => [], 'alternate' => in_array('mc:AlternateContent', $stack, true)];
+					}
 					if ($shape !== null) {
 						$relative = implode('/', array_slice($stack, $shape['depth'] + 1, $r->depth - $shape['depth']));
 						if (in_array($relative, self::SINGLETONS, true)) {
@@ -64,7 +76,9 @@ final class PptxScan {
 						if ($relative === 'p:txBody') { $shape['body'] = true; }
 						if ($relative === 'p:txBody/a:p') { $shape['paragraphs'][] = []; $out['paragraphs']++; }
 						if (in_array($relative, ['p:txBody/a:p/a:fld', 'p:txBody/a:p/a:br', 'p:txBody/a:p/a:tab', 'p:txBody/a:p/a:r/a:t'], true)) {
-							if (++$segmentCount > PptxEditLimits::MAX_SEGMENTS) { throw new ToolFailure(OfficePptxMessages::editTooLarge()); }
+							if (++$segmentCount > PptxEditLimits::MAX_SEGMENTS) {
+								throw new ToolFailure(OfficePptxMessages::scanSegmentsTooMany($slide, $notes, $filtered));
+							}
 							$p = count($shape['paragraphs']) - 1;
 							$segments = &$shape['paragraphs'][$p];
 							$last = $segments === [] ? 0 : $segments[array_key_last($segments)]['end'];
@@ -100,7 +114,7 @@ final class PptxScan {
 							$identity = PptxSlides::shapeIdentity($shape['id'], $shape['name']);
 							foreach ($scan['matches'] as $hit) {
 								if (count($out['matches']) >= PptxParagraph::MAX_OCCURRENCES) { throw new ToolFailure(OfficePptxMessages::tooManyOccurrences()); }
-								$out['matches'][] = $hit + ['shapeIndex' => $index, 'shape' => $label, 'shapeIdentity' => $identity];
+								$out['matches'][] = $hit + ['shapeIndex' => $index, 'shape' => $label, 'shapeIdentity' => $identity, 'alternate' => $shape['alternate']];
 							}
 							$index++;
 						}

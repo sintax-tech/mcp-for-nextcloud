@@ -24,6 +24,10 @@ final class PptxMemoryTest extends TestCase {
 		yield 'combined slide and notes accepted' => [44000, 'notes', true];
 		yield 'individually bounded slide and notes accepted' => [82500, 'notes', true];
 		yield '300 slides searched without a slide filter' => [300, 'deck', true];
+		yield 'repeated slide references refused' => [64, 'repeated-reference', false];
+		yield 'two large parts edited' => [1, 'large-pair', true];
+		yield 'total weighted work across dense parts refused' => [9, 'dense-parts', false];
+		yield '16 large parts refused' => [8, 'large-parts', false];
 		yield 'dense refused' => [42000, 'runs', false];
 		yield 'oversized text refused' => [19000000, 'text', false];
 	}
@@ -38,7 +42,11 @@ final class PptxMemoryTest extends TestCase {
 		$output = stream_get_contents($pipes[1]); fclose($pipes[1]);
 		$timing = stream_get_contents($pipes[2]); fclose($pipes[2]);
 		self::assertSame(0, proc_close($process), $output . $timing);
-		$answer = $accepted ? 'accepted' : 'refused: Slide 1 exceeds the safe XML limit. Specify another slide to narrow the search.';
+		$answer = $accepted ? 'accepted' : 'refused: ' . match ($mode) {
+			'repeated-reference' => 'This presentation has an unexpected slide structure and cannot be edited.',
+			'large-parts', 'dense-parts' => 'The total XML search budget was exceeded. Specify a slide to narrow the search or search without notes.',
+			default => 'Slide 1 exceeds the safe XML limit. Specify another slide to narrow the search.',
+		};
 		self::assertSame($answer, trim($output));
 		$pattern = PHP_OS_FAMILY === 'Darwin' ? '/(\d+)\s+maximum resident set size/' : '/Maximum resident set size \(kbytes\):\s*(\d+)/';
 		self::assertSame(1, preg_match($pattern, $timing, $match), $timing);

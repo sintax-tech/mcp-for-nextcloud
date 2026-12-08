@@ -14,7 +14,11 @@ use XMLReader;
 /** Bounds the native libxml tree as well as PHP allocations before any editable part becomes a DOM. */
 final class PptxEditLimits {
 	/** Maximum weighted bytes for each XML part. */
-	public const MAX_BYTES = 6291456;
+	public const MAX_BYTES = 6 * 1024 * 1024;
+	/** Total inflated navigation, slide and notes XML admitted to one search. */
+	public const MAX_SCAN_BYTES = 12 * 1024 * 1024;
+	/** Combined weighted XML cost, also bounding work on many small but dense parts. */
+	public const MAX_SCAN_COST = 48 * 1024 * 1024;
 	/** Maximum nesting, also bounding scanner stacks. */
 	public const MAX_DEPTH = 64;
 	/** Additional PHP segment-array bound, including empty inline breaks. */
@@ -28,15 +32,15 @@ final class PptxEditLimits {
 	/**
 	 * @param string $xml XML to preflight
 	 * @param string|null $refusal translated message identifying a scanned slide or notes part
-	 * @return void
+	 * @return int the weighted cost of the part
 	 * @throws ToolFailure when the part exceeds the available budget or nesting limit
 	 */
-	public static function check(string $xml, ?string $refusal = null): void {
+	public static function check(string $xml, ?string $refusal = null): int {
 		$cost = strlen($xml);
 		if ($cost > self::MAX_BYTES) {
 			throw new ToolFailure($refusal ?? OfficePptxMessages::editTooLarge());
 		}
-		OfficeXml::stream($xml, static function (XMLReader $reader) use ($cost, $refusal): void {
+		return OfficeXml::stream($xml, static function (XMLReader $reader) use ($cost, $refusal): int {
 			while ($reader->read()) {
 				$cost += 16 * (1 + $reader->attributeCount);
 				// These nodes retain their own content in the native DOM, even when tiny.
@@ -47,6 +51,7 @@ final class PptxEditLimits {
 					throw new ToolFailure($refusal ?? OfficePptxMessages::editTooLarge());
 				}
 			}
+			return $cost;
 		});
 	}
 }

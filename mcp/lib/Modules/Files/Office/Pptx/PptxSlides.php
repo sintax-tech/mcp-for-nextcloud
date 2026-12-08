@@ -44,10 +44,11 @@ final class PptxSlides {
 	 * Resolves slides and their optional notes slides in presentation order from `ppt/presentation.xml`.
 	 *
 	 * @param OfficePackage $package open presentation package
+	 * @param PptxScanBudget $budget shared search admission budget
 	 * @return list<array{number:int,part:string,notes:?string}> slides in presentation order
 	 * @throws ToolFailure when the package is not a valid PresentationML presentation
 	 */
-	public static function resolve(OfficePackage $package): array {
+	public static function resolve(OfficePackage $package, PptxScanBudget $budget): array {
 		$main = null;
 		foreach ($package->relationships('') as $rel) {
 			if (!$rel['external'] && str_ends_with($rel['type'], '/officeDocument')) {
@@ -58,9 +59,7 @@ final class PptxSlides {
 		if ($main === null || !$package->has($main)) {
 			throw new ToolFailure(OfficePptxMessages::notPptx());
 		}
-		$mainXml = $package->part($main);
-		PptxEditLimits::check($mainXml);
-		$dom = OfficeXml::dom($mainXml);
+		$dom = OfficeXml::dom($budget->read($main));
 		$root = $dom->documentElement;
 		$contentType = $package->contentType($main);
 		if (!$root instanceof DOMElement || $root->namespaceURI !== self::PRESENTATION || $root->localName !== 'presentation'
@@ -70,11 +69,15 @@ final class PptxSlides {
 		$byId = [];
 		foreach ($package->relationships($main) as $rel) {
 			if (!$rel['external'] && str_ends_with($rel['type'], '/slide')) {
+				if (isset($byId[$rel['id']])) {
+					throw new ToolFailure(OfficePptxMessages::unexpectedStructure());
+				}
 				$byId[$rel['id']] = $rel['target'];
 			}
 		}
 		$out = [];
 		$number = 0;
+		$seenParts = [];
 		foreach ($dom->getElementsByTagNameNS(self::PRESENTATION, 'sldId') as $slide) {
 			if (!$slide instanceof DOMElement) {
 				continue;
@@ -83,17 +86,29 @@ final class PptxSlides {
 			if ($part === null || !$package->has($part)) {
 				throw new ToolFailure(OfficePptxMessages::notPptx());
 			}
+			self::claimPart($part, $seenParts);
 			$number++;
 			$notesPart = null;
 			foreach ($package->relationships($part) as $rel) {
 				if (!$rel['external'] && str_ends_with($rel['type'], '/notesSlide') && $package->has($rel['target'])) {
+					if ($notesPart !== null) {
+						throw new ToolFailure(OfficePptxMessages::unexpectedStructure());
+					}
 					$notesPart = $rel['target'];
-					break;
+					self::claimPart($notesPart, $seenParts);
 				}
 			}
 			$out[] = ['number' => $number, 'part' => $part, 'notes' => $notesPart];
 		}
 		return $out;
+	}
+
+	/** @param string $part resolved ZIP member @param array<string,true> $seenParts already claimed slide or notes parts */
+	private static function claimPart(string $part, array &$seenParts): void {
+		if (isset($seenParts[$part])) {
+			throw new ToolFailure(OfficePptxMessages::unexpectedStructure());
+		}
+		$seenParts[$part] = true;
 	}
 
 	/**

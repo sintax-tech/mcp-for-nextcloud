@@ -2786,6 +2786,16 @@ OC.L10N.register(
     "The edited presentation could not be verified before writing. Nothing was changed." : "Não foi possível verificar a apresentação editada antes da gravação. Nada foi alterado.",
     "This presentation has an unexpected slide structure and cannot be edited." : "Esta apresentação tem uma estrutura de slides inesperada e não pode ser editada.",
     "Speaker notes for slide %s exceed the safe XML limit. Search without notes or select another slide." : "As notas do slide %s excedem o limite seguro de XML. Busque sem notas ou selecione outro slide.",
-    "Slide %s exceeds the safe XML limit. Specify another slide to narrow the search." : "O slide %s excede o limite seguro de XML. Indique outro slide para restringir a busca."
+    "Slide %s exceeds the safe XML limit. Specify another slide to narrow the search." : "O slide %s excede o limite seguro de XML. Indique outro slide para restringir a busca.",
+    "Speaker notes for slide %s cannot be edited safely because they exceed the XML limit." : "As notas do slide %s excedem o limite de XML e não podem ser editadas com segurança.",
+    "Slide %s cannot be edited safely because it exceeds the XML limit." : "O slide %s excede o limite de XML e não pode ser editado com segurança.",
+    "The total XML search budget was exceeded. Specify a slide to narrow the search or search without notes." : "O limite total de busca no XML foi excedido. Indique um slide para restringir a busca ou busque sem notas.",
+    "Speaker notes for slide %s have too many text segments to edit safely." : "As notas do slide %s têm segmentos de texto demais para uma edição segura.",
+    "Slide %s has too many text segments to edit safely." : "O slide %s tem segmentos de texto demais para uma edição segura.",
+    "The total paragraph limit for this search was exceeded in the speaker notes for slide %s." : "O limite total de parágrafos desta busca foi excedido nas notas do slide %s.",
+    "The total paragraph limit for this search was exceeded on slide %s." : "O limite total de parágrafos desta busca foi excedido no slide %s.",
+    "Specify a slide to narrow the search." : "Indique um slide para restringir a busca.",
+    "Search without notes to edit only the slide." : "Busque sem notas para editar apenas o slide.",
+    "This match is in a compatibility variant. Only the selected variant is edited. Other variants may still show the original text." : "Esta ocorrência está em uma variante de compatibilidade. A edição afeta apenas a variante selecionada. As demais podem continuar exibindo o texto original."
 },
 "nplurals=3; plural=(n == 0 || n == 1) ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;");

@@ -34,10 +34,49 @@ final class OfficePptxMessages {
 	}
 
 	/** @param int $slide presentation-order number @param bool $notes whether scanning notes @return string contextual refusal */
-	public static function scanPartTooLarge(int $slide, bool $notes): string {
+	public static function scanPartTooLarge(int $slide, bool $notes, bool $filtered): string {
+		if ($filtered) {
+			return $notes
+				? Translator::t('Speaker notes for slide %s cannot be edited safely because they exceed the XML limit.', [(string)$slide])
+				: Translator::t('Slide %s cannot be edited safely because it exceeds the XML limit.', [(string)$slide]);
+		}
 		return $notes
 			? Translator::t('Speaker notes for slide %s exceed the safe XML limit. Search without notes or select another slide.', [(string)$slide])
 			: Translator::t('Slide %s exceeds the safe XML limit. Specify another slide to narrow the search.', [(string)$slide]);
+	}
+
+	/** @return string refusal for the combined size or work of the search */
+	public static function scanTotalTooLarge(): string {
+		return Translator::t('The total XML search budget was exceeded. Specify a slide to narrow the search or search without notes.');
+	}
+
+	/** @param int $slide presentation-order number @param bool $notes notes location @param bool $filtered explicit slide filter @return string contextual refusal */
+	public static function scanSegmentsTooMany(int $slide, bool $notes, bool $filtered): string {
+		$message = $notes
+			? Translator::t('Speaker notes for slide %s have too many text segments to edit safely.', [(string)$slide])
+			: Translator::t('Slide %s has too many text segments to edit safely.', [(string)$slide]);
+		return $message . self::scanScopeAdvice($notes, $filtered);
+	}
+
+	/** @param int $slide presentation-order number @param bool $notes notes location @param bool $filtered explicit slide filter @return string contextual refusal */
+	public static function scanParagraphsTooMany(int $slide, bool $notes, bool $filtered): string {
+		$message = $notes
+			? Translator::t('The total paragraph limit for this search was exceeded in the speaker notes for slide %s.', [(string)$slide])
+			: Translator::t('The total paragraph limit for this search was exceeded on slide %s.', [(string)$slide]);
+		return $message . self::scanScopeAdvice($notes, $filtered);
+	}
+
+	/** @param bool $notes notes location @param bool $filtered explicit slide filter @return string optional scope advice */
+	private static function scanScopeAdvice(bool $notes, bool $filtered): string {
+		if (!$filtered) {
+			return ' ' . Translator::t('Specify a slide to narrow the search.');
+		}
+		return $notes ? ' ' . Translator::t('Search without notes to edit only the slide.') : '';
+	}
+
+	/** @return string warning about PowerPoint compatibility variants */
+	public static function alternateShapeWarning(): string {
+		return Translator::t('This match is in a compatibility variant. Only the selected variant is edited. Other variants may still show the original text.');
 	}
 
 	/** @return string translated editing refusal */

@@ -162,6 +162,51 @@ final class PptxDocumentTest extends TestCase {
 		$this->pptx->prepare($bytes, 'needle', 'ok', null, null, true, self::MAX_BYTES);
 	}
 
+	/** Two slide relationships cannot claim the same notes part. */
+	public function testSharedNotesPartIsRefused(): void {
+		$shape = self::namedShape('Title', '<a:p><a:r><a:t>needle</a:t></a:r></a:p>');
+		$bytes = OoxmlFixture::pptx([[$shape, $shape], [$shape, $shape]]);
+		$package = $this->packages->open($bytes);
+		try {
+			$rels = 'ppt/slides/_rels/slide1.xml.rels';
+			$bytes = $this->packages->rewrite($package, [
+				$rels => str_replace('notesSlide1.xml', 'notesSlide2.xml', $package->part($rels)),
+			]);
+		} finally {
+			$package->close();
+		}
+
+		$this->expectException(ToolFailure::class);
+		$this->expectExceptionMessage('unexpected slide structure');
+		$this->pptx->prepare($bytes, 'needle', 'ok', 1, null, true, self::MAX_BYTES);
+	}
+
+	/** The explicitly selected slide gets a refusal for that slide, without instructions to edit another. */
+	public function testSelectedOversizedSlideHasASpecificRefusal(): void {
+		$bytes = OoxmlFixture::pptx([['', null], [str_repeat('<?a?>b', 95000), null]]);
+		$this->expectException(ToolFailure::class);
+		$this->expectExceptionMessage('Slide 2 cannot be edited safely because it exceeds the XML limit.');
+		$this->pptx->prepare($bytes, 'needle', 'ok', 2, null, false, self::MAX_BYTES);
+	}
+
+	/** A segment refusal identifies the notes and slide where the bound was crossed. */
+	public function testSegmentLimitNamesTheNotesAndTheSlide(): void {
+		$notes = self::namedShape('Notes', '<a:p>' . str_repeat('<a:tab/>', 56000) . '</a:p>', 'body');
+		$bytes = OoxmlFixture::pptx([['', null], ['', $notes]]);
+		$this->expectException(ToolFailure::class);
+		$this->expectExceptionMessage('Speaker notes for slide 2 have too many text segments to edit safely. Specify a slide to narrow the search.');
+		$this->pptx->prepare($bytes, 'needle', 'ok', null, null, true, self::MAX_BYTES);
+	}
+
+	/** The global paragraph cap can be crossed by two individually valid parts. */
+	public function testParagraphLimitReportsTheTotalAndTheCurrentPart(): void {
+		$shape = self::namedShape('Title', str_repeat('<a:p/>', 50001));
+		$bytes = OoxmlFixture::pptx([[$shape, null], [$shape, null]]);
+		$this->expectException(ToolFailure::class);
+		$this->expectExceptionMessage('The total paragraph limit for this search was exceeded on slide 2. Specify a slide to narrow the search.');
+		$this->pptx->prepare($bytes, 'needle', 'ok', null, null, false, self::MAX_BYTES);
+	}
+
 	/** Replaces one passage in presentation order even when zip slide numbers are reversed. */
 	public function testReplacesInPresentationOrderAndVerifiesParagraph(): void {
 		$bytes = OoxmlFixture::pptx([

@@ -23,7 +23,41 @@ use PHPUnit\Framework\TestCase;
 		$temp = $this->createMock(ITempManager::class);
 		$temp->method('getTemporaryFile')->willReturnCallback(static fn () => tempnam(sys_get_temp_dir(), 'of3-rss'));
 		$packages = new OfficePackages($temp);
-		$bytes = $mode === 'deck' ? $this->deck($size) : $this->part($size, $mode);
+		$bytes = match ($mode) {
+			'deck' => $this->deck($size),
+			'repeated-reference' => $this->repeatedReference($packages, $size),
+			'large-parts', 'large-pair' => $this->largeParts($size),
+			'dense-parts' => OoxmlFixture::pptx(array_fill(0, $size, [str_repeat('<?a?>b', 88000), null])),
+			default => $this->part($size, $mode),
+		};
+		if (!in_array($mode, ['large-parts', 'large-pair', 'repeated-reference', 'dense-parts'], true)) {
+			$bytes = $this->store($bytes);
+		}
+		$start = hrtime(true);
+		try {
+			$notes = in_array($mode, ['notes', 'large-parts', 'large-pair'], true);
+			$occurrence = match ($mode) { 'matches' => 1, 'large-parts' => 16, 'large-pair' => 2, default => null };
+			$replace = $mode === 'matches' ? str_repeat('y', 65536) : 'new';
+			$result = (new PptxDocument($packages))->prepare($bytes, 'needle', $replace, null, $occurrence, $notes, 50000000);
+			if ($mode === 'deck') {
+				self::assertSame($size, $result['selected']['slide']);
+				self::assertSame('new', $result['expectedParagraph']);
+			}
+			if ($mode === 'large-pair') {
+				self::assertSame('notes', $result['selected']['location']);
+			}
+			echo "accepted\n";
+		} catch (ToolFailure $e) {
+			echo 'refused: ' . $e->getMessage() . "\n";
+		} finally {
+			if (in_array($mode, ['repeated-reference', 'large-parts'], true)) {
+				self::assertLessThan(3.0, (hrtime(true) - $start) / 1e9, 'Time spent admitting the search');
+			}
+		}
+	}
+
+	/** @param string $bytes compressed fixture @return string fixture stored without ZIP compression */
+	private function store(string $bytes): string {
 		// Store the fixture so the package's compression-ratio guard does not mask the editable-part limit.
 		$path = tempnam(sys_get_temp_dir(), 'of3-store');
 		try {
@@ -34,17 +68,58 @@ use PHPUnit\Framework\TestCase;
 			$zip->close();
 			$bytes = file_get_contents($path);
 		} finally { unlink($path); }
+		return $bytes;
+	}
+
+	/** @param OfficePackages $packages editor package service @param int $count references @return string fixture with duplicate slide references */
+	private function repeatedReference(OfficePackages $packages, int $count): string {
+		$package = $packages->open(OoxmlFixture::pptx([[OoxmlFixture::shape('', 'needle'), null]]));
 		try {
-			$result = (new PptxDocument($packages))->prepare($bytes, 'needle', $mode === 'matches' ? str_repeat('y', 65536) : 'new', null, $mode === 'matches' ? 1 : null, $mode === 'notes', 50000000);
-			if ($mode === 'deck') {
-				self::assertSame($size, $result['selected']['slide']);
-				self::assertSame('new', $result['expectedParagraph']);
+			$ids = '';
+			for ($i = 0; $i < $count; $i++) {
+				$ids .= '<p:sldId id="' . (256 + $i) . '" r:id="rId1"/>';
 			}
-			echo "accepted\n";
-		} catch (ToolFailure $e) {
-			echo 'refused: ' . $e->getMessage() . "\n";
+			$part = 'ppt/presentation.xml';
+			$xml = preg_replace('~<p:sldIdLst>.*?</p:sldIdLst>~s', '<p:sldIdLst>' . $ids . '</p:sldIdLst>', $package->part($part));
+			return $packages->rewrite($package, [$part => $xml]);
+		} finally {
+			$package->close();
 		}
 	}
+
+	/** @param int $count number of slide and notes pairs @return string compressed fixture with large, individually valid XML parts */
+	private function largeParts(int $count): string {
+		$block = '';
+		for ($i = 0; $i < 256; $i++) {
+			$block .= hash('sha256', (string)$i, true);
+		}
+		$text = substr(str_repeat(base64_encode($block), 550), 0, 5900000);
+		$bytes = OoxmlFixture::pptx(array_fill(0, $count, [OoxmlFixture::shape('', 'payload', 'needle'), OoxmlFixture::shape('', 'payload', 'needle')]));
+		$archive = tempnam(sys_get_temp_dir(), 'of3-large-archive');
+		$slide = tempnam(sys_get_temp_dir(), 'of3-large-slide');
+		$notes = tempnam(sys_get_temp_dir(), 'of3-large-notes');
+		try {
+			file_put_contents($archive, $bytes);
+			$zip = new ZipArchive();
+			self::assertTrue($zip->open($archive));
+			$slideTemplate = $zip->getFromName('ppt/slides/slide1.xml');
+			$notesTemplate = $zip->getFromName('ppt/notesSlides/notesSlide1.xml');
+			file_put_contents($slide, str_replace('payload', $text, $slideTemplate));
+			file_put_contents($notes, str_replace('payload', $text, $notesTemplate));
+			unset($text);
+			for ($i = 1; $i <= $count; $i++) {
+				self::assertTrue($zip->addFile($slide, "ppt/slides/slide$i.xml"));
+				self::assertTrue($zip->addFile($notes, "ppt/notesSlides/notesSlide$i.xml"));
+			}
+			self::assertTrue($zip->close());
+			return file_get_contents($archive);
+		} finally {
+			unlink($slide);
+			unlink($notes);
+			unlink($archive);
+		}
+	}
+
 	/** @param int $count slides to search @return string deck with the match on the last slide */
 	private function deck(int $count): string {
 		$shapes = '';

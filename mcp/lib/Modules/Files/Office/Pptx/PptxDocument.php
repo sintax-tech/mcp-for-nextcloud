@@ -61,17 +61,18 @@ final class PptxDocument {
 			if ($package->signed()) {
 				throw new ToolFailure(OfficePptxMessages::signed());
 			}
+			$budget = new PptxScanBudget($package);
 			foreach ($package->entries() as $entry) {
-				if ($entry['name'] === '[Content_Types].xml' || str_ends_with($entry['name'], '.rels') || $entry['name'] === 'ppt/presentation.xml') {
-					PptxEditLimits::check($package->part($entry['name']));
+				if ($entry['name'] === '[Content_Types].xml' || str_ends_with($entry['name'], '.rels')) {
+					$budget->read($entry['name']);
 				}
 			}
 			$macros = $package->macros();
-			$slides = PptxSlides::resolve($package);
+			$slides = PptxSlides::resolve($package, $budget);
 			if ($slide !== null && ($slide < 1 || $slide > count($slides))) {
 				throw new ToolFailure(OfficePptxMessages::slideOutOfRange($slide, count($slides)));
 			}
-			$scan = $this->scan($package, $slides, $slide, $notes, $find, $cleanReplace);
+			$scan = $this->scan($budget, $slides, $slide, $notes, $find, $cleanReplace);
 			$matches = $scan['matches'];
 			if ($matches === []) {
 				if ($scan['table']) { throw new ToolFailure(OfficePptxMessages::tableUnsupported()); }
@@ -158,7 +159,7 @@ final class PptxDocument {
 	}
 
 	/**
-	 * @param OfficePackage $package open package
+	 * @param PptxScanBudget $budget shared search admission budget
 	 * @param list<array{number:int,part:string,notes:?string}> $slides slides in presentation order
 	 * @param int|null $slideFilter optional 1-based slide filter
 	 * @param bool $includeNotes whether to scan speaker notes
@@ -167,7 +168,7 @@ final class PptxDocument {
 	 * @return array<string,mixed> streamed matches and boundary flags
 	 */
 	private function scan(
-		OfficePackage $package,
+		PptxScanBudget $budget,
 		array $slides,
 		?int $slideFilter,
 		bool $includeNotes,
@@ -181,12 +182,16 @@ final class PptxDocument {
 			$targets = [['part' => $slide['part'], 'location' => 'slide', 'isNotes' => false]];
 			if ($includeNotes && $slide['notes'] !== null) { $targets[] = ['part' => $slide['notes'], 'location' => 'notes', 'isNotes' => true]; }
 			foreach ($targets as $target) {
-				$xml = $package->part($target['part']);
-				PptxEditLimits::check($xml, OfficePptxMessages::scanPartTooLarge($slide['number'], $target['isNotes']));
-				$scan = PptxScan::part($xml, $target['isNotes'], $find, $replace);
+				$number = $slide['number'];
+				$isNotes = $target['isNotes'];
+				$filtered = $slideFilter !== null;
+				$xml = $budget->read($target['part'], OfficePptxMessages::scanPartTooLarge($number, $isNotes, $filtered));
+				$scan = PptxScan::part($xml, $isNotes, $find, $replace, $number, $filtered);
 				unset($xml);
 				$paragraphs += $scan['paragraphs'];
-				if ($paragraphs > PptxEditLimits::MAX_PARAGRAPHS) { throw new ToolFailure(OfficePptxMessages::editTooLarge()); }
+				if ($paragraphs > PptxEditLimits::MAX_PARAGRAPHS) {
+					throw new ToolFailure(OfficePptxMessages::scanParagraphsTooMany($number, $isNotes, $filtered));
+				}
 				foreach (['crossedField', 'crossedParagraph', 'crossedInline', 'table'] as $flag) { $out[$flag] = $out[$flag] || $scan[$flag]; }
 				foreach ($scan['matches'] as $hit) {
 					if (count($out['matches']) >= PptxParagraph::MAX_OCCURRENCES) { throw new ToolFailure(OfficePptxMessages::tooManyOccurrences()); }

@@ -2,21 +2,22 @@
 
 Português (Brasil): [README.pt-BR.md](README.pt-BR.md)
 
-Version for **Nextcloud 34 and 35**, the versions supported in 1.5.0. `info.xml` still declares 32–35 and the existing 32/33 code is kept, but nothing new targets 32 or 33; the API contract fixtures and the CI cover 34 and 35 only. The endpoint serves MCP 2026-07-28 clients, stateless, through `server/discover` and per-request `_meta`, and also earlier clients, which use `initialize` with 2025-06-18. It exposes MCP `2025-06-18` over sessionless Streamable HTTP without SSE, on the app's own route:
+Version for **Nextcloud 34 and 35**, the versions supported in 1.6.0. `info.xml` still declares 32–35 and the existing 32/33 code is kept, but nothing new targets 32 or 33; the API contract fixtures and the CI cover 34 and 35 only. The endpoint serves MCP 2026-07-28 clients, stateless, through `server/discover` and per-request `_meta`, and also earlier clients, which use `initialize` with 2025-06-18. It exposes MCP `2025-06-18` over sessionless Streamable HTTP without SSE, on the app's own route:
 
 - `https://<instance>/apps/mcp/` with clean URLs;
 - `https://<instance>/index.php/apps/mcp/` without clean URLs.
 
 The exact URL of the instance appears on the administration and personal pages.
 
-## What's new in 1.5.0
+## What's new in 1.6.0
 
-- **Resource scope and protection.** Administrators can select resources for each user in Files, Calendar, Tasks, Deck, Mail, Tables, Notes and Talk. Files, Calendar, Tasks and Deck also support group restrictions. Administrators can exclude whole collections and protect individual items. In personal settings, users can hide individual cards, events, series or occurrences from their own MCP clients.
-- **Calendar.** Create and change recurring series, edit or cancel one occurrence, record your own response to an occurrence, or split a series at “this and following.” The split preserves future exceptions. It refuses a pattern change that would leave an exception without its exact occurrence. Read subscribed calendars from Nextcloud's cache. Availability checks and suggestions now use native working hours. Set events to free or busy when creating or editing them, and see their availability in the event list. [Recurring events (#43)](https://github.com/sintax-tech/mcp-for-nextcloud/issues/43) · [Subscriptions (#53)](https://github.com/sintax-tech/mcp-for-nextcloud/issues/53) · [Free/busy (#58)](https://github.com/sintax-tech/mcp-for-nextcloud/issues/58)
-- **Talk.** Find, start or join the conversation of a file you can reach through MCP Files access. Joining marks its history as read and posts Talk's system message. [File conversations (#41)](https://github.com/sintax-tech/mcp-for-nextcloud/issues/41)
-- **Mail.** Reply in the original thread. The preview shows the exact recipients and text and warns that Mail can mark copies as answered in other folders of the same account, even outside the selected folders. Attach up to 20 Files items to a draft with Mail 5.12.5 or later, then send the draft from Mail. [Thread replies (#44)](https://github.com/sintax-tech/mcp-for-nextcloud/issues/44) · [Draft attachments (#56)](https://github.com/sintax-tech/mcp-for-nextcloud/issues/56)
-- **Files.** List visible tags and search by tag, list and change personal favorites, and move files between personal and Team folders. File, version and note reads now return the content separately from metadata. [Tags and favorites (#39)](https://github.com/sintax-tech/mcp-for-nextcloud/issues/39) · [Moves (#45)](https://github.com/sintax-tech/mcp-for-nextcloud/issues/45) · [Text reads (#55)](https://github.com/sintax-tech/mcp-for-nextcloud/issues/55)
-- **Upgrade.** Nine new tools and ten new permissions. All ten permissions start denied, including in saved Full levels and groups. The update creates two empty database tables for group resource scopes and leaves existing tables and rows intact.
+- **Files.** `files_hash` returns the md5 and sha256 of a file, computed from its current content. `files_read` also returns the text of ODS spreadsheets and of XLSX and PPTX files. <!-- TODO OD-72 OF-0 --> [Hashes (#63)](https://github.com/sintax-tech/mcp-for-nextcloud/issues/63) · [ODS (#72)](https://github.com/sintax-tech/mcp-for-nextcloud/issues/72)
+- **Office editing.** Replace text in DOCX and PPTX and set cells in XLSX inside Nextcloud, with the plan, confirmation, backup and version of `files_replace`. Works in clients that cannot download and upload files. <!-- TODO OF-1 OF-2 OF-3 -->
+- **Tasks.** Add reminders to tasks, relative to the due date or the start, or at a fixed time. [Task reminders (#68)](https://github.com/sintax-tech/mcp-for-nextcloud/issues/68)
+- **Calendar.** Invite people without an account by email, behind a separate permission; invitations go through Nextcloud's own scheduling. Delivery details of addresses outside your view are now masked in receipts. [External guests (#66)](https://github.com/sintax-tech/mcp-for-nextcloud/issues/66)
+- **Deck.** Clone a card into the same board or another one with Deck's own clone, and read the card color. [Clone and color (#64)](https://github.com/sintax-tech/mcp-for-nextcloud/issues/64)
+- **Notifications and Mail.** Send a native notification to yourself, for agents that report when they finish. List, search and set Mail tags. <!-- TODO MT-52 --> [Notifications (#57)](https://github.com/sintax-tech/mcp-for-nextcloud/issues/57) · [Mail tags (#52)](https://github.com/sintax-tech/mcp-for-nextcloud/discussions/52)
+- **Upgrade.** Eight new tools and four new permissions, all denied by default, including in saved Full levels and groups. No database migration. <!-- TODO MT-52 OF-0..OF-3: confirm the counts -->
 
 [Full changes](../CHANGELOG.md).
 
@@ -31,6 +32,7 @@ Earlier releases: [History](../HISTORY.md).
 - **Collectives ([#22](https://github.com/sintax-tech/mcp-for-nextcloud/issues/22)):** `collectives.read` reads/searches pages; `collectives.create`, `collectives.edit` and `collectives.move` write pages. `collectives.collective.create` creates a collective and `collectives.members` lists/manages members. These grants are independent of `files.*`; Full includes all Collectives operations, subject to native rights.
 - **1.4.0 permissions:** `calendar.availability`, `activity.read`, `notifications.read`, `notifications.dismiss`, `availability.read`, `availability.absence`, `status.read`, `status.edit`, `files.tags`, `files.comments`, `mail.save`, `deck.labels`, `routines.prepare`, `routines.meeting`, `routines.mailtask`. All start denied, the new reads included; saved policies and group grants are kept, and a permission missing from a saved policy counts as denied. Listing file tags and reading file comments use `files.read`, and the Talk unread tools use `talk.read`. Each routine also needs the permissions of the steps it runs.
 - **1.5.0 permissions.** `files.move_across`, `files.favorites`, `calendar.recurrence`, `calendar.subscriptions`, `calendar.occurrence.edit`, `calendar.occurrence.delete`, `calendar.series.split`, `talk.file.initialize`, `mail.reply`, `mail.attach_files`. All start denied. Listing visible tags, searching by tag and listing favorites use `files.read`. Finding the conversation of a file uses `talk.read` and `files.read`. Starting or joining uses `talk.file.initialize` and `files.read`.
+- **1.6.0 permissions.** `notifications.send`, `calendar.external_guests`, `mail.tags`, `files.office_edit`. <!-- TODO MT-52 OF-0 --> All start denied. `files_hash` and reading ODS, XLSX and PPTX use `files.read`; listing Mail tags uses `mail.messages`; task reminders use `tasks.create` and `tasks.edit`; cloning a Deck card uses `deck.create`, plus `deck.labels` and `deck.edit` when the original has labels or a color. Editing Office documents needs `files.office_edit` together with `files.edit`.
 - **Files ([#20](https://github.com/sintax-tech/mcp-for-nextcloud/issues/20)):** the separate, default-denied `files.delete` covers eligible local files/folders and permitted shared descendants, with confirmation and residual recovery risk. Received share roots and unsupported backends remain refused; see deletion below.
 - **OAuth:** strict Basic public-client identification with an empty password can supply a missing `client_id`. PKCE and native client validation still apply. There is no dynamic registration or client-secret authentication; Zapia compatibility awaits the reporter's test.
 
@@ -80,6 +82,49 @@ When present on update, the list replaces only valid DISPLAY alarms relative to 
 You can update availability on its own. A whole-series update applies it to the master event and its overrides. The confirmation plan shows the availability change and how many overrides it affects. With `recurrenceId` only the selected occurrence changes. With `splitFrom` availability applies only to the new segment.
 
 Creating a single event uses `calendar.create`. An availability-only edit of the whole series uses `calendar.edit`. An edit with `recurrenceId` also requires `calendar.recurrence` and `calendar.occurrence.edit`. A split requires `calendar.edit`, `calendar.create`, `calendar.recurrence` and `calendar.series.split`.
+
+## File hashes
+
+`files_hash` ([#63](https://github.com/sintax-tech/mcp-for-nextcloud/issues/63)) returns the md5 and/or sha256 of one file, both by default, with `files.read`. Every hash is computed by the call from the current content, never taken from a checksum Nextcloud cached. Files above 512 MiB and folders are refused, and a file that changes during the read returns no hash. The file passes the same scope, exclusion and alias checks as `files_read`.
+
+<!-- TODO OD-72 OF-0: confirm against the integrated code -->
+## Spreadsheets and presentations in `files_read`
+
+`files_read` returns ODS and XLSX spreadsheets as one `## sheet` section per sheet, one line per row and cells separated by tabs, and PPTX presentations as one `## Slide N` section per slide ([#72](https://github.com/sintax-tech/mcp-for-nextcloud/issues/72)). The current size and truncation limits apply. Text extracted from files no longer carries bidirectional or control characters that could reorder or hide what the assistant reads.
+
+<!-- TODO OF-0..OF-3: confirm tool names, arguments and ceilings against the integrated code -->
+## Editing Office documents
+
+With `files.office_edit` and `files.edit`, both denied by default, `files_office_docx_replace`, `files_office_xlsx_set_cells` and `files_office_pptx_replace` change a DOCX, XLSX or PPTX inside Nextcloud, so the edit works in clients that cannot download and upload files. Only the changed parts of the document are written again; images, styles and macros keep their bytes. The write follows `files_replace`: plan, confirmation, ETag, a verified backup and a Nextcloud version, a receipt read back from the document and one attempt. Formulas are never written, and dependent formulas are recalculated when the file is next opened in an office editor. Password-protected, signed or tracked-changes documents and unexpected structures are refused before the plan. ODT and ODS stay read-only.
+
+## Task reminders
+
+`tasks_create_task` and `tasks_edit_task` take optional `alarms` ([#68](https://github.com/sintax-tech/mcp-for-nextcloud/issues/68)): up to 5 reminders relative to the due date (default) or the start, up to 4 weeks before, or at an absolute time with a time zone. A relative reminder needs its date. Omitting `alarms` keeps every reminder, those of other clients included; a list replaces all of them, and `[]` removes them. The receipt is read back from the stored task; whether a device shows the reminder is not verified.
+
+## Notifications to yourself
+
+`notifications_send` ([#57](https://github.com/sintax-tech/mcp-for-nextcloud/issues/57)) sends one native notification to the signed-in user only: in the bell, in the mobile apps and, with notify_push, as a push. It takes a one-line plain-text subject (at most 255 characters), an optional plain-text message (at most 4000) and an optional link that must belong to this instance. The notification is shown as coming from MCP for Cloud. It needs `notifications.send`, denied by default, a confirmed plan and the Notifications app; the receipt is read back, and an uncertain send is never retried.
+
+## Deck card cloning and color
+
+`deck_clone_card` ([#64](https://github.com/sintax-tech/mcp-for-nextcloud/issues/64)) copies one card into a list of the same board or another one through Deck's own clone, then gives the copy the color of the original. Deck copies the title, description, labels and the assignees who can see the copy, but not dates, attachments, comments, dependencies or the done and archived state; on another board, labels are copied only when you can manage it. The copy keeps the owner of the original card. The clone and the color are two writes without rollback: if the color fails, the copy stays without it. Card reads now include the card color.
+
+## External guests in events
+
+With `calendar.external_guests`, denied by default, `calendar_create_event` and `calendar_update_event` take `external_guests`: email addresses of people without an account ([#66](https://github.com/sintax-tech/mcp-for-nextcloud/issues/66)). `attendees` stays as in 1.5.0. On update, `external_guests` must come with `attendees`, and the two lists replace the whole guest list. An email of an account you can see must be given as its account ID in `attendees`. Invitations go through Nextcloud's own scheduling only with `send_invitations` and when the instance sends invitation emails; otherwise the request is refused before writing, and `send_invitations: false` saves the guests without notifying them. Delivery is not verified. Receipts no longer show the native delivery status of addresses that are not accounts you can see. When you organize an event, its organizer line is kept exactly as stored; on an occurrence of a series organized by someone else, `external_guests` is refused.
+
+## Protocol and calendar behavior in 1.6.0
+
+- **`files_hash` result.** Each requested algorithm returns `{value, source}` with `source: "computed"`; one stream read serves both algorithms. The 512 MiB ceiling is fixed. A file whose ID, ETag, modification time or size changes during the read, or whose bytes read differ from its size, is refused with no hash.
+- **`notifications_send` link.** An absolute link must use `http` or `https`, carry no user or password, name a host in `trusted_domains` (wildcards ignored) or in `overwrite.cli.url`, with a non-default port only when declared there, and stay under the instance web root. A path starting with `/` is resolved against `overwrite.cli.url` or the native URL generator. Encoded `.`/`..` segments, encoded separators and control characters are refused. The receipt has `outcome` (`sent`, `uncertain`, `not_sent`), the native notification `id` and `datetime`, read back by a per-send object id.
+- **`deck_clone_card` receipt.** Read back from Deck, with `missingLabels` and `missingAssignees` when Deck did not copy them; the color step is reported separately and an unconfirmed step is never retried.
+- **Scheduling report.** In calendar write receipts, `participants[].scheduleStatus` is `null` for every address that is not an account the caller can see, external addresses included, whether or not `calendar.external_guests` is granted. With the grant, the plan and the receipt add `guestDisclosure` (each guest as `internal` or `external`, `notificationDeliveryVerified: false`) and `removedGuests`.
+- **Organizer.** An organizer that is the caller is kept byte for byte in place. Adding the first guests to a guest-free series organized by someone else, or to a new split series, sets the caller as organizer in the master and in the exceptions that copied the previous organizer, as Sabre requires the same organizer in every component.
+
+<!-- TODO MT-52: confirm against the integrated code -->
+## Mail tags
+
+`mail_list_tags` lists the tags of an account with `mail.messages`, message searches take a `tag` filter, and `mail_set_tags` applies or removes existing tags on selected messages with `mail.tags`, denied by default, through the Mail app ([#52](https://github.com/sintax-tech/mcp-for-nextcloud/discussions/52)). Creating tags is not offered. The Mail app can show a tag on copies of the message with the same Message-ID in other folders of the account.
 
 ## Forms structure writes
 

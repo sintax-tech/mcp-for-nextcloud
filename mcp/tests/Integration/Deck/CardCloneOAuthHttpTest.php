@@ -51,4 +51,30 @@ final class CardCloneOAuthHttpTest extends OAuthDeckTestCase {
 			self::assertSame($before[1], $after[1], 'the other account is untouched');
 		});
 	}
+
+	/** @return void a master card on a board shared READ-ONLY clones into an own list; the copy keeps the owner and color of the master */
+	public function testOAuthCloneFromAReadOnlySharedBoard(): void {
+		$this->withDeck(function ($client, array $f, array $foreign, \Closure $native): void {
+			$other = (string)array_values($native()[1]['boards'])[0]['owner'];
+			DeckFixture::run($other, 'oauth-owned-clone-seed', ['cardId' => $foreign['cardId'], 'emptyBoardId' => $foreign['emptyBoardId']]);
+			DeckFixture::run($other, 'oauth-owned-share-read', ['boardId' => $foreign['boardId'], 'with' => $this->uid]);
+			$seed = DeckFixture::run($this->uid, 'oauth-owned-clone-seed', ['cardId' => $f['cardId'], 'emptyBoardId' => $f['emptyBoardId']]);
+			$policy = Server::get(GrantPolicy::class);
+			$policy->setGrant($this->uid, 'deck', 'edit', true);
+			$policy->setGrant($this->uid, 'deck', 'labels', true);
+			$before = $native();
+			$master = $before[1]['cards'][$foreign['cardId']];
+			$done = (new OAuthWriteLifecycle($this->uid, $client))->confirm('deck_clone_card',
+				['cardId' => $foreign['cardId'], 'stackId' => $seed['destinationStackId']], 'deck', 'create', $native);
+			$receipt = $done->json();
+			self::assertTrue($receipt['cloned']);
+			self::assertTrue($receipt['colorApplied']);
+			$after = $native();
+			$copy = $after[0]['cards'][(int)$receipt['id']];
+			self::assertSame([(int)$seed['destinationStackId'], 'Q3 source', 'ff0000', $other],
+				[(int)$copy['stack_id'], $copy['title'], $copy['color'], $copy['owner']], 'the copy keeps the owner of the master');
+			self::assertSame($master, $after[1]['cards'][$foreign['cardId']], 'the read-only master is untouched');
+			self::assertSame(array_keys($before[1]['cards']), array_keys($after[1]['cards']), 'nothing is created on the read-only board');
+		});
+	}
 }

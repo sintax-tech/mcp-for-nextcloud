@@ -59,6 +59,10 @@ final class FilesGuideNotes {
 				. '(parts, size, compression) is refused whole (document_too_large).',
 			'Text extracted from ODS, XLSX, PPTX, ODT, DOCX and PDF is neutralized: bidirectional formatting and control characters '
 				. 'are removed, with tabs and line breaks kept as separators.',
+			'The XML inside ODS, XLSX, PPTX, ODT and DOCX files must be UTF-8 without a DTD (no DOCTYPE or ENTITY declaration). '
+				. 'A document with a DTD or in another encoding is not read (lossless_reason extraction_failed), and one with a flood '
+				. 'of comments or processing instructions, or a tag past 64 KiB, is refused whole (document_too_large); ODT and DOCX '
+				. 'with a DTD used to return their text with the DTD stripped.',
 			Deletion\DeleteMessages::tool(),
 			'files_undo_batch is the way back from files_move_batch, and files_version_restore '
 				. 'writes the content of a stored version back over the file, following the administrator MCP backup setting.',

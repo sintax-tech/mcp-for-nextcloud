@@ -7,6 +7,12 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 All notable changes to the native Nextcloud app (`mcp/`). Versions follow `mcp/appinfo/info.xml`.
 
+## 1.6.0 — Unreleased
+
+### Fixed
+
+- **Decimal filter values in `tables_list_rows`:** the argument validator now matches the published schema. A `value` declared as `number` accepts a finite decimal such as `2.5`, which a number column filters as that decimal; it was refused before reaching the tool. Other column types still refuse a decimal. NaN and infinities are refused.
+
 ## 1.5.0 — 2026-12-07
 
 MCP for Cloud 1.5.0 adds resource restrictions for users and groups, personal and administrative protection for individual items, and more ways to work with recurring events, Talk file conversations and Mail. The catalog adds nine tools and ten permissions. All ten permissions start denied, including in saved Full levels and groups. Upgrading grants no new access. The database migration creates two empty tables for group resource scopes and leaves existing tables and rows intact.

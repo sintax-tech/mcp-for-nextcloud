@@ -1,0 +1,56 @@
+<?php
+/*
+ * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+declare(strict_types=1);
+
+namespace OCA\Mcp\Tests\Unit\Compat;
+
+use OCA\Mcp\Access\Grants\GrantPolicy;
+use OCA\Mcp\Modules\Files\Tools\HashFile;
+use OCA\Mcp\Modules\Tasks\Tools\{CreateTask, EditTask};
+use OCA\Mcp\Modules\Notifications\Tools\SendNotification;
+use OCA\Mcp\Modules\Deck\Tools\{CloneCard, CreateCard, EditCard};
+use OCA\Mcp\Modules\Calendar\Tools\{CreateEvent, UpdateEvent};
+use PHPUnit\Framework\TestCase;
+
+/** Every integrated 1.6.0 tool/argument is accounted for without broadening the legacy grant allowance. */
+final class ReleaseSixCatalogTest extends TestCase {
+	/** @return void Tools that reuse grants must not introduce fictitious cells into the upgrade matrix. */
+	public function testHashTaskAlarmsAndDeckCloneUseOnlyExistingOperations(): void {
+		$hash = HashFile::definition();
+		self::assertSame(['files_hash', 'files', 'read'], [$hash->name, $hash->module, $hash->operation]);
+		self::assertSame([], $hash->argumentGrants);
+		foreach ([CreateTask::class => 'create', EditTask::class => 'edit'] as $class => $operation) {
+			$tool = $class::definition();
+			self::assertSame(['tasks', $operation], [$tool->module, $tool->operation]);
+			self::assertSame('array', ((array)$tool->inputSchema['properties'])['alarms']['type']);
+			self::assertNotContains('alarms', $tool->inputSchema['required']);
+			self::assertSame([], $tool->argumentGrants);
+		}
+		$clone = CloneCard::definition();
+		self::assertSame(['deck_clone_card', 'deck', 'create'], [$clone->name, $clone->module, $clone->operation]);
+		self::assertSame(['cardId', 'stackId', 'confirm_shared'], array_keys((array)$clone->inputSchema['properties']));
+		self::assertStringContainsString('color', $clone->description);
+		// DC-64 copies the source color; it introduced no color argument on existing card writes.
+		foreach ([CreateCard::class, EditCard::class] as $class) { self::assertArrayNotHasKey('color', (array)$class::definition()->inputSchema['properties']); }
+		self::assertTrue(GrantPolicy::inCatalog('deck', 'labels'));
+		self::assertTrue(GrantPolicy::inCatalog('deck', 'edit'));
+	}
+
+	/** @return void Exactly the new notification operation and external-guests argument grant are denied opt-ins. */
+	public function testNotificationAndExternalGuestsDeclareTheirDeniedOptIns(): void {
+		$send = SendNotification::definition();
+		self::assertSame(['notifications_send', 'notifications', 'send'], [$send->name, $send->module, $send->operation]);
+		self::assertFalse(GrantPolicy::defaultGranted('notifications', 'send'));
+		foreach ([CreateEvent::class => 'create', UpdateEvent::class => 'edit'] as $class => $operation) {
+			$tool = $class::definition();
+			self::assertSame(['calendar', $operation], [$tool->module, $tool->operation]);
+			self::assertSame('array', ((array)$tool->inputSchema['properties'])['external_guests']['type']);
+			self::assertNotContains('external_guests', $tool->inputSchema['required']);
+			self::assertSame('external_guests', $tool->argumentGrants['external_guests']);
+		}
+		self::assertFalse(GrantPolicy::defaultGranted('calendar', 'external_guests'));
+	}
+}

@@ -7,12 +7,26 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Integration\Compat;
 
-/** Only the approved 1.4.0/1.5.0/1.6.0 opt-in additions may extend the released upgrade snapshot. */
+/**
+ * Only approved opt-in operations may extend the released upgrade snapshot; every addition is checked, then removed.
+ *
+ * The integrated 1.6.0 surface is explicit:
+ * - FH-63: files_hash uses files.read; no new grant cell.
+ * - TA-68: tasks_create_task/tasks_edit_task gain alarms, under tasks.create/tasks.edit; no new grant cell.
+ * - NS-57: notifications_send adds notifications.send, denied in every old policy.
+ * - DC-64: deck_clone_card uses deck.create, plus the existing labels/edit operations when copying labels/color.
+ *   Card color is preserved by the clone's native second write, not a new public argument or grant.
+ * - EG-66: calendar_create_event/calendar_update_event gain external_guests with calendar.external_guests,
+ *   denied in every old policy, in addition to calendar.create/calendar.edit.
+ *
+ * ReleaseSixCatalogTest checks those tool definitions. The legacy operation matrix must not invent cells for
+ * tools or optional arguments that reuse existing operations, nor accept any unreviewed grant or reordering.
+ */
 final class RoutineCatalogAdditions {
-	/** @var array<string,list<string>> Exact 1.4.0/1.5.0/1.6.0 additions, all denied: G-1, Deck labels (DK-L), Mail saving (MA-2) and notifications.send (NS-57). */
+	/** @var array<string,list<string>> Exact 1.4.0/1.5.0/1.6.0 additions, all denied: G-1, Deck labels (DK-L), Mail saving (MA-2) notifications.send (NS-57) and calendar.external_guests (EG-66). */
 	public const PAIRS = [
 		'files' => ['tags', 'comments', 'move_across', 'favorites'], 'deck' => ['labels'],
-		'calendar' => ['availability', 'recurrence', 'subscriptions', 'occurrence.edit', 'occurrence.delete', 'series.split'],
+		'calendar' => ['availability', 'recurrence', 'subscriptions', 'occurrence.edit', 'occurrence.delete', 'series.split', 'external_guests'],
 		'mail' => ['save', 'reply', 'attach_files'], 'talk' => ['file.initialize'],
 		'activity' => ['read'], 'notifications' => ['read', 'dismiss', 'send'],
 		'availability' => ['read', 'absence'], 'status' => ['read', 'edit'],
@@ -23,7 +37,7 @@ final class RoutineCatalogAdditions {
 
 	/**
 	 * @param array<string,list<string>> $catalog Exact approved catalog through 1.3.0.
-	 * @return array<string,list<string>> Catalog with the ordered 1.4.0/1.5.0 additions.
+	 * @return array<string,list<string>> Catalog with the ordered 1.4.0/1.5.0/1.6.0 additions.
 	 */
 	public static function catalog(array $catalog): array {
 		foreach (self::PAIRS as $module => $operations) {
@@ -52,15 +66,15 @@ final class RoutineCatalogAdditions {
 		foreach (self::PAIRS as $module => $operations) {
 			foreach ($operations as $operation) {
 				if (($grants[$module][$operation] ?? null) !== false) {
-					throw new \UnexpectedValueException("Unexpected $module.$operation default in the 1.4.0/1.5.0 legacy matrix");
+					throw new \UnexpectedValueException("Unexpected $module.$operation default in the 1.4.0/1.5.0/1.6.0 legacy matrix");
 				}
 				unset($grants[$module][$operation]);
 			}
 			if (in_array($module, self::NEW_MODULES, true)) {
-				if ($grants[$module] !== []) throw new \UnexpectedValueException("Unexpected $module operations in the 1.4.0/1.5.0 legacy matrix");
+				if ($grants[$module] !== []) throw new \UnexpectedValueException("Unexpected $module operations in the 1.4.0/1.5.0/1.6.0 legacy matrix");
 				unset($grants[$module]);
 			} elseif ($grants[$module] === []) {
-				// A fixture without this released module: only the 1.4.0/1.5.0 operation was there, so nothing legacy is dropped.
+				// A fixture without this released module: only the reviewed opt-in operation was there, so nothing legacy is dropped.
 				unset($grants[$module]);
 			}
 		}

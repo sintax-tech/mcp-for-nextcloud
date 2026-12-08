@@ -134,6 +134,25 @@ final class OfficePackageTest extends TestCase {
 		self::assertFalse($this->open(OoxmlFixture::strict(OoxmlFixture::zip(OoxmlFixture::docxParts())))->trackedChanges());
 	}
 
+	/** When the first write into the temporary file fails, the file the temp manager made is removed too. */
+	public function testAFailedFirstWriteLeavesNoTemporaryFile(): void {
+		$path = (string)tempnam(sys_get_temp_dir(), 'ro');
+		chmod($path, 0444);
+		$temp = $this->createMock(ITempManager::class);
+		$temp->method('getTemporaryFile')->willReturn($path);
+		try {
+			(new OfficePackages($temp))->open(OoxmlFixture::zip(OoxmlFixture::docxParts()));
+			self::fail('opened');
+		} catch (\RuntimeException $error) {
+			self::assertNotInstanceOf(OfficeRefusal::class, $error);
+		} finally {
+			$left = file_exists($path);
+			@chmod($path, 0644);
+			@unlink($path);
+		}
+		self::assertFalse($left, 'the temporary file was left behind');
+	}
+
 	/** Revisions only count in text parts, and a clean header, footer or note part is not a pending revision. */
 	public function testCleanTextPartsHoldNoRevision(): void {
 		$header = '<?xml version="1.0"?><w:hdr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:p><w:r><w:t>cabeçalho</w:t></w:r></w:p></w:hdr>';

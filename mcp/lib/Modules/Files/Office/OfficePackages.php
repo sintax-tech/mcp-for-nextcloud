@@ -130,12 +130,17 @@ final class OfficePackages {
 	/**
 	 * @param string $bytes content of the temporary file
 	 * @return string its path
-	 * @throws \RuntimeException when the server gives no temporary file
+	 * @throws \RuntimeException when the server gives no temporary file, or it cannot be written whole (then it is removed)
 	 */
 	private function file(string $bytes): string {
 		$path = $this->temp->getTemporaryFile('.zip');
-		if ($path === false || file_put_contents($path, $bytes) === false) {
+		if ($path === false) {
 			throw new \RuntimeException('no temp file');
+		}
+		// A failed or partial write leaves nothing behind: the file the temp manager made is removed with it.
+		if (@file_put_contents($path, $bytes) !== strlen($bytes)) {
+			@unlink($path);
+			throw new \RuntimeException('cannot write temp file');
 		}
 		return $path;
 	}

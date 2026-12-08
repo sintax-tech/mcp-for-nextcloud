@@ -44,7 +44,7 @@ final class TaskAlarmsTest extends TestCase {
 	}
 	/** @return void Invalid combinations and bounds fail closed. */
 	public function testInvalidInput(): void {
-		foreach ([[['at'=>'2026-12-01T12:00:00Z','minutesBefore'=>0]],[['at'=>'2026-12-01T12:00:00Z','related'=>'DUE']],[['at'=>'2026-02-30T12:00:00Z']],[['at'=>'2026-12-01T12:00:00']],[[]],[['minutesBefore'=>-1]],[['minutesBefore'=>40321]],[['minutesBefore'=>1.5]],[['minutesBefore'=>0,'related'=>'END']],array_fill(0,6,['minutesBefore'=>0])] as $alarms) {
+		foreach ([[['at'=>'2026-12-01T12:00:00Z','minutesBefore'=>0]],[['at'=>'2026-12-01T12:00:00Z','related'=>'DUE']],[['at'=>'2026-02-30T12:00:00Z']],[['at'=>'2026-12-01T12:00:00+99:99']],[['at'=>'2026-12-01T12:00:00']],[[]],[['minutesBefore'=>-1]],[['minutesBefore'=>40321]],[['minutesBefore'=>1.5]],[['minutesBefore'=>0,'related'=>'END']],array_fill(0,6,['minutesBefore'=>0])] as $alarms) {
 			try {
 				(new TaskData())->create(['summary'=>'Task','due'=>'2026-12-02','alarms'=>$alarms],new DateTimeImmutable());
 				self::fail('Invalid reminder accepted');

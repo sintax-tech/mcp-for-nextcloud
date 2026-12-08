@@ -21,7 +21,8 @@ final class TaskAlarmPlan {
 		if ($rows === []) { return Translator::t('(none)'); }
 		$out=[];
 		foreach (array_slice($rows,0,5) as $row) {
-			$out[]=PlanText::inline($row['action'].' '.$row['related'].' '.$row['trigger'].' — '.$row['description'],300);
+			$anchor = $row['offsetSeconds'] === null ? 'absolute' : ($row['related'] === 'END' ? 'DUE' : 'DTSTART');
+			$out[]=PlanText::inline($row['action'].' '.$anchor.' '.$row['trigger'].' — '.$row['description'],300);
 		}
 		if (count($rows)>5) { $out[]=Translator::t('+%s more reminders',[count($rows)-5]); }
 		return implode('; ',$out);

@@ -14,6 +14,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: write
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
@@ -73,6 +74,30 @@ jobs:
         if: always()
         run: php scripts/ci/phpunit.php verify "$RUNNER_TEMP/phpunit"
         working-directory: mcp
+      - name: DIAGNOSTIC report failing tests on the PR
+        if: failure() && github.event.pull_request.number
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          php -r '
+            $out = [];
+            foreach (glob(getenv("RUNNER_TEMP") . "/phpunit/*.xml") as $f) {
+              $xml = @simplexml_load_file($f);
+              if ($xml === false) { continue; }
+              foreach ($xml->xpath("//testcase[failure or error]") ?: [] as $c) {
+                $msg = isset($c->failure) ? (string)$c->failure["message"] : (string)$c->error["message"];
+                $out[] = (string)$c["class"] . "::" . (string)$c["name"] . " :: " . strtok($msg, "\n");
+              }
+            }
+            file_put_contents(getenv("RUNNER_TEMP") . "/failures.md", "Failing tests:\n\n```\n" . implode("\n", array_slice(array_unique($out), 0, 60)) . "\n```");
+          '
+          body_file="$RUNNER_TEMP/failures.md"
+          printf '{"body": ' > "$RUNNER_TEMP/comment.json"
+          php -r 'echo json_encode(file_get_contents(getenv("RUNNER_TEMP") . "/failures.md"));' >> "$RUNNER_TEMP/comment.json"
+          printf '}' >> "$RUNNER_TEMP/comment.json"
+          curl -sS -X POST -H "Authorization: token $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            -H "Content-Type: application/json" --data-binary "@$RUNNER_TEMP/comment.json" \
+            "https://api.github.com/repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/comments" || true
 
   # ubuntu-latest (26.04) ships libxml2 2.15, whose HTML5 tokenizer is the only parser the phpunit job sees.
   # Ubuntu 24.04, Debian 12/13 and the official Nextcloud images still parse HTML with legacy libxml2 (< 2.14).

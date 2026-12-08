@@ -57,6 +57,7 @@ final class OfficeRewriteMemoryTest extends TestCase {
 			self::assertSame(0, $status, $printed);
 			self::assertMatchesRegularExpression('/^rewritten peak=(\d+) rss\+(\d+)$/', $printed);
 			self::assertLessThan(48, (int)explode('=', explode(' ', $printed)[1])[1], 'PHP peak in MiB: ' . $printed);
+			self::assertLessThan(64, (int)substr($printed, (int)strpos($printed, 'rss+') + 4), 'RSS growth in MiB, the result check included: ' . $printed);
 			$this->assertSameParts($path, $out);
 		} finally {
 			unlink($path);

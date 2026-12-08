@@ -603,7 +603,7 @@ final class NextcloudApiUsage {
 			'fallback' => 'OCA\\Deck\\Service\\CardService::update',
 			'by' => \OCA\Mcp\Modules\Deck\Integration\DeckCardChanges::class,
 			'elsewhere' => [
-				'Modules/Deck/Integration/CardFormatter.php' => 'OCA\\Deck\\Db\\Board::getColor',
+				'Modules/Deck/Integration/CardFormatter.php' => 'OCA\\Deck\\Db\\Board::getColor, and Card::getColor itself for the read of #64 (present on NC34/35, the only supported majors)',
 				'Modules/Deck/Reading/ListLabelsHandler.php' => 'OCA\\Deck\\Db\\Label::getColor',
 				'Modules/Deck/Integration/DeckBoardLabels.php' => 'OCA\\Deck\\Db\\Label::getColor',
 				'Modules/Deck/Integration/DeckLabelGateway.php' => 'OCA\\Deck\\Db\\Label::getColor',

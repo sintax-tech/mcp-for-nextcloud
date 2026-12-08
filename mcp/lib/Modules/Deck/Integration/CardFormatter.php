@@ -91,7 +91,7 @@ final class CardFormatter {
 	 *
 	 * @param Card $card Card as returned by the Deck services.
 	 * @param int|null $boardId Board the card belongs to, resolved once by the gateway for listings.
-	 * @return array{id: int, stackId: int, boardId: int|null, title: string, description: string, type: string, owner: string, order: int, archived: bool, done: int|null, duedate: string|null, dueAt: string|null, lastModified: int, assignedUsers: list<array{uid: string, displayName: string}>, overdue: bool, url: string|null}
+	 * @return array{id: int, stackId: int, boardId: int|null, title: string, description: string, type: string, color: string|null, owner: string, order: int, archived: bool, done: int|null, duedate: string|null, dueAt: string|null, lastModified: int, assignedUsers: list<array{uid: string, displayName: string}>, overdue: bool, url: string|null}
 	 */
 	public function card(Card $card, ?int $boardId = null): array {
 		$boardId ??= $card->getRelatedBoard()?->getId();
@@ -111,6 +111,7 @@ final class CardFormatter {
 			'title' => $card->getTitle(),
 			'description' => (string)$card->getDescription(),
 			'type' => $card->getType(),
+			'color' => self::cardColor($card),
 			'owner' => (string)$card->getOwner(),
 			'order' => $card->getOrder(),
 			'archived' => (bool)$card->getArchived(),
@@ -139,6 +140,17 @@ final class CardFormatter {
 			'title' => (string)$label->getTitle(),
 			'color' => (string)$label->getColor(),
 		], array_values($card->getLabels() ?? []))];
+	}
+
+	/**
+	 * The native card color, as Deck stores it for boards and labels (hex without "#"), or null when the card has none.
+	 *
+	 * @param Card $card card read through the Deck services
+	 * @return string|null the color, or null for a card without one
+	 */
+	private static function cardColor(Card $card): ?string {
+		$color = $card->getColor();
+		return is_string($color) && $color !== '' ? $color : null;
 	}
 
 	/**

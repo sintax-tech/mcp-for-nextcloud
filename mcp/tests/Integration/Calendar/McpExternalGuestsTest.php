@@ -179,6 +179,7 @@ final class McpExternalGuestsTest extends IntegrationTestCase {
 		$email = $bob->getEMailAddress();
 		$groups = Server::get(\OCP\IGroupManager::class)->getUserGroups($bob);
 		$config = Server::get(IConfig::class);
+		$priorHad = in_array('shareapi_only_share_with_group_members', $config->getAppKeys('core'), true);
 		$prior = $config->getAppValue('core','shareapi_only_share_with_group_members','no');
 		try {
 			$bob->setEMailAddress('eg66-hidden-account@example.net');
@@ -194,7 +195,8 @@ final class McpExternalGuestsTest extends IntegrationTestCase {
 		} finally {
 			$bob->setEMailAddress($email ?? '');
 			foreach ($groups as $group) { $group->addUser($bob); }
-			$config->setAppValue('core','shareapi_only_share_with_group_members',$prior);
+			if ($priorHad) { $config->setAppValue('core','shareapi_only_share_with_group_members',$prior); }
+			else { $config->deleteAppValue('core','shareapi_only_share_with_group_members'); }
 		}
 	}
 

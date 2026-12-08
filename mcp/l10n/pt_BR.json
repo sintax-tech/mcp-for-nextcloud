@@ -2690,4 +2690,5 @@
     "- Guests removed: %s" : "- Convidados removidos: %s",
     "On update, external_guests requires attendees in the same request. Use attendees:[] for no internal accounts; both lists replace all guests." : "Na edição, external_guests exige attendees na mesma solicitação. Use attendees:[] para nenhuma conta interna; as duas listas substituem todos os convidados.",
     "external_guests" : "convidados externos"
+},"pluralForm" : "nplurals=3; plural=(n == 0 || n == 1) ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;"
 }

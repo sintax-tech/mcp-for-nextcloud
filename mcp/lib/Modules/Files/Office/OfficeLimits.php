@@ -27,6 +27,15 @@ final class OfficeLimits {
 	 * limit, even in a streaming reader. Office writes only the XML declaration.
 	 */
 	public const MAX_MARKUP = 1000;
+	/** Most relationships one part may declare: links and media included, far above any real document. */
+	public const MAX_RELATIONSHIPS = 10000;
+	/** Most cells one spreadsheet row may hold: Excel's last column is XFD, the 16,384th. */
+	public const MAX_COLUMNS = 16384;
+	/**
+	 * Longest start or end tag, in bytes, counted before any parser: libxml holds every attribute of the tag it is on, so
+	 * this bounds the attributes of one element. Office's longest tags, the roots with their namespaces, take a few KiB.
+	 */
+	public const MAX_TAG_BYTES = 65536;
 
 	/** Constants only. */
 	private function __construct() {

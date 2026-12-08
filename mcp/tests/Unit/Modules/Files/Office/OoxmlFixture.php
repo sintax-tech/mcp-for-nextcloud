@@ -135,4 +135,54 @@ final class OoxmlFixture {
 		}
 		return $xml . '</p:txBody></p:sp>';
 	}
+
+	/**
+	 * Reads the file in a PHP of its own with memory_limit=64M.
+	 *
+	 * @param string $bytes the file
+	 * @param string $kind xlsx or pptx
+	 * @param bool $rss whether to append " rss+N": the growth of the resident memory during the read, in MiB
+	 * @return array{0:int,1:string} exit status and what it printed: "refused", "extracted" or the fatal error
+	 */
+	public static function readInLowMemory(string $bytes, string $kind, bool $rss = false): array {
+		$input = tempnam(sys_get_temp_dir(), 'ooxml');
+		file_put_contents($input, $bytes);
+		$script = '<?php require ' . var_export(dirname(__DIR__, 4) . '/bootstrap.php', true) . ';'
+			. ' $bytes = (string)file_get_contents($argv[1]); $unit = PHP_OS_FAMILY === "Darwin" ? 1 : 1024; $before = getrusage()["ru_maxrss"] * $unit;'
+			. ' register_shutdown_function(static function () use ($argv, $before, $unit): void { if (($argv[3] ?? "") === "rss") {'
+			. ' echo " rss+" . intdiv(max(0, getrusage()["ru_maxrss"] * $unit - $before), 1048576); } });'
+			. ' $temp = new class implements \\OCP\\ITempManager { public function getTemporaryFile($postFix = ""): string|false { return tempnam(sys_get_temp_dir(), "x"); }'
+			. ' public function getTemporaryFolder($postFix = ""): string|false { return false; } public function clean(): void {} public function cleanOld(): void {} public function getTempBaseDir(): string { return sys_get_temp_dir(); } };'
+			. ' try { (new \\OCA\\Mcp\\Modules\\Files\\Office\\OfficeDocumentText(new \\OCA\\Mcp\\Modules\\Files\\Office\\OfficePackages($temp)))->read($bytes, $argv[2]); echo "extracted"; }'
+			. ' catch (\\OCA\\Mcp\\Modules\\Files\\Extraction\\SpreadsheetTooLarge $e) { echo "refused"; }'
+			. ' catch (\\OCA\\Mcp\\Modules\\Files\\Office\\OfficeRefusal $e) { echo $e->reason === "too_large" ? "refused" : $e->reason; }';
+		$runner = tempnam(sys_get_temp_dir(), 'xrun');
+		file_put_contents($runner, $script);
+		try {
+			exec(escapeshellarg(PHP_BINARY) . ' -d memory_limit=64M ' . escapeshellarg($runner) . ' ' . escapeshellarg($input) . ' ' . escapeshellarg($kind) . ($rss ? ' rss' : '') . ' 2>&1', $output, $status);
+		} finally {
+			unlink($input);
+			unlink($runner);
+		}
+		return [$status, implode("\n", $output)];
+	}
+
+	/**
+	 * @param string $bytes a package
+	 * @param array<string,string> $parts content per part name, replacing or adding those parts
+	 * @return string the package with them
+	 */
+	public static function replace(string $bytes, array $parts): string {
+		$path = (string)tempnam(sys_get_temp_dir(), 'ooxml');
+		file_put_contents($path, $bytes);
+		$zip = new \ZipArchive();
+		$zip->open($path);
+		foreach ($parts as $name => $content) {
+			$zip->addFromString($name, $content);
+		}
+		$zip->close();
+		$bytes = (string)file_get_contents($path);
+		unlink($path);
+		return $bytes;
+	}
 }

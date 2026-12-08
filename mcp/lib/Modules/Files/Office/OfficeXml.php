@@ -101,12 +101,13 @@ final class OfficeXml {
 	 *
 	 * @param string $xml an XML part
 	 * @throws OfficeRefusal ({@see OfficeRefusal::MALFORMED}) for a part that is not UTF-8, ({@see OfficeRefusal::DTD}) for
-	 *         a DTD, ({@see OfficeRefusal::TOO_LARGE}) past the markup ceiling
+	 *         a DTD, ({@see OfficeRefusal::TOO_LARGE}) past the markup or the tag ceiling
 	 */
 	public static function guard(string $xml): void {
 		self::refuseEncoding($xml);
 		self::refuseDtd($xml);
 		self::refuseMarkup($xml);
+		self::refuseLongTags($xml);
 	}
 
 	/**
@@ -117,6 +118,25 @@ final class OfficeXml {
 	private static function refuseMarkup(string $xml): void {
 		if (substr_count($xml, '<?') + substr_count($xml, '<!') > OfficeLimits::MAX_MARKUP) {
 			throw new OfficeRefusal(OfficeRefusal::TOO_LARGE, 'markup');
+		}
+	}
+
+	/**
+	 * Walks the tags once, `<` to the next `>`, without a regular expression: linear in the bytes.
+	 *
+	 * @param string $xml the part
+	 * @throws OfficeRefusal ({@see OfficeRefusal::TOO_LARGE}) when a tag is longer than {@see OfficeLimits::MAX_TAG_BYTES}
+	 */
+	private static function refuseLongTags(string $xml): void {
+		$length = strlen($xml);
+		for ($open = strpos($xml, '<'); $open !== false; $open = strpos($xml, '<', $close)) {
+			$close = strpos($xml, '>', $open);
+			if (($close === false ? $length : $close) - $open > OfficeLimits::MAX_TAG_BYTES) {
+				throw new OfficeRefusal(OfficeRefusal::TOO_LARGE, 'tag');
+			}
+			if ($close === false) {
+				return;
+			}
 		}
 	}
 

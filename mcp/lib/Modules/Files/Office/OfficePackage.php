@@ -127,7 +127,7 @@ final class OfficePackage {
 	 *
 	 * @param string $name source part ('' for the package itself)
 	 * @return list<array{id:string,type:string,target:string,external:bool}> its relationships, in document order
-	 * @throws OfficeRefusal when the relationship part is unsafe
+	 * @throws OfficeRefusal when the relationship part is unsafe, or past {@see OfficeLimits::MAX_RELATIONSHIPS}
 	 */
 	public function relationships(string $name): array {
 		$dir = $name === '' ? '' : dirname($name);
@@ -141,6 +141,9 @@ final class OfficePackage {
 			while ($reader->read()) {
 				if ($reader->nodeType !== XMLReader::ELEMENT || $reader->namespaceURI !== self::REL || $reader->localName !== 'Relationship') {
 					continue;
+				}
+				if (count($out) >= OfficeLimits::MAX_RELATIONSHIPS) { // refused before one more is kept
+					throw new OfficeRefusal(OfficeRefusal::TOO_LARGE, 'relationships');
 				}
 				$external = $reader->getAttribute('TargetMode') === 'External';
 				$target = (string)$reader->getAttribute('Target');

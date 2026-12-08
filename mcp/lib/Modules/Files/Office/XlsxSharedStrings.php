@@ -20,7 +20,7 @@ final class XlsxSharedStrings {
 	/**
 	 * @param string $xml the sharedStrings part
 	 * @return list<string>|null each string item, its runs joined, phonetic hints left out, `_xHHHH_` escapes decoded;
-	 *                           null when the table passes {@see OdsText::MAX_BYTES}, in which case nothing more was kept
+	 *                           null when the table passes {@see OdsText::MAX_BYTES} or holds more than {@see OdsText::MAX_CELLS} items; nothing more is kept
 	 * @throws OfficeRefusal when the part is malformed or declares a DTD
 	 */
 	public static function read(string $xml): ?array {
@@ -39,6 +39,9 @@ final class XlsxSharedStrings {
 				}
 				if ($reader->nodeType === XMLReader::ELEMENT && $reader->namespaceURI === self::MAIN) {
 					if ($reader->localName === 'si') {
+						if (count($strings) >= OdsText::MAX_CELLS) { // more strings than cells could ever show
+							return null;
+						}
 						$current = '';
 						if ($reader->isEmptyElement) {
 							$strings[] = '';

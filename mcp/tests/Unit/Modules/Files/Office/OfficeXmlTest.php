@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Unit\Modules\Files\Office;
 
+use OCA\Mcp\Modules\Files\Office\OfficeLimits;
 use OCA\Mcp\Modules\Files\Office\OfficeRefusal;
 use OCA\Mcp\Modules\Files\Office\OfficeXml;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -54,6 +55,21 @@ final class OfficeXmlTest extends TestCase {
 				}
 				return $reader->value;
 			}));
+		}
+	}
+
+	/** A tag up to the tag ceiling reads; one byte more, or an unclosed tag that long, is refused before any parser. */
+	public function testTagCeilingIsCountedOnTheBytes(): void {
+		$tag = static fn (int $bytes): string => '<r a="' . str_repeat('x', $bytes - strlen('<r a=""/')) . '"/>';
+		self::assertSame(OfficeLimits::MAX_TAG_BYTES, strlen($tag(OfficeLimits::MAX_TAG_BYTES)) - 1);
+		self::assertSame('r', OfficeXml::dom($tag(OfficeLimits::MAX_TAG_BYTES))->documentElement?->nodeName);
+		foreach ([$tag(OfficeLimits::MAX_TAG_BYTES + 1), '<r>' . '<x' . str_repeat(' ', OfficeLimits::MAX_TAG_BYTES)] as $xml) {
+			try {
+				OfficeXml::stream($xml, static fn (XMLReader $reader): bool => $reader->read());
+				self::fail('read');
+			} catch (OfficeRefusal $refusal) {
+				self::assertSame([OfficeRefusal::TOO_LARGE, 'too_large: tag'], [$refusal->reason, $refusal->getMessage()]);
+			}
 		}
 	}
 

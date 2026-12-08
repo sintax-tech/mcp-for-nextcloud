@@ -90,8 +90,8 @@ final class OfficeTextTest extends TestCase {
 	/** Sheet names and shared strings count too: long names alone, or large unused shared strings, pass the ceiling. */
 	public function testXlsxSheetNamesAndSharedStringsAreCounted(): void {
 		$sheets = [];
-		for ($i = 0; $i < 20; $i++) {
-			$sheets[bin2hex(random_bytes(50000))] = '';
+		for ($i = 0; $i < 30; $i++) { // each name within the tag ceiling, all of them past the byte ceiling
+			$sheets[bin2hex(random_bytes(30000))] = '';
 		}
 		self::assertSame('spreadsheet_too_large', $this->tool($this->xlsx($sheets), 'names.xlsx')['lossless_reason']);
 		$strings = array_map(static fn () => '<t>' . bin2hex(random_bytes(50000)) . '</t>', range(1, 20));
@@ -157,34 +157,13 @@ final class OfficeTextTest extends TestCase {
 	}
 
 	/**
-	 * Reads the file in a PHP of its own with memory_limit=64M.
-	 *
 	 * @param string $bytes the file
 	 * @param string $kind xlsx or pptx
-	 * @param bool $rss whether to append " rss+N": the growth of the resident memory during the read, in MiB
-	 * @return array{0:int,1:string} exit status and what it printed: "refused", "extracted" or the fatal error
+	 * @param bool $rss whether to append " rss+N", the growth of the resident memory during the read, in MiB
+	 * @return array{0:int,1:string} exit status and what it printed ({@see OoxmlFixture::readInLowMemory()})
 	 */
 	private function lowMemory(string $bytes, string $kind, bool $rss = false): array {
-		$input = tempnam(sys_get_temp_dir(), 'ooxml');
-		file_put_contents($input, $bytes);
-		$script = '<?php require ' . var_export(dirname(__DIR__, 4) . '/bootstrap.php', true) . ';'
-			. ' $bytes = (string)file_get_contents($argv[1]); $unit = PHP_OS_FAMILY === "Darwin" ? 1 : 1024; $before = getrusage()["ru_maxrss"] * $unit;'
-			. ' register_shutdown_function(static function () use ($argv, $before, $unit): void { if (($argv[3] ?? "") === "rss") {'
-			. ' echo " rss+" . intdiv(max(0, getrusage()["ru_maxrss"] * $unit - $before), 1048576); } });'
-			. ' $temp = new class implements \\OCP\\ITempManager { public function getTemporaryFile($postFix = ""): string|false { return tempnam(sys_get_temp_dir(), "x"); }'
-			. ' public function getTemporaryFolder($postFix = ""): string|false { return false; } public function clean(): void {} public function cleanOld(): void {} public function getTempBaseDir(): string { return sys_get_temp_dir(); } };'
-			. ' try { (new \\OCA\\Mcp\\Modules\\Files\\Office\\OfficeDocumentText(new \\OCA\\Mcp\\Modules\\Files\\Office\\OfficePackages($temp)))->read($bytes, $argv[2]); echo "extracted"; }'
-			. ' catch (\\OCA\\Mcp\\Modules\\Files\\Extraction\\SpreadsheetTooLarge $e) { echo "refused"; }'
-			. ' catch (\\OCA\\Mcp\\Modules\\Files\\Office\\OfficeRefusal $e) { echo $e->reason === "too_large" ? "refused" : $e->reason; }';
-		$runner = tempnam(sys_get_temp_dir(), 'xrun');
-		file_put_contents($runner, $script);
-		try {
-			exec(escapeshellarg(PHP_BINARY) . ' -d memory_limit=64M ' . escapeshellarg($runner) . ' ' . escapeshellarg($input) . ' ' . escapeshellarg($kind) . ($rss ? ' rss' : '') . ' 2>&1', $output, $status);
-		} finally {
-			unlink($input);
-			unlink($runner);
-		}
-		return [$status, implode("\n", $output)];
+		return OoxmlFixture::readInLowMemory($bytes, $kind, $rss);
 	}
 
 	/** @param array<string,string> $sheets name => sheetData @param list<string> $strings shared strings @return string XLSX bytes */

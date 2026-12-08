@@ -160,10 +160,12 @@ final class OdsTextTest extends TestCase {
 		return '<table:table-cell>' . str_repeat($paragraph, 1601) . '</table:table-cell>';
 	}
 
-	/** Both a single heading and many small headings share the byte ceiling. */
+	/**
+	 * Many small headings share the byte ceiling. A single heading that long is refused before it is read: its tag passes
+	 * the tag ceiling of every document part ({@see \OCA\Mcp\Modules\Files\Office\OfficeLimits::MAX_TAG_BYTES}).
+	 */
 	public function testSheetHeadingsShareTheByteBudgetWithinLowMemory(): void {
-		$this->assertLowMemoryResult((string)OdsText::MAX_BYTES, $this->sheet(str_repeat('x', OdsText::MAX_BYTES - 3), ''));
-		$this->assertLowMemoryResult('refused', $this->sheet(str_repeat('x', OdsText::MAX_BYTES - 2), ''));
+		$this->assertLowMemoryResult('too_large: tag', $this->sheet(str_repeat('x', OdsText::MAX_BYTES - 3), ''));
 		$sheet = $this->sheet(str_repeat('x', 95), '');
 		$this->assertLowMemoryResult((string)(OdsText::MAX_BYTES - 2), str_repeat($sheet, 16000));
 		$this->assertLowMemoryResult('refused', str_repeat($sheet, 16000) . $this->sheet('', ''));

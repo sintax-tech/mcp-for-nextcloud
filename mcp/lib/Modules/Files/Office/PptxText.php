@@ -102,6 +102,9 @@ final class PptxText {
 			$ids = [];
 			while ($reader->read()) {
 				if ($reader->nodeType === XMLReader::ELEMENT && $reader->namespaceURI === self::PRESENTATION && $reader->localName === 'sldId') {
+					if (count($ids) >= OfficeLimits::MAX_ENTRIES) { // every slide is a part: more cannot be real
+						throw new OfficeRefusal(OfficeRefusal::TOO_LARGE, 'slides');
+					}
 					$ids[] = (string)$reader->getAttributeNs('id', self::DOC);
 				}
 			}

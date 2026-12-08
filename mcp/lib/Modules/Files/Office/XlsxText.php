@@ -90,6 +90,9 @@ final class XlsxText {
 			$sheets = [];
 			while ($reader->read()) {
 				if ($reader->nodeType === XMLReader::ELEMENT && $reader->namespaceURI === self::MAIN && $reader->localName === 'sheet') {
+					if (count($sheets) >= OfficeLimits::MAX_ENTRIES) { // every sheet is a part: more cannot be real
+						throw new OfficeRefusal(OfficeRefusal::TOO_LARGE, 'sheets');
+					}
 					$sheets[] = [(string)$reader->getAttribute('name'), (string)$reader->getAttributeNs('id', self::DOC)];
 				}
 			}
@@ -151,8 +154,12 @@ final class XlsxText {
 			$column = self::column((string)$reader->getAttribute('r')) ?? $column + 1;
 			$type = (string)$reader->getAttribute('t');
 			$text = $reader->isEmptyElement ? '' : $this->value($reader, $type, $strings);
-			if ($text !== '') {
+			// The cells of one row are kept until the row ends: each counts against the columns Excel has and the cell
+			// ceiling before it is kept.
+			if ($text !== '' && !$this->over && count($cells) < min(OfficeLimits::MAX_COLUMNS, OdsText::MAX_CELLS - $this->cells)) {
 				$cells[$column] = $text;
+			} elseif ($text !== '') {
+				$this->over = true;
 			}
 		}
 		return $cells;

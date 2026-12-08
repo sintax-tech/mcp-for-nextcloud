@@ -94,6 +94,8 @@ mount root is resolved again by its path. The same scenarios, unchanged, turned 
   cache (the admin screen on the same node) clears that node's cache at once. The rest of the suite runs with the cache
   off (`harness.sh provision`), because it writes the settings from the CLI and reads them back immediately.
   Whether that window is acceptable, or the guard should read the list without the local cache, is a product decision.
+  This measurement predates the per-operation policy snapshot; what Nextcloud 34 and 35 show today is in the section
+  "Audit findings A2 and A8 on Nextcloud 34 and 35" below.
 - V6 (federated shares) stays documental plus contract; V8, V10, V11, V12 and V13 are covered by the local contracts above
   and were not repeated against the real server here (V10 real CalDAV objects with `ATTACH` are not part of A4's list).
 - Groupfolders are provisioned without advanced permissions (ACL rules); native groupfolder ACLs are not exercised.
@@ -156,3 +158,49 @@ What this adds to the real proof:
   copying the version first and closing its stream before the write; `MountsTest` now restores a groupfolder version at the
   first attempt on every cell, with no skip. Without `files_lock` the tool calls the version manager's `rollback`, which
   always worked.
+
+## Audit findings A2 and A8 on Nextcloud 34 and 35 (1.5.0, Q-1)
+
+A2 and A8 are findings of the 1.0.6 tag-hiding audit, not the phases A1 to A4 of issue #4 used above. **A2**: a tag on an
+ancestor above the root of a share or of a mount still hides what that share or mount exposes. **A8**: a verdict of the
+guard does not outlive the state it was taken in, neither across two aliases of one file id nor across a change between
+operations. Share, groupfolder, alias, a change between operations and the cache of the exclusion list are separate
+properties, each with its own proof below. None of them claims that a change made by another process while a request is
+running is excluded.
+
+Evidence on the pinned servers: run [43540635112](https://github.com/sintax-tech/mcp-for-nextcloud/actions/runs/43540635112)
+of the public repository (Integration, push of `main` at fda13e5d, release 1.4.0), green in its eight cells: NC 34.0.4 on
+MariaDB, NC 35.0.1 on MariaDB, PostgreSQL and SQLite, each fresh and upgraded. In every cell these tests passed with no
+skip: `SharedOriginTest` 9, `MountsTest` 13, `MovesTest` 9, `SessionsTest` 2, `AppConfigCacheWindowTest` 1 and
+`PositiveControlsTest` 9 (the `junit.xml` of each cell's artifact).
+
+| Finding | Property | Real test (eight cells) | Local contract |
+| --- | --- | --- | --- |
+| A2 | Share of a file or of a folder: tag on the file, on its immediate parent, on an ancestor above the share root, on the shared folder, on a subfolder or a file inside it; visible again once untagged | `SharedOriginTest::testTheOwnersChainDecidesWhatTheRecipientSees` (seven cases) | owner aliases and failed owner resolution in `VisibilitySplitTest` |
+| A2 | A received share moved by its recipient into a tagged folder of their own (file and folder share) | `SharedOriginTest::testAShareMovedByTheRecipientIntoOneOfTheirTaggedFoldersIsHidden` | — |
+| A2 | Groupfolder: tag on its root, on a subfolder, and a subfolder shared to another user keeps the protection of its ancestors | the three groupfolder tests of `MountsTest` | `VisibilityGuardMountBoundaryTest` |
+| A2 | Alias: a second mount of the same directory, tag inside it or on the mount root | `MountsTest::testATagInsideAnExternalStorageHidesItThroughEveryMountOfTheSameDirectory`, `testATagOnTheRootOfAnExternalMountHidesTheMountAndItsAlias` | `VisibilityGuardTest::testV13VisibilityCacheIsQualifiedByMountedPath` |
+| A2, limit | A narrower mount of a subdirectory is a separate storage: ids differ (wide ≠ narrow) and a tag placed through the wide mount is not applied to the narrow one, recorded `READABLE (separate storage, tag not applied)` in all eight cells | `MountsTest::testRecordsWhatHappensAcrossTheWideAndTheNarrowMountOfTheSameDirectory` (observation) | — |
+| A8 | One file id met through two aliases whose ancestors differ (the owner's own path, visible, and the recipient's share inside a tagged folder of the recipient, hidden) by one guard instance, in either order and asked twice | `SharedOriginTest::testOneGuardInstanceKeepsTheVerdictsOfTwoAliasesOfOneFileApart` (added by Q-1; its run in the Actions matrix is still due) | `VisibilityGuardTest::testV13VisibilityCacheIsQualifiedByMountedPath`, alias trace of `VisibilitySplitTest` |
+| A8 | A change inside one request: a move into and out of an excluded folder and a tag on an ancestor, announced by real core events | `MovesTest::testOneGuardInstanceFollowsRealFilesAndTagEventsInTheSameRequest` | event tests of `VisibilityGuardTest` (`testMovingIntoHiddenFolderStaleUntilClear` keeps the name of the audit's reproduction, which the RE-01 inventory lists, and asserts the corrected verdict) |
+| A8 | A change between operations of one session (Basic and Bearer): tag assigned and removed, the list changed, a WebDAV move, a tagged ancestor | `SessionsTest`; the between-calls tests of `MovesTest` | `VisibilityContractTest::testV14RepeatedOperationsReflectTagAndMoveChanges` |
+| A8 | The exclusion list written by another process while the web server holds core's app config cache | `AppConfigCacheWindowTest` | — |
+
+**The cache of the exclusion list today.** With `cache_app_config` on, the first read after the list was written from the
+CLI already applied the new list in all eight cells, 0.09 s to 0.16 s after the write (bound asserted: 6 s). The public
+runs of 1.3.2 ([42438368899](https://github.com/sintax-tech/mcp-for-nextcloud/actions/runs/42438368899)), 1.3.3
+([42545928151](https://github.com/sintax-tech/mcp-for-nextcloud/actions/runs/42545928151)), 1.3.4
+([42716313088](https://github.com/sintax-tech/mcp-for-nextcloud/actions/runs/42716313088)) and 1.3.5
+([42939830097](https://github.com/sintax-tech/mcp-for-nextcloud/actions/runs/42939830097)) show the same in their NC 32
+to 35 MariaDB fresh cells (0.08 s to 0.15 s). Core did not change: `AppConfig` keeps `LOCAL_CACHE_TTL = 3` and uses the
+local cache only with `cache_app_config` and a local memcache (server
+[v34.0.4](https://github.com/nextcloud/server/blob/v34.0.4/lib/private/AppConfig.php) and
+[v35.0.1](https://github.com/nextcloud/server/blob/v35.0.1/lib/private/AppConfig.php), lines 60 and 98), and its
+`clearCache()` removes that local cache (v34.0.4 lines 1310 to 1313, v35.0.1 lines 1305 to 1308). What changed is the app:
+every request of the MCP endpoint and every checkout step runs as one policy operation (`GrantPolicy::within`), whose
+snapshot `PolicyResolver::assemble` builds after `IAppConfig::clearCache(false)`, before any tool runs; the guard then reads
+the list from the database. So the window of about 3 seconds measured in October no longer applies to tools and checkout.
+This mechanism is read in the code; the cells measure its effect, and the test bounds the window and records which case
+occurred without asserting the mechanism. What stays: a request reads the list once and keeps it until it ends (the guard
+forgets it only on Files and tag events of its own process), so a list changed by another process while a request runs
+applies from the next request.

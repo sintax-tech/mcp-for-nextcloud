@@ -256,21 +256,10 @@ final class FileCreation {
 	 * @param File $file the file write() returned
 	 * @param string $userId authenticated user
 	 * @return array{path:string, size:int, etag:string, fileId:int, access:array<string, mixed>}
+	 * @throws ToolFailure Safe native refusal or an unconfirmed receipt after a completed write.
 	 */
 	public function receipt(array $target, File $file, string $userId): array {
-		try {
-			$file = NodeAccess::requireFile($target['folder']->get($target['name']));
-		} catch (NotFoundException) {
-			// The node just written is the best answer left when the folder cannot be read back.
-		}
-		$this->visibilityGuard->assertVisible($file);
-		return [
-			'path' => $target['path'],
-			'size' => (int)$file->getSize(),
-			'etag' => (string)$file->getEtag(),
-			'fileId' => (int)$file->getId(),
-			'access' => $this->access->describe($file, $userId),
-		];
+		return (new FileCreationReceipt($this->access, $this->visibilityGuard, $this->logger))->read($target, $file, $userId);
 	}
 
 	/**

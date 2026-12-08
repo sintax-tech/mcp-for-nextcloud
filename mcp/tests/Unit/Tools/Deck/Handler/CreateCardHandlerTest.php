@@ -69,7 +69,7 @@ final class CreateCardHandlerTest extends TestCase {
 		$gateway->expects(self::never())->method('deleteCard');
 		$handler = new CreateCardHandler($gateway, $this->createMock(LoggerInterface::class), $this->cardFormatter());
 		$result = $handler->handle(['stackId' => 10, 'title' => 'New', 'assignees' => ['pedro']], 'alice');
-		self::assertSame([['alice', 9, 'pedro', false], ['alice', 9, 'pedro', true]], $calls);
+		self::assertSame([['alice', 9, 'pedro', false, null], ['alice', 9, 'pedro', true, null]], $calls);
 		$payload = $this->payload($result);
 		self::assertSame(9, $payload['id']);
 		self::assertSame(

@@ -33,12 +33,12 @@ final class ResourceScopeWriterTest extends TestCase {
 		return ['files' => ['files'], 'calendar' => ['calendar'], 'tasks' => ['tasks']];
 	}
 
-	/** B5 and B6 opened every module: each slice wired all the consumers of its modules. */
-	public function testTheShippedBarrierOpensEveryModule(): void {
-		$this->assertSame(['files' => true, 'calendar' => true, 'tasks' => true], ScopeActivation::MODULES);
+	/** Every shipped family is open after its slice wires all consumers; SC-MA includes Mail workflow ports. */
+	public function testTheShippedBarrierOpensEveryComposedFamily(): void {
+		$this->assertSame(['files' => true, 'calendar' => true, 'tasks' => true, 'deck' => true, 'mail' => true, 'tables' => true, 'notes' => true, 'talk' => true], ScopeActivation::MODULES);
 		$this->assertSame(ResourceScopeMapper::MODULES, array_keys(ScopeActivation::MODULES));
-		$this->assertSame(['files' => true, 'calendar' => true, 'tasks' => true], (new ScopeActivation())->modules());
-		$this->assertFalse((new ScopeActivation())->isActive('notes'));
+		$this->assertSame(['files' => true, 'calendar' => true, 'tasks' => true, 'deck' => true, 'mail' => true, 'tables' => true, 'notes' => true, 'talk' => true], (new ScopeActivation())->modules());
+		$this->assertTrue((new ScopeActivation())->isActive('notes'));
 	}
 
 	/** F1: with the barrier closed the direct writer call is refused before anything is read or written. */
@@ -171,7 +171,7 @@ final class ResourceScopeWriterTest extends TestCase {
 
 	public function testUnknownUserModuleOrActorIsRefused(): void {
 		$revision = $this->fx->revision();
-		foreach ([['root', 'nobody', 'files'], ['root', 'alice', 'notes'], ['', 'alice', 'files']] as [$actor, $uid, $module]) {
+		foreach ([['root', 'nobody', 'files'], ['root', 'alice', 'unknown-family'], ['', 'alice', 'files']] as [$actor, $uid, $module]) {
 			try {
 				$this->fx->writer()->setResourceScope($revision, $actor, $uid, $module, []);
 				$this->fail("Accepted $actor/$uid/$module");

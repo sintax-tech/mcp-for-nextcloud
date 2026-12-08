@@ -40,6 +40,11 @@ final class TalkSchema {
 		return ['type' => 'string', 'minLength' => 1, 'maxLength' => 30];
 	}
 
+	/** @return array{type:string,minLength:int,maxLength:int} path of a file in the user's own tree */
+	public static function path(): array {
+		return ['type' => 'string', 'minLength' => 1, 'maxLength' => 4000];
+	}
+
 	/** @return array{type:string,minLength:int,maxLength:int} existing text and caption bounds */
 	public static function message(): array {
 		return ['type' => 'string', 'minLength' => 1, 'maxLength' => ConversationWriter::MAX_MESSAGE_LENGTH];

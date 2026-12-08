@@ -48,7 +48,7 @@ final class DeleteSharingMountContextTest extends ExclusionTestCase {
 			$read = $client->tool('files_read', ['path' => $share->getTarget() . '/nested/a.txt']);
 			self::assertTrue($read->ok(), $kind . ' without DAV warmup: ' . $read->describe());
 			self::assertSame('fresh mount exact bytes', $read->result()['content'][0]['text']);
-			$meta = json_decode($read->result()['content'][1]['text'], true, 512, JSON_THROW_ON_ERROR);
+			$meta = $read->structured();
 			self::assertSame($share->getTarget() . '/nested/a.txt', $meta['path']);
 			self::assertSame(strlen('fresh mount exact bytes'), $meta['size']);
 			self::assertSame((string)$file->getMimetype(), $meta['mime']);

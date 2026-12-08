@@ -10,6 +10,7 @@ namespace OCA\Mcp\Tests\Unit\Modules\Files\Extraction;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Modules\Files\Extraction\FileReadLimit;
 use OCA\Mcp\Modules\Files\Extraction\TextExtractor;
+use OCA\Mcp\Modules\Files\Extraction\ToolTextContent;
 use OCA\Mcp\Modules\Files\Presentation\ReadingMessages;
 use OCA\Mcp\Tests\Unit\InMemoryConfig;
 use OCA\Mcp\Platform\Php\MemoryLimit;
@@ -55,20 +56,20 @@ final class TextExtractorLimitTest extends TestCase {
 		$this->assertSame(20 * 1024 * 1024, TextExtractor::MAX_BYTES);
 		$this->expectException(ToolFailure::class);
 		$this->expectExceptionMessage(TextExtractor::tooLarge(TextExtractor::MAX_BYTES));
-		$extractor->readText($this->file(TextExtractor::MAX_BYTES + 1));
+		$extractor->read($this->file(TextExtractor::MAX_BYTES + 1));
 	}
 
 	public function testARaisedLimitReadsAFileTheOldConstantRefused(): void {
 		$extractor = $this->extractor(40);
 		$this->assertSame(40 * 1024 * 1024, $extractor->maxFileBytes());
-		$this->assertSame("hello\n", $extractor->readText($this->file(TextExtractor::MAX_BYTES + 1)));
+		$this->assertSame("hello\n", $extractor->read($this->file(TextExtractor::MAX_BYTES + 1)));
 	}
 
 	public function testAFileAboveTheConfiguredLimitIsRefused(): void {
 		$extractor = $this->extractor(40);
 		$this->expectException(ToolFailure::class);
 		$this->expectExceptionMessage(TextExtractor::tooLarge(40 * 1024 * 1024));
-		$extractor->readText($this->file(40 * 1024 * 1024 + 1));
+		$extractor->read($this->file(40 * 1024 * 1024 + 1));
 	}
 
 	public function testAZipEntryStaysCappedWhenTheFileLimitIsHigher(): void {
@@ -85,10 +86,10 @@ final class TextExtractorLimitTest extends TestCase {
 		$extractor = $this->extractor(null, '128M');
 		$this->assertSame(20 * 1024 * 1024, $extractor->maxFileBytes());
 		$this->assertSame(80 * 1024 * 1024, $extractor->maxFileBytes() * 4);
-		$this->assertSame("hello\n", $extractor->readText($this->file(17 * 1024 * 1024)));
+		$this->assertSame("hello\n", $extractor->read($this->file(17 * 1024 * 1024)));
 	}
 
-	/** readText of a PDF asks for the stored ceiling once and passes that same value into the decode allowance. */
+	/** A production ToolTextContent read of a PDF asks for the stored ceiling once and passes that same value into the decode allowance. */
 	public function testOnePdfReadResolvesTheCeilingOnce(): void {
 		$config = $this->createMock(\OCP\IConfig::class);
 		$config->expects($this->once())->method('getAppValue')
@@ -97,7 +98,7 @@ final class TextExtractorLimitTest extends TestCase {
 		$temp = $this->createMock(ITempManager::class);
 		$extractor = new TextExtractor($temp, new FileReadLimit($config));
 		$pdf = \OCA\Mcp\Tests\Unit\Tools\BrokenTextSamples::pdf();
-		$text = $extractor->readText($this->file(strlen($pdf), 'a.pdf', $pdf, 'application/pdf'));
+		$text = (new ToolTextContent($extractor))->read($this->file(strlen($pdf), 'a.pdf', $pdf, 'application/pdf'))['text'];
 		$this->assertNotSame('', $text);
 	}
 

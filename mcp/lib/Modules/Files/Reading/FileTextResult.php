@@ -7,21 +7,19 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Files\Reading;
 
+use OCA\Mcp\Mcp\Tools\Results\ToolResult;
+use OCA\Mcp\Modules\Files\Extraction\TextExtractor;
+use OCA\Mcp\Modules\Files\Extraction\TextReadResult;
 
-
-/** Builds the text-content response with a separate JSON metadata block. */
+/** Keeps file text isolated from metadata and reports truncation outside the text. */
 final class FileTextResult {
 	/**
-	 * @param string $text the file text, unchanged
-	 * @param array<string, mixed> $metadata path, etag and access of the file it came from
-	 * @return array{content: list<array{type:string, text:string}>}
+	 * @param string $text full file text, unchanged
+	 * @param array<string, mixed> $metadata source path, revision, access and extraction information
+	 * @return array{content:list<array{type:string, text:string}>, structuredContent:array<string,mixed>} one pure text block and metadata
 	 */
 	public function render(string $text, array $metadata): array {
-		return [
-			'content' => [
-				['type' => 'text', 'text' => $text],
-				['type' => 'text', 'text' => json_encode($metadata, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR)],
-			],
-		];
+		$data = TextReadResult::limit(['text' => $text] + $metadata, TextExtractor::MAX_CHARS);
+		return ToolResult::structured($data['text'], $data);
 	}
 }

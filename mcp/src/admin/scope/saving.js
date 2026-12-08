@@ -20,7 +20,7 @@
 		 * @return {Promise<void>}
 		 */
 		async function saveModule(state) {
-			if (state.saving) return
+			if (state.saving || !context.current(state)) return
 			// The revision this module's draft was read at, never one another module moved to since.
 			const body = state.mode === 'unrestricted'
 				? { expectedRevision: state.revision, mode: 'unrestricted' }
@@ -30,14 +30,17 @@
 			context.rerender(state)
 			try {
 				const result = await context.api('PUT', context.scopePath(state.module), null, body)
+				if (!context.current(state)) { context.announce(body.expectedRevision, result.revision); return }
 				state.saving = false
 				context.announce(body.expectedRevision, result.revision)
 				await context.reloadAll(state, result.revision)
-				context.note(state, result.changed ? t('mcp', 'Saved. It applies from the next MCP call of the user; sessions are not ended.') : t('mcp', 'Nothing changed.'))
+				if (!context.current(state)) return
+				context.note(state, result.changed && context.groupId ? t('mcp', 'Saved. The group restriction applies from each member’s next MCP call; sessions are not ended.') : result.changed ? t('mcp', 'Saved. It applies from the next MCP call of the user; sessions are not ended.') : t('mcp', 'Nothing changed.'))
 				if (result.changed && result.receiptId) context.offerUndo(state, result.receiptId, result.revision)
 				context.rerender(state, 'mcp-scope-line-' + state.module)
 				window.dispatchEvent(new Event('mcp-scope-saved'))
 			} catch (error) {
+				if (!context.current(state)) return
 				state.saving = false
 				await context.saveFailed(state, error)
 			}
@@ -113,7 +116,7 @@
 		 * @return {Promise<void>}
 		 */
 		async function undoModule(state) {
-			if (state.saving) return
+			if (state.saving || !context.current(state)) return
 			const { receiptId, savedRevision } = state.undo
 			state.undo = null
 			state.saving = true
@@ -122,9 +125,11 @@
 			try {
 				current = (await context.api('POST', '/api/grants/undo', null, { receiptId, expectedRevision: savedRevision })).revision
 				context.announce(savedRevision, current)
+				if (!context.current(state)) return
 				context.note(state, t('mcp', 'Change undone.'))
 				window.dispatchEvent(new Event('mcp-scope-saved'))
 			} catch (error) {
+				if (!context.current(state)) return
 				context.note(state, error.message === 'unconfirmed'
 					? t('mcp', 'The save could not be confirmed: it may have been applied. The saved scope is shown again; check it before changing it.')
 					: error.status === 409
@@ -136,6 +141,7 @@
 			state.saving = false
 			const line = state.line
 			await context.reloadAll(state, current)
+			if (!context.current(state)) return
 			state.line = line
 			context.rerender(state, 'mcp-scope-line-' + state.module)
 		}

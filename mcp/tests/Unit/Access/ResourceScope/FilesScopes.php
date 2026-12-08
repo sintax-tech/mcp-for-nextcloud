@@ -33,6 +33,21 @@ final class FilesScopes {
 			$value = $items($userId);
 			return $value === false ? throw new PolicyUnavailable('Resource scope unavailable') : $value;
 		});
+		$policy->method('scopeSnapshot')->willReturnCallback(static fn (string $uid) => self::snapshot($test, $items($uid)));
 		return new FilesScope($policy, $guard, $root);
 	}
+	/**
+	 * @param TestCase $test Owning test.
+	 * @param list<string>|null|false $items Selected roots or unreadable.
+	 * @return \OCA\Mcp\Access\ResourceScope\ScopeGuard Immutable snapshot.
+	 */
+	public static function snapshot(TestCase $test, array|null|false $items): \OCA\Mcp\Access\ResourceScope\ScopeGuard {
+		$mapper = (new \ReflectionMethod($test, 'createMock'))->invoke($test, \OCA\Mcp\Db\ResourceScopeMapper::class);
+		$mapper->method('forUser')->willReturnCallback(static function () use ($items): array {
+			if ($items === false) { throw new PolicyUnavailable('Resource scope unavailable'); }
+			return $items === null ? [] : ['files' => ['items' => $items, 'policyRev' => '0']];
+		});
+		return \OCA\Mcp\Access\ResourceScope\ScopeGuard::read($mapper, 'alice');
+	}
+
 }

@@ -34,7 +34,7 @@ final class CardLabelsGatewayTest extends TestCase {
 			new Label(['id'=>1,'boardId'=>20,'title'=>'Keep']),new Label(['id'=>2,'boardId'=>20,'title'=>'Add'])]);
 		$container=$this->createMock(ContainerInterface::class);$container->method('get')->willReturnCallback(fn($id)=>$this->services[$id]);
 		$session=$this->createMock(\OCP\ISession::class);$session->method('get')->with('user_id')->willReturn('alice');
-		$this->gateway=new DeckServiceGateway($container,$this->createMock(\OCP\AppFramework\Utility\ITimeFactory::class),null,$session);
+		$this->gateway=new DeckServiceGateway(new \OCA\Mcp\Tests\Unit\Modules\Deck\CardProtectionContainer($container, new \OCA\Mcp\Tests\Unit\Modules\Deck\NoCardProtections($this)),$this->createMock(\OCP\AppFramework\Utility\ITimeFactory::class),null,$session);
 	}
 	public function testChecksBothReadAndEditBeforeLookingAtAnyLabel():void {
 		$checks=[];

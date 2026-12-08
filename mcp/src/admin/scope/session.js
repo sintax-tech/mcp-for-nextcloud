@@ -15,7 +15,7 @@
 	 * @return {void}
 	 */
 	admin.modules.scope.session = function (context) {
-		const MODULES = ['files', 'calendar', 'tasks']
+		const MODULES = ['files', 'calendar', 'tasks', 'deck', 'mail', 'tables', 'notes', 'talk']
 		const UNDO_SECONDS = 10
 		/** Delay before a message is written, so the same message twice in a row is announced twice (as in the matrix). */
 		const SAY_DELAY = 60
@@ -105,7 +105,7 @@
 		 * @return {string|undefined}
 		 */
 		function title(module) {
-			return { files: t('mcp', 'Files: folders'), calendar: t('mcp', 'Calendar: calendars'), tasks: t('mcp', 'Tasks: task lists') }[module]
+			return { files: t('mcp', 'Files: folders'), calendar: t('mcp', 'Calendar: calendars'), tasks: t('mcp', 'Tasks: task lists'), deck: t('mcp', 'Deck: boards'), mail: t('mcp', 'Mail: accounts and folders'), tables: t('mcp', 'Tables: tables'), notes: t('mcp', 'Notes: folders'), talk: t('mcp', 'Talk: conversations') }[module]
 		}
 
 		/** Describe the effect of an empty selected scope for the given resource module.
@@ -117,6 +117,11 @@
 				files: t('mcp', 'Nothing selected: the Files tools of this user reach no folder.'),
 				calendar: t('mcp', 'Nothing selected: the Calendar tools of this user reach no calendar.'),
 				tasks: t('mcp', 'Nothing selected: the Tasks tools of this user reach no task list.'),
+				deck: t('mcp', 'Nothing selected: the Deck tools of this user reach no board.'),
+				mail: t('mcp', 'Nothing selected: the Mail tools of this user reach no account.'),
+				tables: t('mcp', 'Nothing selected: the Tables tools of this user reach no table.'),
+				notes: t('mcp', 'Nothing selected: the Notes tools of this user reach no note.'),
+				talk: t('mcp', 'Nothing selected: the Talk tools of this user reach no conversation.'),
 			}[module]
 		}
 
@@ -136,6 +141,7 @@
 		 * @return {string}
 		 */
 		function label(item) {
+			if (item.memberVisible === false) return t('mcp', '{id} — not visible to this member', { id: item.id }, undefined, { escape: false })
 			if (item.found === false) return t('mcp', 'Resource no longer found ({id})', { id: item.id }, undefined, { escape: false })
 			return item.path || item.name
 		}

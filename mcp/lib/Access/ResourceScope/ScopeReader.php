@@ -19,7 +19,7 @@ interface ScopeReader {
 	/**
 	 * @param string $userId authenticated user of the operation
 	 * @param string $module scope module (decision D1); a module without scope is never restricted
-	 * @param string $resourceId canonical decimal id of the resource (a calendar id for calendar and tasks)
+	 * @param string $resourceId canonical identity of the module's family (decimal calendar ids; typed Mail account ids)
 	 * @return bool whether the resource is inside the user's scope of that module; true when the module is unrestricted
 	 * @throws PolicyUnavailable when the scope cannot be read: never answered as "unrestricted"
 	 */

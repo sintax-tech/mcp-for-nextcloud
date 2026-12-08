@@ -21,8 +21,9 @@ use OCA\Mcp\Platform\FileAccess\SharedWriteGuard;
 use OCP\Files\Folder;
 
 /**
- * The plan of files_set_tag, read now: the file behind the Files gate, the one tag the call names among those the
- * native catalog lets the actor see, whether the file has it already (the TG-1 read) and who else the change reaches.
+ * The plan of files_set_tag, read now: the file behind the Files gate, the one tag the call names among the user-visible
+ * tags of the native catalog (never an invisible one, for an administrator either), whether the file has it already (the TG-1 read), the visible tags of the item now
+ * and after the change, and who else the change reaches.
  *
  * A file the actor cannot change (no UPDATE, the native write condition) is refused like a missing one, before the
  * tag is even looked up. Nothing is written; the plan is signed with {@see PlanState} so the confirmed call can tell
@@ -69,16 +70,21 @@ final class SetTagPlan {
 				throw new ToolFailure(CommonMessages::notFound());
 			}
 			$hidden = $this->guard->getHiddenTagIds();
-			$tag = TagChoice::pick($requested, FileTagList::parse((string)$this->dav->catalog($uid)->body, $hidden));
+			// An invisible tag is refused like a missing one, for an administrator too, before anything else reads it.
+			$tag = TagChoice::pick($requested, VisibleAssignments::nameable(FileTagList::parse((string)$this->dav->catalog($uid)->body, $hidden)));
 			$fileId = (int)$node->getId();
 			$current = FileTagList::parse((string)$this->dav->tags($uid, $fileId)->body, $hidden);
 			$now = in_array($tag['id'], array_column($current, 'id'), true);
+			[$before, $after] = VisibleAssignments::of($current, $tag, $assigned);
 			$confirmation = $info['scope'] === NodeAccessInfo::PERSONAL ? null : $this->shared->request($info, $path);
 			$plan = ['action' => self::TOOL, 'path' => $path, 'isDir' => NodeAccess::isFolder($node), 'tag' => $tag,
 				'change' => $assigned ? 'assign' : 'remove', 'assigned_now' => $now, 'nothing_to_do' => $now === $assigned,
+				'tags_now' => $before, 'tags_after' => $after,
 				'access' => $info, 'shared' => $confirmation === null ? [] : [$confirmation], 'requiresSharedConfirmation' => $confirmation !== null,
 				'recoverable' => true, 'message' => CommonMessages::planNothingChanged()];
-			$shown = ['file' => $fileId, 'path' => $path, 'tag' => $tag, 'assigned' => $assigned, 'now' => $now, 'scope' => $info['scope']];
+			// The visible tags shown, by ID and name, belong to the approved plan: any change of them makes the plan stale.
+			$shown = ['file' => $fileId, 'path' => $path, 'tag' => $tag, 'assigned' => $assigned, 'now' => $now, 'scope' => $info['scope'],
+				'tags_now' => $before, 'tags_after' => $after];
 			return ['plan' => $plan + [PlanState::ARGUMENT => $this->states->of(self::TOOL, $uid, $shown)], 'file_id' => $fileId, 'tag' => $tag,
 				'assigned' => $assigned, 'noop' => $now === $assigned, 'path' => $path, 'confirmation' => $confirmation];
 		});

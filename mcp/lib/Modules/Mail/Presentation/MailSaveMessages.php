@@ -10,7 +10,9 @@ use OCA\Mcp\L10n\Translator;
 
 /** Wording of the binary save path; MIME remains descriptive and bytes remain unmodified. */
 final class MailSaveMessages {
-	public const TOOL = 'Save one mail attachment unchanged to a new file in Files. Shows a plan first; requires mail.save and Mail 5.10.11 or later. Replaces an existing file only with replace, after a verified copy of it unless the administrator suspended copies while native versioning is active. Never marks the message read.';
+	public const TOOL = 'Save one mail attachment unchanged to a new file in Files. Shows a plan first; requires mail.save and Mail 5.10.11 or later. Replaces an existing file only with replace, after a verified copy of it unless the administrator suspended copies while native versioning is active. Never marks the message read.'
+		. ' The message_id must already exist in the Mail cache; saving reads attachment content from IMAP without synchronizing new messages.'
+		. MailMessages::SYNC_NOTE;
 	/** @return list<string> Localized behavior notes for the save tool. */
 	public static function guideNotes(): array {
 		return [Translator::t('mail_save_attachment saves one unchanged attachment to a new file in Files with mail.save, a confirmed plan and confirm_shared for a foreign destination. It uses BODY.PEEK, refuses occupied names unless replace is passed, applies the final-name file type policy and reports the effective byte limit and any uncertain write. replace requires native versioning and keeps a verified copy of the current file, except while the administrator suspended copies; the plan and receipt then say that no copy was made.')];

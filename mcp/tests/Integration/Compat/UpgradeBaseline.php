@@ -42,11 +42,15 @@ final class UpgradeBaseline {
 	}
 
 	/**
+	 * Keeps the existing rule for 1.2.5 and the whole 1.3.x line, release candidates included, and adds exactly
+	 * 1.4.0, the published baseline of the 1.5.0 upgrade proof. This is a shape check, not a tag catalogue: the
+	 * release tag itself is required to exist by ci/baseline-tag.sh before a baseline is installed.
+	 *
 	 * @param string $version Baseline identity to classify.
 	 * @return bool Whether it uses the modern sidecar, native-client preservation and receipt probe.
 	 */
 	public static function isModern(string $version): bool {
-		return $version === '1.2.5' || preg_match('/^1\.3\.[0-9]+(-rc\.[0-9]+)?$/D', $version) === 1;
+		return $version === '1.2.5' || $version === '1.4.0' || preg_match('/^1\.3\.[0-9]+(-rc\.[0-9]+)?$/D', $version) === 1;
 	}
 
 	/** @return string Recognized installed baseline from the harness checkpoint. */

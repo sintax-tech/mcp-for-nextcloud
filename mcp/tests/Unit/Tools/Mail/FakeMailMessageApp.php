@@ -118,14 +118,14 @@ final class FakeMailMessageApp extends FakeMailApp {
 	 * Stores a cached folder of an account.
 	 *
 	 * @param int $accountId Mail account id
-	 * @param array<string, mixed> $fields id, name, specialUse, cached, locked, selectable, and the three sync tokens
+	 * @param array<string, mixed> $fields id, name, delimiter, unseen, messages, specialUse, cached, locked, selectable, and the three sync tokens
 	 *     newToken/changedToken/vanishedToken (default: Horde tokens of UIDVALIDITY 7, as after a sync)
 	 * @return self this app
 	 */
 	public function withFolder(int $accountId, array $fields): self {
 		$token = self::syncToken('7');
 		$this->folders[(int)$fields['id']] = $fields + ['accountId' => $accountId, 'specialUse' => '[]', 'cached' => true, 'locked' => false, 'selectable' => true,
-			'newToken' => $token, 'changedToken' => $token, 'vanishedToken' => $token];
+			'delimiter' => '.', 'unseen' => 0, 'messages' => 0, 'newToken' => $token, 'changedToken' => $token, 'vanishedToken' => $token];
 		return $this;
 	}
 
@@ -145,6 +145,7 @@ final class FakeMailMessageApp extends FakeMailApp {
 	 * @param int $mailboxId folder id
 	 * @param array<string, mixed> $fields id, uid, subject, sentAt, from, to, cc, seen, flagged, attachments,
 	 *     messageId, threadRootId, preview, body, html, size (RFC822.SIZE), serverMessageId (the server's Message-ID),
+	 *     replyTo (the Reply-To of the envelope, label and email pairs; default none),
 	 *     structure (the BODYSTRUCTURE, a FakeMimePart), attachmentContents (decoded content by part number) and
 	 *     serverFlags (the IMAP flags on the server, lower case; default: from seen and flagged)
 	 * @return self this app
@@ -215,7 +216,7 @@ final class FakeMailMessageApp extends FakeMailApp {
 			'getThread' => fn (object $account, string $root): array => array_values(array_map($this->message(...), array_filter($this->messages,
 				fn (array $m): bool => $m['threadRootId'] === $root && $this->folders[$m['mailboxId']]['accountId'] === $account->getId()))),
 			'getImapMessage' => function (object $client, object $account, object $mailbox, int $uid, bool $loadBody = false): object {
-				$this->journal[] = 'imap:body';
+				$this->journal[] = $loadBody ? 'imap:body' : 'imap:envelope';
 				if ($this->serverFails) {
 					throw new \RuntimeException('IMAP said: secret mailbox detail');
 				}
@@ -338,7 +339,8 @@ final class FakeMailMessageApp extends FakeMailApp {
 				$message->id = 700 + count($this->outbox);
 				$message->status = 0;
 				$this->outbox[] = ['id' => $message->id, 'type' => $message->type, 'accountId' => $message->accountId, 'subject' => $message->subject,
-					'body' => $message->body, 'sendAt' => $message->sendAt, 'to' => $to, 'cc' => $cc, 'bcc' => $bcc, 'attachments' => $attachments];
+					'body' => $message->body, 'sendAt' => $message->sendAt, 'to' => $to, 'cc' => $cc, 'bcc' => $bcc, 'attachments' => $attachments]
+					+ ($message->inReplyToMessageId === null ? [] : ['inReplyToMessageId' => $message->inReplyToMessageId]);
 				return $message;
 			},
 			'sendMessage' => function (FakeLocalMessage $message, object $account): FakeLocalMessage {
@@ -360,11 +362,14 @@ final class FakeMailMessageApp extends FakeMailApp {
 	 * @param int $accountId the account it is sent from
 	 * @param string $subject subject
 	 * @param string $body plain text
+	 * @param string|null $inReplyToMessageId the Message-ID a reply answers
 	 * @return object the message
 	 */
-	public function newOutgoingMessage(string $userId, int $accountId, string $subject, string $body): object {
+	public function newOutgoingMessage(string $userId, int $accountId, string $subject, string $body, ?string $inReplyToMessageId = null): object {
 		$this->assertOn();
-		return new FakeLocalMessage(0, $accountId, $subject, $body, null);
+		$message = new FakeLocalMessage(0, $accountId, $subject, $body, null);
+		$message->inReplyToMessageId = $inReplyToMessageId;
+		return $message;
 	}
 
 	/**
@@ -604,6 +609,9 @@ final class FakeMailMessageApp extends FakeMailApp {
 		return new RecordingDouble('Mailbox', [
 			'getId' => static fn (): int => $row['id'],
 			'getName' => static fn (): string => $row['name'],
+			'getDelimiter' => static fn (): ?string => $row['delimiter'],
+			'getUnseen' => static fn (): ?int => $row['unseen'],
+			'getMessages' => static fn (): ?int => $row['messages'],
 			'getAccountId' => static fn (): int => $row['accountId'],
 			'getSpecialUse' => static fn (): string => $row['specialUse'],
 			'getSelectable' => static fn (): ?bool => $row['selectable'],
@@ -672,7 +680,7 @@ final class FakeMailMessageApp extends FakeMailApp {
 			'getHtmlBody' => static fn (int $id): string => (string)$row['html'],
 			'jsonSerialize' => static fn (): array => ['hasHtmlBody' => $row['html'] !== null],
 			'getAttachments' => static fn (): array => $row['attachmentList'],
-			'getReplyTo' => fn (): object => $this->addressList([]),
+			'getReplyTo' => fn (): object => $this->addressList($row['replyTo'] ?? []),
 			'getMessageId' => static fn (): string => $row['serverMessageId'] ?? (string)$row['messageId'],
 			'isEncrypted' => static fn (): bool => false,
 			'isSigned' => static fn (): bool => false,

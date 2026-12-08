@@ -8,7 +8,8 @@ declare(strict_types=1);
 namespace OCA\Mcp\Tests\Integration\Deck;
 
 use OCA\Mcp\Access\Grants\GrantPolicy;
-use OCP\IConfig;
+use OCP\{IAppConfig, IConfig};
+use OCA\Mcp\Tests\Integration\Support\NativeAppConfigSnapshot;
 use OCP\IUserManager;
 use OCP\Server;
 use RuntimeException;
@@ -17,8 +18,8 @@ use RuntimeException;
 final class FunctionalDeckScene {
 	/** @var array<string,string> Interactive account IDs and their local login passwords; the automation password is never retained. */
 	public array $accounts = [];
-	/** @var array<string,string> Exact app settings restored after the scenario. */
-	private array $settings = [];
+	/** @var NativeAppConfigSnapshot Exact values, native types and flags restored after the scenario. */
+	private NativeAppConfigSnapshot $settings;
 	/** @var list<array{uid:string,board:int}> Native boards owned by this fixture. */
 	private array $boards = [];
 	/** @var list<string> All fixture accounts, including the credential-only automation control. */
@@ -26,10 +27,7 @@ final class FunctionalDeckScene {
 
 	/** Create isolated users through core and grant Deck access through the real policy API. */
 	public function __construct() {
-		$config = Server::get(IConfig::class);
-		foreach ($config->getAppKeys('mcp') as $key) {
-			$this->settings[$key] = $config->getAppValue('mcp', $key);
-		}
+		$this->settings = new NativeAppConfigSnapshot(Server::get(IAppConfig::class), Server::get(IConfig::class), 'mcp');
 		$policy = Server::get(GrantPolicy::class);
 		$policy->setGlobalEnabled(true);
 		foreach (['a', 'b', 'service', 'outsider'] as $role) {
@@ -99,14 +97,6 @@ final class FunctionalDeckScene {
 		foreach ($this->uids as $uid) {
 			Server::get(IUserManager::class)->get($uid)?->delete();
 		}
-		$config = Server::get(IConfig::class);
-		foreach ($config->getAppKeys('mcp') as $key) {
-			if (!array_key_exists($key, $this->settings)) {
-				$config->deleteAppValue('mcp', $key);
-			}
-		}
-		foreach ($this->settings as $key => $value) {
-			$config->setAppValue('mcp', $key, $value);
-		}
+		$this->settings->restore();
 	}
 }

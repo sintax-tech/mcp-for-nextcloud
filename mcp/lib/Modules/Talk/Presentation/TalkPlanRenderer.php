@@ -45,6 +45,8 @@ final class TalkPlanRenderer {
 				'talk_quote_file' => self::quote($plan),
 				'talk_message_user' => self::directMessage($plan),
 				'talk_create_group' => self::group($plan),
+				FileRoomAnswers::TOOL => FileRoomAnswers::render($plan),
+				FileJoinAnswers::TOOL => FileJoinAnswers::render($plan),
 				default => null,
 			};
 		} catch (Throwable) {
@@ -68,6 +70,11 @@ final class TalkPlanRenderer {
 		}
 
 		$body = [TalkPlanMessages::planToConversation($conversation), '', TalkPlanValues::excerpt($message)];
+
+		$file = TalkPlanValues::stringAt($plan, 'conversation', 'file', 'path');
+		if ($file !== null) {
+			array_splice($body, 1, 0, [TalkPlanMessages::planFileConversation($file)]);
+		}
 
 		$quoted = TalkPlanValues::quoteBlock(TalkPlanValues::valueAt($plan, 'draft', 'replyTo'));
 		if ($quoted !== null) {

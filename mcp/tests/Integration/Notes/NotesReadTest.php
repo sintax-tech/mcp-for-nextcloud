@@ -50,23 +50,23 @@ final class NotesReadTest extends ExclusionTestCase {
 		$this->assertArrayHasKey($id, $notes);
 		$read = $client->tool('notes_read', ['id' => $id]);
 		$this->assertTrue($read->ok(), $read->describe());
-		$this->assertSame("# QA\nMilch und Brot\n", $read->json()['content'], $read->describe());
+		$this->assertSame("# QA\nMilch und Brot\n", $read->structured()['content'], $read->describe());
 		$path = '/' . $folder . '/' . $this->run . '/QA.md';
-		$this->assertSame($path, $read->json()['path']);
-		$this->assertSame($notes[$id]['etag'], $read->json()['etag']);
-		$this->assertArrayNotHasKey('structuredContent', $read->result());
+		$this->assertSame($path, $read->structured()['path']);
+		$this->assertSame($notes[$id]['etag'], $read->structured()['etag']);
+		$this->assertSame([['type' => 'text', 'text' => $read->structured()['content']]], $read->result()['content']);
 		// Nextcloud may reuse the ETag for writes within the same second; edit in the next one.
 		$now = time();
 		while (time() === $now) {
 			usleep(50000);
 		}
-		$edited = $client->write('notes_edit', ['id' => $id, 'etag' => $read->json()['etag'], 'content' => "Updated\n"]);
+		$edited = $client->write('notes_edit', ['id' => $id, 'etag' => $read->structured()['etag'], 'content' => "Updated\n"]);
 		$this->assertTrue($edited->ok(), $edited->describe());
 		$again = $client->tool('notes_read', ['id' => $id]);
 		$this->assertTrue($again->ok(), $again->describe());
-		$this->assertSame("Updated\n", $again->json()['content'], $again->describe());
-		$this->assertSame($path, $again->json()['path']);
-		$this->assertSame($edited->json()['etag'], $again->json()['etag']);
-		$this->assertNotSame($read->json()['etag'], $again->json()['etag']);
+		$this->assertSame("Updated\n", $again->structured()['content'], $again->describe());
+		$this->assertSame($path, $again->structured()['path']);
+		$this->assertSame($edited->json()['etag'], $again->structured()['etag']);
+		$this->assertNotSame($read->structured()['etag'], $again->structured()['etag']);
 	}
 }

@@ -45,6 +45,11 @@ final class SearchOrder implements ISearchOrder {
 			$cmp = strcasecmp($a->getName(), $b->getName());
 			return $this->direction === self::DIRECTION_DESCENDING ? -$cmp : $cmp;
 		}
+		if ($this->field === 'fileid') {
+			// Folder::search merges the rows of several mounts and sorts again with this: keep the SQL order by ID.
+			$cmp = (int)$a->getId() <=> (int)$b->getId();
+			return $this->direction === self::DIRECTION_DESCENDING ? -$cmp : $cmp;
+		}
 		return 0;
 	}
 }

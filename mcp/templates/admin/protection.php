@@ -31,5 +31,9 @@ declare(strict_types=1);
             <span class="mcp-status" id="mcp-tags-status" aria-live="polite"></span>
         </div>
     </div>
+    <div class="section mcp-block" id="mcp-block-item-protections">
+        <h2><?php p($l->t('Protected items')); ?></h2>
+        <div id="mcp-item-protections"></div>
+    </div>
     </div>
 

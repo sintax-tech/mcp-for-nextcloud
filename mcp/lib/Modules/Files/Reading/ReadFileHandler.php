@@ -10,7 +10,7 @@ namespace OCA\Mcp\Modules\Files\Reading;
 use OCA\Mcp\Platform\FileAccess\NodeAccessInfo;
 use OCA\Mcp\Platform\FileAccess\PathGuard;
 use OCP\Files\Folder;
-use OCA\Mcp\Modules\Files\Extraction\TextExtractor;
+use OCA\Mcp\Modules\Files\Extraction\ToolTextContent;
 use OCA\Mcp\Modules\Files\FilesCallContext;
 use OCA\Mcp\Modules\Files\Images\OcrSupport;
 
@@ -20,7 +20,7 @@ final class ReadFileHandler implements FileTextListing {
 	 * @param FilesCallContext $context actor-root admission and node-access mapping
 	 * @param ReadableFile $readable visible file resolver
 	 * @param NodeAccessInfo $accessInfo node access metadata formatter
-	 * @param TextExtractor $extractor document text extractor
+	 * @param ToolTextContent $extractor document text extractor
 	 * @param OcrSupport $ocr image text extraction support
 	 * @param FileTextResult $texts text and metadata response formatter
 	 */
@@ -28,7 +28,7 @@ final class ReadFileHandler implements FileTextListing {
 		private FilesCallContext $context,
 		private ReadableFile $readable,
 		private NodeAccessInfo $accessInfo,
-		private TextExtractor $extractor,
+		private ToolTextContent $extractor,
 		private OcrSupport $ocr,
 		private FileTextResult $texts,
 	) {
@@ -44,10 +44,9 @@ final class ReadFileHandler implements FileTextListing {
 	}
 
 	/**
-	 * The text stays in content[0] exactly as it always was; content[1] carries the metadata the client
-	 * needs to place the text and to know who owns the file.
+	 * The sole text block contains file text. Source, access and truncation remain structured metadata.
 	 *
-	 * @return array{content: list<array{type:string, text:string}>}
+	 * @return array{content:list<array{type:string, text:string}>, structuredContent:array<string,mixed>}
 	 * @param Folder $root actor folder used to resolve relative paths
 	 * @param string $userId authenticated actor identifier
 	 * @param string $path user-relative file path
@@ -59,10 +58,12 @@ final class ReadFileHandler implements FileTextListing {
 			'mime' => (string)$file->getMimetype(), 'access' => $this->accessInfo->describe($file, $userId)];
 		$scannable = OcrSupport::canLackText($file->getName(), (string)$file->getMimetype());
 		$isImage = $scannable && str_starts_with(strtolower((string)$file->getMimetype()), 'image/');
-		$text = $isImage ? '' : $this->extractor->readText($file);
-		if ($scannable && trim($text) === '') {
+		$extracted = $isImage ? ['text' => '', 'extraction_method' => 'ocr', 'lossless' => false, 'lossless_reason' => 'no_text_layer'] : $this->extractor->read($file);
+		$text = $extracted['text'];
+		$meta += array_diff_key($extracted, ['text' => true]);
+		if ($scannable && trim($text) === '' && !isset($extracted['notice'])) {
 			$notice = $this->ocr->noTextNotice();
-			return $this->texts->render($notice, $meta + ['text_layer' => false, 'ocr_active' => $this->ocr->isActive(), 'notice' => $notice]);
+			return $this->texts->render('', array_replace($meta, ['text_layer' => false, 'ocr_active' => $this->ocr->isActive(), 'notice' => $notice, 'lossless' => false, 'lossless_reason' => 'no_text_layer']));
 		}
 		return $this->texts->render(
 			$text,

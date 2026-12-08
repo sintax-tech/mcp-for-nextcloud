@@ -20,7 +20,7 @@ interface CalendarStore extends \OCA\Mcp\Platform\Dav\CalDavObjects {
 	 * Lists the calendars owned by or shared with a principal.
 	 *
 	 * @param string $principalUri e.g. "principals/users/alice"
-	 * @return list<array{id:int, uri:string, displayName:string, ownerPrincipal:string, readOnly:bool, components:list<string>, deleted:bool}> the calendars of the principal, owned and shared, as backend rows
+	 * @return list<array{id:int, uri:string, displayName:string, ownerPrincipal:string, readOnly:bool, components:list<string>, deleted:bool, timezone?:\DateTimeZone,timezoneResolver?:\Closure}> the calendars of the principal, owned and shared, as backend rows
 	 */
 	public function calendarsForPrincipal(string $principalUri): array;
 

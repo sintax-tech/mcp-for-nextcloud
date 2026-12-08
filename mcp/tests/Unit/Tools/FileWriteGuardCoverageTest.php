@@ -19,6 +19,11 @@ final class FileWriteGuardCoverageTest extends TestCase {
 	 */
 	private function classified(): array {
 		return [
+			'Modules/Calendar/Editing/OccurrenceEdit.php#apply:touch:1' => 'guarded: OCA\\Mcp\\Tests\\Unit\\Modules\\Calendar\\EditOccurrenceTest::testComponentEditorPreservesTheOtherStoredComponents',
+			'Modules/Calendar/Deletion/OccurrenceCancellation.php#apply:touch:1' => 'guarded: OCA\\Mcp\\Tests\\Unit\\Modules\\Calendar\\OccurrenceCancellationTest::testInvitedInstanceKeepsAttendeesAndExcludesItsOriginalMasterDate',
+			'Modules/Calendar/Deletion/OccurrenceCancellation.php#exclude:touch:1' => 'guarded: OCA\\Mcp\\Tests\\Unit\\Modules\\Calendar\\OccurrenceCancellationTest::testUninvitedOccurrenceUsesTypedExdate',
+			'Modules/Files/Reading/FilesAttachmentSource.php#contents:fopen:1' => 'read: protected Files stream after attachment metadata admission; MailDraftFileCopiesTest proves byte verification before any native draft',
+			'Modules/Mail/Integration/MailAttachedDraftStore.php#create:literal-copy:1' => 'label: attachment preparation stage identifier, not a copy API',
 			'Access/Grants/GrantCatalog.php#<global>:literal-move:1' => 'label: files operation catalog entry',
 			'Access/Grants/GrantCatalog.php#<global>:literal-move:2' => 'label: notes operation catalog entry',
 			'Access/Grants/GrantCatalog.php#<global>:literal-move:3' => 'label: deck operation catalog entry',
@@ -70,6 +75,10 @@ final class FileWriteGuardCoverageTest extends TestCase {
 			'Modules/Mail/Extraction/MailAttachmentDocument.php#text:file_put_contents:1' => 'temporary: ITempManager local zip of a mail attachment, not a Files node',
 			'Modules/Mail/Integration/MailMoveStore.php#move:move:1' => 'guarded: OCA\\Mcp\\Tests\\Unit\\Tools\\Mail\\MailMoveToolsTest::testAnotherGenerationNeverMovesAMessage',
 			'Modules/Mail/Moving/MoveMessageHandler.php#handle:move:1' => 'guarded: OCA\\Mcp\\Tests\\Unit\\Tools\\Mail\\MailMoveToolsTest::testAConfirmedCallMovesOnTheCheckedSelection',
+			'Modules/Calendar/Composing/ExplicitDates.php#filter:copy:1' => 'DAV: clone an in-memory recurrence property, not a Files copy',
+			'Modules/Calendar/Composing/ExplicitDates.php#split:copy:1' => 'DAV: clone an in-memory recurrence property into the old series, not Files',
+			'Modules/Calendar/Composing/ExplicitDates.php#split:copy:2' => 'DAV: clone an in-memory recurrence property into the new series, not Files',
+			'Modules/Calendar/Composing/SeriesPartition.php#split:touch:1' => 'DAV: update the in-memory old series timestamp, not Files touch',
 			'Modules/Calendar/Editing/UpdateEventDraft.php#prepare:touch:1' => 'DAV: update an in-memory event timestamp, not Files touch',
 			'Access/FileTypes/FileWritePolicy.php#recoverStringType:rollback:1' => 'database: rollback owned configuration repair, not Files',
 
@@ -117,15 +126,15 @@ final class FileWriteGuardCoverageTest extends TestCase {
 	}
 
 	/**
-	 * Keep all 48 calls, including the two reorganization facade delegations, and all 21 explicit literals visible.
+	 * Keep all 63 calls, including the recurrence property copies, and all 30 explicit literals visible.
 	 *
 	 * @return void
 	 */
 	public function testLiteralLabelsKeepTheOriginalCallInventory(): void {
 		$calls = FileWriteSinkInventory::calls(FileWriteSinkInventory::sources(__DIR__ . '/../../../lib'));
 		$literals = array_values(array_filter($calls, static fn (string $call): bool => str_contains($call, ':literal-')));
-		self::assertCount(29, $literals);
-		self::assertCount(55, array_diff($calls, $literals));
+		self::assertCount(30, $literals);
+		self::assertCount(63, array_diff($calls, $literals));
 		foreach ($calls as $call) {
 			self::assertDoesNotMatchRegularExpression('/:(?:literal-)?(?:writestream|fputs):/', $call);
 		}

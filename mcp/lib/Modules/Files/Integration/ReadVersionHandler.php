@@ -8,7 +8,9 @@ declare(strict_types=1);
 namespace OCA\Mcp\Modules\Files\Integration;
 
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
+use OCA\Mcp\Modules\Files\Reading\FileTextResult;
 use OCA\Mcp\Mcp\Tools\Results\ToolResult;
+use OCA\Mcp\Modules\Files\Extraction\ToolTextContent;
 use OCA\Mcp\Modules\Files\FilesCallContext;
 use OCA\Mcp\Modules\Files\Images\OcrSupport;
 use OCA\Mcp\Modules\Files\Presentation\ReadingMessages;
@@ -28,14 +30,12 @@ use OCP\Files\NotFoundException;
  * with the OCR notice for a scan or an image without a text layer.
  */
 final class ReadVersionHandler {
-	/** Characters returned before the text is truncated. */
-	public const MAX_CHARS = 100000;
-
 	/**
 	 * @param FilesCallContext $context actor-root admission and node-access mapping
 	 * @param VersionTools $versions version listing and content access
 	 * @param ReadableFile $readable visible file resolver
 	 * @param TextExtractor $extractor Turns the version bytes into text.
+	 * @param ToolTextContent $texts byte-preserving text extraction
 	 * @param OcrSupport $ocr Notice and state of the OCR for a version without text.
 	 */
 	public function __construct(
@@ -43,6 +43,7 @@ final class ReadVersionHandler {
 		private VersionTools $versions,
 		private \OCA\Mcp\Modules\Files\Reading\ReadableFile $readable,
 		private TextExtractor $extractor,
+		private ToolTextContent $texts,
 		private OcrSupport $ocr,
 	) {
 	}
@@ -53,7 +54,10 @@ final class ReadVersionHandler {
 	 * @return array<string,mixed> unchanged tool result
 	 */
 	public function handle(array $arguments, string $userId): array {
-		return $this->context->run($userId, fn (Folder $root): array => ToolResult::json($this->read($this->readable->get($root, $arguments['path']), PathGuard::normalize($arguments['path']), $arguments['version'], $userId)));
+		return $this->context->run($userId, function (Folder $root) use ($arguments, $userId): array {
+			$data = $this->read($this->readable->get($root, $arguments['path']), PathGuard::normalize($arguments['path']), $arguments['version'], $userId);
+			return ToolResult::structured($data['text'], $data);
+		});
 	}
 
 	/**
@@ -61,7 +65,7 @@ final class ReadVersionHandler {
 	 * @param string $path Normalized user-relative path of $file.
 	 * @param string $revision Version identifier as returned by files_versions_list.
 	 * @param string $viewerUid Authenticated user.
-	 * @return array{path:string, version:string, size:int, mime:string, text:string, truncated:bool, text_layer?:bool, ocr_active?:bool, notice?:string}
+	 * @return array{path:string, version:string, size:int, mime:string, text:string, extraction_method:string, lossless:bool, lossless_reason?:string, truncated:bool, returned_characters?:int, total_characters?:int, text_layer?:bool, ocr_active?:bool, notice?:string}
 	 * @throws ToolFailure When versioning is off, the version does not exist, cannot be read or is too large.
 	 * @throws NotFoundException When files_versions has no stored file for a version other than the current one.
 	 */
@@ -82,19 +86,21 @@ final class ReadVersionHandler {
 		$mime = $version->getMimeType();
 		$name = $version->getSourceFileName() ?: $path;
 		$scannable = OcrSupport::canLackText($name, $mime);
-		$text = $scannable && str_starts_with(strtolower($mime), 'image/') ? '' : $this->extractor->extractBytes($bytes, $name, $mime, $limit);
-		if ($scannable && trim($text) === '') {
+		$extracted = $scannable && str_starts_with(strtolower($mime), 'image/')
+			? ['text' => '', 'extraction_method' => 'ocr', 'lossless' => false, 'lossless_reason' => 'no_text_layer']
+			: $this->texts->fromBytes($bytes, $name, $mime, $limit);
+		$text = $extracted['text'];
+		if ($scannable && trim($text) === '' && !isset($extracted['notice'])) {
 			$notice = $this->ocr->noTextNotice();
-			return ['path' => $path, 'version' => $revision, 'size' => strlen($bytes), 'mime' => $mime, 'text' => $notice,
-				'truncated' => false, 'text_layer' => false, 'ocr_active' => $this->ocr->isActive(), 'notice' => $notice];
+			return ['path' => $path, 'version' => $revision, 'size' => strlen($bytes), 'mime' => $mime, 'text' => '', 'extraction_method' => $extracted['extraction_method'],
+				'lossless' => false, 'lossless_reason' => 'no_text_layer', 'truncated' => false, 'text_layer' => false, 'ocr_active' => $this->ocr->isActive(), 'notice' => $notice];
 		}
-		return [
+		$result = (new FileTextResult())->render($text, [
 			'path' => $path,
 			'version' => $revision,
 			'size' => strlen($bytes),
 			'mime' => $mime,
-			'text' => mb_strlen($text) > self::MAX_CHARS ? mb_substr($text, 0, self::MAX_CHARS) . "\n\n" . ReadingMessages::textTruncated() : $text,
-			'truncated' => mb_strlen($text) > self::MAX_CHARS,
-		];
+		] + array_diff_key($extracted, ['text' => true]));
+		return ['text' => $result['content'][0]['text']] + $result['structuredContent'];
 	}
 }

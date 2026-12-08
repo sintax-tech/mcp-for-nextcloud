@@ -73,10 +73,7 @@ final class CardFileLinkPreparation {
 				throw new \OCA\Mcp\Modules\Deck\Failures\DeckRefusalException(\OCA\Mcp\Modules\Deck\Attachments\CardLinkMessages::duplicate());
 			}
 			$shares = $this->native->visibleShares($uid, $resolved['node']);
-			$scope = $this->grants->scopeItems($uid, 'files');
-			if ($scope !== null) {
-				sort($scope, SORT_STRING);
-			}
+			$scope = $this->grants->scopeSnapshot($uid)->predicates('files');
 			$tags = $this->guard->getHiddenTagIds();
 			sort($tags, SORT_NUMERIC);
 			$card = $source['card'];

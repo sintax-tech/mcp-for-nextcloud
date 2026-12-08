@@ -30,7 +30,7 @@ REGEX;
 		$groups = match (basename($path)) {
 			'admin-grants.js' => ['matrix', 'oauth-clients', 'protection', 'checkout', 'logs'],
 			'admin-overrides.js' => ['overrides'],
-			'admin-groups.js' => ['groups'],
+			'admin-groups.js' => ['groups', 'group-scope'],
 			'admin-scope.js' => ['scope'],
 			'admin-inspector.js' => ['inspector'],
 			'admin-file-write-policy.js' => ['file-write-policy', 'backups'],

@@ -10,6 +10,9 @@ namespace OCA\Mcp\Tests\Unit\Tools\Calendar\Scheduling;
 use OCA\Mcp\Tests\Unit\Tools\Calendar\FakeCalendarStore;
 use OCA\Mcp\Tests\Unit\Tools\Calendar\ScopeStub;
 use OCA\Mcp\Modules\Calendar\Scheduling\SharedCalendarFinder;
+use OCA\Mcp\Modules\Calendar\Locating\CalendarStore;
+use OCA\Mcp\Modules\Calendar\Locating\ScopedCalendarAccess;
+use OCA\Mcp\Platform\Dav\Calendar;
 use OCP\IGroupManager;
 use OCP\IUser;
 use OCP\IUserManager;
@@ -148,4 +151,17 @@ final class SharedCalendarFinderTest extends TestCase {
 		}
 		self::assertSame(['Alpha', 'Zeta'], array_column($this->finder->candidates('alice', ['bob']), 'name'));
 	}
+	/** Read-only feeds never trigger a regular-calendar shares lookup, even when their numeric ids collide. */
+	public function testSubscriptionsNeverReadSharesOfSameIdRegularCalendar(): void {
+		$access = $this->createMock(ScopedCalendarAccess::class);
+		$access->method('visible')->willReturn([new Calendar(7, 'feed', 'Feed', 'alice', self::ORGANIZER, false, '/feed/', true)]);
+		$store = $this->createMock(CalendarStore::class);
+		$store->expects(self::never())->method('sharesOf');
+		$users = $this->createMock(IUserManager::class);
+		$users->method('get')->willReturn($this->createMock(IUser::class));
+		$groups = $this->createMock(IGroupManager::class);
+		$groups->method('getUserGroupIds')->willReturn([]);
+		self::assertSame([], (new SharedCalendarFinder($access, $store, $users, $groups))->candidates('alice', ['bob']));
+	}
+
 }

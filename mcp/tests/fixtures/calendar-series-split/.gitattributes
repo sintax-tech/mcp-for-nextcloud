@@ -1,0 +1,8 @@
+# SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+# Pinned source/original and derived SHA-256 values describe exact bytes.
+* -text whitespace=cr-at-eol
+
+# Preserve the five blank lines with upstream trailing spaces in this pinned source.
+upstream/davx5-ICalendarGeneratorTest.kt.txt whitespace=cr-at-eol,-blank-at-eol

@@ -9,7 +9,6 @@ namespace OCA\Mcp\Modules\Files\Tagging;
 
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
-use OCA\Mcp\Access\ResourceScope\FilesAccessGuard;
 use OCA\Mcp\Mcp\Confirmation\PlanChanged;
 use OCA\Mcp\Mcp\Confirmation\PlanState;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
@@ -21,20 +20,21 @@ use Throwable;
 /**
  * The confirmed files_set_tag: the plan is read again, must match the plan_state the user approved, the files.tags
  * grant is read again, a file of someone else needs confirm_shared, and only then the one relation changes through
- * native DAV ({@see FileMetadataDav::relate()}). The receipt reads the file's tags back the way files_list_tags does.
+ * native DAV ({@see FileMetadataDav::relate()}), once. The receipt ({@see SetTagReceipt}) reads the file's tags back the way
+ * files_list_tags does and says what is known of the effect.
  */
 final class SetTagHandler {
 	/**
 	 * @param SetTagPlan $plans the plan, read now
 	 * @param GrantPolicy $policy the write grant, checked again before the write
-	 * @param FileMetadataDav $dav the native relation write and the read-back
-	 * @param FilesAccessGuard $guard source of the MCP exclusion tag IDs for the read-back
+	 * @param FileMetadataDav $dav the native relation write
+	 * @param SetTagReceipt $receipts the read-back and the receipt of the attempt
 	 */
 	public function __construct(
 		private SetTagPlan $plans,
 		private GrantPolicy $policy,
 		private FileMetadataDav $dav,
-		private FilesAccessGuard $guard,
+		private SetTagReceipt $receipts,
 	) {
 	}
 
@@ -59,24 +59,19 @@ final class SetTagHandler {
 		if ($built['confirmation'] !== null && ($arguments['confirm_shared'] ?? false) !== true) {
 			return $built['confirmation'];
 		}
-		$error = null;
+		$acknowledged = null;
 		if (!$built['noop']) {
 			try {
 				$this->dav->relate($uid, $built['file_id'], $built['tag']['id'], $built['assigned']);
+				$acknowledged = true;
 			} catch (ToolFailure) {
 				// The native refusal of the tag or the file, rebuilt so it is the very refusal of a missing file.
 				throw new ToolFailure(CommonMessages::notFound());
 			} catch (Throwable) {
-				$error = TaggingMessages::writeFailed();
+				// The relation may have been committed before the failure: the receipt decides from the read-back.
+				$acknowledged = false;
 			}
 		}
-		try {
-			$tags = FileTagList::parse((string)$this->dav->tags($uid, $built['file_id'])->body, $this->guard->getHiddenTagIds());
-			$now = in_array($built['tag']['id'], array_column($tags, 'id'), true);
-		} catch (Throwable) {
-			[$tags, $now] = [null, null];
-		}
-		return ['changed' => $error === null && !$built['noop'], 'path' => $built['path'], 'tag' => $built['tag'],
-			'assigned' => $now, 'tags' => $tags] + ($error === null ? [] : ['error' => $error]);
+		return $this->receipts->after($uid, $built, $acknowledged);
 	}
 }

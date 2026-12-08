@@ -12,6 +12,7 @@ use OCA\Mcp\L10n\Translator;
 use OCA\Mcp\Access\Grants\GrantCatalog;
 use OCA\Mcp\Access\Logs\LogsAccess;
 use OCA\Mcp\Mcp\Protocol\McpProtocol;
+use OCA\Mcp\Mcp\Protocol\ServerIdentity;
 use OCA\Mcp\Mcp\Prompts\PromptCatalog;
 use OCA\Mcp\Tests\Unit\InMemoryConfig;
 use OCA\Mcp\Tests\Unit\InstalledApp;
@@ -20,6 +21,7 @@ use OCA\Mcp\Mcp\Tools\ToolPresentation;
 use OCA\Mcp\Mcp\Tools\ToolRegistry;
 use OCP\App\IAppManager;
 use OCP\IL10N;
+use OCP\IURLGenerator;
 use OCP\IUser;
 use OCP\IUserManager;
 use PHPUnit\Framework\TestCase;
@@ -101,10 +103,27 @@ final class ToolsListContractTest extends TestCase {
 		$modules = array_map(fn (string $class) => $this->build($class), Application::MODULES);
 		$installed = $this->createMock(IAppManager::class);
 		InstalledApp::mock($installed);
+		$urls = $this->createMock(IURLGenerator::class);
+		$urls->method('imagePath')->willReturnCallback(static fn (string $app, string $image): string => "/apps/$app/img/$image");
+		$urls->method('getAbsoluteURL')->willReturnCallback(static fn (string $url): string => 'https://cloud.example' . $url);
 		$protocol = new McpProtocol(new ToolRegistry($modules, $policy, $apps, $users, $this->createMock(LoggerInterface::class)),
-			new PromptCatalog(), $policy, $this->createMock(LoggerInterface::class), $installed);
+			new PromptCatalog(), $policy, $this->createMock(LoggerInterface::class), new ServerIdentity($installed, $urls));
 		$out = $protocol->handle($request, $version, 'alice', json_decode($headers, true));
 		return json_encode($out['body'], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+	}
+
+	/** @return void Discovery explains that mixed imported recurrence follows native extra dates rather than the rule. */
+	public function testCalendarListingPublishesTheMixedRecurrenceLimitation(): void {
+		$expected = 'An item with recurrenceSource RRULE+RDATE comes from an imported series with both a rule and extra dates; Nextcloud uses the start and the extra dates only, ignoring the rule, and the listed items reflect that native expansion.';
+		try {
+			foreach (['en', 'pt_BR', 'es', 'de'] as $language) {
+				Translator::use(new JsonL10n($language));
+				$tools = array_column(json_decode($this->toolsListJson(), true, 512, JSON_THROW_ON_ERROR)['result']['tools'], null, 'name');
+				self::assertStringContainsString($expected, $tools['calendar_list_events']['description'], $language);
+			}
+		} finally {
+			Translator::reset();
+		}
 	}
 
 	public function testEveryToolIsAValidMcpTool(): void {
@@ -329,9 +348,12 @@ final class ToolsListContractTest extends TestCase {
 		$policy = \OCA\Mcp\Tests\Unit\InMemoryConfig::policy((new InMemoryConfig())->mock($this), new \OCA\Mcp\Tests\Unit\OAuth\Storage\InMemoryOAuthStore());
 		$apps = $this->createMock(IAppManager::class);
 		InstalledApp::mock($apps);
+		$urls = $this->createMock(IURLGenerator::class);
+		$urls->method('imagePath')->willReturnCallback(static fn (string $app, string $image): string => "/apps/$app/img/$image");
+		$urls->method('getAbsoluteURL')->willReturnCallback(static fn (string $url): string => 'https://cloud.example' . $url);
 		$protocol = new McpProtocol(new ToolRegistry([], $policy, $apps,
 			$this->createMock(IUserManager::class), $this->createMock(LoggerInterface::class)),
-			new PromptCatalog(), $policy, $this->createMock(LoggerInterface::class), $apps);
+			new PromptCatalog(), $policy, $this->createMock(LoggerInterface::class), new ServerIdentity($apps, $urls));
 		$out = $protocol->handle(json_encode(['jsonrpc' => '2.0', 'id' => 1, 'method' => 'initialize', 'params' => [
 			'protocolVersion' => '2025-11-25', 'capabilities' => new \stdClass(), 'clientInfo' => ['name' => 'Claude-User', 'version' => '1.0'],
 		]]), '', 'alice');

@@ -8,6 +8,7 @@ namespace OCA\Mcp\Modules\Talk\Replying;
 
 use OCA\Mcp\Modules\Talk\Locating\Conversation;
 use OCA\Mcp\Modules\Talk\Locating\ConversationResolver;
+use OCA\Mcp\Modules\Talk\Locating\FileBinding;
 use OCA\Mcp\Modules\Talk\ReferenceLinker;
 use OCA\Mcp\Modules\Talk\TalkArguments;
 
@@ -17,11 +18,13 @@ final class ReplyDraft {
 	 * @param TalkArguments $arguments existing argument shape checks
 	 * @param ConversationResolver $resolver existing writable-conversation resolver
 	 * @param ReferenceLinker $references existing reference authorization and linking
+	 * @param FileBinding $files the file the reply names with path, held against the conversation on both calls
 	 */
 	public function __construct(
 		private TalkArguments $arguments,
 		private ConversationResolver $resolver,
 		private ReferenceLinker $references,
+		private FileBinding $files,
 	) {
 	}
 
@@ -39,7 +42,11 @@ final class ReplyDraft {
 	public function resolve(string $userId, array $arguments): array {
 		$message = $this->arguments->message($arguments);
 		$reference = $this->arguments->reference($arguments);
-		$conversation = $this->resolver->resolveForWriting($userId, $this->arguments->token($arguments));
+		$token = $this->arguments->token($arguments);
+		// The file the reply names is held to the token before any write check, so a mismatch never reads as a
+		// read-only room or a closed lobby.
+		$this->files->assertBound($userId, $token, $this->arguments->optionalPath($arguments));
+		$conversation = $this->resolver->resolveForWriting($userId, $token);
 
 		$item = $reference === null ? null : $this->references->resolve($userId, $reference);
 		if ($item !== null) {

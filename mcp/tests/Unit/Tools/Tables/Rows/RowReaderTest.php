@@ -215,6 +215,7 @@ final class RowReaderTest extends TestCase {
 		$app = RowsScene::app('2.2.2');
 		$app->withTableSort(1, '[{"columnId":12,"mode":"DESC"}]');
 		$this->page($app, 'alice', ['table_id' => 1]);
+		$this->assertCount(1, $app->callsOf('Table#1', 'getSortArray'));
 		$this->assertSame([['columnId' => 12, 'mode' => 'DESC'], ['columnId' => -1, 'mode' => 'ASC']], $app->callsOf('Row2Mapper', 'findAll')[0][5]);
 		$old = RowsScene::app('2.0.0');
 		$old->withTableSort(1, '[{"columnId":12,"mode":"DESC"}]');

@@ -65,6 +65,8 @@ final class FakeTree {
 	 * @var (\Closure(string): void)|null
 	 */
 	public ?\Closure $beforeGet = null;
+	/** @var (\Closure(string,string): void)|null Runs before native owner/storage metadata reads. */
+	public ?\Closure $beforeMetadata = null;
 	public bool $failBackupWrite = false;
 	/** What putContent() of a backup copy throws, as files_lock refusing a write in a locked backup folder. */
 	public ?\Throwable $backupWriteFailure = null;
@@ -91,6 +93,8 @@ final class FakeTree {
 	public ?\Closure $afterDelete = null;
 	/** @var list<\OCP\Files\Search\ISearchQuery> queries received by Folder::search */
 	public array $searches = [];
+	/** @var array<string,list<string>> absolute paths carrying a system tag of each name, for the systemtag search field (case-insensitive like the native one) */
+	public array $taggedByName = [];
 	private int $nextId = 100;
 
 	public function __construct(private TestCase $test, public string $root = '/alice/files') {
@@ -158,10 +162,16 @@ final class FakeTree {
 		$mock->method('isReadable')->willReturnCallback(fn () => $this->nodes[$path]['readable']);
 		$mock->method('isUpdateable')->willReturnCallback(fn () => $this->nodes[$path]['updateable']);
 		$mock->method('isDeletable')->willReturnCallback(fn () => $this->nodes[$path]['deletable']);
-		$mock->method('getStorage')->willReturnCallback(fn () => $this->storage($path));
+		$mock->method('getStorage')->willReturnCallback(function () use ($path) {
+			($this->beforeMetadata)?->__invoke($path, 'getStorage');
+			return $this->storage($path);
+		});
 		$mock->method('getInternalPath')->willReturn(ltrim($path, '/'));
 		$mock->method('getMountPoint')->willReturnCallback(fn () => $this->mount($path));
-		$mock->method('getOwner')->willReturnCallback(fn () => $this->owner($path));
+		$mock->method('getOwner')->willReturnCallback(function () use ($path) {
+			($this->beforeMetadata)?->__invoke($path, 'getOwner');
+			return $this->owner($path);
+		});
 		$mock->method('getPermissions')->willReturnCallback(fn () => $this->nodes[$path]['permissions'] ?? \OCP\Constants::PERMISSION_ALL);
 		$mock->method('isShareable')->willReturnCallback(fn () => $this->nodes[$path]['shareable'] ?? true);
 		$mock->method('isShared')->willReturnCallback(fn () => ($this->nodes[$path]['scope'] ?? 'personal') === 'shared');
@@ -340,6 +350,14 @@ final class FakeTree {
 						return !empty($args) && !$evalOp($args[0], $p);
 					}
 				}
+				if ($op instanceof ISearchComparison && $op->getField() === 'systemtag') {
+					foreach ($this->taggedByName as $name => $paths) {
+						if (strcasecmp($name, (string)$op->getValue()) === 0 && in_array($p, $paths, true)) {
+							return true;
+						}
+					}
+					return false;
+				}
 				if ($op instanceof ISearchComparison) {
 					$field = $op->getField();
 					$type = $op->getType();
@@ -348,6 +366,7 @@ final class FakeTree {
 						'mimetype' => $this->nodes[$p]['mime'] ?? 'httpd/unix-directory',
 						'name' => basename($p),
 						'mtime' => $this->nodes[$p]['mtime'] ?? 0,
+						'fileid' => $this->nodes[$p]['id'],
 						default => null,
 					};
 					if ($type === ISearchComparison::COMPARE_LIKE) {
@@ -394,11 +413,13 @@ final class FakeTree {
 						$v1 = match ($field) {
 							'mtime' => $this->nodes[$p1]['mtime'] ?? 0,
 							'name' => basename($p1),
+							'fileid' => $this->nodes[$p1]['id'],
 							default => 0,
 						};
 						$v2 = match ($field) {
 							'mtime' => $this->nodes[$p2]['mtime'] ?? 0,
 							'name' => basename($p2),
+							'fileid' => $this->nodes[$p2]['id'],
 							default => 0,
 						};
 						if ($v1 !== $v2) {

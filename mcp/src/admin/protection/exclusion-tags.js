@@ -133,7 +133,8 @@
 				}
 
 				updateWarning(picker.getSelected())
-			} catch {
+			} catch (error) {
+				console.error(error)
 				container.setAttribute('aria-busy', 'false')
 				container.replaceChildren(context.el('p', { className: 'mcp-empty', textContent: t('mcp', 'Could not load system tags.') }))
 			}

@@ -8,18 +8,21 @@ declare(strict_types=1);
 namespace OCA\Mcp\Modules\Deck\Structure;
 
 use InvalidArgumentException;
+use OCA\Mcp\Modules\Deck\Checking\BoardScope;
 use OCA\Mcp\Modules\Deck\Structure\CreateBoardHandler;
 
 /** Prepares the same CreateBoard confirmation without a write. */
 final class CreateBoardPreview {
-	/** @param \OCA\Mcp\Modules\Deck\DeckExecutionContext $context lazy per-caller collaborators */
-	public function __construct(private \OCA\Mcp\Modules\Deck\DeckExecutionContext $context) {
+	/** @param \OCA\Mcp\Modules\Deck\DeckExecutionContext $context lazy per-caller collaborators @param BoardScope $scope Same policy gate the confirmed scoped gateway uses. */
+	public function __construct(private \OCA\Mcp\Modules\Deck\DeckExecutionContext $context, private BoardScope $scope) {
 	}
 
 	/**
 	 * @param array<string,mixed> $arguments validated arguments
 	 * @param string $userId authenticated caller
 	 * @return array<string,mixed> unchanged read-only plan
+	 * @throws \OCA\Mcp\Mcp\Tools\Results\ToolFailure When the shared board policy refuses creation.
+	 * @throws \OCA\Mcp\Access\Policy\PolicyUnavailable When the current scope cannot be read.
 	 */
 	public function plan(array $arguments, string $userId): array {
 		return $this->context->preview(CreateBoardHandler::TOOL, fn (): array => $this->prepare($arguments, $userId), $userId);
@@ -33,8 +36,11 @@ final class CreateBoardPreview {
 	 * @param string $userId UID of the authenticated caller, the owner of the board.
 	 * @return array<string, mixed>
 	 * @throws InvalidArgumentException Naming the field when the structure is refused.
+	 * @throws \OCA\Mcp\Modules\Deck\Failures\DeckRefusalException Under any restrictive board scope, as on confirmation.
+	 * @throws \OCA\Mcp\Access\Policy\PolicyUnavailable When the current scope cannot be read.
 	 */
 	private function prepare(array $arguments, string $userId): array {
+		$this->scope->assertMayCreateBoard($userId);
 		$blueprint = \OCA\Mcp\Modules\Deck\Structure\BoardBlueprint::parse($arguments, $userId, $this->context->formatter($userId)->timezone());
 		// Only the owner can be assigned on a new board, and BoardBlueprint has already refused anybody else.
 		$self = ['uid' => $userId, 'displayName' => $this->context->displayName($userId)];

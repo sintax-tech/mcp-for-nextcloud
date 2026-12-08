@@ -16,8 +16,11 @@ use OCA\Mcp\Modules\Talk\Tools\QuoteFile;
 use OCA\Mcp\Modules\Talk\Tools\MessageUser;
 use OCA\Mcp\Modules\Talk\Tools\SendBatch;
 use OCA\Mcp\Modules\Talk\Tools\CreateGroup;
+use OCA\Mcp\Modules\Talk\Tools\ResolveFileConversation;
+use OCA\Mcp\Modules\Talk\Tools\InitializeFileConversation;
+use OCA\Mcp\Modules\Talk\Tools\JoinFileConversation;
 
-/** Talk tools in their published order. talk_list_unread and talk_read_unread come last so the earlier eight stay in place. */
+/** Talk tools in their published order. Each newer tool comes last so the earlier ones stay in place. */
 final class TalkToolCatalog {
 	/** @var list<class-string<\OCA\Mcp\Mcp\Tools\Tool>> static discovery order */
 	public const TOOLS = [
@@ -31,6 +34,9 @@ final class TalkToolCatalog {
 		CreateGroup::class,
 		ListUnread::class,
 		ReadUnread::class,
+		ResolveFileConversation::class,
+		InitializeFileConversation::class,
+		JoinFileConversation::class,
 	];
 
 	/** Static catalog only. */

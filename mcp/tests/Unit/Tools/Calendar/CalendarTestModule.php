@@ -57,6 +57,7 @@ final class CalendarTestModule {
 	 * @param DeleteEventDraft $deleteEvent calendar_delete_event
 	 * @param TransferEventDraft $transferEvent calendar_transfer_event
 	 * @param CalendarDraftApproval $approval the confirmation every write goes through
+	 * @param \OCA\Mcp\Modules\Calendar\Deletion\CancelOccurrenceDraft $cancellation calendar_cancel_occurrence
 	 * @param CheckAvailabilityHandler|null $availability optional bounded read for new feature cases
 	 * @param SuggestTimesHandler|null $suggestions optional bounded search
 	 * @return CalendarModule the catalog module over those services
@@ -70,6 +71,7 @@ final class CalendarTestModule {
 		DeleteEventDraft $deleteEvent,
 		TransferEventDraft $transferEvent,
 		CalendarDraftApproval $approval,
+		\OCA\Mcp\Modules\Calendar\Deletion\CancelOccurrenceDraft $cancellation,
 		?CheckAvailabilityHandler $availability = null,
 		?SuggestTimesHandler $suggestions = null,
 	): CalendarModule {
@@ -81,6 +83,8 @@ final class CalendarTestModule {
 			MoveEvent::class => new MoveEvent(new MoveEventHandler($approval, $moveEvent), new MoveEventPreview($approval, $moveEvent)),
 			DeleteEvent::class => new DeleteEvent(new DeleteEventHandler($approval, $deleteEvent), new DeleteEventPreview($approval, $deleteEvent)),
 			TransferEvent::class => new TransferEvent(new TransferEventHandler($approval, $transferEvent), new TransferEventPreview($approval, $transferEvent)),
+			\OCA\Mcp\Modules\Calendar\Tools\CancelOccurrence::class => new \OCA\Mcp\Modules\Calendar\Tools\CancelOccurrence(
+				new \OCA\Mcp\Modules\Calendar\Deletion\CancelOccurrenceHandler($approval, $cancellation), new \OCA\Mcp\Modules\Calendar\Deletion\CancelOccurrencePreview($approval, $cancellation)),
 		]));
 	}
 

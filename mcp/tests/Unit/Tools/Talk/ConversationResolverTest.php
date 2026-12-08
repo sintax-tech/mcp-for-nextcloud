@@ -27,7 +27,7 @@ class ConversationResolverTest extends TestCase {
 	protected function setUp(): void {
 		parent::setUp();
 		$this->talkServices = $this->createMock(TalkServices::class);
-		$this->resolver = new ConversationResolver($this->talkServices, new UnreadRoomView($this->createMock(IUserManager::class), 1));
+		$this->resolver = new ConversationResolver($this->talkServices, new UnreadRoomView($this->createMock(IUserManager::class), 1), \OCA\Mcp\Tests\Unit\Modules\Talk\FileRoomGates::inactive($this));
 	}
 
 	public function testMalformedTokenIsAnArgumentErrorBeforeAnyTalkCall(): void {
@@ -74,7 +74,7 @@ class ConversationResolverTest extends TestCase {
 		$services = $this->createMock(TalkServices::class);
 		$services->method('manager')->willReturn($this->givenManager($room));
 		$services->method('participantService')->willReturn($this->givenParticipantServiceThatThrows());
-		$notAMember = (new FailingConversationResolver($services, new UnreadRoomView($this->createMock(IUserManager::class), 1)))->captureForTest('abcd');
+		$notAMember = (new FailingConversationResolver($services, new UnreadRoomView($this->createMock(IUserManager::class), 1), \OCA\Mcp\Tests\Unit\Modules\Talk\FileRoomGates::inactive($this)))->captureForTest('abcd');
 
 		// The caller must not be able to tell "no such conversation" from "you are not in it".
 		$this->assertSame(Messages::conversationNotFound(), $notThere);
@@ -397,6 +397,10 @@ class ConversationResolverTest extends TestCase {
 				return '';
 			}
 
+			public function getObjectId(): string {
+				return '';
+			}
+
 			public string $name = 'Sala';
 
 			public function getToken(): string {
@@ -493,7 +497,7 @@ class ConversationResolverTest extends TestCase {
 		});
 		$services->method('participantService')->willReturn($this->givenParticipantServiceThatThrows());
 
-		return new FailingConversationResolver($services, new UnreadRoomView($this->createMock(IUserManager::class), 1));
+		return new FailingConversationResolver($services, new UnreadRoomView($this->createMock(IUserManager::class), 1), \OCA\Mcp\Tests\Unit\Modules\Talk\FileRoomGates::inactive($this));
 	}
 }
 
@@ -510,6 +514,10 @@ interface ResolverRoomGateway {
 	public function getLobbyState(): int;
 
 	public function isFederatedConversation(): bool;
+
+	public function getObjectType(): string;
+
+	public function getObjectId(): string;
 
 	public function setReadOnly(int $readOnly): void;
 

@@ -56,7 +56,7 @@ final class NotesLockTest extends TestCase {
 	private function call(string $name, array $arguments): array {
 		$definition = array_column($this->module->definitions(), null, 'name')[$name];
 		$result = $this->module->call($name, ArgumentValidator::validate(WriteGate::publish($definition)['inputSchema'], $arguments), 'alice');
-		return json_decode($result['content'][0]['text'], true, 512, JSON_THROW_ON_ERROR);
+		return $name === 'notes_read' ? $result['structuredContent'] : json_decode($result['content'][0]['text'], true, 512, JSON_THROW_ON_ERROR);
 	}
 
 	private function refused(string $name, array $arguments): LockWriteFailure {

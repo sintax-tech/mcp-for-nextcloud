@@ -15,6 +15,7 @@ use OCA\Deck\Db\CardMapper;
 use OCA\Deck\Db\Stack;
 use OCA\Deck\Db\StackMapper;
 use OCA\Deck\Service\PermissionService;
+use OCA\Mcp\Access\Excluding\Cards\CardProtectionSnapshot;
 use OCA\Mcp\Platform\Time\UserTimezone;
 use OCA\Mcp\Modules\Deck\Integration\CardCriteria;
 use OCA\Mcp\Modules\Deck\Integration\DeckErrors;
@@ -67,7 +68,9 @@ final class DeckFollowup {
 	 * @throws \Throwable Any Deck failure; the caller maps it with {@see DeckErrors}.
 	 * @see DeckGatewayInterface::followupCards()
 	 */
-	public function followupCards(string $userId, string $status, ?int $boardId, ?string $assignee, ?string $dueBefore, int $limit): array {
+	public function followupCards(string $userId, string $status, ?int $boardId, ?string $assignee, ?string $dueBefore, int $limit, ?CardProtectionSnapshot $protection = null): array {
+		$this->services->assertUser($userId);
+		$protection = CardProtectionRead::snapshot($this->services, $protection);
 		// `listBoards()` binds the caller to the Deck before anything is read for them.
 		$managed = $this->managedBoards($userId, $boardId);
 		$now = $this->time->getTime();
@@ -100,7 +103,8 @@ final class DeckFollowup {
 			$matching = [];
 			foreach ($this->cardsOfStacks($cardMapper, $stackIds) as $cardsOfStack) {
 				foreach ($cardsOfStack ?? [] as $card) {
-					if (\OCA\Mcp\Modules\Deck\Integration\CardCriteria::matches($card, $status, $dueBefore, $now, $zone)) {
+					if (CardProtectionRead::allows($userId, (int)$card->getId(), $protection)
+						&& \OCA\Mcp\Modules\Deck\Integration\CardCriteria::matches($card, $status, $dueBefore, $now, $zone)) {
 						$matching[] = $card;
 					}
 				}
@@ -116,7 +120,7 @@ final class DeckFollowup {
 					continue;
 				}
 
-				$items[] = ['card' => $this->references->filter($userId, $card, $referenceView), 'boardId' => (int)$board->getId()];
+				$items[] = ['card' => $this->references->filter($userId, $card, $referenceView, protection: $protection), 'boardId' => (int)$board->getId()];
 			}
 		}
 

@@ -10,6 +10,7 @@ namespace OCA\Mcp\Modules\Deck\Integration;
 use OCA\Deck\Db\Board;
 use OCA\Deck\Db\Card;
 use OCA\Deck\Db\Stack;
+use OCA\Mcp\Access\Excluding\Cards\CardProtectionSnapshot;
 
 /** The unchanged Deck writes of the composed gateway. */
 interface DeckGatewayWrites {
@@ -24,7 +25,7 @@ interface DeckGatewayWrites {
 	 * @throws DeckConflictException Before writing when the readable snapshot changed.
 	 * @throws \Throwable On refusal or native failure; persistence requires read-back.
 	 */
-	public function changeDependency(string $userId, int $originId, int $targetId, bool $assign, array $expected): void;
+	public function changeDependency(string $userId, int $originId, int $targetId, bool $assign, array $expected, ?CardProtectionSnapshot $protection = null): void;
 
 	/**
 	 * Revalidates native source and association identity, then uses AttachmentService::delete(..., 'file').
@@ -36,7 +37,7 @@ interface DeckGatewayWrites {
 	 * @throws DeckConflictException Before the native API when identity changed.
 	 * @throws \Throwable On denial or native error, possibly after persistence.
 	 */
-	public function unlinkCardFile(string $userId, int $cardId, int $attachmentId, array $expected): void;
+	public function unlinkCardFile(string $userId, int $cardId, int $attachmentId, array $expected, ?CardProtectionSnapshot $protection = null): void;
 
 	/**
 	 * Rechecks the snapshot and ACL before one native incremental association write.
@@ -51,7 +52,7 @@ interface DeckGatewayWrites {
 	 * @throws \Throwable When validation or the native operation fails; the handler reads state again.
 	 */
 	public function changeCardLabel(string $userId, int $cardId, int $labelId, bool $assign,
-		array $requested, array $expected): void;
+		array $requested, array $expected, ?CardProtectionSnapshot $protection = null): void;
 
 	/**
 	 * Assigns one validated account through Deck's assignment service.
@@ -63,7 +64,7 @@ interface DeckGatewayWrites {
 	 * @return \OCA\Deck\Db\Assignment Persisted assignment.
 	 * @throws \Throwable When a concurrent change prevents assignment, or the deferred delivery fails after it.
 	 */
-	public function assignCardUser(string $userId, int $cardId, string $assignee, bool $deferDelivery = false): \OCA\Deck\Db\Assignment;
+	public function assignCardUser(string $userId, int $cardId, string $assignee, bool $deferDelivery = false, ?CardProtectionSnapshot $protection = null): \OCA\Deck\Db\Assignment;
 
 	/**
 	 * Removes one account from the assignees of a card through Deck's assignment service.
@@ -73,7 +74,7 @@ interface DeckGatewayWrites {
 	 * @return \OCA\Deck\Db\Assignment Removed assignment.
 	 * @throws \Throwable When Deck refuses or a concurrent change prevents it.
 	 */
-	public function unassignCardUser(string $userId, int $cardId, string $assignee): \OCA\Deck\Db\Assignment;
+	public function unassignCardUser(string $userId, int $cardId, string $assignee, ?CardProtectionSnapshot $protection = null): \OCA\Deck\Db\Assignment;
 
 	/**
 	 * Creates a card owned by the caller at the end of the stack.
@@ -87,7 +88,7 @@ interface DeckGatewayWrites {
 	 * @return Card Created card.
 	 * @throws \Throwable Any Deck failure; the caller maps it with {@see DeckErrors}.
 	 */
-	public function createCard(string $userId, int $stackId, string $title, string $description, ?string $duedate, ?int $order = null): Card;
+	public function createCard(string $userId, int $stackId, string $title, string $description, ?string $duedate, ?int $order = null, ?CardProtectionSnapshot $protection = null): Card;
 
 	/**
 	 * Writes the full card form, as `CardService::update()` requires it.
@@ -101,7 +102,7 @@ interface DeckGatewayWrites {
 	 * @return Card Updated card.
 	 * @throws \Throwable Any Deck failure; the caller maps it with {@see DeckErrors}.
 	 */
-	public function updateCard(string $userId, Card $card, string $title, string $description, ?string $duedate): Card;
+	public function updateCard(string $userId, Card $card, string $title, string $description, ?string $duedate, ?CardProtectionSnapshot $protection = null): Card;
 
 	/**
 	 * Moves a card to another stack, possibly of another board.
@@ -113,7 +114,7 @@ interface DeckGatewayWrites {
 	 * @return Card Moved card.
 	 * @throws \Throwable Any Deck failure; the caller maps it with {@see DeckErrors}.
 	 */
-	public function moveCard(string $userId, int $cardId, int $stackId, ?int $order): Card;
+	public function moveCard(string $userId, int $cardId, int $stackId, ?int $order, ?CardProtectionSnapshot $protection = null): Card;
 
 	/**
 	 * Soft deletes a card, exactly as the Deck web interface does.
@@ -123,7 +124,7 @@ interface DeckGatewayWrites {
 	 * @return Card Deleted card, still readable by the Deck.
 	 * @throws \Throwable Any Deck failure; the caller maps it with {@see DeckErrors}.
 	 */
-	public function deleteCard(string $userId, int $cardId): Card;
+	public function deleteCard(string $userId, int $cardId, ?CardProtectionSnapshot $protection = null): Card;
 
 	/**
 	 * Creates a board owned by the caller, with the default labels Deck gives every new board.
@@ -167,7 +168,7 @@ interface DeckGatewayWrites {
 	 * @throws DeckUnconfirmedException When a restore or undo threw and the state cannot be read again.
 	 * @throws \Throwable Any Deck failure; the caller maps it with {@see DeckErrors}.
 	 */
-	public function deleteEmptyStack(string $userId, int $stackId): Stack;
+	public function deleteEmptyStack(string $userId, int $stackId, ?CardProtectionSnapshot $protection = null): Stack;
 
 	/**
 	 * Soft deletes a board, but only for its owner and only while none of its lists holds a card.
@@ -184,5 +185,5 @@ interface DeckGatewayWrites {
 	 * @throws DeckUnconfirmedException When a restore or undo threw and the state cannot be read again.
 	 * @throws \Throwable Any Deck failure; the caller maps it with {@see DeckErrors}.
 	 */
-	public function deleteEmptyBoard(string $userId, int $boardId): Board;
+	public function deleteEmptyBoard(string $userId, int $boardId, ?CardProtectionSnapshot $protection = null): Board;
 }

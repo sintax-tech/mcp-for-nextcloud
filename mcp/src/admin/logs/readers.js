@@ -120,6 +120,7 @@
 				try {
 					show(await context.api('GET', '/api/logs-access'))
 				} catch (e) {
+					console.error(e)
 					if (picker) {
 						picker.showFallback(t('mcp', 'Could not load the groups.'))
 					} else {

@@ -776,6 +776,174 @@
             ],
             "external": []
         },
+        "OCA\\Tables\\Db\\RowSleeve": {
+            "kind": "class",
+            "methods": {
+                "__call": [
+                    "methodName",
+                    "args"
+                ],
+                "__construct": [],
+                "columnToProperty": [
+                    "columnName"
+                ],
+                "fromParams": [
+                    "params"
+                ],
+                "fromRow": [
+                    "row"
+                ],
+                "getFieldTypes": [],
+                "getUpdatedFields": [],
+                "jsonSerialize": [],
+                "propertyToColumn": [
+                    "property"
+                ],
+                "resetUpdatedFields": [],
+                "slugify": [
+                    "attributeName"
+                ]
+            },
+            "types": {
+                "__call": [
+                    "string",
+                    "array"
+                ],
+                "__construct": [],
+                "columnToProperty": [
+                    "string"
+                ],
+                "fromParams": [
+                    "array"
+                ],
+                "fromRow": [
+                    "array"
+                ],
+                "getFieldTypes": [],
+                "getUpdatedFields": [],
+                "jsonSerialize": [],
+                "propertyToColumn": [
+                    "string"
+                ],
+                "resetUpdatedFields": [],
+                "slugify": [
+                    "string"
+                ]
+            },
+            "constants": [],
+            "properties": [],
+            "fields": [
+                "_fieldTypes",
+                "createdAt",
+                "createdBy",
+                "id",
+                "lastEditAt",
+                "lastEditBy",
+                "tableId"
+            ],
+            "external": [
+                "JsonSerializable"
+            ]
+        },
+        "OCA\\Tables\\Db\\RowSleeveMapper": {
+            "kind": "class",
+            "methods": {
+                "__construct": [
+                    "db",
+                    "logger"
+                ],
+                "countRows": [
+                    "tableId"
+                ],
+                "countRowsByTableIds": [
+                    "tableIds"
+                ],
+                "delete": [
+                    "entity"
+                ],
+                "deleteAllForTable": [
+                    "tableId"
+                ],
+                "deleteById": [
+                    "sleeveId"
+                ],
+                "find": [
+                    "id"
+                ],
+                "findAllByTableIds": [
+                    "tableIds"
+                ],
+                "findMultiple": [
+                    "ids"
+                ],
+                "findNext": [
+                    "offsetId?"
+                ],
+                "getTableName": [],
+                "insert": [
+                    "entity"
+                ],
+                "insertOrUpdate": [
+                    "entity"
+                ],
+                "update": [
+                    "entity"
+                ]
+            },
+            "types": {
+                "__construct": [
+                    "OCP\\IDBConnection",
+                    "Psr\\Log\\LoggerInterface"
+                ],
+                "countRows": [
+                    "int"
+                ],
+                "countRowsByTableIds": [
+                    "array"
+                ],
+                "delete": [
+                    "OCP\\AppFramework\\Db\\Entity"
+                ],
+                "deleteAllForTable": [
+                    "int"
+                ],
+                "deleteById": [
+                    "int"
+                ],
+                "find": [
+                    "int"
+                ],
+                "findAllByTableIds": [
+                    "array"
+                ],
+                "findMultiple": [
+                    "array"
+                ],
+                "findNext": [
+                    "int"
+                ],
+                "getTableName": [],
+                "insert": [
+                    "OCP\\AppFramework\\Db\\Entity"
+                ],
+                "insertOrUpdate": [
+                    "OCP\\AppFramework\\Db\\Entity"
+                ],
+                "update": [
+                    "OCP\\AppFramework\\Db\\Entity"
+                ]
+            },
+            "constants": [],
+            "properties": [],
+            "fields": [
+                "db",
+                "entityClass",
+                "logger",
+                "table",
+                "tableName"
+            ],
+            "external": []
+        },
         "OCA\\Tables\\Db\\Share": {
             "kind": "class",
             "methods": {
@@ -4876,6 +5044,8 @@
         "Db/ContextMapper.php": "8384a5af55ef045fc50588534afc6c949f6606c598d3a173e39215fa9c5139e5",
         "Db/Row2.php": "67e7a8d0d092affa2953901a251cbad9a9bf408e7e29266aca68920d820a1096",
         "Db/Row2Mapper.php": "c668a86f92b253abb29c4c0f7a830e2dd8d5dde627449beae2cab3878fc51113",
+        "Db/RowSleeve.php": "e7c12759857b1a80e5fe67cf50b45621de31881bd835d65188b7b7067fbfcc21",
+        "Db/RowSleeveMapper.php": "dcdd56b51d1b8bbe96244d0464f19e1901e741288e959ccb37704890938835f6",
         "Db/Share.php": "e931d68b4715252d243f65f4abbfa7141a0a6d22858d139f5e16f9f1b8971ee0",
         "Db/ShareMapper.php": "4cd060aea5bb673d7897881c0bb2ad9639fb71a36729b8567c4be465498eff9f",
         "Db/Table.php": "28ac9078857cf87c61a779e5e9af01650244df55e05a8688d0b97bf1e8ab4bd1",

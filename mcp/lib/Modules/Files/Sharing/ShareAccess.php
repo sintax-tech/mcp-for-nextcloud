@@ -44,11 +44,18 @@ final class ShareAccess {
 	/** Grant operation of `files` each manageable type needs. */
 	private const OPERATIONS = [IShare::TYPE_USER => 'share', IShare::TYPE_GROUP => 'share', IShare::TYPE_LINK => 'link'];
 
+	/**
+	 * @param IShareManager $shareManager native sharing
+	 * @param GrantPolicy $policy operation grants
+	 * @param FilesAccessGuard $visibilityGuard Files scope and exclusions
+	 * @param RoomShareScope $roomScope Talk references before metadata and pagination
+	 */
 	public function __construct(
 		private IShareManager $shareManager,
 		private GrantPolicy $policy,
 		// Required on purpose (invariant 1): without it a hidden node would be listed and shareable.
 		private FilesAccessGuard $visibilityGuard,
+		private RoomShareScope $roomScope,
 	) {}
 
 	/** D6 visibility is checked by ownNode before a writer applies D7. */
@@ -93,7 +100,9 @@ final class ShareAccess {
 	public function sharesOf(string $uid, Node $node): array {
 		$shares = [];
 		foreach (self::LISTED_TYPES as $type) {
-			array_push($shares, ...$this->sharesBy($uid, $type, $node, -1, 0));
+			foreach ($this->sharesBy($uid, $type, $node, -1, 0) as $share) {
+				if ($this->roomScope->allows($uid, $share)) $shares[] = $share;
+			}
 		}
 		return $shares;
 	}
@@ -138,6 +147,7 @@ final class ShareAccess {
 			for ($from = 0; count($found) < $need; $from += $need) {
 				$batch = $this->sharesBy($uid, $type, null, $need, $from);
 				foreach ($batch as $share) {
+					if (!$this->roomScope->allows($uid, $share)) continue;
 					$node = $this->nodeOf($userFolder, $share);
 					// A share the user created of a received file (a re-share made elsewhere) is not of an own file:
 					// the global listing never shows it, and it takes no place on a page (decision 4, invariant 7).

@@ -67,6 +67,16 @@ final class TalkPlanMessages {
 	}
 
 	/**
+	 * Line of a plan whose conversation is the chat of a file.
+	 *
+	 * @param string $path Path of the file in the user's own folder
+	 * @return string The line in the language of the current user
+	 */
+	public static function planFileConversation(string $path): string {
+		return Translator::t('This is the conversation of the file **%s**.', [PlanText::inline($path)]);
+	}
+
+	/**
 	 * Opening line of a plan that opens a direct conversation.
 	 *
 	 * @param string $person Display name of the person being written to

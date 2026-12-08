@@ -2,6 +2,13 @@
 
 English · [Português (Brasil)](HISTORY.pt-BR.md) · [Deutsch](HISTORY.de.md) · [Español](HISTORY.es.md)
 
+## What's new in 1.4.0
+
+- **Routines:** after one confirmation, `routines_create_meeting` creates a private Talk room, posts the agenda and creates the calendar event with the room link; `routines_create_mail_card` saves one email attachment as a new file and creates a Deck card that references it. `routines_prepare_meeting` is read-only and needs no confirmation: it builds a dossier for one event you can see. A write routine stops at the first failed or uncertain step and keeps what was created: no rollback, no retry and no promise that invitations are delivered. The mail card routine never shares the saved file with the board, because that disclosure needs its own decision.
+- **New tools:** calendar availability and suggested times (local free/busy, up to 20 people, at most 7 days), your own Activity feed, unread Talk conversations and messages (the read marker never moves), your own notifications (list and dismiss), your own out-of-office absence (read, create and change), your own user status, file tags and comments, saving a mail attachment to Files ([#36](https://github.com/sintax-tech/mcp-for-nextcloud/issues/36)) and Deck label management. Thanks to @Roman991 ([#37](https://github.com/sintax-tech/mcp-for-nextcloud/pull/37)) for the Deck label code.
+- **Opt-in permissions:** all 15 new permissions are denied by default, the new reads included, and an upgrade grants no new access. Clearing an absence is not offered: Nextcloud's own clearing can remove the absence jobs of every user, so it stays out until that is fixed upstream.
+- **Nextcloud 34 and 35** are the supported and tested versions. The declared installation range stays 32–35 and the existing 32/33 code is kept, without new guarantees. No database migration; updating from 1.3.5 needs no extra step.
+
 ## What's new in 1.3.5
 
 - Forms 5.4.2 now supports private form creation and question/option structure edits ([#35](https://github.com/sintax-tech/mcp-for-nextcloud/issues/35)), with the existing preview, confirmation and permission checks. Changing a question type on Forms 5.4.2 is refused before any native call or editing lock. Folder safety checks and warnings cover both 5.4.1 and 5.4.2, and refusal messages distinguish the installed version from creation permission. No database or permission change; updating from 1.3.4 needs no extra step.

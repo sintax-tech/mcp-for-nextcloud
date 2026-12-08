@@ -37,7 +37,14 @@ final class McpModernProtocolTest extends TestCase {
 		// The prompt set never changes at runtime, so no listChanged notification is advertised.
 		$this->assertFalse($result->capabilities->prompts->listChanged);
 		$version = InstalledApp::version();
-		$this->assertSame(['name' => 'mcp-for-cloud', 'version' => $version], (array)$result->_meta->{'io.modelcontextprotocol/serverInfo'});
+		$this->assertSame([
+			'name' => 'mcp-for-cloud',
+			'version' => $version,
+			'icons' => [
+				['src' => 'https://cloud.example/apps/mcp/img/app-dark.svg', 'mimeType' => 'image/svg+xml', 'theme' => 'light'],
+				['src' => 'https://cloud.example/apps/mcp/img/app.svg', 'mimeType' => 'image/svg+xml', 'theme' => 'dark'],
+			],
+		], json_decode(json_encode($result->_meta->{'io.modelcontextprotocol/serverInfo'}, JSON_THROW_ON_ERROR), true, 512, JSON_THROW_ON_ERROR));
 		$this->assertSame([0, 'private'], [$result->ttlMs, $result->cacheScope]);
 		$this->assertStringContainsString('"capabilities":{"tools":{},"prompts":{"listChanged":false},"resources":{}}', json_encode($out['json']));
 	}

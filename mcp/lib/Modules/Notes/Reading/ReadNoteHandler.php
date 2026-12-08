@@ -26,16 +26,19 @@ final class ReadNoteHandler {
 	/**
 	 * @param string $userId authenticated user
 	 * @param array{id:int} $arguments validated tool arguments
-	 * @return array{id:int, title:string, category:string, modified:int, etag:string, path:string, content:string, access:array<string, mixed>}
+	 * @return array{id:int, title:string, category:string, modified:int, etag:string, path:string, content:string, access:array<string, mixed>, lossless:bool, lossless_reason?:string}
 	 * @throws ToolFailure when the note is missing, hidden or over the read limit
 	 */
 	public function handle(string $userId, array $arguments): array {
 		$root = $this->notes->folder($userId, false);
 		$note = $this->notes->find($root, $arguments['id']);
+		$raw = $this->notes->raw($note);
+		$lossless = mb_check_encoding($raw, 'UTF-8');
 		return $this->notes->info($note, $root) + [
 			'path' => $this->notes->path($note, $userId),
-			'content' => $this->notes->read($note),
+			'content' => $lossless ? $raw : mb_scrub($raw, 'UTF-8'),
+			'lossless' => $lossless,
 			'access' => $this->accessInfo->describe($note, $userId),
-		];
+		] + ($lossless ? [] : ['lossless_reason' => 'invalid_utf8']);
 	}
 }

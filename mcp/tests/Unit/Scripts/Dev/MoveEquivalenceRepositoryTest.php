@@ -71,8 +71,12 @@ final class MoveEquivalenceRepositoryTest extends TestCase {
 		$problems = (new MoveEquivalence($before, $after, self::map()))->check();
 		$this->assertCount(1, $problems);
 		// The old expression reaches a file under the app folder; the same text in the deeper folder reaches tests/.
-		$this->assertStringStartsWith("$test: not equivalent to ", $problems[0]);
-		$this->assertStringContainsString('`P:.|dirname(__DIR__)` became line 163 `P:tests|dirname(__DIR__)`', $problems[0]);
+		$old = self::path('tests/Unit', ['Service', 'PromptCatalogTest']);
+		$this->assertStringStartsWith("$test: not equivalent to $old:", $problems[0]);
+		$offset = strpos($after[$test], 'file_get_contents(dirname(__DIR__, 3)');
+		$this->assertNotFalse($offset);
+		$line = substr_count(substr($after[$test], 0, $offset), "\n") + 1;
+		$this->assertStringContainsString('`P:.|dirname(__DIR__)` became line ' . $line . ' `P:tests|dirname(__DIR__)`', $problems[0]);
 	}
 
 	/** The same move passes once the test climbs one more level, `dirname(__DIR__, 4)`: the path is proved the same. */

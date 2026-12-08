@@ -202,6 +202,20 @@ final class FilesScopeTest extends TestCase {
 	}
 
 	/** A chain that cannot be resolved is outside the scope, never inside. */
+	/** @return void One selected folder whose ancestor chain disappeared cannot break the whole root listing. */
+	public function testRootsSkipAnUnresolvedSelectedFolder(): void {
+		$broken = $this->createMock(Folder::class);
+		$broken->method('getId')->willReturn(5000);
+		$broken->method('getPath')->willReturn('/alice/files/Lost');
+		$broken->method('getStorage')->willReturn($this->createMock(IStorage::class));
+		$broken->method('getParent')->willThrowException(new \OCP\Files\NotFoundException());
+		$root = $this->createMock(Folder::class);
+		$root->method('getId')->willReturn(1);
+		$root->method('getById')->willReturnCallback(fn (int $id): array => $id === 5000 ? [$broken] : [$this->node('/Projects')]);
+		$this->scopes['alice'] = ['5000', $this->projects];
+		self::assertSame([$this->projects], array_map(static fn (Node $node): string => (string)$node->getId(), $this->scope()->roots('alice', $root)));
+	}
+
 	public function testAnUnresolvedChainIsOutside(): void {
 		$this->scopes['alice'] = [$this->projects];
 		$broken = $this->createMock(Node::class);

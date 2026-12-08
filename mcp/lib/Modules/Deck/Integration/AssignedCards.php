@@ -8,6 +8,9 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Deck\Integration;
 
+use OCA\Mcp\Access\Excluding\Cards\{CardProtectionSnapshot, CardRuleDocument};
+use OCA\Mcp\Access\Policy\PolicyUnavailable;
+
 use OCA\Deck\Db\Assignment;
 use OCA\Deck\Db\AssignmentMapper;
 
@@ -15,7 +18,7 @@ use OCA\Deck\Db\AssignmentMapper;
  * The card ids `AssignmentMapper::findByParticipant` returns for one user assignment.
  *
  * The mapper does not apply the board ACL and does not limit the query: it loads every row, and their order is
- * not defined. This class then keeps card ids from the first {@see self::MAX_IDS} rows it examines. A duplicate
+ * not defined. This class then keeps card ids from the first {@see self::MAX_IDS} admitted rows it examines. A duplicate
  * or a non-positive id still counts toward that inspection. A later card read drops a card the actor cannot open,
  * and that drop is not a truncation.
  */
@@ -30,7 +33,9 @@ final class AssignedCards implements AssignedCardLookup {
 	}
 
 	/** {@inheritDoc} */
-	public function ids(string $userId, string $participantUid): array {
+	public function ids(string $userId, string $participantUid, ?CardProtectionSnapshot $protection = null): array {
+		$this->services->assertUser($userId);
+		$protection = CardProtectionRead::snapshot($this->services, $protection);
 		if ($participantUid === '') {
 			return [];
 		}
@@ -38,11 +43,13 @@ final class AssignedCards implements AssignedCardLookup {
 		/** @var AssignmentMapper $mapper */
 		$mapper = $this->services->get(AssignmentMapper::class);
 		$ids = [];
-		$examined = 0;
+		$examined = $inspected = 0;
 		foreach ($mapper->findByParticipant($participantUid, Assignment::TYPE_USER) as $assignment) {
 			if ($examined >= self::MAX_IDS) {
 				break;
 			}
+			if (++$inspected > CardRuleDocument::MAX_RULES + self::MAX_IDS) { throw new PolicyUnavailable('Deck assignments are unavailable.'); }
+			if ((int)$assignment->getCardId() > 0 && !CardProtectionRead::allows($userId, (int)$assignment->getCardId(), $protection)) { continue; }
 			$examined++;
 			$id = (int)$assignment->getCardId();
 			if ($id > 0 && !in_array($id, $ids, true)) {

@@ -102,16 +102,16 @@ final class TalkEffectsContractTest extends TestCase {
 		$attachments = new AttachmentAccess($this->shareManager, $visibility, $references);
 		$writer = new ConversationWriter($talk, $time, new AttachmentMessage(), $attachments);
 		$sharer = new FileSharer($this->shareManager, new UserFileResolver($this->files->root(), $visibility, $references), $writer, new AttachedFile($this->files->root()));
-		$resolver = new ConversationResolver($talk, new UnreadRoomView($this->users, 1));
+		$resolver = new ConversationResolver($talk, new UnreadRoomView($this->users, 1), \OCA\Mcp\Tests\Unit\Modules\Talk\FileRoomGates::inactive($this));
 		$names = new ActorNames($this->users);
 		$logger = $this->createMock(LoggerInterface::class);
 		$userConversations = new UserConversationResolver($talk, $this->users, $this->shareManager, new UnreadRoomView($this->users, 1));
 		$store = $this->createMock(CalendarStore::class);
 		$classification = new Classification();
 		$linker = \OCA\Mcp\Tests\Unit\Tools\Talk\ReferenceLinkers::build($this->createMock(DeckGatewayInterface::class),
-			new ScopedCalendarAccess($this->createMock(CalendarAccess::class), $this->gate->policy()), $store,
-			new EventRepository($store, $classification), $classification, $apps, $this->users, $this->gate->policy(), $urls);
-		return \OCA\Mcp\Tests\Unit\Tools\Talk\TalkTestModule::build($talk, new ConversationReader($talk, $resolver, $names, $references, new UnreadCounter($this->users), new UnreadRoomView($this->users, 1)), $resolver, $writer, $sharer,
+			new ScopedCalendarAccess($this->createMock(CalendarAccess::class), $this->gate->policy(), subscriptions: null, exclusions: new \OCA\Mcp\Tests\Unit\Access\Excluding\NoCollectionExclusions()), $store,
+			new EventRepository($store, $classification, \OCA\Mcp\Tests\Unit\Modules\Calendar\EventRuleDoubles::empty($this)), $classification, $apps, $this->users, $this->gate->policy(), $urls);
+		return \OCA\Mcp\Tests\Unit\Tools\Talk\TalkTestModule::build($talk, new ConversationReader($talk, $resolver, $names, $references, new UnreadCounter($this->users), new UnreadRoomView($this->users, 1), \OCA\Mcp\Tests\Unit\Modules\Talk\FileRoomReferences::inactive($this), new \OCA\Mcp\Modules\Talk\Integration\NativeRoomCandidates($talk)), $resolver, $writer, $sharer,
 			new WritePreview($writer, $sharer, $attachments, $names), $userConversations,
 			new GroupCreator($talk, $this->users, $userConversations, $logger), $linker, $logger);
 	}

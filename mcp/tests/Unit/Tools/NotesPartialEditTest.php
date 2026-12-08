@@ -529,7 +529,8 @@ final class NotesPartialEditTest extends TestCase {
 	/** notes_read gives the path the Files tools take and the etag. */
 	public function testReadAnswersWithThePathAndTheEtag(): void {
 		$result = $this->module->call('notes_read', ['id' => $this->id], 'alice');
-		$read = json_decode($result['content'][0]['text'], true, 512, JSON_THROW_ON_ERROR);
+		$read = $result['structuredContent'];
+		$this->assertSame([['type' => 'text', 'text' => $read['content']]], $result['content']);
 		$this->assertSame('/Notes/Chamados/Outubro.md', $read['path']);
 		$this->assertSame($this->etag(), $read['etag']);
 		$this->assertSame("# Chamados\n- 101 aberto\n", $read['content']);

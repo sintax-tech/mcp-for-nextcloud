@@ -58,7 +58,7 @@ final class NotesModuleTest extends TestCase {
 		$definition = array_column($this->module->definitions(), null, 'name')[$name];
 		$published = WriteGate::publish($definition);
 		$result = $this->module->call($name, ArgumentValidator::validate($published['inputSchema'], $arguments), 'alice');
-		return json_decode($result['content'][0]['text'], true, 512, JSON_THROW_ON_ERROR);
+		return $name === 'notes_read' ? $result['structuredContent'] : json_decode($result['content'][0]['text'], true, 512, JSON_THROW_ON_ERROR);
 	}
 
 	private function failure(string $name, array $arguments): string {
@@ -593,7 +593,7 @@ final class NotesModuleTest extends TestCase {
 		$definition = array_column($module->definitions(), null, 'name')[$name];
 		$published = WriteGate::publish($definition);
 		$result = $module->call($name, ArgumentValidator::validate($published['inputSchema'], $arguments), 'alice');
-		return json_decode($result['content'][0]['text'], true, 512, JSON_THROW_ON_ERROR);
+		return $name === 'notes_read' ? $result['structuredContent'] : json_decode($result['content'][0]['text'], true, 512, JSON_THROW_ON_ERROR);
 	}
 
 	// ------------------------------------------------------- a category named "0"

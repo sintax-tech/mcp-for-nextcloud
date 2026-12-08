@@ -86,8 +86,8 @@ final class CalendarAlarmsTest extends CalendarTestCase {
 		self::assertArrayNotHasKey('alarmChange', $plan);
 	}
 
-	/** @return void opt-in reminders use the same legacy result mapping even with an override first */
-	public function testUpdateMappingMatchesLegacyWhenMasterIsNotFirst(): void {
+	/** @return void both reminder paths report the edited series master even with an override first (RC-0/RC-2) */
+	public function testUpdateMappingUsesMasterWithAndWithoutAlarmsWhenMasterIsNotFirst(): void {
 		$override = self::ics("UID:series\nSUMMARY:Occurrence\nRECURRENCE-ID:20261202T120000Z\nDTSTART:20261202T140000Z\nDTEND:20261202T150000Z",
 			"BEGIN:VEVENT\nUID:series\nSUMMARY:Master\nDTSTART:20261201T120000Z\nDTEND:20261201T130000Z\nRRULE:FREQ=DAILY\nEND:VEVENT");
 		$results = [];
@@ -96,7 +96,7 @@ final class CalendarAlarmsTest extends CalendarTestCase {
 			$result = self::json($this->call('calendar_update_event', [
 				'calendar' => self::PERSONAL, 'uid' => 'series', 'summary' => 'Master changed',
 			] + $extra));
-			self::assertSame('Occurrence', $result['summary']);
+			self::assertSame('Master changed', $result['summary']);
 			unset($result['etag'], $result['alarmReceipt']);
 			$results[] = $result;
 		}

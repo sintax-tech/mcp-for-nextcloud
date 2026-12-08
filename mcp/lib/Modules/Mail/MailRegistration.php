@@ -6,21 +6,38 @@
 declare(strict_types=1);
 namespace OCA\Mcp\Modules\Mail;
 
+use OCA\Mcp\Access\Grants\GrantPolicy;
+use OCA\Mcp\Access\ResourceScope\{MailObjectScope, NativeMailAccounts};
 use OCA\Mcp\Mcp\Tools\Discovery\ToolAccess;
 use OCA\Mcp\Mcp\Tools\ModuleRegistration;
 use OCA\Mcp\Modules\Mail\Integration\MailAttachmentProbe;
+use OCA\Mcp\Modules\Mail\Integration\MailReplyProbe;
+use OCA\Mcp\Modules\Mail\Integration\{MailGateway, MailMessageGateway, MailObjectAccounts, MailScopeAccounts, MailServices, ScopedMailGateway, ScopedMailMessageGateway};
+use OCA\Mcp\Modules\Mail\Locating\MailResourceScope;
 use OCA\Mcp\Modules\Mail\Reading\MailMessageReading;
 use OCA\Mcp\Platform\Meetings\MeetingMailRead;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
 use Psr\Container\ContainerInterface;
 
 /**
- * Registers the optional attachment capability and binds the Mail reader of a meeting preparation and the Mail steps
- * of a mail card (its source and the attachment save); all Mail work autowires without factories.
+ * Registers optional capabilities, the account-scoped tool boundaries, independent native account enumeration and
+ * the Mail ports consumed by meeting preparation and MailCard. Work classes autowire through the scoped boundaries.
  */
 final class MailRegistration implements ModuleRegistration {
 	/** {@inheritDoc} */
 	public function register(IRegistrationContext $context): void {
+		$context->registerService(\OCA\Mcp\Modules\Mail\MailAttachmentCopies::class, static fn (ContainerInterface $c): \OCA\Mcp\Modules\Mail\MailAttachmentCopies => $c->get(Integration\MailLocalAttachmentCopies::class));
+		$context->registerService(NativeMailAccounts::class,
+			static fn (ContainerInterface $c): NativeMailAccounts => new MailScopeAccounts($c->get(MailServices::class)));
+		$context->registerService(MailObjectScope::class, static fn (ContainerInterface $c): MailObjectScope => new MailObjectAccounts(
+			$c->get(MailResourceScope::class), $c->get(GrantPolicy::class), $c->get(MailGateway::class),
+		));
+		$context->registerService(MailGateway::class, static fn (ContainerInterface $c): MailGateway => new ScopedMailGateway(
+			new MailGateway($c->get(MailServices::class)), $c->get(MailResourceScope::class),
+		));
+		$context->registerService(MailMessageGateway::class, static fn (ContainerInterface $c): MailMessageGateway => new ScopedMailMessageGateway(
+			new MailMessageGateway($c->get(MailServices::class)), new MailGateway($c->get(MailServices::class)), $c->get(MailResourceScope::class),
+		));
 		$context->registerService(\OCA\Mcp\Modules\Mail\Creation\MailDraftHtmlPurifier::class,
 			static fn () => new \OCA\Mcp\Modules\Mail\Integration\MailDraftHtmlEngine());
 		$context->registerService(MeetingMailRead::class, static fn (ContainerInterface $c): MeetingMailRead => new MailMeetingSearch(
@@ -34,5 +51,5 @@ final class MailRegistration implements ModuleRegistration {
 	}
 
 	/** {@inheritDoc} */
-	public function probes(): array { return [MailAttachmentProbe::class]; }
+	public function probes(): array { return [MailAttachmentProbe::class, MailReplyProbe::class]; }
 }

@@ -30,6 +30,7 @@ final class CalendarToolCatalog {
 		TransferEvent::class,
 		CheckAvailability::class,
 		SuggestTimes::class,
+		\OCA\Mcp\Modules\Calendar\Tools\CancelOccurrence::class,
 	];
 
 	/** Constant holder only; never instantiated. */

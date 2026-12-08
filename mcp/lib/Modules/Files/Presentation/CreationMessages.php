@@ -108,6 +108,11 @@ final class CreationMessages {
 		return Translator::t('Failed to write file; an empty file with this name may have been left in place.');
 	}
 
+	/** @return string A completed new-file write whose current state could not be confirmed, without a backup claim. */
+	public static function writeUnconfirmed(): string {
+		return Translator::t('The file was written, but its current state could not be confirmed. Check Files before trying again; nothing was retried or rolled back.');
+	}
+
 	/**
 	 * @param string|null $reason the refusal that stopped the content write (quota, lock), null for an unexplained failure
 	 * @param string $path the path of the new file as the actor sees it

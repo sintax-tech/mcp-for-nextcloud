@@ -7,7 +7,7 @@
             "content": [
                 {
                     "type": "text",
-                    "text": "This guide is in English: relay it to the user in their own language.\n\nWrite confirmation plans arrive as readable text in the user’s language, with the complete plan in structuredContent. Show that text to the user exactly as received.\n\n# Tool guide\n\nGrants and disabled apps are already applied: what is missing from this list you cannot call. The modules available to you are files, people, logs.\n\n- **Files** (`files`): 25 tools — List files, Search files, View folder tree, Create folder, Copy file, Move file, Move files in bulk, Undo bulk operation, Read file, Edit file, Replace part of a file, Download file for local editing, View image, View several images, Search images, List shares, Share file or folder, Stop sharing file or folder, Upload new file, Create text file, Delete file or folder, List file tags, Read file comments, Add or remove a file tag, Add file comment.\n- **People** (`people`): 1 tools — Search people.\n- **Server log** (`logs`): 2 tools — Read server log, Analyze server log.\n\nCall this tool again with `module` set to one of those names to get every parameter and every behaviour note of that module, or with `tool` to detail a single tool."
+                    "text": "This guide is in English: relay it to the user in their own language.\n\nWrite confirmation plans arrive as readable text in the user’s language, with the complete plan in structuredContent. Show that text to the user exactly as received.\n\n# Tool guide\n\nGrants and disabled apps are already applied: what is missing from this list you cannot call. The modules available to you are files, people, logs.\n\n- **Files** (`files`): 29 tools — List files, Search files, View folder tree, Create folder, Copy file, Move file, Move files in bulk, Undo bulk operation, Read file, Edit file, Replace part of a file, Download file for local editing, View image, View several images, Search images, List shares, Share file or folder, Stop sharing file or folder, Upload new file, Create text file, Delete file or folder, List file tags, Read file comments, Add or remove a file tag, Add file comment, List visible tags, Search files by tag, List favorite files, Set file favorite.\n- **People** (`people`): 1 tools — Search people.\n- **Server log** (`logs`): 2 tools — Read server log, Analyze server log.\n\nCall this tool again with `module` set to one of those names to get every parameter and every behaviour note of that module, or with `tool` to detail a single tool."
                 }
             ],
             "structuredContent": {
@@ -16,10 +16,10 @@
                     {
                         "module": "files",
                         "title": "Files",
-                        "count": 25,
+                        "count": 29,
                         "notes": [
                             "Paths are absolute inside the folder of the user calling and start at \"/\"; they are never relative and never leave the storage Nextcloud already lets that user reach.",
-                            "To find something, use files_search for full-text content search when available (or by file name), files_tree for the shape of a folder (depth 5, 2000 entries) and files_list for a single folder. The `access` field of every entry says who owns it and what it allows.",
+                            "To find something, use files_search for full-text content search when available (or by file name), files_tree for the shape of a folder (depth 5, 2000 entries) and files_list for a single folder. The `access` field of every entry says who owns it and what it allows; `favorite` says whether it is one of the user's own favorites, and is null when Nextcloud cannot tell (never read null as false).",
                             "Reorganization is the only way files change places: a copy is capped at 2000 items and 1 GiB, a batch takes at most 200 moves, and nothing overwrites the destination.",
                             "Pass `etag` when changing what was just read: a different etag aborts the write instead of dropping the change someone else made in the meantime.",
                             "Anything outside the personal folder is refused on a write until the user has been asked and the call repeats with confirm_shared: true. A calendar, a share or a file owned by somebody else is that case.",
@@ -83,7 +83,7 @@
                             {
                                 "name": "files_move",
                                 "title": "Move file",
-                                "description": "Move or rename a file or folder within the same file area, without overwriting the destination. Reports id before and after, as well as version and share counts when corresponding apps are enabled. Does not move across different storages: there Nextcloud treats it as a copy and the id changes. If source or destination is outside your personal folder, ask the user first and retry with confirm_shared.",
+                                "description": "Move or rename a file or folder without overwriting the destination. Reports measured IDs, versions and shares before and after. Crossing storages (personal folder and Team folders only) additionally requires files.move_across: the native move may copy then remove the source without trash recovery. Review the preview for metadata and link risks. If source or destination is outside your personal folder, ask the user first and retry with confirm_shared.",
                                 "read_only": false,
                                 "destructive": true,
                                 "confirmation": [
@@ -94,7 +94,7 @@
                             {
                                 "name": "files_move_batch",
                                 "title": "Move files in bulk",
-                                "description": "Move several files and create folders, in the given order. Without confirm: true writes nothing and returns the full plan: what would succeed, what conflicts, what Nextcloud denies, what belongs to someone else, and which folders would be created. With confirm: true it executes in order, creates the folders beforehand and returns a batch_id to undo with files_undo_batch. An item failing midway halts the batch: items already moved remain recorded and can be undone, and unattempted items are returned as not_attempted.",
+                                "description": "Move several files and create folders, in the given order. Without confirm: true writes nothing and returns the full plan: what would succeed, what conflicts, what Nextcloud denies, what belongs to someone else, and which folders would be created. With confirm: true it executes in order, creates the folders beforehand and returns a batch_id to undo with files_undo_batch. An item failing midway halts the batch: items already moved remain recorded and can be undone, and unattempted items are returned as not_attempted. Cross-storage items (personal folder and Team folders only) additionally require files.move_across, may remove the source without trash recovery, and prevent files_undo_batch from undoing the batch.",
                                 "read_only": false,
                                 "destructive": true,
                                 "confirmation": [
@@ -105,7 +105,7 @@
                             {
                                 "name": "files_undo_batch",
                                 "title": "Undo bulk operation",
-                                "description": "Undo a files_move_batch, returning each node to its source path in reverse order. Before making any changes checks the whole batch: if any item is no longer what the batch placed at destination, if the source path is already occupied, or if permissions changed, nothing is undone and the response identifies the blocking item. Removes only empty folders that the batch itself created; a folder with content is preserved and listed in kept_dirs.",
+                                "description": "Undo a files_move_batch that contains no cross-storage moves, returning each node to its source path in reverse order. Before making any changes checks the whole batch: if any item is no longer what the batch placed at destination, if the source path is already occupied, or if permissions changed, nothing is undone and the response identifies the blocking item. Removes only empty folders that the batch itself created; a folder with content is preserved and listed in kept_dirs.",
                                 "read_only": false,
                                 "destructive": true,
                                 "confirmation": [
@@ -115,7 +115,7 @@
                             {
                                 "name": "files_read",
                                 "title": "Read file",
-                                "description": "Read the text of a file from Nextcloud (plain text/markdown directly; PDF/DOCX/ODT via text extraction).",
+                                "description": "Read the text of a file from Nextcloud (plain text/markdown directly; PDF/DOCX/ODT via text extraction). The single content text block contains only file text; metadata is in structuredContent. When truncated=true, never overwrite the whole file with files_edit; use files_replace for a snippet change over the stored bytes or files_checkout. Text is byte-for-byte identical to the file only when lossless=true (for a truncated read, only the returned prefix). When lossless=false, do not write the whole text back with files_edit; use files_checkout for arbitrary bytes.",
                                 "read_only": true,
                                 "destructive": false,
                                 "confirmation": []
@@ -257,7 +257,7 @@
                             {
                                 "name": "files_set_tag",
                                 "title": "Add or remove a file tag",
-                                "description": "Assign one existing collaborative (system) tag to one file or folder, or remove it, through the native Nextcloud tag relation. Name the tag by tag_id (from files_list_tags) or by its exact name, never both. Nextcloud decides as in the web interface: the tag must be one the user may see and assign, and the user must be allowed to change the file. Tags the administrator uses to hide files from MCP can never be assigned or removed here. A hidden, missing or unchangeable file and an unknown or unusable tag get the same not-found answer. Tags are seen by everyone who sees the file and may start automated rules. No file content changes and nothing is deleted. Requires the files.tags permission, a plan, confirm: true with its plan_state, and confirm_shared for a file of someone else.",
+                                "description": "Assign one existing collaborative (system) tag to one file or folder, or remove it, through the native Nextcloud tag relation. Name the tag by tag_id (from files_list_tags) or by its exact name, never both. Only user-visible tags can be named: invisible tags are refused, also for administrators. Nextcloud then decides as in the web interface: the user must be allowed to assign the tag and to change the file. Tags the administrator uses to hide files from MCP can never be assigned or removed here. A hidden, missing or unchangeable file and an unknown or unusable tag get the same not-found answer. Tags are seen by everyone who sees the file and may start automated rules. No file content changes and nothing is deleted. Requires the files.tags permission, a plan, confirm: true with its plan_state, and confirm_shared for a file of someone else.",
                                 "read_only": false,
                                 "destructive": true,
                                 "confirmation": [
@@ -274,6 +274,40 @@
                                 "confirmation": [
                                     "confirm",
                                     "confirm_shared"
+                                ]
+                            },
+                            {
+                                "name": "files_list_visible_tags",
+                                "title": "List visible tags",
+                                "description": "List the collaborative (system) tags of this Nextcloud that users can see, one page at a time, in the native order by name, read from the native tag catalog. Each tag comes with its id, name and the native flags user_visible, user_assignable and can_assign (whether this user may assign it). Invisible tags are never listed, also for administrators, and neither are the tags the administrator uses to hide files from MCP. next_offset gives the offset of the next page and is null on the last one. Nothing about a tag changes: use files_set_tag to assign one to a file. Read-only.",
+                                "read_only": true,
+                                "destructive": false,
+                                "confirmation": []
+                            },
+                            {
+                                "name": "files_search_by_tag",
+                                "title": "Search files by tag",
+                                "description": "Find the files and folders that carry one collaborative (system) tag, by its exact name, inside the user's files or one folder of them, one page at a time. Only a tag users can see is accepted, also for administrators; an unknown, invisible or ambiguous name gets the same tag-not-found answer. Each result is confirmed to carry that very tag and to be reachable by the user before it is listed, with the same entry as files_search. A page can hold fewer results than the limit, or none, while next_cursor is set: continue with next_cursor until it is null. Files hidden from MCP never appear and are never counted. Read-only.",
+                                "read_only": true,
+                                "destructive": false,
+                                "confirmation": []
+                            },
+                            {
+                                "name": "files_list_favorites",
+                                "title": "List favorite files",
+                                "description": "List the user's own favorite files and folders, one page at a time in path order, as Nextcloud keeps them for this user (never someone else's favorites, also on shared files). Each entry is the same as in files_list, whose favorite field also tells, for any listed file, whether it is a favorite (true, false, or null when Nextcloud cannot tell). Favorites hidden from MCP, removed or no longer reachable are left out and never counted. next_offset gives the offset of the next page and is null on the last one. If Nextcloud cannot read the favorites the call fails instead of answering an empty list. Read-only.",
+                                "read_only": true,
+                                "destructive": false,
+                                "confirmation": []
+                            },
+                            {
+                                "name": "files_set_favorite",
+                                "title": "Set file favorite",
+                                "description": "Set whether one readable file or folder is in your own favorites: favorite must be explicitly true or false. First call without confirm for the current and requested state, then send confirm:true and that plan_state. Only your favorites change, including on received read-only shares; the owner and other users are untouched. No content change, deletion, UPDATE permission or confirm_shared. Requires the separate files.favorites grant (denied by default). Revalidates access, grant and state before one native attempt; no-op, changed, not_changed and uncertain outcomes are distinct. favorite in the receipt is the fresh read-back or null when unknown; verified is true only when that read-back matches the requested state. No automatic retry.",
+                                "read_only": false,
+                                "destructive": false,
+                                "confirmation": [
+                                    "confirm"
                                 ]
                             }
                         ]

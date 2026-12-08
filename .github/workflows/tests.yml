@@ -53,7 +53,7 @@ jobs:
       - name: Inventory the complete official suite and prove complementary partitions
         run: php scripts/ci/phpunit.php prepare "$RUNNER_TEMP/phpunit"
         working-directory: mcp
-      - name: Run the six frozen flows without intl through OracleUnitRunner (8M)
+      - name: Run the seven frozen flows without intl through OracleUnitRunner (8M)
         if: success() || failure()
         run: php scripts/ci/phpunit.php run "$RUNNER_TEMP/phpunit" oracle
         working-directory: mcp

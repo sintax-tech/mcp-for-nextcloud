@@ -12,6 +12,7 @@ use OCA\Mcp\Tests\Unit\InMemoryConfig;
 use OCA\Mcp\Tests\Unit\OAuth\Storage\InMemoryOAuthStore;
 use OCA\Mcp\Mcp\Tools\Validation\ArgumentValidationException;
 use OCA\Mcp\Modules\Mail\Integration\MailGateway;
+use OCA\Mcp\Modules\Mail\Integration\MailMessageGateway;
 use OCA\Mcp\Modules\Mail\Presentation\MailMessages;
 use OCA\Mcp\Modules\Mail\Presentation\MailSendMessages;
 use OCA\Mcp\Modules\Mail\Presentation\MailSendPlanRenderer;
@@ -346,6 +347,6 @@ final class MailSendToolsTest extends TestCase {
 		$config->method('getSystemValueString')->willReturn('instance-secret');
 		$apps = $this->createStub(IAppManager::class);
 		$apps->method('getAppVersion')->willReturnCallback(fn (): string => $this->mailVersion);
-		return new MailSendTools($this->app, new MailGateway($this->app), new PlanState($config), $this->policy, $apps);
+		return new MailSendTools($this->app, new MailGateway($this->app), new MailMessageGateway($this->app), new PlanState($config), $this->policy, $apps);
 	}
 }

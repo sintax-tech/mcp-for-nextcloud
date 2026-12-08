@@ -177,13 +177,13 @@ final class AdminAssetsTest extends TestCase {
 		$this->assertStringContainsString("window.addEventListener('mcp-scope-saved', context.reloadLocked)", $script);
 	}
 
-	public function testAdminPageHasTenSectionBlocks(): void {
+	public function testAdminPageHasTheReviewedSectionBlocks(): void {
 		$template = (string)AdminSources::readPath(dirname(__DIR__, 3) . '/templates/admin.php');
 		// A block may be a drawer (S9), whose heading sits in the drawer head next to its close button, or the matrix,
 		// whose bands above the table are compact (S12).
 		preg_match_all('/<div class="section mcp-block(?: mcp-drawer| mcp-matrix-block)?" id="([^"]+)"[^>]*>\s*(?:<div class="mcp-drawer-head">\s*)?<h2(?: id="[a-z-]+" tabindex="-1")?><\?php p\(\$l->t\(\'([^\']+)\'\)\); \?><\/h2>/', $template, $blocks);
-		$this->assertSame(['mcp-block-status', 'mcp-group-editor', 'mcp-block-matrix', 'mcp-scope', 'mcp-inspector', 'mcp-block-oauth', 'mcp-connections', 'mcp-block-tags', 'mcp-block-logs', 'mcp-block-logs-privacy', 'mcp-block-ocr'], $blocks[1]);
-		$this->assertSame(['Status', 'Group grants', 'Permissions', 'Resource scope', 'Access inspector', 'OAuth clients', 'Active connections', 'Excluded from MCP access', 'Server log', 'Log privacy', 'OCR'], $blocks[2]);
+		$this->assertSame(['mcp-block-status', 'mcp-group-editor', 'mcp-block-matrix', 'mcp-scope', 'mcp-inspector', 'mcp-block-oauth', 'mcp-connections', 'mcp-block-tags', 'mcp-block-item-protections', 'mcp-block-logs', 'mcp-block-logs-privacy', 'mcp-block-ocr'], $blocks[1]);
+		$this->assertSame(['Status', 'Group grants', 'Permissions', 'Resource scope', 'Access inspector', 'OAuth clients', 'Active connections', 'Excluded from MCP access', 'Protected items', 'Server log', 'Log privacy', 'OCR'], $blocks[2]);
 		$this->assertStringContainsString('data-scope="admin"', $template);
 	}
 

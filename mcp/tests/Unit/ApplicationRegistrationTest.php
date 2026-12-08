@@ -43,7 +43,10 @@ final class ApplicationRegistrationTest extends TestCase {
 	}
 
 	private function container(): ContainerInterface {
+		$scope = new \OCA\Mcp\Modules\Deck\Checking\BoardScope($this->createMock(\OCA\Mcp\Access\Grants\GrantPolicy::class), new \OCA\Mcp\Tests\Unit\Access\Excluding\NoCollectionExclusions(), new \OCA\Mcp\Tests\Unit\Modules\Deck\NoCardProtections());
 		$services = [
+			\OCA\Mcp\Modules\Deck\Checking\BoardScope::class => $scope,
+			\OCA\Mcp\Modules\Deck\Integration\ParentBoards::class => $this->createMock(\OCA\Mcp\Modules\Deck\Integration\ParentBoards::class),
 			ITimeFactory::class => $this->createMock(ITimeFactory::class),
 			IConfig::class => $this->createMock(IConfig::class),
 			\OCP\ISession::class => $this->createMock(\OCP\ISession::class),
@@ -93,6 +96,8 @@ final class ApplicationRegistrationTest extends TestCase {
 
 		$gateway = $factories[DeckGatewayInterface::class]($this->container());
 
+		$this->assertInstanceOf(\OCA\Mcp\Modules\Deck\Integration\ScopedDeckGateway::class, $gateway);
+		$gateway = (new \ReflectionProperty(\OCA\Mcp\Modules\Deck\Integration\ScopedDeckReads::class, 'inner'))->getValue($gateway);
 		$this->assertInstanceOf(DeckServiceGateway::class, $gateway);
 		// The timezone is what makes due dates follow the user; a factory that dropped it would still build.
 		$zones = (new \ReflectionProperty(DeckServiceGateway::class, 'zones'))->getValue($gateway);
@@ -121,7 +126,10 @@ final class ApplicationRegistrationTest extends TestCase {
 	 */
 	public function testTheDispatcherBuildsItsServerThroughTheVersionAwareFactory(): void {
 		$factories = $this->registeredFactories();
+		$scope = new \OCA\Mcp\Modules\Deck\Checking\BoardScope($this->createMock(\OCA\Mcp\Access\Grants\GrantPolicy::class), new \OCA\Mcp\Tests\Unit\Access\Excluding\NoCollectionExclusions(), new \OCA\Mcp\Tests\Unit\Modules\Deck\NoCardProtections());
 		$services = [
+			\OCA\Mcp\Modules\Deck\Checking\BoardScope::class => $scope,
+			\OCA\Mcp\Modules\Deck\Integration\ParentBoards::class => $this->createMock(\OCA\Mcp\Modules\Deck\Integration\ParentBoards::class),
 			\OCP\IUserSession::class => $this->createMock(\OCP\IUserSession::class),
 			IConfig::class => $this->createMock(IConfig::class),
 			\Psr\Log\LoggerInterface::class => new \Psr\Log\NullLogger(),

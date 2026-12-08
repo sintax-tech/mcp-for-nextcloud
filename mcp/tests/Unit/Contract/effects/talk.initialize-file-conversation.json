@@ -1,0 +1,377 @@
+{
+    "tool": "talk_initialize_file_conversation",
+    "grant": "talk.file.initialize",
+    "steps": [
+        {
+            "step": "preview",
+            "arguments": {
+                "path": "/report.pdf"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Start the Talk conversation of a file**\n\nTalk will create the conversation **report.pdf** of the file **/report.pdf**.\n\n- Everyone the file is shared with can join it from the file in Files.\n- Talk posts the system message “conversation created” in your name.\n- You are not added to it: joining the conversation is a separate step.\n\nNothing was changed. Confirm to execute.\n\n*I will start the Talk conversation of the file '/report.pdf'. Show this plan to the user and only repeat the same call with confirm: true after they explicitly say yes. Without that confirmation the server creates nothing.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "talk_initialize_file_conversation",
+                            "title": "Start the Talk conversation of a file",
+                            "action": "talk_initialize_file_conversation",
+                            "draft": {
+                                "file": {
+                                    "fileId": 101,
+                                    "name": "report.pdf",
+                                    "path": "/report.pdf"
+                                },
+                                "name": "report.pdf"
+                            },
+                            "message": "I will start the Talk conversation of the file '/report.pdf'. Show this plan to the user and only repeat the same call with confirm: true after they explicitly say yes. Without that confirmation the server creates nothing."
+                        }
+                    }
+                }
+            },
+            "state": {
+                "messages": [],
+                "rooms": [
+                    "abcd1234"
+                ],
+                "created": [],
+                "invited": [],
+                "shares": []
+            }
+        },
+        {
+            "step": "confirm-not-boolean",
+            "arguments": {
+                "path": "/report.pdf",
+                "confirm": "true"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "confirm: expected boolean",
+                        "data": {
+                            "field": "confirm",
+                            "rule": "expected boolean"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "messages": [],
+                "rooms": [
+                    "abcd1234"
+                ],
+                "created": [],
+                "invited": [],
+                "shares": []
+            }
+        },
+        {
+            "step": "confirm-false",
+            "arguments": {
+                "path": "/report.pdf",
+                "confirm": false
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Start the Talk conversation of a file**\n\nTalk will create the conversation **report.pdf** of the file **/report.pdf**.\n\n- Everyone the file is shared with can join it from the file in Files.\n- Talk posts the system message “conversation created” in your name.\n- You are not added to it: joining the conversation is a separate step.\n\nNothing was changed. Confirm to execute.\n\n*I will start the Talk conversation of the file '/report.pdf'. Show this plan to the user and only repeat the same call with confirm: true after they explicitly say yes. Without that confirmation the server creates nothing.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "talk_initialize_file_conversation",
+                            "title": "Start the Talk conversation of a file",
+                            "action": "talk_initialize_file_conversation",
+                            "draft": {
+                                "file": {
+                                    "fileId": 101,
+                                    "name": "report.pdf",
+                                    "path": "/report.pdf"
+                                },
+                                "name": "report.pdf"
+                            },
+                            "message": "I will start the Talk conversation of the file '/report.pdf'. Show this plan to the user and only repeat the same call with confirm: true after they explicitly say yes. Without that confirmation the server creates nothing."
+                        }
+                    }
+                }
+            },
+            "state": {
+                "messages": [],
+                "rooms": [
+                    "abcd1234"
+                ],
+                "created": [],
+                "invited": [],
+                "shares": []
+            }
+        },
+        {
+            "step": "plan-changed",
+            "skipped": "Talk does not sign a PlanState; the confirmed call checks the file and looks the room up again."
+        },
+        {
+            "step": "preview-before-confirm",
+            "arguments": {
+                "path": "/report.pdf"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Start the Talk conversation of a file**\n\nTalk will create the conversation **report.pdf** of the file **/report.pdf**.\n\n- Everyone the file is shared with can join it from the file in Files.\n- Talk posts the system message “conversation created” in your name.\n- You are not added to it: joining the conversation is a separate step.\n\nNothing was changed. Confirm to execute.\n\n*I will start the Talk conversation of the file '/report.pdf'. Show this plan to the user and only repeat the same call with confirm: true after they explicitly say yes. Without that confirmation the server creates nothing.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "talk_initialize_file_conversation",
+                            "title": "Start the Talk conversation of a file",
+                            "action": "talk_initialize_file_conversation",
+                            "draft": {
+                                "file": {
+                                    "fileId": 101,
+                                    "name": "report.pdf",
+                                    "path": "/report.pdf"
+                                },
+                                "name": "report.pdf"
+                            },
+                            "message": "I will start the Talk conversation of the file '/report.pdf'. Show this plan to the user and only repeat the same call with confirm: true after they explicitly say yes. Without that confirmation the server creates nothing."
+                        }
+                    }
+                }
+            },
+            "state": {
+                "messages": [],
+                "rooms": [
+                    "abcd1234"
+                ],
+                "created": [],
+                "invited": [],
+                "shares": []
+            }
+        },
+        {
+            "step": "confirmed",
+            "arguments": {
+                "path": "/report.pdf",
+                "confirm": true
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "{\n    \"status\": \"created\",\n    \"file\": {\n        \"fileId\": 101,\n        \"name\": \"report.pdf\",\n        \"path\": \"/report.pdf\"\n    },\n    \"conversation\": {\n        \"name\": \"report.pdf\",\n        \"participant\": false\n    }\n}"
+                            }
+                        ]
+                    }
+                }
+            },
+            "state": {
+                "messages": [],
+                "rooms": [
+                    "abcd1234",
+                    "fileroom0"
+                ],
+                "created": [
+                    {
+                        "kind": 3,
+                        "name": "report.pdf",
+                        "owner": null,
+                        "object": "file:101",
+                        "token": "fileroom0"
+                    }
+                ],
+                "invited": [],
+                "shares": []
+            }
+        },
+        {
+            "step": "no-grant",
+            "arguments": {
+                "path": "/minutes.pdf",
+                "confirm": true
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "Unknown tool",
+                        "data": {
+                            "field": "name",
+                            "rule": "unknown tool; use one listed by tools/list"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "messages": [],
+                "rooms": [
+                    "abcd1234",
+                    "fileroom0"
+                ],
+                "created": [
+                    {
+                        "kind": 3,
+                        "name": "report.pdf",
+                        "owner": null,
+                        "object": "file:101",
+                        "token": "fileroom0"
+                    }
+                ],
+                "invited": [],
+                "shares": []
+            }
+        },
+        {
+            "step": "guest",
+            "arguments": {
+                "path": "/minutes.pdf"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "Unknown tool",
+                        "data": {
+                            "field": "name",
+                            "rule": "unknown tool; use one listed by tools/list"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "messages": [],
+                "rooms": [
+                    "abcd1234",
+                    "fileroom0"
+                ],
+                "created": [
+                    {
+                        "kind": 3,
+                        "name": "report.pdf",
+                        "owner": null,
+                        "object": "file:101",
+                        "token": "fileroom0"
+                    }
+                ],
+                "invited": [],
+                "shares": []
+            }
+        },
+        {
+            "step": "guest-confirmed",
+            "arguments": {
+                "path": "/minutes.pdf",
+                "confirm": true
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "Unknown tool",
+                        "data": {
+                            "field": "name",
+                            "rule": "unknown tool; use one listed by tools/list"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "messages": [],
+                "rooms": [
+                    "abcd1234",
+                    "fileroom0"
+                ],
+                "created": [
+                    {
+                        "kind": 3,
+                        "name": "report.pdf",
+                        "owner": null,
+                        "object": "file:101",
+                        "token": "fileroom0"
+                    }
+                ],
+                "invited": [],
+                "shares": []
+            }
+        },
+        {
+            "step": "hidden",
+            "arguments": {
+                "path": "/minutes.pdf",
+                "confirm": true
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "file not found or not accessible"
+                            }
+                        ],
+                        "isError": true
+                    }
+                }
+            },
+            "state": {
+                "messages": [],
+                "rooms": [
+                    "abcd1234",
+                    "fileroom0"
+                ],
+                "created": [
+                    {
+                        "kind": 3,
+                        "name": "report.pdf",
+                        "owner": null,
+                        "object": "file:101",
+                        "token": "fileroom0"
+                    }
+                ],
+                "invited": [],
+                "shares": []
+            }
+        }
+    ]
+}

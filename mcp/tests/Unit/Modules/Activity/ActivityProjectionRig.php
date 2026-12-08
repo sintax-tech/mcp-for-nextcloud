@@ -50,11 +50,14 @@ final class ActivityProjectionRig {
 	public array $calendars = [];
 	/** @var array<string,ReferenceRead> existing port's classified outcomes */
 	public array $events = [];
+	/** @var array<string,ReferenceRead> path-specific outcomes for same-id subscription collisions */
+	public array $pathEvents = [];
 	/** @var list<array{string,string,string}> actor/path/UID sent to the event port */
 	public array $eventReads = [];
 	public int $rootReads = 0;
 	public int $scopeReads = 0;
 	public int $calendarLists = 0;
+	public int $calendarPolicyReads = 0;
 	public Folder $root;
 	public ActivityObjectProjection $projection;
 	/** @param TestCase $test owns strict native mocks */
@@ -78,7 +81,7 @@ final class ActivityProjectionRig {
 		$urls->method('getAbsoluteURL')->willReturnCallback(static fn($path)=>'https://own.invalid'.$path);
 		$collections=$this->mock(ScopedCalendarLookup::class); $collections->method('visible')->with('alice','VEVENT')->willReturnCallback(function(){ $this->calendarLists++;if($this->scopeUnavailable)throw new PolicyUnavailable('private scope failure');return $this->calendars; });
 		$collections->expects($test::never())->method('resolveWritable');
-		$events=$this->mock(ReadableCalendarEvent::class); $events->method('read')->willReturnCallback(function($uid,$path,$id){$this->eventReads[]=[$uid,$path,$id];return $this->events[$id]??new ReferenceRead();});
+		$events=$this->mock(ReadableCalendarEvent::class); $events->method('snapshot')->willReturnCallback(function () { ++$this->calendarPolicyReads; return \OCA\Mcp\Access\Excluding\Events\EventRuleSnapshot::fromRaw(null); }); $events->method('read')->willReturnCallback(function($uid,$path,$id){$this->eventReads[]=[$uid,$path,$id];return $this->pathEvents[$path]??$this->events[$id]??new ReferenceRead();});
 		$access=new ActivityOriginAccess($policy,$guests,$apps,$session);
 		$this->projection=new ActivityObjectProjection(new ActivityObjectShapes(),new ActivityFileReferences($access,new ActorRoot($roots,$session),$guard,$urls),new ActivityCalendarReferences($access,$collections,$events,$urls));
 	}

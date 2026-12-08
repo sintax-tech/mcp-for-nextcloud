@@ -59,7 +59,7 @@ final class DeckReferenceBoundaryTest extends TestCase {
 		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->willReturnCallback(fn ($id) => $this->services[$id]);
 		$time = $this->createMock(ITimeFactory::class); $time->method('getTime')->willReturn(100);
-		$this->gateway = new DeckServiceGateway($container, $time);
+		$this->gateway = new DeckServiceGateway(new \OCA\Mcp\Tests\Unit\Modules\Deck\CardProtectionContainer($container, new \OCA\Mcp\Tests\Unit\Modules\Deck\NoCardProtections($this)), $time);
 	}
 
 	public static function producers(): iterable {
@@ -175,7 +175,7 @@ final class DeckReferenceBoundaryTest extends TestCase {
 	public function testSessionMismatchRejectsBeforeResolvingDeck(): void {
 		$session = $this->createMock(ISession::class); $session->method('get')->with('user_id')->willReturn('other');
 		$container = $this->createMock(ContainerInterface::class); $container->expects(self::never())->method('get');
-		$gateway = new DeckServiceGateway($container, $this->createMock(ITimeFactory::class), null, $session);
+		$gateway = new DeckServiceGateway(new \OCA\Mcp\Tests\Unit\Modules\Deck\CardProtectionContainer($container, new \OCA\Mcp\Tests\Unit\Modules\Deck\NoCardProtections($this)), $this->createMock(ITimeFactory::class), null, $session);
 		$this->expectException(DeckSessionException::class);
 		$gateway->listLabels('reader', 20, 50, 0);
 	}

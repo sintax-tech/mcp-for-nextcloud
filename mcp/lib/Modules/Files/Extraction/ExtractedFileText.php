@@ -9,24 +9,22 @@ namespace OCA\Mcp\Modules\Files\Extraction;
 use OCA\Mcp\Mcp\Resources\FileTextResource;
 use OCP\Files\File;
 
-/** Exposes document format detection and text extraction through the file resource port. */
+/** Exposes pure file text and resource item metadata through the file resource port. */
 final class ExtractedFileText implements FileTextResource {
-	/** @param TextExtractor $extractor document text extraction service */
-	public function __construct(private TextExtractor $extractor) {
+	/** @param ToolTextContent $content byte-preserving file text extraction */
+	public function __construct(private ToolTextContent $content) {
 	}
-	/** {@inheritDoc}
-	 * @param string $name filename used for format detection
-	 * @param string $mime declared MIME type used for format detection
-	 */
+	/** @param string $name filename @param string $mime declared MIME type @return bool whether extraction is supported */
 	public function canExtract(string $name, string $mime): bool { return TextExtractor::canExtract($name, $mime); }
-	/** {@inheritDoc}
-	 * @param string $name filename used for format detection
-	 * @param string $mime declared MIME type used for format detection
-	 */
+	/** @param string $name filename @param string $mime declared MIME type @return string extracted text MIME type */
 	public function textMime(string $name, string $mime): string { return TextExtractor::textMime($name, $mime); }
-	/** {@inheritDoc}
-	 * @param File $file visible file whose text is extracted
+	/**
+	 * @param File $file admitted native file
 	 * @param int $maxChars maximum number of extracted characters
+	 * @return array{text:string, _meta:array<string,mixed>} resource body and status metadata
 	 */
-	public function readText(File $file, int $maxChars = self::MAX_CHARS): string { return $this->extractor->readText($file, $maxChars); }
+	public function readContent(File $file, int $maxChars = self::MAX_CHARS): array {
+		$data = TextReadResult::limit($this->content->read($file), $maxChars);
+		return ['text' => $data['text'], '_meta' => array_diff_key($data, ['text' => true])];
+	}
 }

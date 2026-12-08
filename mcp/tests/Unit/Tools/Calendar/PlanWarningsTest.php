@@ -14,6 +14,18 @@ use OCA\Mcp\L10n\Translator;
  * They inform the user and never block the confirmed call.
  */
 final class PlanWarningsTest extends CalendarTestCase {
+	/** @return void Policy uncertainty is admission failure, not an optional collision warning that may be silently skipped. */
+	public function testCollisionPolicyFailureRemainsClosed(): void {
+		$warnings = (new \ReflectionProperty($this->approval, 'warnings'))->getValue($this->approval);
+		// The real final collision checker reads a complete policy from the existing repository port.
+		$this->eventPolicyRaw = '{invalid';
+		$calendar = \OCA\Mcp\Tests\Unit\Tools\Calendar\ScopeStub::access($this->store, $this->scope)->resolve('alice', self::PERSONAL);
+		$object = \Sabre\VObject\Reader::read(self::ics("UID:new\nDTSTART:20261001T170000Z\nDTEND:20261001T180000Z"));
+		$prepared = new \OCA\Mcp\Modules\Calendar\Approval\PreparedCalendarWrite($calendar, null, null, $object, static fn (): array => []);
+		$this->expectException(\OCA\Mcp\Access\Policy\PolicyUnavailable::class);
+		$warnings->forWrite('calendar_create_event', $prepared, [], 'alice');
+	}
+
 	/** Arguments of an event on 2026-10-01 from 14:00 to 15:00 in Sao Paulo (17:00-18:00 UTC). */
 	private const EVENT = ['summary' => 'Planejamento', 'start' => '2026-10-01T14:00:00-03:00', 'end' => '2026-10-01T15:00:00-03:00', 'timeZone' => 'America/Sao_Paulo'];
 

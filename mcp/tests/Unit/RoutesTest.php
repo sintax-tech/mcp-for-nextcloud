@@ -147,6 +147,10 @@ final class RoutesTest extends TestCase {
 			'settings#personal' => ['NoAdminRequired'],
 			'my_connections#index' => ['NoAdminRequired'], 'my_connections#destroy' => ['NoAdminRequired'],
 			'my_scope#index' => ['NoAdminRequired'],
+			'my_marks#index' => ['NoAdminRequired'], 'my_marks#candidates' => ['NoAdminRequired'], 'my_marks#create' => ['NoAdminRequired'],
+			'my_marks#destroy' => ['NoAdminRequired'], 'my_marks#undo' => ['NoAdminRequired'],
+			'my_protection_references#index' => ['NoAdminRequired'], 'my_protection_references#create' => ['NoAdminRequired'],
+			'my_protection_references#destroy' => ['NoAdminRequired'],
 			// No attribute at all is what makes a Nextcloud route admin-only.
 			'grants#index' => [], 'grants#bulk' => [], 'grants#commands' => [], 'grants#undo' => [], 'grants#update' => [], 'grants#service' => [],
 			'override_preview#index' => [], 'group_directory#index' => [], 'group_directory#detail' => [],
@@ -161,7 +165,11 @@ final class RoutesTest extends TestCase {
 			'checkout_limit#show' => [], 'checkout_limit#update' => [],
 			'file_read_limit#show' => [], 'file_read_limit#update' => [],
 			'tags#index' => [], 'tags#update' => [],
+			'item_protection#index' => [], 'item_protection#create' => [], 'item_protection#destroy' => [], 'item_protection#undo' => [],
 			'scope#show' => [], 'scope#candidates' => [], 'scope#update' => [],
+			'group_scope#index' => [], 'group_scope#show' => [], 'group_scope#candidates' => [],
+			'group_scope#preview' => [], 'group_scope#update' => [],
+			'group_scope_orphans#index' => [], 'group_scope_orphans#destroy' => [],
 			'inspector#access' => [], 'inspector#path' => [], 'inspector#calendar' => [],
 			// Discovery documents are public by design.
 			'metadata#protectedResource' => ['NoCSRFRequired', 'PublicPage'], 'metadata#authorizationServer' => ['NoCSRFRequired', 'PublicPage'],

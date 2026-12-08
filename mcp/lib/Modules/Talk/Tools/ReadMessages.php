@@ -29,6 +29,7 @@ final class ReadMessages implements Tool {
 			[
 				'conversation_token' => TalkSchema::token(),
 				'limit' => ['type' => 'integer', 'minimum' => 1, 'maximum' => ConversationReader::MAX_MESSAGES, 'default' => ConversationReader::DEFAULT_MESSAGES],
+				'path' => TalkSchema::path(),
 			],
 			['conversation_token'],
 		);

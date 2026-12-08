@@ -24,15 +24,15 @@
 				if (!context.selected.has(option.id)) {
 					continue
 				}
-				const chip = el('span', { className: 'mcp-picker-chip' }, [option.label])
+				const chip = context.el('span', { className: 'mcp-picker-chip' }, [option.label])
 				if (option.badge) {
-					chip.append(el('span', {
+					chip.append(context.el('span', {
 						className: 'mcp-tag-type ' + (option.badge.className || ''),
 						title: option.badge.title || '',
 						textContent: option.badge.text,
 					}))
 				}
-				const remove = el('button', {
+				const remove = context.el('button', {
 					type: 'button',
 					className: 'mcp-picker-remove',
 					'aria-label': t('mcp', 'Remove {name}', { name: option.label }, undefined, { escape: false }),

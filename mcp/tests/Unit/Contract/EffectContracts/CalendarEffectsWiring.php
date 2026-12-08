@@ -41,7 +41,7 @@ use OCA\Mcp\Modules\Calendar\Scheduling\SharedCalendarFinder;
 use OCA\Mcp\Modules\Calendar\Approval\SharedGuard;
 use OCA\Mcp\Modules\Calendar\Writing\TrashPolicy;
 use OCP\AppFramework\Utility\ITimeFactory;
-use OCP\Calendar\IManager;
+use OCA\Mcp\Modules\Calendar\AvailabilitySource;
 use OCP\IAppConfig;
 use OCP\IConfig;
 use OCP\IGroupManager;
@@ -71,9 +71,10 @@ final class CalendarEffectsWiring {
 	 * @param CalendarDav $dav the write pipeline double
 	 * @param IConfig $config the configuration of the gate (account timezone, calendar retention)
 	 * @param IUserManager $users the accounts the module resolves owners and guests with
+	 * @param \OCA\Mcp\Access\Grants\GrantPolicy|null $cancellationGrants Real endpoint grants for the cancellation transcript.
 	 * @return CalendarModule the module of one request
 	 */
-	public static function module(TestCase $test, FakeCalendarStore $store, CalendarDav $dav, IConfig $config, IUserManager $users): CalendarModule {
+	public static function module(TestCase $test, FakeCalendarStore $store, CalendarDav $dav, IConfig $config, IUserManager $users, ?\OCA\Mcp\Access\Grants\GrantPolicy $cancellationGrants = null): CalendarModule {
 		['access' => $access, 'repository' => $repository, 'classification' => $classification, 'mapper' => $mapper, 'dates' => $dates,
 			'time' => $time, 'logger' => $logger, 'guard' => $guard, 'builder' => $builder, 'attendees' => $attendees, 'scheduling' => $scheduling,
 			'relocator' => $relocator, 'create' => $create, 'approval' => $approval] = self::parts($test, $store, $dav, $config, $users);
@@ -81,11 +82,15 @@ final class CalendarEffectsWiring {
 			new ListCalendarsHandler($access),
 			new ListEventsHandler($access, $store, $repository, $classification, new EventExpander(), $mapper, $dates, $time, $logger),
 			$create,
-			new UpdateEventDraft($access, $guard, $dav, $store, $repository, $builder, $mapper, $dates, $attendees, $scheduling, $time),
+			new UpdateEventDraft($access, $guard, $dav, $store, $repository, $builder, $mapper, $dates, $attendees, $scheduling, $time, \OCA\Mcp\Tests\Unit\Modules\Calendar\RecurrenceDoubles::seriesEdit(self::mock($test, \OCA\Mcp\Access\Grants\GrantPolicy::class)), self::mock($test, \OCA\Mcp\Modules\Calendar\Writing\RecurrenceCapacity::class),
+				\OCA\Mcp\Tests\Unit\Modules\Calendar\RecurrenceDoubles::occurrenceDraft($access, $guard, $dav, $store, $repository, $builder, $mapper, $dates, $attendees, $scheduling, $time, self::mock($test, \OCA\Mcp\Access\Grants\GrantPolicy::class), self::mock($test, \OCA\Mcp\Modules\Calendar\Writing\RecurrenceCapacity::class)),
+				\OCA\Mcp\Tests\Unit\Modules\Calendar\SeriesSplitDoubles::draft($test, $access, $guard, $dav, $store, $repository, $attendees, $time, $cancellationGrants ?? self::mock($test, \OCA\Mcp\Access\Grants\GrantPolicy::class), self::mock($test, \OCA\Mcp\Modules\Calendar\Writing\RecurrenceCapacity::class))),
 			new MoveEventDraft($access, $relocator, $guard),
 			new DeleteEventDraft($access, $guard, $dav, $store, $repository, new TrashPolicy($config), $scheduling),
 			new TransferEventDraft($relocator),
 			$approval,
+			\OCA\Mcp\Tests\Unit\Modules\Calendar\CancellationDoubles::draft($access, $guard, $dav, $store, $repository, $builder, $attendees, $scheduling, $time,
+				$cancellationGrants ?? self::mock($test, \OCA\Mcp\Access\Grants\GrantPolicy::class), self::mock($test, \OCA\Mcp\Modules\Calendar\Writing\RecurrenceCapacity::class)),
 		);
 	}
 
@@ -122,7 +127,7 @@ final class CalendarEffectsWiring {
 		$logger = new NullLogger();
 		$access = ScopeStub::access($store);
 		$classification = new Classification();
-		$repository = new EventRepository($store, $classification);
+		$repository = new EventRepository($store, $classification, \OCA\Mcp\Tests\Unit\Modules\Calendar\EventRuleDoubles::empty($test));
 		$dates = new DateInput();
 		$mapper = new EventMapper();
 		$builder = new EventBuilder();
@@ -131,7 +136,7 @@ final class CalendarEffectsWiring {
 		$scheduling = new Scheduling($appConfig);
 		$relocator = new EventRelocator($access, $store, $dav, $repository);
 		$zones = new UserTimezone($config);
-		$availability = self::mock($test, IManager::class);
+		$availability = self::mock($test, AvailabilitySource::class);
 		$availability->method('checkAvailability')->willReturn([]);
 		$groups = self::mock($test, IGroupManager::class);
 		$groups->method('getUserGroupIds')->willReturn([]);
@@ -145,7 +150,7 @@ final class CalendarEffectsWiring {
 			$logger,
 			$zones,
 		);
-		$create = new CreateEventDraft($access, $guard, $dav, $store, $repository, $builder, $mapper, $dates, $attendees, $scheduling, $time);
+		$create = new CreateEventDraft($access, $guard, $dav, $store, $repository, $builder, $mapper, $dates, $attendees, $scheduling, $time, \OCA\Mcp\Tests\Unit\Modules\Calendar\RecurrenceDoubles::series(self::mock($test, \OCA\Mcp\Access\Grants\GrantPolicy::class)), self::mock($test, \OCA\Mcp\Modules\Calendar\Writing\RecurrenceCapacity::class));
 		$approval = new CalendarDraftApproval($scheduling, $builder, $guard, $warnings, $zones);
 		return ['access' => $access, 'repository' => $repository, 'classification' => $classification, 'mapper' => $mapper, 'dates' => $dates,
 			'time' => $time, 'logger' => $logger, 'guard' => $guard, 'builder' => $builder, 'attendees' => $attendees, 'scheduling' => $scheduling,

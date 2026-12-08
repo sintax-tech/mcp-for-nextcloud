@@ -251,7 +251,7 @@ final class RecordingAssignments implements AssignedCardLookup {
 	public array $calls = [];
 
 	/** {@inheritDoc} */
-	public function ids(string $userId, string $participantUid): array {
+	public function ids(string $userId, string $participantUid, ?\OCA\Mcp\Access\Excluding\Cards\CardProtectionSnapshot $protection = null): array {
 		$this->calls[] = [$userId, $participantUid];
 		return [12];
 	}
@@ -264,7 +264,7 @@ final class NoAssignments implements AssignedCardLookup {
 	 * @param string $participantUid the account
 	 * @return list<int> no card ids
 	 */
-	public function ids(string $userId, string $participantUid): array {
+	public function ids(string $userId, string $participantUid, ?\OCA\Mcp\Access\Excluding\Cards\CardProtectionSnapshot $protection = null): array {
 		return [];
 	}
 }

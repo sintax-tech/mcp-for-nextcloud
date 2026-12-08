@@ -30,6 +30,10 @@
         "source": "https://raw.githubusercontent.com/nextcloud/server/v34.0.4/apps/dav/lib/Connector/Sabre/FilesPlugin.php",
         "sha256": "d245da1a44f886202339d517db8aa1f8585fd1ceef6d6faa0e298f8abbbbcdac"
       },
+      "apps/dav/lib/Connector/Sabre/Node.php": {
+        "source": "https://raw.githubusercontent.com/nextcloud/server/v34.0.4/apps/dav/lib/Connector/Sabre/Node.php",
+        "sha256": "87f6261f6ad88b499cb2d94e04d170ca9b0317f33dd06eefbf948487ee329077"
+      },
       "apps/dav/lib/SystemTag/SystemTagPlugin.php": {
         "source": "https://raw.githubusercontent.com/nextcloud/server/v34.0.4/apps/dav/lib/SystemTag/SystemTagPlugin.php",
         "sha256": "e7079e96d2a1812079e2cdb4f67f4278a2ae7900a7f0d3901df15d28949a76bc"
@@ -111,6 +115,10 @@
       "apps/dav/lib/Connector/Sabre/FilesPlugin.php": {
         "source": "https://raw.githubusercontent.com/nextcloud/server/v35.0.1/apps/dav/lib/Connector/Sabre/FilesPlugin.php",
         "sha256": "8fd10f8534053cc212c19450bacbf29ec788be0c33cab9b42f234b112e1f504c"
+      },
+      "apps/dav/lib/Connector/Sabre/Node.php": {
+        "source": "https://raw.githubusercontent.com/nextcloud/server/v35.0.1/apps/dav/lib/Connector/Sabre/Node.php",
+        "sha256": "e2aad33fbca6af6b34286686fdb67e52ce553a168b432d2cdaf86cd3e9c99546"
       },
       "apps/dav/lib/SystemTag/SystemTagPlugin.php": {
         "source": "https://raw.githubusercontent.com/nextcloud/server/v35.0.1/apps/dav/lib/SystemTag/SystemTagPlugin.php",

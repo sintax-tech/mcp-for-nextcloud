@@ -78,8 +78,9 @@ final class LibScanner {
 		));
 		$namespace = '';
 		$imports = [];
-		$depth = 0;
+		$depth = 0; $importEnd = -1;
 		foreach ($tokens as $i => $token) {
+			if ($i <= $importEnd) { continue; }
 			if ($token->text === '{' || $token->id === T_CURLY_OPEN || $token->id === T_DOLLAR_OPEN_CURLY_BRACES) {
 				$depth++;
 			} elseif ($token->text === '}') {
@@ -90,11 +91,8 @@ final class LibScanner {
 				continue;
 			}
 			// A top-level `use` imports a class; inside a class it pulls in a trait, inside a closure a variable.
-			if ($token->id === T_USE && $depth === 0 && isset($tokens[$i + 1]) && in_array($tokens[$i + 1]->id, [T_STRING, T_NAME_QUALIFIED, T_NAME_FULLY_QUALIFIED], true)) {
-				$name = ltrim($tokens[$i + 1]->text, '\\');
-				$alias = ($tokens[$i + 2]->id ?? null) === T_AS ? $tokens[$i + 3]->text : substr($name, (int)strrpos('\\' . $name, '\\'));
-				$imports[$alias] = $name;
-				$this->addClass($name, $relative);
+			if ($token->id === T_USE && $depth === 0) {
+				$importEnd = $this->readImports($tokens, $i, $imports, $relative);
 				continue;
 			}
 			if ($token->id === T_NEW && isset($tokens[$i + 1]) && in_array($tokens[$i + 1]->id, [T_STRING, T_NAME_QUALIFIED, T_NAME_FULLY_QUALIFIED], true)) {
@@ -131,6 +129,33 @@ final class LibScanner {
 				}
 			}
 		}
+	}
+
+	/** @param list<\PhpToken> $tokens Significant PHP tokens. @param int $start File-level use keyword.
+	 * @param array<string, string> $imports Class aliases. @param string $file Relative source path.
+	 * @return int Closing semicolon, so group braces cannot alter the surrounding class depth.
+	 */
+	private function readImports(array $tokens, int $start, array &$imports, string $file): int {
+		$i = $start + 1; $kind = 'class';
+		if (in_array($tokens[$i]->id, [T_FUNCTION, T_CONST], true)) { $kind = $tokens[$i++]->text; }
+		$prefix = $name = ''; $alias = null; $itemKind = $kind;
+		$record = function () use (&$imports, &$prefix, &$name, &$alias, &$itemKind, $file): void {
+			if ($name === '' || $itemKind !== 'class') { return; }
+			$class = ltrim($prefix . $name, '\\');
+			$key = $alias ?? substr($class, (int)strrpos('\\' . $class, '\\'));
+			$imports[$key] = $class;
+			$this->addClass($class, $file);
+		};
+		for (; $tokens[$i]->text !== ';'; ++$i) {
+			$token = $tokens[$i];
+			if ($token->text === '{') { $prefix = rtrim($name, '\\') . '\\'; $name = ''; }
+			elseif ($token->text === ',' || $token->text === '}') { $record(); $name = ''; $alias = null; $itemKind = $kind; }
+			elseif ($name === '' && in_array($token->id, [T_FUNCTION, T_CONST], true)) { $itemKind = $token->text; }
+			elseif ($token->id === T_AS) { $alias = $tokens[++$i]->text; }
+			else { $name .= $token->text; }
+		}
+		$record();
+		return $i;
 	}
 
 	/**

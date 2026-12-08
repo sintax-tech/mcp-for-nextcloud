@@ -12,6 +12,16 @@ namespace OCA\DAV\CalDAV;
  * signatures of v33.0.2. It is loaded explicitly by the tests that need it, never by the autoloader.
  */
 class CalDavBackend {
+	/** Native subscription calendar type in the supported NC34/35 pins. */
+	public const CALENDAR_TYPE_SUBSCRIPTION = 1;
+
+	/** @param string $principalUri owner principal @return list<array<string,mixed>> subscription metadata */
+	public function getSubscriptionsForUser($principalUri) { return []; }
+	/** @param string $calendarData Serialized calendar object. @return array<string, mixed> Read-only index projection, same public signature in NC34.0.4 and NC35.0.1. */
+	public function getDenormalizedData(string $calendarData): array {
+		return [];
+	}
+
 	/**
 	 * @param int $calendarId backend calendar id
 	 * @param string $objectUri object URI

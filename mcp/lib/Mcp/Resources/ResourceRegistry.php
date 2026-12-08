@@ -228,13 +228,14 @@ class ResourceRegistry {
 			$name = $node->getName();
 
 			if ($this->textExtractor->canExtract($name, $mime)) {
-				$text = $this->textExtractor->readText($node, self::MAX_TEXT_CHARS);
+				$content = $this->textExtractor->readContent($node, self::MAX_TEXT_CHARS);
 				return [
 					'contents' => [
 						[
 							'uri' => $uri,
 							'mimeType' => $this->textExtractor->textMime($name, $mime),
-							'text' => $text,
+							'text' => $content['text'],
+							'_meta' => $content['_meta'],
 						],
 					],
 				];

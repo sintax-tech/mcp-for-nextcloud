@@ -48,6 +48,7 @@ final class EventAttachmentOutputTest extends CalendarTestCase {
 			'create' => ['calendar_create_event', ['calendar' => self::PERSONAL, 'summary' => 'Draft', 'start' => '2026-10-02', 'end' => '2026-10-03', 'allDay' => true]],
 			'update' => ['calendar_update_event', $event + ['summary' => 'After']],
 			'delete' => ['calendar_delete_event', $event],
+			'cancel occurrence' => ['calendar_cancel_occurrence', $event + ['recurrenceId' => '2026-10-08T12:00:00Z']],
 			'move' => ['calendar_move_event', $event + ['targetCalendar' => self::WORK]],
 			'transfer' => ['calendar_transfer_event', $event + ['targetCalendar' => self::TEAM, 'confirm_shared' => true]],
 		];
@@ -63,6 +64,12 @@ final class EventAttachmentOutputTest extends CalendarTestCase {
 
 	#[DataProvider('tools')]
 	public function testNoToolExposesAttachInThePlanOrTheResult(string $tool, array $arguments): void {
+		if ($tool === 'calendar_cancel_occurrence') {
+			$this->recurrenceGrants = ['delete', 'recurrence', 'occurrence.delete'];
+			$series = Reader::read($this->store->objects[1]['event.ics']['data']);
+			$series->VEVENT->RRULE = 'FREQ=WEEKLY;COUNT=3';
+			$this->store->addObject(1, 'event.ics', $series->serialize());
+		}
 		$first = $this->registry->call($tool, $arguments, 'alice');
 		self::assertArrayNotHasKey('isError', $first, $first['content'][0]['text'] ?? '');
 		self::assertNoFileReference($first, "$tool without confirm");

@@ -61,6 +61,13 @@ final class AdminPanelRenderingTest extends TestCase {
 					\OCP\Util::$assets = [];
 					$headers = headers_list();
 					$before = AdminTemplateRuntime::render($app . '/tests/fixtures/admin-template-before.php', $expected);
+					// Preserve the frozen panel oracle, adding only the approved EX item-protection section.
+					$anchor = '    </div>' . "\n\n" . '    <div role="tabpanel" id="mcp-panel-advanced"';
+					$section = '    <div class="section mcp-block" id="mcp-block-item-protections">' . "\n"
+						. '        <h2>Protected items</h2>' . "\n"
+						. '        <div id="mcp-item-protections"></div>' . "\n" . '    </div>' . "\n";
+					$this->assertSame(1, substr_count($before, $anchor));
+					$before = str_replace($anchor, $section . $anchor, $before);
 					$assets = \OCP\Util::$assets;
 					\OCP\Util::$assets = [];
 					$after = AdminTemplateRuntime::render($app . '/templates/admin.php', $expected);

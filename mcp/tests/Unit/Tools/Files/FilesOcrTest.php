@@ -32,16 +32,17 @@ final class FilesOcrTest extends FilesToolsTestCase {
 
 	private function read(string $path): array {
 		$result = $this->tool('files_read', ['path' => $path]);
-		return [$result['content'][0]['text'], json_decode($result['content'][1]['text'], true, 512, JSON_THROW_ON_ERROR)];
+		return [$result['content'][0]['text'], $result['structuredContent']];
 	}
 
 	public function testPdfWithoutTextWarnsToInstallOcrWhenTheAppIsInactive(): void {
 		$this->tree->addFile('/alice/files/scan.pdf', self::blankPdf(), 'application/pdf');
 		[$text, $meta] = $this->read('/scan.pdf');
-		$this->assertSame(ImageMessages::noTextOcrInactive(), $text);
+		$this->assertSame('', $text);
+		$this->assertSame(ImageMessages::noTextOcrInactive(), $meta['notice']);
 		$this->assertFalse($meta['text_layer']);
 		$this->assertFalse($meta['ocr_active']);
-		$this->assertSame($text, $meta['notice']);
+		$this->assertCount(1, $this->tool('files_read', ['path' => '/scan.pdf'])['content']);
 		$this->assertSame('/scan.pdf', $meta['path']);
 	}
 
@@ -49,7 +50,8 @@ final class FilesOcrTest extends FilesToolsTestCase {
 		$this->ocrActive = true;
 		$this->tree->addFile('/alice/files/scan.pdf', self::blankPdf(), 'application/pdf');
 		[$text, $meta] = $this->read('/scan.pdf');
-		$this->assertSame(ImageMessages::noTextOcrActive(), $text);
+		$this->assertSame('', $text);
+		$this->assertSame(ImageMessages::noTextOcrActive(), $meta['notice']);
 		$this->assertTrue($meta['ocr_active']);
 		$this->assertFalse($meta['text_layer']);
 	}

@@ -53,6 +53,11 @@ final class MailDraftPlanRenderer {
 		}
 		$subject = is_string($draft['subject'] ?? null) ? $draft['subject'] : '';
 		$lines[] = '- ' . Translator::t('Subject: %s', [$subject === '' ? '—' : PlanText::strong($subject, 255)]);
+		foreach ((array)($draft['attachments'] ?? []) as $attachment) {
+			$lines[] = '- ' . Translator::t('Attachment: %1$s (%2$s bytes, %3$s)', [
+				PlanText::inline((string)$attachment['name']), (string)$attachment['size'], PlanText::inline((string)$attachment['mime']),
+			]);
+		}
 		$body = is_string($draft['body'] ?? null) ? $draft['body'] : '';
 		if (($draft['html'] ?? false) === true) {
 			$lines = array_merge($lines, MailDraftHtmlView::lines($draft));

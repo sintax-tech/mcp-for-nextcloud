@@ -14,7 +14,7 @@ final class AlarmMessages {
 	/** Description delta repeated verbatim by tools/list and mcp_guide. */
 	public const CREATE = ' Supports optional DISPLAY reminders relative to the start via alarms (up to 5, at most 4 weeks).';
 	/** Description delta explains the selective replacement contract. */
-	public const UPDATE = ' Optional alarms replaces only DISPLAY reminders relative to the start (up to 5, at most 4 weeks); [] removes those reminders. Omit alarms to preserve all reminders. Other reminders and recurrence overrides stay unchanged.';
+	public const UPDATE = ' Optional alarms replaces only DISPLAY reminders relative to the start (up to 5, at most 4 weeks); [] removes those reminders. Omit alarms to preserve all reminders. Applies to the master unless recurrenceId selects one occurrence; other reminders and all other components stay unchanged.';
 
 	/**
 	 * @param string $status applied, partial or uncertain

@@ -50,6 +50,10 @@ final class ToolTitles {
 			'files_version_restore' => Translator::t('Restore file version'),
 			'files_list_tags' => Translator::t('List file tags'),
 			'files_set_tag' => Translator::t('Add or remove a file tag'),
+			'files_list_visible_tags' => Translator::t('List visible tags'),
+			'files_search_by_tag' => Translator::t('Search files by tag'),
+			'files_list_favorites' => Translator::t('List favorite files'),
+			'files_set_favorite' => Translator::t('Set file favorite'),
 			'files_image_view' => Translator::t('View image'),
 			'files_images_view' => Translator::t('View several images'),
 			'files_image_search' => Translator::t('Search images'),
@@ -74,6 +78,7 @@ final class ToolTitles {
 			'calendar_move_event' => Translator::t('Move event to another calendar'),
 			'calendar_transfer_event' => Translator::t('Transfer event to another person\'s calendar'),
 			'calendar_delete_event' => Translator::t('Delete event'),
+			'calendar_cancel_occurrence' => Translator::t('Cancel occurrence'),
 			// Contacts
 			'contacts_list_addressbooks' => Translator::t('List address books'),
 			'contacts_search_contacts' => Translator::t('Search contacts'),
@@ -121,12 +126,15 @@ final class ToolTitles {
 			'talk_list_unread' => Translator::t('List unread Talk conversations'),
 			'talk_read_messages' => Translator::t('Read Talk messages'),
 			'talk_read_unread' => Translator::t('Read unread Talk messages'),
+			'talk_resolve_file_conversation' => Translator::t('Find the Talk conversation of a file'),
 			'talk_reply' => Translator::t('Reply in Talk'),
 			'talk_attach_file' => Translator::t('Attach file in Talk'),
 			'talk_quote_file' => Translator::t('Quote file in Talk'),
 			'talk_message_user' => Translator::t('Direct message in Talk'),
 			'talk_send_batch' => Translator::t('Send batch in Talk'),
 			'talk_create_group' => Translator::t('Create group in Talk'),
+			'talk_initialize_file_conversation' => Translator::t('Start the Talk conversation of a file'),
+			'talk_join_file_conversation' => Translator::t('Join the Talk conversation of a file'),
 			// People
 			'users_search' => Translator::t('Search people'),
 			// Logs
@@ -145,6 +153,7 @@ final class ToolTitles {
 			'mail_create_draft' => Translator::t('Create a mail draft'),
 			'mail_send_message' => Translator::t('Send a mail message'),
 			'mail_save_attachment' => Translator::t('Save a mail attachment to Files'),
+			'mail_reply_message' => Translator::t('Reply to a mail message'),
 			// Forms
 			'forms_list_forms' => Translator::t('List forms'),
 			'forms_read_form' => Translator::t('Read form'),

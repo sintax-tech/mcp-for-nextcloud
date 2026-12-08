@@ -28,13 +28,13 @@
 			const run = () => { state.search = search.value; state.page = 1; state.results = null; context.browse(state, searchId) }
 			go.addEventListener('click', run)
 			search.addEventListener('keydown', (event) => { if (event.key === 'Enter') { event.preventDefault(); run() } })
-			picker.append(context.el('label', { htmlFor: searchId, textContent: module === 'files' ? t('mcp', 'Find a folder of the user') : t('mcp', 'Find a calendar or task list of the user') }), search, go)
-			if (module === 'files') {
+			picker.append(context.el('label', { htmlFor: searchId, textContent: module === 'files' || module === 'notes' ? t('mcp', 'Find a folder of the user') : module === 'deck' ? t('mcp', 'Find a board of the user') : module === 'mail' ? t('mcp', 'Find an account or exact mail folder of the user') : module === 'tables' ? t('mcp', 'Find a table of the user') : module === 'talk' ? t('mcp', 'Find a conversation of the user') : t('mcp', 'Find a calendar or task list of the user') }), search, go)
+			if (module === 'files' || module === 'notes') {
 				const here = state.parents[state.parents.length - 1]
 				picker.append(context.el('p', { className: 'mcp-scope-where', textContent: here ? t('mcp', 'In folder {path}', { path: here.path }, undefined, { escape: false }) : t('mcp', 'In the top folder of the user') }))
 				if (here) {
-					const up = context.el('button', { type: 'button', id: 'mcp-scope-up-files', textContent: t('mcp', 'Up one folder') })
-					up.addEventListener('click', () => { state.parents.pop(); state.page = 1; state.results = null; context.browse(state, 'mcp-scope-up-files') })
+					const up = context.el('button', { type: 'button', id: 'mcp-scope-up-' + module, textContent: t('mcp', 'Up one folder') })
+					up.addEventListener('click', () => { state.parents.pop(); state.page = 1; state.results = null; context.browse(state, 'mcp-scope-up-' + module) })
 					picker.append(up, context.addButton(state, here, t('mcp', 'Add this folder')))
 				}
 			}
@@ -48,7 +48,7 @@
 				count.textContent = state.results.total === 0 ? t('mcp', 'Nothing found.') : t('mcp', '{shown} of {total} shown', { shown: state.results.items.length, total: state.results.total }, undefined, { escape: false })
 				state.results.items.forEach((item) => {
 					const row = context.el('li', {}, [context.el('span', { textContent: context.label(item) }), ...context.badges(item), context.addButton(state, item)])
-					if (module === 'files') {
+					if (module === 'files' || module === 'notes') {
 						const open = context.el('button', { type: 'button', textContent: t('mcp', 'Open') })
 						open.setAttribute('aria-label', t('mcp', 'Open {name}', { name: context.label(item) }, undefined, { escape: false }))
 						open.addEventListener('click', () => { state.parents.push(item); state.page = 1; state.results = null; state.search = ''; context.browse(state, searchId) })
@@ -97,14 +97,17 @@
 		 * @return {Promise<void>}
 		 */
 		async function browse(state, focusId, append = false) {
+			if (!context.current(state)) return
 			const query = { search: state.search, page: String(state.page) }
 			const here = state.parents[state.parents.length - 1]
-			if (state.module === 'files' && here) query.parent = here.id
+			if ((state.module === 'files' || state.module === 'notes') && here) query.parent = here.id
 			try {
 				const data = await context.api('GET', context.scopePath(state.module, '/candidates'), query)
+				if (!context.current(state)) return
 				state.results = append && state.results ? Object.assign(data, { items: [...state.results.items, ...data.items] }) : data
 				state.line = ''
 			} catch (error) {
+				if (!context.current(state)) return
 				state.results = null
 				context.note(state, context.failure(error), true)
 			}

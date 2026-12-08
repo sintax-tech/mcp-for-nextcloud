@@ -51,11 +51,11 @@ final class CalendarDraftApproval {
 	 */
 	public function preview(string $name, CalendarDraft $tool, array $arguments, string $userId): array {
 		[$prepared, $shared] = $this->prepare($tool, $arguments, $userId);
-		return \OCA\Mcp\Modules\Calendar\Presentation\AlarmPlan::withWarnings(['requiresConfirmation' => true, 'message' => CalendarMessages::approvalPrompt()]
+		return \OCA\Mcp\Modules\Calendar\Presentation\RecurrencePlan::withWarnings(\OCA\Mcp\Modules\Calendar\Presentation\AlarmPlan::withWarnings(['requiresConfirmation' => true, 'message' => CalendarMessages::approvalPrompt()]
 			+ $this->plan($name, $prepared, $arguments)
 			+ ['timezone' => $this->zones?->forUser($userId)->getName()]
 			+ ['shared' => $shared]
-			+ ($this->warnings->applies($name) ? $this->warnings->forWrite($name, $prepared, $arguments, $userId) : []));
+			+ ($this->warnings->applies($name) ? \OCA\Mcp\Modules\Calendar\Scheduling\SeriesWarnings::forWrite($this->warnings, $name, self::changed($prepared), $arguments, $userId) : [])));
 	}
 
 	/**
@@ -109,23 +109,40 @@ final class CalendarDraftApproval {
 	 * @throws CalendarException when event data has no master VEVENT
 	 */
 	private function plan(string $name, PreparedCalendarWrite $prepared, array $arguments): array {
-		$before = $this->event($prepared->before?->vcalendar);
-		$after = $this->event($prepared->after);
+		$before = $this->event($prepared->before?->vcalendar, $prepared->occurrence?->before);
+		$after = $this->event($prepared->after, $prepared->occurrence?->after);
 		$old = $before['attendees'] ?? [];
 		$new = $after['attendees'] ?? [];
 		$notify = ($arguments['send_invitations'] ?? false) === true;
 		$moving = $prepared->target !== null;
 		$deleting = $name === 'calendar_delete_event';
-		return ['action' => $name, 'calendar' => (array)$prepared->source, 'destination' => $prepared->target === null ? null : (array)$prepared->target,
+		$replyNote = \OCA\Mcp\Modules\Calendar\Presentation\OccurrencePlan::replyNote($prepared, $notify)
+			?? \OCA\Mcp\Modules\Calendar\Presentation\CancellationPlan::schedulingNote($prepared, $notify);
+		return ['action' => $name, 'calendar' => $prepared->source->toArray(), 'destination' => $prepared->target === null ? null : $prepared->target->toArray(),
 			'uid' => $prepared->before === null ? null : (string)$prepared->before->master()?->UID,
 			'etag' => $prepared->before?->etag, 'before' => $before, 'after' => $after,
 			'participants' => ['current' => $old, 'proposed' => $new, 'added' => array_values(array_diff($new, $old)), 'removed' => array_values(array_diff($old, $new)),
-				'names' => $this->names($prepared->before?->vcalendar, $prepared->after)],
-			'recoverable' => $deleting, 'consequence' => $deleting ? CalendarMessages::previewTrash() : null,
+				'names' => $this->names($prepared->before?->vcalendar, $prepared->after, $prepared->occurrence)],
+			'recoverable' => $deleting, 'consequence' => $deleting ? CalendarMessages::previewTrash() : ($prepared->occurrence?->cancellation === null ? null : \OCA\Mcp\Modules\Calendar\Presentation\CancelOccurrenceMessages::consequence()),
 			'scheduling' => ['requested' => $notify, 'imipEnabled' => $this->scheduling->imipEnabled(), 'participantsNotified' => false,
-				'message' => $moving ? CalendarMessages::participantsNotNotified() : ($notify ? ($deleting ? CalendarMessages::previewCancel() : CalendarMessages::previewInvitations()) : CalendarMessages::previewSuppressed()),
+				'message' => $replyNote ?? ($moving ? CalendarMessages::participantsNotNotified() : ($notify ? ($deleting ? CalendarMessages::previewCancel() : CalendarMessages::previewInvitations()) : CalendarMessages::previewSuppressed())),
 				'proofScope' => CalendarMessages::previewInvitationProof()]]
-			+ \OCA\Mcp\Modules\Calendar\Presentation\AlarmPlan::extend($name, $prepared, $arguments);
+			+ \OCA\Mcp\Modules\Calendar\Presentation\AlarmPlan::extend($name, self::changed($prepared), $arguments)
+			+ \OCA\Mcp\Modules\Calendar\Presentation\EventAvailabilityPlan::extend($prepared, $arguments)
+			+ \OCA\Mcp\Modules\Calendar\Presentation\RecurrencePlan::extend($name, $prepared, $arguments)
+			+ \OCA\Mcp\Modules\Calendar\Presentation\OccurrencePlan::extend($prepared)
+			+ \OCA\Mcp\Modules\Calendar\Presentation\CancellationPlan::extend($prepared)
+			+ \OCA\Mcp\Modules\Calendar\Presentation\SeriesSplitPlan::extend($prepared, $this->scheduling->imipEnabled());
+	}
+
+	/**
+	 * @param PreparedCalendarWrite $prepared prepared write
+	 * @return PreparedCalendarWrite the write the requested fields change: for a split, the new series against the stored
+	 *                               one, still carrying the split so its warnings and reminders follow the cut; any other write as it is
+	 */
+	private static function changed(PreparedCalendarWrite $prepared): PreparedCalendarWrite {
+		return $prepared->split === null ? $prepared : new PreparedCalendarWrite($prepared->source, null, $prepared->before, $prepared->split->series,
+			static fn (): array => throw new \LogicException('A series checked for warnings is never written'), null, $prepared->split);
 	}
 
 	/**
@@ -133,17 +150,17 @@ final class CalendarDraftApproval {
 	 *
 	 * @param VCalendar|null $before event as stored, or null when the write creates it
 	 * @param VCalendar|null $after event as proposed
+	 * @param OccurrenceWriteContext|null $selected Selected components only for an occurrence change.
 	 * @return array<string, string> CN by lower-case address without the `mailto:` prefix; guests without a CN are left out
 	 */
-	private function names(?VCalendar $before, ?VCalendar $after): array {
+	private function names(?VCalendar $before, ?VCalendar $after, ?OccurrenceWriteContext $selected = null): array {
 		$names = [];
-		foreach (array_filter([$before, $after]) as $calendar) {
-			foreach ($calendar->select('VEVENT') as $event) {
-				foreach ($event->select('ATTENDEE') as $attendee) {
-					$name = trim((string)($attendee['CN'] ?? ''));
-					if ($name !== '') {
-						$names[strtolower(preg_replace('/^mailto:/i', '', (string)$attendee) ?? '')] = $name;
-					}
+		$events = $selected === null ? array_merge(array_values($before?->select('VEVENT') ?? []), array_values($after?->select('VEVENT') ?? [])) : [$selected->before, $selected->after];
+		foreach ($events as $event) {
+			foreach ($event->select('ATTENDEE') as $attendee) {
+				$name = trim((string)($attendee['CN'] ?? ''));
+				if ($name !== '') {
+					$names[strtolower(preg_replace('/^mailto:/i', '', (string)$attendee) ?? '')] = $name;
 				}
 			}
 		}
@@ -151,21 +168,22 @@ final class CalendarDraftApproval {
 	}
 
 	/**
-	 * Extracts the master event fields and all attendees needed to describe a proposed change.
+	 * Extracts the master or selected instance fields and the attendees needed to describe the proposed change.
 	 *
 	 * @param VCalendar|null $calendar event calendar, or null when the write creates a new event
+	 * @param VEvent|null $selected Selected occurrence, or null for the published whole-event projection.
 	 * @return array{summary:string, location:string, description:string, start:string, end:string, allDay:bool, timeZone:string|null, attendees:list<string>, organizer:string|null, recurring:bool}|null event details for the review payload
 	 * @throws CalendarException when a calendar has no master VEVENT
 	 */
-	private function event(?VCalendar $calendar): ?array {
+	private function event(?VCalendar $calendar, ?VEvent $selected = null): ?array {
 		if ($calendar === null) { return null; }
 		$stored = new StoredEvent(0, '', '', $calendar);
-		$master = $stored->master();
+		$master = $selected ?? $stored->master();
 		if ($master === null) { throw CalendarException::notFound(); }
 		$timing = $this->builder->timing($master);
 		$attendees = [];
-		// The series preview includes guests on overrides, not just the master.
-		foreach ($calendar->select('VEVENT') as $event) {
+		// A whole-series preview includes override guests; an occurrence preview includes only its selected component.
+		foreach ($selected === null ? $calendar->select('VEVENT') : [$selected] as $event) {
 			foreach ($event->select('ATTENDEE') as $attendee) { $attendees[] = strtolower((string)$attendee); }
 		}
 		$attendees = array_values(array_unique($attendees)); sort($attendees);

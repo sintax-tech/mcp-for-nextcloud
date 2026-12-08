@@ -47,6 +47,7 @@ require_once __DIR__ . '/Stubs/deck_stubs.php';
  * Real preparation, policy, existing recipient/HMAC and handler pipeline with controlled native I/O.
  */
 final class CardFileLinkTest extends TestCase {
+	private ?\OCA\Mcp\Access\ResourceScope\ScopeGuard $scopeSnapshot = null;
 	use DeckTestHelpers;
 
 	/**
@@ -94,6 +95,7 @@ final class CardFileLinkTest extends TestCase {
 		$grants->method('within')->willReturnCallback(static fn ($uid, $work) => $work());
 		$grants->method('granted')->willReturnCallback(fn ($uid, $module, $operation): bool => $this->state['denied'] !== "$module.$operation");
 		$grants->method('scopeItems')->willReturnCallback(fn (): ?array => $this->state['scope']);
+		$grants->method('scopeSnapshot')->willReturnCallback(fn () => $this->scopeSnapshot ?? \OCA\Mcp\Tests\Unit\Access\ResourceScope\FilesScopes::snapshot($this, $this->state['scope']));
 		$guard = $this->createMock(FilesAccessGuard::class);
 		$guard->method('isVisible')->willReturnCallback(function (): bool {
 			$this->state['events'][] = 'file';
@@ -363,6 +365,35 @@ final class CardFileLinkTest extends TestCase {
 				self::assertNotSame($args['plan_state'], $changed->plan['plan_state']);
 			}
 			$this->state[$field] = $before;
+		}
+		self::assertSame(0, $this->writes);
+	}
+
+	/** @return void A group narrowing hidden by the union of candidate roots invalidates the confirmed plan. */
+	public function testConjunctiveScopeChangeRequiresANewPlanEvenWithTheSameUnion(): void {
+		$fx = new \OCA\Mcp\Tests\Unit\Access\ResourceScope\ScopeFixture($this);
+		\OCA\Mcp\Tests\Unit\Access\ResourceScope\GroupScopeTestSchema::install($this, $fx->database);
+		$groups = new \OCA\Mcp\Db\GroupResourceScopeMapper($fx->db);
+		$manager = $this->createMock(\OCP\IGroupManager::class);
+		$manager->method('getBackends')->willReturn([new \OCA\Mcp\Tests\Unit\ArrayGroupBackend(static fn (): array => ['team' => ['alice']])]);
+		$reader = new \OCA\Mcp\Access\ResourceScope\Groups\GroupScopeReader($groups, new \OCA\Mcp\Access\ResourceScope\Groups\GroupScopeSource($manager));
+		$snapshot = function (array $items) use ($fx, $groups, $reader) {
+			$fx->db->beginTransaction();
+			$fx->scopes->replace('alice', 'files', ['1', '2'], '0');
+			$groups->replace('team', 'files', $items, '0');
+			$fx->db->commit();
+			return \OCA\Mcp\Access\ResourceScope\ScopeGuard::read($fx->scopes, 'alice', $reader, ['team']);
+		};
+		$this->scopeSnapshot = $snapshot(['1', '2']);
+		$args = $this->confirmed();
+		$before = $this->scopeSnapshot->items('files');
+		$this->scopeSnapshot = $snapshot(['1']);
+		self::assertSame($before, $this->scopeSnapshot->items('files'));
+		try {
+			$this->handler->handle($args, 'alice');
+			self::fail('A conjunctive scope change requires a new plan');
+		} catch (PlanChanged $changed) {
+			self::assertNotSame($args['plan_state'], $changed->plan['plan_state']);
 		}
 		self::assertSame(0, $this->writes);
 	}

@@ -61,10 +61,10 @@ final class ReorganizationPlanText {
 		$lines = [($plan['isDir'] ?? false) === true
 			? Translator::t('Move the folder %s to %s.', [PlanFormatting::bold($from), PlanFormatting::bold($to)])
 			: Translator::t('Move %s to %s.', [PlanFormatting::bold($from), PlanFormatting::bold($to)]), ''];
-		if (isset($plan['versions']) && is_int($plan['versions']) && $plan['versions'] > 0) {
+		if (($plan['crossStorage'] ?? false) !== true && isset($plan['versions']) && is_int($plan['versions']) && $plan['versions'] > 0) {
 			$lines[] = '- ' . Translator::n('Its %n earlier version goes along.', 'Its %n earlier versions go along.', $plan['versions']);
 		}
-		return array_merge($lines, PlanConsequences::sharing($plan));
+		return array_merge($lines, ($plan['crossStorage'] ?? false) === true ? CrossStoragePlanText::lines($plan) : [], PlanConsequences::sharing($plan));
 	}
 
 	/**
@@ -144,7 +144,12 @@ final class ReorganizationPlanText {
 		}
 		if ($moving !== []) {
 			$lines[] = '';
-			$lines[] = Translator::t('You can undo the whole batch afterwards.');
+			$lines[] = ($plan['undoSupported'] ?? true) ? Translator::t('You can undo the whole batch afterwards.') : CrossStorageMessages::cannotUndo();
+		}
+		foreach ((array)($plan['crossStorageMoves'] ?? []) as $item) {
+			$lines[] = '';
+			$lines[] = PlanFormatting::bold((string)$item['from']) . ' → ' . PlanFormatting::bold((string)$item['to']);
+			array_push($lines, ...CrossStoragePlanText::lines($item));
 		}
 		if (($lines[0] ?? null) === '') {
 			array_shift($lines);

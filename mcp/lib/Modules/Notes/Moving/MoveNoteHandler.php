@@ -84,8 +84,9 @@ final class MoveNoteHandler {
 				throw new ToolFailure(NotesMessages::titleExistsInTargetCategory());
 			}
 			$destination = $target->getPath() . '/' . $note->getName();
-			$write->locked(function () use ($note, $destination): void {
+			$write->locked(function () use ($note, $destination, $root, $arguments): void {
 				(new NoteRenameSink($this->types))->assertTarget($destination);
+				$this->notes->assertCategoryVisible($root, $arguments['category']);
 				$note->move($destination);
 			}, $note, $userId);
 		}

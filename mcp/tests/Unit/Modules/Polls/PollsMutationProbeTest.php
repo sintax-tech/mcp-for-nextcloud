@@ -29,6 +29,7 @@ final class PollsMutationProbeTest extends TestCase {
 			yield $major . ' ceiling' => [$major, $ceiling, true, false];
 			yield $major . ' above' => [$major, '99.0.0', true, false];
 		}
+		yield 'NC34 with the NC35 Polls pin' => [34, '9.3.0', true, false];
 		yield 'unknown major' => [36, '9.3.0', true, false];
 		yield 'disabled app' => [35, '9.3.0', false, false];
 	}

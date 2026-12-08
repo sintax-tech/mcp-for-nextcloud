@@ -47,10 +47,6 @@
 			"ceiling": 541
 		},
 		{
-			"fqcn": "OCA\\Mcp\\Tools\\Calendar\\EmbeddedDavDispatcher",
-			"ceiling": 317
-		},
-		{
 			"fqcn": "OCA\\Mcp\\Tools\\Calendar\\Scheduling\\PlanWarnings",
 			"ceiling": 382
 		},

@@ -172,7 +172,7 @@ final class ScopeSchemaTest extends TestCase {
 		$root = dirname(__DIR__, 3) . '/lib';
 		foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($root, \FilesystemIterator::SKIP_DOTS)) as $file) {
 			$code = (string)file_get_contents((string)$file);
-			if (str_contains($code, 'mcp_scope_') || str_contains($code, 'ResourceScopeMapper')) {
+			if (self::scopeUsage($code)[0]) {
 				$readers[] = substr((string)$file, strlen($root) + 1);
 			}
 		}
@@ -183,19 +183,37 @@ final class ScopeSchemaTest extends TestCase {
 			'Db/ResourceScopeMapper.php',
 			'Migration/Version001100Date20261015020000.php',
 			'Access/Grants/GrantMatrix.php',
-			'Access/Policy/PolicyEventPayload.php',
 			'Access/Policy/PolicyResolver.php',
 			'Access/Policy/PolicyWriter.php',
 			'Access/ResourceScope/ScopeWriter.php',
-			'Access/ResourceScope/ScopeWriterContract.php',
 			'Access/Policy/ScopeCleanup.php',
-			'Access/ResourceScope/NativeResourceEnumerator.php',
 			'Access/ResourceScope/ScopeGuard.php',
+			'Access/ResourceScope/Identity/ScopeValue.php',
 		]);
 		$this->assertSame($expected, $readers);
 		$tables = array_values(array_filter($readers, static fn (string $file): bool
-			=> str_contains((string)file_get_contents($root . '/' . $file), 'mcp_scope_')));
+			=> self::scopeUsage((string)file_get_contents($root . '/' . $file))[1]));
 		$this->assertSame(['Db/ResourceScopeMapper.php'], array_values(array_diff($tables, ['Migration/Version001100Date20261015020000.php'])),
 			'only the mapper (and the migration that creates them) names the tables');
+	}
+
+	/** @return void A group mapper or documentation is not an executable reference to user scope storage. */
+	public function testTheReaderInventoryDistinguishesTypedMappersAndComments(): void {
+		self::assertSame([false, false], self::scopeUsage('<?php use OCA\\Mcp\\Db\\GroupResourceScopeMapper;'));
+		self::assertSame([true, false], self::scopeUsage('<?php use OCA\\Mcp\\Db\\ResourceScopeMapper;'));
+		self::assertSame([false, false], self::scopeUsage('<?php /** mcp_scope_items ResourceScopeMapper */'));
+		self::assertSame([true, true], self::scopeUsage("<?php \$table = 'mcp_scope_items';"));
+		self::assertSame([true, true], self::scopeUsage('<?php $sql = "SELECT * FROM mcp_scope_items WHERE user_key = $key";'));
+	}
+
+	/** @param string $code PHP source. @return array{bool,bool} References user scopes, names their tables. */
+	private static function scopeUsage(string $code): array {
+		$mapper = $tables = false;
+		foreach (token_get_all($code) as $token) {
+			if (!is_array($token) || in_array($token[0], [T_COMMENT, T_DOC_COMMENT], true)) { continue; }
+			$mapper = $mapper || preg_match('/(?<![A-Za-z0-9_])ResourceScopeMapper(?![A-Za-z0-9_])/', $token[1]) === 1;
+			$tables = $tables || (in_array($token[0], [T_CONSTANT_ENCAPSED_STRING, T_ENCAPSED_AND_WHITESPACE], true) && str_contains($token[1], 'mcp_scope_'));
+		}
+		return [$mapper || $tables, $tables];
 	}
 }

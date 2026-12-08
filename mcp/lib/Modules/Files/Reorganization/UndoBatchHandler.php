@@ -71,6 +71,10 @@ final class UndoBatchHandler {
 			try {
 				$this->context->reorganization->assertPathsVisible($root, [$move['to'], $move['from']]);
 				$node = NodeAccess::run(fn () => NodeAccess::get($root, $move['to']));
+				$parent = $this->context->destination($root, $move['from']);
+				if ($node->getStorage()->getId() !== $parent->getStorage()->getId()) {
+					throw new ToolFailure(\OCA\Mcp\Modules\Files\Presentation\CrossStorageMessages::cannotUndo());
+				}
 				FolderExposureGate::assertMove($root, $node, $move['from'], $this->context->visibilityGuard);
 				NodeAccess::run(fn () => $this->context->locked(fn (): Node => $this->context->policy()->write($node, $move['from'], fn (): Node => $node->move($this->context->absolute($root, $move['from']))), $node, $userId));
 				$undone++;
@@ -150,7 +154,8 @@ final class UndoBatchHandler {
 		} catch (\OCA\Mcp\Access\FileTypes\FileWritePolicyUnavailable $e) {
 			$conflicts[] = ['from' => '', 'to' => '', 'reason' => $e->getMessage()];
 		}
-		[$removed, $kept] = $this->context->reorganization->emptyDirs($root, $batch);
+		$crossStorage = array_filter($batch->moves, static fn (array $move): bool => ($move['crossStorage'] ?? false) === true) !== [];
+		[$removed, $kept] = $crossStorage ? [[], $batch->dirs] : $this->context->reorganization->emptyDirs($root, $batch);
 		return [
 			'action' => 'files_undo_batch',
 			'batch_id' => $batchId,
@@ -163,9 +168,9 @@ final class UndoBatchHandler {
 			'kept_dirs' => $kept,
 			'conflicts' => $conflicts,
 			'ok' => $conflicts === [],
-			'recoverable' => true,
-			'message' => \OCA\Mcp\Modules\Files\Presentation\ReorganizationMessages::planUndoBatch(),
-		];
+			'recoverable' => !$crossStorage,
+			'message' => $crossStorage ? \OCA\Mcp\Modules\Files\Presentation\CrossStorageMessages::cannotUndo() : \OCA\Mcp\Modules\Files\Presentation\ReorganizationMessages::planUndoBatch(),
+		] + ($crossStorage ? ['undoSupported' => false] : []);
 	}
 
 }

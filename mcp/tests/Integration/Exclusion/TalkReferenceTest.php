@@ -154,7 +154,16 @@ final class TalkReferenceTest extends ExclusionTestCase {
 	public function testTheContainerWiresTheFilesScopeIntoEveryFileReferenceGate(): void {
 		$property = static fn (object $object, string $name): mixed => (new \ReflectionProperty($object, $name))->getValue($object);
 		foreach ([\OCA\Mcp\Modules\Talk\Locating\UserFileResolver::class, \OCA\Mcp\Modules\Talk\Attachments\AttachmentAccess::class] as $class) {
-			$filter = $property(Server::get($class), 'references');
+			$service = Server::get($class);
+			if ($class === \OCA\Mcp\Modules\Talk\Attachments\AttachmentAccess::class) {
+				$this->assertInstanceOf(\OCA\Mcp\Modules\Talk\Attachments\ScopedAttachmentAccess::class, $service);
+				$admission = $property($service, 'admission');
+				$this->assertInstanceOf(\OCA\Mcp\Modules\Talk\Checking\ConversationAdmission::class, $admission);
+				$this->assertInstanceOf(\OCA\Mcp\Modules\Talk\Checking\ConversationScope::class, $property($admission, 'scope'));
+				$service = $property($service, 'native');
+				$this->assertInstanceOf(\OCA\Mcp\Modules\Talk\Attachments\AttachmentAccess::class, $service);
+			}
+			$filter = $property($service, 'references');
 			$this->assertInstanceOf(\OCA\Mcp\Access\Visibility\OutputReferenceFilter::class, $filter, $class);
 			$this->assertInstanceOf(\OCA\Mcp\Access\ResourceScope\FilesReferenceScope::class, $property($filter, 'scope'), $class);
 		}

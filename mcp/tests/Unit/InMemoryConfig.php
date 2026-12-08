@@ -100,7 +100,7 @@ final class InMemoryConfig {
 		$mock = fn (string $class) => (new \ReflectionMethod($test, 'createMock'))->invoke($test, $class);
 		$groups = self::$groupDatabases[$config] = new SqliteDatabase($test, [
 			new \OCA\Mcp\Migration\Version001100Date20261014000000(), new \OCA\Mcp\Migration\Version001100Date20261015010000(),
-			new \OCA\Mcp\Migration\Version001100Date20261015020000()]);
+			new \OCA\Mcp\Migration\Version001100Date20261015020000(), new \OCA\Mcp\Migration\Version001500Date20261201000000()]);
 		$users = $mock(\OCP\IUserManager::class);
 		$users->method('get')->willReturnCallback(static function (string $uid) use ($data, $mock): ?\OCP\IUser {
 			if ($data->userExists !== null && !($data->userExists)($uid)) {
@@ -135,7 +135,8 @@ final class InMemoryConfig {
 			new \OCA\Mcp\Access\Policy\MembershipReader($manager), new \OCA\Mcp\Access\Policy\GroupSourceClassifier($manager),
 			new \OCA\Mcp\Db\GroupGrantsMapper($db), $life,
 			new \OCA\Mcp\Access\Policy\GroupTrustObserver($db, $writer, $life, new \Psr\Log\NullLogger()),
-			$mock(\OCP\App\IAppManager::class), $logs, new \OCA\Mcp\Db\ResourceScopeMapper($db));
+			$mock(\OCP\App\IAppManager::class), $logs, new \OCA\Mcp\Db\ResourceScopeMapper($db),
+			new \OCA\Mcp\Access\ResourceScope\Groups\GroupScopeReader(new \OCA\Mcp\Db\GroupResourceScopeMapper($db), new \OCA\Mcp\Access\ResourceScope\Groups\GroupScopeSource($manager)));
 	}
 
 	/**

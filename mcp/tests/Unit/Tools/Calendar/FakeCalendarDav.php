@@ -26,6 +26,8 @@ final class FakeCalendarDav implements CalendarDav {
 	public ?\Closure $afterMkcalendar = null;
 	public ?\Closure $schedule = null;
 	public ?\Closure $deleteInbox = null;
+	/** Rewrites the ICS of a PUT before it is stored, as a server plugin may; null stores it as sent. */
+	public ?\Closure $rewrite = null;
 	/** @var array<string, int> operation to HTTP status to answer instead of applying the write */
 	public array $statusFor = [];
 	/** @var array<string, Throwable> operation to exception to throw instead of applying the write */
@@ -42,7 +44,7 @@ final class FakeCalendarDav implements CalendarDav {
 			if ($this->selftestMode && isset($this->store->objects[$this->calendarId($calendarUri)][$objectUri])) {
 				throw new CalendarException('Conflito', 412);
 			}
-			$etag = $this->store->applyCreate($this->calendarId($calendarUri), $objectUri, $ics);
+			$etag = $this->store->applyCreate($this->calendarId($calendarUri), $objectUri, $this->rewrite === null ? $ics : ($this->rewrite)($ics));
 			return new DavResult(201, $etag);
 		});
 	}

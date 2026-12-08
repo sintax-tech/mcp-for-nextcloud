@@ -141,7 +141,7 @@ final class ResourceScopeMapperTest extends TestCase {
 
 	public function testInvalidModuleRevisionOrUserAreRefused(): void {
 		foreach ([
-			fn () => $this->scopes->replace('alice', 'notes', [], '1'),
+			fn () => $this->scopes->replace('alice', 'unknown-family', [], '1'),
 			fn () => $this->scopes->replace('alice', 'Files', [], '1'),
 			fn () => $this->scopes->replace('alice', 'files', [], '01'),
 			fn () => $this->scopes->replace('alice', 'files', [], '-1'),
@@ -156,7 +156,7 @@ final class ResourceScopeMapperTest extends TestCase {
 			}
 		}
 		$this->expectException(\InvalidArgumentException::class);
-		$this->scopes->forModule('alice', 'deck');
+		$this->scopes->forModule('alice', 'contacts');
 	}
 
 	public function testWritesOutsideTheWriterTransactionAreRefused(): void {
@@ -224,7 +224,7 @@ final class ResourceScopeMapperTest extends TestCase {
 			'key of another id' => [['resource_key' => $key('files', '6'), 'resource_id' => '5']],
 			'key of another module' => [['resource_key' => $key('calendar', '5'), 'resource_id' => '5']],
 			'non-canonical id' => [['resource_key' => $key('files', '05'), 'resource_id' => '05']],
-			'unknown module' => [['module' => 'notes', 'resource_key' => $key('notes', '5'), 'resource_id' => '5']],
+			'unknown module' => [['module' => 'unknown-family', 'resource_key' => $key('unknown-family', '5'), 'resource_id' => '5']],
 		];
 	}
 
@@ -250,7 +250,7 @@ final class ResourceScopeMapperTest extends TestCase {
 	}
 
 	public function testAnInvalidStoredModeOrRevisionFailsTheRead(): void {
-		foreach ([['module' => 'deck', 'policy_rev' => '1'], ['module' => 'files', 'policy_rev' => '-3']] as $row) {
+		foreach ([['module' => 'contacts', 'policy_rev' => '1'], ['module' => 'files', 'policy_rev' => '-3']] as $row) {
 			$this->database->dbal->executeStatement('DELETE FROM ' . ResourceScopeMapper::MODES_TABLE);
 			$this->database->dbal->insert(ResourceScopeMapper::MODES_TABLE, $row + ['user_key' => IdentityKey::user('alice'), 'user_id' => 'alice']);
 			try {

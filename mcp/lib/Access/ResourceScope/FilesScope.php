@@ -65,7 +65,7 @@ class FilesScope {
 
 	/**
 	 * @param string $userId authenticated user of the operation
-	 * @return list<string>|null the selected folder ids, possibly none, when Files is restricted; null when not
+	 * @return list<string>|null candidate folder ids (authorize with allows), possibly none, when Files is restricted; null when not
 	 * @throws PolicyUnavailable when the scope cannot be read
 	 */
 	public function items(string $userId): ?array {
@@ -88,25 +88,28 @@ class FilesScope {
 	 * @throws PolicyUnavailable when the scope cannot be read
 	 */
 	public function allows(string $userId, Node $node): bool {
-		$items = $this->items($userId);
-		if ($items === null) {
-			return true;
+		$snapshot = $this->snapshot($userId);
+		$resolution = $snapshot->resolution(self::MODULE);
+		if ($resolution->mode === ScopeResolution::UNAVAILABLE) {
+			throw new PolicyUnavailable('Resource scope unavailable');
 		}
-		if ($items === []) {
-			return false;
+		if ($resolution->mode === ScopeResolution::UNRESTRICTED) {
+			return true;
 		}
 		try {
 			$candidates = $this->candidates($node);
 		} catch (Throwable) {
-			return false; // an unresolved chain never widens the scope
+			return false;
 		}
-		foreach ($candidates as $id) {
-			// Stored ids are canonical decimals; only a byte-equal id matches.
-			if (in_array($id, $items, true)) {
-				return true;
-			}
-		}
-		return false;
+		return $snapshot->allows(self::MODULE, $candidates);
+	}
+
+	/**
+	 * @param string $userId Authenticated actor.
+	 * @return ScopeGuard Immutable predicates of this operation.
+	 */
+	public function snapshot(string $userId): ScopeGuard {
+		return $this->policy->scopeSnapshot($userId);
 	}
 
 	/**
@@ -120,8 +123,13 @@ class FilesScope {
 	 * @throws PolicyUnavailable when the scope cannot be read
 	 */
 	public function roots(string $userId, Folder $root): ?array {
-		$items = $this->items($userId);
-		if ($items === null || in_array(self::canonical($root->getId()), $items, true)) {
+		$snapshot = $this->snapshot($userId);
+		$resolution = $snapshot->resolution(self::MODULE);
+		if ($resolution->mode === ScopeResolution::UNAVAILABLE) {
+			throw new PolicyUnavailable('Resource scope unavailable');
+		}
+		$items = $resolution->items;
+		if ($resolution->mode === ScopeResolution::UNRESTRICTED || $snapshot->allows(self::MODULE, [self::canonical($root->getId())])) {
 			return null;
 		}
 		$found = [];
@@ -132,7 +140,15 @@ class FilesScope {
 				continue;
 			}
 			foreach ($nodes as $node) {
-				if ($node instanceof Folder && self::canonical($node->getId()) === $id) {
+				if (!$node instanceof Folder || self::canonical($node->getId()) !== $id) {
+					continue;
+				}
+				try {
+					$inside = $snapshot->allows(self::MODULE, $this->candidates($node));
+				} catch (Throwable) {
+					continue;
+				}
+				if ($inside) {
 					$found[(string)$node->getPath()] = $node;
 				}
 			}

@@ -13,6 +13,13 @@ use OCA\Mcp\Modules\Mail\Reading\{ListMessagesHandler, MailCursor, MailSearchCri
 
 /** Shared Mail definitions and repeated property shapes, preserving their published order. */
 final class MailSchema {
+	/** @return array<string,mixed> Actor-relative Files attachments; direct send and reply explicitly refuse them. */
+	public static function attachmentPaths(): array {
+		return ['type' => 'array', 'maxItems' => 20, 'uniqueItems' => true,
+			'items' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 4000, 'pattern' => '^/'],
+			'description' => 'Files paths of the authenticated user to copy into a draft. Requires mail.attach_files and files.read. Direct send and reply refuse non-empty attachments; send the saved draft through the Mail app.'];
+	}
+
 	/** @return array<string,mixed> One MIME part ID; zero (all attachments) is never accepted. */
 	public static function attachmentId(): array { return ['type' => 'string', 'minLength' => 1, 'maxLength' => 64, 'description' => 'One attachment MIME part number, such as 2 or 2.1; never 0.']; }
 	/** @return array<string,mixed> Final actor-relative file path. */

@@ -416,7 +416,16 @@ final class TalkPlanRendererTest extends TestCase {
 			'talk_quote_file' => $this->previews->quote($conversation, 'alice', 77, null),
 			'talk_message_user' => $this->previews->directMessage(new DirectContact('bob', 'Bob Souza'), 'alice', 'oi'),
 			'talk_create_group' => $this->previews->group('alice', 'Projeto X', []),
+			'talk_initialize_file_conversation' => self::fileRoomPlan(),
+			'talk_join_file_conversation' => \OCA\Mcp\Modules\Talk\Presentation\FileJoinAnswers::plan(new \OCA\Mcp\Modules\Talk\Locating\FileTarget(42, 'Proposta do Bob.docx', '/Compartilhados/Proposta do Bob.docx')),
 		]);
+	}
+
+	/** @return array<string, mixed> the plan of starting the conversation of a file whose name someone else typed */
+	private static function fileRoomPlan(): array {
+		return \OCA\Mcp\Modules\Talk\Presentation\FileRoomAnswers::plan(new \OCA\Mcp\Modules\Talk\Initializing\FileRoomDraft(
+			new \OCA\Mcp\Modules\Talk\Locating\FileTarget(42, 'Proposta do Bob.docx', '/Compartilhados/Proposta do Bob.docx'), 'Proposta do Bob.docx',
+		));
 	}
 
 	/**
@@ -424,10 +433,10 @@ final class TalkPlanRendererTest extends TestCase {
 	 */
 	private function module(): \OCA\Mcp\Modules\Talk\TalkModule {
 		$services = $this->createMock(\OCA\Mcp\Modules\Talk\Integration\TalkServices::class);
-		$resolver = new \OCA\Mcp\Modules\Talk\Locating\ConversationResolver($services, new \OCA\Mcp\Modules\Talk\Integration\UnreadRoomView($this->createMock(IUserManager::class), 1));
+		$resolver = new \OCA\Mcp\Modules\Talk\Locating\ConversationResolver($services, new \OCA\Mcp\Modules\Talk\Integration\UnreadRoomView($this->createMock(IUserManager::class), 1), \OCA\Mcp\Tests\Unit\Modules\Talk\FileRoomGates::inactive($this));
 		return \OCA\Mcp\Tests\Unit\Tools\Talk\TalkTestModule::build(
 			$services,
-			new \OCA\Mcp\Modules\Talk\Reading\ConversationReader($services, $resolver, $this->createMock(ActorNames::class), \OCA\Mcp\Tests\Unit\Access\Visibility\OutputReferenceFilters::inactive($this), new \OCA\Mcp\Modules\Talk\Integration\UnreadCounter($this->createMock(IUserManager::class)), new \OCA\Mcp\Modules\Talk\Integration\UnreadRoomView($this->createMock(IUserManager::class), 1)),
+			new \OCA\Mcp\Modules\Talk\Reading\ConversationReader($services, $resolver, $this->createMock(ActorNames::class), \OCA\Mcp\Tests\Unit\Access\Visibility\OutputReferenceFilters::inactive($this), new \OCA\Mcp\Modules\Talk\Integration\UnreadCounter($this->createMock(IUserManager::class)), new \OCA\Mcp\Modules\Talk\Integration\UnreadRoomView($this->createMock(IUserManager::class), 1), \OCA\Mcp\Tests\Unit\Modules\Talk\FileRoomReferences::inactive($this), new \OCA\Mcp\Modules\Talk\Integration\NativeRoomCandidates($services)),
 			$resolver,
 			$this->writer,
 			$this->sharer,
@@ -464,6 +473,8 @@ final class TalkPlanRendererTest extends TestCase {
 			'talk_quote_file' => $this->previews->quote($conversation, 'alice', 77, 'olha isto'),
 			'talk_message_user' => $this->previews->directMessage(new DirectContact('bob', 'Bob Souza'), 'alice', 'oi'),
 			'talk_create_group' => $this->previews->group('alice', 'Projeto X', [new DirectContact('bob', 'Bob Souza'), new DirectContact('carol', 'Carol Lima')]),
+			'talk_initialize_file_conversation' => self::fileRoomPlan(),
+			'talk_join_file_conversation' => \OCA\Mcp\Modules\Talk\Presentation\FileJoinAnswers::plan(new \OCA\Mcp\Modules\Talk\Locating\FileTarget(42, 'Proposta do Bob.docx', '/Compartilhados/Proposta do Bob.docx')),
 		]);
 	}
 

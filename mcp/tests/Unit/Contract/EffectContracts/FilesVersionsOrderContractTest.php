@@ -76,7 +76,8 @@ final class FilesVersionsOrderContractTest extends TestCase {
 		$this->listing(1);
 		$response = $this->gate->call('files_version_read', ['path' => '/ata.md', 'version' => 'old']);
 		$this->assertFalse($response['body']->result->isError ?? false, json_encode($response));
-		$data = json_decode($response['body']->result->content[0]->text, true, 512, JSON_THROW_ON_ERROR);
+		$data = (array)$response['body']->result->structuredContent;
+		$this->assertSame('old', $response['body']->result->content[0]->text);
 		$this->assertSame('old', $data['version']);
 		$this->assertSame('old', $data['text']);
 	}

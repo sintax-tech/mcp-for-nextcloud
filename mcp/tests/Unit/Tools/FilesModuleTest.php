@@ -110,8 +110,8 @@ final class FilesModuleTest extends TestCase {
 			new CheckoutService($urls, $appConfig, $time, new TokenHasher($appConfig), $this->createMock(CheckoutTokenStore::class), $apps, $users),
 			$versions, $reorganization, $planner, $store, $time, $imageTools, new OcrSupport($apps),
 			fileTypes: \OCA\Mcp\Tests\Unit\Access\FileTypes\FileTypePolicyFixture::off($this),
-			editFile: new EditFileHandler($extractor, $shared, $plans, $commit, $gate),
-			replaceFile: new ReplaceFileHandler($extractor, $shared, $plans, $commit, $gate),
+			editFile: new EditFileHandler(new \OCA\Mcp\Modules\Files\Extraction\ToolTextContent($extractor), $shared, $plans, $commit, $gate),
+			replaceFile: new ReplaceFileHandler(new \OCA\Mcp\Modules\Files\Extraction\ToolTextContent($extractor), $shared, $plans, $commit, $gate),
 			restoreVersion: new RestoreVersionHandler($access, $shared, $gate));
 		$this->versions = $versions;
 	}
@@ -145,10 +145,11 @@ final class FilesModuleTest extends TestCase {
 			'files_move_batch', 'files_undo_batch', 'files_read', 'files_edit', 'files_replace',
 			'files_checkout', 'files_versions_list', 'files_version_read', 'files_version_restore',
 			'files_image_view', 'files_images_view', 'files_image_search', 'files_list_shares', 'files_share', 'files_unshare',
-			'files_upload', 'files_create', 'files_delete', 'files_list_tags', 'files_read_comments', 'files_set_tag', 'files_add_comment'],
-			array_keys($defs));
+			'files_upload', 'files_create', 'files_delete', 'files_list_tags', 'files_read_comments', 'files_set_tag', 'files_add_comment',
+			'files_list_visible_tags', 'files_search_by_tag',
+			'files_list_favorites', 'files_set_favorite'], array_keys($defs));
 		$this->assertSame(['read', 'read', 'read', 'create', 'create', 'move', 'move', 'move', 'read', 'edit',
-			'edit', 'edit', 'read', 'read', 'restore', 'read', 'read', 'read', 'read', 'share', 'share', 'create', 'create', 'delete', 'read', 'read', 'tags', 'comments'], array_column($defs, 'operation'));
+			'edit', 'edit', 'read', 'read', 'restore', 'read', 'read', 'read', 'read', 'share', 'share', 'create', 'create', 'delete', 'read', 'read', 'tags', 'comments', 'read', 'read', 'read', 'favorites'], array_column($defs, 'operation'));
 		$this->assertTrue($defs['files_set_tag']['destructiveHint'] ?? false, 'a tag relation change is published as destructive (plan, phase 5)');
 		$this->assertSame(['readOnlyHint' => false, 'destructiveHint' => true], array_intersect_key(
 			\OCA\Mcp\Mcp\Tools\ToolPresentation::annotations('files_set_tag', 'tags', true), ['readOnlyHint' => 0, 'destructiveHint' => 0]));
@@ -171,7 +172,8 @@ final class FilesModuleTest extends TestCase {
 		$this->assertSame(['name' => 'Documentos', 'path' => '/Documentos', 'isDir' => true, 'size' => 0,
 			'mtime' => 'Tue, 30 Sep 2025 02:40:00 GMT', 'contentType' => 'httpd/unix-directory',
 			'access' => ['scope' => 'personal', 'owner' => 'alice', 'ownerDisplayName' => 'Alice',
-				'permissions' => ['read' => true, 'update' => true, 'create' => true, 'delete' => true, 'share' => true]]],
+				'permissions' => ['read' => true, 'update' => true, 'create' => true, 'delete' => true, 'share' => true]],
+			'favorite' => false],
 			$entries[0]);
 		$this->assertSame('/Documentos/ata.md', $this->json('files_list', ['path' => '/Documentos'])[0]['path']);
 	}
@@ -235,9 +237,9 @@ final class FilesModuleTest extends TestCase {
 
 	public function testCorruptDocumentsAndZipBombsReturnANotice(): void {
 		$this->tree->addFile('/alice/files/bad.pdf', "%PDF-broken\0\0", 'application/pdf');
-		$this->assertSame(\OCA\Mcp\Modules\Files\Presentation\ReadingMessages::notExtracted('bad.pdf'), $this->tool('files_read', ['path' => '/bad.pdf'])['content'][0]['text']);
+		$this->assertSame(\OCA\Mcp\Modules\Files\Presentation\ReadingMessages::notExtracted('bad.pdf'), $this->tool('files_read', ['path' => '/bad.pdf'])['structuredContent']['notice']);
 		$this->tree->addFile('/alice/files/bomb.docx', self::zip('word/document.xml', str_repeat('A', TextExtractor::MAX_BYTES + 1)), '');
-		$this->assertSame(\OCA\Mcp\Modules\Files\Presentation\ReadingMessages::notExtracted('bomb.docx'), $this->tool('files_read', ['path' => '/bomb.docx'])['content'][0]['text']);
+		$this->assertSame(\OCA\Mcp\Modules\Files\Presentation\ReadingMessages::notExtracted('bomb.docx'), $this->tool('files_read', ['path' => '/bomb.docx'])['structuredContent']['notice']);
 	}
 
 	public function testReadEnforcesByteLimitBeforeAndWhileReading(): void {
@@ -251,9 +253,7 @@ final class FilesModuleTest extends TestCase {
 	public function testReadTruncatesAtCharacterLimit(): void {
 		$this->tree->addFile('/alice/files/long.txt', str_repeat('é', FilesModule::MAX_CHARS + 50));
 		$text = $this->tool('files_read', ['path' => '/long.txt'])['content'][0]['text'];
-		$this->assertStringEndsWith("
-
-" . \OCA\Mcp\Modules\Files\Presentation\ReadingMessages::textTruncated(), $text);
+		$this->assertSame(str_repeat('é', FilesModule::MAX_CHARS), $text);
 		$this->assertSame(FilesModule::MAX_CHARS, mb_strlen(explode("\n\n[", $text)[0]));
 	}
 

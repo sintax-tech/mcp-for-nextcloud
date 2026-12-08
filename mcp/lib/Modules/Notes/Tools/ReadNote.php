@@ -37,10 +37,13 @@ final class ReadNote implements Tool {
 	/**
 	 * @param array{id:int} $arguments validated arguments
 	 * @param ToolContext $context who calls
-	 * @return array<string, mixed> the note as JSON
+	 * @return array<string, mixed> pure note text and structured note metadata
 	 * @throws ToolFailure when the note is missing, hidden or over the read limit
 	 */
 	public function execute(array $arguments, ToolContext $context): array {
-		return NodeAccess::run(fn (): array => ToolResult::json($this->reads->handle($context->userId, $arguments)));
+		return NodeAccess::run(function () use ($context, $arguments): array {
+			$note = $this->reads->handle($context->userId, $arguments);
+			return ToolResult::structured($note['content'], $note);
+		});
 	}
 }

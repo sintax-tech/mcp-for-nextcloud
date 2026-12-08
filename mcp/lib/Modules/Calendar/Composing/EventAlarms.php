@@ -99,8 +99,13 @@ final class EventAlarms {
 	 * @return array{managed:list<array<string, mixed>>, preserved:list<array<string, mixed>>} safe projection
 	 */
 	public static function inspect(?VCalendar $calendar): array {
-		$out = ['managed' => [], 'preserved' => []];
 		$master = $calendar === null ? null : (new StoredEvent(0, '', '', $calendar))->master();
+		return self::inspectEvent($master);
+	}
+
+	/** @param VEvent|null $master Master or selected exception already admitted for presentation. @return array{managed:list<array<string, mixed>>, preserved:list<array<string, mixed>>} Safe reminder projection for that component only. */
+	public static function inspectEvent(?VEvent $master): array {
+		$out = ['managed' => [], 'preserved' => []];
 		// Sabre's remove() keeps the old keys; the position is what a fresh parse of the same object reports.
 		foreach (array_values($master?->select('VALARM') ?? []) as $index => $alarm) {
 			$offset = self::offset($alarm);
@@ -147,7 +152,7 @@ final class EventAlarms {
 	 * @param bool|null $managed partition, or null for all reminders
 	 * @return list<string> sorted property fingerprints preserving multiplicity
 	 */
-	private static function eventFingerprints(?VEvent $event, ?bool $managed): array {
+	public static function eventFingerprints(?VEvent $event, ?bool $managed): array {
 		$out = [];
 		foreach ($event?->select('VALARM') ?? [] as $alarm) {
 			if ($managed === null || self::replaceable($alarm) === $managed) {

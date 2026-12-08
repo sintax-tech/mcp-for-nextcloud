@@ -772,3 +772,36 @@ test('group defaults match policy defaults for every module and operation', asyn
 	assert.deepEqual(Array.from(context.OCA.Mcp.Admin.levels.levels('routines', policy.catalog.routines)), ['none', 'prepare', 'full'])
 	assert.equal(drafts.levelName('prepare'), 'Prepare meetings')
 })
+
+test('GS-2: LDAP scope rows remain outside disabled grants, before exceptions, with a separate member context', async () => {
+	const a = await app(({ url }) => url.includes('/api/group-scope?') ? [200, { subjectType: 'group', groupId: 'staff', revision: '7',
+		rows: ['files', 'calendar', 'tasks', 'deck'].map((module) => ({ subjectType: 'group', groupId: 'staff', module, active: true, mode: 'unrestricted', count: null })) }] : undefined,
+	stored({ trusted: false, state: 'unsupported' }))
+	await a.open()
+	const detail = a.ids['mcp-group-detail']
+	const fields = detail.children.find((node) => node.tag === 'fieldset')
+	assert.equal(fields.disabled, true)
+	const row = detail.children.find((node) => node.className === 'mcp-group-row' && node.textContent.includes('Resource scope'))
+	const exceptions = detail.children.find((node) => node.className === 'mcp-group-exceptions')
+	assert.ok(detail.children.indexOf(row) > detail.children.indexOf(fields))
+	assert.ok(detail.children.indexOf(row) < detail.children.indexOf(exceptions))
+	assert.equal(row.all('button')[0].disabled, false)
+	assert.ok(a.input('mcp-group-scope-member'))
+	assert.match(detail.textContent, /Choosing does not share resources/)
+	assert.equal(a.calls.some((call) => /\/api\/scope\/staff/.test(call.url)), false)
+})
+
+test('GS-2: an unreadable group scope stays unavailable and never displays neutral rows', async () => {
+	const a = await app(({ url }) => url.includes('/api/group-scope?') ? [503, { error: 'Unavailable' }] : undefined)
+	await a.open()
+	assert.match(a.ids['mcp-group-detail'].textContent, /Group resource scopes could not be read/)
+	assert.equal(a.ids['mcp-group-detail'].all('button').filter((node) => node.textContent === 'All resources').length, 0)
+	assert.ok(a.button('Retry reading group scopes'))
+})
+
+test('GS-2: a known unsupported scope source has a stable message without an endless retry', async () => {
+	const a = await app(({ url }) => url.includes('/api/group-scope?') ? [422, { error: 'UnsupportedGroupSource' }] : undefined)
+	await a.open()
+	assert.match(a.ids['mcp-group-detail'].textContent, /Resource restrictions are not available for groups from this source/)
+	assert.equal(a.button('Retry reading group scopes'), undefined)
+})

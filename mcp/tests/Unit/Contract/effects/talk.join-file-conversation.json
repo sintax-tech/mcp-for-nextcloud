@@ -1,0 +1,410 @@
+{
+    "tool": "talk_join_file_conversation",
+    "grant": "talk.file.initialize",
+    "steps": [
+        {
+            "step": "preview",
+            "arguments": {
+                "path": "/report.pdf"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Join the Talk conversation of a file**\n\nYou will join the Talk conversation of the file **/report.pdf** and stay in it as a participant.\n\n- Talk marks every message already in the conversation as read for you.\n- Talk posts a system message saying that you were added.\n- The session MCP opens is closed right away; if the conversation has a call nobody is still active in, Talk ends that call.\n\nNothing was changed. Confirm to execute.\n\n*I will make you a participant of the Talk conversation of the file '/report.pdf'. Show this plan to the user and only repeat the same call with confirm: true after they explicitly say yes. Without that confirmation the server changes nothing.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "talk_join_file_conversation",
+                            "title": "Join the Talk conversation of a file",
+                            "action": "talk_join_file_conversation",
+                            "draft": {
+                                "file": {
+                                    "fileId": 101,
+                                    "name": "report.pdf",
+                                    "path": "/report.pdf"
+                                }
+                            },
+                            "message": "I will make you a participant of the Talk conversation of the file '/report.pdf'. Show this plan to the user and only repeat the same call with confirm: true after they explicitly say yes. Without that confirmation the server changes nothing."
+                        }
+                    }
+                }
+            },
+            "state": {
+                "messages": [],
+                "rooms": [
+                    "abcd1234",
+                    "fileroomr",
+                    "fileroomm"
+                ],
+                "created": [],
+                "invited": [],
+                "shares": [],
+                "joined": [],
+                "left": []
+            }
+        },
+        {
+            "step": "confirm-not-boolean",
+            "arguments": {
+                "path": "/report.pdf",
+                "confirm": "true"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "confirm: expected boolean",
+                        "data": {
+                            "field": "confirm",
+                            "rule": "expected boolean"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "messages": [],
+                "rooms": [
+                    "abcd1234",
+                    "fileroomr",
+                    "fileroomm"
+                ],
+                "created": [],
+                "invited": [],
+                "shares": [],
+                "joined": [],
+                "left": []
+            }
+        },
+        {
+            "step": "confirm-false",
+            "arguments": {
+                "path": "/report.pdf",
+                "confirm": false
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Join the Talk conversation of a file**\n\nYou will join the Talk conversation of the file **/report.pdf** and stay in it as a participant.\n\n- Talk marks every message already in the conversation as read for you.\n- Talk posts a system message saying that you were added.\n- The session MCP opens is closed right away; if the conversation has a call nobody is still active in, Talk ends that call.\n\nNothing was changed. Confirm to execute.\n\n*I will make you a participant of the Talk conversation of the file '/report.pdf'. Show this plan to the user and only repeat the same call with confirm: true after they explicitly say yes. Without that confirmation the server changes nothing.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "talk_join_file_conversation",
+                            "title": "Join the Talk conversation of a file",
+                            "action": "talk_join_file_conversation",
+                            "draft": {
+                                "file": {
+                                    "fileId": 101,
+                                    "name": "report.pdf",
+                                    "path": "/report.pdf"
+                                }
+                            },
+                            "message": "I will make you a participant of the Talk conversation of the file '/report.pdf'. Show this plan to the user and only repeat the same call with confirm: true after they explicitly say yes. Without that confirmation the server changes nothing."
+                        }
+                    }
+                }
+            },
+            "state": {
+                "messages": [],
+                "rooms": [
+                    "abcd1234",
+                    "fileroomr",
+                    "fileroomm"
+                ],
+                "created": [],
+                "invited": [],
+                "shares": [],
+                "joined": [],
+                "left": []
+            }
+        },
+        {
+            "step": "plan-changed",
+            "skipped": "Talk does not sign a PlanState; the confirmed call checks the file, the room and the participation again."
+        },
+        {
+            "step": "preview-before-confirm",
+            "arguments": {
+                "path": "/report.pdf"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Join the Talk conversation of a file**\n\nYou will join the Talk conversation of the file **/report.pdf** and stay in it as a participant.\n\n- Talk marks every message already in the conversation as read for you.\n- Talk posts a system message saying that you were added.\n- The session MCP opens is closed right away; if the conversation has a call nobody is still active in, Talk ends that call.\n\nNothing was changed. Confirm to execute.\n\n*I will make you a participant of the Talk conversation of the file '/report.pdf'. Show this plan to the user and only repeat the same call with confirm: true after they explicitly say yes. Without that confirmation the server changes nothing.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "talk_join_file_conversation",
+                            "title": "Join the Talk conversation of a file",
+                            "action": "talk_join_file_conversation",
+                            "draft": {
+                                "file": {
+                                    "fileId": 101,
+                                    "name": "report.pdf",
+                                    "path": "/report.pdf"
+                                }
+                            },
+                            "message": "I will make you a participant of the Talk conversation of the file '/report.pdf'. Show this plan to the user and only repeat the same call with confirm: true after they explicitly say yes. Without that confirmation the server changes nothing."
+                        }
+                    }
+                }
+            },
+            "state": {
+                "messages": [],
+                "rooms": [
+                    "abcd1234",
+                    "fileroomr",
+                    "fileroomm"
+                ],
+                "created": [],
+                "invited": [],
+                "shares": [],
+                "joined": [],
+                "left": []
+            }
+        },
+        {
+            "step": "confirmed",
+            "arguments": {
+                "path": "/report.pdf",
+                "confirm": true
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "{\n    \"status\": \"joined\",\n    \"file\": {\n        \"fileId\": 101,\n        \"name\": \"report.pdf\",\n        \"path\": \"/report.pdf\"\n    },\n    \"conversation\": {\n        \"token\": \"fileroomr\",\n        \"participant\": true\n    },\n    \"session\": \"closed\"\n}"
+                            }
+                        ]
+                    }
+                }
+            },
+            "state": {
+                "messages": [],
+                "rooms": [
+                    "abcd1234",
+                    "fileroomr",
+                    "fileroomm"
+                ],
+                "created": [],
+                "invited": [],
+                "shares": [],
+                "joined": [
+                    {
+                        "room": "fileroomr",
+                        "user": "alice",
+                        "password": "",
+                        "passed": false
+                    }
+                ],
+                "left": [
+                    "fileroomr"
+                ]
+            }
+        },
+        {
+            "step": "no-grant",
+            "arguments": {
+                "path": "/minutes.pdf",
+                "confirm": true
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "Unknown tool",
+                        "data": {
+                            "field": "name",
+                            "rule": "unknown tool; use one listed by tools/list"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "messages": [],
+                "rooms": [
+                    "abcd1234",
+                    "fileroomr",
+                    "fileroomm"
+                ],
+                "created": [],
+                "invited": [],
+                "shares": [],
+                "joined": [
+                    {
+                        "room": "fileroomr",
+                        "user": "alice",
+                        "password": "",
+                        "passed": false
+                    }
+                ],
+                "left": [
+                    "fileroomr"
+                ]
+            }
+        },
+        {
+            "step": "guest",
+            "arguments": {
+                "path": "/minutes.pdf"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "Unknown tool",
+                        "data": {
+                            "field": "name",
+                            "rule": "unknown tool; use one listed by tools/list"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "messages": [],
+                "rooms": [
+                    "abcd1234",
+                    "fileroomr",
+                    "fileroomm"
+                ],
+                "created": [],
+                "invited": [],
+                "shares": [],
+                "joined": [
+                    {
+                        "room": "fileroomr",
+                        "user": "alice",
+                        "password": "",
+                        "passed": false
+                    }
+                ],
+                "left": [
+                    "fileroomr"
+                ]
+            }
+        },
+        {
+            "step": "guest-confirmed",
+            "arguments": {
+                "path": "/minutes.pdf",
+                "confirm": true
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "Unknown tool",
+                        "data": {
+                            "field": "name",
+                            "rule": "unknown tool; use one listed by tools/list"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "messages": [],
+                "rooms": [
+                    "abcd1234",
+                    "fileroomr",
+                    "fileroomm"
+                ],
+                "created": [],
+                "invited": [],
+                "shares": [],
+                "joined": [
+                    {
+                        "room": "fileroomr",
+                        "user": "alice",
+                        "password": "",
+                        "passed": false
+                    }
+                ],
+                "left": [
+                    "fileroomr"
+                ]
+            }
+        },
+        {
+            "step": "hidden",
+            "arguments": {
+                "path": "/minutes.pdf",
+                "confirm": true
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "file not found or not accessible"
+                            }
+                        ],
+                        "isError": true
+                    }
+                }
+            },
+            "state": {
+                "messages": [],
+                "rooms": [
+                    "abcd1234",
+                    "fileroomr",
+                    "fileroomm"
+                ],
+                "created": [],
+                "invited": [],
+                "shares": [],
+                "joined": [
+                    {
+                        "room": "fileroomr",
+                        "user": "alice",
+                        "password": "",
+                        "passed": false
+                    }
+                ],
+                "left": [
+                    "fileroomr"
+                ]
+            }
+        }
+    ]
+}

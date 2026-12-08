@@ -30,6 +30,7 @@ final class MailPlanScene {
 		'mail_create_draft' => ['account_id' => 11, 'to' => ['bob@example.com'], 'subject' => 'Budget review', 'body' => "Hello Bob,\n\nthe numbers.\n"],
 		'mail_send_message' => ['account_id' => 11, 'to' => ['bob@example.com'], 'subject' => 'Budget review', 'body' => "Hello Bob,\n\nthe numbers.\n"],
 		'mail_save_attachment' => ['message_id' => 7, 'attachment_id' => '2', 'path' => '/saved.bin'],
+		'mail_reply_message' => ['message_id' => 7, 'reply_all' => true, 'body' => "Thanks,\n\nall clear.\n"],
 	];
 
 	/**

@@ -59,11 +59,11 @@ final class CardDueDateTest extends TestCase {
 	 */
 	public function testNativeMidnightTransitionPolicy(): void {
 		$santiago = CardDueDate::midnight('2026-09-06', new DateTimeZone('America/Santiago'));
-		$havana = CardDueDate::midnight('2026-11-01', new DateTimeZone('America/Havana'));
+		$havana = CardDueDate::midnight('2025-11-02', new DateTimeZone('America/Havana'));
 		self::assertSame('2026-09-06T01:00:00-03:00', $santiago->format(\DateTimeInterface::ATOM));
-		self::assertSame('2026-11-01T00:00:00-04:00', $havana->format(\DateTimeInterface::ATOM));
-		$later = new \DateTimeImmutable('2026-11-01T05:00:00Z');
-		self::assertSame('2026-11-01T00:00:00-05:00', $later->setTimezone(new DateTimeZone('America/Havana'))->format(\DateTimeInterface::ATOM));
+		self::assertSame('2025-11-02T00:00:00-04:00', $havana->format(\DateTimeInterface::ATOM));
+		$later = new \DateTimeImmutable('2025-11-02T05:00:00Z');
+		self::assertSame('2025-11-02T00:00:00-05:00', $later->setTimezone(new DateTimeZone('America/Havana'))->format(\DateTimeInterface::ATOM));
 		fwrite(STDERR, sprintf("Midnight tzdata=%s Santiago=%s Havana=%s later=%s\n", timezone_version_get(), $santiago->format(\DateTimeInterface::ATOM), $havana->format(\DateTimeInterface::ATOM), $later->format(\DateTimeInterface::ATOM)));
 	}
 

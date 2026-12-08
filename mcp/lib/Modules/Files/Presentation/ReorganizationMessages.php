@@ -18,12 +18,13 @@ final class ReorganizationMessages {
 			. 'to someone else, and which folders would be created. With confirm: true it executes in order, '
 			. 'creates the folders beforehand and returns a batch_id to undo with files_undo_batch. An item '
 			. 'failing midway halts the batch: items already moved remain recorded and can be undone, and '
-			. 'unattempted items are returned as not_attempted.';
+			. 'unattempted items are returned as not_attempted. Cross-storage items (personal folder and Team folders only) additionally require files.move_across, '
+			. 'may remove the source without trash recovery, and prevent files_undo_batch from undoing the batch.';
 	}
 
 	/** @return string description of files_undo_batch */
 	public static function undoTool(): string {
-		return 'Undo a files_move_batch, returning each node to its source path in reverse order. '
+		return 'Undo a files_move_batch that contains no cross-storage moves, returning each node to its source path in reverse order. '
 			. 'Before making any changes checks the whole batch: if any item is no longer what the '
 			. 'batch placed at destination, if the source path is already occupied, or if permissions changed, '
 			. 'nothing is undone and the response identifies the blocking item. Removes only empty folders that the '
@@ -78,11 +79,10 @@ final class ReorganizationMessages {
 
 	/** @return string description of files_move */
 	public static function moveTool(): string {
-		return 'Move or rename a file or folder within the same file area, without overwriting the '
-			. 'destination. Reports id before and after, as well as version and share counts when '
-			. 'corresponding apps are enabled. Does not move across different storages: there Nextcloud treats '
-			. 'it as a copy and the id changes. If source or destination is outside your personal folder, ask '
-			. 'the user first and retry with confirm_shared.';
+		return 'Move or rename a file or folder without overwriting the destination. Reports measured IDs, versions '
+			. 'and shares before and after. Crossing storages (personal folder and Team folders only) additionally requires files.move_across: the native move '
+			. 'may copy then remove the source without trash recovery. Review the preview for metadata and link risks. '
+			. 'If source or destination is outside your personal folder, ask the user first and retry with confirm_shared.';
 	}
 
 	/**
@@ -122,7 +122,7 @@ final class ReorganizationMessages {
 
 	/** @return string something already sits where a folder would go */
 	public static function crossStorage(): string {
-		return Translator::t('Moving across different storages is not supported in this version; move within the same file area.');
+		return Translator::t('Moving across different storages requires the administrator to enable files.move_across in addition to files.move.');
 	}
 
 	/**

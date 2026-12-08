@@ -15,6 +15,7 @@ use OCA\Mcp\Modules\Mail\Presentation\MailDraftMessages;
 use OCA\Mcp\Modules\Mail\Presentation\MailDraftPlanRenderer;
 use OCA\Mcp\Modules\Mail\Creation\MailDraftTools;
 use OCA\Mcp\Modules\Mail\Integration\MailGateway;
+use OCA\Mcp\Modules\Mail\Integration\MailMessageGateway;
 use OCA\Mcp\Modules\Mail\Presentation\MailMessages;
 use OCA\Mcp\Mcp\Confirmation\PlanChanged;
 use OCA\Mcp\Mcp\Confirmation\PlanState;
@@ -330,6 +331,6 @@ final class MailDraftToolsTest extends TestCase {
 		$config->method('getSystemValueString')->willReturn('instance-secret');
 		$apps = $this->createStub(IAppManager::class);
 		$apps->method('getAppVersion')->willReturnCallback(fn (): string => $this->mailVersion);
-		return new MailDraftTools($this->app, new MailGateway($this->app), FakeMailLinks::create($this), new PlanState($config), $this->policy, $apps);
+		return new MailDraftTools($this->app, new MailGateway($this->app), new MailMessageGateway($this->app), FakeMailLinks::create($this), new PlanState($config), $this->policy, $apps, MailDraftFilesFixture::make($this, $this->app, $this->policy));
 	}
 }

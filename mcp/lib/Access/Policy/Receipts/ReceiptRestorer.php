@@ -80,9 +80,10 @@ final class ReceiptRestorer implements ReceiptRestorerContract {
 			$changes = $grantCells === [] ? [] : $this->cells->applyLocal($grantCells, $inherited);
 			$revision = PolicyExecution::next($current['revision']);
 			foreach ($scopeCells as $cell) {
-				$items = PolicyEventPayload::scopeItems($cell['value']);
+				$module = (string)PolicyEventPayload::scopeModule($cell['key']);
+				$items = PolicyEventPayload::scopeItems($cell['value'], $module);
 				$change = $items === false ? throw new PolicyUnavailable('Invalid stored receipt')
-					: $this->scopeWriter->writeScope($cell['uid'], (string)PolicyEventPayload::scopeModule($cell['key']), $items, $revision);
+					: $this->scopeWriter->writeScope($cell['uid'], $module, $items, $revision);
 				if ($change !== null) {
 					$changes[] = $change;
 				}

@@ -17,20 +17,26 @@ use XMLReader;
  * one line per row, cells separated by a tab, empty cells and rows at the end dropped, gaps between them kept.
  *
  * A cell shows its stored text: shared strings, inline strings, formula strings, TRUE/FALSE, error codes, numbers as
- * stored (a date is the serial number Excel keeps, in the 1900 or the 1904 date system; see {@see self::DATE_NOTE} and
- * {@see self::DATE_NOTE_1904}) and a cell stored as a date (t="d") as its ISO date; `_xHHHH_` escapes are decoded
- * ({@see XlsxEscapes}). A line break inside a cell becomes " / " and a tab a space; sheet names and cells are neutralized
- * ({@see TextNeutralizer}). The workbook, its shared strings and its worksheets are streamed, never loaded as a DOM;
+ * stored (a date is the serial number Excel keeps, in the 1900 or the 1904 date system; see {@see self::DATE_NOTE},
+ * {@see self::DATE_NOTE_STRICT} and {@see self::DATE_NOTE_1904}) and a cell stored as a date (t="d") as its ISO date;
+ * `_xHHHH_` escapes are decoded ({@see XlsxEscapes}). A line break inside a cell becomes " / " and a tab a space; sheet
+ * names and cells are neutralized ({@see TextNeutralizer}). The workbook, its shared strings and its worksheets are
+ * streamed, never loaded as a DOM;
  * every cell or empty line counts against {@see OdsText::MAX_CELLS} and every fragment, sheet name and shared string
  * against {@see OdsText::MAX_BYTES}, before it is kept. Past a ceiling nothing more is built and the whole text is
  * refused ({@see SpreadsheetTooLarge}), never cut.
  */
 final class XlsxText {
-	/** Note returned with the text of a workbook on the default 1900 date system. */
+	/** Note returned with the text of a transitional workbook on the default 1900 date system, Excel's legacy count. */
 	public const DATE_NOTE = 'Numbers are shown as stored. Dates and times are serial numbers in the 1900 date system: serial 1 is '
 		. '1900-01-01 and serial 60 is 1900-02-29, a day that never existed, so from serial 61 the date is 1899-12-30 plus the '
 		. 'serial in days; the fraction is the time of day. Cells stored as dates (t="d") show their ISO date as stored.';
-	/** Note returned with the text of a workbook on the 1904 date system (workbookPr date1904). */
+	/** Note returned with the text of a Strict workbook on the 1900 date system, which has no 1900-02-29. */
+	public const DATE_NOTE_STRICT = 'Numbers are shown as stored. Dates and times are serial numbers in the 1900 date system of this '
+		. 'Strict workbook: the date is 1899-12-30 plus the serial in days throughout (serial 1 is 1899-12-31 and serial 60 is '
+		. '1900-02-28; there is no 1900-02-29), and the fraction is the time of day. Cells stored as dates (t="d") show their ISO '
+		. 'date as stored.';
+	/** Note returned with the text of a workbook on the 1904 date system (workbookPr date1904), transitional or Strict. */
 	public const DATE_NOTE_1904 = 'Numbers are shown as stored. Dates and times are serial numbers in the 1904 date system of this '
 		. 'workbook: the date is 1904-01-01 plus the serial in days, and the fraction is the time of day. Cells stored as dates '
 		. '(t="d") show their ISO date as stored.';
@@ -47,7 +53,8 @@ final class XlsxText {
 	/**
 	 * @param OfficePackage $package the open workbook
 	 * @return array{text:string,sheets:list<array{name:string,range:string|null,type:string}>,note:string} the text, the A1 range used by
-	 *         each sheet and the date note of its date system ({@see self::DATE_NOTE} or {@see self::DATE_NOTE_1904})
+	 *         each sheet and the date note of its conformance and date system ({@see self::DATE_NOTE},
+	 *         {@see self::DATE_NOTE_STRICT} or {@see self::DATE_NOTE_1904})
 	 * @throws OfficeRefusal when a part is missing or unsafe
 	 * @throws SpreadsheetTooLarge past the cell ceiling
 	 */
@@ -75,7 +82,7 @@ final class XlsxText {
 		}
 		$sections = [];
 		$sheets = [];
-		[$list, $date1904] = self::sheets($package->part($main));
+		[$list, $note] = self::sheets($package->part($main));
 		foreach ($list as [$name, $id]) {
 			$name = self::flat($name);
 			$this->count(0, strlen($name) + 5);
@@ -92,21 +99,23 @@ final class XlsxText {
 			$sections[] = implode("\n", ['## ' . $name, ...$rows]);
 			$sheets[] = ['name' => $name, 'range' => $range, 'type' => $kind];
 		}
-		return ['text' => implode("\n\n", $sections), 'sheets' => $sheets, 'note' => $date1904 ? self::DATE_NOTE_1904 : self::DATE_NOTE];
+		return ['text' => implode("\n\n", $sections), 'sheets' => $sheets, 'note' => $note];
 	}
 
 	/**
 	 * @param string $xml the workbook part, streamed like the sheets
-	 * @return array{0:list<array{0:string,1:string}>,1:bool} name and relationship id of each sheet, in workbook order, and
-	 *                                                        whether the workbook uses the 1904 date system
+	 * @return array{0:list<array{0:string,1:string}>,1:string} name and relationship id of each sheet, in workbook order,
+	 *                                                          and the date note of its conformance and date system
 	 */
 	private static function sheets(string $xml): array {
 		return OfficeXml::stream($xml, static function (XMLReader $reader): array {
 			$sheets = [];
 			$date1904 = false;
+			$strict = false;
 			while ($reader->read()) {
 				if ($reader->nodeType === XMLReader::ELEMENT && $reader->depth === 0) {
 					OoxmlNamespaces::assertRoot($reader, OoxmlNamespaces::SPREADSHEET);
+					$strict = OoxmlNamespaces::isStrict((string)$reader->namespaceURI, OoxmlNamespaces::SPREADSHEET);
 				}
 				if ($reader->nodeType === XMLReader::ELEMENT && $reader->localName === 'workbookPr' && OoxmlNamespaces::is((string)$reader->namespaceURI, OoxmlNamespaces::SPREADSHEET)) {
 					// An xs:boolean: true or 1 once whitespace is collapsed (ST_OnOff's "on" is WordprocessingML, not this schema).
@@ -119,7 +128,8 @@ final class XlsxText {
 					$sheets[] = [(string)$reader->getAttribute('name'), OoxmlNamespaces::relationshipId($reader)];
 				}
 			}
-			return [$sheets, $date1904];
+			// The 1904 system is the same in both conformances; the 1900 one differs (ECMA-376-1:2016 18.17.4.1).
+			return [$sheets, $date1904 ? self::DATE_NOTE_1904 : ($strict ? self::DATE_NOTE_STRICT : self::DATE_NOTE)];
 		});
 	}
 

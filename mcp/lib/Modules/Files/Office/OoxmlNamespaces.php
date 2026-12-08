@@ -45,6 +45,15 @@ final class OoxmlNamespaces {
 	}
 
 	/**
+	 * @param string $uri a namespace URI
+	 * @param string $vocabulary one of the constants of this class
+	 * @return bool whether it is that vocabulary's ISO Strict namespace
+	 */
+	public static function isStrict(string $uri, string $vocabulary): bool {
+		return $uri === self::URIS[$vocabulary][1];
+	}
+
+	/**
 	 * @param XMLReader $reader on an element
 	 * @return string its r:id, transitional or Strict; '' when it has none
 	 */

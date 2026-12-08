@@ -206,6 +206,43 @@ final class OfficeTextTest extends TestCase {
 		self::assertSame("## S\n2026-12-08T09:30:00\t46364.395833333336", $this->tool($this->xlsx(['S' => $sheet]), 'd.xlsx')['text']);
 	}
 
+	/**
+	 * The 1900 date system differs by conformance: a transitional workbook keeps Excel's legacy count (serial 1 is
+	 * 1900-01-01 and serial 60 the 1900-02-29 that never existed), a Strict one counts from 1899-12-30 throughout
+	 * (ECMA-376-1:2016 18.17.4.1). The note follows the workbook; the serials 1, 59, 60, 61 and a modern one stay as
+	 * stored, and each date a note states matches its rule.
+	 */
+	public function testThe1900NoteFollowsTheConformance(): void {
+		$serials = [1 => ['1900-01-01', '1899-12-31'], 59 => ['1900-02-28', '1900-02-27'], 60 => ['1900-02-29', '1900-02-28'],
+			61 => ['1900-03-01', '1900-03-01'], 45634 => ['2024-12-08', '2024-12-08']];
+		foreach ($serials as $serial => [$transitional, $strict]) {
+			self::assertSame($transitional, self::legacy1900($serial), 'transitional ' . $serial);
+			self::assertSame($strict, (new \DateTimeImmutable('1899-12-30'))->modify('+' . $serial . ' days')->format('Y-m-d'), 'Strict ' . $serial);
+		}
+		foreach (['serial 1 is 1900-01-01', 'serial 60 is 1900-02-29'] as $fact) {
+			self::assertStringContainsString($fact, XlsxText::DATE_NOTE);
+		}
+		foreach (['1899-12-30', 'serial 1 is 1899-12-31', 'serial 60 is 1900-02-28', 't="d"'] as $fact) {
+			self::assertStringContainsString($fact, XlsxText::DATE_NOTE_STRICT);
+		}
+		$row = '<row r="1">' . implode('', array_map(static fn (int $s, int $i): string => '<c r="' . chr(65 + $i) . '1"><v>' . $s . '</v></c>', array_keys($serials), range(0, 4))) . '</row>';
+		$xlsx = $this->xlsx(['S' => $row]);
+		foreach ([[$xlsx, XlsxText::DATE_NOTE], [OoxmlFixture::strict($xlsx), XlsxText::DATE_NOTE_STRICT]] as [$bytes, $note]) {
+			$result = $this->tool($bytes, 's.xlsx');
+			self::assertSame(["## S\n1\t59\t60\t61\t45634", $note], [$result['text'], $result['note']]);
+		}
+		$book1904 = str_replace('<sheets>', '<workbookPr date1904="1"/><sheets>', self::partOf(OoxmlFixture::strict($xlsx), 'xl/workbook.xml'));
+		self::assertSame(XlsxText::DATE_NOTE_1904, $this->tool(OoxmlFixture::replace(OoxmlFixture::strict($xlsx), ['xl/workbook.xml' => $book1904]), 's.xlsx')['note']);
+	}
+
+	/** @param int $serial a 1900 serial in Excel's legacy count @return string its date; 60 is the 1900-02-29 that never was */
+	private static function legacy1900(int $serial): string {
+		if ($serial === 60) {
+			return '1900-02-29';
+		}
+		return (new \DateTimeImmutable('1899-12-' . ($serial < 60 ? '31' : '30')))->modify('+' . $serial . ' days')->format('Y-m-d');
+	}
+
 	/** A cell in a far column of many rows passes the cell ceiling: the whole text is refused, never cut. */
 	public function testXlsxCeilingRefusesTheWholeText(): void {
 		$rows = '';

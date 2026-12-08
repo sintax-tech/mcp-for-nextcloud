@@ -100,7 +100,8 @@ final class XlsxText {
 					OoxmlNamespaces::assertRoot($reader, OoxmlNamespaces::SPREADSHEET);
 				}
 				if ($reader->nodeType === XMLReader::ELEMENT && $reader->localName === 'workbookPr' && OoxmlNamespaces::is((string)$reader->namespaceURI, OoxmlNamespaces::SPREADSHEET)) {
-					$date1904 = in_array(strtolower((string)$reader->getAttribute('date1904')), ['1', 'true', 'on'], true);
+					// An xs:boolean: true or 1 once whitespace is collapsed (ST_OnOff's "on" is WordprocessingML, not this schema).
+					$date1904 = in_array(trim((string)$reader->getAttribute('date1904'), " \t\r\n"), ['1', 'true'], true);
 				}
 				if ($reader->nodeType === XMLReader::ELEMENT && OoxmlNamespaces::is((string)$reader->namespaceURI, OoxmlNamespaces::SPREADSHEET) && $reader->localName === 'sheet') {
 					if (count($sheets) >= OfficeLimits::MAX_ENTRIES) { // every sheet is a part: more cannot be real

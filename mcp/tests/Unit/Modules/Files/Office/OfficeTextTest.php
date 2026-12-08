@@ -108,8 +108,9 @@ final class OfficeTextTest extends TestCase {
 		$workbook = (string)$zip->getFromName('xl/workbook.xml');
 		$zip->close();
 		unlink($path);
-		foreach (['1' => XlsxText::DATE_NOTE_1904, 'true' => XlsxText::DATE_NOTE_1904, 'on' => XlsxText::DATE_NOTE_1904,
-			'0' => XlsxText::DATE_NOTE, 'false' => XlsxText::DATE_NOTE, 'off' => XlsxText::DATE_NOTE] as $value => $note) {
+		// date1904 is an xs:boolean: true or 1, whitespace collapsed; "on" belongs to WordprocessingML's ST_OnOff, not here.
+		foreach (['1' => XlsxText::DATE_NOTE_1904, 'true' => XlsxText::DATE_NOTE_1904, ' true ' => XlsxText::DATE_NOTE_1904, "\t1\n" => XlsxText::DATE_NOTE_1904,
+			'on' => XlsxText::DATE_NOTE, '0' => XlsxText::DATE_NOTE, 'false' => XlsxText::DATE_NOTE, 'off' => XlsxText::DATE_NOTE] as $value => $note) {
 			$book = str_replace('<sheets>', '<workbookPr date1904="' . $value . '"/><sheets>', $workbook);
 			self::assertSame($note, $this->tool(OoxmlFixture::replace($xlsx, ['xl/workbook.xml' => $book]), 'd.xlsx')['note'], (string)$value);
 		}

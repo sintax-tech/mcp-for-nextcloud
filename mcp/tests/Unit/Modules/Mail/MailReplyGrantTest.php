@@ -30,7 +30,7 @@ final class MailReplyGrantTest extends TestCase {
 	public function testNewOperationIsCatalogedAndDeniedByDefault(): void {
 		self::assertSame('reply', ReplyMessage::definition()->operation);
 		self::assertSame(['mail.reply'], ReplyMessage::definition()->requires);
-		self::assertSame([...self::LEGACY, 'reply', 'attach_files'], GrantCatalog::CATALOG['mail']);
+		self::assertSame([...self::LEGACY, 'reply', 'attach_files', 'tags'], GrantCatalog::CATALOG['mail']);
 		self::assertTrue(GrantPolicy::inCatalog('mail', 'reply'));
 		self::assertFalse(GrantPolicy::defaultGranted('mail', 'reply'));
 		$data = new InMemoryConfig();
@@ -89,8 +89,8 @@ final class MailReplyGrantTest extends TestCase {
 		$source = (string)file_get_contents(dirname(__DIR__, 4) . '/src/admin/access/levels/mail.js');
 		self::assertSame(1, preg_match('/catalog\.tiers\.mail = (\[.*\])/', $source, $match));
 		$tiers = json_decode(str_replace("'", '"', $match[1]), true, flags: JSON_THROW_ON_ERROR);
-		self::assertSame(['reply'], $tiers[count($tiers) - 2]);
-		self::assertSame([], array_values(array_filter(array_slice($tiers, 0, -2), static fn (array $tier): bool => in_array('reply', $tier, true))));
+		self::assertSame(['reply'], $tiers[count($tiers) - 3]);
+		self::assertSame([], array_values(array_filter(array_slice($tiers, 0, -3), static fn (array $tier): bool => in_array('reply', $tier, true))));
 		self::assertMatchesRegularExpression("/const WRITE_OPERATIONS = \\[[^\\]]*'reply'[^\\]]*\\]/", $source);
 	}
 }

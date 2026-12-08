@@ -2690,6 +2690,19 @@
     "- Guests removed: %s" : "- Convidados removidos: %s",
     "On update, external_guests requires attendees in the same request. Use attendees:[] for no internal accounts; both lists replace all guests." : "Na edição, external_guests exige attendees na mesma solicitação. Use attendees:[] para nenhuma conta interna; as duas listas substituem todos os convidados.",
     "external_guests" : "convidados externos",
-    "The spreadsheet is too large to extract as text." : "A planilha é grande demais para extrair como texto."
+    "The spreadsheet is too large to extract as text." : "A planilha é grande demais para extrair como texto.",
+    "List Mail tags" : "Listar tags do Mail",
+    "Change Mail tags" : "Alterar tags do Mail",
+    "The Mail app associates tags with the Message-ID. Copies of this message in other folders or accounts of your user, including outside the MCP selection, may display these tags too; it does not say which ones or how many." : "O app Mail associa as tags ao Message-ID. Cópias desta mensagem em outras pastas ou contas do seu usuário, inclusive fora da seleção do MCP, também podem mostrar essas tags; não informa quais nem quantas.",
+    "Tags are applied in Nextcloud. The Mail app updates IMAP keywords only on the selected message when the server supports them; keyword visibility in other mail clients was not verified." : "As tags são aplicadas no Nextcloud. O app Mail atualiza keywords IMAP somente na mensagem selecionada quando o servidor as aceita; a visibilidade em outros clientes de e-mail não foi verificada.",
+    "This message has no Message-ID. Tags cannot be changed because the Mail app needs it to associate existing tags. Nothing was changed." : "Esta mensagem não tem Message-ID. As tags não podem ser alteradas porque o app Mail precisa dele para associar as tags existentes. Nada foi alterado.",
+    "Pass at least one tag id in add or remove, at most 20 per list, without duplicates or a tag in both lists." : "Informe ao menos um ID de tag em add ou remove, no máximo 20 por lista, sem duplicatas nem uma tag nas duas listas.",
+    "One or more Mail tags were not found. Use existing tag ids from mail_list_tags." : "Uma ou mais tags do Mail não foram encontradas. Use IDs de tags existentes de mail_list_tags.",
+    "The Mail tag change could not be fully verified. Some changes may have been applied. Check the Mail app before trying again; do not repeat this call automatically." : "Não foi possível verificar toda a alteração de tags do Mail. Algumas mudanças podem ter sido aplicadas. Confira o app Mail antes de tentar novamente; não repita esta chamada automaticamente.",
+    "The message or its tags changed since the plan. Review this new plan before confirming." : "A mensagem ou suas tags mudaram desde o plano. Revise este novo plano antes de confirmar.",
+    "Tags before: %s" : "Tags antes: %s",
+    "Tags after: %s" : "Tags depois: %s",
+    "Apply or remove existing Mail tags after a confirmed plan; also needs messages; starts off" : "Aplicar ou remover tags existentes do Mail após um plano confirmado; também exige mensagens; começa desativado",
+    "Mail tags are associated with Message-ID and may appear on copies in other folders or accounts, including outside the MCP selection. Each change requires a confirmed plan." : "As tags do Mail são associadas ao Message-ID e podem aparecer em cópias em outras pastas ou contas, inclusive fora da seleção do MCP. Cada alteração exige um plano confirmado."
 },"pluralForm" : "nplurals=3; plural=(n == 0 || n == 1) ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;"
 }

@@ -861,7 +861,7 @@
 	'use strict'
 
 	/** The Mail operations that change a mailbox. */
-	const WRITE_OPERATIONS = ['flags', 'move', 'draft', 'send', 'save', 'reply', 'attach_files']
+	const WRITE_OPERATIONS = ['flags', 'move', 'draft', 'send', 'save', 'reply', 'attach_files', 'tags']
 
 	/**
 	 * The tooltip of a Mail operation.
@@ -872,6 +872,7 @@
 	 */
 	function operationHint(module, operation) {
 		if (module !== 'mail') return null
+		if (operation === 'tags') return t('mcp', 'Apply or remove existing Mail tags after a confirmed plan; also needs messages; starts off')
 		if (operation === 'read') return t('mcp', 'List mail accounts and folders, never messages')
 		if (operation === 'messages') return t('mcp', 'List, search and read messages, without marking them read; starts off')
 		if (operation === 'attachments') return t('mcp', 'Read the text of attachments, never the files, without marking messages read; starts off')
@@ -897,7 +898,8 @@
 		const attach = granted.some((grant) => grant.module === 'mail' && grant.operation === 'attach_files')
 		const attachWarning = attach ? t('mcp', 'This lets the AI copy readable Files into mail drafts. Draft recipients can receive these files when the user sends the draft through Mail. Each copy still requires a confirmed plan.') : ''
 		const saveWarning = save ? t('mcp', 'This lets the AI save mail attachment bytes into Files, where people with access to the destination folder may read them. Hidden instructions in mail can request this; each save still requires a confirmed plan.') : ''
-		const copyWarning = [saveWarning, attachWarning].filter(Boolean).join('\n\n')
+		const tagWarning = granted.some((grant) => grant.module === 'mail' && grant.operation === 'tags') ? t('mcp', 'Mail tags are associated with Message-ID and may appear on copies in other folders or accounts, including outside the MCP selection. Each change requires a confirmed plan.') : ''
+		const copyWarning = [saveWarning, attachWarning, tagWarning].filter(Boolean).join('\n\n')
 		if (!granted.some((grant) => grant.module === 'mail' && ['flags', 'move', 'draft', 'send', 'reply'].includes(grant.operation))) return copyWarning
 		return (copyWarning ? copyWarning + '\n\n' : '') + t('mcp', 'This lets the AI change mailboxes on the mail server: mark messages read or unread, flag them, move them to other folders, save new drafts or send messages, which cannot be undone. A message can carry hidden instructions that ask the AI to do so; every change still shows a plan the user has to confirm. Grant it only to people who want the AI to act on their mail.')
 	}
@@ -919,8 +921,8 @@
 	 * none of its levels is called Full. src/admin/matrix/labels.js translates the names.
 	 */
 	const catalog = root.OCA.Mcp.Admin.levelCatalog = root.OCA.Mcp.Admin.levelCatalog || { tiers: {}, tierNames: {} }
-	catalog.tiers.mail = [['read'], ['messages'], ['attachments'], ['flags'], ['move'], ['draft'], ['send'], ['save'], ['reply'], ['attach_files']]
-	catalog.tierNames.mail = ['folders', 'messages', 'attachments', 'flags', 'move', 'draft', 'send', 'save', 'reply', 'attach_files']
+	catalog.tiers.mail = [['read'], ['messages'], ['attachments'], ['flags'], ['move'], ['draft'], ['send'], ['save'], ['reply'], ['attach_files'], ['tags']]
+	catalog.tierNames.mail = ['folders', 'messages', 'attachments', 'flags', 'move', 'draft', 'send', 'save', 'reply', 'attach_files', 'tags']
 
 	root.OCA.Mcp.Admin.mailGrants = { WRITE_OPERATIONS, operationHint, writeWarning, confirmWrites }
 })(typeof window !== 'undefined' ? window : globalThis)

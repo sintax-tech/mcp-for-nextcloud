@@ -955,7 +955,8 @@
                                         "send": false,
                                         "save": false,
                                         "reply": false,
-                                        "attach_files": false
+                                        "attach_files": false,
+                                        "tags": false
                                     },
                                     "tables": {
                                         "read": true,
@@ -1283,6 +1284,10 @@
                                             "attach_files": {
                                                 "source": "default",
                                                 "groupIds": []
+                                            },
+                                            "tags": {
+                                                "source": "default",
+                                                "groupIds": []
                                             }
                                         },
                                         "tables": {
@@ -1588,7 +1593,8 @@
                                         "send": false,
                                         "save": false,
                                         "reply": false,
-                                        "attach_files": false
+                                        "attach_files": false,
+                                        "tags": false
                                     },
                                     "tables": {
                                         "read": true,
@@ -1914,6 +1920,10 @@
                                                 "groupIds": []
                                             },
                                             "attach_files": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "tags": {
                                                 "source": "default",
                                                 "groupIds": []
                                             }
@@ -2548,7 +2558,8 @@
                                         "send": false,
                                         "save": false,
                                         "reply": false,
-                                        "attach_files": false
+                                        "attach_files": false,
+                                        "tags": false
                                     },
                                     "tables": {
                                         "read": true,
@@ -2876,6 +2887,10 @@
                                             "attach_files": {
                                                 "source": "default",
                                                 "groupIds": []
+                                            },
+                                            "tags": {
+                                                "source": "default",
+                                                "groupIds": []
                                             }
                                         },
                                         "tables": {
@@ -3181,7 +3196,8 @@
                                         "send": false,
                                         "save": false,
                                         "reply": false,
-                                        "attach_files": false
+                                        "attach_files": false,
+                                        "tags": false
                                     },
                                     "tables": {
                                         "read": true,
@@ -3507,6 +3523,10 @@
                                                 "groupIds": []
                                             },
                                             "attach_files": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "tags": {
                                                 "source": "default",
                                                 "groupIds": []
                                             }

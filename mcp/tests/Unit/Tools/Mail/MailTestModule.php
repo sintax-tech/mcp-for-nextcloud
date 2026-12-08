@@ -6,7 +6,7 @@
 declare(strict_types=1);
 namespace OCA\Mcp\Tests\Unit\Tools\Mail;
 
-use OCA\Mcp\Modules\Mail\{Creation, Editing, Moving, Sending, Reading, Replying, Integration, Extraction, Tools, MailModule, MailLinks};
+use OCA\Mcp\Modules\Mail\{Creation, Editing, Moving, Sending, Reading, Replying, Integration, Extraction, Tagging, Tools, MailModule, MailLinks};
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Platform\Time\UserTimezone;
 use OCA\Mcp\Mcp\Confirmation\PlanState;
@@ -16,6 +16,8 @@ use OCP\ITempManager;
 use OCP\EventDispatcher\IEventDispatcher;
 use Psr\Container\ContainerInterface;
 use Psr\Log\NullLogger;
+
+require_once __DIR__ . '/../../../stubs/OCA/Mail/Db/TagMapper.php';
 
 /** Adapts the existing Mail fixtures to the real catalog with their original collaborators. */
 final class MailTestModule {
@@ -43,7 +45,17 @@ final class MailTestModule {
 		$save = new \OCA\Mcp\Modules\Mail\Writing\MailSaveContext($grants, $services, $apps, $locator,
 			new Integration\MailSaveReader($services, new \OCA\Mcp\Modules\Mail\Writing\MailSavePreflight()),
 			new \OCA\Mcp\Modules\Mail\Writing\MailSaveBudget($stub(\OCP\IConfig::class)), new MailSaveDestinationFixture(), new MailReplacementFixture());
+		$tagContainer = new class($services) implements ContainerInterface {
+			public function __construct(private Integration\MailServices $services) {}
+			public function get(string $id): mixed { return $this->services->tagMapper('fixture'); }
+			public function has(string $id): bool { return $id === 'OCA\\Mail\\Db\\TagMapper'; }
+		};
+		$tagGateway = new Integration\MailTagGateway($services, $tagContainer);
+		$tagSelection = new Tagging\MailTagSelection($locator, $tagGateway);
+		$tagPlans = new Tagging\MailTagPlan($states);
 		$tools = [
+			Tools\ListTags::class => new Tools\ListTags(new Reading\ListTagsHandler($accounts, $tagGateway)),
+			Tools\SetTags::class => new Tools\SetTags(new Tagging\SetTagsHandler($tagSelection, $tagPlans, $tagGateway), new Tagging\SetTagsPreview($tagSelection, $tagPlans)),
 			Tools\SaveAttachment::class => new Tools\SaveAttachment(new \OCA\Mcp\Modules\Mail\Writing\SaveAttachmentHandler($save), new \OCA\Mcp\Modules\Mail\Writing\SaveAttachmentPreview($save)),
 			Tools\ListAccounts::class => new Tools\ListAccounts(new Reading\ListAccountsHandler($accounts)),
 			Tools\ListMailboxes::class => new Tools\ListMailboxes(new Reading\ListMailboxesHandler($accounts, $links)),

@@ -45,6 +45,7 @@ final class MailSearchCriteria {
 	 * @param int|null $until Unix time of the newest stored date, inclusive
 	 * @param bool|null $unread true for unread messages only, false for read ones only
 	 * @param bool|null $flagged true for flagged messages only, false for unflagged ones only
+	 * @param int|null $tag Existing native tag id, or no tag filter
 	 * @param bool $withAttachments true for messages the Mail app found attachments in
 	 * @return void
 	 */
@@ -59,6 +60,7 @@ final class MailSearchCriteria {
 		public readonly ?bool $unread = null,
 		public readonly ?bool $flagged = null,
 		public readonly bool $withAttachments = false,
+		public readonly ?int $tag = null,
 	) {
 	}
 
@@ -87,6 +89,7 @@ final class MailSearchCriteria {
 			isset($arguments['unread']) ? (bool)$arguments['unread'] : null,
 			isset($arguments['flagged']) ? (bool)$arguments['flagged'] : null,
 			($arguments['has_attachments'] ?? false) === true,
+			isset($arguments['tag']) ? (int)$arguments['tag'] : null,
 		);
 	}
 
@@ -105,7 +108,7 @@ final class MailSearchCriteria {
 	 * @return array<string, mixed> the filters in a fixed order
 	 */
 	public function fingerprintData(): array {
-		return [$this->from, $this->to, $this->cc, $this->subject, $this->body, $this->since, $this->until, $this->unread, $this->flagged, $this->withAttachments];
+		return [$this->from, $this->to, $this->cc, $this->subject, $this->body, $this->since, $this->until, $this->unread, $this->flagged, $this->withAttachments, ...($this->tag === null ? [] : [$this->tag])];
 	}
 
 	/**
@@ -122,6 +125,7 @@ final class MailSearchCriteria {
 	 */
 	public function toQuery(MailServices $services, string $userId, bool $isTrash, ?int $since = null, ?int $until = null, ?int $before = null): object {
 		$query = $services->newSearchQuery($userId);
+		if ($this->tag !== null) { $query->setTags([$this->tag]); }
 		foreach ($this->from as $value) {
 			$query->addFrom($value);
 		}

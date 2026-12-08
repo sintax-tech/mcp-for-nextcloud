@@ -12,6 +12,11 @@ namespace OCA\Mcp\Tests\Unit\Tools\Mail;
  * {@see FakeMailMessageApp} to filter its messages as the Mail mapper does.
  */
 final class FakeSearchQuery {
+	/** @var list<int> Existing native tag identifiers. */
+	public array $tags = [];
+	/** @param list<int> $tags Filter. @return void */
+	public function setTags(array $tags): void { $this->tags = $tags; }
+
 	/** @var list<string> sender fragments */
 	public array $from = [];
 	/** @var list<string> recipient fragments */

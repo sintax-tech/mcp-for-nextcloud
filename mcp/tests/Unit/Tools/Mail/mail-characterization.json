@@ -1963,6 +1963,11 @@
                         "minLength": 1,
                         "maxLength": 200,
                         "description": "nextCursor of the previous page, with the same folder and filters; omit for the first page."
+                    },
+                    "tag": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "description": "Only messages with this existing tag id, from mail_list_tags; uses the Mail app native tag search."
                     }
                 },
                 "additionalProperties": false
@@ -2424,6 +2429,80 @@
             "module": "mail",
             "name": "mail_reply_message",
             "operation": "reply"
+        },
+        {
+            "app": "mail",
+            "description": "List the existing Mail tags offered in this account. The tags belong to the authenticated user and are shared across all their accounts, as in the Mail app. Requires mail.messages. Never creates tags.",
+            "grantAnyOf": [
+                "messages"
+            ],
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "account_id": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "description": "An admitted account id. Tags are shared across this user's accounts, as in the Mail app."
+                    }
+                },
+                "required": [
+                    "account_id"
+                ],
+                "additionalProperties": false
+            },
+            "module": "mail",
+            "name": "mail_list_tags",
+            "operation": "read"
+        },
+        {
+            "app": "mail",
+            "argumentGrants": {
+                "message_id": "messages"
+            },
+            "description": "Add and/or remove existing Mail tags on one message after a confirmed plan. Requires mail.tags and mail.messages. Use tag ids from mail_list_tags; never creates tags. The Mail app links tags by Message-ID, so copies in other folders or accounts of this user, even outside the MCP selection, may also display them. Without Message-ID the request is refused. IMAP keywords are updated only on the selected message when the server supports them; the receipt verifies tags in Nextcloud, not keyword visibility in other mail clients. Never retry an uncertain result automatically.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "message_id": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "description": "One selected message id, from a listing, search or thread. Also requires mail.messages."
+                    },
+                    "add": {
+                        "type": "array",
+                        "maxItems": 20,
+                        "uniqueItems": true,
+                        "items": {
+                            "type": "integer",
+                            "minimum": 1
+                        },
+                        "description": "Existing tag ids to add; omit to add none."
+                    },
+                    "remove": {
+                        "type": "array",
+                        "maxItems": 20,
+                        "uniqueItems": true,
+                        "items": {
+                            "type": "integer",
+                            "minimum": 1
+                        },
+                        "description": "Existing tag ids to remove; omit to remove none. A tag cannot occur in both lists."
+                    },
+                    "plan_state": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 128,
+                        "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                    }
+                },
+                "required": [
+                    "message_id"
+                ],
+                "additionalProperties": false
+            },
+            "module": "mail",
+            "name": "mail_set_tags",
+            "operation": "tags"
         }
     ],
     "guide": [
@@ -2441,7 +2520,8 @@
         "Optional html: true sanitizes the draft body, forbids images, and shows the complete saved HTML, a text preview and all link destinations. The default is plain text; no signature is added.",
         "Sending mail needs the separate Mail send permission, which an administrator grants and which starts off; it is a write that cannot be undone: a plan first, then the same call with confirm: true once the user agreed. A message the Mail app could not send stays in its Outbox, where the user can look at it.",
         "mail_save_attachment saves one unchanged attachment to a new file in Files with mail.save, a confirmed plan and confirm_shared for a foreign destination. It uses BODY.PEEK, refuses occupied names unless replace is passed, applies the final-name file type policy and reports the effective byte limit and any uncertain write. replace requires native versioning and keeps a verified copy of the current file, except while the administrator suspended copies; the plan and receipt then say that no copy was made.",
-        "Replying to mail needs the separate Mail reply permission, which an administrator grants and which starts off, together with the Mail messages permission, because the reply reads the message it answers. It is a write that cannot be undone: a plan first, then the same call with confirm: true once the user agreed."
+        "Replying to mail needs the separate Mail reply permission, which an administrator grants and which starts off, together with the Mail messages permission, because the reply reads the message it answers. It is a write that cannot be undone: a plan first, then the same call with confirm: true once the user agreed.",
+        "Mail tags belong to the user and are shared across their accounts. mail_list_tags lists the catalogue offered in an admitted account; mail_search_messages accepts a tag id. Applying or removing existing tags with mail_set_tags requires mail.tags and mail.messages and a confirmed plan. The Mail app links tags by Message-ID: copies in other folders or accounts, including outside the MCP selection, may display them too, without disclosing which or how many. Messages without Message-ID are refused. IMAP keywords change only on the selected message when supported; otherwise tags remain in Nextcloud. The receipt verifies Nextcloud tags and does not claim that other mail clients can see them."
     ],
     "peek_enabled_tools": [
         {
@@ -2634,6 +2714,11 @@
                         "minLength": 1,
                         "maxLength": 200,
                         "description": "nextCursor of the previous page, with the same folder and filters; omit for the first page."
+                    },
+                    "tag": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "description": "Only messages with this existing tag id, from mail_list_tags; uses the Mail app native tag search."
                     }
                 },
                 "additionalProperties": false
@@ -3156,6 +3241,88 @@
                 "title": "Reply to a mail message",
                 "readOnlyHint": false,
                 "destructiveHint": true,
+                "idempotentHint": false,
+                "openWorldHint": false
+            }
+        },
+        {
+            "name": "mail_list_tags",
+            "title": "List Mail tags",
+            "description": "List the existing Mail tags offered in this account. The tags belong to the authenticated user and are shared across all their accounts, as in the Mail app. Requires mail.messages. Never creates tags.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "account_id": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "description": "An admitted account id. Tags are shared across this user's accounts, as in the Mail app."
+                    }
+                },
+                "required": [
+                    "account_id"
+                ],
+                "additionalProperties": false
+            },
+            "annotations": {
+                "title": "List Mail tags",
+                "readOnlyHint": true,
+                "destructiveHint": false,
+                "idempotentHint": true,
+                "openWorldHint": false
+            }
+        },
+        {
+            "name": "mail_set_tags",
+            "title": "Change Mail tags",
+            "description": "Add and/or remove existing Mail tags on one message after a confirmed plan. Requires mail.tags and mail.messages. Use tag ids from mail_list_tags; never creates tags. The Mail app links tags by Message-ID, so copies in other folders or accounts of this user, even outside the MCP selection, may also display them. Without Message-ID the request is refused. IMAP keywords are updated only on the selected message when the server supports them; the receipt verifies tags in Nextcloud, not keyword visibility in other mail clients. Never retry an uncertain result automatically.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "message_id": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "description": "One selected message id, from a listing, search or thread. Also requires mail.messages."
+                    },
+                    "add": {
+                        "type": "array",
+                        "maxItems": 20,
+                        "uniqueItems": true,
+                        "items": {
+                            "type": "integer",
+                            "minimum": 1
+                        },
+                        "description": "Existing tag ids to add; omit to add none."
+                    },
+                    "remove": {
+                        "type": "array",
+                        "maxItems": 20,
+                        "uniqueItems": true,
+                        "items": {
+                            "type": "integer",
+                            "minimum": 1
+                        },
+                        "description": "Existing tag ids to remove; omit to remove none. A tag cannot occur in both lists."
+                    },
+                    "plan_state": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 128,
+                        "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                    },
+                    "confirm": {
+                        "type": "boolean",
+                        "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                    }
+                },
+                "required": [
+                    "message_id"
+                ],
+                "additionalProperties": false
+            },
+            "annotations": {
+                "title": "Change Mail tags",
+                "readOnlyHint": false,
+                "destructiveHint": false,
                 "idempotentHint": false,
                 "openWorldHint": false
             }

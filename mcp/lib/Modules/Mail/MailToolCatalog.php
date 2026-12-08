@@ -19,8 +19,10 @@ use OCA\Mcp\Modules\Mail\Tools\CreateDraft;
 use OCA\Mcp\Modules\Mail\Tools\SendMessage;
 use OCA\Mcp\Modules\Mail\Tools\SaveAttachment;
 use OCA\Mcp\Modules\Mail\Tools\ReplyMessage;
+use OCA\Mcp\Modules\Mail\Tools\ListTags;
+use OCA\Mcp\Modules\Mail\Tools\SetTags;
 
-/** The thirteen Mail tools in their published order, including the conditional attachment read and the conditional reply. */
+/** The Mail tools in their published order, including the conditional attachment read and the conditional reply. */
 final class MailToolCatalog {
 	/** @var list<class-string<\OCA\Mcp\Mcp\Tools\Tool>> published tool classes in tools/list order */
 	public const TOOLS = [
@@ -37,6 +39,8 @@ final class MailToolCatalog {
 		SendMessage::class,
 		SaveAttachment::class,
 		ReplyMessage::class,
+		ListTags::class,
+		SetTags::class,
 	];
 
 	/** Static ordered catalog only. */

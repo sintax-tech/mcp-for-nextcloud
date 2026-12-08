@@ -63,6 +63,17 @@ function callTool(ToolRegistry $registry, GrantPolicy $policy, string $uid, stri
 }
 
 switch ($action) {
+	case 'tag-fixture':
+		$manager = Server::get('OCA\\Mail\\Service\\MailManager');
+		$tag = $manager->createTag('MCP tag fixture ' . bin2hex(random_bytes(4)), '#336699', $uid);
+		$out = ['id' => (int)$tag->getId(), 'imapLabel' => $tag->getImapLabel()];
+		break;
+	case 'tag-read':
+		$manager = Server::get('OCA\\Mail\\Service\\MailManager');
+		$message = $manager->getMessage($uid, (int)$in['messageId']);
+		$out = ['tags' => Server::get(\OCA\Mcp\Modules\Mail\Integration\MailTagGateway::class)->read($uid, $message)];
+		break;
+
 	case 'accounts':
 		$service = Server::get('OCA\\Mail\\Service\\AccountService');
 		$out = ['accounts' => array_map(static fn (object $account): array => ['id' => (int)$account->getId(), 'email' => (string)$account->getEmail()],

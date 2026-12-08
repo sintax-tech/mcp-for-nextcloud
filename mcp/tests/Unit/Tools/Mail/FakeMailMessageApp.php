@@ -28,6 +28,13 @@ require_once __DIR__ . '/../../../stubs/Horde/ImapClientStubs.php';
  * last one handed out is recorded as `imap:attachment:<part>(other client)`.
  */
 final class FakeMailMessageApp extends FakeMailApp {
+	/** Native tag fixture, initialized lazily. */
+	private ?FakeMailTags $tagStore = null;
+	/** @return FakeMailTags Native tag associations and attempts. */
+	public function tags(): FakeMailTags { return $this->tagStore ??= new FakeMailTags($this->journal); }
+	/** @param string $userId Actor. @return object Native tag mapper. */
+	public function tagMapper(string $userId): object { $this->assertOn(); return $this->tags()->mapper($userId); }
+
 	/** @var array<int, array<string, mixed>> folders by id */
 	public array $folders = [];
 
@@ -200,6 +207,7 @@ final class FakeMailMessageApp extends FakeMailApp {
 	public function mailManager(string $userId): object {
 		$this->assertOn();
 		return new RecordingDouble('MailManager', [
+			'tagMessage' => $this->tags()->apply(...),
 			'getMessage' => function (string $uid, int $id): object {
 				$row = $this->messages[$id] ?? null;
 				if ($row === null || $this->ownerOfFolder($row['mailboxId']) !== $uid) {

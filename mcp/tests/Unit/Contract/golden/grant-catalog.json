@@ -80,7 +80,8 @@
             "send",
             "save",
             "reply",
-            "attach_files"
+            "attach_files",
+            "tags"
         ],
         "tables": [
             "read",

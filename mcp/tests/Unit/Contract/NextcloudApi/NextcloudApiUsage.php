@@ -53,6 +53,7 @@ final class NextcloudApiUsage {
 		'OCA\\Mail\\Db\\Mailbox',
 		// The cached message, its address lists and the message with its body that the message tools receive.
 		'OCA\\Mail\\Db\\Message',
+		'OCA\\Mail\\Db\\Tag',
 		'OCA\\Mail\\AddressList',
 		'OCA\\Mail\\Address',
 		'OCA\\Mail\\Model\\IMAPMessage',

@@ -104,7 +104,7 @@ final class MailScopeInventoryTest extends TestCase {
 	public function testEveryPublishedToolHasAnExplicitInventoriedScopePath(): void {
 		$expected = ['mail_list_accounts', 'mail_list_mailboxes', 'mail_list_messages', 'mail_search_messages', 'mail_read_message',
 			'mail_read_thread', 'mail_read_attachment', 'mail_set_flags', 'mail_move_message', 'mail_create_draft', 'mail_send_message',
-			'mail_save_attachment', 'mail_reply_message'];
+			'mail_save_attachment', 'mail_reply_message', 'mail_list_tags', 'mail_set_tags'];
 		$actual = [];
 		foreach (Mail\MailModule::catalog() as $class) {
 			$actual[] = $class::definition()->name;

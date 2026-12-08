@@ -2690,6 +2690,19 @@
     "- Guests removed: %s" : "- Entfernte Gäste: %s",
     "On update, external_guests requires attendees in the same request. Use attendees:[] for no internal accounts; both lists replace all guests." : "Beim Bearbeiten benötigt external_guests attendees in derselben Anfrage. Verwenden Sie attendees:[] für keine internen Konten; beide Listen ersetzen alle Gäste.",
     "external_guests" : "externe Gäste",
-    "The spreadsheet is too large to extract as text." : "Die Tabelle ist zu groß, um sie als Text zu extrahieren."
+    "The spreadsheet is too large to extract as text." : "Die Tabelle ist zu groß, um sie als Text zu extrahieren.",
+    "List Mail tags" : "Mail-Schlagwörter auflisten",
+    "Change Mail tags" : "Mail-Schlagwörter ändern",
+    "The Mail app associates tags with the Message-ID. Copies of this message in other folders or accounts of your user, including outside the MCP selection, may display these tags too; it does not say which ones or how many." : "Die Mail-App verknüpft Schlagwörter mit der Message-ID. Kopien dieser Nachricht in anderen Ordnern oder Konten Ihres Benutzers, auch außerhalb der MCP-Auswahl, können diese Schlagwörter ebenfalls anzeigen; welche oder wie viele wird nicht angegeben.",
+    "Tags are applied in Nextcloud. The Mail app updates IMAP keywords only on the selected message when the server supports them; keyword visibility in other mail clients was not verified." : "Schlagwörter werden in Nextcloud angewendet. Die Mail-App aktualisiert IMAP-Schlüsselwörter nur an der ausgewählten Nachricht, wenn der Server sie unterstützt; die Sichtbarkeit in anderen E-Mail-Programmen wurde nicht geprüft.",
+    "This message has no Message-ID. Tags cannot be changed because the Mail app needs it to associate existing tags. Nothing was changed." : "Diese Nachricht hat keine Message-ID. Schlagwörter können nicht geändert werden, da die Mail-App sie zur Verknüpfung vorhandener Schlagwörter benötigt. Nichts wurde geändert.",
+    "Pass at least one tag id in add or remove, at most 20 per list, without duplicates or a tag in both lists." : "Geben Sie mindestens eine Schlagwort-ID in add oder remove an, höchstens 20 je Liste, ohne Duplikate oder eine ID in beiden Listen.",
+    "One or more Mail tags were not found. Use existing tag ids from mail_list_tags." : "Ein oder mehrere Mail-Schlagwörter wurden nicht gefunden. Verwenden Sie vorhandene IDs aus mail_list_tags.",
+    "The Mail tag change could not be fully verified. Some changes may have been applied. Check the Mail app before trying again; do not repeat this call automatically." : "Die Änderung der Mail-Schlagwörter konnte nicht vollständig geprüft werden. Einige Änderungen wurden möglicherweise angewendet. Prüfen Sie die Mail-App vor einem erneuten Versuch; wiederholen Sie diesen Aufruf nicht automatisch.",
+    "The message or its tags changed since the plan. Review this new plan before confirming." : "Die Nachricht oder ihre Schlagwörter haben sich seit dem Plan geändert. Prüfen Sie diesen neuen Plan vor der Bestätigung.",
+    "Tags before: %s" : "Schlagwörter vorher: %s",
+    "Tags after: %s" : "Schlagwörter danach: %s",
+    "Apply or remove existing Mail tags after a confirmed plan; also needs messages; starts off" : "Vorhandene Mail-Schlagwörter nach einem bestätigten Plan anwenden oder entfernen; benötigt auch messages; anfangs deaktiviert",
+    "Mail tags are associated with Message-ID and may appear on copies in other folders or accounts, including outside the MCP selection. Each change requires a confirmed plan." : "Mail-Schlagwörter sind mit der Message-ID verknüpft und können an Kopien in anderen Ordnern oder Konten erscheinen, auch außerhalb der MCP-Auswahl. Jede Änderung erfordert einen bestätigten Plan."
 },"pluralForm" : "nplurals=2; plural=(n != 1);"
 }

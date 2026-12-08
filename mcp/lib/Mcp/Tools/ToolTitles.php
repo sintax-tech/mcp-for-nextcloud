@@ -156,6 +156,8 @@ final class ToolTitles {
 			'mail_send_message' => Translator::t('Send a mail message'),
 			'mail_save_attachment' => Translator::t('Save a mail attachment to Files'),
 			'mail_reply_message' => Translator::t('Reply to a mail message'),
+			'mail_list_tags' => Translator::t('List Mail tags'),
+			'mail_set_tags' => Translator::t('Change Mail tags'),
 			// Forms
 			'forms_list_forms' => Translator::t('List forms'),
 			'forms_read_form' => Translator::t('Read form'),

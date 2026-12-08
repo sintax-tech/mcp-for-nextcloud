@@ -26,7 +26,7 @@ final class TaskAlarmsTest extends TestCase {
 		self::assertSame($bytes, $data->master($preserved)->select('VALARM')[1]->serialize());
 		$cleared = $data->patch($original,['alarms'=>[],'due'=>null],$now);
 		self::assertCount(0,$data->master($cleared)->select('VALARM'));
-		$absolute = $data->patch($cleared,['alarms'=>[['at'=>'2026-12-03T12:00:00+02:00']]],$now);
+		$absolute = $data->patch($cleared,['alarms'=>[['at'=>'2026-12-03T12:00:00.123+02:00']]],$now);
 		self::assertSame('20261203T100000Z',(string)$data->master($absolute)->VALARM->TRIGGER);
 	}
 	/** @return void An absent anchor is refused before a write. */

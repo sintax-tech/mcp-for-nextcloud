@@ -27,10 +27,12 @@ final class TaskAlarms {
 				throw new InvalidArgumentException(Translator::t('Use either at with a timezone or minutesBefore with an optional related task date.'));
 			}
 			if ($absolute) {
-				if (!preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/D', $item['at'])) {
+				if (!preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.[0-9]+)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/D', $item['at'])) {
 					throw new InvalidArgumentException(Translator::t('The absolute reminder must be an RFC3339 date and time with a timezone.'));
 				}
-				$date = DateTimeImmutable::createFromFormat('!Y-m-d\TH:i:sP', $item['at']);
+				// iCalendar DATE-TIME stores whole seconds; accept RFC3339 fractions and discard only that fraction.
+				$instant = preg_replace('/\.[0-9]+(?=Z|[+-])/', '', $item['at']);
+				$date = DateTimeImmutable::createFromFormat('!Y-m-d\TH:i:sP', $instant);
 				$errors = DateTimeImmutable::getLastErrors();
 				if ($date === false || ($errors !== false && ($errors['warning_count'] || $errors['error_count']))) {
 					throw new InvalidArgumentException(Translator::t('The absolute reminder must be an RFC3339 date and time with a timezone.'));

@@ -103,17 +103,19 @@ final class OfficePackageTest extends TestCase {
 		$this->open(OoxmlFixture::zip($parts))->contentType('word/document.xml');
 	}
 
-	/** The common API applies markup compatibility to a DOCX relationship part too: ignorable and Fallback, transitional and Strict. */
-	public function testDocxRelationshipsApplyMarkupCompatibility(): void {
+	/** The common API refuses markup compatibility in a DOCX relationship part, with its own detail, transitional and Strict. */
+	public function testDocxRelationshipsWithMarkupCompatibilityAreRefused(): void {
 		$mc = 'xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"';
 		$parts = OoxmlFixture::docxParts();
-		$rels = $parts['word/_rels/document.xml.rels'];
-		preg_match('/<Relationship\b[^>]*\/>/', $rels, $found);
-		$parts['word/_rels/document.xml.rels'] = (string)preg_replace('/<Relationships ([^>]*)>.*<\/Relationships>/s',
-			'<Relationships $1 ' . $mc . ' xmlns:x="urn:x" mc:Ignorable="x"><x:Extra/><mc:AlternateContent><mc:Choice Requires="x"><x:Other/></mc:Choice>'
-			. '<mc:Fallback>' . $found[0] . '</mc:Fallback></mc:AlternateContent></Relationships>', $rels);
+		$parts['word/_rels/document.xml.rels'] = (string)preg_replace('/<Relationships ([^>]*)>(.*)<\/Relationships>/s',
+			'<Relationships $1 ' . $mc . ' xmlns:x="urn:x" mc:Ignorable="x">$2</Relationships>', $parts['word/_rels/document.xml.rels']);
 		foreach ([OoxmlFixture::zip($parts), OoxmlFixture::strict(OoxmlFixture::zip($parts))] as $bytes) {
-			self::assertSame('word/styles.xml', $this->open($bytes)->relationships('word/document.xml')[0]['target'] ?? null);
+			try {
+				$this->open($bytes)->relationships('word/document.xml');
+				self::fail('listed');
+			} catch (OfficeRefusal $refusal) {
+				self::assertSame([OfficeRefusal::MALFORMED, 'compatibility'], [$refusal->reason, $refusal->detail]);
+			}
 		}
 	}
 

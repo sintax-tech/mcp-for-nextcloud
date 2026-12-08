@@ -2712,6 +2712,7 @@ OC.L10N.register(
     "Edit text, cells and slide text inside DOCX, XLSX and PPTX files on the server, after a plan you confirm; also needs edit; starts off" : "Text, Zellen und Folientext in DOCX-, XLSX- und PPTX-Dateien auf dem Server bearbeiten, nach einem Plan, den Sie bestätigen; erfordert auch Bearbeiten; anfangs deaktiviert",
     "office_edit" : "Office-Dokumente bearbeiten",
     "The document is protected by a password or encrypted, so its text cannot be read." : "Das Dokument ist durch ein Passwort geschützt oder verschlüsselt, daher kann sein Text nicht gelesen werden.",
-    "The document is larger than the limits for reading it (parts, size or compression), so its text was not extracted. No part of it is shown." : "Das Dokument überschreitet die Grenzen zum Lesen (Teile, Größe oder Komprimierung), daher wurde sein Text nicht extrahiert. Es wird kein Teil davon angezeigt."
+    "The document is larger than the limits for reading it (parts, size or compression), so its text was not extracted. No part of it is shown." : "Das Dokument überschreitet die Grenzen zum Lesen (Teile, Größe oder Komprimierung), daher wurde sein Text nicht extrahiert. Es wird kein Teil davon angezeigt.",
+    "The document uses markup compatibility extensions in its package relationships, which are not supported, so its text was not extracted. No part of it is shown." : "Das Dokument verwendet Erweiterungen zur Markup-Kompatibilität in den Beziehungen des Pakets, die nicht unterstützt werden; sein Text wurde daher nicht extrahiert. Es wird kein Teil davon angezeigt."
 },
 "nplurals=2; plural=(n != 1);");

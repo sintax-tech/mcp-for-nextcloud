@@ -65,7 +65,9 @@ final class FilesGuideNotes {
 			'The XML inside ODS, XLSX, PPTX, ODT and DOCX files must be UTF-8 without a DTD (no DOCTYPE or ENTITY declaration). '
 				. 'A document with a DTD or in another encoding is not read (lossless_reason extraction_failed), and one with a flood '
 				. 'of comments or processing instructions, or a tag past 64 KiB, is refused whole (document_too_large); ODT and DOCX '
-				. 'with a DTD used to return their text with the DTD stripped.',
+				. 'with a DTD used to return their text with the DTD stripped. Markup compatibility (mc:Ignorable, mc:AlternateContent and '
+				. 'the like) in the package relationships of DOCX, XLSX and PPTX is not supported: such a document is not read '
+				. '(lossless_reason extraction_failed, with a notice saying so).',
 			Deletion\DeleteMessages::tool(),
 			'files_undo_batch is the way back from files_move_batch, and files_version_restore '
 				. 'writes the content of a stored version back over the file, following the administrator MCP backup setting.',

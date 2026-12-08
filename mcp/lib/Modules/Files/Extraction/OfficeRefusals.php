@@ -10,7 +10,7 @@ namespace OCA\Mcp\Modules\Files\Extraction;
 use OCA\Mcp\Modules\Files\Office\OfficeRefusal;
 use OCA\Mcp\Modules\Files\Presentation\ReadingMessages;
 
-/** What a read answers for an Office document it refuses on purpose: encrypted, or past the package ceilings. */
+/** What a read answers for an Office document it refuses on purpose: encrypted, past the package ceilings, or with markup compatibility in its relationships. */
 final class OfficeRefusals {
 	/** Static mapping only. */
 	private function __construct() {
@@ -24,9 +24,10 @@ final class OfficeRefusals {
 		if (!$error instanceof OfficeRefusal) {
 			return null;
 		}
-		return match ($error->reason) {
-			OfficeRefusal::ENCRYPTED => 'encrypted',
-			OfficeRefusal::TOO_LARGE => 'document_too_large',
+		return match (true) {
+			$error->reason === OfficeRefusal::ENCRYPTED => 'encrypted',
+			$error->reason === OfficeRefusal::TOO_LARGE => 'document_too_large',
+			$error->detail === OfficeRefusal::COMPATIBILITY => 'extraction_failed',
 			default => null,
 		};
 	}
@@ -39,6 +40,7 @@ final class OfficeRefusals {
 		return match (self::reason($error)) {
 			'encrypted' => ReadingMessages::documentEncrypted(),
 			'document_too_large' => ReadingMessages::documentTooLarge(),
+			'extraction_failed' => ReadingMessages::documentCompatibility(),
 			default => null,
 		};
 	}

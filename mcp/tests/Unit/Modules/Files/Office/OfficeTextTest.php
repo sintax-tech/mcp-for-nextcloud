@@ -142,38 +142,42 @@ final class OfficeTextTest extends TestCase {
 	}
 
 	/**
-	 * Markup compatibility (MCE) is applied to relationship parts before they are checked: elements and attributes of
-	 * namespaces listed in mc:Ignorable are dropped, mc:AlternateContent keeps its first Choice whose Requires are all
-	 * understood (OPC) or else its Fallback. Packages written that way read in full, transitional and Strict; a foreign
-	 * namespace that is not ignorable, or one listed in mc:MustUnderstand, is still refused.
+	 * Markup compatibility (MCE) in a relationship part is not supported: a part with any MCE attribute (mc:Ignorable,
+	 * mc:ProcessContent, mc:MustUnderstand) or element (mc:AlternateContent) is refused with its own notice, reported as
+	 * extraction_failed, never read as an empty or partial list. Comments and whitespace are not MCE and still read.
 	 *
-	 * @return iterable<string,array{string,bool}> how the relationship part is rewritten, and whether it still reads
+	 * @return iterable<string,array{string,bool}> the new relationship part, {REL} standing for its relationships, and whether it reads
 	 */
-	public static function markupCompatibility(): iterable {
+	public static function relationshipMarkup(): iterable {
 		$mc = 'xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"';
-		$opc = 'http://schemas.openxmlformats.org/package/2006/relationships';
-		$wrap = static fn (string $choice, string $fallback): string => '<mc:AlternateContent ' . $mc . '>' . $choice . $fallback . '</mc:AlternateContent>';
-		yield 'ignorable element and attribute' => ['<Relationships xmlns="' . $opc . '" ' . $mc . ' xmlns:x="urn:x" mc:Ignorable="x"><x:Extra a="1"><x:Inner/></x:Extra>{REL x:note="n"}</Relationships>', true];
-		yield 'Choice not understood, Fallback taken' => ['<Relationships xmlns="' . $opc . '" xmlns:x="urn:x">' . $wrap('<mc:Choice Requires="x"><x:Other/></mc:Choice>', '<mc:Fallback>{REL}</mc:Fallback>') . '</Relationships>', true];
-		yield 'understood Choice taken over Fallback' => ['<Relationships xmlns="' . $opc . '" xmlns:r="' . $opc . '">' . $wrap('<mc:Choice Requires="r">{REL}</mc:Choice>', '<mc:Fallback><Bogus/></mc:Fallback>') . '</Relationships>', true];
-		yield 'foreign namespace not ignorable' => ['<Relationships xmlns="' . $opc . '" xmlns:x="urn:x"><x:Extra/>{REL}</Relationships>', false];
-		yield 'ignorable but must be understood' => ['<Relationships xmlns="' . $opc . '" ' . $mc . ' xmlns:x="urn:x" mc:Ignorable="x" mc:MustUnderstand="x"><x:Extra/>{REL}</Relationships>', false];
+		$opc = 'xmlns="http://schemas.openxmlformats.org/package/2006/relationships"';
+		yield 'mc:Ignorable' => ['<Relationships ' . $opc . ' ' . $mc . ' xmlns:x="urn:x" mc:Ignorable="x">{REL}</Relationships>', false];
+		yield 'mc:ProcessContent' => ['<Relationships ' . $opc . ' ' . $mc . ' xmlns:x="urn:x" mc:Ignorable="x" mc:ProcessContent="x:Wrap">{REL}</Relationships>', false];
+		yield 'mc:MustUnderstand' => ['<Relationships ' . $opc . ' ' . $mc . ' mc:MustUnderstand="">{REL}</Relationships>', false];
+		yield 'mc:AlternateContent with a Fallback' => ['<Relationships ' . $opc . ' xmlns:x="urn:x"><mc:AlternateContent ' . $mc . '><mc:Choice Requires="x"/><mc:Fallback>{REL}</mc:Fallback></mc:AlternateContent></Relationships>', false];
+		yield 'empty mc:AlternateContent beside the list' => ['<Relationships ' . $opc . '>{REL}<mc:AlternateContent ' . $mc . '/></Relationships>', false];
+		yield 'an MCE attribute on a Relationship' => ['<Relationships ' . $opc . ' ' . $mc . '>{REL mc:Ignorable=""}</Relationships>', false];
+		yield 'comments and whitespace' => ["<Relationships " . $opc . ">\n  <!-- c -->\n  {REL}\n</Relationships>\n", true];
 	}
 
-	/** @param string $template the new relationship part, {REL} standing for its relationships @param bool $reads whether it still reads */
-	#[\PHPUnit\Framework\Attributes\DataProvider('markupCompatibility')]
-	public function testMarkupCompatibilityInRelationshipParts(string $template, bool $reads): void {
+	/** @param string $template the new relationship part @param bool $reads whether it still reads */
+	#[\PHPUnit\Framework\Attributes\DataProvider('relationshipMarkup')]
+	public function testMarkupCompatibilityInRelationshipPartsIsRefused(string $template, bool $reads): void {
 		$xlsx = $this->xlsx(['S' => '<row r="1"><c r="A1" t="inlineStr"><is><t>célula</t></is></c></row>']);
-		$pptx = OoxmlFixture::pptx([[OoxmlFixture::shape('', 'texto'), null]]);
+		$pptx = OoxmlFixture::pptx([[OoxmlFixture::shape('', 'texto'), OoxmlFixture::shape('body', 'nota')]]);
+		$cases = ['xl/_rels/workbook.xml.rels' => [$xlsx, 'x.xlsx', 'célula'], '_rels/.rels' => [$pptx, 'x.pptx', 'texto'],
+			'ppt/_rels/presentation.xml.rels' => [$pptx, 'y.pptx', 'texto'], 'ppt/slides/_rels/slide1.xml.rels' => [$pptx, 'z.pptx', 'nota']];
 		foreach (['transitional' => static fn (string $b): string => $b, 'Strict' => static fn (string $b): string => OoxmlFixture::strict($b)] as $variant => $make) {
-			foreach (['x.xlsx' => [$make($xlsx), 'xl/_rels/workbook.xml.rels', 'célula'], 'x.pptx' => [$make($pptx), 'ppt/_rels/presentation.xml.rels', 'texto']] as $name => [$bytes, $part, $text]) {
+			foreach ($cases as $part => [$bytes, $name, $text]) {
+				$bytes = $make($bytes);
 				preg_match_all('/<Relationship\b[^>]*\/>/', self::partOf($bytes, $part), $found);
-				$rels = '<?xml version="1.0" encoding="UTF-8"?>' . str_replace('{REL}', implode('', $found[0]), $template);
-				$rels = str_replace('{REL x:note="n"}', (string)preg_replace('/<Relationship\b/', '<Relationship x:note="n"', implode('', $found[0])), $rels);
+				$all = implode('', $found[0]);
+				$rels = '<?xml version="1.0" encoding="UTF-8"?>' . strtr($template, ['{REL}' => $all, '{REL mc:Ignorable=""}' => (string)preg_replace('/<Relationship\b/', '<Relationship mc:Ignorable=""', $all, 1)]);
 				$result = $this->tool(OoxmlFixture::replace($bytes, [$part => $rels]), $name);
 				$reads
-					? self::assertStringContainsString($text, $result['text'], $variant . ' ' . $name)
-					: self::assertSame(['', 'extraction_failed'], [$result['text'], $result['lossless_reason'] ?? null], $variant . ' ' . $name);
+					? self::assertStringContainsString($text, $result['text'], $variant . ' ' . $part)
+					: self::assertSame(['', 'extraction_failed', \OCA\Mcp\Modules\Files\Presentation\ReadingMessages::documentCompatibility()],
+						[$result['text'], $result['lossless_reason'] ?? null, $result['notice'] ?? null], $variant . ' ' . $part);
 			}
 		}
 	}

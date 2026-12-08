@@ -18,8 +18,11 @@ final class OfficeRefusal extends \RuntimeException {
 	/** A part declares a DTD. */
 	public const DTD = 'dtd';
 
-	/** @param string $reason one of the constants @param string $detail what was found, for the log only */
-	public function __construct(public readonly string $reason, string $detail = '') {
+	/** What is refused when the detail is {@see self::COMPATIBILITY}: markup compatibility in a relationship part. */
+	public const COMPATIBILITY = 'compatibility';
+
+	/** @param string $reason one of the constants @param string $detail what was found: for the log, or {@see self::COMPATIBILITY} */
+	public function __construct(public readonly string $reason, public readonly string $detail = '') {
 		parent::__construct($reason . ($detail === '' ? '' : ': ' . $detail));
 	}
 }

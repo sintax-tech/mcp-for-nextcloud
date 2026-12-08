@@ -120,6 +120,11 @@ final class ReadingMessages {
 		return Translator::t('The document is protected by a password or encrypted, so its text cannot be read.');
 	}
 
+	/** @return string refusal of an Office document whose relationship parts use markup compatibility (not supported) */
+	public static function documentCompatibility(): string {
+		return Translator::t('The document uses markup compatibility extensions in its package relationships, which are not supported, so its text was not extracted. No part of it is shown.');
+	}
+
 	/** @return string refusal of an Office document past the size limits of a package */
 	public static function documentTooLarge(): string {
 		return Translator::t('The document is larger than the limits for reading it (parts, size or compression), so its text was not extracted. No part of it is shown.');

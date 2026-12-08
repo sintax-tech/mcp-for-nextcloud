@@ -2647,7 +2647,7 @@ OC.L10N.register(
     "The signed-in account does not match the account that would receive this notification." : "La cuenta con la sesión iniciada no coincide con la cuenta que recibiría esta notificación.",
     "You cannot send notifications." : "No puede enviar notificaciones.",
     "One notification will be sent to you only, shown as coming from MCP for Cloud." : "Se enviará una notificación solo a usted, identificada como enviada por MCP for Cloud.",
-    "Dismissing this notification from your list later cannot recall what was already delivered. Push delivery depends on the device and Nextcloud push settings." : "Si descarta esta notificación de su lista más adelante, no podrá retirar lo que ya se haya entregado. La entrega de notificaciones push depende del dispositivo y de la configuración de Nextcloud.",
+    "Dismissing this notification from your list later cannot recall what was already delivered. Push delivery depends on the device and Nextcloud push settings." : "Si descarta esta notificación de su lista más adelante, no podrá retirar lo que ya se haya entregado. La entrega de notificaciones push depende del dispositivo y de la configuración de push de Nextcloud.",
     "The notification was sent. A later read shows it in your notifications." : "La notificación se envió. Una lectura posterior muestra que está en sus notificaciones.",
     "The notification may have been sent, but the result is uncertain. It was not tried again." : "Es posible que la notificación se haya enviado, pero el resultado es incierto. No se volvió a intentar.",
     "The notification was not sent. Nothing was stored." : "La notificación no se envió. No se guardó nada.",

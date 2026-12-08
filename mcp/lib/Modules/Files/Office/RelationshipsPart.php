@@ -64,7 +64,8 @@ final class RelationshipsPart {
 
 	/**
 	 * Every relationship part of a package, whether a reader would follow it or not, is checked for markup compatibility
-	 * before any text is read, so the refusal covers the whole package. Only `.rels` parts are read, each within
+	 * before any text is read, so the refusal covers the whole package. The archive holds at most
+	 * {@see OfficeLimits::MAX_ENTRIES} entries; only `.rels` parts are read, each within
 	 * {@see OfficeLimits::MAX_PART_BYTES} and all of them together within it too; nothing is kept.
 	 *
 	 * @param ZipArchive $zip the open package
@@ -72,6 +73,10 @@ final class RelationshipsPart {
 	 *         uses markup compatibility; ({@see OfficeRefusal::TOO_LARGE}) past the ceilings; malformed or unsafe XML as such
 	 */
 	public static function assertNoCompatibility(ZipArchive $zip): void {
+		// The entry ceiling of every Office package, checked before the walk: the DOCX reader opens its archive on its own.
+		if ($zip->numFiles > OfficeLimits::MAX_ENTRIES) {
+			throw new OfficeRefusal(OfficeRefusal::TOO_LARGE, 'entries');
+		}
 		$total = 0;
 		$count = 0;
 		for ($i = 0; $i < $zip->numFiles; $i++) {

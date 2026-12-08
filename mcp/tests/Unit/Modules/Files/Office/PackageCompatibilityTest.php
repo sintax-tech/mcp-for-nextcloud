@@ -56,6 +56,20 @@ final class PackageCompatibilityTest extends TestCase {
 		}
 	}
 
+	/** A DOCX has the same entry ceiling as the other Office packages: one entry more than the ceiling is refused whole. */
+	public function testDocxEntriesHaveTheSameCeiling(): void {
+		$parts = OoxmlFixture::docxParts();
+		$extra = [];
+		for ($i = count($parts); $i <= \OCA\Mcp\Modules\Files\Office\OfficeLimits::MAX_ENTRIES; $i++) {
+			$extra['word/media/p' . $i . '.txt'] = 'x';
+		}
+		$bytes = OoxmlFixture::zip($parts + $extra);
+		$result = $this->tool($bytes, 'many.docx');
+		self::assertSame(['', 'document_too_large'], [$result['text'], $result['lossless_reason'] ?? null]);
+		$within = OoxmlFixture::zip($parts + array_slice($extra, 1, null, true));
+		self::assertSame('document_extraction', $this->tool($within, 'within.docx')['lossless_reason'] ?? null);
+	}
+
 	/** @param string $kind docx, xlsx or pptx @return array{0:string,1:string} a clean package with text, and its MIME type */
 	private static function package(string $kind): array {
 		return match ($kind) {

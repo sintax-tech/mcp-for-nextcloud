@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Tests\Unit\Modules\Files\Office\Docx;
 
 use OCA\Mcp\Modules\Files\Office\Docx\DocxPreflight;
+use OCA\Mcp\Modules\Files\Office\OfficeLimits;
 use OCA\Mcp\Tests\Unit\Modules\Files\Office\OoxmlFixture;
 
 /** Builds ZIP fixtures outside the PHP process whose RSS the regression measures. */
@@ -91,6 +92,10 @@ final class DocxMemoryFixture {
 			'attributes' => ['<x a="" b="" c="" d=""/>', 11, ''],
 		};
 		$count = intdiv(DocxPreflight::MAX_UNITS, $weight) + ($over ? 1000 : -1000);
+		if (in_array($case, ['cdata', 'comment', 'pi'], true)) {
+			// The shared lexical guard counts the XML declaration as well when the DOM serializes the edit.
+			$count = OfficeLimits::MAX_MARKUP + ($over ? 1 : -1);
+		}
 		$large = str_starts_with($case, 'large-');
 		$hybrid = str_starts_with($case, 'large-hybrid');
 		$stories = $large ? ($over && !$hybrid ? 5 : 4) : ($case === 'mixed' ? 7 : 1);

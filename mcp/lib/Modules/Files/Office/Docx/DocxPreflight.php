@@ -11,6 +11,7 @@ use OCA\Mcp\L10n\Translator;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Modules\Files\Office\OfficePackage;
 use OCA\Mcp\Modules\Files\Office\OfficeXml;
+use OCA\Mcp\Modules\Files\Office\OoxmlNamespaces;
 use XMLReader;
 
 /** Bounds native XML nodes, PHP run indexes and the bytes held during ZIP rewriting. */
@@ -55,8 +56,9 @@ final class DocxPreflight {
 					|| ($word && $name === 'p' && ++$paragraphs > self::MAX_PARAGRAPHS)) {
 					self::tooLarge();
 				}
-				if ($revisions && $word && (in_array($name, OfficePackage::REVISIONS, true)
-					|| ($name === 'trackRevisions' && !in_array(strtolower((string)$reader->getAttributeNs('val', self::WORD)), ['0', 'false', 'off'], true)))) {
+				if ($revisions && $isElement && OoxmlNamespaces::is($reader->namespaceURI, OoxmlNamespaces::WORD)
+					&& (in_array($name, OfficePackage::REVISIONS, true)
+						|| ($name === 'trackRevisions' && !in_array(strtolower((string)$reader->getAttributeNs('val', $reader->namespaceURI)), ['0', 'false', 'off'], true)))) {
 					throw new ToolFailure(Translator::t('Signed DOCX files and documents with tracked changes cannot be edited.'));
 				}
 				if ($consume !== null) {

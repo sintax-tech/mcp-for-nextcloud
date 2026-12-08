@@ -8,6 +8,7 @@ namespace OCA\Mcp\Tests\Unit\Modules\Files\Office\Docx;
 use OCA\Mcp\Modules\Files\Office\Docx\DocxText;
 use OCA\Mcp\Modules\Files\Office\Docx\DocxProjection;
 use OCA\Mcp\Modules\Files\Office\Docx\DocxPreflight;
+use OCA\Mcp\Modules\Files\Office\OfficeRefusal;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Tests\Integration\Files\WordLayoutFixture;
 use PHPUnit\Framework\TestCase;
@@ -158,8 +159,8 @@ final class DocxReviewRegressionTest extends TestCase {
 			try {
 				$this->part(str_repeat($unit, 290000));
 				self::fail('Dense non-element nodes bypassed admission');
-			} catch (ToolFailure $e) {
-				self::assertStringContainsString('Nextcloud editor', $e->getMessage());
+			} catch (OfficeRefusal $e) {
+				self::assertSame('markup', $e->detail);
 			}
 		}
 	}

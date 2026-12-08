@@ -74,6 +74,17 @@ final class DocxReplacementTest extends TestCase {
 			try { (new DocxReplacement($this->packages))->build(F::zip(F::docxParts(extra: $extra)), 'Olá', 'x', null); self::fail('Unsafe edit accepted'); } catch (ToolFailure $e) { self::assertStringContainsString('Signed', $e->getMessage()); }
 		}
 	}
+	/** @return void A Strict settings part can disable tracking, but must still prevent an active tracked edit. */
+	public function testStrictRevisionSettingsUseTheNamespacedValue(): void {
+		$editor = new DocxReplacement($this->packages);
+		$settings = '<w:settings xmlns:w="http://purl.oclc.org/ooxml/wordprocessingml/main"><w:trackRevisions w:val="%s"/></w:settings>';
+		$bytes = F::zip(F::docxParts(extra: ['word/settings.xml' => sprintf($settings, 'off')]));
+		self::assertIsString($editor->build($bytes, 'Olá', 'New', null)['bytes']);
+
+		$bytes = F::zip(F::docxParts(extra: ['word/settings.xml' => sprintf($settings, 'on')]));
+		$this->expectExceptionMessage('tracked changes');
+		$editor->build($bytes, 'Olá', 'New', null);
+	}
 	/** @return void Protected matches are listed separately and never consume an editable number. */
 	public function testHyperlinkDoesNotMakeEditableMatchAmbiguous(): void {
 		$body = '<w:p><w:hyperlink><w:r><w:t>Acme</w:t></w:r></w:hyperlink><w:r><w:t>Acme</w:t></w:r></w:p>';

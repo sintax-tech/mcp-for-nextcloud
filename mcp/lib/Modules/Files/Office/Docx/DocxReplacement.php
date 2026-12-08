@@ -30,7 +30,7 @@ final class DocxReplacement {
 			if ($package->signed()) { throw new ToolFailure(Translator::t('Signed DOCX files and documents with tracked changes cannot be edited.')); }
 			[$totalBytes, $scannedBytes] = self::admitDirectory($package);
 			$units = $package->has('[Content_Types].xml') ? DocxPreflight::inspect($package->part('[Content_Types].xml'), false) : 0;
-			if (!$package->has('word/document.xml') || !in_array($package->contentType('word/document.xml'), ['application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml', 'application/vnd.ms-word.document.macroEnabled.main+xml'], true)) {
+			if (!$package->has('word/document.xml') || !in_array(strtolower($package->contentType('word/document.xml')), ['application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml', 'application/vnd.ms-word.document.macroenabled.main+xml'], true)) {
 				throw new ToolFailure(Translator::t('The file is not a supported DOCX document.'));
 			}
 			$matches = [];
@@ -73,12 +73,11 @@ final class DocxReplacement {
 			$changes = [$name => $part->xml()];
 			unset($part, $chosen);
 			$bytes = $this->packages->rewrite($package, $changes);
-			// Validate the candidate against the package ceilings before any Files effect.
+			// The shared writer validates the new ZIP. The editor also has its own stored-byte ceiling.
 			if (strlen($bytes) > DocxPreflight::MAX_STORED_BYTES) { DocxPreflight::tooLarge(); }
-			$check = $this->packages->open($bytes);
-			$check->close();
 			return $result + ['bytes' => $bytes, 'requires_occurrence' => false];
 		} catch (OfficeRefusal $e) {
+			if ($e->reason === OfficeRefusal::TOO_LARGE) { DocxPreflight::tooLarge(); }
 			throw new ToolFailure(OfficeRefusals::notice($e) ?? Translator::t('The Office document is encrypted, malformed, unsafe or exceeds the package limits.'));
 		} finally { $package->close(); }
 	}

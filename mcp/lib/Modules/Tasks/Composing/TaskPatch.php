@@ -11,9 +11,10 @@ use DateTimeImmutable;
 use DateTimeZone;
 use InvalidArgumentException;
 use OCA\Mcp\L10n\Translator;
+use OCA\Mcp\Platform\Dav\AlarmTrigger;
+use Sabre\VObject\Component\VAlarm;
 use Sabre\VObject\Component\VTodo;
 use Sabre\VObject\DateTimeParser;
-use OCA\Mcp\Platform\Dav\AlarmTrigger;
 use Throwable;
 
 /** Applies the existing task fields to a cloned master, preserving unrelated iCalendar properties. */
@@ -91,28 +92,19 @@ final class TaskPatch {
 			);
 		}
 		TaskAlarms::apply($task, $arguments);
-		// Sabre's CalDAV validation does not check relative alarm dependencies.
-		// Preserve alarms, but refuse date edits that leave their native trigger unusable.
-		if (array_key_exists('start', $arguments) || array_key_exists('due', $arguments) || array_key_exists('alarms', $arguments)) {
+		// Replacements were validated by TaskAlarms. Preserved reminders keep the released Sabre date check.
+		if (!array_key_exists('alarms', $arguments) && (array_key_exists('start', $arguments) || array_key_exists('due', $arguments))) {
 			foreach ($task->select('VALARM') as $alarm) {
 				if (!isset($alarm->TRIGGER) || $alarm->TRIGGER->getValueType() !== 'DURATION') {
 					continue;
 				}
-				$anchor = AlarmTrigger::parameter($alarm, 'RELATED', 'START');
-				if (($anchor === 'END' && !isset($task->DUE) && !isset($task->DURATION)) || ($anchor === 'START' && !isset($task->DTSTART) && !isset($task->DUE))) {
-					TaskAlarms::missingAnchor();
-				}
 				try {
-					// Preserved START alarms without DTSTART and unknown/ambiguous RELATED keep the legacy DUE fallback.
-					// New reminders have already passed strict anchor validation in TaskAlarms::apply.
-					$property = match ($anchor) {
-						'END' => $task->DUE ?? $task->DTSTART,
-						'START' => $task->DTSTART ?? $task->DUE,
-						default => $task->DUE,
-					};
-					$property->getDateTime();
-					DateTimeParser::parseDuration((string)$alarm->TRIGGER);
+					$alarm->getEffectiveTriggerTime();
 				} catch (Throwable $e) {
+					// Sabre uses DUE for VTODO START. Also accept a valid DTSTART when that check fails.
+					if (self::hasUsableStart($task, $alarm)) {
+						continue;
+					}
 					throw new InvalidArgumentException(
 						Translator::t(
 							'The task dates are required by a relative reminder. Keep a date for the reminder.'
@@ -146,5 +138,25 @@ final class TaskPatch {
 		$task->DTSTAMP = $stamp;
 		$task->{'LAST-MODIFIED'} = $stamp;
 		$task->SEQUENCE = (int) (string) $task->SEQUENCE + 1;
+	}
+
+	/**
+	 * @param VTodo $task Task with its final dates.
+	 * @param VAlarm $alarm Preserved reminder rejected by Sabre.
+	 * @return bool Whether a relative START trigger can use DTSTART.
+	 */
+	private static function hasUsableStart(VTodo $task, VAlarm $alarm): bool {
+		if (!isset($task->DTSTART)
+			|| AlarmTrigger::parameter($alarm, 'RELATED', 'START') !== 'START'
+			|| AlarmTrigger::parameter($alarm, 'VALUE', 'DURATION') !== 'DURATION') {
+			return false;
+		}
+		try {
+			$task->DTSTART->getDateTime();
+			DateTimeParser::parseDuration((string)$alarm->TRIGGER);
+			return true;
+		} catch (Throwable) {
+			return false;
+		}
 	}
 }

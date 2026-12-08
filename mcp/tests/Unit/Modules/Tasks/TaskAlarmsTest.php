@@ -122,6 +122,14 @@ final class TaskAlarmsTest extends TestCase {
 			\OCA\Mcp\L10n\Translator::reset();
 		}
 	}
+	/** @return void New DUE reminders require DUE even when DTSTART and DURATION are available. */
+	public function testNewDueReminderCannotUseLegacyStartFallback(): void {
+		$data = new TaskData();
+		$calendar = $data->parse("BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VTODO\r\nUID:foreign\r\n"
+			. "DTSTART;VALUE=DATE:20261201\r\nDURATION:P1D\r\nEND:VTODO\r\nEND:VCALENDAR\r\n");
+		$this->expectException(InvalidArgumentException::class);
+		$data->patch($calendar, ['alarms' => [['minutesBefore' => 5]]], new DateTimeImmutable());
+	}
 	/** @return void New START reminders require DTSTART even when DUE is available. */
 	public function testNewStartReminderCannotUseLegacyDueFallback(): void {
 		$this->expectException(InvalidArgumentException::class);

@@ -92,7 +92,7 @@ final class XlsxSheetCells {
 			$cell->setAttribute('t', 'inlineStr');
 			$text = $this->element('t');
 			$text->setAttributeNS('http://www.w3.org/XML/1998/namespace', 'xml:space', 'preserve');
-			$text->appendChild($this->sheet->createTextNode($value->stored));
+			$text->appendChild($this->sheet->createTextNode(XlsxXstring::encode($value->stored)));
 			$inline = $this->element('is');
 			$inline->appendChild($text);
 			$cell->insertBefore($inline, $extension);

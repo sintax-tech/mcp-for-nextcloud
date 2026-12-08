@@ -12,7 +12,8 @@ use OCA\Mcp\Modules\Files\Office\OfficeXml;
 use XMLReader;
 
 /**
- * What a cell stores, as the plan shows it before the edit and the receipt reads it back after: its kind and its text.
+ * What a cell stores, as the plan shows it before the edit and the receipt reads it back after: its kind and its text,
+ * with the `_xHHHH_` escapes of the text decoded ({@see XlsxXstring}).
  * A shared string is looked up only for the indexes the edit needs, streaming the shared strings part.
  */
 final class XlsxCellReading {
@@ -47,8 +48,8 @@ final class XlsxCellReading {
 		$value = self::text($cell, 'v');
 		$read = match ($cell->getAttribute('t')) {
 			's' => ['kind' => XlsxCellValue::TEXT, 'value' => ($index = self::sharedIndex($cell)) === null ? '' : ($shared[$index] ?? '')],
-			'inlineStr' => ['kind' => XlsxCellValue::TEXT, 'value' => self::inline($cell)],
-			'str' => ['kind' => XlsxCellValue::TEXT, 'value' => $value],
+			'inlineStr' => ['kind' => XlsxCellValue::TEXT, 'value' => XlsxXstring::decode(self::inline($cell))],
+			'str' => ['kind' => XlsxCellValue::TEXT, 'value' => XlsxXstring::decode($value)],
 			'b' => ['kind' => XlsxCellValue::BOOLEAN, 'value' => trim($value) === '1' ? 'TRUE' : 'FALSE'],
 			'e' => ['kind' => 'error', 'value' => $value],
 			'd' => ['kind' => 'date', 'value' => $value],
@@ -61,7 +62,7 @@ final class XlsxCellReading {
 	/**
 	 * @param string $xml the shared strings part
 	 * @param list<int> $indexes the indexes wanted
-	 * @return array<int,string> the text of each wanted index found, runs joined, phonetic hints left out
+	 * @return array<int,string> the text of each wanted index found, runs joined, phonetic hints left out, escapes decoded
 	 * @throws \OCA\Mcp\Modules\Files\Office\OfficeRefusal when the part is unsafe
 	 */
 	public static function shared(string $xml, array $indexes): array {
@@ -81,7 +82,7 @@ final class XlsxCellReading {
 				if ($reader->localName === 'si' && $reader->depth === 1) {
 					$index++;
 					if (isset($wanted[$index])) {
-						$found[$index] = $reader->isEmptyElement ? '' : self::inline(self::expand($reader));
+						$found[$index] = $reader->isEmptyElement ? '' : XlsxXstring::decode(self::inline(self::expand($reader)));
 					}
 				}
 			}

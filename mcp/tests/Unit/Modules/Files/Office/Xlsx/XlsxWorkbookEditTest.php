@@ -153,6 +153,24 @@ final class XlsxWorkbookEditTest extends TestCase {
 		}
 	}
 
+	public function testXstringEscapesAreWrittenForLiteralsAndDecodedWhenRead(): void {
+		// Stored before the edit: an escaped A, an escaped literal, adjacent escapes, a surrogate pair, a shared string.
+		$data = '<row r="1"><c r="A1" t="inlineStr"><is><t>_x0041_</t></is></c><c r="B1" t="inlineStr"><is><t>_x005F_x0041_</t></is></c>'
+			. '<c r="C1" t="inlineStr"><is><t>_x0041__x0042_</t></is></c><c r="D1" t="inlineStr"><is><t>a_xD83D__xDE00_b</t></is></c>'
+			. '<c r="E1" t="s"><v>0</v></c></row>';
+		$bytes = XlsxEditFixture::xlsx(['Plan' => XlsxEditFixture::sheet($data)], ['x_x0031_y']);
+		$literals = ['A1' => '_x0041_', 'B1' => '_x005F_x0041_', 'C1' => '_x0041__x0042_', 'D1' => 'plain_x12_ and _X0041_', 'E1' => '__x0041__'];
+		$edit = $this->edit()->apply($bytes, 'Plan', $this->cells($literals), true);
+		self::assertSame(['A', '_x0041_', 'AB', "a\u{1F600}b", 'x1y'], array_map(static fn (array $cell): string => $cell['before']['value'], $edit['cells']));
+		$sheet = $this->parts($edit['bytes'])['xl/worksheets/sheet1.xml'];
+		// The closing underscore of one escape can open the next one; only a lower-case x starts an escape.
+		foreach (['_x005F_x0041_', '_x005F_x005F_x005F_x0041_', '_x005F_x0041__x005F_x0042_', 'plain_x12_ and _X0041_', '__x005F_x0041__'] as $stored) {
+			self::assertStringContainsString('<t xml:space="preserve">' . $stored . '</t>', $sheet);
+		}
+		$read = $this->edit()->read($edit['bytes'], 'Plan', array_map(static fn (string $ref): XlsxCellRef => XlsxCellRef::parse($ref), array_keys($literals)));
+		self::assertSame($literals, array_map(static fn (array $cell): string => $cell['value'], $read), 'every literal reads back as written');
+	}
+
 	public function testAnEditThatWouldPassTheSheetCeilingIsRefusedInThePlanAndTheWrite(): void {
 		// Just under the byte ceiling, in text that does not compress past the package ratio.
 		$data = '';

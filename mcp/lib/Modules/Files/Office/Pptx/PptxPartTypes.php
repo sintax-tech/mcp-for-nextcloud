@@ -12,62 +12,40 @@ use OCA\Mcp\Modules\Files\Office\OfficeXml;
 use OCA\Mcp\Modules\Files\Presentation\OfficePptxMessages;
 use XMLReader;
 
-/** Resolves declared MIME types once per presentation, indexing only names and extensions used by the ZIP. */
+/** Rejects ambiguous declarations before the shared Office MIME lookup picks its first declaration. */
 final class PptxPartTypes {
 	private const NAMESPACE = 'http://schemas.openxmlformats.org/package/2006/content-types';
 
-	/** @param array<string,string> $overrides types by part @param array<string,string> $defaults types by extension */
-	private function __construct(private readonly array $overrides, private readonly array $defaults) {}
+	private function __construct() {}
 
-	/** @param string $xml preflighted content types manifest @param list<string> $parts ZIP member names @return self type lookup */
-	public static function read(string $xml, array $parts): self {
-		$names = array_fill_keys($parts, true);
-		$extensions = array_fill_keys(array_map(self::extension(...), $parts), true);
+	/** @param string $xml preflighted content types manifest @param list<string> $parts ZIP member names */
+	public static function assertUnambiguous(string $xml, array $parts): void {
+		$names = array_fill_keys(array_map('strtolower', $parts), true);
+		$extensions = array_fill_keys(array_map(
+			static fn (string $part): string => strtolower(pathinfo($part, PATHINFO_EXTENSION)),
+			$parts,
+		), true);
 
-		return OfficeXml::stream($xml, static function (XMLReader $reader) use ($names, $extensions): self {
-			$overrides = [];
-			$defaults = [];
+		OfficeXml::stream($xml, static function (XMLReader $reader) use ($names, $extensions): void {
+			$seen = [];
 			while ($reader->read()) {
-				if ($reader->nodeType !== XMLReader::ELEMENT) {
+				if ($reader->nodeType !== XMLReader::ELEMENT || $reader->namespaceURI !== self::NAMESPACE
+					|| !in_array($reader->localName, ['Override', 'Default'], true)) {
 					continue;
 				}
-				if ($reader->depth === 0 && ($reader->namespaceURI !== self::NAMESPACE || $reader->localName !== 'Types')) {
+				$isOverride = $reader->localName === 'Override';
+				$key = $isOverride
+					? strtolower(ltrim((string)$reader->getAttribute('PartName'), '/'))
+					: strtolower((string)$reader->getAttribute('Extension'));
+				if (!isset(($isOverride ? $names : $extensions)[$key])) {
+					continue;
+				}
+				$identity = $reader->localName . ':' . $key;
+				if ($reader->depth !== 1 || isset($seen[$identity])) {
 					throw new ToolFailure(OfficePptxMessages::unexpectedStructure());
 				}
-				if ($reader->depth !== 1 || $reader->namespaceURI !== self::NAMESPACE) {
-					continue;
-				}
-				if ($reader->localName === 'Override') {
-					$name = ltrim((string)$reader->getAttribute('PartName'), '/');
-					if (isset($names[$name])) {
-						self::add($overrides, $name, (string)$reader->getAttribute('ContentType'));
-					}
-				} elseif ($reader->localName === 'Default') {
-					$extension = strtolower((string)$reader->getAttribute('Extension'));
-					if (isset($extensions[$extension])) {
-						self::add($defaults, $extension, (string)$reader->getAttribute('ContentType'));
-					}
-				}
+				$seen[$identity] = true;
 			}
-			return new self($overrides, $defaults);
 		});
-	}
-
-	/** @param string $part ZIP member name @return string declared MIME type, or empty when absent */
-	public function of(string $part): string {
-		return $this->overrides[$part] ?? $this->defaults[self::extension($part)] ?? '';
-	}
-
-	/** @param array<string,string> $types current declarations @param string $key part or extension @param string $type MIME type */
-	private static function add(array &$types, string $key, string $type): void {
-		if (isset($types[$key])) {
-			throw new ToolFailure(OfficePptxMessages::unexpectedStructure());
-		}
-		$types[$key] = $type;
-	}
-
-	/** @param string $part ZIP member name @return string normalized file extension */
-	private static function extension(string $part): string {
-		return strtolower(pathinfo($part, PATHINFO_EXTENSION));
 	}
 }

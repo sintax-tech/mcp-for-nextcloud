@@ -13,6 +13,8 @@ use DOMXPath;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Modules\Files\Extraction\TextNeutralizer;
 use OCA\Mcp\Modules\Files\Office\OfficePackage;
+use OCA\Mcp\Modules\Files\Office\OfficePartKind;
+use OCA\Mcp\Modules\Files\Office\OfficeRefusal;
 use OCA\Mcp\Modules\Files\Office\OfficeXml;
 use OCA\Mcp\Modules\Files\Presentation\OfficePptxMessages;
 
@@ -22,7 +24,6 @@ use OCA\Mcp\Modules\Files\Presentation\OfficePptxMessages;
 final class PptxSlides {
 	private const PRESENTATION = 'http://schemas.openxmlformats.org/presentationml/2006/main';
 	private const DRAWING = 'http://schemas.openxmlformats.org/drawingml/2006/main';
-	private const PART_TYPE = 'application/vnd.openxmlformats-officedocument.presentationml.';
 	private const DOC = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
 	/** Notes placeholders that belong to page chrome rather than speaker notes. */
 	private const NOT_NOTES = ['sldNum', 'dt', 'ftr', 'hdr', 'sldImg'];
@@ -50,32 +51,24 @@ final class PptxSlides {
 	 * @throws ToolFailure when the package is not a valid PresentationML presentation
 	 */
 	public static function resolve(OfficePackage $package, PptxScanBudget $budget): array {
-		$main = null;
-		foreach ($package->relationships('') as $rel) {
-			if (!$rel['external'] && str_ends_with($rel['type'], '/officeDocument')) {
-				$main = $rel['target'];
-				break;
-			}
-		}
+		$main = OfficePartKind::firstTarget($package->relationships(''), 'officeDocument');
 		if ($main === null || !$package->has($main)) {
 			throw new ToolFailure(OfficePptxMessages::notPptx());
 		}
 		$dom = OfficeXml::dom($budget->read($main));
 		$root = $dom->documentElement;
-		$types = PptxPartTypes::read($budget->read('[Content_Types].xml'), array_column($package->entries(), 'name'));
-		$contentType = $types->of($main);
+		PptxPartTypes::assertUnambiguous($budget->read('[Content_Types].xml'), array_column($package->entries(), 'name'));
+		$contentType = $package->contentType($main);
 		if (!$root instanceof DOMElement || $root->namespaceURI !== self::PRESENTATION || $root->localName !== 'presentation'
 			|| (stripos($contentType, 'presentation') === false && stripos($contentType, 'slideshow') === false)) {
 			throw new ToolFailure(OfficePptxMessages::notPptx());
 		}
 		$byId = [];
 		foreach ($package->relationships($main) as $rel) {
-			if (!$rel['external'] && str_ends_with($rel['type'], '/slide')) {
-				if (isset($byId[$rel['id']])) {
-					throw new ToolFailure(OfficePptxMessages::unexpectedStructure());
-				}
-				$byId[$rel['id']] = $rel['target'];
+			if (isset($byId[$rel['id']])) {
+				throw new ToolFailure(OfficePptxMessages::unexpectedStructure());
 			}
+			$byId[$rel['id']] = $rel;
 		}
 		$out = [];
 		$number = 0;
@@ -84,29 +77,36 @@ final class PptxSlides {
 			if (!$slide instanceof DOMElement) {
 				continue;
 			}
-			$part = $byId[$slide->getAttributeNS(self::DOC, 'id')] ?? null;
-			if ($part === null || !$package->has($part)) {
-				throw new ToolFailure(OfficePptxMessages::notPptx());
-			}
-			if ($types->of($part) !== self::PART_TYPE . 'slide+xml') {
-				throw new ToolFailure(OfficePptxMessages::unexpectedStructure());
-			}
+			$rel = $byId[$slide->getAttributeNS(self::DOC, 'id')] ?? null;
+			$part = self::target($package, $rel, OfficePartKind::SLIDE);
 			self::claimPart($part, $seenParts);
 			$number++;
 			$notesPart = null;
 			foreach ($package->relationships($part) as $rel) {
-				if (str_ends_with($rel['type'], '/notesSlide')) {
-					if ($notesPart !== null || $rel['external'] || !$package->has($rel['target'])
-						|| $types->of($rel['target']) !== self::PART_TYPE . 'notesSlide+xml') {
-						throw new ToolFailure(OfficePptxMessages::unexpectedStructure());
-					}
-					$notesPart = $rel['target'];
-					self::claimPart($notesPart, $seenParts);
+				if (OfficePartKind::of($rel, [OfficePartKind::NOTES]) !== OfficePartKind::NOTES) {
+					continue;
 				}
+				if ($notesPart !== null) {
+					throw new ToolFailure(OfficePptxMessages::unexpectedStructure());
+				}
+				$notesPart = self::target($package, $rel, OfficePartKind::NOTES);
+				self::claimPart($notesPart, $seenParts);
 			}
 			$out[] = ['number' => $number, 'part' => $part, 'notes' => $notesPart];
 		}
 		return $out;
+	}
+
+	/** @param OfficePackage $package open package @param array{type:string,target:string,external:bool}|null $rel relationship @param string $kind expected kind */
+	private static function target(OfficePackage $package, ?array $rel, string $kind): string {
+		try {
+			return OfficePartKind::target($package, $rel, $kind, $kind);
+		} catch (OfficeRefusal $error) {
+			if ($error->reason !== OfficeRefusal::MALFORMED) {
+				throw $error;
+			}
+			throw new ToolFailure(OfficePptxMessages::unexpectedStructure());
+		}
 	}
 
 	/** @param string|null $namespace XML namespace @param string $name local name @param bool $notes expected notes part */

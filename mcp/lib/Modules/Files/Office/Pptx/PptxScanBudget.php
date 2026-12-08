@@ -8,6 +8,7 @@ namespace OCA\Mcp\Modules\Files\Office\Pptx;
 
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Modules\Files\Office\OfficePackage;
+use OCA\Mcp\Modules\Files\Office\OfficeRefusal;
 use OCA\Mcp\Modules\Files\Presentation\OfficePptxMessages;
 
 /** Charges all XML preflighted for one edit search, before allowing matching or DOM parsing. */
@@ -46,7 +47,14 @@ final class PptxScanBudget {
 		}
 
 		$xml = $this->package->part($part);
-		$this->costLeft -= PptxEditLimits::check($xml, $refusal);
+		try {
+			$this->costLeft -= PptxEditLimits::check($xml, $refusal);
+		} catch (OfficeRefusal $error) {
+			if ($refusal !== null && $error->reason === OfficeRefusal::TOO_LARGE) {
+				throw new ToolFailure($refusal);
+			}
+			throw $error;
+		}
 		if ($this->costLeft < 0) {
 			throw new ToolFailure(OfficePptxMessages::scanTotalTooLarge($this->filtered, $isNotes));
 		}

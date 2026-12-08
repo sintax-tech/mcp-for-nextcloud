@@ -218,6 +218,34 @@ final class PptxDocumentTest extends TestCase {
 		$this->expectFailure(fn () => $this->pptx->prepare($bytes, 'Untouched Slide', 'ok', null, null, false, self::MAX_BYTES), 'unexpected slide structure');
 	}
 
+	/** The shared MIME lookup accepts case differences but the editor still rejects ambiguous declarations. */
+	public function testSlideContentTypeLookupIgnoresCaseAndRejectsDuplicates(): void {
+		$type = 'application/vnd.openxmlformats-officedocument.presentationml';
+		$types = [
+			'ppt/presentation.xml' => $type . '.presentation.main+xml',
+			'PPT/SLIDES/SLIDE1.XML' => strtoupper($type . '.slide+xml'),
+			'ppt/slides/slide2.xml' => $type . '.slide+xml',
+		];
+		$bytes = $this->richPptx(['[Content_Types].xml' => OoxmlFixture::types($types)]);
+		$result = $this->pptx->prepare($bytes, 'Deck Title', 'Updated', null, null, false, self::MAX_BYTES);
+		self::assertSame('Updated', $result['expectedParagraph']);
+
+		$types['ppt/slides/slide1.xml'] = $type . '.slideLayout+xml';
+		$bytes = $this->richPptx(['[Content_Types].xml' => OoxmlFixture::types($types)]);
+		$this->expectFailure(fn () => $this->pptx->prepare($bytes, 'Deck Title', 'ok', null, null, false, self::MAX_BYTES), 'unexpected slide structure');
+	}
+
+	/** An unrelated relationship URI cannot authorize editing just because it ends in slide. */
+	public function testSlideRelationshipRequiresTheWholeOfficeUri(): void {
+		$rels = OoxmlFixture::rels([
+			['rId1', 'slide', 'slides/slide1.xml'],
+			['rId2', 'slide', 'slides/slide2.xml'],
+		]);
+		$rels = str_replace('http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide', 'https://example.invalid/slide', $rels);
+		$bytes = $this->richPptx(['ppt/_rels/presentation.xml.rels' => $rels]);
+		$this->expectFailure(fn () => $this->pptx->prepare($bytes, 'Deck Title', 'ok', null, null, false, self::MAX_BYTES), 'unexpected slide structure');
+	}
+
 	/** A matching relationship and MIME type do not make a layout root editable as a slide. */
 	public function testSlideTargetWithLayoutRootIsRefused(): void {
 		$bytes = $this->richPptx(['ppt/slides/slide2.xml' => '<p:sldLayout ' . self::P_NS . '><p:cSld><p:spTree>'

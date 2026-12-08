@@ -2746,7 +2746,6 @@
     "The matching text touches a text direction boundary." : "O trecho toca o limite de uma mudança de direção do texto.",
     "text byte %s" : "byte %s do texto",
     "Edit and Move Across Storages" : "Editar e mover entre armazenamentos",
-    "The spreadsheet expands to more than %s cells, so its text was not extracted. No part of it is shown." : "A planilha se expande para mais de %s células, então o texto dela não foi extraído. Nenhuma parte é mostrada.",
     "Replace text in PowerPoint presentation" : "Substituir texto em apresentação PowerPoint",
     "Editing Office documents requires the files.office_edit grant." : "Editar documentos Office exige a permissão files.office_edit.",
     "Editing Office documents also requires the files.edit grant." : "Editar documentos Office também exige a permissão files.edit.",

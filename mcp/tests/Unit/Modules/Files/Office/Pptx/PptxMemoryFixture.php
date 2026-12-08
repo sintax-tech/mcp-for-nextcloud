@@ -27,7 +27,7 @@ use PHPUnit\Framework\TestCase;
 			'deck' => $this->deck($size),
 			'repeated-reference' => $this->repeatedReference($packages, $size),
 			'large-parts', 'large-pair' => $this->largeParts($size),
-			'dense-parts' => OoxmlFixture::pptx(array_fill(0, $size, [str_repeat('<?a?>b', 88000), null])),
+			'dense-parts' => OoxmlFixture::pptx(array_fill(0, $size, [str_repeat('<x/>b', 160000), null])),
 			default => $this->part($size, $mode),
 		};
 		if (!in_array($mode, ['large-parts', 'large-pair', 'repeated-reference', 'dense-parts'], true)) {

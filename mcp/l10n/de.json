@@ -2678,6 +2678,8 @@
     "color %s" : "Farbe %s",
     "- Copied: %s" : "- Kopiert: %s",
     "- Label created on the destination board: %s" : "- Label auf dem Zielboard erstellt: %s",
-    "Nothing was changed. After your approval Deck copies the card below into the destination list." : "Es wurde nichts geändert. Nach Ihrer Zustimmung kopiert Deck die folgende Karte in die Zielliste."
+    "Nothing was changed. After your approval Deck copies the card below into the destination list." : "Es wurde nichts geändert. Nach Ihrer Zustimmung kopiert Deck die folgende Karte in die Zielliste.",
+    "The card was cloned (id %s), but the result could not be confirmed. Check the card before trying again; it was not tried again." : "Die Karte wurde geklont (ID %s), aber das Ergebnis konnte nicht bestätigt werden. Prüfen Sie die Karte, bevor Sie es erneut versuchen; es gab keinen neuen Versuch.",
+    "Setting the color of the copy could not be confirmed. Check the card before trying again; it was not tried again." : "Die Farbe der Kopie konnte nicht bestätigt werden. Prüfen Sie die Karte, bevor Sie es erneut versuchen; es gab keinen neuen Versuch."
 },"pluralForm" : "nplurals=2; plural=(n != 1);"
 }

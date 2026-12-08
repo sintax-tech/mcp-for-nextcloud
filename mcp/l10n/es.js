@@ -2679,6 +2679,8 @@ OC.L10N.register(
     "color %s" : "color %s",
     "- Copied: %s" : "- Copiado: %s",
     "- Label created on the destination board: %s" : "- Etiqueta creada en el tablero de destino: %s",
-    "Nothing was changed. After your approval Deck copies the card below into the destination list." : "No se ha cambiado nada. Tras su aprobación, Deck copia la tarjeta siguiente en la lista de destino."
+    "Nothing was changed. After your approval Deck copies the card below into the destination list." : "No se ha cambiado nada. Tras su aprobación, Deck copia la tarjeta siguiente en la lista de destino.",
+    "The card was cloned (id %s), but the result could not be confirmed. Check the card before trying again; it was not tried again." : "La tarjeta se clonó (id %s), pero no se pudo confirmar el resultado. Revise la tarjeta antes de volver a intentarlo; no se volvió a intentar.",
+    "Setting the color of the copy could not be confirmed. Check the card before trying again; it was not tried again." : "No se pudo confirmar el color de la copia. Revise la tarjeta antes de volver a intentarlo; no se volvió a intentar."
 },
 "nplurals=3; plural=n == 1 ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;");

@@ -52,8 +52,8 @@ final class CloneCardHandler extends \OCA\Mcp\Modules\Deck\AbstractHandler {
 			$source = CloneSource::read($this->gateway, $userId, (int)$arguments['cardId']);
 			$source->requireGrants($this->granted);
 			$stackId = isset($arguments['stackId']) ? (int)$arguments['stackId'] : $source->stackId;
-			$confirmation = $this->confirmShared($arguments, $userId, $this->gateway->cardOwnership($userId, $source->id))
-				?? $this->confirmShared($arguments, $userId, $this->gateway->stackOwnership($userId, $stackId));
+			// The original is only read, as Deck's clone does (READ on the card); only the destination is written (EDIT).
+			$confirmation = $this->confirmShared($arguments, $userId, $this->gateway->stackOwnership($userId, $stackId));
 			if ($confirmation !== null) {
 				return $confirmation;
 			}
@@ -70,31 +70,47 @@ final class CloneCardHandler extends \OCA\Mcp\Modules\Deck\AbstractHandler {
 			if ($probable) {
 				return ['confirmed' => 'probable'] + $this->formatter->card($clone) + ['warnings' => $warnings];
 			}
-			$colorApplied = $source->color === null ? null : $this->applyColor($userId, $clone, $source->color, $warnings);
-			return $this->receipt($userId, (int)$clone->getId(), $source, $colorApplied, $warnings);
+			$cloneId = (int)$clone->getId();
+			$colorApplied = $source->color === null ? null : $this->applyColor($userId, $cloneId, $source->color, $warnings);
+			try {
+				return $this->receipt($userId, $cloneId, $source, $colorApplied, $warnings);
+			} catch (\Throwable $error) {
+				// The copy exists: never an error that invites a second clone.
+				$this->logger->warning('MCP Deck clone receipt not read ({exception})', ['exception' => $error::class]);
+				return ['cloned' => true, 'confirmed' => false, 'id' => $cloneId, 'originId' => $source->id, 'colorApplied' => $colorApplied,
+					'warnings' => [...$warnings, DeckCloneMessages::clonedUnconfirmed($cloneId)]];
+			}
 		});
 	}
 
 	/**
 	 * Second write: the color of the original, through the update deck_edit_card uses, keeping every other field.
 	 *
+	 * The outcome is read back whatever the update answered: Deck may save the color and fail afterwards (a listener,
+	 * the activity), so the copy decides. Nothing is written a second time.
+	 *
 	 * @param string $userId authenticated caller
-	 * @param object $clone the copy Deck answered
+	 * @param int $cloneId the copy
 	 * @param string $color color of the original
-	 * @param list<string> $warnings receives the warning when the color could not be set
-	 * @return bool whether the copy has the color now
+	 * @param list<string> $warnings receives the warning when the color is missing or unknown
+	 * @return bool|string true when the copy has the color, false when it has not, 'unconfirmed' when the copy cannot be read
 	 */
-	private function applyColor(string $userId, object $clone, string $color, array &$warnings): bool {
+	private function applyColor(string $userId, int $cloneId, string $color, array &$warnings): bool|string {
 		try {
 			if (!($this->granted)('edit')) {
 				throw new \RuntimeException('deck.edit was revoked after the clone');
 			}
-			$card = CardColors::with($this->gateway->cardState($userId, (int)$clone->getId()), $color);
+			$card = CardColors::with($this->gateway->cardState($userId, $cloneId), $color);
 			$this->gateway->updateCard($userId, $card, (string)$card->getTitle(), (string)$card->getDescription(), null);
-			$applied = CardColors::of($this->gateway->cardState($userId, (int)$clone->getId())) === $color;
 		} catch (\Throwable $error) {
-			$this->logger->warning('MCP Deck clone kept without its color ({exception})', ['exception' => $error::class]);
-			$applied = false;
+			$this->logger->warning('MCP Deck clone color write failed ({exception})', ['exception' => $error::class]);
+		}
+		try {
+			$applied = CardColors::of($this->gateway->cardState($userId, $cloneId)) === $color;
+		} catch (\Throwable $error) {
+			$this->logger->warning('MCP Deck clone color not read back ({exception})', ['exception' => $error::class]);
+			$warnings[] = DeckCloneMessages::colorUnconfirmed();
+			return 'unconfirmed';
 		}
 		if (!$applied) {
 			$warnings[] = DeckCloneMessages::clonedWithoutColor();
@@ -106,11 +122,11 @@ final class CloneCardHandler extends \OCA\Mcp\Modules\Deck\AbstractHandler {
 	 * @param string $userId authenticated caller
 	 * @param int $cloneId the copy
 	 * @param CloneSource $source the original as read before the clone
-	 * @param bool|null $colorApplied null when the original has no color
+	 * @param bool|string|null $colorApplied null when the original has no color, 'unconfirmed' when it could not be read
 	 * @param list<string> $warnings warnings so far
 	 * @return array<string,mixed> the copy read back, compared with the original
 	 */
-	private function receipt(string $userId, int $cloneId, CloneSource $source, ?bool $colorApplied, array $warnings): array {
+	private function receipt(string $userId, int $cloneId, CloneSource $source, bool|string|null $colorApplied, array $warnings): array {
 		$copy = $this->gateway->findCard($userId, $cloneId);
 		$titles = array_column(CardColors::labels($copy), 'title');
 		$missingLabels = array_values(array_diff($source->labelTitles(), $titles));

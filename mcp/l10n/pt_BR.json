@@ -2678,6 +2678,8 @@
     "color %s" : "cor %s",
     "- Copied: %s" : "- Copiado: %s",
     "- Label created on the destination board: %s" : "- Etiqueta criada no quadro de destino: %s",
-    "Nothing was changed. After your approval Deck copies the card below into the destination list." : "Nada foi alterado. Após sua aprovação, o Deck copia o cartão abaixo para a lista de destino."
+    "Nothing was changed. After your approval Deck copies the card below into the destination list." : "Nada foi alterado. Após sua aprovação, o Deck copia o cartão abaixo para a lista de destino.",
+    "The card was cloned (id %s), but the result could not be confirmed. Check the card before trying again; it was not tried again." : "O cartão foi clonado (id %s), mas o resultado não pôde ser confirmado. Confira o cartão antes de tentar de novo; não houve nova tentativa.",
+    "Setting the color of the copy could not be confirmed. Check the card before trying again; it was not tried again." : "Não foi possível confirmar a cor da cópia. Confira o cartão antes de tentar de novo; não houve nova tentativa."
 },"pluralForm" : "nplurals=3; plural=(n == 0 || n == 1) ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;"
 }

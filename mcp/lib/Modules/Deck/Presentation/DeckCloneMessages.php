@@ -74,6 +74,19 @@ final class DeckCloneMessages {
 		return Translator::t('The card was cloned without the color: setting it failed. The copy exists; it was not tried again and nothing was deleted.');
 	}
 
+	/**
+	 * @param int $id the copy
+	 * @return string answer when the copy exists but could not be read back
+	 */
+	public static function clonedUnconfirmed(int $id): string {
+		return Translator::t('The card was cloned (id %s), but the result could not be confirmed. Check the card before trying again; it was not tried again.', [(string)$id]);
+	}
+
+	/** @return string warning when the color of the copy could not be read back */
+	public static function colorUnconfirmed(): string {
+		return Translator::t('Setting the color of the copy could not be confirmed. Check the card before trying again; it was not tried again.');
+	}
+
 	/** @return string warning when labels of the original are missing on the copy */
 	public static function labelsMissing(): string {
 		return Translator::t('Deck did not copy every label of the original; see missingLabels.');

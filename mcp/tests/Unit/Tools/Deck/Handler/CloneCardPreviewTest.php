@@ -80,6 +80,15 @@ final class CloneCardPreviewTest extends TestCase {
 		self::assertStringNotContainsString(DeckCloneMessages::noRollback(), (string)$this->module($gateway)->renderPlan('deck_clone_card', $plan));
 	}
 
+	/** A template board shared read-only is a valid origin: the plan reads it without asking edit on it. */
+	public function testReadOnlyOriginIsPlanned(): void {
+		$gateway = $this->gateway([], null, readOnlyOrigin: true);
+		$plan = $this->module($gateway)->preview('deck_clone_card', ['cardId' => 7, 'stackId' => 20], 'alice');
+		self::assertSame(['board' => 'Modelos', 'owner' => 'pedro', 'ownerDisplayName' => 'Paulo Exemplo', 'shared' => true],
+			array_intersect_key($plan['origin'], array_flip(['board', 'owner', 'ownerDisplayName', 'shared'])));
+		self::assertSame([], $plan['shared'], 'only the destination is written, so only it can ask for a confirmation');
+	}
+
 	/** @return iterable<string,array{array<string,mixed>,list<string>,string}> original, grants and refusal */
 	public static function missingGrants(): iterable {
 		yield 'labels' => [['labels' => ['A']], ['create', 'edit'], DeckCloneMessages::labelsNeedGrant()];
@@ -106,16 +115,24 @@ final class CloneCardPreviewTest extends TestCase {
 	/**
 	 * @param array<string,mixed> $original fields of the original
 	 * @param array<string,mixed>|null $target what stackLabels answers for the destination
+	 * @param bool $readOnlyOrigin whether the board of the original refuses edit (Deck's NoPermission on its list)
 	 * @return DeckGatewayInterface&MockObject the gateway
 	 */
-	private function gateway(array $original, ?array $target): DeckGatewayInterface&MockObject {
-		$gateway = $this->gatewayOwnedBy('alice');
+	private function gateway(array $original, ?array $target, bool $readOnlyOrigin = false): DeckGatewayInterface&MockObject {
+		if ($readOnlyOrigin) {
+			$gateway = $this->createMock(DeckGatewayInterface::class);
+			$gateway->method('stackOwnership')->willReturnCallback(fn (string $uid, int $stackId): array => $stackId === 10
+				? throw new \OCA\Deck\NoPermissionException('read only') : $this->ownershipOf('alice'));
+			$gateway->method('cardOwnership')->willThrowException(new \OCA\Deck\NoPermissionException('read only'));
+		} else {
+			$gateway = $this->gatewayOwnedBy('alice');
+		}
 		$gateway->method('findCard')->willReturn($this->card(['id' => 7, 'stackId' => 10, 'title' => 'Mestre', 'owner' => $original['owner'] ?? 'alice',
 			'color' => $original['color'] ?? null,
 			'labels' => array_map(static fn (string $t): Label => new Label(['title' => $t, 'color' => '00ff00']), $original['labels'] ?? []),
 			'assignedUsers' => array_map(static fn (string $u): Assignment => new Assignment(['participant' => $u]), $original['assignees'] ?? [])]));
 		$gateway->method('cardBoardId')->willReturn(1);
-		$gateway->method('listBoards')->willReturn([]);
+		$gateway->method('listBoards')->willReturn([new \OCA\Deck\Db\Board(['id' => 1, 'title' => 'Modelos', 'owner' => 'pedro'])]);
 		if ($target !== null) {
 			$catalog = $this->createMock(DeckLabelCatalog::class);
 			$catalog->method('stackLabels')->willReturn($target);

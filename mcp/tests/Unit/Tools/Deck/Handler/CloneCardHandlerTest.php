@@ -65,7 +65,7 @@ final class CloneCardHandlerTest extends TestCase {
 
 	/** A failed color write keeps the copy, says so, and is not retried or undone. */
 	public function testFailedColorKeepsTheCopyWithAWarning(): void {
-		$gateway = $this->world(['color' => 'ff0000'], updateFails: true);
+		$gateway = $this->world(['color' => 'ff0000'], update: 'fail');
 		$gateway->method('cloneCard')->willReturnCallback(fn (): Card => $this->copy);
 		$gateway->expects(self::never())->method('deleteCard');
 		$payload = $this->payload($this->handler($gateway)->handle(['cardId' => 7, 'stackId' => 20], 'alice'));
@@ -73,6 +73,46 @@ final class CloneCardHandlerTest extends TestCase {
 		self::assertFalse($payload['colorApplied']);
 		self::assertSame([DeckCloneMessages::clonedWithoutColor()], $payload['warnings']);
 		self::assertCount(1, $this->updates);
+	}
+
+	/** A color Deck saved before failing (a listener, the activity) is read back as applied, not reported missing. */
+	public function testColorSavedBeforeAFailureIsApplied(): void {
+		$gateway = $this->world(['color' => 'ff0000'], update: 'save-then-fail');
+		$gateway->method('cloneCard')->willReturnCallback(fn (): Card => $this->copy);
+		$payload = $this->payload($this->handler($gateway)->handle(['cardId' => 7, 'stackId' => 20], 'alice'));
+		self::assertTrue($payload['colorApplied']);
+		self::assertArrayNotHasKey('warnings', $payload);
+		self::assertCount(1, $this->updates, 'the color is written once');
+	}
+
+	/** A color that cannot be read back after a failed write is unconfirmed, never retried. */
+	public function testColorThatCannotBeReadBackIsUnconfirmed(): void {
+		$gateway = $this->world(['color' => 'ff0000'], update: 'fail', rereadFails: true);
+		$gateway->method('cloneCard')->willReturnCallback(fn (): Card => $this->copy);
+		$payload = $this->payload($this->handler($gateway)->handle(['cardId' => 7, 'stackId' => 20], 'alice'));
+		self::assertSame('unconfirmed', $payload['colorApplied']);
+		self::assertSame([DeckCloneMessages::colorUnconfirmed()], $payload['warnings']);
+		self::assertCount(1, $this->updates);
+	}
+
+	/** Once the copy exists, a receipt that cannot be read is unconfirmed with the id: never an error inviting a second clone. */
+	public function testReceiptFailureAfterTheCloneIsUnconfirmedWithTheId(): void {
+		$gateway = $this->world([], copyReadFails: true);
+		$gateway->expects(self::once())->method('cloneCard')->willReturnCallback(fn (): Card => $this->copy);
+		$gateway->expects(self::never())->method('deleteCard');
+		$result = $this->handler($gateway)->handle(['cardId' => 7, 'stackId' => 20], 'alice');
+		self::assertArrayNotHasKey('isError', $result);
+		$payload = $this->payload($result);
+		self::assertSame([true, false, 90, 7], [$payload['cloned'], $payload['confirmed'], $payload['id'], $payload['originId']]);
+		self::assertSame([DeckCloneMessages::clonedUnconfirmed(90)], $payload['warnings']);
+	}
+
+	/** The original only needs read: a template board shared read-only is a valid source, and only the destination is gated. */
+	public function testReadOnlyOriginIsCloned(): void {
+		$gateway = $this->world([]);
+		$gateway->expects(self::never())->method('cardOwnership');
+		$gateway->expects(self::once())->method('cloneCard')->willReturnCallback(fn (): Card => $this->copy);
+		self::assertTrue($this->payload($this->handler($gateway)->handle(['cardId' => 7, 'stackId' => 20], 'alice'))['cloned']);
 	}
 
 	/** Labels and assignees Deck did not copy are named. */
@@ -132,10 +172,13 @@ final class CloneCardHandlerTest extends TestCase {
 	 * @param array<string,mixed> $original fields of the original card (color, labels, assignees, owner)
 	 * @param list<string> $copyLabels label titles the copy reads back with
 	 * @param list<string> $copyAssignees accounts the copy reads back with
-	 * @param bool $updateFails whether the color update throws
+	 * @param string $update 'ok', 'fail' (nothing saved, exception) or 'save-then-fail' (color saved, then exception)
+	 * @param bool $rereadFails whether reading the copy after the color write fails
+	 * @param bool $copyReadFails whether reading the copy back for the receipt fails
 	 * @return DeckGatewayInterface&MockObject the gateway double
 	 */
-	private function world(array $original, array $copyLabels = [], array $copyAssignees = [], bool $updateFails = false): DeckGatewayInterface&MockObject {
+	private function world(array $original, array $copyLabels = [], array $copyAssignees = [], string $update = 'ok', bool $rereadFails = false,
+		bool $copyReadFails = false): DeckGatewayInterface&MockObject {
 		$gateway = $this->gatewayOwnedBy('alice');
 		$origin = $this->card(['id' => 7, 'stackId' => 10, 'title' => 'Mestre', 'owner' => $original['owner'] ?? 'alice', 'color' => $original['color'] ?? null,
 			'labels' => array_map(static fn (string $t): Label => new Label(['title' => $t, 'color' => '00ff00']), $original['labels'] ?? []),
@@ -143,15 +186,25 @@ final class CloneCardHandlerTest extends TestCase {
 		$this->copy = $this->card(['id' => 90, 'stackId' => 20, 'title' => 'Mestre', 'owner' => $original['owner'] ?? 'alice',
 			'labels' => array_map(static fn (string $t): Label => new Label(['title' => $t, 'color' => '00ff00']), $copyLabels),
 			'assignedUsers' => array_map(static fn (string $u): Assignment => new Assignment(['participant' => $u]), $copyAssignees)]);
-		$gateway->method('findCard')->willReturnCallback(fn (string $uid, int $id): Card => $id === 7 ? $origin : $this->copy);
+		$gateway->method('findCard')->willReturnCallback(fn (string $uid, int $id): Card => $id === 7 ? $origin
+			: ($copyReadFails ? throw new \RuntimeException('acl revoked') : $this->copy));
 		$gateway->method('cardBoardId')->willReturn(1);
-		$gateway->method('cardState')->willReturnCallback(fn (): Card => $this->copy);
-		$gateway->method('updateCard')->willReturnCallback(function (string $uid, Card $card) use ($updateFails, $origin): Card {
+		$reads = 0;
+		$gateway->method('cardState')->willReturnCallback(function () use (&$reads, $rereadFails): Card {
+			if (++$reads > 1 && $rereadFails) {
+				throw new \RuntimeException('database gone');
+			}
+			return $this->copy;
+		});
+		$gateway->method('updateCard')->willReturnCallback(function (string $uid, Card $card) use ($update, $origin): Card {
 			self::assertNotSame($origin, $card, 'the original is never written');
 			$this->updates[] = [$card->getId(), $card->getColor()];
-			if ($updateFails) {
+			if ($update === 'fail') {
 				$this->copy->setColor(null);
 				throw new \RuntimeException('update failed');
+			}
+			if ($update === 'save-then-fail') {
+				throw new \RuntimeException('activity failed after the save');
 			}
 			return $card;
 		});

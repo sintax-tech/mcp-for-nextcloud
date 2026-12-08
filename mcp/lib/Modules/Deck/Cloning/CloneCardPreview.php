@@ -44,7 +44,7 @@ final class CloneCardPreview {
 		$source = CloneSource::read($gateway, $userId, (int)$arguments['cardId']);
 		$source->requireGrants(fn (string $operation): bool => $this->grants->granted($userId, 'deck', $operation));
 		$stackId = isset($arguments['stackId']) ? (int)$arguments['stackId'] : $source->stackId;
-		$origin = $this->context->place($userId, $source->stackId);
+		$origin = $this->origin($userId, $source);
 		$destination = $this->context->place($userId, $stackId);
 		// Only labels make the destination board matter: Deck reuses or creates them there, and needs manage to do it.
 		$target = $source->labels === [] ? null : $gateway->boardLabels()->stackLabels($userId, $stackId);
@@ -63,10 +63,35 @@ final class CloneCardPreview {
 			'labelsNeedManage' => $crossBoard === true && !$target['manage'],
 			'foreignOwner' => $source->owner !== $userId,
 			'colorStep' => $source->color !== null,
-			'shared' => array_values(array_filter([$origin, $destination], static fn (array $place): bool => $place['shared'])),
+			// Only the destination is written; a shared origin is only read and asks no confirmation.
+			'shared' => $destination['shared'] ? [$destination] : [],
 			'recoverable' => false,
 			'message' => $source->color === null ? DeckCloneMessages::planWithoutColor() : DeckCloneMessages::plan(),
 		] + ($source->color === null ? [] : ['warning' => DeckCloneMessages::noRollback()]);
+	}
+
+	/**
+	 * Where the original is, from reads only: Deck's clone needs read on the original, never edit, so a template board
+	 * shared read-only can be the source. Its board and list come from the boards and lists the caller can read.
+	 *
+	 * @param string $userId authenticated caller
+	 * @param CloneSource $source the original, already read
+	 * @return array{stackId:int,list:string|null,board:string,owner:string,ownerDisplayName:string,shared:bool} the place
+	 */
+	private function origin(string $userId, CloneSource $source): array {
+		$gateway = $this->context->gateway();
+		$board = null;
+		foreach ($gateway->listBoards($userId) as $candidate) {
+			if ((int)$candidate->getId() === $source->boardId) {
+				$board = $candidate;
+				break;
+			}
+		}
+		$owner = (string)($board?->getOwner() ?? '');
+		return ['stackId' => $source->stackId,
+			'list' => (new \OCA\Mcp\Modules\Deck\Integration\DeckPlanProjection($gateway))->listTitle($userId, $source->stackId),
+			'board' => (string)($board?->getTitle() ?? ''), 'owner' => $owner, 'ownerDisplayName' => $owner === '' ? '' : $this->name($owner),
+			'shared' => $owner !== $userId];
 	}
 
 	/**

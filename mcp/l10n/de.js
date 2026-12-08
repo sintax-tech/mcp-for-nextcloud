@@ -2627,6 +2627,11 @@ OC.L10N.register(
     "The new series was accepted, but its contents could not be verified. The MCP did not shorten the original series; occurrences may be duplicated from the split. Review both series before another action; do not repeat this write automatically." : "Die neue Serie wurde angenommen, aber ihr Inhalt konnte nicht überprüft werden. Der MCP hat die ursprüngliche Serie nicht verkürzt; Termine erscheinen ab der Aufteilung möglicherweise doppelt. Prüfen Sie beide Serien vor einer weiteren Aktion; wiederholen Sie diesen Schreibvorgang nicht automatisch.",
     "The shortened original series was accepted, but its readback could not be verified. The new series was created and verified. Review both series before another action; do not repeat this write automatically." : "Die verkürzte ursprüngliche Serie wurde angenommen, aber ihr erneutes Lesen konnte nicht überprüft werden. Die neue Serie wurde erstellt und überprüft. Prüfen Sie beide Serien vor einer weiteren Aktion; wiederholen Sie diesen Schreibvorgang nicht automatisch.",
     "New series UID: %s." : "UID der neuen Serie: %s.",
-    "series.split" : "eine wiederkehrende Serie aufteilen"
+    "series.split" : "eine wiederkehrende Serie aufteilen",
+    "Nothing was changed. After your approval the server downloads the attached file itself and creates this new file from its bytes." : "Es wurde nichts geändert. Nach Ihrer Zustimmung lädt der Server die angehängte Datei selbst herunter und erstellt diese neue Datei aus ihren Bytes.",
+    "The file source is refused: only a plain HTTPS URL without credentials is accepted, and the server never follows redirects." : "Die Dateiquelle wird abgelehnt: Nur eine einfache HTTPS-URL ohne Zugangsdaten wird akzeptiert, und der Server folgt niemals Weiterleitungen.",
+    "The attached file could not be downloaded. Nothing was written; ask the user to re-attach the file or use another name." : "Die angehängte Datei konnte nicht heruntergeladen werden. Es wurde nichts geschrieben; bitten Sie den Benutzer, die Datei erneut anzuhängen oder einen anderen Namen zu verwenden.",
+    "Create the new file %s from the attached file; the server downloads it itself." : "Erstellen Sie die neue Datei %s aus der angehängten Datei; der Server lädt sie selbst herunter.",
+    "Attached file: %s (%s)" : "Angehängte Datei: %s (%s)"
 },
 "nplurals=2; plural=(n != 1);");

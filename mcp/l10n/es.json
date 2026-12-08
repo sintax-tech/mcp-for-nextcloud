@@ -2626,6 +2626,11 @@
     "The new series was accepted, but its contents could not be verified. The MCP did not shorten the original series; occurrences may be duplicated from the split. Review both series before another action; do not repeat this write automatically." : "La serie nueva fue aceptada, pero no se pudo verificar su contenido. El MCP no acortó la serie original; las ocurrencias pueden estar duplicadas desde la división. Revise ambas series antes de otra acción; no repita esta escritura automáticamente.",
     "The shortened original series was accepted, but its readback could not be verified. The new series was created and verified. Review both series before another action; do not repeat this write automatically." : "La serie original acortada fue aceptada, pero no se pudo verificar su nueva lectura. La serie nueva fue creada y verificada. Revise ambas series antes de otra acción; no repita esta escritura automáticamente.",
     "New series UID: %s." : "UID de la serie nueva: %s.",
-    "series.split" : "dividir una serie recurrente"
+    "series.split" : "dividir una serie recurrente",
+    "Nothing was changed. After your approval the server downloads the attached file itself and creates this new file from its bytes." : "No se ha cambiado nada. Tras su aprobación, el servidor descarga el archivo adjunto por sí mismo y crea este archivo nuevo a partir de sus bytes.",
+    "The file source is refused: only a plain HTTPS URL without credentials is accepted, and the server never follows redirects." : "Se rechaza la fuente del archivo: solo se acepta una URL HTTPS simple sin credenciales y el servidor nunca sigue redirecciones.",
+    "The attached file could not be downloaded. Nothing was written; ask the user to re-attach the file or use another name." : "No se pudo descargar el archivo adjunto. No se escribió nada; pida al usuario que vuelva a adjuntar el archivo o que use otro nombre.",
+    "Create the new file %s from the attached file; the server downloads it itself." : "Cree el archivo nuevo %s a partir del archivo adjunto; el servidor lo descarga por sí mismo.",
+    "Attached file: %s (%s)" : "Archivo adjunto: %s (%s)"
 },"pluralForm" : "nplurals=3; plural=n == 1 ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;"
 }

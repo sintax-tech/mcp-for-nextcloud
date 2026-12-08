@@ -2627,6 +2627,11 @@ OC.L10N.register(
     "The new series was accepted, but its contents could not be verified. The MCP did not shorten the original series; occurrences may be duplicated from the split. Review both series before another action; do not repeat this write automatically." : "A série nova foi aceita, mas não foi possível verificar seu conteúdo. O MCP não encurtou a série original; as ocorrências podem estar duplicadas a partir da divisão. Confira as duas séries antes de outra ação; não repita esta gravação automaticamente.",
     "The shortened original series was accepted, but its readback could not be verified. The new series was created and verified. Review both series before another action; do not repeat this write automatically." : "A série original encurtada foi aceita, mas não foi possível verificar sua releitura. A série nova foi criada e verificada. Confira as duas séries antes de outra ação; não repita esta gravação automaticamente.",
     "New series UID: %s." : "UID da série nova: %s.",
-    "series.split" : "dividir uma série recorrente"
+    "series.split" : "dividir uma série recorrente",
+    "Nothing was changed. After your approval the server downloads the attached file itself and creates this new file from its bytes." : "Nada foi alterado. Após a sua aprovação, o servidor baixa o arquivo anexo por conta própria e cria este novo arquivo a partir dos bytes dele.",
+    "The file source is refused: only a plain HTTPS URL without credentials is accepted, and the server never follows redirects." : "A origem do arquivo é recusada: apenas uma URL HTTPS simples, sem credenciais, é aceita, e o servidor nunca segue redirecionamentos.",
+    "The attached file could not be downloaded. Nothing was written; ask the user to re-attach the file or use another name." : "Não foi possível baixar o arquivo anexo. Nada foi gravado; peça ao usuário para anexar o arquivo novamente ou usar outro nome.",
+    "Create the new file %s from the attached file; the server downloads it itself." : "Crie o novo arquivo %s a partir do arquivo anexo; o servidor o baixa por conta própria.",
+    "Attached file: %s (%s)" : "Arquivo anexo: %s (%s)"
 },
 "nplurals=3; plural=(n == 0 || n == 1) ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;");

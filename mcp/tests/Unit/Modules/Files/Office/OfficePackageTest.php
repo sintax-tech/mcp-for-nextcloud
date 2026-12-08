@@ -74,6 +74,35 @@ final class OfficePackageTest extends TestCase {
 		}
 	}
 
+	/** [Content_Types].xml is read to its end: malformed XML after the matching Override is refused, never half-read. */
+	public function testContentTypesAreReadWhole(): void {
+		$parts = OoxmlFixture::docxParts();
+		$parts['[Content_Types].xml'] = str_replace('</Types>', '<Default Extension="bin" ContentType="x"', $parts['[Content_Types].xml']);
+		$package = $this->open(OoxmlFixture::zip($parts));
+		try {
+			$package->contentType('word/document.xml');
+			self::fail('answered from a malformed part');
+		} catch (OfficeRefusal $refusal) {
+			self::assertSame(OfficeRefusal::MALFORMED, $refusal->reason);
+		}
+		$clean = $this->open(OoxmlFixture::zip(OoxmlFixture::docxParts()));
+		self::assertSame('application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml', $clean->contentType('word/document.xml'));
+		self::assertSame(['word/document.xml' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml'], $clean->contentTypes()['overrides']);
+		self::assertSame('application/vnd.openxmlformats-package.relationships+xml', $clean->contentTypes()['defaults']['rels']);
+	}
+
+	/** More content types than the package could ever need is refused before they are kept. */
+	public function testContentTypesHaveACeiling(): void {
+		$parts = OoxmlFixture::docxParts();
+		$many = '';
+		for ($i = 0; $i <= 2 * OfficeLimits::MAX_ENTRIES; $i++) {
+			$many .= '<Default Extension="e' . $i . '" ContentType="x"/>';
+		}
+		$parts['[Content_Types].xml'] = str_replace('</Types>', $many . '</Types>', $parts['[Content_Types].xml']);
+		$this->expectExceptionObject(new OfficeRefusal(OfficeRefusal::TOO_LARGE, 'types'));
+		$this->open(OoxmlFixture::zip($parts))->contentType('word/document.xml');
+	}
+
 	/** A clean DOCX has no signature, macros or tracked changes; its types and relationships resolve. */
 	public function testCleanDocx(): void {
 		$package = $this->open(OoxmlFixture::zip(OoxmlFixture::docxParts()));

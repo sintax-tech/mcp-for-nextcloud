@@ -30,6 +30,9 @@ final class OfficePackage {
 	/** @var list<array{name:string,size:int,compressed:int,method:int,mtime:int}> entries in archive order */
 	private array $entries = [];
 
+	/** @var array{overrides:array<string,string>,defaults:array<string,string>}|null [Content_Types].xml, once indexed */
+	private ?array $types = null;
+
 	/** Whether {@see self::close()} already ran. */
 	private bool $closed = false;
 
@@ -103,21 +106,43 @@ final class OfficePackage {
 	 * @throws OfficeRefusal when [Content_Types].xml is missing or unsafe
 	 */
 	public function contentType(string $name): string {
-		$extension = strtolower(pathinfo($name, PATHINFO_EXTENSION));
-		return OfficeXml::stream($this->part('[Content_Types].xml'), static function (XMLReader $reader) use ($name, $extension): string {
-			$default = '';
+		$types = $this->contentTypes();
+		return $types['overrides'][$name] ?? $types['defaults'][strtolower(pathinfo($name, PATHINFO_EXTENSION))] ?? '';
+	}
+
+	/**
+	 * [Content_Types].xml indexed once, read to its end so malformed XML anywhere refuses, and kept for later calls.
+	 *
+	 * @return array{overrides:array<string,string>,defaults:array<string,string>} content type per part name (without
+	 *                                                                               the leading /) and per lower-case extension
+	 * @throws OfficeRefusal when the part is missing or unsafe, its root is not Types, or it holds more than
+	 *         {@see OfficeLimits::MAX_ENTRIES} overrides and defaults twice over ({@see OfficeRefusal::TOO_LARGE})
+	 */
+	public function contentTypes(): array {
+		return $this->types ??= OfficeXml::stream($this->part('[Content_Types].xml'), static function (XMLReader $reader): array {
+			$types = ['overrides' => [], 'defaults' => []];
+			$count = 0;
 			while ($reader->read()) {
-				if ($reader->nodeType !== XMLReader::ELEMENT || $reader->namespaceURI !== self::TYPES) {
+				if ($reader->nodeType !== XMLReader::ELEMENT) {
 					continue;
 				}
-				if ($reader->localName === 'Override' && ltrim((string)$reader->getAttribute('PartName'), '/') === $name) {
-					return (string)$reader->getAttribute('ContentType');
+				if ($reader->depth === 0 && ($reader->namespaceURI !== self::TYPES || $reader->localName !== 'Types')) {
+					throw new OfficeRefusal(OfficeRefusal::MALFORMED, 'types');
 				}
-				if ($reader->localName === 'Default' && $default === '' && strtolower((string)$reader->getAttribute('Extension')) === $extension) {
-					$default = (string)$reader->getAttribute('ContentType');
+				if ($reader->namespaceURI !== self::TYPES || !in_array($reader->localName, ['Override', 'Default'], true)) {
+					continue;
+				}
+				if (++$count > 2 * OfficeLimits::MAX_ENTRIES) { // refused before one more is kept
+					throw new OfficeRefusal(OfficeRefusal::TOO_LARGE, 'types');
+				}
+				$type = (string)$reader->getAttribute('ContentType');
+				if ($reader->localName === 'Override') {
+					$types['overrides'][ltrim((string)$reader->getAttribute('PartName'), '/')] ??= $type;
+				} else {
+					$types['defaults'][strtolower((string)$reader->getAttribute('Extension'))] ??= $type;
 				}
 			}
-			return $default;
+			return $types;
 		});
 	}
 

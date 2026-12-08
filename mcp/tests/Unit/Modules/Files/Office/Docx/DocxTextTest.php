@@ -31,7 +31,7 @@ final class DocxTextTest extends TestCase {
 	public function testProtectedBoundaries(): void {
 		foreach (['<w:hyperlink><w:r><w:t>lo</w:t></w:r></w:hyperlink>', '<w:r><w:fldChar w:fldCharType="begin"/><w:instrText>x</w:instrText><w:t>lo</w:t><w:fldChar w:fldCharType="end"/></w:r>', '<w:commentRangeStart w:id="1"/><w:r><w:t>lo</w:t></w:r><w:commentRangeEnd w:id="1"/>', '</w:p><w:p><w:r><w:t>lo</w:t></w:r>'] as $tail) {
 			$part = new DocxText($this->xml('<w:p><w:r><w:t>hel</w:t></w:r>' . $tail . '</w:p>'));
-			try { $part->matches('hello'); self::fail('Protected match accepted'); } catch (ToolFailure $e) { self::assertStringContainsString('boundary', $e->getMessage()); }
+			foreach ($part->matches('hello') as $match) { self::assertFalse($match['editable']); self::assertStringContainsString('boundary', $match['reason']); }
 		}
 	}
 	/** @param string $body body XML @return string document */

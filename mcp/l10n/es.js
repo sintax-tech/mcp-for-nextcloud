@@ -2731,6 +2731,8 @@ OC.L10N.register(
     "Choose a DOCX occurrence before confirming the edit." : "Elija una coincidencia DOCX antes de confirmar la edición.",
     "The edited DOCX was read back and confirmed." : "El DOCX editado se volvió a leer y se confirmó.",
     "The DOCX edit could not be confirmed. Check the file before repeating the operation." : "No se pudo confirmar la edición del DOCX. Revise el archivo antes de repetir la operación.",
-    "Replace DOCX text" : "Sustituir texto DOCX"
+    "Replace DOCX text" : "Sustituir texto DOCX",
+    "This document is too large to edit on the server. Use the Nextcloud editor instead." : "Este documento es demasiado grande para editarlo en el servidor. Use el editor de Nextcloud.",
+    "The edited DOCX text could not be verified. Nothing was written." : "No se pudo verificar el texto DOCX editado. No se escribió nada."
 },
 "nplurals=3; plural=n == 1 ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;");

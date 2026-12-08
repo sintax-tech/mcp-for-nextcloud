@@ -54,9 +54,10 @@
                                 {
                                     "occurrence": 1,
                                     "part": "word/document.xml",
-                                    "context": "Olá"
+                                    "context": "Olá\n"
                                 }
                             ],
+                            "uneditable_occurrences": [],
                             "count": 1,
                             "before": "Olá",
                             "after": "Olá!",
@@ -166,9 +167,10 @@
                                 {
                                     "occurrence": 1,
                                     "part": "word/document.xml",
-                                    "context": "Olá"
+                                    "context": "Olá\n"
                                 }
                             ],
+                            "uneditable_occurrences": [],
                             "count": 1,
                             "before": "Olá",
                             "after": "Olá!",
@@ -245,9 +247,10 @@
                                 {
                                     "occurrence": 1,
                                     "part": "word/document.xml",
-                                    "context": "Olá"
+                                    "context": "Olá\n"
                                 }
                             ],
+                            "uneditable_occurrences": [],
                             "count": 1,
                             "before": "Olá",
                             "after": "Olá!",
@@ -322,9 +325,10 @@
                                 {
                                     "occurrence": 1,
                                     "part": "word/document.xml",
-                                    "context": "Olá"
+                                    "context": "Olá\n"
                                 }
                             ],
+                            "uneditable_occurrences": [],
                             "count": 1,
                             "before": "Olá",
                             "after": "Olá!",
@@ -485,9 +489,10 @@
                                 {
                                     "occurrence": 1,
                                     "part": "word/document.xml",
-                                    "context": "Olá!"
+                                    "context": "Olá!\n"
                                 }
                             ],
+                            "uneditable_occurrences": [],
                             "count": 1,
                             "before": "Olá",
                             "after": "Olá!",

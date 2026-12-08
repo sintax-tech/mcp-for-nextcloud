@@ -74,4 +74,33 @@ final class DocxReplacementTest extends TestCase {
 			try { (new DocxReplacement($this->packages))->build(F::zip(F::docxParts(extra: $extra)), 'Olá', 'x', null); self::fail('Unsafe edit accepted'); } catch (ToolFailure $e) { self::assertStringContainsString('Signed', $e->getMessage()); }
 		}
 	}
+	/** @return void Protected matches are listed separately and never consume an editable number. */
+	public function testHyperlinkDoesNotMakeEditableMatchAmbiguous(): void {
+		$body = '<w:p><w:hyperlink><w:r><w:t>Acme</w:t></w:r></w:hyperlink><w:r><w:t>Acme</w:t></w:r></w:p>';
+		$result = (new DocxReplacement($this->packages))->build(F::zip(F::docxParts($body)), 'Acme', 'New', null);
+		self::assertSame(1, $result['count']); self::assertSame(1, $result['occurrence']);
+		self::assertCount(1, $result['uneditable_occurrences']);
+		self::assertFalse($result['uneditable_occurrences'][0]['editable']);
+		$package = $this->packages->open($result['bytes']);
+		try { self::assertStringContainsString('<w:t>Acme</w:t>', $package->part('word/document.xml')); self::assertStringContainsString('New', $package->part('word/document.xml')); }
+		finally { $package->close(); }
+	}
+
+	/** @return void XML 1.0 noncharacters are refused before serializing any candidate. */
+	public function testXmlNoncharactersAreRefused(): void {
+		foreach (["X\u{FFFE}Y", "X\u{FFFF}Y"] as $replace) {
+			try { (new DocxReplacement($this->packages))->build(F::zip(F::docxParts()), 'Olá', $replace, null); self::fail('Invalid XML text accepted'); }
+			catch (ToolFailure $e) { self::assertStringContainsString('invalid', $e->getMessage()); }
+		}
+	}
+
+	/** @return void Revision markup in either a header or footer is refused before any candidate is returned. */
+	public function testHeaderAndFooterRevisionsAreRefused(): void {
+		foreach (['header1.xml' => 'hdr', 'footer1.xml' => 'ftr'] as $name => $root) {
+			$extra = ['word/' . $name => '<w:' . $root . ' xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:p><w:r><w:rPr><w:rPrChange/></w:rPr><w:t>text</w:t></w:r></w:p></w:' . $root . '>'];
+			try { (new DocxReplacement($this->packages))->build(F::zip(F::docxParts(extra: $extra)), 'Olá', 'New', null); self::fail('Header/footer revision accepted'); }
+			catch (ToolFailure $e) { self::assertStringContainsString('tracked changes', $e->getMessage()); }
+		}
+	}
+
 }

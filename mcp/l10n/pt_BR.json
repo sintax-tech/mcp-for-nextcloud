@@ -2729,6 +2729,8 @@
     "Choose a DOCX occurrence before confirming the edit." : "Escolha uma ocorrência DOCX antes de confirmar a edição.",
     "The edited DOCX was read back and confirmed." : "O DOCX editado foi relido e confirmado.",
     "The DOCX edit could not be confirmed. Check the file before repeating the operation." : "Não foi possível confirmar a edição do DOCX. Confira o arquivo antes de repetir a operação.",
-    "Replace DOCX text" : "Substituir texto DOCX"
+    "Replace DOCX text" : "Substituir texto DOCX",
+    "This document is too large to edit on the server. Use the Nextcloud editor instead." : "Este documento é grande demais para editar no servidor. Use o editor do Nextcloud.",
+    "The edited DOCX text could not be verified. Nothing was written." : "Não foi possível verificar o texto DOCX editado. Nada foi gravado."
 },"pluralForm" : "nplurals=3; plural=(n == 0 || n == 1) ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;"
 }

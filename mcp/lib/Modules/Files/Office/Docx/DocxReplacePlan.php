@@ -6,6 +6,8 @@
 declare(strict_types=1);
 namespace OCA\Mcp\Modules\Files\Office\Docx;
 use OCA\Mcp\Mcp\Confirmation\PlanState;
+use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
+use OCA\Mcp\Platform\FileAccess\CommonMessages;
 use OCA\Mcp\Modules\Files\FilesCallContext;
 use OCA\Mcp\Modules\Files\Reading\ReadableFile;
 use OCA\Mcp\Modules\Files\Editing\ReplaceSource;
@@ -27,7 +29,7 @@ final class DocxReplacePlan {
 		return $this->context->run($uid, function (Folder $root) use ($uid, $args, $path, $inspection): array {
 			$file = $this->readable->get($root, $path);
 			NodeAccess::checkEtag($file, $inspection['replaces']['etag']);
-			if ((int)$file->getId() !== $inspection['replaces']['fileId']) { throw new \OCA\Mcp\Mcp\Tools\Results\ToolFailure(\OCA\Mcp\Platform\FileAccess\CommonMessages::notFound()); }
+			if ((int)$file->getId() !== $inspection['replaces']['fileId']) { throw new ToolFailure(CommonMessages::notFound()); }
 			$raw = ReplaceSource::read($file, $this->limits->maxBytes());
 			$built = $this->editor->build($raw, $args['find'], $args['replace'], $args['occurrence'] ?? null);
 			$bytes = $built['bytes']; unset($built['bytes']);

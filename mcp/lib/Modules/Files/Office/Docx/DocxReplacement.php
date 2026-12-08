@@ -8,6 +8,7 @@ namespace OCA\Mcp\Modules\Files\Office\Docx;
 use OCA\Mcp\L10n\Translator;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Modules\Files\Extraction\TextNeutralizer;
+use OCA\Mcp\Modules\Files\Extraction\OfficeRefusals;
 use OCA\Mcp\Modules\Files\Office\OfficePackages;
 use OCA\Mcp\Modules\Files\Office\OfficeRefusal;
 /** Searches all editable Word stories and rewrites exactly one explicitly selected occurrence. */
@@ -22,38 +23,48 @@ final class DocxReplacement {
 		$replace = TextNeutralizer::clean($replace);
 		if (strpbrk($replace, "\n\t") !== false) { throw new ToolFailure(Translator::t('DOCX replacement text cannot contain paragraph breaks or tabs.')); }
 		try { $package = $this->packages->open($bytes); }
-		catch (OfficeRefusal $e) { throw new ToolFailure(\OCA\Mcp\Modules\Files\Extraction\OfficeRefusals::notice($e) ?? Translator::t('The Office document is encrypted, malformed, unsafe or exceeds the package limits.')); }
+		catch (OfficeRefusal $e) { throw new ToolFailure(OfficeRefusals::notice($e) ?? Translator::t('The Office document is encrypted, malformed, unsafe or exceeds the package limits.')); }
 		try {
-			if ($package->signed() || $package->trackedChanges()) { throw new ToolFailure(Translator::t('Signed DOCX files and documents with tracked changes cannot be edited.')); }
+			if ($package->signed()) { throw new ToolFailure(Translator::t('Signed DOCX files and documents with tracked changes cannot be edited.')); }
 			if (!$package->has('word/document.xml') || !in_array($package->contentType('word/document.xml'), ['application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml', 'application/vnd.ms-word.document.macroEnabled.main+xml'], true)) {
 				throw new ToolFailure(Translator::t('The file is not a supported DOCX document.'));
 			}
+			if ($package->has('word/settings.xml')) { DocxPreflight::inspect($package->part('word/settings.xml')); }
 			$matches = [];
-			$selected = null;
+			$blocked = [];
+			$changes = [];
 			foreach ($package->entries() as $entry) {
 				$name = $entry['name'];
 				if ($name !== 'word/document.xml' && preg_match('#^word/(header|footer)[^/]*\.xml$#D', $name) !== 1) { continue; }
 				$part = new DocxText($package->part($name));
-				foreach ($part->matches($find) as $local => $match) {
-					if (count($matches) >= 100) { throw new ToolFailure(Translator::t('Too many DOCX matches; use a more specific search (maximum 100).')); }
-					$matches[] = ['occurrence' => count($matches) + 1, 'part' => $name, 'context' => TextNeutralizer::clean($match['context'])];
-					if (count($matches) === ($occurrence ?? 1)) { $selected = [$name, $local]; }
+				$selected = null;
+				$editableIndex = 0;
+				foreach ($part->matches($find) as $match) {
+					if (count($matches) + count($blocked) >= 100) { throw new ToolFailure(Translator::t('Too many DOCX matches; use a more specific search (maximum 100).')); }
+					$context = ['part' => $name, 'context' => TextNeutralizer::clean($match['context'])];
+					if (!$match['editable']) { $blocked[] = $context + ['editable' => false, 'reason' => $match['reason']]; continue; }
+					$matches[] = ['occurrence' => count($matches) + 1] + $context;
+					if (count($matches) === ($occurrence ?? 1)) { $selected = $editableIndex; }
+					$editableIndex++;
 				}
+				if ($selected !== null) {
+					$part->replace($find, $replace, $selected);
+					$changes[$name] = $part->xml();
+				}
+				unset($part); // Release the sole DOM before opening the next story.
 			}
+			if ($matches === [] && $blocked !== []) { throw new ToolFailure($blocked[0]['reason']); }
 			if ($matches === []) { throw new ToolFailure(Translator::t('The requested text was not found in the DOCX.')); }
 			if ($occurrence !== null && ($occurrence < 1 || $occurrence > count($matches))) { throw new ToolFailure(Translator::t('DOCX occurrence is out of range.')); }
-			$result = ['occurrences' => $matches, 'count' => count($matches), 'before' => $find, 'after' => $replace, 'occurrence' => $occurrence ?? (count($matches) === 1 ? 1 : null), 'macros_preserved' => $package->macros()];
+			$result = ['occurrences' => $matches, 'uneditable_occurrences' => $blocked, 'count' => count($matches), 'before' => $find, 'after' => $replace, 'occurrence' => $occurrence ?? (count($matches) === 1 ? 1 : null), 'macros_preserved' => $package->macros()];
 			if ($result['occurrence'] === null) { return $result + ['bytes' => null, 'requires_occurrence' => true]; }
-			[$name, $local] = $selected;
-			$part = new DocxText($package->part($name));
-			$part->replace($find, $replace, $local);
-			$bytes = $this->packages->rewrite($package, [$name => $part->xml()]);
+			$bytes = $this->packages->rewrite($package, $changes);
 			// Validate the candidate against the package ceilings before any Files effect.
 			$check = $this->packages->open($bytes);
 			$check->close();
 			return $result + ['bytes' => $bytes, 'requires_occurrence' => false];
 		} catch (OfficeRefusal $e) {
-			throw new ToolFailure(\OCA\Mcp\Modules\Files\Extraction\OfficeRefusals::notice($e) ?? Translator::t('The Office document is encrypted, malformed, unsafe or exceeds the package limits.'));
+			throw new ToolFailure(OfficeRefusals::notice($e) ?? Translator::t('The Office document is encrypted, malformed, unsafe or exceeds the package limits.'));
 		} finally { $package->close(); }
 	}
 }

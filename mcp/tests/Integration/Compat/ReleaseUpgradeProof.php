@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Integration\Compat;
 
+use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\OAuth\Tokens\AccessTokenAuthenticator;
 use OCA\Mcp\Platform\Backups\BackupLocation;
 use OCP\IAppConfig;
@@ -32,6 +33,11 @@ final class ReleaseUpgradeProof {
 		Assert::assertSame($version, $credential['baseline']);
 		$user = Server::get(AccessTokenAuthenticator::class)->authenticate('Bearer ' . $credential['token'], ReleaseUpgradeProbe::RESOURCE);
 		Assert::assertSame(ReleaseUpgradeProbe::UID, $user?->getUID(), 'Baseline OAuth credential must still authenticate');
+		// 1.6.0 (NS-57): an account the baseline saved never acquires notifications.send through the upgrade.
+		$policy = Server::get(GrantPolicy::class);
+		Assert::assertFalse($policy->granted(ReleaseUpgradeProbe::UID, 'notifications', 'send'));
+		Assert::assertFalse($policy->forUsers([ReleaseUpgradeProbe::UID])[ReleaseUpgradeProbe::UID]['grants']['notifications']['send']);
+		Assert::assertSame($before['snapshot'], ReleaseUpgradeProbe::snapshot(false, $version), 'reading the new grant wrote nothing');
 		Assert::assertSame(BackupLocation::defaults(), Server::get(BackupLocation::class)->current());
 		Assert::assertTrue(BackupLocation::contains('/' . ReleaseUpgradeProbe::BACKUP, Server::get(BackupLocation::class)));
 	}

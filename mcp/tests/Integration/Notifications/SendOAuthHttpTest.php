@@ -53,6 +53,8 @@ final class SendOAuthHttpTest extends OAuthAccountTestCase {
 			self::assertTrue($listed->ok(), $listed->describe());
 			self::assertContains(['id' => $receipt['id'], 'app' => 'mcp'], array_map(static fn (array $item): array => ['id' => $item['id'], 'app' => $item['app']], $listed->json()['items']));
 
+			// The lifecycle restores the grant it found (denied); grant it again for the refusal of a foreign link.
+			Server::get(GrantPolicy::class)->setGrant($this->uid, 'notifications', 'send', true);
 			$before = $this->everyRow();
 			$foreign = $client->tool('notifications_send', ['subject' => 'x', 'link' => 'https://evil.example/', 'confirm' => true]);
 			self::assertTrue($foreign->isError(), $foreign->describe());

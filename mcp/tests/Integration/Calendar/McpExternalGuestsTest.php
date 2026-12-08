@@ -13,7 +13,7 @@ use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Tests\Integration\Fixtures;
 use OCA\Mcp\Tests\Integration\IntegrationTestCase;
 use OCA\Mcp\Tests\Integration\Mail\MailSinkSessions;
-use OCA\Mcp\Tests\Integration\Support\LoginFactory;
+use OCA\Mcp\Tests\Integration\Support\{Credential, Http, LoginFactory};
 use OCA\Mcp\Tests\Integration\Support\McpClient;
 use OCP\IAppConfig;
 use OCP\Config\IUserConfig;
@@ -161,7 +161,8 @@ final class McpExternalGuestsTest extends IntegrationTestCase {
 			'{DAV:}displayname'=>$uri, '{urn:ietf:params:xml:ns:caldav}supported-calendar-component-set'=>new SupportedCalendarComponentSet(['VEVENT']),
 		]);
 		$path = '/remote.php/dav/calendars/' . Fixtures::ALICE . '/' . $uri . '/';
-		$client = new McpClient(LoginFactory::basic(Fixtures::ALICE));
+		$credential = LoginFactory::basic(Fixtures::ALICE);
+		$client = new McpClient($credential);
 		$uid = 'eg66-custom-organizer';
 		$organizer = 'ORGANIZER;CN=Custom Organizer;SCHEDULE-AGENT=SERVER:mailto:EG66-ORGANIZER@example.net';
 		$ics = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:eg66\r\nBEGIN:VEVENT\r\nUID:$uid\r\nDTSTAMP:20261201T000000Z\r\nDTSTART:20261209T120000Z\r\nDTEND:20261209T130000Z\r\nRRULE:FREQ=DAILY;COUNT=3\r\nSUMMARY:Custom\r\n$organizer\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
@@ -169,9 +170,10 @@ final class McpExternalGuestsTest extends IntegrationTestCase {
 		$updated = $client->write('calendar_update_event', ['calendar'=>$path,'uid'=>$uid,'recurrenceId'=>'2026-12-10T12:00:00Z',
 			'attendees'=>[], 'external_guests'=>['eg66-occurrence@example.net'],'send_invitations'=>false]);
 		self::assertTrue($updated->ok(), $updated->describe());
-		$written = \Sabre\VObject\Reader::read($backend->getCalendarObject($this->calendar, 'custom.ics')['calendardata']);
+		$events = \Sabre\VObject\Reader::read($this->readDav($path . 'custom.ics', $credential))->select('VEVENT');
+		self::assertCount(2, $events);
 		$expected = \Sabre\VObject\Reader::read($ics)->VEVENT->ORGANIZER->serialize();
-		foreach ($written->select('VEVENT') as $event) { self::assertSame($expected, $event->ORGANIZER->serialize()); }
+		foreach ($events as $event) { self::assertSame($expected, $event->ORGANIZER->serialize()); }
 
 		$people = Server::get(IUserManager::class);
 		$bob = $people->get(Fixtures::BOB);
@@ -188,16 +190,61 @@ final class McpExternalGuestsTest extends IntegrationTestCase {
 			$created = $client->write('calendar_create_event', ['calendar'=>$path,'summary'=>'Hidden UID guest','start'=>'2026-12-09T15:00:00Z','end'=>'2026-12-09T16:00:00Z','attendees'=>[Fixtures::BOB],'send_invitations'=>false]);
 			self::assertTrue($created->ok(), $created->describe());
 			$target = $created->json()['uid'];
-			$before = $backend->getCalendarObject($this->calendar, $target . '.ics')['calendardata'];
+			$before = $this->readDav($path . $target . '.ics', $credential);
 			$refused = $client->write('calendar_update_event', ['calendar'=>$path,'uid'=>$target,'external_guests'=>['other@example.net'],'send_invitations'=>false]);
-			self::assertFalse($refused->ok(), $refused->describe());
-			self::assertSame($before, $backend->getCalendarObject($this->calendar, $target . '.ics')['calendardata']);
+			self::assertSame(-32602, $refused->body['error']['code'] ?? null, $refused->describe());
+			self::assertSame($before, $this->readDav($path . $target . '.ics', $credential));
 		} finally {
 			$bob->setEMailAddress($email ?? '');
 			foreach ($groups as $group) { $group->addUser($bob); }
 			if ($priorHad) { $config->setAppValue('core','shareapi_only_share_with_group_members',$prior); }
 			else { $config->deleteAppValue('core','shareapi_only_share_with_group_members'); }
 		}
+	}
+
+	/** @return void The first invitation on an uninvited imported series is sent by its new organizer. */
+	public function testFirstSeriesInvitationUsesTheActingOrganizer(): void {
+		$backend = Server::get(CalDavBackend::class);
+		$uri = 'mcp-it-eg66-first-invite-' . bin2hex(random_bytes(4));
+		$this->calendar = (int)$backend->createCalendar('principals/users/' . Fixtures::ALICE, $uri, [
+			'{DAV:}displayname' => $uri,
+			'{urn:ietf:params:xml:ns:caldav}supported-calendar-component-set' => new SupportedCalendarComponentSet(['VEVENT']),
+		]);
+		$uid = 'eg66-first-series-invitation';
+		$previous = 'ORGANIZER;CN=Former Organizer:mailto:eg66-former@example.net';
+		$ics = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:eg66\r\nBEGIN:VEVENT\r\nUID:$uid\r\nDTSTAMP:20261201T000000Z\r\nDTSTART:20261209T120000Z\r\nDTEND:20261209T130000Z\r\nRRULE:FREQ=DAILY;COUNT=3\r\nSUMMARY:Imported series\r\n$previous\r\nEND:VEVENT\r\n"
+			. "BEGIN:VEVENT\r\nUID:$uid\r\nDTSTAMP:20261201T000000Z\r\nRECURRENCE-ID:20261210T120000Z\r\nDTSTART:20261210T140000Z\r\nDTEND:20261210T150000Z\r\nSUMMARY:Moved instance\r\n$previous\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
+		$backend->createCalendarObject($this->calendar, 'first-invite.ics', $ics);
+		$this->setImip(true);
+		$initial = count($this->sinkSessions());
+		$credential = LoginFactory::basic(Fixtures::ALICE);
+		$client = new McpClient($credential);
+		$path = '/remote.php/dav/calendars/' . Fixtures::ALICE . '/' . $uri . '/';
+		$reply = $client->write('calendar_update_event', [
+			'calendar' => $path,
+			'uid' => $uid,
+			'attendees' => [],
+			'external_guests' => ['eg66-first-series@example.net'],
+			'send_invitations' => true,
+		]);
+		self::assertTrue($reply->ok(), $reply->describe());
+		$written = \Sabre\VObject\Reader::read($this->readDav($path . 'first-invite.ics', $credential))->select('VEVENT');
+		self::assertCount(2, $written);
+		foreach ($written as $component) {
+			self::assertSame('mailto:eg66-organizer@example.net', (string)$component->ORGANIZER);
+		}
+		$sessions = $this->newSinkSessions($initial, 1);
+		self::assertCount(1, $sessions);
+		self::assertSame(['eg66-first-series@example.net'], array_column($sessions[0]['rcpt'], 'address'));
+		self::assertTrue($sessions[0]['answered']);
+		self::assertStringContainsString('Content-Type: text/calendar; method=REQUEST', (string)$sessions[0]['message']);
+	}
+
+	/** @param string $path Object DAV path. @param Credential $credential Acting calendar account. @return string Fresh native object from an independent HTTP request. */
+	private function readDav(string $path, Credential $credential): string {
+		$response = Http::request('GET', Http::BASE . $path, ['Authorization: ' . $credential->authorization()]);
+		self::assertSame(200, $response['status']);
+		return $response['body'];
 	}
 
 	/** @param bool $enabled Requested native iMIP configuration. @return void Set the native setting using its declared runtime type. */

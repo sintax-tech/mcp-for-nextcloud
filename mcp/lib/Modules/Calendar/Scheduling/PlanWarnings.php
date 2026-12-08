@@ -7,7 +7,6 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Calendar\Scheduling;
 
-use OCA\Mcp\Modules\Calendar\Presentation\GuestDisclosure;
 use DateTimeImmutable;
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use OCA\Mcp\Access\Excluding\Events\EventRuleSnapshot;
@@ -47,7 +46,6 @@ final class PlanWarnings {
 	 * @param IUserManager $users names the owner of a shared calendar that is not the user's
 	 * @param LoggerInterface|null $logger receives the class of a failure, never its message
 	 * @param UserTimezone|null $zones timezone of the account, the one the times of an event without its own read in
-	 * @param GuestDisclosure|null $guestDisclosure Optional participant classification for warnings.
 	 */
 	public function __construct(
 		private CollisionCheck $collisions,
@@ -58,7 +56,6 @@ final class PlanWarnings {
 		private IUserManager $users,
 		private ?LoggerInterface $logger = null,
 		private ?UserTimezone $zones = null,
-		private ?GuestDisclosure $guestDisclosure = null,
 	) {}
 
 	/**
@@ -119,18 +116,20 @@ final class PlanWarnings {
 	 * @param VEvent $master proposed event
 	 * @param array<string, mixed> $arguments tool arguments
 	 * @param string $userId acting user
-	 * @return list<array{uid:string, email:string, displayName:string}>|null participants to check, or null for tools that do not check them
+	 * @return list<array{uid:string, email:string, displayName:string, kind?:string}>|null participants to check, or null for tools that do not check them
 	 */
 	private function guests(string $tool, VEvent $master, array $arguments, string $userId): ?array {
-		if (array_key_exists('external_guests', $arguments) && $this->guestDisclosure !== null) {
-			return $this->guestDisclosure->warningGuests($master);
-		}
 		if ($tool !== 'calendar_create_event' && $tool !== 'calendar_update_event') {
 			return null;
 		}
 		if ($tool === 'calendar_create_event' || array_key_exists('attendees', $arguments)) {
 			try {
-				return $this->attendees->resolve($arguments['attendees'] ?? [], $userId);
+				$guests = $this->attendees->resolve($arguments['attendees'] ?? [], $userId);
+				foreach ($arguments['external_guests'] ?? [] as $input) {
+					$email = strtolower((string)preg_replace('/^mailto:/i', '', $input));
+					$guests[] = ['uid' => $email, 'email' => $email, 'displayName' => $email, 'kind' => 'external'];
+				}
+				return $guests;
 			} catch (Throwable $e) {
 				$this->failed($e);
 				return null;

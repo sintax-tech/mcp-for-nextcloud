@@ -11,6 +11,18 @@ use Sabre\VObject\Reader;
 
 /** The existing update tool changes exactly one original identity; both preview and receipt describe that instance. */
 final class EditOccurrenceTest extends OccurrenceEditingCase {
+	/** @return void An occurrence cannot add guests under another organizer, even on an uninvited series. */
+	public function testForeignOrganizerRefusesFirstOccurrenceGuests(): void {
+		$this->seed("ORGANIZER:mailto:bob@example.invalid\n");
+		$before = $this->store->objects[1]['occurrences.ics'];
+		self::assertToolError(
+			$this->call('calendar_update_event', $this->arguments(['attendees' => ['carla']])),
+			\OCA\Mcp\Modules\Calendar\Presentation\CalendarMessages::notOrganizer(),
+		);
+		self::assertSame($before, $this->store->objects[1]['occurrences.ics']);
+		$this->assertNoWrites();
+	}
+
 	/** @return void The selected path cannot bypass the native preflight introduced by the series runtime proof. */
 	public function testNativeCapacityRefusalPrecedesOccurrencePlanAndEffect(): void {
 		$draft = $this->writeHandlers['calendar_update_event'];

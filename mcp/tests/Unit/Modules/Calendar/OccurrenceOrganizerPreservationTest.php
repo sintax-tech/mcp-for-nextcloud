@@ -18,7 +18,7 @@ use OCP\IUserManager;
 use PHPUnit\Framework\TestCase;
 use Sabre\VObject\Reader;
 
-final class OccurrenceOrganizerReproTest extends TestCase {
+final class OccurrenceOrganizerPreservationTest extends TestCase {
 	private function users(): IUserManager {
 		$users = $this->createMock(IUserManager::class);
 		$users->method('get')->willReturnCallback(function (string $uid) {
@@ -39,13 +39,11 @@ final class OccurrenceOrganizerReproTest extends TestCase {
 		$selected = (new OccurrenceLocator())->find($stored, '2026-03-02T09:00:00Z');
 		$users = $this->users();
 		$resolver = new AttendeeResolver($users);
-		{
-			$search = $this->createMock(ISearch::class);
-			$search->method('search')->willReturn([[], false]);
-			$accounts = new InvitableGuestAccounts($search, $users);
-			$grants = $this->createMock(GrantPolicy::class);
-			$change = new EventGuestChange($resolver, new ExternalGuestAdmission($grants, $accounts, $this->createMock(IAppConfig::class)), new EventBuilder());
-		}
+		$search = $this->createMock(ISearch::class);
+		$search->method('search')->willReturn([[], false]);
+		$accounts = new InvitableGuestAccounts($search, $users);
+		$grants = $this->createMock(GrantPolicy::class);
+		$change = new EventGuestChange($resolver, new ExternalGuestAdmission($grants, $accounts, $this->createMock(IAppConfig::class)), new EventBuilder());
 		$editor = new OccurrenceEdit(new EventBuilder(), new DateInput(), $resolver, $change);
 		$editor->apply($stored, $selected, ['attendees' => ['carol']], 'alice', new \DateTimeImmutable('2026-01-01T00:00:00Z'));
 		foreach ($stored->vcalendar->select('VEVENT') as $e) {
@@ -55,8 +53,9 @@ final class OccurrenceOrganizerReproTest extends TestCase {
 	}
 
 	public function testOrganizerOfOverride(): void {
-		$legacy = "ORGANIZER;CN=Alice Custom;SCHEDULE-AGENT=SERVER:mailto:ALICE@example.invali\r\n d\r\n";
-		$wired = $this->editedOrganizer();
-		self::assertSame($legacy, $wired);
+		self::assertSame(
+			"ORGANIZER;CN=Alice Custom;SCHEDULE-AGENT=SERVER:mailto:ALICE@example.invali\r\n d\r\n",
+			$this->editedOrganizer(),
+		);
 	}
 }

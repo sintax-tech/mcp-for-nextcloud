@@ -258,6 +258,19 @@ final class SeriesSplitDraftTest extends CalendarTestCase {
 		self::assertStringContainsString('RSVP=TRUE', $this->forecasts[0][0], 'The new series invites its attendees again');
 	}
 
+	/** @return void A split that adds the first guests adopts the organizer on the new series only. */
+	public function testFirstGuestsOnSplitUseTheActorAsOrganizer(): void {
+		$source = str_replace('SUMMARY:', "ORGANIZER:mailto:bob@example.invalid\r\nSUMMARY:", SeriesSplitCalendars::weekly());
+		$this->store->addObject(1, 'split.ics', $source);
+		$this->plan(['attendees' => ['carla'], 'send_invitations' => true]);
+		$new = \Sabre\VObject\Reader::read($this->forecasts[0][0]);
+		foreach ($new->select('VEVENT') as $event) {
+			self::assertSame('mailto:alice@example.invalid', (string)$event->ORGANIZER);
+		}
+		self::assertSame('mailto:carla@example.invalid', (string)$new->VEVENT->ATTENDEE);
+		self::assertSame($source, $this->store->objects[1]['split.ics']['data']);
+	}
+
 	/** @return void The gate is asked once about the original series of the requested UID and its native owner. */
 	public function testExclusionGateGetsTheOriginalSeries(): void {
 		$this->plan();

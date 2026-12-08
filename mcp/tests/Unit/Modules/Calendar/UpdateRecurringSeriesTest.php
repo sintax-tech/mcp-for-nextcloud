@@ -153,11 +153,21 @@ final class UpdateRecurringSeriesTest extends CalendarTestCase {
 		$this->call('calendar_update_event', $this->target(['attendees' => ['carla']]));
 		$master = $this->written();
 		self::assertSame('mailto:carla@example.invalid', (string)$master->ATTENDEE);
-		self::assertSame('mailto:bob@example.invalid', (string)$master->ORGANIZER);
+		self::assertSame('mailto:alice@example.invalid', (string)$master->ORGANIZER);
 		$this->dav->calls = [];
 		$this->store(str_replace("SUMMARY:Treino (moved)", "SUMMARY:Treino (moved)\nORGANIZER:mailto:bob@example.invalid\nATTENDEE:mailto:dave@example.invalid", self::OVERRIDE), "\nORGANIZER:mailto:bob@example.invalid");
 		self::assertToolError($this->call('calendar_update_event', $this->target(['attendees' => ['carla']])), CalendarMessages::notOrganizer());
 		$this->assertNoWrites();
+	}
+
+	/** @return void An organizer matching the actor keeps the original serialized property. */
+	public function testAddingSeriesGuestsPreservesTheActorsCustomOrganizer(): void {
+		$this->recurrenceGrants = ['recurrence'];
+		$this->store('', "\nORGANIZER;CN=Custom;SCHEDULE-AGENT=SERVER:mailto:ALICE@example.invalid");
+		$before = Reader::read($this->store->objects[1]['series.ics']['data'])->VEVENT->ORGANIZER->serialize();
+		$this->call('calendar_update_event', $this->target(['attendees' => ['carla'], 'send_invitations' => true]));
+		self::assertSame($before, $this->written()->ORGANIZER->serialize());
+		self::assertSame('mailto:carla@example.invalid', (string)$this->written()->ATTENDEE);
 	}
 
 	/**

@@ -15,7 +15,7 @@ use OCP\Collaboration\Collaborators\ISearch;
 use OCP\IUserManager;
 use PHPUnit\Framework\TestCase;
 use Sabre\VObject\Reader;
-final class DeletePlanReproTest extends TestCase {
+final class DeletePlanGuestDisclosureTest extends TestCase {
 	public function testDeletePlanWithoutGrant(): void {
 		$ics = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:x\r\nBEGIN:VEVENT\r\nUID:u1\r\nDTSTAMP:20260101T000000Z\r\nDTSTART:20260301T090000Z\r\nDTEND:20260301T100000Z\r\nSUMMARY:S\r\nORGANIZER:mailto:alice@example.invalid\r\nATTENDEE:mailto:guest@outside.example\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
 		$search = $this->createMock(ISearch::class);

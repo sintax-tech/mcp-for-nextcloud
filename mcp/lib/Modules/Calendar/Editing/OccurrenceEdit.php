@@ -85,6 +85,4 @@ final class OccurrenceEdit {
 		}
 		return $zone;
 	}
-
-
 }

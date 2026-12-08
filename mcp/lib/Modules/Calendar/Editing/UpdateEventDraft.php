@@ -123,8 +123,11 @@ final class UpdateEventDraft implements \OCA\Mcp\Modules\Calendar\Approval\Calen
 		}
 		$this->builder->setText($master, $textChanges);
 		if ($guestChanges) {
-			if (!$series && !$this->isOrganizer($master, $userId)) { throw CalendarException::blocked(CalendarMessages::notOrganizer()); }
-			$this->guestChanges->apply($master, $arguments, $userId);
+			$addingFirstGuests = !isset($master->ATTENDEE) && (!empty($arguments['attendees']) || !empty($arguments['external_guests']));
+			if (!$series && !$addingFirstGuests && !$this->isOrganizer($master, $userId)) {
+				throw CalendarException::blocked(CalendarMessages::notOrganizer());
+			}
+			$this->guestChanges->apply($master, $arguments, $userId, $series ? $stored->vcalendar : null);
 		}
 		if ($series) {
 			$this->series->apply($arguments, $before, $master, array_intersect_key($timingChanges, ['start' => true, 'timeZone' => true, 'allDay' => true]) !== []);
@@ -159,8 +162,6 @@ final class UpdateEventDraft implements \OCA\Mcp\Modules\Calendar\Approval\Calen
 			return SchemaBuilder::result($map($written, $row));
 		});
 	}
-
-
 
 	/**
 	 * @param VEvent $event event to inspect

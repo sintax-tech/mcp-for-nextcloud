@@ -51,18 +51,6 @@ final class GuestDisclosure {
 		return ['participants' => $participants, 'message' => $message, 'notificationDeliveryVerified' => false];
 	}
 
-	/** @param VEvent $event Admitted proposed event. @return list<array<string,string>> Participants for account-only availability and sharing warnings. */
-	public function warningGuests(VEvent $event): array {
-		$guests = [];
-		foreach ($event->select('ATTENDEE') as $property) {
-			$email = (string)preg_replace('/^mailto:/i', '', (string)$property);
-			$account = $this->accounts->find($email);
-			$guests[] = ['uid' => $account?->getUID() ?? $email, 'email' => $email,
-				'displayName' => $account?->getDisplayName() ?: $email, 'kind' => $account === null ? 'external' : 'internal'];
-		}
-		return $guests;
-	}
-
 	/** @param PreparedCalendarWrite $prepared Admitted proposal. @param string $actor Explicit actor. @param bool $notify Requested sending. @param bool $disclose Include opt-in participant classification. @param bool $changedGuests Guest arguments are present in a create/update request. @return array<string,mixed> Optional review extension. */
 	public function plan(PreparedCalendarWrite $prepared, string $actor, bool $notify, bool $disclose = false, bool $changedGuests = false): array {
 		if (!$this->grants->granted($actor, 'calendar', 'external_guests') || !$changedGuests) { return []; }

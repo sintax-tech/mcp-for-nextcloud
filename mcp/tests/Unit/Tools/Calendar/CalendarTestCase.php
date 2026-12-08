@@ -203,7 +203,6 @@ abstract class CalendarTestCase extends TestCase {
 			$this->users(),
 			$logger,
 			$zones,
-			$disclosure,
 		);
 		$this->module = CalendarTestModule::build(
 			$listCalendars,

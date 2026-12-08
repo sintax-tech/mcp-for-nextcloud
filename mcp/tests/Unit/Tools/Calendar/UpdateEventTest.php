@@ -193,6 +193,14 @@ final class UpdateEventTest extends CalendarTestCase {
 		$this->assertNoWrites();
 	}
 
+	public function testFirstGuestsReplaceTheForeignOrganizerOfAnUninvitedEvent(): void {
+		$this->store->addObject(1, 'o.ics', self::ics("UID:o\nDTSTART:20260302T100000Z\nDTEND:20260302T110000Z\nORGANIZER:mailto:bob@example.invalid"));
+		$this->call('calendar_update_event', ['calendar' => self::PERSONAL, 'uid' => 'o', 'attendees' => ['carla']]);
+		$written = Reader::read($this->store->objects[1]['o.ics']['data'])->VEVENT;
+		self::assertSame('mailto:alice@example.invalid', (string)$written->ORGANIZER);
+		self::assertSame('mailto:carla@example.invalid', (string)$written->ATTENDEE);
+	}
+
 	public function testRemovingGuestsCannotBypassRecurringAndOrganizerGuards(): void {
 		$this->store->addObject(1, 'r.ics', self::ics("UID:r\nDTSTART:20260302T100000Z\nDTEND:20260302T110000Z\nRRULE:FREQ=WEEKLY\nATTENDEE:mailto:bob@example.invalid"));
 		self::assertToolError($this->call('calendar_update_event', ['calendar' => self::PERSONAL, 'uid' => 'r', 'attendees' => []]), 'série recorrente');

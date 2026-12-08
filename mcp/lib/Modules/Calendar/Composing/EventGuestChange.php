@@ -10,9 +10,9 @@ namespace OCA\Mcp\Modules\Calendar\Composing;
 use OCA\Mcp\L10n\Translator;
 use OCA\Mcp\Modules\Calendar\Failures\CalendarArgumentException;
 use OCA\Mcp\Modules\Calendar\Presentation\CalendarMessages;
-use Sabre\VObject\Component\VEvent;
+use Sabre\VObject\Component\{VCalendar, VEvent};
 
-/** Applies the released attendee replacement, combined with explicit external addresses. */
+/** Replaces attendees and keeps the writing account as organizer when the new list has guests. */
 final class EventGuestChange {
 	/** @param AttendeeResolver $internal Released UID admission. @param ExternalGuestAdmission $external Extra grant and email admission. @param EventBuilder $builder Existing participant builder. */
 	public function __construct(private AttendeeResolver $internal, private ExternalGuestAdmission $external, private EventBuilder $builder) {}
@@ -25,56 +25,45 @@ final class EventGuestChange {
 		}
 	}
 
-	/** @param VEvent $event Admitted mutable event. @param array<string,mixed> $arguments Requested patches. @param string $actor Organizer actor. @return void */
-	public function apply(VEvent $event, array $arguments, string $actor): void {
-		$replaceInternal = array_key_exists('attendees', $arguments);
-		$replaceExternal = array_key_exists('external_guests', $arguments);
-		if (!$replaceInternal && !$replaceExternal) { return; }
-		if (!$replaceExternal) {
-			$this->replaceInternal($event, $arguments['attendees'], $actor);
+	/**
+	 * @param VEvent $event Admitted mutable event.
+	 * @param array<string,mixed> $arguments Requested patches.
+	 * @param string $actor Organizer actor.
+	 * @param VCalendar|null $series Whole series when the caller is changing its master.
+	 * @return void
+	 */
+	public function apply(VEvent $event, array $arguments, string $actor, ?VCalendar $series = null): void {
+		$includesExternal = array_key_exists('external_guests', $arguments);
+		if (!array_key_exists('attendees', $arguments) && !$includesExternal) {
 			return;
 		}
-		$statuses = [];
-		foreach ($event->select('ATTENDEE') as $property) {
-			$statuses[strtolower((string)preg_replace('/^mailto:/i', '', (string)$property))] = (string)($property['PARTSTAT'] ?? 'NEEDS-ACTION');
-		}
-		$external = $this->external->resolve($arguments['external_guests'], $actor, ($arguments['send_invitations'] ?? false) === true, $this->internal);
-		$this->replaceInternal($event, $arguments['attendees'] ?? [], $actor);
-		if ($external !== [] && !isset($event->ORGANIZER)) {
-			$organizer = $this->internal->organizer($actor);
-			$event->add('ORGANIZER', 'mailto:' . $organizer['email'], ['CN' => $organizer['displayName']]);
-		}
-		foreach ($external as $guest) {
-			$event->add('ATTENDEE', 'mailto:' . $guest['email'], ['CN' => $guest['email'], 'CUTYPE' => 'INDIVIDUAL',
-				'ROLE' => 'REQ-PARTICIPANT', 'PARTSTAT' => $statuses[$guest['email']] ?? 'NEEDS-ACTION', 'RSVP' => 'TRUE']);
-		}
 
-		$seen = [];
-		foreach ($event->select('ATTENDEE') as $property) {
-			$email = strtolower((string)$property);
-			if (isset($seen[$email])) { throw new CalendarArgumentException(CalendarMessages::attendeesInvalid()); }
-			$seen[$email] = true;
+		$external = $includesExternal
+			? $this->external->resolve($arguments['external_guests'], $actor, ($arguments['send_invitations'] ?? false) === true, $this->internal)
+			: [];
+		$guests = [...$this->internal->resolve($arguments['attendees'] ?? [], $actor), ...$external];
+		if ($includesExternal) {
+			$addresses = array_map('strtolower', array_column($guests, 'email'));
+			if (count($addresses) > AttendeeResolver::MAX_ATTENDEES || count(array_unique($addresses)) !== count($addresses)) {
+				throw new CalendarArgumentException(CalendarMessages::attendeesInvalid());
+			}
 		}
-		if (count($seen) > AttendeeResolver::MAX_ATTENDEES) {
-			throw new CalendarArgumentException(CalendarMessages::attendeesInvalid());
-		}
-	}
-
-	/** @param VEvent $event Admitted component. @param list<string> $uids Replacement internal UIDs. @param string $actor Organizer actor. @return void Released full-list replacement. */
-	private function replaceInternal(VEvent $event, array $uids, string $actor): void {
-		$guests = $this->internal->resolve($uids, $actor);
 		if ($guests === []) {
 			unset($event->ATTENDEE);
 			return;
 		}
+
+		$previous = (string)$event->ORGANIZER;
 		$organizer = $this->internal->organizer($actor);
-		if (isset($event->ORGANIZER)) {
-			$replacement = clone $event;
-			$this->builder->setAttendees($replacement, $guests, $organizer['email'], $organizer['displayName']);
-			unset($event->ATTENDEE);
-			foreach ($replacement->select('ATTENDEE') as $attendee) { $event->add(clone $attendee); }
-		} else {
-			$this->builder->setAttendees($event, $guests, $organizer['email'], $organizer['displayName']);
+		$this->builder->setAttendees($event, $guests, $organizer['email'], $organizer['displayName']);
+		if ($series !== null && $previous !== '' && strcasecmp($previous, (string)$event->ORGANIZER) !== 0) {
+			// Sabre requires one organizer across a series. Migrate explicit copies of the former organizer.
+			foreach ($series->select('VEVENT') as $component) {
+				if ($component !== $event && strcasecmp((string)$component->ORGANIZER, $previous) === 0) {
+					unset($component->ORGANIZER);
+					$component->add(clone $event->ORGANIZER);
+				}
+			}
 		}
 	}
 }

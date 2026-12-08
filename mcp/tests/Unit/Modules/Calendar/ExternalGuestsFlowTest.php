@@ -143,9 +143,12 @@ final class ExternalGuestsFlowTest extends CalendarTestCase {
 	}
 
 	/** @return void Adding an external address does not hide the shared-calendar warning for internal guests. */
-	public function testExternalGuestDoesNotHideInternalSharingWarning(): void {
+	public function testExternalGuestDoesNotHideInternalWarningsForAnInvisibleUid(): void {
+		$this->hiddenGuestAccounts = ['bob'];
+		$this->busyEmails = ['bob@example.invalid'];
 		$plan = $this->module->preview('calendar_create_event', $this->args() + ['attendees'=>['bob']], 'alice');
 		self::assertContains('calendarNotShared', array_column($plan['warnings'], 'type'));
+		self::assertContains('busy', array_column($plan['warnings'], 'type'));
 		$this->assertNoWrites();
 	}
 

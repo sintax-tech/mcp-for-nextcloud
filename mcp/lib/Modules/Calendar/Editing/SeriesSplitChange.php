@@ -55,7 +55,7 @@ final class SeriesSplitChange {
 		}
 		$this->builder->setText($master, array_intersect_key($arguments, array_flip(self::TEXT_FIELDS)));
 		$this->guestChanges->requireCompleteUpdate($arguments);
-		$this->guestChanges->apply($master, $arguments, $userId);
+		$this->guestChanges->apply($master, $arguments, $userId, $series);
 		if ($admitted) {
 			$this->series->rewrite($arguments, $before, $master, array_intersect_key($timing, ['start' => true, 'timeZone' => true, 'allDay' => true]) !== [], true);
 			if (array_key_exists('recurrence', $arguments)) { $this->keepMigrated($master, $before->master() ?? throw CalendarException::notFound(), (array)$arguments['recurrence']); }

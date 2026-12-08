@@ -59,6 +59,21 @@ final class OfficePackageTest extends TestCase {
 		$package->contentType('word/document.xml');
 	}
 
+	/** Processing instructions, comments and CDATA are counted on the bytes: up to the ceiling a part reads, past it none. */
+	public function testMarkupCeilingIsCountedOnTheBytes(): void {
+		$within = str_repeat('<!--c-->', OfficeLimits::MAX_MARKUP - 1); // plus the XML declaration
+		$parts = OoxmlFixture::docxParts();
+		$parts['word/settings.xml'] = '<?xml version="1.0"?><w:settings xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' . $within . '</w:settings>';
+		self::assertFalse($this->open(OoxmlFixture::zip($parts))->trackedChanges());
+		$parts['word/settings.xml'] = str_replace('<!--c-->', '<?pi?><!--c-->', $parts['word/settings.xml']);
+		try {
+			$this->open(OoxmlFixture::zip($parts))->trackedChanges();
+			self::fail('read');
+		} catch (OfficeRefusal $refusal) {
+			self::assertSame([OfficeRefusal::TOO_LARGE, 'too_large: markup'], [$refusal->reason, $refusal->getMessage()]);
+		}
+	}
+
 	/** A clean DOCX has no signature, macros or tracked changes; its types and relationships resolve. */
 	public function testCleanDocx(): void {
 		$package = $this->open(OoxmlFixture::zip(OoxmlFixture::docxParts()));

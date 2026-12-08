@@ -21,6 +21,12 @@ final class OfficeLimits {
 	public const MAX_RATIO = 200;
 	/** Parts smaller than this are never judged by their ratio: small XML compresses very well. */
 	public const RATIO_FROM_BYTES = 1024 * 1024;
+	/**
+	 * Most processing instructions, comments and CDATA sections (`<?`, `<!`) one part may hold, counted on its bytes
+	 * before any parser sees it: libxml keeps these nodes in memory until their parent closes, outside PHP's memory
+	 * limit, even in a streaming reader. Office writes only the XML declaration.
+	 */
+	public const MAX_MARKUP = 1000;
 
 	/** Constants only. */
 	private function __construct() {

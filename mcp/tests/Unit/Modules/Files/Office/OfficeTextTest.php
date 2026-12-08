@@ -97,6 +97,27 @@ final class OfficeTextTest extends TestCase {
 		self::assertSame(['', 'document_too_large', ReadingMessages::documentTooLarge()], [$result['text'], $result['lossless_reason'], $result['notice']]);
 	}
 
+	/**
+	 * libxml keeps processing instructions and comments until their parent closes, outside PHP's memory limit: a flood of
+	 * them is refused on the bytes before any reader, so the real memory of the process (RSS) barely grows.
+	 */
+	public function testMarkupFloodIsRefusedBeforeAnyReader(): void {
+		$pis = '';
+		$comments = [];
+		for ($i = 0; $i < 700000; $i++) {
+			$pis .= '<?p' . bin2hex(random_bytes(4)) . '?>';
+			$i < 200000 && $comments[] = '<!--' . bin2hex(random_bytes(4)) . '-->';
+		}
+		$xlsx = $this->xlsx(['S' => '<row r="1">' . $pis . '<c r="A1" t="inlineStr"><is><t>x</t></is></c></row>']);
+		$pptx = OoxmlFixture::pptx([['<p:sp><p:txBody><a:p>' . implode('', $comments) . '<a:r><a:t>x</a:t></a:r></a:p></p:txBody></p:sp>', null]]);
+		foreach (['xlsx' => $xlsx, 'pptx' => $pptx] as $kind => $bytes) {
+			[$status, $output] = $this->lowMemory($bytes, $kind, true);
+			self::assertSame(0, $status, $output);
+			self::assertMatchesRegularExpression('/^refused rss\+(\d+)$/', $output, $kind);
+			self::assertLessThan(24, (int)substr($output, strlen('refused rss+')), $kind . ': RSS growth in MiB');
+		}
+	}
+
 	/** Slides in presentation order, not file order; tables and line breaks; notes without slide number or date. */
 	public function testPptxSlidesAndNotes(): void {
 		$table = '<p:graphicFrame><a:graphic><a:graphicData><a:tbl><a:tr><a:tc><a:txBody><a:p><a:r><a:t>Célula</a:t></a:r></a:p></a:txBody></a:tc></a:tr></a:tbl></a:graphicData></a:graphic></p:graphicFrame>';
@@ -131,21 +152,25 @@ final class OfficeTextTest extends TestCase {
 	 *
 	 * @param string $bytes the file
 	 * @param string $kind xlsx or pptx
+	 * @param bool $rss whether to append " rss+N": the growth of the resident memory during the read, in MiB
 	 * @return array{0:int,1:string} exit status and what it printed: "refused", "extracted" or the fatal error
 	 */
-	private function lowMemory(string $bytes, string $kind): array {
+	private function lowMemory(string $bytes, string $kind, bool $rss = false): array {
 		$input = tempnam(sys_get_temp_dir(), 'ooxml');
 		file_put_contents($input, $bytes);
 		$script = '<?php require ' . var_export(dirname(__DIR__, 4) . '/bootstrap.php', true) . ';'
+			. ' $bytes = (string)file_get_contents($argv[1]); $unit = PHP_OS_FAMILY === "Darwin" ? 1 : 1024; $before = getrusage()["ru_maxrss"] * $unit;'
+			. ' register_shutdown_function(static function () use ($argv, $before, $unit): void { if (($argv[3] ?? "") === "rss") {'
+			. ' echo " rss+" . intdiv(max(0, getrusage()["ru_maxrss"] * $unit - $before), 1048576); } });'
 			. ' $temp = new class implements \\OCP\\ITempManager { public function getTemporaryFile($postFix = ""): string|false { return tempnam(sys_get_temp_dir(), "x"); }'
 			. ' public function getTemporaryFolder($postFix = ""): string|false { return false; } public function clean(): void {} public function cleanOld(): void {} public function getTempBaseDir(): string { return sys_get_temp_dir(); } };'
-			. ' try { (new \\OCA\\Mcp\\Modules\\Files\\Office\\OfficeDocumentText(new \\OCA\\Mcp\\Modules\\Files\\Office\\OfficePackages($temp)))->read((string)file_get_contents($argv[1]), $argv[2]); echo "extracted"; }'
+			. ' try { (new \\OCA\\Mcp\\Modules\\Files\\Office\\OfficeDocumentText(new \\OCA\\Mcp\\Modules\\Files\\Office\\OfficePackages($temp)))->read($bytes, $argv[2]); echo "extracted"; }'
 			. ' catch (\\OCA\\Mcp\\Modules\\Files\\Extraction\\SpreadsheetTooLarge $e) { echo "refused"; }'
 			. ' catch (\\OCA\\Mcp\\Modules\\Files\\Office\\OfficeRefusal $e) { echo $e->reason === "too_large" ? "refused" : $e->reason; }';
 		$runner = tempnam(sys_get_temp_dir(), 'xrun');
 		file_put_contents($runner, $script);
 		try {
-			exec(escapeshellarg(PHP_BINARY) . ' -d memory_limit=64M ' . escapeshellarg($runner) . ' ' . escapeshellarg($input) . ' ' . escapeshellarg($kind) . ' 2>&1', $output, $status);
+			exec(escapeshellarg(PHP_BINARY) . ' -d memory_limit=64M ' . escapeshellarg($runner) . ' ' . escapeshellarg($input) . ' ' . escapeshellarg($kind) . ($rss ? ' rss' : '') . ' 2>&1', $output, $status);
 		} finally {
 			unlink($input);
 			unlink($runner);

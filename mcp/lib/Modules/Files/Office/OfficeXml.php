@@ -12,7 +12,8 @@ use XMLReader;
 
 /**
  * Safe parsing of one OOXML part: a part with a DTD is refused, no entity is substituted or loaded, nothing is read from
- * the network, and malformed XML is refused instead of being read in part.
+ * the network, and malformed XML is refused instead of being read in part. A part with more processing instructions,
+ * comments and CDATA sections than {@see OfficeLimits::MAX_MARKUP} is refused on its bytes, before any parser.
  */
 final class OfficeXml {
 	/** Static parsing only. */
@@ -22,10 +23,11 @@ final class OfficeXml {
 	/**
 	 * @param string $xml the part
 	 * @return DOMDocument the parsed part
-	 * @throws OfficeRefusal for a DTD or malformed XML
+	 * @throws OfficeRefusal for a DTD, malformed XML, or more markup than {@see OfficeLimits::MAX_MARKUP}
 	 */
 	public static function dom(string $xml): DOMDocument {
 		self::refuseDtd($xml);
+		self::refuseMarkup($xml);
 		$internal = libxml_use_internal_errors(true);
 		libxml_clear_errors();
 		try {
@@ -47,10 +49,11 @@ final class OfficeXml {
 	 * @param string $xml the part
 	 * @param callable(XMLReader):T $read reads the whole stream
 	 * @return T what the callback answered
-	 * @throws OfficeRefusal for a DTD or malformed XML
+	 * @throws OfficeRefusal for a DTD, malformed XML, or more markup than {@see OfficeLimits::MAX_MARKUP}
 	 */
 	public static function stream(string $xml, callable $read): mixed {
 		self::refuseDtd($xml);
+		self::refuseMarkup($xml);
 		$internal = libxml_use_internal_errors(true);
 		libxml_clear_errors();
 		$reader = new XMLReader();
@@ -77,6 +80,17 @@ final class OfficeXml {
 	private static function refuseDtd(string $xml): void {
 		if (stripos($xml, '<!DOCTYPE') !== false || stripos($xml, '<!ENTITY') !== false) {
 			throw new OfficeRefusal(OfficeRefusal::DTD);
+		}
+	}
+
+	/**
+	 * @param string $xml the part
+	 * @throws OfficeRefusal ({@see OfficeRefusal::TOO_LARGE}) when it holds more processing instructions, comments and
+	 *         CDATA sections than {@see OfficeLimits::MAX_MARKUP}, counted on the bytes before any parser
+	 */
+	private static function refuseMarkup(string $xml): void {
+		if (substr_count($xml, '<?') + substr_count($xml, '<!') > OfficeLimits::MAX_MARKUP) {
+			throw new OfficeRefusal(OfficeRefusal::TOO_LARGE, 'markup');
 		}
 	}
 }

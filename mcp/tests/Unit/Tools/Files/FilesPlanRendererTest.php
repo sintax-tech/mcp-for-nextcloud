@@ -11,6 +11,10 @@ use OCA\Files_Versions\Versions\FakeVersion;
 use OCA\Files_Versions\Versions\FakeVersionManager;
 use OCA\Mcp\L10n\Translator;
 use OCA\Mcp\Tests\Unit\L10n\JsonL10n;
+use OCA\Mcp\Tests\Unit\Contract\EffectContracts\FilesContractWiring;
+use OCA\Mcp\Tests\Unit\Contract\Oracle\EffectsGate;
+use OCA\Mcp\Tests\Unit\Modules\Files\Office\OoxmlFixture;
+use OCA\Mcp\Tests\Unit\Tools\Files\Sharing\FakeShares;
 use OCA\Mcp\Tests\Unit\Tools\FakeUsers;
 use OCA\Mcp\Platform\FileAccess\NodeAccessInfo;
 use OCA\Mcp\Modules\Files\Backups\FileBackup;
@@ -285,7 +289,19 @@ final class FilesPlanRendererTest extends FilesToolsTestCase {
 		$plans['files_add_comment'] = \OCA\Mcp\Tests\Unit\Modules\Files\CommentWorld::samplePlan();
 		$favorite = new \OCA\Mcp\Tests\Unit\Modules\Files\FavoriteWriteWorld(fn (string $class): object => $this->createMock($class));
 		$plans['files_set_favorite'] = $favorite->tool->preview(['path' => '/shared.txt', 'favorite' => true], new \OCA\Mcp\Mcp\Tools\ToolContext('alice'));
+		$plans['files_office_docx_replace'] = $this->docxPlan();
 		$this->assertEveryWriteToolHasAReadablePlan($this->module, \OCA\Mcp\Tests\Unit\Tools\Files\Deletion\DeletePlanContract::include($this, $this->tree, $plans));
+	}
+
+	/** @return array<string,mixed> real DOCX preview through the Files module with protected and editable matches */
+	private function docxPlan(): array {
+		$body = '<w:p><w:r><w:t>Test</w:t></w:r><w:hyperlink><w:r><w:t>Test</w:t></w:r></w:hyperlink></w:p>';
+		$this->tree->addFile('/alice/files/document.docx', OoxmlFixture::zip(OoxmlFixture::docxParts($body)));
+		$gate = new EffectsGate($this);
+		$wiring = new FilesContractWiring($this, $gate, $this->tree, new FakeShares($this));
+		$gate->serve(fn (): array => [$wiring->module()]);
+		$preview = $gate->call('files_office_docx_replace', ['path' => '/document.docx', 'find' => 'Test', 'replace' => 'New'])['body']->result->structuredContent;
+		return json_decode(json_encode($preview, JSON_THROW_ON_ERROR), true, 512, JSON_THROW_ON_ERROR);
 	}
 
 	public function testNamesWithMarkdownStayLiteralInsteadOfBreakingTheBold(): void {

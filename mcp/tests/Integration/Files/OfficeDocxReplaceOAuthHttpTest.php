@@ -36,6 +36,8 @@ final class OfficeDocxReplaceOAuthHttpTest extends OAuthAccountTestCase {
 			$plan = $client->tool('files_office_docx_replace', $args);
 			self::assertTrue($plan->ok(), $plan->describe());
 			self::assertTrue($plan->structured()['requiresConfirmation']);
+			self::assertStringContainsString('Replace a passage of', $plan->text());
+			self::assertStringContainsString('Editable DOCX occurrences: 1.', $plan->text());
 			self::assertSame($original, $file->getContent(), 'Preview must preserve every source byte');
 			$done = $client->tool('files_office_docx_replace', $args + ['confirm' => true, 'plan_state' => $plan->structured()['plan_state']]);
 			self::assertTrue($done->ok(), $done->describe());

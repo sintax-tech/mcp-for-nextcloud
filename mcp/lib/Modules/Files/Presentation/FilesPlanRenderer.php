@@ -23,6 +23,7 @@ final class FilesPlanRenderer {
 			$lines = match ($tool) {
 				'files_delete' => \OCA\Mcp\Modules\Files\Deletion\DeletePlanText::lines($plan),
 				'files_edit', 'files_replace' => EditingPlanText::content($tool, $plan),
+				'files_office_docx_replace' => DocxPlanText::lines($plan),
 				'files_checkout' => CheckoutPlanText::checkout($plan),
 				'files_copy' => ReorganizationPlanText::copy($plan),
 				'files_mkdir' => ReorganizationPlanText::mkdir($plan),

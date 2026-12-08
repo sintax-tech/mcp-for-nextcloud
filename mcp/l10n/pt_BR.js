@@ -2738,6 +2738,9 @@ OC.L10N.register(
     "The matching text touches a smart tag boundary." : "O trecho toca o limite de uma marca inteligente.",
     "The matching text crosses an optional hyphen boundary." : "O trecho cruza um hífen opcional.",
     "The matching text crosses a drawing boundary." : "O trecho cruza o limite de um desenho.",
-    "The matching text touches an unsupported Word markup boundary." : "O trecho toca o limite de uma marcação do Word sem suporte."
+    "The matching text touches an unsupported Word markup boundary." : "O trecho toca o limite de uma marcação do Word sem suporte.",
+    "Editable DOCX occurrences: %s." : "Ocorrências editáveis no DOCX: %s.",
+    "Protected occurrence in %s: %s %s" : "Ocorrência protegida em %s: %s %s",
+    "Existing macros are preserved." : "As macros existentes são preservadas."
 },
 "nplurals=3; plural=(n == 0 || n == 1) ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;");

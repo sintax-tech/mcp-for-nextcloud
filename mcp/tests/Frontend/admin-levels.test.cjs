@@ -41,7 +41,7 @@ test('levels are None, Read, Edit and Full, or None and Read for a module with o
 	for (const module of ['notes', 'deck', 'contacts', 'tasks', 'talk']) {
 		assert.deepEqual(plain(Levels.levels(module, modules[module])), ['none', 'read', 'edit', 'full'], module)
 	}
-	assert.deepEqual(plain(Levels.levels('calendar', modules.calendar)), ['none', 'read', 'edit', 'full', 'subscriptions'])
+	assert.deepEqual(plain(Levels.levels('calendar', modules.calendar)), ['none', 'read', 'edit', 'full', 'subscriptions', 'external_guests'])
 	assert.deepEqual(plain(Levels.levels('files', modules.files)), ['none', 'read', 'edit', 'full', 'move_across'])
 	assert.deepEqual(plain(Levels.levels('people', modules.people)), ['none', 'read'])
 	assert.deepEqual(plain(Levels.levels('logs', modules.logs)), ['none', 'read'])
@@ -52,7 +52,7 @@ test('the documented mapping: each level adds its tier to the one below', () => 
 	const expect = {
 		files: { read: ['read'], edit: ['read', 'edit', 'create', 'move', 'restore'], full: modules.files.filter((op) => op !== 'move_across'), move_across: modules.files },
 		notes: { read: ['read'], edit: ['read', 'create', 'edit', 'move'], full: modules.notes },
-		calendar: { read: ['read'], edit: ['read', 'create', 'edit', 'move'], full: modules.calendar.filter((operation) => operation !== 'subscriptions'), subscriptions: modules.calendar },
+		calendar: { read: ['read'], edit: ['read', 'create', 'edit', 'move'], full: modules.calendar.filter((operation) => !['subscriptions', 'external_guests'].includes(operation)), subscriptions: modules.calendar.filter((operation) => operation !== 'external_guests'), external_guests: modules.calendar },
 		contacts: { read: ['read'], edit: ['read', 'create', 'edit'], full: modules.contacts },
 		talk: { read: ['read'], edit: ['read', 'reply', 'attach', 'quote'], full: modules.talk },
 	}

@@ -72,6 +72,7 @@ final class UpdateEventDraft implements \OCA\Mcp\Modules\Calendar\Approval\Calen
 		private \OCA\Mcp\Modules\Calendar\Writing\RecurrenceCapacity $capacity,
 		private OccurrenceDraft $occurrences,
 		private SeriesSplitDraft $splits,
+		private ?\OCA\Mcp\Modules\Calendar\Composing\EventGuestChange $guestChanges = null,
 	) {}
 
 	/**
@@ -100,7 +101,7 @@ final class UpdateEventDraft implements \OCA\Mcp\Modules\Calendar\Approval\Calen
 		}
 		$timingChanges = array_intersect_key($arguments, array_flip(self::TIMING_FIELDS));
 		$textChanges = array_intersect_key($arguments, array_flip(self::TEXT_FIELDS));
-		$guestChanges = array_key_exists('attendees', $arguments);
+		$guestChanges = array_key_exists('attendees', $arguments) || array_key_exists('external_guests', $arguments);
 		if ($timingChanges === [] && $textChanges === [] && !$guestChanges && !array_key_exists('alarms', $arguments) && !array_key_exists('recurrence', $arguments) && !array_key_exists('availability', $arguments)) {
 			throw new CalendarArgumentException(CalendarMessages::noFieldGiven());
 		}
@@ -117,7 +118,13 @@ final class UpdateEventDraft implements \OCA\Mcp\Modules\Calendar\Approval\Calen
 		}
 		$this->builder->setText($master, $textChanges);
 		if ($guestChanges) {
-			$this->replaceGuests($master, $arguments['attendees'] ?? [], $userId, $series);
+			if ($this->guestChanges !== null) {
+				if (!$series && !$this->isOrganizer($master, $userId)) { throw CalendarException::blocked(CalendarMessages::notOrganizer()); }
+				$this->guestChanges->apply($master, $arguments, $userId);
+			} else {
+				if (array_key_exists('external_guests', $arguments)) { throw CalendarException::blocked(CalendarMessages::DAV_FAILURE); }
+				$this->replaceGuests($master, $arguments['attendees'] ?? [], $userId, $series);
+			}
 		}
 		if ($series) {
 			$this->series->apply($arguments, $before, $master, array_intersect_key($timingChanges, ['start' => true, 'timeZone' => true, 'allDay' => true]) !== []);
@@ -130,12 +137,12 @@ final class UpdateEventDraft implements \OCA\Mcp\Modules\Calendar\Approval\Calen
 		// If-Match always carries the ETag just read, even when the client sent none, so a change
 		// made between the read and the write loses instead of being overwritten (an ETag mismatch aborts the update).
 		return new \OCA\Mcp\Modules\Calendar\Approval\PreparedCalendarWrite($calendar, null, $before, $stored->vcalendar, function () use ($calendar, $stored, $notify, $userId, $arguments, $before, $series): array {
-			$map = function ($written, $row) use ($calendar, $notify, $series): array {
+			$map = function ($written, $row) use ($calendar, $notify, $series, $userId, $arguments): array {
 				// The master is the VEVENT without RECURRENCE-ID, wherever the object stores it.
 				$master = \OCA\Mcp\Modules\Calendar\Presentation\RecurrencePlan::master($written) ?? $written->VEVENT;
 				$timing = $this->builder->timing($master);
 				return $this->mapper->toItem($master, $timing['start'], $timing['end'], $calendar, Classification::FULL)
-					+ ['etag' => $row['etag'], 'scheduling' => $this->scheduling->report($notify, $written)]
+					+ ['etag' => $row['etag'], 'scheduling' => $this->scheduling->report($notify, $written, '', null, array_key_exists('external_guests', $arguments) ? $userId : null)]
 					+ ($series ? \OCA\Mcp\Modules\Calendar\Presentation\RecurrencePlan::receipt($written) : []);
 			};
 			if (array_key_exists('alarms', $arguments)) {

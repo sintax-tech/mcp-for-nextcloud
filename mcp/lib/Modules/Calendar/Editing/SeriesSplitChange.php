@@ -31,7 +31,7 @@ final class SeriesSplitChange {
 	 * @param ExplicitDates $explicit RDATE and EXDATE values, merged by identity.
 	 */
 	public function __construct(private SeriesEdit $series, private EventBuilder $builder, private DateInput $dates, private AttendeeResolver $attendees,
-		private ExplicitDates $explicit = new ExplicitDates()) {}
+		private ExplicitDates $explicit = new ExplicitDates(), private ?\OCA\Mcp\Modules\Calendar\Composing\EventGuestChange $guestChanges = null) {}
 
 	/**
 	 * @param array<string, mixed> $arguments Validated update arguments; splitFrom and the identifying fields are ignored.
@@ -45,14 +45,18 @@ final class SeriesSplitChange {
 		$before = new StoredEvent(0, '', '', clone $series);
 		$master = (new StoredEvent(0, '', '', $series))->master() ?? throw CalendarException::notFound();
 		$timing = array_intersect_key($arguments, array_flip(self::TIMING_FIELDS));
-		$guests = array_key_exists('attendees', $arguments);
+		$guests = array_key_exists('attendees', $arguments) || array_key_exists('external_guests', $arguments);
 		// Authority was decided for the whole split by SeriesSplitPolicy; admission keeps the series rules themselves.
 		$admitted = $this->series->admit($arguments, $userId, $before, $timing !== [], $guests, static fn (): bool => true);
 		if ($timing !== []) {
 			$this->builder->setTiming($master, (new EventTimingChange($this->builder, $this->dates))->merge($master, $timing, $admitted ? $this->series->zone($before) : null));
 		}
 		$this->builder->setText($master, array_intersect_key($arguments, array_flip(self::TEXT_FIELDS)));
-		if ($guests) {
+		if ($this->guestChanges !== null && $guests) {
+			$this->guestChanges->apply($master, $arguments, $userId);
+		} elseif (array_key_exists('external_guests', $arguments)) {
+			throw CalendarException::blocked(CalendarMessages::DAV_FAILURE);
+		} elseif ($guests) {
 			$uids = $arguments['attendees'] ?? [];
 			if ($uids === []) {
 				unset($master->ATTENDEE);

@@ -18,7 +18,7 @@ final class SeriesSplitReceipt {
 	/** @param string $status Applied, partial, rejected or uncertain. @param array<string, mixed> $new First write/read states. @param array<string, mixed> $old Second write/read states. @param SeriesSplitContext $split Context of this confirmed preparation. @param bool $hidden Current admission no longer permits references or details. @return array<string, mixed> No server data, approval reservation or guessed delivery receipt. */
 	public static function result(string $status, array $new, array $old, SeriesSplitContext $split, bool $hidden): array {
 		if ($hidden) {
-			foreach (['uid', 'uri', 'etag'] as $key) { unset($new[$key], $old[$key]); }
+			foreach (['uid', 'uri', 'etag', 'guestDisclosure'] as $key) { unset($new[$key], $old[$key]); }
 		}
 		$message = SeriesSplitReceiptMessages::outcome($status, $new, $old);
 		if ($status === 'partial' && isset($new['uid'])) { $message .= ' ' . SeriesSplitReceiptMessages::newSeries($new['uid']); }

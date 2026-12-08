@@ -34,7 +34,7 @@ final class CalendarDraftApproval {
 	 * @param PlanWarnings $warnings the collision, availability and sharing warnings of the plan
 	 * @param UserTimezone|null $zones timezone of the account: the plan names it, so every time of it reads in the zone the user lives in
 	 */
-	public function __construct(private Scheduling $scheduling, private EventBuilder $builder, private SharedGuard $sharedGuard, private PlanWarnings $warnings, private ?UserTimezone $zones = null) {}
+	public function __construct(private Scheduling $scheduling, private EventBuilder $builder, private SharedGuard $sharedGuard, private PlanWarnings $warnings, private ?UserTimezone $zones = null, private ?\OCA\Mcp\Modules\Calendar\Presentation\GuestDisclosure $guests = null) {}
 
 	/**
 	 * The plan of a write: what the event looks like now, what it would look like after, and what sending it
@@ -53,6 +53,7 @@ final class CalendarDraftApproval {
 		[$prepared, $shared] = $this->prepare($tool, $arguments, $userId);
 		return \OCA\Mcp\Modules\Calendar\Presentation\RecurrencePlan::withWarnings(\OCA\Mcp\Modules\Calendar\Presentation\AlarmPlan::withWarnings(['requiresConfirmation' => true, 'message' => CalendarMessages::approvalPrompt()]
 			+ $this->plan($name, $prepared, $arguments)
+			+ ($this->guests?->plan($prepared, $userId, ($arguments['send_invitations'] ?? false) === true, array_key_exists('external_guests', $arguments)) ?? [])
 			+ ['timezone' => $this->zones?->forUser($userId)->getName()]
 			+ ['shared' => $shared]
 			+ ($this->warnings->applies($name) ? \OCA\Mcp\Modules\Calendar\Scheduling\SeriesWarnings::forWrite($this->warnings, $name, self::changed($prepared), $arguments, $userId) : [])));

@@ -52,11 +52,12 @@ final class CreateEvent implements WriteTool {
 				'alarms' => CalendarSchema::alarms(),
 				'availability' => CalendarSchema::availability(),
 				'attendees' => CalendarSchema::attendees(),
+				'external_guests' => CalendarSchema::externalGuests(),
 				'send_invitations' => CalendarSchema::sendInvitations(),
 				'recurrence' => \OCA\Mcp\Modules\Calendar\Presentation\RecurrenceSchema::property(),
 			],
 			['calendar', 'summary', 'start', 'end'], true,
-			['recurrence' => \OCA\Mcp\Modules\Calendar\Creation\RecurringSeries::OPERATION],
+			['external_guests' => 'external_guests', 'recurrence' => \OCA\Mcp\Modules\Calendar\Creation\RecurringSeries::OPERATION],
 		);
 	}
 

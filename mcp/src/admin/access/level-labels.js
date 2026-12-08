@@ -16,6 +16,7 @@
 			edit: t('mcp', 'Edit'),
 			full: t('mcp', 'Full'),
 			subscriptions: t('mcp', 'Full and subscribed calendars'),
+			external_guests: t('mcp', 'Full, subscribed calendars and external guests'),
 			forms_write: t('mcp', 'Read and write forms'),
 			forms_write_results: t('mcp', 'Read and write forms and read responses'),
 			folders: t('mcp', 'Accounts and folders'),

@@ -23,7 +23,7 @@ final class OccurrenceEdit {
 	 * @param DateInput $dates Strict parsing of public timing arguments.
 	 * @param AttendeeResolver $attendees Internal attendee IDs resolved through the native account directory.
 	 */
-	public function __construct(private EventBuilder $builder, private DateInput $dates, private AttendeeResolver $attendees) {}
+	public function __construct(private EventBuilder $builder, private DateInput $dates, private AttendeeResolver $attendees, private ?\OCA\Mcp\Modules\Calendar\Composing\EventGuestChange $guestChanges = null) {}
 
 	/**
 	 * @param StoredEvent $stored Mutable proposal, separate from the before snapshot.
@@ -39,7 +39,7 @@ final class OccurrenceEdit {
 		if (!array_key_exists('participationStatus', $arguments) && array_key_exists('recurrence', $arguments)) {
 			throw new CalendarArgumentException(OccurrenceMessages::seriesArguments(), 'recurrence', OccurrenceMessages::seriesArguments());
 		}
-		if (array_intersect_key($arguments, array_flip(['start', 'end', 'allDay', 'timeZone', 'summary', 'description', 'location', 'attendees', 'alarms', 'availability', 'participationStatus'])) === []) {
+		if (array_intersect_key($arguments, array_flip(['start', 'end', 'allDay', 'timeZone', 'summary', 'description', 'location', 'attendees', 'external_guests', 'alarms', 'availability', 'participationStatus'])) === []) {
 			throw new CalendarArgumentException(CalendarMessages::noFieldGiven());
 		}
 		$event = $selected->event;
@@ -56,7 +56,9 @@ final class OccurrenceEdit {
 				$this->builder->setTiming($event, (new EventTimingChange($this->builder, $this->dates))->merge($event, $timing, $zone));
 			}
 			$this->builder->setText($event, array_intersect_key($arguments, array_flip(['summary', 'description', 'location'])));
-			if (array_key_exists('attendees', $arguments)) { $this->guests($event, $arguments['attendees'], $userId); }
+			if ($this->guestChanges !== null) { $this->guestChanges->apply($event, $arguments, $userId); }
+			elseif (array_key_exists('external_guests', $arguments)) { throw CalendarException::blocked(CalendarMessages::DAV_FAILURE); }
+			elseif (array_key_exists('attendees', $arguments)) { $this->guests($event, $arguments['attendees'], $userId); }
 			EventAlarms::apply($event, $arguments);
 			EventAvailability::apply($event, $arguments);
 		}

@@ -56,6 +56,7 @@
 				'occurrence.delete': t('mcp', 'cancel one occurrence'),
 				'series.split': t('mcp', 'split a recurring series'),
 				subscriptions: t('mcp', 'subscribed calendars'),
+				external_guests: t('mcp', 'external calendar guests'),
 				'file.initialize': t('mcp', 'file conversations'),
 				reply: t('mcp', 'reply'),
 				attach: t('mcp', 'attach'),
@@ -101,6 +102,9 @@
 			}
 			if (module === 'calendar' && operation === 'transfer') {
 				return t('mcp', 'Move an event to another person’s calendar')
+			}
+			if (module === 'calendar' && operation === 'external_guests') {
+				return t('mcp', 'Invite external email guests through native scheduling after a confirmed plan; also needs create or edit; starts off')
 			}
 			if (module === 'calendar' && operation === 'subscriptions') {
 				return t('mcp', 'Read cached external calendar subscriptions as untrusted third-party data; read-only, starts off, unavailable with a restricted calendar scope')

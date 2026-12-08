@@ -2,6 +2,11 @@
 	"base": "46006682",
 	"psr4": {"OCA\\Mcp\\": "lib/"},
 	"entries": [
+		{"path":"lib/Modules/Calendar/Scheduling/SharingSuggestions.php","fqcn":"OCA\\Mcp\\Modules\\Calendar\\Scheduling\\SharingSuggestions","target":"stays","owner":"Modules\\Calendar","ticket":null},
+		{"path":"lib/Modules/Calendar/Composing/EventGuestChange.php","fqcn":"OCA\\Mcp\\Modules\\Calendar\\Composing\\EventGuestChange","target":"stays","owner":"Modules\\Calendar","ticket":null},
+		{"path":"lib/Modules/Calendar/Composing/ExternalGuestAdmission.php","fqcn":"OCA\\Mcp\\Modules\\Calendar\\Composing\\ExternalGuestAdmission","target":"stays","owner":"Modules\\Calendar","ticket":null},
+		{"path":"lib/Modules/Calendar/Composing/InvitableGuestAccounts.php","fqcn":"OCA\\Mcp\\Modules\\Calendar\\Composing\\InvitableGuestAccounts","target":"stays","owner":"Modules\\Calendar","ticket":null},
+		{"path":"lib/Modules/Calendar/Presentation/GuestDisclosure.php","fqcn":"OCA\\Mcp\\Modules\\Calendar\\Presentation\\GuestDisclosure","target":"stays","owner":"Modules\\Calendar","ticket":null},
 		{"path":"lib/Modules/Deck/Integration/CardColors.php","fqcn":"OCA\\Mcp\\Modules\\Deck\\Integration\\CardColors","target":"stays","owner":"Modules\\Deck","ticket":null},
 		{"path":"lib/Modules/Deck/Tools/CloneCard.php","fqcn":"OCA\\Mcp\\Modules\\Deck\\Tools\\CloneCard","target":"stays","owner":"Modules\\Deck","ticket":null},
 		{"path":"lib/Modules/Deck/Cloning/CloneCardHandler.php","fqcn":"OCA\\Mcp\\Modules\\Deck\\Cloning\\CloneCardHandler","target":"stays","owner":"Modules\\Deck","ticket":null},

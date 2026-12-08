@@ -187,13 +187,11 @@ OC.L10N.register(
     "labels" : "etiquetas",
     "Using labels while creating a card requires the deck.labels permission of this app. Ask an administrator." : "Usar etiquetas al crear una tarjeta requiere el permiso deck.labels de esta aplicación. Consulte con un administrador.",
     "The card was created, but labels %s were not completed. Some writes may have succeeded; later steps were stopped. Read the board and card before making any new request." : "La tarjeta se creó, pero no se completaron las etiquetas %s. Algunas escrituras pueden haber tenido éxito; los pasos posteriores se detuvieron. Lea el tablero y la tarjeta antes de hacer otra solicitud.",
-
     "List own notifications" : "Listar notificaciones propias",
     "Provide a notification limit between 1 and 200." : "Indique un límite de notificaciones entre 1 y 200.",
     "The notification inbox is unavailable." : "La bandeja de notificaciones no está disponible.",
     "mail_save_attachment saves one unchanged attachment to a new file in Files with mail.save, a confirmed plan and confirm_shared for a foreign destination. It uses BODY.PEEK, refuses occupied names unless replace is passed, applies the final-name file type policy and reports the effective byte limit and any uncertain write. replace requires native versioning and keeps a verified copy of the current file, except while the administrator suspended copies; the plan and receipt then say that no copy was made." : "mail_save_attachment guarda un adjunto intacto en un archivo nuevo en Archivos con mail.save, un plan confirmado y confirm_shared para un destino ajeno. Usa BODY.PEEK, rechaza nombres ocupados salvo que se indique replace, aplica la política de tipos por el nombre final e informa del límite efectivo en bytes y de cualquier escritura incierta. replace requiere el versionado nativo y conserva una copia verificada del archivo actual, salvo mientras el administrador haya suspendido las copias; entonces el plan y el recibo indican que no hubo copia.",
     "Messages, attachments, mailbox changes and saving attachments to Files" : "Mensajes, adjuntos, cambios en el buzón y guardado de adjuntos en Archivos",
-
     "Save a mail attachment to Files" : "Guardar un adjunto de correo en Archivos",
     "save attachment" : "guardar adjunto",
     "Save one unchanged mail attachment to a new file in Files after a confirmed plan; requires Mail 5.10.11 or later; starts off" : "Guardar un adjunto de correo intacto en un archivo nuevo tras un plan confirmado; requiere Mail 5.10.11 o posterior; empieza desactivado",
@@ -204,7 +202,6 @@ OC.L10N.register(
     "Save one unchanged attachment to this new file. Its bytes may become visible to people with access to the destination folder. A failed write may leave a partial file; it will not be deleted automatically." : "Guardar un adjunto intacto en este archivo nuevo. Sus bytes podrán ser visibles para personas con acceso a la carpeta de destino. Un fallo puede dejar un archivo parcial; no se eliminará automáticamente.",
     "The save could not be verified. A new or partial file may remain at the destination. Check Files before trying again." : "No se pudo verificar el guardado. Puede quedar un archivo nuevo o parcial en el destino. Revise Archivos antes de reintentarlo.",
     "The new file was read back and its size and SHA-256 match the attachment." : "Se volvió a leer el archivo nuevo y su tamaño y SHA-256 coinciden con el adjunto.",
-
     "Dismiss own notification" : "Descartar notificación propia",
     "Provide a notification id of 1 or greater." : "Indique un id de notificación de 1 o mayor.",
     "Dismissing notifications is not available." : "Descartar notificaciones no está disponible.",
@@ -2681,6 +2678,18 @@ OC.L10N.register(
     "- Label created on the destination board: %s" : "- Etiqueta creada en el tablero de destino: %s",
     "Nothing was changed. After your approval Deck copies the card below into the destination list." : "No se ha cambiado nada. Tras su aprobación, Deck copia la tarjeta siguiente en la lista de destino.",
     "The card was cloned (id %s), but the result could not be confirmed. Check the card before trying again; it was not tried again." : "La tarjeta se clonó (id %s), pero no se pudo confirmar el resultado. Revise la tarjeta antes de volver a intentarlo; no se volvió a intentar.",
-    "Setting the color of the copy could not be confirmed. Check the card before trying again; it was not tried again." : "No se pudo confirmar el color de la copia. Revise la tarjeta antes de volver a intentarlo; no se volvió a intentar."
+    "Setting the color of the copy could not be confirmed. Check the card before trying again; it was not tried again." : "No se pudo confirmar el color de la copia. Revise la tarjeta antes de volver a intentarlo; no se volvió a intentar.",
+    "This email belongs to an invitable account. Use attendees with the account ID from users_search." : "Este correo pertenece a una cuenta que puede ser invitada. Use attendees con el ID de cuenta obtenido con users_search.",
+    "Email invitations are disabled on this server. Enable invitation emails or set send_invitations=false to save external guests without notifying them." : "Las invitaciones por correo están desactivadas en este servidor. Actívelas o use send_invitations=false para guardar invitados externos sin notificarlos.",
+    "Nextcloud will attempt to email the external guests outside this server. Delivery is not verified. A sent invitation cannot be recalled; an update or removal may send another email." : "Nextcloud intentará enviar un correo a los invitados externos a este servidor. No se verifica la entrega. Una invitación enviada no se puede retirar; una actualización o eliminación puede enviar otro correo.",
+    "External guests will be saved without being notified. No invitation email will be sent for this request." : "Los invitados externos se guardarán sin notificación. No se enviará ningún correo de invitación en esta solicitud.",
+    "internal account" : "cuenta interna",
+    "external email" : "correo externo",
+    "- Guest types: %s" : "- Tipos de invitados: %s",
+    "Full, subscribed calendars and external guests" : "Completo, calendarios suscritos e invitados externos",
+    "external calendar guests" : "invitados externos del calendario",
+    "Invite external email guests through native scheduling after a confirmed plan; also needs create or edit; starts off" : "Invitar a personas externas por correo mediante la programación nativa tras un plan confirmado; también requiere crear o editar; empieza desactivado",
+    "- External guests removed: %s" : "- Invitados externos eliminados: %s",
+    "external_guests" : "invitados externos"
 },
 "nplurals=3; plural=n == 1 ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;");

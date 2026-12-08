@@ -43,6 +43,24 @@ final class GrantPolicyGroupsTest extends TestCase {
 		$this->data->app = $service === null ? [] : ['mcp' => ['service_enabled' => $service]];
 	}
 
+	/** @return void An upgraded personal or group Full policy never acquires external invitations by omission. */
+	public function testOldCalendarFullPoliciesKeepExternalGuestsDenied(): void {
+		$operations = ['read', 'create', 'edit', 'move', 'delete', 'transfer', 'availability', 'recurrence', 'subscriptions', 'occurrence.edit', 'occurrence.delete', 'series.split'];
+		$this->groups = ['team' => ['alice']];
+		InMemoryConfig::groupPolicy($this->config, 'team', ['_system' => ['eligible'], 'calendar' => $operations]);
+		self::assertContains('external_guests', \OCA\Mcp\Access\Grants\GrantCatalog::CATALOG['calendar']);
+		self::assertTrue($this->policy->granted('alice', 'calendar', 'create'));
+		self::assertFalse($this->policy->granted('alice', 'calendar', 'external_guests'));
+		foreach ($operations as $operation) { $this->policy->setGrant('bob', 'calendar', $operation, true); }
+		self::assertTrue($this->policy->granted('bob', 'calendar', 'edit'));
+		self::assertFalse($this->policy->granted('bob', 'calendar', 'external_guests'));
+		self::assertFalse($this->policy->forUsers(['alice', 'bob'])['alice']['grants']['calendar']['external_guests']);
+		self::assertFalse($this->policy->forUsers(['alice', 'bob'])['bob']['grants']['calendar']['external_guests']);
+		$this->policy->setGrant('alice', 'calendar', 'external_guests', true);
+		self::assertTrue($this->policy->granted('alice', 'calendar', 'external_guests'));
+		self::assertFalse($this->policy->granted('bob', 'calendar', 'external_guests'));
+	}
+
 	public static function legacyCases(): iterable {
 		foreach ([null, '0', '1', 'yes'] as $eligible) {
 			foreach ([null, '0', '1'] as $connected) {

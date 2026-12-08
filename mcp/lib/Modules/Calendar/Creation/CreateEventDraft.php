@@ -62,6 +62,7 @@ final class CreateEventDraft implements \OCA\Mcp\Modules\Calendar\Approval\Calen
 		private ITimeFactory $time,
 		private RecurringSeries $series,
 		private \OCA\Mcp\Modules\Calendar\Writing\RecurrenceCapacity $capacity,
+		private ?\OCA\Mcp\Modules\Calendar\Composing\EventGuestChange $guestChanges = null,
 	) {}
 
 	/**
@@ -99,6 +100,7 @@ final class CreateEventDraft implements \OCA\Mcp\Modules\Calendar\Approval\Calen
 		if ($organizer !== null) {
 			$this->builder->setAttendees($vcalendar->VEVENT, $guests, $organizer['email'], $organizer['displayName']);
 		}
+		$this->guestChanges?->apply($vcalendar->VEVENT, array_intersect_key($arguments, ['attendees' => true, 'external_guests' => true, 'send_invitations' => true]), $userId);
 		\OCA\Mcp\Modules\Calendar\Composing\EventAlarms::apply($vcalendar->VEVENT, $arguments);
 		\OCA\Mcp\Modules\Calendar\Composing\EventAvailability::apply($vcalendar->VEVENT, $arguments);
 		$this->series->apply($arguments, $userId, $vcalendar, $timing);
@@ -106,7 +108,7 @@ final class CreateEventDraft implements \OCA\Mcp\Modules\Calendar\Approval\Calen
 		$this->capacity->assertWritable($userId, $vcalendar->serialize(), null, array_values(array_unique([$calendar->ownerPrincipal, 'principals/users/' . $userId])), $notify);
 		return new \OCA\Mcp\Modules\Calendar\Approval\PreparedCalendarWrite($calendar, null, null, $vcalendar, function () use ($calendar, $uid, $uri, $vcalendar, $notify, $userId, $timing, $arguments): array {
 			$map = fn ($written, $row): array => $this->mapper->toItem($written->VEVENT, $timing->start, $timing->end, $calendar, Classification::FULL)
-				+ ['etag' => $row['etag'], 'scheduling' => $this->scheduling->report($notify, $written)]
+				+ ['etag' => $row['etag'], 'scheduling' => $this->scheduling->report($notify, $written, '', null, array_key_exists('external_guests', $arguments) ? $userId : null)]
 				+ \OCA\Mcp\Modules\Calendar\Presentation\RecurrencePlan::receipt($written);
 			if (array_key_exists('alarms', $arguments)) {
 				return \OCA\Mcp\Modules\Calendar\Writing\AlarmReceipt::dispatch($vcalendar, null, $this->events,

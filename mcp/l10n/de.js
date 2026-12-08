@@ -187,13 +187,11 @@ OC.L10N.register(
     "labels" : "Labels",
     "Using labels while creating a card requires the deck.labels permission of this app. Ask an administrator." : "Labels beim Erstellen einer Karte erfordern die Berechtigung deck.labels dieser App. Fragen Sie einen Administrator.",
     "The card was created, but labels %s were not completed. Some writes may have succeeded; later steps were stopped. Read the board and card before making any new request." : "Die Karte wurde erstellt, aber die Labels %s wurden nicht vollständig verarbeitet. Einige Schreibvorgänge könnten erfolgreich gewesen sein; spätere Schritte wurden gestoppt. Lesen Sie das Board und die Karte vor einer neuen Anfrage.",
-
     "List own notifications" : "Eigene Benachrichtigungen auflisten",
     "Provide a notification limit between 1 and 200." : "Geben Sie ein Benachrichtigungslimit zwischen 1 und 200 an.",
     "The notification inbox is unavailable." : "Die Benachrichtigungen sind nicht verfügbar.",
     "mail_save_attachment saves one unchanged attachment to a new file in Files with mail.save, a confirmed plan and confirm_shared for a foreign destination. It uses BODY.PEEK, refuses occupied names unless replace is passed, applies the final-name file type policy and reports the effective byte limit and any uncertain write. replace requires native versioning and keeps a verified copy of the current file, except while the administrator suspended copies; the plan and receipt then say that no copy was made." : "mail_save_attachment speichert einen unveränderten Anhang als neue Datei in Dateien mit mail.save, bestätigtem Plan und confirm_shared für ein fremdes Ziel. Es verwendet BODY.PEEK, lehnt belegte Namen ab, sofern replace nicht angegeben ist, prüft die Dateityprichtlinie anhand des endgültigen Namens und meldet das wirksame Byte-Limit sowie ungewisse Schreibvorgänge. replace setzt die native Versionierung voraus und behält eine geprüfte Kopie der aktuellen Datei, außer der Administrator hat Kopien ausgesetzt; dann nennen Plan und Beleg ausdrücklich die fehlende Kopie.",
     "Messages, attachments, mailbox changes and saving attachments to Files" : "Nachrichten, Anhänge, Postfachänderungen und Speichern von Anhängen in Dateien",
-
     "Save a mail attachment to Files" : "Einen E-Mail-Anhang in Dateien speichern",
     "save attachment" : "Anhang speichern",
     "Save one unchanged mail attachment to a new file in Files after a confirmed plan; requires Mail 5.10.11 or later; starts off" : "Einen unveränderten E-Mail-Anhang nach bestätigtem Plan als neue Datei speichern; erfordert Mail ab 5.10.11; anfangs aus",
@@ -204,7 +202,6 @@ OC.L10N.register(
     "Save one unchanged attachment to this new file. Its bytes may become visible to people with access to the destination folder. A failed write may leave a partial file; it will not be deleted automatically." : "Einen unveränderten Anhang in dieser neuen Datei speichern. Personen mit Zugriff auf den Zielordner können die Bytes lesen. Bei einem Fehler kann eine Teildatei zurückbleiben; sie wird nicht automatisch gelöscht.",
     "The save could not be verified. A new or partial file may remain at the destination. Check Files before trying again." : "Das Speichern konnte nicht überprüft werden. Eine neue oder teilweise Datei kann am Ziel verbleiben. Vor einem erneuten Versuch Dateien prüfen.",
     "The new file was read back and its size and SHA-256 match the attachment." : "Die neue Datei wurde erneut gelesen; Größe und SHA-256 stimmen mit dem Anhang überein.",
-
     "Dismiss own notification" : "Eigene Benachrichtigung verwerfen",
     "Provide a notification id of 1 or greater." : "Geben Sie eine Benachrichtigungs-ID von 1 oder größer an.",
     "Dismissing notifications is not available." : "Benachrichtigungen können nicht verworfen werden.",
@@ -2681,6 +2678,18 @@ OC.L10N.register(
     "- Label created on the destination board: %s" : "- Label auf dem Zielboard erstellt: %s",
     "Nothing was changed. After your approval Deck copies the card below into the destination list." : "Es wurde nichts geändert. Nach Ihrer Zustimmung kopiert Deck die folgende Karte in die Zielliste.",
     "The card was cloned (id %s), but the result could not be confirmed. Check the card before trying again; it was not tried again." : "Die Karte wurde geklont (ID %s), aber das Ergebnis konnte nicht bestätigt werden. Prüfen Sie die Karte, bevor Sie es erneut versuchen; es gab keinen neuen Versuch.",
-    "Setting the color of the copy could not be confirmed. Check the card before trying again; it was not tried again." : "Die Farbe der Kopie konnte nicht bestätigt werden. Prüfen Sie die Karte, bevor Sie es erneut versuchen; es gab keinen neuen Versuch."
+    "Setting the color of the copy could not be confirmed. Check the card before trying again; it was not tried again." : "Die Farbe der Kopie konnte nicht bestätigt werden. Prüfen Sie die Karte, bevor Sie es erneut versuchen; es gab keinen neuen Versuch.",
+    "This email belongs to an invitable account. Use attendees with the account ID from users_search." : "Diese E-Mail gehört zu einem einladbaren Konto. Verwenden Sie attendees mit der Konto-ID aus users_search.",
+    "Email invitations are disabled on this server. Enable invitation emails or set send_invitations=false to save external guests without notifying them." : "E-Mail-Einladungen sind auf diesem Server deaktiviert. Aktivieren Sie sie oder verwenden Sie send_invitations=false, um externe Gäste ohne Benachrichtigung zu speichern.",
+    "Nextcloud will attempt to email the external guests outside this server. Delivery is not verified. A sent invitation cannot be recalled; an update or removal may send another email." : "Nextcloud versucht, externen Gästen außerhalb dieses Servers eine E-Mail zu senden. Die Zustellung wird nicht überprüft. Eine versendete Einladung kann nicht zurückgerufen werden; eine Änderung oder Entfernung kann eine weitere E-Mail senden.",
+    "External guests will be saved without being notified. No invitation email will be sent for this request." : "Externe Gäste werden ohne Benachrichtigung gespeichert. Für diese Anfrage wird keine Einladungs-E-Mail gesendet.",
+    "internal account" : "internes Konto",
+    "external email" : "externe E-Mail",
+    "- Guest types: %s" : "- Gasttypen: %s",
+    "Full, subscribed calendars and external guests" : "Vollzugriff, abonnierte Kalender und externe Gäste",
+    "external calendar guests" : "externe Kalendergäste",
+    "Invite external email guests through native scheduling after a confirmed plan; also needs create or edit; starts off" : "Externe Gäste nach einem bestätigten Plan über die native Terminplanung per E-Mail einladen; benötigt auch Erstellen oder Bearbeiten; anfangs deaktiviert",
+    "- External guests removed: %s" : "- Entfernte externe Gäste: %s",
+    "external_guests" : "externe Gäste"
 },
 "nplurals=2; plural=(n != 1);");

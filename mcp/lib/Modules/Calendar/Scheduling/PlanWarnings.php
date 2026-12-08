@@ -56,6 +56,7 @@ final class PlanWarnings {
 		private IUserManager $users,
 		private ?LoggerInterface $logger = null,
 		private ?UserTimezone $zones = null,
+		private ?\OCA\Mcp\Modules\Calendar\Presentation\GuestDisclosure $guestDisclosure = null,
 	) {}
 
 	/**
@@ -119,6 +120,9 @@ final class PlanWarnings {
 	 * @return list<array{uid:string, email:string, displayName:string}>|null participants to check, or null for tools that do not check them
 	 */
 	private function guests(string $tool, VEvent $master, array $arguments, string $userId): ?array {
+		if (array_key_exists('external_guests', $arguments) && $this->guestDisclosure !== null) {
+			return $this->guestDisclosure->warningGuests($master);
+		}
 		if ($tool !== 'calendar_create_event' && $tool !== 'calendar_update_event') {
 			return null;
 		}
@@ -328,28 +332,11 @@ final class PlanWarnings {
 	 */
 	private function sharingWarnings(Calendar $calendar, string $userId, array $guests): array {
 		try {
-			$candidates = $this->sharedCalendars->candidates($userId, array_column($guests, 'uid'));
+			return (new SharingSuggestions($this->sharedCalendars, $this->users))->find($calendar, $userId, $guests);
 		} catch (Throwable $e) {
 			$this->failed($e);
 			return [[], [], null];
 		}
-		foreach ($candidates as $candidate) {
-			if ($candidate['path'] === $calendar->path) {
-				return [[], [], null];
-			}
-		}
-		// The owner is named only when the calendar is somebody else's; the path stays for the model to repeat the call.
-		$list = array_map(function (array $c) use ($userId): array {
-			$item = ['path' => $c['path'], 'name' => $c['name']];
-			if ($c['ownerId'] !== $userId) {
-				$item['owner'] = $this->users->get($c['ownerId'])?->getDisplayName() ?: $c['ownerId'];
-			}
-			return $item;
-		}, $candidates);
-		$suggested = count($list) === 1 ? ['path' => $list[0]['path'], 'name' => $list[0]['name']] : null;
-		$names = implode(', ', array_column($guests, 'displayName'));
-		$message = CalendarMessages::calendarNotShared($calendar->name, $names, $suggested['name'] ?? null, count($list) > 1);
-		return [[['type' => 'calendarNotShared', 'message' => $message]], $list, $suggested];
 	}
 
 	/**

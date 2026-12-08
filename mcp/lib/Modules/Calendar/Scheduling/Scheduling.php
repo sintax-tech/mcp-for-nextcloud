@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Modules\Calendar\Scheduling;
 
 use OCP\IAppConfig;
+use OCA\Mcp\Modules\Calendar\Presentation\GuestDisclosure;
 use Sabre\VObject\Component\VCalendar;
 use Sabre\VObject\Component\VEvent;
 use OCA\Mcp\Modules\Calendar\Presentation\CalendarMessages;
@@ -29,7 +30,7 @@ final class Scheduling {
 	/**
 	 * @param IAppConfig $config Nextcloud configuration
 	 */
-	public function __construct(private IAppConfig $config) {}
+	public function __construct(private IAppConfig $config, private ?GuestDisclosure $guests = null) {}
 
 	/**
 	 * @return bool whether the server would try to send invitations by e-mail
@@ -45,11 +46,26 @@ final class Scheduling {
 	 * @param VEvent|null $selected Readback of a selected occurrence; null retains the master-based whole-event report.
 	 * @return array<string, mixed> the scheduling block of the tool result
 	 */
-	public function report(bool $requested, ?VCalendar $vcalendar, string $note = '', ?VEvent $selected = null): array {
+	public function report(bool $requested, ?VCalendar $vcalendar, string $note = '', ?VEvent $selected = null, ?string $actor = null): array {
 		$block = ['requested' => $requested, 'imipEnabled' => $this->imipEnabled(), 'message' => $this->message($requested, $note)];
 		$participants = $this->participants($vcalendar, $requested, $selected);
 		if ($participants !== []) {
 			$block['participants'] = $participants;
+		}
+		if ($actor !== null) {
+			$event = $selected ?? ($vcalendar === null ? null : (new \OCA\Mcp\Modules\Calendar\Locating\StoredEvent(0, '', '', $vcalendar))->master());
+			$disclosure = $this->guests?->describe($event, $actor, $requested) ?? [];
+			if ($disclosure !== []) {
+				$block['guestDisclosure'] = $disclosure;
+				$external = array_column(array_filter($disclosure['participants'], static fn (array $guest): bool => $guest['kind'] === 'external'), 'email');
+				foreach ($block['participants'] ?? [] as $index => $participant) {
+					$email = (string)preg_replace('/^mailto:/i', '', $participant['email']);
+					if (in_array($email, $external, true)) {
+						$block['participants'][$index]['scheduleStatus'] = null;
+						$block['participants'][$index]['meaning'] = CalendarMessages::scheduleStatus('ausente');
+					}
+				}
+			}
 		}
 		return $block;
 	}

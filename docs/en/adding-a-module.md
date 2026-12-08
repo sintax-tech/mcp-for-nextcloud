@@ -46,6 +46,12 @@ New and rewritten PHP uses tabs, `strict_types`, the project's SPDX header and c
 
 Autowire ordinary concrete tools and work classes. Add `<App>Registration` only when a port binding, special construction or capability probe is needed. Its `register()` supplies those bindings; `probes()` returns the probe classes, or an empty list when it has none. Otherwise leave `registration()` returning `null`; an empty registration is rejected.
 
+Three mechanical registrations are easy to forget and fail CI only in the full suite, so check them with every new file or collaborator:
+
+- Every new file under `lib/` needs an entry in `scripts/dev/fqcn-map.json` (`MapCoverageTest` fails otherwise; append a `target: "stays"` entry with the file's FQCN).
+- A work class that an action or preview builds with `new` must be constructor-injected into that action/preview and passed on — constructing a handler with only some of its collaborators leaves the rest `null` at runtime and in the test wiring.
+- Golden files under `tests/Unit/Contract/golden/` are compared byte for byte in canonical pretty-JSON form: edit them in place preserving that encoding (never re-serialize with a different indentation), and never leave a duplicated key.
+
 When a shared layer needs module behavior, declare the interface in the consuming shared layer and bind its implementation from the module registration. [`FilesRegistration`](../../mcp/lib/Modules/Files/FilesRegistration.php) binds `Mcp\Resources\FileTextResource`; [`NotesRegistration`](../../mcp/lib/Modules/Notes/NotesRegistration.php) binds the Notes resource port. Missing ports must fail construction instead of receiving a generic permissive implementation.
 
 Native app PHP namespaces belong only under the owning module's `Integration/`. Resolve optional native services lazily. For installation-wide optional behavior, list `<module>.<capability>` keys in `ToolDefinition::requires`; implement a `CapabilityProbe` in `Integration/` and register its class through `probes()`. [`DeckCapabilities`](../../mcp/lib/Modules/Deck/Integration/DeckCapabilities.php) is the existing example. A capability probe is not a user grant or an alternative to Guests/app checks.

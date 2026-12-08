@@ -946,35 +946,6 @@
                                     ],
                                     "additionalProperties": false
                                 },
-                                "file": {
-                                    "type": "object",
-                                    "description": "A file attached to this conversation, as the host fills it in for a field declared in the tool _meta openai/fileParams: an object with download_url and file_id (required) plus optional mime_type and file_name. With confirm: true the server downloads the download_url itself (HTTPS only, redirects refused, up to the upload limit) and writes the file. Omit file when you upload through the returned uploadUrl instead.",
-                                    "properties": {
-                                        "download_url": {
-                                            "type": "string",
-                                            "minLength": 1,
-                                            "description": "Temporary HTTPS URL the host generated for the attached file; the server downloads it once, without following redirects"
-                                        },
-                                        "file_id": {
-                                            "type": "string",
-                                            "minLength": 1,
-                                            "description": "The host file identifier of the attachment"
-                                        },
-                                        "mime_type": {
-                                            "type": "string",
-                                            "description": "MIME type of the attached file, when the host reports one"
-                                        },
-                                        "file_name": {
-                                            "type": "string",
-                                            "description": "Original name of the attached file, when the host reports one"
-                                        }
-                                    },
-                                    "required": [
-                                        "download_url",
-                                        "file_id"
-                                    ],
-                                    "additionalProperties": false
-                                },
                                 "confirm_shared": {
                                     "type": "boolean",
                                     "description": "Required only when the file is outside your personal folder (shared, team folder, or external storage). Send only after confirming with the user."

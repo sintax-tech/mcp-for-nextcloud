@@ -7,7 +7,6 @@ declare(strict_types=1);
 namespace OCA\Mcp\Modules\Files\Office\Pptx;
 
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
-use OCA\Mcp\Modules\Files\Extraction\TextNeutralizer;
 use OCA\Mcp\Modules\Files\Office\OfficeXml;
 use OCA\Mcp\Modules\Files\Presentation\OfficePptxMessages;
 use XMLReader;
@@ -21,9 +20,14 @@ final class PptxScan {
 	/** Static scanner only. */
 	private function __construct() {}
 
-	/** @param string $xml slide or notes XML @param bool $notes skip notes chrome @param string $find search @param string $replace replacement @return array<string,mixed> matches and boundary flags */
+	/**
+	 * @param string $xml preflighted slide or notes XML
+	 * @param bool $notes whether to skip notes chrome
+	 * @param string $find search text
+	 * @param string $replace replacement text
+	 * @return array<string,mixed> matches and boundary flags
+	 */
 	public static function part(string $xml, bool $notes, string $find, string $replace): array {
-		PptxEditLimits::check($xml);
 		return OfficeXml::stream($xml, static function (XMLReader $r) use ($notes, $find, $replace): array {
 			$out = ['matches' => [], 'paragraphs' => 0, 'crossedField' => false, 'crossedParagraph' => false, 'crossedInline' => false, 'table' => false];
 			$stack = [];
@@ -35,12 +39,18 @@ final class PptxScan {
 			while ($r->read()) {
 				if ($r->nodeType === XMLReader::ELEMENT) {
 					$name = ($r->namespaceURI === self::P ? 'p:' : ($r->namespaceURI === self::A ? 'a:' : '?')) . $r->localName;
+					if (($stack[$r->depth - 1] ?? null) === 'a:t' || ($name === 'p:sp' && $shape !== null)) {
+						throw new ToolFailure(OfficePptxMessages::unexpectedStructure());
+					}
 					$stack[$r->depth] = $name;
 					if ($name === 'a:tbl') { $table = $r->depth; $tableText = ''; }
-					if ($name === 'p:sp') { $shape = ['depth' => $r->depth, 'name' => '', 'skip' => false, 'body' => false, 'paragraphs' => []]; }
+					if ($name === 'p:sp') { $shape = ['depth' => $r->depth, 'name' => '', 'id' => '', 'skip' => false, 'body' => false, 'paragraphs' => []]; }
 					if ($shape !== null) {
 						$relative = implode('/', array_slice($stack, $shape['depth'] + 1, $r->depth - $shape['depth']));
-						if ($relative === 'p:nvSpPr/p:cNvPr') { $shape['name'] = mb_substr(TextNeutralizer::clean($r->getAttribute('name') ?? ''), 0, 120); }
+						if ($relative === 'p:nvSpPr/p:cNvPr') {
+							$shape['name'] = $r->getAttribute('name') ?? '';
+							$shape['id'] = $r->getAttribute('id') ?? '';
+						}
 						if ($relative === 'p:nvSpPr/p:nvPr/p:ph') { $shape['skip'] = $notes && in_array($r->getAttribute('type'), self::CHROME, true); }
 						if ($relative === 'p:txBody') { $shape['body'] = true; }
 						if ($relative === 'p:txBody/a:p') { $shape['paragraphs'][] = []; $out['paragraphs']++; }
@@ -77,9 +87,11 @@ final class PptxScan {
 						if ($shape['body'] && !$shape['skip']) {
 							$scan = PptxParagraph::scanParagraphs($shape['paragraphs'], $find, $replace);
 							foreach (['crossedField', 'crossedParagraph', 'crossedInline'] as $flag) { $out[$flag] = $out[$flag] || $scan[$flag]; }
+							$label = PptxSlides::shapeName($shape['name'], $index + 1);
+							$identity = PptxSlides::shapeIdentity($shape['id'], $shape['name']);
 							foreach ($scan['matches'] as $hit) {
 								if (count($out['matches']) >= PptxParagraph::MAX_OCCURRENCES) { throw new ToolFailure(OfficePptxMessages::tooManyOccurrences()); }
-								$out['matches'][] = $hit + ['shapeIndex' => $index, 'shape' => trim($shape['name']) ?: 'Shape ' . ($index + 1)];
+								$out['matches'][] = $hit + ['shapeIndex' => $index, 'shape' => $label, 'shapeIdentity' => $identity];
 							}
 							$index++;
 						}

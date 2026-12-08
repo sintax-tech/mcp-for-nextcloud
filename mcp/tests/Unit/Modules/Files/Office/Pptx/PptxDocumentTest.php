@@ -89,6 +89,43 @@ final class PptxDocumentTest extends TestCase {
 		$this->pptx->prepare(OoxmlFixture::pptx([[$xml, null]]), "A\tB", 'x', null, null, false, self::MAX_BYTES);
 	}
 
+	/** Malformed nesting must not shift the index used to edit a later shape. */
+	public function testNestedShapeCannotShiftTheSelectedOccurrence(): void {
+		$inner = self::namedShape('inner', '<a:p><a:r><a:t>needle inner</a:t></a:r></a:p>');
+		$outer = self::namedShape('outer', $inner . '<a:p><a:r><a:t>outer</a:t></a:r></a:p>');
+		$third = self::namedShape('third', '<a:p><a:r><a:t>needle third</a:t></a:r></a:p>');
+		$this->expectException(ToolFailure::class);
+		$this->expectExceptionMessage('unexpected slide structure');
+		$this->pptx->prepare(OoxmlFixture::pptx([[$outer . $third, null]]), 'needle', 'ok', null, 2, false, self::MAX_BYTES);
+	}
+
+	/** Nested markup cannot hide an earlier editable match or be erased by text replacement. */
+	public function testDrawingTextWithAnElementChildIsRefused(): void {
+		$body = '<a:p><a:r><a:t>AAA<x:y xmlns:x="urn:test">needle</x:y></a:t></a:r>'
+			. '<a:r><a:t> needle</a:t></a:r></a:p>';
+		$this->expectException(ToolFailure::class);
+		$this->expectExceptionMessage('unexpected slide structure');
+		$this->pptx->prepare(OoxmlFixture::pptx([[self::namedShape('Title', $body), null]]), 'needle', 'ok', null, 1, false, self::MAX_BYTES);
+	}
+
+	/** The DOM must agree with the scanned paragraph even when malformed markup lies outside a:t. */
+	public function testParagraphIdentityMismatchRefusesBeforePlanning(): void {
+		$body = '<a:p><a:fld><x:wrapper xmlns:x="urn:test"><a:t>unseen</a:t></x:wrapper></a:fld>'
+			. '<a:r><a:t>needle</a:t></a:r></a:p>';
+		$this->expectException(ToolFailure::class);
+		$this->expectExceptionMessage('could not be verified before writing');
+		$this->pptx->prepare(OoxmlFixture::pptx([[self::namedShape('Title', $body), null]]), 'needle', 'ok', null, null, false, self::MAX_BYTES);
+	}
+
+	/** Shape IDs distinguish identical labels and paragraphs across the two readers. */
+	public function testShapeIdentityMismatchRefusesBeforePlanning(): void {
+		$body = self::namedShape('Title', '<a:p><a:r><a:t>needle</a:t></a:r></a:p>');
+		$body = str_replace('</p:nvSpPr>', '<p:cNvPr id="99" name="Title"/></p:nvSpPr>', $body);
+		$this->expectException(ToolFailure::class);
+		$this->expectExceptionMessage('could not be verified before writing');
+		$this->pptx->prepare(OoxmlFixture::pptx([[$body, null]]), 'needle', 'ok', null, null, false, self::MAX_BYTES);
+	}
+
 	/** Replaces one passage in presentation order even when zip slide numbers are reversed. */
 	public function testReplacesInPresentationOrderAndVerifiesParagraph(): void {
 		$bytes = OoxmlFixture::pptx([

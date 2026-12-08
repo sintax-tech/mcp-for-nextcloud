@@ -13,10 +13,8 @@ use XMLReader;
 
 /** Bounds the native libxml tree as well as PHP allocations before any editable part becomes a DOM. */
 final class PptxEditLimits {
-	/** Inflated bytes per editable or navigation XML part. */
+	/** Maximum weighted bytes for one navigation part or the combined slide/notes search. */
 	public const MAX_BYTES = 6291456;
-	/** Streaming events plus attributes, bounding dense XML independently of bytes. */
-	public const MAX_NODES = 393216;
 	/** Maximum nesting, also bounding scanner stacks. */
 	public const MAX_DEPTH = 64;
 	/** Additional PHP segment-array bound, including empty inline breaks. */
@@ -27,17 +25,29 @@ final class PptxEditLimits {
 	/** Static limits only. */
 	private function __construct() {}
 
-	/** @param string $xml bounded part @return void @throws ToolFailure for excessive native tree cost */
-	public static function check(string $xml): void {
-		if (strlen($xml) > self::MAX_BYTES) { throw new ToolFailure(OfficePptxMessages::editTooLarge()); }
-		OfficeXml::stream($xml, static function (XMLReader $r) use ($xml): void {
-			$nodes = 0;
-			while ($r->read()) {
-				$nodes += 1 + $r->attributeCount;
-				if (strlen($xml) + 16 * $nodes > self::MAX_BYTES || $nodes > self::MAX_NODES || $r->depth > self::MAX_DEPTH) {
+	/**
+	 * @param string $xml XML to preflight
+	 * @param int $budget remaining weighted bytes for this operation
+	 * @return int weighted bytes consumed
+	 * @throws ToolFailure when the part exceeds the available budget or nesting limit
+	 */
+	public static function check(string $xml, int $budget = self::MAX_BYTES): int {
+		$cost = strlen($xml);
+		if ($cost > $budget) {
+			throw new ToolFailure(OfficePptxMessages::editTooLarge());
+		}
+		return OfficeXml::stream($xml, static function (XMLReader $reader) use ($cost, $budget): int {
+			while ($reader->read()) {
+				$cost += 16 * (1 + $reader->attributeCount);
+				// These nodes retain their own content in the native DOM, even when tiny.
+				if ($reader->nodeType === XMLReader::PI || $reader->nodeType === XMLReader::COMMENT) {
+					$cost += 32;
+				}
+				if ($cost > $budget || $reader->depth > self::MAX_DEPTH) {
 					throw new ToolFailure(OfficePptxMessages::editTooLarge());
 				}
 			}
+			return $cost;
 		});
 	}
 }

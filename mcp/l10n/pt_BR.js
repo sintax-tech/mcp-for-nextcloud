@@ -2783,6 +2783,7 @@ OC.L10N.register(
     "This presentation part exceeds the safe editing size or node limit." : "Esta parte da apresentação excede o limite seguro de tamanho ou de nós para edição.",
     "The search text crosses a tab or line break and cannot be replaced in one step." : "O texto buscado atravessa uma tabulação ou quebra de linha e não pode ser substituído em uma etapa.",
     "The text occurs only in a table; editing table text is not supported in this version." : "O texto ocorre apenas em uma tabela; a edição de texto em tabelas não é compatível com esta versão.",
-    "The edited presentation could not be verified before writing. Nothing was changed." : "Não foi possível verificar a apresentação editada antes da gravação. Nada foi alterado."
+    "The edited presentation could not be verified before writing. Nothing was changed." : "Não foi possível verificar a apresentação editada antes da gravação. Nada foi alterado.",
+    "This presentation has an unexpected slide structure and cannot be edited." : "Esta apresentação tem uma estrutura de slides inesperada e não pode ser editada."
 },
 "nplurals=3; plural=(n == 0 || n == 1) ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;");

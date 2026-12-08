@@ -154,13 +154,17 @@ final class PptxSlides {
 	}
 
 	/**
-	 * @param DOMXPath $xpath slide or notesSlide xpath
-	 * @param DOMElement $shape one `p:sp`
-	 * @param int $fallbackNumber 1-based fallback index when `cNvPr/@name` is blank
+	 * @param string $name raw shape name
+	 * @param int $fallbackNumber 1-based fallback index when the name is blank
 	 * @return string neutralized human-readable shape label
 	 */
-	public static function shapeName(DOMXPath $xpath, DOMElement $shape, int $fallbackNumber): string {
-		$name = trim(TextNeutralizer::clean((string)$xpath->evaluate('string(p:nvSpPr/p:cNvPr/@name)', $shape)));
-		return $name !== '' ? mb_substr($name, 0, 120) : 'Shape ' . $fallbackNumber;
+	public static function shapeName(string $name, int $fallbackNumber): string {
+		$name = mb_substr(trim(TextNeutralizer::clean($name)), 0, 120, 'UTF-8');
+		return $name !== '' ? $name : 'Shape ' . $fallbackNumber;
+	}
+
+	/** @param string $id raw shape ID @param string $name raw untruncated name @return string stable identity digest */
+	public static function shapeIdentity(string $id, string $name): string {
+		return hash('sha256', $id . "\0" . $name);
 	}
 }

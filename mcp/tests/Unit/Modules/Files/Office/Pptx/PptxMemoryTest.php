@@ -17,6 +17,12 @@ final class PptxMemoryTest extends TestCase {
 		yield 'large text accepted' => [6200000, 'text', true];
 		yield 'mixed accepted' => [20000, 'mixed', true];
 		yield 'maximum match contexts' => [6100000, 'matches', true];
+		yield 'processing instructions accepted' => [88000, 'pi', true];
+		yield 'processing instructions refused' => [160000, 'pi', false];
+		yield 'comments accepted' => [86000, 'comment', true];
+		yield 'comments refused' => [150000, 'comment', false];
+		yield 'combined slide and notes accepted' => [44000, 'notes', true];
+		yield 'combined slide and notes refused' => [82500, 'notes', false];
 		yield 'dense refused' => [42000, 'runs', false];
 		yield 'oversized text refused' => [19000000, 'text', false];
 	}
@@ -31,7 +37,8 @@ final class PptxMemoryTest extends TestCase {
 		$output = stream_get_contents($pipes[1]); fclose($pipes[1]);
 		$timing = stream_get_contents($pipes[2]); fclose($pipes[2]);
 		self::assertSame(0, proc_close($process), $output . $timing);
-		self::assertStringContainsString($accepted ? 'accepted' : 'refused:', $output);
+		$answer = $accepted ? 'accepted' : 'refused: This presentation part exceeds the safe editing size or node limit.';
+		self::assertSame($answer, trim($output));
 		$pattern = PHP_OS_FAMILY === 'Darwin' ? '/(\d+)\s+maximum resident set size/' : '/Maximum resident set size \(kbytes\):\s*(\d+)/';
 		self::assertSame(1, preg_match($pattern, $timing, $match), $timing);
 		$rss = (int)$match[1] * (PHP_OS_FAMILY === 'Darwin' ? 1 : 1024);

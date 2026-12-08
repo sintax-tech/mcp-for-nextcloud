@@ -78,7 +78,7 @@ final class PptxParagraph {
 			}
 			$textBytes += strlen($full);
 			$texts[] = $full;
-			$matchIndex = 0;
+			$paragraphHash = null;
 			foreach (self::positions($full, $find) as $start) {
 				$end = $start + strlen($find);
 				$kind = self::classify($segments, $start, $end);
@@ -95,11 +95,11 @@ final class PptxParagraph {
 				}
 				$matches[] = [
 					'paragraphIndex' => $pIndex,
-					'matchIndex' => $matchIndex,
+					'matchStart' => $start,
+					'paragraphHash' => $paragraphHash ??= hash('sha256', $full),
 					'context_before' => self::context($full, $start, $end, $find),
 					'context_after' => self::context($full, $start, $end, $replace),
 				];
-				$matchIndex++;
 			}
 			$pIndex++;
 		}
@@ -114,33 +114,28 @@ final class PptxParagraph {
 	 * @param DOMElement $paragraph the target `a:p`
 	 * @param string $find validated search text
 	 * @param string $replace neutralized replacement text
-	 * @param int $matchIndex 0-based valid-match index within $paragraph
-	 * @return string full paragraph text after the replacement
-	 * @throws ToolFailure when the target match cannot be located cleanly
+	 * @param int $start exact byte offset found by the scanner
+	 * @param string $paragraphHash digest of the original text seen by the scanner
+	 * @return string expected paragraph text for independent verification after serialization
+	 * @throws ToolFailure when the DOM disagrees with the scan
 	 */
-	public static function apply(DOMElement $paragraph, string $find, string $replace, int $matchIndex): string {
+	public static function apply(DOMElement $paragraph, string $find, string $replace, int $start, string $paragraphHash): string {
 		$segments = self::segments($paragraph);
 		$full = self::concat($segments);
-		$valid = 0;
-		foreach (self::positions($full, $find) as $start) {
-			$end = $start + strlen($find);
-			if (self::classify($segments, $start, $end) !== 'run') {
-				continue;
-			}
-			if ($valid !== $matchIndex) {
-				$valid++;
-				continue;
-			}
-			$touched = [];
-			foreach ($segments as $seg) {
-				if ($seg['kind'] === 'run' && $seg['start'] < $end && $seg['end'] > $start && $seg['run'] !== null && $seg['t'] !== null) {
-					$touched[] = $seg;
-				}
-			}
-			self::replaceRuns($touched, $start, $end, $replace);
-			return self::concat(self::segments($paragraph));
+		$end = $start + strlen($find);
+		if (hash('sha256', $full) !== $paragraphHash || substr($full, $start, strlen($find)) !== $find
+			|| self::classify($segments, $start, $end) !== 'run') {
+			throw new ToolFailure(OfficePptxMessages::verificationFailed());
 		}
-		throw new ToolFailure(OfficePptxMessages::notFound());
+
+		$touched = [];
+		foreach ($segments as $segment) {
+			if ($segment['kind'] === 'run' && $segment['start'] < $end && $segment['end'] > $start) {
+				$touched[] = $segment;
+			}
+		}
+		self::replaceRuns($touched, $start, $end, $replace);
+		return substr_replace($full, $replace, $start, strlen($find));
 	}
 
 	/**

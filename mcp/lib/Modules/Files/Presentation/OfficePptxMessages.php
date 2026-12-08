@@ -48,6 +48,11 @@ final class OfficePptxMessages {
 		return Translator::t('The edited presentation could not be verified before writing. Nothing was changed.');
 	}
 
+	/** @return string refusal for nested shapes or element children in DrawingML text */
+	public static function unexpectedStructure(): string {
+		return Translator::t('This presentation has an unexpected slide structure and cannot be edited.');
+	}
+
 	/** Static messages only. */
 	private function __construct() {
 	}

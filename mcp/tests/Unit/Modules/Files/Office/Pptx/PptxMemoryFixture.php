@@ -25,11 +25,17 @@ use PHPUnit\Framework\TestCase;
 		$packages = new OfficePackages($temp);
 		$body = '<p:sp><p:nvSpPr><p:cNvPr id="1" name="s"/></p:nvSpPr><p:txBody><a:p>';
 		$body .= in_array($mode, ['text', 'matches'], true) ? '<a:r><a:t>' . str_repeat('x', $size) . '</a:t></a:r>'
-			: str_repeat('<a:r><a:rPr b="1"/><a:t>abc</a:t></a:r>', $size);
+			: str_repeat(match ($mode) {
+				'pi', 'notes' => '<?a?>b',
+				'comment' => '<!---->b',
+				default => '<a:r><a:rPr b="1"/><a:t>abc</a:t></a:r>',
+			}, $size);
 		$body .= $mode === 'mixed' ? '<a:r><a:t>' . str_repeat('x', 3000000) . '</a:t></a:r>' : '';
 		$body .= $mode === 'matches' ? str_repeat('<a:r><a:t>needle</a:t></a:r>', 99) : '';
 		$body .= '<a:r><a:t>needle</a:t></a:r></a:p></p:txBody></p:sp>';
-		$bytes = OoxmlFixture::pptx([[$body, null]]);
+		$notes = $mode === 'notes' ? str_replace('needle', 'notes', $body) : null;
+		$bytes = OoxmlFixture::pptx([[$body, $notes]]);
+		unset($notes);
 		unset($body);
 		// Store the fixture so the package's compression-ratio guard does not mask the editable-part limit.
 		$path = tempnam(sys_get_temp_dir(), 'of3-store');
@@ -42,7 +48,7 @@ use PHPUnit\Framework\TestCase;
 			$bytes = file_get_contents($path);
 		} finally { unlink($path); }
 		try {
-			(new PptxDocument($packages))->prepare($bytes, 'needle', $mode === 'matches' ? str_repeat('y', 65536) : 'new', null, $mode === 'matches' ? 1 : null, false, 50000000);
+			(new PptxDocument($packages))->prepare($bytes, 'needle', $mode === 'matches' ? str_repeat('y', 65536) : 'new', null, $mode === 'matches' ? 1 : null, $mode === 'notes', 50000000);
 			echo "accepted\n";
 		} catch (ToolFailure $e) {
 			echo 'refused: ' . $e->getMessage() . "\n";

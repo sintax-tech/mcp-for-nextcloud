@@ -9,6 +9,10 @@ All notable changes to the native Nextcloud app (`mcp/`). Versions follow `mcp/a
 
 ## 1.6.0 — Unreleased
 
+### Added
+
+- **Edit cells of an Excel workbook:** `files_office_xlsx_set_cells` writes text, numbers or booleans into up to 200 cells of one sheet of an `.xlsx` in place. Text is stored as an inline string, so the shared strings stay untouched; the cell style is kept, and a new cell takes the style of its row or column. Every other part of the file stays byte for byte. Formulas are never written: a cell with a formula or inside an array formula is refused, and the workbook is marked to recalculate when it is next opened in Excel, LibreOffice or the Nextcloud editor. A protected sheet, a sheet with a pivot table, a merged cell other than its top-left one, a header or totals cell of a table, and an encrypted, signed or legacy shared workbook are refused before the plan. Macros are kept. The plan shows each cell before and after; the write goes through the `files_replace` safeguards (ETag, backup copy, version, lock, `confirm_shared`) once, and the receipt reads every cell back. Requires the new `files.office_edit` and `files.edit`.
+
 ### Fixed
 
 - **Decimal filter values in `tables_list_rows`:** the argument validator now matches the published schema. A `value` declared as `number` accepts a finite decimal such as `2.5`, which a number column filters as that decimal; it was refused before reaching the tool. Other column types still refuse a decimal. NaN and infinities are refused.

@@ -1,0 +1,82 @@
+<?php
+/*
+ * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+declare(strict_types=1);
+
+namespace OCA\Mcp\Modules\Files\Office\Xlsx;
+
+use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
+use OCA\Mcp\Modules\Files\Office\OfficePackage;
+use OCA\Mcp\Modules\Files\Office\OfficePackages;
+use OCA\Mcp\Modules\Files\Office\OfficeRefusal;
+use OCA\Mcp\Modules\Files\Presentation\XlsxEditingMessages;
+
+/**
+ * One cell edit over the bytes of a workbook: opens the package within its ceilings, refuses a signed or shared
+ * workbook, applies the cells ({@see XlsxCellEdits}) and, for the write, rebuilds the package with only the worksheet
+ * and the workbook part replaced. Every deliberate refusal becomes a {@see ToolFailure} with its own message.
+ */
+final class XlsxWorkbookEdit {
+	/** @param OfficePackages $packages opens and rewrites OOXML packages */
+	public function __construct(private OfficePackages $packages) {
+	}
+
+	/**
+	 * @param string $bytes the workbook as stored
+	 * @param string $sheet the sheet name the caller gave
+	 * @param list<array{0:XlsxCellRef,1:XlsxCellValue}> $cells cells and values
+	 * @param bool $rewrite whether to build the new package bytes too
+	 * @return array{sheet:string,cells:list<array{cell:string,before:array{kind:string,value:string},after:array{kind:string,value:string}}>,macros:bool,bytes?:string}
+	 * @throws ToolFailure when the workbook, the sheet or a cell is refused
+	 */
+	public function apply(string $bytes, string $sheet, array $cells, bool $rewrite): array {
+		return $this->within($bytes, function (OfficePackage $package) use ($sheet, $cells, $rewrite): array {
+			if ($package->signed()) {
+				throw new XlsxRefusal(XlsxRefusal::SIGNED);
+			}
+			foreach ($package->entries() as $entry) {
+				if (str_starts_with(strtolower($entry['name']), 'xl/revisions/')) {
+					throw new XlsxRefusal(XlsxRefusal::SHARED_WORKBOOK);
+				}
+			}
+			$edit = XlsxCellEdits::apply($package, $sheet, $cells);
+			$out = ['sheet' => $edit['sheet'], 'cells' => $edit['cells'], 'macros' => $package->macros()];
+			return $rewrite ? $out + ['bytes' => $this->packages->rewrite($package, $edit['changes'])] : $out;
+		});
+	}
+
+	/**
+	 * @param string $bytes the workbook as read back after the write
+	 * @param string $sheet the sheet name as stored
+	 * @param list<XlsxCellRef> $refs the cells written
+	 * @return array<string,array{kind:string,value:string}> what each cell stores now
+	 * @throws ToolFailure when the workbook can no longer be read
+	 */
+	public function read(string $bytes, string $sheet, array $refs): array {
+		return $this->within($bytes, static fn (OfficePackage $package): array => XlsxCellEdits::read($package, $sheet, $refs));
+	}
+
+	/**
+	 * @template T
+	 * @param string $bytes the workbook
+	 * @param callable(OfficePackage):T $work what to do with the open package
+	 * @return T
+	 * @throws ToolFailure for every deliberate refusal
+	 */
+	private function within(string $bytes, callable $work): mixed {
+		try {
+			$package = $this->packages->open($bytes);
+			try {
+				return $work($package);
+			} finally {
+				$package->close();
+			}
+		} catch (OfficeRefusal $refusal) {
+			throw new ToolFailure(XlsxEditingMessages::package($refusal->reason));
+		} catch (XlsxRefusal $refusal) {
+			throw new ToolFailure(XlsxEditingMessages::refusal($refusal->reason, $refusal->where));
+		}
+	}
+}

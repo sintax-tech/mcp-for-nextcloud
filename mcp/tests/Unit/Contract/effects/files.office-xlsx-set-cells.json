@@ -1,0 +1,617 @@
+{
+    "tool": "files_office_xlsx_set_cells",
+    "grant": "files.office_edit",
+    "steps": [
+        {
+            "step": "preview",
+            "arguments": {
+                "path": "/Planilhas/orcamento.xlsx",
+                "sheet": "Plan",
+                "cells": {
+                    "B1": 11,
+                    "C2": "novo"
+                },
+                "etag": "<etag#1>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Edit spreadsheet cells**\n\nWrite 2 cells in sheet **Plan** of **/Planilhas/orcamento.xlsx**.\n\n- B1: «10» → «11»\n- C2: (empty) → «novo»\n- Formulas that depend on these cells are recalculated only when the file is next opened in Excel, LibreOffice or the Nextcloud editor; the workbook is marked to recalculate on open.\n- A copy of the current file is saved first in **/MCP backups**.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with etag `e102`.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "files_office_xlsx_set_cells",
+                            "title": "Edit spreadsheet cells",
+                            "action": "files_office_xlsx_set_cells",
+                            "path": "/Planilhas/orcamento.xlsx",
+                            "sheet": "Plan",
+                            "count": 2,
+                            "cells": [
+                                {
+                                    "cell": "B1",
+                                    "before": {
+                                        "kind": "number",
+                                        "value": "10"
+                                    },
+                                    "after": {
+                                        "kind": "number",
+                                        "value": "11"
+                                    }
+                                },
+                                {
+                                    "cell": "C2",
+                                    "before": {
+                                        "kind": "empty",
+                                        "value": ""
+                                    },
+                                    "after": {
+                                        "kind": "text",
+                                        "value": "novo"
+                                    }
+                                }
+                            ],
+                            "etag": "<etag#1>",
+                            "recalculation": "Formulas that depend on these cells are recalculated only when the file is next opened in Excel, LibreOffice or the Nextcloud editor; the workbook is marked to recalculate on open.",
+                            "access": {
+                                "scope": "personal",
+                                "owner": "alice",
+                                "ownerDisplayName": "Alice",
+                                "permissions": {
+                                    "read": true,
+                                    "update": true,
+                                    "create": true,
+                                    "delete": true,
+                                    "share": true
+                                }
+                            },
+                            "shared": [],
+                            "requiresSharedConfirmation": false,
+                            "replaces": {
+                                "path": "/Planilhas/orcamento.xlsx",
+                                "fileId": 102,
+                                "size": 2218,
+                                "etag": "<etag#1>"
+                            },
+                            "backup": "/MCP backups",
+                            "recoverable": true,
+                            "backupNote": "The previous content stays available in the backup folder. Nextcloud may also keep versions of the file, according to its versioning policy."
+                        }
+                    }
+                }
+            },
+            "state": {
+                "nodes": {
+                    "/alice/files": "dir #100",
+                    "/alice/files/Planilhas": "dir #101",
+                    "/alice/files/Planilhas/orcamento.xlsx": "#102 ## Plan\nTotal\t10"
+                },
+                "ops": []
+            }
+        },
+        {
+            "step": "confirm-not-boolean",
+            "arguments": {
+                "path": "/Planilhas/orcamento.xlsx",
+                "sheet": "Plan",
+                "cells": {
+                    "B1": 11,
+                    "C2": "novo"
+                },
+                "etag": "<etag#1>",
+                "confirm": "true"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "confirm: expected boolean",
+                        "data": {
+                            "field": "confirm",
+                            "rule": "expected boolean"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "nodes": {
+                    "/alice/files": "dir #100",
+                    "/alice/files/Planilhas": "dir #101",
+                    "/alice/files/Planilhas/orcamento.xlsx": "#102 ## Plan\nTotal\t10"
+                },
+                "ops": []
+            }
+        },
+        {
+            "step": "confirm-false",
+            "arguments": {
+                "path": "/Planilhas/orcamento.xlsx",
+                "sheet": "Plan",
+                "cells": {
+                    "B1": 11,
+                    "C2": "novo"
+                },
+                "etag": "<etag#1>",
+                "confirm": false
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Edit spreadsheet cells**\n\nWrite 2 cells in sheet **Plan** of **/Planilhas/orcamento.xlsx**.\n\n- B1: «10» → «11»\n- C2: (empty) → «novo»\n- Formulas that depend on these cells are recalculated only when the file is next opened in Excel, LibreOffice or the Nextcloud editor; the workbook is marked to recalculate on open.\n- A copy of the current file is saved first in **/MCP backups**.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with etag `e102`.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "files_office_xlsx_set_cells",
+                            "title": "Edit spreadsheet cells",
+                            "action": "files_office_xlsx_set_cells",
+                            "path": "/Planilhas/orcamento.xlsx",
+                            "sheet": "Plan",
+                            "count": 2,
+                            "cells": [
+                                {
+                                    "cell": "B1",
+                                    "before": {
+                                        "kind": "number",
+                                        "value": "10"
+                                    },
+                                    "after": {
+                                        "kind": "number",
+                                        "value": "11"
+                                    }
+                                },
+                                {
+                                    "cell": "C2",
+                                    "before": {
+                                        "kind": "empty",
+                                        "value": ""
+                                    },
+                                    "after": {
+                                        "kind": "text",
+                                        "value": "novo"
+                                    }
+                                }
+                            ],
+                            "etag": "<etag#1>",
+                            "recalculation": "Formulas that depend on these cells are recalculated only when the file is next opened in Excel, LibreOffice or the Nextcloud editor; the workbook is marked to recalculate on open.",
+                            "access": {
+                                "scope": "personal",
+                                "owner": "alice",
+                                "ownerDisplayName": "Alice",
+                                "permissions": {
+                                    "read": true,
+                                    "update": true,
+                                    "create": true,
+                                    "delete": true,
+                                    "share": true
+                                }
+                            },
+                            "shared": [],
+                            "requiresSharedConfirmation": false,
+                            "replaces": {
+                                "path": "/Planilhas/orcamento.xlsx",
+                                "fileId": 102,
+                                "size": 2218,
+                                "etag": "<etag#1>"
+                            },
+                            "backup": "/MCP backups",
+                            "recoverable": true,
+                            "backupNote": "The previous content stays available in the backup folder. Nextcloud may also keep versions of the file, according to its versioning policy."
+                        }
+                    }
+                }
+            },
+            "state": {
+                "nodes": {
+                    "/alice/files": "dir #100",
+                    "/alice/files/Planilhas": "dir #101",
+                    "/alice/files/Planilhas/orcamento.xlsx": "#102 ## Plan\nTotal\t10"
+                },
+                "ops": []
+            }
+        },
+        {
+            "step": "plan-changed",
+            "skipped": "files_office_xlsx_set_cells carries no plan_state: the plan is bound to the ETag the caller sends, and a workbook changed after the plan is refused as a conflict, never answered with a new plan"
+        },
+        {
+            "step": "preview-before-confirm",
+            "arguments": {
+                "path": "/Planilhas/orcamento.xlsx",
+                "sheet": "Plan",
+                "cells": {
+                    "B1": 11,
+                    "C2": "novo"
+                },
+                "etag": "<etag#1>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Edit spreadsheet cells**\n\nWrite 2 cells in sheet **Plan** of **/Planilhas/orcamento.xlsx**.\n\n- B1: «10» → «11»\n- C2: (empty) → «novo»\n- Formulas that depend on these cells are recalculated only when the file is next opened in Excel, LibreOffice or the Nextcloud editor; the workbook is marked to recalculate on open.\n- A copy of the current file is saved first in **/MCP backups**.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with etag `e102`.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "files_office_xlsx_set_cells",
+                            "title": "Edit spreadsheet cells",
+                            "action": "files_office_xlsx_set_cells",
+                            "path": "/Planilhas/orcamento.xlsx",
+                            "sheet": "Plan",
+                            "count": 2,
+                            "cells": [
+                                {
+                                    "cell": "B1",
+                                    "before": {
+                                        "kind": "number",
+                                        "value": "10"
+                                    },
+                                    "after": {
+                                        "kind": "number",
+                                        "value": "11"
+                                    }
+                                },
+                                {
+                                    "cell": "C2",
+                                    "before": {
+                                        "kind": "empty",
+                                        "value": ""
+                                    },
+                                    "after": {
+                                        "kind": "text",
+                                        "value": "novo"
+                                    }
+                                }
+                            ],
+                            "etag": "<etag#1>",
+                            "recalculation": "Formulas that depend on these cells are recalculated only when the file is next opened in Excel, LibreOffice or the Nextcloud editor; the workbook is marked to recalculate on open.",
+                            "access": {
+                                "scope": "personal",
+                                "owner": "alice",
+                                "ownerDisplayName": "Alice",
+                                "permissions": {
+                                    "read": true,
+                                    "update": true,
+                                    "create": true,
+                                    "delete": true,
+                                    "share": true
+                                }
+                            },
+                            "shared": [],
+                            "requiresSharedConfirmation": false,
+                            "replaces": {
+                                "path": "/Planilhas/orcamento.xlsx",
+                                "fileId": 102,
+                                "size": 2218,
+                                "etag": "<etag#1>"
+                            },
+                            "backup": "/MCP backups",
+                            "recoverable": true,
+                            "backupNote": "The previous content stays available in the backup folder. Nextcloud may also keep versions of the file, according to its versioning policy."
+                        }
+                    }
+                }
+            },
+            "state": {
+                "nodes": {
+                    "/alice/files": "dir #100",
+                    "/alice/files/Planilhas": "dir #101",
+                    "/alice/files/Planilhas/orcamento.xlsx": "#102 ## Plan\nTotal\t10"
+                },
+                "ops": []
+            }
+        },
+        {
+            "step": "confirmed",
+            "arguments": {
+                "path": "/Planilhas/orcamento.xlsx",
+                "sheet": "Plan",
+                "cells": {
+                    "B1": 11,
+                    "C2": "novo"
+                },
+                "etag": "<etag#1>",
+                "confirm": true
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "{\n    \"sheet\": \"Plan\",\n    \"count\": 2,\n    \"path\": \"/Planilhas/orcamento.xlsx\",\n    \"replaced\": {\n        \"fileId\": 102,\n        \"size\": 2218,\n        \"etag\": \"e102\"\n    },\n    \"backup\": \"/MCP backups/Planilhas/orcamento.xlsx.20260921-141320.bak\",\n    \"backupNote\": \"The original is kept in /MCP backups/Planilhas/orcamento.xlsx.20260921-141320.bak.\",\n    \"backupVerified\": true,\n    \"backupSize\": 2218,\n    \"size\": 2277,\n    \"etag\": \"e102+\",\n    \"fileId\": 102,\n    \"access\": {\n        \"scope\": \"personal\",\n        \"owner\": \"alice\",\n        \"ownerDisplayName\": \"Alice\",\n        \"permissions\": {\n            \"read\": true,\n            \"update\": true,\n            \"create\": true,\n            \"delete\": true,\n            \"share\": true\n        }\n    },\n    \"sha256\": \"bcc9da274c9944e43a8109160e04157259da4c67bdf3c00ea6f2d728b7dced4d\",\n    \"outcome\": \"replaced\",\n    \"verified\": true,\n    \"cells\": [\n        {\n            \"cell\": \"B1\",\n            \"before\": {\n                \"kind\": \"number\",\n                \"value\": \"10\"\n            },\n            \"after\": {\n                \"kind\": \"number\",\n                \"value\": \"11\"\n            },\n            \"readBack\": {\n                \"kind\": \"number\",\n                \"value\": \"11\"\n            }\n        },\n        {\n            \"cell\": \"C2\",\n            \"before\": {\n                \"kind\": \"empty\",\n                \"value\": \"\"\n            },\n            \"after\": {\n                \"kind\": \"text\",\n                \"value\": \"novo\"\n            },\n            \"readBack\": {\n                \"kind\": \"text\",\n                \"value\": \"novo\"\n            }\n        }\n    ],\n    \"confirmed\": true,\n    \"recalculation\": \"Formulas that depend on these cells are recalculated only when the file is next opened in Excel, LibreOffice or the Nextcloud editor; the workbook is marked to recalculate on open.\",\n    \"message\": \"2 cells written and read back from the stored file.\"\n}"
+                            }
+                        ]
+                    }
+                }
+            },
+            "state": {
+                "nodes": {
+                    "/alice/files": "dir #100",
+                    "/alice/files/MCP backups": "dir #103",
+                    "/alice/files/MCP backups/Planilhas": "dir #104",
+                    "/alice/files/MCP backups/Planilhas/orcamento.xlsx.20260921-141320.bak": "#105 ## Plan\nTotal\t10",
+                    "/alice/files/Planilhas": "dir #101",
+                    "/alice/files/Planilhas/orcamento.xlsx": "#102 ## Plan\nTotal\t11\n\t\tnovo"
+                },
+                "ops": [
+                    "mkdir /alice/files/MCP backups",
+                    "mkdir /alice/files/MCP backups/Planilhas",
+                    "create /alice/files/MCP backups/Planilhas/orcamento.xlsx.20260921-141320.bak",
+                    "write /alice/files/MCP backups/Planilhas/orcamento.xlsx.20260921-141320.bak",
+                    "write /alice/files/Planilhas/orcamento.xlsx"
+                ]
+            }
+        },
+        {
+            "step": "no-grant",
+            "arguments": {
+                "path": "/Planilhas/orcamento.xlsx",
+                "sheet": "Plan",
+                "cells": {
+                    "B1": 16,
+                    "C2": "novo"
+                },
+                "etag": "<etag#2>",
+                "confirm": true
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "Unknown tool",
+                        "data": {
+                            "field": "name",
+                            "rule": "unknown tool; use one listed by tools/list"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "nodes": {
+                    "/alice/files": "dir #100",
+                    "/alice/files/MCP backups": "dir #103",
+                    "/alice/files/MCP backups/Planilhas": "dir #104",
+                    "/alice/files/MCP backups/Planilhas/orcamento.xlsx.20260921-141320.bak": "#105 ## Plan\nTotal\t10",
+                    "/alice/files/Planilhas": "dir #101",
+                    "/alice/files/Planilhas/orcamento.xlsx": "#102 ## Plan\nTotal\t11\n\t\tnovo"
+                },
+                "ops": [
+                    "mkdir /alice/files/MCP backups",
+                    "mkdir /alice/files/MCP backups/Planilhas",
+                    "create /alice/files/MCP backups/Planilhas/orcamento.xlsx.20260921-141320.bak",
+                    "write /alice/files/MCP backups/Planilhas/orcamento.xlsx.20260921-141320.bak",
+                    "write /alice/files/Planilhas/orcamento.xlsx"
+                ]
+            }
+        },
+        {
+            "step": "guest",
+            "arguments": {
+                "path": "/Planilhas/orcamento.xlsx",
+                "sheet": "Plan",
+                "cells": {
+                    "B1": 16,
+                    "C2": "novo"
+                },
+                "etag": "<etag#2>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Edit spreadsheet cells**\n\nWrite 2 cells in sheet **Plan** of **/Planilhas/orcamento.xlsx**.\n\n- B1: «11» → «16»\n- C2: «novo» → «novo»\n- Formulas that depend on these cells are recalculated only when the file is next opened in Excel, LibreOffice or the Nextcloud editor; the workbook is marked to recalculate on open.\n- A copy of the current file is saved first in **/MCP backups**.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with etag `e102+`.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "files_office_xlsx_set_cells",
+                            "title": "Edit spreadsheet cells",
+                            "action": "files_office_xlsx_set_cells",
+                            "path": "/Planilhas/orcamento.xlsx",
+                            "sheet": "Plan",
+                            "count": 2,
+                            "cells": [
+                                {
+                                    "cell": "B1",
+                                    "before": {
+                                        "kind": "number",
+                                        "value": "11"
+                                    },
+                                    "after": {
+                                        "kind": "number",
+                                        "value": "16"
+                                    }
+                                },
+                                {
+                                    "cell": "C2",
+                                    "before": {
+                                        "kind": "text",
+                                        "value": "novo"
+                                    },
+                                    "after": {
+                                        "kind": "text",
+                                        "value": "novo"
+                                    }
+                                }
+                            ],
+                            "etag": "<etag#2>",
+                            "recalculation": "Formulas that depend on these cells are recalculated only when the file is next opened in Excel, LibreOffice or the Nextcloud editor; the workbook is marked to recalculate on open.",
+                            "access": {
+                                "scope": "personal",
+                                "owner": "alice",
+                                "ownerDisplayName": "Alice",
+                                "permissions": {
+                                    "read": true,
+                                    "update": true,
+                                    "create": true,
+                                    "delete": true,
+                                    "share": true
+                                }
+                            },
+                            "shared": [],
+                            "requiresSharedConfirmation": false,
+                            "replaces": {
+                                "path": "/Planilhas/orcamento.xlsx",
+                                "fileId": 102,
+                                "size": 2277,
+                                "etag": "<etag#2>"
+                            },
+                            "backup": "/MCP backups",
+                            "recoverable": true,
+                            "backupNote": "The previous content stays available in the backup folder. Nextcloud may also keep versions of the file, according to its versioning policy."
+                        }
+                    }
+                }
+            },
+            "state": {
+                "nodes": {
+                    "/alice/files": "dir #100",
+                    "/alice/files/MCP backups": "dir #103",
+                    "/alice/files/MCP backups/Planilhas": "dir #104",
+                    "/alice/files/MCP backups/Planilhas/orcamento.xlsx.20260921-141320.bak": "#105 ## Plan\nTotal\t10",
+                    "/alice/files/Planilhas": "dir #101",
+                    "/alice/files/Planilhas/orcamento.xlsx": "#102 ## Plan\nTotal\t11\n\t\tnovo"
+                },
+                "ops": [
+                    "mkdir /alice/files/MCP backups",
+                    "mkdir /alice/files/MCP backups/Planilhas",
+                    "create /alice/files/MCP backups/Planilhas/orcamento.xlsx.20260921-141320.bak",
+                    "write /alice/files/MCP backups/Planilhas/orcamento.xlsx.20260921-141320.bak",
+                    "write /alice/files/Planilhas/orcamento.xlsx"
+                ]
+            }
+        },
+        {
+            "step": "guest-confirmed",
+            "arguments": {
+                "path": "/Planilhas/orcamento.xlsx",
+                "sheet": "Plan",
+                "cells": {
+                    "B1": 16,
+                    "C2": "novo"
+                },
+                "etag": "<etag#2>",
+                "confirm": true
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "{\n    \"sheet\": \"Plan\",\n    \"count\": 2,\n    \"path\": \"/Planilhas/orcamento.xlsx\",\n    \"replaced\": {\n        \"fileId\": 102,\n        \"size\": 2277,\n        \"etag\": \"e102+\"\n    },\n    \"backup\": \"/MCP backups/Planilhas/orcamento.xlsx.20260921-141320-2.bak\",\n    \"backupNote\": \"The original is kept in /MCP backups/Planilhas/orcamento.xlsx.20260921-141320-2.bak.\",\n    \"backupVerified\": true,\n    \"backupSize\": 2277,\n    \"size\": 2278,\n    \"etag\": \"e102++\",\n    \"fileId\": 102,\n    \"access\": {\n        \"scope\": \"personal\",\n        \"owner\": \"alice\",\n        \"ownerDisplayName\": \"Alice\",\n        \"permissions\": {\n            \"read\": true,\n            \"update\": true,\n            \"create\": true,\n            \"delete\": true,\n            \"share\": true\n        }\n    },\n    \"sha256\": \"2afd70b665238630688e6d75d014cc1bfb399f7e93a6daa124e8f1c7d24f590d\",\n    \"outcome\": \"replaced\",\n    \"verified\": true,\n    \"cells\": [\n        {\n            \"cell\": \"B1\",\n            \"before\": {\n                \"kind\": \"number\",\n                \"value\": \"11\"\n            },\n            \"after\": {\n                \"kind\": \"number\",\n                \"value\": \"16\"\n            },\n            \"readBack\": {\n                \"kind\": \"number\",\n                \"value\": \"16\"\n            }\n        },\n        {\n            \"cell\": \"C2\",\n            \"before\": {\n                \"kind\": \"text\",\n                \"value\": \"novo\"\n            },\n            \"after\": {\n                \"kind\": \"text\",\n                \"value\": \"novo\"\n            },\n            \"readBack\": {\n                \"kind\": \"text\",\n                \"value\": \"novo\"\n            }\n        }\n    ],\n    \"confirmed\": true,\n    \"recalculation\": \"Formulas that depend on these cells are recalculated only when the file is next opened in Excel, LibreOffice or the Nextcloud editor; the workbook is marked to recalculate on open.\",\n    \"message\": \"2 cells written and read back from the stored file.\"\n}"
+                            }
+                        ]
+                    }
+                }
+            },
+            "state": {
+                "nodes": {
+                    "/alice/files": "dir #100",
+                    "/alice/files/MCP backups": "dir #103",
+                    "/alice/files/MCP backups/Planilhas": "dir #104",
+                    "/alice/files/MCP backups/Planilhas/orcamento.xlsx.20260921-141320-2.bak": "#106 ## Plan\nTotal\t11\n\t\tnovo",
+                    "/alice/files/MCP backups/Planilhas/orcamento.xlsx.20260921-141320.bak": "#105 ## Plan\nTotal\t10",
+                    "/alice/files/Planilhas": "dir #101",
+                    "/alice/files/Planilhas/orcamento.xlsx": "#102 ## Plan\nTotal\t16\n\t\tnovo"
+                },
+                "ops": [
+                    "mkdir /alice/files/MCP backups",
+                    "mkdir /alice/files/MCP backups/Planilhas",
+                    "create /alice/files/MCP backups/Planilhas/orcamento.xlsx.20260921-141320.bak",
+                    "write /alice/files/MCP backups/Planilhas/orcamento.xlsx.20260921-141320.bak",
+                    "write /alice/files/Planilhas/orcamento.xlsx",
+                    "create /alice/files/MCP backups/Planilhas/orcamento.xlsx.20260921-141320-2.bak",
+                    "write /alice/files/MCP backups/Planilhas/orcamento.xlsx.20260921-141320-2.bak",
+                    "write /alice/files/Planilhas/orcamento.xlsx"
+                ]
+            }
+        },
+        {
+            "step": "hidden",
+            "arguments": {
+                "path": "/Planilhas/orcamento.xlsx",
+                "sheet": "Plan",
+                "cells": {
+                    "B1": 19,
+                    "C2": "novo"
+                },
+                "etag": "<etag#3>",
+                "confirm": true
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "Resource not found in Nextcloud."
+                            }
+                        ],
+                        "isError": true
+                    }
+                }
+            },
+            "state": {
+                "nodes": {
+                    "/alice/files": "dir #100",
+                    "/alice/files/MCP backups": "dir #103",
+                    "/alice/files/MCP backups/Planilhas": "dir #104",
+                    "/alice/files/MCP backups/Planilhas/orcamento.xlsx.20260921-141320-2.bak": "#106 ## Plan\nTotal\t11\n\t\tnovo",
+                    "/alice/files/MCP backups/Planilhas/orcamento.xlsx.20260921-141320.bak": "#105 ## Plan\nTotal\t10",
+                    "/alice/files/Planilhas": "dir #101",
+                    "/alice/files/Planilhas/orcamento.xlsx": "#102 ## Plan\nTotal\t16\n\t\tnovo"
+                },
+                "ops": [
+                    "mkdir /alice/files/MCP backups",
+                    "mkdir /alice/files/MCP backups/Planilhas",
+                    "create /alice/files/MCP backups/Planilhas/orcamento.xlsx.20260921-141320.bak",
+                    "write /alice/files/MCP backups/Planilhas/orcamento.xlsx.20260921-141320.bak",
+                    "write /alice/files/Planilhas/orcamento.xlsx",
+                    "create /alice/files/MCP backups/Planilhas/orcamento.xlsx.20260921-141320-2.bak",
+                    "write /alice/files/MCP backups/Planilhas/orcamento.xlsx.20260921-141320-2.bak",
+                    "write /alice/files/Planilhas/orcamento.xlsx"
+                ]
+            }
+        }
+    ]
+}

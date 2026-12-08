@@ -39,6 +39,7 @@ final class FilesPlanRenderer {
 				'files_add_comment' => CommentingPlanText::add($plan),
 				'files_set_favorite' => FavoritePlanText::set($plan),
 				'files_office_pptx_replace' => OfficePptxPlanText::replace($plan),
+				'files_office_xlsx_set_cells' => XlsxPlanText::cells($plan),
 				default => null,
 			};
 		} catch (\Throwable) {

@@ -1,0 +1,118 @@
+<?php
+/*
+ * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+declare(strict_types=1);
+
+namespace OCA\Mcp\Modules\Files\Office\Xlsx;
+
+use DOMDocument;
+use OCA\Mcp\Modules\Files\Office\OfficePackage;
+use OCA\Mcp\Modules\Files\Office\OfficeRefusal;
+use OCA\Mcp\Modules\Files\Office\OfficeXml;
+
+/**
+ * Applies cell values to one sheet of an open XLSX, in memory: every cell is checked against {@see XlsxSheetRules}
+ * before the first one is written, so a refusal leaves nothing half done. The result holds the new worksheet and the
+ * workbook asking for a full recalculation on open, and each cell before and after. Nothing reaches Files here.
+ */
+final class XlsxCellEdits {
+	/** Largest worksheet part this editor parses as a tree, in bytes. */
+	public const MAX_SHEET_BYTES = 10 * 1024 * 1024;
+
+	/** Static editing only. */
+	private function __construct() {
+	}
+
+	/**
+	 * @param OfficePackage $package the open workbook
+	 * @param string $sheet the sheet name the caller gave
+	 * @param list<array{0:XlsxCellRef,1:XlsxCellValue}> $cells distinct cells and their new values
+	 * @return array{sheet:string,changes:array<string,string>,cells:list<array{cell:string,before:array{kind:string,value:string},after:array{kind:string,value:string}}>}
+	 *         the sheet name as stored, the new parts, and each cell before and after
+	 * @throws XlsxRefusal when the sheet or a cell may not be written
+	 * @throws OfficeRefusal when the workbook is malformed or unsafe
+	 */
+	public static function apply(OfficePackage $package, string $sheet, array $cells): array {
+		$workbook = XlsxWorkbook::of($package);
+		[$name, $part, $dom] = self::worksheet($package, $workbook, $sheet);
+		$rules = XlsxSheetRules::of($package, $part, $name, $dom);
+		$grid = XlsxSheetCells::of($dom, $name);
+		$found = [];
+		foreach ($cells as $index => [$ref]) {
+			$found[$index] = $grid->find($ref);
+			$rules->assertWritable($ref, $found[$index]);
+		}
+		$shared = self::shared($package, $workbook, $found);
+		$out = [];
+		foreach ($cells as $index => [$ref, $value]) {
+			$out[] = ['cell' => $ref->a1(), 'before' => XlsxCellReading::read($found[$index], $shared),
+				'after' => ['kind' => $value->kind, 'value' => $value->display()]];
+			$grid->write($ref, $value);
+		}
+		$grid->widenDimension(array_column($cells, 0));
+		return ['sheet' => $name, 'changes' => [$part => $grid->xml(), $workbook->part => $workbook->withFullCalcOnLoad()], 'cells' => $out];
+	}
+
+	/**
+	 * Reads cells back from a package, for the receipt.
+	 *
+	 * @param OfficePackage $package the open workbook
+	 * @param string $sheet the sheet name as stored
+	 * @param list<XlsxCellRef> $refs cells to read
+	 * @return array<string,array{kind:string,value:string}> what each cell stores, by A1 reference
+	 * @throws XlsxRefusal|OfficeRefusal when the sheet cannot be read
+	 */
+	public static function read(OfficePackage $package, string $sheet, array $refs): array {
+		$workbook = XlsxWorkbook::of($package);
+		[$name, , $dom] = self::worksheet($package, $workbook, $sheet);
+		$grid = XlsxSheetCells::of($dom, $name);
+		$found = [];
+		foreach ($refs as $index => $ref) {
+			$found[$index] = $grid->find($ref);
+		}
+		$shared = self::shared($package, $workbook, $found);
+		$out = [];
+		foreach ($refs as $index => $ref) {
+			$out[$ref->a1()] = XlsxCellReading::read($found[$index], $shared);
+		}
+		return $out;
+	}
+
+	/**
+	 * @param OfficePackage $package the open workbook
+	 * @param XlsxWorkbook $workbook its workbook
+	 * @param string $sheet the sheet name
+	 * @return array{0:string,1:string,2:DOMDocument} the stored name, the worksheet part and its tree
+	 * @throws XlsxRefusal when there is no such worksheet or it is too large to edit
+	 */
+	private static function worksheet(OfficePackage $package, XlsxWorkbook $workbook, string $sheet): array {
+		['name' => $name, 'part' => $part] = $workbook->sheet($sheet);
+		if (!$package->has($part)) {
+			throw new OfficeRefusal(OfficeRefusal::MALFORMED, 'worksheet');
+		}
+		foreach ($package->entries() as $entry) {
+			if ($entry['name'] === $part && $entry['size'] > self::MAX_SHEET_BYTES) {
+				throw new XlsxRefusal(XlsxRefusal::SHEET_TOO_LARGE, $name);
+			}
+		}
+		$dom = OfficeXml::dom($package->part($part));
+		if ($dom->documentElement?->namespaceURI !== XlsxWorkbook::MAIN) {
+			throw new OfficeRefusal(OfficeRefusal::MALFORMED, 'worksheet namespace');
+		}
+		return [$name, $part, $dom];
+	}
+
+	/**
+	 * @param OfficePackage $package the open workbook
+	 * @param XlsxWorkbook $workbook its workbook
+	 * @param array<int,\DOMElement|null> $cells the cells found
+	 * @return array<int,string> the shared strings those cells point to
+	 */
+	private static function shared(OfficePackage $package, XlsxWorkbook $workbook, array $cells): array {
+		$indexes = array_values(array_unique(array_filter(array_map(XlsxCellReading::sharedIndex(...), $cells), 'is_int')));
+		$part = $indexes === [] ? null : $workbook->sharedStrings($package);
+		return $part === null ? [] : XlsxCellReading::shared($package->part($part), $indexes);
+	}
+}

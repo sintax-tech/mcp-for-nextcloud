@@ -90,6 +90,7 @@ final class VisibilityContractTest extends TestCase {
 		'files_list_favorites' => 'list_favorites',
 		'files_set_favorite' => 'set_favorite',
 		'files_hash' => 'hash',
+		'files_office_xlsx_set_cells' => 'office_xlsx_set_cells',
 		'notes_list' => 'notes_list',
 		'notes_search' => 'notes_search',
 		'notes_read' => 'notes_read',
@@ -170,6 +171,11 @@ final class VisibilityContractTest extends TestCase {
 			}
 			if ($name === \OCA\Mcp\Platform\FileAccess\ActorRoot::class) {
 				$args[] = FilesActorRootFixture::create($this, $this->tree->rootFolder());
+				continue;
+			}
+			if ($name === \OCA\Mcp\Platform\FileAccess\FileReplacement::class) {
+				// The port Files registers for itself, as in the app: the guarded replacement of files_replace.
+				$args[] = $this->build(\OCA\Mcp\Modules\Files\Editing\ProtectedFileReplacement::class);
 				continue;
 			}
 			if ($name === VisibilityGuard::class || $name === \OCA\Mcp\Access\ResourceScope\FilesAccessGuard::class) {
@@ -408,6 +414,16 @@ final class VisibilityContractTest extends TestCase {
 		foreach (['/secret_direct.txt', '/SecretFolder/secret_ancestral.txt'] as $p) {
 			foreach ([[], ['confirm' => true]] as $confirm) {
 				$res = $registry->call('files_office_pptx_replace', ['path' => $p, 'find' => 'foo', 'replace' => 'bar', 'confirm_shared' => true] + $confirm, 'alice');
+				$this->assertTrue($res['isError'] ?? false);
+				$this->assertStringContainsString(CommonMessages::notFound(), $res['content'][0]['text']);
+				$assertNoLeak($res['content'][0]['text']);
+			}
+		}
+
+		// 3a. files_office_xlsx_set_cells: hidden like a missing file, before the type or the content is looked at
+		foreach (['/secret_direct.txt', '/SecretFolder/secret_ancestral.txt'] as $p) {
+			foreach ([[], ['confirm' => true]] as $confirm) {
+				$res = $registry->call('files_office_xlsx_set_cells', ['path' => $p, 'sheet' => 'Plan', 'cells' => ['A1' => 'x'], 'confirm_shared' => true] + $confirm, 'alice');
 				$this->assertTrue($res['isError'] ?? false);
 				$this->assertStringContainsString(CommonMessages::notFound(), $res['content'][0]['text']);
 				$assertNoLeak($res['content'][0]['text']);

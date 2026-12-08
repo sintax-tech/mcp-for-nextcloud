@@ -292,6 +292,9 @@ final class FilesPlanRendererTest extends FilesToolsTestCase {
 		$plans['files_office_docx_replace'] = $this->docxPlan();
 		// Full PPTX plans and both languages are exercised by PptxReplaceToolTest.
 		$plans['files_office_pptx_replace'] = ['path' => '/slides.pptx', 'slide' => 1, 'shape' => 'Title', 'before' => 'Draft', 'after' => 'Final'];
+		// The cell edit reads a real workbook through the guarded replacement, which this fake tree has not: its plan is
+		// the sample whose keys XlsxSetCellsHandlerTest keeps equal to the real plan's.
+		$plans['files_office_xlsx_set_cells'] = \OCA\Mcp\Tests\Unit\Modules\Files\Office\Xlsx\XlsxEditFixture::samplePlan();
 		$this->assertEveryWriteToolHasAReadablePlan($this->module, \OCA\Mcp\Tests\Unit\Tools\Files\Deletion\DeletePlanContract::include($this, $this->tree, $plans));
 	}
 

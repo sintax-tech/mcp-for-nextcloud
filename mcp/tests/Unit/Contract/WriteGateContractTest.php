@@ -143,7 +143,8 @@ final class WriteGateContractTest extends TestCase {
 			'integer', 'number' => $rule['minimum'] ?? 1,
 			'boolean' => false,
 			'array' => WriteGateSamples::arrayValue($rule, fn (array $item): mixed => $this->dummyValue($item)),
-			'object' => $this->dummyArguments($rule),
+			// A map (additionalProperties as a schema) gets one entry, keyed like a cell reference.
+			'object' => is_array($rule['additionalProperties'] ?? null) ? ['A1' => $this->dummyValue($rule['additionalProperties'])] : $this->dummyArguments($rule),
 			default => substr(str_pad('dummy', max(5, (int)($rule['minLength'] ?? 0)), 'x'), 0, (int)($rule['maxLength'] ?? PHP_INT_MAX)),
 		};
 	}

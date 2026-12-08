@@ -166,6 +166,7 @@ final class FilesFlowWiring {
 			IShareManager::class => $this->tree->shareManager(),
 			IRootFolder::class => $this->tree->filesystemRoot(),
 			ActorRoot::class => FilesActorRootFixture::create($this->test, $this->tree->rootFolder()),
+			\OCA\Mcp\Platform\FileAccess\FileReplacement::class => $this->resolve(\OCA\Mcp\Modules\Files\Editing\ProtectedFileReplacement::class),
 			VisibilityGuard::class, FilesAccessGuard::class => new FilesAccessGuard($this->gate->config(), $this->tagMapper(),
 				$this->tree->filesystemRoot(), $this->tagManager(), null, null, $this->resolve(FilesScope::class), $this->guests()),
 			FilesScope::class => new FilesScope($this->gate->policy(), new VisibilityGuard($this->gate->config(), $this->tagMapper(),

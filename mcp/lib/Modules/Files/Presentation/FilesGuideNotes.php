@@ -102,6 +102,16 @@ final class FilesGuideNotes {
 				. '48 MiB of weighted XML cost and 100000 paragraphs. Use slide to narrow the search. '
 				. 'The occurrence list labels Choice and Fallback in AlternateContent. The plan warns that other variants may still show the original text. The tool '
 				. 'limits find to 16 KiB, replace to 64 KiB without LF or TAB, and search to 100 occurrences, lists all occurrences when ambiguous without `occurrence`, and confirms with plan_state.',
+			'files_office_xlsx_set_cells writes text, numbers or booleans into up to '
+				. \OCA\Mcp\Modules\Files\Office\Xlsx\XlsxCellInput::MAX_CELLS . ' cells of one sheet of an .xlsx in place, '
+				. 'keeping styles and every other part of the file; it needs files.office_edit and files.edit. Read the '
+				. 'workbook with files_read first to find the sheet name and the cells. It never writes a formula and refuses '
+				. 'a cell that holds one, a cell inside an array formula, a merged cell other than the top-left one, a '
+				. 'header or totals cell of a table, a protected sheet, a sheet with a pivot table, and an encrypted, '
+				. 'signed or shared (legacy) workbook. Dependent formulas recalculate only when the file is opened in '
+				. 'Excel, LibreOffice or the Nextcloud editor. Macros are kept. The write uses the files_replace safeguards '
+				. '(etag, backup copy, version, confirm_shared) and the receipt reads every cell back; when it says not '
+				. 'confirmed, check the file before repeating.',
 		];
 
 	}

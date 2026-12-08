@@ -57,6 +57,7 @@ final class ToolTitles {
 			'files_hash' => Translator::t('Hash file'),
 			'files_office_docx_replace' => Translator::t('Replace DOCX text'),
 			'files_office_pptx_replace' => Translator::t('Replace text in PowerPoint presentation'),
+			'files_office_xlsx_set_cells' => Translator::t('Edit spreadsheet cells'),
 			'files_image_view' => Translator::t('View image'),
 			'files_images_view' => Translator::t('View several images'),
 			'files_image_search' => Translator::t('Search images'),

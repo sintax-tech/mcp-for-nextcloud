@@ -46,6 +46,7 @@ final class FilesToolCatalog {
 		Tools\HashFile::class,
 		Tools\OfficeDocxReplace::class,
 		Tools\ReplacePptxText::class,
+		Tools\SetXlsxCells::class,
 	];
 	/** Static catalog only. */
 	private function __construct() {

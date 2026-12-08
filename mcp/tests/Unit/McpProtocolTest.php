@@ -178,6 +178,24 @@ final class McpProtocolTest extends TestCase {
 		}
 	}
 
+	/** @return void Task reminder semantic errors retain the protocol invalid-params code. */
+	public function testMixedTaskAlarmInputIsInvalidParams(): void {
+		$module = new class implements \OCA\Mcp\Mcp\Tools\ToolModule {
+			public function definitions(): array {
+				return [['name'=>'task_alarm_test','description'=>'x','module'=>'files','operation'=>'read',
+					'inputSchema'=>['type'=>'object','properties'=>['alarms'=>\OCA\Mcp\Modules\Tasks\Presentation\TaskAlarmSchema::property()]]]];
+			}
+			public function call(string $name, array $arguments, string $userId): array {
+				(new \OCA\Mcp\Modules\Tasks\Composing\TaskData())->create(['summary'=>'Task'] + $arguments, new \DateTimeImmutable());
+				return [];
+			}
+		};
+		$out = $this->callWith($module, ['jsonrpc'=>'2.0','id'=>1,'method'=>'tools/call',
+			'params'=>['name'=>'task_alarm_test','arguments'=>['alarms'=>[['at'=>'2026-12-02T12:00:00Z','minutesBefore'=>0]]]]]);
+		self::assertSame(-32602, $out['body']['error']['code']);
+		self::assertSame('Invalid arguments', $out['body']['error']['message']);
+	}
+
 	/** Semantic date failures retain the field and rule without disclosing input. */
 	public function testInvalidDateHasStructuredDetails(): void {
 		$module = new class implements \OCA\Mcp\Mcp\Tools\ToolModule {

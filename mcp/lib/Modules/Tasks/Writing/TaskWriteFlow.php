@@ -7,6 +7,8 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Tasks\Writing;
 
+use OCA\Mcp\Modules\Tasks\Composing\TaskAlarms;
+
 use InvalidArgumentException;
 use OCA\Mcp\L10n\Translator;
 use OCA\Mcp\Platform\Time\UserTimezone;
@@ -153,8 +155,8 @@ final class TaskWriteFlow {
 		];
 		if (array_key_exists('alarms', $arguments)) {
 			$plan['alarmChange'] = [
-				'before' => isset($old) ? \OCA\Mcp\Modules\Tasks\Composing\TaskAlarms::inspect($this->data->master($old)) : [],
-				'after' => \OCA\Mcp\Modules\Tasks\Composing\TaskAlarms::inspect($this->data->master($after)),
+				'before' => isset($old) ? TaskAlarms::inspect($this->data->master($old)) : [],
+				'after' => TaskAlarms::inspect($this->data->master($after)),
 			];
 		}
 		return ['calendar' => $calendar, 'row' => $row, 'after' => $after, 'plan' => $plan];

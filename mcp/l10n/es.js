@@ -2635,6 +2635,10 @@ OC.L10N.register(
     "The absolute reminder must be an RFC3339 date and time with a timezone." : "El recordatorio absoluto debe ser una fecha y hora RFC3339 con zona horaria.",
     "- Task reminders (all existing alarms will be replaced): %s → %s" : "- Recordatorios de la tarea (se sustituirán todas las alarmas existentes): %s → %s",
     "Reminders are stored on the task; notification delivery is not verified." : "Los recordatorios se guardan en la tarea; no se verifica la entrega de notificaciones.",
-    "+%s more reminders" : "+%s recordatorios más"
+    "+%s more reminders" : "+%s recordatorios más",
+    "Task reminder" : "Recordatorio de la tarea",
+    "Absolute reminder" : "Recordatorio absoluto",
+    "Due date" : "Fecha de vencimiento",
+    "Unrecognized reminder" : "Recordatorio no reconocido"
 },
 "nplurals=3; plural=n == 1 ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;");

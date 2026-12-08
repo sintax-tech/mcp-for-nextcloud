@@ -53,4 +53,73 @@ final class TaskAlarmsTest extends TestCase {
 			}
 		}
 	}
+	/** @return void Existing due alarms forbid clearing their date when alarms is omitted. */
+	public function testExistingDueAlarmRequiresDue(): void {
+		$data = new TaskData();
+		$now = new DateTimeImmutable();
+		$calendar = $data->create(['summary'=>'Task','due'=>'2026-12-02','alarms'=>[['minutesBefore'=>0]]], $now);
+		$this->expectException(InvalidArgumentException::class);
+		$data->patch($calendar, ['due'=>null], $now);
+	}
+	/** @return void A START alarm remains usable when DUE is cleared. */
+	public function testStartAlarmDoesNotDependOnDue(): void {
+		$data = new TaskData();
+		$now = new DateTimeImmutable();
+		$calendar = $data->create(['summary'=>'Task','start'=>'2026-12-01','due'=>'2026-12-02','alarms'=>[['minutesBefore'=>0,'related'=>'DTSTART']]], $now);
+		$after = $data->master($data->patch($calendar, ['due'=>null], $now));
+		self::assertFalse(isset($after->DUE));
+		self::assertSame('START', (string)$after->VALARM->TRIGGER['RELATED']);
+	}
+	/** @return void Ambiguous foreign RELATED keeps Sabre's legacy DUE fallback without rewriting the alarm. */
+	public function testAmbiguousForeignAnchorPreservesLegacyFallback(): void {
+		$data = new TaskData();
+		$now = new DateTimeImmutable();
+		$calendar = $data->create(['summary'=>'Task','due'=>'2026-12-02'], $now);
+		$task = $data->master($calendar);
+		$task->add('VALARM', ['ACTION'=>'AUDIO','TRIGGER'=>'-PT5M']);
+		$task->VALARM->TRIGGER['RELATED'] = ['START','END'];
+		$bytes = $task->VALARM->serialize();
+		$after = $data->master($data->patch($calendar, ['due'=>'2026-12-03'], $now));
+		self::assertSame($bytes, $after->VALARM->serialize());
+	}
+	/** @return void An untitled task still receives a valid DISPLAY description. */
+	public function testUntitledTaskReminderFallback(): void {
+		$data = new TaskData();
+		$now = new DateTimeImmutable();
+		$calendar = $data->create(['summary'=>'Task','due'=>'2026-12-02'], $now);
+		unset($calendar->VTODO->SUMMARY);
+		$after = $data->master($data->patch($calendar, ['alarms'=>[['minutesBefore'=>0]]], $now));
+		self::assertSame('Task reminder', (string)$after->VALARM->DESCRIPTION);
+	}
+	/** @return void RFC3339 permits lowercase date/time separators. */
+	public function testLowercaseAbsoluteReminder(): void {
+		$data = new TaskData();
+		$calendar = $data->create(['summary'=>'Task','alarms'=>[['at'=>'2026-12-02t12:00:00.123z']]], new DateTimeImmutable());
+		self::assertSame('20261202T120000Z', (string)$data->master($calendar)->VALARM->TRIGGER);
+	}
+	/** @return void The untitled fallback and every reminder anchor label follow the request locale. */
+	public function testLocalizedFallbackAndLabels(): void {
+		$cases = [
+			'pt_BR'=>['Lembrete da tarefa','Lembrete absoluto','Data de vencimento','Data inicial','Lembrete não reconhecido'],
+			'es'=>['Recordatorio de la tarea','Recordatorio absoluto','Fecha de vencimiento','Fecha de inicio','Recordatorio no reconocido'],
+			'de'=>['Aufgabenerinnerung','Absolute Erinnerung','Fälligkeitsdatum','Startdatum','Nicht erkannte Erinnerung'],
+		];
+		try {
+			foreach ($cases as $locale=>$labels) {
+				\OCA\Mcp\L10n\Translator::use(new \OCA\Mcp\Tests\Unit\L10n\JsonL10n($locale));
+				$data = new TaskData();
+				$calendar = $data->create(['summary'=>'','due'=>'2026-12-02','start'=>'2026-12-01','alarms'=>[
+					['at'=>'2026-12-02t12:00:00z'],['minutesBefore'=>0],['minutesBefore'=>0,'related'=>'DTSTART'],
+				]], new DateTimeImmutable());
+				$task = $data->master($calendar);
+				self::assertSame($labels[0], (string)$task->VALARM->DESCRIPTION);
+				$task->add('VALARM', ['ACTION'=>'DISPLAY','TRIGGER'=>'-P1DT']);
+				$rows = \OCA\Mcp\Modules\Tasks\Composing\TaskAlarms::inspect($task);
+				$text = \OCA\Mcp\Modules\Tasks\Presentation\TaskAlarmPlan::text(['alarmChange'=>['before'=>[],'after'=>$rows]]);
+				foreach (array_slice($labels,1) as $label) { self::assertStringContainsString($label, $text); }
+			}
+		} finally {
+			\OCA\Mcp\L10n\Translator::reset();
+		}
+	}
 }

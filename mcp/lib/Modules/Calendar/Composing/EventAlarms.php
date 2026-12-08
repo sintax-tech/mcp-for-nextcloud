@@ -8,12 +8,11 @@ declare(strict_types=1);
 namespace OCA\Mcp\Modules\Calendar\Composing;
 
 use OCA\Mcp\L10n\Translator;
+use OCA\Mcp\Platform\Dav\AlarmTrigger;
 use OCA\Mcp\Modules\Calendar\Locating\StoredEvent;
 use Sabre\VObject\Component\VCalendar;
 use Sabre\VObject\Component\VEvent;
 use Sabre\VObject\Component\VAlarm;
-use Sabre\VObject\DateTimeParser;
-use Throwable;
 
 /** Inspects and replaces only unambiguous DISPLAY reminders relative to DTSTART. */
 final class EventAlarms {
@@ -58,11 +57,11 @@ final class EventAlarms {
 
 	/** @param VAlarm $alarm Native reminder. @return int|null Signed relative seconds. */
 	public static function offset(VAlarm $alarm): ?int {
-		return \OCA\Mcp\Platform\Dav\AlarmTrigger::offset($alarm);
+		return AlarmTrigger::offset($alarm);
 	}
 	/** @param VAlarm $alarm Native reminder. @param string $name Parameter. @param string $default Fallback. @return string Unambiguous parameter. */
 	public static function parameter(VAlarm $alarm, string $name, string $default): string {
-		return \OCA\Mcp\Platform\Dav\AlarmTrigger::parameter($alarm, $name, $default);
+		return AlarmTrigger::parameter($alarm, $name, $default);
 	}
 
 	/**
@@ -79,15 +78,7 @@ final class EventAlarms {
 		$out = ['managed' => [], 'preserved' => []];
 		// Sabre's remove() keeps the old keys; the position is what a fresh parse of the same object reports.
 		foreach (array_values($master?->select('VALARM') ?? []) as $index => $alarm) {
-			$offset = self::offset($alarm);
-			$row = [
-				'index' => $index, 'action' => (string)($alarm->ACTION ?? ''),
-				'related' => self::parameter($alarm, 'RELATED', 'START'),
-				'trigger' => (string)($alarm->TRIGGER ?? ''),
-				'offsetSeconds' => $offset,
-				'description' => (string)($alarm->DESCRIPTION ?? ''),
-				'repeat' => (string)($alarm->REPEAT ?? ''),
-			];
+			$row = AlarmTrigger::projection($alarm, $index);
 			$out[self::replaceable($alarm) ? 'managed' : 'preserved'][] = $row;
 		}
 		return $out;

@@ -12,6 +12,8 @@ use DateTimeZone;
 use InvalidArgumentException;
 use OCA\Mcp\L10n\Translator;
 use Sabre\VObject\Component\VTodo;
+use Sabre\VObject\DateTimeParser;
+use OCA\Mcp\Platform\Dav\AlarmTrigger;
 use Throwable;
 
 /** Applies the existing task fields to a cloned master, preserving unrelated iCalendar properties. */
@@ -88,7 +90,7 @@ final class TaskPatch {
 				)
 			);
 		}
-		(new TaskAlarms())->apply($task, $arguments);
+		TaskAlarms::apply($task, $arguments);
 		// Sabre's CalDAV validation does not check relative alarm dependencies.
 		// Preserve alarms, but refuse date edits that leave their native trigger unusable.
 		if (array_key_exists('start', $arguments) || array_key_exists('due', $arguments) || array_key_exists('alarms', $arguments)) {
@@ -96,13 +98,19 @@ final class TaskPatch {
 				if (!isset($alarm->TRIGGER) || $alarm->TRIGGER->getValueType() !== 'DURATION') {
 					continue;
 				}
-				$anchor = \OCA\Mcp\Platform\Dav\AlarmTrigger::parameter($alarm, 'RELATED', 'START');
+				$anchor = AlarmTrigger::parameter($alarm, 'RELATED', 'START');
 				if (($anchor === 'END' && !isset($task->DUE) && !isset($task->DURATION)) || ($anchor === 'START' && !isset($task->DTSTART))) {
 					TaskAlarms::missingAnchor();
 				}
 				try {
-					$property = $anchor === 'END' ? ($task->DUE ?? $task->DTSTART) : $task->DTSTART;
-					$effective = $property->getDateTime()->add(\Sabre\VObject\DateTimeParser::parseDuration((string)$alarm->TRIGGER));
+					// An unknown/ambiguous RELATED keeps Sabre's historical VTODO fallback to DUE.
+					$property = match ($anchor) {
+						'END' => $task->DUE ?? $task->DTSTART,
+						'START' => $task->DTSTART,
+						default => $task->DUE,
+					};
+					$property->getDateTime();
+					DateTimeParser::parseDuration((string)$alarm->TRIGGER);
 				} catch (Throwable $e) {
 					throw new InvalidArgumentException(
 						Translator::t(

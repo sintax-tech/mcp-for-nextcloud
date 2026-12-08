@@ -7,6 +7,8 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Tasks\Tools;
 
+use OCA\Mcp\Modules\Tasks\Presentation\TaskAlarmSchema;
+
 use OCA\Mcp\Mcp\Tools\WriteTool;
 use OCA\Mcp\Mcp\Tools\ToolContext;
 use OCA\Mcp\Mcp\Tools\ToolDefinition;
@@ -29,7 +31,7 @@ final class EditTask implements WriteTool {
 		return TasksSchema::definition(
 			'tasks_edit_task', 'edit',
 			'Edit supplied fields of a simple task, preserving other properties.',
-			TasksSchema::identity() + ['etag' => DavCollectionSchema::etag()] + TasksSchema::fields() + ['alarms' => \OCA\Mcp\Modules\Tasks\Presentation\TaskAlarmSchema::property()],
+			TasksSchema::identity() + ['etag' => DavCollectionSchema::etag()] + TasksSchema::fields() + ['alarms' => TaskAlarmSchema::property()],
 			['calendar', 'uid'],
 		);
 	}

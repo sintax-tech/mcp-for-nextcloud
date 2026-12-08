@@ -107,7 +107,7 @@ final class McpTaskAlarmsTest extends IntegrationTestCase {
 		self::assertSame('START',$start->json()['alarmReceipt']['observed'][0]['related']);
 		$bad=$mcp->write('tasks_edit_task',$args+['start'=>null]);
 		self::assertFalse($bad->ok(),$bad->describe());
-		$absolute=$mcp->write('tasks_edit_task',$args+['start'=>null,'alarms'=>[['at'=>'2026-12-03T12:00:00+02:00']]]);
+		$absolute=$mcp->write('tasks_edit_task',$args+['start'=>null,'alarms'=>[['at'=>'2026-12-03t12:00:00.123+02:00']]]);
 		self::assertTrue($absolute->ok(),$absolute->describe());
 		self::assertSame('20261203T100000Z',$absolute->json()['alarmReceipt']['observed'][0]['trigger']);
 		$clear=$mcp->write('tasks_edit_task',$args+['alarms'=>[]]);

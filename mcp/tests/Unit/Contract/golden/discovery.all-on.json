@@ -3105,7 +3105,7 @@
                                                 "type": "string",
                                                 "minLength": 0,
                                                 "maxLength": 65536,
-                                                "description": "Reminder text; omitted or empty uses the final task title."
+                                                "description": "Reminder text; omitted or empty uses the final task title, or Task reminder when untitled."
                                             },
                                             "related": {
                                                 "type": "string",
@@ -3255,7 +3255,7 @@
                                                 "type": "string",
                                                 "minLength": 0,
                                                 "maxLength": 65536,
-                                                "description": "Reminder text; omitted or empty uses the final task title."
+                                                "description": "Reminder text; omitted or empty uses the final task title, or Task reminder when untitled."
                                             },
                                             "related": {
                                                 "type": "string",

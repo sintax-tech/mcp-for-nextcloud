@@ -7,9 +7,9 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Mcp\Tools\Schema;
 
-/** Closed reminder input shared by the two event writes. */
+/** Calendar reminder base contract reused by Tasks to extend its own input. */
 final class ReminderSchema {
-	/** @return array<string, mixed> optional list; deliberately no default */
+	/** @return array<string, mixed> Calendar base list reused by Tasks; deliberately no default */
 	public static function property(): array {
 		return [
 			'type' => 'array', 'minItems' => 0, 'maxItems' => 5,

@@ -49,4 +49,19 @@ final class AlarmTrigger {
 		return $matches === [] ? $default : (count($matches) === 1 ? strtoupper($matches[0]) : '');
 	}
 
+	/**
+	 * @param VAlarm $alarm Native alarm, including foreign or malformed data.
+	 * @param int $index Position after serialization and reparsing.
+	 * @return array<string,mixed> Safe projection shared by Calendar and Tasks.
+	 */
+	public static function projection(VAlarm $alarm, int $index): array {
+		return [
+			'index' => $index, 'action' => (string)($alarm->ACTION ?? ''),
+			'related' => self::parameter($alarm, 'RELATED', 'START'),
+			'trigger' => (string)($alarm->TRIGGER ?? ''),
+			'offsetSeconds' => self::offset($alarm),
+			'description' => (string)($alarm->DESCRIPTION ?? ''),
+			'repeat' => (string)($alarm->REPEAT ?? ''),
+		];
+	}
 }

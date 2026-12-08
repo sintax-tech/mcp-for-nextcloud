@@ -2634,6 +2634,10 @@
     "The absolute reminder must be an RFC3339 date and time with a timezone." : "O lembrete absoluto deve ser uma data e hora RFC3339 com fuso horário.",
     "- Task reminders (all existing alarms will be replaced): %s → %s" : "- Lembretes da tarefa (todos os alarmes existentes serão substituídos): %s → %s",
     "Reminders are stored on the task; notification delivery is not verified." : "Os lembretes são gravados na tarefa; a entrega de notificações não é verificada.",
-    "+%s more reminders" : "+%s outros lembretes"
+    "+%s more reminders" : "+%s outros lembretes",
+    "Task reminder" : "Lembrete da tarefa",
+    "Absolute reminder" : "Lembrete absoluto",
+    "Due date" : "Data de vencimento",
+    "Unrecognized reminder" : "Lembrete não reconhecido"
 },"pluralForm" : "nplurals=3; plural=(n == 0 || n == 1) ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;"
 }

@@ -37,7 +37,7 @@ final class NotificationsAdmissionTest extends TestCase {
 		}
 		self::assertSame('read',ListNotifications::definition()->operation);
 		self::assertFalse(ListNotifications::definition()->inputSchema['additionalProperties']);
-		self::assertSame([NotificationsSchema::NOTE, NotificationsSchema::DISMISS],(new NotificationsModule($container))->guideNotes());
+		self::assertSame([NotificationsSchema::NOTE, NotificationsSchema::DISMISS, NotificationsSchema::SEND],(new NotificationsModule($container))->guideNotes());
 	}
 	/** @return void unavailable shape refuses even on direct work-class invocation */
 	public function testMissingNativeShapeRefusesBeforeFactory(): void {

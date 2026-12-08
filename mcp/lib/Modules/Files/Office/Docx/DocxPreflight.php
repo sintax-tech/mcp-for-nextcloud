@@ -17,7 +17,10 @@ use XMLReader;
 final class DocxPreflight {
 	public const WORD = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
 	public const MAX_BYTES = 3 * 1024 * 1024;
+	public const MAX_SCANNED_BYTES = 12 * 1024 * 1024;
 	public const MAX_PACKAGE_BYTES = 32 * 1024 * 1024;
+	// XML also occupies native parser buffers and projected text during the edit.
+	public const MAX_COMBINED_BYTES = 38 * 1024 * 1024;
 	public const MAX_STORED_BYTES = 12 * 1024 * 1024;
 	public const MAX_UNITS = 240000;
 	private const MAX_PARAGRAPHS = 60000;
@@ -28,13 +31,15 @@ final class DocxPreflight {
 	/**
 	 * @param string $xml Word story, settings or package metadata
 	 * @param bool $revisions whether Word revision markers must refuse the edit
+	 * @param (callable(XMLReader):void)|null $consume projection updated only after each event passes admission
+	 * @param int $unitLimit remaining package allocation budget
 	 * @return int estimated allocation units, including native nodes and PHP span or boundary records
 	 */
-	public static function inspect(string $xml, bool $revisions = true): int {
+	public static function inspect(string $xml, bool $revisions = true, ?callable $consume = null, int $unitLimit = self::MAX_UNITS): int {
 		if (strlen($xml) > self::MAX_BYTES) {
 			self::tooLarge();
 		}
-		return OfficeXml::stream($xml, static function (XMLReader $reader) use ($revisions): int {
+		return OfficeXml::stream($xml, static function (XMLReader $reader) use ($revisions, $consume, $unitLimit): int {
 			$units = $paragraphs = 0;
 			while ($reader->read()) {
 				$isElement = $reader->nodeType === XMLReader::ELEMENT;
@@ -46,7 +51,7 @@ final class DocxPreflight {
 					$reader->nodeType === XMLReader::END_ELEMENT => 0,
 					default => 2,
 				};
-				if ($units > self::MAX_UNITS || $reader->depth > self::MAX_DEPTH
+				if ($units > $unitLimit || $reader->depth > self::MAX_DEPTH
 					|| ($word && $name === 'p' && ++$paragraphs > self::MAX_PARAGRAPHS)) {
 					self::tooLarge();
 				}
@@ -54,14 +59,18 @@ final class DocxPreflight {
 					|| ($name === 'trackRevisions' && !in_array(strtolower((string)$reader->getAttributeNs('val', self::WORD)), ['0', 'false', 'off'], true)))) {
 					throw new ToolFailure(Translator::t('Signed DOCX files and documents with tracked changes cannot be edited.'));
 				}
+				if ($consume !== null) {
+					$consume($reader);
+				}
 			}
 			return $units;
 		});
 	}
 
-	/** @param int $units combined estimated allocations across Word parts @param int $bytes combined expanded archive bytes @return void */
-	public static function assertCombined(int $units, int $bytes): void {
-		if ($units > self::MAX_UNITS || $bytes > self::MAX_PACKAGE_BYTES) {
+	/** @param int $units combined estimated allocations across Word parts @param int $bytes combined expanded archive bytes @param int $scannedBytes combined XML bytes parsed @return void */
+	public static function assertCombined(int $units, int $bytes, int $scannedBytes): void {
+		if ($units > self::MAX_UNITS || $bytes > self::MAX_PACKAGE_BYTES || $scannedBytes > self::MAX_SCANNED_BYTES
+			|| $bytes + $scannedBytes > self::MAX_COMBINED_BYTES) {
 			self::tooLarge();
 		}
 	}

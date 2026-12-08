@@ -2741,6 +2741,10 @@ OC.L10N.register(
     "The matching text touches an unsupported Word markup boundary." : "El texto toca el límite de un marcado de Word no compatible.",
     "Editable DOCX occurrences: %s." : "Coincidencias editables en el DOCX: %s.",
     "Protected occurrence in %s: %s %s" : "Coincidencia protegida en %s: %s %s",
-    "Existing macros are preserved." : "Se conservan las macros existentes."
+    "Existing macros are preserved." : "Se conservan las macros existentes.",
+    "The matching text touches a text box boundary." : "El texto toca el límite de un cuadro de texto.",
+    "The matching text touches a custom XML boundary." : "El texto toca el límite de un XML personalizado.",
+    "The matching text touches a text direction boundary." : "El texto toca el límite de un cambio de dirección del texto.",
+    "text byte %s" : "byte %s del texto"
 },
 "nplurals=3; plural=n == 1 ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;");

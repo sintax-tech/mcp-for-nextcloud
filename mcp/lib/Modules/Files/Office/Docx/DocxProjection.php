@@ -10,12 +10,13 @@ namespace OCA\Mcp\Modules\Files\Office\Docx;
 use OCA\Mcp\L10n\Translator;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Modules\Files\Office\OfficeRefusal;
-use OCA\Mcp\Modules\Files\Office\OfficeXml;
 use XMLReader;
 
 /** The common streaming text projection used for both run selection and post-serialization verification. */
 final class DocxProjection {
 	private const W = DocxPreflight::WORD;
+	private const VML = 'urn:schemas-microsoft-com:vml';
+	private const SPECIAL_CONTAINERS = ['textbox', 'txbxContent', 'customXml', 'dir'];
 	private const PROPERTIES = ['rPr', 'pPr', 'tblPr', 'trPr', 'tcPr', 'sectPr'];
 	private const SEPARATORS = ['br', 'cr', 'tab', 'ptab'];
 	private const CONTAINERS = ['document', 'body', 'hdr', 'ftr', 'p', 'r', 'tbl', 'tr', 'tc', 'tblGrid', 'gridCol',
@@ -23,6 +24,7 @@ final class DocxProjection {
 	private const TEXT = [XMLReader::TEXT, XMLReader::CDATA, XMLReader::SIGNIFICANT_WHITESPACE, XMLReader::WHITESPACE];
 
 	private string $text = '';
+	private int $units;
 	/** @var list<array{index:int,start:int,end:int,reason:?string}> */
 	private array $spans = [];
 	/** @var array<int,string> protected boundary offsets */
@@ -38,15 +40,11 @@ final class DocxProjection {
 	/** @param bool $indexSpans whether to keep the search index or only the projected text */
 	private function __construct(private bool $indexSpans) {}
 
-	/** @param string $xml preflighted Word story @param bool $indexSpans whether to keep edit offsets @return self projection */
-	public static function read(string $xml, bool $indexSpans = true): self {
+	/** @param string $xml Word story @param bool $indexSpans whether to keep edit offsets @param int $unitLimit remaining package budget @return self admitted projection */
+	public static function read(string $xml, bool $indexSpans = true, int $unitLimit = DocxPreflight::MAX_UNITS): self {
 		$projection = new self($indexSpans);
-		return OfficeXml::stream($xml, static function (XMLReader $reader) use ($projection): self {
-			while ($reader->read()) {
-				$projection->consume($reader);
-			}
-			return $projection;
-		});
+		$projection->units = DocxPreflight::inspect($xml, true, $projection->consume(...), $unitLimit);
+		return $projection;
 	}
 
 	/** @param XMLReader $reader current event @return void */
@@ -126,7 +124,7 @@ final class DocxProjection {
 			return;
 		}
 		if (!$word || !in_array($name, self::CONTAINERS, true)) {
-			$reason = $word ? $name : 'other';
+			$reason = $word ? $name : ($name === 'textbox' && $reader->namespaceURI === self::VML ? 'textbox' : 'other');
 			$this->boundary($reason);
 			if (!$reader->isEmptyElement && $this->indexSpans) {
 				$this->protected[$reader->depth] = $reason;
@@ -137,7 +135,10 @@ final class DocxProjection {
 	/** @param string $reason Word construct at this offset @return void */
 	private function boundary(string $reason): void {
 		if ($this->indexSpans) {
-			$this->boundaries[strlen($this->text)] ??= $reason;
+			$offset = strlen($this->text);
+			if (!isset($this->boundaries[$offset]) || in_array($reason, self::SPECIAL_CONTAINERS, true)) {
+				$this->boundaries[$offset] = $reason;
+			}
 		}
 	}
 
@@ -145,12 +146,27 @@ final class DocxProjection {
 	private function finishText(): void {
 		$end = strlen($this->text);
 		if ($this->indexSpans && $end > $this->start) {
-			$reason = $this->fields > 0 ? 'field' : ($this->comments > 0 ? 'comment' : (reset($this->protected) ?: null));
+			$reason = $this->fields > 0 ? 'field' : ($this->comments > 0 ? 'comment' : $this->containerReason());
 			$this->spans[] = ['index' => $this->index, 'start' => $this->start, 'end' => $end, 'reason' => $reason];
 		}
 		$this->index++;
 		$this->start = null;
 	}
+
+	/** @return ?string a specific protected container inside a generic wrapper, or the outer container */
+	private function containerReason(): ?string {
+		$reason = null;
+		foreach ($this->protected as $container) {
+			if (in_array($container, self::SPECIAL_CONTAINERS, true)) {
+				return $container;
+			}
+			$reason ??= $container;
+		}
+		return $reason;
+	}
+
+	/** @return int weighted units charged by the combined XML scan */
+	public function units(): int { return $this->units; }
 
 	/** @return string Text with Word line, tab, paragraph and table cell separators. */
 	public function text(): string { return $this->text; }
@@ -181,6 +197,9 @@ final class DocxProjection {
 			'field', 'fldSimple', 'instrText' => Translator::t('The matching text touches a Word field boundary.'),
 			'hyperlink' => Translator::t('The matching text touches a hyperlink boundary.'),
 			'comment' => Translator::t('The matching text touches a comment boundary.'),
+			'textbox', 'txbxContent' => Translator::t('The matching text touches a text box boundary.'),
+			'customXml' => Translator::t('The matching text touches a custom XML boundary.'),
+			'dir' => Translator::t('The matching text touches a text direction boundary.'),
 			'sdt' => Translator::t('The matching text touches a content control boundary.'),
 			'smartTag' => Translator::t('The matching text touches a smart tag boundary.'),
 			'softHyphen' => Translator::t('The matching text crosses an optional hyphen boundary.'),
@@ -189,9 +208,9 @@ final class DocxProjection {
 		};
 	}
 
-	/** @param string $xml serialized story @param string $expected expected complete projection @return void */
-	public static function verify(string $xml, string $expected): void {
-		if (self::read($xml, false)->text() !== $expected) {
+	/** @param string $xml serialized story @param string $expected expected complete projection @param int $unitLimit remaining budget @return void */
+	public static function verify(string $xml, string $expected, int $unitLimit = DocxPreflight::MAX_UNITS): void {
+		if (self::read($xml, false, $unitLimit)->text() !== $expected) {
 			throw new ToolFailure(Translator::t('The edited DOCX text could not be verified. Nothing was written.'));
 		}
 	}

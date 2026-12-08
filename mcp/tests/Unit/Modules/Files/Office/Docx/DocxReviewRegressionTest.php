@@ -7,6 +7,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Tests\Unit\Modules\Files\Office\Docx;
 use OCA\Mcp\Modules\Files\Office\Docx\DocxText;
 use OCA\Mcp\Modules\Files\Office\Docx\DocxProjection;
+use OCA\Mcp\Modules\Files\Office\Docx\DocxPreflight;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Tests\Integration\Files\WordLayoutFixture;
 use PHPUnit\Framework\TestCase;
@@ -54,7 +55,7 @@ final class DocxReviewRegressionTest extends TestCase {
 	}
 	/** @return iterable<string,array{string}> node families measured in fresh processes */
 	public static function memoryScenarios(): iterable {
-		foreach (['text', 'cdata', 'comment', 'pi', 'whitespace', 'significant', 'attributes', 'mixed'] as $case) {
+		foreach (['text', 'cdata', 'comment', 'pi', 'whitespace', 'significant', 'attributes', 'mixed', 'large-compressed', 'large-low-compression', 'large-hybrid', 'large-hybrid-attributes'] as $case) {
 			yield $case => [$case];
 		}
 	}
@@ -74,8 +75,29 @@ final class DocxReviewRegressionTest extends TestCase {
 			$data = json_decode($output, true, 512, JSON_THROW_ON_ERROR);
 			self::assertSame($expected, $data['status'], $output);
 			self::assertLessThan(128 * 1024 * 1024, $data['rss_bytes'], $output);
-			if ($case === 'mixed' && $phase === 'under') {
-				self::assertGreaterThan(29 * 1024 * 1024, $data['expanded_bytes']);
+			if (str_starts_with($case, 'large-')) {
+				$hybrid = str_starts_with($case, 'large-hybrid');
+				$fitsScannedBytes = $phase === 'under' || $hybrid;
+				$scannedLimit = 12 * 1024 * 1024;
+				if ($fitsScannedBytes) {
+					self::assertGreaterThan(11 * 1024 * 1024, $data['xml_bytes']);
+					self::assertLessThan($scannedLimit, $data['xml_bytes']);
+				} else {
+					self::assertGreaterThan($scannedLimit, $data['xml_bytes']);
+				}
+				self::assertLessThan(12 * 1024 * 1024, $data['stored_bytes']);
+				if ($hybrid) {
+					$combined = $data['expanded_bytes'] + $data['xml_bytes'];
+					self::assertLessThan(32 * 1024 * 1024, $data['expanded_bytes']);
+					if ($phase === 'over') {
+						self::assertGreaterThan(38 * 1024 * 1024, $combined);
+					} else {
+						self::assertGreaterThan(37 * 1024 * 1024, $combined);
+					}
+				}
+			}
+			if (($case === 'mixed' || str_starts_with($case, 'large-hybrid')) && $phase === 'under') {
+				self::assertGreaterThan(($case === 'mixed' ? 29 : 25) * 1024 * 1024, $data['expanded_bytes']);
 				self::assertGreaterThan(11 * 1024 * 1024, $data['stored_bytes']);
 			}
 		}
@@ -122,6 +144,9 @@ final class DocxReviewRegressionTest extends TestCase {
 			['<w:smartTag><w:r><w:t>Acme</w:t></w:r></w:smartTag>', 'Acme', 'smart tag'],
 			['<w:r><w:t>Ac</w:t><w:softHyphen/><w:t>me</w:t></w:r>', 'Acme', 'optional hyphen'],
 			['<w:r><w:t>Ac</w:t><w:drawing/><w:t>me</w:t></w:r>', 'Acme', 'drawing'],
+			['<mc:AlternateContent xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"><mc:Fallback><w:r><w:pict><v:textbox xmlns:v="urn:schemas-microsoft-com:vml"><w:txbxContent><w:p><w:r><w:t>Acme</w:t></w:r></w:p></w:txbxContent></v:textbox></w:pict></w:r></mc:Fallback></mc:AlternateContent>', 'Acme', 'text box'],
+			['<w:customXml><w:r><w:t>Acme</w:t></w:r></w:customXml>', 'Acme', 'custom XML'],
+			['<w:dir w:val="rtl"><w:r><w:t>Acme</w:t></w:r></w:dir>', 'Acme', 'text direction'],
 		] as [$fragment, $find, $expected]) {
 			$match = $this->part('<w:p>' . $fragment . '</w:p>')->matches($find)[0];
 			self::assertFalse($match['editable']);
@@ -135,6 +160,25 @@ final class DocxReviewRegressionTest extends TestCase {
 		self::assertSame([], $part->matches('leftright'));
 		$this->expectExceptionMessage('positional tabs');
 		$part->matches("left\tright");
+	}
+
+	/** @return void Nearby identical text highlights the selected occurrence, even next to a tab and UTF-8 text. */
+	public function testNearbyOccurrencesHaveDistinctContexts(): void {
+		$body = '<w:p><w:r><w:t>À vista</w:t><w:tab/><w:t>Cliente ACME e Cliente ACME até hoje</w:t></w:r></w:p>';
+		$matches = $this->part($body)->matches('Cliente ACME');
+		self::assertCount(2, $matches);
+		self::assertNotSame($matches[0]['context'], $matches[1]['context']);
+		self::assertSame('Cliente ACME', $matches[0]['context']['match']);
+		self::assertSame("À vista\nCliente ACME e ", $matches[1]['context']['left']);
+		self::assertStringContainsString('até hoje', $matches[1]['context']['right']);
+	}
+
+	/** @return void Growth in the serialized result also counts toward the scanned XML budget. */
+	public function testReplacementCannotGrowPastCombinedXmlBudget(): void {
+		$part = $this->part('<w:p><w:r><w:t>Acme</w:t></w:r></w:p>');
+		$otherScannedBytes = DocxPreflight::MAX_SCANNED_BYTES - strlen($part->xml()) - 256;
+		$this->expectExceptionMessage('Nextcloud editor');
+		$part->replace('Acme', str_repeat('x', 500), 0, 0, $otherScannedBytes, $otherScannedBytes);
 	}
 
 }

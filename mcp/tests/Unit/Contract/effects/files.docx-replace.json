@@ -18,7 +18,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Replace DOCX text**\n\nReplace a passage of **/document.docx**.\n\n- Before: \"Olá\"\n- After: \"Olá!\"\n- Editable DOCX occurrences: 1.\n- #1 ✓ (word/document.xml) «Olá»\n- ETag: \"e101\"\n- The previous content stays available in the backup folder. Nextcloud may also keep versions of the file, according to its versioning policy.\n- A copy of the current file is saved first in **/MCP backups**.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#1>`.*"
+                                "text": "**Replace DOCX text**\n\nReplace a passage of **/document.docx**.\n\n- Before: \"Olá\"\n- After: \"Olá!\"\n- Editable DOCX occurrences: 1.\n- #1 ✓ (word/document.xml, text byte 1) **Olá**\n- ETag: \"e101\"\n- The previous content stays available in the backup folder. Nextcloud may also keep versions of the file, according to its versioning policy.\n- A copy of the current file is saved first in **/MCP backups**.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#1>`.*"
                             }
                         ],
                         "structuredContent": {
@@ -54,7 +54,12 @@
                                 {
                                     "occurrence": 1,
                                     "part": "word/document.xml",
-                                    "context": "Olá\n"
+                                    "text_byte": 1,
+                                    "context": {
+                                        "left": "",
+                                        "match": "Olá",
+                                        "right": "\n"
+                                    }
                                 }
                             ],
                             "uneditable_occurrences": [],
@@ -131,7 +136,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Replace DOCX text**\n\nReplace a passage of **/document.docx**.\n\n- Before: \"Olá\"\n- After: \"Olá!\"\n- Editable DOCX occurrences: 1.\n- #1 ✓ (word/document.xml) «Olá»\n- ETag: \"e101\"\n- The previous content stays available in the backup folder. Nextcloud may also keep versions of the file, according to its versioning policy.\n- A copy of the current file is saved first in **/MCP backups**.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#1>`.*"
+                                "text": "**Replace DOCX text**\n\nReplace a passage of **/document.docx**.\n\n- Before: \"Olá\"\n- After: \"Olá!\"\n- Editable DOCX occurrences: 1.\n- #1 ✓ (word/document.xml, text byte 1) **Olá**\n- ETag: \"e101\"\n- The previous content stays available in the backup folder. Nextcloud may also keep versions of the file, according to its versioning policy.\n- A copy of the current file is saved first in **/MCP backups**.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#1>`.*"
                             }
                         ],
                         "structuredContent": {
@@ -167,7 +172,12 @@
                                 {
                                     "occurrence": 1,
                                     "part": "word/document.xml",
-                                    "context": "Olá\n"
+                                    "text_byte": 1,
+                                    "context": {
+                                        "left": "",
+                                        "match": "Olá",
+                                        "right": "\n"
+                                    }
                                 }
                             ],
                             "uneditable_occurrences": [],
@@ -211,7 +221,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Replace DOCX text**\n\nReplace a passage of **/document.docx**.\n\n- Before: \"Olá\"\n- After: \"Olá!\"\n- Editable DOCX occurrences: 1.\n- #1 ✓ (word/document.xml) «Olá»\n- ETag: \"changed\"\n- The previous content stays available in the backup folder. Nextcloud may also keep versions of the file, according to its versioning policy.\n- A copy of the current file is saved first in **/MCP backups**.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#2>`.*"
+                                "text": "**Replace DOCX text**\n\nReplace a passage of **/document.docx**.\n\n- Before: \"Olá\"\n- After: \"Olá!\"\n- Editable DOCX occurrences: 1.\n- #1 ✓ (word/document.xml, text byte 1) **Olá**\n- ETag: \"changed\"\n- The previous content stays available in the backup folder. Nextcloud may also keep versions of the file, according to its versioning policy.\n- A copy of the current file is saved first in **/MCP backups**.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#2>`.*"
                             }
                         ],
                         "structuredContent": {
@@ -247,7 +257,12 @@
                                 {
                                     "occurrence": 1,
                                     "part": "word/document.xml",
-                                    "context": "Olá\n"
+                                    "text_byte": 1,
+                                    "context": {
+                                        "left": "",
+                                        "match": "Olá",
+                                        "right": "\n"
+                                    }
                                 }
                             ],
                             "uneditable_occurrences": [],
@@ -289,7 +304,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Replace DOCX text**\n\nReplace a passage of **/document.docx**.\n\n- Before: \"Olá\"\n- After: \"Olá!\"\n- Editable DOCX occurrences: 1.\n- #1 ✓ (word/document.xml) «Olá»\n- ETag: \"changed\"\n- The previous content stays available in the backup folder. Nextcloud may also keep versions of the file, according to its versioning policy.\n- A copy of the current file is saved first in **/MCP backups**.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#2>`.*"
+                                "text": "**Replace DOCX text**\n\nReplace a passage of **/document.docx**.\n\n- Before: \"Olá\"\n- After: \"Olá!\"\n- Editable DOCX occurrences: 1.\n- #1 ✓ (word/document.xml, text byte 1) **Olá**\n- ETag: \"changed\"\n- The previous content stays available in the backup folder. Nextcloud may also keep versions of the file, according to its versioning policy.\n- A copy of the current file is saved first in **/MCP backups**.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#2>`.*"
                             }
                         ],
                         "structuredContent": {
@@ -325,7 +340,12 @@
                                 {
                                     "occurrence": 1,
                                     "part": "word/document.xml",
-                                    "context": "Olá\n"
+                                    "text_byte": 1,
+                                    "context": {
+                                        "left": "",
+                                        "match": "Olá",
+                                        "right": "\n"
+                                    }
                                 }
                             ],
                             "uneditable_occurrences": [],
@@ -453,7 +473,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Replace DOCX text**\n\nReplace a passage of **/document.docx**.\n\n- Before: \"Olá\"\n- After: \"Olá!\"\n- Editable DOCX occurrences: 1.\n- #1 ✓ (word/document.xml) «Olá!»\n- ETag: \"<etag#3>\"\n- The previous content stays available in the backup folder. Nextcloud may also keep versions of the file, according to its versioning policy.\n- A copy of the current file is saved first in **/MCP backups**.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#3>`.*"
+                                "text": "**Replace DOCX text**\n\nReplace a passage of **/document.docx**.\n\n- Before: \"Olá\"\n- After: \"Olá!\"\n- Editable DOCX occurrences: 1.\n- #1 ✓ (word/document.xml, text byte 1) **Olá** !\n- ETag: \"<etag#3>\"\n- The previous content stays available in the backup folder. Nextcloud may also keep versions of the file, according to its versioning policy.\n- A copy of the current file is saved first in **/MCP backups**.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#3>`.*"
                             }
                         ],
                         "structuredContent": {
@@ -489,7 +509,12 @@
                                 {
                                     "occurrence": 1,
                                     "part": "word/document.xml",
-                                    "context": "Olá!\n"
+                                    "text_byte": 1,
+                                    "context": {
+                                        "left": "",
+                                        "match": "Olá",
+                                        "right": "!\n"
+                                    }
                                 }
                             ],
                             "uneditable_occurrences": [],

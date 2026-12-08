@@ -30,12 +30,11 @@ final class DocxPlanText {
 		];
 		foreach ($plan['occurrences'] as $match) {
 			$marker = (int)$match['occurrence'] === ($plan['occurrence'] ?? null) ? ' ✓' : '';
-			$lines[] = '- #' . (int)$match['occurrence'] . $marker . ' (' . PlanFormatting::excerpt($match['part']) . ') '
-				. PlanFormatting::quote($match['context']);
+			$lines[] = '- #' . (int)$match['occurrence'] . $marker . ' (' . self::location($match) . ') ' . self::context($match['context']);
 		}
 		foreach ($plan['uneditable_occurrences'] as $match) {
 			$lines[] = '- ' . Translator::t('Protected occurrence in %s: %s %s', [
-				PlanFormatting::excerpt($match['part']), PlanFormatting::quote($match['context']),
+				self::location($match), self::context($match['context']),
 				PlanFormatting::excerpt($match['reason']),
 			]);
 		}
@@ -53,4 +52,20 @@ final class DocxPlanText {
 		}
 		return array_merge($lines, PlanConsequences::backup($plan), PlanConsequences::sharing($plan));
 	}
+	/** @param array<string,mixed> $match occurrence data @return string part and one-based byte position in its projected text */
+	private static function location(array $match): string {
+		return PlanFormatting::excerpt($match['part']) . ', ' . Translator::t('text byte %s', [(int)$match['text_byte']]);
+	}
+
+	/** @param array{left:string,match:string,right:string} $context bounded text window @return string escaped context with the exact occurrence emphasized */
+	private static function context(array $context): string {
+		$left = PlanFormatting::excerpt($context['left']);
+		$right = PlanFormatting::excerpt($context['right']);
+		$match = PlanText::strong($context['match']);
+		if ($match === '') {
+			$match = '**' . PlanText::quoted($context['match']) . '**';
+		}
+		return implode(' ', array_filter([$left, $match, $right], static fn (string $text): bool => $text !== ''));
+	}
+
 }

@@ -293,9 +293,17 @@ final class FilesPlanRendererTest extends FilesToolsTestCase {
 		$this->assertEveryWriteToolHasAReadablePlan($this->module, \OCA\Mcp\Tests\Unit\Tools\Files\Deletion\DeletePlanContract::include($this, $this->tree, $plans));
 	}
 
-	/** @return array<string,mixed> real DOCX preview through the Files module with protected and editable matches */
-	private function docxPlan(): array {
-		$body = '<w:p><w:r><w:t>Test</w:t></w:r><w:hyperlink><w:r><w:t>Test</w:t></w:r></w:hyperlink></w:p>';
+	/** @return void Adjacent matches have independent positions and strong markup on the matched text alone. */
+	public function testDocxPlanHighlightsEachOccurrence(): void {
+		$plan = $this->docxPlan('<w:p><w:r><w:t>Prefix</w:t><w:tab/><w:t>Test and Test today</w:t></w:r></w:p>');
+		$text = $this->module->renderPlan('files_office_docx_replace', $plan);
+		self::assertStringContainsString('#1 (word/document.xml, text byte 8) Prefix **Test** and Test today', $text);
+		self::assertStringContainsString('#2 (word/document.xml, text byte 17) Prefix Test and **Test** today', $text);
+	}
+
+	/** @param ?string $body optional Word body @return array<string,mixed> real DOCX preview through the Files module */
+	private function docxPlan(?string $body = null): array {
+		$body ??= '<w:p><w:r><w:t>Test</w:t></w:r><w:hyperlink><w:r><w:t>Test</w:t></w:r></w:hyperlink></w:p>';
 		$this->tree->addFile('/alice/files/document.docx', OoxmlFixture::zip(OoxmlFixture::docxParts($body)));
 		$gate = new EffectsGate($this);
 		$wiring = new FilesContractWiring($this, $gate, $this->tree, new FakeShares($this));

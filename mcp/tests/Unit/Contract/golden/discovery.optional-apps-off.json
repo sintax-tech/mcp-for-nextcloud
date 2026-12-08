@@ -1272,7 +1272,7 @@
                     {
                         "name": "files_office_docx_replace",
                         "title": "Replace DOCX text",
-                        "description": "Replace one text occurrence in a DOCX body, tables, headers or footers, including text split across runs. Keeps the first run formatting. Requires files.office_edit and files.edit. Refuses protected boundaries, signed, encrypted or tracked-change documents. Plan first; confirm with plan_state. Maximum 100 matches; protected matches are listed separately and editable occurrences alone are numbered. Non-overlapping search. Limits: 12 MiB stored, 32 MiB expanded, 3 MiB per scanned part and a shared weighted XML budget. Choose occurrence when ambiguous. Backup and native versioning follow Files policy.",
+                        "description": "Replace one text occurrence in a DOCX body, tables, headers or footers, including text split across runs. Keeps the first run formatting. Requires files.office_edit and files.edit. Refuses protected boundaries, signed, encrypted or tracked-change documents. Plan first; confirm with plan_state. Maximum 100 matches; protected matches are listed separately and editable occurrences alone are numbered. Non-overlapping search. Limits: 12 MiB stored, 32 MiB expanded, 3 MiB per scanned XML part, 12 MiB of scanned XML total, 38 MiB for expanded bytes plus scanned XML bytes and a shared weighted XML budget. Choose occurrence when ambiguous. Backup and native versioning follow Files policy.",
                         "inputSchema": {
                             "type": "object",
                             "properties": {

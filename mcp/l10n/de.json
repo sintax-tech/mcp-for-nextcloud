@@ -2739,6 +2739,10 @@
     "The matching text touches an unsupported Word markup boundary." : "Der Treffer berührt die Grenze eines nicht unterstützten Word-Markups.",
     "Editable DOCX occurrences: %s." : "Bearbeitbare DOCX-Treffer: %s.",
     "Protected occurrence in %s: %s %s" : "Geschützter Treffer in %s: %s %s",
-    "Existing macros are preserved." : "Vorhandene Makros bleiben erhalten."
+    "Existing macros are preserved." : "Vorhandene Makros bleiben erhalten.",
+    "The matching text touches a text box boundary." : "Der Treffer berührt die Grenze eines Textfelds.",
+    "The matching text touches a custom XML boundary." : "Der Treffer berührt die Grenze von benutzerdefiniertem XML.",
+    "The matching text touches a text direction boundary." : "Der Treffer berührt die Grenze eines Textrichtungswechsels.",
+    "text byte %s" : "Textbyte %s"
 },"pluralForm" : "nplurals=2; plural=(n != 1);"
 }

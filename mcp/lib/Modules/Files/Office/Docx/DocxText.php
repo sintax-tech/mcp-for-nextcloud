@@ -15,15 +15,13 @@ use OCA\Mcp\Modules\Files\Office\OfficeXml;
 final class DocxText {
 	private DocxProjection $projection;
 	private ?string $edited = null;
-	private int $units;
 
-	/** @param string $source Word story as stored */
-	public function __construct(private string $source) {
-		$this->units = DocxPreflight::inspect($source);
-		$this->projection = DocxProjection::read($source);
+	/** @param string $source Word story as stored @param int $unitLimit remaining package budget */
+	public function __construct(private string $source, int $unitLimit = DocxPreflight::MAX_UNITS) {
+		$this->projection = DocxProjection::read($source, true, $unitLimit);
 	}
 
-	/** @param string $find nonempty text @return list<array{offset:int,context:string,editable:bool,reason:?string}> occurrences in document order */
+	/** @param string $find nonempty text @return list<array{offset:int,context:array{left:string,match:string,right:string},editable:bool,reason:?string}> occurrences in document order */
 	public function matches(string $find): array {
 		if ($find === '' || !mb_check_encoding($find, 'UTF-8')) {
 			throw new ToolFailure(Translator::t('Find text must be nonempty UTF-8.'));
@@ -41,7 +39,15 @@ final class DocxText {
 			}
 			$offset = $at + $length;
 			$reason = $this->projection->refusal($at, $offset);
-			$context = mb_strcut($text, max(0, $at - 80), min($length + 160, 1024), 'UTF-8');
+			$left = max(0, $at - 80);
+			while ($left < $at && (ord($text[$left]) & 0xC0) === 0x80) {
+				$left++;
+			}
+			$context = [
+				'left' => mb_strcut($text, $left, $at - $left, 'UTF-8'),
+				'match' => mb_strcut($find, 0, 128, 'UTF-8') . ($length > 128 ? '…' : ''),
+				'right' => mb_strcut($text, $offset, 80, 'UTF-8'),
+			];
 			$found[] = ['editable' => $reason === null, 'reason' => $reason, 'offset' => $at, 'context' => $context];
 		}
 		return $found;
@@ -53,9 +59,10 @@ final class DocxText {
 	 * @param int $index zero-based editable occurrence
 	 * @param int $otherUnits combined allocation units of every other part
 	 * @param int $otherBytes expanded bytes of every other archive entry
+	 * @param int $otherScannedBytes XML bytes of every other scanned part
 	 * @return void
 	 */
-	public function replace(string $find, string $replace, int $index, int $otherUnits = 0, int $otherBytes = 0): void {
+	public function replace(string $find, string $replace, int $index, int $otherUnits = 0, int $otherBytes = 0, int $otherScannedBytes = 0): void {
 		$matches = array_values(array_filter($this->matches($find), static fn (array $match): bool => $match['editable']));
 		$match = $matches[$index] ?? throw new ToolFailure(Translator::t('DOCX occurrence is out of range.'));
 		$start = $match['offset'];
@@ -82,15 +89,15 @@ final class DocxText {
 		if ($xml === false) {
 			throw new ToolFailure(Translator::t('The edited DOCX text could not be verified. Nothing was written.'));
 		}
-		DocxPreflight::assertCombined($otherUnits + DocxPreflight::inspect($xml), $otherBytes + strlen($xml));
+		DocxPreflight::assertCombined($otherUnits, $otherBytes + strlen($xml), $otherScannedBytes + strlen($xml));
 		$text = $this->projection->text();
 		$expected = substr($text, 0, $start) . $replace . substr($text, $end);
-		DocxProjection::verify($xml, $expected);
+		DocxProjection::verify($xml, $expected, DocxPreflight::MAX_UNITS - $otherUnits);
 		$this->edited = $xml;
 	}
 
 	/** @return int original story allocation units */
-	public function units(): int { return $this->units; }
+	public function units(): int { return $this->projection->units(); }
 
 	/** @return string verified edited XML, or the untouched source */
 	public function xml(): string { return $this->edited ?? $this->source; }

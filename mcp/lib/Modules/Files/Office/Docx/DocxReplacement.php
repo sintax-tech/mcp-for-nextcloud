@@ -28,38 +28,50 @@ final class DocxReplacement {
 		catch (OfficeRefusal $e) { throw new ToolFailure(OfficeRefusals::notice($e) ?? Translator::t('The Office document is encrypted, malformed, unsafe or exceeds the package limits.')); }
 		try {
 			if ($package->signed()) { throw new ToolFailure(Translator::t('Signed DOCX files and documents with tracked changes cannot be edited.')); }
-			[$units, $totalBytes] = $this->preflight($package);
+			[$totalBytes, $scannedBytes] = self::admitDirectory($package);
+			$units = $package->has('[Content_Types].xml') ? DocxPreflight::inspect($package->part('[Content_Types].xml'), false) : 0;
 			if (!$package->has('word/document.xml') || !in_array($package->contentType('word/document.xml'), ['application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml', 'application/vnd.ms-word.document.macroEnabled.main+xml'], true)) {
 				throw new ToolFailure(Translator::t('The file is not a supported DOCX document.'));
 			}
 			$matches = [];
 			$blocked = [];
-			$changes = [];
+			$chosen = null;
 			foreach ($package->entries() as $entry) {
 				$name = $entry['name'];
-				if (!self::editablePart($name)) { continue; }
-				$part = new DocxText($package->part($name));
-				$selected = null;
+				if (!self::editablePart($name)) {
+					if (self::revisionPart($name)) {
+						$units += DocxPreflight::inspect($package->part($name), true, null, DocxPreflight::MAX_UNITS - $units);
+					}
+					continue;
+				}
+				$part = new DocxText($package->part($name), DocxPreflight::MAX_UNITS - $units);
+				$units += $part->units();
 				$editableIndex = 0;
 				foreach ($part->matches($find) as $match) {
 					if (count($matches) + count($blocked) >= 100) { throw new ToolFailure(Translator::t('Too many DOCX matches; use a more specific search (maximum 100).')); }
-					$context = ['part' => $name, 'context' => TextNeutralizer::clean($match['context'])];
+					$context = [
+						'part' => $name,
+						'text_byte' => $match['offset'] + 1,
+						'context' => array_map(TextNeutralizer::clean(...), $match['context']),
+					];
 					if (!$match['editable']) { $blocked[] = $context + ['editable' => false, 'reason' => $match['reason']]; continue; }
 					$matches[] = ['occurrence' => count($matches) + 1] + $context;
-					if (count($matches) === ($occurrence ?? 1)) { $selected = $editableIndex; }
+					if (count($matches) === ($occurrence ?? 1)) {
+						$chosen = [$part, $name, $editableIndex, $entry['size']];
+					}
 					$editableIndex++;
 				}
-				if ($selected !== null) {
-					$part->replace($find, $replace, $selected, $units - $part->units(), $totalBytes - $entry['size']);
-					$changes[$name] = $part->xml();
-				}
-				unset($part); // Release the sole DOM before opening the next story.
+				unset($part);
 			}
 			if ($matches === [] && $blocked !== []) { throw new ToolFailure($blocked[0]['reason']); }
 			if ($matches === []) { throw new ToolFailure(Translator::t('The requested text was not found in the DOCX.')); }
 			if ($occurrence !== null && ($occurrence < 1 || $occurrence > count($matches))) { throw new ToolFailure(Translator::t('DOCX occurrence is out of range.')); }
 			$result = ['occurrences' => $matches, 'uneditable_occurrences' => $blocked, 'count' => count($matches), 'before' => $find, 'after' => $replace, 'occurrence' => $occurrence ?? (count($matches) === 1 ? 1 : null), 'macros_preserved' => $package->macros()];
 			if ($result['occurrence'] === null) { return $result + ['bytes' => null, 'requires_occurrence' => true]; }
+			[$part, $name, $index, $size] = $chosen;
+			$part->replace($find, $replace, $index, $units - $part->units(), $totalBytes - $size, $scannedBytes - $size);
+			$changes = [$name => $part->xml()];
+			unset($part, $chosen);
 			$bytes = $this->packages->rewrite($package, $changes);
 			// Validate the candidate against the package ceilings before any Files effect.
 			if (strlen($bytes) > DocxPreflight::MAX_STORED_BYTES) { DocxPreflight::tooLarge(); }
@@ -72,25 +84,27 @@ final class DocxReplacement {
 	}
 	/**
 	 * @param OfficePackage $package original package
-	 * @return array{int,int} combined XML units and expanded archive bytes
+	 * @return array{int,int} expanded archive bytes and combined bytes of all XML parsed by the editor
 	 */
-	private function preflight(OfficePackage $package): array {
-		$bytes = array_sum(array_column($package->entries(), 'size'));
-		DocxPreflight::assertCombined(0, $bytes);
-		$units = 0;
+	private static function admitDirectory(OfficePackage $package): array {
+		$total = $scanned = 0;
 		foreach ($package->entries() as $entry) {
+			$total += $entry['size'];
 			$name = $entry['name'];
-			if ($name === '[Content_Types].xml') {
-				$units += DocxPreflight::inspect($package->part($name), false);
-			} elseif (self::editablePart($name) || preg_match('~^word/(settings|footnotes|endnotes|comments)\.xml$~D', $name) === 1) {
+			if ($name === '[Content_Types].xml' || self::editablePart($name) || self::revisionPart($name)) {
 				if ($entry['size'] > DocxPreflight::MAX_BYTES) {
 					DocxPreflight::tooLarge();
 				}
-				$units += DocxPreflight::inspect($package->part($name));
+				$scanned += $entry['size'];
 			}
-			DocxPreflight::assertCombined($units, $bytes);
+			DocxPreflight::assertCombined(0, $total, $scanned);
 		}
-		return [$units, $bytes];
+		return [$total, $scanned];
+	}
+
+	/** @param string $name archive part @return bool whether a Word part is scanned for revisions only */
+	private static function revisionPart(string $name): bool {
+		return preg_match('~^word/(settings|footnotes|endnotes|comments)\.xml$~D', $name) === 1;
 	}
 
 	/** @param string $name part name @return bool whether the part is an editable story */

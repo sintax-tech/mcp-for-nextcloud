@@ -126,7 +126,8 @@ final class OfficePackage {
 	 *
 	 * @param string $name source part ('' for the package itself)
 	 * @return list<array{id:string,type:string,target:string,external:bool}> its relationships, in document order
-	 * @throws OfficeRefusal when the relationship part is unsafe, or past {@see OfficeLimits::MAX_RELATIONSHIPS}
+	 * @throws OfficeRefusal when the relationship part is unsafe, its root is not OPC Relationships, or past
+	 *         {@see OfficeLimits::MAX_RELATIONSHIPS}
 	 */
 	public function relationships(string $name): array {
 		$dir = $name === '' ? '' : dirname($name);
@@ -138,6 +139,11 @@ final class OfficePackage {
 		return OfficeXml::stream($this->part($rels), static function (XMLReader $reader) use ($base): array {
 			$out = [];
 			while ($reader->read()) {
+				// The root must be OPC Relationships: in any other namespace the list would read as empty, not as refused.
+				if ($reader->nodeType === XMLReader::ELEMENT && $reader->depth === 0
+					&& ($reader->namespaceURI !== self::REL || $reader->localName !== 'Relationships')) {
+					throw new OfficeRefusal(OfficeRefusal::MALFORMED, 'relationships');
+				}
 				if ($reader->nodeType !== XMLReader::ELEMENT || $reader->namespaceURI !== self::REL || $reader->localName !== 'Relationship') {
 					continue;
 				}

@@ -80,6 +80,24 @@ final class OfficeTextTest extends TestCase {
 		}
 	}
 
+	/** A relationship part whose root is not OPC Relationships is refused, never read as an empty list: no empty success. */
+	public function testRelationshipPartsInAnUnknownNamespaceAreRefused(): void {
+		$opc = 'http://schemas.openxmlformats.org/package/2006/relationships';
+		$xlsx = $this->xlsx(['S' => '<row r="1"><c r="A1" t="inlineStr"><is><t>a</t></is></c></row>']);
+		$pptx = OoxmlFixture::pptx([[OoxmlFixture::shape('', 'a'), null]]);
+		foreach (['x.xlsx' => [$xlsx, 'xl/_rels/workbook.xml.rels'], 'x.pptx' => [$pptx, 'ppt/_rels/presentation.xml.rels'], 'y.pptx' => [$pptx, '_rels/.rels']] as $name => [$bytes, $part]) {
+			$zip = new \ZipArchive();
+			$path = (string)tempnam(sys_get_temp_dir(), 'rels');
+			file_put_contents($path, $bytes);
+			$zip->open($path);
+			$rels = str_replace($opc, 'urn:unknown:relationships', (string)$zip->getFromName($part));
+			$zip->close();
+			unlink($path);
+			$result = $this->tool(OoxmlFixture::replace($bytes, [$part => $rels]), $name);
+			self::assertSame(['', 'extraction_failed'], [$result['text'], $result['lossless_reason'] ?? null], $name . ' ' . $part);
+		}
+	}
+
 	/** A cell in a far column of many rows passes the cell ceiling: the whole text is refused, never cut. */
 	public function testXlsxCeilingRefusesTheWholeText(): void {
 		$rows = '';

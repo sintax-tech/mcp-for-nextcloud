@@ -11,7 +11,7 @@ The exact URL of the instance appears on the administration and personal pages.
 
 ## What's new in 1.6.0
 
-- **Files.** `files_hash` returns the md5 and sha256 of a file, computed from its current content. `files_read` also returns the text of ODS spreadsheets and of XLSX and PPTX files. <!-- TODO OD-72 OF-0 --> [Hashes (#63)](https://github.com/sintax-tech/mcp-for-nextcloud/issues/63) · [ODS (#72)](https://github.com/sintax-tech/mcp-for-nextcloud/issues/72)
+- **Files.** `files_hash` returns the md5 and sha256 of a file, computed from its current content. `files_read` also returns the text of ODS spreadsheets and of XLSX and PPTX files. <!-- TODO OF-0 --> [Hashes (#63)](https://github.com/sintax-tech/mcp-for-nextcloud/issues/63) · [ODS (#72)](https://github.com/sintax-tech/mcp-for-nextcloud/issues/72)
 - **Office editing.** Replace text in DOCX and PPTX and set cells in XLSX inside Nextcloud, with the plan, confirmation, backup and version of `files_replace`. Works in clients that cannot download and upload files. <!-- TODO OF-1 OF-2 OF-3 -->
 - **Tasks.** Add reminders to tasks, relative to the due date or the start, or at a fixed time. [Task reminders (#68)](https://github.com/sintax-tech/mcp-for-nextcloud/issues/68)
 - **Calendar.** Invite people without an account by email, behind a separate permission; invitations go through Nextcloud's own scheduling. Delivery details of addresses outside your view are now masked in receipts. [External guests (#66)](https://github.com/sintax-tech/mcp-for-nextcloud/issues/66)
@@ -87,10 +87,10 @@ Creating a single event uses `calendar.create`. An availability-only edit of the
 
 `files_hash` ([#63](https://github.com/sintax-tech/mcp-for-nextcloud/issues/63)) returns the md5 and/or sha256 of one file, both by default, with `files.read`. Every hash is computed by the call from the current content, never taken from a checksum Nextcloud cached. Files above 512 MiB and folders are refused, and a file that changes during the read returns no hash. The file passes the same scope, exclusion and alias checks as `files_read`.
 
-<!-- TODO OD-72 OF-0: confirm against the integrated code -->
+<!-- TODO OF-0: confirm XLSX and PPTX against the integrated code -->
 ## Spreadsheets and presentations in `files_read`
 
-`files_read` returns ODS and XLSX spreadsheets as one `## sheet` section per sheet, one line per row and cells separated by tabs, and PPTX presentations as one `## Slide N` section per slide ([#72](https://github.com/sintax-tech/mcp-for-nextcloud/issues/72)). The current size and truncation limits apply. Text extracted from files no longer carries bidirectional or control characters that could reorder or hide what the assistant reads.
+`files_read` returns ODS spreadsheets ([#72](https://github.com/sintax-tech/mcp-for-nextcloud/issues/72)) as one `## sheet` section per sheet, one line per row and cells separated by tabs, with the values as Calc shows them; a spreadsheet that expands past 200,000 cells or 1,600,000 bytes of text is refused whole. XLSX spreadsheets follow the same layout, and PPTX presentations return one `## Slide N` section per slide. <!-- TODO OF-0 --> Text extracted from PDF, DOCX, ODT and ODS files no longer carries bidirectional or control characters that could reorder or hide what the assistant reads; documents without them read exactly as before.
 
 <!-- TODO OF-0..OF-3: confirm tool names, arguments and ceilings against the integrated code -->
 ## Editing Office documents

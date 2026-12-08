@@ -11,7 +11,7 @@ A URL exata da instância aparece nas páginas de administração e pessoal.
 
 ## Novidades da 1.6.0
 
-- **Arquivos.** O `files_hash` devolve o md5 e o sha256 de um arquivo, calculados do conteúdo atual. O `files_read` também devolve o texto de planilhas ODS e de arquivos XLSX e PPTX. <!-- TODO OD-72 OF-0 --> [Hashes (#63)](https://github.com/sintax-tech/mcp-for-nextcloud/issues/63) · [ODS (#72)](https://github.com/sintax-tech/mcp-for-nextcloud/issues/72)
+- **Arquivos.** O `files_hash` devolve o md5 e o sha256 de um arquivo, calculados do conteúdo atual. O `files_read` também devolve o texto de planilhas ODS e de arquivos XLSX e PPTX. <!-- TODO OF-0 --> [Hashes (#63)](https://github.com/sintax-tech/mcp-for-nextcloud/issues/63) · [ODS (#72)](https://github.com/sintax-tech/mcp-for-nextcloud/issues/72)
 - **Edição Office.** Substitua texto em DOCX e PPTX e preencha células em XLSX dentro do Nextcloud, com o plano, a confirmação, o backup e a versão do `files_replace`. Funciona em clientes que não conseguem baixar e reenviar arquivos. <!-- TODO OF-1 OF-2 OF-3 -->
 - **Tarefas.** Adicione lembretes às tarefas, relativos ao vencimento ou ao início, ou num horário fixo. [Lembretes em tarefas (#68)](https://github.com/sintax-tech/mcp-for-nextcloud/issues/68)
 - **Calendário.** Convide por e-mail pessoas sem conta, com uma permissão separada; os convites saem pelo agendamento do próprio Nextcloud. Os detalhes de entrega de endereços que você não vê agora ficam mascarados nos recibos. [Convidados externos (#66)](https://github.com/sintax-tech/mcp-for-nextcloud/issues/66)
@@ -87,10 +87,10 @@ Criar um evento avulso usa `calendar.create`. Editar só a disponibilidade da s�
 
 O `files_hash` ([#63](https://github.com/sintax-tech/mcp-for-nextcloud/issues/63)) devolve o md5 e/ou o sha256 de um arquivo, os dois por padrão, com `files.read`. Todo hash é calculado na chamada a partir do conteúdo atual, nunca de um checksum guardado pelo Nextcloud. Arquivos acima de 512 MiB e pastas são recusados, e um arquivo que muda durante a leitura não devolve hash. O arquivo passa pelas mesmas verificações de escopo, exclusão e aliases do `files_read`.
 
-<!-- TODO OD-72 OF-0: conferir contra o código integrado -->
+<!-- TODO OF-0: confirm XLSX and PPTX against the integrated code -->
 ## Planilhas e apresentações no `files_read`
 
-O `files_read` devolve planilhas ODS e XLSX com uma seção `## aba` por aba, uma linha por linha e células separadas por tabulação, e apresentações PPTX com uma seção `## Slide N` por slide ([#72](https://github.com/sintax-tech/mcp-for-nextcloud/issues/72)). Os limites atuais de tamanho e de truncamento valem. O texto extraído de arquivos não traz mais caracteres bidirecionais ou de controle que poderiam reordenar ou esconder o que o assistente lê.
+O `files_read` devolve planilhas ODS ([#72](https://github.com/sintax-tech/mcp-for-nextcloud/issues/72)) com uma seção `## aba` por aba, uma linha por linha e células separadas por tabulação, com os valores como o Calc os mostra; uma planilha que passa de 200.000 células ou 1.600.000 bytes de texto é recusada inteira. Planilhas XLSX seguem o mesmo formato, e apresentações PPTX devolvem uma seção `## Slide N` por slide. <!-- TODO OF-0 --> O texto extraído de arquivos PDF, DOCX, ODT e ODS não traz mais caracteres bidirecionais ou de controle que poderiam reordenar ou esconder o que o assistente lê; documentos sem eles são lidos exatamente como antes.
 
 <!-- TODO OF-0..OF-3: conferir nomes, argumentos e tetos contra o código integrado -->
 ## Edição de documentos Office

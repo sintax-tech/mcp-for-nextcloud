@@ -90,6 +90,27 @@ final class PreservedTaskAlarmMatrixTest extends TestCase {
 		self::assertSame($expected, $actual);
 	}
 
+	/** @return iterable<string, array{string}> Triggers unsuitable for the DTSTART fallback. */
+	public static function invalidStartTriggers(): iterable {
+		yield 'P' => ['P'];
+		yield 'PT' => ['PT'];
+		yield '-P' => ['-P'];
+		yield 'duplicate TRIGGER' => ["-PT5M\r\nTRIGGER;RELATED=START:-PT10M"];
+	}
+
+	/** @param string $trigger Raw trigger payload. @return void The fallback still refuses malformed or ambiguous triggers. */
+	#[DataProvider('invalidStartTriggers')]
+	public function testStartFallbackRequiresOneValidDuration(string $trigger): void {
+		$data = new TaskData();
+		$calendar = $data->parse("BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VTODO\r\nUID:foreign\r\n"
+			. "DTSTART;VALUE=DATE:20261201\r\nBEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:Foreign\r\n"
+			. "TRIGGER;RELATED=START:" . $trigger . "\r\nEND:VALARM\r\nEND:VTODO\r\nEND:VCALENDAR\r\n");
+
+		$this->expectException(InvalidArgumentException::class);
+		$this->expectExceptionMessage('The task dates are required by a relative reminder.');
+		$data->patch($calendar, ['start' => '2026-11-30'], new DateTimeImmutable());
+	}
+
 	/** @param VTodo $task Resulting task. @param string $related Raw fixture parameter. @return bool Released admission plus the approved START relaxation. */
 	private static function releaseAllows(VTodo $task, string $related): bool {
 		try {

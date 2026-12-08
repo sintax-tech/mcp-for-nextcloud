@@ -14,7 +14,6 @@ use OCA\Mcp\L10n\Translator;
 use OCA\Mcp\Platform\Dav\AlarmTrigger;
 use Sabre\VObject\Component\VAlarm;
 use Sabre\VObject\Component\VTodo;
-use Sabre\VObject\DateTimeParser;
 use Throwable;
 
 /** Applies the existing task fields to a cloned master, preserving unrelated iCalendar properties. */
@@ -148,12 +147,11 @@ final class TaskPatch {
 	private static function hasUsableStart(VTodo $task, VAlarm $alarm): bool {
 		if (!isset($task->DTSTART)
 			|| AlarmTrigger::parameter($alarm, 'RELATED', 'START') !== 'START'
-			|| AlarmTrigger::parameter($alarm, 'VALUE', 'DURATION') !== 'DURATION') {
+			|| AlarmTrigger::offset($alarm) === null) {
 			return false;
 		}
 		try {
 			$task->DTSTART->getDateTime();
-			DateTimeParser::parseDuration((string)$alarm->TRIGGER);
 			return true;
 		} catch (Throwable) {
 			return false;

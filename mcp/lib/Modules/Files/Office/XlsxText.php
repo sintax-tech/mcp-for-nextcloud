@@ -108,20 +108,22 @@ final class XlsxText {
 	private function sheet(string $xml, array $strings): array {
 		return OfficeXml::stream($xml, function (XMLReader $reader) use ($strings): array {
 			$lines = [];
-			$lastRow = 0;
+			$lastRead = 0; // the last row element read, with or without text: numbers the next row without r
+			$lastWritten = 0; // the last row written: the gap to the next written row is counted from it
 			$bounds = null;
 			while ($reader->read()) {
 				if ($reader->nodeType !== XMLReader::ELEMENT || $reader->namespaceURI !== self::MAIN || $reader->localName !== 'row') {
 					continue;
 				}
-				$number = ctype_digit((string)$reader->getAttribute('r')) ? (int)$reader->getAttribute('r') : $lastRow + 1;
+				$number = ctype_digit((string)$reader->getAttribute('r')) ? (int)$reader->getAttribute('r') : $lastRead + 1;
 				$cells = $reader->isEmptyElement ? [] : $this->row($reader, $strings, $number);
-				if ($cells === [] || $number <= $lastRow) {
-					$lastRow = max($lastRow, $number);
-					continue;
+				$repeated = $number <= $lastRead;
+				$lastRead = max($lastRead, $number);
+				if ($cells === [] || $repeated) {
+					continue; // an empty row (a custom height, a style) keeps its place through the gap below
 				}
 				$width = max(array_keys($cells));
-				$gap = $lines === [] ? 0 : $number - $lastRow - 1;
+				$gap = $lines === [] ? 0 : $number - $lastWritten - 1;
 				// The cell texts were counted fragment by fragment while read; the separators are counted here, before the
 				// line is built, so a far column or a far row never materializes past a ceiling.
 				if (!$this->count($gap + $width, $gap + $width)) {
@@ -130,7 +132,7 @@ final class XlsxText {
 				}
 				$bounds = [min($bounds[0] ?? $number, $number), min($bounds[1] ?? PHP_INT_MAX, min(array_keys($cells))),
 					$number, max($bounds[3] ?? 0, $width)];
-				$lastRow = $number;
+				$lastWritten = $number;
 			}
 			$range = $bounds === null ? null : self::ref($bounds[1], $bounds[0]) . ':' . self::ref($bounds[3], $bounds[2]);
 			return [$lines, $range];

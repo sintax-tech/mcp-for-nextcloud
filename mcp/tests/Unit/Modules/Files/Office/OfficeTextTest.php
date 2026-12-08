@@ -58,6 +58,15 @@ final class OfficeTextTest extends TestCase {
 		self::assertSame("## Slide 1\na < b", $this->tool($pptx, 'c.pptx')['text']);
 	}
 
+	/** An empty row LibreOffice writes for a custom height keeps its place: A3 stays on the third line, like in ODS. */
+	public function testEmptyRowElementsKeepTheGap(): void {
+		$sheet = '<row r="1"><c r="A1" t="inlineStr"><is><t>a</t></is></c></row><row r="2" ht="30" customHeight="1"/>'
+			. '<row r="3" ht="12"><c r="A3" t="inlineStr"><is><t>c</t></is></c><c r="B3"><v>3</v></c></row><row r="4" customHeight="1"><c r="A4" s="1"/></row>';
+		$result = $this->tool($this->xlsx(['S' => $sheet]), 'gap.xlsx');
+		self::assertSame("## S\na\n\nc\t3", $result['text']);
+		self::assertSame([['name' => 'S', 'range' => 'A1:B3']], $result['sheets']);
+	}
+
 	/** A cell in a far column of many rows passes the cell ceiling: the whole text is refused, never cut. */
 	public function testXlsxCeilingRefusesTheWholeText(): void {
 		$rows = '';

@@ -60,15 +60,25 @@ final class OfficePackages {
 	 * @param OfficePackage $package the original, open
 	 * @param array<string,string> $changes new content per existing part name
 	 * @return string the bytes of the new package
-	 * @throws OfficeRefusal when a change names a part the package does not hold
+	 * @throws OfficeRefusal when a change names a part the package does not hold ({@see OfficeRefusal::MALFORMED}), or
+	 *         when the result would not open again: a changed part, the total or a compression ratio past the ceilings
+	 *         of {@see self::open()} ({@see OfficeRefusal::TOO_LARGE}); nothing is returned then
 	 * @throws \RuntimeException when the archive cannot be written
 	 */
 	public function rewrite(OfficePackage $package, array $changes): string {
 		$entries = array_column($package->entries(), null, 'name');
-		foreach (array_keys($changes) as $name) {
+		$total = array_sum(array_column($entries, 'size'));
+		foreach ($changes as $name => $content) {
 			if (!isset($entries[$name])) {
 				throw new OfficeRefusal(OfficeRefusal::MALFORMED, 'unknown part ' . $name);
 			}
+			if (strlen($content) > OfficeLimits::MAX_PART_BYTES) {
+				throw new OfficeRefusal(OfficeRefusal::TOO_LARGE, 'part');
+			}
+			$total += strlen($content) - $entries[$name]['size'];
+		}
+		if ($total > OfficeLimits::MAX_TOTAL_BYTES) {
+			throw new OfficeRefusal(OfficeRefusal::TOO_LARGE, 'total');
 		}
 		$path = $this->file('');
 		try {
@@ -87,6 +97,7 @@ final class OfficePackages {
 			if (!$zip->close()) {
 				throw new \RuntimeException('cannot write package');
 			}
+			self::assertOpens($path);
 			$bytes = file_get_contents($path);
 			if (!is_string($bytes)) {
 				throw new \RuntimeException('cannot read package');
@@ -94,6 +105,25 @@ final class OfficePackages {
 			return $bytes;
 		} finally {
 			@unlink($path);
+		}
+	}
+
+	/**
+	 * The written package passes the same directory checks as {@see self::open()} (entries, part and total sizes,
+	 * compression ratio) before its bytes are returned, so a later open of the saved file never refuses what was written.
+	 *
+	 * @param string $path the written package
+	 * @throws OfficeRefusal when it would be refused on opening
+	 */
+	private static function assertOpens(string $path): void {
+		$zip = new ZipArchive();
+		if ($zip->open($path, ZipArchive::RDONLY) !== true) {
+			throw new OfficeRefusal(OfficeRefusal::MALFORMED, 'zip');
+		}
+		try {
+			new OfficePackage($zip, $path);
+		} finally {
+			@$zip->close();
 		}
 	}
 

@@ -8,6 +8,9 @@ declare(strict_types=1);
 namespace OCA\Mcp\Tests\Unit\Modules\Files\Office;
 
 use OCA\Mcp\Modules\Files\Office\OfficeLimits;
+use OCA\Mcp\Modules\Files\Office\OfficePackages;
+use OCA\Mcp\Modules\Files\Office\OfficeRefusal;
+use OCP\ITempManager;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -59,6 +62,44 @@ final class OfficeRewriteMemoryTest extends TestCase {
 			unlink($path);
 			unlink($runner);
 			unlink($out);
+		}
+	}
+
+	/**
+	 * The result must open again under the same ceilings: an edit that takes the package past the total, a changed part
+	 * past the part ceiling, or one compressed past the ratio ceiling is refused before any byte is returned.
+	 */
+	public function testRewriteRefusesAResultThatWouldNotOpen(): void {
+		$parts = OoxmlFixture::docxParts();
+		$room = OfficeLimits::MAX_TOTAL_BYTES - array_sum(array_map('strlen', $parts)) - 1000;
+		for ($i = 1; $room > 0; $i++) {
+			$media = '';
+			while (strlen($media) < min($room, OfficeLimits::MAX_PART_BYTES - 64)) {
+				$media .= bin2hex(random_bytes(4)) . str_repeat('m', 56);
+			}
+			$media = substr($media, 0, min($room, OfficeLimits::MAX_PART_BYTES - 64));
+			$parts['word/media/big' . $i . '.bin'] = $media;
+			$room -= strlen($media);
+		}
+		$temp = $this->createMock(ITempManager::class);
+		$temp->method('getTemporaryFile')->willReturnCallback(static fn () => tempnam(sys_get_temp_dir(), 'rw'));
+		$packages = new OfficePackages($temp);
+		$package = $packages->open(OoxmlFixture::zip($parts));
+		$document = $package->part('word/document.xml');
+		try {
+			self::assertNotSame('', $packages->rewrite($package, ['word/document.xml' => str_replace('Olá', 'Olá mundo', $document)]), 'within the total');
+			foreach (['total' => ['word/document.xml' => str_replace('Olá', 'Olá ' . str_repeat('x', 7201), $document)],
+				'part' => ['word/media/big1.bin' => str_repeat('a', OfficeLimits::MAX_PART_BYTES + 1)],
+				'ratio' => ['word/document.xml' => str_replace('Olá', str_repeat('0', 2 * 1024 * 1024), $document)]] as $case => $changes) {
+				try {
+					$packages->rewrite($package, $changes);
+					self::fail($case . ': rewritten');
+				} catch (OfficeRefusal $refusal) {
+					self::assertSame(OfficeRefusal::TOO_LARGE, $refusal->reason, $case);
+				}
+			}
+		} finally {
+			$package->close();
 		}
 	}
 

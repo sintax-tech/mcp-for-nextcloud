@@ -51,6 +51,14 @@ final class CalendarGuideNotes {
 				. 'refused rather than permanent.',
 			'The writing tools appear only when the administrator granted them to this user; a module showing reads '
 				. 'only means the writing grants are off.',
+			'external_guests requires calendar.external_guests. On update it must accompany attendees; together they replace the entire guest list. For a visible '
+				. 'account supplied as an email address, use its account ID in attendees instead. Invisible accounts and unknown addresses receive the same response, and '
+				. 'delivery status for addresses the user cannot see is masked. Invitations use native iMIP only with send_invitations and enabled instance email '
+				. 'invitations. send_invitations=false saves external guests without notifying them.',
+			'An organizer belonging to the caller is preserved exactly. Adding the first guests to a guest-free series (including a new split series) makes the '
+				. 'caller the organizer and updates exceptions that copied the previous organizer. A simple event organized by someone else is refused. '
+				. 'On a guest-free occurrence organized by someone else, attendees alone preserves that organizer and external_guests is refused; '
+				. 'once the event has guests, only its organizer can change them.',
 		];
 	}
 }

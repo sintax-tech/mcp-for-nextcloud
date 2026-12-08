@@ -64,6 +64,8 @@ final class FilesGuideNotes {
 				. 'with); the plan says who loses access, and the file itself is never touched. It cannot remove what '
 				. 'somebody else shared, a share of a file you do not own or a Talk attachment, and answers "not found" '
 				. 'for all of them. Confirm with the plan_state of the plan, as for files_share.',
+			'files_hash computes md5 and/or sha256 (both by default) from the native file stream on every call, up to 512 MiB, with files.read. It never uses a cached checksum and '
+				. 'refuses a file that changes during the read.',
 		];
 
 	}

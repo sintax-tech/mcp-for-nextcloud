@@ -38,7 +38,9 @@ final class CardCloneOAuthHttpTest extends OAuthDeckTestCase {
 			self::assertSame([(int)$seed['destinationStackId'], 'Q3 source', 'Original description', 'ff0000', $this->uid],
 				[(int)$copy['stack_id'], $copy['title'], $copy['description'], $copy['color'], $copy['owner']]);
 			self::assertSame($original, $after[0]['cards'][$f['cardId']], 'the original card row is untouched');
-			$labels = array_filter($after[0]['labels'], static fn (array $label): bool => (int)$label['board_id'] === (int)$f['emptyBoardId']);
+			// A new Deck board already has its default labels; the clone adds exactly the label of the original.
+			$labels = array_diff_key(array_filter($after[0]['labels'], static fn (array $label): bool => (int)$label['board_id'] === (int)$f['emptyBoardId']),
+				$before[0]['labels']);
 			self::assertSame(['Q3 preserved label'], array_values(array_column($labels, 'title')), 'Deck cloned the label onto the destination board');
 			$assigned = array_values(array_filter($after[0]['labelsAssigned'], static fn (array $row): bool => (int)$row['card_id'] === $id));
 			self::assertSame([(int)array_key_first($labels)], array_map('intval', array_column($assigned, 'label_id')));

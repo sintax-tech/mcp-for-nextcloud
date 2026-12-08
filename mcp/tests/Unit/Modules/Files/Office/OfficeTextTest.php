@@ -247,6 +247,27 @@ final class OfficeTextTest extends TestCase {
 		return (new \DateTimeImmutable('1899-12-' . ($serial < 60 ? '31' : '30')))->modify('+' . $serial . ' days')->format('Y-m-d');
 	}
 
+	/**
+	 * A shared-string cell whose index cannot be resolved refuses the workbook instead of reading as empty: with no
+	 * shared-strings table (its relationship has a foreign type that only ends like sharedStrings), or with an index past
+	 * the table, in transitional and Strict packages. Resolvable indexes still read.
+	 */
+	public function testUnresolvedSharedStringsAreRefused(): void {
+		$sheet = '<row r="1"><c r="A1" t="s"><v>0</v></c><c r="B1" t="s"><v>1</v></c></row>';
+		$xlsx = $this->xlsx(['S' => $sheet], ['<t>um</t>', '<t>dois</t>']);
+		$noTable = OoxmlFixture::replace($xlsx, ['xl/_rels/workbook.xml.rels' => str_replace(OoxmlFixture::REL . '/sharedStrings', 'http://example.com/x/sharedStrings',
+			self::partOf($xlsx, 'xl/_rels/workbook.xml.rels'))]);
+		$pastTheTable = $this->xlsx(['S' => $sheet . '<row r="2"><c r="A2" t="s"><v>2</v></c></row>'], ['<t>um</t>', '<t>dois</t>']);
+		$notAnIndex = $this->xlsx(['S' => '<row r="1"><c r="A1" t="s"><v>x</v></c></row>'], ['<t>um</t>']);
+		foreach (['transitional' => static fn (string $b): string => $b, 'Strict' => static fn (string $b): string => OoxmlFixture::strict($b)] as $variant => $make) {
+			self::assertSame("## S\num\tdois", $this->tool($make($xlsx), 'ok.xlsx')['text'], $variant);
+			foreach (['no shared-strings table' => $noTable, 'index past the table' => $pastTheTable, 'not an index' => $notAnIndex] as $case => $bytes) {
+				$result = $this->tool($make($bytes), 'x.xlsx');
+				self::assertSame(['', 'extraction_failed'], [$result['text'], $result['lossless_reason'] ?? null], $variant . ' ' . $case);
+			}
+		}
+	}
+
 	/** A cell in a far column of many rows passes the cell ceiling: the whole text is refused, never cut. */
 	public function testXlsxCeilingRefusesTheWholeText(): void {
 		$rows = '';

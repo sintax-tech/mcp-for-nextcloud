@@ -55,7 +55,7 @@ final class XlsxText {
 	 * @return array{text:string,sheets:list<array{name:string,range:string|null,type:string}>,note:string} the text, the A1 range used by
 	 *         each sheet and the date note of its conformance and date system ({@see self::DATE_NOTE},
 	 *         {@see self::DATE_NOTE_STRICT} or {@see self::DATE_NOTE_1904})
-	 * @throws OfficeRefusal when a part is missing or unsafe
+	 * @throws OfficeRefusal when a part is missing or unsafe, or a shared-string cell resolves to no string
 	 * @throws SpreadsheetTooLarge past the cell ceiling
 	 */
 	public static function extract(OfficePackage $package): array {
@@ -170,7 +170,7 @@ final class XlsxText {
 					$number, max($bounds[3] ?? 0, $width)];
 				$lastWritten = $number;
 			}
-			$range = $bounds === null ? null : self::ref($bounds[1], $bounds[0]) . ':' . self::ref($bounds[3], $bounds[2]);
+			$range = $bounds === null ? null : XlsxCellRef::ref($bounds[1], $bounds[0]) . ':' . XlsxCellRef::ref($bounds[3], $bounds[2]);
 			return [$lines, $range];
 		});
 	}
@@ -189,7 +189,7 @@ final class XlsxText {
 			if ($reader->nodeType !== XMLReader::ELEMENT || !OoxmlNamespaces::is((string)$reader->namespaceURI, OoxmlNamespaces::SPREADSHEET) || $reader->localName !== 'c') {
 				continue;
 			}
-			$column = self::column((string)$reader->getAttribute('r')) ?? $column + 1;
+			$column = XlsxCellRef::column((string)$reader->getAttribute('r')) ?? $column + 1;
 			$type = (string)$reader->getAttribute('t');
 			$text = $reader->isEmptyElement ? '' : $this->value($reader, $type, $strings);
 			// The cells of one row are kept until the row ends: each counts against the columns Excel has and the cell
@@ -231,8 +231,16 @@ final class XlsxText {
 				}
 			}
 		}
-		if ($type === 's' && ctype_digit(trim($value))) {
-			$shared = $strings[(int)trim($value)] ?? '';
+		if ($type === 's') {
+			if ($this->over) { // past a ceiling the workbook is refused as too large; nothing more is resolved
+				return '';
+			}
+			// An index that resolves to no shared string (no table, past it, or not an index) refuses: never an empty cell.
+			$index = trim($value);
+			if (!ctype_digit($index) || !isset($strings[(int)$index])) {
+				throw new OfficeRefusal(OfficeRefusal::MALFORMED, 'shared string');
+			}
+			$shared = $strings[(int)$index];
 			if ($this->count(0, strlen($shared))) {
 				return '';
 			}
@@ -267,27 +275,6 @@ final class XlsxText {
 			$this->over = true;
 		}
 		return $this->over;
-	}
-
-	/** @param string $ref A1 reference @return int|null its 1-based column */
-	private static function column(string $ref): ?int {
-		if (preg_match('/^([A-Z]{1,3})\d+$/', strtoupper($ref), $match) !== 1) {
-			return null;
-		}
-		$column = 0;
-		foreach (str_split($match[1]) as $letter) {
-			$column = $column * 26 + ord($letter) - 64;
-		}
-		return $column;
-	}
-
-	/** @param int $column 1-based column @param int $row 1-based row @return string the A1 reference */
-	private static function ref(int $column, int $row): string {
-		$letters = '';
-		for (; $column > 0; $column = intdiv($column - 1, 26)) {
-			$letters = chr(65 + ($column - 1) % 26) . $letters;
-		}
-		return $letters . $row;
 	}
 
 	/** @param string $text cell or sheet text @return string on one line, neutralized: breaks become " / ", tabs spaces */

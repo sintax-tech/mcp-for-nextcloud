@@ -7,6 +7,7 @@
 		{"path":"lib/Modules/Files/Office/OfficeXml.php","fqcn":"OCA\\Mcp\\Modules\\Files\\Office\\OfficeXml","target":"stays","owner":"Modules\\Files","ticket":null},
 		{"path":"lib/Modules/Files/Office/OfficeXmlReader.php","fqcn":"OCA\\Mcp\\Modules\\Files\\Office\\OfficeXmlReader","target":"stays","owner":"Modules\\Files","ticket":null},
 		{"path":"lib/Modules/Files/Office/OoxmlNamespaces.php","fqcn":"OCA\\Mcp\\Modules\\Files\\Office\\OoxmlNamespaces","target":"stays","owner":"Modules\\Files","ticket":null},
+		{"path":"lib/Modules/Files/Office/RelationshipsPart.php","fqcn":"OCA\\Mcp\\Modules\\Files\\Office\\RelationshipsPart","target":"stays","owner":"Modules\\Files","ticket":null},
 		{"path":"lib/Modules/Files/Office/OfficePackage.php","fqcn":"OCA\\Mcp\\Modules\\Files\\Office\\OfficePackage","target":"stays","owner":"Modules\\Files","ticket":null},
 		{"path":"lib/Modules/Files/Office/OfficePackages.php","fqcn":"OCA\\Mcp\\Modules\\Files\\Office\\OfficePackages","target":"stays","owner":"Modules\\Files","ticket":null},
 		{"path":"lib/Modules/Files/Office/XlsxText.php","fqcn":"OCA\\Mcp\\Modules\\Files\\Office\\XlsxText","target":"stays","owner":"Modules\\Files","ticket":null},

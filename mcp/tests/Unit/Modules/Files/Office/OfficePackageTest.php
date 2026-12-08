@@ -103,6 +103,20 @@ final class OfficePackageTest extends TestCase {
 		$this->open(OoxmlFixture::zip($parts))->contentType('word/document.xml');
 	}
 
+	/** The common API applies markup compatibility to a DOCX relationship part too: ignorable and Fallback, transitional and Strict. */
+	public function testDocxRelationshipsApplyMarkupCompatibility(): void {
+		$mc = 'xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"';
+		$parts = OoxmlFixture::docxParts();
+		$rels = $parts['word/_rels/document.xml.rels'];
+		preg_match('/<Relationship\b[^>]*\/>/', $rels, $found);
+		$parts['word/_rels/document.xml.rels'] = (string)preg_replace('/<Relationships ([^>]*)>.*<\/Relationships>/s',
+			'<Relationships $1 ' . $mc . ' xmlns:x="urn:x" mc:Ignorable="x"><x:Extra/><mc:AlternateContent><mc:Choice Requires="x"><x:Other/></mc:Choice>'
+			. '<mc:Fallback>' . $found[0] . '</mc:Fallback></mc:AlternateContent></Relationships>', $rels);
+		foreach ([OoxmlFixture::zip($parts), OoxmlFixture::strict(OoxmlFixture::zip($parts))] as $bytes) {
+			self::assertSame('word/styles.xml', $this->open($bytes)->relationships('word/document.xml')[0]['target'] ?? null);
+		}
+	}
+
 	/** The common API refuses a Relationship element outside the OPC namespace, in a transitional or a Strict DOCX. */
 	public function testForeignRelationshipElementsAreRefused(): void {
 		$parts = OoxmlFixture::docxParts();

@@ -20,7 +20,6 @@ use ZipArchive;
  * and never gets here ({@see OfficePackages::open()}).
  */
 final class OfficePackage {
-	private const REL = 'http://schemas.openxmlformats.org/package/2006/relationships';
 	private const TYPES = 'http://schemas.openxmlformats.org/package/2006/content-types';
 	/** Pending revisions of WordprocessingML: an edit over any of them would accept or lose a change nobody reviewed. */
 	private const REVISIONS = ['ins', 'del', 'moveFrom', 'moveTo', 'moveFromRangeStart', 'moveToRangeStart', 'cellIns', 'cellDel',
@@ -151,7 +150,8 @@ final class OfficePackage {
 	 *
 	 * @param string $name source part ('' for the package itself)
 	 * @return list<array{id:string,type:string,target:string,external:bool}> its relationships, in document order
-	 * @throws OfficeRefusal when the relationship part is unsafe, its root or any element under it is not OPC, or past
+	 * @throws OfficeRefusal when the relationship part is unsafe, not OPC once markup compatibility is applied
+	 *         ({@see RelationshipsPart}), or past
 	 *         {@see OfficeLimits::MAX_RELATIONSHIPS}
 	 */
 	public function relationships(string $name): array {
@@ -160,32 +160,7 @@ final class OfficePackage {
 		if (!$this->has($rels)) {
 			return [];
 		}
-		$base = $dir === '.' ? '' : $dir;
-		return OfficeXml::stream($this->part($rels), static function (XMLReader $reader) use ($base): array {
-			$out = [];
-			while ($reader->read()) {
-				// The root must be OPC Relationships: in any other namespace the list would read as empty, not as refused.
-				if ($reader->nodeType === XMLReader::ELEMENT && $reader->depth === 0
-					&& ($reader->namespaceURI !== self::REL || $reader->localName !== 'Relationships')) {
-					throw new OfficeRefusal(OfficeRefusal::MALFORMED, 'relationships');
-				}
-				if ($reader->nodeType !== XMLReader::ELEMENT || $reader->depth === 0) {
-					continue;
-				}
-				// Every element under the root is an OPC Relationship: one in another namespace would vanish from the list.
-				if ($reader->namespaceURI !== self::REL || $reader->localName !== 'Relationship') {
-					throw new OfficeRefusal(OfficeRefusal::MALFORMED, 'relationships');
-				}
-				if (count($out) >= OfficeLimits::MAX_RELATIONSHIPS) { // refused before one more is kept
-					throw new OfficeRefusal(OfficeRefusal::TOO_LARGE, 'relationships');
-				}
-				$external = $reader->getAttribute('TargetMode') === 'External';
-				$target = (string)$reader->getAttribute('Target');
-				$out[] = ['id' => (string)$reader->getAttribute('Id'), 'type' => (string)$reader->getAttribute('Type'), 'external' => $external,
-					'target' => $external ? $target : self::resolve($base, $target)];
-			}
-			return $out;
-		});
+		return RelationshipsPart::read($this->part($rels), $dir === '.' ? '' : $dir);
 	}
 
 	/** @return bool whether the package carries a digital signature, which any edit would invalidate */
@@ -269,30 +244,5 @@ final class OfficePackage {
 		if ($this->discard !== null) {
 			($this->discard)();
 		}
-	}
-
-	/**
-	 * @param string $dir directory of the source part, '' for the root
-	 * @param string $target relationship target, relative or absolute within the package
-	 * @return string the part name
-	 * @throws OfficeRefusal when the target leaves the package
-	 */
-	private static function resolve(string $dir, string $target): string {
-		$path = str_starts_with($target, '/') ? ltrim($target, '/') : ($dir === '' ? $target : $dir . '/' . $target);
-		$parts = [];
-		foreach (explode('/', $path) as $segment) {
-			if ($segment === '' || $segment === '.') {
-				continue;
-			}
-			if ($segment === '..') {
-				if ($parts === []) {
-					throw new OfficeRefusal(OfficeRefusal::MALFORMED, 'target');
-				}
-				array_pop($parts);
-				continue;
-			}
-			$parts[] = $segment;
-		}
-		return implode('/', $parts);
 	}
 }

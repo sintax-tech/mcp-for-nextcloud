@@ -33,6 +33,13 @@ final class OfficePptxMessages {
 		return Translator::t('This presentation part exceeds the safe editing size or node limit.');
 	}
 
+	/** @param int $slide presentation-order number @param bool $notes whether scanning notes @return string contextual refusal */
+	public static function scanPartTooLarge(int $slide, bool $notes): string {
+		return $notes
+			? Translator::t('Speaker notes for slide %s exceed the safe XML limit. Search without notes or select another slide.', [(string)$slide])
+			: Translator::t('Slide %s exceeds the safe XML limit. Specify another slide to narrow the search.', [(string)$slide]);
+	}
+
 	/** @return string translated editing refusal */
 	public static function crossesInline(): string {
 		return Translator::t('The search text crosses a tab or line break and cannot be replaced in one step.');

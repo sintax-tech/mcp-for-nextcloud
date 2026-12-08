@@ -17,6 +17,9 @@ final class PptxScan {
 	private const A = 'http://schemas.openxmlformats.org/drawingml/2006/main';
 	private const CHROME = ['sldNum', 'dt', 'ftr', 'hdr', 'sldImg'];
 
+	/** Paths of singleton elements within a shape. The DOM otherwise uses the first while streaming sees each. */
+	private const SINGLETONS = ['p:nvSpPr', 'p:nvSpPr/p:cNvPr', 'p:nvSpPr/p:nvPr/p:ph', 'p:txBody'];
+
 	/** Static scanner only. */
 	private function __construct() {}
 
@@ -44,9 +47,15 @@ final class PptxScan {
 					}
 					$stack[$r->depth] = $name;
 					if ($name === 'a:tbl') { $table = $r->depth; $tableText = ''; }
-					if ($name === 'p:sp') { $shape = ['depth' => $r->depth, 'name' => '', 'id' => '', 'skip' => false, 'body' => false, 'paragraphs' => []]; }
+					if ($name === 'p:sp') { $shape = ['depth' => $r->depth, 'name' => '', 'id' => '', 'skip' => false, 'body' => false, 'paragraphs' => [], 'seen' => []]; }
 					if ($shape !== null) {
 						$relative = implode('/', array_slice($stack, $shape['depth'] + 1, $r->depth - $shape['depth']));
+						if (in_array($relative, self::SINGLETONS, true)) {
+							if (isset($shape['seen'][$relative])) {
+								throw new ToolFailure(OfficePptxMessages::unexpectedStructure());
+							}
+							$shape['seen'][$relative] = true;
+						}
 						if ($relative === 'p:nvSpPr/p:cNvPr') {
 							$shape['name'] = $r->getAttribute('name') ?? '';
 							$shape['id'] = $r->getAttribute('id') ?? '';

@@ -94,9 +94,9 @@ final class FilesGuideNotes {
 				. 'notes: true) of a .pptx presentation in presentation order, keeping the formatting of the first matched '
 				. 'run and leaving layouts, masters, themes, media and macros untouched. It requires both files.office_edit '
 				. 'and files.edit grants plus files_versions, refuses encrypted, digitally signed or paragraph/field-crossing '
-				. 'matches. Text in tables is not editable in this version. The slide and notes parts searched share a 6 MiB budget '
+				. 'matches. Text in tables is not editable in this version. Each slide or notes part has its own 6 MiB budget '
 				. '(inflated bytes plus 16 bytes per XML event or attribute and 32 extra per comment or processing instruction). '
-				. 'Each part allows up to 55000 inline segments and 64 nesting levels. The tool '
+				. 'Each part allows up to 55000 inline segments and 64 nesting levels. Use slide to narrow the search. The tool '
 				. 'limits find to 16 KiB, replace to 64 KiB without LF or TAB, and search to 100 occurrences, lists all occurrences when ambiguous without `occurrence`, and confirms with plan_state.',
 		];
 

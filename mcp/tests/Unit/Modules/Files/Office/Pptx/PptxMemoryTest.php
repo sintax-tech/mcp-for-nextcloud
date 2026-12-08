@@ -22,7 +22,8 @@ final class PptxMemoryTest extends TestCase {
 		yield 'comments accepted' => [86000, 'comment', true];
 		yield 'comments refused' => [150000, 'comment', false];
 		yield 'combined slide and notes accepted' => [44000, 'notes', true];
-		yield 'combined slide and notes refused' => [82500, 'notes', false];
+		yield 'individually bounded slide and notes accepted' => [82500, 'notes', true];
+		yield '300 slides searched without a slide filter' => [300, 'deck', true];
 		yield 'dense refused' => [42000, 'runs', false];
 		yield 'oversized text refused' => [19000000, 'text', false];
 	}
@@ -37,7 +38,7 @@ final class PptxMemoryTest extends TestCase {
 		$output = stream_get_contents($pipes[1]); fclose($pipes[1]);
 		$timing = stream_get_contents($pipes[2]); fclose($pipes[2]);
 		self::assertSame(0, proc_close($process), $output . $timing);
-		$answer = $accepted ? 'accepted' : 'refused: This presentation part exceeds the safe editing size or node limit.';
+		$answer = $accepted ? 'accepted' : 'refused: Slide 1 exceeds the safe XML limit. Specify another slide to narrow the search.';
 		self::assertSame($answer, trim($output));
 		$pattern = PHP_OS_FAMILY === 'Darwin' ? '/(\d+)\s+maximum resident set size/' : '/Maximum resident set size \(kbytes\):\s*(\d+)/';
 		self::assertSame(1, preg_match($pattern, $timing, $match), $timing);

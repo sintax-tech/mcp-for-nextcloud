@@ -13,7 +13,7 @@ use XMLReader;
 
 /** Bounds the native libxml tree as well as PHP allocations before any editable part becomes a DOM. */
 final class PptxEditLimits {
-	/** Maximum weighted bytes for one navigation part or the combined slide/notes search. */
+	/** Maximum weighted bytes for each XML part. */
 	public const MAX_BYTES = 6291456;
 	/** Maximum nesting, also bounding scanner stacks. */
 	public const MAX_DEPTH = 64;
@@ -27,27 +27,26 @@ final class PptxEditLimits {
 
 	/**
 	 * @param string $xml XML to preflight
-	 * @param int $budget remaining weighted bytes for this operation
-	 * @return int weighted bytes consumed
+	 * @param string|null $refusal translated message identifying a scanned slide or notes part
+	 * @return void
 	 * @throws ToolFailure when the part exceeds the available budget or nesting limit
 	 */
-	public static function check(string $xml, int $budget = self::MAX_BYTES): int {
+	public static function check(string $xml, ?string $refusal = null): void {
 		$cost = strlen($xml);
-		if ($cost > $budget) {
-			throw new ToolFailure(OfficePptxMessages::editTooLarge());
+		if ($cost > self::MAX_BYTES) {
+			throw new ToolFailure($refusal ?? OfficePptxMessages::editTooLarge());
 		}
-		return OfficeXml::stream($xml, static function (XMLReader $reader) use ($cost, $budget): int {
+		OfficeXml::stream($xml, static function (XMLReader $reader) use ($cost, $refusal): void {
 			while ($reader->read()) {
 				$cost += 16 * (1 + $reader->attributeCount);
 				// These nodes retain their own content in the native DOM, even when tiny.
 				if ($reader->nodeType === XMLReader::PI || $reader->nodeType === XMLReader::COMMENT) {
 					$cost += 32;
 				}
-				if ($cost > $budget || $reader->depth > self::MAX_DEPTH) {
-					throw new ToolFailure(OfficePptxMessages::editTooLarge());
+				if ($cost > self::MAX_BYTES || $reader->depth > self::MAX_DEPTH) {
+					throw new ToolFailure($refusal ?? OfficePptxMessages::editTooLarge());
 				}
 			}
-			return $cost;
 		});
 	}
 }

@@ -117,13 +117,49 @@ final class PptxDocumentTest extends TestCase {
 		$this->pptx->prepare(OoxmlFixture::pptx([[self::namedShape('Title', $body), null]]), 'needle', 'ok', null, null, false, self::MAX_BYTES);
 	}
 
-	/** Shape IDs distinguish identical labels and paragraphs across the two readers. */
-	public function testShapeIdentityMismatchRefusesBeforePlanning(): void {
+	/** Conflicting note placeholders must not shift editing to a different shape with the same identity. */
+	public function testRepeatedNotesPlaceholderIsRefused(): void {
+		$shape = self::namedShape('Notes', '<a:p><a:r><a:t>needle</a:t></a:r></a:p>', 'body');
+		$duplicate = str_replace('</p:nvPr>', '<p:ph type="sldNum"/></p:nvPr>', $shape);
+		$bytes = OoxmlFixture::pptx([['', $duplicate . $shape]]);
+		$this->expectException(ToolFailure::class);
+		$this->expectExceptionMessage('unexpected slide structure');
+		$this->pptx->prepare($bytes, 'needle', 'ok', null, null, true, self::MAX_BYTES);
+	}
+
+	/** Repeated nonvisual shape properties are ambiguous even when their labels agree. */
+	public function testRepeatedShapePropertiesRefuseBeforePlanning(): void {
 		$body = self::namedShape('Title', '<a:p><a:r><a:t>needle</a:t></a:r></a:p>');
 		$body = str_replace('</p:nvSpPr>', '<p:cNvPr id="99" name="Title"/></p:nvSpPr>', $body);
 		$this->expectException(ToolFailure::class);
-		$this->expectExceptionMessage('could not be verified before writing');
+		$this->expectExceptionMessage('unexpected slide structure');
 		$this->pptx->prepare(OoxmlFixture::pptx([[$body, null]]), 'needle', 'ok', null, null, false, self::MAX_BYTES);
+	}
+
+	/** Both duplicated metadata and duplicated text bodies must fail before scanning an occurrence. */
+	public function testRepeatedShapeChildrenAreRefused(): void {
+		$shape = self::namedShape('Title', '<a:p><a:r><a:t>needle</a:t></a:r></a:p>');
+		foreach (['<p:nvSpPr/>', '<p:txBody/>'] as $duplicate) {
+			$bytes = OoxmlFixture::pptx([[str_replace('</p:sp>', $duplicate . '</p:sp>', $shape), null]]);
+			try {
+				$this->pptx->prepare($bytes, 'needle', 'ok', null, null, false, self::MAX_BYTES);
+				self::fail('Expected a structural refusal');
+			} catch (ToolFailure $error) {
+				self::assertStringContainsString('unexpected slide structure', $error->getMessage());
+			}
+		}
+	}
+
+	/** The limit identifies the specific notes part and offers a way to search other parts. */
+	public function testOversizedNotesIdentifyTheirSlideAndCanBeExcluded(): void {
+		$shape = self::namedShape('Title', '<a:p><a:r><a:t>needle</a:t></a:r></a:p>');
+		$bytes = OoxmlFixture::pptx([[$shape, null], ['', str_repeat('<?a?>b', 95000)]]);
+		$selected = $this->pptx->prepare($bytes, 'needle', 'ok', 1, null, true, self::MAX_BYTES);
+		self::assertSame(1, $selected['selected']['slide']);
+
+		$this->expectException(ToolFailure::class);
+		$this->expectExceptionMessage('Speaker notes for slide 2 exceed the safe XML limit. Search without notes or select another slide.');
+		$this->pptx->prepare($bytes, 'needle', 'ok', null, null, true, self::MAX_BYTES);
 	}
 
 	/** Replaces one passage in presentation order even when zip slide numbers are reversed. */

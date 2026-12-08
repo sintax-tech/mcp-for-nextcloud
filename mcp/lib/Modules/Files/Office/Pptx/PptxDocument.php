@@ -92,8 +92,7 @@ final class PptxDocument {
 				throw new ToolFailure(OfficePptxMessages::occurrenceOutOfRange($chosenIndex, count($matches)));
 			}
 			$selected = $matches[$chosenIndex - 1];
-			$partBudget = $scan['remainingBudget'] + $selected['partCost'];
-			[$rewritten, $expectedParagraph] = $this->rewrite($package, $selected, $find, $cleanReplace, $maxFileBytes, $partBudget);
+			[$rewritten, $expectedParagraph] = $this->rewrite($package, $selected, $find, $cleanReplace, $maxFileBytes);
 			return [
 				'ambiguous' => false,
 				'selected' => $selected,
@@ -177,15 +176,13 @@ final class PptxDocument {
 	): array {
 		$out = ['matches' => [], 'crossedField' => false, 'crossedParagraph' => false, 'crossedInline' => false, 'table' => false];
 		$paragraphs = 0;
-		$remainingBudget = PptxEditLimits::MAX_BYTES;
 		foreach ($slides as $slide) {
 			if ($slideFilter !== null && $slide['number'] !== $slideFilter) { continue; }
 			$targets = [['part' => $slide['part'], 'location' => 'slide', 'isNotes' => false]];
 			if ($includeNotes && $slide['notes'] !== null) { $targets[] = ['part' => $slide['notes'], 'location' => 'notes', 'isNotes' => true]; }
 			foreach ($targets as $target) {
 				$xml = $package->part($target['part']);
-				$partCost = PptxEditLimits::check($xml, $remainingBudget);
-				$remainingBudget -= $partCost;
+				PptxEditLimits::check($xml, OfficePptxMessages::scanPartTooLarge($slide['number'], $target['isNotes']));
 				$scan = PptxScan::part($xml, $target['isNotes'], $find, $replace);
 				unset($xml);
 				$paragraphs += $scan['paragraphs'];
@@ -194,11 +191,11 @@ final class PptxDocument {
 				foreach ($scan['matches'] as $hit) {
 					if (count($out['matches']) >= PptxParagraph::MAX_OCCURRENCES) { throw new ToolFailure(OfficePptxMessages::tooManyOccurrences()); }
 					$out['matches'][] = $hit + ['occurrence' => count($out['matches']) + 1, 'slide' => $slide['number'],
-						'location' => $target['location'], 'part' => $target['part'], 'partCost' => $partCost, 'before' => $find, 'after' => $replace];
+						'location' => $target['location'], 'part' => $target['part'], 'before' => $find, 'after' => $replace];
 				}
 			}
 		}
-		return $out + ['remainingBudget' => $remainingBudget];
+		return $out;
 	}
 
 	/**
@@ -209,7 +206,6 @@ final class PptxDocument {
 	 * @param string $find validated search text
 	 * @param string $replace neutralized replacement text
 	 * @param int $maxFileBytes effective file size ceiling
-	 * @param int $partBudget budget left after accounting for the other slide and notes parts
 	 * @return array{0:string,1:string} rewritten PPTX archive bytes and resulting paragraph text
 	 */
 	private function rewrite(
@@ -218,7 +214,6 @@ final class PptxDocument {
 		string $find,
 		string $replace,
 		int $maxFileBytes,
-		int $partBudget,
 	): array {
 		$part = (string)$selected['part'];
 		$dom = OfficeXml::dom($package->part($part));
@@ -238,7 +233,7 @@ final class PptxDocument {
 			throw new OfficeRefusal(OfficeRefusal::MALFORMED, 'serialize');
 		}
 		unset($paragraph, $shape, $shapes, $xpath, $dom);
-		PptxEditLimits::check($newXml, $partBudget);
+		PptxEditLimits::check($newXml);
 		$bytes = $this->packages->rewrite($package, [$part => $newXml]);
 		if (strlen($bytes) > $maxFileBytes) {
 			throw new ToolFailure(TextExtractor::tooLarge($maxFileBytes));

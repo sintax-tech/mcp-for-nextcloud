@@ -2784,6 +2784,8 @@ OC.L10N.register(
     "The search text crosses a tab or line break and cannot be replaced in one step." : "El texto buscado cruza una tabulación o un salto de línea y no puede reemplazarse en un solo paso.",
     "The text occurs only in a table; editing table text is not supported in this version." : "El texto aparece solo en una tabla; esta versión no permite editar texto en tablas.",
     "The edited presentation could not be verified before writing. Nothing was changed." : "No se pudo verificar la presentación editada antes de guardarla. No se ha cambiado nada.",
-    "This presentation has an unexpected slide structure and cannot be edited." : "Esta presentación tiene una estructura de diapositivas inesperada y no se puede editar."
+    "This presentation has an unexpected slide structure and cannot be edited." : "Esta presentación tiene una estructura de diapositivas inesperada y no se puede editar.",
+    "Speaker notes for slide %s exceed the safe XML limit. Search without notes or select another slide." : "Las notas de la diapositiva %s superan el límite seguro de XML. Busca sin notas o selecciona otra diapositiva.",
+    "Slide %s exceeds the safe XML limit. Specify another slide to narrow the search." : "La diapositiva %s supera el límite seguro de XML. Indica otra diapositiva para acotar la búsqueda."
 },
 "nplurals=3; plural=n == 1 ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;");

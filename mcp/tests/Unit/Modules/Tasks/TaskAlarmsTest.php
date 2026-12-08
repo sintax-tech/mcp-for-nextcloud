@@ -122,4 +122,43 @@ final class TaskAlarmsTest extends TestCase {
 			\OCA\Mcp\L10n\Translator::reset();
 		}
 	}
+	/** @return void New START reminders require DTSTART even when DUE is available. */
+	public function testNewStartReminderCannotUseLegacyDueFallback(): void {
+		$this->expectException(InvalidArgumentException::class);
+		(new TaskData())->create(['summary'=>'Task','due'=>'2026-12-02','alarms'=>[['minutesBefore'=>0,'related'=>'DTSTART']]], new DateTimeImmutable());
+	}
+	/** @return iterable<string,array{string}> Foreign START spellings already accepted by the released task writes. */
+	public static function foreignStartSpellings(): iterable {
+		yield 'implicit START' => [''];
+		yield 'explicit START' => [';RELATED=START'];
+	}
+	/** @param string $related Raw trigger parameter. @return void Editing DUE preserves foreign START alarms without DTSTART. */
+	#[\PHPUnit\Framework\Attributes\DataProvider('foreignStartSpellings')]
+	public function testForeignStartWithoutDtstartKeepsDueFallback(string $related): void {
+		$data = new TaskData();
+		$calendar = $this->foreignDueOnlyTask($related);
+		$bytes = $data->master($calendar)->VALARM->serialize();
+		$after = $data->master($data->patch($calendar, ['due'=>'2026-12-03'], new DateTimeImmutable()));
+		self::assertSame('20261203', (string)$after->DUE);
+		self::assertFalse(isset($after->DTSTART));
+		self::assertSame($bytes, $after->VALARM->serialize());
+	}
+	/** @param string $related Raw trigger parameter. @return void Removing the effective DUE anchor is still refused. */
+	#[\PHPUnit\Framework\Attributes\DataProvider('foreignStartSpellings')]
+	public function testForeignStartWithoutDtstartCannotLoseDue(string $related): void {
+		$data = new TaskData();
+		$calendar = $this->foreignDueOnlyTask($related);
+		$bytes = $data->master($calendar)->VALARM->serialize();
+		try {
+			$data->patch($calendar, ['due'=>null], new DateTimeImmutable());
+			self::fail('Removing the only effective reminder anchor was accepted');
+		} catch (InvalidArgumentException $e) {
+			self::assertStringContainsString('relative reminder', $e->getMessage());
+			self::assertSame($bytes, $data->master($calendar)->VALARM->serialize());
+		}
+	}
+	/** @param string $related Raw trigger parameter. @return \Sabre\VObject\Component\VCalendar Due-only task from another client. */
+	private function foreignDueOnlyTask(string $related): \Sabre\VObject\Component\VCalendar {
+		return (new TaskData())->parse("BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VTODO\r\nUID:foreign\r\nDUE;VALUE=DATE:20261202\r\nBEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:Foreign\r\nTRIGGER".$related.":-PT5M\r\nEND:VALARM\r\nEND:VTODO\r\nEND:VCALENDAR\r\n");
+	}
 }

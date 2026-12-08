@@ -99,14 +99,15 @@ final class TaskPatch {
 					continue;
 				}
 				$anchor = AlarmTrigger::parameter($alarm, 'RELATED', 'START');
-				if (($anchor === 'END' && !isset($task->DUE) && !isset($task->DURATION)) || ($anchor === 'START' && !isset($task->DTSTART))) {
+				if (($anchor === 'END' && !isset($task->DUE) && !isset($task->DURATION)) || ($anchor === 'START' && !isset($task->DTSTART) && !isset($task->DUE))) {
 					TaskAlarms::missingAnchor();
 				}
 				try {
-					// An unknown/ambiguous RELATED keeps Sabre's historical VTODO fallback to DUE.
+					// Preserved START alarms without DTSTART and unknown/ambiguous RELATED keep the legacy DUE fallback.
+					// New reminders have already passed strict anchor validation in TaskAlarms::apply.
 					$property = match ($anchor) {
 						'END' => $task->DUE ?? $task->DTSTART,
-						'START' => $task->DTSTART,
+						'START' => $task->DTSTART ?? $task->DUE,
 						default => $task->DUE,
 					};
 					$property->getDateTime();

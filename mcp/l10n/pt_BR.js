@@ -2715,11 +2715,9 @@ OC.L10N.register(
     "The document is larger than the limits for reading it (parts, size or compression), so its text was not extracted. No part of it is shown." : "O documento passa dos limites para ser lido (partes, tamanho ou compressão), então o texto dele não foi extraído. Nenhuma parte é mostrada.",
     "The document uses markup compatibility extensions in its package relationships, which are not supported, so its text was not extracted. No part of it is shown." : "O documento usa extensões de compatibilidade de marcação nas relações do pacote, que não são suportadas, então o texto dele não foi extraído. Nenhuma parte é mostrada.",
     "Find text must be nonempty UTF-8." : "O texto de busca deve ser UTF-8 e não vazio.",
-    "The matching text crosses a protected DOCX boundary (field, hyperlink, comment, revision or paragraph)." : "O trecho cruza um limite protegido do DOCX (campo, hiperlink, comentário, revisão ou parágrafo).",
+    "Find text cannot contain line breaks, tabs or positional tabs." : "O texto de busca não pode conter quebras de linha, tabulações ou tabulações posicionais.",
     "Too many DOCX matches; use a more specific search (maximum 100)." : "Muitas ocorrências no DOCX; refine a busca (máximo 100).",
     "DOCX occurrence is out of range." : "Ocorrência DOCX fora do intervalo.",
-    "Edited DOCX part exceeds the size limit." : "A parte editada do DOCX excede o limite de tamanho.",
-    "DOCX text exceeds the size limit." : "O texto DOCX excede o limite de tamanho.",
     "DOCX search or replacement text is invalid or too large." : "O texto de busca ou substituição DOCX é inválido ou grande demais.",
     "DOCX replacement text cannot contain paragraph breaks or tabs." : "O texto de substituição DOCX não pode conter quebras de parágrafo ou tabulações.",
     "Signed DOCX files and documents with tracked changes cannot be edited." : "Arquivos DOCX assinados e documentos com controle de alterações não podem ser editados.",
@@ -2732,6 +2730,14 @@ OC.L10N.register(
     "The DOCX edit could not be confirmed. Check the file before repeating the operation." : "Não foi possível confirmar a edição do DOCX. Confira o arquivo antes de repetir a operação.",
     "Replace DOCX text" : "Substituir texto DOCX",
     "This document is too large to edit on the server. Use the Nextcloud editor instead." : "Este documento é grande demais para editar no servidor. Use o editor do Nextcloud.",
-    "The edited DOCX text could not be verified. Nothing was written." : "Não foi possível verificar o texto DOCX editado. Nada foi gravado."
+    "The edited DOCX text could not be verified. Nothing was written." : "Não foi possível verificar o texto DOCX editado. Nada foi gravado.",
+    "The matching text touches a Word field boundary." : "O trecho toca o limite de um campo do Word.",
+    "The matching text touches a hyperlink boundary." : "O trecho toca o limite de um hiperlink.",
+    "The matching text touches a comment boundary." : "O trecho toca o limite de um comentário.",
+    "The matching text touches a content control boundary." : "O trecho toca o limite de um controle de conteúdo.",
+    "The matching text touches a smart tag boundary." : "O trecho toca o limite de uma marca inteligente.",
+    "The matching text crosses an optional hyphen boundary." : "O trecho cruza um hífen opcional.",
+    "The matching text crosses a drawing boundary." : "O trecho cruza o limite de um desenho.",
+    "The matching text touches an unsupported Word markup boundary." : "O trecho toca o limite de uma marcação do Word sem suporte."
 },
 "nplurals=3; plural=(n == 0 || n == 1) ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;");

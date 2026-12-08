@@ -6,8 +6,9 @@
 declare(strict_types=1);
 namespace OCA\Mcp\Tests\Unit\Modules\Files\Office\Docx;
 use OCA\Mcp\Modules\Files\Office\Docx\DocxText;
-use OCA\Mcp\Modules\Files\Office\Docx\DocxPreflight;
+use OCA\Mcp\Modules\Files\Office\Docx\DocxProjection;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
+use OCA\Mcp\Tests\Integration\Files\WordLayoutFixture;
 use PHPUnit\Framework\TestCase;
 /** Word markers, protected occurrences and bounded DOM allocation from review. */
 final class DocxReviewRegressionTest extends TestCase {
@@ -24,7 +25,7 @@ final class DocxReviewRegressionTest extends TestCase {
 	}
 	/** @return void */
 	public function testSeparatorsAndNonOverlappingOccurrences(): void {
-		foreach (['</w:p><w:p>', '<w:r><w:br/></w:r>', '<w:r><w:cr/></w:r>', '<w:r><w:tab/></w:r>'] as $separator) {
+		foreach (['</w:p><w:p>', '<w:r><w:br/></w:r>', '<w:r><w:cr/></w:r>', '<w:r><w:tab/></w:r>', '<w:r><w:ptab w:alignment="center" w:relativeTo="margin" w:leader="none"/></w:r>'] as $separator) {
 			$part = $this->part('<w:p><w:r><w:t>d</w:t></w:r>' . $separator . '<w:r><w:t>e</w:t></w:r></w:p>');
 			self::assertSame([], $part->matches('de'));
 		}
@@ -46,21 +47,38 @@ final class DocxReviewRegressionTest extends TestCase {
 	}
 	/** @return void */
 	public function testRevisionElementsAreRefusedEverywhere(): void {
-		foreach (['moveFrom', 'moveTo', 'ins', 'del', 'rPrChange', 'pPrChange'] as $name) {
+		foreach (['moveFrom', 'moveTo', 'ins', 'del', 'rPrChange', 'pPrChange', 'cellIns', 'cellDel', 'cellMerge', 'tblGridChange', 'tblPrExChange', 'moveFromRangeStart', 'moveToRangeStart'] as $name) {
 			try { $this->part('<w:p><w:' . $name . '/><w:r><w:t>Text</w:t></w:r></w:p>'); self::fail('Revision accepted'); }
 			catch (ToolFailure $e) { self::assertStringContainsString('tracked changes', $e->getMessage()); }
 		}
 	}
-	/** @return void Native libxml memory is measured in an isolated PHP process at the admission ceiling. */
-	public function testResidentMemoryAtCeiling(): void {
-		$process = proc_open([PHP_BINARY, '-d', 'memory_limit=128M', __DIR__ . '/DocxMemoryProbe.php'], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
-		self::assertIsResource($process);
-		$output = stream_get_contents($pipes[1]); $error = stream_get_contents($pipes[2]);
-		fclose($pipes[1]); fclose($pipes[2]);
-		self::assertSame(0, proc_close($process), $error);
-		$data = json_decode($output, true, 512, JSON_THROW_ON_ERROR);
-		self::assertSame(3145728, $data['xml_bytes']);
-		self::assertLessThan(128 * 1024 * 1024, $data['rss_bytes'], $output);
+	/** @return iterable<string,array{string}> node families measured in fresh processes */
+	public static function memoryScenarios(): iterable {
+		foreach (['text', 'cdata', 'comment', 'pi', 'whitespace', 'significant', 'attributes', 'mixed'] as $case) {
+			yield $case => [$case];
+		}
+	}
+
+	/** @param string $case measured node family @return void */
+	#[\PHPUnit\Framework\Attributes\DataProvider('memoryScenarios')]
+	public function testResidentMemoryAtCeiling(string $case): void {
+		foreach (['under' => 'edited', 'over' => 'refused'] as $phase => $expected) {
+			$command = [PHP_BINARY, '-d', 'memory_limit=128M', __DIR__ . '/DocxMemoryProbe.php', $case, $phase];
+			$process = proc_open($command, [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
+			self::assertIsResource($process);
+			$output = stream_get_contents($pipes[1]);
+			$error = stream_get_contents($pipes[2]);
+			fclose($pipes[1]);
+			fclose($pipes[2]);
+			self::assertSame(0, proc_close($process), $error);
+			$data = json_decode($output, true, 512, JSON_THROW_ON_ERROR);
+			self::assertSame($expected, $data['status'], $output);
+			self::assertLessThan(128 * 1024 * 1024, $data['rss_bytes'], $output);
+			if ($case === 'mixed' && $phase === 'under') {
+				self::assertGreaterThan(29 * 1024 * 1024, $data['expanded_bytes']);
+				self::assertGreaterThan(11 * 1024 * 1024, $data['stored_bytes']);
+			}
+		}
 	}
 
 	/** @return void Element, paragraph, text and nesting ceilings are enforced before allocating DOM. */
@@ -73,7 +91,50 @@ final class DocxReviewRegressionTest extends TestCase {
 	/** @return void The full serialized story must read back exactly, before a candidate can be returned. */
 	public function testReadbackMismatchRefusesCandidate(): void {
 		$this->expectException(ToolFailure::class);
-		DocxPreflight::verifyText('<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>XY</w:t></w:r></w:p></w:body></w:document>', "XmissingY\n");
+		DocxProjection::verify('<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>XY</w:t></w:r></w:p></w:body></w:document>', "XmissingY\n");
+	}
+
+	/** @return void Word layout declarations, tab stops and drawing text survive story edits. */
+	public function testWordLayoutSurvivesAnEdit(): void {
+		foreach ([[WordLayoutFixture::document(), 'Jaworski Ltda', 'Shape caption'], [WordLayoutFixture::footer(), 'Confidential', 'w:val="right"']] as [$xml, $find, $preserved]) {
+			$part = new DocxText($xml);
+			$part->replace($find, 'Updated', 0);
+			self::assertStringContainsString($preserved, $part->xml());
+		}
+	}
+
+	/** @return void Dense non-element nodes must be rejected before DOM allocation. */
+	public function testDenseProcessingInstructionsAndCommentsAreRefused(): void {
+		foreach (['<?a?>b', '<!---->b'] as $unit) {
+			try {
+				$this->part(str_repeat($unit, 290000));
+				self::fail('Dense non-element nodes bypassed admission');
+			} catch (ToolFailure $e) {
+				self::assertStringContainsString('Nextcloud editor', $e->getMessage());
+			}
+		}
+	}
+
+	/** @return void Protected matches identify the construct instead of reporting an unrelated field. */
+	public function testProtectedConstructsHaveDistinctReasons(): void {
+		foreach ([
+			['<w:sdt><w:sdtContent><w:r><w:t>Acme</w:t></w:r></w:sdtContent></w:sdt>', 'Acme', 'content control'],
+			['<w:smartTag><w:r><w:t>Acme</w:t></w:r></w:smartTag>', 'Acme', 'smart tag'],
+			['<w:r><w:t>Ac</w:t><w:softHyphen/><w:t>me</w:t></w:r>', 'Acme', 'optional hyphen'],
+			['<w:r><w:t>Ac</w:t><w:drawing/><w:t>me</w:t></w:r>', 'Acme', 'drawing'],
+		] as [$fragment, $find, $expected]) {
+			$match = $this->part('<w:p>' . $fragment . '</w:p>')->matches($find)[0];
+			self::assertFalse($match['editable']);
+			self::assertStringContainsString($expected, $match['reason']);
+		}
+	}
+
+	/** @return void Positional tabs never join surrounding words into an editable match. */
+	public function testPositionalTabIsAnExplicitSearchBoundary(): void {
+		$part = $this->part('<w:p><w:r><w:t>left</w:t><w:ptab/><w:t>right</w:t></w:r></w:p>');
+		self::assertSame([], $part->matches('leftright'));
+		$this->expectExceptionMessage('positional tabs');
+		$part->matches("left\tright");
 	}
 
 }

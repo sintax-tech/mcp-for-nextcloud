@@ -4,60 +4,70 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 declare(strict_types=1);
+
 namespace OCA\Mcp\Modules\Files\Office\Docx;
-use XMLReader;
+
 use OCA\Mcp\L10n\Translator;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
+use OCA\Mcp\Modules\Files\Office\OfficePackage;
 use OCA\Mcp\Modules\Files\Office\OfficeXml;
-/** Streaming admission before libxml allocates a Word DOM; ceilings bound both native nodes and PHP spans. */
+use XMLReader;
+
+/** Bounds native XML nodes, PHP run indexes and the bytes held during ZIP rewriting. */
 final class DocxPreflight {
 	public const WORD = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
 	public const MAX_BYTES = 3 * 1024 * 1024;
-	public const MAX_TEXTS = 60000;
-	public const MAX_PARAGRAPHS = 60000;
-	public const MAX_ELEMENTS = 300000;
-	/** Static admission only. */
+	public const MAX_PACKAGE_BYTES = 32 * 1024 * 1024;
+	public const MAX_STORED_BYTES = 12 * 1024 * 1024;
+	public const MAX_UNITS = 240000;
+	private const MAX_PARAGRAPHS = 60000;
+	private const MAX_DEPTH = 64;
+
 	private function __construct() {}
-	/** @param string $xml Word story or settings @return void */
-	public static function inspect(string $xml): void {
-		if (strlen($xml) > self::MAX_BYTES) { self::tooLarge(); }
-		OfficeXml::stream($xml, static function (XMLReader $r): void {
-			$texts = $paragraphs = $elements = 0;
-			while ($r->read()) {
-				if ($r->nodeType !== XMLReader::ELEMENT) { continue; }
-				$elements += 1 + $r->attributeCount;
-				if ($elements > self::MAX_ELEMENTS || $r->depth > 64) { self::tooLarge(); }
-				if ($r->namespaceURI !== self::WORD) { continue; }
-				$name = $r->localName;
-				if (in_array($name, ['moveFrom', 'moveTo', 'ins', 'del', 'rPrChange', 'pPrChange', 'sectPrChange', 'tblPrChange', 'trPrChange', 'tcPrChange', 'numberingChange'], true)
-					|| ($name === 'trackRevisions' && !in_array(strtolower((string)$r->getAttributeNs('val', self::WORD)), ['0', 'false', 'off'], true))) {
+
+	/**
+	 * @param string $xml Word story, settings or package metadata
+	 * @param bool $revisions whether Word revision markers must refuse the edit
+	 * @return int estimated allocation units, including native nodes and PHP span or boundary records
+	 */
+	public static function inspect(string $xml, bool $revisions = true): int {
+		if (strlen($xml) > self::MAX_BYTES) {
+			self::tooLarge();
+		}
+		return OfficeXml::stream($xml, static function (XMLReader $reader) use ($revisions): int {
+			$units = $paragraphs = 0;
+			while ($reader->read()) {
+				$isElement = $reader->nodeType === XMLReader::ELEMENT;
+				$word = $isElement && $reader->namespaceURI === self::WORD;
+				$name = $reader->localName;
+				// End tags have no allocation of their own. Every other event, including whitespace and PIs, does.
+				$units += match (true) {
+					$isElement => 1 + 2 * $reader->attributeCount + ($word && $name === 't' ? 4 : 2),
+					$reader->nodeType === XMLReader::END_ELEMENT => 0,
+					default => 2,
+				};
+				if ($units > self::MAX_UNITS || $reader->depth > self::MAX_DEPTH
+					|| ($word && $name === 'p' && ++$paragraphs > self::MAX_PARAGRAPHS)) {
+					self::tooLarge();
+				}
+				if ($revisions && $word && (in_array($name, OfficePackage::REVISIONS, true)
+					|| ($name === 'trackRevisions' && !in_array(strtolower((string)$reader->getAttributeNs('val', self::WORD)), ['0', 'false', 'off'], true)))) {
 					throw new ToolFailure(Translator::t('Signed DOCX files and documents with tracked changes cannot be edited.'));
 				}
-				if (($name === 't' && ++$texts > self::MAX_TEXTS) || ($name === 'p' && ++$paragraphs > self::MAX_PARAGRAPHS)) { self::tooLarge(); }
 			}
+			return $units;
 		});
 	}
-	/** @param string $xml serialized story @param string $expected exact text and structural separators before serialization @return void */
-	public static function verifyText(string $xml, string $expected): void {
-		$actual = OfficeXml::stream($xml, static function (XMLReader $r): string {
-			$text = ''; $inside = false;
-			while ($r->read()) {
-				$word = $r->namespaceURI === self::WORD;
-				if ($word && $r->localName === 't') {
-					if ($r->nodeType === XMLReader::ELEMENT) { $inside = !$r->isEmptyElement; }
-					elseif ($r->nodeType === XMLReader::END_ELEMENT) { $inside = false; }
-				}
-				if ($inside && in_array($r->nodeType, [XMLReader::TEXT, XMLReader::CDATA, XMLReader::SIGNIFICANT_WHITESPACE, XMLReader::WHITESPACE], true)) { $text .= $r->value; }
-				if ($word && (($r->nodeType === XMLReader::ELEMENT && in_array($r->localName, ['br', 'cr', 'tab'], true))
-					|| (in_array($r->localName, ['p', 'tc'], true) && ($r->nodeType === XMLReader::END_ELEMENT || ($r->nodeType === XMLReader::ELEMENT && $r->isEmptyElement))))) { $text .= "\n"; }
-			}
-			return $text;
-		});
-		if ($actual !== $expected) { throw new ToolFailure(Translator::t('The edited DOCX text could not be verified. Nothing was written.')); }
+
+	/** @param int $units combined estimated allocations across Word parts @param int $bytes combined expanded archive bytes @return void */
+	public static function assertCombined(int $units, int $bytes): void {
+		if ($units > self::MAX_UNITS || $bytes > self::MAX_PACKAGE_BYTES) {
+			self::tooLarge();
+		}
 	}
 
 	/** @return never */
-	private static function tooLarge(): never {
+	public static function tooLarge(): never {
 		throw new ToolFailure(Translator::t('This document is too large to edit on the server. Use the Nextcloud editor instead.'));
 	}
 }

@@ -30,7 +30,7 @@ final class DocxReplacePlan {
 			$file = $this->readable->get($root, $path);
 			NodeAccess::checkEtag($file, $inspection['replaces']['etag']);
 			if ((int)$file->getId() !== $inspection['replaces']['fileId']) { throw new ToolFailure(CommonMessages::notFound()); }
-			$raw = ReplaceSource::read($file, $this->limits->maxBytes());
+			$raw = ReplaceSource::read($file, min($this->limits->maxBytes(), DocxPreflight::MAX_STORED_BYTES));
 			$built = $this->editor->build($raw, $args['find'], $args['replace'], $args['occurrence'] ?? null);
 			$bytes = $built['bytes']; unset($built['bytes']);
 			$plan = ['action' => self::TOOL] + $inspection + $built;

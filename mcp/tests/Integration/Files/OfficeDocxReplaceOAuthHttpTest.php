@@ -53,6 +53,9 @@ final class OfficeDocxReplaceOAuthHttpTest extends OAuthAccountTestCase {
 				self::assertStringContainsString('New &lt;&amp;&gt; company', $xml);
 				self::assertStringContainsString('<w:b/>', $xml);
 				self::assertStringContainsString('<w:proofErr', $xml);
+				self::assertStringContainsString('<a:t>Shape caption</a:t>', $xml);
+				self::assertStringContainsString('<w:tabs>', $xml);
+				self::assertSame(WordLayoutFixture::footer(), $package->part('word/footer1.xml'));
 				self::assertSame('<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"/>', $package->part('word/styles.xml'));
 			} finally { $package->close(); }
 			$read = $client->tool('files_read', ['path' => '/contract.docx']);
@@ -67,9 +70,11 @@ final class OfficeDocxReplaceOAuthHttpTest extends OAuthAccountTestCase {
 		$zip = new ZipArchive();
 		self::assertTrue($zip->open($path, ZipArchive::OVERWRITE));
 		try {
-			$zip->addFromString('[Content_Types].xml', '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>');
+			$zip->addFromString('[Content_Types].xml', '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/></Types>');
 			$zip->addFromString('_rels/.rels', '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="r1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>');
-			$zip->addFromString('word/document.xml', '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:rPr><w:b/></w:rPr><w:t>Jaworski</w:t></w:r><w:proofErr w:type="spellEnd"/><w:r><w:t> Ltda</w:t></w:r></w:p></w:body></w:document>');
+			$zip->addFromString('word/document.xml', WordLayoutFixture::document());
+			$zip->addFromString('word/footer1.xml', WordLayoutFixture::footer());
+			$zip->addFromString('word/_rels/document.xml.rels', '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rFooter" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/></Relationships>');
 			$zip->addFromString('word/styles.xml', '<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"/>');
 			$zip->close();
 			return (string)file_get_contents($path);

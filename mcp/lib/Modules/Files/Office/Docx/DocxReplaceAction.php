@@ -36,9 +36,9 @@ final class DocxReplaceAction {
 		try {
 			$verified = $this->context->run($uid, function (Folder $root) use ($plan, $built): array {
 				$file = $this->readable->get($root, $plan['path']);
-				$raw = ReplaceSource::read($file, $this->limits->maxBytes());
+				$raw = ReplaceSource::read($file, min($this->limits->maxBytes(), DocxPreflight::MAX_STORED_BYTES));
 				$package = $this->packages->open($raw);
-				try { new DocxText($package->part('word/document.xml')); return ['ok' => (int)$file->getId() === $plan['replaces']['fileId'] && hash_equals(hash('sha256', $built['bytes']), hash('sha256', $raw))]; }
+				try { return ['ok' => (int)$file->getId() === $plan['replaces']['fileId'] && hash_equals(hash('sha256', $built['bytes']), hash('sha256', $raw))]; }
 				finally { $package->close(); }
 			})['ok'];
 		} catch (\Throwable) { $verified = false; }

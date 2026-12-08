@@ -9,6 +9,7 @@ use OCA\Mcp\L10n\Translator;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Modules\Files\Extraction\TextNeutralizer;
 use OCA\Mcp\Modules\Files\Extraction\OfficeRefusals;
+use OCA\Mcp\Modules\Files\Office\OfficePackage;
 use OCA\Mcp\Modules\Files\Office\OfficePackages;
 use OCA\Mcp\Modules\Files\Office\OfficeRefusal;
 /** Searches all editable Word stories and rewrites exactly one explicitly selected occurrence. */
@@ -22,20 +23,21 @@ final class DocxReplacement {
 		}
 		$replace = TextNeutralizer::clean($replace);
 		if (strpbrk($replace, "\n\t") !== false) { throw new ToolFailure(Translator::t('DOCX replacement text cannot contain paragraph breaks or tabs.')); }
+		if (strlen($bytes) > DocxPreflight::MAX_STORED_BYTES) { DocxPreflight::tooLarge(); }
 		try { $package = $this->packages->open($bytes); }
 		catch (OfficeRefusal $e) { throw new ToolFailure(OfficeRefusals::notice($e) ?? Translator::t('The Office document is encrypted, malformed, unsafe or exceeds the package limits.')); }
 		try {
 			if ($package->signed()) { throw new ToolFailure(Translator::t('Signed DOCX files and documents with tracked changes cannot be edited.')); }
+			[$units, $totalBytes] = $this->preflight($package);
 			if (!$package->has('word/document.xml') || !in_array($package->contentType('word/document.xml'), ['application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml', 'application/vnd.ms-word.document.macroEnabled.main+xml'], true)) {
 				throw new ToolFailure(Translator::t('The file is not a supported DOCX document.'));
 			}
-			if ($package->has('word/settings.xml')) { DocxPreflight::inspect($package->part('word/settings.xml')); }
 			$matches = [];
 			$blocked = [];
 			$changes = [];
 			foreach ($package->entries() as $entry) {
 				$name = $entry['name'];
-				if ($name !== 'word/document.xml' && preg_match('#^word/(header|footer)[^/]*\.xml$#D', $name) !== 1) { continue; }
+				if (!self::editablePart($name)) { continue; }
 				$part = new DocxText($package->part($name));
 				$selected = null;
 				$editableIndex = 0;
@@ -48,7 +50,7 @@ final class DocxReplacement {
 					$editableIndex++;
 				}
 				if ($selected !== null) {
-					$part->replace($find, $replace, $selected);
+					$part->replace($find, $replace, $selected, $units - $part->units(), $totalBytes - $entry['size']);
 					$changes[$name] = $part->xml();
 				}
 				unset($part); // Release the sole DOM before opening the next story.
@@ -60,6 +62,7 @@ final class DocxReplacement {
 			if ($result['occurrence'] === null) { return $result + ['bytes' => null, 'requires_occurrence' => true]; }
 			$bytes = $this->packages->rewrite($package, $changes);
 			// Validate the candidate against the package ceilings before any Files effect.
+			if (strlen($bytes) > DocxPreflight::MAX_STORED_BYTES) { DocxPreflight::tooLarge(); }
 			$check = $this->packages->open($bytes);
 			$check->close();
 			return $result + ['bytes' => $bytes, 'requires_occurrence' => false];
@@ -67,4 +70,32 @@ final class DocxReplacement {
 			throw new ToolFailure(OfficeRefusals::notice($e) ?? Translator::t('The Office document is encrypted, malformed, unsafe or exceeds the package limits.'));
 		} finally { $package->close(); }
 	}
+	/**
+	 * @param OfficePackage $package original package
+	 * @return array{int,int} combined XML units and expanded archive bytes
+	 */
+	private function preflight(OfficePackage $package): array {
+		$bytes = array_sum(array_column($package->entries(), 'size'));
+		DocxPreflight::assertCombined(0, $bytes);
+		$units = 0;
+		foreach ($package->entries() as $entry) {
+			$name = $entry['name'];
+			if ($name === '[Content_Types].xml') {
+				$units += DocxPreflight::inspect($package->part($name), false);
+			} elseif (self::editablePart($name) || preg_match('~^word/(settings|footnotes|endnotes|comments)\.xml$~D', $name) === 1) {
+				if ($entry['size'] > DocxPreflight::MAX_BYTES) {
+					DocxPreflight::tooLarge();
+				}
+				$units += DocxPreflight::inspect($package->part($name));
+			}
+			DocxPreflight::assertCombined($units, $bytes);
+		}
+		return [$units, $bytes];
+	}
+
+	/** @param string $name part name @return bool whether the part is an editable story */
+	private static function editablePart(string $name): bool {
+		return $name === 'word/document.xml' || preg_match('~^word/(header|footer)[^/]*\.xml$~D', $name) === 1;
+	}
+
 }

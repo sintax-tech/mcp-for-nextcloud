@@ -2715,11 +2715,9 @@ OC.L10N.register(
     "The document is larger than the limits for reading it (parts, size or compression), so its text was not extracted. No part of it is shown." : "Das Dokument überschreitet die Grenzen zum Lesen (Teile, Größe oder Komprimierung), daher wurde sein Text nicht extrahiert. Es wird kein Teil davon angezeigt.",
     "The document uses markup compatibility extensions in its package relationships, which are not supported, so its text was not extracted. No part of it is shown." : "Das Dokument verwendet Erweiterungen zur Markup-Kompatibilität in den Beziehungen des Pakets, die nicht unterstützt werden; sein Text wurde daher nicht extrahiert. Es wird kein Teil davon angezeigt.",
     "Find text must be nonempty UTF-8." : "Der Suchtext muss nichtleeres UTF-8 sein.",
-    "The matching text crosses a protected DOCX boundary (field, hyperlink, comment, revision or paragraph)." : "Der Treffer überschreitet eine geschützte DOCX-Grenze (Feld, Hyperlink, Kommentar, Revision oder Absatz).",
+    "Find text cannot contain line breaks, tabs or positional tabs." : "Der Suchtext darf keine Zeilenumbrüche, Tabulatoren oder positionellen Tabulatoren enthalten.",
     "Too many DOCX matches; use a more specific search (maximum 100)." : "Zu viele DOCX-Treffer; präzisieren Sie die Suche (höchstens 100).",
     "DOCX occurrence is out of range." : "Die DOCX-Treffernummer liegt außerhalb des Bereichs.",
-    "Edited DOCX part exceeds the size limit." : "Der bearbeitete DOCX-Teil überschreitet die Größenbegrenzung.",
-    "DOCX text exceeds the size limit." : "Der DOCX-Text überschreitet die Größenbegrenzung.",
     "DOCX search or replacement text is invalid or too large." : "Der DOCX-Such- oder Ersatztext ist ungültig oder zu groß.",
     "DOCX replacement text cannot contain paragraph breaks or tabs." : "Der DOCX-Ersatztext darf keine Absatzumbrüche oder Tabulatoren enthalten.",
     "Signed DOCX files and documents with tracked changes cannot be edited." : "Signierte DOCX-Dateien und Dokumente mit Änderungsverfolgung können nicht bearbeitet werden.",
@@ -2732,6 +2730,14 @@ OC.L10N.register(
     "The DOCX edit could not be confirmed. Check the file before repeating the operation." : "Die DOCX-Bearbeitung konnte nicht bestätigt werden. Prüfen Sie die Datei, bevor Sie den Vorgang wiederholen.",
     "Replace DOCX text" : "DOCX-Text ersetzen",
     "This document is too large to edit on the server. Use the Nextcloud editor instead." : "Dieses Dokument ist zu groß für die Bearbeitung auf dem Server. Verwenden Sie den Nextcloud-Editor.",
-    "The edited DOCX text could not be verified. Nothing was written." : "Der bearbeitete DOCX-Text konnte nicht überprüft werden. Es wurde nichts geschrieben."
+    "The edited DOCX text could not be verified. Nothing was written." : "Der bearbeitete DOCX-Text konnte nicht überprüft werden. Es wurde nichts geschrieben.",
+    "The matching text touches a Word field boundary." : "Der Treffer berührt die Grenze eines Word-Felds.",
+    "The matching text touches a hyperlink boundary." : "Der Treffer berührt die Grenze eines Hyperlinks.",
+    "The matching text touches a comment boundary." : "Der Treffer berührt die Grenze eines Kommentars.",
+    "The matching text touches a content control boundary." : "Der Treffer berührt die Grenze eines Inhaltssteuerelements.",
+    "The matching text touches a smart tag boundary." : "Der Treffer berührt die Grenze eines Smarttags.",
+    "The matching text crosses an optional hyphen boundary." : "Der Treffer kreuzt einen bedingten Trennstrich.",
+    "The matching text crosses a drawing boundary." : "Der Treffer kreuzt die Grenze einer Zeichnung.",
+    "The matching text touches an unsupported Word markup boundary." : "Der Treffer berührt die Grenze eines nicht unterstützten Word-Markups."
 },
 "nplurals=2; plural=(n != 1);");

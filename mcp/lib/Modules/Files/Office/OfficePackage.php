@@ -22,7 +22,7 @@ use ZipArchive;
 final class OfficePackage {
 	private const TYPES = 'http://schemas.openxmlformats.org/package/2006/content-types';
 	/** Pending revisions of WordprocessingML: an edit over any of them would accept or lose a change nobody reviewed. */
-	private const REVISIONS = ['ins', 'del', 'moveFrom', 'moveTo', 'moveFromRangeStart', 'moveToRangeStart', 'cellIns', 'cellDel',
+	public const REVISIONS = ['ins', 'del', 'moveFrom', 'moveTo', 'moveFromRangeStart', 'moveToRangeStart', 'cellIns', 'cellDel',
 		'cellMerge', 'rPrChange', 'pPrChange', 'sectPrChange', 'tblPrChange', 'tblPrExChange', 'trPrChange', 'tcPrChange',
 		'tblGridChange', 'numberingChange'];
 

@@ -65,6 +65,7 @@ final class FileWriteGuardCoverageTest extends TestCase {
 			'Modules/Files/Presentation/FilesPlanRenderer.php#render:move:1' => 'render: static plan text, no Files mutation',
 			'Modules/Files/Editing/ReplacementReceipt.php#hash:fopen:1' => 'read: read-back of the replaced file for the SHA-256 check, read-only mode; the write itself is ProtectedFileReplacement, classified below',
 			'Modules/Files/Creation/ProtectedFileDestination.php#create:fopen:1' => 'read: read-back of the just-created file for the SHA-256 check, read-only mode; the write itself is FileCreationWriter, classified above',
+			'Modules/Files/Hashing/StreamDigest.php#compute:fopen:1' => 'read: files_hash streams the admitted file in read-only mode to compute md5/sha256; nothing is written',
 			'Modules/Files/Images/ImageMetadata.php#originalDimensions:fopen:1' => 'read: original image bytes',
 			'Modules/Files/Backups/FileBackupCopy.php#copy:fopen:1' => 'read: original bytes for internal recovery',
 			'Modules/Files/Integration/VersionRestore.php#writeVersion:fopen:1' => 'temporary: php temp stream buffer, not a Files node',
@@ -134,7 +135,7 @@ final class FileWriteGuardCoverageTest extends TestCase {
 		$calls = FileWriteSinkInventory::calls(FileWriteSinkInventory::sources(__DIR__ . '/../../../lib'));
 		$literals = array_values(array_filter($calls, static fn (string $call): bool => str_contains($call, ':literal-')));
 		self::assertCount(30, $literals);
-		self::assertCount(63, array_diff($calls, $literals));
+		self::assertCount(64, array_diff($calls, $literals));
 		foreach ($calls as $call) {
 			self::assertDoesNotMatchRegularExpression('/:(?:literal-)?(?:writestream|fputs):/', $call);
 		}

@@ -61,7 +61,7 @@ final class PptxDocument {
 			if ($package->signed()) {
 				throw new ToolFailure(OfficePptxMessages::signed());
 			}
-			$budget = new PptxScanBudget($package, $slide !== null, $notes);
+			$budget = new PptxScanBudget($package, $slide !== null);
 			foreach ($package->entries() as $entry) {
 				if (str_ends_with($entry['name'], '.rels')) {
 					$budget->read($entry['name']);
@@ -190,7 +190,7 @@ final class PptxDocument {
 				$number = $slide['number'];
 				$isNotes = $target['isNotes'];
 				$filtered = $slideFilter !== null;
-				$xml = $budget->read($target['part'], OfficePptxMessages::scanPartTooLarge($number, $isNotes, $filtered));
+				$xml = $budget->read($target['part'], OfficePptxMessages::scanPartTooLarge($number, $isNotes, $filtered), $isNotes);
 				$scan = PptxScan::part($xml, $isNotes, $find, $replace, $number, $filtered);
 				unset($xml);
 				$paragraphs += $scan['paragraphs'];

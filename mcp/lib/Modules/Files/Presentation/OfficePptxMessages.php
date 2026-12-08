@@ -45,14 +45,14 @@ final class OfficePptxMessages {
 			: Translator::t('Slide %s exceeds the safe XML limit. Specify another slide to narrow the search.', [(string)$slide]);
 	}
 
-	/** @param bool $filtered selected slide @param bool $notes requested notes @return string refusal for the total search budget */
-	public static function scanTotalTooLarge(bool $filtered, bool $notes): string {
+	/** @param bool $filtered selected slide @param bool $isNotes whether the budget was exceeded on a notes part @return string refusal for the total search budget */
+	public static function scanTotalTooLarge(bool $filtered, bool $isNotes): string {
 		if ($filtered) {
-			return $notes
+			return $isNotes
 				? Translator::t('The total XML search budget was exceeded. Search without notes to edit only the slide.')
 				: Translator::t('The total XML search budget was exceeded. The selected slide cannot be edited safely.');
 		}
-		return $notes
+		return $isNotes
 			? Translator::t('The total XML search budget was exceeded. Specify a slide to narrow the search or search without notes.')
 			: Translator::t('The total XML search budget was exceeded. Specify a slide to narrow the search.');
 	}

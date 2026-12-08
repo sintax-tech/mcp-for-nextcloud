@@ -246,27 +246,27 @@ final class PptxDocumentTest extends TestCase {
 		$this->pptx->prepare($bytes, 'Deck Title', 'ok', 1, null, true, self::MAX_BYTES);
 	}
 
-	/** A scoped search that exceeds the total byte limit can suggest excluding notes, but already has a slide. */
-	public function testFilteredTotalBudgetRefusalOnlySuggestsExcludingNotes(): void {
-		$package = $this->packages->open(OoxmlFixture::pptx([[OoxmlFixture::shape('', 'needle'), '']]));
-		try {
-			$main = 'ppt/presentation.xml';
-			$slide = 'ppt/slides/slide1.xml';
-			$notes = 'ppt/notesSlides/notesSlide1.xml';
-			$bytes = OoxmlFixture::zip([
-				'[Content_Types].xml' => $package->part('[Content_Types].xml'),
-				'_rels/.rels' => $package->part('_rels/.rels'),
-				'ppt/_rels/presentation.xml.rels' => $package->part('ppt/_rels/presentation.xml.rels'),
-				'ppt/slides/_rels/slide1.xml.rels' => $package->part('ppt/slides/_rels/slide1.xml.rels'),
-				$main => $package->part($main) . str_repeat(' ', 3000000),
-				$slide => $package->part($slide) . str_repeat(' ', 5500000),
-				$notes => $package->part($notes) . str_repeat(' ', 5500000),
-			], [$main => 1, $slide => 1, $notes => 1]);
-		} finally {
-			$package->close();
-		}
+	/** Excluding notes can help when the notes part itself exceeds the remaining budget. */
+	public function testFilteredTotalBudgetRefusalSuggestsExcludingOversizedNotes(): void {
+		$bytes = $this->pptxWithXmlPadding([
+			'ppt/presentation.xml' => 3000000,
+			'ppt/slides/slide1.xml' => 5500000,
+			'ppt/notesSlides/notesSlide1.xml' => 5500000,
+		]);
 		$this->expectException(ToolFailure::class);
 		$this->expectExceptionMessageMatches('/^The total XML search budget was exceeded\. Search without notes to edit only the slide\.$/');
+		$this->pptx->prepare($bytes, 'needle', 'ok', 1, null, true, self::MAX_BYTES);
+	}
+
+	/** Excluding notes cannot help when the slide already exceeds the budget after navigation. */
+	public function testFilteredTotalBudgetRefusalDoesNotSuggestExcludingNotesWhenSlideExceedsBudget(): void {
+		$bytes = $this->pptxWithXmlPadding([
+			'[Content_Types].xml' => 5700000,
+			'ppt/presentation.xml' => 5700000,
+			'ppt/slides/slide1.xml' => 1600000,
+		]);
+		$this->expectException(ToolFailure::class);
+		$this->expectExceptionMessageMatches('/^The total XML search budget was exceeded\. The selected slide cannot be edited safely\.$/');
 		$this->pptx->prepare($bytes, 'needle', 'ok', 1, null, true, self::MAX_BYTES);
 	}
 
@@ -473,6 +473,22 @@ final class PptxDocumentTest extends TestCase {
 			self::fail('Expected ToolFailure containing: ' . $needle);
 		} catch (ToolFailure $e) {
 			self::assertStringContainsStringIgnoringCase($needle, $e->getMessage());
+		}
+	}
+
+	/** @param array<string,int> $padding trailing XML whitespace per part @return string archive with large XML parts */
+	private function pptxWithXmlPadding(array $padding): string {
+		$package = $this->packages->open(OoxmlFixture::pptx([[OoxmlFixture::shape('', 'needle'), '']]));
+		try {
+			$parts = [];
+			foreach ($package->entries() as $entry) {
+				$name = $entry['name'];
+				$parts[$name] = $package->part($name) . str_repeat(' ', $padding[$name] ?? 0);
+			}
+			// Store padded parts as-is to exercise the XML budget rather than the ZIP compression ratio.
+			return OoxmlFixture::zip($parts, $padding);
+		} finally {
+			$package->close();
 		}
 	}
 

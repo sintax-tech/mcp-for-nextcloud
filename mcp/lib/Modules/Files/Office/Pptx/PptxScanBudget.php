@@ -20,12 +20,10 @@ final class PptxScanBudget {
 	/**
 	 * @param OfficePackage $package open presentation
 	 * @param bool $filtered whether one slide was already selected
-	 * @param bool $includeNotes whether the request also searches notes
 	 */
 	public function __construct(
 		private readonly OfficePackage $package,
 		private readonly bool $filtered,
-		private readonly bool $includeNotes,
 	) {
 		$this->partSizes = array_column($package->entries(), 'size', 'name');
 	}
@@ -33,23 +31,24 @@ final class PptxScanBudget {
 	/**
 	 * @param string $part resolved ZIP member
 	 * @param string|null $refusal contextual per-part refusal
+	 * @param bool $isNotes whether excluding notes would skip this part
 	 * @return string preflighted XML
 	 * @throws ToolFailure if the per-part or total search budget is exceeded
 	 */
-	public function read(string $part, ?string $refusal = null): string {
+	public function read(string $part, ?string $refusal = null, bool $isNotes = false): string {
 		$size = $this->partSizes[$part];
 		if ($size > PptxEditLimits::MAX_BYTES) {
 			throw new ToolFailure($refusal ?? OfficePptxMessages::editTooLarge());
 		}
 		$this->bytesLeft -= $size;
 		if ($this->bytesLeft < 0) {
-			throw new ToolFailure(OfficePptxMessages::scanTotalTooLarge($this->filtered, $this->includeNotes));
+			throw new ToolFailure(OfficePptxMessages::scanTotalTooLarge($this->filtered, $isNotes));
 		}
 
 		$xml = $this->package->part($part);
 		$this->costLeft -= PptxEditLimits::check($xml, $refusal);
 		if ($this->costLeft < 0) {
-			throw new ToolFailure(OfficePptxMessages::scanTotalTooLarge($this->filtered, $this->includeNotes));
+			throw new ToolFailure(OfficePptxMessages::scanTotalTooLarge($this->filtered, $isNotes));
 		}
 		return $xml;
 	}

@@ -2712,7 +2712,6 @@
     "The document is protected by a password or encrypted, so its text cannot be read." : "Das Dokument ist durch ein Passwort geschützt oder verschlüsselt, daher kann sein Text nicht gelesen werden.",
     "The document is larger than the limits for reading it (parts, size or compression), so its text was not extracted. No part of it is shown." : "Das Dokument überschreitet die Grenzen zum Lesen (Teile, Größe oder Komprimierung), daher wurde sein Text nicht extrahiert. Es wird kein Teil davon angezeigt.",
     "The document uses markup compatibility extensions in its package relationships, which are not supported, so its text was not extracted. No part of it is shown." : "Das Dokument verwendet Erweiterungen zur Markup-Kompatibilität in den Beziehungen des Pakets, die nicht unterstützt werden; sein Text wurde daher nicht extrahiert. Es wird kein Teil davon angezeigt.",
-    "The spreadsheet expands to more than %s cells, so its text was not extracted. No part of it is shown." : "Die Tabelle wird auf mehr als %s Zellen erweitert, daher wurde ihr Text nicht extrahiert. Es wird kein Teil davon angezeigt.",
     "Find text must be nonempty UTF-8." : "Der Suchtext muss nichtleeres UTF-8 sein.",
     "The matching text crosses a protected DOCX boundary (field, hyperlink, comment, revision or paragraph)." : "Der Treffer überschreitet eine geschützte DOCX-Grenze (Feld, Hyperlink, Kommentar, Revision oder Absatz).",
     "Too many DOCX matches; use a more specific search (maximum 100)." : "Zu viele DOCX-Treffer; präzisieren Sie die Suche (höchstens 100).",

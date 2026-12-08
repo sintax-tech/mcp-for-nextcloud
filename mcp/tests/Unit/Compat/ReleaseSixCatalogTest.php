@@ -10,6 +10,7 @@ namespace OCA\Mcp\Tests\Unit\Compat;
 use OCA\Mcp\Access\Grants\GrantCatalog;
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Modules\Files\Tools\HashFile;
+use OCA\Mcp\Modules\Files\Tools\OfficeDocxReplace;
 use OCA\Mcp\Modules\Tasks\Tools\{CreateTask, EditTask};
 use OCA\Mcp\Modules\Notifications\Tools\SendNotification;
 use OCA\Mcp\Modules\Deck\Tools\{CloneCard, CreateCard, EditCard};
@@ -71,4 +72,13 @@ final class ReleaseSixCatalogTest extends TestCase {
 		self::assertTrue(GrantPolicy::inCatalog('files', 'office_edit'));
 		self::assertFalse(GrantPolicy::defaultGranted('files', 'office_edit'));
 	}
+	/** @return void OF-1 publishes one DOCX write under the denied Office grant. */
+	public function testDocxReplaceUsesOfficeEdit(): void {
+		$tool = OfficeDocxReplace::definition();
+		self::assertSame(['files_office_docx_replace', 'files', 'office_edit'], [$tool->name, $tool->module, $tool->operation]);
+		self::assertSame(['path', 'find', 'replace'], $tool->inputSchema['required']);
+		self::assertArrayHasKey('plan_state', $tool->inputSchema['properties']);
+		self::assertSame('integer', $tool->inputSchema['properties']['occurrence']['type']);
+	}
+
 }

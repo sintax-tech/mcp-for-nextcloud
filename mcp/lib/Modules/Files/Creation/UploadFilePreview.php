@@ -16,10 +16,12 @@ final class UploadFilePreview {
 	/**
 	 * @param FilesPreviewContext $context actor-root admission and node-access mapping
 	 * @param ?FileCreation $creation optional inline and upload file creation service
+	 * @param ?FileImport $import optional server-side download of an attached file
 	 */
 	public function __construct(
 		private FilesPreviewContext $context,
 		private ?FileCreation $creation = null,
+		private ?FileImport $import = null,
 	) {
 	}
 
@@ -30,6 +32,6 @@ final class UploadFilePreview {
 	 */
 	public function plan(array $arguments, string $userId): array {
 		$file = isset($arguments['file']) && is_array($arguments['file']) ? $arguments['file'] : null;
-		return $this->context->run($userId, fn (Folder $root): array => (new UploadFileHandler(($this->creation ?? throw new \LogicException('FileCreation is not wired'))))->plan($root, $userId, $arguments['path'], $arguments['size'] ?? null, $file));
+		return $this->context->run($userId, fn (Folder $root): array => (new UploadFileHandler(($this->creation ?? throw new \LogicException('FileCreation is not wired')), $this->import))->plan($root, $userId, $arguments['path'], $arguments['size'] ?? null, $file));
 	}
 }

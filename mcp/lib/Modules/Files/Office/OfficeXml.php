@@ -26,8 +26,7 @@ final class OfficeXml {
 	 * @throws OfficeRefusal for a DTD, malformed XML, or more markup than {@see OfficeLimits::MAX_MARKUP}
 	 */
 	public static function dom(string $xml): DOMDocument {
-		self::refuseDtd($xml);
-		self::refuseMarkup($xml);
+		self::guard($xml);
 		$internal = libxml_use_internal_errors(true);
 		libxml_clear_errors();
 		try {
@@ -52,8 +51,7 @@ final class OfficeXml {
 	 * @throws OfficeRefusal for a DTD, malformed XML, or more markup than {@see OfficeLimits::MAX_MARKUP}
 	 */
 	public static function stream(string $xml, callable $read): mixed {
-		self::refuseDtd($xml);
-		self::refuseMarkup($xml);
+		self::guard($xml);
 		$internal = libxml_use_internal_errors(true);
 		libxml_clear_errors();
 		$reader = new XMLReader();
@@ -81,6 +79,18 @@ final class OfficeXml {
 		if (stripos($xml, '<!DOCTYPE') !== false || stripos($xml, '<!ENTITY') !== false) {
 			throw new OfficeRefusal(OfficeRefusal::DTD);
 		}
+	}
+
+	/**
+	 * The checks every document part passes on its bytes before any parser sees it: no DTD and no more markup than the
+	 * ceiling. Used by {@see self::dom()} and {@see self::stream()}, and by the ODS, ODT and DOCX readers of files_read.
+	 *
+	 * @param string $xml an XML part
+	 * @throws OfficeRefusal ({@see OfficeRefusal::DTD}) for a DTD, ({@see OfficeRefusal::TOO_LARGE}) past the markup ceiling
+	 */
+	public static function guard(string $xml): void {
+		self::refuseDtd($xml);
+		self::refuseMarkup($xml);
 	}
 
 	/**

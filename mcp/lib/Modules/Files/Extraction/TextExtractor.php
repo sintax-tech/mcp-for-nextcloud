@@ -13,6 +13,7 @@ use OCA\Mcp\Platform\Text\PdfTextParser;
 use OCA\Mcp\Platform\Text\XmlCharset;
 use OCA\Mcp\Modules\Files\Office\OfficeDocumentText;
 use OCA\Mcp\Modules\Files\Office\OfficePackages;
+use OCA\Mcp\Modules\Files\Office\OfficeXml;
 use OCP\Files\File;
 use OCP\ITempManager;
 use Smalot\PdfParser\Config;
@@ -225,9 +226,12 @@ class TextExtractor {
 	 * @param string $entry XML entry holding the document body
 	 * @param array<string, string> $breaks regex => replacement applied before stripping tags
 	 * @throws \RuntimeException when the archive or entry is missing, unreadable or too large
+	 * @throws \OCA\Mcp\Modules\Files\Office\OfficeRefusal for a DTD or past the markup ceiling ({@see OfficeXml::guard()})
 	 */
 	private function zipXml(string $bytes, string $entry, array $breaks): string {
-		$text = strip_tags((string)preg_replace(array_keys($breaks), array_values($breaks), $this->zipEntry($bytes, $entry)));
+		$xml = $this->zipEntry($bytes, $entry);
+		OfficeXml::guard($xml); // the same checks as every other document part: no DTD, no flood of markup
+		$text = strip_tags((string)preg_replace(array_keys($breaks), array_values($breaks), $xml));
 		return html_entity_decode($text, ENT_QUOTES | ENT_XML1, 'UTF-8');
 	}
 

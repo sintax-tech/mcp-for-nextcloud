@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Files\Extraction;
 
+use OCA\Mcp\Modules\Files\Office\OfficeXml;
 use XMLReader;
 
 /**
@@ -50,12 +51,11 @@ final class OdsText {
 	 * @param string $xml content.xml of the spreadsheet, in UTF-8, already within the zip-entry ceiling
 	 * @return string the sheets as text
 	 * @throws SpreadsheetTooLarge when the expanded sheets pass a cell or byte ceiling
+	 * @throws \OCA\Mcp\Modules\Files\Office\OfficeRefusal for a DTD or past the markup ceiling ({@see OfficeXml::guard()})
 	 * @throws \RuntimeException when the XML is not a readable spreadsheet
 	 */
 	public static function extract(string $xml): string {
-		if (stripos($xml, '<!DOCTYPE') !== false) {
-			throw new \RuntimeException('spreadsheet with a DTD');
-		}
+		OfficeXml::guard($xml); // no DTD; and a flood of markup libxml would keep outside PHP's memory limit
 		$internal = libxml_use_internal_errors(true);
 		libxml_clear_errors();
 		$reader = new XMLReader();

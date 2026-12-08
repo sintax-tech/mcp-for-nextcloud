@@ -2629,6 +2629,11 @@
     "series.split" : "dividir uma série recorrente",
     "Hash file" : "Calcular hash do arquivo",
     "File exceeds the hash limit of %s bytes; no hash was calculated." : "O arquivo excede o limite de hash de %s bytes; nenhum hash foi calculado.",
-    "The file changed while its hash was calculated; no hash was returned. Try again." : "O arquivo mudou enquanto o hash era calculado; nenhum hash foi devolvido. Tente de novo."
+    "The file changed while its hash was calculated; no hash was returned. Try again." : "O arquivo mudou enquanto o hash era calculado; nenhum hash foi devolvido. Tente de novo.",
+    "Use either at with a timezone or minutesBefore with an optional related task date." : "Use at com fuso horário ou minutesBefore com uma data de referência opcional da tarefa.",
+    "The absolute reminder must be an RFC3339 date and time with a timezone." : "O lembrete absoluto deve ser uma data e hora RFC3339 com fuso horário.",
+    "- Task reminders (all existing alarms will be replaced): %s → %s" : "- Lembretes da tarefa (todos os alarmes existentes serão substituídos): %s → %s",
+    "Reminders are stored on the task; notification delivery is not verified." : "Os lembretes são gravados na tarefa; a entrega de notificações não é verificada.",
+    "+%s more reminders" : "+%s outros lembretes"
 },"pluralForm" : "nplurals=3; plural=(n == 0 || n == 1) ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;"
 }

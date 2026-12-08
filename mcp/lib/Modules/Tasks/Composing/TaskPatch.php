@@ -88,15 +88,21 @@ final class TaskPatch {
 				)
 			);
 		}
+		(new TaskAlarms())->apply($task, $arguments);
 		// Sabre's CalDAV validation does not check relative alarm dependencies.
 		// Preserve alarms, but refuse date edits that leave their native trigger unusable.
-		if (array_key_exists('start', $arguments) || array_key_exists('due', $arguments)) {
+		if (array_key_exists('start', $arguments) || array_key_exists('due', $arguments) || array_key_exists('alarms', $arguments)) {
 			foreach ($task->select('VALARM') as $alarm) {
 				if (!isset($alarm->TRIGGER) || $alarm->TRIGGER->getValueType() !== 'DURATION') {
 					continue;
 				}
+				$anchor = \OCA\Mcp\Platform\Dav\AlarmTrigger::parameter($alarm, 'RELATED', 'START');
+				if (($anchor === 'END' && !isset($task->DUE) && !isset($task->DURATION)) || ($anchor === 'START' && !isset($task->DTSTART))) {
+					TaskAlarms::missingAnchor();
+				}
 				try {
-					$alarm->getEffectiveTriggerTime();
+					$property = $anchor === 'END' ? ($task->DUE ?? $task->DTSTART) : $task->DTSTART;
+					$effective = $property->getDateTime()->add(\Sabre\VObject\DateTimeParser::parseDuration((string)$alarm->TRIGGER));
 				} catch (Throwable $e) {
 					throw new InvalidArgumentException(
 						Translator::t(

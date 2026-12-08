@@ -65,7 +65,7 @@ final class TasksPlanRenderer {
 		if ($body === null) {
 			return null;
 		}
-		return $this->shared($body, $plan, $calendar);
+		return $this->shared($body . TaskAlarmPlan::text($plan), $plan, $calendar);
 	}
 
 	/**

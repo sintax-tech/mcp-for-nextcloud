@@ -29,7 +29,7 @@ final class CreateTask implements WriteTool {
 		return TasksSchema::definition(
 			'tasks_create_task', 'create',
 			'Create a simple task in a writable task calendar.',
-			['calendar' => TasksSchema::calendar()] + TasksSchema::fields(),
+			['calendar' => TasksSchema::calendar()] + TasksSchema::fields() + ['alarms' => \OCA\Mcp\Modules\Tasks\Presentation\TaskAlarmSchema::property()],
 			['calendar', 'summary'],
 		);
 	}

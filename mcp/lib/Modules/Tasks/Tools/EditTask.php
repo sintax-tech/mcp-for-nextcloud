@@ -29,7 +29,7 @@ final class EditTask implements WriteTool {
 		return TasksSchema::definition(
 			'tasks_edit_task', 'edit',
 			'Edit supplied fields of a simple task, preserving other properties.',
-			TasksSchema::identity() + ['etag' => DavCollectionSchema::etag()] + TasksSchema::fields(),
+			TasksSchema::identity() + ['etag' => DavCollectionSchema::etag()] + TasksSchema::fields() + ['alarms' => \OCA\Mcp\Modules\Tasks\Presentation\TaskAlarmSchema::property()],
 			['calendar', 'uid'],
 		);
 	}

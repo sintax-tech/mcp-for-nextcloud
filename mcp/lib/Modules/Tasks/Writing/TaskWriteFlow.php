@@ -107,7 +107,7 @@ final class TaskWriteFlow {
 		}
 		if ($name === 'tasks_edit_task' && array_intersect(
 			array_keys($arguments),
-			['summary', 'description', 'priority', 'start', 'due', 'percentComplete', 'status', 'categories', 'parent']
+			['summary', 'description', 'priority', 'start', 'due', 'percentComplete', 'status', 'categories', 'parent', 'alarms']
 		) === []) {
 			throw new InvalidArgumentException(Translator::t('Provide at least one field to change.'));
 		}
@@ -151,6 +151,12 @@ final class TaskWriteFlow {
 			// account that asked, without this object having to remember who that was.
 			'timezone' => $this->zones?->forUser($userId)->getName(),
 		];
+		if (array_key_exists('alarms', $arguments)) {
+			$plan['alarmChange'] = [
+				'before' => isset($old) ? \OCA\Mcp\Modules\Tasks\Composing\TaskAlarms::inspect($this->data->master($old)) : [],
+				'after' => \OCA\Mcp\Modules\Tasks\Composing\TaskAlarms::inspect($this->data->master($after)),
+			];
+		}
 		return ['calendar' => $calendar, 'row' => $row, 'after' => $after, 'plan' => $plan];
 	}
 
@@ -189,6 +195,11 @@ final class TaskWriteFlow {
 			$this->dav->update($userId, $calendar->uri, $uri, $row['etag'], $after->serialize(), false);
 		}
 		$written = $this->store->object($calendar->id, $uri) ?? throw new RuntimeException('Task read back failed');
-		return $this->objects->output($userId, $this->data->parse($written['data'])) + ['etag' => $written['etag'], 'calendar' => $calendar->path];
+		$observed = $this->data->parse($written['data']);
+		$result = $this->objects->output($userId, $observed) + ['etag' => $written['etag'], 'calendar' => $calendar->path];
+		if (array_key_exists('alarms', $arguments)) {
+			$result['alarmReceipt'] = (new TaskAlarmReceipt())->read($this->data->master($after), $this->data->master($observed));
+		}
+		return $result;
 	}
 }

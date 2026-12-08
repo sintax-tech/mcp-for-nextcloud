@@ -94,7 +94,11 @@ final class OoxmlFixture {
 		foreach ($strings as $s) {
 			$sst .= '<si>' . $s . '</si>';
 		}
-		return self::zip(['[Content_Types].xml' => self::types(['xl/workbook.xml' => self::XLSX . '.main+xml']),
+		$types = ['xl/workbook.xml' => self::XLSX . '.main+xml', 'xl/sharedStrings.xml' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sharedStrings+xml'];
+		foreach (array_keys($parts) as $part) {
+			$types[$part] = 'application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml';
+		}
+		return self::zip(['[Content_Types].xml' => self::types($types),
 			'_rels/.rels' => self::rels([['rId1', 'officeDocument', 'xl/workbook.xml']]),
 			'xl/workbook.xml' => $book . '</sheets></workbook>', 'xl/_rels/workbook.xml.rels' => self::rels($rels),
 			'xl/sharedStrings.xml' => $sst . '</sst>'] + $parts);
@@ -120,7 +124,13 @@ final class OoxmlFixture {
 				$parts['ppt/notesSlides/notesSlide' . $file . '.xml'] = '<?xml version="1.0"?><p:notes ' . $p . '><p:cSld><p:spTree>' . $notes . '</p:spTree></p:cSld></p:notes>';
 			}
 		}
-		return self::zip(['[Content_Types].xml' => self::types(['ppt/presentation.xml' => self::PPTX . '.main+xml']),
+		$types = ['ppt/presentation.xml' => self::PPTX . '.main+xml'];
+		foreach (array_keys($parts) as $part) {
+			if (str_ends_with($part, '.xml')) {
+				$types[$part] = 'application/vnd.openxmlformats-officedocument.presentationml.' . (str_contains($part, 'notesSlide') ? 'notesSlide' : 'slide') . '+xml';
+			}
+		}
+		return self::zip(['[Content_Types].xml' => self::types($types),
 			'_rels/.rels' => self::rels([['rId0', 'officeDocument', 'ppt/presentation.xml']]),
 			'ppt/presentation.xml' => '<?xml version="1.0"?><p:presentation ' . $p . '><p:sldIdLst>' . $list . '</p:sldIdLst></p:presentation>',
 			'ppt/_rels/presentation.xml.rels' => self::rels($rels)] + $parts);

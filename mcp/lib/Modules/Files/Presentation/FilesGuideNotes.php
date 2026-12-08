@@ -54,7 +54,9 @@ final class FilesGuideNotes {
 				. '(lossless_reason spreadsheet_too_large). The text is for reading: to change the file use files_checkout.',
 			'They read XLSX the same way (cells show the stored value: shared and inline strings, TRUE/FALSE, and numbers as stored, '
 				. 'so a date is its Excel serial number in the 1900 or 1904 date system the returned note describes, and a cell '
-				. 'stored as a date (t="d") keeps its ISO date; `sheets` gives the A1 range used by each sheet), and PPTX as one "## Slide N" '
+				. 'stored as a date (t="d") keeps its ISO date; `sheets` gives the type and the A1 range used by each sheet; a chart '
+				. 'or dialog sheet, which holds no cells, is listed with its type and no range, and any other sheet kind is refused), '
+				. 'and PPTX as one "## Slide N" '
 				. 'section per slide in presentation order, the text of its shapes and tables, then "Notes:" with the speaker notes. An '
 				. 'encrypted or password-protected document is refused (lossless_reason encrypted), and one past the package limits '
 				. '(parts, size, compression) is refused whole (document_too_large).',

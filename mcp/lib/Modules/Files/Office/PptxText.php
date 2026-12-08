@@ -54,30 +54,20 @@ final class PptxText {
 	 * @return string every slide, separated by a blank line
 	 */
 	private function presentation(OfficePackage $package): string {
-		$main = null;
-		foreach ($package->relationships('') as $rel) {
-			if (!$rel['external'] && str_ends_with($rel['type'], '/officeDocument')) {
-				$main = $rel['target'];
-				break;
-			}
-		}
-		if ($main === null) {
-			throw new OfficeRefusal(OfficeRefusal::MALFORMED, 'presentation');
-		}
-		$byId = array_column($package->relationships($main), 'target', 'id');
+		$main = OfficePartKind::firstTarget($package->relationships(''), '/officeDocument')
+			?? throw new OfficeRefusal(OfficeRefusal::MALFORMED, 'presentation');
+		$byId = array_column($package->relationships($main), null, 'id');
 		$sections = [];
 		$number = 0;
 		foreach (self::slideIds($package->part($main)) as $id) {
-			$part = $byId[$id] ?? null;
-			if ($part === null || !$package->has($part)) { // a slide without its part is refused, not skipped
-				throw new OfficeRefusal(OfficeRefusal::MALFORMED, 'slide');
-			}
+			// The relationship, the content type and the root must all be a slide's: a slide master is not a slide.
+			$part = OfficePartKind::target($package, $byId[$id] ?? null, OfficePartKind::SLIDE, 'slide');
 			$number++;
 			$this->count(0, strlen('## Slide ' . $number) + 2);
-			$lines = ['## Slide ' . $number, ...$this->paragraphs($package->part($part), false)];
+			$lines = ['## Slide ' . $number, ...$this->paragraphs($package->part($part), OfficePartKind::SLIDE)];
 			foreach ($package->relationships($part) as $rel) {
-				if (!$rel['external'] && str_ends_with($rel['type'], '/notesSlide') && $package->has($rel['target'])) {
-					$notes = $this->paragraphs($package->part($rel['target']), true);
+				if (OfficePartKind::of($rel, [OfficePartKind::NOTES]) !== null) {
+					$notes = $this->paragraphs($package->part(OfficePartKind::target($package, $rel, OfficePartKind::NOTES, 'notes')), OfficePartKind::NOTES);
 					if ($notes !== [] && !$this->count(0, strlen('Notes:') + 1)) {
 						array_push($lines, 'Notes:', ...$notes);
 					}
@@ -114,18 +104,20 @@ final class PptxText {
 
 	/**
 	 * @param string $xml a slide or a notes page
-	 * @param bool $notes whether to leave out the placeholders of a notes page that are not the notes
+	 * @param string $kind {@see OfficePartKind::SLIDE}, or {@see OfficePartKind::NOTES} to leave out the placeholders of a
+	 *                     notes page that are not the notes; the root must be that kind's
 	 * @return list<string> its non-empty paragraphs, in document order
 	 */
-	private function paragraphs(string $xml, bool $notes): array {
-		return OfficeXml::stream($xml, function (XMLReader $reader) use ($notes): array {
+	private function paragraphs(string $xml, string $kind): array {
+		$notes = $kind === OfficePartKind::NOTES;
+		return OfficeXml::stream($xml, function (XMLReader $reader) use ($notes, $kind): array {
 			$lines = [];
 			$shapes = []; // placeholder type of each open p:sp, innermost last
 			$text = null;
 			$inText = false;
 			while ($reader->read()) {
 				if ($reader->nodeType === XMLReader::ELEMENT && $reader->depth === 0) {
-					OoxmlNamespaces::assertRoot($reader, OoxmlNamespaces::PRESENTATION);
+					OfficePartKind::assertRoot($reader, $kind, $notes ? 'notes' : 'slide');
 				}
 				$element = $reader->nodeType === XMLReader::ELEMENT;
 				if (($element || $reader->nodeType === XMLReader::END_ELEMENT) && OoxmlNamespaces::is((string)$reader->namespaceURI, OoxmlNamespaces::PRESENTATION)) {

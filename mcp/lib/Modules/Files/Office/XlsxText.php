@@ -46,7 +46,7 @@ final class XlsxText {
 
 	/**
 	 * @param OfficePackage $package the open workbook
-	 * @return array{text:string,sheets:list<array{name:string,range:string|null}>,note:string} the text, the A1 range used by
+	 * @return array{text:string,sheets:list<array{name:string,range:string|null,type:string}>,note:string} the text, the A1 range used by
 	 *         each sheet and the date note of its date system ({@see self::DATE_NOTE} or {@see self::DATE_NOTE_1904})
 	 * @throws OfficeRefusal when a part is missing or unsafe
 	 * @throws SpreadsheetTooLarge past the cell ceiling
@@ -62,13 +62,13 @@ final class XlsxText {
 
 	/**
 	 * @param OfficePackage $package the open workbook
-	 * @return array{text:string,sheets:list<array{name:string,range:string|null}>,note:string}
+	 * @return array{text:string,sheets:list<array{name:string,range:string|null,type:string}>,note:string}
 	 */
 	private function workbook(OfficePackage $package): array {
-		$main = self::target($package->relationships(''), '/officeDocument') ?? throw new OfficeRefusal(OfficeRefusal::MALFORMED, 'workbook');
+		$main = OfficePartKind::firstTarget($package->relationships(''), '/officeDocument') ?? throw new OfficeRefusal(OfficeRefusal::MALFORMED, 'workbook');
 		$rels = $package->relationships($main);
-		$byId = array_column($rels, 'target', 'id');
-		$strings = ($shared = self::target($rels, '/sharedStrings')) === null ? [] : XlsxSharedStrings::read($package->part($shared));
+		$byId = array_column($rels, null, 'id');
+		$strings = ($shared = OfficePartKind::firstTarget($rels, '/sharedStrings')) === null ? [] : XlsxSharedStrings::read($package->part($shared));
 		if ($strings === null) {
 			$this->over = true;
 			$strings = [];
@@ -79,13 +79,18 @@ final class XlsxText {
 		foreach ($list as [$name, $id]) {
 			$name = self::flat($name);
 			$this->count(0, strlen($name) + 5);
-			$part = $byId[$id] ?? null;
-			if ($part === null || !$package->has($part)) { // a sheet without its worksheet is refused, not read as empty
-				throw new OfficeRefusal(OfficeRefusal::MALFORMED, 'sheet');
+			// A worksheet is read; a chart or dialog sheet holds no cells and is listed by name; any other kind is refused.
+			$rel = $byId[$id] ?? null;
+			$kind = OfficePartKind::of($rel, [OfficePartKind::WORKSHEET, OfficePartKind::CHARTSHEET, OfficePartKind::DIALOGSHEET]) ?? OfficePartKind::WORKSHEET;
+			$part = OfficePartKind::target($package, $rel, $kind, 'sheet');
+			if ($kind === OfficePartKind::WORKSHEET) {
+				[$rows, $range] = $this->sheet($package->part($part), $strings);
+			} else {
+				OfficePartKind::assertPart($package->part($part), $kind, 'sheet');
+				[$rows, $range] = [[], null];
 			}
-			[$rows, $range] = $this->sheet($package->part($part), $strings);
 			$sections[] = implode("\n", ['## ' . $name, ...$rows]);
-			$sheets[] = ['name' => $name, 'range' => $range];
+			$sheets[] = ['name' => $name, 'range' => $range, 'type' => $kind];
 		}
 		return ['text' => implode("\n\n", $sections), 'sheets' => $sheets, 'note' => $date1904 ? self::DATE_NOTE_1904 : self::DATE_NOTE];
 	}
@@ -131,7 +136,7 @@ final class XlsxText {
 			$bounds = null;
 			while ($reader->read()) {
 				if ($reader->nodeType === XMLReader::ELEMENT && $reader->depth === 0) {
-					OoxmlNamespaces::assertRoot($reader, OoxmlNamespaces::SPREADSHEET);
+					OfficePartKind::assertRoot($reader, OfficePartKind::WORKSHEET, 'sheet');
 				}
 				if ($reader->nodeType !== XMLReader::ELEMENT || !OoxmlNamespaces::is((string)$reader->namespaceURI, OoxmlNamespaces::SPREADSHEET) || $reader->localName !== 'row') {
 					continue;
@@ -252,20 +257,6 @@ final class XlsxText {
 			$this->over = true;
 		}
 		return $this->over;
-	}
-
-	/**
-	 * @param list<array{id:string,type:string,target:string,external:bool}> $rels relationships
-	 * @param string $suffix end of the relationship type
-	 * @return string|null the internal target of the first one of that type
-	 */
-	private static function target(array $rels, string $suffix): ?string {
-		foreach ($rels as $rel) {
-			if (!$rel['external'] && str_ends_with($rel['type'], $suffix)) {
-				return $rel['target'];
-			}
-		}
-		return null;
 	}
 
 	/** @param string $ref A1 reference @return int|null its 1-based column */

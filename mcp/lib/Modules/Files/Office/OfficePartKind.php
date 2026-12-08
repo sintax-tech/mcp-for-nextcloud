@@ -1,0 +1,111 @@
+<?php
+/*
+ * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+declare(strict_types=1);
+
+namespace OCA\Mcp\Modules\Files\Office;
+
+use XMLReader;
+
+/**
+ * The kinds of part the readers open through a relationship, and the three things that must agree for each: the end
+ * of the relationship type (the same in transitional and Strict), the content type the package declares for the target
+ * part, and the root element of that part. A relationship that points at a part of another kind (a sheet at the styles,
+ * a slide at a slide master) is refused as malformed, so it is never read as empty nor as another part's text.
+ */
+final class OfficePartKind {
+	public const WORKSHEET = 'worksheet';
+	public const CHARTSHEET = 'chartsheet';
+	public const DIALOGSHEET = 'dialogsheet';
+	public const SLIDE = 'slide';
+	public const NOTES = 'notesSlide';
+
+	/** @var array<string,array{0:string,1:string,2:string,3:string}> relationship type end, content type, vocabulary, root */
+	private const KINDS = [
+		self::WORKSHEET => ['/worksheet', 'application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml', OoxmlNamespaces::SPREADSHEET, 'worksheet'],
+		self::CHARTSHEET => ['/chartsheet', 'application/vnd.openxmlformats-officedocument.spreadsheetml.chartsheet+xml', OoxmlNamespaces::SPREADSHEET, 'chartsheet'],
+		self::DIALOGSHEET => ['/dialogsheet', 'application/vnd.openxmlformats-officedocument.spreadsheetml.dialogsheet+xml', OoxmlNamespaces::SPREADSHEET, 'dialogsheet'],
+		self::SLIDE => ['/slide', 'application/vnd.openxmlformats-officedocument.presentationml.slide+xml', OoxmlNamespaces::PRESENTATION, 'sld'],
+		self::NOTES => ['/notesSlide', 'application/vnd.openxmlformats-officedocument.presentationml.notesSlide+xml', OoxmlNamespaces::PRESENTATION, 'notes'],
+	];
+
+	/** Static checks only. */
+	private function __construct() {
+	}
+
+	/**
+	 * @param array{type:string}|null $rel a relationship
+	 * @param list<string> $kinds the kinds it may be
+	 * @return string|null the kind its type names, among those; null for none
+	 */
+	public static function of(?array $rel, array $kinds): ?string {
+		foreach ($kinds as $kind) {
+			if ($rel !== null && str_ends_with($rel['type'], self::KINDS[$kind][0])) {
+				return $kind;
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * @param list<array{id:string,type:string,target:string,external:bool}> $rels relationships
+	 * @param string $suffix end of the relationship type, the same in transitional and Strict
+	 * @return string|null the internal target of the first one of that type
+	 */
+	public static function firstTarget(array $rels, string $suffix): ?string {
+		foreach ($rels as $rel) {
+			if (!$rel['external'] && str_ends_with($rel['type'], $suffix)) {
+				return $rel['target'];
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * @param OfficePackage $package the open package
+	 * @param array{type:string,target:string,external:bool}|null $rel the relationship that leads to the part
+	 * @param string $kind the kind the part must be
+	 * @param string $what what the refusal names (sheet, slide, notes)
+	 * @return string the part name, an internal part of that relationship type and content type
+	 * @throws OfficeRefusal ({@see OfficeRefusal::MALFORMED}) when the relationship is missing, external, of another type,
+	 *         or leads to a part the package lacks or declares with another content type
+	 */
+	public static function target(OfficePackage $package, ?array $rel, string $kind, string $what): string {
+		if ($rel === null || $rel['external'] || self::of($rel, [$kind]) !== $kind || !$package->has($rel['target'])
+			|| $package->contentType($rel['target']) !== self::KINDS[$kind][1]) {
+			throw new OfficeRefusal(OfficeRefusal::MALFORMED, $what);
+		}
+		return $rel['target'];
+	}
+
+	/**
+	 * @param XMLReader $reader on the root element of a part
+	 * @param string $kind the kind the part must be
+	 * @param string $what what the refusal names
+	 * @throws OfficeRefusal ({@see OfficeRefusal::MALFORMED}) when the root is not that kind's, transitional or Strict
+	 */
+	public static function assertRoot(XMLReader $reader, string $kind, string $what): void {
+		[, , $vocabulary, $root] = self::KINDS[$kind];
+		if (!OoxmlNamespaces::is((string)$reader->namespaceURI, $vocabulary) || $reader->localName !== $root) {
+			throw new OfficeRefusal(OfficeRefusal::MALFORMED, $what);
+		}
+	}
+
+	/**
+	 * For a part whose content is not read (a chart or dialog sheet): only up to its root element.
+	 *
+	 * @param string $xml the part
+	 * @param string $kind the kind it must be
+	 * @param string $what what the refusal names
+	 * @throws OfficeRefusal when it is unsafe or its root is not that kind's
+	 */
+	public static function assertPart(string $xml, string $kind, string $what): void {
+		OfficeXml::stream($xml, static function (XMLReader $reader) use ($kind, $what): void {
+			while ($reader->read() && $reader->nodeType !== XMLReader::ELEMENT) {
+			}
+			self::assertRoot($reader, $kind, $what);
+		});
+	}
+}

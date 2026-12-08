@@ -1,0 +1,125 @@
+<?php
+/*
+ * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+declare(strict_types=1);
+
+namespace OCA\Mcp\Tests\Unit\Modules\Files\Office;
+
+use OCA\Mcp\Modules\Files\Extraction\FileReadLimit;
+use OCA\Mcp\Modules\Files\Extraction\TextExtractor;
+use OCA\Mcp\Modules\Files\Extraction\ToolTextContent;
+use OCA\Mcp\Platform\Php\MemoryLimit;
+use OCA\Mcp\Tests\Unit\InMemoryConfig;
+use OCP\ITempManager;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * A sheet or a slide is read only from a part of its own kind: the relationship type, the content type of the target
+ * part and its root element must all agree (worksheet, slide, notes slide), in transitional and Strict packages. A part
+ * of another kind is refused as extraction_failed, never read as empty or as someone else's text. Chart sheets and
+ * dialog sheets, which hold no cells, are listed by name with their type and no range; any other sheet kind is refused.
+ */
+final class OfficePartTypesTest extends TestCase {
+	private const WORKSHEET = 'application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml';
+	private const SLIDE = 'application/vnd.openxmlformats-officedocument.presentationml.slide+xml';
+
+	/** @return iterable<string,array{string}> how a sheet or slide is made to point at the wrong kind of part */
+	public static function mismatches(): iterable {
+		foreach (['xlsx: target is another existing part', 'xlsx: relationship type changed', 'xlsx: content type changed', 'xlsx: root changed',
+			'pptx: target is the notes part', 'pptx: relationship type changed', 'pptx: content type changed', 'pptx: root changed',
+			'pptx: notes relationship points at a slide'] as $case) {
+			yield $case => [$case];
+		}
+	}
+
+	/** @param string $case the mismatch */
+	#[DataProvider('mismatches')]
+	public function testAPartOfTheWrongKindIsRefused(string $case): void {
+		foreach (['transitional' => static fn (string $b): string => $b, 'Strict' => static fn (string $b): string => OoxmlFixture::strict($b)] as $variant => $make) {
+			[$bytes, $name] = self::mismatch($case);
+			$result = $this->tool($make($bytes), $name);
+			self::assertSame(['', 'extraction_failed'], [$result['text'], $result['lossless_reason'] ?? null], $variant . ' ' . $case);
+		}
+	}
+
+	/** Chart and dialog sheets are listed with their type and no cells; worksheets keep their text; a macro sheet is refused. */
+	public function testChartAndDialogSheetsAreListedExplicitly(): void {
+		$xlsx = OoxmlFixture::xlsx(['Dados' => '<row r="1"><c r="A1" t="inlineStr"><is><t>valor</t></is></c></row>']);
+		$ns = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="' . OoxmlFixture::REL . '"';
+		$book = '<?xml version="1.0"?><workbook ' . $ns . '><sheets><sheet name="Dados" sheetId="1" r:id="rId1"/><sheet name="Gráfico" sheetId="2" r:id="rIdC"/>'
+			. '<sheet name="Diálogo" sheetId="3" r:id="rIdD"/></sheets></workbook>';
+		$rels = OoxmlFixture::rels([['rIdS', 'sharedStrings', 'sharedStrings.xml'], ['rId1', 'worksheet', 'worksheets/sheet1.xml'],
+			['rIdC', 'chartsheet', 'chartsheets/sheet1.xml'], ['rIdD', 'dialogsheet', 'dialogsheets/sheet1.xml']]);
+		$types = OoxmlFixture::types(['xl/workbook.xml' => OoxmlFixture::XLSX . '.main+xml', 'xl/worksheets/sheet1.xml' => self::WORKSHEET,
+			'xl/sharedStrings.xml' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sharedStrings+xml',
+			'xl/chartsheets/sheet1.xml' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.chartsheet+xml',
+			'xl/dialogsheets/sheet1.xml' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.dialogsheet+xml']);
+		$bytes = OoxmlFixture::replace($xlsx, ['[Content_Types].xml' => $types, 'xl/workbook.xml' => $book, 'xl/_rels/workbook.xml.rels' => $rels,
+			'xl/chartsheets/sheet1.xml' => '<?xml version="1.0"?><chartsheet ' . $ns . '><drawing r:id="rId1"/></chartsheet>',
+			'xl/dialogsheets/sheet1.xml' => '<?xml version="1.0"?><dialogsheet ' . $ns . '/>']);
+		foreach (['transitional' => $bytes, 'Strict' => OoxmlFixture::strict($bytes)] as $variant => $package) {
+			$result = $this->tool($package, 'c.xlsx');
+			self::assertSame("## Dados\nvalor\n\n## Gráfico\n\n## Diálogo", $result['text'], $variant);
+			self::assertSame([['name' => 'Dados', 'range' => 'A1:A1', 'type' => 'worksheet'], ['name' => 'Gráfico', 'range' => null, 'type' => 'chartsheet'],
+				['name' => 'Diálogo', 'range' => null, 'type' => 'dialogsheet']], $result['sheets'], $variant);
+		}
+		$macro = OoxmlFixture::replace($xlsx, ['xl/_rels/workbook.xml.rels' => str_replace('/worksheet"', '/xlMacrosheet"', OoxmlFixture::rels([['rIdS', 'sharedStrings', 'sharedStrings.xml'], ['rId1', 'worksheet', 'worksheets/sheet1.xml']]))]);
+		self::assertSame('extraction_failed', $this->tool($macro, 'm.xlsx')['lossless_reason'] ?? null);
+	}
+
+	/**
+	 * @param string $case the mismatch
+	 * @return array{0:string,1:string} the package and its file name
+	 */
+	private static function mismatch(string $case): array {
+		$xlsx = OoxmlFixture::xlsx(['S' => '<row r="1"><c r="A1" t="inlineStr"><is><t>a</t></is></c></row>'], ['<t>b</t>']);
+		$xlsxRels = [['rIdS', 'sharedStrings', 'sharedStrings.xml'], ['rId1', 'worksheet', 'worksheets/sheet1.xml']];
+		$pptx = OoxmlFixture::pptx([[OoxmlFixture::shape('', 'slide'), OoxmlFixture::shape('body', 'nota')]]);
+		$p = 'xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"';
+		return match ($case) {
+			'xlsx: target is another existing part' => [OoxmlFixture::replace($xlsx, ['xl/_rels/workbook.xml.rels' => OoxmlFixture::rels([$xlsxRels[0], ['rId1', 'worksheet', 'sharedStrings.xml']])]), 'x.xlsx'],
+			'xlsx: relationship type changed' => [OoxmlFixture::replace($xlsx, ['xl/_rels/workbook.xml.rels' => OoxmlFixture::rels([$xlsxRels[0], ['rId1', 'styles', 'worksheets/sheet1.xml']])]), 'x.xlsx'],
+			'xlsx: content type changed' => [OoxmlFixture::replace($xlsx, ['[Content_Types].xml' => OoxmlFixture::types(['xl/workbook.xml' => OoxmlFixture::XLSX . '.main+xml',
+				'xl/worksheets/sheet1.xml' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml'])]), 'x.xlsx'],
+			'xlsx: root changed' => [OoxmlFixture::replace($xlsx, ['xl/worksheets/sheet1.xml' => '<?xml version="1.0"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"/>']), 'x.xlsx'],
+			'pptx: target is the notes part' => [OoxmlFixture::replace($pptx, ['ppt/_rels/presentation.xml.rels' => OoxmlFixture::rels([['rId1', 'slide', 'notesSlides/notesSlide1.xml']])]), 'x.pptx'],
+			'pptx: relationship type changed' => [OoxmlFixture::replace($pptx, ['ppt/_rels/presentation.xml.rels' => OoxmlFixture::rels([['rId1', 'slideMaster', 'slides/slide1.xml']])]), 'x.pptx'],
+			'pptx: content type changed' => [OoxmlFixture::replace($pptx, ['[Content_Types].xml' => OoxmlFixture::types(['ppt/presentation.xml' => OoxmlFixture::PPTX . '.main+xml',
+				'ppt/slides/slide1.xml' => 'application/vnd.openxmlformats-officedocument.presentationml.slideMaster+xml'])]), 'x.pptx'],
+			'pptx: root changed' => [OoxmlFixture::replace($pptx, ['ppt/slides/slide1.xml' => '<?xml version="1.0"?><p:sldMaster ' . $p . '><p:cSld><p:spTree>'
+				. OoxmlFixture::shape('', 'mestre') . '</p:spTree></p:cSld></p:sldMaster>']), 'x.pptx'],
+			default => [OoxmlFixture::replace($pptx, ['ppt/slides/_rels/slide1.xml.rels' => OoxmlFixture::rels([['rIdN', 'notesSlide', 'slide1.xml']])]), 'x.pptx'],
+		};
+	}
+
+	/** @param string $bytes the file @param string $name its name @return array<string,mixed> what files_read builds */
+	private function tool(string $bytes, string $name): array {
+		$temp = $this->createMock(ITempManager::class);
+		$temp->method('getTemporaryFile')->willReturnCallback(static fn () => tempnam(sys_get_temp_dir(), 'mcp'));
+		$memory = $this->createMock(MemoryLimit::class);
+		$memory->method('value')->willReturn('-1');
+		return (new ToolTextContent(new TextExtractor($temp, new FileReadLimit((new InMemoryConfig())->mock($this), $memory))))->fromBytes($bytes, $name, '');
+	}
+
+	/** The fixtures declare their parts the way Office does: worksheets and slides carry their own content type. */
+	public function testFixturesDeclareTheirPartTypes(): void {
+		$xlsx = OoxmlFixture::xlsx(['S' => '']);
+		self::assertStringContainsString(self::WORKSHEET, (string)$this->part($xlsx, '[Content_Types].xml'));
+		self::assertStringContainsString(self::SLIDE, (string)$this->part(OoxmlFixture::pptx([[OoxmlFixture::shape('', 'a'), null]]), '[Content_Types].xml'));
+	}
+
+	/** @param string $bytes a package @param string $name a part @return string|false that part */
+	private function part(string $bytes, string $name): string|false {
+		$path = (string)tempnam(sys_get_temp_dir(), 'pt');
+		file_put_contents($path, $bytes);
+		$zip = new \ZipArchive();
+		$zip->open($path);
+		$content = $zip->getFromName($name);
+		$zip->close();
+		unlink($path);
+		return $content;
+	}
+}

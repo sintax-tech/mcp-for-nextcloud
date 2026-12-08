@@ -31,7 +31,7 @@ final class OfficeTextTest extends TestCase {
 			. '<row r="4"><c r="B4" t="str"><v>=soma</v></c></row><row r="9"/>';
 		$result = $this->tool($this->xlsx(['Plano' => $sheet1, 'Vazia' => ''], ['<t>Item</t>', '<r><t>Qt</t></r><r><t>d</t></r><rPh><t>ignored</t></rPh>']), 'a.xlsx');
 		self::assertSame("## Plano\nItem\tQtd\nCafé\t\t45634\tTRUE\n\n\t=soma\n\n## Vazia", $result['text']);
-		self::assertSame([['name' => 'Plano', 'range' => 'A1:D4'], ['name' => 'Vazia', 'range' => null]], $result['sheets']);
+		self::assertSame([['name' => 'Plano', 'range' => 'A1:D4', 'type' => 'worksheet'], ['name' => 'Vazia', 'range' => null, 'type' => 'worksheet']], $result['sheets']);
 		self::assertSame(['xlsx', XlsxText::DATE_NOTE], [$result['extraction_method'], $result['note']]);
 	}
 
@@ -64,7 +64,7 @@ final class OfficeTextTest extends TestCase {
 			. '<row r="3" ht="12"><c r="A3" t="inlineStr"><is><t>c</t></is></c><c r="B3"><v>3</v></c></row><row r="4" customHeight="1"><c r="A4" s="1"/></row>';
 		$result = $this->tool($this->xlsx(['S' => $sheet]), 'gap.xlsx');
 		self::assertSame("## S\na\n\nc\t3", $result['text']);
-		self::assertSame([['name' => 'S', 'range' => 'A1:B3']], $result['sheets']);
+		self::assertSame([['name' => 'S', 'range' => 'A1:B3', 'type' => 'worksheet']], $result['sheets']);
 	}
 
 	/** ISO Strict packages (purl.oclc.org namespaces) read like transitional ones; an unknown namespace is refused, never empty. */

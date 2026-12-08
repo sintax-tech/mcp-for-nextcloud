@@ -62,6 +62,16 @@ final class OAuthOwnedDeckFixture {
 			$label = Server::get(\OCA\Deck\Service\LabelService::class)->create('Q3 hidden label', 'abcdef', (int)$in['boardId']);
 			return ['boardId' => (int)$in['boardId'], 'stackId' => $stack->getId(), 'cardId' => $card->getId(), 'peerId' => $peer->getId(), 'labelId' => $label->getId()];
 		}
+		if ($action === 'oauth-owned-clone-seed') {
+			// #64: the source card gets a native color, and the empty board gets the list a cross-board clone lands in.
+			if (!in_array((int)$in['emptyBoardId'], array_map('intval', array_column($owned, 'id')), true)) { throw new \RuntimeException('Clone fixture requires its own board'); }
+			$mapper = Server::get(\OCA\Deck\Db\CardMapper::class);
+			$card = $mapper->find((int)$in['cardId']);
+			$card->setColor('ff0000');
+			$mapper->update($card);
+			$stack = Server::get(StackService::class)->create('Q3 clone destination', (int)$in['emptyBoardId'], 0);
+			return ['destinationStackId' => $stack->getId()];
+		}
 		if ($action === 'oauth-owned-cleanup') {
 			foreach ($owned as $row) {
 				if ((int)$row['deleted_at'] === 0) {

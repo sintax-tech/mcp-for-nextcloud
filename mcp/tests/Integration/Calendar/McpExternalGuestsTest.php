@@ -18,6 +18,7 @@ use OCA\Mcp\Tests\Integration\Support\McpClient;
 use OCP\IAppConfig;
 use OCP\Config\IUserConfig;
 use OCP\IConfig;
+use OCP\IUserManager;
 use OCP\Server;
 use Sabre\CalDAV\Xml\Property\SupportedCalendarComponentSet;
 
@@ -33,6 +34,10 @@ final class McpExternalGuestsTest extends IntegrationTestCase {
 	private array $policyBefore = [];
 	/** Whether the native setting had a stored value. */
 	private bool $imipHad = false;
+	/** Original organizer address in the disposable fixture. */
+	private ?string $organizerEmail = null;
+	/** Whether the organizer address was changed. */
+	private bool $organizerChanged = false;
 	/** Calendar created by this test. */
 	private ?int $calendar = null;
 	/** Restored native invitation setting. */
@@ -58,6 +63,11 @@ final class McpExternalGuestsTest extends IntegrationTestCase {
 		catch (\OCP\Exceptions\AppConfigUnknownKeyException) { $this->imipType = null; }
 		$this->imip = ($this->imipType & IAppConfig::VALUE_BOOL) !== 0 ? $apps->getValueBool('dav', 'sendInvitations', true) : $apps->getValueString('dav', 'sendInvitations', 'yes');
 		$this->setImip(true);
+		$organizer = Server::get(IUserManager::class)->get(Fixtures::ALICE);
+		self::assertNotNull($organizer);
+		$this->organizerEmail = $organizer->getEMailAddress();
+		$this->organizerChanged = true;
+		$organizer->setEMailAddress('eg66-organizer@example.net');
 		$policy = Server::get(GrantPolicy::class);
 		$users = Server::get(IUserConfig::class);
 		$this->policyBefore = [
@@ -78,6 +88,9 @@ final class McpExternalGuestsTest extends IntegrationTestCase {
 	protected function tearDown(): void {
 		try {
 			if ($this->calendar !== null) { Server::get(CalDavBackend::class)->deleteCalendar($this->calendar, true); }
+			if ($this->organizerChanged) {
+				Server::get(IUserManager::class)->get(Fixtures::ALICE)?->setEMailAddress($this->organizerEmail ?? '');
+			}
 			$policy = Server::get(GrantPolicy::class);
 			foreach ($this->grants as $operation => $allow) { $policy->setGrant(Fixtures::ALICE, 'calendar', $operation, $allow); }
 			$apps = Server::get(IAppConfig::class);

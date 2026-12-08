@@ -30,7 +30,7 @@ final class CreationPlanText {
 		$lines = array_merge($lines, self::folderLine($plan));
 		if (isset($plan['import']) && is_array($plan['import'])) {
 			$source = $plan['import'];
-			$lines[] = '- ' . Translator::t('Attached file: %s (%s)', [(string)($source['file_name'] ?? $source['file_id'] ?? ''), (string)($source['mime_type'] ?? 'unknown type')]);
+			$lines[] = '- ' . Translator::t('Attached file: %s (%s)', [PlanText::inline((string)($source['file_name'] ?? $source['file_id'] ?? '')), PlanText::inline((string)($source['mime_type'] ?? 'unknown type'))]);
 		}
 		if (isset($plan['size'])) {
 			$lines[] = '- ' . Translator::t('Size: %s', [PlanFormatting::bytes((int)$plan['size'])]);

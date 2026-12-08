@@ -68,6 +68,7 @@ final class VisibilityContractTest extends TestCase {
 		'files_edit' => 'edit',
 		'files_replace' => 'replace',
 		'files_office_docx_replace' => 'office_docx_replace',
+		'files_office_pptx_replace' => 'pptx_replace',
 		'files_checkout' => 'checkout',
 		'files_versions_list' => 'versions_list',
 		'files_version_read' => 'version_read',
@@ -397,6 +398,16 @@ final class VisibilityContractTest extends TestCase {
 		foreach (['/secret_direct.txt', '/SecretFolder/secret_ancestral.txt'] as $p) {
 			foreach ([[], ['confirm' => true]] as $confirm) {
 				$res = $registry->call('files_replace', ['path' => $p, 'old' => 'foo', 'new' => 'bar', 'confirm_shared' => true] + $confirm, 'alice');
+				$this->assertTrue($res['isError'] ?? false);
+				$this->assertStringContainsString(CommonMessages::notFound(), $res['content'][0]['text']);
+				$assertNoLeak($res['content'][0]['text']);
+			}
+		}
+
+		// PPTX follows the identical direct and ancestor exclusion guards.
+		foreach (['/secret_direct.txt', '/SecretFolder/secret_ancestral.txt'] as $p) {
+			foreach ([[], ['confirm' => true]] as $confirm) {
+				$res = $registry->call('files_office_pptx_replace', ['path' => $p, 'find' => 'foo', 'replace' => 'bar', 'confirm_shared' => true] + $confirm, 'alice');
 				$this->assertTrue($res['isError'] ?? false);
 				$this->assertStringContainsString(CommonMessages::notFound(), $res['content'][0]['text']);
 				$assertNoLeak($res['content'][0]['text']);
@@ -1090,6 +1101,7 @@ final class VisibilityContractTest extends TestCase {
 			['files_version_restore', ['path' => '/private.jpg', 'version' => '1']],
 			['files_edit', ['path' => '/private.jpg', 'content' => 'x']],
 			['files_replace', ['path' => '/private.jpg', 'old' => 'a', 'new' => 'b']],
+			['files_office_pptx_replace', ['path' => '/private.jpg', 'find' => 'a', 'replace' => 'b']],
 			['files_checkout', ['path' => '/private.jpg']],
 			['files_copy', ['from' => '/private.jpg', 'to' => '/new/deep/copy.jpg']],
 			['files_move', ['from' => '/private.jpg', 'to' => '/new/deep/move.jpg']],
@@ -1108,7 +1120,7 @@ final class VisibilityContractTest extends TestCase {
 		];
 		foreach ($cases as [$tool, $args]) {
 			foreach ([false, true] as $confirm) {
-				$write = in_array($tool, ['files_set_favorite', 'files_set_tag', 'files_version_restore', 'files_edit', 'files_replace', 'files_checkout', 'files_copy', 'files_move', 'files_share', 'files_unshare', 'notes_edit', 'notes_move', 'notes_delete'], true);
+				$write = in_array($tool, ['files_set_favorite', 'files_set_tag', 'files_version_restore', 'files_edit', 'files_replace', 'files_office_pptx_replace', 'files_checkout', 'files_copy', 'files_move', 'files_share', 'files_unshare', 'notes_edit', 'notes_move', 'notes_delete'], true);
 				$input = $write ? $args + ['confirm' => $confirm] : $args;
 				$excluded = $registry->call($tool, $input, 'alice');
 				$nodes = $this->tree->nodes;

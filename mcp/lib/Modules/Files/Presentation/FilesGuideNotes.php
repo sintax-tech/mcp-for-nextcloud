@@ -90,6 +90,11 @@ final class FilesGuideNotes {
 			'files_hash computes md5 and/or sha256 (both by default) from the native file stream on every call, up to 512 MiB, with files.read. It never uses a cached checksum and '
 				. 'refuses a file that changes during the read.',
 			'files_office_docx_replace requires files.office_edit and files.edit. Searches body, tables, headers and footers across runs, keeping the first run formatting. Choose a numbered editable occurrence when ambiguous (maximum 100 total matches, non-overlapping); the plan highlights each occurrence in its context and lists protected matches without editable numbers. Limits: 12 MiB stored, 32 MiB expanded, 3 MiB per scanned XML part, 12 MiB of scanned XML across the document, 36 MiB for expanded package bytes plus scanned XML bytes, 240,000 weighted XML units across scanned parts and nesting depth 64. All XML node types and attributes count; use the Nextcloud editor for larger documents. Empty replacement deletes; no tabs or line breaks. Edits DOCX and DOCM. Existing macros are preserved and disclosed in the plan. Refuses ISO Strict Word documents, markup compatibility in package relationships, encrypted or signed documents, tracked changes and protected boundaries. Plan and confirm with plan_state; Files backup, native versioning, ETag, locks and shared-write protection apply. Receipt reopens the stored DOCX; check an unconfirmed edit before repeating.',
+			'files_office_pptx_replace replaces one text passage inside slide shapes (and optionally speaker notes with '
+				. 'notes: true) of a .pptx presentation in presentation order, keeping the formatting of the first matched '
+				. 'run and leaving layouts, masters, themes, media and macros untouched. It requires both files.office_edit '
+				. 'and files.edit grants plus files_versions, refuses encrypted, digitally signed or paragraph/field-crossing '
+				. 'matches, limits find to 16 KiB, replace to 64 KiB without LF or TAB, and search to 100 occurrences, lists all occurrences when ambiguous without `occurrence`, and confirms with plan_state.',
 		];
 
 	}

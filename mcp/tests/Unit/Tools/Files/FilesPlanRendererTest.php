@@ -290,6 +290,8 @@ final class FilesPlanRendererTest extends FilesToolsTestCase {
 		$favorite = new \OCA\Mcp\Tests\Unit\Modules\Files\FavoriteWriteWorld(fn (string $class): object => $this->createMock($class));
 		$plans['files_set_favorite'] = $favorite->tool->preview(['path' => '/shared.txt', 'favorite' => true], new \OCA\Mcp\Mcp\Tools\ToolContext('alice'));
 		$plans['files_office_docx_replace'] = $this->docxPlan();
+		// Full PPTX plans and both languages are exercised by PptxReplaceToolTest.
+		$plans['files_office_pptx_replace'] = ['path' => '/slides.pptx', 'slide' => 1, 'shape' => 'Title', 'before' => 'Draft', 'after' => 'Final'];
 		$this->assertEveryWriteToolHasAReadablePlan($this->module, \OCA\Mcp\Tests\Unit\Tools\Files\Deletion\DeletePlanContract::include($this, $this->tree, $plans));
 	}
 

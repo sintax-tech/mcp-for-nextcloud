@@ -1,0 +1,336 @@
+<?php
+/*
+ * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+declare(strict_types=1);
+
+namespace OCA\Mcp\Tests\Unit\Modules\Files\Office\Pptx;
+
+use OCA\Mcp\Access\Grants\GrantPolicy;
+use OCA\Mcp\Access\ResourceScope\FilesAccessGuard;
+use OCA\Mcp\L10n\Translator;
+use OCA\Mcp\Mcp\Confirmation\PlanChanged;
+use OCA\Mcp\Mcp\Confirmation\PlanState;
+use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
+use OCA\Mcp\Mcp\Tools\ToolContext;
+use OCA\Mcp\Mcp\Tools\Validation\ArgumentValidationException;
+use OCA\Mcp\Modules\Files\Backups\FileBackup;
+use OCA\Mcp\Modules\Files\Editing\ProtectedFileReplacement;
+use OCA\Mcp\Modules\Files\Editing\ReplacementReceipt;
+use OCA\Mcp\Modules\Files\Extraction\FileReadLimit;
+use OCA\Mcp\Modules\Files\Office\OfficeDocumentText;
+use OCA\Mcp\Modules\Files\Office\OfficePackages;
+use OCA\Mcp\Modules\Files\Office\Pptx\OfficeEditGate;
+use OCA\Mcp\Modules\Files\Office\Pptx\PptxDocument;
+use OCA\Mcp\Modules\Files\Office\Pptx\PptxReplacePlan;
+use OCA\Mcp\Modules\Files\Office\Pptx\PptxReplaceReceipt;
+use OCA\Mcp\Modules\Files\Office\Pptx\ReplacePptxHandler;
+use OCA\Mcp\Modules\Files\Office\Pptx\ReplacePptxPreview;
+use OCA\Mcp\Modules\Files\Office\PptxText;
+use OCA\Mcp\Modules\Files\Presentation\FilesPlanRenderer;
+use OCA\Mcp\Modules\Files\Tools\ReplacePptxText;
+use OCA\Mcp\Modules\Files\Writing\ContentWritePlan;
+use OCA\Mcp\Platform\FileAccess\NodeAccessInfo;
+use OCA\Mcp\Platform\FileAccess\SharedWriteGuard;
+use OCA\Mcp\Tests\Unit\Contract\FilesActorRootFixture;
+use OCA\Mcp\Tests\Unit\InMemoryConfig;
+use OCA\Mcp\Tests\Unit\L10n\JsonL10n;
+use OCA\Mcp\Tests\Unit\Modules\Files\Office\OoxmlFixture;
+use OCA\Mcp\Tests\Unit\OAuth\Storage\InMemoryOAuthStore;
+use OCA\Mcp\Tests\Unit\Platform\FileAccess\FakeLockManager;
+use OCA\Mcp\Tests\Unit\Tools\FakeTree;
+use OCA\Mcp\Tests\Unit\Tools\FakeUsers;
+use OCA\Mcp\Tests\Unit\Tools\Files\AbsentFileTypePolicy;
+use OCP\App\IAppManager;
+use OCP\AppFramework\Utility\ITimeFactory;
+use OCP\ITempManager;
+use OCP\IUser;
+use OCP\IUserManager;
+use OCP\SystemTag\ISystemTagManager;
+use OCP\SystemTag\ISystemTagObjectMapper;
+use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
+
+/** End-to-end tool tests for `files_office_pptx_replace`: grants, plan, disambiguation, confirmation, read-back and rendering. */
+final class PptxReplaceToolTest extends TestCase {
+	private const PATH = '/Decks/roadmap.pptx';
+	private const NODE = '/alice/files/Decks/roadmap.pptx';
+
+	private FakeTree $tree;
+	private GrantPolicy $policy;
+	private ReplacePptxText $tool;
+	private OfficePackages $packages;
+
+	/** @return void builds a full real pipeline over FakeTree and in-memory policy */
+	protected function setUp(): void {
+		$this->tree = new FakeTree($this);
+		$this->tree->addFolder('/alice/files/Decks');
+		$this->tree->addFile(self::NODE, self::samplePptx(), OfficeDocumentText::PPTX);
+
+		$configData = new InMemoryConfig();
+		$config = $configData->mock($this);
+		$this->policy = InMemoryConfig::policy($config, new InMemoryOAuthStore());
+		$this->policy->setGrant('alice', 'files', 'office_edit', true);
+		$this->policy->setGrant('alice', 'files', 'edit', true);
+
+		$temp = $this->createMock(ITempManager::class);
+		$temp->method('getTemporaryFile')->willReturnCallback(static fn (): string|false => tempnam(sys_get_temp_dir(), 'mcp-pptx-'));
+		$this->packages = new OfficePackages($temp);
+
+		$apps = $this->createMock(IAppManager::class);
+		$apps->method('isEnabledForUser')->willReturn(true);
+		$user = $this->createMock(IUser::class);
+		$user->method('getUID')->willReturn('alice');
+		$users = $this->createMock(IUserManager::class);
+		$users->method('get')->willReturn($user);
+		$time = $this->createMock(ITimeFactory::class);
+		$time->method('getTime')->willReturn(1790000000);
+
+		$roots = FilesActorRootFixture::create($this, $this->tree->rootFolder());
+		$visibility = new FilesAccessGuard($config, $this->createMock(ISystemTagObjectMapper::class), $this->tree->filesystemRoot(), $this->createMock(ISystemTagManager::class));
+		$access = new NodeAccessInfo(FakeUsers::manager($this, FakeUsers::DEFAULTS), $this->tree->shareManager());
+		$shared = new SharedWriteGuard($access);
+		$locks = (new FakeLockManager())->service($this);
+		$types = AbsentFileTypePolicy::gate($this);
+		$backup = new FileBackup($apps, $users, $time, $config, $visibility, $locks);
+		$replacement = new ProtectedFileReplacement(
+			$roots,
+			$visibility,
+			new ContentWritePlan($shared, $access, $locks),
+			$shared,
+			$types,
+			$backup,
+			$locks,
+			new ReplacementReceipt($visibility, $access),
+			$this->createMock(LoggerInterface::class),
+		);
+		$readLimit = new FileReadLimit($config);
+		$pptx = new PptxDocument($this->packages);
+		$gate = new OfficeEditGate($this->policy);
+		$plans = new PptxReplacePlan($gate, $replacement, $roots, $visibility, $readLimit, $pptx, new PlanState($config));
+		$receipts = new PptxReplaceReceipt($roots, $visibility, $readLimit, $pptx);
+		$this->tool = new ReplacePptxText(
+			new ReplacePptxHandler($gate, $plans, $replacement, $receipts),
+			new ReplacePptxPreview($plans),
+		);
+	}
+
+	/** @return void resets translator after rendering tests */
+	protected function tearDown(): void {
+		Translator::reset();
+		parent::tearDown();
+	}
+
+	/** `files.office_edit` starts denied, and missing `files.edit` refuses before any file or content read. */
+	public function testRequiresBothOfficeEditAndFilesEditBeforeReadingContent(): void {
+		self::assertFalse(GrantPolicy::defaultGranted('files', 'office_edit'));
+
+		$this->policy->setGrant('alice', 'files', 'edit', false);
+		$this->tree->nodes[self::NODE]['content'] = 'NOT A VALID PPTX';
+		try {
+			$this->tool->preview(['path' => self::PATH, 'find' => 'Q1', 'replace' => 'Q2'], new ToolContext('alice'));
+			self::fail('Expected refusal when files.edit is denied');
+		} catch (ToolFailure $e) {
+			self::assertStringContainsString('files.edit', $e->getMessage());
+		}
+
+		$this->policy->setGrant('alice', 'files', 'office_edit', false);
+		$this->policy->setGrant('alice', 'files', 'edit', true);
+		try {
+			$this->tool->preview(['path' => self::PATH, 'find' => 'Q1', 'replace' => 'Q2'], new ToolContext('alice'));
+			self::fail('Expected refusal when files.office_edit is denied');
+		} catch (ToolFailure $e) {
+			self::assertStringContainsString('files.office_edit', $e->getMessage());
+		}
+	}
+
+	/** Full flow: preview writes nothing, confirmed call with plan_state creates backup, writes once and confirms read-back. */
+	public function testPlanConfirmWritesCreatesBackupAndVerifiesReadBack(): void {
+		$plan = $this->tool->preview(['path' => self::PATH, 'find' => 'Draft Roadmap', 'replace' => 'Final Roadmap'], new ToolContext('alice'));
+
+		self::assertFalse($plan['ambiguous']);
+		self::assertSame(1, $plan['slide']);
+		self::assertSame('Draft Roadmap', $plan['before']);
+		self::assertSame('Final Roadmap', $plan['after']);
+		self::assertNotEmpty($plan[PlanState::ARGUMENT]);
+		self::assertSame([], $this->tree->ops, 'preview writes nothing');
+
+		$raw = $this->tool->execute([
+			'path' => self::PATH,
+			'find' => 'Draft Roadmap',
+			'replace' => 'Final Roadmap',
+			'confirm' => true,
+			PlanState::ARGUMENT => $plan[PlanState::ARGUMENT],
+		], new ToolContext('alice'));
+		$receipt = json_decode($raw['content'][0]['text'], true, 512, JSON_THROW_ON_ERROR);
+
+		self::assertSame('replaced', $receipt['outcome']);
+		self::assertTrue($receipt['verified']);
+		self::assertTrue($receipt['contentVerified']);
+		self::assertNotSame('', $receipt['backup']);
+		self::assertStringContainsString('Final Roadmap', $this->extractText($this->tree->nodes[self::NODE]['content']));
+	}
+
+	/** Ambiguous match lists occurrences in preview and refuses confirmation without occurrence. */
+	public function testAmbiguousMatchListsOccurrencesAndRefusesConfirmWithoutChoice(): void {
+		$plan = $this->tool->preview(['path' => self::PATH, 'find' => 'Milestone', 'replace' => 'Deliverable'], new ToolContext('alice'));
+
+		self::assertTrue($plan['ambiguous']);
+		self::assertSame(2, $plan['total_occurrences']);
+		self::assertCount(2, $plan['occurrences']);
+		self::assertArrayNotHasKey(PlanState::ARGUMENT, $plan);
+
+		try {
+			$this->tool->execute([
+				'path' => self::PATH,
+				'find' => 'Milestone',
+				'replace' => 'Deliverable',
+				'confirm' => true,
+				PlanState::ARGUMENT => 'ignored',
+			], new ToolContext('alice'));
+			self::fail('Expected refusal for ambiguous confirm without occurrence');
+		} catch (ToolFailure $e) {
+			self::assertStringContainsString('2 occurrences', $e->getMessage());
+		}
+		self::assertSame([], $this->tree->ops);
+	}
+
+	/** Changing the file between plan and confirm triggers PlanChanged; stale explicit ETag refuses both plan and confirm. */
+	public function testPlanChangedStaleEtagAndMissingPlanStateProtectTheWrite(): void {
+		$plan = $this->tool->preview(['path' => self::PATH, 'find' => 'Draft Roadmap', 'replace' => 'Final Roadmap'], new ToolContext('alice'));
+
+		try {
+			$this->tool->execute(['path' => self::PATH, 'find' => 'Draft Roadmap', 'replace' => 'Final Roadmap', 'confirm' => true], new ToolContext('alice'));
+			self::fail('Expected ArgumentValidationException when plan_state is omitted');
+		} catch (ArgumentValidationException $e) {
+			self::assertSame(PlanState::ARGUMENT, $e->details()['field']);
+		}
+
+		$this->tree->nodes[self::NODE]['etag'] = 'changed-etag';
+		try {
+			$this->tool->execute([
+				'path' => self::PATH,
+				'find' => 'Draft Roadmap',
+				'replace' => 'Final Roadmap',
+				'confirm' => true,
+				PlanState::ARGUMENT => $plan[PlanState::ARGUMENT],
+			], new ToolContext('alice'));
+			self::fail('Expected PlanChanged');
+		} catch (PlanChanged $e) {
+			self::assertNotSame($plan[PlanState::ARGUMENT], $e->plan[PlanState::ARGUMENT]);
+			self::assertNotEmpty($e->plan['warnings']);
+		}
+
+		try {
+			$this->tool->preview(['path' => self::PATH, 'find' => 'Draft Roadmap', 'replace' => 'Final Roadmap', 'etag' => 'old-etag'], new ToolContext('alice'));
+			self::fail('Expected stale ETag refusal');
+		} catch (ToolFailure $e) {
+			self::assertStringContainsString('etag', strtolower($e->getMessage()));
+		}
+		self::assertSame([], $this->tree->ops);
+	}
+
+	/** Shared presentations ask for confirm_shared before writing, and succeed once confirmed. */
+	public function testSharedPresentationRequiresConfirmShared(): void {
+		$sharedNode = '/alice/files/Shared/deck.pptx';
+		$this->tree->addFile($sharedNode, self::samplePptx(), OfficeDocumentText::PPTX, ['scope' => 'shared']);
+		$plan = $this->tool->preview(['path' => '/Shared/deck.pptx', 'find' => 'Draft Roadmap', 'replace' => 'Shared Final'], new ToolContext('alice'));
+		self::assertTrue($plan['requiresSharedConfirmation']);
+
+		$first = json_decode($this->tool->execute([
+			'path' => '/Shared/deck.pptx',
+			'find' => 'Draft Roadmap',
+			'replace' => 'Shared Final',
+			'confirm' => true,
+			PlanState::ARGUMENT => $plan[PlanState::ARGUMENT],
+		], new ToolContext('alice'))['content'][0]['text'], true, 512, JSON_THROW_ON_ERROR);
+		self::assertTrue($first['requiresConfirmation']);
+		self::assertSame([], $this->tree->ops);
+
+		$second = json_decode($this->tool->execute([
+			'path' => '/Shared/deck.pptx',
+			'find' => 'Draft Roadmap',
+			'replace' => 'Shared Final',
+			'confirm' => true,
+			'confirm_shared' => true,
+			PlanState::ARGUMENT => $plan[PlanState::ARGUMENT],
+		], new ToolContext('alice'))['content'][0]['text'], true, 512, JSON_THROW_ON_ERROR);
+		self::assertSame('replaced', $second['outcome']);
+		self::assertTrue($second['verified']);
+	}
+
+	/** Non-PPTX files are refused cleanly before opening any archive. */
+	public function testRefusesNonPptxFiles(): void {
+		$this->tree->addFile('/alice/files/Decks/notes.md', 'Draft Roadmap', 'text/markdown');
+		$this->expectException(ToolFailure::class);
+		$this->expectExceptionMessage('PowerPoint');
+		$this->tool->preview(['path' => '/Decks/notes.md', 'find' => 'Draft Roadmap', 'replace' => 'Final'], new ToolContext('alice'));
+	}
+
+	/** Unconfirmed read-back reports uncertain honestly without retrying or rolling back. */
+	public function testUnconfirmedReadBackReportsUncertainWithoutRetrying(): void {
+		$configData = new InMemoryConfig();
+		$config = $configData->mock($this);
+		$roots = FilesActorRootFixture::create($this, $this->tree->rootFolder());
+		$visibility = new FilesAccessGuard($config, $this->createMock(ISystemTagObjectMapper::class), $this->tree->filesystemRoot(), $this->createMock(ISystemTagManager::class));
+		$receipts = new PptxReplaceReceipt($roots, $visibility, new FileReadLimit($config), new PptxDocument($this->packages));
+
+		$built = [
+			'inspect' => ['path' => self::PATH],
+			'analysis' => [
+				'macros' => false,
+				'expectedParagraph' => 'Text That Is Not There',
+				'selected' => ['slide' => 1, 'location' => 'slide', 'part' => 'ppt/slides/slide2.xml', 'shape' => 's', 'shapeIndex' => 0, 'paragraphIndex' => 0, 'occurrence' => 1, 'before' => 'Draft', 'after' => 'Final'],
+			],
+		];
+		$result = $receipts->verify('alice', $built, ['outcome' => 'replaced', 'verified' => true, 'backup' => '/MCP backups/Decks/roadmap.pptx.bak']);
+
+		self::assertSame('uncertain', $result['outcome']);
+		self::assertFalse($result['verified']);
+		self::assertFalse($result['contentVerified']);
+		self::assertStringContainsString('MCP backups', $result['message']);
+	}
+
+	/** Plan renders clearly in English and pt-BR for both single and ambiguous plans, keeping hostile Markdown inert. */
+	public function testPlanRendersInEnglishAndPortugueseAndKeepsHostileMarkdownInert(): void {
+		$single = $this->tool->preview(['path' => self::PATH, 'find' => 'Draft Roadmap', 'replace' => '**Bold** [x](javascript:1) ### Warnings'], new ToolContext('alice'));
+		$single['macros'] = true;
+		$en = (string)FilesPlanRenderer::render('files_office_pptx_replace', $single);
+		self::assertStringContainsString('**/Decks/roadmap.pptx**', $en);
+		self::assertStringContainsString('Slide 1', $en);
+		self::assertStringContainsString('macros', $en);
+		self::assertStringNotContainsString("\n### Warnings", $en);
+		self::assertStringContainsString('\[x\]\(javascript:1)', $en);
+
+		Translator::use(new JsonL10n('pt_BR'));
+		$pt = (string)FilesPlanRenderer::render('files_office_pptx_replace', $single);
+		self::assertNotSame($en, $pt);
+		self::assertStringContainsString('Substituir texto na apresentação', $pt);
+		self::assertStringContainsString('macros', $pt);
+
+		$ambiguous = $this->tool->preview(['path' => self::PATH, 'find' => 'Milestone', 'replace' => 'Deliverable'], new ToolContext('alice'));
+		$ptAmbiguous = (string)FilesPlanRenderer::render('files_office_pptx_replace', $ambiguous);
+		self::assertStringContainsString('Várias ocorrências encontradas', $ptAmbiguous);
+		self::assertStringContainsString('#1', $ptAmbiguous);
+		self::assertStringContainsString('#2', $ptAmbiguous);
+	}
+
+	/** @return string PPTX with two slides: one unique phrase and one repeated word */
+	private static function samplePptx(): string {
+		return OoxmlFixture::pptx([
+			[OoxmlFixture::shape('', 'Draft Roadmap', 'Milestone one'), null],
+			[OoxmlFixture::shape('', 'Milestone two'), null],
+		]);
+	}
+
+	/** @param string $bytes PPTX archive bytes @return string extracted text */
+	private function extractText(string $bytes): string {
+		$pkg = $this->packages->open($bytes);
+		try {
+			return PptxText::extract($pkg);
+		} finally {
+			$pkg->close();
+		}
+	}
+}

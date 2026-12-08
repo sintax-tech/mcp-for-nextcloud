@@ -38,6 +38,7 @@ final class FilesPlanRenderer {
 				'files_set_tag' => TaggingPlanText::set($plan),
 				'files_add_comment' => CommentingPlanText::add($plan),
 				'files_set_favorite' => FavoritePlanText::set($plan),
+				'files_office_pptx_replace' => OfficePptxPlanText::replace($plan),
 				default => null,
 			};
 		} catch (\Throwable) {

@@ -15,7 +15,7 @@ use OCA\Mcp\Modules\Files\Extraction\TextExtractor;
 use OCA\Mcp\Modules\Files\Extraction\ToolTextContent;
 use OCA\Mcp\Modules\Files\Office\OfficeDocumentText;
 use OCA\Mcp\Modules\Files\Office\OfficePackages;
-use OCA\Mcp\Modules\Files\Office\Xlsx\XlsxEditAccess;
+use OCA\Mcp\Modules\Files\Office\OfficeEditAccess;
 use OCA\Mcp\Modules\Files\Office\Xlsx\XlsxSetCellsHandler;
 use OCA\Mcp\Modules\Files\Office\Xlsx\XlsxSource;
 use OCA\Mcp\Modules\Files\Office\Xlsx\XlsxWorkbookEdit;
@@ -179,6 +179,6 @@ final class XlsxSetCellsHandlerTest extends TestCase {
 		$memory->method('value')->willReturn('-1');
 		$text = new ToolTextContent(new TextExtractor($temp, new FileReadLimit((new InMemoryConfig())->mock($this), $memory)));
 		$source = new XlsxSource(new ActorRoot($roots, $session), $this->createMock(FilesAccessGuard::class), $text);
-		return new XlsxSetCellsHandler(new XlsxEditAccess($policy), $replacement, $source, new XlsxWorkbookEdit(new OfficePackages($temp)));
+		return new XlsxSetCellsHandler(new OfficeEditAccess($policy), $replacement, $source, new XlsxWorkbookEdit(new OfficePackages($temp)));
 	}
 }

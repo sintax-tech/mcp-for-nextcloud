@@ -45,11 +45,6 @@ final class XlsxEditingMessages {
 			. 'each cell once. A string is written as text even when it looks like a number or starts with "=".';
 	}
 
-	/** @return string the files.edit refusal */
-	public static function editNotGranted(): string {
-		return Translator::t('Editing Office documents also requires the administrator to enable files.edit.');
-	}
-
 	/** @param int $max most cells per call @return string refusal of an empty or oversized cells map */
 	public static function tooManyCells(int $max): string {
 		return Translator::t('Give between 1 and %s cells per call.', [(string)$max]);

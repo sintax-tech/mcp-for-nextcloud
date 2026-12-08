@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Files\Office\Xlsx;
 
+use OCA\Mcp\Modules\Files\Office\OfficeEditAccess;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Mcp\Tools\Results\ToolResult;
 use OCA\Mcp\Modules\Files\Presentation\XlsxEditingMessages;
@@ -21,13 +22,13 @@ use OCA\Mcp\Platform\FileAccess\FileReplacement;
  */
 final class XlsxSetCellsHandler {
 	/**
-	 * @param XlsxEditAccess $access the files.edit check
+	 * @param OfficeEditAccess $access the files.edit check
 	 * @param FileReplacement $replacement the guarded replacement of files_replace
 	 * @param XlsxSource $source the bytes of the visible workbook
 	 * @param XlsxWorkbookEdit $workbooks the edit over those bytes
 	 */
 	public function __construct(
-		private XlsxEditAccess $access,
+		private OfficeEditAccess $access,
 		private FileReplacement $replacement,
 		private XlsxSource $source,
 		private XlsxWorkbookEdit $workbooks,

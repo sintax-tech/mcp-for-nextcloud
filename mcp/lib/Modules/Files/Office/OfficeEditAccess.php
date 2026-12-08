@@ -5,14 +5,17 @@
  */
 declare(strict_types=1);
 
-namespace OCA\Mcp\Modules\Files\Office\Xlsx;
+namespace OCA\Mcp\Modules\Files\Office;
 
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
-use OCA\Mcp\Modules\Files\Presentation\XlsxEditingMessages;
+use OCA\Mcp\Modules\Files\Presentation\OfficeEditingMessages;
 
-/** The second grant of an Office edit, checked before any content is read: the registry requires files.office_edit. */
-final class XlsxEditAccess {
+/**
+ * The second grant of every Office editor (XLSX, DOCX, PPTX): the registry already requires files.office_edit, and this
+ * checks files.edit before any content is read.
+ */
+final class OfficeEditAccess {
 	/** @param GrantPolicy $policy current authenticated request's policy */
 	public function __construct(private readonly GrantPolicy $policy) {
 	}
@@ -24,7 +27,7 @@ final class XlsxEditAccess {
 	 */
 	public function assertGranted(string $userId): void {
 		if ($userId === '' || !$this->policy->granted($userId, 'files', 'edit')) {
-			throw new ToolFailure(XlsxEditingMessages::editNotGranted());
+			throw new ToolFailure(OfficeEditingMessages::editNotGranted());
 		}
 	}
 }

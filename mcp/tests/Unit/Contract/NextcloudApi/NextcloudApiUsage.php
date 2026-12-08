@@ -86,6 +86,12 @@ final class NextcloudApiUsage {
 	 * @var array<string, list<string>>
 	 */
 	public const POSITIONAL = [
+		'OCA\\Mail\\Db\\TagMapper::getAllTagsForUser' => ['userId'],
+		'OCA\\Mail\\Db\\TagMapper::getTagForUser' => ['id', 'userId'],
+		'OCA\\Mail\\Db\\TagMapper::getAllTagsForMessages' => ['messages', 'userId'],
+		'OCA\\Mail\\Service\\MailManager::isPermflagsEnabled' => ['client', 'account', 'mailbox'],
+		'OCA\\Mail\\Service\\MailManager::tagMessagesWithClient' => ['client', 'account', 'mailbox', 'messages', 'tag', 'value'],
+		'OCA\\Mail\\Service\\Search\\SearchQuery::setTags' => ['tags'],
 		'OCP\\IGroup::count' => [],
 		// BoardRecipientResolver authorizes the source before DeckRecipientDirectory reads complete native ACLs/readers.
 		'OCA\\Deck\\Db\\LabelMapper::findAssignedLabelsForBoard' => ['boardId'],
@@ -604,6 +610,7 @@ final class NextcloudApiUsage {
 			'fallback' => 'OCA\\Deck\\Service\\CardService::update',
 			'by' => \OCA\Mcp\Modules\Deck\Integration\DeckCardChanges::class,
 			'elsewhere' => [
+				'Modules/Mail/Integration/MailTagGateway.php' => 'OCA\\Mail\\Db\\Tag::getColor, available in both supported Mail versions',
 				'Modules/Deck/Integration/CardFormatter.php' => 'OCA\\Deck\\Db\\Board::getColor',
 				'Modules/Deck/Integration/CardColors.php' => 'Card::getColor/setColor and Label::getColor for the read and the clone of #64 (present on NC34/35, the only supported majors)',
 				'Modules/Deck/Reading/ListLabelsHandler.php' => 'OCA\\Deck\\Db\\Label::getColor',

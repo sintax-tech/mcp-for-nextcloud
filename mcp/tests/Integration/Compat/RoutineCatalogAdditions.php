@@ -16,6 +16,8 @@ namespace OCA\Mcp\Tests\Integration\Compat;
  * - NS-57: notifications_send adds notifications.send, denied in every old policy.
  * - DC-64: deck_clone_card uses deck.create, plus the existing labels/edit operations when copying labels/color.
  *   Card color is preserved by the clone's native second write, not a new public argument or grant.
+ * - MT-52: mail_list_tags and tag search use mail.messages; mail_set_tags adds the denied mail.tags operation
+ *   together with mail.messages, without creating tags.
  * - EG-66: calendar_create_event/calendar_update_event gain external_guests with calendar.external_guests,
  *   denied in every old policy, in addition to calendar.create/calendar.edit.
  *
@@ -27,7 +29,7 @@ final class RoutineCatalogAdditions {
 	public const PAIRS = [
 		'files' => ['tags', 'comments', 'move_across', 'favorites'], 'deck' => ['labels'],
 		'calendar' => ['availability', 'recurrence', 'subscriptions', 'occurrence.edit', 'occurrence.delete', 'series.split', 'external_guests'],
-		'mail' => ['save', 'reply', 'attach_files'], 'talk' => ['file.initialize'],
+		'mail' => ['save', 'reply', 'attach_files', 'tags'], 'talk' => ['file.initialize'],
 		'activity' => ['read'], 'notifications' => ['read', 'dismiss', 'send'],
 		'availability' => ['read', 'absence'], 'status' => ['read', 'edit'],
 		'routines' => ['prepare', 'meeting', 'mailtask'],

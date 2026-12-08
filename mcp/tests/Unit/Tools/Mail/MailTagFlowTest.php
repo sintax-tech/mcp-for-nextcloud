@@ -16,6 +16,7 @@ use OCA\Mcp\Mcp\Confirmation\{PlanChanged, PlanState};
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCP\IConfig;
 use PHPUnit\Framework\TestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 require_once __DIR__ . '/../../../stubs/OCA/Mail/Db/TagMapper.php';
 
@@ -56,7 +57,8 @@ final class MailTagFlowTest extends TestCase {
 				return [(string)$messages[0]->getMessageId() => array_map(fn (int $id) => $this->catalog[$id], $this->linked)];
 			},
 		], $this->app->journal);
-		$manager = new RecordingDouble('MailManager', ['tagMessage' => function (object $account, string $mailbox, object $message, object $tag, bool $add): void {
+		$manager = new RecordingDouble('MailManager', ['isPermflagsEnabled' => static fn (): bool => false, 'tagMessagesWithClient' => function (object $client, object $account, object $folder, array $messages, object $tag, bool $add): void {
+			$mailbox = $folder->getName(); $message = $messages[0];
 			self::assertSame([11, 'INBOX', 7], [(int)$account->getId(), $mailbox, (int)$message->getId()]);
 			$id = $tag->getId();
 			$this->attempts[] = [$id, $add];
@@ -68,7 +70,8 @@ final class MailTagFlowTest extends TestCase {
 		$container = $this->createStub(\Psr\Container\ContainerInterface::class);
 		$container->method('get')->willReturn($mapper);
 		$services->method('mailManager')->willReturn($manager);
-		$this->gateway = new MailTagGateway($services, $container);
+		$services->method('clientFactory')->willReturn($this->app->clientFactory('alice'));
+		$this->gateway = new MailTagGateway($services, $container, new \OCA\Mcp\Modules\Mail\Integration\MailTagSession($services));
 		$this->selection = new MailTagSelection(new MailMessageLocator(new MailGateway($this->app), new MailMessageGateway($this->app)), $this->gateway);
 		$config = $this->createStub(IConfig::class);
 		$config->method('getSystemValueString')->willReturn('instance-secret');
@@ -87,10 +90,33 @@ final class MailTagFlowTest extends TestCase {
 		$done = $this->confirm($args, $plan);
 		self::assertSame([[1, false], [2, true]], $this->attempts);
 		self::assertSame('verified', $done['outcome']);
+		self::assertTrue($done['untrustedMailData']);
 		self::assertSame([2], array_column($done['tags'], 'id'));
-		self::assertContains(MailTagMessages::local(), $done['notes']);
+		self::assertContains(MailTagMessages::localOnly(), $done['notes']);
+		self::assertSame('unsupported', $done['imapKeywords']);
 		self::assertContains(MailTagMessages::copies(), $done['notes']);
-		self::assertSame([], $this->app->imapCommands(), 'MCP never implements a parallel tag IMAP path');
+		self::assertSame(['imap:status', 'imap:select', 'imap:status(selected)', 'imap:fetch:envelope', 'imap:logout'], $this->app->imapCommands(), 'one checked native selection; this native double applies only local tags, so the receipt never claims keyword visibility');
+	}
+
+	/** @return iterable<string,array{string}> Server and cache identities that cannot admit a tag mutation. */
+	public static function changedIdentities(): iterable {
+		foreach (['server generation', 'selected generation', 'envelope', 'vanished', 'cache generation'] as $case) { yield $case => [$case]; }
+	}
+
+	/** @param string $case Changed identity. @return void Every preflight refusal happens before the native tag writer. */
+	#[DataProvider('changedIdentities')]
+	public function testChangedServerIdentityRefusesBeforeAnyNativeTagAttempt(string $case): void {
+		$args = ['message_id' => 7, 'add' => [1]];
+		match ($case) {
+			'server generation' => $this->app->uidValidity['INBOX'] = '8',
+			'selected generation' => $this->app->uidValidityOnOpen['INBOX'] = '8',
+			'envelope' => $this->app->messages[7]['serverMessageId'] = '<other@example.com>',
+			'vanished' => $this->app->messages[7]['onServer'] = false,
+			'cache generation' => $this->app->folders[1]['newToken'] = null,
+		};
+		$plan = $this->preview($args);
+		try { $this->confirm($args, $plan); self::fail('identity must be checked'); }
+		catch (ToolFailure $error) { self::assertSame([], $this->attempts); }
 	}
 
 	/** @return void Idempotent requested state avoids a native mutation. */
@@ -111,6 +137,7 @@ final class MailTagFlowTest extends TestCase {
 		self::assertSame([1], array_column($done['tags'], 'id'));
 		self::assertStringNotContainsString('secret', json_encode($done));
 		self::assertContains(MailTagMessages::uncertain(), $done['notes']);
+		self::assertNotContains(MailTagMessages::local(), $done['notes'], 'an uncertain result never claims tags were applied');
 	}
 
 	/** @return void Unavailable read-back never claims success. */

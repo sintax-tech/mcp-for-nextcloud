@@ -207,7 +207,9 @@ final class FakeMailMessageApp extends FakeMailApp {
 	public function mailManager(string $userId): object {
 		$this->assertOn();
 		return new RecordingDouble('MailManager', [
+			'isPermflagsEnabled' => static fn (): bool => true,
 			'tagMessage' => $this->tags()->apply(...),
+			'tagMessagesWithClient' => function (object $client, object $account, object $mailbox, array $messages, object $tag, bool $add): void { foreach ($messages as $message) { $this->tags()->apply($account, $mailbox->getName(), $message, $tag, $add); } },
 			'getMessage' => function (string $uid, int $id): object {
 				$row = $this->messages[$id] ?? null;
 				if ($row === null || $this->ownerOfFolder($row['mailboxId']) !== $uid) {

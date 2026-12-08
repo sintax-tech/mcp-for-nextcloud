@@ -22,12 +22,16 @@ final class MailTagMessages {
 	public static function copies(): string { return Translator::t('The Mail app associates tags with the Message-ID. Copies of this message in other folders or accounts of your user, including outside the MCP selection, may display these tags too; it does not say which ones or how many.'); }
 	/** @return string Verified scope of the receipt, without an unproved server claim. */
 	public static function local(): string { return Translator::t('Tags are applied in Nextcloud. The Mail app updates IMAP keywords only on the selected message when the server supports them; keyword visibility in other mail clients was not verified.'); }
+	/** @return string Native PERMANENTFLAGS lacks custom keyword support on the selected folder. */
+	public static function localOnly(): string { return Translator::t('The Mail app reported no support for custom IMAP keywords in this folder. The tag change was verified only in Nextcloud; other email clients may not see it.'); }
 	/** @return string Missing native association anchor. */
 	public static function missingId(): string { return Translator::t('This message has no Message-ID. Tags cannot be changed because the Mail app needs it to associate existing tags. Nothing was changed.'); }
 	/** @return string Invalid or contradictory request. */
 	public static function invalid(): string { return Translator::t('Pass at least one tag id in add or remove, at most 20 per list, without duplicates or a tag in both lists.'); }
 	/** @return string A tag outside the actor catalogue is indistinguishable from a missing tag. */
 	public static function notFound(): string { return Translator::t('One or more Mail tags were not found. Use existing tag ids from mail_list_tags.'); }
+	/** @return string Failure before any native tag mutation. */
+	public static function unavailable(): string { return Translator::t('The Mail tag change could not be started. Nothing was changed.'); }
 	/** @return string Native failure after a single attempt, with possible partial effects. */
 	public static function uncertain(): string { return Translator::t('The Mail tag change could not be fully verified. Some changes may have been applied. Check the Mail app before trying again; do not repeat this call automatically.'); }
 	/** @return string New preview required after a concurrent change. */

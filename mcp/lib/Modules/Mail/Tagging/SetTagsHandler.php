@@ -9,8 +9,8 @@ namespace OCA\Mcp\Modules\Mail\Tagging;
 
 use OCA\Mcp\Mcp\Confirmation\{PlanChanged, PlanState};
 use OCA\Mcp\Mcp\Tools\Results\ToolResult;
-use OCA\Mcp\Modules\Mail\Integration\MailTagGateway;
-use OCA\Mcp\Modules\Mail\Presentation\MailTagMessages;
+use OCA\Mcp\Modules\Mail\Integration\{MailTagGateway, MailTagWriteFailure};
+use OCA\Mcp\Modules\Mail\Presentation\{MailMessages, MailTagMessages};
 
 /** One native attempt per changed tag, followed by a native read-back; failures never cause retry or rollback. */
 final class SetTagsHandler {
@@ -24,16 +24,17 @@ final class SetTagsHandler {
 		if (!PlanState::matches($this->plans->state($userId, $selection), $arguments)) { throw new PlanChanged($this->plans->plan($userId, $selection, true)); }
 		$before = array_column($selection['before'], 'id');
 		$failed = false;
+		$imapKeywords = 'unverified';
 		try {
-			foreach (array_intersect($selection['request']->remove, $before) as $id) { $this->tags->apply($userId, $selection['found'], $id, false); }
-			foreach (array_diff($selection['request']->add, $before) as $id) { $this->tags->apply($userId, $selection['found'], $id, true); }
-		} catch (\Throwable) { $failed = true; }
+			$imapKeywords = $this->tags->apply($userId, $selection['found'], array_values(array_diff($selection['request']->add, $before)), array_values(array_intersect($selection['request']->remove, $before)));
+		} catch (MailTagWriteFailure) { $failed = true; }
 		try { $after = $this->tags->read($userId, $selection['found']['message']); } catch (\Throwable) { $after = null; $failed = true; }
 		$verified = !$failed && $after === $selection['after'];
 		return ToolResult::json([
-			'messageId' => (int)$selection['found']['message']->getId(), 'outcome' => $verified ? 'verified' : 'uncertain',
+			'messageId' => (int)$selection['found']['message']->getId(), 'outcome' => $verified ? 'verified' : 'uncertain', 'imapKeywords' => $imapKeywords,
 			'before' => $selection['before'], 'tags' => $after,
-			'notes' => [...($verified ? [] : [MailTagMessages::uncertain()]), MailTagMessages::copies(), MailTagMessages::local()],
+			'untrustedMailData' => true, 'notice' => MailMessages::UNTRUSTED_NOTICE,
+			'notes' => [...($verified ? [$imapKeywords === 'unsupported' ? MailTagMessages::localOnly() : MailTagMessages::local()] : [MailTagMessages::uncertain()]), MailTagMessages::copies()],
 		]);
 	}
 }

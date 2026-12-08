@@ -13,10 +13,20 @@ use OCA\Mcp\Modules\Tasks\Tools\{CreateTask, EditTask};
 use OCA\Mcp\Modules\Notifications\Tools\SendNotification;
 use OCA\Mcp\Modules\Deck\Tools\{CloneCard, CreateCard, EditCard};
 use OCA\Mcp\Modules\Calendar\Tools\{CreateEvent, UpdateEvent};
+use OCA\Mcp\Modules\Mail\Tools\{ListTags, SetTags, SearchMessages};
 use PHPUnit\Framework\TestCase;
 
 /** Every integrated 1.6.0 tool/argument is accounted for without broadening the legacy grant allowance. */
 final class ReleaseSixCatalogTest extends TestCase {
+	/** @return void Mail tag reads reuse messages; tag writes need their denied opt-in as well. */
+	public function testMailTagsUseMessagesAndTheDeniedTagsOptIn(): void {
+		self::assertSame(['messages'], ListTags::definition()->grantAnyOf);
+		self::assertArrayHasKey('tag', (array)SearchMessages::definition()->inputSchema['properties']);
+		self::assertSame('tags', SetTags::definition()->operation);
+		self::assertSame(['message_id' => 'messages'], SetTags::definition()->argumentGrants);
+		self::assertFalse(GrantPolicy::defaultGranted('mail', 'tags'));
+	}
+
 	/** @return void Tools that reuse grants must not introduce fictitious cells into the upgrade matrix. */
 	public function testHashTaskAlarmsAndDeckCloneUseOnlyExistingOperations(): void {
 		$hash = HashFile::definition();

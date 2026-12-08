@@ -2705,6 +2705,8 @@ OC.L10N.register(
     "Tags before: %s" : "Tags antes: %s",
     "Tags after: %s" : "Tags depois: %s",
     "Apply or remove existing Mail tags after a confirmed plan; also needs messages; starts off" : "Aplicar ou remover tags existentes do Mail após um plano confirmado; também exige mensagens; começa desativado",
-    "Mail tags are associated with Message-ID and may appear on copies in other folders or accounts, including outside the MCP selection. Each change requires a confirmed plan." : "As tags do Mail são associadas ao Message-ID e podem aparecer em cópias em outras pastas ou contas, inclusive fora da seleção do MCP. Cada alteração exige um plano confirmado."
+    "Mail tags are associated with Message-ID and may appear on copies in other folders or accounts, including outside the MCP selection. Each change requires a confirmed plan." : "As tags do Mail são associadas ao Message-ID e podem aparecer em cópias em outras pastas ou contas, inclusive fora da seleção do MCP. Cada alteração exige um plano confirmado.",
+    "The Mail tag change could not be started. Nothing was changed." : "Não foi possível iniciar a alteração de tags do Mail. Nada foi alterado.",
+    "The Mail app reported no support for custom IMAP keywords in this folder. The tag change was verified only in Nextcloud; other email clients may not see it." : "O app Mail informou que esta pasta não aceita keywords IMAP personalizadas. A alteração de tags foi verificada apenas no Nextcloud; outros clientes de e-mail podem não mostrá-la."
 },
 "nplurals=3; plural=(n == 0 || n == 1) ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;");

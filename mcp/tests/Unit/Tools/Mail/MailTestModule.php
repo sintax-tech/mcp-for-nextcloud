@@ -50,7 +50,7 @@ final class MailTestModule {
 			public function get(string $id): mixed { return $this->services->tagMapper('fixture'); }
 			public function has(string $id): bool { return $id === 'OCA\\Mail\\Db\\TagMapper'; }
 		};
-		$tagGateway = new Integration\MailTagGateway($services, $tagContainer);
+		$tagGateway = new Integration\MailTagGateway($services, $tagContainer, new Integration\MailTagSession($services));
 		$tagSelection = new Tagging\MailTagSelection($locator, $tagGateway);
 		$tagPlans = new Tagging\MailTagPlan($states);
 		$tools = [

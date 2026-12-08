@@ -2703,6 +2703,8 @@
     "Tags before: %s" : "Schlagwörter vorher: %s",
     "Tags after: %s" : "Schlagwörter danach: %s",
     "Apply or remove existing Mail tags after a confirmed plan; also needs messages; starts off" : "Vorhandene Mail-Schlagwörter nach einem bestätigten Plan anwenden oder entfernen; benötigt auch messages; anfangs deaktiviert",
-    "Mail tags are associated with Message-ID and may appear on copies in other folders or accounts, including outside the MCP selection. Each change requires a confirmed plan." : "Mail-Schlagwörter sind mit der Message-ID verknüpft und können an Kopien in anderen Ordnern oder Konten erscheinen, auch außerhalb der MCP-Auswahl. Jede Änderung erfordert einen bestätigten Plan."
+    "Mail tags are associated with Message-ID and may appear on copies in other folders or accounts, including outside the MCP selection. Each change requires a confirmed plan." : "Mail-Schlagwörter sind mit der Message-ID verknüpft und können an Kopien in anderen Ordnern oder Konten erscheinen, auch außerhalb der MCP-Auswahl. Jede Änderung erfordert einen bestätigten Plan.",
+    "The Mail tag change could not be started. Nothing was changed." : "Die Änderung der Mail-Schlagwörter konnte nicht gestartet werden. Nichts wurde geändert.",
+    "The Mail app reported no support for custom IMAP keywords in this folder. The tag change was verified only in Nextcloud; other email clients may not see it." : "Die Mail-App meldete keine Unterstützung für benutzerdefinierte IMAP-Schlüsselwörter in diesem Ordner. Die Schlagwortänderung wurde nur in Nextcloud geprüft; andere E-Mail-Programme zeigen sie möglicherweise nicht an."
 },"pluralForm" : "nplurals=2; plural=(n != 1);"
 }

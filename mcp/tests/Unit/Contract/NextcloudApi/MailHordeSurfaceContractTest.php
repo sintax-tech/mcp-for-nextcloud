@@ -117,7 +117,7 @@ final class MailHordeSurfaceContractTest extends TestCase {
 
 	/**
 	 * lib/ names no Horde class outside the list, and only the body and attachment preflights, the flag store and the move
-	 * store name any.
+	 * store and tag session name any.
 	 *
 	 * @return void
 	 */
@@ -136,7 +136,7 @@ final class MailHordeSurfaceContractTest extends TestCase {
 		}
 		$names = array_keys($users);
 		sort($names);
-		$this->assertSame(['MailAttachmentPreflight', 'MailBodyPreflight', 'MailDraftAttachmentReceipt', 'MailFlagStore', 'MailMoveStore', 'MailSavePreflight'], array_map(static fn (string $name): string => pathinfo($name, PATHINFO_FILENAME), $names));
+		$this->assertSame(['MailAttachmentPreflight', 'MailBodyPreflight', 'MailDraftAttachmentReceipt', 'MailFlagStore', 'MailMoveStore', 'MailSavePreflight', 'MailTagSession'], array_map(static fn (string $name): string => pathinfo($name, PATHINFO_FILENAME), $names));
 	}
 
 	/**

@@ -5,6 +5,8 @@
 		{"path":"lib/Modules/Files/Extraction/TextNeutralizer.php","fqcn":"OCA\\Mcp\\Modules\\Files\\Extraction\\TextNeutralizer","target":"stays","owner":"Modules\\Files","ticket":null},
 		{"path":"lib/Modules/Files/Extraction/OdsText.php","fqcn":"OCA\\Mcp\\Modules\\Files\\Extraction\\OdsText","target":"stays","owner":"Modules\\Files","ticket":null},
 		{"path":"lib/Modules/Files/Extraction/SpreadsheetTooLarge.php","fqcn":"OCA\\Mcp\\Modules\\Files\\Extraction\\SpreadsheetTooLarge","target":"stays","owner":"Modules\\Files","ticket":null},
+		{"path":"lib/Modules/Mail/Integration/MailTagWriteFailure.php","fqcn":"OCA\\Mcp\\Modules\\Mail\\Integration\\MailTagWriteFailure","target":"stays","owner":"Modules\\Mail","ticket":null},
+		{"path":"lib/Modules/Mail/Integration/MailTagSession.php","fqcn":"OCA\\Mcp\\Modules\\Mail\\Integration\\MailTagSession","target":"stays","owner":"Modules\\Mail","ticket":null},
 		{"path":"lib/Modules/Mail/Integration/MailTagGateway.php","fqcn":"OCA\\Mcp\\Modules\\Mail\\Integration\\MailTagGateway","target":"stays","owner":"Modules\\Mail","ticket":null},
 		{"path":"lib/Modules/Mail/Presentation/MailTagMessages.php","fqcn":"OCA\\Mcp\\Modules\\Mail\\Presentation\\MailTagMessages","target":"stays","owner":"Modules\\Mail","ticket":null},
 		{"path":"lib/Modules/Mail/Presentation/MailTagPlanRenderer.php","fqcn":"OCA\\Mcp\\Modules\\Mail\\Presentation\\MailTagPlanRenderer","target":"stays","owner":"Modules\\Mail","ticket":null},

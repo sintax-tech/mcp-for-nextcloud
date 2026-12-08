@@ -86,9 +86,14 @@ final class MailScopeInventoryTest extends TestCase {
 		// SC-MA review: notifications are Mail consumers even though they live in the Notifications module.
 		[NotificationsGateway::class, 'latest', Mail\Integration\MailObjectAccounts::class],
 		[NotificationsDismissal::class, 'apply', Mail\Integration\MailObjectAccounts::class],
+		// MT-52: admit the selected account/message before tag reads and native effects.
+		[Mail\Reading\ListTagsHandler::class, 'handle', Mail\Reading\ListTagsHandler::class],
+		[Mail\Tagging\SetTagsPreview::class, 'plan', Mail\Tagging\SetTagsPreview::class],
+		[Mail\Tagging\SetTagsHandler::class, 'handle', Mail\Tagging\SetTagsHandler::class],
+		[Mail\Integration\MailTagGateway::class, 'apply', Mail\Tagging\SetTagsHandler::class],
 	];
 
-	/** @return iterable<string,array{class-string,string,class-string}> the original 51 points, nine MA-56 attachment paths and two notification entrypoints */
+	/** @return iterable<string,array{class-string,string,class-string}> the original 62 entrypoints and four MT-52 tag paths */
 	public static function points(): iterable {
 		foreach (self::POINTS as $i => [$class, $method, $guard]) { yield $i . ':' . $class . '::' . $method => [$class, $method, $guard]; }
 	}
@@ -111,7 +116,7 @@ final class MailScopeInventoryTest extends TestCase {
 			self::assertTrue($this->reachesBoundary($class, []), $class . ' bypasses all injectable Mail boundaries');
 		}
 		self::assertSame($expected, $actual);
-		self::assertCount(62, self::POINTS);
+		self::assertCount(66, self::POINTS);
 	}
 
 	/**

@@ -7,15 +7,17 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Mail\Integration;
 
-use OCA\Mcp\Modules\Mail\Presentation\MailRows;
+use OCA\Mcp\Modules\Mail\Presentation\{MailRows, MailTagMessages};
+use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
+use OCP\AppFramework\Db\DoesNotExistException;
 use OCA\Mcp\Modules\Mail\MailUnavailableException;
 use OCA\Mail\Db\TagMapper;
 use Psr\Container\ContainerInterface;
 
 /** The Mail UI's tag catalogue, Message-ID links and native keyword mutation; no parallel IMAP or SQL. */
 final class MailTagGateway {
-	/** @param MailServices $services Actor-aware native Mail service resolver. @param ContainerInterface $container Native tag mapper container. */
-	public function __construct(private MailServices $services, private ContainerInterface $container) {}
+	/** @param MailServices $services Actor-aware native Mail service resolver. @param ContainerInterface $container Native tag mapper container. @param MailTagSession $session Checked native selection. */
+	public function __construct(private MailServices $services, private ContainerInterface $container, private MailTagSession $session) {}
 
 	/** @param string $userId Actor. @return list<array{id:int,name:string,imapLabel:string,color:string}> User-wide catalogue. */
 	public function catalog(string $userId): array {
@@ -28,10 +30,24 @@ final class MailTagGateway {
 		return $this->rows($byMessage[(string)$message->getMessageId()] ?? []);
 	}
 
-	/** @param string $userId Actor. @param array{account:object,mailbox:object,message:object} $found Admitted objects. @param int $id Existing tag id. @param bool $add Add rather than remove. @return void One native attempt, no rollback. */
-	public function apply(string $userId, array $found, int $id, bool $add): void {
-		$tag = $this->mapper($userId)->getTagForUser($id, $userId);
-		$this->services->mailManager($userId)->tagMessage($found['account'], (string)$found['mailbox']->getName(), $found['message'], $tag, $add);
+	/** @param string $userId Actor. @param array{account:object,mailbox:object,message:object} $found Admitted objects. @param list<int> $add Existing ids to add. @param list<int> $remove Existing ids to remove. @return string Native keyword support, never a claim of keyword write verification. One attempt per changed tag, on the same checked selection, no rollback. */
+	public function apply(string $userId, array $found, array $add, array $remove): string {
+		if ($add === [] && $remove === []) { return 'not_checked'; }
+		$mapper = $this->mapper($userId);
+		$manager = $this->services->mailManager($userId);
+		$tags = [];
+		try {
+			foreach ([...$add, ...$remove] as $id) { $tags[$id] = $mapper->getTagForUser($id, $userId); }
+		} catch (DoesNotExistException) { throw new ToolFailure(MailTagMessages::notFound()); }
+		$keywordsSupported = false;
+		$this->session->run($userId, $found, static function (object $client) use ($manager, $found, $tags, $add, $remove, &$keywordsSupported): void {
+			$keywordsSupported = $manager->isPermflagsEnabled($client, $found['account'], (string)$found['mailbox']->getName());
+			try {
+				foreach ($remove as $id) { $manager->tagMessagesWithClient($client, $found['account'], $found['mailbox'], [$found['message']], $tags[$id], false); }
+				foreach ($add as $id) { $manager->tagMessagesWithClient($client, $found['account'], $found['mailbox'], [$found['message']], $tags[$id], true); }
+			} catch (\Throwable $error) { throw new MailTagWriteFailure('Native Mail tag attempt failed', 0, $error); }
+		});
+		return $keywordsSupported ? 'unverified' : 'unsupported';
 	}
 
 	/** @param string $userId Actor. @return object Native mapper, resolved only while Mail is enabled. @throws MailUnavailableException When the native service is unavailable. */

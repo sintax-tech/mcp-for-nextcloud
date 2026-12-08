@@ -25,6 +25,7 @@ require_once __DIR__ . '/../../../../stubs/OCA/Mail/Events/MessageDeletedEvent.p
 final class MailPlanScene {
 	/** Arguments of each write of the module, by tool. */
 	public const ARGUMENTS = [
+		'mail_set_tags' => ['message_id' => 7, 'add' => [1]],
 		'mail_set_flags' => ['message_id' => 7, 'seen' => true, 'flagged' => true],
 		'mail_move_message' => ['message_id' => 7, 'mailbox_id' => 2],
 		'mail_create_draft' => ['account_id' => 11, 'to' => ['bob@example.com'], 'subject' => 'Budget review', 'body' => "Hello Bob,\n\nthe numbers.\n"],

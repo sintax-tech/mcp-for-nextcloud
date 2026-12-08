@@ -17,7 +17,8 @@ use OCP\Files\Folder;
 
 /**
  * Runs files_hash inside the actor view: admits the file on every alias, computes its digests, then resolves and
- * admits it again and refuses the answer when its id, etag, modification time or size changed during the read.
+ * admits it again with the gate's caches dropped, and refuses the answer when its id, etag, modification time or size
+ * changed during the read.
  */
 final class HashFileHandler {
 	/**
@@ -52,7 +53,7 @@ final class HashFileHandler {
 		$file = $this->files->get($root, $path);
 		$before = self::state($file);
 		$hashes = FileDigests::of($file, $algorithms);
-		if (self::state($this->files->get($root, $path)) !== $before) {
+		if (self::state($this->files->fresh($root, $path)) !== $before) {
 			throw new ToolFailure(HashingMessages::changedDuringRead());
 		}
 		$data = ['path' => $path, 'size' => $before['size'], 'etag' => $before['etag'], 'mtime' => $before['mtime'],

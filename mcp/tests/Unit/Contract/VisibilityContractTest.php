@@ -983,6 +983,46 @@ final class VisibilityContractTest extends TestCase {
 			$this->assertSame(CommonMessages::notFound(), $e->getMessage());
 		}
 	}
+	/**
+	 * FH-63: an exclusion tag put on the file, or on an ancestor folder, while files_hash reads the content is seen by
+	 * the second admission through the real guard (its caches dropped), so no hash of a now excluded item is answered.
+	 */
+	public function testFilesHashSeesAnExclusionTaggedDuringTheRead(): void {
+		$direct = $this->tree->addFile('/alice/files/live.txt', 'abc');
+		$folder = $this->tree->addFolder('/alice/files/Live');
+		$this->tree->addFile('/alice/files/Live/inner.txt', 'abc');
+		$registry = $this->registry([$this->build(FilesModule::class)]);
+		foreach (['/live.txt' => $direct, '/Live/inner.txt' => $folder] as $path => $tagged) {
+			$this->tagAssignments = [];
+			$this->guard->clearCache();
+			$clean = $registry->call('files_hash', ['path' => $path], 'alice');
+			$this->assertSame(md5('abc'), $clean['structuredContent']['hashes']['md5']['value'] ?? null, 'control: ' . json_encode($clean));
+			$resolutions = 0;
+			$this->tree->beforeGet = function (string $resolved) use ($path, $tagged, &$resolutions): void {
+				if ($resolved === '/alice/files' . $path && ++$resolutions === 2) {
+					$this->tagAssignments[(string)$tagged] = [self::HIDDEN_TAG];
+				}
+			};
+			$out = $registry->call('files_hash', ['path' => $path], 'alice');
+			$this->tree->beforeGet = null;
+			$this->assertSame(2, $resolutions, $path);
+			$this->assertSame(\OCA\Mcp\Mcp\Tools\Results\ToolResult::error(CommonMessages::notFound()), $out, $path);
+		}
+		$this->assertSame([], $this->tree->ops);
+	}
+
+	/** FH-63: a file without read permission answers files_hash with the whole envelope of a path that does not exist. */
+	public function testFilesHashAnswersAnUnreadableFileLikeAMissingOne(): void {
+		$this->tree->addFile('/alice/files/unreadable.txt', 'abc', 'text/plain', ['readable' => false]);
+		$this->tree->addFolder('/alice/files/UnreadableFolder', ['readable' => false]);
+		$registry = $this->registry([$this->build(FilesModule::class)]);
+		$missing = $registry->call('files_hash', ['path' => '/missing.txt'], 'alice');
+		$this->assertSame(\OCA\Mcp\Mcp\Tools\Results\ToolResult::error(CommonMessages::notFound()), $missing);
+		foreach (['/unreadable.txt', '/UnreadableFolder'] as $path) {
+			$this->assertSame(json_encode($missing), json_encode($registry->call('files_hash', ['path' => $path], 'alice')), $path);
+		}
+	}
+
 	/** V7/V12: hidden collisions and failed collision resolution refuse before effects. */
 	public function testV7HiddenDestinationAndResolutionFailureUseGenericRefusal(): void {
 		$this->tree->addFile('/alice/files/source.txt', 'source');

@@ -14,7 +14,10 @@ use OCA\Mcp\Platform\FileAccess\CommonMessages;
 use OCA\Mcp\Platform\FileAccess\NodeAccess;
 use OCP\Files\File;
 use OCP\Files\Folder;
+use OCP\Files\ForbiddenException;
 use OCP\Files\Node;
+use OCP\Files\NotFoundException;
+use OCP\Files\NotPermittedException;
 use Throwable;
 
 /**
@@ -24,7 +27,10 @@ use Throwable;
  * ({@see FilesAccessGuard}) and the native read, like files_read. Then every alias of the file id in the actor's tree
  * must be a readable regular file that passes the same gate: a file reached through one clean path is refused while
  * another alias of it is excluded or outside the scope. A hidden, missing or unreadable file answers like a missing one;
- * only a visible folder is refused as "not a file".
+ * only a visible, readable folder is refused as "not a file".
+ *
+ * {@see self::fresh()} decides again from the native state: the gate's caches (tags, ancestors, shares, scope) are
+ * dropped first, so a tag or scope change made by another request while the content was read is seen.
  */
 final class HashableFile {
 	/** More aliases than this are refused instead of being checked one by one. */
@@ -44,11 +50,40 @@ final class HashableFile {
 	 * @throws PolicyUnavailable when the Files scope cannot be read
 	 */
 	public function get(Folder $root, string $path): File {
-		$file = NodeAccess::requireFile(NodeAccess::get($root, $path, $this->guard));
+		$file = NodeAccess::requireFile($this->visible($root, $path));
 		if (!$this->everyAliasAdmitted($root, $file)) {
 			throw new ToolFailure(CommonMessages::notFound());
 		}
 		return $file;
+	}
+
+	/**
+	 * The same admission as {@see self::get()}, after the gate forgot every cached decision.
+	 *
+	 * @param Folder $root the actor's root
+	 * @param string $path normalized user-relative path
+	 * @return File the file, admitted again on every alias from the current tags, scope and ancestors
+	 * @throws ToolFailure not found for a hidden, missing or unreadable file or alias; not a file for a visible folder
+	 * @throws PolicyUnavailable when the Files scope cannot be read
+	 */
+	public function fresh(Folder $root, string $path): File {
+		$this->guard->clearCache();
+		return $this->get($root, $path);
+	}
+
+	/**
+	 * @param Folder $root the actor's root
+	 * @param string $path normalized user-relative path
+	 * @return Node the node at the path, inside the gate and readable
+	 * @throws ToolFailure not found for a hidden, missing, unreadable or forbidden path, like a path that does not exist
+	 * @throws PolicyUnavailable when the Files scope cannot be read
+	 */
+	private function visible(Folder $root, string $path): Node {
+		try {
+			return NodeAccess::get($root, $path, $this->guard);
+		} catch (ToolFailure|NotFoundException|NotPermittedException|ForbiddenException) {
+			throw new ToolFailure(CommonMessages::notFound());
+		}
 	}
 
 	/**

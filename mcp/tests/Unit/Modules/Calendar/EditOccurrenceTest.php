@@ -11,6 +11,18 @@ use Sabre\VObject\Reader;
 
 /** The existing update tool changes exactly one original identity; both preview and receipt describe that instance. */
 final class EditOccurrenceTest extends OccurrenceEditingCase {
+	/** @return void The first guests on a series without an organizer can be added to one occurrence. */
+	public function testFirstGuestsOnAnOccurrenceWithoutOrganizer(): void {
+		$master = $this->master($this->stored())->serialize();
+		$this->call('calendar_update_event', $this->arguments(['attendees' => ['carla']]));
+		$written = $this->stored();
+		self::assertSame($master, $this->master($written)->serialize());
+		$override = $this->override($written);
+		self::assertSame('mailto:carla@example.invalid', (string)$override->ATTENDEE);
+		self::assertSame('mailto:alice@example.invalid', (string)$override->ORGANIZER);
+		self::assertCount(1, $this->dav->calls);
+	}
+
 	/** @return void An occurrence cannot add guests under another organizer, even on an uninvited series. */
 	public function testForeignOrganizerRefusesFirstOccurrenceGuests(): void {
 		$this->seed("ORGANIZER:mailto:bob@example.invalid\n");

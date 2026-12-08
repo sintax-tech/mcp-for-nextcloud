@@ -39,11 +39,11 @@ final class SeriesSplitChange {
 	 * @param array<string, mixed> $arguments Validated update arguments; splitFrom and the identifying fields are ignored.
 	 * @param string $userId Actor already admitted by {@see SeriesSplitPolicy}.
 	 * @param VCalendar $series New series, changed in place.
-	 * @return void Nothing changes when only splitFrom is given.
+	 * @return list<array{uid:string, email:string, displayName:string, kind:string}> Admitted external guests for the new series.
 	 * @throws CalendarException When the series cannot be read or an all-day series would become timed.
 	 * @throws CalendarArgumentException When a date, guest, reminder or repetition is invalid.
 	 */
-	public function apply(array $arguments, string $userId, VCalendar $series): void {
+	public function apply(array $arguments, string $userId, VCalendar $series): array {
 		$before = new StoredEvent(0, '', '', clone $series);
 		$master = (new StoredEvent(0, '', '', $series))->master() ?? throw CalendarException::notFound();
 		$timing = array_intersect_key($arguments, array_flip(self::TIMING_FIELDS));
@@ -55,13 +55,14 @@ final class SeriesSplitChange {
 		}
 		$this->builder->setText($master, array_intersect_key($arguments, array_flip(self::TEXT_FIELDS)));
 		$this->guestChanges->requireCompleteUpdate($arguments);
-		$this->guestChanges->apply($master, $arguments, $userId, $series);
+		$externalGuests = $this->guestChanges->apply($master, $arguments, $userId, $series);
 		if ($admitted) {
 			$this->series->rewrite($arguments, $before, $master, array_intersect_key($timing, ['start' => true, 'timeZone' => true, 'allDay' => true]) !== [], true);
 			if (array_key_exists('recurrence', $arguments)) { $this->keepMigrated($master, $before->master() ?? throw CalendarException::notFound(), (array)$arguments['recurrence']); }
 		}
 		EventAlarms::apply($master, $arguments);
 		\OCA\Mcp\Modules\Calendar\Composing\EventAvailability::apply($master, $arguments, $series);
+		return $externalGuests;
 	}
 
 	/**

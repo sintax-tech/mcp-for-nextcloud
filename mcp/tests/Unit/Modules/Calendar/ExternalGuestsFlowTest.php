@@ -146,9 +146,10 @@ final class ExternalGuestsFlowTest extends CalendarTestCase {
 	public function testExternalGuestDoesNotHideInternalWarningsForAnInvisibleUid(): void {
 		$this->hiddenGuestAccounts = ['bob'];
 		$this->busyEmails = ['bob@example.invalid'];
-		$plan = $this->module->preview('calendar_create_event', $this->args() + ['attendees'=>['bob']], 'alice');
+		$plan = $this->module->preview('calendar_create_event', array_replace($this->args(), ['attendees' => ['bob'], 'external_guests' => ['MAILTO:OUTSIDE@example.net']]), 'alice');
 		self::assertContains('calendarNotShared', array_column($plan['warnings'], 'type'));
 		self::assertContains('busy', array_column($plan['warnings'], 'type'));
+		self::assertStringContainsString('outside@example.net', implode(' ', array_column($plan['warnings'], 'message')));
 		$this->assertNoWrites();
 	}
 

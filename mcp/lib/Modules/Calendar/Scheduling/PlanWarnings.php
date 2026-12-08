@@ -91,7 +91,7 @@ final class PlanWarnings {
 		}
 		$timing = $this->builder->timing($master);
 		$isUpdate = $tool === 'calendar_update_event';
-		$guests = $this->guests($tool, $master, $arguments, $userId);
+		$guests = $this->guests($tool, $master, $arguments, $userId, $prepared->externalGuests);
 		if ($isUpdate && $prepared->split === null && !$this->changed($prepared, $timing, $master)) {
 			return $none;
 		}
@@ -116,20 +116,16 @@ final class PlanWarnings {
 	 * @param VEvent $master proposed event
 	 * @param array<string, mixed> $arguments tool arguments
 	 * @param string $userId acting user
+	 * @param list<array{uid:string, email:string, displayName:string, kind:string}> $externalGuests Participants already resolved by external admission.
 	 * @return list<array{uid:string, email:string, displayName:string, kind?:string}>|null participants to check, or null for tools that do not check them
 	 */
-	private function guests(string $tool, VEvent $master, array $arguments, string $userId): ?array {
+	private function guests(string $tool, VEvent $master, array $arguments, string $userId, array $externalGuests): ?array {
 		if ($tool !== 'calendar_create_event' && $tool !== 'calendar_update_event') {
 			return null;
 		}
 		if ($tool === 'calendar_create_event' || array_key_exists('attendees', $arguments)) {
 			try {
-				$guests = $this->attendees->resolve($arguments['attendees'] ?? [], $userId);
-				foreach ($arguments['external_guests'] ?? [] as $input) {
-					$email = strtolower((string)preg_replace('/^mailto:/i', '', $input));
-					$guests[] = ['uid' => $email, 'email' => $email, 'displayName' => $email, 'kind' => 'external'];
-				}
-				return $guests;
+				return [...$this->attendees->resolve($arguments['attendees'] ?? [], $userId), ...$externalGuests];
 			} catch (Throwable $e) {
 				$this->failed($e);
 				return null;

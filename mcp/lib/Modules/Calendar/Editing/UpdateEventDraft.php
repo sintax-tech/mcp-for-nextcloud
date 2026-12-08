@@ -122,12 +122,12 @@ final class UpdateEventDraft implements \OCA\Mcp\Modules\Calendar\Approval\Calen
 			$this->builder->setTiming($master, $this->mergeTiming($master, $timingChanges, $series ? $this->series->zone($before) : null));
 		}
 		$this->builder->setText($master, $textChanges);
+		$externalGuests = [];
 		if ($guestChanges) {
-			$addingFirstGuests = !isset($master->ATTENDEE) && (!empty($arguments['attendees']) || !empty($arguments['external_guests']));
-			if (!$series && !$addingFirstGuests && !$this->isOrganizer($master, $userId)) {
+			if (!$series && !$this->isOrganizer($master, $userId)) {
 				throw CalendarException::blocked(CalendarMessages::notOrganizer());
 			}
-			$this->guestChanges->apply($master, $arguments, $userId, $series ? $stored->vcalendar : null);
+			$externalGuests = $this->guestChanges->apply($master, $arguments, $userId, $series ? $stored->vcalendar : null);
 		}
 		if ($series) {
 			$this->series->apply($arguments, $before, $master, array_intersect_key($timingChanges, ['start' => true, 'timeZone' => true, 'allDay' => true]) !== []);
@@ -160,7 +160,7 @@ final class UpdateEventDraft implements \OCA\Mcp\Modules\Calendar\Approval\Calen
 				?? throw new \RuntimeException(CalendarMessages::DAV_FAILURE);
 			$written = $this->events->parse($row['data']) ?? throw new \RuntimeException(CalendarMessages::DAV_FAILURE);
 			return SchemaBuilder::result($map($written, $row));
-		});
+		}, externalGuests: $externalGuests);
 	}
 
 	/**

@@ -175,6 +175,21 @@ final class McpExternalGuestsTest extends IntegrationTestCase {
 		$expected = \Sabre\VObject\Reader::read($ics)->VEVENT->ORGANIZER->serialize();
 		foreach ($events as $event) { self::assertSame($expected, $event->ORGANIZER->serialize()); }
 
+		$unorganized = 'eg66-no-organizer';
+		$backend->createCalendarObject($this->calendar, 'unorganized.ics', str_replace(
+			[$uid, $organizer . "\r\n"], [$unorganized, ''], $ics,
+		));
+		$firstGuest = $client->write('calendar_update_event', [
+			'calendar' => $path, 'uid' => $unorganized, 'recurrenceId' => '2026-12-10T12:00:00Z',
+			'attendees' => [], 'external_guests' => ['eg66-first-occurrence@example.net'], 'send_invitations' => false,
+		]);
+		self::assertTrue($firstGuest->ok(), $firstGuest->describe());
+		$components = array_values(\Sabre\VObject\Reader::read($this->readDav($path . 'unorganized.ics', $credential))->select('VEVENT'));
+		self::assertCount(2, $components);
+		self::assertFalse(isset($components[0]->ORGANIZER));
+		self::assertSame('mailto:eg66-organizer@example.net', (string)$components[1]->ORGANIZER);
+		self::assertSame('mailto:eg66-first-occurrence@example.net', (string)$components[1]->ATTENDEE);
+
 		$people = Server::get(IUserManager::class);
 		$bob = $people->get(Fixtures::BOB);
 		self::assertNotNull($bob);

@@ -49,16 +49,19 @@ final class OccurrencePolicy {
 			(new OccurrenceParticipation($this->attendees))->validate($stored, $selected, $arguments, $userId);
 			return;
 		}
-		$invited = !empty($arguments['attendees']) || !empty($arguments['external_guests']);
+		$invited = false;
 		foreach ($stored->vcalendar->select('VEVENT') as $event) {
 			if (isset($event->ATTENDEE)) { $invited = true; break; }
 		}
-		if (!$invited) { return; }
+		if (!$invited && empty($arguments['attendees']) && empty($arguments['external_guests'])) { return; }
 		$master = $stored->master();
 		$organizer = $master?->ORGANIZER;
 		$instanceOrganizer = $selected->event->ORGANIZER ?? $organizer;
+		if (!$invited && $organizer === null && $instanceOrganizer === null) { return; }
 		$actor = 'mailto:' . strtolower($this->attendees->organizer($userId)['email']);
-		if ($organizer === null || strtolower((string)$organizer) !== $actor || strtolower((string)$instanceOrganizer) !== $actor) {
+		if (($invited && $organizer === null)
+			|| ($organizer !== null && strcasecmp((string)$organizer, $actor) !== 0)
+			|| ($instanceOrganizer !== null && strcasecmp((string)$instanceOrganizer, $actor) !== 0)) {
 			throw CalendarException::blocked(CalendarMessages::notOrganizer());
 		}
 	}

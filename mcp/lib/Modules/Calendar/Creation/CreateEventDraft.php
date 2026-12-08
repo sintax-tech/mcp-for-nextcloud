@@ -94,7 +94,7 @@ final class CreateEventDraft implements \OCA\Mcp\Modules\Calendar\Approval\Calen
 		$this->events->assertFree($calendar, $uid, $uri);
 		$text = array_intersect_key($arguments, ['summary' => true, 'location' => true, 'description' => true]);
 		$vcalendar = $this->builder->create($uid, $text, $timing, $this->time->now());
-		$this->guestChanges->apply($vcalendar->VEVENT, array_intersect_key($arguments, ['attendees' => true, 'external_guests' => true, 'send_invitations' => true]), $userId);
+		$externalGuests = $this->guestChanges->apply($vcalendar->VEVENT, array_intersect_key($arguments, ['attendees' => true, 'external_guests' => true, 'send_invitations' => true]), $userId);
 		\OCA\Mcp\Modules\Calendar\Composing\EventAlarms::apply($vcalendar->VEVENT, $arguments);
 		\OCA\Mcp\Modules\Calendar\Composing\EventAvailability::apply($vcalendar->VEVENT, $arguments);
 		$this->series->apply($arguments, $userId, $vcalendar, $timing);
@@ -118,6 +118,6 @@ final class CreateEventDraft implements \OCA\Mcp\Modules\Calendar\Approval\Calen
 				?? throw new \RuntimeException(CalendarMessages::DAV_FAILURE);
 			$written = $this->events->parse($row['data']) ?? throw new \RuntimeException(CalendarMessages::DAV_FAILURE);
 			return SchemaBuilder::result($map($written, $row));
-		});
+		}, externalGuests: $externalGuests);
 	}
 }

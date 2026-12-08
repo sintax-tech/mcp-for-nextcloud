@@ -30,12 +30,12 @@ final class EventGuestChange {
 	 * @param array<string,mixed> $arguments Requested patches.
 	 * @param string $actor Organizer actor.
 	 * @param VCalendar|null $series Whole series when the caller is changing its master.
-	 * @return void
+	 * @return list<array{uid:string, email:string, displayName:string, kind:string}> Admitted external guests for the proposal.
 	 */
-	public function apply(VEvent $event, array $arguments, string $actor, ?VCalendar $series = null): void {
+	public function apply(VEvent $event, array $arguments, string $actor, ?VCalendar $series = null): array {
 		$includesExternal = array_key_exists('external_guests', $arguments);
 		if (!array_key_exists('attendees', $arguments) && !$includesExternal) {
-			return;
+			return [];
 		}
 
 		$external = $includesExternal
@@ -50,7 +50,7 @@ final class EventGuestChange {
 		}
 		if ($guests === []) {
 			unset($event->ATTENDEE);
-			return;
+			return [];
 		}
 
 		$previous = (string)$event->ORGANIZER;
@@ -59,11 +59,17 @@ final class EventGuestChange {
 		if ($series !== null && $previous !== '' && strcasecmp($previous, (string)$event->ORGANIZER) !== 0) {
 			// Sabre requires one organizer across a series. Migrate explicit copies of the former organizer.
 			foreach ($series->select('VEVENT') as $component) {
-				if ($component !== $event && strcasecmp((string)$component->ORGANIZER, $previous) === 0) {
-					unset($component->ORGANIZER);
-					$component->add(clone $event->ORGANIZER);
+				$property = $component->ORGANIZER;
+				if ($component === $event || $property === null || strcasecmp((string)$property, $previous) !== 0) {
+					continue;
 				}
+				foreach (array_keys($property->parameters()) as $name) {
+					unset($property[$name]);
+				}
+				$property->setValue((string)$event->ORGANIZER);
+				$property['CN'] = $organizer['displayName'];
 			}
 		}
+		return $external;
 	}
 }

@@ -160,6 +160,21 @@ final class UpdateRecurringSeriesTest extends CalendarTestCase {
 		$this->assertNoWrites();
 	}
 
+	/** @return void Changing the organizer of an uninvited series changes only the organizer line of a stored exception. */
+	public function testFirstGuestsMigrateOnlyTheExceptionOrganizerLine(): void {
+		$this->recurrenceGrants = ['recurrence'];
+		$override = str_replace('X-OTHER-CLIENT:override',
+			"ORGANIZER;CN=Bob;X-P=1:mailto:bob@example.invalid\nX-KEEP;A=b:valor\nX-OTHER-CLIENT:override", self::OVERRIDE);
+		$this->store($override, "\nORGANIZER:mailto:bob@example.invalid");
+		$before = Reader::read($this->store->objects[1]['series.ics']['data'])->select('VEVENT')[1];
+		$this->call('calendar_update_event', $this->target(['attendees' => ['carla']]));
+		$written = Reader::read($this->store->objects[1]['series.ics']['data']);
+		$after = $written->select('VEVENT')[1];
+
+		self::assertSame('mailto:alice@example.invalid', (string)$after->ORGANIZER);
+		self::assertSame(str_replace($before->ORGANIZER->serialize(), $written->VEVENT->ORGANIZER->serialize(), $before->serialize()), $after->serialize());
+	}
+
 	/** @return void An organizer matching the actor keeps the original serialized property. */
 	public function testAddingSeriesGuestsPreservesTheActorsCustomOrganizer(): void {
 		$this->recurrenceGrants = ['recurrence'];

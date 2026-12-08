@@ -33,11 +33,11 @@ final class OccurrenceEdit {
 	 * @param array<string, mixed> $arguments Validated occurrence fields.
 	 * @param string $userId Admitted actor, never an impersonated organizer.
 	 * @param DateTimeImmutable $now Change-stamp time.
-	 * @return array{email:string, before:string, after:string}|null Own participation change for the preview, otherwise null.
+	 * @return array{participation:array{email:string, before:string, after:string}|null, externalGuests:list<array{uid:string, email:string, displayName:string, kind:string}>} Participation and admitted external guests for the preview.
 	 * @throws CalendarArgumentException When occurrence and series edits are mixed, or timing/guests/reminders are invalid.
 	 * @throws CalendarException When an imported component has ambiguous recurrence or timezone data.
 	 */
-	public function apply(StoredEvent $stored, LocatedOccurrence $selected, array $arguments, string $userId, DateTimeImmutable $now): ?array {
+	public function apply(StoredEvent $stored, LocatedOccurrence $selected, array $arguments, string $userId, DateTimeImmutable $now): array {
 		if (!array_key_exists('participationStatus', $arguments) && array_key_exists('recurrence', $arguments)) {
 			throw new CalendarArgumentException(OccurrenceMessages::seriesArguments(), 'recurrence', OccurrenceMessages::seriesArguments());
 		}
@@ -49,6 +49,7 @@ final class OccurrenceEdit {
 			throw CalendarException::conflict(RecurrenceMessages::unreadableRepetition());
 		}
 		$participation = null;
+		$externalGuests = [];
 		if (array_key_exists('participationStatus', $arguments)) {
 			$participation = (new OccurrenceParticipation($this->attendees))->apply($stored, $selected, $arguments, $userId);
 		} else {
@@ -59,14 +60,14 @@ final class OccurrenceEdit {
 			}
 			$this->builder->setText($event, array_intersect_key($arguments, array_flip(['summary', 'description', 'location'])));
 			$this->guestChanges->requireCompleteUpdate($arguments);
-			$this->guestChanges->apply($event, $arguments, $userId);
+			$externalGuests = $this->guestChanges->apply($event, $arguments, $userId);
 			EventAlarms::apply($event, $arguments);
 			EventAvailability::apply($event, $arguments);
 		}
 		$selected->id->applyTo($event);
 		if ($participation === null) { $this->builder->touch($event, $now); }
 		if (!$selected->existing) { $stored->vcalendar->add($event); }
-		return $participation;
+		return ['participation' => $participation, 'externalGuests' => $externalGuests];
 	}
 
 	/**

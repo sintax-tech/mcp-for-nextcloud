@@ -56,7 +56,7 @@ final class SeriesWarnings {
 			$single = new VCalendar(['PRODID' => EventBuilder::PRODID]);
 			$single->add($occurrence);
 			$one = $warnings->forWrite($tool, new PreparedCalendarWrite($prepared->source, $prepared->target, $previous[$index] ?? null, $single,
-				static fn (): array => throw new RuntimeException('An occurrence checked for warnings is never written'), null, $split), $arguments, $userId, $policy);
+				static fn (): array => throw new RuntimeException('An occurrence checked for warnings is never written'), null, $split, $prepared->externalGuests), $arguments, $userId, $policy);
 			$when = $occurrence->DTSTART->getDateTime()->format($occurrence->DTSTART->hasTime() ? 'Y-m-d H:i' : 'Y-m-d');
 			foreach ($one['warnings'] as $warning) {
 				if (!in_array($warning['type'], self::TIMELESS, true)) {

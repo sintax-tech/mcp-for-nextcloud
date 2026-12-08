@@ -145,7 +145,7 @@ final class CalendarDraftApproval {
 	 */
 	private static function changed(PreparedCalendarWrite $prepared): PreparedCalendarWrite {
 		return $prepared->split === null ? $prepared : new PreparedCalendarWrite($prepared->source, null, $prepared->before, $prepared->split->series,
-			static fn (): array => throw new \LogicException('A series checked for warnings is never written'), null, $prepared->split);
+			static fn (): array => throw new \LogicException('A series checked for warnings is never written'), null, $prepared->split, $prepared->externalGuests);
 	}
 
 	/**

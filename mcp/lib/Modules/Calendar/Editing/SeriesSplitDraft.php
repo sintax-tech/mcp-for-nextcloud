@@ -74,7 +74,7 @@ final class SeriesSplitDraft implements CalendarDraft {
 		$uid = EventUid::random();
 		$split = $this->partition->split($before->vcalendar, $cut, $uid, $this->time->now());
 		$migrated = clone $split->new;
-		$this->changes->apply($arguments, $userId, $split->new);
+		$externalGuests = $this->changes->apply($arguments, $userId, $split->new);
 		if (($affected = $this->identities->affected($split->new, $uid) + $this->identities->lost($migrated, $split->new, $uid)) > 0) {
 			throw CalendarException::conflict(SeriesSplitMessages::affected($affected));
 		}
@@ -93,6 +93,6 @@ final class SeriesSplitDraft implements CalendarDraft {
 			$this->identities->counts($split->new, $uid, $migrated),
 			$this->forecast->messages($userId, $principals, $new, null), $this->forecast->messages($userId, $principals, $old, $current), $principals, $notify, $migrated);
 		return new PreparedCalendarWrite($calendar, null, $before, $split->old,
-			fn (): array => $this->writes->write($calendar, $before, $split->old, $context, $arguments, $userId), null, $context);
+			fn (): array => $this->writes->write($calendar, $before, $split->old, $context, $arguments, $userId), null, $context, $externalGuests);
 	}
 }

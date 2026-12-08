@@ -60,11 +60,11 @@ final class OccurrenceDraft implements CalendarDraft {
 		$before = new StoredEvent($stored->id, $stored->uri, $stored->etag, clone $stored->vcalendar, $stored->policy);
 		$this->policy->requireRole($before, $selected, $userId, $arguments);
 		$previous = clone $selected->event;
-		$participation = $this->editor->apply($stored, $selected, $arguments, $userId, $this->time->now());
+		['participation' => $participation, 'externalGuests' => $externalGuests] = $this->editor->apply($stored, $selected, $arguments, $userId, $this->time->now());
 		$this->capacity->assertWritable($userId, $stored->vcalendar->serialize(), $before->vcalendar->serialize(),
 			array_values(array_unique([$calendar->ownerPrincipal, 'principals/users/' . $userId])), ($arguments['send_invitations'] ?? false) === true);
 		$context = new OccurrenceWriteContext($selected->id, $previous, clone $selected->event, $participation);
 		return new PreparedCalendarWrite($calendar, null, $before, $stored->vcalendar,
-			fn (): array => $this->receipt->update($calendar, $stored, $before, $context, $arguments, $userId), $context);
+			fn (): array => $this->receipt->update($calendar, $stored, $before, $context, $arguments, $userId), $context, externalGuests: $externalGuests);
 	}
 }

@@ -7,6 +7,12 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 All notable changes to the native Nextcloud app (`mcp/`). Versions follow `mcp/appinfo/info.xml`.
 
+## Unreleased
+
+### Added
+
+- **Send a native notification to the own account ([#57](https://github.com/sintax-tech/mcp-for-nextcloud/issues/57)):** `notifications_send` creates one Nextcloud notification for the account the MCP session acts for, through the server-side notification manager (`OCP\Notification\IManager`) under the app id `mcp`, with a required `subject` and an optional `message` and `link`. It appears in the web UI, the mobile apps and, with notify_push installed, as a native push. The unconfirmed call returns only a plan; `confirm: true` sends once and reads the stored row back, and a failed or unverifiable send is reported and never retried. The recipient is always the session's own account and impersonation is refused. Requires the new `notifications.send` permission, which starts denied in every installation, upgrade, group and level like every write, and the compatible Notifications app. Reading notifications stays available as `notifications_list` (`notifications.read`) and dismissing as `notifications_dismiss` (`notifications.dismiss`); the new permission changes neither.
+
 ## 1.5.0 — 2026-12-07
 
 MCP for Cloud 1.5.0 adds resource restrictions for users and groups, personal and administrative protection for individual items, and more ways to work with recurring events, Talk file conversations and Mail. The catalog adds nine tools and ten permissions. All ten permissions start denied, including in saved Full levels and groups. Upgrading grants no new access. The database migration creates two empty tables for group resource scopes and leaves existing tables and rows intact.

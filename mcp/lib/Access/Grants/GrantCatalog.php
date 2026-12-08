@@ -55,7 +55,9 @@ final class GrantCatalog {
 		'collectives' => ['read', 'create', 'edit', 'move', 'collective.create', 'members'],
 		// Sensitive routine reads and all new writes are opt-in (1.4.0).
 		'activity' => ['read'],
-		'notifications' => ['read', 'dismiss'],
+		// 'send' (#57) is one literal operation: creating a native notification for the session's own user. It starts
+		// denied in every installation, upgrade, group and level, and 'read' or 'dismiss' never imply it.
+		'notifications' => ['read', 'dismiss', 'send'],
 		'availability' => ['read', 'absence'],
 		'status' => ['read', 'edit'],
 		'routines' => ['prepare', 'meeting', 'mailtask'],

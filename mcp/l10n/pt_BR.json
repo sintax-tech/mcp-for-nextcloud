@@ -2626,6 +2626,21 @@
     "The new series was accepted, but its contents could not be verified. The MCP did not shorten the original series; occurrences may be duplicated from the split. Review both series before another action; do not repeat this write automatically." : "A série nova foi aceita, mas não foi possível verificar seu conteúdo. O MCP não encurtou a série original; as ocorrências podem estar duplicadas a partir da divisão. Confira as duas séries antes de outra ação; não repita esta gravação automaticamente.",
     "The shortened original series was accepted, but its readback could not be verified. The new series was created and verified. Review both series before another action; do not repeat this write automatically." : "A série original encurtada foi aceita, mas não foi possível verificar sua releitura. A série nova foi criada e verificada. Confira as duas séries antes de outra ação; não repita esta gravação automaticamente.",
     "New series UID: %s." : "UID da série nova: %s.",
-    "series.split" : "dividir uma série recorrente"
+    "series.split" : "dividir uma série recorrente",
+    "Send own notification" : "Enviar notifica\u00e7\u00e3o pr\u00f3pria",
+    "MCP for Cloud" : "MCP for Cloud",
+    "Send a notification to your own account." : "Envia uma notifica\u00e7\u00e3o para a sua pr\u00f3pria conta.",
+    "Link: %s" : "Link: %s",
+    "The notification is delivered to your own account and cannot be recalled once sent." : "A notifica\u00e7\u00e3o \u00e9 entregue \u00e0 sua pr\u00f3pria conta e n\u00e3o pode ser recolhida depois de enviada.",
+    "The notification was sent to your own account. A later read shows it with this id." : "A notifica\u00e7\u00e3o foi enviada para a sua pr\u00f3pria conta. Uma leitura posterior a mostra com este id.",
+    "The notification could not be sent. Nothing was stored, and it was not tried again." : "A notifica\u00e7\u00e3o n\u00e3o p\u00f4de ser enviada. Nada foi armazenado e n\u00e3o foi tentado novamente.",
+    "The notification may have been sent, but the result is uncertain. It was not tried again." : "A notifica\u00e7\u00e3o pode ter sido enviada, mas o resultado \u00e9 incerto. N\u00e3o foi tentado novamente.",
+    "Sending notifications is not available." : "O envio de notifica\u00e7\u00f5es n\u00e3o est\u00e1 dispon\u00edvel.",
+    "Sending a notification while impersonating another account is not allowed." : "N\u00e3o \u00e9 permitido enviar uma notificaci\u00f3n enquanto se personifica outra conta.",
+    "The signed-in account does not match the account that would receive this notification." : "A conta autenticada n\u00e3o corresponde \u00e0 conta que receberia esta notifica\u00e7\u00e3o.",
+    "You cannot send notifications." : "Voc\u00ea n\u00e3o pode enviar notifica\u00e7\u00f5es.",
+    "Provide a subject of 1 to 255 characters, an optional message of at most 1000 characters and an optional http(s) link of at most 2048 characters." : "Forne\u00e7a um assunto de 1 a 255 caracteres, uma mensagem opcional de no m\u00e1ximo 1000 caracteres e um link http(s) opcional de no m\u00e1ximo 2048 caracteres.",
+    "send notifications" : "enviar notifica\u00e7\u00f5es",
+    "Send own notifications to the own account; starts off" : "Enviar notifica\u00e7\u00f5es pr\u00f3prias para a pr\u00f3pria conta; come\u00e7a desligado"
 },"pluralForm" : "nplurals=3; plural=(n == 0 || n == 1) ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;"
 }

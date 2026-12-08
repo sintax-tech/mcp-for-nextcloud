@@ -14,7 +14,7 @@ final class RoutineCatalogAdditions {
 		'files' => ['tags', 'comments', 'move_across', 'favorites'], 'deck' => ['labels'],
 		'calendar' => ['availability', 'recurrence', 'subscriptions', 'occurrence.edit', 'occurrence.delete', 'series.split'],
 		'mail' => ['save', 'reply', 'attach_files'], 'talk' => ['file.initialize'],
-		'activity' => ['read'], 'notifications' => ['read', 'dismiss'],
+		'activity' => ['read'], 'notifications' => ['read', 'dismiss', 'send'],
 		'availability' => ['read', 'absence'], 'status' => ['read', 'edit'],
 		'routines' => ['prepare', 'meeting', 'mailtask'],
 	];

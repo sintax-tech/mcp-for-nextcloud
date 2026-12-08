@@ -2627,6 +2627,8 @@ OC.L10N.register(
     "The new series was accepted, but its contents could not be verified. The MCP did not shorten the original series; occurrences may be duplicated from the split. Review both series before another action; do not repeat this write automatically." : "A série nova foi aceita, mas não foi possível verificar seu conteúdo. O MCP não encurtou a série original; as ocorrências podem estar duplicadas a partir da divisão. Confira as duas séries antes de outra ação; não repita esta gravação automaticamente.",
     "The shortened original series was accepted, but its readback could not be verified. The new series was created and verified. Review both series before another action; do not repeat this write automatically." : "A série original encurtada foi aceita, mas não foi possível verificar sua releitura. A série nova foi criada e verificada. Confira as duas séries antes de outra ação; não repita esta gravação automaticamente.",
     "New series UID: %s." : "UID da série nova: %s.",
-    "series.split" : "dividir uma série recorrente"
+    "series.split" : "dividir uma série recorrente",
+    "send notifications" : "enviar notifica\u00e7\u00f5es",
+    "Send own notifications to the own account; starts off" : "Enviar notifica\u00e7\u00f5es pr\u00f3prias para a pr\u00f3pria conta; come\u00e7a desligado"
 },
 "nplurals=3; plural=(n == 0 || n == 1) ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;");

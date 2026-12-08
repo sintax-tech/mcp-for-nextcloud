@@ -149,14 +149,14 @@ abstract class CalendarTestCase extends TestCase {
 		});
 		$accounts = new \OCA\Mcp\Modules\Calendar\Composing\InvitableGuestAccounts($search, $this->users());
 		$attendees = new AttendeeResolver($this->users());
-		$guestChanges = new \OCA\Mcp\Modules\Calendar\Composing\EventGuestChange($attendees, new \OCA\Mcp\Modules\Calendar\Composing\ExternalGuestAdmission($grants, $accounts, $appConfig), $accounts, $builder);
+		$guestChanges = new \OCA\Mcp\Modules\Calendar\Composing\EventGuestChange($attendees, new \OCA\Mcp\Modules\Calendar\Composing\ExternalGuestAdmission($grants, $accounts, $appConfig), $builder);
 		$disclosure = new \OCA\Mcp\Modules\Calendar\Presentation\GuestDisclosure($grants, $accounts);
 		$scheduling = new Scheduling($appConfig, $disclosure);
 
-		$createEvent = new CreateEventDraft($access, $guard, $this->dav, $this->store, $repository, $builder, $mapper, $dates, $attendees, $scheduling, $time, \OCA\Mcp\Tests\Unit\Modules\Calendar\RecurrenceDoubles::series($grants), $this->createMock(\OCA\Mcp\Modules\Calendar\Writing\RecurrenceCapacity::class), $guestChanges);
+		$createEvent = new CreateEventDraft($access, $guard, $this->dav, $this->store, $repository, $builder, $mapper, $dates, $scheduling, $time, \OCA\Mcp\Tests\Unit\Modules\Calendar\RecurrenceDoubles::series($grants), $this->createMock(\OCA\Mcp\Modules\Calendar\Writing\RecurrenceCapacity::class), $guestChanges);
 		$updateEvent = new UpdateEventDraft($access, $guard, $this->dav, $this->store, $repository, $builder, $mapper, $dates, $attendees, $scheduling, $time, \OCA\Mcp\Tests\Unit\Modules\Calendar\RecurrenceDoubles::seriesEdit($grants), $this->createMock(\OCA\Mcp\Modules\Calendar\Writing\RecurrenceCapacity::class),
-			\OCA\Mcp\Tests\Unit\Modules\Calendar\RecurrenceDoubles::occurrenceDraft($access, $guard, $this->dav, $this->store, $repository, $builder, $mapper, $dates, $attendees, $scheduling, $time, $grants, $this->createMock(\OCA\Mcp\Modules\Calendar\Writing\RecurrenceCapacity::class)),
-			\OCA\Mcp\Tests\Unit\Modules\Calendar\SeriesSplitDoubles::draft($this, $access, $guard, $this->dav, $this->store, $repository, $attendees, $time, $grants, $this->createMock(\OCA\Mcp\Modules\Calendar\Writing\RecurrenceCapacity::class)), $guestChanges);
+			\OCA\Mcp\Tests\Unit\Modules\Calendar\RecurrenceDoubles::occurrenceDraft($access, $guard, $this->dav, $this->store, $repository, $builder, $mapper, $dates, $attendees, $scheduling, $time, $grants, $this->createMock(\OCA\Mcp\Modules\Calendar\Writing\RecurrenceCapacity::class), $guestChanges),
+			\OCA\Mcp\Tests\Unit\Modules\Calendar\SeriesSplitDoubles::draft($this, $access, $guard, $this->dav, $this->store, $repository, $attendees, $time, $grants, $this->createMock(\OCA\Mcp\Modules\Calendar\Writing\RecurrenceCapacity::class), $guestChanges), $guestChanges);
 		$moveEvent = new MoveEventDraft($access, $relocator, $guard);
 		$deleteEvent = new DeleteEventDraft($access, $guard, $this->dav, $this->store, $repository, new TrashPolicy($config), $scheduling);
 		$transferEvent = new TransferEventDraft($relocator);

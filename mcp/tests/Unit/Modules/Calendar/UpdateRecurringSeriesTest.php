@@ -153,7 +153,7 @@ final class UpdateRecurringSeriesTest extends CalendarTestCase {
 		$this->call('calendar_update_event', $this->target(['attendees' => ['carla']]));
 		$master = $this->written();
 		self::assertSame('mailto:carla@example.invalid', (string)$master->ATTENDEE);
-		self::assertSame('mailto:alice@example.invalid', (string)$master->ORGANIZER);
+		self::assertSame('mailto:bob@example.invalid', (string)$master->ORGANIZER);
 		$this->dav->calls = [];
 		$this->store(str_replace("SUMMARY:Treino (moved)", "SUMMARY:Treino (moved)\nORGANIZER:mailto:bob@example.invalid\nATTENDEE:mailto:dave@example.invalid", self::OVERRIDE), "\nORGANIZER:mailto:bob@example.invalid");
 		self::assertToolError($this->call('calendar_update_event', $this->target(['attendees' => ['carla']])), CalendarMessages::notOrganizer());

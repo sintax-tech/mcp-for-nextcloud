@@ -73,7 +73,7 @@ final class ExternalGuestsFlowTest extends CalendarTestCase {
 		$args['attendees'] = ['bob'];
 		$result = self::json($this->registry->call('calendar_create_event', $args + ['confirm' => true, 'send_invitations' => true], 'alice'));
 		self::assertSame(['internal', 'external'], array_column($result['scheduling']['guestDisclosure']['participants'], 'kind'));
-		$edit = ['calendar' => self::PERSONAL, 'uid' => $result['uid'], 'external_guests' => ['mailto:other@example.net'], 'send_invitations' => true];
+		$edit = ['calendar' => self::PERSONAL, 'uid' => $result['uid'], 'attendees' => ['bob'], 'external_guests' => ['mailto:other@example.net'], 'send_invitations' => true];
 		$plan = $this->module->preview('calendar_update_event', $edit, 'alice');
 		self::assertSame(['internal', 'external'], array_column($plan['guestDisclosure']['participants'], 'kind'));
 		$updated = self::json($this->registry->call('calendar_update_event', $edit + ['confirm' => true], 'alice'));
@@ -85,7 +85,7 @@ final class ExternalGuestsFlowTest extends CalendarTestCase {
 		$result = self::json($this->registry->call('calendar_create_event', $this->args() + ['confirm' => true], 'alice'));
 		$edit = ['calendar'=>self::PERSONAL,'uid'=>$result['uid'],'attendees'=>['bob']];
 		$plan = $this->module->preview('calendar_update_event', $edit, 'alice');
-		self::assertSame(['outside@example.net'], $plan['removedExternalGuests']);
+		self::assertSame(['outside@example.net'], $plan['removedGuests']);
 		$updated = self::json($this->registry->call('calendar_update_event', $edit + ['confirm'=>true], 'alice'));
 		self::assertArrayNotHasKey('guestDisclosure', $updated['scheduling']);
 		$raw = $this->store->objects[1][$result['uid'] . '.ics']['data'];
@@ -97,9 +97,9 @@ final class ExternalGuestsFlowTest extends CalendarTestCase {
 	public function testBothListsComposeAndExternalClearPreservesAccounts(): void {
 		$args = $this->args() + ['attendees'=>['bob']];
 		$result = self::json($this->registry->call('calendar_create_event', $args + ['confirm'=>true], 'alice'));
-		$edit = ['calendar'=>self::PERSONAL,'uid'=>$result['uid'],'external_guests'=>[]];
+		$edit = ['calendar'=>self::PERSONAL,'uid'=>$result['uid'],'attendees'=>['bob'],'external_guests'=>[]];
 		$plan = $this->module->preview('calendar_update_event', $edit, 'alice');
-		self::assertSame(['outside@example.net'], $plan['removedExternalGuests']);
+		self::assertSame(['outside@example.net'], $plan['removedGuests']);
 		$updated = self::json($this->registry->call('calendar_update_event', $edit + ['confirm'=>true], 'alice'));
 		self::assertSame([['email'=>'bob@example.invalid','kind'=>'internal']], $updated['scheduling']['guestDisclosure']['participants']);
 	}
@@ -127,4 +127,26 @@ final class ExternalGuestsFlowTest extends CalendarTestCase {
 		try { $this->module->preview('calendar_create_event', $args, 'alice'); }
 		finally { $this->assertNoWrites(); }
 	}
+	/** @return void A partial external update never classifies or removes a hidden account previously admitted by UID. */
+	public function testPartialUpdateRequiresExplicitInternalList(): void {
+		$this->hiddenGuestAccounts = ['bob'];
+		$result = self::json($this->registry->call('calendar_create_event', $this->args() + ['attendees'=>['bob'], 'confirm'=>true], 'alice'));
+		$before = $this->store->objects[1][$result['uid'] . '.ics']['data'];
+		$this->expectException(CalendarArgumentException::class);
+		try {
+			$this->registry->call('calendar_update_event', ['calendar'=>self::PERSONAL,'uid'=>$result['uid'],'external_guests'=>[], 'confirm'=>true], 'alice');
+		} finally {
+			self::assertSame($before, $this->store->objects[1][$result['uid'] . '.ics']['data']);
+			self::assertCount(1, $this->dav->calls);
+		}
+
+	}
+
+	/** @return void Adding an external address does not hide the shared-calendar warning for internal guests. */
+	public function testExternalGuestDoesNotHideInternalSharingWarning(): void {
+		$plan = $this->module->preview('calendar_create_event', $this->args() + ['attendees'=>['bob']], 'alice');
+		self::assertContains('calendarNotShared', array_column($plan['warnings'], 'type'));
+		$this->assertNoWrites();
+	}
+
 }

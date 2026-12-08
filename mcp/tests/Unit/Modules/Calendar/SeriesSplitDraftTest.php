@@ -90,7 +90,7 @@ final class SeriesSplitDraftTest extends CalendarTestCase {
 			$access = ScopeStub::access($this->store, $this->scope); $shared = new SharedGuard($this->users());
 			$events = new EventRepository($this->store, new Classification(), EventRuleDoubles::fromRaw($this, fn (): ?string => $this->eventPolicyRaw));
 			return new SeriesSplitDraft($access, $shared, $events, new SeriesSplitPolicy($grants, $people), $exclusions, SeriesPartitionTest::partition(),
-				new SeriesSplitChange(RecurrenceDoubles::seriesEdit($grants), new EventBuilder(), new DateInput(), $people),
+				new SeriesSplitChange(RecurrenceDoubles::seriesEdit($grants), new EventBuilder(), new DateInput(), $people, \OCA\Mcp\Tests\Unit\Modules\Calendar\RecurrenceDoubles::guests($this, $people)),
 				new SplitIdentities(new NominalSet()), $capacity, new SplitIndexCoverage($range), $forecast, $time,
 				SeriesSplitDoubles::writer($this, $access, $shared, $this->dav, $this->store, $events, $people, $grants, $capacity, $exclusions));
 		};

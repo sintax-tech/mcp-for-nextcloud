@@ -78,7 +78,7 @@ final class McpExternalGuestsTest extends IntegrationTestCase {
 		$policy->setGlobalEnabled(true);
 		$policy->setEligible(Fixtures::ALICE, true);
 		$policy->setConnected(Fixtures::ALICE, true);
-		foreach (['create','edit','external_guests'] as $operation) {
+		foreach (['create','edit','external_guests','recurrence','occurrence.edit'] as $operation) {
 			$this->grants[$operation] = $policy->granted(Fixtures::ALICE, 'calendar', $operation);
 			$policy->setGrant(Fixtures::ALICE, 'calendar', $operation, true);
 		}
@@ -151,6 +151,51 @@ final class McpExternalGuestsTest extends IntegrationTestCase {
 		self::assertTrue($sessions[0]['answered']);
 		self::assertTrue(stripos((string)$sessions[0]['message'], 'Content-Type: text/calendar; method=REQUEST') !== false, 'The SMTP message must contain the native iMIP REQUEST calendar MIME part');
 		self::assertFalse($sent->json()['scheduling']['guestDisclosure']['notificationDeliveryVerified']);
+	}
+
+	/** @return void Native occurrence edits preserve organizer parameters, and partial guest updates refuse even with hidden UID guests. */
+	public function testOccurrenceOrganizerAndHiddenUidUpdate(): void {
+		$backend = Server::get(CalDavBackend::class);
+		$uri = 'mcp-it-eg66-occurrence-' . bin2hex(random_bytes(4));
+		$this->calendar = (int)$backend->createCalendar('principals/users/' . Fixtures::ALICE, $uri, [
+			'{DAV:}displayname'=>$uri, '{urn:ietf:params:xml:ns:caldav}supported-calendar-component-set'=>new SupportedCalendarComponentSet(['VEVENT']),
+		]);
+		$path = '/remote.php/dav/calendars/' . Fixtures::ALICE . '/' . $uri . '/';
+		$client = new McpClient(LoginFactory::basic(Fixtures::ALICE));
+		$uid = 'eg66-custom-organizer';
+		$organizer = 'ORGANIZER;CN=Custom Organizer;SCHEDULE-AGENT=SERVER:mailto:EG66-ORGANIZER@example.net';
+		$ics = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:eg66\r\nBEGIN:VEVENT\r\nUID:$uid\r\nDTSTAMP:20261201T000000Z\r\nDTSTART:20261209T120000Z\r\nDTEND:20261209T130000Z\r\nRRULE:FREQ=DAILY;COUNT=3\r\nSUMMARY:Custom\r\n$organizer\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
+		$backend->createCalendarObject($this->calendar, 'custom.ics', $ics);
+		$updated = $client->write('calendar_update_event', ['calendar'=>$path,'uid'=>$uid,'recurrenceId'=>'2026-12-10T12:00:00Z',
+			'attendees'=>[], 'external_guests'=>['eg66-occurrence@example.net'],'send_invitations'=>false]);
+		self::assertTrue($updated->ok(), $updated->describe());
+		$written = \Sabre\VObject\Reader::read($backend->getCalendarObject($this->calendar, 'custom.ics')['calendardata']);
+		$expected = \Sabre\VObject\Reader::read($ics)->VEVENT->ORGANIZER->serialize();
+		foreach ($written->select('VEVENT') as $event) { self::assertSame($expected, $event->ORGANIZER->serialize()); }
+
+		$people = Server::get(IUserManager::class);
+		$bob = $people->get(Fixtures::BOB);
+		self::assertNotNull($bob);
+		$email = $bob->getEMailAddress();
+		$groups = Server::get(\OCP\IGroupManager::class)->getUserGroups($bob);
+		$config = Server::get(IConfig::class);
+		$prior = $config->getAppValue('core','shareapi_only_share_with_group_members','no');
+		try {
+			$bob->setEMailAddress('eg66-hidden-account@example.net');
+			foreach ($groups as $group) { $group->removeUser($bob); }
+			$config->setAppValue('core','shareapi_only_share_with_group_members','yes');
+			$created = $client->write('calendar_create_event', ['calendar'=>$path,'summary'=>'Hidden UID guest','start'=>'2026-12-09T15:00:00Z','end'=>'2026-12-09T16:00:00Z','attendees'=>[Fixtures::BOB],'send_invitations'=>false]);
+			self::assertTrue($created->ok(), $created->describe());
+			$target = $created->json()['uid'];
+			$before = $backend->getCalendarObject($this->calendar, $target . '.ics')['calendardata'];
+			$refused = $client->write('calendar_update_event', ['calendar'=>$path,'uid'=>$target,'external_guests'=>['other@example.net'],'send_invitations'=>false]);
+			self::assertFalse($refused->ok(), $refused->describe());
+			self::assertSame($before, $backend->getCalendarObject($this->calendar, $target . '.ics')['calendardata']);
+		} finally {
+			$bob->setEMailAddress($email ?? '');
+			foreach ($groups as $group) { $group->addUser($bob); }
+			$config->setAppValue('core','shareapi_only_share_with_group_members',$prior);
+		}
 	}
 
 	/** @param bool $enabled Requested native iMIP configuration. @return void Set the native setting using its declared runtime type. */

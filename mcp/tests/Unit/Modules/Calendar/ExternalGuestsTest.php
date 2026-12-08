@@ -114,4 +114,28 @@ final class ExternalGuestsTest extends TestCase {
 		$users->method('get')->willReturnCallback(static fn ($uid) => $accounts[$uid] ?? null);
 		return $users;
 	}
+	/** @return void Repeated native classification is performed once per case-insensitive address in a request. */
+	public function testVisibleLookupIsMemoizedIncludingAbsentResults(): void {
+		$search = $this->createMock(ISearch::class);
+		$search->expects(self::once())->method('search')->willReturn([[], false]);
+		$accounts = new InvitableGuestAccounts($search, $this->users());
+		self::assertNull($accounts->find('outside@example.net'));
+		self::assertNull($accounts->find('OUTSIDE@example.net'));
+	}
+
+	/** @return void Subsequent reports without external_guests cannot expose local delivery for hidden accounts. */
+	public function testSchedulingAlwaysMasksUndiscoverableAddresses(): void {
+		$accounts = new InvitableGuestAccounts($this->emptySearch(), $this->users());
+		$disclosure = new \OCA\Mcp\Modules\Calendar\Presentation\GuestDisclosure($this->createMock(GrantPolicy::class), $accounts);
+		$scheduling = new \OCA\Mcp\Modules\Calendar\Scheduling\Scheduling($this->createMock(IAppConfig::class), $disclosure);
+		foreach (['1.2;Delivered locally','1.1;Sent externally'] as $nativeStatus) {
+			$calendar = new \Sabre\VObject\Component\VCalendar();
+			$event = $calendar->add('VEVENT', ['UID'=>'privacy']);
+			$event->add('ATTENDEE', 'mailto:hidden@example.net', ['SCHEDULE-STATUS'=>$nativeStatus]);
+			$report = $scheduling->report(true, $calendar);
+			self::assertNull($report['participants'][0]['scheduleStatus']);
+			self::assertStringNotContainsString('locally', $report['participants'][0]['meaning']);
+		}
+	}
+
 }

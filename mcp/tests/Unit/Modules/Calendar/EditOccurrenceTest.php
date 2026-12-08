@@ -39,7 +39,7 @@ final class EditOccurrenceTest extends OccurrenceEditingCase {
 		$selected = (new \OCA\Mcp\Modules\Calendar\Locating\OccurrenceLocator())->find($stored, self::RID);
 		$editor = new \OCA\Mcp\Modules\Calendar\Editing\OccurrenceEdit(new \OCA\Mcp\Modules\Calendar\Composing\EventBuilder(),
 			new \OCA\Mcp\Modules\Calendar\Composing\DateInput(),
-			new \OCA\Mcp\Modules\Calendar\Composing\AttendeeResolver($this->createMock(\OCP\IUserManager::class)));
+			new \OCA\Mcp\Modules\Calendar\Composing\AttendeeResolver($this->createMock(\OCP\IUserManager::class)), RecurrenceDoubles::guests($this, new \OCA\Mcp\Modules\Calendar\Composing\AttendeeResolver($this->createMock(\OCP\IUserManager::class))));
 		$editor->apply($stored, $selected, ['summary' => 'One node'], 'alice', new \DateTimeImmutable(self::NOW));
 		$events = array_values($stored->vcalendar->select('VEVENT'));
 		self::assertCount(3, $events);

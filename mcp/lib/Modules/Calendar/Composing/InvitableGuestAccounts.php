@@ -16,11 +16,15 @@ use OCP\Share\IShare;
 
 /** Resolves only accounts exposed to the actor by Nextcloud's native sharing search. */
 final class InvitableGuestAccounts {
+	/** @var array<string,IUser|null> Visible lookup results for this request only. */
+	private array $resolved = [];
 	/** @param ISearch $search Session-aware account enumeration and sharing restrictions. @param IUserManager $users Details of visible results only. */
 	public function __construct(private ISearch $search, private IUserManager $users) {}
 
 	/** @param string $input Email without mailto. @return IUser|null Invitable visible account, or no visible match. */
 	public function find(string $input): ?IUser {
+		$key = strtolower($input);
+		if (array_key_exists($key, $this->resolved)) { return $this->resolved[$key]; }
 		[$result] = $this->search->search($input, [IShare::TYPE_USER], false, 51, 0);
 		$candidates = array_merge((array)($result['exact']['users'] ?? []), (array)($result['users'] ?? []));
 		$accounts = [];
@@ -40,6 +44,6 @@ final class InvitableGuestAccounts {
 		if (count($accounts) > 1) {
 			throw new CalendarArgumentException(CalendarMessages::attendeeNotFound($input));
 		}
-		return $accounts === [] ? null : reset($accounts);
+		return $this->resolved[$key] = ($accounts === [] ? null : reset($accounts));
 	}
 }

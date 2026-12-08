@@ -23,9 +23,9 @@ final class OccurrenceEdit {
 	 * @param EventBuilder $builder Existing text, timing, participants and change-stamp writer.
 	 * @param DateInput $dates Strict parsing of public timing arguments.
 	 * @param AttendeeResolver $attendees Internal attendee IDs resolved through the native account directory.
-	 * @param EventGuestChange|null $guestChanges Optional external partition admission and released attendee replacement.
+	 * @param EventGuestChange $guestChanges Required guest admission and complete attendee replacement.
 	 */
-	public function __construct(private EventBuilder $builder, private DateInput $dates, private AttendeeResolver $attendees, private ?EventGuestChange $guestChanges = null) {}
+	public function __construct(private EventBuilder $builder, private DateInput $dates, private AttendeeResolver $attendees, private EventGuestChange $guestChanges) {}
 
 	/**
 	 * @param StoredEvent $stored Mutable proposal, separate from the before snapshot.
@@ -58,9 +58,8 @@ final class OccurrenceEdit {
 				$this->builder->setTiming($event, (new EventTimingChange($this->builder, $this->dates))->merge($event, $timing, $zone));
 			}
 			$this->builder->setText($event, array_intersect_key($arguments, array_flip(['summary', 'description', 'location'])));
-			if ($this->guestChanges !== null) { $this->guestChanges->apply($event, $arguments, $userId); }
-			elseif (array_key_exists('external_guests', $arguments)) { throw CalendarException::blocked(CalendarMessages::DAV_FAILURE); }
-			elseif (array_key_exists('attendees', $arguments)) { $this->guests($event, $arguments['attendees'], $userId); }
+			$this->guestChanges->requireCompleteUpdate($arguments);
+			$this->guestChanges->apply($event, $arguments, $userId);
 			EventAlarms::apply($event, $arguments);
 			EventAvailability::apply($event, $arguments);
 		}
@@ -87,12 +86,5 @@ final class OccurrenceEdit {
 		return $zone;
 	}
 
-	/** @param VEvent $event Selected component. @param list<string> $uids New attendee IDs. @param string $userId Admitted actor. @return void Other components and any existing ORGANIZER stay untouched. */
-	private function guests(VEvent $event, array $uids, string $userId): void {
-		if ($uids === []) { unset($event->ATTENDEE); return; }
-		$organizer = isset($event->ORGANIZER) ? clone $event->ORGANIZER : null;
-		$actor = $this->attendees->organizer($userId);
-		$this->builder->setAttendees($event, $this->attendees->resolve($uids, $userId), $actor['email'], $actor['displayName']);
-		if ($organizer !== null) { unset($event->ORGANIZER); $event->add($organizer); }
-	}
+
 }

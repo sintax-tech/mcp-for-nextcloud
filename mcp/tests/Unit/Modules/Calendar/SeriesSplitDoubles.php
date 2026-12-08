@@ -26,14 +26,14 @@ final class SeriesSplitDoubles {
 
 	/** @param TestCase $test Owner of the doubles. @param ScopedCalendarAccess $access Fixture scope and ACL. @param SharedGuard $shared Shared confirmation. @param CalendarDav $dav Recorded pipeline. @param CalendarStore $store Stored readbacks. @param EventRepository $events Classification and ETag. @param AttendeeResolver $people Fixture accounts. @param ITimeFactory $time Fixed clock. @param GrantPolicy $grants Mutable fixture policy. @param RecurrenceCapacity $capacity Native reader double. @return SeriesSplitDraft The real prepare/effect graph, with an current fixture protection policy and no attendees forecast by default. */
 	public static function draft(TestCase $test, ScopedCalendarAccess $access, SharedGuard $shared, CalendarDav $dav, CalendarStore $store,
-		EventRepository $events, AttendeeResolver $people, ITimeFactory $time, GrantPolicy $grants, RecurrenceCapacity $capacity): SeriesSplitDraft {
+		EventRepository $events, AttendeeResolver $people, ITimeFactory $time, GrantPolicy $grants, RecurrenceCapacity $capacity, ?\OCA\Mcp\Modules\Calendar\Composing\EventGuestChange $guestChanges = null): SeriesSplitDraft {
 		$gate = new PolicySplitExclusionGate();
 		$forecast = $test->getMockBuilder(InvitationForecast::class)->getMock();
 		$forecast->method('messages')->willReturn([]);
 		$range = $test->getMockBuilder(IndexedRange::class)->getMock();
 		$range->method('range')->willReturn(['first' => PHP_INT_MIN, 'last' => PHP_INT_MAX]);
 		return new SeriesSplitDraft($access, $shared, $events, new SeriesSplitPolicy($grants, $people), $gate, SeriesPartitionTest::partition(),
-			new SeriesSplitChange(RecurrenceDoubles::seriesEdit($grants), new EventBuilder(), new DateInput(), $people), new SplitIdentities(new NominalSet()),
+			new SeriesSplitChange(RecurrenceDoubles::seriesEdit($grants), new EventBuilder(), new DateInput(), $people, $guestChanges ?? \OCA\Mcp\Tests\Unit\Modules\Calendar\RecurrenceDoubles::guests($test, $people)), new SplitIdentities(new NominalSet()),
 			$capacity, new SplitIndexCoverage($range), $forecast, $time, self::writer($test, $access, $shared, $dav, $store, $events, $people, $grants, $capacity, $gate));
 	}
 

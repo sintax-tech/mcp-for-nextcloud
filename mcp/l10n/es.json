@@ -2687,6 +2687,7 @@
     "Full, subscribed calendars and external guests" : "Completo, calendarios suscritos e invitados externos",
     "external calendar guests" : "invitados externos del calendario",
     "Invite external email guests through native scheduling after a confirmed plan; also needs create or edit; starts off" : "Invitar a personas externas por correo mediante la programación nativa tras un plan confirmado; también requiere crear o editar; empieza desactivado",
-    "- External guests removed: %s" : "- Invitados externos eliminados: %s",
+    "- Guests removed: %s" : "- Invitados eliminados: %s",
+    "On update, external_guests requires attendees in the same request. Use attendees:[] for no internal accounts; both lists replace all guests." : "Al editar, external_guests requiere attendees en la misma solicitud. Use attendees:[] para ninguna cuenta interna; ambas listas sustituyen a todos los invitados.",
     "external_guests" : "invitados externos"
 }

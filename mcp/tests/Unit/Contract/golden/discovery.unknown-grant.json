@@ -1647,7 +1647,7 @@
                                     "minItems": 1,
                                     "maxItems": 50,
                                     "uniqueItems": true,
-                                    "description": "Nextcloud account IDs (not emails); if you are not sure of someone's ID, call users_search first. Replaces the ENTIRE attendee list, including existing external guests; [] on update removes everyone. When external_guests is also supplied, that external partition is applied afterwards."
+                                    "description": "Nextcloud account IDs (not emails); if you are not sure of someone's ID, call users_search first. Replaces the attendee list."
                                 },
                                 "external_guests": {
                                     "type": "array",
@@ -1659,7 +1659,7 @@
                                     "minItems": 0,
                                     "maxItems": 50,
                                     "uniqueItems": true,
-                                    "description": "Optional email addresses or mailto: addresses. Requires calendar.external_guests in addition to create/edit. Applied AFTER attendees, if both are supplied. Replaces only the external partition then; [] removes that partition. Omit preserves current guests unless attendees replaces the entire list. Visible invitable accounts must use attendees with their UID. Duplicates across both lists and the organizer are refused. Total guests across both lists is limited to 50. send_invitations=false saves without notifying external guests; true requires native invitation emails enabled."
+                                    "description": "Optional email addresses or mailto: addresses. Requires calendar.external_guests in addition to create/edit. On create, may be used alone or with attendees. On update (including occurrence and split), attendees is required in the same request; use attendees:[] for no internal accounts. Both lists replace the entire guest list. Omit both arguments to preserve guests. Visible invitable accounts must use attendees with their UID. Duplicates across both lists and the organizer are refused. Total guests across both lists is limited to 50. send_invitations=false saves without notifying external guests; true requires native invitation emails enabled."
                                 },
                                 "send_invitations": {
                                     "type": "boolean",
@@ -1897,7 +1897,7 @@
                                     "minItems": 0,
                                     "maxItems": 50,
                                     "uniqueItems": true,
-                                    "description": "Nextcloud account IDs (not emails); if you are not sure of someone's ID, call users_search first. Replaces the ENTIRE attendee list, including existing external guests; [] on update removes everyone. When external_guests is also supplied, that external partition is applied afterwards."
+                                    "description": "Nextcloud account IDs (not emails); if you are not sure of someone's ID, call users_search first. Replaces the attendee list."
                                 },
                                 "participationStatus": {
                                     "type": "string",
@@ -1919,7 +1919,7 @@
                                     "minItems": 0,
                                     "maxItems": 50,
                                     "uniqueItems": true,
-                                    "description": "Optional email addresses or mailto: addresses. Requires calendar.external_guests in addition to create/edit. Applied AFTER attendees, if both are supplied. Replaces only the external partition then; [] removes that partition. Omit preserves current guests unless attendees replaces the entire list. Visible invitable accounts must use attendees with their UID. Duplicates across both lists and the organizer are refused. Total guests across both lists is limited to 50. send_invitations=false saves without notifying external guests; true requires native invitation emails enabled."
+                                    "description": "Optional email addresses or mailto: addresses. Requires calendar.external_guests in addition to create/edit. On create, may be used alone or with attendees. On update (including occurrence and split), attendees is required in the same request; use attendees:[] for no internal accounts. Both lists replace the entire guest list. Omit both arguments to preserve guests. Visible invitable accounts must use attendees with their UID. Duplicates across both lists and the organizer are refused. Total guests across both lists is limited to 50. send_invitations=false saves without notifying external guests; true requires native invitation emails enabled."
                                 },
                                 "send_invitations": {
                                     "type": "boolean",

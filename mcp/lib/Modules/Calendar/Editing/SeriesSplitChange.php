@@ -30,10 +30,10 @@ final class SeriesSplitChange {
 	 * @param DateInput $dates Strict parsing of public timing arguments.
 	 * @param AttendeeResolver $attendees Internal attendee IDs resolved through the native account directory.
 	 * @param ExplicitDates $explicit RDATE and EXDATE values, merged by identity.
-	 * @param EventGuestChange|null $guestChanges Optional external partition admission and released attendee replacement.
+	 * @param EventGuestChange $guestChanges Required guest admission and complete attendee replacement.
 	 */
 	public function __construct(private SeriesEdit $series, private EventBuilder $builder, private DateInput $dates, private AttendeeResolver $attendees,
-		private ExplicitDates $explicit = new ExplicitDates(), private ?EventGuestChange $guestChanges = null) {}
+		private EventGuestChange $guestChanges, private ExplicitDates $explicit = new ExplicitDates()) {}
 
 	/**
 	 * @param array<string, mixed> $arguments Validated update arguments; splitFrom and the identifying fields are ignored.
@@ -54,19 +54,8 @@ final class SeriesSplitChange {
 			$this->builder->setTiming($master, (new EventTimingChange($this->builder, $this->dates))->merge($master, $timing, $admitted ? $this->series->zone($before) : null));
 		}
 		$this->builder->setText($master, array_intersect_key($arguments, array_flip(self::TEXT_FIELDS)));
-		if ($this->guestChanges !== null && $guests) {
-			$this->guestChanges->apply($master, $arguments, $userId);
-		} elseif (array_key_exists('external_guests', $arguments)) {
-			throw CalendarException::blocked(CalendarMessages::DAV_FAILURE);
-		} elseif ($guests) {
-			$uids = $arguments['attendees'] ?? [];
-			if ($uids === []) {
-				unset($master->ATTENDEE);
-			} else {
-				$organizer = $this->attendees->organizer($userId);
-				$this->builder->setAttendees($master, $this->attendees->resolve($uids, $userId), $organizer['email'], $organizer['displayName']);
-			}
-		}
+		$this->guestChanges->requireCompleteUpdate($arguments);
+		$this->guestChanges->apply($master, $arguments, $userId);
 		if ($admitted) {
 			$this->series->rewrite($arguments, $before, $master, array_intersect_key($timing, ['start' => true, 'timeZone' => true, 'allDay' => true]) !== [], true);
 			if (array_key_exists('recurrence', $arguments)) { $this->keepMigrated($master, $before->master() ?? throw CalendarException::notFound(), (array)$arguments['recurrence']); }

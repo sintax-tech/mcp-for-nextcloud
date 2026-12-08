@@ -2689,7 +2689,8 @@ OC.L10N.register(
     "Full, subscribed calendars and external guests" : "Total, calendários assinados e convidados externos",
     "external calendar guests" : "convidados externos no calendário",
     "Invite external email guests through native scheduling after a confirmed plan; also needs create or edit; starts off" : "Convidar pessoas externas por e-mail pelo agendamento nativo após um plano confirmado; também exige criar ou editar; começa desativado",
-    "- External guests removed: %s" : "- Convidados externos removidos: %s",
+    "- Guests removed: %s" : "- Convidados removidos: %s",
+    "On update, external_guests requires attendees in the same request. Use attendees:[] for no internal accounts; both lists replace all guests." : "Na edição, external_guests exige attendees na mesma solicitação. Use attendees:[] para nenhuma conta interna; as duas listas substituem todos os convidados.",
     "external_guests" : "convidados externos"
 },
 "nplurals=3; plural=(n == 0 || n == 1) ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;");

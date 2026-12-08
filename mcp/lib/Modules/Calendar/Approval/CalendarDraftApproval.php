@@ -55,7 +55,7 @@ final class CalendarDraftApproval {
 		[$prepared, $shared] = $this->prepare($tool, $arguments, $userId);
 		return \OCA\Mcp\Modules\Calendar\Presentation\RecurrencePlan::withWarnings(\OCA\Mcp\Modules\Calendar\Presentation\AlarmPlan::withWarnings(['requiresConfirmation' => true, 'message' => CalendarMessages::approvalPrompt()]
 			+ $this->plan($name, $prepared, $arguments)
-			+ ($this->guests?->plan($prepared, $userId, ($arguments['send_invitations'] ?? false) === true, array_key_exists('external_guests', $arguments)) ?? [])
+			+ ($this->guests?->plan($prepared, $userId, ($arguments['send_invitations'] ?? false) === true, array_key_exists('external_guests', $arguments), in_array($name, ['calendar_create_event', 'calendar_update_event'], true) && (array_key_exists('attendees', $arguments) || array_key_exists('external_guests', $arguments))) ?? [])
 			+ ['timezone' => $this->zones?->forUser($userId)->getName()]
 			+ ['shared' => $shared]
 			+ ($this->warnings->applies($name) ? \OCA\Mcp\Modules\Calendar\Scheduling\SeriesWarnings::forWrite($this->warnings, $name, self::changed($prepared), $arguments, $userId) : [])));

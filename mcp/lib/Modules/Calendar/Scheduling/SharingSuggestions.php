@@ -18,9 +18,8 @@ final class SharingSuggestions {
 
 	/** @param Calendar $calendar Proposed collection. @param string $userId Actor. @param list<array<string,mixed>> $guests Classified guests. @return array{array,array,?array} Warnings, candidates and optional suggestion. */
 	public function find(Calendar $calendar, string $userId, array $guests): array {
-		if (array_filter($guests, static fn (array $guest): bool => ($guest['kind'] ?? '') === 'external') !== []) {
-			return [[], [], null];
-		}
+		$guests = array_values(array_filter($guests, static fn (array $guest): bool => ($guest['kind'] ?? '') !== 'external'));
+		if ($guests === []) { return [[], [], null]; }
 		$candidates = $this->sharedCalendars->candidates($userId, array_column($guests, 'uid'));
 		foreach ($candidates as $candidate) {
 			if ($candidate['path'] === $calendar->path) {

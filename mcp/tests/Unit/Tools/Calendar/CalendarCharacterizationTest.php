@@ -227,10 +227,10 @@ final class CalendarCharacterizationTest extends TestCase {
 		$time->method('now')->willReturn(new DateTimeImmutable(CalendarEffectsWiring::NOW));
 		$appConfig = $this->createMock(IAppConfig::class);
 		$appConfig->method('getValueString')->willReturnCallback(static fn (string $app, string $key, string $default = ''): string => $default);
-		$scheduling = new Scheduling($appConfig);
+		$scheduling = new Scheduling($appConfig, \OCA\Mcp\Tests\Unit\Modules\Calendar\RecurrenceDoubles::disclosure($this, $users));
 		$relocator = new EventRelocator($access, $store, $dav, $repository);
 		return match ($tool) {
-			'calendar_create_event' => new CreateEventDraft($access, $guard, $dav, $store, $repository, new EventBuilder(), new EventMapper(), new DateInput(), new AttendeeResolver($users), $scheduling, $time, \OCA\Mcp\Tests\Unit\Modules\Calendar\RecurrenceDoubles::series($this->createMock(\OCA\Mcp\Access\Grants\GrantPolicy::class)), $this->createMock(\OCA\Mcp\Modules\Calendar\Writing\RecurrenceCapacity::class)),
+			'calendar_create_event' => new CreateEventDraft($access, $guard, $dav, $store, $repository, new EventBuilder(), new EventMapper(), new DateInput(), $scheduling, $time, \OCA\Mcp\Tests\Unit\Modules\Calendar\RecurrenceDoubles::series($this->createMock(\OCA\Mcp\Access\Grants\GrantPolicy::class)), $this->createMock(\OCA\Mcp\Modules\Calendar\Writing\RecurrenceCapacity::class), \OCA\Mcp\Tests\Unit\Modules\Calendar\RecurrenceDoubles::guests($this, new AttendeeResolver($users))),
 			'calendar_move_event' => new MoveEventDraft($access, $relocator, $guard),
 			'calendar_transfer_event' => new TransferEventDraft($relocator),
 			'calendar_delete_event' => new DeleteEventDraft($access, $guard, $dav, $store, $repository, new TrashPolicy($this->config()), $scheduling),

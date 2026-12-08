@@ -61,14 +61,19 @@ final class Scheduling {
 			$disclosure = $this->guests?->describe($event, $actor, $requested) ?? [];
 			if ($disclosure !== []) {
 				$block['guestDisclosure'] = $disclosure;
-				$external = array_column(array_filter($disclosure['participants'], static fn (array $guest): bool => $guest['kind'] === 'external'), 'email');
-				foreach ($block['participants'] ?? [] as $index => $participant) {
-					$email = (string)preg_replace('/^mailto:/i', '', $participant['email']);
-					if (in_array($email, $external, true)) {
-						$block['participants'][$index]['scheduleStatus'] = null;
-						$block['participants'][$index]['meaning'] = CalendarMessages::scheduleStatus('ausente');
-					}
-				}
+
+			}
+		}
+		return $this->mask($block);
+	}
+
+	/** @param array<string,mixed> $block Native scheduling report. @return array<string,mixed> Report with private account delivery details suppressed. */
+	public function mask(array $block): array {
+		foreach ($block['participants'] ?? [] as $index => $participant) {
+			if ($participant['scheduleStatus'] === null) { continue; }
+			if (!($this->guests?->visible($participant['email']) ?? false)) {
+				$block['participants'][$index]['scheduleStatus'] = null;
+				$block['participants'][$index]['meaning'] = CalendarMessages::scheduleStatus('ausente');
 			}
 		}
 		return $block;

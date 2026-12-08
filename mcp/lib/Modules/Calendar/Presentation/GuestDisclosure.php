@@ -20,6 +20,11 @@ final class GuestDisclosure {
 	/** @param GrantPolicy $grants Current actor grants. @param InvitableGuestAccounts $accounts Restricted account search. */
 	public function __construct(private GrantPolicy $grants, private InvitableGuestAccounts $accounts) {}
 
+	/** @param string $address Native attendee address. @return bool Whether native sharing search exposes this account in the current actor session. */
+	public function visible(string $address): bool {
+		return $this->accounts->find((string)preg_replace('/^mailto:/i', '', $address)) !== null;
+	}
+
 	/** @param VEvent|null $event Admitted component or native readback. @param string $actor Explicit actor. @param bool $notify Requested sending. @return array<string,mixed> Opt-in participant classification and sending consequences. */
 	public function describe(?VEvent $event, string $actor, bool $notify): array {
 		if ($event === null || !$this->grants->granted($actor, 'calendar', 'external_guests')) {
@@ -58,8 +63,9 @@ final class GuestDisclosure {
 		return $guests;
 	}
 
-	/** @param PreparedCalendarWrite $prepared Admitted proposal. @param string $actor Explicit actor. @param bool $notify Requested sending. @param bool $disclose Include opt-in participant classification. @return array<string,mixed> Optional review extension. */
-	public function plan(PreparedCalendarWrite $prepared, string $actor, bool $notify, bool $disclose = false): array {
+	/** @param PreparedCalendarWrite $prepared Admitted proposal. @param string $actor Explicit actor. @param bool $notify Requested sending. @param bool $disclose Include opt-in participant classification. @param bool $changedGuests Guest arguments are present in a create/update request. @return array<string,mixed> Optional review extension. */
+	public function plan(PreparedCalendarWrite $prepared, string $actor, bool $notify, bool $disclose = false, bool $changedGuests = false): array {
+		if (!$this->grants->granted($actor, 'calendar', 'external_guests') || !$changedGuests) { return []; }
 		$calendar = $prepared->split?->series ?? $prepared->after;
 		$event = $prepared->occurrence?->after ?? ($calendar === null ? null : (new StoredEvent(0, '', '', $calendar))->master());
 		$disclosure = $disclose ? $this->describe($event, $actor, $notify) : [];
@@ -69,19 +75,19 @@ final class GuestDisclosure {
 		$removed = [];
 		foreach ($before?->select('ATTENDEE') ?? [] as $property) {
 			$email = (string)preg_replace('/^mailto:/i', '', (string)$property);
-			if (!in_array(strtolower((string)$property), $afterEmails, true) && $this->accounts->find($email) === null) {
+			if (!in_array(strtolower((string)$property), $afterEmails, true)) {
 				$removed[] = $email;
 			}
 		}
-		if ($removed !== []) { $result['removedExternalGuests'] = $removed; }
+		if ($removed !== []) { $result['removedGuests'] = $removed; }
 		return $result;
 	}
 
 	/** @param array<string,mixed> $plan Public plan. @return string Escaped human-readable account/email classification. */
 	public static function text(array $plan): string {
 		$disclosure = $plan['guestDisclosure'] ?? null;
-		$removed = $plan['removedExternalGuests'] ?? [];
-		$removal = $removed === [] ? '' : "\n" . Translator::t('- External guests removed: %s', [implode(', ', array_map(PlanText::inline(...), $removed))]);
+		$removed = $plan['removedGuests'] ?? [];
+		$removal = $removed === [] ? '' : "\n" . Translator::t('- Guests removed: %s', [implode(', ', array_map(PlanText::inline(...), $removed))]);
 		if (!is_array($disclosure)) {
 			return $removal;
 		}

@@ -7,14 +7,23 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Calendar\Composing;
 
+use OCA\Mcp\L10n\Translator;
 use OCA\Mcp\Modules\Calendar\Failures\CalendarArgumentException;
 use OCA\Mcp\Modules\Calendar\Presentation\CalendarMessages;
 use Sabre\VObject\Component\VEvent;
 
-/** Applies the released attendee replacement, followed by the optional external partition replacement. */
+/** Applies the released attendee replacement, combined with explicit external addresses. */
 final class EventGuestChange {
-	/** @param AttendeeResolver $internal Released UID admission. @param ExternalGuestAdmission $external Extra grant and email admission. @param InvitableGuestAccounts $accounts Native visible-account classification. @param EventBuilder $builder Existing participant builder. */
-	public function __construct(private AttendeeResolver $internal, private ExternalGuestAdmission $external, private InvitableGuestAccounts $accounts, private EventBuilder $builder) {}
+	/** @param AttendeeResolver $internal Released UID admission. @param ExternalGuestAdmission $external Extra grant and email admission. @param EventBuilder $builder Existing participant builder. */
+	public function __construct(private AttendeeResolver $internal, private ExternalGuestAdmission $external, private EventBuilder $builder) {}
+
+	/** @param array<string,mixed> $arguments Update arguments. @return void External input defines a complete list alongside the explicit UID list. */
+	public function requireCompleteUpdate(array $arguments): void {
+		if (array_key_exists('external_guests', $arguments) && !array_key_exists('attendees', $arguments)) {
+			$message = Translator::t('On update, external_guests requires attendees in the same request. Use attendees:[] for no internal accounts; both lists replace all guests.');
+			throw new CalendarArgumentException($message, 'external_guests', $message);
+		}
+	}
 
 	/** @param VEvent $event Admitted mutable event. @param array<string,mixed> $arguments Requested patches. @param string $actor Organizer actor. @return void */
 	public function apply(VEvent $event, array $arguments, string $actor): void {
@@ -25,24 +34,12 @@ final class EventGuestChange {
 			$this->replaceInternal($event, $arguments['attendees'], $actor);
 			return;
 		}
-		$oldExternal = [];
 		$statuses = [];
 		foreach ($event->select('ATTENDEE') as $property) {
-			$email = (string)preg_replace('/^mailto:/i', '', (string)$property);
-			$statuses[strtolower($email)] = (string)($property['PARTSTAT'] ?? 'NEEDS-ACTION');
-			if ($this->accounts->find($email) === null) { $oldExternal[] = clone $property; }
+			$statuses[strtolower((string)preg_replace('/^mailto:/i', '', (string)$property))] = (string)($property['PARTSTAT'] ?? 'NEEDS-ACTION');
 		}
-		if ($replaceExternal && $oldExternal !== []) { $this->external->assertSending(($arguments['send_invitations'] ?? false) === true); }
 		$external = $this->external->resolve($arguments['external_guests'], $actor, ($arguments['send_invitations'] ?? false) === true, $this->internal);
-		if ($replaceInternal) {
-			$this->replaceInternal($event, $arguments['attendees'], $actor);
-		} else {
-			foreach ($event->select('ATTENDEE') as $property) {
-				if (in_array(strtolower((string)$property), array_map(static fn ($p) => strtolower((string)$p), $oldExternal), true)) {
-					$event->remove($property);
-				}
-			}
-		}
+		$this->replaceInternal($event, $arguments['attendees'] ?? [], $actor);
 		if ($external !== [] && !isset($event->ORGANIZER)) {
 			$organizer = $this->internal->organizer($actor);
 			$event->add('ORGANIZER', 'mailto:' . $organizer['email'], ['CN' => $organizer['displayName']]);
@@ -71,6 +68,13 @@ final class EventGuestChange {
 			return;
 		}
 		$organizer = $this->internal->organizer($actor);
-		$this->builder->setAttendees($event, $guests, $organizer['email'], $organizer['displayName']);
+		if (isset($event->ORGANIZER)) {
+			$replacement = clone $event;
+			$this->builder->setAttendees($replacement, $guests, $organizer['email'], $organizer['displayName']);
+			unset($event->ATTENDEE);
+			foreach ($replacement->select('ATTENDEE') as $attendee) { $event->add(clone $attendee); }
+		} else {
+			$this->builder->setAttendees($event, $guests, $organizer['email'], $organizer['displayName']);
+		}
 	}
 }

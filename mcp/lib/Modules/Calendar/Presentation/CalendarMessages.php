@@ -63,7 +63,7 @@ final class CalendarMessages {
 	// ---- Fixed property descriptions of the schema helpers ----
 	public const PROP_UID = \OCA\Mcp\Mcp\Tools\Schema\DavCollectionSchema::PROP_UID;
 	public const PROP_ETAG = \OCA\Mcp\Mcp\Tools\Schema\DavCollectionSchema::PROP_ETAG;
-	public const PROP_ATTENDEES = 'Nextcloud account IDs (not emails); if you are not sure of someone\'s ID, call users_search first. Replaces the ENTIRE attendee list, including existing external guests; [] on update removes everyone. When external_guests is also supplied, that external partition is applied afterwards.';
+	public const PROP_ATTENDEES = 'Nextcloud account IDs (not emails); if you are not sure of someone\'s ID, call users_search first. Replaces the attendee list.';
 	public const PROP_SEND_INVITATIONS = 'true delivers the invitation to Nextcloud scheduling; email depends on server settings and does not confirm receipt';
 
 	// ---- Path building ----

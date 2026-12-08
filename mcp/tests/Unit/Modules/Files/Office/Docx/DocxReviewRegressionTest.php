@@ -55,7 +55,7 @@ final class DocxReviewRegressionTest extends TestCase {
 	}
 	/** @return iterable<string,array{string}> node families measured in fresh processes */
 	public static function memoryScenarios(): iterable {
-		foreach (['text', 'cdata', 'comment', 'pi', 'whitespace', 'significant', 'attributes', 'mixed', 'large-compressed', 'large-low-compression', 'large-hybrid', 'large-hybrid-attributes'] as $case) {
+		foreach (['text', 'cdata', 'comment', 'pi', 'whitespace', 'significant', 'attributes', 'mixed', 'large-compressed', 'large-low-compression', 'large-hybrid', 'large-hybrid-attributes', 'large-media-entities'] as $case) {
 			yield $case => [$case];
 		}
 	}
@@ -64,18 +64,32 @@ final class DocxReviewRegressionTest extends TestCase {
 	#[\PHPUnit\Framework\Attributes\DataProvider('memoryScenarios')]
 	public function testResidentMemoryAtCeiling(string $case): void {
 		foreach (['under' => 'edited', 'over' => 'refused'] as $phase => $expected) {
-			$command = [PHP_BINARY, '-d', 'memory_limit=128M', __DIR__ . '/DocxMemoryProbe.php', $case, $phase];
-			$process = proc_open($command, [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
-			self::assertIsResource($process);
-			$output = stream_get_contents($pipes[1]);
-			$error = stream_get_contents($pipes[2]);
-			fclose($pipes[1]);
-			fclose($pipes[2]);
-			self::assertSame(0, proc_close($process), $error);
-			$data = json_decode($output, true, 512, JSON_THROW_ON_ERROR);
+			$path = tempnam(sys_get_temp_dir(), 'docx-rss-input-');
+			self::assertIsString($path);
+			try {
+				$sizes = DocxMemoryFixture::write($path, $case, $phase === 'over');
+				$data = $sizes + self::measureFixture($path);
+			} finally {
+				unlink($path);
+			}
+			$output = json_encode($data, JSON_THROW_ON_ERROR);
 			self::assertSame($expected, $data['status'], $output);
 			self::assertLessThan(128 * 1024 * 1024, $data['rss_bytes'], $output);
-			if (str_starts_with($case, 'large-')) {
+			if ($case === 'large-media-entities') {
+				$combined = $data['expanded_bytes'] + $data['xml_bytes'];
+				$limit = 36 * 1024 * 1024;
+				self::assertGreaterThan(7.9 * 1024 * 1024, $data['xml_bytes']);
+				self::assertSame(20 * 1024 * 1024 - 16, $data['largest_media_bytes']);
+				self::assertLessThan(12 * 1024 * 1024, $data['stored_bytes']);
+				self::assertLessThan(32 * 1024 * 1024, $data['expanded_bytes']);
+				if ($phase === 'over') {
+					self::assertGreaterThan($limit, $combined);
+					self::assertLessThan(38 * 1024 * 1024, $combined);
+				} else {
+					self::assertLessThanOrEqual($limit, $combined);
+					self::assertGreaterThan($limit - 16384, $combined);
+				}
+			} elseif (str_starts_with($case, 'large-')) {
 				$hybrid = str_starts_with($case, 'large-hybrid');
 				$fitsScannedBytes = $phase === 'under' || $hybrid;
 				$scannedLimit = 12 * 1024 * 1024;
@@ -90,17 +104,30 @@ final class DocxReviewRegressionTest extends TestCase {
 					$combined = $data['expanded_bytes'] + $data['xml_bytes'];
 					self::assertLessThan(32 * 1024 * 1024, $data['expanded_bytes']);
 					if ($phase === 'over') {
-						self::assertGreaterThan(38 * 1024 * 1024, $combined);
+						self::assertGreaterThan(DocxPreflight::MAX_COMBINED_BYTES, $combined);
 					} else {
-						self::assertGreaterThan(37 * 1024 * 1024, $combined);
+						self::assertGreaterThan(DocxPreflight::MAX_COMBINED_BYTES - 1024 * 1024, $combined);
 					}
 				}
 			}
 			if (($case === 'mixed' || str_starts_with($case, 'large-hybrid')) && $phase === 'under') {
-				self::assertGreaterThan(($case === 'mixed' ? 29 : 25) * 1024 * 1024, $data['expanded_bytes']);
+				self::assertGreaterThan(($case === 'mixed' ? 29 : 23) * 1024 * 1024, $data['expanded_bytes']);
 				self::assertGreaterThan(11 * 1024 * 1024, $data['stored_bytes']);
 			}
 		}
+	}
+
+	/** @param string $path prepared DOCX path @return array{status:string,rss_bytes:int,peak_php:int} measurement without fixture allocation */
+	private static function measureFixture(string $path): array {
+		$command = [PHP_BINARY, '-d', 'memory_limit=128M', __DIR__ . '/DocxMemoryProbe.php', $path];
+		$process = proc_open($command, [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
+		self::assertIsResource($process);
+		$output = stream_get_contents($pipes[1]);
+		$error = stream_get_contents($pipes[2]);
+		fclose($pipes[1]);
+		fclose($pipes[2]);
+		self::assertSame(0, proc_close($process), $error);
+		return json_decode($output, true, 512, JSON_THROW_ON_ERROR);
 	}
 
 	/** @return void Element, paragraph, text and nesting ceilings are enforced before allocating DOM. */

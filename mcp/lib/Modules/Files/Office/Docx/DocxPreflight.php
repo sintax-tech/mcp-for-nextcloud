@@ -20,7 +20,7 @@ final class DocxPreflight {
 	public const MAX_SCANNED_BYTES = 12 * 1024 * 1024;
 	public const MAX_PACKAGE_BYTES = 32 * 1024 * 1024;
 	// XML also occupies native parser buffers and projected text during the edit.
-	public const MAX_COMBINED_BYTES = 38 * 1024 * 1024;
+	public const MAX_COMBINED_BYTES = 36 * 1024 * 1024;
 	public const MAX_STORED_BYTES = 12 * 1024 * 1024;
 	public const MAX_UNITS = 240000;
 	private const MAX_PARAGRAPHS = 60000;

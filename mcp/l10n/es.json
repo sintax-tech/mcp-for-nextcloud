@@ -2825,12 +2825,13 @@
     "Cell %s is inside a merged range; write to the top-left cell of the range." : "La celda %s está dentro de un rango combinado; escriba en la celda superior izquierda del rango.",
     "Cell %s is a header or totals cell of a table, whose names and totals belong to the table definition; edit the data cells only." : "La celda %s es de encabezado o de totales de una tabla, cuyos nombres y totales pertenecen a la definición de la tabla; edite solo las celdas de datos.",
     "Cell %s holds a rich value (an image or a linked data type); nothing was changed." : "La celda %s contiene un valor enriquecido (una imagen o un tipo de datos vinculado); no se cambió nada.",
-    "Sheet %s is larger than the limit for editing; nothing was changed." : "La hoja %s supera el límite para la edición; no se cambió nada.",
     "The sheet has a layout this tool does not edit; nothing was changed." : "La hoja tiene una disposición que esta herramienta no edita; no se cambió nada.",
     "Formulas that depend on these cells are recalculated only when the file is next opened in Excel, LibreOffice or the Nextcloud editor; the workbook is marked to recalculate on open." : "Las fórmulas que dependen de estas celdas solo se recalculan cuando el archivo se abre en Excel, LibreOffice o el editor de Nextcloud; el libro queda marcado para recalcular al abrirse.",
     "The workbook contains macros; they are kept unchanged." : "El libro contiene macros; se conservan sin cambios.",
     "%s cells written and read back from the stored file." : "%s celdas escritas y releídas del archivo guardado.",
     "The write could not be confirmed by reading the file back. Check the file before trying again." : "No se pudo confirmar la escritura releyendo el archivo. Revise el archivo antes de volver a intentarlo.",
-    "Write %1$s cells in sheet %2$s of %3$s." : "Escribir %1$s celdas en la hoja %2$s de %3$s."
+    "Write %1$s cells in sheet %2$s of %3$s." : "Escribir %1$s celdas en la hoja %2$s de %3$s.",
+    "Sheet %s is too large to edit on the server; nothing was changed. Open it in the Nextcloud editor instead." : "La hoja %s es demasiado grande para editarla en el servidor; no se cambió nada. Ábrala en el editor de Nextcloud.",
+    "Sheet %s would become too large to edit on the server after this change; nothing was changed. Write less text or use the Nextcloud editor." : "La hoja %s quedaría demasiado grande para editarla en el servidor tras este cambio; no se cambió nada. Escriba menos texto o use el editor de Nextcloud."
 },"pluralForm" : "nplurals=3; plural=n == 1 ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;"
 }

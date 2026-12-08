@@ -108,7 +108,10 @@ final class FilesGuideNotes {
 				. 'workbook with files_read first to find the sheet name and the cells. It never writes a formula and refuses '
 				. 'a cell that holds one, a cell inside an array formula, a merged cell other than the top-left one, a '
 				. 'header or totals cell of a table, a protected sheet, a sheet with a pivot table, and an encrypted, '
-				. 'signed or shared (legacy) workbook. Dependent formulas recalculate only when the file is opened in '
+				. 'signed or shared (legacy) workbook. A sheet over ' . intdiv(\OCA\Mcp\Modules\Files\Office\Xlsx\XlsxSheetSize::MAX_BYTES, 1024 * 1024)
+				. ' MiB, ' . \OCA\Mcp\Modules\Files\Office\Xlsx\XlsxSheetSize::MAX_ROWS . ' rows, ' . \OCA\Mcp\Modules\Files\Office\Xlsx\XlsxSheetSize::MAX_CELLS
+				. ' cells or ' . \OCA\Mcp\Modules\Files\Office\Xlsx\XlsxSheetSize::MAX_ELEMENTS . ' XML elements, before or after the change, is '
+				. 'refused: edit it in the Nextcloud editor. Dependent formulas recalculate only when the file is opened in '
 				. 'Excel, LibreOffice or the Nextcloud editor. Macros are kept. The write uses the files_replace safeguards '
 				. '(etag, backup copy, version, confirm_shared) and the receipt reads every cell back; when it says not '
 				. 'confirmed, check the file before repeating.',

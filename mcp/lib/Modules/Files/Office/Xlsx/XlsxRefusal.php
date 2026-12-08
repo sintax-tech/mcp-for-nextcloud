@@ -34,8 +34,10 @@ final class XlsxRefusal extends \RuntimeException {
 	public const METADATA = 'metadata';
 	/** The worksheet is laid out in a way this editor does not rewrite (rows or cells without a reference, out of order). */
 	public const LAYOUT = 'layout';
-	/** The worksheet part is larger than this editor holds in memory. */
+	/** The worksheet passes a ceiling of {@see XlsxSheetSize}: bytes, rows, cells or elements. */
 	public const SHEET_TOO_LARGE = 'sheet_too_large';
+	/** The edit would make the worksheet larger than {@see XlsxSheetSize::MAX_BYTES}. */
+	public const RESULT_TOO_LARGE = 'result_too_large';
 
 	/**
 	 * @param string $reason one of the constants

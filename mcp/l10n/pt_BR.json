@@ -2825,12 +2825,13 @@
     "Cell %s is inside a merged range; write to the top-left cell of the range." : "A célula %s está dentro de uma mesclagem; grave na célula do canto superior esquerdo do intervalo.",
     "Cell %s is a header or totals cell of a table, whose names and totals belong to the table definition; edit the data cells only." : "A célula %s é de cabeçalho ou de totais de uma tabela, cujos nomes e totais pertencem à definição da tabela; edite só as células de dados.",
     "Cell %s holds a rich value (an image or a linked data type); nothing was changed." : "A célula %s contém um valor avançado (uma imagem ou um tipo de dado vinculado); nada foi alterado.",
-    "Sheet %s is larger than the limit for editing; nothing was changed." : "A aba %s é maior que o limite para edição; nada foi alterado.",
     "The sheet has a layout this tool does not edit; nothing was changed." : "A aba tem uma organização que esta ferramenta não edita; nada foi alterado.",
     "Formulas that depend on these cells are recalculated only when the file is next opened in Excel, LibreOffice or the Nextcloud editor; the workbook is marked to recalculate on open." : "As fórmulas que dependem destas células só são recalculadas quando o arquivo for aberto no Excel, no LibreOffice ou no editor do Nextcloud; a pasta de trabalho fica marcada para recalcular ao abrir.",
     "The workbook contains macros; they are kept unchanged." : "A pasta de trabalho contém macros; elas são mantidas sem alteração.",
     "%s cells written and read back from the stored file." : "%s células gravadas e relidas do arquivo salvo.",
     "The write could not be confirmed by reading the file back. Check the file before trying again." : "Não foi possível confirmar a gravação relendo o arquivo. Confira o arquivo antes de tentar de novo.",
-    "Write %1$s cells in sheet %2$s of %3$s." : "Gravar %1$s células na aba %2$s de %3$s."
+    "Write %1$s cells in sheet %2$s of %3$s." : "Gravar %1$s células na aba %2$s de %3$s.",
+    "Sheet %s is too large to edit on the server; nothing was changed. Open it in the Nextcloud editor instead." : "A aba %s é grande demais para editar no servidor; nada foi alterado. Abra-a no editor do Nextcloud.",
+    "Sheet %s would become too large to edit on the server after this change; nothing was changed. Write less text or use the Nextcloud editor." : "A aba %s ficaria grande demais para editar no servidor depois desta alteração; nada foi alterado. Grave menos texto ou use o editor do Nextcloud."
 },"pluralForm" : "nplurals=3; plural=(n == 0 || n == 1) ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;"
 }

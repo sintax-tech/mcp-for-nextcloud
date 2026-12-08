@@ -2773,12 +2773,13 @@
     "Cell %s is inside a merged range; write to the top-left cell of the range." : "Die Zelle %s liegt in einem verbundenen Bereich; schreiben Sie in die obere linke Zelle des Bereichs.",
     "Cell %s is a header or totals cell of a table, whose names and totals belong to the table definition; edit the data cells only." : "Die Zelle %s ist eine Kopf- oder Ergebniszelle einer Tabelle, deren Namen und Ergebnisse zur Tabellendefinition gehören; bearbeiten Sie nur die Datenzellen.",
     "Cell %s holds a rich value (an image or a linked data type); nothing was changed." : "Die Zelle %s enthält einen erweiterten Wert (ein Bild oder einen verknüpften Datentyp); es wurde nichts geändert.",
-    "Sheet %s is larger than the limit for editing; nothing was changed." : "Das Blatt %s überschreitet die Grenze für die Bearbeitung; es wurde nichts geändert.",
     "The sheet has a layout this tool does not edit; nothing was changed." : "Das Blatt hat einen Aufbau, den dieses Werkzeug nicht bearbeitet; es wurde nichts geändert.",
     "Formulas that depend on these cells are recalculated only when the file is next opened in Excel, LibreOffice or the Nextcloud editor; the workbook is marked to recalculate on open." : "Formeln, die von diesen Zellen abhängen, werden erst neu berechnet, wenn die Datei in Excel, LibreOffice oder dem Nextcloud-Editor geöffnet wird; die Arbeitsmappe wird für die Neuberechnung beim Öffnen markiert.",
     "The workbook contains macros; they are kept unchanged." : "Die Arbeitsmappe enthält Makros; sie bleiben unverändert.",
     "%s cells written and read back from the stored file." : "%s Zellen geschrieben und aus der gespeicherten Datei zurückgelesen.",
     "The write could not be confirmed by reading the file back. Check the file before trying again." : "Das Schreiben konnte durch erneutes Lesen der Datei nicht bestätigt werden. Prüfen Sie die Datei, bevor Sie es erneut versuchen.",
-    "Write %1$s cells in sheet %2$s of %3$s." : "%1$s Zellen im Blatt %2$s von %3$s schreiben."
+    "Write %1$s cells in sheet %2$s of %3$s." : "%1$s Zellen im Blatt %2$s von %3$s schreiben.",
+    "Sheet %s is too large to edit on the server; nothing was changed. Open it in the Nextcloud editor instead." : "Das Blatt %s ist zu groß, um es auf dem Server zu bearbeiten; es wurde nichts geändert. Öffnen Sie es stattdessen im Nextcloud-Editor.",
+    "Sheet %s would become too large to edit on the server after this change; nothing was changed. Write less text or use the Nextcloud editor." : "Das Blatt %s würde nach dieser Änderung zu groß, um es auf dem Server zu bearbeiten; es wurde nichts geändert. Schreiben Sie weniger Text oder verwenden Sie den Nextcloud-Editor."
 },"pluralForm" : "nplurals=2; plural=(n != 1);"
 }

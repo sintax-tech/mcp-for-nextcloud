@@ -111,7 +111,8 @@ final class XlsxEditingMessages {
 			XlsxRefusal::MERGED => Translator::t('Cell %s is inside a merged range; write to the top-left cell of the range.', [$where]),
 			XlsxRefusal::TABLE => Translator::t('Cell %s is a header or totals cell of a table, whose names and totals belong to the table definition; edit the data cells only.', [$where]),
 			XlsxRefusal::METADATA => Translator::t('Cell %s holds a rich value (an image or a linked data type); nothing was changed.', [$where]),
-			XlsxRefusal::SHEET_TOO_LARGE => Translator::t('Sheet %s is larger than the limit for editing; nothing was changed.', [$where]),
+			XlsxRefusal::SHEET_TOO_LARGE => Translator::t('Sheet %s is too large to edit on the server; nothing was changed. Open it in the Nextcloud editor instead.', [$where]),
+			XlsxRefusal::RESULT_TOO_LARGE => Translator::t('Sheet %s would become too large to edit on the server after this change; nothing was changed. Write less text or use the Nextcloud editor.', [$where]),
 			default => Translator::t('The sheet has a layout this tool does not edit; nothing was changed.'),
 		};
 	}

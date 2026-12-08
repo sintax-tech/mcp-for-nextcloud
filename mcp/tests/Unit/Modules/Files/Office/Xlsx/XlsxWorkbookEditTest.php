@@ -11,6 +11,7 @@ use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Modules\Files\Office\OfficePackages;
 use OCA\Mcp\Modules\Files\Office\Xlsx\XlsxCellInput;
 use OCA\Mcp\Modules\Files\Office\Xlsx\XlsxCellRef;
+use OCA\Mcp\Modules\Files\Office\Xlsx\XlsxSheetSize;
 use OCA\Mcp\Modules\Files\Office\Xlsx\XlsxWorkbookEdit;
 use OCA\Mcp\Modules\Files\Office\XlsxText;
 use OCA\Mcp\Tests\Unit\Modules\Files\Office\OoxmlFixture;
@@ -138,7 +139,7 @@ final class XlsxWorkbookEditTest extends TestCase {
 		yield 'shared workbook' => [OoxmlFixture::zip($plain + ['xl/revisions/revisionHeaders.xml' => '<headers/>']), 'legacy shared workbook'];
 		yield 'not a zip' => ['plain text', 'structure this tool does not edit'];
 		yield 'strict namespace' => [OoxmlFixture::zip(['xl/workbook.xml' => '<?xml version="1.0"?><workbook xmlns="http://purl.oclc.org/ooxml/spreadsheetml/main"/>'] + $plain), 'structure this tool does not edit'];
-		yield 'sheet too large' => [OoxmlFixture::zip(['xl/worksheets/sheet1.xml' => '<?xml version="1.0"?><worksheet ' . XlsxEditFixture::NS . '><sheetData/>' . '<!--' . bin2hex(random_bytes(5300000)) . '-->' . '</worksheet>'] + $plain), 'larger than the limit for editing'];
+		yield 'sheet too large' => [OoxmlFixture::zip(['xl/worksheets/sheet1.xml' => '<?xml version="1.0"?><worksheet ' . XlsxEditFixture::NS . '><sheetData/>' . '<!--' . bin2hex(random_bytes(5300000)) . '-->' . '</worksheet>'] + $plain), 'too large to edit on the server'];
 	}
 
 	/** @param string $bytes the workbook @param string $message part of the refusal */
@@ -150,6 +151,25 @@ final class XlsxWorkbookEditTest extends TestCase {
 		} catch (ToolFailure $failure) {
 			self::assertStringContainsString($message, $failure->getMessage());
 		}
+	}
+
+	public function testAnEditThatWouldPassTheSheetCeilingIsRefusedInThePlanAndTheWrite(): void {
+		// Just under the byte ceiling, in text that does not compress past the package ratio.
+		$data = '';
+		for ($r = 1; strlen($data) < XlsxSheetSize::MAX_BYTES - 40000; $r++) {
+			$data .= '<row r="' . $r . '"><c r="A' . $r . '" t="inlineStr"><is><t>' . bin2hex(random_bytes(16000)) . '</t></is></c></row>';
+		}
+		$bytes = XlsxEditFixture::xlsx(['Plan' => ['body' => '<sheetData>' . $data . '</sheetData>']]);
+		$cells = $this->cells(array_fill_keys(array_map(static fn (int $r): string => 'B' . $r, range(1, 10)), str_repeat('x', 32767)));
+		foreach ([false, true] as $rewrite) {
+			try {
+				$this->edit()->apply($bytes, 'Plan', $cells, $rewrite);
+				self::fail('an edit past the sheet ceiling was ' . ($rewrite ? 'built' : 'planned'));
+			} catch (ToolFailure $failure) {
+				self::assertStringContainsString('would become too large to edit on the server', $failure->getMessage());
+			}
+		}
+		self::assertSame('Plan', $this->edit()->apply($bytes, 'Plan', $this->cells(['B1' => 'small']), true)['sheet'], 'a small edit still fits');
 	}
 
 	public function testMacrosAreReportedAndKept(): void {

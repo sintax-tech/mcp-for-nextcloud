@@ -18,9 +18,6 @@ use OCA\Mcp\Modules\Files\Office\OfficeXml;
  * workbook asking for a full recalculation on open, and each cell before and after. Nothing reaches Files here.
  */
 final class XlsxCellEdits {
-	/** Largest worksheet part this editor parses as a tree, in bytes. */
-	public const MAX_SHEET_BYTES = 10 * 1024 * 1024;
-
 	/** Static editing only. */
 	private function __construct() {
 	}
@@ -52,7 +49,9 @@ final class XlsxCellEdits {
 			$grid->write($ref, $value);
 		}
 		$grid->widenDimension(array_column($cells, 0));
-		return ['sheet' => $name, 'changes' => [$part => $grid->xml(), $workbook->part => $workbook->withFullCalcOnLoad()], 'cells' => $out];
+		$xml = $grid->xml();
+		XlsxSheetSize::assertResult($xml, $name);
+		return ['sheet' => $name, 'changes' => [$part => $xml, $workbook->part => $workbook->withFullCalcOnLoad()], 'cells' => $out];
 	}
 
 	/**
@@ -85,7 +84,7 @@ final class XlsxCellEdits {
 	 * @param XlsxWorkbook $workbook its workbook
 	 * @param string $sheet the sheet name
 	 * @return array{0:string,1:string,2:DOMDocument} the stored name, the worksheet part and its tree
-	 * @throws XlsxRefusal when there is no such worksheet or it is too large to edit
+	 * @throws XlsxRefusal when there is no such worksheet or it passes a ceiling of {@see XlsxSheetSize}
 	 */
 	private static function worksheet(OfficePackage $package, XlsxWorkbook $workbook, string $sheet): array {
 		['name' => $name, 'part' => $part] = $workbook->sheet($sheet);
@@ -93,11 +92,14 @@ final class XlsxCellEdits {
 			throw new OfficeRefusal(OfficeRefusal::MALFORMED, 'worksheet');
 		}
 		foreach ($package->entries() as $entry) {
-			if ($entry['name'] === $part && $entry['size'] > self::MAX_SHEET_BYTES) {
+			if ($entry['name'] === $part && $entry['size'] > XlsxSheetSize::MAX_BYTES) {
 				throw new XlsxRefusal(XlsxRefusal::SHEET_TOO_LARGE, $name);
 			}
 		}
-		$dom = OfficeXml::dom($package->part($part));
+		$xml = $package->part($part);
+		XlsxSheetSize::assertEditable($xml, $name);
+		$dom = OfficeXml::dom($xml);
+		unset($xml);
 		if ($dom->documentElement?->namespaceURI !== XlsxWorkbook::MAIN) {
 			throw new OfficeRefusal(OfficeRefusal::MALFORMED, 'worksheet namespace');
 		}

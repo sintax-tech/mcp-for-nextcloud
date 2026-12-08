@@ -2184,7 +2184,13 @@
 		{"path":"lib/Modules/Calendar/Writing/SeriesSplitReadback.php","fqcn":"OCA\\Mcp\\Modules\\Calendar\\Writing\\SeriesSplitReadback","target":"stays","owner":"Modules\\Calendar","ticket":null},
 		{"path":"lib/Modules/Calendar/Writing/SeriesSplitReadmission.php","fqcn":"OCA\\Mcp\\Modules\\Calendar\\Writing\\SeriesSplitReadmission","target":"stays","owner":"Modules\\Calendar","ticket":null},
 		{"path":"lib/Modules/Calendar/Writing/SeriesSplitWrite.php","fqcn":"OCA\\Mcp\\Modules\\Calendar\\Writing\\SeriesSplitWrite","target":"stays","owner":"Modules\\Calendar","ticket":null},
-		{"path":"lib/Modules/Calendar/Presentation/SeriesSplitSchema.php","fqcn":"OCA\\Mcp\\Modules\\Calendar\\Presentation\\SeriesSplitSchema","target":"stays","owner":"Modules\\Calendar","ticket":null}
+		{"path":"lib/Modules/Calendar/Presentation/SeriesSplitSchema.php","fqcn":"OCA\\Mcp\\Modules\\Calendar\\Presentation\\SeriesSplitSchema","target":"stays","owner":"Modules\\Calendar","ticket":null},
+		{"path":"lib/Modules/Notifications/Tools/SendNotification.php","fqcn":"OCA\\Mcp\\Modules\\Notifications\\Tools\\SendNotification","target":"stays","owner":"Modules\\Notifications","ticket":null},
+		{"path":"lib/Modules/Notifications/Sending/SendNotificationInput.php","fqcn":"OCA\\Mcp\\Modules\\Notifications\\Sending\\SendNotificationInput","target":"stays","owner":"Modules\\Notifications","ticket":null},
+		{"path":"lib/Modules/Notifications/Sending/SendNotificationPreview.php","fqcn":"OCA\\Mcp\\Modules\\Notifications\\Sending\\SendNotificationPreview","target":"stays","owner":"Modules\\Notifications","ticket":null},
+		{"path":"lib/Modules/Notifications/Sending/SendNotificationEffect.php","fqcn":"OCA\\Mcp\\Modules\\Notifications\\Sending\\SendNotificationEffect","target":"stays","owner":"Modules\\Notifications","ticket":null},
+		{"path":"lib/Modules/Notifications/Integration/NotificationsSender.php","fqcn":"OCA\\Mcp\\Modules\\Notifications\\Integration\\NotificationsSender","target":"stays","owner":"Modules\\Notifications","ticket":null},
+		{"path":"lib/Modules/Notifications/Integration/McpNotifier.php","fqcn":"OCA\\Mcp\\Modules\\Notifications\\Integration\\McpNotifier","target":"stays","owner":"Modules\\Notifications","ticket":null}
 	],
 	"tests": [
 		{"fqcn":"OCA\\Mcp\\Tests\\Unit\\Service\\ServerInfoTest","target":"OCA\\Mcp\\Tests\\Unit\\Mcp\\Protocol\\ServerInfoTest"},

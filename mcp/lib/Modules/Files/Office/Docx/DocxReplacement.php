@@ -27,6 +27,7 @@ final class DocxReplacement {
 		try { $package = $this->packages->open($bytes); }
 		catch (OfficeRefusal $e) { throw new ToolFailure(OfficeRefusals::notice($e) ?? Translator::t('The Office document is encrypted, malformed, unsafe or exceeds the package limits.')); }
 		try {
+			$package->assertNoCompatibility();
 			if ($package->signed()) { throw new ToolFailure(Translator::t('Signed DOCX files and documents with tracked changes cannot be edited.')); }
 			[$totalBytes, $scannedBytes] = self::admitDirectory($package);
 			$units = $package->has('[Content_Types].xml') ? DocxPreflight::inspect($package->part('[Content_Types].xml'), false) : 0;
@@ -78,6 +79,9 @@ final class DocxReplacement {
 			return $result + ['bytes' => $bytes, 'requires_occurrence' => false];
 		} catch (OfficeRefusal $e) {
 			if ($e->reason === OfficeRefusal::TOO_LARGE) { DocxPreflight::tooLarge(); }
+			if ($e->detail === OfficeRefusal::COMPATIBILITY) {
+				throw new ToolFailure(Translator::t('DOCX editing does not support markup compatibility extensions in package relationships.'));
+			}
 			throw new ToolFailure(OfficeRefusals::notice($e) ?? Translator::t('The Office document is encrypted, malformed, unsafe or exceeds the package limits.'));
 		} finally { $package->close(); }
 	}

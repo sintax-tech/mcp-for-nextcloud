@@ -2714,6 +2714,8 @@ OC.L10N.register(
     "The document is protected by a password or encrypted, so its text cannot be read." : "O documento está protegido por senha ou criptografado, então o texto dele não pode ser lido.",
     "The document is larger than the limits for reading it (parts, size or compression), so its text was not extracted. No part of it is shown." : "O documento passa dos limites para ser lido (partes, tamanho ou compressão), então o texto dele não foi extraído. Nenhuma parte é mostrada.",
     "The document uses markup compatibility extensions in its package relationships, which are not supported, so its text was not extracted. No part of it is shown." : "O documento usa extensões de compatibilidade de marcação nas relações do pacote, que não são suportadas, então o texto dele não foi extraído. Nenhuma parte é mostrada.",
+    "ISO Strict DOCX files cannot be edited on the server. Use the Nextcloud editor instead." : "Arquivos DOCX ISO Strict não podem ser editados no servidor. Use o editor do Nextcloud.",
+    "DOCX editing does not support markup compatibility extensions in package relationships." : "A edição de DOCX não oferece suporte a extensões de compatibilidade de marcação nos relacionamentos do pacote.",
     "Find text must be nonempty UTF-8." : "O texto de busca deve ser UTF-8 e não vazio.",
     "Find text cannot contain line breaks, tabs or positional tabs." : "O texto de busca não pode conter quebras de linha, tabulações ou tabulações posicionais.",
     "Too many DOCX matches; use a more specific search (maximum 100)." : "Muitas ocorrências no DOCX; refine a busca (máximo 100).",

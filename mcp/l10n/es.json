@@ -2712,6 +2712,8 @@
     "The document is protected by a password or encrypted, so its text cannot be read." : "El documento está protegido con contraseña o cifrado, así que no se puede leer su texto.",
     "The document is larger than the limits for reading it (parts, size or compression), so its text was not extracted. No part of it is shown." : "El documento supera los límites para leerlo (partes, tamaño o compresión), así que no se extrajo su texto. No se muestra ninguna parte.",
     "The document uses markup compatibility extensions in its package relationships, which are not supported, so its text was not extracted. No part of it is shown." : "El documento usa extensiones de compatibilidad de marcado en las relaciones del paquete, que no son compatibles, por lo que su texto no se extrajo. No se muestra ninguna parte.",
+    "ISO Strict DOCX files cannot be edited on the server. Use the Nextcloud editor instead." : "Los archivos DOCX ISO Strict no se pueden editar en el servidor. Use el editor de Nextcloud.",
+    "DOCX editing does not support markup compatibility extensions in package relationships." : "La edición de DOCX no admite extensiones de compatibilidad de marcado en las relaciones del paquete.",
     "Find text must be nonempty UTF-8." : "El texto de búsqueda debe ser UTF-8 y no vacío.",
     "Find text cannot contain line breaks, tabs or positional tabs." : "El texto de búsqueda no puede contener saltos de línea, tabulaciones ni tabulaciones posicionales.",
     "Too many DOCX matches; use a more specific search (maximum 100)." : "Demasiadas coincidencias en DOCX; refine la búsqueda (máximo 100).",

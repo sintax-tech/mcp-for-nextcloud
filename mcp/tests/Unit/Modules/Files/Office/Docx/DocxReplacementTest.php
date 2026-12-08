@@ -37,13 +37,41 @@ final class DocxReplacementTest extends TestCase {
 		} finally { $package->close(); }
 	}
 	/** @return void */
-	public function testFooterAndMacroBytesSurvive(): void {
+	public function testMacroEnabledDocumentKeepsFooterAndMacroBytes(): void {
 		$parts = F::docxParts(extra: ['word/footer2.xml' => '<w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:p><w:r><w:t>Footer</w:t></w:r></w:p></w:ftr>', 'word/vbaProject.bin' => 'opaque macro bytes']);
+		$parts['[Content_Types].xml'] = F::types(['word/document.xml' => 'application/vnd.ms-word.document.macroEnabled.main+xml', 'word/vbaProject.bin' => 'application/vnd.ms-office.vbaProject']);
+		$parts['word/_rels/document.xml.rels'] = F::rels([['rId9', 'styles', 'styles.xml'], ['rId10', 'vbaProject', 'vbaProject.bin']]);
 		$result = (new DocxReplacement($this->packages))->build(F::zip($parts), 'Footer', 'Changed', null);
 		self::assertTrue($result['macros_preserved']);
 		$package = $this->packages->open($result['bytes']);
-		try { self::assertSame('opaque macro bytes', $package->part('word/vbaProject.bin')); self::assertStringContainsString('Changed', $package->part('word/footer2.xml')); }
+		try {
+			foreach ($parts as $name => $content) {
+				if ($name !== 'word/footer2.xml') { self::assertSame($content, $package->part($name), $name); }
+			}
+			self::assertStringContainsString('Changed', $package->part('word/footer2.xml'));
+		}
 		finally { $package->close(); }
+	}
+
+	/** @return void Refuse Strict stories before returning a candidate, including in mixed packages. */
+	public function testStrictStoryPreventsAnyEditPlan(): void {
+		$editor = new DocxReplacement($this->packages);
+		$parts = F::docxParts(extra: ['word/header1.xml' => '<w:hdr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:p><w:r><w:t>Header</w:t></w:r></w:p></w:hdr>']);
+		foreach (['word/document.xml', 'word/header1.xml'] as $name) {
+			$strict = $parts;
+			$strict[$name] = str_replace('http://schemas.openxmlformats.org/wordprocessingml/2006/main', 'http://purl.oclc.org/ooxml/wordprocessingml/main', $strict[$name]);
+			try { $editor->build(F::zip($strict), 'Olá', 'New', null); self::fail('An edit plan was returned for a Strict story'); }
+			catch (ToolFailure $e) { self::assertStringContainsString('ISO Strict DOCX', $e->getMessage()); }
+		}
+	}
+
+	/** @return void Even relationships unrelated to the chosen story must pass the shared compatibility guard. */
+	public function testMarkupCompatibilityInAnUnfollowedRelationshipPreventsThePlan(): void {
+		$rels = '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" mc:Ignorable="mc"/>';
+		$bytes = F::zip(F::docxParts(extra: ['word/_rels/footer9.xml.rels' => $rels]));
+		$this->expectException(ToolFailure::class);
+		$this->expectExceptionMessage('markup compatibility extensions in package relationships');
+		(new DocxReplacement($this->packages))->build($bytes, 'Olá', 'New', null);
 	}
 	/** @return void */
 	public function testMatchLimitAndOccurrenceRange(): void {

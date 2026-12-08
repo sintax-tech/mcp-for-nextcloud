@@ -45,6 +45,10 @@ final class DocxPreflight {
 			while ($reader->read()) {
 				$isElement = $reader->nodeType === XMLReader::ELEMENT;
 				$word = $isElement && $reader->namespaceURI === self::WORD;
+				$strictWord = $isElement && !$word && OoxmlNamespaces::isStrict($reader->namespaceURI, OoxmlNamespaces::WORD);
+				if ($strictWord && $consume !== null) {
+					throw new ToolFailure(Translator::t('ISO Strict DOCX files cannot be edited on the server. Use the Nextcloud editor instead.'));
+				}
 				$name = $reader->localName;
 				// End tags have no allocation of their own. Every other event, including whitespace and PIs, does.
 				$units += match (true) {
@@ -56,7 +60,7 @@ final class DocxPreflight {
 					|| ($word && $name === 'p' && ++$paragraphs > self::MAX_PARAGRAPHS)) {
 					self::tooLarge();
 				}
-				if ($revisions && $isElement && OoxmlNamespaces::is($reader->namespaceURI, OoxmlNamespaces::WORD)
+				if ($revisions && ($word || $strictWord)
 					&& (in_array($name, OfficePackage::REVISIONS, true)
 						|| ($name === 'trackRevisions' && !in_array(strtolower((string)$reader->getAttributeNs('val', $reader->namespaceURI)), ['0', 'false', 'off'], true)))) {
 					throw new ToolFailure(Translator::t('Signed DOCX files and documents with tracked changes cannot be edited.'));

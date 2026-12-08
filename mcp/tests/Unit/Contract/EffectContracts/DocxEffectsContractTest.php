@@ -29,6 +29,31 @@ final class DocxEffectsContractTest extends TestCase {
 			->hiding(function () use ($wiring, $tree, $path): void { $wiring->hidden = [$tree->nodes[$path]['id']]; }, function () use ($wiring): void { $wiring->hidden = []; });
 		(new FlowRunner($this, $gate, 'files'))->run($flow);
 	}
+
+	/** @return void The endpoint refuses Strict without a plan and reports preserved macros in a DOCM plan. */
+	public function testWordFormatPolicyBeforeConfirmation(): void {
+		$tree = new FakeTree($this);
+		$strict = OoxmlFixture::docxParts();
+		$strict['word/document.xml'] = str_replace('http://schemas.openxmlformats.org/wordprocessingml/2006/main', 'http://purl.oclc.org/ooxml/wordprocessingml/main', $strict['word/document.xml']);
+		$docm = OoxmlFixture::docxParts(extra: ['word/vbaProject.bin' => 'opaque macro bytes']);
+		$docm['[Content_Types].xml'] = OoxmlFixture::types(['word/document.xml' => 'application/vnd.ms-word.document.macroEnabled.main+xml']);
+		$tree->addFile('/alice/files/strict.docx', OoxmlFixture::zip($strict));
+		$tree->addFile('/alice/files/macros.docm', OoxmlFixture::zip($docm), 'application/vnd.ms-word.document.macroEnabled.12');
+		$gate = new EffectsGate($this);
+		$wiring = new FilesContractWiring($this, $gate, $tree, new FakeShares($this));
+		$gate->serve(fn (): array => [$wiring->module()]);
+		$before = $tree->nodes;
+		$args = ['find' => 'Olá', 'replace' => 'Hello'];
+
+		$refused = $gate->call('files_office_docx_replace', $args + ['path' => '/strict.docx'])['body']->result;
+		self::assertTrue($refused->isError);
+		self::assertStringContainsString('ISO Strict DOCX', $refused->content[0]->text);
+		self::assertFalse(isset($refused->structuredContent->plan_state));
+		$preview = $gate->call('files_office_docx_replace', $args + ['path' => '/macros.docm'])['body']->result;
+		self::assertTrue($preview->structuredContent->macros_preserved);
+		self::assertStringContainsString('Existing macros are preserved.', $preview->content[0]->text);
+		self::assertSame($before, $tree->nodes);
+	}
 	/** @return void A shared file needs its separate confirmation before any backup, write or read-back receipt. */
 	public function testSharedFileRequiresSharedConfirmation(): void {
 		$tree = new FakeTree($this);

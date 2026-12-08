@@ -17,10 +17,12 @@ final class UploadFileAction {
 	/**
 	 * @param FilesCallContext $context actor-root admission and node-access mapping
 	 * @param ?FileCreation $creation optional inline and upload file creation service
+	 * @param ?FileImport $import optional server-side download of an attached file
 	 */
 	public function __construct(
 		private FilesCallContext $context,
 		private ?FileCreation $creation = null,
+		private ?FileImport $import = null,
 	) {
 	}
 
@@ -32,6 +34,6 @@ final class UploadFileAction {
 	public function handle(array $arguments, string $userId): array {
 		$confirmed = (bool)($arguments['confirm_shared'] ?? false);
 		$file = isset($arguments['file']) && is_array($arguments['file']) ? $arguments['file'] : null;
-		return $this->context->run($userId, fn (Folder $root): array => ToolResult::json((new UploadFileHandler(($this->creation ?? throw new \LogicException('FileCreation is not wired'))))->execute($root, $userId, $arguments['path'], $arguments['size'] ?? null, $confirmed, $file)));
+		return $this->context->run($userId, fn (Folder $root): array => ToolResult::json((new UploadFileHandler(($this->creation ?? throw new \LogicException('FileCreation is not wired')), $this->import))->execute($root, $userId, $arguments['path'], $arguments['size'] ?? null, $confirmed, $file)));
 	}
 }

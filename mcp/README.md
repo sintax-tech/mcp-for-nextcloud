@@ -90,7 +90,7 @@ Creating a single event uses `calendar.create`. An availability-only edit of the
 <!-- TODO OF-0: confirm XLSX and PPTX against the integrated code -->
 ## Spreadsheets and presentations in `files_read`
 
-`files_read` returns ODS spreadsheets ([#72](https://github.com/sintax-tech/mcp-for-nextcloud/issues/72)) as one `## sheet` section per sheet, one line per row and cells separated by tabs, with the values as Calc shows them; a spreadsheet that expands past 200,000 cells or 1,600,000 bytes of text is refused whole. XLSX spreadsheets follow the same layout, and PPTX presentations return one `## Slide N` section per slide. <!-- TODO OF-0 --> Text extracted from PDF, DOCX, ODT and ODS files no longer carries bidirectional or control characters that could reorder or hide what the assistant reads; documents without them read exactly as before.
+`files_read` returns ODS spreadsheets ([#72](https://github.com/sintax-tech/mcp-for-nextcloud/issues/72)) as one `## sheet` section per sheet, one line per row and cells separated by tabs, with the values as Calc shows them; a spreadsheet that expands past 200,000 cells or 1,600,000 bytes of text is refused whole. XLSX spreadsheets follow the same layout, with numbers as stored in the file and the used range of each sheet in `structuredContent`, and PPTX presentations return one `## Slide N` section per slide. <!-- TODO OF-0 --> Text extracted from PDF, DOCX, ODT and ODS files no longer carries bidirectional or control characters that could reorder or hide what the assistant reads; documents without them read exactly as before.
 
 <!-- TODO OF-0..OF-3: confirm tool names, arguments and ceilings against the integrated code -->
 ## Editing Office documents

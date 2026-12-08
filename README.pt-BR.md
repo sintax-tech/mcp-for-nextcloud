@@ -237,7 +237,7 @@ O `files_hash` ([#63](https://github.com/sintax-tech/mcp-for-nextcloud/issues/63
 <!-- TODO OF-0: confirm XLSX and PPTX against the integrated code -->
 ## Planilhas e apresentações no `files_read`
 
-O `files_read` devolve planilhas ODS ([#72](https://github.com/sintax-tech/mcp-for-nextcloud/issues/72)) com uma seção `## aba` por aba, uma linha por linha e células separadas por tabulação, com os valores como o Calc os mostra; uma planilha que passa de 200.000 células ou 1.600.000 bytes de texto é recusada inteira. Planilhas XLSX seguem o mesmo formato, e apresentações PPTX devolvem uma seção `## Slide N` por slide. <!-- TODO OF-0 --> O texto extraído de arquivos PDF, DOCX, ODT e ODS não traz mais caracteres bidirecionais ou de controle que poderiam reordenar ou esconder o que o assistente lê; documentos sem eles são lidos exatamente como antes.
+O `files_read` devolve planilhas ODS ([#72](https://github.com/sintax-tech/mcp-for-nextcloud/issues/72)) com uma seção `## aba` por aba, uma linha por linha e células separadas por tabulação, com os valores como o Calc os mostra; uma planilha que passa de 200.000 células ou 1.600.000 bytes de texto é recusada inteira. Planilhas XLSX seguem o mesmo formato, com os números como estão gravados no arquivo e o intervalo usado de cada aba no `structuredContent`, e apresentações PPTX devolvem uma seção `## Slide N` por slide. <!-- TODO OF-0 --> O texto extraído de arquivos PDF, DOCX, ODT e ODS não traz mais caracteres bidirecionais ou de controle que poderiam reordenar ou esconder o que o assistente lê; documentos sem eles são lidos exatamente como antes.
 
 <!-- TODO OF-0..OF-3: conferir nomes, argumentos e tetos contra o código integrado -->
 ## Edição de documentos Office

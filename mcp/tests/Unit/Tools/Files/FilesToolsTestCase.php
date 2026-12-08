@@ -100,6 +100,14 @@ abstract class FilesToolsTestCase extends TestCase {
 	protected \OCA\Mcp\Tests\Unit\Tools\Files\Sharing\FakeShares $shares;
 	/** Logger of files_upload and files_create, to check that a failed write logs the exception class only. */
 	protected \Psr\Log\LoggerInterface $creationLogger;
+	/** HTTP client behind the server-side download of a chat attachment, scripted per test. */
+	protected \OCP\Http\Client\IClientService $httpClient;
+	/** URLs the attachment download requested, in order. */
+	protected array $fetched = [];
+	/** @var array<string, string|\Throwable> bodies or failures the fake HTTP client answers per URL */
+	protected array $httpAnswers = [];
+	/** @var array<string, mixed> options of the last HTTP request the fake client received */
+	protected array $lastHttpOptions = [];
 	/** Nextcloud's file name rules, as a default install applies them. */
 	protected FakeFilenameValidator $filenames;
 	/** @var list<string> apps enabled for alice; a test can empty it to simulate files_versions being off */
@@ -167,6 +175,25 @@ abstract class FilesToolsTestCase extends TestCase {
 		$this->filenames = new FakeFilenameValidator();
 		$this->creationLogger = $this->createMock(\Psr\Log\LoggerInterface::class);
 		$checkout = new CheckoutService($urls, $config, $this->time, new TokenHasher($config), $this->store, $this->apps, $this->users);
+		$client = $this->createMock(\OCP\Http\Client\IClient::class);
+		$client->method('get')->willReturnCallback(function (string $uri, array $options): \OCP\Http\Client\IResponse {
+			$this->fetched[] = $uri;
+			$this->lastHttpOptions = $options;
+			$answer = $this->httpAnswers[$uri] ?? new \RuntimeException('unexpected fetch ' . $uri);
+			if ($answer instanceof \Throwable) {
+				throw $answer;
+			}
+			$body = fopen('php://memory', 'r+');
+			fwrite($body, $answer);
+			rewind($body);
+			$response = $this->createMock(\OCP\Http\Client\IResponse::class);
+			$response->method('getStatusCode')->willReturn(200);
+			$response->method('getHeader')->with('Content-Length')->willReturn((string)strlen($answer));
+			$response->method('getBody')->willReturn($body);
+			return $response;
+		});
+		$this->httpClient = $this->createMock(\OCP\Http\Client\IClientService::class);
+		$this->httpClient->method('newClient')->willReturn($client);
 		$imageTools = FilesImageWiring::build(
 			$this->previewManager,
 			$access,
@@ -199,6 +226,7 @@ abstract class FilesToolsTestCase extends TestCase {
 			...$this->sharing($urls),
 			creation: new FileCreation($access, new SharedWriteGuard($access), $checkout, $this->filenames,
 				$this->visibilityGuard ?? new \OCA\Mcp\Access\ResourceScope\FilesAccessGuard($config, $this->tagMapper, $this->visibilityRoot()), $this->creationLogger, $locks, fileTypes: \OCA\Mcp\Tests\Unit\Access\FileTypes\FileTypePolicyFixture::off($this), backupLocation: new \OCA\Mcp\Platform\Backups\BackupLocation($this->createMock(\OCA\Mcp\Platform\Backups\BackupSettingsDocument::class))),
+			httpClient: $this->httpClient,
 			locks: $locks,
 			fileTypes: \OCA\Mcp\Tests\Unit\Access\FileTypes\FileTypePolicyFixture::off($this),
 			editFile: new EditFileHandler(new \OCA\Mcp\Modules\Files\Extraction\ToolTextContent($extractor), $guard, $plans, $commit, $gate, $locks, $this->visibilityGuard),

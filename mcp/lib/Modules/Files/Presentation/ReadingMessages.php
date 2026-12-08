@@ -27,7 +27,15 @@ final class ReadingMessages {
 			. 'The single content text block contains only file text; metadata is in structuredContent. '
 			. 'When truncated=true, never overwrite the whole file with files_edit; use files_replace for a snippet change over the stored bytes or files_checkout. '
 			. 'Text is byte-for-byte identical to the file only when lossless=true (for a truncated read, only the returned prefix). '
-			. 'When lossless=false, do not write the whole text back with files_edit; use files_checkout for arbitrary bytes.';
+			. 'When lossless=false, do not write the whole text back with files_edit; use files_checkout for arbitrary bytes. '
+			. 'With as_file=true the raw bytes come back inline as a base64 embedded resource (up to the read limit) instead of extracted text, '
+			. 'for clients that cannot fetch a download URL themselves; images are also available via files_view_image.';
+	}
+
+	/** @return string description of the as_file argument of files_read */
+	public static function readAsFile(): string {
+		return 'Return the raw file bytes inline as a base64 embedded resource instead of extracted text, up to the file read limit. '
+			. 'Use for binary files (or any file) when the client cannot download a URL itself.';
 	}
 
 	/** @return string description of files_tree */

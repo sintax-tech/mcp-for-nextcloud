@@ -7,6 +7,12 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 All notable changes to the native Nextcloud app (`mcp/`). Versions follow `mcp/appinfo/info.xml`.
 
+## Unreleased
+
+### Added
+
+- **Chat attachments and inline file bytes ([#65](https://github.com/sintax-tech/mcp-for-nextcloud/issues/65)):** `files_upload` accepts an optional `file` argument, advertised in the tool `_meta` as `openai/fileParams`, so hosts such as ChatGPT fill it with the conversation attachment (`download_url` and `file_id` required, `mime_type` and `file_name` optional). On confirmation the server downloads the `download_url` itself — HTTPS only, no credentials in the URL, redirects refused, Nextcloud's HTTP client refuses local and private addresses — and writes the new file, bounded by the existing upload limit, never overwriting an existing name. This also covers sandboxed clients such as Mistral's Vibe Work, which cannot perform the separate HTTP PUT to the upload link themselves. The single-use `uploadUrl` flow stays available for clients with a shell. `files_read` gains `as_file: true`, returning the raw file bytes inline as a base64 embedded resource (up to the existing read limit) instead of extracted text, for clients that cannot fetch a download URL themselves. No new permission: the import is the existing `files.create` grant of `files_upload`, the inline read the existing `files.read` grant of `files_read`, and no new size limit exists.
+
 ## 1.5.0 — 2026-12-07
 
 MCP for Cloud 1.5.0 adds resource restrictions for users and groups, personal and administrative protection for individual items, and more ways to work with recurring events, Talk file conversations and Mail. The catalog adds nine tools and ten permissions. All ten permissions start denied, including in saved Full levels and groups. Upgrading grants no new access. The database migration creates two empty tables for group resource scopes and leaves existing tables and rows intact.

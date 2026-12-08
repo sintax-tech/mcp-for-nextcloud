@@ -31,6 +31,7 @@ final class UploadFileAction {
 	 */
 	public function handle(array $arguments, string $userId): array {
 		$confirmed = (bool)($arguments['confirm_shared'] ?? false);
-		return $this->context->run($userId, fn (Folder $root): array => ToolResult::json((new UploadFileHandler(($this->creation ?? throw new \LogicException('FileCreation is not wired'))))->execute($root, $userId, $arguments['path'], $arguments['size'] ?? null, $confirmed)));
+		$file = isset($arguments['file']) && is_array($arguments['file']) ? $arguments['file'] : null;
+		return $this->context->run($userId, fn (Folder $root): array => ToolResult::json((new UploadFileHandler(($this->creation ?? throw new \LogicException('FileCreation is not wired'))))->execute($root, $userId, $arguments['path'], $arguments['size'] ?? null, $confirmed, $file)));
 	}
 }

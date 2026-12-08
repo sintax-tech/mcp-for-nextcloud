@@ -29,6 +29,7 @@ final class UploadFilePreview {
 	 * @return array<string,mixed> unchanged read-only plan
 	 */
 	public function plan(array $arguments, string $userId): array {
-		return $this->context->run($userId, fn (Folder $root): array => (new UploadFileHandler(($this->creation ?? throw new \LogicException('FileCreation is not wired'))))->plan($root, $userId, $arguments['path'], $arguments['size'] ?? null));
+		$file = isset($arguments['file']) && is_array($arguments['file']) ? $arguments['file'] : null;
+		return $this->context->run($userId, fn (Folder $root): array => (new UploadFileHandler(($this->creation ?? throw new \LogicException('FileCreation is not wired'))))->plan($root, $userId, $arguments['path'], $arguments['size'] ?? null, $file));
 	}
 }

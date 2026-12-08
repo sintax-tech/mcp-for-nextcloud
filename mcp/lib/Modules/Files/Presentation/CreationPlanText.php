@@ -13,7 +13,8 @@ use OCA\Mcp\Mcp\Confirmation\PlanText;
 /** Renders the recorded Files creation plan as Markdown lines. */
 final class CreationPlanText {
 	/**
-	 * The plan of files_upload: the new file, where it goes, how long the link lasts and what it may weigh.
+	 * The plan of files_upload: the new file, where it goes, how long the link lasts (or that the server downloads
+	 * the attached file itself, when the plan carries `import`) and what it may weigh.
 	 *
 	 * @return list<string>|null
 	 * @param array<string, mixed> $plan plan
@@ -23,8 +24,14 @@ final class CreationPlanText {
 		if ($path === null) {
 			return null;
 		}
-		$lines = [Translator::t('Create the new file %s with the content you send.', [PlanFormatting::bold($path)]), ''];
+		$lines = [isset($plan['import'])
+			? Translator::t('Create the new file %s from the attached file; the server downloads it itself.', [PlanFormatting::bold($path)])
+			: Translator::t('Create the new file %s with the content you send.', [PlanFormatting::bold($path)]), ''];
 		$lines = array_merge($lines, self::folderLine($plan));
+		if (isset($plan['import']) && is_array($plan['import'])) {
+			$source = $plan['import'];
+			$lines[] = '- ' . Translator::t('Attached file: %s (%s)', [(string)($source['file_name'] ?? $source['file_id'] ?? ''), (string)($source['mime_type'] ?? 'unknown type')]);
+		}
 		if (isset($plan['size'])) {
 			$lines[] = '- ' . Translator::t('Size: %s', [PlanFormatting::bytes((int)$plan['size'])]);
 		}

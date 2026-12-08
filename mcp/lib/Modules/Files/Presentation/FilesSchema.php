@@ -15,11 +15,11 @@ final class FilesSchema {
 	private function __construct() {
 	}
 	/**
-	 * @param array<string,mixed> $row tool metadata and JSON input schema
+	 * @param array<string,mixed> $row tool metadata and JSON input schema, optionally with `meta` for the tool's `_meta`
 	 * @return ToolDefinition its unchanged catalog definition
 	 */
 	public static function definition(array $row): ToolDefinition {
-		return new ToolDefinition($row['name'], $row['module'], $row['operation'], $row['description'], $row['inputSchema'], $row['app'] ?? null, $row['grantAnyOf'] ?? null, $row['destructiveHint'] ?? false);
+		return new ToolDefinition($row['name'], $row['module'], $row['operation'], $row['description'], $row['inputSchema'], $row['app'] ?? null, $row['grantAnyOf'] ?? null, $row['destructiveHint'] ?? false, $row['requires'] ?? [], $row['apps'] ?? [], $row['argumentGrants'] ?? [], $row['meta'] ?? []);
 	}
 	/**
 	 * @param int $maximum largest page a call may ask for

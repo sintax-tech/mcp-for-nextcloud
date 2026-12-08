@@ -28,6 +28,8 @@ final readonly class ToolDefinition {
 	 *     published only when set, so a tool that needs one app keeps {@see $app} and its shape
 	 * @param array<string, string> $argumentGrants optional arguments that each need one more operation of the same module,
 	 *     checked by the registry from their mere presence before validation ({@see ArgumentGrants}); empty by default
+	 * @param array<string, mixed> $meta extension metadata published as the tool's `_meta` in tools/list (for example
+	 *     `openai/fileParams` naming the top-level file input fields a host such as ChatGPT fills in); empty by default
 	 * @throws \LogicException when an argument grant names an argument the schema lacks or an operation outside the catalog
 	 */
 	public function __construct(
@@ -42,6 +44,7 @@ final readonly class ToolDefinition {
 		public array $requires = [],
 		public array $apps = [],
 		public array $argumentGrants = [],
+		public array $meta = [],
 	) {
 		$properties = (array)($inputSchema['properties'] ?? []);
 		foreach ($argumentGrants as $argument => $operation) {
@@ -63,7 +66,7 @@ final readonly class ToolDefinition {
 	 * The definition in the array shape of a legacy {@see ToolModule}, which the registry and the guide read.
 	 * Optional fields appear only when set, as a legacy module writes them.
 	 *
-	 * @return array{name:string, description:string, inputSchema:array<string, mixed>, module:string, operation:string, app?:string, grantAnyOf?:list<string>, destructiveHint?:true, requires?:list<string>, apps?:list<string>, argumentGrants?:array<string, string>}
+	 * @return array{name:string, description:string, inputSchema:array<string, mixed>, module:string, operation:string, app?:string, grantAnyOf?:list<string>, destructiveHint?:true, requires?:list<string>, apps?:list<string>, argumentGrants?:array<string, string>, _meta?:array<string, mixed>}
 	 */
 	public function toArray(): array {
 		return [
@@ -77,6 +80,7 @@ final readonly class ToolDefinition {
 			+ ($this->destructiveHint ? ['destructiveHint' => true] : [])
 			+ ($this->requires !== [] ? ['requires' => $this->requires] : [])
 			+ ($this->apps !== [] ? ['apps' => $this->apps] : [])
-			+ ($this->argumentGrants !== [] ? ['argumentGrants' => $this->argumentGrants] : []);
+			+ ($this->argumentGrants !== [] ? ['argumentGrants' => $this->argumentGrants] : [])
+			+ ($this->meta !== [] ? ['_meta' => $this->meta] : []);
 	}
 }

@@ -68,21 +68,22 @@ class ToolRegistry {
 	 * that only shows the beginning of the list still shows it.
 	 *
 	 * @param string $userId authenticated user
-	 * @return list<array{name:string, title:string, description:string, inputSchema:array<string, mixed>, annotations:array<string, bool|string>}> tools the user may call now
+	 * @return list<array{name:string, title:string, description:string, inputSchema:array<string, mixed>, annotations:array<string, bool|string>, _meta?:array<string, mixed>}> tools the user may call now
 	 */
 	public function list(string $userId): array {
 		$definitions = $this->definitions($userId);
 		array_unshift($definitions, $this->present($this->guide()->definition()));
 		return array_map(
 			// tools/list carries only what a client needs to show and validate the tool; the grant module,
-			// the operation and the app stay inside the server, for the guide.
+			// the operation and the app stay inside the server, for the guide. A tool's extension `_meta`
+			// (such as `openai/fileParams`) is published too, because a host needs it to fill the tool's inputs.
 			static fn (array $definition): array => [
 				'name' => $definition['name'],
 				'title' => $definition['title'],
 				'description' => $definition['description'],
 				'inputSchema' => $definition['inputSchema'],
 				'annotations' => $definition['annotations'],
-			],
+			] + (isset($definition['_meta']) && $definition['_meta'] !== [] ? ['_meta' => $definition['_meta']] : []),
 			$definitions,
 		);
 	}
@@ -253,7 +254,7 @@ class ToolRegistry {
 	 * guide both describe the `confirm` argument of every write.
 	 *
 	 * @param array<string, mixed> $definition a tool definition of a module, or of the guide itself
-	 * @return array{name:string, title:string, description:string, inputSchema:array<string, mixed>, annotations:array<string, bool|string>, module:string, operation:string, app?:string, apps?:list<string>, grantAnyOf?:list<string>}
+	 * @return array{name:string, title:string, description:string, inputSchema:array<string, mixed>, annotations:array<string, bool|string>, module:string, operation:string, app?:string, apps?:list<string>, grantAnyOf?:list<string>, _meta?:array<string, mixed>}
 	 */
 	private function present(array $definition): array {
 		$definition = WriteGate::publish($definition);
@@ -267,7 +268,8 @@ class ToolRegistry {
 			'operation' => $definition['operation'],
 		] + (isset($definition['app']) ? ['app' => $definition['app']] : [])
 			+ (isset($definition['apps']) ? ['apps' => $definition['apps']] : [])
-			+ (isset($definition['grantAnyOf']) ? ['grantAnyOf' => $definition['grantAnyOf']] : []);
+			+ (isset($definition['grantAnyOf']) ? ['grantAnyOf' => $definition['grantAnyOf']] : [])
+			+ (isset($definition['_meta']) && $definition['_meta'] !== [] ? ['_meta' => $definition['_meta']] : []);
 	}
 
 	/**

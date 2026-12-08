@@ -371,7 +371,7 @@
                     {
                         "name": "files_read",
                         "title": "Read file",
-                        "description": "Read the text of a file from Nextcloud (plain text/markdown directly; PDF/DOCX/ODT via text extraction). The single content text block contains only file text; metadata is in structuredContent. When truncated=true, never overwrite the whole file with files_edit; use files_replace for a snippet change over the stored bytes or files_checkout. Text is byte-for-byte identical to the file only when lossless=true (for a truncated read, only the returned prefix). When lossless=false, do not write the whole text back with files_edit; use files_checkout for arbitrary bytes.",
+                        "description": "Read the text of a file from Nextcloud (plain text/markdown directly; PDF/DOCX/ODT via text extraction). The single content text block contains only file text; metadata is in structuredContent. When truncated=true, never overwrite the whole file with files_edit; use files_replace for a snippet change over the stored bytes or files_checkout. Text is byte-for-byte identical to the file only when lossless=true (for a truncated read, only the returned prefix). When lossless=false, do not write the whole text back with files_edit; use files_checkout for arbitrary bytes. With as_file=true the raw bytes come back inline as a base64 embedded resource (up to the read limit) instead of extracted text, for clients that cannot fetch a download URL themselves; images are also available via files_view_image.",
                         "inputSchema": {
                             "type": "object",
                             "properties": {
@@ -379,6 +379,11 @@
                                     "type": "string",
                                     "minLength": 1,
                                     "description": "Path of the file or folder, e.g. /Documents/report.pdf"
+                                },
+                                "as_file": {
+                                    "type": "boolean",
+                                    "default": false,
+                                    "description": "Return the raw file bytes inline as a base64 embedded resource instead of extracted text, up to the file read limit. Use for binary files (or any file) when the client cannot download a URL itself."
                                 }
                             },
                             "additionalProperties": false,
@@ -898,7 +903,7 @@
                     {
                         "name": "files_upload",
                         "title": "Upload new file",
-                        "description": "Create a NEW file of any type (docx, xlsx, pdf, image, zip) that you generated locally, without passing its content through the model. Without confirm: true it returns the plan; with confirm: true it returns uploadUrl, a single-use link valid for 15 minutes and bound to you and this path. Send the bytes with curl -sS -T /tmp/file -X PUT -H \"Content-Type: application/octet-stream\" \"$UPLOAD_URL\"; the answer carries path, size, etag and fileId. Never overwrites a file with content: an existing name is refused, so use files_checkout to replace an existing file. For a small text file use files_create. The folder must exist (files_mkdir creates it); outside your personal folder ask the user and retry with confirm_shared.",
+                        "description": "Create a NEW file of any type (docx, xlsx, pdf, image, zip), without passing its content through the model. Two ways to supply the bytes: pass the `file` object of an attachment in this conversation (declared in the tool _meta as an OpenAI file param; the server downloads the download_url itself and writes the file), or, from a client with a shell, omit `file`: without confirm: true the call returns the plan, with confirm: true it returns uploadUrl, a single-use link valid for 15 minutes and bound to you and this path, and you send the bytes with curl -sS -T /tmp/file -X PUT -H \"Content-Type: application/octet-stream\" \"$UPLOAD_URL\"; the answer carries path, size, etag and fileId. Never overwrites a file with content: an existing name is refused, so use files_checkout to replace an existing file. For a small text file use files_create. The folder must exist (files_mkdir creates it); outside your personal folder ask the user and retry with confirm_shared.",
                         "inputSchema": {
                             "type": "object",
                             "properties": {
@@ -910,7 +915,36 @@
                                 "size": {
                                     "type": "integer",
                                     "minimum": 0,
-                                    "description": "Size of the local file in bytes, optional: a size over the upload limit is refused before any link is issued"
+                                    "description": "Size of the file in bytes, optional: a size over the upload limit is refused before any link is issued or any download starts"
+                                },
+                                "file": {
+                                    "type": "object",
+                                    "description": "A file attached to this conversation, as the host fills it in for a field declared in the tool _meta openai/fileParams: an object with download_url and file_id (required) plus optional mime_type and file_name. With confirm: true the server downloads the download_url itself (HTTPS only, redirects refused, up to the upload limit) and writes the file. Omit file when you upload through the returned uploadUrl instead.",
+                                    "properties": {
+                                        "download_url": {
+                                            "type": "string",
+                                            "minLength": 1,
+                                            "description": "Temporary HTTPS URL the host generated for the attached file; the server downloads it once, without following redirects"
+                                        },
+                                        "file_id": {
+                                            "type": "string",
+                                            "minLength": 1,
+                                            "description": "The host file identifier of the attachment"
+                                        },
+                                        "mime_type": {
+                                            "type": "string",
+                                            "description": "MIME type of the attached file, when the host reports one"
+                                        },
+                                        "file_name": {
+                                            "type": "string",
+                                            "description": "Original name of the attached file, when the host reports one"
+                                        }
+                                    },
+                                    "required": [
+                                        "download_url",
+                                        "file_id"
+                                    ],
+                                    "additionalProperties": false
                                 },
                                 "confirm_shared": {
                                     "type": "boolean",
@@ -932,6 +966,11 @@
                             "destructiveHint": false,
                             "idempotentHint": false,
                             "openWorldHint": false
+                        },
+                        "_meta": {
+                            "openai/fileParams": [
+                                "file"
+                            ]
                         }
                     },
                     {

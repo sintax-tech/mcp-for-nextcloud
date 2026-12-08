@@ -88,6 +88,44 @@ final class OdsTextTest extends TestCase {
 			$this->extractor()->extractBytes($this->ods($this->sheet('S', $row)), 'grande.ods', TextExtractor::ODS));
 	}
 
+	/** @return iterable<string,array{string}> a large text repeated across columns or rows */
+	public static function largeRepetitions(): iterable {
+		yield 'columns' => ['<table:table-row><table:table-cell table:number-columns-repeated="1000"><text:p>%s</text:p></table:table-cell></table:table-row>'];
+		yield 'rows' => ['<table:table-row table:number-rows-repeated="1000"><table:table-cell><text:p>%s</text:p></table:table-cell></table:table-row>'];
+	}
+
+	/**
+	 * A 100,000-character cell repeated a thousand times would build ~100 MB: it is refused whole, within 64 MB of memory.
+	 *
+	 * @param string $row the row, with %s for the large text
+	 */
+	#[\PHPUnit\Framework\Attributes\DataProvider('largeRepetitions')]
+	public function testLargeRepeatedTextIsRefusedWithinLowMemory(string $row): void {
+		$xml = '<?xml version="1.0" encoding="UTF-8"?><office:document-content ' . self::NS . '><office:body><office:spreadsheet>'
+			. $this->sheet('S', sprintf($row, str_repeat('x', 100000))) . '</office:spreadsheet></office:body></office:document-content>';
+		$input = tempnam(sys_get_temp_dir(), 'ods');
+		file_put_contents($input, $xml);
+		$script = '<?php require ' . var_export(dirname(__DIR__, 5) . '/vendor/autoload.php', true) . ';'
+			. ' class_exists(\\OCA\\Mcp\\L10n\\Translator::class);'
+			. ' try { \\OCA\\Mcp\\Modules\\Files\\Extraction\\OdsText::extract((string)file_get_contents($argv[1])); echo "extracted"; }'
+			. ' catch (\\OCA\\Mcp\\Modules\\Files\\Extraction\\SpreadsheetTooLarge $e) { echo "refused"; }';
+		$runner = tempnam(sys_get_temp_dir(), 'odsrun');
+		file_put_contents($runner, $script);
+		try {
+			exec(escapeshellarg(PHP_BINARY) . ' -d memory_limit=64M ' . escapeshellarg($runner) . ' ' . escapeshellarg($input) . ' 2>&1', $output, $status);
+		} finally {
+			unlink($input);
+			unlink($runner);
+		}
+		self::assertSame([0, 'refused'], [$status, implode("\n", $output)]);
+	}
+
+	/** Bidi overrides, isolates, marks and control characters never reach the text, in a sheet name or a cell. */
+	public function testBidiAndControlsAreNeutralized(): void {
+		$text = $this->read($this->sheet("Ab\u{202E}a\u{2066}\u{200F}", $this->row("x\u{202A}y\u{061C}z\u{200E}", 'a&#127;b&#x9F;c')));
+		self::assertSame("## Aba\nxyz\tabc", $text);
+	}
+
 	/** A document with a DTD is refused: no entity is declared, expanded or loaded. */
 	public function testDocumentWithADtdIsRefused(): void {
 		$xml = '<?xml version="1.0"?><!DOCTYPE x [<!ENTITY e SYSTEM "file:///etc/passwd">]><office:document-content ' . self::NS

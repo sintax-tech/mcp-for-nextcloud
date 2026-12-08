@@ -20,7 +20,7 @@ final class ExtractionAttempt {
 	 */
 	public static function run(string $name, callable $extract, bool $throwOnFailure): string {
 		try {
-			return trim(ExtractedText::utf8($extract()));
+			return trim(TextNeutralizer::clean(ExtractedText::utf8($extract())));
 		} catch (\Throwable $error) {
 			if ($throwOnFailure) {
 				throw $error;

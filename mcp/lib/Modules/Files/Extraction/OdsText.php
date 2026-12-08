@@ -20,12 +20,20 @@ use XMLReader;
  *
  * Repetitions (`table:number-columns-repeated`, `table:number-rows-repeated`) are never expanded in memory: an empty
  * run costs nothing unless content follows it, and every cell or row actually written counts against
- * {@see self::MAX_CELLS}. Past that ceiling the whole extraction is refused ({@see SpreadsheetTooLarge}), never cut.
+ * {@see self::MAX_CELLS}, and every byte against {@see self::MAX_BYTES}, before it is built. Past a ceiling nothing more
+ * is built, the XML is still read to its end (malformed XML is refused as such), and then the whole extraction is
+ * refused ({@see SpreadsheetTooLarge}), never cut. Sheet names and cells are neutralized ({@see TextNeutralizer}).
  * A document with a DTD is refused: no entity is ever declared, expanded or loaded, and nothing is read from the network.
  */
 final class OdsText {
 	/** Most cells (and empty lines) a spreadsheet may expand to. */
 	public const MAX_CELLS = 200000;
+
+	/**
+	 * Most bytes of text a spreadsheet may expand to: sixteen times the characters files_read returns, so four times
+	 * that text even when every character takes four bytes. The truncation that follows never sees more.
+	 */
+	public const MAX_BYTES = 16 * \OCA\Mcp\Mcp\Resources\FileTextResource::MAX_CHARS;
 
 	private const TABLE = 'urn:oasis:names:tc:opendocument:xmlns:table:1.0';
 	private const TEXT = 'urn:oasis:names:tc:opendocument:xmlns:text:1.0';
@@ -33,6 +41,12 @@ final class OdsText {
 
 	/** Cells and empty lines written so far. */
 	private int $cells = 0;
+
+	/** Bytes of text written so far. */
+	private int $bytes = 0;
+
+	/** Whether a ceiling was passed: nothing more is built, the XML is still read to its end, then all is refused. */
+	private bool $over = false;
 
 	/**
 	 * @param string $xml content.xml of the spreadsheet, in UTF-8, already within the zip-entry ceiling
@@ -51,9 +65,13 @@ final class OdsText {
 			if (!$reader->XML($xml, 'UTF-8', LIBXML_NONET | LIBXML_COMPACT)) {
 				throw new \RuntimeException('unreadable spreadsheet');
 			}
-			$text = (new self())->sheets($reader);
+			$extractor = new self();
+			$text = $extractor->sheets($reader);
 			if (libxml_get_errors() !== []) {
 				throw new \RuntimeException('malformed spreadsheet');
+			}
+			if ($extractor->over) {
+				throw new SpreadsheetTooLarge(self::MAX_CELLS);
 			}
 			return $text;
 		} finally {
@@ -83,6 +101,7 @@ final class OdsText {
 	 */
 	private function sheet(XMLReader $reader): string {
 		$lines = ['## ' . self::flat((string)$reader->getAttributeNs('name', self::TABLE))];
+		$this->count(0, strlen($lines[0]) + 2);
 		if ($reader->isEmptyElement) {
 			return $lines[0];
 		}
@@ -100,8 +119,9 @@ final class OdsText {
 			}
 			// Empty rows between rows with content are kept, one line each, and they count; the first copy of the row
 			// was counted while it was read.
-			$this->count($pendingEmpty + ($repeat - 1) * (substr_count($row, "\t") + 1));
-			array_push($lines, ...array_fill(0, $pendingEmpty, ''), ...array_fill(0, $repeat, $row));
+			if (!$this->count($pendingEmpty + ($repeat - 1) * (substr_count($row, "\t") + 1), $pendingEmpty + $repeat * (strlen($row) + 1))) {
+				array_push($lines, ...array_fill(0, $pendingEmpty, ''), ...array_fill(0, $repeat, $row));
+			}
 			$pendingEmpty = 0;
 		}
 		return implode("\n", $lines);
@@ -129,8 +149,9 @@ final class OdsText {
 				$pendingEmpty += $repeat;
 				continue;
 			}
-			$this->count($pendingEmpty + $repeat);
-			array_push($cells, ...array_fill(0, $pendingEmpty, ''), ...array_fill(0, $repeat, $text));
+			if (!$this->count($pendingEmpty + $repeat, $pendingEmpty + $repeat * (strlen($text) + 1))) {
+				array_push($cells, ...array_fill(0, $pendingEmpty, ''), ...array_fill(0, $repeat, $text));
+			}
 			$pendingEmpty = 0;
 		}
 		return implode("\t", $cells);
@@ -165,7 +186,11 @@ final class OdsText {
 				}
 				continue;
 			}
-			if ($current === null) {
+			if ($current === null || $this->over) {
+				continue;
+			}
+			if (strlen($current) > self::MAX_BYTES) {
+				$this->over = true; // one cell alone past the byte ceiling: stop building it
 				continue;
 			}
 			if ($reader->nodeType === XMLReader::TEXT || $reader->nodeType === XMLReader::SIGNIFICANT_WHITESPACE
@@ -205,14 +230,20 @@ final class OdsText {
 	}
 
 	/**
+	 * Counts what is about to be written, before it is built: past a ceiling nothing more is built, so neither repeated
+	 * cells nor repeated rows are ever materialized beyond it.
+	 *
 	 * @param int $cells cells and empty lines about to be written
-	 * @throws SpreadsheetTooLarge past {@see self::MAX_CELLS}
+	 * @param int $bytes bytes of text about to be written, separators included
+	 * @return bool whether a ceiling is passed (now or before), in which case the caller writes nothing
 	 */
-	private function count(int $cells): void {
+	private function count(int $cells, int $bytes): bool {
 		$this->cells += $cells;
-		if ($this->cells > self::MAX_CELLS) {
-			throw new SpreadsheetTooLarge(self::MAX_CELLS);
+		$this->bytes += $bytes;
+		if ($this->cells > self::MAX_CELLS || $this->bytes > self::MAX_BYTES) {
+			$this->over = true;
 		}
+		return $this->over;
 	}
 
 	/**
@@ -228,9 +259,9 @@ final class OdsText {
 
 	/**
 	 * @param string $text cell or sheet text
-	 * @return string the same text on one line: tabs and line breaks become spaces
+	 * @return string the same text on one line, neutralized: tabs and line breaks become spaces, bidi and controls go
 	 */
 	private static function flat(string $text): string {
-		return trim((string)preg_replace('/[\t\r\n]+/', ' ', $text));
+		return trim(TextNeutralizer::clean((string)preg_replace('/[\t\r\n\x0C]+/', ' ', $text)));
 	}
 }

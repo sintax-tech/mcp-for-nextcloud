@@ -14,9 +14,9 @@ final class LegacyCatalogContractTest extends TestCase {
 	/** @var array<string, list<string>> Small legacy catalog with both read and write cells. */
 	private const BASELINE = ['files' => ['read', 'edit'], 'notes' => ['read', 'create'], 'calendar' => ['read']];
 
-	/** @return array<string, list<string>> Explicitly documented additions to the legacy fixture. */
+	/** @return array<string, list<string>> Explicitly documented additions to the legacy fixture, Files in the approved order. */
 	private function current(): array {
-		return RoutineCatalogAdditions::catalog([
+		$current = RoutineCatalogAdditions::catalog([
 			'files' => ['read', 'edit', 'delete'],
 			'notes' => ['read', 'create'],
 			'calendar' => ['read'],
@@ -27,6 +27,8 @@ final class LegacyCatalogContractTest extends TestCase {
 			// C01–C04: each reviewed operation is explicit and every write starts denied.
 			'collectives' => ['read', 'create', 'edit', 'move', 'collective.create', 'members'],
 		]);
+		$current['files'] = LegacyCatalogContract::inFilesOrder($current['files']);
+		return $current;
 	}
 
 	/** @return void Only the reviewed additions are removed from the legacy comparison. */

@@ -29,15 +29,26 @@ final class LegacyCatalogContract {
 			'collectives' => ['read', 'create', 'edit', 'move', 'collective.create', 'members'],
 		];
 		$expected = RoutineCatalogAdditions::catalog($expected);
-		$expected['files'] = array_values(array_merge(
-			array_intersect(self::FILES_ORDER, $expected['files']),
-			array_diff($expected['files'], self::FILES_ORDER),
-		));
+		$expected['files'] = self::inFilesOrder($expected['files'] ?? []);
 		if (RoutineCatalogAdditions::overlaps($baseline) || array_intersect(['mail', 'tables', 'forms', 'polls', 'collectives'], array_keys($baseline)) !== []
 			|| in_array('delete', $baseline['files'], true) || $current !== $expected) {
 			throw new \UnexpectedValueException('Legacy catalog changed beyond the documented 1.2.2 and approved 1.3.0 F00, Collectives C01–C04 and denied 1.4.0/1.5.0 opt-in additions');
 		}
 		return $baseline;
+	}
+
+	/**
+	 * The Files operations are shown in the approved workflow order (#73), not in the order the additions
+	 * arrived; fixtures for the comparison use the same order.
+	 *
+	 * @param list<string> $operations the Files operations in any order
+	 * @return list<string> the approved order, operations outside it kept at the end
+	 */
+	public static function inFilesOrder(array $operations): array {
+		return array_values(array_merge(
+			array_intersect(self::FILES_ORDER, $operations),
+			array_diff($operations, self::FILES_ORDER),
+		));
 	}
 
 	/**

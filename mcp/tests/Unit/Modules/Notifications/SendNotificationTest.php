@@ -72,6 +72,8 @@ final class SendNotificationTest extends TestCase {
 		$body = (new NotificationsPlanRenderer())->render('notifications_send', $plan);
 		self::assertStringContainsString('MCP for Cloud: Nightly batch done', (string)$body);
 		self::assertStringContainsString('**alice**', (string)$body);
+		self::assertStringContainsString('Dismissing this notification from your list later cannot recall what was already delivered.', (string)$body);
+		self::assertStringContainsString('Push delivery depends on the device and Nextcloud push settings.', (string)$body);
 	}
 
 	/** The plan keeps model text inert as Markdown. */
@@ -215,7 +217,9 @@ final class SendNotificationTest extends TestCase {
 
 	/** @return iterable<string,array{string,string}> admission state and its refusal */
 	public static function refusedSessions(): iterable {
-		yield 'app disabled' => ['app', SendingMessages::unavailable()];
+		$unavailable = 'Sending notifications requires an enabled Notifications app with a compatible native API.';
+		yield 'app disabled' => ['app', $unavailable];
+		yield 'incompatible native API' => ['incompatible', $unavailable];
 		yield 'impersonating' => ['impersonating', SendingMessages::impersonating()];
 		yield 'other account' => ['other', SendingMessages::otherAccount()];
 		yield 'no grant' => ['grant', SendingMessages::notGranted()];
@@ -224,15 +228,23 @@ final class SendNotificationTest extends TestCase {
 	/** @param string $state what refuses @param string $refusal the expected text */
 	#[DataProvider('refusedSessions')]
 	public function testAdmissionRefusesBeforeThePlanAndTheEffect(string $state, string $refusal): void {
+		$incompatible = new class {
+			/** @return array{} an incompatible signature without the required notification argument */
+			public function get(): array {
+				return [];
+			}
+		};
 		match ($state) {
 			'app' => $this->appEnabled = false,
+			'incompatible' => null,
 			'impersonating' => $this->impersonator = 'admin',
 			'other' => $this->signedIn = 'bob',
 			'grant' => $this->granted = false,
 		};
+		$tool = $this->tool($state === 'incompatible' ? $incompatible::class : SendHandlerStub::class);
 		foreach (['preview', 'execute'] as $method) {
 			try {
-				$this->tool()->$method(['subject' => 'x', 'confirm' => true], new ToolContext('alice'));
+				$tool->$method(['subject' => 'x', 'confirm' => true], new ToolContext('alice'));
 				self::fail($method . ' was admitted');
 			} catch (ToolFailure $failure) {
 				self::assertSame($refusal, $failure->getMessage());
@@ -310,10 +322,13 @@ final class SendNotificationTest extends TestCase {
 		return json_decode($out['content'][0]['text'], true, flags: JSON_THROW_ON_ERROR);
 	}
 
-	/** @return SendNotification the tool over the fake native side */
-	private function tool(): SendNotification {
+	/**
+	 * @param class-string $handler native handler shape to check during admission
+	 * @return SendNotification the tool over the fake native side
+	 */
+	private function tool(string $handler = SendHandlerStub::class): SendNotification {
 		$input = new SendNotificationInput(new InstanceLink($this->config(), $this->urls()));
-		$admission = new SendAdmission($this->apps(), new NotificationsSurface(SendHandlerStub::class), $this->session(), $this->policy());
+		$admission = new SendAdmission($this->apps(), new NotificationsSurface($handler), $this->session(), $this->policy());
 		$delivery = new NotificationsDelivery($this->manager(), $this->time(), $this->container());
 		return new SendNotification(new SendNotificationHandler($input, $admission, $delivery), new SendNotificationPreview($input, $admission));
 	}

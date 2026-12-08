@@ -17,8 +17,9 @@ final class SendingMessages {
 
 	/** @return string description of notifications_send */
 	public static function tool(): string {
-		return 'Sends one native Nextcloud notification to the authenticated user only: it appears in the notification bell, the '
-			. 'mobile apps and, with notify_push, as a push. There is no recipient parameter and no way to reach another account. '
+		return 'Sends one native Nextcloud notification to the authenticated user only. It appears in their notification list. '
+			. 'Push delivery depends on the device and Nextcloud push settings. '
+			. 'There is no recipient parameter and no way to reach another account. '
 			. 'subject is one line of plain text; message is optional plain text; link is optional and must be a URL of this '
 			. 'Nextcloud instance. HTML and control characters are refused. The notification is shown as coming from MCP for Cloud. '
 			. 'Nothing is sent until the same call returns with confirm set to true; the receipt is read back from the '
@@ -70,7 +71,7 @@ final class SendingMessages {
 
 	/** @return string refusal when the Notifications app cannot be used */
 	public static function unavailable(): string {
-		return Translator::t('Sending notifications is not available: the Notifications app is not enabled.');
+		return Translator::t('Sending notifications requires an enabled Notifications app with a compatible native API.');
 	}
 
 	/** @return string refusal of an impersonated session */
@@ -95,7 +96,7 @@ final class SendingMessages {
 
 	/** @return string plan warning */
 	public static function planWarning(): string {
-		return Translator::t('It appears on your devices; you can dismiss it later.');
+		return Translator::t('Dismissing this notification from your list later cannot recall what was already delivered. Push delivery depends on the device and Nextcloud push settings.');
 	}
 
 	/** @return string receipt of a sent notification */

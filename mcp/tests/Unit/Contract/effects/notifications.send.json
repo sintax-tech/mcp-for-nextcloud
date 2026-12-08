@@ -18,7 +18,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Send notification to yourself**\n\nOne notification will be sent to you only, shown as coming from MCP for Cloud.\nIt appears on your devices; you can dismiss it later.\nRecipient: **alice** (you).\nTitle: MCP for Cloud: Nightly batch done\nMessage:\n> 3 items need review\nOpens: https\\://cloud.example.com/apps/files/\n\nNothing was changed. Confirm to execute.\n\n*One notification will be sent to you only, shown as coming from MCP for Cloud.*"
+                                "text": "**Send notification to yourself**\n\nOne notification will be sent to you only, shown as coming from MCP for Cloud.\nDismissing this notification from your list later cannot recall what was already delivered. Push delivery depends on the device and Nextcloud push settings.\nRecipient: **alice** (you).\nTitle: MCP for Cloud: Nightly batch done\nMessage:\n> 3 items need review\nOpens: https\\://cloud.example.com/apps/files/\n\nNothing was changed. Confirm to execute.\n\n*One notification will be sent to you only, shown as coming from MCP for Cloud.*"
                             }
                         ],
                         "structuredContent": {
@@ -31,7 +31,7 @@
                             "body": "3 items need review",
                             "link": "https://cloud.example.com/apps/files/",
                             "message": "One notification will be sent to you only, shown as coming from MCP for Cloud.",
-                            "warning": "It appears on your devices; you can dismiss it later."
+                            "warning": "Dismissing this notification from your list later cannot recall what was already delivered. Push delivery depends on the device and Nextcloud push settings."
                         }
                     }
                 }
@@ -84,7 +84,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Send notification to yourself**\n\nOne notification will be sent to you only, shown as coming from MCP for Cloud.\nIt appears on your devices; you can dismiss it later.\nRecipient: **alice** (you).\nTitle: MCP for Cloud: Nightly batch done\nMessage:\n> 3 items need review\nOpens: https\\://cloud.example.com/apps/files/\n\nNothing was changed. Confirm to execute.\n\n*One notification will be sent to you only, shown as coming from MCP for Cloud.*"
+                                "text": "**Send notification to yourself**\n\nOne notification will be sent to you only, shown as coming from MCP for Cloud.\nDismissing this notification from your list later cannot recall what was already delivered. Push delivery depends on the device and Nextcloud push settings.\nRecipient: **alice** (you).\nTitle: MCP for Cloud: Nightly batch done\nMessage:\n> 3 items need review\nOpens: https\\://cloud.example.com/apps/files/\n\nNothing was changed. Confirm to execute.\n\n*One notification will be sent to you only, shown as coming from MCP for Cloud.*"
                             }
                         ],
                         "structuredContent": {
@@ -97,7 +97,7 @@
                             "body": "3 items need review",
                             "link": "https://cloud.example.com/apps/files/",
                             "message": "One notification will be sent to you only, shown as coming from MCP for Cloud.",
-                            "warning": "It appears on your devices; you can dismiss it later."
+                            "warning": "Dismissing this notification from your list later cannot recall what was already delivered. Push delivery depends on the device and Nextcloud push settings."
                         }
                     }
                 }
@@ -126,7 +126,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Send notification to yourself**\n\nOne notification will be sent to you only, shown as coming from MCP for Cloud.\nIt appears on your devices; you can dismiss it later.\nRecipient: **alice** (you).\nTitle: MCP for Cloud: Nightly batch done\nMessage:\n> 3 items need review\nOpens: https\\://cloud.example.com/apps/files/\n\nNothing was changed. Confirm to execute.\n\n*One notification will be sent to you only, shown as coming from MCP for Cloud.*"
+                                "text": "**Send notification to yourself**\n\nOne notification will be sent to you only, shown as coming from MCP for Cloud.\nDismissing this notification from your list later cannot recall what was already delivered. Push delivery depends on the device and Nextcloud push settings.\nRecipient: **alice** (you).\nTitle: MCP for Cloud: Nightly batch done\nMessage:\n> 3 items need review\nOpens: https\\://cloud.example.com/apps/files/\n\nNothing was changed. Confirm to execute.\n\n*One notification will be sent to you only, shown as coming from MCP for Cloud.*"
                             }
                         ],
                         "structuredContent": {
@@ -139,7 +139,7 @@
                             "body": "3 items need review",
                             "link": "https://cloud.example.com/apps/files/",
                             "message": "One notification will be sent to you only, shown as coming from MCP for Cloud.",
-                            "warning": "It appears on your devices; you can dismiss it later."
+                            "warning": "Dismissing this notification from your list later cannot recall what was already delivered. Push delivery depends on the device and Nextcloud push settings."
                         }
                     }
                 }

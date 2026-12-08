@@ -23,6 +23,8 @@ final class XlsxCellValue {
 	public const NUMBER = 'number';
 	/** Boolean kind. */
 	public const BOOLEAN = 'boolean';
+	/** A character outside the Char production of XML 1.0 (tab, line feed and carriage return are allowed). */
+	private const NOT_XML_CHAR = '/[^\x{9}\x{A}\x{D}\x{20}-\x{D7FF}\x{E000}-\x{FFFD}\x{10000}-\x{10FFFF}]/u';
 
 	/**
 	 * @param string $kind one of the kind constants
@@ -51,6 +53,10 @@ final class XlsxCellValue {
 		}
 		// U+FFFE and U+FFFF are not XML characters; TextNeutralizer leaves them.
 		$text = str_replace(["\u{FFFE}", "\u{FFFF}"], '', TextNeutralizer::clean($value));
+		// Anything still outside the Char production of XML 1.0 would be dropped when the sheet is written: refused.
+		if (preg_match(self::NOT_XML_CHAR, $text) !== 0) {
+			return null;
+		}
 		return intdiv(strlen((string)mb_convert_encoding($text, 'UTF-16LE', 'UTF-8')), 2) > self::MAX_TEXT_UNITS ? null : new self(self::TEXT, $text);
 	}
 

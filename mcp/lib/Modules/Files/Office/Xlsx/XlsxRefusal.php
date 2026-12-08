@@ -36,6 +36,8 @@ final class XlsxRefusal extends \RuntimeException {
 	public const LAYOUT = 'layout';
 	/** The worksheet passes a ceiling of {@see XlsxSheetSize}: bytes, rows, cells or elements. */
 	public const SHEET_TOO_LARGE = 'sheet_too_large';
+	/** The new worksheet, parsed again, does not hold the values asked for. */
+	public const NOT_FAITHFUL = 'not_faithful';
 	/** The edit would make the worksheet larger than {@see XlsxSheetSize::MAX_BYTES}. */
 	public const RESULT_TOO_LARGE = 'result_too_large';
 

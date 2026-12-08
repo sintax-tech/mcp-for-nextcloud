@@ -51,6 +51,7 @@ final class XlsxCellEdits {
 		$grid->widenDimension(array_column($cells, 0));
 		$xml = $grid->xml();
 		XlsxSheetSize::assertResult($xml, $name);
+		XlsxWrittenCells::assertMatches($xml, $cells);
 		return ['sheet' => $name, 'changes' => [$part => $xml, $workbook->part => $workbook->withFullCalcOnLoad()], 'cells' => $out];
 	}
 

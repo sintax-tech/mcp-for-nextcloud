@@ -61,7 +61,7 @@ final class SendNotificationTest extends TestCase {
 		$notification->method('getUser')->willReturn('alice');
 		$notification->method('getSubject')->willReturn('Batch done');
 		$manager = $this->createMock(IManager::class);
-		$manager->expects(self::once())->method('createNotification')->willReturn($notification);
+		$manager->expects(self::exactly(2))->method('createNotification')->willReturn($notification);
 		$manager->expects(self::once())->method('notify')->with($notification);
 		$handler = new class($notification) {
 			/** @param INotification $row the stored row */

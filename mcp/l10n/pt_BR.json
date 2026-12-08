@@ -2776,6 +2776,11 @@
     "Multiple occurrences found in presentation %s; choose one before replacing." : "Várias ocorrências encontradas na apresentação %s; escolha uma antes de substituir.",
     "#%s — %s (%s): %s" : "#%s — %s (%s): %s",
     "PPTX search must be 1 to 16384 bytes and replacement at most 65536 bytes, without line breaks or tabs." : "A busca PPTX deve ter de 1 a 16384 bytes e a substituição no máximo 65536 bytes, sem quebras de linha ou tabulações.",
-    "PPTX search exceeds 100 occurrences; narrow the search or select a slide." : "A busca PPTX excede 100 ocorrências; restrinja a busca ou selecione um slide."
+    "PPTX search exceeds 100 occurrences; narrow the search or select a slide." : "A busca PPTX excede 100 ocorrências; restrinja a busca ou selecione um slide.",
+    "The search or replacement contains a character forbidden by XML 1.0." : "A busca ou substituição contém um caractere proibido pelo XML 1.0.",
+    "This presentation part exceeds the safe editing size or node limit." : "Esta parte da apresentação excede o limite seguro de tamanho ou de nós para edição.",
+    "The search text crosses a tab or line break and cannot be replaced in one step." : "O texto buscado atravessa uma tabulação ou quebra de linha e não pode ser substituído em uma etapa.",
+    "The text occurs only in a table; editing table text is not supported in this version." : "O texto ocorre apenas em uma tabela; a edição de texto em tabelas não é compatível com esta versão.",
+    "The edited presentation could not be verified before writing. Nothing was changed." : "Não foi possível verificar a apresentação editada antes da gravação. Nada foi alterado."
 },"pluralForm" : "nplurals=3; plural=(n == 0 || n == 1) ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;"
 }

@@ -58,7 +58,9 @@ final class PptxSlides {
 		if ($main === null || !$package->has($main)) {
 			throw new ToolFailure(OfficePptxMessages::notPptx());
 		}
-		$dom = OfficeXml::dom($package->part($main));
+		$mainXml = $package->part($main);
+		PptxEditLimits::check($mainXml);
+		$dom = OfficeXml::dom($mainXml);
 		$root = $dom->documentElement;
 		$contentType = $package->contentType($main);
 		if (!$root instanceof DOMElement || $root->namespaceURI !== self::PRESENTATION || $root->localName !== 'presentation'
@@ -159,6 +161,6 @@ final class PptxSlides {
 	 */
 	public static function shapeName(DOMXPath $xpath, DOMElement $shape, int $fallbackNumber): string {
 		$name = trim(TextNeutralizer::clean((string)$xpath->evaluate('string(p:nvSpPr/p:cNvPr/@name)', $shape)));
-		return $name !== '' ? $name : 'Shape ' . $fallbackNumber;
+		return $name !== '' ? mb_substr($name, 0, 120) : 'Shape ' . $fallbackNumber;
 	}
 }

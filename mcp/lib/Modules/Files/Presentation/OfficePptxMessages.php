@@ -23,6 +23,31 @@ final class OfficePptxMessages {
 		return Translator::t('PPTX search exceeds 100 occurrences; narrow the search or select a slide.');
 	}
 
+	/** @return string translated editing refusal */
+	public static function invalidXmlText(): string {
+		return Translator::t('The search or replacement contains a character forbidden by XML 1.0.');
+	}
+
+	/** @return string translated editing refusal */
+	public static function editTooLarge(): string {
+		return Translator::t('This presentation part exceeds the safe editing size or node limit.');
+	}
+
+	/** @return string translated editing refusal */
+	public static function crossesInline(): string {
+		return Translator::t('The search text crosses a tab or line break and cannot be replaced in one step.');
+	}
+
+	/** @return string translated editing refusal */
+	public static function tableUnsupported(): string {
+		return Translator::t('The text occurs only in a table; editing table text is not supported in this version.');
+	}
+
+	/** @return string translated editing refusal */
+	public static function verificationFailed(): string {
+		return Translator::t('The edited presentation could not be verified before writing. Nothing was changed.');
+	}
+
 	/** Static messages only. */
 	private function __construct() {
 	}

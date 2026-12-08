@@ -8,9 +8,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Modules\Files\Office\Pptx;
 
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
-use OCA\Mcp\Modules\Files\Extraction\OdsText;
 use OCA\Mcp\Modules\Files\Extraction\TextExtractor;
-use OCA\Mcp\Modules\Files\Office\OfficeLimits;
 use OCA\Mcp\Modules\Files\Office\OfficePackage;
 use OCA\Mcp\Modules\Files\Office\OfficePackages;
 use OCA\Mcp\Modules\Files\Office\OfficeRefusal;
@@ -63,6 +61,11 @@ final class PptxDocument {
 			if ($package->signed()) {
 				throw new ToolFailure(OfficePptxMessages::signed());
 			}
+			foreach ($package->entries() as $entry) {
+				if ($entry['name'] === '[Content_Types].xml' || str_ends_with($entry['name'], '.rels') || $entry['name'] === 'ppt/presentation.xml') {
+					PptxEditLimits::check($package->part($entry['name']));
+				}
+			}
 			$macros = $package->macros();
 			$slides = PptxSlides::resolve($package);
 			if ($slide !== null && ($slide < 1 || $slide > count($slides))) {
@@ -71,6 +74,8 @@ final class PptxDocument {
 			$scan = $this->scan($package, $slides, $slide, $notes, $find, $cleanReplace);
 			$matches = $scan['matches'];
 			if ($matches === []) {
+				if ($scan['table']) { throw new ToolFailure(OfficePptxMessages::tableUnsupported()); }
+				if ($scan['crossedInline']) { throw new ToolFailure(OfficePptxMessages::crossesInline()); }
 				if ($scan['crossedField']) {
 					throw new ToolFailure(OfficePptxMessages::crossesField());
 				}
@@ -128,7 +133,9 @@ final class PptxDocument {
 			if (!$package->has($part)) {
 				return false;
 			}
-			$xpath = PptxSlides::xpath(OfficeXml::dom($package->part($part)));
+			$xml = $package->part($part);
+			PptxEditLimits::check($xml);
+			$xpath = PptxSlides::xpath(OfficeXml::dom($xml));
 			$shapes = PptxSlides::shapes($xpath, $isNotes);
 			$paragraph = isset($shapes[$shapeIndex]) ? PptxSlides::paragraphAt($xpath, $shapes[$shapeIndex], $paragraphIndex) : null;
 			return $paragraph !== null && PptxParagraph::paragraphText($paragraph) === $expectedParagraph;
@@ -157,7 +164,7 @@ final class PptxDocument {
 	 * @param bool $includeNotes whether to scan speaker notes
 	 * @param string $find validated search text
 	 * @param string $replace neutralized replacement text
-	 * @return array{matches:list<array<string,mixed>>,crossedField:bool,crossedParagraph:bool}
+	 * @return array<string,mixed> streamed matches and boundary flags
 	 */
 	private function scan(
 		OfficePackage $package,
@@ -167,56 +174,25 @@ final class PptxDocument {
 		string $find,
 		string $replace,
 	): array {
-		$matches = [];
-		$crossedField = false;
-		$crossedParagraph = false;
+		$out = ['matches' => [], 'crossedField' => false, 'crossedParagraph' => false, 'crossedInline' => false, 'table' => false];
 		$paragraphs = 0;
 		foreach ($slides as $slide) {
-			if ($slideFilter !== null && $slide['number'] !== $slideFilter) {
-				continue;
-			}
+			if ($slideFilter !== null && $slide['number'] !== $slideFilter) { continue; }
 			$targets = [['part' => $slide['part'], 'location' => 'slide', 'isNotes' => false]];
-			if ($includeNotes && $slide['notes'] !== null) {
-				$targets[] = ['part' => $slide['notes'], 'location' => 'notes', 'isNotes' => true];
-			}
+			if ($includeNotes && $slide['notes'] !== null) { $targets[] = ['part' => $slide['notes'], 'location' => 'notes', 'isNotes' => true]; }
 			foreach ($targets as $target) {
-				$xpath = PptxSlides::xpath(OfficeXml::dom($package->part($target['part'])));
-				foreach (PptxSlides::shapes($xpath, $target['isNotes']) as $shapeIndex => $shape) {
-					$body = PptxSlides::txBody($xpath, $shape);
-					if ($body === null) {
-						continue;
-					}
-					$scanned = PptxParagraph::scanBody($xpath, $body, $find, $replace);
-					$paragraphs += $scanned['paragraphs'];
-					if ($paragraphs > OdsText::MAX_CELLS) {
-						throw new OfficeRefusal(OfficeRefusal::TOO_LARGE, 'paragraphs');
-					}
-					$crossedField = $crossedField || $scanned['crossedField'];
-					$crossedParagraph = $crossedParagraph || $scanned['crossedParagraph'];
-					$shapeName = PptxSlides::shapeName($xpath, $shape, $shapeIndex + 1);
-					foreach ($scanned['matches'] as $hit) {
-						if (count($matches) >= PptxParagraph::MAX_OCCURRENCES) {
-							throw new ToolFailure(OfficePptxMessages::tooManyOccurrences());
-						}
-						$matches[] = [
-							'occurrence' => count($matches) + 1,
-							'slide' => $slide['number'],
-							'location' => $target['location'],
-							'part' => $target['part'],
-							'shape' => $shapeName,
-							'shapeIndex' => $shapeIndex,
-							'paragraphIndex' => $hit['paragraphIndex'],
-							'matchIndex' => $hit['matchIndex'],
-							'before' => $find,
-							'after' => $replace,
-							'context_before' => $hit['context_before'],
-							'context_after' => $hit['context_after'],
-						];
-					}
+				$scan = PptxScan::part($package->part($target['part']), $target['isNotes'], $find, $replace);
+				$paragraphs += $scan['paragraphs'];
+				if ($paragraphs > PptxEditLimits::MAX_PARAGRAPHS) { throw new ToolFailure(OfficePptxMessages::editTooLarge()); }
+				foreach (['crossedField', 'crossedParagraph', 'crossedInline', 'table'] as $flag) { $out[$flag] = $out[$flag] || $scan[$flag]; }
+				foreach ($scan['matches'] as $hit) {
+					if (count($out['matches']) >= PptxParagraph::MAX_OCCURRENCES) { throw new ToolFailure(OfficePptxMessages::tooManyOccurrences()); }
+					$out['matches'][] = $hit + ['occurrence' => count($out['matches']) + 1, 'slide' => $slide['number'],
+						'location' => $target['location'], 'part' => $target['part'], 'before' => $find, 'after' => $replace];
 				}
 			}
 		}
-		return ['matches' => $matches, 'crossedField' => $crossedField, 'crossedParagraph' => $crossedParagraph];
+		return $out;
 	}
 
 	/**
@@ -237,7 +213,9 @@ final class PptxDocument {
 		int $maxFileBytes,
 	): array {
 		$part = (string)$selected['part'];
-		$dom = OfficeXml::dom($package->part($part));
+		$xml = $package->part($part);
+		PptxEditLimits::check($xml);
+		$dom = OfficeXml::dom($xml);
 		$xpath = PptxSlides::xpath($dom);
 		$shapes = PptxSlides::shapes($xpath, $selected['location'] === 'notes');
 		$shape = $shapes[(int)$selected['shapeIndex']] ?? null;
@@ -250,12 +228,17 @@ final class PptxDocument {
 		if (!is_string($newXml)) {
 			throw new OfficeRefusal(OfficeRefusal::MALFORMED, 'serialize');
 		}
-		if (strlen($newXml) > OfficeLimits::MAX_PART_BYTES) {
+		if (strlen($newXml) > PptxEditLimits::MAX_BYTES) {
 			throw new OfficeRefusal(OfficeRefusal::TOO_LARGE, 'part');
 		}
+		PptxEditLimits::check($newXml);
+		unset($paragraph, $shape, $shapes, $xpath, $dom);
 		$bytes = $this->packages->rewrite($package, [$part => $newXml]);
 		if (strlen($bytes) > $maxFileBytes) {
 			throw new ToolFailure(TextExtractor::tooLarge($maxFileBytes));
+		}
+		if (!$this->verifyParagraph($bytes, $part, $selected['location'] === 'notes', (int)$selected['shapeIndex'], (int)$selected['paragraphIndex'], $expectedParagraph)) {
+			throw new ToolFailure(OfficePptxMessages::verificationFailed());
 		}
 		return [$bytes, $expectedParagraph];
 	}

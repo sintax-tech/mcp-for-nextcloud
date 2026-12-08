@@ -2262,6 +2262,8 @@
 		{"path":"lib/Modules/Calendar/Writing/SeriesSplitReadmission.php","fqcn":"OCA\\Mcp\\Modules\\Calendar\\Writing\\SeriesSplitReadmission","target":"stays","owner":"Modules\\Calendar","ticket":null},
 		{"path":"lib/Modules/Calendar/Writing/SeriesSplitWrite.php","fqcn":"OCA\\Mcp\\Modules\\Calendar\\Writing\\SeriesSplitWrite","target":"stays","owner":"Modules\\Calendar","ticket":null},
 		{"path":"lib/Modules/Calendar/Presentation/SeriesSplitSchema.php","fqcn":"OCA\\Mcp\\Modules\\Calendar\\Presentation\\SeriesSplitSchema","target":"stays","owner":"Modules\\Calendar","ticket":null},
+		{"path":"lib/Modules/Files/Office/Pptx/PptxEditLimits.php","fqcn":"OCA\\Mcp\\Modules\\Files\\Office\\Pptx\\PptxEditLimits","target":"stays","owner":"Modules\\Files","ticket":null},
+		{"path":"lib/Modules/Files/Office/Pptx/PptxScan.php","fqcn":"OCA\\Mcp\\Modules\\Files\\Office\\Pptx\\PptxScan","target":"stays","owner":"Modules\\Files","ticket":null},
 		{"path":"lib/Modules/Files/Office/Pptx/OfficeEditGate.php","fqcn":"OCA\\Mcp\\Modules\\Files\\Office\\Pptx\\OfficeEditGate","target":"stays","owner":"Modules\\Files","ticket":null},
 		{"path":"lib/Modules/Files/Office/Pptx/PptxDocument.php","fqcn":"OCA\\Mcp\\Modules\\Files\\Office\\Pptx\\PptxDocument","target":"stays","owner":"Modules\\Files","ticket":null},
 		{"path":"lib/Modules/Files/Office/Pptx/PptxParagraph.php","fqcn":"OCA\\Mcp\\Modules\\Files\\Office\\Pptx\\PptxParagraph","target":"stays","owner":"Modules\\Files","ticket":null},

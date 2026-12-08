@@ -8,7 +8,6 @@ declare(strict_types=1);
 namespace OCA\Mcp\Modules\Files\Office\Pptx;
 
 use DOMElement;
-use DOMXPath;
 use OCA\Mcp\Modules\Files\Office\OfficeLimits;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Modules\Files\Extraction\TextNeutralizer;
@@ -26,7 +25,6 @@ final class PptxParagraph {
 	public const MAX_REPLACE_BYTES = 65536;
 	public const MAX_OCCURRENCES = 100;
 	private const DRAWING = 'http://schemas.openxmlformats.org/drawingml/2006/main';
-	private const XML_NS = 'http://www.w3.org/XML/1998/namespace';
 	/** Characters of surrounding paragraph text shown on each side of a match. */
 	private const CONTEXT_CHARS = 60;
 
@@ -47,6 +45,9 @@ final class PptxParagraph {
 		if (preg_match('//u', $find) !== 1 || preg_match('//u', $replace) !== 1) {
 			throw new ToolFailure(OfficePptxMessages::invalidUtf8());
 		}
+		if (preg_match('/[^\x{9}\x{A}\x{D}\x{20}-\x{D7FF}\x{E000}-\x{FFFD}\x{10000}-\x{10FFFF}]/u', $find . $replace) !== 0) {
+			throw new ToolFailure(OfficePptxMessages::invalidXmlText());
+		}
 		if (str_contains($find, "\n") || str_contains($find, "\r")) {
 			throw new ToolFailure(OfficePptxMessages::crossesParagraph());
 		}
@@ -58,26 +59,22 @@ final class PptxParagraph {
 	}
 
 	/**
-	 * @param DOMXPath $xpath xpath registered with `a` for DrawingML
-	 * @param DOMElement $body one `p:txBody`
-	 * @param string $find validated search text
-	 * @param string $replace neutralized replacement text
-	 * @return array{matches:list<array{paragraphIndex:int,matchIndex:int,context_before:string,context_after:string}>,paragraphs:int,crossedField:bool,crossedParagraph:bool}
+	 * @param list<list<array{kind:string,text:string,start:int,end:int,run:?DOMElement,t:?DOMElement}>> $paragraphs streamed inline segments
+	 * @param string $find validated search
+	 * @param string $replace neutralized replacement
+	 * @return array<string,mixed> bounded occurrences and boundary refusals
 	 */
-	public static function scanBody(DOMXPath $xpath, DOMElement $body, string $find, string $replace): array {
+	public static function scanParagraphs(array $paragraphs, string $find, string $replace): array {
 		$matches = [];
 		$crossedField = false;
+		$crossedInline = false;
 		$texts = [];
 		$pIndex = 0;
 		$textBytes = 0;
-		foreach ($xpath->query('./a:p', $body) ?: [] as $paragraph) {
-			if (!$paragraph instanceof DOMElement) {
-				continue;
-			}
-			$segments = self::segments($paragraph);
+		foreach ($paragraphs as $segments) {
 			$full = self::concat($segments);
 			if (strlen($full) > OfficeLimits::MAX_PART_BYTES - $textBytes) {
-				throw new ToolFailure(OfficePptxMessages::invalidText());
+				throw new ToolFailure(OfficePptxMessages::editTooLarge());
 			}
 			$textBytes += strlen($full);
 			$texts[] = $full;
@@ -90,6 +87,7 @@ final class PptxParagraph {
 					continue;
 				}
 				if ($kind !== 'run') {
+					$crossedInline = true;
 					continue;
 				}
 				if (count($matches) >= self::MAX_OCCURRENCES) {
@@ -107,7 +105,7 @@ final class PptxParagraph {
 		}
 		$crossedParagraph = $matches === [] && count($texts) >= 2
 			&& (str_contains(implode('', $texts), $find) || str_contains(implode(' ', $texts), $find));
-		return ['matches' => $matches, 'paragraphs' => $pIndex, 'crossedField' => $crossedField, 'crossedParagraph' => $crossedParagraph];
+		return ['matches' => $matches, 'paragraphs' => $pIndex, 'crossedInline' => $crossedInline, 'crossedField' => $crossedField, 'crossedParagraph' => $crossedParagraph];
 	}
 
 	/**
@@ -196,7 +194,7 @@ final class PptxParagraph {
 		$out = '';
 		foreach ($segments as $seg) {
 			if (strlen($seg['text']) > OfficeLimits::MAX_PART_BYTES - strlen($out)) {
-				throw new ToolFailure(OfficePptxMessages::invalidText());
+				throw new ToolFailure(OfficePptxMessages::editTooLarge());
 			}
 			$out .= $seg['text'];
 		}
@@ -274,9 +272,6 @@ final class PptxParagraph {
 	 */
 	private static function writeText(DOMElement $node, string $text): void {
 		$node->textContent = $text;
-		if ($text !== '' && preg_match('/^\s|\s$|\s{2,}/u', $text) === 1) {
-			$node->setAttributeNS(self::XML_NS, 'xml:space', 'preserve');
-		}
 	}
 
 	/**
@@ -287,8 +282,8 @@ final class PptxParagraph {
 	 * @return string bounded neutralized context string
 	 */
 	private static function context(string $full, int $start, int $end, string $middle): string {
-		$before = TextNeutralizer::clean(substr($full, 0, $start));
-		$after = TextNeutralizer::clean(substr($full, $end));
+		$before = TextNeutralizer::clean(mb_strcut($full, max(0, $start - 256), min(256, $start), 'UTF-8'));
+		$after = TextNeutralizer::clean(mb_strcut($full, $end, 256, 'UTF-8'));
 		$lead = mb_strlen($before) > self::CONTEXT_CHARS ? '…' . mb_substr($before, -self::CONTEXT_CHARS) : $before;
 		$tail = mb_strlen($after) > self::CONTEXT_CHARS ? mb_substr($after, 0, self::CONTEXT_CHARS) . '…' : $after;
 		return $lead . TextNeutralizer::clean($middle) . $tail;

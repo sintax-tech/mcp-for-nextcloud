@@ -53,6 +53,42 @@ final class PptxDocumentTest extends TestCase {
 		$this->pptx->prepare($bytes, 'x', 'y', null, null, false, self::MAX_BYTES);
 	}
 
+	/** XML 1.0 forbidden codepoints are refused rather than silently destroying the run. */
+	public function testXmlForbiddenCharactersRefuse(): void {
+		foreach (["\u{FFFE}", "\u{FFFF}", "\x01"] as $char) {
+			try {
+				\OCA\Mcp\Modules\Files\Office\Pptx\PptxParagraph::validateText('old', 'X' . $char . 'Y');
+				self::fail('XML-forbidden input accepted');
+			} catch (ToolFailure) { self::assertTrue(true); }
+		}
+	}
+
+	/** Names in structured plans are bounded as well as names in human-readable plans. */
+	public function testShapeNameIsBoundedAndNoXmlSpaceIsAdded(): void {
+		$bytes = OoxmlFixture::pptx([[self::namedShape(str_repeat('é', 1000), '<a:p><a:r><a:t>old</a:t></a:r></a:p>'), null]]);
+		$r = $this->pptx->prepare($bytes, 'old', ' new ', null, null, false, self::MAX_BYTES);
+		self::assertLessThanOrEqual(120, mb_strlen($r['selected']['shape']));
+		$pkg = $this->packages->open($r['bytes']);
+		try { self::assertStringNotContainsString('xml:space', $pkg->part('ppt/slides/slide1.xml')); }
+		finally { $pkg->close(); }
+	}
+
+	/** Table-only matches give a specific unsupported editing refusal. */
+	public function testTableOnlyMatchRefusesExplicitly(): void {
+		$xml = '<p:graphicFrame><a:graphic><a:graphicData><a:tbl><a:tr><a:tc><a:txBody><a:p><a:r><a:t>Table text</a:t></a:r></a:p></a:txBody></a:tc></a:tr></a:tbl></a:graphicData></a:graphic></p:graphicFrame>';
+		$this->expectException(ToolFailure::class);
+		$this->expectExceptionMessage('table');
+		$this->pptx->prepare(OoxmlFixture::pptx([[$xml, null]]), 'Table text', 'x', null, null, false, self::MAX_BYTES);
+	}
+
+	/** A search crossing DrawingML tab reports an inline boundary, not a paragraph. */
+	public function testTabBoundaryHasSpecificRefusal(): void {
+		$xml = self::namedShape('Title', '<a:p><a:r><a:t>A</a:t></a:r><a:tab/><a:r><a:t>B</a:t></a:r></a:p>');
+		$this->expectException(ToolFailure::class);
+		$this->expectExceptionMessage('tab');
+		$this->pptx->prepare(OoxmlFixture::pptx([[$xml, null]]), "A\tB", 'x', null, null, false, self::MAX_BYTES);
+	}
+
 	/** Replaces one passage in presentation order even when zip slide numbers are reversed. */
 	public function testReplacesInPresentationOrderAndVerifiesParagraph(): void {
 		$bytes = OoxmlFixture::pptx([
@@ -113,7 +149,7 @@ final class PptxDocumentTest extends TestCase {
 	public function testNeutralizesControlAndBidiCharactersInReplacement(): void {
 		$bytes = OoxmlFixture::pptx([[self::namedShape('Box', '<a:p><a:r><a:t>Budget</a:t></a:r></a:p>'), null]]);
 
-		$result = $this->pptx->prepare($bytes, 'Budget', "Safe\u{202E}Text\x07", null, null, false, self::MAX_BYTES);
+		$result = $this->pptx->prepare($bytes, 'Budget', "Safe\u{202E}Text\u{0085}", null, null, false, self::MAX_BYTES);
 
 		self::assertSame('SafeText', $result['selected']['after']);
 		self::assertTrue($this->pptx->verifyParagraph($result['bytes'], 'ppt/slides/slide1.xml', false, 0, 0, 'SafeText'));

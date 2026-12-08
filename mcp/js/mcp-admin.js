@@ -606,6 +606,7 @@
 			edit: t('mcp', 'Edit'),
 			full: t('mcp', 'Full'),
 			subscriptions: t('mcp', 'Full and subscribed calendars'),
+			external_guests: t('mcp', 'Full, subscribed calendars and external guests'),
 			forms_write: t('mcp', 'Read and write forms'),
 			forms_write_results: t('mcp', 'Read and write forms and read responses'),
 			folders: t('mcp', 'Accounts and folders'),
@@ -758,8 +759,8 @@
 	'use strict'
 
 	const catalog = root.OCA.Mcp.Admin.levelCatalog = root.OCA.Mcp.Admin.levelCatalog || { tiers: {}, tierNames: {} }
-	catalog.tiers.calendar = [['read'], ['create', 'edit', 'move'], ['delete', 'transfer', 'availability', 'recurrence', 'occurrence.edit', 'occurrence.delete', 'series.split'], ['subscriptions']]
-	catalog.tierNames.calendar = ['read', 'edit', 'full', 'subscriptions']
+	catalog.tiers.calendar = [['read'], ['create', 'edit', 'move'], ['delete', 'transfer', 'availability', 'recurrence', 'occurrence.edit', 'occurrence.delete', 'series.split'], ['subscriptions'], ['external_guests']]
+	catalog.tierNames.calendar = ['read', 'edit', 'full', 'subscriptions', 'external_guests']
 })(typeof window !== 'undefined' ? window : globalThis)
 ;
 /* admin/access/levels/contacts.js */
@@ -1393,6 +1394,7 @@
 				'occurrence.delete': t('mcp', 'cancel one occurrence'),
 				'series.split': t('mcp', 'split a recurring series'),
 				subscriptions: t('mcp', 'subscribed calendars'),
+				external_guests: t('mcp', 'external calendar guests'),
 				'file.initialize': t('mcp', 'file conversations'),
 				reply: t('mcp', 'reply'),
 				attach: t('mcp', 'attach'),
@@ -1438,6 +1440,9 @@
 			}
 			if (module === 'calendar' && operation === 'transfer') {
 				return t('mcp', 'Move an event to another person’s calendar')
+			}
+			if (module === 'calendar' && operation === 'external_guests') {
+				return t('mcp', 'Invite external email guests through native scheduling after a confirmed plan; also needs create or edit; starts off')
 			}
 			if (module === 'calendar' && operation === 'subscriptions') {
 				return t('mcp', 'Read cached external calendar subscriptions as untrusted third-party data; read-only, starts off, unavailable with a restricted calendar scope')

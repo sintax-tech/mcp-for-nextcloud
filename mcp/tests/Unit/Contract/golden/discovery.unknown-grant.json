@@ -1647,7 +1647,19 @@
                                     "minItems": 1,
                                     "maxItems": 50,
                                     "uniqueItems": true,
-                                    "description": "Nextcloud account IDs (not emails); if you are not sure of someone's ID, call users_search first. Replaces the attendee list."
+                                    "description": "Nextcloud account IDs (not emails); if you are not sure of someone's ID, call users_search first. Replaces the ENTIRE attendee list, including existing external guests; [] on update removes everyone. When external_guests is also supplied, that external partition is applied afterwards."
+                                },
+                                "external_guests": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "string",
+                                        "minLength": 3,
+                                        "maxLength": 261
+                                    },
+                                    "minItems": 0,
+                                    "maxItems": 50,
+                                    "uniqueItems": true,
+                                    "description": "Optional email addresses or mailto: addresses. Requires calendar.external_guests in addition to create/edit. Applied AFTER attendees, if both are supplied. Replaces only the external partition then; [] removes that partition. Omit preserves current guests unless attendees replaces the entire list. Visible invitable accounts must use attendees with their UID. Duplicates across both lists and the organizer are refused. Total guests across both lists is limited to 50. send_invitations=false saves without notifying external guests; true requires native invitation emails enabled."
                                 },
                                 "send_invitations": {
                                     "type": "boolean",
@@ -1885,7 +1897,7 @@
                                     "minItems": 0,
                                     "maxItems": 50,
                                     "uniqueItems": true,
-                                    "description": "Nextcloud account IDs (not emails); if you are not sure of someone's ID, call users_search first. Replaces the attendee list."
+                                    "description": "Nextcloud account IDs (not emails); if you are not sure of someone's ID, call users_search first. Replaces the ENTIRE attendee list, including existing external guests; [] on update removes everyone. When external_guests is also supplied, that external partition is applied afterwards."
                                 },
                                 "participationStatus": {
                                     "type": "string",
@@ -1896,6 +1908,18 @@
                                         "DECLINED"
                                     ],
                                     "description": "Change only your own participation status on the occurrence selected by recurrenceId. You must already be an attendee. Do not combine with any other event change. Needs calendar.edit, calendar.recurrence and calendar.occurrence.edit; send_invitations controls the native reply to the organizer."
+                                },
+                                "external_guests": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "string",
+                                        "minLength": 3,
+                                        "maxLength": 261
+                                    },
+                                    "minItems": 0,
+                                    "maxItems": 50,
+                                    "uniqueItems": true,
+                                    "description": "Optional email addresses or mailto: addresses. Requires calendar.external_guests in addition to create/edit. Applied AFTER attendees, if both are supplied. Replaces only the external partition then; [] removes that partition. Omit preserves current guests unless attendees replaces the entire list. Visible invitable accounts must use attendees with their UID. Duplicates across both lists and the organizer are refused. Total guests across both lists is limited to 50. send_invitations=false saves without notifying external guests; true requires native invitation emails enabled."
                                 },
                                 "send_invitations": {
                                     "type": "boolean",

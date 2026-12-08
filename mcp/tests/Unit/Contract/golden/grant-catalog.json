@@ -53,7 +53,8 @@
             "subscriptions",
             "occurrence.edit",
             "occurrence.delete",
-            "series.split"
+            "series.split",
+            "external_guests"
         ],
         "people": [
             "read"

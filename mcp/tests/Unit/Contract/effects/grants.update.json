@@ -137,7 +137,8 @@
                             "subscriptions": false,
                             "occurrence.edit": false,
                             "occurrence.delete": false,
-                            "series.split": false
+                            "series.split": false,
+                            "external_guests": false
                         },
                         "people": {
                             "read": true
@@ -405,6 +406,10 @@
                                     "groupIds": []
                                 },
                                 "series.split": {
+                                    "source": "default",
+                                    "groupIds": []
+                                },
+                                "external_guests": {
                                     "source": "default",
                                     "groupIds": []
                                 }
@@ -858,7 +863,8 @@
                             "subscriptions": false,
                             "occurrence.edit": false,
                             "occurrence.delete": false,
-                            "series.split": false
+                            "series.split": false,
+                            "external_guests": false
                         },
                         "people": {
                             "read": true
@@ -1126,6 +1132,10 @@
                                     "groupIds": []
                                 },
                                 "series.split": {
+                                    "source": "default",
+                                    "groupIds": []
+                                },
+                                "external_guests": {
                                     "source": "default",
                                     "groupIds": []
                                 }
@@ -2282,7 +2292,8 @@
                                         "subscriptions": false,
                                         "occurrence.edit": false,
                                         "occurrence.delete": false,
-                                        "series.split": false
+                                        "series.split": false,
+                                        "external_guests": false
                                     },
                                     "people": {
                                         "read": true
@@ -2550,6 +2561,10 @@
                                                 "groupIds": []
                                             },
                                             "series.split": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "external_guests": {
                                                 "source": "default",
                                                 "groupIds": []
                                             }
@@ -3305,7 +3320,8 @@
                             "subscriptions": false,
                             "occurrence.edit": false,
                             "occurrence.delete": false,
-                            "series.split": false
+                            "series.split": false,
+                            "external_guests": false
                         },
                         "people": {
                             "read": true
@@ -3573,6 +3589,10 @@
                                     "groupIds": []
                                 },
                                 "series.split": {
+                                    "source": "default",
+                                    "groupIds": []
+                                },
+                                "external_guests": {
                                     "source": "default",
                                     "groupIds": []
                                 }

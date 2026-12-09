@@ -21,9 +21,10 @@ use OCA\Mcp\Modules\Files\Presentation\XlsxEditingMessages;
 final class XlsxWorkbookEdit {
 	/**
 	 * Largest workbook file this editor changes, before and after the edit, in bytes. The file is held while it is
-	 * rewritten, next to the new one; with every part at its own ceiling the whole process stays under 128 MiB.
+	 * rewritten, next to the new one; with every part at its own ceiling and the largest edit, the whole process peaks at
+	 * about 112 MiB, a margin under the 128 MiB target.
 	 */
-	public const MAX_PACKAGE_BYTES = 10 * 1024 * 1024;
+	public const MAX_PACKAGE_BYTES = 8 * 1024 * 1024;
 
 	/** @param OfficePackages $packages opens and rewrites OOXML packages */
 	public function __construct(private OfficePackages $packages) {

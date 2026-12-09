@@ -22,7 +22,7 @@ final class XlsxSheetSizeTest extends TestCase {
 	/** Resident set size an edit may take with every part at its ceiling: the target (128 MiB) plus a margin for the platform. */
 	private const RSS_BUDGET = 144 * 1024 * 1024;
 	/** Peak resident set size of the whole process (PHP, the workbook read from its file, the edit) under memory_limit 128M. */
-	private const PROCESS_BUDGET = 128 * 1024 * 1024;
+	private const PROCESS_BUDGET = 120 * 1024 * 1024;
 
 	/** @return iterable<string,array{0:string,1:bool}> worksheet data and whether it is within the ceilings */
 	public static function sheets(): iterable {
@@ -126,16 +126,17 @@ final class XlsxSheetSizeTest extends TestCase {
 	 *                shared strings just under their ceiling, workbook, table and relationships near theirs and the package's own
 	 */
 	private static function worstWorkbook(string $shape): string {
-		$parts = self::worstParts($shape);
-		return \OCA\Mcp\Tests\Unit\Modules\Files\Office\OoxmlFixture::zip($parts, array_fill_keys(array_keys($parts), 1));
+		// Compressed, as a real workbook is: stored, its XML alone would pass the package ceiling.
+		return \OCA\Mcp\Tests\Unit\Modules\Files\Office\OoxmlFixture::zip(self::worstParts($shape));
 	}
 
 	/**
 	 * @param string $shape how the worksheet fills the node ceiling
+	 * @param int $room nodes left under the ceiling for the edit to add
 	 * @return array<string,string> the parts of {@see self::worstWorkbook()}
 	 */
-	private static function worstParts(string $shape): array {
-		$budget = XlsxSheetSize::MAX_NODES - 50;
+	private static function worstParts(string $shape, int $room = 50): array {
+		$budget = XlsxSheetSize::MAX_NODES - $room;
 		$data = '<row r="1"><c r="A1" t="s"><v>1</v></c></row>';
 		$nodes = 7;
 		for ($r = 2;; $r++) {
@@ -161,14 +162,52 @@ final class XlsxSheetSizeTest extends TestCase {
 	}
 
 	/**
-	 * @param int $size the size the package must reach
-	 * @return string the worst workbook, its XML compressed, with an incompressible thumbnail filling it to that size
+	 * @param int $size the size the package must reach, at most
+	 * @param bool $compressible whether the media compresses (hex text) or not (random bytes stored)
+	 * @param int $room nodes left under the sheet ceiling for the edit to add
+	 * @return string the worst workbook, its XML compressed, with media filling it to that size
 	 */
-	private static function packageWithMedia(int $size): string {
-		$parts = self::worstParts('attributes');
-		$fill = $size - strlen(\OCA\Mcp\Tests\Unit\Modules\Files\Office\OoxmlFixture::zip($parts)) - 256;
-		$parts['docProps/thumbnail.png'] = "\x89PNG\r\n\x1a\n" . random_bytes(max(0, $fill - 8));
-		return \OCA\Mcp\Tests\Unit\Modules\Files\Office\OoxmlFixture::zip($parts, ['docProps/thumbnail.png' => 1]);
+	private static function packageWithMedia(int $size, bool $compressible = false, int $room = 50): string {
+		$parts = self::worstParts('attributes', $room);
+		$fill = $size - strlen(\OCA\Mcp\Tests\Unit\Modules\Files\Office\OoxmlFixture::zip($parts)) - 4096;
+		if (!$compressible) {
+			$parts['docProps/thumbnail.png'] = "\x89PNG\r\n\x1a\n" . random_bytes(max(0, $fill - 8));
+			return \OCA\Mcp\Tests\Unit\Modules\Files\Office\OoxmlFixture::zip($parts, ['docProps/thumbnail.png' => 1]);
+		}
+		// Hex text deflates to a little over half its size; grown until the package reaches the size asked for.
+		$media = bin2hex(random_bytes(max(0, intdiv($fill, 2))));
+		do {
+			$parts['xl/media/image1.bmp'] = $media;
+			$bytes = \OCA\Mcp\Tests\Unit\Modules\Files\Office\OoxmlFixture::zip($parts);
+			$media .= bin2hex(random_bytes(65536));
+		} while (strlen($bytes) < $size - 262144);
+		return $bytes;
+	}
+
+	/** @return iterable<string,array{0:bool}> media that does or does not compress */
+	public static function media(): iterable {
+		yield 'incompressible media' => [false];
+		yield 'compressible media' => [true];
+	}
+
+	/** @param bool $compressible whether the media compresses */
+	#[\PHPUnit\Framework\Attributes\DataProvider('media')]
+	public function testTheLargestEditOfAPackageAtItsCeilingStaysUnder120MiB(bool $compressible): void {
+		// Review of bfa98729e: 200 cells with the most text one call takes, on a sheet left just enough room for them.
+		$bytes = self::packageWithMedia(XlsxWorkbookEdit::MAX_PACKAGE_BYTES - 200000, $compressible, 2000);
+		self::assertLessThanOrEqual(XlsxWorkbookEdit::MAX_PACKAGE_BYTES, strlen($bytes));
+		$path = tempnam(sys_get_temp_dir(), 'xlsxrss');
+		file_put_contents($path, $bytes);
+		unset($bytes);
+		$text = str_repeat('x', intdiv(\OCA\Mcp\Modules\Files\Office\Xlsx\XlsxCellInput::MAX_BYTES, \OCA\Mcp\Modules\Files\Office\Xlsx\XlsxCellInput::MAX_CELLS) - 64);
+		$cells = array_fill_keys(array_map(static fn (int $r): string => 'C' . $r, range(1, \OCA\Mcp\Modules\Files\Office\Xlsx\XlsxCellInput::MAX_CELLS)), $text);
+		try {
+			[$used, $result, $peak] = $this->probe($path, $cells, '128M');
+		} finally {
+			unlink($path);
+		}
+		self::assertSame('ok', $result, 'the largest edit of a package at its ceiling is accepted');
+		self::assertLessThan(self::PROCESS_BUDGET, $peak, sprintf('the process peaked at %.1f MiB of resident memory', $peak / 1048576));
 	}
 
 	public function testAPackageAtItsCeilingWithMediaStaysWithinTheMemoryBudget(): void {
@@ -195,7 +234,7 @@ final class XlsxSheetSizeTest extends TestCase {
 		} finally {
 			unlink($path);
 		}
-		self::assertStringContainsString('larger than 10 MiB', $result);
+		self::assertStringContainsString(sprintf('larger than %d MiB', intdiv(XlsxWorkbookEdit::MAX_PACKAGE_BYTES, 1024 * 1024)), $result);
 		self::assertLessThan(64 * 1024 * 1024, $peak, sprintf('the refusal peaked at %.1f MiB of resident memory', $peak / 1048576));
 	}
 

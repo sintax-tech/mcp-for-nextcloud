@@ -81,7 +81,7 @@ final class XlsxCellReading {
 		$read = match ($cell->getAttribute('t')) {
 			// A shared string cell without an index, or with one the table does not hold, is refused as files_read does.
 			's' => ['kind' => XlsxCellValue::TEXT, 'value' => $shared[self::sharedIndex($cell) ?? -1] ?? throw new OfficeRefusal(OfficeRefusal::MALFORMED, 'shared string')],
-			'inlineStr' => ['kind' => XlsxCellValue::TEXT, 'value' => XlsxXstring::decode(self::inline($cell))],
+			'inlineStr' => ['kind' => XlsxCellValue::TEXT, 'value' => self::inline($cell)],
 			'str' => ['kind' => XlsxCellValue::TEXT, 'value' => XlsxXstring::decode($value)],
 			'b' => ['kind' => XlsxCellValue::BOOLEAN, 'value' => trim($value) === '1' ? 'TRUE' : 'FALSE'],
 			'e' => ['kind' => 'error', 'value' => $value],
@@ -112,6 +112,7 @@ final class XlsxCellReading {
 			$text = null;
 			$elements = 0;
 			$inText = false;
+			$piece = '';
 			$skip = null;
 			while ($reader->read()) {
 				$type = $reader->nodeType;
@@ -140,19 +141,24 @@ final class XlsxCellReading {
 						$skip = $reader->depth;
 					} elseif ($skip === null && $main && $reader->localName === 't') {
 						$inText = !$reader->isEmptyElement;
+						$piece = '';
 					}
 				} elseif ($type === XMLReader::END_ELEMENT) {
 					if ($skip !== null && $reader->depth === $skip) {
 						$skip = null;
 					} elseif ($main && $reader->localName === 't') {
+						// Each run decodes on its own: an escape split across runs stays literal, as Excel and LibreOffice show it.
+						if ($inText) {
+							$text .= XlsxXstring::decode($piece);
+						}
 						$inText = false;
 					} elseif ($reader->depth === 1 && $main && $reader->localName === 'si') {
-						$found[$index] = XlsxXstring::decode($text);
+						$found[$index] = $text;
 						$text = null;
 					}
 				} elseif ($inText && $skip === null && in_array($type, [XMLReader::TEXT, XMLReader::SIGNIFICANT_WHITESPACE, XMLReader::CDATA], true)) {
-					$text .= $reader->value;
-					if (strlen($text) > self::MAX_SHARED_BYTES) {
+					$piece .= $reader->value;
+					if (strlen($text) + strlen($piece) > self::MAX_SHARED_BYTES) {
 						return null;
 					}
 				}
@@ -165,12 +171,13 @@ final class XlsxCellReading {
 		return $found;
 	}
 
-	/** @param DOMElement $cell a c element @return string its inline string, runs joined, phonetic hints left out */
+	/** @param DOMElement $cell a c element @return string its inline string, each run decoded then joined, phonetic hints left out */
 	private static function inline(DOMElement $cell): string {
 		$text = '';
 		foreach ($cell->getElementsByTagNameNS(XlsxWorkbook::MAIN, 't') as $t) {
 			if ($t->parentNode instanceof DOMElement && !($t->parentNode->localName === 'rPh' && $t->parentNode->namespaceURI === XlsxWorkbook::MAIN)) {
-				$text .= $t->textContent;
+				// Each run decodes on its own, as in the shared strings.
+				$text .= XlsxXstring::decode($t->textContent);
 			}
 		}
 		return $text;

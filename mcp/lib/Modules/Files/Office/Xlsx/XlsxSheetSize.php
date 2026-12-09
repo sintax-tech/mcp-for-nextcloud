@@ -17,7 +17,8 @@ use XMLReader;
  * elements, attributes, text, whitespace), counted by streaming and stopped at the first ceiling passed. Measured as the
  * peak resident set size of the whole PHP process (macOS, PHP 8.5, memory_limit 128M), the workbook read from a file and
  * every other part the edit reads at its own ceiling (shared strings of 6 MiB, workbook, table and relationships near
- * theirs): the worst sheet (attributes on every row and cell) stays under the 128 MiB target. A larger sheet is edited in
+ * theirs), with the largest edit (200 cells, 1 MiB of text) of a package at its ceiling, media included: about 112 MiB, with
+ * a margin under the 128 MiB target. A larger sheet is edited in
  * the Nextcloud editor.
  */
 final class XlsxSheetSize {
@@ -26,11 +27,11 @@ final class XlsxSheetSize {
 	/** Most rows of a worksheet. */
 	public const MAX_ROWS = 40000;
 	/** Most cells of a worksheet. */
-	public const MAX_CELLS = 100000;
+	public const MAX_CELLS = 90000;
 	/** Most elements of a worksheet, every kind counted (rich text runs and formatting included). */
-	public const MAX_ELEMENTS = 240000;
+	public const MAX_ELEMENTS = 210000;
 	/** Most nodes of a worksheet tree: elements, attributes, text, CDATA, comments, processing instructions and whitespace. */
-	public const MAX_NODES = 300000;
+	public const MAX_NODES = 260000;
 
 	/** Static checks only. */
 	private function __construct() {

@@ -145,7 +145,7 @@ final class XlsxWorkbookEditTest extends TestCase {
 			'xl/sharedStrings.xml' => '<sst ' . XlsxEditFixture::NS . ' xmlns:o="urn:other"><o:si><o:t>foreign</o:t></o:si></sst>'] + $plain), 'structure this tool does not edit'];
 		yield 'shared strings whose root is not SpreadsheetML' => [OoxmlFixture::zip(['xl/worksheets/sheet1.xml' => '<?xml version="1.0"?><worksheet ' . XlsxEditFixture::NS . '><sheetData><row r="1"><c r="A1" t="s"><v>0</v></c></row></sheetData></worksheet>',
 			'xl/sharedStrings.xml' => '<sst xmlns="urn:other"><si><t>foreign</t></si></sst>'] + $plain), 'structure this tool does not edit'];
-		yield 'workbook file past its ceiling' => [str_repeat('x', XlsxWorkbookEdit::MAX_PACKAGE_BYTES + 1), 'larger than 10 MiB'];
+		yield 'workbook file past its ceiling' => [str_repeat('x', XlsxWorkbookEdit::MAX_PACKAGE_BYTES + 1), sprintf('larger than %d MiB', intdiv(XlsxWorkbookEdit::MAX_PACKAGE_BYTES, 1024 * 1024))];
 		yield 'shared string cell without an index' => [OoxmlFixture::zip(['xl/worksheets/sheet1.xml' => '<?xml version="1.0"?><worksheet ' . XlsxEditFixture::NS . '><sheetData><row r="1"><c r="A1" t="s"/></row></sheetData></worksheet>'] + $plain), 'structure this tool does not edit'];
 		yield 'sheet too large' => [OoxmlFixture::zip(['xl/worksheets/sheet1.xml' => '<?xml version="1.0"?><worksheet ' . XlsxEditFixture::NS . '><sheetData/>' . '<!--' . bin2hex(random_bytes(5300000)) . '-->' . '</worksheet>'] + $plain), 'too large to edit on the server'];
 	}
@@ -230,6 +230,18 @@ final class XlsxWorkbookEditTest extends TestCase {
 			}
 		}
 		self::assertSame('Plan', $this->edit()->apply($bytes, 'Plan', $this->cells(['A' . XlsxSheetSize::MAX_ROWS => 'x']), true)['sheet'], 'the last row stays editable');
+	}
+
+	public function testAnEscapeSplitAcrossRichTextRunsStaysLiteral(): void {
+		// Review of bfa98729e: each run decodes on its own, so _x00 + 41_ is the literal text LibreOffice shows, not "A".
+		$runs = '<r><t>_x00</t></r><r><rPr><b/></rPr><t>41_</t></r>';
+		$sheet = XlsxEditFixture::sheet('<row r="1"><c r="A1" t="s"><v>0</v></c><c r="B1" t="inlineStr"><is>' . $runs . '</is></c>'
+			. '<c r="C1" t="inlineStr"><is><r><t>_x0041_</t></r><r><t>b</t></r></is></c></row>');
+		$parts = XlsxEditFixture::parts(['Plan' => $sheet]);
+		$parts['xl/sharedStrings.xml'] = '<sst ' . XlsxEditFixture::NS . '><si>' . $runs . '</si></sst>';
+		$edit = $this->edit()->apply(OoxmlFixture::zip($parts), 'Plan', $this->cells(['A1' => 'x', 'B1' => 'y', 'C1' => 'z']), false);
+		self::assertSame(['_x0041_', '_x0041_', 'Ab'], array_map(static fn (array $cell): string => $cell['before']['value'], $edit['cells']),
+			'shared string and inline string alike; an escape whole inside one run still decodes');
 	}
 
 	public function testForeignTextInsideASharedStringIsNotItsText(): void {

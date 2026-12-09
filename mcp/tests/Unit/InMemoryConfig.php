@@ -14,6 +14,8 @@ use PHPUnit\Framework\TestCase;
 /** Builds an IConfig mock backed by an array, standing in for Nextcloud's persisted config. */
 final class InMemoryConfig {
 	public array $app = [];
+	/** Normal policy fixtures represent an installation with its registered grant folds recorded. */
+	public bool $installedGrantFolds = true;
 	public array $user = [];
 	/** @var array<string, string|int> system values served by getSystemValueString and getSystemValueInt */
 	public array $system = [];
@@ -321,6 +323,10 @@ final class InMemoryConfig {
 		});
 		$config->method('getAppValue')->willReturnCallback(function ($app, $key, $default = '') {
 			$this->accessed[] = ['app', $app, $key];
+			if ($app === 'mcp' && $key === \OCA\Mcp\Access\Grants\Migration\GrantFoldRunner::APPLIED_KEY && $this->installedGrantFolds) {
+				$folds = \OCA\Mcp\Access\Grants\Migration\GrantFolds::all();
+				$default = json_encode(array_column($folds, 'id'), JSON_THROW_ON_ERROR);
+			}
 			return $this->app[$app][$key] ?? $default;
 		});
 		$config->method('setAppValue')->willReturnCallback(function ($app, $key, $value): void {

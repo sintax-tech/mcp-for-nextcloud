@@ -59,7 +59,7 @@ final class SeriesCapacityAdmissionTest extends CalendarTestCase {
 
 	/** @param string $tool Tool under test. @return array<string, mixed> Same finite series on the create/update paths. */
 	private function arguments(string $tool): array {
-		$this->recurrenceGrants = ['recurrence'];
+		$this->calendarGrants = ['read', 'create', 'edit', 'delete'];
 		$args = ['calendar' => self::PERSONAL, 'recurrence' => ['frequency' => 'DAILY', 'count' => 3500]];
 		if ($tool === 'calendar_create_event') {
 			return $args + ['summary' => 'Capacity', 'start' => '2026-01-01', 'end' => '2026-01-02', 'allDay' => true];

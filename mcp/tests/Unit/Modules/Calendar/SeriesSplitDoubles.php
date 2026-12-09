@@ -33,7 +33,7 @@ final class SeriesSplitDoubles {
 		$range = $test->getMockBuilder(IndexedRange::class)->getMock();
 		$range->method('range')->willReturn(['first' => PHP_INT_MIN, 'last' => PHP_INT_MAX]);
 		return new SeriesSplitDraft($access, $shared, $events, new SeriesSplitPolicy($grants, $people), $gate, SeriesPartitionTest::partition(),
-			new SeriesSplitChange(RecurrenceDoubles::seriesEdit($grants), new EventBuilder(), new DateInput(), $people, $guestChanges ?? \OCA\Mcp\Tests\Unit\Modules\Calendar\RecurrenceDoubles::guests($test, $people)), new SplitIdentities(new NominalSet()),
+			new SeriesSplitChange(RecurrenceDoubles::seriesEdit(), new EventBuilder(), new DateInput(), $people, $guestChanges ?? \OCA\Mcp\Tests\Unit\Modules\Calendar\RecurrenceDoubles::guests($test, $people)), new SplitIdentities(new NominalSet()),
 			$capacity, new SplitIndexCoverage($range), $forecast, $time, self::writer($test, $access, $shared, $dav, $store, $events, $people, $grants, $capacity, $gate));
 	}
 

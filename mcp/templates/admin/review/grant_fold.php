@@ -35,7 +35,12 @@ foreach ($notice['items'] as $item) {
 		['user', 'widened'] => $l->t('User “%1$s”: %2$s', [$subject, $widened]),
 		['default', 'lost'] => $l->t('Default: %1$s is no longer allowed by default, because %2$s was not.', [$grant, $others]),
 		['group', 'lost'] => $l->t('Group “%1$s”: %2$s is no longer granted, because the group did not grant %3$s.', [$subject, $grant, $others]),
-		['user', 'lost'] => $l->t('User “%1$s”: %2$s is no longer allowed, because %3$s was not allowed.', [$subject, $grant, $others]),
+		['user', 'lost'] => match (true) {
+			($item['note'] ?? null) === 'calendar.read.subscriptions' => $l->t('User “%1$s”: calendar.read is now denied because this user explicitly denied calendar.subscriptions. You can grant calendar.read again in the matrix.', [$subject]),
+			$item['module'] === 'calendar' && ($item['note'] ?? null) !== null && in_array('recurrence', $item['missing'], true)
+				=> $l->t('User “%1$s”: %2$s is now denied because this user explicitly denied recurring events. You can grant %2$s again in the matrix.', [$subject, $grant]),
+			default => $l->t('User “%1$s”: %2$s is no longer allowed, because %3$s was not allowed.', [$subject, $grant, $others]),
+		},
 		['default', 'absorbed'] => $l->t('Default: what %1$s allowed now needs %2$s, which is not allowed by default.', [$covered, $grant]),
 		['group', 'absorbed'] => $l->t('Group “%1$s”: what %2$s allowed now needs %3$s, which the group does not grant.', [$subject, $covered, $grant]),
 		['user', 'absorbed'] => $l->t('User “%1$s”: what %2$s allowed now needs %3$s, which is not allowed.', [$subject, $covered, $grant]),

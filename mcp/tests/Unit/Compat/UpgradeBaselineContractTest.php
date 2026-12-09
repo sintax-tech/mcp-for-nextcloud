@@ -17,7 +17,7 @@ require_once __DIR__ . '/../../Integration/Compat/UpgradeBaseline.php';
 final class UpgradeBaselineContractTest extends TestCase {
 	/** @return void Every reviewed 1.5 operation is explicit and denied independently of the old Full levels. */
 	public function testFifteenCatalogAdditionsStartDenied(): void {
-		foreach (['files' => ['move_across', 'favorites'], 'calendar' => ['recurrence', 'subscriptions', 'occurrence.edit', 'occurrence.delete'],
+		foreach (['files' => ['move_across', 'favorites'], 'calendar' => ['availability', 'external_guests'],
 			'mail' => ['reply', 'attach_files'], 'talk' => ['file.initialize']] as $module => $operations) {
 			foreach ($operations as $operation) {
 				self::assertTrue(\OCA\Mcp\Access\Grants\GrantPolicy::inCatalog($module, $operation));
@@ -41,20 +41,21 @@ final class UpgradeBaselineContractTest extends TestCase {
 			try { UpgradeBaseline::recognize($invalid); self::fail('Malformed checkpoint accepted'); } catch (\UnexpectedValueException) { }
 		}
 	}
-	/** @return void Exactly the published 1.4.0 joins the modern probe; neighbours and malformed identities stay refused. */
-	public function testOnlyThePublishedReleaseOfFourZeroJoinsTheModernProbe(): void {
-		foreach (['1.2.5', '1.3.0-rc.1', '1.3.0', '1.3.5', '1.4.0'] as $version) {
+	/** @return void The published 1.4.0 and 1.5.0 baselines use the modern probe, with a Calendar checkpoint required for 1.5.0. */
+	public function testPublishedBaselinesUseTheModernProbe(): void {
+		foreach (['1.2.5', '1.3.0-rc.1', '1.3.0', '1.3.5', '1.4.0', '1.5.0'] as $version) {
 			self::assertTrue(UpgradeBaseline::isModern($version), $version);
 			self::assertTrue(UpgradeBaseline::isRelease($version), $version);
 		}
-		foreach (['1.0.8', '1.2.0', '1.2.4', '1.4', '1.4.1', '1.4.0-rc.1', '1.5.0', 'v1.4.0', ' 1.4.0', "1.4.0\n", '1.4.0.1'] as $version) {
+		foreach (['1.0.8', '1.2.0', '1.2.4', '1.4', '1.4.1', '1.4.0-rc.1', '1.5.1', 'v1.4.0', ' 1.4.0', "1.4.0\n", '1.4.0.1'] as $version) {
 			self::assertFalse(UpgradeBaseline::isModern($version), $version);
 		}
-		foreach (['1.4.1', '1.4.0-rc.1', '1.5.0', "1.4.0\n", null, 140] as $version) {
+		foreach (['1.4.1', '1.4.0-rc.1', '1.5.1', "1.4.0\n", null, 140] as $version) {
 			self::assertFalse(UpgradeBaseline::isRelease($version), var_export($version, true));
 		}
 		$modern = ['baseline' => '1.4.0', 'snapshot' => ['rows' => [], 'auth' => [], 'receipts' => []]];
 		self::assertSame('1.4.0', UpgradeBaseline::recognize($modern));
+		self::assertSame('1.5.0', UpgradeBaseline::recognize(array_replace($modern, ['baseline' => '1.5.0', 'calendarFold' => []])));
 		foreach ([['snapshot' => ['rows' => [], 'auth' => []]], ['baseline' => '1.4.1'], ['baseline' => '1.5.0'], ['appVersion' => '1.4.0']] as $change) {
 			try { UpgradeBaseline::recognize(array_replace($modern, $change)); self::fail('Unrecognized 1.4 checkpoint accepted'); } catch (\UnexpectedValueException) { }
 		}

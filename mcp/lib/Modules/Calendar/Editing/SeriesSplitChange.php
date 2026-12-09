@@ -49,7 +49,7 @@ final class SeriesSplitChange {
 		$timing = array_intersect_key($arguments, array_flip(self::TIMING_FIELDS));
 		$guests = array_key_exists('attendees', $arguments) || array_key_exists('external_guests', $arguments);
 		// Authority was decided for the whole split by SeriesSplitPolicy; admission keeps the series rules themselves.
-		$admitted = $this->series->admit($arguments, $userId, $before, $timing !== [], $guests, static fn (): bool => true);
+		$admitted = $this->series->admit($arguments, $before, $timing !== [], $guests, static fn (): bool => true);
 		if ($timing !== []) {
 			$this->builder->setTiming($master, (new EventTimingChange($this->builder, $this->dates))->merge($master, $timing, $admitted ? $this->series->zone($before) : null));
 		}

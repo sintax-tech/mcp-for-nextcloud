@@ -78,7 +78,7 @@ final class McpExternalGuestsTest extends IntegrationTestCase {
 		$policy->setGlobalEnabled(true);
 		$policy->setEligible(Fixtures::ALICE, true);
 		$policy->setConnected(Fixtures::ALICE, true);
-		foreach (['create','edit','external_guests','recurrence','occurrence.edit'] as $operation) {
+		foreach (['create','edit','external_guests'] as $operation) {
 			$this->grants[$operation] = $policy->granted(Fixtures::ALICE, 'calendar', $operation);
 			$policy->setGrant(Fixtures::ALICE, 'calendar', $operation, true);
 		}

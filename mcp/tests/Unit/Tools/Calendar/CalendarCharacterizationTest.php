@@ -46,7 +46,7 @@ use PHPUnit\Framework\TestCase;
  * No step plans an overlap with another event: an overlap warning formats its times with ext-intl, which php:8.3-cli
  * does not have, so the recording would depend on the image.
  *
- * Set MCP_CHARACTERIZE_WRITE=1 to record the fixture again; it must only ever be recorded on the commit before the split.
+ * Set MCP_CHARACTERIZE_WRITE=1 to record the fixture again; recording changes require an approved public behavior change.
  */
 final class CalendarCharacterizationTest extends TestCase {
 	/** Fixture the recorded run is compared with. */

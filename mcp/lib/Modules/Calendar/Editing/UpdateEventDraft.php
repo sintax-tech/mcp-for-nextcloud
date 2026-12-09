@@ -30,7 +30,7 @@ use Sabre\VObject\Component\VEvent;
 use OCA\Mcp\Mcp\Tools\Schema\SchemaBuilder;
 
 /**
- * calendar_update_event: changes text and, for non-recurring events, timing of the master VEVENT; with calendar.recurrence
+ * calendar_update_event: changes text and timing of the master VEVENT; for a recurring event (calendar.edit since 1.6.0)
  * also the dates, repetition and guests of a whole series (see {@see SeriesEdit}).
  *
  * The write itself goes through the CalDAV pipeline (CalendarDav) with If-Match always set to the
@@ -54,7 +54,7 @@ final class UpdateEventDraft implements \OCA\Mcp\Modules\Calendar\Approval\Calen
 	 * @param AttendeeResolver $attendees internal guest list
 	 * @param Scheduling $scheduling honest report of what was scheduled
 	 * @param ITimeFactory $time clock
-	 * @param SeriesEdit $series the change of a whole series and its grant
+	 * @param SeriesEdit $series timing and organizer checks for a whole-series change
 	 * @param \OCA\Mcp\Modules\Calendar\Writing\RecurrenceCapacity $capacity Read-only native indexing and invitation admission on every preparation.
 	 * @param OccurrenceDraft $occurrences Separately admitted change of one original occurrence or its own participation answer.
 	 * @param SeriesSplitDraft $splits Separately admitted two-series preparation and single-attempt effect.
@@ -117,7 +117,7 @@ final class UpdateEventDraft implements \OCA\Mcp\Modules\Calendar\Approval\Calen
 		$stored = $this->events->forChange($calendar, $arguments['uid'], $userId, $arguments['etag'] ?? null);
 		$before = new StoredEvent($stored->id, $stored->uri, $stored->etag, clone $stored->vcalendar, $stored->policy);
 		$master = $stored->master() ?? throw CalendarException::notFound();
-		$series = $this->series->admit($arguments, $userId, $before, $timingChanges !== [], $guestChanges, fn (): bool => $this->isOrganizer($master, $userId));
+		$series = $this->series->admit($arguments, $before, $timingChanges !== [], $guestChanges, fn (): bool => isset($master->ORGANIZER) && $this->isOrganizer($master, $userId));
 		if ($timingChanges !== []) {
 			$this->builder->setTiming($master, $this->mergeTiming($master, $timingChanges, $series ? $this->series->zone($before) : null));
 		}

@@ -55,19 +55,17 @@ final class RecurrenceDoubles {
 	}
 
 	/**
-	 * @param GrantPolicy $grants policy the series admission reads
-	 * @return RecurringSeries the production repetition over that policy
+	 * @return RecurringSeries the production repetition
 	 */
-	public static function series(GrantPolicy $grants): RecurringSeries {
-		return new RecurringSeries($grants, new RecurrenceInput(new DateInput()), new RecurrenceWriter(), new SeriesSample());
+	public static function series(): RecurringSeries {
+		return new RecurringSeries(new RecurrenceInput(new DateInput()), new RecurrenceWriter(), new SeriesSample());
 	}
 
 	/**
-	 * @param GrantPolicy $grants policy the series change admission reads
-	 * @return SeriesEdit the production change of a whole series over that policy
+	 * @return SeriesEdit the production change of a whole series
 	 */
-	public static function seriesEdit(GrantPolicy $grants): SeriesEdit {
-		return new SeriesEdit($grants, new EventBuilder(), new StoredRepetition(), new RecurrenceInput(new DateInput()), new RecurrenceWriter(), new SeriesSample());
+	public static function seriesEdit(): SeriesEdit {
+		return new SeriesEdit(new EventBuilder(), new StoredRepetition(), new RecurrenceInput(new DateInput()), new RecurrenceWriter(), new SeriesSample());
 	}
 
 	/**

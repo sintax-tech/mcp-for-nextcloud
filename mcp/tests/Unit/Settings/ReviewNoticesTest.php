@@ -70,6 +70,27 @@ final class ReviewNoticesTest extends TestCase {
 
 	#[RunInSeparateProcess]
 	#[PreserveGlobalState(false)]
+	public function testCalendarSubscriptionDenialExplainsTheReadLossAndRecovery(): void {
+		$html = self::render([['id' => 'grant_fold', 'total' => 1, 'items' => [[
+			'scope' => 'user', 'subject' => 'Alice', 'module' => 'calendar', 'operation' => 'read',
+			'change' => 'lost', 'note' => 'calendar.read.subscriptions', 'missing' => ['subscriptions'], 'covered' => [],
+		]]]]);
+		$this->assertStringContainsString('explicitly denied calendar.subscriptions', $html);
+		$this->assertStringContainsString('You can grant calendar.read again in the matrix.', $html);
+	}
+
+	#[RunInSeparateProcess]
+	#[PreserveGlobalState(false)]
+	public function testCalendarRecurrenceDenialExplainsWhichBaseGrantWasLost(): void {
+		$html = self::render([['id' => 'grant_fold', 'total' => 1, 'items' => [[
+			'scope' => 'user', 'subject' => 'Alice', 'module' => 'calendar', 'operation' => 'edit',
+			'change' => 'lost', 'note' => 'calendar.edit.series', 'missing' => ['recurrence'], 'covered' => [],
+		]]]]);
+		$this->assertStringContainsString('calendar.edit is now denied because this user explicitly denied recurring events.', $html);
+	}
+
+	#[RunInSeparateProcess]
+	#[PreserveGlobalState(false)]
 	public function testEveryEntryKindBecomesOneTranslatedLine(): void {
 		$entry = static fn (string $scope, ?string $subject, string $change, array $missing = ['legacy']): array => ['scope' => $scope,
 			'subject' => $subject, 'module' => 'notes', 'operation' => 'edit', 'change' => $change, 'note' => null, 'missing' => $missing, 'covered' => ['legacy_occ']];

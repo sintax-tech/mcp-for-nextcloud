@@ -65,7 +65,7 @@ final class EventAvailabilityTest extends OccurrenceEditingCase {
 
 	/** @return void Whole-series edits include overrides, with no additional grant when only availability changes. */
 	public function testSeriesUpdatesMasterAndOverrides(): void {
-		$this->recurrenceGrants = [];
+		$this->calendarGrants = ['edit'];
 		$calendar = $this->stored();
 		$calendar->add('VEVENT', ['UID' => 'occurrences', 'RECURRENCE-ID' => '20260330T070000Z',
 			'DTSTART' => '20260330T080000Z', 'DTEND' => '20260330T090000Z', 'TRANSP' => 'OPAQUE']);
@@ -113,7 +113,7 @@ final class EventAvailabilityTest extends OccurrenceEditingCase {
 
 	/** @return void The update tool alters only the new segment when splitting the series. */
 	public function testAvailabilityAppliesOnlyToNewSegment(): void {
-		$this->recurrenceGrants = ['edit', 'create', 'recurrence', 'series.split'];
+		$this->calendarGrants = ['edit', 'create'];
 		$this->store->addObject(1, 'split.ics', SeriesSplitCalendars::weekly());
 		$args = ['calendar' => self::PERSONAL, 'uid' => 'split', 'splitFrom' => SeriesSplitCalendars::CUT, 'availability' => 'free'];
 		$preview = $this->registry->call('calendar_update_event', $args, 'alice');

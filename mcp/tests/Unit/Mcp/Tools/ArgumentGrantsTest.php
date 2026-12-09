@@ -58,7 +58,7 @@ final class ArgumentGrantsTest extends TestCase {
 	public function testWithoutTheGrantThePresenceIsRefusedBeforeValidation(array $phase): void {
 		$result = $this->registry()->call('x_create', ['recurrence' => ['count' => 0]] + $phase, 'alice');
 		self::assertTrue($result['isError'] ?? false);
-		self::assertSame(ArgumentGrants::message('recurrence', 'calendar.recurrence'), $result['content'][0]['text']);
+		self::assertSame(ArgumentGrants::message('recurrence', 'calendar.external_guests'), $result['content'][0]['text']);
 		self::assertSame([], $this->calls);
 	}
 
@@ -66,7 +66,7 @@ final class ArgumentGrantsTest extends TestCase {
 	 * @return void with the grant the content is validated as before, and a valid call reaches the module
 	 */
 	public function testWithTheGrantTheContentIsValidatedAsBefore(): void {
-		$this->policy->setGrant('alice', 'calendar', 'recurrence', true);
+		$this->policy->setGrant('alice', 'calendar', 'external_guests', true);
 		try {
 			$this->registry()->call('x_create', ['recurrence' => ['count' => 0], 'confirm' => true], 'alice');
 			self::fail('An invalid value passed validation');
@@ -112,7 +112,7 @@ final class ArgumentGrantsTest extends TestCase {
 	/** @return iterable<string, array{array<string, string>}> argument grants a definition must refuse */
 	public static function invalidGrants(): iterable {
 		yield 'operation outside the catalog' => [['recurrence' => 'repeat']];
-		yield 'argument outside the schema' => [['repeat' => 'recurrence']];
+		yield 'argument outside the schema' => [['repeat' => 'external_guests']];
 	}
 
 	/**
@@ -138,14 +138,14 @@ final class ArgumentGrantsTest extends TestCase {
 	}
 
 	/**
-	 * @return ToolRegistry a registry over one module with x_create (recurrence needs calendar.recurrence) and y_create
+	 * @return ToolRegistry a registry over one module with x_create (recurrence needs calendar.external_guests) and y_create
 	 */
 	private function registry(): ToolRegistry {
 		$module = new class($this) implements ToolModule {
 			public function __construct(private ArgumentGrantsTest $test) {
 			}
 			public function definitions(): array {
-				return [ArgumentGrantsTest::definition('x_create', ['recurrence' => 'recurrence'])->toArray(), ArgumentGrantsTest::definition('y_create', [])->toArray()];
+				return [ArgumentGrantsTest::definition('x_create', ['recurrence' => 'external_guests'])->toArray(), ArgumentGrantsTest::definition('y_create', [])->toArray()];
 			}
 			public function call(string $name, array $arguments, string $userId): array {
 				$this->test->calls[] = [$name, $arguments];

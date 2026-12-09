@@ -50,11 +50,6 @@
             "delete",
             "transfer",
             "availability",
-            "recurrence",
-            "subscriptions",
-            "occurrence.edit",
-            "occurrence.delete",
-            "series.split",
             "external_guests"
         ],
         "people": [

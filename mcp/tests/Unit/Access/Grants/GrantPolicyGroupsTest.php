@@ -45,7 +45,7 @@ final class GrantPolicyGroupsTest extends TestCase {
 
 	/** @return void An upgraded personal or group Full policy never acquires external invitations by omission. */
 	public function testOldCalendarFullPoliciesKeepExternalGuestsDenied(): void {
-		$operations = ['read', 'create', 'edit', 'move', 'delete', 'transfer', 'availability', 'recurrence', 'subscriptions', 'occurrence.edit', 'occurrence.delete', 'series.split'];
+		$operations = ['read', 'create', 'edit', 'move', 'delete', 'transfer', 'availability'];
 		$this->groups = ['team' => ['alice']];
 		InMemoryConfig::groupPolicy($this->config, 'team', ['_system' => ['eligible'], 'calendar' => $operations]);
 		self::assertContains('external_guests', \OCA\Mcp\Access\Grants\GrantCatalog::CATALOG['calendar']);

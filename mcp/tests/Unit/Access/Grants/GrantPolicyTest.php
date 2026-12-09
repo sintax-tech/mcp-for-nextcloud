@@ -95,7 +95,7 @@ final class GrantPolicyTest extends TestCase {
 
 	public function testCatalogMatchesContractAndUnknownOperationsAreRefused(): void {
 		$this->assertSame(['read', 'edit', 'create', 'move', 'move_across', 'restore', 'delete', 'share', 'link', 'tags', 'comments', 'favorites', 'office_edit'], GrantCatalog::CATALOG['files']);
-		$this->assertSame(['read', 'create', 'edit', 'move', 'delete', 'transfer', 'availability', 'recurrence', 'subscriptions', 'occurrence.edit', 'occurrence.delete', 'series.split', 'external_guests'], GrantCatalog::CATALOG['calendar']);
+		$this->assertSame(['read', 'create', 'edit', 'move', 'delete', 'transfer', 'availability', 'external_guests'], GrantCatalog::CATALOG['calendar']);
 		$this->assertSame(['read', 'reply', 'attach', 'quote', 'create', 'file.initialize'], GrantCatalog::CATALOG['talk']);
 		$this->expectException(InvalidArgumentException::class);
 		$this->policy->setGrant('alice', 'files', 'destroy', true);
@@ -140,7 +140,7 @@ final class GrantPolicyTest extends TestCase {
 		$keys = array_map(static fn (array $a) => $a[2], $this->store->accessed);
 		$this->assertSame([], array_values(array_intersect($keys, GrantPolicy::RESERVED_APP_KEYS)));
 		$this->assertSame(['mcp'], array_values(array_unique(array_map(static fn (array $a) => $a[1], $this->store->accessed))));
-		$this->assertSame(['service_enabled'], array_values(array_unique(array_map(static fn (array $a) => $a[2],
+		$this->assertSame(['service_enabled', \OCA\Mcp\Access\Grants\Migration\GrantFoldRunner::APPLIED_KEY], array_values(array_unique(array_map(static fn (array $a) => $a[2],
 			array_filter($this->store->accessed, static fn (array $a) => $a[0] === 'app')))));
 	}
 

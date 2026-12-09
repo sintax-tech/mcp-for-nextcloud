@@ -57,7 +57,7 @@
 		if (module === 'polls') return root.OCA.Mcp.Admin.pollsGrants?.tiers(operations) || []
 		const known = TIERS[module] || [operations.filter((operation) => operation === 'read'), operations.filter((operation) => operation !== 'read')]
 		const listed = known.map((tier) => tier.filter((operation) => operations.includes(operation)))
-		const rest = operations.filter((operation) => !listed.some((tier) => tier.includes(operation)))
+		const rest = operations.filter((operation) => !catalog.manualOperations?.[module]?.includes(operation) && !listed.some((tier) => tier.includes(operation)))
 		if (rest.length > 0) {
 			if (listed.length === 0) listed.push([])
 			listed[listed.length - 1] = listed[listed.length - 1].concat(rest)

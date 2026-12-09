@@ -15,4 +15,9 @@ final class ReleaseUpgradeTest extends IntegrationTestCase {
 	public function testUpgradePreservesConfigurationGrantsCredentialAndLegacyBackup(): void {
 		ReleaseUpgradeProof::assertPreserved();
 	}
+	/** @return void Validates the Calendar fold installed by Nextcloud's upgrade from the published 1.5.0. */
+	public function testCalendarGrantFoldFromFifteen(): void {
+		CalendarFoldUpgradeProof::assertMigrated();
+	}
+
 }

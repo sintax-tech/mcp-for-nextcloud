@@ -17,47 +17,25 @@ use PHPUnit\Framework\Attributes\Group;
 /** Recurrence admission, validation and native concurrency through the HTTP-consent OAuth client. */
 #[Group('calendar')]
 final class RecurringAdmissionOAuthHttpTest extends OAuthAccountTestCase {
-	/** Exact English public reason, independent of the product translator. */
-	private const GRANT = 'The recurrence argument needs the calendar.recurrence permission of this app, which is not granted to you.';
-
-	/** @return void Losing recurrence refuses both phases and confirmed timing changes; published text editing remains available. */
-	public function testOAuthRecurrenceRevocationCannotBeReplacedByBaseWriteGrants(): void {
+	/** @return void OAuth confirms recurring writes with base create or edit, and checks revocation after a plan. */
+	public function testOAuthUsesBaseCreateAndEditForRecurringWrites(): void {
 		(new OAuthRecurringFixture($this->user, self::VERIFIER, self::CHALLENGE))->run(function (RecurringCalendarScene $scene, OAuthWriteLifecycle $flow): void {
 			$policy = Server::get(GrantPolicy::class);
 			$snapshot = fn (): array => $scene->objects($scene->calendar);
 			$args = ['calendar' => $scene->calendar, 'summary' => 'Q3 grant proof', 'start' => '2027-06-01', 'end' => '2027-06-02',
 				'allDay' => true, 'recurrence' => ['frequency' => 'DAILY', 'count' => 3]];
-			$policy->setGrant($this->uid, 'calendar', 'recurrence', false);
-			foreach ([[], ['confirm' => true]] as $phase) {
-				OAuthRefusal::toolText($scene->client->tool('calendar_create_event', ['recurrence' => ['count' => 0]] + $args + $phase), self::GRANT);
-				self::assertSame([], $snapshot());
-			}
-			$policy->setGrant($this->uid, 'calendar', 'recurrence', true);
-			self::assertTrue($scene->client->tool('calendar_create_event', $args)->ok());
-			$policy->setGrant($this->uid, 'calendar', 'recurrence', false);
-			OAuthRefusal::toolText($scene->client->tool('calendar_create_event', $args + ['confirm' => true]), self::GRANT);
-			self::assertSame([], $snapshot());
-			$policy->setGrant($this->uid, 'calendar', 'recurrence', true);
 			$made = $flow->confirm('calendar_create_event', $args, 'calendar', 'create', $snapshot)->json();
 			$before = $scene->get($made['uid']);
-			$identity = ['calendar' => $scene->calendar, 'uid' => $made['uid']];
-			$update = $identity + ['end' => '2027-06-03', 'etag' => $made['etag']];
-			self::assertTrue($scene->client->tool('calendar_update_event', $update)->ok());
-			$policy->setGrant($this->uid, 'calendar', 'recurrence', false);
-			OAuthRefusal::toolText($scene->client->tool('calendar_update_event', $update + ['confirm' => true]),
-				'Conflict: changing dates of a recurring series is not supported.');
+			$update = ['calendar' => $scene->calendar, 'uid' => $made['uid'], 'end' => '2027-06-03', 'etag' => $made['etag']];
+			$plan = $scene->client->tool('calendar_update_event', $update);
+			self::assertTrue($plan->ok(), $plan->describe());
+			self::assertSame('whole', $plan->structured()['seriesScope']);
+			$policy->setGrant($this->uid, 'calendar', 'edit', false);
+			RecurringCalendarScene::assertRefused($scene->client->tool('calendar_update_event', $update + ['confirm' => true]), 'Unknown tool', true);
 			self::assertSame($before['body'], $scene->get($made['uid'])['body']);
 			self::assertSame($before['etag'], $scene->get($made['uid'])['etag']);
-			$text = $flow->confirm('calendar_update_event', $identity + ['summary' => 'Q3 text remains available', 'etag' => $made['etag']], 'calendar', 'edit', $snapshot)->json();
-			$stored = $scene->get($made['uid']);
-			self::assertSame('Q3 text remains available', (string)RecurringCalendarScene::master($stored['calendar'])->SUMMARY);
-			foreach (['RRULE', 'EXDATE', 'RDATE', 'DTSTART', 'DTEND'] as $property) {
-				$beforeValues = array_map(static fn ($value): string => $value->serialize(), RecurringCalendarScene::master($before['calendar'])->select($property));
-				$afterValues = array_map(static fn ($value): string => $value->serialize(), RecurringCalendarScene::master($stored['calendar'])->select($property));
-				self::assertSame($beforeValues, $afterValues, 'A text-only edit preserves the native ' . $property . ', including absence');
-			}
-			$policy->setGrant($this->uid, 'calendar', 'recurrence', true);
-			$done = $flow->confirm('calendar_update_event', $identity + ['end' => '2027-06-03', 'etag' => $text['etag']], 'calendar', 'edit', $snapshot)->json();
+			$policy->setGrant($this->uid, 'calendar', 'edit', true);
+			$done = $flow->confirm('calendar_update_event', $update, 'calendar', 'edit', $snapshot)->json();
 			RecurringCalendarScene::assertReceipt($done, $scene->get($made['uid']));
 			self::assertSame($made['recurrence'], $done['recurrence']);
 			self::assertSame('2027-06-03', RecurringCalendarScene::master($scene->get($made['uid'])['calendar'])->DTEND->getDateTime()->format('Y-m-d'));

@@ -24,9 +24,13 @@ final class GrantCatalog {
 		'deck' => ['read', 'create', 'edit', 'move', 'delete', 'labels'],
 		'contacts' => ['read', 'create', 'edit', 'delete'],
 		'tasks' => ['read', 'create', 'edit', 'delete'],
-		// 'recurrence' (1.5.0) is one literal operation added to 'create' or 'edit' for recurring series; it starts denied in
-		// every installation, upgrade, group and level, and 'create' or 'edit' alone never makes a series.
-		'calendar' => ['read', 'create', 'edit', 'move', 'delete', 'transfer', 'availability', 'recurrence', 'subscriptions', 'occurrence.edit', 'occurrence.delete', 'series.split', 'external_guests'],
+		// 1.6.0 (#74): the base operations cover recurring events, so the list is about what the AI may do, not how.
+		// 'read' includes subscribed calendars (read-only, untrusted third-party data, inside the resource scope);
+		// 'create' and 'edit' include recurring series, 'edit' single occurrences and splitting a series (with 'create'),
+		// 'delete' cancelling single occurrences. Every write still answers with a plan first. The 1.5.0 operations
+		// recurrence, subscriptions, occurrence.edit, occurrence.delete and series.split were folded once on upgrade
+		// (Access\Grants\Migration\CalendarGrantFold), and every policy that changed is listed for the admin to review.
+		'calendar' => ['read', 'create', 'edit', 'move', 'delete', 'transfer', 'availability', 'external_guests'],
 		// 'create' is what talk_create_group asks for: opening a conversation invites people, so it is denied by
 		// default like every other operation that is not a read.
 		// Account search; read only, so the model can find who to invite or message.

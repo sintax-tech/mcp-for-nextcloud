@@ -23,7 +23,7 @@ final class CancelOccurrence implements WriteTool {
 				'calendar' => CalendarSchema::calendar(), 'uid' => CalendarSchema::uid(),
 				'recurrenceId' => CalendarSchema::text(CancelOccurrenceMessages::SELECTOR, 1, 64),
 				'etag' => CalendarSchema::etag(), 'send_invitations' => CalendarSchema::sendInvitations(),
-			], ['calendar', 'uid', 'recurrenceId'], true, ['recurrenceId' => 'occurrence.delete']);
+			], ['calendar', 'uid', 'recurrenceId'], true);
 	}
 
 	/** @param array<string, mixed> $arguments Confirmed validated input. @param ToolContext $context Authenticated request context. @return array<string, mixed> Observed result or declared uncertainty. */

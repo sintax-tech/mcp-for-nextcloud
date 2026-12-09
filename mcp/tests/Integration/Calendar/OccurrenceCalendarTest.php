@@ -28,7 +28,6 @@ final class OccurrenceCalendarTest extends IntegrationTestCase {
 		parent::setUp();
 		$this->scene = new RecurringCalendarScene();
 		$this->scene->open();
-		Server::get(GrantPolicy::class)->setGrant($this->scene->owner, 'calendar', 'occurrence.edit', true);
 	}
 
 	/** @return void Removes only this case's accounts and restores the global service switch. */
@@ -113,8 +112,8 @@ final class OccurrenceCalendarTest extends IntegrationTestCase {
 		$args = ['calendar' => $scene->calendar, 'uid' => 'revoked', 'recurrenceId' => '2026-03-30T07:00:00Z', 'summary' => 'Must not write'];
 		$plan = $scene->client->tool('calendar_update_event', $args);
 		self::assertTrue($plan->ok(), $plan->describe());
-		Server::get(GrantPolicy::class)->setGrant($scene->owner, 'calendar', 'occurrence.edit', false);
-		$reason = 'The recurrenceId argument needs the calendar.occurrence.edit permission of this app, which is not granted to you.';
+		Server::get(GrantPolicy::class)->setGrant($scene->owner, 'calendar', 'edit', false);
+		$reason = 'Unknown tool';
 		RecurringCalendarScene::assertRefused($scene->client->write('calendar_update_event', $args), $reason, true);
 		RecurringCalendarScene::assertRefused($scene->client->tool('calendar_update_event', array_replace($args, ['recurrenceId' => 'invalid'])), $reason, true);
 		self::assertSame($before['body'], $scene->get('revoked')['body']);
@@ -132,7 +131,6 @@ final class OccurrenceCalendarTest extends IntegrationTestCase {
 	public function testGuestReplyUpdatesOnlyTheOrganizersSelectedInstance(bool $existing): void {
 		$scene = $this->scene;
 		$guest = $scene->account();
-		Server::get(GrantPolicy::class)->setGrant($guest, 'calendar', 'occurrence.edit', true);
 		$start = (new DateTimeImmutable('now', new DateTimeZone('UTC')))->modify('+7 days')->setTime(9, 0);
 		$created = $scene->client->write('calendar_create_event', ['calendar' => $scene->calendar, 'summary' => 'Native occurrence RSVP',
 			'start' => $start->format(DATE_ATOM), 'end' => $start->modify('+1 hour')->format(DATE_ATOM), 'timeZone' => 'UTC',

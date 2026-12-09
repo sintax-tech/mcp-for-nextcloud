@@ -604,8 +604,6 @@
 			read: t('mcp', 'Read'),
 			edit: t('mcp', 'Edit'),
 			full: t('mcp', 'Full'),
-			subscriptions: t('mcp', 'Full and subscribed calendars'),
-			external_guests: t('mcp', 'Full, subscribed calendars and external guests'),
 			forms_write: t('mcp', 'Read and write forms'),
 			forms_write_results: t('mcp', 'Read and write forms and read responses'),
 			folders: t('mcp', 'Accounts and folders'),
@@ -754,16 +752,15 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 /**
- * Access levels of Calendar: Read, then Edit adds creating, editing and moving, then Full adds deleting, transferring, availability checks
- * and recurring series. A group saved before an operation existed keeps it denied until the admin chooses a level again.
+ * Calendar levels: Read includes subscriptions, Edit includes recurring series, and Full adds deletion, transfer and availability. External guests are set in the matrix. A group saved before an operation existed keeps it denied until the admin chooses a level again.
  * Registered in window.OCA.Mcp.Admin.levelCatalog, which src/admin/admin-levels.js reads; see that file for how tiers make levels.
  */
 (function (root) {
 	'use strict'
 
 	const catalog = root.OCA.Mcp.Admin.levelCatalog = root.OCA.Mcp.Admin.levelCatalog || { tiers: {}, tierNames: {} }
-	catalog.tiers.calendar = [['read'], ['create', 'edit', 'move'], ['delete', 'transfer', 'availability', 'recurrence', 'occurrence.edit', 'occurrence.delete', 'series.split'], ['subscriptions'], ['external_guests']]
-	catalog.tierNames.calendar = ['read', 'edit', 'full', 'subscriptions', 'external_guests']
+	catalog.tiers.calendar = [['read'], ['create', 'edit', 'move'], ['delete', 'transfer', 'availability']]
+	catalog.manualOperations = { ...catalog.manualOperations, calendar: ['external_guests'] }
 })(typeof window !== 'undefined' ? window : globalThis)
 ;
 /* admin/access/levels/contacts.js */
@@ -1175,7 +1172,7 @@
 		if (module === 'polls') return root.OCA.Mcp.Admin.pollsGrants?.tiers(operations) || []
 		const known = TIERS[module] || [operations.filter((operation) => operation === 'read'), operations.filter((operation) => operation !== 'read')]
 		const listed = known.map((tier) => tier.filter((operation) => operations.includes(operation)))
-		const rest = operations.filter((operation) => !listed.some((tier) => tier.includes(operation)))
+		const rest = operations.filter((operation) => !catalog.manualOperations?.[module]?.includes(operation) && !listed.some((tier) => tier.includes(operation)))
 		if (rest.length > 0) {
 			if (listed.length === 0) listed.push([])
 			listed[listed.length - 1] = listed[listed.length - 1].concat(rest)
@@ -1397,11 +1394,6 @@
 				delete: t('mcp', 'delete'),
 				restore: t('mcp', 'restore'),
 				transfer: t('mcp', 'transfer'),
-				recurrence: t('mcp', 'recurring series'),
-				'occurrence.edit': t('mcp', 'edit one occurrence'),
-				'occurrence.delete': t('mcp', 'cancel one occurrence'),
-				'series.split': t('mcp', 'split a recurring series'),
-				subscriptions: t('mcp', 'subscribed calendars'),
 				external_guests: t('mcp', 'external calendar guests'),
 				'file.initialize': t('mcp', 'file conversations'),
 				reply: t('mcp', 'reply'),
@@ -1452,26 +1444,23 @@
 			if (module === 'calendar' && operation === 'external_guests') {
 				return t('mcp', 'Invite external email guests through native scheduling after a confirmed plan; also needs create or edit; starts off')
 			}
-			if (module === 'calendar' && operation === 'subscriptions') {
-				return t('mcp', 'Read cached external calendar subscriptions as untrusted third-party data; read-only, starts off, unavailable with a restricted calendar scope')
+			if (module === 'calendar' && operation === 'read') {
+				return t('mcp', 'Read calendars within scope, including read-only subscriptions with untrusted third-party data')
+			}
+			if (module === 'calendar' && operation === 'create') {
+				return t('mcp', 'Create events and recurring series after a confirmed plan')
+			}
+			if (module === 'calendar' && operation === 'edit') {
+				return t('mcp', 'Edit events, series and individual occurrences after a confirmed plan. Splitting a series also needs create')
+			}
+			if (module === 'calendar' && operation === 'delete') {
+				return t('mcp', 'Delete events or series, or cancel one occurrence, after a confirmed plan')
 			}
 			if (module === 'files' && operation === 'favorites') {
 				return t('mcp', 'Change the user’s own favorite files and folders after a confirmed plan, including read-only received shares; starts off')
 			}
 			if (module === 'files' && operation === 'move_across') {
 				return t('mcp', 'Move files between storages after a confirmed plan, personal folder and Team folders only; also needs move. The source may be removed without trash recovery; starts off')
-			}
-			if (module === 'calendar' && operation === 'series.split') {
-				return t('mcp', 'Split this and following occurrences into a new series after a confirmed plan; also needs edit, create and recurrence; starts off; the two writes are not atomic')
-			}
-			if (module === 'calendar' && operation === 'occurrence.delete') {
-				return t('mcp', 'Cancel one original calendar occurrence after a confirmed plan, without deleting the stored series; also needs delete and recurrence; starts off')
-			}
-			if (module === 'calendar' && operation === 'occurrence.edit') {
-				return t('mcp', 'Edit one original calendar occurrence, or change only your own attendee answer, after a confirmed plan; also needs edit and recurrence; starts off')
-			}
-			if (module === 'calendar' && operation === 'recurrence') {
-				return t('mcp', 'Create and change recurring series, together with create or edit; starts off')
 			}
 			if (module === 'forms' && operation === 'edit') {
 				return t('mcp', 'Change existing forms, including adding, reordering and deleting questions and options and changing a question type (not available in every Forms version)')
@@ -9295,7 +9284,7 @@
 		 * @return {string}
 		 */
 		function operationName(operation) {
-			return { ...window.OCA.Mcp.Admin.pollsGrants?.operationLabels(), ...window.OCA.Mcp.Admin.routineGrants?.operationLabels(), schema: t('mcp', 'schema'), 'collective.create': t('mcp', 'create collectives'), members: t('mcp', 'manage members'), results: t('mcp', 'results'), read: t('mcp', 'read'), edit: t('mcp', 'edit'), create: t('mcp', 'create'), move: t('mcp', 'move'), move_across: t('mcp', 'move across storages'), delete: t('mcp', 'delete'), transfer: t('mcp', 'transfer'), recurrence: t('mcp', 'recurring series'), 'file.initialize': t('mcp', 'file conversations'), reply: t('mcp', 'reply'), attach: t('mcp', 'attach'), quote: t('mcp', 'quote'), share: t('mcp', 'share'), link: t('mcp', 'link'), restore: t('mcp', 'restore'), messages: t('mcp', 'messages'), attachments: t('mcp', 'attachments'), flags: t('mcp', 'flags'), draft: t('mcp', 'draft'), save: t('mcp', 'save attachment'), send: t('mcp', 'send') }[operation] || operation
+			return { ...window.OCA.Mcp.Admin.pollsGrants?.operationLabels(), ...window.OCA.Mcp.Admin.routineGrants?.operationLabels(), schema: t('mcp', 'schema'), 'collective.create': t('mcp', 'create collectives'), members: t('mcp', 'manage members'), results: t('mcp', 'results'), read: t('mcp', 'read'), edit: t('mcp', 'edit'), create: t('mcp', 'create'), move: t('mcp', 'move'), move_across: t('mcp', 'move across storages'), delete: t('mcp', 'delete'), transfer: t('mcp', 'transfer'), 'file.initialize': t('mcp', 'file conversations'), reply: t('mcp', 'reply'), attach: t('mcp', 'attach'), quote: t('mcp', 'quote'), share: t('mcp', 'share'), link: t('mcp', 'link'), restore: t('mcp', 'restore'), messages: t('mcp', 'messages'), attachments: t('mcp', 'attachments'), flags: t('mcp', 'flags'), draft: t('mcp', 'draft'), save: t('mcp', 'save attachment'), send: t('mcp', 'send') }[operation] || operation
 		}
 
 		/** The first check that blocks, by the code of the effective access (EffectiveResult::blockingGate).

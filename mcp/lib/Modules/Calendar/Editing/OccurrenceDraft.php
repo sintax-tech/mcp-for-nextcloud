@@ -21,7 +21,7 @@ final class OccurrenceDraft implements CalendarDraft {
 	 * @param SharedGuard $shared Existing shared-calendar confirmation.
 	 * @param EventRepository $events Full-object classification and ETag admission.
 	 * @param OccurrenceLocator $locator Native original-identity selection.
-	 * @param OccurrencePolicy $policy Additional grants and organizer authority.
+	 * @param OccurrencePolicy $policy Edit and organizer authority.
 	 * @param OccurrenceEdit $editor Selected component mutation only.
 	 * @param OccurrenceReceipt $receipt Single conditional PUT followed by readback.
 	 * @param ITimeFactory $time Change-stamp clock.

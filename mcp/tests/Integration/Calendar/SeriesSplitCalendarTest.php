@@ -25,7 +25,6 @@ final class SeriesSplitCalendarTest extends IntegrationTestCase {
 	/** @return void Explicit split grant, independent of the saved access level. */
 	protected function setUp(): void {
 		parent::setUp(); $this->scene = new RecurringCalendarScene(); $this->scene->open();
-		Server::get(GrantPolicy::class)->setGrant($this->scene->owner, 'calendar', 'series.split', true);
 	}
 
 	/** @return void Only this scene's disposable resources are removed. */
@@ -74,14 +73,14 @@ final class SeriesSplitCalendarTest extends IntegrationTestCase {
 		], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES) . "\n", FILE_APPEND | LOCK_EX);
 	}
 
-	/** @return void Revoking split after preview prevents either native write, even with a malformed selector. */
+	/** @return void Revoking create after preview prevents either native write, even with a malformed selector. */
 	public function testRevocationAfterPreviewLeavesOnlyTheOriginalObject(): void {
 		$scene = $this->scene; $start = self::start(); $before = $scene->seed('split-revoked', self::series($start, false));
 		$args = ['calendar' => $scene->calendar, 'uid' => 'split-revoked', 'splitFrom' => $start->modify('+2 days')->format(DATE_ATOM)];
 		self::assertTrue($scene->client->tool('calendar_update_event', $args)->ok());
-		Server::get(GrantPolicy::class)->setGrant($scene->owner, 'calendar', 'series.split', false);
+		Server::get(GrantPolicy::class)->setGrant($scene->owner, 'calendar', 'create', false);
 		$args['splitFrom'] = 'invalid';
-		RecurringCalendarScene::assertRefused($scene->client->write('calendar_update_event', $args), 'calendar.series.split', true);
+		RecurringCalendarScene::assertRefused($scene->client->write('calendar_update_event', $args), 'calendar.create', true);
 		self::assertSame($before['body'], $scene->get('split-revoked')['body']); self::assertCount(1, $scene->objects($scene->calendar));
 	}
 

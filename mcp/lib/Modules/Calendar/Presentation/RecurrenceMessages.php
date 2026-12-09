@@ -17,9 +17,9 @@ final class RecurrenceMessages {
 	/** Fixed English description of the limitation declared by recurrenceSource in listing imported series. */
 	public const IMPORTED_SOURCE_NOTE = 'An item with recurrenceSource RRULE+RDATE comes from an imported series with both a rule and extra dates; Nextcloud uses the start and the extra dates only, ignoring the rule, and the listed items reflect that native expansion.';
 	/** Description of the `recurrence` property of calendar_create_event. */
-	public const PROPERTY = 'Optional repetition that turns the event into a recurring series; needs the calendar.recurrence permission. Give either frequency (with interval, byDay, byMonthDay, byMonth and at most one of count or until) or dates, never both, because Nextcloud ignores the rule when a series also has extra dates. Dates use the format of start (YYYY-MM-DD for all-day events). Omit it for a single event.';
+	public const PROPERTY = 'Optional repetition that turns the event into a recurring series; uses calendar.create. Give either frequency (with interval, byDay, byMonthDay, byMonth and at most one of count or until) or dates, never both, because Nextcloud ignores the rule when a series also has extra dates. Dates use the format of start (YYYY-MM-DD for all-day events). Omit it for a single event.';
 	/** Description of the `recurrence` property of calendar_update_event. */
-	public const UPDATE_PROPERTY = 'Optional new repetition of the whole series, or of a single event that becomes a series; needs the calendar.recurrence permission. Same fields as on create, computed from the updated start. Without exceptDates the excluded dates are kept; with it they are replaced, and [] removes them all. Changed occurrences stay as they are and must still fall on the new dates, otherwise the update is refused.';
+	public const UPDATE_PROPERTY = 'Optional new repetition of the whole series, or of a single event that becomes a series; uses calendar.edit. Same fields as on create, computed from the updated start. Without exceptDates the excluded dates are kept; with it they are replaced, and [] removes them all. Changed occurrences stay as they are and must still fall on the new dates, otherwise the update is refused.';
 	/** Description of `frequency`. */
 	public const FREQUENCY = 'How often the series repeats.';
 	/** Description of `interval`. */

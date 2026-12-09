@@ -17,53 +17,32 @@ final class RecurringCalendarAdmission extends Assert {
 	/** @param RecurringCalendarScene $scene Disposable actors owned and cleaned by the focal test. */
 	public function __construct(private RecurringCalendarScene $scene) {}
 
-	/** @return void Missing or revoked recurrence grant denies both public phases, while published text edits still work. */
+	/** @return void Base create and edit each authorize the series and are rechecked before any write. */
 	public function testGrantLossBetweenPlanAndEffectHasNoWrite(): void {
 		$scene = $this->scene;
 		$policy = Server::get(GrantPolicy::class);
-		$policy->setGrant($scene->owner, 'calendar', 'recurrence', false);
 		$args = ['calendar' => $scene->calendar, 'summary' => 'Grant proof', 'start' => '2027-06-01', 'end' => '2027-06-02',
 			'allDay' => true, 'recurrence' => ['frequency' => 'DAILY', 'count' => 3]];
-		foreach ([[], ['confirm' => true]] as $phase) {
-			$denied = $scene->client->tool('calendar_create_event', ['recurrence' => ['count' => 0]] + $args + $phase);
-			RecurringCalendarScene::assertRefused($denied,
-				'The recurrence argument needs the calendar.recurrence permission of this app, which is not granted to you.', true);
-			self::assertSame([], $scene->objects($scene->calendar));
-		}
-		$policy->setGrant($scene->owner, 'calendar', 'recurrence', true);
-		$policy->setGrant($scene->owner, 'calendar', 'create', false);
-		foreach ([[], ['confirm' => true]] as $phase) {
-			RecurringCalendarScene::assertRefused($scene->client->tool('calendar_create_event', $args + $phase), 'Unknown tool', true);
-			self::assertSame([], $scene->objects($scene->calendar), 'Recurrence never substitutes for the base create grant');
-		}
-		$policy->setGrant($scene->owner, 'calendar', 'create', true);
 		$plan = $scene->client->tool('calendar_create_event', $args);
 		self::assertTrue($plan->ok(), $plan->describe());
-		$policy->setGrant($scene->owner, 'calendar', 'recurrence', false);
-		RecurringCalendarScene::assertRefused($scene->client->write('calendar_create_event', $args),
-			'The recurrence argument needs the calendar.recurrence permission of this app, which is not granted to you.', true);
-		self::assertSame([], $scene->objects($scene->calendar));
-		$policy->setGrant($scene->owner, 'calendar', 'recurrence', true);
+		$policy->setGrant($scene->owner, 'calendar', 'create', false);
+		foreach ([[], ['confirm' => true]] as $phase) {
+			RecurringCalendarScene::assertRefused($scene->client->tool('calendar_create_event', ['recurrence' => ['count' => 0]] + $args + $phase), 'Unknown tool', true);
+			self::assertSame([], $scene->objects($scene->calendar));
+		}
+		$policy->setGrant($scene->owner, 'calendar', 'create', true);
 		$created = $scene->client->write('calendar_create_event', $args);
 		self::assertTrue($created->ok(), $created->describe());
 		$uid = $created->json()['uid'];
 		$before = $scene->get($uid);
 		$update = ['calendar' => $scene->calendar, 'uid' => $uid, 'end' => '2027-06-03'];
-		self::assertTrue($scene->client->tool('calendar_update_event', $update)->ok());
-		$policy->setGrant($scene->owner, 'calendar', 'recurrence', false);
-		RecurringCalendarScene::assertRefused($scene->client->write('calendar_update_event', $update),
-			'Conflict: changing dates of a recurring series is not supported.', true);
-		self::assertSame($before['body'], $scene->get($uid)['body']);
-		self::assertSame($before['etag'], $scene->get($uid)['etag']);
-		$text = $scene->client->write('calendar_update_event', ['calendar' => $scene->calendar, 'uid' => $uid, 'summary' => 'Allowed text edit']);
-		self::assertTrue($text->ok(), $text->describe());
-		self::assertSame('Allowed text edit', (string)RecurringCalendarScene::master($scene->get($uid)['calendar'])->SUMMARY);
-		$policy->setGrant($scene->owner, 'calendar', 'recurrence', true);
-		self::assertTrue($scene->client->tool('calendar_update_event', $update)->ok());
-		$before = $scene->get($uid);
+		$plan = $scene->client->tool('calendar_update_event', $update);
+		self::assertTrue($plan->ok(), $plan->describe());
+		self::assertSame('whole', $plan->structured()['seriesScope']);
 		$policy->setGrant($scene->owner, 'calendar', 'edit', false);
 		RecurringCalendarScene::assertRefused($scene->client->write('calendar_update_event', $update), 'Unknown tool', true);
-		self::assertSame($before['body'], $scene->get($uid)['body'], 'Recurrence never substitutes for the base edit grant');
+		self::assertSame($before['body'], $scene->get($uid)['body']);
+		self::assertSame($before['etag'], $scene->get($uid)['etag']);
 	}
 
 	/** @return void A competing DAV edit invalidates the preview ETag; a stale native If-Match also returns 412. */

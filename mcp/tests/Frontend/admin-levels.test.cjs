@@ -41,7 +41,7 @@ test('levels are None, Read, Edit and Full, or None and Read for a module with o
 	for (const module of ['notes', 'deck', 'contacts', 'tasks', 'talk']) {
 		assert.deepEqual(plain(Levels.levels(module, modules[module])), ['none', 'read', 'edit', 'full'], module)
 	}
-	assert.deepEqual(plain(Levels.levels('calendar', modules.calendar)), ['none', 'read', 'edit', 'full', 'subscriptions', 'external_guests'])
+	assert.deepEqual(plain(Levels.levels('calendar', modules.calendar)), ['none', 'read', 'edit', 'full'])
 	assert.deepEqual(plain(Levels.levels('people', modules.people)), ['none', 'read'])
 	assert.deepEqual(plain(Levels.levels('logs', modules.logs)), ['none', 'read'])
 })
@@ -50,7 +50,7 @@ test('the documented mapping: each level adds its tier to the one below', () => 
 	const modules = catalog()
 	const expect = {
 		notes: { read: ['read'], edit: ['read', 'create', 'edit', 'move'], full: modules.notes },
-		calendar: { read: ['read'], edit: ['read', 'create', 'edit', 'move'], full: modules.calendar.filter((operation) => !['subscriptions', 'external_guests'].includes(operation)), subscriptions: modules.calendar.filter((operation) => operation !== 'external_guests'), external_guests: modules.calendar },
+		calendar: { read: ['read'], edit: ['read', 'create', 'edit', 'move'], full: modules.calendar.filter(operation => operation !== 'external_guests') },
 		contacts: { read: ['read'], edit: ['read', 'create', 'edit'], full: modules.contacts },
 		talk: { read: ['read'], edit: ['read', 'reply', 'attach', 'quote'], full: modules.talk },
 	}
@@ -61,6 +61,12 @@ test('the documented mapping: each level adds its tier to the one below', () => 
 		}
 	}
 	assert.throws(() => Levels.operationsFor('logs', modules.logs, 'edit'), /Unknown level/)
+})
+
+test('Calendar keeps the external guest grant outside the levels and clears it with None', () => {
+	const operations = catalog().calendar
+	assert.equal(Object.hasOwn(Levels.targetFor('calendar', operations, 'full'), 'external_guests'), false)
+	assert.equal(Levels.targetFor('calendar', operations, 'none').external_guests, false)
 })
 
 test('Files keeps cross-storage movement beside move in the matrix and outside Full', () => {

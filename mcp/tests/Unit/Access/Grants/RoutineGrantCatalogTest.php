@@ -106,15 +106,15 @@ final class RoutineGrantCatalogTest extends TestCase {
 			$source = file_get_contents($root . '/src/' . $path);
 			preg_match('/catalog\.tiers\.' . $module . ' = (\[.*\])/', $source, $match);
 			$tiers = json_decode(str_replace("'", '"', $match[1]), true, flags: JSON_THROW_ON_ERROR);
-			self::assertEqualsCanonicalizing(GrantCatalog::CATALOG[$module], array_merge(...$tiers));
+			self::assertEqualsCanonicalizing(array_diff(GrantCatalog::CATALOG[$module], $module === 'calendar' ? ['external_guests'] : []), array_merge(...$tiers));
 			if (in_array($module, ['files', 'calendar'], true)) {
 				self::assertSame(['read'], $tiers[0]);
 				$fullTier = $module === 'files' ? $tiers[3] : $tiers[2];
 				foreach ($operations as $operation) self::assertContains($operation, $fullTier);
 				if ($module === 'calendar') {
-					self::assertSame(['subscriptions'], $tiers[3]);
-					self::assertNotContains('subscriptions', $tiers[2]);
-					self::assertFalse(GrantPolicy::defaultGranted('calendar', 'subscriptions'));
+					self::assertCount(3, $tiers);
+					self::assertNotContains('external_guests', $tiers[2]);
+					self::assertFalse(GrantPolicy::defaultGranted('calendar', 'external_guests'));
 				}
 			}
 		}

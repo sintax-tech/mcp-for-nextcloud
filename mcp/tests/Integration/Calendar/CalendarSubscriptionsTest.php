@@ -33,7 +33,7 @@ final class CalendarSubscriptionsTest extends IntegrationTestCase {
 		parent::tearDown();
 	}
 
-	/** The real endpoint hides denied feeds, reads the cache with explicit grant, and refuses confirmed writes. */
+	/** Calendar read reaches the cached subscriptions by default. A deny hides the tool and writes to feeds are refused. */
 	public function testNativeCacheReadsAndWriteRefusal(): void {
 		$uid = 'sub' . bin2hex(random_bytes(5));
 		$actor = Server::get(IUserManager::class)->createUser($uid, bin2hex(random_bytes(24)));
@@ -44,7 +44,7 @@ final class CalendarSubscriptionsTest extends IntegrationTestCase {
 		$policy->setGlobalEnabled(true);
 		$policy->setEligible($uid, true);
 		$policy->setConnected($uid, true);
-		foreach (['read', 'create', 'edit', 'delete', 'move', 'transfer'] as $operation) {
+		foreach (['create', 'edit', 'delete', 'move', 'transfer'] as $operation) {
 			$policy->setGrant($uid, 'calendar', $operation, true);
 		}
 		$backend = Server::get(CalDavBackend::class);
@@ -56,10 +56,9 @@ final class CalendarSubscriptionsTest extends IntegrationTestCase {
 		$backend->createCalendarObject($id, 'proof.ics', $ics, CalDavBackend::CALENDAR_TYPE_SUBSCRIPTION);
 		$path = '/remote.php/dav/calendars/' . $uid . '/feed/';
 		$client = new McpClient(LoginFactory::basic($uid));
-		$list = $client->tool('calendar_list_calendars');
-		self::assertTrue($list->ok(), $list->describe());
-		self::assertNotContains($path, array_column($list->json(), 'path'));
-		$policy->setGrant($uid, 'calendar', 'subscriptions', true);
+		$policy->setGrant($uid, 'calendar', 'read', false);
+		RecurringCalendarScene::assertRefused($client->tool('calendar_list_calendars'), 'Unknown tool', true);
+		Server::get(IConfig::class)->deleteUserValue($uid, 'mcp', 'grant_calendar_read');
 		$policy->setGrant($uid, 'routines', 'prepare', true);
 		foreach ([$client, new McpClient(LoginFactory::bearer($uid))] as $reader) {
 			$list = $reader->tool('calendar_list_calendars');

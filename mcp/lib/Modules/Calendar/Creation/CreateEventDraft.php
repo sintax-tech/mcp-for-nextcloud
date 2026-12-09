@@ -44,7 +44,7 @@ final class CreateEventDraft implements \OCA\Mcp\Modules\Calendar\Approval\Calen
 	 * @param DateInput $dates date parsing
 	 * @param Scheduling $scheduling honest report of what was scheduled
 	 * @param ITimeFactory $time clock
-	 * @param RecurringSeries $series the optional repetition and its grant
+	 * @param RecurringSeries $series the optional repetition
 	 * @param EventGuestChange $guestChanges Required guest admission for internal and external participant changes.
 	 * @param \OCA\Mcp\Modules\Calendar\Writing\RecurrenceCapacity $capacity Read-only native indexing and invitation admission on every preparation.
 	 */
@@ -97,7 +97,7 @@ final class CreateEventDraft implements \OCA\Mcp\Modules\Calendar\Approval\Calen
 		$externalGuests = $this->guestChanges->apply($vcalendar->VEVENT, array_intersect_key($arguments, ['attendees' => true, 'external_guests' => true, 'send_invitations' => true]), $userId);
 		\OCA\Mcp\Modules\Calendar\Composing\EventAlarms::apply($vcalendar->VEVENT, $arguments);
 		\OCA\Mcp\Modules\Calendar\Composing\EventAvailability::apply($vcalendar->VEVENT, $arguments);
-		$this->series->apply($arguments, $userId, $vcalendar, $timing);
+		$this->series->apply($arguments, $vcalendar, $timing);
 		$notify = (bool)($arguments['send_invitations'] ?? false);
 		$this->capacity->assertWritable($userId, $vcalendar->serialize(), null, array_values(array_unique([$calendar->ownerPrincipal, 'principals/users/' . $userId])), $notify);
 		return new \OCA\Mcp\Modules\Calendar\Approval\PreparedCalendarWrite($calendar, null, null, $vcalendar, function () use ($calendar, $uid, $uri, $vcalendar, $notify, $userId, $timing, $arguments): array {

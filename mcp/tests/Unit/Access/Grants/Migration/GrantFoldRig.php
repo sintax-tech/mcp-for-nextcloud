@@ -81,6 +81,7 @@ final class GrantFoldRig {
 		(new Version001100Date20261015000000($this->db))->postSchemaChange($mock(IOutput::class), fn () => null, []);
 		$this->state = new PolicyStateMapper($this->db);
 		$this->data = new InMemoryConfig();
+		$this->data->installedGrantFolds = false;
 		$this->config = $this->data->mock($test);
 		$this->appConfig = $this->data->appConfig($test);
 		$this->userConfig = $userConfig = $mock(IUserConfig::class);

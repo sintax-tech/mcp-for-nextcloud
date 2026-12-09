@@ -28,7 +28,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 /** The split plan over the existing ACL, store, fake DAV and approval: two series, two forecasts, zero effects. */
 final class SeriesSplitDraftTest extends CalendarTestCase {
 	/** Grants of the split; each refusal test removes one. */
-	private array $splitGrants = ['edit', 'create', 'recurrence', 'series.split'];
+	private array $splitGrants = ['edit', 'create'];
 	/** Whether the grant policy is unreadable. */
 	private bool $policyUnreadable = false;
 	/** @var list<array{string, ?string}> Forecast requests: proposed and stored bytes. */
@@ -90,7 +90,7 @@ final class SeriesSplitDraftTest extends CalendarTestCase {
 			$access = ScopeStub::access($this->store, $this->scope); $shared = new SharedGuard($this->users());
 			$events = new EventRepository($this->store, new Classification(), EventRuleDoubles::fromRaw($this, fn (): ?string => $this->eventPolicyRaw));
 			return new SeriesSplitDraft($access, $shared, $events, new SeriesSplitPolicy($grants, $people), $exclusions, SeriesPartitionTest::partition(),
-				new SeriesSplitChange(RecurrenceDoubles::seriesEdit($grants), new EventBuilder(), new DateInput(), $people, \OCA\Mcp\Tests\Unit\Modules\Calendar\RecurrenceDoubles::guests($this, $people)),
+				new SeriesSplitChange(RecurrenceDoubles::seriesEdit(), new EventBuilder(), new DateInput(), $people, \OCA\Mcp\Tests\Unit\Modules\Calendar\RecurrenceDoubles::guests($this, $people)),
 				new SplitIdentities(new NominalSet()), $capacity, new SplitIndexCoverage($range), $forecast, $time,
 				SeriesSplitDoubles::writer($this, $access, $shared, $this->dav, $this->store, $events, $people, $grants, $capacity, $exclusions));
 		};
@@ -195,7 +195,7 @@ final class SeriesSplitDraftTest extends CalendarTestCase {
 
 	/** @return iterable<string, array{string}> Every cumulative grant of the split. */
 	public static function grants(): iterable {
-		foreach (['edit', 'create', 'recurrence', 'series.split'] as $operation) { yield $operation => [$operation]; }
+		foreach (['edit', 'create'] as $operation) { yield $operation => [$operation]; }
 	}
 
 	/** @param string $operation Revoked grant. @return void Refused before reading the series, with no projection. */

@@ -21,6 +21,7 @@ namespace OCA\Mcp\Tests\Integration\Compat;
  * - EG-66: calendar_create_event/calendar_update_event gain external_guests with calendar.external_guests,
  *   denied in every old policy, in addition to calendar.create/calendar.edit.
  * - PM-73: Files operations are reordered for the admin matrix, with no new grant cell.
+ * - PM-74: Calendar absorbs subscription and recurrence operations into the base grants.
  *
  * ReleaseSixCatalogTest checks those tool definitions. The legacy operation matrix must not invent cells for
  * tools or optional arguments that reuse existing operations, nor accept any unreviewed grant or reordering.
@@ -29,7 +30,7 @@ final class RoutineCatalogAdditions {
 	/** @var array<string,list<string>> Exact 1.4.0/1.5.0/1.6.0 additions, all denied: G-1, Deck labels (DK-L), Mail saving (MA-2) notifications.send (NS-57), calendar.external_guests (EG-66) and files.office_edit (OF-0). */
 	public const PAIRS = [
 		'files' => ['tags', 'comments', 'move_across', 'favorites', 'office_edit'], 'deck' => ['labels'],
-		'calendar' => ['availability', 'recurrence', 'subscriptions', 'occurrence.edit', 'occurrence.delete', 'series.split', 'external_guests'],
+		'calendar' => ['availability', 'external_guests'],
 		'mail' => ['save', 'reply', 'attach_files', 'tags'], 'talk' => ['file.initialize'],
 		'activity' => ['read'], 'notifications' => ['read', 'dismiss', 'send'],
 		'availability' => ['read', 'absence'], 'status' => ['read', 'edit'],

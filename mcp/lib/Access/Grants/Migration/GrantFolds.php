@@ -18,6 +18,6 @@ final class GrantFolds {
 
 	/** @return list<GrantFold> the folds, validated against the current catalog when built */
 	public static function all(): array {
-		return [];
+		return [CalendarGrantFold::fold()];
 	}
 }

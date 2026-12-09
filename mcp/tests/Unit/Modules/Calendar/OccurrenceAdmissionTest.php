@@ -10,62 +10,62 @@ namespace OCA\Mcp\Tests\Unit\Modules\Calendar;
 use OCA\Mcp\Modules\Calendar\Failures\{CalendarArgumentException, CalendarException};
 use PHPUnit\Framework\Attributes\DataProvider;
 
-/** Occurrence admission is additional to the published edit grant, never an expansion of old textual permissions. */
+/** Occurrence admission follows the Calendar edit grant and the native organizer or attendee checks. */
 final class OccurrenceAdmissionTest extends OccurrenceEditingCase {
-	/** @return void The existing tool names the selector and declares its independent argument grant. */
+	/** @return void The existing tool names the selector under Calendar edit. */
 	public function testSelectorIsPublishedOnTheExistingUpdateTool(): void {
 		$definition = \OCA\Mcp\Modules\Calendar\Tools\UpdateEvent::definition()->toArray();
 		$properties = (array)$definition['inputSchema']['properties'];
 		self::assertSame('calendar_update_event', $definition['name']);
 		self::assertArrayHasKey('recurrenceId', $properties);
 		self::assertSame('string', $properties['recurrenceId']['type']);
-		self::assertSame('occurrence.edit', $definition['argumentGrants']['recurrenceId']);
+		self::assertSame('edit', $definition['operation']);
 	}
 	/** @return void The two optional inputs use one naming convention, preserve published names and expose exactly the approved own-answer enum. */
-	public function testSelectedInputsHaveIndependentGrantsAndKeepThePublishedSchema(): void {
+	public function testSelectedInputsKeepThePublishedSchemaUnderEdit(): void {
 		$definition = \OCA\Mcp\Modules\Calendar\Tools\UpdateEvent::definition()->toArray();
 		$schema = $definition['inputSchema'];
 		$properties = (array)$schema['properties'];
 		foreach (['recurrenceId', 'participationStatus'] as $argument) {
 			self::assertArrayHasKey($argument, $properties);
 			self::assertSame('string', $properties[$argument]['type']);
-			self::assertSame('occurrence.edit', $definition['argumentGrants'][$argument]);
+			self::assertArrayNotHasKey($argument, $definition['argumentGrants']);
 			self::assertNotContains($argument, $schema['required']);
 		}
 		self::assertSame(['NEEDS-ACTION', 'ACCEPTED', 'TENTATIVE', 'DECLINED'], $properties['participationStatus']['enum']);
 		foreach (['allDay', 'timeZone', 'send_invitations', 'confirm_shared', 'recurrence'] as $published) {
 			self::assertArrayHasKey($published, $properties);
 		}
-		self::assertSame('recurrence', $definition['argumentGrants']['recurrence']);
+		self::assertArrayNotHasKey('recurrence', $definition['argumentGrants']);
 		self::assertStringContainsString('Original start', $properties['recurrenceId']['description']);
 		self::assertStringContainsString('only your own', $properties['participationStatus']['description']);
 		self::assertStringContainsString('Ordinary occurrence edits require organizer authority', $definition['description']);
 	}
-	/** @return iterable<string, array{string}> Each of the three operations is independently required. */
+	/** @return iterable<string, array{string}> The edit grant is required. */
 	public static function missingGrants(): iterable {
-		foreach (['edit', 'recurrence', 'occurrence.edit'] as $operation) { yield $operation => [$operation]; }
+		foreach (['edit'] as $operation) { yield $operation => [$operation]; }
 	}
 
 	/** @param string $operation Revoked permission. @return void Both phases refuse before any proposed component can be written. */
 	#[DataProvider('missingGrants')]
 	public function testEveryPermissionIsRequired(string $operation): void {
-		$this->recurrenceGrants = array_values(array_diff($this->recurrenceGrants, [$operation]));
+		$this->calendarGrants = array_values(array_diff($this->calendarGrants, [$operation]));
 		foreach ([true, false] as $preview) {
 			$this->refuses($this->arguments(['summary' => 'Denied']), 'calendar.' . $operation, $preview);
 		}
 	}
 
-	/** @return void Revoking occurrence.edit after the plan refuses the effect and does not fall back to changing the master. */
+	/** @return void Revoking edit after the plan refuses the effect and does not fall back to changing the master. */
 	public function testPermissionIsRecheckedAfterPreview(): void {
 		$args = $this->arguments(['summary' => 'Do not apply']);
 		$this->approval->preview('calendar_update_event', $this->writeHandlers['calendar_update_event'], $args, 'alice');
-		$this->recurrenceGrants = ['edit', 'recurrence'];
-		$this->refuses($args, 'calendar.occurrence.edit', false);
+		$this->calendarGrants = [];
+		$this->refuses($args, 'calendar.edit', false);
 	}
 
 	/** @return void The existing master text edit remains available with no recurrence or occurrence permission. */
 	public function testPublishedMasterTextEditDoesNotAcquireNewRequirements(): void {
-		$this->recurrenceGrants = [];
+		$this->calendarGrants = ['edit'];
 		$item = self::json($this->call('calendar_update_event', ['calendar' => self::PERSONAL, 'uid' => 'occurrences', 'summary' => 'Series text']));
 		self::assertSame('Series text', $item['summary']);
 		self::assertSame('Series text', (string)$this->master($this->stored())->SUMMARY);

@@ -23,7 +23,7 @@ final class SeriesSplitUpdateTest extends CalendarTestCase {
 	/** @return void Explicit split authority and a complete imported series, independent of a schema publication. */
 	protected function setUp(): void {
 		parent::setUp(); Translator::reset();
-		$this->recurrenceGrants = ['edit', 'create', 'recurrence', 'series.split'];
+		$this->calendarGrants = ['edit', 'create'];
 		$this->store->addObject(1, 'split.ics', SeriesSplitCalendars::weekly());
 	}
 
@@ -58,12 +58,12 @@ final class SeriesSplitUpdateTest extends CalendarTestCase {
 	}
 
 	/** @return iterable<string, array{string}> Every split prerequisite is checked before the whole-series text route. */
-	public static function grants(): iterable { foreach (['edit', 'create', 'recurrence', 'series.split'] as $grant) { yield $grant => [$grant]; } }
+	public static function grants(): iterable { foreach (['edit', 'create'] as $grant) { yield $grant => [$grant]; } }
 
 	/** @param string $grant Revoked authority. @return void Presence of splitFrom always reaches the stricter branch. */
 	#[DataProvider('grants')]
 	public function testMissingSplitGrantCannotFallThroughToTheWholeSeriesRoute(string $grant): void {
-		$this->recurrenceGrants = array_values(array_diff($this->recurrenceGrants, [$grant]));
+		$this->calendarGrants = array_values(array_diff($this->calendarGrants, [$grant]));
 		$this->expectException(CalendarException::class);
 		try { $this->writeHandlers['calendar_update_event']->prepare($this->arguments(), 'alice'); }
 		finally { $this->assertNoWrites(); }

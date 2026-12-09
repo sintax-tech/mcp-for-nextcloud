@@ -16,6 +16,7 @@ require_once __DIR__ . '/LegacyPolicyName.php';
 require_once __DIR__ . '/UpgradeBaseline.php';
 require_once __DIR__ . '/ReleaseUpgradeFixture.php';
 require_once __DIR__ . '/ReleaseUpgradeSnapshot.php';
+require_once __DIR__ . '/CalendarFoldUpgradeFixture.php';
 
 /** Routes recognized container-era baseline checkpoints, preserving the 1.0.8 path. */
 final class ReleaseUpgradeProbe {
@@ -40,7 +41,13 @@ final class ReleaseUpgradeProbe {
 			file_put_contents($path, json_encode($data, JSON_THROW_ON_ERROR));
 			chmod($path, 0600);
 		} elseif ($kind === 'policy') {
-			file_put_contents($output, json_encode(['baseline' => $version, 'snapshot' => self::snapshot(true, $version)], JSON_THROW_ON_ERROR));
+			$snapshot = ['baseline' => $version, 'snapshot' => self::snapshot(true, $version)];
+			if ($version === '1.5.0') {
+				$snapshot['calendarFold'] = CalendarFoldUpgradeFixture::seed($version);
+			}
+			if (file_put_contents($output, json_encode($snapshot, JSON_THROW_ON_ERROR)) === false) {
+				throw new \RuntimeException('Cannot write the release upgrade snapshot');
+			}
 		} else {
 			throw new \InvalidArgumentException('Unknown release upgrade checkpoint');
 		}

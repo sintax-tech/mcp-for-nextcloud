@@ -17,14 +17,28 @@ $server = stream_socket_server('tls://127.0.0.1:0', $errno, $error, STREAM_SERVE
 if ($server === false) {
 	throw new RuntimeException($error, $errno);
 }
-fwrite(STDOUT, substr(strrchr(stream_socket_get_name($server, false), ':'), 1) . "\n");
+$port = substr(strrchr(stream_socket_get_name($server, false), ':'), 1);
+fwrite(STDOUT, $port . "\n");
 $connection = stream_socket_accept($server, 5);
 if ($connection === false) {
 	exit(1);
 }
 stream_set_timeout($connection, 5);
-while (($line = fgets($connection)) !== false && trim($line) !== '') {
-	// Wait for the end of the request headers.
+$requestLine = fgets($connection);
+$requestHeaders = [];
+while (($line = fgets($connection)) !== false && $line !== "\r\n") {
+	[$name, $value] = array_pad(explode(':', $line, 2), 2, '');
+	$requestHeaders[strtolower($name)][] = trim($value);
+}
+if ($line !== "\r\n"
+	|| $requestLine === false
+	|| preg_match('~\AGET /file\?[^\s]+ HTTP/1\.1\r\n\z~', $requestLine) !== 1
+	|| ($requestHeaders['accept-encoding'] ?? []) !== ['identity']
+	|| ($requestHeaders['host'] ?? []) !== [AttachmentTlsOrigin::HOST . ':' . $port]) {
+	fwrite($connection, "HTTP/1.1 400 Bad Request\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+	fclose($connection);
+	fclose($server);
+	exit;
 }
 
 $bytes = AttachmentTlsOrigin::BYTES;

@@ -16,8 +16,7 @@ use OCA\Mcp\Modules\Files\Presentation\ImportMessages;
  * Nextcloud's own local-address setting says. The download is then pinned to exactly these addresses
  * ({@see AttachmentDownload}), so a later answer of the name server (DNS rebinding) is never the one connected to.
  *
- * PHP's global-range filter rejects private, loopback, link-local, carrier-grade NAT, documentation, reserved and
- * unspecified ranges. Also exclude multicast, deprecated IPv6 site-local addresses and IPv6 ranges that embed or
+ * Augments PHP's global-range filter with special-use blocks it admits and with IPv6 ranges that embed or
  * translate an IPv4 address. A host is refused if any answer is non-global or if there are no addresses.
  * Name resolution runs under the PHP resolver's own timeout.
  */
@@ -25,7 +24,14 @@ final class AttachmentAddresses {
 	/** IPv6 prefixes that carry or translate an IPv4 address, refused whatever the embedded address is. */
 	private const EMBEDDED_V4 = ['::/96', '::ffff:0:0/96', '64:ff9b::/96', '64:ff9b:1::/48', '2002::/16', '2001::/32'];
 	/** Additional non-global ranges the PHP filter admits. */
-	private const NON_GLOBAL = ['224.0.0.0/4', 'ff00::/8', 'fec0::/10'];
+	private const NON_GLOBAL = [
+		'192.88.99.0/24', // Deprecated 6to4 relay, RFC 7526.
+		'224.0.0.0/4',
+		'3fff::/20', // IPv6 documentation, RFC 9637.
+		'5f00::/16', // SRv6 SIDs, RFC 9602.
+		'fec0::/10',
+		'ff00::/8',
+	];
 
 	/** @var Closure(string):list<string> */
 	private Closure $resolver;

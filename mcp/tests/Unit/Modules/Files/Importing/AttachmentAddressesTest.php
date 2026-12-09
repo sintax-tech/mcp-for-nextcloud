@@ -33,6 +33,9 @@ final class AttachmentAddressesTest extends TestCase {
 		yield 'carrier nat' => ['100.64.0.1', false];
 		yield 'unspecified' => ['0.0.0.0', false];
 		yield 'documentation' => ['192.0.2.10', false];
+		yield 'deprecated 6to4 relay' => ['192.88.99.1', false];
+		yield 'IPv6 documentation' => ['3fff::1', false];
+		yield 'SRv6 SIDs' => ['5f00::1', false];
 		yield 'multicast' => ['224.0.0.1', false];
 		yield 'broadcast' => ['255.255.255.255', false];
 		yield 'v6 loopback' => ['::1', false];

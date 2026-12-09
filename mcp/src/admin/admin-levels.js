@@ -7,7 +7,7 @@
  *
  * A level is only a way to show and choose a set of operations; the server never sees it. Each module's operations are
  * split into cumulative tiers (Read, then Edit adds its tier, then Full adds the last one), so a level is the union of
- * the tiers up to it, minus any exclusions configured for that level. A set of allowed operations that matches no level
+ * the tiers up to it. A set of allowed operations that matches no level
  * is "custom" and is shown and edited operation by operation. The tiers follow GrantCatalog::CATALOG; an operation
  * absent from the tiers goes in the last tier unless it is explicitly independent.
  *
@@ -90,8 +90,7 @@
 			throw new Error('Unknown level ' + level + ' for ' + module)
 		}
 		const allowed = new Set(all.slice(0, upTo + 1).flatMap((tier) => tier.operations))
-		const excluded = catalog.tierExclusions?.[module]?.[level] ?? []
-		return operations.filter((operation) => allowed.has(operation) && !excluded.includes(operation))
+		return operations.filter((operation) => allowed.has(operation))
 	}
 
 	/**

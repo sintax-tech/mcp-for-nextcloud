@@ -9,19 +9,20 @@ namespace OCA\Mcp\Access\Grants;
 
 /** Declares the ordered grant operations without changing their policy defaults. */
 final class GrantCatalog {
+	/** @var list<string> Every Files operation, in matrix order, also granted by the Full preset. */
+	public const FILES_FULL = self::CATALOG['files'];
+
 	/** @var array<string,list<string>> operations an administrator can grant per module */
 	public const CATALOG = [
 		// 'restore' rolls a file back to a stored version and 'create' adds a folder, a copy or a new file;
 		// like every operation but read, both start denied. 'share' shares an own file with a person or a
 		// group and 'link' creates a public link; they are separate so an admin can allow one without the
 		// other, and removing a share asks for the operation of its type. Listing shares stays a 'read'.
-		// Personal favorites are a separate opt-in; an old Full policy keeps favorites denied.
-		// Crossing storage boundaries is a separate opt-in, added to move; old policies never acquire it.
+		// Crossing storage boundaries also requires move. Full and Edit and Move Across Storages grant it.
 		// 'office_edit' (1.6.0) edits text, cells and slide text inside DOCX, XLSX and PPTX on the server, together with 'edit';
-		// it starts denied in every installation, upgrade, group and level, and 'edit' alone never implies it.
+		// it starts denied by default and Full grants it.
 		// 'import_url' (1.6.0) downloads one file a chat client uploaded, from an origin the administrator allowed, into a new
-		// file (with 'create') or over an existing one (with 'edit'); it starts denied in every installation, upgrade, group
-		// and level, no access level grants it, and neither 'create' nor 'edit' implies it.
+		// file (with 'create') or over an existing one (with 'edit'). It starts denied by default and Full grants it.
 		'files' => ['read', 'edit', 'create', 'move', 'move_across', 'restore', 'delete', 'share', 'link', 'tags', 'comments', 'favorites', 'office_edit', 'import_url'],
 		'notes' => ['read', 'create', 'edit', 'move', 'delete'],
 		'deck' => ['read', 'create', 'edit', 'move', 'delete', 'labels'],

@@ -137,6 +137,7 @@ final class FilesGuideNotes {
 				. 'A transfer below 1 KiB/s for 20 seconds also times out. An occupied destination name '
 				. 'is refused. A failed download writes nothing; an expired link needs a new attachment and a new plan. A write that '
 				. 'fails after it started is reported as uncertain, naming the file, and is never retried. Never repeat the download link in an answer.',
+			'The Files Full preset grants files.import_url and files.move_across. Both are off by default. Upgrading preserves existing effective access to both operations.',
 		];
 
 	}

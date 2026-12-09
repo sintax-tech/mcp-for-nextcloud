@@ -78,9 +78,9 @@ final class CrossStorageGrantTest extends TestCase {
 	}
 
 	/**
-	 * @return void the admin page offers a separate opt-in after Edit and excludes cross-storage moves from Full
+	 * @return void the admin page offers a separate opt-in after Edit and includes cross-storage moves in Full
 	 */
-	public function testAdminLevelsKeepFullDeniedAndOfferAnExplicitLevel(): void {
+	public function testAdminLevelsIncludeCrossStorageMovesInFullAndOfferAnExplicitLevel(): void {
 		$source = (string)file_get_contents(dirname(__DIR__, 4) . '/src/admin/access/levels/files.js');
 		self::assertSame(1, preg_match('/catalog\.tiers\.files = (\[.*\])/', $source, $match));
 		$tiers = json_decode(str_replace("'", '"', $match[1]), true, flags: JSON_THROW_ON_ERROR);
@@ -88,6 +88,6 @@ final class CrossStorageGrantTest extends TestCase {
 		self::assertNotContains('move_across', $tiers[1]);
 		self::assertSame(['move_across'], $tiers[2]);
 		self::assertNotContains('move_across', $tiers[3]);
-		self::assertStringContainsString("catalog.tierExclusions.files = { full: ['move_across'] }", $source);
+		self::assertContains('move_across', GrantCatalog::FILES_FULL);
 	}
 }

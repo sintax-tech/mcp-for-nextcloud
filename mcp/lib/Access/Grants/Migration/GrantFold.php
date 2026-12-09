@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Access\Grants\Migration;
 
 use LogicException;
+use OCA\Mcp\Access\Grants\GrantCatalog;
 use OCA\Mcp\Access\Grants\GrantPolicy;
 
 /**
@@ -48,10 +49,11 @@ final readonly class GrantFold {
 	 * @param list<FoldRule> $rules one per resulting operation
 	 * @param array<string, bool> $oldDefaults default of every source before the fold, exactly the sources
 	 * @param list<string> $removed old operations that disappear without becoming any result
+	 * @param ?PresetGrantFold $preset safeguard an expanded preset without merging any operations
 	 * @throws LogicException when a result is outside the catalog, a stale operation is still in it, an old default is
 	 *     missing, or a default would narrow, or widen without being declared
 	 */
-	public function __construct(public string $id, public string $module, public array $rules, public array $oldDefaults, public array $removed = []) {
+	public function __construct(public string $id, public string $module, public array $rules, public array $oldDefaults, public array $removed = [], public ?PresetGrantFold $preset = null) {
 		if (preg_match('/^[a-z0-9][a-z0-9.-]{0,39}$/D', $id) !== 1) {
 			throw new LogicException('Invalid fold id');
 		}
@@ -74,6 +76,9 @@ final readonly class GrantFold {
 		if ($sources !== $declared || array_filter($oldDefaults, 'is_bool') !== $oldDefaults) {
 			throw new LogicException('Every source needs its old default');
 		}
+		if ($preset !== null && ($rules !== [] || $removed !== [] || array_diff($sources, GrantCatalog::CATALOG[$module] ?? []) !== [])) {
+			throw new LogicException('A preset fold can only read current operations');
+		}
 		foreach ($rules as $rule) {
 			$now = $this->newDefault($rule);
 			$folded = $rule->target(fn (string $source): bool => $oldDefaults[$source]);
@@ -92,12 +97,12 @@ final readonly class GrantFold {
 		foreach ($this->rules as $rule) {
 			array_push($all, ...$rule->sources);
 		}
-		return array_values(array_unique($all));
+		return array_values(array_unique([...$all, ...($this->preset?->sources() ?? [])]));
 	}
 
 	/** @return list<string> old operations whose stored policy is removed: sources and removed ones that are no result */
 	public function stale(): array {
-		$results = array_map(static fn (FoldRule $rule): string => $rule->result, $this->rules);
+		$results = $this->preset?->sources() ?? array_map(static fn (FoldRule $rule): string => $rule->result, $this->rules);
 		return array_values(array_diff($this->sources(), $results));
 	}
 
@@ -117,6 +122,9 @@ final readonly class GrantFold {
 	 * @return array{grants: list<string>, changes: list<array>} results the group grants after the fold, and its review entries
 	 */
 	public function group(string $gid, array $held): array {
+		if ($this->preset !== null) {
+			return ['grants' => $held, 'changes' => $this->preset->group($gid, $held)];
+		}
 		$grants = $changes = [];
 		foreach ($this->rules as $rule) {
 			$allowed = fn (string $source): bool => in_array($source, $held, true) || $this->sourceDefault($rule, $source);
@@ -140,6 +148,9 @@ final readonly class GrantFold {
 	 *     none, and the review entries of this user
 	 */
 	public function user(string $uid, array $raw, array $heldBefore, array $heldAfter): array {
+		if ($this->preset !== null) {
+			return $this->preset->user($uid, $raw, $this->oldDefaults, $heldBefore);
+		}
 		$values = $changes = [];
 		$keyed = array_filter($raw, static fn (?string $value): bool => $value !== null) !== [];
 		foreach ($this->rules as $rule) {

@@ -69,7 +69,7 @@ test('Calendar keeps the external guest grant outside the levels and clears it w
 	assert.equal(Levels.targetFor('calendar', operations, 'none').external_guests, false)
 })
 
-test('Files keeps cross-storage movement beside move in the matrix and outside Full', () => {
+test('Files keeps the operation order and Full includes every operation', () => {
 	const files = catalog().files
 	assert.deepEqual(files, ['read', 'edit', 'create', 'move', 'move_across', 'restore', 'delete', 'share', 'link', 'tags', 'comments', 'favorites', 'office_edit', 'import_url'])
 	const presets = {
@@ -77,14 +77,13 @@ test('Files keeps cross-storage movement beside move in the matrix and outside F
 		read: ['read'],
 		edit: ['read', 'edit', 'create', 'move', 'restore'],
 		edit_move_across: ['read', 'edit', 'create', 'move', 'move_across', 'restore'],
-		full: ['read', 'edit', 'create', 'move', 'restore', 'delete', 'share', 'link', 'tags', 'comments', 'favorites', 'office_edit'],
+		full: files,
 	}
 	assert.deepEqual(plain(Levels.levels('files', files)), Object.keys(presets))
 	for (const [level, operations] of Object.entries(presets)) {
 		assert.deepEqual(plain(Levels.operationsFor('files', files, level)), operations, level)
 		assert.deepEqual(plain(Levels.targetFor('files', files, level)),
-			Object.fromEntries(files.filter(operation => level === 'none' || operation !== 'import_url')
-				.map(operation => [operation, operations.includes(operation)])), level)
+			Object.fromEntries(files.map(operation => [operation, operations.includes(operation)])), level)
 	}
 })
 
@@ -120,23 +119,26 @@ test('an operation the tiers do not name goes to the last tier, never to a lower
 	assert.deepEqual(plain(Levels.levels('stamps', ['stamp'])), ['none', 'read'], 'one operation is one level')
 })
 
-test('files.import_url is a manual operation, like calendar.external_guests: no preset grants it, a preset keeps it, None clears it', () => {
+test('Files with either newly included operation still off reads as Custom', () => {
 	const files = catalog().files
-	assert.ok(files.includes('import_url'))
-	for (const level of Levels.levels('files', files)) {
-		assert.ok(!Levels.operationsFor('files', files, level).includes('import_url'), level + ' never grants it')
-		const target = Levels.targetFor('files', files, level)
-		if (level === 'none') {
-			assert.equal(target.import_url, false, 'None clears it with everything else')
-		} else {
-			assert.ok(!('import_url' in target), level + ' leaves the stored value alone')
-		}
-	}
-	const values = (allowed) => Object.fromEntries(files.map((operation) => [operation, allowed.includes(operation)]))
-	const full = Levels.operationsFor('files', files, 'full')
-	assert.equal(Levels.levelOf('files', files, values(full)), 'full')
-	assert.equal(Levels.levelOf('files', files, values([...full, 'import_url'])), 'custom', 'allowed on its own row, the module reads as custom')
-	assert.equal(Levels.levelOf('files', files, { ...values(full), import_url: null }), 'unknown')
+	const full = Levels.targetFor('files', files, 'full')
+	assert.equal(Levels.levelOf('files', files, full), 'full')
+	assert.equal(Levels.levelOf('files', files, { ...full, import_url: false }), 'custom')
+	assert.equal(Levels.levelOf('files', files, { ...full, move_across: false }), 'custom')
+	assert.equal(Levels.levelOf('files', files, { ...full, import_url: false, move_across: false, office_edit: false }), 'custom')
+	assert.equal(Levels.levelOf('files', files, { ...full, import_url: null }), 'unknown')
+})
+
+test('the group editor shows the stored Files Full from 1.5.0 as Custom', () => {
+	const files = catalog().files
+	const previous = files.filter(operation => !['import_url', 'move_across', 'office_edit'].includes(operation))
+	const editor = { current: { catalog: { files } } }
+	const manifest = require('./AdminManifest.cjs')
+	const browser = { window: {} }
+	vm.runInNewContext(manifest.levelsSource() + ';\n' + manifest.fragment('admin/groups/drafts.js'), browser)
+	browser.window.OCA.Mcp.Admin.modules.groups.drafts(editor)
+	assert.equal(editor.levelIn({ files: previous }, 'files'), 'custom')
+	assert.equal(editor.levelIn({ files }, 'files'), 'full')
 })
 
 test('the origin of a module: invalid, then individual, then unknown group, then group, then default', () => {

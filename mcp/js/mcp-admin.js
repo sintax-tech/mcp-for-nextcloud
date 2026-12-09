@@ -694,19 +694,15 @@
  */
 /**
  * Access levels of Files: Edit adds editing, creating, moving and restoring to Read. The next level adds cross-storage
- * moves. Full adds sharing, links, deleting, tags, comments, personal favorites and Office editing to Edit.
- * Importing chat attachments (import_url) is outside every level: no preset grants it, it is allowed operation by operation only.
+ * moves. Full grants every operation, including sharing, Office editing and chat attachments.
  * Registered in window.OCA.Mcp.Admin.levelCatalog, which src/admin/admin-levels.js reads; see that file for how tiers make levels.
  */
 (function (root) {
 	'use strict'
 
 	const catalog = root.OCA.Mcp.Admin.levelCatalog = root.OCA.Mcp.Admin.levelCatalog || { tiers: {}, tierNames: {} }
-	catalog.tiers.files = [['read'], ['edit', 'create', 'move', 'restore'], ['move_across'], ['share', 'link', 'delete', 'tags', 'comments', 'favorites', 'office_edit']]
+	catalog.tiers.files = [['read'], ['edit', 'create', 'move', 'restore'], ['move_across'], ['share', 'link', 'delete', 'tags', 'comments', 'favorites', 'office_edit', 'import_url']]
 	catalog.tierNames.files = ['read', 'edit', 'edit_move_across', 'full']
-	catalog.tierExclusions ??= {}
-	catalog.tierExclusions.files = { full: ['move_across'] }
-	catalog.manualOperations = { ...catalog.manualOperations, files: ['import_url'] }
 })(typeof window !== 'undefined' ? window : globalThis)
 ;
 /* admin/access/levels/notes.js */
@@ -1093,7 +1089,7 @@
 			"files.tags": t('mcp', 'Assign or unassign existing file tags; starts off'),
 			"files.comments": t('mcp', 'Add comments to accessible files; starts off'),
 			"files.office_edit": t('mcp', 'Edit text, cells and slide text inside DOCX, XLSX and PPTX files on the server, after a plan you confirm; also needs edit; starts off'),
-			"files.import_url": t('mcp', 'Download a file attached in the chat from an origin the administrator allowed, after a plan you confirm: into a new file with create, or over an existing file with edit; in no level; starts off'),
+			"files.import_url": t('mcp', 'Download a chat attachment from an allowed origin after confirming the plan. Requires create for a new file or edit to replace one. Included in Full and off by default.'),
 			"routines.prepare": t('mcp', 'Prepare a meeting using permitted sources; starts off'),
 			"routines.meeting": t('mcp', 'Create a private meeting with a Talk room and agenda; starts off'),
 			"routines.mailtask": t('mcp', 'Create a task from email and save its attachment privately; starts off')
@@ -1113,7 +1109,7 @@
  *
  * A level is only a way to show and choose a set of operations; the server never sees it. Each module's operations are
  * split into cumulative tiers (Read, then Edit adds its tier, then Full adds the last one), so a level is the union of
- * the tiers up to it, minus any exclusions configured for that level. A set of allowed operations that matches no level
+ * the tiers up to it. A set of allowed operations that matches no level
  * is "custom" and is shown and edited operation by operation. The tiers follow GrantCatalog::CATALOG; an operation
  * absent from the tiers goes in the last tier unless it is explicitly independent.
  *
@@ -1196,8 +1192,7 @@
 			throw new Error('Unknown level ' + level + ' for ' + module)
 		}
 		const allowed = new Set(all.slice(0, upTo + 1).flatMap((tier) => tier.operations))
-		const excluded = catalog.tierExclusions?.[module]?.[level] ?? []
-		return operations.filter((operation) => allowed.has(operation) && !excluded.includes(operation))
+		return operations.filter((operation) => allowed.has(operation))
 	}
 
 	/**
@@ -1449,7 +1444,7 @@
 				return t('mcp', 'Change the user’s own favorite files and folders after a confirmed plan, including read-only received shares; starts off')
 			}
 			if (module === 'files' && operation === 'move_across') {
-				return t('mcp', 'Move files between storages after a confirmed plan, personal folder and Team folders only; also needs move. The source may be removed without trash recovery; starts off')
+				return t('mcp', 'Move files between storages after a confirmed plan. Supports personal and Team folders and requires move. The source may be removed without trash recovery. Included in Full and Edit and Move Across Storages. Off by default.')
 			}
 			if (module === 'forms' && operation === 'edit') {
 				return t('mcp', 'Change existing forms, including adding, reordering and deleting questions and options and changing a question type (not available in every Forms version)')

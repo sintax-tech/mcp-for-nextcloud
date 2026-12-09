@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Unit\Settings;
 
+use OCA\Mcp\Access\Grants\Migration\FilesGrantFold;
 use OCA\Mcp\Access\Review\ReviewNoticeStore;
 use OCA\Mcp\Controller\ReviewNoticeController;
 use OCA\Mcp\Settings\Review\ReviewNotices;
@@ -136,6 +137,22 @@ final class ReviewNoticesTest extends TestCase {
 		$this->assertSame([], $this->notices->forAdmin());
 		$this->assertSame('', self::render([]));
 		$this->assertSame('', self::render([['id' => 'unknown', 'items' => [], 'total' => 1]]));
+	}
+
+	/** @return void The Files preset notice identifies the affected policies and how to grant the operations. */
+	#[RunInSeparateProcess]
+	#[PreserveGlobalState(false)]
+	public function testFilesFullNoticeNamesBothOperationsAndTheAffectedSources(): void {
+		$this->store->append(FilesGrantFold::NOTICE, [
+			['scope' => 'group', 'subject' => '<staff>', 'operations' => ['move_across', 'import_url']],
+			['scope' => 'user', 'subject' => 'Ana', 'operations' => ['import_url']],
+		]);
+		$html = self::render($this->notices->forAdmin());
+		self::assertStringContainsString('data-notice-id="files_full"', $html);
+		self::assertStringContainsString('Review Full access in Files', $html);
+		self::assertStringContainsString('Group “&lt;staff&gt;” still leaves move across storages, Chat attachments off.', $html);
+		self::assertStringContainsString('The upgrade kept Chat attachments denied for user “Ana”.', $html);
+		self::assertStringContainsString('You can grant them in the permission settings.', $html);
 	}
 
 	/** The default access notice uses the common actionable, escaped presentation. */

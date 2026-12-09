@@ -73,18 +73,22 @@ final class GrantFoldRunner {
 				if ($pending === []) {
 					return false;
 				}
-				$changes = ['items' => [], 'total' => 0];
+				$notices = [];
 				foreach ($pending as $fold) {
 					if (in_array($fold->id, $applied, true)) {
 						continue;
 					}
-					$this->collect($changes, $fold->defaults());
-					$groups = $this->groups($fold, $prepared[$fold->module]['gids'], $changes);
-					$this->users($fold, $prepared[$fold->module]['members'], $groups, $changes);
+					$notice = $fold->preset?->notice ?? self::NOTICE;
+					$notices[$notice] ??= ['items' => [], 'total' => 0];
+					$this->collect($notices[$notice], $fold->defaults());
+					$groups = $this->groups($fold, $prepared[$fold->module]['gids'], $notices[$notice]);
+					$this->users($fold, $prepared[$fold->module]['members'], $groups, $notices[$notice]);
 					$applied[] = $fold->id;
 				}
 				$this->record($applied);
-				$this->notices->appendHeld(self::NOTICE, $changes['items'], $changes['total']);
+				foreach ($notices as $notice => $changes) {
+					$this->notices->appendHeld($notice, $changes['items'], $changes['total']);
+				}
 				return true;
 			});
 		return $applied;

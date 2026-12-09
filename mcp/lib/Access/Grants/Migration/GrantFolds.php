@@ -36,6 +36,7 @@ final class GrantFolds {
 				'send' => false,
 				'reply' => false,
 			]),
+			FilesGrantFold::fold(),
 		];
 	}
 }

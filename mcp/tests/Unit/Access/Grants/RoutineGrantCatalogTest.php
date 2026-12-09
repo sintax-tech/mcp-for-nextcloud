@@ -106,7 +106,7 @@ final class RoutineGrantCatalogTest extends TestCase {
 			$source = file_get_contents($root . '/src/' . $path);
 			preg_match('/catalog\.tiers\.' . $module . ' = (\[.*\])/', $source, $match);
 			$tiers = json_decode(str_replace("'", '"', $match[1]), true, flags: JSON_THROW_ON_ERROR);
-			$manual = match ($module) { 'calendar' => ['external_guests'], 'mail' => ['tags'], 'files' => ['import_url'], default => [] };
+			$manual = match ($module) { 'calendar' => ['external_guests'], 'mail' => ['tags'], default => [] };
 			self::assertEqualsCanonicalizing(GrantCatalog::CATALOG[$module], [...array_merge(...$tiers), ...$manual]);
 			if (in_array($module, ['files', 'calendar'], true)) {
 				self::assertSame(['read'], $tiers[0]);

@@ -9,6 +9,7 @@ namespace OCA\Mcp\Tests\Unit\Modules\Calendar;
 
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Access\Grants\Migration\CalendarGrantFold;
+use OCA\Mcp\Access\Grants\Migration\FilesGrantFold;
 use OCA\Mcp\Access\Grants\Migration\GrantFoldRunner;
 use OCA\Mcp\Access\Grants\Migration\GrantFolds;
 use OCA\Mcp\Tests\Unit\Access\Grants\Migration\GrantFoldRig;
@@ -42,7 +43,7 @@ final class SubscriptionGrantUpgradeTest extends TestCase {
 		$rig->data->user['eva']['mcp'] = ['grant_calendar_subscriptions' => '0'];
 		$rig->group('editors', ['calendar' => ['edit', 'series.split', 'recurrence']], []);
 
-		self::assertSame([CalendarGrantFold::ID, '1.6.0-mail'], $rig->runner->run(GrantFolds::all()));
+		self::assertSame([CalendarGrantFold::ID, '1.6.0-mail', FilesGrantFold::ID], $rig->runner->run(GrantFolds::all()));
 		self::assertSame(['grant_calendar_create' => '1', 'grant_calendar_delete' => '1', 'grant_calendar_edit' => '1',
 			'grant_calendar_read' => '1'], $rig->values('ana'));
 		self::assertSame([], $rig->values('bia'));

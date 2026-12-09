@@ -33,6 +33,7 @@ use OCA\Mcp\Migration\Version001100Date20261015000000;
 use OCA\Mcp\Migration\Version001100Date20261015010000;
 use OCA\Mcp\Migration\Version001100Date20261015020000;
 use OCA\Mcp\Tests\Unit\InMemoryConfig;
+use OCA\Mcp\Tests\Unit\ArrayGroupBackend;
 use OCA\Mcp\Tests\Unit\SqliteDatabase;
 use OCP\Config\IUserConfig;
 use OCP\Config\ValueType;
@@ -128,17 +129,19 @@ final class GrantFoldRig {
 	/**
 	 * @param GrantFoldGate $gate the registered folds under test
 	 * @param TestCase $test the test that owns the doubles
-	 * @return PolicyResolver production operation resolution for ana
+	 * @return PolicyResolver production operation resolution for the fixture users
 	 */
 	public function resolver(GrantFoldGate $gate, TestCase $test): PolicyResolver {
 		$mock = static fn (string $class) => (new \ReflectionMethod($test, 'createMock'))->invoke($test, $class);
-		$user = $mock(IUser::class);
-		$user->method('getUID')->willReturn('ana');
-		$user->method('isEnabled')->willReturn(true);
 		$users = $mock(IUserManager::class);
-		$users->method('get')->willReturn($user);
+		$users->method('get')->willReturnCallback(static function (string $uid) use ($mock): IUser {
+			$user = $mock(IUser::class);
+			$user->method('getUID')->willReturn($uid);
+			$user->method('isEnabled')->willReturn(true);
+			return $user;
+		});
 		$groups = $mock(IGroupManager::class);
-		$groups->method('getBackends')->willReturn([]);
+		$groups->method('getBackends')->willReturn([new ArrayGroupBackend(fn (): array => $this->members)]);
 		$apps = $mock(IAppManager::class);
 		$apps->method('isEnabledForUser')->willReturn(true);
 		$apps->method('getAppVersion')->willReturn('99.0.0');

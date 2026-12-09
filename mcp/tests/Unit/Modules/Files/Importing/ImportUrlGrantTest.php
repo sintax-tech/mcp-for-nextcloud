@@ -17,8 +17,7 @@ use PHPUnit\Framework\TestCase;
 /**
  * files.import_url (1.6.0, UP-65b) is a new grant: denied on a clean installation, still denied after an upgrade for a
  * user and a group saved with every earlier Files operation (the old Full level and the cross-storage level), never
- * written by reading the saved policy, and only an explicit grant allows it; it implies neither create nor edit, and no
- * access level of the admin page grants it.
+ * written by reading the saved policy. It implies neither create nor edit, and Full is the only preset that grants it.
  */
 final class ImportUrlGrantTest extends TestCase {
 	/** Files operations before the attachment grant, in the PM-73 matrix order. */
@@ -27,6 +26,7 @@ final class ImportUrlGrantTest extends TestCase {
 	/** @return void the operation is appended last and denied by default */
 	public function testNewOperationIsCatalogedAndDeniedByDefault(): void {
 		self::assertSame([...self::LEGACY, 'import_url'], GrantCatalog::CATALOG['files']);
+		self::assertSame(GrantCatalog::CATALOG['files'], GrantCatalog::FILES_FULL);
 		self::assertTrue(GrantPolicy::inCatalog('files', 'import_url'));
 		self::assertFalse(GrantPolicy::defaultGranted('files', 'import_url'));
 		$data = new InMemoryConfig();
@@ -71,13 +71,12 @@ final class ImportUrlGrantTest extends TestCase {
 		self::assertFalse($policy->granted('alice', 'files', 'import_url'));
 	}
 
-	/** @return void the admin page keeps it out of every level and lists it as the opt-in operation of Files */
-	public function testAdminLevelsNeverGrantIt(): void {
+	/** @return void the admin page includes it only in Full */
+	public function testOnlyTheFullAdminLevelGrantsIt(): void {
 		$source = (string)file_get_contents(dirname(__DIR__, 5) . '/src/admin/access/levels/files.js');
 		self::assertSame(1, preg_match('/catalog\.tiers\.files = (\[.*\])/', $source, $match));
 		$tiers = json_decode(str_replace("'", '"', $match[1]), true, flags: JSON_THROW_ON_ERROR);
-		self::assertNotContains('import_url', array_merge(...$tiers));
-		self::assertSame(1, preg_match('/catalog\.manualOperations = \{ \.\.\.catalog\.manualOperations, files: (\[[^\]]*\]) \}/', $source, $manual));
-		self::assertSame(['import_url'], json_decode(str_replace("'", '"', $manual[1]), true, flags: JSON_THROW_ON_ERROR));
+		self::assertNotContains('import_url', array_merge(...array_slice($tiers, 0, 3)));
+		self::assertContains('import_url', $tiers[3]);
 	}
 }

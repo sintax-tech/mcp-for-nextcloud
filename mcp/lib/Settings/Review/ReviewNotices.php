@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Settings\Review;
 
+use OCA\Mcp\Access\Grants\Migration\FilesGrantFold;
 use OCA\Mcp\Access\Grants\Migration\GrantFoldRunner;
 use OCA\Mcp\Access\Review\ReviewNoticeStore;
 use OCA\Mcp\Settings\ReadActivationNotices;
@@ -19,7 +20,7 @@ use OCA\Mcp\Settings\ReadActivationNotices;
  */
 final class ReviewNotices {
 	/** Notices the page knows, in the order it shows them. */
-	public const IDS = [GrantFoldRunner::NOTICE, ReadActivationNotices::NOTICE];
+	public const IDS = [GrantFoldRunner::NOTICE, FilesGrantFold::NOTICE, ReadActivationNotices::NOTICE];
 
 	/**
 	 * @param ReviewNoticeStore $store stored notices

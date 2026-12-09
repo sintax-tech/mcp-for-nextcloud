@@ -13,6 +13,7 @@ use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Modules\Files\Editing\ProtectedFileReplacement;
 use OCA\Mcp\Modules\Files\Editing\ReplaceSource;
 use OCA\Mcp\Modules\Files\Extraction\FileReadLimit;
+use OCA\Mcp\Modules\Files\Office\OfficeEditAccess;
 use OCA\Mcp\Modules\Files\Presentation\OfficePptxMessages;
 use OCA\Mcp\Platform\FileAccess\ActorRoot;
 use OCA\Mcp\Platform\FileAccess\CommonMessages;
@@ -22,7 +23,7 @@ use OCP\Files\File;
 /**
  * Builds the read-only confirmation plan (or occurrence disambiguation plan) for `files_office_pptx_replace`.
  *
- * Enforces {@see OfficeEditGate} before any node lookup or content read, then inspects the file through
+ * Enforces {@see OfficeEditAccess} before any node lookup or content read, then inspects the file through
  * {@see ProtectedFileReplacement} so scope, exclusion tags, backup path, ETag, file-type policy, updateability
  * and shared-write guards apply identically to every other Files write.
  */
@@ -31,7 +32,7 @@ final class PptxReplacePlan {
 	public const TOOL = 'files_office_pptx_replace';
 
 	/**
-	 * @param OfficeEditGate $gate paired files.office_edit + files.edit check
+	 * @param OfficeEditAccess $access files.edit check in addition to the registry’s files.office_edit requirement
 	 * @param ProtectedFileReplacement $replacement Files inspect/replace boundary
 	 * @param ActorRoot $roots actor folder roots
 	 * @param FilesAccessGuard $visibility scope and hidden-tag visibility gate
@@ -40,7 +41,7 @@ final class PptxReplacePlan {
 	 * @param PlanState $states signed plan-state fingerprint
 	 */
 	public function __construct(
-		private OfficeEditGate $gate,
+		private OfficeEditAccess $access,
 		private ProtectedFileReplacement $replacement,
 		private ActorRoot $roots,
 		private FilesAccessGuard $visibility,
@@ -57,7 +58,7 @@ final class PptxReplacePlan {
 	 * @throws ToolFailure when grants, access, file type, ETag, limits or presentation structure refuse the edit
 	 */
 	public function build(string $uid, array $arguments): array {
-		$this->gate->assertAllowed($uid);
+		$this->access->assertGranted($uid);
 		$path = (string)$arguments['path'];
 		$find = (string)$arguments['find'];
 		$replace = (string)$arguments['replace'];

@@ -13,6 +13,7 @@ use OCA\Mcp\Mcp\Confirmation\WriteGate;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Mcp\Tools\Validation\ArgumentValidationException;
 use OCA\Mcp\Modules\Files\Editing\ProtectedFileReplacement;
+use OCA\Mcp\Modules\Files\Office\OfficeEditAccess;
 use OCA\Mcp\Modules\Files\Presentation\OfficePptxMessages;
 
 /**
@@ -21,13 +22,13 @@ use OCA\Mcp\Modules\Files\Presentation\OfficePptxMessages;
  */
 final class ReplacePptxHandler {
 	/**
-	 * @param OfficeEditGate $gate paired files.office_edit + files.edit check
+	 * @param OfficeEditAccess $access files.edit check in addition to the registry’s files.office_edit requirement
 	 * @param PptxReplacePlan $plans fresh plan and rewritten archive builder
 	 * @param ProtectedFileReplacement $replacement guarded Files replacement boundary
 	 * @param PptxReplaceReceipt $receipts read-back content verifier
 	 */
 	public function __construct(
-		private OfficeEditGate $gate,
+		private OfficeEditAccess $access,
 		private PptxReplacePlan $plans,
 		private ProtectedFileReplacement $replacement,
 		private PptxReplaceReceipt $receipts,
@@ -46,7 +47,7 @@ final class ReplacePptxHandler {
 		if (!WriteGate::confirmed($arguments)) {
 			throw new ArgumentValidationException('Invalid argument: confirm', 'confirm', 'must be true');
 		}
-		$this->gate->assertAllowed($uid);
+		$this->access->assertGranted($uid);
 		$built = $this->plans->build($uid, $arguments);
 		if ($built['ambiguous']) {
 			throw new ToolFailure(OfficePptxMessages::ambiguous((int)$built['plan']['total_occurrences']));
@@ -57,7 +58,7 @@ final class ReplacePptxHandler {
 			$warnings[] = ['message' => OfficePptxMessages::planChanged()];
 			throw new PlanChanged(['warnings' => $warnings] + $built['plan']);
 		}
-		$this->gate->assertAllowed($uid);
+		$this->access->assertGranted($uid);
 		$receipt = $this->replacement->replace(
 			$uid,
 			(string)$built['inspect']['path'],

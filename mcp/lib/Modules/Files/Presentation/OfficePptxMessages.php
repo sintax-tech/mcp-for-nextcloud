@@ -167,16 +167,6 @@ final class OfficePptxMessages {
 		return 'When true, also search speaker notes of slides (excluding slide number, date, header and footer placeholders)';
 	}
 
-	/** @return string refusal when files.office_edit is missing */
-	public static function officeEditGrantRequired(): string {
-		return Translator::t('Editing Office documents requires the files.office_edit grant.');
-	}
-
-	/** @return string refusal when files.edit is missing */
-	public static function editGrantRequired(): string {
-		return Translator::t('Editing Office documents also requires the files.edit grant.');
-	}
-
 	/** @return string refusal when the target is not a valid PPTX presentation */
 	public static function notPptx(): string {
 		return Translator::t('This file is not a supported PowerPoint presentation (.pptx).');

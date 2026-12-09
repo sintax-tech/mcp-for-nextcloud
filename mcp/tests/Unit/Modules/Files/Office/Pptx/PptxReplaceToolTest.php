@@ -21,7 +21,7 @@ use OCA\Mcp\Modules\Files\Editing\ReplacementReceipt;
 use OCA\Mcp\Modules\Files\Extraction\FileReadLimit;
 use OCA\Mcp\Modules\Files\Office\OfficeDocumentText;
 use OCA\Mcp\Modules\Files\Office\OfficePackages;
-use OCA\Mcp\Modules\Files\Office\Pptx\OfficeEditGate;
+use OCA\Mcp\Modules\Files\Office\OfficeEditAccess;
 use OCA\Mcp\Modules\Files\Office\Pptx\PptxDocument;
 use OCA\Mcp\Modules\Files\Office\Pptx\PptxReplacePlan;
 use OCA\Mcp\Modules\Files\Office\Pptx\PptxReplaceReceipt;
@@ -108,7 +108,7 @@ final class PptxReplaceToolTest extends TestCase {
 		);
 		$readLimit = new FileReadLimit($config);
 		$pptx = new PptxDocument($this->packages);
-		$gate = new OfficeEditGate($this->policy);
+		$gate = new OfficeEditAccess($this->policy);
 		$plans = new PptxReplacePlan($gate, $replacement, $roots, $visibility, $readLimit, $pptx, new PlanState($config));
 		$receipts = new PptxReplaceReceipt($roots, $visibility, $readLimit, $pptx);
 		$this->tool = new ReplacePptxText(
@@ -123,27 +123,26 @@ final class PptxReplaceToolTest extends TestCase {
 		parent::tearDown();
 	}
 
-	/** `files.office_edit` starts denied, and missing `files.edit` refuses before any file or content read. */
-	public function testRequiresBothOfficeEditAndFilesEditBeforeReadingContent(): void {
-		self::assertFalse(GrantPolicy::defaultGranted('files', 'office_edit'));
-
+	/** The endpoint contract covers files.office_edit; both editor paths must reject a missing files.edit before reading. */
+	#[TestWith([false], 'preview')]
+	#[TestWith([true], 'confirmed execution')]
+	public function testRequiresFilesEditBeforeReadingContent(bool $confirm): void {
 		$this->policy->setGrant('alice', 'files', 'edit', false);
-		$this->tree->nodes[self::NODE]['content'] = 'NOT A VALID PPTX';
+		$context = new ToolContext('alice');
+		$args = ['path' => self::PATH, 'find' => 'Draft', 'replace' => 'Final'];
 		try {
-			$this->tool->preview(['path' => self::PATH, 'find' => 'Q1', 'replace' => 'Q2'], new ToolContext('alice'));
+			if ($confirm) {
+				$this->tool->execute($args + ['confirm' => true], $context);
+			} else {
+				$this->tool->preview($args, $context);
+			}
 			self::fail('Expected refusal when files.edit is denied');
 		} catch (ToolFailure $e) {
 			self::assertStringContainsString('files.edit', $e->getMessage());
 		}
-
-		$this->policy->setGrant('alice', 'files', 'office_edit', false);
-		$this->policy->setGrant('alice', 'files', 'edit', true);
-		try {
-			$this->tool->preview(['path' => self::PATH, 'find' => 'Q1', 'replace' => 'Q2'], new ToolContext('alice'));
-			self::fail('Expected refusal when files.office_edit is denied');
-		} catch (ToolFailure $e) {
-			self::assertStringContainsString('files.office_edit', $e->getMessage());
-		}
+		self::assertSame([], $this->tree->opened);
+		self::assertSame([], $this->tree->contentReads);
+		self::assertSame([], $this->tree->ops);
 	}
 
 	/** Full flow: preview writes nothing, confirmed call with plan_state creates backup, writes once and confirms read-back. */

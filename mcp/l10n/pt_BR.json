@@ -2746,8 +2746,6 @@
     "text byte %s" : "byte %s do texto",
     "Edit and Move Across Storages" : "Editar e mover entre armazenamentos",
     "Replace text in PowerPoint presentation" : "Substituir texto em apresentação PowerPoint",
-    "Editing Office documents requires the files.office_edit grant." : "Editar documentos Office exige a permissão files.office_edit.",
-    "Editing Office documents also requires the files.edit grant." : "Editar documentos Office também exige a permissão files.edit.",
     "This file is not a supported PowerPoint presentation (.pptx)." : "Este arquivo não é uma apresentação PowerPoint (.pptx) suportada.",
     "This presentation is digitally signed; editing it would invalidate the signature." : "Esta apresentação é assinada digitalmente; editá-la invalidaria a assinatura.",
     "This presentation is encrypted or password-protected and cannot be edited." : "Esta apresentação está criptografada ou protegida por senha e não pode ser editada.",

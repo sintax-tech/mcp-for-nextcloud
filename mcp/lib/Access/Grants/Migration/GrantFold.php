@@ -164,11 +164,12 @@ final readonly class GrantFold {
 				$inherits = $inherits || in_array($rule->result, $held, true);
 			}
 			$stored = in_array($rule->result, $rule->sources, true) ? ($raw[$rule->result] ?? null) : null;
+			$explicit = $rule->target(static fn (string $source): bool => ($raw[$source] ?? null) === '1');
 			// Preserve every explicitly denied source, including absorbed BASE sources. An absent source still follows
 			// the fold rule, and a group grant added later cannot override a stored Deny.
 			$value = match (true) {
 				$denials !== [] => '0',
-				$target && $stored === '1' => '1',
+				$target && ($stored === '1' || $explicit) => '1',
 				$inherits === $target => null,
 				default => $target ? '1' : '0',
 			};

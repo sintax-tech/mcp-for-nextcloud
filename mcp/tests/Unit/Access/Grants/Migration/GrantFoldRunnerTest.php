@@ -261,6 +261,31 @@ final class GrantFoldRunnerTest extends TestCase {
 		$this->assertContains('default  read lost legacy_msg', $this->entries());
 	}
 
+	public function testARenameKeepsIndividualAllowWhenTheGroupAlsoAllowsIt(): void {
+		$fold = new GrantFold('test-rename', 'notes', [
+			new FoldRule('move', ['legacy_move'], FoldRule::BASE, 'legacy_move'),
+		], ['legacy_move' => false]);
+		$this->rig->data->user['ana']['mcp'] = ['grant_notes_legacy_move' => '1'];
+		$this->rig->group('staff', ['notes' => ['legacy_move']], ['ana', 'bia']);
+		$this->rig->runner->run([$fold]);
+		$this->assertSame(['grant_notes_move' => '1'], $this->rig->values('ana'));
+		$this->assertSame([], $this->rig->values('bia'));
+		$this->assertSame(['notes' => ['move']], $this->rig->rows('staff'));
+	}
+
+	public function testBothMultiSourceRenameModesKeepIndividualAllows(): void {
+		$fold = new GrantFold('test-multi-rename', 'notes', [
+			new FoldRule('edit', ['legacy_edit', 'legacy_extra'], FoldRule::BASE, 'legacy_edit'),
+			new FoldRule('delete', ['legacy_a', 'legacy_b'], FoldRule::ALL),
+		], ['legacy_edit' => false, 'legacy_extra' => false, 'legacy_a' => false, 'legacy_b' => false]);
+		$this->rig->data->user['ana']['mcp'] = ['grant_notes_legacy_edit' => '1', 'grant_notes_legacy_a' => '1', 'grant_notes_legacy_b' => '1'];
+		$this->rig->group('staff', ['notes' => ['legacy_edit', 'legacy_extra', 'legacy_a', 'legacy_b']], ['ana', 'bia']);
+		$this->rig->runner->run([$fold]);
+		$this->assertSame(['grant_notes_delete' => '1', 'grant_notes_edit' => '1'], $this->rig->values('ana'));
+		$this->assertSame([], $this->rig->values('bia'));
+		$this->assertSame(['notes' => ['delete', 'edit']], $this->rig->rows('staff'));
+	}
+
 	public function testAFreshInstallRecordsTheFoldsWithoutANotice(): void {
 		$this->rig->data->user['ana']['mcp'] = ['grant_notes_legacy_split' => '1'];
 		$this->assertSame(['test-notes'], $this->rig->runner->markInstalled([self::fold()]));

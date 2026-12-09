@@ -47,6 +47,8 @@ final class GrantFoldTest extends TestCase {
 		$out[] = [$renameWrite, $renameWrite->rules[0]];
 		$readBase = new GrantFold('test-read-base', 'notes', [new FoldRule('read', ['read', 'legacy_sub'], FoldRule::BASE, 'read', 'note.read')], ['read' => true, 'legacy_sub' => false]);
 		$out[] = [$readBase, $readBase->rules[0]];
+		$renameAll = new GrantFold('test-rename-all', 'notes', [new FoldRule('edit', ['legacy_a', 'legacy_b'], FoldRule::ALL)], ['legacy_a' => false, 'legacy_b' => false]);
+		$out[] = [$renameAll, $renameAll->rules[0]];
 		return $out;
 	}
 
@@ -98,6 +100,8 @@ final class GrantFoldTest extends TestCase {
 							if ($explicitDeny) {
 								$this->assertSame('0', $stored, 'explicit denial: ' . $context);
 								$this->assertFalse($stored === null || $stored === '1', 'a future group allows the result: ' . $context);
+							} elseif ($rule->target(static fn (string $source): bool => $raw[$source] === '1')) {
+								$this->assertSame('1', $stored, 'explicit allow: ' . $context);
 							}
 							if ($rule->defaultWidens) {
 								// The approved widening reaches only a source left to the default, never an explicit Deny.
@@ -113,7 +117,7 @@ final class GrantFoldTest extends TestCase {
 				}
 			}
 		}
-		$this->assertSame(6 * 16 * 64 + 4 * 16, $checked);
+		$this->assertSame(7 * 16 * 64 + 4 * 16, $checked);
 	}
 
 	public function testAGroupNeverGivesAMemberMoreThanTheirOwnTarget(): void {

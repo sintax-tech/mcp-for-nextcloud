@@ -13,7 +13,7 @@ declare(strict_types=1);
  */
 $labels = [
 	'move_across' => $l->t('move across storages'),
-	'import_url' => $l->t('Chat attachments'),
+	'import_url' => $l->t('chat attachments'),
 ];
 $lines = [];
 foreach ($notice['items'] as $item) {

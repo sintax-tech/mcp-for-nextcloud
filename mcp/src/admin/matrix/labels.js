@@ -114,7 +114,7 @@
 				return t('mcp', 'Change the user’s own favorite files and folders after a confirmed plan, including read-only received shares; starts off')
 			}
 			if (module === 'files' && operation === 'move_across') {
-				return t('mcp', 'Move files between storages after a confirmed plan. Supports personal and Team folders and requires move. The source may be removed without trash recovery. Included in Full and Edit and Move Across Storages. Off by default.')
+				return t('mcp', 'Move files between storages after a confirmed plan. Supports personal and Team folders and requires move. The source may be removed without trash recovery. Included in the “Full” and “Edit and Move Across Storages” levels. Off by default.')
 			}
 			if (module === 'forms' && operation === 'edit') {
 				return t('mcp', 'Change existing forms, including adding, reordering and deleting questions and options and changing a question type (not available in every Forms version)')

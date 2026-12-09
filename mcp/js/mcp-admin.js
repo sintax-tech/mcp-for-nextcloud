@@ -1089,7 +1089,7 @@
 			"files.tags": t('mcp', 'Assign or unassign existing file tags; starts off'),
 			"files.comments": t('mcp', 'Add comments to accessible files; starts off'),
 			"files.office_edit": t('mcp', 'Edit text, cells and slide text inside DOCX, XLSX and PPTX files on the server, after a plan you confirm; also needs edit; starts off'),
-			"files.import_url": t('mcp', 'Download a chat attachment from an allowed origin after confirming the plan. Requires create for a new file or edit to replace one. Included in Full and off by default.'),
+			"files.import_url": t('mcp', 'Download a chat attachment from an allowed origin after confirming the plan. Requires create for a new file or edit to replace one. Included in the “Full” level. Off by default.'),
 			"routines.prepare": t('mcp', 'Prepare a meeting using permitted sources; starts off'),
 			"routines.meeting": t('mcp', 'Create a private meeting with a Talk room and agenda; starts off'),
 			"routines.mailtask": t('mcp', 'Create a task from email and save its attachment privately; starts off')
@@ -1444,7 +1444,7 @@
 				return t('mcp', 'Change the user’s own favorite files and folders after a confirmed plan, including read-only received shares; starts off')
 			}
 			if (module === 'files' && operation === 'move_across') {
-				return t('mcp', 'Move files between storages after a confirmed plan. Supports personal and Team folders and requires move. The source may be removed without trash recovery. Included in Full and Edit and Move Across Storages. Off by default.')
+				return t('mcp', 'Move files between storages after a confirmed plan. Supports personal and Team folders and requires move. The source may be removed without trash recovery. Included in the “Full” and “Edit and Move Across Storages” levels. Off by default.')
 			}
 			if (module === 'forms' && operation === 'edit') {
 				return t('mcp', 'Change existing forms, including adding, reordering and deleting questions and options and changing a question type (not available in every Forms version)')

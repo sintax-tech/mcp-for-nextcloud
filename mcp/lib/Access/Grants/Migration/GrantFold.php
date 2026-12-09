@@ -31,6 +31,10 @@ use OCA\Mcp\Access\Grants\GrantPolicy;
  * prevents it; missing lists the explicitly denied sources), 'absorbed' (BASE: an absorbed source was allowed but the
  * base was not; covered names it, missing the base) and 'kept' (a user now carries an individual value so the fold
  * keeps exactly what they had through several groups or a default that changed).
+ *
+ * In preset mode, group() and user() delegate to PresetGrantFold to preserve existing access when a preset expands.
+ * No operations are removed, so stale() returns an empty list. User resolution uses the grants held before the fold
+ * and ignores $heldAfter.
  */
 final readonly class GrantFold {
 	/** Policy level of a review entry. */
@@ -143,7 +147,8 @@ final readonly class GrantFold {
 	 * @param string $uid the user
 	 * @param array<string, string|null> $raw stored individual value of every source, null when absent
 	 * @param list<list<string>> $heldBefore what each granting group of the user (trusted, active) granted in this module before
-	 * @param list<list<string>> $heldAfter what the same groups grant after the fold, in the same order
+	 * @param list<list<string>> $heldAfter what the same groups grant after a rule-based fold, in the same order;
+	 *     ignored in preset mode
 	 * @return array{values: array<string, string|null>, changes: list<array>} value to store for each result, null for
 	 *     none, and the review entries of this user
 	 */

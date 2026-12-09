@@ -150,8 +150,8 @@ final class ReviewNoticesTest extends TestCase {
 		$html = self::render($this->notices->forAdmin());
 		self::assertStringContainsString('data-notice-id="files_full"', $html);
 		self::assertStringContainsString('Review Full access in Files', $html);
-		self::assertStringContainsString('Group “&lt;staff&gt;” still leaves move across storages, Chat attachments off.', $html);
-		self::assertStringContainsString('The upgrade kept Chat attachments denied for user “Ana”.', $html);
+		self::assertStringContainsString('Group “&lt;staff&gt;” still leaves move across storages, chat attachments off.', $html);
+		self::assertStringContainsString('The upgrade kept chat attachments denied for user “Ana”.', $html);
 		self::assertStringContainsString('You can grant them in the permission settings.', $html);
 	}
 

@@ -127,7 +127,7 @@ final class FilesGuideNotes {
 				. 'Excel, LibreOffice or the Nextcloud editor. The VBA project of an .xlsm is kept byte for byte and never read or run. The write uses the files_replace safeguards '
 				. '(etag, backup copy, version, confirm_shared) and the receipt reads every cell back; when it says not '
 				. 'confirmed, check the file before repeating.',
-			'The Files Full and Edit and Move Across Storages presets grant files.move_across. It is off by default. Upgrading preserves existing access.',
+			'The “Full” and “Edit and Move Across Storages” levels in Files grant files.move_across. It is off by default. Upgrading preserves existing access.',
 			new ToolGuideNote(['files_import_attachment'], 'files_import_attachment saves a chat attachment as a new file. '
 				. 'It needs files.import_url and files.create. An occupied destination name is refused. If Nextcloud file locking is disabled, '
 				. 'creation still checks the destination and verifies the new empty file identity before writing. Protection against concurrent creation is reduced.'),
@@ -137,7 +137,7 @@ final class FilesGuideNotes {
 			new ToolGuideNote(['files_import_attachment', 'files_replace_with_attachment'],
 				'ChatGPT supplies the attachment reference through openai/fileParams. Pass the `file` object exactly as the client gives it. '
 				. 'The administrator must enable attachment imports, and the transport must qualify (no proxy, diagnostics event log or profiler). '
-				. 'The Files Full preset grants files.import_url. It is off by default. Upgrading preserves existing access. The plan '
+				. 'The “Full” level in Files grants files.import_url. It is off by default. Upgrading preserves existing access. The plan '
 				. 'downloads nothing; the confirmed call downloads once over HTTPS from an origin the administrator allowed (files.oaiusercontent.com '
 				. 'by default), with no redirect and the administrator size limit enforced while receiving. The download budget '
 				. 'is 10 seconds plus one second per MiB of the configured limit, with a 120-second minimum and 540-second maximum. '

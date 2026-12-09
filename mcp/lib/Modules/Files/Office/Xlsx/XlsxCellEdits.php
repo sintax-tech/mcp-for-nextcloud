@@ -34,6 +34,7 @@ final class XlsxCellEdits {
 	 */
 	public static function apply(OfficePackage $package, string $sheet, array $cells, XlsxEditBudget $budget): array {
 		$workbook = XlsxWorkbook::of($package);
+		$budget = $budget->withWorkbook($workbook->bytes(), $workbook->nodes);
 		[$name, $part, $dom, $shared] = self::worksheet($package, $workbook, $sheet, array_column($cells, 0), $budget);
 		$rules = XlsxSheetRules::of($package, $part, $name, $dom, array_column($cells, 0));
 		$grid = XlsxSheetCells::of($dom, $name);

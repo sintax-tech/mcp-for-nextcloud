@@ -27,6 +27,8 @@ final class XlsxEditBudgetTest extends TestCase {
 		// The shared strings are read before the tree is built: the larger of the two moments counts.
 		self::assertSame($base, $one->cost(1000, 100, 1000));
 		self::assertGreaterThan($base, $one->cost(1000, 100, 2000000));
+		// Review r4: the workbook part weighs by its own bytes and nodes, on top of the fixed reserve of the other parts.
+		self::assertSame($base + XlsxEditBudget::SHEET_BYTE_WEIGHT * 1000 + XlsxEditBudget::NODE_WEIGHT * 100000, $one->withWorkbook(1000, 100000)->cost(1000, 100, 0));
 	}
 
 	public function testACallPastTheBudgetIsRefusedWithItsOwnReason(): void {

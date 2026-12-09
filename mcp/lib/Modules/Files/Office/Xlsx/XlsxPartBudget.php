@@ -43,6 +43,18 @@ final class XlsxPartBudget {
 	 * @throws \OCA\Mcp\Modules\Files\Office\OfficeRefusal when the part is unsafe
 	 */
 	public static function read(OfficePackage $package, string $part): ?string {
+		return self::measured($package, $part)[0] ?? null;
+	}
+
+	/**
+	 * @param OfficePackage $package the open package
+	 * @param string $part a part the edit reads; a missing part is left to the reader
+	 * @return array{0:string,1:int}|null the part, read once within the ceilings, and its nodes, which
+	 *         {@see XlsxEditBudget} weighs when the part becomes a tree; null when the package does not hold it
+	 * @throws XlsxRefusal when the part passes a ceiling
+	 * @throws \OCA\Mcp\Modules\Files\Office\OfficeRefusal when the part is unsafe
+	 */
+	public static function measured(OfficePackage $package, string $part): ?array {
 		if (!$package->has($part)) {
 			return null;
 		}
@@ -53,7 +65,7 @@ final class XlsxPartBudget {
 		}
 		$xml = $package->part($part);
 		self::assertFewMarkup($xml, new XlsxRefusal(XlsxRefusal::PART_TOO_LARGE));
-		$within = OfficeXml::stream($xml, static function (XMLReader $reader): bool {
+		$nodes = OfficeXml::stream($xml, static function (XMLReader $reader): ?int {
 			$elements = $nodes = 0;
 			while ($reader->read()) {
 				if ($reader->nodeType === XMLReader::END_ELEMENT) {
@@ -62,15 +74,15 @@ final class XlsxPartBudget {
 				$element = $reader->nodeType === XMLReader::ELEMENT;
 				$nodes += 1 + ($element ? $reader->attributeCount : 0);
 				if (($element && ++$elements > self::MAX_ELEMENTS) || $nodes > self::MAX_NODES) {
-					return false;
+					return null;
 				}
 			}
-			return true;
+			return $nodes;
 		});
-		if (!$within) {
+		if ($nodes === null) {
 			throw new XlsxRefusal(XlsxRefusal::PART_TOO_LARGE);
 		}
-		return $xml;
+		return [$xml, $nodes];
 	}
 
 	/**

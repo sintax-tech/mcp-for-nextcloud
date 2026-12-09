@@ -77,7 +77,9 @@ final class XlsxSheetSizeTest extends TestCase {
 		} finally {
 			unlink($path);
 		}
-		self::assertSame('ok', $result, 'the worst edit within the ceilings is accepted');
+		// Every ceiling at once: the single budget of XlsxEditBudget may refuse it, before the tree; either way the process
+		// stays within the budget.
+		self::assertMatchesRegularExpression('/^(ok|This change to sheet Plan needs more memory than one edit may take)/', $result);
 		self::assertLessThan(self::RSS_BUDGET, $used, sprintf('edit took %.1f MiB of resident memory', $used / 1048576));
 		self::assertLessThan(self::PROCESS_BUDGET, $peak, sprintf('the process peaked at %.1f MiB of resident memory', $peak / 1048576));
 	}

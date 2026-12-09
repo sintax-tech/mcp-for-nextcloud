@@ -36,6 +36,11 @@ final class XlsxCallMemoryTest extends TestCase {
 	/** @return iterable<string,array{0:array<string,mixed>,1:bool}> shapes and whether the call is accepted */
 	public static function shapes(): iterable {
 		yield 'sheet at its own ceilings, parts at theirs' => [['fill' => true, 'rows' => 1000, 'parts' => true], true];
+		// Review r4 of bc88a7e42 (combined_60_tables): the workbook at its node ceiling, 60 tables and the relationships at
+		// theirs, shared strings near their ceiling; the fixed reserve of the parts fell short by about 1 MiB.
+		yield 'combined_60_tables, one cell over shared strings' => [['fill' => true, 'rows' => 1000, 'parts' => true, 'tables' => 60, 'shared' => 5500000, 'column' => 'A'], true];
+		yield 'combined_60_tables, largest call over shared strings' => [['fill' => true, 'rows' => 1000, 'parts' => true, 'tables' => 60, 'shared' => 5500000, 'column' => 'A'] + self::LARGEST, true];
+		yield 'combined_60_tables, largest call on a package of media' => [['fill' => true, 'rows' => 1000, 'parts' => true, 'tables' => 60, 'media' => 6000000] + self::LARGEST, true];
 		yield 'largest call on a package of incompressible media' => [['fill' => true, 'rows' => 1000, 'media' => 7600000] + self::LARGEST, true];
 		yield 'largest call on a package of compressible media, parts at their ceilings' => [['fill' => true, 'rows' => 1000, 'media' => 7400000, 'compressible' => true, 'parts' => true] + self::LARGEST, true];
 		yield 'largest call over shared strings at their ceiling' => [['fill' => true, 'rows' => 1000, 'shared' => 6000000, 'media' => 1500000, 'column' => 'A'] + self::LARGEST, true];

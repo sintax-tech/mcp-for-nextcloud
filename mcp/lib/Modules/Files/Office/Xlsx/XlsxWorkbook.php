@@ -36,8 +36,10 @@ final class XlsxWorkbook {
 	 * @param list<array{name:string,id:string}> $sheets the sheets in workbook order
 	 * @param array<string,array{id:string,type:string,target:string,external:bool}> $rels relationships of the workbook, by id
 	 * @param OfficePackage $package the open package, to check what a sheet relationship leads to
+	 * @param int $nodes nodes of the workbook part, which {@see XlsxEditBudget} weighs for the tree of the calcPr change
 	 */
-	private function __construct(public readonly string $part, private string $xml, private array $sheets, private array $rels, private OfficePackage $package) {
+	private function __construct(public readonly string $part, private string $xml, private array $sheets, private array $rels, private OfficePackage $package,
+		public readonly int $nodes) {
 	}
 
 	/**
@@ -48,10 +50,11 @@ final class XlsxWorkbook {
 	 */
 	public static function of(OfficePackage $package): self {
 		$part = OfficePartKind::firstTarget(XlsxPartBudget::relationships($package, ''), 'officeDocument');
-		$xml = $part === null ? null : XlsxPartBudget::read($package, $part);
-		if ($part === null || $xml === null) {
+		$measured = $part === null ? null : XlsxPartBudget::measured($package, $part);
+		if ($part === null || $measured === null) {
 			throw new OfficeRefusal(OfficeRefusal::MALFORMED, 'workbook');
 		}
+		[$xml, $nodes] = $measured;
 		$sheets = OfficeXml::stream($xml, static function (XMLReader $reader): ?array {
 			$sheets = [];
 			$root = true;
@@ -81,7 +84,7 @@ final class XlsxWorkbook {
 		foreach (XlsxPartBudget::relationships($package, $part) as $rel) {
 			$rels[$rel['id']] ??= $rel;
 		}
-		return new self($part, $xml, $sheets, $rels, $package);
+		return new self($part, $xml, $sheets, $rels, $package, $nodes);
 	}
 
 	/**
@@ -125,6 +128,11 @@ final class XlsxWorkbook {
 	public function sharedStrings(OfficePackage $package): ?string {
 		$part = OfficePartKind::firstTarget(array_values($this->rels), 'sharedStrings');
 		return $part !== null && $package->has($part) ? $part : null;
+	}
+
+	/** @return int bytes of the workbook part */
+	public function bytes(): int {
+		return strlen($this->xml);
 	}
 
 	/** @return string the workbook asking Excel, LibreOffice and the Nextcloud editor to recalculate on open */

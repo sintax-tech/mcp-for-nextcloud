@@ -19,8 +19,8 @@ use XMLReader;
  * Workbooks for the whole-call memory test, built in a process of their own ({@see self::write()}) so the call measured
  * starts from a file, as it does in Files. A shape sweeps one axis of {@see XlsxEditBudget}: rows (dense with attributes,
  * empty, or long inline text), merged ranges, shared strings, media that does or does not compress, the workbook, table
- * and relationship parts at their ceilings, and the cells of the call. With fill, rows are added until the cost of the
- * call is just under the budget, the ceilings of the sheet alone kept.
+ * and relationship parts at their ceilings (with tables, that many tables each at its own), and the cells of the call.
+ * With fill, rows are added until the cost of the call is just under the budget, the ceilings of the sheet alone kept.
  */
 final class XlsxCallFixture {
 	/** Static builders only. */
@@ -47,7 +47,7 @@ final class XlsxCallFixture {
 
 	/**
 	 * @param string $path where to write the workbook
-	 * @param array{rows?:int,row?:string,merges?:int,shared?:int,media?:int,compressible?:bool,parts?:bool,fill?:bool,count?:int,bytes?:int,column?:string} $shape
+	 * @param array{rows?:int,row?:string,merges?:int,shared?:int,media?:int,compressible?:bool,parts?:bool,tables?:int,fill?:bool,count?:int,bytes?:int,column?:string} $shape
 	 *        the shape; count, bytes and column describe the call, for fill
 	 * @return array{package:int,sheet:int,nodes:int,cost:int} what was written and the cost of the call over it
 	 */
@@ -57,7 +57,7 @@ final class XlsxCallFixture {
 		// What the cells add to the sheet written, which the budget weighs again.
 		$added = ($shape['count'] ?? 1) * (($shape['bytes'] ?? 1) + 96);
 		$fits = static function (array $built, int $rows) use ($cells, $shared, $added, $shape): bool {
-			$budget = XlsxEditBudget::of(strlen($built[0]), $cells);
+			$budget = XlsxEditBudget::of(strlen($built[0]), $cells)->withWorkbook($built[3], $built[4]);
 			$room = XlsxEditBudget::MAX_COST - 262144;
 			// The ceilings of the sheet alone stay in force, with room for the cells the call adds.
 			return $rows <= XlsxSheetSize::MAX_ROWS - XlsxCellInput::MAX_CELLS && $built[2] <= XlsxSheetSize::MAX_NODES - 4000 && strlen($built[1]) + $added <= XlsxSheetSize::MAX_BYTES
@@ -78,16 +78,17 @@ final class XlsxCallFixture {
 			}
 			$built = self::build($shape, $low);
 		}
-		[$bytes, $sheet, $nodes] = $built;
+		[$bytes, $sheet, $nodes, $workbookBytes, $workbookNodes] = $built;
 		file_put_contents($path, $bytes);
-		$cost = XlsxEditBudget::of(strlen($bytes), $cells)->cost(strlen($sheet), $nodes, $shared($bytes));
+		$cost = XlsxEditBudget::of(strlen($bytes), $cells)->withWorkbook($workbookBytes, $workbookNodes)->cost(strlen($sheet), $nodes, $shared($bytes));
 		return ['package' => strlen($bytes), 'sheet' => strlen($sheet), 'nodes' => $nodes, 'cost' => $cost];
 	}
 
 	/**
 	 * @param array<string,mixed> $shape as {@see self::write()}
 	 * @param int $rows rows of the worksheet
-	 * @return array{0:string,1:string,2:int} the package, its worksheet and the nodes of that worksheet
+	 * @return array{0:string,1:string,2:int,3:int,4:int} the package, its worksheet, the nodes of that worksheet, and the
+	 *         bytes and nodes of the workbook part
 	 */
 	private static function build(array $shape, int $rows): array {
 		$data = '<row r="1"><c r="A1" t="s"><v>0</v></c></row>';
@@ -104,18 +105,24 @@ final class XlsxCallFixture {
 		}
 		$sheet = XlsxEditFixture::sheet($data, '<dimension ref="A1:E2"/>', $merges === '' ? '' : '<mergeCells>' . $merges . '</mergeCells>');
 		$parts = ($shape['parts'] ?? false) === true;
+		$tables = $parts ? max(1, $shape['tables'] ?? 1) : 0;
 		if ($parts) {
-			$sheet['rels'] = [['t', 'table', '../tables/t.xml']];
+			$sheet['rels'] = array_map(static fn (int $i): array => ['t' . $i, 'table', '../tables/t' . $i . '.xml'], range(1, $tables));
 		}
 		$strings = ($shape['shared'] ?? 0) > 0
 			? array_map(static fn (int $i): string => self::cells(1, 16000, 'A')['A1'] . $i, range(1, max(50, intdiv($shape['shared'], 16100))))
 			: array_fill(0, 50, 'x');
 		$all = XlsxEditFixture::parts(['Plan' => $sheet], $strings);
 		if ($parts) {
-			$all['xl/workbook.xml'] = str_replace('<extLst/>', '<extLst>' . str_repeat('<ext uri="x"/>', XlsxPartBudget::MAX_ELEMENTS - 100) . '</extLst>', $all['xl/workbook.xml']);
-			$all['xl/tables/t.xml'] = '<table ' . XlsxEditFixture::NS . ' ref="H1:I2"><tableColumns>' . str_repeat('<tableColumn id="1" name="x"/>', OfficeLimits::MAX_COLUMNS - 100) . '</tableColumns></table>';
-			$all['xl/worksheets/_rels/sheet1.xml.rels'] = str_replace('</Relationships>', str_repeat('<Relationship Id="x" Type="x" Target="x" TargetMode="External"/>', OfficeLimits::MAX_RELATIONSHIPS - 100) . '</Relationships>',
-				OoxmlFixture::rels([['t', 'table', '../tables/t.xml']]));
+			// The workbook at its node ceiling: elements near theirs, each carrying attributes.
+			$all['xl/workbook.xml'] = str_replace('<extLst/>', '<extLst>' . str_repeat('<ext uri="x" a="1" b="2" c="3"/>', intdiv(XlsxPartBudget::MAX_NODES, 5) - 200) . '</extLst>', $all['xl/workbook.xml']);
+			// Every table at its own ceilings, columns with attributes.
+			$columns = min(XlsxPartBudget::MAX_ELEMENTS, OfficeLimits::MAX_COLUMNS, intdiv(XlsxPartBudget::MAX_NODES, 4)) - 100;
+			for ($i = 1; $i <= $tables; $i++) {
+				$all['xl/tables/t' . $i . '.xml'] = '<table ' . XlsxEditFixture::NS . ' ref="H' . (2 * $i) . ':I' . (2 * $i + 1) . '"><tableColumns>' . str_repeat('<tableColumn id="1" name="x" dataDxfId="0"/>', $columns) . '</tableColumns></table>';
+			}
+			$all['xl/worksheets/_rels/sheet1.xml.rels'] = str_replace('</Relationships>', str_repeat('<Relationship Id="x" Type="x" Target="x" TargetMode="External"/>', OfficeLimits::MAX_RELATIONSHIPS - 100 - $tables) . '</Relationships>',
+				OoxmlFixture::rels($sheet['rels']));
 		}
 		$stored = [];
 		if (($shape['media'] ?? 0) > 0) {
@@ -128,7 +135,7 @@ final class XlsxCallFixture {
 			}
 		}
 		$xml = $all['xl/worksheets/sheet1.xml'];
-		return [OoxmlFixture::zip($all, $stored), $xml, self::nodes($xml)];
+		return [OoxmlFixture::zip($all, $stored), $xml, self::nodes($xml), strlen($all['xl/workbook.xml']), self::nodes($all['xl/workbook.xml'])];
 	}
 
 	/** @param string $xml a worksheet @return int its nodes, as {@see \OCA\Mcp\Modules\Files\Office\Xlsx\XlsxSheetSize} counts them */

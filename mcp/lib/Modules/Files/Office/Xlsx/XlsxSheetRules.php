@@ -60,8 +60,8 @@ final class XlsxSheetRules {
 			}
 		}
 		$merged = [];
-		foreach ($sheet->getElementsByTagNameNS(XlsxWorkbook::MAIN, 'mergeCell') as $merge) {
-			if ($merge instanceof DOMElement && ($range = XlsxCellRef::range($merge->getAttribute('ref'))) !== null) {
+		foreach (self::elements($sheet, 'mergeCell') as $merge) {
+			if (($range = XlsxCellRef::range($merge->getAttribute('ref'))) !== null) {
 				foreach ($refs as $ref) {
 					if ($ref->inside($range) && ($ref->column !== $range[0]->column || $ref->row !== $range[0]->row)) {
 						$merged[$ref->a1()] = true;
@@ -70,8 +70,8 @@ final class XlsxSheetRules {
 			}
 		}
 		$inArray = [];
-		foreach ($sheet->getElementsByTagNameNS(XlsxWorkbook::MAIN, 'f') as $formula) {
-			if ($formula instanceof DOMElement && $formula->getAttribute('t') === 'array'
+		foreach (self::elements($sheet, 'f') as $formula) {
+			if ($formula->getAttribute('t') === 'array'
 				&& ($range = XlsxCellRef::range($formula->getAttribute('ref'))) !== null) {
 				foreach ($refs as $ref) {
 					if ($ref->inside($range)) {
@@ -81,6 +81,30 @@ final class XlsxSheetRules {
 			}
 		}
 		return new self($inArray, $merged, $edges);
+	}
+
+	/**
+	 * @param DOMDocument $sheet the parsed worksheet
+	 * @param string $name SpreadsheetML local name
+	 * @return \Generator<int,DOMElement> matching elements in document order
+	 */
+	private static function elements(DOMDocument $sheet, string $name): \Generator {
+		// Walk once instead of indexing a live DOMNodeList, which repeatedly rescans dense sheets on older PHP.
+		$root = $sheet->documentElement;
+		$node = $root;
+		while ($node !== null) {
+			if ($node instanceof DOMElement && $node->localName === $name && $node->namespaceURI === XlsxWorkbook::MAIN) {
+				yield $node;
+			}
+			if ($node->firstChild !== null) {
+				$node = $node->firstChild;
+				continue;
+			}
+			while ($node !== $root && $node->nextSibling === null) {
+				$node = $node->parentNode;
+			}
+			$node = $node === $root ? null : $node->nextSibling;
+		}
 	}
 
 	/**

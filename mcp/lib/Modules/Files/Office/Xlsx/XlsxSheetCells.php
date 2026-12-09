@@ -16,8 +16,10 @@ use DOMElement;
  * dimension and the row spans grow to cover it. A new cell takes the style the row or the column gives it, as Excel does.
  */
 final class XlsxSheetCells {
-	/** @var array<int,DOMElement> rows by number */
+	/** @var array<int,DOMElement> requested rows by number */
 	private array $rows = [];
+	/** @var array<int,DOMElement> first original row after each requested missing row */
+	private array $followingRows = [];
 
 	/**
 	 * @param DOMDocument $sheet the parsed worksheet, changed in place
@@ -29,23 +31,35 @@ final class XlsxSheetCells {
 	/**
 	 * @param DOMDocument $sheet the parsed worksheet
 	 * @param string $name the sheet name, for the refusal
+	 * @param list<XlsxCellRef> $refs cells to find or write
 	 * @return self its cells
 	 * @throws XlsxRefusal when a row has no reference or the rows are out of order
 	 */
-	public static function of(DOMDocument $sheet, string $name): self {
+	public static function of(DOMDocument $sheet, string $name, array $refs): self {
 		$data = $sheet->getElementsByTagNameNS(XlsxWorkbook::MAIN, 'sheetData')->item(0);
 		if (!$data instanceof DOMElement) {
 			throw new XlsxRefusal(XlsxRefusal::LAYOUT, $name);
 		}
 		$cells = new self($sheet, $data);
+		$requested = array_unique(array_map(static fn (XlsxCellRef $ref): int => $ref->row, $refs));
+		sort($requested);
+		$index = 0;
 		$last = 0;
 		foreach (self::children($data, 'row') as $row) {
-			$number = $row->getAttribute('r');
-			if (!ctype_digit($number) || (int)$number <= $last) {
+			$raw = $row->getAttribute('r');
+			$number = (int)$raw;
+			if (!ctype_digit($raw) || $number <= $last) {
 				throw new XlsxRefusal(XlsxRefusal::LAYOUT, $name);
 			}
-			$last = (int)$number;
-			$cells->rows[$last] = $row;
+			$last = $number;
+			while (isset($requested[$index]) && $requested[$index] < $number) {
+				$cells->followingRows[$requested[$index]] = $row;
+				$index++;
+			}
+			if (($requested[$index] ?? null) === $number) {
+				$cells->rows[$number] = $row;
+				$index++;
+			}
 		}
 		return $cells;
 	}
@@ -87,7 +101,7 @@ final class XlsxSheetCells {
 			}
 		}
 		$cell->removeAttribute('t');
-		$extension = self::children($cell, 'extLst')[0] ?? null;
+		$extension = self::extension($cell);
 		if ($value->kind === XlsxCellValue::TEXT) {
 			$cell->setAttribute('t', 'inlineStr');
 			$text = $this->element('t');
@@ -142,7 +156,7 @@ final class XlsxSheetCells {
 				break;
 			}
 		}
-		$next ??= self::children($row, 'extLst')[0] ?? null;
+		$next ??= self::extension($row);
 		$row->insertBefore($cell, $next);
 		$spans = explode(':', $row->getAttribute('spans'));
 		if (count($spans) === 2 && ctype_digit($spans[0]) && ctype_digit($spans[1])) {
@@ -155,10 +169,12 @@ final class XlsxSheetCells {
 	private function createRow(int $number): DOMElement {
 		$row = $this->element('row');
 		$row->setAttribute('r', (string)$number);
-		$next = null;
+		$next = $this->followingRows[$number] ?? null;
 		foreach ($this->rows as $at => $existing) {
 			if ($at > $number) {
-				$next = $existing;
+				if ($next === null || $at < (int)$next->getAttribute('r')) {
+					$next = $existing;
+				}
 				break;
 			}
 		}
@@ -187,15 +203,21 @@ final class XlsxSheetCells {
 	/**
 	 * @param DOMElement $parent an element
 	 * @param string $name local name
-	 * @return list<DOMElement> its SpreadsheetML children of that name, in order
+	 * @return \Generator<int,DOMElement> its SpreadsheetML children of that name, in order
 	 */
-	private static function children(DOMElement $parent, string $name): array {
-		$out = [];
+	private static function children(DOMElement $parent, string $name): \Generator {
 		foreach ($parent->childNodes as $child) {
 			if ($child instanceof DOMElement && $child->namespaceURI === XlsxWorkbook::MAIN && $child->localName === $name) {
-				$out[] = $child;
+				yield $child;
 			}
 		}
-		return $out;
+	}
+
+	/** @param DOMElement $parent a row or cell @return DOMElement|null its first extension list, when present */
+	private static function extension(DOMElement $parent): ?DOMElement {
+		foreach (self::children($parent, 'extLst') as $extension) {
+			return $extension;
+		}
+		return null;
 	}
 }

@@ -35,9 +35,10 @@ final class XlsxCellEdits {
 	public static function apply(OfficePackage $package, string $sheet, array $cells, XlsxEditBudget $budget): array {
 		$workbook = XlsxWorkbook::of($package);
 		$budget = $budget->withWorkbook($workbook->bytes(), $workbook->nodes);
-		[$name, $part, $dom, $shared] = self::worksheet($package, $workbook, $sheet, array_column($cells, 0), $budget);
-		$rules = XlsxSheetRules::of($package, $part, $name, $dom, array_column($cells, 0));
-		$grid = XlsxSheetCells::of($dom, $name);
+		$refs = array_column($cells, 0);
+		[$name, $part, $dom, $shared] = self::worksheet($package, $workbook, $sheet, $refs, $budget);
+		$rules = XlsxSheetRules::of($package, $part, $name, $dom, $refs);
+		$grid = XlsxSheetCells::of($dom, $name, $refs);
 		$found = [];
 		foreach ($cells as $index => [$ref]) {
 			$found[$index] = $grid->find($ref);
@@ -49,7 +50,7 @@ final class XlsxCellEdits {
 				'after' => XlsxCellShown::of($value->kind, $value->display())];
 			$grid->write($ref, $value);
 		}
-		$grid->widenDimension(array_column($cells, 0));
+		$grid->widenDimension($refs);
 		$xml = $grid->xml();
 		// The worksheet tree is released before the workbook is held as one, so their costs never add up.
 		unset($grid, $rules, $found, $dom);
@@ -71,7 +72,7 @@ final class XlsxCellEdits {
 	public static function read(OfficePackage $package, string $sheet, array $refs): array {
 		$workbook = XlsxWorkbook::of($package);
 		[$name, , $dom, $shared] = self::worksheet($package, $workbook, $sheet, $refs);
-		$grid = XlsxSheetCells::of($dom, $name);
+		$grid = XlsxSheetCells::of($dom, $name, $refs);
 		$found = [];
 		foreach ($refs as $index => $ref) {
 			$found[$index] = $grid->find($ref);

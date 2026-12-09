@@ -72,12 +72,12 @@ final class XlsxWorkbookEditTest extends TestCase {
 
 	public function testANewCellTakesTheStyleOfItsRowOrColumnAndCalcPrIsCreatedInSchemaOrder(): void {
 		$sheet = ['body' => '<cols><col min="4" max="6" width="9" style="2" customWidth="1"/></cols><sheetData>'
-			. '<row r="2" s="1" customFormat="1"><c r="A2"><v>1</v></c></row></sheetData>'];
+			. '<row r="2" s="1" customFormat="1"><c r="A2"><v>1</v></c></row><row r="8"/></sheetData>'];
 		$parts = XlsxEditFixture::parts(['Plan' => $sheet], [], [], '');
-		$bytes = $this->edit()->apply(OoxmlFixture::zip($parts), 'Plan', $this->cells(['B2' => 'x', 'E5' => 3, 'A1' => true]), true)['bytes'];
+		$bytes = $this->edit()->apply(OoxmlFixture::zip($parts), 'Plan', $this->cells(['B2' => 'x', 'E5' => 3, 'A4' => 2, 'A1' => true]), true)['bytes'];
 		$after = $this->parts($bytes);
 		self::assertStringContainsString('<row r="1"><c r="A1" t="b"><v>1</v></c></row><row r="2" s="1" customFormat="1"><c r="A2"><v>1</v></c><c r="B2" s="1" t="inlineStr">', $after['xl/worksheets/sheet1.xml']);
-		self::assertStringContainsString('<row r="5"><c r="E5" s="2"><v>3</v></c></row>', $after['xl/worksheets/sheet1.xml']);
+		self::assertStringContainsString('<row r="4"><c r="A4"><v>2</v></c></row><row r="5"><c r="E5" s="2"><v>3</v></c></row><row r="8"/>', $after['xl/worksheets/sheet1.xml']);
 		self::assertStringContainsString('</definedNames><calcPr fullCalcOnLoad="1"/><extLst/>', $after['xl/workbook.xml']);
 		self::assertStringNotContainsString('<dimension', $after['xl/worksheets/sheet1.xml']);
 	}

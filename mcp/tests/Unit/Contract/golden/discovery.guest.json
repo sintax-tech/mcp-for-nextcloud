@@ -1400,6 +1400,65 @@
                         }
                     },
                     {
+                        "name": "files_office_xlsx_set_cells",
+                        "title": "Edit spreadsheet cells",
+                        "description": "Write values into cells of one sheet of an existing .xlsx or .xlsm workbook in place, keeping every other part of the file byte for byte. cells maps A1 references to a text, a number or a boolean (at most 200 cells per call). The cell style is kept; text is stored as an inline string. Formulas are never written: a cell holding a formula is refused, and dependent formulas are recalculated only when the file is next opened in Excel, LibreOffice or the Nextcloud editor. The plan shows each cell before and after; repeat with confirm: true. Requires files.office_edit and files.edit.",
+                        "inputSchema": {
+                            "type": "object",
+                            "properties": {
+                                "path": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "description": "Path of the .xlsx or .xlsm file, relative to the user folder (e.g. /Finance/budget.xlsx)."
+                                },
+                                "sheet": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 255,
+                                    "description": "Name of the worksheet, as files_read shows it after \"## \" (case is ignored when only one sheet matches)."
+                                },
+                                "cells": {
+                                    "type": "object",
+                                    "minProperties": 1,
+                                    "maxProperties": 200,
+                                    "additionalProperties": {
+                                        "type": [
+                                            "string",
+                                            "number",
+                                            "boolean"
+                                        ]
+                                    },
+                                    "description": "Cells to write: {\"A1\": \"text\", \"B2\": 12.5, \"C3\": true}. Plain A1 references only (no $ or sheet name); each cell once. A string is written as text even when it looks like a number or starts with \"=\"."
+                                },
+                                "etag": {
+                                    "type": "string",
+                                    "description": "Previously read ETag; if it differs, nothing is written"
+                                },
+                                "confirm_shared": {
+                                    "type": "boolean",
+                                    "description": "Required only when the file is outside your personal folder (shared, team folder, or external storage). Send only after confirming with the user."
+                                },
+                                "confirm": {
+                                    "type": "boolean",
+                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                }
+                            },
+                            "additionalProperties": false,
+                            "required": [
+                                "path",
+                                "sheet",
+                                "cells"
+                            ]
+                        },
+                        "annotations": {
+                            "title": "Edit spreadsheet cells",
+                            "readOnlyHint": false,
+                            "destructiveHint": false,
+                            "idempotentHint": false,
+                            "openWorldHint": false
+                        }
+                    },
+                    {
                         "name": "talk_list_conversations",
                         "title": "List Talk conversations",
                         "description": "Lists the Talk conversations the authenticated user takes part in, with the number of unread messages Talk shows in its own list. When that count cannot be read, the conversation is still listed and unreadMessages is null. A conversation the lobby bars is still listed and unreadMessages is 0. A lobby whose timer has already passed is treated as open for this answer only, and a lobby that cannot be read counts as closed. The display name is the name Talk already stored: a direct conversation names the other participant from the stored pair of account ids, or from the participants already in the room when the stored name is empty or still the legacy account id, and the name is empty when that read fails or the other participant cannot be identified, a group with no stored name is empty, and the release notes conversation and a password request use the names Talk gives them. It changes no state: it does not mark anything as read, does not open a lobby, does not rename a conversation, does not touch notifications and does not touch activity.",

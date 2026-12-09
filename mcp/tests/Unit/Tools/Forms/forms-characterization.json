@@ -1498,6 +1498,65 @@
             }
         },
         {
+            "name": "files_office_xlsx_set_cells",
+            "title": "Edit spreadsheet cells",
+            "description": "Write values into cells of one sheet of an existing .xlsx or .xlsm workbook in place, keeping every other part of the file byte for byte. cells maps A1 references to a text, a number or a boolean (at most 200 cells per call). The cell style is kept; text is stored as an inline string. Formulas are never written: a cell holding a formula is refused, and dependent formulas are recalculated only when the file is next opened in Excel, LibreOffice or the Nextcloud editor. The plan shows each cell before and after; repeat with confirm: true. Requires files.office_edit and files.edit.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "path": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "Path of the .xlsx or .xlsm file, relative to the user folder (e.g. /Finance/budget.xlsx)."
+                    },
+                    "sheet": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 255,
+                        "description": "Name of the worksheet, as files_read shows it after \"## \" (case is ignored when only one sheet matches)."
+                    },
+                    "cells": {
+                        "type": "object",
+                        "minProperties": 1,
+                        "maxProperties": 200,
+                        "additionalProperties": {
+                            "type": [
+                                "string",
+                                "number",
+                                "boolean"
+                            ]
+                        },
+                        "description": "Cells to write: {\"A1\": \"text\", \"B2\": 12.5, \"C3\": true}. Plain A1 references only (no $ or sheet name); each cell once. A string is written as text even when it looks like a number or starts with \"=\"."
+                    },
+                    "etag": {
+                        "type": "string",
+                        "description": "Previously read ETag; if it differs, nothing is written"
+                    },
+                    "confirm_shared": {
+                        "type": "boolean",
+                        "description": "Required only when the file is outside your personal folder (shared, team folder, or external storage). Send only after confirming with the user."
+                    },
+                    "confirm": {
+                        "type": "boolean",
+                        "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "path",
+                    "sheet",
+                    "cells"
+                ]
+            },
+            "annotations": {
+                "title": "Edit spreadsheet cells",
+                "readOnlyHint": false,
+                "destructiveHint": false,
+                "idempotentHint": false,
+                "openWorldHint": false
+            }
+        },
+        {
             "name": "notes_list",
             "title": "List notes",
             "description": "Lists the notes (Notes app) of the user.",

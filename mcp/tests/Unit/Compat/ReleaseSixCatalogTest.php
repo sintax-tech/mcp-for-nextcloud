@@ -87,7 +87,6 @@ final class ReleaseSixCatalogTest extends TestCase {
 		self::assertSame('integer', $tool->inputSchema['properties']['occurrence']['type']);
 	}
 
-
 	/** @return void OF-2: files_office_xlsx_set_cells is admitted by files.office_edit alone in the registry, adds no argument grant, and checks files.edit itself. */
 	public function testXlsxCellEditorIsAdmittedByOfficeEdit(): void {
 		$tool = SetXlsxCells::definition();

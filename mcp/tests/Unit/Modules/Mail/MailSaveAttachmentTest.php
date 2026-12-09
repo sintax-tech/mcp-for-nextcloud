@@ -154,8 +154,8 @@ final class MailSaveAttachmentTest extends MailSaveAttachmentTestCase {
 	}
 
 	/**
-	 * Scope storage becoming unavailable at the post-create gate comes after the file exists: the receipt is uncertain
-	 * and names the empty file left, never a 503 that hides it.
+	 * Scope storage becoming unavailable at read-back leaves the written attachment in place. The receipt names it
+	 * and reports the write as uncertain.
 	 *
 	 * @return void
 	 */
@@ -167,13 +167,12 @@ final class MailSaveAttachmentTest extends MailSaveAttachmentTestCase {
 		self::assertSame(['uncertain', false], [$out['outcome'], $out['verified']]);
 		self::assertSame(\OCA\Mcp\Modules\Files\Presentation\CreationMessages::createLeftBehind(null, '/Documentos/saved.pdf'), $out['message']);
 		self::assertSame($this->tree->nodes['/alice/files/Documentos/saved.pdf']['id'], $out['fileId']);
-		self::assertSame('', $this->tree->nodes['/alice/files/Documentos/saved.pdf']['content']);
-		self::assertNotContains('write /alice/files/Documentos/saved.pdf', $this->tree->ops);
+		self::assertSame("\x00\xff\r\nPDF bytes\x00", $this->tree->nodes['/alice/files/Documentos/saved.pdf']['content']);
+		self::assertSame(['create /alice/files/Documentos/saved.pdf', 'write /alice/files/Documentos/saved.pdf'], $this->tree->ops);
 	}
 
 	/**
-	 * Unexpected failure while resolving the created node is uncertain, with safe diagnostics from the creation, which
-	 * now owns the whole window after the file exists.
+	 * Unexpected failure while reading the written file back returns an uncertain receipt and logs only class and code.
 	 *
 	 * @return void
 	 */
@@ -189,8 +188,8 @@ final class MailSaveAttachmentTest extends MailSaveAttachmentTestCase {
 		$out = $this->saveFile();
 		self::assertSame('uncertain', $out['outcome']);
 		self::assertFalse($out['verified']);
-		self::assertSame('', $this->tree->nodes['/alice/files/Documentos/saved.pdf']['content']);
-		self::assertNotContains('write /alice/files/Documentos/saved.pdf', $this->tree->ops);
+		self::assertSame("\x00\xff\r\nPDF bytes\x00", $this->tree->nodes['/alice/files/Documentos/saved.pdf']['content']);
+		self::assertSame(['create /alice/files/Documentos/saved.pdf', 'write /alice/files/Documentos/saved.pdf'], $this->tree->ops);
 	}
 
 	/** The prepared limit already reserves the decoded allocation; the sink must not count it twice. */

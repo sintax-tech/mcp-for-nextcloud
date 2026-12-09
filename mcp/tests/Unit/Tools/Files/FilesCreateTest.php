@@ -74,7 +74,7 @@ final class FilesCreateTest extends FilesToolsTestCase {
 		foreach (['files_upload', 'files_create'] as $tool) {
 			$this->assertStringContainsString('with content', $definitions[$tool]['description'], $tool);
 		}
-		$this->assertStringContainsString('with content', implode(' ', $this->module->guideNotes()));
+		$this->assertStringContainsString('with content', $this->filesGuideNotes());
 	}
 
 	public function testTheUploadPlanNamesTheFileTheFolderAndTheLimitAndMintsNothing(): void {

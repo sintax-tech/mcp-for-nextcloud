@@ -14,6 +14,7 @@ use OCA\Mcp\Tests\Unit\InMemoryConfig;
 use OCA\Mcp\Tests\Unit\Platform\FileAccess\FakeLockManager;
 use OCA\Mcp\Tests\Unit\Tools\FakeTree;
 use OCA\Mcp\Tests\Unit\Tools\FakeUsers;
+use OCA\Mcp\Mcp\Guide\ToolGuideNote;
 use OCA\Mcp\Mcp\Tools\Validation\ArgumentValidator;
 use OCA\Mcp\Platform\FileAccess\NodeAccessInfo;
 use OCA\Mcp\Platform\FileAccess\SharedWriteGuard;
@@ -110,6 +111,11 @@ abstract class FilesToolsTestCase extends TestCase {
 		$root = $this->createMock(\OCP\Files\IRootFolder::class);
 		$root->method('getUserFolder')->willReturnCallback(fn () => $this->tree->rootFolder());
 		return $root;
+	}
+
+	/** @return string Guide notes with all Files tools visible */
+	protected function filesGuideNotes(): string {
+		return implode("\n", ToolGuideNote::visible($this->module->guideNotes(), $this->module->definitions()));
 	}
 
 	protected function setUp(): void {

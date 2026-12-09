@@ -278,7 +278,7 @@ final class FilesLockTest extends FilesToolsTestCase {
 	public function testNoPlanPromisesAVersionUnconditionally(): void {
 		$plan = $this->plan('files_edit', ['path' => '/Documentos/ata.md', 'content' => 'novo']);
 		foreach ([$plan['consequence'], \OCA\Mcp\Modules\Files\Presentation\VersionMessages::planRestore(), \OCA\Mcp\Modules\Files\Presentation\VersionMessages::versionRestoreTool(),
-			implode(' ', $this->module->guideNotes())] as $text) {
+			$this->filesGuideNotes()] as $text) {
 			$this->assertDoesNotMatchRegularExpression('/new version is created|keeps the new content as a version|a new version in Nextcloud|restores content as a new version/', $text);
 		}
 		$this->assertStringContainsString('backup folder', $plan['consequence']);

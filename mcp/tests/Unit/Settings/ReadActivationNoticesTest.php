@@ -48,8 +48,12 @@ final class ReadActivationNoticesTest extends TestCase {
 		$writer = $fixture->writer();
 		$scope = ScopeGuard::read($this->createMock(ResourceScopeMapper::class), null);
 		$resolver = $this->createMock(PolicyResolver::class);
-		$resolver->method('beginMany')->willReturnCallback(static function (array $uids, bool $observe) use (&$audience, $writer, $scope): array {
+		$beforeRead = null;
+		$resolver->method('beginMany')->willReturnCallback(static function (array $uids, bool $observe) use (&$audience, &$beforeRead, $writer, $scope): array {
 			self::assertFalse($observe);
+			$interleaved = $beforeRead;
+			$beforeRead = null;
+			$interleaved?->__invoke();
 			$contexts = [];
 			foreach ($uids as $uid) {
 				$raw = ['eligible' => ['present' => true, 'value' => '1']];
@@ -68,13 +72,14 @@ final class ReadActivationNoticesTest extends TestCase {
 			return $contexts;
 		});
 		$config = $fixture->appConfig->worker($this);
-		$store = new ReviewNoticeStore($config);
+		$store = new ReviewNoticeStore($config, $writer);
 		$tracker = new ReadActivationNotices($config, new AppReadAvailability($apps),
-			new ReadActivationRecipients($policy, $resolver, $fixture->userManager(), $groups, $guests), $store, new NullLogger());
+			new ReadActivationRecipients($policy, $resolver, $fixture->userManager(), $groups, $guests), $store, $writer, new NullLogger());
 		$tracker->refresh();
 		self::assertNull($store->get(ReadActivationNotices::NOTICE));
 
 		$audience = ['old', 'added'];
+		$beforeRead = static fn () => $tracker->observe('notes', enabled: true);
 		$tracker->refresh();
 		$notice = ['items' => [['uid' => 'new', 'name' => 'New', 'module' => 'notes', 'app' => 'notes']], 'total' => 1];
 		self::assertSame($notice, $store->get(ReadActivationNotices::NOTICE));

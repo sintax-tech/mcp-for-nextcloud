@@ -146,7 +146,7 @@ final class ReviewNoticesTest extends TestCase {
 		$html = self::render($this->notices->forAdmin());
 		$this->assertStringContainsString('data-notice-id="read_activation"', $html);
 		$this->assertStringContainsString('New default read access', $html);
-		$this->assertStringContainsString('&lt;Ana&gt; (ana) gained notes.read by default.', $html);
+		$this->assertStringContainsString('&lt;Ana&gt; (ana) gained read access to Notes by default.', $html);
 		$this->assertStringContainsString('class="mcp-review-dismiss"', $html);
 	}
 

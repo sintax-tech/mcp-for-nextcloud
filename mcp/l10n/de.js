@@ -2814,7 +2814,7 @@ OC.L10N.register(
     "{activation}: {operations}" : "{activation}: {operations}",
     "Effective now" : "Jetzt wirksam",
     "Allowed after activation" : "Nach Aktivierung erlaubt",
-    "%1$s (%2$s) gained %3$s by default." : "%1$s (%2$s) erhielt %3$s standardmäßig.",
+    "%1$s (%2$s) gained read access to %3$s by default." : "%1$s (%2$s) erhielt standardmäßig Lesezugriff auf %3$s.",
     "New default read access" : "Neuer standardmäßiger Lesezugriff",
     "An app became available. The people listed below gained read access through the default MCP policy." : "Eine App wurde verfügbar. Die unten aufgeführten Personen erhielten Lesezugriff über die MCP-Standardeinstellungen."
 },

@@ -5,6 +5,8 @@
  */
 declare(strict_types=1);
 
+use OCA\Mcp\Mcp\Tools\ToolPresentation;
+
 /**
  * Words of the review notice for default reads opened by native app activation.
  * @var array{id:string, items:list<array<string, mixed>>, total:int} $notice shared notice
@@ -14,7 +16,7 @@ declare(strict_types=1);
 $lines = [];
 foreach ($notice['items'] as $item) {
 	if (is_string($item['module'] ?? null) && is_string($item['uid'] ?? null) && is_string($item['name'] ?? null)) {
-		$lines[] = $l->t('%1$s (%2$s) gained %3$s by default.', [$item['name'], $item['uid'], $item['module'] . '.read']);
+		$lines[] = $l->t('%1$s (%2$s) gained read access to %3$s by default.', [$item['name'], $item['uid'], ToolPresentation::moduleTitle($item['module'])]);
 	}
 }
 return [

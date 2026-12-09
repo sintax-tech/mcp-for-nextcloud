@@ -1,0 +1,37 @@
+<?php
+/*
+ * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+declare(strict_types=1);
+
+namespace OCA\Mcp\Settings\Review;
+
+use OCA\Mcp\Access\Grants\Migration\GrantFoldRunner;
+use OCA\Mcp\Access\Review\ReviewNoticeStore;
+
+/**
+ * The review notices the admin page shows, one block per stored notice, until the administrator dismisses it
+ * (ReviewNoticeController). The words live in templates/admin/review/<id>.php, which turns the stored entries into
+ * translated lines; templates/admin/review-notices.php draws every notice the same way. Another notice joins by
+ * adding its id to IDS and its template.
+ */
+final class ReviewNotices {
+	/** Notices the page knows, in the order it shows them. */
+	public const IDS = [GrantFoldRunner::NOTICE];
+
+	/** @param ReviewNoticeStore $store stored notices */
+	public function __construct(private ReviewNoticeStore $store) {}
+
+	/** @return list<array{id:string, items:list<array<string, mixed>>, total:int}> the notices to show */
+	public function forAdmin(): array {
+		$out = [];
+		foreach (self::IDS as $id) {
+			$notice = $this->store->get($id);
+			if ($notice !== null) {
+				$out[] = ['id' => $id, 'items' => $notice['items'], 'total' => $notice['total']];
+			}
+		}
+		return $out;
+	}
+}

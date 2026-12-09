@@ -1,0 +1,97 @@
+<?php
+/*
+ * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+declare(strict_types=1);
+
+namespace OCA\Mcp\Tests\Unit\Settings;
+
+use OCA\Mcp\Access\Review\ReviewNoticeStore;
+use OCA\Mcp\Controller\ReviewNoticeController;
+use OCA\Mcp\Settings\Review\ReviewNotices;
+use OCA\Mcp\Tests\Unit\InMemoryConfig;
+use OCP\IRequest;
+use PHPUnit\Framework\Attributes\PreserveGlobalState;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
+use PHPUnit\Framework\TestCase;
+
+/** The grant fold notice as the admin page draws it, and its dismissal. */
+final class ReviewNoticesTest extends TestCase {
+	private InMemoryConfig $data;
+	private ReviewNoticeStore $store;
+	private ReviewNotices $notices;
+
+	protected function setUp(): void {
+		$this->data = new InMemoryConfig();
+		$this->store = new ReviewNoticeStore($this->data->appConfig($this));
+		$this->notices = new ReviewNotices($this->store);
+	}
+
+	/** @param list<array> $notices reviewNotices of the page @return string the markup of templates/admin/review-notices.php */
+	private static function render(array $notices): string {
+		require_once dirname(__DIR__) . '/Admin/AdminTemplateRuntime.php';
+		$_ = ['reviewNotices' => $notices];
+		$l = new class {
+			/** @param string $text source @param array $parameters values @return string the source with the values */
+			public function t(string $text, array $parameters = []): string { return vsprintf($text, $parameters); }
+			/** @param string $one singular @param string $many plural @param int $count count @return string the chosen form */
+			public function n(string $one, string $many, int $count): string { return str_replace('%n', (string)$count, $count === 1 ? $one : $many); }
+		};
+		ob_start();
+		try {
+			include dirname(__DIR__, 3) . '/templates/admin/review-notices.php';
+			return (string)ob_get_contents();
+		} finally {
+			ob_end_clean();
+		}
+	}
+
+	#[RunInSeparateProcess]
+	#[PreserveGlobalState(false)]
+	public function testEveryEntryKindBecomesOneTranslatedLine(): void {
+		$entry = static fn (string $scope, ?string $subject, string $change, array $missing = ['legacy']): array => ['scope' => $scope,
+			'subject' => $subject, 'module' => 'notes', 'operation' => 'edit', 'change' => $change, 'note' => null, 'missing' => $missing];
+		$this->store->append('grant_fold', [
+			$entry('default', null, 'widened'), $entry('group', '<staff>', 'widened'), $entry('user', 'ana', 'widened', ['legacy', 'other']),
+			$entry('default', null, 'lost'), $entry('group', '<staff>', 'lost'), $entry('user', 'ana', 'lost'), $entry('user', 'ana', 'denied'),
+			$entry('user', 'ana', 'unknown'), ['scope' => 'group'], 'not an entry',
+		]);
+		$html = self::render($this->notices->forAdmin());
+		preg_match_all('/<li>(.*?)<\/li>/', $html, $lines);
+		$this->assertSame([
+			'Default: notes.edit now also covers notes.legacy.',
+			'Group “&lt;staff&gt;”: notes.edit now also covers notes.legacy.',
+			'User “ana”: notes.edit now also covers notes.legacy, notes.other.',
+			'Default: notes.edit is no longer allowed by default, because notes.legacy was not.',
+			'Group “&lt;staff&gt;”: notes.edit is no longer granted, because the group did not grant notes.legacy.',
+			'User “ana”: the individual Allow of notes.edit was removed, because notes.legacy was not allowed individually. The user now inherits it.',
+			'User “ana”: notes.edit is now denied individually, because notes.legacy was denied.',
+		], $lines[1]);
+		$this->assertStringContainsString('data-notice-id="grant_fold"', $html);
+		$this->assertStringContainsString('Review permissions changed by the update', $html);
+		$this->assertStringContainsString('Show 10 policies', $html);
+		$this->assertStringContainsString('3 more entries are not listed here.', $html);
+		$this->assertStringContainsString('<svg class="mcp-review-icon"', $html);
+		$this->assertStringContainsString('class="mcp-review-dismiss"', $html);
+	}
+
+	#[RunInSeparateProcess]
+	#[PreserveGlobalState(false)]
+	public function testNoNoticeDrawsNothing(): void {
+		$this->assertSame([], $this->notices->forAdmin());
+		$this->assertSame('', self::render([]));
+		$this->assertSame('', self::render([['id' => 'unknown', 'items' => [], 'total' => 1]]));
+	}
+
+	public function testDismissRemovesOnlyAKnownNotice(): void {
+		$this->store->append('grant_fold', [['scope' => 'default']]);
+		$controller = new ReviewNoticeController('mcp', $this->createMock(IRequest::class), $this->store);
+		$this->assertSame(404, $controller->dismiss('other')->getStatus());
+		$this->assertNotNull($this->store->get('grant_fold'));
+		$response = $controller->dismiss('grant_fold');
+		$this->assertSame(['dismissed' => true], $response->getData());
+		$this->assertNull($this->store->get('grant_fold'));
+		$this->assertSame([], $this->notices->forAdmin());
+	}
+}

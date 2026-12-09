@@ -2837,6 +2837,20 @@
     "The workbook holds a part too large to edit on the server; nothing was changed. Open it in the Nextcloud editor instead." : "A pasta de trabalho contém uma parte grande demais para editar no servidor; nada foi alterado. Abra-a no editor do Nextcloud.",
     "This tool edits .xlsx and .xlsm workbooks only." : "Esta ferramenta edita somente pastas de trabalho .xlsx e .xlsm.",
     "The workbook is saved as Strict Open XML, which this tool does not edit; nothing was changed. Save it as a regular Excel workbook or edit it in the Nextcloud editor." : "A pasta de trabalho está salva como Strict Open XML, que esta ferramenta não edita; nada foi alterado. Salve-a como pasta de trabalho comum do Excel ou edite no editor do Nextcloud.",
-    "The workbook file is larger than %s MiB before or after this change, too large to edit on the server; nothing was changed. Open it in the Nextcloud editor instead." : "O arquivo da pasta de trabalho passa de %s MiB antes ou depois desta alteração, grande demais para editar no servidor; nada foi alterado. Abra-o no editor do Nextcloud."
+    "The workbook file is larger than %s MiB before or after this change, too large to edit on the server; nothing was changed. Open it in the Nextcloud editor instead." : "O arquivo da pasta de trabalho passa de %s MiB antes ou depois desta alteração, grande demais para editar no servidor; nada foi alterado. Abra-o no editor do Nextcloud.",
+    "Could not dismiss this notice. Try again." : "Não foi possível dispensar este aviso. Tente de novo.",
+    "Dismiss" : "Dispensar",
+    "Review permissions changed by the update" : "Revise as permissões alteradas pela atualização",
+    "This update merged permissions into fewer operations. The policies below now allow more, or keep less, than before. Every write still asks for a confirmed plan." : "Esta atualização juntou permissões em menos operações. As políticas abaixo agora permitem mais, ou mantêm menos, do que antes. Toda escrita continua pedindo um plano confirmado.",
+    "_Show %n policy_::_Show %n policies_" : ["Mostrar %n política", "Mostrar %n políticas", "Mostrar %n políticas"],
+    "_%n more entry is not listed here._::_%n more entries are not listed here._" : ["Mais %n item não aparece aqui.", "Mais %n itens não aparecem aqui.", "Mais %n itens não aparecem aqui."],
+    "%1$s now also covers %2$s." : "%1$s agora também cobre %2$s.",
+    "Default: %1$s" : "Padrão: %1$s",
+    "Group “%1$s”: %2$s" : "Grupo “%1$s”: %2$s",
+    "User “%1$s”: %2$s" : "Usuário “%1$s”: %2$s",
+    "Default: %1$s is no longer allowed by default, because %2$s was not." : "Padrão: %1$s não é mais permitido por padrão, porque %2$s não era.",
+    "Group “%1$s”: %2$s is no longer granted, because the group did not grant %3$s." : "Grupo “%1$s”: %2$s não é mais concedido, porque o grupo não concedia %3$s.",
+    "User “%1$s”: the individual Allow of %2$s was removed, because %3$s was not allowed individually. The user now inherits it." : "Usuário “%1$s”: a permissão individual de %2$s foi removida, porque %3$s não estava permitido individualmente. O usuário agora herda essa operação.",
+    "User “%1$s”: %2$s is now denied individually, because %3$s was denied." : "Usuário “%1$s”: %2$s agora está negado individualmente, porque %3$s estava negado."
 },"pluralForm" : "nplurals=3; plural=(n == 0 || n == 1) ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;"
 }

@@ -33,6 +33,7 @@
 	admin.modules.logs.privacy(context)
 	admin.modules.logs.readers(context)
 	admin.modules.oauthClients.editor(context)
+	admin.modules.review.notices(context)
 	context.attachView()
 	context.attachExceptions()
 	context.attachNotices()

@@ -7,8 +7,10 @@
         "repair-steps": [
             "OCA\\Mcp\\Migration\\PolicyStateSeedStep",
             "OCA\\Mcp\\Migration\\CimdHostsSeedStep",
+            "OCA\\Mcp\\Migration\\GrantFoldStep",
             "OCA\\Mcp\\Migration\\PolicyStateSeedStep",
-            "OCA\\Mcp\\Migration\\CimdHostsSeedStep"
+            "OCA\\Mcp\\Migration\\CimdHostsSeedStep",
+            "OCA\\Mcp\\Migration\\GrantFoldStep"
         ],
         "commands": [
             "OCA\\Mcp\\Command\\CalendarSelftest"

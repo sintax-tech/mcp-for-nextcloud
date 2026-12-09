@@ -454,10 +454,12 @@ Nextcloud 32–35, PHP 8.2+; 1.5.0 unterstützt Nextcloud 34 und 35, nichts Neue
         <post-migration>
             <step>OCA\Mcp\Migration\PolicyStateSeedStep</step>
             <step>OCA\Mcp\Migration\CimdHostsSeedStep</step>
+            <step>OCA\Mcp\Migration\GrantFoldStep</step>
         </post-migration>
         <install>
             <step>OCA\Mcp\Migration\PolicyStateSeedStep</step>
             <step>OCA\Mcp\Migration\CimdHostsSeedStep</step>
+            <step>OCA\Mcp\Migration\GrantFoldStep</step>
         </install>
     </repair-steps>
     <commands><command>OCA\Mcp\Command\CalendarSelftest</command></commands>

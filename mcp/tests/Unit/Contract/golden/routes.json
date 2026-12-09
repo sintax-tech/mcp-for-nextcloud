@@ -455,6 +455,12 @@
             "url": "/oauth/token",
             "verb": "POST",
             "resolves": "OAuthController::token"
+        },
+        {
+            "name": "review_notice#dismiss",
+            "url": "/api/review-notices/{id}/dismiss",
+            "verb": "POST",
+            "resolves": "ReviewNoticeController::dismiss"
         }
     ]
 }

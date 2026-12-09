@@ -2787,6 +2787,20 @@ OC.L10N.register(
     "The workbook holds a part too large to edit on the server; nothing was changed. Open it in the Nextcloud editor instead." : "Die Arbeitsmappe enthält einen Teil, der zu groß ist, um ihn auf dem Server zu bearbeiten; es wurde nichts geändert. Öffnen Sie sie stattdessen im Nextcloud-Editor.",
     "This tool edits .xlsx and .xlsm workbooks only." : "Dieses Werkzeug bearbeitet nur .xlsx- und .xlsm-Arbeitsmappen.",
     "The workbook is saved as Strict Open XML, which this tool does not edit; nothing was changed. Save it as a regular Excel workbook or edit it in the Nextcloud editor." : "Die Arbeitsmappe ist als Strict Open XML gespeichert, das dieses Werkzeug nicht bearbeitet; es wurde nichts geändert. Speichern Sie sie als normale Excel-Arbeitsmappe oder bearbeiten Sie sie im Nextcloud-Editor.",
-    "The workbook file is larger than %s MiB before or after this change, too large to edit on the server; nothing was changed. Open it in the Nextcloud editor instead." : "Die Arbeitsmappendatei ist vor oder nach dieser Änderung größer als %s MiB und damit zu groß, um sie auf dem Server zu bearbeiten; es wurde nichts geändert. Öffnen Sie sie stattdessen im Nextcloud-Editor."
+    "The workbook file is larger than %s MiB before or after this change, too large to edit on the server; nothing was changed. Open it in the Nextcloud editor instead." : "Die Arbeitsmappendatei ist vor oder nach dieser Änderung größer als %s MiB und damit zu groß, um sie auf dem Server zu bearbeiten; es wurde nichts geändert. Öffnen Sie sie stattdessen im Nextcloud-Editor.",
+    "Could not dismiss this notice. Try again." : "Dieser Hinweis konnte nicht ausgeblendet werden. Versuchen Sie es erneut.",
+    "Dismiss" : "Ausblenden",
+    "Review permissions changed by the update" : "Durch das Update geänderte Berechtigungen prüfen",
+    "This update merged permissions into fewer operations. The policies below now allow more, or keep less, than before. Every write still asks for a confirmed plan." : "Dieses Update hat Berechtigungen zu weniger Operationen zusammengefasst. Die folgenden Richtlinien erlauben jetzt mehr oder behalten weniger als zuvor. Jeder Schreibvorgang verlangt weiterhin einen bestätigten Plan.",
+    "_Show %n policy_::_Show %n policies_" : ["%n Richtlinie anzeigen", "%n Richtlinien anzeigen"],
+    "_%n more entry is not listed here._::_%n more entries are not listed here._" : ["%n weiterer Eintrag wird hier nicht aufgeführt.", "%n weitere Einträge werden hier nicht aufgeführt."],
+    "%1$s now also covers %2$s." : "%1$s umfasst jetzt auch %2$s.",
+    "Default: %1$s" : "Standard: %1$s",
+    "Group “%1$s”: %2$s" : "Gruppe „%1$s“: %2$s",
+    "User “%1$s”: %2$s" : "Benutzer „%1$s“: %2$s",
+    "Default: %1$s is no longer allowed by default, because %2$s was not." : "Standard: %1$s ist standardmäßig nicht mehr erlaubt, weil %2$s es nicht war.",
+    "Group “%1$s”: %2$s is no longer granted, because the group did not grant %3$s." : "Gruppe „%1$s“: %2$s wird nicht mehr gewährt, weil die Gruppe %3$s nicht gewährte.",
+    "User “%1$s”: the individual Allow of %2$s was removed, because %3$s was not allowed individually. The user now inherits it." : "Benutzer „%1$s“: Die individuelle Erlaubnis für %2$s wurde entfernt, weil %3$s nicht individuell erlaubt war. Der Benutzer erbt sie jetzt.",
+    "User “%1$s”: %2$s is now denied individually, because %3$s was denied." : "Benutzer „%1$s“: %2$s ist jetzt individuell verweigert, weil %3$s verweigert war."
 },
 "nplurals=2; plural=(n != 1);");

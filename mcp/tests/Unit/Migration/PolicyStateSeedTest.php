@@ -44,7 +44,8 @@ final class PolicyStateSeedTest extends TestCase {
 	/** The step the server runs on install and after a migration, as appinfo/info.xml declares it. */
 	private function declaredStep(string $phase): PolicyStateSeedStep {
 		$steps = simplexml_load_file(self::MANIFEST)->{'repair-steps'}->{$phase}->step ?? [];
-		$this->assertCount(2, $steps, "appinfo/info.xml declares policy and CIMD initialization");
+		$this->assertCount(3, $steps, "appinfo/info.xml declares policy and CIMD initialization, then the grant fold");
+		$this->assertSame(\OCA\Mcp\Migration\GrantFoldStep::class, (string)$steps[2], 'the grant fold runs after the policy state exists');
 		$class = (string)$steps[0];
 		$this->assertSame(PolicyStateSeedStep::class, $class);
 		return new $class(new PolicyStateSeeder($this->db));

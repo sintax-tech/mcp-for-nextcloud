@@ -16,7 +16,7 @@ declare(strict_types=1);
  * The page loads them as one script, js/mcp-admin.js, built from src/admin.manifest by scripts/build_assets.php. Without
  * JavaScript every panel stays visible, the tab bar stays hidden and the log privacy detail stays open.
  *
- * @var array{renderAdminPanel:callable, endpoint:string, serviceEnabled:bool, ocrActive:bool, ocrUrl:string, version:string, eligibleUsers:int|null, connectedUsers:int|null, activeConnections:int, unsupportedApps:list<array{name:string, installed:string, required:string}>, logsAvailable:bool, logType:string} $_
+ * @var array{renderAdminPanel:callable, endpoint:string, serviceEnabled:bool, ocrActive:bool, ocrUrl:string, version:string, eligibleUsers:int|null, connectedUsers:int|null, activeConnections:int, unsupportedApps:list<array{name:string, installed:string, required:string}>, logsAvailable:bool, logType:string, reviewNotices:list<array{id:string, items:list<array<string, mixed>>, total:int}>} $_
  * @var \OCP\IL10N $l
  */
 \OCP\Util::addScript('mcp', 'mcp-admin');

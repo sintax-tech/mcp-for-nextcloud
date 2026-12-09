@@ -178,6 +178,8 @@ final class RoutesTest extends TestCase {
 			'o_auth#authorize' => ['NoAdminRequired', 'NoCSRFRequired', 'UseSession'],
 			'o_auth#consent' => ['NoAdminRequired', 'UseSession'],
 			'o_auth#token' => ['BruteForceProtection', 'NoCSRFRequired', 'PublicPage'],
+			// Admin-only and CSRF-protected: dismissing a review notice changes no permission.
+			'review_notice#dismiss' => [],
 		];
 	}
 

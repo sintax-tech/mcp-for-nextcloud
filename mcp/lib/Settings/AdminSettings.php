@@ -13,6 +13,7 @@ use OCA\Mcp\OAuth\Connections\ConnectionList;
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Access\Logs\LogsAccess;
 use OCA\Mcp\Modules\Files\Images\OcrSupport;
+use OCA\Mcp\Settings\Review\ReviewNotices;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Http\TemplateResponse;
 use OCP\IURLGenerator;
@@ -36,6 +37,7 @@ class AdminSettings implements ISettings {
 	 * @param ConnectionList $connections active client counts
 	 * @param LogsAccess $logs native log availability
 	 * @param AdminPanels $panels public native panel renderer
+	 * @param ReviewNotices|null $reviewNotices notices the administrator must review once; the container always supplies it
 	 */
 	public function __construct(
 		private GrantPolicy $policy,
@@ -45,6 +47,7 @@ class AdminSettings implements ISettings {
 		private ConnectionList $connections,
 		private LogsAccess $logs,
 		private AdminPanels $panels,
+		private ?ReviewNotices $reviewNotices = null,
 	) {}
 
 	/** @return TemplateResponse the rendered settings section */
@@ -70,6 +73,7 @@ class AdminSettings implements ISettings {
 			'unsupportedApps' => $this->unsupportedApps(),
 			'logsAvailable' => $this->logs->available(),
 			'logType' => $this->logs->logType(),
+			'reviewNotices' => $this->reviewNotices?->forAdmin() ?? [],
 		], '');
 	}
 

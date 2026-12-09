@@ -1,0 +1,106 @@
+<?php
+/*
+ * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+declare(strict_types=1);
+
+namespace OCA\Mcp\Tests\Unit\Access\Grants\Migration;
+
+use OCA\Mcp\Access\Grants\Migration\GrantFoldRunner;
+use OCA\Mcp\Access\Policy\PolicyEventProcessor;
+use OCA\Mcp\Access\Policy\PolicyWriter;
+use OCA\Mcp\Access\Review\ReviewNoticeStore;
+use OCA\Mcp\Db\GroupGrantRows;
+use OCA\Mcp\Db\GroupGrantsMapper;
+use OCA\Mcp\Db\PolicyEventsMapper;
+use OCA\Mcp\Db\PolicyStateMapper;
+use OCA\Mcp\Migration\Version001100Date20261014000000;
+use OCA\Mcp\Migration\Version001100Date20261015000000;
+use OCA\Mcp\Migration\Version001100Date20261015010000;
+use OCA\Mcp\Migration\Version001100Date20261015020000;
+use OCA\Mcp\Tests\Unit\InMemoryConfig;
+use OCA\Mcp\Tests\Unit\SqliteDatabase;
+use OCP\Config\IUserConfig;
+use OCP\IAppConfig;
+use OCP\IConfig;
+use OCP\IDBConnection;
+use OCP\Migration\IOutput;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * The production fold runner over the production policy writer: group rows and the policy state in SQLite, user and
+ * app values in the in-memory config every policy test uses, so a fold is checked against stored 1.5.0 policies.
+ */
+final class GrantFoldRig {
+	public SqliteDatabase $database;
+	public IDBConnection $db;
+	public InMemoryConfig $data;
+	public IConfig $config;
+	public IAppConfig $appConfig;
+	public PolicyStateMapper $state;
+	public GrantFoldRunner $runner;
+	public ReviewNoticeStore $notices;
+
+	/** @param TestCase $test the test that owns the doubles */
+	public function __construct(TestCase $test) {
+		$mock = static fn (string $class) => (new \ReflectionMethod($test, 'createMock'))->invoke($test, $class);
+		$this->database = new SqliteDatabase($test, [new Version001100Date20261014000000(),
+			new Version001100Date20261015000000($mock(IDBConnection::class)),
+			new Version001100Date20261015010000(), new Version001100Date20261015020000()]);
+		$this->db = $this->database->connection();
+		(new Version001100Date20261015000000($this->db))->postSchemaChange($mock(IOutput::class), fn () => null, []);
+		$this->state = new PolicyStateMapper($this->db);
+		$this->data = new InMemoryConfig();
+		$this->config = $this->data->mock($test);
+		$this->appConfig = $this->data->appConfig($test);
+		$userConfig = $mock(IUserConfig::class);
+		$userConfig->method('getValuesByUsers')->willReturnCallback(function (string $app, string $key): array {
+			$out = [];
+			foreach ($this->data->user as $uid => $apps) {
+				if (isset($apps[$app][$key])) {
+					$out[$uid] = $apps[$app][$key];
+				}
+			}
+			return $out;
+		});
+		$authUsers = $mock(\OCA\Mcp\Db\AuthUsersMapper::class);
+		$writer = new PolicyWriter($this->db, $this->state, $mock(PolicyEventsMapper::class), $this->config, $userConfig,
+			$this->appConfig, $mock(\OCP\IUserManager::class), $mock(\OCP\AppFramework\Utility\ITimeFactory::class), $authUsers,
+			$mock(\OCA\Mcp\Db\RecheckMapper::class), $mock(PolicyEventProcessor::class), new GroupGrantsMapper($this->db),
+			new \OCA\Mcp\Db\GroupLifeMapper($this->db), new \OCA\Mcp\Access\Policy\Credentials\CredentialHolders(new \OCA\Mcp\OAuth\Storage\OAuthStore($this->db), $authUsers));
+		$this->notices = new ReviewNoticeStore($this->appConfig);
+		$this->runner = new GrantFoldRunner($writer, $this->config, $userConfig, new GroupGrantsMapper($this->db),
+			new GroupGrantRows($this->db), $this->notices);
+	}
+
+	/** @param array<string, list<string>> $grants stored rows by module, known or not @return void */
+	public function group(string $gid, array $grants): void {
+		InMemoryConfig::storeGroupPolicy($this->database, $gid, $grants);
+	}
+
+	/** @return array<string, list<string>> every stored row of the group by module, known or not, sorted */
+	public function rows(string $gid): array {
+		$out = [];
+		foreach ($this->database->dbal->fetchAllAssociative('SELECT module, operation FROM mcp_group_grants WHERE group_id = ?', [$gid]) as $row) {
+			$out[$row['module']][] = $row['operation'];
+		}
+		ksort($out);
+		foreach ($out as &$operations) {
+			sort($operations);
+		}
+		return $out;
+	}
+
+	/** @return array<string, string> stored individual values of the user in the app, by key */
+	public function values(string $uid): array {
+		$values = $this->data->user[$uid]['mcp'] ?? [];
+		ksort($values);
+		return $values;
+	}
+
+	/** @return string the policy revision */
+	public function revision(): string {
+		return $this->state->state()['revision'];
+	}
+}

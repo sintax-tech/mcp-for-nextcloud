@@ -53,6 +53,7 @@ admin/oauth-clients/saving.js
 admin/oauth-clients/recovery.js
 admin/oauth-clients/cards.js
 admin/oauth-clients/editor.js
+admin/review/notices.js
 admin/matrix/start.js
 admin/level-popover/session.js
 admin/level-popover/planning.js

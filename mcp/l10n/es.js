@@ -2839,6 +2839,20 @@ OC.L10N.register(
     "The workbook holds a part too large to edit on the server; nothing was changed. Open it in the Nextcloud editor instead." : "El libro contiene una parte demasiado grande para editarla en el servidor; no se cambió nada. Ábralo en el editor de Nextcloud.",
     "This tool edits .xlsx and .xlsm workbooks only." : "Esta herramienta solo edita libros .xlsx y .xlsm.",
     "The workbook is saved as Strict Open XML, which this tool does not edit; nothing was changed. Save it as a regular Excel workbook or edit it in the Nextcloud editor." : "El libro está guardado como Strict Open XML, que esta herramienta no edita; no se cambió nada. Guárdelo como un libro de Excel normal o edítelo en el editor de Nextcloud.",
-    "The workbook file is larger than %s MiB before or after this change, too large to edit on the server; nothing was changed. Open it in the Nextcloud editor instead." : "El archivo del libro supera los %s MiB antes o después de este cambio, demasiado grande para editarlo en el servidor; no se cambió nada. Ábralo en el editor de Nextcloud."
+    "The workbook file is larger than %s MiB before or after this change, too large to edit on the server; nothing was changed. Open it in the Nextcloud editor instead." : "El archivo del libro supera los %s MiB antes o después de este cambio, demasiado grande para editarlo en el servidor; no se cambió nada. Ábralo en el editor de Nextcloud.",
+    "Could not dismiss this notice. Try again." : "No se pudo descartar este aviso. Inténtelo de nuevo.",
+    "Dismiss" : "Descartar",
+    "Review permissions changed by the update" : "Revise los permisos cambiados por la actualización",
+    "This update merged permissions into fewer operations. The policies below now allow more, or keep less, than before. Every write still asks for a confirmed plan." : "Esta actualización unió permisos en menos operaciones. Las políticas siguientes ahora permiten más, o conservan menos, que antes. Toda escritura sigue pidiendo un plan confirmado.",
+    "_Show %n policy_::_Show %n policies_" : ["Mostrar %n política", "Mostrar %n políticas", "Mostrar %n políticas"],
+    "_%n more entry is not listed here._::_%n more entries are not listed here._" : ["%n entrada más no aparece aquí.", "%n entradas más no aparecen aquí.", "%n entradas más no aparecen aquí."],
+    "%1$s now also covers %2$s." : "%1$s ahora también cubre %2$s.",
+    "Default: %1$s" : "Predeterminado: %1$s",
+    "Group “%1$s”: %2$s" : "Grupo «%1$s»: %2$s",
+    "User “%1$s”: %2$s" : "Usuario «%1$s»: %2$s",
+    "Default: %1$s is no longer allowed by default, because %2$s was not." : "Predeterminado: %1$s ya no está permitido por defecto, porque %2$s no lo estaba.",
+    "Group “%1$s”: %2$s is no longer granted, because the group did not grant %3$s." : "Grupo «%1$s»: %2$s ya no se concede, porque el grupo no concedía %3$s.",
+    "User “%1$s”: the individual Allow of %2$s was removed, because %3$s was not allowed individually. The user now inherits it." : "Usuario «%1$s»: se quitó el permiso individual de %2$s, porque %3$s no estaba permitido individualmente. El usuario ahora la hereda.",
+    "User “%1$s”: %2$s is now denied individually, because %3$s was denied." : "Usuario «%1$s»: %2$s ahora está denegado individualmente, porque %3$s estaba denegado."
 },
 "nplurals=3; plural=n == 1 ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;");

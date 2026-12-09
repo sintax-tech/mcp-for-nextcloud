@@ -10,6 +10,7 @@ declare(strict_types=1);
  */
 ?>
     <div role="tabpanel" id="mcp-panel-overview" aria-labelledby="mcp-tab-overview" class="mcp-tab-panel" tabindex="0">
+<?php require __DIR__ . '/review-notices.php'; ?>
     <div class="section mcp-block" id="mcp-block-status">
         <h2><?php p($l->t('Status')); ?></h2>
         <div class="mcp-cards">

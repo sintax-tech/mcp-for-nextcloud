@@ -8,6 +8,7 @@ namespace OCA\Mcp\Tests\Integration\Mail;
 
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Tests\Integration\Exclusion\ExclusionTestCase;
+use OCA\Mcp\Tests\Integration\Support\OAuthRefusal;
 use OCP\{Server, Files\IRootFolder, App\IAppManager};
 use PHPUnit\Framework\Attributes\Group;
 
@@ -48,7 +49,9 @@ final class McpMailFilesDraftHttpTest extends ExclusionTestCase {
 					'body' => 'Review this draft before sending.', 'attachments' => [$path]];
 				$before = $probe->state();
 				$policy->setGrant(self::ALICE, 'mail', 'draft', false);
-				self::assertTrue($client->tool('mail_create_draft', $args)->isError());
+				$denied = $client->tool('mail_create_draft', $args);
+				OAuthRefusal::rpc($denied, -32602, 'A missing draft grant hides the tool');
+				self::assertSame('Unknown tool', $denied->body['error']['message']);
 				self::assertSame($before, $probe->state());
 				$policy->setGrant(self::ALICE, 'mail', 'draft', true);
 				$plan = $client->tool('mail_create_draft', $args);

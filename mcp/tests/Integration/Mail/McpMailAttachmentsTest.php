@@ -19,7 +19,7 @@ use PHPUnit\Framework\Attributes\Group;
  * mail_read_attachment against the real Mail app and a real IMAP server (Mail cells only; mail/seed-attachments.sh
  * seeds the Attachments folder).
  *
- * Without `mail.attachments` the tool is absent and uncallable, even with `mail.read`; with it alone the tool reads.
+ * Without `mail.read_attachments` the tool is absent and uncallable, even with `mail.read`; with it alone the tool reads.
  * CSV in ISO-8859-1, HTML, PDF and a DOCX declared as octet-stream come back as text; an image, a PDF outside the
  * decoding budget, an embedded message, an S/MIME message, a message over 1 MiB, the body part, another user's message
  * and a cached UID of an older generation are refused. Through all of it the IMAP server keeps every flag, counter and
@@ -46,7 +46,7 @@ final class McpMailAttachmentsTest extends IntegrationTestCase {
 	}
 
 	/**
-	 * Leaves alice without the messages and attachments grants, as the other Mail tests expect.
+	 * Leaves alice without the read and attachment grants, as the other Mail tests expect.
 	 *
 	 * @return void
 	 */
@@ -60,7 +60,7 @@ final class McpMailAttachmentsTest extends IntegrationTestCase {
 	}
 
 	/**
-	 * With the messages grant but not the attachments one, the tool is neither listed nor callable.
+	 * With the Mail read grant but not the attachments one, the tool is neither listed nor callable.
 	 *
 	 * @return void
 	 */
@@ -94,9 +94,9 @@ final class McpMailAttachmentsTest extends IntegrationTestCase {
 		$cacheBefore = $this->cache($own);
 
 		$tools = array_values(array_filter(MailActor::run(MailActor::ALICE, 'tools'), static fn (array $tool): bool => str_starts_with($tool['name'], 'mail_')));
-		$this->assertSame(['mail_list_accounts', 'mail_list_mailboxes', self::TOOL], array_column($tools, 'name'), 'attachments without messages');
-		$this->assertTrue($tools[2]['annotations']['readOnlyHint']);
-		$this->assertNotContains('confirm', $tools[2]['properties']);
+		$this->assertSame([self::TOOL], array_column($tools, 'name'), 'attachment reading alone does not list accounts, folders or messages');
+		$this->assertTrue($tools[0]['annotations']['readOnlyHint']);
+		$this->assertNotContains('confirm', $tools[0]['properties']);
 
 		self::markCell('ml3-attachments-start');
 		$read = static fn (int $message, string $part): array => [self::TOOL, ['message_id' => $message, 'attachment_id' => $part]];

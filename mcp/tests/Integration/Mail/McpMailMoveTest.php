@@ -90,7 +90,9 @@ final class McpMailMoveTest extends IntegrationTestCase {
 	 * @return void
 	 */
 	public function testConfirmedMovesMoveExactlyThatMessage(): void {
-		Server::get(GrantPolicy::class)->setGrant(MailActor::ALICE, 'mail', 'move', true);
+		$policy = Server::get(GrantPolicy::class);
+		$policy->setGrant(MailActor::ALICE, 'mail', 'read', false);
+		$policy->setGrant(MailActor::ALICE, 'mail', 'move', true);
 		$own = $this->account(MailActor::ALICE);
 		$folders = array_combine(self::MOVE_FOLDERS, array_map(fn (string $name): int => $this->mailbox($own, $name), self::MOVE_FOLDERS));
 		$settings = $this->select('mail_accounts', 'id', $own, 'id')[0];
@@ -104,7 +106,7 @@ final class McpMailMoveTest extends IntegrationTestCase {
 		$plan = $this->call([self::TOOL, $arguments]);
 		$this->assertTrue($plan['structuredContent']['requiresConfirmation']);
 		$this->assertArrayNotHasKey('subject', $plan['structuredContent']['target'], 'no subject without mail.read');
-		$this->assertSame(['mailboxId' => $folders['Move target'], 'path' => 'Move target', 'kind' => 'folder'], $plan['structuredContent']['to']);
+		$this->assertSame(['mailboxId' => $folders['Move target'], 'kind' => 'folder'], $plan['structuredContent']['to']);
 		$this->assertSame($before, $imap->state(), 'a plan changes nothing on the server');
 
 		$done = $this->decoded($this->confirm($plan, $arguments));
@@ -122,7 +124,7 @@ final class McpMailMoveTest extends IntegrationTestCase {
 		$trash = ['message_id' => $bySubject['Move to trash'], 'mailbox_id' => $folders['Trash']];
 		$this->retention(30);
 		$plan = $this->call([self::TOOL, $trash]);
-		$this->assertSame(['mailboxId' => $folders['Trash'], 'path' => 'Trash', 'kind' => 'trash', 'retentionDays' => 30], $plan['structuredContent']['to']);
+		$this->assertSame(['mailboxId' => $folders['Trash'], 'kind' => 'trash', 'retentionDays' => 30], $plan['structuredContent']['to']);
 		$this->assertSame([MailMoveMessages::trashNote(30)], $plan['structuredContent']['notes']);
 		$this->retention(null);
 		$changed = $this->call([self::TOOL, $trash + ['confirm' => true, PlanState::ARGUMENT => $plan['structuredContent'][PlanState::ARGUMENT]]]);

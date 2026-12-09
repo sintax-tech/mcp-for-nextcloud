@@ -122,7 +122,8 @@ final class McpExternalGuestsTest extends IntegrationTestCase {
 			'{urn:ietf:params:xml:ns:caldav}supported-calendar-component-set'=>new SupportedCalendarComponentSet(['VEVENT']),
 		]);
 		$path = '/remote.php/dav/calendars/' . Fixtures::ALICE . '/' . $uri . '/';
-		$args = ['calendar'=>$path,'summary'=>'External invitation','start'=>'2026-12-09T12:00:00Z','end'=>'2026-12-09T13:00:00Z',
+		$start = new \DateTimeImmutable('+7 days', new \DateTimeZone('UTC'));
+		$args = ['calendar'=>$path,'summary'=>'External invitation','start'=>$start->format(DATE_ATOM),'end'=>$start->modify('+1 hour')->format(DATE_ATOM),
 			'external_guests'=>['eg66-recipient@example.net']];
 		$client = new McpClient(LoginFactory::basic(Fixtures::ALICE));
 		$initial = count($this->sinkSessions());
@@ -250,8 +251,17 @@ final class McpExternalGuestsTest extends IntegrationTestCase {
 		]);
 		$uid = 'eg66-first-series-invitation';
 		$previous = 'ORGANIZER;CN=Former Organizer:mailto:eg66-former@example.net';
-		$ics = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:eg66\r\nBEGIN:VEVENT\r\nUID:$uid\r\nDTSTAMP:20261201T000000Z\r\nDTSTART:20261209T120000Z\r\nDTEND:20261209T130000Z\r\nRRULE:FREQ=DAILY;COUNT=3\r\nSUMMARY:Imported series\r\n$previous\r\nEND:VEVENT\r\n"
-			. "BEGIN:VEVENT\r\nUID:$uid\r\nDTSTAMP:20261201T000000Z\r\nRECURRENCE-ID:20261210T120000Z\r\nDTSTART:20261210T140000Z\r\nDTEND:20261210T150000Z\r\nSUMMARY:Moved instance\r\n$previous\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
+		// Native iMIP suppresses invitations after the last occurrence.
+		$now = new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
+		$start = $now->modify('+7 days')->setTime(12, 0);
+		$stamp = $now->format('Ymd\THis\Z');
+		$first = $start->format('Ymd\THis\Z');
+		$firstEnd = $start->modify('+1 hour')->format('Ymd\THis\Z');
+		$occurrence = $start->modify('+1 day')->format('Ymd\THis\Z');
+		$moved = $start->modify('+1 day +2 hours')->format('Ymd\THis\Z');
+		$movedEnd = $start->modify('+1 day +3 hours')->format('Ymd\THis\Z');
+		$ics = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:eg66\r\nBEGIN:VEVENT\r\nUID:$uid\r\nDTSTAMP:$stamp\r\nDTSTART:$first\r\nDTEND:$firstEnd\r\nRRULE:FREQ=DAILY;COUNT=3\r\nSUMMARY:Imported series\r\n$previous\r\nEND:VEVENT\r\n"
+			. "BEGIN:VEVENT\r\nUID:$uid\r\nDTSTAMP:$stamp\r\nRECURRENCE-ID:$occurrence\r\nDTSTART:$moved\r\nDTEND:$movedEnd\r\nSUMMARY:Moved instance\r\n$previous\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
 		$backend->createCalendarObject($this->calendar, 'first-invite.ics', $ics);
 		$this->setImip(true);
 		$initial = count($this->sinkSessions());

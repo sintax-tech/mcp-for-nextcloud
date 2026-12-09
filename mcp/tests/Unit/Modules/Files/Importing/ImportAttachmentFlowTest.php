@@ -118,6 +118,30 @@ final class ImportAttachmentFlowTest extends AttachmentFlowTestCase {
 		self::assertArrayNotHasKey(self::NODE, $this->tree->nodes);
 	}
 
+	/** @return void the Files policy snapshot must still be current before committing the download */
+	public function testOtherPolicyChangeDuringTheDownloadWritesNothing(): void {
+		$this->during = function (): void {
+			$this->sharePolicy->setGrant('alice', 'files', 'move', true);
+		};
+		$this->expectException(\OCA\Mcp\Access\Policy\PolicyUnavailable::class);
+		try {
+			$this->sharePolicy->within('alice', fn () => $this->import());
+		} finally {
+			self::assertSame(1, $this->requests);
+			self::assertArrayNotHasKey(self::NODE, $this->tree->nodes);
+		}
+	}
+
+	/** @return void removing one origin keeps other origins enabled and still stops the write */
+	public function testOriginRemovedDuringTheDownloadWritesNothing(): void {
+		$this->during = function (): void {
+			$this->config->app['mcp'][\OCA\Mcp\Modules\Files\Importing\AttachmentImportSettings::HOSTS_KEY] = '["other.example"]';
+		};
+		$this->assertRefused(ImportMessages::originRefused(), fn () => $this->import());
+		self::assertSame(1, $this->requests);
+		self::assertArrayNotHasKey(self::NODE, $this->tree->nodes);
+	}
+
 	/** @return void without files.create the admission refuses before planning or downloading */
 	public function testMissingCreateGrantRefusesBeforeAnything(): void {
 		$this->sharePolicy->setGrant('alice', 'files', 'create', false);

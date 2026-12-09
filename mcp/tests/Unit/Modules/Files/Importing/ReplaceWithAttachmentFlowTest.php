@@ -86,6 +86,13 @@ final class ReplaceWithAttachmentFlowTest extends AttachmentFlowTestCase {
 		self::assertSame('old content', $this->tree->nodes[self::NODE]['content']);
 	}
 
+	/** @return void a confirmed replacement without the planned ETag must not download or write */
+	public function testMissingEtagRefusesBeforeTheDownload(): void {
+		$this->assertRefused(null, fn () => $this->replace(['etag' => null]));
+		self::assertSame(0, $this->requests);
+		self::assertSame('old content', $this->tree->nodes[self::NODE]['content']);
+	}
+
 	/** @return void without files.edit the admission refuses before anything */
 	public function testMissingEditGrantRefusesBeforeAnything(): void {
 		$this->sharePolicy->setGrant('alice', 'files', 'edit', false);
@@ -106,7 +113,9 @@ final class ReplaceWithAttachmentFlowTest extends AttachmentFlowTestCase {
 	 * @return array<string, mixed> the decoded receipt
 	 */
 	private function replace(array $extra = []): array {
-		$result = (new ReplaceWithAttachmentHandler($this->admission, $this->replacement))->handle($extra + ['file' => self::FILE, 'path' => self::PATH, 'confirm' => true], 'alice');
+		$result = (new ReplaceWithAttachmentHandler($this->admission, $this->replacement))->handle($extra + [
+			'file' => self::FILE, 'path' => self::PATH, 'confirm' => true, 'etag' => $this->tree->nodes[self::NODE]['etag'],
+		], 'alice');
 		return json_decode($result['content'][0]['text'], true, 512, JSON_THROW_ON_ERROR);
 	}
 

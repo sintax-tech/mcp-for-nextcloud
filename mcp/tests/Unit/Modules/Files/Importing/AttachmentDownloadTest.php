@@ -48,6 +48,7 @@ final class AttachmentDownloadTest extends TestCase {
 		self::assertSame('hello world', stream_get_contents($downloaded->stream()));
 		$downloaded->close();
 		self::assertFalse($this->options['allow_redirects']);
+		self::assertSame('', $this->options['proxy'], 'environment proxies must not resolve the origin');
 		self::assertSame(['https'], $this->options['protocols']);
 		self::assertFalse($this->options['decode_content']);
 		self::assertSame('identity', $this->options['headers']['Accept-Encoding']);
@@ -55,7 +56,8 @@ final class AttachmentDownloadTest extends TestCase {
 		self::assertSame(AttachmentDownload::TOTAL_SECONDS, $this->options['timeout']);
 		self::assertSame(AttachmentDownload::CONNECT_SECONDS, $this->options['connect_timeout']);
 		self::assertSame(AttachmentDownload::LOW_SPEED_SECONDS, $this->options['curl'][\CURLOPT_LOW_SPEED_TIME]);
-		self::assertFalse($this->options['nextcloud']['allow_local_address']);
+		self::assertTrue($this->options['nextcloud']['allow_local_address'], 'Nextcloud must keep the app-validated DNS pin');
+		self::assertTrue($this->options['curl'][\CURLOPT_FRESH_CONNECT]);
 		self::assertSame(1, $this->requests);
 	}
 

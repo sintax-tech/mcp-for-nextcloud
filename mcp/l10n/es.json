@@ -2899,6 +2899,7 @@
     "Downloaded from: %s" : "Descargado de: %s",
     "The attachment can weigh up to %s; its size is known only when it arrives." : "El adjunto puede pesar hasta %s; su tamaño solo se conoce cuando llega.",
     "Save chat attachment" : "Guardar adjunto del chat",
-    "Replace file with chat attachment" : "Reemplazar archivo por adjunto del chat"
+    "Replace file with chat attachment" : "Reemplazar archivo por adjunto del chat",
+    "Confirm the attachment replacement with the ETag from its plan." : "Confirme la sustitución por el adjunto con el ETag del plan."
 },"pluralForm" : "nplurals=3; plural=n == 1 ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;"
 }

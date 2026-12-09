@@ -77,6 +77,7 @@ final class AttachmentDownload {
 		try {
 			$this->clients->newClient()->get($attachment->url(), [
 				'allow_redirects' => false,
+				'proxy' => '',
 				'http_errors' => false,
 				'protocols' => ['https'],
 				'decode_content' => false,
@@ -84,9 +85,12 @@ final class AttachmentDownload {
 				'timeout' => self::TOTAL_SECONDS,
 				'headers' => ['Accept-Encoding' => 'identity'],
 				'sink' => $sink,
-				'nextcloud' => ['allow_local_address' => false],
+				// The app already rejected every non-global IP. Skip Nextcloud's second DNS lookup so it
+				// cannot append a different address for the same host and override the verified cURL pin.
+				'nextcloud' => ['allow_local_address' => true],
 				'curl' => [
 					\CURLOPT_RESOLVE => [$pinned],
+					\CURLOPT_FRESH_CONNECT => true,
 					\CURLOPT_LOW_SPEED_LIMIT => self::LOW_SPEED_BYTES,
 					\CURLOPT_LOW_SPEED_TIME => self::LOW_SPEED_SECONDS,
 				],

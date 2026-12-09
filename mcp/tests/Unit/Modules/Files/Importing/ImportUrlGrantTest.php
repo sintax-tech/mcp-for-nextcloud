@@ -21,8 +21,8 @@ use PHPUnit\Framework\TestCase;
  * access level of the admin page grants it.
  */
 final class ImportUrlGrantTest extends TestCase {
-	/** Files operations published before 1.6.0. */
-	private const LEGACY = ['read', 'edit', 'create', 'move', 'restore', 'share', 'link', 'delete', 'tags', 'comments', 'move_across', 'favorites', 'office_edit'];
+	/** Files operations before the attachment grant, in the PM-73 matrix order. */
+	private const LEGACY = ['read', 'edit', 'create', 'move', 'move_across', 'restore', 'delete', 'share', 'link', 'tags', 'comments', 'favorites', 'office_edit'];
 
 	/** @return void the operation is appended last and denied by default */
 	public function testNewOperationIsCatalogedAndDeniedByDefault(): void {

@@ -30,7 +30,7 @@ final class ImportMessages {
 	public static function replaceTool(): string {
 		return 'Replace the content of an EXISTING file in Nextcloud with a file the user attached in this chat, any type. '
 			. 'Pass the attachment in `file` exactly as the client provides it and the path of the file to replace; pass the '
-			. 'etag you read to refuse a file changed since. Requires files.import_url and files.edit. Without confirm: true it '
+			. 'etag from the plan when confirming, to refuse a file changed since. Requires files.import_url and files.edit. Without confirm: true it '
 			. 'returns the plan and downloads nothing; with confirm: true the server downloads the attachment once from an origin '
 			. 'the administrator allowed, within the size limit, and only then writes it over the file, keeping its id, a native '
 			. 'version and the Files pre-write copy. A failed download leaves the file untouched. Outside your personal folder '
@@ -66,6 +66,11 @@ final class ImportMessages {
 	/** @return string description of the path of files_replace_with_attachment */
 	public static function existingPath(): string {
 		return 'Full path of the existing file to replace, e.g. /Reports/Report.pdf';
+	}
+
+	/** @return string the refusal of a confirmed replacement without the planned ETag */
+	public static function replacementEtagRequired(): string {
+		return Translator::t('Confirm the attachment replacement with the ETag from its plan.');
 	}
 
 	/** @return string the refusal of a link that is not an HTTPS link of an allowed origin */

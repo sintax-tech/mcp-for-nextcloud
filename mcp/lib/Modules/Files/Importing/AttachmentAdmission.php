@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Modules\Files\Importing;
 
 use OCA\Mcp\Access\Grants\GrantPolicy;
+use OCA\Mcp\Access\Policy\PolicyResolver;
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use OCA\Mcp\L10n\Translator;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
@@ -26,12 +27,14 @@ final class AttachmentAdmission {
 	 * @param ImportTransport $transport the server's HTTP transport profile
 	 * @param GrantPolicy $policy the grants of the user, read again on every check
 	 * @param AttachmentDownload $download the single download
+	 * @param PolicyResolver $resolver reassembles the current policy without recording observations
 	 */
 	public function __construct(
 		private AttachmentImportSettings $settings,
 		private ImportTransport $transport,
 		private GrantPolicy $policy,
 		private AttachmentDownload $download,
+		private PolicyResolver $resolver,
 	) {
 	}
 
@@ -60,15 +63,41 @@ final class AttachmentAdmission {
 	 */
 	public function source(AttachmentReference $attachment, int $limit, string $userId, string $operation): callable {
 		return function () use ($attachment, $limit, $userId, $operation): DownloadedAttachment {
+			$revision = $this->policy->operationRevision($userId);
+			$this->assertRevision($userId, $revision);
 			$downloaded = $this->download->fetch($attachment, $limit);
 			try {
 				$this->recheck($userId, $operation);
+				$this->assertRevision($userId, $revision);
+				if (!in_array($attachment->host(), $this->settings->hosts(), true)) {
+					throw new ToolFailure(ImportMessages::originRefused());
+				}
+				$currentLimit = $this->settings->maxBytes();
+				if ($downloaded->size > $currentLimit) {
+					throw new ToolFailure(ImportMessages::tooLarge($currentLimit));
+				}
 			} catch (\Throwable $e) {
 				$downloaded->close();
 				throw $e;
 			}
 			return $downloaded;
 		};
+	}
+
+	/**
+	 * @param string $userId authenticated actor
+	 * @param string $revision revision of the active operation snapshot
+	 * @throws PolicyUnavailable when an administrator changed the policy since admission
+	 */
+	private function assertRevision(string $userId, string $revision): void {
+		$fresh = $this->resolver->begin($userId, observe: false);
+		try {
+			if ($fresh->revision !== $revision) {
+				throw new PolicyUnavailable('Policy changed during the operation');
+			}
+		} finally {
+			$fresh->close();
+		}
 	}
 
 	/**

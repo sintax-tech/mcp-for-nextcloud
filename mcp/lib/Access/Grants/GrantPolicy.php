@@ -121,13 +121,16 @@ class GrantPolicy implements ScopeReader {
 	}
 
 	/**
-	 * Immutable resource predicates of this operation, including every fresh group restriction.
-	 * Consumers holding the snapshot must call allows(), not authorize from its candidate-root summary.
 	 * @param string $userId Authenticated actor.
-	 * @return ScopeGuard Snapshot rebuilt on the next operation, regardless of UID invalidation events.
+	 * @return ScopeGuard Immutable resource predicates of this operation; use allows() to authorize.
 	 */
 	public function scopeSnapshot(string $userId): ScopeGuard {
 		return $this->read($userId, static fn (PolicyOperationContext $context): ScopeGuard => $context->scope());
+	}
+
+	/** @return string Revision of the authenticated actor's active operation snapshot. */
+	public function operationRevision(string $uid): string {
+		return $this->read($uid, static fn (PolicyOperationContext $context): string => $context->revision);
 	}
 
 	/**

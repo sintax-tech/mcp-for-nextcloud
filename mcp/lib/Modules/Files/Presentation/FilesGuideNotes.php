@@ -126,7 +126,7 @@ final class FilesGuideNotes {
 				. 'confirmed, check the file before repeating.',
 			'files_import_attachment saves a file the user attached in the chat as a NEW file and needs files.import_url and files.create; '
 				. 'files_replace_with_attachment writes it over an EXISTING file and needs files.import_url and files.edit, with the Files pre-write copy, '
-				. 'native versioning, ETag, locks and the same file id. Both exist only when the administrator turned attachment imports on and the '
+				. 'native versioning, locks and the same file id. Include the ETag from the replacement plan when confirming. Both exist only when the administrator turned attachment imports on and the '
 				. 'server transport qualifies (no proxy, no diagnostics event log or profiler). Pass the `file` object exactly as the client gives it '
 				. '(ChatGPT fills it through openai/fileParams); clients that do not pass attachments to the server cannot use these tools. The plan '
 				. 'downloads nothing; the confirmed call downloads once over HTTPS from an origin the administrator allowed (files.oaiusercontent.com '

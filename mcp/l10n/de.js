@@ -2851,6 +2851,7 @@ OC.L10N.register(
     "Downloaded from: %s" : "Heruntergeladen von: %s",
     "The attachment can weigh up to %s; its size is known only when it arrives." : "Der Anhang darf bis zu %s groß sein; seine Größe ist erst bekannt, wenn er ankommt.",
     "Save chat attachment" : "Chat-Anhang speichern",
-    "Replace file with chat attachment" : "Datei durch Chat-Anhang ersetzen"
+    "Replace file with chat attachment" : "Datei durch Chat-Anhang ersetzen",
+    "Confirm the attachment replacement with the ETag from its plan." : "Bestätigen Sie das Ersetzen durch den Anhang mit dem ETag aus dem Plan."
 },
 "nplurals=2; plural=(n != 1);");

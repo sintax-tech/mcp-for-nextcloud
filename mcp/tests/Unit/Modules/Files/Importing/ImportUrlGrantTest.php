@@ -77,7 +77,7 @@ final class ImportUrlGrantTest extends TestCase {
 		self::assertSame(1, preg_match('/catalog\.tiers\.files = (\[.*\])/', $source, $match));
 		$tiers = json_decode(str_replace("'", '"', $match[1]), true, flags: JSON_THROW_ON_ERROR);
 		self::assertNotContains('import_url', array_merge(...$tiers));
-		self::assertSame(1, preg_match('/catalog\.optIn\.files = (\[.*\])/', $source, $optIn));
-		self::assertSame(['import_url'], json_decode(str_replace("'", '"', $optIn[1]), true, flags: JSON_THROW_ON_ERROR));
+		self::assertSame(1, preg_match('/catalog\.manualOperations = \{ \.\.\.catalog\.manualOperations, files: (\[[^\]]*\]) \}/', $source, $manual));
+		self::assertSame(['import_url'], json_decode(str_replace("'", '"', $manual[1]), true, flags: JSON_THROW_ON_ERROR));
 	}
 }

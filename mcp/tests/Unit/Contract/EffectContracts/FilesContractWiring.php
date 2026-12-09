@@ -27,6 +27,7 @@ use OCA\Mcp\Tests\Unit\Access\FileTypes\FileTypePolicyFixture;
 use OCA\Mcp\Access\FileTypes\FileTypeGuard;
 use OCA\Mcp\Platform\FileAccess\LockAwareWrite;
 use OCA\Mcp\Platform\FileAccess\ActorRoot;
+use OCA\Mcp\Modules\Files\Creation\ExclusiveFileCreation;
 use OCA\Mcp\Modules\Files\Writing\ContentTypeGate;
 use OCA\Mcp\Modules\Files\FilesModule;
 use OCP\App\IAppManager;
@@ -136,6 +137,7 @@ final class FilesContractWiring {
 			IDBConnection::class => $this->db(),
 			ITimeFactory::class => $this->time(),
 			LockAwareWrite::class => (new FakeLockManager())->service($this->test),
+			ExclusiveFileCreation::class => $this->tree->exclusiveCreation(),
 			FileTypeGuard::class => FileTypePolicyFixture::off($this->test),
 			ContentTypeGate::class => AbsentFileTypePolicy::gate($this->test),
 			IFilenameValidator::class => new FakeFilenameValidator(),

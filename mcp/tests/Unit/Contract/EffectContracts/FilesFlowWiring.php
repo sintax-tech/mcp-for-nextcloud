@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Tests\Unit\Contract\EffectContracts;
 
 use OCA\Mcp\Modules\Files\Checkout\CheckoutTokenStore;
+use OCA\Mcp\Modules\Files\Creation\ExclusiveFileCreation;
 use OCA\Mcp\Platform\Backups\BackupSettingsDocument;
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Access\Guests\GuestRestrictions;
@@ -183,6 +184,7 @@ final class FilesFlowWiring {
 			IUserSession::class => $this->mock(IUserSession::class),
 			ITimeFactory::class => $this->time(),
 			LockAwareWrite::class => $this->locks->service($this->test),
+			ExclusiveFileCreation::class => $this->tree->exclusiveCreation(),
 			FileTypeGuard::class => FileTypePolicyFixture::off($this->test),
 			ContentTypeGate::class => AbsentFileTypePolicy::gate($this->test),
 			IFilenameValidator::class => new FakeFilenameValidator(),

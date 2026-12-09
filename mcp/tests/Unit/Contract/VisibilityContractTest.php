@@ -175,6 +175,10 @@ final class VisibilityContractTest extends TestCase {
 				$args[] = FilesActorRootFixture::create($this, $this->tree->rootFolder());
 				continue;
 			}
+			if ($name === \OCA\Mcp\Modules\Files\Creation\ExclusiveFileCreation::class) {
+				$args[] = $this->tree->exclusiveCreation();
+				continue;
+			}
 			if ($name === \OCA\Mcp\Platform\FileAccess\FileReplacement::class) {
 				// The port Files registers for itself, as in the app: the guarded replacement of files_replace.
 				$args[] = $this->build(\OCA\Mcp\Modules\Files\Editing\ProtectedFileReplacement::class);

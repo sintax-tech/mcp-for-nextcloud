@@ -30,6 +30,17 @@ final class XlsxWorkbookEdit {
 	}
 
 	/**
+	 * @param int $bytes measured or reported archive size
+	 * @return void
+	 * @throws ToolFailure when the package exceeds the editing ceiling
+	 */
+	public static function assertPackageSize(int $bytes): void {
+		if ($bytes > self::MAX_PACKAGE_BYTES) {
+			throw new ToolFailure(XlsxEditingMessages::refusal(XlsxRefusal::WORKBOOK_TOO_LARGE, ''));
+		}
+	}
+
+	/**
 	 * @param string $bytes the workbook as stored
 	 * @param string $sheet the sheet name the caller gave
 	 * @param list<array{0:XlsxCellRef,1:XlsxCellValue}> $cells cells and values
@@ -38,9 +49,7 @@ final class XlsxWorkbookEdit {
 	 * @throws ToolFailure when the workbook, the sheet or a cell is refused
 	 */
 	public function apply(string $bytes, string $sheet, array $cells, bool $rewrite): array {
-		if (strlen($bytes) > self::MAX_PACKAGE_BYTES) {
-			throw new ToolFailure(XlsxEditingMessages::refusal(XlsxRefusal::WORKBOOK_TOO_LARGE, ''));
-		}
+		self::assertPackageSize(strlen($bytes));
 		$budget = XlsxEditBudget::of(strlen($bytes), $cells);
 		$package = $this->open($bytes);
 		unset($bytes); // The open package owns a temporary copy.

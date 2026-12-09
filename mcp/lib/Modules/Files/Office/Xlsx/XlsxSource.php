@@ -44,9 +44,7 @@ final class XlsxSource {
 			}
 			NodeAccess::checkEtag($file, $etag);
 			// Refused on its reported size, before a byte is read: only a file within the editor's own ceiling is held.
-			if ((int)$file->getSize() > XlsxWorkbookEdit::MAX_PACKAGE_BYTES) {
-				throw new ToolFailure(XlsxEditingMessages::refusal(XlsxRefusal::WORKBOOK_TOO_LARGE, ''));
-			}
+			XlsxWorkbookEdit::assertPackageSize((int)$file->getSize());
 			// A change after this read is caught by the ETag the replacement checks right before it writes.
 			return ReplaceSource::read($file, min($this->text->maxFileBytes(), XlsxWorkbookEdit::MAX_PACKAGE_BYTES));
 		});

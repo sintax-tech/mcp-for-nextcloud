@@ -193,7 +193,7 @@ final class XlsxSheetSizeTest extends TestCase {
 		$path = tempnam(sys_get_temp_dir(), 'xlsxrss');
 		file_put_contents($path, self::packageWithMedia(20 * 1024 * 1024 - 4096));
 		try {
-			[$used, $result, $peak] = $this->probe($path, ['A1' => 'x'], '128M');
+			[, $result, $peak] = $this->probe($path, ['A1' => 'x'], '128M', checkMetadata: true);
 		} finally {
 			unlink($path);
 		}
@@ -281,12 +281,13 @@ final class XlsxSheetSizeTest extends TestCase {
 	 * @param string $path the workbook
 	 * @param array<string,mixed>|null $cells the cells to write, null for B2 and A1
 	 * @param string $limit memory_limit of the child process
+	 * @param bool $checkMetadata use the same size guard as the handler before loading the archive
 	 * @return array{0:int,1:string,2:int} resident bytes the edit took, its result and the peak of the whole process
 	 */
-	private function probe(string $path, ?array $cells = null, string $limit = '-1'): array {
+	private function probe(string $path, ?array $cells = null, string $limit = '-1', bool $checkMetadata = false): array {
 		$output = [];
 		exec(escapeshellarg(PHP_BINARY) . ' -d memory_limit=' . $limit . ' ' . escapeshellarg(__DIR__ . '/xlsx-rss-probe.php') . ' ' . escapeshellarg($path)
-			. ($cells === null ? '' : ' ' . escapeshellarg((string)json_encode($cells))) . ' 2>&1', $output, $status);
+			. ($cells === null ? '' : ' ' . escapeshellarg((string)json_encode($cells))) . ($checkMetadata ? ' metadata' : '') . ' 2>&1', $output, $status);
 		self::assertSame(0, $status, implode("\n", $output));
 		[$used, $peak, $result] = explode(' ', (string)end($output), 3);
 		return [(int)$used, $result, (int)$peak];

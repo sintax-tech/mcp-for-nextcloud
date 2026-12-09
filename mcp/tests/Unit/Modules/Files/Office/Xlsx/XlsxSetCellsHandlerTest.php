@@ -69,6 +69,15 @@ final class XlsxSetCellsHandlerTest extends TestCase {
 		$this->handler($replacement)->plan(['path' => '/f.xlsx', 'sheet' => 'Plan', 'cells' => ['A0' => 1]], 'alice');
 	}
 
+	/** @return void The input is refused by its reported size before content is fetched or a temporary archive is opened. */
+	public function testAnOversizedWorkbookIsRefusedFromItsMetadata(): void {
+		$replacement = $this->replacement();
+		$replacement->expects(self::never())->method('replace');
+		$this->expectException(ToolFailure::class);
+		$this->expectExceptionMessage('workbook file is larger than 8 MiB');
+		$this->handler($replacement, reportedSize: XlsxWorkbookEdit::MAX_PACKAGE_BYTES + 1)->plan($this->arguments(), 'alice');
+	}
+
 	public function testThePlanShowsEachCellAndWritesNothing(): void {
 		$replacement = $this->replacement();
 		$replacement->expects(self::never())->method('replace');
@@ -173,9 +182,10 @@ final class XlsxSetCellsHandlerTest extends TestCase {
 	 * @param FileReplacement $replacement the guarded replacement
 	 * @param bool $edit whether files.edit is granted
 	 * @param string $name the stored file name
+	 * @param int|null $reportedSize size announced by the storage when its content must never be read
 	 * @return XlsxSetCellsHandler the handler over one stored file
 	 */
-	private function handler(FileReplacement $replacement, bool $edit = true, string $name = 'f.xlsx'): XlsxSetCellsHandler {
+	private function handler(FileReplacement $replacement, bool $edit = true, string $name = 'f.xlsx', ?int $reportedSize = null): XlsxSetCellsHandler {
 		$policy = $this->createMock(GrantPolicy::class);
 		$policy->method('granted')->willReturnCallback(static fn (string $uid, string $module, string $operation): bool => $edit && [$module, $operation] === ['files', 'edit']);
 		$file = $this->createMock(File::class);
@@ -187,8 +197,8 @@ final class XlsxSetCellsHandlerTest extends TestCase {
 		});
 		$file->method('isReadable')->willReturn(true);
 		$file->method('getEtag')->willReturnCallback(fn (): string => $this->etag);
-		$file->method('getSize')->willReturnCallback(fn (): int => strlen($this->stored));
-		$file->method('getContent')->willReturnCallback(fn (): string => $this->stored);
+		$file->method('getSize')->willReturnCallback(fn (): int => $reportedSize ?? strlen($this->stored));
+		$file->expects($reportedSize === null ? self::any() : self::never())->method('getContent')->willReturnCallback(fn (): string => $this->stored);
 		$folder = $this->createMock(Folder::class);
 		$folder->method('getPath')->willReturn('/alice/files');
 		$folder->method('get')->willReturn($file);
@@ -199,7 +209,7 @@ final class XlsxSetCellsHandlerTest extends TestCase {
 		$session = $this->createMock(IUserSession::class);
 		$session->method('getUser')->willReturn($user);
 		$temp = $this->createMock(ITempManager::class);
-		$temp->method('getTemporaryFile')->willReturnCallback(static fn () => tempnam(sys_get_temp_dir(), 'xlsx'));
+		$temp->expects($reportedSize === null ? self::any() : self::never())->method('getTemporaryFile')->willReturnCallback(static fn () => tempnam(sys_get_temp_dir(), 'xlsx'));
 		$memory = $this->createMock(MemoryLimit::class);
 		$memory->method('value')->willReturn('-1');
 		$text = new ToolTextContent(new TextExtractor($temp, new FileReadLimit((new InMemoryConfig())->mock($this), $memory)));

@@ -14,6 +14,7 @@ use OCA\Mcp\Modules\Files\Creation\FileExists;
 use OCA\Mcp\Modules\Files\Creation\ProtectedFileDestination;
 use OCA\Mcp\Modules\Files\Editing\ProtectedFileReplacement;
 use OCA\Mcp\Modules\Files\Importing\DownloadedAttachment;
+use OCA\Mcp\Platform\FileAccess\CommonMessages;
 use OCA\Mcp\Tests\Integration\OAuth\OAuthAccountTestCase;
 use OCA\Mcp\Tests\Integration\Support\CheckoutCapabilityHttp;
 use OCA\Mcp\Tests\Integration\Support\Credential;
@@ -62,7 +63,8 @@ final class ExclusiveFileCreationConcurrencyTest extends OAuthAccountTestCase {
 
 			$payload = "BINARY\0HEADER\xff" . random_bytes(131072);
 			$sha256 = hash('sha256', $payload);
-			$davUrl = $this->davUrl($this->uid, '/lock-proof/imported.bin');
+			$path = '/lock-proof/imported.txt';
+			$davUrl = $this->davUrl($this->uid, $path);
 			$probed = false;
 			$davReplies = [];
 			$mcpCreateReply = null;
@@ -72,6 +74,7 @@ final class ExclusiveFileCreationConcurrencyTest extends OAuthAccountTestCase {
 				$destination,
 				$payload,
 				$sha256,
+				$path,
 				$dav,
 				$davUrl,
 				$client,
@@ -79,13 +82,14 @@ final class ExclusiveFileCreationConcurrencyTest extends OAuthAccountTestCase {
 				&$davReplies,
 				&$mcpCreateReply,
 			): array {
-				$plan = $destination->inspect($this->uid, '/lock-proof/imported.bin');
+				$plan = $destination->inspect($this->uid, $path);
 				return $destination->createFrom(
 					$this->uid,
 					$plan['path'],
 					static function () use (
 						$payload,
 						$sha256,
+						$path,
 						$dav,
 						$davUrl,
 						$client,
@@ -94,6 +98,7 @@ final class ExclusiveFileCreationConcurrencyTest extends OAuthAccountTestCase {
 						&$mcpCreateReply,
 					): DownloadedAttachment {
 						$stream = LockProbeStream::open($payload, static function () use (
+							$path,
 							$dav,
 							$davUrl,
 							$client,
@@ -108,10 +113,9 @@ final class ExclusiveFileCreationConcurrencyTest extends OAuthAccountTestCase {
 									'Content-Type: application/octet-stream',
 								], $bytes);
 							}
-							$mcpCreateReply = $client->tool('files_create', [
-								'path' => '/lock-proof/imported.bin',
+							$mcpCreateReply = $client->write('files_create', [
+								'path' => $path,
 								'content' => 'mcp-intruder-bytes',
-								'confirm' => true,
 							]);
 						});
 						return new DownloadedAttachment($stream, strlen($payload), $sha256);
@@ -127,17 +131,18 @@ final class ExclusiveFileCreationConcurrencyTest extends OAuthAccountTestCase {
 			foreach ($davReplies as $kind => $reply) {
 				self::assertSame(404, $reply['status'], "Concurrent WebDAV PUT ($kind) must be refused during the write");
 				self::assertStringContainsString('Sabre\\DAV\\Exception\\NotFound', $reply['body']);
-				self::assertStringContainsString('lock-proof/imported.bin', $reply['body']);
+				self::assertStringContainsString(ltrim($path, '/'), $reply['body']);
 			}
 			self::assertNotNull($mcpCreateReply);
-			self::assertTrue($mcpCreateReply->isError(), 'Concurrent MCP files_create must be refused while locked');
+			self::assertTrue($mcpCreateReply->isError(), $mcpCreateReply->describe());
+			self::assertSame(CommonMessages::locked(), $mcpCreateReply->text());
 
 			self::assertSame('saved', $receipt['outcome'] ?? null);
 			self::assertTrue($receipt['verified'] ?? false);
 			self::assertSame(strlen($payload), $receipt['size'] ?? null);
 			self::assertSame($sha256, $receipt['sha256'] ?? null);
 
-			$saved = $root->get('lock-proof/imported.bin');
+			$saved = $root->get(ltrim($path, '/'));
 			self::assertSame($payload, $saved->getContent());
 			$webdavGet = Http::request('GET', $davUrl, ['Authorization: ' . $dav->authorization()]);
 			self::assertSame(200, $webdavGet['status']);

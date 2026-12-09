@@ -14,6 +14,8 @@ use OCA\Mcp\Tests\Unit\Tools\Files\Sharing\FakeShares;
 use PHPUnit\Framework\TestCase;
 /** Complete endpoint flow of the DOCX edit, including stale plans, hidden targets and strict confirmation. */
 final class DocxEffectsContractTest extends TestCase {
+	use OfficeZipTimezone;
+
 	/** @return void */
 	public function testDocxEditFlow(): void {
 		$tree = new FakeTree($this);

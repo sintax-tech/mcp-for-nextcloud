@@ -24,6 +24,8 @@ use PHPUnit\Framework\TestCase;
  * file, frozen through the endpoint over a fake tree. Workbooks are shown by their text, read with the OF-0 reader.
  */
 final class FilesOfficeXlsxEffectsContractTest extends TestCase {
+	use OfficeZipTimezone;
+
 	/** The workbook alice edits, as she sees it. */
 	private const PATH = '/Planilhas/orcamento.xlsx';
 	/** Its absolute path in the fake tree. */

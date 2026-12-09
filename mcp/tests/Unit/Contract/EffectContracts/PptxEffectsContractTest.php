@@ -13,6 +13,8 @@ use OCA\Mcp\Tests\Unit\Tools\FakeTree;
 use PHPUnit\Framework\TestCase;
 /** Complete endpoint flow of the PPTX edit, including stale plans, hidden targets and strict confirmation. */
 final class PptxEffectsContractTest extends TestCase {
+	use OfficeZipTimezone;
+
 	/** @return void */
 	public function testPptxEditFlow(): void {
 		$tree = new FakeTree($this);

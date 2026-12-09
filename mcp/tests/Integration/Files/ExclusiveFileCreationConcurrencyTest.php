@@ -69,7 +69,7 @@ final class ExclusiveFileCreationConcurrencyTest extends OAuthAccountTestCase {
 			$mcpCreateReply = null;
 
 			$destination = Server::get(ProtectedFileDestination::class);
-			$receipt = NativeActorContext::run($this->uid, function () use (
+			$receipt = $this->withinFileOperation(function () use (
 				$destination,
 				$payload,
 				$sha256,
@@ -232,7 +232,7 @@ final class ExclusiveFileCreationConcurrencyTest extends OAuthAccountTestCase {
 
 			// 1. ProtectedFileDestination::createFrom() inspected before a concurrent 0-byte WebDAV PUT.
 			$destination = Server::get(ProtectedFileDestination::class);
-			$plan = NativeActorContext::run($this->uid, fn (): array => $destination->inspect($this->uid, '/lock-empty/import-race.bin'));
+			$plan = $this->withinFileOperation(fn (): array => $destination->inspect($this->uid, '/lock-empty/import-race.bin'));
 			$putEmpty = Http::request('PUT', $this->davUrl($this->uid, '/lock-empty/import-race.bin'), [
 				'Authorization: ' . $dav->authorization(),
 				'Content-Type: application/octet-stream',
@@ -240,7 +240,7 @@ final class ExclusiveFileCreationConcurrencyTest extends OAuthAccountTestCase {
 			self::assertContains($putEmpty['status'], [200, 201, 204]);
 			$emptyImportId = (int)$folder->get('import-race.bin')->getId();
 			try {
-				NativeActorContext::run($this->uid, function () use ($destination, $plan): void {
+				$this->withinFileOperation(function () use ($destination, $plan): void {
 					$destination->createFrom($this->uid, $plan['path'], static function (): DownloadedAttachment {
 						$s = fopen('php://temp', 'w+b');
 						fwrite($s, 'must-not-overwrite');
@@ -259,7 +259,7 @@ final class ExclusiveFileCreationConcurrencyTest extends OAuthAccountTestCase {
 			$directEmpty = $folder->newFile('direct-empty.bin');
 			$directId = (int)$directEmpty->getId();
 			try {
-				NativeActorContext::run($this->uid, fn () => Server::get(FileCreation::class)->write($folder, 'direct-empty.bin', 'must-not-adopt', $this->uid));
+				$this->withinFileOperation(fn () => Server::get(FileCreation::class)->write($folder, 'direct-empty.bin', 'must-not-adopt', $this->uid));
 				self::fail('FileCreation::write must refuse an existing 0-byte file');
 			} catch (FileExists) {
 				$kept = $folder->get('direct-empty.bin');
@@ -297,10 +297,11 @@ final class ExclusiveFileCreationConcurrencyTest extends OAuthAccountTestCase {
 
 			// 5. ProtectedFileReplacement::replaceFrom() replaces an existing file cleanly with SHA-256 verification.
 			$target = $folder->newFile('replaceable.bin', 'old-bytes');
+			$targetId = (int)$target->getId();
 			$replacement = Server::get(ProtectedFileReplacement::class);
 			$newBytes = "NEW\0BINARY\xffPAYLOAD";
 			$newSha = hash('sha256', $newBytes);
-			$replaced = NativeActorContext::run($this->uid, function () use ($replacement, $target, $newBytes, $newSha): array {
+			$replaced = $this->withinFileOperation(function () use ($replacement, $target, $newBytes, $newSha): array {
 				$plan = $replacement->inspect($this->uid, '/lock-empty/replaceable.bin', (string)$target->getEtag())['replaces'];
 				return $replacement->replaceFrom($this->uid, $plan['path'], static function () use ($newBytes, $newSha): DownloadedAttachment {
 					$s = fopen('php://temp', 'w+b');
@@ -309,8 +310,10 @@ final class ExclusiveFileCreationConcurrencyTest extends OAuthAccountTestCase {
 					return new DownloadedAttachment($s, strlen($newBytes), $newSha);
 				}, false, $plan['fileId'], $plan['etag']);
 			});
-			self::assertSame('saved', $replaced['outcome'] ?? null);
+			self::assertSame('replaced', $replaced['outcome'] ?? null);
 			self::assertTrue($replaced['verified'] ?? false);
+			self::assertSame($targetId, $replaced['fileId'] ?? null);
+			self::assertSame($newSha, $replaced['sha256'] ?? null);
 			self::assertSame($newBytes, $folder->get('replaceable.bin')->getContent());
 		} catch (\Throwable $error) {
 			$failure = $error;
@@ -318,6 +321,18 @@ final class ExclusiveFileCreationConcurrencyTest extends OAuthAccountTestCase {
 		} finally {
 			$session->close($failure);
 		}
+	}
+
+	/**
+	 * Gives direct Files calls the native actor and policy snapshot that an MCP request opens.
+	 *
+	 * @template T
+	 * @param \Closure(): T $work Files operation to run.
+	 * @return T The result of the operation.
+	 */
+	private function withinFileOperation(\Closure $work): mixed {
+		return NativeActorContext::run($this->uid,
+			fn () => Server::get(GrantPolicy::class)->within($this->uid, $work));
 	}
 
 	private function davUrl(string $uid, string $path): string {

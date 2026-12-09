@@ -114,6 +114,11 @@ final class PolicyOperationContext {
 		return in_array($module, $this->blocked, true);
 	}
 
+	/** @return bool|null Grant admission, including the permission migration gate. */
+	public function admittedGrant(string $module, string $operation): ?bool {
+		return $this->blocked($module) ? false : $this->granted($module, $operation)->allowed;
+	}
+
 	public function granted(string $module, string $operation): GrantResolution {
 		self::validate($module, $operation);
 		return $this->resolve('grant_' . $module . '_' . $operation, $module, $operation,

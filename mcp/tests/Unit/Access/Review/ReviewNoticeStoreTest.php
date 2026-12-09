@@ -63,7 +63,7 @@ final class ReviewNoticeStoreTest extends TestCase {
 			$this->rig->data->app[$app][$key] = $value;
 			return true;
 		});
-		$first = new ReviewNoticeStore($appConfig, $this->rig->writer, $this->rig->db);
+		$first = new ReviewNoticeStore($appConfig, $this->rig->writer);
 		$first->append('grant_fold', [['from' => 'first']]);
 		$this->assertInstanceOf(PolicyUnavailable::class, $refused, 'the other request cannot write while the mutex is held');
 		$this->assertSame(['items' => [['from' => 'first']], 'total' => 1], $other->get('grant_fold'));
@@ -92,4 +92,14 @@ final class ReviewNoticeStoreTest extends TestCase {
 			}
 		}
 	}
+	public function testAnUnrelatedTransactionCannotAppendAReviewNotice(): void {
+		$this->rig->db->beginTransaction();
+		try {
+			$this->expectException(\LogicException::class);
+			$this->rig->notices->appendHeld('grant_fold', [['a' => 1]]);
+		} finally {
+			$this->rig->db->rollBack();
+		}
+	}
+
 }

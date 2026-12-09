@@ -204,6 +204,39 @@ final class GrantFoldRunnerTest extends TestCase {
 		$this->assertSame(200, $controller->retry()->getStatus());
 	}
 
+	public function testRemovedGroupMembershipCannotBecomeAnIndividualAllow(): void {
+		$this->rig->group('staff', ['notes' => ['edit']], ['ana']);
+		$this->rig->data->user['ana']['mcp'] = ['grant_notes_legacy_split' => '1'];
+		// The group membership changes after preparation, before the attempt obtains the policy mutex.
+		$this->rig->database->beforeStatement = function (): void {
+			$this->rig->members['staff'] = [];
+		};
+
+		$this->assertSame(['test-notes'], $this->rig->runner->run([self::fold()]));
+		$this->assertSame([], $this->rig->values('ana'));
+		$this->assertSame(['group staff edit lost legacy_split', 'user ana edit lost edit'], $this->entries());
+	}
+
+	public function testAnInstallRetryUsesTheInstallPathWithoutReviewNotices(): void {
+		$fold = new GrantFold('test-read', 'notes', [new FoldRule('read', ['read', 'legacy_sub'], FoldRule::ALL, null, 'note.read', true)], ['read' => true, 'legacy_sub' => false]);
+		$gate = new GrantFoldGate($this->rig->config, [$fold]);
+		$install = new GrantFoldInstallStep($this->rig->runner, $gate);
+		$this->rig->database->beforeStatement = static function (): void {
+			throw new PolicyUnavailable('Injected mutex failure');
+		};
+		try {
+			$install->run($this->createMock(IOutput::class));
+			$this->fail('Install must fail before recording the fold');
+		} catch (PolicyUnavailable) {
+			$this->assertSame(['notes'], $gate->blocked());
+		}
+		$controller = new GrantFoldController('mcp', $this->createMock(IRequest::class), $this->rig->runner, $gate, new NullLogger());
+		$this->assertSame(200, $controller->retry()->getStatus());
+		$this->assertSame([], $gate->blocked());
+		$this->assertSame('["test-read"]', $this->rig->data->app['mcp'][GrantFoldRunner::APPLIED_KEY]);
+		$this->assertNull($this->rig->notices->get(GrantFoldRunner::NOTICE));
+	}
+
 	public function testRunningAgainChangesNothing(): void {
 		$this->rig->data->user['ana']['mcp'] = ['grant_notes_edit' => '1', 'grant_notes_legacy_split' => '1'];
 		$this->rig->runner->run([self::fold()]);
@@ -281,7 +314,7 @@ final class GrantFoldRunnerTest extends TestCase {
 		$step = new GrantFoldStep($this->rig->runner);
 		$this->assertSame('Fold the MCP grants of merged operations', $step->getName());
 		$step->run($this->createMock(IOutput::class));
-		$install = new GrantFoldInstallStep($this->rig->runner);
+		$install = new GrantFoldInstallStep($this->rig->runner, new GrantFoldGate($this->rig->config));
 		$this->assertSame('Record the MCP grant folds of this version', $install->getName());
 		$install->run($this->createMock(IOutput::class));
 		$expected = array_map(static fn (GrantFold $fold): string => $fold->id, GrantFolds::all());

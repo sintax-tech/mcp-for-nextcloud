@@ -33,7 +33,7 @@ final class GrantFoldStep implements IRepairStep {
 
 	/** @param IOutput $output native output @return void */
 	public function run(IOutput $output): void {
-		foreach ($this->runner->run($this->gate?->folds() ?? GrantFolds::all()) as $id) {
+		foreach ($this->runner->resume($this->gate?->folds() ?? GrantFolds::all()) as $id) {
 			$output->info('Applied grant fold ' . $id);
 		}
 	}

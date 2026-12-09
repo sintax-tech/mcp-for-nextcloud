@@ -86,6 +86,15 @@ test('T9: every operation shows its result, first gate and grant; unknown is nev
 	assert.deepEqual(ui.ids['mcp-inspector-calendar-operation'].all('option').map((o) => o.value), ['read', 'edit'])
 })
 
+test('the inspector names a pending permission migration', async () => {
+	const ui = await app((url) => url.includes('/inspector/access')
+		? [200, { revision: '7', operations: [row('calendar', 'read', false, 'grant_fold', 'default')] }] : undefined)
+	ui.ids['mcp-inspector-user'].value = 'alice'
+	await ui.submit('mcp-inspector-form')
+	assert.match(ui.ids['mcp-inspector-access'].textContent, /The permission migration must finish/)
+	assert.doesNotMatch(ui.ids['mcp-inspector-access'].textContent, /grant_fold/)
+})
+
 test('A5: a path answer names the folder an exclusion is inherited from, for the administrator', async () => {
 	const ui = await app((url) => url.startsWith('/apps/mcp/api/inspector/path')
 		? [200, { reason: 'excluded', gate: 'exclusion', exclusion: 'tag_folder', folder: '/Secret' }] : undefined)

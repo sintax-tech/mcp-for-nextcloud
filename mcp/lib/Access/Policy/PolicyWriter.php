@@ -170,6 +170,11 @@ class PolicyWriter implements PolicyExecutionContract, GlobalCommandsContract, G
 		return $this->execution->runInternal($uids, $prepare, $apply);
 	}
 
+	/** @throws \LogicException Outside an active attempt of this policy writer. */
+	public function assertLocalAttempt(): void {
+		$this->context->localPhase();
+	}
+
 	/** @param string $uid Exact cache owner discovered under the mutex @throws PolicyUnavailable On cache failure. */
 	public function touchUserConfig(string $uid): void {
 		$this->context->touchUserConfig($this->userConfig, $uid);

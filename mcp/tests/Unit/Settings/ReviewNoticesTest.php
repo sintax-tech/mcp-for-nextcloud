@@ -54,8 +54,18 @@ final class ReviewNoticesTest extends TestCase {
 	public function testPendingMigrationShowsTheBlockedModulesAndRetryButton(): void {
 		$this->assertStringNotContainsString('mcp-grant-fold-retry', self::render([]));
 		$html = self::render([], ['calendar', 'mail']);
-		$this->assertStringContainsString('MCP access is paused for calendar, mail', $html);
+		$this->assertStringContainsString('MCP access is paused for Calendar, Mail', $html);
 		$this->assertStringContainsString('class="mcp-grant-fold-retry">Try again</button>', $html);
+	}
+
+	#[RunInSeparateProcess]
+	#[PreserveGlobalState(false)]
+	public function testReviewNotesNameTheActualCalendarCapability(): void {
+		$html = self::render([['id' => 'grant_fold', 'total' => 1, 'items' => [[
+			'scope' => 'user', 'subject' => 'Alice', 'module' => 'calendar', 'operation' => 'edit',
+			'change' => 'widened', 'note' => 'calendar.edit.series', 'missing' => ['occurrence.edit'], 'covered' => [],
+		]]]]);
+		$this->assertStringContainsString('calendar.edit now also changes whole recurring series and single occurrences', $html);
 	}
 
 	#[RunInSeparateProcess]

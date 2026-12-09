@@ -4508,7 +4508,11 @@
 			})
 		}
 	}
-	/** Retry the permission migration, then reload the review notices and access matrix. */
+	/**
+	 * Retry the permission migration, then reload the review notices and access matrix.
+	 * @param {object} context admin root and authenticated API
+	 * @return {void}
+	 */
 	function bindGrantFoldRetry(context) {
 		const notice = context.root.querySelector('#mcp-grant-fold-blocked')
 		const button = notice?.querySelector('.mcp-grant-fold-retry')
@@ -9308,6 +9312,7 @@
 				app: t('mcp', 'The app of this module is not available to the user.'),
 				logs_available: t('mcp', 'The server log cannot be read on this instance.'),
 				logs_role: t('mcp', 'The user does not have the role needed to read the server log.'),
+				grant_fold: t('mcp', 'The permission migration must finish before this module can be used.'),
 				grant: t('mcp', 'Not granted.'),
 				grant_unknown: t('mcp', 'Unknown: the grant depends on a group whose policy cannot be confirmed now.'),
 				resource_scope: t('mcp', 'Outside the resource scope of this user.'),

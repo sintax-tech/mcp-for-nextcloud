@@ -8,7 +8,6 @@ declare(strict_types=1);
 namespace OCA\Mcp\Access\Grants\Migration;
 
 use OCA\Mcp\Access\Grants\GrantPolicy;
-use OCA\Mcp\Access\Policy\GroupSourceClassifier;
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use OCA\Mcp\Access\Policy\PolicyWriter;
 use OCA\Mcp\Access\Review\ReviewNoticeStore;
@@ -43,7 +42,7 @@ final class GrantFoldRunner {
 	 * @param GroupGrantsMapper $groups groups holding a stored grant
 	 * @param GroupGrantRows $rows exact group rows, known or not
 	 * @param GroupLifeMapper $life group lifecycles: only an active group grants
-	 * @param GroupSourceClassifier $sources native group backends: whether a group may grant, and its members
+	 * @param GrantFoldMembership $membership directory preparation and local membership confirmation
 	 * @param ReviewNoticeStore $notices admin review notices
 	 */
 	public function __construct(
@@ -53,7 +52,7 @@ final class GrantFoldRunner {
 		private GroupGrantsMapper $groups,
 		private GroupGrantRows $rows,
 		private GroupLifeMapper $life,
-		private GroupSourceClassifier $sources,
+		private GrantFoldMembership $membership,
 		private ReviewNoticeStore $notices,
 	) {}
 
@@ -92,6 +91,20 @@ final class GrantFoldRunner {
 	}
 
 	/**
+	 * @param list<GrantFold> $folds currently registered folds
+	 * @return list<string> Ids applied, including an interrupted install finished by this call.
+	 * @throws PolicyUnavailable When the migration cannot be completed.
+	 */
+	public function resume(array $folds): array {
+		if ($folds === []) {
+			return [];
+		}
+		$fresh = GrantFoldGate::installedFresh($this->config) ?? throw new PolicyUnavailable('Fresh grant folds are unreadable');
+		$install = array_values(array_filter($folds, static fn (GrantFold $fold): bool => in_array($fold->id, $fresh, true)));
+		return [...$this->markInstalled($install), ...$this->run($folds)];
+	}
+
+	/**
 	 * Records every fold as applied without folding: a fresh install never stored the old operations, so it has
 	 * nothing to fold and nothing to review.
 	 *
@@ -100,6 +113,7 @@ final class GrantFoldRunner {
 	 * @throws PolicyUnavailable when the policy cannot be written
 	 */
 	public function markInstalled(array $folds): array {
+		if ($folds === []) { return []; }
 		$applied = [];
 		$this->writer->runInternal([], static fn () => null, function () use ($folds, &$applied): bool {
 			$applied = array_values(array_unique(array_map(static fn (GrantFold $fold): string => $fold->id, $this->pending($folds))));
@@ -136,7 +150,7 @@ final class GrantFoldRunner {
 	 * the revision still matches this preparation before applying. Under the mutex, active lifecycles are checked
 	 * again because deletion can suspend a group without moving the policy revision.
 	 * @param list<GrantFold> $pending candidate folds
-	 * @return array<string, array{gids:list<string>, members:array<string,list<string>>}> directory input by module
+	 * @return array<string, array{gids:list<string>, members:array<int|string,array{read:\Closure():array<string,string>,users:array<string,string>}>}> directory input by module
 	 * @throws PolicyUnavailable If storage or the directory cannot be read.
 	 */
 	private function prepare(array $pending): array {
@@ -152,14 +166,7 @@ final class GrantFoldRunner {
 				}
 				$gids = array_values(array_unique($gids));
 				sort($gids, SORT_STRING);
-				$members = [];
-				foreach ($this->life->forGroups($gids) as $lifecycle) {
-					$gid = $lifecycle['groupId'];
-					if ($lifecycle['state'] === GroupLifeMapper::ACTIVE && $this->sources->trusted($gid)) {
-						$members[$gid] = array_values($this->sources->members($gid));
-					}
-				}
-				$prepared[$module] = ['gids' => $gids, 'members' => $members];
+				$prepared[$module] = ['gids' => $gids, 'members' => $this->membership->prepare($this->life->forGroups($gids))];
 			}
 		} catch (\UnexpectedValueException|\OCP\DB\Exception $e) {
 			throw new PolicyUnavailable('Cannot read the stored grants', previous: $e);
@@ -218,23 +225,23 @@ final class GrantFoldRunner {
 	/**
 	 * Reads every source once in bulk under the mutex, then folds users with a stored source or a granting group.
 	 * @param GrantFold $fold the fold
-	 * @param array<string, list<string>> $members members by trusted group
+	 * @param array<int|string,array{read:\Closure():array<string,string>,users:array<string,string>}> $members trusted group membership
 	 * @param array<string, array{before:list<string>, after:list<string>}> $groups active grants before and after
 	 * @param array{items:list<array>, total:int} $changes review entries and total
 	 * @return void
 	 */
 	private function users(GrantFold $fold, array $members, array $groups, array &$changes): void {
-		$users = $membership = [];
+		$users = $membership = $fresh = [];
 		$prefix = 'grant_' . $fold->module . '_';
 		foreach ($fold->sources() as $operation) {
 			foreach ($this->userConfig->getValuesByUsers(GrantPolicy::APP, $prefix . $operation, ValueType::MIXED) as $uid => $value) {
 				$users[':' . $uid][$operation] = $value;
 			}
 		}
-		foreach (array_intersect_key($members, $groups) as $gid => $uids) {
-			foreach ($uids as $uid) {
+		foreach (array_intersect_key($members, $groups) as $gid => $group) {
+			foreach ($group['users'] as $uid) {
 				$users[':' . $uid] ??= [];
-				$membership[':' . $uid][] = $groups[$gid];
+				$membership[':' . $uid][$gid] = $groups[$gid];
 			}
 		}
 		ksort($users, SORT_STRING);
@@ -243,6 +250,13 @@ final class GrantFoldRunner {
 			$raw = array_map(static fn (mixed $value): string => $value === '1' ? '1' : '0', $stored);
 			$memberGrants = $membership[$key] ?? [];
 			$outcome = $fold->user($uid, $raw, array_column($memberGrants, 'before'), array_column($memberGrants, 'after'));
+			if ($memberGrants !== [] && in_array('1', $outcome['values'], true)) {
+				$individual = $fold->user($uid, $raw, [], [])['values'];
+				$allows = array_filter($outcome['values'], static fn (?string $value): bool => $value === '1');
+				if (array_diff_assoc($allows, $individual) !== []) {
+					$this->membership->confirm($uid, array_keys($memberGrants), $members, $fresh);
+				}
+			}
 			$writes = [];
 			foreach ($outcome['values'] as $operation => $value) {
 				if ($value !== ($stored[$operation] ?? null) || ($value === null && array_key_exists($operation, $stored))) {

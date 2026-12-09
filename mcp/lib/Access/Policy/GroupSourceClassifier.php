@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Access\Policy;
 
+use Closure;
 use OCP\Group\Backend\INamedBackend;
 use OCP\GroupInterface;
 use OCP\IGroupManager;
@@ -28,8 +29,7 @@ class GroupSourceClassifier {
 	/** Read the source once for both diagnostics. @return array{trusted:bool, exists:bool} */
 	public function classify(string $gid): array {
 		$serving = $this->serving($gid);
-		return ['trusted' => count($serving) === 1 && $serving[0] instanceof INamedBackend
-			&& $serving[0]->getBackendName() === 'Database', 'exists' => $serving !== []];
+		return ['trusted' => self::database($serving) !== null, 'exists' => $serving !== []];
 	}
 
 	/**
@@ -50,19 +50,44 @@ class GroupSourceClassifier {
 	 * @throws PolicyUnavailable when a backend cannot be read or answers an invalid list
 	 */
 	public function members(string $gid): array {
+		$members = [];
+		foreach ($this->serving($gid) as $backend) {
+			$members += self::readMembers($backend, $gid);
+		}
+		return $members;
+	}
+
+	/**
+	 * Classifies the source now and returns a fresh read on the exact Database backend if trusted.
+	 * The returned reader may be used under the policy mutex without consulting any external directory.
+	 * @param string $gid Exact native group identity.
+	 * @return Closure():array<string, string>|null Local reader of UID by digest.
+	 * @throws PolicyUnavailable When the source cannot be classified.
+	 */
+	public function trustedMembersReader(string $gid): ?Closure {
+		$backend = self::database($this->serving($gid));
+		return $backend === null ? null : static fn (): array => self::readMembers($backend, $gid);
+	}
+
+	/** @param list<GroupInterface> $serving Backends serving an exact group identity. */
+	private static function database(array $serving): ?GroupInterface {
+		return count($serving) === 1 && $serving[0] instanceof INamedBackend && $serving[0]->getBackendName() === 'Database'
+			? $serving[0] : null;
+	}
+
+	/** @return array<string, string> UID by digest @throws PolicyUnavailable On invalid or unavailable membership. */
+	private static function readMembers(GroupInterface $backend, string $gid): array {
 		try {
+			$uids = $backend->usersInGroup($gid);
+			if (!is_array($uids)) {
+				throw new \UnexpectedValueException('Invalid backend member list');
+			}
 			$members = [];
-			foreach ($this->serving($gid) as $backend) {
-				$uids = $backend->usersInGroup($gid);
-				if (!is_array($uids)) {
-					throw new \UnexpectedValueException('Invalid backend member list');
+			foreach ($uids as $uid) {
+				if (!is_string($uid)) {
+					throw new \UnexpectedValueException('Invalid backend member id');
 				}
-				foreach ($uids as $uid) {
-					if (!is_string($uid)) {
-						throw new \UnexpectedValueException('Invalid backend member id');
-					}
-					$members[hash('sha256', $uid)] = $uid;
-				}
+				$members[hash('sha256', $uid)] = $uid;
 			}
 			return $members;
 		} catch (PolicyUnavailable $e) {

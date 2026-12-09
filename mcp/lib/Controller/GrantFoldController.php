@@ -38,7 +38,7 @@ final class GrantFoldController extends Controller {
 	/** @return JSONResponse success, or 503 if the migration still cannot be applied */
 	public function retry(): JSONResponse {
 		try {
-			$this->runner->run($this->gate->folds());
+			$this->runner->resume($this->gate->folds());
 		} catch (Throwable $e) {
 			$this->logger->error('Could not apply the MCP permission migration', ['exception' => $e]);
 			return new JSONResponse(['error' => 'Unavailable'], Http::STATUS_SERVICE_UNAVAILABLE);

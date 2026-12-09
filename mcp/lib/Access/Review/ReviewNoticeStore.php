@@ -8,11 +8,9 @@ declare(strict_types=1);
 namespace OCA\Mcp\Access\Review;
 
 use InvalidArgumentException;
-use LogicException;
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use OCA\Mcp\Access\Policy\PolicyWriter;
 use OCP\IAppConfig;
-use OCP\IDBConnection;
 
 /**
  * Notices the administrator must review once, shown on the admin page until dismissed: one notice per id, each a
@@ -34,9 +32,8 @@ final class ReviewNoticeStore {
 	/**
 	 * @param IAppConfig $appConfig official app config
 	 * @param PolicyWriter $writer the policy mutex
-	 * @param IDBConnection $db official connection, to tell whether a caller already holds the mutex
 	 */
-	public function __construct(private IAppConfig $appConfig, private PolicyWriter $writer, private IDBConnection $db) {}
+	public function __construct(private IAppConfig $appConfig, private PolicyWriter $writer) {}
 
 	/**
 	 * Appends entries to a notice, creating it, or reopening it after a dismissal, under the policy mutex.
@@ -62,12 +59,10 @@ final class ReviewNoticeStore {
 	 * @param int|null $total total entries if the caller capped the retained items
 	 * @return void
 	 * @throws InvalidArgumentException for an invalid id
-	 * @throws LogicException outside a policy transaction
+	 * @throws \LogicException Outside an active attempt of this policy writer.
 	 */
 	public function appendHeld(string $id, array $items, ?int $total = null): void {
-		if (!$this->db->inTransaction()) {
-			throw new LogicException('Review notices change only under the policy mutex');
-		}
+		$this->writer->assertLocalAttempt();
 		$total ??= count($items);
 		if ($total < count($items)) {
 			throw new InvalidArgumentException('The notice total cannot be smaller than the retained list');

@@ -180,6 +180,8 @@ final class RoutesTest extends TestCase {
 			'o_auth#token' => ['BruteForceProtection', 'NoCSRFRequired', 'PublicPage'],
 			// Admin-only and CSRF-protected: dismissing a review notice changes no permission.
 			'review_notice#dismiss' => [],
+			// Only an administrator with a valid CSRF token may retry the migration.
+			'grant_fold#retry' => [],
 		];
 	}
 

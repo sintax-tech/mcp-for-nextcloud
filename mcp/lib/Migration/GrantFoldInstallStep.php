@@ -8,7 +8,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Migration;
 
 use OCA\Mcp\Access\Grants\Migration\GrantFoldRunner;
-use OCA\Mcp\Access\Grants\Migration\GrantFolds;
+use OCA\Mcp\Access\Grants\Migration\GrantFoldGate;
 use OCP\Migration\IOutput;
 use OCP\Migration\IRepairStep;
 
@@ -18,8 +18,11 @@ use OCP\Migration\IRepairStep;
  * a policy the installation never had; an upgrade runs GrantFoldStep instead.
  */
 final class GrantFoldInstallStep implements IRepairStep {
-	/** @param GrantFoldRunner $runner the one fold command */
-	public function __construct(private GrantFoldRunner $runner) {}
+	/**
+	 * @param GrantFoldRunner $runner the one fold command
+	 * @param GrantFoldGate $gate registered folds and durable fresh install intent
+	 */
+	public function __construct(private GrantFoldRunner $runner, private GrantFoldGate $gate) {}
 
 	/** @return string native repair step label */
 	public function getName(): string {
@@ -28,6 +31,7 @@ final class GrantFoldInstallStep implements IRepairStep {
 
 	/** @param IOutput $output native output @return void */
 	public function run(IOutput $output): void {
-		$this->runner->markInstalled(GrantFolds::all());
+		$this->gate->rememberFreshInstall();
+		$this->runner->markInstalled($this->gate->folds());
 	}
 }

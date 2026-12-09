@@ -22,6 +22,10 @@ foreach ($notice['items'] as $item) {
 	}
 	$others = implode(', ', array_map(static fn (mixed $source): string => $item['module'] . '.' . (string)$source, $item['missing']));
 	$widened = match ($item['note'] ?? null) {
+		'calendar.read.subscriptions' => $l->t('calendar.read now also includes subscribed calendars, read-only and treated as untrusted data.'),
+		'calendar.create.series' => $l->t('calendar.create now also creates recurring series.'),
+		'calendar.edit.series' => $l->t('calendar.edit now also changes whole recurring series and single occurrences, and splits a series together with calendar.create.'),
+		'calendar.delete.occurrences' => $l->t('calendar.delete now also cancels single occurrences of a recurring series.'),
 		default => $l->t('%1$s now also covers %2$s.', [$grant, $others]),
 	};
 	$covered = implode(', ', array_map(static fn (mixed $source): string => $item['module'] . '.' . (string)$source, is_array($item['covered'] ?? null) ? $item['covered'] : []));

@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Tests\Unit\Access\Grants\Migration;
 
 use OCA\Mcp\Access\Grants\Migration\GrantFoldGate;
+use OCA\Mcp\Access\Grants\Migration\GrantFoldMembership;
 use OCA\Mcp\Access\Grants\Migration\GrantFoldRunner;
 use OCA\Mcp\Access\Policy\{GroupTrustObserver, LogsRoleReader, MembershipReader, PolicyResolver};
 use OCA\Mcp\Access\ResourceScope\Groups\{GroupScopeReader, GroupScopeSource};
@@ -101,25 +102,26 @@ final class GrantFoldRig {
 			$this->appConfig, $mock(\OCP\IUserManager::class), $mock(\OCP\AppFramework\Utility\ITimeFactory::class), $authUsers,
 			$mock(\OCA\Mcp\Db\RecheckMapper::class), $mock(PolicyEventProcessor::class), new GroupGrantsMapper($this->db),
 			new \OCA\Mcp\Db\GroupLifeMapper($this->db), new \OCA\Mcp\Access\Policy\Credentials\CredentialHolders(new \OCA\Mcp\OAuth\Storage\OAuthStore($this->db), $authUsers));
-		$this->notices = new ReviewNoticeStore($this->appConfig, $writer, $this->db);
+		$this->notices = new ReviewNoticeStore($this->appConfig, $writer);
 		$sources = $mock(GroupSourceClassifier::class);
-		$sources->method('trusted')->willReturnCallback(function (string $gid): bool {
-			Assert::assertFalse($this->db->inTransaction(), 'the directory is read outside the policy transaction');
+		$sources->method('trustedMembersReader')->willReturnCallback(function (string $gid): ?\Closure {
+			Assert::assertFalse($this->db->inTransaction(), 'the directory is classified outside the policy transaction');
 			if ($this->onGroupRead !== null) {
 				($this->onGroupRead)();
 			}
-			return !in_array($gid, $this->untrusted, true);
-		});
-		$sources->method('members')->willReturnCallback(function (string $gid): array {
-			Assert::assertFalse($this->db->inTransaction(), 'the directory is read outside the policy transaction');
-			$out = [];
-			foreach ($this->members[$gid] ?? [] as $uid) {
-				$out[hash('sha256', $uid)] = $uid;
+			if (in_array($gid, $this->untrusted, true)) {
+				return null;
 			}
-			return $out;
+			return function () use ($gid): array {
+				$out = [];
+				foreach ($this->members[$gid] ?? [] as $uid) {
+					$out[hash('sha256', $uid)] = $uid;
+				}
+				return $out;
+			};
 		});
 		$this->runner = new GrantFoldRunner($writer, $this->config, $userConfig, new GroupGrantsMapper($this->db),
-			new GroupGrantRows($this->db), new GroupLifeMapper($this->db), $sources, $this->notices);
+			new GroupGrantRows($this->db), new GroupLifeMapper($this->db), new GrantFoldMembership($sources), $this->notices);
 	}
 
 	/**

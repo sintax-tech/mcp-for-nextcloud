@@ -6,6 +6,7 @@
 declare(strict_types=1);
 
 namespace OCA\Mcp\Access\Grants;
+
 use Closure;
 use InvalidArgumentException;
 use OCA\Mcp\Access\Policy\GrantUnknown;
@@ -296,8 +297,7 @@ class GrantPolicy implements ScopeReader {
 	 */
 	public function granted(string $uid, string $module, string $operation): bool {
 		self::grantKey($module, $operation);
-		return $this->read($uid, static fn (PolicyOperationContext $context): bool => !$context->blocked($module)
-			&& self::known($context->granted($module, $operation)->allowed));
+		return $this->read($uid, static fn (PolicyOperationContext $context): bool => self::known($context->admittedGrant($module, $operation)));
 	}
 
 	/**
@@ -322,12 +322,9 @@ class GrantPolicy implements ScopeReader {
 			self::grantKey($module, $operation);
 		}
 		return $this->read($uid, static function (PolicyOperationContext $context) use ($module, $operations): bool {
-			if ($context->blocked($module)) {
-				return false;
-			}
 			$unknown = false;
 			foreach ($operations as $operation) {
-				$allowed = $context->granted($module, $operation)->allowed;
+				$allowed = $context->admittedGrant($module, $operation);
 				if ($allowed === true) {
 					return true;
 				}

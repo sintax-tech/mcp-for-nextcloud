@@ -37,7 +37,11 @@
 			})
 		}
 	}
-	/** Retry the permission migration, then reload the review notices and access matrix. */
+	/**
+	 * Retry the permission migration, then reload the review notices and access matrix.
+	 * @param {object} context admin root and authenticated API
+	 * @return {void}
+	 */
 	function bindGrantFoldRetry(context) {
 		const notice = context.root.querySelector('#mcp-grant-fold-blocked')
 		const button = notice?.querySelector('.mcp-grant-fold-retry')

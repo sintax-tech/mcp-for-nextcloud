@@ -76,8 +76,17 @@
 		 * @param {object|null} inherited inherited values read for the active cell, null while unknown
 		 */
 		function planLevel(user, module, level, inherited) {
+			if (module !== null && level === 'none') {
+				return context.planModuleDenial(user, module, true)
+			}
 			const operations = context.operationsOf(module)
 			return context.planTarget(user, module, context.levels.targetFor(module, operations, level), inherited)
+		}
+
+		/** @return {Array<object>} Set or remove the single deny-only preference for a whole module. */
+		function planModuleDenial(user, module, deny) {
+			if (context.moduleDenied(user, module) === deny) return []
+			return [{ uid: user.uid, module, operation: '*', state: deny ? 'deny' : 'inherit' }]
 		}
 
 		/** Plan removal of the cell's individual values so its inheritance applies.
@@ -119,6 +128,6 @@
 				|| (command.state === 'inherit' && inherited?.eligible?.allowed !== true)))
 		}
 
-		Object.assign(context, { inheritedValues, planTarget, planLevel, planInherit, planOperation, losesEligibility })
+		Object.assign(context, { inheritedValues, planTarget, planLevel, planModuleDenial, planInherit, planOperation, losesEligibility })
 	}
 })((globalThis.window || globalThis).OCA.Mcp.Admin)

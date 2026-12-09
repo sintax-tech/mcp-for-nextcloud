@@ -76,6 +76,7 @@
 			return {
 				individual_allow: t('mcp', 'Individual: allowed'),
 				individual_deny: t('mcp', 'Individual: denied'),
+				module_deny: t('mcp', 'Denied for the whole module'),
 				group: t('mcp', 'Group: {groups}', { groups }),
 				default: t('mcp', 'Default'),
 				invalid: t('mcp', 'Invalid stored value (denied)'),
@@ -89,6 +90,16 @@
 		 */
 		function resultText(allowed) {
 			return allowed === true ? t('mcp', 'Allowed') : allowed === false ? t('mcp', 'Blocked') : t('mcp', 'Unknown')
+		}
+
+		/** @param {string[]} gates prerequisite checks the user or administrator must activate */
+		function activationText(gates) {
+			const labels = {
+				eligibility: t('mcp', '“Can connect” is on'),
+				connection: t('mcp', 'the personal connection is on'),
+				app: t('mcp', 'the app is available'),
+			}
+			return t('mcp', 'Allowed when all apply: {conditions}', { conditions: gates.map((gate) => labels[gate]).join(', ') }, undefined, { escape: false })
 		}
 
 		/** What a path or calendar answer means, from its codes (AccessInspector, CalendarAccessExplainer).
@@ -117,6 +128,6 @@
 			}
 		}
 
-		Object.assign(context, { moduleName, operationName, gateText, grantText, sourceText, resultText, explanation })
+		Object.assign(context, { moduleName, operationName, gateText, grantText, sourceText, resultText, explanation, activationText })
 	}
 })((globalThis.window || globalThis).OCA.Mcp.Admin)

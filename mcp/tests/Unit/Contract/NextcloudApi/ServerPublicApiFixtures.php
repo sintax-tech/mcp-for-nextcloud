@@ -14,7 +14,8 @@ namespace OCA\Mcp\Tests\Unit\Contract\NextcloudApi;
  */
 final class ServerPublicApiFixtures {
 	/** The server public interfaces this generator adds. */
-	public const CLASSES = ['OCP\\ITagManager', 'OCP\\ITags', 'OCP\\Security\\ICrypto', 'OCA\\DAV\\CalDAV\\TipBroker', 'OCA\\DAV\\CalDAV\\Schedule\\IMipService', 'OCA\\DAV\\CalDAV\\DefaultCalendarValidator', 'OCA\\DAV\\DAV\\CustomPropertiesBackend', 'OCA\\DAV\\Db\\PropertyMapper', 'OCA\\DAV\\ServerFactory', 'OCP\\Calendar\\IAvailabilityResult', 'OCP\\Calendar\\ICalendar', 'OCP\\Config\\ValueType'];
+	public const CLASSES = ['OCP\\ITagManager', 'OCP\\ITags', 'OCP\\Security\\ICrypto', 'OCA\\DAV\\CalDAV\\TipBroker', 'OCA\\DAV\\CalDAV\\Schedule\\IMipService', 'OCA\\DAV\\CalDAV\\DefaultCalendarValidator', 'OCA\\DAV\\DAV\\CustomPropertiesBackend', 'OCA\\DAV\\Db\\PropertyMapper', 'OCA\\DAV\\ServerFactory', 'OCP\\Calendar\\IAvailabilityResult', 'OCP\\Calendar\\ICalendar', 'OCP\\Config\\ValueType',
+		'OCP\\App\\Events\\AppEnableEvent', 'OCP\\App\\Events\\AppDisableEvent', 'OCP\\App\\Events\\AppUpdateEvent'];
 
 	/** Static generator only. */
 	private function __construct() {

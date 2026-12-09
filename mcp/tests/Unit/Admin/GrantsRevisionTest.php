@@ -124,6 +124,38 @@ final class GrantsRevisionTest extends TestCase {
 		$this->assertSame('9007199254740993', $this->controller()->index('', '', 1)->getData()['revision']);
 	}
 
+	/** A module denial masks every operation and survives loss of availability, without overwriting saved cells. */
+	public function testModuleDenialBeforeEligibilityAndAppAvailabilityCanBeUndone(): void {
+		$this->fx->enabledApps = [];
+		$this->fx->config->user['ana']['mcp']['grant_notes_edit'] = '1';
+		$response = $this->controller(['commands' => [self::command('ana', 'notes', '*', 'deny')]])->commands();
+		self::assertStatus(200, $response);
+		$saved = $response->getData();
+		$this->assertSame(['grant_notes_edit' => '1', 'deny_module_notes' => '0'], $this->raw('ana'));
+		$page = $this->controller()->index('', '', 1)->getData();
+		$this->assertArrayHasKey('notes', $page['unavailableCatalog']);
+		$this->assertFalse($page['users'][0]['eligible']);
+		$this->assertFalse($page['users'][0]['grants']['notes']['read']);
+
+		$this->fx->enabledApps = ['notes'];
+		$page = $this->controller()->index('', '', 1)->getData();
+		$this->assertArrayHasKey('notes', $page['catalog']);
+		$this->assertSame([false], array_values(array_unique($page['users'][0]['grants']['notes'])));
+		$this->assertSame('module_deny', $page['users'][0]['origins']['grants']['notes']['edit']['source']);
+		self::assertStatus(200, $this->controller(['receiptId' => $saved['receiptId'], 'expectedRevision' => $saved['revision']])->undo());
+		$this->assertSame(['grant_notes_edit' => '1'], $this->raw('ana'));
+		$this->assertTrue($this->fx->policy->granted('ana', 'notes', 'edit'));
+	}
+
+	/** The whole-module command never accepts an allow, a non-catalog module or a null module. */
+	public function testInvalidModuleDenialCommandsWriteNothing(): void {
+		$before = $this->snapshot();
+		foreach ([['notes', 'allow'], ['unlisted', 'deny'], [null, 'deny']] as [$module, $state]) {
+			self::assertStatus(400, $this->controller(['commands' => [self::command('ana', $module, '*', $state)]])->commands());
+		}
+		$this->assertSame($before, $this->snapshot());
+	}
+
 	/** @return array<string, array{string, array<string, mixed>}> every policy write route with a valid body */
 	public static function writes(): array {
 		return [

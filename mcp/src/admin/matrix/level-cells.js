@@ -51,6 +51,7 @@
 			const name = context.moduleLabels()[module] || module
 			const level = levels.levelOf(module, operations, user.grants[module])
 			const reason = context.unavailableReason(user, module)
+			const denied = operations.some((operation) => user.origins?.grants?.[module]?.[operation]?.source === 'module_deny')
 			if (reason !== null || level === 'unknown') {
 				const unknown = reason === null
 				context.paintState(cell, 'unavailable', unknown ? t('mcp', 'Access is unknown. A group policy or directory is unavailable; retry after checking the group.') : reason)
@@ -69,9 +70,9 @@
 					? t('mcp', 'Allows nothing')
 					: t('mcp', 'Allows: {operations}', { operations: allowed.map((operation) => labels[operation] || operation).join(', ') }, undefined, { escape: false })
 				context.paintState(cell, allowed.length === 0 ? 'denied' : 'allowed')
-				const source = context.markText(origin, kind)
+				const source = denied ? t('mcp', 'Denied for the whole module') : context.markText(origin, kind)
 				const individual = kind === 'exception'
-				const icon = context.markIcon(origin, kind)
+				const icon = denied ? 'icon-user' : context.markIcon(origin, kind)
 				const parts = []
 				if (icon !== null) {
 					const glyph = context.el('span', { className: 'mcp-origin-icon ' + icon })

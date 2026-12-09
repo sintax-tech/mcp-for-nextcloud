@@ -506,7 +506,7 @@ final class ResolutionCoreTest extends TestCase {
 			finally { $context->close(); }
 		}
 		$elapsed = (hrtime(true) - $started) / 1e6;
-		$cells = array_sum(array_map('count', GrantCatalog::CATALOG)) + 2;
+		$cells = 2 + count(GrantCatalog::CATALOG) + array_sum(array_map('count', GrantCatalog::CATALOG));
 		$this->assertSame(50 * $cells, $this->data->batchCalls);
 		// Each fresh unit needs four policy SELECTs, one personal scope read and one group scope read.
 		// seed() gives this account one group: caching that extra read across the 50 units would hide policy changes.

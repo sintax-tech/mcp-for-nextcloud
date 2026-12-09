@@ -141,6 +141,9 @@ class Application extends App implements IBootstrap {
 			$c->get(ServerIdentity::class),
 			$c->get(ResourceRegistry::class),
 		));
+		foreach ([\OCP\App\Events\AppEnableEvent::class, \OCP\App\Events\AppDisableEvent::class, \OCP\App\Events\AppUpdateEvent::class] as $event) {
+			$context->registerEventListener($event, \OCA\Mcp\Settings\Integration\AppReadAvailabilityListener::class);
+		}
 	}
 
 	/** @param IBootContext $context unused; the app needs no boot-time work */

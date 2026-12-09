@@ -75,10 +75,10 @@ test('T9: every operation shows its result, first gate and grant; unknown is nev
 	await ui.submit('mcp-inspector-form')
 	const rows = ui.ids['mcp-inspector-access'].all('tr').slice(1).map((tr) => tr.all('th').concat(tr.all('td')).map((cell) => cell.textContent))
 	assert.deepEqual(rows, [
-		['Notes: read', 'Allowed', '—', 'Default'],
-		['Notes: edit', 'Blocked', 'Not granted.', 'Default'],
-		['Calendar: read', 'Unknown', 'Unknown: the grant depends on a group whose policy cannot be confirmed now.', 'Group awaiting confirmation: ldap-team'],
-		['Calendar: edit', 'Blocked', 'The MCP service is switched off.', 'Individual: allowed'],
+		['Notes: read', 'Allowed', '—', 'Default', '—'],
+		['Notes: edit', 'Blocked', 'Not granted.', 'Default', '—'],
+		['Calendar: read', 'Unknown', 'Unknown: the grant depends on a group whose policy cannot be confirmed now.', 'Group awaiting confirmation: ldap-team', '—'],
+		['Calendar: edit', 'Blocked', 'The MCP service is switched off.', 'Individual: allowed', '—'],
 	])
 	assert.match(ui.calls[0].url, /^\/apps\/mcp\/api\/inspector\/access\?uid=alice$/)
 	assert.equal(ui.calls[0].options.headers.requesttoken, 'token', 'the CSRF token travels with every question')
@@ -181,7 +181,9 @@ async function inspected(operations) {
 }
 
 test('S10: when one general check blocks every operation, one sentence says which and how to fix it', async () => {
-	const ui = await inspected(verdictRows('connection'))
+	const operations = verdictRows('connection')
+	operations[0].activationRequired = ['connection', 'app']
+	const ui = await inspected(operations)
 	const text = ui.ids['mcp-inspector-access'].textContent.replace(/\s+/g, ' ')
 	assert.match(text, /alice cannot use any MCP tool\. The user has not switched on their MCP connection\. They turn it on in their personal settings, under MCP for Cloud\./)
 	const squash = (li) => li.textContent.replace(/\s+/g, ' ')
@@ -189,9 +191,9 @@ test('S10: when one general check blocks every operation, one sentence says whic
 	assert.deepEqual(checks.slice(0, 4), ['✓ Account active: passed', '✓ MCP service on: passed', '✓ Can connect: passed', '✕ Personal connection on: blocks'])
 	const service = await inspected(verdictRows('service'))
 	assert.deepEqual(service.ids['mcp-inspector-access'].all('li').map(squash).slice(0, 4), ['✓ Account active: passed', '✕ MCP service on: blocks', '— Can connect: not checked', '— Personal connection on: not checked'])
-	assert.match(text, /What each module grants, once the general check is fixed:/)
-	assert.ok(!/Notes Blocked/.test(text), 'the general block is not repeated on every module')
-	assert.match(text, /Notes Read Default/, 'the level the grants give, not the blocked result')
+	assert.match(text, /Effective now Notes Blocked Default — Allowed when all apply: the personal connection is on, the app is available: read/)
+	const pending = ui.ids['mcp-inspector-access'].all('tr')[1].all('td').at(-1)
+	assert.match(pending.textContent, /Allowed when all apply: the personal connection is on, the app is available/)
 	const unknown = await inspected(verdictRows('eligibility_unknown'))
 	assert.match(unknown.ids['mcp-inspector-access'].all('li').map(squash)[2], /^\? Can connect: not confirmed$/)
 })

@@ -290,7 +290,7 @@ class GrantPolicy implements ScopeReader {
 	 * @param string $uid Nextcloud user id
 	 * @param string $module key of CATALOG
 	 * @param string $operation operation listed for the module in CATALOG
-	 * @return bool the resolved grant: individual Allow or Deny, else a group that may grant it, else
+	 * @return bool the resolved grant: module denial, individual Allow or Deny, else a group that may grant it, else
 	 *     {@see self::defaultGranted()} (denied while the module waits for a grant fold)
 	 * @throws InvalidArgumentException for a module or operation outside CATALOG
 	 * @throws PolicyUnavailable when the grant is unknown or cannot be read
@@ -390,7 +390,7 @@ class GrantPolicy implements ScopeReader {
 	/**
 	 * The resolved policy of many users over one revision snapshot (PolicyResolver::beginMany), for the admin matrix.
 	 * The booleans keep their 1.0.8 meaning; null marks a value that is unknown (it depended only on a group of
-	 * indeterminate policy). origins says where each value comes from: individual_allow, individual_deny, group (with
+	 * indeterminate policy). origins says where each value comes from: module_deny, individual_allow, individual_deny, group (with
 	 * the granting groups), default, invalid or unknown (with the indeterminate groups).
 	 *
 	 * @param list<string> $uids Nextcloud user ids

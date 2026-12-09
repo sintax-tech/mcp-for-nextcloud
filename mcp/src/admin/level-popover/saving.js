@@ -39,7 +39,8 @@
 				context.render()
 				return
 			}
-			if (window.OCA.Mcp.Admin.mailGrants && !window.OCA.Mcp.Admin.mailGrants.confirmWrites(commands.filter((command) => command.state === 'allow'))) {
+			const allows = commands.filter((command) => command.state === 'allow')
+			if (window.OCA.Mcp.Admin.mailGrants && !window.OCA.Mcp.Admin.mailGrants.confirmWrites(allows)) {
 				context.render()
 				return
 			}
@@ -81,7 +82,7 @@
 			const row = [...(table?.tBodies?.[0]?.rows || [])].find((candidate) => candidate.dataset.uid === uid)
 			const key = module === null ? 'eligible' : module
 			const cell = [...(row?.cells || [])].find((candidate) => candidate.dataset.levelKey === key)
-			cell?.querySelector('button')?.focus()
+			;(cell?.querySelector('button') || row?.querySelector('.mcp-row-actions-button'))?.focus()
 		}
 
 		/**

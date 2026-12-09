@@ -95,7 +95,7 @@ final class GrantMatrixTest extends TestCase {
 		$this->fx->policy->setGrant('ana', 'notes', 'edit', true);
 		$this->fx->config->batchCalls = 0;
 		$page = $this->fx->matrix()->page('', '', 1);
-		$this->assertSame(2 + array_sum(array_map('count', GrantCatalog::CATALOG)), $this->fx->config->batchCalls);
+		$this->assertSame(2 + count(GrantCatalog::CATALOG) + array_sum(array_map('count', GrantCatalog::CATALOG)), $this->fx->config->batchCalls);
 		$ana = array_column($page['users'], null, 'uid')['ana'];
 		$this->assertTrue($ana['eligible']);
 		$this->assertTrue($ana['grants']['notes']['edit']);

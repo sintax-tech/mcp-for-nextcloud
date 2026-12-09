@@ -94,7 +94,7 @@ final class ToolGuide {
 		if ($modules === []) {
 			$lines[] = 'No module is available to you on this server right now.';
 		} else {
-			$lines[] = 'Grants and disabled apps are already applied: what is missing from this list you cannot call. '
+			$lines[] = 'This list reflects effective grants and apps. A whole-module denial also blocks future operations. '
 				. 'The modules available to you are ' . implode(', ', array_keys($modules)) . '.';
 			$lines[] = '';
 			foreach ($modules as $module => $tools) {

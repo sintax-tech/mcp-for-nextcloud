@@ -9,6 +9,7 @@ namespace OCA\Mcp\Access\Policy;
 
 use OCA\Mcp\Db\GroupLifeMapper;
 use OCA\Mcp\Access\Grants\GrantPolicy;
+use OCA\Mcp\Access\Grants\ModuleDenial;
 use OCA\Mcp\Access\Policy\Resolution\EffectiveResult;
 use OCA\Mcp\Access\Policy\Resolution\EligibilityResolution;
 use OCA\Mcp\Access\Policy\Resolution\GrantResolution;
@@ -133,15 +134,43 @@ final class PolicyOperationContext {
 	 */
 	public function resolveEffective(string $module, string $operation, ?array $resourceIds = null): EffectiveResult {
 		$grant = $this->granted($module, $operation);
-		$eligibility = $this->eligible();
 		$scope = $this->scope()->resolution($module);
-		$gate = match (true) {
+		$gate = $this->blockingGate($module, $grant, $scope, $resourceIds);
+		return new EffectiveResult($gate === null ? true : (str_ends_with($gate, '_unknown') ? null : false),
+			$gate === 'resource_scope' ? 'out_of_scope' : ($gate ?? 'allowed'), $grant, $gate, $scope);
+	}
+
+	/**
+	 * @param string $module catalog module
+	 * @param EffectiveResult $result the current result for this module and operation, without a resource id
+	 * @return list<string> activation gates that would have to open for the current policy to permit this operation
+	 */
+	public function activationRequired(string $module, EffectiveResult $result): array {
+		if (!in_array($result->blockingGate, ['eligibility', 'connection', 'app'], true)
+			|| $this->blockingGate($module, $result->grantResolution, $result->scopeResolution, null, true) !== null) {
+			return [];
+		}
+		return array_keys(array_filter([
+			'eligibility' => $this->eligible()->allowed === false,
+			'connection' => !$this->connected(),
+			'app' => !$this->apps[$module],
+		]));
+	}
+
+	/**
+	 * @param list<string>|null $resourceIds resource path identities, or null to resolve the module only
+	 * @param bool $assumeActivation ignore known eligibility, connection and app blocks for the inspector projection
+	 * @return string|null the first gate that blocks access
+	 */
+	private function blockingGate(string $module, GrantResolution $grant, ScopeResolution $scope, ?array $resourceIds, bool $assumeActivation = false): ?string {
+		$eligibility = $this->eligible();
+		return match (true) {
 			!$this->accountEnabled => 'account',
 			!$this->serviceEnabled => 'service',
 			$eligibility->allowed === null => 'eligibility_unknown',
-			!$eligibility->allowed => 'eligibility',
-			!$this->connected() => 'connection',
-			!$this->apps[$module] => 'app',
+			!$assumeActivation && !$eligibility->allowed => 'eligibility',
+			!$assumeActivation && !$this->connected() => 'connection',
+			!$assumeActivation && !$this->apps[$module] => 'app',
 			$this->blocked($module) => 'grant_fold',
 			$module === 'logs' && !$this->logsAvailable => 'logs_available',
 			$module === 'logs' && !$this->logsPermitted => 'logs_role',
@@ -152,8 +181,6 @@ final class PolicyOperationContext {
 			$resourceIds !== null && !$this->scope()->allows($module, $resourceIds) => 'resource_scope',
 			default => null,
 		};
-		return new EffectiveResult($gate === null ? true : (str_ends_with($gate, '_unknown') ? null : false),
-			$gate === 'resource_scope' ? 'out_of_scope' : ($gate ?? 'allowed'), $grant, $gate, $scope);
 	}
 
 	/** Same resolution without the override: admin counting only, not an access decision. */
@@ -174,6 +201,10 @@ final class PolicyOperationContext {
 	private function resolve(string $key, string $module, string $operation, bool $default, bool $inherited = false): GrantResolution {
 		$this->check();
 		$raw = $inherited ? ['present' => false] : ($this->raw[$key] ?? ['present' => false]);
+		if (($this->raw[ModuleDenial::key($module)]['present'] ?? false) === true) {
+			// Only presence matters. Unexpected stored values must continue to deny.
+			return new GrantResolution(false, 'module_deny', [], $raw);
+		}
 		if ($raw['present']) {
 			return match ($raw['value']) {
 				'1' => new GrantResolution(true, 'individual_allow', [], $raw),

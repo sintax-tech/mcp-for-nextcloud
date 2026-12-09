@@ -150,7 +150,7 @@ final class GrantPolicyTest extends TestCase {
 		$this->policy->setGrant('bob', 'notes', 'delete', true);
 		$this->store->batchCalls = 0; // Measure the read, separately from transactional setters.
 		$state = $this->policy->forUsers(['alice', 'bob', 'carol', 'alice']);
-		$keys = 2 + array_sum(array_map('count', GrantCatalog::CATALOG));
+		$keys = 2 + count(GrantCatalog::CATALOG) + array_sum(array_map('count', GrantCatalog::CATALOG));
 		$this->assertSame($keys, $this->store->batchCalls);
 		$this->assertSame(['alice', 'bob', 'carol'], array_keys($state));
 		$this->assertTrue($state['alice']['eligible']);

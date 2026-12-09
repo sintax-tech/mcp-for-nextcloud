@@ -49,6 +49,18 @@
       "lib/public/Config/ValueType.php": {
         "url": "https://raw.githubusercontent.com/nextcloud/server/v34.0.0/lib/public/Config/ValueType.php",
         "sha256": "a13eda0d786c54cd874f1e15948d8e59bf02ef89bd487f792a5d332446e4115d"
+      },
+      "lib/public/App/Events/AppEnableEvent.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v34.0.0/lib/public/App/Events/AppEnableEvent.php",
+        "sha256": "87bbf9f6b692d578d588b6b4f05fc634e6a22dfb2ac86338d273ae95b6f4d5f7"
+      },
+      "lib/public/App/Events/AppDisableEvent.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v34.0.0/lib/public/App/Events/AppDisableEvent.php",
+        "sha256": "c1e5ee1c7bee040a9786af1137c8955c40f4c59f882cbe08cc31071dc4be1714"
+      },
+      "lib/public/App/Events/AppUpdateEvent.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v34.0.0/lib/public/App/Events/AppUpdateEvent.php",
+        "sha256": "21a62f24b99521f0a6993e72fdc1f941248813b28c9a1dadb05875bbf38f176c"
       }
     }
   },
@@ -102,6 +114,18 @@
       "lib/public/Config/ValueType.php": {
         "url": "https://raw.githubusercontent.com/nextcloud/server/v35.0.0/lib/public/Config/ValueType.php",
         "sha256": "a13eda0d786c54cd874f1e15948d8e59bf02ef89bd487f792a5d332446e4115d"
+      },
+      "lib/public/App/Events/AppEnableEvent.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v35.0.0/lib/public/App/Events/AppEnableEvent.php",
+        "sha256": "21ae83f4ff2bd95f17656e63a6e03b61b5bafc5f712217c20e823f8a3c214557"
+      },
+      "lib/public/App/Events/AppDisableEvent.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v35.0.0/lib/public/App/Events/AppDisableEvent.php",
+        "sha256": "dc80b718cdc14dd9fd393b94eaaab728f2537baff4c2e9e171578874e6ad01bd"
+      },
+      "lib/public/App/Events/AppUpdateEvent.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v35.0.0/lib/public/App/Events/AppUpdateEvent.php",
+        "sha256": "13a8a86a351656c943f216ddba2c67726f5af81f6b05891836f81caf1a0e4095"
       }
     }
   }

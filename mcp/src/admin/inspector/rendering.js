@@ -16,8 +16,7 @@
 	 */
 	admin.modules.inspector.rendering = function (context) {
 		/**
-		 * One line per module: the level the grants give, where it comes from, the resource scope and what blocks it. While a
-		 * general check blocks everything, the lines say what will apply once it is fixed, without repeating it on each.
+		 * One line per module for access now, with a separate list of operations that would become available.
 		 * @param {object[]} operations effective access rows returned by the inspector
 		 * @return {HTMLElement}
 		 */
@@ -32,12 +31,13 @@
 			const levelName = window.OCA.Mcp.Admin.levelLabels()
 			const items = [...byModule.entries()].map(([module, rows]) => {
 				const operationList = rows.map((row) => row.operation)
-				const values = Object.fromEntries(rows.map((row) => [row.operation, row.grant ? row.grant.allowed : row.allowed]))
+				const values = Object.fromEntries(rows.map((row) => [row.operation, row.allowed]))
 				const level = levels ? levels.levelOf(module, operationList, values) : null
 				const gates = new Set(rows.map((row) => row.blockingGate).filter((gate) => gate !== null && gate !== 'grant'))
-				const blocked = !general && rows.every((row) => row.allowed === false) && gates.size === 1 ? [...gates][0] : null
+				const blocked = rows.every((row) => row.allowed === false) && gates.size === 1 ? [...gates][0] : null
 				const origin = levels ? levels.originOf(operationList, Object.fromEntries(rows.map((row) => [row.operation, row.grant]))) : null
-				const source = origin === null ? '' : origin.source === 'individual' ? context.individualText(rows) : {
+				const denied = rows.some((row) => row.grant?.source === 'module_deny')
+				const source = denied ? t('mcp', 'Denied for the whole module') : origin === null ? '' : origin.source === 'individual' ? context.individualText(rows) : {
 					invalid: t('mcp', 'Invalid stored value (denied)'),
 					group: t('mcp', 'Group: {groups}', { groups: origin.groupIds.join(', ') }),
 					unknown: t('mcp', 'Group awaiting confirmation: {groups}', { groups: origin.groupIds.join(', ') }),
@@ -47,11 +47,16 @@
 				const state = blocked !== null
 					? context.el('span', { className: 'mcp-inspector-blocked', textContent: t('mcp', 'Blocked') })
 					: context.el('span', { className: level === 'unknown' ? 'mcp-inspector-unknown' : 'mcp-inspector-level', textContent: level === null ? '' : levelName[level] || level })
-				const detail = [blocked !== null ? context.gateText(blocked) : source, scope].filter((text) => text !== '').join(' — ')
+				const pending = rows.filter((row) => row.activationRequired?.length)
+				const activation = pending.length === 0 ? '' : t('mcp', '{activation}: {operations}', {
+					activation: context.activationText(pending[0].activationRequired),
+					operations: pending.map((row) => context.operationName(row.operation)).join(', '),
+				}, undefined, { escape: false })
+				const detail = [blocked !== null && !general ? context.gateText(blocked) : '', source, scope, activation].filter(Boolean).join(' — ')
 				return context.el('li', { className: 'mcp-inspector-module' }, [context.el('span', { className: 'mcp-inspector-module-name', textContent: context.moduleName(module) }), state, context.el('span', { className: 'mcp-hint', textContent: detail })])
 			})
 			const list = context.el('ul', { className: 'mcp-inspector-modules' }, items)
-			return general ? context.el('div', {}, [context.el('p', { className: 'mcp-hint', textContent: t('mcp', 'What each module grants, once the general check is fixed:') }), list]) : list
+			return context.el('div', {}, [context.el('h4', { textContent: t('mcp', 'Effective now') }), list])
 		}
 
 		/**
@@ -92,9 +97,10 @@
 					context.el('td', { textContent: context.resultText(row.allowed), className: 'mcp-inspector-' + (row.allowed === true ? 'allowed' : row.allowed === false ? 'blocked' : 'unknown') }),
 					context.el('td', { textContent: row.blockingGate === null ? '—' : context.gateText(row.blockingGate) }),
 					context.el('td', { textContent: context.grantText(row) + scope }),
+					context.el('td', { textContent: row.activationRequired?.length ? context.activationText(row.activationRequired) : '—' }),
 				])
 			})
-			const head = context.el('tr', {}, [t('mcp', 'Operation'), t('mcp', 'Result'), t('mcp', 'First check that blocks'), t('mcp', 'Grant')].map((text) => context.el('th', { scope: 'col', textContent: text })))
+			const head = context.el('tr', {}, [t('mcp', 'Operation'), t('mcp', 'Effective now'), t('mcp', 'First check that blocks'), t('mcp', 'Grant'), t('mcp', 'Allowed after activation')].map((text) => context.el('th', { scope: 'col', textContent: text })))
 			const table = context.el('table', { className: 'mcp-inspector-table' }, [context.el('caption', { textContent: t('mcp', 'Effective access of {user}', { user: context.inspected }) }), context.el('thead', {}, [head]), context.el('tbody', {}, rows)])
 			context.access.replaceChildren(...context.renderVerdict(data.operations), context.renderModules(data.operations),
 				context.el('details', { className: 'mcp-inspector-all' }, [context.el('summary', { textContent: t('mcp', 'Every operation') }), table]))

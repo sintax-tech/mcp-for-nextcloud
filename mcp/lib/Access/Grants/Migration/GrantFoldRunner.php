@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Access\Grants\Migration;
 
 use OCA\Mcp\Access\Grants\GrantPolicy;
+use OCA\Mcp\Access\Grants\ModuleDenial;
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use OCA\Mcp\Access\Policy\PolicyWriter;
 use OCA\Mcp\Access\Review\ReviewNoticeStore;
@@ -19,15 +20,10 @@ use OCP\Config\ValueType;
 use OCP\IConfig;
 
 /**
- * Applies the folds of stored grants (GrantFolds) once per installation, in one policy command: under the policy
- * mutex, with the revision moved, so every open admin page and every cached operation sees the new policy.
- *
- * Outside the mutex it reads what the directory knows: which groups holding an old operation may grant (trusted,
- * active) and their members. Under the mutex it reads the stored values and rows (a policy revision change during
- * directory preparation replays the command), folds every group that held a source, then every user who stored a source or belongs to a granting
- * group (GrantFold), removes the stale keys and rows, records the fold id as applied and appends the review entries to
- * the 'grant_fold' notice of the admin page. A fold already applied is skipped, so running again changes nothing.
- * A fresh install only records the ids (markInstalled), since it never had the old operations.
+ * Applies each grant fold under the policy mutex and advances the revision so readers see the new policy.
+ * It reads trusted group membership before locking and replays preparation if the revision changes.
+ * The transaction folds stored group and user policies, records applied IDs and appends review entries.
+ * A fresh install only records the IDs (markInstalled).
  */
 final class GrantFoldRunner {
 	/** App config key of the ids of the folds already applied (JSON list). */
@@ -237,6 +233,8 @@ final class GrantFoldRunner {
 	private function users(GrantFold $fold, array $members, array $groups, array &$changes): void {
 		$users = $membership = $fresh = [];
 		$prefix = 'grant_' . $fold->module . '_';
+		$moduleDenials = $fold->preset === null ? [] : $this->userConfig->getValuesByUsers(
+			GrantPolicy::APP, ModuleDenial::key($fold->module), ValueType::MIXED);
 		foreach ($fold->sources() as $operation) {
 			foreach ($this->userConfig->getValuesByUsers(GrantPolicy::APP, $prefix . $operation, ValueType::MIXED) as $uid => $value) {
 				$users[':' . $uid][$operation] = $value;
@@ -251,6 +249,9 @@ final class GrantFoldRunner {
 		ksort($users, SORT_STRING);
 		foreach ($users as $key => $stored) {
 			$uid = substr($key, 1);
+			if (array_key_exists($uid, $moduleDenials)) {
+				continue;
+			}
 			$raw = array_map(static fn (mixed $value): string => $value === '1' ? '1' : '0', $stored);
 			$memberGrants = $membership[$key] ?? [];
 			$outcome = $fold->user($uid, $raw, array_column($memberGrants, 'before'), array_column($memberGrants, 'after'));

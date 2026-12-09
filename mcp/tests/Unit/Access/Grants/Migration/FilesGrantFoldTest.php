@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Tests\Unit\Access\Grants\Migration;
 
 use OCA\Mcp\Access\Grants\GrantPolicy;
+use OCA\Mcp\Access\Grants\ModuleDenial;
 use OCA\Mcp\Access\Grants\Migration\FilesGrantFold;
 use OCA\Mcp\Access\Grants\Migration\GrantFoldGate;
 use OCA\Mcp\Access\Grants\Migration\GrantFoldRunner;
@@ -96,6 +97,21 @@ final class FilesGrantFoldTest extends TestCase {
 		self::assertSame(['ana' => [false, false]], self::effective($this->policy($rig, $gate), ['ana']));
 		self::assertNull($rig->notices->get(FilesGrantFold::NOTICE));
 		self::assertSame([], $rig->values('ana'));
+	}
+
+	/** @return void A whole-module denial makes even an otherwise Full individual policy ineligible for the fold. */
+	public function testModuleDenialKeepsThePresetFromMatching(): void {
+		$rig = new GrantFoldRig($this);
+		$gate = new GrantFoldGate($rig->config, [FilesGrantFold::fold()]);
+		foreach (self::OLD_FULL as $operation) {
+			$rig->data->user['ana']['mcp']['grant_files_' . $operation] = '1';
+		}
+		$rig->data->user['ana']['mcp'][ModuleDenial::key('files')] = '1';
+		$before = $rig->values('ana');
+		self::assertSame([FilesGrantFold::ID], $rig->runner->run($gate->folds()));
+		self::assertSame($before, $rig->values('ana'));
+		self::assertNull($rig->notices->get(FilesGrantFold::NOTICE));
+		self::assertFalse($this->policy($rig, $gate)->granted('ana', 'files', 'read'));
 	}
 
 	/**

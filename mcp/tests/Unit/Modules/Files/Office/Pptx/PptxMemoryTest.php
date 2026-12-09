@@ -46,11 +46,7 @@ final class PptxMemoryTest extends TestCase {
 	public function testNativeMemoryWithMedia(int $size, string $media, bool $accepted, string $xmlMode = 'text', int $archiveBytes = 20 * 1024 * 1024): void {
 		$path = tempnam(sys_get_temp_dir(), 'of3-rss-media');
 		try {
-			$generator = proc_open([PHP_BINARY, __DIR__ . '/PptxMemoryFixture.php', (string)$size, 'generate-' . $media, $path, $xmlMode, (string)$archiveBytes],
-				[1 => ['pipe', 'w'], 2 => ['redirect', 1]], $pipes);
-			self::assertIsResource($generator);
-			$output = stream_get_contents($pipes[1]); fclose($pipes[1]);
-			self::assertSame(0, proc_close($generator), $output);
+			$this->generate([(string)$size, 'generate-' . $media, $path, $xmlMode, (string)$archiveBytes]);
 			clearstatcache(true, $path);
 			self::assertGreaterThan($archiveBytes - 8192, filesize($path));
 			self::assertLessThan($archiveBytes, filesize($path));
@@ -70,7 +66,22 @@ final class PptxMemoryTest extends TestCase {
 			'dense-parts', 'large-parts' => 'The total XML search budget was exceeded. Specify a slide to narrow the search.',
 			default => 'Slide 1 exceeds the safe XML limit. Specify another slide to narrow the search.',
 		};
-		$this->assertMemoryCeiling($answer, [(string)$size, $mode]);
+		$path = tempnam(sys_get_temp_dir(), 'of3-rss');
+		try {
+			$this->generate([(string)$size, 'generate', $path, $mode]);
+			$this->assertMemoryCeiling($answer, [(string)$size, $mode, $path]);
+		} finally {
+			unlink($path);
+		}
+	}
+
+	/** @param list<string> $args fixture arguments @return void Prepares the archive in a separate process. */
+	private function generate(array $args): void {
+		$process = proc_open([PHP_BINARY, __DIR__ . '/PptxMemoryFixture.php', ...$args], [1 => ['pipe', 'w'], 2 => ['redirect', 1]], $pipes);
+		self::assertIsResource($process);
+		$output = stream_get_contents($pipes[1]);
+		fclose($pipes[1]);
+		self::assertSame(0, proc_close($process), $output);
 	}
 
 	/** @param list<string> $args worker arguments */

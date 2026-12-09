@@ -148,6 +148,7 @@ final class PptxDocument {
 			$xml = $package->part($part);
 			PptxEditLimits::assertFitsArchive(PptxEditLimits::check($xml), PptxEditLimits::partBudget(strlen($bytes)));
 			$dom = OfficeXml::dom($xml);
+			unset($xml);
 			$root = $dom->documentElement;
 			if ($root === null || !PptxSlides::isPartRoot($root->namespaceURI, $root->localName, $isNotes)) {
 				return false;
@@ -155,7 +156,7 @@ final class PptxDocument {
 			$xpath = PptxSlides::xpath($dom);
 			$shapes = PptxSlides::shapes($xpath, $isNotes);
 			$paragraph = isset($shapes[$shapeIndex]) ? PptxSlides::paragraphAt($xpath, $shapes[$shapeIndex], $paragraphIndex) : null;
-			return $paragraph !== null && PptxParagraph::paragraphText($paragraph) === $expectedParagraph;
+			return $paragraph !== null && PptxParagraph::matchesText($paragraph, $expectedParagraph);
 		} finally {
 			$package->close();
 		}
@@ -258,6 +259,7 @@ final class PptxDocument {
 		unset($paragraph, $shape, $shapes, $xpath, $dom);
 		PptxEditLimits::assertFitsArchive(PptxEditLimits::check($newXml), $partBudget);
 		$bytes = $this->packages->rewrite($package, [$part => $newXml]);
+		unset($newXml);
 		if (strlen($bytes) > $maxFileBytes) {
 			throw new ToolFailure(TextExtractor::tooLarge($maxFileBytes));
 		}

@@ -120,7 +120,7 @@ final class PptxParagraph {
 	 * @throws ToolFailure when the DOM disagrees with the scan
 	 */
 	public static function apply(DOMElement $paragraph, string $find, string $replace, int $start, string $paragraphHash): string {
-		$full = self::paragraphText($paragraph);
+		$full = self::concat(self::segments($paragraph));
 		$end = $start + strlen($find);
 		if (hash('sha256', $full) !== $paragraphHash || substr($full, $start, strlen($find)) !== $find
 			|| self::classify(self::segments($paragraph), $start, $end) !== 'run') {
@@ -137,12 +137,19 @@ final class PptxParagraph {
 		return substr_replace($full, $replace, $start, strlen($find));
 	}
 
-	/**
-	 * @param DOMElement $paragraph one `a:p`
-	 * @return string concatenated text of its inline children
-	 */
-	public static function paragraphText(DOMElement $paragraph): string {
-		return self::concat(self::segments($paragraph));
+	/** @param DOMElement $paragraph saved drawing paragraph @param string $expected text expected after editing @return bool byte-for-byte agreement */
+	public static function matchesText(DOMElement $paragraph, string $expected): bool {
+		$offset = 0;
+		$expectedBytes = strlen($expected);
+		foreach (self::segments($paragraph) as $segment) {
+			$text = $segment['text'];
+			$length = strlen($text);
+			if ($length > $expectedBytes - $offset || ($length > 0 && substr_compare($expected, $text, $offset, $length) !== 0)) {
+				return false;
+			}
+			$offset += $length;
+		}
+		return $offset === $expectedBytes;
 	}
 
 	/**

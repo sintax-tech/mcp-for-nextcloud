@@ -28,16 +28,9 @@ use PHPUnit\Framework\TestCase;
 		$temp = $this->createMock(ITempManager::class);
 		$temp->method('getTemporaryFile')->willReturnCallback(static fn () => tempnam(sys_get_temp_dir(), 'of3-rss'));
 		$packages = new OfficePackages($temp);
-		$bytes = match ($mode) {
-			'media' => null,
-			'deck' => $this->deck($size),
-			'repeated-reference' => $this->repeatedReference($packages, $size),
-			'large-parts', 'large-pair' => $this->largeParts($size),
-			'dense-parts' => OoxmlFixture::pptx(array_fill(0, $size, [str_repeat('<x/>b', 160000), null])),
-			default => $this->part($size, $mode),
-		};
-		if (!in_array($mode, ['large-parts', 'large-pair', 'repeated-reference', 'dense-parts', 'media'], true)) {
-			$bytes = $this->store($bytes);
+		if ($mode === 'generate') {
+			$this->fixture($packages, $size, $GLOBALS['argv'][4], $GLOBALS['argv'][3]);
+			return;
 		}
 		$document = new PptxDocument($packages);
 		$start = hrtime(true);
@@ -46,7 +39,7 @@ use PHPUnit\Framework\TestCase;
 			$occurrence = match ($mode) { 'matches' => 1, 'large-parts' => 16, 'large-pair' => 2, default => null };
 			$replace = $mode === 'matches' ? str_repeat('y', 65536) : 'new';
 			$result = $document->prepare(
-				$bytes ?? file_get_contents($GLOBALS['argv'][3]), 'needle', $replace, null, $occurrence, $notes,
+				file_get_contents($GLOBALS['argv'][3]), 'needle', $replace, null, $occurrence, $notes,
 				$mode === 'media' ? 20 * 1024 * 1024 : 50000000,
 			);
 			if ($mode === 'media') {
@@ -76,6 +69,27 @@ use PHPUnit\Framework\TestCase;
 				self::assertLessThan(3.0, (hrtime(true) - $start) / 1e9, 'Time spent admitting the search');
 			}
 		}
+	}
+
+	/**
+	 * @param OfficePackages $packages package service for fixtures with rewritten references
+	 * @param int $size fixture size
+	 * @param string $mode fixture topology
+	 * @param string $path destination for the prepared presentation
+	 * @return void
+	 */
+	private function fixture(OfficePackages $packages, int $size, string $mode, string $path): void {
+		$bytes = match ($mode) {
+			'deck' => $this->deck($size),
+			'repeated-reference' => $this->repeatedReference($packages, $size),
+			'large-parts', 'large-pair' => $this->largeParts($size),
+			'dense-parts' => OoxmlFixture::pptx(array_fill(0, $size, [str_repeat('<x/>b', 160000), null])),
+			default => $this->part($size, $mode),
+		};
+		if (!in_array($mode, ['large-parts', 'large-pair', 'repeated-reference', 'dense-parts'], true)) {
+			$bytes = $this->store($bytes);
+		}
+		self::assertSame(strlen($bytes), file_put_contents($path, $bytes));
 	}
 
 	/** Builds the archive in the untimed fixture process so test RSS measures only the editor and receipt. */

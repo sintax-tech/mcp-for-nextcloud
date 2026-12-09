@@ -31,8 +31,8 @@ final class AppReadAvailabilityListener implements IEventListener {
 		}
 		try {
 			$this->notices->observe($event->getAppId());
-		} catch (Throwable) {
-			$this->logger->warning('Could not record a default MCP read activation notice.', ['app' => 'mcp']);
+		} catch (Throwable $e) {
+			$this->logger->warning('Could not record a default MCP read activation notice.', ['app' => 'mcp', 'exception' => $e]);
 		}
 	}
 }

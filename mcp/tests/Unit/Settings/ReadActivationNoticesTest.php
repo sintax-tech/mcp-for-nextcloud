@@ -14,15 +14,19 @@ use OCA\Mcp\Access\Policy\GroupSourceClassifier;
 use OCA\Mcp\Access\Policy\OptionalAppDefaultReads;
 use OCA\Mcp\Access\ResourceScope\Groups\{GroupScopeReader, GroupScopeSource};
 use OCA\Mcp\Access\Review\ReviewNoticeStore;
-use OCA\Mcp\Db\{GroupGrantsMapper, GroupLifeMapper, GroupResourceScopeMapper, ResourceScopeMapper};
+use OCA\Mcp\Db\{GroupGrantsMapper, GroupLifeMapper, GroupResourceScopeMapper, IdentityKey, ResourceScopeMapper};
 use OCA\Mcp\Settings\Integration\AppReadAvailability;
+use OCA\Mcp\Settings\Integration\AppReadAvailabilityListener;
 use OCA\Mcp\Settings\ReadActivationNotices;
 use OCA\Mcp\Settings\ReadActivationRecipients;
 use OCA\Mcp\Tests\Unit\Access\Grants\MatrixFixture;
 use OCA\Mcp\Tests\Unit\InMemoryConfig;
+use OCP\App\Events\AppEnableEvent;
 use OCP\App\IAppManager;
 use OCP\IGroupManager;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 
 final class ReadActivationNoticesTest extends TestCase {
@@ -94,10 +98,45 @@ final class ReadActivationNoticesTest extends TestCase {
 		self::assertSame(['second'], $this->readers());
 	}
 
-	private function tracker(): ReadActivationNotices {
+	#[TestWith([ResourceScopeMapper::ITEMS_TABLE, 'resource_key'])]
+	#[TestWith([ResourceScopeMapper::MODES_TABLE, 'user_id'])]
+	public function testUnreadablePersonalScopeDoesNotHideOtherReaders(string $table, string $column): void {
+		$this->fixture->addUser('third', 'Third', groups: ['g2']);
+		$database = InMemoryConfig::groupDatabase($this->fixture->policyConfig);
+		$db = $database->connection();
+		$db->beginTransaction();
+		$scopes = new ResourceScopeMapper($db);
+		$scopes->replace('second', 'notes', ['1'], '0');
+		$scopes->replace('third', 'notes', ['2', '3'], '0');
+		$db->commit();
+		$database->dbal->update($table, [$column => 'wrong'], ['user_key' => IdentityKey::user('third')]
+			+ ($table === ResourceScopeMapper::ITEMS_TABLE ? ['resource_id' => '2'] : []));
+
+		$this->setAudience(['g1', 'g2']);
+		$this->tracker->observe('notes');
+		self::assertSame(['first', 'second'], $this->readers());
+		self::assertSame('["g1","g2"]', $this->fixture->appConfig->stored['mcp']['read_activation_notes']);
+		$this->tracker->refresh();
+		self::assertSame(['first', 'second'], $this->readers());
+		$this->expectException(\UnexpectedValueException::class);
+		$scopes->forUser('third');
+	}
+
+	public function testListenerAndRefreshLogTheUnderlyingException(): void {
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects(self::exactly(2))->method('warning')->willReturnCallback(static function (string $message, array $context): void {
+			self::assertInstanceOf(\JsonException::class, $context['exception'] ?? null);
+		});
+		$tracker = $this->tracker($logger);
+		$this->fixture->appConfig->worker($this)->setValueString('notes', 'enabled', 'invalid json');
+		(new AppReadAvailabilityListener($tracker, $logger))->handle(new AppEnableEvent('notes', []));
+		$tracker->refresh();
+	}
+
+	private function tracker(LoggerInterface $logger = new NullLogger()): ReadActivationNotices {
 		$policy = $this->createMock(GrantPolicy::class);
 		$policy->method('globalEnabled')->willReturn(true);
-		$policy->method('connectedUsers')->willReturn(['first', 'second']);
+		$policy->method('connectedUsers')->willReturnCallback(fn (): array => array_keys($this->fixture->users));
 		$groups = $this->createMock(IGroupManager::class);
 		$groups->method('getBackends')->willReturn([$this->fixture->backend()]);
 		$guests = $this->createMock(GuestRestrictions::class);
@@ -120,7 +159,7 @@ final class ReadActivationNoticesTest extends TestCase {
 		$writer = $this->fixture->writer();
 		return new ReadActivationNotices($config, new AppReadAvailability($apps, $config),
 			new ReadActivationRecipients($policy, $reads, $this->fixture->userManager(), $classifier, $guests),
-			new ReviewNoticeStore($config, $writer), $writer, $this->fixture->state(), new NullLogger());
+			new ReviewNoticeStore($config, $writer), $writer, $this->fixture->state(), $logger);
 	}
 
 	/** @param list<string> $groups the group audience persisted by Nextcloud before publishing an event */

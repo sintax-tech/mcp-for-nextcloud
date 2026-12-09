@@ -111,8 +111,8 @@ final class ReadActivationNotices {
 		foreach (array_keys(ReadActivationRecipients::modules()) as $app) {
 			try {
 				$this->reconcile($app);
-			} catch (Throwable) {
-				$this->logger->warning('Could not refresh a default MCP read activation notice.', ['app' => 'mcp']);
+			} catch (Throwable $e) {
+				$this->logger->warning('Could not refresh a default MCP read activation notice.', ['app' => 'mcp', 'exception' => $e]);
 			}
 		}
 	}

@@ -22,7 +22,7 @@ use UnexpectedValueException;
  * canonical decimal ids of B.2 for Files folders, calendars and task lists.
  *
  * Every read compares the stored user id and resource ids byte for byte against their digests, so a collision or an
- * inconsistent row fails the whole read instead of narrowing or widening it. Composition mapper: writes run only
+ * inconsistent row makes that user's scope unreadable. Composition mapper: writes run only
  * inside the policy writer's transaction, under its global mutex, and verify the rows they replace before any write.
  */
 class ResourceScopeMapper {
@@ -46,7 +46,7 @@ class ResourceScopeMapper {
 	 * @throws Exception when a query fails
 	 */
 	public function forUser(string $uid): array {
-		$scopes = (new ResourceScopeRows($this->db))->read([$uid], null)[$uid] ?? [];
+		$scopes = (new ResourceScopeRows($this->db))->forUser($uid, null);
 		ksort($scopes, SORT_STRING);
 		return $scopes;
 	}
@@ -61,18 +61,21 @@ class ResourceScopeMapper {
 	 */
 	public function forModule(string $uid, string $module): ?array {
 		self::checkModule($module);
-		return (new ResourceScopeRows($this->db))->read([$uid], $module)[$uid][$module] ?? null;
+		return (new ResourceScopeRows($this->db))->forUser($uid, $module)[$module] ?? null;
 	}
 
 	/**
 	 * Read the validated selections of a single family for a bounded batch.
 	 * @param list<string> $uids Up to 500 user IDs.
 	 * @param string $module Scoped module.
-	 * @return array<string,list<string>> Selections by UID. An absent UID is unrestricted.
+	 * @return array<string,list<string>> Selections by UID. An absent UID is unrestricted. An unreadable scope admits nothing.
 	 */
 	public function itemsForUsers(array $uids, string $module): array {
 		self::checkModule($module);
-		return array_map(static fn (array $scopes): array => $scopes[$module]['items'], (new ResourceScopeRows($this->db))->read($uids, $module));
+		return array_map(
+			static fn (array|UnexpectedValueException $scopes): array => $scopes instanceof UnexpectedValueException ? [] : $scopes[$module]['items'],
+			(new ResourceScopeRows($this->db))->read($uids, $module),
+		);
 	}
 
 	/**
@@ -356,18 +359,6 @@ class ResourceScopeMapper {
 			usort($ids, ScopeFamilies::for($stored)->compare(...));
 		}
 		unset($ids);
-		return $items;
-	}
-
-	/**
-	 * @param list<string> $items stored ids of one restricted module
-	 * @return list<string> the same ids
-	 * @throws UnexpectedValueException above MAX_ITEMS, which no write can produce
-	 */
-	private static function checkedCount(array $items): array {
-		if (count($items) > self::MAX_ITEMS) {
-			throw new UnexpectedValueException('Invalid stored resource scope');
-		}
 		return $items;
 	}
 

@@ -98,7 +98,7 @@ final class XlsxCellReading {
 	 * @return array<int,string> the text of each wanted index found, runs joined, phonetic hints left out, escapes decoded
 	 * @throws XlsxRefusal when a wanted string holds more than {@see self::MAX_SHARED_ELEMENTS} elements or
 	 *                     {@see self::MAX_SHARED_BYTES} bytes of text
-	 * @throws \OCA\Mcp\Modules\Files\Office\OfficeRefusal when the part is unsafe
+	 * @throws OfficeRefusal when the part is unsafe or its root is not a SpreadsheetML sst
 	 */
 	public static function shared(string $xml, array $indexes): array {
 		if ($indexes === []) {
@@ -115,7 +115,13 @@ final class XlsxCellReading {
 			$skip = null;
 			while ($reader->read()) {
 				$type = $reader->nodeType;
-				if ($type === XMLReader::ELEMENT && $reader->depth === 1 && $reader->localName === 'si') {
+				// Only SpreadsheetML counts: the root must be its sst, and an si, t, r or rPh of another namespace is no
+				// string, no text and no hint, as the reader of files_read decides.
+				$main = $reader->namespaceURI === XlsxWorkbook::MAIN;
+				if ($type === XMLReader::ELEMENT && $reader->depth === 0 && (!$main || $reader->localName !== 'sst')) {
+					throw new OfficeRefusal(OfficeRefusal::MALFORMED, 'shared strings');
+				}
+				if ($type === XMLReader::ELEMENT && $reader->depth === 1 && $main && $reader->localName === 'si') {
 					if (++$index > $last) {
 						break;
 					}
@@ -130,17 +136,17 @@ final class XlsxCellReading {
 				} elseif ($type !== XMLReader::END_ELEMENT && ($elements += 1 + ($type === XMLReader::ELEMENT ? $reader->attributeCount : 0)) > self::MAX_SHARED_ELEMENTS) {
 					return null;
 				} elseif ($type === XMLReader::ELEMENT) {
-					if ($skip === null && $reader->localName === 'rPh' && !$reader->isEmptyElement) {
+					if ($skip === null && $main && $reader->localName === 'rPh' && !$reader->isEmptyElement) {
 						$skip = $reader->depth;
-					} elseif ($skip === null && $reader->localName === 't') {
+					} elseif ($skip === null && $main && $reader->localName === 't') {
 						$inText = !$reader->isEmptyElement;
 					}
 				} elseif ($type === XMLReader::END_ELEMENT) {
 					if ($skip !== null && $reader->depth === $skip) {
 						$skip = null;
-					} elseif ($reader->localName === 't') {
+					} elseif ($main && $reader->localName === 't') {
 						$inText = false;
-					} elseif ($reader->depth === 1 && $reader->localName === 'si') {
+					} elseif ($reader->depth === 1 && $main && $reader->localName === 'si') {
 						$found[$index] = XlsxXstring::decode($text);
 						$text = null;
 					}
@@ -163,7 +169,7 @@ final class XlsxCellReading {
 	private static function inline(DOMElement $cell): string {
 		$text = '';
 		foreach ($cell->getElementsByTagNameNS(XlsxWorkbook::MAIN, 't') as $t) {
-			if ($t->parentNode instanceof DOMElement && $t->parentNode->localName !== 'rPh') {
+			if ($t->parentNode instanceof DOMElement && !($t->parentNode->localName === 'rPh' && $t->parentNode->namespaceURI === XlsxWorkbook::MAIN)) {
 				$text .= $t->textContent;
 			}
 		}

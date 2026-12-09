@@ -2837,6 +2837,7 @@ OC.L10N.register(
     "The changed sheet did not hold the values asked for when it was read again; nothing was changed." : "La hoja modificada no contenía los valores pedidos al volver a leerla; no se cambió nada.",
     "The workbook holds a part too large to edit on the server; nothing was changed. Open it in the Nextcloud editor instead." : "El libro contiene una parte demasiado grande para editarla en el servidor; no se cambió nada. Ábralo en el editor de Nextcloud.",
     "This tool edits .xlsx and .xlsm workbooks only." : "Esta herramienta solo edita libros .xlsx y .xlsm.",
-    "The workbook is saved as Strict Open XML, which this tool does not edit; nothing was changed. Save it as a regular Excel workbook or edit it in the Nextcloud editor." : "El libro está guardado como Strict Open XML, que esta herramienta no edita; no se cambió nada. Guárdelo como un libro de Excel normal o edítelo en el editor de Nextcloud."
+    "The workbook is saved as Strict Open XML, which this tool does not edit; nothing was changed. Save it as a regular Excel workbook or edit it in the Nextcloud editor." : "El libro está guardado como Strict Open XML, que esta herramienta no edita; no se cambió nada. Guárdelo como un libro de Excel normal o edítelo en el editor de Nextcloud.",
+    "The workbook file is larger than %s MiB before or after this change, too large to edit on the server; nothing was changed. Open it in the Nextcloud editor instead." : "El archivo del libro supera los %s MiB antes o después de este cambio, demasiado grande para editarlo en el servidor; no se cambió nada. Ábralo en el editor de Nextcloud."
 },
 "nplurals=3; plural=n == 1 ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;");

@@ -108,7 +108,8 @@ final class FilesGuideNotes {
 				. 'workbook with files_read first to find the sheet name and the cells. It never writes a formula and refuses '
 				. 'a cell that holds one, a cell inside an array formula, a merged cell other than the top-left one, a '
 				. 'header or totals cell of a table, a protected sheet, a sheet with a pivot table, and an encrypted, '
-				. 'signed or shared (legacy) workbook. A sheet over ' . intdiv(\OCA\Mcp\Modules\Files\Office\Xlsx\XlsxSheetSize::MAX_BYTES, 1024 * 1024)
+				. 'signed or shared (legacy) workbook. A workbook file over ' . intdiv(\OCA\Mcp\Modules\Files\Office\Xlsx\XlsxWorkbookEdit::MAX_PACKAGE_BYTES, 1024 * 1024)
+				. ' MiB, images and other media included, before or after the change, is refused. A sheet over ' . intdiv(\OCA\Mcp\Modules\Files\Office\Xlsx\XlsxSheetSize::MAX_BYTES, 1024 * 1024)
 				. ' MiB, ' . \OCA\Mcp\Modules\Files\Office\Xlsx\XlsxSheetSize::MAX_ROWS . ' rows, ' . \OCA\Mcp\Modules\Files\Office\Xlsx\XlsxSheetSize::MAX_CELLS
 				. ' cells, ' . \OCA\Mcp\Modules\Files\Office\Xlsx\XlsxSheetSize::MAX_ELEMENTS . ' XML elements or '
 				. \OCA\Mcp\Modules\Files\Office\Xlsx\XlsxSheetSize::MAX_NODES . ' XML nodes (attributes and text included), before or after the change, is '

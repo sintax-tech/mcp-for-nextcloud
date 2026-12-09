@@ -19,6 +19,12 @@ use OCA\Mcp\Modules\Files\Presentation\XlsxEditingMessages;
  * and the workbook part replaced. Every deliberate refusal becomes a {@see ToolFailure} with its own message.
  */
 final class XlsxWorkbookEdit {
+	/**
+	 * Largest workbook file this editor changes, before and after the edit, in bytes. The file is held while it is
+	 * rewritten, next to the new one; with every part at its own ceiling the whole process stays under 128 MiB.
+	 */
+	public const MAX_PACKAGE_BYTES = 10 * 1024 * 1024;
+
 	/** @param OfficePackages $packages opens and rewrites OOXML packages */
 	public function __construct(private OfficePackages $packages) {
 	}
@@ -32,6 +38,9 @@ final class XlsxWorkbookEdit {
 	 * @throws ToolFailure when the workbook, the sheet or a cell is refused
 	 */
 	public function apply(string $bytes, string $sheet, array $cells, bool $rewrite): array {
+		if (strlen($bytes) > self::MAX_PACKAGE_BYTES) {
+			throw new ToolFailure(XlsxEditingMessages::refusal(XlsxRefusal::WORKBOOK_TOO_LARGE, ''));
+		}
 		return $this->within($bytes, function (OfficePackage $package) use ($sheet, $cells, $rewrite): array {
 			if ($package->signed()) {
 				throw new XlsxRefusal(XlsxRefusal::SIGNED);
@@ -43,7 +52,13 @@ final class XlsxWorkbookEdit {
 			}
 			$edit = XlsxCellEdits::apply($package, $sheet, $cells);
 			$out = ['sheet' => $edit['sheet'], 'cells' => $edit['cells'], 'macros' => $package->macros()];
-			return $rewrite ? $out + ['bytes' => $this->packages->rewrite($package, $edit['changes'])] : $out;
+			// The plan builds the new package too: its size is part of what the edit may cost, and the receipt reads it.
+			$written = $this->packages->rewrite($package, $edit['changes']);
+			unset($edit);
+			if (strlen($written) > self::MAX_PACKAGE_BYTES) {
+				throw new XlsxRefusal(XlsxRefusal::WORKBOOK_TOO_LARGE);
+			}
+			return $rewrite ? $out + ['bytes' => $written] : $out;
 		});
 	}
 

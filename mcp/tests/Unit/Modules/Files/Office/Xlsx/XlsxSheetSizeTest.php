@@ -11,6 +11,7 @@ use OCA\Mcp\Modules\Files\Office\Xlsx\XlsxCellReading;
 use OCA\Mcp\Modules\Files\Office\Xlsx\XlsxPartBudget;
 use OCA\Mcp\Modules\Files\Office\Xlsx\XlsxRefusal;
 use OCA\Mcp\Modules\Files\Office\Xlsx\XlsxSheetSize;
+use OCA\Mcp\Modules\Files\Office\Xlsx\XlsxWorkbookEdit;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -125,6 +126,15 @@ final class XlsxSheetSizeTest extends TestCase {
 	 *                shared strings just under their ceiling, workbook, table and relationships near theirs and the package's own
 	 */
 	private static function worstWorkbook(string $shape): string {
+		$parts = self::worstParts($shape);
+		return \OCA\Mcp\Tests\Unit\Modules\Files\Office\OoxmlFixture::zip($parts, array_fill_keys(array_keys($parts), 1));
+	}
+
+	/**
+	 * @param string $shape how the worksheet fills the node ceiling
+	 * @return array<string,string> the parts of {@see self::worstWorkbook()}
+	 */
+	private static function worstParts(string $shape): array {
 		$budget = XlsxSheetSize::MAX_NODES - 50;
 		$data = '<row r="1"><c r="A1" t="s"><v>1</v></c></row>';
 		$nodes = 7;
@@ -147,7 +157,46 @@ final class XlsxSheetSizeTest extends TestCase {
 		$parts['xl/tables/t.xml'] = '<table ' . XlsxEditFixture::NS . ' ref="E1:F2"><tableColumns>' . str_repeat('<tableColumn id="1" name="x"/>', min(XlsxPartBudget::MAX_ELEMENTS, \OCA\Mcp\Modules\Files\Office\OfficeLimits::MAX_COLUMNS) - 100) . '</tableColumns></table>';
 		$parts['xl/worksheets/_rels/sheet1.xml.rels'] = str_replace('</Relationships>', str_repeat('<Relationship Id="x" Type="x" Target="x" TargetMode="External"/>', \OCA\Mcp\Modules\Files\Office\OfficeLimits::MAX_RELATIONSHIPS - 100) . '</Relationships>',
 			\OCA\Mcp\Tests\Unit\Modules\Files\Office\OoxmlFixture::rels([['t', 'table', '../tables/t.xml']]));
-		return \OCA\Mcp\Tests\Unit\Modules\Files\Office\OoxmlFixture::zip($parts, array_fill_keys(array_keys($parts), 1));
+		return $parts;
+	}
+
+	/**
+	 * @param int $size the size the package must reach
+	 * @return string the worst workbook, its XML compressed, with an incompressible thumbnail filling it to that size
+	 */
+	private static function packageWithMedia(int $size): string {
+		$parts = self::worstParts('attributes');
+		$fill = $size - strlen(\OCA\Mcp\Tests\Unit\Modules\Files\Office\OoxmlFixture::zip($parts)) - 256;
+		$parts['docProps/thumbnail.png'] = "\x89PNG\r\n\x1a\n" . random_bytes(max(0, $fill - 8));
+		return \OCA\Mcp\Tests\Unit\Modules\Files\Office\OoxmlFixture::zip($parts, ['docProps/thumbnail.png' => 1]);
+	}
+
+	public function testAPackageAtItsCeilingWithMediaStaysWithinTheMemoryBudget(): void {
+		// Review of c06e5ee57: the media of a package costs on the read and on the rewrite, beside the XML at its ceilings.
+		$bytes = self::packageWithMedia(XlsxWorkbookEdit::MAX_PACKAGE_BYTES - 16384);
+		self::assertLessThanOrEqual(XlsxWorkbookEdit::MAX_PACKAGE_BYTES, strlen($bytes));
+		$path = tempnam(sys_get_temp_dir(), 'xlsxrss');
+		file_put_contents($path, $bytes);
+		unset($bytes);
+		try {
+			[$used, $result, $peak] = $this->probe($path, ['A1' => 'x'], '128M');
+		} finally {
+			unlink($path);
+		}
+		self::assertSame('ok', $result, 'a package at its ceiling is accepted');
+		self::assertLessThan(self::PROCESS_BUDGET, $peak, sprintf('the process peaked at %.1f MiB of resident memory', $peak / 1048576));
+	}
+
+	public function testAPackagePastItsCeilingIsRefusedBeforeItIsOpened(): void {
+		$path = tempnam(sys_get_temp_dir(), 'xlsxrss');
+		file_put_contents($path, self::packageWithMedia(20 * 1024 * 1024 - 4096));
+		try {
+			[$used, $result, $peak] = $this->probe($path, ['A1' => 'x'], '128M');
+		} finally {
+			unlink($path);
+		}
+		self::assertStringContainsString('larger than 10 MiB', $result);
+		self::assertLessThan(64 * 1024 * 1024, $peak, sprintf('the refusal peaked at %.1f MiB of resident memory', $peak / 1048576));
 	}
 
 	public function testSharedStringsPastTheirCeilingAreRefusedWhenAChangedCellHoldsOne(): void {
@@ -202,7 +251,8 @@ final class XlsxSheetSizeTest extends TestCase {
 		} finally {
 			unlink($path);
 		}
-		self::assertStringContainsString('part too large to edit on the server', $result);
+		// A part stored past the package ceiling is refused by that ceiling first; a smaller one by the part budget.
+		self::assertStringContainsString('too large to edit on the server', $result);
 		self::assertLessThan(32 * 1024 * 1024, $used, sprintf('the refusal took %.1f MiB of resident memory', $used / 1048576));
 		self::assertLessThan(10.0, microtime(true) - $started, 'the refusal is quick');
 	}

@@ -12,6 +12,8 @@ namespace OCA\Mcp\Modules\Files\Office\Xlsx;
  * the caller named, so the answer can say which one without reading anything else.
  */
 final class XlsxRefusal extends \RuntimeException {
+	/** The workbook file is larger than {@see XlsxWorkbookEdit::MAX_PACKAGE_BYTES}, before or after the edit. */
+	public const WORKBOOK_TOO_LARGE = 'workbook_too_large';
 	/** The workbook carries a digital signature, which any edit would invalidate. */
 	public const SIGNED = 'signed';
 	/** The workbook is a legacy shared workbook with a revision log this editor would leave inconsistent. */

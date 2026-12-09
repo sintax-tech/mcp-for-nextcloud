@@ -61,6 +61,8 @@ final class XlsxSetCellsHandler {
 		$written = $this->replacement->replace($userId, $file['path'], $edit['bytes'], (bool)($arguments['confirm_shared'] ?? false),
 			(int)$file['replaces']['fileId'], (string)$file['replaces']['etag']);
 		// The shared-write confirmation of SharedWriteGuard: replace() answered it before any copy or write.
+		// The new bytes are stored now; the receipt reads the file back without holding them as well.
+		unset($edit['bytes']);
 		if (($written['requiresConfirmation'] ?? false) === true || !isset($written['outcome'])) {
 			return ToolResult::json($written);
 		}

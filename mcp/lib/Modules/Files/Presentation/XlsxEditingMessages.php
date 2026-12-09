@@ -98,6 +98,7 @@ final class XlsxEditingMessages {
 		return match ($reason) {
 			XlsxRefusal::SIGNED => Translator::t('The workbook is digitally signed and editing it would invalidate the signature; nothing was changed.'),
 			XlsxRefusal::SHARED_WORKBOOK => Translator::t('The workbook is a legacy shared workbook with a change history; nothing was changed.'),
+			XlsxRefusal::WORKBOOK_TOO_LARGE => Translator::t('The workbook file is larger than %s MiB before or after this change, too large to edit on the server; nothing was changed. Open it in the Nextcloud editor instead.', [(string)intdiv(\OCA\Mcp\Modules\Files\Office\Xlsx\XlsxWorkbookEdit::MAX_PACKAGE_BYTES, 1024 * 1024)]),
 			XlsxRefusal::STRICT => Translator::t('The workbook is saved as Strict Open XML, which this tool does not edit; nothing was changed. Save it as a regular Excel workbook or edit it in the Nextcloud editor.'),
 			XlsxRefusal::NO_SHEET => Translator::t('The workbook has no worksheet with that name.'),
 			XlsxRefusal::NOT_WORKSHEET => Translator::t('Sheet %s is a chart or dialog sheet, not a grid of cells.', [$where]),

@@ -141,6 +141,11 @@ final class XlsxWorkbookEditTest extends TestCase {
 		yield 'strict namespace' => [OoxmlFixture::zip(['xl/workbook.xml' => '<?xml version="1.0"?><workbook xmlns="http://purl.oclc.org/ooxml/spreadsheetml/main"/>'] + $plain), 'saved as Strict Open XML'];
 		yield 'markup compatibility in a relationship part the editor never follows' => [OoxmlFixture::zip($plain + ['docProps/_rels/app.xml.rels' => '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:x="urn:x" mc:Ignorable="x"/>']), 'structure this tool does not edit'];
 		yield 'shared string index the table does not hold' => [OoxmlFixture::zip(['xl/worksheets/sheet1.xml' => '<?xml version="1.0"?><worksheet ' . XlsxEditFixture::NS . '><sheetData><row r="1"><c r="A1" t="s"><v>7</v></c></row></sheetData></worksheet>'] + $plain), 'structure this tool does not edit'];
+		yield 'shared string only in a foreign namespace' => [OoxmlFixture::zip(['xl/worksheets/sheet1.xml' => '<?xml version="1.0"?><worksheet ' . XlsxEditFixture::NS . '><sheetData><row r="1"><c r="A1" t="s"><v>0</v></c></row></sheetData></worksheet>',
+			'xl/sharedStrings.xml' => '<sst ' . XlsxEditFixture::NS . ' xmlns:o="urn:other"><o:si><o:t>foreign</o:t></o:si></sst>'] + $plain), 'structure this tool does not edit'];
+		yield 'shared strings whose root is not SpreadsheetML' => [OoxmlFixture::zip(['xl/worksheets/sheet1.xml' => '<?xml version="1.0"?><worksheet ' . XlsxEditFixture::NS . '><sheetData><row r="1"><c r="A1" t="s"><v>0</v></c></row></sheetData></worksheet>',
+			'xl/sharedStrings.xml' => '<sst xmlns="urn:other"><si><t>foreign</t></si></sst>'] + $plain), 'structure this tool does not edit'];
+		yield 'workbook file past its ceiling' => [str_repeat('x', XlsxWorkbookEdit::MAX_PACKAGE_BYTES + 1), 'larger than 10 MiB'];
 		yield 'shared string cell without an index' => [OoxmlFixture::zip(['xl/worksheets/sheet1.xml' => '<?xml version="1.0"?><worksheet ' . XlsxEditFixture::NS . '><sheetData><row r="1"><c r="A1" t="s"/></row></sheetData></worksheet>'] + $plain), 'structure this tool does not edit'];
 		yield 'sheet too large' => [OoxmlFixture::zip(['xl/worksheets/sheet1.xml' => '<?xml version="1.0"?><worksheet ' . XlsxEditFixture::NS . '><sheetData/>' . '<!--' . bin2hex(random_bytes(5300000)) . '-->' . '</worksheet>'] + $plain), 'too large to edit on the server'];
 	}
@@ -225,6 +230,14 @@ final class XlsxWorkbookEditTest extends TestCase {
 			}
 		}
 		self::assertSame('Plan', $this->edit()->apply($bytes, 'Plan', $this->cells(['A' . XlsxSheetSize::MAX_ROWS => 'x']), true)['sheet'], 'the last row stays editable');
+	}
+
+	public function testForeignTextInsideASharedStringIsNotItsText(): void {
+		$sheet = XlsxEditFixture::sheet('<row r="1"><c r="A1" t="s"><v>0</v></c></row>');
+		$parts = XlsxEditFixture::parts(['Plan' => $sheet]);
+		$parts['xl/sharedStrings.xml'] = '<sst ' . XlsxEditFixture::NS . ' xmlns:o="urn:other"><si><t>real</t><o:t>foreign</o:t><o:si><t>x</t></o:si></si></sst>';
+		$edit = $this->edit()->apply(OoxmlFixture::zip($parts), 'Plan', $this->cells(['A1' => 'new']), false);
+		self::assertSame(['kind' => 'text', 'value' => 'realx'], $edit['cells'][0]['before'], 'only SpreadsheetML t counts, wherever it sits inside the si');
 	}
 
 	public function testAMacroEnabledWorkbookIsEditedWithItsVbaProjectKeptByteForByte(): void {

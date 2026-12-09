@@ -9,13 +9,15 @@ namespace OCA\Mcp\Tests\Unit\Contract\NextcloudApi;
 
 /**
  * Adds only the server public surfaces the app came to use after the full fixtures were generated, parsed from
- * checksum-pinned official sources without executing them: public tag/crypto interfaces and the DAV scheduling
- * services used by native availability reads.
+ * checksum-pinned official sources without executing them: public tag/crypto interfaces, the DAV scheduling
+ * services used by native availability reads, the configuration value types and app lifecycle events of the access
+ * notices, and the HTTP client of the chat attachment download.
  */
 final class ServerPublicApiFixtures {
 	/** The server public interfaces this generator adds. */
 	public const CLASSES = ['OCP\\ITagManager', 'OCP\\ITags', 'OCP\\Security\\ICrypto', 'OCA\\DAV\\CalDAV\\TipBroker', 'OCA\\DAV\\CalDAV\\Schedule\\IMipService', 'OCA\\DAV\\CalDAV\\DefaultCalendarValidator', 'OCA\\DAV\\DAV\\CustomPropertiesBackend', 'OCA\\DAV\\Db\\PropertyMapper', 'OCA\\DAV\\ServerFactory', 'OCP\\Calendar\\IAvailabilityResult', 'OCP\\Calendar\\ICalendar', 'OCP\\Config\\ValueType',
-		'OCP\\App\\Events\\AppEnableEvent', 'OCP\\App\\Events\\AppDisableEvent', 'OCP\\App\\Events\\AppUpdateEvent'];
+		'OCP\\App\\Events\\AppEnableEvent', 'OCP\\App\\Events\\AppDisableEvent', 'OCP\\App\\Events\\AppUpdateEvent',
+		'OCP\\Http\\Client\\IClient', 'OCP\\Http\\Client\\IResponse'];
 
 	/** Static generator only. */
 	private function __construct() {

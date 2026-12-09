@@ -16,7 +16,8 @@ final class ServerPublicApiPreservationTest extends TestCase {
 		mkdir($directory);
 		$files = [];
 		$classes = ['OCP\\ITagManager', 'OCP\\ITags', 'OCP\\Security\\ICrypto', 'OCA\\DAV\\CalDAV\\TipBroker', 'OCA\\DAV\\CalDAV\\Schedule\\IMipService', 'OCA\\DAV\\CalDAV\\DefaultCalendarValidator', 'OCA\\DAV\\DAV\\CustomPropertiesBackend', 'OCA\\DAV\\Db\\PropertyMapper', 'OCA\\DAV\\ServerFactory', 'OCP\\Calendar\\IAvailabilityResult', 'OCP\\Calendar\\ICalendar', 'OCP\\Config\\ValueType',
-			'OCP\\App\\Events\\AppEnableEvent', 'OCP\\App\\Events\\AppDisableEvent', 'OCP\\App\\Events\\AppUpdateEvent'];
+			'OCP\\App\\Events\\AppEnableEvent', 'OCP\\App\\Events\\AppDisableEvent', 'OCP\\App\\Events\\AppUpdateEvent',
+			'OCP\\Http\\Client\\IClient', 'OCP\\Http\\Client\\IResponse'];
 		try {
 			foreach ($classes as $class) {
 				$relative = str_starts_with($class, 'OCP\\') ? 'lib/public/' . substr($class, 4) : 'apps/dav/lib/' . substr($class, 8);

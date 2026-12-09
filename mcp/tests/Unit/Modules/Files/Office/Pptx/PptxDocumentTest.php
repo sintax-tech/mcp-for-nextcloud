@@ -308,6 +308,13 @@ final class PptxDocumentTest extends TestCase {
 		self::assertSame('Q4 results', $result['expectedParagraph']);
 	}
 
+	/** A selected slide over budget gives the user an alternative to filtering again. */
+	public function testArchiveBudgetOffersAnAlternativeForTheSelectedSlide(): void {
+		$bytes = $this->pptxWithXmlPadding(['ppt/slides/slide2.xml' => 3500000], 15 * 1024 * 1024);
+		$this->expectFailure(fn () => $this->pptx->prepare($bytes, 'needle', 'new', 1, null, false, self::MAX_BYTES),
+			'Slide 1 exceeds the safe XML limit for this file size. Reduce embedded media or use the Nextcloud editor.');
+	}
+
 	/** An explicitly selected slide remains editable when oversized notes are excluded. */
 	public function testArchiveBudgetIdentifiesNotesAndExcludingNotesAllowsEdit(): void {
 		$bytes = $this->pptxWithXmlPadding(['ppt/notesSlides/notesSlide2.xml' => 3500000], 15 * 1024 * 1024);

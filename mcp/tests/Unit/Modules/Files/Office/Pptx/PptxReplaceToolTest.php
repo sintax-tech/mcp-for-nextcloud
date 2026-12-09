@@ -49,6 +49,7 @@ use OCP\IUser;
 use OCP\IUserManager;
 use OCP\SystemTag\ISystemTagManager;
 use OCP\SystemTag\ISystemTagObjectMapper;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
@@ -345,7 +346,21 @@ final class PptxReplaceToolTest extends TestCase {
 	}
 
 	/** Unconfirmed read-back reports uncertain honestly without retrying or rolling back. */
-	public function testUnconfirmedReadBackReportsUncertainWithoutRetrying(): void {
+	#[TestWith([false], 'different text')]
+	#[TestWith([true], 'saved slide exceeds the archive XML budget')]
+	public function testUnconfirmedReadBackReportsUncertainWithoutRetrying(bool $overBudget): void {
+		$part = 'ppt/slides/slide2.xml';
+		$expected = 'Text That Is Not There';
+		if ($overBudget) {
+			// Model the stored bytes seen after the write, with the expected text but more XML than the archive admits.
+			$part = 'ppt/slides/slide1.xml';
+			$expected = 'Final';
+			$parts = $this->parts(OoxmlFixture::pptx([[OoxmlFixture::shape('', $expected), null]]));
+			$parts[$part] .= str_repeat(' ', 3500000);
+			$media = 'ppt/media/video.mp4';
+			$parts[$media] = random_bytes(15 * 1024 * 1024);
+			$this->tree->addFile(self::NODE, OoxmlFixture::zip($parts, [$part => true, $media => true]), OfficeDocumentText::PPTX);
+		}
 		$configData = new InMemoryConfig();
 		$config = $configData->mock($this);
 		$roots = FilesActorRootFixture::create($this, $this->tree->rootFolder());
@@ -356,8 +371,8 @@ final class PptxReplaceToolTest extends TestCase {
 			'inspect' => ['path' => self::PATH],
 			'analysis' => [
 				'macros' => false,
-				'expectedParagraph' => 'Text That Is Not There',
-				'selected' => ['slide' => 1, 'location' => 'slide', 'part' => 'ppt/slides/slide2.xml', 'shape' => 's', 'shapeIndex' => 0, 'paragraphIndex' => 0, 'occurrence' => 1, 'before' => 'Draft', 'after' => 'Final'],
+				'expectedParagraph' => $expected,
+				'selected' => ['slide' => 1, 'location' => 'slide', 'part' => $part, 'shape' => 's', 'shapeIndex' => 0, 'paragraphIndex' => 0, 'occurrence' => 1, 'before' => 'Draft', 'after' => 'Final'],
 			],
 		];
 		$result = $receipts->verify('alice', $built, ['outcome' => 'replaced', 'verified' => true, 'backup' => '/MCP backups/Decks/roadmap.pptx.bak']);
@@ -365,7 +380,10 @@ final class PptxReplaceToolTest extends TestCase {
 		self::assertSame('uncertain', $result['outcome']);
 		self::assertFalse($result['verified']);
 		self::assertFalse($result['contentVerified']);
-		self::assertStringContainsString('MCP backups', $result['message']);
+		self::assertStringContainsString('/MCP backups/Decks/roadmap.pptx.bak', $result['message']);
+		if ($overBudget) {
+			self::assertStringContainsString('Reduce embedded media or use the Nextcloud editor.', $result['message']);
+		}
 	}
 
 	/** Choice and Fallback are separate occurrences and confirmation edits only the warned variant. */

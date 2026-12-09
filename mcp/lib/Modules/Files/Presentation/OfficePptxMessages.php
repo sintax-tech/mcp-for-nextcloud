@@ -35,7 +35,13 @@ final class OfficePptxMessages {
 
 	/** @return string refusal when the editable XML and stored archive exceed the joint memory budget */
 	public static function archiveXmlTooLarge(): string {
-		return Translator::t('This presentation has too much slide or notes XML for its file size to be edited safely. Reduce embedded media or use the Nextcloud editor.');
+		return Translator::t('This presentation has too much slide or notes XML for its file size to be edited safely.')
+			. ' ' . self::archiveXmlAdvice();
+	}
+
+	/** @return string alternative when narrowing the search cannot help */
+	private static function archiveXmlAdvice(): string {
+		return Translator::t('Reduce embedded media or use the Nextcloud editor.');
 	}
 
 	/** @param int $slide presentation-order number @param bool $notes whether scanning notes @param bool $filtered explicit slide filter @return string contextual refusal */
@@ -46,7 +52,10 @@ final class OfficePptxMessages {
 		if (!$filtered) {
 			$message .= ' ' . Translator::t('Specify a slide to narrow the search.');
 		}
-		return $notes ? $message . ' ' . Translator::t('Search without notes to edit only the slide.') : $message;
+		if ($notes) {
+			return $message . ' ' . Translator::t('Search without notes to edit only the slide.');
+		}
+		return $filtered ? $message . ' ' . self::archiveXmlAdvice() : $message;
 	}
 
 	/** @param int $slide presentation-order number @param bool $notes whether scanning notes @return string contextual refusal */

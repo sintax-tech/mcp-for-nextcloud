@@ -12,6 +12,7 @@ use OCA\Mcp\Modules\Files\FilesCallContext;
 use OCA\Mcp\Modules\Files\Reading\ReadableFile;
 use OCA\Mcp\Modules\Files\Editing\ReplaceSource;
 use OCA\Mcp\Modules\Files\Extraction\FileReadLimit;
+use OCA\Mcp\Modules\Files\Office\OfficeEditAccess;
 use OCA\Mcp\Platform\FileAccess\FileReplacement;
 use OCA\Mcp\Platform\FileAccess\NodeAccess;
 use OCA\Mcp\Platform\FileAccess\PathGuard;
@@ -19,11 +20,11 @@ use OCP\Files\Folder;
 /** Builds the DOCX candidate only after protected Files inspection; binds the plan to its exact bytes and choice. */
 final class DocxReplacePlan {
 	public const TOOL = 'files_office_docx_replace';
-	/** @param DocxEditAccess $access grants @param FileReplacement $files protected writes @param FilesCallContext $context actor view @param ReadableFile $readable scoped resolver @param FileReadLimit $limits read ceiling @param DocxReplacement $editor Word codec @param PlanState $states signed plans */
-	public function __construct(private DocxEditAccess $access, private FileReplacement $files, private FilesCallContext $context, private ReadableFile $readable, private FileReadLimit $limits, private DocxReplacement $editor, private PlanState $states) {}
+	/** @param OfficeEditAccess $access grants @param FileReplacement $files protected writes @param FilesCallContext $context actor view @param ReadableFile $readable scoped resolver @param FileReadLimit $limits read ceiling @param DocxReplacement $editor Word codec @param PlanState $states signed plans */
+	public function __construct(private OfficeEditAccess $access, private FileReplacement $files, private FilesCallContext $context, private ReadableFile $readable, private FileReadLimit $limits, private DocxReplacement $editor, private PlanState $states) {}
 	/** @param string $uid actor @param array<string,mixed> $args arguments @return array<string,mixed> signed plan and candidate */
 	public function build(string $uid, array $args): array {
-		$this->access->require($uid);
+		$this->access->assertGranted($uid);
 		$path = PathGuard::normalize($args['path']);
 		$inspection = $this->files->inspect($uid, $path, $args['etag'] ?? null);
 		return $this->context->run($uid, function (Folder $root) use ($uid, $args, $path, $inspection): array {

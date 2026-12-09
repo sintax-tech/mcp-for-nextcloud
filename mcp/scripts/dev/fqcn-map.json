@@ -58,7 +58,6 @@
 		{"path":"lib/Modules/Files/Office/PptxText.php","fqcn":"OCA\\Mcp\\Modules\\Files\\Office\\PptxText","target":"stays","owner":"Modules\\Files","ticket":null},
 		{"path":"lib/Modules/Files/Office/OfficeDocumentText.php","fqcn":"OCA\\Mcp\\Modules\\Files\\Office\\OfficeDocumentText","target":"stays","owner":"Modules\\Files","ticket":null},
 		{"path":"lib/Modules/Files/Extraction/OfficeRefusals.php","fqcn":"OCA\\Mcp\\Modules\\Files\\Extraction\\OfficeRefusals","target":"stays","owner":"Modules\\Files","ticket":null},
-		{"path":"lib/Modules/Files/Office/Docx/DocxEditAccess.php","fqcn":"OCA\\Mcp\\Modules\\Files\\Office\\Docx\\DocxEditAccess","target":"stays","owner":"Modules\\Files","ticket":null},
 		{"path":"lib/Modules/Files/Office/Docx/DocxReplaceAction.php","fqcn":"OCA\\Mcp\\Modules\\Files\\Office\\Docx\\DocxReplaceAction","target":"stays","owner":"Modules\\Files","ticket":null},
 		{"path":"lib/Modules/Files/Office/Docx/DocxReplacePlan.php","fqcn":"OCA\\Mcp\\Modules\\Files\\Office\\Docx\\DocxReplacePlan","target":"stays","owner":"Modules\\Files","ticket":null},
 		{"path":"lib/Modules/Files/Office/Docx/DocxReplacement.php","fqcn":"OCA\\Mcp\\Modules\\Files\\Office\\Docx\\DocxReplacement","target":"stays","owner":"Modules\\Files","ticket":null},

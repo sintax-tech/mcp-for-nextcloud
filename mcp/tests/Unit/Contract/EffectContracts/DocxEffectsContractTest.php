@@ -30,6 +30,36 @@ final class DocxEffectsContractTest extends TestCase {
 		(new FlowRunner($this, $gate, 'files'))->run($flow);
 	}
 
+	/** @return void Either missing grant blocks preview and confirmation before any read, regardless of the path. */
+	public function testBothGrantsAreRequiredBeforeReadingContent(): void {
+		$tree = new FakeTree($this);
+		$tree->addFile('/alice/files/document.docx', OoxmlFixture::zip(OoxmlFixture::docxParts()));
+		$gate = new EffectsGate($this);
+		$wiring = new FilesContractWiring($this, $gate, $tree, new FakeShares($this));
+		$gate->serve(fn (): array => [$wiring->module()]);
+		$tool = 'files_office_docx_replace';
+		$args = ['find' => 'Olá', 'replace' => 'Hello'];
+		$preview = $gate->call($tool, $args + ['path' => '/document.docx'])['body']->result;
+		$confirmed = $args + ['confirm' => true, 'plan_state' => $preview->structuredContent->plan_state];
+		$tree->contentReads = [];
+		$tree->opened = [];
+		$before = $tree->nodes;
+
+		foreach ([[false, true], [true, false], [false, false]] as [$office, $edit]) {
+			$gate->grant('files', 'office_edit', $office);
+			$gate->grant('files', 'edit', $edit);
+			foreach ([$args, $confirmed] as $request) {
+				$existing = $gate->call($tool, $request + ['path' => '/document.docx'])['body'];
+				$missing = $gate->call($tool, $request + ['path' => '/missing.docx'])['body'];
+				self::assertTrue(isset($existing->error) || ($existing->result->isError ?? false));
+				self::assertEquals($existing, $missing);
+			}
+		}
+		self::assertSame([], $tree->contentReads);
+		self::assertSame([], $tree->opened);
+		self::assertSame($before, $tree->nodes);
+	}
+
 	/** @return void The endpoint refuses Strict without a plan and reports preserved macros in a DOCM plan. */
 	public function testWordFormatPolicyBeforeConfirmation(): void {
 		$tree = new FakeTree($this);

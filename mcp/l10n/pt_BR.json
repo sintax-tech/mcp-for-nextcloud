@@ -2723,7 +2723,6 @@
     "The file is not a supported DOCX document." : "O arquivo não é um documento DOCX compatível.",
     "The requested text was not found in the DOCX." : "O texto solicitado não foi encontrado no DOCX.",
     "The Office document is encrypted, malformed, unsafe or exceeds the package limits." : "O documento Office está criptografado, malformado, inseguro ou excede os limites do pacote.",
-    "Editing Office documents requires both files.office_edit and files.edit." : "Editar documentos Office exige files.office_edit e files.edit.",
     "Choose a DOCX occurrence before confirming the edit." : "Escolha uma ocorrência DOCX antes de confirmar a edição.",
     "The edited DOCX was read back and confirmed." : "O DOCX editado foi relido e confirmado.",
     "The DOCX edit could not be confirmed. Check the file before repeating the operation." : "Não foi possível confirmar a edição do DOCX. Confira o arquivo antes de repetir a operação.",

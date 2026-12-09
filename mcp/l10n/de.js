@@ -2725,7 +2725,6 @@ OC.L10N.register(
     "The file is not a supported DOCX document." : "Die Datei ist kein unterstütztes DOCX-Dokument.",
     "The requested text was not found in the DOCX." : "Der gesuchte Text wurde im DOCX nicht gefunden.",
     "The Office document is encrypted, malformed, unsafe or exceeds the package limits." : "Das Office-Dokument ist verschlüsselt, fehlerhaft, unsicher oder überschreitet die Paketgrenzen.",
-    "Editing Office documents requires both files.office_edit and files.edit." : "Zum Bearbeiten von Office-Dokumenten sind files.office_edit und files.edit erforderlich.",
     "Choose a DOCX occurrence before confirming the edit." : "Wählen Sie einen DOCX-Treffer, bevor Sie die Bearbeitung bestätigen.",
     "The edited DOCX was read back and confirmed." : "Das bearbeitete DOCX wurde erneut gelesen und bestätigt.",
     "The DOCX edit could not be confirmed. Check the file before repeating the operation." : "Die DOCX-Bearbeitung konnte nicht bestätigt werden. Prüfen Sie die Datei, bevor Sie den Vorgang wiederholen.",

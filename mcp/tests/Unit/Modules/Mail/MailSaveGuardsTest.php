@@ -95,7 +95,7 @@ final class MailSaveGuardsTest extends FilesToolsTestCase {
 		$locks = $wiring->named('locks');
 		$types = (new FileTypePolicyFixture())->guard($this);
 		$creation = new FileCreation($access, new SharedWriteGuard($access), $wiring->named('checkout'), $this->filenames,
-			$visibility, $this->creationLogger, $locks, $types, $location);
+			$visibility, $this->creationLogger, $locks, $types, $location, $this->tree->exclusiveCreation());
 		$files = new ProtectedFileDestination(new ActorRoot($root, $session), $creation, new SharedWriteGuard($access),
 			$access, $visibility, $this->createMock(LoggerInterface::class));
 		$replacement = new ProtectedFileReplacement(new ActorRoot($root, $session), $visibility,

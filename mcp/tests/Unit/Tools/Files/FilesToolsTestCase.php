@@ -198,7 +198,7 @@ abstract class FilesToolsTestCase extends TestCase {
 			$this->visibilityGuard,
 			...$this->sharing($urls),
 			creation: new FileCreation($access, new SharedWriteGuard($access), $checkout, $this->filenames,
-				$this->visibilityGuard ?? new \OCA\Mcp\Access\ResourceScope\FilesAccessGuard($config, $this->tagMapper, $this->visibilityRoot()), $this->creationLogger, $locks, fileTypes: \OCA\Mcp\Tests\Unit\Access\FileTypes\FileTypePolicyFixture::off($this), backupLocation: new \OCA\Mcp\Platform\Backups\BackupLocation($this->createMock(\OCA\Mcp\Platform\Backups\BackupSettingsDocument::class))),
+				$this->visibilityGuard ?? new \OCA\Mcp\Access\ResourceScope\FilesAccessGuard($config, $this->tagMapper, $this->visibilityRoot()), $this->creationLogger, $locks, fileTypes: \OCA\Mcp\Tests\Unit\Access\FileTypes\FileTypePolicyFixture::off($this), backupLocation: new \OCA\Mcp\Platform\Backups\BackupLocation($this->createMock(\OCA\Mcp\Platform\Backups\BackupSettingsDocument::class)), exclusive: $this->tree->exclusiveCreation()),
 			locks: $locks,
 			fileTypes: \OCA\Mcp\Tests\Unit\Access\FileTypes\FileTypePolicyFixture::off($this),
 			editFile: new EditFileHandler(new \OCA\Mcp\Modules\Files\Extraction\ToolTextContent($extractor), $guard, $plans, $commit, $gate, $locks, $this->visibilityGuard),

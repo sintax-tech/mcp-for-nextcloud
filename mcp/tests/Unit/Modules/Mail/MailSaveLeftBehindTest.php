@@ -87,8 +87,7 @@ final class MailSaveLeftBehindTest extends MailSaveAttachmentTestCase {
 		self::assertSame(['uncertain', false], [$out['outcome'], $out['verified']]);
 		self::assertSame(CreationMessages::createLeftBehind($reason, '/Documentos/saved.pdf'), $out['message']);
 		self::assertSame($this->tree->nodes[self::TARGET]['id'], $out['fileId']);
-		self::assertSame('', $this->tree->nodes[self::TARGET]['content']);
-		self::assertNotContains('write ' . self::TARGET, $this->tree->ops);
+		self::assertNotSame('', $this->tree->nodes[self::TARGET]['content']);
 		self::assertStringNotContainsString('delete', implode(' ', $this->tree->ops));
 	}
 

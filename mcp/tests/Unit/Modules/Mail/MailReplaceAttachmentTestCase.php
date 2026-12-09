@@ -71,7 +71,7 @@ abstract class MailReplaceAttachmentTestCase extends FilesToolsTestCase {
 		$fileTypes = $this->types->guard($this);
 		$backup = new FileBackup($this->apps, $this->users, $this->time, $this->config->mock($this), $visibility, $locks, $location, $policy);
 		$creation = new FileCreation($access, new SharedWriteGuard($access), $wiring->named('checkout'), $this->filenames,
-			$visibility, $this->creationLogger, $locks, $fileTypes, $location);
+			$visibility, $this->creationLogger, $locks, $fileTypes, $location, $this->tree->exclusiveCreation());
 		$files = new ProtectedFileDestination(new ActorRoot($root, $session), $creation, new SharedWriteGuard($access),
 			$access, $visibility, $this->createMock(LoggerInterface::class));
 		$replacement = new ProtectedFileReplacement(

@@ -86,6 +86,16 @@ final class CreationMessages {
 	}
 
 	/**
+	 * The server's native file locking is unavailable or the storage backend does not support it, so exclusive
+	 * new-file creation is refused fail-closed before touching storage.
+	 *
+	 * @return string refusal explaining that server file locking is required
+	 */
+	public static function lockingUnavailable(): string {
+		return Translator::t('Creating a new file needs the file locking of the server, which is unavailable here; nothing was changed. An administrator can enable file locking.');
+	}
+
+	/**
 	 * The folder of a new file is missing or hidden. Both answer the same, starting with the generic not-found,
 	 * so a hidden folder cannot be told apart from one that does not exist.
 	 *

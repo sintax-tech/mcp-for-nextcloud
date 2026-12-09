@@ -161,7 +161,7 @@ abstract class MailCardWorld extends FilesToolsTestCase {
 		$session->method('getUser')->willReturn($this->user);
 		$access = $wiring->named('accessInfo');
 		$creation = new FileCreation($access, new SharedWriteGuard($access), $wiring->named('checkout'), $this->filenames, $visibility, $this->creationLogger,
-			$wiring->named('locks'), (new FileTypePolicyFixture())->guard($this), new BackupLocation($this->createMock(\OCA\Mcp\Platform\Backups\BackupSettingsDocument::class)));
+			$wiring->named('locks'), (new FileTypePolicyFixture())->guard($this), new BackupLocation($this->createMock(\OCA\Mcp\Platform\Backups\BackupSettingsDocument::class)), $this->tree->exclusiveCreation());
 		$files = new ProtectedFileDestination(new ActorRoot($root, $session), $creation, new SharedWriteGuard($access), $access, $visibility, $this->createMock(\Psr\Log\LoggerInterface::class));
 		return new MailSaveContext($this->grants(), $this->mail, $apps, new MailMessageLocator(new MailGateway($this->mail), new MailMessageGateway($this->mail)),
 			new MailSaveReader($this->mail, new MailSavePreflight()), new MailSaveBudget($this->config->mock($this)), $files, new MailReplacementFixture());

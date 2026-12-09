@@ -100,7 +100,7 @@ final class CheckoutReceiptTest extends FilesToolsTestCase {
 		$types = \OCA\Mcp\Tests\Unit\Access\FileTypes\FileTypePolicyFixture::off($this);
 		$checkout = new CheckoutService($this->createMock(IURLGenerator::class), $config, $this->time, $hasher, $store, $this->apps, $this->users);
 		$creation = new FileCreation($access, $shared, $checkout, $this->filenames, $visibility, $logger, $this->locks->service($this), $types,
-			new \OCA\Mcp\Platform\Backups\BackupLocation($this->createMock(\OCA\Mcp\Platform\Backups\BackupSettingsDocument::class)));
+			new \OCA\Mcp\Platform\Backups\BackupLocation($this->createMock(\OCA\Mcp\Platform\Backups\BackupSettingsDocument::class)), $this->tree->exclusiveCreation());
 		$flow = CheckoutFlowFixture::build($root, $session, $this->temp, $this->time, $policy, $store, $hasher, $checkout,
 			new FileBackup($this->apps, $this->users, $this->time, $config), $shared, $access, $logger,
 			userManager: $this->users, visibilityGuard: $visibility, creation: $creation, fileTypes: $types);

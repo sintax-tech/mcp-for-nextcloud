@@ -192,7 +192,7 @@ final class CheckoutWriter {
 			if ($content === false) {
 				throw new ToolFailure(\OCA\Mcp\Modules\Files\Presentation\CreationMessages::createFailed());
 			}
-			$file = NodeAccess::run(fn (): File => $creation->write($target['folder'], $target['name'], $content, $uid, $this->policy->actsAsUser($uid)));
+			$file = NodeAccess::run(fn (): File => $creation->write($target['folder'], $target['name'], $content, $uid));
 			$written = true;
 			return $this->refusals->json(Http::STATUS_CREATED, $creation->receipt($target, $file, $uid));
 		} catch (Throwable $e) {

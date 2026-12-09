@@ -2900,6 +2900,7 @@
     "The attachment can weigh up to %s; its size is known only when it arrives." : "El adjunto puede pesar hasta %s; su tamaño solo se conoce cuando llega.",
     "Save chat attachment" : "Guardar adjunto del chat",
     "Replace file with chat attachment" : "Reemplazar archivo por adjunto del chat",
-    "Confirm the attachment replacement with the ETag from its plan." : "Confirme la sustitución por el adjunto con el ETag del plan."
+    "Confirm the attachment replacement with the ETag from its plan." : "Confirme la sustitución por el adjunto con el ETag del plan.",
+    "Creating a new file needs the file locking of the server, which is unavailable here; nothing was changed. An administrator can enable file locking." : "Crear un archivo nuevo requiere el bloqueo de archivos del servidor, que no está disponible aquí; no se modificó nada. Un administrador puede activar el bloqueo de archivos."
 },"pluralForm" : "nplurals=3; plural=n == 1 ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;"
 }

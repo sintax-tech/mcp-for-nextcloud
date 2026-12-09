@@ -2356,7 +2356,10 @@
 		{"path":"lib/Modules/Files/Presentation/ImportMessages.php","fqcn":"OCA\\Mcp\\Modules\\Files\\Presentation\\ImportMessages","target":"stays","owner":"Modules\\Files","ticket":null},
 		{"path":"lib/Modules/Files/Presentation/ImportPlanText.php","fqcn":"OCA\\Mcp\\Modules\\Files\\Presentation\\ImportPlanText","target":"stays","owner":"Modules\\Files","ticket":null},
 		{"path":"lib/Modules/Files/Tools/ImportAttachment.php","fqcn":"OCA\\Mcp\\Modules\\Files\\Tools\\ImportAttachment","target":"stays","owner":"Modules\\Files","ticket":null},
-		{"path":"lib/Modules/Files/Tools/ReplaceWithAttachment.php","fqcn":"OCA\\Mcp\\Modules\\Files\\Tools\\ReplaceWithAttachment","target":"stays","owner":"Modules\\Files","ticket":null}
+		{"path":"lib/Modules/Files/Tools/ReplaceWithAttachment.php","fqcn":"OCA\\Mcp\\Modules\\Files\\Tools\\ReplaceWithAttachment","target":"stays","owner":"Modules\\Files","ticket":null},
+		{"path":"lib/Modules/Files/Creation/ExclusiveFileCreation.php","fqcn":"OCA\\Mcp\\Modules\\Files\\Creation\\ExclusiveFileCreation","target":"stays","owner":"Modules\\Files","ticket":null},
+		{"path":"lib/Modules/Files/Creation/NativeFileHooks.php","fqcn":"OCA\\Mcp\\Modules\\Files\\Creation\\NativeFileHooks","target":"stays","owner":"Modules\\Files","ticket":null},
+		{"path":"lib/Modules/Files/Creation/NewFileBytes.php","fqcn":"OCA\\Mcp\\Modules\\Files\\Creation\\NewFileBytes","target":"stays","owner":"Modules\\Files","ticket":null}
 	],
 	"tests": [
 		{"fqcn":"OCA\\Mcp\\Tests\\Unit\\Service\\ServerInfoTest","target":"OCA\\Mcp\\Tests\\Unit\\Mcp\\Protocol\\ServerInfoTest"},

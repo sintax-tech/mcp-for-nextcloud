@@ -271,6 +271,20 @@ final class FilesCreateTest extends FilesToolsTestCase {
 		$this->assertSame("# Notas\nolá", $this->tool('files_read', ['path' => '/Documentos/notas.md'])['content'][0]['text'], 'the next read sees it');
 	}
 
+	public function testAnEmptyFileAnotherClientCreatedAtTheLastMomentIsNeverAdopted(): void {
+		// Until 1.6.0 files_create took over an empty file another client created between the check and its write.
+		$this->tree->hookVeto = function (string $signal): bool {
+			if ($signal === 'create') {
+				$this->tree->addFile('/alice/files/Documentos/corrida.md', '', 'text/markdown');
+			}
+			return false;
+		};
+
+		$this->assertSame(CreationMessages::fileExists(), $this->failure('files_create', ['path' => '/Documentos/corrida.md', 'content' => 'nosso']));
+		$this->assertSame('', $this->tree->nodes['/alice/files/Documentos/corrida.md']['content']);
+		$this->assertSame([], $this->tree->ops);
+	}
+
 	public function testAnEmptyTextFileIsCreated(): void {
 		$out = $this->json('files_create', ['path' => '/vazio.txt', 'content' => '']);
 		$this->assertSame(0, $out['size']);
@@ -336,33 +350,41 @@ final class FilesCreateTest extends FilesToolsTestCase {
 	}
 
 	/**
-	 * M1, documented: an EMPTY file that another client created with the same name in the instant before ours is
-	 * taken over — the touch keeps it, it has no content to lose, and our content goes into it.
+	 * An EMPTY file created by another client before the exclusive lock is acquired is never adopted or overwritten:
+	 * the existence check runs under LOCK_EXCLUSIVE and refuses with FileExists, leaving the empty file untouched.
 	 */
-	public function testAnEmptyFileCreatedInTheWindowIsTakenOver(): void {
+	public function testAnEmptyFileCreatedInTheWindowIsRefusedWithoutOverwriting(): void {
 		$this->tree->beforeCreate = function (string $path): void {
 			$this->tree->addFile($path, '', 'text/plain');
 		};
-		$out = $this->json('files_create', ['path' => '/Documentos/notas.md', 'content' => 'meu']);
-		$this->assertSame('meu', $this->tree->nodes['/alice/files/Documentos/notas.md']['content']);
-		$this->assertSame(3, $out['size']);
+		$this->assertSame(CreationMessages::fileExists(), $this->failure('files_create', ['path' => '/Documentos/notas.md', 'content' => 'meu']));
+		$this->assertSame('', $this->tree->nodes['/alice/files/Documentos/notas.md']['content']);
+		$this->assertNotContains('write /alice/files/Documentos/notas.md', $this->tree->ops);
 	}
 
-	/** M1: the file changes between the empty creation and the write (another client touched or wrote it): 409, nothing written. */
+	/** Concurrent native lock contention refuses before creation; a post-write identity/size mismatch never returns a false receipt. */
 	public function testAChangeBetweenTheCreationAndTheWriteIsRefused(): void {
-		foreach (['touched' => '', 'written' => 'do outro'] as $label => $content) {
-			$path = '/alice/files/Documentos/' . $label . '.md';
-			$this->tree->beforeGet = function (string $read) use ($path, $content): void {
-				if ($read === $path) {
-					$this->tree->beforeGet = null;
-					$this->tree->nodes[$path]['content'] = $content;
-					$this->tree->nodes[$path]['etag'] .= '+';
-				}
-			};
-			$this->assertSame(CreationMessages::fileExists(), $this->failure('files_create', ['path' => '/Documentos/' . $label . '.md', 'content' => 'meu']), $label);
-			$this->assertSame($content, $this->tree->nodes[$path]['content'], $label);
-			$this->assertNotContains('write ' . $path, $this->tree->ops, $label);
+		foreach ([\OCP\Lock\ILockingProvider::LOCK_SHARED, \OCP\Lock\ILockingProvider::LOCK_EXCLUSIVE] as $lockType) {
+			$path = '/alice/files/Documentos/locked-' . $lockType . '.md';
+			$key = $this->tree->lockKey($path);
+			$this->tree->locking->acquireLock($key, $lockType);
+			try {
+				$this->assertSame(CommonMessages::locked(), $this->failure('files_create', ['path' => '/Documentos/locked-' . $lockType . '.md', 'content' => 'meu']));
+				$this->assertArrayNotHasKey($path, $this->tree->nodes);
+				$this->assertSame([], $this->tree->ops);
+			} finally {
+				$this->tree->locking->releaseLock($key, $lockType);
+			}
 		}
+		$mismatch = '/alice/files/Documentos/mismatch.md';
+		$this->tree->beforeGet = function (string $read) use ($mismatch): void {
+			if ($read === $mismatch) {
+				$this->tree->beforeGet = null;
+				$this->tree->nodes[$mismatch]['content'] = 'unexpected-length';
+			}
+		};
+		$this->assertSame(CreationMessages::createLeftBehind(null, '/Documentos/mismatch.md'),
+			$this->failure('files_create', ['path' => '/Documentos/mismatch.md', 'content' => 'meu']));
 	}
 
 	/**

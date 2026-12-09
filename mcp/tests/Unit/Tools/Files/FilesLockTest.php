@@ -241,18 +241,20 @@ final class FilesLockTest extends FilesToolsTestCase {
 	}
 
 	/**
-	 * A WebDAV client locks the new file between its creation and its content. The storage would not refuse a token
-	 * lock, so the check right before the content is what keeps it from being written over.
+	 * Exclusive creation holds Nextcloud's native exclusive lock across the whole write, so a concurrent WebDAV or
+	 * Files lock on the target path refuses before any file is created and leaves nothing behind.
 	 */
 	public function testANewFileLockedByATokenBeforeItsContentIsNotWritten(): void {
-		$this->tree->afterCreate = function (string $path): void {
-			$this->lockBy(ILock::TYPE_TOKEN, 'pedro', $path);
-		};
-		$e = $this->leftBehind(['path' => '/Documentos/novo.md', 'content' => 'texto']);
-		$this->assertStringContainsString('It was locked through a WebDAV client', $e->getMessage());
-		// The empty file exists by then: the refusal never says that nothing changed.
-		$this->assertStringNotContainsString(\OCA\Mcp\Platform\FileAccess\LockMessages::nothingChanged(), $e->getMessage());
-		$this->assertSame('', $this->tree->nodes['/alice/files/Documentos/novo.md']['content']);
+		$key = $this->tree->lockKey('/alice/files/Documentos/novo.md');
+		$this->tree->locking->acquireLock($key, \OCP\Lock\ILockingProvider::LOCK_EXCLUSIVE);
+		try {
+			$this->assertSame(\OCA\Mcp\Platform\FileAccess\CommonMessages::locked(),
+				$this->failure('files_create', ['path' => '/Documentos/novo.md', 'content' => 'texto']));
+			$this->assertArrayNotHasKey('/alice/files/Documentos/novo.md', $this->tree->nodes);
+			$this->assertSame([], $this->tree->ops);
+		} finally {
+			$this->tree->locking->releaseLock($key, \OCP\Lock\ILockingProvider::LOCK_EXCLUSIVE);
+		}
 	}
 
 	/** The same for the backup copy: a token lock on it is refused before the original is copied into it. */

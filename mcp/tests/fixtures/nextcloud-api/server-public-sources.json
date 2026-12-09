@@ -69,6 +69,22 @@
       "lib/public/Http/Client/IResponse.php": {
         "url": "https://raw.githubusercontent.com/nextcloud/server/v34.0.0/lib/public/Http/Client/IResponse.php",
         "sha256": "9cece5c703789e0ed1601387f730540b6fac003a1ad9cb894d2ee75460469d06"
+      },
+      "lib/public/Files/Storage/IStorage.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v34.0.0/lib/public/Files/Storage/IStorage.php",
+        "sha256": "3ff282210004db546f2edd92c1170272c80ddcb969c99d4030755fe5a94ee373"
+      },
+      "lib/public/Files/Storage/ILockingStorage.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v34.0.0/lib/public/Files/Storage/ILockingStorage.php",
+        "sha256": "23b03972cebecd5a487baafc2db9baa2a90d59814396b299b624992ffaadb783"
+      },
+      "lib/public/Files/Cache/ICache.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v34.0.0/lib/public/Files/Cache/ICache.php",
+        "sha256": "40461ed970ae97407122e3b5de4a5dca9a96d09901fc5b9adb43643472f091e6"
+      },
+      "lib/public/Files/Cache/IUpdater.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v34.0.0/lib/public/Files/Cache/IUpdater.php",
+        "sha256": "44382f68ee54b71988887ad201eacee34267b72792870a78f35d08d680ba749d"
       }
     }
   },
@@ -142,6 +158,22 @@
       "lib/public/Http/Client/IResponse.php": {
         "url": "https://raw.githubusercontent.com/nextcloud/server/v35.0.0/lib/public/Http/Client/IResponse.php",
         "sha256": "b0ee0a635ce5f0921a2cb94cef3903d094228575edf0cb590cd55d6a321b3681"
+      },
+      "lib/public/Files/Storage/IStorage.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v35.0.0/lib/public/Files/Storage/IStorage.php",
+        "sha256": "3ff282210004db546f2edd92c1170272c80ddcb969c99d4030755fe5a94ee373"
+      },
+      "lib/public/Files/Storage/ILockingStorage.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v35.0.0/lib/public/Files/Storage/ILockingStorage.php",
+        "sha256": "6acbca7f2d58150e49f3dc58581716e8ae9eaa5ce75751b9fa720e1a75774c5d"
+      },
+      "lib/public/Files/Cache/ICache.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v35.0.0/lib/public/Files/Cache/ICache.php",
+        "sha256": "1919097aa8e2f9e47a5559d4019894f681dcb8878d388aeb1e022be6e123fcf9"
+      },
+      "lib/public/Files/Cache/IUpdater.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v35.0.0/lib/public/Files/Cache/IUpdater.php",
+        "sha256": "1c752e76eb27fd47ed0db502f10dd68a28bb034632b10b22e4dfb9461f47a1c5"
       }
     }
   }

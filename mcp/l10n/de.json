@@ -2850,6 +2850,7 @@
     "The attachment can weigh up to %s; its size is known only when it arrives." : "Der Anhang darf bis zu %s groß sein; seine Größe ist erst bekannt, wenn er ankommt.",
     "Save chat attachment" : "Chat-Anhang speichern",
     "Replace file with chat attachment" : "Datei durch Chat-Anhang ersetzen",
-    "Confirm the attachment replacement with the ETag from its plan." : "Bestätigen Sie das Ersetzen durch den Anhang mit dem ETag aus dem Plan."
+    "Confirm the attachment replacement with the ETag from its plan." : "Bestätigen Sie das Ersetzen durch den Anhang mit dem ETag aus dem Plan.",
+    "Creating a new file needs the file locking of the server, which is unavailable here; nothing was changed. An administrator can enable file locking." : "Das Erstellen einer neuen Datei erfordert die Dateisperre des Servers, die hier nicht verfügbar ist; nichts wurde geändert. Eine Administratorin oder ein Administrator kann die Dateisperre aktivieren."
 },"pluralForm" : "nplurals=2; plural=(n != 1);"
 }

@@ -23,6 +23,8 @@ final class PolicyOperationContext {
 	 * @param array<string,array{present:bool,value?:mixed}> $raw
 	 * @param list<array{groupId:string,grants:array,trusted:bool,state:?string,gen:?string}> $candidates
 	 * @param array<string,bool> $apps
+	 * @param list<string> $blocked modules waiting for a grant fold (Access\Grants\Migration\GrantFoldGate): no operation
+	 *        of theirs is admitted, while the matrix still shows what is stored
 	 */
 	public function __construct(
 		public readonly string $revision,
@@ -36,6 +38,7 @@ final class PolicyOperationContext {
 		private bool $logsPermitted,
 		private ?ScopeGuard $scope,
 		private bool $grantsOnly = false,
+		private array $blocked = [],
 	) {}
 
 	public function close(): void {
@@ -102,6 +105,15 @@ final class PolicyOperationContext {
 		return new EligibilityResolution($result->allowed, $result->source, $result->groupIds, $result->rawState);
 	}
 
+	/**
+	 * @param string $module catalog module
+	 * @return bool whether the module waits for a grant fold, so none of its operations may be admitted now
+	 */
+	public function blocked(string $module): bool {
+		$this->check();
+		return in_array($module, $this->blocked, true);
+	}
+
 	public function granted(string $module, string $operation): GrantResolution {
 		self::validate($module, $operation);
 		return $this->resolve('grant_' . $module . '_' . $operation, $module, $operation,
@@ -125,6 +137,7 @@ final class PolicyOperationContext {
 			!$eligibility->allowed => 'eligibility',
 			!$this->connected() => 'connection',
 			!$this->apps[$module] => 'app',
+			$this->blocked($module) => 'grant_fold',
 			$module === 'logs' && !$this->logsAvailable => 'logs_available',
 			$module === 'logs' && !$this->logsPermitted => 'logs_role',
 			$grant->allowed === null => 'grant_unknown',

@@ -20,8 +20,9 @@ use OCA\Mcp\Access\Grants\GrantPolicy;
  * (a group that granted only an absorbed or a stricter source still gave its members the default of the others), and
  * never added where the new default already gives it. A group never denies, so its row can only give its members what
  * their own effective access already met. For a user: the value that makes the new effective access equal the rule
- * over the old one, keeping a stored value that still says the same and storing nothing when groups and default
- * already give the right answer.
+ * over the old one, keeping a stored Allow that still holds, turning a stored Deny of any governing source into
+ * a Deny of the result (so a later group grant cannot reach it), and storing nothing else when groups
+ * and default already give the right answer. An invalid stored value counts as a Deny, as the resolver reads it.
  *
  * Review entries, every one array{scope, subject, module, operation, change, note, missing, covered}:
  * 'widened' (the subject now allows more: missing are the sources it did not allow, note says what), 'lost' (ALL: some
@@ -117,7 +118,7 @@ final readonly class GrantFold {
 	public function group(string $gid, array $held): array {
 		$grants = $changes = [];
 		foreach ($this->rules as $rule) {
-			$allowed = fn (string $source): bool => in_array($source, $held, true) || $this->inherited($rule, $source);
+			$allowed = fn (string $source): bool => in_array($source, $held, true) || $this->sourceDefault($rule, $source);
 			$target = $rule->target($allowed);
 			if ($target && (in_array($rule->result, $held, true) || !$this->newDefault($rule))) {
 				$grants[] = $rule->result;
@@ -151,7 +152,7 @@ final readonly class GrantFold {
 						return true;
 					}
 				}
-				return $this->inherited($rule, $source);
+				return $this->sourceDefault($rule, $source);
 			};
 			$target = $rule->target($allowed);
 			$inherits = $this->newDefault($rule);
@@ -159,8 +160,13 @@ final readonly class GrantFold {
 				$inherits = $inherits || in_array($rule->result, $held, true);
 			}
 			$stored = in_array($rule->result, $rule->sources, true) ? ($raw[$rule->result] ?? null) : null;
+			// A stored Deny (or invalid value) of any source the result now covers stays a Deny of the result, even
+			// where groups and the default deny today: it keeps refusing a group grant made later.
+			$contributors = $rule->mode === FoldRule::BASE ? [(string)$rule->base] : $rule->sources;
+			$denies = array_filter($contributors, static fn (string $source): bool => !in_array($raw[$source] ?? null, [null, '1'], true)) !== [];
 			$value = match (true) {
-				$stored !== null && ($stored === '1') === $target => $stored,
+				$denies => '0',
+				$target && $stored === '1' => '1',
 				$inherits === $target => null,
 				default => $target ? '1' : '0',
 			};
@@ -180,7 +186,7 @@ final readonly class GrantFold {
 	}
 
 	/** @return bool what a source left to the default gave: its old default, or the declared wider new one */
-	private function inherited(FoldRule $rule, string $source): bool {
+	private function sourceDefault(FoldRule $rule, string $source): bool {
 		return $this->oldDefaults[$source] || ($rule->defaultWidens && $this->newDefault($rule));
 	}
 

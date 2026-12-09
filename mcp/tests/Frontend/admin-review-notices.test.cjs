@@ -26,10 +26,10 @@ function notice(id) {
 }
 
 /** @param {Function} api fake request @param {Object[]} notices page notices @returns {void} */
-function mount(api, notices) {
+function mount(api, notices, pending = null, reload = () => {}) {
 	const admin = { modules: {}, sessions: {} }
-	vm.runInNewContext(source, { window: { OCA: { Mcp: { Admin: admin } } }, t: (app, text) => text, encodeURIComponent })
-	admin.modules.review.notices({ root: { querySelectorAll: () => notices }, api })
+	vm.runInNewContext(source, { window: { OCA: { Mcp: { Admin: admin } }, location: { reload } }, t: (app, text) => text, encodeURIComponent })
+	admin.modules.review.notices({ root: { querySelectorAll: () => notices, querySelector: () => pending }, api })
 }
 
 test('dismissing posts to the notice endpoint and removes the notice', async () => {
@@ -48,4 +48,22 @@ test('a failed dismissal keeps the notice and lets the administrator retry', asy
 	assert.equal(item.removed, false)
 	assert.equal(item.button.disabled, false)
 	assert.match(item.status.textContent, /Could not dismiss/)
+})
+
+test('retry posts to the permission migration endpoint and refreshes the admin page', async () => {
+	const calls = []
+	const pending = notice('pending')
+	pending.querySelector = (selector) => selector === '.mcp-grant-fold-retry' ? pending.button : pending.status
+	mount(async (method, url) => { calls.push([method, url]) }, [], pending, () => calls.push('reload'))
+	await pending.button.listeners.click()
+	assert.deepEqual(calls, [['POST', '/api/grant-fold/retry'], 'reload'])
+})
+
+test('a failed retry leaves the notice and restores the button', async () => {
+	const pending = notice('pending')
+	pending.querySelector = (selector) => selector === '.mcp-grant-fold-retry' ? pending.button : pending.status
+	mount(async () => { throw new Error('503') }, [], pending, () => assert.fail('page reloaded on failure'))
+	await pending.button.listeners.click()
+	assert.equal(pending.button.disabled, false)
+	assert.match(pending.status.textContent, /permission migration could not finish/)
 })

@@ -19,6 +19,7 @@
 	 * @return {void}
 	 */
 	admin.modules.review.notices = function (context) {
+		bindGrantFoldRetry(context)
 		for (const notice of context.root.querySelectorAll('.mcp-review-notice[data-notice-id]')) {
 			const button = notice.querySelector('.mcp-review-dismiss')
 			const status = notice.querySelector('.mcp-review-status')
@@ -36,4 +37,23 @@
 			})
 		}
 	}
+	/** Retry the permission migration, then reload the review notices and access matrix. */
+	function bindGrantFoldRetry(context) {
+		const notice = context.root.querySelector('#mcp-grant-fold-blocked')
+		const button = notice?.querySelector('.mcp-grant-fold-retry')
+		if (!button) return
+		const status = notice.querySelector('.mcp-review-status')
+		button.addEventListener('click', async () => {
+			button.disabled = true
+			status.textContent = ''
+			try {
+				await context.api('POST', '/api/grant-fold/retry')
+				window.location.reload()
+			} catch (e) {
+				status.textContent = t('mcp', 'The permission migration could not finish. Try again.')
+				button.disabled = false
+			}
+		})
+	}
+
 })(window.OCA.Mcp.Admin)

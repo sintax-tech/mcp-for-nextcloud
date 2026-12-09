@@ -95,4 +95,5 @@ return ['routes' => [
 	['name' => 'o_auth#consent', 'url' => '/oauth/authorize', 'verb' => 'POST'],
 	['name' => 'o_auth#token', 'url' => '/oauth/token', 'verb' => 'POST'],
 	['name' => 'review_notice#dismiss', 'url' => '/api/review-notices/{id}/dismiss', 'verb' => 'POST'],
+	['name' => 'grant_fold#retry', 'url' => '/api/grant-fold/retry', 'verb' => 'POST'],
 ]];

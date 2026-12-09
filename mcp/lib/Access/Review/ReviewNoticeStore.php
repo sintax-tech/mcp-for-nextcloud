@@ -59,21 +59,26 @@ final class ReviewNoticeStore {
 	 *
 	 * @param string $id notice id
 	 * @param list<array<string, mixed>> $items structured entries, JSON-encodable
+	 * @param int|null $total total entries if the caller capped the retained items
 	 * @return void
 	 * @throws InvalidArgumentException for an invalid id
 	 * @throws LogicException outside a policy transaction
 	 */
-	public function appendHeld(string $id, array $items): void {
+	public function appendHeld(string $id, array $items, ?int $total = null): void {
 		if (!$this->db->inTransaction()) {
 			throw new LogicException('Review notices change only under the policy mutex');
 		}
-		if ($items === []) {
+		$total ??= count($items);
+		if ($total < count($items)) {
+			throw new InvalidArgumentException('The notice total cannot be smaller than the retained list');
+		}
+		if ($total === 0) {
 			return;
 		}
 		$notice = $this->get($id) ?? ['items' => [], 'total' => 0];
 		$room = max(0, self::MAX_ITEMS - count($notice['items']));
 		$notice['items'] = [...$notice['items'], ...array_slice(array_values($items), 0, $room)];
-		$notice['total'] += count($items);
+		$notice['total'] += $total;
 		$this->appConfig->setValueString(self::APP, self::key($id), json_encode($notice, JSON_THROW_ON_ERROR), lazy: true);
 	}
 

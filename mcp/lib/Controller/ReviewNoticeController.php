@@ -19,7 +19,7 @@ use OCP\IRequest;
  * Admin JSON API that dismisses one review notice of the admin page. Admin-only and CSRF-protected by Nextcloud's
  * defaults. Dismissing changes no permission: it only hides the list once the administrator reviewed it.
  */
-class ReviewNoticeController extends Controller {
+final class ReviewNoticeController extends Controller {
 	/**
 	 * @param string $appName app id
 	 * @param IRequest $request native request

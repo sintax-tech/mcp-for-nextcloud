@@ -9,6 +9,7 @@ namespace OCA\Mcp\Access\Policy\Transactions;
 
 use OCA\Mcp\Access\Policy\PolicyOutbox;
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
+use OCP\Config\IUserConfig;
 
 /** One writer's admission and active-attempt state, shared explicitly with its transaction. */
 final class PolicyContext {
@@ -25,6 +26,24 @@ final class PolicyContext {
 	public function assertUsable(): void {
 		if (!$this->usable) {
 			throw new PolicyUnavailable('Policy context was abandoned');
+		}
+	}
+
+	/**
+	 * Refreshes a cache discovered under the mutex and registers it for settlement after commit or rollback.
+	 * @param IUserConfig $userConfig official cache service
+	 * @param string $uid exact cache owner
+	 * @throws \LogicException Outside a policy attempt.
+	 * @throws PolicyUnavailable If invalidating the cache fails.
+	 */
+	public function touchUserConfig(IUserConfig $userConfig, string $uid): void {
+		$attempt = $this->attempt ?? throw new \LogicException('User config requires a policy attempt');
+		$attempt->userConfigOwners[] = $uid;
+		try {
+			$userConfig->clearCache($uid, false);
+		} catch (\Throwable $e) {
+			$this->usable = false;
+			throw new PolicyUnavailable('Cannot clear policy caches; context abandoned', previous: $e);
 		}
 	}
 

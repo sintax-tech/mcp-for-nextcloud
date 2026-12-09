@@ -2841,6 +2841,8 @@ OC.L10N.register(
     "The workbook is saved as Strict Open XML, which this tool does not edit; nothing was changed. Save it as a regular Excel workbook or edit it in the Nextcloud editor." : "El libro está guardado como Strict Open XML, que esta herramienta no edita; no se cambió nada. Guárdelo como un libro de Excel normal o edítelo en el editor de Nextcloud.",
     "The workbook file is larger than %s MiB before or after this change, too large to edit on the server; nothing was changed. Open it in the Nextcloud editor instead." : "El archivo del libro supera los %s MiB antes o después de este cambio, demasiado grande para editarlo en el servidor; no se cambió nada. Ábralo en el editor de Nextcloud.",
     "Could not dismiss this notice. Try again." : "No se pudo descartar este aviso. Inténtelo de nuevo.",
+    "MCP access is paused for %s because the permission migration did not finish." : "El acceso mediante MCP a %s está suspendido porque no se completó la migración de permisos.",
+    "The permission migration could not finish. Try again." : "No se pudo completar la migración de permisos. Inténtelo de nuevo.",
     "Dismiss" : "Descartar",
     "Review permissions changed by the update" : "Revise los permisos cambiados por la actualización",
     "This update merged permissions into fewer operations. The policies below now allow more, or keep less, than before. Every write still asks for a confirmed plan." : "Esta actualización unió permisos en menos operaciones. Las políticas siguientes ahora permiten más, o conservan menos, que antes. Toda escritura sigue pidiendo un plan confirmado.",

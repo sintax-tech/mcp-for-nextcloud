@@ -43,6 +43,8 @@ final class GrantFoldTest extends TestCase {
 		// A rename whose base was allowed by default and the absorbed source was not.
 		$rename = new GrantFold('test-rename', 'notes', [new FoldRule('read', ['legacy_read', 'legacy_more'], FoldRule::BASE, 'legacy_read', 'note.more')], ['legacy_read' => true, 'legacy_more' => false]);
 		$out[] = [$rename, $rename->rules[0]];
+		$renameWrite = new GrantFold('test-write-rename', 'notes', [new FoldRule('edit', ['legacy_edit'], FoldRule::BASE, 'legacy_edit')], ['legacy_edit' => false]);
+		$out[] = [$renameWrite, $renameWrite->rules[0]];
 		return $out;
 	}
 
@@ -73,8 +75,8 @@ final class GrantFoldTest extends TestCase {
 			$newDefault = GrantPolicy::defaultGranted($fold->module, $rule->result);
 			foreach (self::combinations(count($sources)) as $states) {
 				$raw = array_combine($sources, $states);
-				foreach (range(0, 3) as $maskA) {
-					foreach (range(0, 3) as $maskB) {
+				foreach (range(0, (1 << count($sources)) - 1) as $maskA) {
+					foreach (range(0, (1 << count($sources)) - 1) as $maskB) {
 						foreach (range(0, 3) as $membership) {
 							$groups = [];
 							if (($membership & 1) === 1) { $groups[] = self::subset($sources, $maskA); }
@@ -90,6 +92,12 @@ final class GrantFoldTest extends TestCase {
 							$stored = $values[$rule->result];
 							$now = $stored !== null ? $stored === '1' : ($newDefault || in_array(true, array_map(static fn (array $g): bool => in_array($rule->result, $g, true), $after), true));
 							$context = (string)json_encode([$fold->id, $rule->result, $raw, $groups, $values]);
+							$contributors = $rule->mode === FoldRule::BASE ? [$rule->base] : $sources;
+							$explicitDeny = array_filter($contributors, static fn (string $s): bool => $raw[$s] !== null && $raw[$s] !== '1') !== [];
+							if ($explicitDeny) {
+								$this->assertSame('0', $stored, 'explicit denial: ' . $context);
+								$this->assertFalse($stored === null || $stored === '1', 'a future group allows the result: ' . $context);
+							}
 							if ($rule->defaultWidens) {
 								// The approved widening reaches only a source left to the default, never an explicit Deny.
 								$this->assertTrue($now || !$expected, 'loss: ' . $context);
@@ -104,7 +112,7 @@ final class GrantFoldTest extends TestCase {
 				}
 			}
 		}
-		$this->assertSame(5 * 16 * 64, $checked);
+		$this->assertSame(5 * 16 * 64 + 4 * 16, $checked);
 	}
 
 	public function testAGroupNeverGivesAMemberMoreThanTheirOwnTarget(): void {
@@ -128,7 +136,7 @@ final class GrantFoldTest extends TestCase {
 		$this->assertSame(['kept'], array_column($kept['changes'], 'change'));
 		// A stored value that still says the same stays as it is.
 		$this->assertSame('1', $fold->user('u', ['edit' => '1', 'legacy_split' => '1'], [], [])['values']['edit']);
-		$this->assertSame('x', $fold->user('u', ['edit' => 'x', 'legacy_split' => null], [], [])['values']['edit']);
+		$this->assertSame('0', $fold->user('u', ['edit' => 'x', 'legacy_split' => null], [], [])['values']['edit']);
 	}
 
 	public function testReviewEntriesNameEveryChangedSubject(): void {

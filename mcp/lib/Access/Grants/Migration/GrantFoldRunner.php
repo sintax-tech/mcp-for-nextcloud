@@ -11,12 +11,12 @@ use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Access\Policy\GroupSourceClassifier;
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use OCA\Mcp\Access\Policy\PolicyWriter;
-use OCA\Mcp\Access\Policy\SnapshotInvalidated;
 use OCA\Mcp\Access\Review\ReviewNoticeStore;
 use OCA\Mcp\Db\GroupGrantRows;
 use OCA\Mcp\Db\GroupGrantsMapper;
 use OCA\Mcp\Db\GroupLifeMapper;
 use OCP\Config\IUserConfig;
+use OCP\Config\ValueType;
 use OCP\IConfig;
 
 /**
@@ -24,8 +24,8 @@ use OCP\IConfig;
  * mutex, with the revision moved, so every open admin page and every cached operation sees the new policy.
  *
  * Outside the mutex it reads what the directory knows: which groups holding an old operation may grant (trusted,
- * active) and their members. Under the mutex it reads the stored values and rows again (a change since then replays
- * the command), folds every group that held a source, then every user who stored a source or belongs to a granting
+ * active) and their members. Under the mutex it reads the stored values and rows (a policy revision change during
+ * directory preparation replays the command), folds every group that held a source, then every user who stored a source or belongs to a granting
  * group (GrantFold), removes the stale keys and rows, records the fold id as applied and appends the review entries to
  * the 'grant_fold' notice of the admin page. A fold already applied is skipped, so running again changes nothing.
  * A fresh install only records the ids (markInstalled), since it never had the old operations.
@@ -63,35 +63,29 @@ final class GrantFoldRunner {
 	 * @throws PolicyUnavailable when the policy or the directory cannot be read or written; nothing is applied then
 	 */
 	public function run(array $folds): array {
-		$pending = $this->pending($folds);
-		if ($pending === []) {
+		if ($folds === []) {
 			return [];
 		}
-		$found = $this->found($pending);
-		$granting = $this->granting($found['groups']);
-		$uids = array_keys($found['users']);
-		foreach ($granting as $members) {
-			array_push($uids, ...$members);
-		}
-		$uids = array_values(array_unique(array_map('strval', $uids)));
-		sort($uids, SORT_STRING);
 		$applied = [];
-		$this->writer->runInternal($uids, static fn () => null,
-			function () use ($folds, $found, $granting, $uids, &$applied): bool {
+		$this->writer->runInternal([], fn (): array => $this->prepare($this->pending($folds)),
+			function (array $prepared) use ($folds, &$applied): bool {
+				$applied = [];
 				$pending = $this->pending($folds);
-				if ($this->found($pending) !== $found || $this->lifecycles(array_keys($granting)) !== array_fill_keys(array_keys($granting), GroupLifeMapper::ACTIVE)) {
-					throw new SnapshotInvalidated();
+				if ($pending === []) {
+					return false;
 				}
-				$changes = [];
+				$changes = ['items' => [], 'total' => 0];
 				foreach ($pending as $fold) {
-					$after = [];
-					array_push($changes, ...$fold->defaults(), ...$this->groups($fold, $after));
-					// Read again per fold: an earlier fold of this run may have rewritten keys of the same module.
-					array_push($changes, ...$this->users($fold, $uids, $this->found([$fold])['users'], $granting, $after));
+					if (in_array($fold->id, $applied, true)) {
+						continue;
+					}
+					$this->collect($changes, $fold->defaults());
+					$groups = $this->groups($fold, $prepared[$fold->module]['gids'], $changes);
+					$this->users($fold, $prepared[$fold->module]['members'], $groups, $changes);
 					$applied[] = $fold->id;
 				}
 				$this->record($applied);
-				$this->notices->appendHeld(self::NOTICE, $changes);
+				$this->notices->appendHeld(self::NOTICE, $changes['items'], $changes['total']);
 				return true;
 			});
 		return $applied;
@@ -108,7 +102,7 @@ final class GrantFoldRunner {
 	public function markInstalled(array $folds): array {
 		$applied = [];
 		$this->writer->runInternal([], static fn () => null, function () use ($folds, &$applied): bool {
-			$applied = array_map(static fn (GrantFold $fold): string => $fold->id, $this->pending($folds));
+			$applied = array_values(array_unique(array_map(static fn (GrantFold $fold): string => $fold->id, $this->pending($folds))));
 			if ($applied === []) {
 				return false;
 			}
@@ -120,7 +114,7 @@ final class GrantFoldRunner {
 
 	/** @param list<string> $ids folds applied now @return void */
 	private function record(array $ids): void {
-		$this->config->setAppValue(GrantPolicy::APP, self::APPLIED_KEY, json_encode([...$this->applied(), ...$ids], JSON_THROW_ON_ERROR));
+		$this->config->setAppValue(GrantPolicy::APP, self::APPLIED_KEY, json_encode(array_values(array_unique([...$this->applied(), ...$ids])), JSON_THROW_ON_ERROR));
 	}
 
 	/**
@@ -134,104 +128,71 @@ final class GrantFoldRunner {
 
 	/** @return list<string> ids already applied; an unreadable value fails closed */
 	private function applied(): array {
-		$ids = json_decode($this->config->getAppValue(GrantPolicy::APP, self::APPLIED_KEY, '[]'), true);
-		if (!is_array($ids) || !array_is_list($ids) || array_filter($ids, 'is_string') !== $ids) {
-			throw new PolicyUnavailable('Applied grant folds are unreadable');
-		}
-		return $ids;
+		return GrantFoldGate::applied($this->config) ?? throw new PolicyUnavailable('Applied grant folds are unreadable');
 	}
 
 	/**
-	 * The stored individual values of every source of the folds, and the groups holding any of them.
-	 *
-	 * @param list<GrantFold> $folds folds to read
-	 * @return array{users: array<string, array<string, string>>, groups: list<string>} raw values by uid and key; group ids
-	 * @throws PolicyUnavailable when a group row is malformed or the storage fails
+	 * Determines the groups to visit and reads their membership outside the mutex. The policy writer checks that
+	 * the revision still matches this preparation before applying. Under the mutex, active lifecycles are checked
+	 * again because deletion can suspend a group without moving the policy revision.
+	 * @param list<GrantFold> $pending candidate folds
+	 * @return array<string, array{gids:list<string>, members:array<string,list<string>>}> directory input by module
+	 * @throws PolicyUnavailable If storage or the directory cannot be read.
 	 */
-	private function found(array $folds): array {
-		$users = $groups = [];
+	private function prepare(array $pending): array {
+		$operations = $prepared = [];
+		foreach ($pending as $fold) {
+			$operations[$fold->module] = array_unique([...($operations[$fold->module] ?? []), ...$fold->sources()]);
+		}
 		try {
-			foreach ($folds as $fold) {
-				foreach ($fold->sources() as $operation) {
-					$key = 'grant_' . $fold->module . '_' . $operation;
-					foreach ($this->userConfig->getValuesByUsers(GrantPolicy::APP, $key) as $uid => $value) {
-						$users[(string)$uid][$key] = (string)$value;
-					}
-					array_push($groups, ...$this->groups->groupsGranting($fold->module, $operation));
+			foreach ($operations as $module => $sources) {
+				$gids = [];
+				foreach ($sources as $operation) {
+					array_push($gids, ...$this->groups->groupsGranting($module, $operation));
 				}
+				$gids = array_values(array_unique($gids));
+				sort($gids, SORT_STRING);
+				$members = [];
+				foreach ($this->life->forGroups($gids) as $lifecycle) {
+					$gid = $lifecycle['groupId'];
+					if ($lifecycle['state'] === GroupLifeMapper::ACTIVE && $this->sources->trusted($gid)) {
+						$members[$gid] = array_values($this->sources->members($gid));
+					}
+				}
+				$prepared[$module] = ['gids' => $gids, 'members' => $members];
 			}
 		} catch (\UnexpectedValueException|\OCP\DB\Exception $e) {
 			throw new PolicyUnavailable('Cannot read the stored grants', previous: $e);
 		}
-		ksort($users, SORT_STRING);
-		foreach ($users as &$values) {
-			ksort($values, SORT_STRING);
-		}
-		unset($values);
-		$groups = array_values(array_unique($groups));
-		sort($groups, SORT_STRING);
-		return ['users' => $users, 'groups' => $groups];
+		return $prepared;
 	}
 
 	/**
-	 * The groups that grant now (served by the native database backend and active), with their members: read through
-	 * the directory, outside any transaction.
-	 *
-	 * @param list<string> $gids groups holding a source
-	 * @return array<string, list<string>> members by granting group
-	 * @throws PolicyUnavailable when a backend or a lifecycle cannot be read
-	 */
-	private function granting(array $gids): array {
-		$out = [];
-		foreach ($this->lifecycles($gids) as $gid => $state) {
-			if ($state === GroupLifeMapper::ACTIVE && $this->sources->trusted((string)$gid)) {
-				$members = array_values(array_map('strval', $this->sources->members((string)$gid)));
-				sort($members, SORT_STRING);
-				$out[(string)$gid] = $members;
-			}
-		}
-		return $out;
-	}
-
-	/**
-	 * @param list<string> $gids groups
-	 * @return array<string, string|null> lifecycle state by group, null without one
-	 * @throws PolicyUnavailable when a lifecycle cannot be read
-	 */
-	private function lifecycles(array $gids): array {
-		$out = [];
-		try {
-			foreach ($gids as $gid) {
-				$out[(string)$gid] = $this->life->get((string)$gid)['state'] ?? null;
-			}
-		} catch (\UnexpectedValueException|\OCP\DB\Exception $e) {
-			throw new PolicyUnavailable('Cannot read group lifecycles', previous: $e);
-		}
-		return $out;
-	}
-
-	/**
-	 * Folds the rows of every group that held a source.
-	 *
+	 * Folds the stored rows of the groups that held a source, using a single batched read.
 	 * @param GrantFold $fold the fold
-	 * @param array<string, array{before: list<string>, after: list<string>}> $after receives what each group granted
-	 *     in the module before and after
-	 * @return list<array> review entries of the groups
-	 * @throws PolicyUnavailable when a group row is malformed: nothing of the fold is written
+	 * @param list<string> $gids group candidates from directory preparation
+	 * @param array{items:list<array>, total:int} $changes review entries and total
+	 * @return array<string, array{before:list<string>, after:list<string>}> group grants by group id
+	 * @throws PolicyUnavailable When a group row or lifecycle is malformed.
 	 */
-	private function groups(GrantFold $fold, array &$after): array {
-		$changes = [];
-		foreach ($this->found([$fold])['groups'] as $gid) {
-			try {
-				$policy = $this->rows->read([$gid])[0];
-			} catch (\UnexpectedValueException $e) {
-				throw new PolicyUnavailable('Cannot read group grants', previous: $e);
-			}
+	private function groups(GrantFold $fold, array $gids, array &$changes): array {
+		try {
+			$policies = $this->rows->read($gids);
+			$lifecycles = array_column($this->life->forGroups($gids), 'state', 'groupId');
+		} catch (\UnexpectedValueException|\OCP\DB\Exception $e) {
+			throw new PolicyUnavailable('Cannot read group grants', previous: $e);
+		}
+		$groups = [];
+		foreach ($policies as $policy) {
+			$gid = $policy['groupId'];
 			$held = $policy['grants'][$fold->module] ?? [];
 			foreach ($policy['unknownGrants'] ?? [] as $row) {
 				if ($row['module'] === $fold->module) {
 					$held[] = $row['operation'];
 				}
+			}
+			if (array_intersect($fold->sources(), $held) === []) {
+				continue;
 			}
 			$outcome = $fold->group($gid, $held);
 			foreach ($fold->rules as $rule) {
@@ -246,53 +207,75 @@ final class GrantFoldRunner {
 			foreach (array_intersect($fold->stale(), $held) as $operation) {
 				$this->rows->remove($gid, $fold->module, $operation);
 			}
-			$after[$gid] = ['before' => $held, 'after' => $outcome['grants']];
-			array_push($changes, ...$outcome['changes']);
+			if (($lifecycles[$gid] ?? null) === GroupLifeMapper::ACTIVE) {
+				$groups[$gid] = ['before' => $held, 'after' => $outcome['grants']];
+			}
+			$this->collect($changes, $outcome['changes']);
 		}
-		return $changes;
+		return $groups;
 	}
 
 	/**
-	 * Folds every user who stored a source or belongs to a granting group.
-	 *
+	 * Reads every source once in bulk under the mutex, then folds users with a stored source or a granting group.
 	 * @param GrantFold $fold the fold
-	 * @param list<string> $uids the users of the command
-	 * @param array<string, array<string, string>> $values raw values by uid and key, read under the mutex
-	 * @param array<string, list<string>> $granting members by granting group
-	 * @param array<string, array{before: list<string>, after: list<string>}> $groups what each group granted before and after
-	 * @return list<array> review entries of the users
+	 * @param array<string, list<string>> $members members by trusted group
+	 * @param array<string, array{before:list<string>, after:list<string>}> $groups active grants before and after
+	 * @param array{items:list<array>, total:int} $changes review entries and total
+	 * @return void
 	 */
-	private function users(GrantFold $fold, array $uids, array $values, array $granting, array $groups): array {
-		$changes = [];
+	private function users(GrantFold $fold, array $members, array $groups, array &$changes): void {
+		$users = $membership = [];
 		$prefix = 'grant_' . $fold->module . '_';
-		foreach ($uids as $uid) {
-			$stored = $values[$uid] ?? [];
-			$raw = $before = $after = [];
-			foreach ($fold->sources() as $operation) {
-				$raw[$operation] = $stored[$prefix . $operation] ?? null;
+		foreach ($fold->sources() as $operation) {
+			foreach ($this->userConfig->getValuesByUsers(GrantPolicy::APP, $prefix . $operation, ValueType::MIXED) as $uid => $value) {
+				$users[':' . $uid][$operation] = $value;
 			}
-			foreach ($granting as $gid => $members) {
-				if (isset($groups[$gid]) && in_array($uid, $members, true)) {
-					$before[] = $groups[$gid]['before'];
-					$after[] = $groups[$gid]['after'];
-				}
+		}
+		foreach (array_intersect_key($members, $groups) as $gid => $uids) {
+			foreach ($uids as $uid) {
+				$users[':' . $uid] ??= [];
+				$membership[':' . $uid][] = $groups[$gid];
 			}
-			$outcome = $fold->user($uid, $raw, $before, $after);
+		}
+		ksort($users, SORT_STRING);
+		foreach ($users as $key => $stored) {
+			$uid = substr($key, 1);
+			$raw = array_map(static fn (mixed $value): string => $value === '1' ? '1' : '0', $stored);
+			$memberGrants = $membership[$key] ?? [];
+			$outcome = $fold->user($uid, $raw, array_column($memberGrants, 'before'), array_column($memberGrants, 'after'));
+			$writes = [];
 			foreach ($outcome['values'] as $operation => $value) {
-				$current = $stored[$prefix . $operation] ?? null;
-				if ($value === null && $current !== null) {
-					$this->config->deleteUserValue($uid, GrantPolicy::APP, $prefix . $operation);
-				} elseif ($value !== null && $value !== $current) {
-					$this->config->setUserValue($uid, GrantPolicy::APP, $prefix . $operation, $value);
+				if ($value !== ($stored[$operation] ?? null) || ($value === null && array_key_exists($operation, $stored))) {
+					$writes[$operation] = $value;
 				}
 			}
 			foreach ($fold->stale() as $operation) {
-				if (isset($stored[$prefix . $operation])) {
-					$this->config->deleteUserValue($uid, GrantPolicy::APP, $prefix . $operation);
+				if (array_key_exists($operation, $stored)) {
+					$writes[$operation] = null;
 				}
 			}
-			array_push($changes, ...$outcome['changes']);
+			if ($writes !== []) {
+				$this->writer->touchUserConfig($uid);
+				foreach ($writes as $operation => $value) {
+					if ($value === null) {
+						$this->config->deleteUserValue($uid, GrantPolicy::APP, $prefix . $operation);
+					} else {
+						$this->config->setUserValue($uid, GrantPolicy::APP, $prefix . $operation, $value);
+					}
+				}
+			}
+			$this->collect($changes, $outcome['changes']);
 		}
-		return $changes;
+	}
+
+	/**
+	 * @param array{items:list<array>, total:int} $notice review entries and total
+	 * @param list<array> $entries entries for one subject
+	 * @return void
+	 */
+	private function collect(array &$notice, array $entries): void {
+		$notice['total'] += count($entries);
+		$room = ReviewNoticeStore::MAX_ITEMS - count($notice['items']);
+		array_push($notice['items'], ...array_slice($entries, 0, $room));
 	}
 }

@@ -461,6 +461,12 @@
             "url": "/api/review-notices/{id}/dismiss",
             "verb": "POST",
             "resolves": "ReviewNoticeController::dismiss"
+        },
+        {
+            "name": "grant_fold#retry",
+            "url": "/api/grant-fold/retry",
+            "verb": "POST",
+            "resolves": "GrantFoldController::retry"
         }
     ]
 }

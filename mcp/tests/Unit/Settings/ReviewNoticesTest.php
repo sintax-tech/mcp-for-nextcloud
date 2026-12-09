@@ -21,15 +21,19 @@ final class ReviewNoticesTest extends TestCase {
 	private ReviewNoticeStore $store;
 	private ReviewNotices $notices;
 
+	public function testTheDismissControllerIsFinal(): void {
+		$this->assertTrue((new \ReflectionClass(ReviewNoticeController::class))->isFinal());
+	}
+
 	protected function setUp(): void {
 		$this->store = (new GrantFoldRig($this))->notices;
 		$this->notices = new ReviewNotices($this->store);
 	}
 
 	/** @param list<array> $notices reviewNotices of the page @return string the markup of templates/admin/review-notices.php */
-	private static function render(array $notices): string {
+	private static function render(array $notices, array $blocked = []): string {
 		require_once dirname(__DIR__) . '/Admin/AdminTemplateRuntime.php';
-		$_ = ['reviewNotices' => $notices];
+		$_ = ['reviewNotices' => $notices, 'grantFoldBlocked' => $blocked];
 		$l = new class {
 			/** @param string $text source @param array $parameters values @return string the source with the values */
 			public function t(string $text, array $parameters = []): string { return vsprintf($text, $parameters); }
@@ -43,6 +47,15 @@ final class ReviewNoticesTest extends TestCase {
 		} finally {
 			ob_end_clean();
 		}
+	}
+
+	#[RunInSeparateProcess]
+	#[PreserveGlobalState(false)]
+	public function testPendingMigrationShowsTheBlockedModulesAndRetryButton(): void {
+		$this->assertStringNotContainsString('mcp-grant-fold-retry', self::render([]));
+		$html = self::render([], ['calendar', 'mail']);
+		$this->assertStringContainsString('MCP access is paused for calendar, mail', $html);
+		$this->assertStringContainsString('class="mcp-grant-fold-retry">Try again</button>', $html);
 	}
 
 	#[RunInSeparateProcess]

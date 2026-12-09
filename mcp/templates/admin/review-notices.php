@@ -12,6 +12,16 @@ declare(strict_types=1);
  * @var \OCP\IL10N $l app translator
  */
 ?>
+<?php if (($_['grantFoldBlocked'] ?? []) !== []) { ?>
+    <div class="mcp-note mcp-note-error mcp-review-notice" id="mcp-grant-fold-blocked">
+        <svg class="mcp-review-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true" focusable="false"><path d="M12,2L1,21H23M12,6L19.53,19H4.47M11,10V14H13V10M11,16V18H13V16"/></svg>
+        <div class="mcp-review-body">
+            <p role="alert"><?php p($l->t('MCP access is paused for %s because the permission migration did not finish.', [implode(', ', $_['grantFoldBlocked'])])); ?></p>
+            <p class="mcp-review-status" aria-live="polite"></p>
+        </div>
+        <button type="button" class="mcp-grant-fold-retry"><?php p($l->t('Try again')); ?></button>
+    </div>
+<?php } ?>
 <?php foreach ($_['reviewNotices'] ?? [] as $notice) { ?>
 <?php if (!in_array($notice['id'], \OCA\Mcp\Settings\Review\ReviewNotices::IDS, true)) { continue; } ?>
 <?php $view = require __DIR__ . '/review/' . $notice['id'] . '.php'; ?>

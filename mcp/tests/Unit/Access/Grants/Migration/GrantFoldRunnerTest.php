@@ -8,13 +8,20 @@ declare(strict_types=1);
 namespace OCA\Mcp\Tests\Unit\Access\Grants\Migration;
 
 use OCA\Mcp\Access\Grants\Migration\FoldRule;
+use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Access\Grants\Migration\GrantFold;
+use OCA\Mcp\Access\Grants\Migration\GrantFoldGate;
 use OCA\Mcp\Access\Grants\Migration\GrantFoldRunner;
 use OCA\Mcp\Access\Grants\Migration\GrantFolds;
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
+use OCA\Mcp\Access\Policy\SnapshotInvalidated;
+use OCA\Mcp\Controller\GrantFoldController;
 use OCA\Mcp\Migration\GrantFoldInstallStep;
 use OCA\Mcp\Migration\GrantFoldStep;
+use OCP\Config\ValueType;
+use OCP\IRequest;
 use OCP\Migration\IOutput;
+use Psr\Log\NullLogger;
 use PHPUnit\Framework\TestCase;
 
 /** The fold command over stored policies: users, groups, members, stale keys, the review notice, the marker and idempotency. */
@@ -55,8 +62,8 @@ final class GrantFoldRunnerTest extends TestCase {
 		$this->assertSame(['connected' => '1', 'grant_notes_edit' => '1'], $this->rig->values('ana'));
 		// edit without legacy_split is lost: no group of bia gives it, so her Allow becomes nothing; delete keeps its Allow.
 		$this->assertSame(['grant_notes_delete' => '1'], $this->rig->values('bia'));
-		// caio denied legacy_split: staff no longer gives edit either, so nothing needs storing.
-		$this->assertSame([], $this->rig->values('caio'));
+		// Caio's explicit Deny survives even when staff no longer grants edit.
+		$this->assertSame(['grant_notes_edit' => '0'], $this->rig->values('caio'));
 		$this->assertSame(['grant_files_edit' => '1', 'grant_notes_read' => '0'], $this->rig->values('dani'));
 		// eva had edit from staff and legacy_split from splitters: she keeps edit individually.
 		$this->assertSame(['grant_notes_edit' => '1'], $this->rig->values('eva'));
@@ -79,6 +86,122 @@ final class GrantFoldRunnerTest extends TestCase {
 			'user caio edit lost legacy_split',
 			'user eva edit kept ',
 		], $this->entries());
+	}
+
+	public function testReadsMixedValuesAndKeepsNumericUserIds(): void {
+		$this->rig->data->user['123']['mcp'] = ['grant_notes_edit' => '1', 'grant_notes_legacy_split' => '01'];
+		$this->rig->typed['123']['grant_notes_legacy_split'] = 1;
+		$this->rig->data->user['456']['mcp'] = ['grant_notes_edit' => '1', 'grant_notes_legacy_split' => '1'];
+
+		$this->rig->runner->run([self::fold()]);
+
+		$this->assertSame(['grant_notes_edit' => '0'], $this->rig->values('123'));
+		$this->assertSame(['grant_notes_edit' => '1'], $this->rig->values('456'));
+		$this->assertContains('123', $this->rig->cleared);
+		$this->assertSame(array_map(static fn (string $source): array => ['grant_notes_' . $source, ValueType::MIXED, true], self::fold()->sources()), $this->rig->bulkReads);
+	}
+
+	public function testReadsAnAdminEditMadeBeforeTakingTheMutex(): void {
+		$this->rig->group('staff', ['notes' => ['edit', 'legacy_split']], ['ana']);
+		$this->rig->data->user['ana']['mcp'] = ['grant_notes_legacy_split' => '1'];
+		$this->rig->onGroupRead = function (): void {
+			$this->rig->onGroupRead = null;
+			$this->rig->data->user['ana']['mcp']['grant_notes_legacy_split'] = '0';
+		};
+
+		$this->assertSame(['test-notes'], $this->rig->runner->run([self::fold()]));
+		$this->assertSame(['grant_notes_edit' => '0'], $this->rig->values('ana'));
+	}
+
+	public function testConcurrentWinnerTurnsTheOtherRunIntoANoOp(): void {
+		$this->rig->group('staff', ['notes' => ['edit']], ['ana']);
+		$this->rig->onGroupRead = function (): void {
+			$this->rig->onGroupRead = null;
+			$this->assertSame(['test-notes'], $this->rig->runner->run([self::fold()]));
+		};
+
+		$this->assertSame([], $this->rig->runner->run([self::fold()]));
+		$this->assertSame('["test-notes"]', $this->rig->data->app['mcp'][GrantFoldRunner::APPLIED_KEY]);
+		$this->assertSame(['group staff edit lost legacy_split'], $this->entries());
+	}
+
+	public function testCountsEveryPolicyAndOnlyKeepsTheFirstPageOfEntries(): void {
+		for ($i = 0; $i < 505; ++$i) {
+			$this->rig->group(sprintf('group-%03d', $i), ['notes' => ['edit']], [], 'needs_confirm');
+		}
+		$this->rig->runner->run([self::fold()]);
+
+		$notice = $this->rig->notices->get(GrantFoldRunner::NOTICE);
+		$this->assertSame(505, $notice['total']);
+		$this->assertCount(500, $notice['items']);
+		$this->assertSame('group-499', $notice['items'][499]['subject']);
+		$this->assertCount(count(self::fold()->sources()), $this->rig->bulkReads);
+		$this->assertLessThan(35, $this->rig->database->queryCount);
+	}
+
+	public function testAReplayedTransactionRecordsEachAppliedIdOnce(): void {
+		$fold = new GrantFold('test-notes', 'notes', [new FoldRule('read', ['read', 'legacy_sub'], FoldRule::ALL, null, 'note.read', true)], ['read' => true, 'legacy_sub' => false]);
+		$before = $this->rig->data->app;
+		// After the mutex update, inject a retryable failure at the final revision update. The config double has
+		// no backing database, so restore its pre-transaction contents as the native rollback would.
+		$this->rig->database->beforeStatement = function () use ($before): void {
+			$this->rig->database->beforeStatement = function () use ($before): void {
+				$this->assertSame('["test-notes"]', $this->rig->data->app['mcp'][GrantFoldRunner::APPLIED_KEY]);
+				$this->rig->data->app = $before;
+				throw new SnapshotInvalidated();
+			};
+		};
+
+		$this->assertSame(['test-notes'], $this->rig->runner->run([$fold]));
+		$this->assertSame('["test-notes"]', $this->rig->data->app['mcp'][GrantFoldRunner::APPLIED_KEY]);
+		$this->assertSame(['default  read widened legacy_sub'], $this->entries());
+	}
+
+	public function testFailedRepairBlocksAdmissionUntilTheAdminEndpointAppliesIt(): void {
+		$this->rig->group('a-first', ['notes' => ['edit']]);
+		$this->rig->group('b-second', ['notes' => ['edit']]);
+		$gate = new GrantFoldGate($this->rig->config, [self::fold()]);
+		$this->rig->data->app['mcp']['service_enabled'] = '1';
+		$this->rig->data->user['ana']['mcp'] = ['eligible' => '1', 'connected' => '1'];
+		$resolver = $this->rig->resolver($gate, $this);
+		$policy = new GrantPolicy($this->rig->config, $this->rig->userConfig, $this->rig->writer, $resolver);
+		$step = new GrantFoldStep($this->rig->runner, $gate);
+		$controller = new GrantFoldController('mcp', $this->createMock(IRequest::class), $this->rig->runner, $gate, new NullLogger());
+		$fail = function (): void {
+			// Fail after the first affected group changed, before writing the marker.
+			$this->rig->database->beforeStatement = function (): void {
+				$this->rig->database->beforeStatement = function (): void {
+					$this->rig->database->beforeStatement = static function (): void {
+						throw new PolicyUnavailable('Injected write failure');
+					};
+				};
+			};
+		};
+		$fail();
+
+		try {
+			$step->run($this->createMock(IOutput::class));
+			$this->fail('The attempted repair must fail');
+		} catch (PolicyUnavailable) {
+			$this->assertSame(['notes' => ['edit']], $this->rig->rows('a-first'));
+		}
+		$this->assertSame(['notes'], $gate->blocked());
+		$this->assertFalse($policy->granted('ana', 'notes', 'read'));
+		$this->assertFalse($policy->grantedAny('ana', 'notes', ['read', 'edit']));
+		$effective = $resolver->begin('ana')->resolveEffective('notes', 'read');
+		$this->assertFalse($effective->allowed);
+		$this->assertSame('grant_fold', $effective->reasonCode);
+		$this->assertTrue($policy->granted('ana', 'files', 'read'));
+		$fail();
+		$this->assertSame(503, $controller->retry()->getStatus());
+		$this->assertSame(['notes'], $gate->blocked());
+
+		$this->assertSame(200, $controller->retry()->getStatus());
+		$this->assertSame([], $gate->blocked());
+		$this->assertTrue($policy->granted('ana', 'notes', 'read'));
+		$this->assertTrue($resolver->begin('ana')->resolveEffective('notes', 'read')->allowed);
+		$this->assertSame([], $this->rig->rows('a-first'));
+		$this->assertSame(200, $controller->retry()->getStatus());
 	}
 
 	public function testRunningAgainChangesNothing(): void {

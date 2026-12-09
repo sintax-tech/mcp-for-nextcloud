@@ -7,7 +7,17 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Unit\Access\Grants\Migration;
 
+use OCA\Mcp\Access\Grants\Migration\GrantFoldGate;
 use OCA\Mcp\Access\Grants\Migration\GrantFoldRunner;
+use OCA\Mcp\Access\Policy\{GroupTrustObserver, LogsRoleReader, MembershipReader, PolicyResolver};
+use OCA\Mcp\Access\ResourceScope\Groups\{GroupScopeReader, GroupScopeSource};
+use OCA\Mcp\Db\{GroupResourceScopeMapper, ResourceScopeMapper};
+use OCA\Mcp\Migration\Version001500Date20261201000000;
+use OCP\App\IAppManager;
+use OCP\IGroupManager;
+use OCP\IUser;
+use OCP\IUserManager;
+use Psr\Log\NullLogger;
 use OCA\Mcp\Access\Policy\GroupSourceClassifier;
 use OCA\Mcp\Access\Policy\PolicyEventProcessor;
 use OCA\Mcp\Access\Policy\PolicyWriter;
@@ -24,6 +34,7 @@ use OCA\Mcp\Migration\Version001100Date20261015020000;
 use OCA\Mcp\Tests\Unit\InMemoryConfig;
 use OCA\Mcp\Tests\Unit\SqliteDatabase;
 use OCP\Config\IUserConfig;
+use OCP\Config\ValueType;
 use OCP\IAppConfig;
 use OCP\IConfig;
 use OCP\IDBConnection;
@@ -41,6 +52,7 @@ final class GrantFoldRig {
 	public InMemoryConfig $data;
 	public IConfig $config;
 	public IAppConfig $appConfig;
+	public IUserConfig $userConfig;
 	public PolicyStateMapper $state;
 	public GrantFoldRunner $runner;
 	public ReviewNoticeStore $notices;
@@ -49,28 +61,40 @@ final class GrantFoldRig {
 	public array $members = [];
 	/** @var list<string> groups served by a backend that may not grant */
 	public array $untrusted = [];
+	/** @var list<array{string, ?ValueType, bool}> Keys, types and transaction state of bulk config reads. */
+	public array $bulkReads = [];
+	/** @var list<string> Exact cache owners invalidated by the policy writer. */
+	public array $cleared = [];
+	/** @var ?\Closure Hook for a change during external preparation. */
+	public ?\Closure $onGroupRead = null;
+	/** @var array<string, array<string, mixed>> Values the stored type would coerce, by uid and key. */
+	public array $typed = [];
 
 	/** @param TestCase $test the test that owns the doubles */
 	public function __construct(TestCase $test) {
 		$mock = static fn (string $class) => (new \ReflectionMethod($test, 'createMock'))->invoke($test, $class);
 		$this->database = new SqliteDatabase($test, [new Version001100Date20261014000000(),
 			new Version001100Date20261015000000($mock(IDBConnection::class)),
-			new Version001100Date20261015010000(), new Version001100Date20261015020000()]);
+			new Version001100Date20261015010000(), new Version001100Date20261015020000(), new Version001500Date20261201000000()]);
 		$this->db = $this->database->connection();
 		(new Version001100Date20261015000000($this->db))->postSchemaChange($mock(IOutput::class), fn () => null, []);
 		$this->state = new PolicyStateMapper($this->db);
 		$this->data = new InMemoryConfig();
 		$this->config = $this->data->mock($test);
 		$this->appConfig = $this->data->appConfig($test);
-		$userConfig = $mock(IUserConfig::class);
-		$userConfig->method('getValuesByUsers')->willReturnCallback(function (string $app, string $key): array {
+		$this->userConfig = $userConfig = $mock(IUserConfig::class);
+		$userConfig->method('getValuesByUsers')->willReturnCallback(function (string $app, string $key, ?ValueType $type = null): array {
+			$this->bulkReads[] = [$key, $type, $this->db->inTransaction()];
 			$out = [];
 			foreach ($this->data->user as $uid => $apps) {
 				if (isset($apps[$app][$key])) {
-					$out[$uid] = $apps[$app][$key];
+					$out[$uid] = $type === ValueType::MIXED ? $apps[$app][$key] : ($this->typed[$uid][$key] ?? $apps[$app][$key]);
 				}
 			}
 			return $out;
+		});
+		$userConfig->method('clearCache')->willReturnCallback(function (string $uid): void {
+			$this->cleared[] = $uid;
 		});
 		$authUsers = $mock(\OCA\Mcp\Db\AuthUsersMapper::class);
 		$this->writer = $writer = new PolicyWriter($this->db, $this->state, $mock(PolicyEventsMapper::class), $this->config, $userConfig,
@@ -81,6 +105,9 @@ final class GrantFoldRig {
 		$sources = $mock(GroupSourceClassifier::class);
 		$sources->method('trusted')->willReturnCallback(function (string $gid): bool {
 			Assert::assertFalse($this->db->inTransaction(), 'the directory is read outside the policy transaction');
+			if ($this->onGroupRead !== null) {
+				($this->onGroupRead)();
+			}
 			return !in_array($gid, $this->untrusted, true);
 		});
 		$sources->method('members')->willReturnCallback(function (string $gid): array {
@@ -93,6 +120,33 @@ final class GrantFoldRig {
 		});
 		$this->runner = new GrantFoldRunner($writer, $this->config, $userConfig, new GroupGrantsMapper($this->db),
 			new GroupGrantRows($this->db), new GroupLifeMapper($this->db), $sources, $this->notices);
+	}
+
+	/**
+	 * @param GrantFoldGate $gate the registered folds under test
+	 * @param TestCase $test the test that owns the doubles
+	 * @return PolicyResolver production operation resolution for ana
+	 */
+	public function resolver(GrantFoldGate $gate, TestCase $test): PolicyResolver {
+		$mock = static fn (string $class) => (new \ReflectionMethod($test, 'createMock'))->invoke($test, $class);
+		$user = $mock(IUser::class);
+		$user->method('getUID')->willReturn('ana');
+		$user->method('isEnabled')->willReturn(true);
+		$users = $mock(IUserManager::class);
+		$users->method('get')->willReturn($user);
+		$groups = $mock(IGroupManager::class);
+		$groups->method('getBackends')->willReturn([]);
+		$apps = $mock(IAppManager::class);
+		$apps->method('isEnabledForUser')->willReturn(true);
+		$apps->method('getAppVersion')->willReturn('99.0.0');
+		$logs = $mock(LogsRoleReader::class);
+		$logs->method('read')->willReturn(['available' => false, 'permitted' => false]);
+		$life = new GroupLifeMapper($this->db);
+		return new PolicyResolver($this->state, $this->writer, $this->config, $this->userConfig,
+			$this->appConfig, $users, new MembershipReader($groups), new GroupSourceClassifier($groups),
+			new GroupGrantsMapper($this->db), $life, new GroupTrustObserver($this->db, $this->writer, $life, new NullLogger()),
+			$apps, $logs, new ResourceScopeMapper($this->db),
+			new GroupScopeReader(new GroupResourceScopeMapper($this->db), new GroupScopeSource($groups)), $gate);
 	}
 
 	/**

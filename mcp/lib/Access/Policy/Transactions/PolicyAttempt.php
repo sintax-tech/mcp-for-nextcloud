@@ -14,6 +14,9 @@ final class PolicyAttempt {
 	/** @var bool Whether a generation cut or epoch changed despite unchanged raw policy. */
 	public bool $cut = false;
 
+	/** @var list<string> Cache owners discovered under the mutex, in addition to known command users. */
+	public array $userConfigOwners = [];
+
 	/**
 	 * @param PolicyOutbox $outbox Fresh events for this attempt, derived from its logical command ID.
 	 * @param array{revision:string, lock_seq:string, auth_epoch:string} $state Row read under the mutex.

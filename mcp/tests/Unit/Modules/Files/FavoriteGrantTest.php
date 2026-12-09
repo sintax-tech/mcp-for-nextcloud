@@ -25,7 +25,7 @@ final class FavoriteGrantTest extends TestCase {
 	private const LEGACY = ['read', 'edit', 'create', 'move', 'restore', 'share', 'link', 'delete', 'tags', 'comments', 'move_across'];
 
 	/**
-	 * @return void the operation is the one the personal favorite tool is admitted by, appended last, and denied by default
+	 * @return void the personal favorites operation is cataloged and denied by default
 	 */
 	public function testNewOperationIsCatalogedAndDeniedByDefault(): void {
 		self::assertSame('favorites', SetFavorite::definition()->operation);

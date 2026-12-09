@@ -24,7 +24,7 @@ final class CrossStorageGrantTest extends TestCase {
 	private const LEGACY = ['read', 'edit', 'create', 'move', 'restore', 'share', 'link', 'delete', 'tags', 'comments'];
 
 	/**
-	 * @return void the operation is the one cross-storage admission checks, appended last, and denied by default
+	 * @return void the cross-storage move operation is cataloged and denied by default
 	 */
 	public function testNewOperationIsCatalogedAndDeniedByDefault(): void {
 		self::assertEqualsCanonicalizing([...self::LEGACY, 'move_across', 'favorites', 'office_edit'], GrantCatalog::CATALOG['files']);

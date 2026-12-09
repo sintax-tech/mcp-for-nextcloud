@@ -268,6 +268,7 @@ final class McpExternalGuestsTest extends IntegrationTestCase {
 		$credential = LoginFactory::basic(Fixtures::ALICE);
 		$client = new McpClient($credential);
 		$path = '/remote.php/dav/calendars/' . Fixtures::ALICE . '/' . $uri . '/';
+		$started = microtime(true);
 		$reply = $client->write('calendar_update_event', [
 			'calendar' => $path,
 			'uid' => $uid,
@@ -281,7 +282,7 @@ final class McpExternalGuestsTest extends IntegrationTestCase {
 		foreach ($written as $component) {
 			self::assertSame('mailto:eg66-organizer@example.net', (string)$component->ORGANIZER);
 		}
-		$sessions = $this->newSinkSessions($initial, 1);
+		$sessions = $this->newSinkSessions($initial, 1, $started);
 		self::assertCount(1, $sessions);
 		self::assertSame(['eg66-first-series@example.net'], array_column($sessions[0]['rcpt'], 'address'));
 		self::assertTrue($sessions[0]['answered']);

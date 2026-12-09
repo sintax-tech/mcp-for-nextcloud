@@ -10,7 +10,7 @@ namespace OCA\Mcp\Tests\Unit\Settings;
 use OCA\Mcp\Access\Review\ReviewNoticeStore;
 use OCA\Mcp\Controller\ReviewNoticeController;
 use OCA\Mcp\Settings\Review\ReviewNotices;
-use OCA\Mcp\Tests\Unit\InMemoryConfig;
+use OCA\Mcp\Tests\Unit\Access\Grants\Migration\GrantFoldRig;
 use OCP\IRequest;
 use PHPUnit\Framework\Attributes\PreserveGlobalState;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
@@ -18,13 +18,11 @@ use PHPUnit\Framework\TestCase;
 
 /** The grant fold notice as the admin page draws it, and its dismissal. */
 final class ReviewNoticesTest extends TestCase {
-	private InMemoryConfig $data;
 	private ReviewNoticeStore $store;
 	private ReviewNotices $notices;
 
 	protected function setUp(): void {
-		$this->data = new InMemoryConfig();
-		$this->store = new ReviewNoticeStore($this->data->appConfig($this));
+		$this->store = (new GrantFoldRig($this))->notices;
 		$this->notices = new ReviewNotices($this->store);
 	}
 
@@ -51,11 +49,12 @@ final class ReviewNoticesTest extends TestCase {
 	#[PreserveGlobalState(false)]
 	public function testEveryEntryKindBecomesOneTranslatedLine(): void {
 		$entry = static fn (string $scope, ?string $subject, string $change, array $missing = ['legacy']): array => ['scope' => $scope,
-			'subject' => $subject, 'module' => 'notes', 'operation' => 'edit', 'change' => $change, 'note' => null, 'missing' => $missing];
+			'subject' => $subject, 'module' => 'notes', 'operation' => 'edit', 'change' => $change, 'note' => null, 'missing' => $missing, 'covered' => ['legacy_occ']];
 		$this->store->append('grant_fold', [
 			$entry('default', null, 'widened'), $entry('group', '<staff>', 'widened'), $entry('user', 'ana', 'widened', ['legacy', 'other']),
-			$entry('default', null, 'lost'), $entry('group', '<staff>', 'lost'), $entry('user', 'ana', 'lost'), $entry('user', 'ana', 'denied'),
-			$entry('user', 'ana', 'unknown'), ['scope' => 'group'], 'not an entry',
+			$entry('default', null, 'lost'), $entry('group', '<staff>', 'lost'), $entry('user', 'ana', 'lost'),
+			$entry('default', null, 'absorbed', ['edit']), $entry('group', '<staff>', 'absorbed', ['edit']), $entry('user', 'ana', 'absorbed', ['edit']),
+			$entry('user', 'ana', 'kept', []), $entry('user', 'ana', 'unknown'), ['scope' => 'group'], 'not an entry',
 		]);
 		$html = self::render($this->notices->forAdmin());
 		preg_match_all('/<li>(.*?)<\/li>/', $html, $lines);
@@ -65,12 +64,15 @@ final class ReviewNoticesTest extends TestCase {
 			'User “ana”: notes.edit now also covers notes.legacy, notes.other.',
 			'Default: notes.edit is no longer allowed by default, because notes.legacy was not.',
 			'Group “&lt;staff&gt;”: notes.edit is no longer granted, because the group did not grant notes.legacy.',
-			'User “ana”: the individual Allow of notes.edit was removed, because notes.legacy was not allowed individually. The user now inherits it.',
-			'User “ana”: notes.edit is now denied individually, because notes.legacy was denied.',
+			'User “ana”: notes.edit is no longer allowed, because notes.legacy was not allowed.',
+			'Default: what notes.legacy_occ allowed now needs notes.edit, which is not allowed by default.',
+			'Group “&lt;staff&gt;”: what notes.legacy_occ allowed now needs notes.edit, which the group does not grant.',
+			'User “ana”: what notes.legacy_occ allowed now needs notes.edit, which is not allowed.',
+			'User “ana”: notes.edit is now set individually, to keep exactly the access the user had.',
 		], $lines[1]);
 		$this->assertStringContainsString('data-notice-id="grant_fold"', $html);
 		$this->assertStringContainsString('Review permissions changed by the update', $html);
-		$this->assertStringContainsString('Show 10 policies', $html);
+		$this->assertStringContainsString('Show 13 policies', $html);
 		$this->assertStringContainsString('3 more entries are not listed here.', $html);
 		$this->assertStringContainsString('<svg class="mcp-review-icon"', $html);
 		$this->assertStringContainsString('class="mcp-review-dismiss"', $html);

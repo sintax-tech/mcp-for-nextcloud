@@ -7,30 +7,26 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Access\Grants\Migration;
 
+use Closure;
 use LogicException;
 
 /**
- * How the stored policies of one resulting operation are computed from the operations folded into it.
+ * How the effective access to one resulting operation follows from the effective access to the operations folded
+ * into it, for every subject (the default, a group, a user). Two modes, decided per rule by the approved plan:
  *
- * Two modes, both decided per rule by the administrator-approved plan:
+ * - ALL (strict conjunction): the result is allowed exactly when every source was effectively allowed. Nobody gains;
+ *   a subject that had some but not all of the sources loses the result and is listed for review.
+ * - BASE (the base operation governs): the result is allowed exactly when $base was. A subject that had the base gains
+ *   what the absorbed sources allowed, and one that had only an absorbed source loses it; both are listed.
  *
- * - ALL (strict conjunction): the result is allowed at a policy level only when every source was allowed at that
- *   level. Nobody gains access; a policy that had some but not all of the sources loses the result and is listed for
- *   review. Individual values combine in three states: every source '1' gives '1'; any source with another stored
- *   value ('0', or an invalid value, which already resolved as a deny) gives '0'; anything else (a mix of '1' and
- *   absent, or all absent) gives absent, so the user inherits the result from the groups and the default, which are
- *   themselves never wider than the conjunction of the sources.
- * - BASE (base operation governs): the result keeps exactly the stored policy of $base, and the other sources are
- *   absorbed. A policy that allows the base gains what the absorbed operations allowed; that gain is never silent,
- *   every such policy is listed with the note of the rule.
- *
- * The default is code, not stored data. A rule whose resulting default would be wider than its sources' must say so
- * with $defaultWidens, which lists that default in the review with its note; otherwise the fold refuses to run.
+ * The default is code. A rule whose new default is wider than the rule applied to the old defaults must say so with
+ * $defaultWidens: the widening is then approved for everybody who left the sources to the default (only an explicit
+ * individual Deny of a source still denies the result), and it is listed once, as the default.
  */
 final readonly class FoldRule {
 	/** Strict conjunction of the sources. */
 	public const ALL = 'all';
-	/** The stored policy of the base source, the others absorbed. */
+	/** The base source governs, the others are absorbed. */
 	public const BASE = 'base';
 
 	/**
@@ -38,8 +34,8 @@ final readonly class FoldRule {
 	 * @param non-empty-list<string> $sources operations folded into it, including the result itself when it existed before
 	 * @param string $mode ALL or BASE
 	 * @param string|null $base the governing source in BASE mode; null in ALL mode
-	 * @param string|null $note review note key of what the result now also covers (GrantFold::NOTES), when it widens
-	 * @param bool $defaultWidens whether the code default of the result is approved to be wider than its sources'
+	 * @param string|null $note review note key of what the result now also covers, worded by the admin page
+	 * @param bool $defaultWidens whether the new default of the result is approved to be wider than the old defaults allowed
 	 * @throws LogicException for an inconsistent rule
 	 */
 	public function __construct(
@@ -59,54 +55,31 @@ final readonly class FoldRule {
 	}
 
 	/**
-	 * Three-state combination of the stored individual values of the sources.
-	 *
-	 * @param array<string, string|null> $raw stored value by source operation, null when absent
-	 * @return string|null the value to store for the result, null for absent
+	 * @param Closure(string): bool $allowed whether a source was effectively allowed for the subject
+	 * @return bool whether the subject must have the result after the fold
 	 */
-	public function individual(array $raw): ?string {
+	public function target(Closure $allowed): bool {
 		if ($this->mode === self::BASE) {
-			return $raw[$this->base] ?? null;
+			return $allowed((string)$this->base);
 		}
-		$allowed = 0;
 		foreach ($this->sources as $source) {
-			$value = $raw[$source] ?? null;
-			if ($value === '1') {
-				++$allowed;
-			} elseif ($value !== null) {
-				return '0';
+			if (!$allowed($source)) {
+				return false;
 			}
 		}
-		return $allowed === count($this->sources) ? '1' : null;
+		return true;
+	}
+
+	/** @return list<string> sources whose access now follows the base (BASE), none in ALL mode */
+	public function absorbed(): array {
+		return $this->mode === self::BASE ? array_values(array_diff($this->sources, [$this->base])) : [];
 	}
 
 	/**
-	 * @param list<string> $held operations of the module a group grants before the fold, known or not
-	 * @return bool whether the group grants the result after the fold
+	 * @param Closure(string): bool $allowed whether a source was effectively allowed for the subject
+	 * @return list<string> sources that were not
 	 */
-	public function group(array $held): bool {
-		if ($this->mode === self::BASE) {
-			return in_array($this->base, $held, true);
-		}
-		return array_diff($this->sources, $held) === [];
-	}
-
-	/**
-	 * @param array<string, bool> $defaults code default of each source before the fold
-	 * @return bool what the result would have by default after the fold, under this rule
-	 */
-	public function folded(array $defaults): bool {
-		if ($this->mode === self::BASE) {
-			return $defaults[$this->base];
-		}
-		return !in_array(false, array_intersect_key($defaults, array_flip($this->sources)), true);
-	}
-
-	/**
-	 * @param callable(string): bool $allowed whether a source was allowed at the policy level being folded
-	 * @return list<string> sources that were not allowed there, the capability the result adds or required
-	 */
-	public function missing(callable $allowed): array {
+	public function denied(Closure $allowed): array {
 		return array_values(array_filter($this->sources, static fn (string $source): bool => !$allowed($source)));
 	}
 }

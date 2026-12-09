@@ -8,11 +8,13 @@ declare(strict_types=1);
 namespace OCA\Mcp\Tests\Unit\Access\Grants\Migration;
 
 use OCA\Mcp\Access\Grants\Migration\GrantFoldRunner;
+use OCA\Mcp\Access\Policy\GroupSourceClassifier;
 use OCA\Mcp\Access\Policy\PolicyEventProcessor;
 use OCA\Mcp\Access\Policy\PolicyWriter;
 use OCA\Mcp\Access\Review\ReviewNoticeStore;
 use OCA\Mcp\Db\GroupGrantRows;
 use OCA\Mcp\Db\GroupGrantsMapper;
+use OCA\Mcp\Db\GroupLifeMapper;
 use OCA\Mcp\Db\PolicyEventsMapper;
 use OCA\Mcp\Db\PolicyStateMapper;
 use OCA\Mcp\Migration\Version001100Date20261014000000;
@@ -26,6 +28,7 @@ use OCP\IAppConfig;
 use OCP\IConfig;
 use OCP\IDBConnection;
 use OCP\Migration\IOutput;
+use PHPUnit\Framework\Assert;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -41,6 +44,11 @@ final class GrantFoldRig {
 	public PolicyStateMapper $state;
 	public GrantFoldRunner $runner;
 	public ReviewNoticeStore $notices;
+	public PolicyWriter $writer;
+	/** @var array<string, list<string>> members by group, as the native backends answer */
+	public array $members = [];
+	/** @var list<string> groups served by a backend that may not grant */
+	public array $untrusted = [];
 
 	/** @param TestCase $test the test that owns the doubles */
 	public function __construct(TestCase $test) {
@@ -65,18 +73,37 @@ final class GrantFoldRig {
 			return $out;
 		});
 		$authUsers = $mock(\OCA\Mcp\Db\AuthUsersMapper::class);
-		$writer = new PolicyWriter($this->db, $this->state, $mock(PolicyEventsMapper::class), $this->config, $userConfig,
+		$this->writer = $writer = new PolicyWriter($this->db, $this->state, $mock(PolicyEventsMapper::class), $this->config, $userConfig,
 			$this->appConfig, $mock(\OCP\IUserManager::class), $mock(\OCP\AppFramework\Utility\ITimeFactory::class), $authUsers,
 			$mock(\OCA\Mcp\Db\RecheckMapper::class), $mock(PolicyEventProcessor::class), new GroupGrantsMapper($this->db),
 			new \OCA\Mcp\Db\GroupLifeMapper($this->db), new \OCA\Mcp\Access\Policy\Credentials\CredentialHolders(new \OCA\Mcp\OAuth\Storage\OAuthStore($this->db), $authUsers));
-		$this->notices = new ReviewNoticeStore($this->appConfig);
+		$this->notices = new ReviewNoticeStore($this->appConfig, $writer, $this->db);
+		$sources = $mock(GroupSourceClassifier::class);
+		$sources->method('trusted')->willReturnCallback(function (string $gid): bool {
+			Assert::assertFalse($this->db->inTransaction(), 'the directory is read outside the policy transaction');
+			return !in_array($gid, $this->untrusted, true);
+		});
+		$sources->method('members')->willReturnCallback(function (string $gid): array {
+			Assert::assertFalse($this->db->inTransaction(), 'the directory is read outside the policy transaction');
+			$out = [];
+			foreach ($this->members[$gid] ?? [] as $uid) {
+				$out[hash('sha256', $uid)] = $uid;
+			}
+			return $out;
+		});
 		$this->runner = new GrantFoldRunner($writer, $this->config, $userConfig, new GroupGrantsMapper($this->db),
-			new GroupGrantRows($this->db), $this->notices);
+			new GroupGrantRows($this->db), new GroupLifeMapper($this->db), $sources, $this->notices);
 	}
 
-	/** @param array<string, list<string>> $grants stored rows by module, known or not @return void */
-	public function group(string $gid, array $grants): void {
-		InMemoryConfig::storeGroupPolicy($this->database, $gid, $grants);
+	/**
+	 * @param array<string, list<string>> $grants stored rows by module, known or not
+	 * @param list<string> $members the members the native backend answers
+	 * @param string $state lifecycle of the group
+	 * @return void
+	 */
+	public function group(string $gid, array $grants, array $members = [], string $state = 'active'): void {
+		InMemoryConfig::storeGroupPolicy($this->database, $gid, $grants, $state);
+		$this->members[$gid] = $members;
 	}
 
 	/** @return array<string, list<string>> every stored row of the group by module, known or not, sorted */

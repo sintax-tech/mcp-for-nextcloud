@@ -11,16 +11,23 @@ use LogicException;
 use OCA\Mcp\Access\Grants\GrantPolicy;
 
 /**
- * One fold of the stored grants of one module: which old operations become which current one (FoldRule), and which
- * old operations simply disappear. Pure computation over the three policy levels, with the review entries each level
- * produces; GrantFoldRunner reads and writes the storage.
+ * One fold of the stored grants of one module: which old operations become which current one (FoldRule) and which
+ * simply disappear. Pure computation, per subject, over the effective access the resolver gave before the fold: an
+ * individual value, else a granting group, else the OLD default of the source ($oldDefaults, since a folded operation
+ * is no longer in the catalog). GrantFoldRunner reads and writes the storage.
  *
- * Review entries say, per policy, what changed: 'widened' (the policy now allows more than before, with the note of
- * the rule), 'lost' (an individual Allow, a group grant or a default the fold could not keep; the user now inherits
- * the result) and 'denied' (an individual Deny of a source now denies the whole result individually). Every effective
- * loss of a user traces back to one of these entries: their own individual value, one of their groups, or the default.
- * Every entry is array{scope:string, subject:?string, module:string, operation:string, change:string, note:?string,
- * missing:list<string>}, where missing names the sources the policy did not allow (or, for 'denied', denied).
+ * For a group: the result row is kept or added when the rule holds over what the group granted plus the old defaults
+ * (a group that granted only an absorbed or a stricter source still gave its members the default of the others), and
+ * never added where the new default already gives it. A group never denies, so its row can only give its members what
+ * their own effective access already met. For a user: the value that makes the new effective access equal the rule
+ * over the old one, keeping a stored value that still says the same and storing nothing when groups and default
+ * already give the right answer.
+ *
+ * Review entries, every one array{scope, subject, module, operation, change, note, missing, covered}:
+ * 'widened' (the subject now allows more: missing are the sources it did not allow, note says what), 'lost' (ALL: some
+ * but not every source was allowed; missing are the others), 'absorbed' (BASE: an absorbed source was allowed but the
+ * base was not; covered names it, missing the base) and 'kept' (a user now carries an individual value so the fold
+ * keeps exactly what they had through several groups or a default that changed).
  */
 final readonly class GrantFold {
 	/** Policy level of a review entry. */
@@ -30,17 +37,19 @@ final readonly class GrantFold {
 	/** Kind of a review entry. */
 	public const WIDENED = 'widened';
 	public const LOST = 'lost';
-	public const DENIED = 'denied';
+	public const ABSORBED = 'absorbed';
+	public const KEPT = 'kept';
 
 	/**
 	 * @param string $id stable identity of this fold, recorded once applied (lowercase, digits, '.', '-')
 	 * @param string $module catalog module
 	 * @param list<FoldRule> $rules one per resulting operation
+	 * @param array<string, bool> $oldDefaults default of every source before the fold, exactly the sources
 	 * @param list<string> $removed old operations that disappear without becoming any result
-	 * @throws LogicException when a result is outside the catalog, a stale operation is still in it, or a default
-	 *     would widen without being declared
+	 * @throws LogicException when a result is outside the catalog, a stale operation is still in it, an old default is
+	 *     missing, or a default would narrow, or widen without being declared
 	 */
-	public function __construct(public string $id, public string $module, public array $rules, public array $removed = []) {
+	public function __construct(public string $id, public string $module, public array $rules, public array $oldDefaults, public array $removed = []) {
 		if (preg_match('/^[a-z0-9][a-z0-9.-]{0,39}$/D', $id) !== 1) {
 			throw new LogicException('Invalid fold id');
 		}
@@ -56,7 +65,23 @@ final readonly class GrantFold {
 				throw new LogicException('A folded operation is still in the catalog');
 			}
 		}
-		$this->defaults();
+		$sources = $this->sources();
+		sort($sources);
+		$declared = array_keys($oldDefaults);
+		sort($declared);
+		if ($sources !== $declared || array_filter($oldDefaults, 'is_bool') !== $oldDefaults) {
+			throw new LogicException('Every source needs its old default');
+		}
+		foreach ($rules as $rule) {
+			$now = $this->newDefault($rule);
+			$folded = $rule->target(fn (string $source): bool => $oldDefaults[$source]);
+			if ($now !== $folded && !($now && $rule->defaultWidens)) {
+				throw new LogicException($now ? 'A fold would widen a default without declaring it' : 'A fold would narrow a default');
+			}
+			if ($rule->defaultWidens && $now === $folded) {
+				throw new LogicException('A declared default widening must widen');
+			}
+		}
 	}
 
 	/** @return list<string> every old operation this fold reads, results included */
@@ -74,91 +99,119 @@ final readonly class GrantFold {
 		return array_values(array_diff($this->sources(), $results));
 	}
 
-	/**
-	 * @param string $uid the user
-	 * @param array<string, string|null> $raw stored individual value of every source, null when absent
-	 * @return array{values: array<string, string|null>, changes: list<array>} value to store for each result (null
-	 *     removes it) and the review entries of this user
-	 */
-	public function individual(string $uid, array $raw): array {
-		$values = $changes = [];
+	/** @return list<array> review entries of the default policy */
+	public function defaults(): array {
+		$changes = [];
 		foreach ($this->rules as $rule) {
-			$value = $rule->individual($raw);
-			$values[$rule->result] = $value;
-			$missing = $rule->missing(static fn (string $source): bool => ($raw[$source] ?? null) === '1');
-			$any = count($missing) < count($rule->sources);
-			// A stored Allow of a source that the result cannot keep, or a result inherited before that a stored
-			// Deny of another source now denies: the user may have had it through a group or the default.
-			$denies = $value === '0' && ($any || (in_array($rule->result, $rule->sources, true) && ($raw[$rule->result] ?? null) === null));
-			if ($rule->mode === FoldRule::BASE && $value === '1' && $missing !== []) {
-				$changes[] = $this->change(self::USER, $uid, $rule, self::WIDENED, $missing);
-			} elseif ($rule->mode === FoldRule::ALL && $any && $value === null) {
-				$changes[] = $this->change(self::USER, $uid, $rule, self::LOST, $missing);
-			} elseif ($rule->mode === FoldRule::ALL && $denies) {
-				// The sources whose stored Deny (or invalid value) now denies the whole result.
-				$denying = $rule->missing(static fn (string $source): bool => in_array($raw[$source] ?? null, [null, '1'], true));
-				$changes[] = $this->change(self::USER, $uid, $rule, self::DENIED, $denying);
-			}
+			$old = fn (string $source): bool => $this->oldDefaults[$source];
+			$this->compare($changes, self::DEFAULT, null, $rule, $old, $this->newDefault($rule));
 		}
-		return ['values' => $values, 'changes' => $changes];
+		return $changes;
 	}
 
 	/**
 	 * @param string $gid the group
-	 * @param list<string> $held operations of this module the group grants before the fold, known or not
+	 * @param list<string> $held operations of this module the group granted before the fold, known or not
 	 * @return array{grants: list<string>, changes: list<array>} results the group grants after the fold, and its review entries
 	 */
 	public function group(string $gid, array $held): array {
 		$grants = $changes = [];
 		foreach ($this->rules as $rule) {
-			$granted = $rule->group($held);
-			if ($granted) {
+			$allowed = fn (string $source): bool => in_array($source, $held, true) || $this->inherited($rule, $source);
+			$target = $rule->target($allowed);
+			if ($target && (in_array($rule->result, $held, true) || !$this->newDefault($rule))) {
 				$grants[] = $rule->result;
 			}
-			$missing = $rule->missing(static fn (string $source): bool => in_array($source, $held, true));
-			if ($rule->mode === FoldRule::BASE && $granted && $missing !== []) {
-				$changes[] = $this->change(self::GROUP, $gid, $rule, self::WIDENED, $missing);
-			} elseif ($rule->mode === FoldRule::ALL && !$granted && count($missing) < count($rule->sources)) {
-				$changes[] = $this->change(self::GROUP, $gid, $rule, self::LOST, $missing);
+			if (array_intersect($rule->sources, $held) !== []) {
+				$this->compare($changes, self::GROUP, $gid, $rule, $allowed, $target);
 			}
 		}
 		return ['grants' => $grants, 'changes' => $changes];
 	}
 
 	/**
-	 * Compares the code default of each result with what the rule makes of its sources' defaults.
-	 *
-	 * @return list<array> review entries of the default policy
-	 * @throws LogicException when a default widens without the rule declaring it
+	 * @param string $uid the user
+	 * @param array<string, string|null> $raw stored individual value of every source, null when absent
+	 * @param list<list<string>> $heldBefore what each granting group of the user (trusted, active) granted in this module before
+	 * @param list<list<string>> $heldAfter what the same groups grant after the fold, in the same order
+	 * @return array{values: array<string, string|null>, changes: list<array>} value to store for each result, null for
+	 *     none, and the review entries of this user
 	 */
-	public function defaults(): array {
-		$changes = [];
+	public function user(string $uid, array $raw, array $heldBefore, array $heldAfter): array {
+		$values = $changes = [];
+		$keyed = array_filter($raw, static fn (?string $value): bool => $value !== null) !== [];
 		foreach ($this->rules as $rule) {
-			$defaults = [];
-			foreach ($rule->sources as $source) {
-				$defaults[$source] = GrantPolicy::defaultGranted($this->module, $source);
+			$allowed = function (string $source) use ($raw, $heldBefore, $rule): bool {
+				$value = $raw[$source] ?? null;
+				if ($value !== null) {
+					return $value === '1';
+				}
+				foreach ($heldBefore as $held) {
+					if (in_array($source, $held, true)) {
+						return true;
+					}
+				}
+				return $this->inherited($rule, $source);
+			};
+			$target = $rule->target($allowed);
+			$inherits = $this->newDefault($rule);
+			foreach ($heldAfter as $held) {
+				$inherits = $inherits || in_array($rule->result, $held, true);
 			}
-			$now = GrantPolicy::defaultGranted($this->module, $rule->result);
-			$folded = $rule->folded($defaults);
-			$missing = $rule->missing(static fn (string $source): bool => $defaults[$source]);
-			if ($now && !$folded && !$rule->defaultWidens) {
-				throw new LogicException('A fold would widen a default without declaring it');
-			}
-			if ($now && $missing !== []) {
-				$changes[] = $this->change(self::DEFAULT, null, $rule, self::WIDENED, $missing);
-			} elseif (!$now && count($missing) < count($rule->sources)) {
-				$changes[] = $this->change(self::DEFAULT, null, $rule, self::LOST, $missing);
+			$stored = in_array($rule->result, $rule->sources, true) ? ($raw[$rule->result] ?? null) : null;
+			$value = match (true) {
+				$stored !== null && ($stored === '1') === $target => $stored,
+				$inherits === $target => null,
+				default => $target ? '1' : '0',
+			};
+			$values[$rule->result] = $value;
+			if ($keyed) {
+				$this->compare($changes, self::USER, $uid, $rule, $allowed, $target);
+			} elseif ($value !== null) {
+				$changes[] = $this->change(self::USER, $uid, $rule, self::KEPT, [], []);
 			}
 		}
-		return $changes;
+		return ['values' => $values, 'changes' => $changes];
+	}
+
+	/** @return bool the code default of the result now */
+	private function newDefault(FoldRule $rule): bool {
+		return GrantPolicy::defaultGranted($this->module, $rule->result);
+	}
+
+	/** @return bool what a source left to the default gave: its old default, or the declared wider new one */
+	private function inherited(FoldRule $rule, string $source): bool {
+		return $this->oldDefaults[$source] || ($rule->defaultWidens && $this->newDefault($rule));
 	}
 
 	/**
-	 * @param list<string> $missing sources the policy did not allow
-	 * @return array{scope:string, subject:?string, module:string, operation:string, change:string, note:?string, missing:list<string>}
+	 * Appends what the fold changes for one subject: a gain, a strict loss or what an absorbed source gave.
+	 *
+	 * @param list<array> $changes entries so far
+	 * @param \Closure(string): bool $allowed effective access of the subject to each source before the fold
+	 * @param bool $after effective access of the subject to the result after the fold
 	 */
-	private function change(string $scope, ?string $subject, FoldRule $rule, string $change, array $missing): array {
+	private function compare(array &$changes, string $scope, ?string $subject, FoldRule $rule, \Closure $allowed, bool $after): void {
+		$denied = $rule->denied($allowed);
+		if ($after && $denied !== []) {
+			$changes[] = $this->change($scope, $subject, $rule, self::WIDENED, $denied, []);
+		} elseif (!$after && $rule->mode === FoldRule::ALL && count($denied) < count($rule->sources)) {
+			$changes[] = $this->change($scope, $subject, $rule, self::LOST, $denied, []);
+		} elseif (!$after && $rule->mode === FoldRule::BASE) {
+			$covered = array_values(array_filter($rule->absorbed(), $allowed));
+			if ($covered !== []) {
+				$changes[] = $this->change($scope, $subject, $rule, self::ABSORBED, [(string)$rule->base], $covered);
+			}
+		}
+	}
+
+	/**
+	 * @param list<string> $missing sources the subject did not allow
+	 * @param list<string> $covered absorbed sources whose access the subject lost
+	 * @return array{scope:string, subject:?string, module:string, operation:string, change:string, note:?string, missing:list<string>, covered:list<string>}
+	 */
+	private function change(string $scope, ?string $subject, FoldRule $rule, string $change, array $missing, array $covered): array {
 		return ['scope' => $scope, 'subject' => $subject, 'module' => $this->module, 'operation' => $rule->result,
-			'change' => $change, 'note' => $change === self::WIDENED ? $rule->note : null, 'missing' => $missing];
+			'change' => $change, 'note' => $change === self::WIDENED ? $rule->note : null, 'missing' => $missing, 'covered' => $covered];
 	}
 }

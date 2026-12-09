@@ -2850,7 +2850,10 @@
     "User “%1$s”: %2$s" : "Usuario «%1$s»: %2$s",
     "Default: %1$s is no longer allowed by default, because %2$s was not." : "Predeterminado: %1$s ya no está permitido por defecto, porque %2$s no lo estaba.",
     "Group “%1$s”: %2$s is no longer granted, because the group did not grant %3$s." : "Grupo «%1$s»: %2$s ya no se concede, porque el grupo no concedía %3$s.",
-    "User “%1$s”: the individual Allow of %2$s was removed, because %3$s was not allowed individually. The user now inherits it." : "Usuario «%1$s»: se quitó el permiso individual de %2$s, porque %3$s no estaba permitido individualmente. El usuario ahora la hereda.",
-    "User “%1$s”: %2$s is now denied individually, because %3$s was denied." : "Usuario «%1$s»: %2$s ahora está denegado individualmente, porque %3$s estaba denegado."
+    "User “%1$s”: %2$s is no longer allowed, because %3$s was not allowed." : "Usuario «%1$s»: %2$s ya no está permitido, porque %3$s no estaba permitido.",
+    "Default: what %1$s allowed now needs %2$s, which is not allowed by default." : "Predeterminado: lo que %1$s permitía ahora requiere %2$s, que no está permitido por defecto.",
+    "Group “%1$s”: what %2$s allowed now needs %3$s, which the group does not grant." : "Grupo «%1$s»: lo que %2$s permitía ahora requiere %3$s, que el grupo no concede.",
+    "User “%1$s”: what %2$s allowed now needs %3$s, which is not allowed." : "Usuario «%1$s»: lo que %2$s permitía ahora requiere %3$s, que no está permitido.",
+    "User “%1$s”: %2$s is now set individually, to keep exactly the access the user had." : "Usuario «%1$s»: %2$s ahora está definido individualmente, para conservar exactamente el acceso que tenía el usuario."
 },"pluralForm" : "nplurals=3; plural=n == 1 ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;"
 }

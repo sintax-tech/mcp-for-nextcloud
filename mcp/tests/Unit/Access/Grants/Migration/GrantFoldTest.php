@@ -8,35 +8,42 @@ declare(strict_types=1);
 namespace OCA\Mcp\Tests\Unit\Access\Grants\Migration;
 
 use LogicException;
+use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Access\Grants\Migration\FoldRule;
 use OCA\Mcp\Access\Grants\Migration\GrantFold;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The fold rules over every combination of stored policies: three individual states per source, every group holding
- * and the code default. The effective model is the resolver's (individual value, else a group that grants, else the
- * default), so the strict rule is proven never to widen and the base rule never to change what the base allowed.
+ * The fold over every combination of stored policies a user can sit in: four individual states per source, two
+ * granting groups holding any subset of the sources, membership in none, either or both, and the old defaults. The
+ * effective model is the resolver's (individual value, else a granting group, else the default). It proves, per
+ * subject, that the new effective access is exactly the rule applied to the old one: nobody gains outside a declared
+ * default widening or a base rule, and nobody loses more than the conjunction (or the base) takes.
  */
 final class GrantFoldTest extends TestCase {
 	/** Individual states of one source: absent, Allow, Deny, and an invalid value, which resolves as a deny. */
 	private const STATES = [null, '1', '0', 'x'];
 
-	/** @return GrantFold a fold over the Notes catalog with two operations that left it */
-	private static function fold(): GrantFold {
-		return new GrantFold('test-notes', 'notes', [
+	/** @return list<array{GrantFold, FoldRule}> folds covering both modes and every default shape the catalog allows */
+	private static function cases(): array {
+		$out = [];
+		// Writes: every default denied. Strict edit, base delete.
+		$writes = new GrantFold('test-notes', 'notes', [
 			new FoldRule('edit', ['edit', 'legacy_split'], FoldRule::ALL),
 			new FoldRule('delete', ['delete', 'legacy_occ'], FoldRule::BASE, 'delete', 'note.delete'),
-		], ['legacy_gone']);
-	}
-
-	/**
-	 * @param string|null $individual stored individual value
-	 * @param bool $group whether a group of the user grants it
-	 * @param bool $default the code default
-	 * @return bool what the resolver answers
-	 */
-	private static function effective(?string $individual, bool $group, bool $default): bool {
-		return $individual !== null ? $individual === '1' : ($group || $default);
+		], ['edit' => false, 'legacy_split' => false, 'delete' => false, 'legacy_occ' => false]);
+		$out[] = [$writes, $writes->rules[0]];
+		$out[] = [$writes, $writes->rules[1]];
+		// A read allowed by default joined with a denied source, the result denied by default from now on (the Mail case).
+		$logs = new GrantFold('test-logs', 'logs', [new FoldRule('read', ['read', 'legacy_msg'], FoldRule::ALL)], ['read' => true, 'legacy_msg' => false]);
+		$out[] = [$logs, $logs->rules[0]];
+		// The same join with a declared wider default (the Calendar subscriptions case).
+		$notes = new GrantFold('test-read', 'notes', [new FoldRule('read', ['read', 'legacy_sub'], FoldRule::ALL, null, 'note.read', true)], ['read' => true, 'legacy_sub' => false]);
+		$out[] = [$notes, $notes->rules[0]];
+		// A rename whose base was allowed by default and the absorbed source was not.
+		$rename = new GrantFold('test-rename', 'notes', [new FoldRule('read', ['legacy_read', 'legacy_more'], FoldRule::BASE, 'legacy_read', 'note.more')], ['legacy_read' => true, 'legacy_more' => false]);
+		$out[] = [$rename, $rename->rules[0]];
+		return $out;
 	}
 
 	/** @return list<list<string|null>> every combination of individual states of n sources */
@@ -54,142 +61,131 @@ final class GrantFoldTest extends TestCase {
 		return $out;
 	}
 
-	public function testStrictRuleNeverWidensAtAnyLevel(): void {
-		$rule = new FoldRule('edit', ['edit', 'legacy_split', 'legacy_occ'], FoldRule::ALL);
+	/** @param list<string> $items @return list<string> the items selected by the bits of $mask */
+	private static function subset(array $items, int $mask): array {
+		return array_values(array_filter($items, static fn (string $item, int $i): bool => ($mask >> $i & 1) === 1, ARRAY_FILTER_USE_BOTH));
+	}
+
+	public function testEveryUserEndsWithExactlyTheRuleOverWhatTheyHad(): void {
 		$checked = 0;
-		foreach (self::combinations(3) as $states) {
-			$raw = array_combine($rule->sources, $states);
-			$value = $rule->individual($raw);
-			// Two groups, each holding any subset of the sources, and any defaults of the sources; the result's default
-			// is what the fold accepts without a declared widening (no wider than their conjunction).
-			foreach (range(0, 7) as $maskA) {
-				foreach (range(0, 7) as $maskB) {
-					foreach (range(0, 7) as $maskDefault) {
-						$heldA = self::subset($rule->sources, $maskA);
-						$heldB = self::subset($rule->sources, $maskB);
-						$defaults = self::subset($rule->sources, $maskDefault);
-						$before = true;
-						foreach ($rule->sources as $source) {
-							$before = $before && self::effective($raw[$source], in_array($source, $heldA, true) || in_array($source, $heldB, true), in_array($source, $defaults, true));
+		foreach (self::cases() as [$fold, $rule]) {
+			$sources = $rule->sources;
+			$newDefault = GrantPolicy::defaultGranted($fold->module, $rule->result);
+			foreach (self::combinations(count($sources)) as $states) {
+				$raw = array_combine($sources, $states);
+				foreach (range(0, 3) as $maskA) {
+					foreach (range(0, 3) as $maskB) {
+						foreach (range(0, 3) as $membership) {
+							$groups = [];
+							if (($membership & 1) === 1) { $groups[] = self::subset($sources, $maskA); }
+							if (($membership & 2) === 2) { $groups[] = self::subset($sources, $maskB); }
+							$after = array_map(static fn (array $held): array => $fold->group('g', $held)['grants'], $groups);
+							$values = $fold->user('u', $raw, $groups, $after)['values'];
+							$old = static function (string $source) use ($raw, $groups, $fold): bool {
+								if ($raw[$source] !== null) { return $raw[$source] === '1'; }
+								foreach ($groups as $held) { if (in_array($source, $held, true)) { return true; } }
+								return $fold->oldDefaults[$source];
+							};
+							$expected = $rule->target($old);
+							$stored = $values[$rule->result];
+							$now = $stored !== null ? $stored === '1' : ($newDefault || in_array(true, array_map(static fn (array $g): bool => in_array($rule->result, $g, true), $after), true));
+							$context = (string)json_encode([$fold->id, $rule->result, $raw, $groups, $values]);
+							if ($rule->defaultWidens) {
+								// The approved widening reaches only a source left to the default, never an explicit Deny.
+								$this->assertTrue($now || !$expected, 'loss: ' . $context);
+								$explicitDeny = array_filter($sources, static fn (string $s): bool => $raw[$s] !== null && $raw[$s] !== '1') !== [];
+								$this->assertSame(!$explicitDeny, $now, 'widening: ' . $context);
+							} else {
+								$this->assertSame($expected, $now, $context);
+							}
+							++$checked;
 						}
-						$after = self::effective($value, $rule->group($heldA) || $rule->group($heldB), $rule->folded(array_fill_keys($rule->sources, false) + array_fill_keys($defaults, true)));
-						$this->assertFalse($after && !$before, (string)json_encode([$states, $heldA, $heldB, $defaults]));
-						++$checked;
 					}
 				}
 			}
 		}
-		$this->assertSame(64 * 64 * 8, $checked);
+		$this->assertSame(5 * 16 * 64, $checked);
 	}
 
-	public function testStrictIndividualThreeStateTable(): void {
-		$rule = new FoldRule('edit', ['edit', 'legacy_split'], FoldRule::ALL);
-		$expected = [
-			// [edit, legacy_split] => result
-			[[null, null], null], [['1', null], null], [[null, '1'], null], [['1', '1'], '1'],
-			[['0', null], '0'], [[null, '0'], '0'], [['1', '0'], '0'], [['0', '1'], '0'], [['0', '0'], '0'],
-			[['x', '1'], '0'], [['1', 'x'], '0'], [['x', null], '0'],
-		];
-		foreach ($expected as [$states, $result]) {
-			$this->assertSame($result, $rule->individual(['edit' => $states[0], 'legacy_split' => $states[1]]), json_encode($states));
-		}
+	public function testAGroupNeverGivesAMemberMoreThanTheirOwnTarget(): void {
+		// A group row is added only where the rule holds for the group itself, so it holds for every member.
+		$logs = new GrantFold('test-logs', 'logs', [new FoldRule('read', ['read', 'legacy_msg'], FoldRule::ALL)], ['read' => true, 'legacy_msg' => false]);
+		$this->assertSame(['read'], $logs->group('mail-readers', ['legacy_msg'])['grants'], 'messages only: the old read came from the default');
+		$this->assertSame([], $logs->group('readers', ['read'])['grants']);
+		$this->assertSame(['read'], $logs->group('both', ['read', 'legacy_msg'])['grants']);
+		// A member who denied read individually keeps the Deny.
+		$this->assertSame('0', $logs->user('u', ['read' => '0', 'legacy_msg' => null], [['legacy_msg']], [['read']])['values']['read']);
+		// The Mail case of PM-76: messages allowed, read left to the old default, the new default denied: an explicit Allow.
+		$this->assertSame('1', $logs->user('u', ['read' => null, 'legacy_msg' => '1'], [], [])['values']['read']);
 	}
 
-	public function testBaseRuleKeepsExactlyTheBasePolicy(): void {
-		$rule = new FoldRule('delete', ['delete', 'legacy_occ'], FoldRule::BASE, 'delete');
-		foreach (self::combinations(2) as [$base, $absorbed]) {
-			$this->assertSame($base, $rule->individual(['delete' => $base, 'legacy_occ' => $absorbed]));
-		}
-		$this->assertTrue($rule->group(['delete']));
-		$this->assertTrue($rule->group(['delete', 'legacy_occ']));
-		$this->assertFalse($rule->group(['legacy_occ']));
-		$this->assertFalse($rule->group([]));
+	public function testNoKeyIsWrittenWhereGroupsAndTheDefaultAlreadyAnswer(): void {
+		[$fold] = self::cases()[0];
+		$this->assertSame(['edit' => null, 'delete' => null], $fold->user('u', ['edit' => null, 'legacy_split' => null, 'delete' => null, 'legacy_occ' => null], [['edit', 'legacy_split']], [['edit']])['values']);
+		// Two groups gave the two halves of the conjunction: the user keeps edit individually.
+		$kept = $fold->user('u', ['edit' => null, 'legacy_split' => null, 'delete' => null, 'legacy_occ' => null], [['edit'], ['legacy_split']], [[], []]);
+		$this->assertSame('1', $kept['values']['edit']);
+		$this->assertSame(['kept'], array_column($kept['changes'], 'change'));
+		// A stored value that still says the same stays as it is.
+		$this->assertSame('1', $fold->user('u', ['edit' => '1', 'legacy_split' => '1'], [], [])['values']['edit']);
+		$this->assertSame('x', $fold->user('u', ['edit' => 'x', 'legacy_split' => null], [], [])['values']['edit']);
 	}
 
-	public function testIndividualEntriesNameEveryChangedPolicy(): void {
-		$fold = self::fold();
-		$this->assertSame([], $fold->individual('u', ['edit' => '1', 'legacy_split' => '1', 'delete' => null, 'legacy_occ' => null, 'legacy_gone' => '1'])['changes']);
-		$lost = $fold->individual('u', ['edit' => '1', 'legacy_split' => null]);
-		$this->assertSame(['edit' => null, 'delete' => null], $lost['values']);
-		$this->assertSame([['scope' => 'user', 'subject' => 'u', 'module' => 'notes', 'operation' => 'edit', 'change' => 'lost', 'note' => null, 'missing' => ['legacy_split']]], $lost['changes']);
-		$denied = $fold->individual('u', ['edit' => null, 'legacy_split' => '0']);
-		$this->assertSame('0', $denied['values']['edit']);
-		$this->assertSame(['denied'], array_column($denied['changes'], 'change'));
-		$this->assertSame(['legacy_split'], $denied['changes'][0]['missing']);
-		$both = $fold->individual('u', ['edit' => '1', 'legacy_split' => '0']);
-		$this->assertSame('0', $both['values']['edit']);
-		$this->assertSame(['denied'], array_column($both['changes'], 'change'));
-		// An explicit Deny of the result itself stays a Deny and is no news.
-		$this->assertSame([], $fold->individual('u', ['edit' => '0', 'legacy_split' => '0'])['changes']);
-		$widened = $fold->individual('u', ['delete' => '1', 'legacy_occ' => '0']);
-		$this->assertSame('1', $widened['values']['delete']);
-		$this->assertSame([['scope' => 'user', 'subject' => 'u', 'module' => 'notes', 'operation' => 'delete', 'change' => 'widened', 'note' => 'note.delete', 'missing' => ['legacy_occ']]], $widened['changes']);
-		$this->assertSame([], $fold->individual('u', ['delete' => '1', 'legacy_occ' => '1'])['changes']);
-	}
-
-	public function testGroupEntries(): void {
-		$fold = self::fold();
-		$out = $fold->group('staff', ['edit', 'delete']);
-		$this->assertSame(['delete'], $out['grants']);
-		$this->assertSame([['lost', 'edit', ['legacy_split']], ['widened', 'delete', ['legacy_occ']]],
-			array_map(static fn (array $c): array => [$c['change'], $c['operation'], $c['missing']], $out['changes']));
-		$this->assertSame(['edit', 'delete'], $fold->group('staff', ['edit', 'legacy_split', 'delete', 'legacy_occ'])['grants']);
-		$this->assertSame([], $fold->group('staff', ['legacy_split', 'legacy_occ'])['grants']);
-		$this->assertSame(['lost'], array_column($fold->group('staff', ['legacy_split'])['changes'], 'change'));
+	public function testReviewEntriesNameEveryChangedSubject(): void {
+		[$fold] = self::cases()[0];
+		$entries = static fn (array $changes): array => array_map(static fn (array $c): string => implode(' ', [$c['scope'], (string)$c['subject'], $c['operation'], $c['change'], implode(',', $c['missing']), implode(',', $c['covered'])]), $changes);
+		$this->assertSame([], $fold->user('u', ['edit' => '1', 'legacy_split' => '1', 'delete' => null, 'legacy_occ' => null], [], [])['changes']);
+		$this->assertSame(['user u edit lost legacy_split '], $entries($fold->user('u', ['edit' => '1', 'legacy_split' => null], [], [])['changes']));
+		$this->assertSame(['user u delete widened legacy_occ '], $entries($fold->user('u', ['delete' => '1', 'legacy_occ' => '0'], [], [])['changes']));
+		// Only the absorbed source was allowed: what it gave is lost, and the notice says so.
+		$this->assertSame(['user u delete absorbed delete legacy_occ'], $entries($fold->user('u', ['delete' => '0', 'legacy_occ' => '1'], [], [])['changes']));
+		$this->assertSame(['group g edit lost legacy_split ', 'group g delete widened legacy_occ '], $entries($fold->group('g', ['edit', 'delete'])['changes']));
+		$this->assertSame(['group g delete absorbed delete legacy_occ'], $entries($fold->group('g', ['legacy_occ'])['changes']));
+		$this->assertSame([], $fold->defaults());
+		[$logs] = self::cases()[2];
+		$this->assertSame(['default  read lost legacy_msg '], $entries($logs->defaults()));
+		[$read] = self::cases()[3];
+		$this->assertSame(['default  read widened legacy_sub '], $entries($read->defaults()));
+		$this->assertSame('note.read', $read->defaults()[0]['note']);
+		[$rename] = self::cases()[4];
+		$this->assertSame(['default  read widened legacy_more '], $entries($rename->defaults()));
 	}
 
 	public function testStaleOperationsAreTheSourcesThatAreNoResult(): void {
-		$fold = self::fold();
+		$fold = new GrantFold('test-notes', 'notes', [
+			new FoldRule('edit', ['edit', 'legacy_split'], FoldRule::ALL),
+			new FoldRule('delete', ['delete', 'legacy_occ'], FoldRule::BASE, 'delete'),
+		], ['edit' => false, 'legacy_split' => false, 'delete' => false, 'legacy_occ' => false, 'legacy_gone' => true], ['legacy_gone']);
 		$this->assertSame(['legacy_gone', 'edit', 'legacy_split', 'delete', 'legacy_occ'], $fold->sources());
 		$this->assertSame(['legacy_gone', 'legacy_split', 'legacy_occ'], $fold->stale());
 	}
 
-	public function testDefaultsOfWritesAreNotNews(): void {
-		$this->assertSame([], self::fold()->defaults());
-	}
-
-	public function testAWideningDefaultMustBeDeclared(): void {
-		try {
-			new GrantFold('test-read', 'notes', [new FoldRule('read', ['read', 'legacy_sub'], FoldRule::ALL)]);
-			$this->fail('An undeclared wider default must refuse the fold');
-		} catch (LogicException $e) {
-			$this->assertSame('A fold would widen a default without declaring it', $e->getMessage());
-		}
-		$fold = new GrantFold('test-read', 'notes', [new FoldRule('read', ['read', 'legacy_sub'], FoldRule::ALL, null, 'note.read', true)]);
-		$this->assertSame([['scope' => 'default', 'subject' => null, 'module' => 'notes', 'operation' => 'read', 'change' => 'widened', 'note' => 'note.read', 'missing' => ['legacy_sub']]], $fold->defaults());
-	}
-
-	public function testARenameKeepsItsDefaultWithoutNews(): void {
-		$fold = new GrantFold('test-rename', 'notes', [new FoldRule('edit', ['legacy_read'], FoldRule::BASE, 'legacy_read')], ['read_gone']);
-		$this->assertSame([], $fold->defaults());
-		$this->assertSame(['read_gone', 'legacy_read'], $fold->stale());
-	}
-
 	public function testInvalidFoldsAreRefused(): void {
+		$writes = ['edit' => false, 'legacy' => false];
 		$cases = [
-			static fn () => new GrantFold('Bad Id', 'notes', []),
-			static fn () => new GrantFold('x', 'notes', [new FoldRule('nope', ['nope'], FoldRule::ALL)]),
-			static fn () => new GrantFold('x', 'notes', [new FoldRule('edit', ['edit', 'delete'], FoldRule::ALL)]),
-			static fn () => new GrantFold('x', 'notes', [new FoldRule('edit', ['edit'], FoldRule::ALL), new FoldRule('edit', ['edit'], FoldRule::ALL)]),
-			static fn () => new FoldRule('edit', [], FoldRule::ALL),
-			static fn () => new FoldRule('edit', ['edit', 'edit'], FoldRule::ALL),
-			static fn () => new FoldRule('edit', ['edit'], FoldRule::ALL, 'edit'),
-			static fn () => new FoldRule('edit', ['edit'], FoldRule::BASE),
-			static fn () => new FoldRule('edit', ['edit'], FoldRule::BASE, 'other'),
-			static fn () => new FoldRule('edit', ['edit'], 'any'),
+			'id' => static fn () => new GrantFold('Bad Id', 'notes', [], []),
+			'result outside the catalog' => static fn () => new GrantFold('x', 'notes', [new FoldRule('nope', ['nope'], FoldRule::ALL)], ['nope' => false]),
+			'stale still in catalog' => static fn () => new GrantFold('x', 'notes', [new FoldRule('edit', ['edit', 'delete'], FoldRule::ALL)], ['edit' => false, 'delete' => false]),
+			'duplicate result' => static fn () => new GrantFold('x', 'notes', [new FoldRule('edit', ['edit'], FoldRule::ALL), new FoldRule('edit', ['edit'], FoldRule::ALL)], ['edit' => false]),
+			'missing old default' => static fn () => new GrantFold('x', 'notes', [new FoldRule('edit', ['edit', 'legacy'], FoldRule::ALL)], ['edit' => false]),
+			'extra old default' => static fn () => new GrantFold('x', 'notes', [new FoldRule('edit', ['edit', 'legacy'], FoldRule::ALL)], $writes + ['other' => false]),
+			'undeclared widening' => static fn () => new GrantFold('x', 'notes', [new FoldRule('read', ['read', 'legacy'], FoldRule::ALL)], ['read' => true, 'legacy' => false]),
+			'narrowing' => static fn () => new GrantFold('x', 'notes', [new FoldRule('edit', ['edit', 'legacy'], FoldRule::ALL)], ['edit' => true, 'legacy' => true]),
+			'declared but not widening' => static fn () => new GrantFold('x', 'notes', [new FoldRule('edit', ['edit', 'legacy'], FoldRule::ALL, null, null, true)], $writes),
+			'empty sources' => static fn () => new FoldRule('edit', [], FoldRule::ALL),
+			'repeated source' => static fn () => new FoldRule('edit', ['edit', 'edit'], FoldRule::ALL),
+			'base in ALL' => static fn () => new FoldRule('edit', ['edit'], FoldRule::ALL, 'edit'),
+			'BASE without base' => static fn () => new FoldRule('edit', ['edit'], FoldRule::BASE),
+			'base outside sources' => static fn () => new FoldRule('edit', ['edit'], FoldRule::BASE, 'other'),
+			'unknown mode' => static fn () => new FoldRule('edit', ['edit'], 'any'),
 		];
-		foreach ($cases as $i => $case) {
+		foreach ($cases as $name => $case) {
 			try {
 				$case();
-				$this->fail('Case ' . $i . ' must be refused');
+				$this->fail($name . ' must be refused');
 			} catch (LogicException) {
 				$this->addToAssertionCount(1);
 			}
 		}
-	}
-
-	/** @param list<string> $items @return list<string> the items selected by the bits of $mask */
-	private static function subset(array $items, int $mask): array {
-		return array_values(array_filter($items, static fn (string $item, int $i): bool => ($mask >> $i & 1) === 1, ARRAY_FILTER_USE_BOTH));
 	}
 }

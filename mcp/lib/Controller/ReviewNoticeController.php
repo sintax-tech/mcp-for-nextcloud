@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Controller;
 
+use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use OCA\Mcp\Access\Review\ReviewNoticeStore;
 use OCA\Mcp\Settings\Review\ReviewNotices;
 use OCP\AppFramework\Controller;
@@ -30,13 +31,17 @@ class ReviewNoticeController extends Controller {
 
 	/**
 	 * @param string $id notice id from the route
-	 * @return JSONResponse {dismissed: true}, or 404 for an id the page never shows
+	 * @return JSONResponse {dismissed: true}, 404 for an id the page never shows, or 503 when the policy storage is busy
 	 */
 	public function dismiss(string $id): JSONResponse {
 		if (!in_array($id, ReviewNotices::IDS, true)) {
 			return new JSONResponse(['error' => 'Not found'], Http::STATUS_NOT_FOUND);
 		}
-		$this->store->dismiss($id);
+		try {
+			$this->store->dismiss($id);
+		} catch (PolicyUnavailable) {
+			return new JSONResponse(['error' => 'Unavailable'], Http::STATUS_SERVICE_UNAVAILABLE);
+		}
 		return new JSONResponse(['dismissed' => true]);
 	}
 }

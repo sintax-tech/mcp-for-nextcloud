@@ -12,11 +12,12 @@ use OCA\Mcp\Access\Grants\Migration\GrantFold;
 use OCA\Mcp\Access\Grants\Migration\GrantFoldRunner;
 use OCA\Mcp\Access\Grants\Migration\GrantFolds;
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
+use OCA\Mcp\Migration\GrantFoldInstallStep;
 use OCA\Mcp\Migration\GrantFoldStep;
 use OCP\Migration\IOutput;
 use PHPUnit\Framework\TestCase;
 
-/** The fold command over stored policies: users, groups, stale keys, the review notice, the marker and idempotency. */
+/** The fold command over stored policies: users, groups, members, stale keys, the review notice, the marker and idempotency. */
 final class GrantFoldRunnerTest extends TestCase {
 	private GrantFoldRig $rig;
 
@@ -29,64 +30,100 @@ final class GrantFoldRunnerTest extends TestCase {
 		return new GrantFold($id, 'notes', [
 			new FoldRule('edit', ['edit', 'legacy_split'], FoldRule::ALL),
 			new FoldRule('delete', ['delete', 'legacy_occ'], FoldRule::BASE, 'delete', 'note.delete'),
-		], ['legacy_gone']);
+		], ['edit' => false, 'legacy_split' => false, 'delete' => false, 'legacy_occ' => false, 'legacy_gone' => false], ['legacy_gone']);
 	}
 
-	public function testUsersGroupsAndStaleKeysAreFoldedOnce(): void {
+	/** @return list<string> the review entries, one compact line each */
+	private function entries(): array {
+		return array_map(static fn (array $c): string => implode(' ', [$c['scope'], (string)$c['subject'], $c['operation'], $c['change'], implode(',', $c['missing'])]),
+			$this->rig->notices->get(GrantFoldRunner::NOTICE)['items'] ?? []);
+	}
+
+	public function testUsersGroupsMembersAndStaleKeysAreFoldedOnce(): void {
 		$this->rig->data->user['ana']['mcp'] = ['grant_notes_edit' => '1', 'grant_notes_legacy_split' => '1', 'grant_notes_legacy_gone' => '1', 'connected' => '1'];
 		$this->rig->data->user['bia']['mcp'] = ['grant_notes_edit' => '1', 'grant_notes_delete' => '1', 'grant_notes_legacy_occ' => '0'];
 		$this->rig->data->user['caio']['mcp'] = ['grant_notes_legacy_split' => '0'];
 		$this->rig->data->user['dani']['mcp'] = ['grant_notes_read' => '0', 'grant_files_edit' => '1'];
-		$this->rig->group('staff', ['notes' => ['edit', 'delete', 'legacy_occ', 'legacy_gone'], 'files' => ['read']]);
-		$this->rig->group('power', ['notes' => ['edit', 'legacy_split', 'delete']]);
-		$this->rig->group('odd', ['notes' => ['legacy_split']]);
+		$this->rig->group('staff', ['notes' => ['edit', 'delete', 'legacy_occ', 'legacy_gone'], 'files' => ['read']], ['caio', 'eva']);
+		$this->rig->group('power', ['notes' => ['edit', 'legacy_split', 'delete']], ['fabi']);
+		$this->rig->group('splitters', ['notes' => ['legacy_split']], ['eva']);
+		$this->rig->group('odd', ['notes' => ['legacy_split']], ['gil'], 'needs_confirm');
 		$revision = $this->rig->revision();
 
 		$this->assertSame(['test-notes'], $this->rig->runner->run([self::fold()]));
 
 		$this->assertSame(['connected' => '1', 'grant_notes_edit' => '1'], $this->rig->values('ana'));
-		// edit without legacy_split: the Allow goes, the user inherits; delete keeps its own Allow.
+		// edit without legacy_split is lost: no group of bia gives it, so her Allow becomes nothing; delete keeps its Allow.
 		$this->assertSame(['grant_notes_delete' => '1'], $this->rig->values('bia'));
-		// A Deny of a source denies the result the user used to inherit.
-		$this->assertSame(['grant_notes_edit' => '0'], $this->rig->values('caio'));
+		// caio denied legacy_split: staff no longer gives edit either, so nothing needs storing.
+		$this->assertSame([], $this->rig->values('caio'));
 		$this->assertSame(['grant_files_edit' => '1', 'grant_notes_read' => '0'], $this->rig->values('dani'));
+		// eva had edit from staff and legacy_split from splitters: she keeps edit individually.
+		$this->assertSame(['grant_notes_edit' => '1'], $this->rig->values('eva'));
+		$this->assertSame([], $this->rig->values('fabi'));
 		$this->assertSame(['files' => ['read'], 'notes' => ['delete']], $this->rig->rows('staff'));
 		$this->assertSame(['notes' => ['delete', 'edit']], $this->rig->rows('power'));
+		$this->assertSame([], $this->rig->rows('splitters'));
+		// A group waiting for confirmation is folded by the same rule, and grants nothing until it is active again.
 		$this->assertSame([], $this->rig->rows('odd'));
+		$this->assertSame([], $this->rig->values('gil'));
 		$this->assertNotSame($revision, $this->rig->revision());
 		$this->assertSame('["test-notes"]', $this->rig->data->app['mcp'][GrantFoldRunner::APPLIED_KEY]);
-
-		$notice = $this->rig->notices->get(GrantFoldRunner::NOTICE);
-		$entries = array_map(static fn (array $c): string => implode(' ', [$c['scope'], (string)$c['subject'], $c['operation'], $c['change'], implode(',', $c['missing'])]), $notice['items']);
 		$this->assertSame([
 			'group odd edit lost edit',
 			'group power delete widened legacy_occ',
+			'group splitters edit lost edit',
 			'group staff edit lost legacy_split',
 			'user bia edit lost legacy_split',
 			'user bia delete widened legacy_occ',
-			'user caio edit denied legacy_split',
-		], $entries);
-		$this->assertSame(6, $notice['total']);
+			'user caio edit lost legacy_split',
+			'user eva edit kept ',
+		], $this->entries());
+	}
 
-		// Once applied, nothing changes, even with new data under the old names.
+	public function testRunningAgainChangesNothing(): void {
+		$this->rig->data->user['ana']['mcp'] = ['grant_notes_edit' => '1', 'grant_notes_legacy_split' => '1'];
+		$this->rig->runner->run([self::fold()]);
 		$this->rig->data->user['eva']['mcp'] = ['grant_notes_legacy_split' => '1'];
 		$revision = $this->rig->revision();
 		$this->assertSame([], $this->rig->runner->run([self::fold()]));
 		$this->assertSame(['grant_notes_legacy_split' => '1'], $this->rig->values('eva'));
 		$this->assertSame($revision, $this->rig->revision());
-		$this->assertSame(6, $this->rig->notices->get(GrantFoldRunner::NOTICE)['total']);
 	}
 
-	public function testAnInstallationWithoutOldPoliciesOnlyRecordsTheFold(): void {
-		$this->assertSame(['test-notes'], $this->rig->runner->run([self::fold()]));
+	public function testAGroupThatGaveOnlyTheStricterSourceKeepsTheResultItsMembersHad(): void {
+		$fold = new GrantFold('test-logs', 'logs', [new FoldRule('read', ['read', 'legacy_msg'], FoldRule::ALL)], ['read' => true, 'legacy_msg' => false]);
+		$this->rig->group('mail-readers', ['logs' => ['legacy_msg']], ['ana', 'bia']);
+		$this->rig->data->user['bia']['mcp'] = ['grant_logs_read' => '0'];
+		$this->rig->data->user['caio']['mcp'] = ['grant_logs_legacy_msg' => '1'];
+		$this->rig->runner->run([$fold]);
+		$this->assertSame(['logs' => ['read']], $this->rig->rows('mail-readers'));
+		$this->assertSame([], $this->rig->values('ana'));
+		$this->assertSame(['grant_logs_read' => '0'], $this->rig->values('bia'));
+		// The old read came from the default, which is denied now: an explicit Allow keeps it.
+		$this->assertSame(['grant_logs_read' => '1'], $this->rig->values('caio'));
+		$this->assertContains('default  read lost legacy_msg', $this->entries());
+	}
+
+	public function testAFreshInstallRecordsTheFoldsWithoutANotice(): void {
+		$this->rig->data->user['ana']['mcp'] = ['grant_notes_legacy_split' => '1'];
+		$this->assertSame(['test-notes'], $this->rig->runner->markInstalled([self::fold()]));
 		$this->assertNull($this->rig->notices->get(GrantFoldRunner::NOTICE));
 		$this->assertSame('["test-notes"]', $this->rig->data->app['mcp'][GrantFoldRunner::APPLIED_KEY]);
+		$this->assertSame([], $this->rig->runner->run([self::fold()]));
+		$this->assertSame([], $this->rig->runner->markInstalled([self::fold()]));
+	}
+
+	public function testAnUpgradeWithoutOldPoliciesListsOnlyTheDefaults(): void {
+		$read = new GrantFold('test-read', 'notes', [new FoldRule('read', ['read', 'legacy_sub'], FoldRule::ALL, null, 'note.read', true)], ['read' => true, 'legacy_sub' => false]);
+		$this->assertSame(['test-read'], $this->rig->runner->run([$read]));
+		$this->assertSame(['default  read widened legacy_sub'], $this->entries());
 	}
 
 	public function testALaterFoldAppliesAfterAnEarlierOne(): void {
 		$this->rig->data->user['ana']['mcp'] = ['grant_notes_legacy_split' => '1', 'grant_notes_edit' => '1'];
 		$this->rig->runner->run([self::fold()]);
-		$second = new GrantFold('test-notes-2', 'notes', [new FoldRule('move', ['move', 'legacy_move'], FoldRule::ALL)]);
+		$second = new GrantFold('test-notes-2', 'notes', [new FoldRule('move', ['move', 'legacy_move'], FoldRule::ALL)], ['move' => false, 'legacy_move' => false]);
 		$this->rig->data->user['ana']['mcp']['grant_notes_legacy_move'] = '1';
 		$this->assertSame(['test-notes-2'], $this->rig->runner->run([self::fold(), $second]));
 		$this->assertSame(['grant_notes_edit' => '1'], $this->rig->values('ana'));
@@ -104,7 +141,7 @@ final class GrantFoldRunnerTest extends TestCase {
 		}
 	}
 
-	public function testAMalformedGroupRowRollsTheWholeFoldBack(): void {
+	public function testAMalformedGroupRowRefusesTheFoldBeforeAnyWrite(): void {
 		$this->rig->data->user['ana']['mcp'] = ['grant_notes_legacy_split' => '1', 'grant_notes_edit' => '1'];
 		$this->rig->group('staff', ['notes' => ['edit', 'legacy_split']]);
 		$this->rig->database->dbal->insert('mcp_group_grants', ['group_key' => hash('sha256', "group\0wrong"), 'group_id' => 'staff', 'module' => 'notes', 'operation' => 'legacy_split']);
@@ -117,12 +154,14 @@ final class GrantFoldRunnerTest extends TestCase {
 		}
 	}
 
-	public function testTheRepairStepRunsTheFoldsOfThisVersion(): void {
-		$output = $this->createMock(IOutput::class);
-		$output->expects($this->exactly(count(GrantFolds::all())))->method('info');
+	public function testTheRepairStepsRunTheFoldsOfThisVersion(): void {
 		$step = new GrantFoldStep($this->rig->runner);
 		$this->assertSame('Fold the MCP grants of merged operations', $step->getName());
-		$step->run($output);
 		$step->run($this->createMock(IOutput::class));
+		$install = new GrantFoldInstallStep($this->rig->runner);
+		$this->assertSame('Record the MCP grant folds of this version', $install->getName());
+		$install->run($this->createMock(IOutput::class));
+		$expected = array_map(static fn (GrantFold $fold): string => $fold->id, GrantFolds::all());
+		$this->assertSame($expected, json_decode($this->rig->data->app['mcp'][GrantFoldRunner::APPLIED_KEY] ?? '[]', true));
 	}
 }

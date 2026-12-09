@@ -45,7 +45,8 @@ final class PolicyStateSeedTest extends TestCase {
 	private function declaredStep(string $phase): PolicyStateSeedStep {
 		$steps = simplexml_load_file(self::MANIFEST)->{'repair-steps'}->{$phase}->step ?? [];
 		$this->assertCount(3, $steps, "appinfo/info.xml declares policy and CIMD initialization, then the grant fold");
-		$this->assertSame(\OCA\Mcp\Migration\GrantFoldStep::class, (string)$steps[2], 'the grant fold runs after the policy state exists');
+		$this->assertSame($phase === 'install' ? \OCA\Mcp\Migration\GrantFoldInstallStep::class : \OCA\Mcp\Migration\GrantFoldStep::class,
+			(string)$steps[2], 'the grant fold runs after the policy state exists, and a fresh install only records it');
 		$class = (string)$steps[0];
 		$this->assertSame(PolicyStateSeedStep::class, $class);
 		return new $class(new PolicyStateSeeder($this->db));

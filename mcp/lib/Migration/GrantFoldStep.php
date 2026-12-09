@@ -13,10 +13,10 @@ use OCP\Migration\IOutput;
 use OCP\Migration\IRepairStep;
 
 /**
- * Folds the stored grants of operations a version merged or removed, as a declared install and post-migration step,
- * after the policy state seed: the server runs it on the upgrade itself, so no administrator needs a terminal. Each
- * fold applies once; a repeated run changes nothing. A failure fails the step before anything is written, and the
- * next run of the repair steps tries again.
+ * Folds the stored grants of operations a version merged or removed, as a declared post-migration step after the
+ * policy state seed: the server runs it on the upgrade itself, so no administrator needs a terminal. Each fold applies
+ * once; a repeated run changes nothing. A failure fails the step before anything is written, and the next run of the
+ * repair steps tries again. A fresh install runs GrantFoldInstallStep instead, which only records the folds.
  */
 final class GrantFoldStep implements IRepairStep {
 	/** @param GrantFoldRunner $runner the one fold command */

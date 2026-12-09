@@ -2800,7 +2800,10 @@ OC.L10N.register(
     "User “%1$s”: %2$s" : "Benutzer „%1$s“: %2$s",
     "Default: %1$s is no longer allowed by default, because %2$s was not." : "Standard: %1$s ist standardmäßig nicht mehr erlaubt, weil %2$s es nicht war.",
     "Group “%1$s”: %2$s is no longer granted, because the group did not grant %3$s." : "Gruppe „%1$s“: %2$s wird nicht mehr gewährt, weil die Gruppe %3$s nicht gewährte.",
-    "User “%1$s”: the individual Allow of %2$s was removed, because %3$s was not allowed individually. The user now inherits it." : "Benutzer „%1$s“: Die individuelle Erlaubnis für %2$s wurde entfernt, weil %3$s nicht individuell erlaubt war. Der Benutzer erbt sie jetzt.",
-    "User “%1$s”: %2$s is now denied individually, because %3$s was denied." : "Benutzer „%1$s“: %2$s ist jetzt individuell verweigert, weil %3$s verweigert war."
+    "User “%1$s”: %2$s is no longer allowed, because %3$s was not allowed." : "Benutzer „%1$s“: %2$s ist nicht mehr erlaubt, weil %3$s nicht erlaubt war.",
+    "Default: what %1$s allowed now needs %2$s, which is not allowed by default." : "Standard: Was %1$s erlaubte, erfordert jetzt %2$s, das standardmäßig nicht erlaubt ist.",
+    "Group “%1$s”: what %2$s allowed now needs %3$s, which the group does not grant." : "Gruppe „%1$s“: Was %2$s erlaubte, erfordert jetzt %3$s, das die Gruppe nicht gewährt.",
+    "User “%1$s”: what %2$s allowed now needs %3$s, which is not allowed." : "Benutzer „%1$s“: Was %2$s erlaubte, erfordert jetzt %3$s, das nicht erlaubt ist.",
+    "User “%1$s”: %2$s is now set individually, to keep exactly the access the user had." : "Benutzer „%1$s“: %2$s ist jetzt individuell festgelegt, damit der Benutzer genau den bisherigen Zugriff behält."
 },
 "nplurals=2; plural=(n != 1);");

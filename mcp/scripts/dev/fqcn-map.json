@@ -2,6 +2,7 @@
 	"base": "46006682",
 	"psr4": {"OCA\\Mcp\\": "lib/"},
 	"entries": [
+		{"path":"lib/Migration/GrantFoldInstallStep.php","fqcn":"OCA\\Mcp\\Migration\\GrantFoldInstallStep","target":"stays","owner":"Migration","ticket":null},
 		{"path":"lib/Access/Grants/Migration/FoldRule.php","fqcn":"OCA\\Mcp\\Access\\Grants\\Migration\\FoldRule","target":"stays","owner":"Access","ticket":null},
 		{"path":"lib/Access/Grants/Migration/GrantFold.php","fqcn":"OCA\\Mcp\\Access\\Grants\\Migration\\GrantFold","target":"stays","owner":"Access","ticket":null},
 		{"path":"lib/Access/Grants/Migration/GrantFoldRunner.php","fqcn":"OCA\\Mcp\\Access\\Grants\\Migration\\GrantFoldRunner","target":"stays","owner":"Access","ticket":null},

@@ -10,7 +10,7 @@
             "OCA\\Mcp\\Migration\\GrantFoldStep",
             "OCA\\Mcp\\Migration\\PolicyStateSeedStep",
             "OCA\\Mcp\\Migration\\CimdHostsSeedStep",
-            "OCA\\Mcp\\Migration\\GrantFoldStep"
+            "OCA\\Mcp\\Migration\\GrantFoldInstallStep"
         ],
         "commands": [
             "OCA\\Mcp\\Command\\CalendarSelftest"

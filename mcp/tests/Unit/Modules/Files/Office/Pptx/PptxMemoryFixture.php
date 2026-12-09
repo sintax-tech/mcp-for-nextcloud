@@ -29,7 +29,7 @@ use PHPUnit\Framework\TestCase;
 		$temp->method('getTemporaryFile')->willReturnCallback(static fn () => tempnam(sys_get_temp_dir(), 'of3-rss'));
 		$packages = new OfficePackages($temp);
 		$bytes = match ($mode) {
-			'media' => file_get_contents($GLOBALS['argv'][3]),
+			'media' => null,
 			'deck' => $this->deck($size),
 			'repeated-reference' => $this->repeatedReference($packages, $size),
 			'large-parts', 'large-pair' => $this->largeParts($size),
@@ -45,12 +45,15 @@ use PHPUnit\Framework\TestCase;
 			$notes = in_array($mode, ['notes', 'large-parts', 'large-pair'], true);
 			$occurrence = match ($mode) { 'matches' => 1, 'large-parts' => 16, 'large-pair' => 2, default => null };
 			$replace = $mode === 'matches' ? str_repeat('y', 65536) : 'new';
-			$result = $document->prepare($bytes, 'needle', $replace, null, $occurrence, $notes, $mode === 'media' ? 20 * 1024 * 1024 : 50000000);
+			$result = $document->prepare(
+				$bytes ?? file_get_contents($GLOBALS['argv'][3]), 'needle', $replace, null, $occurrence, $notes,
+				$mode === 'media' ? 20 * 1024 * 1024 : 50000000,
+			);
 			if ($mode === 'media') {
-				unset($bytes);
 				$file = tempnam(sys_get_temp_dir(), 'of3-rss-receipt');
 				try {
 					file_put_contents($file, $result['bytes']);
+					unset($result['bytes']);
 					$hit = $result['selected'];
 					self::assertTrue($document->verifyParagraph(file_get_contents($file), $hit['part'], false,
 						$hit['shapeIndex'], $hit['paragraphIndex'], $result['expectedParagraph']));

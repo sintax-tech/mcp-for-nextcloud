@@ -12,6 +12,7 @@ declare(strict_types=1);
 // whole process in bytes, the size of the JSON sent, then "ok" or the refusal.
 require __DIR__ . '/../../../../../bootstrap.php';
 
+use OCA\Mcp\Tests\Unit\Modules\Files\Office\ProcessMemory;
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Access\ResourceScope\FilesAccessGuard;
 use OCA\Mcp\Mcp\Confirmation\WriteGate;
@@ -103,5 +104,5 @@ try {
 // As McpController encodes the JSON-RPC answer.
 $body = json_encode(['jsonrpc' => '2.0', 'id' => 1, 'result' => $result], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
 unset($result);
-$peak = PHP_OS_FAMILY === 'Darwin' ? getrusage()['ru_maxrss'] : getrusage()['ru_maxrss'] * 1024;
+$peak = ProcessMemory::peak();
 echo $peak, ' ', strlen($body), ' ', $answer, "\n";

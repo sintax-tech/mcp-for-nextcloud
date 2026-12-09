@@ -75,10 +75,10 @@ final class XlsxText {
 		$main = OfficePartKind::firstTarget($package->relationships(''), 'officeDocument') ?? throw new OfficeRefusal(OfficeRefusal::MALFORMED, 'workbook');
 		$rels = $package->relationships($main);
 		$byId = array_column($rels, null, 'id');
-		$strings = ($shared = OfficePartKind::firstTarget($rels, 'sharedStrings')) === null ? [] : XlsxSharedStrings::read($package->part($shared));
-		if ($strings === null) {
+		$shared = OfficePartKind::firstTarget($rels, 'sharedStrings');
+		$strings = $shared === null ? null : XlsxSharedStrings::read($package->part($shared));
+		if ($shared !== null && $strings === null) {
 			$this->over = true;
-			$strings = [];
 		}
 		$sections = [];
 		$sheets = [];
@@ -135,10 +135,10 @@ final class XlsxText {
 
 	/**
 	 * @param string $xml worksheet part
-	 * @param list<string> $strings shared strings
+	 * @param XlsxSharedStrings|null $strings shared strings, when present
 	 * @return array{0:list<string>,1:string|null} the lines and the A1 range of the cells with content
 	 */
-	private function sheet(string $xml, array $strings): array {
+	private function sheet(string $xml, ?XlsxSharedStrings $strings): array {
 		return OfficeXml::stream($xml, function (XMLReader $reader) use ($strings): array {
 			$lines = [];
 			$lastRead = 0; // the last row element read, with or without text: numbers the next row without r
@@ -177,11 +177,11 @@ final class XlsxText {
 
 	/**
 	 * @param XMLReader $reader on a row element
-	 * @param list<string> $strings shared strings
+	 * @param XlsxSharedStrings|null $strings shared strings, when present
 	 * @param int $number the row number
 	 * @return array<int,string> non-empty cell text per 1-based column
 	 */
-	private function row(XMLReader $reader, array $strings, int $number): array {
+	private function row(XMLReader $reader, ?XlsxSharedStrings $strings, int $number): array {
 		$depth = $reader->depth;
 		$cells = [];
 		$column = 0;
@@ -209,10 +209,10 @@ final class XlsxText {
 	/**
 	 * @param XMLReader $reader on a c element with content
 	 * @param string $type the t attribute
-	 * @param list<string> $strings shared strings
+	 * @param XlsxSharedStrings|null $strings shared strings, when present
 	 * @return string the text the cell stores
 	 */
-	private function value(XMLReader $reader, string $type, array $strings): string {
+	private function value(XMLReader $reader, string $type, ?XlsxSharedStrings $strings): string {
 		$depth = $reader->depth;
 		$value = '';
 		$inline = '';
@@ -240,10 +240,9 @@ final class XlsxText {
 			}
 			// An index that resolves to no shared string (no table, past it, or not an index) refuses: never an empty cell.
 			$index = trim($value);
-			if (!ctype_digit($index) || !isset($strings[(int)$index])) {
+			if (!ctype_digit($index) || ($shared = $strings?->at((int)$index)) === null) {
 				throw new OfficeRefusal(OfficeRefusal::MALFORMED, 'shared string');
 			}
-			$shared = $strings[(int)$index];
 			if ($this->count(0, strlen($shared))) {
 				return '';
 			}

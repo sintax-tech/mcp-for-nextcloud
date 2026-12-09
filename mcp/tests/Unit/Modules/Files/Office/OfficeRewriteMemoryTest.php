@@ -41,13 +41,13 @@ final class OfficeRewriteMemoryTest extends TestCase {
 		self::assertGreaterThanOrEqual(90 * 1024 * 1024, $total);
 		self::assertLessThan(OfficeLimits::MAX_TOTAL_BYTES, $total);
 		$script = '<?php require ' . var_export(dirname(__DIR__, 4) . '/bootstrap.php', true) . ';'
-			. ' $bytes = (string)file_get_contents($argv[1]); $unit = PHP_OS_FAMILY === "Darwin" ? 1 : 1024; $before = getrusage()["ru_maxrss"] * $unit;'
+			. ' $bytes = (string)file_get_contents($argv[1]); $before = \\OCA\\Mcp\\Tests\\Unit\\Modules\\Files\\Office\\ProcessMemory::peak();'
 			. ' $temp = new class implements \\OCP\\ITempManager { public function getTemporaryFile($postFix = ""): string|false { return tempnam(sys_get_temp_dir(), "x"); }'
 			. ' public function getTemporaryFolder($postFix = ""): string|false { return false; } public function clean(): void {} public function cleanOld(): void {} public function getTempBaseDir(): string { return sys_get_temp_dir(); } };'
 			. ' $packages = new \\OCA\\Mcp\\Modules\\Files\\Office\\OfficePackages($temp); $package = $packages->open($bytes);'
 			. ' $new = $packages->rewrite($package, ["word/document.xml" => str_replace("Olá", "Olá mundo", $package->part("word/document.xml"))]);'
 			. ' $package->close(); file_put_contents($argv[2], $new);'
-			. ' echo "rewritten peak=" . intdiv(memory_get_peak_usage(true), 1048576) . " rss+" . intdiv(max(0, getrusage()["ru_maxrss"] * $unit - $before), 1048576);';
+			. ' echo "rewritten peak=" . intdiv(memory_get_peak_usage(true), 1048576) . " rss+" . intdiv(max(0, \\OCA\\Mcp\\Tests\\Unit\\Modules\\Files\\Office\\ProcessMemory::peak() - $before), 1048576);';
 		$runner = (string)tempnam(sys_get_temp_dir(), 'rwrun');
 		$out = (string)tempnam(sys_get_temp_dir(), 'rwout');
 		file_put_contents($runner, $script);

@@ -13,18 +13,43 @@ use XMLReader;
 /**
  * The shared-string table of an XLSX workbook, streamed. It is held in memory while the sheets are read, so every
  * fragment counts against {@see OdsText::MAX_BYTES} before it is kept, apart from the text written out of it.
+ * Packed offsets keep the index affordable even when the table contains many short strings.
  */
 final class XlsxSharedStrings {
+	private string $text = '';
+	/** Four bytes per offset, including the start of the first string. */
+	private string $offsets = "\0\0\0\0";
+	private int $count = 0;
+
+	/** Only the reader assembles a string table. */
+	private function __construct() {}
+
+	/** @param int $index zero-based string index @return string|null decoded text, or null for a missing index */
+	public function at(int $index): ?string {
+		if ($index < 0 || $index >= $this->count) {
+			return null;
+		}
+		$range = unpack('Vstart/Vend', $this->offsets, $index * 4);
+		return substr($this->text, $range['start'], $range['end'] - $range['start']);
+	}
+
+	/** @param string $text one decoded string @return void */
+	private function append(string $text): void {
+		$this->text .= $text;
+		$this->offsets .= pack('V', strlen($this->text));
+		$this->count++;
+	}
+
 	/**
 	 * @param string $xml the sharedStrings part
-	 * @return list<string>|null each string item, its runs joined, phonetic hints left out, `_xHHHH_` escapes decoded;
+	 * @return self|null the string table with runs joined, phonetic hints left out and `_xHHHH_` escapes decoded;
 	 *                           null when the table passes {@see OdsText::MAX_BYTES} or holds more than {@see OdsText::MAX_CELLS} items; nothing more is kept
 	 * @throws OfficeRefusal when the part is malformed or declares a DTD
 	 */
-	public static function read(string $xml): ?array {
-		return OfficeXml::stream($xml, static function (XMLReader $reader): ?array {
+	public static function read(string $xml): ?self {
+		return OfficeXml::stream($xml, static function (XMLReader $reader): ?self {
 			$bytes = 0;
-			$strings = [];
+			$strings = new self();
 			$current = null;
 			$inText = false;
 			$skipDepth = null;
@@ -40,12 +65,12 @@ final class XlsxSharedStrings {
 				}
 				if ($reader->nodeType === XMLReader::ELEMENT && OoxmlNamespaces::is((string)$reader->namespaceURI, OoxmlNamespaces::SPREADSHEET)) {
 					if ($reader->localName === 'si') {
-						if (count($strings) >= OdsText::MAX_CELLS) { // more strings than cells could ever show
+						if ($strings->count >= OdsText::MAX_CELLS) { // more strings than cells could ever show
 							return null;
 						}
 						$current = '';
 						if ($reader->isEmptyElement) {
-							$strings[] = '';
+							$strings->append('');
 							$current = null;
 						}
 					} elseif ($reader->localName === 'rPh' && !$reader->isEmptyElement) {
@@ -64,7 +89,7 @@ final class XlsxSharedStrings {
 					if ($reader->localName === 't') {
 						$inText = false;
 					} elseif ($reader->localName === 'si' && $current !== null) {
-						$strings[] = XlsxEscapes::decode($current);
+						$strings->append(XlsxEscapes::decode($current));
 						$current = null;
 					}
 				}

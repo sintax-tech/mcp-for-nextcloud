@@ -62,6 +62,7 @@ final class PptxDocument {
 		$partBudget = PptxEditLimits::partBudget(strlen($bytes));
 		$cleanReplace = PptxParagraph::validateText($find, $replace);
 		$package = $this->open($bytes);
+		unset($bytes); // The open package owns a temporary copy.
 		try {
 			$package->assertNoCompatibility();
 			if ($package->signed()) {

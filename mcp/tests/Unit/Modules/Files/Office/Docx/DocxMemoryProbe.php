@@ -5,6 +5,7 @@
  */
 declare(strict_types=1);
 
+use OCA\Mcp\Tests\Unit\Modules\Files\Office\ProcessMemory;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Modules\Files\Office\Docx\DocxReplacement;
 use OCA\Mcp\Modules\Files\Office\OfficePackages;
@@ -35,9 +36,8 @@ try {
 	if (!str_contains($e->getMessage(), 'Nextcloud editor')) { throw $e; }
 	$status = 'refused';
 }
-$usage = getrusage();
 echo json_encode([
 	'status' => $status,
-	'rss_bytes' => $usage['ru_maxrss'] * (PHP_OS_FAMILY === 'Darwin' ? 1 : 1024),
+	'rss_bytes' => ProcessMemory::peak(),
 	'peak_php' => memory_get_peak_usage(true),
 ], JSON_THROW_ON_ERROR), "\n";

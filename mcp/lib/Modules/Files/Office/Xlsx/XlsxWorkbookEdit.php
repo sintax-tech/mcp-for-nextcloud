@@ -42,7 +42,9 @@ final class XlsxWorkbookEdit {
 			throw new ToolFailure(XlsxEditingMessages::refusal(XlsxRefusal::WORKBOOK_TOO_LARGE, ''));
 		}
 		$budget = XlsxEditBudget::of(strlen($bytes), $cells);
-		return $this->within($bytes, function (OfficePackage $package) use ($sheet, $cells, $rewrite, $budget): array {
+		$package = $this->open($bytes);
+		unset($bytes); // The open package owns a temporary copy.
+		return $this->within($package, function (OfficePackage $package) use ($sheet, $cells, $rewrite, $budget): array {
 			if ($package->signed()) {
 				throw new XlsxRefusal(XlsxRefusal::SIGNED);
 			}
@@ -71,30 +73,42 @@ final class XlsxWorkbookEdit {
 	 * @throws ToolFailure when the workbook can no longer be read
 	 */
 	public function read(string $bytes, string $sheet, array $refs): array {
-		return $this->within($bytes, static fn (OfficePackage $package): array => XlsxCellEdits::read($package, $sheet, $refs));
+		$package = $this->open($bytes);
+		unset($bytes);
+		return $this->within($package, static fn (OfficePackage $package): array => XlsxCellEdits::read($package, $sheet, $refs));
+	}
+
+	/**
+	 * @param string $bytes the workbook
+	 * @return OfficePackage the open workbook
+	 * @throws ToolFailure when the package cannot be opened
+	 */
+	private function open(string $bytes): OfficePackage {
+		try {
+			return $this->packages->open($bytes);
+		} catch (OfficeRefusal $refusal) {
+			throw new ToolFailure(XlsxEditingMessages::package($refusal->reason));
+		}
 	}
 
 	/**
 	 * @template T
-	 * @param string $bytes the workbook
+	 * @param OfficePackage $package the open workbook
 	 * @param callable(OfficePackage):T $work what to do with the open package
 	 * @return T
 	 * @throws ToolFailure for every deliberate refusal
 	 */
-	private function within(string $bytes, callable $work): mixed {
+	private function within(OfficePackage $package, callable $work): mixed {
 		try {
-			$package = $this->packages->open($bytes);
-			try {
-				// Markup compatibility in any relationship part refuses the whole package, as files_read does.
-				$package->assertNoCompatibility();
-				return $work($package);
-			} finally {
-				$package->close();
-			}
+			// Markup compatibility in any relationship part refuses the whole package, as files_read does.
+			$package->assertNoCompatibility();
+			return $work($package);
 		} catch (OfficeRefusal $refusal) {
 			throw new ToolFailure(XlsxEditingMessages::package($refusal->reason));
 		} catch (XlsxRefusal $refusal) {
 			throw new ToolFailure(XlsxEditingMessages::refusal($refusal->reason, $refusal->where));
+		} finally {
+			$package->close();
 		}
 	}
 }

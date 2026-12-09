@@ -158,9 +158,9 @@ final class OoxmlFixture {
 		$input = tempnam(sys_get_temp_dir(), 'ooxml');
 		file_put_contents($input, $bytes);
 		$script = '<?php require ' . var_export(dirname(__DIR__, 4) . '/bootstrap.php', true) . ';'
-			. ' $bytes = (string)file_get_contents($argv[1]); $unit = PHP_OS_FAMILY === "Darwin" ? 1 : 1024; $before = getrusage()["ru_maxrss"] * $unit;'
-			. ' register_shutdown_function(static function () use ($argv, $before, $unit): void { if (($argv[3] ?? "") === "rss") {'
-			. ' echo " rss+" . intdiv(max(0, getrusage()["ru_maxrss"] * $unit - $before), 1048576); } });'
+			. ' $bytes = (string)file_get_contents($argv[1]); $before = \\OCA\\Mcp\\Tests\\Unit\\Modules\\Files\\Office\\ProcessMemory::peak();'
+			. ' register_shutdown_function(static function () use ($argv, $before): void { if (($argv[3] ?? "") === "rss") {'
+			. ' echo " rss+" . intdiv(max(0, \\OCA\\Mcp\\Tests\\Unit\\Modules\\Files\\Office\\ProcessMemory::peak() - $before), 1048576); } });'
 			. ' $temp = new class implements \\OCP\\ITempManager { public function getTemporaryFile($postFix = ""): string|false { return tempnam(sys_get_temp_dir(), "x"); }'
 			. ' public function getTemporaryFolder($postFix = ""): string|false { return false; } public function clean(): void {} public function cleanOld(): void {} public function getTempBaseDir(): string { return sys_get_temp_dir(); } };'
 			. ' try { (new \\OCA\\Mcp\\Modules\\Files\\Office\\OfficeDocumentText(new \\OCA\\Mcp\\Modules\\Files\\Office\\OfficePackages($temp)))->read($bytes, $argv[2]); echo "extracted"; }'

@@ -84,8 +84,11 @@ final class XlsxSetCellsHandler {
 		$this->access->assertGranted($userId);
 		$cells = XlsxCellInput::parse($arguments['cells'] ?? null);
 		$file = $this->replacement->inspect($userId, (string)$arguments['path'], isset($arguments['etag']) ? (string)$arguments['etag'] : null);
-		$bytes = $this->source->read($userId, (string)$file['path'], (string)$file['replaces']['etag']);
-		return [$cells, $file, $this->workbooks->apply($bytes, (string)$arguments['sheet'], $cells, $rewrite)];
+		$edit = $this->workbooks->apply(
+			$this->source->read($userId, (string)$file['path'], (string)$file['replaces']['etag']),
+			(string)$arguments['sheet'], $cells, $rewrite,
+		);
+		return [$cells, $file, $edit];
 	}
 
 	/**

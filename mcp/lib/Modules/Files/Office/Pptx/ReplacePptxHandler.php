@@ -70,6 +70,7 @@ final class ReplacePptxHandler {
 		if (($receipt['requiresConfirmation'] ?? false) === true) {
 			return $receipt;
 		}
+		unset($built['analysis']['bytes']);
 		return $this->receipts->verify($uid, $built, $receipt);
 	}
 }

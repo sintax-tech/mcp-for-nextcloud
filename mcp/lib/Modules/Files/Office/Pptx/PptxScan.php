@@ -82,6 +82,11 @@ final class PptxScan {
 							if (++$segmentCount > PptxEditLimits::MAX_SEGMENTS) {
 								throw new ToolFailure(OfficePptxMessages::scanSegmentsTooMany($slide, $notes, $filtered));
 							}
+							// A self-closing text run has no text and is not an inline barrier.
+							if ($name === 'a:t' && $r->isEmptyElement) {
+								unset($stack[$r->depth]);
+								continue;
+							}
 							$p = count($shape['paragraphs']) - 1;
 							$segments = &$shape['paragraphs'][$p];
 							$last = $segments === [] ? 0 : $segments[array_key_last($segments)]['end'];

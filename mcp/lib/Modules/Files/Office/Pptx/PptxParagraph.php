@@ -120,16 +120,15 @@ final class PptxParagraph {
 	 * @throws ToolFailure when the DOM disagrees with the scan
 	 */
 	public static function apply(DOMElement $paragraph, string $find, string $replace, int $start, string $paragraphHash): string {
-		$segments = self::segments($paragraph);
-		$full = self::concat($segments);
+		$full = self::paragraphText($paragraph);
 		$end = $start + strlen($find);
 		if (hash('sha256', $full) !== $paragraphHash || substr($full, $start, strlen($find)) !== $find
-			|| self::classify($segments, $start, $end) !== 'run') {
+			|| self::classify(self::segments($paragraph), $start, $end) !== 'run') {
 			throw new ToolFailure(OfficePptxMessages::verificationFailed());
 		}
 
 		$touched = [];
-		foreach ($segments as $segment) {
+		foreach (self::segments($paragraph) as $segment) {
 			if ($segment['kind'] === 'run' && $segment['start'] < $end && $segment['end'] > $start) {
 				$touched[] = $segment;
 			}
@@ -148,10 +147,9 @@ final class PptxParagraph {
 
 	/**
 	 * @param DOMElement $paragraph one `a:p`
-	 * @return list<array{kind:string,text:string,start:int,end:int,run:?DOMElement,t:?DOMElement}>
+	 * @return \Generator<int,array{kind:string,text:string,start:int,end:int,run:?DOMElement,t:?DOMElement}>
 	 */
-	private static function segments(DOMElement $paragraph): array {
-		$segments = [];
+	private static function segments(DOMElement $paragraph): \Generator {
 		$offset = 0;
 		for ($child = $paragraph->firstChild; $child !== null; $child = $child->nextSibling) {
 			if (!$child instanceof DOMElement || $child->namespaceURI !== self::DRAWING) {
@@ -161,7 +159,7 @@ final class PptxParagraph {
 				for ($node = $child->firstChild; $node !== null; $node = $node->nextSibling) {
 					if ($node instanceof DOMElement && $node->namespaceURI === self::DRAWING && $node->localName === 't') {
 						$text = $node->textContent;
-						$segments[] = ['kind' => 'run', 'text' => $text, 'start' => $offset, 'end' => $offset + strlen($text), 'run' => $child, 't' => $node];
+						yield ['kind' => 'run', 'text' => $text, 'start' => $offset, 'end' => $offset + strlen($text), 'run' => $child, 't' => $node];
 						$offset += strlen($text);
 					}
 				}
@@ -170,22 +168,21 @@ final class PptxParagraph {
 				foreach ($child->getElementsByTagNameNS(self::DRAWING, 't') as $t) {
 					$text .= $t->textContent;
 				}
-				$segments[] = ['kind' => 'field', 'text' => $text, 'start' => $offset, 'end' => $offset + strlen($text), 'run' => null, 't' => null];
+				yield ['kind' => 'field', 'text' => $text, 'start' => $offset, 'end' => $offset + strlen($text), 'run' => null, 't' => null];
 				$offset += strlen($text);
 			} elseif ($child->localName === 'br' || $child->localName === 'tab') {
 				$ch = $child->localName === 'br' ? "\n" : "\t";
-				$segments[] = ['kind' => $child->localName, 'text' => $ch, 'start' => $offset, 'end' => $offset + 1, 'run' => null, 't' => null];
+				yield ['kind' => $child->localName, 'text' => $ch, 'start' => $offset, 'end' => $offset + 1, 'run' => null, 't' => null];
 				$offset += 1;
 			}
 		}
-		return $segments;
 	}
 
 	/**
-	 * @param list<array{kind:string,text:string,start:int,end:int,run:?DOMElement,t:?DOMElement}> $segments
+	 * @param iterable<array{kind:string,text:string,start:int,end:int,run:?DOMElement,t:?DOMElement}> $segments
 	 * @return string concatenated text
 	 */
-	private static function concat(array $segments): string {
+	private static function concat(iterable $segments): string {
 		$out = '';
 		foreach ($segments as $seg) {
 			if (strlen($seg['text']) > OfficeLimits::MAX_PART_BYTES - strlen($out)) {
@@ -209,12 +206,12 @@ final class PptxParagraph {
 	}
 
 	/**
-	 * @param list<array{kind:string,text:string,start:int,end:int,run:?DOMElement,t:?DOMElement}> $segments
+	 * @param iterable<array{kind:string,text:string,start:int,end:int,run:?DOMElement,t:?DOMElement}> $segments
 	 * @param int $start inclusive byte offset
 	 * @param int $end exclusive byte offset
 	 * @return string 'run' when editable, 'field' when touching/crossing a:fld, or 'other'
 	 */
-	private static function classify(array $segments, int $start, int $end): string {
+	private static function classify(iterable $segments, int $start, int $end): string {
 		$sawRun = false;
 		foreach ($segments as $seg) {
 			$overlaps = $seg['start'] < $end && $seg['end'] > $start;

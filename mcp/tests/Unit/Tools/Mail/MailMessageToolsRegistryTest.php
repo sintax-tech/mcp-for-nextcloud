@@ -33,7 +33,7 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
- * The four message tools of the Mail module through the real registry: read tools under the separate `mail.messages`
+ * The four message tools of the Mail module through the real registry: read tools under the separate `mail.read`
  * grant, which starts denied. Without it they are neither listed nor callable (a call reads like an unknown tool);
  * with it they are read-only (no confirm, readOnlyHint, no plan) and return data. Mail off or too old hides them even
  * with the grant.
@@ -74,15 +74,14 @@ final class MailMessageToolsRegistryTest extends TestCase {
 	 */
 	public function testTheMessageToolsAreReadToolsOfTheMessagesGrant(): void {
 		$definitions = self::module($this, new FakeMailMessageApp())->definitions();
-		$this->assertSame([...self::FOLDER_TOOLS, ...self::MESSAGE_TOOLS, 'mail_read_attachment', 'mail_set_flags', 'mail_move_message', 'mail_create_draft', 'mail_send_message', 'mail_save_attachment', 'mail_reply_message', 'mail_list_tags', 'mail_set_tags'], array_column($definitions, 'name'));
+		$this->assertSame([...self::FOLDER_TOOLS, ...self::MESSAGE_TOOLS, 'mail_read_attachment', 'mail_set_flags', 'mail_move_message', 'mail_create_draft', 'mail_send_message', 'mail_save_attachment', 'mail_reply_message', 'mail_list_tags', 'mail_set_tags', 'mail_send_draft'], array_column($definitions, 'name'));
 		// The module's writes are covered by MailFlagToolsRegistryTest, MailMoveToolsRegistryTest, MailDraftToolsRegistryTest,
 		// MailSendToolsRegistryTest and, for the reply, Unit/Modules/Mail/MailReplyToolTest.
-		$definitions = array_values(array_filter($definitions, static fn (array $definition): bool => !in_array($definition['name'], ['mail_list_tags', 'mail_set_tags', 'mail_set_flags', 'mail_move_message', 'mail_create_draft', 'mail_send_message', 'mail_save_attachment', 'mail_reply_message', 'mail_list_tags', 'mail_set_tags'], true)));
+		$definitions = array_values(array_filter($definitions, static fn (array $definition): bool => !in_array($definition['name'], ['mail_list_tags', 'mail_set_tags', 'mail_set_flags', 'mail_move_message', 'mail_create_draft', 'mail_send_message', 'mail_save_attachment', 'mail_reply_message', 'mail_list_tags', 'mail_set_tags', 'mail_send_draft'], true)));
 		foreach ($definitions as $definition) {
 			$this->assertSame('read', $definition['operation']);
 			$this->assertFalse(WriteGate::isWrite($definition), $definition['name']);
-			$expected = in_array($definition['name'], self::MESSAGE_TOOLS, true) ? ['messages'] : null;
-			$expected = $definition['name'] === 'mail_read_attachment' ? ['attachments'] : $expected;
+			$expected = $definition['name'] === 'mail_read_attachment' ? ['read_attachments'] : null;
 			$this->assertSame($expected, $definition['grantAnyOf'] ?? null, $definition['name']);
 		}
 	}
@@ -93,12 +92,10 @@ final class MailMessageToolsRegistryTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheMessagesGrantStartsDenied(): void {
-		$this->assertFalse(GrantPolicy::defaultGranted('mail', 'messages'));
-		$this->assertSame(['logs', 'activity', 'notifications', 'availability', 'status'], GrantPolicy::DENIED_READS);
-		$this->assertNotContains('mail', GrantPolicy::DENIED_READS);
+		$this->assertFalse(GrantPolicy::defaultGranted('mail', 'read'));
+		$this->assertContains('mail', GrantPolicy::DENIED_READS);
 		$policy = InMemoryConfig::policy((new InMemoryConfig())->mock($this), new InMemoryOAuthStore());
-		$this->assertTrue($policy->granted('alice', 'mail', 'read'));
-		$this->assertFalse($policy->granted('alice', 'mail', 'messages'));
+		$this->assertFalse($policy->granted('alice', 'mail', 'read'));
 	}
 
 	/**
@@ -109,7 +106,7 @@ final class MailMessageToolsRegistryTest extends TestCase {
 	 */
 	public function testTheMessageToolsNeedTheMessagesGrant(): void {
 		[$registry] = $this->registry(true, '5.12.5', false);
-		$this->assertSame(self::FOLDER_TOOLS, $this->mailTools($registry), 'neither the message tools nor the attachment tool');
+		$this->assertSame([], $this->mailTools($registry), 'no account, folder, message or attachment read tool');
 
 		$this->expectException(InvalidArgumentException::class);
 		$registry->call('mail_list_messages', ['mailbox_id' => 1], 'alice');
@@ -170,13 +167,13 @@ final class MailMessageToolsRegistryTest extends TestCase {
 	 *
 	 * @param bool $enabled whether Mail is enabled for the user
 	 * @param string $version installed Mail version
-	 * @param bool $messages whether alice was granted mail.messages
+	 * @param bool $messages whether alice was granted mail.read
 	 * @return array{ToolRegistry, FakeMailMessageApp} the registry and the app behind it
 	 */
 	private function registry(bool $enabled, string $version, bool $messages): array {
 		$policy = InMemoryConfig::policy((new InMemoryConfig())->mock($this), new InMemoryOAuthStore());
 		if ($messages) {
-			$policy->setGrant('alice', 'mail', 'messages', true);
+			$policy->setGrant('alice', 'mail', 'read', true);
 		}
 		$apps = $this->createMock(IAppManager::class);
 		$apps->method('isEnabledForUser')->willReturnCallback(static fn (string $app): bool => $app === 'mail' && $enabled);

@@ -102,6 +102,18 @@ switch ($action) {
 	case 'pages':
 		$out = MailMessageActions::run($action, $uid, $apps, $in);
 		break;
+
+	case 'sync-drafts':
+		$account = Server::get('OCA\\Mail\\Service\\AccountService')->find($uid, (int)$in['accountId']);
+		$folder = Server::get('OCA\\Mail\\Db\\MailboxMapper')->find($account, 'Drafts');
+		$client = Server::get('OCA\\Mail\\IMAP\\IMAPClientFactory')->getClient($account);
+		try {
+			Server::get('OCA\\Mail\\Service\\Sync\\ImapToDbSynchronizer')->sync($account, $client, $folder, Server::get(LoggerInterface::class), force: true);
+		} finally {
+			$client->logout();
+		}
+		$out = ['synchronized' => true];
+		break;
 	case 'reply-fixture':
 		$out = MailReplyFixture::seed($uid, $in);
 		break;

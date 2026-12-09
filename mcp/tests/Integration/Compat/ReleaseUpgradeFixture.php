@@ -14,6 +14,8 @@ use OCP\Server;
 
 /** Creates the probe's data using only the installed baseline's public services. */
 final class ReleaseUpgradeFixture {
+	public const MAIL_UID = 'mcp-it-mail-grant-upgrade';
+
 	/** @param string $version Recognized installed baseline. @return array<string, string> Private credential sidecar. */
 	public static function create(string $version): array {
 		$users = Server::get(IUserManager::class);
@@ -33,6 +35,13 @@ final class ReleaseUpgradeFixture {
 			}
 		}
 		$policy->setGrant(ReleaseUpgradeProbe::UID, 'files', 'share', false);
+		if ($version === '1.5.0') {
+			$users->createUser(self::MAIL_UID, bin2hex(random_bytes(24)));
+			foreach (['messages' => true, 'attachments' => true, 'save' => false, 'draft' => true,
+				'attach_files' => false, 'send' => true, 'reply' => true, 'flags' => true] as $operation => $allowed) {
+				$policy->setGrant(self::MAIL_UID, 'mail', $operation, $allowed);
+			}
+		}
 		Server::get(IAppConfig::class)->setValueString('mcp', 'rc_upgrade_marker', 'preserve-1.2.0');
 		$root = Server::get(IRootFolder::class)->getUserFolder(ReleaseUpgradeProbe::UID);
 		$root->newFolder('MCP backups')->newFile('rc-upgrade-original.bak', 'original preserved by 1.2.0');

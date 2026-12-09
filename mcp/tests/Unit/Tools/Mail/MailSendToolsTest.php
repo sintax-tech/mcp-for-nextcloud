@@ -74,6 +74,7 @@ final class MailSendToolsTest extends TestCase {
 	 * @return void
 	 */
 	public function testThePlanSendsNothingAndShowsTheMessage(): void {
+		$this->policy->setGrant('alice', 'mail', 'read', true);
 		$plan = $this->tools()->preview(self::TOOL, self::MAIL, 'alice');
 		$this->assertNotContains('outbox:save', $this->app->journal->getArrayCopy());
 		$this->assertSame([], $this->app->outbox);

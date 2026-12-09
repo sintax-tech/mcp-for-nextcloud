@@ -57,8 +57,8 @@ final class MailPlanScene {
 		}
 		$app->withMessage(1, ['id' => 7, 'subject' => $subject, 'structure' => \OCA\Mcp\Tests\Unit\Tools\Mail\FakeMimePart::multipart('multipart/mixed', [new \OCA\Mcp\Tests\Unit\Tools\Mail\FakeMimePart('text/plain'), new \OCA\Mcp\Tests\Unit\Tools\Mail\FakeMimePart('application/octet-stream', $subject, 'attachment')])]);
 		$policy = InMemoryConfig::policy((new InMemoryConfig())->mock($test), new InMemoryOAuthStore());
-		$policy->setGrant('alice', 'mail', 'messages', true);
-		$policy->setGrant('alice', 'mail', 'save', true);
+		$policy->setGrant('alice', 'mail', 'read', true);
+		$policy->setGrant('alice', 'mail', 'save_attachments', true);
 		return MailMessageToolsRegistryTest::module($test, $app, '5.12.5', $policy);
 	}
 
@@ -70,7 +70,14 @@ final class MailPlanScene {
 	 * @return array<string, array<string, mixed>> plans by tool
 	 */
 	public static function plans(MailModule $module, array $arguments = self::ARGUMENTS): array {
-		return array_map(static fn (string $tool): array => $module->preview($tool, $arguments[$tool], 'alice'), array_combine(array_keys($arguments), array_keys($arguments)));
+		$plans = array_map(static fn (string $tool): array => $module->preview($tool, $arguments[$tool], 'alice'), array_combine(array_keys($arguments), array_keys($arguments)));
+		// The disposable Mail cell exercises the real native draft preview, which needs Mail's MIME library.
+		// Here the renderer receives its structured shape with caller-controlled text.
+		$plans['mail_send_draft'] = array_replace($plans['mail_send_message'], [
+			'action' => 'mail_send_draft',
+			'attachments' => [['name' => 'Invoice.txt', 'size' => 40, 'mime' => 'text/plain']],
+		]);
+		return $plans;
 	}
 
 }

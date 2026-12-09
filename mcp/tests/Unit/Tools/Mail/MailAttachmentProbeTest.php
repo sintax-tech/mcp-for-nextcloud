@@ -45,7 +45,7 @@ final class MailAttachmentProbeTest extends TestCase {
 
 	public function testDisabledMailHidesAndRefusesAttachmentsDespiteVersionAndGrant(): void {
 		$policy = InMemoryConfig::policy((new InMemoryConfig())->mock($this), new InMemoryOAuthStore());
-		$policy->setGrant('alice', 'mail', 'attachments', true);
+		$policy->setGrant('alice', 'mail', 'read_attachments', true);
 		$apps = $this->createStub(IAppManager::class);
 		$apps->method('getAppVersion')->willReturn('5.12.5');
 		$apps->method('isEnabledForUser')->willReturn(false);

@@ -55,7 +55,7 @@ final class MailSaveBoundaryTest extends ArchitectureCase {
 
 	/** The save operation is a separate grant, denied on a fresh install. @return void */
 	public function testSaveIsBornDenied(): void {
-		self::assertSame('save', SaveAttachment::definition()->operation);
-		self::assertFalse(GrantPolicy::defaultGranted('mail', 'save'));
+		self::assertSame('save_attachments', SaveAttachment::definition()->operation);
+		self::assertFalse(GrantPolicy::defaultGranted('mail', 'save_attachments'));
 	}
 }

@@ -16,17 +16,17 @@ use OCA\Mcp\Modules\Tasks\Tools\{CreateTask, EditTask};
 use OCA\Mcp\Modules\Notifications\Tools\SendNotification;
 use OCA\Mcp\Modules\Deck\Tools\{CloneCard, CreateCard, EditCard};
 use OCA\Mcp\Modules\Calendar\Tools\{CreateEvent, UpdateEvent};
-use OCA\Mcp\Modules\Mail\Tools\{ListTags, SetTags, SearchMessages};
+use OCA\Mcp\Modules\Mail\Tools\{ListTags, ReplyMessage, SetTags, SearchMessages, SendDraft};
 use PHPUnit\Framework\TestCase;
 
 /** Every integrated 1.6.0 tool/argument is accounted for without broadening the legacy grant allowance. */
 final class ReleaseSixCatalogTest extends TestCase {
-	/** @return void Mail tag reads reuse messages; tag writes need their denied opt-in as well. */
-	public function testMailTagsUseMessagesAndTheDeniedTagsOptIn(): void {
-		self::assertSame(['messages'], ListTags::definition()->grantAnyOf);
+	/** @return void Mail tag reads reuse read; tag writes need their denied opt-in as well. */
+	public function testMailTagsUseReadAndTheDeniedTagsOptIn(): void {
+		self::assertSame('read', ListTags::definition()->operation);
 		self::assertArrayHasKey('tag', (array)SearchMessages::definition()->inputSchema['properties']);
 		self::assertSame('tags', SetTags::definition()->operation);
-		self::assertSame(['message_id' => 'messages'], SetTags::definition()->argumentGrants);
+		self::assertSame(['message_id' => 'read'], SetTags::definition()->argumentGrants);
 		self::assertFalse(GrantPolicy::defaultGranted('mail', 'tags'));
 	}
 
@@ -95,5 +95,14 @@ final class ReleaseSixCatalogTest extends TestCase {
 		self::assertSame(['path', 'sheet', 'cells', 'etag', 'confirm_shared'], array_keys((array)$tool->inputSchema['properties']));
 		self::assertSame(['path', 'sheet', 'cells'], $tool->inputSchema['required']);
 		self::assertTrue(GrantPolicy::inCatalog('files', 'edit'));
+	}
+
+	/** @return void PM-76 uses one grant for every send and preserves reply in the catalog. */
+	public function testSendDraftAndReplyUseSend(): void {
+		$tool = SendDraft::definition();
+		self::assertSame(['mail_send_draft', 'mail', 'send'], [$tool->name, $tool->module, $tool->operation]);
+		self::assertSame(['draft_id'], $tool->inputSchema['required']);
+		self::assertSame(['draft_id' => 'read'], $tool->argumentGrants);
+		self::assertSame('send', ReplyMessage::definition()->operation);
 	}
 }

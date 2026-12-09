@@ -21,7 +21,7 @@ require_once __DIR__ . '/../../../stubs/OCA/Mail/Db/TagMapper.php';
 
 /** Adapts the existing Mail fixtures to the real catalog with their original collaborators. */
 final class MailTestModule {
-	public static function build(Integration\MailServices $services, UserTimezone $timezones, MailLinks $links, PlanState $states, GrantPolicy $grants, IAppManager $apps, ITempManager $temp, IEventDispatcher $events, ?\OCA\Mcp\Platform\FileAccess\AttachmentFiles $fileSource = null): MailModule {
+	public static function build(Integration\MailServices $services, UserTimezone $timezones, MailLinks $links, PlanState $states, GrantPolicy $grants, IAppManager $apps, ITempManager $temp, IEventDispatcher $events, ?\OCA\Mcp\Platform\FileAccess\AttachmentFiles $fileSource = null, ?Sending\MailDraftSnapshot $draftSnapshot = null): MailModule {
 		$accounts = new Integration\MailGateway($services);
 		$messages = new Integration\MailMessageGateway($services);
 		$locator = new \OCA\Mcp\Modules\Mail\Locating\MailMessageLocator($accounts, $messages);
@@ -70,6 +70,13 @@ final class MailTestModule {
 			Tools\SendMessage::class => new Tools\SendMessage(new Sending\SendMessageHandler($sendAccount, $sendPlan, new Integration\MailSendOutbox($services), $services), new Sending\SendMessagePreview($sendAccount, $sendPlan)),
 			Tools\ReplyMessage::class => new Tools\ReplyMessage(new Replying\ReplyMessageHandler($replySource, $replyPlan, new Integration\MailSendOutbox($services), $services), new Replying\ReplyMessagePreview($replySource, $replyPlan)),
 		];
+		if ($draftSnapshot !== null) {
+			$plans = new Sending\SendDraftPlan($grants, $locator, $sendAccount, $draftSnapshot, $states, $apps);
+			$locks = $stub(\OCP\Lock\ILockingProvider::class);
+			$locks->method('isLocked')->willReturn(true);
+			$delivery = new Integration\MailDraftDelivery($services, new Integration\MailSendOutbox($services), new Integration\MailLocalAttachmentCopies($services));
+			$tools[Tools\SendDraft::class] = new Tools\SendDraft(new Sending\SendDraftHandler($plans, $delivery, $locks), new Sending\SendDraftPreview($plans));
+		}
 		return new MailModule(new class($tools) implements ContainerInterface {
 			public function __construct(private array $tools) {}
 			public function get(string $id): mixed { return $this->tools[$id] ?? throw new \LogicException('No Mail test tool: ' . $id); }

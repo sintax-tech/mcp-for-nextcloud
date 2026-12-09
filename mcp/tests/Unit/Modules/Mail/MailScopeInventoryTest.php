@@ -91,9 +91,13 @@ final class MailScopeInventoryTest extends TestCase {
 		[Mail\Tagging\SetTagsPreview::class, 'plan', Mail\Tagging\SetTagsPreview::class],
 		[Mail\Tagging\SetTagsHandler::class, 'handle', Mail\Tagging\SetTagsHandler::class],
 		[Mail\Integration\MailTagGateway::class, 'apply', Mail\Tagging\SetTagsHandler::class],
+		[Mail\Sending\SendDraftPreview::class, 'plan', Mail\Sending\SendDraftPlan::class],
+		[Mail\Sending\SendDraftHandler::class, 'handle', Mail\Sending\SendDraftPlan::class],
+		[Mail\Integration\MailDraftSource::class, 'read', Mail\Sending\SendDraftPlan::class],
+		[Mail\Integration\MailDraftDelivery::class, 'deliver', Mail\Sending\SendDraftPlan::class],
 	];
 
-	/** @return iterable<string,array{class-string,string,class-string}> the original 62 entrypoints and four MT-52 tag paths */
+	/** @return iterable<string,array{class-string,string,class-string}> the Mail tool scope entrypoints */
 	public static function points(): iterable {
 		foreach (self::POINTS as $i => [$class, $method, $guard]) { yield $i . ':' . $class . '::' . $method => [$class, $method, $guard]; }
 	}
@@ -109,14 +113,14 @@ final class MailScopeInventoryTest extends TestCase {
 	public function testEveryPublishedToolHasAnExplicitInventoriedScopePath(): void {
 		$expected = ['mail_list_accounts', 'mail_list_mailboxes', 'mail_list_messages', 'mail_search_messages', 'mail_read_message',
 			'mail_read_thread', 'mail_read_attachment', 'mail_set_flags', 'mail_move_message', 'mail_create_draft', 'mail_send_message',
-			'mail_save_attachment', 'mail_reply_message', 'mail_list_tags', 'mail_set_tags'];
+			'mail_save_attachment', 'mail_reply_message', 'mail_list_tags', 'mail_set_tags', 'mail_send_draft'];
 		$actual = [];
 		foreach (Mail\MailModule::catalog() as $class) {
 			$actual[] = $class::definition()->name;
 			self::assertTrue($this->reachesBoundary($class, []), $class . ' bypasses all injectable Mail boundaries');
 		}
 		self::assertSame($expected, $actual);
-		self::assertCount(66, self::POINTS);
+		self::assertCount(70, self::POINTS);
 	}
 
 	/**

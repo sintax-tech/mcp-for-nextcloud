@@ -60,7 +60,7 @@ final class McpMailMoveTest extends IntegrationTestCase {
 			$policy = Server::get(GrantPolicy::class);
 			$policy->setGrant(MailActor::ALICE, 'mail', 'move', false);
 			$policy->setGrant(MailActor::ALICE, 'mail', 'flags', false);
-			$policy->setGrant(MailActor::ALICE, 'mail', 'messages', false);
+			$policy->setGrant(MailActor::ALICE, 'mail', 'read', false);
 			$this->retention(null);
 		}
 		parent::tearDown();
@@ -73,7 +73,7 @@ final class McpMailMoveTest extends IntegrationTestCase {
 	 */
 	public function testWithoutTheGrantTheToolIsAbsent(): void {
 		$policy = Server::get(GrantPolicy::class);
-		$policy->setGrant(MailActor::ALICE, 'mail', 'messages', true);
+		$policy->setGrant(MailActor::ALICE, 'mail', 'read', true);
 		$policy->setGrant(MailActor::ALICE, 'mail', 'flags', true);
 		$policy->setGrant(MailActor::ALICE, 'mail', 'move', false);
 		$this->assertNotContains(self::TOOL, array_column(MailActor::run(MailActor::ALICE, 'tools'), 'name'));
@@ -103,7 +103,7 @@ final class McpMailMoveTest extends IntegrationTestCase {
 		$arguments = ['message_id' => $bySubject['Move to folder'], 'mailbox_id' => $folders['Move target']];
 		$plan = $this->call([self::TOOL, $arguments]);
 		$this->assertTrue($plan['structuredContent']['requiresConfirmation']);
-		$this->assertArrayNotHasKey('subject', $plan['structuredContent']['target'], 'no subject without mail.messages');
+		$this->assertArrayNotHasKey('subject', $plan['structuredContent']['target'], 'no subject without mail.read');
 		$this->assertSame(['mailboxId' => $folders['Move target'], 'path' => 'Move target', 'kind' => 'folder'], $plan['structuredContent']['to']);
 		$this->assertSame($before, $imap->state(), 'a plan changes nothing on the server');
 

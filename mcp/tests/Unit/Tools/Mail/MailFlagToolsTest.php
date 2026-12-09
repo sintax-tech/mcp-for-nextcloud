@@ -67,21 +67,19 @@ final class MailFlagToolsTest extends TestCase {
 	 * @return void
 	 */
 	public function testThePlanReadsTheCacheAndShowsOnlyWhatAliceMayRead(): void {
+		$this->policy->setGrant('alice', 'mail', 'read', true);
 		$plan = $this->tools()->preview('mail_set_flags', ['message_id' => 7, 'seen' => true, 'flagged' => false], 'alice');
 		$this->assertSame([], $this->app->imapCommands());
-		$this->assertSame(['messageId' => 7, 'accountId' => 11, 'mailboxId' => 1, 'account' => 'alice@example.com', 'folder' => 'INBOX'], $plan['target']);
+		$this->assertSame(['messageId' => 7, 'accountId' => 11, 'mailboxId' => 1, 'account' => 'alice@example.com', 'folder' => 'INBOX'], array_intersect_key($plan['target'], array_flip(['messageId', 'accountId', 'mailboxId', 'account', 'folder'])));
 		$this->assertSame([['flag' => 'seen', 'from' => MailFlagMessages::state('seen', false), 'to' => MailFlagMessages::state('seen', true)]], $plan['changes']);
 		$this->assertSame([['flag' => 'flagged', 'state' => MailFlagMessages::state('flagged', false)]], $plan['unchanged']);
 		$this->assertMatchesRegularExpression('/^[0-9a-f]{64}$/', $plan[PlanState::ARGUMENT]);
-		$this->assertArrayNotHasKey('notice', $plan, 'no sender text in the plan without mail.messages');
 
-		$this->policy->setGrant('alice', 'mail', 'messages', true);
 		$plan = $this->tools()->preview('mail_set_flags', ['message_id' => 7, 'seen' => true], 'alice');
 		$this->assertSame('Budget review', $plan['target']['subject']);
 		$this->assertSame(MailMessages::UNTRUSTED_NOTICE, $plan['notice']);
 
 		$this->policy->setGrant('alice', 'mail', 'read', false);
-		$this->policy->setGrant('alice', 'mail', 'messages', false);
 		$this->assertSame(['messageId' => 7, 'accountId' => 11, 'mailboxId' => 1], $this->tools()->preview('mail_set_flags', ['message_id' => 7, 'seen' => true], 'alice')['target']);
 	}
 

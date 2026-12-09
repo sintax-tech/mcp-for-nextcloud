@@ -11,8 +11,17 @@ final class MailGuideNotes {
 	/** Static guide construction only. */
 	private function __construct() {}
 
-	/** @return list<string> the unchanged Mail behavior notes */
+	/** @return list<string> Mail behavior notes */
 	public static function notes(): array {
-		return [...MailMessages::SCOPE_GUIDE_NOTES, ...MailMessages::GUIDE_NOTES, ...MailAttachmentMessages::GUIDE_NOTES, ...MailFlagMessages::GUIDE_NOTES, ...MailMoveMessages::GUIDE_NOTES, ...MailDraftMessages::GUIDE_NOTES, ...MailSendMessages::GUIDE_NOTES, ...MailSaveMessages::guideNotes(), ...MailReplyMessages::GUIDE_NOTES, ...MailTagMessages::GUIDE_NOTES];
+		return [...MailMessages::SCOPE_GUIDE_NOTES, ...MailMessages::GUIDE_NOTES, ...MailAttachmentMessages::GUIDE_NOTES, ...MailFlagMessages::GUIDE_NOTES, ...MailMoveMessages::GUIDE_NOTES, ...MailDraftMessages::GUIDE_NOTES, ...MailSendMessages::GUIDE_NOTES, ...MailSaveMessages::guideNotes(), ...MailReplyMessages::GUIDE_NOTES, ...MailTagMessages::GUIDE_NOTES, ...self::draftDeliveryNotes()];
 	}
+	/** @return list<string> Native limits of sending and threading drafts. */
+	private static function draftDeliveryNotes(): array {
+		return [
+			'Mail permissions are mail.read for accounts, folders and messages, mail.read_attachments for attachment text, mail.save_attachments for saving attachments to Files, mail.flags, mail.move, mail.draft and mail.send. Mail tags remain a separate opt-in. Copying Files into drafts still requires files.read and Mail 5.12.5 or later.',
+			'Use mail_send_draft with the synchronized message ID from the account’s Drafts folder. It needs mail.send and mail.read and a confirmed plan. Mail stages the draft in the Outbox and attempts immediate delivery once. Check Sent and Outbox after an uncertain outcome. Use Mail for local, signed, encrypted, threaded or unsupported MIME drafts, or drafts that exceed the message read limit.',
+			'Use mail_reply_message for a threaded reply. The pinned Mail versions drop In-Reply-To and References when moving a local draft to the IMAP Drafts folder, so mail_create_draft does not take a reply reference.',
+		];
+	}
+
 }

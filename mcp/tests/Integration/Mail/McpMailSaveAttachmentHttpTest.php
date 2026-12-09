@@ -20,7 +20,7 @@ final class McpMailSaveAttachmentHttpTest extends ExclusionTestCase {
 
 	/** Restores the opt-in grant; disposable cell cleanup owns fixture files. */
 	protected function tearDown(): void {
-		if (getenv('MCP_IT_WITH_MAIL') === '1') { Server::get(GrantPolicy::class)->setGrant(self::ALICE, 'mail', 'save', false); }
+		if (getenv('MCP_IT_WITH_MAIL') === '1') { Server::get(GrantPolicy::class)->setGrant(self::ALICE, 'mail', 'save_attachments', false); }
 		parent::tearDown();
 	}
 	/** Plans are metadata-only, confirmation creates intact bytes, and the same occupied name cannot be replaced. */
@@ -36,9 +36,9 @@ final class McpMailSaveAttachmentHttpTest extends ExclusionTestCase {
 			$imapBefore = $probe->state();
 			$root = Server::get(IRootFolder::class)->getUserFolder(self::ALICE);
 			foreach (['basic', 'bearer'] as $kind) {
-				$policy->setGrant(self::ALICE, 'mail', 'save', false);
+				$policy->setGrant(self::ALICE, 'mail', 'save_attachments', false);
 				self::assertNotContains('mail_save_attachment', array_column($this->toolsList($kind), 'name'));
-				$policy->setGrant(self::ALICE, 'mail', 'save', true);
+				$policy->setGrant(self::ALICE, 'mail', 'save_attachments', true);
 				$listed = array_values(array_filter($this->toolsList($kind), static fn ($tool) => $tool['name'] === 'mail_save_attachment'));
 				self::assertCount(1, $listed); self::assertFalse($listed[0]['annotations']['readOnlyHint']);
 				$path = '/mail-save-' . $kind . '-' . bin2hex(random_bytes(6)) . '.csv';
@@ -69,12 +69,12 @@ final class McpMailSaveAttachmentHttpTest extends ExclusionTestCase {
 		foreach (['basic', 'bearer'] as $kind) {
 			$path = '/mail-save-pdf-' . $kind . '-' . bin2hex(random_bytes(6)) . '.pdf';
 			$args = ['message_id' => $message, 'attachment_id' => '2', 'path' => $path, 'confirm' => true];
-			$policy->setGrant(self::ALICE, 'mail', 'save', false);
+			$policy->setGrant(self::ALICE, 'mail', 'save_attachments', false);
 			$hidden = $this->mcp(self::ALICE, $kind)->tool('mail_save_attachment', $args);
 			self::assertSame(-32602, $hidden->body['error']['code'] ?? null, $hidden->describe());
 			self::assertSame('unknown tool; use one listed by tools/list', $hidden->body['error']['data']['rule'] ?? null);
 			self::assertFalse($root->nodeExists(ltrim($path, '/')));
-			$policy->setGrant(self::ALICE, 'mail', 'save', true);
+			$policy->setGrant(self::ALICE, 'mail', 'save_attachments', true);
 			$saved = $this->mcp(self::ALICE, $kind)->tool('mail_save_attachment', $args);
 			self::assertTrue($saved->ok(), $saved->describe());
 			$receipt = $saved->json();
@@ -90,7 +90,7 @@ final class McpMailSaveAttachmentHttpTest extends ExclusionTestCase {
 	/** replace keeps a verified pre-write copy of the existing file, keeps its id and reads both back. */
 	public function testReplaceThroughBothEndpointCredentialsKeepsAVerifiedCopy(): void {
 		if (getenv('MCP_IT_WITH_MAIL') !== '1') { self::markTestSkipped('Existing disposable Mail cells only'); }
-		Server::get(GrantPolicy::class)->setGrant(self::ALICE, 'mail', 'save', true);
+		Server::get(GrantPolicy::class)->setGrant(self::ALICE, 'mail', 'save_attachments', true);
 		$account = $this->account(self::ALICE);
 		$message = $this->subjects($this->mailbox($account, 'Attachments'))['Attachment csv'];
 		$root = Server::get(IRootFolder::class)->getUserFolder(self::ALICE);

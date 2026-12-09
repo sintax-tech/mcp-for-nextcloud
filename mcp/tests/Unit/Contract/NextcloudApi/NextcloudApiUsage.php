@@ -238,6 +238,20 @@ final class NextcloudApiUsage {
 		'OCA\\Mail\\Model\\IMAPMessage::getPlainBody' => [],
 		'OCA\\Mail\\Model\\IMAPMessage::getHtmlBody' => ['id'],
 		'OCA\\Mail\\Model\\IMAPMessage::getReplyTo' => [],
+		// Native draft source and immediate Outbox staging (PM-76).
+		'OCA\\Mail\\Service\\MailManager::getSource' => ['client', 'account', 'mailbox', 'uid'],
+		'OCA\\Mail\\Model\\IMAPMessage::getFlags' => [],
+		'OCA\\Mail\\Model\\IMAPMessage::getFrom' => [],
+		'OCA\\Mail\\Model\\IMAPMessage::getTo' => [],
+		'OCA\\Mail\\Model\\IMAPMessage::getCC' => [],
+		'OCA\\Mail\\Model\\IMAPMessage::getBCC' => [],
+		'OCA\\Mail\\Model\\IMAPMessage::getSubject' => [],
+		'OCA\\Mail\\Model\\IMAPMessage::getMessageId' => [],
+		'OCA\\Mail\\Db\\LocalMessage::getAccountId' => [],
+		'OCA\\Mail\\Db\\LocalMessage::getSendAt' => [],
+		'OCA\\Mail\\Db\\LocalMessage::getAttachments' => [],
+		'OCA\\Mail\\Service\\OutboxService::getMessage' => ['id', 'userId'],
+		'OCA\\Mail\\Service\\OutboxService::handleDraft' => ['account', 'draftId'],
 		// One attachment, read by OCA\Mcp\Modules\Mail\Integration\MailAttachmentReader on the client it already checked.
 		'OCA\\Mail\\IMAP\\MessageMapper::getAttachment' => ['client', 'mailbox', 'messageUid', 'attachmentId', 'userId'],
 		'OCA\\Mail\\Attachment::getContent' => [],
@@ -504,13 +518,18 @@ final class NextcloudApiUsage {
 		'Horde_Imap_Client_Data_Fetch' => ['methods' => ['getSize' => [], 'getEnvelope' => [], 'getStructure' => [], 'getFlags' => []]],
 		'Horde_Imap_Client_Data_Envelope' => ['properties' => ['message_id']],
 		'Horde_Mime_Part' => [
-			'methods' => ['getType' => [], 'getPrimaryType' => [], 'getName' => [], 'getCharset' => [], 'isAttachment' => [], 'getPart' => ['id'], 'getBytes' => [], 'getParts' => []],
+			'methods' => ['getType' => [], 'getPrimaryType' => [], 'getName' => [], 'getCharset' => [], 'isAttachment' => [], 'getPart' => ['id'], 'getBytes' => [], 'getParts' => [],
+				'parseMessage' => ['text'], 'getContents' => [], 'getDisposition' => [], 'getContentId' => []],
 			'trailing' => [
 				'approx' => 'getBytes(): false, use the native BODYSTRUCTURE size once; add one for the base64 truncation',
 				'charset' => 'getType(): false, the bare MIME type without its charset parameter',
 				'default' => 'getName(): false, no default name; a part without one has none',
+				'opts' => 'parseMessage(): default, use the MIME-Version header and return the body',
+				'options' => 'getContents(): default, decoded content as a string',
 			],
 		],
+		'Horde_Mime_Headers' => ['methods' => ['parseHeaders' => ['text'], 'getHeader' => ['header']]],
+		'Horde_Mime_Headers_MessageId' => ['properties' => ['value']],
 	];
 
 	/** Constants the app reads by name from classes it holds untyped. */

@@ -19,9 +19,9 @@ final class MailTagsGrantTest extends TestCase {
 	public function testToolsBindBothRequiredGrants(): void {
 		self::assertFalse(GrantPolicy::defaultGranted('mail', 'tags'));
 		self::assertContains('tags', GrantCatalog::CATALOG['mail']);
-		self::assertSame(['messages'], ListTags::definition()->grantAnyOf);
+		self::assertSame('read', ListTags::definition()->operation);
 		self::assertSame('tags', SetTags::definition()->operation);
-		self::assertSame(['message_id' => 'messages'], SetTags::definition()->argumentGrants);
+		self::assertSame(['message_id' => 'read'], SetTags::definition()->argumentGrants);
 	}
 
 	/** @return void Existing Full policies do not silently acquire a new operation. */
@@ -30,7 +30,7 @@ final class MailTagsGrantTest extends TestCase {
 		$data->groupBackends = [new ArrayGroupBackend(static fn (): array => ['team' => ['bob']])];
 		$config = $data->mock($this);
 		$policy = InMemoryConfig::policy($config, new InMemoryOAuthStore());
-		$legacy = ['read', 'messages', 'attachments', 'flags', 'move', 'draft', 'send', 'save', 'reply', 'attach_files'];
+		$legacy = ['read', 'read_attachments', 'save_attachments', 'flags', 'move', 'draft', 'send'];
 		foreach ($legacy as $operation) { $policy->setGrant('alice', 'mail', $operation, true); }
 		InMemoryConfig::groupPolicy($config, 'team', ['mail' => $legacy]);
 		$saved = [$data->user, $data->app, $data->revision, $data->authEpoch];

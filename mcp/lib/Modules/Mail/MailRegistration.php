@@ -48,6 +48,8 @@ final class MailRegistration implements ModuleRegistration {
 		));
 		$context->registerService(\OCA\Mcp\Platform\MailCards\MailCardSource::class, static fn (ContainerInterface $c): \OCA\Mcp\Platform\MailCards\MailCardSource => $c->get(MailCardSourceSteps::class));
 		$context->registerService(\OCA\Mcp\Platform\MailCards\MailAttachmentSave::class, static fn (ContainerInterface $c): \OCA\Mcp\Platform\MailCards\MailAttachmentSave => $c->get(MailAttachmentSaveSteps::class));
+		$context->registerService(Sending\MailDraftSnapshot::class,
+			static fn (ContainerInterface $c): Sending\MailDraftSnapshot => $c->get(Integration\MailDraftSource::class));
 	}
 
 	/** {@inheritDoc} */

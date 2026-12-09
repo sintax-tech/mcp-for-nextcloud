@@ -55,7 +55,7 @@ final class MailSaveAttachmentTest extends MailSaveAttachmentTestCase {
 	}
 	public function testRevokedGrantRefusesAtExecution(): void {
 		(new SaveAttachmentPreview($this->save))->plan(self::ARGS, 'alice');
-		$this->sharePolicy->setGrant('alice', 'mail', 'save', false);
+		$this->sharePolicy->setGrant('alice', 'mail', 'save_attachments', false);
 		$this->expectException(ToolFailure::class); $this->saveFile();
 	}
 	public function testDisabledMailRefusesDirectExecution(): void {

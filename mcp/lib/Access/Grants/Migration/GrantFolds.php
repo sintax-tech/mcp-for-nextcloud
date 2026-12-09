@@ -18,6 +18,24 @@ final class GrantFolds {
 
 	/** @return list<GrantFold> the folds, validated against the current catalog when built */
 	public static function all(): array {
-		return [CalendarGrantFold::fold()];
+		return [
+			CalendarGrantFold::fold(),
+			new GrantFold('1.6.0-mail', 'mail', [
+				new FoldRule('read', ['read', 'messages'], FoldRule::ALL),
+				new FoldRule('read_attachments', ['attachments'], FoldRule::BASE, 'attachments'),
+				new FoldRule('save_attachments', ['save'], FoldRule::BASE, 'save'),
+				new FoldRule('draft', ['draft', 'attach_files'], FoldRule::ALL),
+				new FoldRule('send', ['send', 'reply'], FoldRule::ALL),
+			], [
+				'read' => true,
+				'messages' => false,
+				'attachments' => false,
+				'save' => false,
+				'draft' => false,
+				'attach_files' => false,
+				'send' => false,
+				'reply' => false,
+			]),
+		];
 	}
 }

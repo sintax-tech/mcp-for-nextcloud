@@ -53,7 +53,7 @@ abstract class MailAttachmentSaveStepsTestCase extends FilesToolsTestCase {
 		$this->tree->addFolder('/alice/files/Outros');
 		$this->tree->addFolder('/alice/files/Leitura', ['permissions' => \OCP\Constants::PERMISSION_READ]);
 		$this->tree->ops = [];
-		$this->sharePolicy->setGrant('alice', 'mail', 'save', true);
+		$this->sharePolicy->setGrant('alice', 'mail', 'save_attachments', true);
 		$apps = $this->createMock(\OCP\App\IAppManager::class);
 		$apps->method('getAppVersion')->willReturn('5.10.11');
 		$apps->method('isEnabledForUser')->willReturnCallback(fn (string $app): bool => $app === 'mail' && $this->appEnabled);

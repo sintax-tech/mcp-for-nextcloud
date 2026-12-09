@@ -49,7 +49,7 @@ abstract class MailReplaceAttachmentTestCase extends FilesToolsTestCase {
 		$this->tree->addFile(self::TARGET, 'old content', 'application/pdf');
 		$this->types = new \OCA\Mcp\Tests\Unit\Access\FileTypes\FileTypePolicyFixture();
 		$this->replaceLogger = $this->createMock(LoggerInterface::class);
-		$this->sharePolicy->setGrant('alice', 'mail', 'save', true);
+		$this->sharePolicy->setGrant('alice', 'mail', 'save_attachments', true);
 		$this->wire(true);
 	}
 

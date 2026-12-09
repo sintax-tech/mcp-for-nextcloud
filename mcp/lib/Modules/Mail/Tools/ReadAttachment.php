@@ -25,7 +25,7 @@ final class ReadAttachment implements Tool {
 			'message_id' => MailSchema::id('Id of the message, from a listing, a search or a thread.'),
 			'attachment_id' => ['type' => 'string', 'minLength' => 1, 'maxLength' => MailAttachmentPreflight::MAX_ID_LENGTH, 'description' => 'Id of the attachment, as the attachments of mail_read_message list it: a MIME part number such as "2" or "2.1".'],
 			'max_chars' => MailSchema::maxChars('Most characters of the text returned (default 20000, at most 100000).'),
-		], ['message_id', 'attachment_id'], ['attachments'], ['mail.attachments'], false);
+		], ['message_id', 'attachment_id'], ['read_attachments'], ['mail.attachments'], false);
 	}
 
 	/** {@inheritDoc} */

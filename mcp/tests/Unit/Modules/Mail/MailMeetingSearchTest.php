@@ -53,7 +53,7 @@ final class MailMeetingSearchTest extends TestCase {
 			self::assertStringContainsString('mail_search_messages', $error->getMessage());
 		}
 		self::assertSame(0, $search->calls);
-		self::assertSame([['alice', 'mail', ['messages']]], $this->asked);
+		self::assertSame([['alice', 'mail', ['read']]], $this->asked);
 	}
 
 	/**
@@ -109,7 +109,7 @@ final class MailMeetingSearchTest extends TestCase {
 		self::assertSame(1, $search->calls);
 		self::assertSame('alice', $search->userId);
 		self::assertSame(ListMessagesHandler::DEFAULT_LIMIT, $search->arguments['limit']);
-		self::assertSame([['alice', 'mail', ['messages']]], $this->asked);
+		self::assertSame([['alice', 'mail', ['read']]], $this->asked);
 		self::assertContains(['alice', 'mail'], $this->guestApps);
 	}
 

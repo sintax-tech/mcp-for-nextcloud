@@ -78,7 +78,7 @@ final class MailScopedWritingTest extends TestCase {
 	/** @return void MA-56 Files inspection/copies are unreachable when the target account has left the scope */
 	public function testAttachedDraftChecksAccountScopeBeforeReadingOrCopyingFiles(): void {
 		[$preview, $effect] = $this->work('draft');
-		$this->world->grants->setGrant('alice', 'mail', 'attach_files', true);
+		$this->world->grants->setGrant('alice', 'mail', 'draft', true);
 		$this->world->allowed = [];
 		$args = $this->arguments('draft', 11, 50) + ['attachments' => ['/source.txt']];
 		// The fixture's Files source throws on ANY inspection/content call, so reaching it cannot look like this refusal.

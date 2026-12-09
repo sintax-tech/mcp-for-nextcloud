@@ -942,16 +942,13 @@
                                         "read": false
                                     },
                                     "mail": {
-                                        "read": true,
-                                        "messages": false,
-                                        "attachments": false,
+                                        "read": false,
+                                        "read_attachments": false,
+                                        "save_attachments": false,
                                         "flags": false,
                                         "move": false,
                                         "draft": false,
                                         "send": false,
-                                        "save": false,
-                                        "reply": false,
-                                        "attach_files": false,
                                         "tags": false
                                     },
                                     "tables": {
@@ -1229,11 +1226,11 @@
                                                 "source": "default",
                                                 "groupIds": []
                                             },
-                                            "messages": {
+                                            "read_attachments": {
                                                 "source": "default",
                                                 "groupIds": []
                                             },
-                                            "attachments": {
+                                            "save_attachments": {
                                                 "source": "default",
                                                 "groupIds": []
                                             },
@@ -1250,18 +1247,6 @@
                                                 "groupIds": []
                                             },
                                             "send": {
-                                                "source": "default",
-                                                "groupIds": []
-                                            },
-                                            "save": {
-                                                "source": "default",
-                                                "groupIds": []
-                                            },
-                                            "reply": {
-                                                "source": "default",
-                                                "groupIds": []
-                                            },
-                                            "attach_files": {
                                                 "source": "default",
                                                 "groupIds": []
                                             },
@@ -1560,16 +1545,13 @@
                                         "read": false
                                     },
                                     "mail": {
-                                        "read": true,
-                                        "messages": false,
-                                        "attachments": false,
+                                        "read": false,
+                                        "read_attachments": false,
+                                        "save_attachments": false,
                                         "flags": false,
                                         "move": false,
                                         "draft": false,
                                         "send": false,
-                                        "save": false,
-                                        "reply": false,
-                                        "attach_files": false,
                                         "tags": false
                                     },
                                     "tables": {
@@ -1847,11 +1829,11 @@
                                                 "source": "default",
                                                 "groupIds": []
                                             },
-                                            "messages": {
+                                            "read_attachments": {
                                                 "source": "default",
                                                 "groupIds": []
                                             },
-                                            "attachments": {
+                                            "save_attachments": {
                                                 "source": "default",
                                                 "groupIds": []
                                             },
@@ -1868,18 +1850,6 @@
                                                 "groupIds": []
                                             },
                                             "send": {
-                                                "source": "default",
-                                                "groupIds": []
-                                            },
-                                            "save": {
-                                                "source": "default",
-                                                "groupIds": []
-                                            },
-                                            "reply": {
-                                                "source": "default",
-                                                "groupIds": []
-                                            },
-                                            "attach_files": {
                                                 "source": "default",
                                                 "groupIds": []
                                             },
@@ -2505,16 +2475,13 @@
                                         "read": false
                                     },
                                     "mail": {
-                                        "read": true,
-                                        "messages": false,
-                                        "attachments": false,
+                                        "read": false,
+                                        "read_attachments": false,
+                                        "save_attachments": false,
                                         "flags": false,
                                         "move": false,
                                         "draft": false,
                                         "send": false,
-                                        "save": false,
-                                        "reply": false,
-                                        "attach_files": false,
                                         "tags": false
                                     },
                                     "tables": {
@@ -2792,11 +2759,11 @@
                                                 "source": "default",
                                                 "groupIds": []
                                             },
-                                            "messages": {
+                                            "read_attachments": {
                                                 "source": "default",
                                                 "groupIds": []
                                             },
-                                            "attachments": {
+                                            "save_attachments": {
                                                 "source": "default",
                                                 "groupIds": []
                                             },
@@ -2813,18 +2780,6 @@
                                                 "groupIds": []
                                             },
                                             "send": {
-                                                "source": "default",
-                                                "groupIds": []
-                                            },
-                                            "save": {
-                                                "source": "default",
-                                                "groupIds": []
-                                            },
-                                            "reply": {
-                                                "source": "default",
-                                                "groupIds": []
-                                            },
-                                            "attach_files": {
                                                 "source": "default",
                                                 "groupIds": []
                                             },
@@ -3123,16 +3078,13 @@
                                         "read": false
                                     },
                                     "mail": {
-                                        "read": true,
-                                        "messages": false,
-                                        "attachments": false,
+                                        "read": false,
+                                        "read_attachments": false,
+                                        "save_attachments": false,
                                         "flags": false,
                                         "move": false,
                                         "draft": false,
                                         "send": false,
-                                        "save": false,
-                                        "reply": false,
-                                        "attach_files": false,
                                         "tags": false
                                     },
                                     "tables": {
@@ -3410,11 +3362,11 @@
                                                 "source": "default",
                                                 "groupIds": []
                                             },
-                                            "messages": {
+                                            "read_attachments": {
                                                 "source": "default",
                                                 "groupIds": []
                                             },
-                                            "attachments": {
+                                            "save_attachments": {
                                                 "source": "default",
                                                 "groupIds": []
                                             },
@@ -3431,18 +3383,6 @@
                                                 "groupIds": []
                                             },
                                             "send": {
-                                                "source": "default",
-                                                "groupIds": []
-                                            },
-                                            "save": {
-                                                "source": "default",
-                                                "groupIds": []
-                                            },
-                                            "reply": {
-                                                "source": "default",
-                                                "groupIds": []
-                                            },
-                                            "attach_files": {
                                                 "source": "default",
                                                 "groupIds": []
                                             },

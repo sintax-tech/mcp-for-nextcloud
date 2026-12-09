@@ -8,9 +8,13 @@ declare(strict_types=1);
 namespace OCA\Mcp\Tests\Integration\Compat;
 
 use OCA\Mcp\Access\Grants\GrantPolicy;
+use OCA\Mcp\Access\Grants\Migration\GrantFoldGate;
+use OCA\Mcp\Access\Grants\Migration\GrantFoldRunner;
+use OCA\Mcp\Access\Review\ReviewNoticeStore;
 use OCA\Mcp\OAuth\Tokens\AccessTokenAuthenticator;
 use OCA\Mcp\Platform\Backups\BackupLocation;
 use OCP\IAppConfig;
+use OCP\IConfig;
 use OCP\Server;
 use PHPUnit\Framework\Assert;
 
@@ -40,5 +44,32 @@ final class ReleaseUpgradeProof {
 		Assert::assertSame($before['snapshot'], ReleaseUpgradeProbe::snapshot(false, $version), 'reading the new grant wrote nothing');
 		Assert::assertSame(BackupLocation::defaults(), Server::get(BackupLocation::class)->current());
 		Assert::assertTrue(BackupLocation::contains('/' . ReleaseUpgradeProbe::BACKUP, Server::get(BackupLocation::class)));
+		if ($version === '1.5.0') {
+			self::assertMailFold($policy);
+		}
+	}
+
+	/** @param GrantPolicy $policy Effective access from the upgraded installation. @return void */
+	private static function assertMailFold(GrantPolicy $policy): void {
+		$config = Server::get(IConfig::class);
+		$uid = ReleaseUpgradeFixture::MAIL_UID;
+		Assert::assertContains('1.6.0-mail', GrantFoldGate::applied($config) ?? []);
+		foreach (['read' => '1', 'read_attachments' => '1', 'save_attachments' => '0', 'draft' => '0', 'send' => '1', 'flags' => '1'] as $operation => $raw) {
+			Assert::assertSame($raw, $config->getUserValue($uid, 'mcp', 'grant_mail_' . $operation, 'missing'));
+			Assert::assertSame($raw === '1', $policy->granted($uid, 'mail', $operation));
+		}
+		foreach (['messages', 'attachments', 'save', 'attach_files', 'reply'] as $absorbed) {
+			Assert::assertSame('missing', $config->getUserValue($uid, 'mcp', 'grant_mail_' . $absorbed, 'missing'));
+		}
+		Assert::assertFalse($policy->granted(ReleaseUpgradeProbe::UID, 'mail', 'read'));
+		$items = Server::get(ReviewNoticeStore::class)->get(GrantFoldRunner::NOTICE)['items'] ?? [];
+		Assert::assertContains([
+			'scope' => 'default', 'subject' => null, 'module' => 'mail', 'operation' => 'read',
+			'change' => 'lost', 'note' => null, 'missing' => ['messages'], 'covered' => [],
+		], $items);
+		Assert::assertContains([
+			'scope' => 'user', 'subject' => $uid, 'module' => 'mail', 'operation' => 'draft',
+			'change' => 'lost', 'note' => null, 'missing' => ['attach_files'], 'covered' => [],
+		], $items);
 	}
 }

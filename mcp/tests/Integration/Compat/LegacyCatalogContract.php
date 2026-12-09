@@ -19,7 +19,7 @@ final class LegacyCatalogContract {
 		$expected = $baseline;
 		$expected['files'][] = 'delete';
 		$expected += [
-			'mail' => ['read', 'messages', 'attachments', 'flags', 'move', 'draft', 'send'],
+			'mail' => ['read', 'read_attachments', 'save_attachments', 'flags', 'move', 'draft', 'send'],
 			'tables' => ['read', 'create', 'edit', 'schema', 'share'],
 			'forms' => ['read', 'results', 'create', 'edit'],
 			'polls' => ['read', 'results', 'links', 'create', 'configure', 'options', 'options.remove', 'share', 'invite'],
@@ -48,7 +48,7 @@ final class LegacyCatalogContract {
 				}
 				unset($row['grants']['files']['delete']);
 				foreach ([
-					'mail' => ['read' => true, 'messages' => false, 'attachments' => false, 'flags' => false, 'move' => false, 'draft' => false, 'send' => false],
+					'mail' => ['read' => false, 'read_attachments' => false, 'save_attachments' => false, 'flags' => false, 'move' => false, 'draft' => false, 'send' => false],
 					'tables' => ['read' => true, 'create' => false, 'edit' => false, 'schema' => false, 'share' => false],
 					'forms' => ['read' => true, 'results' => false, 'create' => false, 'edit' => false],
 					'polls' => ['read' => true, 'results' => false, 'links' => false, 'create' => false, 'configure' => false, 'options' => false, 'options.remove' => false, 'share' => false, 'invite' => false],

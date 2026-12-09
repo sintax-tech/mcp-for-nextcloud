@@ -16,7 +16,7 @@ final class ListTags implements Tool {
 	/** @param ListTagsHandler $work Scoped native read. */
 	public function __construct(private ListTagsHandler $work) {}
 	/** {@inheritDoc} */
-	public static function definition(): ToolDefinition { return MailSchema::definition('mail_list_tags', 'read', MailTagMessages::LIST_TOOL, ['account_id' => MailSchema::id('An admitted account id. Tags are shared across this user\'s accounts, as in the Mail app.')], ['account_id'], ['messages']); }
+	public static function definition(): ToolDefinition { return MailSchema::definition('mail_list_tags', 'read', MailTagMessages::LIST_TOOL, ['account_id' => MailSchema::id('An admitted account id. Tags are shared across this user\'s accounts, as in the Mail app.')], ['account_id']); }
 	/** {@inheritDoc} */
 	public function execute(array $arguments, ToolContext $context): array { return $this->work->handle($arguments, $context->userId); }
 }

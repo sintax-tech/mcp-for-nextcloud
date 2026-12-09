@@ -20,7 +20,7 @@ final class McpMailFilesDraftHttpTest extends ExclusionTestCase {
 	/** @return void Restore the new attachment permission and existing writes. */
 	protected function tearDown(): void {
 		if (getenv('MCP_IT_WITH_MAIL') === '1') {
-			foreach (['attach_files', 'draft', 'send', 'reply', 'messages'] as $operation) { Server::get(GrantPolicy::class)->setGrant(self::ALICE, 'mail', $operation, false); }
+			foreach (['draft', 'send', 'read'] as $operation) { Server::get(GrantPolicy::class)->setGrant(self::ALICE, 'mail', $operation, false); }
 		}
 		parent::tearDown();
 	}
@@ -47,10 +47,10 @@ final class McpMailFilesDraftHttpTest extends ExclusionTestCase {
 				$args = ['account_id' => $this->account(self::ALICE), 'to' => ['bob@example.com'], 'subject' => 'Files proof ' . $kind,
 					'body' => 'Review this draft before sending.', 'attachments' => [$path]];
 				$before = $probe->state();
-				$policy->setGrant(self::ALICE, 'mail', 'attach_files', false);
+				$policy->setGrant(self::ALICE, 'mail', 'draft', false);
 				self::assertTrue($client->tool('mail_create_draft', $args)->isError());
 				self::assertSame($before, $probe->state());
-				$policy->setGrant(self::ALICE, 'mail', 'attach_files', true);
+				$policy->setGrant(self::ALICE, 'mail', 'draft', true);
 				$plan = $client->tool('mail_create_draft', $args);
 				self::assertTrue($plan->ok(), $plan->describe());
 				self::assertSame($before, $probe->state());
@@ -71,8 +71,7 @@ final class McpMailFilesDraftHttpTest extends ExclusionTestCase {
 				$policy->setGrant(self::ALICE, 'mail', 'send', true);
 				$refused = $client->tool('mail_send_message', $args);
 				self::assertTrue($refused->isError(), $refused->describe()); self::assertStringContainsString('draft', strtolower($refused->text()));
-				$policy->setGrant(self::ALICE, 'mail', 'reply', true);
-				$policy->setGrant(self::ALICE, 'mail', 'messages', true);
+				$policy->setGrant(self::ALICE, 'mail', 'read', true);
 				$source = $this->messageIds($this->mailbox($this->account(self::ALICE), 'INBOX'));
 				self::assertNotEmpty($source);
 				$reply = $client->tool('mail_reply_message', ['message_id' => $source[0], 'body' => 'Reply proof', 'attachments' => [$path]]);

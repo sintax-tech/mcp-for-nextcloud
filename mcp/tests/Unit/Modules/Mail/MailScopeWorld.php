@@ -69,7 +69,7 @@ final class MailScopeWorld {
 		$this->accounts = new ScopedMailGateway($accounts, $scope);
 		$this->messages = new ScopedMailMessageGateway(new MailMessageGateway($this->app), $accounts, $scope);
 		$this->grants = InMemoryConfig::policy((new InMemoryConfig())->mock($test), new InMemoryOAuthStore());
-		$this->grants->setGrant('alice', 'mail', 'messages', true);
+		$this->grants->setGrant('alice', 'mail', 'read', true);
 		$config = $stub(IConfig::class);
 		$config->method('getSystemValueString')->willReturn('instance-secret');
 		$config->method('getUserValue')->willReturn('UTC');

@@ -24,7 +24,7 @@ use OCA\Mcp\Mcp\Confirmation\PlanState;
  *
  * The plan names the message by its ids, its account and folder and the changes from the cached state to the asked one.
  * What identifies it further is shown only to a user who may read it anyway: the account name, address and folder path
- * with `mail.read`, the subject, sender and date with `mail.messages`. The flags grant alone therefore never reads a
+ * with `mail.read`, as are the subject, sender and date. The flags grant alone therefore never reads a
  * message through a plan. Subjects and names are the senders' text, marked untrusted.
  *
  * The plan state covers the message's identity as cached (message, folder and account ids, UID, the folder's UID
@@ -69,11 +69,11 @@ class MailFlagPlan {
 			'accountId' => (int)$found['account']->getId(),
 			'mailboxId' => (int)$found['mailbox']->getId(),
 		];
-		if ($this->grants->granted($userId, MailModule::MODULE, 'read')) {
+		$untrusted = $this->grants->granted($userId, MailModule::MODULE, 'read');
+		if ($untrusted) {
 			$target['account'] = MailRows::text((string)$found['account']->getEmail());
 			$target['folder'] = MailRows::text((string)$found['mailbox']->getName());
 		}
-		$untrusted = $this->grants->granted($userId, MailModule::MODULE, 'messages');
 		if ($untrusted) {
 			$summary = $this->rows->summary($message, $target['accountId']);
 			$target += ['subject' => $summary['subject'], 'from' => $summary['from'], 'date' => $summary['date']];

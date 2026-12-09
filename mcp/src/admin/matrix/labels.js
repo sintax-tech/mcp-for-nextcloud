@@ -41,6 +41,7 @@
 			return {
 				...window.OCA.Mcp.Admin.pollsGrants?.operationLabels(),
 				...window.OCA.Mcp.Admin.routineGrants?.operationLabels(),
+				...window.OCA.Mcp.Admin.mailGrants?.operationLabels(),
 				read: t('mcp', 'read'),
 				schema: t('mcp', 'schema'), results: t('mcp', 'results'),
 				'collective.create': t('mcp', 'create collectives'),
@@ -58,13 +59,9 @@
 				quote: t('mcp', 'quote'),
 				share: t('mcp', 'share'),
 				link: t('mcp', 'link'),
-				messages: t('mcp', 'messages'),
-				attachments: t('mcp', 'attachments'),
 				flags: t('mcp', 'flags'),
 				draft: t('mcp', 'draft'),
 				send: t('mcp', 'send'),
-				save: t('mcp', 'save attachment'),
-				attach_files: t('mcp', 'attach Files to draft'),
 			}
 		}
 

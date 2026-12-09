@@ -93,7 +93,7 @@ final class MailReplaceAttachmentGuardsTest extends MailReplaceAttachmentTestCas
 
 	public function testRevokedGrantRefusesAtExecution(): void {
 		$this->replacementPlan();
-		$this->sharePolicy->setGrant('alice', 'mail', 'save', false);
+		$this->sharePolicy->setGrant('alice', 'mail', 'save_attachments', false);
 		try {
 			$this->replaceFile();
 			self::fail('The grant is revalidated');

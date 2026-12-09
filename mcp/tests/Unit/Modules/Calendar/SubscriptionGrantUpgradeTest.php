@@ -42,7 +42,7 @@ final class SubscriptionGrantUpgradeTest extends TestCase {
 		$rig->data->user['eva']['mcp'] = ['grant_calendar_subscriptions' => '0'];
 		$rig->group('editors', ['calendar' => ['edit', 'series.split', 'recurrence']], []);
 
-		self::assertSame([CalendarGrantFold::ID], $rig->runner->run(GrantFolds::all()));
+		self::assertSame([CalendarGrantFold::ID, '1.6.0-mail'], $rig->runner->run(GrantFolds::all()));
 		self::assertSame(['grant_calendar_create' => '1', 'grant_calendar_delete' => '1', 'grant_calendar_edit' => '1',
 			'grant_calendar_read' => '1'], $rig->values('ana'));
 		self::assertSame([], $rig->values('bia'));
@@ -53,6 +53,7 @@ final class SubscriptionGrantUpgradeTest extends TestCase {
 		self::assertSame(['calendar' => ['read']], $rig->rows('readers'));
 		self::assertSame(['calendar' => ['edit']], $rig->rows('editors'));
 		$review = $rig->notices->get(GrantFoldRunner::NOTICE)['items'] ?? [];
+		$review = array_filter($review, static fn (array $item): bool => $item['module'] === 'calendar');
 		$changes = array_map(static fn (array $item): string => implode(':', [$item['scope'], $item['subject'], $item['operation'], $item['change']]), $review);
 		foreach (['default::read:widened', 'group:readers:read:widened', 'user:caio:read:lost', 'user:eva:read:lost', 'user:ana:read:widened', 'user:ana:edit:widened',
 			'user:ana:create:widened', 'user:ana:delete:widened', 'user:bia:delete:absorbed',

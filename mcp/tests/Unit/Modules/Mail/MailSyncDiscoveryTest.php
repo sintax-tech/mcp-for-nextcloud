@@ -17,7 +17,7 @@ final class MailSyncDiscoveryTest extends TestCase {
 	/** @return void The actual tools/list descriptions include the delay, including reply by cached id. */
 	public function testDiscoveryExplainsFreshnessAndLiveReads(): void {
 		$policy = InMemoryConfig::policy((new InMemoryConfig())->mock($this), new InMemoryOAuthStore());
-		foreach (['read', 'messages', 'attachments', 'save', 'reply'] as $operation) {
+		foreach (['read', 'read_attachments', 'save_attachments', 'send'] as $operation) {
 			$policy->setGrant('alice', 'mail', $operation, true);
 		}
 		$apps = $this->createMock(\OCP\App\IAppManager::class);

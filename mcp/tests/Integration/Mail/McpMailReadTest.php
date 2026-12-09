@@ -7,8 +7,10 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Integration\Mail;
 
+use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Tests\Integration\IntegrationTestCase;
 use OCP\DB\QueryBuilder\IQueryBuilder;
+use OCP\Server;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
@@ -41,12 +43,21 @@ final class McpMailReadTest extends IntegrationTestCase {
 		}
 	}
 
+	/** @return void Restore Mail read to the closed default after this probe. */
+	protected function tearDown(): void {
+		if (getenv('MCP_IT_WITH_MAIL') === '1') {
+			Server::get(GrantPolicy::class)->setGrant(MailActor::ALICE, 'mail', 'read', false);
+		}
+		parent::tearDown();
+	}
+
 	/**
 	 * Both tools answer from the cache, alice never reaches bob's account, and nothing changes anywhere.
 	 *
 	 * @return void
 	 */
 	public function testTheToolsReadTheCacheAndChangeNothing(): void {
+		Server::get(GrantPolicy::class)->setGrant(MailActor::ALICE, 'mail', 'read', true);
 		$alice = MailActor::run(MailActor::ALICE, 'accounts')['accounts'];
 		$bob = MailActor::run(MailActor::BOB, 'accounts')['accounts'];
 		$this->assertCount(1, $alice);
@@ -66,7 +77,10 @@ final class McpMailReadTest extends IntegrationTestCase {
 		$imap->close();
 		$this->assertSame($cacheBefore, $this->cache($own), 'the Mail tables changed');
 
-		$this->assertSame(['mail_list_accounts', 'mail_list_mailboxes'], array_values(array_filter($out['tools'], static fn (string $tool): bool => str_starts_with($tool, 'mail_'))));
+		$this->assertSame(
+			['mail_list_accounts', 'mail_list_mailboxes', 'mail_list_messages', 'mail_search_messages', 'mail_read_message', 'mail_read_thread', 'mail_list_tags'],
+			array_values(array_filter($out['tools'], static fn (string $tool): bool => str_starts_with($tool, 'mail_'))),
+		);
 		$accounts = $this->decoded($out['accounts']);
 		$this->assertSame([['id' => $own, 'name' => 'Mail of alice', 'email' => 'alice@example.com']], $accounts['accounts']);
 

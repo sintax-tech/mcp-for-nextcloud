@@ -49,7 +49,7 @@ final class MailReplySource {
 	 * @throws MailUnavailableException when Mail is not available for the user
 	 */
 	public function read(string $userId, int $messageId): array {
-		if (!$this->grants->granted($userId, MailModule::MODULE, 'messages')) {
+		if (!$this->grants->granted($userId, MailModule::MODULE, 'read')) {
 			throw new ToolFailure(MailReplyMessages::needsMessages());
 		}
 		$found = $this->locator->locate($userId, $messageId);

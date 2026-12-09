@@ -40,7 +40,7 @@ class GrantPolicy implements ScopeReader {
 	 * of every user. Routine reads expose personal activity, notifications, absence and status. All require
 	 * an explicit administrator grant instead of permitting access by omission.
 	 */
-	public const DENIED_READS = ['logs', 'activity', 'notifications', 'availability', 'status'];
+	public const DENIED_READS = ['logs', 'activity', 'notifications', 'availability', 'status', 'mail'];
 
 	/** App id under which every value of this policy is stored. */
 	public const APP = 'mcp';

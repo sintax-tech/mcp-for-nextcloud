@@ -36,7 +36,7 @@ final class SearchMessages implements Tool {
 			'limit' => MailSchema::messageLimit(),
 			'cursor' => MailSchema::cursor(),
 			'tag' => MailSchema::id('Only messages with this existing tag id, from mail_list_tags; uses the Mail app native tag search.'),
-		], [], ['messages'], [], false);
+		]);
 	}
 
 	/** {@inheritDoc} */

@@ -31,7 +31,7 @@ final class McpMailTagsTest extends IntegrationTestCase {
 	protected function tearDown(): void {
 		if (getenv('MCP_IT_WITH_MAIL') === '1') {
 			$this->scope(null);
-			foreach (['tags', 'messages'] as $operation) { Server::get(GrantPolicy::class)->setGrant(MailActor::ALICE, 'mail', $operation, false); }
+			foreach (['tags', 'read'] as $operation) { Server::get(GrantPolicy::class)->setGrant(MailActor::ALICE, 'mail', $operation, false); }
 		}
 		parent::tearDown();
 	}
@@ -39,7 +39,7 @@ final class McpMailTagsTest extends IntegrationTestCase {
 	/** @return void A native keyword changes only the selected message; native Message-ID links reach its other copies, without disclosing them. */
 	public function testExistingTagsArePlannedAppliedSearchedAndRemovedNatively(): void {
 		$policy = Server::get(GrantPolicy::class);
-		$policy->setGrant(MailActor::ALICE, 'mail', 'messages', true);
+		$policy->setGrant(MailActor::ALICE, 'mail', 'read', true);
 		$fixture = MailActor::run(MailActor::ALICE, 'reply-fixture', []);
 		$tag = MailActor::run(MailActor::ALICE, 'tag-fixture', []);
 		$source = $fixture['messages'][$fixture['source']];

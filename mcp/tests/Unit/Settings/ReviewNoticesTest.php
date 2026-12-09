@@ -60,12 +60,20 @@ final class ReviewNoticesTest extends TestCase {
 
 	#[RunInSeparateProcess]
 	#[PreserveGlobalState(false)]
-	public function testReviewNotesNameTheActualCalendarCapability(): void {
-		$html = self::render([['id' => 'grant_fold', 'total' => 1, 'items' => [[
+	public function testReviewNotesNameTheCalendarAndMailChanges(): void {
+		$html = self::render([['id' => 'grant_fold', 'total' => 3, 'items' => [[
 			'scope' => 'user', 'subject' => 'Alice', 'module' => 'calendar', 'operation' => 'edit',
 			'change' => 'widened', 'note' => 'calendar.edit.series', 'missing' => ['occurrence.edit'], 'covered' => [],
+		], [
+			'scope' => 'default', 'subject' => null, 'module' => 'mail', 'operation' => 'read',
+			'change' => 'lost', 'note' => null, 'missing' => ['messages'], 'covered' => [],
+		], [
+			'scope' => 'user', 'subject' => 'Alice', 'module' => 'mail', 'operation' => 'draft',
+			'change' => 'lost', 'note' => null, 'missing' => ['attach_files'], 'covered' => [],
 		]]]]);
 		$this->assertStringContainsString('calendar.edit now also changes whole recurring series and single occurrences', $html);
+		$this->assertStringContainsString('reading accounts, folders, and messages in Mail now requires a grant', $html);
+		$this->assertStringContainsString('mail.draft is no longer allowed, because mail.attach_files was not allowed.', $html);
 	}
 
 	#[RunInSeparateProcess]

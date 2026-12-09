@@ -52,7 +52,7 @@ final class McpMailFlagsTest extends IntegrationTestCase {
 		if (getenv('MCP_IT_WITH_MAIL') === '1') {
 			$policy = Server::get(GrantPolicy::class);
 			$policy->setGrant(MailActor::ALICE, 'mail', 'flags', false);
-			$policy->setGrant(MailActor::ALICE, 'mail', 'messages', false);
+			$policy->setGrant(MailActor::ALICE, 'mail', 'read', false);
 		}
 		parent::tearDown();
 	}
@@ -64,7 +64,7 @@ final class McpMailFlagsTest extends IntegrationTestCase {
 	 */
 	public function testWithoutTheGrantTheToolIsAbsent(): void {
 		$policy = Server::get(GrantPolicy::class);
-		$policy->setGrant(MailActor::ALICE, 'mail', 'messages', true);
+		$policy->setGrant(MailActor::ALICE, 'mail', 'read', true);
 		$policy->setGrant(MailActor::ALICE, 'mail', 'flags', false);
 		$this->assertNotContains(self::TOOL, array_column(MailActor::run(MailActor::ALICE, 'tools'), 'name'));
 		$target = $this->subjects($this->mailbox($this->account(MailActor::ALICE), 'Flags'))['Flag target'];
@@ -92,7 +92,7 @@ final class McpMailFlagsTest extends IntegrationTestCase {
 		self::markCell('ml5-flags-start');
 		$plan = $this->call([self::TOOL, ['message_id' => $bySubject['Flag target'], 'seen' => true]]);
 		$this->assertTrue($plan['structuredContent']['requiresConfirmation']);
-		$this->assertArrayNotHasKey('subject', $plan['structuredContent']['target'], 'no subject without mail.messages');
+		$this->assertArrayNotHasKey('subject', $plan['structuredContent']['target'], 'no subject without mail.read');
 		$this->assertSame($before, $imap->state(), 'a plan changes nothing on the server');
 
 		$this->confirm($plan, ['message_id' => $bySubject['Flag target'], 'seen' => true]);

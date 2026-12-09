@@ -23,7 +23,7 @@ use OCA\Mcp\Mcp\Confirmation\PlanState;
  * {@see PlanState}.
  *
  * The plan names the message, the folder it leaves and the folder it goes to by their ids; the account address and both
- * folder paths only for a user with `mail.read`, the subject, sender and date only with `mail.messages`, so the move grant
+ * folder paths, subject, sender and date only for a user with `mail.read`, so the move grant
  * alone never reads a message through a plan. Subjects and names are the senders' text, marked untrusted.
  *
  * The plan state covers the message's identity as cached (message, folder and account ids, UID, the source folder's UID
@@ -70,8 +70,7 @@ class MailMovePlan {
 			$from['path'] = MailRows::text((string)$found['mailbox']->getName());
 			$to['path'] = MailRows::text((string)$destination['mailbox']->getName());
 		}
-		$untrusted = $this->grants->granted($userId, MailModule::MODULE, 'messages');
-		if ($untrusted) {
+		if ($readsFolders) {
 			$summary = $this->rows->summary($found['message'], $target['accountId']);
 			$target += ['subject' => $summary['subject'], 'from' => $summary['from'], 'date' => $summary['date']];
 		}
@@ -90,7 +89,7 @@ class MailMovePlan {
 			'message' => $destination['kind'] === MailMoveDestination::SAME ? MailMoveMessages::alreadyThere() : CommonMessages::planNothingChanged(),
 			PlanState::ARGUMENT => $this->state($userId, $found, $destination),
 		] + ($notes === [] ? [] : ['notes' => $notes])
-			+ ($untrusted ? ['untrustedMailData' => true, 'notice' => MailMessages::UNTRUSTED_NOTICE] : [])
+			+ ($readsFolders ? ['untrustedMailData' => true, 'notice' => MailMessages::UNTRUSTED_NOTICE] : [])
 			+ ($changed ? ['warnings' => [['message' => MailMoveMessages::planChanged()]]] : []);
 	}
 

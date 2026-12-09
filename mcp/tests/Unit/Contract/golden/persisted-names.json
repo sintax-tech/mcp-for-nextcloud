@@ -131,6 +131,7 @@
             "OCA\\Mcp\\Platform\\Meetings\\MeetingMailRead",
             "OCA\\Mcp\\Platform\\MailCards\\MailCardSource",
             "OCA\\Mcp\\Platform\\MailCards\\MailAttachmentSave",
+            "OCA\\Mcp\\Modules\\Mail\\Sending\\MailDraftSnapshot",
             "OCA\\Mcp\\Modules\\Tables\\Integration\\TableMetadataServices",
             "OCA\\Mcp\\Modules\\Tables\\Checking\\TableParents",
             "OCA\\Mcp\\Modules\\Tables\\Checking\\ViewCandidates",

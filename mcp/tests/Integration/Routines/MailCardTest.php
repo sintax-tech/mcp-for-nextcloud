@@ -36,7 +36,7 @@ final class MailCardTest extends ExclusionTestCase {
 	/** The routine under test. */
 	private const TOOL = 'routines_create_mail_card';
 	/** The grants the mail card needs: its own and one per step, plus the reads of each app. */
-	private const GRANTS = [['routines', 'mailtask'], ['mail', 'read'], ['mail', 'messages'], ['mail', 'save'], ['deck', 'read'], ['deck', 'create']];
+	private const GRANTS = [['routines', 'mailtask'], ['mail', 'read'], ['mail', 'read'], ['mail', 'save_attachments'], ['deck', 'read'], ['deck', 'create']];
 	/** cidades.csv of seed-attachments.sh: Latin-1 bytes and CRLF, saved as they are. */
 	private const CSV = 'bm9tZTtjaWRhZGUNCkpv4287U+NvIFBhdWxvDQo=';
 
@@ -181,7 +181,7 @@ final class MailCardTest extends ExclusionTestCase {
 		$this->makeFolder('home');
 		$policy = Server::get(GrantPolicy::class);
 		$client = $this->mcp(self::ALICE);
-		foreach (['file' => ['mail', 'save'], 'card' => ['deck', 'create']] as $step => [$module, $operation]) {
+		foreach (['file' => ['mail', 'save_attachments'], 'card' => ['deck', 'create']] as $step => [$module, $operation]) {
 			$path = $this->path('home', 'mail-card-revoked-' . $step . '.csv');
 			$args = ['message_id' => $message, 'attachment_id' => '2', 'path' => $path, 'stackId' => $this->board['stackId'],
 				'title' => 'Revoked ' . $step . ' ' . $this->run, 'confirm_shared' => true];

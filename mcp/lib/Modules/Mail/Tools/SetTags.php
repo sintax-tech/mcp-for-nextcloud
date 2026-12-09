@@ -19,11 +19,11 @@ final class SetTags implements WriteTool {
 	public static function definition(): ToolDefinition {
 		$list = ['type' => 'array', 'maxItems' => 20, 'uniqueItems' => true, 'items' => ['type' => 'integer', 'minimum' => 1]];
 		return MailSchema::definition('mail_set_tags', 'tags', MailTagMessages::SET_TOOL, [
-			'message_id' => MailSchema::id('One selected message id, from a listing, search or thread. Also requires mail.messages.'),
+			'message_id' => MailSchema::id('One selected message id, from a listing, search or thread. Also requires mail.read.'),
 			'add' => $list + ['description' => 'Existing tag ids to add; omit to add none.'],
 			'remove' => $list + ['description' => 'Existing tag ids to remove; omit to remove none. A tag cannot occur in both lists.'],
 			'plan_state' => MailSchema::planState(),
-		], ['message_id'], argumentGrants: ['message_id' => 'messages']);
+		], ['message_id'], argumentGrants: ['message_id' => 'read']);
 	}
 	/** {@inheritDoc} */
 	public function execute(array $arguments, ToolContext $context): array { return $this->work->handle($arguments, $context->userId); }

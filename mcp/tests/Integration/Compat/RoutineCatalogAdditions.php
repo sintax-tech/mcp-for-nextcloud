@@ -16,8 +16,8 @@ namespace OCA\Mcp\Tests\Integration\Compat;
  * - NS-57: notifications_send adds notifications.send, denied in every old policy.
  * - DC-64: deck_clone_card uses deck.create, plus the existing labels/edit operations when copying labels/color.
  *   Card color is preserved by the clone's native second write, not a new public argument or grant.
- * - MT-52: mail_list_tags and tag search use mail.messages; mail_set_tags adds the denied mail.tags operation
- *   together with mail.messages, without creating tags.
+ * - MT-52: mail_list_tags and tag search use mail.read; mail_set_tags adds the denied mail.tags operation
+ *   together with mail.read, without creating tags.
  * - EG-66: calendar_create_event/calendar_update_event gain external_guests with calendar.external_guests,
  *   denied in every old policy, in addition to calendar.create/calendar.edit.
  * - PM-73: Files operations are reordered for the admin matrix, with no new grant cell.
@@ -27,11 +27,11 @@ namespace OCA\Mcp\Tests\Integration\Compat;
  * tools or optional arguments that reuse existing operations, nor accept any unreviewed grant or reordering.
  */
 final class RoutineCatalogAdditions {
-	/** @var array<string,list<string>> Exact 1.4.0/1.5.0/1.6.0 additions, all denied: G-1, Deck labels (DK-L), Mail saving (MA-2) notifications.send (NS-57), calendar.external_guests (EG-66) and files.office_edit (OF-0). */
+	/** @var array<string,list<string>> Exact 1.4.0/1.5.0/1.6.0 additions, all denied: G-1, Deck labels (DK-L), Mail tags (MT-52), notifications.send (NS-57), calendar.external_guests (EG-66) and files.office_edit (OF-0). */
 	public const PAIRS = [
 		'files' => ['tags', 'comments', 'move_across', 'favorites', 'office_edit'], 'deck' => ['labels'],
 		'calendar' => ['availability', 'external_guests'],
-		'mail' => ['save', 'reply', 'attach_files', 'tags'], 'talk' => ['file.initialize'],
+		'mail' => ['tags'], 'talk' => ['file.initialize'],
 		'activity' => ['read'], 'notifications' => ['read', 'dismiss', 'send'],
 		'availability' => ['read', 'absence'], 'status' => ['read', 'edit'],
 		'routines' => ['prepare', 'meeting', 'mailtask'],

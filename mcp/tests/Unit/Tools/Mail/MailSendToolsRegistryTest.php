@@ -38,7 +38,7 @@ final class MailSendToolsRegistryTest extends TestCase {
 		$this->assertContains('send', GrantCatalog::CATALOG['mail']);
 		$this->assertFalse(GrantPolicy::defaultGranted('mail', 'send'));
 		$policy = InMemoryConfig::policy((new InMemoryConfig())->mock($this), new InMemoryOAuthStore());
-		foreach (['read', 'messages', 'attachments', 'flags', 'move', 'draft'] as $operation) {
+		foreach (['read', 'read_attachments', 'flags', 'move', 'draft'] as $operation) {
 			$policy->setGrant('alice', 'mail', $operation, true);
 		}
 		$this->assertFalse($policy->granted('alice', 'mail', 'send'));
@@ -50,9 +50,9 @@ final class MailSendToolsRegistryTest extends TestCase {
 	 *
 	 * @return void
 	 */
-	public function testTheSendGrantOpensOnlyTheSendTool(): void {
-		$this->assertNotContains(self::TOOL, $this->listed(['messages' => true, 'attachments' => true, 'flags' => true, 'move' => true, 'draft' => true]));
-		$this->assertSame(['mail_list_accounts', 'mail_list_mailboxes', self::TOOL], $this->listed(['send' => true]));
+	public function testTheSendGrantOpensTheSendTools(): void {
+		$this->assertNotContains(self::TOOL, $this->listed(['read' => true, 'read_attachments' => true, 'flags' => true, 'move' => true, 'draft' => true]));
+		$this->assertSame([self::TOOL, 'mail_send_draft'], $this->listed(['send' => true]));
 	}
 
 	/**

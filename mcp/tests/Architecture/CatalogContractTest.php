@@ -43,7 +43,7 @@ final class CatalogContractTest extends ArchitectureCase {
 		self::assertCount(1, $attachment);
 		self::assertSame(['mail.attachments'], $attachment[0]['requires']);
 		self::assertSame('read', $attachment[0]['operation']);
-		self::assertSame(['attachments'], $attachment[0]['grantAnyOf']);
+		self::assertSame(['read_attachments'], $attachment[0]['grantAnyOf']);
 		self::assertSame(array_values(array_diff($names, ['mcp_status', 'mcp_guide', 'search', 'fetch'])), array_column($definitions, 'name'));
 	}
 	public function testARegistrationExistsExactlyWhenTheModuleBindsSomethingOrHasAProbe(): void {

@@ -40,13 +40,8 @@ final class GrantCatalog {
 		'talk' => ['read', 'reply', 'attach', 'quote', 'create', 'file.initialize'],
 		// Reading the server log; read only, and a read that starts denied (see DENIED_READS).
 		'logs' => ['read'],
-		// Nextcloud Mail: 'read' lists accounts and cached folders; 'messages' lists, searches and reads the messages
-		// themselves; 'attachments' reads the text of one attachment; 'flags' marks a message read/unread and
-		// flagged, 'move' moves it to another folder of its account, 'draft' saves a new draft, never sent, and 'send'
-		// sends a new message, four writes. All but 'read' start denied, as every operation but 'read' does. 'reply' (1.5.0)
-		// answers one message in its thread; like 'save' it starts denied in every installation, upgrade, group and level,
-		// and 'send' alone never answers a message.
-		'mail' => ['read', 'messages', 'attachments', 'flags', 'move', 'draft', 'send', 'save', 'reply', 'attach_files', 'tags'],
+		// Mail read covers the mailbox and its messages. Tags are an independent opt-in, outside the cumulative levels.
+		'mail' => ['read', 'read_attachments', 'save_attachments', 'flags', 'move', 'draft', 'send', 'tags'],
 		// Nextcloud Tables: 'read' lists the tables, views, columns and rows the user can open; 'create' adds one row and
 		// 'edit' changes cells of one row. 'schema' manages structure and 'share' manages access; these four writes start denied.
 		'tables' => ['read', 'create', 'edit', 'schema', 'share'],

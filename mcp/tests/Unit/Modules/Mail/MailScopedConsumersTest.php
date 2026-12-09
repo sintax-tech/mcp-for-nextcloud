@@ -68,7 +68,7 @@ final class MailScopedConsumersTest extends TestCase {
 	/** @return void the save preview may read metadata, but removing the source account stops the confirmed file write */
 	public function testAttachmentSaveRechecksMailScopeBeforeFetchingOrCreatingAFile(): void {
 		$w = $this->world;
-		$w->grants->setGrant('alice', 'mail', 'save', true);
+		$w->grants->setGrant('alice', 'mail', 'save_attachments', true);
 		$part = new FakeMimePart('application/octet-stream', 'source.bin', 'attachment');
 		$w->app->withMessage(1, ['id' => 50, 'structure' => FakeMimePart::multipart('multipart/mixed', [new FakeMimePart('text/plain'), $part]),
 			'attachmentContents' => ['2' => 'binary source']]);

@@ -6,7 +6,7 @@
 (function (admin) {
 	'use strict'
 
-	const deniedReads = ['logs', 'activity', 'notifications', 'availability', 'status']
+	const deniedReads = ['logs', 'activity', 'notifications', 'availability', 'status', 'mail']
 	/**
 	 * @param {string} module Grant module.
 	 * @param {string} operation Grant operation.

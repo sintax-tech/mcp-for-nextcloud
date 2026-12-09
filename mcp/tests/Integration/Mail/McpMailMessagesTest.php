@@ -17,7 +17,7 @@ use PHPUnit\Framework\Attributes\Group;
 /**
  * The message tools against the real Mail app and a real IMAP server (Mail cells only, mail-cell.sh seeds the folders).
  *
- * Without the `mail.messages` grant the tools are absent and uncallable. With it, listings and searches page through
+ * Without the `mail.read` grant the tools are absent and uncallable. With it, listings and searches page through
  * every message of a folder, or of every folder, exactly once although many messages share a stored date across
  * folders; the body search finds the messages by their text only; a body is read as text, an HTML one without its
  * markup, the attachments by name and size; a thread is the conversation; another user's message reads like a missing
@@ -53,22 +53,21 @@ final class McpMailMessagesTest extends IntegrationTestCase {
 	 */
 	protected function tearDown(): void {
 		if (getenv('MCP_IT_WITH_MAIL') === '1') {
-			Server::get(GrantPolicy::class)->setGrant(MailActor::ALICE, 'mail', 'messages', false);
+			Server::get(GrantPolicy::class)->setGrant(MailActor::ALICE, 'mail', 'read', false);
 		}
 		parent::tearDown();
 	}
 
 	/**
-	 * Without the grant the message tools are neither listed nor callable; mail.read alone does not open them.
+	 * Without Mail read, folders and message tools are neither listed nor callable.
 	 *
 	 * @return void
 	 */
 	public function testWithoutTheGrantTheMessageToolsAreAbsent(): void {
 		$policy = Server::get(GrantPolicy::class);
-		$policy->setGrant(MailActor::ALICE, 'mail', 'read', true);
-		$policy->setGrant(MailActor::ALICE, 'mail', 'messages', false);
+		$policy->setGrant(MailActor::ALICE, 'mail', 'read', false);
 		$tools = array_column(MailActor::run(MailActor::ALICE, 'tools'), 'name');
-		$this->assertContains('mail_list_mailboxes', $tools);
+		$this->assertNotContains('mail_list_mailboxes', $tools);
 		$this->assertSame([], array_values(array_intersect(self::TOOLS, $tools)));
 		$folder = $this->mailbox($this->account(MailActor::ALICE), 'INBOX');
 		$calls = MailActor::run(MailActor::ALICE, 'calls', ['calls' => [['mail_list_messages', ['mailbox_id' => $folder]]]]);
@@ -81,7 +80,7 @@ final class McpMailMessagesTest extends IntegrationTestCase {
 	 * @return void
 	 */
 	public function testTheMessageToolsReadEverythingAndChangeNothing(): void {
-		Server::get(GrantPolicy::class)->setGrant(MailActor::ALICE, 'mail', 'messages', true);
+		Server::get(GrantPolicy::class)->setGrant(MailActor::ALICE, 'mail', 'read', true);
 		$own = $this->account(MailActor::ALICE);
 		$foreignMessage = $this->messageIds($this->mailbox($this->account(MailActor::BOB), 'INBOX'))[0];
 		$batch = $this->mailbox($own, 'Batch');

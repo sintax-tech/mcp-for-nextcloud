@@ -74,6 +74,7 @@ final class MailDraftToolsTest extends TestCase {
 	 * @return void
 	 */
 	public function testThePlanSavesNothingAndShowsTheDraft(): void {
+		$this->policy->setGrant('alice', 'mail', 'read', true);
 		$plan = $this->tools()->preview(self::TOOL, self::DRAFT, 'alice');
 		$this->assertSame([], $this->app->imapCommands());
 		$this->assertSame([], $this->app->drafts);

@@ -17,7 +17,7 @@ final class MailSchema {
 	public static function attachmentPaths(): array {
 		return ['type' => 'array', 'maxItems' => 20, 'uniqueItems' => true,
 			'items' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 4000, 'pattern' => '^/'],
-			'description' => 'Files paths of the authenticated user to copy into a draft. Requires mail.attach_files and files.read. Direct send and reply refuse non-empty attachments; send the saved draft through the Mail app.'];
+			'description' => 'Files paths of the authenticated user to copy into a draft. Requires mail.draft and files.read. Direct send and reply refuse non-empty attachments; send the synchronized draft with mail_send_draft or in Mail.'];
 	}
 
 	/** @return array<string,mixed> One MIME part ID; zero (all attachments) is never accepted. */

@@ -43,7 +43,7 @@ final class MessageWritesOAuthHttpTest extends OAuthAccountTestCase {
 			$account = $mail->seed(messages: true);
 			$policy = Server::get(GrantPolicy::class);
 			$policy->setGrant($this->uid, 'mail', 'read', true);
-			$policy->setGrant($this->uid, 'mail', 'messages', true);
+			$policy->setGrant($this->uid, 'mail', 'read', true);
 			$probe = $mail->imap();
 			$folder = $tool === 'mail_save_attachment' ? 'Attachments' : 'Reading';
 			$subject = $tool === 'mail_save_attachment' ? 'Attachment csv' : 'Thread start';

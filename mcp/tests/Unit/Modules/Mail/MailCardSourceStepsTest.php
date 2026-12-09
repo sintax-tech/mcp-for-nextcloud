@@ -44,7 +44,7 @@ final class MailCardSourceStepsTest extends TestCase {
 			'to' => [['Alice', 'alice@example.com'], ['Bruno', 'bruno@example.com']],
 			'attachmentList' => [['id' => '2', 'fileName' => 'pedido.pdf', 'mime' => 'application/pdf', 'size' => 590]]]);
 		$this->policy = InMemoryConfig::policy((new InMemoryConfig())->mock($this), new InMemoryOAuthStore());
-		$this->policy->setGrant('alice', 'mail', 'messages', true);
+		$this->policy->setGrant('alice', 'mail', 'read', true);
 		$apps = $this->createMock(IAppManager::class);
 		$apps->method('getAppVersion')->willReturn('5.10.11');
 		$apps->method('isEnabledForUser')->willReturnCallback(fn (string $app): bool => $app === 'mail' && $this->appEnabled);
@@ -93,7 +93,7 @@ final class MailCardSourceStepsTest extends TestCase {
 	/** @return array<string, array{\Closure(self): void}> the registry gates of mail_read_message */
 	public static function refusedByTheRegistry(): array {
 		return [
-			'mail.messages not granted' => [static function (self $test): void { $test->policy->setGrant('alice', 'mail', 'messages', false); }],
+			'mail.read not granted' => [static function (self $test): void { $test->policy->setGrant('alice', 'mail', 'read', false); }],
 			'Mail app off for the actor' => [static function (self $test): void { $test->appEnabled = false; }],
 		];
 	}

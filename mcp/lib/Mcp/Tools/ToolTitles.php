@@ -237,6 +237,7 @@ final class ToolTitles {
 			'routines_create_meeting' => Translator::t('Create meeting'),
 			'routines_create_mail_card' => Translator::t('Create card from email'),
 			'routines_prepare_meeting' => Translator::t('Prepare meeting'),
+			'mail_send_draft' => Translator::t('Send a mail draft'),
 			default => ToolPresentation::humanized($name),
 		};
 	}

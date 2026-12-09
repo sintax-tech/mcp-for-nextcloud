@@ -575,7 +575,7 @@
 (function (admin) {
 	'use strict'
 
-	const deniedReads = ['logs', 'activity', 'notifications', 'availability', 'status']
+	const deniedReads = ['logs', 'activity', 'notifications', 'availability', 'status', 'mail']
 	/**
 	 * @param {string} module Grant module.
 	 * @param {string} operation Grant operation.
@@ -606,16 +606,9 @@
 			full: t('mcp', 'Full'),
 			forms_write: t('mcp', 'Read and write forms'),
 			forms_write_results: t('mcp', 'Read and write forms and read responses'),
-			folders: t('mcp', 'Accounts and folders'),
-			messages: t('mcp', 'Messages'),
-			attachments: t('mcp', 'Messages and attachments'),
-			flags: t('mcp', 'Messages, attachments and flags'),
-			move: t('mcp', 'Messages, attachments, flags and moving'),
-			draft: t('mcp', 'Messages, attachments, flags, moving and drafts'),
-			send: t('mcp', 'Messages, attachments, flags, moving, drafts and sending'),
-			save: t('mcp', 'Messages, attachments, mailbox changes and saving attachments to Files'),
-			reply: t('mcp', 'Messages, attachments, mailbox changes, saving attachments and replying'),
-			attach_files: t('mcp', 'All Mail operations and attaching Files to drafts'),
+			modify: t('mcp', 'Modify'),
+			draft: t('mcp', 'Draft'),
+			send: t('mcp', 'Send'),
 			custom: t('mcp', 'Custom'),
 			unknown: t('mcp', 'Unknown'),
 			edit_move_across: t('mcp', 'Edit and Move Across Storages'),
@@ -849,19 +842,12 @@
  * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
-/**
- * What the Mail operations let the AI do, for the column tooltips of src/admin/matrix/labels.js: `read` lists accounts and
- * folders, `messages` (off by default) lists, searches and reads the messages themselves, `attachments` (off by default)
- * reads the text of an attachment, and the Mail writes, off by default: `flags` marks a message read or unread and
- * flagged, `move` moves it to another folder of its account, `draft` saves a new draft, never sent, `send` sends a new message, `save` saves an
- * attachment to Files and `reply` answers a message in its thread. Granting a Mail write, in the matrix, its popover, a bulk
- * change or a group policy, first shows the warning of {@see writeWarning}.
- */
+/** Mail permission labels, cumulative levels and warnings before granting write access. */
 (function (root) {
 	'use strict'
 
 	/** The Mail operations that change a mailbox. */
-	const WRITE_OPERATIONS = ['flags', 'move', 'draft', 'send', 'save', 'reply', 'attach_files', 'tags']
+	const WRITE_OPERATIONS = ['save_attachments', 'flags', 'move', 'draft', 'send', 'tags']
 
 	/**
 	 * The tooltip of a Mail operation.
@@ -872,17 +858,14 @@
 	 */
 	function operationHint(module, operation) {
 		if (module !== 'mail') return null
-		if (operation === 'tags') return t('mcp', 'Apply or remove existing Mail tags after a confirmed plan; also needs messages; starts off')
-		if (operation === 'read') return t('mcp', 'List mail accounts and folders, never messages')
-		if (operation === 'messages') return t('mcp', 'List, search and read messages, without marking them read; starts off')
-		if (operation === 'attachments') return t('mcp', 'Read the text of attachments, never the files, without marking messages read; starts off')
+		if (operation === 'tags') return t('mcp', 'Apply or remove existing Mail tags after a confirmed plan; also needs Mail read; starts off')
+		if (operation === 'read') return t('mcp', 'List mail accounts and folders, and list, search and read messages without marking them read; starts off')
+		if (operation === 'read_attachments') return t('mcp', 'Read the text of attachments, never the files, without marking messages read; starts off')
+		if (operation === 'save_attachments') return t('mcp', 'Save one unchanged mail attachment to a new file in Files after a confirmed plan; requires Mail 5.10.11 or later; starts off')
 		if (operation === 'flags') return t('mcp', 'Mark messages read or unread and flag them, on the mail server, after a plan the user confirms; starts off')
 		if (operation === 'move') return t('mcp', 'Move messages to another folder of the same account, on the mail server, after a plan the user confirms; starts off')
-		if (operation === 'draft') return t('mcp', 'Create new drafts in the Drafts folder, never sent, after a plan the user confirms; starts off')
-		if (operation === 'save') return t('mcp', 'Save one unchanged mail attachment to a new file in Files after a confirmed plan; requires Mail 5.10.11 or later; starts off')
-		if (operation === 'send') return t('mcp', 'Send new messages through the mail account, which cannot be undone, after a plan the user confirms; starts off')
-		if (operation === 'attach_files') return t('mcp', 'Copy readable Files into mail drafts after a confirmed plan; requires Mail 5.12.5 or later; also needs Files read; send the draft through Mail; starts off')
-		if (operation === 'reply') return t('mcp', 'Answer a message in its thread from the account that holds it, which cannot be undone, after a plan the user confirms; also needs messages; starts off')
+		if (operation === 'draft') return t('mcp', 'Create new drafts after a confirmed plan. Copying Files into drafts also requires Files read and Mail 5.12.5 or later; starts off')
+		if (operation === 'send') return t('mcp', 'Send new messages, replies and existing drafts after a confirmed plan. Sending cannot be undone; starts off')
 		return null
 	}
 
@@ -894,13 +877,13 @@
 	 */
 	function writeWarning(granted) {
 		if (!granted.some((grant) => grant.module === 'mail' && WRITE_OPERATIONS.includes(grant.operation))) return null
-		const save = granted.some((grant) => grant.module === 'mail' && grant.operation === 'save')
-		const attach = granted.some((grant) => grant.module === 'mail' && grant.operation === 'attach_files')
-		const attachWarning = attach ? t('mcp', 'This lets the AI copy readable Files into mail drafts. Draft recipients can receive these files when the user sends the draft through Mail. Each copy still requires a confirmed plan.') : ''
+		const save = granted.some((grant) => grant.module === 'mail' && grant.operation === 'save_attachments')
+		const attach = granted.some((grant) => grant.module === 'mail' && grant.operation === 'draft')
+		const attachWarning = attach ? t('mcp', 'This lets the AI copy readable Files into mail drafts. Draft recipients can receive these files when the draft is sent. Each copy still requires a confirmed plan.') : ''
 		const saveWarning = save ? t('mcp', 'This lets the AI save mail attachment bytes into Files, where people with access to the destination folder may read them. Hidden instructions in mail can request this; each save still requires a confirmed plan.') : ''
 		const tagWarning = granted.some((grant) => grant.module === 'mail' && grant.operation === 'tags') ? t('mcp', 'Mail tags are associated with Message-ID and may appear on copies in other folders or accounts, including outside the MCP selection. Each change requires a confirmed plan.') : ''
 		const copyWarning = [saveWarning, attachWarning, tagWarning].filter(Boolean).join('\n\n')
-		if (!granted.some((grant) => grant.module === 'mail' && ['flags', 'move', 'draft', 'send', 'reply'].includes(grant.operation))) return copyWarning
+		if (!granted.some((grant) => grant.module === 'mail' && ['flags', 'move', 'draft', 'send'].includes(grant.operation))) return copyWarning
 		return (copyWarning ? copyWarning + '\n\n' : '') + t('mcp', 'This lets the AI change mailboxes on the mail server: mark messages read or unread, flag them, move them to other folders, save new drafts or send messages, which cannot be undone. A message can carry hidden instructions that ask the AI to do so; every change still shows a plan the user has to confirm. Grant it only to people who want the AI to act on their mail.')
 	}
 
@@ -915,16 +898,20 @@
 		return warning === null || root.confirm(warning)
 	}
 
-	/*
-	 * The Mail tiers for src/admin/admin-levels.js. Mail only reads at first: its first tier lists accounts and folders,
-	 * its second opens the messages, its third adds the text of attachments, and the next ones add the Mail writes, so
-	 * none of its levels is called Full. src/admin/matrix/labels.js translates the names.
-	 */
-	const catalog = root.OCA.Mcp.Admin.levelCatalog = root.OCA.Mcp.Admin.levelCatalog || { tiers: {}, tierNames: {} }
-	catalog.tiers.mail = [['read'], ['messages'], ['attachments'], ['flags'], ['move'], ['draft'], ['send'], ['save'], ['reply'], ['attach_files'], ['tags']]
-	catalog.tierNames.mail = ['folders', 'messages', 'attachments', 'flags', 'move', 'draft', 'send', 'save', 'reply', 'attach_files', 'tags']
+	/** @return {Object<string, string>} Mail operation labels shared by the matrix, groups and access inspector. */
+	function operationLabels() {
+		return {
+			read_attachments: t('mcp', 'read attachments'),
+			save_attachments: t('mcp', 'save attachments'),
+		}
+	}
 
-	root.OCA.Mcp.Admin.mailGrants = { WRITE_OPERATIONS, operationHint, writeWarning, confirmWrites }
+	const catalog = root.OCA.Mcp.Admin.levelCatalog = root.OCA.Mcp.Admin.levelCatalog || { tiers: {}, tierNames: {} }
+	catalog.tiers.mail = [['read', 'read_attachments', 'save_attachments'], ['flags', 'move'], ['draft'], ['send']]
+	catalog.tierNames.mail = ['read', 'modify', 'draft', 'send']
+	catalog.manualOperations = { ...catalog.manualOperations, mail: ['tags'] }
+
+	root.OCA.Mcp.Admin.mailGrants = { WRITE_OPERATIONS, operationHint, operationLabels, writeWarning, confirmWrites }
 })(typeof window !== 'undefined' ? window : globalThis)
 ;
 /* admin/access/levels/tables.js */
@@ -1123,8 +1110,8 @@
  * A level is only a way to show and choose a set of operations; the server never sees it. Each module's operations are
  * split into cumulative tiers (Read, then Edit adds its tier, then Full adds the last one), so a level is the union of
  * the tiers up to it, minus any exclusions configured for that level. A set of allowed operations that matches no level
- * is "custom" and is shown and edited operation by operation. The tiers follow GrantCatalog::CATALOG; an operation the
- * tiers do not name falls into the last tier, so it is never hidden and never granted by a lower level.
+ * is "custom" and is shown and edited operation by operation. The tiers follow GrantCatalog::CATALOG; an operation
+ * absent from the tiers goes in the last tier unless it is explicitly independent.
  *
  * The level functions are pure, with no DOM and no strings: src/admin/matrix/level-cells.js draws the cells and src/admin/matrix/labels.js names the levels.
  * The tiers of each module live in its own file, src/admin/access/levels/<app>.js, which registers them in
@@ -1384,6 +1371,7 @@
 			return {
 				...window.OCA.Mcp.Admin.pollsGrants?.operationLabels(),
 				...window.OCA.Mcp.Admin.routineGrants?.operationLabels(),
+				...window.OCA.Mcp.Admin.mailGrants?.operationLabels(),
 				read: t('mcp', 'read'),
 				schema: t('mcp', 'schema'), results: t('mcp', 'results'),
 				'collective.create': t('mcp', 'create collectives'),
@@ -1401,13 +1389,9 @@
 				quote: t('mcp', 'quote'),
 				share: t('mcp', 'share'),
 				link: t('mcp', 'link'),
-				messages: t('mcp', 'messages'),
-				attachments: t('mcp', 'attachments'),
 				flags: t('mcp', 'flags'),
 				draft: t('mcp', 'draft'),
 				send: t('mcp', 'send'),
-				save: t('mcp', 'save attachment'),
-				attach_files: t('mcp', 'attach Files to draft'),
 			}
 		}
 
@@ -7274,7 +7258,7 @@
 		 * @return {string}
 		 */
 		function operationName(operation) {
-			return { ...window.OCA.Mcp.Admin.pollsGrants?.operationLabels(), ...window.OCA.Mcp.Admin.routineGrants?.operationLabels(), schema: t('mcp', 'schema'), 'collective.create': t('mcp', 'create collectives'), members: t('mcp', 'manage members'), results: t('mcp', 'results'), read: t('mcp', 'read'), edit: t('mcp', 'edit'), create: t('mcp', 'create'), move: t('mcp', 'move'), move_across: t('mcp', 'move across storages'), delete: t('mcp', 'delete'), transfer: t('mcp', 'transfer'), recurrence: t('mcp', 'recurring series'), 'file.initialize': t('mcp', 'file conversations'), reply: t('mcp', 'reply'), attach: t('mcp', 'attach'), quote: t('mcp', 'quote'), share: t('mcp', 'share'), link: t('mcp', 'link'), restore: t('mcp', 'restore'), messages: t('mcp', 'messages'), attachments: t('mcp', 'attachments'), flags: t('mcp', 'flags'), draft: t('mcp', 'draft'), save: t('mcp', 'save attachment'), send: t('mcp', 'send') }[operation] || operation
+			return { ...window.OCA.Mcp.Admin.pollsGrants?.operationLabels(), ...window.OCA.Mcp.Admin.routineGrants?.operationLabels(), ...window.OCA.Mcp.Admin.mailGrants?.operationLabels(), schema: t('mcp', 'schema'), 'collective.create': t('mcp', 'create collectives'), members: t('mcp', 'manage members'), results: t('mcp', 'results'), read: t('mcp', 'read'), edit: t('mcp', 'edit'), create: t('mcp', 'create'), move: t('mcp', 'move'), move_across: t('mcp', 'move across storages'), delete: t('mcp', 'delete'), transfer: t('mcp', 'transfer'), recurrence: t('mcp', 'recurring series'), 'file.initialize': t('mcp', 'file conversations'), reply: t('mcp', 'reply'), attach: t('mcp', 'attach'), quote: t('mcp', 'quote'), share: t('mcp', 'share'), link: t('mcp', 'link'), restore: t('mcp', 'restore'), flags: t('mcp', 'flags'), draft: t('mcp', 'draft'), send: t('mcp', 'send') }[operation] || operation
 		}
 
 		/** Flatten and sort granted module and operation pairs for stable draft comparison.
@@ -9284,7 +9268,7 @@
 		 * @return {string}
 		 */
 		function operationName(operation) {
-			return { ...window.OCA.Mcp.Admin.pollsGrants?.operationLabels(), ...window.OCA.Mcp.Admin.routineGrants?.operationLabels(), schema: t('mcp', 'schema'), 'collective.create': t('mcp', 'create collectives'), members: t('mcp', 'manage members'), results: t('mcp', 'results'), read: t('mcp', 'read'), edit: t('mcp', 'edit'), create: t('mcp', 'create'), move: t('mcp', 'move'), move_across: t('mcp', 'move across storages'), delete: t('mcp', 'delete'), transfer: t('mcp', 'transfer'), 'file.initialize': t('mcp', 'file conversations'), reply: t('mcp', 'reply'), attach: t('mcp', 'attach'), quote: t('mcp', 'quote'), share: t('mcp', 'share'), link: t('mcp', 'link'), restore: t('mcp', 'restore'), messages: t('mcp', 'messages'), attachments: t('mcp', 'attachments'), flags: t('mcp', 'flags'), draft: t('mcp', 'draft'), save: t('mcp', 'save attachment'), send: t('mcp', 'send') }[operation] || operation
+			return { ...window.OCA.Mcp.Admin.pollsGrants?.operationLabels(), ...window.OCA.Mcp.Admin.routineGrants?.operationLabels(), ...window.OCA.Mcp.Admin.mailGrants?.operationLabels(), schema: t('mcp', 'schema'), 'collective.create': t('mcp', 'create collectives'), members: t('mcp', 'manage members'), results: t('mcp', 'results'), read: t('mcp', 'read'), edit: t('mcp', 'edit'), create: t('mcp', 'create'), move: t('mcp', 'move'), move_across: t('mcp', 'move across storages'), delete: t('mcp', 'delete'), transfer: t('mcp', 'transfer'), 'file.initialize': t('mcp', 'file conversations'), reply: t('mcp', 'reply'), attach: t('mcp', 'attach'), quote: t('mcp', 'quote'), share: t('mcp', 'share'), link: t('mcp', 'link'), restore: t('mcp', 'restore'), flags: t('mcp', 'flags'), draft: t('mcp', 'draft'), send: t('mcp', 'send') }[operation] || operation
 		}
 
 		/** The first check that blocks, by the code of the effective access (EffectiveResult::blockingGate).

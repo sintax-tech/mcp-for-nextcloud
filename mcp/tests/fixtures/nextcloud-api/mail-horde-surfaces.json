@@ -94,8 +94,12 @@
             },
             "Horde_Mime_Part": {
                 "methods": {
+                    "getDisposition": [],
                     "getName": [
                         "default?"
+                    ],
+                    "getContents": [
+                        "options?"
                     ],
                     "getType": [
                         "charset?"
@@ -106,13 +110,37 @@
                     "getBytes": [
                         "approx?"
                     ],
+                    "getContentId": [],
                     "isAttachment": [],
+                    "parseMessage": [
+                        "text",
+                        "opts?"
+                    ],
                     "getPart": [
                         "id"
                     ]
                 },
                 "constants": [],
                 "properties": []
+            },
+            "Horde_Mime_Headers": {
+                "methods": {
+                    "getHeader": [
+                        "header"
+                    ],
+                    "parseHeaders": [
+                        "text"
+                    ]
+                },
+                "constants": [],
+                "properties": []
+            },
+            "Horde_Mime_Headers_MessageId": {
+                "methods": [],
+                "constants": [],
+                "properties": [
+                    "value"
+                ]
             }
         },
         "syncToken": {
@@ -216,8 +244,12 @@
             },
             "Horde_Mime_Part": {
                 "methods": {
+                    "getDisposition": [],
                     "getName": [
                         "default?"
+                    ],
+                    "getContents": [
+                        "options?"
                     ],
                     "getType": [
                         "charset?"
@@ -228,13 +260,37 @@
                     "getBytes": [
                         "approx?"
                     ],
+                    "getContentId": [],
                     "isAttachment": [],
+                    "parseMessage": [
+                        "text",
+                        "opts?"
+                    ],
                     "getPart": [
                         "id"
                     ]
                 },
                 "constants": [],
                 "properties": []
+            },
+            "Horde_Mime_Headers": {
+                "methods": {
+                    "getHeader": [
+                        "header"
+                    ],
+                    "parseHeaders": [
+                        "text"
+                    ]
+                },
+                "constants": [],
+                "properties": []
+            },
+            "Horde_Mime_Headers_MessageId": {
+                "methods": [],
+                "constants": [],
+                "properties": [
+                    "value"
+                ]
             }
         },
         "syncToken": {

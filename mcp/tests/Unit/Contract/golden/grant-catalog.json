@@ -68,15 +68,12 @@
         ],
         "mail": [
             "read",
-            "messages",
-            "attachments",
+            "read_attachments",
+            "save_attachments",
             "flags",
             "move",
             "draft",
             "send",
-            "save",
-            "reply",
-            "attach_files",
             "tags"
         ],
         "tables": [
@@ -138,6 +135,7 @@
         "activity",
         "notifications",
         "availability",
-        "status"
+        "status",
+        "mail"
     ]
 }

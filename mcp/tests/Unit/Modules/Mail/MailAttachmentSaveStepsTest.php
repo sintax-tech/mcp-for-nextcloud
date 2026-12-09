@@ -54,7 +54,7 @@ final class MailAttachmentSaveStepsTest extends MailAttachmentSaveStepsTestCase 
 	/** @return array<string, array{\Closure(self): void}> the registry gates of mail_save_attachment */
 	public static function refusedByTheRegistry(): array {
 		return [
-			'mail.save not granted' => [static function (self $test): void { $test->sharePolicy->setGrant('alice', 'mail', 'save', false); }],
+			'mail.save_attachments not granted' => [static function (self $test): void { $test->sharePolicy->setGrant('alice', 'mail', 'save_attachments', false); }],
 			'Mail app off for the actor' => [static function (self $test): void { $test->appEnabled = false; }],
 		];
 	}

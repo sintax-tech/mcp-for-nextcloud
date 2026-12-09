@@ -100,6 +100,9 @@ final class FakeMailMessageApp extends FakeMailApp {
 	/** @var list<array{id:int, type:int, accountId:int, subject:string, body:string, sendAt:int|null, to:list<array{email:string, label:string}>, cc:list<array{email:string, label:string}>, bcc:list<array{email:string, label:string}>, attachments:array<mixed>}> messages saved to the Outbox */
 	public array $outbox = [];
 
+	/** @var array<int,FakeLocalMessage> records available for native Outbox read-back */
+	private array $staged = [];
+
 	/** UID the next draft save returns instead of the one it gives the draft; null keeps the real one. */
 	public ?int $draftUidAnswer = null;
 
@@ -351,7 +354,16 @@ final class FakeMailMessageApp extends FakeMailApp {
 				$this->outbox[] = ['id' => $message->id, 'type' => $message->type, 'accountId' => $message->accountId, 'subject' => $message->subject,
 					'body' => $message->body, 'sendAt' => $message->sendAt, 'to' => $to, 'cc' => $cc, 'bcc' => $bcc, 'attachments' => $attachments]
 					+ ($message->inReplyToMessageId === null ? [] : ['inReplyToMessageId' => $message->inReplyToMessageId]);
+				$this->staged[$message->id] = $message;
 				return $message;
+			},
+			'getMessage' => function (int $id, string $userId): FakeLocalMessage {
+				$this->journal[] = 'outbox:read';
+				return $this->staged[$id];
+			},
+			'handleDraft' => function (object $account, int $id): void {
+				$this->journal[] = 'outbox:consume-draft';
+				$this->messages[$id]['onServer'] = false;
 			},
 			'sendMessage' => function (FakeLocalMessage $message, object $account): FakeLocalMessage {
 				$this->journal[] = 'outbox:send';

@@ -59,7 +59,7 @@ abstract class MailSaveAttachmentTestCase extends FilesToolsTestCase {
 			new \OCA\Mcp\Platform\Backups\BackupLocation($this->createMock(\OCA\Mcp\Platform\Backups\BackupSettingsDocument::class)));
 		$files = new ProtectedFileDestination(new ActorRoot($root, $session), $creation, new SharedWriteGuard($access),
 			$access, new FilesAccessGuard($this->config->mock($this), $this->tagMapper, $root), $this->destinationLogger);
-		$this->sharePolicy->setGrant('alice', 'mail', 'save', true);
+		$this->sharePolicy->setGrant('alice', 'mail', 'save_attachments', true);
 		$apps = $this->createMock(\OCP\App\IAppManager::class); $apps->method('getAppVersion')->willReturn('5.10.11');
 		$this->save = new MailSaveContext($this->sharePolicy, $this->mail, $apps,
 			new MailMessageLocator(new MailGateway($this->mail), new MailMessageGateway($this->mail)),

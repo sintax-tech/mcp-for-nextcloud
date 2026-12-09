@@ -22,7 +22,7 @@ final class MailTagRegistryTest extends TestCase {
 	/** @return void A broken catalogue is an error, never an empty success or an unguarded search. */
 	public function testCatalogueFailurePropagatesWithoutNativeSearchOrResults(): void {
 		[$registry, $policy, $app] = $this->scene();
-		$policy->setGrant('alice', 'mail', 'messages', true);
+		$policy->setGrant('alice', 'mail', 'read', true);
 		$failure = new \RuntimeException('tag catalogue unavailable');
 		$app->tags()->lookupFailure = $failure;
 		try {
@@ -39,7 +39,7 @@ final class MailTagRegistryTest extends TestCase {
 	/** @return void A colleague's tag on the same Message-ID cannot filter the actor's messages. */
 	public function testForeignAndMissingSearchTagsHaveTheSameEmptyEnvelopeWithoutQueries(): void {
 		[$registry, $policy, $app] = $this->scene();
-		$policy->setGrant('alice', 'mail', 'messages', true);
+		$policy->setGrant('alice', 'mail', 'read', true);
 		$app->tags()->links['bob:<m7@example.com>'] = [9];
 		$answers = [];
 		foreach ([9, 999] as $tag) {
@@ -58,7 +58,7 @@ final class MailTagRegistryTest extends TestCase {
 		foreach ([false, true] as $confirm) {
 			$result = $registry->call('mail_set_tags', ['message_id' => 'invalid', 'add' => [], 'confirm' => $confirm], 'alice');
 			self::assertTrue($result['isError']);
-			self::assertSame(ArgumentGrants::message('message_id', 'mail.messages'), $result['content'][0]['text']);
+			self::assertSame(ArgumentGrants::message('message_id', 'mail.read'), $result['content'][0]['text']);
 		}
 		self::assertSame([], $app->tags()->attempts);
 	}
@@ -66,7 +66,7 @@ final class MailTagRegistryTest extends TestCase {
 	/** @return void Reading alone cannot preview or execute a tag write. */
 	public function testMessagesGrantAloneNeverWritesTags(): void {
 		[$registry, $policy] = $this->scene();
-		$policy->setGrant('alice', 'mail', 'messages', true);
+		$policy->setGrant('alice', 'mail', 'read', true);
 		$this->expectException(UnknownToolException::class);
 		$registry->call('mail_set_tags', ['message_id' => 7, 'add' => [1]], 'alice');
 	}
@@ -74,13 +74,13 @@ final class MailTagRegistryTest extends TestCase {
 	/** @return void The plan has no effects; a revoked read grant blocks the confirmed write. */
 	public function testRevocationAfterThePlanPreventsTheNativeEffect(): void {
 		[$registry, $policy, $app] = $this->scene();
-		$policy->setGrant('alice', 'mail', 'messages', true);
+		$policy->setGrant('alice', 'mail', 'read', true);
 		$policy->setGrant('alice', 'mail', 'tags', true);
 		$args = ['message_id' => 7, 'add' => [1]];
 		$plan = $registry->call('mail_set_tags', $args, 'alice')['structuredContent'];
 		self::assertTrue($plan['requiresConfirmation']);
 		self::assertSame([], $app->tags()->attempts);
-		$policy->setGrant('alice', 'mail', 'messages', false);
+		$policy->setGrant('alice', 'mail', 'read', false);
 		$result = $registry->call('mail_set_tags', $args + ['confirm' => true, PlanState::ARGUMENT => $plan[PlanState::ARGUMENT]], 'alice');
 		self::assertTrue($result['isError']);
 		self::assertSame([], $app->tags()->attempts);

@@ -19,7 +19,7 @@ final class MailSaveDiscoveryTest extends TestCase {
 	private function registry(string $version, bool $enabled, bool $save): ToolRegistry {
 		$config = new InMemoryConfig();
 		$policy = InMemoryConfig::policy($config->mock($this), new InMemoryOAuthStore());
-		$policy->setGrant('alice', 'mail', 'save', $save);
+		$policy->setGrant('alice', 'mail', 'save_attachments', $save);
 		$apps = $this->createMock(\OCP\App\IAppManager::class);
 		$apps->method('getAppVersion')->willReturn($version); $apps->method('isEnabledForUser')->willReturn($enabled);
 		$users = $this->createMock(\OCP\IUserManager::class); $users->method('get')->willReturn($this->createMock(\OCP\IUser::class));
@@ -28,7 +28,7 @@ final class MailSaveDiscoveryTest extends TestCase {
 		return new ToolRegistry([$module], $policy, $apps, $users, new \Psr\Log\NullLogger(), null, MailTestModule::capabilities($apps));
 	}
 	public function testSaveIsDeniedByDefaultAndIndependentOfOtherGrants(): void {
-		self::assertFalse(GrantPolicy::defaultGranted('mail', 'save'));
+		self::assertFalse(GrantPolicy::defaultGranted('mail', 'save_attachments'));
 		self::assertNotContains('mail_save_attachment', array_column($this->registry('5.12.5', true, false)->list('alice'), 'name'));
 		$listed = $this->registry('5.10.11', true, true)->list('alice');
 		$save = array_values(array_filter($listed, static fn ($t) => $t['name'] === 'mail_save_attachment'));

@@ -52,7 +52,7 @@ final class MailSaveGuardsTest extends FilesToolsTestCase {
 		]));
 		$this->tree->addFolder('/alice/files/Outros');
 		$this->tree->ops = [];
-		$this->sharePolicy->setGrant('alice', 'mail', 'save', true);
+		$this->sharePolicy->setGrant('alice', 'mail', 'save_attachments', true);
 		$this->wire();
 	}
 

@@ -4,6 +4,9 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 declare(strict_types=1);
+
+use OCA\Mcp\Mcp\Tools\ToolPresentation;
+
 /**
  * Words of the grant fold notice (Access\Grants\Migration\GrantFold): for each policy (default, group, user) that an
  * update widened or narrowed, what it allows now and why. Operations are named as the matrix stores them
@@ -33,7 +36,10 @@ foreach ($notice['items'] as $item) {
 		['default', 'widened'] => $l->t('Default: %1$s', [$widened]),
 		['group', 'widened'] => $l->t('Group “%1$s”: %2$s', [$subject, $widened]),
 		['user', 'widened'] => $l->t('User “%1$s”: %2$s', [$subject, $widened]),
-		['default', 'lost'] => $l->t('Default: %1$s is no longer allowed by default, because %2$s was not.', [$grant, $others]),
+		['default', 'lost'] => match ([$grant, $item['missing']]) {
+			['mail.read', ['messages']] => $l->t('Default: reading accounts, folders, and messages in %1$s now requires a grant, as reading messages did before the update.', [ToolPresentation::moduleTitle('mail')]),
+			default => $l->t('Default: %1$s is no longer allowed by default, because %2$s was not.', [$grant, $others]),
+		},
 		['group', 'lost'] => $l->t('Group “%1$s”: %2$s is no longer granted, because the group did not grant %3$s.', [$subject, $grant, $others]),
 		['user', 'lost'] => match (true) {
 			$grant === 'calendar.read' && $item['missing'] === ['subscriptions']

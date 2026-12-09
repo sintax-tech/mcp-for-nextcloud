@@ -72,7 +72,7 @@ final class MailEffectsContractTest extends TestCase {
 
 	/** @return void mail_set_flags marking a message read: plan, strict confirm, PlanChanged, effect and every refusal */
 	public function testChangingExistingTags(): void {
-		$this->gate->policy()->setGrant(EffectsGate::USER, 'mail', 'messages', true);
+		$this->gate->policy()->setGrant(EffectsGate::USER, 'mail', 'read', true);
 		$flow = (new CriticalFlow('set-tags', 'mail_set_tags', 'mail', 'tags',
 			['message_id' => self::MESSAGE, 'add' => [1]],
 			fn (): array => ['links' => $this->app->tags()->links, 'attempts' => $this->app->tags()->attempts]))

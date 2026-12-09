@@ -32,7 +32,7 @@ function catalog() {
 	return out
 }
 
-test('every operation of the catalog sits in exactly one tier, and the tiers name nothing else', () => {
+test('each catalog operation belongs to a tier or an explicit independent grant', () => {
 	require('./PollsTierCoverage.cjs').assertCatalog(Levels, catalog())
 })
 

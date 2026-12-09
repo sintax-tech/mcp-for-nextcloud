@@ -15,10 +15,10 @@ require_once __DIR__ . '/../../Integration/Compat/UpgradeBaseline.php';
 
 /** Upgrade fixture guards cannot turn removals, unknown additions or malformed input into passing comparisons. */
 final class UpgradeBaselineContractTest extends TestCase {
-	/** @return void Every reviewed 1.5 operation is explicit and denied independently of the old Full levels. */
+	/** @return void Every reviewed 1.5 operation or its current counterpart is explicit and denied independently of the old Full levels. */
 	public function testFifteenCatalogAdditionsStartDenied(): void {
 		foreach (['files' => ['move_across', 'favorites'], 'calendar' => ['availability', 'external_guests'],
-			'mail' => ['reply', 'attach_files'], 'talk' => ['file.initialize']] as $module => $operations) {
+			'mail' => ['send', 'draft', 'read', 'read_attachments', 'save_attachments'], 'talk' => ['file.initialize']] as $module => $operations) {
 			foreach ($operations as $operation) {
 				self::assertTrue(\OCA\Mcp\Access\Grants\GrantPolicy::inCatalog($module, $operation));
 				self::assertFalse(\OCA\Mcp\Access\Grants\GrantPolicy::defaultGranted($module, $operation));

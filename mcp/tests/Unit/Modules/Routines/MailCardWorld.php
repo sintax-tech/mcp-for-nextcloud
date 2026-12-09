@@ -74,7 +74,7 @@ abstract class MailCardWorld extends FilesToolsTestCase {
 		$this->tree->addFolder('/alice/files/Outros');
 		$this->tree->addFolder('/alice/files/Leitura', ['permissions' => \OCP\Constants::PERMISSION_READ]);
 		$this->tree->ops = [];
-		foreach (['mail' => ['messages', 'save'], 'deck' => ['create'], 'routines' => ['mailtask']] as $module => $operations) {
+		foreach (['mail' => ['read', 'save_attachments'], 'deck' => ['create'], 'routines' => ['mailtask']] as $module => $operations) {
 			foreach ($operations as $operation) {
 				$this->sharePolicy->setGrant('alice', $module, $operation, true);
 			}

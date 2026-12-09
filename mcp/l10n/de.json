@@ -2745,6 +2745,11 @@
     "The matching text touches a custom XML boundary." : "Der Treffer berührt die Grenze von benutzerdefiniertem XML.",
     "The matching text touches a text direction boundary." : "Der Treffer berührt die Grenze eines Textrichtungswechsels.",
     "text byte %s" : "Textbyte %s",
-    "Edit and Move Across Storages" : "Bearbeiten und zwischen Speichern verschieben"
+    "Edit and Move Across Storages" : "Bearbeiten und zwischen Speichern verschieben",
+    "This presentation has too much slide or notes XML for its file size to be edited safely. Reduce embedded media or use the Nextcloud editor." : "Die Folien oder Notizen dieser Präsentation enthalten für die Dateigröße zu viel XML für eine sichere Bearbeitung. Reduzieren Sie eingebettete Medien oder verwenden Sie den Nextcloud-Editor.",
+    "Speaker notes for slide %s exceed the safe XML limit for this file size." : "Die Sprechernotizen für Folie %s überschreiten das sichere XML-Limit für diese Dateigröße.",
+    "Slide %s exceeds the safe XML limit for this file size." : "Folie %s überschreitet das sichere XML-Limit für diese Dateigröße.",
+    "Specify a slide to narrow the search." : "Geben Sie eine Folie an, um die Suche einzugrenzen.",
+    "Search without notes to edit only the slide." : "Suchen Sie ohne Notizen, um nur die Folie zu bearbeiten."
 },"pluralForm" : "nplurals=2; plural=(n != 1);"
 }

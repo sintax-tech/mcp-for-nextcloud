@@ -32,28 +32,30 @@ final class PptxMemoryTest extends TestCase {
 		yield 'oversized text refused' => [19000000, 'text', false];
 	}
 
-	/** @return iterable<string,array{int,string,bool}> archives close to the file-read ceiling */
+	/** @return iterable<string,array{int,string,bool,3?:string,4?:int}> media-heavy archives and their XML profiles */
 	public static function mediaCases(): iterable {
 		foreach (['incompressible', 'compressible'] as $media) {
 			yield "$media media and oversized text" => [6200000, $media, false];
 			yield "$media media and an editable slide" => [2750000, $media, true];
 		}
+		yield 'incompressible media and 54000 empty runs' => [54000, 'incompressible', true, 'empty-runs', 18200000];
+		yield 'incompressible media and dense runs' => [21000, 'incompressible', true, 'runs', 18200000];
 	}
 
 	#[DataProvider('mediaCases')]
-	public function testNativeMemoryWithMedia(int $size, string $media, bool $accepted): void {
+	public function testNativeMemoryWithMedia(int $size, string $media, bool $accepted, string $xmlMode = 'text', int $archiveBytes = 20 * 1024 * 1024): void {
 		$path = tempnam(sys_get_temp_dir(), 'of3-rss-media');
 		try {
-			$generator = proc_open([PHP_BINARY, __DIR__ . '/PptxMemoryFixture.php', (string)$size, 'generate-' . $media, $path],
+			$generator = proc_open([PHP_BINARY, __DIR__ . '/PptxMemoryFixture.php', (string)$size, 'generate-' . $media, $path, $xmlMode, (string)$archiveBytes],
 				[1 => ['pipe', 'w'], 2 => ['redirect', 1]], $pipes);
 			self::assertIsResource($generator);
 			$output = stream_get_contents($pipes[1]); fclose($pipes[1]);
 			self::assertSame(0, proc_close($generator), $output);
 			clearstatcache(true, $path);
-			self::assertGreaterThan(19 * 1024 * 1024, filesize($path));
-			self::assertLessThan(20 * 1024 * 1024, filesize($path));
+			self::assertGreaterThan($archiveBytes - 8192, filesize($path));
+			self::assertLessThan($archiveBytes, filesize($path));
 			$this->assertMemoryCeiling($accepted ? 'accepted' :
-				'refused: This presentation has too much slide or notes XML for its file size to be edited safely.',
+				'refused: Slide 1 exceeds the safe XML limit for this file size. Specify a slide to narrow the search.',
 				['0', 'media', $path]);
 		} finally {
 			unlink($path);
@@ -83,7 +85,7 @@ final class PptxMemoryTest extends TestCase {
 		$pattern = PHP_OS_FAMILY === 'Darwin' ? '/(\d+)\s+maximum resident set size/' : '/Maximum resident set size \(kbytes\):\s*(\d+)/';
 		self::assertSame(1, preg_match($pattern, $timing, $match), $timing);
 		$rss = (int)$match[1] * (PHP_OS_FAMILY === 'Darwin' ? 1 : 1024);
-		self::assertLessThanOrEqual(128 * 1024 * 1024, $rss, 'Native RSS: ' . $rss . "\n" . $timing);
+		self::assertLessThanOrEqual(120 * 1024 * 1024, $rss, 'Native RSS: ' . $rss . "\n" . $timing);
 		self::assertSame($answer, trim($output));
 	}
 }

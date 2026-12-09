@@ -9,6 +9,7 @@ namespace OCA\Mcp\Modules\Files\Office\Pptx;
 
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use OCA\Mcp\Access\ResourceScope\FilesAccessGuard;
+use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Modules\Files\Editing\ReplaceSource;
 use OCA\Mcp\Modules\Files\Extraction\FileReadLimit;
 use OCA\Mcp\Modules\Files\Presentation\OfficePptxMessages;
@@ -66,13 +67,13 @@ final class PptxReplaceReceipt {
 				'message' => OfficePptxMessages::writeUnconfirmed($backup),
 			]);
 		}
-		$confirmed = $this->confirmContent($uid, (string)$built['inspect']['path'], $selected, (string)$built['analysis']['expectedParagraph']);
-		if (!$confirmed) {
+		$confirmation = $this->confirmContent($uid, (string)$built['inspect']['path'], $selected, (string)$built['analysis']['expectedParagraph']);
+		if ($confirmation !== true) {
 			return array_merge($receipt, $details, [
 				'outcome' => 'uncertain',
 				'verified' => false,
 				'contentVerified' => false,
-				'message' => OfficePptxMessages::writeUnconfirmed($backup),
+				'message' => OfficePptxMessages::writeUnconfirmed($backup) . (is_string($confirmation) ? ' ' . $confirmation : ''),
 			]);
 		}
 		return array_merge($receipt, $details, [
@@ -88,10 +89,10 @@ final class PptxReplaceReceipt {
 	 * @param string $path normalized path of the written file
 	 * @param array<string, mixed> $selected targeted slide/notes match
 	 * @param string $expectedParagraph exact paragraph text expected after replacement
-	 * @return bool whether the re-read PPTX confirms the replacement
+	 * @return bool|string whether the re-read PPTX confirms the replacement, or a safe reason for failure
 	 * @throws PolicyUnavailable when the Files scope cannot be read
 	 */
-	private function confirmContent(string $uid, string $path, array $selected, string $expectedParagraph): bool {
+	private function confirmContent(string $uid, string $path, array $selected, string $expectedParagraph): bool|string {
 		try {
 			$this->visibility->clearCache();
 			$this->visibility->assertScopeReadable();
@@ -108,6 +109,8 @@ final class PptxReplaceReceipt {
 			);
 		} catch (PolicyUnavailable $e) {
 			throw $e;
+		} catch (ToolFailure $e) {
+			return $e->getMessage();
 		} catch (Throwable) {
 			return false;
 		}

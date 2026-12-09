@@ -35,7 +35,18 @@ final class OfficePptxMessages {
 
 	/** @return string refusal when the editable XML and stored archive exceed the joint memory budget */
 	public static function archiveXmlTooLarge(): string {
-		return Translator::t('This presentation has too much slide or notes XML for its file size to be edited safely.');
+		return Translator::t('This presentation has too much slide or notes XML for its file size to be edited safely. Reduce embedded media or use the Nextcloud editor.');
+	}
+
+	/** @param int $slide presentation-order number @param bool $notes whether scanning notes @param bool $filtered explicit slide filter @return string contextual refusal */
+	public static function scanArchiveXmlTooLarge(int $slide, bool $notes, bool $filtered): string {
+		$message = $notes
+			? Translator::t('Speaker notes for slide %s exceed the safe XML limit for this file size.', [(string)$slide])
+			: Translator::t('Slide %s exceeds the safe XML limit for this file size.', [(string)$slide]);
+		if (!$filtered) {
+			$message .= ' ' . Translator::t('Specify a slide to narrow the search.');
+		}
+		return $notes ? $message . ' ' . Translator::t('Search without notes to edit only the slide.') : $message;
 	}
 
 	/** @param int $slide presentation-order number @param bool $notes whether scanning notes @return string contextual refusal */

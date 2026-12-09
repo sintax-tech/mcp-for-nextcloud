@@ -200,7 +200,7 @@ final class PptxDocument {
 				$number = $slide['number'];
 				$isNotes = $target['isNotes'];
 				$filtered = $slideFilter !== null;
-				$xml = $budget->read($target['part'], OfficePptxMessages::scanPartTooLarge($number, $isNotes, $filtered), $isNotes);
+				$xml = $budget->read($target['part'], $number, $isNotes);
 				$scan = PptxScan::part($xml, $isNotes, $find, $replace, $number, $filtered);
 				unset($xml);
 				$paragraphs += $scan['paragraphs'];

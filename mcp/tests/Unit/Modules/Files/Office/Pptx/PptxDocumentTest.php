@@ -298,6 +298,40 @@ final class PptxDocumentTest extends TestCase {
 		$this->pptx->prepare($bytes, 'needle', 'ok', 1, null, true, self::MAX_BYTES);
 	}
 
+	/** A large slide in a media-heavy deck can be excluded by filtering to the intended slide. */
+	public function testArchiveBudgetIdentifiesSlideAndFilterAllowsEdit(): void {
+		$bytes = $this->pptxWithXmlPadding(['ppt/slides/slide2.xml' => 3500000], 15 * 1024 * 1024);
+		$this->expectFailure(fn () => $this->pptx->prepare($bytes, 'Q3 results', 'Q4 results', null, null, false, self::MAX_BYTES),
+			'Slide 1 exceeds the safe XML limit for this file size. Specify a slide to narrow the search.');
+		$result = $this->pptx->prepare($bytes, 'Q3 results', 'Q4 results', 2, null, false, self::MAX_BYTES);
+		self::assertSame(2, $result['selected']['slide']);
+		self::assertSame('Q4 results', $result['expectedParagraph']);
+	}
+
+	/** An explicitly selected slide remains editable when oversized notes are excluded. */
+	public function testArchiveBudgetIdentifiesNotesAndExcludingNotesAllowsEdit(): void {
+		$bytes = $this->pptxWithXmlPadding(['ppt/notesSlides/notesSlide2.xml' => 3500000], 15 * 1024 * 1024);
+		$this->expectFailure(fn () => $this->pptx->prepare($bytes, 'needle', 'new', 1, null, true, self::MAX_BYTES),
+			'Speaker notes for slide 1 exceed the safe XML limit for this file size. Search without notes to edit only the slide.');
+		$result = $this->pptx->prepare($bytes, 'needle', 'new', 1, null, false, self::MAX_BYTES);
+		self::assertSame('new', $result['expectedParagraph']);
+	}
+
+	/** A replacement that outgrows the XML budget is refused before the edited archive is built. */
+	public function testArchiveBudgetOffersAnAlternativeWhenRewriting(): void {
+		$bytes = $this->pptxWithXmlPadding(['ppt/slides/slide2.xml' => 3320000], 15 * 1024 * 1024);
+		$this->expectFailure(fn () => $this->pptx->prepare($bytes, 'needle', str_repeat('x', 65536), 1, null, false, self::MAX_BYTES),
+			'Reduce embedded media or use the Nextcloud editor.');
+	}
+
+	/** The verification refusal suggests ways to edit when there is no search scope to narrow. */
+	public function testArchiveBudgetOffersAnAlternativeWhenVerifying(): void {
+		$part = 'ppt/slides/slide2.xml';
+		$bytes = $this->pptxWithXmlPadding([$part => 3500000], 15 * 1024 * 1024);
+		$this->expectFailure(fn () => $this->pptx->verifyParagraph($bytes, $part, false, 0, 0, 'needle'),
+			'Reduce embedded media or use the Nextcloud editor.');
+	}
+
 	/** Markup compatibility in any relationship part is refused, including parts outside the slide path. */
 	public function testCompatibilityInUnusedRelationshipsIsRefused(): void {
 		$bytes = $this->richPptx(['ppt/_rels/unused.xml.rels' =>
@@ -513,14 +547,24 @@ final class PptxDocumentTest extends TestCase {
 		}
 	}
 
-	/** @param array<string,int> $padding trailing XML whitespace per part @return string archive with large XML parts */
-	private function pptxWithXmlPadding(array $padding): string {
-		$package = $this->packages->open(OoxmlFixture::pptx([[OoxmlFixture::shape('', 'needle'), '']]));
+	/** @param array<string,int> $padding XML padding per part @param int $mediaBytes stored video payload @return string archive with large XML parts */
+	private function pptxWithXmlPadding(array $padding, int $mediaBytes = 0): string {
+		$package = $this->packages->open(OoxmlFixture::pptx($mediaBytes > 0
+			? [[OoxmlFixture::shape('', 'needle'), ''], [OoxmlFixture::shape('', 'Q3 results'), null]]
+			: [[OoxmlFixture::shape('', 'needle'), '']]));
 		try {
 			$parts = [];
 			foreach ($package->entries() as $entry) {
 				$name = $entry['name'];
-				$parts[$name] = $package->part($name) . str_repeat(' ', $padding[$name] ?? 0);
+				$xml = $package->part($name);
+				$length = $padding[$name] ?? 0;
+				$parts[$name] = $mediaBytes > 0 && $length > 0
+					? str_replace('</p:cSld>', '</p:cSld><p:extLst><p:ext uri="test">' . str_repeat('x', $length) . '</p:ext></p:extLst>', $xml)
+					: $xml . str_repeat(' ', $length);
+			}
+			if ($mediaBytes > 0) {
+				$parts['ppt/media/video.mp4'] = random_bytes($mediaBytes);
+				$padding['ppt/media/video.mp4'] = 1;
 			}
 			// Store padded parts as-is to exercise the XML budget rather than the ZIP compression ratio.
 			return OoxmlFixture::zip($parts, $padding);

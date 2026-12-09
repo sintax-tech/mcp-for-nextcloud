@@ -21,7 +21,8 @@ use PHPUnit\Framework\TestCase;
 		$size = (int)($GLOBALS['argv'][1] ?? 0);
 		$mode = $GLOBALS['argv'][2] ?? 'runs';
 		if (isset($GLOBALS['argv'][3]) && str_starts_with($mode, 'generate-')) {
-			$this->mediaFixture($size, $mode === 'generate-compressible', $GLOBALS['argv'][3]);
+			$this->mediaFixture($size, $mode === 'generate-compressible', $GLOBALS['argv'][3],
+				$GLOBALS['argv'][4], (int)$GLOBALS['argv'][5]);
 			return;
 		}
 		$temp = $this->createMock(ITempManager::class);
@@ -75,8 +76,8 @@ use PHPUnit\Framework\TestCase;
 	}
 
 	/** Builds the archive in the untimed fixture process so test RSS measures only the editor and receipt. */
-	private function mediaFixture(int $textBytes, bool $compressible, string $path): void {
-		file_put_contents($path, $this->store($this->part($textBytes, 'text')));
+	private function mediaFixture(int $size, bool $compressible, string $path, string $xmlMode, int $archiveBytes): void {
+		file_put_contents($path, $this->store($this->part($size, $xmlMode)));
 		$zip = new ZipArchive();
 		self::assertTrue($zip->open($path));
 		if ($compressible) {
@@ -85,7 +86,7 @@ use PHPUnit\Framework\TestCase;
 		}
 		self::assertTrue($zip->close());
 		clearstatcache(true, $path);
-		$remaining = 20 * 1024 * 1024 - 4096 - filesize($path);
+		$remaining = $archiveBytes - 4096 - filesize($path);
 		self::assertTrue($zip->open($path));
 		foreach ([intdiv($remaining, 2), $remaining - intdiv($remaining, 2)] as $index => $size) {
 			$name = 'ppt/media/image' . $index . '.png';
@@ -179,6 +180,7 @@ use PHPUnit\Framework\TestCase;
 			: str_repeat(match ($mode) {
 				'pi', 'notes' => '<?a?>b',
 				'comment' => '<!---->b',
+				'empty-runs' => '<a:r><a:t/></a:r>',
 				default => '<a:r><a:rPr b="1"/><a:t>abc</a:t></a:r>',
 			}, $size);
 		$body .= $mode === 'mixed' ? '<a:r><a:t>' . str_repeat('x', 3000000) . '</a:t></a:r>' : '';

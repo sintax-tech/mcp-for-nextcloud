@@ -33,12 +33,13 @@ final class PptxScanBudget {
 
 	/**
 	 * @param string $part resolved ZIP member
-	 * @param string|null $refusal contextual per-part refusal
+	 * @param int|null $slide presentation-order number for a slide or notes part
 	 * @param bool $isNotes whether excluding notes would skip this part
 	 * @return string preflighted XML
 	 * @throws ToolFailure if the per-part or total search budget is exceeded
 	 */
-	public function read(string $part, ?string $refusal = null, bool $isNotes = false): string {
+	public function read(string $part, ?int $slide = null, bool $isNotes = false): string {
+		$refusal = $slide !== null ? OfficePptxMessages::scanPartTooLarge($slide, $isNotes, $this->filtered) : null;
 		$size = $this->partSizes[$part];
 		if ($size > PptxEditLimits::MAX_BYTES) {
 			throw new ToolFailure($refusal ?? OfficePptxMessages::editTooLarge());
@@ -48,9 +49,8 @@ final class PptxScanBudget {
 			throw new ToolFailure(OfficePptxMessages::scanTotalTooLarge($this->filtered, $isNotes));
 		}
 
-		// A contextual refusal identifies a slide or notes part that can reach the editing DOM.
-		if ($refusal !== null) {
-			PptxEditLimits::assertFitsArchive($size, $this->editablePartBudget);
+		if ($slide !== null && $size > $this->editablePartBudget) {
+			throw new ToolFailure(OfficePptxMessages::scanArchiveXmlTooLarge($slide, $isNotes, $this->filtered));
 		}
 		$xml = $this->package->part($part);
 		try {
@@ -65,8 +65,8 @@ final class PptxScanBudget {
 		if ($this->costLeft < 0) {
 			throw new ToolFailure(OfficePptxMessages::scanTotalTooLarge($this->filtered, $isNotes));
 		}
-		if ($refusal !== null) {
-			PptxEditLimits::assertFitsArchive($cost, $this->editablePartBudget);
+		if ($slide !== null && $cost > $this->editablePartBudget) {
+			throw new ToolFailure(OfficePptxMessages::scanArchiveXmlTooLarge($slide, $isNotes, $this->filtered));
 		}
 		return $xml;
 	}

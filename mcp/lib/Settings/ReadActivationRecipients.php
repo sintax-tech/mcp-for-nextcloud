@@ -10,24 +10,24 @@ namespace OCA\Mcp\Settings;
 use OCA\Mcp\Access\Grants\GrantMatrix;
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Access\Guests\GuestRestrictions;
-use OCA\Mcp\Access\Policy\PolicyResolver;
-use OCP\IGroupManager;
+use OCA\Mcp\Access\Policy\GroupSourceClassifier;
+use OCA\Mcp\Access\Policy\OptionalAppDefaultReads;
 use OCP\IUserManager;
 
 /** Identifies people for whom a native enablement opens a default MCP read. */
 final class ReadActivationRecipients {
 	/**
 	 * @param GrantPolicy $policy current connected users
-	 * @param PolicyResolver $resolver read-only effective policy snapshots
+	 * @param OptionalAppDefaultReads $reads targeted default reads, independent of other modules
 	 * @param IUserManager $users native account lookup
-	 * @param IGroupManager $groups native app audience membership
+	 * @param GroupSourceClassifier $groups fresh native members by group
 	 * @param GuestRestrictions $guests native Guests app access filter
 	 */
 	public function __construct(
 		private GrantPolicy $policy,
-		private PolicyResolver $resolver,
+		private OptionalAppDefaultReads $reads,
 		private IUserManager $users,
-		private IGroupManager $groups,
+		private GroupSourceClassifier $groups,
 		private GuestRestrictions $guests,
 	) {}
 
@@ -45,34 +45,36 @@ final class ReadActivationRecipients {
 	/**
 	 * @param string $app app whose audience expanded
 	 * @param list<string> $before former group audience (empty when unavailable)
+	 * @param list<string>|null $audience current group audience (null when enabled for everyone)
 	 * @return list<array{uid:string,name:string,module:string}> affected users and their newly available modules
 	 */
-	public function affected(string $app, array $before): array {
-		$modules = self::modules()[$app] ?? [];
-		$names = [];
-		foreach ($this->policy->connectedUsers() as $uid) {
-			$user = $this->users->get($uid);
-			if ($user === null || !$user->isEnabled() || !$this->guests->allowsApp($uid, $app)
-				|| ($before !== [] && array_intersect($before, $this->groups->getUserGroupIds($user)) !== [])) {
-				continue;
-			}
-			$names[$uid] = $user->getDisplayName();
+	public function affected(string $app, array $before, ?array $audience): array {
+		if (!$this->policy->globalEnabled()) {
+			return [];
 		}
-		$affected = [];
-		foreach (array_chunk(array_keys($names), GrantMatrix::PAGE_SIZE) as $batch) {
-			$contexts = $this->resolver->beginMany($batch, false);
-			try {
-				foreach ($contexts as $uid => $context) {
-					foreach ($modules as $module) {
-						$read = $context->resolveEffective($module, 'read');
-						if ($read->allowed === true && $read->grantResolution->source === 'default' && $read->scopeResolution->count() !== 0) {
-							$affected[] = ['uid' => (string)$uid, 'name' => $names[$uid], 'module' => $module];
-						}
-					}
+		$uids = array_fill_keys($this->policy->connectedUsers(), true);
+		foreach ($before as $gid) {
+			$uids = array_diff_key($uids, array_fill_keys($this->groups->members($gid), true));
+		}
+		if ($audience !== null) {
+			$admitted = [];
+			foreach (array_diff($audience, $before) as $gid) {
+				$admitted += array_fill_keys($this->groups->members($gid), true);
+			}
+			$uids = array_intersect_key($uids, $admitted);
+		}
+
+		$candidates = array_map('strval', array_keys($uids));
+		$affected = $names = [];
+		foreach (self::modules()[$app] ?? [] as $module) {
+			foreach ($this->reads->uids($module, $candidates) as $uid) {
+				if (!array_key_exists($uid, $names)) {
+					$user = $this->users->get($uid);
+					$names[$uid] = $user !== null && $user->isEnabled() && $this->guests->allowsApp($uid, $app)
+						? $user->getDisplayName() : null;
 				}
-			} finally {
-				foreach ($contexts as $context) {
-					$context->close();
+				if ($names[$uid] !== null) {
+					$affected[] = ['uid' => $uid, 'name' => $names[$uid], 'module' => $module];
 				}
 			}
 		}

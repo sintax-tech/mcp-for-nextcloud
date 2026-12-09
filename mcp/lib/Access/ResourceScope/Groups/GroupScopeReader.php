@@ -46,4 +46,12 @@ final class GroupScopeReader {
 			throw new PolicyUnavailable('Cannot read group resource scopes', previous: $e);
 		}
 	}
+	/**
+	 * @param string $module Registered scope family.
+	 * @return list<string> Groups with a stored restriction of this family.
+	 */
+	public function groupsWithScope(string $module): array {
+		return $this->scopes->groupsWithScope($module);
+	}
+
 }

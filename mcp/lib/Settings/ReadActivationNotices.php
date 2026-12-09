@@ -8,8 +8,10 @@ declare(strict_types=1);
 namespace OCA\Mcp\Settings;
 
 use OCA\Mcp\Access\Grants\GrantPolicy;
+use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use OCA\Mcp\Access\Policy\PolicyWriter;
 use OCA\Mcp\Access\Review\ReviewNoticeStore;
+use OCA\Mcp\Db\PolicyStateMapper;
 use OCA\Mcp\Settings\Integration\AppReadAvailability;
 use OCP\IAppConfig;
 use Psr\Log\LoggerInterface;
@@ -20,6 +22,7 @@ final class ReadActivationNotices {
 	/** Shared review notice ID. */
 	public const NOTICE = 'read_activation';
 	private const KEY_PREFIX = 'read_activation_';
+	private const ATTEMPTS = 3;
 
 	/**
 	 * @param IAppConfig $config previously observed app audiences, separate from policy
@@ -27,6 +30,7 @@ final class ReadActivationNotices {
 	 * @param ReadActivationRecipients $recipients policy check for people in the newly available audience
 	 * @param ReviewNoticeStore $notices shared administration notice
 	 * @param PolicyWriter $writer serializes audience changes with the corresponding notice
+	 * @param PolicyStateMapper $state compares the policy generation used to resolve recipients
 	 * @param LoggerInterface $logger reports failed observations on the admin page
 	 */
 	public function __construct(
@@ -35,64 +39,78 @@ final class ReadActivationNotices {
 		private ReadActivationRecipients $recipients,
 		private ReviewNoticeStore $notices,
 		private PolicyWriter $writer,
+		private PolicyStateMapper $state,
 		private LoggerInterface $logger,
 	) {}
 
 	/**
-	 * Record a native activation or reconcile the current audience on the next admin page load.
+	 * Reconcile the recorded audience after a native event or on an admin visit.
+	 * An app with no baseline counts as previously unavailable. The first observation enumerates
+	 * all current default readers, including for apps already enabled when MCP is upgraded.
 	 *
 	 * @param string $app Nextcloud app ID
-	 * @param bool $enabled a native enable event establishes a transition even before the first admin visit
-	 * @param bool $disabled a native disable event establishes absence regardless of AppManager's request cache
 	 */
-	public function observe(string $app, bool $enabled = false, bool $disabled = false): void {
-		if (!isset(ReadActivationRecipients::modules()[$app])) {
-			return;
+	public function observe(string $app): void {
+		if (isset(ReadActivationRecipients::modules()[$app])) {
+			$this->config->clearCache(false);
+			$this->reconcile($app);
 		}
+	}
+
+	/** Compare an available app with the last committed observation. */
+	private function reconcile(string $app): void {
 		$key = self::KEY_PREFIX . $app;
-		$raw = $this->config->getValueString(GrantPolicy::APP, $key, lazy: true);
-		$before = $raw === '' ? [] : json_decode($raw, true, flags: JSON_THROW_ON_ERROR);
-		$audience = $disabled ? [] : $this->availability->audience($app);
-		if ($raw !== '' && $before === $audience) {
-			return;
-		}
-		$affected = [];
-		if (($raw !== '' || $enabled) && $before !== null && ($audience === null || array_diff($audience, $before) !== [])) {
-			if ($raw === '') {
-				// Retain the first activation signal if recipient resolution fails before the next admin load.
-				if (!$this->record($key, '', '[]', [])) {
-					return;
-				}
-				$raw = '[]';
+		for ($attempt = 0; $attempt < self::ATTEMPTS; ++$attempt) {
+			$raw = $this->config->getValueString(GrantPolicy::APP, $key, lazy: true);
+			$before = $raw === '' ? [] : json_decode($raw, true, flags: JSON_THROW_ON_ERROR);
+			$setting = $this->availability->setting($app);
+			$audience = $this->availability->audience($app, $setting);
+			if ($before === $audience) {
+				return;
 			}
-			$affected = array_map(static fn (array $item): array => $item + ['app' => $app], $this->recipients->affected($app, $before));
+			$policy = $this->state->state();
+			$expanded = $before !== null && ($audience === null || array_diff($audience, $before) !== []);
+			$affected = $expanded ? $this->recipients->affected($app, $before, $audience) : [];
+			if ($this->record($app, $key, $raw, $setting, $audience, $policy, $affected)) {
+				return;
+			}
+			$this->config->clearCache(false);
 		}
-		$this->record($key, $raw, json_encode($audience, JSON_THROW_ON_ERROR), $affected);
+		throw new PolicyUnavailable('App audience or policy kept changing while recording default reads');
 	}
 
 	/**
+	 * @param string $app Nextcloud app ID
 	 * @param string $key the app audience preference
 	 * @param string $expected the baseline used to resolve the recipients
-	 * @param string $audience the new audience as JSON
-	 * @param list<array{uid:string,name:string,module:string,app:string}> $affected newly available default reads
+	 * @param string $setting the native enabled setting used to resolve the recipients
+	 * @param list<string>|null $audience the new audience
+	 * @param array{revision:string,lock_seq:string,auth_epoch:string} $policy the policy used to resolve the recipients
+	 * @param list<array{uid:string,name:string,module:string}> $affected newly available default reads
 	 * @return bool whether this observation was still current and committed
 	 */
-	private function record(string $key, string $expected, string $audience, array $affected): bool {
-		return $this->writer->underMutex(function () use ($key, $expected, $audience, $affected): bool {
-			if ($this->config->getValueString(GrantPolicy::APP, $key, lazy: true) !== $expected) {
+	private function record(string $app, string $key, string $expected, string $setting, ?array $audience, array $policy, array $affected): bool {
+		return $this->writer->underMutex(function () use ($app, $key, $expected, $setting, $audience, $policy, $affected): bool {
+			$this->config->clearCache(false);
+			$current = $this->state->state();
+			if ($this->config->getValueString(GrantPolicy::APP, $key, lazy: true) !== $expected
+				|| $this->availability->setting($app) !== $setting
+				|| $current['revision'] !== $policy['revision']
+				|| $current['auth_epoch'] !== $policy['auth_epoch']) {
 				return false;
 			}
-			$this->notices->appendHeld(self::NOTICE, $affected);
-			$this->config->setValueString(GrantPolicy::APP, $key, $audience, lazy: true);
+			$this->notices->appendHeld(self::NOTICE, array_map(static fn (array $item): array => $item + ['app' => $app], $affected));
+			$this->config->setValueString(GrantPolicy::APP, $key, json_encode($audience, JSON_THROW_ON_ERROR), lazy: true);
 			return true;
 		});
 	}
 
 	/** Reconcile a missed event or an app becoming supported after a version update. */
 	public function refresh(): void {
+		$this->config->clearCache(false);
 		foreach (array_keys(ReadActivationRecipients::modules()) as $app) {
 			try {
-				$this->observe($app);
+				$this->reconcile($app);
 			} catch (Throwable) {
 				$this->logger->warning('Could not refresh a default MCP read activation notice.', ['app' => 'mcp']);
 			}

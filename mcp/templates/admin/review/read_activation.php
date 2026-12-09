@@ -16,11 +16,11 @@ use OCA\Mcp\Mcp\Tools\ToolPresentation;
 $lines = [];
 foreach ($notice['items'] as $item) {
 	if (is_string($item['module'] ?? null) && is_string($item['uid'] ?? null) && is_string($item['name'] ?? null)) {
-		$lines[] = $l->t('%1$s (%2$s) gained read access to %3$s by default.', [$item['name'], $item['uid'], ToolPresentation::moduleTitle($item['module'])]);
+		$lines[] = $l->t('%1$s (%2$s) has read access to %3$s by default.', [$item['name'], $item['uid'], ToolPresentation::moduleTitle($item['module'])]);
 	}
 }
 return [
-	'title' => $l->t('New default read access'),
-	'intro' => $l->t('An app became available. The people listed below gained read access through the default MCP policy.'),
+	'title' => $l->t('Default read access identified'),
+	'intro' => $l->t('The people listed below have read access through the default MCP policy. This notice covers apps that became available and apps checked for the first time.'),
 	'lines' => $lines,
 ];

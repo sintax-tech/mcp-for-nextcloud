@@ -8,92 +8,129 @@ declare(strict_types=1);
 namespace OCA\Mcp\Tests\Unit\Settings;
 
 use OCA\Mcp\Access\Grants\GrantPolicy;
+use OCA\Mcp\Access\Grants\Migration\GrantFoldGate;
 use OCA\Mcp\Access\Guests\GuestRestrictions;
-use OCA\Mcp\Access\Policy\PolicyOperationContext;
-use OCA\Mcp\Access\Policy\PolicyResolver;
-use OCA\Mcp\Access\ResourceScope\ScopeGuard;
+use OCA\Mcp\Access\Policy\GroupSourceClassifier;
+use OCA\Mcp\Access\Policy\OptionalAppDefaultReads;
+use OCA\Mcp\Access\ResourceScope\Groups\{GroupScopeReader, GroupScopeSource};
 use OCA\Mcp\Access\Review\ReviewNoticeStore;
-use OCA\Mcp\Db\ResourceScopeMapper;
+use OCA\Mcp\Db\{GroupGrantsMapper, GroupLifeMapper, GroupResourceScopeMapper, ResourceScopeMapper};
 use OCA\Mcp\Settings\Integration\AppReadAvailability;
 use OCA\Mcp\Settings\ReadActivationNotices;
 use OCA\Mcp\Settings\ReadActivationRecipients;
 use OCA\Mcp\Tests\Unit\Access\Grants\MatrixFixture;
+use OCA\Mcp\Tests\Unit\InMemoryConfig;
 use OCP\App\IAppManager;
 use OCP\IGroupManager;
-use OCP\IUser;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 
-/** Compares a previously observed app audience with its new native group restriction. */
 final class ReadActivationNoticesTest extends TestCase {
-	/** The first visit establishes a baseline. Expansion names only the newly admitted default reader. */
-	public function testOnlyNewDefaultReadersAreReportedAndTheNoticeReopensAfterANewExpansion(): void {
-		$fixture = new MatrixFixture($this);
-		foreach (['existing', 'new', 'denied', 'explicit', 'disconnected', 'guest'] as $uid) {
-			$fixture->addUser($uid, ucfirst($uid));
-		}
+	private MatrixFixture $fixture;
+	private ReviewNoticeStore $store;
+	private ReadActivationNotices $tracker;
+	private ?\Closure $interleave = null;
+
+	protected function setUp(): void {
+		$this->fixture = new MatrixFixture($this);
+		$this->fixture->addUser('first', 'First', groups: ['g1']);
+		$this->fixture->addUser('second', 'Second', groups: ['g2']);
+		$this->tracker = $this->tracker();
+		$this->store = new ReviewNoticeStore($this->fixture->appConfig->worker($this), $this->fixture->writer());
+	}
+
+	public function testFirstAdminVisitAndTheEnableEventRecordTheSameActivationOnce(): void {
+		$this->setAudience(['g1']);
+		$this->tracker->refresh();
+		self::assertSame(['first'], $this->readers());
+		$this->tracker->observe('notes');
+		self::assertSame(['first'], $this->readers());
+	}
+
+	public function testConcurrentExpansionRetriesFromTheBaselineWrittenByTheOtherEvent(): void {
+		$otherWorker = $this->tracker();
+		$this->tracker->refresh();
+		$this->setAudience(['g1', 'g2']);
+		$this->interleave = function () use ($otherWorker): void {
+			$this->setAudience(['g1']);
+			$otherWorker->observe('notes');
+			$this->setAudience(['g1', 'g2']);
+		};
+		$this->tracker->observe('notes');
+		self::assertSame(['first', 'second'], $this->readers());
+		self::assertSame('["g1","g2"]', $this->fixture->appConfig->stored['mcp']['read_activation_notes']);
+	}
+
+	public function testConcurrentContractionInvalidatesTheInFlightExpansionWithoutHidingTheNextOne(): void {
+		$otherWorker = $this->tracker();
+		$this->setAudience(['g1']);
+		$this->tracker->observe('notes');
+		$this->store->dismiss(ReadActivationNotices::NOTICE);
+		$this->setAudience(['g1', 'g2']);
+		$this->interleave = function () use ($otherWorker): void {
+			$this->setAudience(['g1']);
+			$otherWorker->observe('notes');
+		};
+		$this->tracker->observe('notes');
+		self::assertSame([], $this->readers());
+		self::assertSame('["g1"]', $this->fixture->appConfig->stored['mcp']['read_activation_notes']);
+		$this->setAudience(['g1', 'g2']);
+		$this->tracker->observe('notes');
+		self::assertSame(['second'], $this->readers());
+	}
+
+	public function testContractionPersistsWithoutReopeningTheNoticeAndLaterExpansionReopensIt(): void {
+		$this->setAudience(['g1', 'g2']);
+		$this->tracker->observe('notes');
+		self::assertSame(['first', 'second'], $this->readers());
+		$this->store->dismiss(ReadActivationNotices::NOTICE);
+
+		$this->setAudience(['g1']);
+		$this->tracker->observe('notes');
+		self::assertSame([], $this->readers());
+		self::assertSame('["g1"]', $this->fixture->appConfig->stored['mcp']['read_activation_notes']);
+		$this->setAudience(['g1', 'g2']);
+		$this->tracker->observe('notes');
+		self::assertSame(['second'], $this->readers());
+	}
+
+	private function tracker(): ReadActivationNotices {
 		$policy = $this->createMock(GrantPolicy::class);
-		$policy->method('connectedUsers')->willReturn(array_keys($fixture->users));
+		$policy->method('globalEnabled')->willReturn(true);
+		$policy->method('connectedUsers')->willReturn(['first', 'second']);
 		$groups = $this->createMock(IGroupManager::class);
-		$groups->method('getUserGroupIds')->willReturnCallback(static fn (IUser $user): array => [$user->getUID() === 'existing' ? 'old' : 'added']);
+		$groups->method('getBackends')->willReturn([$this->fixture->backend()]);
 		$guests = $this->createMock(GuestRestrictions::class);
-		$guests->method('allowsApp')->willReturnCallback(static fn (string $uid): bool => $uid !== 'guest');
-
-		$audience = ['old'];
+		$guests->method('allowsApp')->willReturnCallback(function (): bool {
+			$interleave = $this->interleave;
+			$this->interleave = null;
+			$interleave?->__invoke();
+			return true;
+		});
 		$apps = $this->createMock(IAppManager::class);
-		$apps->method('isEnabledForAnyone')->willReturnCallback(static fn (string $app): bool => $app === 'notes');
-		$apps->method('getAppRestriction')->willReturnCallback(static function () use (&$audience): array {
-			return $audience;
-		});
-		$writer = $fixture->writer();
-		$scope = ScopeGuard::read($this->createMock(ResourceScopeMapper::class), null);
-		$resolver = $this->createMock(PolicyResolver::class);
-		$beforeRead = null;
-		$resolver->method('beginMany')->willReturnCallback(static function (array $uids, bool $observe) use (&$audience, &$beforeRead, $writer, $scope): array {
-			self::assertFalse($observe);
-			$interleaved = $beforeRead;
-			$beforeRead = null;
-			$interleaved?->__invoke();
-			$contexts = [];
-			foreach ($uids as $uid) {
-				$raw = ['eligible' => ['present' => true, 'value' => '1']];
-				if ($uid !== 'disconnected') {
-					$raw['connected'] = ['present' => true, 'value' => '1'];
-				}
-				if ($uid === 'denied') {
-					$raw['deny_module_notes'] = ['present' => true, 'value' => '0'];
-				}
-				if ($uid === 'explicit') {
-					$raw['grant_notes_read'] = ['present' => true, 'value' => '1'];
-				}
-				$enabled = in_array($uid === 'existing' ? 'old' : 'added', $audience, true);
-				$contexts[$uid] = new PolicyOperationContext('0', $writer, $raw, [], true, true, ['notes' => $enabled], false, false, $scope);
-			}
-			return $contexts;
-		});
-		$config = $fixture->appConfig->worker($this);
-		$store = new ReviewNoticeStore($config, $writer);
-		$tracker = new ReadActivationNotices($config, new AppReadAvailability($apps),
-			new ReadActivationRecipients($policy, $resolver, $fixture->userManager(), $groups, $guests), $store, $writer, new NullLogger());
-		$tracker->refresh();
-		self::assertNull($store->get(ReadActivationNotices::NOTICE));
+		$apps->method('getAlwaysEnabledApps')->willReturn([]);
+		$policyConfig = $this->fixture->policyConfig;
+		$db = InMemoryConfig::groupDatabase($policyConfig)->connection();
+		$classifier = new GroupSourceClassifier($groups);
+		$reads = new OptionalAppDefaultReads($policyConfig, new GrantFoldGate($policyConfig),
+			new GroupGrantsMapper($db), new GroupLifeMapper($db), $classifier, new ResourceScopeMapper($db),
+			new GroupScopeReader(new GroupResourceScopeMapper($db), new GroupScopeSource($groups)));
 
-		$audience = ['old', 'added'];
-		$beforeRead = static fn () => $tracker->observe('notes', enabled: true);
-		$tracker->refresh();
-		$notice = ['items' => [['uid' => 'new', 'name' => 'New', 'module' => 'notes', 'app' => 'notes']], 'total' => 1];
-		self::assertSame($notice, $store->get(ReadActivationNotices::NOTICE));
-		$tracker->observe('notes', enabled: true);
-		self::assertSame($notice, $store->get(ReadActivationNotices::NOTICE));
-		$store->dismiss(ReadActivationNotices::NOTICE);
-		$tracker->refresh();
-		self::assertNull($store->get(ReadActivationNotices::NOTICE));
+		$config = $this->fixture->appConfig->worker($this);
+		$writer = $this->fixture->writer();
+		return new ReadActivationNotices($config, new AppReadAvailability($apps, $config),
+			new ReadActivationRecipients($policy, $reads, $this->fixture->userManager(), $classifier, $guests),
+			new ReviewNoticeStore($config, $writer), $writer, $this->fixture->state(), new NullLogger());
+	}
 
-		$audience = ['old'];
-		$tracker->observe('notes', enabled: true);
-		self::assertNull($store->get(ReadActivationNotices::NOTICE));
-		$audience = ['old', 'added'];
-		$tracker->observe('notes', enabled: true);
-		self::assertSame($notice, $store->get(ReadActivationNotices::NOTICE));
+	/** @param list<string> $groups the group audience persisted by Nextcloud before publishing an event */
+	private function setAudience(array $groups): void {
+		$this->fixture->appConfig->worker($this)->setValueString('notes', 'enabled', json_encode($groups, JSON_THROW_ON_ERROR));
+	}
+
+	/** @return list<string> */
+	private function readers(): array {
+		return array_column((new ReviewNoticeStore($this->fixture->appConfig->worker($this), $this->fixture->writer()))
+			->get(ReadActivationNotices::NOTICE)['items'] ?? [], 'uid');
 	}
 }

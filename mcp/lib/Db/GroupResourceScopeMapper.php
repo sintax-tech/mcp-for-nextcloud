@@ -45,6 +45,30 @@ final class GroupResourceScopeMapper {
 	}
 
 	/**
+	 * @param string $module Registered scope family.
+	 * @return list<string> Groups with a stored restriction for this family.
+	 */
+	public function groupsWithScope(string $module): array {
+		ScopeFamilies::for($module);
+		$qb = $this->db->getQueryBuilder();
+		$result = $qb->select('group_key', 'group_id')->from(self::MODES_TABLE)
+			->where($qb->expr()->eq('module', $qb->createNamedParameter($module)))->executeQuery();
+		$groups = [];
+		try {
+			while (($row = $result->fetch()) !== false) {
+				$gid = $row['group_id'] ?? null;
+				if (!is_string($gid) || ($row['group_key'] ?? null) !== IdentityKey::group($gid)) {
+					throw new \UnexpectedValueException('Invalid stored group scope identity');
+				}
+				$groups[] = $gid;
+			}
+		} finally {
+			$result->closeCursor();
+		}
+		return $groups;
+	}
+
+	/**
 	 * @param int $offset Nonnegative bounded offset in stored modes.
 	 * @param int $limit Between 1 and 51 modes, including the caller's one-row lookahead.
 	 * @return list<GroupScope> Validated scopes in deterministic digest/family order.

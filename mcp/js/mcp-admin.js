@@ -1234,16 +1234,17 @@
 
 	/**
 	 * Where a module's values come from, summed over its operations: an individual value on any operation makes the module
-	 * individual (an invalid stored value first), then a group whose policy cannot be read, then a group, then the
+	 * individual (a module denial or invalid stored value first), then a group whose policy cannot be read, then a group, then the
 	 * default.
 	 *
 	 * @param {string[]} operations the module's operations in the catalog
 	 * @param {Object<string, {source: string, groupIds: string[]}>} origins origin per operation, as the API sends it
-	 * @return {{source: string, groupIds: string[]}} source is invalid, individual, unknown, group or default
+	 * @return {{source: string, groupIds: string[]}} source is module_deny, invalid, individual, unknown, group or default
 	 */
 	function originOf(operations, origins) {
 		const sources = operations.map((operation) => origins?.[operation] || { source: 'default', groupIds: [] })
 		const groups = (kind) => [...new Set(sources.filter((origin) => origin.source === kind).flatMap((origin) => origin.groupIds || []))].sort()
+		if (sources.some((origin) => origin.source === 'module_deny')) return { source: 'module_deny', groupIds: [] }
 		if (sources.some((origin) => origin.source === 'invalid')) return { source: 'invalid', groupIds: [] }
 		if (sources.some((origin) => origin.source === 'individual_allow' || origin.source === 'individual_deny')) return { source: 'individual', groupIds: [] }
 		if (sources.some((origin) => origin.source === 'unknown')) return { source: 'unknown', groupIds: groups('unknown') }
@@ -2571,7 +2572,6 @@
 			const name = context.moduleLabels()[module] || module
 			const level = levels.levelOf(module, operations, user.grants[module])
 			const reason = context.unavailableReason(user, module)
-			const denied = operations.some((operation) => user.origins?.grants?.[module]?.[operation]?.source === 'module_deny')
 			if (reason !== null || level === 'unknown') {
 				const unknown = reason === null
 				context.paintState(cell, 'unavailable', unknown ? t('mcp', 'Access is unknown. A group policy or directory is unavailable; retry after checking the group.') : reason)
@@ -2590,9 +2590,11 @@
 					? t('mcp', 'Allows nothing')
 					: t('mcp', 'Allows: {operations}', { operations: allowed.map((operation) => labels[operation] || operation).join(', ') }, undefined, { escape: false })
 				context.paintState(cell, allowed.length === 0 ? 'denied' : 'allowed')
-				const source = denied ? t('mcp', 'Denied for the whole module') : context.markText(origin, kind)
+				const source = origin.source === 'module_deny'
+					? t('mcp', 'Denied for the whole module')
+					: context.markText(origin, kind)
 				const individual = kind === 'exception'
-				const icon = denied ? 'icon-user' : context.markIcon(origin, kind)
+				const icon = context.markIcon(origin, kind)
 				const parts = []
 				if (icon !== null) {
 					const glyph = context.el('span', { className: 'mcp-origin-icon ' + icon })
@@ -2630,6 +2632,7 @@
 			const levels = window.OCA.Mcp.Admin.levels
 			const origins = module === null ? { eligible: user.origins?.eligible } : user.origins?.grants?.[module]
 			const origin = levels.originOf(operations, origins)
+			if (origin.source === 'module_deny') return { origin, mark: 'exception' }
 			if (origin.source !== 'individual' && origin.source !== 'invalid') {
 				return { origin, mark: origin.source }
 			}

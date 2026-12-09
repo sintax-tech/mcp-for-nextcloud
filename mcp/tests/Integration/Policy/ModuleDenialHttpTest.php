@@ -124,7 +124,7 @@ final class ModuleDenialHttpTest extends IntegrationTestCase {
 		$uids = array_column($notice['items'], 'uid');
 		$this->assertContains($defaultId, $uids);
 		$this->assertNotContains($deniedId, $uids);
-		Server::get(ReadActivationNotices::class)->observe('notes', enabled: true);
+		Server::get(ReadActivationNotices::class)->observe('notes');
 		$this->assertSame($notice, $notices->get(ReadActivationNotices::NOTICE));
 		$this->assertSame(['dismissed' => true], $this->request('POST', 'review-notices/read_activation/dismiss', []));
 		$appConfig->clearCache();

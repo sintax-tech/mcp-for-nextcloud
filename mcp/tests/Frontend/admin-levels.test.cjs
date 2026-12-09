@@ -180,6 +180,17 @@ function cellKit({ appsEnabled = true, scope = null, exceptions } = {}) {
 	return { cell: (u) => sandbox.levelCell(u, 'files', files, 0), user, opened }
 }
 
+test('a whole-module denial is marked as an individual exception', () => {
+	const kit = cellKit()
+	const origins = Object.fromEntries(catalog().files.map((operation) => [operation, { source: 'module_deny', groupIds: [] }]))
+	const cell = kit.cell(kit.user([], origins))
+	assert.equal(cell.dataset.origin, 'module_deny')
+	assert.equal(cell.dataset.mark, 'exception')
+	assert.ok(cell.find('mcp-level').classes.has('mcp-level-individual'))
+	assert.ok(cell.find('mcp-origin-icon').classes.has('icon-user'))
+	assert.match(cell.find('mcp-level').attributes['aria-label'], /None\. Denied for the whole module\./)
+})
+
 test('a level cell names the level in words and its origin by an icon, never by colour alone', () => {
 	const kit = cellKit()
 	const edit = ['read', 'edit', 'create', 'move', 'restore']

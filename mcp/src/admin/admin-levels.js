@@ -132,16 +132,17 @@
 
 	/**
 	 * Where a module's values come from, summed over its operations: an individual value on any operation makes the module
-	 * individual (an invalid stored value first), then a group whose policy cannot be read, then a group, then the
+	 * individual (a module denial or invalid stored value first), then a group whose policy cannot be read, then a group, then the
 	 * default.
 	 *
 	 * @param {string[]} operations the module's operations in the catalog
 	 * @param {Object<string, {source: string, groupIds: string[]}>} origins origin per operation, as the API sends it
-	 * @return {{source: string, groupIds: string[]}} source is invalid, individual, unknown, group or default
+	 * @return {{source: string, groupIds: string[]}} source is module_deny, invalid, individual, unknown, group or default
 	 */
 	function originOf(operations, origins) {
 		const sources = operations.map((operation) => origins?.[operation] || { source: 'default', groupIds: [] })
 		const groups = (kind) => [...new Set(sources.filter((origin) => origin.source === kind).flatMap((origin) => origin.groupIds || []))].sort()
+		if (sources.some((origin) => origin.source === 'module_deny')) return { source: 'module_deny', groupIds: [] }
 		if (sources.some((origin) => origin.source === 'invalid')) return { source: 'invalid', groupIds: [] }
 		if (sources.some((origin) => origin.source === 'individual_allow' || origin.source === 'individual_deny')) return { source: 'individual', groupIds: [] }
 		if (sources.some((origin) => origin.source === 'unknown')) return { source: 'unknown', groupIds: groups('unknown') }

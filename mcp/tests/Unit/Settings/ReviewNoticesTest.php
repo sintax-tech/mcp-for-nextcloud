@@ -145,8 +145,8 @@ final class ReviewNoticesTest extends TestCase {
 		$this->store->append('read_activation', [['module' => 'notes', 'uid' => 'ana', 'name' => '<Ana>', 'app' => 'notes']]);
 		$html = self::render($this->notices->forAdmin());
 		$this->assertStringContainsString('data-notice-id="read_activation"', $html);
-		$this->assertStringContainsString('New default read access', $html);
-		$this->assertStringContainsString('&lt;Ana&gt; (ana) gained read access to Notes by default.', $html);
+		$this->assertStringContainsString('Default read access identified', $html);
+		$this->assertStringContainsString('&lt;Ana&gt; (ana) has read access to Notes by default.', $html);
 		$this->assertStringContainsString('class="mcp-review-dismiss"', $html);
 	}
 

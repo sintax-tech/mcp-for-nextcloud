@@ -2862,8 +2862,8 @@
     "{activation}: {operations}" : "{activation}: {operations}",
     "Effective now" : "Acceso efectivo ahora",
     "Allowed after activation" : "Permitido tras la activación",
-    "%1$s (%2$s) gained read access to %3$s by default." : "%1$s (%2$s) obtuvo acceso de lectura a %3$s de forma predeterminada.",
-    "New default read access" : "Nuevo acceso de lectura predeterminado",
-    "An app became available. The people listed below gained read access through the default MCP policy." : "Una aplicación pasó a estar disponible. Las personas de la lista obtuvieron acceso de lectura mediante la política predeterminada de MCP."
+    "%1$s (%2$s) has read access to %3$s by default." : "%1$s (%2$s) tiene acceso de lectura a %3$s de forma predeterminada.",
+    "Default read access identified" : "Acceso de lectura predeterminado detectado",
+    "The people listed below have read access through the default MCP policy. This notice covers apps that became available and apps checked for the first time." : "Las personas de la lista tienen acceso de lectura a través de la política predeterminada de MCP. Este aviso incluye las aplicaciones que pasaron a estar disponibles y las comprobadas por primera vez."
 },"pluralForm" : "nplurals=3; plural=n == 1 ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;"
 }

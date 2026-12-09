@@ -73,9 +73,9 @@ final class ReviewNoticesTest extends TestCase {
 	public function testCalendarSubscriptionDenialExplainsTheReadLossAndRecovery(): void {
 		$html = self::render([['id' => 'grant_fold', 'total' => 1, 'items' => [[
 			'scope' => 'user', 'subject' => 'Alice', 'module' => 'calendar', 'operation' => 'read',
-			'change' => 'lost', 'note' => 'calendar.read.subscriptions', 'missing' => ['subscriptions'], 'covered' => [],
+			'change' => 'lost', 'note' => null, 'missing' => ['subscriptions'], 'covered' => [],
 		]]]]);
-		$this->assertStringContainsString('explicitly denied calendar.subscriptions', $html);
+		$this->assertStringContainsString('calendar.read is no longer allowed because the user explicitly denied access to subscribed calendars.', $html);
 		$this->assertStringContainsString('You can grant calendar.read again in the matrix.', $html);
 	}
 
@@ -84,9 +84,9 @@ final class ReviewNoticesTest extends TestCase {
 	public function testCalendarRecurrenceDenialExplainsWhichBaseGrantWasLost(): void {
 		$html = self::render([['id' => 'grant_fold', 'total' => 1, 'items' => [[
 			'scope' => 'user', 'subject' => 'Alice', 'module' => 'calendar', 'operation' => 'edit',
-			'change' => 'lost', 'note' => 'calendar.edit.series', 'missing' => ['recurrence'], 'covered' => [],
+			'change' => 'lost', 'note' => null, 'missing' => ['recurrence'], 'covered' => [],
 		]]]]);
-		$this->assertStringContainsString('calendar.edit is now denied because this user explicitly denied recurring events.', $html);
+		$this->assertStringContainsString('calendar.edit is no longer allowed because the user explicitly denied recurring events.', $html);
 	}
 
 	#[RunInSeparateProcess]

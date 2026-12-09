@@ -68,18 +68,20 @@ final class CalendarFoldUpgradeProof {
 		Assert::assertNotNull($notice, 'The admin can see the notice produced by the native upgrade');
 		$changes = [];
 		foreach ($notice['items'] as $item) {
-			$changes[implode(':', [$item['scope'], $item['subject'], $item['module'], $item['operation'], $item['change']])] = $item['note'];
+			$changes[implode(':', [$item['scope'], $item['subject'], $item['module'], $item['operation'], $item['change']])] = $item;
 		}
-		Assert::assertSame('calendar.read.subscriptions', $changes['default::calendar:read:widened'] ?? null);
-		Assert::assertSame('calendar.read.subscriptions', $changes["user:$base:calendar:read:widened"] ?? null);
-		Assert::assertSame('calendar.read.subscriptions', $changes["user:$deny:calendar:read:lost"] ?? null);
-		Assert::assertSame('calendar.create.series', $changes["user:$base:calendar:create:widened"] ?? null);
-		Assert::assertSame('calendar.edit.series', $changes["user:$base:calendar:edit:widened"] ?? null);
-		Assert::assertSame('calendar.delete.occurrences', $changes["user:$base:calendar:delete:widened"] ?? null);
+		Assert::assertSame('calendar.read.subscriptions', $changes['default::calendar:read:widened']['note'] ?? null);
+		Assert::assertSame('calendar.read.subscriptions', $changes["user:$base:calendar:read:widened"]['note'] ?? null);
+		Assert::assertSame('calendar.create.series', $changes["user:$base:calendar:create:widened"]['note'] ?? null);
+		Assert::assertSame('calendar.edit.series', $changes["user:$base:calendar:edit:widened"]['note'] ?? null);
+		Assert::assertSame('calendar.delete.occurrences', $changes["user:$base:calendar:delete:widened"]['note'] ?? null);
+		Assert::assertSame(['subscriptions'], $changes["user:$deny:calendar:read:lost"]['missing'] ?? null);
+		Assert::assertNull($changes["user:$deny:calendar:read:lost"]['note']);
 		Assert::assertArrayHasKey("user:$old:calendar:edit:absorbed", $changes);
 		foreach (['create', 'edit', 'delete'] as $operation) {
 			Assert::assertSame('0', $config->getUserValue($noSeries, 'mcp', 'grant_calendar_' . $operation));
-			Assert::assertArrayHasKey("user:$noSeries:calendar:$operation:lost", $changes);
+			Assert::assertSame(['recurrence'], $changes["user:$noSeries:calendar:$operation:lost"]['missing'] ?? null);
+			Assert::assertNull($changes["user:$noSeries:calendar:$operation:lost"]['note']);
 		}
 	}
 }

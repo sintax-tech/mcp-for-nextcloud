@@ -36,11 +36,14 @@ final class OfficeXlsxSetCellsOAuthHttpTest extends OAuthAccountTestCase {
 			NativeActorContext::run($this->uid, static fn () => $file->touch(time() - 120));
 			$manager = Server::get('OCA\\Files_Versions\\Versions\\IVersionManager');
 			$before = count($manager->getVersionsForFile($this->user, $file));
-			$args = ['path' => '/budget.xlsx', 'sheet' => 'Plan', 'cells' => ['A1' => 'Total <&> geral', 'B1' => 12.5, 'D2' => true]];
+			$args = ['path' => '/budget.xlsx', 'sheet' => 'Plan', 'cells' => ['A1' => 'Total <&> geral', 'B1' => 12.5, 'D2' => true, 'E2' => str_repeat('x', 300)]];
 			$plan = $client->tool('files_office_xlsx_set_cells', $args);
 			self::assertTrue($plan->ok(), $plan->describe());
 			self::assertTrue($plan->structured()['requiresConfirmation']);
 			self::assertSame($original, $file->getContent(), 'the plan changes no byte of the workbook');
+			// Each value is shown as a bounded preview with its length; a long one is cut.
+			self::assertSame(['kind' => 'text', 'value' => 'Nome', 'length' => 4, 'truncated' => false], $plan->structured()['cells'][0]['before']);
+			self::assertSame(['kind' => 'text', 'value' => str_repeat('x', 120), 'length' => 300, 'truncated' => true], $plan->structured()['cells'][3]['after']);
 			$confirm = $args + ['confirm' => true] + (isset($plan->structured()['plan_state']) ? ['plan_state' => $plan->structured()['plan_state']] : []);
 			$done = $client->tool('files_office_xlsx_set_cells', $confirm);
 			self::assertTrue($done->ok(), $done->describe());
@@ -48,9 +51,12 @@ final class OfficeXlsxSetCellsOAuthHttpTest extends OAuthAccountTestCase {
 			self::assertSame('replaced', $receipt['outcome']);
 			self::assertTrue($receipt['verified']);
 			self::assertTrue($receipt['confirmed'], 'every cell read back from the stored file');
-			self::assertSame(['kind' => 'text', 'value' => 'Total <&> geral'], $receipt['cells'][0]['readBack']);
-			self::assertSame(['kind' => 'number', 'value' => '12.5'], $receipt['cells'][1]['readBack']);
-			self::assertSame(['kind' => 'boolean', 'value' => 'TRUE'], $receipt['cells'][2]['readBack']);
+			// The receipt compares each cell read back in full and says whether it matches, without echoing the value.
+			self::assertSame(['kind' => 'text', 'length' => 15, 'matches' => true], $receipt['cells'][0]['readBack']);
+			self::assertSame(['kind' => 'number', 'length' => 4, 'matches' => true], $receipt['cells'][1]['readBack']);
+			self::assertSame(['kind' => 'boolean', 'length' => 4, 'matches' => true], $receipt['cells'][2]['readBack']);
+			self::assertSame(['kind' => 'text', 'length' => 300, 'matches' => true], $receipt['cells'][3]['readBack']);
+			self::assertStringNotContainsString(str_repeat('x', 121), $done->text(), 'no value is echoed whole');
 			self::assertTrue($receipt['backupVerified']);
 			self::assertNotEmpty($receipt['backup']);
 			self::assertSame($original, $root->get(ltrim($receipt['backup'], '/'))->getContent(), 'the backup holds the original byte for byte');

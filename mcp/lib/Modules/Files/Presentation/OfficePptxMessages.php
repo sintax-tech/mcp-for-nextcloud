@@ -33,6 +33,11 @@ final class OfficePptxMessages {
 		return Translator::t('This presentation part exceeds the safe editing size or node limit.');
 	}
 
+	/** @return string refusal when the editable XML and stored archive exceed the joint memory budget */
+	public static function archiveXmlTooLarge(): string {
+		return Translator::t('This presentation has too much slide or notes XML for its file size to be edited safely.');
+	}
+
 	/** @param int $slide presentation-order number @param bool $notes whether scanning notes @return string contextual refusal */
 	public static function scanPartTooLarge(int $slide, bool $notes, bool $filtered): string {
 		if ($filtered) {

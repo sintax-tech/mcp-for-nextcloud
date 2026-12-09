@@ -97,7 +97,7 @@ final class PptxReplaceReceipt {
 			$this->visibility->assertScopeReadable();
 			$root = $this->roots->get($uid);
 			$file = NodeAccess::run(fn (): File => NodeAccess::requireFile(NodeAccess::get($root, $path, $this->visibility)));
-			$bytes = ReplaceSource::read($file, $this->readLimit->maxBytes());
+			$bytes = ReplaceSource::read($file, min($this->readLimit->maxBytes(), PptxEditLimits::MAX_ARCHIVE_BYTES));
 			return $this->pptx->verifyParagraph(
 				$bytes,
 				(string)$selected['part'],

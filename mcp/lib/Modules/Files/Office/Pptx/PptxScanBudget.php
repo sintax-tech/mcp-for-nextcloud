@@ -21,10 +21,12 @@ final class PptxScanBudget {
 	/**
 	 * @param OfficePackage $package open presentation
 	 * @param bool $filtered whether one slide was already selected
+	 * @param int $editablePartBudget weighted limit after accounting for stored archive bytes
 	 */
 	public function __construct(
 		private readonly OfficePackage $package,
 		private readonly bool $filtered,
+		private readonly int $editablePartBudget,
 	) {
 		$this->partSizes = array_column($package->entries(), 'size', 'name');
 	}
@@ -46,9 +48,14 @@ final class PptxScanBudget {
 			throw new ToolFailure(OfficePptxMessages::scanTotalTooLarge($this->filtered, $isNotes));
 		}
 
+		// A contextual refusal identifies a slide or notes part that can reach the editing DOM.
+		if ($refusal !== null) {
+			PptxEditLimits::assertFitsArchive($size, $this->editablePartBudget);
+		}
 		$xml = $this->package->part($part);
 		try {
-			$this->costLeft -= PptxEditLimits::check($xml, $refusal);
+			$cost = PptxEditLimits::check($xml, $refusal);
+			$this->costLeft -= $cost;
 		} catch (OfficeRefusal $error) {
 			if ($refusal !== null && $error->reason === OfficeRefusal::TOO_LARGE) {
 				throw new ToolFailure($refusal);
@@ -57,6 +64,9 @@ final class PptxScanBudget {
 		}
 		if ($this->costLeft < 0) {
 			throw new ToolFailure(OfficePptxMessages::scanTotalTooLarge($this->filtered, $isNotes));
+		}
+		if ($refusal !== null) {
+			PptxEditLimits::assertFitsArchive($cost, $this->editablePartBudget);
 		}
 		return $xml;
 	}

@@ -32,25 +32,58 @@ final class PptxMemoryTest extends TestCase {
 		yield 'oversized text refused' => [19000000, 'text', false];
 	}
 
+	/** @return iterable<string,array{int,string,bool}> archives close to the file-read ceiling */
+	public static function mediaCases(): iterable {
+		foreach (['incompressible', 'compressible'] as $media) {
+			yield "$media media and oversized text" => [6200000, $media, false];
+			yield "$media media and an editable slide" => [2750000, $media, true];
+		}
+	}
+
+	#[DataProvider('mediaCases')]
+	public function testNativeMemoryWithMedia(int $size, string $media, bool $accepted): void {
+		$path = tempnam(sys_get_temp_dir(), 'of3-rss-media');
+		try {
+			$generator = proc_open([PHP_BINARY, __DIR__ . '/PptxMemoryFixture.php', (string)$size, 'generate-' . $media, $path],
+				[1 => ['pipe', 'w'], 2 => ['redirect', 1]], $pipes);
+			self::assertIsResource($generator);
+			$output = stream_get_contents($pipes[1]); fclose($pipes[1]);
+			self::assertSame(0, proc_close($generator), $output);
+			clearstatcache(true, $path);
+			self::assertGreaterThan(19 * 1024 * 1024, filesize($path));
+			self::assertLessThan(20 * 1024 * 1024, filesize($path));
+			$this->assertMemoryCeiling($accepted ? 'accepted' :
+				'refused: This presentation has too much slide or notes XML for its file size to be edited safely.',
+				['0', 'media', $path]);
+		} finally {
+			unlink($path);
+		}
+	}
+
 	/** @param int $size fixture size @param string $mode fixture topology @param bool $accepted expected admission @return void */
 	#[DataProvider('cases')]
 	public function testNativeMemoryCeiling(int $size, string $mode, bool $accepted): void {
-		if (!is_executable('/usr/bin/time')) { self::markTestSkipped('RSS requires the system time utility.'); }
-		$process = proc_open(['/usr/bin/time', PHP_OS_FAMILY === 'Darwin' ? '-l' : '-v', PHP_BINARY,
-			__DIR__ . '/PptxMemoryFixture.php', (string)$size, $mode], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
-		self::assertIsResource($process);
-		$output = stream_get_contents($pipes[1]); fclose($pipes[1]);
-		$timing = stream_get_contents($pipes[2]); fclose($pipes[2]);
-		self::assertSame(0, proc_close($process), $output . $timing);
 		$answer = $accepted ? 'accepted' : 'refused: ' . match ($mode) {
 			'repeated-reference' => 'This presentation has an unexpected slide structure and cannot be edited.',
 			'dense-parts', 'large-parts' => 'The total XML search budget was exceeded. Specify a slide to narrow the search.',
 			default => 'Slide 1 exceeds the safe XML limit. Specify another slide to narrow the search.',
 		};
-		self::assertSame($answer, trim($output));
+		$this->assertMemoryCeiling($answer, [(string)$size, $mode]);
+	}
+
+	/** @param list<string> $args worker arguments */
+	private function assertMemoryCeiling(string $answer, array $args): void {
+		if (!is_executable('/usr/bin/time')) { self::markTestSkipped('RSS requires the system time utility.'); }
+		$process = proc_open(['/usr/bin/time', PHP_OS_FAMILY === 'Darwin' ? '-l' : '-v', PHP_BINARY,
+			__DIR__ . '/PptxMemoryFixture.php', ...$args], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
+		self::assertIsResource($process);
+		$output = stream_get_contents($pipes[1]); fclose($pipes[1]);
+		$timing = stream_get_contents($pipes[2]); fclose($pipes[2]);
+		self::assertSame(0, proc_close($process), $output . $timing);
 		$pattern = PHP_OS_FAMILY === 'Darwin' ? '/(\d+)\s+maximum resident set size/' : '/Maximum resident set size \(kbytes\):\s*(\d+)/';
 		self::assertSame(1, preg_match($pattern, $timing, $match), $timing);
 		$rss = (int)$match[1] * (PHP_OS_FAMILY === 'Darwin' ? 1 : 1024);
 		self::assertLessThanOrEqual(128 * 1024 * 1024, $rss, 'Native RSS: ' . $rss . "\n" . $timing);
+		self::assertSame($answer, trim($output));
 	}
 }

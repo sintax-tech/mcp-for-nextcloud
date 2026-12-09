@@ -70,7 +70,7 @@ final class PptxReplacePlan {
 		if (!PptxDocument::isSupportedName($inspect['path'])) {
 			throw new ToolFailure(OfficePptxMessages::notPptx());
 		}
-		$maxBytes = $this->readLimit->maxBytes();
+		$maxBytes = min($this->readLimit->maxBytes(), PptxEditLimits::MAX_ARCHIVE_BYTES);
 		$raw = $this->readBytes($uid, $inspect['path'], (int)$inspect['replaces']['fileId'], (string)$inspect['replaces']['etag'], $maxBytes);
 		$analysis = $this->pptx->prepare($raw, $find, $replace, $slide, $occurrence, $notes, $maxBytes);
 		$alternate = $analysis['ambiguous']

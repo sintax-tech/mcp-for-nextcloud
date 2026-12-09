@@ -277,9 +277,9 @@ final class PptxDocumentTest extends TestCase {
 	/** Excluding notes can help when the notes part itself exceeds the remaining budget. */
 	public function testFilteredTotalBudgetRefusalSuggestsExcludingOversizedNotes(): void {
 		$bytes = $this->pptxWithXmlPadding([
-			'ppt/presentation.xml' => 3000000,
-			'ppt/slides/slide1.xml' => 5500000,
-			'ppt/notesSlides/notesSlide1.xml' => 5500000,
+			'ppt/presentation.xml' => 3900000,
+			'ppt/slides/slide1.xml' => 4400000,
+			'ppt/notesSlides/notesSlide1.xml' => 4400000,
 		]);
 		$this->expectException(ToolFailure::class);
 		$this->expectExceptionMessageMatches('/^The total XML search budget was exceeded\. Search without notes to edit only the slide\.$/');

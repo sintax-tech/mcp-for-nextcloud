@@ -1328,6 +1328,78 @@
                         }
                     },
                     {
+                        "name": "files_office_pptx_replace",
+                        "title": "Replace text in PowerPoint presentation",
+                        "description": "Replace one text passage in a PowerPoint presentation (.pptx or .pptm) inside slide shapes, and optionally speaker notes, preserving formatting, layouts, masters, themes and media. Requires both files.office_edit and files.edit grants and files_versions. Pre-write copies follow the administrator MCP backup setting.",
+                        "inputSchema": {
+                            "type": "object",
+                            "properties": {
+                                "path": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "description": "Path of the file or folder, e.g. /Documents/report.pdf"
+                                },
+                                "find": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 16384,
+                                    "description": "Exact text passage to locate inside a single paragraph of a slide shape (must not cross a paragraph or field)"
+                                },
+                                "replace": {
+                                    "type": "string",
+                                    "maxLength": 65536,
+                                    "description": "Replacement text written in place of the matched passage, keeping the formatting of the first matched run"
+                                },
+                                "slide": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "description": "Optional 1-based slide number in presentation order; omit to search every slide"
+                                },
+                                "occurrence": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "description": "Optional 1-based occurrence index to replace when the text appears more than once"
+                                },
+                                "notes": {
+                                    "type": "boolean",
+                                    "default": false,
+                                    "description": "When true, also search speaker notes of slides (excluding slide number, date, header and footer placeholders)"
+                                },
+                                "etag": {
+                                    "type": "string",
+                                    "description": "Previously read ETag; if it differs, nothing is written"
+                                },
+                                "confirm_shared": {
+                                    "type": "boolean",
+                                    "description": "Required only when the file is outside your personal folder (shared, team folder, or external storage). Send only after confirming with the user."
+                                },
+                                "plan_state": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 128,
+                                    "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                                },
+                                "confirm": {
+                                    "type": "boolean",
+                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                }
+                            },
+                            "additionalProperties": false,
+                            "required": [
+                                "path",
+                                "find",
+                                "replace"
+                            ]
+                        },
+                        "annotations": {
+                            "title": "Replace text in PowerPoint presentation",
+                            "readOnlyHint": false,
+                            "destructiveHint": true,
+                            "idempotentHint": false,
+                            "openWorldHint": false
+                        }
+                    },
+                    {
                         "name": "users_search",
                         "title": "Search people",
                         "description": "Searches the accounts of this Nextcloud by name, account ID or e-mail and returns their account IDs (uid), display names and, when available, e-mail; every row carries a type, \"user\" for an account. Use it whenever you are not sure of someone's account ID. Groups are not searched by default: to also match groups, pass include_groups: true, and the group rows come back with the type \"group\" and the group ID, which is what a share takes as group:<id>.",

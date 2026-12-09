@@ -7,12 +7,17 @@ declare(strict_types=1);
 namespace OCA\Mcp\Modules\Files\Office\Pptx;
 
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
+use OCA\Mcp\Modules\Files\Extraction\FileReadLimit;
 use OCA\Mcp\Modules\Files\Office\OfficeXml;
 use OCA\Mcp\Modules\Files\Presentation\OfficePptxMessages;
 use XMLReader;
 
 /** Bounds the native libxml tree as well as PHP allocations before any editable part becomes a DOM. */
 final class PptxEditLimits {
+	/** Maximum stored archive size, independent of the configured Files read limit. */
+	public const MAX_ARCHIVE_BYTES = FileReadLimit::DEFAULT_MAX_BYTES;
+	/** Archive bytes already covered by the measured full XML allowance. */
+	private const ARCHIVE_BASE_BYTES = 7 * 1024 * 1024;
 	/** Maximum weighted bytes for each XML part. */
 	public const MAX_BYTES = 6 * 1024 * 1024;
 	/** Total inflated navigation, slide and notes XML admitted to one search. */
@@ -28,6 +33,20 @@ final class PptxEditLimits {
 
 	/** Static limits only. */
 	private function __construct() {}
+
+	/** @param int $bytes stored archive size @return int safe limit for the editable XML part */
+	public static function partBudget(int $bytes): int {
+		// The editor keeps the input/output or output/read-back pair live. Each extra four archive
+		// bytes replace one weighted XML byte in the RSS envelope. Unchanged media stays compressed.
+		return self::MAX_BYTES - intdiv(max(0, $bytes - self::ARCHIVE_BASE_BYTES), 4);
+	}
+
+	/** @param int $cost inflated or weighted XML size @param int $budget allowance for this archive @return void */
+	public static function assertFitsArchive(int $cost, int $budget): void {
+		if ($cost > $budget) {
+			throw new ToolFailure(OfficePptxMessages::archiveXmlTooLarge());
+		}
+	}
 
 	/**
 	 * @param string $xml XML to preflight

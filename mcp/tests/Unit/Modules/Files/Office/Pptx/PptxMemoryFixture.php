@@ -20,25 +20,43 @@ use PHPUnit\Framework\TestCase;
 	public function probe(): void {
 		$size = (int)($GLOBALS['argv'][1] ?? 0);
 		$mode = $GLOBALS['argv'][2] ?? 'runs';
+		if (isset($GLOBALS['argv'][3]) && str_starts_with($mode, 'generate-')) {
+			$this->mediaFixture($size, $mode === 'generate-compressible', $GLOBALS['argv'][3]);
+			return;
+		}
 		$temp = $this->createMock(ITempManager::class);
 		$temp->method('getTemporaryFile')->willReturnCallback(static fn () => tempnam(sys_get_temp_dir(), 'of3-rss'));
 		$packages = new OfficePackages($temp);
 		$bytes = match ($mode) {
+			'media' => file_get_contents($GLOBALS['argv'][3]),
 			'deck' => $this->deck($size),
 			'repeated-reference' => $this->repeatedReference($packages, $size),
 			'large-parts', 'large-pair' => $this->largeParts($size),
 			'dense-parts' => OoxmlFixture::pptx(array_fill(0, $size, [str_repeat('<x/>b', 160000), null])),
 			default => $this->part($size, $mode),
 		};
-		if (!in_array($mode, ['large-parts', 'large-pair', 'repeated-reference', 'dense-parts'], true)) {
+		if (!in_array($mode, ['large-parts', 'large-pair', 'repeated-reference', 'dense-parts', 'media'], true)) {
 			$bytes = $this->store($bytes);
 		}
+		$document = new PptxDocument($packages);
 		$start = hrtime(true);
 		try {
 			$notes = in_array($mode, ['notes', 'large-parts', 'large-pair'], true);
 			$occurrence = match ($mode) { 'matches' => 1, 'large-parts' => 16, 'large-pair' => 2, default => null };
 			$replace = $mode === 'matches' ? str_repeat('y', 65536) : 'new';
-			$result = (new PptxDocument($packages))->prepare($bytes, 'needle', $replace, null, $occurrence, $notes, 50000000);
+			$result = $document->prepare($bytes, 'needle', $replace, null, $occurrence, $notes, $mode === 'media' ? 20 * 1024 * 1024 : 50000000);
+			if ($mode === 'media') {
+				unset($bytes);
+				$file = tempnam(sys_get_temp_dir(), 'of3-rss-receipt');
+				try {
+					file_put_contents($file, $result['bytes']);
+					$hit = $result['selected'];
+					self::assertTrue($document->verifyParagraph(file_get_contents($file), $hit['part'], false,
+						$hit['shapeIndex'], $hit['paragraphIndex'], $result['expectedParagraph']));
+				} finally {
+					unlink($file);
+				}
+			}
 			if ($mode === 'deck') {
 				self::assertSame($size, $result['selected']['slide']);
 				self::assertSame('new', $result['expectedParagraph']);
@@ -54,6 +72,27 @@ use PHPUnit\Framework\TestCase;
 				self::assertLessThan(3.0, (hrtime(true) - $start) / 1e9, 'Time spent admitting the search');
 			}
 		}
+	}
+
+	/** Builds the archive in the untimed fixture process so test RSS measures only the editor and receipt. */
+	private function mediaFixture(int $textBytes, bool $compressible, string $path): void {
+		file_put_contents($path, $this->store($this->part($textBytes, 'text')));
+		$zip = new ZipArchive();
+		self::assertTrue($zip->open($path));
+		if ($compressible) {
+			self::assertTrue($zip->addFromString('ppt/media/compressed.png', str_repeat('p', 7 * 1024 * 1024) . random_bytes(1024 * 1024)));
+			self::assertTrue($zip->setCompressionName('ppt/media/compressed.png', ZipArchive::CM_DEFLATE));
+		}
+		self::assertTrue($zip->close());
+		clearstatcache(true, $path);
+		$remaining = 20 * 1024 * 1024 - 4096 - filesize($path);
+		self::assertTrue($zip->open($path));
+		foreach ([intdiv($remaining, 2), $remaining - intdiv($remaining, 2)] as $index => $size) {
+			$name = 'ppt/media/image' . $index . '.png';
+			self::assertTrue($zip->addFromString($name, random_bytes($size)));
+			self::assertTrue($zip->setCompressionName($name, ZipArchive::CM_STORE));
+		}
+		self::assertTrue($zip->close());
 	}
 
 	/** @param string $bytes compressed fixture @return string fixture stored without ZIP compression */

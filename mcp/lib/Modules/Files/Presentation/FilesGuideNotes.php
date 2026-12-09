@@ -97,6 +97,7 @@ final class FilesGuideNotes {
 				. 'and files.edit grants plus files_versions, refuses encrypted, digitally signed or paragraph/field-crossing '
 				. 'matches. Text in tables is not editable in this version. Each slide or notes part has its own 6 MiB budget '
 				. '(inflated bytes plus 16 bytes per XML event or attribute and 32 extra per comment or processing instruction). '
+				. 'Editing accepts files up to 20 MiB. Larger presentation files have a smaller XML budget for slides and notes. '
 				. 'Each part allows up to 55000 inline segments and 64 nesting levels. Across the search, the limits are 12 MiB of inflated XML, '
 				. '48 MiB of weighted XML cost and 100000 paragraphs. Use slide to narrow the search. '
 				. 'The occurrence list labels Choice and Fallback in AlternateContent. The plan warns that other variants may still show the original text. The tool '

@@ -12,6 +12,7 @@ use PHPUnit\Framework\Attributes\Before;
 
 /** Fixes the libc timezone used by libzip's DOS dates for the archived bytes and receipt hashes. */
 trait OfficeZipTimezone {
+	/** TZ before the test, false when it was unset. */
 	private string|false $previousZipTimezone;
 
 	/** @return void Uses the timezone in which the Office effect goldens were captured. */

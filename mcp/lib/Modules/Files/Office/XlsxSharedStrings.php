@@ -16,9 +16,11 @@ use XMLReader;
  * Packed offsets keep the index affordable even when the table contains many short strings.
  */
 final class XlsxSharedStrings {
+	/** Decoded strings, back to back. */
 	private string $text = '';
 	/** Four bytes per offset, including the start of the first string. */
 	private string $offsets = "\0\0\0\0";
+	/** Number of strings kept. */
 	private int $count = 0;
 
 	/** Only the reader assembles a string table. */

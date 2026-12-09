@@ -11,6 +11,7 @@ use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Access\Grants\Migration\GrantFoldGate;
 use OCA\Mcp\Access\Grants\Migration\GrantFoldRunner;
 use OCA\Mcp\Access\Review\ReviewNoticeStore;
+use OCA\Mcp\Db\GroupGrantsMapper;
 use OCA\Mcp\OAuth\Tokens\AccessTokenAuthenticator;
 use OCA\Mcp\Platform\Backups\BackupLocation;
 use OCP\IAppConfig;
@@ -70,6 +71,19 @@ final class ReleaseUpgradeProof {
 		Assert::assertContains([
 			'scope' => 'user', 'subject' => $uid, 'module' => 'mail', 'operation' => 'draft',
 			'change' => 'lost', 'note' => null, 'missing' => ['attach_files'], 'covered' => [],
+		], $items);
+		$gid = ReleaseUpgradeFixture::MAIL_GROUP;
+		$group = Server::get(GroupGrantsMapper::class)->forGroups([$gid])[0];
+		Assert::assertSame(['read', 'read_attachments'], $group['grants']['mail']);
+		Assert::assertArrayNotHasKey('unknownGrants', $group);
+		$member = ReleaseUpgradeFixture::MAIL_GROUP_MEMBER;
+		Assert::assertSame('missing', $config->getUserValue($member, 'mcp', 'grant_mail_read', 'missing'));
+		Assert::assertTrue($policy->granted($member, 'mail', 'read'));
+		Assert::assertTrue($policy->granted($member, 'mail', 'read_attachments'));
+		Assert::assertFalse($policy->granted($member, 'mail', 'send'));
+		Assert::assertContains([
+			'scope' => 'group', 'subject' => $gid, 'module' => 'mail', 'operation' => 'send',
+			'change' => 'lost', 'note' => null, 'missing' => ['reply'], 'covered' => [],
 		], $items);
 	}
 }

@@ -5927,7 +5927,7 @@
                         "annotations": {
                             "title": "Send a mail message",
                             "readOnlyHint": false,
-                            "destructiveHint": false,
+                            "destructiveHint": true,
                             "idempotentHint": false,
                             "openWorldHint": false
                         }
@@ -6045,7 +6045,7 @@
                         "annotations": {
                             "title": "Send a mail draft",
                             "readOnlyHint": false,
-                            "destructiveHint": false,
+                            "destructiveHint": true,
                             "idempotentHint": false,
                             "openWorldHint": false
                         }

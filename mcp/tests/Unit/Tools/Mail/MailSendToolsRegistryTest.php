@@ -45,14 +45,23 @@ final class MailSendToolsRegistryTest extends TestCase {
 	}
 
 	/**
-	 * Send alone lists the send tool and the folder tools it needs, no message tool and no other write; the other grants
-	 * never list the send tool.
+	 * Send lists the three delivery tools on a Mail installation that supports replies.
 	 *
 	 * @return void
 	 */
 	public function testTheSendGrantOpensTheSendTools(): void {
 		$this->assertNotContains(self::TOOL, $this->listed(['read' => true, 'read_attachments' => true, 'flags' => true, 'move' => true, 'draft' => true]));
-		$this->assertSame([self::TOOL, 'mail_send_draft'], $this->listed(['send' => true]));
+		$this->assertSame([self::TOOL, 'mail_reply_message', 'mail_send_draft'], $this->listed(['send' => true]));
+	}
+
+	/** @return void All confirmed operations that send email advertise their irreversible effect. */
+	public function testEveryMailSendIsDestructive(): void {
+		[$registry] = $this->registry(['read' => true, 'send' => true]);
+		$tools = array_column($registry->list('alice'), null, 'name');
+		foreach ([self::TOOL, 'mail_reply_message', 'mail_send_draft'] as $name) {
+			self::assertTrue($tools[$name]['annotations']['destructiveHint'], $name);
+		}
+		self::assertFalse($tools['mail_read_message']['annotations']['destructiveHint']);
 	}
 
 	/**
@@ -124,6 +133,7 @@ final class MailSendToolsRegistryTest extends TestCase {
 		$users->method('get')->willReturn($this->createMock(IUser::class));
 		$app = (new FakeMailMessageApp())->withAccount(1, 'alice', 'Work', 'alice@example.com');
 		$module = MailMessageToolsRegistryTest::module($this, $app, '5.12.5', $policy);
-		return [new ToolRegistry([$module], $policy, $apps, $users, $this->createMock(LoggerInterface::class)), $app];
+		return [new ToolRegistry([$module], $policy, $apps, $users, $this->createMock(LoggerInterface::class),
+			capabilities: MailTestModule::capabilities($apps)), $app];
 	}
 }

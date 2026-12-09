@@ -48,7 +48,8 @@ final class MailSchema {
 		if ($required !== [] && !$requiredLast) { $schema['required'] = $required; }
 		$schema['additionalProperties'] = false;
 		if ($required !== [] && $requiredLast) { $schema['required'] = $required; }
-		return new ToolDefinition($name, 'mail', $operation, $description, $schema, app: 'mail', grantAnyOf: $grants, requires: $requires, argumentGrants: $argumentGrants);
+		return new ToolDefinition($name, 'mail', $operation, $description, $schema, app: 'mail', grantAnyOf: $grants,
+			destructiveHint: $operation === 'send', requires: $requires, argumentGrants: $argumentGrants);
 	}
 
 	/**

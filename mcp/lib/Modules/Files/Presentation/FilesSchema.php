@@ -41,6 +41,21 @@ final class FilesSchema {
 	}
 
 	/**
+	 * The `file` argument of the attachment tools, in the shape of the OpenAI file inputs (`openai/fileParams`):
+	 * download_url and file_id required, mime_type and file_name optional, nothing else.
+	 *
+	 * @return array<string, mixed> the object schema of one attachment
+	 */
+	public static function attachment(): array {
+		return ['type' => 'object', 'description' => ImportMessages::fileArgument(), 'properties' => [
+			'download_url' => ['type' => 'string', 'minLength' => 1, 'maxLength' => \OCA\Mcp\Modules\Files\Importing\AttachmentReference::MAX_URL_BYTES, 'description' => ImportMessages::downloadUrl()],
+			'file_id' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 512, 'description' => ImportMessages::fileId()],
+			'mime_type' => ['type' => 'string', 'maxLength' => 255, 'description' => ImportMessages::mimeType()],
+			'file_name' => ['type' => 'string', 'maxLength' => 1024, 'description' => ImportMessages::fileName()],
+		], 'required' => ['download_url', 'file_id'], 'additionalProperties' => false];
+	}
+
+	/**
 	 * @param array<string, array<string, mixed>> $properties
 	 * @param list<string> $required
 	 * @return array<string, mixed>

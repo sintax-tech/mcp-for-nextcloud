@@ -46,6 +46,7 @@ admin/protection/exclusion-tags.js
 admin/protection/item-protections.js
 admin/checkout/upload-limit.js
 admin/checkout/read-limit.js
+admin/checkout/chat-attachments.js
 admin/logs/privacy.js
 admin/logs/readers.js
 admin/oauth-clients/session.js

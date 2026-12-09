@@ -91,6 +91,8 @@ final class VisibilityContractTest extends TestCase {
 		'files_set_favorite' => 'set_favorite',
 		'files_hash' => 'hash',
 		'files_office_xlsx_set_cells' => 'office_xlsx_set_cells',
+		'files_import_attachment' => 'import_attachment',
+		'files_replace_with_attachment' => 'replace_with_attachment',
 		'notes_list' => 'notes_list',
 		'notes_search' => 'notes_search',
 		'notes_read' => 'notes_read',

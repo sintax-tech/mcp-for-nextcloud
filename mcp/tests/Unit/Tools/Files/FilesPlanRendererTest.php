@@ -295,6 +295,9 @@ final class FilesPlanRendererTest extends FilesToolsTestCase {
 		// The cell edit reads a real workbook through the guarded replacement, which this fake tree has not: its plan is
 		// the sample whose keys XlsxSetCellsHandlerTest keeps equal to the real plan's.
 		$plans['files_office_xlsx_set_cells'] = \OCA\Mcp\Tests\Unit\Modules\Files\Office\Xlsx\XlsxEditFixture::samplePlan();
+		// The attachment tools need an origin this wiring has not: their samples keep the keys of the real plans (flow tests).
+		$plans['files_import_attachment'] = \OCA\Mcp\Tests\Unit\Modules\Files\Importing\AttachmentPlanSamples::import();
+		$plans['files_replace_with_attachment'] = \OCA\Mcp\Tests\Unit\Modules\Files\Importing\AttachmentPlanSamples::replace();
 		$this->assertEveryWriteToolHasAReadablePlan($this->module, \OCA\Mcp\Tests\Unit\Tools\Files\Deletion\DeletePlanContract::include($this, $this->tree, $plans));
 	}
 

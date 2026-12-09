@@ -40,6 +40,8 @@ final class FilesPlanRenderer {
 				'files_set_favorite' => FavoritePlanText::set($plan),
 				'files_office_pptx_replace' => OfficePptxPlanText::replace($plan),
 				'files_office_xlsx_set_cells' => XlsxPlanText::cells($plan),
+				'files_import_attachment' => ImportPlanText::import($plan),
+				'files_replace_with_attachment' => ImportPlanText::replace($plan),
 				default => null,
 			};
 		} catch (\Throwable) {

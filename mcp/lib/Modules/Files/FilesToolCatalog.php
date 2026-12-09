@@ -47,6 +47,8 @@ final class FilesToolCatalog {
 		Tools\OfficeDocxReplace::class,
 		Tools\ReplacePptxText::class,
 		Tools\SetXlsxCells::class,
+		Tools\ImportAttachment::class,
+		Tools\ReplaceWithAttachment::class,
 	];
 	/** Static catalog only. */
 	private function __construct() {

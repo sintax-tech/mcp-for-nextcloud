@@ -66,6 +66,20 @@ declare(strict_types=1);
                 </span>
                 <span class="mcp-hint" id="mcp-file-read-limit-info"></span>
             </div>
+            <div class="mcp-card mcp-card-wide" id="mcp-chat-attachments">
+                <span class="mcp-card-label" id="mcp-chat-attachments-title"><?php p($l->t('Chat attachments')); ?></span>
+                <label><input type="checkbox" id="mcp-chat-attachments-enabled"> <?php p($l->t('Let the AI save files attached in the chat (needs the files.import_url permission per user)')); ?></label>
+                <label for="mcp-chat-attachments-hosts"><?php p($l->t('Allowed origins, one exact host name per line')); ?></label>
+                <textarea id="mcp-chat-attachments-hosts" rows="3" spellcheck="false" aria-describedby="mcp-chat-attachments-info"></textarea>
+                <span>
+                    <label for="mcp-chat-attachments-limit"><?php p($l->t('Largest attachment')); ?></label>
+                    <input type="number" id="mcp-chat-attachments-limit" class="mcp-checkout-limit" min="1" max="512" step="1" inputmode="numeric">
+                    <span><?php p($l->t('MiB')); ?></span>
+                    <button type="button" id="mcp-chat-attachments-save"><?php p($l->t('Save')); ?></button>
+                    <span class="mcp-status" id="mcp-chat-attachments-status" aria-live="polite"></span>
+                </span>
+                <span class="mcp-hint" id="mcp-chat-attachments-info"></span>
+            </div>
         </div>
         <p class="settings-hint mcp-hint"><?php p($l->t('Paste the endpoint in the MCP client. Turning the service off signs every client out at once.')); ?></p>
         <?php include dirname(__DIR__) . '/admin-file-write-policy-overview.php'; ?>

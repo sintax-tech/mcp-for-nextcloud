@@ -39,6 +39,8 @@ final class CatalogContractTest extends ArchitectureCase {
 		array_splice($names, array_search('mail_send_message', $names, true) + 1, 0, ['mail_save_attachment', 'mail_reply_message']);
 		// The mail card routine also needs the attachment capability, so the legacy golden has none either.
 		array_splice($names, array_search('routines_create_meeting', $names, true) + 1, 0, ['routines_create_mail_card']);
+		// The chat attachment tools need the files.attachment_import capability, which no golden installation turns on: last of Files.
+		array_splice($names, array_search('files_office_docx_replace', $names, true) + 1, 0, ['files_import_attachment', 'files_replace_with_attachment']);
 		$attachment = array_values(array_filter($definitions, static fn (array $row): bool => $row['name'] === 'mail_read_attachment'));
 		self::assertCount(1, $attachment);
 		self::assertSame(['mail.attachments'], $attachment[0]['requires']);

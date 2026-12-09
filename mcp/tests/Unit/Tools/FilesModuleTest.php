@@ -147,9 +147,10 @@ final class FilesModuleTest extends TestCase {
 			'files_image_view', 'files_images_view', 'files_image_search', 'files_list_shares', 'files_share', 'files_unshare',
 			'files_upload', 'files_create', 'files_delete', 'files_list_tags', 'files_read_comments', 'files_set_tag', 'files_add_comment',
 			'files_list_visible_tags', 'files_search_by_tag',
-			'files_list_favorites', 'files_set_favorite', 'files_hash', 'files_office_docx_replace', 'files_office_pptx_replace', 'files_office_xlsx_set_cells'], array_keys($defs));
+			'files_list_favorites', 'files_set_favorite', 'files_hash', 'files_office_docx_replace', 'files_office_pptx_replace', 'files_office_xlsx_set_cells',
+			'files_import_attachment', 'files_replace_with_attachment'], array_keys($defs));
 		$this->assertSame(['read', 'read', 'read', 'create', 'create', 'move', 'move', 'move', 'read', 'edit',
-			'edit', 'edit', 'read', 'read', 'restore', 'read', 'read', 'read', 'read', 'share', 'share', 'create', 'create', 'delete', 'read', 'read', 'tags', 'comments', 'read', 'read', 'read', 'favorites', 'read', 'office_edit', 'office_edit', 'office_edit'], array_column($defs, 'operation'));
+			'edit', 'edit', 'read', 'read', 'restore', 'read', 'read', 'read', 'read', 'share', 'share', 'create', 'create', 'delete', 'read', 'read', 'tags', 'comments', 'read', 'read', 'read', 'favorites', 'read', 'office_edit', 'office_edit', 'office_edit', 'import_url', 'import_url'], array_column($defs, 'operation'));
 		$this->assertTrue($defs['files_set_tag']['destructiveHint'] ?? false, 'a tag relation change is published as destructive (plan, phase 5)');
 		$this->assertSame(['readOnlyHint' => false, 'destructiveHint' => true], array_intersect_key(
 			\OCA\Mcp\Mcp\Tools\ToolPresentation::annotations('files_set_tag', 'tags', true), ['readOnlyHint' => 0, 'destructiveHint' => 0]));

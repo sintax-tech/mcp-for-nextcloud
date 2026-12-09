@@ -124,6 +124,15 @@ final class FilesGuideNotes {
 				. 'Excel, LibreOffice or the Nextcloud editor. The VBA project of an .xlsm is kept byte for byte and never read or run. The write uses the files_replace safeguards '
 				. '(etag, backup copy, version, confirm_shared) and the receipt reads every cell back; when it says not '
 				. 'confirmed, check the file before repeating.',
+			'files_import_attachment saves a file the user attached in the chat as a NEW file and needs files.import_url and files.create; '
+				. 'files_replace_with_attachment writes it over an EXISTING file and needs files.import_url and files.edit, with the Files pre-write copy, '
+				. 'native versioning, ETag, locks and the same file id. Both exist only when the administrator turned attachment imports on and the '
+				. 'server transport qualifies (no proxy, no diagnostics event log or profiler). Pass the `file` object exactly as the client gives it '
+				. '(ChatGPT fills it through openai/fileParams); clients that do not pass attachments to the server cannot use these tools. The plan '
+				. 'downloads nothing; the confirmed call downloads once over HTTPS from an origin the administrator allowed (files.oaiusercontent.com '
+				. 'by default), with no redirect, a time limit and the administrator size limit enforced while receiving. An existing name is never '
+				. 'overwritten by the import. A failed download writes nothing; an expired link needs a new attachment and a new plan. A write that '
+				. 'fails after it started is reported as uncertain, naming the file, and is never retried. Never repeat the download link in an answer.',
 		];
 
 	}

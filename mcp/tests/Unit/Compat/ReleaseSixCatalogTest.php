@@ -12,6 +12,7 @@ use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Modules\Files\Tools\HashFile;
 use OCA\Mcp\Modules\Files\Tools\OfficeDocxReplace;
 use OCA\Mcp\Modules\Files\Tools\SetXlsxCells;
+use OCA\Mcp\Modules\Files\Tools\{ImportAttachment, ReplaceWithAttachment};
 use OCA\Mcp\Modules\Tasks\Tools\{CreateTask, EditTask};
 use OCA\Mcp\Modules\Notifications\Tools\SendNotification;
 use OCA\Mcp\Modules\Deck\Tools\{CloneCard, CreateCard, EditCard};
@@ -111,5 +112,27 @@ final class ReleaseSixCatalogTest extends TestCase {
 		self::assertSame('import_url', GrantCatalog::CATALOG['files'][array_key_last(GrantCatalog::CATALOG['files'])]);
 		self::assertTrue(GrantPolicy::inCatalog('files', 'import_url'));
 		self::assertFalse(GrantPolicy::defaultGranted('files', 'import_url'));
+	}
+
+	/**
+	 * @return void UP-65b/UP-65e publish two new tools under the denied files.import_url, each with its own second grant,
+	 *     behind the attachment capability, announcing the OpenAI file argument; files_upload keeps its exact contract.
+	 */
+	public function testAttachmentToolsUseImportUrlWithTheirWriteGrant(): void {
+		foreach ([ImportAttachment::class => ['files_import_attachment', 'create'], ReplaceWithAttachment::class => ['files_replace_with_attachment', 'edit']] as $class => [$name, $write]) {
+			$tool = $class::definition();
+			self::assertSame([$name, 'files', 'import_url', [$write]], [$tool->name, $tool->module, $tool->operation, $tool->grantAllOf]);
+			self::assertSame(['files.attachment_import'], $tool->requires);
+			self::assertSame(['openai/fileParams' => ['file']], $tool->meta);
+			self::assertSame(['file', 'path'], $tool->inputSchema['required']);
+			$file = $tool->inputSchema['properties']['file'];
+			self::assertSame(['download_url', 'file_id'], $file['required']);
+			self::assertSame(['download_url', 'file_id', 'mime_type', 'file_name'], array_keys($file['properties']));
+			self::assertFalse($file['additionalProperties']);
+			self::assertSame([], $tool->argumentGrants);
+		}
+		$upload = \OCA\Mcp\Modules\Files\Tools\UploadFile::definition();
+		self::assertSame(['files_upload', 'create', [], [], []], [$upload->name, $upload->operation, $upload->grantAllOf, $upload->meta, $upload->requires]);
+		self::assertSame(['path', 'size', 'confirm_shared'], array_keys($upload->inputSchema['properties']));
 	}
 }

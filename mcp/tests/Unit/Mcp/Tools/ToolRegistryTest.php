@@ -132,6 +132,10 @@ final class ToolRegistryTest extends TestCase {
 				// Status writes require status.native; this fixture admits them the same way discovery does when the app is on.
 				$definitions = array_map(static function (array $definition): array { unset($definition['requires']); return $definition; }, $definitions);
 			}
+			if ($instance instanceof \OCA\Mcp\Modules\Files\FilesModule) {
+				// The chat attachment tools require files.attachment_import; this fixture admits them as a supporting installation.
+				$definitions = array_map(static function (array $definition): array { unset($definition['requires']); return $definition; }, $definitions);
+			}
 			if ($instance instanceof \OCA\Mcp\Modules\Notifications\NotificationsModule) {
 				// notifications_dismiss requires notifications.dismiss; this fixture admits it as a supporting installation.
 				$definitions = array_map(static function (array $definition): array { unset($definition['requires']); return $definition; }, $definitions);

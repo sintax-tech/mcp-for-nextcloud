@@ -145,7 +145,9 @@ final class GrantFoldTest extends TestCase {
 		$entries = static fn (array $changes): array => array_map(static fn (array $c): string => implode(' ', [$c['scope'], (string)$c['subject'], $c['operation'], $c['change'], implode(',', $c['missing']), implode(',', $c['covered'])]), $changes);
 		$this->assertSame([], $fold->user('u', ['edit' => '1', 'legacy_split' => '1', 'delete' => null, 'legacy_occ' => null], [], [])['changes']);
 		$this->assertSame(['user u edit lost legacy_split '], $entries($fold->user('u', ['edit' => '1', 'legacy_split' => null], [], [])['changes']));
-		$this->assertSame(['user u delete lost legacy_occ '], $entries($fold->user('u', ['delete' => '1', 'legacy_occ' => '0'], [], [])['changes']));
+		$baseLoss = $fold->user('u', ['delete' => '1', 'legacy_occ' => '0'], [], [])['changes'];
+		$this->assertSame(['user u delete lost legacy_occ '], $entries($baseLoss));
+		$this->assertNull($baseLoss[0]['note']);
 		// Only the absorbed source was allowed: what it gave is lost, and the notice says so.
 		$this->assertSame(['user u delete absorbed delete legacy_occ'], $entries($fold->user('u', ['delete' => '0', 'legacy_occ' => '1'], [], [])['changes']));
 		$this->assertSame(['group g edit lost legacy_split ', 'group g delete widened legacy_occ '], $entries($fold->group('g', ['edit', 'delete'])['changes']));

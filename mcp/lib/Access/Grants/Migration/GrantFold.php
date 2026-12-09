@@ -26,7 +26,8 @@ use OCA\Mcp\Access\Grants\GrantPolicy;
  *
  * Review entries, every one array{scope, subject, module, operation, change, note, missing, covered}:
  * 'widened' (the subject now allows more: missing are the sources it did not allow, note says what), 'lost' (ALL: some
- * but not every source was allowed; missing are the others), 'absorbed' (BASE: an absorbed source was allowed but the
+ * but not every source was allowed; missing are the others. BASE: the base allowed access but an explicit Deny
+ * prevents it; missing lists the explicitly denied sources), 'absorbed' (BASE: an absorbed source was allowed but the
  * base was not; covered names it, missing the base) and 'kept' (a user now carries an individual value so the fold
  * keeps exactly what they had through several groups or a default that changed).
  */
@@ -173,9 +174,7 @@ final readonly class GrantFold {
 			};
 			$values[$rule->result] = $value;
 			if ($oldTarget && $denials !== []) {
-				$loss = $this->change(self::USER, $uid, $rule, self::LOST, $denials, []);
-				$loss['note'] = $rule->note;
-				$changes[] = $loss;
+				$changes[] = $this->change(self::USER, $uid, $rule, self::LOST, $denials, []);
 			} elseif ($keyed) {
 				$this->compare($changes, self::USER, $uid, $rule, $allowed, $target);
 			} elseif ($value !== null) {
@@ -217,7 +216,7 @@ final readonly class GrantFold {
 	}
 
 	/**
-	 * @param list<string> $missing sources the subject did not allow
+	 * @param list<string> $missing sources the subject did not allow, limited to explicit denials for a BASE loss
 	 * @param list<string> $covered absorbed sources whose access the subject lost
 	 * @return array{scope:string, subject:?string, module:string, operation:string, change:string, note:?string, missing:list<string>, covered:list<string>}
 	 */

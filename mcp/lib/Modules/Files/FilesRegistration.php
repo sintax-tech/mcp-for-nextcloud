@@ -28,6 +28,6 @@ final class FilesRegistration implements ModuleRegistration {
 			$c->get(Reading\MeetingFileLocator::class),
 		));
 	}
-	/** @return list<class-string<\OCA\Mcp\Mcp\Tools\CapabilityProbe>> the attachment import capability of the installation */
+	/** @return list<class-string<\OCA\Mcp\Mcp\Tools\CapabilityProbe>> checks for the server and the requesting attachment client */
 	public function probes(): array { return [Integration\AttachmentImportProbe::class]; }
 }

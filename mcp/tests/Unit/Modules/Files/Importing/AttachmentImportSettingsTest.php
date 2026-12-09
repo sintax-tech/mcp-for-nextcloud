@@ -101,14 +101,15 @@ final class AttachmentImportSettingsTest extends TestCase {
 		$this->system['filelocking.enabled'] = false;
 		$config = $this->config();
 		$transport = new ImportTransport($config);
-		$probe = new AttachmentImportProbe(new AttachmentImportSettings($config), $transport);
+		$probe = new AttachmentImportProbe(new AttachmentImportSettings($config), $transport, $this->chatGptRequest());
 		self::assertTrue($probe->supports(AttachmentImportProbe::KEY));
 		self::assertSame(['file-locking-disabled'], $this->controller([])->show()->getData()['problems']);
 	}
 
 	/** @return void the capability needs imports on, a host and a qualifying transport */
 	public function testProbe(): void {
-		$probe = fn (): CapabilityProbe => new AttachmentImportProbe(new AttachmentImportSettings($this->config()), new ImportTransport($this->config()));
+		$request = $this->chatGptRequest();
+		$probe = fn (): CapabilityProbe => new AttachmentImportProbe(new AttachmentImportSettings($this->config()), new ImportTransport($this->config()), $request);
 		self::assertSame([AttachmentImportProbe::KEY], $probe()->keys());
 		self::assertFalse($probe()->supports(AttachmentImportProbe::KEY), 'off by default');
 		$this->app = [AttachmentImportSettings::ENABLED_KEY => 'yes'];
@@ -126,8 +127,15 @@ final class AttachmentImportSettingsTest extends TestCase {
 		$this->system = [];
 		$failing = $this->createMock(IConfig::class);
 		$failing->method('getAppValue')->willThrowException(new \RuntimeException('config'));
-		$registry = new CapabilityRegistry([new AttachmentImportProbe(new AttachmentImportSettings($failing), new ImportTransport($this->config()))], new NullLogger());
+		$registry = new CapabilityRegistry([new AttachmentImportProbe(new AttachmentImportSettings($failing), new ImportTransport($this->config()), $request)], new NullLogger());
 		self::assertFalse($registry->supportsAll([AttachmentImportProbe::KEY]), 'an exception is false');
+	}
+
+	/** @return IRequest The compatible client used when testing the server-side settings and transport. */
+	private function chatGptRequest(): IRequest {
+		$request = $this->createMock(IRequest::class);
+		$request->method('getHeader')->with('User-Agent')->willReturn('openai-mcp/1.0.0');
+		return $request;
 	}
 
 	/** @return IConfig app and system values backed by this test */

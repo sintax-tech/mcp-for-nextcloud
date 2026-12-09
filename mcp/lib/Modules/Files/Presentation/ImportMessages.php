@@ -22,7 +22,7 @@ final class ImportMessages {
 			. 'when known) and the full destination path. Requires files.import_url and files.create. Without confirm: true it '
 			. 'returns the plan and downloads nothing; with confirm: true the server downloads the attachment once from an origin '
 			. 'the administrator allowed, within the size limit, and creates the file. An occupied name is refused. '
-			. 'Use files_replace_with_attachment to replace a file. The folder must exist; outside your personal '
+			. 'The folder must exist; outside your personal '
 			. 'folder ask the user and retry with confirm_shared. Never write the download link in your answer.';
 	}
 

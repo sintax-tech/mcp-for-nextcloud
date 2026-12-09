@@ -43,7 +43,7 @@ class ToolRegistry {
 	/**
 	 * @param list<ToolModule> $modules explicit module list, in tools/list order
 	 * @param GuestRestrictions|null $guests the apps Guests allows a guest; null only in tests without Guests
-	 * @param CapabilityRegistry|null $capabilities installation capabilities; null only in tests, where none holds
+	 * @param CapabilityRegistry|null $capabilities installation and client capabilities; null only in tests
 	 */
 	public function __construct(
 		private array $modules,

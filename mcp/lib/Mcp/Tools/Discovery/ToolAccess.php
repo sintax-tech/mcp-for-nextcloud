@@ -20,9 +20,9 @@ use OCP\IUserManager;
 
 /**
  * Whether one user may see and call one tool now, for {@see \OCA\Mcp\Mcp\Tools\ToolRegistry}, in a fixed order:
- * the installation capabilities the tool requires, then the grant, Guests and every optional app it names.
+ * the capabilities the tool requires, then the grant, Guests and every optional app it names.
  *
- * A tool whose capabilities are missing does not exist on this installation: it is hidden and uncallable whatever
+ * A tool whose capabilities are missing is hidden and uncallable for the request, whatever
  * the grant says, before the policy is read, as a legacy module hides a tool by leaving it out of its definitions.
  */
 final class ToolAccess {
@@ -31,7 +31,7 @@ final class ToolAccess {
 	 * @param IAppManager $appManager app enablement and versions
 	 * @param IUserManager $userManager resolves the user for the app gate
 	 * @param GuestRestrictions|null $guests the apps Guests allows a guest; null only in tests without Guests
-	 * @param CapabilityRegistry $capabilities installation capabilities of the request
+	 * @param CapabilityRegistry $capabilities installation and client capabilities of the request
 	 */
 	public function __construct(
 		private readonly GrantPolicy $policy,

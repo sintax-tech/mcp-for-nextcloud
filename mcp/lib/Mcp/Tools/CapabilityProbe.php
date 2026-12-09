@@ -8,11 +8,11 @@ declare(strict_types=1);
 namespace OCA\Mcp\Mcp\Tools;
 
 /**
- * Answers installation-wide capability keys of one module (`<module>.<capability>`, listed in
+ * Answers capability keys of one module (`<module>.<capability>`, listed in
  * {@see ToolDefinition::$requires}); it lives in the module's `Integration/` folder.
  *
- * A probe is about the installation, never about a user. It may read IAppManager (version, enablement), the Nextcloud
- * version and introspect native classes without building them (class_exists, method_exists, property_exists). It
+ * A probe may check the installation or the client capabilities of the current request. It may read IAppManager
+ * (version, enablement), the Nextcloud version and inspect native classes without building them. It
  * must not build a native service, query the database, use the network or the user session. Whatever it throws
  * counts as false, see {@see Discovery\CapabilityRegistry}.
  */

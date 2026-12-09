@@ -9,14 +9,12 @@ namespace OCA\Mcp\Modules\Files\Integration;
 
 use OCA\Mcp\Mcp\Tools\CapabilityProbe;
 use OCA\Mcp\Modules\Files\Importing\AttachmentImportSettings;
+use OCP\IRequest;
 
 /**
- * The capability files.attachment_import: the administrator turned imports on with at least one allowed host, and the
- * transport keeps the download pinned, bounded and out of every request log ({@see ImportTransport}). Without it the
- * attachment tools do not exist on this installation, whatever the grants say.
- *
- * It reads the app's own settings from the app configuration Nextcloud already holds for the request, and config.php;
- * it builds no native service, opens no connection and reads no user state.
+ * The request must come from a client that provides OpenAI file parameters, on an installation where the
+ * administrator enabled attachment imports and the transport meets the safeguards in {@see ImportTransport}.
+ * This is a compatibility check. Authentication, grants and the attachment safeguards still apply.
  */
 final class AttachmentImportProbe implements CapabilityProbe {
 	/** Capability key of the attachment tools. */
@@ -25,8 +23,9 @@ final class AttachmentImportProbe implements CapabilityProbe {
 	/**
 	 * @param AttachmentImportSettings $settings the administrator's switch and hosts
 	 * @param ImportTransport $transport the server's HTTP transport profile
+	 * @param IRequest $request the HTTP request whose client will see and call the tools
 	 */
-	public function __construct(private AttachmentImportSettings $settings, private ImportTransport $transport) {
+	public function __construct(private AttachmentImportSettings $settings, private ImportTransport $transport, private IRequest $request) {
 	}
 
 	/** {@inheritDoc} */
@@ -36,6 +35,14 @@ final class AttachmentImportProbe implements CapabilityProbe {
 
 	/** {@inheritDoc} */
 	public function supports(string $key): bool {
-		return $key === self::KEY && $this->settings->enabled() && $this->settings->hosts() !== [] && $this->transport->problems() === [];
+		return $key === self::KEY && $this->supportsFileParams() && $this->settings->enabled()
+			&& $this->settings->hosts() !== [] && $this->transport->problems() === [];
+	}
+
+	/** @return bool Whether the first User-Agent product identifies the ChatGPT MCP client. */
+	private function supportsFileParams(): bool {
+		// The endpoint is stateless. Initialize's clientInfo is unavailable on subsequent requests.
+		$agent = ltrim($this->request->getHeader('User-Agent'), " \t");
+		return preg_match('~\Aopenai-mcp(?:/[^/\s,]+)?(?=[ \t]|\z)~i', $agent) === 1;
 	}
 }

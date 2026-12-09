@@ -23,7 +23,7 @@ final readonly class ToolDefinition {
 	 * @param string|null $app optional Nextcloud app the tool needs enabled for the user
 	 * @param list<string>|null $grantAnyOf grant alternatives when the kind of write depends on the arguments
 	 * @param bool $destructiveHint whether the annotations mark the tool destructive beyond its operation's default
-	 * @param list<string> $requires installation capabilities, `<module>.<capability>`, all needed for the tool to exist
+	 * @param list<string> $requires capabilities of the current installation and request, all required
 	 * @param list<string> $apps Nextcloud apps a tool that combines several apps needs, every one enabled for the user;
 	 *     published only when set, so a tool that needs one app keeps {@see $app} and its shape
 	 * @param array<string, string> $argumentGrants optional arguments that each need one more operation of the same module,

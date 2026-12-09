@@ -6,6 +6,7 @@
 declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Files\Presentation;
+use OCA\Mcp\Mcp\Guide\ToolGuideNote;
 use OCA\Mcp\Modules\Files\Checkout\CheckoutService;
 use OCA\Mcp\Modules\Files\Deletion;
 use OCA\Mcp\Modules\Files\Reorganization\Reorganization;
@@ -14,7 +15,7 @@ use OCA\Mcp\Modules\Files\Reorganization\ReorganizationLimits;
 /** Workflow guidance that describes configured backups without promising an unconditional copy. */
 final class FilesGuideNotes {
 	/**
-	 * @return list<string> guidance for the tool caller
+	 * @return list<string|ToolGuideNote> guidance for the tool caller
 	 */
 	public static function notes(): array {
 		return [
@@ -41,8 +42,8 @@ final class FilesGuideNotes {
 				. 'to the single-use uploadUrl it returns (' . (int)(CheckoutService::UPLOAD_TTL / 60) . ' minutes, the same '
 				. 'limit as files_checkout). For a small text file (.md, .txt, .csv, .json, .html, .xml, .yaml) use '
 				. 'files_create with the content inline, up to 1 MB. Neither ever overwrites a file with content: to replace an existing file '
-				. 'use files_checkout. The folder must already exist (files_mkdir). For files_create, the files_upload PUT '
-				. 'and files_import_attachment, if Nextcloud file locking is disabled, creation still checks for an occupied '
+				. 'use files_checkout. The folder must already exist (files_mkdir). For files_create and the files_upload PUT, '
+				. 'if Nextcloud file locking is disabled, creation still checks for an occupied '
 				. 'name and rechecks the new empty file identity before writing. Protection against concurrent creation is reduced.',
 			'files_read and files_version_read of a PDF or image with no text return text_layer: false and a notice '
 				. 'instead of an error: the file is a scan. If the Workflow OCR app is active it recognises the text in '
@@ -126,18 +127,22 @@ final class FilesGuideNotes {
 				. 'Excel, LibreOffice or the Nextcloud editor. The VBA project of an .xlsm is kept byte for byte and never read or run. The write uses the files_replace safeguards '
 				. '(etag, backup copy, version, confirm_shared) and the receipt reads every cell back; when it says not '
 				. 'confirmed, check the file before repeating.',
-			'files_import_attachment saves a file the user attached in the chat as a NEW file and needs files.import_url and files.create; '
-				. 'files_replace_with_attachment writes it over an EXISTING file and needs files.import_url and files.edit, with the Files pre-write copy, '
-				. 'native versioning, locks and the same file id. Include the ETag from the replacement plan when confirming. Both exist only when the administrator turned attachment imports on and the '
-				. 'server transport qualifies (no proxy, no diagnostics event log or profiler). Pass the `file` object exactly as the client gives it '
-				. '(ChatGPT fills it through openai/fileParams); clients that do not pass attachments to the server cannot use these tools. The plan '
+			'The Files Full and Edit and Move Across Storages presets grant files.move_across. It is off by default. Upgrading preserves existing access.',
+			new ToolGuideNote(['files_import_attachment'], 'files_import_attachment saves a chat attachment as a new file. '
+				. 'It needs files.import_url and files.create. An occupied destination name is refused. If Nextcloud file locking is disabled, '
+				. 'creation still checks the destination and verifies the new empty file identity before writing. Protection against concurrent creation is reduced.'),
+			new ToolGuideNote(['files_replace_with_attachment'], 'files_replace_with_attachment writes over an existing file. '
+				. 'It needs files.import_url and files.edit, with the Files pre-write copy, native versioning, locks and the same file id. '
+				. 'Include the ETag from the replacement plan when confirming.'),
+			new ToolGuideNote(['files_import_attachment', 'files_replace_with_attachment'],
+				'ChatGPT supplies the attachment reference through openai/fileParams. Pass the `file` object exactly as the client gives it. '
+				. 'The administrator must enable attachment imports, and the transport must qualify (no proxy, diagnostics event log or profiler). '
+				. 'The Files Full preset grants files.import_url. It is off by default. Upgrading preserves existing access. The plan '
 				. 'downloads nothing; the confirmed call downloads once over HTTPS from an origin the administrator allowed (files.oaiusercontent.com '
 				. 'by default), with no redirect and the administrator size limit enforced while receiving. The download budget '
 				. 'is 10 seconds plus one second per MiB of the configured limit, with a 120-second minimum and 540-second maximum. '
-				. 'A transfer below 1 KiB/s for 20 seconds also times out. An occupied destination name '
-				. 'is refused. A failed download writes nothing; an expired link needs a new attachment and a new plan. A write that '
-				. 'fails after it started is reported as uncertain, naming the file, and is never retried. Never repeat the download link in an answer.',
-			'The Files Full preset grants files.import_url and files.move_across. Both are off by default. Upgrading preserves existing effective access to both operations.',
+				. 'A transfer below 1 KiB/s for 20 seconds also times out. A failed download writes nothing. An expired link needs a new attachment and a new plan. '
+				. 'A write that fails after it started is reported as uncertain, naming the file, and is never retried. Never repeat the download link in an answer.'),
 		];
 
 	}

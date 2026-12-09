@@ -22,7 +22,7 @@ final class XlsxCellReading {
 	public const EMPTY = 'empty';
 	/** Most nodes (runs, their formatting, attributes, text, comments) one shared string the edit reads may hold. */
 	public const MAX_SHARED_ELEMENTS = 10000;
-	/** Largest shared strings part read for the cells of an edit: it costs about 2.6 times its size in resident memory. */
+	/** Largest shared strings part read for the cells of an edit; it weighs in {@see XlsxEditBudget} as well. */
 	public const MAX_SHARED_PART_BYTES = 6 * 1024 * 1024;
 	/** Most bytes of text one shared string the edit reads may hold: Excel keeps 32767 characters in a cell. */
 	public const MAX_SHARED_BYTES = 32767 * 4;
@@ -69,33 +69,37 @@ final class XlsxCellReading {
 
 	/**
 	 * @param DOMElement|null $cell a c element, null when the cell does not exist
-	 * @param array<int,string> $shared shared strings by index, at least those the cells point to
-	 * @return array{kind:string,value:string} its kind (empty, text, number, boolean, error, date) and its stored text
+	 * @param array<int,array{kind:string,value:string,length:int,truncated:bool,digest:string}> $shared shared strings by index, at least those the cells point to
+	 * @return array{kind:string,value:string,length:int,truncated:bool,digest:string} its kind (empty, text,
+	 *         number, boolean, error, date) and its stored text, as {@see XlsxCellShown} shows it
 	 * @throws OfficeRefusal when a shared string cell has no index, or one the shared strings do not hold
 	 */
 	public static function read(?DOMElement $cell, array $shared): array {
 		if ($cell === null) {
-			return ['kind' => self::EMPTY, 'value' => ''];
+			return XlsxCellShown::of(self::EMPTY, '');
+		}
+		$type = $cell->getAttribute('t');
+		if ($type === 's') {
+			// A shared string cell without an index, or with one the table does not hold, is refused as files_read does.
+			return $shared[self::sharedIndex($cell) ?? -1] ?? throw new OfficeRefusal(OfficeRefusal::MALFORMED, 'shared string');
 		}
 		$value = self::text($cell, 'v');
-		$read = match ($cell->getAttribute('t')) {
-			// A shared string cell without an index, or with one the table does not hold, is refused as files_read does.
-			's' => ['kind' => XlsxCellValue::TEXT, 'value' => $shared[self::sharedIndex($cell) ?? -1] ?? throw new OfficeRefusal(OfficeRefusal::MALFORMED, 'shared string')],
-			'inlineStr' => ['kind' => XlsxCellValue::TEXT, 'value' => self::inline($cell)],
-			'str' => ['kind' => XlsxCellValue::TEXT, 'value' => XlsxXstring::decode($value)],
-			'b' => ['kind' => XlsxCellValue::BOOLEAN, 'value' => trim($value) === '1' ? 'TRUE' : 'FALSE'],
-			'e' => ['kind' => 'error', 'value' => $value],
-			'd' => ['kind' => 'date', 'value' => $value],
-			default => ['kind' => XlsxCellValue::NUMBER, 'value' => trim($value)],
+		[$kind, $text] = match ($type) {
+			'inlineStr' => [XlsxCellValue::TEXT, self::inline($cell)],
+			'str' => [XlsxCellValue::TEXT, XlsxXstring::decode($value)],
+			'b' => [XlsxCellValue::BOOLEAN, trim($value) === '1' ? 'TRUE' : 'FALSE'],
+			'e' => ['error', $value],
+			'd' => ['date', $value],
+			default => [XlsxCellValue::NUMBER, trim($value)],
 		};
-		$empty = $read['value'] === '' && $cell->getAttribute('t') !== 'inlineStr' && $cell->getAttribute('t') !== 's';
-		return $empty ? ['kind' => self::EMPTY, 'value' => ''] : $read;
+		return $text === '' && $type !== 'inlineStr' ? XlsxCellShown::of(self::EMPTY, '') : XlsxCellShown::of($kind, $text);
 	}
 
 	/**
 	 * @param string $xml the shared strings part
 	 * @param list<int> $indexes the indexes wanted
-	 * @return array<int,string> the text of each wanted index found, runs joined, phonetic hints left out, escapes decoded
+	 * @return array<int,array{kind:string,value:string,length:int,truncated:bool,digest:string}> each wanted index
+	 *         found, runs joined, phonetic hints left out, escapes decoded, as {@see XlsxCellShown} keeps it
 	 * @throws XlsxRefusal when a wanted string holds more than {@see self::MAX_SHARED_ELEMENTS} elements or
 	 *                     {@see self::MAX_SHARED_BYTES} bytes of text
 	 * @throws OfficeRefusal when the part is unsafe or its root is not a SpreadsheetML sst
@@ -130,7 +134,7 @@ final class XlsxCellReading {
 					$text = isset($wanted[$index]) ? '' : null;
 					$elements = 0;
 					if ($text !== null && $reader->isEmptyElement) {
-						$found[$index] = '';
+						$found[$index] = XlsxCellShown::of(XlsxCellValue::TEXT, '');
 						$text = null;
 					}
 				} elseif ($text === null) {
@@ -155,7 +159,8 @@ final class XlsxCellReading {
 						}
 						$inText = false;
 					} elseif ($reader->depth === 1 && $main && $reader->localName === 'si') {
-						$found[$index] = XlsxXstring::text($text);
+						// Only the shown value is kept: the whole text of the string is dropped right here.
+						$found[$index] = XlsxCellShown::of(XlsxCellValue::TEXT, XlsxXstring::text($text));
 						$text = null;
 						$raw = 0;
 					}

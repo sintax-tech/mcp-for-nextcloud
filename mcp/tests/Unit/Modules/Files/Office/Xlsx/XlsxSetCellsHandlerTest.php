@@ -75,8 +75,8 @@ final class XlsxSetCellsHandlerTest extends TestCase {
 		$plan = $this->handler($replacement)->plan($this->arguments(), 'alice');
 		self::assertSame('files_office_xlsx_set_cells', $plan['action']);
 		self::assertSame(['/f.xlsx', 'Plan', 2, 'e1'], [$plan['path'], $plan['sheet'], $plan['count'], $plan['etag']]);
-		self::assertSame(['kind' => 'text', 'value' => 'Nome'], $plan['cells'][0]['before']);
-		self::assertSame(['kind' => 'number', 'value' => '-3.25'], $plan['cells'][1]['after']);
+		self::assertSame(['kind' => 'text', 'value' => 'Nome', 'length' => 4, 'truncated' => false], $plan['cells'][0]['before']);
+		self::assertSame(['kind' => 'number', 'value' => '-3.25', 'length' => 5, 'truncated' => false], $plan['cells'][1]['after']);
 		self::assertStringContainsString('recalculated only when the file is next opened', $plan['recalculation']);
 		self::assertSame('/MCP backups/f.xlsx', $plan['backup']);
 		$sample = XlsxEditFixture::samplePlan();
@@ -95,9 +95,24 @@ final class XlsxSetCellsHandlerTest extends TestCase {
 		$data = json_decode($receipt['content'][0]['text'], true);
 		self::assertTrue($data['confirmed']);
 		self::assertSame('replaced', $data['outcome']);
-		self::assertSame(['kind' => 'text', 'value' => 'Total'], $data['cells'][0]['readBack']);
-		self::assertSame(['kind' => 'number', 'value' => '-3.25'], $data['cells'][1]['readBack']);
+		self::assertSame(['kind' => 'text', 'length' => 5, 'matches' => true], $data['cells'][0]['readBack']);
+		self::assertSame(['kind' => 'number', 'length' => 5, 'matches' => true], $data['cells'][1]['readBack']);
 		self::assertStringContainsString('2 cells written and read back', $data['message']);
+	}
+
+	public function testLongValuesArePreviewedAndTheReceiptEchoesNoWholeValue(): void {
+		// Review r3 of 9d0a23b22: the receipt of 200 long values reached 16.55 MiB of JSON; now each value is a preview.
+		$long = str_repeat('é', 5000);
+		$arguments = ['path' => '/f.xlsx', 'sheet' => 'Plan', 'cells' => ['A1' => $long, 'B1' => 1]];
+		$plan = $this->handler($this->replacement())->plan($arguments, 'alice');
+		self::assertSame(['kind' => 'text', 'value' => str_repeat('é', 120), 'length' => 5000, 'truncated' => true], $plan['cells'][0]['after']);
+		self::assertStringContainsString('- A1: «Nome» → «' . str_repeat('é', 40), (string)FilesPlanRenderer::render('files_office_xlsx_set_cells', $plan));
+		$text = $this->handler($this->replacement())->execute($arguments, 'alice')['content'][0]['text'];
+		$data = json_decode($text, true);
+		self::assertTrue($data['confirmed']);
+		self::assertSame(['kind' => 'text', 'length' => 5000, 'matches' => true], $data['cells'][0]['readBack']);
+		self::assertStringNotContainsString(str_repeat('é', 121), $text, 'no value is echoed whole');
+		self::assertLessThan(4096, strlen($text));
 	}
 
 	public function testAWriteThatCannotBeVerifiedIsReportedNotConfirmed(): void {

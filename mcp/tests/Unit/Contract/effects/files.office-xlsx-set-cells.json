@@ -38,22 +38,30 @@
                                     "cell": "B1",
                                     "before": {
                                         "kind": "number",
-                                        "value": "10"
+                                        "value": "10",
+                                        "length": 2,
+                                        "truncated": false
                                     },
                                     "after": {
                                         "kind": "number",
-                                        "value": "11"
+                                        "value": "11",
+                                        "length": 2,
+                                        "truncated": false
                                     }
                                 },
                                 {
                                     "cell": "C2",
                                     "before": {
                                         "kind": "empty",
-                                        "value": ""
+                                        "value": "",
+                                        "length": 0,
+                                        "truncated": false
                                     },
                                     "after": {
                                         "kind": "text",
-                                        "value": "novo"
+                                        "value": "novo",
+                                        "length": 4,
+                                        "truncated": false
                                     }
                                 }
                             ],
@@ -168,22 +176,30 @@
                                     "cell": "B1",
                                     "before": {
                                         "kind": "number",
-                                        "value": "10"
+                                        "value": "10",
+                                        "length": 2,
+                                        "truncated": false
                                     },
                                     "after": {
                                         "kind": "number",
-                                        "value": "11"
+                                        "value": "11",
+                                        "length": 2,
+                                        "truncated": false
                                     }
                                 },
                                 {
                                     "cell": "C2",
                                     "before": {
                                         "kind": "empty",
-                                        "value": ""
+                                        "value": "",
+                                        "length": 0,
+                                        "truncated": false
                                     },
                                     "after": {
                                         "kind": "text",
-                                        "value": "novo"
+                                        "value": "novo",
+                                        "length": 4,
+                                        "truncated": false
                                     }
                                 }
                             ],
@@ -265,22 +281,30 @@
                                     "cell": "B1",
                                     "before": {
                                         "kind": "number",
-                                        "value": "10"
+                                        "value": "10",
+                                        "length": 2,
+                                        "truncated": false
                                     },
                                     "after": {
                                         "kind": "number",
-                                        "value": "11"
+                                        "value": "11",
+                                        "length": 2,
+                                        "truncated": false
                                     }
                                 },
                                 {
                                     "cell": "C2",
                                     "before": {
                                         "kind": "empty",
-                                        "value": ""
+                                        "value": "",
+                                        "length": 0,
+                                        "truncated": false
                                     },
                                     "after": {
                                         "kind": "text",
-                                        "value": "novo"
+                                        "value": "novo",
+                                        "length": 4,
+                                        "truncated": false
                                     }
                                 }
                             ],
@@ -343,7 +367,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "{\n    \"sheet\": \"Plan\",\n    \"count\": 2,\n    \"path\": \"/Planilhas/orcamento.xlsx\",\n    \"replaced\": {\n        \"fileId\": 102,\n        \"size\": 2258,\n        \"etag\": \"e102\"\n    },\n    \"backup\": \"/MCP backups/Planilhas/orcamento.xlsx.20260921-141320.bak\",\n    \"backupNote\": \"The original is kept in /MCP backups/Planilhas/orcamento.xlsx.20260921-141320.bak.\",\n    \"backupVerified\": true,\n    \"backupSize\": 2258,\n    \"size\": 2317,\n    \"etag\": \"e102+\",\n    \"fileId\": 102,\n    \"access\": {\n        \"scope\": \"personal\",\n        \"owner\": \"alice\",\n        \"ownerDisplayName\": \"Alice\",\n        \"permissions\": {\n            \"read\": true,\n            \"update\": true,\n            \"create\": true,\n            \"delete\": true,\n            \"share\": true\n        }\n    },\n    \"sha256\": \"b7cbc386aedb89ebeba6ccebd5ad039002f341a9ac7412c7a433486a29988c41\",\n    \"outcome\": \"replaced\",\n    \"verified\": true,\n    \"cells\": [\n        {\n            \"cell\": \"B1\",\n            \"before\": {\n                \"kind\": \"number\",\n                \"value\": \"10\"\n            },\n            \"after\": {\n                \"kind\": \"number\",\n                \"value\": \"11\"\n            },\n            \"readBack\": {\n                \"kind\": \"number\",\n                \"value\": \"11\"\n            }\n        },\n        {\n            \"cell\": \"C2\",\n            \"before\": {\n                \"kind\": \"empty\",\n                \"value\": \"\"\n            },\n            \"after\": {\n                \"kind\": \"text\",\n                \"value\": \"novo\"\n            },\n            \"readBack\": {\n                \"kind\": \"text\",\n                \"value\": \"novo\"\n            }\n        }\n    ],\n    \"confirmed\": true,\n    \"recalculation\": \"Formulas that depend on these cells are recalculated only when the file is next opened in Excel, LibreOffice or the Nextcloud editor; the workbook is marked to recalculate on open.\",\n    \"message\": \"2 cells written and read back from the stored file.\"\n}"
+                                "text": "{\n    \"sheet\": \"Plan\",\n    \"count\": 2,\n    \"path\": \"/Planilhas/orcamento.xlsx\",\n    \"replaced\": {\n        \"fileId\": 102,\n        \"size\": 2258,\n        \"etag\": \"e102\"\n    },\n    \"backup\": \"/MCP backups/Planilhas/orcamento.xlsx.20260921-141320.bak\",\n    \"backupNote\": \"The original is kept in /MCP backups/Planilhas/orcamento.xlsx.20260921-141320.bak.\",\n    \"backupVerified\": true,\n    \"backupSize\": 2258,\n    \"size\": 2317,\n    \"etag\": \"e102+\",\n    \"fileId\": 102,\n    \"access\": {\n        \"scope\": \"personal\",\n        \"owner\": \"alice\",\n        \"ownerDisplayName\": \"Alice\",\n        \"permissions\": {\n            \"read\": true,\n            \"update\": true,\n            \"create\": true,\n            \"delete\": true,\n            \"share\": true\n        }\n    },\n    \"sha256\": \"b7cbc386aedb89ebeba6ccebd5ad039002f341a9ac7412c7a433486a29988c41\",\n    \"outcome\": \"replaced\",\n    \"verified\": true,\n    \"cells\": [\n        {\n            \"cell\": \"B1\",\n            \"before\": {\n                \"kind\": \"number\",\n                \"value\": \"10\",\n                \"length\": 2,\n                \"truncated\": false\n            },\n            \"after\": {\n                \"kind\": \"number\",\n                \"value\": \"11\",\n                \"length\": 2,\n                \"truncated\": false\n            },\n            \"readBack\": {\n                \"kind\": \"number\",\n                \"length\": 2,\n                \"matches\": true\n            }\n        },\n        {\n            \"cell\": \"C2\",\n            \"before\": {\n                \"kind\": \"empty\",\n                \"value\": \"\",\n                \"length\": 0,\n                \"truncated\": false\n            },\n            \"after\": {\n                \"kind\": \"text\",\n                \"value\": \"novo\",\n                \"length\": 4,\n                \"truncated\": false\n            },\n            \"readBack\": {\n                \"kind\": \"text\",\n                \"length\": 4,\n                \"matches\": true\n            }\n        }\n    ],\n    \"confirmed\": true,\n    \"recalculation\": \"Formulas that depend on these cells are recalculated only when the file is next opened in Excel, LibreOffice or the Nextcloud editor; the workbook is marked to recalculate on open.\",\n    \"message\": \"2 cells written and read back from the stored file.\"\n}"
                             }
                         ]
                     }
@@ -448,22 +472,30 @@
                                     "cell": "B1",
                                     "before": {
                                         "kind": "number",
-                                        "value": "11"
+                                        "value": "11",
+                                        "length": 2,
+                                        "truncated": false
                                     },
                                     "after": {
                                         "kind": "number",
-                                        "value": "16"
+                                        "value": "16",
+                                        "length": 2,
+                                        "truncated": false
                                     }
                                 },
                                 {
                                     "cell": "C2",
                                     "before": {
                                         "kind": "text",
-                                        "value": "novo"
+                                        "value": "novo",
+                                        "length": 4,
+                                        "truncated": false
                                     },
                                     "after": {
                                         "kind": "text",
-                                        "value": "novo"
+                                        "value": "novo",
+                                        "length": 4,
+                                        "truncated": false
                                     }
                                 }
                             ],
@@ -535,7 +567,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "{\n    \"sheet\": \"Plan\",\n    \"count\": 2,\n    \"path\": \"/Planilhas/orcamento.xlsx\",\n    \"replaced\": {\n        \"fileId\": 102,\n        \"size\": 2317,\n        \"etag\": \"e102+\"\n    },\n    \"backup\": \"/MCP backups/Planilhas/orcamento.xlsx.20260921-141320-2.bak\",\n    \"backupNote\": \"The original is kept in /MCP backups/Planilhas/orcamento.xlsx.20260921-141320-2.bak.\",\n    \"backupVerified\": true,\n    \"backupSize\": 2317,\n    \"size\": 2318,\n    \"etag\": \"e102++\",\n    \"fileId\": 102,\n    \"access\": {\n        \"scope\": \"personal\",\n        \"owner\": \"alice\",\n        \"ownerDisplayName\": \"Alice\",\n        \"permissions\": {\n            \"read\": true,\n            \"update\": true,\n            \"create\": true,\n            \"delete\": true,\n            \"share\": true\n        }\n    },\n    \"sha256\": \"0a793f5be015b8b56b843b40e66eb94ac8f115c4cc88a7d9b27161e9b669ab3f\",\n    \"outcome\": \"replaced\",\n    \"verified\": true,\n    \"cells\": [\n        {\n            \"cell\": \"B1\",\n            \"before\": {\n                \"kind\": \"number\",\n                \"value\": \"11\"\n            },\n            \"after\": {\n                \"kind\": \"number\",\n                \"value\": \"16\"\n            },\n            \"readBack\": {\n                \"kind\": \"number\",\n                \"value\": \"16\"\n            }\n        },\n        {\n            \"cell\": \"C2\",\n            \"before\": {\n                \"kind\": \"text\",\n                \"value\": \"novo\"\n            },\n            \"after\": {\n                \"kind\": \"text\",\n                \"value\": \"novo\"\n            },\n            \"readBack\": {\n                \"kind\": \"text\",\n                \"value\": \"novo\"\n            }\n        }\n    ],\n    \"confirmed\": true,\n    \"recalculation\": \"Formulas that depend on these cells are recalculated only when the file is next opened in Excel, LibreOffice or the Nextcloud editor; the workbook is marked to recalculate on open.\",\n    \"message\": \"2 cells written and read back from the stored file.\"\n}"
+                                "text": "{\n    \"sheet\": \"Plan\",\n    \"count\": 2,\n    \"path\": \"/Planilhas/orcamento.xlsx\",\n    \"replaced\": {\n        \"fileId\": 102,\n        \"size\": 2317,\n        \"etag\": \"e102+\"\n    },\n    \"backup\": \"/MCP backups/Planilhas/orcamento.xlsx.20260921-141320-2.bak\",\n    \"backupNote\": \"The original is kept in /MCP backups/Planilhas/orcamento.xlsx.20260921-141320-2.bak.\",\n    \"backupVerified\": true,\n    \"backupSize\": 2317,\n    \"size\": 2318,\n    \"etag\": \"e102++\",\n    \"fileId\": 102,\n    \"access\": {\n        \"scope\": \"personal\",\n        \"owner\": \"alice\",\n        \"ownerDisplayName\": \"Alice\",\n        \"permissions\": {\n            \"read\": true,\n            \"update\": true,\n            \"create\": true,\n            \"delete\": true,\n            \"share\": true\n        }\n    },\n    \"sha256\": \"0a793f5be015b8b56b843b40e66eb94ac8f115c4cc88a7d9b27161e9b669ab3f\",\n    \"outcome\": \"replaced\",\n    \"verified\": true,\n    \"cells\": [\n        {\n            \"cell\": \"B1\",\n            \"before\": {\n                \"kind\": \"number\",\n                \"value\": \"11\",\n                \"length\": 2,\n                \"truncated\": false\n            },\n            \"after\": {\n                \"kind\": \"number\",\n                \"value\": \"16\",\n                \"length\": 2,\n                \"truncated\": false\n            },\n            \"readBack\": {\n                \"kind\": \"number\",\n                \"length\": 2,\n                \"matches\": true\n            }\n        },\n        {\n            \"cell\": \"C2\",\n            \"before\": {\n                \"kind\": \"text\",\n                \"value\": \"novo\",\n                \"length\": 4,\n                \"truncated\": false\n            },\n            \"after\": {\n                \"kind\": \"text\",\n                \"value\": \"novo\",\n                \"length\": 4,\n                \"truncated\": false\n            },\n            \"readBack\": {\n                \"kind\": \"text\",\n                \"length\": 4,\n                \"matches\": true\n            }\n        }\n    ],\n    \"confirmed\": true,\n    \"recalculation\": \"Formulas that depend on these cells are recalculated only when the file is next opened in Excel, LibreOffice or the Nextcloud editor; the workbook is marked to recalculate on open.\",\n    \"message\": \"2 cells written and read back from the stored file.\"\n}"
                             }
                         ]
                     }

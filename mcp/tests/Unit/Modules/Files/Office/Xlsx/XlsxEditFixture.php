@@ -88,8 +88,10 @@ final class XlsxEditFixture {
 	/** @return array<string,mixed> a plan of files_office_xlsx_set_cells with every key the real one has, for the readability contract */
 	public static function samplePlan(): array {
 		return ['action' => 'files_office_xlsx_set_cells', 'path' => '/Planilhas/orçamento.xlsx', 'sheet' => 'Plan', 'count' => 2,
-			'cells' => [['cell' => 'A1', 'before' => ['kind' => 'text', 'value' => 'Nome'], 'after' => ['kind' => 'text', 'value' => 'Total']],
-				['cell' => 'B2', 'before' => ['kind' => 'empty', 'value' => ''], 'after' => ['kind' => 'number', 'value' => '12.5']]],
+			'cells' => [['cell' => 'A1', 'before' => ['kind' => 'text', 'value' => 'Nome', 'length' => 4, 'truncated' => false],
+				'after' => ['kind' => 'text', 'value' => str_repeat('Total ', 20), 'length' => 150, 'truncated' => true]],
+				['cell' => 'B2', 'before' => ['kind' => 'empty', 'value' => '', 'length' => 0, 'truncated' => false],
+				'after' => ['kind' => 'number', 'value' => '12.5', 'length' => 4, 'truncated' => false]]],
 			'etag' => 'e1', 'recalculation' => 'Formulas that depend on these cells are recalculated only when the file is next opened.',
 			'macros' => 'The workbook contains macros; they are kept unchanged.',
 			'access' => ['scope' => 'personal'], 'shared' => [], 'requiresSharedConfirmation' => false,

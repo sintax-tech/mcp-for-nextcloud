@@ -26,15 +26,16 @@ final class XlsxCellEdits {
 	 * @param OfficePackage $package the open workbook
 	 * @param string $sheet the sheet name the caller gave
 	 * @param list<array{0:XlsxCellRef,1:XlsxCellValue}> $cells distinct cells and their new values
-	 * @return array{sheet:string,changes:array<string,string>,cells:list<array{cell:string,before:array{kind:string,value:string},after:array{kind:string,value:string}}>}
+	 * @param XlsxEditBudget $budget the cost model of the call, checked before the tree is built and for the sheet written
+	 * @return array{sheet:string,changes:array<string,string>,cells:list<array{cell:string,before:array{kind:string,value:string,length:int,truncated:bool,digest:string},after:array{kind:string,value:string,length:int,truncated:bool,digest:string}}>}
 	 *         the sheet name as stored, the new parts, and each cell before and after
 	 * @throws XlsxRefusal when the sheet or a cell may not be written
 	 * @throws OfficeRefusal when the workbook is malformed or unsafe
 	 */
-	public static function apply(OfficePackage $package, string $sheet, array $cells): array {
+	public static function apply(OfficePackage $package, string $sheet, array $cells, XlsxEditBudget $budget): array {
 		$workbook = XlsxWorkbook::of($package);
-		[$name, $part, $dom, $shared] = self::worksheet($package, $workbook, $sheet, array_column($cells, 0));
-		$rules = XlsxSheetRules::of($package, $part, $name, $dom);
+		[$name, $part, $dom, $shared] = self::worksheet($package, $workbook, $sheet, array_column($cells, 0), $budget);
+		$rules = XlsxSheetRules::of($package, $part, $name, $dom, array_column($cells, 0));
 		$grid = XlsxSheetCells::of($dom, $name);
 		$found = [];
 		foreach ($cells as $index => [$ref]) {
@@ -44,14 +45,14 @@ final class XlsxCellEdits {
 		$out = [];
 		foreach ($cells as $index => [$ref, $value]) {
 			$out[] = ['cell' => $ref->a1(), 'before' => XlsxCellReading::read($found[$index], $shared),
-				'after' => ['kind' => $value->kind, 'value' => $value->display()]];
+				'after' => XlsxCellShown::of($value->kind, $value->display())];
 			$grid->write($ref, $value);
 		}
 		$grid->widenDimension(array_column($cells, 0));
 		$xml = $grid->xml();
 		// The worksheet tree is released before the workbook is held as one, so their costs never add up.
 		unset($grid, $rules, $found, $dom);
-		XlsxSheetSize::assertResult($xml, $name);
+		$budget->assertFits(strlen($xml), XlsxSheetSize::assertResult($xml, $name), 0, $name);
 		XlsxWrittenCells::assertMatches($xml, $cells);
 		return ['sheet' => $name, 'changes' => [$part => $xml, $workbook->part => $workbook->withFullCalcOnLoad()], 'cells' => $out];
 	}
@@ -62,7 +63,8 @@ final class XlsxCellEdits {
 	 * @param OfficePackage $package the open workbook
 	 * @param string $sheet the sheet name as stored
 	 * @param list<XlsxCellRef> $refs cells to read
-	 * @return array<string,array{kind:string,value:string}> what each cell stores, by A1 reference
+	 * @return array<string,array{kind:string,value:string,length:int,truncated:bool,digest:string}> what each cell
+	 *         stores, by A1 reference
 	 * @throws XlsxRefusal|OfficeRefusal when the sheet cannot be read
 	 */
 	public static function read(OfficePackage $package, string $sheet, array $refs): array {
@@ -88,11 +90,12 @@ final class XlsxCellEdits {
 	 * @param XlsxWorkbook $workbook its workbook
 	 * @param string $sheet the sheet name
 	 * @param list<XlsxCellRef> $refs the cells the edit or the receipt reads
-	 * @return array{0:string,1:string,2:DOMDocument,3:array<int,string>} the stored name, the worksheet part, its tree and
-	 *         the shared strings of those cells by index
+	 * @param XlsxEditBudget|null $budget the cost model of an edit, null for the receipt, which reads a sheet an edit admitted
+	 * @return array{0:string,1:string,2:DOMDocument,3:array<int,array{kind:string,value:string,length:int,truncated:bool,digest:string}>}
+	 *         the stored name, the worksheet part, its tree and the shared strings of those cells by index
 	 * @throws XlsxRefusal when there is no such worksheet or it passes a ceiling of {@see XlsxSheetSize}
 	 */
-	private static function worksheet(OfficePackage $package, XlsxWorkbook $workbook, string $sheet, array $refs): array {
+	private static function worksheet(OfficePackage $package, XlsxWorkbook $workbook, string $sheet, array $refs, ?XlsxEditBudget $budget = null): array {
 		['name' => $name, 'part' => $part] = $workbook->sheet($sheet);
 		if (!$package->has($part)) {
 			throw new OfficeRefusal(OfficeRefusal::MALFORMED, 'worksheet');
@@ -103,8 +106,11 @@ final class XlsxCellEdits {
 			}
 		}
 		$xml = $package->part($part);
-		XlsxSheetSize::assertEditable($xml, $name);
-		$shared = self::shared($package, $workbook, XlsxCellReading::sharedIndexes($xml, $refs));
+		$nodes = XlsxSheetSize::assertEditable($xml, $name);
+		$indexes = XlsxCellReading::sharedIndexes($xml, $refs);
+		// The whole call is weighed before the shared strings are read and the tree is built.
+		$budget?->assertFits(strlen($xml), $nodes, $indexes === [] ? 0 : self::sharedBytes($package, $workbook), $name);
+		$shared = self::shared($package, $workbook, $indexes);
 		$dom = OfficeXml::dom($xml);
 		unset($xml);
 		if ($dom->documentElement?->namespaceURI !== XlsxWorkbook::MAIN) {
@@ -116,8 +122,24 @@ final class XlsxCellEdits {
 	/**
 	 * @param OfficePackage $package the open workbook
 	 * @param XlsxWorkbook $workbook its workbook
+	 * @return int the size of its shared strings part as the package lists it, 0 when it has none
+	 */
+	private static function sharedBytes(OfficePackage $package, XlsxWorkbook $workbook): int {
+		$part = $workbook->sharedStrings($package);
+		foreach ($package->entries() as $entry) {
+			if ($entry['name'] === $part) {
+				return $entry['size'];
+			}
+		}
+		return 0;
+	}
+
+	/**
+	 * @param OfficePackage $package the open workbook
+	 * @param XlsxWorkbook $workbook its workbook
 	 * @param list<int> $indexes shared string indexes wanted
-	 * @return array<int,string> those shared strings; the part is read here and released on return
+	 * @return array<int,array{kind:string,value:string,length:int,truncated:bool,digest:string}> those shared strings; the
+	 *         part is read here and released on return
 	 * @throws XlsxRefusal when the shared strings part passes {@see XlsxCellReading::MAX_SHARED_PART_BYTES}
 	 */
 	private static function shared(OfficePackage $package, XlsxWorkbook $workbook, array $indexes): array {

@@ -11,6 +11,7 @@ use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Modules\Files\Office\OfficePackages;
 use OCA\Mcp\Modules\Files\Office\Xlsx\XlsxCellInput;
 use OCA\Mcp\Modules\Files\Office\Xlsx\XlsxCellRef;
+use OCA\Mcp\Modules\Files\Office\Xlsx\XlsxCellShown;
 use OCA\Mcp\Modules\Files\Office\Xlsx\XlsxSheetSize;
 use OCA\Mcp\Modules\Files\Office\Xlsx\XlsxWorkbookEdit;
 use OCA\Mcp\Modules\Files\Office\XlsxText;
@@ -35,11 +36,11 @@ final class XlsxWorkbookEditTest extends TestCase {
 		self::assertSame('Plan', $edit['sheet']);
 		self::assertFalse($edit['macros']);
 		self::assertSame([
-			['cell' => 'A1', 'before' => ['kind' => 'text', 'value' => 'Nome'], 'after' => ['kind' => 'text', 'value' => 'Novo <&> "x"']],
-			['cell' => 'B1', 'before' => ['kind' => 'number', 'value' => '10'], 'after' => ['kind' => 'number', 'value' => '12.5']],
-			['cell' => 'C1', 'before' => ['kind' => 'boolean', 'value' => 'TRUE'], 'after' => ['kind' => 'boolean', 'value' => 'FALSE']],
-			['cell' => 'B3', 'before' => ['kind' => 'empty', 'value' => ''], 'after' => ['kind' => 'number', 'value' => '7']],
-			['cell' => 'E2', 'before' => ['kind' => 'empty', 'value' => ''], 'after' => ['kind' => 'text', 'value' => '  dois  ']],
+			['cell' => 'A1', 'before' => XlsxCellShown::of('text', 'Nome'), 'after' => XlsxCellShown::of('text', 'Novo <&> "x"')],
+			['cell' => 'B1', 'before' => XlsxCellShown::of('number', '10'), 'after' => XlsxCellShown::of('number', '12.5')],
+			['cell' => 'C1', 'before' => XlsxCellShown::of('boolean', 'TRUE'), 'after' => XlsxCellShown::of('boolean', 'FALSE')],
+			['cell' => 'B3', 'before' => XlsxCellShown::of('empty', ''), 'after' => XlsxCellShown::of('number', '7')],
+			['cell' => 'E2', 'before' => XlsxCellShown::of('empty', ''), 'after' => XlsxCellShown::of('text', '  dois  ')],
 		], $edit['cells']);
 
 		$before = $this->parts($original);
@@ -262,7 +263,7 @@ final class XlsxWorkbookEditTest extends TestCase {
 		$parts = XlsxEditFixture::parts(['Plan' => $sheet]);
 		$parts['xl/sharedStrings.xml'] = '<sst ' . XlsxEditFixture::NS . ' xmlns:o="urn:other"><si><t>real</t><o:t>foreign</o:t><o:si><t>x</t></o:si></si></sst>';
 		$edit = $this->edit()->apply(OoxmlFixture::zip($parts), 'Plan', $this->cells(['A1' => 'new']), false);
-		self::assertSame(['kind' => 'text', 'value' => 'realx'], $edit['cells'][0]['before'], 'only SpreadsheetML t counts, wherever it sits inside the si');
+		self::assertSame(XlsxCellShown::of('text', 'realx'), $edit['cells'][0]['before'], 'only SpreadsheetML t counts, wherever it sits inside the si');
 	}
 
 	public function testAMacroEnabledWorkbookIsEditedWithItsVbaProjectKeptByteForByte(): void {

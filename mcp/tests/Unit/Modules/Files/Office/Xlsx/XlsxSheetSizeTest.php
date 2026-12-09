@@ -184,47 +184,8 @@ final class XlsxSheetSizeTest extends TestCase {
 		return $bytes;
 	}
 
-	/** @return iterable<string,array{0:bool}> media that does or does not compress */
-	public static function media(): iterable {
-		yield 'incompressible media' => [false];
-		yield 'compressible media' => [true];
-	}
-
-	/** @param bool $compressible whether the media compresses */
-	#[\PHPUnit\Framework\Attributes\DataProvider('media')]
-	public function testTheLargestEditOfAPackageAtItsCeilingStaysUnder120MiB(bool $compressible): void {
-		// Review of bfa98729e: 200 cells with the most text one call takes, on a sheet left just enough room for them.
-		$bytes = self::packageWithMedia(XlsxWorkbookEdit::MAX_PACKAGE_BYTES - 200000, $compressible, 2000);
-		self::assertLessThanOrEqual(XlsxWorkbookEdit::MAX_PACKAGE_BYTES, strlen($bytes));
-		$path = tempnam(sys_get_temp_dir(), 'xlsxrss');
-		file_put_contents($path, $bytes);
-		unset($bytes);
-		$text = str_repeat('x', intdiv(\OCA\Mcp\Modules\Files\Office\Xlsx\XlsxCellInput::MAX_BYTES, \OCA\Mcp\Modules\Files\Office\Xlsx\XlsxCellInput::MAX_CELLS) - 64);
-		$cells = array_fill_keys(array_map(static fn (int $r): string => 'C' . $r, range(1, \OCA\Mcp\Modules\Files\Office\Xlsx\XlsxCellInput::MAX_CELLS)), $text);
-		try {
-			[$used, $result, $peak] = $this->probe($path, $cells, '128M');
-		} finally {
-			unlink($path);
-		}
-		self::assertSame('ok', $result, 'the largest edit of a package at its ceiling is accepted');
-		self::assertLessThan(self::PROCESS_BUDGET, $peak, sprintf('the process peaked at %.1f MiB of resident memory', $peak / 1048576));
-	}
-
-	public function testAPackageAtItsCeilingWithMediaStaysWithinTheMemoryBudget(): void {
-		// Review of c06e5ee57: the media of a package costs on the read and on the rewrite, beside the XML at its ceilings.
-		$bytes = self::packageWithMedia(XlsxWorkbookEdit::MAX_PACKAGE_BYTES - 16384);
-		self::assertLessThanOrEqual(XlsxWorkbookEdit::MAX_PACKAGE_BYTES, strlen($bytes));
-		$path = tempnam(sys_get_temp_dir(), 'xlsxrss');
-		file_put_contents($path, $bytes);
-		unset($bytes);
-		try {
-			[$used, $result, $peak] = $this->probe($path, ['A1' => 'x'], '128M');
-		} finally {
-			unlink($path);
-		}
-		self::assertSame('ok', $result, 'a package at its ceiling is accepted');
-		self::assertLessThan(self::PROCESS_BUDGET, $peak, sprintf('the process peaked at %.1f MiB of resident memory', $peak / 1048576));
-	}
+	// The largest call on a package at its ceiling, media included, is measured for the whole call, handler to JSON,
+	// by XlsxCallMemoryTest under the single budget of XlsxEditBudget.
 
 	public function testAPackagePastItsCeilingIsRefusedBeforeItIsOpened(): void {
 		$path = tempnam(sys_get_temp_dir(), 'xlsxrss');

@@ -112,6 +112,7 @@ final class XlsxEditingMessages {
 			XlsxRefusal::PART_TOO_LARGE => Translator::t('The workbook holds a part too large to edit on the server; nothing was changed. Open it in the Nextcloud editor instead.'),
 			XlsxRefusal::NOT_FAITHFUL => Translator::t('The changed sheet did not hold the values asked for when it was read again; nothing was changed.'),
 			XlsxRefusal::RESULT_TOO_LARGE => Translator::t('Sheet %s would become too large to edit on the server after this change; nothing was changed. Write less text or use the Nextcloud editor.', [$where]),
+			XlsxRefusal::EDIT_TOO_LARGE => Translator::t('This change to sheet %s needs more memory than one edit may take on the server (the workbook, the sheet and the values together); nothing was changed. Change fewer cells, write shorter values or use the Nextcloud editor.', [$where]),
 			default => Translator::t('The sheet has a layout this tool does not edit; nothing was changed.'),
 		};
 	}

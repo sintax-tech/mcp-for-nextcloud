@@ -21,8 +21,7 @@ use OCA\Mcp\Modules\Files\Presentation\XlsxEditingMessages;
 final class XlsxWorkbookEdit {
 	/**
 	 * Largest workbook file this editor changes, before and after the edit, in bytes. The file is held while it is
-	 * rewritten, next to the new one; with every part at its own ceiling and the largest edit, the whole process peaks at
-	 * about 112 MiB, a margin under the 128 MiB target.
+	 * rewritten, next to the new one; it weighs in {@see XlsxEditBudget} with the sheet and the values of the call.
 	 */
 	public const MAX_PACKAGE_BYTES = 8 * 1024 * 1024;
 
@@ -35,14 +34,15 @@ final class XlsxWorkbookEdit {
 	 * @param string $sheet the sheet name the caller gave
 	 * @param list<array{0:XlsxCellRef,1:XlsxCellValue}> $cells cells and values
 	 * @param bool $rewrite whether to build the new package bytes too
-	 * @return array{sheet:string,cells:list<array{cell:string,before:array{kind:string,value:string},after:array{kind:string,value:string}}>,macros:bool,bytes?:string}
+	 * @return array{sheet:string,cells:list<array{cell:string,before:array{kind:string,value:string,length:int,truncated:bool,digest:string},after:array{kind:string,value:string,length:int,truncated:bool,digest:string}}>,macros:bool,bytes?:string}
 	 * @throws ToolFailure when the workbook, the sheet or a cell is refused
 	 */
 	public function apply(string $bytes, string $sheet, array $cells, bool $rewrite): array {
 		if (strlen($bytes) > self::MAX_PACKAGE_BYTES) {
 			throw new ToolFailure(XlsxEditingMessages::refusal(XlsxRefusal::WORKBOOK_TOO_LARGE, ''));
 		}
-		return $this->within($bytes, function (OfficePackage $package) use ($sheet, $cells, $rewrite): array {
+		$budget = XlsxEditBudget::of(strlen($bytes), $cells);
+		return $this->within($bytes, function (OfficePackage $package) use ($sheet, $cells, $rewrite, $budget): array {
 			if ($package->signed()) {
 				throw new XlsxRefusal(XlsxRefusal::SIGNED);
 			}
@@ -51,7 +51,7 @@ final class XlsxWorkbookEdit {
 					throw new XlsxRefusal(XlsxRefusal::SHARED_WORKBOOK);
 				}
 			}
-			$edit = XlsxCellEdits::apply($package, $sheet, $cells);
+			$edit = XlsxCellEdits::apply($package, $sheet, $cells, $budget);
 			$out = ['sheet' => $edit['sheet'], 'cells' => $edit['cells'], 'macros' => $package->macros()];
 			// The plan builds the new package too: its size is part of what the edit may cost, and the receipt reads it.
 			$written = $this->packages->rewrite($package, $edit['changes']);
@@ -67,7 +67,7 @@ final class XlsxWorkbookEdit {
 	 * @param string $bytes the workbook as read back after the write
 	 * @param string $sheet the sheet name as stored
 	 * @param list<XlsxCellRef> $refs the cells written
-	 * @return array<string,array{kind:string,value:string}> what each cell stores now
+	 * @return array<string,array{kind:string,value:string,length:int,truncated:bool,digest:string}> what each cell stores now
 	 * @throws ToolFailure when the workbook can no longer be read
 	 */
 	public function read(string $bytes, string $sheet, array $refs): array {

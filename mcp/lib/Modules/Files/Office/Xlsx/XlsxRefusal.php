@@ -46,6 +46,8 @@ final class XlsxRefusal extends \RuntimeException {
 	public const NOT_FAITHFUL = 'not_faithful';
 	/** The edit would make the worksheet larger than {@see XlsxSheetSize::MAX_BYTES}. */
 	public const RESULT_TOO_LARGE = 'result_too_large';
+	/** The call would hold more memory than {@see XlsxEditBudget} admits: workbook, sheet and values together. */
+	public const EDIT_TOO_LARGE = 'edit_too_large';
 
 	/**
 	 * @param string $reason one of the constants

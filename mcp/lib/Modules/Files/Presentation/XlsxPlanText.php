@@ -46,6 +46,7 @@ final class XlsxPlanText {
 		if (!is_array($value) || ($value['kind'] ?? '') === 'empty') {
 			return Translator::t('(empty)');
 		}
-		return PlanFormatting::quote((string)($value['value'] ?? ''));
+		// A long value is shown by its first characters only; the ellipsis says the plan cut it.
+		return PlanFormatting::quote((string)($value['value'] ?? '') . (($value['truncated'] ?? false) === true ? '…' : ''));
 	}
 }

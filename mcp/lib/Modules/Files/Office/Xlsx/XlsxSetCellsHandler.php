@@ -44,7 +44,7 @@ final class XlsxSetCellsHandler {
 	public function plan(array $arguments, string $userId): array {
 		[$cells, $file, $edit] = $this->prepare($arguments, $userId, false);
 		return ['action' => 'files_office_xlsx_set_cells', 'path' => $file['path'], 'sheet' => $edit['sheet'],
-			'count' => count($edit['cells']), 'cells' => $edit['cells'], 'etag' => $file['replaces']['etag'],
+			'count' => count($edit['cells']), 'cells' => array_map(self::visible(...), $edit['cells']), 'etag' => $file['replaces']['etag'],
 			'recalculation' => XlsxEditingMessages::recalculation()]
 			+ ($edit['macros'] ? ['macros' => XlsxEditingMessages::macrosKept()] : [])
 			+ array_diff_key($file, ['path' => true]);
@@ -89,6 +89,15 @@ final class XlsxSetCellsHandler {
 	}
 
 	/**
+	 * @param array{cell:string,before:array<string,mixed>,after:array<string,mixed>} $cell a cell of the edit
+	 * @return array{cell:string,before:array<string,mixed>,after:array<string,mixed>} the cell as a plan or a receipt prints it:
+	 *         previews only, never the whole values nor their digests ({@see XlsxCellShown})
+	 */
+	private static function visible(array $cell): array {
+		return ['cell' => $cell['cell'], 'before' => XlsxCellShown::visible($cell['before']), 'after' => XlsxCellShown::visible($cell['after'])];
+	}
+
+	/**
 	 * Reads the stored workbook back and compares each cell with the value written. Any doubt is "not confirmed".
 	 *
 	 * @param string $userId authenticated caller
@@ -113,8 +122,10 @@ final class XlsxSetCellsHandler {
 		$rows = [];
 		foreach ($edit['cells'] as $cell) {
 			$back = $read[$cell['cell']] ?? null;
-			$confirmed = $confirmed && $back === $cell['after'];
-			$rows[] = $cell + ['readBack' => $back];
+			// Compared whole (kind, length and digest of the full value); only its kind, length and the verdict are printed.
+			$matches = $back !== null && $back === $cell['after'];
+			$confirmed = $confirmed && $matches;
+			$rows[] = self::visible($cell) + ['readBack' => $back === null ? null : ['kind' => $back['kind'], 'length' => $back['length'], 'matches' => $matches]];
 		}
 		return [$rows, $confirmed];
 	}

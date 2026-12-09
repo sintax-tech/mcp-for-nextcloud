@@ -30,7 +30,7 @@ final class XlsxWrittenCells {
 	public static function assertMatches(string $xml, array $cells): void {
 		$expected = [];
 		foreach ($cells as [$ref, $value]) {
-			$expected[$ref->a1()] = ['kind' => $value->kind, 'value' => $value->display()];
+			$expected[$ref->a1()] = XlsxCellShown::of($value->kind, $value->display());
 		}
 		try {
 			$read = OfficeXml::stream($xml, static function (XMLReader $reader) use ($expected): array {

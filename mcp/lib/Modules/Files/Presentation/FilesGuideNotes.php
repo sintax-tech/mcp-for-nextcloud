@@ -117,7 +117,10 @@ final class FilesGuideNotes {
 				. ' MiB, ' . \OCA\Mcp\Modules\Files\Office\Xlsx\XlsxPartBudget::MAX_ELEMENTS . ' elements or ' . \OCA\Mcp\Modules\Files\Office\Xlsx\XlsxPartBudget::MAX_NODES
 				. ' nodes, any part with more than ' . \OCA\Mcp\Modules\Files\Office\Xlsx\XlsxPartBudget::MAX_MARKUP . ' comments or processing instructions, or shared strings over '
 				. intdiv(\OCA\Mcp\Modules\Files\Office\Xlsx\XlsxCellReading::MAX_SHARED_PART_BYTES, 1024 * 1024) . ' MiB when a changed cell holds one: '
-				. 'edit it in the Nextcloud editor. Dependent formulas recalculate only when the file is opened in '
+				. 'edit it in the Nextcloud editor. Within those ceilings, the file, the sheet and the values of the call are weighed together '
+				. 'against one memory budget, and a change past it is refused: change fewer cells, write shorter values or use the Nextcloud editor. '
+				. 'The plan and the receipt show each value by its first ' . \OCA\Mcp\Modules\Files\Office\Xlsx\XlsxCellShown::MAX_PREVIEW
+				. ' characters and its length; the receipt says whether each cell read back matches, without repeating the value. Dependent formulas recalculate only when the file is opened in '
 				. 'Excel, LibreOffice or the Nextcloud editor. The VBA project of an .xlsm is kept byte for byte and never read or run. The write uses the files_replace safeguards '
 				. '(etag, backup copy, version, confirm_shared) and the receipt reads every cell back; when it says not '
 				. 'confirmed, check the file before repeating.',

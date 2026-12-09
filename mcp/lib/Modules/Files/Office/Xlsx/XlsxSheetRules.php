@@ -22,11 +22,11 @@ use XMLReader;
  */
 final class XlsxSheetRules {
 	/**
-	 * @param list<array{0:XlsxCellRef,1:XlsxCellRef}> $merges merged ranges
-	 * @param list<array{0:XlsxCellRef,1:XlsxCellRef}> $arrays ranges of array formulas
+	 * @param array<string,true> $inArray the edited cells, by A1 reference, that lie inside an array formula
+	 * @param array<string,true> $merged the edited cells that lie inside a merged range and are not its anchor
 	 * @param list<array{0:XlsxCellRef,1:XlsxCellRef}> $tableEdges header and totals rows of each table
 	 */
-	private function __construct(private array $merges, private array $arrays, private array $tableEdges) {
+	private function __construct(private array $inArray, private array $merged, private array $tableEdges) {
 	}
 
 	/**
@@ -34,11 +34,13 @@ final class XlsxSheetRules {
 	 * @param string $part the worksheet part
 	 * @param string $name the sheet name, for the refusal
 	 * @param DOMDocument $sheet the parsed worksheet
+	 * @param list<XlsxCellRef> $refs the cells the edit writes: the merges and array formulas are walked on the tree and
+	 *                                only a verdict per edited cell is kept, so a sheet of many merges costs no more than its tree
 	 * @return self the rules of that sheet
 	 * @throws XlsxRefusal when the sheet is protected or holds a pivot table
 	 * @throws \OCA\Mcp\Modules\Files\Office\OfficeRefusal when a table part is unsafe
 	 */
-	public static function of(OfficePackage $package, string $part, string $name, DOMDocument $sheet): self {
+	public static function of(OfficePackage $package, string $part, string $name, DOMDocument $sheet, array $refs): self {
 		foreach ($sheet->getElementsByTagNameNS(XlsxWorkbook::MAIN, 'sheetProtection') as $protection) {
 			if ($protection instanceof DOMElement && in_array(strtolower($protection->getAttribute('sheet')), ['1', 'true'], true)) {
 				throw new XlsxRefusal(XlsxRefusal::PROTECTED, $name);
@@ -57,20 +59,28 @@ final class XlsxSheetRules {
 				array_push($edges, ...self::tableEdges($table));
 			}
 		}
-		$merges = [];
+		$merged = [];
 		foreach ($sheet->getElementsByTagNameNS(XlsxWorkbook::MAIN, 'mergeCell') as $merge) {
 			if ($merge instanceof DOMElement && ($range = XlsxCellRef::range($merge->getAttribute('ref'))) !== null) {
-				$merges[] = $range;
+				foreach ($refs as $ref) {
+					if ($ref->inside($range) && ($ref->column !== $range[0]->column || $ref->row !== $range[0]->row)) {
+						$merged[$ref->a1()] = true;
+					}
+				}
 			}
 		}
-		$arrays = [];
+		$inArray = [];
 		foreach ($sheet->getElementsByTagNameNS(XlsxWorkbook::MAIN, 'f') as $formula) {
 			if ($formula instanceof DOMElement && $formula->getAttribute('t') === 'array'
 				&& ($range = XlsxCellRef::range($formula->getAttribute('ref'))) !== null) {
-				$arrays[] = $range;
+				foreach ($refs as $ref) {
+					if ($ref->inside($range)) {
+						$inArray[$ref->a1()] = true;
+					}
+				}
 			}
 		}
-		return new self($merges, $arrays, $edges);
+		return new self($inArray, $merged, $edges);
 	}
 
 	/**
@@ -89,15 +99,11 @@ final class XlsxSheetRules {
 				throw new XlsxRefusal(XlsxRefusal::METADATA, $ref->a1());
 			}
 		}
-		foreach ($this->arrays as $range) {
-			if ($ref->inside($range)) {
-				throw new XlsxRefusal(XlsxRefusal::FORMULA, $ref->a1());
-			}
+		if (isset($this->inArray[$ref->a1()])) {
+			throw new XlsxRefusal(XlsxRefusal::FORMULA, $ref->a1());
 		}
-		foreach ($this->merges as $range) {
-			if ($ref->inside($range) && ($ref->column !== $range[0]->column || $ref->row !== $range[0]->row)) {
-				throw new XlsxRefusal(XlsxRefusal::MERGED, $ref->a1());
-			}
+		if (isset($this->merged[$ref->a1()])) {
+			throw new XlsxRefusal(XlsxRefusal::MERGED, $ref->a1());
 		}
 		foreach ($this->tableEdges as $range) {
 			if ($ref->inside($range)) {

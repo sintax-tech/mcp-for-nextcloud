@@ -41,7 +41,9 @@ final class FilesGuideNotes {
 				. 'to the single-use uploadUrl it returns (' . (int)(CheckoutService::UPLOAD_TTL / 60) . ' minutes, the same '
 				. 'limit as files_checkout). For a small text file (.md, .txt, .csv, .json, .html, .xml, .yaml) use '
 				. 'files_create with the content inline, up to 1 MB. Neither ever overwrites a file with content: to replace an existing file '
-				. 'use files_checkout. The folder must already exist (files_mkdir).',
+				. 'use files_checkout. The folder must already exist (files_mkdir). For files_create, the files_upload PUT '
+				. 'and files_import_attachment, if Nextcloud file locking is disabled, creation still checks for an occupied '
+				. 'name and rechecks the new empty file identity before writing. Protection against concurrent creation is reduced.',
 			'files_read and files_version_read of a PDF or image with no text return text_layer: false and a notice '
 				. 'instead of an error: the file is a scan. If the Workflow OCR app is active it recognises the text in '
 				. 'the background (by the administrator\'s rule) and writes it into the PDF as a new version, so read '
@@ -130,8 +132,10 @@ final class FilesGuideNotes {
 				. 'server transport qualifies (no proxy, no diagnostics event log or profiler). Pass the `file` object exactly as the client gives it '
 				. '(ChatGPT fills it through openai/fileParams); clients that do not pass attachments to the server cannot use these tools. The plan '
 				. 'downloads nothing; the confirmed call downloads once over HTTPS from an origin the administrator allowed (files.oaiusercontent.com '
-				. 'by default), with no redirect, a time limit and the administrator size limit enforced while receiving. An existing name is never '
-				. 'overwritten by the import. A failed download writes nothing; an expired link needs a new attachment and a new plan. A write that '
+				. 'by default), with no redirect and the administrator size limit enforced while receiving. The download budget '
+				. 'is 10 seconds plus one second per MiB of the configured limit, with a 120-second minimum and 540-second maximum. '
+				. 'A transfer below 1 KiB/s for 20 seconds also times out. An occupied destination name '
+				. 'is refused. A failed download writes nothing; an expired link needs a new attachment and a new plan. A write that '
 				. 'fails after it started is reported as uncertain, naming the file, and is never retried. Never repeat the download link in an answer.',
 		];
 

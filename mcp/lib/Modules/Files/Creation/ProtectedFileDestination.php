@@ -96,22 +96,17 @@ final class ProtectedFileDestination implements NewFileDestination {
 		}
 		FileCreation::assertCreatable($target['folder']);
 		$download = null;
-		if ($source !== null) {
-			$download = $source();
-			try {
+		try {
+			if ($source !== null) {
+				$download = $source();
 				// The transfer took time: the name, the folder, the scope and the shared answer are read again.
 				$target = $this->admit($userId, $path, $folderId);
 				if (($confirmation = $this->shared->guard($target['folder'], $userId, $target['path'], $shared)) !== null) {
 					return $confirmation;
 				}
 				FileCreation::assertCreatable($target['folder']);
-			} catch (Throwable $e) {
-				$download->close();
-				throw $e;
+				[$content, $size, $sha256] = [$download->stream(), $download->size, $download->sha256];
 			}
-			[$content, $size, $sha256] = [$download->stream(), $download->size, $download->sha256];
-		}
-		try {
 			return $this->written($userId, $target, $content, $size, $sha256);
 		} finally {
 			$download?->close();

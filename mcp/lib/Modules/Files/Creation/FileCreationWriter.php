@@ -25,7 +25,7 @@ use OCP\Lock\LockedException;
 use Psr\Log\LoggerInterface;
 use Throwable;
 
-/** Final creation boundary; runs under Nextcloud's native exclusive lock and names any file left behind on failure. */
+/** Final creation boundary; uses the native exclusive lock when enabled and names any file left behind on failure. */
 final class FileCreationWriter {
 	/**
 	 * @param FilesAccessGuard $visibilityGuard Existing visibility checks.
@@ -48,21 +48,28 @@ final class FileCreationWriter {
 	 * @param string $name Final basename.
 	 * @param string|resource $content Bytes to write.
 	 * @param string|null $userId Actor whose own view names the file and whose files_lock holder is named.
+	 * @param bool $asUser Whether the request acts as the user.
 	 * @return File Created node.
 	 * @throws ToolFailure If the destination, policy, lock or storage refuses before the file exists.
 	 * @throws FileCreationFailure If anything fails after Nextcloud opened the file; it names the file left behind.
 	 * @throws ArgumentValidationException If storage refuses the final basename.
 	 */
-	public function write(Folder $folder, string $name, mixed $content, ?string $userId): File {
+	public function write(Folder $folder, string $name, mixed $content, ?string $userId, bool $asUser): File {
 		try {
+			$onOpenFailure = fn (Throwable $e): Throwable => $this->reconciled($folder, $name, $userId, self::mapNative($e));
+			$onAfterOpen = fn (Throwable $e, ?File $file, ?int $fileId): FileCreationFailure => $this->failedAfterCreation($folder, $name, $file, $fileId, $userId, $e);
+			if (!$this->exclusive->enabled()) {
+				return (new UnlockedFileCreation($this->visibilityGuard, $this->locks, $this->fileTypes))
+					->create($folder, $name, $content, $userId, $asUser, $onOpenFailure, $onAfterOpen);
+			}
 			return $this->exclusive->create(
 				$folder,
 				$name,
 				$content,
 				$this->visibilityGuard,
 				$this->fileTypes,
-				fn (Throwable $e): Throwable => $this->reconciled($folder, $name, $userId, self::mapNative($e)),
-				fn (Throwable $e, ?File $file, ?int $fileId): FileCreationFailure => $this->failedAfterCreation($folder, $name, $file, $fileId, $userId, $e),
+				$onOpenFailure,
+				$onAfterOpen,
 			);
 		} catch (FileCreationFailure|FileExists|ArgumentValidationException|ToolFailure|PolicyUnavailable $e) {
 			throw $e;
@@ -92,7 +99,7 @@ final class FileCreationWriter {
 	}
 
 	/**
-	 * What a storage open that threw leaves behind, read again: the name was free under the lock, so a name still
+	 * What a native creation call that threw leaves behind, read again: the name was previously free, so a name still
 	 * free means nothing was created and the failure leaves as it always did (a refusal, a 503, the original
 	 * exception). A name that now exists is named when the actor may see it ({@see NewFileVisibility}), without an id
 	 * that would claim it as ours; when it is hidden or cannot be read, the answer names nothing.

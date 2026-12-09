@@ -220,22 +220,23 @@ final class FileCreation {
 	}
 
 	/**
-	 * Creates the file and writes its content under Nextcloud's native exclusive lock on the target path, never
-	 * overwriting or adopting an existing file (not even an empty one).
+	 * Creates the file and writes its content with the native exclusive lock when enabled. Otherwise checks the
+	 * name and the empty node identity through the node API before writing.
 	 *
 	 * @param Folder $folder destination folder, already checked
 	 * @param string $name file name, already validated
 	 * @param string|resource $content the bytes; '' creates an empty file
 	 * @param string|null $userId user the file is written for, whose own view names the file; null names it by its
 	 *                            basename only
+	 * @param bool $asUser Whether the request acts as the user.
 	 * @return File the new file
-	 * @throws FileExists when the name is taken before or under the exclusive lock
+	 * @throws FileExists when the name is taken or the file identity changes before writing
 	 * @throws ArgumentValidationException when the storage refuses the name
 	 * @throws ToolFailure for unavailable locking, lock contention or full quota before the file exists; after it, a {@see FileCreationFailure} naming the file left
 	 */
-	public function write(Folder $folder, string $name, mixed $content, ?string $userId = null): File {
+	public function write(Folder $folder, string $name, mixed $content, ?string $userId = null, bool $asUser = true): File {
 		return (new FileCreationWriter($this->visibilityGuard, $this->logger, $this->locks, $this->fileTypes, $this->exclusive))
-			->write($folder, $name, $content, $userId);
+			->write($folder, $name, $content, $userId, $asUser);
 	}
 
 	/**

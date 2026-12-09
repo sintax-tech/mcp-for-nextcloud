@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Files\Integration;
 
+use GuzzleHttp\Exception\ConnectException;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Modules\Files\Importing\AttachmentReference;
 use OCA\Mcp\Modules\Files\Importing\DownloadedAttachment;
@@ -30,18 +31,22 @@ use RuntimeException;
  * - The limit is enforced while the response arrives ({@see BoundedSink}): a declared Content-Length over the limit
  *   stops before the body, and a body that grows past it stops cURL mid-transfer. Compressed responses are refused, so
  *   the limit counts the bytes stored. A body shorter than its declared length is a failure.
- * - Time: {@see self::CONNECT_SECONDS} to connect, {@see self::TOTAL_SECONDS} for the whole transfer, and a transfer
+ * - Time: {@see self::CONNECT_SECONDS} to connect, {@see self::transferSeconds} for the whole transfer, and a transfer
  *   slower than {@see self::LOW_SPEED_BYTES} bytes per second for {@see self::LOW_SPEED_SECONDS} seconds stops. The
  *   name resolution before the connection runs under the PHP resolver's own timeout.
  *
- * The signed URL is a credential: it is passed to the client and nowhere else. Failures answer one fixed message and
+ * The signed URL is a credential: it is passed to the client and nowhere else. Failures answer with fixed messages and
  * the log keeps the exception class and code only, never a message, which may carry the URL.
  */
 final class AttachmentDownload {
 	/** Seconds allowed to connect. */
 	public const CONNECT_SECONDS = 10;
-	/** Seconds allowed for the whole transfer. */
-	public const TOTAL_SECONDS = 120;
+	/** Minimum total request budget in seconds. */
+	public const MIN_SECONDS = 120;
+	/** Maximum total request budget in seconds. */
+	public const MAX_SECONDS = 540;
+	/** Bytes per second used to budget the request, in addition to the connection allowance. */
+	public const BUDGET_BYTES_PER_SECOND = 1024 * 1024;
 	/** Bytes per second under which a transfer counts as stalled. */
 	public const LOW_SPEED_BYTES = 1024;
 	/** Seconds a transfer may stay under {@see self::LOW_SPEED_BYTES} before it stops. */
@@ -82,7 +87,7 @@ final class AttachmentDownload {
 				'protocols' => ['https'],
 				'decode_content' => false,
 				'connect_timeout' => self::CONNECT_SECONDS,
-				'timeout' => self::TOTAL_SECONDS,
+				'timeout' => self::transferSeconds($limit),
 				'headers' => ['Accept-Encoding' => 'identity'],
 				'sink' => $sink,
 				// The app already rejected every non-global IP. Skip Nextcloud's second DNS lookup so it
@@ -106,6 +111,9 @@ final class AttachmentDownload {
 			$this->logger->warning('MCP attachment download failed: {exception_class} (code {exception_code})', [
 				'app' => 'mcp', 'exception_class' => $e::class, 'exception_code' => ExceptionDetails::code($e),
 			]);
+			if ($e instanceof ConnectException && ($e->getHandlerContext()['errno'] ?? null) === \CURLE_OPERATION_TIMEOUTED) {
+				throw new ToolFailure(ImportMessages::downloadTimedOut());
+			}
 			throw new ToolFailure(ImportMessages::downloadFailed());
 		}
 		if ($sink->exceeded()) {
@@ -124,6 +132,15 @@ final class AttachmentDownload {
 		} catch (RuntimeException) {
 			throw new ToolFailure(ImportMessages::downloadFailed());
 		}
+	}
+
+	/**
+	 * @param int $limit Configured size ceiling in bytes.
+	 * @return int Total time in seconds, including the connection attempt.
+	 */
+	private static function transferSeconds(int $limit): int {
+		$seconds = self::CONNECT_SECONDS + (int)ceil($limit / self::BUDGET_BYTES_PER_SECOND);
+		return max(self::MIN_SECONDS, min(self::MAX_SECONDS, $seconds));
 	}
 
 	/**

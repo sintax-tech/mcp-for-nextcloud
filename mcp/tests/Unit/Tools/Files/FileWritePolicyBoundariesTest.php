@@ -20,6 +20,7 @@ use OCA\Mcp\Modules\Files\FilesModule;
 use OCP\Files\IRootFolder;
 use OCP\IRequest;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 /** Stages raw bytes without changing production route-token resolution. */
 final class PolicyUploadController extends CheckoutController {
@@ -136,8 +137,16 @@ final class FileWritePolicyBoundariesTest extends FilesToolsTestCase {
 		}
 	}
 
+	/** @return iterable<string, array{bool}> the Nextcloud file locking states */
+	public static function fileLocking(): iterable {
+		yield 'enabled' => [true];
+		yield 'disabled' => [false];
+	}
+
 	/** The writer defends direct callers before creating even an empty node. */
-	public function testDirectCreationSinkRefusesBeforeNewFile(): void {
+	#[DataProvider('fileLocking')]
+	public function testDirectCreationSinkRefusesBeforeNewFile(bool $locking): void {
+		$this->config->system['filelocking.enabled'] = $locking;
 		$this->types->allow(['txt']);
 		try {
 			$this->creation->write($this->tree->rootFolder()->get('Documentos'), 'blocked.bin', 'bytes', 'alice');
@@ -149,7 +158,9 @@ final class FileWritePolicyBoundariesTest extends FilesToolsTestCase {
 	}
 
 	/** A changed policy after empty creation refuses putContent, preserving the existing no-deletion contract. */
-	public function testCreationRechecksBeforePutContentWithoutDeletingEmptyFile(): void {
+	#[DataProvider('fileLocking')]
+	public function testCreationRechecksBeforePutContentWithoutDeletingEmptyFile(bool $locking): void {
+		$this->config->system['filelocking.enabled'] = $locking;
 		$this->types->allow(['txt']);
 		$this->tree->afterCreate = fn () => $this->types->allow([]);
 		try {

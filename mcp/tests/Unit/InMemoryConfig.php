@@ -17,7 +17,7 @@ final class InMemoryConfig {
 	/** Normal policy fixtures represent an installation with its registered grant folds recorded. */
 	public bool $installedGrantFolds = true;
 	public array $user = [];
-	/** @var array<string, string|int> system values served by getSystemValueString and getSystemValueInt */
+	/** @var array<string, string|int|bool> system values served by the typed config getters */
 	public array $system = [];
 	/** @var list<array{string, string, string}> every [scope, app, key] read or written ('app' or 'user') */
 	public array $accessed = [];
@@ -318,6 +318,7 @@ final class InMemoryConfig {
 		$config->method('getSystemValueString')->willReturnCallback(function ($key, $default = '') {
 			return (string)($this->system[$key] ?? $default);
 		});
+		$config->method('getSystemValueBool')->willReturnCallback(fn (string $key, bool $default = false): bool => (bool)($this->system[$key] ?? $default));
 		$config->method('getSystemValueInt')->willReturnCallback(function ($key, $default = 0) {
 			return (int)($this->system[$key] ?? $default);
 		});

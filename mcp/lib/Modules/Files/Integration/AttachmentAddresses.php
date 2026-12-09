@@ -16,16 +16,16 @@ use OCA\Mcp\Modules\Files\Presentation\ImportMessages;
  * Nextcloud's own local-address setting says. The download is then pinned to exactly these addresses
  * ({@see AttachmentDownload}), so a later answer of the name server (DNS rebinding) is never the one connected to.
  *
- * Refused: private, loopback, link-local, carrier-grade NAT, documentation, reserved and unspecified ranges (PHP's
- * global-range filter), multicast (224.0.0.0/4, ff00::/8, which that filter lets through), an IPv4 address mapped or translated into IPv6 (::ffff:0:0/96, 64:ff9b::/96,
- * 64:ff9b:1::/48, 6to4 2002::/16, Teredo 2001::/32) and a name that resolves to nothing. One non-global address refuses
- * the whole host. The resolution itself has no timeout of its own: it is the resolver of the PHP process.
+ * PHP's global-range filter rejects private, loopback, link-local, carrier-grade NAT, documentation, reserved and
+ * unspecified ranges. Also exclude multicast, deprecated IPv6 site-local addresses and IPv6 ranges that embed or
+ * translate an IPv4 address. A host is refused if any answer is non-global or if there are no addresses.
+ * Name resolution runs under the PHP resolver's own timeout.
  */
 final class AttachmentAddresses {
 	/** IPv6 prefixes that carry or translate an IPv4 address, refused whatever the embedded address is. */
-	private const EMBEDDED_V4 = ['::ffff:0:0/96', '64:ff9b::/96', '64:ff9b:1::/48', '2002::/16', '2001::/32'];
-	/** Multicast ranges, which PHP's global-range filter does not refuse. */
-	private const MULTICAST = ['224.0.0.0/4', 'ff00::/8'];
+	private const EMBEDDED_V4 = ['::/96', '::ffff:0:0/96', '64:ff9b::/96', '64:ff9b:1::/48', '2002::/16', '2001::/32'];
+	/** Additional non-global ranges the PHP filter admits. */
+	private const NON_GLOBAL = ['224.0.0.0/4', 'ff00::/8', 'fec0::/10'];
 
 	/** @var Closure(string):list<string> */
 	private Closure $resolver;
@@ -68,7 +68,7 @@ final class AttachmentAddresses {
 			return false;
 		}
 		$v6 = filter_var($address, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6) !== false;
-		foreach ([...self::MULTICAST, ...($v6 ? self::EMBEDDED_V4 : [])] as $range) {
+		foreach ([...self::NON_GLOBAL, ...($v6 ? self::EMBEDDED_V4 : [])] as $range) {
 			if (self::inRange($address, $range)) {
 				return false;
 			}

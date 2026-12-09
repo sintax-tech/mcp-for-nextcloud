@@ -22,6 +22,9 @@ final class AttachmentAddressesTest extends TestCase {
 	public static function addresses(): iterable {
 		yield 'public v4' => ['93.184.216.34', true];
 		yield 'public v6' => ['2606:2800:220:1:248:1893:25c8:1946', true];
+		yield 'IPv4-compatible loopback' => ['::7f00:1', false];
+		yield 'IPv4-compatible private address' => ['::a00:1', false];
+		yield 'deprecated site-local address' => ['fec0::1', false];
 		yield 'loopback' => ['127.0.0.1', false];
 		yield 'private 10' => ['10.1.2.3', false];
 		yield 'private 172' => ['172.16.0.9', false];

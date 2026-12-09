@@ -47,8 +47,7 @@ use Throwable;
  * refuses us; nothing is merged. A failure after the file opened leaves it in place and names it; nothing is deleted
  * or retried.
  *
- * When the server has file locking off (`filelocking.enabled` false, a no-op provider) the exclusion promised here
- * does not exist, so creation is refused before touching storage, as the delete gate already does.
+ * When the administrator has turned server locking off, FileCreationWriter uses the node API path instead.
  */
 final class ExclusiveFileCreation {
 	/**
@@ -61,6 +60,11 @@ final class ExclusiveFileCreation {
 		private IConfig $config,
 		private NativeFileHooks $hooks,
 	) {
+	}
+
+	/** @return bool whether the Nextcloud transactional file locking setting is enabled */
+	public function enabled(): bool {
+		return $this->config->getSystemValueBool('filelocking.enabled', true);
 	}
 
 	/**
@@ -84,7 +88,7 @@ final class ExclusiveFileCreation {
 	): File {
 		FileWriteBoundary::check($fileTypes, $name);
 		$storage = $folder->getStorage();
-		if (!$this->config->getSystemValueBool('filelocking.enabled', true)
+		if (!$this->enabled()
 			|| $this->locking instanceof \OC\Lock\NoopLockingProvider
 			|| !$storage instanceof ILockingStorage
 			|| !$storage->instanceOfStorage(ILockingStorage::class)) {

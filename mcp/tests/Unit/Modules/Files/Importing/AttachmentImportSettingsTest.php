@@ -94,6 +94,18 @@ final class AttachmentImportSettingsTest extends TestCase {
 		self::assertSame(Http::STATUS_BAD_REQUEST, $this->controller(['enabled' => 'yes', 'hosts' => [], 'mib' => 5])->update()->getStatus());
 	}
 
+	/** @return void disabled native locking is an admin diagnostic and does not disable imports */
+	public function testFileLockingDiagnosticDoesNotDisableImports(): void {
+		$this->app = [AttachmentImportSettings::ENABLED_KEY => 'yes'];
+		self::assertSame([], $this->controller([])->show()->getData()['problems']);
+		$this->system['filelocking.enabled'] = false;
+		$config = $this->config();
+		$transport = new ImportTransport($config);
+		$probe = new AttachmentImportProbe(new AttachmentImportSettings($config), $transport);
+		self::assertTrue($probe->supports(AttachmentImportProbe::KEY));
+		self::assertSame(['file-locking-disabled'], $this->controller([])->show()->getData()['problems']);
+	}
+
 	/** @return void the capability needs imports on, a host and a qualifying transport */
 	public function testProbe(): void {
 		$probe = fn (): CapabilityProbe => new AttachmentImportProbe(new AttachmentImportSettings($this->config()), new ImportTransport($this->config()));
@@ -127,6 +139,7 @@ final class AttachmentImportSettingsTest extends TestCase {
 		});
 		$config->method('getSystemValueString')->willReturnCallback(fn (string $key, string $default = ''): string => (string)($this->system[$key] ?? $default));
 		$config->method('getSystemValue')->willReturnCallback(fn (string $key, mixed $default = ''): mixed => $this->system[$key] ?? $default);
+		$config->method('getSystemValueBool')->willReturnCallback(fn (string $key, bool $default = false): bool => (bool)($this->system[$key] ?? $default));
 		return $config;
 	}
 
@@ -138,6 +151,6 @@ final class AttachmentImportSettingsTest extends TestCase {
 		$request = $this->createMock(IRequest::class);
 		$request->method('getParam')->willReturnCallback(static fn (string $key): mixed => $body[$key] ?? null);
 		$config = $this->config();
-		return new ChatAttachmentsController('mcp', $request, new AttachmentImportSettings($config), new ImportTransport($config));
+		return new ChatAttachmentsController('mcp', $request, new AttachmentImportSettings($config), new ImportTransport($config), $config);
 	}
 }

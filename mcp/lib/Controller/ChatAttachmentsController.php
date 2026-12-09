@@ -13,11 +13,12 @@ use OCA\Mcp\Modules\Files\Integration\ImportTransport;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\JSONResponse;
+use OCP\IConfig;
 use OCP\IRequest;
 
 /**
  * Admin JSON API of chat attachment imports, so they never need occ: the switch, the exact allowed hosts and the limit
- * in whole MiB, plus the reasons the server transport cannot import now. Admin-only and CSRF-protected by Nextcloud's
+ * in whole MiB, plus transport and file creation diagnostics. Admin-only and CSRF-protected by Nextcloud's
  * defaults. The per-user permission is the files.import_url grant of the matrix; this page only opens the feature.
  */
 class ChatAttachmentsController extends Controller {
@@ -26,12 +27,14 @@ class ChatAttachmentsController extends Controller {
 	 * @param IRequest $request the admin request
 	 * @param AttachmentImportSettings $settings the stored switch, hosts and limit
 	 * @param ImportTransport $transport the server transport profile
+	 * @param IConfig $config the Nextcloud transactional file locking setting
 	 */
 	public function __construct(
 		string $appName,
 		IRequest $request,
 		private AttachmentImportSettings $settings,
 		private ImportTransport $transport,
+		private IConfig $config,
 	) {
 		parent::__construct($appName, $request);
 	}
@@ -62,8 +65,12 @@ class ChatAttachmentsController extends Controller {
 		return new JSONResponse($this->state());
 	}
 
-	/** @return array{enabled:bool, hosts:list<string>, mib:int, maxMib:int, maxHosts:int, defaultHosts:list<string>, problems:list<string>} the settings and the transport reasons */
+	/** @return array{enabled:bool, hosts:list<string>, mib:int, maxMib:int, maxHosts:int, defaultHosts:list<string>, problems:list<string>} the settings and diagnostics */
 	private function state(): array {
+		$problems = $this->transport->problems();
+		if (!$this->config->getSystemValueBool('filelocking.enabled', true)) {
+			$problems[] = 'file-locking-disabled';
+		}
 		return [
 			'enabled' => $this->settings->enabled(),
 			'hosts' => $this->settings->hosts(),
@@ -71,7 +78,7 @@ class ChatAttachmentsController extends Controller {
 			'maxMib' => AttachmentImportSettings::MAX_MIB,
 			'maxHosts' => AttachmentImportSettings::MAX_HOSTS,
 			'defaultHosts' => AttachmentImportSettings::DEFAULT_HOSTS,
-			'problems' => $this->transport->problems(),
+			'problems' => $problems,
 		];
 	}
 }

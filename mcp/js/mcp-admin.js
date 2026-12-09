@@ -3801,11 +3801,19 @@
 				hosts.value = (data.hosts || []).join('\n')
 				limit.value = String(data.mib)
 				limit.max = String(data.maxMib)
-				const lines = [t('mcp', 'Default origin: {hosts}. Only exact host names over HTTPS; no wildcard, address or port.', { hosts: (data.defaultHosts || []).join(', ') })]
-				if ((data.problems || []).length > 0) {
-					lines.push(t('mcp', 'Unavailable on this server now:') + ' ' + data.problems.map(problem).join(' '))
+				const lines = [
+					t('mcp', 'Default origin: {hosts}. Only exact host names over HTTPS; no wildcard, address or port.', { hosts: (data.defaultHosts || []).join(', ') }),
+					t('mcp', 'Downloads get 10 seconds plus one second per MiB of the configured limit, within 120 to 540 seconds. Transfers below 1 KiB/s for 20 seconds time out.'),
+				]
+				const problems = data.problems || []
+				const blocking = problems.filter(code => code !== 'file-locking-disabled')
+				if (blocking.length > 0) {
+					lines.push(t('mcp', 'Unavailable on this server now:') + ' ' + blocking.map(problem).join(' '))
 				} else if (!data.enabled) {
 					lines.push(t('mcp', 'Off: the attachment tools are hidden from every user.'))
+				}
+				if (problems.includes('file-locking-disabled')) {
+					lines.push(t('mcp', 'Protection against concurrent file creation is reduced because Nextcloud file locking is disabled.'))
 				}
 				info.textContent = lines.join(' ')
 			}

@@ -89,6 +89,8 @@ final class FileWriteGuardCoverageTest extends TestCase {
 
 			'Modules/Files/Checkout/CheckoutWriter.php#write:putcontent:1' => 'guarded: OCA\Mcp\Tests\Unit\Tools\Files\FileWritePolicyBoundariesTest::testPolicyChangeDuringBackupRefusesContentSinkAndKeepsOriginalAndBackup',
 			'Modules/Files/Creation/ExclusiveFileCreation.php#create:fopen:1' => 'guarded: OCA\Mcp\Tests\Unit\Tools\Files\FileWritePolicyBoundariesTest::testDirectCreationSinkRefusesBeforeNewFile',
+			'Modules/Files/Creation/UnlockedFileCreation.php#create:newfile:1' => 'guarded: OCA\\Mcp\\Tests\\Unit\\Tools\\Files\\FileWritePolicyBoundariesTest::testDirectCreationSinkRefusesBeforeNewFile',
+			'Modules/Files/Creation/UnlockedFileCreation.php#create:putcontent:1' => 'guarded: OCA\\Mcp\\Tests\\Unit\\Tools\\Files\\FileWritePolicyBoundariesTest::testCreationRechecksBeforePutContentWithoutDeletingEmptyFile',
 			'Modules/Files/Creation/NewFileBytes.php#writeChunks:fwrite:1' => 'guarded: OCA\Mcp\Tests\Unit\Tools\Files\FileWritePolicyBoundariesTest::testCreationRechecksBeforePutContentWithoutDeletingEmptyFile',
 			'Modules/Files/Creation/CopyFileHandler.php#handle:copy:1' => 'guarded: OCA\\Mcp\\Tests\\Unit\\Tools\\Files\\TreeBatchPolicyTest::testForbiddenDescendantDeniesBothToolsBeforeEffects',
 			'Modules/Files/Moving/MoveFileHandler.php#handle:move:1' => 'guarded: OCA\\Mcp\\Tests\\Unit\\Tools\\Files\\TreeBatchPolicyTest::testForbiddenDescendantDeniesBothToolsBeforeEffects',
@@ -131,15 +133,15 @@ final class FileWriteGuardCoverageTest extends TestCase {
 	}
 
 	/**
-	 * Keep all 63 calls, including the recurrence property copies, and all 30 explicit literals visible.
+	 * Count the call sites separately from the explicit literals, including the recurrence property copies.
 	 *
 	 * @return void
 	 */
-	public function testLiteralLabelsKeepTheOriginalCallInventory(): void {
+	public function testCallInventoryKeepsLiteralLabelsSeparate(): void {
 		$calls = FileWriteSinkInventory::calls(FileWriteSinkInventory::sources(__DIR__ . '/../../../lib'));
 		$literals = array_values(array_filter($calls, static fn (string $call): bool => str_contains($call, ':literal-')));
 		self::assertCount(30, $literals);
-		self::assertCount(68, array_diff($calls, $literals));
+		self::assertCount(70, array_diff($calls, $literals));
 		foreach ($calls as $call) {
 			self::assertDoesNotMatchRegularExpression('/:(?:literal-)?(?:writestream|fputs):/', $call);
 		}

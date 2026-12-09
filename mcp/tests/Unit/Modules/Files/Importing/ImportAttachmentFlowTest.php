@@ -8,7 +8,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Tests\Unit\Modules\Files\Importing;
 
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
-use OCA\Mcp\Modules\Files\Importing\{ImportAttachmentHandler, ImportAttachmentPreview};
+use OCA\Mcp\Modules\Files\Importing\{DownloadedAttachment, ImportAttachmentHandler, ImportAttachmentPreview};
 use OCA\Mcp\Modules\Files\Presentation\{CreationMessages, FilesPlanRenderer, ImportMessages};
 use OCA\Mcp\Platform\FileAccess\CommonMessages;
 
@@ -52,6 +52,30 @@ final class ImportAttachmentFlowTest extends AttachmentFlowTestCase {
 		self::assertSame($this->tree->nodes[self::NODE]['id'], $receipt['fileId']);
 		self::assertSame($this->tree->nodes[self::NODE]['etag'], $receipt['etag']);
 		$this->assertNoLink($receipt);
+	}
+
+	/** @return void imports still create, verify, and reject occupied names with native locking disabled */
+	public function testConfirmedImportWorksWithoutNativeFileLocking(): void {
+		$this->config->system['filelocking.enabled'] = false;
+		$receipt = $this->import();
+		self::assertTrue($receipt['verified']);
+		self::assertSame(self::BYTES, $this->tree->nodes[self::NODE]['content']);
+		self::assertSame([], $this->tree->hookSignals, 'Uses node creation, without the native lock path');
+		$this->assertRefused(CreationMessages::fileExists(), fn () => $this->import());
+		self::assertSame(1, $this->requests);
+	}
+
+	/** @return void a new shared confirmation releases the downloaded stream without creating a file */
+	public function testSharedConfirmationAfterDownloadClosesTheStream(): void {
+		$target = $this->destination->inspect('alice', self::PATH);
+		$stream = fopen('php://temp', 'w+b');
+		$result = $this->destination->createFrom('alice', self::PATH, function () use ($stream): DownloadedAttachment {
+			$this->tree->nodes['/alice/files/Documentos']['scope'] = 'external';
+			return new DownloadedAttachment($stream, 0, hash('sha256', ''));
+		}, false, $target['folderId']);
+		self::assertTrue($result['requiresConfirmation']);
+		self::assertArrayNotHasKey(self::NODE, $this->tree->nodes);
+		self::assertFalse(is_resource($stream));
 	}
 
 	/** @return void a failed or oversized download creates no node */

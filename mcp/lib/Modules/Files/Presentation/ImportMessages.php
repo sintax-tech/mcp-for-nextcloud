@@ -21,8 +21,8 @@ final class ImportMessages {
 			. 'Pass the attachment in `file` exactly as the client provides it (download_url and file_id; mime_type and file_name '
 			. 'when known) and the full destination path. Requires files.import_url and files.create. Without confirm: true it '
 			. 'returns the plan and downloads nothing; with confirm: true the server downloads the attachment once from an origin '
-			. 'the administrator allowed, within the size limit, and creates the file. An existing name is refused and never '
-			. 'overwritten; use files_replace_with_attachment to replace a file. The folder must exist; outside your personal '
+			. 'the administrator allowed, within the size limit, and creates the file. An occupied name is refused. '
+			. 'Use files_replace_with_attachment to replace a file. The folder must exist; outside your personal '
 			. 'folder ask the user and retry with confirm_shared. Never write the download link in your answer.';
 	}
 
@@ -99,6 +99,11 @@ final class ImportMessages {
 	/** @return string the refusal of a download that did not complete */
 	public static function downloadFailed(): string {
 		return Translator::t('The attachment could not be downloaded. Nothing was written. If its link expired, ask the user to attach the file again and plan again.');
+	}
+
+	/** @return string the refusal when the transfer times out */
+	public static function downloadTimedOut(): string {
+		return Translator::t('The attachment download timed out. Nothing was written.');
 	}
 
 	/** @return string the closing line of the import plan */

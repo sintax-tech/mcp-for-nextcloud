@@ -76,7 +76,7 @@ abstract class AttachmentFlowTestCase extends FilesToolsTestCase {
 		$locks = $wiring->named('locks');
 		$types = (new FileTypePolicyFixture())->guard($this);
 		$creation = new FileCreation($access, new SharedWriteGuard($access), $wiring->named('checkout'), $this->filenames,
-			$visibility, $this->creationLogger, $locks, $types, $location, $this->tree->exclusiveCreation());
+			$visibility, $this->creationLogger, $locks, $types, $location, $this->tree->exclusiveCreation($this->config->mock($this)));
 		$this->destination = new ProtectedFileDestination(new ActorRoot($root, $session), $creation, new SharedWriteGuard($access),
 			$access, $visibility, $this->createMock(LoggerInterface::class));
 		$this->replacement = new ProtectedFileReplacement(new ActorRoot($root, $session), $visibility,

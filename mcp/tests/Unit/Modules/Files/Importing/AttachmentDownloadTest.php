@@ -53,12 +53,18 @@ final class AttachmentDownloadTest extends TestCase {
 		self::assertFalse($this->options['decode_content']);
 		self::assertSame('identity', $this->options['headers']['Accept-Encoding']);
 		self::assertSame(['files.oaiusercontent.com:443:93.184.216.34,2606:2800:220:1:248:1893:25c8:1946'], $this->options['curl'][\CURLOPT_RESOLVE]);
-		self::assertSame(AttachmentDownload::TOTAL_SECONDS, $this->options['timeout']);
+		self::assertSame(120, $this->options['timeout']);
 		self::assertSame(AttachmentDownload::CONNECT_SECONDS, $this->options['connect_timeout']);
 		self::assertSame(AttachmentDownload::LOW_SPEED_SECONDS, $this->options['curl'][\CURLOPT_LOW_SPEED_TIME]);
 		self::assertTrue($this->options['nextcloud']['allow_local_address'], 'Nextcloud must keep the app-validated DNS pin');
 		self::assertTrue($this->options['curl'][\CURLOPT_FRESH_CONNECT]);
 		self::assertSame(1, $this->requests);
+	}
+
+	/** @return void the configured size ceiling determines the request budget */
+	public function testTransferBudgetGrowsWithConfiguredCeiling(): void {
+		$this->download(200, [], ['x'], 512 * 1024 * 1024)->close();
+		self::assertSame(522, $this->options['timeout']);
 	}
 
 	/** @return void a body without a declared length is bounded by what arrives */

@@ -96,6 +96,7 @@ final class ReviewNoticeStoreTest extends TestCase {
 		$this->rig->db->beginTransaction();
 		try {
 			$this->expectException(\LogicException::class);
+			$this->expectExceptionMessage('active local policy attempt');
 			$this->rig->notices->appendHeld('grant_fold', [['a' => 1]]);
 		} finally {
 			$this->rig->db->rollBack();

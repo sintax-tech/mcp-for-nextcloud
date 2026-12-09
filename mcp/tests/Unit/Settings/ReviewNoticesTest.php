@@ -53,7 +53,7 @@ final class ReviewNoticesTest extends TestCase {
 	#[PreserveGlobalState(false)]
 	public function testPendingMigrationShowsTheBlockedModulesAndRetryButton(): void {
 		$this->assertStringNotContainsString('mcp-grant-fold-retry', self::render([]));
-		$html = self::render([], ['calendar', 'mail']);
+		$html = self::render([], ['Calendar', 'Mail']);
 		$this->assertStringContainsString('MCP access is paused for Calendar, Mail', $html);
 		$this->assertStringContainsString('class="mcp-grant-fold-retry">Try again</button>', $html);
 	}

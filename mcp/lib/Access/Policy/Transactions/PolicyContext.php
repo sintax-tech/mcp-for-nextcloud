@@ -47,6 +47,13 @@ final class PolicyContext {
 		}
 	}
 
+	/** @throws \LogicException Outside an active command of the shared writer. */
+	public function assertLocalAttempt(): void {
+		if ($this->attempt === null) {
+			throw new \LogicException('An active local policy attempt is required');
+		}
+	}
+
 	/**
 	 * Returns the same local-phase snapshot exposed by the historical writer.
 	 * @return array{outbox:PolicyOutbox, state:array{revision:string, lock_seq:string, auth_epoch:string}, cut:bool}

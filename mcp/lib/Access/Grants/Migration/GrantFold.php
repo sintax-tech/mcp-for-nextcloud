@@ -20,7 +20,7 @@ use OCA\Mcp\Access\Grants\GrantPolicy;
  * (a group that granted only an absorbed or a stricter source still gave its members the default of the others), and
  * never added where the new default already gives it. A group never denies, so its row can only give its members what
  * their own effective access already met. For a user: the value that makes the new effective access equal the rule
- * over the old one, keeping a stored Allow that still holds, turning a stored Deny of any governing source into
+ * over the old one, keeping a stored Allow that still holds, turning a stored Deny of any source into
  * a Deny of the result (so a later group grant cannot reach it), and storing nothing else when groups
  * and default already give the right answer. An invalid stored value counts as a Deny, as the resolver reads it.
  *
@@ -154,24 +154,29 @@ final readonly class GrantFold {
 				}
 				return $this->sourceDefault($rule, $source);
 			};
-			$target = $rule->target($allowed);
+			$oldTarget = $rule->target($allowed);
+			$denials = array_values(array_filter($rule->sources,
+				static fn (string $source): bool => !in_array($raw[$source] ?? null, [null, '1'], true)));
+			$target = $oldTarget && $denials === [];
 			$inherits = $this->newDefault($rule);
 			foreach ($heldAfter as $held) {
 				$inherits = $inherits || in_array($rule->result, $held, true);
 			}
 			$stored = in_array($rule->result, $rule->sources, true) ? ($raw[$rule->result] ?? null) : null;
-			// A stored Deny (or invalid value) of any source the result now covers stays a Deny of the result, even
-			// where groups and the default deny today: it keeps refusing a group grant made later.
-			$contributors = $rule->mode === FoldRule::BASE ? [(string)$rule->base] : $rule->sources;
-			$denies = array_filter($contributors, static fn (string $source): bool => !in_array($raw[$source] ?? null, [null, '1'], true)) !== [];
+			// Preserve every explicitly denied source, including absorbed BASE sources. An absent source still follows
+			// the fold rule, and a group grant added later cannot override a stored Deny.
 			$value = match (true) {
-				$denies => '0',
+				$denials !== [] => '0',
 				$target && $stored === '1' => '1',
 				$inherits === $target => null,
 				default => $target ? '1' : '0',
 			};
 			$values[$rule->result] = $value;
-			if ($keyed) {
+			if ($oldTarget && $denials !== []) {
+				$loss = $this->change(self::USER, $uid, $rule, self::LOST, $denials, []);
+				$loss['note'] = $rule->note;
+				$changes[] = $loss;
+			} elseif ($keyed) {
 				$this->compare($changes, self::USER, $uid, $rule, $allowed, $target);
 			} elseif ($value !== null) {
 				$changes[] = $this->change(self::USER, $uid, $rule, self::KEPT, [], []);

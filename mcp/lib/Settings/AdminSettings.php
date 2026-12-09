@@ -15,6 +15,7 @@ use OCA\Mcp\Access\Logs\LogsAccess;
 use OCA\Mcp\Modules\Files\Images\OcrSupport;
 use OCA\Mcp\Access\Grants\Migration\GrantFoldGate;
 use OCA\Mcp\Settings\Review\ReviewNotices;
+use OCA\Mcp\Mcp\Tools\ToolPresentation;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Http\TemplateResponse;
 use OCP\IURLGenerator;
@@ -77,7 +78,7 @@ class AdminSettings implements ISettings {
 			'logsAvailable' => $this->logs->available(),
 			'logType' => $this->logs->logType(),
 			'reviewNotices' => $this->reviewNotices?->forAdmin() ?? [],
-			'grantFoldBlocked' => $this->grantFoldGate?->blocked() ?? [],
+			'grantFoldBlocked' => array_map(ToolPresentation::moduleTitle(...), $this->grantFoldGate?->blocked() ?? []),
 		], '');
 	}
 

@@ -45,6 +45,8 @@ final class GrantFoldTest extends TestCase {
 		$out[] = [$rename, $rename->rules[0]];
 		$renameWrite = new GrantFold('test-write-rename', 'notes', [new FoldRule('edit', ['legacy_edit'], FoldRule::BASE, 'legacy_edit')], ['legacy_edit' => false]);
 		$out[] = [$renameWrite, $renameWrite->rules[0]];
+		$readBase = new GrantFold('test-read-base', 'notes', [new FoldRule('read', ['read', 'legacy_sub'], FoldRule::BASE, 'read', 'note.read')], ['read' => true, 'legacy_sub' => false]);
+		$out[] = [$readBase, $readBase->rules[0]];
 		return $out;
 	}
 
@@ -88,12 +90,11 @@ final class GrantFoldTest extends TestCase {
 								foreach ($groups as $held) { if (in_array($source, $held, true)) { return true; } }
 								return $fold->oldDefaults[$source];
 							};
-							$expected = $rule->target($old);
+							$expected = $rule->target($old) && !array_filter($sources, static fn (string $s): bool => $raw[$s] !== null && $raw[$s] !== '1');
 							$stored = $values[$rule->result];
 							$now = $stored !== null ? $stored === '1' : ($newDefault || in_array(true, array_map(static fn (array $g): bool => in_array($rule->result, $g, true), $after), true));
 							$context = (string)json_encode([$fold->id, $rule->result, $raw, $groups, $values]);
-							$contributors = $rule->mode === FoldRule::BASE ? [$rule->base] : $sources;
-							$explicitDeny = array_filter($contributors, static fn (string $s): bool => $raw[$s] !== null && $raw[$s] !== '1') !== [];
+							$explicitDeny = array_filter($sources, static fn (string $s): bool => $raw[$s] !== null && $raw[$s] !== '1') !== [];
 							if ($explicitDeny) {
 								$this->assertSame('0', $stored, 'explicit denial: ' . $context);
 								$this->assertFalse($stored === null || $stored === '1', 'a future group allows the result: ' . $context);
@@ -112,7 +113,7 @@ final class GrantFoldTest extends TestCase {
 				}
 			}
 		}
-		$this->assertSame(5 * 16 * 64 + 4 * 16, $checked);
+		$this->assertSame(6 * 16 * 64 + 4 * 16, $checked);
 	}
 
 	public function testAGroupNeverGivesAMemberMoreThanTheirOwnTarget(): void {
@@ -144,7 +145,7 @@ final class GrantFoldTest extends TestCase {
 		$entries = static fn (array $changes): array => array_map(static fn (array $c): string => implode(' ', [$c['scope'], (string)$c['subject'], $c['operation'], $c['change'], implode(',', $c['missing']), implode(',', $c['covered'])]), $changes);
 		$this->assertSame([], $fold->user('u', ['edit' => '1', 'legacy_split' => '1', 'delete' => null, 'legacy_occ' => null], [], [])['changes']);
 		$this->assertSame(['user u edit lost legacy_split '], $entries($fold->user('u', ['edit' => '1', 'legacy_split' => null], [], [])['changes']));
-		$this->assertSame(['user u delete widened legacy_occ '], $entries($fold->user('u', ['delete' => '1', 'legacy_occ' => '0'], [], [])['changes']));
+		$this->assertSame(['user u delete lost legacy_occ '], $entries($fold->user('u', ['delete' => '1', 'legacy_occ' => '0'], [], [])['changes']));
 		// Only the absorbed source was allowed: what it gave is lost, and the notice says so.
 		$this->assertSame(['user u delete absorbed delete legacy_occ'], $entries($fold->user('u', ['delete' => '0', 'legacy_occ' => '1'], [], [])['changes']));
 		$this->assertSame(['group g edit lost legacy_split ', 'group g delete widened legacy_occ '], $entries($fold->group('g', ['edit', 'delete'])['changes']));

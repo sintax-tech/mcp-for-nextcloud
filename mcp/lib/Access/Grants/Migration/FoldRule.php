@@ -18,6 +18,7 @@ use LogicException;
  *   a subject that had some but not all of the sources loses the result and is listed for review.
  * - BASE (the base operation governs): the result is allowed exactly when $base was. A subject that had the base gains
  *   what the absorbed sources allowed, and one that had only an absorbed source loses it; both are listed.
+ *   An explicit individual Deny on any folded source overrides the base Allow.
  *
  * The default is code. A rule whose new default is wider than the rule applied to the old defaults must say so with
  * $defaultWidens: the widening is then approved for everybody who left the sources to the default (only an explicit

@@ -60,8 +60,8 @@ final class GrantFoldRunnerTest extends TestCase {
 		$this->assertSame(['test-notes'], $this->rig->runner->run([self::fold()]));
 
 		$this->assertSame(['connected' => '1', 'grant_notes_edit' => '1'], $this->rig->values('ana'));
-		// edit without legacy_split is lost: no group of bia gives it, so her Allow becomes nothing; delete keeps its Allow.
-		$this->assertSame(['grant_notes_delete' => '1'], $this->rig->values('bia'));
+		// Bia loses edit without legacy_split and keeps her explicit Deny of the absorbed cancellation grant.
+		$this->assertSame(['grant_notes_delete' => '0'], $this->rig->values('bia'));
 		// Caio's explicit Deny survives even when staff no longer grants edit.
 		$this->assertSame(['grant_notes_edit' => '0'], $this->rig->values('caio'));
 		$this->assertSame(['grant_files_edit' => '1', 'grant_notes_read' => '0'], $this->rig->values('dani'));
@@ -82,7 +82,7 @@ final class GrantFoldRunnerTest extends TestCase {
 			'group splitters edit lost edit',
 			'group staff edit lost legacy_split',
 			'user bia edit lost legacy_split',
-			'user bia delete widened legacy_occ',
+			'user bia delete lost legacy_occ',
 			'user caio edit lost legacy_split',
 			'user eva edit kept ',
 		], $this->entries());

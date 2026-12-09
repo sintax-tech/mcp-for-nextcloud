@@ -172,7 +172,7 @@ class PolicyWriter implements PolicyExecutionContract, GlobalCommandsContract, G
 
 	/** @throws \LogicException Outside an active attempt of this policy writer. */
 	public function assertLocalAttempt(): void {
-		$this->context->localPhase();
+		$this->context->assertLocalAttempt();
 	}
 
 	/** @param string $uid Exact cache owner discovered under the mutex @throws PolicyUnavailable On cache failure. */

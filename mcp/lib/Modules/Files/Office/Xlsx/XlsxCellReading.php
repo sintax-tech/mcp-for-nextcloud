@@ -113,6 +113,7 @@ final class XlsxCellReading {
 			$elements = 0;
 			$inText = false;
 			$piece = '';
+			$raw = 0;
 			$skip = null;
 			while ($reader->read()) {
 				$type = $reader->nodeType;
@@ -147,18 +148,21 @@ final class XlsxCellReading {
 					if ($skip !== null && $reader->depth === $skip) {
 						$skip = null;
 					} elseif ($main && $reader->localName === 't') {
-						// Each run decodes on its own: an escape split across runs stays literal, as Excel and LibreOffice show it.
+						// Each run decodes on its own: an escape split across runs stays literal, as Excel and LibreOffice show it;
+						// the runs join as UTF-16 units, so a surrogate pair split across two runs is one character.
 						if ($inText) {
-							$text .= XlsxXstring::decode($piece);
+							$text .= XlsxXstring::units($piece);
 						}
 						$inText = false;
 					} elseif ($reader->depth === 1 && $main && $reader->localName === 'si') {
-						$found[$index] = $text;
+						$found[$index] = XlsxXstring::text($text);
 						$text = null;
+						$raw = 0;
 					}
 				} elseif ($inText && $skip === null && in_array($type, [XMLReader::TEXT, XMLReader::SIGNIFICANT_WHITESPACE, XMLReader::CDATA], true)) {
 					$piece .= $reader->value;
-					if (strlen($text) + strlen($piece) > self::MAX_SHARED_BYTES) {
+					$raw += strlen($reader->value);
+					if ($raw > self::MAX_SHARED_BYTES) {
 						return null;
 					}
 				}
@@ -176,11 +180,11 @@ final class XlsxCellReading {
 		$text = '';
 		foreach ($cell->getElementsByTagNameNS(XlsxWorkbook::MAIN, 't') as $t) {
 			if ($t->parentNode instanceof DOMElement && !($t->parentNode->localName === 'rPh' && $t->parentNode->namespaceURI === XlsxWorkbook::MAIN)) {
-				// Each run decodes on its own, as in the shared strings.
-				$text .= XlsxXstring::decode($t->textContent);
+				// Each run decodes on its own, as in the shared strings, and runs join as UTF-16 units.
+				$text .= XlsxXstring::units($t->textContent);
 			}
 		}
-		return $text;
+		return XlsxXstring::text($text);
 	}
 
 	/**

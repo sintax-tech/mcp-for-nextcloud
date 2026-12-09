@@ -244,6 +244,19 @@ final class XlsxWorkbookEditTest extends TestCase {
 			'shared string and inline string alike; an escape whole inside one run still decodes');
 	}
 
+	public function testASurrogatePairSplitAcrossRunsIsOneCharacterAndALoneHalfIsReplaced(): void {
+		// Review of 9d0a23b22: runs decode on their own but join as UTF-16 units.
+		$split = '<r><t>a_xD83D_</t></r><r><t>_xDE00_b</t></r>';
+		$sheet = XlsxEditFixture::sheet('<row r="1"><c r="A1" t="s"><v>0</v></c><c r="B1" t="inlineStr"><is>' . $split . '</is></c>'
+			. '<c r="C1" t="inlineStr"><is><r><t>_xD83D__xDE00_</t></r></is></c><c r="D1" t="inlineStr"><is><r><t>x_xD83D_</t></r><r><t>y</t></r></is></c>'
+			. '<c r="E1" t="s"><v>1</v></c></row>');
+		$parts = XlsxEditFixture::parts(['Plan' => $sheet]);
+		$parts['xl/sharedStrings.xml'] = '<sst ' . XlsxEditFixture::NS . '><si>' . $split . '</si><si><r><t>_x00</t></r><r><t>41_</t></r></si></sst>';
+		$edit = $this->edit()->apply(OoxmlFixture::zip($parts), 'Plan', $this->cells(['A1' => 1, 'B1' => 2, 'C1' => 3, 'D1' => 4, 'E1' => 5]), false);
+		self::assertSame(["a\u{1F600}b", "a\u{1F600}b", "\u{1F600}", "x\u{FFFD}y", '_x0041_'], array_map(static fn (array $cell): string => $cell['before']['value'], $edit['cells']),
+			'pair split across runs (shared and inline), pair in one run, lone half, escape cut in the middle');
+	}
+
 	public function testForeignTextInsideASharedStringIsNotItsText(): void {
 		$sheet = XlsxEditFixture::sheet('<row r="1"><c r="A1" t="s"><v>0</v></c></row>');
 		$parts = XlsxEditFixture::parts(['Plan' => $sheet]);

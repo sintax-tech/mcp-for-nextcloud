@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 const assert = require('node:assert/strict')
-/** Keeps generic tier coverage exact while checking Polls through its independent preset helper. */
+/** Keeps generic tier coverage exact, opt-in operations outside every tier, while checking Polls through its independent preset helper. */
 class PollsTierCoverage {
 	/**
 	 * @param {object} levels real frontend tier service
@@ -18,7 +18,7 @@ class PollsTierCoverage {
 				assert.deepEqual([...new Set(rows.flatMap(row => [...row.operations]))].sort(), operations.filter(operation => !['configure', 'options', 'options.remove', 'share', 'invite'].includes(operation)).sort())
 				continue
 			}
-			const separate = ({ calendar: ['external_guests'], mail: ['tags'] })[module] || []
+			const separate = ({ calendar: ['external_guests'], mail: ['tags'], files: ['import_url'] })[module] || []
 			const listed = [...levels.TIERS[module].flat(), ...separate]
 			assert.deepEqual([...listed].sort(), [...operations].sort(), module)
 			assert.equal(new Set(listed).size, listed.length, module + ' has no operation twice')

@@ -25,7 +25,7 @@ final class OfficeEditGrantTest extends TestCase {
 
 	/** @return void the operation is appended last and denied by default */
 	public function testNewOperationIsCatalogedAndDeniedByDefault(): void {
-		self::assertEqualsCanonicalizing([...self::LEGACY, 'office_edit'], GrantCatalog::CATALOG['files']);
+		self::assertEqualsCanonicalizing([...self::LEGACY, 'office_edit', 'import_url'], GrantCatalog::CATALOG['files']);
 		self::assertTrue(GrantPolicy::inCatalog('files', 'office_edit'));
 		self::assertFalse(GrantPolicy::defaultGranted('files', 'office_edit'));
 		$data = new InMemoryConfig();

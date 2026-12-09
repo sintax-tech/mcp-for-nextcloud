@@ -23,13 +23,16 @@ namespace OCA\Mcp\Tests\Integration\Compat;
  * - PM-73: Files operations are reordered for the admin matrix, with no new grant cell.
  * - PM-74: Calendar absorbs subscription and recurrence operations into the base grants.
  *
+ * - UP-65b/UP-65e: files_import_attachment and files_replace_with_attachment add the denied files.import_url, needed
+ *   together with files.create or files.edit; no access level grants it.
+ *
  * ReleaseSixCatalogTest checks those tool definitions. The legacy operation matrix must not invent cells for
  * tools or optional arguments that reuse existing operations, nor accept any unreviewed grant or reordering.
  */
 final class RoutineCatalogAdditions {
-	/** @var array<string,list<string>> Exact 1.4.0/1.5.0/1.6.0 additions, all denied: G-1, Deck labels (DK-L), Mail tags (MT-52), notifications.send (NS-57), calendar.external_guests (EG-66) and files.office_edit (OF-0). */
+	/** @var array<string,list<string>> Exact 1.4.0/1.5.0/1.6.0 additions, all denied: G-1, Deck labels (DK-L), Mail tags (MT-52), notifications.send (NS-57), calendar.external_guests (EG-66), files.office_edit (OF-0) and files.import_url (UP-65b). */
 	public const PAIRS = [
-		'files' => ['tags', 'comments', 'move_across', 'favorites', 'office_edit'], 'deck' => ['labels'],
+		'files' => ['tags', 'comments', 'move_across', 'favorites', 'office_edit', 'import_url'], 'deck' => ['labels'],
 		'calendar' => ['availability', 'external_guests'],
 		'mail' => ['tags'], 'talk' => ['file.initialize'],
 		'activity' => ['read'], 'notifications' => ['read', 'dismiss', 'send'],
@@ -39,7 +42,7 @@ final class RoutineCatalogAdditions {
 	/** @var list<string> Modules that 1.4.0/1.5.0 introduces; every other module of PAIRS keeps its released operations. */
 	private const NEW_MODULES = ['activity', 'notifications', 'availability', 'status', 'routines'];
 	/** @var list<string> The Files matrix order approved in PM-73. */
-	private const FILES_ORDER = ['read', 'edit', 'create', 'move', 'move_across', 'restore', 'delete', 'share', 'link', 'tags', 'comments', 'favorites', 'office_edit'];
+	private const FILES_ORDER = ['read', 'edit', 'create', 'move', 'move_across', 'restore', 'delete', 'share', 'link', 'tags', 'comments', 'favorites', 'office_edit', 'import_url'];
 
 	/**
 	 * @param array<string,list<string>> $catalog Exact approved catalog through 1.3.0.

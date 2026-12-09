@@ -69,7 +69,7 @@ final class ReleaseSixCatalogTest extends TestCase {
 
 	/** @return void OF-0 adds files.office_edit, last in the files list and denied by default; the Office editors use it. */
 	public function testOfficeEditIsTheLastFilesOperationAndDeniedByDefault(): void {
-		self::assertSame('office_edit', GrantCatalog::CATALOG['files'][array_key_last(GrantCatalog::CATALOG['files'])]);
+		self::assertSame(['office_edit', 'import_url'], array_slice(GrantCatalog::CATALOG['files'], -2));
 		self::assertTrue(GrantPolicy::inCatalog('files', 'office_edit'));
 		self::assertFalse(GrantPolicy::defaultGranted('files', 'office_edit'));
 		$tool = \OCA\Mcp\Modules\Files\Tools\ReplacePptxText::definition();
@@ -104,5 +104,12 @@ final class ReleaseSixCatalogTest extends TestCase {
 		self::assertSame(['draft_id'], $tool->inputSchema['required']);
 		self::assertSame(['draft_id' => 'read'], $tool->argumentGrants);
 		self::assertSame('send', ReplyMessage::definition()->operation);
+	}
+
+	/** @return void UP-65b adds files.import_url after office_edit, last in the files list and denied by default. */
+	public function testImportUrlIsTheLastFilesOperationAndDeniedByDefault(): void {
+		self::assertSame('import_url', GrantCatalog::CATALOG['files'][array_key_last(GrantCatalog::CATALOG['files'])]);
+		self::assertTrue(GrantPolicy::inCatalog('files', 'import_url'));
+		self::assertFalse(GrantPolicy::defaultGranted('files', 'import_url'));
 	}
 }

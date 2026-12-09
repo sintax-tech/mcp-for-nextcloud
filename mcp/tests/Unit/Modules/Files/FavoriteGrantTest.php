@@ -29,7 +29,7 @@ final class FavoriteGrantTest extends TestCase {
 	 */
 	public function testNewOperationIsCatalogedAndDeniedByDefault(): void {
 		self::assertSame('favorites', SetFavorite::definition()->operation);
-		self::assertEqualsCanonicalizing([...self::LEGACY, 'favorites', 'office_edit'], GrantCatalog::CATALOG['files']);
+		self::assertEqualsCanonicalizing([...self::LEGACY, 'favorites', 'office_edit', 'import_url'], GrantCatalog::CATALOG['files']);
 		self::assertTrue(GrantPolicy::inCatalog('files', 'favorites'));
 		self::assertFalse(GrantPolicy::defaultGranted('files', 'favorites'));
 		$data = new InMemoryConfig();

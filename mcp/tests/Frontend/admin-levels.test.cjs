@@ -71,7 +71,7 @@ test('Calendar keeps the external guest grant outside the levels and clears it w
 
 test('Files keeps cross-storage movement beside move in the matrix and outside Full', () => {
 	const files = catalog().files
-	assert.deepEqual(files, ['read', 'edit', 'create', 'move', 'move_across', 'restore', 'delete', 'share', 'link', 'tags', 'comments', 'favorites', 'office_edit'])
+	assert.deepEqual(files, ['read', 'edit', 'create', 'move', 'move_across', 'restore', 'delete', 'share', 'link', 'tags', 'comments', 'favorites', 'office_edit', 'import_url'])
 	const presets = {
 		none: [],
 		read: ['read'],
@@ -83,7 +83,8 @@ test('Files keeps cross-storage movement beside move in the matrix and outside F
 	for (const [level, operations] of Object.entries(presets)) {
 		assert.deepEqual(plain(Levels.operationsFor('files', files, level)), operations, level)
 		assert.deepEqual(plain(Levels.targetFor('files', files, level)),
-			Object.fromEntries(files.map(operation => [operation, operations.includes(operation)])), level)
+			Object.fromEntries(files.filter(operation => level === 'none' || operation !== 'import_url')
+				.map(operation => [operation, operations.includes(operation)])), level)
 	}
 })
 
@@ -117,6 +118,25 @@ test('an operation the tiers do not name goes to the last tier, never to a lower
 	assert.deepEqual(plain(Levels.levels('maps', ['read', 'pin', 'route'])), ['none', 'read', 'full'])
 	assert.deepEqual(plain(Levels.operationsFor('maps', ['read', 'pin', 'route'], 'read')), ['read'])
 	assert.deepEqual(plain(Levels.levels('stamps', ['stamp'])), ['none', 'read'], 'one operation is one level')
+})
+
+test('files.import_url is a manual operation, like calendar.external_guests: no preset grants it, a preset keeps it, None clears it', () => {
+	const files = catalog().files
+	assert.ok(files.includes('import_url'))
+	for (const level of Levels.levels('files', files)) {
+		assert.ok(!Levels.operationsFor('files', files, level).includes('import_url'), level + ' never grants it')
+		const target = Levels.targetFor('files', files, level)
+		if (level === 'none') {
+			assert.equal(target.import_url, false, 'None clears it with everything else')
+		} else {
+			assert.ok(!('import_url' in target), level + ' leaves the stored value alone')
+		}
+	}
+	const values = (allowed) => Object.fromEntries(files.map((operation) => [operation, allowed.includes(operation)]))
+	const full = Levels.operationsFor('files', files, 'full')
+	assert.equal(Levels.levelOf('files', files, values(full)), 'full')
+	assert.equal(Levels.levelOf('files', files, values([...full, 'import_url'])), 'custom', 'allowed on its own row, the module reads as custom')
+	assert.equal(Levels.levelOf('files', files, { ...values(full), import_url: null }), 'unknown')
 })
 
 test('the origin of a module: invalid, then individual, then unknown group, then group, then default', () => {

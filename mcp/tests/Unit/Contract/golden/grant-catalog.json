@@ -13,7 +13,8 @@
             "tags",
             "comments",
             "favorites",
-            "office_edit"
+            "office_edit",
+            "import_url"
         ],
         "notes": [
             "read",

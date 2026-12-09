@@ -2866,6 +2866,9 @@ OC.L10N.register(
     "Allowed after activation" : "Permitido após a ativação",
     "%1$s (%2$s) has read access to %3$s by default." : "%1$s (%2$s) tem acesso de leitura a %3$s por padrão.",
     "Default read access identified" : "Acesso de leitura padrão identificado",
-    "The people listed below have read access through the default MCP policy. This notice covers apps that became available and apps checked for the first time." : "As pessoas abaixo têm acesso de leitura pela política padrão do MCP. Este aviso inclui apps que ficaram disponíveis e apps verificados pela primeira vez."
+    "The people listed below have read access through the default MCP policy. This notice covers apps that became available and apps checked for the first time." : "As pessoas abaixo têm acesso de leitura pela política padrão do MCP. Este aviso inclui apps que ficaram disponíveis e apps verificados pela primeira vez.",
+    "chat attachments" : "anexos do chat",
+    "Download a file attached in the chat from an origin the administrator allowed, after a plan you confirm: into a new file with create, or over an existing file with edit; in no level; starts off" : "Baixar um arquivo anexado no chat de uma origem permitida pelo administrador, depois de um plano que você confirma: num arquivo novo com criação, ou sobre um arquivo existente com edição; fora de qualquer nível; começa desligado",
+    "import_url" : "anexos do chat"
 },
 "nplurals=3; plural=(n == 0 || n == 1) ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;");

@@ -2864,6 +2864,9 @@
     "Allowed after activation" : "Permitido tras la activación",
     "%1$s (%2$s) has read access to %3$s by default." : "%1$s (%2$s) tiene acceso de lectura a %3$s de forma predeterminada.",
     "Default read access identified" : "Acceso de lectura predeterminado detectado",
-    "The people listed below have read access through the default MCP policy. This notice covers apps that became available and apps checked for the first time." : "Las personas de la lista tienen acceso de lectura a través de la política predeterminada de MCP. Este aviso incluye las aplicaciones que pasaron a estar disponibles y las comprobadas por primera vez."
+    "The people listed below have read access through the default MCP policy. This notice covers apps that became available and apps checked for the first time." : "Las personas de la lista tienen acceso de lectura a través de la política predeterminada de MCP. Este aviso incluye las aplicaciones que pasaron a estar disponibles y las comprobadas por primera vez.",
+    "chat attachments" : "adjuntos del chat",
+    "Download a file attached in the chat from an origin the administrator allowed, after a plan you confirm: into a new file with create, or over an existing file with edit; in no level; starts off" : "Descargar un archivo adjuntado en el chat desde un origen permitido por el administrador, tras un plan que usted confirma: en un archivo nuevo con crear, o sobre un archivo existente con editar; fuera de cualquier nivel; empieza desactivado",
+    "import_url" : "adjuntos del chat"
 },"pluralForm" : "nplurals=3; plural=n == 1 ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;"
 }

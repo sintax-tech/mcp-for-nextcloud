@@ -888,7 +888,8 @@
                                         "tags": false,
                                         "comments": false,
                                         "favorites": false,
-                                        "office_edit": false
+                                        "office_edit": false,
+                                        "import_url": false
                                     },
                                     "notes": {
                                         "read": true,
@@ -1061,6 +1062,10 @@
                                                 "groupIds": []
                                             },
                                             "office_edit": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "import_url": {
                                                 "source": "default",
                                                 "groupIds": []
                                             }
@@ -1491,7 +1496,8 @@
                                         "tags": false,
                                         "comments": false,
                                         "favorites": false,
-                                        "office_edit": false
+                                        "office_edit": false,
+                                        "import_url": false
                                     },
                                     "notes": {
                                         "read": false,
@@ -1664,6 +1670,10 @@
                                                 "groupIds": []
                                             },
                                             "office_edit": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "import_url": {
                                                 "source": "default",
                                                 "groupIds": []
                                             }
@@ -2421,7 +2431,8 @@
                                         "tags": false,
                                         "comments": false,
                                         "favorites": false,
-                                        "office_edit": false
+                                        "office_edit": false,
+                                        "import_url": false
                                     },
                                     "notes": {
                                         "read": true,
@@ -2594,6 +2605,10 @@
                                                 "groupIds": []
                                             },
                                             "office_edit": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "import_url": {
                                                 "source": "default",
                                                 "groupIds": []
                                             }
@@ -3024,7 +3039,8 @@
                                         "tags": false,
                                         "comments": false,
                                         "favorites": false,
-                                        "office_edit": false
+                                        "office_edit": false,
+                                        "import_url": false
                                     },
                                     "notes": {
                                         "read": true,
@@ -3197,6 +3213,10 @@
                                                 "groupIds": []
                                             },
                                             "office_edit": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "import_url": {
                                                 "source": "default",
                                                 "groupIds": []
                                             }

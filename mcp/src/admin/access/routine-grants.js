@@ -28,6 +28,7 @@
 			"comments": t('mcp', 'add comments'),
 			"favorites": t('mcp', 'favorites'),
 			"office_edit": t('mcp', 'edit Office documents'),
+			"import_url": t('mcp', 'chat attachments'),
 			"prepare": t('mcp', 'prepare meetings'),
 			"meeting": t('mcp', 'create meetings'),
 			"mailtask": t('mcp', 'create tasks from email')
@@ -54,6 +55,7 @@
 			"files.tags": t('mcp', 'Assign or unassign existing file tags; starts off'),
 			"files.comments": t('mcp', 'Add comments to accessible files; starts off'),
 			"files.office_edit": t('mcp', 'Edit text, cells and slide text inside DOCX, XLSX and PPTX files on the server, after a plan you confirm; also needs edit; starts off'),
+			"files.import_url": t('mcp', 'Download a file attached in the chat from an origin the administrator allowed, after a plan you confirm: into a new file with create, or over an existing file with edit; in no level; starts off'),
 			"routines.prepare": t('mcp', 'Prepare a meeting using permitted sources; starts off'),
 			"routines.meeting": t('mcp', 'Create a private meeting with a Talk room and agenda; starts off'),
 			"routines.mailtask": t('mcp', 'Create a task from email and save its attachment privately; starts off')

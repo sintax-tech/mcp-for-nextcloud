@@ -27,7 +27,7 @@ final class CrossStorageGrantTest extends TestCase {
 	 * @return void the cross-storage move operation is cataloged and denied by default
 	 */
 	public function testNewOperationIsCatalogedAndDeniedByDefault(): void {
-		self::assertEqualsCanonicalizing([...self::LEGACY, 'move_across', 'favorites', 'office_edit'], GrantCatalog::CATALOG['files']);
+		self::assertEqualsCanonicalizing([...self::LEGACY, 'move_across', 'favorites', 'office_edit', 'import_url'], GrantCatalog::CATALOG['files']);
 		self::assertTrue(GrantPolicy::inCatalog('files', 'move_across'));
 		self::assertFalse(GrantPolicy::defaultGranted('files', 'move_across'));
 		$data = new InMemoryConfig();

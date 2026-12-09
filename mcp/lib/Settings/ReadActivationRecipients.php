@@ -45,28 +45,28 @@ final class ReadActivationRecipients {
 	/**
 	 * @param string $app app whose audience expanded
 	 * @param list<string> $before former group audience (empty when unavailable)
-	 * @return list<array{uid:string,module:string}> sorted by user and module order, without names in storage
+	 * @return list<array{uid:string,name:string,module:string}> affected users and their newly available modules
 	 */
 	public function affected(string $app, array $before): array {
 		$modules = self::modules()[$app] ?? [];
-		$uids = [];
+		$names = [];
 		foreach ($this->policy->connectedUsers() as $uid) {
 			$user = $this->users->get($uid);
 			if ($user === null || !$user->isEnabled() || !$this->guests->allowsApp($uid, $app)
 				|| ($before !== [] && array_intersect($before, $this->groups->getUserGroupIds($user)) !== [])) {
 				continue;
 			}
-			$uids[] = $uid;
+			$names[$uid] = $user->getDisplayName();
 		}
 		$affected = [];
-		foreach (array_chunk($uids, GrantMatrix::PAGE_SIZE) as $batch) {
+		foreach (array_chunk(array_keys($names), GrantMatrix::PAGE_SIZE) as $batch) {
 			$contexts = $this->resolver->beginMany($batch, false);
 			try {
 				foreach ($contexts as $uid => $context) {
 					foreach ($modules as $module) {
 						$read = $context->resolveEffective($module, 'read');
-						if ($read->allowed === true && $read->grantResolution->source === 'default') {
-							$affected[] = ['uid' => (string)$uid, 'module' => $module];
+						if ($read->allowed === true && $read->grantResolution->source === 'default' && $read->scopeResolution->count() !== 0) {
+							$affected[] = ['uid' => (string)$uid, 'name' => $names[$uid], 'module' => $module];
 						}
 					}
 				}

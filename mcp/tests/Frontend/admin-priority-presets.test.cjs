@@ -45,24 +45,24 @@ test('presets preserve granted operation-only permissions; None clears them in e
 	for (const [module, extra, level] of [['polls', 'configure', 'polls_read']]) {
 		const operations = ['read', 'results', 'links', 'create', 'configure']
 		const user = { uid: 'alice', grants: { [module]: Object.fromEntries(operations.map(op => [op, op === extra])) } }
-		const popover = { levels: admin.levels, operationsOf: () => operations, valueOf: (u, m, op) => u.grants[m][op] }
+		const popover = { levels: admin.levels, operationsOf: () => operations, valueOf: (u, m, op) => u.grants[m][op], moduleDenied: () => false }
 		admin.modules.levelPopover.planning(popover)
 		assert.ok(!popover.planLevel(user, module, level, null).some(command => command.operation === extra))
-		assert.ok(popover.planLevel(user, module, 'none', null).some(command => command.operation === extra && command.state === 'deny'))
+		assert.ok(popover.planLevel(user, module, 'none', null).some(command => command.operation === '*' && command.state === 'deny'))
 		const bulk = { state: { data: { catalog: { [module]: operations }, users: [user] } }, unavailableReason: () => null,
 			levelLabels: () => ({}), moduleLabels: () => ({}), showNotice: () => {} }
 		admin.modules.matrix.commands(bulk)
 		const plan = bulk.bulkPlan
 		const targets = []
 		bulk.bulkPlan = (m, ops, target, uids) => {
-			targets.push(target)
+			targets.push({ ops, target })
 			return { ...plan(m, ops, target, uids), users: 0 }
 		}
 		await bulk.bulk(module, level, ['alice'])
-		assert.equal(targets[0][extra], undefined)
-		assert.ok(!plan(module, operations, targets[0]).changes.some(change => change.operation === extra))
+		assert.equal(targets[0].target[extra], undefined)
+		assert.ok(!plan(module, targets[0].ops, targets[0].target).changes.some(change => change.operation === extra))
 		await bulk.bulk(module, 'none', ['alice'])
-		assert.ok(plan(module, operations, targets[1]).changes.some(change => change.operation === extra && change.granted === false))
+		assert.ok(plan(module, targets[1].ops, targets[1].target).changes.some(change => change.operation === '*' && change.granted === false))
 		const group = { current: { catalog: { [module]: operations } }, draft: { [module]: [extra] }, render: () => {} }
 		admin.modules.groups.drafts(group)
 		group.setLevel(module, level, 'level')

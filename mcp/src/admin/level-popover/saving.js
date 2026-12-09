@@ -39,8 +39,7 @@
 				context.render()
 				return
 			}
-			const allows = commands.filter((command) => command.state === 'allow')
-			if (window.OCA.Mcp.Admin.mailGrants && !window.OCA.Mcp.Admin.mailGrants.confirmWrites(allows)) {
+			if (window.OCA.Mcp.Admin.mailGrants && !window.OCA.Mcp.Admin.mailGrants.confirmWrites(commands.filter((command) => command.state === 'allow'))) {
 				context.render()
 				return
 			}

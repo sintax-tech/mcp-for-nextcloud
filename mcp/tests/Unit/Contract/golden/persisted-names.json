@@ -167,7 +167,10 @@
             "OCP\\Group\\Events\\GroupDeletedEvent -> OCA\\Mcp\\Listener\\GroupLifecycleListener @0",
             "OCP\\Group\\Events\\BeforeGroupCreatedEvent -> OCA\\Mcp\\Listener\\GroupLifecycleListener @0",
             "OCP\\Group\\Events\\GroupCreatedEvent -> OCA\\Mcp\\Listener\\GroupLifecycleListener @0",
-            "OCA\\DAV\\Events\\SabrePluginAddEvent -> OCA\\Mcp\\Modules\\Files\\Integration\\ProtectionDavListener @0"
+            "OCA\\DAV\\Events\\SabrePluginAddEvent -> OCA\\Mcp\\Modules\\Files\\Integration\\ProtectionDavListener @0",
+            "OCP\\App\\Events\\AppEnableEvent -> OCA\\Mcp\\Settings\\Integration\\AppReadAvailabilityListener @0",
+            "OCP\\App\\Events\\AppDisableEvent -> OCA\\Mcp\\Settings\\Integration\\AppReadAvailabilityListener @0",
+            "OCP\\App\\Events\\AppUpdateEvent -> OCA\\Mcp\\Settings\\Integration\\AppReadAvailabilityListener @0"
         ],
         "registerMiddleware": [
             "OCA\\Mcp\\Middleware\\DeferredFlushMiddleware"

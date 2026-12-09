@@ -2253,6 +2253,7 @@
 			if (OWN_SOURCES.includes(user.origins?.eligible?.source)) cells.push([null, 'eligible'])
 			for (const [module, operations] of Object.entries(user.origins?.grants || {})) {
 				for (const [operation, origin] of Object.entries(operations)) {
+					if (origin?.source === 'module_deny') return true
 					if (OWN_SOURCES.includes(origin?.source)) cells.push([module, operation])
 				}
 			}
@@ -2438,6 +2439,14 @@
 			box.setAttribute('aria-label', user.displayName + ' — ' + label)
 			context.paintState(cell, checked ? 'allowed' : 'denied')
 			const origin = module === null ? user.origins?.eligible : user.origins?.grants?.[module]?.[body.operation]
+			if (origin?.source === 'module_deny') {
+				const detail = t('mcp', 'Denied for the whole module')
+				context.paintState(cell, 'denied', detail)
+				box.disabled = true
+				box.setAttribute('aria-label', user.displayName + ' — ' + label + ' — ' + detail)
+				cell.append(box)
+				return cell
+			}
 			if (origin?.source === 'group') {
 				const source = t('mcp', 'Granted by groups: {groups}', { groups: origin.groupIds.join(', ') })
 				cell.title += ' — ' + source
@@ -2562,6 +2571,7 @@
 			const name = context.moduleLabels()[module] || module
 			const level = levels.levelOf(module, operations, user.grants[module])
 			const reason = context.unavailableReason(user, module)
+			const denied = operations.some((operation) => user.origins?.grants?.[module]?.[operation]?.source === 'module_deny')
 			if (reason !== null || level === 'unknown') {
 				const unknown = reason === null
 				context.paintState(cell, 'unavailable', unknown ? t('mcp', 'Access is unknown. A group policy or directory is unavailable; retry after checking the group.') : reason)
@@ -2580,9 +2590,9 @@
 					? t('mcp', 'Allows nothing')
 					: t('mcp', 'Allows: {operations}', { operations: allowed.map((operation) => labels[operation] || operation).join(', ') }, undefined, { escape: false })
 				context.paintState(cell, allowed.length === 0 ? 'denied' : 'allowed')
-				const source = context.markText(origin, kind)
+				const source = denied ? t('mcp', 'Denied for the whole module') : context.markText(origin, kind)
 				const individual = kind === 'exception'
-				const icon = context.markIcon(origin, kind)
+				const icon = denied ? 'icon-user' : context.markIcon(origin, kind)
 				const parts = []
 				if (icon !== null) {
 					const glyph = context.el('span', { className: 'mcp-origin-icon ' + icon })
@@ -2908,7 +2918,8 @@
 	admin.modules.matrix.commands = function (context) {
 		/**
 		 * What a bulk change would do: per operation, the users whose saved value differs from the target and that value; users
-		 * with an unavailable or unknown cell are left out, users already set are counted.
+		 * with an unavailable or unknown cell are left out for operation changes. A whole-module denial can be saved
+		 * before activation, and an existing one masks changes to the module's individual operations.
 		 * @param {string|null} module module id, null for eligibility
 		 * @param {string[]} operationList operation ids, or ["eligible"]
 		 * @param {boolean|Object<string, boolean>} granted the new value of every operation, or one per operation
@@ -2917,6 +2928,7 @@
 		 */
 		function bulkPlan(module, operationList, granted, uids = null) {
 			const target = (operation) => typeof granted === 'boolean' ? granted : granted[operation]
+			const wholeModule = module !== null && operationList[0] === '*'
 			const changes = operationList.filter(operation => target(operation) !== undefined)
 				.map((operation) => ({ operation, granted: target(operation), previous: new Map() }))
 			let users = 0
@@ -2926,7 +2938,17 @@
 				if (uids !== null && !uids.includes(user.uid)) {
 					continue
 				}
-				if (context.unavailableReason(user, module) !== null || changes.some(({ operation }) =>
+				const moduleDenied = module !== null && Object.values(user.origins?.grants?.[module] || {}).some((origin) => origin.source === 'module_deny')
+				if (wholeModule) {
+					if (moduleDenied) {
+						unchanged++
+					} else {
+						changes[0].previous.set(user.uid, true)
+						users++
+					}
+					continue
+				}
+				if (moduleDenied || context.unavailableReason(user, module) !== null || changes.some(({ operation }) =>
 					(module === null ? user.eligible : user.grants[module][operation]) === null)) {
 					unavailable++
 					continue
@@ -2979,8 +3001,9 @@
 			if (context.bulkBusy || context.matrixLocked) {
 				return
 			}
-			const operationList = module === null ? ['eligible'] : context.state.data.catalog[module]
-			const target = module === null ? { eligible: level === 'read' } : window.OCA.Mcp.Admin.levels.targetFor(module, operationList, level)
+			const wholeModule = module !== null && level === 'none'
+			const operationList = module === null ? ['eligible'] : wholeModule ? ['*'] : context.state.data.catalog[module] ?? []
+			const target = module === null ? { eligible: level === 'read' } : wholeModule ? false : window.OCA.Mcp.Admin.levels.targetFor(module, operationList, level)
 			const plan = context.bulkPlan(module, operationList, target, uids)
 			const levelName = module === null ? (level === 'read' ? t('mcp', 'Yes') : t('mcp', 'No')) : context.levelLabels()[level] || level
 			const vars = { permission: module === null ? t('mcp', 'Can connect') : context.moduleLabels()[module] || module, level: levelName }
@@ -2998,6 +3021,9 @@
 			const question = n('mcp', 'Set “{permission}” to {level} for %n selected person?', 'Set “{permission}” to {level} for %n selected people?', plan.users, vars, { escape: false })
 			if (module === null && level !== 'read') {
 				lines.push(t('mcp', 'They are signed out of their MCP clients, and undoing this does not sign them back in.'))
+			}
+			if (wholeModule) {
+				lines.push(t('mcp', 'Deny all current and future operations in this module.'))
 			}
 			const mailWarning = module !== null && window.OCA.Mcp.Admin.mailGrants ? window.OCA.Mcp.Admin.mailGrants.writeWarning(plan.changes.filter((change) => change.granted).map((change) => ({ module, operation: change.operation }))) : null
 			if (mailWarning) lines.push(mailWarning)
@@ -4647,7 +4673,8 @@
 		 * @param {string|null} module catalog module ID, null for connection eligibility
 		 */
 		function operationsOf(module) {
-			return module === null ? ['eligible'] : context.matrix.data().catalog[module]
+			const data = context.matrix.data()
+			return module === null ? ['eligible'] : data.catalog[module] ?? data.unavailableCatalog?.[module] ?? []
 		}
 
 		/** Read a user's effective eligibility or operation value from the matrix row.
@@ -4671,12 +4698,22 @@
 			return origin || { source: 'default', groupIds: [] }
 		}
 
+		/** Whether a module denial is masking all individual operations. */
+		function moduleDenied(user, module) {
+			return module !== null && context.operationsOf(module).some((operation) => context.originOfCell(user, module, operation).source === 'module_deny')
+		}
+
+		/** Whether this popover may only add denials. */
+		function denyOnly(user, module) {
+			return module !== null && (!user.enabled || user.eligible !== true || !user.appsEnabled?.[module])
+		}
+
 		Object.defineProperties(context, {
 			INDIVIDUAL: { configurable: true, get: () => INDIVIDUAL },
 			current: { configurable: true, get: () => current, set: (value) => { current = value } },
 		})
 
-		Object.assign(context, { el, userOf, operationsOf, valueOf, originOfCell })
+		Object.assign(context, { el, userOf, operationsOf, valueOf, originOfCell, moduleDenied, denyOnly })
 	}
 })((globalThis.window || globalThis).OCA.Mcp.Admin)
 ;
@@ -4759,8 +4796,17 @@
 		 * @param {object|null} inherited inherited values read for the active cell, null while unknown
 		 */
 		function planLevel(user, module, level, inherited) {
+			if (module !== null && level === 'none') {
+				return context.planModuleDenial(user, module, true)
+			}
 			const operations = context.operationsOf(module)
 			return context.planTarget(user, module, context.levels.targetFor(module, operations, level), inherited)
+		}
+
+		/** @return {Array<object>} Set or remove the single deny-only preference for a whole module. */
+		function planModuleDenial(user, module, deny) {
+			if (context.moduleDenied(user, module) === deny) return []
+			return [{ uid: user.uid, module, operation: '*', state: deny ? 'deny' : 'inherit' }]
 		}
 
 		/** Plan removal of the cell's individual values so its inheritance applies.
@@ -4802,7 +4848,7 @@
 				|| (command.state === 'inherit' && inherited?.eligible?.allowed !== true)))
 		}
 
-		Object.assign(context, { inheritedValues, planTarget, planLevel, planInherit, planOperation, losesEligibility })
+		Object.assign(context, { inheritedValues, planTarget, planLevel, planModuleDenial, planInherit, planOperation, losesEligibility })
 	}
 })((globalThis.window || globalThis).OCA.Mcp.Admin)
 ;
@@ -4976,9 +5022,15 @@
 				return
 			}
 			const module = context.current.module
+			if (module === undefined) {
+				context.drawPicker(user)
+				return
+			}
 			const operations = context.operationsOf(module)
 			const values = Object.fromEntries(operations.map((operation) => [operation, context.valueOf(user, module, operation)]))
 			const level = context.levelOfValues(module, values)
+			const denied = context.moduleDenied(user, module)
+			const denyOnly = context.denyOnly(user, module)
 			const choices = module === null ? ['read', 'none'] : context.levels.levels(module, operations)
 			const title = context.el('h3', { id: 'mcp-level-popover-title', textContent: module === null
 				? t('mcp', '“Can connect” for {user}', { user: user.displayName }, undefined, { escape: false })
@@ -4986,6 +5038,16 @@
 			const closer = context.el('button', { type: 'button', className: 'mcp-popover-close', textContent: '✕', onclick: () => context.close(true) })
 			closer.dataset.focusKey = 'close'
 			closer.setAttribute('aria-label', t('mcp', 'Close'))
+			if (denied || denyOnly) {
+				const hint = denied
+					? t('mcp', 'All current and future operations in this module are denied.')
+					: t('mcp', 'You can save denials now. They will still apply when the user can access this module.')
+				const body = [title, closer, context.el('p', { className: 'mcp-popover-hint', textContent: hint }), context.moduleDenialButton(user, module, denied)]
+				if (!denied) body.push(context.operationsBlock(user, module, operations, true))
+				body.push(context.el('p', { className: 'mcp-popover-hint', textContent: t('mcp', 'Saved when chosen. You can undo for 10 seconds.') }))
+				context.popover.replaceChildren(...body)
+				return
+			}
 			const inherit = context.el('p', { className: 'mcp-popover-inherit', textContent: context.inheritedLine() })
 			inherit.setAttribute('aria-live', 'polite')
 
@@ -4994,13 +5056,15 @@
 			group.setAttribute('aria-labelledby', 'mcp-level-popover-title')
 			for (const choice of choices) {
 				const id = 'mcp-level-choice-' + choice
-				const radio = context.el('input', { type: 'radio', name: 'mcp-level-choice', id, value: choice, checked: choice === level, disabled: context.current.saving })
+				const radio = context.el('input', { type: 'radio', name: 'mcp-level-choice', id, value: choice, checked: choice === level && (module === null || choice !== 'none'), disabled: context.current.saving })
 				radio.dataset.focusKey = 'level:' + choice
 				radio.addEventListener('change', () => context.save(context.planLevel(user, module, choice, context.current.inherited),
 					t('mcp', '{permission} of {user}: {level}.', { permission: context.permissionName(module), user: user.displayName, level: context.levelName(module, choice) }, undefined, { escape: false })))
 				group.append(context.el('label', { htmlFor: id, className: 'mcp-popover-choice' }, [radio, context.el('span', {}, [
 					context.el('strong', { textContent: context.levelName(module, choice) }),
-					context.el('span', { className: 'mcp-popover-hint', textContent: context.levelDescription(module, choice) }),
+					context.el('span', { className: 'mcp-popover-hint', textContent: module !== null && choice === 'none'
+						? t('mcp', 'Deny all current and future operations in this module.')
+						: context.levelDescription(module, choice) }),
 				])]))
 			}
 			const body = [title, closer, inherit, group]
@@ -5024,13 +5088,41 @@
 			context.popover.replaceChildren(...body)
 		}
 
+		/** Draw the module selection without inserting columns for unavailable apps. */
+		function drawPicker(user) {
+			const label = context.el('label', { id: 'mcp-level-popover-title', htmlFor: 'mcp-module-choice', textContent: t('mcp', 'Edit module permissions…') })
+			const data = context.matrix.data()
+			const modules = { ...data.catalog, ...data.unavailableCatalog }
+			const select = context.el('select', { id: 'mcp-module-choice' }, [
+				context.el('option', { value: '', disabled: true, selected: true, textContent: t('mcp', 'Choose a module') }),
+				...Object.keys(modules).map((module) => context.el('option', { value: module, textContent: context.permissionName(module) })),
+			])
+			select.addEventListener('change', () => context.open(context.current.trigger, user.uid, select.value))
+			const closer = context.el('button', { type: 'button', className: 'mcp-popover-close', textContent: '✕', onclick: () => context.close(true) })
+			closer.setAttribute('aria-label', t('mcp', 'Close'))
+			context.popover.replaceChildren(label, closer, select)
+		}
+
+		/** Draw the explicit whole-module command where the levels are unavailable or masked. */
+		function moduleDenialButton(user, module, denied) {
+			const text = denied ? t('mcp', 'Remove module denial') : t('mcp', 'Deny whole module')
+			const button = context.el('button', { type: 'button', disabled: context.current.saving, textContent: text, onclick: () => {
+				if (denied && !window.confirm(t('mcp', 'Remove the module denial? Saved permissions, group grants and defaults may allow access again.'))) return
+				return context.save(context.planModuleDenial(user, module, !denied), denied
+					? t('mcp', 'Module denial removed.')
+					: t('mcp', 'Whole module denied.'))
+			} })
+			button.dataset.focusKey = 'module-denial'
+			return button
+		}
+
 		/** The advanced block: every operation of the module with Inherit, Allow and Deny.
 		 * @param {object} user matrix user row with grants, origins and availability
 		 * @param {string|null} module catalog module ID, null for connection eligibility
 		 * @param {string[]} operations module operations exposed as individual controls
 		 * @return {HTMLElement}
 		 */
-		function operationsBlock(user, module, operations) {
+		function operationsBlock(user, module, operations, denyOnly = false) {
 			const names = context.matrix.labels().operations
 			const rows = operations.map((operation) => {
 				const source = context.originOfCell(user, module, operation).source
@@ -5045,10 +5137,11 @@
 				const hint = inherited === undefined || inherited.allowed === null
 					? ''
 					: inherited.allowed ? t('mcp', 'inherits allowed') : t('mcp', 'inherits denied')
-				const group = context.el('span', { className: 'mcp-tri-group' }, [
+				const deny = make('deny', t('mcp', 'Deny'), source === 'individual_deny' || source === 'invalid')
+				const group = context.el('span', { className: 'mcp-tri-group' }, denyOnly ? [deny] : [
 					make('inherit', t('mcp', 'Inherit'), !context.INDIVIDUAL.includes(source)),
 					make('allow', t('mcp', 'Allow'), source === 'individual_allow'),
-					make('deny', t('mcp', 'Deny'), source === 'individual_deny' || source === 'invalid'),
+					deny,
 				])
 				group.setAttribute('role', 'group')
 				group.setAttribute('aria-label', name)
@@ -5064,7 +5157,7 @@
 			return details
 		}
 
-		Object.assign(context, { stateButton, findFocusKey, render, draw, operationsBlock })
+		Object.assign(context, { stateButton, findFocusKey, render, draw, drawPicker, moduleDenialButton, operationsBlock })
 	}
 })((globalThis.window || globalThis).OCA.Mcp.Admin)
 ;
@@ -5152,7 +5245,7 @@
 			const row = [...(table?.tBodies?.[0]?.rows || [])].find((candidate) => candidate.dataset.uid === uid)
 			const key = module === null ? 'eligible' : module
 			const cell = [...(row?.cells || [])].find((candidate) => candidate.dataset.levelKey === key)
-			cell?.querySelector('button')?.focus()
+			;(cell?.querySelector('button') || row?.querySelector('.mcp-row-actions-button'))?.focus()
 		}
 
 		/**
@@ -5237,13 +5330,22 @@
 					return
 				}
 			}
-			context.current = { uid, module, trigger, inherited: null, loading: true, unavailable: false, saving: false, operationsOpen: false }
+			const user = context.userOf(uid)
+			if (!user) return
+			const loading = module !== undefined && !context.denyOnly(user, module) && !context.moduleDenied(user, module)
+			context.current = { uid, module, trigger, inherited: null, loading, unavailable: false, saving: false, operationsOpen: module !== undefined && !loading }
 			trigger.setAttribute('aria-expanded', 'true')
 			context.render()
 			context.popover.hidden = false
 			context.place(trigger)
-			;(context.popover.querySelector('input:checked') || context.popover.querySelector('input'))?.focus()
-			context.loadInherited(context.current)
+			;(context.popover.querySelector('input:checked') || context.popover.querySelector('input')
+				|| context.popover.querySelector('select') || context.findFocusKey(context.popover, 'module-denial') || context.popover.querySelector('button'))?.focus()
+			if (loading) context.loadInherited(context.current)
+		}
+
+		/** Opens the existing popover with a module selection for either matrix view. */
+		function openPicker(trigger, uid) {
+			context.open(trigger, uid, undefined)
 		}
 
 		/** Close the current preview or popover and restore focus when requested.
@@ -5265,7 +5367,7 @@
 			window.dispatchEvent?.(new Event('mcp-level-popover-closed'))
 		}
 
-		Object.assign(context, { place, open, close })
+		Object.assign(context, { place, open, openPicker, close })
 	}
 })((globalThis.window || globalThis).OCA.Mcp.Admin)
 ;
@@ -5316,7 +5418,7 @@
 		}
 	})
 
-	window.OCA.Mcp.Admin.levelPopover = { open: context.open, close: context.close, planLevel: context.planLevel, planInherit: context.planInherit, planOperation: context.planOperation, planTarget: context.planTarget, inheritedValues: context.inheritedValues, losesEligibility: context.losesEligibility }
+	window.OCA.Mcp.Admin.levelPopover = { open: context.open, openPicker: context.openPicker, close: context.close, planLevel: context.planLevel, planInherit: context.planInherit, planOperation: context.planOperation, planTarget: context.planTarget, inheritedValues: context.inheritedValues, losesEligibility: context.losesEligibility }
 
 })((globalThis.window || globalThis).OCA.Mcp.Admin)
 ;
@@ -5689,6 +5791,11 @@
 						matrix.notifyError(t('mcp', 'Could not copy the user ID.'))
 					}
 				},
+			},
+			{
+				label: t('mcp', 'Edit module permissions…'),
+				disabled: !window.OCA.Mcp.Admin.levelPopover?.openPicker,
+				run: () => window.OCA.Mcp.Admin.levelPopover.openPicker(trigger, user.uid),
 			},
 		]
 	}
@@ -6129,7 +6236,8 @@
 		 * @return {void}
 		 */
 		function fillModules() {
-			const catalog = context.matrix.data()?.catalog || {}
+			const data = context.matrix.data()
+			const catalog = { ...data?.catalog, ...data?.unavailableCatalog }
 			const labels = context.matrix.labels().modules
 			moduleChoice.replaceChildren(context.el('option', { value: '', textContent: t('mcp', 'Can connect') }),
 				...Object.keys(catalog).map((module) => context.el('option', { value: module, textContent: labels[module] || module })))
@@ -6143,9 +6251,10 @@
 		function fillLevels() {
 			const module = moduleChoice.value || null
 			const names = context.matrix.levelLabels?.() || {}
+			const operations = context.matrix.data()?.catalog?.[module]
 			const choices = module === null
 				? [['read', t('mcp', 'Yes')], ['none', t('mcp', 'No')]]
-				: window.OCA.Mcp.Admin.levels.levels(module, context.matrix.data().catalog[module]).map((level) => [level, names[level] || level])
+				: (operations === undefined ? ['none'] : window.OCA.Mcp.Admin.levels.levels(module, operations)).map((level) => [level, names[level] || level])
 			levelChoice.replaceChildren(...choices.map(([value, text]) => context.el('option', { value, textContent: text })))
 		}
 
@@ -9316,6 +9425,7 @@
 			return {
 				individual_allow: t('mcp', 'Individual: allowed'),
 				individual_deny: t('mcp', 'Individual: denied'),
+				module_deny: t('mcp', 'Denied for the whole module'),
 				group: t('mcp', 'Group: {groups}', { groups }),
 				default: t('mcp', 'Default'),
 				invalid: t('mcp', 'Invalid stored value (denied)'),
@@ -9329,6 +9439,16 @@
 		 */
 		function resultText(allowed) {
 			return allowed === true ? t('mcp', 'Allowed') : allowed === false ? t('mcp', 'Blocked') : t('mcp', 'Unknown')
+		}
+
+		/** @param {string[]} gates prerequisite checks the user or administrator must activate */
+		function activationText(gates) {
+			const labels = {
+				eligibility: t('mcp', '“Can connect” is on'),
+				connection: t('mcp', 'the personal connection is on'),
+				app: t('mcp', 'the app is available'),
+			}
+			return t('mcp', 'Allowed when all apply: {conditions}', { conditions: gates.map((gate) => labels[gate]).join(', ') }, undefined, { escape: false })
 		}
 
 		/** What a path or calendar answer means, from its codes (AccessInspector, CalendarAccessExplainer).
@@ -9357,7 +9477,7 @@
 			}
 		}
 
-		Object.assign(context, { moduleName, operationName, gateText, grantText, sourceText, resultText, explanation })
+		Object.assign(context, { moduleName, operationName, gateText, grantText, sourceText, resultText, explanation, activationText })
 	}
 })((globalThis.window || globalThis).OCA.Mcp.Admin)
 ;
@@ -9491,8 +9611,7 @@
 	 */
 	admin.modules.inspector.rendering = function (context) {
 		/**
-		 * One line per module: the level the grants give, where it comes from, the resource scope and what blocks it. While a
-		 * general check blocks everything, the lines say what will apply once it is fixed, without repeating it on each.
+		 * One line per module for access now, with a separate list of operations that would become available.
 		 * @param {object[]} operations effective access rows returned by the inspector
 		 * @return {HTMLElement}
 		 */
@@ -9507,12 +9626,13 @@
 			const levelName = window.OCA.Mcp.Admin.levelLabels()
 			const items = [...byModule.entries()].map(([module, rows]) => {
 				const operationList = rows.map((row) => row.operation)
-				const values = Object.fromEntries(rows.map((row) => [row.operation, row.grant ? row.grant.allowed : row.allowed]))
+				const values = Object.fromEntries(rows.map((row) => [row.operation, row.allowed]))
 				const level = levels ? levels.levelOf(module, operationList, values) : null
 				const gates = new Set(rows.map((row) => row.blockingGate).filter((gate) => gate !== null && gate !== 'grant'))
-				const blocked = !general && rows.every((row) => row.allowed === false) && gates.size === 1 ? [...gates][0] : null
+				const blocked = rows.every((row) => row.allowed === false) && gates.size === 1 ? [...gates][0] : null
 				const origin = levels ? levels.originOf(operationList, Object.fromEntries(rows.map((row) => [row.operation, row.grant]))) : null
-				const source = origin === null ? '' : origin.source === 'individual' ? context.individualText(rows) : {
+				const denied = rows.some((row) => row.grant?.source === 'module_deny')
+				const source = denied ? t('mcp', 'Denied for the whole module') : origin === null ? '' : origin.source === 'individual' ? context.individualText(rows) : {
 					invalid: t('mcp', 'Invalid stored value (denied)'),
 					group: t('mcp', 'Group: {groups}', { groups: origin.groupIds.join(', ') }),
 					unknown: t('mcp', 'Group awaiting confirmation: {groups}', { groups: origin.groupIds.join(', ') }),
@@ -9522,11 +9642,16 @@
 				const state = blocked !== null
 					? context.el('span', { className: 'mcp-inspector-blocked', textContent: t('mcp', 'Blocked') })
 					: context.el('span', { className: level === 'unknown' ? 'mcp-inspector-unknown' : 'mcp-inspector-level', textContent: level === null ? '' : levelName[level] || level })
-				const detail = [blocked !== null ? context.gateText(blocked) : source, scope].filter((text) => text !== '').join(' — ')
+				const pending = rows.filter((row) => row.activationRequired?.length)
+				const activation = pending.length === 0 ? '' : t('mcp', '{activation}: {operations}', {
+					activation: context.activationText(pending[0].activationRequired),
+					operations: pending.map((row) => context.operationName(row.operation)).join(', '),
+				}, undefined, { escape: false })
+				const detail = [blocked !== null && !general ? context.gateText(blocked) : '', source, scope, activation].filter(Boolean).join(' — ')
 				return context.el('li', { className: 'mcp-inspector-module' }, [context.el('span', { className: 'mcp-inspector-module-name', textContent: context.moduleName(module) }), state, context.el('span', { className: 'mcp-hint', textContent: detail })])
 			})
 			const list = context.el('ul', { className: 'mcp-inspector-modules' }, items)
-			return general ? context.el('div', {}, [context.el('p', { className: 'mcp-hint', textContent: t('mcp', 'What each module grants, once the general check is fixed:') }), list]) : list
+			return context.el('div', {}, [context.el('h4', { textContent: t('mcp', 'Effective now') }), list])
 		}
 
 		/**
@@ -9567,9 +9692,10 @@
 					context.el('td', { textContent: context.resultText(row.allowed), className: 'mcp-inspector-' + (row.allowed === true ? 'allowed' : row.allowed === false ? 'blocked' : 'unknown') }),
 					context.el('td', { textContent: row.blockingGate === null ? '—' : context.gateText(row.blockingGate) }),
 					context.el('td', { textContent: context.grantText(row) + scope }),
+					context.el('td', { textContent: row.activationRequired?.length ? context.activationText(row.activationRequired) : '—' }),
 				])
 			})
-			const head = context.el('tr', {}, [t('mcp', 'Operation'), t('mcp', 'Result'), t('mcp', 'First check that blocks'), t('mcp', 'Grant')].map((text) => context.el('th', { scope: 'col', textContent: text })))
+			const head = context.el('tr', {}, [t('mcp', 'Operation'), t('mcp', 'Effective now'), t('mcp', 'First check that blocks'), t('mcp', 'Grant'), t('mcp', 'Allowed after activation')].map((text) => context.el('th', { scope: 'col', textContent: text })))
 			const table = context.el('table', { className: 'mcp-inspector-table' }, [context.el('caption', { textContent: t('mcp', 'Effective access of {user}', { user: context.inspected }) }), context.el('thead', {}, [head]), context.el('tbody', {}, rows)])
 			context.access.replaceChildren(...context.renderVerdict(data.operations), context.renderModules(data.operations),
 				context.el('details', { className: 'mcp-inspector-all' }, [context.el('summary', { textContent: t('mcp', 'Every operation') }), table]))

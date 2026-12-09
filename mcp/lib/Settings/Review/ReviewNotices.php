@@ -9,6 +9,7 @@ namespace OCA\Mcp\Settings\Review;
 
 use OCA\Mcp\Access\Grants\Migration\GrantFoldRunner;
 use OCA\Mcp\Access\Review\ReviewNoticeStore;
+use OCA\Mcp\Settings\ReadActivationNotices;
 
 /**
  * The review notices the admin page shows, one block per stored notice, until the administrator dismisses it
@@ -18,13 +19,17 @@ use OCA\Mcp\Access\Review\ReviewNoticeStore;
  */
 final class ReviewNotices {
 	/** Notices the page knows, in the order it shows them. */
-	public const IDS = [GrantFoldRunner::NOTICE];
+	public const IDS = [GrantFoldRunner::NOTICE, ReadActivationNotices::NOTICE];
 
-	/** @param ReviewNoticeStore $store stored notices */
-	public function __construct(private ReviewNoticeStore $store) {}
+	/**
+	 * @param ReviewNoticeStore $store stored notices
+	 * @param ReadActivationNotices|null $readActivation reconcile native app availability; supplied by the container
+	 */
+	public function __construct(private ReviewNoticeStore $store, private ?ReadActivationNotices $readActivation = null) {}
 
 	/** @return list<array{id:string, items:list<array<string, mixed>>, total:int}> the notices to show */
 	public function forAdmin(): array {
+		$this->readActivation?->refresh();
 		$out = [];
 		foreach (self::IDS as $id) {
 			$notice = $this->store->get($id);

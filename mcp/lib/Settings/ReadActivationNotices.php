@@ -8,25 +8,31 @@ declare(strict_types=1);
 namespace OCA\Mcp\Settings;
 
 use OCA\Mcp\Access\Grants\GrantPolicy;
+use OCA\Mcp\Access\Review\ReviewNoticeStore;
 use OCA\Mcp\Settings\Integration\AppReadAvailability;
 use OCP\IAppConfig;
-use OCP\IUserManager;
+use Psr\Log\LoggerInterface;
+use Throwable;
 
-/** Stores the previously observed audiences and the affected users for notices in admin settings. */
+/** Records audience changes and sends affected permissions to the shared administration notice. */
 final class ReadActivationNotices {
+	/** Shared review notice ID. */
+	public const NOTICE = 'read_activation';
 	private const KEY_PREFIX = 'read_activation_';
 
 	/**
-	 * @param IAppConfig $config persistent notice state, separate from policy
+	 * @param IAppConfig $config previously observed app audiences, separate from policy
 	 * @param AppReadAvailability $availability native app audience
 	 * @param ReadActivationRecipients $recipients policy check for people in the newly available audience
-	 * @param IUserManager $users display names for the admin page
+	 * @param ReviewNoticeStore $notices shared administration notice
+	 * @param LoggerInterface $logger reports failed observations on the admin page
 	 */
 	public function __construct(
 		private IAppConfig $config,
 		private AppReadAvailability $availability,
 		private ReadActivationRecipients $recipients,
-		private IUserManager $users,
+		private ReviewNoticeStore $notices,
+		private LoggerInterface $logger,
 	) {}
 
 	/**
@@ -35,49 +41,37 @@ final class ReadActivationNotices {
 	 * @param string $app Nextcloud app ID
 	 * @param bool $enabled a native enable event establishes a transition even before the first admin visit
 	 * @param bool $disabled a native disable event establishes absence regardless of AppManager's request cache
-	 * @return array{audience:list<string>|null, id?:string, users?:list<array{uid:string,module:string}>}
 	 */
-	public function observe(string $app, bool $enabled = false, bool $disabled = false): array {
+	public function observe(string $app, bool $enabled = false, bool $disabled = false): void {
 		if (!isset(ReadActivationRecipients::modules()[$app])) {
-			return ['audience' => []];
+			return;
 		}
 		$key = self::KEY_PREFIX . $app;
-		$raw = $this->config->getValueString(GrantPolicy::APP, $key);
-		$state = $raw === '' ? [] : json_decode($raw, true, flags: JSON_THROW_ON_ERROR);
+		$raw = $this->config->getValueString(GrantPolicy::APP, $key, lazy: true);
+		$before = $raw === '' ? [] : json_decode($raw, true, flags: JSON_THROW_ON_ERROR);
 		$audience = $disabled ? [] : $this->availability->audience($app);
-		$known = array_key_exists('audience', $state);
-		$before = $known ? $state['audience'] : [];
-		if ($known && $before === $audience) {
-			return $state;
+		if ($raw !== '' && $before === $audience) {
+			return;
 		}
-		if (($known || $enabled) && $before !== null && ($audience === null || array_diff($audience, $before) !== [])) {
-			$affected = $this->recipients->affected($app, $before);
-			if ($affected !== []) {
-				$state['id'] = bin2hex(random_bytes(16));
-				$state['users'] = $affected;
+		if (($raw !== '' || $enabled) && $before !== null && ($audience === null || array_diff($audience, $before) !== [])) {
+			if ($raw === '') {
+				// Retain the first activation signal if recipient resolution fails before the next admin load.
+				$this->config->setValueString(GrantPolicy::APP, $key, '[]', lazy: true);
 			}
+			$affected = array_map(static fn (array $item): array => $item + ['app' => $app], $this->recipients->affected($app, $before));
+			$this->notices->append(self::NOTICE, $affected);
 		}
-		$state['audience'] = $audience;
-		$this->config->setValueString(GrantPolicy::APP, $key, json_encode($state, JSON_THROW_ON_ERROR));
-		return $state;
+		$this->config->setValueString(GrantPolicy::APP, $key, json_encode($audience, JSON_THROW_ON_ERROR), lazy: true);
 	}
 
-	/** @return list<array{id:string, app:string, items:list<array{module:string,uid:string,name:string}>}> activation notices for presentation */
-	public function notices(): array {
-		$out = [];
+	/** Reconcile a missed event or an app becoming supported after a version update. */
+	public function refresh(): void {
 		foreach (array_keys(ReadActivationRecipients::modules()) as $app) {
-			$state = $this->observe($app);
-			$items = [];
-			foreach ($state['users'] ?? [] as $item) {
-				$user = $this->users->get($item['uid']);
-				if ($user !== null) {
-					$items[] = $item + ['name' => $user->getDisplayName()];
-				}
-			}
-			if ($items !== []) {
-				$out[] = ['id' => $state['id'], 'app' => $app, 'items' => $items];
+			try {
+				$this->observe($app);
+			} catch (Throwable) {
+				$this->logger->warning('Could not refresh a default MCP read activation notice.', ['app' => 'mcp']);
 			}
 		}
-		return $out;
 	}
 }

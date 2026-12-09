@@ -138,6 +138,18 @@ final class ReviewNoticesTest extends TestCase {
 		$this->assertSame('', self::render([['id' => 'unknown', 'items' => [], 'total' => 1]]));
 	}
 
+	/** The default access notice uses the common actionable, escaped presentation. */
+	#[RunInSeparateProcess]
+	#[PreserveGlobalState(false)]
+	public function testNewDefaultReadUsesTheSharedReviewNotice(): void {
+		$this->store->append('read_activation', [['module' => 'notes', 'uid' => 'ana', 'name' => '<Ana>', 'app' => 'notes']]);
+		$html = self::render($this->notices->forAdmin());
+		$this->assertStringContainsString('data-notice-id="read_activation"', $html);
+		$this->assertStringContainsString('New default read access', $html);
+		$this->assertStringContainsString('&lt;Ana&gt; (ana) gained notes.read by default.', $html);
+		$this->assertStringContainsString('class="mcp-review-dismiss"', $html);
+	}
+
 	public function testDismissRemovesOnlyAKnownNotice(): void {
 		$this->store->append('grant_fold', [['scope' => 'default']]);
 		$controller = new ReviewNoticeController('mcp', $this->createMock(IRequest::class), $this->store);

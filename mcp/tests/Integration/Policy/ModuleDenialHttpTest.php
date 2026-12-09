@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Tests\Integration\Policy;
 
 use OCA\Mcp\Access\Grants\GrantPolicy;
+use OCA\Mcp\Access\Review\ReviewNoticeStore;
 use OCA\Mcp\Mcp\Tools\ToolRegistry;
 use OCA\Mcp\Settings\ReadActivationNotices;
 use OCA\Mcp\Tests\Integration\IntegrationTestCase;
@@ -32,8 +33,12 @@ final class ModuleDenialHttpTest extends IntegrationTestCase {
 		$user = $users->createUser($id, bin2hex(random_bytes(16)));
 		$defaultUser = $users->createUser($id . '-default', bin2hex(random_bytes(16)));
 		$appConfig = Server::get(IAppConfig::class);
-		$noticeKey = 'read_activation_notes';
-		$oldNotice = $appConfig->getValueString('mcp', $noticeKey);
+		$noticeKeys = ['read_activation_notes', ReviewNoticeStore::PREFIX . ReadActivationNotices::NOTICE];
+		$savedNotices = [];
+		foreach ($noticeKeys as $noticeKey) {
+			$savedNotices[$noticeKey] = $appConfig->getValueString('mcp', $noticeKey, lazy: true);
+			$appConfig->deleteKey('mcp', $noticeKey);
+		}
 		$config = Server::get(IConfig::class);
 		$service = $config->getAppValue('mcp', 'service_enabled', '');
 		$group = null;
@@ -46,9 +51,13 @@ final class ModuleDenialHttpTest extends IntegrationTestCase {
 			$page = $this->request('GET', 'grants?search=' . rawurlencode($id));
 			$this->assertArrayNotHasKey('notes', $page['catalog']);
 			$this->assertArrayHasKey('notes', $page['unavailableCatalog']);
+			$read = $this->inspectNotesRead($id);
+			$this->assertFalse($read['allowed']);
+			$this->assertSame(['eligibility', 'connection', 'app'], $read['activationRequired']);
 			$command = ['uid' => $id, 'module' => 'notes', 'operation' => '*', 'state' => 'deny'];
 			$saved = $this->request('POST', 'grants/commands', ['expectedRevision' => $page['revision'], 'commands' => [$command]]);
 			$this->assertSame(1, $saved['changed']);
+			$this->assertSame([], $this->inspectNotesRead($id)['activationRequired']);
 
 			$policy->setEligible($id, true);
 			$policy->setConnected($id, true);
@@ -67,6 +76,7 @@ final class ModuleDenialHttpTest extends IntegrationTestCase {
 			$this->assertTrue($policy->eligible($id));
 			$this->assertFalse($policy->granted($id, 'notes', 'read'));
 			$this->assertFalse($policy->granted($id, 'notes', 'edit'));
+			$this->assertSame('module_deny', $this->inspectNotesRead($id)['grant']['source']);
 			$names = array_column(Server::get(ToolRegistry::class)->definitions($id), 'name');
 			$this->assertContains('files_list', $names);
 			$this->assertNotContains('notes_list', $names);
@@ -86,24 +96,41 @@ final class ModuleDenialHttpTest extends IntegrationTestCase {
 					$restriction === [] ? $apps->enableApp('notes') : $apps->enableAppForGroups('notes', $restriction);
 				}
 			} finally {
-				$oldNotice === '' ? $appConfig->deleteKey('mcp', $noticeKey) : $appConfig->setValueString('mcp', $noticeKey, $oldNotice);
+				foreach ($savedNotices as $noticeKey => $oldNotice) {
+					$oldNotice === '' ? $appConfig->deleteKey('mcp', $noticeKey) : $appConfig->setValueString('mcp', $noticeKey, $oldNotice, lazy: true);
+				}
 				$service === '' ? $appConfig->deleteKey('mcp', 'service_enabled') : $config->setAppValue('mcp', 'service_enabled', $service);
 			}
 		}
 	}
 
-	/** The event has named the default reader. Reloading the settings keeps the same notice identity. */
+	/** @return array<string,mixed> the administrative verdict for Notes read */
+	private function inspectNotesRead(string $uid): array {
+		$operations = $this->request('GET', 'inspector/access?uid=' . rawurlencode($uid))['operations'];
+		foreach ($operations as $row) {
+			if ($row['module'] === 'notes' && $row['operation'] === 'read') {
+				return $row;
+			}
+		}
+		self::fail('The inspector did not include notes.read');
+	}
+
+	/** The event names only the default reader. Dismissal persists without changing the policy or audience. */
 	private function assertActivationNotice(string $defaultId, string $deniedId): void {
-		$notices = Server::get(ReadActivationNotices::class);
-		$read = static fn (): ?array => array_values(array_filter(
-			$notices->notices(), static fn (array $notice): bool => $notice['app'] === 'notes',
-		))[0] ?? null;
-		$notice = $read();
+		$appConfig = Server::get(IAppConfig::class);
+		$notices = Server::get(ReviewNoticeStore::class);
+		$notice = $notices->get(ReadActivationNotices::NOTICE);
 		$this->assertNotNull($notice);
 		$uids = array_column($notice['items'], 'uid');
 		$this->assertContains($defaultId, $uids);
 		$this->assertNotContains($deniedId, $uids);
-		$this->assertSame($notice['id'], $read()['id']);
+		Server::get(ReadActivationNotices::class)->observe('notes', enabled: true);
+		$this->assertSame($notice, $notices->get(ReadActivationNotices::NOTICE));
+		$this->assertSame(['dismissed' => true], $this->request('POST', 'review-notices/read_activation/dismiss', []));
+		$appConfig->clearCache();
+		Server::get(ReadActivationNotices::class)->observe('notes');
+		$this->assertNull($notices->get(ReadActivationNotices::NOTICE));
+		$this->assertTrue(Server::get(GrantPolicy::class)->granted($defaultId, 'notes', 'read'));
 	}
 
 	/** @return array<string,mixed> JSON from the real admin route, through Apache */

@@ -46,8 +46,8 @@ final class ExclusiveFileCreationConcurrencyTest extends OAuthAccountTestCase {
 
 	/**
 	 * While ProtectedFileDestination::createFrom() is mid-write under LOCK_EXCLUSIVE, concurrent WebDAV PUT
-	 * (both non-empty and 0-byte) returns HTTP 423 Locked and concurrent MCP files_create is refused without
-	 * corrupting or adopting the file. Afterwards the exact binary payload is verified and no lock leaks.
+	 * (both non-empty and 0-byte) cannot resolve the locked file before it reaches the cache, and concurrent MCP
+	 * files_create is refused. Afterwards the exact binary payload is verified and WebDAV can write again.
 	 */
 	public function testConcurrentWebDavPutAndMcpCreateAreRefusedWhileProtectedDestinationHoldsExclusiveLock(): void {
 		$session = new OAuthConsentSession($this->user, self::VERIFIER, self::CHALLENGE);
@@ -64,8 +64,7 @@ final class ExclusiveFileCreationConcurrencyTest extends OAuthAccountTestCase {
 			$sha256 = hash('sha256', $payload);
 			$davUrl = $this->davUrl($this->uid, '/lock-proof/imported.bin');
 			$probed = false;
-			$davNonEmptyStatus = 0;
-			$davEmptyStatus = 0;
+			$davReplies = [];
 			$mcpCreateReply = null;
 
 			$destination = Server::get(ProtectedFileDestination::class);
@@ -77,8 +76,7 @@ final class ExclusiveFileCreationConcurrencyTest extends OAuthAccountTestCase {
 				$davUrl,
 				$client,
 				&$probed,
-				&$davNonEmptyStatus,
-				&$davEmptyStatus,
+				&$davReplies,
 				&$mcpCreateReply,
 			): array {
 				$plan = $destination->inspect($this->uid, '/lock-proof/imported.bin');
@@ -92,8 +90,7 @@ final class ExclusiveFileCreationConcurrencyTest extends OAuthAccountTestCase {
 						$davUrl,
 						$client,
 						&$probed,
-						&$davNonEmptyStatus,
-						&$davEmptyStatus,
+						&$davReplies,
 						&$mcpCreateReply,
 					): DownloadedAttachment {
 						$stream = LockProbeStream::open($payload, static function () use (
@@ -101,19 +98,16 @@ final class ExclusiveFileCreationConcurrencyTest extends OAuthAccountTestCase {
 							$davUrl,
 							$client,
 							&$probed,
-							&$davNonEmptyStatus,
-							&$davEmptyStatus,
+							&$davReplies,
 							&$mcpCreateReply,
 						): void {
 							$probed = true;
-							$davNonEmptyStatus = Http::request('PUT', $davUrl, [
-								'Authorization: ' . $dav->authorization(),
-								'Content-Type: application/octet-stream',
-							], 'webdav-intruder-bytes')['status'];
-							$davEmptyStatus = Http::request('PUT', $davUrl, [
-								'Authorization: ' . $dav->authorization(),
-								'Content-Type: application/octet-stream',
-							], '')['status'];
+							foreach (['non-empty' => 'webdav-intruder-bytes', 'empty' => ''] as $kind => $bytes) {
+								$davReplies[$kind] = Http::request('PUT', $davUrl, [
+									'Authorization: ' . $dav->authorization(),
+									'Content-Type: application/octet-stream',
+								], $bytes);
+							}
 							$mcpCreateReply = $client->tool('files_create', [
 								'path' => '/lock-proof/imported.bin',
 								'content' => 'mcp-intruder-bytes',
@@ -128,8 +122,13 @@ final class ExclusiveFileCreationConcurrencyTest extends OAuthAccountTestCase {
 			});
 
 			self::assertTrue($probed, 'Mid-write concurrency probe must have fired while LOCK_EXCLUSIVE was held');
-			self::assertSame(423, $davNonEmptyStatus, 'Concurrent WebDAV PUT must be refused with HTTP 423 Locked');
-			self::assertSame(423, $davEmptyStatus, 'Concurrent 0-byte WebDAV PUT must be refused with HTTP 423 Locked');
+			self::assertCount(2, $davReplies);
+			// View::getCacheEntry() uses the old cache entry when a scan hits the lock. Here no entry exists yet.
+			foreach ($davReplies as $kind => $reply) {
+				self::assertSame(404, $reply['status'], "Concurrent WebDAV PUT ($kind) must be refused during the write");
+				self::assertStringContainsString('Sabre\\DAV\\Exception\\NotFound', $reply['body']);
+				self::assertStringContainsString('lock-proof/imported.bin', $reply['body']);
+			}
 			self::assertNotNull($mcpCreateReply);
 			self::assertTrue($mcpCreateReply->isError(), 'Concurrent MCP files_create must be refused while locked');
 

@@ -15,7 +15,7 @@ use OCP\Files\File;
 use OCP\ITempManager;
 use Smalot\PdfParser\Config;
 
-/** Reads a file within a byte limit and turns text, PDF, DOCX and ODT into plain text. */
+/** Reads a file within a byte limit and turns text, PDF, DOCX, ODT and ODS into plain text. */
 class TextExtractor {
 	/** Default file-read ceiling when the administrator set none, in bytes. Not the zip-entry cap. */
 	public const MAX_BYTES = FileReadLimit::DEFAULT_MAX_BYTES;
@@ -29,6 +29,8 @@ class TextExtractor {
 	private const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 	/** MIME type of OpenDocument text. */
 	private const ODT = 'application/vnd.oasis.opendocument.text';
+	/** MIME type of OpenDocument spreadsheets. */
+	private const ODS = 'application/vnd.oasis.opendocument.spreadsheet';
 
 	public function __construct(
 		private ITempManager $tempManager,
@@ -65,7 +67,7 @@ class TextExtractor {
 	/**
 	 * @param string $name file name
 	 * @param string $mime MIME type of the file
-	 * @return bool whether the file can be extracted into text (plain text, PDF, DOCX, ODT)
+	 * @return bool whether the file can be extracted into text (plain text, PDF, DOCX, ODT, ODS)
 	 */
 	public static function canExtract(string $name, string $mime): bool {
 		$mime = strtolower($mime);
@@ -73,6 +75,7 @@ class TextExtractor {
 		return $mime === 'application/pdf' || $extension === 'pdf'
 			|| $mime === self::DOCX || $extension === 'docx'
 			|| $mime === self::ODT || $extension === 'odt'
+			|| $mime === self::ODS || $extension === 'ods'
 			|| self::isTextNamed($name, $mime);
 	}
 
@@ -86,7 +89,8 @@ class TextExtractor {
 		$extension = strtolower(pathinfo($name, PATHINFO_EXTENSION));
 		if ($lowerMime === 'application/pdf' || $extension === 'pdf'
 			|| $lowerMime === self::DOCX || $extension === 'docx'
-			|| $lowerMime === self::ODT || $extension === 'odt') {
+			|| $lowerMime === self::ODT || $extension === 'odt'
+			|| $lowerMime === self::ODS || $extension === 'ods') {
 			return 'text/plain';
 		}
 		return $mime !== '' ? $mime : 'text/plain';
@@ -100,7 +104,7 @@ class TextExtractor {
 	 * @param string $mime MIME type the content came from
 	 * @param int|null $limit already selected read ceiling
 	 * @param bool $throwOnFailure propagate parser errors so tool notices can stay outside the text
-	 * @return string extracted text; a localized extraction-failure notice for a corrupt PDF/DOCX/ODT unless errors propagate
+	 * @return string extracted text; a localized extraction-failure notice for a corrupt PDF/DOCX/ODT/ODS unless errors propagate
 	 * @throws ToolFailure for an unsupported format
 	 * @throws \Throwable on parser failure when $throwOnFailure is true
 	 */
@@ -116,6 +120,10 @@ class TextExtractor {
 		}
 		if ($mime === self::ODT || $extension === 'odt') {
 			return ExtractionAttempt::run($name, fn () => $this->zipXml($bytes, 'content.xml', ['#</text:(p|h)>#' => "\n", '#<text:tab\s*/>#' => "\t", '#<text:line-break\s*/>#' => "\n", '#<text:s\s*/>#' => ' ']), $throwOnFailure);
+		}
+		if ($mime === self::ODS || $extension === 'ods') {
+			// Bytes, not characters: four per character keeps at least MAX_CHARS for the caller to truncate.
+			return ExtractionAttempt::run($name, fn () => OdsText::fromXml($this->zipEntry($bytes, 'content.xml'), self::MAX_CHARS * 4 + 1), $throwOnFailure);
 		}
 		if (self::isTextNamed($name, $mime)) {
 			return mb_scrub($bytes, 'UTF-8');
@@ -193,6 +201,18 @@ class TextExtractor {
 	 * @throws \RuntimeException when the archive or entry is missing, unreadable or too large
 	 */
 	private function zipXml(string $bytes, string $entry, array $breaks): string {
+		$xml = $this->zipEntry($bytes, $entry);
+		$text = strip_tags((string)preg_replace(array_keys($breaks), array_values($breaks), $xml));
+		return html_entity_decode($text, ENT_QUOTES | ENT_XML1, 'UTF-8');
+	}
+
+	/**
+	 * @param string $bytes raw ZIP archive
+	 * @param string $entry XML entry to read
+	 * @return string the entry as UTF-8 XML
+	 * @throws \RuntimeException when the archive or entry is missing, unreadable or too large
+	 */
+	private function zipEntry(string $bytes, string $entry): string {
 		$path = $this->tempManager->getTemporaryFile('.zip');
 		if ($path === false) {
 			throw new \RuntimeException('no temp file');
@@ -221,8 +241,6 @@ class TextExtractor {
 		if (!is_string($xml)) {
 			throw new \RuntimeException('unreadable entry');
 		}
-		$xml = XmlCharset::toUtf8($xml);
-		$text = strip_tags((string)preg_replace(array_keys($breaks), array_values($breaks), $xml));
-		return html_entity_decode($text, ENT_QUOTES | ENT_XML1, 'UTF-8');
+		return XmlCharset::toUtf8($xml);
 	}
 }

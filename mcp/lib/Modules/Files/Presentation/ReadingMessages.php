@@ -23,7 +23,7 @@ final class ReadingMessages {
 
 	/** @return string description of files_read */
 	public static function readTool(): string {
-		return 'Read the text of a file from Nextcloud (plain text/markdown directly; PDF/DOCX/ODT via text extraction). '
+		return 'Read the text of a file from Nextcloud (plain text/markdown directly; PDF/DOCX/ODT/ODS via text extraction). '
 			. 'The single content text block contains only file text; metadata is in structuredContent. '
 			. 'When truncated=true, never overwrite the whole file with files_edit; use files_replace for a snippet change over the stored bytes or files_checkout. '
 			. 'Text is byte-for-byte identical to the file only when lossless=true (for a truncated read, only the returned prefix). '

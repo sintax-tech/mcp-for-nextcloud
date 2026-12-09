@@ -29,7 +29,7 @@ final class FavoriteGrantTest extends TestCase {
 	 */
 	public function testNewOperationIsCatalogedAndDeniedByDefault(): void {
 		self::assertSame('favorites', SetFavorite::definition()->operation);
-		self::assertSame([...self::LEGACY, 'favorites', 'office_edit'], GrantCatalog::CATALOG['files']);
+		self::assertEqualsCanonicalizing([...self::LEGACY, 'favorites', 'office_edit'], GrantCatalog::CATALOG['files']);
 		self::assertTrue(GrantPolicy::inCatalog('files', 'favorites'));
 		self::assertFalse(GrantPolicy::defaultGranted('files', 'favorites'));
 		$data = new InMemoryConfig();
@@ -87,6 +87,7 @@ final class FavoriteGrantTest extends TestCase {
 		$tiers = json_decode(str_replace("'", '"', $match[1]), true, flags: JSON_THROW_ON_ERROR);
 		self::assertNotContains('favorites', $tiers[0]);
 		self::assertNotContains('favorites', $tiers[1]);
-		self::assertContains('favorites', $tiers[2]);
+		self::assertNotContains('favorites', $tiers[2]);
+		self::assertContains('favorites', $tiers[3]);
 	}
 }

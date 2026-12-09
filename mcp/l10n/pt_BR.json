@@ -2518,7 +2518,6 @@
     "Your favorite" : "Seu favorito",
     "Could not be read" : "Não pôde ser lido",
     "Moving across different storages requires the administrator to enable files.move_across in addition to files.move." : "Mover entre armazenamentos diferentes exige que o administrador libere files.move_across além de files.move.",
-    "Full and moving across storages" : "Completo e movimento entre armazenamentos",
     "move across storages" : "mover entre armazenamentos",
     "Move files between storages after a confirmed plan, personal folder and Team folders only; also needs move. The source may be removed without trash recovery; starts off" : "Mover arquivos entre armazenamentos após um plano confirmado, apenas pasta pessoal e pastas de equipe; também exige move. A origem pode ser removida sem recuperação pela lixeira; começa desativado",
     "move_across" : "mover entre armazenamentos",
@@ -2745,6 +2744,7 @@
     "The matching text touches a text box boundary." : "O trecho toca o limite de uma caixa de texto.",
     "The matching text touches a custom XML boundary." : "O trecho toca o limite de um XML personalizado.",
     "The matching text touches a text direction boundary." : "O trecho toca o limite de uma mudança de direção do texto.",
-    "text byte %s" : "byte %s do texto"
+    "text byte %s" : "byte %s do texto",
+    "Edit and Move Across Storages" : "Editar e mover entre armazenamentos"
 },"pluralForm" : "nplurals=3; plural=(n == 0 || n == 1) ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;"
 }

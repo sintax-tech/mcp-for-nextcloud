@@ -12,7 +12,6 @@
 			...window.OCA.Mcp.Admin.pollsGrants?.levelLabels(),
 			prepare: t('mcp', 'Prepare meetings'), none: t('mcp', 'None'),
 			read: t('mcp', 'Read'),
-			move_across: t('mcp', 'Full and moving across storages'),
 			edit: t('mcp', 'Edit'),
 			full: t('mcp', 'Full'),
 			subscriptions: t('mcp', 'Full and subscribed calendars'),
@@ -31,6 +30,7 @@
 			attach_files: t('mcp', 'All Mail operations and attaching Files to drafts'),
 			custom: t('mcp', 'Custom'),
 			unknown: t('mcp', 'Unknown'),
+			edit_move_across: t('mcp', 'Edit and Move Across Storages'),
 		}
 	}
 })((globalThis.window || globalThis).OCA.Mcp.Admin)

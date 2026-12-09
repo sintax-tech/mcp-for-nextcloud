@@ -880,13 +880,13 @@
                                         "edit": false,
                                         "create": false,
                                         "move": false,
+                                        "move_across": false,
                                         "restore": false,
+                                        "delete": false,
                                         "share": false,
                                         "link": false,
-                                        "delete": false,
                                         "tags": false,
                                         "comments": false,
-                                        "move_across": false,
                                         "favorites": false,
                                         "office_edit": false
                                     },
@@ -1036,7 +1036,15 @@
                                                 "source": "default",
                                                 "groupIds": []
                                             },
+                                            "move_across": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
                                             "restore": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "delete": {
                                                 "source": "default",
                                                 "groupIds": []
                                             },
@@ -1048,19 +1056,11 @@
                                                 "source": "default",
                                                 "groupIds": []
                                             },
-                                            "delete": {
-                                                "source": "default",
-                                                "groupIds": []
-                                            },
                                             "tags": {
                                                 "source": "default",
                                                 "groupIds": []
                                             },
                                             "comments": {
-                                                "source": "default",
-                                                "groupIds": []
-                                            },
-                                            "move_across": {
                                                 "source": "default",
                                                 "groupIds": []
                                             },
@@ -1523,13 +1523,13 @@
                                         "edit": false,
                                         "create": false,
                                         "move": false,
+                                        "move_across": false,
                                         "restore": false,
+                                        "delete": false,
                                         "share": false,
                                         "link": false,
-                                        "delete": false,
                                         "tags": false,
                                         "comments": false,
-                                        "move_across": false,
                                         "favorites": false,
                                         "office_edit": false
                                     },
@@ -1679,7 +1679,15 @@
                                                 "source": "default",
                                                 "groupIds": []
                                             },
+                                            "move_across": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
                                             "restore": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "delete": {
                                                 "source": "default",
                                                 "groupIds": []
                                             },
@@ -1691,19 +1699,11 @@
                                                 "source": "default",
                                                 "groupIds": []
                                             },
-                                            "delete": {
-                                                "source": "default",
-                                                "groupIds": []
-                                            },
                                             "tags": {
                                                 "source": "default",
                                                 "groupIds": []
                                             },
                                             "comments": {
-                                                "source": "default",
-                                                "groupIds": []
-                                            },
-                                            "move_across": {
                                                 "source": "default",
                                                 "groupIds": []
                                             },
@@ -2493,13 +2493,13 @@
                                         "edit": false,
                                         "create": false,
                                         "move": false,
+                                        "move_across": false,
                                         "restore": false,
+                                        "delete": false,
                                         "share": false,
                                         "link": false,
-                                        "delete": false,
                                         "tags": false,
                                         "comments": false,
-                                        "move_across": false,
                                         "favorites": false,
                                         "office_edit": false
                                     },
@@ -2649,7 +2649,15 @@
                                                 "source": "default",
                                                 "groupIds": []
                                             },
+                                            "move_across": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
                                             "restore": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "delete": {
                                                 "source": "default",
                                                 "groupIds": []
                                             },
@@ -2661,19 +2669,11 @@
                                                 "source": "default",
                                                 "groupIds": []
                                             },
-                                            "delete": {
-                                                "source": "default",
-                                                "groupIds": []
-                                            },
                                             "tags": {
                                                 "source": "default",
                                                 "groupIds": []
                                             },
                                             "comments": {
-                                                "source": "default",
-                                                "groupIds": []
-                                            },
-                                            "move_across": {
                                                 "source": "default",
                                                 "groupIds": []
                                             },
@@ -3136,13 +3136,13 @@
                                         "edit": false,
                                         "create": false,
                                         "move": false,
+                                        "move_across": false,
                                         "restore": false,
+                                        "delete": false,
                                         "share": false,
                                         "link": false,
-                                        "delete": false,
                                         "tags": false,
                                         "comments": false,
-                                        "move_across": false,
                                         "favorites": false,
                                         "office_edit": false
                                     },
@@ -3292,7 +3292,15 @@
                                                 "source": "default",
                                                 "groupIds": []
                                             },
+                                            "move_across": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
                                             "restore": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "delete": {
                                                 "source": "default",
                                                 "groupIds": []
                                             },
@@ -3304,19 +3312,11 @@
                                                 "source": "default",
                                                 "groupIds": []
                                             },
-                                            "delete": {
-                                                "source": "default",
-                                                "groupIds": []
-                                            },
                                             "tags": {
                                                 "source": "default",
                                                 "groupIds": []
                                             },
                                             "comments": {
-                                                "source": "default",
-                                                "groupIds": []
-                                            },
-                                            "move_across": {
                                                 "source": "default",
                                                 "groupIds": []
                                             },

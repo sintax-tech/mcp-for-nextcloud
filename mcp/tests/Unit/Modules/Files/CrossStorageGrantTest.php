@@ -27,7 +27,7 @@ final class CrossStorageGrantTest extends TestCase {
 	 * @return void the operation is the one cross-storage admission checks, appended last, and denied by default
 	 */
 	public function testNewOperationIsCatalogedAndDeniedByDefault(): void {
-		self::assertSame([...self::LEGACY, 'move_across', 'favorites', 'office_edit'], GrantCatalog::CATALOG['files']);
+		self::assertEqualsCanonicalizing([...self::LEGACY, 'move_across', 'favorites', 'office_edit'], GrantCatalog::CATALOG['files']);
 		self::assertTrue(GrantPolicy::inCatalog('files', 'move_across'));
 		self::assertFalse(GrantPolicy::defaultGranted('files', 'move_across'));
 		$data = new InMemoryConfig();
@@ -78,15 +78,16 @@ final class CrossStorageGrantTest extends TestCase {
 	}
 
 	/**
-	 * @return void the admin page preserves the old Full level and appends a separate opt-in level
+	 * @return void the admin page offers a separate opt-in after Edit and excludes cross-storage moves from Full
 	 */
-	public function testAdminLevelsKeepOldFullDeniedAndAppendAnExplicitLevel(): void {
+	public function testAdminLevelsKeepFullDeniedAndOfferAnExplicitLevel(): void {
 		$source = (string)file_get_contents(dirname(__DIR__, 4) . '/src/admin/access/levels/files.js');
 		self::assertSame(1, preg_match('/catalog\.tiers\.files = (\[.*\])/', $source, $match));
 		$tiers = json_decode(str_replace("'", '"', $match[1]), true, flags: JSON_THROW_ON_ERROR);
 		self::assertSame(['read'], $tiers[0]);
 		self::assertNotContains('move_across', $tiers[1]);
-		self::assertNotContains('move_across', $tiers[2]);
-		self::assertContains('move_across', $tiers[array_key_last($tiers)]);
+		self::assertSame(['move_across'], $tiers[2]);
+		self::assertNotContains('move_across', $tiers[3]);
+		self::assertStringContainsString("catalog.tierExclusions.files = { full: ['move_across'] }", $source);
 	}
 }

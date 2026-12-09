@@ -19,7 +19,7 @@ final class GrantCatalog {
 		// Crossing storage boundaries is a separate opt-in, added to move; old policies never acquire it.
 		// 'office_edit' (1.6.0) edits text, cells and slide text inside DOCX, XLSX and PPTX on the server, together with 'edit';
 		// it starts denied in every installation, upgrade, group and level, and 'edit' alone never implies it.
-		'files' => ['read', 'edit', 'create', 'move', 'restore', 'share', 'link', 'delete', 'tags', 'comments', 'move_across', 'favorites', 'office_edit'],
+		'files' => ['read', 'edit', 'create', 'move', 'move_across', 'restore', 'delete', 'share', 'link', 'tags', 'comments', 'favorites', 'office_edit'],
 		'notes' => ['read', 'create', 'edit', 'move', 'delete'],
 		'deck' => ['read', 'create', 'edit', 'move', 'delete', 'labels'],
 		'contacts' => ['read', 'create', 'edit', 'delete'],

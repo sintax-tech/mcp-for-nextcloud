@@ -2520,7 +2520,6 @@ OC.L10N.register(
     "Your favorite" : "Tu favorito",
     "Could not be read" : "No se pudo leer",
     "Moving across different storages requires the administrator to enable files.move_across in addition to files.move." : "Mover entre distintos almacenamientos requiere que el administrador habilite files.move_across además de files.move.",
-    "Full and moving across storages" : "Completo y mover entre almacenamientos",
     "move across storages" : "mover entre almacenamientos",
     "Move files between storages after a confirmed plan, personal folder and Team folders only; also needs move. The source may be removed without trash recovery; starts off" : "Mover archivos entre almacenamientos tras confirmar un plan, solo carpeta personal y carpetas de equipo; también requiere move. El origen puede eliminarse sin recuperación de la papelera; empieza desactivado",
     "move_across" : "mover entre almacenamientos",
@@ -2747,6 +2746,7 @@ OC.L10N.register(
     "The matching text touches a text box boundary." : "El texto toca el límite de un cuadro de texto.",
     "The matching text touches a custom XML boundary." : "El texto toca el límite de un XML personalizado.",
     "The matching text touches a text direction boundary." : "El texto toca el límite de un cambio de dirección del texto.",
-    "text byte %s" : "byte %s del texto"
+    "text byte %s" : "byte %s del texto",
+    "Edit and Move Across Storages" : "Editar y mover entre almacenamientos"
 },
 "nplurals=3; plural=n == 1 ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;");

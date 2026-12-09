@@ -7,9 +7,9 @@
  *
  * A level is only a way to show and choose a set of operations; the server never sees it. Each module's operations are
  * split into cumulative tiers (Read, then Edit adds its tier, then Full adds the last one), so a level is the union of
- * the tiers up to it. A set of allowed operations that is no such union is "custom" and is shown and edited operation
- * by operation. The tiers follow GrantCatalog::CATALOG; an operation the tiers do not name falls into
- * the last tier, so it is never hidden and never granted by a lower level.
+ * the tiers up to it, minus any exclusions configured for that level. A set of allowed operations that matches no level
+ * is "custom" and is shown and edited operation by operation. The tiers follow GrantCatalog::CATALOG; an operation the
+ * tiers do not name falls into the last tier, so it is never hidden and never granted by a lower level.
  *
  * The level functions are pure, with no DOM and no strings: src/admin/matrix/level-cells.js draws the cells and src/admin/matrix/labels.js names the levels.
  * The tiers of each module live in its own file, src/admin/access/levels/<app>.js, which registers them in
@@ -90,7 +90,8 @@
 			throw new Error('Unknown level ' + level + ' for ' + module)
 		}
 		const allowed = new Set(all.slice(0, upTo + 1).flatMap((tier) => tier.operations))
-		return operations.filter((operation) => allowed.has(operation))
+		const excluded = catalog.tierExclusions?.[module]?.[level] ?? []
+		return operations.filter((operation) => allowed.has(operation) && !excluded.includes(operation))
 	}
 
 	/**

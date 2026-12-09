@@ -602,7 +602,6 @@
 			...window.OCA.Mcp.Admin.pollsGrants?.levelLabels(),
 			prepare: t('mcp', 'Prepare meetings'), none: t('mcp', 'None'),
 			read: t('mcp', 'Read'),
-			move_across: t('mcp', 'Full and moving across storages'),
 			edit: t('mcp', 'Edit'),
 			full: t('mcp', 'Full'),
 			subscriptions: t('mcp', 'Full and subscribed calendars'),
@@ -621,6 +620,7 @@
 			attach_files: t('mcp', 'All Mail operations and attaching Files to drafts'),
 			custom: t('mcp', 'Custom'),
 			unknown: t('mcp', 'Unknown'),
+			edit_move_across: t('mcp', 'Edit and Move Across Storages'),
 		}
 	}
 })((globalThis.window || globalThis).OCA.Mcp.Admin)
@@ -702,15 +702,18 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 /**
- * Access levels of Files: Read, then Edit adds editing, creating, moving and restoring, then Full adds sharing, links, deleting, tags, comments, personal favorites and editing Office documents. A separate final level adds cross-storage moves.
+ * Access levels of Files: Edit adds editing, creating, moving and restoring to Read. The next level adds cross-storage
+ * moves. Full adds sharing, links, deleting, tags, comments, personal favorites and Office editing to Edit.
  * Registered in window.OCA.Mcp.Admin.levelCatalog, which src/admin/admin-levels.js reads; see that file for how tiers make levels.
  */
 (function (root) {
 	'use strict'
 
 	const catalog = root.OCA.Mcp.Admin.levelCatalog = root.OCA.Mcp.Admin.levelCatalog || { tiers: {}, tierNames: {} }
-	catalog.tiers.files = [['read'], ['edit', 'create', 'move', 'restore'], ['share', 'link', 'delete', 'tags', 'comments', 'favorites', 'office_edit'], ['move_across']]
-	catalog.tierNames.files = ['read', 'edit', 'full', 'move_across']
+	catalog.tiers.files = [['read'], ['edit', 'create', 'move', 'restore'], ['move_across'], ['share', 'link', 'delete', 'tags', 'comments', 'favorites', 'office_edit']]
+	catalog.tierNames.files = ['read', 'edit', 'edit_move_across', 'full']
+	catalog.tierExclusions ??= {}
+	catalog.tierExclusions.files = { full: ['move_across'] }
 })(typeof window !== 'undefined' ? window : globalThis)
 ;
 /* admin/access/levels/notes.js */
@@ -1122,9 +1125,9 @@
  *
  * A level is only a way to show and choose a set of operations; the server never sees it. Each module's operations are
  * split into cumulative tiers (Read, then Edit adds its tier, then Full adds the last one), so a level is the union of
- * the tiers up to it. A set of allowed operations that is no such union is "custom" and is shown and edited operation
- * by operation. The tiers follow GrantCatalog::CATALOG; an operation the tiers do not name falls into
- * the last tier, so it is never hidden and never granted by a lower level.
+ * the tiers up to it, minus any exclusions configured for that level. A set of allowed operations that matches no level
+ * is "custom" and is shown and edited operation by operation. The tiers follow GrantCatalog::CATALOG; an operation the
+ * tiers do not name falls into the last tier, so it is never hidden and never granted by a lower level.
  *
  * The level functions are pure, with no DOM and no strings: src/admin/matrix/level-cells.js draws the cells and src/admin/matrix/labels.js names the levels.
  * The tiers of each module live in its own file, src/admin/access/levels/<app>.js, which registers them in
@@ -1205,7 +1208,8 @@
 			throw new Error('Unknown level ' + level + ' for ' + module)
 		}
 		const allowed = new Set(all.slice(0, upTo + 1).flatMap((tier) => tier.operations))
-		return operations.filter((operation) => allowed.has(operation))
+		const excluded = catalog.tierExclusions?.[module]?.[level] ?? []
+		return operations.filter((operation) => allowed.has(operation) && !excluded.includes(operation))
 	}
 
 	/**

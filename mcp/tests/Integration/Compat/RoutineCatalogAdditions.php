@@ -20,6 +20,7 @@ namespace OCA\Mcp\Tests\Integration\Compat;
  *   together with mail.messages, without creating tags.
  * - EG-66: calendar_create_event/calendar_update_event gain external_guests with calendar.external_guests,
  *   denied in every old policy, in addition to calendar.create/calendar.edit.
+ * - PM-73: Files operations are reordered for the admin matrix, with no new grant cell.
  *
  * ReleaseSixCatalogTest checks those tool definitions. The legacy operation matrix must not invent cells for
  * tools or optional arguments that reuse existing operations, nor accept any unreviewed grant or reordering.
@@ -36,6 +37,8 @@ final class RoutineCatalogAdditions {
 	];
 	/** @var list<string> Modules that 1.4.0/1.5.0 introduces; every other module of PAIRS keeps its released operations. */
 	private const NEW_MODULES = ['activity', 'notifications', 'availability', 'status', 'routines'];
+	/** @var list<string> The Files matrix order approved in PM-73. */
+	private const FILES_ORDER = ['read', 'edit', 'create', 'move', 'move_across', 'restore', 'delete', 'share', 'link', 'tags', 'comments', 'favorites', 'office_edit'];
 
 	/**
 	 * @param array<string,list<string>> $catalog Exact approved catalog through 1.3.0.
@@ -45,6 +48,8 @@ final class RoutineCatalogAdditions {
 		foreach (self::PAIRS as $module => $operations) {
 			$catalog[$module] = [...($catalog[$module] ?? []), ...$operations];
 		}
+		$files = $catalog['files'];
+		$catalog['files'] = [...array_intersect(self::FILES_ORDER, $files), ...array_diff($files, self::FILES_ORDER)];
 		return $catalog;
 	}
 

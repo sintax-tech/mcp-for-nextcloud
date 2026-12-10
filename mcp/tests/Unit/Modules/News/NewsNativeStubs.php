@@ -28,7 +28,9 @@ namespace OCA\News\Db {
 	if (!class_exists(ListType::class, false)) {
 		/** Native list filters used by the News V2 service. */
 		class ListType {
+			public const STARRED = 2;
 			public const ALL_ITEMS = 3;
+			public const UNREAD = 6;
 		}
 	}
 	use OCP\AppFramework\Db\Entity;
@@ -145,6 +147,7 @@ namespace OCA\News\Db {
 			protected ?int $pubDate = null;
 			protected ?string $url = null;
 			protected ?string $body = null;
+			protected ?string $searchIndex = null;
 			protected bool $unread = false;
 			protected bool $starred = false;
 
@@ -159,6 +162,7 @@ namespace OCA\News\Db {
 				$this->pubDate = isset($data['pubDate']) ? (int)$data['pubDate'] : null;
 				$this->url = $data['url'] ?? null;
 				$this->body = $data['body'] ?? null;
+				$this->searchIndex = $data['searchIndex'] ?? null;
 				$this->unread = (bool)($data['unread'] ?? false);
 				$this->starred = (bool)($data['starred'] ?? false);
 			}
@@ -210,6 +214,7 @@ namespace OCA\News\Service {
 	use OCA\News\Db\Feed;
 	use OCA\News\Db\Folder;
 	use OCA\News\Db\Item;
+	use OCA\News\Db\ListType;
 	use OCA\News\Service\Exceptions\ServiceNotFoundException;
 	use OCP\AppFramework\Db\Entity;
 
@@ -252,8 +257,8 @@ namespace OCA\News\Service {
 	if (!class_exists(ItemServiceV2::class, false)) {
 		/** Native News item service double. */
 		class ItemServiceV2 {
-			/** @param array<string, list<Item>> $byUser Items keyed by user UID. */
-			public function __construct(private array $byUser = []) {
+			/** @param array<string, list<Item>> $byUser Items per owner. @param array<int,?int> $foldersByFeed Folder IDs per feed. */
+			public function __construct(private array $byUser = [], private array $foldersByFeed = []) {
 			}
 
 			/**
@@ -267,7 +272,34 @@ namespace OCA\News\Service {
 			 * @return list<Item>
 			 */
 			public function findAllWithFilters(string $userId, int $type, int $limit, int $offset, bool $oldestFirst, array $search = [], int $id = 0): array {
-				$rows = array_filter($this->byUser[$userId] ?? [], static fn (Item $item) => $offset === 0 || $item->getId() < $offset);
+				return $this->page($userId, $limit, $offset, static fn (Item $item): bool => match ($type) {
+					ListType::STARRED => $item->isStarred() && ($id === 0 || $item->getFeedId() === $id),
+					ListType::UNREAD => $item->isUnread(),
+					default => true,
+				});
+			}
+
+			/** @return list<Item> Native feed page. */
+			public function findAllInFeedWithFilters(string $userId, int $feedId, int $limit, int $offset, bool $hideRead, bool $oldestFirst, array $search = []): array {
+				return $this->page($userId, $limit, $offset, static fn (Item $item): bool =>
+					$item->getFeedId() === $feedId && (!$hideRead || $item->isUnread()));
+			}
+
+			/** @return list<Item> Native folder page. */
+			public function findAllInFolderWithFilters(string $userId, ?int $folderId, int $limit, int $offset, bool $hideRead, bool $oldestFirst, array $search = []): array {
+				return $this->page($userId, $limit, $offset, fn (Item $item): bool =>
+					($this->foldersByFeed[$item->getFeedId()] ?? null) === $folderId && (!$hideRead || $item->isUnread()));
+			}
+
+			/** @return Entity Native read of the highest article ID for one owner. */
+			public function newest(string $userId): Entity {
+				return $this->page($userId, 1, 0, static fn (): bool => true)[0] ?? throw new ServiceNotFoundException('Item not found');
+			}
+
+			/** @param callable(Item): bool $matches Filter supported by the selected native call. @return list<Item> */
+			private function page(string $userId, int $limit, int $offset, callable $matches): array {
+				$rows = array_filter($this->byUser[$userId] ?? [], static fn (Item $item) =>
+					($offset === 0 || $item->getId() < $offset) && $matches($item));
 				usort($rows, static fn (Item $a, Item $b): int => $b->getId() <=> $a->getId());
 				return array_slice($rows, 0, $limit);
 			}

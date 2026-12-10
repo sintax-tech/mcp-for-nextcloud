@@ -8,6 +8,8 @@ declare(strict_types=1);
 namespace OCA\Mcp\Modules\News\Integration;
 
 use OCA\Mcp\Modules\News\NewsRefusal;
+use OCA\News\Db\ListType;
+use OCA\News\Service\ItemServiceV2;
 use OCP\AppFramework\Db\DoesNotExistException;
 use Psr\Container\ContainerInterface;
 use Throwable;
@@ -20,7 +22,7 @@ use Throwable;
  */
 final class NewsGateway {
 	/** The News API hydrates bodies even for metadata reads. Keep at most one small native batch alive. */
-	private const ITEM_BATCH = 8;
+	private const ITEM_BATCH = 32;
 
 	/** @param ContainerInterface $container Nextcloud app container for lazy News service lookup. */
 	public function __construct(private ContainerInterface $container) {
@@ -62,19 +64,41 @@ final class NewsGateway {
 	}
 
 	/**
+	 * Reads the highest existing item ID for the owner without loading bodies, independently of mutable filters.
+	 *
+	 * @param string $userId Authenticated Nextcloud user UID.
+	 * @return int|null Maximum native ID, or null when the user has no News items.
+	 */
+	public function newestItemId(string $userId): ?int {
+		try {
+			$id = (int)$this->container->get(NewsSurface::ITEM_SERVICE)->newest($userId)->getId();
+			return $id > 0 ? $id : throw NewsRefusal::unavailable();
+		} catch (Throwable $error) {
+			if ($error instanceof DoesNotExistException || is_a($error, NewsSurface::NOT_FOUND)) {
+				return null;
+			}
+			throw NewsRefusal::unavailable();
+		}
+	}
+
+	/**
 	 * Streams metadata in native descending ID order. The Reading layer applies publication-date order across batches.
 	 *
 	 * @param string $userId Authenticated Nextcloud user UID.
-	 * @param int|null $maxId Inclusive anchor from the first page.
+	 * @param int $maxId Inclusive anchor from the first page.
+	 * @param int|null $feedId Admitted feed, if specified.
+	 * @param int|null $folderId Admitted folder, if specified.
+	 * @param bool|null $unread Requested unread state, natively applied when true.
+	 * @param bool|null $starred Requested starred state, natively applied when the selected query supports it.
 	 * @return iterable<array{id:int, feedId:int, title:?string, author:?string, pubDate:?int, url:?string, unread:bool, starred:bool}>
 	 * @throws NewsRefusal When the native listing fails or does not advance.
 	 */
-	public function items(string $userId, ?int $maxId): iterable {
-		$beforeId = $maxId === null || $maxId === PHP_INT_MAX ? 0 : $maxId + 1;
+	public function items(string $userId, int $maxId, ?int $feedId, ?int $folderId, ?bool $unread, ?bool $starred): iterable {
+		$beforeId = $maxId === PHP_INT_MAX ? 0 : $maxId + 1;
 		try {
 			$service = $this->container->get(NewsSurface::ITEM_SERVICE);
 			do {
-				$batch = $service->findAllWithFilters($userId, NewsSurface::allItems(), self::ITEM_BATCH, $beforeId, false);
+				$batch = $this->nativeBatch($service, $userId, $beforeId, $feedId, $folderId, $unread === true, $starred === true);
 				$count = count($batch);
 				foreach ($batch as $index => $item) {
 					$id = (int)$item->getId();
@@ -100,6 +124,29 @@ final class NewsGateway {
 		} catch (Throwable) {
 			throw NewsRefusal::unavailable();
 		}
+	}
+
+	/**
+	 * Narrows the native scan with the strongest supported filter. The reader checks any remaining intersection.
+	 *
+	 * @param ItemServiceV2 $service Native read service.
+	 * @param string $userId Authenticated Nextcloud user UID.
+	 * @param int $beforeId Exclusive descending native ID, or zero to start.
+	 * @param int|null $feedId Admitted feed ID.
+	 * @param int|null $folderId Admitted folder ID.
+	 * @param bool $hideRead Whether to request unread items only when supported.
+	 * @param bool $onlyStarred Whether to request starred items only when supported.
+	 * @return array Native item entities ordered by descending ID.
+	 */
+	private function nativeBatch(ItemServiceV2 $service, string $userId, int $beforeId, ?int $feedId, ?int $folderId, bool $hideRead, bool $onlyStarred): array {
+		return match (true) {
+			$onlyStarred && $feedId !== null => $service->findAllWithFilters($userId, ListType::STARRED, self::ITEM_BATCH, $beforeId, false, [], $feedId),
+			$feedId !== null => $service->findAllInFeedWithFilters($userId, $feedId, self::ITEM_BATCH, $beforeId, $hideRead, false),
+			$folderId !== null => $service->findAllInFolderWithFilters($userId, $folderId, self::ITEM_BATCH, $beforeId, $hideRead, false),
+			$onlyStarred => $service->findAllWithFilters($userId, ListType::STARRED, self::ITEM_BATCH, $beforeId, false),
+			$hideRead => $service->findAllWithFilters($userId, ListType::UNREAD, self::ITEM_BATCH, $beforeId, false),
+			default => $service->findAllWithFilters($userId, ListType::ALL_ITEMS, self::ITEM_BATCH, $beforeId, false),
+		};
 	}
 
 	/**

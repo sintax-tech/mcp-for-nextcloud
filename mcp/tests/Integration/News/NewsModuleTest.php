@@ -161,6 +161,15 @@ final class NewsModuleTest extends IntegrationTestCase {
 		])->json();
 		$this->assertSame([$ids['items']['a']], array_column($unreadInTech['items'], 'id'));
 
+		$feed = $client->tool('news_list_items', ['feed_id' => $ids['feeds']['linux']])->json();
+		$this->assertSame([$ids['items']['b'], $ids['items']['a']], array_column($feed['items'], 'id'));
+		$this->assertSame(2, $feed['total']);
+		$unread = $client->tool('news_list_items', ['unread' => true])->json();
+		$this->assertSame([$ids['items']['c'], $ids['items']['a']], array_column($unread['items'], 'id'));
+		$this->assertSame(2, $unread['total']);
+		$starredInFeed = $client->tool('news_list_items', ['feed_id' => $ids['feeds']['linux'], 'starred' => true])->json();
+		$this->assertSame([$ids['items']['b']], array_column($starredInFeed['items'], 'id'));
+
 		$starred = $client->tool('news_list_items', ['starred' => true])->json();
 		$this->assertSame([$ids['items']['c'], $ids['items']['b']], array_column($starred['items'], 'id'));
 

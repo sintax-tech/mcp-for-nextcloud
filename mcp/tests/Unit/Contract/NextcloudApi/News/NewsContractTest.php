@@ -100,14 +100,21 @@ final class NewsContractTest extends TestCase {
 		$this->assertStringContainsString("andWhere('feeds.deleted_at = 0')", $feeds);
 		$this->assertStringContainsString("'unreadCount'", $feeds);
 
-		$items = $methods['Db/ItemMapperV2.php::findAllItems'];
-		$this->assertStringContainsString('innerJoin(', $items);
-		$this->assertStringContainsString("andWhere('feeds.user_id = :userId')", $items);
-		$this->assertStringContainsString("andWhere('feeds.deleted_at = 0')", $items);
-		$this->assertStringContainsString('setMaxResults($limit)', $items);
-		$this->assertStringContainsString("'items.id', (\$oldestFirst ? 'ASC' : 'DESC')", $items);
-		$this->assertStringContainsString('offsetWhere($oldestFirst)', $items);
+		foreach (['findAllItems', 'findAllFeed', 'findAllFolder'] as $listing) {
+			$items = $methods['Db/ItemMapperV2.php::' . $listing];
+			$this->assertStringContainsString('innerJoin(', $items);
+			$this->assertStringContainsString("andWhere('feeds.user_id = :userId')", $items);
+			$this->assertStringContainsString("andWhere('feeds.deleted_at = 0')", $items);
+			$this->assertStringContainsString('setMaxResults($limit)', $items);
+			$this->assertStringContainsString("'items.id', (\$oldestFirst ? 'ASC' : 'DESC')", $items);
+			$this->assertStringContainsString('offsetWhere($oldestFirst)', $items);
+		}
 		$this->assertStringContainsString('items.id < :offset', $methods['Db/ItemMapperV2.php::offsetWhere']);
+		$newest = $methods['Db/ItemMapperV2.php::newest'];
+		$this->assertStringContainsString("select('items.id')", $newest);
+		$this->assertStringContainsString("where('feeds.user_id = :userId')", $newest);
+		$this->assertStringContainsString("addOrderBy('items.id', 'DESC')", $newest);
+		$this->assertStringContainsString('setMaxResults(1)', $newest);
 
 		$item = $methods['Db/ItemMapperV2.php::findFromUser'];
 		$this->assertStringContainsString('innerJoin(', $item);
@@ -139,6 +146,11 @@ final class NewsContractTest extends TestCase {
 		}
 		$this->assertStringContainsString('findAllItems($id, $userId, $type, $limit, $offset, $oldestFirst, $search)',
 			$methods['Service/ItemServiceV2.php::findAllWithFilters']);
+		$this->assertStringContainsString('findAllFeed($userId, $feedId, $limit, $offset, $hideRead, $oldestFirst, $search)',
+			$methods['Service/ItemServiceV2.php::findAllInFeedWithFilters']);
+		$this->assertStringContainsString('findAllFolder($userId, $folderId, $limit, $offset, $hideRead, $oldestFirst, $search)',
+			$methods['Service/ItemServiceV2.php::findAllInFolderWithFilters']);
+		$this->assertStringContainsString('newest($userId)', $methods['Service/ItemServiceV2.php::newest']);
 	}
 
 	/**

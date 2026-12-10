@@ -14,7 +14,7 @@ final readonly class NewsCursor {
 	public const MAX_LENGTH = 192;
 
 	/**
-	 * @param int $anchor Highest item ID in the first native batch.
+	 * @param int $anchor Highest native item ID at the start of the first page.
 	 * @param array{int,int} $before Publication date (zero when missing) and ID of the last returned item.
 	 */
 	public function __construct(public int $anchor, public array $before) {

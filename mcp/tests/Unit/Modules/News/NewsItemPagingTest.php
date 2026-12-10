@@ -13,9 +13,12 @@ use OCA\Mcp\Modules\News\NewsRefusal;
 use OCA\Mcp\Modules\News\Reading\ListItemsHandler;
 use OCA\News\Db\Feed;
 use OCA\News\Db\Item;
+use OCA\News\Db\ListType;
 use OCA\News\Service\FeedServiceV2;
 use OCA\News\Service\FolderServiceV2;
 use OCA\News\Service\ItemServiceV2;
+use OCP\AppFramework\Db\Entity;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -61,15 +64,19 @@ final class NewsItemPagingTest extends TestCase {
 			public function __construct(private readonly int $size) {
 			}
 
+			public function newest(string $userId): Entity {
+				return new Item(['id' => $this->size]);
+			}
+
 			public function findAllWithFilters(string $userId, int $type, int $limit, int $offset, bool $oldestFirst, array $search = [], int $id = 0): array {
 				$this->calls++;
-				if ($userId !== 'alice' || $type !== 3 || $limit < 1 || $limit > 8 || $oldestFirst) {
+				if ($userId !== 'alice' || $type !== ListType::ALL_ITEMS || $limit < 1 || $limit > 32 || $oldestFirst) {
 					throw new RuntimeException('Expected a bounded descending-ID page for the authenticated owner');
 				}
 				$batch = [];
 				for ($itemId = $offset === 0 ? $this->size : $offset - 1; $itemId > 0 && count($batch) < $limit; $itemId--) {
 					$batch[] = new Item(['id' => $itemId, 'feedId' => 10, 'pubDate' => $itemId === 1 ? 2 : 1,
-						'title' => str_repeat((string)$itemId, 256), 'body' => str_repeat('b', 32768)]);
+						'title' => str_repeat((string)$itemId, 256), 'body' => str_repeat('b', 32768), 'searchIndex' => str_repeat('s', 32768)]);
 				}
 				return $batch;
 			}
@@ -84,6 +91,47 @@ final class NewsItemPagingTest extends TestCase {
 		self::assertSame($size, $payload['total']);
 		self::assertSame([1], array_column($payload['items'], 'id'));
 		self::assertArrayNotHasKey('body', $payload['items'][0]);
+	}
+
+	/** @return iterable<string, array{array<string,bool|int>, string, int}> Filter, native entry point and list type. */
+	public static function selectiveQueries(): iterable {
+		yield 'feed' => [['feed_id' => 10], 'findAllInFeedWithFilters', ListType::ALL_ITEMS];
+		yield 'unread' => [['unread' => true], 'findAllWithFilters', ListType::UNREAD];
+		yield 'starred in feed' => [['feed_id' => 10, 'starred' => true], 'findAllWithFilters', ListType::STARRED];
+	}
+
+	/** @return void The native scan touches only the 500 candidates in a 50,000-item archive. */
+	#[DataProvider('selectiveQueries')]
+	public function testNativeFiltersBoundTheNumberOfQueries(array $arguments, string $method, int $type): void {
+		$native = $this->createMock(ItemServiceV2::class);
+		$native->expects(self::once())->method('newest')->with('alice')->willReturn(new Item(['id' => 50_000]));
+		$beforeId = 50_001;
+		$native->expects(self::exactly(16))->method($method)->willReturnCallback(static function (
+			string $userId, int $selector, int $limit, int $offset, bool $firstFlag, bool|array $lastFlag = [],
+			int|array $feedId = 0,
+		) use ($method, $type, &$beforeId): array {
+			self::assertSame(['alice', 32, $beforeId, false], [$userId, $limit, $offset, $firstFlag]);
+			if ($method === 'findAllInFeedWithFilters') {
+				self::assertSame([10, false, []], [$selector, $lastFlag, $feedId]);
+			} else {
+				self::assertSame([$type, [], $type === ListType::STARRED ? 10 : 0], [$selector, $lastFlag, $feedId]);
+			}
+			$batch = [];
+			for ($id = $offset - 1; $id >= 49_501 && count($batch) < $limit; $id--) {
+				$beforeId = $id;
+				$batch[] = new Item(['id' => $id, 'feedId' => 10, 'pubDate' => $id === 49_501 ? 2000 : 1000,
+					'unread' => true, 'starred' => true]);
+			}
+			return $batch;
+		});
+		$other = $method === 'findAllWithFilters' ? 'findAllInFeedWithFilters' : 'findAllWithFilters';
+		$native->expects(self::never())->method($other);
+
+		$handler = $this->handler([new Feed(['id' => 10, 'url' => 'https://a.example/rss'])], $native);
+		$payload = $this->decode($handler->handle($arguments + ['limit' => 1], 'alice'));
+		self::assertSame(500, $payload['total']);
+		self::assertSame([49_501], array_column($payload['items'], 'id'));
+		self::assertIsString($payload['nextCursor']);
 	}
 
 	/** @param list<Feed> $feeds Alice's active subscriptions. @return ListItemsHandler Real item reader. */

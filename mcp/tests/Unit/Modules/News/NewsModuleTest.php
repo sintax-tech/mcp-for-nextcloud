@@ -273,7 +273,10 @@ final class NewsModuleTest extends TestCase {
 		return $this->buildModule($this->container([
 			NewsSurface::FOLDER_SERVICE => new FolderServiceV2([$userId => $folders]),
 			NewsSurface::FEED_SERVICE => new FeedServiceV2([$userId => $feeds]),
-			NewsSurface::ITEM_SERVICE => new ItemServiceV2([$userId => $items]),
+			NewsSurface::ITEM_SERVICE => new ItemServiceV2([$userId => $items], array_combine(
+				array_map(static fn (Feed $feed) => $feed->getId(), $feeds),
+				array_map(static fn (Feed $feed) => $feed->getFolderId(), $feeds),
+			)),
 		]));
 	}
 

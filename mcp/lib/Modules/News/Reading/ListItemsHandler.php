@@ -51,9 +51,10 @@ final class ListItemsHandler {
 
 		$window = new SplMinHeap();
 		$total = 0;
-		$anchor = $cursor?->anchor;
-		foreach ($this->gateway->items($userId, $anchor) as $item) {
-			$anchor ??= $item['id'];
+		$sameFolder = $feedId === null || $folderId === null || $feedsById[$feedId]['folderId'] === $folderId;
+		$anchor = $sameFolder ? ($cursor?->anchor ?? $this->gateway->newestItemId($userId)) : null;
+		$candidates = $anchor === null ? [] : $this->gateway->items($userId, $anchor, $feedId, $folderId, $unread, $starred);
+		foreach ($candidates as $item) {
 			$feed = $feedsById[$item['feedId']] ?? null;
 			if ($feed === null) {
 				continue;

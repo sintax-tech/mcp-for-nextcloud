@@ -37,6 +37,9 @@ final class NewsSurface {
 		[self::FOLDER_SERVICE, 'findAllForUser', ['string', 'array'], 'array', 1],
 		[self::FEED_SERVICE, 'findAllForUser', ['string', 'array'], 'array', 1],
 		[self::ITEM_SERVICE, 'findAllWithFilters', ['string', 'int', 'int', 'int', 'bool', 'array', 'int'], 'array', 5],
+		[self::ITEM_SERVICE, 'findAllInFeedWithFilters', ['string', 'int', 'int', 'int', 'bool', 'bool', 'array'], 'array', 6],
+		[self::ITEM_SERVICE, 'findAllInFolderWithFilters', ['string', '?int', 'int', 'int', 'bool', 'bool', 'array'], 'array', 6],
+		[self::ITEM_SERVICE, 'newest', ['string'], Entity::class, 1],
 		[self::ITEM_SERVICE, 'find', ['string', 'int'], Entity::class, 2],
 		[self::FOLDER, 'getName', [], 'string', 0],
 		[self::FOLDER, 'getParentId', [], '?int', 0],
@@ -63,14 +66,11 @@ final class NewsSurface {
 	public function __construct(private array $members = self::MEMBERS) {
 	}
 
-	/** @return int Native filter that includes all articles, regardless of read or starred state. */
-	public static function allItems(): int {
-		return ListType::ALL_ITEMS;
-	}
-
 	/** @return bool True only when every native News service method, entity base, and exception exists with expected shape. */
 	public function supported(): bool {
-		if (!defined(ListType::class . '::ALL_ITEMS') || !is_int(self::allItems())
+		if (!defined(ListType::class . '::ALL_ITEMS') || !is_int(ListType::ALL_ITEMS)
+			|| !defined(ListType::class . '::UNREAD') || !is_int(ListType::UNREAD)
+			|| !defined(ListType::class . '::STARRED') || !is_int(ListType::STARRED)
 			|| !class_exists(self::NOT_FOUND) || !class_exists(self::CONFLICT)) {
 			return false;
 		}

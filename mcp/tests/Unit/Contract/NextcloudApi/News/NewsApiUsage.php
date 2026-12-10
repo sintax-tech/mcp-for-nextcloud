@@ -24,6 +24,9 @@ final class NewsApiUsage {
 		'OCA\\News\\Service\\FolderServiceV2::findAllForUser' => ['userId'],
 		'OCA\\News\\Service\\FeedServiceV2::findAllForUser' => ['userId'],
 		'OCA\\News\\Service\\ItemServiceV2::findAllWithFilters' => ['userId', 'type', 'limit', 'offset', 'oldestFirst'],
+		'OCA\\News\\Service\\ItemServiceV2::findAllInFeedWithFilters' => ['userId', 'feedId', 'limit', 'offset', 'hideRead', 'oldestFirst'],
+		'OCA\\News\\Service\\ItemServiceV2::findAllInFolderWithFilters' => ['userId', 'folderId', 'limit', 'offset', 'hideRead', 'oldestFirst'],
+		'OCA\\News\\Service\\ItemServiceV2::newest' => ['userId'],
 		'OCA\\News\\Service\\ItemServiceV2::find' => ['userId', 'id'],
 		'OCA\\News\\Db\\Folder::getId' => [],
 		'OCA\\News\\Db\\Folder::getName' => [],
@@ -63,8 +66,10 @@ final class NewsApiUsage {
 		],
 		'OCA\\News\\Service\\ItemServiceV2::findAllWithFilters' => [
 			'search' => '[]: NewsGateway does not send text search terms',
-			'id' => '0: the ALL_ITEMS filter scans active feeds owned by the user in native ID order',
+			'id' => '0: no feed restriction unless the gateway explicitly passes a feed ID together with STARRED',
 		],
+		'OCA\\News\\Service\\ItemServiceV2::findAllInFeedWithFilters' => ['search' => '[]: NewsGateway does not send text search terms'],
+		'OCA\\News\\Service\\ItemServiceV2::findAllInFolderWithFilters' => ['search' => '[]: NewsGateway does not send text search terms'],
 	];
 
 	/**

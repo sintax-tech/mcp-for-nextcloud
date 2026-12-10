@@ -11,11 +11,9 @@ use OCA\Mcp\Mcp\Confirmation\PlanChanged;
 use OCA\Mcp\Mcp\Confirmation\PlanState;
 use OCA\Mcp\Mcp\Confirmation\WriteGate;
 use OCA\Mcp\Modules\Deck\AbstractHandler;
-use OCA\Mcp\Modules\Deck\Failures\DeckUnconfirmedException;
 use OCA\Mcp\Modules\Deck\Integration\DeckComments;
 use OCA\Mcp\Modules\Deck\Integration\DeckGatewayInterface;
 use OCA\Mcp\Modules\Deck\Presentation\DeckCommentText;
-use OCA\Mcp\Modules\Deck\Reading\ListCommentsHandler;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 use Throwable;
@@ -51,17 +49,13 @@ final class CreateCommentHandler extends AbstractHandler {
 				|| ($plan['requiresSharedConfirmation'] && ($arguments['confirm_shared'] ?? false) !== true)) {
 				throw new PlanChanged($plan);
 			}
-			if ($this->gateway->cardBoardId($userId, $plan['card_id']) !== $plan['board']['id']) {
-				throw new PlanChanged($this->preparation->prepare($arguments, $userId));
-			}
 			return $this->publish($userId, $plan);
 		});
 	}
 
 	/** @param string $actor Authenticated account.
 	 * @param array<string,mixed> $plan Fresh and approved publication state.
-	 * @return array<string,mixed> Verified comment, attributed only by the returned native ID.
-	 * @throws DeckUnconfirmedException On a save or read-back failure, since the save may already have happened. */
+	 * @return array<string,mixed> Verified native receipt, or an uncertain outcome if the write or read-back failed. */
 	private function publish(string $actor, array $plan): array {
 		$cardId = $plan['card_id'];
 		$replyTo = $plan['reply_to'] ?? 0;
@@ -72,7 +66,11 @@ final class CreateCommentHandler extends AbstractHandler {
 			}
 			$comment = $this->comments->verify($actor, $cardId, $id, $plan['message'], $replyTo);
 		} catch (Throwable $error) {
-			throw new DeckUnconfirmedException(ListCommentsHandler::TOOL, $error);
+			$this->logger->warning('MCP Deck write not confirmed: {tool} ({exception})', [
+				'tool' => self::TOOL,
+				'exception' => $error::class,
+			]);
+			return ['confirmed' => false, 'message' => DeckCommentText::unconfirmed()];
 		}
 		return ['confirmed' => true, 'card_id' => $cardId, 'untrusted_content' => true, 'comment' => DeckCommentText::comment($comment)];
 	}

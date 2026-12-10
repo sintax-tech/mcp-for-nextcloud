@@ -22,6 +22,8 @@ use OCP\Util;
 final class DeckCapabilities implements CapabilityProbe {
 	/** Exact releases proved in containers; newer patches still require the matching line and native shape. */
 	public const PROVEN = [34 => '1.18.5', 35 => '1.19.0'];
+	/** Exclusive upper bound per server major. Review the comment plan warning before changing these bounds. */
+	private const EXCLUSIVE_MAXIMUM = [34 => '1.19.0', 35 => '1.20.0'];
 
 	private ?Closure $nativeProbe;
 
@@ -55,11 +57,7 @@ final class DeckCapabilities implements CapabilityProbe {
 
 	/** @return bool Whether the supported Deck line and server expose each required comment operation. */
 	private function comments(): bool {
-		$major = $this->nextcloudMajor ?? (int)Util::getVersion()[0];
-		$bounds = [34 => ['1.18.0', '1.19.0'], 35 => ['1.19.0', '1.20.0']][$major] ?? null;
-		$version = (string)$this->apps->getAppVersion('deck');
-		if ($bounds === null || $version === '' || version_compare($version, $bounds[0], '<')
-			|| version_compare($version, $bounds[1], '>=') || !AppEnablement::forAnyone($this->apps, 'deck')) {
+		if (!$this->supportsVersion()) {
 			return false;
 		}
 		$probe = $this->nativeProbe ?? method_exists(...);
@@ -69,15 +67,7 @@ final class DeckCapabilities implements CapabilityProbe {
 
 	/** @return bool Whether this compatible installation exposes the native dependency API. */
 	public function dependencies(): bool {
-		$version = (string)$this->apps->getAppVersion('deck');
-		if ($version === '') {
-			return false;
-		}
-		$major = $this->nextcloudMajor ?? (int)Util::getVersion()[0];
-		$minimum = self::PROVEN[$major] ?? null;
-		$maximum = [34 => '1.19.0', 35 => '1.20.0'][$major] ?? null;
-		if ($minimum === null || version_compare($version, $minimum, '<')
-			|| version_compare($version, $maximum, '>=') || !AppEnablement::forAnyone($this->apps, 'deck')) {
+		if (!$this->supportsVersion()) {
 			return false;
 		}
 		$probe = $this->nativeProbe ?? static fn (string $class, string $member): bool =>
@@ -89,5 +79,18 @@ final class DeckCapabilities implements CapabilityProbe {
 			}
 		}
 		return true;
+	}
+
+	/** @return bool Whether Deck is enabled and within the proven release line for this server. */
+	private function supportsVersion(): bool {
+		$version = (string)$this->apps->getAppVersion('deck');
+		if ($version === '') {
+			return false;
+		}
+		$major = $this->nextcloudMajor ?? (int)Util::getVersion()[0];
+		$minimum = self::PROVEN[$major] ?? null;
+		$maximum = self::EXCLUSIVE_MAXIMUM[$major] ?? null;
+		return $minimum !== null && $maximum !== null && version_compare($version, $minimum, '>=')
+			&& version_compare($version, $maximum, '<') && AppEnablement::forAnyone($this->apps, 'deck');
 	}
 }

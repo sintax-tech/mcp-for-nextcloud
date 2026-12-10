@@ -67,7 +67,7 @@ final class DeckCapabilitiesProbeTest extends TestCase {
 
 	/** @return void Comments require the supported Deck line and every native method. */
 	public function testCommentCapabilityClosesForUnprovedMajorsVersionsOrMembers(): void {
-		foreach ([[34, '1.18.0', true], [35, '1.19.0', true], [34, '1.17.9', false],
+		foreach ([[34, '1.18.5', true], [35, '1.19.0', true], [34, '1.18.4', false], [34, '1.17.9', false],
 			[34, '1.19.0', false], [35, '1.20.0', false], [36, '1.19.0', false], [35, '', false]] as [$major, $version, $expected]) {
 			$cap = new DeckCapabilities($this->apps($version), $major, static fn (): bool => true);
 			self::assertSame($expected, $cap->supports('deck.comments'));
@@ -99,9 +99,17 @@ final class DeckCapabilitiesProbeTest extends TestCase {
 		$cap->supports('deck.dependencies');
 	}
 
-	public function testTheRegistryClosesAThrowWithOneWarningAndNoMessage(): void {
+	/** @return iterable<array{string}> Capability keys that must fail closed when Deck's version is unavailable. */
+	public static function capabilityKeys(): iterable {
+		yield 'dependencies' => ['deck.dependencies'];
+		yield 'comments' => ['deck.comments'];
+	}
+
+	/** @param string $key Capability key. @return void An app version exception is cached as a refusal. */
+	#[DataProvider('capabilityKeys')]
+	public function testTheRegistryClosesAThrowWithOneWarningAndNoMessage(string $key): void {
 		$apps = $this->createMock(IAppManager::class);
-		$apps->method('getAppVersion')->willThrowException(new \RuntimeException('version unavailable'));
+		$apps->expects(self::once())->method('getAppVersion')->willThrowException(new \RuntimeException('version unavailable'));
 		$logger = $this->createMock(LoggerInterface::class);
 		$logger->expects(self::once())->method('warning')->with('MCP capability probe failed: {probe}: {exception_class} (code {exception_code})', [
 			'app' => 'mcp',
@@ -109,8 +117,8 @@ final class DeckCapabilitiesProbeTest extends TestCase {
 			'exception_class' => \RuntimeException::class, 'exception_code' => 0,
 		]);
 		$registry = new CapabilityRegistry([new DeckCapabilities($apps, 34)], $logger);
-		self::assertFalse($registry->supports('deck.dependencies'));
-		self::assertFalse($registry->supports('deck.dependencies'));
+		self::assertFalse($registry->supports($key));
+		self::assertFalse($registry->supports($key));
 		self::assertFalse($registry->supports('deck.unknown'));
 	}
 

@@ -349,6 +349,18 @@ final class DeckPlanRendererTest extends TestCase {
 		];
 	}
 
+	/** @return void Only comments with mentions show the supported Deck versions' notification limit. */
+	public function testCommentPlanWarnsWhenMentionedAccountsWillNotBeNotified(): void {
+		$warning = 'This Deck version will not notify the mentioned accounts; tell them another way if needed.';
+		$plan = self::commentPlan();
+		$rendered = (string)$this->renderer->render('deck_create_comment', $plan);
+		self::assertStringContainsString('Mentions in the comment: "pedro" (user)', $rendered);
+		self::assertStringContainsString($warning, $rendered);
+		$plan['mentions'] = [];
+		$plan['message'] = 'No mentions here.';
+		self::assertStringNotContainsString($warning, (string)$this->renderer->render('deck_create_comment', $plan));
+	}
+
 	/**
 	 * Plans of the four tools that build or empty the structure, as the module produces them.
 	 *

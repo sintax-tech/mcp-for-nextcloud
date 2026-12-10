@@ -128,8 +128,10 @@ final class DeckCommentEffectsContractTest extends TestCase {
 		self::assertEquals($foreign, $missing);
 		self::assertSame(0, $this->writes);
 		$this->failReadback = true;
+		$this->gate->grant('deck', 'comments.read', false);
 		$result = $this->payload('deck_create_comment', self::ARGS + ['plan_state' => $plan->plan_state, 'confirm' => true]);
 		self::assertFalse($result['confirmed']);
+		self::assertSame("Could not confirm whether Deck saved this change; check the card's comments in Deck before trying again.", $result['message']);
 		self::assertSame(1, $this->writes);
 		self::assertArrayNotHasKey('comment', $result);
 	}

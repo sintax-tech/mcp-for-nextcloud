@@ -18,7 +18,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Post Deck card comment**\n\nPost a comment on Deck card 70 in \"Board\".\n\nComment: \"Hello @bob\"\n\nVisible to the board owner and members, including members of shared groups and teams: \"alice\" (user), \"bob\" (user)\n\nThe mentions stay in the comment. Deck determines whether to notify anyone.\n\nReply to comment 11.\n\nMentions in the comment: \"bob\" (user)\n\nNothing was changed. Confirm to execute.\n\n*Hello @bob*\n\n*To confirm, repeat the call with plan_state `<plan_state#1>`.*"
+                                "text": "**Post Deck card comment**\n\nPost a comment on Deck card 70 in \"Board\".\n\nComment: \"Hello @bob\"\n\nVisible to the board owner and members, including members of shared groups and teams: \"alice\" (user), \"bob\" (user)\n\nReply to comment 11.\n\nMentions in the comment: \"bob\" (user)\n\nThis Deck version will not notify the mentioned accounts; tell them another way if needed.\n\nNothing was changed. Confirm to execute.\n\n*Hello @bob*\n\n*To confirm, repeat the call with plan_state `<plan_state#1>`.*"
                             }
                         ],
                         "structuredContent": {
@@ -139,7 +139,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Post Deck card comment**\n\nPost a comment on Deck card 70 in \"Board\".\n\nComment: \"Hello @bob\"\n\nVisible to the board owner and members, including members of shared groups and teams: \"alice\" (user), \"bob\" (user)\n\nThe mentions stay in the comment. Deck determines whether to notify anyone.\n\nReply to comment 11.\n\nMentions in the comment: \"bob\" (user)\n\nNothing was changed. Confirm to execute.\n\n*Hello @bob*\n\n*To confirm, repeat the call with plan_state `<plan_state#1>`.*"
+                                "text": "**Post Deck card comment**\n\nPost a comment on Deck card 70 in \"Board\".\n\nComment: \"Hello @bob\"\n\nVisible to the board owner and members, including members of shared groups and teams: \"alice\" (user), \"bob\" (user)\n\nReply to comment 11.\n\nMentions in the comment: \"bob\" (user)\n\nThis Deck version will not notify the mentioned accounts; tell them another way if needed.\n\nNothing was changed. Confirm to execute.\n\n*Hello @bob*\n\n*To confirm, repeat the call with plan_state `<plan_state#1>`.*"
                             }
                         ],
                         "structuredContent": {
@@ -217,7 +217,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Post Deck card comment**\n\nPost a comment on Deck card 70 in \"Board\".\n\nComment: \"Hello @bob\"\n\nVisible to the board owner and members, including members of shared groups and teams: \"alice\" (user), \"carol\" (user)\n\nThe mentions stay in the comment. Deck determines whether to notify anyone.\n\nReply to comment 11.\n\nMentions in the comment: \"bob\" (user)\n\nNothing was changed. Confirm to execute.\n\n*Hello @bob*\n\n*To confirm, repeat the call with plan_state `<plan_state#2>`.*"
+                                "text": "**Post Deck card comment**\n\nPost a comment on Deck card 70 in \"Board\".\n\nComment: \"Hello @bob\"\n\nVisible to the board owner and members, including members of shared groups and teams: \"alice\" (user), \"carol\" (user)\n\nReply to comment 11.\n\nMentions in the comment: \"bob\" (user)\n\nThis Deck version will not notify the mentioned accounts; tell them another way if needed.\n\nNothing was changed. Confirm to execute.\n\n*Hello @bob*\n\n*To confirm, repeat the call with plan_state `<plan_state#2>`.*"
                             }
                         ],
                         "structuredContent": {
@@ -292,7 +292,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Post Deck card comment**\n\nPost a comment on Deck card 70 in \"Board\".\n\nComment: \"Hello @bob\"\n\nVisible to the board owner and members, including members of shared groups and teams: \"alice\" (user), \"carol\" (user)\n\nThe mentions stay in the comment. Deck determines whether to notify anyone.\n\nReply to comment 11.\n\nMentions in the comment: \"bob\" (user)\n\nNothing was changed. Confirm to execute.\n\n*Hello @bob*\n\n*To confirm, repeat the call with plan_state `<plan_state#2>`.*"
+                                "text": "**Post Deck card comment**\n\nPost a comment on Deck card 70 in \"Board\".\n\nComment: \"Hello @bob\"\n\nVisible to the board owner and members, including members of shared groups and teams: \"alice\" (user), \"carol\" (user)\n\nReply to comment 11.\n\nMentions in the comment: \"bob\" (user)\n\nThis Deck version will not notify the mentioned accounts; tell them another way if needed.\n\nNothing was changed. Confirm to execute.\n\n*Hello @bob*\n\n*To confirm, repeat the call with plan_state `<plan_state#2>`.*"
                             }
                         ],
                         "structuredContent": {

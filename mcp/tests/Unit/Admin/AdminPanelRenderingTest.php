@@ -102,6 +102,11 @@ final class AdminPanelRenderingTest extends TestCase {
 					HTML;
 					$this->assertSame(1, substr_count($before, $anchor));
 					$before = str_replace($anchor, $chatViewsCard . "\n" . $anchor, $before);
+					// NW-62 adds one status element before the matrix controls for News compatibility refusals.
+					$matrixControls = "        <div class=\"mcp-toolbar\">\n" . '            <input type="search" id="mcp-search"';
+					$newsStatus = '        <p id="mcp-news-compatibility" class="mcp-unsupported-app" role="status" hidden></p>';
+					$this->assertSame(1, substr_count($before, $matrixControls));
+					$before = str_replace($matrixControls, $newsStatus . "\n" . $matrixControls, $before);
 					$assets = \OCP\Util::$assets;
 					\OCP\Util::$assets = [];
 					$after = AdminTemplateRuntime::render($app . '/templates/admin.php', $expected);

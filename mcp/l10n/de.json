@@ -2927,6 +2927,23 @@
     "Sheet" : "Tabellenblatt",
     "Successful" : "Erfolgreich",
     "Verified" : "Geprüft",
-    "When" : "Wann"
+    "When" : "Wann",
+    "Find files" : "Dateien suchen",
+    "Root folder" : "Stammordner",
+    "Use in chat" : "Im Chat verwenden",
+    "Close preview" : "Vorschau schließen",
+    "Loading files…" : "Dateien werden geladen…",
+    "Could not load files." : "Die Dateien konnten nicht geladen werden.",
+    "No files found." : "Keine Dateien gefunden.",
+    "Search results" : "Suchergebnisse",
+    "This tree reached its result limit. Open a folder to see its contents." : "Die Baumansicht hat das Ergebnislimit erreicht. Öffne einen Ordner, um seinen Inhalt zu sehen.",
+    "Loading preview…" : "Vorschau wird geladen…",
+    "Preview unavailable." : "Vorschau nicht verfügbar.",
+    "Text excerpt" : "Textauszug",
+    "Text preview" : "Textvorschau",
+    "Image preview" : "Bildvorschau",
+    "Adding file to the chat…" : "Datei wird zum Chat hinzugefügt…",
+    "File selected for the chat." : "Datei für den Chat ausgewählt.",
+    "Could not select this file for the chat." : "Diese Datei konnte nicht für den Chat ausgewählt werden."
 },"pluralForm" : "nplurals=2; plural=(n != 1);"
 }

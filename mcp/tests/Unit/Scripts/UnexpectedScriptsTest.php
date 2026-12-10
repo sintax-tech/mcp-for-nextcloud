@@ -16,20 +16,21 @@ require_once __DIR__ . '/../../../scripts/ArchiveMembers.php';
 require_once __DIR__ . '/../../../scripts/PackagedAssets.php';
 
 /**
- * Covers the refusal of any script under `mcp/js/` other than the two generated bundles.
+ * Covers the refusal of unregistered scripts under `mcp/js/`.
  */
 final class UnexpectedScriptsTest extends TestCase {
 	/**
-	 * The two bundles are allowed; any other script, at any depth or case, is refused.
+	 * The generated bundles are allowed. Other scripts are refused at any depth or case.
 	 *
 	 * @return void
 	 */
-	public function testOnlyTheTwoBundlesAreAllowedUnderJs(): void {
+	public function testOnlyGeneratedBundlesAreAllowedUnderJs(): void {
 		$this->assertNull(UnexpectedScripts::problem('mcp/js/mcp-admin.js'));
 		$this->assertNull(UnexpectedScripts::problem('mcp/js/mcp-personal.js'));
 		$this->assertNull(UnexpectedScripts::problem('mcp/js/mcp-chat-status.html'));
 		$this->assertNull(UnexpectedScripts::problem('mcp/js/mcp-chat-availability.html'));
 		$this->assertNull(UnexpectedScripts::problem('mcp/js/mcp-chat-plan.html'));
+		$this->assertNull(UnexpectedScripts::problem('mcp/js/mcp-chat-files.html'));
 		foreach (['mcp/js/connections.js', 'mcp/js/admin-grants.js', 'mcp/js/extra.html', 'mcp/js/sub/mcp-admin.js', 'mcp/js/MCP-ADMIN.JS', 'mcp/js/mcp-admin.js.js'] as $name) {
 			$this->assertSame("unexpected script: $name", UnexpectedScripts::problem($name), $name);
 		}

@@ -11,7 +11,7 @@ final class AssetRules {
 	/** @param list<string> $scripts Recursive paths in js/. @return list<string> Unexpected/missing bundle errors. */
 	public static function scripts(array $scripts): array {
 		sort($scripts);
-		return $scripts === ['js/mcp-admin.js', 'js/mcp-chat-availability.html', 'js/mcp-chat-plan.html', 'js/mcp-chat-status.html', 'js/mcp-personal.js'] ? [] : ['Expected exactly the generated bundles'];
+		return $scripts === ['js/mcp-admin.js', 'js/mcp-chat-availability.html', 'js/mcp-chat-files.html', 'js/mcp-chat-plan.html', 'js/mcp-chat-status.html', 'js/mcp-personal.js'] ? [] : ['Expected exactly the generated bundles'];
 	}
 	/** @param array<string,string> $templates Basename to source. @return list<string> Missing/duplicate/wrong script registrations. */
 	public static function templates(array $templates): array {

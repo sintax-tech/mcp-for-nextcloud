@@ -1,0 +1,715 @@
+<!doctype html>
+<!--
+SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+SPDX-FileCopyrightText: Pictogrammers
+SPDX-License-Identifier: AGPL-3.0-or-later AND Apache-2.0
+-->
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; img-src data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+	<title>Files</title>
+	<style>
+		:root {
+			color-scheme: light;
+			--mcp-background: #ffffff;
+			--mcp-text: #222222;
+			--mcp-muted: #595959;
+			--mcp-line: #777777;
+			--mcp-divider: #d6d6d6;
+			--mcp-accent: var(--mcp-text);
+		}
+		:root[data-theme="dark"] {
+			color-scheme: dark;
+			--mcp-background: #171717;
+			--mcp-text: #f5f5f5;
+			--mcp-muted: #bdbdbd;
+			--mcp-line: #929292;
+			--mcp-divider: #454545;
+		}
+		* { box-sizing: border-box; }
+		[hidden] { display: none !important; }
+		body {
+			margin: 0;
+			padding: 1em;
+			color: var(--mcp-text);
+			background: var(--mcp-background);
+			font-family: var(--font-sans, system-ui), sans-serif;
+			font-size: max(1rem, var(--font-text-md-size, 1rem));
+			line-height: var(--font-text-md-line-height, 1.5);
+			overflow-wrap: anywhere;
+		}
+		main, header, #mcp-files-preview { display: grid; gap: 0.65em; }
+		h1, h2, p, ul, pre { margin: 0; }
+		h1 { font-size: max(1.125rem, var(--font-heading-sm-size, 1.125rem)); }
+		h2 { font-size: 1.0625em; }
+		.mcp-brand, .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5em; }
+		.mcp-brand { color: var(--mcp-muted); font-size: 0.875em; }
+		.mcp-brand img { max-width: 4em; max-height: 2em; }
+		form.controls { align-items: end; }
+		form label { display: grid; flex: 1 1 10em; min-width: 0; gap: 0.25em; }
+		button, input {
+			border: 1px solid var(--mcp-line);
+			border-radius: var(--border-radius-sm, 0.375em);
+			min-height: 2.75rem;
+			max-width: 100%;
+			padding: 0.3em 0.65em;
+			background: transparent;
+			color: var(--mcp-text);
+			font: inherit;
+		}
+		button:not(:disabled) { color: var(--mcp-accent); cursor: pointer; }
+		button:disabled { color: var(--mcp-muted); }
+		:focus-visible { outline: 2px solid var(--mcp-text); outline-offset: 2px; }
+		ul { list-style: none; padding: 0; }
+		li { border-block-end: 1px solid var(--mcp-divider); }
+		li:first-child { border-block-start: 1px solid var(--mcp-divider); }
+		.mcp-entry {
+			display: grid;
+			grid-template-columns: 1.25em minmax(0, 1fr) auto;
+			align-items: center;
+			gap: 0.5em;
+			width: 100%;
+			padding: 0.4em 0.25em;
+			border: 0;
+			text-align: start;
+		}
+		.mcp-entry strong { font-weight: 600; }
+		.mcp-entry small, #mcp-files-status, #mcp-files-location, #mcp-files-range { color: var(--mcp-muted); }
+		.mcp-entry small { font-size: 0.8125em; }
+		.mcp-entry .path { display: block; }
+		svg { width: 1.25em; height: 1.25em; fill: currentColor; }
+		#mcp-files-preview { border-block-start: 1px solid var(--mcp-divider); padding-block-start: 0.75em; }
+		#mcp-files-image { max-width: 100%; max-height: 19em; }
+		#mcp-files-text {
+			max-height: 15em;
+			overflow: auto;
+			white-space: pre-wrap;
+			font-family: ui-monospace, monospace;
+		}
+		@media (max-width: 380px) {
+			.mcp-entry { grid-template-columns: 1.25em minmax(0, 1fr); }
+			.mcp-entry .details { grid-column: 2; }
+		}
+	</style>
+</head>
+<body>
+	<main aria-labelledby="mcp-view-title">
+		<header>
+			<div class="mcp-brand"><img id="mcp-brand-logo" alt="" hidden><span id="mcp-brand-name">Nextcloud</span></div>
+			<h1 id="mcp-view-title" data-i18n="Files">Files</h1>
+		</header>
+		<form id="mcp-files-search" class="controls">
+			<label><span data-i18n="Find files">Find files</span><input id="mcp-files-query" type="search" required disabled></label>
+			<button id="mcp-files-submit" type="submit" data-i18n="Search" disabled>Search</button>
+		</form>
+		<nav class="controls" aria-labelledby="mcp-files-location">
+			<button id="mcp-files-back" type="button" data-i18n="Back" hidden>Back</button>
+			<button id="mcp-files-root" type="button" data-i18n="Root folder" disabled>Root folder</button>
+			<p id="mcp-files-location" tabindex="-1"></p>
+		</nav>
+		<p id="mcp-files-status" role="status">Loading files…</p>
+		<ul id="mcp-files-entries" aria-labelledby="mcp-files-location"></ul>
+		<div id="mcp-files-pages" class="controls" hidden>
+			<button id="mcp-files-previous" type="button" data-i18n="Previous page" disabled>Previous page</button>
+			<span id="mcp-files-range"></span>
+			<button id="mcp-files-next" type="button" data-i18n="Next page" disabled>Next page</button>
+		</div>
+		<section id="mcp-files-preview" aria-labelledby="mcp-files-preview-name" hidden>
+			<h2 id="mcp-files-preview-name" tabindex="-1"></h2>
+			<p id="mcp-files-preview-status" role="status" tabindex="-1"></p>
+			<div class="controls">
+				<button id="mcp-files-select" type="button" data-i18n="Use in chat">Use in chat</button>
+				<button id="mcp-files-close" type="button" data-i18n="Close preview">Close preview</button>
+			</div>
+			<img id="mcp-files-image" alt="" hidden>
+			<pre id="mcp-files-text" aria-labelledby="mcp-files-preview-name" tabindex="0" hidden></pre>
+		</section>
+	</main>
+	<template id="mcp-files-row">
+		<li><button class="mcp-entry" type="button">
+			<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path></path></svg>
+			<span><strong></strong><small class="path" hidden></small></span>
+			<small class="details"></small>
+		</button></li>
+	</template>
+	<template id="mcp-files-translatable">
+		<span data-i18n="Loading files…"></span>
+		<span data-i18n="Could not load files."></span>
+		<span data-i18n="No files found."></span>
+		<span data-i18n="Search results"></span>
+		<span data-i18n="This tree reached its result limit. Open a folder to see its contents."></span>
+		<span data-i18n="Loading preview…"></span>
+		<span data-i18n="Preview unavailable."></span>
+		<span data-i18n="Text excerpt"></span>
+		<span data-i18n="Text preview"></span>
+		<span data-i18n="Image preview"></span>
+		<span data-i18n="Adding file to the chat…"></span>
+		<span data-i18n="File selected for the chat."></span>
+		<span data-i18n="Could not select this file for the chat."></span>
+	</template>
+	<script type="application/json" id="mcp-branding">{}</script>
+	<script type="application/json" id="mcp-translations">{"pt-BR":{"Files":"Arquivos","Find files":"Buscar arquivos","Search":"Pesquisar","Back":"Voltar","Root folder":"Pasta raiz","Previous page":"Página anterior","Next page":"Próxima página","Use in chat":"Usar no chat","Close preview":"Fechar prévia","Loading files…":"Carregando arquivos…","Could not load files.":"Não foi possível carregar os arquivos.","No files found.":"Nenhum arquivo encontrado.","Search results":"Resultados da busca","This tree reached its result limit. Open a folder to see its contents.":"A árvore atingiu o limite de resultados. Abra uma pasta para ver o conteúdo.","Loading preview…":"Carregando prévia…","Preview unavailable.":"Prévia indisponível.","Text excerpt":"Trecho do texto","Text preview":"Prévia de texto","Image preview":"Prévia da imagem","Adding file to the chat…":"Adicionando arquivo ao chat…","File selected for the chat.":"Arquivo selecionado para o chat.","Could not select this file for the chat.":"Não foi possível selecionar este arquivo para o chat."},"es":{"Files":"Archivos","Find files":"Buscar archivos","Search":"Buscar","Back":"Volver","Root folder":"Carpeta raíz","Previous page":"Página anterior","Next page":"Página siguiente","Use in chat":"Usar en el chat","Close preview":"Cerrar vista previa","Loading files…":"Cargando archivos…","Could not load files.":"No se pudieron cargar los archivos.","No files found.":"No se encontraron archivos.","Search results":"Resultados de búsqueda","This tree reached its result limit. Open a folder to see its contents.":"El árbol alcanzó el límite de resultados. Abre una carpeta para ver su contenido.","Loading preview…":"Cargando vista previa…","Preview unavailable.":"Vista previa no disponible.","Text excerpt":"Fragmento de texto","Text preview":"Vista previa del texto","Image preview":"Vista previa de la imagen","Adding file to the chat…":"Añadiendo el archivo al chat…","File selected for the chat.":"Archivo seleccionado para el chat.","Could not select this file for the chat.":"No se pudo seleccionar este archivo para el chat."},"de":{"Files":"Dateien","Find files":"Dateien suchen","Search":"Suchen","Back":"Zurück","Root folder":"Stammordner","Previous page":"Vorherige Seite","Next page":"Nächste Seite","Use in chat":"Im Chat verwenden","Close preview":"Vorschau schließen","Loading files…":"Dateien werden geladen…","Could not load files.":"Die Dateien konnten nicht geladen werden.","No files found.":"Keine Dateien gefunden.","Search results":"Suchergebnisse","This tree reached its result limit. Open a folder to see its contents.":"Die Baumansicht hat das Ergebnislimit erreicht. Öffne einen Ordner, um seinen Inhalt zu sehen.","Loading preview…":"Vorschau wird geladen…","Preview unavailable.":"Vorschau nicht verfügbar.","Text excerpt":"Textauszug","Text preview":"Textvorschau","Image preview":"Bildvorschau","Adding file to the chat…":"Datei wird zum Chat hinzugefügt…","File selected for the chat.":"Datei für den Chat ausgewählt.","Could not select this file for the chat.":"Diese Datei konnte nicht für den Chat ausgewählt werden."}}</script>
+	<script>
+/* chat/bridge.js */
+/*
+ * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+/**
+ * Connect a packaged view to its sandbox parent with MCP Apps JSON-RPC.
+ * Each view explicitly lists the read-only server tools it can invoke.
+ * @param {{name: string, version: string, tools: string[], onContext: Function, onInput?: Function, onResult?: Function, onCancel?: Function}} view
+ * @return {{connect: Function, callTool: Function, sendMessage: Function, updateModelContext: Function}}
+ */
+function createMcpAppBridge(view) {
+	const host = window.parent
+	const allowedTools = new Set(view.tools)
+	const pending = new Map()
+	let nextId = 0
+	let connected = false
+	let hostContext = {}
+	let resizeObserver
+
+	/** @param {object} payload JSON-RPC fields */
+	function send(payload) {
+		// The sandbox proxy may have an opaque origin. Receive messages only from that exact window.
+		host.postMessage({ jsonrpc: '2.0', ...payload }, '*')
+	}
+
+	/** @param {string} method JSON-RPC method @param {object} params request parameters @return {Promise<object>} */
+	function request(method, params) {
+		if (method !== 'ui/initialize' && !connected) {
+			return Promise.reject(new Error('MCP Apps bridge is disconnected'))
+		}
+		const id = ++nextId
+		return new Promise((resolve, reject) => {
+			const timer = window.setTimeout(() => {
+				pending.delete(id)
+				reject(new Error('MCP Apps host did not respond'))
+			}, 10000)
+			pending.set(id, { resolve, reject, timer })
+			try {
+				send({ id, method, params })
+			} catch (error) {
+				window.clearTimeout(timer)
+				pending.delete(id)
+				reject(error)
+			}
+		})
+	}
+
+	/** @param {object} patch initial context or changed host context fields */
+	function updateContext(patch) {
+		hostContext = { ...hostContext, ...patch }
+		view.onContext(hostContext)
+	}
+
+	/** Disconnect the transport and settle any outstanding requests. */
+	function close() {
+		connected = false
+		window.removeEventListener('message', receive)
+		resizeObserver?.disconnect()
+		for (const { reject, timer } of pending.values()) {
+			window.clearTimeout(timer)
+			reject(new Error('MCP Apps bridge closed'))
+		}
+		pending.clear()
+	}
+
+	/** @param {MessageEvent} event message from the sandbox proxy */
+	function receive(event) {
+		const message = event.data
+		if (event.source !== host || message?.jsonrpc !== '2.0') return
+		if (typeof message.method !== 'string') {
+			const call = pending.get(message.id)
+			if (!call || (!Object.hasOwn(message, 'result') && !Object.hasOwn(message, 'error'))) return
+			window.clearTimeout(call.timer)
+			pending.delete(message.id)
+			if (Object.hasOwn(message, 'error')) {
+				call.reject(new Error('MCP Apps host rejected the request'))
+			} else {
+				call.resolve(message.result)
+			}
+			return
+		}
+		if (!connected) return
+		if (Object.hasOwn(message, 'id')) {
+			if (message.method === 'ui/resource-teardown' || message.method === 'ping') {
+				send({ id: message.id, result: {} })
+				if (message.method === 'ui/resource-teardown') close()
+			} else {
+				send({ id: message.id, error: { code: -32601, message: 'Method not found' } })
+			}
+			return
+		}
+		switch (message.method) {
+		case 'ui/notifications/host-context-changed':
+			updateContext(message.params)
+			break
+		case 'ui/notifications/tool-input':
+			view.onInput?.(message.params?.arguments)
+			break
+		case 'ui/notifications/tool-result':
+			view.onResult?.(message.params)
+			break
+		case 'ui/notifications/tool-cancelled':
+			view.onCancel?.(message.params)
+			break
+		}
+	}
+
+	/** @return {Promise<object>} initialize result including the host capabilities */
+	async function connect() {
+		if (host === window) throw new Error('MCP Apps host is unavailable')
+		window.addEventListener('message', receive)
+		try {
+			const result = await request('ui/initialize', {
+				protocolVersion: '2026-01-26',
+				appInfo: { name: view.name, version: view.version },
+				appCapabilities: { availableDisplayModes: ['inline'] },
+			})
+			if (result?.protocolVersion !== '2026-01-26') {
+				throw new Error('Unsupported MCP Apps version')
+			}
+			updateContext(result.hostContext)
+			connected = true
+			send({ method: 'ui/notifications/initialized' })
+			if (typeof ResizeObserver === 'function') {
+				resizeObserver = new ResizeObserver(() => {
+					const { width, height } = document.body.getBoundingClientRect()
+					send({ method: 'ui/notifications/size-changed', params: { width: Math.ceil(width), height: Math.ceil(height) } })
+				})
+				resizeObserver.observe(document.body)
+			}
+			return result.hostCapabilities
+		} catch (error) {
+			close()
+			throw error
+		}
+	}
+
+	return {
+		connect,
+		callTool(name, args = {}) {
+			if (!allowedTools.has(name)) return Promise.reject(new Error('Tool is unavailable to this view'))
+			return request('tools/call', { name, arguments: args })
+		},
+		sendMessage(content) {
+			return request('ui/message', { role: 'user', content })
+		},
+		updateModelContext(context) {
+			return request('ui/update-model-context', context)
+		},
+	}
+}
+;
+/* chat/presentation.js */
+/*
+ * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+/** Apply the host's locale and light or dark theme to a packaged view.
+ * @param {object} context latest host context
+ * @param {object} dictionary translations of the view's strings by locale
+ * @return {Function} translator for text created after mounting
+ */
+function applyMcpAppContext(context, dictionary) {
+	const requested = typeof context.locale === 'string' ? context.locale.toLowerCase().replaceAll('_', '-') : ''
+	const language = requested.split('-')[0]
+	const locales = { pt: 'pt-BR', es: 'es', de: 'de' }
+	const locale = Object.hasOwn(locales, language) ? locales[language] : 'en'
+	const translate = (text) => dictionary[locale]?.[text] || text
+	const root = document.documentElement
+	root.lang = locale
+	if (context.theme === 'light' || context.theme === 'dark') {
+		root.dataset.theme = context.theme
+	} else {
+		root.dataset.theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+	}
+	const variables = context.styles?.variables
+	for (const token of ['--font-sans', '--font-text-md-size', '--font-text-md-line-height', '--font-heading-sm-size', '--border-radius-sm']) {
+		const value = variables?.[token]
+		if (typeof value === 'string') root.style.setProperty(token, value)
+		else root.style.removeProperty(token)
+	}
+	for (const node of document.querySelectorAll('[data-i18n]')) {
+		node.textContent = translate(node.dataset.i18n)
+	}
+	document.title = document.getElementById('mcp-view-title').textContent
+	return translate
+}
+;
+/* chat/branding.js */
+/*
+ * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+/** @param {string} hex CSS hexadecimal color @return {number} WCAG relative luminance */
+function relativeLuminance(hex) {
+	const rgb = hex.length === 4 ? [...hex.slice(1)].map((digit) => digit.repeat(2)) : hex.slice(1).match(/../g)
+	const [red, green, blue] = rgb.map((pair) => {
+		const channel = parseInt(pair, 16) / 255
+		return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4
+	})
+	return 0.2126 * red + 0.7152 * green + 0.0722 * blue
+}
+
+/**
+ * Use the instance accent only when it meets AA for normal text on the actual view background.
+ * @param {string|null} accent administrator-defined color
+ * @param {string} background view background, in hex
+ * @return {string|null} original accent, or null to use the theme's foreground
+ */
+function accessibleMcpAccent(accent, background) {
+	if (typeof accent !== 'string' || !/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(accent)) return null
+	const foregroundLuminance = relativeLuminance(accent)
+	const backgroundLuminance = relativeLuminance(background)
+	const contrast = (Math.max(foregroundLuminance, backgroundLuminance) + 0.05)
+		/ (Math.min(foregroundLuminance, backgroundLuminance) + 0.05)
+	return contrast >= 4.5 ? accent : null
+}
+
+/**
+ * Render installation branding from the resource's JSON payload.
+ * @param {{name?:string, accent?:string, logo?:string}} branding bundled resource data
+ */
+function applyMcpBranding(branding) {
+	const root = document.documentElement
+	const background = getComputedStyle(root).getPropertyValue('--mcp-background').trim()
+	const accent = accessibleMcpAccent(branding.accent, background)
+	root.style.setProperty('--mcp-accent', accent ?? 'var(--mcp-text)')
+	const name = document.getElementById('mcp-brand-name')
+	name.textContent = branding.name || 'Nextcloud'
+	const logo = document.getElementById('mcp-brand-logo')
+	if (/^data:image\/(?:png|svg\+xml);base64,[a-z0-9+/]+={0,2}$/i.test(branding.logo ?? '')) {
+		logo.src = branding.logo
+		logo.hidden = false
+	}
+}
+;
+/* chat/files-view.js */
+/*
+ * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+ * SPDX-FileCopyrightText: Pictogrammers
+ * SPDX-License-Identifier: AGPL-3.0-or-later AND Apache-2.0
+ */
+
+// Material Design Icons: folder and file-document-outline (Pictogrammers, Apache-2.0).
+const mcpFileIcons = {
+	folder: 'M10,4H4C2.89,4 2,4.89 2,6V18A2,2 0 0,0 4,20H20A2,2 0 0,0 22,18V8C22,6.89 21.1,6 20,6H12L10,4Z',
+	file: 'M6,2A2,2 0 0,0 4,4V20A2,2 0 0,0 6,22H18A2,2 0 0,0 20,20V8L14,2H6M6,4H13V9H18V20H6V4M8,12V14H16V12H8M8,16V18H13V16H8Z',
+}
+
+/** Return a page made by the Files tools, or throw for an unavailable result. */
+function mcpFilesPage(result) {
+	const page = result?.structuredContent?.filesBrowser
+	if (result?.isError || !['folder', 'search', 'tree'].includes(page?.kind) || !Array.isArray(page.entries)) {
+		throw new Error('Files result unavailable')
+	}
+	return page
+}
+
+/** Return the server offset only when the Files listing advertises another page. */
+function nextMcpFilesOffset(page) {
+	return page?.hasMore === true && Number.isSafeInteger(page.nextOffset) ? page.nextOffset : null
+}
+
+/** Decode a Files preview into passive content that can be rendered in the sandbox. */
+function mcpFilePreview(result, image) {
+	if (result?.isError || !Array.isArray(result?.content)) return { status: 'Preview unavailable.' }
+	if (image) {
+		const block = result.content.find((item) => item?.type === 'image')
+		if (['image/png', 'image/jpeg', 'image/webp', 'image/gif'].includes(block?.mimeType)
+			&& typeof block.data === 'string' && /^[a-z0-9+/]+={0,2}$/i.test(block.data)) {
+			return { image: 'data:' + block.mimeType + ';base64,' + block.data, status: 'Image preview' }
+		}
+	} else {
+		const value = result.content.find((item) => item?.type === 'text')?.text
+		if (typeof value === 'string' && value.trim() !== '') {
+			const characters = [...value]
+			const cut = characters.length > 2000 || result.structuredContent?.truncated === true
+			return { text: characters.slice(0, 2000).join(''), status: cut ? 'Text excerpt' : 'Text preview' }
+		}
+	}
+	return { status: 'Preview unavailable.' }
+}
+
+/** Build a keyboard-accessible row with the visible metadata and the original path. */
+function mcpFileRow(template, file, showPath, locale, open) {
+	const row = template.content.firstElementChild.cloneNode(true)
+	const button = row.querySelector('button')
+	button.dataset.kind = file.isDir ? 'folder' : 'file'
+	row.querySelector('svg path').setAttribute('d', mcpFileIcons[file.isDir ? 'folder' : 'file'])
+	row.querySelector('strong').textContent = file.name
+	const path = row.querySelector('.path')
+	path.hidden = !showPath
+	path.textContent = file.path
+	const details = []
+	if (!file.isDir && Number.isFinite(file.size) && file.size >= 0) {
+		const unit = file.size >= 1024 * 1024 ? 'megabyte' : (file.size >= 1024 ? 'kilobyte' : 'byte')
+		const scale = { byte: 1, kilobyte: 1024, megabyte: 1024 * 1024 }
+		details.push(new Intl.NumberFormat(locale, { style: 'unit', unit, maximumFractionDigits: 1 }).format(file.size / scale[unit]))
+	}
+	const modified = new Date(file.mtime)
+	if (Number.isFinite(modified.getTime())) {
+		details.push(new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' }).format(modified))
+	}
+	row.querySelector('.details').textContent = details.join(' · ')
+	button.addEventListener('click', () => open(file, button))
+	return row
+}
+;
+/* chat/files.js */
+/*
+ * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+;(function () {
+	'use strict'
+
+	const element = (name) => document.getElementById('mcp-files-' + name)
+	const dictionary = JSON.parse(document.getElementById('mcp-translations').textContent)
+	const branding = JSON.parse(document.getElementById('mcp-branding').textContent)
+	const screenPageSize = 8
+	const folderPageSize = 25
+	const history = []
+	let page
+	let screenOffset = 0
+	let translate = (text) => text
+	let loading = true
+	let initialTimeout
+	let connected = false
+	let canBrowse = false
+	let pending
+	let status = 'Loading files…'
+	let preview
+
+	const bridge = createMcpAppBridge({
+		name: 'MCP for Cloud files',
+		version: '1',
+		tools: ['files_list', 'files_search', 'files_read', 'files_image_view'],
+		onContext(context) {
+			translate = applyMcpAppContext(context, dictionary)
+			applyMcpBranding(branding)
+			draw()
+		},
+		onResult(result) {
+			if (!loading) return
+			finishInitial()
+			try {
+				showPage(mcpFilesPage(result))
+			} catch {
+				failListing()
+			}
+		},
+		onCancel() {
+			if (loading) {
+				finishInitial()
+				failListing()
+			} else if (pending) {
+				const { fail } = pending
+				pending = undefined
+				fail()
+				controls()
+			}
+		},
+	})
+
+	function finishInitial() {
+		loading = false
+		window.clearTimeout(initialTimeout)
+	}
+
+	function draw() {
+		const location = element('location')
+		location.textContent = page?.kind === 'search'
+			? translate('Search results') + ' · ' + page.query
+			: (page?.path ?? '')
+		const locale = document.documentElement.lang
+		const shown = page?.entries.slice(screenOffset, screenOffset + screenPageSize) ?? []
+		const rows = shown.map((file) => mcpFileRow(element('row'), file, page.kind !== 'folder', locale, open))
+		element('entries').replaceChildren(...rows)
+		const start = (page?.offset ?? 0) + screenOffset
+		const number = new Intl.NumberFormat(locale)
+		element('range').textContent = shown.length === 0 ? '' : number.format(start + 1) + '–' + number.format(start + shown.length)
+		controls()
+	}
+
+	function controls() {
+		const browsing = canBrowse && !pending && !loading
+		const previous = screenOffset > 0 || page?.offset > 0
+		const next = screenOffset + screenPageSize < (page?.entries.length ?? 0) || nextMcpFilesOffset(page) !== null
+		element('search').hidden = connected && !canBrowse
+		element('query').disabled = element('submit').disabled = !browsing
+		element('back').hidden = history.length === 0
+		element('back').disabled = !browsing
+		element('root').disabled = !browsing || (page?.kind === 'folder' && page.path === '/' && page.offset === 0)
+		element('previous').disabled = !!pending || !previous || (screenOffset === 0 && !canBrowse)
+		element('next').disabled = !!pending || !next || (screenOffset + screenPageSize >= (page?.entries.length ?? 0) && !canBrowse)
+		element('pages').hidden = !previous && !next
+		element('status').textContent = translate(status)
+		for (const button of element('entries').querySelectorAll('button')) {
+			button.disabled = loading || !connected || !!pending || (button.dataset.kind === 'folder' && !canBrowse)
+		}
+		drawPreview()
+	}
+
+	function drawPreview() {
+		element('preview').hidden = !preview
+		const image = element('image')
+		const text = element('text')
+		const source = preview?.image
+		image.hidden = !source
+		if (source && image.getAttribute('src') !== source) image.setAttribute('src', source)
+		if (!source) image.removeAttribute('src')
+		image.alt = preview?.file.name ?? ''
+		text.hidden = !preview?.text
+		text.textContent = preview?.text ?? ''
+		if (!preview) return
+		element('preview-name').textContent = preview.file.name
+		element('preview-status').textContent = translate(preview.status)
+		element('select').disabled = !connected || !!pending || preview.selected || !/^[1-9]\d*$/.test(preview.file.id)
+		element('close').disabled = !!pending
+	}
+
+	function showPage(next, offset = 0) {
+		page = next
+		screenOffset = offset
+		preview = undefined
+		status = page.entries.length === 0 ? 'No files found.' : ''
+		if (page.truncated) status = 'This tree reached its result limit. Open a folder to see its contents.'
+		draw()
+	}
+
+	function failListing() {
+		status = 'Could not load files.'
+		controls()
+	}
+
+	/** Serializes actions and ignores responses after tool-cancelled. */
+	async function run(task, done, fail) {
+		if (pending) return
+		const attempt = { fail }
+		pending = attempt
+		controls()
+		try {
+			const result = await task()
+			if (pending === attempt) done(result)
+		} catch {
+			if (pending === attempt) fail()
+		} finally {
+			if (pending === attempt) {
+				pending = undefined
+				controls()
+			}
+		}
+	}
+
+	function browse(tool, args, { forward = false, back = false, offset = 0, last = false } = {}) {
+		if (!canBrowse || loading) return
+		status = 'Loading files…'
+		run(() => bridge.callTool(tool, args), (result) => {
+			const next = mcpFilesPage(result)
+			if (forward && page) history.push({ page, screenOffset })
+			if (back) history.pop()
+			const lastScreen = screenPageSize * Math.floor(Math.max(0, next.entries.length - 1) / screenPageSize)
+			showPage(next, last ? lastScreen : Math.min(offset, lastScreen))
+			element('location').focus()
+		}, failListing)
+	}
+
+	function folder(path, offset = 0, limit = folderPageSize, options) {
+		browse('files_list', { path, offset, limit }, options)
+	}
+
+	function flip(direction) {
+		const nextScreen = screenOffset + screenPageSize * direction
+		const nextPage = nextMcpFilesOffset(page)
+		if (nextScreen >= 0 && nextScreen < page.entries.length) {
+			showPage(page, nextScreen)
+			element('location').focus()
+		} else if (direction === 1 && nextPage !== null) {
+			folder(page.path, nextPage, page.limit)
+		} else if (direction === -1 && page.offset > 0) {
+			folder(page.path, Math.max(0, page.offset - page.limit), page.limit, { last: true })
+		}
+	}
+
+	function open(file, button) {
+		if (!connected || pending) return
+		if (file.isDir) {
+			folder(file.path, 0, folderPageSize, { forward: true })
+			return
+		}
+		preview = { file, button, status: 'Loading preview…', selected: false }
+		if (canBrowse) {
+			const image = file.mime?.startsWith('image/')
+			run(() => image ? bridge.callTool('files_image_view', { path: file.path, max_size: 768 })
+				: bridge.callTool('files_read', { path: file.path }),
+			(result) => Object.assign(preview, mcpFilePreview(result, image)),
+			() => { preview.status = 'Preview unavailable.' })
+		} else {
+			preview.status = 'Preview unavailable.'
+			controls()
+		}
+		element('preview-name').focus()
+	}
+
+	element('search').addEventListener('submit', (event) => {
+		event.preventDefault()
+		const query = element('query').value
+		if (!pending && query.trim()) browse('files_search', { query }, { forward: true })
+	})
+	element('root').addEventListener('click', () => folder('/', 0, folderPageSize, { forward: true }))
+	element('back').addEventListener('click', () => {
+		const back = history.at(-1)
+		if (back.page.kind === 'folder') {
+			folder(back.page.path, back.page.offset, back.page.limit, { back: true, offset: back.screenOffset })
+		} else {
+			history.pop()
+			showPage(back.page, back.screenOffset)
+			element('location').focus()
+		}
+	})
+	element('previous').addEventListener('click', () => flip(-1))
+	element('next').addEventListener('click', () => flip(1))
+	element('close').addEventListener('click', () => {
+		const { file, button } = preview
+		preview = undefined
+		controls()
+		if (button.isConnected) button.focus()
+		else (element('entries').querySelectorAll('button')[page.entries.slice(screenOffset).indexOf(file)] ?? element('location')).focus()
+	})
+	element('select').addEventListener('click', () => {
+		const { path, id } = preview.file
+		preview.status = 'Adding file to the chat…'
+		run(() => bridge.updateModelContext({ structuredContent: { selected_file: { path, id } } }), () => {
+			preview.selected = true
+			preview.status = 'File selected for the chat.'
+		}, () => { preview.status = 'Could not select this file for the chat.' })
+		element('preview-status').focus()
+	})
+
+	applyMcpBranding(branding)
+	bridge.connect().then((capabilities) => {
+		connected = true
+		canBrowse = !!capabilities?.serverTools
+		if (loading) initialTimeout = window.setTimeout(() => {
+			finishInitial()
+			failListing()
+		}, 10000)
+		controls()
+	}).catch(() => {
+		finishInitial()
+		failListing()
+	})
+})()
+</script>
+</body>
+</html>

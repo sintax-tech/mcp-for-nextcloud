@@ -6,6 +6,7 @@
 declare(strict_types=1);
 namespace OCA\Mcp\Tests\Unit\Access\ResourceScope;
 
+use OCA\Mcp\Access\Grants\NewsAvailability;
 use OCA\Mcp\Db\PolicyEventsMapper;
 use OCA\Mcp\Db\PolicyStateMapper;
 use OCA\Mcp\Db\ResourceScopeMapper;
@@ -159,7 +160,7 @@ final class ScopeFixture {
 			new \OCA\Mcp\Db\GroupGrantsMapper($this->db), $life,
 			new \OCA\Mcp\Access\Policy\GroupTrustObserver($this->db, $writer, $life, $this->mock(\Psr\Log\LoggerInterface::class)),
 			$apps, $logs, new ResourceScopeMapper($this->db),
-			new \OCA\Mcp\Access\ResourceScope\Groups\GroupScopeReader(new \OCA\Mcp\Db\GroupResourceScopeMapper($this->db), new \OCA\Mcp\Access\ResourceScope\Groups\GroupScopeSource($groups)));
+			new \OCA\Mcp\Access\ResourceScope\Groups\GroupScopeReader(new \OCA\Mcp\Db\GroupResourceScopeMapper($this->db), new \OCA\Mcp\Access\ResourceScope\Groups\GroupScopeSource($groups)), $this->mock(NewsAvailability::class));
 	}
 
 	/** The GrantPolicy the tools read, over resolver($writer). */

@@ -50,6 +50,7 @@ declare(strict_types=1);
         <?php foreach ($_['unsupportedApps'] as $app) { ?>
             <p class="mcp-unsupported-app"><?php p($l->t('%1$s %2$s is installed, but MCP for Cloud supports it from version %3$s on. Its tools stay hidden until the app is updated; the saved permissions are kept.', [$app['name'], $app['installed'], $app['required']])); ?></p>
         <?php } ?>
+        <p id="mcp-news-compatibility" class="mcp-unsupported-app" role="status" hidden></p>
         <div class="mcp-toolbar">
             <input type="search" id="mcp-search" placeholder="<?php p($l->t('Search user (name, user ID or e-mail)')); ?>" aria-label="<?php p($l->t('Search user')); ?>">
             <select id="mcp-group" aria-label="<?php p($l->t('Group')); ?>">

@@ -43,6 +43,8 @@
 				eligibility_unknown: t('mcp', 'Unknown: whether the user may connect depends on a group whose policy cannot be confirmed now.'),
 				connection: t('mcp', 'The user has not switched on their MCP connection.'),
 				app: t('mcp', 'The app of this module is not available to the user.'),
+				news_version: t('mcp', 'The installed News version is incompatible with this Nextcloud release.'),
+				news_api: t('mcp', 'The installed News app does not provide the required article API.'),
 				logs_available: t('mcp', 'The server log cannot be read on this instance.'),
 				logs_role: t('mcp', 'The user does not have the role needed to read the server log.'),
 				grant_fold: t('mcp', 'The permission migration must finish before this module can be used.'),

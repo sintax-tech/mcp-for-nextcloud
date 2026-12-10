@@ -6,6 +6,7 @@
 declare(strict_types=1);
 namespace OCA\Mcp\Tests\Unit\Access\ResourceScope;
 
+use OCA\Mcp\Access\Grants\NewsAvailability;
 use OCA\Mcp\Tests\Unit\Access\ResourceScope\ScopeFixture;
 use OCA\Mcp\Tests\Unit\Access\ResourceScope\ScopeBoundarySources;
 
@@ -36,7 +37,7 @@ final class ScopeBoundariesTest extends TestCase {
 		$policy = $this->createMock(GrantPolicy::class);
 		$policy->method('forUsers')->willReturnCallback(static fn (array $uids): array => array_fill_keys($uids, []));
 		return new GrantMatrix($policy, $this->createMock(IUserManager::class), $this->createMock(IGroupManager::class),
-			$this->createMock(IAppManager::class), $this->createMock(LogsAccess::class), $scopes);
+			$this->createMock(IAppManager::class), $this->createMock(LogsAccess::class), $scopes, $this->createStub(NewsAvailability::class));
 	}
 
 	public function testTheMatrixShowsModeAndCountWithoutIdsOrNames(): void {

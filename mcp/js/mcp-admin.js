@@ -1436,7 +1436,7 @@
 				return t('mcp', 'Read and analyze the server log; starts off')
 			}
 			if (module === 'news' && operation === 'read') {
-				return t('mcp', 'List and search feeds and read articles as untrusted plain text; starts off')
+				return t('mcp', 'List subscribed feeds, filter articles, and read articles as untrusted plain text; starts off')
 			}
 			if (module === 'collectives' && operation === 'collective.create') {
 				return t('mcp', 'Create new collectives, each with its own new team owned by the user; starts off')
@@ -1768,6 +1768,7 @@
 					return
 				}
 				context.state.data = data
+				renderNewsCompatibility(data.newsIncompatibility)
 				context.render()
 			} catch (e) {
 				if (seq !== loadSeq) {
@@ -1781,6 +1782,18 @@
 					context.table.classList.remove('mcp-loading')
 				}
 			}
+		}
+
+		/** @param {string|null} reason installation-level News compatibility gate from the matrix API */
+		function renderNewsCompatibility(reason) {
+			const notice = context.table.ownerDocument?.getElementById('mcp-news-compatibility')
+			if (!notice) return
+			const message = {
+				news_version: t('mcp', 'The installed News version is incompatible with this Nextcloud release.'),
+				news_api: t('mcp', 'The installed News app does not provide the required article API.'),
+			}[reason]
+			notice.hidden = !message
+			notice.textContent = message ? message + ' ' + t('mcp', 'Your saved permissions are kept.') : ''
 		}
 
 		/** Replaces the body with an error row and a retry button, keeping the last header.
@@ -9561,6 +9574,8 @@
 				eligibility_unknown: t('mcp', 'Unknown: whether the user may connect depends on a group whose policy cannot be confirmed now.'),
 				connection: t('mcp', 'The user has not switched on their MCP connection.'),
 				app: t('mcp', 'The app of this module is not available to the user.'),
+				news_version: t('mcp', 'The installed News version is incompatible with this Nextcloud release.'),
+				news_api: t('mcp', 'The installed News app does not provide the required article API.'),
 				logs_available: t('mcp', 'The server log cannot be read on this instance.'),
 				logs_role: t('mcp', 'The user does not have the role needed to read the server log.'),
 				grant_fold: t('mcp', 'The permission migration must finish before this module can be used.'),

@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Unit;
 
+use OCA\Mcp\Access\Grants\NewsAvailability;
 use OCP\Config\IUserConfig;
 use OCP\IConfig;
 use PHPUnit\Framework\TestCase;
@@ -138,7 +139,7 @@ final class InMemoryConfig {
 			new \OCA\Mcp\Db\GroupGrantsMapper($db), $life,
 			new \OCA\Mcp\Access\Policy\GroupTrustObserver($db, $writer, $life, new \Psr\Log\NullLogger()),
 			$mock(\OCP\App\IAppManager::class), $logs, new \OCA\Mcp\Db\ResourceScopeMapper($db),
-			new \OCA\Mcp\Access\ResourceScope\Groups\GroupScopeReader(new \OCA\Mcp\Db\GroupResourceScopeMapper($db), new \OCA\Mcp\Access\ResourceScope\Groups\GroupScopeSource($manager)));
+			new \OCA\Mcp\Access\ResourceScope\Groups\GroupScopeReader(new \OCA\Mcp\Db\GroupResourceScopeMapper($db), new \OCA\Mcp\Access\ResourceScope\Groups\GroupScopeSource($manager)), $mock(NewsAvailability::class));
 	}
 
 	/**

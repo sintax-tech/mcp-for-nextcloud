@@ -90,7 +90,7 @@
 				return t('mcp', 'Read and analyze the server log; starts off')
 			}
 			if (module === 'news' && operation === 'read') {
-				return t('mcp', 'List and search feeds and read articles as untrusted plain text; starts off')
+				return t('mcp', 'List subscribed feeds, filter articles, and read articles as untrusted plain text; starts off')
 			}
 			if (module === 'collectives' && operation === 'collective.create') {
 				return t('mcp', 'Create new collectives, each with its own new team owned by the user; starts off')

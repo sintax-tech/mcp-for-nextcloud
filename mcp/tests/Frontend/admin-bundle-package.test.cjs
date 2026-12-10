@@ -78,3 +78,35 @@ test('the packaged admin bundle installs the same access levels as the sources',
 	assert.deepEqual(plain(page.McpAdminPollsGrants.levelLabels()), plain(sources.McpAdminPollsGrants.levelLabels()))
 	assert.equal(page.McpAdminMailGrants.writeWarning([{ module: 'mail', operation: 'send' }]), sources.McpAdminMailGrants.writeWarning([{ module: 'mail', operation: 'send' }]))
 })
+
+test('the packaged matrix explains why News is unavailable and clears the notice on recovery', { skip }, async () => {
+	const page = emptyPage()
+	page.URLSearchParams = URLSearchParams
+	vm.runInNewContext(extractMember(archive, 'mcp/js/mcp-admin.js'), page)
+	const notice = { hidden: true, textContent: '' }
+	const table = {
+		ownerDocument: { getElementById: (id) => id === 'mcp-news-compatibility' ? notice : null },
+		setAttribute() {},
+		classList: { add() {}, remove() {} },
+	}
+	let reason = 'news_version'
+	const context = {
+		table, state: {}, api: async () => ({ newsIncompatibility: reason }), render() {},
+		renderError: () => assert.fail('Matrix failed to load'),
+	}
+	page.OCA.Mcp.Admin.modules.matrix.loading(context)
+
+	await context.load()
+	assert.equal(notice.hidden, false)
+	assert.equal(notice.textContent, 'The installed News version is incompatible with this Nextcloud release. Your saved permissions are kept.')
+
+	reason = 'news_api'
+	await context.load()
+	assert.equal(notice.hidden, false)
+	assert.equal(notice.textContent, 'The installed News app does not provide the required article API. Your saved permissions are kept.')
+
+	reason = null
+	await context.load()
+	assert.equal(notice.hidden, true)
+	assert.equal(notice.textContent, '')
+})

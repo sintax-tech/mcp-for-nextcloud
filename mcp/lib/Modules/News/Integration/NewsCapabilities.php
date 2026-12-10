@@ -8,13 +8,15 @@ declare(strict_types=1);
 namespace OCA\Mcp\Modules\News\Integration;
 
 use Closure;
+use OCA\Mcp\Access\Grants\NewsAvailability;
 use OCA\Mcp\Mcp\Tools\CapabilityProbe;
 use OCA\Mcp\Platform\Compat\AppEnablement;
 use OCP\App\IAppManager;
 use OCP\Util;
+use Throwable;
 
 /** Fail-closed, lazy native API detection; no News service is resolved during catalogue discovery. */
-final class NewsCapabilities implements CapabilityProbe {
+final class NewsCapabilities implements CapabilityProbe, NewsAvailability {
 	/** Capability key required by every News tool. */
 	public const KEY = 'news.native';
 	/** Exact releases proved in containers per Nextcloud major. */
@@ -23,6 +25,10 @@ final class NewsCapabilities implements CapabilityProbe {
 	private const EXCLUSIVE_MAXIMUM = [34 => '29.0.0', 35 => '30.0.0'];
 
 	private ?Closure $nativeProbe;
+	private ?string $status = null;
+
+	private const SUPPORTED = 'supported';
+	private const DISABLED = 'disabled';
 
 	/**
 	 * @param IAppManager $apps Installed/enabled News version.
@@ -51,32 +57,53 @@ final class NewsCapabilities implements CapabilityProbe {
 		return $key === self::KEY && $this->native();
 	}
 
-	/** @return bool Whether News is enabled, within the proven release line, and exposes the expected native surface. */
+	/** @return bool Whether News is enabled, within the proven release line, and exposes the native surface. */
 	public function native(): bool {
-		if (!$this->supportsVersion()) {
-			return false;
-		}
-		if ($this->nativeProbe === null) {
-			return (new NewsSurface())->supported();
-		}
-		foreach (NewsSurface::MEMBERS as [$class, $member]) {
-			if (!($this->nativeProbe)($class, $member)) {
-				return false;
-			}
-		}
-		return true;
+		return $this->status() === self::SUPPORTED;
 	}
 
-	/** @return bool Whether News is enabled for anyone and within the proven release range for this server major. */
-	private function supportsVersion(): bool {
+	/** {@inheritDoc} */
+	public function incompatibility(): ?string {
+		try {
+			$status = $this->status();
+			return match ($status) {
+				self::VERSION, self::API => $status,
+				default => null,
+			};
+		} catch (Throwable) {
+			return self::API;
+		}
+	}
+
+	/** @return string Installation status, evaluated once after a successful check. */
+	private function status(): string {
+		return $this->status ??= $this->detect();
+	}
+
+	/** @return string Availability or the first blocking installation condition. */
+	private function detect(): string {
 		$version = (string)$this->apps->getAppVersion('news');
 		if ($version === '') {
-			return false;
+			return AppEnablement::forAnyone($this->apps, 'news') ? self::API : self::DISABLED;
 		}
 		$major = $this->nextcloudMajor ?? (int)Util::getVersion()[0];
 		$minimum = self::PROVEN[$major] ?? null;
 		$maximum = self::EXCLUSIVE_MAXIMUM[$major] ?? null;
-		return $minimum !== null && $maximum !== null && version_compare($version, $minimum, '>=')
-			&& version_compare($version, $maximum, '<') && AppEnablement::forAnyone($this->apps, 'news');
+		if ($minimum === null || $maximum === null || version_compare($version, $minimum, '<')
+			|| version_compare($version, $maximum, '>=')) {
+			return self::VERSION;
+		}
+		if (!AppEnablement::forAnyone($this->apps, 'news')) {
+			return self::DISABLED;
+		}
+		if ($this->nativeProbe === null) {
+			return (new NewsSurface())->supported() ? self::SUPPORTED : self::API;
+		}
+		foreach (NewsSurface::MEMBERS as [$class, $member]) {
+			if (!($this->nativeProbe)($class, $member)) {
+				return self::API;
+			}
+		}
+		return self::SUPPORTED;
 	}
 }

@@ -11020,12 +11020,11 @@
                                     "maximum": 100,
                                     "default": 50
                                 },
-                                "offset": {
-                                    "type": "integer",
-                                    "description": "Articles to skip in pubDate desc, id desc order (0 to 10000).",
-                                    "minimum": 0,
-                                    "maximum": 10000,
-                                    "default": 0
+                                "cursor": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 192,
+                                    "description": "nextCursor from the previous page, with the same filters. Omit for the first page."
                                 }
                             },
                             "additionalProperties": false

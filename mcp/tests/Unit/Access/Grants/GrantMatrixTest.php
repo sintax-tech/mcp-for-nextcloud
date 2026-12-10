@@ -13,6 +13,7 @@ use OCA\Mcp\Tests\Unit\InMemoryConfig;
 use InvalidArgumentException;
 use OCA\Mcp\Access\Grants\GrantMatrix;
 use OCA\Mcp\Access\Grants\GrantCatalog;
+use OCA\Mcp\Modules\News\Integration\NewsCapabilities;
 use PHPUnit\Framework\TestCase;
 
 final class GrantMatrixTest extends TestCase {
@@ -25,6 +26,30 @@ final class GrantMatrixTest extends TestCase {
 		}
 		$this->fx->addUser('ana', 'Ana Souza', 'ana.souza@corp.example', true, ['sales']);
 		$this->fx->addUser('bruno', 'Bruno Lima', 'b.lima@corp.example', false);
+	}
+
+	public function testNewsCompatibilityHidesTheCatalogAndPreservesSavedGrants(): void {
+		$this->fx->enabledApps[] = 'news';
+		$this->fx->appVersions['news'] = '28.7.0';
+		$this->fx->config->user['ana']['mcp']['grant_news_read'] = '1';
+		$cases = [
+			['28.7.0', true, 'news_version'],
+			['29.0.0', false, 'news_api'],
+			['29.0.0', true, null],
+		];
+		foreach ($cases as [$version, $shape, $reason]) {
+			$apps = $this->createStub(\OCP\App\IAppManager::class);
+			$apps->method('getAppVersion')->willReturn($version);
+			$apps->method('isEnabledForAnyone')->willReturn(true);
+			$probe = new NewsCapabilities($apps, 35, static fn (): bool => $shape);
+			$page = $this->fx->matrix($probe)->page('Ana Souza', '', 1);
+			self::assertSame($reason === null, $probe->native());
+			self::assertSame($reason, $page['newsIncompatibility']);
+			self::assertSame($reason === null, $page['appsEnabled']['news']);
+			self::assertSame($reason === null, $page['users'][0]['appsEnabled']['news']);
+			self::assertSame(['read'], $page[$reason === null ? 'catalog' : 'unavailableCatalog']['news']);
+			self::assertTrue($page['users'][0]['grants']['news']['read']);
+		}
 	}
 
 	public function testCalendarCatalogOffersEveryOperationWithoutAnySelftest(): void {

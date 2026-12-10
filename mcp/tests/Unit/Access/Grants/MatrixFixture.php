@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Unit\Access\Grants;
 
+use OCA\Mcp\Access\Grants\NewsAvailability;
 use OCA\Mcp\Access\Grants\GrantMatrix;
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Tests\Unit\InMemoryConfig;
@@ -68,9 +69,9 @@ final class MatrixFixture {
 		}
 	}
 
-	public function matrix(): GrantMatrix {
+	public function matrix(?NewsAvailability $news = null): GrantMatrix {
 		return new GrantMatrix($this->policy, $this->userManager(), $this->groupManager(), $this->appManager(), $this->logsAccess(),
-			new \OCA\Mcp\Db\ResourceScopeMapper($this->scopeDb->connection()));
+			new \OCA\Mcp\Db\ResourceScopeMapper($this->scopeDb->connection()), $news ?? $this->mock(NewsAvailability::class));
 	}
 
 	/** The role gate of the logs module over the same config and groups; members of 'admin' are the administrators. */

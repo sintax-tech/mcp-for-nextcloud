@@ -3005,6 +3005,10 @@
     "List News feeds" : "Listar feeds do Notícias",
     "List News items" : "Listar artigos do Notícias",
     "Read News article" : "Ler artigo do Notícias",
-    "List and search feeds and read articles as untrusted plain text; starts off" : "Listar e pesquisar feeds e ler artigos como texto simples não confiável; começa desligado"
+    "List subscribed feeds, filter articles, and read articles as untrusted plain text; starts off" : "Listar feeds assinados, filtrar artigos e ler artigos como texto simples não confiável; começa desligado",
+    "Invalid News cursor. Use nextCursor with the same filters, or omit it to restart." : "Cursor do Notícias inválido. Use nextCursor com os mesmos filtros ou omita o cursor para reiniciar.",
+    "The installed News version is incompatible with this Nextcloud release." : "A versão instalada do Notícias é incompatível com esta versão do Nextcloud.",
+    "The installed News app does not provide the required article API." : "O app Notícias instalado não disponibiliza a API de artigos necessária.",
+    "Your saved permissions are kept." : "As permissões salvas são mantidas."
 },"pluralForm" : "nplurals=3; plural=(n == 0 || n == 1) ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;"
 }

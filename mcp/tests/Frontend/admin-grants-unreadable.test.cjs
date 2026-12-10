@@ -51,7 +51,7 @@ function kit({ badRead = false, status = 200 } = {}) {
 		renderRow: () => { throw new Error('Unreadable save must not replace a row') },
 		levelLabels: () => ({}), moduleLabels: () => ({}), pendingUndo: null, undoButton: node(),
 	}
-	const functions = ['async function api(', 'async function load(', 'async function reloadLocked(', 'async function policyError(',
+	const functions = ['async function api(', 'async function load(', 'function renderNewsCompatibility(', 'async function reloadLocked(', 'async function policyError(',
 		'function permissionCell(', 'function setBulkBusy(', 'function bulkPlan(', 'async function sendCommand(', 'async function bulk(', 'async function undoBulk(']
 	const serviceStart = source.indexOf("\tserviceBox.addEventListener('change',")
 	const serviceEnd = source.indexOf("\n\twindow.addEventListener('mcp-group-policy-saved'", serviceStart)

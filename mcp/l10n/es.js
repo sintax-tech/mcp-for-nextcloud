@@ -3007,6 +3007,10 @@ OC.L10N.register(
     "List News feeds" : "Listar fuentes de Noticias",
     "List News items" : "Listar artículos de Noticias",
     "Read News article" : "Leer artículo de Noticias",
-    "List and search feeds and read articles as untrusted plain text; starts off" : "Listar y buscar fuentes y leer artículos como texto plano no confiable; comienza desactivado"
+    "List subscribed feeds, filter articles, and read articles as untrusted plain text; starts off" : "Listar las fuentes a las que estás suscrito, filtrar artículos y leerlos como texto sin formato no fiable; está desactivado inicialmente",
+    "Invalid News cursor. Use nextCursor with the same filters, or omit it to restart." : "Cursor de Noticias no válido. Usa nextCursor con los mismos filtros u omítelo para volver a empezar.",
+    "The installed News version is incompatible with this Nextcloud release." : "La versión instalada de Noticias no es compatible con esta versión de Nextcloud.",
+    "The installed News app does not provide the required article API." : "La aplicación Noticias instalada no proporciona la API de artículos necesaria.",
+    "Your saved permissions are kept." : "Se conservan los permisos guardados."
 },
 "nplurals=3; plural=n == 1 ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;");

@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Unit\Modules\News;
 
+use OCA\Mcp\Access\Grants\NewsAvailability;
 use OCA\Mcp\Mcp\Tools\Discovery\CapabilityRegistry;
 use OCA\Mcp\Modules\News\Integration\NewsCapabilities;
 use OCA\Mcp\Modules\News\Integration\NewsSurface;
@@ -15,6 +16,7 @@ use OCP\App\IAppManager;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
@@ -77,6 +79,7 @@ final class NewsCapabilitiesTest extends TestCase {
 				static fn (string $c, string $m): bool => !($c === $class && $m === $member),
 			);
 			self::assertFalse($cap->supports(NewsCapabilities::KEY), "missing $class::$member");
+			self::assertSame(NewsAvailability::API, $cap->incompatibility());
 		}
 	}
 
@@ -112,12 +115,29 @@ final class NewsCapabilitiesTest extends TestCase {
 		self::assertFalse($registry->supports(NewsCapabilities::KEY));
 	}
 
-	/** @return void Boot registration only declares the lazy capability probe without eager service bindings. */
-	public function testRegistrationRegistersNoServicesAndDeclaresProbe(): void {
+	/** @return void A version below the NC35 line reports the same rejection before checking native classes. */
+	public function testIncompatibilityAndToolDiscoveryShareTheInstallationResult(): void {
+		$apps = $this->createMock(IAppManager::class);
+		$apps->expects(self::once())->method('getAppVersion')->with('news')->willReturn('28.7.0');
+		$probe = new NewsCapabilities($apps, 35, static fn (): bool => throw new RuntimeException('must not probe classes'));
+		self::assertSame(NewsAvailability::VERSION, $probe->incompatibility());
+		self::assertFalse($probe->supports(NewsCapabilities::KEY));
+	}
+
+	/** @return void Boot binds the admin port lazily to the same probe used by tool discovery. */
+	public function testRegistrationBindsAdminPortToTheProbe(): void {
 		$registration = new NewsRegistration();
 		$context = $this->createMock(IRegistrationContext::class);
-		$context->expects(self::never())->method('registerService');
+		$probe = new NewsCapabilities($this->apps('29.0.0'), 35);
+		$container = $this->createMock(ContainerInterface::class);
+		$container->expects(self::once())->method('get')->with(NewsCapabilities::class)->willReturn($probe);
+		$factory = null;
+		$context->expects(self::once())->method('registerService')->with(NewsAvailability::class)
+			->willReturnCallback(static function (string $service, callable $boundFactory) use (&$factory): void {
+				$factory = $boundFactory;
+			});
 		$registration->register($context);
 		self::assertSame([NewsCapabilities::class], $registration->probes());
+		self::assertSame($probe, $factory($container));
 	}
 }

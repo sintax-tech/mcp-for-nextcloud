@@ -8,7 +8,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Access\Policy\Resolution;
 
 /**
- * The first gate that blocks, in the order of the effective access: account, service, eligibility, connection, app,
+ * The first gate that blocks, in the order of the effective access: account, service, eligibility, connection, News compatibility, app,
  * logs, grant, then the resource scope (gate resource_scope, reason out_of_scope; resource_scope_unknown when the
  * scope could not be read). The exclusion tags and the native ACL come after, at the consumer.
  */

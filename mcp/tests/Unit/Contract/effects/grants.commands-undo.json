@@ -870,7 +870,8 @@
                                     "notifications": false,
                                     "availability": false,
                                     "status": false,
-                                    "routines": true
+                                    "routines": true,
+                                    "news": false
                                 },
                                 "eligible": true,
                                 "connected": true,
@@ -1001,6 +1002,9 @@
                                     "status": {
                                         "read": false,
                                         "edit": false
+                                    },
+                                    "news": {
+                                        "read": false
                                     },
                                     "routines": {
                                         "prepare": false,
@@ -1414,6 +1418,12 @@
                                                 "groupIds": []
                                             }
                                         },
+                                        "news": {
+                                            "read": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            }
+                                        },
                                         "routines": {
                                             "prepare": {
                                                 "source": "default",
@@ -1488,7 +1498,8 @@
                                     "notifications": false,
                                     "availability": false,
                                     "status": false,
-                                    "routines": true
+                                    "routines": true,
+                                    "news": false
                                 },
                                 "eligible": true,
                                 "connected": true,
@@ -1619,6 +1630,9 @@
                                     "status": {
                                         "read": false,
                                         "edit": false
+                                    },
+                                    "news": {
+                                        "read": false
                                     },
                                     "routines": {
                                         "prepare": false,
@@ -2032,6 +2046,12 @@
                                                 "groupIds": []
                                             }
                                         },
+                                        "news": {
+                                            "read": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            }
+                                        },
                                         "routines": {
                                             "prepare": {
                                                 "source": "default",
@@ -2433,7 +2453,8 @@
                                     "notifications": false,
                                     "availability": false,
                                     "status": false,
-                                    "routines": true
+                                    "routines": true,
+                                    "news": false
                                 },
                                 "eligible": true,
                                 "connected": true,
@@ -2564,6 +2585,9 @@
                                     "status": {
                                         "read": false,
                                         "edit": false
+                                    },
+                                    "news": {
+                                        "read": false
                                     },
                                     "routines": {
                                         "prepare": false,
@@ -2977,6 +3001,12 @@
                                                 "groupIds": []
                                             }
                                         },
+                                        "news": {
+                                            "read": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            }
+                                        },
                                         "routines": {
                                             "prepare": {
                                                 "source": "default",
@@ -3051,7 +3081,8 @@
                                     "notifications": false,
                                     "availability": false,
                                     "status": false,
-                                    "routines": true
+                                    "routines": true,
+                                    "news": false
                                 },
                                 "eligible": true,
                                 "connected": true,
@@ -3182,6 +3213,9 @@
                                     "status": {
                                         "read": false,
                                         "edit": false
+                                    },
+                                    "news": {
+                                        "read": false
                                     },
                                     "routines": {
                                         "prepare": false,
@@ -3591,6 +3625,12 @@
                                                 "groupIds": []
                                             },
                                             "edit": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            }
+                                        },
+                                        "news": {
+                                            "read": {
                                                 "source": "default",
                                                 "groupIds": []
                                             }

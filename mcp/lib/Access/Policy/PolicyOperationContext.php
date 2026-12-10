@@ -26,6 +26,7 @@ final class PolicyOperationContext {
 	 * @param array<string,bool> $apps
 	 * @param list<string> $blocked modules waiting for a grant fold (Access\Grants\Migration\GrantFoldGate): no operation
 	 *        of theirs is admitted, while the matrix still shows what is stored
+	 * @param string|null $newsIncompatibility First installed News compatibility gate, if any.
 	 */
 	public function __construct(
 		public readonly string $revision,
@@ -40,6 +41,7 @@ final class PolicyOperationContext {
 		private ?ScopeGuard $scope,
 		private bool $grantsOnly = false,
 		private array $blocked = [],
+		private ?string $newsIncompatibility = null,
 	) {}
 
 	public function close(): void {
@@ -170,6 +172,7 @@ final class PolicyOperationContext {
 			$eligibility->allowed === null => 'eligibility_unknown',
 			!$assumeActivation && !$eligibility->allowed => 'eligibility',
 			!$assumeActivation && !$this->connected() => 'connection',
+			$module === 'news' && $this->newsIncompatibility !== null => $this->newsIncompatibility,
 			!$assumeActivation && !$this->apps[$module] => 'app',
 			$this->blocked($module) => 'grant_fold',
 			$module === 'logs' && !$this->logsAvailable => 'logs_available',

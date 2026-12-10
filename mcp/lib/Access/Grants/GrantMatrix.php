@@ -48,6 +48,7 @@ class GrantMatrix {
 		private IAppManager $appManager,
 		private LogsAccess $logs,
 		private ResourceScopeMapper $scopes,
+		private NewsAvailability $news,
 	) {}
 
 	/**
@@ -55,7 +56,7 @@ class GrantMatrix {
 	 * @param string $group group id to restrict to, '' for every user
 	 * @param int $page 1-based page number
 	 * @param string $filter key of FILTERS: '' for every user, 'eligible' or 'connected'
-	 * @return array{users: list<array{uid:string, displayName:string, enabled:bool, eligible:bool, connected:bool, grants:array<string, array<string, bool>>, appsEnabled:array<string, bool>}>, page:int, pageSize:int, hasMore:bool, total:int|null, catalog:array<string, list<string>>, unavailableCatalog:array<string, list<string>>, appsEnabled:array<string, bool>, groups:list<array{id:string, displayName:string}>, serviceEnabled:bool}
+	 * @return array{users: list<array{uid:string, displayName:string, enabled:bool, eligible:bool, connected:bool, grants:array<string, array<string, bool>>, appsEnabled:array<string, bool>}>, page:int, pageSize:int, hasMore:bool, total:int|null, catalog:array<string, list<string>>, unavailableCatalog:array<string, list<string>>, newsIncompatibility:?string, appsEnabled:array<string, bool>, groups:list<array{id:string, displayName:string}>, serviceEnabled:bool}
 	 * @throws InvalidArgumentException for a page out of range, an oversized term, an unknown group or filter
 	 */
 	public function page(string $search, string $group, int $page, string $filter = ''): array {
@@ -81,6 +82,7 @@ class GrantMatrix {
 			'total' => $total,
 			'catalog' => $catalog,
 			'appsEnabled' => $appsEnabled,
+			'newsIncompatibility' => $this->news->incompatibility(),
 			'groups' => $this->groups(),
 			'serviceEnabled' => $this->policy->globalEnabled(),
 			'unavailableCatalog' => array_diff_key(GrantCatalog::CATALOG, $catalog),
@@ -94,13 +96,15 @@ class GrantMatrix {
 	public function rows(array $users): array {
 		$state = $this->policy->forUsers(array_map(static fn (IUser $user) => $user->getUID(), $users));
 		$scopes = $this->scopes($users);
-		return array_map(function (IUser $user) use ($state, $scopes): array {
+		$newsCompatible = $this->news->incompatibility() === null;
+		return array_map(function (IUser $user) use ($state, $scopes, $newsCompatible): array {
 			$appsEnabled = [];
 			foreach (self::MODULE_APPS as $module => $app) {
 				$appsEnabled[$module] = $module === self::LOGS
 					? $this->logs->permits($user->getUID())
 					: $app === 'files' || $app === '' || AppEnablement::forUser($this->appManager, $app, $user);
 			}
+			$appsEnabled['news'] = $appsEnabled['news'] && $newsCompatible;
 			$row = [
 				'uid' => $user->getUID(),
 				'displayName' => $user->getDisplayName(),
@@ -147,6 +151,7 @@ class GrantMatrix {
 	public function appsEnabled(): array {
 		$enabled = array_map(fn (string $app) => $app === 'files' || $app === '' || AppEnablement::forAnyone($this->appManager, $app), self::MODULE_APPS);
 		$enabled[self::LOGS] = $this->logs->available();
+		$enabled['news'] = $enabled['news'] && $this->news->incompatibility() === null;
 		return $enabled;
 	}
 

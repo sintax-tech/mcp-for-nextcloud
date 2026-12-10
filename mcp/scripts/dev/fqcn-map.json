@@ -2,6 +2,7 @@
 	"base": "46006682",
 	"psr4": {"OCA\\Mcp\\": "lib/"},
 	"entries": [
+		{"path":"lib/Access/Grants/NewsAvailability.php","fqcn":"OCA\\Mcp\\Access\\Grants\\NewsAvailability","target":"stays","owner":"Access","ticket":null},
 		{"path":"lib/Modules/News/Reading/NewsCursor.php","fqcn":"OCA\\Mcp\\Modules\\News\\Reading\\NewsCursor","target":"stays","owner":"Modules\\\\News","ticket":null},
 		{"path":"lib/Modules/News/Presentation/NewsHtml.php","fqcn":"OCA\\Mcp\\Modules\\News\\Presentation\\NewsHtml","target":"stays","owner":"Modules\\\\News","ticket":null},
 		{"path":"lib/Modules/News/Integration/NewsCapabilities.php","fqcn":"OCA\\Mcp\\Modules\\News\\Integration\\NewsCapabilities","target":"stays","owner":"Modules\\\\News","ticket":null},

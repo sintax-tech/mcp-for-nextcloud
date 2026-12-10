@@ -87,7 +87,10 @@ final class NewsEffectsContractTest extends TestCase {
 		self::assertSame([103, 102], array_column($items['items'], 'id'));
 		self::assertArrayNotHasKey('body', $items['items'][0]);
 		self::assertNull($items['items'][1]['url']);
-		self::assertSame(2, $items['nextOffset']);
+		self::assertIsString($items['nextCursor']);
+		$next = $this->payload('news_list_items', ['limit' => 2, 'cursor' => $items['nextCursor']]);
+		self::assertSame([101], array_column($next['items'], 'id'));
+		self::assertNull($next['nextCursor']);
 
 		$article = $this->payload('news_read_item', ['item_id' => 103, 'max_chars' => 5]);
 		self::assertTrue($article['untrustedNewsData']);

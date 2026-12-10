@@ -15,13 +15,27 @@ const files = require('../../tests/Frontend/fixtures/files-browser.cjs')
 const width = 720
 const reference = new Date('2026-12-10T12:00:00Z')
 const agenda = agendaFixture(reference)
+const contracts = '/Contracts'
+const proposal = 'Proposal & revision #02.docx'
+const imageName = 'Facade.png'
+const proposalPath = `${contracts}/${proposal}`
+const filePage = files.folder(contracts, [
+	{ ...files.imageFile, path: `${contracts}/${imageName}`, name: imageName },
+	{ ...files.textFile, path: proposalPath, name: proposal },
+])
+const filePreview = {
+	content: [{
+		...files.textPreview.content[0],
+		text: 'Service proposal\n\nScope\nReview the presentation materials and deliver the final files in two formats.\n\nTimeline\nTen business days after the proposal is approved.',
+	}],
+}
 const views = {
 	plan: { arguments: {}, result: plans['text-edit'] },
 	availability: { arguments: agenda.arguments, result: agenda.result },
 	files: {
-		arguments: { path: files.directory },
-		result: files.contractFiles,
-		preview: { path: files.textPath, result: files.textPreview },
+		arguments: { path: contracts },
+		result: filePage,
+		preview: { path: proposalPath, result: filePreview },
 	},
 }
 
@@ -80,7 +94,7 @@ async function capture(browser, view, theme, fixture, output) {
 			await frame.locator('.mcp-slot[data-status="free"]').first().waitFor()
 		}
 		if (view === 'files') {
-			await frame.locator('#mcp-files-entries button').filter({ hasText: files.textFile.name }).click()
+			await frame.locator('#mcp-files-entries button').filter({ hasText: proposal }).click()
 			await frame.locator('#mcp-files-text').waitFor()
 		}
 		const main = frame.locator('main')

@@ -9,7 +9,7 @@ All notable changes to the native Nextcloud app (`mcp/`). Versions follow `mcp/a
 
 ## 1.7.0 — <!-- TODO REL: date -->
 
-MCP for Cloud 1.7.0 brings interactive views into compatible chats. Review a planned change and its receipt, explore Calendar availability, or browse Files. This release also adds Deck comments and optional pagination for folder listings.
+MCP for Cloud 1.7.0 brings interactive views into compatible chats. Review a planned change and its receipt, explore Calendar availability, or browse Files. This release adds two Deck comment tools, two permissions denied by default on a new install, and optional pagination for folder listings. There is no new database table.
 
 ### Added
 
@@ -21,15 +21,16 @@ MCP for Cloud 1.7.0 brings interactive views into compatible chats. Review a pla
 
 ### Changed
 
-- **Folder listing.** `files_list` accepts optional `limit` and `offset` for paging through visible entries. An explicit page returns `hasMore` and `nextOffset`. Omitting `limit` still returns the complete directory as text.
-- **Deck permissions on upgrade.** Existing Deck Full policies retain their previous access. The two new comment grants stay off until granted, and the administrator gets a review notice for the affected policies.
+- **Folder listing.** `files_list` accepts optional `limit` and `offset` for paging through visible entries. With `limit`, the text response is a JSON object with `path`, `offset`, `limit`, `entries`, `hasMore` and `nextOffset`. Omitting `limit` still returns the complete directory as text.
+- **Deck permissions on upgrade.** Deck Full now includes `deck.comments.read` and `deck.comments.write`. Both are denied by default on a new install; the update records an explicit denial for policies that had Deck Full, so no access is granted, and shows the "Review Full access in Deck" notice.
 
 ### Fixed
 
-- **View fallbacks.** A cancelled plan or a result without a displayable card points back to the chat response. A Files view that times out stops loading and surfaces a fallback.
+No fixes to behavior released in 1.6.0.
 
 ### Validation and limits
 
+- **View fallbacks.** A cancelled plan or a result without a displayable card points back to the chat response. A Files view that times out stops loading and surfaces a fallback.
 - **Write cards.** Large plans use paginated or shortened details. If even the smallest card would exceed the response budget, the original answer and confirmation fields are returned without the card.
 - **Files pagination.** Explicit pages allow 1 to 50 entries. Changes in a folder can shift offsets between pages.
 - **Deck comments.** Listings default to 20 comments, with up to 100 per page and a maximum starting offset of 10,000. If a publish result is unconfirmed, check the card in Deck before trying again.

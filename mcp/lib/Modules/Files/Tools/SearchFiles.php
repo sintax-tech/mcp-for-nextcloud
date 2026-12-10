@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Modules\Files\Tools;
 
 use OCA\Mcp\Modules\Files\Presentation\ReadingMessages;
+use OCA\Mcp\Modules\Files\Presentation\FilesBrowserResult;
 use OCA\Mcp\Modules\Files\Presentation\FilesSchema;
 use OCA\Mcp\Mcp\Apps\ChatAppResources;
 use OCA\Mcp\Mcp\Apps\ToolUi;
@@ -32,7 +33,7 @@ final class SearchFiles implements Tool {
 					'limit' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 100, 'default' => 25, 'description' => ReadingMessages::searchLimit()],
 					'mode' => ['type' => 'string', 'enum' => ['auto', 'name'], 'default' => 'auto', 'description' => ReadingMessages::searchMode()],
 				], ['query']),
-				'ui' => new ToolUi(ChatAppResources::FILES_URI, ['model', 'app'])]);
+				'ui' => new ToolUi(ChatAppResources::FILES_URI, ['model', 'app'], resultKey: FilesBrowserResult::KEY)]);
 	}
 
 	/**

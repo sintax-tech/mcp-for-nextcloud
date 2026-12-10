@@ -9,6 +9,9 @@ const mcpFileIcons = {
 	folder: 'M10,4H4C2.89,4 2,4.89 2,6V18A2,2 0 0,0 4,20H20A2,2 0 0,0 22,18V8C22,6.89 21.1,6 20,6H12L10,4Z',
 	file: 'M6,2A2,2 0 0,0 4,4V20A2,2 0 0,0 6,22H18A2,2 0 0,0 20,20V8L14,2H6M6,4H13V9H18V20H6V4M8,12V14H16V12H8M8,16V18H13V16H8Z',
 }
+const mcpFileSizeUnits = [
+	['gigabyte', 1024 ** 3], ['megabyte', 1024 ** 2], ['kilobyte', 1024], ['byte', 1],
+]
 
 /** Return a page made by the Files tools, or throw for an unavailable result. */
 function mcpFilesPage(result) {
@@ -56,13 +59,14 @@ function mcpFileRow(template, file, showPath, locale, open) {
 	path.textContent = file.path
 	const details = []
 	if (!file.isDir && Number.isFinite(file.size) && file.size >= 0) {
-		const unit = file.size >= 1024 * 1024 ? 'megabyte' : (file.size >= 1024 ? 'kilobyte' : 'byte')
-		const scale = { byte: 1, kilobyte: 1024, megabyte: 1024 * 1024 }
-		details.push(new Intl.NumberFormat(locale, { style: 'unit', unit, maximumFractionDigits: 1 }).format(file.size / scale[unit]))
+		const [unit, scale] = mcpFileSizeUnits.find(([, bytes]) => file.size >= bytes) ?? ['byte', 1]
+		details.push(new Intl.NumberFormat(locale, { style: 'unit', unit, maximumFractionDigits: 1 }).format(file.size / scale))
 	}
 	const modified = new Date(file.mtime)
 	if (Number.isFinite(modified.getTime())) {
-		details.push(new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' }).format(modified))
+		details.push(new Intl.DateTimeFormat(locale, {
+			year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short',
+		}).format(modified))
 	}
 	row.querySelector('.details').textContent = details.join(' · ')
 	button.addEventListener('click', () => open(file, button))

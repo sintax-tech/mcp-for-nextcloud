@@ -40,12 +40,11 @@ final class TreeWalk {
 	 * @param string $path folder to walk, user-relative
 	 * @param int $depth how many levels below $path to include, 1 meaning only its direct entries
 	 * @param int $limit maximum number of entries
-	 * @param bool $includeIds whether the consumer needs the native object IDs
 	 * @return array{path:string, entries:list<array<string,mixed>>, count:int, truncated:bool}
 	 * @throws \\InvalidArgumentException for a path with traversal or control characters
 	 * @throws ToolFailure when the path is not a readable folder
 	 */
-	public function tree(Folder $root, string $userId, string $path, int $depth, int $limit, bool $includeIds = false): array {
+	public function tree(Folder $root, string $userId, string $path, int $depth, int $limit): array {
 		$path = PathGuard::normalize($path);
 		// With a Files scope that does not hold the root, the walk of "/" starts from the selected folders, which are
 		// its first level at their real paths; the folders above them are never listed.
@@ -74,8 +73,7 @@ final class TreeWalk {
 						break 3;
 					}
 					$relative = $root->getRelativePath($node->getPath()) ?? '';
-					$entry = $this->treeEntries->entry($root, $userId, $node, $relative);
-					$entries[] = $includeIds ? $entry + ['id' => (int)$node->getId()] : $entry;
+					$entries[] = $this->treeEntries->entry($root, $userId, $node, $relative) + ['id' => (int)$node->getId()];
 					if ($node instanceof Folder && $levelBelow + 1 < $depth) {
 						$next[] = [$node, $levelBelow + 1];
 					}

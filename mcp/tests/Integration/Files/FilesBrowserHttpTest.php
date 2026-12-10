@@ -61,8 +61,12 @@ final class FilesBrowserHttpTest extends OAuthAccountTestCase {
 	private function assertBrowserAccess(McpClient $client, string $folderId, string $shownId): void {
 		$folder = '/AP3 allowed';
 		$file = $folder . '/AP3 revisão & orçamento #01.txt';
+		$legacy = $client->tool('files_list', ['path' => '/']);
+		self::assertTrue($legacy->ok(), $legacy->describe());
+		self::assertSame([$folder], array_column($legacy->json(), 'path'));
+		self::assertSame([], $legacy->structured());
 		foreach ([
-			['files_list', ['path' => '/'], [$folder], [$folderId]],
+			['files_list', ['path' => '/', 'limit' => 25], [$folder], [$folderId]],
 			['files_list', ['path' => $folder, 'limit' => 1], [$file], [$shownId]],
 			['files_search', ['query' => '.txt', 'mode' => 'name'], [$file], [$shownId]],
 			['files_tree', ['path' => $folder, 'limit' => 1], [$file], [$shownId]],
@@ -72,7 +76,10 @@ final class FilesBrowserHttpTest extends OAuthAccountTestCase {
 			$page = $reply->structured()['filesBrowser'];
 			self::assertSame($paths, array_column($page['entries'], 'path'));
 			self::assertSame($ids, array_column($page['entries'], 'id'));
-			if ($tool === 'files_list') self::assertFalse($page['hasMore']);
+			if ($tool === 'files_list') {
+				self::assertFalse($page['hasMore']);
+				self::assertFalse($reply->json()['hasMore']);
+			}
 			self::assertNull($page['nextOffset'] ?? null);
 			self::assertFalse($page['truncated'] ?? false);
 			self::assertStringNotContainsString('AP3 hidden.txt', $reply->text());

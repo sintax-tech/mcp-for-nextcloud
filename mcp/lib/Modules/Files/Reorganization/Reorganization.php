@@ -20,7 +20,6 @@ final class Reorganization {
 
 	/**
 	 * Bind the existing collaborators without storing operation state.
-	 * @param TreeWalk $treeWalk treeWalk collaborator.
 	 * @param FolderCreator $folderCreator folderCreator collaborator.
 	 * @param CopyMove $copyMove copyMove collaborator.
 	 * @param BatchMover $batchMover batchMover collaborator.
@@ -32,7 +31,6 @@ final class Reorganization {
 	 * @return void
 	 */
 	public function __construct(
-		private readonly TreeWalk $treeWalk,
 		private readonly FolderCreator $folderCreator,
 		private readonly CopyMove $copyMove,
 		private readonly BatchMover $batchMover,
@@ -43,17 +41,6 @@ final class Reorganization {
 		private readonly CopyMoveContext $context,
 	) {
 	}
-
-	/**
-	 * Delegate tree to its focused owner.
-	 * @param Folder $root root input.
-	 * @param string $userId userId input.
-	 * @param string $path path input.
-	 * @param int $depth depth input.
-	 * @param int $limit limit input.
-	 * @return array
-	 */
-	public function tree(Folder $root, string $userId, string $path, int $depth, int $limit): array { return $this->treeWalk->tree($root, $userId, $path, $depth, $limit); }
 
 	/**
 	 * Delegate mkdir to its focused owner.

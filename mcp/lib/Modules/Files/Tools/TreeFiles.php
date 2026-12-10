@@ -9,6 +9,7 @@ namespace OCA\Mcp\Modules\Files\Tools;
 
 use OCA\Mcp\Modules\Files\Reorganization\Reorganization;
 use OCA\Mcp\Modules\Files\Presentation\ReadingMessages;
+use OCA\Mcp\Modules\Files\Presentation\FilesBrowserResult;
 use OCA\Mcp\Modules\Files\Presentation\FilesSchema;
 use OCA\Mcp\Mcp\Apps\ChatAppResources;
 use OCA\Mcp\Mcp\Apps\ToolUi;
@@ -33,7 +34,7 @@ final class TreeFiles implements Tool {
 					'depth' => ['type' => 'integer', 'minimum' => 1, 'maximum' => Reorganization::MAX_DEPTH, 'default' => Reorganization::MAX_DEPTH],
 					'limit' => ['type' => 'integer', 'minimum' => 1, 'maximum' => Reorganization::MAX_ENTRIES, 'default' => Reorganization::MAX_ENTRIES],
 				]),
-				'ui' => new ToolUi(ChatAppResources::FILES_URI)]);
+				'ui' => new ToolUi(ChatAppResources::FILES_URI, resultKey: FilesBrowserResult::KEY)]);
 	}
 
 	/**

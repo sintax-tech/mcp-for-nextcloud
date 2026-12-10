@@ -18,12 +18,12 @@ final class ReadingMessages {
 
 	/** @return string description of the optional directory page size */
 	public static function listLimit(): string {
-		return 'Entries per page. Omit to return the complete directory as text.';
+		return 'Entries per page. The JSON result includes path, offset, limit, entries, hasMore and nextOffset. Omit limit for the complete directory as a JSON list.';
 	}
 
 	/** @return string description of the directory page offset */
 	public static function listOffset(): string {
-		return 'Visible entries to skip when limit is set. Use nextOffset from structuredContent.filesBrowser.';
+		return 'Visible entries to skip when limit is set. Use nextOffset from the JSON result while hasMore is true.';
 	}
 
 	/** @return string description of files_search */

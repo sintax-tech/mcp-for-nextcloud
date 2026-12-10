@@ -81,6 +81,18 @@
                                     "type": "string",
                                     "default": "/",
                                     "description": "Path of the file or folder, e.g. /Documents/report.pdf"
+                                },
+                                "limit": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 50,
+                                    "description": "Entries per page. The JSON result includes path, offset, limit, entries, hasMore and nextOffset. Omit limit for the complete directory as a JSON list."
+                                },
+                                "offset": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "default": 0,
+                                    "description": "Visible entries to skip when limit is set. Use nextOffset from the JSON result while hasMore is true."
                                 }
                             },
                             "additionalProperties": false
@@ -94,10 +106,13 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/cloud-files-v1.html",
                                 "visibility": [
-                                    "model"
+                                    "model",
+                                    "app"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/cloud-files-v1.html"
                         }
                     },
                     {
@@ -143,10 +158,13 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/cloud-files-v1.html",
                                 "visibility": [
-                                    "model"
+                                    "model",
+                                    "app"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/cloud-files-v1.html"
                         }
                     },
                     {
@@ -185,10 +203,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/cloud-files-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/cloud-files-v1.html"
                         }
                     },
                     {
@@ -479,7 +499,8 @@
                         "_meta": {
                             "ui": {
                                 "visibility": [
-                                    "model"
+                                    "model",
+                                    "app"
                                 ]
                             }
                         }
@@ -804,7 +825,8 @@
                         "_meta": {
                             "ui": {
                                 "visibility": [
-                                    "model"
+                                    "model",
+                                    "app"
                                 ]
                             }
                         }

@@ -10,6 +10,7 @@ namespace OCA\Mcp\Modules\Files\Reading;
 use OCA\Mcp\Platform\FileAccess\NodeAccess;
 use OCA\Mcp\Platform\FileAccess\PathGuard;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
+use OCA\Mcp\Mcp\Tools\Results\ToolResult;
 use OCP\Files\Folder;
 use OCA\Mcp\Access\ResourceScope\FilesAccessGuard;
 use OCP\Files\Node;
@@ -64,12 +65,12 @@ final class ListFilesHandler {
 		if ($this->visibilityGuard !== null) {
 			$listing = $this->visibilityGuard->filter($listing);
 		}
-		$text = null;
 		if ($limit === null) {
-			$offset = 0;
-			$text = array_map(fn (Node $node) => $this->entries->describe($root, $userId, $node), $listing);
+			$entries = array_map(fn (Node $node) => $this->entries->describe($root, $userId, $node), $listing);
+			// Preserve the original textual order, including storage order for equal names.
+			usort($entries, static fn (array $a, array $b) => [$b['isDir'], $a['name']] <=> [$a['isDir'], $b['name']]);
+			return ToolResult::json($entries);
 		}
-		$pageSize = $limit ?? FilesBrowserResult::PAGE_SIZE;
 		$order = [];
 		foreach ($listing as $key => $node) {
 			if ($node->isReadable()) {
@@ -79,23 +80,23 @@ final class ListFilesHandler {
 		uasort($order, static fn (array $a, array $b): int => ($a[0] <=> $b[0])
 			?: strcmp($a[1], $b[1]) ?: ($a[2] <=> $b[2]) ?: strcmp($a[3], $b[3]));
 		$page = [];
-		foreach (array_slice($order, $offset, $pageSize, true) as $key => [, , $id]) {
-			$page[] = ($text[$key] ?? $this->entries->describe($root, $userId, $listing[$key])) + ['id' => $id];
-		}
-		if ($text === null) {
-			$text = FilesBrowserResult::textEntries($page);
-		} else {
-			// Preserve the original textual order, including storage order for equal names.
-			usort($text, static fn (array $a, array $b) => [$b['isDir'], $a['name']] <=> [$a['isDir'], $b['name']]);
+		foreach (array_slice($order, $offset, $limit, true) as $key => [, , $id]) {
+			$page[] = $this->entries->describe($root, $userId, $listing[$key]) + ['id' => $id];
 		}
 		$hasMore = count($order) - $offset > count($page);
-		return FilesBrowserResult::render($text, $page, [
-			'kind' => 'folder',
+		$position = [
 			'path' => $path,
 			'offset' => $offset,
-			'limit' => $pageSize,
+			'limit' => $limit,
+		];
+		$continuation = [
 			'hasMore' => $hasMore,
 			'nextOffset' => $hasMore ? $offset + count($page) : null,
-		]);
+		];
+		return FilesBrowserResult::render(
+			$position + ['entries' => FilesBrowserResult::textEntries($page)] + $continuation,
+			$page,
+			['kind' => 'folder'] + $position + $continuation,
+		);
 	}
 }

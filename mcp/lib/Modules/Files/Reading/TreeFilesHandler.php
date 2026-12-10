@@ -31,7 +31,7 @@ final class TreeFilesHandler {
 	 */
 	public function handle(array $arguments, string $userId): array {
 		return $this->context->run($userId, function (Folder $root) use ($arguments, $userId): array {
-			$tree = $this->walk->tree($root, $userId, $arguments['path'], $arguments['depth'], $arguments['limit'], includeIds: true);
+			$tree = $this->walk->tree($root, $userId, $arguments['path'], $arguments['depth'], $arguments['limit']);
 			$entries = $tree['entries'];
 			$tree['entries'] = FilesBrowserResult::textEntries($entries);
 			return FilesBrowserResult::render($tree, $entries, ['kind' => 'tree', 'path' => $tree['path'], 'truncated' => $tree['truncated']]);

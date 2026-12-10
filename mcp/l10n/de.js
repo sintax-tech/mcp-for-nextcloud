@@ -2946,6 +2946,7 @@ OC.L10N.register(
     "Image preview" : "Bildvorschau",
     "Adding file to the chat…" : "Datei wird zum Chat hinzugefügt…",
     "File selected for the chat." : "Datei für den Chat ausgewählt.",
-    "Could not select this file for the chat." : "Diese Datei konnte nicht für den Chat ausgewählt werden."
+    "Could not select this file for the chat." : "Diese Datei konnte nicht für den Chat ausgewählt werden.",
+    "See the file list in the chat." : "Sieh dir die Dateiliste im Chat an."
 },
 "nplurals=2; plural=(n != 1);");

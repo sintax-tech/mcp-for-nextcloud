@@ -11,7 +11,8 @@ use OCA\Mcp\Mcp\Tools\Results\ToolResult;
 
 /** Builds the browser from the same admitted entries that the Files tools return as text. */
 final class FilesBrowserResult {
-	public const PAGE_SIZE = 25;
+	/** Screen data filtered by the MCP transport. */
+	public const KEY = 'filesBrowser';
 	public const MAX_PAGE_SIZE = 50;
 
 	/**
@@ -30,7 +31,7 @@ final class FilesBrowserResult {
 			'mtime' => $entry['mtime'],
 			'mime' => $entry['contentType'] ?? $entry['mime'],
 		], $entries);
-		return ToolResult::json($text) + ['structuredContent' => ['filesBrowser' => $view + ['entries' => $rows]]];
+		return ToolResult::json($text) + ['structuredContent' => [self::KEY => $view + ['entries' => $rows]]];
 	}
 
 	/**

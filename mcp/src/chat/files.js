@@ -16,6 +16,9 @@
 	let screenOffset = 0
 	let translate = (text) => text
 	let loading = true
+	let awaitingInitial = true
+	let initialPath = '/'
+	let needsFolderPage = false
 	let initialTimeout
 	let connected = false
 	let canBrowse = false
@@ -32,9 +35,18 @@
 			applyMcpBranding(branding)
 			draw()
 		},
+		onInput(args) {
+			if (awaitingInitial && typeof args?.path === 'string') initialPath = args.path
+		},
 		onResult(result) {
-			if (!loading) return
+			if (!awaitingInitial) return
 			finishInitial()
+			const text = result?.content?.[0]?.text
+			if (!result?.isError && !result?.structuredContent?.filesBrowser && typeof text === 'string' && text.trimStart().startsWith('[')) {
+				needsFolderPage = true
+				loadInitialFolder()
+				return
+			}
 			try {
 				showPage(mcpFilesPage(result))
 			} catch {
@@ -42,7 +54,7 @@
 			}
 		},
 		onCancel() {
-			if (loading) {
+			if (awaitingInitial) {
 				finishInitial()
 				failListing()
 			} else if (pending) {
@@ -55,8 +67,20 @@
 	})
 
 	function finishInitial() {
+		awaitingInitial = false
 		loading = false
 		window.clearTimeout(initialTimeout)
+	}
+
+	function loadInitialFolder() {
+		if (!connected || !needsFolderPage) return
+		needsFolderPage = false
+		if (canBrowse) {
+			browse('files_list', { path: initialPath, limit: folderPageSize })
+		} else {
+			status = 'See the file list in the chat.'
+			controls()
+		}
 	}
 
 	function draw() {
@@ -145,7 +169,8 @@
 	}
 
 	function browse(tool, args, { forward = false, back = false, offset = 0, last = false } = {}) {
-		if (!canBrowse || loading) return
+		if (!canBrowse || loading || pending) return
+		finishInitial()
 		status = 'Loading files…'
 		run(() => bridge.callTool(tool, args), (result) => {
 			const next = mcpFilesPage(result)
@@ -170,7 +195,8 @@
 		} else if (direction === 1 && nextPage !== null) {
 			folder(page.path, nextPage, page.limit)
 		} else if (direction === -1 && page.offset > 0) {
-			folder(page.path, Math.max(0, page.offset - page.limit), page.limit, { last: true })
+			const limit = Math.min(page.limit, page.offset)
+			folder(page.path, Math.max(0, page.offset - limit), limit, { last: true })
 		}
 	}
 
@@ -233,10 +259,11 @@
 	bridge.connect().then((capabilities) => {
 		connected = true
 		canBrowse = !!capabilities?.serverTools
-		if (loading) initialTimeout = window.setTimeout(() => {
-			finishInitial()
-			failListing()
+		if (awaitingInitial) initialTimeout = window.setTimeout(() => {
+			loading = false
+			controls()
 		}, 10000)
+		loadInitialFolder()
 		controls()
 	}).catch(() => {
 		finishInitial()

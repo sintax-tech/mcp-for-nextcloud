@@ -124,6 +124,64 @@ test('initial cancellation releases loading and ignores a late result', { skip }
 	assert.equal(view.get('status').textContent, '')
 })
 
+test('a legacy list requests a page for the original path, or points to the text in chat', { skip }, async () => {
+	const listText = { content: [{ type: 'text', text: '[{"name":"Proposta.docx"}]' }] }
+	const { view } = await start(null)
+	const path = '/Orçamento & revisão #02'
+	view.deliver({ method: 'ui/notifications/tool-input', params: { arguments: { path } } })
+	view.deliver({ method: 'ui/notifications/tool-result', params: listText })
+	await answer(view, 'files_list', { path, limit: 25 }, sample.folder(path, [sample.textFile]))
+	assert.equal(view.get('location').textContent, path)
+
+	const { view: readOnlyHost } = await start(listText, 'pt-BR', {})
+	assert.equal(readOnlyHost.get('status').textContent, 'Veja a lista de arquivos no chat.')
+	assert.equal(readOnlyHost.last.method, 'ui/notifications/initialized')
+})
+
+test('the previous page stops at the current offset when it is smaller than the page size', { skip }, async () => {
+	const current = sample.folder('/', [sample.textFile], { offset: 3, limit: 25, nextOffset: null })
+	const earlier = sample.folder('/', sample.root.structuredContent.filesBrowser.entries, { offset: 0, limit: 3, nextOffset: 3 })
+	const { view } = await start(current)
+	view.press(view.get('previous'))
+	await answer(view, 'files_list', { path: '/', offset: 0, limit: 3 }, earlier)
+	assert.equal(view.get('range').textContent, '1–3')
+})
+
+test('the initial tool result can arrive after loading is released until navigation begins', { skip }, async () => {
+	const { view } = await start(null)
+	;[...view.timers.values()][0]()
+	assert.equal(view.get('root').disabled, false)
+	view.deliver({ method: 'ui/notifications/tool-result', params: sample.root })
+	assert.equal(view.rows.length, 3)
+	assert.equal(view.get('status').textContent, '')
+
+	const { view: navigated } = await start(null)
+	;[...navigated.timers.values()][0]()
+	navigated.press(navigated.get('root'))
+	navigated.deliver({ method: 'ui/notifications/tool-result', params: sample.contractFiles })
+	assert.equal(navigated.rows.length, 0)
+	await answer(navigated, 'files_list', { path: '/', offset: 0, limit: 25 }, sample.root)
+	assert.equal(navigated.rows.length, 3)
+})
+
+test('dates use the local day near midnight UTC and file sizes show gigabytes', { skip }, async () => {
+	const savedZone = process.env.TZ
+	process.env.TZ = 'America/Sao_Paulo'
+	try {
+		const file = sample.row('700', '/Example.pdf', 'application/pdf', 3 * 1024 ** 3, 'Thu, 10 Dec 2026 01:30:00 GMT')
+		const { view } = await start(sample.folder('/', [file]))
+		const expectedDate = new Intl.DateTimeFormat('en', {
+			year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short',
+			timeZone: 'America/Sao_Paulo',
+		}).format(new Date(file.mtime))
+		assert.match(expectedDate, /Dec 9, 2026/)
+		assert.equal(view.rows[0].querySelector('.details').textContent, '3 GB · ' + expectedDate)
+	} finally {
+		if (savedZone === undefined) delete process.env.TZ
+		else process.env.TZ = savedZone
+	}
+})
+
 test('tree results can be paged locally and selected when the host cannot proxy tools', { skip }, async () => {
 	const rows = [...sample.root.structuredContent.filesBrowser.entries, ...Array.from({ length: 9 }, () => sample.textFile)]
 	const result = { structuredContent: { filesBrowser: { kind: 'tree', path: '/', entries: rows, truncated: true } } }

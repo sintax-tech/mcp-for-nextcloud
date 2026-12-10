@@ -33,7 +33,7 @@ final class ListFiles implements Tool {
 					'limit' => FilesSchema::limit(FilesBrowserResult::MAX_PAGE_SIZE, null, ReadingMessages::listLimit()),
 					'offset' => FilesSchema::offset(ReadingMessages::listOffset()),
 				]),
-				'ui' => new ToolUi(ChatAppResources::FILES_URI, ['model', 'app'])]);
+				'ui' => new ToolUi(ChatAppResources::FILES_URI, ['model', 'app'], resultKey: FilesBrowserResult::KEY)]);
 	}
 
 	/**

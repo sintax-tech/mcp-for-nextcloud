@@ -2996,6 +2996,7 @@ OC.L10N.register(
     "Image preview" : "Prévia da imagem",
     "Adding file to the chat…" : "Adicionando arquivo ao chat…",
     "File selected for the chat." : "Arquivo selecionado para o chat.",
-    "Could not select this file for the chat." : "Não foi possível selecionar este arquivo para o chat."
+    "Could not select this file for the chat." : "Não foi possível selecionar este arquivo para o chat.",
+    "See the file list in the chat." : "Veja a lista de arquivos no chat."
 },
 "nplurals=3; plural=(n == 0 || n == 1) ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;");

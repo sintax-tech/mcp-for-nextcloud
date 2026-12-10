@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Unit\Scripts;
 
+use OCA\Mcp\Scripts\AssetTargets;
 use OCA\Mcp\Scripts\PackageCheck;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -34,6 +35,7 @@ final class CheckPackageTest extends TestCase {
 		mkdir($this->dir . '/src', 0777, true);
 		file_put_contents($this->dir . '/src/admin.manifest', '');
 		file_put_contents($this->dir . '/src/settings.manifest', '');
+		ChatBundleFixture::addTo($this->dir);
 		file_put_contents($this->dir . '/templates/admin.php', "<?php\n\\OCP\\Util::addScript('mcp', 'mcp-admin');\n\\OCP\\Util::addStyle(\"mcp\", \"admin\");\n");
 	}
 
@@ -288,6 +290,7 @@ final class CheckPackageTest extends TestCase {
 			...array_map(static fn (string $path): string => self::file($path, 'License or notice'), PackageCheck::REQUIRED_LEGAL_FILES),
 			self::file('mcp/js/mcp-admin.js', ''),
 			self::file('mcp/js/mcp-personal.js', ''),
+			...array_map(static fn (string $path): string => self::file("mcp/$path", ChatBundleFixture::BUNDLE), array_keys(AssetTargets::VIEWS)),
 			self::file('mcp/css/admin.css', 'x'),
 			self::dir('mcp/vendor'),
 			self::file('mcp/vendor/autoload.php'),

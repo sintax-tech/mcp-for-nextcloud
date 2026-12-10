@@ -3,10 +3,15 @@ version = 1
 [[annotations]]
 path = [
   ".gitignore",
+  "docs/de/features.md",
+  "docs/en/README.md",
   "docs/en/architecture.md",
   "docs/en/adding-a-module.md",
+  "docs/en/features.md",
   "docs/en/testing.md",
   "docs/en/packaging.md",
+  "docs/es/features.md",
+  "docs/pt-BR/features.md",
   "HISTORY.de.md",
   "HISTORY.es.md",
   "HISTORY.md",

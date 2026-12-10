@@ -224,6 +224,7 @@ class PolicyResolver {
 				$service = $this->config->getAppValue(GrantPolicy::APP, GrantPolicy::SERVICE_KEY, '0') === '1';
 				$blocked = ($this->foldGate ??= new GrantFoldGate($this->config))->blocked();
 				$newsIncompatibility = $grantsOnly ? null : $this->news->incompatibility();
+				$newsUnsupportedVersion = $newsIncompatibility === NewsAvailability::VERSION ? $this->news->unsupportedVersion() : null;
 				$parts = [];
 				foreach ($uids as $uid) {
 					$user = $users[$uid];
@@ -252,7 +253,7 @@ class PolicyResolver {
 					$contexts = [];
 					foreach ($parts as $uid => [$userRaw, $candidates, $account, $enabled, $logs, $scope]) {
 						$contexts[$uid] = new PolicyOperationContext($after['revision'], $this->writer, $userRaw, $candidates,
-							$account, $service, $enabled, $logs['available'], $logs['permitted'], $scope, $grantsOnly, $blocked, $newsIncompatibility);
+							$account, $service, $enabled, $logs['available'], $logs['permitted'], $scope, $grantsOnly, $blocked, $newsIncompatibility, $newsUnsupportedVersion);
 					}
 					return $contexts;
 				}

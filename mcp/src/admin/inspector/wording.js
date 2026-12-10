@@ -36,6 +36,7 @@
 		 * @return {string}
 		 */
 		function gateText(gate) {
+			const version = context.shown?.newsUnsupportedVersion
 			return {
 				account: t('mcp', 'The account does not exist or is disabled.'),
 				service: t('mcp', 'The MCP service is switched off.'),
@@ -43,7 +44,8 @@
 				eligibility_unknown: t('mcp', 'Unknown: whether the user may connect depends on a group whose policy cannot be confirmed now.'),
 				connection: t('mcp', 'The user has not switched on their MCP connection.'),
 				app: t('mcp', 'The app of this module is not available to the user.'),
-				news_version: t('mcp', 'The installed News version is incompatible with this Nextcloud release.'),
+				news_version: version ? t('mcp', 'MCP for Cloud does not support News {version}.', { version })
+					: t('mcp', 'MCP for Cloud does not support the installed News version.'),
 				news_api: t('mcp', 'The installed News app does not provide the required article API.'),
 				logs_available: t('mcp', 'The server log cannot be read on this instance.'),
 				logs_role: t('mcp', 'The user does not have the role needed to read the server log.'),

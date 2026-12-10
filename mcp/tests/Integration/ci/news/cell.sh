@@ -6,18 +6,15 @@ set -eu
 NC=${MCP_IT_NC_NAME:-mcp-it-nextcloud}
 WORK="${RUNNER_TEMP:?}/mcp-it"
 case "${MCP_IT_NC:?}" in
-	34)
-		VERSION=28.7.0
-		SHA=aaeadd2c018aa2d8e5844309d5c754ae8ba47067f06f87a0f82afe5af257dff8
-		;;
-	35)
-		VERSION=29.0.0
-		SHA=e51d400e5712b5dc65d3499ab2752e89f03c50f7cfca25cede0e81db92c4b89a
-		;;
-	*)
-		echo 'No News runtime pin for this cell' >&2
-		exit 2
-		;;
+	34) DEFAULT_VERSION=28.7.0 ;;
+	35) DEFAULT_VERSION=29.0.0 ;;
+	*) echo 'No News runtime pin for this cell' >&2; exit 2 ;;
+esac
+VERSION=${MCP_IT_NEWS_RELEASE:-$DEFAULT_VERSION}
+case "$MCP_IT_NC:$VERSION" in
+	34:28.7.0) SHA=aaeadd2c018aa2d8e5844309d5c754ae8ba47067f06f87a0f82afe5af257dff8 ;;
+	34:29.0.0|35:29.0.0) SHA=e51d400e5712b5dc65d3499ab2752e89f03c50f7cfca25cede0e81db92c4b89a ;;
+	*) echo 'No News runtime pin for this Nextcloud and News version' >&2; exit 2 ;;
 esac
 
 sha256_check() {

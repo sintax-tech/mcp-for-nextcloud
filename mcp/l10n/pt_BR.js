@@ -3009,7 +3009,8 @@ OC.L10N.register(
     "Read News article" : "Ler artigo do Notícias",
     "List subscribed feeds, filter articles, and read articles as untrusted plain text; starts off" : "Listar feeds assinados, filtrar artigos e ler artigos como texto simples não confiável; começa desligado",
     "Invalid News cursor. Use nextCursor with the same filters, or omit it to restart." : "Cursor do Notícias inválido. Use nextCursor com os mesmos filtros ou omita o cursor para reiniciar.",
-    "The installed News version is incompatible with this Nextcloud release." : "A versão instalada do Notícias é incompatível com esta versão do Nextcloud.",
+    "MCP for Cloud does not support News {version}." : "O MCP for Cloud não oferece suporte ao Notícias {version}.",
+    "MCP for Cloud does not support the installed News version." : "O MCP for Cloud não oferece suporte à versão instalada do Notícias.",
     "The installed News app does not provide the required article API." : "O app Notícias instalado não disponibiliza a API de artigos necessária.",
     "Your saved permissions are kept." : "As permissões salvas são mantidas."
 },

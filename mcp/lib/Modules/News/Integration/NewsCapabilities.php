@@ -19,13 +19,14 @@ use Throwable;
 final class NewsCapabilities implements CapabilityProbe, NewsAvailability {
 	/** Capability key required by every News tool. */
 	public const KEY = 'news.native';
-	/** Exact releases proved in containers per Nextcloud major. */
+	/** Baseline releases pinned by the source contract and default integration cells. */
 	public const PROVEN = [34 => '28.7.0', 35 => '29.0.0'];
-	/** Exclusive upper version bound per server major. */
-	private const EXCLUSIVE_MAXIMUM = [34 => '29.0.0', 35 => '30.0.0'];
+	/** First News release line outside the native API contract. */
+	private const EXCLUSIVE_MAXIMUM = '30.0.0';
 
 	private ?Closure $nativeProbe;
 	private ?string $status = null;
+	private ?string $unsupportedVersion = null;
 
 	private const SUPPORTED = 'supported';
 	private const DISABLED = 'disabled';
@@ -75,6 +76,11 @@ final class NewsCapabilities implements CapabilityProbe, NewsAvailability {
 		}
 	}
 
+	/** {@inheritDoc} */
+	public function unsupportedVersion(): ?string {
+		return $this->incompatibility() === self::VERSION ? $this->unsupportedVersion : null;
+	}
+
 	/** @return string Installation status, evaluated once after a successful check. */
 	private function status(): string {
 		return $this->status ??= $this->detect();
@@ -86,11 +92,13 @@ final class NewsCapabilities implements CapabilityProbe, NewsAvailability {
 		if ($version === '') {
 			return AppEnablement::forAnyone($this->apps, 'news') ? self::API : self::DISABLED;
 		}
+		if (version_compare($version, AppEnablement::MINIMUM_VERSIONS['news'], '<')) {
+			// The shared optional-app gate already reports versions below the minimum.
+			return self::DISABLED;
+		}
 		$major = $this->nextcloudMajor ?? (int)Util::getVersion()[0];
-		$minimum = self::PROVEN[$major] ?? null;
-		$maximum = self::EXCLUSIVE_MAXIMUM[$major] ?? null;
-		if ($minimum === null || $maximum === null || version_compare($version, $minimum, '<')
-			|| version_compare($version, $maximum, '>=')) {
+		if (!isset(self::PROVEN[$major]) || version_compare($version, self::EXCLUSIVE_MAXIMUM, '>=')) {
+			$this->unsupportedVersion = $version;
 			return self::VERSION;
 		}
 		if (!AppEnablement::forAnyone($this->apps, 'news')) {

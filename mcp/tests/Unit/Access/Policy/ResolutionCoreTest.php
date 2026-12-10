@@ -506,9 +506,12 @@ final class ResolutionCoreTest extends TestCase {
 		foreach ([NewsAvailability::VERSION, NewsAvailability::API, null] as $reason) {
 			$news = $this->createStub(NewsAvailability::class);
 			$news->method('incompatibility')->willReturn($reason);
+			$version = $reason === NewsAvailability::VERSION ? '30.0.0' : null;
+			$news->method('unsupportedVersion')->willReturn($version);
 			$context = $this->resolver(news: $news)->begin('alice');
 			$result = $context->resolveEffective('news', 'read');
 			self::assertSame($reason, $result->blockingGate);
+			self::assertSame($version, $context->newsUnsupportedVersion());
 			self::assertSame($reason === null, $result->allowed);
 			self::assertTrue($result->grantResolution->allowed);
 			self::assertSame([], $context->activationRequired('news', $result));

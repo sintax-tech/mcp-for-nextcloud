@@ -82,6 +82,7 @@ test('the packaged admin bundle installs the same access levels as the sources',
 test('the packaged matrix explains why News is unavailable and clears the notice on recovery', { skip }, async () => {
 	const page = emptyPage()
 	page.URLSearchParams = URLSearchParams
+	page.t = (app, text, vars = {}) => text.replace(/\{(\w+)\}/g, (match, key) => vars[key] ?? match)
 	vm.runInNewContext(extractMember(archive, 'mcp/js/mcp-admin.js'), page)
 	const notice = { hidden: true, textContent: '' }
 	const table = {
@@ -91,14 +92,14 @@ test('the packaged matrix explains why News is unavailable and clears the notice
 	}
 	let reason = 'news_version'
 	const context = {
-		table, state: {}, api: async () => ({ newsIncompatibility: reason }), render() {},
+		table, state: {}, api: async () => ({ newsIncompatibility: reason, newsUnsupportedVersion: reason === 'news_version' ? '30.0.0' : null }), render() {},
 		renderError: () => assert.fail('Matrix failed to load'),
 	}
 	page.OCA.Mcp.Admin.modules.matrix.loading(context)
 
 	await context.load()
 	assert.equal(notice.hidden, false)
-	assert.equal(notice.textContent, 'The installed News version is incompatible with this Nextcloud release. Your saved permissions are kept.')
+	assert.equal(notice.textContent, 'MCP for Cloud does not support News 30.0.0. Your saved permissions are kept.')
 
 	reason = 'news_api'
 	await context.load()
@@ -109,4 +110,14 @@ test('the packaged matrix explains why News is unavailable and clears the notice
 	await context.load()
 	assert.equal(notice.hidden, true)
 	assert.equal(notice.textContent, '')
+})
+
+test('the packaged inspector attributes the unsupported News version to MCP for Cloud', { skip }, () => {
+	const page = emptyPage()
+	page.t = (app, text, vars = {}) => text.replace(/\{(\w+)\}/g, (match, key) => vars[key] ?? match)
+	vm.runInNewContext(extractMember(archive, 'mcp/js/mcp-admin.js'), page)
+	const context = { shown: { newsUnsupportedVersion: '30.1.2' } }
+	page.OCA.Mcp.Admin.modules.inspector.wording(context)
+	assert.equal(context.gateText('news_version'), 'MCP for Cloud does not support News 30.1.2.')
+	assert.equal(context.gateText('news_api'), 'The installed News app does not provide the required article API.')
 })

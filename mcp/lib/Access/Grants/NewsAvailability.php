@@ -14,4 +14,7 @@ interface NewsAvailability {
 
 	/** @return string|null Compatibility gate code, or null to use normal app enablement checks. */
 	public function incompatibility(): ?string;
+
+	/** @return string|null Installed version when this probe reports its version gate. */
+	public function unsupportedVersion(): ?string;
 }

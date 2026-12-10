@@ -33,7 +33,7 @@
 					return
 				}
 				context.state.data = data
-				renderNewsCompatibility(data.newsIncompatibility)
+				renderNewsCompatibility(data.newsIncompatibility, data.newsUnsupportedVersion)
 				context.render()
 			} catch (e) {
 				if (seq !== loadSeq) {
@@ -49,12 +49,16 @@
 			}
 		}
 
-		/** @param {string|null} reason installation-level News compatibility gate from the matrix API */
-		function renderNewsCompatibility(reason) {
+		/**
+		 * @param {string|null} reason installation-level News compatibility gate from the matrix API
+		 * @param {string|null} version installed News version, when rejected by MCP for Cloud
+		 */
+		function renderNewsCompatibility(reason, version) {
 			const notice = context.table.ownerDocument?.getElementById('mcp-news-compatibility')
 			if (!notice) return
 			const message = {
-				news_version: t('mcp', 'The installed News version is incompatible with this Nextcloud release.'),
+				news_version: version ? t('mcp', 'MCP for Cloud does not support News {version}.', { version })
+					: t('mcp', 'MCP for Cloud does not support the installed News version.'),
 				news_api: t('mcp', 'The installed News app does not provide the required article API.'),
 			}[reason]
 			notice.hidden = !message

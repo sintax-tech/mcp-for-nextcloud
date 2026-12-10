@@ -41,10 +41,12 @@ final class NewsCapabilitiesTest extends TestCase {
 		yield 'NC34 proven minimum' => [34, '28.7.0', true];
 		yield 'NC34 patch release' => [34, '28.7.1', true];
 		yield 'NC34 below minimum' => [34, '28.6.9', false];
-		yield 'NC34 at exclusive maximum' => [34, '29.0.0', false];
-		yield 'NC35 proven minimum' => [35, '29.0.0', true];
+		yield 'NC34 News 29' => [34, '29.0.0', true];
+		yield 'NC34 at exclusive maximum' => [34, '30.0.0', false];
+		yield 'NC35 pinned release' => [35, '29.0.0', true];
 		yield 'NC35 minor release' => [35, '29.1.0', true];
-		yield 'NC35 below minimum' => [35, '28.7.0', false];
+		yield 'NC35 shared minimum' => [35, '28.7.0', true];
+		yield 'NC35 below minimum' => [35, '28.6.9', false];
 		yield 'NC35 at exclusive maximum' => [35, '30.0.0', false];
 		yield 'NC33 unsupported' => [33, '28.7.0', false];
 		yield 'NC36 unsupported' => [36, '29.0.0', false];
@@ -59,10 +61,14 @@ final class NewsCapabilitiesTest extends TestCase {
 	 */
 	#[DataProvider('versions')]
 	public function testVersionRangePerMajorMatchesProvenReleases(int $major, string $version, bool $expected): void {
-		$cap = new NewsCapabilities($this->apps($version), $major, static fn (): bool => true);
+		$cap = new NewsCapabilities($this->apps($version, $version !== ''), $major, static fn (): bool => true);
 		self::assertSame([NewsCapabilities::KEY], $cap->keys());
 		self::assertSame($expected, $cap->native());
 		self::assertSame($expected, $cap->supports(NewsCapabilities::KEY));
+		if ($version !== '' && version_compare($version, '28.7.0', '<')) {
+			self::assertNull($cap->incompatibility(), 'The shared minimum-version notice already covers this release');
+			self::assertNull($cap->unsupportedVersion());
+		}
 	}
 
 	/** @return void Disabled app, unknown key, or any missing native member fails closed. */
@@ -115,12 +121,13 @@ final class NewsCapabilitiesTest extends TestCase {
 		self::assertFalse($registry->supports(NewsCapabilities::KEY));
 	}
 
-	/** @return void A version below the NC35 line reports the same rejection before checking native classes. */
+	/** @return void A release beyond the shared ceiling reports the installed version before checking native classes. */
 	public function testIncompatibilityAndToolDiscoveryShareTheInstallationResult(): void {
 		$apps = $this->createMock(IAppManager::class);
-		$apps->expects(self::once())->method('getAppVersion')->with('news')->willReturn('28.7.0');
+		$apps->expects(self::once())->method('getAppVersion')->with('news')->willReturn('30.0.0');
 		$probe = new NewsCapabilities($apps, 35, static fn (): bool => throw new RuntimeException('must not probe classes'));
 		self::assertSame(NewsAvailability::VERSION, $probe->incompatibility());
+		self::assertSame('30.0.0', $probe->unsupportedVersion());
 		self::assertFalse($probe->supports(NewsCapabilities::KEY));
 	}
 

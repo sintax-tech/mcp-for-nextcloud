@@ -30,24 +30,27 @@ final class GrantMatrixTest extends TestCase {
 
 	public function testNewsCompatibilityHidesTheCatalogAndPreservesSavedGrants(): void {
 		$this->fx->enabledApps[] = 'news';
-		$this->fx->appVersions['news'] = '28.7.0';
 		$this->fx->config->user['ana']['mcp']['grant_news_read'] = '1';
 		$cases = [
-			['28.7.0', true, 'news_version'],
-			['29.0.0', false, 'news_api'],
-			['29.0.0', true, null],
+			['30.0.0', true, 'news_version', false],
+			['29.0.0', false, 'news_api', false],
+			['28.6.9', true, null, false],
+			['28.7.0', true, null, true],
+			['29.0.0', true, null, true],
 		];
-		foreach ($cases as [$version, $shape, $reason]) {
+		foreach ($cases as [$version, $shape, $reason, $available]) {
+			$this->fx->appVersions['news'] = $version;
 			$apps = $this->createStub(\OCP\App\IAppManager::class);
 			$apps->method('getAppVersion')->willReturn($version);
 			$apps->method('isEnabledForAnyone')->willReturn(true);
 			$probe = new NewsCapabilities($apps, 35, static fn (): bool => $shape);
 			$page = $this->fx->matrix($probe)->page('Ana Souza', '', 1);
-			self::assertSame($reason === null, $probe->native());
+			self::assertSame($available, $probe->native());
 			self::assertSame($reason, $page['newsIncompatibility']);
-			self::assertSame($reason === null, $page['appsEnabled']['news']);
-			self::assertSame($reason === null, $page['users'][0]['appsEnabled']['news']);
-			self::assertSame(['read'], $page[$reason === null ? 'catalog' : 'unavailableCatalog']['news']);
+			self::assertSame($reason === 'news_version' ? $version : null, $page['newsUnsupportedVersion']);
+			self::assertSame($available, $page['appsEnabled']['news']);
+			self::assertSame($available, $page['users'][0]['appsEnabled']['news']);
+			self::assertSame(['read'], $page[$available ? 'catalog' : 'unavailableCatalog']['news']);
 			self::assertTrue($page['users'][0]['grants']['news']['read']);
 		}
 	}

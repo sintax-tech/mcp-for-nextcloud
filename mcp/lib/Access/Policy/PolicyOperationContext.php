@@ -27,6 +27,7 @@ final class PolicyOperationContext {
 	 * @param list<string> $blocked modules waiting for a grant fold (Access\Grants\Migration\GrantFoldGate): no operation
 	 *        of theirs is admitted, while the matrix still shows what is stored
 	 * @param string|null $newsIncompatibility First installed News compatibility gate, if any.
+	 * @param string|null $newsUnsupportedVersion Installed News version when its version gate blocks.
 	 */
 	public function __construct(
 		public readonly string $revision,
@@ -42,12 +43,19 @@ final class PolicyOperationContext {
 		private bool $grantsOnly = false,
 		private array $blocked = [],
 		private ?string $newsIncompatibility = null,
+		private ?string $newsUnsupportedVersion = null,
 	) {}
 
 	public function close(): void {
 		$this->closed = true;
 		$this->raw = $this->candidates = $this->apps = [];
 		$this->scope = null;
+	}
+
+	/** @return string|null Installed News version when the snapshot reports a version incompatibility. */
+	public function newsUnsupportedVersion(): ?string {
+		$this->check();
+		return $this->newsUnsupportedVersion;
 	}
 
 	/** The resource scope read with this snapshot; consumers ask it about each resource after the grant. */

@@ -7,6 +7,40 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 All notable changes to the native Nextcloud app (`mcp/`). Versions follow `mcp/appinfo/info.xml`.
 
+## 1.7.0 — <!-- TODO REL: date -->
+
+MCP for Cloud 1.7.0 brings interactive views into compatible chats. Review a planned change and its receipt, explore Calendar availability, or browse Files. This release also adds Deck comments and optional pagination for folder listings.
+
+### Added
+
+- **Chat views (MCP Apps).** The administrator can turn views on or off in Overview. Views are on by default. They follow the chat's light or dark theme and use the Nextcloud instance name, accent when readable, and logo when available within the size limit. The read-only `mcp_status` diagnostic can show the connection status in a view.
+- **Write plans and receipts.** One card shows the affected items and safeguards, the before and after of text and Office edits, and field changes for events, tasks, contacts and Deck cards. When a write has a receipt the view can show, the same card summarizes the result. Confirm a change in the chat. The view never sends a write confirmation.
+- **Calendar availability.** `calendar_check_availability` and `calendar_suggest_times` can display free, busy and unknown times in the requested time zone. Browse periods or send a proposed free time back to the chat. The view keeps the same availability permissions and sharing rules.
+- **Files browser.** Browse folders, search for files and preview text or supported images with the existing Files permissions, exclusions and preview limits. Selecting a file passes its reference to the chat for use in the conversation.
+- **Deck comments ([#47](https://github.com/sintax-tech/mcp-for-nextcloud/issues/47)).** `deck_list_comments` reads comments, newest first. `deck_create_comment` posts a comment or reply on a card. The separate `deck.comments.read` and `deck.comments.write` grants are opt-in. Publishing uses the usual preview and confirmation, with shared-write confirmation for a board owned by someone else.
+
+### Changed
+
+- **Folder listing.** `files_list` accepts optional `limit` and `offset` for paging through visible entries. An explicit page returns `hasMore` and `nextOffset`. Omitting `limit` still returns the complete directory as text.
+- **Deck permissions on upgrade.** Existing Deck Full policies retain their previous access. The two new comment grants stay off until granted, and the administrator gets a review notice for the affected policies.
+
+### Fixed
+
+- **View fallbacks.** A cancelled plan or a result without a displayable card points back to the chat response. A Files view that times out stops loading and surfaces a fallback.
+
+### Validation and limits
+
+- **Write cards.** Large plans use paginated or shortened details. If even the smallest card would exceed the response budget, the original answer and confirmation fields are returned without the card.
+- **Files pagination.** Explicit pages allow 1 to 50 entries. Changes in a folder can shift offsets between pages.
+- **Deck comments.** Listings default to 20 comments, with up to 100 per page and a maximum starting offset of 10,000. If a publish result is unconfirmed, check the card in Deck before trying again.
+- **Validation coverage:** <!-- TODO REL -->
+
+### Compatibility
+
+- **Nextcloud 34 and 35** remain the supported versions. The app manifest still declares Nextcloud 32 through 35 and PHP 8.2 or later.
+- **Chat clients.** Views require MCP Apps support, available in Claude and on ChatGPT plans that support MCP Apps. Other clients continue to receive the text response. Turning views off keeps the text-only presentation used in 1.6.0.
+- **Deck 1.18 and 1.19.** The native Deck listener does not send account mention notifications for comments because its expected mention type differs from the one returned by Nextcloud.
+
 ## 1.6.0 — 2026-12-09
 
 MCP for Cloud 1.6.0 brings community requests: file hashes, reminders on tasks, native notifications to yourself, Deck card cloning with the card color, external guests in calendar events, the text of ODS spreadsheets and of Excel and PowerPoint files in `files_read`, Mail tags and editing of Word, Excel and PowerPoint documents inside Nextcloud. The catalog adds eleven tools. It also adds five permissions, all denied by default on a new install. It merges the five Calendar permissions of 1.5.0 into the base Calendar operations and regroups the Mail permissions into read, read attachments, save attachments, flags, move, draft and send. There is no new database table, but the update migrates the saved Calendar, Mail and Files permissions once and lists every policy whose access changed, in either direction, for the administrator to review.

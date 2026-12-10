@@ -2,23 +2,28 @@
 
 English: [README.md](README.md)
 
-Versão para **Nextcloud 34 e 35**, as versões suportadas na 1.6.0. O `info.xml` ainda declara 32–35 e o código existente para 32/33 é mantido, mas nada novo visa o 32 ou o 33; as fixtures do contrato de API e o CI cobrem só 34 e 35. O endpoint atende clientes MCP 2026-07-28, sem estado, via `server/discover` e `_meta` por requisição, e também clientes anteriores, que usam `initialize` com 2025-06-18. Expõe MCP `2025-06-18` via Streamable HTTP sem sessão e sem SSE, na rota do próprio app:
+Versão para **Nextcloud 34 e 35**, as versões suportadas na 1.7.0. O `info.xml` ainda declara 32–35 e o código existente para 32/33 é mantido, mas nada novo visa o 32 ou o 33; as fixtures do contrato de API e o CI cobrem só 34 e 35. O endpoint atende clientes MCP 2026-07-28, sem estado, via `server/discover` e `_meta` por requisição, e também clientes anteriores, que usam `initialize` com 2025-06-18. Expõe MCP `2025-06-18` via Streamable HTTP sem sessão e sem SSE, na rota do próprio app:
 
 - `https://<instância>/apps/mcp/` com URLs limpas;
 - `https://<instância>/index.php/apps/mcp/` sem URLs limpas.
 
 A URL exata da instância aparece nas páginas de administração e pessoal.
 
-## Novidades da 1.6.0
+## Novidades da 1.7.0
 
-- **Arquivos.** O `files_hash` devolve o md5 e o sha256 de um arquivo, calculados do conteúdo atual. O `files_read` também devolve o texto de planilhas ODS e de arquivos XLSX e PPTX. No ChatGPT, salve um arquivo anexado no chat como arquivo novo, ou por cima de um existente, com o `files_import_attachment` e o `files_replace_with_attachment`, atrás da nova `files.import_url` e de uma configuração do administrador. [Hashes (#63)](https://github.com/sintax-tech/mcp-for-nextcloud/issues/63) · [ODS (#72)](https://github.com/sintax-tech/mcp-for-nextcloud/issues/72) · [Anexos do chat (#65)](https://github.com/sintax-tech/mcp-for-nextcloud/issues/65)
-- **Edição Office.** Substitua texto em DOCX e PPTX e preencha células em XLSX dentro do Nextcloud, com o plano, a confirmação, o backup e a versão do `files_replace`. Funciona em clientes que não conseguem baixar e reenviar arquivos.
-- **Tarefas.** Adicione lembretes às tarefas, relativos ao vencimento ou ao início, ou num horário fixo. [Lembretes em tarefas (#68)](https://github.com/sintax-tech/mcp-for-nextcloud/issues/68)
-- **Calendário.** Convide por e-mail pessoas sem conta, com uma permissão separada; os convites saem pelo agendamento do próprio Nextcloud. Os detalhes de entrega de endereços que você não vê agora ficam mascarados nos recibos. [Convidados externos (#66)](https://github.com/sintax-tech/mcp-for-nextcloud/issues/66)
-- **Deck.** Clone um card no mesmo quadro ou em outro com o clone do próprio Deck, e leia a cor do card. [Clone e cor (#64)](https://github.com/sintax-tech/mcp-for-nextcloud/issues/64)
-- **Notificações e Mail.** Envie uma notificação nativa a você mesmo, para agentes que avisam quando terminam. Liste, busque e aplique tags do Mail. [Notificações (#57)](https://github.com/sintax-tech/mcp-for-nextcloud/issues/57) · [Tags do Mail (#52)](https://github.com/sintax-tech/mcp-for-nextcloud/discussions/52)
-- **Permissões.** As colunas de Arquivos da matriz do admin seguem uma ordem nova, e um nível novo de Arquivos, Editar e mover entre armazenamentos, fica entre Editar e Total; uma política salva com o nível mais alto de Arquivos da 1.5.0 agora aparece como Personalizado, com o mesmo acesso efetivo; o Total passa a cobrir todas as operações de Arquivos, e a atualização mantém mover entre armazenamentos e anexos do chat desligados para quem não os tinha, com o aviso "Revisar o acesso Total de Arquivos". [Níveis de Arquivos (#73)](https://github.com/sintax-tech/mcp-for-nextcloud/issues/73) As permissões do Calendário da 1.5.0 foram fundidas em leitura, criação, edição e exclusão, com os níveis Nenhum, Ler, Editar e Total; a atualização migra as políticas salvas uma vez, mantém as negações explícitas e mostra ao administrador quais políticas mudaram. [Permissões do Calendário (#74)](https://github.com/sintax-tech/mcp-for-nextcloud/issues/74) As permissões do Mail foram reagrupadas em ler, ler anexos, salvar anexos, sinalizações, mover, rascunho e enviar, com os níveis Nenhum, Ler, Modificar, Rascunho e Enviar, e um rascunho sincronizado pode ser enviado com o `mail_send_draft`. [Permissões do Mail (#76)](https://github.com/sintax-tech/mcp-for-nextcloud/issues/76)
-- **Atualização.** Onze ferramentas novas; cinco permissões novas, todas negadas por padrão na instalação nova. Sem tabela nova no banco; a atualização migra uma vez as permissões salvas do Calendário, do Mail e de Arquivos e mostra ao administrador quais políticas mudaram.
+- **Telas no chat (MCP Apps).** Revise planos e recibos de alterações, consulte a disponibilidade do Calendário e navegue pelos Arquivos em chats compatíveis. A opção vem ligada e pode ser desligada pelo administrador na Visão geral. As telas seguem o tema do chat e usam a marca da instância Nextcloud. Elas funcionam no Claude e nos planos do ChatGPT com suporte a MCP Apps. Os demais clientes recebem o texto de sempre. Com as telas desligadas, a apresentação volta a ser só em texto, como na 1.6.0.
+- **Planos e recibos de alterações.** Veja o antes e o depois de edições de texto e Office, ou revise os campos de eventos, tarefas, contatos e cartões. Confirme a alteração respondendo no chat. A tela nunca envia a confirmação.
+- **Disponibilidade no Calendário.** Veja os horários livres, ocupados e desconhecidos no fuso escolhido. Navegue entre períodos e envie um horário proposto ao chat.
+- **Navegador de Arquivos.** Navegue em pastas, busque arquivos, visualize texto ou imagens compatíveis e selecione um arquivo para a conversa. `files_list` também aceita `limit` e `offset` opcionais.
+- **Comentários do Deck ([#47](https://github.com/sintax-tech/mcp-for-nextcloud/issues/47)).** Leia comentários e publique um comentário ou uma resposta com permissões separadas, concedidas explicitamente. No Deck 1.18 e 1.19, esses comentários não geram notificações de menção a contas.
+
+As telas abaixo usam dados de exemplo.
+
+| Claro | Escuro |
+| --- | --- |
+| ![Plano de alteração com uma linha de texto antes e depois da edição (Claro)](https://raw.githubusercontent.com/sintax-tech/mcp-for-nextcloud/v1.7.0/docs/images/1.7.0/plan-light.png) | ![Plano de alteração com uma linha de texto antes e depois da edição (Escuro)](https://raw.githubusercontent.com/sintax-tech/mcp-for-nextcloud/v1.7.0/docs/images/1.7.0/plan-dark.png) |
+| ![Disponibilidade do Calendário com horários livres, ocupados e desconhecidos (Claro)](https://raw.githubusercontent.com/sintax-tech/mcp-for-nextcloud/v1.7.0/docs/images/1.7.0/availability-light.png) | ![Disponibilidade do Calendário com horários livres, ocupados e desconhecidos (Escuro)](https://raw.githubusercontent.com/sintax-tech/mcp-for-nextcloud/v1.7.0/docs/images/1.7.0/availability-dark.png) |
+| ![Navegador de Arquivos com a prévia de um documento (Claro)](https://raw.githubusercontent.com/sintax-tech/mcp-for-nextcloud/v1.7.0/docs/images/1.7.0/files-light.png) | ![Navegador de Arquivos com a prévia de um documento (Escuro)](https://raw.githubusercontent.com/sintax-tech/mcp-for-nextcloud/v1.7.0/docs/images/1.7.0/files-dark.png) |
 
 [Mudanças completas](../CHANGELOG.md).
 

@@ -19,16 +19,21 @@ Deja que Claude y otros clientes MCP trabajen con tus archivos, notas, calendari
 
 ---
 
-## Novedades de la 1.6.0
+## Novedades de la 1.7.0
 
-- **Archivos.** `files_hash` devuelve el md5 y el sha256 de un archivo, calculados a partir de su contenido actual. `files_read` también devuelve el texto de hojas de cálculo ODS y de archivos XLSX y PPTX. En ChatGPT, guarda un archivo adjuntado en el chat como archivo nuevo, o sobre uno existente, con `files_import_attachment` y `files_replace_with_attachment`, tras el nuevo `files.import_url` y una opción del administrador. [Hashes (#63)](https://github.com/sintax-tech/mcp-for-nextcloud/issues/63) · [ODS (#72)](https://github.com/sintax-tech/mcp-for-nextcloud/issues/72) · [Adjuntos del chat (#65)](https://github.com/sintax-tech/mcp-for-nextcloud/issues/65)
-- **Edición de Office.** Sustituye texto en DOCX y PPTX y rellena celdas en XLSX dentro de Nextcloud, con el plan, la confirmación, la copia de seguridad y la versión de `files_replace`. Funciona en clientes que no pueden descargar y volver a subir archivos.
-- **Tareas.** Añade recordatorios a las tareas, relativos al vencimiento o al inicio, o a una hora fija. [Recordatorios en tareas (#68)](https://github.com/sintax-tech/mcp-for-nextcloud/issues/68)
-- **Calendario.** Invita por correo a personas sin cuenta, con un permiso aparte; las invitaciones salen por la planificación del propio Nextcloud. Los detalles de entrega de direcciones que no ves ahora quedan enmascarados en los recibos. [Invitados externos (#66)](https://github.com/sintax-tech/mcp-for-nextcloud/issues/66)
-- **Deck.** Clona una tarjeta en el mismo tablero o en otro con la clonación del propio Deck, y lee el color de la tarjeta. [Clonación y color (#64)](https://github.com/sintax-tech/mcp-for-nextcloud/issues/64)
-- **Notificaciones y Mail.** Envíate una notificación nativa, para agentes que avisan cuando terminan. Lista, busca y aplica etiquetas de Mail. [Notificaciones (#57)](https://github.com/sintax-tech/mcp-for-nextcloud/issues/57) · [Etiquetas de Mail (#52)](https://github.com/sintax-tech/mcp-for-nextcloud/discussions/52)
-- **Permisos.** Las columnas de Archivos de la matriz del administrador siguen un orden nuevo, y un nivel nuevo de Archivos, Editar y mover entre almacenamientos, queda entre Editar y Total; una política guardada con el nivel más alto de Archivos de la 1.5.0 ahora aparece como Personalizado, con el mismo acceso efectivo; Total cubre ahora todas las operaciones de Archivos, y la actualización mantiene desactivados mover entre almacenamientos y los adjuntos del chat para quien no los tenía, con el aviso «Revisar el acceso Total de Archivos». [Niveles de Archivos (#73)](https://github.com/sintax-tech/mcp-for-nextcloud/issues/73) Los permisos de Calendario de la 1.5.0 se fusionan en lectura, creación, edición y eliminación, con los niveles Ninguno, Leer, Editar y Total; la actualización migra una vez las políticas guardadas, conserva las denegaciones explícitas y muestra al administrador qué políticas cambiaron. [Permisos de Calendario (#74)](https://github.com/sintax-tech/mcp-for-nextcloud/issues/74) Los permisos de Mail se reagrupan en leer, leer adjuntos, guardar adjuntos, marcas, mover, borrador y enviar, con los niveles Ninguno, Leer, Modificar, Borrador y Enviar, y un borrador sincronizado se puede enviar con `mail_send_draft`. [Permisos de Mail (#76)](https://github.com/sintax-tech/mcp-for-nextcloud/issues/76)
-- **Actualización.** Once herramientas nuevas; cinco permisos nuevos, todos denegados por defecto en una instalación nueva. Sin tabla nueva en la base de datos; la actualización migra una vez los permisos guardados de Calendario, de Mail y de Archivos y muestra al administrador qué políticas cambiaron.
+- **Vistas en el chat (MCP Apps).** Revisa planes y comprobantes de cambios, consulta la disponibilidad del Calendario y explora Archivos en chats compatibles. Las vistas están activadas de forma predeterminada y el administrador puede desactivarlas en la vista general. Siguen el tema del chat y usan la marca de la instancia de Nextcloud. Funcionan en Claude y en los planes de ChatGPT compatibles con MCP Apps. Los demás clientes reciben el texto habitual. Al desactivar las vistas, la presentación vuelve a ser solo de texto, como en la 1.6.0.
+- **Planes y comprobantes de cambios.** Compara el antes y el después de las ediciones de texto y Office, o revisa los campos de eventos, tareas, contactos y tarjetas. Confirma el cambio respondiendo en el chat. La vista nunca envía la confirmación.
+- **Disponibilidad del Calendario.** Consulta horarios libres, ocupados y desconocidos en la zona horaria elegida. Navega entre periodos y envía una propuesta de horario al chat.
+- **Explorador de Archivos.** Navega por carpetas, busca archivos, previsualiza texto o imágenes compatibles y selecciona un archivo para la conversación. `files_list` también acepta `limit` y `offset` opcionales.
+- **Comentarios de Deck ([#47](https://github.com/sintax-tech/mcp-for-nextcloud/issues/47)).** Lee comentarios y publica un comentario o una respuesta con permisos independientes que se conceden explícitamente. Deck 1.18 y 1.19 no envían notificaciones de menciones a cuentas en estos comentarios.
+
+Las vistas siguientes usan datos de ejemplo.
+
+| Claro | Oscuro |
+| --- | --- |
+| ![Plan de cambios con una línea de texto antes y después de la edición (Claro)](docs/images/1.7.0/plan-light.png) | ![Plan de cambios con una línea de texto antes y después de la edición (Oscuro)](docs/images/1.7.0/plan-dark.png) |
+| ![Disponibilidad del Calendario con horarios libres, ocupados y desconocidos (Claro)](docs/images/1.7.0/availability-light.png) | ![Disponibilidad del Calendario con horarios libres, ocupados y desconocidos (Oscuro)](docs/images/1.7.0/availability-dark.png) |
+| ![Explorador de Archivos con la vista previa de un documento (Claro)](docs/images/1.7.0/files-light.png) | ![Explorador de Archivos con la vista previa de un documento (Oscuro)](docs/images/1.7.0/files-dark.png) |
 
 [Cambios completos](CHANGELOG.md).
 
@@ -269,7 +274,7 @@ Con `calendar.external_guests`, denegado por defecto, `calendar_create_event` y 
 
 ## Requisitos
 
-- Nextcloud **34 y 35** son compatibles con la versión 1.6.0. La aplicación aún se instala en **32 a 35** (`info.xml` no cambia) y conserva su código existente para 32/33, pero nada nuevo apunta a 32 o 33 y la CI prueba solo 34 y 35; las menciones a 32/33 en otras secciones describen ese código existente. Las pruebas de contrato de la API comprueban la compilación más antigua de 34 y de 35, con el Deck y el Talk correspondientes, hasta Deck 1.19 y Talk 25 en 35
+- Nextcloud **34 y 35** son compatibles con la versión 1.7.0. La aplicación mantiene **32 a 35** en `info.xml` y conserva su código existente para 32/33, pero nada nuevo apunta a 32 o 33 y la CI prueba solo 34 y 35; las menciones a 32/33 en otras secciones describen ese código existente. Las pruebas de contrato de la API comprueban la compilación más antigua de 34 y de 35, con el Deck y el Talk correspondientes, hasta Deck 1.19 y Talk 25 en 35
 - PHP **8.2+** con `zip`, `mbstring` y `dom`
 - Aplicaciones opcionales, solo para sus propias herramientas (ocultas mientras la aplicación está desactivada): Notes, Calendar, Contacts, Deck, Talk (`spreed`), Versiones (`files_versions`, obligatorio para editar), Archivos eliminados (`files_trashbin`, obligatorio para eliminar)
 - Deck y Talk son opcionales: sus herramientas aparecen solo cuando la aplicación está activada en una versión admitida; una versión anterior cuenta como desactivada, sus herramientas permanecen ocultas y la página de administración dice qué versión las devuelve

@@ -105,11 +105,22 @@ final class InfoXmlTest extends TestCase {
 		$this->assertSame('AGPL-3.0-or-later', (string)$manifest->licence);
 	}
 
-	/** The two screenshots live in the repository's root screenshots/ folder on main, outside the app package, under the names agreed for the listing. */
+	/** Release captures use the tagged files; the two standing screenshots still come from main. */
 	public function testScreenshotsComeFromTheRepository(): void {
-		$base = 'https://raw.githubusercontent.com/sintax-tech/mcp-for-nextcloud/main/screenshots/';
+		$base = 'https://raw.githubusercontent.com/sintax-tech/mcp-for-nextcloud/';
+		$releaseDirectory = 'docs/images/1.7.0/';
+		$expected = [];
+		foreach (['plan', 'availability', 'files'] as $view) {
+			foreach (['light', 'dark'] as $theme) {
+				$path = $releaseDirectory . $view . '-' . $theme . '.png';
+				$this->assertFileExists(__DIR__ . '/../../../' . $path);
+				$expected[] = $base . 'v1.7.0/' . $path;
+			}
+		}
+		$expected[] = $base . 'main/screenshots/admin.png';
+		$expected[] = $base . 'main/screenshots/plan.png';
 
-		$this->assertSame([$base . 'admin.png', $base . 'plan.png'], array_map('strval', iterator_to_array($this->manifest()->screenshot, false)));
+		$this->assertSame($expected, array_map('strval', iterator_to_array($this->manifest()->screenshot, false)));
 	}
 
 	/**

@@ -2,11 +2,19 @@
 <info xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://apps.nextcloud.com/schema/apps/info.xsd">
     <id>mcp</id>
     <name>MCP for Cloud</name>
-    <summary>MCP server for your Nextcloud: connect Claude, ChatGPT and other AI clients, with per-user and per-group permissions</summary>
-    <summary lang="pt-br">Servidor MCP para o seu Nextcloud: conecte o Claude, o ChatGPT e outros clientes de IA, com permissões por usuário e por grupo</summary>
-    <summary lang="es">Servidor MCP para su Nextcloud: conecte Claude, ChatGPT y otros clientes de IA, con permisos por usuario y por grupo</summary>
-    <summary lang="de">MCP-Server für Nextcloud: KI-Clients mit Berechtigungen pro Benutzer und Gruppe verbinden</summary>
+    <summary>MCP server for Nextcloud with interactive chat views and permissions per user and group</summary>
+    <summary lang="pt-br">Servidor MCP para Nextcloud com telas interativas no chat e permissões por usuário e grupo</summary>
+    <summary lang="es">Servidor MCP para Nextcloud con vistas interactivas en el chat y permisos por usuario y grupo</summary>
+    <summary lang="de">MCP-Server für Nextcloud mit interaktiven Chat-Ansichten und Berechtigungen pro Benutzer und Gruppe</summary>
     <description><![CDATA[
+## What's new in 1.7.0
+
+- **Chat views (MCP Apps).** Review planned changes and receipts, check Calendar availability and browse Files in compatible chats. The administrator can turn views off in Overview. They are on by default and follow the chat theme, with the Nextcloud instance's branding. Views work in Claude and on ChatGPT plans with MCP Apps support. Other clients receive the usual text. Turning views off keeps the text-only presentation used in 1.6.0.
+- **Write plans and receipts.** See before and after for text and Office edits, or review the fields of events, tasks, contacts and cards. Confirm a change by replying in the chat. The view never sends the confirmation.
+- **Calendar availability.** See free, busy and unknown times in the selected time zone. Browse periods and send a proposed time back to the chat.
+- **Files browser.** Browse folders, search, preview text or supported images, and select a file for the conversation. `files_list` also accepts optional `limit` and `offset`.
+- **Deck comments ([#47](https://github.com/sintax-tech/mcp-for-nextcloud/issues/47)).** Read comments and post a comment or reply with separate opt-in permissions. Deck 1.18 and 1.19 do not send account mention notifications for these comments.
+
 ## What's new in 1.6.0
 
 - **Files.** `files_hash` returns the md5 and sha256 of a file, computed from its current content. `files_read` also returns the text of ODS spreadsheets and of XLSX and PPTX files. In ChatGPT, save a file attached in the chat as a new file, or over an existing one, with `files_import_attachment` and `files_replace_with_attachment`, behind the new `files.import_url` and an administrator setting. [Hashes (#63)](https://github.com/sintax-tech/mcp-for-nextcloud/issues/63) · [ODS (#72)](https://github.com/sintax-tech/mcp-for-nextcloud/issues/72) · [Chat attachments (#65)](https://github.com/sintax-tech/mcp-for-nextcloud/issues/65)
@@ -125,6 +133,14 @@ Claude (claude.ai and Claude Desktop), ChatGPT and Gemini CLI sign in with OAuth
 Nextcloud 32–35 and PHP 8.2 or later; 1.6.0 supports Nextcloud 34 and 35, and nothing new targets 32 or 33. Mail 5.0.0+ (attachment text 5.10.11+, Files attachments in drafts 5.12.5+), Tables 1.0.0+, Forms 5.3.0+ and Polls 8.6.3+ are optional. Deck and Talk are optional: their tools appear only when the app is enabled in a supported version.
     ]]></description>
     <description lang="pt-br"><![CDATA[
+## Novidades da 1.7.0
+
+- **Telas no chat (MCP Apps).** Revise planos e recibos de alterações, consulte a disponibilidade do Calendário e navegue pelos Arquivos em chats compatíveis. A opção vem ligada e pode ser desligada pelo administrador na Visão geral. As telas seguem o tema do chat e usam a marca da instância Nextcloud. Elas funcionam no Claude e nos planos do ChatGPT com suporte a MCP Apps. Os demais clientes recebem o texto de sempre. Com as telas desligadas, a apresentação volta a ser só em texto, como na 1.6.0.
+- **Planos e recibos de alterações.** Veja o antes e o depois de edições de texto e Office, ou revise os campos de eventos, tarefas, contatos e cartões. Confirme a alteração respondendo no chat. A tela nunca envia a confirmação.
+- **Disponibilidade no Calendário.** Veja os horários livres, ocupados e desconhecidos no fuso escolhido. Navegue entre períodos e envie um horário proposto ao chat.
+- **Navegador de Arquivos.** Navegue em pastas, busque arquivos, visualize texto ou imagens compatíveis e selecione um arquivo para a conversa. `files_list` também aceita `limit` e `offset` opcionais.
+- **Comentários do Deck ([#47](https://github.com/sintax-tech/mcp-for-nextcloud/issues/47)).** Leia comentários e publique um comentário ou uma resposta com permissões separadas, concedidas explicitamente. No Deck 1.18 e 1.19, esses comentários não geram notificações de menção a contas.
+
 ## Novidades da 1.6.0
 
 - **Arquivos.** O `files_hash` devolve o md5 e o sha256 de um arquivo, calculados do conteúdo atual. O `files_read` também devolve o texto de planilhas ODS e de arquivos XLSX e PPTX. No ChatGPT, salve um arquivo anexado no chat como arquivo novo, ou por cima de um existente, com o `files_import_attachment` e o `files_replace_with_attachment`, atrás da nova `files.import_url` e de uma configuração do administrador. [Hashes (#63)](https://github.com/sintax-tech/mcp-for-nextcloud/issues/63) · [ODS (#72)](https://github.com/sintax-tech/mcp-for-nextcloud/issues/72) · [Anexos do chat (#65)](https://github.com/sintax-tech/mcp-for-nextcloud/issues/65)
@@ -243,6 +259,14 @@ O Claude (claude.ai e Claude Desktop), o ChatGPT e o Gemini CLI entram com OAuth
 Nextcloud 32–35 e PHP 8.2 ou superior; a 1.6.0 oferece suporte ao Nextcloud 34 e 35, e nada novo visa o 32 ou o 33. Mail 5.0.0+ (texto de anexos 5.10.11+, anexos do Arquivos em rascunhos 5.12.5+), Tables 1.0.0+, Forms 5.3.0+ e Polls 8.6.3+ são opcionais. O Deck e o Talk são opcionais: as ferramentas deles só aparecem com o app ativo numa versão suportada.
     ]]></description>
     <description lang="es"><![CDATA[
+## Novedades de la 1.7.0
+
+- **Vistas en el chat (MCP Apps).** Revisa planes y comprobantes de cambios, consulta la disponibilidad del Calendario y explora Archivos en chats compatibles. Las vistas están activadas de forma predeterminada y el administrador puede desactivarlas en la vista general. Siguen el tema del chat y usan la marca de la instancia de Nextcloud. Funcionan en Claude y en los planes de ChatGPT compatibles con MCP Apps. Los demás clientes reciben el texto habitual. Al desactivar las vistas, la presentación vuelve a ser solo de texto, como en la 1.6.0.
+- **Planes y comprobantes de cambios.** Compara el antes y el después de las ediciones de texto y Office, o revisa los campos de eventos, tareas, contactos y tarjetas. Confirma el cambio respondiendo en el chat. La vista nunca envía la confirmación.
+- **Disponibilidad del Calendario.** Consulta horarios libres, ocupados y desconocidos en la zona horaria elegida. Navega entre periodos y envía una propuesta de horario al chat.
+- **Explorador de Archivos.** Navega por carpetas, busca archivos, previsualiza texto o imágenes compatibles y selecciona un archivo para la conversación. `files_list` también acepta `limit` y `offset` opcionales.
+- **Comentarios de Deck ([#47](https://github.com/sintax-tech/mcp-for-nextcloud/issues/47)).** Lee comentarios y publica un comentario o una respuesta con permisos independientes que se conceden explícitamente. Deck 1.18 y 1.19 no envían notificaciones de menciones a cuentas en estos comentarios.
+
 ## Novedades de la 1.6.0
 
 - **Archivos.** `files_hash` devuelve el md5 y el sha256 de un archivo, calculados a partir de su contenido actual. `files_read` también devuelve el texto de hojas de cálculo ODS y de archivos XLSX y PPTX. En ChatGPT, guarda un archivo adjuntado en el chat como archivo nuevo, o sobre uno existente, con `files_import_attachment` y `files_replace_with_attachment`, tras el nuevo `files.import_url` y una opción del administrador. [Hashes (#63)](https://github.com/sintax-tech/mcp-for-nextcloud/issues/63) · [ODS (#72)](https://github.com/sintax-tech/mcp-for-nextcloud/issues/72) · [Adjuntos del chat (#65)](https://github.com/sintax-tech/mcp-for-nextcloud/issues/65)
@@ -361,6 +385,14 @@ Claude (claude.ai y Claude Desktop), ChatGPT y Gemini CLI inician sesión con OA
 Nextcloud 32–35 y PHP 8.2 o superior; la 1.6.0 es compatible con Nextcloud 34 y 35, y nada nuevo apunta a 32 o 33. Mail 5.0.0+ (texto de adjuntos 5.10.11+, adjuntos de Archivos en borradores 5.12.5+), Tables 1.0.0+, Forms 5.3.0+ y Polls 8.6.3+ son opcionales. Deck y Talk son opcionales: sus herramientas solo aparecen con la aplicación activa en una versión compatible.
     ]]></description>
     <description lang="de"><![CDATA[
+## Neu in 1.7.0
+
+- **Chat-Ansichten (MCP Apps).** Prüfe geplante Änderungen und ihre Ergebnisse, frage Kalenderverfügbarkeiten ab und durchsuche Dateien in kompatiblen Chats. Die Ansichten sind standardmäßig aktiviert und lassen sich in der Übersicht der Verwaltung abschalten. Sie übernehmen das Design des Chats und Merkmale der Nextcloud-Instanz. Sie funktionieren in Claude und in ChatGPT-Tarifen mit MCP-Apps-Unterstützung. Andere Clients erhalten die gewohnte Textantwort. Bei ausgeschalteten Ansichten wird wie in 1.6.0 nur Text angezeigt.
+- **Änderungspläne und Ergebnisse.** Vergleiche Text- und Office-Änderungen oder prüfe die Felder von Terminen, Aufgaben, Kontakten und Karten. Bestätige eine Änderung mit einer Antwort im Chat. Die Ansicht sendet keine Bestätigung.
+- **Kalenderverfügbarkeit.** Zeigt freie, belegte und unbekannte Zeiten in der gewählten Zeitzone. Wechsle den Zeitraum und sende einen Terminvorschlag an den Chat.
+- **Dateibrowser.** Durchsuche Ordner, suche nach Dateien, zeige eine Vorschau von Text oder unterstützten Bildern an und wähle eine Datei für das Gespräch aus. `files_list` akzeptiert optional `limit` und `offset`.
+- **Deck-Kommentare ([#47](https://github.com/sintax-tech/mcp-for-nextcloud/issues/47)).** Lies Kommentare und veröffentliche einen Kommentar oder eine Antwort mit getrennten, ausdrücklich erteilten Berechtigungen. Deck 1.18 und 1.19 versenden für Erwähnungen von Konten in diesen Kommentaren keine Benachrichtigungen.
+
 ## Neu in 1.6.0
 
 - **Dateien.** `files_hash` liefert MD5 und SHA-256 einer Datei, berechnet aus ihrem aktuellen Inhalt. `files_read` liefert außerdem den Text von ODS-Tabellen sowie von XLSX- und PPTX-Dateien. In ChatGPT eine im Chat angehängte Datei als neue Datei oder über eine vorhandene speichern, mit `files_import_attachment` und `files_replace_with_attachment`, hinter der neuen Berechtigung `files.import_url` und einer Einstellung des Administrators. [Hashes (#63)](https://github.com/sintax-tech/mcp-for-nextcloud/issues/63) · [ODS (#72)](https://github.com/sintax-tech/mcp-for-nextcloud/issues/72) · [Chat-Anhänge (#65)](https://github.com/sintax-tech/mcp-for-nextcloud/issues/65)
@@ -488,6 +520,12 @@ Nextcloud 32–35, PHP 8.2+; 1.6.0 unterstützt Nextcloud 34 und 35, nichts Neue
     <website>https://github.com/sintax-tech/mcp-for-nextcloud</website>
     <bugs>https://github.com/sintax-tech/mcp-for-nextcloud/issues</bugs>
     <repository type="git">https://github.com/sintax-tech/mcp-for-nextcloud.git</repository>
+    <screenshot>https://raw.githubusercontent.com/sintax-tech/mcp-for-nextcloud/v1.7.0/docs/images/1.7.0/plan-light.png</screenshot>
+    <screenshot>https://raw.githubusercontent.com/sintax-tech/mcp-for-nextcloud/v1.7.0/docs/images/1.7.0/plan-dark.png</screenshot>
+    <screenshot>https://raw.githubusercontent.com/sintax-tech/mcp-for-nextcloud/v1.7.0/docs/images/1.7.0/availability-light.png</screenshot>
+    <screenshot>https://raw.githubusercontent.com/sintax-tech/mcp-for-nextcloud/v1.7.0/docs/images/1.7.0/availability-dark.png</screenshot>
+    <screenshot>https://raw.githubusercontent.com/sintax-tech/mcp-for-nextcloud/v1.7.0/docs/images/1.7.0/files-light.png</screenshot>
+    <screenshot>https://raw.githubusercontent.com/sintax-tech/mcp-for-nextcloud/v1.7.0/docs/images/1.7.0/files-dark.png</screenshot>
     <screenshot>https://raw.githubusercontent.com/sintax-tech/mcp-for-nextcloud/main/screenshots/admin.png</screenshot>
     <screenshot>https://raw.githubusercontent.com/sintax-tech/mcp-for-nextcloud/main/screenshots/plan.png</screenshot>
     <dependencies>

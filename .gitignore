@@ -59,6 +59,11 @@ docs/
 # Public development guides; other internal documentation stays ignored.
 !/docs/
 /docs/*
+!/docs/images/
+/docs/images/*
+!/docs/images/1.7.0/
+/docs/images/1.7.0/*
+!/docs/images/1.7.0/*.png
 !/docs/en/
 /docs/en/*
 !/docs/en/architecture.md

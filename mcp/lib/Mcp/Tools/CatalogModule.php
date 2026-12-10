@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Mcp\Tools;
 
 use LogicException;
+use OCA\Mcp\Mcp\Apps\ToolUi;
 use OCA\Mcp\Mcp\Confirmation\WriteGate;
 use OCA\Mcp\Mcp\Guide\ToolGuideNotes;
 use Psr\Container\ContainerInterface;
@@ -151,6 +152,7 @@ abstract class CatalogModule implements ToolModule, PreviewsWrites, RendersPlans
 				throw new LogicException(static::class . ": $class does not implement " . Tool::class);
 			}
 			$definition = $class::definition();
+			ToolUi::validate($definition->toArray());
 			if (isset($entries[$definition->name])) {
 				throw new LogicException(static::class . ": tool name {$definition->name} is listed twice");
 			}

@@ -84,6 +84,7 @@
 	context.initCheckoutLimit()
 	context.initFileReadLimit()
 	context.initChatAttachments()
+	admin.modules.attachChatApps(context)
 	context.initLogsAccess()
 	context.initLogsPrivacy()
 })((globalThis.window || globalThis).OCA.Mcp.Admin)

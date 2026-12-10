@@ -8,7 +8,10 @@ declare(strict_types=1);
 namespace OCA\Mcp\Tests\Unit;
 
 use OCA\Mcp\Access\Grants\GrantCatalog;
+use OCA\Mcp\Scripts\ChatAppBundle;
 use PHPUnit\Framework\TestCase;
+
+require_once __DIR__ . '/../../scripts/ChatAppBundle.php';
 
 /**
  * Keeps l10n/pt_BR.json in sync with the translatable strings of the app.
@@ -132,10 +135,14 @@ final class L10nTest extends TestCase {
 		foreach (['templates', 'js'] as $dir) {
 			foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($this->path($dir), \FilesystemIterator::SKIP_DOTS)) as $entry) {
 				$file = $entry->getPathname();
-				if (!is_file($file) || !in_array(pathinfo($file, PATHINFO_EXTENSION), ['php', 'js'], true)) {
+				if (!is_file($file) || !in_array(pathinfo($file, PATHINFO_EXTENSION), ['php', 'js', 'html'], true)) {
 					continue;
 				}
 				$source = (string)file_get_contents($file);
+				if (str_ends_with($file, '.html')) {
+					array_push($keys, ...ChatAppBundle::keys($source));
+					continue;
+				}
 				$dynamic = $dynamic || $this->hasDynamicCall($source, $file);
 				foreach ($this->literalKeys($source, $file) as $key) {
 					$keys[] = $key;

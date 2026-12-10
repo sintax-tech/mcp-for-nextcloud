@@ -15,6 +15,7 @@ use OCA\Mcp\Access\Logs\LogsAccess;
 use OCA\Mcp\Modules\Files\Images\OcrSupport;
 use OCA\Mcp\Access\Grants\Migration\GrantFoldGate;
 use OCA\Mcp\Settings\Review\ReviewNotices;
+use OCA\Mcp\Mcp\Apps\ChatAppsSetting;
 use OCA\Mcp\Mcp\Tools\ToolPresentation;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Http\TemplateResponse;
@@ -41,6 +42,7 @@ class AdminSettings implements ISettings {
 	 * @param AdminPanels $panels public native panel renderer
 	 * @param ReviewNotices|null $reviewNotices notices the administrator must review once; the container always supplies it
 	 * @param GrantFoldGate|null $grantFoldGate reports modules paused by a pending permission migration
+	 * @param ChatAppsSetting|null $chatApps the installation-wide setting for chat views
 	 */
 	public function __construct(
 		private GrantPolicy $policy,
@@ -52,6 +54,7 @@ class AdminSettings implements ISettings {
 		private AdminPanels $panels,
 		private ?ReviewNotices $reviewNotices = null,
 		private ?GrantFoldGate $grantFoldGate = null,
+		private ?ChatAppsSetting $chatApps = null,
 	) {}
 
 	/** @return TemplateResponse the rendered settings section */
@@ -68,6 +71,7 @@ class AdminSettings implements ISettings {
 			'renderAdminPanel' => [$this->panels, 'render'],
 			'endpoint' => $this->urlGenerator->linkToRouteAbsolute('mcp.mcp.post'),
 			'serviceEnabled' => $this->policy->globalEnabled(),
+			'chatAppsEnabled' => $this->chatApps?->enabled() ?? true,
 			'ocrActive' => $this->ocr->isActive(),
 			'ocrUrl' => OcrSupport::APP_URL,
 			'version' => $this->appManager->getAppVersion('mcp'),

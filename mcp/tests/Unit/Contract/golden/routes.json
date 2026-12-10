@@ -403,6 +403,12 @@
             "resolves": "FileReadLimitController::update"
         },
         {
+            "name": "chat_apps#update",
+            "url": "/api/chat-apps",
+            "verb": "PUT",
+            "resolves": "ChatAppsController::update"
+        },
+        {
             "name": "chat_attachments#show",
             "url": "/api/chat-attachments",
             "verb": "GET",

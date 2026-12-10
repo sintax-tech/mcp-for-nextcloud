@@ -2877,6 +2877,13 @@ OC.L10N.register(
     "Mentions in the comment: %s" : "Erwähnungen im Kommentar: %s",
     "This board belongs to someone else. Include confirm_shared:true after the user approves." : "Dieses Board gehört jemand anderem. Nach der Zustimmung des Benutzers confirm_shared:true angeben.",
     "comments.read" : "Kartenkommentare lesen",
-    "comments.write" : "Kartenkommentare veröffentlichen"
+    "comments.write" : "Kartenkommentare veröffentlichen",
+    "Chat views" : "Ansichten im Chat",
+    "Show views in compatible chats" : "Ansichten in kompatiblen Chats anzeigen",
+    "MCP connection status" : "Status der MCP-Verbindung",
+    "Check again" : "Erneut prüfen",
+    "Checking the MCP connection…" : "MCP-Verbindung wird geprüft…",
+    "MCP connection available" : "MCP-Verbindung verfügbar",
+    "Could not check the MCP connection." : "Die MCP-Verbindung konnte nicht geprüft werden."
 },
 "nplurals=2; plural=(n != 1);");

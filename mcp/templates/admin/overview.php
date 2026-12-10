@@ -30,6 +30,14 @@ declare(strict_types=1);
                 </span>
             </div>
             <div class="mcp-card">
+                <span class="mcp-card-label"><?php p($l->t('Chat views')); ?></span>
+                <span>
+                    <input type="checkbox" class="checkbox" id="mcp-chat-apps" aria-describedby="mcp-chat-apps-status" <?php if ($_['chatAppsEnabled']) { print_unescaped('checked'); } ?>>
+                    <label for="mcp-chat-apps"><?php p($l->t('Show views in compatible chats')); ?></label>
+                    <span class="mcp-status" id="mcp-chat-apps-status" role="status"></span>
+                </span>
+            </div>
+            <div class="mcp-card">
                 <span class="mcp-card-label"><?php p($l->t('App version')); ?></span>
                 <span class="mcp-card-value"><?php p($_['version']); ?></span>
             </div>

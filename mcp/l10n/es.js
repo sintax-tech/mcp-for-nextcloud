@@ -2927,6 +2927,13 @@ OC.L10N.register(
     "Mentions in the comment: %s" : "Menciones en el comentario: %s",
     "This board belongs to someone else. Include confirm_shared:true after the user approves." : "Este tablero pertenece a otra persona. Incluya confirm_shared:true cuando el usuario lo apruebe.",
     "comments.read" : "leer comentarios de la tarjeta",
-    "comments.write" : "publicar comentarios en la tarjeta"
+    "comments.write" : "publicar comentarios en la tarjeta",
+    "Chat views" : "Vistas en el chat",
+    "Show views in compatible chats" : "Mostrar vistas en chats compatibles",
+    "MCP connection status" : "Estado de la conexión MCP",
+    "Check again" : "Comprobar de nuevo",
+    "Checking the MCP connection…" : "Comprobando la conexión MCP…",
+    "MCP connection available" : "Conexión MCP disponible",
+    "Could not check the MCP connection." : "No se pudo comprobar la conexión MCP."
 },
 "nplurals=3; plural=n == 1 ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;");

@@ -14,6 +14,7 @@ use OCA\Mcp\Access\Excluding\Personal\{PersonalMarks, PersonalMarksFacade};
 use OCA\Mcp\Access\Excluding\Cards\CardProtectionReadProvider;
 use OCA\Mcp\Access\Excluding\Events\{CalendarEventProtectionProvider, CalendarOccurrenceProtectionProvider};
 use OCA\Mcp\Access\Policy\PolicyWriter;
+use OCA\Mcp\Mcp\Apps\{ChatAppResources, ChatAppsNegotiation};
 use OCA\Mcp\Mcp\Protocol\McpProtocol;
 use OCA\Mcp\Mcp\Protocol\ServerIdentity;
 use OCA\Mcp\Mcp\Prompts\PromptCatalog;
@@ -132,6 +133,7 @@ class Application extends App implements IBootstrap {
 			// nc://files answers to the Files gate, the resource scope included; nc://notes keeps the plain guard (D4).
 			$c->get(\OCA\Mcp\Access\ResourceScope\FilesAccessGuard::class),
 			$c->get(GuestRestrictions::class),
+			$c->get(ChatAppResources::class),
 		));
 		$context->registerService(McpProtocol::class, static fn (ContainerInterface $c): McpProtocol => new McpProtocol(
 			$c->get(ToolRegistry::class),
@@ -140,6 +142,7 @@ class Application extends App implements IBootstrap {
 			$c->get(LoggerInterface::class),
 			$c->get(ServerIdentity::class),
 			$c->get(ResourceRegistry::class),
+			$c->get(ChatAppsNegotiation::class),
 		));
 		foreach ([\OCP\App\Events\AppEnableEvent::class, \OCP\App\Events\AppDisableEvent::class, \OCP\App\Events\AppUpdateEvent::class] as $event) {
 			$context->registerEventListener($event, \OCA\Mcp\Settings\Integration\AppReadAvailabilityListener::class);

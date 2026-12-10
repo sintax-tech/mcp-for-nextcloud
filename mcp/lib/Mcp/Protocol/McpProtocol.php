@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Mcp\Protocol;
 
 use InvalidArgumentException;
+use OCA\Mcp\Mcp\Apps\{ChatAppResources, ChatAppsNegotiation, ToolUi};
 use OCA\Mcp\Mcp\{Prompts\PromptCatalog, Resources\ResourceRegistry, Tools\Results\ToolFailure, Tools\ToolPresentation, Tools\ToolRegistry, Tools\Validation\ArgumentValidationException};
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use Psr\Log\LoggerInterface;
@@ -54,6 +55,7 @@ class McpProtocol {
 	 * @param LoggerInterface $logger diagnostic log
 	 * @param ServerIdentity $identity server name, installed app version and icons
 	 * @param ResourceRegistry|null $resources resources this endpoint may read
+	 * @param ChatAppsNegotiation|null $chatApps presentation capability of supported chat hosts
 	 */
 	public function __construct(
 		private ToolRegistry $tools,
@@ -62,6 +64,7 @@ class McpProtocol {
 		private LoggerInterface $logger,
 		private ServerIdentity $identity,
 		private ?ResourceRegistry $resources = null,
+		private ?ChatAppsNegotiation $chatApps = null,
 	) {}
 
 	/**
@@ -132,7 +135,8 @@ class McpProtocol {
 			// Version negotiation: always answer with the single supported legacy version.
 			return $this->result($id, [
 				'protocolVersion' => self::VERSION,
-				'capabilities' => ['tools' => new \stdClass(), 'prompts' => new \stdClass(), 'resources' => new \stdClass()],
+				'capabilities' => ['tools' => new \stdClass(), 'prompts' => new \stdClass(), 'resources' => new \stdClass()]
+					+ (ChatAppsNegotiation::accepts($params['capabilities'] ?? null) ? ($this->chatApps?->announcement() ?? []) : []),
 				'serverInfo' => $this->serverInfo(),
 				'instructions' => ToolPresentation::INSTRUCTIONS,
 			]);
@@ -140,11 +144,12 @@ class McpProtocol {
 		if ($method === 'ping') {
 			return $this->result($id, new \stdClass());
 		}
+		$chatApps = $this->chatApps?->legacy() ?? false;
 		if ($method === 'tools/list') {
-			return $this->result($id, ['tools' => $this->toolList($userId)]);
+			return $this->result($id, ['tools' => $this->toolList($userId, $chatApps)]);
 		}
 		if ($method === 'tools/call') {
-			return $this->callTool($id, $params, $userId, false);
+			return $this->callTool($id, $params, $userId, false, $chatApps);
 		}
 		if ($method === 'prompts/list') {
 			return $this->result($id, ['prompts' => $this->prompts->list($this->policy, $userId)]);
@@ -154,13 +159,13 @@ class McpProtocol {
 			return $prompt === null ? $this->error($id, -32602, 'Invalid params') : $this->result($id, $prompt);
 		}
 		if ($method === 'resources/list') {
-			return $this->legacyResourceList($id, $params, $userId);
+			return $this->legacyResourceList($id, $params, $userId, $chatApps);
 		}
 		if ($method === 'resources/templates/list') {
 			return $this->legacyResourceTemplates($id, $params, $userId);
 		}
 		if ($method === 'resources/read') {
-			return $this->legacyResourceRead($id, $params, $userId);
+			return $this->legacyResourceRead($id, $params, $userId, $chatApps);
 		}
 		return $this->error($id, -32601, 'Method not found');
 	}
@@ -196,12 +201,14 @@ class McpProtocol {
 			$this->logger->debug('MCP modern request without Mcp-Method header', ['app' => 'mcp', 'method' => mb_substr($method, 0, 64)]);
 		}
 		$meta = [self::META_SERVER_INFO => $this->serverInfo()];
+		$chatApps = $this->chatApps?->modern($params) ?? false;
 		return match ($method) {
 			'server/discover' => $this->result($id, [
 				'resultType' => 'complete',
 				'supportedVersions' => self::SUPPORTED_VERSIONS,
 				// The prompt set is static, so no listChanged notification is ever needed.
-				'capabilities' => ['tools' => new \stdClass(), 'prompts' => ['listChanged' => false], 'resources' => new \stdClass()],
+				'capabilities' => ['tools' => new \stdClass(), 'prompts' => ['listChanged' => false], 'resources' => new \stdClass()]
+					+ ($this->chatApps?->announcement() ?? []),
 				// DiscoverResult carries the same display guidance the legacy initialize does.
 				'instructions' => ToolPresentation::INSTRUCTIONS,
 				// Discovery is only answered to an authenticated user, so shared caches must not keep it.
@@ -211,13 +218,13 @@ class McpProtocol {
 			]),
 			'tools/list' => $this->result($id, [
 				'resultType' => 'complete',
-				'tools' => $this->toolList($userId),
+				'tools' => $this->toolList($userId, $chatApps),
 				// Grants change the list per user and apply on the next request.
 				'ttlMs' => 0,
 				'cacheScope' => 'private',
 				'_meta' => $meta,
 			]),
-			'tools/call' => $this->callTool($id, $params, $userId, true),
+			'tools/call' => $this->callTool($id, $params, $userId, true, $chatApps),
 			'prompts/list' => $this->result($id, [
 				'resultType' => 'complete',
 				'prompts' => $this->prompts->list($this->policy, $userId),
@@ -227,9 +234,9 @@ class McpProtocol {
 				'_meta' => $meta,
 			]),
 			'prompts/get' => $this->modernPrompt($id, $params, $userId, $meta),
-			'resources/list' => $this->modernResourceList($id, $params, $userId, $meta),
+			'resources/list' => $this->modernResourceList($id, $params, $userId, $meta, $chatApps),
 			'resources/templates/list' => $this->modernResourceTemplates($id, $params, $userId, $meta),
-			'resources/read' => $this->modernResourceRead($id, $params, $userId, $meta),
+			'resources/read' => $this->modernResourceRead($id, $params, $userId, $meta, $chatApps),
 			default => $this->error($id, -32601, 'Method not found', 404),
 		};
 	}
@@ -242,13 +249,13 @@ class McpProtocol {
 	 * @param string $userId authenticated user
 	 * @return array<string, mixed> JSON-RPC result, or -32601 when resources are unavailable, or -32602 for a bad cursor
 	 */
-	private function legacyResourceList(int|string $id, array $params, string $userId): array {
+	private function legacyResourceList(int|string $id, array $params, string $userId, bool $chatApps): array {
 		if ($this->resources === null) {
 			return $this->error($id, -32601, 'Method not found');
 		}
 		try {
 			$cursor = isset($params['cursor']) ? (string)$params['cursor'] : null;
-			return $this->result($id, $this->resources->list($userId, $cursor));
+			return $this->result($id, $this->resources->list($userId, $cursor, $chatApps));
 		} catch (InvalidArgumentException $e) {
 			return $this->error($id, -32602, $this->safeMessage($e->getMessage()));
 		}
@@ -284,7 +291,7 @@ class McpProtocol {
 	 * @param string $userId authenticated user
 	 * @return array<string, mixed> JSON-RPC result with `contents`, or an error (-32601 unavailable, -32602 bad uri, -32002 unreadable)
 	 */
-	private function legacyResourceRead(int|string $id, array $params, string $userId): array {
+	private function legacyResourceRead(int|string $id, array $params, string $userId, bool $chatApps): array {
 		if ($this->resources === null) {
 			return $this->error($id, -32601, 'Method not found');
 		}
@@ -292,7 +299,7 @@ class McpProtocol {
 			return $this->error($id, -32602, 'Invalid argument: uri');
 		}
 		try {
-			$read = $this->resources->read($params['uri'], $userId);
+			$read = $this->resources->read($params['uri'], $userId, $chatApps);
 			return $this->result($id, $read);
 		} catch (ToolFailure $e) {
 			// MCP 2025-06-18 server/resources, Error Handling: resource not found = -32002.
@@ -311,13 +318,13 @@ class McpProtocol {
 	 * @param array<string, mixed> $meta `_meta` echoed back in the result
 	 * @return array<string, mixed> JSON-RPC result, or -32601 (HTTP 404) when resources are unavailable, or -32602 for a bad cursor
 	 */
-	private function modernResourceList(int|string $id, array $params, string $userId, array $meta): array {
+	private function modernResourceList(int|string $id, array $params, string $userId, array $meta, bool $chatApps): array {
 		if ($this->resources === null) {
 			return $this->error($id, -32601, 'Method not found', 404);
 		}
 		try {
 			$cursor = isset($params['cursor']) ? (string)$params['cursor'] : null;
-			$list = $this->resources->list($userId, $cursor);
+			$list = $this->resources->list($userId, $cursor, $chatApps);
 			return $this->result($id, [
 				'resultType' => 'complete',
 				'resources' => $list['resources'],
@@ -369,7 +376,7 @@ class McpProtocol {
 	 * @param array<string, mixed> $meta `_meta` echoed back in the result
 	 * @return array<string, mixed> JSON-RPC result with `contents`, or an error (-32601 unavailable, -32602 bad uri or unreadable resource)
 	 */
-	private function modernResourceRead(int|string $id, array $params, string $userId, array $meta): array {
+	private function modernResourceRead(int|string $id, array $params, string $userId, array $meta, bool $chatApps): array {
 		if ($this->resources === null) {
 			return $this->error($id, -32601, 'Method not found', 404);
 		}
@@ -377,7 +384,7 @@ class McpProtocol {
 			return $this->error($id, -32602, 'Invalid argument: uri');
 		}
 		try {
-			$read = $this->resources->read($params['uri'], $userId);
+			$read = $this->resources->read($params['uri'], $userId, $chatApps);
 			return $this->result($id, [
 				'resultType' => 'complete',
 				'contents' => $read['contents'],
@@ -424,7 +431,7 @@ class McpProtocol {
 	}
 
 	/** @return list<array<string, mixed>> diagnostic tool followed by the tools the user may call now */
-	private function toolList(string $userId): array {
+	private function toolList(string $userId, bool $chatApps): array {
 		return [[
 			'name' => self::TOOL,
 			'title' => ToolPresentation::title(self::TOOL),
@@ -432,15 +439,17 @@ class McpProtocol {
 			'inputSchema' => ['type' => 'object', 'properties' => new \stdClass(), 'additionalProperties' => false],
 			// The diagnostic tool only reads its own endpoint, hence the read-only annotations.
 			'annotations' => ToolPresentation::annotations(self::TOOL, 'read'),
-		], ...$this->tools->list($userId)];
+		] + ($chatApps ? ['_meta' => (new ToolUi(ChatAppResources::STATUS_URI, ['model', 'app']))->metadata()] : []),
+			...$this->tools->list($userId, $chatApps)];
 	}
 
 	/**
 	 * @param array<string, mixed> $params
 	 * @param bool $modern add resultType and serverInfo _meta to the result
+	 * @param bool $chatApps whether the caller may see app-only tools
 	 * @return array{status:int, body:array<string, mixed>}
 	 */
-	private function callTool(int|string $id, array $params, string $userId, bool $modern): array {
+	private function callTool(int|string $id, array $params, string $userId, bool $modern, bool $chatApps): array {
 		$name = $params['name'] ?? null;
 		$arguments = $params['arguments'] ?? [];
 		if (!is_string($name) || !is_array($arguments)) {
@@ -453,7 +462,7 @@ class McpProtocol {
 			$result = ['content' => [['type' => 'text', 'text' => 'MCP endpoint available']]];
 		} else {
 			try {
-				$result = $this->tools->call($name, $arguments, $userId);
+				$result = $this->tools->call($name, $arguments, $userId, $chatApps);
 			} catch (ArgumentValidationException $e) {
 				if ($e->details()['rule'] !== '') {
 					$response = $this->error($id, -32602, $e->clientMessage());

@@ -76,19 +76,20 @@ final class ToolGuide {
 	/**
 	 * @param list<array<string, mixed>> $definitions tools the user may call now, as registry::definitions() returns them
 	 * @param array<string, mixed> $arguments validated arguments of the guide call
+	 * @param bool $chatApps whether to describe the optional chat views
 	 * @return array{content: list<array{type:string, text:string}>, structuredContent: array<string, mixed>}
 	 * @throws ToolFailure when the caller names a module or a tool it cannot see
 	 */
-	public function result(array $definitions, array $arguments): array {
+	public function result(array $definitions, array $arguments, bool $chatApps = false): array {
 		return isset($arguments['tool'])
 			? $this->oneTool($definitions, (string)$arguments['tool'])
 			: (isset($arguments['module'])
 				? $this->oneModule($definitions, (string)$arguments['module'])
-				: $this->overview($definitions));
+				: $this->overview($definitions, $chatApps));
 	}
 
 	/** @param list<array<string, mixed>> $definitions @return array{content: list<array{type:string, text:string}>, structuredContent: array<string, mixed>} */
-	private function overview(array $definitions): array {
+	private function overview(array $definitions, bool $chatApps): array {
 		$modules = $this->group($definitions);
 		$lines = ['# Tool guide', ''];
 		if ($modules === []) {
@@ -105,6 +106,11 @@ final class ToolGuide {
 			$lines[] = '';
 			$lines[] = 'Call this tool again with `module` set to one of those names to get every parameter and every '
 				. 'behaviour note of that module, or with `tool` to detail a single tool.';
+		}
+		if ($chatApps) {
+			$lines[] = '';
+			$lines[] = 'Check the MCP connection to open a diagnostic view in clients that support MCP Apps. '
+				. 'Chat views keep the text response and can call only tools declared for read-only use by the view.';
 		}
 		return $this->render(implode("\n", $lines), [
 			'modules' => array_map(fn (string $module, array $tools): array => [

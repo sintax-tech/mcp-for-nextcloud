@@ -1,0 +1,54 @@
+<!doctype html>
+<!--
+SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+SPDX-License-Identifier: AGPL-3.0-or-later
+-->
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+	<title>MCP connection status</title>
+	<style>
+		:root { color-scheme: light dark; }
+		:root[data-theme="light"] { color-scheme: light; }
+		:root[data-theme="dark"] { color-scheme: dark; }
+		body {
+			margin: 0;
+			padding: 1rem;
+			font: 1rem/1.5 system-ui, sans-serif;
+			color: CanvasText;
+			background: Canvas;
+			overflow-wrap: anywhere;
+		}
+		h1, p { margin: 0 0 0.75rem; }
+		h1 { font-size: 1.125rem; }
+		button {
+			min-height: 2.75rem;
+			max-width: 100%;
+			padding: 0.375rem 0.75rem;
+			border: 1px solid ButtonText;
+			border-radius: 0.375rem;
+			color: ButtonText;
+			background: ButtonFace;
+			font: inherit;
+		}
+		button:disabled { color: GrayText; }
+		button:focus-visible { outline: 2px solid CanvasText; outline-offset: 2px; }
+	</style>
+</head>
+<body>
+	<main aria-labelledby="mcp-view-title">
+		<h1 id="mcp-view-title" data-i18n="MCP connection status">MCP connection status</h1>
+		<p id="mcp-status-text" role="status">Checking the MCP connection…</p>
+		<button id="mcp-status-check" data-i18n="Check again" type="button" disabled>Check again</button>
+	</main>
+	<template id="mcp-status-states">
+		<span data-state="pending" data-i18n="Checking the MCP connection…"></span>
+		<span data-state="available" data-i18n="MCP connection available"></span>
+		<span data-state="unavailable" data-i18n="Could not check the MCP connection."></span>
+	</template>
+	<script type="application/json" id="mcp-translations"><!-- mcp:translations --></script>
+	<script><!-- mcp:script --></script>
+</body>
+</html>

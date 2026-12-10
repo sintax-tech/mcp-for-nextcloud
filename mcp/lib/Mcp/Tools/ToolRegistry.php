@@ -10,6 +10,7 @@ namespace OCA\Mcp\Mcp\Tools;
 use OCA\Mcp\Access\Policy\GrantUnknown;
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use InvalidArgumentException;
+use OCA\Mcp\Mcp\Apps\ToolUi;
 use OCA\Mcp\L10n\Translator;
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Access\Guests\GuestRestrictions;
@@ -73,9 +74,9 @@ class ToolRegistry {
 	 *
 	 * @return list<array{name:string, title:string, description:string, inputSchema:array<string, mixed>, annotations:array<string, bool|string>, _meta?:array<string, mixed>}> tools the user may call now
 	 */
-	public function list(string $userId): array {
-		$definitions = $this->definitions($userId);
-		array_unshift($definitions, $this->present($this->guide()->definition()));
+	public function list(string $userId, bool $chatApps = false): array {
+		$definitions = $this->definitions($userId, $chatApps);
+		array_unshift($definitions, $this->present($this->guide()->definition(), $chatApps));
 		return array_map(
 			// tools/list carries only what a client needs to show and validate the tool; the grant module,
 			// the operation and the app stay inside the server, for the guide.
@@ -102,13 +103,16 @@ class ToolRegistry {
 	 *     is unknown (GrantUnknown) is left out
 	 * @throws PolicyUnavailable when the policy or a role cannot be read
 	 */
-	public function definitions(string $userId): array {
+	public function definitions(string $userId, bool $chatApps = false): array {
 		$tools = [];
 		foreach ($this->modules as $module) {
 			if (!self::permits($module, $userId)) {
 				continue;
 			}
-			foreach ($module->definitions() as $definition) {
+			foreach (self::checkedDefinitions($module) as $definition) {
+				if (!ToolUi::available($definition, $chatApps)) {
+					continue;
+				}
 				try {
 					$allowed = $this->access->allowed($definition, $userId);
 				} catch (GrantUnknown) {
@@ -117,7 +121,7 @@ class ToolRegistry {
 					continue;
 				}
 				if ($allowed) {
-					$tools[] = $this->present($definition);
+					$tools[] = $this->present($definition, $chatApps);
 				}
 			}
 		}
@@ -137,15 +141,16 @@ class ToolRegistry {
 	 * @throws InvalidArgumentException for unknown, hidden or invalid calls (JSON-RPC -32602)
 	 * @throws PolicyUnavailable when the grant or the role cannot be resolved now (the endpoint answers 503)
 	 */
-	public function call(string $name, array $arguments, string $userId): array {
+	public function call(string $name, array $arguments, string $userId, bool $chatApps = false): array {
 		if ($name === ToolGuide::TOOL) {
 			return $this->describe(
 				ArgumentValidator::validate($this->guide()->definition()['inputSchema'], $arguments),
 				$userId,
+				$chatApps,
 			);
 		}
 		foreach ($this->modules as $module) {
-			foreach ($module->definitions() as $definition) {
+			foreach (self::checkedDefinitions($module) as $definition) {
 				if ($definition['name'] !== $name) {
 					continue;
 				}
@@ -167,7 +172,7 @@ class ToolRegistry {
 						return false;
 					}
 				};
-				if (!self::permits($module, $userId) || !$this->access->allowed($definition, $userId)) {
+				if (!ToolUi::available($definition, $chatApps) || !self::permits($module, $userId) || !$this->access->allowed($definition, $userId)) {
 					$audit(RestrictedModule::DENIED);
 					break 2;
 				}
@@ -243,9 +248,9 @@ class ToolRegistry {
 	 * @param string $userId authenticated user
 	 * @return array{content: list<array{type:string, text:string}>, structuredContent: array<string, mixed>, isError?: bool}
 	 */
-	private function describe(array $arguments, string $userId): array {
+	private function describe(array $arguments, string $userId, bool $chatApps): array {
 		try {
-			return $this->guide()->result($this->definitions($userId), $arguments);
+			return $this->guide()->result($this->definitions($userId), $arguments, $chatApps);
 		} catch (ToolFailure $e) {
 			return ToolResult::error($e->getMessage());
 		}
@@ -258,8 +263,12 @@ class ToolRegistry {
 	 * @param array<string, mixed> $definition a tool definition of a module, or of the guide itself
 	 * @return array{name:string, title:string, description:string, inputSchema:array<string, mixed>, annotations:array<string, bool|string>, module:string, operation:string, app?:string, apps?:list<string>, grantAnyOf?:list<string>, grantAllOf?:list<string>, _meta?:array<string, mixed>}
 	 */
-	private function present(array $definition): array {
+	private function present(array $definition, bool $chatApps): array {
 		$definition = WriteGate::publish($definition);
+		$meta = $definition['_meta'] ?? [];
+		if ($chatApps) {
+			$meta += ($definition['ui'] ?? new ToolUi())->metadata();
+		}
 		return [
 			'name' => $definition['name'],
 			'title' => ToolPresentation::title($definition['name']),
@@ -272,7 +281,7 @@ class ToolRegistry {
 			+ (isset($definition['apps']) ? ['apps' => $definition['apps']] : [])
 			+ (isset($definition['grantAnyOf']) ? ['grantAnyOf' => $definition['grantAnyOf']] : [])
 			+ (isset($definition['grantAllOf']) ? ['grantAllOf' => $definition['grantAllOf']] : [])
-			+ (isset($definition['_meta']) ? ['_meta' => $definition['_meta']] : []);
+			+ ($meta !== [] ? ['_meta' => $meta] : []);
 	}
 
 	/**
@@ -283,6 +292,20 @@ class ToolRegistry {
 	 */
 	public function guide(): ToolGuide {
 		return $this->guide ??= new ToolGuide($this->modules);
+	}
+
+	/**
+	 * @param ToolModule $module module providing definitions
+	 * @return list<array<string, mixed>> definitions checked even for a non-catalog module
+	 */
+	private static function checkedDefinitions(ToolModule $module): array {
+		$definitions = $module->definitions();
+		if (!$module instanceof CatalogModule) {
+			foreach ($definitions as $definition) {
+				ToolUi::validate($definition);
+			}
+		}
+		return $definitions;
 	}
 
 	/**

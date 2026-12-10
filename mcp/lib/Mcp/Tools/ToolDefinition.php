@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Mcp\Tools;
 
 use OCA\Mcp\Access\Grants\GrantPolicy;
+use OCA\Mcp\Mcp\Apps\ToolUi;
 
 /**
  * What a {@see Tool} publishes and what the registry needs to gate it. The title and the annotations are derived by
@@ -33,6 +34,7 @@ final readonly class ToolDefinition {
 	 *     that needs two grants is neither listed nor callable with one of them; empty by default
 	 * @param array<string, mixed> $meta extension metadata published as the tool's `_meta` in tools/list, only when set
 	 *     and only while the tool is listed (for example `openai/fileParams`); empty by default
+	 * @param ToolUi|null $ui presentation and visibility for MCP Apps, kept out of the generic metadata
 	 * @throws \LogicException when an argument grant names an argument the schema lacks or an operation outside the catalog,
 	 *     or a conjunct grant names an operation outside the catalog
 	 */
@@ -50,6 +52,7 @@ final readonly class ToolDefinition {
 		public array $argumentGrants = [],
 		public array $grantAllOf = [],
 		public array $meta = [],
+		public ?ToolUi $ui = null,
 	) {
 		$properties = (array)($inputSchema['properties'] ?? []);
 		foreach ($argumentGrants as $argument => $operation) {
@@ -76,7 +79,7 @@ final readonly class ToolDefinition {
 	 * The definition in the array shape of a legacy {@see ToolModule}, which the registry and the guide read.
 	 * Optional fields appear only when set, as a legacy module writes them.
 	 *
-	 * @return array{name:string, description:string, inputSchema:array<string, mixed>, module:string, operation:string, app?:string, grantAnyOf?:list<string>, destructiveHint?:true, requires?:list<string>, apps?:list<string>, argumentGrants?:array<string, string>, grantAllOf?:list<string>, _meta?:array<string, mixed>}
+	 * @return array{name:string, description:string, inputSchema:array<string, mixed>, module:string, operation:string, app?:string, grantAnyOf?:list<string>, destructiveHint?:true, requires?:list<string>, apps?:list<string>, argumentGrants?:array<string, string>, grantAllOf?:list<string>, _meta?:array<string, mixed>, ui?:ToolUi}
 	 */
 	public function toArray(): array {
 		return [
@@ -92,6 +95,7 @@ final readonly class ToolDefinition {
 			+ ($this->apps !== [] ? ['apps' => $this->apps] : [])
 			+ ($this->argumentGrants !== [] ? ['argumentGrants' => $this->argumentGrants] : [])
 			+ ($this->grantAllOf !== [] ? ['grantAllOf' => $this->grantAllOf] : [])
-			+ ($this->meta !== [] ? ['_meta' => $this->meta] : []);
+			+ ($this->meta !== [] ? ['_meta' => $this->meta] : [])
+			+ ($this->ui !== null ? ['ui' => $this->ui] : []);
 	}
 }

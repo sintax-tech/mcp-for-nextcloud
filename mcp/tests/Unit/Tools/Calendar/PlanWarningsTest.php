@@ -488,7 +488,8 @@ final class PlanWarningsTest extends CalendarTestCase {
 	}
 
 	public function testTheGuideExplainsTheWarningsToTheModel(): void {
-		$notes = implode(' ', $this->module->guideNotes());
+		$guide = $this->registry->call('mcp_guide', ['module' => 'calendar'], 'alice');
+		$notes = implode(' ', $guide['structuredContent']['notes']);
 		foreach (['warnings', 'collision', 'busy', 'suggestedCalendar', 'sharedCalendars', 'never block'] as $term) {
 			self::assertStringContainsString($term, $notes);
 		}

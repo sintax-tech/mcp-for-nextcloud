@@ -2943,6 +2943,8 @@
     "Next day" : "Día siguiente",
     "Previous week" : "Semana anterior",
     "Next week" : "Semana siguiente",
+    "Previous period" : "Periodo anterior",
+    "Next period" : "Periodo siguiente",
     "Selected" : "Seleccionado",
     "Sending the selected time…" : "Enviando el horario seleccionado…",
     "Selected time sent to the chat." : "Se envió el horario seleccionado al chat.",

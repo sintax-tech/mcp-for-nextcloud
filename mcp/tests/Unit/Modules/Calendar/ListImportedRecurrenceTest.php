@@ -31,7 +31,8 @@ final class ListImportedRecurrenceTest extends CalendarTestCase {
 	public function testGuideExplainsTheNativeLimitationInEveryLanguage(string $language, string $meaning): void {
 		Translator::use(new JsonL10n($language));
 		try {
-			$notes = array_values(array_filter($this->module->guideNotes(), static fn (string $note): bool => str_contains($note, 'recurrenceSource RRULE+RDATE')));
+			$guide = $this->registry->call('mcp_guide', ['tool' => 'calendar_list_events'], 'alice');
+			$notes = array_values(array_filter($guide['structuredContent']['notes'], static fn (string $note): bool => str_contains($note, 'recurrenceSource RRULE+RDATE')));
 			self::assertCount(1, $notes);
 			self::assertStringContainsString($meaning, $notes[0]);
 		} finally {

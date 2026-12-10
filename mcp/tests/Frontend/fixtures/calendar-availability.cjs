@@ -13,10 +13,13 @@ function agendaFixture(reference = new Date()) {
 	noon.setUTCHours(12, 0, 0, 0)
 	noon.setUTCDate(noon.getUTCDate() + 7)
 	const instant = (minutes) => new Date(noon.getTime() + minutes * 60000).toISOString().replace('.000Z', 'Z')
-	const range = (minutes) => ({ start: instant(minutes), end: instant(minutes + 8 * 60) })
+	const periodMinutes = 8 * 60
+	const range = (minutes) => ({ start: instant(minutes), end: instant(minutes + periodMinutes) })
 	const timezone = 'America/Sao_Paulo'
+	const local = (minutes) => instant(minutes - 180).replace('Z', '-03:00')
 	const slots = [[0, 'busy'], [90, 'free'], [180, 'unknown'], [300, 'free'], [390, 'free']].map(
-		([minutes, status]) => ({ start: instant(minutes), end: instant(minutes + 30), status }),
+		([minutes, status]) => ({ start: instant(minutes), end: instant(minutes + 30),
+			localStart: local(minutes), localEnd: local(minutes + 30), status }),
 	)
 	const window = range(0)
 	return {
@@ -29,7 +32,7 @@ function agendaFixture(reference = new Date()) {
 		result: {
 			structuredContent: { calendarAvailability: {
 				mode: 'suggest', ...window, timezone, actorIncluded: true, slots, nextIndex: 5,
-				navigation: { days: 1, previous: range(-1440), next: range(1440) },
+				navigation: { days: null, previous: range(-periodMinutes), next: range(periodMinutes) },
 			} },
 		},
 	}

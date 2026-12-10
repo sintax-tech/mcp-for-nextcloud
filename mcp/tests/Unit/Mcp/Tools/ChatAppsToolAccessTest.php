@@ -46,6 +46,17 @@ final class ChatAppsToolAccessTest extends TestCase {
 		$this->assertUnavailable($registry, true);
 	}
 
+	/** Removing optional screen data preserves unrelated structured content and never replaces non-JSON text. */
+	public function testResultPresentationFiltersOnlyTheDeclaredField(): void {
+		$definition = ['ui' => new ToolUi('ui://mcp/test.html', resultKey: 'screen')];
+		$text = ['content' => [['type' => 'text', 'text' => 'Human-readable result']]];
+		$public = $text + ['structuredContent' => ['other' => ['kept']]];
+		$mixed = $text + ['structuredContent' => $public['structuredContent'] + ['screen' => ['hidden']]];
+		self::assertSame($public, ToolUi::presentResult($definition, $mixed, false));
+		self::assertSame($public, ToolUi::presentResult($definition, $mixed, true));
+		self::assertSame($public, ToolUi::presentResult([], $public, false));
+	}
+
 	/** @param ToolRegistry $registry active registry @param bool $chatApps whether screen metadata is enabled */
 	private function assertUnavailable(ToolRegistry $registry, bool $chatApps): void {
 		try {

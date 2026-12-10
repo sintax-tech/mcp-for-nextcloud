@@ -82,7 +82,9 @@ final class CalendarAvailabilityTest extends IntegrationTestCase {
 		self::assertSame($start->setTimezone($zone)->format(DATE_ATOM), $reply->json()['start']);
 		$view = $reply->structured()['calendarAvailability'];
 		self::assertSame($zone->getName(), $view['timezone']);
-		self::assertSame([['start' => $args['start'], 'end' => $args['end'], 'status' => 'busy']], $view['slots']);
+		self::assertSame([['start' => $args['start'], 'end' => $args['end'],
+			'localStart' => $start->setTimezone($zone)->format(DATE_ATOM),
+			'localEnd' => $end->setTimezone($zone)->format(DATE_ATOM), 'status' => 'busy']], $view['slots']);
 		self::assertSame(1, $view['navigation']['days']);
 		self::assertStringNotContainsString($guest->getUID(), json_encode($view, JSON_THROW_ON_ERROR));
 		self::assertStringNotContainsString('Private title', $reply->fingerprint());
@@ -128,14 +130,14 @@ final class CalendarAvailabilityTest extends IntegrationTestCase {
 
 	/**
 	 * @param McpClient $client authenticated actor's client
-	 * @param array{start:string,end:string,status:string} $slot selection returned by the agenda
+	 * @param array{start:string,end:string,localStart:string,localEnd:string,status:string} $slot selection returned by the agenda
 	 * @param DateTimeZone $zone explicitly requested display zone
 	 * @return void the same instants pass through a separate preview and confirmed call
 	 */
 	private function assertSelectedTimeCanBePlanned(McpClient $client, array $slot, DateTimeZone $zone): void {
 		$calendar = '/remote.php/dav/calendars/' . rawurlencode($client->uid()) . '/personal/';
 		$args = ['calendar' => $calendar, 'summary' => 'Selected time', 'timeZone' => $zone->getName(),
-			'start' => $slot['start'], 'end' => $slot['end']];
+			'start' => $slot['localStart'], 'end' => $slot['localEnd']];
 		$window = ['calendar' => $calendar, 'from' => $slot['start'], 'to' => $slot['end']];
 		$plan = $client->tool('calendar_create_event', $args);
 		self::assertTrue($plan->ok(), $plan->describe());

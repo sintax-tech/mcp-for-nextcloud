@@ -7,6 +7,10 @@
 
 	const tools = { check: 'calendar_check_availability', suggest: 'calendar_suggest_times' }
 	const statusLabels = { free: 'Free', busy: 'Busy', unknown: 'Unknown' }
+	const navigationLabels = new Map([
+		[1, ['Previous day', 'Next day']],
+		[7, ['Previous week', 'Next week']],
+	])
 	const dictionary = JSON.parse(document.getElementById('mcp-translations').textContent)
 	const branding = JSON.parse(document.getElementById('mcp-branding').textContent)
 	const node = (name) => document.getElementById('mcp-availability-' + name)
@@ -37,11 +41,17 @@
 		return isUtc(range?.start) && isUtc(range.end) && range.start < range.end
 	}
 
+	function isLocal(instant) {
+		return typeof instant === 'string' && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d[+-]\d\d:\d\d$/.test(instant)
+			&& Number.isFinite(Date.parse(instant))
+	}
+
 	function showResult(result) {
 		const candidate = result?.structuredContent?.calendarAvailability
 		if (result?.isError || !isRange(candidate) || !Object.hasOwn(tools, candidate.mode) || typeof candidate.timezone !== 'string'
 			|| !Array.isArray(candidate.slots) || candidate.slots.length > 32
-			|| !candidate.slots.every((slot) => isRange(slot) && Object.hasOwn(statusLabels, slot.status)
+			|| !candidate.slots.every((slot) => isRange(slot) && isLocal(slot.localStart) && isLocal(slot.localEnd)
+				&& Object.hasOwn(statusLabels, slot.status)
 				&& slot.start >= candidate.start && slot.end <= candidate.end)) {
 			notice = 'Could not check availability.'
 			return
@@ -81,8 +91,9 @@
 		node('dates').textContent = startDay === endDay ? startDay : startDay + ' – ' + endDay
 		node('zone').textContent = timeZone
 		node('audience').textContent = page.actorIncluded ? '' : translate('Your calendar was not included.')
-		previous.textContent = translate(page.navigation?.days === 7 ? 'Previous week' : 'Previous day')
-		next.textContent = translate(page.navigation?.days === 7 ? 'Next week' : 'Next day')
+		const [previousLabel, nextLabel] = navigationLabels.get(page.navigation?.days) ?? ['Previous period', 'Next period']
+		previous.textContent = translate(previousLabel)
+		next.textContent = translate(nextLabel)
 		enable(previous, canBrowse && !reading && !sending && isRange(page.navigation?.previous))
 		enable(next, canBrowse && !reading && !sending && isRange(page.navigation?.next))
 		enable(more, !node('more-actions').hidden && !reading && !sending)
@@ -148,7 +159,7 @@
 		notice = 'Sending the selected time…'
 		render()
 		try {
-			const { start, end } = slot
+			const { localStart: start, localEnd: end } = slot
 			const timezone = page.timezone
 			if (capabilities.message?.text) {
 				const text = translate('Selected time: {start} to {end} ({timezone}).')
@@ -161,7 +172,7 @@
 				if (response?.isError) throw new Error('Context was rejected')
 				notice = 'The chat can use this time in your next message.'
 			}
-			selected = start
+			selected = slot.start
 		} catch {
 			notice = 'Could not share the selected time with the chat.'
 		} finally {

@@ -100,17 +100,19 @@ test('the availability grid uses the requested timezone, all four locales, and t
 	assert.equal(view.node('zone').textContent, 'America/Sao_Paulo')
 	assert.match(view.slots()[0].children[0].textContent, /^9:00.*GMT-3/)
 	const labels = [
-		['en', 'Calendar availability', 'Free', 'Busy', 'Unknown'],
-		['pt-BR', 'Disponibilidade na agenda', 'Livre', 'Ocupado', 'Desconhecido'],
-		['es', 'Disponibilidad en el calendario', 'Libre', 'Ocupado', 'Desconocido'],
-		['de', 'Kalenderverfügbarkeit', 'Frei', 'Gebucht', 'Unbekannt'],
+		['en', 'Calendar availability', 'Free', 'Busy', 'Unknown', 'Previous period', 'Next period'],
+		['pt-BR', 'Disponibilidade na agenda', 'Livre', 'Ocupado', 'Desconhecido', 'Período anterior', 'Período seguinte'],
+		['es', 'Disponibilidad en el calendario', 'Libre', 'Ocupado', 'Desconocido', 'Periodo anterior', 'Periodo siguiente'],
+		['de', 'Kalenderverfügbarkeit', 'Frei', 'Gebucht', 'Unbekannt', 'Vorheriger Zeitraum', 'Nächster Zeitraum'],
 	]
-	for (const [locale, title, free, busy, unknown] of labels) {
+	for (const [locale, title, free, busy, unknown, previous, next] of labels) {
 		view.notify('host-context-changed', { locale, theme: 'dark' })
 		assert.equal(view.document.documentElement.lang, locale)
 		assert.equal(view.document.documentElement.dataset.theme, 'dark')
 		assert.equal(view.document.title, title)
 		assert.deepEqual(view.slots().slice(0, 3).map((slot) => slot.children[1].textContent), [busy, free, unknown])
+		assert.equal(view.node('previous').textContent, previous)
+		assert.equal(view.node('next').textContent, next)
 	}
 })
 
@@ -129,11 +131,12 @@ test('the keyboard traverses free slots and selection sends just the time to the
 
 	const sending = second.fire('click')
 	const request = view.sends.at(-1)
-	const { start, end } = view.fixture.result.structuredContent.calendarAvailability.slots[3]
+	const { localStart: start, localEnd: end } = view.fixture.result.structuredContent.calendarAvailability.slots[3]
 	assert.equal(request.method, 'ui/message')
 	assert.deepEqual(request.params, {
 		role: 'user', content: [{ type: 'text', text: `Selected time: ${start} to ${end} (America/Sao_Paulo).` }],
 	})
+	assert.match(start, /14:00:00-03:00$/)
 	assert.equal(view.slots()[1].getAttribute('aria-disabled'), 'true')
 	view.reply(request, {})
 	await sending
@@ -149,9 +152,10 @@ test('a host without message capability can receive the selected slot as model c
 	assert.equal(view.node('navigation').hidden, true)
 	const sending = view.slots()[1].fire('click')
 	const request = view.sends.at(-1)
-	const { start, end } = view.fixture.result.structuredContent.calendarAvailability.slots[1]
+	const { localStart: start, localEnd: end } = view.fixture.result.structuredContent.calendarAvailability.slots[1]
 	assert.equal(request.method, 'ui/update-model-context')
 	assert.deepEqual(request.params, { structuredContent: { selectedCalendarTime: { start, end, timezone: 'America/Sao_Paulo' } } })
+	assert.match(start, /10:30:00-03:00$/)
 	view.reply(request, { isError: true })
 	await sending
 	assert.equal(view.slots()[1].getAttribute('aria-pressed'), 'false')

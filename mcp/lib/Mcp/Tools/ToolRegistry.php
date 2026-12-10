@@ -213,7 +213,7 @@ class ToolRegistry {
 				if (!$audit(RestrictedModule::SUCCESS)) {
 					return ToolResult::error(Translator::t('Unexpected error while accessing Nextcloud.'));
 				}
-				return $result;
+				return ToolUi::presentResult($definition, $result, $chatApps);
 			}
 		}
 		throw new UnknownToolException();

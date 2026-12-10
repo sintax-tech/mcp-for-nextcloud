@@ -7,6 +7,8 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Calendar\Presentation;
 
+use OCA\Mcp\Mcp\Guide\ToolGuideNote;
+
 /** What the Calendar schemas cannot say, for mcp_guide: how an event is found, and why a write answers with a plan first. */
 final class CalendarGuideNotes {
 	/** Static helper only; never instantiated. */
@@ -14,15 +16,16 @@ final class CalendarGuideNotes {
 	}
 
 	/**
-	 * @return list<string> behaviour notes of the Calendar tools, in English
+	 * @return list<string|ToolGuideNote> behaviour notes of the Calendar tools, in English
 	 */
 	public static function notes(): array {
 		return [
 			AvailabilitySchema::NOTE,
 			SuggestionSchema::NOTE,
-			'In compatible chats, the availability grid shows checked windows in the requested timezone. Choosing a free '
+			new ToolGuideNote(['calendar_check_availability', 'calendar_suggest_times'],
+				'In compatible chats, the availability grid shows checked windows in the requested timezone. Choosing a free '
 				. 'slot shares its time with the conversation. If the user is scheduling an event, show the '
-				. 'calendar_create_event plan for that time and wait for separate explicit approval.',
+				. 'calendar_create_event plan for that time and wait for separate explicit approval.', requiresChatApps: true),
 			'Calendars are addressed by path: calendar_list_calendars gives the paths of this user. Events are '
 				. 'addressed by uid, and calendar_list_events gives the uids of a period.',
 			'Every write answers with a plan first: what it would change, the etag of the object as it is now, and '

@@ -19,14 +19,18 @@ final readonly class ToolUi {
 	/**
 	 * @param string|null $resourceUri registered UI resource rendered with the tool result
 	 * @param non-empty-list<'model'|'app'> $visibility callers the host may expose this tool to
+	 * @param string|null $resultKey optional view data field accompanying a JSON object text result
 	 * @throws LogicException for malformed UI metadata
 	 */
-	public function __construct(public ?string $resourceUri = null, public array $visibility = ['model']) {
+	public function __construct(public ?string $resourceUri = null, public array $visibility = ['model'], private ?string $resultKey = null) {
 		if ($resourceUri !== null && (!str_starts_with($resourceUri, 'ui://') || strlen($resourceUri) === 5)) {
 			throw new LogicException('Invalid MCP App resource URI');
 		}
 		if (!in_array($visibility, [['model'], ['app'], ['model', 'app'], ['app', 'model']], true)) {
 			throw new LogicException('Invalid MCP App tool visibility');
+		}
+		if ($resultKey !== null && ($resourceUri === null || $resultKey === '')) {
+			throw new LogicException('MCP App result data requires a view and a nonempty key');
 		}
 	}
 
@@ -82,6 +86,37 @@ final readonly class ToolUi {
 			$meta += ($definition['ui'] ?? new self())->metadata();
 		}
 		return $meta !== [] || isset($definition['_meta']) ? ['_meta' => $meta] : [];
+	}
+
+	/**
+	 * @param array<string, mixed> $definition checked tool definition
+	 * @param array<string, mixed> $result tool response with an optional field for the view
+	 * @param bool $chatApps whether the transport may deliver view data
+	 * @return array<string, mixed> response preserving the text and any non-view structured fields
+	 */
+	public static function presentResult(array $definition, array $result, bool $chatApps): array {
+		$key = $definition['ui']->resultKey ?? null;
+		if ($key === null) {
+			return $result;
+		}
+		$data = (array)($result['structuredContent'] ?? []);
+		if (!array_key_exists($key, $data)) {
+			return $result;
+		}
+		// Some legacy clients use structuredContent in preference to text. Preserve every field of the JSON object.
+		$text = $result['content'][0]['text'] ?? null;
+		$fallback = $chatApps && is_string($text) ? json_decode($text) : null;
+		if ($fallback instanceof \stdClass) {
+			$result['structuredContent'] = (array)$fallback + $data;
+			return $result;
+		}
+		unset($data[$key]);
+		if ($data === []) {
+			unset($result['structuredContent']);
+		} else {
+			$result['structuredContent'] = $data;
+		}
+		return $result;
 	}
 
 	/** @return array<string, mixed> `_meta` keys to merge into the published tool */

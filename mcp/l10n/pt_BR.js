@@ -2945,6 +2945,8 @@ OC.L10N.register(
     "Next day" : "Próximo dia",
     "Previous week" : "Semana anterior",
     "Next week" : "Próxima semana",
+    "Previous period" : "Período anterior",
+    "Next period" : "Período seguinte",
     "Selected" : "Selecionado",
     "Sending the selected time…" : "Enviando o horário selecionado…",
     "Selected time sent to the chat." : "Horário selecionado enviado ao chat.",

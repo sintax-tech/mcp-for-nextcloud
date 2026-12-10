@@ -23,19 +23,20 @@ final class AvailabilityViewTest extends TestCase {
 		$rows = [['participant' => 'teammate', 'status' => 'busy'], ['participant' => 'external@example.invalid', 'status' => 'unknown']];
 		$text = ['start' => $start->format(DATE_ATOM), 'end' => $end->format(DATE_ATOM), 'timezone' => $zone->getName(),
 			'participants' => $rows, 'complete' => false];
-		$slot = AvailabilityView::slot($start, $end, $rows);
+		$slot = AvailabilityView::slot($start->setTimezone(new DateTimeZone('UTC')), $end, $rows, $zone);
 		$result = AvailabilityView::result($text, $start, $end, $zone, [$slot], false);
 		self::assertSame(ToolResult::json($text)['content'], $result['content']);
 		$view = $result['structuredContent']['calendarAvailability'];
 		self::assertSame('check', $view['mode']);
 		self::assertSame('Asia/Kolkata', $view['timezone']);
 		self::assertSame('18:45:00Z', substr($view['start'], 11));
-		self::assertSame([['start' => $view['start'], 'end' => $view['end'], 'status' => 'busy']], $view['slots']);
+		self::assertSame([['start' => $view['start'], 'end' => $view['end'],
+			'localStart' => $start->format(DATE_ATOM), 'localEnd' => $end->format(DATE_ATOM), 'status' => 'busy']], $view['slots']);
 		self::assertFalse($view['actorIncluded']);
 		self::assertStringNotContainsString('teammate', json_encode($view, JSON_THROW_ON_ERROR));
 		self::assertStringNotContainsString('external@', json_encode($view, JSON_THROW_ON_ERROR));
-		self::assertSame('unknown', AvailabilityView::slot($start, $end, [$rows[1]])['status']);
-		self::assertSame('free', AvailabilityView::slot($start, $end, [['participant' => 'teammate', 'status' => 'free']])['status']);
+		self::assertSame('unknown', AvailabilityView::slot($start, $end, [$rows[1]], $zone)['status']);
+		self::assertSame('free', AvailabilityView::slot($start, $end, [['participant' => 'teammate', 'status' => 'free']], $zone)['status']);
 	}
 
 	/** @return void across a spring transition, day navigation preserves wall start and the exact check duration */
@@ -69,6 +70,21 @@ final class AvailabilityViewTest extends TestCase {
 		self::assertSame($end->getTimestamp(), $from->getTimestamp());
 		self::assertSame($from->modify('+7 days')->getTimestamp(), $to->getTimestamp());
 		self::assertSame(167 * 3600, $to->getTimestamp() - $from->getTimestamp());
+	}
+
+	/** @return void a three-day search does not repeat dates and retains its civil length across a DST transition */
+	public function testShortSearchNavigationStartsAtTheCurrentEndAndEndsAtTheCurrentStart(): void {
+		$zone = new DateTimeZone('Europe/Berlin');
+		$start = $this->spring($zone)->modify('-5 days')->setTime(9, 15);
+		$end = $start->modify('+3 days');
+		$view = AvailabilityView::result([], $start, $end, $zone, [], true, true)['structuredContent']['calendarAvailability'];
+		$nav = $view['navigation'];
+		self::assertNull($nav['days']);
+		self::assertSame($view['end'], $nav['next']['start']);
+		self::assertSame($view['start'], $nav['previous']['end']);
+		self::assertSame($end->modify('+3 days')->getTimestamp(), strtotime($nav['next']['end']));
+		self::assertSame($start->modify('-3 days')->getTimestamp(), strtotime($nav['previous']['start']));
+		self::assertSame(71 * 3600, strtotime($nav['next']['end']) - strtotime($nav['next']['start']));
 	}
 
 	/**

@@ -16,31 +16,41 @@ use OCA\Mcp\Mcp\Tools\Results\ToolResult;
  * One bounded page of checked windows for the chat view. The payload carries
  * aggregate verdicts and dates only. The original JSON text stays intact.
  *
- * @phpstan-type Slot array{start:string,end:string,status:'free'|'busy'|'unknown'}
+ * @phpstan-type Slot array{start:string,end:string,localStart:string,localEnd:string,status:'free'|'busy'|'unknown'}
+ * @phpstan-type Navigation array{days:1|7|null,previous:?array{start:string,end:string},next:?array{start:string,end:string}}
  */
 final class AvailabilityView {
 	/** Static projection of existing read results. */
 	private function __construct() {}
 
+	private const RESULT_KEY = 'calendarAvailability';
+
 	/** @return ToolUi chat association for the two free/busy reads */
 	public static function ui(): ToolUi {
-		return new ToolUi(ChatAppResources::AVAILABILITY_URI, ['model', 'app']);
+		return new ToolUi(ChatAppResources::AVAILABILITY_URI, ['model', 'app'], resultKey: self::RESULT_KEY);
 	}
 
 	/**
 	 * @param DateTimeImmutable $start inclusive start
 	 * @param DateTimeImmutable $end exclusive end
 	 * @param list<array{participant:string, status:string}> $rows existing privacy-filtered verdicts
+	 * @param DateTimeZone $zone the explicitly requested display zone
 	 * @return Slot net availability without account or event details
 	 */
-	public static function slot(DateTimeImmutable $start, DateTimeImmutable $end, array $rows): array {
+	public static function slot(DateTimeImmutable $start, DateTimeImmutable $end, array $rows, DateTimeZone $zone): array {
 		$statuses = array_column($rows, 'status');
 		$status = match (true) {
 			in_array('busy', $statuses, true) => 'busy',
 			array_unique($statuses) === ['free'] => 'free',
 			default => 'unknown',
 		};
-		return ['start' => self::utc($start), 'end' => self::utc($end), 'status' => $status];
+		return [
+			'start' => self::utc($start),
+			'end' => self::utc($end),
+			'localStart' => $start->setTimezone($zone)->format(DATE_ATOM),
+			'localEnd' => $end->setTimezone($zone)->format(DATE_ATOM),
+			'status' => $status,
+		];
 	}
 
 	/**
@@ -57,19 +67,14 @@ final class AvailabilityView {
 	public static function result(array $fallback, DateTimeImmutable $start, DateTimeImmutable $end, DateTimeZone $zone, array $slots, bool $actorIncluded, bool $suggest = false, ?int $nextIndex = null): array {
 		$start = $start->setTimezone($zone);
 		$end = $end->setTimezone($zone);
-		$days = $suggest && $end >= $start->modify('+7 days') ? 7 : 1;
-		return ToolResult::json($fallback) + ['structuredContent' => ['calendarAvailability' => [
+		return ToolResult::json($fallback) + ['structuredContent' => [self::RESULT_KEY => [
 			'mode' => $suggest ? 'suggest' : 'check',
 			'timezone' => $zone->getName(),
 			'start' => self::utc($start),
 			'end' => self::utc($end),
 			'slots' => $slots,
 			'actorIncluded' => $actorIncluded,
-			'navigation' => [
-				'days' => $days,
-				'previous' => self::shift($start, $end, -$days, $suggest),
-				'next' => self::shift($start, $end, $days, $suggest),
-			],
+			'navigation' => $suggest ? self::searchNavigation($start, $end) : self::checkNavigation($start, $end),
 			'nextIndex' => $nextIndex,
 		]]];
 	}
@@ -77,29 +82,52 @@ final class AvailabilityView {
 	/**
 	 * @param DateTimeImmutable $start start in the display zone
 	 * @param DateTimeImmutable $end end in the display zone
-	 * @param int $days number of local calendar days to move
-	 * @param bool $suggest preserve local horizon endpoints for suggestions when possible
-	 * @return array{start:string,end:string}|null next bounded UTC range, when representable by the tool
+	 * @return Navigation neighboring checks at the same local time and with the same real duration
 	 */
-	private static function shift(DateTimeImmutable $start, DateTimeImmutable $end, int $days, bool $suggest): ?array {
-		$offset = sprintf('%+d days', $days);
-		$from = $start->modify($offset);
-		if ($from == $start) {
-			// A date-line jump can skip an entire local date.
-			$offset = sprintf('%+d days', $days * 2);
-			$from = $start->modify($offset);
-		}
+	private static function checkNavigation(DateTimeImmutable $start, DateTimeImmutable $end): array {
 		$elapsed = $end->getTimestamp() - $start->getTimestamp();
-		$to = $suggest ? $end->modify($offset) : $from->setTimestamp($from->getTimestamp() + $elapsed);
-		if ($to <= $from) {
-			// A skipped wall-clock time can normalize past the original local end.
-			$to = $from->setTimestamp($from->getTimestamp() + $elapsed);
-		}
-		if ($suggest) {
-			$to = min($to, $from->modify('+7 days'), $from->setTimestamp($from->getTimestamp() + 8 * 86400));
-		}
+		$previous = $start->modify('-1 day');
+		// Moving back onto a skipped date can normalize to the starting date.
+		if ($previous == $start) $previous = $start->modify('-2 days');
+		$next = $start->modify('+1 day');
+		return [
+			'days' => 1,
+			'previous' => self::range($previous, $previous->setTimestamp($previous->getTimestamp() + $elapsed)),
+			'next' => self::range($next, $next->setTimestamp($next->getTimestamp() + $elapsed)),
+		];
+	}
+
+	/**
+	 * @param DateTimeImmutable $start inclusive horizon start in the display zone
+	 * @param DateTimeImmutable $end exclusive horizon end in the display zone
+	 * @return Navigation adjacent search horizons keeping the civil length, within the tool's bounds
+	 */
+	private static function searchNavigation(DateTimeImmutable $start, DateTimeImmutable $end): array {
+		$elapsed = $end->getTimestamp() - $start->getTimestamp();
+		$civil = $elapsed + $end->getOffset() - $start->getOffset();
+		$length = $civil > 0 ? $civil : $elapsed;
+		$previous = $start->modify("-$length seconds");
+		$next = $end->modify("+$length seconds");
+		// If the new endpoint falls in a clock gap and normalizes across its anchor, keep a positive elapsed interval.
+		if ($previous >= $start) $previous = $start->setTimestamp($start->getTimestamp() - $elapsed);
+		if ($next <= $end) $next = $end->setTimestamp($end->getTimestamp() + $elapsed);
+		$previous = max($previous, $start->modify('-7 days'), $start->setTimestamp($start->getTimestamp() - 8 * 86400));
+		$next = min($next, $end->modify('+7 days'), $end->setTimestamp($end->getTimestamp() + 8 * 86400));
+		return [
+			'days' => match ($civil) { 86400 => 1, 7 * 86400 => 7, default => null },
+			'previous' => $start <= $previous->modify('+7 days') ? self::range($previous, $start) : null,
+			'next' => self::range($end, $next),
+		];
+	}
+
+	/**
+	 * @param DateTimeImmutable $from inclusive start
+	 * @param DateTimeImmutable $to exclusive end
+	 * @return array{start:string,end:string}|null positive UTC range when both endpoints fit the tool's date syntax
+	 */
+	private static function range(DateTimeImmutable $from, DateTimeImmutable $to): ?array {
 		$range = ['start' => self::utc($from), 'end' => self::utc($to)];
-		return strlen($range['start']) === 20 && strlen($range['end']) === 20 ? $range : null;
+		return $from < $to && strlen($range['start']) === 20 && strlen($range['end']) === 20 ? $range : null;
 	}
 
 	/**

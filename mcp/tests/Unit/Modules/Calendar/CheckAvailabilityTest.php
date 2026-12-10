@@ -264,6 +264,7 @@ final class CheckAvailabilityTest extends TestCase {
 		self::assertArrayNotHasKey('confirm', (array)$tool['inputSchema']['properties']);
 		self::assertFalse($tool['inputSchema']['additionalProperties']);
 		self::assertContains('calendar_check_availability', array_column($registry->definitions('alice'), 'name'));
-		self::assertStringContainsString('Collection-restricted', implode(' ', (new CalendarModule($this->createMock(ContainerInterface::class)))->guideNotes()));
+		$guide = $registry->call('mcp_guide', ['tool' => 'calendar_check_availability'], 'alice');
+		self::assertStringContainsString('Collection-restricted', implode(' ', $guide['structuredContent']['notes']));
 	}
 }

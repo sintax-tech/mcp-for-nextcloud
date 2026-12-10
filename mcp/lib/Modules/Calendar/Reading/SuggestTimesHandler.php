@@ -40,7 +40,7 @@ final class SuggestTimesHandler {
 			while ($index < count($candidates) && $examined < 32 && count($suggestions) < 5) {
 				$window = $candidates[$index++];
 				$rows = $this->availability->check($audience, $window['start'], $window['end']);
-				$slot = AvailabilityView::slot($window['start'], $window['end'], $rows);
+				$slot = AvailabilityView::slot($window['start'], $window['end'], $rows, $search['zone']);
 				$checked[] = $slot;
 				$examined++;
 				if (in_array('unknown', array_column($rows, 'status'), true)) $unknown++;

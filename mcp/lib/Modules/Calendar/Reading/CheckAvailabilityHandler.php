@@ -36,7 +36,7 @@ final class CheckAvailabilityHandler {
 				'timezone' => $zone->getName(),
 				'participants' => $rows,
 				'complete' => !in_array('unknown', array_column($rows, 'status'), true),
-			], $start, $end, $zone, [AvailabilityView::slot($start, $end, $rows)], $actorIncluded);
+			], $start, $end, $zone, [AvailabilityView::slot($start, $end, $rows, $zone)], $actorIncluded);
 		});
 	}
 }

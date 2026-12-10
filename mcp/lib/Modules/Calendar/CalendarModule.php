@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Calendar;
 
+use OCA\Mcp\Mcp\Guide\ToolGuideNote;
 use OCA\Mcp\Mcp\Tools\CatalogModule;
 use OCA\Mcp\Modules\Calendar\Presentation\CalendarGuideNotes;
 use OCA\Mcp\Modules\Calendar\Presentation\CalendarPlanRenderer;
@@ -32,7 +33,7 @@ final class CalendarModule extends CatalogModule {
 	}
 
 	/**
-	 * @return list<string> what the schemas cannot say: how an event is found, and why a write answers with a plan first
+	 * @return list<string|ToolGuideNote> how events are found and how the Calendar tools work
 	 */
 	public function guideNotes(): array {
 		return CalendarGuideNotes::notes();

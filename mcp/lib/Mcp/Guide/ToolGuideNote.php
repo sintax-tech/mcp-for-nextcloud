@@ -12,21 +12,23 @@ final readonly class ToolGuideNote {
 	/**
 	 * @param list<string> $tools Tool names the note applies to
 	 * @param string $text English guidance for the caller
+	 * @param bool $requiresChatApps whether the note describes a chat view
 	 */
-	public function __construct(private array $tools, private string $text) {}
+	public function __construct(private array $tools, private string $text, private bool $requiresChatApps = false) {}
 
 	/**
 	 * @param list<string|self> $notes The module's notes
 	 * @param list<array<string,mixed>> $definitions The visible tools this guide response covers
+	 * @param bool $chatApps Whether this guide response can describe chat views
 	 * @return list<string> The notes the guide can show
 	 */
-	public static function visible(array $notes, array $definitions): array {
+	public static function visible(array $notes, array $definitions, bool $chatApps = false): array {
 		$visible = [];
 		$names = array_column($definitions, 'name');
 		foreach ($notes as $note) {
 			if (is_string($note)) {
 				$visible[] = $note;
-			} elseif (array_intersect($note->tools, $names) !== []) {
+			} elseif ((!$note->requiresChatApps || $chatApps) && array_intersect($note->tools, $names) !== []) {
 				$visible[] = $note->text;
 			}
 		}

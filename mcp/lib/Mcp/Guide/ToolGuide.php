@@ -82,9 +82,9 @@ final class ToolGuide {
 	 */
 	public function result(array $definitions, array $arguments, bool $chatApps = false): array {
 		return isset($arguments['tool'])
-			? $this->oneTool($definitions, (string)$arguments['tool'])
+			? $this->oneTool($definitions, (string)$arguments['tool'], $chatApps)
 			: (isset($arguments['module'])
-				? $this->oneModule($definitions, (string)$arguments['module'])
+				? $this->oneModule($definitions, (string)$arguments['module'], $chatApps)
 				: $this->overview($definitions, $chatApps));
 	}
 
@@ -117,7 +117,7 @@ final class ToolGuide {
 				'module' => $module,
 				'title' => ToolPresentation::moduleTitle($module),
 				'count' => count($tools),
-				'notes' => $this->notes($module, $tools),
+				'notes' => $this->notes($module, $tools, $chatApps),
 				'tools' => array_map($this->summary(...), $tools),
 			], array_keys($modules), $modules),
 		]);
@@ -125,25 +125,24 @@ final class ToolGuide {
 
 	/**
 	 * @param list<array<string, mixed>> $definitions
+	 * @param bool $chatApps whether to describe chat views
 	 * @return array{content: list<array{type:string, text:string}>, structuredContent: array<string, mixed>}
 	 * @throws ToolFailure for a module this user cannot see
 	 */
-	private function oneModule(array $definitions, string $module): array {
+	private function oneModule(array $definitions, string $module, bool $chatApps): array {
 		$modules = $this->group($definitions);
 		if (!isset($modules[$module])) {
-			$available = array_keys($modules);
 			throw new ToolFailure(sprintf(
 				'There is no module "%s" available to you. %s',
 				$module,
-				$available === []
+				$modules === []
 					? 'No module is available to you on this server right now.'
-					: 'The modules you can use are: ' . implode(', ', $available) . '.',
+					: 'The modules you can use are: ' . implode(', ', array_keys($modules)) . '.',
 			));
 		}
 		$tools = $modules[$module];
-		$lines = ['# ' . ToolPresentation::moduleTitle($module) . ' (`' . $module . '`)', ''];
-		$lines[] = sprintf('%d tools available to you in this module.', count($tools));
-		$notes = $this->notes($module, $tools);
+		$lines = ['# ' . ToolPresentation::moduleTitle($module) . ' (`' . $module . '`)', '', sprintf('%d tools available to you in this module.', count($tools))];
+		$notes = $this->notes($module, $tools, $chatApps);
 		$lines = array_merge($lines, ToolGuideNote::section($notes), ['']);
 		foreach ($tools as $tool) {
 			$lines = array_merge($lines, $this->section($tool), ['']);
@@ -158,10 +157,11 @@ final class ToolGuide {
 
 	/**
 	 * @param list<array<string, mixed>> $definitions
+	 * @param bool $chatApps whether to describe chat views
 	 * @return array{content: list<array{type:string, text:string}>, structuredContent: array<string, mixed>}
 	 * @throws ToolFailure for a tool this user cannot see
 	 */
-	private function oneTool(array $definitions, string $name): array {
+	private function oneTool(array $definitions, string $name, bool $chatApps): array {
 		foreach ($definitions as $definition) {
 			if ($definition['name'] !== $name) {
 				continue;
@@ -170,7 +170,7 @@ final class ToolGuide {
 			$lines = ['# ' . $definition['title'] . ' (`' . $name . '`)', ''];
 			$lines[] = 'Module: ' . ToolPresentation::moduleTitle($module) . ' (`' . $module . '`). Grant operation: `'
 				. implode('` or `', $definition['grantAnyOf'] ?? [$definition['operation']]) . '`.' . (isset($definition['grantAllOf']) ? ' Also needs `' . implode('` and `', $definition['grantAllOf']) . '`.' : '') . ToolPresentation::appsNeeded(\OCA\Mcp\Mcp\Tools\ToolDefinition::requiredApps($definition));
-			$notes = $this->notes($module, [$definition]);
+			$notes = $this->notes($module, [$definition], $chatApps);
 			$lines = array_merge($lines, [''], $this->body($definition), [''], ToolGuideNote::section($notes));
 			return $this->render(rtrim(implode("\n", $lines), "\n"), [
 				'module' => $module,
@@ -376,11 +376,16 @@ final class ToolGuide {
 		return $modules;
 	}
 
-	/** @param list<array<string,mixed>> $tools The visible tools this response covers @return list<string> */
-	private function notes(string $module, array $tools): array {
+	/**
+	 * @param string $module module whose notes are shown
+	 * @param list<array<string,mixed>> $tools the visible tools this response covers
+	 * @param bool $chatApps whether to describe chat views
+	 * @return list<string> applicable notes in declaration order
+	 */
+	private function notes(string $module, array $tools, bool $chatApps): array {
 		foreach ($this->modules as $candidate) {
 			if ($candidate instanceof ToolGuideNotes && $this->moduleOf($candidate) === $module) {
-				return ToolGuideNote::visible($candidate->guideNotes(), $tools);
+				return ToolGuideNote::visible($candidate->guideNotes(), $tools, $chatApps);
 			}
 		}
 		return [];

@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Unit\Modules\Files\Office\Xlsx;
 
+use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Modules\Files\Office\Xlsx\XlsxCellReading;
 use OCA\Mcp\Modules\Files\Office\Xlsx\XlsxPartBudget;
 use OCA\Mcp\Modules\Files\Office\Xlsx\XlsxRefusal;
@@ -163,42 +164,15 @@ final class XlsxSheetSizeTest extends TestCase {
 		return $parts;
 	}
 
-	/**
-	 * @param int $size the size the package must reach, at most
-	 * @param bool $compressible whether the media compresses (hex text) or not (random bytes stored)
-	 * @param int $room nodes left under the sheet ceiling for the edit to add
-	 * @return string the worst workbook, its XML compressed, with media filling it to that size
-	 */
-	private static function packageWithMedia(int $size, bool $compressible = false, int $room = 50): string {
-		$parts = self::worstParts('attributes', $room);
-		$fill = $size - strlen(\OCA\Mcp\Tests\Unit\Modules\Files\Office\OoxmlFixture::zip($parts)) - 4096;
-		if (!$compressible) {
-			$parts['docProps/thumbnail.png'] = "\x89PNG\r\n\x1a\n" . random_bytes(max(0, $fill - 8));
-			return \OCA\Mcp\Tests\Unit\Modules\Files\Office\OoxmlFixture::zip($parts, ['docProps/thumbnail.png' => 1]);
-		}
-		// Hex text deflates to a little over half its size; grown until the package reaches the size asked for.
-		$media = bin2hex(random_bytes(max(0, intdiv($fill, 2))));
-		do {
-			$parts['xl/media/image1.bmp'] = $media;
-			$bytes = \OCA\Mcp\Tests\Unit\Modules\Files\Office\OoxmlFixture::zip($parts);
-			$media .= bin2hex(random_bytes(65536));
-		} while (strlen($bytes) < $size - 262144);
-		return $bytes;
-	}
-
 	// The largest call on a package at its ceiling, media included, is measured for the whole call, handler to JSON,
 	// by XlsxCallMemoryTest under the single budget of XlsxEditBudget.
 
-	public function testAPackagePastItsCeilingIsRefusedBeforeItIsOpened(): void {
-		$path = tempnam(sys_get_temp_dir(), 'xlsxrss');
-		file_put_contents($path, self::packageWithMedia(20 * 1024 * 1024 - 4096));
-		try {
-			[, $result, $peak] = $this->probe($path, ['A1' => 'x'], '128M', checkMetadata: true);
-		} finally {
-			unlink($path);
-		}
-		self::assertStringContainsString(sprintf('larger than %d MiB', intdiv(XlsxWorkbookEdit::MAX_PACKAGE_BYTES, 1024 * 1024)), $result);
-		self::assertLessThan(64 * 1024 * 1024, $peak, sprintf('the refusal peaked at %.1f MiB of resident memory', $peak / 1048576));
+	/** @see XlsxSetCellsHandlerTest::testAnOversizedWorkbookIsRefusedFromItsMetadata() for refusal before reading or opening the workbook. */
+	public function testPackageSizeAcceptsTheCeilingAndRefusesOneMoreByte(): void {
+		XlsxWorkbookEdit::assertPackageSize(XlsxWorkbookEdit::MAX_PACKAGE_BYTES);
+		$this->expectException(ToolFailure::class);
+		$this->expectExceptionMessage('larger than 8 MiB');
+		XlsxWorkbookEdit::assertPackageSize(XlsxWorkbookEdit::MAX_PACKAGE_BYTES + 1);
 	}
 
 	public function testSharedStringsPastTheirCeilingAreRefusedWhenAChangedCellHoldsOne(): void {
@@ -281,13 +255,12 @@ final class XlsxSheetSizeTest extends TestCase {
 	 * @param string $path the workbook
 	 * @param array<string,mixed>|null $cells the cells to write, null for B2 and A1
 	 * @param string $limit memory_limit of the child process
-	 * @param bool $checkMetadata use the same size guard as the handler before loading the archive
 	 * @return array{0:int,1:string,2:int} resident bytes the edit took, its result and the peak of the whole process
 	 */
-	private function probe(string $path, ?array $cells = null, string $limit = '-1', bool $checkMetadata = false): array {
+	private function probe(string $path, ?array $cells = null, string $limit = '-1'): array {
 		$output = [];
 		exec(escapeshellarg(PHP_BINARY) . ' -d memory_limit=' . $limit . ' ' . escapeshellarg(__DIR__ . '/xlsx-rss-probe.php') . ' ' . escapeshellarg($path)
-			. ($cells === null ? '' : ' ' . escapeshellarg((string)json_encode($cells))) . ($checkMetadata ? ' metadata' : '') . ' 2>&1', $output, $status);
+			. ($cells === null ? '' : ' ' . escapeshellarg((string)json_encode($cells))) . ' 2>&1', $output, $status);
 		self::assertSame(0, $status, implode("\n", $output));
 		[$used, $peak, $result] = explode(' ', (string)end($output), 3);
 		return [(int)$used, $result, (int)$peak];

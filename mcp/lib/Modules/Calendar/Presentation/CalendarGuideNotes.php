@@ -20,7 +20,7 @@ final class CalendarGuideNotes {
 	 */
 	public static function notes(): array {
 		return [
-			'MCP Apps can display an event write plan and its receipt. Participant and scheduling details are limited to the readable plan. Ask for approval in chat.',
+			'When the administrator enables chat views and the client supports MCP Apps, the chat can display an event write plan and its receipt. Participant and scheduling details are limited to the readable plan. Ask for approval in chat.',
 			AvailabilitySchema::NOTE,
 			SuggestionSchema::NOTE,
 			new ToolGuideNote(['calendar_check_availability', 'calendar_suggest_times'],

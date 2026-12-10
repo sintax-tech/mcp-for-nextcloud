@@ -151,11 +151,12 @@
 		onResult(result) {
 			if (cancelled) return
 			const model = result?.structuredContent?.writeCard
-			if (result?.isError || !['plan', 'receipt'].includes(model?.mode) || !Array.isArray(model.rows)) {
-				clear(false)
+			const visibleRows = Array.isArray(model?.rows) ? model.rows.filter((row) => row && typeof row.kind === 'string') : []
+			if (result?.isError || !['plan', 'receipt'].includes(model?.mode) || visibleRows.length === 0) {
+				clear(true)
 				return
 			}
-			data = { ...model, rows: model.rows.filter((row) => row && typeof row.kind === 'string') }
+			data = { ...model, rows: visibleRows }
 			page = 0
 			render()
 		},

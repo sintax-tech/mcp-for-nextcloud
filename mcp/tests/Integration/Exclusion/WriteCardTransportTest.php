@@ -54,9 +54,13 @@ final class WriteCardTransportTest extends ExclusionTestCase {
 		$result = $this->rpc('tools/call', ['name' => 'files_edit', 'arguments' => $args + [
 			'confirm' => true, 'etag' => $plain['structuredContent']['etag'],
 		]]);
-		$receipt = $result['structuredContent'][PlanCard::KEY];
+		$data = $result['structuredContent'];
+		$receipt = $data[PlanCard::KEY];
+		unset($data[PlanCard::KEY]);
+		$text = json_decode($result['content'][0]['text'], true, flags: JSON_THROW_ON_ERROR);
+		self::assertSame($text, $data);
 		self::assertSame('receipt', $receipt['mode']);
-		self::assertSame($visible, json_decode($result['content'][0]['text'], true, flags: JSON_THROW_ON_ERROR)['path']);
+		self::assertSame($visible, $text['path']);
 		self::assertStringContainsString($visible, json_encode($receipt, JSON_UNESCAPED_SLASHES));
 		self::assertSame("Team meeting at 11.\n", $this->node(self::ALICE, $visible)->getContent());
 	}

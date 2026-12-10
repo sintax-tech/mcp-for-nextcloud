@@ -22,7 +22,7 @@ final class ContactsGuideNotes {
 	 */
 	public static function notes(): array {
 		return [
-			'MCP Apps can display the contact write plan and its receipt with the same visible contact fields. Ask for approval in chat.',
+			'When the administrator enables chat views and the client supports MCP Apps, the chat can display the contact write plan and its receipt with the same visible contact fields. Ask for approval in chat.',
 			'List address books first; your own and shared address books are exposed, plus the '
 				. 'read-only accounts catalog when the admin allows it. Searching without an address '
 				. 'book also covers the accounts of the instance (colleagues, with a term of at least 2 '

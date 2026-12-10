@@ -22,8 +22,9 @@ final class TaskPlanValues {
 
 	/**
 	 * @param ParentPlanText|null $parents parent titles from the plan currently being rendered
+	 * @param bool $portableDates allow date formatting without Intl when projecting a receipt
 	 */
-	public function __construct(private ?ParentPlanText $parents = null) {
+	public function __construct(private ?ParentPlanText $parents = null, private bool $portableDates = false) {
 	}
 
 	/**
@@ -76,7 +77,9 @@ final class TaskPlanValues {
 		}
 
 		// The person's own language decides the order of day and month: "02/10" is two different days in two countries.
-		$formatted = (new IntlDateFormatter(Translator::locale(), IntlDateFormatter::MEDIUM, IntlDateFormatter::SHORT, $zone))->format($date);
+		$formatted = $this->portableDates && !class_exists(IntlDateFormatter::class)
+			? false
+			: (new IntlDateFormatter(Translator::locale(), IntlDateFormatter::MEDIUM, IntlDateFormatter::SHORT, $zone))->format($date);
 
 		return is_string($formatted) ? $formatted : $date->setTimezone($zone)->format('Y-m-d H:i');
 	}

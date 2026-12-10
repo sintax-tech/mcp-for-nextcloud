@@ -9,9 +9,13 @@ namespace OCA\Mcp\Mcp\Confirmation;
 
 /** The card projection carries only values that were already rendered for the person. */
 final class PlanCard {
+	/** Optional property added to the existing structured content. */
 	public const KEY = 'writeCard';
+	/** Maximum number of rows sent to the view, before the envelope size is checked. */
 	private const MAX_ROWS = 80;
-	private const MAX_CELL_BYTES = 1200;
+	/** Maximum UTF-8 bytes kept from one visible value, excluding the ellipsis. */
+	public const MAX_CELL_BYTES = 1200;
+	/** Maximum serialized size of the row list, excluding the card envelope. */
 	private const MAX_ROWS_BYTES = 28000;
 
 	/**

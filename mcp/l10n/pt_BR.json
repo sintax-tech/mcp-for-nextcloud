@@ -2965,8 +2965,18 @@
     "Page %1$s of %2$s" : "Página %1$s de %2$s",
     "More items (%s)." : "Mais itens (%s).",
     "Some details are shortened. See the response in the chat." : "Alguns detalhes foram abreviados. Veja a resposta no chat.",
-    "Start" : "Início",
-    "End" : "Fim",
-    "Location" : "Local"
+    "Location" : "Local",
+    "Assignees" : "Responsáveis",
+    "Backup details" : "Detalhes da cópia de segurança",
+    "Backup verified" : "Cópia de segurança verificada",
+    "Deleted" : "Excluído",
+    "Emails" : "E-mails",
+    "Recovery confirmed" : "Recuperação confirmada",
+    "Saved in Sent" : "Salvo em Enviados",
+    "Sent" : "Enviado",
+    "Sheet" : "Planilha",
+    "Successful" : "Bem-sucedido",
+    "Verified" : "Verificado",
+    "When" : "Quando"
 },"pluralForm" : "nplurals=3; plural=(n == 0 || n == 1) ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;"
 }

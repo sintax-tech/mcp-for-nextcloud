@@ -17,7 +17,7 @@ final class DeckGuideNotes {
 	/** @return list<string> unchanged guide notes in their existing order */
 	public function notes(): array {
 		$notes = [
-			'MCP Apps can display the Deck write plan and its receipt. The same readable plan controls which shared-board or assignment details are shown. Ask for approval in chat.',
+			'When the administrator enables chat views and the client supports MCP Apps, the chat can display the Deck write plan and its receipt. The same readable plan controls which shared-board or assignment details are shown. Ask for approval in chat.',
 			'deck_edit_card_labels changes only add/remove label IDs on a card, preserving all other labels. '
 				. 'Use deck_list_labels on its board first. Preview before confirm and repeat plan_state; a changed state needs a new approval.',
 			\OCA\Mcp\Modules\Deck\Presentation\DeckLabelMessages::GUIDE_NOTE,

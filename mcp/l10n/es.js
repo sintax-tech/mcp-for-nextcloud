@@ -2967,8 +2967,18 @@ OC.L10N.register(
     "Page %1$s of %2$s" : "Página %1$s de %2$s",
     "More items (%s)." : "Más elementos (%s).",
     "Some details are shortened. See the response in the chat." : "Se han abreviado algunos detalles. Consulta la respuesta en el chat.",
-    "Start" : "Inicio",
-    "End" : "Fin",
-    "Location" : "Ubicación"
+    "Location" : "Ubicación",
+    "Assignees" : "Personas asignadas",
+    "Backup details" : "Detalles de la copia de seguridad",
+    "Backup verified" : "Copia de seguridad verificada",
+    "Deleted" : "Eliminado",
+    "Emails" : "Correos electrónicos",
+    "Recovery confirmed" : "Recuperación confirmada",
+    "Saved in Sent" : "Guardado en Enviados",
+    "Sent" : "Enviado",
+    "Sheet" : "Hoja",
+    "Successful" : "Realizado con éxito",
+    "Verified" : "Verificado",
+    "When" : "Cuándo"
 },
 "nplurals=3; plural=n == 1 ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;");

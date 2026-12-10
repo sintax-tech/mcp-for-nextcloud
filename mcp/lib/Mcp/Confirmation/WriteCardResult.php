@@ -8,60 +8,71 @@ declare(strict_types=1);
 namespace OCA\Mcp\Mcp\Confirmation;
 
 use OCA\Mcp\L10n\Translator;
-use OCA\Mcp\Mcp\Tools\ToolPresentation;
+use OCA\Mcp\Mcp\Tools\{RendersReceiptFields, ToolModule, ToolPresentation};
 
 /** Adds an MCP App card without using arguments or making another read after a write. */
 final class WriteCardResult {
 	/** Bytes, including JSON escapes, with room for the JSON-RPC and surrounding host envelope. */
 	private const MAX_BYTES = 136000;
-	private const WORKFLOW = [
-		'requiresConfirmation', 'requiresSharedConfirmation', 'tool', 'title', 'action', 'message',
-		'etag', 'id', 'fileId', 'path', PlanState::ARGUMENT, 'plan_state_argument', 'occurrence', 'occurrences', 'requires_occurrence',
-		'calendar', 'sharedCalendars', 'suggestedCalendar', 'warnings',
-	];
-	private const RECEIPT_TARGETS = ['path', 'from', 'to', 'destination', 'sheet', 'title', 'name', 'summary', 'draftId'];
+
+	/** Human-recognizable targets that may already be named in a receipt. */
+	private const RECEIPT_TARGETS = ['path', 'from', 'to', 'destination', 'sheet', 'title', 'name', 'summary'];
+
+	/** Readable receipt facts. Protocol status, internal IDs and raw enum values stay in the full receipt. */
 	private const RECEIPT_DETAIL = [
-		'message', 'status', 'outcome', 'verified', 'success', 'sent', 'copiedToSent', 'deleted',
-		'recoveryConfirmed', 'trash', 'size', 'count', 'start', 'end', 'location', 'allDay', 'organization',
-		'emails', 'phones', 'duedate', 'due', 'boardId', 'stackId', 'assignedUsers', 'description', 'docx_message',
+		'message', 'verified', 'success', 'sent', 'copiedToSent', 'deleted', 'recoveryConfirmed', 'size', 'count',
+		'location', 'organization', 'emails', 'phones', 'duedate', 'assignedUsers', 'description', 'docx_message',
 	];
 
 	/**
 	 * @param array<string, mixed> $result ordinary MCP result
 	 * @param string $tool confirmed write tool name
-	 * @param bool $compact whether the client negotiated the card format
-	 * @return array<string, mixed> result with a card only when there is readable receipt data
+	 * @param bool $compact whether the client explicitly negotiated the card format
+	 * @param ToolModule $module module that executed the write
+	 * @return array<string, mixed> result with a card only when a JSON receipt has readable facts
 	 */
-	public static function receipt(array $result, string $tool, bool $compact): array {
-		if (($result['isError'] ?? false) === true) {
-			return $result;
-		}
+	public static function receipt(array $result, string $tool, bool $compact, ToolModule $module): array {
 		$text = $result['content'][0]['text'] ?? null;
-		if (!is_string($text) || trim($text) === '') {
+		if (($result['isError'] ?? false) === true || !is_string($text)) {
 			return $result;
 		}
-		$data = json_decode($text, true);
-		if (is_array($data) && (($data['requiresConfirmation'] ?? false) === true
-			|| ($data['requiresSharedConfirmation'] ?? false) === true || ($data['status'] ?? '') === 'not_attempted')) {
+		$decoded = json_decode($text);
+		if (!$decoded instanceof \stdClass) {
 			return $result;
 		}
-		if (($result['structuredContent']['requiresConfirmation'] ?? false) === true
-			|| ($result['structuredContent']['requiresSharedConfirmation'] ?? false) === true) {
+		$data = (array)$decoded;
+		$structured = (array)($result['structuredContent'] ?? []);
+		if (($data['requiresConfirmation'] ?? false) === true || ($data['requiresSharedConfirmation'] ?? false) === true
+			|| ($data['status'] ?? '') === 'not_attempted' || ($structured['requiresConfirmation'] ?? false) === true
+			|| ($structured['requiresSharedConfirmation'] ?? false) === true) {
 			return $result;
 		}
-		$rows = is_array($data) ? self::receiptRows($data) : PlanCardRows::body($text, $tool);
-		$card = PlanCard::make('receipt', PlanText::inline(ToolPresentation::title($tool)), $rows);
-		return $card['rows'] === [] ? $result : self::attach($result, $card, $compact);
+		try {
+			$card = PlanCard::make('receipt', PlanText::inline(ToolPresentation::title($tool)), self::receiptRows($data, $module));
+		} catch (\Throwable) {
+			// Presentation must still deliver the ordinary receipt after a completed write.
+			return $result;
+		}
+		if ($card['rows'] === []) {
+			return $result;
+		}
+		$original = $result + ['structuredContent' => $data];
+		$decorated = self::attach($original, $card, $compact);
+		return $decorated === $original ? $result : $decorated;
 	}
 
 	/**
 	 * @param array<string, mixed> $data data already present in the mandatory textual receipt
+	 * @param ToolModule $module module that can interpret domain-specific values
 	 * @return \Generator<array<string, string>> permitted receipt rows in reading order
 	 */
-	private static function receiptRows(array $data): \Generator {
+	private static function receiptRows(array $data, ToolModule $module): \Generator {
 		foreach (['target' => self::RECEIPT_TARGETS, 'safeguard' => ['backupNote', 'backup', 'backupVerified'], 'field' => self::RECEIPT_DETAIL] as $kind => $fields) {
 			foreach ($fields as $key) {
 				$value = $data[$key] ?? null;
+				if ($value === null) {
+					continue;
+				}
 				if (in_array($key, ['emails', 'phones', 'assignedUsers', 'to'], true) && is_array($value)) {
 					$value = implode(', ', array_filter($value, 'is_string'));
 				}
@@ -69,71 +80,99 @@ final class WriteCardResult {
 					$value = $value ? Translator::t('yes') : Translator::t('no');
 				}
 				if (is_scalar($value) && $value !== '') {
-					yield ['kind' => $kind, 'label' => self::receiptLabel($key), 'text' => PlanText::inline((string)$value, 1200)];
+					yield ['kind' => $kind, 'label' => self::receiptLabel($key), 'text' => PlanText::inline((string)$value, PlanCard::MAX_CELL_BYTES)];
 				}
 			}
 		}
-		$message = $data['scheduling']['message'] ?? null;
+		if ($module instanceof RendersReceiptFields) {
+			foreach ($module->renderReceiptFields($data) as $row) {
+				yield ['kind' => 'field'] + $row;
+			}
+		}
+		$message = $data['scheduling']->message ?? null;
 		if (is_string($message)) {
-			yield ['kind' => 'affected', 'text' => PlanText::inline($message, 1200)];
+			yield ['kind' => 'affected', 'text' => PlanText::inline($message, PlanCard::MAX_CELL_BYTES)];
 		}
 	}
 
-	/** @param string $key receipt field name @return string localized label where the plan has one */
+	/** @param string $key allowlisted receipt field name @return string localized label */
 	private static function receiptLabel(string $key): string {
 		return match ($key) {
 			'path' => Translator::t('Path'),
 			'from' => Translator::t('From'),
 			'to' => Translator::t('To'),
+			'destination' => Translator::t('Destination'),
+			'sheet' => Translator::t('Sheet'),
 			'name' => Translator::t('Name'),
-			'title' => Translator::t('Title'),
+			'title', 'summary' => Translator::t('Title'),
 			'backup' => Translator::t('Backup'),
+			'backupNote' => Translator::t('Backup details'),
+			'backupVerified' => Translator::t('Backup verified'),
 			'description' => Translator::t('Description'),
 			'location' => Translator::t('Location'),
-			'start' => Translator::t('Start'),
-			'end' => Translator::t('End'),
-			default => ucfirst(strtolower(str_replace('_', ' ', preg_replace('/([a-z])([A-Z])/', '$1 $2', $key) ?? $key))),
+			'organization' => Translator::t('Organization'),
+			'message', 'docx_message' => Translator::t('Details'),
+			'verified' => Translator::t('Verified'),
+			'success' => Translator::t('Successful'),
+			'sent' => Translator::t('Sent'),
+			'copiedToSent' => Translator::t('Saved in Sent'),
+			'deleted' => Translator::t('Deleted'),
+			'recoveryConfirmed' => Translator::t('Recovery confirmed'),
+			'size' => Translator::t('Size (bytes)'),
+			'count' => Translator::t('Count'),
+			'emails' => Translator::t('Emails'),
+			'phones' => Translator::t('Phones'),
+			'duedate' => Translator::t('Due date'),
+			'assignedUsers' => Translator::t('Assignees'),
 		};
 	}
 
 	/**
-	 * Keep the complete mandatory text and the gates needed to repeat the call. Fall back to
-	 * the original protocol result whenever fitting the card would sacrifice either one.
+	 * Shorten only the card. Retain the original result if even a single card row cannot fit.
 	 *
-	 * @param array<string, mixed> $result ordinary result
-	 * @param array<string, mixed> $card projection of displayed values
+	 * @param array<string, mixed> $result ordinary result with all the original structured fields
+	 * @param array{mode:string, title:string, rows:list<array<string, string>>, truncated:bool, omittedRows:int} $card projection
 	 * @param bool $compact whether the host declared Apps support on this request
 	 * @return array<string, mixed> bounded card envelope or original result
 	 */
 	public static function attach(array $result, array $card, bool $compact): array {
-		$data = $result['structuredContent'] ?? [];
+		$structured = $result['structuredContent'] ?? null;
+		if (!is_array($structured) && !$structured instanceof \stdClass) {
+			return $result;
+		}
+		$data = (array)$structured;
+		if (array_key_exists(PlanCard::KEY, $data) || $card['rows'] === []) {
+			return $result;
+		}
 		$decorated = $result;
 		$decorated['structuredContent'] = [PlanCard::KEY => $card] + $data;
 		if (strlen(self::encode($decorated)) <= self::MAX_BYTES) {
 			return $decorated;
 		}
-		if (!$compact) {
+		if (!$compact || strlen(self::encode($result)) >= self::MAX_BYTES) {
 			return $result;
 		}
 
-		$workflow = array_intersect_key($data, array_fill_keys(self::WORKFLOW, true));
-		$details = array_diff_key($data, $workflow, [PlanCard::KEY => true]);
-		$base = $result;
-		$base['structuredContent'] = [PlanCard::KEY => $card, 'omittedDetails' => count($details)] + $workflow;
-		if (strlen(self::encode($base)) > self::MAX_BYTES) {
-			return $result;
-		}
-
-		$left = self::MAX_BYTES - strlen(self::encode($base));
-		foreach ($details as $key => $value) {
-			$size = strlen(self::encode([$key => $value])) - 1;
-			if ($size <= $left && !array_key_exists($key, $base['structuredContent'])) {
-				$base['structuredContent'][$key] = $value;
-				$base['structuredContent']['omittedDetails']--;
-				$left -= $size;
+		// A longer prefix always grows the envelope: each serialized row outweighs a shorter omission count.
+		$best = $result;
+		$first = 1;
+		$total = count($card['rows']);
+		$last = $total - 1;
+		while ($first <= $last) {
+			$kept = intdiv($first + $last, 2);
+			$decorated['structuredContent'][PlanCard::KEY] = array_replace($card, [
+				'rows' => array_slice($card['rows'], 0, $kept),
+				'truncated' => true,
+				'omittedRows' => $card['omittedRows'] + $total - $kept,
+			]);
+			if (strlen(self::encode($decorated)) <= self::MAX_BYTES) {
+				$best = $decorated;
+				$first = $kept + 1;
+			} else {
+				$last = $kept - 1;
 			}
 		}
-		return $base;
+		return $best;
 	}
 
 	/** @param mixed $value result or one part of it @return string JSON encoded as on the MCP wire */

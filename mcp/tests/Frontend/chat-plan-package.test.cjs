@@ -169,3 +169,38 @@ test('cancellation clears the card and a subsequent receipt has no confirmation 
 	view.notify('tool-result', { isError: true, ...examples.receipt })
 	assert.equal(view.node('mcp-plan-card').hidden, true)
 })
+
+test('receipt uses localized headings and the server-localized Calendar interval in all four languages', { skip }, async () => {
+	for (const [locale, state, label, interval] of [
+		['en', 'Execution receipt', 'When', 'Thu, Mar 12, 2026, 9:00 AM–10:00 AM (America/Sao_Paulo)'],
+		['pt-BR', 'Recibo da operação', 'Quando', 'qui, 12 de mar. de 2026, 09:00–10:00 (America/Sao_Paulo)'],
+		['es', 'Comprobante de la operación', 'Cuándo', 'jue, 12 mar 2026, 9:00–10:00 (America/Sao_Paulo)'],
+		['de', 'Ausführungsbeleg', 'Wann', 'Do, 12.03.2026, 09:00–10:00 (America/Sao_Paulo)'],
+	]) {
+		const view = mount()
+		await view.initialize({ locale })
+		const receipt = structuredClone(examples.receipt)
+		receipt.structuredContent.writeCard.rows = [{ kind: 'field', label, text: interval }]
+		view.notify('tool-result', receipt)
+		assert.equal(view.node('mcp-view-title').text, state)
+		assert.equal(view.node('mcp-plan-instruction').hidden, true)
+		assert.ok(view.node('mcp-plan-rows').text.includes(label))
+		assert.ok(view.node('mcp-plan-rows').text.includes(interval))
+	}
+})
+
+test('absent, refused and empty cards point to the chat fallback', { skip }, async () => {
+	const view = mount()
+	await view.initialize({ locale: 'en' })
+	const empty = structuredClone(examples.receipt)
+	empty.structuredContent.writeCard.rows = []
+	for (const result of [empty, { ...examples.receipt, isError: true }, { content: examples.receipt.content }]) {
+		view.notify('tool-result', examples.receipt)
+		assert.equal(view.node('mcp-plan-card').hidden, false)
+		view.notify('tool-result', result)
+		assert.equal(view.node('mcp-plan-card').hidden, true)
+		assert.equal(view.node('mcp-plan-rows').text, '')
+		assert.equal(view.node('mcp-plan-unavailable').hidden, false)
+		assert.equal(view.node('mcp-plan-unavailable').text, 'The card is unavailable. Check the response in the chat.')
+	}
+})

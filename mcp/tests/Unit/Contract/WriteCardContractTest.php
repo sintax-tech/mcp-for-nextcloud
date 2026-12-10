@@ -7,8 +7,8 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Unit\Contract;
 
-use OCA\Mcp\Mcp\Confirmation\{PlanCard, PlanChanged, PlanRenderer};
-use OCA\Mcp\Mcp\Tools\{PreviewsWrites, RendersPlans, ToolModule, ToolRegistry};
+use OCA\Mcp\Mcp\Confirmation\{PlanCard, PlanChanged, PlanRenderer, WriteCardResult};
+use OCA\Mcp\Mcp\Tools\{PreviewsWrites, RendersPlans, RendersReceiptFields, ToolModule, ToolRegistry};
 use OCA\Mcp\Mcp\Tools\Results\{ToolFailure, ToolResult};
 use OCA\Mcp\Tests\Unit\Contract\Oracle\ModuleBuilder;
 use OCA\Mcp\Tests\Unit\{InMemoryConfig, OAuth\Storage\InMemoryOAuthStore};
@@ -82,8 +82,19 @@ final class WriteCardContractTest extends TestCase {
 		self::assertSame($confirmed, $registry->call($tool, ['confirm' => true], 'alice'));
 		$receipt = $registry->call($tool, ['confirm' => true], 'alice', true);
 		self::assertSame($confirmed['content'], $receipt['content']);
-		self::assertSame('receipt', $receipt['structuredContent'][PlanCard::KEY]['mode']);
-		self::assertStringContainsString($receiptValue, self::rows($receipt['structuredContent'][PlanCard::KEY]));
+		$fields = $receipt['structuredContent'];
+		$receiptCard = $fields[PlanCard::KEY];
+		unset($fields[PlanCard::KEY]);
+		$original = $confirmed['structuredContent'] ?? (array)json_decode($confirmed['content'][0]['text'], flags: JSON_THROW_ON_ERROR);
+		self::assertSame(WriteCardResult::encode($original), WriteCardResult::encode($fields));
+		self::assertSame('receipt', $receiptCard['mode']);
+		self::assertStringContainsString($receiptValue, self::rows($receiptCard));
+		foreach (['removed_destination_unconfirmed', 'NEEDS-ACTION', 'not_confirmed', 'Outcome', 'Draft id', 'Board id', 'Stack id', 'Status'] as $technical) {
+			self::assertStringNotContainsString($technical, WriteCardResult::encode($receiptCard));
+		}
+		if ($fixture === 'tasks.edit-task') {
+			self::assertContains(['kind' => 'field', 'label' => 'Priority', 'text' => 'high priority'], $receiptCard['rows']);
+		}
 	}
 
 	/** Inputs outside the rendered plan, workflow tokens and unreadable receipt data stay off the card. */
@@ -114,35 +125,54 @@ final class WriteCardContractTest extends TestCase {
 		self::assertArrayNotHasKey('structuredContent', $pending->call($tool, ['confirm' => true], 'alice', true));
 	}
 
-	/** Card rows and negotiated envelope are bounded while text-only callers receive the complete ordinary plan. */
-	public function testOversizedDataKeepsTextAndConfirmationFields(): void {
+	/** Negotiated compaction shortens only the card, even when the original has a large structured field. */
+	public function testOversizedDataKeepsEveryFieldAndShrinksOnlyCardRows(): void {
 		$tool = 'files_create';
 		$renderer = (new ModuleBuilder($this))->build(\OCA\Mcp\Modules\Files\FilesModule::class);
 		$plan = ['path' => '/Visible/Plan.txt', 'size' => 4, 'plan_state' => 'approval', 'etag' => 'version',
-			'snapshot' => str_repeat("🌱\"\\", 40000), 'warnings' => array_fill(0, 101, ['message' => 'Review this warning'])];
-		$registry = $this->registry($tool, $plan, ToolResult::json(['path' => '/Visible/Plan.txt']), $renderer);
-		$with = $registry->call($tool, [], 'alice', true);
+			'snapshot' => '', 'warnings' => array_fill(0, 101, ['message' => 'Review this warning'])];
+		$baseline = $this->registry($tool, $plan, [], $renderer);
+		$initial = $baseline->call($tool, [], 'alice');
+		$fullCard = $baseline->call($tool, [], 'alice', true)['structuredContent'][PlanCard::KEY];
+		$plan['snapshot'] = str_repeat('x', 135550 - strlen(WriteCardResult::encode($initial)));
+		$registry = $this->registry($tool, $plan, [], $renderer);
 		$without = $registry->call($tool, [], 'alice');
-		self::assertSame($without['content'], $with['content']);
-		self::assertSame($without, $registry->call($tool, [], 'alice', true, false));
-		self::assertSame($plan['snapshot'], $without['structuredContent']['snapshot']);
-		self::assertArrayNotHasKey(PlanCard::KEY, $without['structuredContent']);
-		self::assertArrayNotHasKey('snapshot', $with['structuredContent']);
-		self::assertSame(1, $with['structuredContent']['omittedDetails']);
-		foreach (['plan_state', 'etag', 'requiresConfirmation'] as $gate) {
-			self::assertSame($without['structuredContent'][$gate], $with['structuredContent'][$gate]);
-		}
+		self::assertSame($without, $registry->call($tool, [], 'alice', true));
+		$with = $registry->call($tool, [], 'alice', true, true);
 		$card = $with['structuredContent'][PlanCard::KEY];
 		self::assertTrue($card['truncated']);
-		self::assertGreaterThan(0, $card['omittedRows']);
-		self::assertLessThanOrEqual(80, count($card['rows']));
-		self::assertLessThanOrEqual(136000, strlen(json_encode($with, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)));
+		self::assertNotEmpty($card['rows']);
+		self::assertLessThan(80, count($card['rows']));
+		self::assertSame($fullCard['rows'], array_merge($card['rows'], array_slice($fullCard['rows'], count($card['rows']))));
+		self::assertSame(count($fullCard['rows']) + $fullCard['omittedRows'], count($card['rows']) + $card['omittedRows']);
+		self::assertLessThanOrEqual(136000, strlen(WriteCardResult::encode($with)));
+		unset($with['structuredContent'][PlanCard::KEY]);
+		self::assertSame($without, $with);
 
-		// A longer fallback keeps all the existing text, not a broken or newly refused plan.
-		$extreme = $this->registry('files_delete', ['path' => '/' . str_repeat('é', 80000), 'etag' => 'still-confirmable'], [], $renderer);
-		$plain = $extreme->call('files_delete', [], 'alice');
-		self::assertSame($plain, $extreme->call('files_delete', [], 'alice', true));
-		self::assertTrue($plain['structuredContent']['requiresConfirmation']);
+		$plan['snapshot'] .= str_repeat('x', 440);
+		$extreme = $this->registry($tool, $plan, [], $renderer);
+		$plain = $extreme->call($tool, [], 'alice');
+		self::assertLessThan(136000, strlen(WriteCardResult::encode($plain)));
+		self::assertSame($plain, $extreme->call($tool, [], 'alice', true, true));
+	}
+
+	/** A card never replaces a plain-text or list receipt, and only augments existing structured objects. */
+	public function testReceiptKeepsOriginalFallbackAndExistingStructuredFields(): void {
+		$module = (new ModuleBuilder($this))->build(\OCA\Mcp\Modules\Files\FilesModule::class);
+		foreach ([
+			ToolResult::structured('Operation completed', ['alreadyPresent' => ['x' => 1]]),
+			ToolResult::json([['path' => '/example.txt']]),
+			ToolResult::json(['id' => 123]),
+			ToolResult::json(['path' => '/example.txt', 'payload' => str_repeat('x', 140000)]),
+			ToolResult::json(['path' => '/example.txt', PlanCard::KEY => ['original' => true]]),
+		] as $fallback) {
+			self::assertSame($fallback, WriteCardResult::receipt($fallback, 'files_create', true, $module));
+		}
+		$receipt = ToolResult::json(['path' => '/example.txt']) + ['structuredContent' => ['original' => (object)[]]];
+		$with = WriteCardResult::receipt($receipt, 'files_create', true, $module);
+		self::assertArrayHasKey(PlanCard::KEY, $with['structuredContent']);
+		unset($with['structuredContent'][PlanCard::KEY]);
+		self::assertSame($receipt, $with);
 	}
 
 	/** @param array<string,mixed> $card card payload @param string|null $kind row category @return string visible strings */
@@ -158,7 +188,7 @@ final class WriteCardContractTest extends TestCase {
 	 * @return ToolRegistry real registry with a deterministic module sink
 	 */
 	private function registry(string $name, array $plan, array $receipt, ToolModule&RendersPlans $renderer): ToolRegistry {
-		$module = new class($name, $plan, $receipt, $renderer) implements ToolModule, RendersPlans, PreviewsWrites {
+		$module = new class($name, $plan, $receipt, $renderer) implements ToolModule, RendersPlans, PreviewsWrites, RendersReceiptFields {
 			/** @param array<string,mixed> $plan preview @param array<string,mixed> $receipt read-back */
 			public function __construct(private string $name, private array $plan, private array $receipt, private RendersPlans $renderer) {}
 
@@ -176,6 +206,10 @@ final class WriteCardContractTest extends TestCase {
 
 			public function renderPlan(string $tool, array $plan): ?string {
 				return $this->renderer->renderPlan($tool, $plan);
+			}
+
+			public function renderReceiptFields(array $receipt): array {
+				return $this->renderer instanceof RendersReceiptFields ? $this->renderer->renderReceiptFields($receipt) : [];
 			}
 
 			public function call(string $name, array $arguments, string $userId): array {

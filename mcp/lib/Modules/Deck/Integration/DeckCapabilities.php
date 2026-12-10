@@ -11,9 +11,11 @@ use Closure;
 use OCA\Deck\Db\Card;
 use OCA\Deck\Db\CardMapper;
 use OCA\Deck\Service\CardService;
+use OCA\Deck\Service\CommentService;
 use OCA\Mcp\Mcp\Tools\CapabilityProbe;
 use OCA\Mcp\Platform\Compat\AppEnablement;
 use OCP\App\IAppManager;
+use OCP\Comments\ICommentsManager;
 use OCP\Util;
 
 /** Fail-closed, lazy native API detection; no Deck service is instantiated for catalogue discovery. */
@@ -35,20 +37,34 @@ final class DeckCapabilities implements CapabilityProbe {
 
 	/** {@inheritDoc} */
 	public function keys(): array {
-		return ['deck.dependencies'];
+		return ['deck.dependencies', 'deck.comments'];
 	}
 
 	/**
 	 * {@inheritDoc}
 	 *
-	 * An unknown key is false. The dependency key calls {@see self::dependencies()} and does not catch what it throws.
+	 * An unknown key is false. The registry handles exceptions and closes discovery.
 	 */
 	public function supports(string $key): bool {
-		if ($key !== 'deck.dependencies') {
+		return match ($key) {
+			'deck.dependencies' => $this->dependencies(),
+			'deck.comments' => $this->comments(),
+			default => false,
+		};
+	}
+
+	/** @return bool Whether the supported Deck line and server expose each required comment operation. */
+	private function comments(): bool {
+		$major = $this->nextcloudMajor ?? (int)Util::getVersion()[0];
+		$bounds = [34 => ['1.18.0', '1.19.0'], 35 => ['1.19.0', '1.20.0']][$major] ?? null;
+		$version = (string)$this->apps->getAppVersion('deck');
+		if ($bounds === null || $version === '' || version_compare($version, $bounds[0], '<')
+			|| version_compare($version, $bounds[1], '>=') || !AppEnablement::forAnyone($this->apps, 'deck')) {
 			return false;
 		}
-
-		return $this->dependencies();
+		$probe = $this->nativeProbe ?? method_exists(...);
+		return $probe(CommentService::class, 'create') && $probe(CommentService::class, 'getFormatted')
+			&& $probe(ICommentsManager::class, 'getCommentsWithVerbForObjectSinceComment');
 	}
 
 	/** @return bool Whether this compatible installation exposes the native dependency API. */

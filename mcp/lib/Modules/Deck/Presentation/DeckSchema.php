@@ -7,10 +7,27 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Deck\Presentation;
 
+use OCA\Mcp\Mcp\Tools\ToolDefinition;
 use stdClass;
 
 /** Builds the existing Deck argument schemas without resolving services. */
 final class DeckSchema {
+	/** @param string $name Technical tool name.
+	 * @param string $operation Read or write operation.
+	 * @param string $description Model-facing description.
+	 * @param array<string,array<string,mixed>> $properties Additional comment arguments.
+	 * @param list<string> $required Additional required arguments.
+	 * @param list<string>|null $grantAnyOf Grant overrides.
+	 * @param bool $destructive Whether publication should request the client's approval.
+	 * @return ToolDefinition Definition for a tool requiring the native Deck comment surface. */
+	public static function commentDefinition(string $name, string $operation, string $description, array $properties,
+		array $required = [], ?array $grantAnyOf = null, bool $destructive = false): ToolDefinition {
+		$schema = self::schema(['card_id' => self::integer(DeckRefusalMessages::PARAM_CARD_ID, 1)] + $properties,
+			['card_id', ...$required]);
+		return new ToolDefinition($name, 'deck', $operation, $description, $schema, 'deck',
+			grantAnyOf: $grantAnyOf, destructiveHint: $destructive, requires: ['deck.comments']);
+	}
+
 	/**
 	 * Schema of a tool that takes no arguments.
 	 *

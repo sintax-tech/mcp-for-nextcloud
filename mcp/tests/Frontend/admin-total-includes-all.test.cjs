@@ -3,9 +3,8 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 /**
- * Full ("Total") is every operation of Tables and Collectives too (decision of 07/11/2026): the level covers structure,
- * sharing, creating collectives and members, the popover says so, a bulk change to Full saves those operations, and a
- * person saved with the old Full (no structure, sharing, collectives or members) is shown as Custom, never promoted.
+ * Full ("Total") includes every Deck, Tables and Collectives operation. The popover and bulk changes include
+ * those operations, and a person saved with the old Full is shown as Custom until an administrator updates it.
  */
 const { test } = require('node:test')
 const assert = require('node:assert/strict')
@@ -16,7 +15,7 @@ const plain = (value) => JSON.parse(JSON.stringify(value))
 
 /** The catalog of GrantCatalog::CATALOG for both modules, and what the old Full allowed. */
 const MODULES = {
-	deck: { operations: ['read', 'create', 'edit', 'move', 'delete', 'labels'], oldFull: ['read', 'create', 'edit', 'move', 'delete'] },
+	deck: { operations: ['read', 'create', 'edit', 'move', 'delete', 'labels', 'comments.read', 'comments.write'], oldFull: ['read', 'create', 'edit', 'move', 'delete', 'labels'] },
 	tables: { operations: ['read', 'create', 'edit', 'schema', 'share'], oldFull: ['read', 'create', 'edit'] },
 	collectives: { operations: ['read', 'create', 'edit', 'move', 'collective.create', 'members'], oldFull: ['read', 'create', 'edit', 'move'] },
 }
@@ -37,13 +36,13 @@ function values(operations, granted) {
 	return Object.fromEntries(operations.map((operation) => [operation, granted.includes(operation)]))
 }
 
-test('Full is every operation of Tables and Collectives, and the popover lists them', () => {
+test('Full is every operation of Deck, Tables and Collectives, and the popover lists them', () => {
 	const Levels = levels()
 	const root = { t: (_, text) => text }
 	vm.runInNewContext(manifest.levelsSource(), root)
 	root.window = root
 	vm.runInNewContext(manifest.fragment('admin/level-popover/wording.js'), root)
-	const names = { labels: 'manage board labels', delete: 'delete', read: 'read', create: 'create', edit: 'edit', move: 'move', schema: 'schema', share: 'share', 'collective.create': 'create collectives', members: 'manage members' }
+	const names = { labels: 'manage board labels', 'comments.read': 'read card comments', 'comments.write': 'post card comments', delete: 'delete', read: 'read', create: 'create', edit: 'edit', move: 'move', schema: 'schema', share: 'share', 'collective.create': 'create collectives', members: 'manage members' }
 	for (const [module, { operations }] of Object.entries(MODULES)) {
 		assert.deepEqual(plain(Levels.operationsFor(module, operations, 'full')), operations, module)
 		assert.equal(Levels.levelOf(module, operations, values(operations, operations)), 'full', module)
@@ -65,7 +64,7 @@ test('a person saved with the old Full is Custom, never promoted', () => {
 	}
 })
 
-test('a bulk change to Full saves structure, sharing, collectives and members, and only for who lacks them', async () => {
+test('a bulk change to Full saves the missing operations only for people who lack them', async () => {
 	for (const [module, { operations, oldFull }] of Object.entries(MODULES)) {
 		const log = { calls: [], confirms: [] }
 		const user = (uid, granted) => ({ uid, enabled: true, eligible: true, appsEnabled: { [module]: true }, grants: { [module]: values(operations, granted) } })

@@ -39,7 +39,7 @@ final class DeckCapabilitiesProbeTest extends TestCase {
 	#[DataProvider('cells')]
 	public function testSupportsUsesTheDependenciesCondition(int $major, string $version, bool $expected): void {
 		$cap = new DeckCapabilities($this->apps($version), $major, static fn (): bool => true);
-		self::assertSame(['deck.dependencies'], $cap->keys());
+		self::assertSame(['deck.dependencies', 'deck.comments'], $cap->keys());
 		self::assertSame($expected, $cap->dependencies());
 		self::assertSame($expected, $cap->supports('deck.dependencies'));
 		self::assertFalse($cap->supports('deck.unknown'));
@@ -63,6 +63,22 @@ final class DeckCapabilitiesProbeTest extends TestCase {
 		$apps->expects(self::never())->method('getAppVersion');
 		$cap = new DeckCapabilities($apps, 34, static fn (): bool => true);
 		self::assertFalse($cap->supports('deck.other'));
+	}
+
+	/** @return void Comments require the supported Deck line and every native method. */
+	public function testCommentCapabilityClosesForUnprovedMajorsVersionsOrMembers(): void {
+		foreach ([[34, '1.18.0', true], [35, '1.19.0', true], [34, '1.17.9', false],
+			[34, '1.19.0', false], [35, '1.20.0', false], [36, '1.19.0', false], [35, '', false]] as [$major, $version, $expected]) {
+			$cap = new DeckCapabilities($this->apps($version), $major, static fn (): bool => true);
+			self::assertSame($expected, $cap->supports('deck.comments'));
+		}
+		foreach (['create', 'getFormatted', 'getCommentsWithVerbForObjectSinceComment'] as $member) {
+			$cap = new DeckCapabilities($this->apps('1.19.0'), 35, static fn (string $class, string $method): bool => $method !== $member);
+			self::assertFalse($cap->supports('deck.comments'));
+		}
+		$disabled = $this->createMock(IAppManager::class);
+		$disabled->method('getAppVersion')->willReturn('1.19.0');
+		self::assertFalse((new DeckCapabilities($disabled, 35, static fn (): bool => true))->supports('deck.comments'));
 	}
 
 	public function testDependenciesStillThrowsTheSameException(): void {

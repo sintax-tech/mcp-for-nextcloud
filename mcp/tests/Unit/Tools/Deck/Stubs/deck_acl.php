@@ -20,6 +20,7 @@ class Acl {
 
 	public const PERMISSION_TYPE_USER = 0;
 	public const PERMISSION_TYPE_GROUP = 1;
+	public const PERMISSION_TYPE_REMOTE = 6;
 	public const PERMISSION_TYPE_CIRCLE = 7;
 
 	/**
@@ -51,5 +52,16 @@ class Acl {
 	/** @return bool Whether the participant may manage. */
 	public function getPermissionManage(): bool {
 		return (bool)($this->fields['permissionManage'] ?? false);
+	}
+
+	/** @param int $level Native ACL permission. @return bool Whether the participant has it. */
+	public function getPermission(int $level): bool {
+		return match ($level) {
+			self::PERMISSION_READ => true,
+			self::PERMISSION_EDIT => $this->getPermissionEdit(),
+			self::PERMISSION_SHARE => $this->getPermissionShare(),
+			self::PERMISSION_MANAGE => $this->getPermissionManage(),
+			default => false,
+		};
 	}
 }

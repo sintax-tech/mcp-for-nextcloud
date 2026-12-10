@@ -904,7 +904,9 @@
                                         "edit": false,
                                         "move": false,
                                         "delete": false,
-                                        "labels": false
+                                        "labels": false,
+                                        "comments.read": false,
+                                        "comments.write": false
                                     },
                                     "contacts": {
                                         "read": true,
@@ -1114,6 +1116,14 @@
                                                 "groupIds": []
                                             },
                                             "labels": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "comments.read": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "comments.write": {
                                                 "source": "default",
                                                 "groupIds": []
                                             }
@@ -1512,7 +1522,9 @@
                                         "edit": false,
                                         "move": false,
                                         "delete": false,
-                                        "labels": false
+                                        "labels": false,
+                                        "comments.read": false,
+                                        "comments.write": false
                                     },
                                     "contacts": {
                                         "read": true,
@@ -1722,6 +1734,14 @@
                                                 "groupIds": []
                                             },
                                             "labels": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "comments.read": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "comments.write": {
                                                 "source": "default",
                                                 "groupIds": []
                                             }
@@ -2447,7 +2467,9 @@
                                         "edit": false,
                                         "move": false,
                                         "delete": false,
-                                        "labels": false
+                                        "labels": false,
+                                        "comments.read": false,
+                                        "comments.write": false
                                     },
                                     "contacts": {
                                         "read": true,
@@ -2657,6 +2679,14 @@
                                                 "groupIds": []
                                             },
                                             "labels": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "comments.read": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "comments.write": {
                                                 "source": "default",
                                                 "groupIds": []
                                             }
@@ -3055,7 +3085,9 @@
                                         "edit": false,
                                         "move": false,
                                         "delete": false,
-                                        "labels": false
+                                        "labels": false,
+                                        "comments.read": false,
+                                        "comments.write": false
                                     },
                                     "contacts": {
                                         "read": true,
@@ -3265,6 +3297,14 @@
                                                 "groupIds": []
                                             },
                                             "labels": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "comments.read": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "comments.write": {
                                                 "source": "default",
                                                 "groupIds": []
                                             }

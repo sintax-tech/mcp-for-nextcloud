@@ -38,6 +38,8 @@ final class DeckToolCatalog {
 		\OCA\Mcp\Modules\Deck\Tools\UpdateLabel::class,
 		\OCA\Mcp\Modules\Deck\Tools\DeleteLabel::class,
 		\OCA\Mcp\Modules\Deck\Tools\CloneCard::class,
+		\OCA\Mcp\Modules\Deck\Tools\ListComments::class,
+		\OCA\Mcp\Modules\Deck\Tools\CreateComment::class,
 	];
 
 	/** Constant holder. */

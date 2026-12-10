@@ -18,6 +18,7 @@ require_once __DIR__ . '/ReleaseUpgradeFixture.php';
 require_once __DIR__ . '/ReleaseUpgradeSnapshot.php';
 require_once __DIR__ . '/CalendarFoldUpgradeFixture.php';
 require_once __DIR__ . '/FilesFullUpgradeFixture.php';
+require_once __DIR__ . '/DeckCommentsUpgradeFixture.php';
 
 /** Routes recognized container-era baseline checkpoints, preserving the 1.0.8 path. */
 final class ReleaseUpgradeProbe {
@@ -46,6 +47,9 @@ final class ReleaseUpgradeProbe {
 			if ($version === '1.5.0') {
 				$snapshot['calendarFold'] = CalendarFoldUpgradeFixture::seed($version);
 				$snapshot['filesFull'] = FilesFullUpgradeFixture::seed($version);
+			}
+			if ($version === '1.6.0') {
+				$snapshot['deckComments'] = DeckCommentsUpgradeFixture::seed();
 			}
 			if (file_put_contents($output, json_encode($snapshot, JSON_THROW_ON_ERROR)) === false) {
 				throw new \RuntimeException('Cannot write the release upgrade snapshot');

@@ -104,6 +104,8 @@ final class ToolTitles {
 			'deck_list_boards' => Translator::t('List Deck boards'),
 			'deck_list_stacks' => Translator::t('List Deck lists'),
 			'deck_create_label' => Translator::t('Create Deck label'),
+			'deck_list_comments' => Translator::t('List Deck card comments'),
+			'deck_create_comment' => Translator::t('Post Deck card comment'),
 			'deck_update_label' => Translator::t('Change Deck label'),
 			'deck_delete_label' => Translator::t('Delete Deck label'),
 			'deck_list_labels' => Translator::t('List Deck labels'),

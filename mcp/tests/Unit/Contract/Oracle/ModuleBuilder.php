@@ -58,7 +58,8 @@ final class ModuleBuilder {
 			$apps->method('getAppVersion')->willReturn('1.19.0');
 			$apps->method('isEnabledForAnyone')->willReturn(true);
 			$native = $this->deckDependencies;
-			return new DeckCapabilities($apps, 35, static fn (): bool => $native);
+			return new DeckCapabilities($apps, 35, static fn (string $class, string $member): bool =>
+				$native || in_array($member, ['create', 'getFormatted', 'getCommentsWithVerbForObjectSinceComment'], true));
 		}
 		if ($class === StructureCapabilities::class) {
 			$apps = $this->mock(IAppManager::class);

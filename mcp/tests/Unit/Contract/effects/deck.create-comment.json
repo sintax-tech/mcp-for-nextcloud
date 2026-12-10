@@ -1,0 +1,605 @@
+{
+    "tool": "deck_create_comment",
+    "grant": "deck.comments.write",
+    "steps": [
+        {
+            "step": "preview",
+            "arguments": {
+                "card_id": 70,
+                "message": "Hello @bob",
+                "reply_to": 11
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Post Deck card comment**\n\nPost a comment on Deck card 70 in \"Board\".\n\nComment: \"Hello @bob\"\n\nVisible to the board owner and members, including members of shared groups and teams: \"alice\" (user), \"bob\" (user)\n\nThe mentions stay in the comment. Deck determines whether to notify anyone.\n\nReply to comment 11.\n\nMentions in the comment: \"bob\" (user)\n\nNothing was changed. Confirm to execute.\n\n*Hello @bob*\n\n*To confirm, repeat the call with plan_state `<plan_state#1>`.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "deck_create_comment",
+                            "title": "Post Deck card comment",
+                            "action": "deck_create_comment",
+                            "card_id": 70,
+                            "board": {
+                                "id": 7,
+                                "title": "Board",
+                                "owner": "alice",
+                                "members": [
+                                    {
+                                        "type": "user",
+                                        "id": "alice"
+                                    },
+                                    {
+                                        "type": "user",
+                                        "id": "bob"
+                                    }
+                                ]
+                            },
+                            "message": "Hello @bob",
+                            "reply_to": 11,
+                            "mentions": [
+                                {
+                                    "type": "user",
+                                    "id": "bob"
+                                }
+                            ],
+                            "requiresSharedConfirmation": false,
+                            "plan_state": "<plan_state#1>",
+                            "timezone": "UTC"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "rows": {
+                    "11": {
+                        "card": 70,
+                        "message": "Unsafe‮ text",
+                        "parent": 0
+                    },
+                    "18": {
+                        "card": 80,
+                        "message": "Foreign parent",
+                        "parent": 0
+                    },
+                    "12": {
+                        "card": 70,
+                        "message": "Existing reply",
+                        "parent": 18
+                    }
+                },
+                "writes": 0
+            }
+        },
+        {
+            "step": "confirm-not-boolean",
+            "arguments": {
+                "card_id": 70,
+                "message": "Hello @bob",
+                "reply_to": 11,
+                "confirm": "true"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "confirm: expected boolean",
+                        "data": {
+                            "field": "confirm",
+                            "rule": "expected boolean"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "rows": {
+                    "11": {
+                        "card": 70,
+                        "message": "Unsafe‮ text",
+                        "parent": 0
+                    },
+                    "18": {
+                        "card": 80,
+                        "message": "Foreign parent",
+                        "parent": 0
+                    },
+                    "12": {
+                        "card": 70,
+                        "message": "Existing reply",
+                        "parent": 18
+                    }
+                },
+                "writes": 0
+            }
+        },
+        {
+            "step": "confirm-false",
+            "arguments": {
+                "card_id": 70,
+                "message": "Hello @bob",
+                "reply_to": 11,
+                "confirm": false
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Post Deck card comment**\n\nPost a comment on Deck card 70 in \"Board\".\n\nComment: \"Hello @bob\"\n\nVisible to the board owner and members, including members of shared groups and teams: \"alice\" (user), \"bob\" (user)\n\nThe mentions stay in the comment. Deck determines whether to notify anyone.\n\nReply to comment 11.\n\nMentions in the comment: \"bob\" (user)\n\nNothing was changed. Confirm to execute.\n\n*Hello @bob*\n\n*To confirm, repeat the call with plan_state `<plan_state#1>`.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "deck_create_comment",
+                            "title": "Post Deck card comment",
+                            "action": "deck_create_comment",
+                            "card_id": 70,
+                            "board": {
+                                "id": 7,
+                                "title": "Board",
+                                "owner": "alice",
+                                "members": [
+                                    {
+                                        "type": "user",
+                                        "id": "alice"
+                                    },
+                                    {
+                                        "type": "user",
+                                        "id": "bob"
+                                    }
+                                ]
+                            },
+                            "message": "Hello @bob",
+                            "reply_to": 11,
+                            "mentions": [
+                                {
+                                    "type": "user",
+                                    "id": "bob"
+                                }
+                            ],
+                            "requiresSharedConfirmation": false,
+                            "plan_state": "<plan_state#1>",
+                            "timezone": "UTC"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "rows": {
+                    "11": {
+                        "card": 70,
+                        "message": "Unsafe‮ text",
+                        "parent": 0
+                    },
+                    "18": {
+                        "card": 80,
+                        "message": "Foreign parent",
+                        "parent": 0
+                    },
+                    "12": {
+                        "card": 70,
+                        "message": "Existing reply",
+                        "parent": 18
+                    }
+                },
+                "writes": 0
+            }
+        },
+        {
+            "step": "plan-changed",
+            "arguments": {
+                "card_id": 70,
+                "message": "Hello @bob",
+                "reply_to": 11,
+                "confirm": true,
+                "plan_state": "<plan_state#1>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Post Deck card comment**\n\nPost a comment on Deck card 70 in \"Board\".\n\nComment: \"Hello @bob\"\n\nVisible to the board owner and members, including members of shared groups and teams: \"alice\" (user), \"carol\" (user)\n\nThe mentions stay in the comment. Deck determines whether to notify anyone.\n\nReply to comment 11.\n\nMentions in the comment: \"bob\" (user)\n\nNothing was changed. Confirm to execute.\n\n*Hello @bob*\n\n*To confirm, repeat the call with plan_state `<plan_state#2>`.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "deck_create_comment",
+                            "title": "Post Deck card comment",
+                            "action": "deck_create_comment",
+                            "card_id": 70,
+                            "board": {
+                                "id": 7,
+                                "title": "Board",
+                                "owner": "alice",
+                                "members": [
+                                    {
+                                        "type": "user",
+                                        "id": "alice"
+                                    },
+                                    {
+                                        "type": "user",
+                                        "id": "carol"
+                                    }
+                                ]
+                            },
+                            "message": "Hello @bob",
+                            "reply_to": 11,
+                            "mentions": [
+                                {
+                                    "type": "user",
+                                    "id": "bob"
+                                }
+                            ],
+                            "requiresSharedConfirmation": false,
+                            "plan_state": "<plan_state#2>"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "rows": {
+                    "11": {
+                        "card": 70,
+                        "message": "Unsafe‮ text",
+                        "parent": 0
+                    },
+                    "18": {
+                        "card": 80,
+                        "message": "Foreign parent",
+                        "parent": 0
+                    },
+                    "12": {
+                        "card": 70,
+                        "message": "Existing reply",
+                        "parent": 18
+                    }
+                },
+                "writes": 0
+            }
+        },
+        {
+            "step": "preview-before-confirm",
+            "arguments": {
+                "card_id": 70,
+                "message": "Hello @bob",
+                "reply_to": 11
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Post Deck card comment**\n\nPost a comment on Deck card 70 in \"Board\".\n\nComment: \"Hello @bob\"\n\nVisible to the board owner and members, including members of shared groups and teams: \"alice\" (user), \"carol\" (user)\n\nThe mentions stay in the comment. Deck determines whether to notify anyone.\n\nReply to comment 11.\n\nMentions in the comment: \"bob\" (user)\n\nNothing was changed. Confirm to execute.\n\n*Hello @bob*\n\n*To confirm, repeat the call with plan_state `<plan_state#2>`.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "deck_create_comment",
+                            "title": "Post Deck card comment",
+                            "action": "deck_create_comment",
+                            "card_id": 70,
+                            "board": {
+                                "id": 7,
+                                "title": "Board",
+                                "owner": "alice",
+                                "members": [
+                                    {
+                                        "type": "user",
+                                        "id": "alice"
+                                    },
+                                    {
+                                        "type": "user",
+                                        "id": "carol"
+                                    }
+                                ]
+                            },
+                            "message": "Hello @bob",
+                            "reply_to": 11,
+                            "mentions": [
+                                {
+                                    "type": "user",
+                                    "id": "bob"
+                                }
+                            ],
+                            "requiresSharedConfirmation": false,
+                            "plan_state": "<plan_state#2>",
+                            "timezone": "UTC"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "rows": {
+                    "11": {
+                        "card": 70,
+                        "message": "Unsafe‮ text",
+                        "parent": 0
+                    },
+                    "18": {
+                        "card": 80,
+                        "message": "Foreign parent",
+                        "parent": 0
+                    },
+                    "12": {
+                        "card": 70,
+                        "message": "Existing reply",
+                        "parent": 18
+                    }
+                },
+                "writes": 0
+            }
+        },
+        {
+            "step": "confirmed",
+            "arguments": {
+                "card_id": 70,
+                "message": "Hello @bob",
+                "reply_to": 11,
+                "confirm": true,
+                "plan_state": "<plan_state#2>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "{\n    \"confirmed\": true,\n    \"card_id\": 70,\n    \"untrusted_content\": true,\n    \"comment\": {\n        \"id\": 19,\n        \"author\": {\n            \"id\": \"alice\",\n            \"type\": \"users\",\n            \"display_name\": \"Alice\"\n        },\n        \"created_at\": \"1970-01-01T00:01:40+00:00\",\n        \"message\": \"Hello @bob\",\n        \"is_reply\": true,\n        \"reply_to\": 11,\n        \"mentions\": [\n            {\n                \"type\": \"user\",\n                \"id\": \"bob\",\n                \"display_name\": \"Bob\"\n            }\n        ]\n    }\n}"
+                            }
+                        ]
+                    }
+                }
+            },
+            "state": {
+                "rows": {
+                    "11": {
+                        "card": 70,
+                        "message": "Unsafe‮ text",
+                        "parent": 0
+                    },
+                    "18": {
+                        "card": 80,
+                        "message": "Foreign parent",
+                        "parent": 0
+                    },
+                    "12": {
+                        "card": 70,
+                        "message": "Existing reply",
+                        "parent": 18
+                    },
+                    "19": {
+                        "card": 70,
+                        "message": "Hello @bob",
+                        "parent": 11
+                    }
+                },
+                "writes": 1
+            }
+        },
+        {
+            "step": "no-grant",
+            "arguments": {
+                "card_id": 70,
+                "message": "Hello @bob",
+                "reply_to": 11,
+                "confirm": true,
+                "plan_state": "<plan_state#2>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "Unknown tool",
+                        "data": {
+                            "field": "name",
+                            "rule": "unknown tool; use one listed by tools/list"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "rows": {
+                    "11": {
+                        "card": 70,
+                        "message": "Unsafe‮ text",
+                        "parent": 0
+                    },
+                    "18": {
+                        "card": 80,
+                        "message": "Foreign parent",
+                        "parent": 0
+                    },
+                    "12": {
+                        "card": 70,
+                        "message": "Existing reply",
+                        "parent": 18
+                    },
+                    "19": {
+                        "card": 70,
+                        "message": "Hello @bob",
+                        "parent": 11
+                    }
+                },
+                "writes": 1
+            }
+        },
+        {
+            "step": "guest",
+            "arguments": {
+                "card_id": 70,
+                "message": "Hello @bob",
+                "reply_to": 11
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "Unknown tool",
+                        "data": {
+                            "field": "name",
+                            "rule": "unknown tool; use one listed by tools/list"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "rows": {
+                    "11": {
+                        "card": 70,
+                        "message": "Unsafe‮ text",
+                        "parent": 0
+                    },
+                    "18": {
+                        "card": 80,
+                        "message": "Foreign parent",
+                        "parent": 0
+                    },
+                    "12": {
+                        "card": 70,
+                        "message": "Existing reply",
+                        "parent": 18
+                    },
+                    "19": {
+                        "card": 70,
+                        "message": "Hello @bob",
+                        "parent": 11
+                    }
+                },
+                "writes": 1
+            }
+        },
+        {
+            "step": "guest-confirmed",
+            "arguments": {
+                "card_id": 70,
+                "message": "Hello @bob",
+                "reply_to": 11,
+                "confirm": true,
+                "plan_state": "<plan_state#2>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "Unknown tool",
+                        "data": {
+                            "field": "name",
+                            "rule": "unknown tool; use one listed by tools/list"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "rows": {
+                    "11": {
+                        "card": 70,
+                        "message": "Unsafe‮ text",
+                        "parent": 0
+                    },
+                    "18": {
+                        "card": 80,
+                        "message": "Foreign parent",
+                        "parent": 0
+                    },
+                    "12": {
+                        "card": 70,
+                        "message": "Existing reply",
+                        "parent": 18
+                    },
+                    "19": {
+                        "card": 70,
+                        "message": "Hello @bob",
+                        "parent": 11
+                    }
+                },
+                "writes": 1
+            }
+        },
+        {
+            "step": "hidden",
+            "arguments": {
+                "card_id": 70,
+                "message": "Hello @bob",
+                "reply_to": 11,
+                "confirm": true,
+                "plan_state": "<plan_state#2>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "Card, list or board not found, or no permission."
+                            }
+                        ],
+                        "isError": true
+                    }
+                }
+            },
+            "state": {
+                "rows": {
+                    "11": {
+                        "card": 70,
+                        "message": "Unsafe‮ text",
+                        "parent": 0
+                    },
+                    "18": {
+                        "card": 80,
+                        "message": "Foreign parent",
+                        "parent": 0
+                    },
+                    "12": {
+                        "card": 70,
+                        "message": "Existing reply",
+                        "parent": 18
+                    },
+                    "19": {
+                        "card": 70,
+                        "message": "Hello @bob",
+                        "parent": 11
+                    }
+                },
+                "writes": 1
+            }
+        }
+    ]
+}

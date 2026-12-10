@@ -54,6 +54,8 @@
 				transfer: t('mcp', 'transfer'),
 				external_guests: t('mcp', 'external calendar guests'),
 				'file.initialize': t('mcp', 'file conversations'),
+				'comments.read': t('mcp', 'read card comments'),
+				'comments.write': t('mcp', 'post card comments'),
 				reply: t('mcp', 'reply'),
 				attach: t('mcp', 'attach'),
 				quote: t('mcp', 'quote'),

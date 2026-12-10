@@ -25,7 +25,7 @@ final class GrantCatalog {
 		// file (with 'create') or over an existing one (with 'edit'). It starts denied by default and Full grants it.
 		'files' => ['read', 'edit', 'create', 'move', 'move_across', 'restore', 'delete', 'share', 'link', 'tags', 'comments', 'favorites', 'office_edit', 'import_url'],
 		'notes' => ['read', 'create', 'edit', 'move', 'delete'],
-		'deck' => ['read', 'create', 'edit', 'move', 'delete', 'labels'],
+		'deck' => ['read', 'create', 'edit', 'move', 'delete', 'labels', 'comments.read', 'comments.write'],
 		'contacts' => ['read', 'create', 'edit', 'delete'],
 		'tasks' => ['read', 'create', 'edit', 'delete'],
 		// 1.6.0 (#74): the base operations cover recurring events, so the list is about what the AI may do, not how.

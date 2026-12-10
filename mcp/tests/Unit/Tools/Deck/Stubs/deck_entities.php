@@ -65,6 +65,11 @@ class Board {
 		return (string)($this->fields['owner'] ?? '');
 	}
 
+	/** @return list<Acl>|null Hydrated sharing entries. */
+	public function getAcl(): ?array {
+		return $this->fields['acl'] ?? null;
+	}
+
 	public function getLastModified(): int {
 		return (int)($this->fields['lastModified'] ?? 0);
 	}
@@ -212,6 +217,12 @@ class Card {
 
 /** Board mapper double. */
 class BoardMapper implements IPermissionMapper {
+	/** @param int $id Board identity. @param bool $withLabels Include labels.
+	 * @param bool $withAcl Include sharing entries. @param bool $allowDeleted Allow deleted boards. @return Board Board record. */
+	public function find(int $id, bool $withLabels = false, bool $withAcl = false, bool $allowDeleted = false): Board {
+		throw new \LogicException('Stub: expected a PHPUnit mock.');
+	}
+
 	public function isOwner(string $userId, int $id): bool {
 		return false;
 	}

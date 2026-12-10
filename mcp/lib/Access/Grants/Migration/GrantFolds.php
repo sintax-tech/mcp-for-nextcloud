@@ -37,6 +37,7 @@ final class GrantFolds {
 				'reply' => false,
 			]),
 			FilesGrantFold::fold(),
+			DeckCommentsGrantFold::fold(),
 		];
 	}
 }

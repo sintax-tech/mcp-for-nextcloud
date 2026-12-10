@@ -1,0 +1,249 @@
+<?php
+/*
+ * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+declare(strict_types=1);
+
+namespace OCA\Mcp\Tests\Unit\Contract\EffectContracts;
+
+use DateTime;
+use OCA\Deck\Db\{Acl, Board, BoardMapper};
+use OCA\Deck\NoPermissionException;
+use OCA\Deck\Service\{BoardService, CommentService};
+use OCA\Mcp\Access\Excluding\Cards\{CardAdministrativeRule, CardRuleCodec, CardRuleConfig, CardRuleDocument, CardRuleEnforcement};
+use OCA\Mcp\Access\Grants\GrantPolicy;
+use OCA\Mcp\Mcp\Tools\Discovery\CapabilityRegistry;
+use OCA\Mcp\Modules\Deck\Checking\BoardScope;
+use OCA\Mcp\Modules\Deck\Creation\{CommentPreparation, CreateCommentHandler, CreateCommentPreview};
+use OCA\Mcp\Modules\Deck\{DeckExecutionContext, DeckModule};
+use OCA\Mcp\Modules\Deck\Integration\{DeckCapabilities, DeckCommentAudience, DeckComments, DeckGatewayInterface, ParentBoards, ScopedDeckGateway};
+use OCA\Mcp\Modules\Deck\Presentation\DeckGuideNotes;
+use OCA\Mcp\Modules\Deck\Reading\ListCommentsHandler;
+use OCA\Mcp\Modules\Deck\Tools\{CreateComment, ListComments};
+use OCA\Mcp\Mcp\Confirmation\PlanState;
+use OCA\Mcp\Tests\Unit\Access\Excluding\NoCollectionExclusions;
+use OCA\Mcp\Tests\Unit\Contract\Oracle\{CriticalFlow, EffectsGate, FlowRunner};
+use OCP\App\IAppManager;
+use OCP\AppFramework\Http\DataResponse;
+use OCP\AppFramework\Utility\ITimeFactory;
+use OCP\Comments\{IComment, ICommentsManager};
+use OCP\{IAppConfig, ISession, IURLGenerator, IUserManager};
+use PHPUnit\Framework\TestCase;
+use Psr\Container\ContainerInterface;
+use Psr\Log\NullLogger;
+use RuntimeException;
+
+require_once __DIR__ . '/../../Tools/Deck/Stubs/deck_stubs.php';
+require_once __DIR__ . '/../../Tools/Deck/Stubs/deck_comments.php';
+
+/** Exercises both published tools through the real registry and scoped card door, with a native storage ledger. */
+final class DeckCommentEffectsContractTest extends TestCase {
+	private const ACTOR = EffectsGate::USER;
+	private const ARGS = ['card_id' => 70, 'message' => 'Hello @bob', 'reply_to' => 11];
+
+	private EffectsGate $gate;
+	/** @var array<int,array{card:int,message:string,parent:int}> Native stored rows, including a foreign parent. */
+	private array $rows = [
+		11 => ['card' => 70, 'message' => "Unsafe\u{202E} text", 'parent' => 0],
+		18 => ['card' => 80, 'message' => 'Foreign parent', 'parent' => 0],
+		12 => ['card' => 70, 'message' => 'Existing reply', 'parent' => 18],
+	];
+	private bool $protected = false;
+	/** @var list<string> Scope of available board IDs. */
+	private array $scope = ['7'];
+	private string $member = 'bob';
+	private bool $failReadback = false;
+	private int $writes = 0;
+
+	/** @return void Assemble the real MCP path around a native comment ledger. */
+	protected function setUp(): void {
+		$this->gate = new EffectsGate($this);
+		$apps = $this->createMock(IAppManager::class);
+		$apps->method('getAppVersion')->willReturn('1.19.0');
+		$apps->method('isEnabledForAnyone')->willReturn(true);
+		$apps->method('isEnabledForUser')->willReturn(true);
+		$capability = new DeckCapabilities($apps, 35, static fn (): bool => true);
+		$this->gate->serve(fn (): array => [$this->module($apps, $capability)],
+			static fn (): CapabilityRegistry => new CapabilityRegistry([$capability], new NullLogger()));
+	}
+
+	/** @return void Preview is read-only, ACL changes invalidate it, and every denial preserves the native ledger. */
+	public function testCreateCommentFlow(): void {
+		$flow = (new CriticalFlow(
+			'create-comment', 'deck_create_comment', 'deck', 'comments.write', self::ARGS,
+			fn (): array => ['rows' => $this->rows, 'writes' => $this->writes],
+		))->changing(function (): void {
+			$this->member = 'carol';
+		})->hiding(function (): void {
+			$this->protected = true;
+		}, function (): void {
+			$this->protected = false;
+		});
+		(new FlowRunner($this, $this->gate, 'deck'))->run($flow);
+		self::assertSame(1, $this->writes);
+		self::assertSame(['card' => 70, 'message' => 'Hello @bob', 'parent' => 11], $this->rows[19]);
+	}
+
+	/** @return void Stable pages, neutralized text, and no parent identifiers outside the admitted card. */
+	public function testListsPagesAndHidesForeignParents(): void {
+		$first = $this->payload('deck_list_comments', ['card_id' => 70, 'limit' => 1]);
+		self::assertTrue($first['untrusted_content']);
+		self::assertSame('created_at desc, id desc', $first['order']);
+		self::assertSame(1, $first['next_offset']);
+		self::assertSame(12, $first['comments'][0]['id']);
+		self::assertTrue($first['comments'][0]['is_reply']);
+		self::assertNull($first['comments'][0]['reply_to']);
+		$second = $this->payload('deck_list_comments', ['card_id' => 70, 'limit' => 1, 'offset' => 1]);
+		self::assertSame('Unsafe text', $second['comments'][0]['message']);
+		self::assertNull($second['next_offset']);
+		self::assertSame([], $this->payload('deck_list_comments', ['card_id' => 70, 'offset' => 200])['comments']);
+	}
+
+	/** @return void Scope, protection and missing-card refusals answer identically across read and preview. */
+	public function testScopeAndProtectionHideCommentsFromBothTools(): void {
+		foreach (['deck_list_comments' => ['card_id' => 70], 'deck_create_comment' => self::ARGS] as $tool => $args) {
+			$this->scope = ['7'];
+			$this->protected = true;
+			$protected = $this->gate->call($tool, $args)['body'];
+			self::assertTrue($protected->result->isError ?? false);
+			$this->protected = false;
+			$this->scope = ['8'];
+			$outside = $this->gate->call($tool, $args)['body'];
+			$missing = $this->gate->call($tool, ['card_id' => 99] + $args)['body'];
+			self::assertEquals($missing->result, $outside->result);
+			self::assertEquals($missing->result, $protected->result);
+		}
+		self::assertSame(0, $this->writes);
+	}
+
+	/** @return void The preview exposes parsed mentions, rejects a foreign reply, and a failed verification remains uncertain. */
+	public function testNativeMentionPlanAndUncertainReadback(): void {
+		$plan = $this->gate->call('deck_create_comment', self::ARGS)['body']->result->structuredContent;
+		self::assertEquals([(object)['type' => 'user', 'id' => 'bob']], $plan->mentions);
+		self::assertEquals([(object)['type' => 'user', 'id' => self::ACTOR], (object)['type' => 'user', 'id' => 'bob']], $plan->board->members);
+		$foreign = $this->gate->call('deck_create_comment', ['reply_to' => 18] + self::ARGS)['body']->result;
+		$missing = $this->gate->call('deck_create_comment', ['reply_to' => 99] + self::ARGS)['body']->result;
+		self::assertTrue($foreign->isError);
+		self::assertEquals($foreign, $missing);
+		self::assertSame(0, $this->writes);
+		$this->failReadback = true;
+		$result = $this->payload('deck_create_comment', self::ARGS + ['plan_state' => $plan->plan_state, 'confirm' => true]);
+		self::assertFalse($result['confirmed']);
+		self::assertSame(1, $this->writes);
+		self::assertArrayNotHasKey('comment', $result);
+	}
+
+	/** @param string $tool Published tool. @param array<string,mixed> $arguments MCP arguments.
+	 * @return array<string,mixed> JSON payload of a read or completed call. */
+	private function payload(string $tool, array $arguments): array {
+		$reply = $this->gate->call($tool, $arguments)['body'];
+		return json_decode($reply->result->content[0]->text, true, flags: JSON_THROW_ON_ERROR);
+	}
+
+	/** @param IAppManager $apps App admission.
+	 * @param DeckCapabilities $capability Lazy native API capability.
+	 * @return DeckModule Real application module with per-operation wiring. */
+	private function module(IAppManager $apps, DeckCapabilities $capability): DeckModule {
+		$policy = $this->createMock(GrantPolicy::class);
+		$policy->method('scopeItems')->willReturn($this->scope);
+		$rules = $this->createMock(IAppConfig::class);
+		$rules->method('hasKey')->willReturn(true);
+		$rules->method('getValueString')->willReturn((new CardRuleCodec())->encode(new CardRuleDocument([], $this->protected
+			? [new CardAdministrativeRule(str_repeat('a', 32), '70', 1)] : [])));
+		$inner = $this->createMock(DeckGatewayInterface::class);
+		$inner->method('cardBoardId')->willReturnCallback(static fn (string $actor, int $id): int =>
+			$id === 99 ? throw new NoPermissionException() : intdiv($id, 10));
+		$scope = new BoardScope($policy, new NoCollectionExclusions(), new CardRuleEnforcement(new CardRuleConfig($rules)));
+		$gateway = new ScopedDeckGateway($inner, $scope, $this->createMock(ParentBoards::class));
+		$session = $this->createMock(ISession::class);
+		$session->method('get')->with('user_id')->willReturn(self::ACTOR);
+		$native = $this->container($this->nativeServices());
+		$comments = new DeckComments($native, $session);
+		$logger = new NullLogger();
+		$config = $this->gate->config();
+		$execution = new DeckExecutionContext($native, $apps, $logger, $this->createMock(IURLGenerator::class),
+			$this->createMock(ITimeFactory::class), config: $config, session: $session, capabilities: $capability);
+		$prepare = new CommentPreparation($gateway, $comments, new DeckCommentAudience($native, $session), new PlanState($config));
+		return new DeckModule($this->container([
+			ListComments::class => new ListComments(new ListCommentsHandler($gateway, $logger, $comments)),
+			CreateComment::class => new CreateComment(new CreateCommentHandler($gateway, $logger, $comments, $prepare),
+				new CreateCommentPreview($execution, $prepare)),
+		]), new DeckGuideNotes($capability));
+	}
+
+	/** @param array<class-string,object> $services Exact services used by the request.
+	 * @return ContainerInterface Throws if any other service, including Notifications, is used. */
+	private function container(array $services): ContainerInterface {
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('get')->willReturnCallback(static fn (string $id): object => $services[$id] ?? throw new RuntimeException($id));
+		return $container;
+	}
+
+	/** @return array<class-string,object> Only the native APIs the feature is allowed to call. */
+	private function nativeServices(): array {
+		$boards = $this->createMock(BoardMapper::class);
+		$boards->method('find')->with(7, false, true)->willReturn(new Board(['id' => 7, 'owner' => self::ACTOR,
+			'title' => 'Board', 'acl' => [new Acl(['participant' => $this->member])]]));
+		$native = $this->createMock(CommentService::class);
+		$native->method('getFormatted')->willReturnCallback(function (int $card, int $id): array {
+			if (($this->rows[$id]['card'] ?? null) !== $card) {
+				throw new \OCA\Deck\NotFoundException();
+			}
+			return ['actorDisplayName' => 'Alice', 'mentions' => $this->nativeMentions($this->rows[$id]['message'], true)];
+		});
+		$native->method('create')->willReturnCallback(function (int $card, string $message, int $parent): DataResponse {
+			$id = max(array_keys($this->rows)) + 1;
+			$this->rows[$id] = ['card' => $card, 'message' => $message, 'parent' => $parent];
+			$this->writes++;
+			return new DataResponse(['id' => $id]);
+		});
+		$manager = $this->createMock(ICommentsManager::class);
+		$manager->method('create')->willReturnCallback(fn (): IComment => $this->comment(0, ['card' => 70, 'message' => self::ARGS['message'], 'parent' => 0]));
+		$manager->method('get')->willReturnCallback(fn (string $id): IComment => $this->comment((int)$id, $this->rows[(int)$id]));
+		$manager->method('getCommentsWithVerbForObjectSinceComment')->willReturnCallback(
+			function (string $type, string $card, array $verbs, int $cursor, string $order, int $limit, bool $inclusive): array {
+				self::assertSame(['deckCard', '70', ['comment'], 'desc'], [$type, $card, $verbs, $order]);
+				if ($inclusive && $this->failReadback) {
+					throw new RuntimeException('read-back failed after the write');
+				}
+				$rows = array_filter($this->rows, static fn (array $row, int $id): bool =>
+					$row['card'] === (int)$card && ($cursor === 0 || $id < $cursor || ($inclusive && $id === $cursor)), ARRAY_FILTER_USE_BOTH);
+				krsort($rows);
+				$rows = array_slice($rows, 0, $limit, true);
+				return array_map($this->comment(...), array_keys($rows), array_values($rows));
+			});
+		return [BoardMapper::class => $boards, CommentService::class => $native, ICommentsManager::class => $manager,
+			BoardService::class => $this->createMock(BoardService::class), IUserManager::class => $this->createMock(IUserManager::class)];
+	}
+
+	/** @param int $id Native row ID.
+	 * @param array{card:int,message:string,parent:int} $row Stored data.
+	 * @return IComment Native comment double. */
+	private function comment(int $id, array $row): IComment {
+		$comment = $this->createMock(IComment::class);
+		$comment->method('setMessage')->willReturnSelf();
+		$comment->method('getId')->willReturn((string)$id);
+		$comment->method('getObjectId')->willReturn((string)$row['card']);
+		$comment->method('getObjectType')->willReturn('deckCard');
+		$comment->method('getVerb')->willReturn('comment');
+		$comment->method('getParentId')->willReturn((string)$row['parent']);
+		$comment->method('getActorId')->willReturn(self::ACTOR);
+		$comment->method('getActorType')->willReturn('users');
+		$comment->method('getCreationDateTime')->willReturn(new DateTime('@100'));
+		$comment->method('getMessage')->willReturn($row['message']);
+		$comment->method('getMentions')->willReturn($this->nativeMentions($row['message'], false));
+		return $comment;
+	}
+
+	/** @param string $message Comment text.
+	 * @param bool $formatted Whether to return the Deck receipt format.
+	 * @return list<array<string,string>> One account mention as exposed by native APIs. */
+	private function nativeMentions(string $message, bool $formatted): array {
+		if (!str_contains($message, '@bob')) {
+			return [];
+		}
+		return $formatted ? [['mentionType' => 'user', 'mentionId' => 'bob', 'mentionDisplayName' => 'Bob']]
+			: [['type' => 'user', 'id' => 'bob']];
+	}
+}

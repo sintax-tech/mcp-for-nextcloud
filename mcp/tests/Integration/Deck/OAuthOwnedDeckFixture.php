@@ -52,6 +52,9 @@ final class OAuthOwnedDeckFixture {
 				'fileId' => (int)$file->getId(), 'fileName' => $file->getName(), 'keepLabelId' => $keepLabel->getId()];
 		}
 		$owned = self::rows('deck_boards', 'owner', [$uid], IQueryBuilder::PARAM_STR_ARRAY);
+		if ($action === 'oauth-owned-comments') {
+			return CardCommentFixture::observe($in);
+		}
 		if ($action === 'oauth-owned-scope-seed') {
 			if (!in_array((int)$in['boardId'], array_map('intval', array_column($owned, 'id')), true)) { throw new \RuntimeException('Scope fixture requires its own board'); }
 			$stack = Server::get(StackService::class)->create('Q3 hidden destination', (int)$in['boardId'], 0);

@@ -316,6 +316,7 @@ final class DeckPlanRendererTest extends TestCase {
 			'deck_move_card' => $this->module->preview('deck_move_card', ['cardId' => 7, 'stackId' => 11], 'alice'),
 			'deck_delete_card' => $this->module->preview('deck_delete_card', ['cardId' => 7], 'alice'),
 			'deck_clone_card' => self::clonePlan(),
+			'deck_create_comment' => self::commentPlan(),
 		] + $this->structurePlans() + $this->dependencyPlans() + \OCA\Mcp\Tests\Unit\Modules\Deck\LabelPlanFixture::plans() + CardStatusFixture::plans(new \OCA\Mcp\Mcp\Confirmation\PlanState($this->createMock(\OCP\IConfig::class))));
 	}
 
@@ -334,6 +335,18 @@ final class DeckPlanRendererTest extends TestCase {
 			'colorStep' => true, 'recoverable' => false,
 			'message' => \OCA\Mcp\Modules\Deck\Presentation\DeckCloneMessages::plan(),
 			'warning' => \OCA\Mcp\Modules\Deck\Presentation\DeckCloneMessages::noRollback()];
+	}
+
+	/** @return array<string,mixed> A reply on a received board, including the audience and mention text. */
+	private static function commentPlan(): array {
+		return [
+			'card_id' => 7,
+			'board' => ['id' => 20, 'title' => 'Projeto', 'owner' => 'pedro', 'members' => [['type' => 'group', 'id' => 'equipe']]],
+			'message' => "Olá @pedro!\n\nDetalhes da entrega.",
+			'reply_to' => 5,
+			'mentions' => [['type' => 'user', 'id' => 'pedro']],
+			'requiresSharedConfirmation' => true,
+		];
 	}
 
 	/**
@@ -424,6 +437,7 @@ final class DeckPlanRendererTest extends TestCase {
 			'deck_move_card' => $this->module->preview('deck_move_card', ['cardId' => 7, 'stackId' => 11], 'alice'),
 			'deck_delete_card' => $this->module->preview('deck_delete_card', ['cardId' => 7], 'alice'),
 			'deck_clone_card' => self::clonePlan(),
+			'deck_create_comment' => self::commentPlan(),
 		] + $this->structurePlans() + $this->dependencyPlans() + \OCA\Mcp\Tests\Unit\Modules\Deck\LabelPlanFixture::plans() + CardStatusFixture::plans(new \OCA\Mcp\Mcp\Confirmation\PlanState($this->createMock(\OCP\IConfig::class))));
 	}
 

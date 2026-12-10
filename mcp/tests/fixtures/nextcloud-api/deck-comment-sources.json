@@ -1,0 +1,54 @@
+{
+  "34": {
+    "server": "34.0.0",
+    "deck": "1.18.0",
+    "files": {
+      "apps/deck/lib/AppInfo/Application.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/deck/v1.18.0/lib/AppInfo/Application.php",
+        "sha256": "e34ce0eb558fd7c6b7bc26677025e10ddaabbd275d51cc35912c72dcdc331177"
+      },
+      "apps/deck/lib/NotFoundException.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/deck/v1.18.0/lib/NotFoundException.php",
+        "sha256": "0d59885dce032ec7be2b747ba67062555bb28c62bbfb2898a088f55d1b55cd90"
+      },
+      "apps/deck/lib/Service/CommentService.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/deck/v1.18.0/lib/Service/CommentService.php",
+        "sha256": "6d1aabe3c79d9dbf1486ff72413e232003be6aab4f86604e13adab0fda8d9128"
+      },
+      "apps/deck/lib/StatusException.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/deck/v1.18.0/lib/StatusException.php",
+        "sha256": "b283c77c5c11c657fa863fcf1fee68599836816b227016213cca955114c15e13"
+      },
+      "lib/public/Comments/ICommentsManager.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v34.0.0/lib/public/Comments/ICommentsManager.php",
+        "sha256": "465cda4f7ed763e3a952bc67bf6caf22df3b57754db81b7553b2a4111165dc45"
+      }
+    }
+  },
+  "35": {
+    "server": "35.0.0",
+    "deck": "1.19.0",
+    "files": {
+      "apps/deck/lib/AppInfo/Application.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/deck/v1.19.0/lib/AppInfo/Application.php",
+        "sha256": "00fe5e8468f25d924dfa4be7180de1c7b45244c424e717408ab1f44e273a0449"
+      },
+      "apps/deck/lib/NotFoundException.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/deck/v1.19.0/lib/NotFoundException.php",
+        "sha256": "0d59885dce032ec7be2b747ba67062555bb28c62bbfb2898a088f55d1b55cd90"
+      },
+      "apps/deck/lib/Service/CommentService.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/deck/v1.19.0/lib/Service/CommentService.php",
+        "sha256": "6d1aabe3c79d9dbf1486ff72413e232003be6aab4f86604e13adab0fda8d9128"
+      },
+      "apps/deck/lib/StatusException.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/deck/v1.19.0/lib/StatusException.php",
+        "sha256": "b283c77c5c11c657fa863fcf1fee68599836816b227016213cca955114c15e13"
+      },
+      "lib/public/Comments/ICommentsManager.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v35.0.0/lib/public/Comments/ICommentsManager.php",
+        "sha256": "e0ecaf762abb107beae9766ca9e2d1dec279978d114400ff5fda99a80c9756cd"
+      }
+    }
+  }
+}

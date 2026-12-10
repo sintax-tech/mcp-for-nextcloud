@@ -2908,6 +2908,22 @@
     "Save chat attachment" : "Salvar anexo do chat",
     "Replace file with chat attachment" : "Substituir arquivo por anexo do chat",
     "Confirm the attachment replacement with the ETag from its plan." : "Confirme a substituição pelo anexo com o ETag do plano.",
-    "Creating a new file needs the file locking of the server, which is unavailable here; nothing was changed. An administrator can enable file locking." : "Criar um novo arquivo precisa do bloqueio de arquivos do servidor, que não está disponível aqui; nada foi alterado. Um administrador pode ativar o bloqueio de arquivos."
+    "Creating a new file needs the file locking of the server, which is unavailable here; nothing was changed. An administrator can enable file locking." : "Criar um novo arquivo precisa do bloqueio de arquivos do servidor, que não está disponível aqui; nada foi alterado. Um administrador pode ativar o bloqueio de arquivos.",
+    "List Deck card comments" : "Listar comentários do cartão do Deck",
+    "Post Deck card comment" : "Publicar comentário no cartão do Deck",
+    "read card comments" : "ler comentários do cartão",
+    "post card comments" : "publicar comentários no cartão",
+    "Review Full access in Deck" : "Revisar acesso Total no Deck",
+    "Full access in Deck now includes reading and posting card comments. The upgrade kept these permissions off in the policies listed below. You can grant them in the permission settings." : "O acesso Total no Deck agora inclui ler e publicar comentários em cartões. A atualização manteve essas permissões desativadas nas políticas abaixo. Você pode concedê-las nas configurações de permissões.",
+    "enter non-empty text without control or direction-override characters" : "insira um texto não vazio, sem caracteres de controle ou de inversão de direção",
+    "Post a comment on Deck card %1$s in %2$s." : "Publicar um comentário no cartão %1$s do Deck, em %2$s.",
+    "Comment: %s" : "Comentário: %s",
+    "Visible to the board owner and members, including members of shared groups and teams: %s" : "Visível para quem possui o quadro e seus membros, incluindo participantes dos grupos e das equipes com acesso: %s",
+    "The mentions stay in the comment. Deck determines whether to notify anyone." : "As menções ficam no comentário. O Deck decide se envia notificações.",
+    "Reply to comment %s." : "Responder ao comentário %s.",
+    "Mentions in the comment: %s" : "Menções no comentário: %s",
+    "This board belongs to someone else. Include confirm_shared:true after the user approves." : "Este quadro pertence a outra pessoa. Inclua confirm_shared:true após a aprovação do usuário.",
+    "comments.read" : "ler comentários do cartão",
+    "comments.write" : "publicar comentários no cartão"
 },"pluralForm" : "nplurals=3; plural=(n == 0 || n == 1) ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;"
 }

@@ -29,7 +29,9 @@
             "edit",
             "move",
             "delete",
-            "labels"
+            "labels",
+            "comments.read",
+            "comments.write"
         ],
         "contacts": [
             "read",

@@ -29,6 +29,7 @@ final class FileWriteGuardCoverageTest extends TestCase {
 			'Access/Grants/GrantCatalog.php#<global>:literal-move:3' => 'label: deck operation catalog entry',
 			'Access/Grants/GrantCatalog.php#<global>:literal-move:4' => 'label: calendar operation catalog entry',
 			'Access/Grants/GrantCatalog.php#<global>:literal-move:5' => 'label: mail operation catalog entry',
+			'Access/Grants/Migration/DeckCommentsGrantFold.php#<global>:literal-move:1' => 'label: operation identifier from the previous Deck Full preset',
 			'Access/Grants/Migration/FilesGrantFold.php#<global>:literal-move:1' => 'label: operation identifier from the previous Files Full preset',
 			'Modules/Calendar/Selftest/CalendarSelftestService.php#run:literal-move:1' => 'label: self-test operation grant name',
 			'Modules/Calendar/Selftest/CalendarSelftestService.php#run:literal-move:2' => 'label: self-test stage identifier',
@@ -141,7 +142,7 @@ final class FileWriteGuardCoverageTest extends TestCase {
 	public function testCallInventoryKeepsLiteralLabelsSeparate(): void {
 		$calls = FileWriteSinkInventory::calls(FileWriteSinkInventory::sources(__DIR__ . '/../../../lib'));
 		$literals = array_values(array_filter($calls, static fn (string $call): bool => str_contains($call, ':literal-')));
-		self::assertCount(31, $literals);
+		self::assertCount(32, $literals);
 		self::assertCount(70, array_diff($calls, $literals));
 		foreach ($calls as $call) {
 			self::assertDoesNotMatchRegularExpression('/:(?:literal-)?(?:writestream|fputs):/', $call);

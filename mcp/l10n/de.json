@@ -2858,6 +2858,22 @@
     "Save chat attachment" : "Chat-Anhang speichern",
     "Replace file with chat attachment" : "Datei durch Chat-Anhang ersetzen",
     "Confirm the attachment replacement with the ETag from its plan." : "Bestätigen Sie das Ersetzen durch den Anhang mit dem ETag aus dem Plan.",
-    "Creating a new file needs the file locking of the server, which is unavailable here; nothing was changed. An administrator can enable file locking." : "Das Erstellen einer neuen Datei erfordert die Dateisperre des Servers, die hier nicht verfügbar ist; nichts wurde geändert. Eine Administratorin oder ein Administrator kann die Dateisperre aktivieren."
+    "Creating a new file needs the file locking of the server, which is unavailable here; nothing was changed. An administrator can enable file locking." : "Das Erstellen einer neuen Datei erfordert die Dateisperre des Servers, die hier nicht verfügbar ist; nichts wurde geändert. Eine Administratorin oder ein Administrator kann die Dateisperre aktivieren.",
+    "List Deck card comments" : "Deck-Kartenkommentare auflisten",
+    "Post Deck card comment" : "Deck-Kartenkommentar veröffentlichen",
+    "read card comments" : "Kartenkommentare lesen",
+    "post card comments" : "Kartenkommentare veröffentlichen",
+    "Review Full access in Deck" : "Vollzugriff in Deck prüfen",
+    "Full access in Deck now includes reading and posting card comments. The upgrade kept these permissions off in the policies listed below. You can grant them in the permission settings." : "Der Vollzugriff in Deck umfasst jetzt das Lesen und Veröffentlichen von Kartenkommentaren. Die Aktualisierung hat diese Berechtigungen in den unten aufgeführten Richtlinien deaktiviert gelassen. Sie können sie in den Berechtigungseinstellungen erteilen.",
+    "enter non-empty text without control or direction-override characters" : "nicht leeren Text ohne Steuerzeichen oder Zeichen zur Änderung der Schreibrichtung eingeben",
+    "Post a comment on Deck card %1$s in %2$s." : "Einen Kommentar zu Deck-Karte %1$s in %2$s veröffentlichen.",
+    "Comment: %s" : "Kommentar: %s",
+    "Visible to the board owner and members, including members of shared groups and teams: %s" : "Sichtbar für den Eigentümer und die Mitglieder des Boards, einschließlich der Mitglieder freigegebener Gruppen und Teams: %s",
+    "The mentions stay in the comment. Deck determines whether to notify anyone." : "Die Erwähnungen bleiben im Kommentar. Deck entscheidet, ob Benachrichtigungen gesendet werden.",
+    "Reply to comment %s." : "Auf Kommentar %s antworten.",
+    "Mentions in the comment: %s" : "Erwähnungen im Kommentar: %s",
+    "This board belongs to someone else. Include confirm_shared:true after the user approves." : "Dieses Board gehört jemand anderem. Nach der Zustimmung des Benutzers confirm_shared:true angeben.",
+    "comments.read" : "Kartenkommentare lesen",
+    "comments.write" : "Kartenkommentare veröffentlichen"
 },"pluralForm" : "nplurals=2; plural=(n != 1);"
 }

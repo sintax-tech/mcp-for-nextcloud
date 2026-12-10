@@ -41,9 +41,9 @@ final class UpgradeBaselineContractTest extends TestCase {
 			try { UpgradeBaseline::recognize($invalid); self::fail('Malformed checkpoint accepted'); } catch (\UnexpectedValueException) { }
 		}
 	}
-	/** @return void The published 1.4.0 and 1.5.0 baselines use the modern probe, with a Calendar checkpoint required for 1.5.0. */
+	/** @return void The modern probe requires each release's specific grant checkpoint. */
 	public function testPublishedBaselinesUseTheModernProbe(): void {
-		foreach (['1.2.5', '1.3.0-rc.1', '1.3.0', '1.3.5', '1.4.0', '1.5.0'] as $version) {
+		foreach (['1.2.5', '1.3.0-rc.1', '1.3.0', '1.3.5', '1.4.0', '1.5.0', '1.6.0'] as $version) {
 			self::assertTrue(UpgradeBaseline::isModern($version), $version);
 			self::assertTrue(UpgradeBaseline::isRelease($version), $version);
 		}
@@ -56,7 +56,8 @@ final class UpgradeBaselineContractTest extends TestCase {
 		$modern = ['baseline' => '1.4.0', 'snapshot' => ['rows' => [], 'auth' => [], 'receipts' => []]];
 		self::assertSame('1.4.0', UpgradeBaseline::recognize($modern));
 		self::assertSame('1.5.0', UpgradeBaseline::recognize(array_replace($modern, ['baseline' => '1.5.0', 'calendarFold' => []])));
-		foreach ([['snapshot' => ['rows' => [], 'auth' => []]], ['baseline' => '1.4.1'], ['baseline' => '1.5.0'], ['appVersion' => '1.4.0']] as $change) {
+		self::assertSame('1.6.0', UpgradeBaseline::recognize(array_replace($modern, ['baseline' => '1.6.0', 'deckComments' => []])));
+		foreach ([['snapshot' => ['rows' => [], 'auth' => []]], ['baseline' => '1.4.1'], ['baseline' => '1.5.0'], ['baseline' => '1.6.0'], ['appVersion' => '1.4.0']] as $change) {
 			try { UpgradeBaseline::recognize(array_replace($modern, $change)); self::fail('Unrecognized 1.4 checkpoint accepted'); } catch (\UnexpectedValueException) { }
 		}
 	}

@@ -26,13 +26,15 @@ namespace OCA\Mcp\Tests\Integration\Compat;
  * - UP-65b/UP-65e: files_import_attachment and files_replace_with_attachment add the denied files.import_url, needed
  *   together with files.create or files.edit; no access level grants it.
  *
- * ReleaseSixCatalogTest checks those tool definitions. The legacy operation matrix must not invent cells for
+ * DK-47 adds the two opt-in Deck comment operations in 1.7.0.
+ * ReleaseSixCatalogTest and DeckCommentsCatalogTest check the tool definitions. The legacy operation matrix must not invent cells for
  * tools or optional arguments that reuse existing operations, nor accept any unreviewed grant or reordering.
  */
 final class RoutineCatalogAdditions {
-	/** @var array<string,list<string>> Exact 1.4.0/1.5.0/1.6.0 additions, all denied: G-1, Deck labels (DK-L), Mail tags (MT-52), notifications.send (NS-57), calendar.external_guests (EG-66), files.office_edit (OF-0) and files.import_url (UP-65b). */
+	/** @var array<string,list<string>> Exact denied additions from 1.4.0 through 1.7.0, in matrix order. */
 	public const PAIRS = [
-		'files' => ['tags', 'comments', 'move_across', 'favorites', 'office_edit', 'import_url'], 'deck' => ['labels'],
+		'files' => ['tags', 'comments', 'move_across', 'favorites', 'office_edit', 'import_url'],
+		'deck' => ['labels', 'comments.read', 'comments.write'],
 		'calendar' => ['availability', 'external_guests'],
 		'mail' => ['tags'], 'talk' => ['file.initialize'],
 		'activity' => ['read'], 'notifications' => ['read', 'dismiss', 'send'],
@@ -46,7 +48,7 @@ final class RoutineCatalogAdditions {
 
 	/**
 	 * @param array<string,list<string>> $catalog Exact approved catalog through 1.3.0.
-	 * @return array<string,list<string>> Catalog with the ordered 1.4.0/1.5.0/1.6.0 additions.
+	 * @return array<string,list<string>> Catalog with the ordered additions from 1.4.0 through 1.7.0.
 	 */
 	public static function catalog(array $catalog): array {
 		foreach (self::PAIRS as $module => $operations) {
@@ -77,12 +79,12 @@ final class RoutineCatalogAdditions {
 		foreach (self::PAIRS as $module => $operations) {
 			foreach ($operations as $operation) {
 				if (($grants[$module][$operation] ?? null) !== false) {
-					throw new \UnexpectedValueException("Unexpected $module.$operation default in the 1.4.0/1.5.0/1.6.0 legacy matrix");
+					throw new \UnexpectedValueException("Unexpected $module.$operation default in the legacy matrix");
 				}
 				unset($grants[$module][$operation]);
 			}
 			if (in_array($module, self::NEW_MODULES, true)) {
-				if ($grants[$module] !== []) throw new \UnexpectedValueException("Unexpected $module operations in the 1.4.0/1.5.0/1.6.0 legacy matrix");
+				if ($grants[$module] !== []) throw new \UnexpectedValueException("Unexpected $module operations in the legacy matrix");
 				unset($grants[$module]);
 			} elseif ($grants[$module] === []) {
 				// A fixture without this released module: only the reviewed opt-in operation was there, so nothing legacy is dropped.

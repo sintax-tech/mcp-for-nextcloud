@@ -100,6 +100,13 @@ final class NextcloudApiUsage {
 		'OCA\\Deck\\Service\\LabelService::update' => ['id', 'title', 'color'],
 		'OCA\\Deck\\Service\\LabelService::delete' => ['id'],
 		'OCA\\Deck\\Db\\AclMapper::findAll' => ['boardId'],
+		'OCA\\Deck\\Db\\BoardMapper::find' => ['id', 'withLabels', 'withAcl'],
+		'OCA\\Deck\\Db\\Acl::getPermission' => ['permission'],
+		'OCA\\Deck\\Service\\CommentService::create' => ['cardId', 'message', 'replyTo'],
+		'OCA\\Deck\\Service\\CommentService::getFormatted' => ['cardId', 'commentId'],
+		'OCP\\Comments\\ICommentsManager::getCommentsWithVerbForObjectSinceComment' => [
+			'objectType', 'objectId', 'verbs', 'lastKnownCommentId', 'sortDirection', 'limit', 'includeLastKnown',
+		],
 		'OCA\\Deck\\Service\\CirclesService::getCircle' => ['circleId'],
 		'OCA\\Circles\\Model\\Circle::getInheritedMembers' => ['detailed'],
 		'OCA\\Circles\\Model\\Circle::isLocal' => [],
@@ -449,6 +456,12 @@ final class NextcloudApiUsage {
 		'OCA\\Deck\\Db\\BoardMapper::findAllByOwner' => [
 			'limit' => 'null: every board the user owns',
 			'offset' => 'null: from the first one',
+		],
+		'OCA\\Deck\\Db\\BoardMapper::find' => [
+			'allowDeleted' => 'false: the publication audience comes from the active board',
+		],
+		'OCP\\Comments\\ICommentsManager::getCommentsWithVerbForObjectSinceComment' => [
+			'topmostParentId' => 'empty: list both top-level comments and replies',
 		],
 		'OCA\\Mail\\Db\\MessageMapper::findByIds' => [
 			'orderBy' => '"sent_at" (Mail 5.7 on): the order of the folder query; the pager sorts again by date and id',

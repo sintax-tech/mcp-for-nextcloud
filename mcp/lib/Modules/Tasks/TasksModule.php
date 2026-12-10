@@ -9,7 +9,7 @@ namespace OCA\Mcp\Modules\Tasks;
 
 use OCA\Mcp\Mcp\Tools\{CatalogModule, RendersReceiptFields};
 use OCA\Mcp\Modules\Tasks\Presentation\TasksGuideNotes;
-use OCA\Mcp\Modules\Tasks\Presentation\{TaskPlanValues, TasksPlanRenderer};
+use OCA\Mcp\Modules\Tasks\Presentation\{TasksPlanRenderer, TaskReceiptFields};
 
 /** Publishes VTODO tools through the ordered catalog without requiring the optional Tasks UI app. */
 final class TasksModule extends CatalogModule implements RendersReceiptFields {
@@ -39,15 +39,6 @@ final class TasksModule extends CatalogModule implements RendersReceiptFields {
 
 	/** {@inheritDoc} */
 	public function renderReceiptFields(array $receipt): array {
-		$formatter = new TaskPlanValues(portableDates: true);
-		$zone = $formatter->zone(['timezone' => $receipt['timeZone'] ?? $receipt['timezone'] ?? null]);
-		$rows = [];
-		foreach (['priority', 'percentComplete', 'categories', 'start', 'due', 'completed'] as $field) {
-			$value = $formatter->value($receipt[$field] ?? null, $field, $zone);
-			if ($value !== null) {
-				$rows[] = ['label' => $formatter->label($field), 'text' => $value];
-			}
-		}
-		return $rows;
+		return TaskReceiptFields::render($receipt);
 	}
 }

@@ -7,11 +7,10 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Calendar;
 
-use OCA\Mcp\L10n\Translator;
 use OCA\Mcp\Mcp\Guide\ToolGuideNote;
 use OCA\Mcp\Mcp\Tools\{CatalogModule, RendersReceiptFields};
 use OCA\Mcp\Modules\Calendar\Presentation\CalendarGuideNotes;
-use OCA\Mcp\Modules\Calendar\Presentation\{CalendarPlanRenderer, CalendarTimingFormatter};
+use OCA\Mcp\Modules\Calendar\Presentation\{CalendarPlanRenderer, CalendarReceiptFields};
 
 /**
  * The Calendar module: the tools of {@see CalendarToolCatalog}, their behaviour notes and the Markdown of their plans.
@@ -49,9 +48,6 @@ final class CalendarModule extends CatalogModule implements RendersReceiptFields
 
 	/** {@inheritDoc} */
 	public function renderReceiptFields(array $receipt): array {
-		$zone = is_string($receipt['timeZone'] ?? null) && $receipt['timeZone'] !== '' ? $receipt['timeZone'] : 'UTC';
-		$when = (new CalendarTimingFormatter())->format($receipt['start'] ?? null, $receipt['end'] ?? null,
-			($receipt['allDay'] ?? false) === true, $zone, null, Translator::locale());
-		return $when === null ? [] : [['label' => Translator::t('When'), 'text' => $when]];
+		return CalendarReceiptFields::render($receipt);
 	}
 }

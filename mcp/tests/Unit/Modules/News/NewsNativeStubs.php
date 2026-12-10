@@ -25,6 +25,12 @@ namespace OCA\News\Service\Exceptions {
 }
 
 namespace OCA\News\Db {
+	if (!class_exists(ListType::class, false)) {
+		/** Native list filters used by the News V2 service. */
+		class ListType {
+			public const ALL_ITEMS = 3;
+		}
+	}
 	use OCP\AppFramework\Db\Entity;
 
 	if (!class_exists(Folder::class, false)) {
@@ -252,11 +258,23 @@ namespace OCA\News\Service {
 
 			/**
 			 * @param string $userId Owner UID.
-			 * @param array<string, mixed> $params Optional filter parameters.
+			 * @param int $type Native article filter.
+			 * @param int $limit Maximum number of rows.
+			 * @param int $offset Exclusive native ID boundary (zero starts pagination).
+			 * @param bool $oldestFirst Native ordering direction.
+			 * @param list<string> $search Search terms.
+			 * @param int $id Native feed filter.
 			 * @return list<Item>
 			 */
-			public function findAllForUser(string $userId, array $params = []): array {
-				return $this->byUser[$userId] ?? [];
+			public function findAllWithFilters(string $userId, int $type, int $limit, int $offset, bool $oldestFirst, array $search = [], int $id = 0): array {
+				$rows = array_filter($this->byUser[$userId] ?? [], static fn (Item $item) => $offset === 0 || $item->getId() < $offset);
+				usort($rows, static fn (Item $a, Item $b): int => $b->getId() <=> $a->getId());
+				return array_slice($rows, 0, $limit);
+			}
+
+			/** @param list<Item> $items Updated fixture collection for the user. */
+			public function setItems(string $userId, array $items): void {
+				$this->byUser[$userId] = $items;
 			}
 
 			/**

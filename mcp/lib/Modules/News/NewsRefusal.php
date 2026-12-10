@@ -27,6 +27,11 @@ final class NewsRefusal extends ToolFailure {
 		return new self(Translator::t('News folder not found.'));
 	}
 
+	/** @return self When an article page cursor does not match the current query or cannot be decoded. */
+	public static function invalidCursor(): self {
+		return new self(Translator::t('Invalid News cursor. Use nextCursor with the same filters, or omit it to restart.'));
+	}
+
 	/** @return self When the News app or its native services fail unexpectedly. */
 	public static function unavailable(): self {
 		return new self(Translator::t('News is currently unavailable.'));

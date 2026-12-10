@@ -59,7 +59,8 @@ final class NewsModuleTest extends TestCase {
 		$listProps = $definitions[1]['inputSchema']['properties'];
 		self::assertSame(50, $listProps['limit']['default']);
 		self::assertSame(100, $listProps['limit']['maximum']);
-		self::assertSame(10_000, $listProps['offset']['maximum']);
+		self::assertSame('string', $listProps['cursor']['type']);
+		self::assertArrayNotHasKey('offset', $listProps);
 
 		$readSchema = $definitions[2]['inputSchema'];
 		self::assertSame(['item_id'], $readSchema['required']);
@@ -119,20 +120,19 @@ final class NewsModuleTest extends TestCase {
 		];
 		$module = $this->moduleFor('alice', $folders, $feeds, $items);
 
-		$page1 = $this->decode($module->call('news_list_items', ['limit' => 2, 'offset' => 0], 'alice'));
+		$page1 = $this->decode($module->call('news_list_items', ['limit' => 2], 'alice'));
 		self::assertSame('pubDate desc, id desc', $page1['order']);
 		self::assertSame(4, $page1['total']);
-		self::assertSame(2, $page1['nextOffset']);
-		self::assertFalse($page1['offsetLimitReached']);
+		self::assertIsString($page1['nextCursor']);
 		self::assertSame([104, 103], array_column($page1['items'], 'id'));
 		foreach ($page1['items'] as $item) {
 			self::assertArrayNotHasKey('body', $item);
 		}
 		self::assertSame('Tie High', $page1['items'][1]['title']);
 
-		$page2 = $this->decode($module->call('news_list_items', ['limit' => 2, 'offset' => 2], 'alice'));
+		$page2 = $this->decode($module->call('news_list_items', ['limit' => 2, 'cursor' => $page1['nextCursor']], 'alice'));
 		self::assertSame([102, 101], array_column($page2['items'], 'id'));
-		self::assertNull($page2['nextOffset']);
+		self::assertNull($page2['nextCursor']);
 		self::assertNull($page2['items'][0]['url']);
 
 		$folderFiltered = $this->decode($module->call('news_list_items', ['folder_id' => 1, 'unread' => true], 'alice'));
@@ -142,29 +142,43 @@ final class NewsModuleTest extends TestCase {
 		self::assertSame([102], array_column($readStarred['items'], 'id'));
 	}
 
-	/** @return void List items rejects missing folder/feed and flags offsetLimitReached past MAX_OFFSET. */
-	public function testListItemsMissingFiltersAndOffsetCap(): void {
-		$feeds = [new Feed(['id' => 10, 'title' => 'Feed A', 'url' => 'https://a.example/rss', 'folderId' => null])];
-		$items = [];
-		for ($i = 1; $i <= ListItemsHandler::MAX_OFFSET + 5; $i++) {
-			$items[] = new Item(['id' => $i, 'feedId' => 10, 'pubDate' => $i, 'title' => "Item $i"]);
+	/** @return void Missing and inactive ancestry are refused uniformly for folders, feeds and articles. */
+	public function testMissingAndInactiveFoldersAreExcludedFromEveryRead(): void {
+		$folders = [
+			new Folder(['id' => 2, 'name' => 'Orphan', 'parentId' => 99]),
+			new Folder(['id' => 3, 'name' => 'Cycle', 'parentId' => 4]),
+			new Folder(['id' => 4, 'name' => 'Cycle', 'parentId' => 3]),
+		];
+		$feeds = [
+			new Feed(['id' => 10, 'title' => 'Root', 'url' => 'https://a.example/rss', 'folderId' => 0]),
+			new Feed(['id' => 11, 'title' => 'Deleted folder', 'url' => 'https://a.example/rss', 'folderId' => 99]),
+			new Feed(['id' => 12, 'title' => 'Deleted ancestor', 'url' => 'https://a.example/rss', 'folderId' => 2]),
+			new Feed(['id' => 13, 'title' => 'Cyclic ancestor', 'url' => 'https://a.example/rss', 'folderId' => 4]),
+		];
+		$items = [new Item(['id' => 11, 'feedId' => 11]), new Item(['id' => 12, 'feedId' => 12])];
+		$module = $this->moduleFor('alice', $folders, $feeds, $items);
+		$listed = $this->decode($module->call('news_list_feeds', [], 'alice'));
+		self::assertSame([], $listed['folders']);
+		self::assertSame([10], array_column($listed['feeds'], 'id'));
+		self::assertSame([], $this->decode($module->call('news_list_items', [], 'alice'))['items']);
+		foreach ([11, 12, 99] as $id) {
+			try {
+				$module->call('news_read_item', ['item_id' => $id], 'alice');
+				self::fail('Expected NewsRefusal');
+			} catch (NewsRefusal $e) {
+				self::assertSame('News article not found.', $e->getMessage());
+			}
 		}
-		$module = $this->moduleFor('alice', [], $feeds, $items);
-
-		$capped = $this->decode($module->call('news_list_items', ['offset' => ListItemsHandler::MAX_OFFSET, 'limit' => 2], 'alice'));
-		self::assertNull($capped['nextOffset']);
-		self::assertTrue($capped['offsetLimitReached']);
-		self::assertSame([5, 4], array_column($capped['items'], 'id'));
 
 		try {
-			$module->call('news_list_items', ['folder_id' => 99], 'alice');
+			$module->call('news_list_items', ['folder_id' => 2], 'alice');
 			self::fail('Expected NewsRefusal');
 		} catch (NewsRefusal $e) {
 			self::assertSame('News folder not found.', $e->getMessage());
 		}
 
 		try {
-			$module->call('news_list_items', ['feed_id' => 99], 'alice');
+			$module->call('news_list_items', ['feed_id' => 12], 'alice');
 			self::fail('Expected NewsRefusal');
 		} catch (NewsRefusal $e) {
 			self::assertSame('News feed not found.', $e->getMessage());
@@ -188,7 +202,7 @@ final class NewsModuleTest extends TestCase {
 			]),
 			new Item(['id' => 51, 'feedId' => 999, 'title' => 'Orphan', 'body' => '<p>Hidden</p>']),
 		];
-		$module = $this->moduleFor('alice', [], $feeds, $items);
+		$module = $this->moduleFor('alice', [new Folder(['id' => 3, 'name' => 'Active'])], $feeds, $items);
 
 		$payload = $this->decode($module->call('news_read_item', ['item_id' => 50, 'max_chars' => 5], 'alice'));
 		self::assertTrue($payload['untrustedNewsData']);

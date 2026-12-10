@@ -23,7 +23,7 @@ final class NewsApiUsage {
 	public const POSITIONAL = [
 		'OCA\\News\\Service\\FolderServiceV2::findAllForUser' => ['userId'],
 		'OCA\\News\\Service\\FeedServiceV2::findAllForUser' => ['userId'],
-		'OCA\\News\\Service\\ItemServiceV2::findAllForUser' => ['userId'],
+		'OCA\\News\\Service\\ItemServiceV2::findAllWithFilters' => ['userId', 'type', 'limit', 'offset', 'oldestFirst'],
 		'OCA\\News\\Service\\ItemServiceV2::find' => ['userId', 'id'],
 		'OCA\\News\\Db\\Folder::getId' => [],
 		'OCA\\News\\Db\\Folder::getName' => [],
@@ -61,8 +61,9 @@ final class NewsApiUsage {
 		'OCA\\News\\Service\\FeedServiceV2::findAllForUser' => [
 			'params' => '[]: NewsGateway loads all active feeds owned by the user so unreadCount and folderId stay consistent',
 		],
-		'OCA\\News\\Service\\ItemServiceV2::findAllForUser' => [
-			'params' => '[]: NewsGateway loads all active user items without SQL column interpolation, filtering and ordering in Reading',
+		'OCA\\News\\Service\\ItemServiceV2::findAllWithFilters' => [
+			'search' => '[]: NewsGateway does not send text search terms',
+			'id' => '0: the ALL_ITEMS filter scans active feeds owned by the user in native ID order',
 		],
 	];
 

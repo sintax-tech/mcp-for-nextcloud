@@ -13,6 +13,7 @@ use OCA\Mcp\Mcp\Tools\ToolDefinition;
 use OCA\Mcp\Modules\News\Presentation\NewsMessages;
 use OCA\Mcp\Modules\News\Presentation\NewsSchema;
 use OCA\Mcp\Modules\News\Reading\ListItemsHandler;
+use OCA\Mcp\Modules\News\Reading\NewsCursor;
 
 /** Publishes `news_list_items`: filtered, paginated article metadata without bodies. */
 final class ListItems implements Tool {
@@ -31,7 +32,7 @@ final class ListItems implements Tool {
 				'unread' => NewsSchema::boolean(NewsMessages::PARAM_UNREAD),
 				'starred' => NewsSchema::boolean(NewsMessages::PARAM_STARRED),
 				'limit' => NewsSchema::integer(NewsMessages::PARAM_LIMIT, 1, ListItemsHandler::MAX_LIMIT, ListItemsHandler::DEFAULT_LIMIT),
-				'offset' => NewsSchema::integer(NewsMessages::PARAM_OFFSET, 0, ListItemsHandler::MAX_OFFSET, 0),
+				'cursor' => ['type' => 'string', 'minLength' => 1, 'maxLength' => NewsCursor::MAX_LENGTH, 'description' => NewsMessages::PARAM_CURSOR],
 			],
 		);
 	}

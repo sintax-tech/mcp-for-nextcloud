@@ -4,7 +4,7 @@
 # Verification-only CI: installs the app into a disposable official Nextcloud container next to a disposable
 # database, through the server's own installer (fresh) or upgrade (from the released baseline), and runs the
 # integration suite in mcp/tests/Integration with two real database sessions and real core events. Deck, Mail, Tables,
-# Forms, Polls and Collectives opt-ins run alongside Groupfolders, external storage, Talk and Notes exclusion fixtures.
+# Forms, Polls, Collectives and News opt-ins run alongside Groupfolders, external storage, Talk and Notes exclusion fixtures.
 # Images, actions and the PHPUnit PHAR are pinned by digest, commit or checksum. It never publishes, releases or uploads anything but test logs.
 
 name: Integration
@@ -116,7 +116,7 @@ jobs:
         run: sh "$HARNESS" install-app
       - name: Create fixture users and groups
         run: sh "$HARNESS" fixtures
-      - name: Provision native apps and all six optional app fixtures
+      - name: Provision native apps and optional app fixtures
         run: sh "$HARNESS" provision
       - name: Record the runtime
         run: sh "$HARNESS" report

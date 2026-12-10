@@ -18,6 +18,10 @@ final class NewsText {
 	public const MAX_CHARS = 100_000;
 	/** Maximum single-line label length for folder names, feed titles, article titles, and authors. */
 	public const MAX_LABEL_CHARS = 1024;
+	/** Hard cap on source HTML bytes inspected by the text parser. */
+	public const MAX_HTML_BYTES = 524_288;
+	/** Allow a useful prefix even for a short preview with substantial markup. */
+	private const MIN_HTML_BYTES = 65_536;
 
 	/** Bidi controls and marks, C0 except tab and line feed, DEL, C1. */
 	private const REMOVED = '/[\x{202A}-\x{202E}\x{2066}-\x{2069}\x{200E}\x{200F}\x{061C}\x{0}-\x{8}\x{B}\x{E}-\x{1F}\x{7F}-\x{9F}]+/u';
@@ -58,39 +62,20 @@ final class NewsText {
 	 *
 	 * @param string|null $html Raw HTML body stored by News, or null.
 	 * @param int $maxChars Requested maximum character length (clamped to 1..MAX_CHARS).
-	 * @return array{text:string, truncated:bool, totalChars:int} Plain text, truncation flag, and full length.
+	 * @return array{text:string, truncated:bool, totalChars:?int} Preview and full text length, when known.
 	 */
 	public static function body(?string $html, int $maxChars = self::MAX_CHARS): array {
-		if ($html === null || trim($html) === '') {
-			return ['text' => '', 'truncated' => false, 'totalChars' => 0];
-		}
-		$text = self::clean(self::htmlToText($html));
 		$limit = max(1, min($maxChars, self::MAX_CHARS));
+		$byteLimit = min(self::MAX_HTML_BYTES, max(self::MIN_HTML_BYTES, $limit * 8));
+		$sourceClipped = $html !== null && strlen($html) > $byteLimit;
+		$prefix = $sourceClipped ? substr($html, 0, $byteLimit) : ($html ?? '');
+		$text = $prefix === '' ? '' : self::clean(NewsHtml::text(mb_scrub($prefix, 'UTF-8')));
 		$total = mb_strlen($text, 'UTF-8');
 		return [
 			'text' => $total > $limit ? mb_substr($text, 0, $limit, 'UTF-8') : $text,
-			'truncated' => $total > $limit,
-			'totalChars' => $total,
+			'truncated' => $sourceClipped || $total > $limit,
+			'totalChars' => $sourceClipped ? null : $total,
 		];
-	}
-
-	/**
-	 * Strips script/style/head blocks, converts block boundaries to newlines, removes tags, and decodes entities.
-	 *
-	 * @param string $html Raw HTML snippet.
-	 * @return string Plain text before control-character neutralization.
-	 */
-	public static function htmlToText(string $html): string {
-		$text = self::replace('~<(script|style|head|title)\b[^>]*>.*?</\1\s*>~is', ' ', $html);
-		$text = self::replace('~<!--.*?-->~s', ' ', $text);
-		$text = self::replace('~<(br|hr)\b[^>]*>~i', "\n", $text);
-		$text = self::replace('~</?(p|div|li|ul|ol|tr|table|h[1-6]|blockquote|pre|section|article|header|footer|dt|dd|figcaption|figure)\b[^>]*>~i', "\n", $text);
-		$text = self::replace('~</t[dh]\s*>~i', "\t", $text);
-		$text = strip_tags($text);
-		$text = html_entity_decode($text, ENT_QUOTES | ENT_HTML5, 'UTF-8');
-		$text = self::replace('/[ \t\x{00A0}]+/u', ' ', $text);
-		$text = self::replace('/ *\n */', "\n", $text);
-		return trim(self::replace("/\n{3,}/", "\n\n", $text));
 	}
 
 	/**
@@ -130,18 +115,5 @@ final class NewsText {
 			return null;
 		}
 		return gmdate('Y-m-d\TH:i:s\Z', $timestamp);
-	}
-
-	/**
-	 * PCRE replacement that preserves the subject if PCRE fails on hostile input; strip_tags still runs afterwards.
-	 *
-	 * @param string $pattern Regular expression.
-	 * @param string $replacement Replacement string.
-	 * @param string $subject Input text.
-	 * @return string Replaced text or original subject.
-	 */
-	private static function replace(string $pattern, string $replacement, string $subject): string {
-		$result = preg_replace($pattern, $replacement, $subject);
-		return $result ?? $subject;
 	}
 }

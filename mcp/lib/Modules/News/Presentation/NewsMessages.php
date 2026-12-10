@@ -20,7 +20,7 @@ final class NewsMessages {
 	public const PARAM_UNREAD = 'Filter by unread state: true for unread only, false for read only.';
 	public const PARAM_STARRED = 'Filter by starred state: true for starred only, false for unstarred only.';
 	public const PARAM_LIMIT = 'Maximum number of articles to return per page (1 to 100, default 50).';
-	public const PARAM_OFFSET = 'Articles to skip in pubDate desc, id desc order (0 to 10000).';
+	public const PARAM_CURSOR = 'nextCursor from the previous page, with the same filters. Omit for the first page.';
 	public const PARAM_ITEM_ID = 'ID of the News article to read.';
 	public const PARAM_MAX_CHARS = 'Maximum plain-text body characters to return (1 to 100000, default 100000).';
 

@@ -12,20 +12,20 @@ use OCA\Mcp\Modules\News\Integration\NewsGateway;
 use OCA\Mcp\Modules\News\NewsRefusal;
 use OCA\Mcp\Modules\News\Presentation\NewsMessages;
 use OCA\Mcp\Modules\News\Presentation\NewsText;
+use SplMinHeap;
 
 /** Lists filtered News item metadata in explicit newest-first order (`pubDate desc, id desc`), omitting bodies. */
 final class ListItemsHandler {
 	public const TOOL = 'news_list_items';
 	public const DEFAULT_LIMIT = 50;
 	public const MAX_LIMIT = 100;
-	public const MAX_OFFSET = 10_000;
 
 	/** @param NewsGateway $gateway Native News V2 gateway. */
 	public function __construct(private NewsGateway $gateway) {
 	}
 
 	/**
-	 * @param array<string, mixed> $arguments Validated folder_id, feed_id, unread, starred, limit, and offset.
+	 * @param array<string, mixed> $arguments Validated folder_id, feed_id, unread, starred, limit, and cursor.
 	 * @param string $userId Authenticated Nextcloud user UID.
 	 * @return array{content: list<array{type:string, text:string}>} Paginated neutralized item metadata without bodies.
 	 * @throws NewsRefusal When a requested folder/feed does not exist or News fails unexpectedly.
@@ -36,7 +36,8 @@ final class ListItemsHandler {
 		$unread = array_key_exists('unread', $arguments) ? (bool)$arguments['unread'] : null;
 		$starred = array_key_exists('starred', $arguments) ? (bool)$arguments['starred'] : null;
 		$limit = (int)($arguments['limit'] ?? self::DEFAULT_LIMIT);
-		$offset = (int)($arguments['offset'] ?? 0);
+		$query = hash('sha256', serialize([$userId, $folderId, $feedId, $unread, $starred]));
+		$cursor = isset($arguments['cursor']) ? NewsCursor::decode($arguments['cursor'], $query) : null;
 
 		$subscriptions = $this->gateway->foldersAndFeeds($userId);
 		$foldersById = array_column($subscriptions['folders'], null, 'id');
@@ -48,8 +49,11 @@ final class ListItemsHandler {
 			throw NewsRefusal::missingFeed();
 		}
 
-		$matched = [];
-		foreach ($this->gateway->items($userId) as $item) {
+		$window = new SplMinHeap();
+		$total = 0;
+		$anchor = $cursor?->anchor;
+		foreach ($this->gateway->items($userId, $anchor) as $item) {
+			$anchor ??= $item['id'];
 			$feed = $feedsById[$item['feedId']] ?? null;
 			if ($feed === null) {
 				continue;
@@ -66,16 +70,27 @@ final class ListItemsHandler {
 			if ($starred !== null && $item['starred'] !== $starred) {
 				continue;
 			}
-			$matched[] = $item;
+			$total++;
+			$key = [$item['pubDate'] ?? 0, $item['id']];
+			if ($cursor !== null && $key >= $cursor->before) {
+				continue;
+			}
+			if ($window->count() === $limit + 1 && $key <= $window->top()[0]) {
+				continue;
+			}
+			$window->insert([$key, $item]);
+			if ($window->count() > $limit + 1) {
+				$window->extract();
+			}
 		}
 
-		usort($matched, static fn (array $a, array $b): int =>
-			[$b['pubDate'] ?? 0, $b['id']] <=> [$a['pubDate'] ?? 0, $a['id']]);
-		$total = count($matched);
-		$page = array_slice($matched, $offset, $limit);
-		$next = $offset + count($page);
+		$nextCursor = null;
+		if ($window->count() > $limit) {
+			$window->extract();
+			$nextCursor = (new NewsCursor($anchor, $window->top()[0]))->encode($query);
+		}
 		$items = [];
-		foreach ($page as $item) {
+		foreach ($window as [, $item]) {
 			$feed = $feedsById[$item['feedId']];
 			$items[] = [
 				'id' => $item['id'],
@@ -96,11 +111,9 @@ final class ListItemsHandler {
 			'notice' => NewsMessages::UNTRUSTED_NOTICE,
 			'order' => 'pubDate desc, id desc',
 			'limit' => $limit,
-			'offset' => $offset,
 			'total' => $total,
-			'nextOffset' => $next < $total && $next <= self::MAX_OFFSET ? $next : null,
-			'offsetLimitReached' => $next < $total && $next > self::MAX_OFFSET,
-			'items' => $items,
+			'nextCursor' => $nextCursor,
+			'items' => array_reverse($items),
 		]);
 	}
 }

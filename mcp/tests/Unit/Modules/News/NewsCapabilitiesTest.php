@@ -89,7 +89,7 @@ final class NewsCapabilitiesTest extends TestCase {
 		self::assertFalse((new NewsSurface([[NewsSurface::FEED, 'getTitle', [], 'string', 0]]))->supported());
 		self::assertFalse((new NewsSurface([[NewsSurface::FOLDER, 'getParentId', [], 'int', 0]]))->supported());
 		self::assertFalse((new NewsSurface([[NewsSurface::ITEM_SERVICE, 'find', ['string', 'int'], 'array', 2]]))->supported());
-		self::assertFalse((new NewsSurface([[NewsSurface::ITEM_SERVICE, 'findAllForUser', ['string', 'array'], 'array', 2]]))->supported());
+		self::assertFalse((new NewsSurface([[NewsSurface::ITEM_SERVICE, 'findAllWithFilters', ['string', 'int', 'int', 'int', 'bool', 'array', 'int'], 'array', 6]]))->supported());
 		self::assertFalse((new NewsSurface([[NewsSurface::ITEM, 'missingMethod', [], 'void', 0]]))->supported());
 	}
 

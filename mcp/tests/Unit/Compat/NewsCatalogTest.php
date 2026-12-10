@@ -34,7 +34,7 @@ final class NewsCatalogTest extends TestCase {
 
 		self::assertSame([], array_keys((array)ListFeeds::definition()->inputSchema['properties']));
 		self::assertSame(
-			['folder_id', 'feed_id', 'unread', 'starred', 'limit', 'offset'],
+			['folder_id', 'feed_id', 'unread', 'starred', 'limit', 'cursor'],
 			array_keys(ListItems::definition()->inputSchema['properties']),
 		);
 		self::assertSame(

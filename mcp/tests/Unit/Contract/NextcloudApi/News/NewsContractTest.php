@@ -68,6 +68,7 @@ final class NewsContractTest extends TestCase {
 				NewsSurface::FOLDER_SERVICE,
 				NewsSurface::FEED_SERVICE,
 				NewsSurface::ITEM_SERVICE,
+				'OCA\\News\\Db\\ListType',
 				NewsSurface::FOLDER,
 				NewsSurface::FEED,
 				NewsSurface::ITEM,
@@ -99,10 +100,14 @@ final class NewsContractTest extends TestCase {
 		$this->assertStringContainsString("andWhere('feeds.deleted_at = 0')", $feeds);
 		$this->assertStringContainsString("'unreadCount'", $feeds);
 
-		$items = $methods['Db/ItemMapperV2.php::findAllFromUser'];
+		$items = $methods['Db/ItemMapperV2.php::findAllItems'];
 		$this->assertStringContainsString('innerJoin(', $items);
-		$this->assertStringContainsString("where('feeds.user_id = :user_id')", $items);
+		$this->assertStringContainsString("andWhere('feeds.user_id = :userId')", $items);
 		$this->assertStringContainsString("andWhere('feeds.deleted_at = 0')", $items);
+		$this->assertStringContainsString('setMaxResults($limit)', $items);
+		$this->assertStringContainsString("'items.id', (\$oldestFirst ? 'ASC' : 'DESC')", $items);
+		$this->assertStringContainsString('offsetWhere($oldestFirst)', $items);
+		$this->assertStringContainsString('items.id < :offset', $methods['Db/ItemMapperV2.php::offsetWhere']);
 
 		$item = $methods['Db/ItemMapperV2.php::findFromUser'];
 		$this->assertStringContainsString('innerJoin(', $item);
@@ -128,10 +133,12 @@ final class NewsContractTest extends TestCase {
 		$this->assertStringContainsString('MultipleObjectsReturnedException', $find);
 		$this->assertStringContainsString('ServiceConflictException', $find);
 
-		foreach (['FolderServiceV2', 'FeedServiceV2', 'ItemServiceV2'] as $service) {
+		foreach (['FolderServiceV2', 'FeedServiceV2'] as $service) {
 			$list = $methods['Service/' . $service . '.php::findAllForUser'];
 			$this->assertStringContainsString('findAllFromUser($userId, $params)', $list);
 		}
+		$this->assertStringContainsString('findAllItems($id, $userId, $type, $limit, $offset, $oldestFirst, $search)',
+			$methods['Service/ItemServiceV2.php::findAllWithFilters']);
 	}
 
 	/**

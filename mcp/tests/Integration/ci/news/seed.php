@@ -8,7 +8,7 @@ declare(strict_types=1);
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Tests\Integration\News\NewsScene;
 use OCA\Mcp\Tests\Integration\Support\ScenePolicySetup;
-use OCA\News\Db\{Feed, FeedMapperV2, Item, ItemMapperV2};
+use OCA\News\Db\{Feed, FeedMapperV2, FolderMapperV2, Item, ItemMapperV2};
 use OCA\News\Service\FolderServiceV2;
 use OCP\App\IAppManager;
 use OCP\Server;
@@ -119,6 +119,22 @@ final class NewsSeed {
 			false
 		);
 
+		// Keep feeds live and remove only the parent folder, as can happen before News purges deleted rows.
+		$removed = $folders->create(NewsScene::OWNER, 'Deleted Folder', null);
+		$child = $folders->create(NewsScene::OWNER, 'Child of Deleted Folder', (int)$removed->getId());
+		$removedFolders = ['removed_folder' => (int)$removed->getId(), 'removed_ancestor' => (int)$child->getId()];
+		$removedFeeds = $removedItems = [];
+		foreach ($removedFolders as $key => $folderId) {
+			$url = 'https://example.invalid/' . $key;
+			$feed = self::insertFeed($feeds, NewsScene::OWNER, $url, $key, $url, $folderId, 4, false, 0, 0);
+			$removedFeeds[$key] = (int)$feed->getId();
+			$article = self::insertItem($items, $removedFeeds[$key], 'guid-' . $key, 'Hidden', null,
+				1700000600, $url, '<p>Hidden ancestry</p>', true, true);
+			$removedItems[$key] = (int)$article->getId();
+		}
+		$removed->setDeletedAt(time());
+		Server::get(FolderMapperV2::class)->update($removed);
+
 		$otherFolder = $folders->create(NewsScene::OTHER, 'Other Folder', null);
 		$otherFeed = self::insertFeed(
 			$feeds,
@@ -154,12 +170,14 @@ final class NewsSeed {
 				'tech' => (int)$tech->getId(),
 				'culture' => (int)$culture->getId(),
 				'other' => (int)$otherFolder->getId(),
+				...$removedFolders,
 			],
 			'feeds' => [
 				'linux' => (int)$linuxFeed->getId(),
 				'science' => (int)$scienceFeed->getId(),
 				'deleted' => (int)$deletedFeed->getId(),
 				'other' => (int)$otherFeed->getId(),
+				...$removedFeeds,
 			],
 			'items' => [
 				'a' => (int)$itemA->getId(),
@@ -167,6 +185,7 @@ final class NewsSeed {
 				'c' => (int)$itemC->getId(),
 				'deleted' => (int)$deletedItem->getId(),
 				'other' => (int)$otherItem->getId(),
+				...$removedItems,
 			],
 		];
 		file_put_contents($out, json_encode($scene, JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR));

@@ -8,6 +8,8 @@ declare(strict_types=1);
 namespace OCA\Mcp\Tests\Unit\Modules\News;
 
 use OCA\Mcp\Modules\News\Presentation\NewsText;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 
 /** Exercises News HTML-to-plain-text conversion, bidi/control neutralization, and URL validation. */
@@ -44,6 +46,38 @@ final class NewsTextTest extends TestCase {
 		self::assertSame(['text' => '', 'truncated' => false, 'totalChars' => 0], NewsText::body(null));
 		self::assertSame(['text' => '', 'truncated' => false, 'totalChars' => 0], NewsText::body("  \n "));
 		self::assertSame('H', NewsText::body('<p>Hello</p>', 0)['text']);
+	}
+
+	/** @return iterable<string, array{string,string}> Malformed HTML and non-textual nodes. */
+	public static function htmlFragments(): iterable {
+		yield 'unterminated script' => ['<p>Visible</p><script src="example">hide > everything', 'Visible'];
+		yield 'unterminated style' => ['Visible<style>hide > everything', 'Visible'];
+		yield 'CDATA with a greater-than sign' => ['Before<![CDATA[hide> more hidden]]>After', 'BeforeAfter'];
+		yield 'unterminated CDATA' => ['Before<![CDATA[hide> more hidden', 'Before'];
+		yield 'style-like quoted attribute' => ['<a title="<style>">Keep</a> <b title="</style>">visible</b>', 'Keep visible'];
+		yield 'nested non-textual subtree' => ['Before<template><div>hide</div></template>After', 'BeforeAfter'];
+		yield 'fake head end inside script' => ['<head><script>"</head>";</script>secret</head>Visible', 'Visible'];
+		yield 'malformed self-closing script' => ['Before<script src=x/>hidden</script>After', 'BeforeAfter'];
+		yield 'comments' => ['Before<!--hide > everything--!>After', 'BeforeAfter'];
+	}
+
+	/** @return void Only visible text survives malformed HTML. */
+	#[DataProvider('htmlFragments')]
+	public function testBodyExtractsOnlyVisibleText(string $html, string $expected): void {
+		self::assertSame($expected, NewsText::body($html)['text']);
+	}
+
+	/** @return void A 45 MiB body under a 128 MiB process limit is clipped before conversion. */
+	#[RunInSeparateProcess]
+	public function testPreviewBoundsConversionMemoryBeforeParsing(): void {
+		ini_set('memory_limit', '128M');
+		$html = str_pad('<p>0123456789</p><!--', 45 * 1024 * 1024, 'a');
+		memory_reset_peak_usage();
+		$before = memory_get_usage();
+		$body = NewsText::body($html, 10);
+		$peak = memory_get_peak_usage() - $before;
+		self::assertLessThan(4 * 1024 * 1024, $peak);
+		self::assertSame(['text' => '0123456789', 'truncated' => true, 'totalChars' => null], $body);
 	}
 
 	/** @return void Only http and https URLs with a host pass; dangerous schemes and whitespace fail closed. */

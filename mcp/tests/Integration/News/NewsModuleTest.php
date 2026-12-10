@@ -132,7 +132,7 @@ final class NewsModuleTest extends IntegrationTestCase {
 	}
 
 	/**
-	 * `news_list_items` orders explicitly, supports folder/feed/unread/starred filters and offset paging, and omits bodies.
+	 * `news_list_items` orders explicitly, supports folder/feed/unread/starred filters and cursor paging, and omits bodies.
 	 */
 	public function testListItemsFiltersOrderPaginationAndNoBody(): void {
 		$before = NewsScene::snapshot();
@@ -148,12 +148,12 @@ final class NewsModuleTest extends IntegrationTestCase {
 			$this->assertArrayNotHasKey('body', $item);
 		}
 
-		$page1 = $client->tool('news_list_items', ['limit' => 2, 'offset' => 0])->json();
+		$page1 = $client->tool('news_list_items', ['limit' => 2])->json();
 		$this->assertSame([$ids['items']['c'], $ids['items']['b']], array_column($page1['items'], 'id'));
-		$this->assertSame(2, $page1['nextOffset']);
-		$page2 = $client->tool('news_list_items', ['limit' => 2, 'offset' => $page1['nextOffset']])->json();
+		$this->assertIsString($page1['nextCursor']);
+		$page2 = $client->tool('news_list_items', ['limit' => 2, 'cursor' => $page1['nextCursor']])->json();
 		$this->assertSame([$ids['items']['a']], array_column($page2['items'], 'id'));
-		$this->assertNull($page2['nextOffset']);
+		$this->assertNull($page2['nextCursor']);
 
 		$unreadInTech = $client->tool('news_list_items', [
 			'folder_id' => $ids['folders']['tech'],
@@ -167,6 +167,16 @@ final class NewsModuleTest extends IntegrationTestCase {
 		$this->assertTrue($client->tool('news_list_items', ['feed_id' => $ids['feeds']['deleted']])->isError());
 		$this->assertTrue($client->tool('news_list_items', ['feed_id' => $ids['feeds']['other']])->isError());
 		$this->assertTrue($client->tool('news_list_items', ['folder_id' => $ids['folders']['other']])->isError());
+		$missingFeed = $client->tool('news_list_items', ['feed_id' => 2147483647]);
+		$missingFolder = $client->tool('news_list_items', ['folder_id' => 2147483647]);
+		foreach (['removed_folder', 'removed_ancestor'] as $key) {
+			$feed = $client->tool('news_list_items', ['feed_id' => $ids['feeds'][$key]]);
+			$folder = $client->tool('news_list_items', ['folder_id' => $ids['folders'][$key]]);
+			$this->assertTrue($feed->isError(), $feed->describe());
+			$this->assertTrue($folder->isError(), $folder->describe());
+			$this->assertSame($missingFeed->text(), $feed->text());
+			$this->assertSame($missingFolder->text(), $folder->text());
+		}
 		$this->assertSame($before, NewsScene::snapshot());
 	}
 
@@ -201,6 +211,11 @@ final class NewsModuleTest extends IntegrationTestCase {
 		}
 		$this->assertSame($foreign->text(), $absent->text());
 		$this->assertSame($deleted->text(), $absent->text());
+		foreach (['removed_folder', 'removed_ancestor'] as $key) {
+			$failure = $client->tool('news_read_item', ['item_id' => $ids['items'][$key]]);
+			$this->assertTrue($failure->isError(), $failure->describe());
+			$this->assertSame($absent->text(), $failure->text());
+		}
 		$this->assertSame($before, NewsScene::snapshot());
 	}
 

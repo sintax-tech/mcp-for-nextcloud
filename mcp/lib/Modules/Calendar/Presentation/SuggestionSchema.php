@@ -32,6 +32,6 @@ final class SuggestionSchema {
 				'end' => CalendarSchema::text('Local work end, HH:MM; 24:00 is permitted.', 5, 5),
 			]],
 			'next_index' => ['type' => 'integer', 'minimum' => 0, 'maximum' => 1024, 'description' => 'Plain index into this exact parameter set; omit for the first page.'],
-		], ['participants', 'from', 'to', 'timezone', 'duration_minutes', 'step_minutes', 'working_hours'], grantAnyOf: ['availability']);
+		], ['participants', 'from', 'to', 'timezone', 'duration_minutes', 'step_minutes', 'working_hours'], grantAnyOf: ['availability'], ui: AvailabilityView::ui());
 	}
 }

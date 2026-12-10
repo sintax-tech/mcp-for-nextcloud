@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Calendar\Presentation;
 
+use OCA\Mcp\Mcp\Apps\ToolUi;
 use OCA\Mcp\Mcp\Tools\Schema\DavCollectionSchema;
 use OCA\Mcp\Mcp\Tools\Schema\SchemaBuilder;
 use OCA\Mcp\Mcp\Tools\ToolDefinition;
@@ -42,9 +43,10 @@ final class CalendarSchema {
 	 * @param bool $destructive whether the annotations mark the tool destructive beyond its operation's default
 	 * @param list<string>|null $grantAnyOf explicit alternative grants for a sensitive read
 	 * @param array<string, string> $argumentGrants optional arguments that need one more Calendar operation
+	 * @param ToolUi|null $ui optional chat view of this Calendar tool
 	 * @return ToolDefinition the definition of one Calendar tool
 	 */
-	public static function definition(string $name, string $operation, string $description, array $properties, array $required = [], bool $destructive = false, ?array $grantAnyOf = null, array $argumentGrants = []): ToolDefinition {
+	public static function definition(string $name, string $operation, string $description, array $properties, array $required = [], bool $destructive = false, ?array $grantAnyOf = null, array $argumentGrants = [], ?ToolUi $ui = null): ToolDefinition {
 		$schema = SchemaBuilder::definition(self::MODULE, self::APP, $name, $description, $operation, $properties, $required)['inputSchema'];
 		return new ToolDefinition(
 			name: $name,
@@ -56,6 +58,7 @@ final class CalendarSchema {
 			destructiveHint: $destructive,
 			grantAnyOf: $grantAnyOf,
 			argumentGrants: $argumentGrants,
+			ui: $ui,
 		);
 	}
 

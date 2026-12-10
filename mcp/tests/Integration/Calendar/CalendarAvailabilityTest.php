@@ -7,6 +7,8 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Integration\Calendar;
 
+use DateTimeImmutable;
+use DateTimeZone;
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Access\Policy\PolicyWriter;
 use OCA\Mcp\Db\PolicyStateMapper;
@@ -54,13 +56,21 @@ final class CalendarAvailabilityTest extends IntegrationTestCase {
 		$policy->setEligible($uid, true);
 		$policy->setConnected($uid, true);
 		$client = new McpClient(LoginFactory::basic($uid));
+		$utc = new DateTimeZone('UTC');
+		$zone = new DateTimeZone('America/Sao_Paulo');
+		$start = new DateTimeImmutable('next Tuesday 12:00', $utc);
+		$end = $start->modify('+1 hour');
+		$iso = static fn (DateTimeImmutable $time): string => $time->format('Y-m-d\\TH:i:s\\Z');
 		$args = ['participants' => [$guest->getUID(), 'outside@example.invalid'],
-			'start' => '2027-06-01T12:00:00Z', 'end' => '2027-06-01T13:00:00Z', 'timezone' => 'UTC'];
+			'start' => $iso($start), 'end' => $iso($end), 'timezone' => $zone->getName()];
 		self::assertFalse($client->tool('calendar_check_availability', $args)->ok(), 'availability is opt-in even though calendar.read defaults on');
 		$policy->setGrant($uid, 'calendar', 'availability', true);
 		$credential = LoginFactory::basic($guest->getUID());
 		$path = '/remote.php/dav/calendars/' . rawurlencode($guest->getUID()) . '/personal/mcp-busy.ics';
-		$ics = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//MCP//Availability proof//EN\r\nBEGIN:VEVENT\r\nUID:mcp-busy\r\nDTSTAMP:20270101T000000Z\r\nDTSTART:20270601T120000Z\r\nDTEND:20270601T130000Z\r\nSUMMARY:Private title must stay hidden\r\nCLASS:PRIVATE\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
+		$ical = static fn (DateTimeImmutable $time): string => $time->format('Ymd\\THis\\Z');
+		$ics = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//MCP//Availability proof//EN\r\nBEGIN:VEVENT\r\nUID:mcp-busy\r\n"
+			. 'DTSTAMP:' . $ical(new DateTimeImmutable('now', $utc)) . "\r\nDTSTART:" . $ical($start) . "\r\nDTEND:" . $ical($end) . "\r\n"
+			. "SUMMARY:Private title must stay hidden\r\nDESCRIPTION:Private description\r\nLOCATION:Private location\r\nCLASS:PRIVATE\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
 		$headers = ['Authorization: ' . $credential->authorization()];
 		$put = Http::request('PUT', Http::BASE . $path, [...$headers, 'Content-Type: text/calendar'], $ics);
 		self::assertContains($put['status'], [201, 204]);
@@ -69,19 +79,37 @@ final class CalendarAvailabilityTest extends IntegrationTestCase {
 		$reply = $client->tool('calendar_check_availability', $args);
 		self::assertTrue($reply->ok(), $reply->describe());
 		self::assertSame([['participant' => $guest->getUID(), 'status' => 'busy'], ['participant' => 'outside@example.invalid', 'status' => 'unknown']], $reply->json()['participants']);
+		self::assertSame($start->setTimezone($zone)->format(DATE_ATOM), $reply->json()['start']);
+		$view = $reply->structured()['calendarAvailability'];
+		self::assertSame($zone->getName(), $view['timezone']);
+		self::assertSame([['start' => $args['start'], 'end' => $args['end'], 'status' => 'busy']], $view['slots']);
+		self::assertSame(1, $view['navigation']['days']);
+		self::assertStringNotContainsString($guest->getUID(), json_encode($view, JSON_THROW_ON_ERROR));
 		self::assertStringNotContainsString('Private title', $reply->fingerprint());
-		$free = $client->tool('calendar_check_availability', array_replace($args, ['start' => '2027-06-01T14:00:00Z', 'end' => '2027-06-01T15:00:00Z']));
+		self::assertStringNotContainsString('Private description', $reply->fingerprint());
+		self::assertStringNotContainsString('Private location', $reply->fingerprint());
+		$free = $client->tool('calendar_check_availability', array_replace($args, $view['navigation']['next']));
 		self::assertTrue($free->ok(), $free->describe());
 		self::assertSame('free', $free->json()['participants'][0]['status']);
-		$search = ['participants' => [$guest->getUID()], 'from' => '2027-06-01T12:00:00Z', 'to' => '2027-06-01T15:00:00Z',
-			'timezone' => 'UTC', 'duration_minutes' => 60, 'step_minutes' => 30,
-			'working_hours' => ['weekdays' => [2], 'start' => '12:00', 'end' => '15:00']];
+		self::assertSame('unknown', $free->structured()['calendarAvailability']['slots'][0]['status']);
+		$until = $start->modify('+3 hours');
+		$search = ['participants' => [$guest->getUID()], 'from' => $iso($start), 'to' => $iso($until),
+			'timezone' => $zone->getName(), 'duration_minutes' => 60, 'step_minutes' => 30,
+			'working_hours' => ['weekdays' => [(int)$start->setTimezone($zone)->format('N')],
+				'start' => $start->setTimezone($zone)->format('H:i'), 'end' => $until->setTimezone($zone)->format('H:i')]];
 		$suggest = $client->tool('calendar_suggest_times', $search);
 		self::assertTrue($suggest->ok(), $suggest->describe());
 		self::assertCount(3, $suggest->json()['suggestions']);
-		self::assertSame('2027-06-01T13:00:00+00:00', $suggest->json()['suggestions'][0]['start']);
+		self::assertSame($end->setTimezone($zone)->format(DATE_ATOM), $suggest->json()['suggestions'][0]['start']);
 		self::assertSame(5, $suggest->json()['coverage']['examined']);
 		self::assertFalse($suggest->json()['truncated']);
+		$suggested = $suggest->structured()['calendarAvailability'];
+		self::assertSame('suggest', $suggested['mode']);
+		self::assertSame(['busy', 'busy', 'free', 'free', 'free'], array_column($suggested['slots'], 'status'));
+		self::assertSame($iso($end), $suggested['slots'][2]['start']);
+		foreach (['Private title', 'Private description', 'Private location', 'mcp-busy'] as $private) {
+			self::assertStringNotContainsString($private, $suggest->fingerprint());
+		}
 		$unknown = $client->tool('calendar_suggest_times', array_replace($search, ['participants' => [$guest->getUID(), 'outside@example.invalid']]));
 		self::assertTrue($unknown->ok(), $unknown->describe());
 		self::assertSame([], $unknown->json()['suggestions']);
@@ -89,10 +117,42 @@ final class CalendarAvailabilityTest extends IntegrationTestCase {
 		$after = Http::request('GET', Http::BASE . $path, $headers);
 		self::assertSame(200, $after['status']);
 		self::assertSame($before['body'], $after['body'], 'free/busy does not change the event');
+		$policy->setGrant($uid, 'calendar', 'create', true);
+		$this->assertSelectedTimeCanBePlanned($client, $suggested['slots'][2], $zone);
 		Server::get(PolicyWriter::class)->setResourceScope(Server::get(PolicyStateMapper::class)->state()['revision'], 'admin', $uid, 'calendar', []);
 		$restricted = $client->tool('calendar_check_availability', $args);
 		self::assertFalse($restricted->ok(), 'collection scope must refuse even when the native API could answer');
+		self::assertSame([], $restricted->structured());
 		self::assertFalse($client->tool('calendar_suggest_times', $search)->ok(), 'the same scope also refuses the suggestion tool');
+	}
+
+	/**
+	 * @param McpClient $client authenticated actor's client
+	 * @param array{start:string,end:string,status:string} $slot selection returned by the agenda
+	 * @param DateTimeZone $zone explicitly requested display zone
+	 * @return void the same instants pass through a separate preview and confirmed call
+	 */
+	private function assertSelectedTimeCanBePlanned(McpClient $client, array $slot, DateTimeZone $zone): void {
+		$calendar = '/remote.php/dav/calendars/' . rawurlencode($client->uid()) . '/personal/';
+		$args = ['calendar' => $calendar, 'summary' => 'Selected time', 'timeZone' => $zone->getName(),
+			'start' => $slot['start'], 'end' => $slot['end']];
+		$window = ['calendar' => $calendar, 'from' => $slot['start'], 'to' => $slot['end']];
+		$plan = $client->tool('calendar_create_event', $args);
+		self::assertTrue($plan->ok(), $plan->describe());
+		self::assertTrue($plan->structured()['requiresConfirmation']);
+		self::assertSame('calendar_create_event', $plan->structured()['action']);
+		$preview = $plan->structured()['after'];
+		foreach (['start', 'end'] as $boundary) {
+			self::assertSame(strtotime($slot[$boundary]), strtotime($preview[$boundary]));
+		}
+		$before = $client->tool('calendar_list_events', $window);
+		self::assertTrue($before->ok(), $before->describe());
+		self::assertSame([], $before->json());
+		$created = $client->write('calendar_create_event', $args);
+		self::assertTrue($created->ok(), $created->describe());
+		$after = $client->tool('calendar_list_events', $window);
+		self::assertTrue($after->ok(), $after->describe());
+		self::assertSame([$created->json()['uid']], array_column($after->json(), 'uid'));
 	}
 
 	/** @return IUser freshly provisioned local account, never a shared fixture identity */

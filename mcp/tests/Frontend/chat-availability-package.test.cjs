@@ -1,0 +1,214 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+'use strict'
+
+const assert = require('node:assert/strict')
+const test = require('node:test')
+const vm = require('node:vm')
+const { extractMember } = require('./extract-bundle.cjs')
+const { agendaFixture } = require('./fixtures/calendar-availability.cjs')
+
+const archive = process.env.MCP_PACKAGE
+const skip = archive === undefined ? 'MCP_PACKAGE is needed to exercise the installed HTML' : false
+const unavailable = 'Could not check availability.'
+
+/** Minimal DOM and MCP Apps sandbox parent for the actual installed script. */
+async function mount({ locale = 'en', message = true, serverTools = true } = {}) {
+	const html = extractMember(archive, 'mcp/js/mcp-chat-availability.html')
+	const dictionary = html.match(/id="mcp-translations">([^<]*)<\/script>/)[1]
+	const script = html.match(/<script>([\s\S]*?)<\/script>/)[1]
+	const fixture = agendaFixture()
+	const nodes = new Map()
+	const events = new Map()
+	const sends = []
+	const host = { postMessage: (payload) => sends.push(structuredClone(payload)) }
+	const document = {
+		activeElement: null,
+		documentElement: { lang: 'en', dataset: {}, style: { setProperty() {}, removeProperty() {} } },
+		getElementById: (id) => nodes.get(id),
+		querySelectorAll: () => Array.from(nodes.values()).filter((node) => node.dataset.i18n),
+		createElement: (tag) => new Element(tag),
+	}
+	class Element {
+		constructor(tagName) {
+			this.tagName = tagName
+			this.dataset = {}
+			this.attributes = new Map()
+			this.handlers = new Map()
+			this.children = []
+		}
+		append(...elements) { this.children.push(...elements) }
+		replaceChildren() { this.children = [] }
+		setAttribute(key, value) { this.attributes.set(key, value) }
+		getAttribute(key) { return this.attributes.get(key) }
+		addEventListener(type, handler) { this.handlers.set(type, handler) }
+		fire(type, fields = {}) { return this.handlers.get(type)?.({ target: this, ...fields }) }
+		focus() { document.activeElement = this }
+		querySelectorAll(selector) {
+			return this.children.flatMap((child) => [
+				...(selector === 'button[data-start]' && child.tagName === 'button' && child.dataset.start ? [child] : []),
+				...child.querySelectorAll(selector),
+			])
+		}
+	}
+	for (const match of html.matchAll(/<(\w+)[^>]* id="([^"]+)"([^>]*)>/g)) {
+		const [, tag, id, attrs] = match
+		const node = new Element(tag)
+		node.hidden = /\bhidden\b/.test(attrs)
+		node.dataset.i18n = attrs.match(/data-i18n="([^"]+)"/)?.[1]
+		nodes.set(id, node)
+	}
+	nodes.get('mcp-translations').textContent = dictionary
+	nodes.get('mcp-branding').textContent = JSON.stringify(fixture.branding)
+	const window = {
+		parent: host, addEventListener: (type, handler) => events.set(type, handler),
+		removeEventListener: (type) => events.delete(type), setTimeout, clearTimeout,
+		matchMedia: () => ({ matches: false }),
+	}
+	vm.runInNewContext(script, { window, document, getComputedStyle: () => ({ getPropertyValue: () => '#fff' }) })
+	const deliver = (payload) => events.get('message')?.({ source: host, data: { jsonrpc: '2.0', ...payload } })
+	const reply = (request, result) => deliver({ id: request.id, result })
+	const notify = (method, params) => deliver({ method: 'ui/notifications/' + method, params })
+	const init = sends.at(-1)
+	assert.equal(init.method, 'ui/initialize')
+	const hostCapabilities = {
+		...(message ? { message: { text: {} } } : {}),
+		...(serverTools ? { serverTools: {} } : {}),
+	}
+	reply(init, { protocolVersion: '2026-01-26', hostCapabilities, hostContext: { ...fixture.hostContext, locale } })
+	await new Promise(setImmediate)
+	assert.equal(sends.at(-1).method, 'ui/notifications/initialized')
+	const node = (name) => nodes.get('mcp-availability-' + name)
+	return {
+		html, document, sends, reply, notify, fixture, node,
+		slots: () => node('slots').children.flatMap((day) => day.children.at(-1).children.map((item) => item.children[0])),
+		open() {
+			notify('tool-input', { arguments: fixture.arguments })
+			notify('tool-result', fixture.result)
+		},
+	}
+}
+
+test('the availability grid uses the requested timezone, all four locales, and the nextcloud brand', { skip }, async () => {
+	const view = await mount()
+	view.open()
+	assert.match(view.html, /connect-src 'none'; img-src data:/)
+	assert.doesNotMatch(view.html, /\bfetch\s*\(|<(?:script|img)[^>]+src="https?:/i)
+	assert.equal(view.document.getElementById('mcp-brand-name').textContent, 'Example Cloud')
+	assert.equal(view.node('zone').textContent, 'America/Sao_Paulo')
+	assert.match(view.slots()[0].children[0].textContent, /^9:00.*GMT-3/)
+	const labels = [
+		['en', 'Calendar availability', 'Free', 'Busy', 'Unknown'],
+		['pt-BR', 'Disponibilidade na agenda', 'Livre', 'Ocupado', 'Desconhecido'],
+		['es', 'Disponibilidad en el calendario', 'Libre', 'Ocupado', 'Desconocido'],
+		['de', 'Kalenderverfügbarkeit', 'Frei', 'Gebucht', 'Unbekannt'],
+	]
+	for (const [locale, title, free, busy, unknown] of labels) {
+		view.notify('host-context-changed', { locale, theme: 'dark' })
+		assert.equal(view.document.documentElement.lang, locale)
+		assert.equal(view.document.documentElement.dataset.theme, 'dark')
+		assert.equal(view.document.title, title)
+		assert.deepEqual(view.slots().slice(0, 3).map((slot) => slot.children[1].textContent), [busy, free, unknown])
+	}
+})
+
+test('the keyboard traverses free slots and selection sends just the time to the conversation', { skip }, async () => {
+	const view = await mount()
+	view.open()
+	const [busy, first, unknown, second] = view.slots()
+	assert.equal(busy.tagName, 'div')
+	assert.equal(unknown.tagName, 'div')
+	assert.equal(first.type, 'button')
+	first.focus()
+	let prevented = false
+	view.node('slots').fire('keydown', { target: first, key: 'ArrowRight', preventDefault: () => { prevented = true } })
+	assert.equal(prevented, true)
+	assert.equal(view.document.activeElement, second)
+
+	const sending = second.fire('click')
+	const request = view.sends.at(-1)
+	const { start, end } = view.fixture.result.structuredContent.calendarAvailability.slots[3]
+	assert.equal(request.method, 'ui/message')
+	assert.deepEqual(request.params, {
+		role: 'user', content: [{ type: 'text', text: `Selected time: ${start} to ${end} (America/Sao_Paulo).` }],
+	})
+	assert.equal(view.slots()[1].getAttribute('aria-disabled'), 'true')
+	view.reply(request, {})
+	await sending
+	assert.equal(view.slots()[3].getAttribute('aria-pressed'), 'true')
+	assert.equal(view.document.activeElement, view.slots()[3])
+	assert.equal(view.node('feedback').textContent, 'Selected time sent to the chat.')
+	assert.equal(view.sends.some((message) => message.method === 'tools/call'), false)
+})
+
+test('a host without message capability can receive the selected slot as model context', { skip }, async () => {
+	const view = await mount({ message: false, serverTools: false })
+	view.open()
+	assert.equal(view.node('navigation').hidden, true)
+	const sending = view.slots()[1].fire('click')
+	const request = view.sends.at(-1)
+	const { start, end } = view.fixture.result.structuredContent.calendarAvailability.slots[1]
+	assert.equal(request.method, 'ui/update-model-context')
+	assert.deepEqual(request.params, { structuredContent: { selectedCalendarTime: { start, end, timezone: 'America/Sao_Paulo' } } })
+	view.reply(request, { isError: true })
+	await sending
+	assert.equal(view.slots()[1].getAttribute('aria-pressed'), 'false')
+	assert.equal(view.slots()[1].getAttribute('aria-disabled'), 'false')
+	assert.match(view.node('feedback').textContent, /^Could not share/)
+})
+
+test('navigation reads the next range or page with the same attendees, and a cancellation discards late replies', { skip }, async () => {
+	const view = await mount()
+	view.open()
+	const { arguments: original } = view.fixture
+	const page = view.fixture.result.structuredContent.calendarAvailability
+	const paging = view.node('more').fire('click')
+	const first = view.sends.at(-1)
+	assert.equal(first.method, 'tools/call')
+	assert.deepEqual(first.params, { name: 'calendar_suggest_times', arguments: { ...original, next_index: 5 } })
+	view.notify('tool-cancelled', { reason: 'cancelled' })
+	assert.equal(view.node('feedback').textContent, unavailable)
+	assert.equal(view.node('slots').getAttribute('aria-busy'), 'false')
+	assert.equal(view.slots()[1].getAttribute('aria-disabled'), 'true')
+
+	const navigating = view.node('next').fire('click')
+	const next = view.sends.at(-1)
+	const { start: from, end: to } = page.navigation.next
+	assert.deepEqual(next.params, { name: 'calendar_suggest_times', arguments: { ...original, from, to } })
+	view.reply(first, view.fixture.result)
+	await paging
+	assert.equal(view.node('feedback').textContent, 'Checking availability…')
+	view.reply(next, { structuredContent: { calendarAvailability: { ...page, start: from, end: to, slots: [], nextIndex: null } } })
+	await navigating
+	assert.equal(view.node('feedback').textContent, 'No time slots were checked in this period.')
+	assert.equal(view.node('more-actions').hidden, true)
+})
+
+test('an explicit check navigates with the check tool, and an initial cancellation stops its loader', { skip }, async () => {
+	const cancelled = await mount()
+	cancelled.notify('tool-cancelled', { reason: 'cancelled' })
+	cancelled.open()
+	assert.equal(cancelled.node('feedback').textContent, unavailable)
+	assert.equal(cancelled.node('slots').getAttribute('aria-busy'), 'false')
+	assert.deepEqual(cancelled.slots(), [])
+
+	const view = await mount()
+	const page = view.fixture.result.structuredContent.calendarAvailability
+	const slot = page.slots[0]
+	const args = { participants: ['team-member'], timezone: page.timezone, start: slot.start, end: slot.end }
+	const move = (instant) => new Date(Date.parse(instant) - 86400000).toISOString().replace('.000Z', 'Z')
+	const previous = { start: move(slot.start), end: move(slot.end) }
+	view.notify('tool-input', { arguments: args })
+	view.notify('tool-result', { structuredContent: { calendarAvailability: {
+		...page, ...slot, mode: 'check', slots: [slot], navigation: { days: 1, previous }, nextIndex: null,
+	} } })
+	const reading = view.node('previous').fire('click')
+	const request = view.sends.at(-1)
+	assert.deepEqual(request.params, { name: 'calendar_check_availability', arguments: { ...args, ...previous } })
+	view.reply(request, { isError: true })
+	await reading
+	assert.equal(view.node('feedback').textContent, unavailable)
+	assert.equal(view.node('previous').getAttribute('aria-disabled'), 'false')
+})

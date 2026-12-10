@@ -13,6 +13,7 @@ use OCA\Mcp\Platform\FileAccess\CommonMessages;
 /** Packaged HTML with public instance branding. Request URIs never resolve to user-supplied paths. */
 final class ChatAppResources {
 	public const STATUS_URI = 'ui://mcp/cloud-status-v1.html';
+	public const AVAILABILITY_URI = 'ui://mcp/calendar-availability-v1.html';
 
 	/** Branding is a JSON data block so the iframe needs no network access. */
 	private const BRANDING_TAG = '<script type="application/json" id="mcp-branding">';
@@ -27,6 +28,12 @@ final class ChatAppResources {
 			'name' => 'mcp_status_view',
 			'title' => 'MCP connection status',
 			'description' => 'Shows whether the MCP connection is available.',
+		],
+		self::AVAILABILITY_URI => [
+			'asset' => 'mcp-chat-availability.html',
+			'name' => 'calendar_availability_view',
+			'title' => 'Calendar availability',
+			'description' => 'Shows checked time slots and lets the user share a choice with the conversation.',
 		],
 	];
 

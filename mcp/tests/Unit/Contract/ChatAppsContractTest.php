@@ -18,6 +18,11 @@ final class ChatAppsContractTest extends TestCase {
 	private const CLIENT = [
 		'extensions' => [ChatAppsNegotiation::EXTENSION => ['mimeTypes' => [ChatAppsNegotiation::MIME]]],
 	];
+	private const APP_TOOLS = [
+		McpProtocol::TOOL => ChatAppResources::STATUS_URI,
+		'calendar_check_availability' => ChatAppResources::AVAILABILITY_URI,
+		'calendar_suggest_times' => ChatAppResources::AVAILABILITY_URI,
+	];
 
 	/** @return iterable<string, array{string, bool, bool}> wire version, client declaration and administrator switch */
 	public static function clients(): iterable {
@@ -59,12 +64,14 @@ final class ChatAppsContractTest extends TestCase {
 			}
 		}
 		if ($negotiated) {
-			$meta = $tools[McpProtocol::TOOL]->_meta;
-			self::assertSame(ChatAppResources::STATUS_URI, $meta->ui->resourceUri);
-			self::assertSame(ChatAppResources::STATUS_URI, $meta->{'openai/outputTemplate'});
-			self::assertSame(['model', 'app'], $meta->ui->visibility);
+			foreach (self::APP_TOOLS as $name => $uri) {
+				$meta = $tools[$name]->_meta;
+				self::assertSame($uri, $meta->ui->resourceUri);
+				self::assertSame($uri, $meta->{'openai/outputTemplate'});
+				self::assertSame(['model', 'app'], $meta->ui->visibility);
+			}
 			foreach ($list as $tool) {
-				if ($tool->name !== McpProtocol::TOOL) {
+				if (!isset(self::APP_TOOLS[$tool->name])) {
 					self::assertSame(['model'], $tool->_meta->ui->visibility, $tool->name);
 				}
 			}
@@ -72,7 +79,7 @@ final class ChatAppsContractTest extends TestCase {
 
 		$resources = $harness->request('resources/list', $params, $version)['body']->result->resources;
 		$listed = $modern && $negotiated;
-		self::assertSame($listed ? ['mcp://guide', ChatAppResources::STATUS_URI] : ['mcp://guide'], array_column($resources, 'uri'));
+		self::assertSame($listed ? ['mcp://guide', ChatAppResources::STATUS_URI, ChatAppResources::AVAILABILITY_URI] : ['mcp://guide'], array_column($resources, 'uri'));
 		if ($listed) {
 			self::assertSame(ChatAppsNegotiation::MIME, $resources[1]->mimeType);
 		}
@@ -96,6 +103,16 @@ final class ChatAppsContractTest extends TestCase {
 		}
 		$unknown = $harness->request('resources/read', $params + ['uri' => 'ui://mcp/../cloud-status-v1.html'], $version)['body'];
 		self::assertSame($modern ? -32602 : -32002, $unknown->error->code);
+		$agenda = $harness->request('resources/read', $params + ['uri' => ChatAppResources::AVAILABILITY_URI], $version)['body'];
+		if ($negotiated) {
+			$contents = $agenda->result->contents[0];
+			self::assertSame(ChatAppResources::AVAILABILITY_URI, $contents->uri);
+			self::assertSame(ChatAppsNegotiation::MIME, $contents->mimeType);
+			self::assertSame([], $contents->_meta->ui->csp->connectDomains);
+			self::assertStringContainsString('<title>Calendar availability</title>', $contents->text);
+		} else {
+			self::assertSame($modern ? -32602 : -32002, $agenda->error->code);
+		}
 
 		$status = $harness->request('tools/call', $params + ['name' => McpProtocol::TOOL], $version)['body']->result;
 		self::assertSame('MCP endpoint available', $status->content[0]->text);

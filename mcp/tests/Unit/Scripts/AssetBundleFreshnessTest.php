@@ -27,11 +27,11 @@ final class AssetBundleFreshnessTest extends TestCase {
 	/**
 	 * Manifests that must exist, as paths relative to the app directory.
 	 *
-	 * The settings scripts and the chat view each have a required manifest.
+	 * Each settings script and chat view has a required manifest.
 	 *
 	 * @var list<string>
 	 */
-	private const REQUIRED_MANIFESTS = ['src/admin.manifest', 'src/settings.manifest', 'src/chat-status.manifest'];
+	private const REQUIRED_MANIFESTS = ['src/admin.manifest', 'src/settings.manifest', 'src/chat-status.manifest', 'src/chat-availability.manifest'];
 
 	/** @var list<string> temporary app directories created by this test */
 	private array $dirs = [];
@@ -58,11 +58,13 @@ final class AssetBundleFreshnessTest extends TestCase {
 		$this->dirs[] = $dir;
 		file_put_contents("$dir/src/other.manifest", "admin/a.js\n");
 		$this->assertSame(
-			['missing required manifest: src/admin.manifest', 'missing required manifest: src/chat-status.manifest', 'missing required manifest: src/settings.manifest'],
+			['missing required manifest: src/admin.manifest', 'missing required manifest: src/chat-availability.manifest',
+				'missing required manifest: src/chat-status.manifest', 'missing required manifest: src/settings.manifest'],
 			AssetBuilder::problems($dir, self::REQUIRED_MANIFESTS),
 		);
 		$this->assertSame(
-			['missing required manifest: src/admin.manifest', 'missing required manifest: src/chat-status.manifest', 'missing required manifest: src/settings.manifest'],
+			['missing required manifest: src/admin.manifest', 'missing required manifest: src/chat-availability.manifest',
+				'missing required manifest: src/chat-status.manifest', 'missing required manifest: src/settings.manifest'],
 			AssetBuilder::problems($dir),
 		);
 	}
@@ -95,7 +97,8 @@ final class AssetBundleFreshnessTest extends TestCase {
 		file_put_contents("$dir/src/settings.manifest", '');
 		ChatBundleFixture::addTo($dir);
 		file_put_contents("$dir/js/mcp-admin.js", "var stale = 1\n");
-		$this->assertSame(['stale bundle: js/mcp-admin.js', 'stale bundle: js/mcp-personal.js', 'stale bundle: js/mcp-chat-status.html'], AssetBuilder::freshnessProblems($dir));
+		$this->assertSame(['stale bundle: js/mcp-admin.js', 'stale bundle: js/mcp-personal.js', 'stale bundle: js/mcp-chat-status.html',
+			'stale bundle: js/mcp-chat-availability.html'], AssetBuilder::freshnessProblems($dir));
 		$this->assertSame([], AssetBuilder::build($dir));
 		$this->assertSame([], AssetBuilder::freshnessProblems($dir));
 	}

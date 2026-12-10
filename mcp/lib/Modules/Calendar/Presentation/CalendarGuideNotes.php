@@ -20,6 +20,9 @@ final class CalendarGuideNotes {
 		return [
 			AvailabilitySchema::NOTE,
 			SuggestionSchema::NOTE,
+			'In compatible chats, the availability grid shows checked windows in the requested timezone. Choosing a free '
+				. 'slot shares its time with the conversation. If the user is scheduling an event, show the '
+				. 'calendar_create_event plan for that time and wait for separate explicit approval.',
 			'Calendars are addressed by path: calendar_list_calendars gives the paths of this user. Events are '
 				. 'addressed by uid, and calendar_list_events gives the uids of a period.',
 			'Every write answers with a plan first: what it would change, the etag of the object as it is now, and '

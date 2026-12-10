@@ -7,7 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Unit\Scripts;
 
-/** A minimal third bundle for existing tests of the admin and personal asset generator. */
+/** Minimal view bundles for existing tests of the admin and personal asset generator. */
 final class ChatBundleFixture {
 	public const BUNDLE = '<script>[]</script><script>' . "\n" . '</script>';
 
@@ -16,5 +16,7 @@ final class ChatBundleFixture {
 		mkdir("$root/src/chat", 0777, true);
 		file_put_contents("$root/src/chat-status.manifest", '');
 		file_put_contents("$root/src/chat/status.html", '<script><!-- mcp:translations --></script><script><!-- mcp:script --></script>');
+		file_put_contents("$root/src/chat-availability.manifest", '');
+		file_put_contents("$root/src/chat/availability.html", '<script><!-- mcp:translations --></script><script><!-- mcp:script --></script>');
 	}
 }

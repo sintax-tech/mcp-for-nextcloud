@@ -24,7 +24,7 @@ final class AvailabilitySchema {
 			'start' => CalendarSchema::date('Inclusive ISO timestamp with Z or an explicit offset.'),
 			'end' => CalendarSchema::date('Exclusive ISO timestamp with Z or an explicit offset, 15–240 minutes after start.'),
 			'timezone' => CalendarSchema::text('Explicit IANA timezone used to display the window; offsets define the instants, including daylight-saving overlaps.', 1, 64),
-		], ['participants', 'start', 'end', 'timezone'], grantAnyOf: ['availability']);
+		], ['participants', 'start', 'end', 'timezone'], grantAnyOf: ['availability'], ui: AvailabilityView::ui());
 	}
 
 	/** @return array<string, mixed> exact bounded account IDs shared by both availability reads */

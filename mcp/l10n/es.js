@@ -2934,6 +2934,22 @@ OC.L10N.register(
     "Check again" : "Comprobar de nuevo",
     "Checking the MCP connection…" : "Comprobando la conexión MCP…",
     "MCP connection available" : "Conexión MCP disponible",
-    "Could not check the MCP connection." : "No se pudo comprobar la conexión MCP."
+    "Could not check the MCP connection." : "No se pudo comprobar la conexión MCP.",
+    "Calendar availability" : "Disponibilidad en el calendario",
+    "Check more times" : "Comprobar más horarios",
+    "Checking availability…" : "Comprobando la disponibilidad…",
+    "Could not check availability." : "No se pudo comprobar la disponibilidad.",
+    "No time slots were checked in this period." : "No se comprobó ningún horario en este periodo.",
+    "Your calendar was not included." : "Tu calendario quedó fuera de la consulta.",
+    "Previous day" : "Día anterior",
+    "Next day" : "Día siguiente",
+    "Previous week" : "Semana anterior",
+    "Next week" : "Semana siguiente",
+    "Selected" : "Seleccionado",
+    "Sending the selected time…" : "Enviando el horario seleccionado…",
+    "Selected time sent to the chat." : "Se envió el horario seleccionado al chat.",
+    "The chat can use this time in your next message." : "El chat puede usar este horario en tu próximo mensaje.",
+    "Could not share the selected time with the chat." : "No se pudo compartir el horario seleccionado con el chat.",
+    "Selected time: {start} to {end} ({timezone})." : "Horario elegido de {start} a {end} ({timezone})."
 },
 "nplurals=3; plural=n == 1 ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;");

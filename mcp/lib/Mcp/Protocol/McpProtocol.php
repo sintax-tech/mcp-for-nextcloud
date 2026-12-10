@@ -441,7 +441,7 @@ class McpProtocol {
 	/**
 	 * @param array<string, mixed> $params
 	 * @param bool $modern add resultType and serverInfo _meta to the result
-	 * @param bool $chatApps whether the caller may see app-only tools
+	 * @param bool $chatApps whether the caller may use chat views and app-only tools
 	 * @return array{status:int, body:array<string, mixed>}
 	 */
 	private function callTool(int|string $id, array $params, string $userId, bool $modern, bool $chatApps): array {
@@ -457,7 +457,7 @@ class McpProtocol {
 			$result = ConnectionStatusTool::result();
 		} else {
 			try {
-				$result = $this->tools->call($name, $arguments, $userId, $chatApps);
+				$result = $this->tools->call($name, $arguments, $userId, $chatApps, $modern);
 			} catch (ArgumentValidationException $e) {
 				if ($e->details()['rule'] !== '') {
 					$response = $this->error($id, -32602, $e->clientMessage());

@@ -11,7 +11,7 @@ use OCA\Mcp\Tests\Architecture\Inventory\AssetRules;
 /** Controls exercise the same checker called by the existing AssetBundleTest, without moving that test. */
 final class AssetControlsTest extends ArchitectureCase {
 	public function testScriptAndRequiredTemplateMutantsFail(): void {
-		$scripts = ['js/mcp-admin.js', 'js/mcp-chat-availability.html', 'js/mcp-chat-status.html', 'js/mcp-personal.js'];
+		$scripts = ['js/mcp-admin.js', 'js/mcp-chat-availability.html', 'js/mcp-chat-plan.html', 'js/mcp-chat-status.html', 'js/mcp-personal.js'];
 		self::assertSame([], AssetRules::scripts($scripts));
 		self::assertNotSame([], AssetRules::scripts([...$scripts, 'js/nested/extra.js']));
 		$templates = ['admin.php' => "Util::addScript('mcp', 'mcp-admin');", 'personal.php' => "Util::addScript('mcp', 'mcp-personal');"];

@@ -25,12 +25,14 @@ final class AssetTargets {
 		'src/settings.manifest' => 'js/mcp-personal.js',
 		'src/chat-status.manifest' => 'js/mcp-chat-status.html',
 		'src/chat-availability.manifest' => 'js/mcp-chat-availability.html',
+		'src/chat-plan.manifest' => 'js/mcp-chat-plan.html',
 	];
 
 	/** @var array<string, string> HTML bundle targets and their templates relative to src/ */
 	public const VIEWS = [
 		'js/mcp-chat-status.html' => 'chat/status.html',
 		'js/mcp-chat-availability.html' => 'chat/availability.html',
+		'js/mcp-chat-plan.html' => 'chat/plan.html',
 	];
 
 	/** Manifest of the personal settings page. Entries under `admin/` are refused here. */
@@ -44,7 +46,7 @@ final class AssetTargets {
 	 *
 	 * @var list<string>
 	 */
-	public const REQUIRED = ['src/admin.manifest', 'src/settings.manifest', 'src/chat-status.manifest', 'src/chat-availability.manifest'];
+	public const REQUIRED = ['src/admin.manifest', 'src/settings.manifest', 'src/chat-status.manifest', 'src/chat-availability.manifest', 'src/chat-plan.manifest'];
 
 	/**
 	 * Whether a manifest entry is not a relative path contained in `src/`.

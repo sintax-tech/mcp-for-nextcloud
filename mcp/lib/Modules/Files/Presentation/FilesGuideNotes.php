@@ -19,6 +19,7 @@ final class FilesGuideNotes {
 	 */
 	public static function notes(): array {
 		return [
+			'MCP Apps can display the same write plan with a paged card, including the before and after excerpts for text and Office edits. Ask for approval in chat and keep the fallback text available.',
 			'Paths are absolute inside the folder of the user calling and start at "/"; they are never relative and '
 				. 'never leave the storage Nextcloud already lets that user reach.',
 			'To find something, use files_search for full-text content search when available (or by file name), files_tree for the shape of a folder (depth '

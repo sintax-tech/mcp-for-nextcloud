@@ -9,6 +9,7 @@ namespace OCA\Mcp\Mcp\Confirmation;
 
 use OCA\Mcp\L10n\Translator;
 use OCA\Mcp\Mcp\Tools\RendersPlans;
+use OCA\Mcp\Mcp\Tools\Results\ToolResult;
 use OCA\Mcp\Mcp\Tools\ToolModule;
 
 /** Common confirmation envelope, with an optional module body and a bounded generic fallback. */
@@ -31,6 +32,31 @@ final class PlanRenderer {
 	 * @return string Markdown ready to show to the user
 	 */
 	public static function render(ToolModule $module, string $tool, array $plan): string {
+		return self::presentation($module, $tool, $plan, false)[0];
+	}
+
+	/**
+	 * @param ToolModule $module module serving the tool
+	 * @param string $tool tool name
+	 * @param array<string, mixed> $plan complete confirmation plan
+	 * @param bool $chatApps whether a card can accompany the result
+	 * @param bool $compact whether a negotiated host accepts a compact result
+	 * @return array<string, mixed> text and structured plan in the normal MCP envelope
+	 */
+	public static function result(ToolModule $module, string $tool, array $plan, bool $chatApps, bool $compact): array {
+		[$text, $card] = self::presentation($module, $tool, $plan, $chatApps);
+		$result = ToolResult::structured($text, $plan);
+		return $card === null ? $result : WriteCardResult::attach($result, $card, $compact);
+	}
+
+	/**
+	 * @param ToolModule $module module serving the tool
+	 * @param string $tool tool name
+	 * @param array<string, mixed> $plan complete confirmation plan
+	 * @param bool $chatApps whether to project the visible parts into a card
+	 * @return array{string, array<string, mixed>|null} unchanged Markdown and its optional UI projection
+	 */
+	private static function presentation(ToolModule $module, string $tool, array $plan, bool $chatApps): array {
 		$body = null;
 		if ($module instanceof RendersPlans) {
 			try {
@@ -40,6 +66,7 @@ final class PlanRenderer {
 			}
 		}
 		$parts = [];
+		$title = '';
 		if (isset($plan['title']) && is_scalar($plan['title'])) {
 			$title = PlanText::strong(self::scalar($plan['title']), self::TEXT_MAX);
 			if ($title !== '') {
@@ -72,10 +99,12 @@ final class PlanRenderer {
 		if ($calendars !== []) {
 			$parts[] = '### ' . Translator::t('Calendars shared with participants') . "\n\n" . implode("\n", $calendars);
 		}
+		$suggestion = '';
 		if (is_array($plan['suggestedCalendar'] ?? null) && isset($plan['suggestedCalendar']['name'])) {
 			$suggestion = PlanText::em(self::scalar($plan['suggestedCalendar']['name']), self::TEXT_MAX);
 			if ($suggestion !== '') {
-				$parts[] = Translator::t('Suggestion: use %s', [$suggestion]);
+				$suggestion = Translator::t('Suggestion: use %s', [$suggestion]);
+				$parts[] = $suggestion;
 			}
 		}
 		$footer = Translator::t('Nothing was changed. Confirm to execute.');
@@ -97,7 +126,8 @@ final class PlanRenderer {
 			$footer .= "\n\n" . $repeat;
 		}
 		$parts[] = $footer;
-		return implode("\n\n", $parts);
+		$card = $chatApps ? PlanCard::make('plan', $title, PlanCard::planRows($body, $tool, $warnings, $calendars, $suggestion)) : null;
+		return [implode("\n\n", $parts), $card];
 	}
 
 	/**

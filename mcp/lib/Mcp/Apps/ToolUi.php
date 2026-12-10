@@ -83,7 +83,8 @@ final readonly class ToolUi {
 	public static function publish(array $definition, bool $chatApps): array {
 		$meta = array_intersect_key((array)($definition['_meta'] ?? []), self::RAW_METADATA);
 		if ($chatApps) {
-			$meta += ($definition['ui'] ?? new self())->metadata();
+			$default = WriteGate::isWrite($definition) ? ChatAppResources::PLAN_URI : null;
+			$meta += ($definition['ui'] ?? new self($default))->metadata();
 		}
 		return $meta !== [] || isset($definition['_meta']) ? ['_meta' => $meta] : [];
 	}

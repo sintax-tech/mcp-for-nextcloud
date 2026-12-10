@@ -13,7 +13,7 @@ final class MailGuideNotes {
 
 	/** @return list<string> Mail behavior notes */
 	public static function notes(): array {
-		return [...MailMessages::SCOPE_GUIDE_NOTES, ...MailMessages::GUIDE_NOTES, ...MailAttachmentMessages::GUIDE_NOTES, ...MailFlagMessages::GUIDE_NOTES, ...MailMoveMessages::GUIDE_NOTES, ...MailDraftMessages::GUIDE_NOTES, ...MailSendMessages::GUIDE_NOTES, ...MailSaveMessages::guideNotes(), ...MailReplyMessages::GUIDE_NOTES, ...MailTagMessages::GUIDE_NOTES, ...self::draftDeliveryNotes()];
+		return ['MCP Apps can display the Mail write plan and its receipt. Keep the readable text, including limits on what the send receipt proves. Ask for approval in chat.', ...MailMessages::SCOPE_GUIDE_NOTES, ...MailMessages::GUIDE_NOTES, ...MailAttachmentMessages::GUIDE_NOTES, ...MailFlagMessages::GUIDE_NOTES, ...MailMoveMessages::GUIDE_NOTES, ...MailDraftMessages::GUIDE_NOTES, ...MailSendMessages::GUIDE_NOTES, ...MailSaveMessages::guideNotes(), ...MailReplyMessages::GUIDE_NOTES, ...MailTagMessages::GUIDE_NOTES, ...self::draftDeliveryNotes()];
 	}
 	/** @return list<string> Native limits of sending and threading drafts. */
 	private static function draftDeliveryNotes(): array {

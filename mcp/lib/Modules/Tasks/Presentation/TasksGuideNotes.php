@@ -16,6 +16,7 @@ final class TasksGuideNotes {
 	/** @return list<string> task behavior and confirmation notes in published order */
 	public static function notes(): array {
 		return [
+			'MCP Apps can display the task write plan and its receipt with the visible field changes. Ask for approval in chat.',
 			'Task calendars support VTODO. These tools use core CalDAV and work even without the '
 				. 'Tasks app; list task calendars before addressing a task by UID.',
 			'Undated tasks are included. Completed tasks are hidden by default in listings. '

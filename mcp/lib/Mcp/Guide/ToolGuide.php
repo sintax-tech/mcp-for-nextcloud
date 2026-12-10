@@ -41,8 +41,7 @@ final class ToolGuide {
 	private const EXTRA_GATES = ['confirm_shared'];
 
 	/** @param list<ToolModule> $modules modules in tools/list order, to read their notes */
-	public function __construct(private array $modules) {
-	}
+	public function __construct(private array $modules) {}
 
 	/**
 	 * Definition of the guide itself, in the same shape a module returns, so the registry presents and
@@ -110,7 +109,8 @@ final class ToolGuide {
 		if ($chatApps) {
 			$lines[] = '';
 			$lines[] = 'Check the MCP connection to open a diagnostic view in clients that support MCP Apps. '
-				. 'Chat views keep the text response and can call only tools declared for read-only use by the view.';
+				. 'Chat views keep the text response and can call only tools declared for read-only use by the view.'
+				. ' The write card can show a proposal or execution receipt. Get explicit approval in the chat before repeating a write with confirm: true.';
 		}
 		return $this->render(implode("\n", $lines), [
 			'modules' => array_map(fn (string $module, array $tools): array => [
@@ -408,7 +408,7 @@ final class ToolGuide {
 		// for the user. Saying so in the answer itself keeps a client that relays the text from dropping the
 		// only hint the reader has that the text was not written for their eyes.
 		return ToolResult::structured(self::LANGUAGE_NOTE . "\n\n"
-			. 'Write confirmation plans arrive as readable text in the user’s language, with the complete plan in structuredContent. Show that text to the user exactly as received.'
+			. 'Write confirmation plans arrive as readable text in the user’s language, with plan data in structuredContent. Show that text to the user exactly as received.'
 			. "\n\n" . $markdown, ['language_note' => self::LANGUAGE_NOTE] + $data);
 	}
 }

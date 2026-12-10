@@ -226,10 +226,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -277,10 +279,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -328,10 +332,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -398,10 +404,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -435,10 +443,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -518,10 +528,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -575,10 +587,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -620,10 +634,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -745,10 +761,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -1002,10 +1020,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -1053,10 +1073,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -1099,10 +1121,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -1145,10 +1169,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -1192,10 +1218,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -1334,10 +1362,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -1388,10 +1418,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -1564,10 +1596,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -1680,10 +1714,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -1759,10 +1795,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -1825,10 +1863,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -1903,10 +1943,12 @@
                                 "file"
                             ],
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -1985,10 +2027,12 @@
                                 "file"
                             ],
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -2139,10 +2183,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -2215,10 +2261,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -2265,10 +2313,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -2310,10 +2360,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -2617,10 +2669,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -2888,10 +2942,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -2950,10 +3006,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -3010,10 +3068,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -3072,10 +3132,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -3322,10 +3384,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -3539,10 +3603,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -3646,10 +3712,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -3701,10 +3769,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -3976,10 +4046,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -4133,10 +4205,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -4188,10 +4262,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -4243,10 +4319,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -4420,10 +4498,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -4473,10 +4553,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -4537,10 +4619,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -4735,10 +4819,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -4818,10 +4904,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -4869,10 +4957,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -4909,10 +4999,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -5072,10 +5164,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -5125,10 +5219,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -5165,10 +5261,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -5201,10 +5299,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -5284,10 +5384,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -5335,10 +5437,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -5392,10 +5496,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -5449,10 +5555,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -5508,10 +5616,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -5566,10 +5676,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -5612,10 +5724,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -5656,10 +5770,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -5762,10 +5878,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -5916,10 +6034,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -5964,10 +6084,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -6011,10 +6133,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -6054,10 +6178,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -6115,10 +6241,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -6161,10 +6289,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -6313,10 +6443,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -6350,10 +6482,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -6917,10 +7051,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -6966,10 +7102,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -7066,10 +7204,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -7161,10 +7301,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -7257,10 +7399,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -7300,10 +7444,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -7611,10 +7757,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -7683,10 +7831,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -7737,10 +7887,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -7806,10 +7958,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -7907,10 +8061,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -7982,10 +8138,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -8037,10 +8195,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -8148,10 +8308,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -8253,10 +8415,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -8311,10 +8475,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -8618,10 +8784,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -8871,10 +9039,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -8940,10 +9110,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -9024,10 +9196,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -9082,10 +9256,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -9154,10 +9330,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -9225,10 +9403,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -9277,10 +9457,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -9334,10 +9516,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -9538,10 +9722,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -9826,10 +10012,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -9959,10 +10147,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -10011,10 +10201,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -10077,10 +10269,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -10148,10 +10342,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -10201,10 +10397,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -10248,10 +10446,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -10295,10 +10495,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -10382,10 +10584,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -10447,10 +10651,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -10494,10 +10700,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -10740,10 +10948,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -10817,10 +11027,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -10883,10 +11095,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -10933,10 +11147,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -11038,10 +11254,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -11098,10 +11316,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -11148,10 +11368,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -11273,10 +11495,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -11321,10 +11545,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -11418,10 +11644,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -11485,10 +11713,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -11536,10 +11766,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {
@@ -11637,10 +11869,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
                         }
                     },
                     {

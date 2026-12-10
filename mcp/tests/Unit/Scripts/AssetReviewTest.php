@@ -125,6 +125,7 @@ final class AssetReviewTest extends TestCase {
 			. self::ustar('mcp/js/mcp-personal.js', '')
 			. self::ustar('mcp/js/mcp-chat-availability.html', ChatBundleFixture::BUNDLE)
 			. self::ustar('mcp/js/mcp-chat-status.html', ChatBundleFixture::BUNDLE)
+			. self::ustar('mcp/js/mcp-chat-plan.html', ChatBundleFixture::BUNDLE)
 			. str_repeat("\0", 1024),
 		));
 		$this->assertSame(
@@ -143,6 +144,7 @@ final class AssetReviewTest extends TestCase {
 			. self::ustar('mcp/js/mcp-personal.js', '')
 			. self::ustar('mcp/js/mcp-chat-availability.html', ChatBundleFixture::BUNDLE)
 			. self::ustar('mcp/js/mcp-chat-status.html', ChatBundleFixture::BUNDLE)
+			. self::ustar('mcp/js/mcp-chat-plan.html', ChatBundleFixture::BUNDLE)
 			. str_repeat("\0", 1024),
 		));
 		$this->assertSame(
@@ -157,7 +159,7 @@ final class AssetReviewTest extends TestCase {
 		$tar = "$dir/package.tar.gz";
 		file_put_contents($tar, gzencode(self::ustar('mcp/appinfo/info.xml', '<info/>') . str_repeat("\0", 1024)));
 		$this->assertSame(['missing packaged bundle: mcp/js/mcp-admin.js', 'missing packaged bundle: mcp/js/mcp-chat-availability.html',
-			'missing packaged bundle: mcp/js/mcp-chat-status.html', 'missing packaged bundle: mcp/js/mcp-personal.js'], $this->packaged($dir, $tar));
+			'missing packaged bundle: mcp/js/mcp-chat-plan.html', 'missing packaged bundle: mcp/js/mcp-chat-status.html', 'missing packaged bundle: mcp/js/mcp-personal.js'], $this->packaged($dir, $tar));
 	}
 
 	/** A bundle whose bytes are the manifest build, and an archive without src/, passes the archive gate. */
@@ -169,6 +171,7 @@ final class AssetReviewTest extends TestCase {
 			. self::ustar('mcp/js/mcp-personal.js', '')
 			. self::ustar('mcp/js/mcp-chat-availability.html', ChatBundleFixture::BUNDLE)
 			. self::ustar('mcp/js/mcp-chat-status.html', ChatBundleFixture::BUNDLE)
+			. self::ustar('mcp/js/mcp-chat-plan.html', ChatBundleFixture::BUNDLE)
 			. str_repeat("\0", 1024),
 		));
 		$this->assertSame([], $this->packaged($dir, $tar));

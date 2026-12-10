@@ -14,9 +14,9 @@ final class ChatBundleFixture {
 	/** @param string $root temporary app tree */
 	public static function addTo(string $root): void {
 		mkdir("$root/src/chat", 0777, true);
-		file_put_contents("$root/src/chat-status.manifest", '');
-		file_put_contents("$root/src/chat/status.html", '<script><!-- mcp:translations --></script><script><!-- mcp:script --></script>');
-		file_put_contents("$root/src/chat-availability.manifest", '');
-		file_put_contents("$root/src/chat/availability.html", '<script><!-- mcp:translations --></script><script><!-- mcp:script --></script>');
+		foreach (['status', 'availability', 'plan'] as $name) {
+			file_put_contents("$root/src/chat-$name.manifest", '');
+			file_put_contents("$root/src/chat/$name.html", '<script><!-- mcp:translations --></script><script><!-- mcp:script --></script>');
+		}
 	}
 }

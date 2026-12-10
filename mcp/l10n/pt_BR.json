@@ -2950,6 +2950,23 @@
     "Selected time sent to the chat." : "Horário selecionado enviado ao chat.",
     "The chat can use this time in your next message." : "O chat pode usar esse horário na sua próxima mensagem.",
     "Could not share the selected time with the chat." : "Não foi possível compartilhar o horário selecionado com o chat.",
-    "Selected time: {start} to {end} ({timezone})." : "Horário escolhido de {start} a {end} ({timezone})."
+    "Selected time: {start} to {end} ({timezone})." : "Horário escolhido de {start} a {end} ({timezone}).",
+    "Proposed change" : "Alteração proposta",
+    "Previous page" : "Página anterior",
+    "Next page" : "Próxima página",
+    "To confirm, reply in the chat." : "Para confirmar, responda no chat.",
+    "The card is unavailable. Check the response in the chat." : "O cartão está indisponível. Veja a resposta no chat.",
+    "Execution receipt" : "Recibo da operação",
+    "Target" : "Alvo",
+    "Changes" : "Alterações",
+    "Affected people" : "Pessoas afetadas",
+    "Safeguards" : "Salvaguardas",
+    "Details" : "Detalhes",
+    "Page %1$s of %2$s" : "Página %1$s de %2$s",
+    "More items (%s)." : "Mais itens (%s).",
+    "Some details are shortened. See the response in the chat." : "Alguns detalhes foram abreviados. Veja a resposta no chat.",
+    "Start" : "Início",
+    "End" : "Fim",
+    "Location" : "Local"
 },"pluralForm" : "nplurals=3; plural=(n == 0 || n == 1) ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;"
 }

@@ -73,13 +73,16 @@ final class ChatAppsContractTest extends TestCase {
 			foreach ($list as $tool) {
 				if (!isset(self::APP_TOOLS[$tool->name])) {
 					self::assertSame(['model'], $tool->_meta->ui->visibility, $tool->name);
+					$uri = $tool->annotations->readOnlyHint ? null : ChatAppResources::PLAN_URI;
+					self::assertSame($uri, $tool->_meta->ui->resourceUri ?? null, $tool->name);
+					self::assertSame($uri, $tool->_meta->{'openai/outputTemplate'} ?? null, $tool->name);
 				}
 			}
 		}
 
 		$resources = $harness->request('resources/list', $params, $version)['body']->result->resources;
 		$listed = $modern && $negotiated;
-		self::assertSame($listed ? ['mcp://guide', ChatAppResources::STATUS_URI, ChatAppResources::AVAILABILITY_URI] : ['mcp://guide'], array_column($resources, 'uri'));
+		self::assertSame($listed ? ['mcp://guide', ChatAppResources::STATUS_URI, ChatAppResources::AVAILABILITY_URI, ChatAppResources::PLAN_URI] : ['mcp://guide'], array_column($resources, 'uri'));
 		if ($listed) {
 			self::assertSame(ChatAppsNegotiation::MIME, $resources[1]->mimeType);
 		}
@@ -100,6 +103,18 @@ final class ChatAppsContractTest extends TestCase {
 				str_replace($branding[0], $branding[1] . '{}</script>', $content->text));
 		} else {
 			self::assertSame($modern ? -32602 : -32002, $read->error->code);
+		}
+		$plan = $harness->request('resources/read', $params + ['uri' => ChatAppResources::PLAN_URI], $version)['body'];
+		if ($negotiated) {
+			$content = $plan->result->contents[0];
+			self::assertSame(ChatAppResources::PLAN_URI, $content->uri);
+			self::assertSame(ChatAppsNegotiation::MIME, $content->mimeType);
+			self::assertSame([], $content->_meta->ui->csp->connectDomains);
+			self::assertSame([], $content->_meta->ui->csp->resourceDomains);
+			self::assertStringContainsString("connect-src 'none'", $content->text);
+			self::assertStringContainsString('Nextcloud example', $content->text);
+		} else {
+			self::assertSame($modern ? -32602 : -32002, $plan->error->code);
 		}
 		$unknown = $harness->request('resources/read', $params + ['uri' => 'ui://mcp/../cloud-status-v1.html'], $version)['body'];
 		self::assertSame($modern ? -32602 : -32002, $unknown->error->code);

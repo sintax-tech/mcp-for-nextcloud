@@ -12,6 +12,7 @@ use OCA\Mcp\Platform\FileAccess\CommonMessages;
 
 /** Packaged HTML with public instance branding. Request URIs never resolve to user-supplied paths. */
 final class ChatAppResources {
+	public const PLAN_URI = 'ui://mcp/write-plan-v1.html';
 	public const STATUS_URI = 'ui://mcp/cloud-status-v1.html';
 	public const AVAILABILITY_URI = 'ui://mcp/calendar-availability-v1.html';
 
@@ -34,6 +35,12 @@ final class ChatAppResources {
 			'name' => 'calendar_availability_view',
 			'title' => 'Calendar availability',
 			'description' => 'Shows checked time slots and lets the user share a choice with the conversation.',
+		],
+		self::PLAN_URI => [
+			'asset' => 'mcp-chat-plan.html',
+			'name' => 'mcp_write_plan_view',
+			'title' => 'Write plan and receipt',
+			'description' => 'Review the proposed change or its execution receipt.',
 		],
 	];
 

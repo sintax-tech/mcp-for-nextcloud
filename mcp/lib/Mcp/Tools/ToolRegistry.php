@@ -23,6 +23,7 @@ use Psr\Log\LoggerInterface;
 use OCA\Mcp\Mcp\Confirmation\PlanChanged;
 use OCA\Mcp\Mcp\Confirmation\PlanRenderer;
 use OCA\Mcp\Mcp\Confirmation\WriteGate;
+use OCA\Mcp\Mcp\Confirmation\WriteCardResult;
 use OCA\Mcp\Mcp\Guide\ToolGuide;
 use OCA\Mcp\Mcp\Tools\Discovery\CapabilityRegistry;
 use OCA\Mcp\Mcp\Tools\Discovery\ToolAccess;
@@ -127,12 +128,13 @@ class ToolRegistry {
 	 * @param string $name tool name
 	 * @param array<string, mixed> $arguments raw arguments from tools/call
 	 * @param string $userId authenticated user
-	 * @param bool $chatApps whether app-only tools may be called
-	 * @return array{content: list<array{type:string, text:string}>, isError?: bool} MCP tool result
+	 * @param bool $chatApps whether a view may accompany the result
+	 * @param bool $compactChatApps whether the client explicitly negotiated Apps and accepts compact cards
+	 * @return array{content: list<array{type:string, text:string}>, structuredContent?: array<string, mixed>, isError?: bool} MCP tool result
 	 * @throws InvalidArgumentException for unknown, hidden or invalid calls (JSON-RPC -32602)
 	 * @throws PolicyUnavailable when the grant or the role cannot be resolved now (the endpoint answers 503)
 	 */
-	public function call(string $name, array $arguments, string $userId, bool $chatApps = false): array {
+	public function call(string $name, array $arguments, string $userId, bool $chatApps = false, bool $compactChatApps = true): array {
 		if ($name === ToolGuide::TOOL) {
 			return $this->describe(
 				ArgumentValidator::validate($this->guide()->definition()['inputSchema'], $arguments),
@@ -182,7 +184,7 @@ class ToolRegistry {
 				try {
 					if (WriteGate::isWrite($definition) && !WriteGate::confirmed($arguments)) {
 						$plan = WriteGate::plan($module, $definition, $arguments, $userId);
-						return ToolResult::structured(PlanRenderer::render($module, $name, $plan), $plan);
+						return PlanRenderer::result($module, $name, $plan, $chatApps, $compactChatApps);
 					}
 					$result = $module->call($name, $arguments, $userId);
 				} catch (InvalidArgumentException $e) {
@@ -191,7 +193,7 @@ class ToolRegistry {
 				} catch (PlanChanged $e) {
 					// Nothing was written: the person approved another state, so the answer is the new plan to approve.
 					$plan = WriteGate::envelope($definition, $e->plan);
-					return ToolResult::structured(PlanRenderer::render($module, $name, $plan), $plan);
+					return PlanRenderer::result($module, $name, $plan, $chatApps, $compactChatApps);
 				} catch (ToolFailure $e) {
 					$audit(RestrictedModule::READ_ERROR);
 					return ToolResult::error($e->getMessage());
@@ -213,6 +215,7 @@ class ToolRegistry {
 				if (!$audit(RestrictedModule::SUCCESS)) {
 					return ToolResult::error(Translator::t('Unexpected error while accessing Nextcloud.'));
 				}
+				$result = $chatApps && WriteGate::isWrite($definition) ? WriteCardResult::receipt($result, $name, $compactChatApps) : $result;
 				return ToolUi::presentResult($definition, $result, $chatApps);
 			}
 		}

@@ -31,7 +31,7 @@ final class NameSearch {
 	) {
 	}
 
-	/** @return list<array{name:string, path:string, isDir:bool, size:int, mtime:string, contentType:string, access:array<string, mixed>}>
+	/** @return list<array{name:string, path:string, isDir:bool, size:int, mtime:string, contentType:string, access:array<string, mixed>, favorite:bool|null, id:int}>
 	 * @param Folder $root actor folder used to resolve relative paths
 	 * @param string $userId authenticated actor identifier
 	 * @param string $query search text supplied by the caller
@@ -73,7 +73,7 @@ final class NameSearch {
 				if ($this->visibilityGuard !== null && !$this->visibilityGuard->isVisible($node)) {
 					continue;
 				}
-				$out[] = $this->entries->describe($root, $userId, $node);
+				$out[] = $this->entries->describe($root, $userId, $node) + ['id' => $id];
 				if (count($out) >= $limit) {
 					break 2;
 				}

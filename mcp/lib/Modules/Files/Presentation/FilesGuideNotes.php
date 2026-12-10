@@ -26,6 +26,11 @@ final class FilesGuideNotes {
 				. Reorganization::MAX_DEPTH . ', ' . Reorganization::MAX_ENTRIES . ' entries) and files_list for a single '
 				. 'folder. The `access` field of every entry says who owns it and what it allows; `favorite` says whether it '
 				. 'is one of the user\'s own favorites, and is null when Nextcloud cannot tell (never read null as false).',
+			new ToolGuideNote(['files_list'], 'files_list returns the complete directory as text when limit is omitted. Use limit (1–'
+				. FilesBrowserResult::MAX_PAGE_SIZE . ') and offset to page through visible entries, folders first, then by name and ID. '
+				. 'Use structuredContent.filesBrowser.nextOffset while hasMore is true. Changes to the folder can shift offsets.'),
+			new ToolGuideNote(['files_list', 'files_search', 'files_tree'], 'Compatible chats can browse folders, preview images or text, and select '
+				. 'a file for the conversation. The browser uses the same file access checks and preview limits as the tools.'),
 			'Reorganization is the only way files change places: a copy is capped at ' . ReorganizationLimits::NODES
 				. ' items and ' . intdiv(ReorganizationLimits::BYTES, 1024 ** 3) . ' GiB, a batch takes at most '
 				. ReorganizationLimits::BATCH_ITEMS . ' moves, and nothing overwrites the destination.',

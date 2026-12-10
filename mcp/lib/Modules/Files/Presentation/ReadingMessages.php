@@ -16,6 +16,16 @@ final class ReadingMessages {
 		return 'List files and folders from a user Nextcloud directory.';
 	}
 
+	/** @return string description of the optional directory page size */
+	public static function listLimit(): string {
+		return 'Entries per page. Omit to return the complete directory as text.';
+	}
+
+	/** @return string description of the directory page offset */
+	public static function listOffset(): string {
+		return 'Visible entries to skip when limit is set. Use nextOffset from structuredContent.filesBrowser.';
+	}
+
 	/** @return string description of files_search */
 	public static function searchTool(): string {
 		return 'Search files by name or content in the user folder on Nextcloud.';

@@ -9,6 +9,9 @@ namespace OCA\Mcp\Tests\Integration\Compat;
 
 /** Keeps the legacy operation matrix, allowing only the approved changes from 1.2.2 through 1.7.0. */
 final class LegacyCatalogContract {
+	/** @var list<string> AP-3 adds these optional arguments to files_list in 1.7.0. */
+	public const FILES_LIST_1_7_0 = ['limit', 'offset'];
+
 	/**
 	 * @param array<string, list<string>> $baseline catalog actually read from the released 1.0.8 code
 	 * @param array<string, list<string>> $current candidate catalog

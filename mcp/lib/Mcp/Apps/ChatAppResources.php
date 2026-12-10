@@ -15,6 +15,7 @@ final class ChatAppResources {
 	public const PLAN_URI = 'ui://mcp/write-plan-v1.html';
 	public const STATUS_URI = 'ui://mcp/cloud-status-v1.html';
 	public const AVAILABILITY_URI = 'ui://mcp/calendar-availability-v1.html';
+	public const FILES_URI = 'ui://mcp/cloud-files-v1.html';
 
 	/** Branding is a JSON data block so the iframe needs no network access. */
 	private const BRANDING_TAG = '<script type="application/json" id="mcp-branding">';
@@ -41,6 +42,12 @@ final class ChatAppResources {
 			'name' => 'mcp_write_plan_view',
 			'title' => 'Write plan and receipt',
 			'description' => 'Review the proposed change or its execution receipt.',
+		],
+		self::FILES_URI => [
+			'asset' => 'mcp-chat-files.html',
+			'name' => 'mcp_files_view',
+			'title' => 'Nextcloud Files',
+			'description' => 'Browse and preview files that the connected user can read.',
 		],
 	];
 

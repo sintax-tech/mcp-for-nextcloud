@@ -40,7 +40,8 @@ final class ChatAppsHttpTest extends IntegrationTestCase {
 			self::assertArrayNotHasKey('_meta', $untagged[0]);
 			$tools = $this->mcp('tools/list', [], $client)['result']['tools'];
 			self::assertSame(ChatAppResources::STATUS_URI, $tools[0]['_meta']['ui']['resourceUri']);
-			self::assertSame(['model'], array_column($tools, null, 'name')['files_list']['_meta']['ui']['visibility']);
+			self::assertSame(['resourceUri' => ChatAppResources::FILES_URI, 'visibility' => ['model', 'app']],
+				array_column($tools, null, 'name')['files_list']['_meta']['ui']);
 			$view = $this->mcp('resources/read', ['uri' => ChatAppResources::STATUS_URI], $client)['result']['contents'][0];
 			self::assertSame(ChatAppsNegotiation::MIME, $view['mimeType']);
 			self::assertSame([], $view['_meta']['ui']['csp']['connectDomains']);

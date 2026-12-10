@@ -9,6 +9,9 @@ namespace OCA\Mcp\Modules\Files\Tools;
 
 use OCA\Mcp\Modules\Files\Presentation\ReadingMessages;
 use OCA\Mcp\Modules\Files\Presentation\FilesSchema;
+use OCA\Mcp\Modules\Files\Presentation\FilesBrowserResult;
+use OCA\Mcp\Mcp\Apps\ChatAppResources;
+use OCA\Mcp\Mcp\Apps\ToolUi;
 use OCA\Mcp\Mcp\Tools\ToolDefinition;
 use OCA\Mcp\Mcp\Tools\Tool;
 use OCA\Mcp\Mcp\Tools\ToolContext;
@@ -21,17 +24,22 @@ final class ListFiles implements Tool {
 	public function __construct(private \OCA\Mcp\Modules\Files\Reading\ListFilesHandler $handler) {
 	}
 
-	/** @return ToolDefinition unchanged static definition */
+	/** @return ToolDefinition static definition with optional pagination */
 	public static function definition(): ToolDefinition {
 		return FilesSchema::definition(['name' => 'files_list', 'module' => 'files', 'operation' => 'read',
 				'description' => ReadingMessages::listTool(),
-				'inputSchema' => FilesSchema::schema(['path' => ['type' => 'string', 'default' => '/', 'description' => \OCA\Mcp\Modules\Files\Presentation\FilesMessages::path()]])]);
+				'inputSchema' => FilesSchema::schema([
+					'path' => ['type' => 'string', 'default' => '/', 'description' => \OCA\Mcp\Modules\Files\Presentation\FilesMessages::path()],
+					'limit' => FilesSchema::limit(FilesBrowserResult::MAX_PAGE_SIZE, null, ReadingMessages::listLimit()),
+					'offset' => FilesSchema::offset(ReadingMessages::listOffset()),
+				]),
+				'ui' => new ToolUi(ChatAppResources::FILES_URI, ['model', 'app'])]);
 	}
 
 	/**
 	 * @param array<string,mixed> $arguments validated tool arguments
 	 * @param ToolContext $context authenticated invocation
-	 * @return array<string,mixed> unchanged result
+	 * @return array<string,mixed> textual listing and structured browser page
 	 */
 	public function execute(array $arguments, ToolContext $context): array {
 		return $this->handler->handle($arguments, $context->userId);

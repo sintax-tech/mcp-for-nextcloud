@@ -10,6 +10,7 @@ namespace OCA\Mcp\Modules\Files\Tools;
 use OCA\Mcp\Modules\Files\Presentation\FilesMessages;
 use OCA\Mcp\Modules\Files\Images\ImageTools;
 use OCA\Mcp\Modules\Files\Presentation\FilesSchema;
+use OCA\Mcp\Mcp\Apps\ToolUi;
 use OCA\Mcp\Mcp\Tools\ToolDefinition;
 use OCA\Mcp\Mcp\Tools\Tool;
 use OCA\Mcp\Mcp\Tools\ToolContext;
@@ -22,7 +23,7 @@ final class ViewImage implements Tool {
 	public function __construct(private \OCA\Mcp\Modules\Files\Reading\ViewImageHandler $handler) {
 	}
 
-	/** @return ToolDefinition unchanged static definition */
+	/** @return ToolDefinition static definition available for image previews */
 	public static function definition(): ToolDefinition {
 		$path = ['type' => 'string', 'minLength' => 1, 'description' => FilesMessages::path()];
 		return FilesSchema::definition(['name' => 'files_image_view', 'module' => 'files', 'operation' => 'read',
@@ -31,7 +32,8 @@ final class ViewImage implements Tool {
 					'path' => $path,
 					'max_size' => ['type' => 'integer', 'minimum' => ImageTools::MIN_MAX_SIZE, 'maximum' => ImageTools::MAX_MAX_SIZE,
 						'default' => ImageTools::DEFAULT_MAX_SIZE, 'description' => \OCA\Mcp\Modules\Files\Presentation\ImageMessages::imageMaxSize()],
-				], ['path'])]);
+				], ['path']),
+				'ui' => new ToolUi(visibility: ['model', 'app'])]);
 	}
 
 	/**

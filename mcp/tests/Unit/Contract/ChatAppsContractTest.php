@@ -22,6 +22,9 @@ final class ChatAppsContractTest extends TestCase {
 		McpProtocol::TOOL => ChatAppResources::STATUS_URI,
 		'calendar_check_availability' => ChatAppResources::AVAILABILITY_URI,
 		'calendar_suggest_times' => ChatAppResources::AVAILABILITY_URI,
+		'files_list' => ChatAppResources::FILES_URI,
+		'files_search' => ChatAppResources::FILES_URI,
+		'files_tree' => ChatAppResources::FILES_URI,
 	];
 
 	/** @return iterable<string, array{string, bool, bool}> wire version, client declaration and administrator switch */
@@ -68,21 +71,24 @@ final class ChatAppsContractTest extends TestCase {
 				$meta = $tools[$name]->_meta;
 				self::assertSame($uri, $meta->ui->resourceUri);
 				self::assertSame($uri, $meta->{'openai/outputTemplate'});
-				self::assertSame(['model', 'app'], $meta->ui->visibility);
 			}
+			$serverReads = array_diff(array_keys(self::APP_TOOLS), ['files_tree']);
+			$serverReads = [...$serverReads, 'files_read', 'files_image_view'];
 			foreach ($list as $tool) {
+				self::assertSame(in_array($tool->name, $serverReads, true) ? ['model', 'app'] : ['model'], $tool->_meta->ui->visibility, $tool->name);
 				if (!isset(self::APP_TOOLS[$tool->name])) {
-					self::assertSame(['model'], $tool->_meta->ui->visibility, $tool->name);
 					$uri = $tool->annotations->readOnlyHint ? null : ChatAppResources::PLAN_URI;
 					self::assertSame($uri, $tool->_meta->ui->resourceUri ?? null, $tool->name);
 					self::assertSame($uri, $tool->_meta->{'openai/outputTemplate'} ?? null, $tool->name);
 				}
 			}
+			self::assertFalse(isset($tools['files_read']->_meta->ui->resourceUri));
+			self::assertFalse(isset($tools['files_image_view']->_meta->ui->resourceUri));
 		}
 
 		$resources = $harness->request('resources/list', $params, $version)['body']->result->resources;
 		$listed = $modern && $negotiated;
-		self::assertSame($listed ? ['mcp://guide', ChatAppResources::STATUS_URI, ChatAppResources::AVAILABILITY_URI, ChatAppResources::PLAN_URI] : ['mcp://guide'], array_column($resources, 'uri'));
+		self::assertSame($listed ? ['mcp://guide', ChatAppResources::STATUS_URI, ChatAppResources::AVAILABILITY_URI, ChatAppResources::PLAN_URI, ChatAppResources::FILES_URI] : ['mcp://guide'], array_column($resources, 'uri'));
 		if ($listed) {
 			self::assertSame(ChatAppsNegotiation::MIME, $resources[1]->mimeType);
 		}
@@ -115,6 +121,16 @@ final class ChatAppsContractTest extends TestCase {
 			self::assertStringContainsString('Nextcloud example', $content->text);
 		} else {
 			self::assertSame($modern ? -32602 : -32002, $plan->error->code);
+		}
+		$files = $harness->request('resources/read', $params + ['uri' => ChatAppResources::FILES_URI], $version)['body'];
+		if ($negotiated) {
+			$content = $files->result->contents[0];
+			self::assertSame(ChatAppResources::FILES_URI, $content->uri);
+			self::assertSame(ChatAppsNegotiation::MIME, $content->mimeType);
+			self::assertSame([], $content->_meta->ui->csp->connectDomains);
+			self::assertStringContainsString('id="mcp-files-entries"', $content->text);
+		} else {
+			self::assertSame($modern ? -32602 : -32002, $files->error->code);
 		}
 		$unknown = $harness->request('resources/read', $params + ['uri' => 'ui://mcp/../cloud-status-v1.html'], $version)['body'];
 		self::assertSame($modern ? -32602 : -32002, $unknown->error->code);

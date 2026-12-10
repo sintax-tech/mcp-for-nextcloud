@@ -8,6 +8,9 @@ declare(strict_types=1);
 namespace OCA\Mcp\Tests\Unit\Compat;
 
 use OCA\Mcp\Tests\Integration\Compat\UpgradeBaseline;
+use OCA\Mcp\Tests\Integration\Compat\LegacyCatalogContract;
+use OCA\Mcp\Mcp\Tools\Validation\ArgumentValidator;
+use OCA\Mcp\Modules\Files\Tools\ListFiles;
 use PHPUnit\Framework\TestCase;
 
 require_once __DIR__ . '/../../Integration/Compat/LegacyCatalogContract.php';
@@ -28,6 +31,16 @@ final class UpgradeBaselineContractTest extends TestCase {
 	/** @return void All legacy operations remain exact and only the documented additions through 1.4.0 are accepted. */
 	public function testCatalogRecognizesTheExplicitAdditionAndRejectsOtherChanges(): void {
 		LegacyCatalogAssertions::catalog();
+	}
+
+	/** @return void Existing calls do not acquire a page size implicitly. */
+	public function testFilesListOnlyAddsTheReviewedOptionalPageArguments(): void {
+		$definition = ListFiles::definition();
+		$schema = $definition->inputSchema;
+		self::assertSame(['files_list', 'files', 'read'], [$definition->name, $definition->module, $definition->operation]);
+		self::assertSame(['path', ...LegacyCatalogContract::FILES_LIST_1_7_0], array_keys($schema['properties']));
+		self::assertSame(['path' => '/', 'offset' => 0], ArgumentValidator::validate($schema, []));
+		self::assertSame(['path' => '/Folder', 'offset' => 0], ArgumentValidator::validate($schema, ['path' => '/Folder']));
 	}
 
 	/** @return void known snapshots are distinct and malformed or unexpected checkpoints are never silently skipped */

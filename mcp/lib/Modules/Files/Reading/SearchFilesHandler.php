@@ -7,13 +7,13 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Files\Reading;
 
-use OCA\Mcp\Mcp\Tools\Results\ToolResult;
 use OCP\Files\Folder;
 use OCA\Mcp\Access\ResourceScope\FilesAccessGuard;
 use OCP\FullTextSearch\IFullTextSearchManager;
 use OCP\FullTextSearch\Model\ISearchResult;
 use OCA\Mcp\Modules\Files\FilesModule;
 use OCA\Mcp\Modules\Files\Presentation\ReadingMessages;
+use OCA\Mcp\Modules\Files\Presentation\FilesBrowserResult;
 use OCA\Mcp\Modules\Files\FilesCallContext;
 
 /** Runs the operation that searches indexed text with a filename fallback inside the actor view. */
@@ -39,14 +39,19 @@ final class SearchFilesHandler {
 	/**
 	 * @param array<string,mixed> $arguments validated tool arguments
 	 * @param string $userId authenticated caller
-	 * @return array<string,mixed> unchanged tool result
+	 * @return array<string,mixed> textual search result and structured browser entries
 	 */
 	public function handle(array $arguments, string $userId): array {
-		return $this->context->run($userId, fn (Folder $root): array => ToolResult::json($this->search($root, $userId, $arguments['query'], (int)$arguments['limit'], (string)($arguments['mode'] ?? 'auto'))));
+		return $this->context->run($userId, function (Folder $root) use ($arguments, $userId): array {
+			$results = $this->search($root, $userId, $arguments['query'], (int)$arguments['limit'], (string)($arguments['mode'] ?? 'auto'));
+			$entries = $results['files'];
+			$results['files'] = FilesBrowserResult::textEntries($entries);
+			return FilesBrowserResult::render($results, $entries, ['kind' => 'search', 'query' => $arguments['query']]);
+		});
 	}
 
 	/**
-	 * @return array{search_mode:string, full_text_active:bool, notice?:string, files:list<array{name:string, path:string, isDir:bool, size:int, mtime:string, contentType:string, access:array<string, mixed>, excerpts?:list<string>}>}
+	 * @return array{search_mode:string, full_text_active:bool, notice?:string, files:list<array<string,mixed>>}
 	 * @param Folder $root actor folder used to resolve relative paths
 	 * @param string $userId authenticated actor identifier
 	 * @param string $query search text supplied by the caller
@@ -117,7 +122,7 @@ final class SearchFilesHandler {
 					}
 					$snippets = array_values(array_filter($snippets, static fn (string $s) => $s !== ''));
 
-					$entry = $this->entries->describe($root, $userId, $node);
+					$entry = $this->entries->describe($root, $userId, $node) + ['id' => (int)$node->getId()];
 					if ($snippets !== []) {
 						$entry['excerpts'] = $snippets;
 					}

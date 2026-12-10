@@ -10,6 +10,8 @@ namespace OCA\Mcp\Modules\Files\Tools;
 use OCA\Mcp\Modules\Files\Reorganization\Reorganization;
 use OCA\Mcp\Modules\Files\Presentation\ReadingMessages;
 use OCA\Mcp\Modules\Files\Presentation\FilesSchema;
+use OCA\Mcp\Mcp\Apps\ChatAppResources;
+use OCA\Mcp\Mcp\Apps\ToolUi;
 use OCA\Mcp\Mcp\Tools\ToolDefinition;
 use OCA\Mcp\Mcp\Tools\Tool;
 use OCA\Mcp\Mcp\Tools\ToolContext;
@@ -22,7 +24,7 @@ final class TreeFiles implements Tool {
 	public function __construct(private \OCA\Mcp\Modules\Files\Reading\TreeFilesHandler $handler) {
 	}
 
-	/** @return ToolDefinition unchanged static definition */
+	/** @return ToolDefinition static definition with the Files browser */
 	public static function definition(): ToolDefinition {
 		return FilesSchema::definition(['name' => 'files_tree', 'module' => 'files', 'operation' => 'read',
 				'description' => ReadingMessages::treeTool(),
@@ -30,13 +32,14 @@ final class TreeFiles implements Tool {
 					'path' => ['type' => 'string', 'default' => '/', 'description' => \OCA\Mcp\Modules\Files\Presentation\FilesMessages::path()],
 					'depth' => ['type' => 'integer', 'minimum' => 1, 'maximum' => Reorganization::MAX_DEPTH, 'default' => Reorganization::MAX_DEPTH],
 					'limit' => ['type' => 'integer', 'minimum' => 1, 'maximum' => Reorganization::MAX_ENTRIES, 'default' => Reorganization::MAX_ENTRIES],
-				])]);
+				]),
+				'ui' => new ToolUi(ChatAppResources::FILES_URI)]);
 	}
 
 	/**
 	 * @param array<string,mixed> $arguments validated tool arguments
 	 * @param ToolContext $context authenticated invocation
-	 * @return array<string,mixed> unchanged result
+	 * @return array<string,mixed> textual tree and structured browser entries
 	 */
 	public function execute(array $arguments, ToolContext $context): array {
 		return $this->handler->handle($arguments, $context->userId);

@@ -9,6 +9,8 @@ namespace OCA\Mcp\Modules\Files\Tools;
 
 use OCA\Mcp\Modules\Files\Presentation\ReadingMessages;
 use OCA\Mcp\Modules\Files\Presentation\FilesSchema;
+use OCA\Mcp\Mcp\Apps\ChatAppResources;
+use OCA\Mcp\Mcp\Apps\ToolUi;
 use OCA\Mcp\Mcp\Tools\ToolDefinition;
 use OCA\Mcp\Mcp\Tools\Tool;
 use OCA\Mcp\Mcp\Tools\ToolContext;
@@ -21,7 +23,7 @@ final class SearchFiles implements Tool {
 	public function __construct(private \OCA\Mcp\Modules\Files\Reading\SearchFilesHandler $handler) {
 	}
 
-	/** @return ToolDefinition unchanged static definition */
+	/** @return ToolDefinition static definition with the Files browser */
 	public static function definition(): ToolDefinition {
 		return FilesSchema::definition(['name' => 'files_search', 'module' => 'files', 'operation' => 'read',
 				'description' => ReadingMessages::searchTool(),
@@ -29,13 +31,14 @@ final class SearchFiles implements Tool {
 					'query' => ['type' => 'string', 'minLength' => 1, 'description' => ReadingMessages::searchQuery()],
 					'limit' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 100, 'default' => 25, 'description' => ReadingMessages::searchLimit()],
 					'mode' => ['type' => 'string', 'enum' => ['auto', 'name'], 'default' => 'auto', 'description' => ReadingMessages::searchMode()],
-				], ['query'])]);
+				], ['query']),
+				'ui' => new ToolUi(ChatAppResources::FILES_URI, ['model', 'app'])]);
 	}
 
 	/**
 	 * @param array<string,mixed> $arguments validated tool arguments
 	 * @param ToolContext $context authenticated invocation
-	 * @return array<string,mixed> unchanged result
+	 * @return array<string,mixed> textual search result and structured browser entries
 	 */
 	public function execute(array $arguments, ToolContext $context): array {
 		return $this->handler->handle($arguments, $context->userId);

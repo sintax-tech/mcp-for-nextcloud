@@ -9,6 +9,7 @@ namespace OCA\Mcp\Modules\Files\Tools;
 
 use OCA\Mcp\Modules\Files\Presentation\FilesMessages;
 use OCA\Mcp\Modules\Files\Presentation\FilesSchema;
+use OCA\Mcp\Mcp\Apps\ToolUi;
 use OCA\Mcp\Mcp\Tools\ToolDefinition;
 use OCA\Mcp\Mcp\Tools\Tool;
 use OCA\Mcp\Mcp\Tools\ToolContext;
@@ -21,12 +22,13 @@ final class ReadFile implements Tool {
 	public function __construct(private \OCA\Mcp\Modules\Files\Reading\ReadFileHandler $handler) {
 	}
 
-	/** @return ToolDefinition unchanged static definition */
+	/** @return ToolDefinition static definition available for text previews */
 	public static function definition(): ToolDefinition {
 		$path = ['type' => 'string', 'minLength' => 1, 'description' => FilesMessages::path()];
 		return FilesSchema::definition(['name' => 'files_read', 'module' => 'files', 'operation' => 'read',
 				'description' => \OCA\Mcp\Modules\Files\Presentation\ReadingMessages::readTool(),
-				'inputSchema' => FilesSchema::schema(['path' => $path], ['path'])]);
+				'inputSchema' => FilesSchema::schema(['path' => $path], ['path']),
+				'ui' => new ToolUi(visibility: ['model', 'app'])]);
 	}
 
 	/**

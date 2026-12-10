@@ -20,16 +20,17 @@ final class FilesSchema {
 	 */
 	public static function definition(array $row): ToolDefinition {
 		return new ToolDefinition($row['name'], $row['module'], $row['operation'], $row['description'], $row['inputSchema'], $row['app'] ?? null, $row['grantAnyOf'] ?? null, $row['destructiveHint'] ?? false,
-			requires: $row['requires'] ?? [], grantAllOf: $row['grantAllOf'] ?? [], meta: $row['meta'] ?? []);
+			requires: $row['requires'] ?? [], grantAllOf: $row['grantAllOf'] ?? [], meta: $row['meta'] ?? [], ui: $row['ui'] ?? null);
 	}
 	/**
 	 * @param int $maximum largest page a call may ask for
-	 * @param int $default page size when the caller gives none
+	 * @param int|null $default page size when the caller gives none; null to leave it unspecified
 	 * @param string $description what the limit counts
 	 * @return array<string,mixed> the schema of a page-size argument
 	 */
-	public static function limit(int $maximum, int $default, string $description): array {
-		return ['type' => 'integer', 'minimum' => 1, 'maximum' => $maximum, 'default' => $default, 'description' => $description];
+	public static function limit(int $maximum, ?int $default, string $description): array {
+		return ['type' => 'integer', 'minimum' => 1, 'maximum' => $maximum]
+			+ ($default === null ? [] : ['default' => $default]) + ['description' => $description];
 	}
 
 	/**

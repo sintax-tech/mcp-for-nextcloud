@@ -56,8 +56,6 @@ E também:
 
 **Planos e efeitos da plataforma:** escritas solicitadas ao MCP exigem confirmação explícita e, quando retornado, o `plan_state`. Preview de Files começa na árvore lazy nativa do ator; somente NotFound nativo que chega ao adaptador permite setup completo e uma repetição do plano. Recusas de política/ACL/escopo nunca permitem retry. Bootstrap nativo ainda pode normalizar destinos/pastas de compartilhamentos recebidos em estado frio ou falta real. Faltas mapeadas internamente e `nodeExists=false` podem recusar ou prever pais/impacto diferentes da chamada confirmada, que refaz permissões e `confirm_shared`. Preview não é universalmente sem efeitos da plataforma nem promete paridade exata. Grants desconhecidos não concedem nada: um grant de grupo desconhecido nega só aquela operação, e o administrador pode limpá-lo no editor do grupo.
 
-## Detalhes das funcionalidades
-
 ## Coletivos
 
 Com o app Coletivos, as ferramentas listam coletivos e páginas, leem e buscam páginas, criam páginas vazias, editam o Markdown delas e as movem ou renomeiam dentro do coletivo; apagar páginas não é oferecido. Pedido na [#22](https://github.com/sintax-tech/mcp-for-nextcloud/issues/22).

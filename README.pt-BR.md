@@ -116,9 +116,8 @@ Além disso:
 
    Ajuste os caminhos e o usuário do servidor web ao seu ambiente. Com Docker, rode o `occ` dentro do container.
 
-Depois, **configure** em *Configurações de administração → MCP for Cloud* (o app tem entrada própria, com ícone, no menu de configurações): ligue o serviço, marque quem pode conectar (individualmente ou por grupo nativo do Nextcloud), libere as permissões de escrita necessárias e selecione as etiquetas de sistema que excluem arquivos sensíveis do acesso MCP (restringir usuários a pastas, calendários e listas de tarefas específicos está descrito em [Restrição por recurso](#restrição-por-recurso)). A página tem cinco abas, cada uma com endereço próprio: **Visão geral** (endpoint para copiar, serviço, versão do app, usuários habilitados/conectados, conexões ativas e o limite de envio do checkout editável em MiB, ao lado do teto `post_max_size` do PHP), **Acesso e permissões** (a matriz de **Permissões** — com busca, grupo, filtros "quem pode conectar / conectados" e por aplicativo, coluna de nomes fixa, um nível por módulo em cada célula (Nenhum, Ler, Editar, Total, com uma visão Operações), só as exceções reais marcadas, um menu de ações por linha, uma barra de seleção que altera várias pessoas depois de uma confirmação que conta quem muda, "Desfazer" por 10 segundos, e paginação em cima e embaixo — e o editor de **Permissões de grupo** para conceder *Pode conectar* e operações por módulo a grupos nativos do Nextcloud com prévia antes de salvar; com a redefinição de overrides individuais para a herança dos grupos (prévia, desfazer) e um **Inspetor de acesso**, veja [Overrides individuais, redefinição e o inspetor de acesso](#overrides-individuais-redefinição-e-o-inspetor-de-acesso); e o editor de **Restrição por recurso**, com a restrição de um usuário a pastas, calendários e listas de tarefas, veja [Restrição por recurso](#restrição-por-recurso)), **Clientes e conexões** (clientes OAuth e conexões ativas), **Proteção de dados** (**Excluídos do acesso MCP**, as etiquetas de sistema que excluem arquivos) e **Avançado** (**Log do servidor**: os grupos cujos membros podem lê-lo, além dos administradores, **Privacidade do log**: o interruptor que esconde o texto das mensagens do log enquanto houver arquivos excluídos por etiquetas, e **OCR**).
 
-Os grupos com acesso ao log do servidor, as concessões por grupo, as revisões de política e os escopos por recurso ficam nas tabelas versionadas do próprio app, criadas automaticamente pelas migrações nativas sem nenhum comando no terminal. Os grupos do log que já estavam no appconfig são importados na primeira leitura. As APIs de admin devolvem `version`/`revision` no GET e exigem o campo na gravação; gravações desatualizadas recebem 409 sem sobrescrever alterações concorrentes.
+**Configure** em *Configurações de administração → MCP for Cloud*: ligue o serviço, escolha quem pode conectar, conceda permissões de escrita e selecione as etiquetas de exclusão. A página de administração (abas, matriz de permissões, permissões de grupo, inspetor de acesso, restrição por recurso, exclusões) está descrita na [referência de funcionalidades](docs/pt-BR/features.md#segurança).
 
 ## 🔌 Conectando um cliente
 
@@ -230,7 +229,7 @@ curl -u 'alice:SENHA-DE-APP' \
 - **As ACLs do Nextcloud sempre se aplicam;** um escopo por recurso opcional pode restringir o acesso, e as exclusões por etiqueta do sistema ocultam arquivos sensíveis por completo (falha fechada).
 - **Nada é escrito sem a sua confirmação explícita** (`confirm: true`); o servidor não guarda estado de aprovação, tokens nem registros.
 
-[Modelo de segurança, garantias, limites e exclusões na referência de funcionalidades](docs/pt-BR/features.md#security)
+[Modelo de segurança, garantias, limites e exclusões na referência de funcionalidades](docs/pt-BR/features.md#segurança)
 
 ## 🛠️ Desenvolvimento
 

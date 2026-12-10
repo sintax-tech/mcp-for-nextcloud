@@ -56,8 +56,6 @@ Además:
 
 **Planes y efectos de plataforma:** las escrituras solicitadas requieren confirmación explícita y, cuando se devuelve, `plan_state`. El preview Files empieza con el árbol lazy nativo del actor; solo NotFound nativo que llega al adaptador permite setup completo y una repetición del plan. Las denegaciones de política/ACL/ámbito nunca permiten retry. El bootstrap nativo aún puede normalizar destinos/carpetas recibidos en estado frío o ante una ausencia real. Ausencias mapeadas internamente y `nodeExists=false` pueden rechazar o prever padres/impacto diferentes de la llamada confirmada, que vuelve a comprobar permisos y `confirm_shared`. No se promete ausencia universal de efectos de plataforma ni paridad exacta. Los permisos desconocidos no conceden nada: un permiso de grupo desconocido solo deniega esa operación, y un administrador puede limpiarlo en el editor del grupo.
 
-## Detalles de funciones
-
 ## Colectivos
 
 Con la app Colectivos, las herramientas listan colectivos y páginas, leen y buscan páginas, crean páginas vacías, editan su Markdown y las mueven o renombran dentro de su colectivo; borrar páginas no se ofrece. Solicitado en [#22](https://github.com/sintax-tech/mcp-for-nextcloud/issues/22).

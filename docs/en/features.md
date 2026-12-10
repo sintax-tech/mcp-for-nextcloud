@@ -56,8 +56,6 @@ Plus:
 
 **Plans and platform effects:** requested MCP writes require explicit confirmation and, where returned, the plan's `plan_state`. Files preview starts from the actor's lazy native tree; only a native NotFound reaching its adapter permits full setup and one plan retry. Policy/ACL/scope refusals never permit that retry. Native bootstrap can still normalize received share targets/folders in cold state or on a real miss. Internally mapped misses and `nodeExists=false` can make a preview refuse or predict parents/shared impact differently from the confirmed call, which rechecks permissions and `confirm_shared`. Preview is not universally free of platform effects and does not promise exact parity. Unknown grants grant nothing: an unknown group grant denies only that operation, and administrators can clear it in the group editor.
 
-## Feature details
-
 ## Collectives
 
 With the Collectives app, the tools list collectives and pages, read and search them, create empty pages, edit their Markdown and move or rename them inside their collective; deleting pages is not offered. Requested in [#22](https://github.com/sintax-tech/mcp-for-nextcloud/issues/22).

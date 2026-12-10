@@ -56,8 +56,6 @@ Dazu:
 
 **Pläne und Plattformeffekte:** angeforderte MCP-Schreibzugriffe brauchen ausdrückliche Bestätigung und gegebenenfalls `plan_state`. Files-Preview beginnt mit dem nativen lazy Baum des Akteurs; nur natives NotFound am Adapter erlaubt vollständiges Setup und eine Planwiederholung. Richtlinien-/ACL-/Bereichsablehnungen erlauben kein Retry. Natives Bootstrap kann bei kaltem Zustand oder echtem Fehlen weiterhin empfangene Freigabeziele/-ordner normalisieren. Intern abgebildetes Fehlen und `nodeExists=false` können eine Ablehnung oder andere Eltern-/Freigabeprognose als der bestätigte Aufruf bewirken; dieser prüft Rechte und `confirm_shared` erneut. Keine universelle Freiheit von Plattformeffekten oder genaue Parität. Unbekannte Grants gewähren nichts: Eine unbekannte Gruppenberechtigung verweigert nur diesen Vorgang, und Administratoren können sie im Gruppeneditor bereinigen.
 
-## Funktionsdetails
-
 ## Kollektive
 
 Mit der App Kollektive listen die Werkzeuge Kollektive und Seiten auf, lesen und durchsuchen Seiten, erstellen leere Seiten, bearbeiten deren Markdown und verschieben oder benennen sie innerhalb ihres Kollektivs um; das Löschen von Seiten wird nicht angeboten. Gewünscht in [#22](https://github.com/sintax-tech/mcp-for-nextcloud/issues/22).

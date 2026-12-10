@@ -116,10 +116,8 @@ Plus:
 
    Passe Pfade und den Benutzer des Webservers an deine Umgebung an. Mit Docker führst du `occ` im Container aus.
 
-Danach **konfigurieren** unter *Verwaltungseinstellungen → MCP for Cloud* (die App hat einen eigenen Eintrag mit Symbol im Einstellungsmenü): den Dienst einschalten, festlegen, wer sich verbinden darf (einzeln oder über eine native Nextcloud-Gruppe), Schreibrechte dort vergeben, wo sie nötig sind, und die System-Tags wählen, die sensible Dateien vom MCP-Zugriff ausschließen (Personen auf bestimmte Ordner, Kalender und Aufgabenlisten zu beschränken steht in [Ressourcenbereich](#ressourcenbereich)). Die Seite hat fünf Reiter, jeder mit eigener Adresse: **Übersicht** (Endpunkt zum Kopieren, Dienstschalter, App-Version, berechtigte und verbundene Benutzer, aktive Verbindungen und das bearbeitbare Checkout-Upload-Limit in MiB, neben der Obergrenze `post_max_size` von PHP), **Zugriff und Berechtigungen** (die Matrix **Berechtigungen** — mit Suche, Gruppe, Filtern „wer sich verbinden darf / verbunden“ und nach App, fester Namensspalte, einer Stufe pro Modul in jeder Zelle (Keine, Lesen, Bearbeiten, Voll, mit einer Ansicht Vorgänge), nur die echten Ausnahmen markiert, einem Aktionsmenü pro Zeile, einer Auswahlleiste, die mehrere Personen nach einer Bestätigung ändert, die zählt, wer sich ändert, „Rückgängig“ für 10 Sekunden und Blättern oben und unten — und dem Editor **Gruppenberechtigungen**, um *Verbindung möglich* und Modulvorgänge an native Nextcloud-Gruppen zu vergeben, mit Vorschau vor dem Speichern; mit dem Zurücksetzen individueller Ausnahmen auf die Gruppenvererbung (Vorschau, Rückgängig) und einer **Zugriffsprüfung**, siehe [Individuelle Ausnahmen, Zurücksetzen und die Zugriffsprüfung](#individuelle-ausnahmen-zurücksetzen-und-die-zugriffsprüfung); und dem Editor **Ressourcenbereich**, mit der Beschränkung einer Person auf Ordner, Kalender und Aufgabenlisten, siehe [Ressourcenbereich](#ressourcenbereich)), **Clients und Verbindungen** (OAuth-Clients und aktive Verbindungen), **Datenschutz** (**Vom MCP-Zugriff ausgeschlossen**, die System-Tags, die Dateien ausschließen) und **Erweitert** (**Serverprotokoll**: die Gruppen, deren Mitglieder es neben den Administrierenden lesen dürfen, **Protokoll-Datenschutz**: der Schalter, der den Text der Protokollmeldungen ausblendet, solange Dateien per Tag ausgeschlossen sind, und **OCR**).
 
-Gruppen mit Zugriff auf das Serverprotokoll, Gruppenberechtigungen, Richtlinienrevisionen und Ressourcenbereiche liegen in den eigenen versionierten Tabellen der App, automatisch angelegt durch ihre nativen Migrationen, ohne Terminalbefehl. Vorhandene Serverprotokoll-Gruppen aus appconfig werden beim ersten Lesen importiert. Die Verwaltungs-APIs liefern `version`/`revision` bei GET und verlangen sie beim Schreiben; veraltete Speicherungen erhalten 409, ohne gleichzeitige Änderungen zu überschreiben.
-
+**Konfigurieren** unter *Verwaltungseinstellungen → MCP for Cloud*: Dienst einschalten, festlegen, wer sich verbinden darf, Schreibrechte vergeben und Ausschluss-Tags wählen. Die Admin-Seite (Reiter, Berechtigungsmatrix, Gruppenberechtigungen, Zugriffsprüfung, Ressourcenbereich, Ausschlüsse) ist in der [Funktionsreferenz](docs/de/features.md#sicherheit) beschrieben.
 ## 🔌 Client verbinden
 
 Jeder Client spricht mit derselben URL, `https://cloud.example.com/apps/mcp/`, und authentifiziert sich als die Person, die ihn benutzt, mit deren eigenen Rechten. Nur der Authentifizierungsschritt unterscheidet sich:
@@ -230,7 +228,7 @@ curl -u 'alice:APP-PASSWORD' \
 - **Nextcloud-ACLs gelten immer;** ein optionaler Ressourcenbereich kann den Zugriff einschränken, System-Tag-Ausschlüsse verbergen sensible Dateien vollständig (fail-closed).
 - **Ohne deine ausdrückliche Bestätigung** (`confirm: true`) wird nichts geschrieben; der Server speichert keinen Freigabezustand, keine Tokens, keine Datensätze.
 
-[Sicherheitsmodell, Garantien, Grenzen und Ausschlüsse in der Funktionsreferenz](docs/de/features.md#security)
+[Sicherheitsmodell, Garantien, Grenzen und Ausschlüsse in der Funktionsreferenz](docs/de/features.md#sicherheit)
 
 ## 🛠️ Entwicklung
 

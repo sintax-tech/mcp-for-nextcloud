@@ -159,7 +159,7 @@ class McpProtocol {
 			return $prompt === null ? $this->error($id, -32602, 'Invalid params') : $this->result($id, $prompt);
 		}
 		if ($method === 'resources/list') {
-			return $this->legacyResourceList($id, $params, $userId, $chatApps);
+			return $this->legacyResourceList($id, $params, $userId);
 		}
 		if ($method === 'resources/templates/list') {
 			return $this->legacyResourceTemplates($id, $params, $userId);
@@ -242,20 +242,20 @@ class McpProtocol {
 	}
 
 	/**
-	 * Handles resources/list for protocol versions before 2026-07-28, returning the plain resource page.
+	 * Handles legacy resources/list. Views are discovered through the tool metadata and read by URI.
 	 *
 	 * @param int|string $id JSON-RPC request id
 	 * @param array<string, mixed> $params request params; `cursor` selects the page
 	 * @param string $userId authenticated user
 	 * @return array<string, mixed> JSON-RPC result, or -32601 when resources are unavailable, or -32602 for a bad cursor
 	 */
-	private function legacyResourceList(int|string $id, array $params, string $userId, bool $chatApps): array {
+	private function legacyResourceList(int|string $id, array $params, string $userId): array {
 		if ($this->resources === null) {
 			return $this->error($id, -32601, 'Method not found');
 		}
 		try {
 			$cursor = isset($params['cursor']) ? (string)$params['cursor'] : null;
-			return $this->result($id, $this->resources->list($userId, $cursor, $chatApps));
+			return $this->result($id, $this->resources->list($userId, $cursor));
 		} catch (InvalidArgumentException $e) {
 			return $this->error($id, -32602, $this->safeMessage($e->getMessage()));
 		}
@@ -289,6 +289,7 @@ class McpProtocol {
 	 * @param int|string $id JSON-RPC request id
 	 * @param array<string, mixed> $params request params; `uri` names the resource
 	 * @param string $userId authenticated user
+	 * @param bool $chatApps whether this request may read a view resource
 	 * @return array<string, mixed> JSON-RPC result with `contents`, or an error (-32601 unavailable, -32602 bad uri, -32002 unreadable)
 	 */
 	private function legacyResourceRead(int|string $id, array $params, string $userId, bool $chatApps): array {
@@ -316,6 +317,7 @@ class McpProtocol {
 	 * @param array<string, mixed> $params request params; `cursor` selects the page
 	 * @param string $userId authenticated user
 	 * @param array<string, mixed> $meta `_meta` echoed back in the result
+	 * @param bool $chatApps whether to list the negotiated view resources
 	 * @return array<string, mixed> JSON-RPC result, or -32601 (HTTP 404) when resources are unavailable, or -32602 for a bad cursor
 	 */
 	private function modernResourceList(int|string $id, array $params, string $userId, array $meta, bool $chatApps): array {
@@ -374,6 +376,7 @@ class McpProtocol {
 	 * @param array<string, mixed> $params request params; `uri` names the resource
 	 * @param string $userId authenticated user
 	 * @param array<string, mixed> $meta `_meta` echoed back in the result
+	 * @param bool $chatApps whether this request may read a view resource
 	 * @return array<string, mixed> JSON-RPC result with `contents`, or an error (-32601 unavailable, -32602 bad uri or unreadable resource)
 	 */
 	private function modernResourceRead(int|string $id, array $params, string $userId, array $meta, bool $chatApps): array {

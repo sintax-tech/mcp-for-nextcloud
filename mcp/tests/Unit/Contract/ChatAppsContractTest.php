@@ -53,6 +53,11 @@ final class ChatAppsContractTest extends TestCase {
 		self::assertSame($negotiated, isset($tools['files_edit']->_meta->ui));
 		self::assertSame($negotiated, isset($tools['files_list']->_meta->ui));
 		self::assertNotEmpty($tools['files_import_attachment']->_meta->{'openai/fileParams'});
+		if (!$negotiated) {
+			foreach ($tools as $tool) {
+				self::assertSame([], array_diff(array_keys((array)($tool->_meta ?? [])), ['openai/fileParams']), $tool->name);
+			}
+		}
 		if ($negotiated) {
 			$meta = $tools[McpProtocol::TOOL]->_meta;
 			self::assertSame(ChatAppResources::STATUS_URI, $meta->ui->resourceUri);
@@ -66,10 +71,13 @@ final class ChatAppsContractTest extends TestCase {
 		}
 
 		$resources = $harness->request('resources/list', $params, $version)['body']->result->resources;
-		self::assertSame($negotiated ? ['mcp://guide', ChatAppResources::STATUS_URI] : ['mcp://guide'], array_column($resources, 'uri'));
+		$listed = $modern && $negotiated;
+		self::assertSame($listed ? ['mcp://guide', ChatAppResources::STATUS_URI] : ['mcp://guide'], array_column($resources, 'uri'));
+		if ($listed) {
+			self::assertSame(ChatAppsNegotiation::MIME, $resources[1]->mimeType);
+		}
 		$read = $harness->request('resources/read', $params + ['uri' => ChatAppResources::STATUS_URI], $version)['body'];
 		if ($negotiated) {
-			self::assertSame(ChatAppsNegotiation::MIME, $resources[1]->mimeType);
 			self::assertFalse(isset($read->result->_meta->ui));
 			$content = $read->result->contents[0];
 			self::assertSame(ChatAppResources::STATUS_URI, $content->uri);

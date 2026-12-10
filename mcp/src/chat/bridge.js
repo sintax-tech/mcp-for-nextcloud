@@ -6,7 +6,7 @@
 /**
  * Connect a packaged view to its sandbox parent with MCP Apps JSON-RPC.
  * Each view explicitly lists the read-only server tools it can invoke.
- * @param {{name: string, version: string, tools: string[], onContext: Function, onInput?: Function, onResult?: Function}} view
+ * @param {{name: string, version: string, tools: string[], onContext: Function, onInput?: Function, onResult?: Function, onCancel?: Function}} view
  * @return {{connect: Function, callTool: Function, sendMessage: Function, updateModelContext: Function}}
  */
 function createMcpAppBridge(view) {
@@ -99,6 +99,9 @@ function createMcpAppBridge(view) {
 			break
 		case 'ui/notifications/tool-result':
 			view.onResult?.(message.params)
+			break
+		case 'ui/notifications/tool-cancelled':
+			view.onCancel?.(message.params)
 			break
 		}
 	}

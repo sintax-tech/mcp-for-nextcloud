@@ -189,6 +189,8 @@ class ResourceRegistry {
 	/**
 	 * Renders the tool guide for this user's available tools.
 	 *
+	 * @param string $userId authenticated user
+	 * @param bool $chatApps whether to include guidance on chat views
 	 * @return array{contents: list<array{uri:string, mimeType:string, text:string}>}
 	 */
 	private function readGuide(string $userId, bool $chatApps): array {

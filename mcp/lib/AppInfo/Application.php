@@ -14,7 +14,7 @@ use OCA\Mcp\Access\Excluding\Personal\{PersonalMarks, PersonalMarksFacade};
 use OCA\Mcp\Access\Excluding\Cards\CardProtectionReadProvider;
 use OCA\Mcp\Access\Excluding\Events\{CalendarEventProtectionProvider, CalendarOccurrenceProtectionProvider};
 use OCA\Mcp\Access\Policy\PolicyWriter;
-use OCA\Mcp\Mcp\Apps\{ChatAppResources, ChatAppsNegotiation};
+use OCA\Mcp\Mcp\Apps\{ChatAppResources, ChatAppsNegotiation, InstanceBranding};
 use OCA\Mcp\Mcp\Protocol\McpProtocol;
 use OCA\Mcp\Mcp\Protocol\ServerIdentity;
 use OCA\Mcp\Mcp\Prompts\PromptCatalog;
@@ -123,6 +123,8 @@ class Application extends App implements IBootstrap {
 			$c->get(GuestRestrictions::class),
 			$c->get(CapabilityRegistry::class),
 		));
+		$context->registerService(InstanceBranding::class, static fn (ContainerInterface $c): InstanceBranding =>
+			ThemingBranding::fromDefaults($c->get(Defaults::class), $c->get(IConfig::class)));
 		$context->registerService(ResourceRegistry::class, static fn (ContainerInterface $c): ResourceRegistry => new ResourceRegistry(
 			$c->get(ToolRegistry::class),
 			$c->get(GrantPolicy::class),
@@ -136,7 +138,7 @@ class Application extends App implements IBootstrap {
 			// nc://files answers to the Files gate, the resource scope included; nc://notes keeps the plain guard (D4).
 			$c->get(\OCA\Mcp\Access\ResourceScope\FilesAccessGuard::class),
 			$c->get(GuestRestrictions::class),
-			new ChatAppResources(ThemingBranding::fromDefaults($c->get(Defaults::class), $c->get(IConfig::class))),
+			$c->get(ChatAppResources::class),
 		));
 		$context->registerService(McpProtocol::class, static fn (ContainerInterface $c): McpProtocol => new McpProtocol(
 			$c->get(ToolRegistry::class),

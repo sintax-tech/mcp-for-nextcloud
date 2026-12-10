@@ -12,6 +12,7 @@
 	const states = document.getElementById('mcp-status-states').content
 	let state = 'pending'
 	let canCheck = false
+	let attempt
 	let translate = (text) => text
 
 	/** @param {'pending'|'available'|'unavailable'} next state represented in the live region */
@@ -39,6 +40,10 @@
 			render(state)
 		},
 		onResult: showResult,
+		onCancel() {
+			attempt = undefined
+			render('unavailable')
+		},
 	})
 
 	applyMcpBranding(branding)
@@ -50,10 +55,15 @@
 	button.addEventListener('click', async () => {
 		if (button.disabled) return
 		render('pending')
+		const current = bridge.callTool('mcp_status')
+		attempt = current
 		try {
-			showResult(await bridge.callTool('mcp_status'))
+			const result = await current
+			if (attempt === current) showResult(result)
 		} catch {
-			render('unavailable')
+			if (attempt === current) render('unavailable')
+		} finally {
+			if (attempt === current) attempt = undefined
 		}
 	})
 })()

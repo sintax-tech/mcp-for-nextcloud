@@ -65,27 +65,19 @@ class ToolRegistry {
 	 * A writing tool is published with the `confirm` argument {@see WriteGate} adds, so the model reads the
 	 * rule in the schema of every write it may call; a read tool is published exactly as the module wrote it.
 	 *
-	 * @param string $userId authenticated user
-	 * A tool that declares extension metadata publishes it as `_meta` (for example `openai/fileParams`, which tells a
-	 * client which argument carries a file it uploads); the others are published without the key.
+	 * The guide is the first tool of the list: it is how the model finds out about the others, so a client
+	 * that only shows the beginning of the list still shows it.
 	 *
+	 * @param string $userId authenticated user
+	 * @param bool $chatApps whether to publish chat view metadata and app-only tools
 	 * @return list<array{name:string, title:string, description:string, inputSchema:array<string, mixed>, annotations:array<string, bool|string>, _meta?:array<string, mixed>}> tools the user may call now
 	 */
 	public function list(string $userId, bool $chatApps = false): array {
 		$definitions = $this->definitions($userId, $chatApps);
 		array_unshift($definitions, $this->present($this->guide()->definition(), $chatApps));
-		return array_map(
-			// tools/list carries only what a client needs to show and validate the tool; the grant module,
-			// the operation and the app stay inside the server, for the guide.
-			static fn (array $definition): array => [
-				'name' => $definition['name'],
-				'title' => $definition['title'],
-				'description' => $definition['description'],
-				'inputSchema' => $definition['inputSchema'],
-				'annotations' => $definition['annotations'],
-			] + (isset($definition['_meta']) ? ['_meta' => $definition['_meta']] : []),
-			$definitions,
-		);
+		// Grant modules and operations are internal to the server and its guide.
+		$fields = array_fill_keys(['name', 'title', 'description', 'inputSchema', 'annotations', '_meta'], true);
+		return array_map(static fn (array $definition): array => array_intersect_key($definition, $fields), $definitions);
 	}
 
 	/**
@@ -96,6 +88,7 @@ class ToolRegistry {
 	 * the registry did to a schema before answering tools/list is what the guide describes.
 	 *
 	 * @param string $userId authenticated user
+	 * @param bool $chatApps whether to include app-only tools and their view metadata
 	 * @return list<array<string, mixed>> one entry per tool the user may call now, guide excluded; a tool whose grant
 	 *     is unknown (GrantUnknown) is left out
 	 * @throws PolicyUnavailable when the policy or a role cannot be read
@@ -134,6 +127,7 @@ class ToolRegistry {
 	 * @param string $name tool name
 	 * @param array<string, mixed> $arguments raw arguments from tools/call
 	 * @param string $userId authenticated user
+	 * @param bool $chatApps whether app-only tools may be called
 	 * @return array{content: list<array{type:string, text:string}>, isError?: bool} MCP tool result
 	 * @throws InvalidArgumentException for unknown, hidden or invalid calls (JSON-RPC -32602)
 	 * @throws PolicyUnavailable when the grant or the role cannot be resolved now (the endpoint answers 503)
@@ -243,6 +237,7 @@ class ToolRegistry {
 	 *
 	 * @param array<string, mixed> $arguments validated arguments of the guide call
 	 * @param string $userId authenticated user
+	 * @param bool $chatApps whether to include guidance on chat views
 	 * @return array{content: list<array{type:string, text:string}>, structuredContent: array<string, mixed>, isError?: bool}
 	 */
 	private function describe(array $arguments, string $userId, bool $chatApps): array {
@@ -258,6 +253,7 @@ class ToolRegistry {
 	 * guide both describe the `confirm` argument of every write.
 	 *
 	 * @param array<string, mixed> $definition a tool definition of a module, or of the guide itself
+	 * @param bool $chatApps whether to publish view metadata
 	 * @return array{name:string, title:string, description:string, inputSchema:array<string, mixed>, annotations:array<string, bool|string>, module:string, operation:string, app?:string, apps?:list<string>, grantAnyOf?:list<string>, grantAllOf?:list<string>, _meta?:array<string, mixed>}
 	 */
 	private function present(array $definition, bool $chatApps): array {

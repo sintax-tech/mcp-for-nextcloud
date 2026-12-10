@@ -86,7 +86,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later AND Apache-2.0
 /**
  * Connect a packaged view to its sandbox parent with MCP Apps JSON-RPC.
  * Each view explicitly lists the read-only server tools it can invoke.
- * @param {{name: string, version: string, tools: string[], onContext: Function, onInput?: Function, onResult?: Function}} view
+ * @param {{name: string, version: string, tools: string[], onContext: Function, onInput?: Function, onResult?: Function, onCancel?: Function}} view
  * @return {{connect: Function, callTool: Function, sendMessage: Function, updateModelContext: Function}}
  */
 function createMcpAppBridge(view) {
@@ -179,6 +179,9 @@ function createMcpAppBridge(view) {
 			break
 		case 'ui/notifications/tool-result':
 			view.onResult?.(message.params)
+			break
+		case 'ui/notifications/tool-cancelled':
+			view.onCancel?.(message.params)
 			break
 		}
 	}
@@ -329,6 +332,7 @@ function applyMcpBranding(branding) {
 	const states = document.getElementById('mcp-status-states').content
 	let state = 'pending'
 	let canCheck = false
+	let attempt
 	let translate = (text) => text
 
 	/** @param {'pending'|'available'|'unavailable'} next state represented in the live region */
@@ -356,6 +360,10 @@ function applyMcpBranding(branding) {
 			render(state)
 		},
 		onResult: showResult,
+		onCancel() {
+			attempt = undefined
+			render('unavailable')
+		},
 	})
 
 	applyMcpBranding(branding)
@@ -367,10 +375,15 @@ function applyMcpBranding(branding) {
 	button.addEventListener('click', async () => {
 		if (button.disabled) return
 		render('pending')
+		const current = bridge.callTool('mcp_status')
+		attempt = current
 		try {
-			showResult(await bridge.callTool('mcp_status'))
+			const result = await current
+			if (attempt === current) showResult(result)
 		} catch {
-			render('unavailable')
+			if (attempt === current) render('unavailable')
+		} finally {
+			if (attempt === current) attempt = undefined
 		}
 	})
 })()

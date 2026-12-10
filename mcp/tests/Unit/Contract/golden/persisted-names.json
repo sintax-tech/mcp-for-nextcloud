@@ -154,6 +154,7 @@
             "OCA\\Mcp\\Modules\\Collectives\\Integration\\CollectivesMarkdownPolicy",
             "OCA\\Mcp\\Mcp\\Tools\\Discovery\\CapabilityRegistry",
             "OCA\\Mcp\\Mcp\\Tools\\ToolRegistry",
+            "OCA\\Mcp\\Mcp\\Apps\\InstanceBranding",
             "OCA\\Mcp\\Mcp\\Resources\\ResourceRegistry",
             "OCA\\Mcp\\Mcp\\Protocol\\McpProtocol"
         ],

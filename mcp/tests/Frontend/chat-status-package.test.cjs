@@ -126,6 +126,35 @@ test('packaged view completes initialization, renders status, and calls the read
 	assert.deepEqual(view.sends.at(-1), { jsonrpc: '2.0', id: 'close', result: {} })
 })
 
+test('the packaged diagnostic can retry after tool cancellation', { skip }, async () => {
+	const view = mount()
+	await initialize(view, { locale: 'en', theme: 'light' })
+	const cancellation = { method: 'ui/notifications/tool-cancelled', params: { reason: 'cancelled' } }
+
+	assert.equal(view.button.disabled, true)
+	view.deliver(cancellation, {})
+	assert.equal(view.button.disabled, true)
+	view.deliver(cancellation)
+	assert.equal(view.status.textContent, 'Could not check the MCP connection.')
+	assert.equal(view.button.disabled, false)
+
+	const abandoned = view.button.click()
+	const firstCall = view.sends.at(-1)
+	assert.equal(firstCall.method, 'tools/call')
+	view.deliver(cancellation)
+	const retry = view.button.click()
+	const secondCall = view.sends.at(-1)
+	assert.notEqual(firstCall.id, secondCall.id)
+	view.deliver({ id: firstCall.id, result })
+	await abandoned
+	assert.equal(view.button.disabled, true)
+	assert.equal(view.status.textContent, 'Checking the MCP connection…')
+	view.deliver({ id: secondCall.id, result })
+	await retry
+	assert.equal(view.status.textContent, 'MCP connection available')
+	assert.equal(view.button.disabled, false)
+})
+
 test('the bridge forwards only declared tool names and supports host messages and model context', { skip }, async () => {
 	const view = mount()
 	await initialize(view, { theme: 'light' })

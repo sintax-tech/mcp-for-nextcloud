@@ -10916,13 +10916,6 @@
                         "title": "Tool guide",
                         "description": "Describes the tools this user can call, their parameters and limits.",
                         "mimeType": "text/markdown"
-                    },
-                    {
-                        "uri": "ui://mcp/cloud-status-v1.html",
-                        "name": "mcp_status_view",
-                        "title": "MCP connection status",
-                        "description": "Shows whether the MCP connection is available.",
-                        "mimeType": "text/html;profile=mcp-app"
                     }
                 ]
             }

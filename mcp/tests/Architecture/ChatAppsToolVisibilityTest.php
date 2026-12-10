@@ -13,6 +13,7 @@ use OCA\Mcp\Mcp\Apps\ToolUi;
 use OCA\Mcp\Mcp\Confirmation\WriteGate;
 use OCA\Mcp\Mcp\Protocol\ConnectionStatusTool;
 use OCA\Mcp\Mcp\Tools\{CatalogModule, ToolContext, ToolDefinition, ToolModule, WriteTool};
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /** Every tool callable by a packaged view has an explicit read-only declaration. */
@@ -41,16 +42,50 @@ final class ChatAppsToolVisibilityTest extends TestCase {
 		ChatAppsWriteFixture::toolDefinitions();
 	}
 
-	/** The raw metadata field cannot opt a legacy definition into app calls. */
-	public function testLegacyModuleCannotBypassTheDeclarationUsingRawMetadata(): void {
+	/** @return iterable<string, array{array<string, mixed>}> raw metadata that cannot opt a tool into view features */
+	public static function forbiddenRawMetadata(): iterable {
+		yield 'nested UI' => [['ui' => ['visibility' => ['app']]]];
+		yield 'flat resource URI' => [['ui/resourceUri' => 'ui://mcp/fixture']];
+		yield 'output template' => [['openai/outputTemplate' => 'ui://mcp/fixture']];
+		yield 'widget access' => [['openai/widgetAccessible' => true]];
+		yield 'private widget tool' => [['openai/visibility' => 'private']];
+		yield 'unreviewed extension' => [['example.com/visibility' => 'app']];
+	}
+
+	/** @param array<string, mixed> $metadata raw view metadata on a catalog write */
+	#[DataProvider('forbiddenRawMetadata')]
+	public function testCatalogRefusesRawViewMetadata(array $metadata): void {
+		ChatAppsWritingToolFixture::$metadata = $metadata;
+		try {
+			$this->expectException(LogicException::class);
+			$this->expectExceptionMessage('Use ToolUi to declare MCP Apps');
+			ChatAppsWriteFixture::toolDefinitions();
+		} finally {
+			ChatAppsWritingToolFixture::$metadata = [];
+		}
+	}
+
+	/** @param array<string, mixed> $metadata raw view metadata on a legacy write */
+	#[DataProvider('forbiddenRawMetadata')]
+	public function testLegacyModuleRefusesRawViewMetadata(array $metadata): void {
 		$module = $this->createMock(ToolModule::class);
 		$module->method('definitions')->willReturn([[
-			'name' => 'notes_test_write', 'operation' => 'edit', '_meta' => ['ui' => ['visibility' => ['app']]],
+			'name' => 'notes_test_write', 'operation' => 'edit', '_meta' => $metadata,
 		]]);
 		$this->expectException(LogicException::class);
 		$this->expectExceptionMessage('Use ToolUi to declare MCP Apps');
 		ToolUi::definitions($module);
 	}
+
+	/** Publish upload hints while dropping all view fields when the admin switch is off. */
+	public function testMetadataPublicationWithViewsDisabled(): void {
+		$definition = [
+			'ui' => new ToolUi(resourceUri: 'ui://mcp/fixture'),
+			'_meta' => ['openai/fileParams' => ['file'], 'openai/widgetAccessible' => true],
+		];
+		self::assertSame(['_meta' => ['openai/fileParams' => ['file']]], ToolUi::publish($definition, false));
+	}
+
 }
 
 /** Catalog that violates the app visibility rule. */
@@ -63,9 +98,13 @@ final class ChatAppsWriteFixture extends CatalogModule {
 
 /** Valid write interface with an invalid visibility declaration. */
 final class ChatAppsWritingToolFixture implements WriteTool {
+	/** @var array<string, mixed> raw metadata mutant, or empty to test the declared visibility */
+	public static array $metadata = [];
+
 	/** @return ToolDefinition intentionally unsafe declaration */
 	public static function definition(): ToolDefinition {
-		return new ToolDefinition('notes_test_write', 'notes', 'edit', 'Test write', [], ui: new ToolUi(visibility: ['model', 'app']));
+		return new ToolDefinition('notes_test_write', 'notes', 'edit', 'Test write', [],
+			meta: self::$metadata, ui: self::$metadata === [] ? new ToolUi(visibility: ['model', 'app']) : null);
 	}
 
 	/** @param array<string, mixed> $arguments tool args @param ToolContext $context authenticated caller @return array<string, mixed> plan */

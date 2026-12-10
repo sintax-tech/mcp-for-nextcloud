@@ -1,0 +1,92 @@
+{
+  "text-edit": {
+    "content": [{"type": "text", "text": "Edit /Projects/Studio/Workshop.md. The Studio team can see the change. A copy is saved first in /MCP backups. Nothing was changed."}],
+    "structuredContent": {
+      "writeCard": {
+        "mode": "plan",
+        "title": "**Edit file**",
+        "rows": [
+          {"kind": "target", "text": "Overwrite the content of **/Projects/Studio/Workshop.md** with the new text."},
+          {"kind": "field", "text": "Lines removed: 1; lines added: 1."},
+          {"kind": "diff", "before": "Workshop starts at 10:00 in Room A.", "after": "Workshop starts at 10:30 in Room B."},
+          {"kind": "affected", "text": "It is in the team folder **Studio**, so other members see the change."},
+          {"kind": "safeguard", "text": "A copy of the current file is saved first in **/MCP backups**."}
+        ],
+        "truncated": false,
+        "omittedRows": 0
+      }
+    }
+  },
+  "spreadsheet": {
+    "content": [{"type": "text", "text": "Write cells in the Workshop Budget sheet. Nothing was changed."}],
+    "structuredContent": {
+      "writeCard": {
+        "mode": "plan",
+        "title": "**Edit spreadsheet cells**",
+        "rows": [
+          {"kind": "target", "text": "Write cells in sheet **Supplies** of **/Projects/Workshop Budget.xlsx**."},
+          {"kind": "diff", "label": "B2", "before": "«120»", "after": "«145»"},
+          {"kind": "diff", "label": "B3", "before": "«60»", "after": "«75»"},
+          {"kind": "diff", "label": "B4", "before": "«5»", "after": "«8»"},
+          {"kind": "diff", "label": "B5", "before": "«24»", "after": "«32»"},
+          {"kind": "diff", "label": "B6", "before": "(empty)", "after": "«12»"},
+          {"kind": "diff", "label": "B7", "before": "«10»", "after": "«15»"},
+          {"kind": "diff", "label": "B8", "before": "«6»", "after": "«9»"},
+          {"kind": "diff", "label": "B9", "before": "(empty)", "after": "«3»"},
+          {"kind": "safeguard", "text": "A copy of the current file is saved first in **/MCP backups**."}
+        ],
+        "truncated": true,
+        "omittedRows": 12
+      }
+    }
+  },
+  "event": {
+    "content": [{"type": "text", "text": "Update the Studio workshop in the Team calendar. Nothing was changed."}],
+    "structuredContent": {
+      "writeCard": {
+        "mode": "plan",
+        "title": "**Edit event**",
+        "rows": [
+          {"kind": "target", "text": "Update event in *Team*: **Studio workshop**"},
+          {"kind": "field", "text": "When: 2026-12-16, 10:00–11:00 → 10:30–11:30"},
+          {"kind": "field", "text": "Location: Room A → Room B"},
+          {"kind": "affected", "text": "Participants: Alex Chen, Robin Diaz"},
+          {"kind": "affected", "text": "Invitations: The calendar server will be asked to send updated invitations."}
+        ],
+        "truncated": false,
+        "omittedRows": 0
+      }
+    }
+  },
+  "deletion": {
+    "content": [{"type": "text", "text": "Delete /Projects/Studio/Room draft.md. Recoverability is not guaranteed. Nothing was changed."}],
+    "structuredContent": {
+      "writeCard": {
+        "mode": "plan",
+        "title": "**Delete file or folder**",
+        "rows": [
+          {"kind": "target", "text": "Delete file: **/Projects/Studio/Room draft.md**"},
+          {"kind": "warning", "text": "Nextcloud tries to move the item to the trash bin and may permanently delete it if that fails. Recovery is not guaranteed."}
+        ],
+        "truncated": false,
+        "omittedRows": 0
+      }
+    }
+  },
+  "receipt": {
+    "content": [{"type": "text", "text": "The edited file is /Projects/Studio/Workshop.md and the original was kept in /MCP backups."}],
+    "structuredContent": {
+      "writeCard": {
+        "mode": "receipt",
+        "title": "Edit file",
+        "rows": [
+          {"kind": "target", "label": "Path", "text": "/Projects/Studio/Workshop.md"},
+          {"kind": "safeguard", "label": "Backup", "text": "/MCP backups/Workshop.md.bak"},
+          {"kind": "field", "label": "Size", "text": "924"}
+        ],
+        "truncated": false,
+        "omittedRows": 0
+      }
+    }
+  }
+}

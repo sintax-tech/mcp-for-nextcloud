@@ -1,0 +1,56 @@
+<!doctype html>
+<!--
+SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+SPDX-License-Identifier: AGPL-3.0-or-later
+-->
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Write card examples</title>
+	<style>
+		html, body { margin: 0; }
+		iframe { display: block; width: 100%; border: 0; }
+	</style>
+</head>
+<body>
+	<iframe title="Write card example" sandbox="allow-scripts" style="height: 8rem"></iframe>
+	<script>
+		'use strict'
+		const query = new URLSearchParams(location.search)
+		const frame = document.querySelector('iframe')
+		const hostContext = {
+			locale: query.get('locale') || 'en',
+			theme: query.get('theme') === 'dark' ? 'dark' : 'light',
+		}
+		const fixtureName = query.get('example') || 'text-edit'
+		// The fixture host reads only adjacent local test assets. The card iframe has no network access.
+		Promise.all([
+			fetch('./examples.json').then((response) => response.json()),
+			fetch('../../../js/mcp-chat-plan.html').then((response) => response.text()),
+		]).then(([examples, html]) => {
+			if (!Object.hasOwn(examples, fixtureName)) throw new Error('Unknown example')
+			window.addEventListener('message', (event) => {
+				if (event.source !== frame.contentWindow || event.data?.jsonrpc !== '2.0') return
+				const send = (message) => frame.contentWindow.postMessage({ jsonrpc: '2.0', ...message }, '*')
+				const { id, method, params } = event.data
+				if (method === 'ui/initialize') {
+					send({ id, result: { protocolVersion: '2026-01-26', hostContext } })
+				}
+				if (method === 'ui/notifications/initialized') {
+					send({ method: 'ui/notifications/tool-result', params: examples[fixtureName] })
+				}
+				if (method === 'ui/notifications/size-changed' && Number.isInteger(params?.height)) {
+					frame.style.height = Math.max(0, Math.min(2500, params.height)) + 'px'
+				}
+			})
+			const branding = JSON.stringify({ name: 'Nextcloud', accent: '#00679e', logo: null })
+			frame.srcdoc = html.replace('id="mcp-branding">{}<' + '/script>', 'id="mcp-branding">' + branding + '</' + 'script>')
+		}).catch((error) => {
+			const message = document.createElement('p')
+			message.textContent = error.message
+			frame.replaceWith(message)
+		})
+	</script>
+</body>
+</html>

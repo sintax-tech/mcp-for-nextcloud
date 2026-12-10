@@ -87,6 +87,7 @@ path = [
   "mcp/tests/Unit/Tools/Polls/polls-characterization.json",
   "mcp/tests/Unit/Tools/Tables/tables-characterization.json",
   "mcp/tests/fixtures/calendar-characterization.json",
+  "mcp/tests/fixtures/chat-plan/examples.json",
   "mcp/tests/fixtures/contacts-characterization.json",
   "mcp/tests/fixtures/mail-draft-html-corpus.json",
   "mcp/tests/fixtures/mail-draft-html-parity.json",

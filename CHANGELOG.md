@@ -7,7 +7,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 All notable changes to the native Nextcloud app (`mcp/`). Versions follow `mcp/appinfo/info.xml`.
 
-## 1.7.0 — <!-- TODO REL: date -->
+## 1.7.0 — 2026-12-10
 
 MCP for Cloud 1.7.0 brings interactive views into compatible chats. Review a planned change and its receipt, explore Calendar availability, or browse Files. This release adds Deck comments, read-only News access, and optional pagination for folder listings. The catalog adds five tools and three permissions. The new permissions are denied by default on a new install. There is no new database table.
 
@@ -36,7 +36,7 @@ No fixes to behavior released in 1.6.0.
 - **Files pagination.** Explicit pages allow 1 to 50 entries. Changes in a folder can shift offsets between pages.
 - **Deck comments.** Listings default to 20 comments, with up to 100 per page and a maximum starting offset of 10,000. If a publish result is unconfirmed, check the card in Deck before trying again.
 - **News.** Article pages default to 50 items and allow up to 100, newest publication date and ID first. Follow `nextCursor` with the same filters. Unfiltered calls scan your articles in batches for exact ordering and totals. Article previews consider at most 512 KiB of source HTML and return up to 100,000 characters.
-- **Validation coverage:** <!-- TODO REL -->
+- **Validation coverage:** Authenticated MCP HTTP tests on Nextcloud 34.0.4 with MariaDB and 35.0.1 with SQLite covered chat-view negotiation, resource delivery and instance branding, write plans and receipts, Calendar availability, and Files browsing and previews. The view-negotiation and Files tests used OAuth. Calendar checks exercised native CalDAV free/busy, privacy of event details, and planning and confirming an event at a suggested time. OAuth HTTP tests covered reading and posting card comments and replies with Deck 1.18.5 and 1.19.0. A native upgrade from MCP for Cloud 1.6.0 verified the Deck permissions migration. News reads passed on Nextcloud 34.0.4 with News 28.7.0 and 29.0.0, and on Nextcloud 35.0.1 with News 29.0.0, using MariaDB. Five Calendar and Tasks effect contracts passed on PHP 8.3 without Intl.
 
 ### Compatibility
 

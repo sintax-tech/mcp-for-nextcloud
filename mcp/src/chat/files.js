@@ -261,6 +261,7 @@
 		canBrowse = !!capabilities?.serverTools
 		if (awaitingInitial) initialTimeout = window.setTimeout(() => {
 			loading = false
+			status = 'See the file list in the chat.'
 			controls()
 		}, 10000)
 		loadInitialFolder()

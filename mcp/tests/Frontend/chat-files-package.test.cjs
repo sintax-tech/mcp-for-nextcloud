@@ -150,10 +150,16 @@ test('the previous page stops at the current offset when it is smaller than the 
 test('the initial tool result can arrive after loading is released until navigation begins', { skip }, async () => {
 	const { view } = await start(null)
 	;[...view.timers.values()][0]()
+	assert.equal(view.get('status').textContent, 'See the file list in the chat.')
 	assert.equal(view.get('root').disabled, false)
 	view.deliver({ method: 'ui/notifications/tool-result', params: sample.root })
 	assert.equal(view.rows.length, 3)
 	assert.equal(view.get('status').textContent, '')
+
+	const { view: withoutTools } = await start(null, 'en', {})
+	;[...withoutTools.timers.values()][0]()
+	assert.equal(withoutTools.get('status').textContent, 'See the file list in the chat.')
+	assert.equal(withoutTools.get('root').disabled, true)
 
 	const { view: navigated } = await start(null)
 	;[...navigated.timers.values()][0]()

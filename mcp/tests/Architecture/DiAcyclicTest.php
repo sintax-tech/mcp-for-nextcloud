@@ -75,7 +75,7 @@ final class DiAcyclicTest extends TestCase {
 		$sources = $resolver->get(\OCA\Mcp\Platform\Meetings\PreparationSources::class);
 		self::assertSame(['calendar', 'mail', 'deck', 'files'], $sources->available());
 		self::assertNotEmpty($tools);
-		self::assertCount(19, Application::MODULES);
+		self::assertCount(20, Application::MODULES);
 		$captured = array_keys($resolver->factories); $invoked = array_keys($resolver->invoked); sort($captured); sort($invoked);
 		self::assertSame($captured, $invoked);
 		self::assertNotEmpty($resolver->edges);

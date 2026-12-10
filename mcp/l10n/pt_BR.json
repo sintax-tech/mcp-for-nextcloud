@@ -2995,6 +2995,16 @@
     "Adding file to the chat…" : "Adicionando arquivo ao chat…",
     "File selected for the chat." : "Arquivo selecionado para o chat.",
     "Could not select this file for the chat." : "Não foi possível selecionar este arquivo para o chat.",
-    "See the file list in the chat." : "Veja a lista de arquivos no chat."
+    "See the file list in the chat." : "Veja a lista de arquivos no chat.",
+    "news" : "Notícias",
+    "News" : "Notícias",
+    "News article not found." : "Artigo do Notícias não encontrado.",
+    "News feed not found." : "Feed do Notícias não encontrado.",
+    "News folder not found." : "Pasta do Notícias não encontrada.",
+    "News is currently unavailable." : "O Notícias está indisponível no momento.",
+    "List News feeds" : "Listar feeds do Notícias",
+    "List News items" : "Listar artigos do Notícias",
+    "Read News article" : "Ler artigo do Notícias",
+    "List and search feeds and read articles as untrusted plain text; starts off" : "Listar e pesquisar feeds e ler artigos como texto simples não confiável; começa desligado"
 },"pluralForm" : "nplurals=3; plural=(n == 0 || n == 1) ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;"
 }

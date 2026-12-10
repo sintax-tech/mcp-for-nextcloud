@@ -35,6 +35,7 @@ final class WritePlanContractTest extends TestCase {
 		\OCA\Mcp\Modules\People\PeopleModule::class,
 		\OCA\Mcp\Modules\Logs\LogsModule::class,
 		\OCA\Mcp\Modules\Activity\ActivityModule::class,
+		\OCA\Mcp\Modules\News\NewsModule::class,
 	];
 
 	/** @return array<class-string, class-string> test class of each writing module, which runs the contract with that module's fakes */

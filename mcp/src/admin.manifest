@@ -24,6 +24,7 @@ admin/access/levels/activity.js
 admin/access/levels/notifications.js
 admin/access/levels/availability.js
 admin/access/levels/status.js
+admin/access/levels/news.js
 admin/access/levels/routines.js
 admin/access/routine-grants.js
 admin/admin-levels.js

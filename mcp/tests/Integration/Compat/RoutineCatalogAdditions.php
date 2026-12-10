@@ -27,8 +27,10 @@ namespace OCA\Mcp\Tests\Integration\Compat;
  *   together with files.create or files.edit; no access level grants it.
  *
  * DK-47 adds the two opt-in Deck comment operations in 1.7.0.
- * ReleaseSixCatalogTest and DeckCommentsCatalogTest check the tool definitions. The legacy operation matrix must not invent cells for
- * tools or optional arguments that reuse existing operations, nor accept any unreviewed grant or reordering.
+ * NW-62 adds the read-only opt-in news.read operation in 1.7.0.
+ * ReleaseSixCatalogTest, DeckCommentsCatalogTest, and NewsCatalogTest check the tool definitions. The legacy
+ * operation matrix must not invent cells for tools or optional arguments that reuse existing operations, nor accept
+ * any unreviewed grant or reordering.
  */
 final class RoutineCatalogAdditions {
 	/** @var array<string,list<string>> Exact denied additions from 1.4.0 through 1.7.0, in matrix order. */
@@ -39,10 +41,11 @@ final class RoutineCatalogAdditions {
 		'mail' => ['tags'], 'talk' => ['file.initialize'],
 		'activity' => ['read'], 'notifications' => ['read', 'dismiss', 'send'],
 		'availability' => ['read', 'absence'], 'status' => ['read', 'edit'],
+		'news' => ['read'],
 		'routines' => ['prepare', 'meeting', 'mailtask'],
 	];
-	/** @var list<string> Modules that 1.4.0/1.5.0 introduces; every other module of PAIRS keeps its released operations. */
-	private const NEW_MODULES = ['activity', 'notifications', 'availability', 'status', 'routines'];
+	/** @var list<string> Modules that 1.4.0/1.5.0/1.7.0 introduces; every other module of PAIRS keeps its released operations. */
+	private const NEW_MODULES = ['activity', 'notifications', 'availability', 'status', 'news', 'routines'];
 	/** @var list<string> The Files matrix order approved in PM-73. */
 	private const FILES_ORDER = ['read', 'edit', 'create', 'move', 'move_across', 'restore', 'delete', 'share', 'link', 'tags', 'comments', 'favorites', 'office_edit', 'import_url'];
 

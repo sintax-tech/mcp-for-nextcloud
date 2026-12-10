@@ -575,7 +575,7 @@
 (function (admin) {
 	'use strict'
 
-	const deniedReads = ['logs', 'activity', 'notifications', 'availability', 'status', 'mail']
+	const deniedReads = ['logs', 'activity', 'notifications', 'availability', 'status', 'mail', 'news']
 	/**
 	 * @param {string} module Grant module.
 	 * @param {string} operation Grant operation.
@@ -1017,6 +1017,22 @@
 	catalog.tiers.status = [['read'], ['edit']]
 })(typeof window !== 'undefined' ? window : globalThis)
 ;
+/* admin/access/levels/news.js */
+/*
+ * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+/**
+ * Access levels of News: one read-only operation, so only Read.
+ * Registered in window.OCA.Mcp.Admin.levelCatalog, which src/admin/admin-levels.js reads; see that file for how tiers make levels.
+ */
+(function (root) {
+	'use strict'
+
+	const catalog = root.OCA.Mcp.Admin.levelCatalog = root.OCA.Mcp.Admin.levelCatalog || { tiers: {}, tierNames: {} }
+	catalog.tiers.news = [['read']]
+})(typeof window !== 'undefined' ? window : globalThis)
+;
 /* admin/access/levels/routines.js */
 /*
  * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
@@ -1362,6 +1378,7 @@
 				mail: t('mcp', 'Mail'),
 				tables: t('mcp', 'Tables'), forms: t('mcp', 'Forms'), polls: t('mcp', 'Polls'),
 				collectives: t('mcp', 'Collectives'),
+				news: t('mcp', 'News'),
 			}
 		}
 
@@ -1417,6 +1434,9 @@
 			}
 			if (module === 'logs' && operation === 'read') {
 				return t('mcp', 'Read and analyze the server log; starts off')
+			}
+			if (module === 'news' && operation === 'read') {
+				return t('mcp', 'List and search feeds and read articles as untrusted plain text; starts off')
 			}
 			if (module === 'collectives' && operation === 'collective.create') {
 				return t('mcp', 'Create new collectives, each with its own new team owned by the user; starts off')

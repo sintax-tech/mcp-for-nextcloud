@@ -1,0 +1,30 @@
+{
+	"34": {
+		"news": {
+			"version": "28.7.0",
+			"url": "https://github.com/nextcloud/news/releases/download/28.7.0/news.tar.gz",
+			"sha256": "aaeadd2c018aa2d8e5844309d5c754ae8ba47067f06f87a0f82afe5af257dff8"
+		},
+		"server": {
+			"version": "34.0.0",
+			"files": {
+				"lib/public/AppFramework/Db/Entity.php": "cc8e4cf296405efe844ef21d1c7743eea3f8fcd166d5bc35bda6f73532aebe44",
+				"lib/public/AppFramework/Db/QBMapper.php": "f1b5cd4ab2bc3ae24c2dad1d1c6c75034bb366b44f3f33919bddcb90dee4610e"
+			}
+		}
+	},
+	"35": {
+		"news": {
+			"version": "29.0.0",
+			"url": "https://github.com/nextcloud/news/releases/download/29.0.0/news.tar.gz",
+			"sha256": "e51d400e5712b5dc65d3499ab2752e89f03c50f7cfca25cede0e81db92c4b89a"
+		},
+		"server": {
+			"version": "35.0.0",
+			"files": {
+				"lib/public/AppFramework/Db/Entity.php": "658aef736eef71a230672c57941f89530229bfa1f449082506ba82a56110c735",
+				"lib/public/AppFramework/Db/QBMapper.php": "4f3e2bdf5cc1bd36a54ca8e89e78ea2648412e63b4bcfa93eeb7f97536d4058e"
+			}
+		}
+	}
+}

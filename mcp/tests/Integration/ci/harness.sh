@@ -60,6 +60,7 @@ TABLES_CELL="$REPO_ROOT/mcp/tests/Integration/ci/tables/cell.sh"
 FORMS_CELL="$REPO_ROOT/mcp/tests/Integration/ci/forms/cell.sh"
 POLLS_CELL="$REPO_ROOT/mcp/tests/Integration/ci/polls/cell.sh"
 COLLECTIVES_CELL="$REPO_ROOT/mcp/tests/Integration/ci/collectives/cell.sh"
+NEWS_CELL="$REPO_ROOT/mcp/tests/Integration/ci/news/cell.sh"
 # Cores and backtrace of a crashed Apache worker, with the OPcache/JIT state, in runtime.md.
 CRASH_EVIDENCE="$REPO_ROOT/mcp/tests/Integration/ci/crash-evidence.sh"
 # PHP settings of the Nextcloud container (OPcache memory as Nextcloud's setup check asks).
@@ -420,6 +421,7 @@ cmd_provision() {
     [ "${MCP_IT_WITH_FORMS:-0}" != 1 ] || parts="$parts forms"
     [ "${MCP_IT_WITH_POLLS:-0}" != 1 ] || parts="$parts polls"
     [ "${MCP_IT_WITH_COLLECTIVES:-0}" != 1 ] || parts="$parts collectives"
+    [ "${MCP_IT_WITH_NEWS:-0}" != 1 ] || parts="$parts news"
     for part in $parts; do
         echo "=== provisioning $part" | tee -a "$log"
         case "$part" in
@@ -436,6 +438,7 @@ cmd_provision() {
             forms) step="sh $FORMS_CELL provision" ;;
             polls) step="sh $POLLS_CELL provision" ;;
             collectives) step="sh $COLLECTIVES_CELL provision" ;;
+            news) step="sh $NEWS_CELL provision" ;;
             # Unpacked only: Guests/GuestRestrictionsTest enables it for its own scenarios, since it adds a user and a
             # group backend every other test would see.
             guests) step="unpack_release_app guests guests $GUESTS_TAG $GUESTS_SHA" ;;
@@ -548,6 +551,7 @@ cmd_test() {
     [ "${MCP_IT_WITH_FORMS:-0}" != 1 ] || set -- "$@" $(sh "$FORMS_CELL" test-env)
     [ "${MCP_IT_WITH_POLLS:-0}" != 1 ] || set -- "$@" $(sh "$POLLS_CELL" test-env)
     [ "${MCP_IT_WITH_COLLECTIVES:-0}" != 1 ] || set -- "$@" $(sh "$COLLECTIVES_CELL" test-env)
+    [ "${MCP_IT_WITH_NEWS:-0}" != 1 ] || set -- "$@" $(sh "$NEWS_CELL" test-env)
     # MCP_IT_PHPUNIT_ARGS (a focused integration cell or local diagnostics), e.g. "--filter SomeTest", is passed to PHPUnit as is.
     # shellcheck disable=SC2086
     docker exec -u www-data "$@" "$NC" php -d memory_limit=1G /mcp-it-tools/phpunit.phar \

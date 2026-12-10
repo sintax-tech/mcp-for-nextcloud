@@ -107,7 +107,7 @@ final class GrantMatrixTest extends TestCase {
 	public function testCatalogAppsAndService(): void {
 		$page = $this->fx->matrix()->page('', '', 1);
 		$this->assertSame(['files' => GrantCatalog::CATALOG['files'], 'notes' => GrantCatalog::CATALOG['notes'], 'calendar' => GrantCatalog::CATALOG['calendar'], 'people' => GrantCatalog::CATALOG['people'], 'logs' => ['read'], 'routines' => ['prepare', 'meeting', 'mailtask']], $page['catalog']);
-		$this->assertSame(\OCA\Mcp\Tests\Unit\Tools\Forms\FormsCatalogExpectation::apps(['files' => true, 'notes' => true, 'deck' => false, 'calendar' => true, 'talk' => false, 'contacts' => false, 'tasks' => false, 'people' => true, 'logs' => true, 'mail' => false, 'tables' => false]) + ['polls' => false, 'collectives' => false, 'activity' => false, 'notifications' => false, 'availability' => false, 'status' => false, 'routines' => true], $page['appsEnabled']);
+		$this->assertSame(\OCA\Mcp\Tests\Unit\Tools\Forms\FormsCatalogExpectation::apps(['files' => true, 'notes' => true, 'deck' => false, 'calendar' => true, 'talk' => false, 'contacts' => false, 'tasks' => false, 'people' => true, 'logs' => true, 'mail' => false, 'tables' => false]) + ['polls' => false, 'collectives' => false, 'activity' => false, 'notifications' => false, 'availability' => false, 'status' => false, 'routines' => true, 'news' => false], $page['appsEnabled']);
 		$this->assertFalse($page['serviceEnabled']);
 	}
 
@@ -155,7 +155,7 @@ final class GrantMatrixTest extends TestCase {
 
 		// People and logs come with the core, so they stay whatever optional app is missing.
 		$this->assertSame(['files' => GrantCatalog::CATALOG['files'], 'people' => GrantCatalog::CATALOG['people'], 'logs' => GrantCatalog::CATALOG['logs'], 'routines' => ['prepare', 'meeting', 'mailtask']], $page['catalog']);
-		$this->assertSame(\OCA\Mcp\Tests\Unit\Tools\Forms\FormsCatalogExpectation::apps(['files' => true, 'notes' => false, 'deck' => false, 'calendar' => false, 'talk' => false, 'contacts' => false, 'tasks' => false, 'people' => true, 'logs' => true, 'mail' => false, 'tables' => false]) + ['polls' => false, 'collectives' => false, 'activity' => false, 'notifications' => false, 'availability' => false, 'status' => false, 'routines' => true], $page['appsEnabled']);
+		$this->assertSame(\OCA\Mcp\Tests\Unit\Tools\Forms\FormsCatalogExpectation::apps(['files' => true, 'notes' => false, 'deck' => false, 'calendar' => false, 'talk' => false, 'contacts' => false, 'tasks' => false, 'people' => true, 'logs' => true, 'mail' => false, 'tables' => false]) + ['polls' => false, 'collectives' => false, 'activity' => false, 'notifications' => false, 'availability' => false, 'status' => false, 'routines' => true, 'news' => false], $page['appsEnabled']);
 		$this->assertTrue($page['users'][0]['grants']['notes']['edit']);
 	}
 

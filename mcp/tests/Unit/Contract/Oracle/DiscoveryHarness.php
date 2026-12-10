@@ -88,6 +88,7 @@ final class DiscoveryHarness {
 			$builder->build(\OCA\Mcp\Modules\Collectives\Integration\FoundingCapabilities::class),
 			$builder->build(\OCA\Mcp\Modules\Collectives\Integration\TeamsCapabilities::class), $builder->build(\OCA\Mcp\Modules\Activity\Integration\ActivityCapabilities::class), $builder->build(\OCA\Mcp\Modules\Notifications\Integration\NotificationsCapabilities::class),
 			$builder->build(\OCA\Mcp\Modules\Availability\Integration\AbsenceCapabilities::class), $builder->build(\OCA\Mcp\Modules\Status\Integration\StatusCapabilities::class),
+			$builder->build(\OCA\Mcp\Modules\News\Integration\NewsCapabilities::class),
 			new \OCA\Mcp\Tests\Unit\Modules\Files\Importing\AttachmentImportDiscoveryProbe($scenario->attachmentImport)], $logger));
 		$branding = $this->mock(InstanceBranding::class);
 		$branding->method('current')->willReturn(['name' => 'Nextcloud example', 'accent' => '#f7ed98', 'logo' => null]);

@@ -70,7 +70,7 @@ final class GrantPolicyTest extends TestCase {
 	public function testReadStartsAllowedAndWriteStartsDenied(): void {
 		foreach (GrantCatalog::CATALOG as $module => $operations) {
 			foreach ($operations as $operation) {
-				$expected = $operation === 'read' && !in_array($module, ['logs', 'activity', 'notifications', 'availability', 'status', 'mail'], true);
+				$expected = $operation === 'read' && !in_array($module, ['logs', 'activity', 'notifications', 'availability', 'status', 'mail', 'news'], true);
 				$this->assertSame($expected, $this->policy->granted('alice', $module, $operation), "$module.$operation");
 				$this->assertSame($expected, GrantPolicy::defaultGranted($module, $operation), "$module.$operation");
 			}

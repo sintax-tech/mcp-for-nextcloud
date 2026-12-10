@@ -110,7 +110,7 @@ final class ToolPresentation {
 	/**
 	 * Title of a grant module, in the language of the current user, for the guide and for the admin matrix.
 	 *
-	 * @param string $module grant module a tool declares (files, notes, calendar, contacts, tasks, deck, talk, people, logs, mail, tables)
+	 * @param string $module grant module a tool declares (files, notes, calendar, contacts, tasks, deck, talk, people, logs, mail, tables, news)
 	 */
 	public static function moduleTitle(string $module): string {
 		return match ($module) {
@@ -128,6 +128,7 @@ final class ToolPresentation {
 			'forms' => Translator::t('Forms'),
 			'polls' => Translator::t('Polls'),
 			'collectives' => Translator::t('Collectives'),
+			'news' => Translator::t('News'),
 			default => ucfirst($module),
 		};
 	}

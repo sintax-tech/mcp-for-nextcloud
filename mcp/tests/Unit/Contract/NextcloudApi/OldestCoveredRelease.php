@@ -22,6 +22,7 @@ final class OldestCoveredRelease {
 	 */
 	public static function of(array $sources, array $fixture, string $app): ?string {
 		return $sources[$app] ?? $fixture['mailSources'][$app]['version'] ?? $fixture['tablesSources'][$app]['version'] ?? Forms\FormsSourcePins::version($fixture, $app) ?? Polls\PollsFixturePins::version($fixture, $app)
-			?? Collectives\CollectivesFixturePins::version($fixture, $app);
+			?? Collectives\CollectivesFixturePins::version($fixture, $app)
+			?? News\NewsFixturePins::version($fixture, $app);
 	}
 }

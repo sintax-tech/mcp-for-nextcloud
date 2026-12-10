@@ -237,6 +237,10 @@ final class ToolTitles {
 			'status_set_type' => Translator::t('Set own status type'),
 			'status_set_message' => Translator::t('Set own status message'),
 			'availability_set_absence' => Translator::t('Set own absence'),
+			// News
+			'news_list_feeds' => Translator::t('List News feeds'),
+			'news_list_items' => Translator::t('List News items'),
+			'news_read_item' => Translator::t('Read News article'),
 			// Routines
 			'routines_create_meeting' => Translator::t('Create meeting'),
 			'routines_create_mail_card' => Translator::t('Create card from email'),

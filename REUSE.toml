@@ -99,6 +99,7 @@ path = [
   "mcp/tests/fixtures/nextcloud-api/collectives/collectives-sql-sources.json",
   "mcp/tests/fixtures/nextcloud-api/forms/core-sources.json",
   "mcp/tests/fixtures/nextcloud-api/forms/pins.json",
+  "mcp/tests/fixtures/nextcloud-api/news/news-sources.json",
   "mcp/tests/fixtures/nextcloud-api/polls/polls-sources.json",
   "mcp/tests/fixtures/nextcloud-core/notification/sources.json",
   "mcp/tests/fixtures/talk-characterization.json",
@@ -213,6 +214,18 @@ SPDX-FileCopyrightText = [
   "2022 Nextcloud GmbH and Nextcloud contributors",
   "2024 Nextcloud GmbH and Nextcloud contributors",
   "2026 Nextcloud GmbH and Nextcloud contributors",
+]
+SPDX-License-Identifier = "AGPL-3.0-or-later"
+
+[[annotations]]
+path = ["mcp/tests/fixtures/nextcloud-api/news/news-behavior.json"]
+precedence = "override"
+SPDX-FileCopyrightText = [
+  "2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>",
+  "2012 Alessandro Cosentino",
+  "2012-2014 Bernhard Posselt",
+  "2020 Paul Tirk",
+  "2020 Sean Molenaar",
 ]
 SPDX-License-Identifier = "AGPL-3.0-or-later"
 

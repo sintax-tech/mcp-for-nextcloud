@@ -84,6 +84,7 @@ jobs:
       MCP_IT_WITH_FORMS: '1'
       MCP_IT_WITH_POLLS: '1'
       MCP_IT_WITH_COLLECTIVES: '1'
+      MCP_IT_WITH_NEWS: '1'
       HARNESS: mcp/tests/Integration/ci/harness.sh
     steps:
       - name: Check out the repository with its tags

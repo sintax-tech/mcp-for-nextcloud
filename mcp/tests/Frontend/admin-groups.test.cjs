@@ -768,7 +768,7 @@ test('group defaults match policy defaults for every module and operation', asyn
 		for (const operation of operations) assert.equal(ui.granted(module, operation), policy.defaults[module][operation], module + '.' + operation)
 		assert.equal(drafts.defaultLevel(module), context.OCA.Mcp.Admin.levels.levelOf(module, operations, policy.defaults[module]), module)
 	}
-	for (const module of ['logs', 'activity', 'notifications', 'availability', 'status', 'mail']) assert.equal(drafts.defaultLevel(module), 'none', module)
+	for (const module of ['logs', 'activity', 'notifications', 'availability', 'status', 'mail', 'news']) assert.equal(drafts.defaultLevel(module), 'none', module)
 	assert.deepEqual(Array.from(context.OCA.Mcp.Admin.levels.levels('routines', policy.catalog.routines)), ['none', 'prepare', 'full'])
 	assert.equal(drafts.levelName('prepare'), 'Prepare meetings')
 })

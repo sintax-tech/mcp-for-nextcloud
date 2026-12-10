@@ -335,6 +335,7 @@ final class NextcloudApiUsage {
 		...Forms\FormsCreationCoreApiUsage::POSITIONAL,
 		...Forms\FormsApiUsage::POSITIONAL,
 		...Polls\PollsApiUsage::POSITIONAL,
+		...News\NewsApiUsage::POSITIONAL,
 	];
 
 	/**
@@ -479,6 +480,7 @@ final class NextcloudApiUsage {
 		// The Nextcloud Tables app, kept with the Tables module's contract.
 		...Tables\TablesApiUsage::REVIEWED_TRAILING,
 		...Forms\FormsApiUsage::REVIEWED_TRAILING,
+		...News\NewsApiUsage::REVIEWED_TRAILING,
 	];
 
 	/**
@@ -695,5 +697,6 @@ final class NextcloudApiUsage {
 		...Forms\FormsCreationCoreApiUsage::NAME_CLASHES,
 		...Polls\PollsApiUsage::NAME_CLASHES,
 		...Collectives\CollectivesApiUsage::NAME_CLASHES,
+		...News\NewsApiUsage::NAME_CLASHES,
 	];
 }

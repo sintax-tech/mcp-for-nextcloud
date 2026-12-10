@@ -2947,6 +2947,16 @@ OC.L10N.register(
     "Adding file to the chat…" : "Datei wird zum Chat hinzugefügt…",
     "File selected for the chat." : "Datei für den Chat ausgewählt.",
     "Could not select this file for the chat." : "Diese Datei konnte nicht für den Chat ausgewählt werden.",
-    "See the file list in the chat." : "Sieh dir die Dateiliste im Chat an."
+    "See the file list in the chat." : "Sieh dir die Dateiliste im Chat an.",
+    "news" : "News",
+    "News" : "News",
+    "News article not found." : "News-Artikel nicht gefunden.",
+    "News feed not found." : "News-Feed nicht gefunden.",
+    "News folder not found." : "News-Ordner nicht gefunden.",
+    "News is currently unavailable." : "News ist derzeit nicht verfügbar.",
+    "List News feeds" : "News-Feeds auflisten",
+    "List News items" : "News-Artikel auflisten",
+    "Read News article" : "News-Artikel lesen",
+    "List and search feeds and read articles as untrusted plain text; starts off" : "Feeds auflisten und durchsuchen sowie Artikel als nicht vertrauenswürdigen Klartext lesen; standardmäßig deaktiviert"
 },
 "nplurals=2; plural=(n != 1);");

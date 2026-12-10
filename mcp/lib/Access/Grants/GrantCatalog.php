@@ -65,6 +65,8 @@ final class GrantCatalog {
 		'notifications' => ['read', 'dismiss', 'send'],
 		'availability' => ['read', 'absence'],
 		'status' => ['read', 'edit'],
+		// Nextcloud News (#62): read-only access to untrusted third-party feeds; starts denied.
+		'news' => ['read'],
 		'routines' => ['prepare', 'meeting', 'mailtask'],
 	];
 

@@ -23,7 +23,7 @@ final class NextcloudCoverageTest extends TestCase {
 			self::assertMatchesRegularExpression('/^nextcloud:' . $cell[1] . '\.[0-9.]+-apache@sha256:[0-9a-f]{64}$/', $cell[3]);
 			self::assertTrue($cell[2] === 'sqlite' ? trim($cell[4]) === "''" : preg_match('/@sha256:[0-9a-f]{64}$/', trim($cell[4])) === 1);
 		}
-		foreach (['DECK', 'MAIL', 'TABLES', 'FORMS', 'POLLS', 'COLLECTIVES'] as $app) {
+		foreach (['DECK', 'MAIL', 'TABLES', 'FORMS', 'POLLS', 'COLLECTIVES', 'NEWS'] as $app) {
 			self::assertStringContainsString("MCP_IT_WITH_$app: '1'", $workflow);
 		}
 		$unit = (string)file_get_contents(dirname(__DIR__, 5) . '/.github/workflows/tests.yml');

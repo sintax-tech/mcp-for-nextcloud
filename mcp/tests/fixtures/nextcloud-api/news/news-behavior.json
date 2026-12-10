@@ -1,0 +1,74 @@
+{
+    "28.7.0": {
+        "sha256": "aaeadd2c018aa2d8e5844309d5c754ae8ba47067f06f87a0f82afe5af257dff8",
+        "nextcloud": {
+            "min": 32,
+            "max": 34
+        },
+        "methods": {
+            "Service/Service.php::find": "function find(string $userId, int $id): Entity\n    {\n        try {\n            return $this->mapper->findFromUser($userId, $id);\n        } catch (DoesNotExistException $ex) {\n            throw ServiceNotFoundException::from($ex);\n        } catch (MultipleObjectsReturnedException $ex) {\n            throw ServiceConflictException::from($ex);\n        }\n    }",
+            "Service/FolderServiceV2.php::findAllForUser": "function findAllForUser(string $userId, array $params = []): array\n    {\n        return $this->mapper->findAllFromUser($userId, $params);\n    }",
+            "Service/FeedServiceV2.php::findAllForUser": "function findAllForUser(string $userId, array $params = []): array\n    {\n        return $this->mapper->findAllFromUser($userId, $params);\n    }",
+            "Service/ItemServiceV2.php::findAllForUser": "function findAllForUser(string $userId, array $params = []): array\n    {\n        return $this->mapper->findAllFromUser($userId, $params);\n    }",
+            "Db/FolderMapperV2.php::findAllFromUser": "function findAllFromUser(string $userId, array $params = []): array\n    {\n        $builder = $this->db->getQueryBuilder();\n        $builder->select('*')\n                ->from($this->tableName)\n                ->where('user_id = :user_id')\n                ->andWhere('deleted_at = 0')\n                ->setParameter('user_id', $userId)\n                ->addOrderBy('name');\n\n        return $this->findEntities($builder);\n    }",
+            "Db/FeedMapperV2.php::findAllFromUser": "function findAllFromUser(string $userId, array $params = []): array\n    {\n        $builder = $this->db->getQueryBuilder();\n\n        $unreadCount = $this->db->getQueryBuilder();\n        $unreadCount->select($unreadCount->createFunction('COUNT(*)'))\n            ->from(ItemMapperV2::TABLE_NAME, 'items_unread')\n            ->where('items_unread.feed_id = feeds.id')\n            ->andWhere('items_unread.unread = :unread');\n        $unreadSQL = $unreadCount->getSQL();\n\n        $starredCount = $this->db->getQueryBuilder();\n        $starredCount->select($starredCount->createFunction('COUNT(*)'))\n            ->from(ItemMapperV2::TABLE_NAME, 'items_starred')\n            ->where('items_starred.feed_id = feeds.id')\n            ->andWhere('items_starred.starred = :starred');\n        $starredSQL = $starredCount->getSQL();\n\n        $builder\n            ->select('feeds.*')\n            ->selectAlias(\n                $builder->createFunction('(' . $unreadSQL . ')'),\n                'unreadCount'\n            )\n            ->selectAlias(\n                $builder->createFunction('(' . $starredSQL . ')'),\n                'starredCount'\n            )\n            ->from(static::TABLE_NAME, 'feeds')\n            ->where('feeds.user_id = :user_id')\n            ->andWhere('feeds.deleted_at = 0')\n            ->setParameter('unread', true, IQueryBuilder::PARAM_BOOL)\n            ->setParameter('starred', true, IQueryBuilder::PARAM_BOOL)\n            ->setParameter('user_id', $userId)\n            ->addOrderBy('feeds.title');\n\n        return $this->findEntities($builder);\n    }",
+            "Db/ItemMapperV2.php::findAllFromUser": "function findAllFromUser(string $userId, array $params = []): array\n    {\n        $builder = $this->db->getQueryBuilder();\n        $builder->select('items.*')\n                ->from($this->tableName, 'items')\n                ->innerJoin('items', FeedMapperV2::TABLE_NAME, 'feeds', 'items.feed_id = feeds.id')\n                ->where('feeds.user_id = :user_id')\n                ->andWhere('feeds.deleted_at = 0')\n                ->setParameter('user_id', $userId, IQueryBuilder::PARAM_STR);\n\n        foreach ($params as $key => $value) {\n            switch (gettype($value)) {\n                case 'boolean':\n                    $type = IQueryBuilder::PARAM_BOOL;\n                    break;\n                case 'integer':\n                    $type = IQueryBuilder::PARAM_INT;\n                    break;\n                default:\n                    $type = IQueryBuilder::PARAM_STR;\n                    break;\n            }\n            $builder->andWhere(\"$key = \" . $builder->createNamedParameter($value, $type));\n        }\n\n        return $this->findEntities($builder);\n    }",
+            "Db/ItemMapperV2.php::findFromUser": "function findFromUser(string $userId, int $id): Entity\n    {\n        $builder = $this->db->getQueryBuilder();\n        $builder->select('items.*')\n            ->from($this->tableName, 'items')\n            ->innerJoin('items', FeedMapperV2::TABLE_NAME, 'feeds', 'items.feed_id = feeds.id')\n            ->where('feeds.user_id = :user_id')\n            ->andWhere('items.id = :item_id')\n            ->andWhere('feeds.deleted_at = 0')\n            ->setParameter('user_id', $userId, IQueryBuilder::PARAM_STR)\n            ->setParameter('item_id', $id, IQueryBuilder::PARAM_INT);\n\n        return $this->findEntity($builder);\n    }",
+            "Db/Folder.php::getName": "function getName(): string\n    {\n        return $this->name;\n    }",
+            "Db/Folder.php::getParentId": "function getParentId(): ?int\n    {\n        return $this->parentId;\n    }",
+            "Db/Folder.php::getOpened": "function getOpened(): bool\n    {\n        return $this->opened;\n    }",
+            "Db/Feed.php::getTitle": "function getTitle(): ?string\n    {\n        return $this->title;\n    }",
+            "Db/Feed.php::getUrl": "function getUrl(): string\n    {\n        return $this->url;\n    }",
+            "Db/Feed.php::getLink": "function getLink(): ?string\n    {\n        return $this->link;\n    }",
+            "Db/Feed.php::getFolderId": "function getFolderId(): ?int\n    {\n        return $this->folderId;\n    }",
+            "Db/Feed.php::getUnreadCount": "function getUnreadCount(): int\n    {\n        return $this->unreadCount;\n    }",
+            "Db/Feed.php::getOrdering": "function getOrdering(): int\n    {\n        return $this->ordering;\n    }",
+            "Db/Feed.php::getPinned": "function getPinned(): bool\n    {\n        return $this->pinned;\n    }",
+            "Db/Feed.php::getUpdateErrorCount": "function getUpdateErrorCount(): int\n    {\n        return $this->updateErrorCount;\n    }",
+            "Db/Item.php::getFeedId": "function getFeedId(): int\n    {\n        return $this->feedId;\n    }",
+            "Db/Item.php::getTitle": "function getTitle(): ?string\n    {\n        return $this->title;\n    }",
+            "Db/Item.php::getAuthor": "function getAuthor(): ?string\n    {\n        return $this->author;\n    }",
+            "Db/Item.php::getPubDate": "function getPubDate(): ?int\n    {\n        return $this->pubDate;\n    }",
+            "Db/Item.php::getUrl": "function getUrl(): ?string\n    {\n        return $this->url;\n    }",
+            "Db/Item.php::getBody": "function getBody(): ?string\n    {\n        return $this->body;\n    }",
+            "Db/Item.php::isUnread": "function isUnread(): bool\n    {\n        return $this->unread;\n    }",
+            "Db/Item.php::isStarred": "function isStarred(): bool\n    {\n        return $this->starred;\n    }"
+        }
+    },
+    "29.0.0": {
+        "sha256": "e51d400e5712b5dc65d3499ab2752e89f03c50f7cfca25cede0e81db92c4b89a",
+        "nextcloud": {
+            "min": 33,
+            "max": 35
+        },
+        "methods": {
+            "Service/Service.php::find": "function find(string $userId, int $id): Entity\n    {\n        try {\n            return $this->mapper->findFromUser($userId, $id);\n        } catch (DoesNotExistException $ex) {\n            throw ServiceNotFoundException::from($ex);\n        } catch (MultipleObjectsReturnedException $ex) {\n            throw ServiceConflictException::from($ex);\n        }\n    }",
+            "Service/FolderServiceV2.php::findAllForUser": "function findAllForUser(string $userId, array $params = []): array\n    {\n        return $this->mapper->findAllFromUser($userId, $params);\n    }",
+            "Service/FeedServiceV2.php::findAllForUser": "function findAllForUser(string $userId, array $params = []): array\n    {\n        return $this->mapper->findAllFromUser($userId, $params);\n    }",
+            "Service/ItemServiceV2.php::findAllForUser": "function findAllForUser(string $userId, array $params = []): array\n    {\n        return $this->mapper->findAllFromUser($userId, $params);\n    }",
+            "Db/FolderMapperV2.php::findAllFromUser": "function findAllFromUser(string $userId, array $params = []): array\n    {\n        $builder = $this->db->getQueryBuilder();\n        $builder->select('*')\n                ->from($this->tableName)\n                ->where('user_id = :user_id')\n                ->andWhere('deleted_at = 0')\n                ->setParameter('user_id', $userId)\n                ->addOrderBy('name');\n\n        return $this->findEntities($builder);\n    }",
+            "Db/FeedMapperV2.php::findAllFromUser": "function findAllFromUser(string $userId, array $params = []): array\n    {\n        $builder = $this->db->getQueryBuilder();\n\n        $unreadCount = $this->db->getQueryBuilder();\n        $unreadCount->select($unreadCount->createFunction('COUNT(*)'))\n            ->from(ItemMapperV2::TABLE_NAME, 'items_unread')\n            ->where('items_unread.feed_id = feeds.id')\n            ->andWhere('items_unread.unread = :unread');\n        $unreadSQL = $unreadCount->getSQL();\n\n        $starredCount = $this->db->getQueryBuilder();\n        $starredCount->select($starredCount->createFunction('COUNT(*)'))\n            ->from(ItemMapperV2::TABLE_NAME, 'items_starred')\n            ->where('items_starred.feed_id = feeds.id')\n            ->andWhere('items_starred.starred = :starred');\n        $starredSQL = $starredCount->getSQL();\n\n        $builder\n            ->select('feeds.*')\n            ->selectAlias(\n                $builder->createFunction('(' . $unreadSQL . ')'),\n                'unreadCount'\n            )\n            ->selectAlias(\n                $builder->createFunction('(' . $starredSQL . ')'),\n                'starredCount'\n            )\n            ->from(static::TABLE_NAME, 'feeds')\n            ->where('feeds.user_id = :user_id')\n            ->andWhere('feeds.deleted_at = 0')\n            ->setParameter('unread', true, IQueryBuilder::PARAM_BOOL)\n            ->setParameter('starred', true, IQueryBuilder::PARAM_BOOL)\n            ->setParameter('user_id', $userId)\n            ->addOrderBy('feeds.title');\n\n        return $this->findEntities($builder);\n    }",
+            "Db/ItemMapperV2.php::findAllFromUser": "function findAllFromUser(string $userId, array $params = []): array\n    {\n        $builder = $this->db->getQueryBuilder();\n        $builder->select('items.*')\n                ->from($this->tableName, 'items')\n                ->innerJoin('items', FeedMapperV2::TABLE_NAME, 'feeds', 'items.feed_id = feeds.id')\n                ->where('feeds.user_id = :user_id')\n                ->andWhere('feeds.deleted_at = 0')\n                ->setParameter('user_id', $userId, IQueryBuilder::PARAM_STR);\n\n        foreach ($params as $key => $value) {\n            switch (gettype($value)) {\n                case 'boolean':\n                    $type = IQueryBuilder::PARAM_BOOL;\n                    break;\n                case 'integer':\n                    $type = IQueryBuilder::PARAM_INT;\n                    break;\n                default:\n                    $type = IQueryBuilder::PARAM_STR;\n                    break;\n            }\n            $builder->andWhere(\"$key = \" . $builder->createNamedParameter($value, $type));\n        }\n\n        return $this->findEntities($builder);\n    }",
+            "Db/ItemMapperV2.php::findFromUser": "function findFromUser(string $userId, int $id): Entity\n    {\n        $builder = $this->db->getQueryBuilder();\n        $builder->select('items.*')\n            ->from($this->tableName, 'items')\n            ->innerJoin('items', FeedMapperV2::TABLE_NAME, 'feeds', 'items.feed_id = feeds.id')\n            ->where('feeds.user_id = :user_id')\n            ->andWhere('items.id = :item_id')\n            ->andWhere('feeds.deleted_at = 0')\n            ->setParameter('user_id', $userId, IQueryBuilder::PARAM_STR)\n            ->setParameter('item_id', $id, IQueryBuilder::PARAM_INT);\n\n        return $this->findEntity($builder);\n    }",
+            "Db/Folder.php::getName": "function getName(): string\n    {\n        return $this->name;\n    }",
+            "Db/Folder.php::getParentId": "function getParentId(): ?int\n    {\n        return $this->parentId;\n    }",
+            "Db/Folder.php::getOpened": "function getOpened(): bool\n    {\n        return $this->opened;\n    }",
+            "Db/Feed.php::getTitle": "function getTitle(): ?string\n    {\n        return $this->title;\n    }",
+            "Db/Feed.php::getUrl": "function getUrl(): string\n    {\n        return $this->url;\n    }",
+            "Db/Feed.php::getLink": "function getLink(): ?string\n    {\n        return $this->link;\n    }",
+            "Db/Feed.php::getFolderId": "function getFolderId(): ?int\n    {\n        return $this->folderId;\n    }",
+            "Db/Feed.php::getUnreadCount": "function getUnreadCount(): int\n    {\n        return $this->unreadCount;\n    }",
+            "Db/Feed.php::getOrdering": "function getOrdering(): int\n    {\n        return $this->ordering;\n    }",
+            "Db/Feed.php::getPinned": "function getPinned(): bool\n    {\n        return $this->pinned;\n    }",
+            "Db/Feed.php::getUpdateErrorCount": "function getUpdateErrorCount(): int\n    {\n        return $this->updateErrorCount;\n    }",
+            "Db/Item.php::getFeedId": "function getFeedId(): int\n    {\n        return $this->feedId;\n    }",
+            "Db/Item.php::getTitle": "function getTitle(): ?string\n    {\n        return $this->title;\n    }",
+            "Db/Item.php::getAuthor": "function getAuthor(): ?string\n    {\n        return $this->author;\n    }",
+            "Db/Item.php::getPubDate": "function getPubDate(): ?int\n    {\n        return $this->pubDate;\n    }",
+            "Db/Item.php::getUrl": "function getUrl(): ?string\n    {\n        return $this->url;\n    }",
+            "Db/Item.php::getBody": "function getBody(): ?string\n    {\n        return $this->body;\n    }",
+            "Db/Item.php::isUnread": "function isUnread(): bool\n    {\n        return $this->unread;\n    }",
+            "Db/Item.php::isStarred": "function isStarred(): bool\n    {\n        return $this->starred;\n    }"
+        }
+    }
+}

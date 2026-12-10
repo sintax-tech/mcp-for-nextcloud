@@ -9,7 +9,7 @@ All notable changes to the native Nextcloud app (`mcp/`). Versions follow `mcp/a
 
 ## 1.7.0 — <!-- TODO REL: date -->
 
-MCP for Cloud 1.7.0 brings interactive views into compatible chats. Review a planned change and its receipt, explore Calendar availability, or browse Files. This release adds two Deck comment tools, two permissions denied by default on a new install, and optional pagination for folder listings. There is no new database table.
+MCP for Cloud 1.7.0 brings interactive views into compatible chats. Review a planned change and its receipt, explore Calendar availability, or browse Files. This release adds Deck comments, read-only News access, and optional pagination for folder listings. The catalog adds five tools and three permissions. The new permissions are denied by default on a new install. There is no new database table.
 
 ### Added
 
@@ -18,6 +18,7 @@ MCP for Cloud 1.7.0 brings interactive views into compatible chats. Review a pla
 - **Calendar availability.** `calendar_check_availability` and `calendar_suggest_times` can display free, busy and unknown times in the requested time zone. Browse periods or send a proposed free time back to the chat. The view keeps the same availability permissions and sharing rules.
 - **Files browser.** Browse folders, search for files and preview text or supported images with the existing Files permissions, exclusions and preview limits. Selecting a file passes its reference to the chat for use in the conversation.
 - **Deck comments ([#47](https://github.com/sintax-tech/mcp-for-nextcloud/issues/47)).** `deck_list_comments` reads comments, newest first. `deck_create_comment` posts a comment or reply on a card. The separate `deck.comments.read` and `deck.comments.write` grants are opt-in. Publishing uses the usual preview and confirmation, with shared-write confirmation for a board owned by someone else.
+- **News ([#62](https://github.com/sintax-tech/mcp-for-nextcloud/issues/62)).** With the opt-in `news.read` permission, `news_list_feeds` lists your subscriptions, folders and unread counts. `news_list_items` lists article metadata with cursor pagination and optional folder, feed, unread or starred filters. `news_read_item` returns one article with its HTML body converted to plain text. Feed content is untrusted data.
 
 ### Changed
 
@@ -34,6 +35,7 @@ No fixes to behavior released in 1.6.0.
 - **Write cards.** Large plans use paginated or shortened details. If even the smallest card would exceed the response budget, the original answer and confirmation fields are returned without the card.
 - **Files pagination.** Explicit pages allow 1 to 50 entries. Changes in a folder can shift offsets between pages.
 - **Deck comments.** Listings default to 20 comments, with up to 100 per page and a maximum starting offset of 10,000. If a publish result is unconfirmed, check the card in Deck before trying again.
+- **News.** Article pages default to 50 items and allow up to 100, newest publication date and ID first. Follow `nextCursor` with the same filters. Unfiltered calls scan your articles in batches for exact ordering and totals. Article previews consider at most 512 KiB of source HTML and return up to 100,000 characters.
 - **Validation coverage:** <!-- TODO REL -->
 
 ### Compatibility
@@ -41,6 +43,7 @@ No fixes to behavior released in 1.6.0.
 - **Nextcloud 34 and 35** remain the supported versions. The app manifest still declares Nextcloud 32 through 35 and PHP 8.2 or later.
 - **Chat clients.** Views require MCP Apps support, available in Claude and on ChatGPT plans that support MCP Apps. Other clients continue to receive the text response. Turning views off keeps the text-only presentation used in 1.6.0.
 - **Deck 1.18 and 1.19.** The native Deck listener does not send account mention notifications for comments because its expected mention type differs from the one returned by Nextcloud.
+- **News.** On Nextcloud 34 and 35, the module requires the News app enabled for the user, version 28.7.0 or later and below 30.0.0, with a compatible native API. When News is unavailable, the admin permissions show the reason.
 
 ## 1.6.0 — 2026-12-09
 

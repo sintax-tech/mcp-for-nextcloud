@@ -36,6 +36,14 @@
       "Exceptions/NotificationNotFoundException.php": {
         "url": "https://raw.githubusercontent.com/nextcloud/notifications/v34.0.0/lib/Exceptions/NotificationNotFoundException.php",
         "sha256": "f5c632d9ade1924079fb0365bdf41346e797a2437f18c58522a3aca82c4c2edf"
+      },
+      "INotifier.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v34.0.0/lib/public/Notification/INotifier.php",
+        "sha256": "1ae0c6dcd4bc12edce2ee20a859e5cef4b924fdff9e2f7473458be32275be33c"
+      },
+      "UnknownNotificationException.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v34.0.0/lib/public/Notification/UnknownNotificationException.php",
+        "sha256": "285e5055788860a5f6f8c33daa756829181c324377c4f156e32abcaa9f17733d"
       }
     },
     "35": {
@@ -74,6 +82,14 @@
       "Exceptions/NotificationNotFoundException.php": {
         "url": "https://raw.githubusercontent.com/nextcloud/notifications/v35.0.0/lib/Exceptions/NotificationNotFoundException.php",
         "sha256": "f5c632d9ade1924079fb0365bdf41346e797a2437f18c58522a3aca82c4c2edf"
+      },
+      "INotifier.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v35.0.0/lib/public/Notification/INotifier.php",
+        "sha256": "7a52cefce6880d28c4c060e9dc38047e955a1dc43725653e262463849164e9a3"
+      },
+      "UnknownNotificationException.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v35.0.0/lib/public/Notification/UnknownNotificationException.php",
+        "sha256": "285e5055788860a5f6f8c33daa756829181c324377c4f156e32abcaa9f17733d"
       }
     }
   }

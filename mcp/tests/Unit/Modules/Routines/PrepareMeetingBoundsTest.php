@@ -32,7 +32,7 @@ final class PrepareMeetingBoundsTest extends TestCase {
 	use BuildsCloudLink;
 
 	/** @var list<string> grants of a dossier that may consult every source */
-	private const ON = ['calendar.read', 'mail.messages', 'deck.read', 'files.read', 'people.read'];
+	private const ON = ['calendar.read', 'mail.read', 'deck.read', 'files.read', 'people.read'];
 
 	/**
 	 * A foreign host is not a card or a file of this instance. A relative path still is.

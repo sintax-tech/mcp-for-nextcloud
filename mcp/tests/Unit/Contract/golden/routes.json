@@ -403,6 +403,18 @@
             "resolves": "FileReadLimitController::update"
         },
         {
+            "name": "chat_attachments#show",
+            "url": "/api/chat-attachments",
+            "verb": "GET",
+            "resolves": "ChatAttachmentsController::show"
+        },
+        {
+            "name": "chat_attachments#update",
+            "url": "/api/chat-attachments",
+            "verb": "PUT",
+            "resolves": "ChatAttachmentsController::update"
+        },
+        {
             "name": "tags#index",
             "url": "/api/admin/tags",
             "verb": "GET",
@@ -455,6 +467,18 @@
             "url": "/oauth/token",
             "verb": "POST",
             "resolves": "OAuthController::token"
+        },
+        {
+            "name": "review_notice#dismiss",
+            "url": "/api/review-notices/{id}/dismiss",
+            "verb": "POST",
+            "resolves": "ReviewNoticeController::dismiss"
+        },
+        {
+            "name": "grant_fold#retry",
+            "url": "/api/grant-fold/retry",
+            "verb": "POST",
+            "resolves": "GrantFoldController::retry"
         }
     ]
 }

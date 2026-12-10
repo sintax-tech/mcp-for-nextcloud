@@ -1,0 +1,647 @@
+{
+    "tool": "files_office_docx_replace",
+    "grant": "files.office_edit",
+    "steps": [
+        {
+            "step": "preview",
+            "arguments": {
+                "path": "/document.docx",
+                "find": "Olá",
+                "replace": "Olá!"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Replace DOCX text**\n\nReplace a passage of **/document.docx**.\n\n- Before: \"Olá\"\n- After: \"Olá!\"\n- Editable DOCX occurrences: 1.\n- #1 ✓ (word/document.xml, text byte 1) **Olá**\n- ETag: \"e101\"\n- The previous content stays available in the backup folder. Nextcloud may also keep versions of the file, according to its versioning policy.\n- A copy of the current file is saved first in **/MCP backups**.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#1>`.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "files_office_docx_replace",
+                            "title": "Replace DOCX text",
+                            "action": "files_office_docx_replace",
+                            "path": "/document.docx",
+                            "access": {
+                                "scope": "personal",
+                                "owner": "alice",
+                                "ownerDisplayName": "Alice",
+                                "permissions": {
+                                    "read": true,
+                                    "update": true,
+                                    "create": true,
+                                    "delete": true,
+                                    "share": true
+                                }
+                            },
+                            "shared": [],
+                            "requiresSharedConfirmation": false,
+                            "replaces": {
+                                "path": "/document.docx",
+                                "fileId": 101,
+                                "size": 1503,
+                                "etag": "<etag#1>"
+                            },
+                            "backup": "/MCP backups",
+                            "recoverable": true,
+                            "backupNote": "The previous content stays available in the backup folder. Nextcloud may also keep versions of the file, according to its versioning policy.",
+                            "occurrences": [
+                                {
+                                    "occurrence": 1,
+                                    "part": "word/document.xml",
+                                    "text_byte": 1,
+                                    "context": {
+                                        "left": "",
+                                        "match": "Olá",
+                                        "right": "\n"
+                                    }
+                                }
+                            ],
+                            "uneditable_occurrences": [],
+                            "count": 1,
+                            "before": "Olá",
+                            "after": "Olá!",
+                            "occurrence": 1,
+                            "macros_preserved": false,
+                            "requires_occurrence": false,
+                            "plan_state": "<plan_state#1>"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "/alice/files": {
+                    "id": 100,
+                    "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                },
+                "/alice/files/document.docx": {
+                    "id": 101,
+                    "hash": "0a7237d6ba601c884c94dff7a19b5dd8fab1d72cb2d5adf9dbb473af03545d2e"
+                }
+            }
+        },
+        {
+            "step": "confirm-not-boolean",
+            "arguments": {
+                "path": "/document.docx",
+                "find": "Olá",
+                "replace": "Olá!",
+                "confirm": "true"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "confirm: expected boolean",
+                        "data": {
+                            "field": "confirm",
+                            "rule": "expected boolean"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "/alice/files": {
+                    "id": 100,
+                    "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                },
+                "/alice/files/document.docx": {
+                    "id": 101,
+                    "hash": "0a7237d6ba601c884c94dff7a19b5dd8fab1d72cb2d5adf9dbb473af03545d2e"
+                }
+            }
+        },
+        {
+            "step": "confirm-false",
+            "arguments": {
+                "path": "/document.docx",
+                "find": "Olá",
+                "replace": "Olá!",
+                "confirm": false
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Replace DOCX text**\n\nReplace a passage of **/document.docx**.\n\n- Before: \"Olá\"\n- After: \"Olá!\"\n- Editable DOCX occurrences: 1.\n- #1 ✓ (word/document.xml, text byte 1) **Olá**\n- ETag: \"e101\"\n- The previous content stays available in the backup folder. Nextcloud may also keep versions of the file, according to its versioning policy.\n- A copy of the current file is saved first in **/MCP backups**.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#1>`.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "files_office_docx_replace",
+                            "title": "Replace DOCX text",
+                            "action": "files_office_docx_replace",
+                            "path": "/document.docx",
+                            "access": {
+                                "scope": "personal",
+                                "owner": "alice",
+                                "ownerDisplayName": "Alice",
+                                "permissions": {
+                                    "read": true,
+                                    "update": true,
+                                    "create": true,
+                                    "delete": true,
+                                    "share": true
+                                }
+                            },
+                            "shared": [],
+                            "requiresSharedConfirmation": false,
+                            "replaces": {
+                                "path": "/document.docx",
+                                "fileId": 101,
+                                "size": 1503,
+                                "etag": "<etag#1>"
+                            },
+                            "backup": "/MCP backups",
+                            "recoverable": true,
+                            "backupNote": "The previous content stays available in the backup folder. Nextcloud may also keep versions of the file, according to its versioning policy.",
+                            "occurrences": [
+                                {
+                                    "occurrence": 1,
+                                    "part": "word/document.xml",
+                                    "text_byte": 1,
+                                    "context": {
+                                        "left": "",
+                                        "match": "Olá",
+                                        "right": "\n"
+                                    }
+                                }
+                            ],
+                            "uneditable_occurrences": [],
+                            "count": 1,
+                            "before": "Olá",
+                            "after": "Olá!",
+                            "occurrence": 1,
+                            "macros_preserved": false,
+                            "requires_occurrence": false,
+                            "plan_state": "<plan_state#1>"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "/alice/files": {
+                    "id": 100,
+                    "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                },
+                "/alice/files/document.docx": {
+                    "id": 101,
+                    "hash": "0a7237d6ba601c884c94dff7a19b5dd8fab1d72cb2d5adf9dbb473af03545d2e"
+                }
+            }
+        },
+        {
+            "step": "plan-changed",
+            "arguments": {
+                "path": "/document.docx",
+                "find": "Olá",
+                "replace": "Olá!",
+                "confirm": true,
+                "plan_state": "<plan_state#1>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Replace DOCX text**\n\nReplace a passage of **/document.docx**.\n\n- Before: \"Olá\"\n- After: \"Olá!\"\n- Editable DOCX occurrences: 1.\n- #1 ✓ (word/document.xml, text byte 1) **Olá**\n- ETag: \"changed\"\n- The previous content stays available in the backup folder. Nextcloud may also keep versions of the file, according to its versioning policy.\n- A copy of the current file is saved first in **/MCP backups**.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#2>`.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "files_office_docx_replace",
+                            "title": "Replace DOCX text",
+                            "action": "files_office_docx_replace",
+                            "path": "/document.docx",
+                            "access": {
+                                "scope": "personal",
+                                "owner": "alice",
+                                "ownerDisplayName": "Alice",
+                                "permissions": {
+                                    "read": true,
+                                    "update": true,
+                                    "create": true,
+                                    "delete": true,
+                                    "share": true
+                                }
+                            },
+                            "shared": [],
+                            "requiresSharedConfirmation": false,
+                            "replaces": {
+                                "path": "/document.docx",
+                                "fileId": 101,
+                                "size": 1503,
+                                "etag": "<etag#2>"
+                            },
+                            "backup": "/MCP backups",
+                            "recoverable": true,
+                            "backupNote": "The previous content stays available in the backup folder. Nextcloud may also keep versions of the file, according to its versioning policy.",
+                            "occurrences": [
+                                {
+                                    "occurrence": 1,
+                                    "part": "word/document.xml",
+                                    "text_byte": 1,
+                                    "context": {
+                                        "left": "",
+                                        "match": "Olá",
+                                        "right": "\n"
+                                    }
+                                }
+                            ],
+                            "uneditable_occurrences": [],
+                            "count": 1,
+                            "before": "Olá",
+                            "after": "Olá!",
+                            "occurrence": 1,
+                            "macros_preserved": false,
+                            "requires_occurrence": false,
+                            "plan_state": "<plan_state#2>"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "/alice/files": {
+                    "id": 100,
+                    "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                },
+                "/alice/files/document.docx": {
+                    "id": 101,
+                    "hash": "0a7237d6ba601c884c94dff7a19b5dd8fab1d72cb2d5adf9dbb473af03545d2e"
+                }
+            }
+        },
+        {
+            "step": "preview-before-confirm",
+            "arguments": {
+                "path": "/document.docx",
+                "find": "Olá",
+                "replace": "Olá!"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Replace DOCX text**\n\nReplace a passage of **/document.docx**.\n\n- Before: \"Olá\"\n- After: \"Olá!\"\n- Editable DOCX occurrences: 1.\n- #1 ✓ (word/document.xml, text byte 1) **Olá**\n- ETag: \"changed\"\n- The previous content stays available in the backup folder. Nextcloud may also keep versions of the file, according to its versioning policy.\n- A copy of the current file is saved first in **/MCP backups**.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#2>`.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "files_office_docx_replace",
+                            "title": "Replace DOCX text",
+                            "action": "files_office_docx_replace",
+                            "path": "/document.docx",
+                            "access": {
+                                "scope": "personal",
+                                "owner": "alice",
+                                "ownerDisplayName": "Alice",
+                                "permissions": {
+                                    "read": true,
+                                    "update": true,
+                                    "create": true,
+                                    "delete": true,
+                                    "share": true
+                                }
+                            },
+                            "shared": [],
+                            "requiresSharedConfirmation": false,
+                            "replaces": {
+                                "path": "/document.docx",
+                                "fileId": 101,
+                                "size": 1503,
+                                "etag": "<etag#2>"
+                            },
+                            "backup": "/MCP backups",
+                            "recoverable": true,
+                            "backupNote": "The previous content stays available in the backup folder. Nextcloud may also keep versions of the file, according to its versioning policy.",
+                            "occurrences": [
+                                {
+                                    "occurrence": 1,
+                                    "part": "word/document.xml",
+                                    "text_byte": 1,
+                                    "context": {
+                                        "left": "",
+                                        "match": "Olá",
+                                        "right": "\n"
+                                    }
+                                }
+                            ],
+                            "uneditable_occurrences": [],
+                            "count": 1,
+                            "before": "Olá",
+                            "after": "Olá!",
+                            "occurrence": 1,
+                            "macros_preserved": false,
+                            "requires_occurrence": false,
+                            "plan_state": "<plan_state#2>"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "/alice/files": {
+                    "id": 100,
+                    "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                },
+                "/alice/files/document.docx": {
+                    "id": 101,
+                    "hash": "0a7237d6ba601c884c94dff7a19b5dd8fab1d72cb2d5adf9dbb473af03545d2e"
+                }
+            }
+        },
+        {
+            "step": "confirmed",
+            "arguments": {
+                "path": "/document.docx",
+                "find": "Olá",
+                "replace": "Olá!",
+                "confirm": true,
+                "plan_state": "<plan_state#2>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "{\n    \"path\": \"/document.docx\",\n    \"replaced\": {\n        \"fileId\": 101,\n        \"size\": 1503,\n        \"etag\": \"changed\"\n    },\n    \"backup\": \"/MCP backups/document.docx.20260921-141320.bak\",\n    \"backupNote\": \"The original is kept in /MCP backups/document.docx.20260921-141320.bak.\",\n    \"backupVerified\": true,\n    \"backupSize\": 1503,\n    \"size\": 1519,\n    \"etag\": \"<etag#3>\",\n    \"fileId\": 101,\n    \"access\": {\n        \"scope\": \"personal\",\n        \"owner\": \"alice\",\n        \"ownerDisplayName\": \"Alice\",\n        \"permissions\": {\n            \"read\": true,\n            \"update\": true,\n            \"create\": true,\n            \"delete\": true,\n            \"share\": true\n        }\n    },\n    \"sha256\": \"b86bb62fbe5d54e38fc49fcb51bc95838225771380d073b664454925a180059a\",\n    \"outcome\": \"replaced\",\n    \"verified\": true,\n    \"docx_verified\": true,\n    \"docx_message\": \"The edited DOCX was read back and confirmed.\"\n}"
+                            }
+                        ]
+                    }
+                }
+            },
+            "state": {
+                "/alice/files": {
+                    "id": 100,
+                    "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                },
+                "/alice/files/document.docx": {
+                    "id": 101,
+                    "hash": "b86bb62fbe5d54e38fc49fcb51bc95838225771380d073b664454925a180059a"
+                },
+                "/alice/files/MCP backups": {
+                    "id": 102,
+                    "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                },
+                "/alice/files/MCP backups/document.docx.20260921-141320.bak": {
+                    "id": 103,
+                    "hash": "0a7237d6ba601c884c94dff7a19b5dd8fab1d72cb2d5adf9dbb473af03545d2e"
+                }
+            }
+        },
+        {
+            "step": "no-grant",
+            "arguments": {
+                "path": "/document.docx",
+                "find": "Olá",
+                "replace": "Olá!",
+                "confirm": true,
+                "plan_state": "<plan_state#3>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "Unknown tool",
+                        "data": {
+                            "field": "name",
+                            "rule": "unknown tool; use one listed by tools/list"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "/alice/files": {
+                    "id": 100,
+                    "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                },
+                "/alice/files/document.docx": {
+                    "id": 101,
+                    "hash": "b86bb62fbe5d54e38fc49fcb51bc95838225771380d073b664454925a180059a"
+                },
+                "/alice/files/MCP backups": {
+                    "id": 102,
+                    "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                },
+                "/alice/files/MCP backups/document.docx.20260921-141320.bak": {
+                    "id": 103,
+                    "hash": "0a7237d6ba601c884c94dff7a19b5dd8fab1d72cb2d5adf9dbb473af03545d2e"
+                }
+            }
+        },
+        {
+            "step": "guest",
+            "arguments": {
+                "path": "/document.docx",
+                "find": "Olá",
+                "replace": "Olá!"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Replace DOCX text**\n\nReplace a passage of **/document.docx**.\n\n- Before: \"Olá\"\n- After: \"Olá!\"\n- Editable DOCX occurrences: 1.\n- #1 ✓ (word/document.xml, text byte 1) **Olá** !\n- ETag: \"<etag#3>\"\n- The previous content stays available in the backup folder. Nextcloud may also keep versions of the file, according to its versioning policy.\n- A copy of the current file is saved first in **/MCP backups**.\n\nNothing was changed. Confirm to execute.\n\n*To confirm, repeat the call with plan_state `<plan_state#3>`.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "files_office_docx_replace",
+                            "title": "Replace DOCX text",
+                            "action": "files_office_docx_replace",
+                            "path": "/document.docx",
+                            "access": {
+                                "scope": "personal",
+                                "owner": "alice",
+                                "ownerDisplayName": "Alice",
+                                "permissions": {
+                                    "read": true,
+                                    "update": true,
+                                    "create": true,
+                                    "delete": true,
+                                    "share": true
+                                }
+                            },
+                            "shared": [],
+                            "requiresSharedConfirmation": false,
+                            "replaces": {
+                                "path": "/document.docx",
+                                "fileId": 101,
+                                "size": 1519,
+                                "etag": "<etag#3>"
+                            },
+                            "backup": "/MCP backups",
+                            "recoverable": true,
+                            "backupNote": "The previous content stays available in the backup folder. Nextcloud may also keep versions of the file, according to its versioning policy.",
+                            "occurrences": [
+                                {
+                                    "occurrence": 1,
+                                    "part": "word/document.xml",
+                                    "text_byte": 1,
+                                    "context": {
+                                        "left": "",
+                                        "match": "Olá",
+                                        "right": "!\n"
+                                    }
+                                }
+                            ],
+                            "uneditable_occurrences": [],
+                            "count": 1,
+                            "before": "Olá",
+                            "after": "Olá!",
+                            "occurrence": 1,
+                            "macros_preserved": false,
+                            "requires_occurrence": false,
+                            "plan_state": "<plan_state#3>"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "/alice/files": {
+                    "id": 100,
+                    "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                },
+                "/alice/files/document.docx": {
+                    "id": 101,
+                    "hash": "b86bb62fbe5d54e38fc49fcb51bc95838225771380d073b664454925a180059a"
+                },
+                "/alice/files/MCP backups": {
+                    "id": 102,
+                    "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                },
+                "/alice/files/MCP backups/document.docx.20260921-141320.bak": {
+                    "id": 103,
+                    "hash": "0a7237d6ba601c884c94dff7a19b5dd8fab1d72cb2d5adf9dbb473af03545d2e"
+                }
+            }
+        },
+        {
+            "step": "guest-confirmed",
+            "arguments": {
+                "path": "/document.docx",
+                "find": "Olá",
+                "replace": "Olá!",
+                "confirm": true,
+                "plan_state": "<plan_state#3>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "{\n    \"path\": \"/document.docx\",\n    \"replaced\": {\n        \"fileId\": 101,\n        \"size\": 1519,\n        \"etag\": \"<etag#3>\"\n    },\n    \"backup\": \"/MCP backups/document.docx.20260921-141320-2.bak\",\n    \"backupNote\": \"The original is kept in /MCP backups/document.docx.20260921-141320-2.bak.\",\n    \"backupVerified\": true,\n    \"backupSize\": 1519,\n    \"size\": 1520,\n    \"etag\": \"<etag#3>+\",\n    \"fileId\": 101,\n    \"access\": {\n        \"scope\": \"personal\",\n        \"owner\": \"alice\",\n        \"ownerDisplayName\": \"Alice\",\n        \"permissions\": {\n            \"read\": true,\n            \"update\": true,\n            \"create\": true,\n            \"delete\": true,\n            \"share\": true\n        }\n    },\n    \"sha256\": \"e4c82bc8ba5f129294a225a29ce9765b2be80b7891f392a2f7a14446c1edc2e6\",\n    \"outcome\": \"replaced\",\n    \"verified\": true,\n    \"docx_verified\": true,\n    \"docx_message\": \"The edited DOCX was read back and confirmed.\"\n}"
+                            }
+                        ]
+                    }
+                }
+            },
+            "state": {
+                "/alice/files": {
+                    "id": 100,
+                    "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                },
+                "/alice/files/document.docx": {
+                    "id": 101,
+                    "hash": "e4c82bc8ba5f129294a225a29ce9765b2be80b7891f392a2f7a14446c1edc2e6"
+                },
+                "/alice/files/MCP backups": {
+                    "id": 102,
+                    "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                },
+                "/alice/files/MCP backups/document.docx.20260921-141320.bak": {
+                    "id": 103,
+                    "hash": "0a7237d6ba601c884c94dff7a19b5dd8fab1d72cb2d5adf9dbb473af03545d2e"
+                },
+                "/alice/files/MCP backups/document.docx.20260921-141320-2.bak": {
+                    "id": 104,
+                    "hash": "b86bb62fbe5d54e38fc49fcb51bc95838225771380d073b664454925a180059a"
+                }
+            }
+        },
+        {
+            "step": "hidden",
+            "arguments": {
+                "path": "/document.docx",
+                "find": "Olá",
+                "replace": "Olá!",
+                "confirm": true,
+                "plan_state": "<plan_state#4>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "Resource not found in Nextcloud."
+                            }
+                        ],
+                        "isError": true
+                    }
+                }
+            },
+            "state": {
+                "/alice/files": {
+                    "id": 100,
+                    "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                },
+                "/alice/files/document.docx": {
+                    "id": 101,
+                    "hash": "e4c82bc8ba5f129294a225a29ce9765b2be80b7891f392a2f7a14446c1edc2e6"
+                },
+                "/alice/files/MCP backups": {
+                    "id": 102,
+                    "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                },
+                "/alice/files/MCP backups/document.docx.20260921-141320.bak": {
+                    "id": 103,
+                    "hash": "0a7237d6ba601c884c94dff7a19b5dd8fab1d72cb2d5adf9dbb473af03545d2e"
+                },
+                "/alice/files/MCP backups/document.docx.20260921-141320-2.bak": {
+                    "id": 104,
+                    "hash": "b86bb62fbe5d54e38fc49fcb51bc95838225771380d073b664454925a180059a"
+                }
+            }
+        }
+    ]
+}

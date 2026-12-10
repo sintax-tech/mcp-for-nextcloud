@@ -11,6 +11,7 @@ use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Tests\Integration\IntegrationTestCase;
 use OCA\Mcp\Tests\Integration\Support\LoginFactory;
 use OCA\Mcp\Tests\Integration\Support\McpClient;
+use OCA\Mcp\Tests\Integration\Support\PolicyCellSnapshot;
 use OCA\Mcp\Tests\Integration\Support\ToolReply;
 use OCP\IConfig;
 use OCP\Server;
@@ -44,10 +45,7 @@ final class CardDueDatePersistenceTest extends IntegrationTestCase {
 	private function scenario(string $uid, string $zone, ?string $instant, callable $body): void {
 		$config = Server::get(IConfig::class);
 		$oldZone = $config->getUserValue($uid, 'core', 'timezone', '__missing__');
-		$oldApp = [];
-		foreach ($config->getAppKeys('mcp') as $key) {
-			$oldApp[$key] = $config->getAppValue('mcp', $key);
-		}
+		$before = PolicyCellSnapshot::capture([$uid], [['deck', 'read'], ['deck', 'create'], ['deck', 'edit']]);
 		$f = null;
 		try {
 			$config->setUserValue($uid, 'core', 'timezone', $zone);
@@ -61,21 +59,17 @@ final class CardDueDatePersistenceTest extends IntegrationTestCase {
 			$f = DeckFixture::run($uid, 'date-seed', ['instant' => $instant]);
 			$body(new McpClient(LoginFactory::basic($uid)), $f);
 		} finally {
-			if ($f !== null) {
-				DeckFixture::run($uid, 'date-cleanup', $f);
-			}
-			if ($oldZone === '__missing__') {
-				$config->deleteUserValue($uid, 'core', 'timezone');
-			} else {
-				$config->setUserValue($uid, 'core', 'timezone', $oldZone);
-			}
-			foreach ($config->getAppKeys('mcp') as $key) {
-				if (!array_key_exists($key, $oldApp)) {
-					$config->deleteAppValue('mcp', $key);
+			try {
+				if ($f !== null) {
+					DeckFixture::run($uid, 'date-cleanup', $f);
 				}
-			}
-			foreach ($oldApp as $key => $value) {
-				$config->setAppValue('mcp', $key, $value);
+			} finally {
+				if ($oldZone === '__missing__') {
+					$config->deleteUserValue($uid, 'core', 'timezone');
+				} else {
+					$config->setUserValue($uid, 'core', 'timezone', $oldZone);
+				}
+				$before->restore();
 			}
 		}
 	}

@@ -56,13 +56,13 @@ final class CancelOccurrenceFlowTest extends CancellationCase {
 
 	/** @return iterable<string, array{string}> Every cancellation grant remains independently revocable. */
 	public static function grants(): iterable {
-		foreach (['delete', 'recurrence', 'occurrence.delete'] as $operation) { yield $operation => [$operation]; }
+		foreach (['delete'] as $operation) { yield $operation => [$operation]; }
 	}
 
 	/** @param string $operation Revoked grant. @return void Policy precedes argument validation in preview and effect. */
 	#[DataProvider('grants')]
 	public function testMissingGrantRefusesBeforeParsingAndDispatch(string $operation): void {
-		$this->recurrenceGrants = array_values(array_diff($this->recurrenceGrants, [$operation]));
+		$this->calendarGrants = array_values(array_diff($this->calendarGrants, [$operation]));
 		foreach ([true, false] as $preview) {
 			try {
 				if ($preview) { $this->cancelPlan($this->arguments(['recurrenceId' => 'invalid'])); }
@@ -91,7 +91,7 @@ final class CancelOccurrenceFlowTest extends CancellationCase {
 	/** @return void A successful preview is no permission lease: revalidate both grant and native capacity before the effect. */
 	public function testRevocationAfterPreviewPreventsTheEffect(): void {
 		$this->cancelPlan($this->arguments());
-		$this->recurrenceGrants = ['delete', 'recurrence'];
+		$this->calendarGrants = [];
 		$this->expectException(CalendarException::class);
 		try { $this->cancelEffect($this->arguments()); } finally { self::assertSame([], $this->dav->calls); }
 	}

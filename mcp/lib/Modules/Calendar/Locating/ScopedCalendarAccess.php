@@ -35,7 +35,7 @@ class ScopedCalendarAccess implements \OCA\Mcp\Access\ResourceScope\ScopedCalend
 	/**
 	 * @param CalendarAccess $native the user's native calendars
 	 * @param ScopeReader $scope the resource scope of the current operation
-	 * @param SubscriptionAccess|null $subscriptions separately granted external feeds (bound in production)
+	 * @param SubscriptionAccess|null $subscriptions read-only external feeds (bound in production)
 	 * @param CollectionExclusions $exclusions Required global collection policy, never an optional bypass.
 	 */
 	public function __construct(private CalendarAccess $native, private ScopeReader $scope, private ?SubscriptionAccess $subscriptions, private CollectionExclusions $exclusions) {}

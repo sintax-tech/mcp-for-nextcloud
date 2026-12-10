@@ -6,6 +6,7 @@
 declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Files\Presentation;
+use OCA\Mcp\Mcp\Guide\ToolGuideNote;
 use OCA\Mcp\Modules\Files\Checkout\CheckoutService;
 use OCA\Mcp\Modules\Files\Deletion;
 use OCA\Mcp\Modules\Files\Reorganization\Reorganization;
@@ -14,7 +15,7 @@ use OCA\Mcp\Modules\Files\Reorganization\ReorganizationLimits;
 /** Workflow guidance that describes configured backups without promising an unconditional copy. */
 final class FilesGuideNotes {
 	/**
-	 * @return list<string> guidance for the tool caller
+	 * @return list<string|ToolGuideNote> guidance for the tool caller
 	 */
 	public static function notes(): array {
 		return [
@@ -41,11 +42,36 @@ final class FilesGuideNotes {
 				. 'to the single-use uploadUrl it returns (' . (int)(CheckoutService::UPLOAD_TTL / 60) . ' minutes, the same '
 				. 'limit as files_checkout). For a small text file (.md, .txt, .csv, .json, .html, .xml, .yaml) use '
 				. 'files_create with the content inline, up to 1 MB. Neither ever overwrites a file with content: to replace an existing file '
-				. 'use files_checkout. The folder must already exist (files_mkdir).',
+				. 'use files_checkout. The folder must already exist (files_mkdir). For files_create and the files_upload PUT, '
+				. 'if Nextcloud file locking is disabled, creation still checks for an occupied '
+				. 'name and rechecks the new empty file identity before writing. Protection against concurrent creation is reduced.',
 			'files_read and files_version_read of a PDF or image with no text return text_layer: false and a notice '
 				. 'instead of an error: the file is a scan. If the Workflow OCR app is active it recognises the text in '
 				. 'the background (by the administrator\'s rule) and writes it into the PDF as a new version, so read '
 				. 'again later; otherwise view the page as an image with the image tools.',
+			'files_read, files_version_read and nc://files read an ODS spreadsheet as text: one "## <sheet>" section per '
+				. 'sheet, one line per row, cells separated by a tab, the values as Calc shows them; merged cells stay empty '
+				. 'columns, a break inside a cell becomes " / ", and empty cells and rows at the end are dropped. A spreadsheet '
+				. 'that expands past ' . \OCA\Mcp\Modules\Files\Extraction\OdsText::MAX_CELLS . ' cells or '
+				. \OCA\Mcp\Modules\Files\Extraction\OdsText::MAX_BYTES . ' bytes of text is refused whole '
+				. '(lossless_reason spreadsheet_too_large). The text is for reading: to change the file use files_checkout.',
+			'They read XLSX the same way (cells show the stored value: shared and inline strings, TRUE/FALSE, and numbers as stored, '
+				. 'so a date is its Excel serial number in the 1900 or 1904 date system the returned note describes, and a cell '
+				. 'stored as a date (t="d") keeps its ISO date; `sheets` gives the type and the A1 range used by each sheet; a chart '
+				. 'or dialog sheet, which holds no cells, is listed with its type and no range, and any other sheet kind is refused), '
+				. 'and PPTX as one "## Slide N" '
+				. 'section per slide in presentation order, the text of its shapes and tables, then "Notes:" with the speaker notes. An '
+				. 'encrypted or password-protected document is refused (lossless_reason encrypted), and one past the package limits '
+				. '(parts, size, compression) is refused whole (document_too_large). Macro-enabled DOCM, XLSM and PPTM read exactly like '
+				. 'DOCX, XLSX and PPTX, by extension or MIME type: only their text, their macros are never run nor read.',
+			'Text extracted from ODS, XLSX, PPTX, ODT, DOCX and PDF is neutralized: bidirectional formatting and control characters '
+				. 'are removed, with tabs and line breaks kept as separators.',
+			'The XML inside ODS, XLSX, PPTX, ODT and DOCX files must be UTF-8 without a DTD (no DOCTYPE or ENTITY declaration). '
+				. 'A document with a DTD or in another encoding is not read (lossless_reason extraction_failed), and one with a flood '
+				. 'of comments or processing instructions, or a tag past 64 KiB, is refused whole (document_too_large); ODT and DOCX '
+				. 'with a DTD used to return their text with the DTD stripped. Markup compatibility (mc:Ignorable, mc:AlternateContent and '
+				. 'the like) in the package relationships of DOCX, XLSX and PPTX is not supported: such a document is not read '
+				. '(lossless_reason extraction_failed, with a notice saying so).',
 			Deletion\DeleteMessages::tool(),
 			'files_undo_batch is the way back from files_move_batch, and files_version_restore '
 				. 'writes the content of a stored version back over the file, following the administrator MCP backup setting.',
@@ -64,6 +90,59 @@ final class FilesGuideNotes {
 				. 'with); the plan says who loses access, and the file itself is never touched. It cannot remove what '
 				. 'somebody else shared, a share of a file you do not own or a Talk attachment, and answers "not found" '
 				. 'for all of them. Confirm with the plan_state of the plan, as for files_share.',
+			'files_hash computes md5 and/or sha256 (both by default) from the native file stream on every call, up to 512 MiB, with files.read. It never uses a cached checksum and '
+				. 'refuses a file that changes during the read.',
+			'files_office_docx_replace requires files.office_edit and files.edit. Searches body, tables, headers and footers across runs, keeping the first run formatting. Choose a numbered editable occurrence when ambiguous (maximum 100 total matches, non-overlapping); the plan highlights each occurrence in its context and lists protected matches without editable numbers. Limits: 12 MiB stored, 32 MiB expanded, 3 MiB per scanned XML part, 12 MiB of scanned XML across the document, 36 MiB for expanded package bytes plus scanned XML bytes, 240,000 weighted XML units across scanned parts and nesting depth 64. All XML node types and attributes count; use the Nextcloud editor for larger documents. Empty replacement deletes; no tabs or line breaks. Edits DOCX and DOCM. Existing macros are preserved and disclosed in the plan. Refuses ISO Strict Word documents, markup compatibility in package relationships, encrypted or signed documents, tracked changes and protected boundaries. Plan and confirm with plan_state; Files backup, native versioning, ETag, locks and shared-write protection apply. Receipt reopens the stored DOCX; check an unconfirmed edit before repeating.',
+			'files_office_pptx_replace replaces one text passage inside slide shapes (and optionally speaker notes with '
+				. 'notes: true) of a .pptx or .pptm presentation in presentation order, keeping the formatting of the first matched '
+				. 'run and leaving layouts, masters, themes and media untouched. The plan warns when macros are preserved unchanged. '
+				. 'The editor refuses Strict PowerPoint and markup compatibility in package relationships. It requires both files.office_edit '
+				. 'and files.edit grants plus files_versions, refuses encrypted, digitally signed or paragraph/field-crossing '
+				. 'matches. Text in tables is not editable in this version. Each slide or notes part has its own 6 MiB budget '
+				. '(inflated bytes plus 16 bytes per XML event or attribute and 32 extra per comment or processing instruction). '
+				. 'Editing accepts files up to 20 MiB. Above 7 MiB stored, each additional four bytes of file size reduce the per-part XML budget by one byte, down to 2.75 MiB at 20 MiB. '
+				. 'Each part allows up to 55000 inline segments and 64 nesting levels. Across the search, the limits are 12 MiB of inflated XML, '
+				. '48 MiB of weighted XML cost and 100000 paragraphs. Use slide to narrow the search. '
+				. 'The occurrence list labels Choice and Fallback in AlternateContent. The plan warns that other variants may still show the original text. The tool '
+				. 'limits find to 16 KiB, replace to 64 KiB without LF or TAB, and search to 100 occurrences, lists all occurrences when ambiguous without `occurrence`, and confirms with plan_state.',
+			'files_office_xlsx_set_cells writes text, numbers or booleans into up to '
+				. \OCA\Mcp\Modules\Files\Office\Xlsx\XlsxCellInput::MAX_CELLS . ' cells of one sheet of an .xlsx or .xlsm in place, '
+				. 'keeping styles and every other part of the file; it needs files.office_edit and files.edit. Read the '
+				. 'workbook with files_read first to find the sheet name and the cells. It never writes a formula and refuses '
+				. 'a cell that holds one, a cell inside an array formula, a merged cell other than the top-left one, a '
+				. 'header or totals cell of a table, a protected sheet, a sheet with a pivot table, and an encrypted, '
+				. 'signed or shared (legacy) workbook. A workbook file over ' . intdiv(\OCA\Mcp\Modules\Files\Office\Xlsx\XlsxWorkbookEdit::MAX_PACKAGE_BYTES, 1024 * 1024)
+				. ' MiB, images and other media included, before or after the change, is refused. A sheet over ' . intdiv(\OCA\Mcp\Modules\Files\Office\Xlsx\XlsxSheetSize::MAX_BYTES, 1024 * 1024)
+				. ' MiB, ' . \OCA\Mcp\Modules\Files\Office\Xlsx\XlsxSheetSize::MAX_ROWS . ' rows, ' . \OCA\Mcp\Modules\Files\Office\Xlsx\XlsxSheetSize::MAX_CELLS
+				. ' cells, ' . \OCA\Mcp\Modules\Files\Office\Xlsx\XlsxSheetSize::MAX_ELEMENTS . ' XML elements or '
+				. \OCA\Mcp\Modules\Files\Office\Xlsx\XlsxSheetSize::MAX_NODES . ' XML nodes (attributes and text included), before or after the change, is '
+				. 'refused, and so is a workbook, relationship or table part over ' . intdiv(\OCA\Mcp\Modules\Files\Office\Xlsx\XlsxPartBudget::MAX_BYTES, 1024 * 1024)
+				. ' MiB, ' . \OCA\Mcp\Modules\Files\Office\Xlsx\XlsxPartBudget::MAX_ELEMENTS . ' elements or ' . \OCA\Mcp\Modules\Files\Office\Xlsx\XlsxPartBudget::MAX_NODES
+				. ' nodes, any part with more than ' . \OCA\Mcp\Modules\Files\Office\Xlsx\XlsxPartBudget::MAX_MARKUP . ' comments or processing instructions, or shared strings over '
+				. intdiv(\OCA\Mcp\Modules\Files\Office\Xlsx\XlsxCellReading::MAX_SHARED_PART_BYTES, 1024 * 1024) . ' MiB when a changed cell holds one: '
+				. 'edit it in the Nextcloud editor. Within those ceilings, the file, the sheet and the values of the call are weighed together '
+				. 'against one memory budget, and a change past it is refused: change fewer cells, write shorter values or use the Nextcloud editor. '
+				. 'The plan and the receipt show each value by its first ' . \OCA\Mcp\Modules\Files\Office\Xlsx\XlsxCellShown::MAX_PREVIEW
+				. ' characters and its length; the receipt says whether each cell read back matches, without repeating the value. Dependent formulas recalculate only when the file is opened in '
+				. 'Excel, LibreOffice or the Nextcloud editor. The VBA project of an .xlsm is kept byte for byte and never read or run. The write uses the files_replace safeguards '
+				. '(etag, backup copy, version, confirm_shared) and the receipt reads every cell back; when it says not '
+				. 'confirmed, check the file before repeating.',
+			'The “Full” and “Edit and Move Across Storages” levels in Files grant files.move_across. It is off by default. Upgrading preserves existing access.',
+			new ToolGuideNote(['files_import_attachment'], 'files_import_attachment saves a chat attachment as a new file. '
+				. 'It needs files.import_url and files.create. An occupied destination name is refused. If Nextcloud file locking is disabled, '
+				. 'creation still checks the destination and verifies the new empty file identity before writing. Protection against concurrent creation is reduced.'),
+			new ToolGuideNote(['files_replace_with_attachment'], 'files_replace_with_attachment writes over an existing file. '
+				. 'It needs files.import_url and files.edit, with the Files pre-write copy, native versioning, locks and the same file id. '
+				. 'Include the ETag from the replacement plan when confirming.'),
+			new ToolGuideNote(['files_import_attachment', 'files_replace_with_attachment'],
+				'ChatGPT supplies the attachment reference through openai/fileParams. Pass the `file` object exactly as the client gives it. '
+				. 'The administrator must enable attachment imports, and the transport must qualify (no proxy, diagnostics event log or profiler). '
+				. 'The “Full” level in Files grants files.import_url. It is off by default. Upgrading preserves existing access. The plan '
+				. 'downloads nothing; the confirmed call downloads once over HTTPS from an origin the administrator allowed (files.oaiusercontent.com '
+				. 'by default), with no redirect and the administrator size limit enforced while receiving. The download budget '
+				. 'is 10 seconds plus one second per MiB of the configured limit, with a 120-second minimum and 540-second maximum. '
+				. 'A transfer below 1 KiB/s for 20 seconds also times out. A failed download writes nothing. An expired link needs a new attachment and a new plan. '
+				. 'A write that fails after it started is reported as uncertain, naming the file, and is never retried. Never repeat the download link in an answer.'),
 		];
 
 	}

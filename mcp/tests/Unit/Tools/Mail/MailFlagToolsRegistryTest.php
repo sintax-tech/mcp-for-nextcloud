@@ -40,7 +40,7 @@ final class MailFlagToolsRegistryTest extends TestCase {
 		$this->assertContains('flags', GrantCatalog::CATALOG['mail']);
 		$this->assertFalse(GrantPolicy::defaultGranted('mail', 'flags'));
 		$policy = InMemoryConfig::policy((new InMemoryConfig())->mock($this), new InMemoryOAuthStore());
-		foreach (['read', 'messages', 'attachments'] as $operation) {
+		foreach (['read', 'read_attachments'] as $operation) {
 			$policy->setGrant('alice', 'mail', $operation, true);
 		}
 		$this->assertFalse($policy->granted('alice', 'mail', 'flags'));
@@ -53,8 +53,8 @@ final class MailFlagToolsRegistryTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheFlagsGrantOpensOnlyTheFlagTool(): void {
-		$this->assertNotContains(self::TOOL, $this->listed(['messages' => true, 'attachments' => true]));
-		$this->assertSame(['mail_list_accounts', 'mail_list_mailboxes', self::TOOL], $this->listed(['flags' => true]));
+		$this->assertNotContains(self::TOOL, $this->listed(['read' => true, 'read_attachments' => true]));
+		$this->assertSame([self::TOOL], $this->listed(['flags' => true]));
 	}
 
 	/**
@@ -69,7 +69,7 @@ final class MailFlagToolsRegistryTest extends TestCase {
 		$this->assertArrayHasKey('confirm', (array)$tool['inputSchema']['properties']);
 		$this->assertArrayHasKey(PlanState::ARGUMENT, (array)$tool['inputSchema']['properties']);
 
-		[$denied] = $this->registry(['messages' => true]);
+		[$denied] = $this->registry(['read' => true]);
 		$this->expectException(UnknownToolException::class);
 		$denied->call(self::TOOL, ['message_id' => 7, 'seen' => true], 'alice');
 	}

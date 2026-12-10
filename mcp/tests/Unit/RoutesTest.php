@@ -164,6 +164,7 @@ final class RoutesTest extends TestCase {
 			'file_write_policy#show' => [], 'file_write_policy#update' => [],
 			'checkout_limit#show' => [], 'checkout_limit#update' => [],
 			'file_read_limit#show' => [], 'file_read_limit#update' => [],
+			'chat_attachments#show' => [], 'chat_attachments#update' => [],
 			'tags#index' => [], 'tags#update' => [],
 			'item_protection#index' => [], 'item_protection#create' => [], 'item_protection#destroy' => [], 'item_protection#undo' => [],
 			'scope#show' => [], 'scope#candidates' => [], 'scope#update' => [],
@@ -178,6 +179,10 @@ final class RoutesTest extends TestCase {
 			'o_auth#authorize' => ['NoAdminRequired', 'NoCSRFRequired', 'UseSession'],
 			'o_auth#consent' => ['NoAdminRequired', 'UseSession'],
 			'o_auth#token' => ['BruteForceProtection', 'NoCSRFRequired', 'PublicPage'],
+			// Admin-only and CSRF-protected: dismissing a review notice changes no permission.
+			'review_notice#dismiss' => [],
+			// Only an administrator with a valid CSRF token may retry the migration.
+			'grant_fold#retry' => [],
 		];
 	}
 

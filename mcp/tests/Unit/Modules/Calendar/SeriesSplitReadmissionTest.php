@@ -26,7 +26,7 @@ final class SeriesSplitReadmissionTest extends SeriesSplitWriteCase {
 
 	/** @return iterable<string, array{string}> Every cumulative grant remains independently revocable. */
 	public static function grants(): iterable {
-		foreach (['edit', 'create', 'recurrence', 'series.split'] as $grant) { yield $grant => [$grant]; }
+		foreach (['edit', 'create'] as $grant) { yield $grant => [$grant]; }
 	}
 
 	/** @param string $grant Grant revoked after the new readback. @return void The new result is partial, the old write is not attempted, and hidden references/forecasts/counts are omitted. */

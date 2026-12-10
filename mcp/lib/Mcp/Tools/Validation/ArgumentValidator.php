@@ -16,8 +16,10 @@ use OCA\Mcp\L10n\Translator;
  * The subset covers scalars (null, string, integer, boolean) plus, since the batch tools arrived, objects and
  * arrays of objects. Nesting is validated with the same rules as the root, so a nested object cannot smuggle in
  * an unknown key or skip its required fields, and errors name the exact path that failed instead of a vague "the
- * arguments were wrong". What is still deliberately absent is the rest of JSON Schema: no oneOf, no $ref, no
- * pattern, no union of shapes.
+ * arguments were wrong". A `number` is an integer or a finite float. A map whose keys the client chooses (cell
+ * references, for one) declares `additionalProperties` as a schema, with `minProperties`/`maxProperties`; every
+ * value is checked against it, and a failure names the map, never the client's key or value. What is still
+ * deliberately absent is the rest of JSON Schema: no oneOf, no $ref, no pattern, no union of shapes.
  */
 final class ArgumentValidator {
 	/**
@@ -73,6 +75,10 @@ final class ArgumentValidator {
 
 		$properties = $schema['properties'] ?? [];
 		$properties = $properties instanceof \stdClass ? (array)$properties : $properties;
+		$extra = isset($schema['additionalProperties']) && is_array($schema['additionalProperties']) ? $schema['additionalProperties'] : null;
+		if ($extra !== null) {
+			return self::map($schema, $extra, $properties, $value, $path, $declared);
+		}
 		foreach (array_keys($value) as $key) {
 			if (!isset($properties[$key])) {
 				// The field is the name only when the schema declares it somewhere: then it is a fixed string of
@@ -97,6 +103,38 @@ final class ArgumentValidator {
 				continue;
 			}
 			$out[$key] = self::check(self::key($path, $key), is_array($rule) ? $rule : [], $value[$key], $declared);
+		}
+		return $out;
+	}
+
+	/**
+	 * Validates a map: an object without declared properties whose every value follows one schema. The keys are the
+	 * client's, so a failure names only the map itself.
+	 *
+	 * @param array<string, mixed> $schema object schema with additionalProperties and optional minProperties/maxProperties
+	 * @param array<string, mixed> $values schema of every value
+	 * @param array<string, mixed> $properties declared properties, which a map may not have
+	 * @param array<string, mixed> $value value shaped like an object
+	 * @param string $path dot path of the map
+	 * @param array<string, true> $declared names the whole schema declares
+	 * @return array<string, mixed> the map with every value validated
+	 * @throws InvalidArgumentException naming the map when a bound or a value fails
+	 */
+	private static function map(array $schema, array $values, array $properties, array $value, string $path, array $declared): array {
+		if ($properties !== [] || $path === '') {
+			throw new \LogicException('A map declares no properties and is never the root');
+		}
+		$count = count($value);
+		if ($count < ($schema['minProperties'] ?? 0) || (isset($schema['maxProperties']) && $count > $schema['maxProperties'])) {
+			throw new ArgumentValidationException('Invalid argument: ' . $path, $path, self::rule($schema));
+		}
+		$out = [];
+		foreach ($value as $key => $item) {
+			try {
+				$out[(string)$key] = self::check($path, $values, $item, $declared);
+			} catch (ArgumentValidationException) {
+				throw new ArgumentValidationException('Invalid argument: ' . $path, $path, self::rule($values));
+			}
 		}
 		return $out;
 	}
@@ -166,6 +204,9 @@ final class ArgumentValidator {
 			'integer' => is_int($value)
 				&& (!isset($rule['minimum']) || $value >= $rule['minimum'])
 				&& (!isset($rule['maximum']) || $value <= $rule['maximum']),
+			'number' => (is_int($value) || (is_float($value) && is_finite($value)))
+				&& (!isset($rule['minimum']) || $value >= $rule['minimum'])
+				&& (!isset($rule['maximum']) || $value <= $rule['maximum']),
 			'boolean' => is_bool($value),
 			default => false,
 		};
@@ -180,7 +221,7 @@ final class ArgumentValidator {
 		$type = $rule['type'] ?? [];
 		$types = is_array($type) ? $type : [$type];
 		$parts = [Translator::t('expected %s', [implode(' or ', $types)])];
-		foreach (['minimum', 'maximum', 'minLength', 'maxLength', 'minItems', 'maxItems'] as $bound) {
+		foreach (['minimum', 'maximum', 'minLength', 'maxLength', 'minItems', 'maxItems', 'minProperties', 'maxProperties'] as $bound) {
 			if (isset($rule[$bound])) {
 				$parts[] = match ($bound) {
 					'minimum' => Translator::t('minimum %s', [$rule[$bound]]),
@@ -189,6 +230,9 @@ final class ArgumentValidator {
 					'maxLength' => Translator::t('maximum length %s', [$rule[$bound]]),
 					'minItems' => Translator::t('minimum items %s', [$rule[$bound]]),
 					'maxItems' => Translator::t('maximum items %s', [$rule[$bound]]),
+					// A map counts its entries as items: the same words, already translated.
+					'minProperties' => Translator::t('minimum items %s', [$rule[$bound]]),
+					'maxProperties' => Translator::t('maximum items %s', [$rule[$bound]]),
 				};
 			}
 		}

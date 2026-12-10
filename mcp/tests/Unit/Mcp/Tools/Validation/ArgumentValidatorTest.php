@@ -277,4 +277,53 @@ final class ArgumentValidatorTest extends TestCase {
 		$this->expectException(InvalidArgumentException::class);
 		ArgumentValidator::validate($schema, ['confirm' => false]);
 	}
+
+	/** A number is an integer or a finite float, within its bounds; NaN, infinities and strings are refused. */
+	public function testNumberAcceptsIntegersAndFiniteFloatsOnly(): void {
+		$schema = ['properties' => ['n' => ['type' => 'number', 'minimum' => -10, 'maximum' => 10]]];
+		foreach ([3, 2.5, -10, 10.0, 0.1] as $ok) {
+			$this->assertSame(['n' => $ok], ArgumentValidator::validate($schema, ['n' => $ok]));
+		}
+		foreach ([NAN, INF, -INF, 10.5, -11, '2.5', true, null] as $bad) {
+			try {
+				ArgumentValidator::validate($schema, ['n' => $bad]);
+				$this->fail('accepted ' . var_export($bad, true));
+			} catch (InvalidArgumentException $e) {
+				$this->assertSame(['field' => 'n', 'rule' => 'expected number; minimum -10; maximum 10'], $e->details());
+			}
+		}
+	}
+
+	/** A map validates every value against one schema and counts its entries; a failure names only the map. */
+	public function testAMapValidatesItsValuesAndNamesOnlyTheMap(): void {
+		$schema = ['properties' => ['cells' => ['type' => 'object', 'minProperties' => 1, 'maxProperties' => 2,
+			'additionalProperties' => ['type' => ['string', 'number', 'boolean']]]]];
+		$this->assertSame(['cells' => ['A1' => 'x', 'B2' => 2.5]], ArgumentValidator::validate($schema, ['cells' => ['A1' => 'x', 'B2' => 2.5]]));
+		$this->assertSame(['cells' => ['C3' => false]], ArgumentValidator::validate($schema, ['cells' => ['C3' => false]]));
+		$cases = [
+			[[], 'expected object; minimum items 1; maximum items 2'],
+			[['A1' => 1, 'B1' => 2, 'C1' => 3], 'expected object; minimum items 1; maximum items 2'],
+			[['SECRETKEY' => ['nested' => 'SECRETVALUE']], 'expected string or number or boolean'],
+			[['SECRETKEY' => null], 'expected string or number or boolean'],
+			[['SECRETKEY' => NAN], 'expected string or number or boolean'],
+			[['x', 'y'], 'expected object'],
+		];
+		foreach ($cases as [$cells, $rule]) {
+			try {
+				ArgumentValidator::validate($schema, ['cells' => $cells]);
+				$this->fail('accepted ' . json_encode($cells, JSON_PARTIAL_OUTPUT_ON_ERROR));
+			} catch (InvalidArgumentException $e) {
+				$this->assertSame('Invalid argument: cells', $e->getMessage());
+				$this->assertSame(['field' => 'cells', 'rule' => $rule], $e->details());
+				$this->assertStringNotContainsString('SECRET', $e->getMessage() . json_encode($e->details()));
+			}
+		}
+	}
+
+	/** A map is never the root of a call, and declares no properties of its own. */
+	public function testAMapWithDeclaredPropertiesOrAtTheRootIsAProgrammingError(): void {
+		$this->expectException(\LogicException::class);
+		ArgumentValidator::validate(['properties' => ['m' => ['type' => 'object', 'properties' => ['a' => ['type' => 'string']],
+			'additionalProperties' => ['type' => 'string']]]], ['m' => ['a' => 'x']]);
+	}
 }

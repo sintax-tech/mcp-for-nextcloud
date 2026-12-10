@@ -32,5 +32,6 @@
 	"OCP\\Notification\\IManager",
 	"OCP\\Security\\ICrypto",
 	"OCP\\ITagManager",
-	"OCP\\Comments\\ICommentsManager"
+	"OCP\\Comments\\ICommentsManager",
+	"OCP\\Http\\Client\\IClientService"
 ]

@@ -10,6 +10,7 @@ namespace OCA\Mcp\Modules\Mail\Reading;
 use OCA\Mcp\Modules\Mail\Integration\MailMessageGateway;
 use OCA\Mcp\Modules\Mail\Locating\MailMessageScope;
 use OCA\Mcp\Modules\Mail\Integration\MailServices;
+use OCA\Mcp\Modules\Mail\Integration\MailTagGateway;
 use OCA\Mcp\Modules\Mail\MailUnavailableException;
 
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
@@ -52,8 +53,10 @@ final class MailMessageSearch {
 	 * @throws MailUnavailableException when Mail is not available for the user
 	 */
 	public function page(string $userId, MailMessageScope $scope, MailSearchCriteria $criteria, int $limit, ?string $cursor): array {
-		$fingerprint = substr(hash('sha256', json_encode([$scope->mailboxIds(), $criteria->fingerprintData()], JSON_THROW_ON_ERROR)), 0, 32);
+		$tagAdmitted = $criteria->tag === null || MailTagGateway::ownsSearchTag($this->services, $userId, $criteria->tag);
+		$fingerprint = substr(hash('sha256', json_encode([$scope->mailboxIds(), $criteria->fingerprintData($tagAdmitted)], JSON_THROW_ON_ERROR)), 0, 32);
 		$before = $cursor === null ? null : MailCursor::decode($cursor, $fingerprint)->before;
+		if (!$tagAdmitted) { return ['messages' => [], 'hasMore' => false, 'nextCursor' => null]; }
 		$sources = [];
 		$accountOf = [];
 		foreach ($scope->folders as $folder) {

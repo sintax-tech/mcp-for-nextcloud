@@ -82,7 +82,7 @@ final class RecurringCalendarScene {
 		$policy->setGlobalEnabled(true);
 		$policy->setEligible($uid, true);
 		$policy->setConnected($uid, true);
-		foreach (['read', 'create', 'edit', 'recurrence'] as $operation) {
+		foreach (['read', 'create', 'edit'] as $operation) {
 			$policy->setGrant($uid, 'calendar', $operation, true);
 		}
 		return $uid;

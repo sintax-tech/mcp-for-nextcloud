@@ -7,10 +7,73 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Unit\Modules\Calendar;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use Sabre\VObject\Reader;
 
 /** The existing update tool changes exactly one original identity; both preview and receipt describe that instance. */
 final class EditOccurrenceTest extends OccurrenceEditingCase {
+	/** @return void The first guests on a series without an organizer can be added to one occurrence. */
+	public function testFirstGuestsOnAnOccurrenceWithoutOrganizer(): void {
+		$master = $this->master($this->stored())->serialize();
+		$this->call('calendar_update_event', $this->arguments(['attendees' => ['carla']]));
+		$written = $this->stored();
+		self::assertSame($master, $this->master($written)->serialize());
+		$override = $this->override($written);
+		self::assertSame('mailto:carla@example.invalid', (string)$override->ATTENDEE);
+		self::assertSame('mailto:alice@example.invalid', (string)$override->ORGANIZER);
+		self::assertCount(1, $this->dav->calls);
+	}
+
+	/** @return iterable<string, array{bool}> Locations of the organizer on an uninvited series. */
+	public static function foreignOrganizerLocation(): iterable {
+		yield 'inherited from master' => [true];
+		yield 'on selected exception' => [false];
+	}
+
+	/** @param bool $inherited Where the organizer is stored. @return void New external invitations require an acting organizer. */
+	#[DataProvider('foreignOrganizerLocation')]
+	public function testForeignOrganizerRefusesFirstOccurrenceGuests(bool $inherited): void {
+		$this->externalGuestsGranted = true;
+		[$arguments] = $this->foreignOrganizerOccurrence($inherited);
+		$before = $this->store->objects[1]['occurrences.ics'];
+		self::assertToolError(
+			$this->call('calendar_update_event', $arguments + ['attendees' => ['carla'], 'external_guests' => ['outside@example.net']]),
+			\OCA\Mcp\Modules\Calendar\Presentation\CalendarMessages::notOrganizer(),
+		);
+		self::assertSame($before, $this->store->objects[1]['occurrences.ics']);
+		$this->assertNoWrites();
+	}
+
+	/** @param bool $inherited Where the organizer is stored. @return void Legacy attendees preserve a foreign organizer on uninvited series. */
+	#[DataProvider('foreignOrganizerLocation')]
+	public function testFirstInternalOccurrenceGuestsPreserveForeignOrganizer(bool $inherited): void {
+		[$arguments, $originalOrganizer] = $this->foreignOrganizerOccurrence($inherited);
+		$master = $this->master($this->stored())->serialize();
+		$item = self::json($this->call('calendar_update_event', $arguments + ['attendees' => ['carla']]));
+		self::assertSame($arguments['recurrenceId'], $item['recurrenceId']);
+		$written = $this->stored();
+		self::assertSame($master, $this->master($written)->serialize());
+		$overrides = array_values(array_filter($written->select('VEVENT'), static fn ($event): bool => isset($event->{'RECURRENCE-ID'})));
+		self::assertCount($inherited ? 2 : 1, $overrides);
+		$edited = $overrides[array_key_last($overrides)];
+		self::assertSame($originalOrganizer, $edited->ORGANIZER->serialize());
+		self::assertSame('mailto:carla@example.invalid', (string)$edited->ATTENDEE);
+		self::assertCount(1, $this->dav->calls);
+	}
+
+	/** @param bool $inherited Organizer on the master or on the selected exception. @return array{array<string,mixed>, string} Request target and expected organizer line. */
+	private function foreignOrganizerOccurrence(bool $inherited): array {
+		$organizer = "ORGANIZER;CN=Dave Lima:mailto:dave@example.invalid";
+		if ($inherited) {
+			$this->seed($organizer . "\n");
+			return [$this->arguments(), $organizer . "\r\n"];
+		}
+		$calendar = $this->stored();
+		$calendar->select('VEVENT')[1]->add('ORGANIZER', 'mailto:dave@example.invalid', ['CN' => 'Dave Lima']);
+		$this->store->addObject(1, 'occurrences.ics', $calendar->serialize());
+		return [$this->arguments(['recurrenceId' => '2026-03-23T08:00:00Z']), $organizer . "\r\n"];
+	}
+
 	/** @return void The selected path cannot bypass the native preflight introduced by the series runtime proof. */
 	public function testNativeCapacityRefusalPrecedesOccurrencePlanAndEffect(): void {
 		$draft = $this->writeHandlers['calendar_update_event'];
@@ -39,7 +102,7 @@ final class EditOccurrenceTest extends OccurrenceEditingCase {
 		$selected = (new \OCA\Mcp\Modules\Calendar\Locating\OccurrenceLocator())->find($stored, self::RID);
 		$editor = new \OCA\Mcp\Modules\Calendar\Editing\OccurrenceEdit(new \OCA\Mcp\Modules\Calendar\Composing\EventBuilder(),
 			new \OCA\Mcp\Modules\Calendar\Composing\DateInput(),
-			new \OCA\Mcp\Modules\Calendar\Composing\AttendeeResolver($this->createMock(\OCP\IUserManager::class)));
+			new \OCA\Mcp\Modules\Calendar\Composing\AttendeeResolver($this->createMock(\OCP\IUserManager::class)), RecurrenceDoubles::guests($this, new \OCA\Mcp\Modules\Calendar\Composing\AttendeeResolver($this->createMock(\OCP\IUserManager::class))));
 		$editor->apply($stored, $selected, ['summary' => 'One node'], 'alice', new \DateTimeImmutable(self::NOW));
 		$events = array_values($stored->vcalendar->select('VEVENT'));
 		self::assertCount(3, $events);

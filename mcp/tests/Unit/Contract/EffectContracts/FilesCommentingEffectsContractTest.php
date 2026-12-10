@@ -28,11 +28,18 @@ use Psr\Container\ContainerInterface;
 final class FilesCommentingEffectsContractTest extends TestCase {
 	private EffectsGate $gate;
 	private CommentWorld $world;
+	/** Fixed only at the fake persistence boundary; verbatim native DAV sources are unchanged. */
+	private const MARKER_NOW = '2030-01-02T03:04:05Z';
+	private int $markerClockReads = 0;
 
 	/** @return void the native world over the gate's policy, served as the Files module */
 	protected function setUp(): void {
 		$this->gate = new EffectsGate($this);
 		$this->world = new CommentWorld($this, '35', $this->gate->policy());
+		$this->world->readMarkerClock = function (): \DateTimeImmutable {
+			$this->markerClockReads++;
+			return new \DateTimeImmutable(self::MARKER_NOW);
+		};
 		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->willReturnCallback(fn (string $id): object => $id === AddComment::class ? $this->world->tool
 			: throw new \LogicException('Only files_add_comment is served here: ' . $id));
@@ -49,12 +56,15 @@ final class FilesCommentingEffectsContractTest extends TestCase {
 			// From then on the file is shared, so every confirmation also confirms the shared write, as the user would.
 			->confirmingWith(static fn (mixed $plan, array $arguments): array => $arguments + ['confirm' => true, 'confirm_shared' => true,
 				'plan_state' => (string)($plan->result->structuredContent->plan_state ?? '')])
-			// The native POST moves the author's marker to the real clock (EntityCollection::setReadMarker(null)).
+			// The native POST proposes now; the fake store uses the injected clock for every write.
 			->normalizing(fn (): array => isset($this->world->markers[CommentWorld::OWN]) && $this->world->markerWrites !== []
 				? [(new \DateTime($this->world->markers[CommentWorld::OWN]))->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d\TH:i:s\Z') => '<read-marker-now>']
 				: [])
 			->hiding(function (): void { $this->world->hidden[] = CommentWorld::OWN; }, function (): void { $this->world->hidden = [CommentWorld::HIDDEN]; });
 		(new FlowRunner($this, $this->gate, 'files'))->run($flow);
+		self::assertGreaterThanOrEqual(2, $this->markerClockReads, 'exercise more than one marker write, including the second-boundary regression');
+		self::assertSame(count($this->world->markerWrites), $this->markerClockReads);
+		self::assertSame('2030-01-02 03:04:05', $this->world->markers[CommentWorld::OWN]);
 		self::assertSame('Approved, @bob', $this->world->saves[0][2] ?? null);
 		self::assertSame(array_fill(0, count($this->world->saves), 'bob'), $this->world->notified, 'each saved comment notified bob once');
 	}

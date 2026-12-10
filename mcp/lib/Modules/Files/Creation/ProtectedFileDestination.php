@@ -56,17 +56,91 @@ final class ProtectedFileDestination implements NewFileDestination {
 
 	/** {@inheritDoc} */
 	public function create(string $userId, string $path, string $content, bool $shared, int $folderId): array {
+		return $this->place($userId, $path, $shared, $folderId, null, $content, strlen($content), hash('sha256', $content));
+	}
+
+	/**
+	 * A new file whose bytes are fetched only once the destination passed every check: the free name, the same folder,
+	 * scope, visibility, creatable folder and confirm_shared. The source runs once; when it fails, nothing is created.
+	 * After it, the destination is checked again (another client may have taken the name, the folder may have gone or
+	 * become hidden) before the single write, and the receipt compares the bytes read back with the size and SHA-256
+	 * of the source.
+	 *
+	 * @param string $userId Actor UID.
+	 * @param string $path Path of the new file.
+	 * @param callable(): \OCA\Mcp\Modules\Files\Importing\DownloadedAttachment $source the bytes, fetched once; closed here
+	 * @param bool $shared Shared-write confirmation.
+	 * @param int $folderId Folder inspected before.
+	 * @return array<string,mixed> Read-back receipt, or the shared confirmation without running the source.
+	 * @throws ToolFailure when the destination or the source refuses; nothing was created then
+	 */
+	public function createFrom(string $userId, string $path, callable $source, bool $shared, int $folderId): array {
+		return $this->place($userId, $path, $shared, $folderId, $source, null, 0, '');
+	}
+
+	/**
+	 * @param string $userId Actor UID.
+	 * @param string $path Path of the new file.
+	 * @param bool $shared Shared-write confirmation.
+	 * @param int $folderId Folder inspected before.
+	 * @param (callable(): \OCA\Mcp\Modules\Files\Importing\DownloadedAttachment)|null $source the stream source, null for inline content
+	 * @param string|null $content Inline bytes, null with a source.
+	 * @param int $size Inline size; the source's own otherwise.
+	 * @param string $sha256 Inline SHA-256; the source's own otherwise.
+	 * @return array<string,mixed> Read-back receipt or the shared confirmation.
+	 */
+	private function place(string $userId, string $path, bool $shared, int $folderId, ?callable $source, mixed $content, int $size, string $sha256): array {
+		$target = $this->admit($userId, $path, $folderId);
+		if (($confirmation = $this->shared->guard($target['folder'], $userId, $target['path'], $shared)) !== null) {
+			return $confirmation;
+		}
+		FileCreation::assertCreatable($target['folder']);
+		$download = null;
+		try {
+			if ($source !== null) {
+				$download = $source();
+				// The transfer took time: the name, the folder, the scope and the shared answer are read again.
+				$target = $this->admit($userId, $path, $folderId);
+				if (($confirmation = $this->shared->guard($target['folder'], $userId, $target['path'], $shared)) !== null) {
+					return $confirmation;
+				}
+				FileCreation::assertCreatable($target['folder']);
+				[$content, $size, $sha256] = [$download->stream(), $download->size, $download->sha256];
+			}
+			return $this->written($userId, $target, $content, $size, $sha256);
+		} finally {
+			$download?->close();
+		}
+	}
+
+	/**
+	 * @param string $userId Actor UID.
+	 * @param string $path Path of the new file.
+	 * @param int $folderId Folder inspected before.
+	 * @return array{path:string, name:string, folderPath:string, folder:\OCP\Files\Folder} the free target in the same folder
+	 * @throws ToolFailure when the scope, the folder or the name refuses
+	 */
+	private function admit(string $userId, string $path, int $folderId): array {
 		$this->visibility->clearCache();
 		$this->visibility->assertScopeReadable();
 		$target = $this->creation->target($this->roots->get($userId), $path);
 		if ((int)$target['folder']->getId() !== $folderId) {
 			throw new ToolFailure(CommonMessages::notFound());
 		}
-		if (($confirmation = $this->shared->guard($target['folder'], $userId, $target['path'], $shared)) !== null) {
-			return $confirmation;
-		}
-		FileCreation::assertCreatable($target['folder']);
-		$expected = hash('sha256', $content);
+		return $target;
+	}
+
+	/**
+	 * The single write and its read-back.
+	 *
+	 * @param string $userId Actor UID.
+	 * @param array{path:string, name:string, folderPath:string, folder:\OCP\Files\Folder} $target the admitted target
+	 * @param string|resource $content the bytes, inline or a rewound stream
+	 * @param int $size how many bytes they are
+	 * @param string $expected their SHA-256
+	 * @return array<string,mixed> the receipt, saved or uncertain
+	 */
+	private function written(string $userId, array $target, mixed $content, int $size, string $expected): array {
 		// Creation failures may leave an empty or partial node. Never delete it or retry the sink.
 		try {
 			$written = $this->creation->write($target['folder'], $target['name'], $content, $userId);
@@ -118,7 +192,7 @@ final class ProtectedFileDestination implements NewFileDestination {
 				&& (int)$after->getSize() === $receipt['size']
 				&& (string)$after->getEtag() === $receipt['etag']
 				&& $writtenId === $receipt['fileId']
-				&& $receipt['size'] === strlen($content)
+				&& $receipt['size'] === $size
 				&& $receipt['etag'] !== ''
 				&& hash_equals($expected, $actual)
 				&& (string)$file->getEtag() === $receipt['etag'];

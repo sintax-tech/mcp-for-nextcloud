@@ -21,6 +21,7 @@ final class PreparedCalendarWrite {
 	 * @param Closure(): array<string, mixed> $write the dispatch itself, run only by dispatch()
 	 * @param OccurrenceWriteContext|null $occurrence Selected-instance snapshots, absent for every published whole-event operation.
 	 * @param SeriesSplitContext|null $split The new series of a split, whose old series is $before truncated into $after; absent for every other write.
+	 * @param list<array{uid:string, email:string, displayName:string, kind:string}> $externalGuests Admitted external participants used by warnings.
 	 */
 	public function __construct(
 		public readonly Calendar $source,
@@ -30,6 +31,7 @@ final class PreparedCalendarWrite {
 		private Closure $write,
 		public readonly ?OccurrenceWriteContext $occurrence = null,
 		public readonly ?SeriesSplitContext $split = null,
+		public readonly array $externalGuests = [],
 	) {}
 
 	/**

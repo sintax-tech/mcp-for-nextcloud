@@ -76,9 +76,15 @@
 				return
 			}
 			const module = context.current.module
+			if (module === undefined) {
+				context.drawPicker(user)
+				return
+			}
 			const operations = context.operationsOf(module)
 			const values = Object.fromEntries(operations.map((operation) => [operation, context.valueOf(user, module, operation)]))
 			const level = context.levelOfValues(module, values)
+			const denied = context.moduleDenied(user, module)
+			const denyOnly = context.denyOnly(user, module)
 			const choices = module === null ? ['read', 'none'] : context.levels.levels(module, operations)
 			const title = context.el('h3', { id: 'mcp-level-popover-title', textContent: module === null
 				? t('mcp', '“Can connect” for {user}', { user: user.displayName }, undefined, { escape: false })
@@ -86,6 +92,16 @@
 			const closer = context.el('button', { type: 'button', className: 'mcp-popover-close', textContent: '✕', onclick: () => context.close(true) })
 			closer.dataset.focusKey = 'close'
 			closer.setAttribute('aria-label', t('mcp', 'Close'))
+			if (denied || denyOnly) {
+				const hint = denied
+					? t('mcp', 'All current and future operations in this module are denied.')
+					: t('mcp', 'You can save denials now. They will still apply when the user can access this module.')
+				const body = [title, closer, context.el('p', { className: 'mcp-popover-hint', textContent: hint }), context.moduleDenialButton(user, module, denied)]
+				if (!denied) body.push(context.operationsBlock(user, module, operations, true))
+				body.push(context.el('p', { className: 'mcp-popover-hint', textContent: t('mcp', 'Saved when chosen. You can undo for 10 seconds.') }))
+				context.popover.replaceChildren(...body)
+				return
+			}
 			const inherit = context.el('p', { className: 'mcp-popover-inherit', textContent: context.inheritedLine() })
 			inherit.setAttribute('aria-live', 'polite')
 
@@ -94,13 +110,15 @@
 			group.setAttribute('aria-labelledby', 'mcp-level-popover-title')
 			for (const choice of choices) {
 				const id = 'mcp-level-choice-' + choice
-				const radio = context.el('input', { type: 'radio', name: 'mcp-level-choice', id, value: choice, checked: choice === level, disabled: context.current.saving })
+				const radio = context.el('input', { type: 'radio', name: 'mcp-level-choice', id, value: choice, checked: choice === level && (module === null || choice !== 'none'), disabled: context.current.saving })
 				radio.dataset.focusKey = 'level:' + choice
 				radio.addEventListener('change', () => context.save(context.planLevel(user, module, choice, context.current.inherited),
 					t('mcp', '{permission} of {user}: {level}.', { permission: context.permissionName(module), user: user.displayName, level: context.levelName(module, choice) }, undefined, { escape: false })))
 				group.append(context.el('label', { htmlFor: id, className: 'mcp-popover-choice' }, [radio, context.el('span', {}, [
 					context.el('strong', { textContent: context.levelName(module, choice) }),
-					context.el('span', { className: 'mcp-popover-hint', textContent: context.levelDescription(module, choice) }),
+					context.el('span', { className: 'mcp-popover-hint', textContent: module !== null && choice === 'none'
+						? t('mcp', 'Deny all current and future operations in this module.')
+						: context.levelDescription(module, choice) }),
 				])]))
 			}
 			const body = [title, closer, inherit, group]
@@ -124,13 +142,41 @@
 			context.popover.replaceChildren(...body)
 		}
 
+		/** Draw the module selection without inserting columns for unavailable apps. */
+		function drawPicker(user) {
+			const label = context.el('label', { id: 'mcp-level-popover-title', htmlFor: 'mcp-module-choice', textContent: t('mcp', 'Edit module permissions…') })
+			const data = context.matrix.data()
+			const modules = { ...data.catalog, ...data.unavailableCatalog }
+			const select = context.el('select', { id: 'mcp-module-choice' }, [
+				context.el('option', { value: '', disabled: true, selected: true, textContent: t('mcp', 'Choose a module') }),
+				...Object.keys(modules).map((module) => context.el('option', { value: module, textContent: context.permissionName(module) })),
+			])
+			select.addEventListener('change', () => context.open(context.current.trigger, user.uid, select.value))
+			const closer = context.el('button', { type: 'button', className: 'mcp-popover-close', textContent: '✕', onclick: () => context.close(true) })
+			closer.setAttribute('aria-label', t('mcp', 'Close'))
+			context.popover.replaceChildren(label, closer, select)
+		}
+
+		/** Draw the explicit whole-module command where the levels are unavailable or masked. */
+		function moduleDenialButton(user, module, denied) {
+			const text = denied ? t('mcp', 'Remove module denial') : t('mcp', 'Deny whole module')
+			const button = context.el('button', { type: 'button', disabled: context.current.saving, textContent: text, onclick: () => {
+				if (denied && !window.confirm(t('mcp', 'Remove the module denial? Saved permissions, group grants and defaults may allow access again.'))) return
+				return context.save(context.planModuleDenial(user, module, !denied), denied
+					? t('mcp', 'Module denial removed.')
+					: t('mcp', 'Whole module denied.'))
+			} })
+			button.dataset.focusKey = 'module-denial'
+			return button
+		}
+
 		/** The advanced block: every operation of the module with Inherit, Allow and Deny.
 		 * @param {object} user matrix user row with grants, origins and availability
 		 * @param {string|null} module catalog module ID, null for connection eligibility
 		 * @param {string[]} operations module operations exposed as individual controls
 		 * @return {HTMLElement}
 		 */
-		function operationsBlock(user, module, operations) {
+		function operationsBlock(user, module, operations, denyOnly = false) {
 			const names = context.matrix.labels().operations
 			const rows = operations.map((operation) => {
 				const source = context.originOfCell(user, module, operation).source
@@ -145,10 +191,11 @@
 				const hint = inherited === undefined || inherited.allowed === null
 					? ''
 					: inherited.allowed ? t('mcp', 'inherits allowed') : t('mcp', 'inherits denied')
-				const group = context.el('span', { className: 'mcp-tri-group' }, [
+				const deny = make('deny', t('mcp', 'Deny'), source === 'individual_deny' || source === 'invalid')
+				const group = context.el('span', { className: 'mcp-tri-group' }, denyOnly ? [deny] : [
 					make('inherit', t('mcp', 'Inherit'), !context.INDIVIDUAL.includes(source)),
 					make('allow', t('mcp', 'Allow'), source === 'individual_allow'),
-					make('deny', t('mcp', 'Deny'), source === 'individual_deny' || source === 'invalid'),
+					deny,
 				])
 				group.setAttribute('role', 'group')
 				group.setAttribute('aria-label', name)
@@ -164,6 +211,6 @@
 			return details
 		}
 
-		Object.assign(context, { stateButton, findFocusKey, render, draw, operationsBlock })
+		Object.assign(context, { stateButton, findFocusKey, render, draw, drawPicker, moduleDenialButton, operationsBlock })
 	}
 })((globalThis.window || globalThis).OCA.Mcp.Admin)

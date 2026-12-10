@@ -631,15 +631,13 @@
                 "confirm": true
             },
             "outcome": {
-                "result": {
-                    "content": [
-                        {
-                            "type": "text",
-                            "text": "Conflict: changing dates of a recurring series is not supported."
-                        }
-                    ],
-                    "isError": true
-                }
+                "exception": [
+                    {
+                        "class": "OCA\\Mcp\\Modules\\Calendar\\Failures\\CalendarArgumentException",
+                        "message": "Invalid range: end must be after start.",
+                        "code": 0
+                    }
+                ]
             },
             "dav": []
         },
@@ -658,13 +656,21 @@
                     "content": [
                         {
                             "type": "text",
-                            "text": "attendees cannot be changed in a recurring series."
+                            "text": "{\n    \"uid\": \"evt-r\",\n    \"summary\": \"R\",\n    \"start\": \"2026-10-01T12:00:00.000Z\",\n    \"end\": \"2026-10-01T13:00:00.000Z\",\n    \"location\": \"\",\n    \"allDay\": false,\n    \"availability\": \"busy\",\n    \"calendar\": \"/remote.php/dav/calendars/alice/personal/\",\n    \"etag\": \"\\\"MD5-6\\\"\",\n    \"scheduling\": {\n        \"requested\": false,\n        \"imipEnabled\": true,\n        \"message\": \"no invitations were scheduled\",\n        \"participants\": [\n            {\n                \"email\": \"mailto:bob@example.invalid\",\n                \"scheduleStatus\": null,\n                \"meaning\": \"no delivery record\"\n            }\n        ]\n    },\n    \"recurrence\": {\n        \"rule\": \"FREQ=WEEKLY;COUNT=3\",\n        \"dates\": [],\n        \"exceptDates\": [],\n        \"ends\": true\n    }\n}"
                         }
-                    ],
-                    "isError": true
+                    ]
                 }
             },
-            "dav": []
+            "dav": [
+                {
+                    "operation": "update",
+                    "calendar": "personal",
+                    "object": "evt-r.ics",
+                    "etag": "\"MD5-7\"",
+                    "ics": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//test//EN\r\nBEGIN:VEVENT\r\nUID:evt-r\r\nSUMMARY:R\r\nDTSTART:20261001T120000Z\r\nDTEND:20261001T130000Z\r\nRRULE:FREQ=WEEKLY;COUNT=3\r\nORGANIZER;CN=Alice Silva:mailto:alice@example.invalid\r\nATTENDEE;CN=Roberto Almeida;CUTYPE=INDIVIDUAL;ROLE=REQ-PARTICIPANT;PARTSTAT\r\n =NEEDS-ACTION;RSVP=TRUE:mailto:bob@example.invalid\r\nSEQUENCE:1\r\nDTSTAMP:20260310T120000Z\r\nLAST-MODIFIED:20260310T120000Z\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n",
+                    "scheduling": false
+                }
+            ]
         },
         {
             "step": "call calendar_update_event",
@@ -699,7 +705,7 @@
                     "content": [
                         {
                             "type": "text",
-                            "text": "{\n    \"uid\": \"evt-g\",\n    \"summary\": \"G\",\n    \"start\": \"2026-10-01T12:00:00.000Z\",\n    \"end\": \"2026-10-01T13:00:00.000Z\",\n    \"location\": \"\",\n    \"allDay\": false,\n    \"availability\": \"busy\",\n    \"calendar\": \"/remote.php/dav/calendars/alice/personal/\",\n    \"etag\": \"\\\"MD5-6\\\"\",\n    \"scheduling\": {\n        \"requested\": true,\n        \"imipEnabled\": true,\n        \"message\": \"invitation delivered to Nextcloud scheduling\"\n    }\n}"
+                            "text": "{\n    \"uid\": \"evt-g\",\n    \"summary\": \"G\",\n    \"start\": \"2026-10-01T12:00:00.000Z\",\n    \"end\": \"2026-10-01T13:00:00.000Z\",\n    \"location\": \"\",\n    \"allDay\": false,\n    \"availability\": \"busy\",\n    \"calendar\": \"/remote.php/dav/calendars/alice/personal/\",\n    \"etag\": \"\\\"MD5-8\\\"\",\n    \"scheduling\": {\n        \"requested\": true,\n        \"imipEnabled\": true,\n        \"message\": \"invitation delivered to Nextcloud scheduling\"\n    }\n}"
                         }
                     ]
                 }
@@ -709,7 +715,7 @@
                     "operation": "update",
                     "calendar": "personal",
                     "object": "evt-g.ics",
-                    "etag": "\"MD5-7\"",
+                    "etag": "\"MD5-9\"",
                     "ics": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//test//EN\r\nBEGIN:VEVENT\r\nUID:evt-g\r\nSUMMARY:G\r\nDTSTART:20261001T120000Z\r\nDTEND:20261001T130000Z\r\nORGANIZER;CN=Alice Silva:mailto:alice@example.invalid\r\nSEQUENCE:1\r\nDTSTAMP:20260310T120000Z\r\nLAST-MODIFIED:20260310T120000Z\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n",
                     "scheduling": true
                 }
@@ -721,7 +727,7 @@
                     "1": {
                         "evt-a.ics": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//test//EN\r\nBEGIN:VEVENT\r\nUID:evt-a\r\nDTSTART:20261001T120000Z\r\nDTEND:20261001T130000Z\r\nSUMMARY:A2\r\nLOCATION:Sala\r\nSEQUENCE:1\r\nDTSTAMP:20260310T120000Z\r\nLAST-MODIFIED:20260310T120000Z\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n",
                         "evt-g.ics": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//test//EN\r\nBEGIN:VEVENT\r\nUID:evt-g\r\nSUMMARY:G\r\nDTSTART:20261001T120000Z\r\nDTEND:20261001T130000Z\r\nORGANIZER;CN=Alice Silva:mailto:alice@example.invalid\r\nSEQUENCE:1\r\nDTSTAMP:20260310T120000Z\r\nLAST-MODIFIED:20260310T120000Z\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n",
-                        "evt-r.ics": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//test//EN\r\nBEGIN:VEVENT\r\nUID:evt-r\r\nDTSTAMP:20260301T100000Z\r\nSUMMARY:R\r\nDTSTART:20261001T120000Z\r\nDTEND:20261001T130000Z\r\nRRULE:FREQ=WEEKLY;COUNT=3\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
+                        "evt-r.ics": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//test//EN\r\nBEGIN:VEVENT\r\nUID:evt-r\r\nSUMMARY:R\r\nDTSTART:20261001T120000Z\r\nDTEND:20261001T130000Z\r\nRRULE:FREQ=WEEKLY;COUNT=3\r\nORGANIZER;CN=Alice Silva:mailto:alice@example.invalid\r\nATTENDEE;CN=Roberto Almeida;CUTYPE=INDIVIDUAL;ROLE=REQ-PARTICIPANT;PARTSTAT\r\n =NEEDS-ACTION;RSVP=TRUE:mailto:bob@example.invalid\r\nSEQUENCE:1\r\nDTSTAMP:20260310T120000Z\r\nLAST-MODIFIED:20260310T120000Z\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
                     },
                     "2": [],
                     "3": {
@@ -760,7 +766,7 @@
                     },
                     "destination": null,
                     "uid": "evt-t",
-                    "etag": "\"MD5-8\"",
+                    "etag": "\"MD5-10\"",
                     "before": {
                         "summary": "T",
                         "location": "",
@@ -854,7 +860,7 @@
                     "content": [
                         {
                             "type": "text",
-                            "text": "{\n    \"uid\": \"evt-t\",\n    \"summary\": \"T2\",\n    \"start\": \"2026-10-01T12:00:00.000Z\",\n    \"end\": \"2026-10-01T13:00:00.000Z\",\n    \"location\": \"\",\n    \"allDay\": false,\n    \"availability\": \"busy\",\n    \"calendar\": \"/remote.php/dav/calendars/alice/team_shared_by_bob/\",\n    \"etag\": \"\\\"MD5-9\\\"\",\n    \"scheduling\": {\n        \"requested\": false,\n        \"imipEnabled\": true,\n        \"message\": \"no invitations were scheduled\"\n    }\n}"
+                            "text": "{\n    \"uid\": \"evt-t\",\n    \"summary\": \"T2\",\n    \"start\": \"2026-10-01T12:00:00.000Z\",\n    \"end\": \"2026-10-01T13:00:00.000Z\",\n    \"location\": \"\",\n    \"allDay\": false,\n    \"availability\": \"busy\",\n    \"calendar\": \"/remote.php/dav/calendars/alice/team_shared_by_bob/\",\n    \"etag\": \"\\\"MD5-11\\\"\",\n    \"scheduling\": {\n        \"requested\": false,\n        \"imipEnabled\": true,\n        \"message\": \"no invitations were scheduled\"\n    }\n}"
                         }
                     ]
                 }
@@ -864,7 +870,7 @@
                     "operation": "update",
                     "calendar": "team_shared_by_bob",
                     "object": "evt-t.ics",
-                    "etag": "\"MD5-8\"",
+                    "etag": "\"MD5-10\"",
                     "ics": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//test//EN\r\nBEGIN:VEVENT\r\nUID:evt-t\r\nDTSTART:20261001T120000Z\r\nDTEND:20261001T130000Z\r\nSUMMARY:T2\r\nSEQUENCE:1\r\nDTSTAMP:20260310T120000Z\r\nLAST-MODIFIED:20260310T120000Z\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n",
                     "scheduling": false
                 }
@@ -1136,7 +1142,7 @@
                         "path": "/remote.php/dav/calendars/alice/other_shared_by_bob/"
                     },
                     "uid": "evt-t",
-                    "etag": "\"MD5-8\"",
+                    "etag": "\"MD5-10\"",
                     "before": {
                         "summary": "T",
                         "location": "",
@@ -1238,7 +1244,7 @@
                     "content": [
                         {
                             "type": "text",
-                            "text": "{\n    \"uid\": \"evt-t\",\n    \"etag\": \"\\\"MD5-8\\\"\",\n    \"from\": \"/remote.php/dav/calendars/alice/team_shared_by_bob/\",\n    \"to\": \"/remote.php/dav/calendars/alice/other_shared_by_bob/\",\n    \"participantsNotified\": false,\n    \"note\": \"Event attendees are not notified, just like when moving in the Calendar app.\"\n}"
+                            "text": "{\n    \"uid\": \"evt-t\",\n    \"etag\": \"\\\"MD5-10\\\"\",\n    \"from\": \"/remote.php/dav/calendars/alice/team_shared_by_bob/\",\n    \"to\": \"/remote.php/dav/calendars/alice/other_shared_by_bob/\",\n    \"participantsNotified\": false,\n    \"note\": \"Event attendees are not notified, just like when moving in the Calendar app.\"\n}"
                         }
                     ]
                 }
@@ -1249,7 +1255,7 @@
                     "calendar": "team_shared_by_bob",
                     "object": "evt-t.ics",
                     "target": "other_shared_by_bob",
-                    "etag": "\"MD5-8\""
+                    "etag": "\"MD5-10\""
                 }
             ]
         },
@@ -1487,7 +1493,7 @@
                         "path": "/remote.php/dav/calendars/alice/work/"
                     },
                     "uid": "evt-t",
-                    "etag": "\"MD5-8\"",
+                    "etag": "\"MD5-10\"",
                     "before": {
                         "summary": "T",
                         "location": "",
@@ -1560,7 +1566,7 @@
                     "content": [
                         {
                             "type": "text",
-                            "text": "{\n    \"uid\": \"evt-t\",\n    \"etag\": \"\\\"MD5-8\\\"\",\n    \"from\": \"/remote.php/dav/calendars/alice/team_shared_by_bob/\",\n    \"to\": \"/remote.php/dav/calendars/alice/personal/\",\n    \"participantsNotified\": false,\n    \"note\": \"Event attendees are not notified, just like when moving in the Calendar app.\"\n}"
+                            "text": "{\n    \"uid\": \"evt-t\",\n    \"etag\": \"\\\"MD5-10\\\"\",\n    \"from\": \"/remote.php/dav/calendars/alice/team_shared_by_bob/\",\n    \"to\": \"/remote.php/dav/calendars/alice/personal/\",\n    \"participantsNotified\": false,\n    \"note\": \"Event attendees are not notified, just like when moving in the Calendar app.\"\n}"
                         }
                     ]
                 }
@@ -1571,7 +1577,7 @@
                     "calendar": "team_shared_by_bob",
                     "object": "evt-t.ics",
                     "target": "personal",
-                    "etag": "\"MD5-8\""
+                    "etag": "\"MD5-10\""
                 }
             ]
         },
@@ -1697,7 +1703,7 @@
                     "operation": "delete",
                     "calendar": "personal",
                     "object": "evt-g.ics",
-                    "etag": "\"MD5-7\"",
+                    "etag": "\"MD5-9\"",
                     "scheduling": true
                 }
             ]
@@ -1772,7 +1778,7 @@
                     "operation": "delete",
                     "calendar": "team_shared_by_bob",
                     "object": "evt-t.ics",
-                    "etag": "\"MD5-8\"",
+                    "etag": "\"MD5-10\"",
                     "scheduling": false
                 }
             ]
@@ -2124,7 +2130,7 @@
                     "content": [
                         {
                             "type": "text",
-                            "text": "{\n    \"uid\": \"UUID-4\",\n    \"summary\": \"Reunião\",\n    \"start\": \"2026-10-02T09:00:00.000Z\",\n    \"end\": \"2026-10-02T10:00:00.000Z\",\n    \"location\": \"\",\n    \"allDay\": false,\n    \"availability\": \"busy\",\n    \"calendar\": \"/remote.php/dav/calendars/alice/team_shared_by_bob/\",\n    \"etag\": \"\\\"MD5-10\\\"\",\n    \"scheduling\": {\n        \"requested\": false,\n        \"imipEnabled\": true,\n        \"message\": \"no invitations were scheduled\"\n    }\n}"
+                            "text": "{\n    \"uid\": \"UUID-4\",\n    \"summary\": \"Reunião\",\n    \"start\": \"2026-10-02T09:00:00.000Z\",\n    \"end\": \"2026-10-02T10:00:00.000Z\",\n    \"location\": \"\",\n    \"allDay\": false,\n    \"availability\": \"busy\",\n    \"calendar\": \"/remote.php/dav/calendars/alice/team_shared_by_bob/\",\n    \"etag\": \"\\\"MD5-12\\\"\",\n    \"scheduling\": {\n        \"requested\": false,\n        \"imipEnabled\": true,\n        \"message\": \"no invitations were scheduled\"\n    }\n}"
                         }
                     ]
                 }
@@ -2254,7 +2260,7 @@
                     "operation": "delete",
                     "calendar": "team_shared_by_bob",
                     "object": "evt-t.ics",
-                    "etag": "\"MD5-8\"",
+                    "etag": "\"MD5-10\"",
                     "scheduling": false
                 }
             ]

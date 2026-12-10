@@ -880,14 +880,16 @@
                                         "edit": false,
                                         "create": false,
                                         "move": false,
+                                        "move_across": false,
                                         "restore": false,
+                                        "delete": false,
                                         "share": false,
                                         "link": false,
-                                        "delete": false,
                                         "tags": false,
                                         "comments": false,
-                                        "move_across": false,
-                                        "favorites": false
+                                        "favorites": false,
+                                        "office_edit": false,
+                                        "import_url": false
                                     },
                                     "notes": {
                                         "read": true,
@@ -924,11 +926,7 @@
                                         "delete": false,
                                         "transfer": false,
                                         "availability": false,
-                                        "recurrence": false,
-                                        "subscriptions": false,
-                                        "occurrence.edit": false,
-                                        "occurrence.delete": false,
-                                        "series.split": false
+                                        "external_guests": false
                                     },
                                     "people": {
                                         "read": true
@@ -945,16 +943,14 @@
                                         "read": false
                                     },
                                     "mail": {
-                                        "read": true,
-                                        "messages": false,
-                                        "attachments": false,
+                                        "read": false,
+                                        "read_attachments": false,
+                                        "save_attachments": false,
                                         "flags": false,
                                         "move": false,
                                         "draft": false,
                                         "send": false,
-                                        "save": false,
-                                        "reply": false,
-                                        "attach_files": false
+                                        "tags": false
                                     },
                                     "tables": {
                                         "read": true,
@@ -993,7 +989,8 @@
                                     },
                                     "notifications": {
                                         "read": false,
-                                        "dismiss": false
+                                        "dismiss": false,
+                                        "send": false
                                     },
                                     "availability": {
                                         "read": false,
@@ -1032,7 +1029,15 @@
                                                 "source": "default",
                                                 "groupIds": []
                                             },
+                                            "move_across": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
                                             "restore": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "delete": {
                                                 "source": "default",
                                                 "groupIds": []
                                             },
@@ -1044,10 +1049,6 @@
                                                 "source": "default",
                                                 "groupIds": []
                                             },
-                                            "delete": {
-                                                "source": "default",
-                                                "groupIds": []
-                                            },
                                             "tags": {
                                                 "source": "default",
                                                 "groupIds": []
@@ -1056,11 +1057,15 @@
                                                 "source": "default",
                                                 "groupIds": []
                                             },
-                                            "move_across": {
+                                            "favorites": {
                                                 "source": "default",
                                                 "groupIds": []
                                             },
-                                            "favorites": {
+                                            "office_edit": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "import_url": {
                                                 "source": "default",
                                                 "groupIds": []
                                             }
@@ -1178,23 +1183,7 @@
                                                 "source": "default",
                                                 "groupIds": []
                                             },
-                                            "recurrence": {
-                                                "source": "default",
-                                                "groupIds": []
-                                            },
-                                            "subscriptions": {
-                                                "source": "default",
-                                                "groupIds": []
-                                            },
-                                            "occurrence.edit": {
-                                                "source": "default",
-                                                "groupIds": []
-                                            },
-                                            "occurrence.delete": {
-                                                "source": "default",
-                                                "groupIds": []
-                                            },
-                                            "series.split": {
+                                            "external_guests": {
                                                 "source": "default",
                                                 "groupIds": []
                                             }
@@ -1242,11 +1231,11 @@
                                                 "source": "default",
                                                 "groupIds": []
                                             },
-                                            "messages": {
+                                            "read_attachments": {
                                                 "source": "default",
                                                 "groupIds": []
                                             },
-                                            "attachments": {
+                                            "save_attachments": {
                                                 "source": "default",
                                                 "groupIds": []
                                             },
@@ -1266,15 +1255,7 @@
                                                 "source": "default",
                                                 "groupIds": []
                                             },
-                                            "save": {
-                                                "source": "default",
-                                                "groupIds": []
-                                            },
-                                            "reply": {
-                                                "source": "default",
-                                                "groupIds": []
-                                            },
-                                            "attach_files": {
+                                            "tags": {
                                                 "source": "default",
                                                 "groupIds": []
                                             }
@@ -1397,6 +1378,10 @@
                                             "dismiss": {
                                                 "source": "default",
                                                 "groupIds": []
+                                            },
+                                            "send": {
+                                                "source": "default",
+                                                "groupIds": []
                                             }
                                         },
                                         "availability": {
@@ -1503,14 +1488,16 @@
                                         "edit": false,
                                         "create": false,
                                         "move": false,
+                                        "move_across": false,
                                         "restore": false,
+                                        "delete": false,
                                         "share": false,
                                         "link": false,
-                                        "delete": false,
                                         "tags": false,
                                         "comments": false,
-                                        "move_across": false,
-                                        "favorites": false
+                                        "favorites": false,
+                                        "office_edit": false,
+                                        "import_url": false
                                     },
                                     "notes": {
                                         "read": false,
@@ -1547,11 +1534,7 @@
                                         "delete": false,
                                         "transfer": false,
                                         "availability": false,
-                                        "recurrence": false,
-                                        "subscriptions": false,
-                                        "occurrence.edit": false,
-                                        "occurrence.delete": false,
-                                        "series.split": false
+                                        "external_guests": false
                                     },
                                     "people": {
                                         "read": true
@@ -1568,16 +1551,14 @@
                                         "read": false
                                     },
                                     "mail": {
-                                        "read": true,
-                                        "messages": false,
-                                        "attachments": false,
+                                        "read": false,
+                                        "read_attachments": false,
+                                        "save_attachments": false,
                                         "flags": false,
                                         "move": false,
                                         "draft": false,
                                         "send": false,
-                                        "save": false,
-                                        "reply": false,
-                                        "attach_files": false
+                                        "tags": false
                                     },
                                     "tables": {
                                         "read": true,
@@ -1616,7 +1597,8 @@
                                     },
                                     "notifications": {
                                         "read": false,
-                                        "dismiss": false
+                                        "dismiss": false,
+                                        "send": false
                                     },
                                     "availability": {
                                         "read": false,
@@ -1655,7 +1637,15 @@
                                                 "source": "default",
                                                 "groupIds": []
                                             },
+                                            "move_across": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
                                             "restore": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "delete": {
                                                 "source": "default",
                                                 "groupIds": []
                                             },
@@ -1667,10 +1657,6 @@
                                                 "source": "default",
                                                 "groupIds": []
                                             },
-                                            "delete": {
-                                                "source": "default",
-                                                "groupIds": []
-                                            },
                                             "tags": {
                                                 "source": "default",
                                                 "groupIds": []
@@ -1679,11 +1665,15 @@
                                                 "source": "default",
                                                 "groupIds": []
                                             },
-                                            "move_across": {
+                                            "favorites": {
                                                 "source": "default",
                                                 "groupIds": []
                                             },
-                                            "favorites": {
+                                            "office_edit": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "import_url": {
                                                 "source": "default",
                                                 "groupIds": []
                                             }
@@ -1801,23 +1791,7 @@
                                                 "source": "default",
                                                 "groupIds": []
                                             },
-                                            "recurrence": {
-                                                "source": "default",
-                                                "groupIds": []
-                                            },
-                                            "subscriptions": {
-                                                "source": "default",
-                                                "groupIds": []
-                                            },
-                                            "occurrence.edit": {
-                                                "source": "default",
-                                                "groupIds": []
-                                            },
-                                            "occurrence.delete": {
-                                                "source": "default",
-                                                "groupIds": []
-                                            },
-                                            "series.split": {
+                                            "external_guests": {
                                                 "source": "default",
                                                 "groupIds": []
                                             }
@@ -1865,11 +1839,11 @@
                                                 "source": "default",
                                                 "groupIds": []
                                             },
-                                            "messages": {
+                                            "read_attachments": {
                                                 "source": "default",
                                                 "groupIds": []
                                             },
-                                            "attachments": {
+                                            "save_attachments": {
                                                 "source": "default",
                                                 "groupIds": []
                                             },
@@ -1889,15 +1863,7 @@
                                                 "source": "default",
                                                 "groupIds": []
                                             },
-                                            "save": {
-                                                "source": "default",
-                                                "groupIds": []
-                                            },
-                                            "reply": {
-                                                "source": "default",
-                                                "groupIds": []
-                                            },
-                                            "attach_files": {
+                                            "tags": {
                                                 "source": "default",
                                                 "groupIds": []
                                             }
@@ -2018,6 +1984,10 @@
                                                 "groupIds": []
                                             },
                                             "dismiss": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "send": {
                                                 "source": "default",
                                                 "groupIds": []
                                             }
@@ -2453,14 +2423,16 @@
                                         "edit": false,
                                         "create": false,
                                         "move": false,
+                                        "move_across": false,
                                         "restore": false,
+                                        "delete": false,
                                         "share": false,
                                         "link": false,
-                                        "delete": false,
                                         "tags": false,
                                         "comments": false,
-                                        "move_across": false,
-                                        "favorites": false
+                                        "favorites": false,
+                                        "office_edit": false,
+                                        "import_url": false
                                     },
                                     "notes": {
                                         "read": true,
@@ -2497,11 +2469,7 @@
                                         "delete": false,
                                         "transfer": false,
                                         "availability": false,
-                                        "recurrence": false,
-                                        "subscriptions": false,
-                                        "occurrence.edit": false,
-                                        "occurrence.delete": false,
-                                        "series.split": false
+                                        "external_guests": false
                                     },
                                     "people": {
                                         "read": true
@@ -2518,16 +2486,14 @@
                                         "read": false
                                     },
                                     "mail": {
-                                        "read": true,
-                                        "messages": false,
-                                        "attachments": false,
+                                        "read": false,
+                                        "read_attachments": false,
+                                        "save_attachments": false,
                                         "flags": false,
                                         "move": false,
                                         "draft": false,
                                         "send": false,
-                                        "save": false,
-                                        "reply": false,
-                                        "attach_files": false
+                                        "tags": false
                                     },
                                     "tables": {
                                         "read": true,
@@ -2566,7 +2532,8 @@
                                     },
                                     "notifications": {
                                         "read": false,
-                                        "dismiss": false
+                                        "dismiss": false,
+                                        "send": false
                                     },
                                     "availability": {
                                         "read": false,
@@ -2605,7 +2572,15 @@
                                                 "source": "default",
                                                 "groupIds": []
                                             },
+                                            "move_across": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
                                             "restore": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "delete": {
                                                 "source": "default",
                                                 "groupIds": []
                                             },
@@ -2617,10 +2592,6 @@
                                                 "source": "default",
                                                 "groupIds": []
                                             },
-                                            "delete": {
-                                                "source": "default",
-                                                "groupIds": []
-                                            },
                                             "tags": {
                                                 "source": "default",
                                                 "groupIds": []
@@ -2629,11 +2600,15 @@
                                                 "source": "default",
                                                 "groupIds": []
                                             },
-                                            "move_across": {
+                                            "favorites": {
                                                 "source": "default",
                                                 "groupIds": []
                                             },
-                                            "favorites": {
+                                            "office_edit": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "import_url": {
                                                 "source": "default",
                                                 "groupIds": []
                                             }
@@ -2751,23 +2726,7 @@
                                                 "source": "default",
                                                 "groupIds": []
                                             },
-                                            "recurrence": {
-                                                "source": "default",
-                                                "groupIds": []
-                                            },
-                                            "subscriptions": {
-                                                "source": "default",
-                                                "groupIds": []
-                                            },
-                                            "occurrence.edit": {
-                                                "source": "default",
-                                                "groupIds": []
-                                            },
-                                            "occurrence.delete": {
-                                                "source": "default",
-                                                "groupIds": []
-                                            },
-                                            "series.split": {
+                                            "external_guests": {
                                                 "source": "default",
                                                 "groupIds": []
                                             }
@@ -2815,11 +2774,11 @@
                                                 "source": "default",
                                                 "groupIds": []
                                             },
-                                            "messages": {
+                                            "read_attachments": {
                                                 "source": "default",
                                                 "groupIds": []
                                             },
-                                            "attachments": {
+                                            "save_attachments": {
                                                 "source": "default",
                                                 "groupIds": []
                                             },
@@ -2839,15 +2798,7 @@
                                                 "source": "default",
                                                 "groupIds": []
                                             },
-                                            "save": {
-                                                "source": "default",
-                                                "groupIds": []
-                                            },
-                                            "reply": {
-                                                "source": "default",
-                                                "groupIds": []
-                                            },
-                                            "attach_files": {
+                                            "tags": {
                                                 "source": "default",
                                                 "groupIds": []
                                             }
@@ -2970,6 +2921,10 @@
                                             "dismiss": {
                                                 "source": "default",
                                                 "groupIds": []
+                                            },
+                                            "send": {
+                                                "source": "default",
+                                                "groupIds": []
                                             }
                                         },
                                         "availability": {
@@ -3076,14 +3031,16 @@
                                         "edit": false,
                                         "create": false,
                                         "move": false,
+                                        "move_across": false,
                                         "restore": false,
+                                        "delete": false,
                                         "share": false,
                                         "link": false,
-                                        "delete": false,
                                         "tags": false,
                                         "comments": false,
-                                        "move_across": false,
-                                        "favorites": false
+                                        "favorites": false,
+                                        "office_edit": false,
+                                        "import_url": false
                                     },
                                     "notes": {
                                         "read": true,
@@ -3120,11 +3077,7 @@
                                         "delete": false,
                                         "transfer": false,
                                         "availability": false,
-                                        "recurrence": false,
-                                        "subscriptions": false,
-                                        "occurrence.edit": false,
-                                        "occurrence.delete": false,
-                                        "series.split": false
+                                        "external_guests": false
                                     },
                                     "people": {
                                         "read": true
@@ -3141,16 +3094,14 @@
                                         "read": false
                                     },
                                     "mail": {
-                                        "read": true,
-                                        "messages": false,
-                                        "attachments": false,
+                                        "read": false,
+                                        "read_attachments": false,
+                                        "save_attachments": false,
                                         "flags": false,
                                         "move": false,
                                         "draft": false,
                                         "send": false,
-                                        "save": false,
-                                        "reply": false,
-                                        "attach_files": false
+                                        "tags": false
                                     },
                                     "tables": {
                                         "read": true,
@@ -3189,7 +3140,8 @@
                                     },
                                     "notifications": {
                                         "read": false,
-                                        "dismiss": false
+                                        "dismiss": false,
+                                        "send": false
                                     },
                                     "availability": {
                                         "read": false,
@@ -3228,7 +3180,15 @@
                                                 "source": "default",
                                                 "groupIds": []
                                             },
+                                            "move_across": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
                                             "restore": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "delete": {
                                                 "source": "default",
                                                 "groupIds": []
                                             },
@@ -3240,10 +3200,6 @@
                                                 "source": "default",
                                                 "groupIds": []
                                             },
-                                            "delete": {
-                                                "source": "default",
-                                                "groupIds": []
-                                            },
                                             "tags": {
                                                 "source": "default",
                                                 "groupIds": []
@@ -3252,11 +3208,15 @@
                                                 "source": "default",
                                                 "groupIds": []
                                             },
-                                            "move_across": {
+                                            "favorites": {
                                                 "source": "default",
                                                 "groupIds": []
                                             },
-                                            "favorites": {
+                                            "office_edit": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "import_url": {
                                                 "source": "default",
                                                 "groupIds": []
                                             }
@@ -3374,23 +3334,7 @@
                                                 "source": "default",
                                                 "groupIds": []
                                             },
-                                            "recurrence": {
-                                                "source": "default",
-                                                "groupIds": []
-                                            },
-                                            "subscriptions": {
-                                                "source": "default",
-                                                "groupIds": []
-                                            },
-                                            "occurrence.edit": {
-                                                "source": "default",
-                                                "groupIds": []
-                                            },
-                                            "occurrence.delete": {
-                                                "source": "default",
-                                                "groupIds": []
-                                            },
-                                            "series.split": {
+                                            "external_guests": {
                                                 "source": "default",
                                                 "groupIds": []
                                             }
@@ -3438,11 +3382,11 @@
                                                 "source": "default",
                                                 "groupIds": []
                                             },
-                                            "messages": {
+                                            "read_attachments": {
                                                 "source": "default",
                                                 "groupIds": []
                                             },
-                                            "attachments": {
+                                            "save_attachments": {
                                                 "source": "default",
                                                 "groupIds": []
                                             },
@@ -3462,15 +3406,7 @@
                                                 "source": "default",
                                                 "groupIds": []
                                             },
-                                            "save": {
-                                                "source": "default",
-                                                "groupIds": []
-                                            },
-                                            "reply": {
-                                                "source": "default",
-                                                "groupIds": []
-                                            },
-                                            "attach_files": {
+                                            "tags": {
                                                 "source": "default",
                                                 "groupIds": []
                                             }
@@ -3591,6 +3527,10 @@
                                                 "groupIds": []
                                             },
                                             "dismiss": {
+                                                "source": "default",
+                                                "groupIds": []
+                                            },
+                                            "send": {
                                                 "source": "default",
                                                 "groupIds": []
                                             }

@@ -30,7 +30,7 @@ final class DeckScopeInventoryTest extends TestCase {
 			'board' => ['listLabels', 'listStacks', 'boardOwnership', 'boardCardCount', 'stacksOf', 'createStack', 'deleteEmptyBoard'],
 			'card' => ['dependencyChangeState', 'cardFileContext', 'cardFileShares', 'cardFileShare', 'cardFileShareExists', 'cardLabelState',
 				'findCard', 'cardOwnership', 'cardBoardId', 'cardState', 'cardAssignments', 'changeDependency', 'unlinkCardFile',
-				'changeCardLabel', 'assignCardUser', 'unassignCardUser', 'updateCard', 'moveCard', 'deleteCard', 'dependencyNode'],
+				'changeCardLabel', 'assignCardUser', 'unassignCardUser', 'updateCard', 'moveCard', 'cloneCard', 'deleteCard', 'dependencyNode'],
 			'stack' => ['listCards', 'validateAssignees', 'stackOwnership', 'stackCardCount', 'findCreatedCard', 'deletedStack', 'createCard',
 				'deleteEmptyStack'],
 			'filtered list' => ['listBoards', 'ownedBoards', 'followupCards'],

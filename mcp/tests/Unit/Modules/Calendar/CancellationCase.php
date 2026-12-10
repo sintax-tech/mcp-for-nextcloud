@@ -29,9 +29,9 @@ abstract class CancellationCase extends OccurrenceEditingCase {
 	/** @return void Existing fixtures remain in place; cancellation gets its own explicit three-grant policy. */
 	protected function setUp(): void {
 		parent::setUp();
-		$this->recurrenceGrants = ['delete', 'recurrence', 'occurrence.delete'];
+		$this->calendarGrants = ['delete'];
 		$grants = $this->createMock(GrantPolicy::class);
-		$grants->method('granted')->willReturnCallback(fn (string $uid, string $module, string $operation): bool => $module === 'calendar' && in_array($operation, $this->recurrenceGrants, true));
+		$grants->method('granted')->willReturnCallback(fn (string $uid, string $module, string $operation): bool => $module === 'calendar' && in_array($operation, $this->calendarGrants, true));
 		$events = new EventRepository($this->store, new Classification(), EventRuleDoubles::fromRaw($this, fn () => $this->eventPolicyRaw));
 		$time = $this->createMock(ITimeFactory::class); $time->method('now')->willReturn(new \DateTimeImmutable(self::NOW));
 		$config = $this->createMock(IAppConfig::class);

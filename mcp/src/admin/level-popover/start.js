@@ -44,6 +44,6 @@
 		}
 	})
 
-	window.OCA.Mcp.Admin.levelPopover = { open: context.open, close: context.close, planLevel: context.planLevel, planInherit: context.planInherit, planOperation: context.planOperation, planTarget: context.planTarget, inheritedValues: context.inheritedValues, losesEligibility: context.losesEligibility }
+	window.OCA.Mcp.Admin.levelPopover = { open: context.open, openPicker: context.openPicker, close: context.close, planLevel: context.planLevel, planInherit: context.planInherit, planOperation: context.planOperation, planTarget: context.planTarget, inheritedValues: context.inheritedValues, losesEligibility: context.losesEligibility }
 
 })((globalThis.window || globalThis).OCA.Mcp.Admin)

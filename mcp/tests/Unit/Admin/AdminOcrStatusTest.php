@@ -9,6 +9,10 @@ namespace OCA\Mcp\Tests\Unit\Admin;
 
 use OCA\Mcp\OAuth\Connections\ConnectionList;
 use OCA\Mcp\Access\Grants\GrantPolicy;
+use OCA\Mcp\Access\Grants\Migration\{GrantFold, GrantFoldGate};
+use OCA\Mcp\L10n\Translator;
+use OCA\Mcp\Tests\Unit\InMemoryConfig;
+use OCA\Mcp\Tests\Unit\L10n\JsonL10n;
 use OCA\Mcp\Settings\AdminSettings;
 use OCA\Mcp\Modules\Files\Images\OcrSupport;
 use OCP\App\IAppManager;
@@ -17,7 +21,7 @@ use PHPUnit\Framework\TestCase;
 
 /** The admin page tells whether Workflow OCR is active and never blocks on it. */
 final class AdminOcrStatusTest extends TestCase {
-	private function params(bool $active): array {
+	private function params(bool $active, ?GrantFoldGate $gate = null): array {
 		$apps = $this->createMock(IAppManager::class);
 		// The page also asks about the optional apps with a minimum version, for the unsupported-version notice.
 		$apps->method('isEnabledForAnyone')->willReturnCallback(static fn (string $app): bool => $app === 'workflow_ocr' && $active);
@@ -25,7 +29,18 @@ final class AdminOcrStatusTest extends TestCase {
 		$policy->method('globalEnabled')->willReturn(true);
 		$urls = $this->createMock(IURLGenerator::class);
 		$urls->method('linkToRouteAbsolute')->willReturn('https://cloud.test/mcp');
-		return (new AdminSettings($policy, $urls, new OcrSupport($apps), $apps, $this->connections(), $this->createMock(\OCA\Mcp\Access\Logs\LogsAccess::class), new \OCA\Mcp\Settings\AdminPanels($this->createMock(\OCP\Template\ITemplateManager::class))))->getForm()->getParams();
+		return (new AdminSettings($policy, $urls, new OcrSupport($apps), $apps, $this->connections(), $this->createMock(\OCA\Mcp\Access\Logs\LogsAccess::class), new \OCA\Mcp\Settings\AdminPanels($this->createMock(\OCP\Template\ITemplateManager::class)), grantFoldGate: $gate))->getForm()->getParams();
+	}
+
+	public function testPendingPermissionMigrationUsesTranslatedAppTitles(): void {
+		$config = (new InMemoryConfig())->mock($this);
+		$gate = new GrantFoldGate($config, [new GrantFold('test-title', 'calendar', [], [])]);
+		Translator::use(new JsonL10n('pt_BR'));
+		try {
+			$this->assertSame(['Calendário'], $this->params(false, $gate)['grantFoldBlocked']);
+		} finally {
+			Translator::reset();
+		}
 	}
 
 	private function connections(): ConnectionList {

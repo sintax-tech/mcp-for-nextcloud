@@ -38,7 +38,7 @@ abstract class SeriesSplitWriteCase extends CalendarTestCase {
 	/** @var list<string> Ordered effect boundaries, not a timing assertion. */
 	protected array $steps = [];
 	/** @var list<string> Current cumulative grants. */
-	protected array $allowed = ['edit', 'create', 'recurrence', 'series.split'];
+	protected array $allowed = ['edit', 'create'];
 	/** Current session can disappear or change between calls. */
 	protected ?string $actorSession = 'alice';
 	/** Fail-closed policy and exclusion states. */

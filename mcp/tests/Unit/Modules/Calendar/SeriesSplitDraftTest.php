@@ -28,7 +28,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 /** The split plan over the existing ACL, store, fake DAV and approval: two series, two forecasts, zero effects. */
 final class SeriesSplitDraftTest extends CalendarTestCase {
 	/** Grants of the split; each refusal test removes one. */
-	private array $splitGrants = ['edit', 'create', 'recurrence', 'series.split'];
+	private array $splitGrants = ['edit', 'create'];
 	/** Whether the grant policy is unreadable. */
 	private bool $policyUnreadable = false;
 	/** @var list<array{string, ?string}> Forecast requests: proposed and stored bytes. */
@@ -90,7 +90,7 @@ final class SeriesSplitDraftTest extends CalendarTestCase {
 			$access = ScopeStub::access($this->store, $this->scope); $shared = new SharedGuard($this->users());
 			$events = new EventRepository($this->store, new Classification(), EventRuleDoubles::fromRaw($this, fn (): ?string => $this->eventPolicyRaw));
 			return new SeriesSplitDraft($access, $shared, $events, new SeriesSplitPolicy($grants, $people), $exclusions, SeriesPartitionTest::partition(),
-				new SeriesSplitChange(RecurrenceDoubles::seriesEdit($grants), new EventBuilder(), new DateInput(), $people),
+				new SeriesSplitChange(RecurrenceDoubles::seriesEdit(), new EventBuilder(), new DateInput(), $people, \OCA\Mcp\Tests\Unit\Modules\Calendar\RecurrenceDoubles::guests($this, $people)),
 				new SplitIdentities(new NominalSet()), $capacity, new SplitIndexCoverage($range), $forecast, $time,
 				SeriesSplitDoubles::writer($this, $access, $shared, $this->dav, $this->store, $events, $people, $grants, $capacity, $exclusions));
 		};
@@ -195,7 +195,7 @@ final class SeriesSplitDraftTest extends CalendarTestCase {
 
 	/** @return iterable<string, array{string}> Every cumulative grant of the split. */
 	public static function grants(): iterable {
-		foreach (['edit', 'create', 'recurrence', 'series.split'] as $operation) { yield $operation => [$operation]; }
+		foreach (['edit', 'create'] as $operation) { yield $operation => [$operation]; }
 	}
 
 	/** @param string $operation Revoked grant. @return void Refused before reading the series, with no projection. */
@@ -256,6 +256,19 @@ final class SeriesSplitDraftTest extends CalendarTestCase {
 		self::assertSame(1, $plan['split']['migrated']['exceptions']);
 		self::assertTrue($this->admissions[0][3]);
 		self::assertStringContainsString('RSVP=TRUE', $this->forecasts[0][0], 'The new series invites its attendees again');
+	}
+
+	/** @return void A split that adds the first guests adopts the organizer on the new series only. */
+	public function testFirstGuestsOnSplitUseTheActorAsOrganizer(): void {
+		$source = str_replace('SUMMARY:', "ORGANIZER:mailto:bob@example.invalid\r\nSUMMARY:", SeriesSplitCalendars::weekly());
+		$this->store->addObject(1, 'split.ics', $source);
+		$this->plan(['attendees' => ['carla'], 'send_invitations' => true]);
+		$new = \Sabre\VObject\Reader::read($this->forecasts[0][0]);
+		foreach ($new->select('VEVENT') as $event) {
+			self::assertSame('mailto:alice@example.invalid', (string)$event->ORGANIZER);
+		}
+		self::assertSame('mailto:carla@example.invalid', (string)$new->VEVENT->ATTENDEE);
+		self::assertSame($source, $this->store->objects[1]['split.ics']['data']);
 	}
 
 	/** @return void The gate is asked once about the original series of the requested UID and its native owner. */

@@ -20,7 +20,7 @@ final class LegacyCatalogContractTest extends TestCase {
 			'files' => ['read', 'edit', 'delete'],
 			'notes' => ['read', 'create'],
 			'calendar' => ['read'],
-			'mail' => ['read', 'messages', 'attachments', 'flags', 'move', 'draft', 'send'],
+			'mail' => ['read', 'read_attachments', 'save_attachments', 'flags', 'move', 'draft', 'send'],
 			'tables' => ['read', 'create', 'edit', 'schema', 'share'],
 			'forms' => ['read', 'results', 'create', 'edit'],
 			'polls' => ['read', 'results', 'links', 'create', 'configure', 'options', 'options.remove', 'share', 'invite'],
@@ -96,7 +96,7 @@ final class LegacyCatalogContractTest extends TestCase {
 		$grants = ['files' => ['read' => false, 'edit' => true, 'delete' => false], 'notes' => ['read' => true, 'create' => false], 'calendar' => ['read' => true]];
 		foreach (array_slice($this->current(), 2) as $module => $operations) {
 			foreach ($operations as $operation) {
-				$grants[$module][$operation] = $operation === 'read' && !in_array($operation, RoutineCatalogAdditions::PAIRS[$module] ?? [], true);
+				$grants[$module][$operation] = $operation === 'read' && $module !== 'mail' && !in_array($operation, RoutineCatalogAdditions::PAIRS[$module] ?? [], true);
 			}
 		}
 		foreach (RoutineCatalogAdditions::PAIRS as $module => $operations) {

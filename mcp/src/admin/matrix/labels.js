@@ -41,6 +41,7 @@
 			return {
 				...window.OCA.Mcp.Admin.pollsGrants?.operationLabels(),
 				...window.OCA.Mcp.Admin.routineGrants?.operationLabels(),
+				...window.OCA.Mcp.Admin.mailGrants?.operationLabels(),
 				read: t('mcp', 'read'),
 				schema: t('mcp', 'schema'), results: t('mcp', 'results'),
 				'collective.create': t('mcp', 'create collectives'),
@@ -51,24 +52,16 @@
 				delete: t('mcp', 'delete'),
 				restore: t('mcp', 'restore'),
 				transfer: t('mcp', 'transfer'),
-				recurrence: t('mcp', 'recurring series'),
-				'occurrence.edit': t('mcp', 'edit one occurrence'),
-				'occurrence.delete': t('mcp', 'cancel one occurrence'),
-				'series.split': t('mcp', 'split a recurring series'),
-				subscriptions: t('mcp', 'subscribed calendars'),
+				external_guests: t('mcp', 'external calendar guests'),
 				'file.initialize': t('mcp', 'file conversations'),
 				reply: t('mcp', 'reply'),
 				attach: t('mcp', 'attach'),
 				quote: t('mcp', 'quote'),
 				share: t('mcp', 'share'),
 				link: t('mcp', 'link'),
-				messages: t('mcp', 'messages'),
-				attachments: t('mcp', 'attachments'),
 				flags: t('mcp', 'flags'),
 				draft: t('mcp', 'draft'),
 				send: t('mcp', 'send'),
-				save: t('mcp', 'save attachment'),
-				attach_files: t('mcp', 'attach Files to draft'),
 			}
 		}
 
@@ -102,26 +95,26 @@
 			if (module === 'calendar' && operation === 'transfer') {
 				return t('mcp', 'Move an event to another person’s calendar')
 			}
-			if (module === 'calendar' && operation === 'subscriptions') {
-				return t('mcp', 'Read cached external calendar subscriptions as untrusted third-party data; read-only, starts off, unavailable with a restricted calendar scope')
+			if (module === 'calendar' && operation === 'external_guests') {
+				return t('mcp', 'Invite external email guests through native scheduling after a confirmed plan; also needs create or edit; starts off')
+			}
+			if (module === 'calendar' && operation === 'read') {
+				return t('mcp', 'Read calendars within scope, including read-only subscriptions with untrusted third-party data')
+			}
+			if (module === 'calendar' && operation === 'create') {
+				return t('mcp', 'Create events and recurring series after a confirmed plan')
+			}
+			if (module === 'calendar' && operation === 'edit') {
+				return t('mcp', 'Edit events, series and individual occurrences after a confirmed plan. Splitting a series also needs create')
+			}
+			if (module === 'calendar' && operation === 'delete') {
+				return t('mcp', 'Delete events or series, or cancel one occurrence, after a confirmed plan')
 			}
 			if (module === 'files' && operation === 'favorites') {
 				return t('mcp', 'Change the user’s own favorite files and folders after a confirmed plan, including read-only received shares; starts off')
 			}
 			if (module === 'files' && operation === 'move_across') {
-				return t('mcp', 'Move files between storages after a confirmed plan, personal folder and Team folders only; also needs move. The source may be removed without trash recovery; starts off')
-			}
-			if (module === 'calendar' && operation === 'series.split') {
-				return t('mcp', 'Split this and following occurrences into a new series after a confirmed plan; also needs edit, create and recurrence; starts off; the two writes are not atomic')
-			}
-			if (module === 'calendar' && operation === 'occurrence.delete') {
-				return t('mcp', 'Cancel one original calendar occurrence after a confirmed plan, without deleting the stored series; also needs delete and recurrence; starts off')
-			}
-			if (module === 'calendar' && operation === 'occurrence.edit') {
-				return t('mcp', 'Edit one original calendar occurrence, or change only your own attendee answer, after a confirmed plan; also needs edit and recurrence; starts off')
-			}
-			if (module === 'calendar' && operation === 'recurrence') {
-				return t('mcp', 'Create and change recurring series, together with create or edit; starts off')
+				return t('mcp', 'Move files between storages after a confirmed plan. Supports personal and Team folders and requires move. The source may be removed without trash recovery. Included in the “Full” and “Edit and Move Across Storages” levels. Off by default.')
 			}
 			if (module === 'forms' && operation === 'edit') {
 				return t('mcp', 'Change existing forms, including adding, reordering and deleting questions and options and changing a question type (not available in every Forms version)')

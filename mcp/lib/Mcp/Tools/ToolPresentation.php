@@ -52,6 +52,11 @@ final class ToolPresentation {
 	 * creating a Talk group invites other people, and the client cannot take an invitation back.
 	 */
 	private const DESTRUCTIVE_TOOLS = ['talk_create_group'];
+	/**
+	 * Tools that reach outside the caller's Nextcloud: the attachment tools download the file a chat client uploaded
+	 * from an origin the administrator allowed. Every other tool stays inside the instance.
+	 */
+	private const OPEN_WORLD_TOOLS = ['files_import_attachment', 'files_replace_with_attachment'];
 
 	private function __construct() {
 	}
@@ -68,7 +73,8 @@ final class ToolPresentation {
 	/**
 	 * MCP tool annotations derived from the grant operation the module declares.
 	 *
-	 * `openWorldHint` is always false: every tool works inside the caller's own Nextcloud.
+	 * `openWorldHint` is false for every tool that works inside the caller's own Nextcloud, and true only for the tools
+	 * of {@see self::OPEN_WORLD_TOOLS}, which download from outside it.
 	 *
 	 * @param string $name technical tool name
 	 * @param string $operation grant operation of the tool definition (read, create, edit, delete, move, transfer, restore)
@@ -83,7 +89,7 @@ final class ToolPresentation {
 			'destructiveHint' => $destructiveHint || in_array($operation, self::DESTRUCTIVE_OPERATIONS, true)
 				|| in_array($name, self::DESTRUCTIVE_TOOLS, true),
 			'idempotentHint' => $readOnly || in_array($operation, self::IDEMPOTENT_OPERATIONS, true),
-			'openWorldHint' => false,
+			'openWorldHint' => in_array($name, self::OPEN_WORLD_TOOLS, true),
 		];
 	}
 

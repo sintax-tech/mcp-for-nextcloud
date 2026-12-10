@@ -14,8 +14,10 @@ use OCA\Mcp\Db\PolicyStateMapper;
 use OCA\Mcp\Db\ResourceScopeMapper;
 use OCA\Mcp\Platform\Compat\AppEnablement;
 use OCA\Mcp\Access\Grants\GrantMatrix;
+use OCA\Mcp\Access\Grants\ModuleDenial;
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Access\Grants\GrantCatalog;
+use OCA\Mcp\Access\Grants\Migration\GrantFoldGate;
 use OCA\Mcp\Access\ResourceScope\ScopeGuard;
 use OCA\Mcp\Access\ResourceScope\Groups\GroupScopeReader;
 use OCP\App\IAppManager;
@@ -26,8 +28,8 @@ use OCP\IUserManager;
 use Throwable;
 
 /**
- * The resolution every consumer reads through GrantPolicy (contracts §4.1–§4.3): individual overrides first, then the
- * groups that may grant (trusted predicate and an active lifecycle), then the default.
+ * The resolution every consumer reads through GrantPolicy: whole-module denial, individual operation overrides,
+ * trusted active groups that grant, then the default.
  *
  * Fresh reads clear only the official IUserConfig and IAppConfig caches. Declared limits, deliberately not
  * cleared (§4.2): Database::groupExists keeps a positive cache and getBackends() reflects the backends registered
@@ -52,6 +54,7 @@ class PolicyResolver {
 		private LogsRoleReader $logs,
 		private ResourceScopeMapper $scopes,
 		private GroupScopeReader $groupScopes,
+		private ?GrantFoldGate $foldGate = null,
 	) {}
 
 	/**
@@ -73,12 +76,13 @@ class PolicyResolver {
 	 * resolution of each context is the one begin() gives for that user. Close every context.
 	 *
 	 * @param list<string> $uids Nextcloud user ids
+	 * @param bool $observe whether to persist a newly observed loss of group trust
 	 * @return array<string, PolicyOperationContext> by uid
 	 * @throws PolicyUnavailable read failure, unusable writer, or repeated concurrent change; never falls back
 	 */
-	public function beginMany(array $uids): array {
+	public function beginMany(array $uids, bool $observe = true): array {
 		$uids = array_values(array_unique(array_map('strval', $uids)));
-		return $uids === [] ? [] : $this->assemble($uids, [], true);
+		return $uids === [] ? [] : $this->assemble($uids, [], $observe);
 	}
 
 	/**
@@ -216,6 +220,7 @@ class PolicyResolver {
 					}
 				}
 				$service = $this->config->getAppValue(GrantPolicy::APP, GrantPolicy::SERVICE_KEY, '0') === '1';
+				$blocked = ($this->foldGate ??= new GrantFoldGate($this->config))->blocked();
 				$parts = [];
 				foreach ($uids as $uid) {
 					$user = $users[$uid];
@@ -244,7 +249,7 @@ class PolicyResolver {
 					$contexts = [];
 					foreach ($parts as $uid => [$userRaw, $candidates, $account, $enabled, $logs, $scope]) {
 						$contexts[$uid] = new PolicyOperationContext($after['revision'], $this->writer, $userRaw, $candidates,
-							$account, $service, $enabled, $logs['available'], $logs['permitted'], $scope, $grantsOnly);
+							$account, $service, $enabled, $logs['available'], $logs['permitted'], $scope, $grantsOnly, $blocked);
 					}
 					return $contexts;
 				}
@@ -258,13 +263,16 @@ class PolicyResolver {
 		}
 	}
 
-	/** @return list<string> every user policy key: eligibility, connection and each catalog grant */
+	/** @return list<string> every user policy key: eligibility, connection, operation grants and module denials */
 	private static function keys(): array {
 		$keys = [GrantPolicy::ELIGIBLE_KEY, GrantPolicy::CONNECTED_KEY];
 		foreach (GrantCatalog::CATALOG as $module => $operations) {
 			foreach ($operations as $operation) {
 				$keys[] = 'grant_' . $module . '_' . $operation;
 			}
+		}
+		foreach (array_keys(GrantCatalog::CATALOG) as $module) {
+			$keys[] = ModuleDenial::key($module);
 		}
 		return $keys;
 	}

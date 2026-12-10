@@ -12,8 +12,8 @@ use OCA\Mcp\Platform\FileAccess\CommonMessages;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
- * files_create when a lock or a full quota stops it while the new file is read back, after Nextcloud created it and
- * before its content: the answer keeps the reason and names the empty file left, which is never deleted.
+ * files_create when a lock or a full quota stops it during read-back after the native write: the answer keeps the
+ * reason and names the file left behind. The bytes already written remain in place.
  */
 final class FilesCreateLeftBehindTest extends FilesToolsTestCase {
 	private const FILE = '/alice/files/Documentos/novo.md';
@@ -27,14 +27,14 @@ final class FilesCreateLeftBehindTest extends FilesToolsTestCase {
 	}
 
 	/**
-	 * The read-back of the new file fails once: the empty file stays, named, and its content is never written.
+	 * The read-back of the new file fails once: the answer names the file and the content was written exactly once.
 	 *
 	 * @param \Throwable $failure what the read-back raises
 	 * @param string $reason the actionable reason the answer keeps
 	 * @return void
 	 */
 	#[\PHPUnit\Framework\Attributes\DataProvider('lockAndQuota')]
-	public function testALockOrQuotaAtTheReadBackNamesTheEmptyFileLeft(\Throwable $failure, string $reason): void {
+	public function testALockOrQuotaAtTheReadBackNamesTheFileLeft(\Throwable $failure, string $reason): void {
 		$this->tree->afterCreate = function () use ($failure): void {
 			$this->tree->beforeGet = function (string $path) use ($failure): void {
 				if ($path === self::FILE) {
@@ -47,8 +47,8 @@ final class FilesCreateLeftBehindTest extends FilesToolsTestCase {
 		$message = $this->failure('files_create', ['path' => '/Documentos/novo.md', 'content' => 'texto']);
 
 		$this->assertSame(CreationMessages::createLeftBehind($reason, '/Documentos/novo.md'), $message);
-		$this->assertSame('', $this->tree->nodes[self::FILE]['content']);
-		$this->assertNotContains('write ' . self::FILE, $this->tree->ops);
+		$this->assertSame('texto', $this->tree->nodes[self::FILE]['content']);
+		$this->assertSame(['create ' . self::FILE, 'write ' . self::FILE], $this->tree->ops);
 		$this->assertStringNotContainsString('delete', implode(' ', $this->tree->ops));
 	}
 
@@ -68,8 +68,8 @@ final class FilesCreateLeftBehindTest extends FilesToolsTestCase {
 	}
 
 	/**
-	 * A policy unreadable after the file exists, with the default flag, names the empty file left like any other
-	 * failure from there on; before the file exists it stays the 503 of the endpoint, with nothing created.
+	 * A policy unreadable during read-back names the file left behind. A failure before creation stays a 503 and
+	 * creates nothing.
 	 *
 	 * @return void
 	 */
@@ -83,7 +83,7 @@ final class FilesCreateLeftBehindTest extends FilesToolsTestCase {
 			};
 		};
 		$this->assertSame(CreationMessages::createLeftBehind(null, '/Documentos/novo.md'), $this->failure('files_create', ['path' => '/Documentos/novo.md', 'content' => 'texto']));
-		$this->assertSame('', $this->tree->nodes[self::FILE]['content']);
+		$this->assertSame('texto', $this->tree->nodes[self::FILE]['content']);
 
 		$this->tree->afterCreate = null;
 		$this->tree->beforeCreate = static fn () => throw new \OCA\Mcp\Access\Policy\PolicyUnavailable('policy');
@@ -149,7 +149,7 @@ final class FilesCreateLeftBehindTest extends FilesToolsTestCase {
 				$test->tree->afterCreate = null; $hide($test); throw new \OCA\Mcp\Access\Policy\PolicyUnavailable('hook failed'); }; }],
 			'assertVisible after newFile' => [static function (self $test) use ($hide): void { $test->tree->afterCreate = static function () use ($test, $hide): void {
 				$test->tree->afterCreate = null; $hide($test); }; }],
-			'read again before the content' => [static function (self $test) use ($once): void { $test->tree->afterCreate = static function () use ($test, $once): void {
+			'read back after the native write' => [static function (self $test) use ($once): void { $test->tree->afterCreate = static function () use ($test, $once): void {
 				$test->tree->afterCreate = null; $once($test); }; }],
 			'putContent' => [static function (self $test) use ($hide): void { $test->tree->afterWrite = static function () use ($test, $hide): void {
 				$test->tree->afterWrite = null; $hide($test); throw new \RuntimeException('post-write hook'); }; }],

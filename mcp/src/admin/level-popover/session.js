@@ -49,7 +49,8 @@
 		 * @param {string|null} module catalog module ID, null for connection eligibility
 		 */
 		function operationsOf(module) {
-			return module === null ? ['eligible'] : context.matrix.data().catalog[module]
+			const data = context.matrix.data()
+			return module === null ? ['eligible'] : data.catalog[module] ?? data.unavailableCatalog?.[module] ?? []
 		}
 
 		/** Read a user's effective eligibility or operation value from the matrix row.
@@ -73,11 +74,21 @@
 			return origin || { source: 'default', groupIds: [] }
 		}
 
+		/** Whether a module denial is masking all individual operations. */
+		function moduleDenied(user, module) {
+			return module !== null && context.operationsOf(module).some((operation) => context.originOfCell(user, module, operation).source === 'module_deny')
+		}
+
+		/** Whether this popover may only add denials. */
+		function denyOnly(user, module) {
+			return module !== null && (!user.enabled || user.eligible !== true || !user.appsEnabled?.[module])
+		}
+
 		Object.defineProperties(context, {
 			INDIVIDUAL: { configurable: true, get: () => INDIVIDUAL },
 			current: { configurable: true, get: () => current, set: (value) => { current = value } },
 		})
 
-		Object.assign(context, { el, userOf, operationsOf, valueOf, originOfCell })
+		Object.assign(context, { el, userOf, operationsOf, valueOf, originOfCell, moduleDenied, denyOnly })
 	}
 })((globalThis.window || globalThis).OCA.Mcp.Admin)

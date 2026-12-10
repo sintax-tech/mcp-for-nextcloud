@@ -5,14 +5,16 @@
             "edit",
             "create",
             "move",
+            "move_across",
             "restore",
+            "delete",
             "share",
             "link",
-            "delete",
             "tags",
             "comments",
-            "move_across",
-            "favorites"
+            "favorites",
+            "office_edit",
+            "import_url"
         ],
         "notes": [
             "read",
@@ -49,11 +51,7 @@
             "delete",
             "transfer",
             "availability",
-            "recurrence",
-            "subscriptions",
-            "occurrence.edit",
-            "occurrence.delete",
-            "series.split"
+            "external_guests"
         ],
         "people": [
             "read"
@@ -71,15 +69,13 @@
         ],
         "mail": [
             "read",
-            "messages",
-            "attachments",
+            "read_attachments",
+            "save_attachments",
             "flags",
             "move",
             "draft",
             "send",
-            "save",
-            "reply",
-            "attach_files"
+            "tags"
         ],
         "tables": [
             "read",
@@ -118,7 +114,8 @@
         ],
         "notifications": [
             "read",
-            "dismiss"
+            "dismiss",
+            "send"
         ],
         "availability": [
             "read",
@@ -139,6 +136,7 @@
         "activity",
         "notifications",
         "availability",
-        "status"
+        "status",
+        "mail"
     ]
 }

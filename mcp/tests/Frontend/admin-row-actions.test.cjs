@@ -75,7 +75,7 @@ function setup({ overrides = true, clipboard = true } = {}) {
 	scope.scrollIntoView = () => { log.scrolled.push('scope') }
 	document.getElementById = (id) => ({ 'mcp-row-menu': menu, 'mcp-inspector': inspector, 'mcp-scope': scope })[id] ?? null
 	document.addEventListener = (name, action) => { (document.listeners[name] ||= []).push(action) }
-	const log = { inspected: [], scoped: [], resets: [], copied: [], notices: [], errors: [], scrolled: [], events: [] }
+	const log = { inspected: [], scoped: [], resets: [], copied: [], edited: [], notices: [], errors: [], scrolled: [], events: [] }
 	const users = [{ uid: 'ana', displayName: 'Ana Souza' }, { uid: 'bruno', displayName: 'Bruno Lima' }]
 	const listeners = {}
 	const window = {
@@ -87,6 +87,7 @@ function setup({ overrides = true, clipboard = true } = {}) {
 		McpInspectorUi: { open: (uid, trigger) => log.inspected.push([uid, trigger]) },
 		McpScopeUi: { open: (uid, module, trigger) => log.scoped.push([uid, module, trigger]) },
 		McpAdminOverrides: overrides ? { hasOverrides: (user) => user.uid === 'ana', resetUser: (user, trigger) => log.resets.push([user.uid, trigger]) } : undefined,
+		McpLevelPopover: { openPicker: (trigger, uid) => log.edited.push([uid, trigger]) },
 		addEventListener: (name, action) => { (listeners[name] ||= []).push(action) },
 		dispatchEvent: (event) => log.events.push(event.type),
 	}
@@ -105,7 +106,7 @@ function setup({ overrides = true, clipboard = true } = {}) {
 
 const labels = (kit) => kit.menu.children.map((item) => item.textContent)
 
-test('the "…" button names the user, says it opens a menu, and opens the four actions in order', async () => {
+test('the "…" button names the user, says it opens a menu, and opens the actions in order', async () => {
 	const kit = setup()
 	const trigger = kit.button('ana')
 	assert.equal(trigger.textContent, '…')
@@ -116,7 +117,7 @@ test('the "…" button names the user, says it opens a menu, and opens the four 
 	assert.equal(kit.menu.hidden, false)
 	assert.equal(trigger.getAttribute('aria-expanded'), 'true')
 	assert.equal(kit.menu.getAttribute('aria-label'), 'Actions for Ana Souza')
-	assert.deepEqual(labels(kit), ['Inspect access', 'Restrict resources', 'Give everything back to inheritance…', 'Copy user ID'])
+	assert.deepEqual(labels(kit), ['Inspect access', 'Restrict resources', 'Give everything back to inheritance…', 'Copy user ID', 'Edit module permissions…'])
 	assert.ok(kit.menu.children.every((item) => item.getAttribute('role') === 'menuitem'))
 	assert.equal(kit.document.activeElement, kit.menu.children[0], 'the focus moves to the first item')
 })
@@ -152,18 +153,23 @@ test('each action does what it says, and the menu closes first', async () => {
 	assert.deepEqual(kit.log.copied, ['ana'])
 	assert.equal(kit.log.notices[0].message, 'User ID of Ana Souza copied: ana')
 	assert.equal(kit.log.notices[0].saved.receiptId, null, 'nothing to undo')
+
+	await trigger.click()
+	await kit.menu.children[4].click()
+	assert.deepEqual(kit.log.edited, [['ana', trigger]])
+	assert.equal(kit.menu.hidden, true)
 })
 
 test('the keyboard: arrows move, Home and End jump, Escape closes and gives the focus back, Tab closes', async () => {
 	const kit = setup()
 	const trigger = kit.button('ana')
 	await trigger.fire('keydown', { key: 'ArrowUp', preventDefault() {} })
-	assert.equal(kit.document.activeElement, kit.menu.children[3], 'ArrowUp opens on the last item')
+	assert.equal(kit.document.activeElement, kit.menu.children[4], 'ArrowUp opens on the last item')
 	const key = (name) => kit.menu.fire('keydown', { key: name, preventDefault() {} })
 	await key('ArrowDown')
 	assert.equal(kit.document.activeElement, kit.menu.children[0], 'it wraps around')
 	await key('End')
-	assert.equal(kit.document.activeElement, kit.menu.children[3])
+	assert.equal(kit.document.activeElement, kit.menu.children[4])
 	await key('Home')
 	assert.equal(kit.document.activeElement, kit.menu.children[0])
 	await key('Escape')

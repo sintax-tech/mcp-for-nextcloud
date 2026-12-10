@@ -32,6 +32,17 @@ final class NextcloudCoverageTest extends TestCase {
 		}
 	}
 
+	/** @return void The additional 1.5.0 upgrades use the same pinned images and run the native upgrade proof. */
+	public function testCalendarUpgradeUsesTheExistingPinsOnBothMajors(): void {
+		$workflow = (string)file_get_contents(dirname(__DIR__, 5) . '/.github/workflows/integration.yml');
+		preg_match_all("/- nc: '(3[45])'\s+db: mariadb\s+nc_image: (\S+)\s+db_image: (\S+)/", $workflow, $main);
+		preg_match_all("/- mode: upgrade\s+baseline: v1\.5\.0\s+cell:\s+nc: '(3[45])'\s+db: mariadb\s+nc_image: (\S+)\s+db_image: (\S+)\s+probe: calendar-fold/", $workflow, $added);
+		self::assertSame(TestedNextcloud::MAJORS, $added[1]);
+		self::assertSame(array_slice($main, 1), array_slice($added, 1));
+		self::assertStringContainsString("MCP_IT_BASELINE: v1.2.5", $workflow);
+		self::assertStringContainsString("'--filter ReleaseUpgradeTest'", $workflow);
+	}
+
 	/** @return void Default app selectors return the exact same approved pins for the remaining server majors. */
 	public function testTablesSelectorKeepsRemainingPins(): void {
 		foreach (['34' => 'v2.2.2', '35' => 'v2.3.2'] as $major => $tag) {

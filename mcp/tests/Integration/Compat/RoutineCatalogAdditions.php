@@ -7,28 +7,53 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Integration\Compat;
 
-/** Only the approved 1.4.0/1.5.0 opt-in additions may extend the released upgrade snapshot. */
+/**
+ * Only approved opt-in operations may extend the released upgrade snapshot; every addition is checked, then removed.
+ *
+ * The integrated 1.6.0 surface is explicit:
+ * - FH-63: files_hash uses files.read; no new grant cell.
+ * - TA-68: tasks_create_task/tasks_edit_task gain alarms, under tasks.create/tasks.edit; no new grant cell.
+ * - NS-57: notifications_send adds notifications.send, denied in every old policy.
+ * - DC-64: deck_clone_card uses deck.create, plus the existing labels/edit operations when copying labels/color.
+ *   Card color is preserved by the clone's native second write, not a new public argument or grant.
+ * - MT-52: mail_list_tags and tag search use mail.read; mail_set_tags adds the denied mail.tags operation
+ *   together with mail.read, without creating tags.
+ * - EG-66: calendar_create_event/calendar_update_event gain external_guests with calendar.external_guests,
+ *   denied in every old policy, in addition to calendar.create/calendar.edit.
+ * - PM-73: Files operations are reordered for the admin matrix, with no new grant cell.
+ * - PM-74: Calendar absorbs subscription and recurrence operations into the base grants.
+ *
+ * - UP-65b/UP-65e: files_import_attachment and files_replace_with_attachment add the denied files.import_url, needed
+ *   together with files.create or files.edit; no access level grants it.
+ *
+ * ReleaseSixCatalogTest checks those tool definitions. The legacy operation matrix must not invent cells for
+ * tools or optional arguments that reuse existing operations, nor accept any unreviewed grant or reordering.
+ */
 final class RoutineCatalogAdditions {
-	/** @var array<string,list<string>> Exact 1.4.0/1.5.0 additions, all denied: G-1, Deck labels (DK-L) and Mail saving (MA-2). */
+	/** @var array<string,list<string>> Exact 1.4.0/1.5.0/1.6.0 additions, all denied: G-1, Deck labels (DK-L), Mail tags (MT-52), notifications.send (NS-57), calendar.external_guests (EG-66), files.office_edit (OF-0) and files.import_url (UP-65b). */
 	public const PAIRS = [
-		'files' => ['tags', 'comments', 'move_across', 'favorites'], 'deck' => ['labels'],
-		'calendar' => ['availability', 'recurrence', 'subscriptions', 'occurrence.edit', 'occurrence.delete', 'series.split'],
-		'mail' => ['save', 'reply', 'attach_files'], 'talk' => ['file.initialize'],
-		'activity' => ['read'], 'notifications' => ['read', 'dismiss'],
+		'files' => ['tags', 'comments', 'move_across', 'favorites', 'office_edit', 'import_url'], 'deck' => ['labels'],
+		'calendar' => ['availability', 'external_guests'],
+		'mail' => ['tags'], 'talk' => ['file.initialize'],
+		'activity' => ['read'], 'notifications' => ['read', 'dismiss', 'send'],
 		'availability' => ['read', 'absence'], 'status' => ['read', 'edit'],
 		'routines' => ['prepare', 'meeting', 'mailtask'],
 	];
 	/** @var list<string> Modules that 1.4.0/1.5.0 introduces; every other module of PAIRS keeps its released operations. */
 	private const NEW_MODULES = ['activity', 'notifications', 'availability', 'status', 'routines'];
+	/** @var list<string> The Files matrix order approved in PM-73. */
+	private const FILES_ORDER = ['read', 'edit', 'create', 'move', 'move_across', 'restore', 'delete', 'share', 'link', 'tags', 'comments', 'favorites', 'office_edit', 'import_url'];
 
 	/**
 	 * @param array<string,list<string>> $catalog Exact approved catalog through 1.3.0.
-	 * @return array<string,list<string>> Catalog with the ordered 1.4.0/1.5.0 additions.
+	 * @return array<string,list<string>> Catalog with the ordered 1.4.0/1.5.0/1.6.0 additions.
 	 */
 	public static function catalog(array $catalog): array {
 		foreach (self::PAIRS as $module => $operations) {
 			$catalog[$module] = [...($catalog[$module] ?? []), ...$operations];
 		}
+		$files = $catalog['files'];
+		$catalog['files'] = [...array_intersect(self::FILES_ORDER, $files), ...array_diff($files, self::FILES_ORDER)];
 		return $catalog;
 	}
 
@@ -52,15 +77,15 @@ final class RoutineCatalogAdditions {
 		foreach (self::PAIRS as $module => $operations) {
 			foreach ($operations as $operation) {
 				if (($grants[$module][$operation] ?? null) !== false) {
-					throw new \UnexpectedValueException("Unexpected $module.$operation default in the 1.4.0/1.5.0 legacy matrix");
+					throw new \UnexpectedValueException("Unexpected $module.$operation default in the 1.4.0/1.5.0/1.6.0 legacy matrix");
 				}
 				unset($grants[$module][$operation]);
 			}
 			if (in_array($module, self::NEW_MODULES, true)) {
-				if ($grants[$module] !== []) throw new \UnexpectedValueException("Unexpected $module operations in the 1.4.0/1.5.0 legacy matrix");
+				if ($grants[$module] !== []) throw new \UnexpectedValueException("Unexpected $module operations in the 1.4.0/1.5.0/1.6.0 legacy matrix");
 				unset($grants[$module]);
 			} elseif ($grants[$module] === []) {
-				// A fixture without this released module: only the 1.4.0/1.5.0 operation was there, so nothing legacy is dropped.
+				// A fixture without this released module: only the reviewed opt-in operation was there, so nothing legacy is dropped.
 				unset($grants[$module]);
 			}
 		}

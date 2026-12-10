@@ -117,6 +117,17 @@ interface DeckGatewayWrites {
 	public function moveCard(string $userId, int $cardId, int $stackId, ?int $order, ?CardProtectionSnapshot $protection = null): Card;
 
 	/**
+	 * Clones a card into a list, possibly of another board, through Deck's own clone (#64).
+	 *
+	 * @param string $userId UID of the authenticated caller.
+	 * @param int $cardId Card to copy; it is left untouched.
+	 * @param int $stackId Destination list.
+	 * @return Card The new card.
+	 * @throws \Throwable Any Deck failure; the caller maps it with {@see DeckErrors}.
+	 */
+	public function cloneCard(string $userId, int $cardId, int $stackId, ?CardProtectionSnapshot $protection = null): Card;
+
+	/**
 	 * Soft deletes a card, exactly as the Deck web interface does.
 	 *
 	 * @param string $userId UID of the authenticated caller.

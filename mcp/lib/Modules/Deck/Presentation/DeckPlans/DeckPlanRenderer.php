@@ -40,6 +40,7 @@ final class DeckPlanRenderer extends DeckPlanValues {
 				'deck_create_card' => (new CardPlanText())->renderCreate($plan, $zone),
 				'deck_edit_card' => (new CardPlanText())->renderEdit($plan, $zone),
 				'deck_move_card' => (new CardPlanText())->renderMove($plan),
+				'deck_clone_card' => (new ClonePlanText())->render($plan),
 				'deck_delete_card' => (new CardPlanText())->renderDelete($plan),
 				'deck_create_board' => (new StructurePlanText())->renderCreateBoard($plan, $zone),
 				'deck_create_stack' => (new StructurePlanText())->renderCreateStack($plan),

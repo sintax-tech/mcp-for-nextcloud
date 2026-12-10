@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Tasks\Tools;
 
+use OCA\Mcp\Modules\Tasks\Presentation\TaskAlarmSchema;
 use OCA\Mcp\Mcp\Tools\WriteTool;
 use OCA\Mcp\Mcp\Tools\ToolContext;
 use OCA\Mcp\Mcp\Tools\ToolDefinition;
@@ -29,7 +30,7 @@ final class CreateTask implements WriteTool {
 		return TasksSchema::definition(
 			'tasks_create_task', 'create',
 			'Create a simple task in a writable task calendar.',
-			['calendar' => TasksSchema::calendar()] + TasksSchema::fields(),
+			['calendar' => TasksSchema::calendar()] + TasksSchema::fields() + ['alarms' => TaskAlarmSchema::property()],
 			['calendar', 'summary'],
 		);
 	}

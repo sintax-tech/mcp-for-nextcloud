@@ -17,7 +17,8 @@
 	admin.modules.matrix.commands = function (context) {
 		/**
 		 * What a bulk change would do: per operation, the users whose saved value differs from the target and that value; users
-		 * with an unavailable or unknown cell are left out, users already set are counted.
+		 * with an unavailable or unknown cell are left out for operation changes. A whole-module denial can be saved
+		 * before activation, and an existing one masks changes to the module's individual operations.
 		 * @param {string|null} module module id, null for eligibility
 		 * @param {string[]} operationList operation ids, or ["eligible"]
 		 * @param {boolean|Object<string, boolean>} granted the new value of every operation, or one per operation
@@ -26,6 +27,7 @@
 		 */
 		function bulkPlan(module, operationList, granted, uids = null) {
 			const target = (operation) => typeof granted === 'boolean' ? granted : granted[operation]
+			const wholeModule = module !== null && operationList[0] === '*'
 			const changes = operationList.filter(operation => target(operation) !== undefined)
 				.map((operation) => ({ operation, granted: target(operation), previous: new Map() }))
 			let users = 0
@@ -35,7 +37,17 @@
 				if (uids !== null && !uids.includes(user.uid)) {
 					continue
 				}
-				if (context.unavailableReason(user, module) !== null || changes.some(({ operation }) =>
+				const moduleDenied = module !== null && Object.values(user.origins?.grants?.[module] || {}).some((origin) => origin.source === 'module_deny')
+				if (wholeModule) {
+					if (moduleDenied) {
+						unchanged++
+					} else {
+						changes[0].previous.set(user.uid, true)
+						users++
+					}
+					continue
+				}
+				if (moduleDenied || context.unavailableReason(user, module) !== null || changes.some(({ operation }) =>
 					(module === null ? user.eligible : user.grants[module][operation]) === null)) {
 					unavailable++
 					continue
@@ -88,8 +100,9 @@
 			if (context.bulkBusy || context.matrixLocked) {
 				return
 			}
-			const operationList = module === null ? ['eligible'] : context.state.data.catalog[module]
-			const target = module === null ? { eligible: level === 'read' } : window.OCA.Mcp.Admin.levels.targetFor(module, operationList, level)
+			const wholeModule = module !== null && level === 'none'
+			const operationList = module === null ? ['eligible'] : wholeModule ? ['*'] : context.state.data.catalog[module] ?? []
+			const target = module === null ? { eligible: level === 'read' } : wholeModule ? false : window.OCA.Mcp.Admin.levels.targetFor(module, operationList, level)
 			const plan = context.bulkPlan(module, operationList, target, uids)
 			const levelName = module === null ? (level === 'read' ? t('mcp', 'Yes') : t('mcp', 'No')) : context.levelLabels()[level] || level
 			const vars = { permission: module === null ? t('mcp', 'Can connect') : context.moduleLabels()[module] || module, level: levelName }
@@ -107,6 +120,9 @@
 			const question = n('mcp', 'Set “{permission}” to {level} for %n selected person?', 'Set “{permission}” to {level} for %n selected people?', plan.users, vars, { escape: false })
 			if (module === null && level !== 'read') {
 				lines.push(t('mcp', 'They are signed out of their MCP clients, and undoing this does not sign them back in.'))
+			}
+			if (wholeModule) {
+				lines.push(t('mcp', 'Deny all current and future operations in this module.'))
 			}
 			const mailWarning = module !== null && window.OCA.Mcp.Admin.mailGrants ? window.OCA.Mcp.Admin.mailGrants.writeWarning(plan.changes.filter((change) => change.granted).map((change) => ({ module, operation: change.operation }))) : null
 			if (mailWarning) lines.push(mailWarning)

@@ -28,7 +28,7 @@ concurrency:
 
 jobs:
   integration:
-    name: NC ${{ matrix.cell.nc }} · ${{ matrix.cell.db }} · ${{ matrix.mode }}
+    name: NC ${{ matrix.cell.nc }} · ${{ matrix.cell.db }} · ${{ matrix.mode }}${{ matrix.baseline && format(' · {0}', matrix.baseline) || '' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     strategy:
@@ -52,6 +52,23 @@ jobs:
             db: sqlite
             nc_image: nextcloud:35.0.1-apache@sha256:8f2f0e93aca5e9457019933936dea1f313052e72c696b4aecb31580a208b859f
             db_image: ''
+        include:
+          - mode: upgrade
+            baseline: v1.5.0
+            cell:
+              nc: '34'
+              db: mariadb
+              nc_image: nextcloud:34.0.4-apache@sha256:0e5688ba0988b9112cf03f9c6bab53eccb466d278435f6596f16c1f25acacf74
+              db_image: mariadb:10.11.19@sha256:7db29378d4fdab73f8123bbc2b48905c90d1a4b00cf848b028f1e81e623257f2
+              probe: calendar-fold
+          - mode: upgrade
+            baseline: v1.5.0
+            cell:
+              nc: '35'
+              db: mariadb
+              nc_image: nextcloud:35.0.1-apache@sha256:8f2f0e93aca5e9457019933936dea1f313052e72c696b4aecb31580a208b859f
+              db_image: mariadb:10.11.19@sha256:7db29378d4fdab73f8123bbc2b48905c90d1a4b00cf848b028f1e81e623257f2
+              probe: calendar-fold
     env:
       MCP_IT_NC: ${{ matrix.cell.nc }}
       MCP_IT_NC_IMAGE: ${{ matrix.cell.nc_image }}
@@ -81,6 +98,8 @@ jobs:
           extensions: mbstring, intl, gd, zip, sqlite3
           coverage: none
       - name: Build the packages with the official script
+        env:
+          MCP_IT_BASELINE: ${{ matrix.baseline || env.MCP_IT_BASELINE }}
         run: sh "$HARNESS" packages
       - name: Fetch the pinned PHPUnit PHAR
         run: sh "$HARNESS" tools
@@ -101,6 +120,8 @@ jobs:
       - name: Record the runtime
         run: sh "$HARNESS" report
       - name: Run the integration suite
+        env:
+          MCP_IT_PHPUNIT_ARGS: ${{ matrix.cell.probe == 'calendar-fold' && '--filter ReleaseUpgradeTest' || '' }}
         run: sh "$HARNESS" test
       - name: Collect logs
         if: always()
@@ -109,7 +130,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: integration-nc${{ matrix.cell.nc }}-${{ matrix.cell.db }}-${{ matrix.mode }}
+          name: integration-nc${{ matrix.cell.nc }}-${{ matrix.cell.db }}-${{ matrix.mode }}${{ matrix.baseline && format('-{0}', matrix.baseline) || '' }}
           path: ${{ runner.temp }}/mcp-it/artifacts
           if-no-files-found: ignore
           retention-days: 14

@@ -23,7 +23,7 @@ final class SaveAttachment implements WriteTool {
 	public static function definition(): ToolDefinition {
 		return MailSchema::definition(
 			'mail_save_attachment',
-			'save',
+			'save_attachments',
 			MailSaveMessages::TOOL,
 			[
 				'message_id' => MailSchema::id('Id of the message, from a listing, a search or a thread.'),

@@ -94,6 +94,14 @@ final class ScopedDeckGateway extends ScopedDeckReads implements DeckGatewayInte
 	}
 
 	/** {@inheritDoc} */
+	public function cloneCard(string $userId, int $cardId, int $stackId, ?CardProtectionSnapshot $protection = null): Card {
+		$protection ??= $this->scope->cards();
+		$this->card($userId, $cardId, $protection);
+		$this->stack($userId, $stackId);
+		return $this->cards->card($userId, $this->inner->cloneCard($userId, $cardId, $stackId, $protection), $protection);
+	}
+
+	/** {@inheritDoc} */
 	public function deleteCard(string $userId, int $cardId, ?CardProtectionSnapshot $protection = null): Card {
 		$protection ??= $this->scope->cards();
 		$this->card($userId, $cardId, $protection);

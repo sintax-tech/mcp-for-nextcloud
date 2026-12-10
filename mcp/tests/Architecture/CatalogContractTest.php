@@ -39,11 +39,13 @@ final class CatalogContractTest extends ArchitectureCase {
 		array_splice($names, array_search('mail_send_message', $names, true) + 1, 0, ['mail_save_attachment', 'mail_reply_message']);
 		// The mail card routine also needs the attachment capability, so the legacy golden has none either.
 		array_splice($names, array_search('routines_create_meeting', $names, true) + 1, 0, ['routines_create_mail_card']);
+		// The all-on golden leaves the attachment capability off. The tools come last in Files.
+		array_splice($names, array_search('files_office_xlsx_set_cells', $names, true) + 1, 0, ['files_import_attachment', 'files_replace_with_attachment']);
 		$attachment = array_values(array_filter($definitions, static fn (array $row): bool => $row['name'] === 'mail_read_attachment'));
 		self::assertCount(1, $attachment);
 		self::assertSame(['mail.attachments'], $attachment[0]['requires']);
 		self::assertSame('read', $attachment[0]['operation']);
-		self::assertSame(['attachments'], $attachment[0]['grantAnyOf']);
+		self::assertSame(['read_attachments'], $attachment[0]['grantAnyOf']);
 		self::assertSame(array_values(array_diff($names, ['mcp_status', 'mcp_guide', 'search', 'fetch'])), array_column($definitions, 'name'));
 	}
 	public function testARegistrationExistsExactlyWhenTheModuleBindsSomethingOrHasAProbe(): void {

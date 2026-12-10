@@ -20,12 +20,13 @@ final class ExtractionAttempt {
 	 */
 	public static function run(string $name, callable $extract, bool $throwOnFailure): string {
 		try {
-			return trim(ExtractedText::utf8($extract()));
+			return trim(TextNeutralizer::clean(ExtractedText::utf8($extract())));
 		} catch (\Throwable $error) {
 			if ($throwOnFailure) {
 				throw $error;
 			}
-			return ReadingMessages::notExtracted($name);
+			// A spreadsheet past an extraction ceiling says so, instead of looking corrupt.
+			return OfficeRefusals::notice($error) ?? ($error instanceof SpreadsheetTooLarge ? $error->getMessage() : ReadingMessages::notExtracted($name));
 		}
 	}
 }

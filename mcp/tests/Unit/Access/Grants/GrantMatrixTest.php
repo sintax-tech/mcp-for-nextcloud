@@ -28,13 +28,13 @@ final class GrantMatrixTest extends TestCase {
 	}
 
 	public function testCalendarCatalogOffersEveryOperationWithoutAnySelftest(): void {
-		self::assertSame(['read', 'create', 'edit', 'move', 'delete', 'transfer', 'availability', 'recurrence', 'subscriptions', 'occurrence.edit', 'occurrence.delete', 'series.split'], $this->fx->matrix()->page('', '', 1)['catalog']['calendar']);
+		self::assertSame(['read', 'create', 'edit', 'move', 'delete', 'transfer', 'availability', 'external_guests'], $this->fx->matrix()->page('', '', 1)['catalog']['calendar']);
 	}
 
 	public function testCalendarWritesAreDeniedByDefault(): void {
 		$grants = $this->fx->matrix()->page('', '', 1)['users'][0]['grants']['calendar'];
 		self::assertTrue($grants['read']);
-		foreach (['create', 'edit', 'move', 'delete', 'transfer', 'subscriptions'] as $operation) {
+		foreach (['create', 'edit', 'move', 'delete', 'transfer', 'availability', 'external_guests'] as $operation) {
 			self::assertFalse($grants[$operation], $operation);
 		}
 	}
@@ -95,7 +95,7 @@ final class GrantMatrixTest extends TestCase {
 		$this->fx->policy->setGrant('ana', 'notes', 'edit', true);
 		$this->fx->config->batchCalls = 0;
 		$page = $this->fx->matrix()->page('', '', 1);
-		$this->assertSame(2 + array_sum(array_map('count', GrantCatalog::CATALOG)), $this->fx->config->batchCalls);
+		$this->assertSame(2 + count(GrantCatalog::CATALOG) + array_sum(array_map('count', GrantCatalog::CATALOG)), $this->fx->config->batchCalls);
 		$ana = array_column($page['users'], null, 'uid')['ana'];
 		$this->assertTrue($ana['eligible']);
 		$this->assertTrue($ana['grants']['notes']['edit']);
@@ -117,7 +117,7 @@ final class GrantMatrixTest extends TestCase {
 	 */
 	public function testTheNewFilesRestoreColumnArrivesWithTheCatalog(): void {
 		$page = $this->fx->matrix()->page('', '', 1);
-		$this->assertSame(['read', 'edit', 'create', 'move', 'restore', 'share', 'link', 'delete', 'tags', 'comments', 'move_across', 'favorites'], $page['catalog']['files']);
+		$this->assertSame(['read', 'edit', 'create', 'move', 'move_across', 'restore', 'delete', 'share', 'link', 'tags', 'comments', 'favorites', 'office_edit', 'import_url'], $page['catalog']['files']);
 		$this->assertNotSame([], $page['users']);
 		foreach ($page['users'] as $user) {
 			foreach (['restore', 'create', 'move', 'share', 'link', 'move_across', 'favorites'] as $operation) {

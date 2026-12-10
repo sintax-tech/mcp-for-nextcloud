@@ -14,6 +14,7 @@ use OCA\Mcp\Tests\Unit\InMemoryConfig;
 use OCA\Mcp\Tests\Unit\Platform\FileAccess\FakeLockManager;
 use OCA\Mcp\Tests\Unit\Tools\FakeTree;
 use OCA\Mcp\Tests\Unit\Tools\FakeUsers;
+use OCA\Mcp\Mcp\Guide\ToolGuideNote;
 use OCA\Mcp\Mcp\Tools\Validation\ArgumentValidator;
 use OCA\Mcp\Platform\FileAccess\NodeAccessInfo;
 use OCA\Mcp\Platform\FileAccess\SharedWriteGuard;
@@ -112,6 +113,11 @@ abstract class FilesToolsTestCase extends TestCase {
 		return $root;
 	}
 
+	/** @return string Guide notes with all Files tools visible */
+	protected function filesGuideNotes(): string {
+		return implode("\n", ToolGuideNote::visible($this->module->guideNotes(), $this->module->definitions()));
+	}
+
 	protected function setUp(): void {
 		$this->tree = new FakeTree($this);
 		$this->tree->addFolder('/alice/files/Documentos');
@@ -198,7 +204,7 @@ abstract class FilesToolsTestCase extends TestCase {
 			$this->visibilityGuard,
 			...$this->sharing($urls),
 			creation: new FileCreation($access, new SharedWriteGuard($access), $checkout, $this->filenames,
-				$this->visibilityGuard ?? new \OCA\Mcp\Access\ResourceScope\FilesAccessGuard($config, $this->tagMapper, $this->visibilityRoot()), $this->creationLogger, $locks, fileTypes: \OCA\Mcp\Tests\Unit\Access\FileTypes\FileTypePolicyFixture::off($this), backupLocation: new \OCA\Mcp\Platform\Backups\BackupLocation($this->createMock(\OCA\Mcp\Platform\Backups\BackupSettingsDocument::class))),
+				$this->visibilityGuard ?? new \OCA\Mcp\Access\ResourceScope\FilesAccessGuard($config, $this->tagMapper, $this->visibilityRoot()), $this->creationLogger, $locks, fileTypes: \OCA\Mcp\Tests\Unit\Access\FileTypes\FileTypePolicyFixture::off($this), backupLocation: new \OCA\Mcp\Platform\Backups\BackupLocation($this->createMock(\OCA\Mcp\Platform\Backups\BackupSettingsDocument::class)), exclusive: $this->tree->exclusiveCreation($config)),
 			locks: $locks,
 			fileTypes: \OCA\Mcp\Tests\Unit\Access\FileTypes\FileTypePolicyFixture::off($this),
 			editFile: new EditFileHandler(new \OCA\Mcp\Modules\Files\Extraction\ToolTextContent($extractor), $guard, $plans, $commit, $gate, $locks, $this->visibilityGuard),

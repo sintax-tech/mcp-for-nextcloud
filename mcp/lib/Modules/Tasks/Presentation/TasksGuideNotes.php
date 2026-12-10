@@ -49,6 +49,9 @@ final class TasksGuideNotes {
 				. 'disabled.',
 			'Deletion uses the native calendar trash and is refused when calendar retention is '
 				. 'zero. The result confirms recovery through the calendar trash.',
+			'tasks_create_task and tasks_edit_task accept alarms relative to DUE or DTSTART, or at an absolute time. A relative alarm requires its anchor date. '
+				. 'Providing alarms replaces all reminders, [] removes them and omitting it preserves existing reminders. Without an alarm description, the task title is used; '
+				. 'an empty title falls back to "Task reminder".',
 		];
 	}
 }

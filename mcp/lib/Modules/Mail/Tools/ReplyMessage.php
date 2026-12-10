@@ -24,7 +24,7 @@ final class ReplyMessage implements WriteTool {
 
 	/** {@inheritDoc} */
 	public static function definition(): ToolDefinition {
-		return MailSchema::definition('mail_reply_message', 'reply', MailReplyMessages::TOOL, [
+		return MailSchema::definition('mail_reply_message', 'send', MailReplyMessages::TOOL, [
 			'message_id' => MailSchema::id('Id of the message to answer, from a listing, a search or a thread.'),
 			'reply_all' => MailSchema::boolean('Also answer the other recipients of the message (its To and Cc, never its Bcc). Default false: only the Reply-To, or the sender.'),
 			'cc' => MailSchema::recipients('Copy recipients added to the reply: plain addresses such as name@example.com, without display names; omit for none.'),

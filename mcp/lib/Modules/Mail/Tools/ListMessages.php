@@ -24,7 +24,7 @@ final class ListMessages implements Tool {
 			'mailbox_id' => MailSchema::id('Id of the folder, as mail_list_mailboxes returns it.'),
 			'limit' => MailSchema::messageLimit(),
 			'cursor' => MailSchema::cursor(),
-		], ['mailbox_id'], ['messages'], [], true);
+		], ['mailbox_id'], null, [], true);
 	}
 
 	/** {@inheritDoc} */

@@ -7,9 +7,9 @@
  *
  * A level is only a way to show and choose a set of operations; the server never sees it. Each module's operations are
  * split into cumulative tiers (Read, then Edit adds its tier, then Full adds the last one), so a level is the union of
- * the tiers up to it. A set of allowed operations that is no such union is "custom" and is shown and edited operation
- * by operation. The tiers follow GrantCatalog::CATALOG; an operation the tiers do not name falls into
- * the last tier, so it is never hidden and never granted by a lower level.
+ * the tiers up to it. A set of allowed operations that matches no level
+ * is "custom" and is shown and edited operation by operation. The tiers follow GrantCatalog::CATALOG; an operation
+ * absent from the tiers goes in the last tier unless it is explicitly independent.
  *
  * The level functions are pure, with no DOM and no strings: src/admin/matrix/level-cells.js draws the cells and src/admin/matrix/labels.js names the levels.
  * The tiers of each module live in its own file, src/admin/access/levels/<app>.js, which registers them in
@@ -57,7 +57,7 @@
 		if (module === 'polls') return root.OCA.Mcp.Admin.pollsGrants?.tiers(operations) || []
 		const known = TIERS[module] || [operations.filter((operation) => operation === 'read'), operations.filter((operation) => operation !== 'read')]
 		const listed = known.map((tier) => tier.filter((operation) => operations.includes(operation)))
-		const rest = operations.filter((operation) => !listed.some((tier) => tier.includes(operation)))
+		const rest = operations.filter((operation) => !catalog.manualOperations?.[module]?.includes(operation) && !listed.some((tier) => tier.includes(operation)))
 		if (rest.length > 0) {
 			if (listed.length === 0) listed.push([])
 			listed[listed.length - 1] = listed[listed.length - 1].concat(rest)
@@ -131,16 +131,17 @@
 
 	/**
 	 * Where a module's values come from, summed over its operations: an individual value on any operation makes the module
-	 * individual (an invalid stored value first), then a group whose policy cannot be read, then a group, then the
+	 * individual (a module denial or invalid stored value first), then a group whose policy cannot be read, then a group, then the
 	 * default.
 	 *
 	 * @param {string[]} operations the module's operations in the catalog
 	 * @param {Object<string, {source: string, groupIds: string[]}>} origins origin per operation, as the API sends it
-	 * @return {{source: string, groupIds: string[]}} source is invalid, individual, unknown, group or default
+	 * @return {{source: string, groupIds: string[]}} source is module_deny, invalid, individual, unknown, group or default
 	 */
 	function originOf(operations, origins) {
 		const sources = operations.map((operation) => origins?.[operation] || { source: 'default', groupIds: [] })
 		const groups = (kind) => [...new Set(sources.filter((origin) => origin.source === kind).flatMap((origin) => origin.groupIds || []))].sort()
+		if (sources.some((origin) => origin.source === 'module_deny')) return { source: 'module_deny', groupIds: [] }
 		if (sources.some((origin) => origin.source === 'invalid')) return { source: 'invalid', groupIds: [] }
 		if (sources.some((origin) => origin.source === 'individual_allow' || origin.source === 'individual_deny')) return { source: 'individual', groupIds: [] }
 		if (sources.some((origin) => origin.source === 'unknown')) return { source: 'unknown', groupIds: groups('unknown') }

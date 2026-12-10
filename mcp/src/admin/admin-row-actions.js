@@ -70,6 +70,11 @@
 					}
 				},
 			},
+			{
+				label: t('mcp', 'Edit module permissions…'),
+				disabled: !window.OCA.Mcp.Admin.levelPopover?.openPicker,
+				run: () => window.OCA.Mcp.Admin.levelPopover.openPicker(trigger, user.uid),
+			},
 		]
 	}
 

@@ -53,7 +53,7 @@ abstract class MailAttachmentSaveStepsTestCase extends FilesToolsTestCase {
 		$this->tree->addFolder('/alice/files/Outros');
 		$this->tree->addFolder('/alice/files/Leitura', ['permissions' => \OCP\Constants::PERMISSION_READ]);
 		$this->tree->ops = [];
-		$this->sharePolicy->setGrant('alice', 'mail', 'save', true);
+		$this->sharePolicy->setGrant('alice', 'mail', 'save_attachments', true);
 		$apps = $this->createMock(\OCP\App\IAppManager::class);
 		$apps->method('getAppVersion')->willReturn('5.10.11');
 		$apps->method('isEnabledForUser')->willReturnCallback(fn (string $app): bool => $app === 'mail' && $this->appEnabled);
@@ -84,7 +84,7 @@ abstract class MailAttachmentSaveStepsTestCase extends FilesToolsTestCase {
 		$access = $wiring->named('accessInfo');
 		$creation = new FileCreation($access, new SharedWriteGuard($access), $wiring->named('checkout'), $this->filenames, $visibility,
 			$this->creationLogger, $wiring->named('locks'), (new FileTypePolicyFixture())->guard($this),
-			new BackupLocation($this->createMock(\OCA\Mcp\Platform\Backups\BackupSettingsDocument::class)));
+			new BackupLocation($this->createMock(\OCA\Mcp\Platform\Backups\BackupSettingsDocument::class)), $this->tree->exclusiveCreation());
 		$files = new ProtectedFileDestination(new ActorRoot($root, $session), $creation, new SharedWriteGuard($access), $access, $visibility,
 			$this->createMock(LoggerInterface::class));
 		return new MailSaveContext($this->sharePolicy, $this->mail, $apps,

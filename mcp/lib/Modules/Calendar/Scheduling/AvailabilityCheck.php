@@ -41,11 +41,14 @@ final class AvailabilityCheck {
 	 *   failed is true when the API threw or the organizer does not exist; busy and unverifiable are then empty
 	 */
 	public function check(string $organizerUid, DateTimeImmutable $start, DateTimeImmutable $end, array $attendees): array {
-		$empty = ['busy' => [], 'unverifiable' => [], 'failed' => false];
+		$external = array_values(array_map(static fn (array $guest): array => ['uid' => $guest['uid'], 'displayName' => $guest['displayName']],
+			array_filter($attendees, static fn (array $guest): bool => ($guest['kind'] ?? '') === 'external')));
+		$attendees = array_values(array_filter($attendees, static fn (array $guest): bool => ($guest['kind'] ?? '') !== 'external'));
+		$empty = ['busy' => [], 'unverifiable' => $external, 'failed' => false];
 		if ($attendees === []) {
 			return $empty;
 		}
-		$failed = ['busy' => [], 'unverifiable' => [], 'failed' => true];
+		$failed = ['busy' => [], 'unverifiable' => $external, 'failed' => true];
 
 		$organizer = $this->users->get($organizerUid);
 		if ($organizer === null) {
@@ -70,7 +73,7 @@ final class AvailabilityCheck {
 		}
 
 		$busy = [];
-		$unverifiable = [];
+		$unverifiable = $external;
 		foreach ($attendees as $attendee) {
 			$entry = ['uid' => $attendee['uid'], 'displayName' => $attendee['displayName']];
 			$key = AvailabilityAttendees::address($attendee['email']);

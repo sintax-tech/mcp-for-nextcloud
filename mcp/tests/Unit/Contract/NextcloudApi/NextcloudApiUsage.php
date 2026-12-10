@@ -53,6 +53,7 @@ final class NextcloudApiUsage {
 		'OCA\\Mail\\Db\\Mailbox',
 		// The cached message, its address lists and the message with its body that the message tools receive.
 		'OCA\\Mail\\Db\\Message',
+		'OCA\\Mail\\Db\\Tag',
 		'OCA\\Mail\\AddressList',
 		'OCA\\Mail\\Address',
 		'OCA\\Mail\\Model\\IMAPMessage',
@@ -85,6 +86,12 @@ final class NextcloudApiUsage {
 	 * @var array<string, list<string>>
 	 */
 	public const POSITIONAL = [
+		'OCA\\Mail\\Db\\TagMapper::getAllTagsForUser' => ['userId'],
+		'OCA\\Mail\\Db\\TagMapper::getTagForUser' => ['id', 'userId'],
+		'OCA\\Mail\\Db\\TagMapper::getAllTagsForMessages' => ['messages', 'userId'],
+		'OCA\\Mail\\Service\\MailManager::isPermflagsEnabled' => ['client', 'account', 'mailbox'],
+		'OCA\\Mail\\Service\\MailManager::tagMessagesWithClient' => ['client', 'account', 'mailbox', 'messages', 'tag', 'value'],
+		'OCA\\Mail\\Service\\Search\\SearchQuery::setTags' => ['tags'],
 		'OCP\\IGroup::count' => [],
 		// BoardRecipientResolver authorizes the source before DeckRecipientDirectory reads complete native ACLs/readers.
 		'OCA\\Deck\\Db\\LabelMapper::findAssignedLabelsForBoard' => ['boardId'],
@@ -231,6 +238,20 @@ final class NextcloudApiUsage {
 		'OCA\\Mail\\Model\\IMAPMessage::getPlainBody' => [],
 		'OCA\\Mail\\Model\\IMAPMessage::getHtmlBody' => ['id'],
 		'OCA\\Mail\\Model\\IMAPMessage::getReplyTo' => [],
+		// Native draft source and immediate Outbox staging (PM-76).
+		'OCA\\Mail\\Service\\MailManager::getSource' => ['client', 'account', 'mailbox', 'uid'],
+		'OCA\\Mail\\Model\\IMAPMessage::getFlags' => [],
+		'OCA\\Mail\\Model\\IMAPMessage::getFrom' => [],
+		'OCA\\Mail\\Model\\IMAPMessage::getTo' => [],
+		'OCA\\Mail\\Model\\IMAPMessage::getCC' => [],
+		'OCA\\Mail\\Model\\IMAPMessage::getBCC' => [],
+		'OCA\\Mail\\Model\\IMAPMessage::getSubject' => [],
+		'OCA\\Mail\\Model\\IMAPMessage::getMessageId' => [],
+		'OCA\\Mail\\Db\\LocalMessage::getAccountId' => [],
+		'OCA\\Mail\\Db\\LocalMessage::getSendAt' => [],
+		'OCA\\Mail\\Db\\LocalMessage::getAttachments' => [],
+		'OCA\\Mail\\Service\\OutboxService::getMessage' => ['id', 'userId'],
+		'OCA\\Mail\\Service\\OutboxService::handleDraft' => ['account', 'draftId'],
 		// One attachment, read by OCA\Mcp\Modules\Mail\Integration\MailAttachmentReader on the client it already checked.
 		'OCA\\Mail\\IMAP\\MessageMapper::getAttachment' => ['client', 'mailbox', 'messageUid', 'attachmentId', 'userId'],
 		'OCA\\Mail\\Attachment::getContent' => [],
@@ -497,13 +518,18 @@ final class NextcloudApiUsage {
 		'Horde_Imap_Client_Data_Fetch' => ['methods' => ['getSize' => [], 'getEnvelope' => [], 'getStructure' => [], 'getFlags' => []]],
 		'Horde_Imap_Client_Data_Envelope' => ['properties' => ['message_id']],
 		'Horde_Mime_Part' => [
-			'methods' => ['getType' => [], 'getPrimaryType' => [], 'getName' => [], 'getCharset' => [], 'isAttachment' => [], 'getPart' => ['id'], 'getBytes' => [], 'getParts' => []],
+			'methods' => ['getType' => [], 'getPrimaryType' => [], 'getName' => [], 'getCharset' => [], 'isAttachment' => [], 'getPart' => ['id'], 'getBytes' => [], 'getParts' => [],
+				'parseMessage' => ['text'], 'getContents' => [], 'getDisposition' => [], 'getContentId' => []],
 			'trailing' => [
 				'approx' => 'getBytes(): false, use the native BODYSTRUCTURE size once; add one for the base64 truncation',
 				'charset' => 'getType(): false, the bare MIME type without its charset parameter',
 				'default' => 'getName(): false, no default name; a part without one has none',
+				'opts' => 'parseMessage(): default, use the MIME-Version header and return the body',
+				'options' => 'getContents(): default, decoded content as a string',
 			],
 		],
+		'Horde_Mime_Headers' => ['methods' => ['parseHeaders' => ['text'], 'getHeader' => ['header']]],
+		'Horde_Mime_Headers_MessageId' => ['properties' => ['value']],
 	];
 
 	/** Constants the app reads by name from classes it holds untyped. */
@@ -603,7 +629,9 @@ final class NextcloudApiUsage {
 			'fallback' => 'OCA\\Deck\\Service\\CardService::update',
 			'by' => \OCA\Mcp\Modules\Deck\Integration\DeckCardChanges::class,
 			'elsewhere' => [
+				'Modules/Mail/Integration/MailTagGateway.php' => 'OCA\\Mail\\Db\\Tag::getColor, available in both supported Mail versions',
 				'Modules/Deck/Integration/CardFormatter.php' => 'OCA\\Deck\\Db\\Board::getColor',
+				'Modules/Deck/Integration/CardColors.php' => 'Card::getColor/setColor and Label::getColor for the read and the clone of #64 (present on NC34/35, the only supported majors)',
 				'Modules/Deck/Reading/ListLabelsHandler.php' => 'OCA\\Deck\\Db\\Label::getColor',
 				'Modules/Deck/Integration/DeckBoardLabels.php' => 'OCA\\Deck\\Db\\Label::getColor',
 				'Modules/Deck/Integration/DeckLabelGateway.php' => 'OCA\\Deck\\Db\\Label::getColor',

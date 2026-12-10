@@ -99,6 +99,20 @@ test('a "no" at the confirmation sends nothing', async () => {
 	assert.deepEqual(k.log.busy, [])
 })
 
+test('bulk None saves module denials before activation, with a preview and undo', async () => {
+	const off = user('ana', [], { eligible: false, filesOff: true })
+	const denied = user('bruno', [])
+	denied.origins = { grants: { files: { read: { source: 'module_deny' } } } }
+	const k = kit({ users: [off, denied] })
+	await k.bulk('files', 'none', ['ana', 'bruno'])
+	assert.match(k.log.confirms[0], /1 selected person already has it.*\nDeny all current and future operations in this module\./)
+	assert.deepEqual(posts(k)[0].body.commands, [{ uid: 'ana', module: 'files', operation: '*', state: 'deny' }])
+	assert.equal(k.log.notices[0].undo, true)
+
+	await k.bulk('files', 'read', ['bruno'])
+	assert.equal(posts(k).length, 1, 'an ordinary level cannot stash allows under the module denial')
+})
+
 test('turning "Can connect" off for the selection says they are signed out; on does not', async () => {
 	const k = kit({ users: [user('ana', ['read']), user('bruno', ['read'], { eligible: false }), user('carla', ['read'], { eligible: null })] })
 	await k.bulk(null, 'none', ['ana', 'bruno', 'carla'])

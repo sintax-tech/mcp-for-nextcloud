@@ -13,7 +13,7 @@ use OCP\Server;
 
 /**
  * The message tools through the authenticated HTTP endpoint, with an app password (Basic) and an OAuth access token
- * (Bearer), no Mail class loaded into the requesting process: listed as read-only only with the `mail.messages` grant,
+ * (Bearer), no Mail class loaded into the requesting process: listed as read-only only with the `mail.read` grant,
  * they list and read alice's messages, answer another user's message exactly like a missing one, and leave the Mail
  * tables of the account as they were.
  */
@@ -31,7 +31,7 @@ final class McpMailMessagesHttpTest extends ExclusionTestCase {
 	 */
 	protected function tearDown(): void {
 		if (getenv('MCP_IT_WITH_MAIL') === '1') {
-			Server::get(GrantPolicy::class)->setGrant(self::ALICE, 'mail', 'messages', false);
+			Server::get(GrantPolicy::class)->setGrant(self::ALICE, 'mail', 'read', false);
 		}
 		parent::tearDown();
 	}
@@ -53,10 +53,10 @@ final class McpMailMessagesHttpTest extends ExclusionTestCase {
 		$foreign = $this->subjects($this->mailbox($this->account(self::BOB), 'INBOX'))['Message of bob'];
 		$before = $this->cacheHash($own);
 		foreach (['basic', 'bearer'] as $kind) {
-			$policy->setGrant(self::ALICE, 'mail', 'messages', false);
+			$policy->setGrant(self::ALICE, 'mail', 'read', false);
 			$this->assertSame([], array_values(array_intersect(self::TOOLS, array_column($this->toolsList($kind), 'name'))), "$kind without the grant");
 
-			$policy->setGrant(self::ALICE, 'mail', 'messages', true);
+			$policy->setGrant(self::ALICE, 'mail', 'read', true);
 			$listed = array_values(array_filter($this->toolsList($kind), static fn (array $tool): bool => in_array($tool['name'], self::TOOLS, true)));
 			$this->assertSame(self::TOOLS, array_column($listed, 'name'), $kind);
 			foreach ($listed as $tool) {

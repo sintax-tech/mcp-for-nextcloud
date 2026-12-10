@@ -69,4 +69,19 @@ final class FakeLocalMessage {
 	public function getRaw(): ?string {
 		return $this->raw;
 	}
+	/** @return int The account of the staged message. */
+	public function getAccountId(): int {
+		return $this->accountId;
+	}
+
+	/** @return int|null The schedule of the staged message. */
+	public function getSendAt(): ?int {
+		return $this->sendAt;
+	}
+
+	/** @return list<object> No attachments in the frozen plain-send flow. */
+	public function getAttachments(): array {
+		return [];
+	}
+
 }

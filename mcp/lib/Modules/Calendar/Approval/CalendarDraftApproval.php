@@ -6,6 +6,7 @@
 declare(strict_types=1);
 namespace OCA\Mcp\Modules\Calendar\Approval;
 
+use OCA\Mcp\Modules\Calendar\Presentation\GuestDisclosure;
 use OCA\Mcp\Platform\Time\UserTimezone;
 use OCA\Mcp\Modules\Calendar\Scheduling\PlanWarnings;
 use Sabre\VObject\Component\VCalendar;
@@ -33,8 +34,9 @@ final class CalendarDraftApproval {
 	 * @param SharedGuard $sharedGuard finds the calendars of somebody else the write touches
 	 * @param PlanWarnings $warnings the collision, availability and sharing warnings of the plan
 	 * @param UserTimezone|null $zones timezone of the account: the plan names it, so every time of it reads in the zone the user lives in
+	 * @param GuestDisclosure|null $guests Optional participant classification from admitted native objects.
 	 */
-	public function __construct(private Scheduling $scheduling, private EventBuilder $builder, private SharedGuard $sharedGuard, private PlanWarnings $warnings, private ?UserTimezone $zones = null) {}
+	public function __construct(private Scheduling $scheduling, private EventBuilder $builder, private SharedGuard $sharedGuard, private PlanWarnings $warnings, private ?UserTimezone $zones = null, private ?GuestDisclosure $guests = null) {}
 
 	/**
 	 * The plan of a write: what the event looks like now, what it would look like after, and what sending it
@@ -53,6 +55,7 @@ final class CalendarDraftApproval {
 		[$prepared, $shared] = $this->prepare($tool, $arguments, $userId);
 		return \OCA\Mcp\Modules\Calendar\Presentation\RecurrencePlan::withWarnings(\OCA\Mcp\Modules\Calendar\Presentation\AlarmPlan::withWarnings(['requiresConfirmation' => true, 'message' => CalendarMessages::approvalPrompt()]
 			+ $this->plan($name, $prepared, $arguments)
+			+ ($this->guests?->plan($prepared, $userId, ($arguments['send_invitations'] ?? false) === true, array_key_exists('external_guests', $arguments), in_array($name, ['calendar_create_event', 'calendar_update_event'], true) && (array_key_exists('attendees', $arguments) || array_key_exists('external_guests', $arguments))) ?? [])
 			+ ['timezone' => $this->zones?->forUser($userId)->getName()]
 			+ ['shared' => $shared]
 			+ ($this->warnings->applies($name) ? \OCA\Mcp\Modules\Calendar\Scheduling\SeriesWarnings::forWrite($this->warnings, $name, self::changed($prepared), $arguments, $userId) : [])));
@@ -142,7 +145,7 @@ final class CalendarDraftApproval {
 	 */
 	private static function changed(PreparedCalendarWrite $prepared): PreparedCalendarWrite {
 		return $prepared->split === null ? $prepared : new PreparedCalendarWrite($prepared->source, null, $prepared->before, $prepared->split->series,
-			static fn (): array => throw new \LogicException('A series checked for warnings is never written'), null, $prepared->split);
+			static fn (): array => throw new \LogicException('A series checked for warnings is never written'), null, $prepared->split, $prepared->externalGuests);
 	}
 
 	/**

@@ -29,7 +29,7 @@ final class DraftOAuthHttpTest extends OAuthAccountTestCase {
 			$account = $mail->seed();
 			$policy = Server::get(GrantPolicy::class);
 			$policy->setGrant($this->uid, 'mail', 'read', true);
-			$policy->setGrant($this->uid, 'mail', 'messages', true);
+			$policy->setGrant($this->uid, 'mail', 'read', true);
 			$probe = $mail->imap();
 			$before = $probe->state();
 			self::assertArrayHasKey('Drafts', $before);

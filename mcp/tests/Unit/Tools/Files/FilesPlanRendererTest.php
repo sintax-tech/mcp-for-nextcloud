@@ -11,6 +11,10 @@ use OCA\Files_Versions\Versions\FakeVersion;
 use OCA\Files_Versions\Versions\FakeVersionManager;
 use OCA\Mcp\L10n\Translator;
 use OCA\Mcp\Tests\Unit\L10n\JsonL10n;
+use OCA\Mcp\Tests\Unit\Contract\EffectContracts\FilesContractWiring;
+use OCA\Mcp\Tests\Unit\Contract\Oracle\EffectsGate;
+use OCA\Mcp\Tests\Unit\Modules\Files\Office\OoxmlFixture;
+use OCA\Mcp\Tests\Unit\Tools\Files\Sharing\FakeShares;
 use OCA\Mcp\Tests\Unit\Tools\FakeUsers;
 use OCA\Mcp\Platform\FileAccess\NodeAccessInfo;
 use OCA\Mcp\Modules\Files\Backups\FileBackup;
@@ -285,7 +289,35 @@ final class FilesPlanRendererTest extends FilesToolsTestCase {
 		$plans['files_add_comment'] = \OCA\Mcp\Tests\Unit\Modules\Files\CommentWorld::samplePlan();
 		$favorite = new \OCA\Mcp\Tests\Unit\Modules\Files\FavoriteWriteWorld(fn (string $class): object => $this->createMock($class));
 		$plans['files_set_favorite'] = $favorite->tool->preview(['path' => '/shared.txt', 'favorite' => true], new \OCA\Mcp\Mcp\Tools\ToolContext('alice'));
+		$plans['files_office_docx_replace'] = $this->docxPlan();
+		// Full PPTX plans and both languages are exercised by PptxReplaceToolTest.
+		$plans['files_office_pptx_replace'] = ['path' => '/slides.pptx', 'slide' => 1, 'shape' => 'Title', 'before' => 'Draft', 'after' => 'Final'];
+		// The cell edit reads a real workbook through the guarded replacement, which this fake tree has not: its plan is
+		// the sample whose keys XlsxSetCellsHandlerTest keeps equal to the real plan's.
+		$plans['files_office_xlsx_set_cells'] = \OCA\Mcp\Tests\Unit\Modules\Files\Office\Xlsx\XlsxEditFixture::samplePlan();
+		// The attachment tools need an origin this wiring has not: their samples keep the keys of the real plans (flow tests).
+		$plans['files_import_attachment'] = \OCA\Mcp\Tests\Unit\Modules\Files\Importing\AttachmentPlanSamples::import();
+		$plans['files_replace_with_attachment'] = \OCA\Mcp\Tests\Unit\Modules\Files\Importing\AttachmentPlanSamples::replace();
 		$this->assertEveryWriteToolHasAReadablePlan($this->module, \OCA\Mcp\Tests\Unit\Tools\Files\Deletion\DeletePlanContract::include($this, $this->tree, $plans));
+	}
+
+	/** @return void Adjacent matches have independent positions and strong markup on the matched text alone. */
+	public function testDocxPlanHighlightsEachOccurrence(): void {
+		$plan = $this->docxPlan('<w:p><w:r><w:t>Prefix</w:t><w:tab/><w:t>Test and Test today</w:t></w:r></w:p>');
+		$text = $this->module->renderPlan('files_office_docx_replace', $plan);
+		self::assertStringContainsString('#1 (word/document.xml, text byte 8) Prefix **Test** and Test today', $text);
+		self::assertStringContainsString('#2 (word/document.xml, text byte 17) Prefix Test and **Test** today', $text);
+	}
+
+	/** @param ?string $body optional Word body @return array<string,mixed> real DOCX preview through the Files module */
+	private function docxPlan(?string $body = null): array {
+		$body ??= '<w:p><w:r><w:t>Test</w:t></w:r><w:hyperlink><w:r><w:t>Test</w:t></w:r></w:hyperlink></w:p>';
+		$this->tree->addFile('/alice/files/document.docx', OoxmlFixture::zip(OoxmlFixture::docxParts($body)));
+		$gate = new EffectsGate($this);
+		$wiring = new FilesContractWiring($this, $gate, $this->tree, new FakeShares($this));
+		$gate->serve(fn (): array => [$wiring->module()]);
+		$preview = $gate->call('files_office_docx_replace', ['path' => '/document.docx', 'find' => 'Test', 'replace' => 'New'])['body']->result->structuredContent;
+		return json_decode(json_encode($preview, JSON_THROW_ON_ERROR), true, 512, JSON_THROW_ON_ERROR);
 	}
 
 	public function testNamesWithMarkdownStayLiteralInsteadOfBreakingTheBold(): void {

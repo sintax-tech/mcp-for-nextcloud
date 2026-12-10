@@ -8,6 +8,8 @@ declare(strict_types=1);
 namespace OCA\Mcp\Modules\Notifications\Presentation;
 
 use OCA\Mcp\Mcp\Tools\ToolDefinition;
+use OCA\Mcp\Modules\Notifications\Sending\InstanceLink;
+use OCA\Mcp\Modules\Notifications\Sending\SendNotificationInput;
 
 /** Strict own-notification schema and explicit limits of the opaque projection. */
 final class NotificationsSchema {
@@ -33,5 +35,16 @@ final class NotificationsSchema {
 			'type' => 'object', 'additionalProperties' => false, 'required' => ['id'],
 			'properties' => ['id' => ['type' => 'integer', 'minimum' => 1]],
 		], app: 'notifications', destructiveHint: true, requires: ['notifications.dismiss']);
+	}
+	/** @return ToolDefinition send to the authenticated user only: no recipient parameter; confirm is injected for writes */
+	public static function send(): ToolDefinition {
+		return new ToolDefinition('notifications_send', 'notifications', 'send', SendingMessages::tool(), [
+			'type' => 'object', 'additionalProperties' => false, 'required' => ['subject'],
+			'properties' => [
+				'subject' => ['type' => 'string', 'minLength' => 1, 'maxLength' => SendNotificationInput::SUBJECT_MAX, 'description' => SendingMessages::subject()],
+				'message' => ['type' => 'string', 'maxLength' => SendNotificationInput::MESSAGE_MAX, 'description' => SendingMessages::message()],
+				'link' => ['type' => 'string', 'maxLength' => InstanceLink::MAX_LENGTH, 'description' => SendingMessages::link()],
+			],
+		], app: 'notifications', requires: ['notifications.send']);
 	}
 }

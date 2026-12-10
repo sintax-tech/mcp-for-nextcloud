@@ -34,7 +34,7 @@ final class McpMailFlagsHttpTest extends ExclusionTestCase {
 		if (getenv('MCP_IT_WITH_MAIL') === '1') {
 			$policy = Server::get(GrantPolicy::class);
 			$policy->setGrant(self::ALICE, 'mail', 'flags', false);
-			$policy->setGrant(self::ALICE, 'mail', 'messages', false);
+			$policy->setGrant(self::ALICE, 'mail', 'read', false);
 		}
 		parent::tearDown();
 	}
@@ -55,11 +55,11 @@ final class McpMailFlagsHttpTest extends ExclusionTestCase {
 		$foreign = $this->subjects($this->mailbox($this->account(self::BOB), 'INBOX'))['Message of bob'];
 		$imap = $this->imap();
 		foreach (['basic' => true, 'bearer' => false] as $kind => $flagged) {
-			$policy->setGrant(self::ALICE, 'mail', 'messages', true);
+			$policy->setGrant(self::ALICE, 'mail', 'read', true);
 			$policy->setGrant(self::ALICE, 'mail', 'flags', false);
 			$this->assertNotContains(self::TOOL, array_column($this->toolsList($kind), 'name'), "$kind with messages only");
 
-			$policy->setGrant(self::ALICE, 'mail', 'messages', false);
+			$policy->setGrant(self::ALICE, 'mail', 'read', false);
 			$policy->setGrant(self::ALICE, 'mail', 'flags', true);
 			$tool = array_values(array_filter($this->toolsList($kind), static fn (array $tool): bool => $tool['name'] === self::TOOL))[0];
 			$this->assertFalse($tool['annotations']['readOnlyHint'] ?? false, $kind);

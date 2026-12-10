@@ -28,7 +28,7 @@
 		 * @return {string}
 		 */
 		function operationName(operation) {
-			return { ...window.OCA.Mcp.Admin.pollsGrants?.operationLabels(), ...window.OCA.Mcp.Admin.routineGrants?.operationLabels(), schema: t('mcp', 'schema'), 'collective.create': t('mcp', 'create collectives'), members: t('mcp', 'manage members'), results: t('mcp', 'results'), read: t('mcp', 'read'), edit: t('mcp', 'edit'), create: t('mcp', 'create'), move: t('mcp', 'move'), move_across: t('mcp', 'move across storages'), delete: t('mcp', 'delete'), transfer: t('mcp', 'transfer'), recurrence: t('mcp', 'recurring series'), 'file.initialize': t('mcp', 'file conversations'), reply: t('mcp', 'reply'), attach: t('mcp', 'attach'), quote: t('mcp', 'quote'), share: t('mcp', 'share'), link: t('mcp', 'link'), restore: t('mcp', 'restore'), messages: t('mcp', 'messages'), attachments: t('mcp', 'attachments'), flags: t('mcp', 'flags'), draft: t('mcp', 'draft'), save: t('mcp', 'save attachment'), send: t('mcp', 'send') }[operation] || operation
+			return { ...window.OCA.Mcp.Admin.pollsGrants?.operationLabels(), ...window.OCA.Mcp.Admin.routineGrants?.operationLabels(), ...window.OCA.Mcp.Admin.mailGrants?.operationLabels(), schema: t('mcp', 'schema'), 'collective.create': t('mcp', 'create collectives'), members: t('mcp', 'manage members'), results: t('mcp', 'results'), read: t('mcp', 'read'), edit: t('mcp', 'edit'), create: t('mcp', 'create'), move: t('mcp', 'move'), move_across: t('mcp', 'move across storages'), delete: t('mcp', 'delete'), transfer: t('mcp', 'transfer'), 'file.initialize': t('mcp', 'file conversations'), reply: t('mcp', 'reply'), attach: t('mcp', 'attach'), quote: t('mcp', 'quote'), share: t('mcp', 'share'), link: t('mcp', 'link'), restore: t('mcp', 'restore'), flags: t('mcp', 'flags'), draft: t('mcp', 'draft'), send: t('mcp', 'send') }[operation] || operation
 		}
 
 		/** The first check that blocks, by the code of the effective access (EffectiveResult::blockingGate).
@@ -45,6 +45,7 @@
 				app: t('mcp', 'The app of this module is not available to the user.'),
 				logs_available: t('mcp', 'The server log cannot be read on this instance.'),
 				logs_role: t('mcp', 'The user does not have the role needed to read the server log.'),
+				grant_fold: t('mcp', 'The permission migration must finish before this module can be used.'),
 				grant: t('mcp', 'Not granted.'),
 				grant_unknown: t('mcp', 'Unknown: the grant depends on a group whose policy cannot be confirmed now.'),
 				resource_scope: t('mcp', 'Outside the resource scope of this user.'),
@@ -75,6 +76,7 @@
 			return {
 				individual_allow: t('mcp', 'Individual: allowed'),
 				individual_deny: t('mcp', 'Individual: denied'),
+				module_deny: t('mcp', 'Denied for the whole module'),
 				group: t('mcp', 'Group: {groups}', { groups }),
 				default: t('mcp', 'Default'),
 				invalid: t('mcp', 'Invalid stored value (denied)'),
@@ -88,6 +90,16 @@
 		 */
 		function resultText(allowed) {
 			return allowed === true ? t('mcp', 'Allowed') : allowed === false ? t('mcp', 'Blocked') : t('mcp', 'Unknown')
+		}
+
+		/** @param {string[]} gates prerequisite checks the user or administrator must activate */
+		function activationText(gates) {
+			const labels = {
+				eligibility: t('mcp', '“Can connect” is on'),
+				connection: t('mcp', 'the personal connection is on'),
+				app: t('mcp', 'the app is available'),
+			}
+			return t('mcp', 'Allowed when all apply: {conditions}', { conditions: gates.map((gate) => labels[gate]).join(', ') }, undefined, { escape: false })
 		}
 
 		/** What a path or calendar answer means, from its codes (AccessInspector, CalendarAccessExplainer).
@@ -116,6 +128,6 @@
 			}
 		}
 
-		Object.assign(context, { moduleName, operationName, gateText, grantText, sourceText, resultText, explanation })
+		Object.assign(context, { moduleName, operationName, gateText, grantText, sourceText, resultText, explanation, activationText })
 	}
 })((globalThis.window || globalThis).OCA.Mcp.Admin)

@@ -13,7 +13,7 @@ use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
  * The source of a mail card: one message of the actor and one of its attachments, read for the plan. Implemented by the
  * Mail module through the work classes of mail_read_message; without a binding the container fails.
  *
- * Every call checks again, for the actor, everything mail_read_message is checked for: the grant mail.messages,
+ * Every call checks again, for the actor, everything mail_read_message is checked for: the grant mail.read,
  * Guests, the Mail app, the arguments and the actor's own accounts. The body is read with BODY.PEEK, so the message
  * stays unread if it was; nothing is written.
  */

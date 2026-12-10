@@ -77,7 +77,7 @@ final class EventBuilder {
 	}
 
 	/**
-	 * Replaces ORGANIZER and the whole ATTENDEE list.
+	 * Replaces the whole ATTENDEE list and keeps the stored organizer property for the actor or when editing an occurrence.
 	 *
 	 * Each guest is written the way the Calendar app writes one, so the Nextcloud scheduler sees
 	 * the same object it sees when a person types the invitation in: `mailto:` with the account
@@ -89,12 +89,17 @@ final class EventBuilder {
 	 * @param list<array{uid:string, email:string, displayName:string}> $attendees guests, in order
 	 * @param string $organizerEmail e-mail of the acting user
 	 * @param string $organizerDisplayName display name of the acting user
+	 * @param bool $keepExistingOrganizer Keep any organizer already present on a selected occurrence.
 	 * @return void the event is changed in place
 	 */
-	public function setAttendees(VEvent $event, array $attendees, string $organizerEmail, string $organizerDisplayName): void {
+	public function setAttendees(VEvent $event, array $attendees, string $organizerEmail, string $organizerDisplayName, bool $keepExistingOrganizer = false): void {
 		$previous = $this->partStats($event);
-		unset($event->ORGANIZER, $event->ATTENDEE);
-		$event->add('ORGANIZER', 'mailto:' . $organizerEmail, ['CN' => $organizerDisplayName]);
+		$address = 'mailto:' . $organizerEmail;
+		if (!isset($event->ORGANIZER) || (!$keepExistingOrganizer && strcasecmp((string)$event->ORGANIZER, $address) !== 0)) {
+			unset($event->ORGANIZER);
+			$event->add('ORGANIZER', $address, ['CN' => $organizerDisplayName]);
+		}
+		unset($event->ATTENDEE);
 		foreach ($attendees as $attendee) {
 			$parameters = ['CN' => $attendee['displayName'], 'CUTYPE' => 'INDIVIDUAL', 'ROLE' => 'REQ-PARTICIPANT'];
 			$parameters['PARTSTAT'] = $previous['mailto:' . strtolower($attendee['email'])] ?? 'NEEDS-ACTION';

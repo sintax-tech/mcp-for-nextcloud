@@ -11,18 +11,18 @@ use OCA\Mcp\L10n\Translator;
 /** Refusals and receipts for files copied into native Mail drafts. */
 final class MailFileMessages {
 	/** Model-facing description of the draft-only attachment feature. */
-	public const DRAFT_NOTICE = ' Optional attachments lists Files paths to copy into this draft; requires Mail 5.12.5 or later, mail.attach_files and files.read. The plan shows each name, size and MIME type. Changed files require a new plan. Files originals are never changed. Send the saved draft through the Mail app; direct send and reply with Files attachments are unavailable.';
+	public const DRAFT_NOTICE = ' Optional attachments lists Files paths to copy into this draft; requires Mail 5.12.5 or later, mail.draft and files.read. The plan shows each name, size and MIME type. Changed files require a new plan. Files originals are never changed. Send a supported synchronized draft with mail_send_draft or in Mail. Direct send and direct reply with Files paths are unavailable.';
 	/** Model-facing description of the unavailable direct SMTP path. */
-	public const SEND_NOTICE = ' Non-empty attachments from Files are refused without sending. Attach the files to a draft with mail_create_draft and send that draft through the Mail app.';
+	public const SEND_NOTICE = ' Non-empty attachments from Files are refused without sending. Attach the files to a draft with mail_create_draft and send the synchronized draft with mail_send_draft or in Mail.';
 	/** Static presentation only. */
 	private function __construct() {}
 	/** @return string Direct attachment delivery is unavailable in this release. */
 	public static function draftOnly(): string {
-		return Translator::t('Attachments from Files are available only in drafts. Attach the files to a draft and send it through the Mail app. Nothing was sent.');
+		return Translator::t('Attachments from Files are available only in drafts. Attach the files to a draft and send the synchronized draft with mail_send_draft or in Mail. Nothing was sent.');
 	}
-	/** @return string Attaching Files needs its own permission. */
+	/** @return string Attaching Files needs the draft grant and Files read. */
 	public static function denied(): string {
-		return Translator::t('Attaching files needs the separate Mail attach files permission and Files read permission. Ask your administrator.');
+		return Translator::t('Attaching files needs Mail draft and Files read permissions. Ask your administrator.');
 	}
 	/** @return string The installed native draft save would silently omit attachments. */
 	public static function versionRequired(): string {

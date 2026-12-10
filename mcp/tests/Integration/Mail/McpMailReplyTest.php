@@ -30,7 +30,7 @@ final class McpMailReplyTest extends IntegrationTestCase {
 		if (getenv('MCP_IT_WITH_MAIL') !== '1') {
 			$this->markTestSkipped('Opt-in disposable Mail cell only');
 		}
-		foreach (['reply', 'messages'] as $operation) {
+		foreach (['send', 'read'] as $operation) {
 			Server::get(GrantPolicy::class)->setGrant(MailActor::ALICE, 'mail', $operation, true);
 		}
 	}
@@ -38,7 +38,7 @@ final class McpMailReplyTest extends IntegrationTestCase {
 	/** @return void leave the grants as the other Mail tests expect */
 	protected function tearDown(): void {
 		if (getenv('MCP_IT_WITH_MAIL') === '1') {
-			foreach (['reply', 'messages'] as $operation) {
+			foreach (['send', 'read'] as $operation) {
 				Server::get(GrantPolicy::class)->setGrant(MailActor::ALICE, 'mail', $operation, false);
 			}
 		}

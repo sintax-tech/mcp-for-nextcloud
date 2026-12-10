@@ -32,7 +32,6 @@ final class SeriesSplitNativeFailureTest extends IntegrationTestCase {
 	protected function setUp(): void {
 		parent::setUp(); $this->previous = Server::get(IUserSession::class)->getUser();
 		$this->scene = new RecurringCalendarScene(); $this->scene->open();
-		Server::get(GrantPolicy::class)->setGrant($this->scene->owner, 'calendar', 'series.split', true);
 		Server::get(IUserSession::class)->setUser(Server::get(IUserManager::class)->get($this->scene->owner));
 	}
 

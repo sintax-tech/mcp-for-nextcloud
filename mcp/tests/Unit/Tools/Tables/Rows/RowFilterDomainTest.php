@@ -106,4 +106,28 @@ final class RowFilterDomainTest extends TestCase {
 		$this->expectException(RowsRefusal::class);
 		(new RowFilterDomain('1.0.0'))->condition(18, ['type' => 'datetime'], 'is-equal', '@datetime-exact-date:2026-10-26');
 	}
+
+	/**
+	 * A decimal filter value passes the published schema of tables_list_rows (the validator now implements `number`)
+	 * and reaches a number column as the decimal; other column types still refuse it in the domain.
+	 *
+	 * @return void
+	 */
+	public function testADecimalValuePassesTheSchemaAndFiltersANumberColumn(): void {
+		$arguments = ['table_id' => 1, 'filter' => [[['column_id' => 12, 'operator' => 'is-lower-than', 'value' => 2.5]]]];
+		$valid = \OCA\Mcp\Mcp\Tools\Validation\ArgumentValidator::validate(\OCA\Mcp\Modules\Tables\Tools\ListRows::definition()->inputSchema, $arguments);
+		$value = $valid['filter'][0][0]['value'];
+		$this->assertSame(2.5, $value);
+		$d = new RowFilterDomain('2.3.2');
+		$this->assertSame('2.5', $d->condition(12, ['type' => 'number'], 'is-lower-than', $value)['value']);
+		$this->assertSame('-0.125', $d->condition(12, ['type' => 'number', 'subtype' => 'progress'], 'is-equal', -0.125)['value']);
+		foreach ([[11, ['type' => 'text']], [13, self::SINGLE], [-1, null], [18, ['type' => 'datetime']]] as [$id, $column]) {
+			try {
+				$d->condition($id, $column, 'is-equal', 2.5);
+				$this->fail('a decimal reached column ' . $id);
+			} catch (RowsRefusal) {
+				$this->addToAssertionCount(1);
+			}
+		}
+	}
 }

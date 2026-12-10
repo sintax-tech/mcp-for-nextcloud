@@ -96,10 +96,10 @@ final class UpdateEventTest extends CalendarTestCase {
 		self::json($this->call('calendar_update_event', ['calendar' => self::PERSONAL, 'uid' => 'e', 'summary' => 'x', 'etag' => trim($etag, '"')]));
 	}
 
-	public function testRecurringSeriesRefusesTimingButAcceptsText(): void {
+	public function testRecurringSeriesAcceptsTimingAndText(): void {
 		$this->store->addObject(1, 'r.ics', self::ics("UID:r\nSUMMARY:Semanal\nDTSTART:20260302T100000Z\nDTEND:20260302T110000Z\nRRULE:FREQ=WEEKLY"));
-		self::assertToolError($this->call('calendar_update_event', ['calendar' => self::PERSONAL, 'uid' => 'r', 'start' => '2026-03-02T11:00:00Z']), 'série recorrente');
-		$this->assertNoWrites();
+		$updated = self::json($this->call('calendar_update_event', ['calendar' => self::PERSONAL, 'uid' => 'r', 'start' => '2026-03-02T11:00:00Z', 'end' => '2026-03-02T12:00:00Z']));
+		self::assertArrayHasKey('recurrence', $updated);
 		$this->assertSame('Nova', self::json($this->call('calendar_update_event', ['calendar' => self::PERSONAL, 'uid' => 'r', 'summary' => 'Nova']))['summary']);
 	}
 
@@ -183,9 +183,9 @@ final class UpdateEventTest extends CalendarTestCase {
 		$this->assertArrayNotHasKey('participants', $item['scheduling']);
 	}
 
-	public function testGuestChangesAreRefusedOnASeriesAndBySomebodyWhoIsNotTheOrganizer(): void {
-		$this->store->addObject(1, 'r.ics', self::ics("UID:r\nDTSTART:20260302T100000Z\nDTEND:20260302T110000Z\nRRULE:FREQ=WEEKLY"));
-		self::assertToolError($this->call('calendar_update_event', ['calendar' => self::PERSONAL, 'uid' => 'r', 'attendees' => ['bob']]), 'série recorrente');
+	public function testGuestChangesAreRefusedForAnotherOrganizer(): void {
+		$this->store->addObject(1, 'r.ics', self::ics("UID:r\nDTSTART:20260302T100000Z\nDTEND:20260302T110000Z\nRRULE:FREQ=WEEKLY\nORGANIZER:mailto:dave@example.invalid\nATTENDEE:mailto:bob@example.invalid"));
+		self::assertToolError($this->call('calendar_update_event', ['calendar' => self::PERSONAL, 'uid' => 'r', 'attendees' => ['bob']]), 'organizador');
 		self::assertNoWrites();
 
 		// The event of the fixture is organized by alice@example.com, which is not alice@...invalid.
@@ -193,9 +193,20 @@ final class UpdateEventTest extends CalendarTestCase {
 		$this->assertNoWrites();
 	}
 
+	public function testFirstGuestsCannotReplaceTheForeignOrganizerOfAnUninvitedEvent(): void {
+		$this->store->addObject(1, 'o.ics', self::ics("UID:o\nDTSTART:20260302T100000Z\nDTEND:20260302T110000Z\nORGANIZER:mailto:bob@example.invalid"));
+		$before = $this->store->objects[1]['o.ics'];
+		self::assertToolError(
+			$this->call('calendar_update_event', ['calendar' => self::PERSONAL, 'uid' => 'o', 'attendees' => ['carla']]),
+			'organizador',
+		);
+		self::assertSame($before, $this->store->objects[1]['o.ics']);
+		$this->assertNoWrites();
+	}
+
 	public function testRemovingGuestsCannotBypassRecurringAndOrganizerGuards(): void {
 		$this->store->addObject(1, 'r.ics', self::ics("UID:r\nDTSTART:20260302T100000Z\nDTEND:20260302T110000Z\nRRULE:FREQ=WEEKLY\nATTENDEE:mailto:bob@example.invalid"));
-		self::assertToolError($this->call('calendar_update_event', ['calendar' => self::PERSONAL, 'uid' => 'r', 'attendees' => []]), 'série recorrente');
+		self::assertToolError($this->call('calendar_update_event', ['calendar' => self::PERSONAL, 'uid' => 'r', 'attendees' => []]), 'organizador');
 		self::assertToolError($this->call('calendar_update_event', ['calendar' => self::PERSONAL, 'uid' => 'e', 'attendees' => []]), 'organizador');
 		$this->assertNoWrites();
 	}

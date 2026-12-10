@@ -155,6 +155,13 @@ final class CalendarSchema {
 		];
 	}
 
+	/** @return array<string,mixed> External guest partition, independent of internal attendees. */
+	public static function externalGuests(): array {
+		return ['type' => 'array', 'items' => ['type' => 'string', 'minLength' => 3, 'maxLength' => 261],
+			'minItems' => 0, 'maxItems' => AttendeeResolver::MAX_ATTENDEES, 'uniqueItems' => true,
+			'description' => 'Optional email addresses or mailto: addresses. Requires calendar.external_guests in addition to create/edit. On create, may be used alone or with attendees. On update (including occurrence and split), attendees is required in the same request; use attendees:[] for no internal accounts. Both lists replace the entire guest list. Omit both arguments to preserve guests. Visible invitable accounts must use attendees with their UID. Duplicates across both lists and the organizer are refused. Total guests across both lists is limited to 50. send_invitations=false saves without notifying external guests; true requires native invitation emails enabled.'];
+	}
+
 	/**
 	 * @return array<string, mixed> opt-in invitation property, defaulting to sending nothing
 	 */

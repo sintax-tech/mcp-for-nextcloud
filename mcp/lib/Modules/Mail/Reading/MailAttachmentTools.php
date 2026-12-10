@@ -28,16 +28,16 @@ use OCP\ITempManager;
  * The attachment tool of the Mail module: its definition and the delegation of a call to its handler.
  *
  * It reads, so its operation is `read` and the registry never asks for `confirm` nor marks it as writing. Who may call
- * it is decided by the separate grant `mail.attachments` (`grantAnyOf`), which starts denied like every operation but
- * read ({@see \OCA\Mcp\Access\Grants\GrantPolicy::defaultGranted()}): neither `mail.read` nor `mail.messages` opens an
- * attachment. It does not need `mail.messages` either: the tool resolves the message, its folder and its account
+ * it is decided by the separate grant `mail.read_attachments` (`grantAnyOf`), which starts denied like every operation but
+ * read ({@see \OCA\Mcp\Access\Grants\GrantPolicy::defaultGranted()}): `mail.read` does not open an
+ * attachment. It does not need `mail.read` either: the tool resolves the message, its folder and its account
  * itself and returns nothing of the message but the attachment text; in practice the ids come from mail_read_message.
  * It carries the app id, so it is hidden while Mail is not enabled for the user or is older than MCP supports, and it
  * is not even defined below Mail 5.10.11 ({@see MailAttachmentSupport}).
  */
 final class MailAttachmentTools {
 	/** Grant operation of the attachment tool. */
-	public const OPERATION = 'attachments';
+	public const OPERATION = 'read_attachments';
 
 	/**
 	 * Receives the Mail classes, the account boundary, the app manager and the temporary file manager.

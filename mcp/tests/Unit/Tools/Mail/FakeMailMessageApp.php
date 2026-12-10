@@ -28,6 +28,13 @@ require_once __DIR__ . '/../../../stubs/Horde/ImapClientStubs.php';
  * last one handed out is recorded as `imap:attachment:<part>(other client)`.
  */
 final class FakeMailMessageApp extends FakeMailApp {
+	/** Native tag fixture, initialized lazily. */
+	private ?FakeMailTags $tagStore = null;
+	/** @return FakeMailTags Native tag associations and attempts. */
+	public function tags(): FakeMailTags { return $this->tagStore ??= new FakeMailTags($this->journal); }
+	/** @param string $userId Actor. @return object Native tag mapper. */
+	public function tagMapper(string $userId): object { $this->assertOn(); return $this->tags()->mapper($userId); }
+
 	/** @var array<int, array<string, mixed>> folders by id */
 	public array $folders = [];
 
@@ -92,6 +99,9 @@ final class FakeMailMessageApp extends FakeMailApp {
 
 	/** @var list<array{id:int, type:int, accountId:int, subject:string, body:string, sendAt:int|null, to:list<array{email:string, label:string}>, cc:list<array{email:string, label:string}>, bcc:list<array{email:string, label:string}>, attachments:array<mixed>}> messages saved to the Outbox */
 	public array $outbox = [];
+
+	/** @var array<int,FakeLocalMessage> records available for native Outbox read-back */
+	private array $staged = [];
 
 	/** UID the next draft save returns instead of the one it gives the draft; null keeps the real one. */
 	public ?int $draftUidAnswer = null;
@@ -200,6 +210,9 @@ final class FakeMailMessageApp extends FakeMailApp {
 	public function mailManager(string $userId): object {
 		$this->assertOn();
 		return new RecordingDouble('MailManager', [
+			'isPermflagsEnabled' => static fn (): bool => true,
+			'tagMessage' => $this->tags()->apply(...),
+			'tagMessagesWithClient' => function (object $client, object $account, object $mailbox, array $messages, object $tag, bool $add): void { foreach ($messages as $message) { $this->tags()->apply($account, $mailbox->getName(), $message, $tag, $add); } },
 			'getMessage' => function (string $uid, int $id): object {
 				$row = $this->messages[$id] ?? null;
 				if ($row === null || $this->ownerOfFolder($row['mailboxId']) !== $uid) {
@@ -341,7 +354,16 @@ final class FakeMailMessageApp extends FakeMailApp {
 				$this->outbox[] = ['id' => $message->id, 'type' => $message->type, 'accountId' => $message->accountId, 'subject' => $message->subject,
 					'body' => $message->body, 'sendAt' => $message->sendAt, 'to' => $to, 'cc' => $cc, 'bcc' => $bcc, 'attachments' => $attachments]
 					+ ($message->inReplyToMessageId === null ? [] : ['inReplyToMessageId' => $message->inReplyToMessageId]);
+				$this->staged[$message->id] = $message;
 				return $message;
+			},
+			'getMessage' => function (int $id, string $userId): FakeLocalMessage {
+				$this->journal[] = 'outbox:read';
+				return $this->staged[$id];
+			},
+			'handleDraft' => function (object $account, int $id): void {
+				$this->journal[] = 'outbox:consume-draft';
+				$this->messages[$id]['onServer'] = false;
 			},
 			'sendMessage' => function (FakeLocalMessage $message, object $account): FakeLocalMessage {
 				$this->journal[] = 'outbox:send';
@@ -558,6 +580,14 @@ final class FakeMailMessageApp extends FakeMailApp {
 				return false;
 			}
 			// As recipientsMatch() of the Mail mapper: within one field any fragment matches (label or address); fields AND.
+			if ($query->tags !== []) {
+				$matchesTag = false;
+				foreach ($this->tags()->links as $key => $ids) {
+					// Native Mail joins tag ids by Message-ID, without an owner predicate.
+					if (str_ends_with($key, ':' . $m['messageId']) && array_intersect($query->tags, $ids) !== []) { $matchesTag = true; }
+				}
+				if (!$matchesTag) { return false; }
+			}
 			foreach (['from' => $query->from, 'to' => $query->to, 'cc' => $query->cc] as $field => $fragments) {
 				if ($fragments !== [] && array_filter($m[$field], static fn (array $a): bool => array_filter($fragments,
 					static fn (string $fragment): bool => stripos((string)$a[0], $fragment) !== false || stripos((string)$a[1], $fragment) !== false) !== []) === []) {

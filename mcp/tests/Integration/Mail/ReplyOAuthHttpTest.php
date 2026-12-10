@@ -33,8 +33,8 @@ final class ReplyOAuthHttpTest extends OAuthAccountTestCase {
 			$account = $mail->seed(messages: true);
 			$policy = Server::get(GrantPolicy::class);
 			$policy->setGrant($this->uid, 'mail', 'read', true);
-			$policy->setGrant($this->uid, 'mail', 'messages', true);
-			$policy->setGrant($this->uid, 'mail', 'reply', true);
+			$policy->setGrant($this->uid, 'mail', 'read', true);
+			$policy->setGrant($this->uid, 'mail', 'send', true);
 			$message = $this->subjects($this->mailbox($account, 'Reading'))['Thread start'];
 			$probe = $mail->imap();
 			$before = $probe->state();
@@ -47,12 +47,12 @@ final class ReplyOAuthHttpTest extends OAuthAccountTestCase {
 			$plan = $client->tool('mail_reply_message', $args);
 			self::assertTrue($plan->ok(), $plan->describe());
 			self::assertSame($unchanged, $snapshot());
-			$policy->setGrant($this->uid, 'mail', 'messages', false);
+			$policy->setGrant($this->uid, 'mail', 'read', false);
 			$refused = $client->tool('mail_reply_message', $args + ['confirm' => true, 'plan_state' => $plan->structured()['plan_state']]);
-			OAuthRefusal::tool($refused, 'Reply also requires current mail.messages');
+			OAuthRefusal::tool($refused, 'Reply also requires current mail.read');
 			self::assertSame($unchanged, $snapshot());
-			$policy->setGrant($this->uid, 'mail', 'messages', true);
-			(new OAuthWriteLifecycle($this->uid, $client))->confirm('mail_reply_message', $args, 'mail', 'reply', $snapshot);
+			$policy->setGrant($this->uid, 'mail', 'read', true);
+			(new OAuthWriteLifecycle($this->uid, $client))->confirm('mail_reply_message', $args, 'mail', 'send', $snapshot);
 			$sent = $this->newSinkSessions($smtp, 1);
 			self::assertCount(1, $sent);
 			self::assertTrue($sent[0]['answered']);

@@ -25,6 +25,7 @@ use OCA\Mcp\Tests\Unit\Access\FileTypes\FileTypePolicyFixture;
 use OCA\Mcp\Access\FileTypes\FileTypeGuard;
 use OCA\Mcp\Platform\FileAccess\LockAwareWrite;
 use OCA\Mcp\Platform\FileAccess\ActorRoot;
+use OCA\Mcp\Modules\Files\Creation\ExclusiveFileCreation;
 use OCA\Mcp\Modules\Files\Writing\ContentTypeGate;
 use OCA\Mcp\Modules\Files\Integration\DeleteBackendGate;
 use OCA\Mcp\Modules\Files\FilesModule;
@@ -79,9 +80,10 @@ final class GuardedFilesWiring {
 	 * @param \Closure(): IRootFolder $root the filesystem root above it
 	 * @param IShareManager $shares the share manager of the contract
 	 * @param bool $excluding whether the exclusion tag starts configured
+	 * @param ?ExclusiveFileCreation $creation the native-locking creator for contracts that create files
 	 */
 	public function __construct(private TestCase $test, private EffectsGate $gate, private \Closure $home, private \Closure $root,
-		private IShareManager $shares, bool $excluding = true) {
+		private IShareManager $shares, bool $excluding = true, private ?ExclusiveFileCreation $creation = null) {
 		$this->exclude($excluding);
 	}
 
@@ -160,6 +162,7 @@ final class GuardedFilesWiring {
 			IDBConnection::class => $this->db(),
 			ITimeFactory::class => $this->time(),
 			LockAwareWrite::class => (new FakeLockManager())->service($this->test),
+			ExclusiveFileCreation::class => $this->creation,
 			FileTypeGuard::class => FileTypePolicyFixture::off($this->test),
 			ContentTypeGate::class => AbsentFileTypePolicy::gate($this->test),
 			IFilenameValidator::class => new FakeFilenameValidator(),

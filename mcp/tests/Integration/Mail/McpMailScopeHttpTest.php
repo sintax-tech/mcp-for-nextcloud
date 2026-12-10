@@ -36,7 +36,7 @@ final class McpMailScopeHttpTest extends ExclusionTestCase {
 		if (getenv('MCP_IT_WITH_MAIL') !== '1') { self::markTestSkipped('Existing disposable Mail cells only'); }
 		$this->scopeBefore = Server::get(ResourceScopeMapper::class)->forUser(self::ALICE)['mail']['items'] ?? null;
 		$this->mailReady = true;
-		foreach (['read', 'messages', 'attachments', 'flags', 'move', 'draft', 'send', 'reply', 'save'] as $operation) {
+		foreach (['read', 'read_attachments', 'flags', 'move', 'draft', 'send', 'save_attachments'] as $operation) {
 			$values = Server::get(IConfig::class)->getUserValueForUsers('mcp', 'grant_mail_' . $operation, [self::ALICE]);
 			$this->grantsBefore[$operation] = $values[self::ALICE] ?? null;
 			Server::get(GrantPolicy::class)->setGrant(self::ALICE, 'mail', $operation, true);

@@ -62,7 +62,7 @@ class Element {
 	all() { return this.children.flatMap((child) => typeof child === 'string' ? [] : [child, ...child.all()]) }
 	querySelector(selector) {
 		if (selector === 'input:checked') return this.all().find((node) => node.tag === 'input' && node.checked) ?? null
-		if (selector === 'input' || selector === 'button') return this.all().find((node) => node.tag === selector) ?? null
+		if (selector === 'input' || selector === 'button' || selector === 'select') return this.all().find((node) => node.tag === selector) ?? null
 		throw new Error('unsupported selector ' + selector)
 	}
 	async click() {
@@ -82,7 +82,9 @@ function user(uid, grants, sources = {}, eligible = true) {
 	return {
 		uid,
 		displayName: uid === 'ana' ? 'Ana Souza' : uid,
+		enabled: true,
 		eligible,
+		appsEnabled: { files: true, logs: true },
 		grants: { files: Object.fromEntries(CATALOG.files.map((operation) => [operation, grants.includes(operation)])), logs: { read: false } },
 		origins: {
 			eligible: origin('eligible'),
@@ -156,12 +158,41 @@ test('a level sends only the operations that change, and an operation it takes a
 	const inherited = kit.api.inheritedValues(ana, 'files', [{ uid: 'ana', module: 'files', operation: 'edit', after: { allowed: false, source: 'default', groupIds: [] } }])
 	// Even though she would inherit edit denied, taking it away is a deny: never an inherit a group could turn into an Allow.
 	assert.deepEqual(plain(kit.api.planLevel(ana, 'files', 'read', inherited)), [{ uid: 'ana', module: 'files', operation: 'edit', state: 'deny' }])
-	assert.deepEqual(plain(kit.api.planLevel(ana, 'files', 'none', inherited)), [
-		{ uid: 'ana', module: 'files', operation: 'read', state: 'deny' },
-		{ uid: 'ana', module: 'files', operation: 'edit', state: 'deny' },
-	])
+	assert.deepEqual(plain(kit.api.planLevel(ana, 'files', 'none', inherited)), [{ uid: 'ana', module: 'files', operation: '*', state: 'deny' }])
 	assert.deepEqual(plain(kit.api.planLevel(ana, 'files', 'edit', inherited).map((c) => c.operation + ':' + c.state)), ['create:allow', 'move:allow', 'restore:allow'])
 	assert.deepEqual(plain(kit.api.planLevel(ana, 'files', 'read', null)), [{ uid: 'ana', module: 'files', operation: 'edit', state: 'deny' }])
+})
+
+test('an unavailable module opens from the matrix picker with only individual and whole-module denials', async () => {
+	const ana = user('ana', ['read'], {}, false)
+	const kit = setup({ users: [ana] })
+	const { files, ...available } = kit.data.catalog
+	kit.data.catalog = available
+	kit.data.unavailableCatalog = { files }
+	ana.appsEnabled.files = false
+	kit.api.openPicker(kit.trigger, 'ana')
+	const picker = kit.popover.all().find((node) => node.tag === 'select')
+	picker.value = 'files'
+	await picker.fire('change')
+	assert.equal(kit.popover.all().filter((node) => node.tag === 'input').length, 0)
+	assert.equal(kit.popover.all().filter((node) => node.textContent === 'Allow').length, 0)
+	assert.match(kit.popover.textContent, /You can save denials now/)
+	const readDeny = kit.popover.all().find((node) => node.dataset.focusKey === 'operation:read:deny')
+	await readDeny.click()
+	assert.deepEqual(posts(kit)[0].body.commands, [{ uid: 'ana', module: 'files', operation: 'read', state: 'deny' }])
+	kit.api.open(kit.trigger, 'ana', 'files')
+	await kit.popover.all().find((node) => node.dataset.focusKey === 'module-denial').click()
+	assert.deepEqual(posts(kit)[1].body.commands, [{ uid: 'ana', module: 'files', operation: '*', state: 'deny' }])
+	assert.equal(kit.notices.at(-1).saved.receiptId, 'r-1')
+})
+
+test('an inferred None can be made durable before a group grants access', async () => {
+	const kit = setup({ users: [user('ana', [])] })
+	kit.api.open(kit.trigger, 'ana', 'files')
+	await tick()
+	assert.equal(radio(kit, 'none').checked, false)
+	await radio(kit, 'none').click()
+	assert.deepEqual(posts(kit)[0].body.commands, [{ uid: 'ana', module: 'files', operation: '*', state: 'deny' }])
 })
 
 test('F1: group membership that changes within the same revision never turns a removal into kept access', async () => {
@@ -184,7 +215,7 @@ test('F1: group membership that changes within the same revision never turns a r
 	await tick()
 	await radio(none, 'none').click()
 	await tick()
-	assert.deepEqual(posts(none)[0].body.commands.map((c) => c.operation + ':' + c.state), ['read:deny', 'edit:deny'])
+	assert.deepEqual(posts(none)[0].body.commands.map((c) => c.operation + ':' + c.state), ['*:deny'])
 })
 
 test('giving an operation back to inheritance only happens when the preview says it is inherited allowed', () => {

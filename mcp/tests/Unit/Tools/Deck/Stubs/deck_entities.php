@@ -117,7 +117,7 @@ class Card {
 	public function getDependentCards(): ?array { return $this->fields['dependentCards'] ?? null; }
 	public function setDependentCards(array $ids): void { $this->fields['dependentCards'] = $ids; }
 	/**
-	 * @param array{id?: int, stackId?: int, title?: string, description?: string, type?: string, owner?: string, order?: int, archived?: bool, deletedAt?: int, duedate?: \DateTime|null, done?: \DateTime|null, lastModified?: int, createdAt?: int, attachmentCount?: int|null, relatedBoard?: Board|null, assignedUsers?: Assignment[]|null} $fields Values the getters report.
+	 * @param array{id?: int, stackId?: int, title?: string, description?: string, color?: string|null, type?: string, owner?: string, order?: int, archived?: bool, deletedAt?: int, duedate?: \DateTime|null, done?: \DateTime|null, lastModified?: int, createdAt?: int, attachmentCount?: int|null, relatedBoard?: Board|null, assignedUsers?: Assignment[]|null} $fields Values the getters report.
 	 */
 	public function __construct(private array $fields = []) {
 	}
@@ -136,6 +136,16 @@ class Card {
 
 	public function getDescription(): string {
 		return (string)($this->fields['description'] ?? '');
+	}
+
+	/** @return string|null native card color; Deck stores null for a card without one */
+	public function getColor(): ?string {
+		return $this->fields['color'] ?? null;
+	}
+
+	/** @param string|null $color native card color, as the clone sets it before the update */
+	public function setColor(?string $color): void {
+		$this->fields['color'] = $color;
 	}
 
 	public function getType(): string {

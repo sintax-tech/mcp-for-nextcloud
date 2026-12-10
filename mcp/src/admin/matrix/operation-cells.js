@@ -93,6 +93,14 @@
 			box.setAttribute('aria-label', user.displayName + ' — ' + label)
 			context.paintState(cell, checked ? 'allowed' : 'denied')
 			const origin = module === null ? user.origins?.eligible : user.origins?.grants?.[module]?.[body.operation]
+			if (origin?.source === 'module_deny') {
+				const detail = t('mcp', 'Denied for the whole module')
+				context.paintState(cell, 'denied', detail)
+				box.disabled = true
+				box.setAttribute('aria-label', user.displayName + ' — ' + label + ' — ' + detail)
+				cell.append(box)
+				return cell
+			}
 			if (origin?.source === 'group') {
 				const source = t('mcp', 'Granted by groups: {groups}', { groups: origin.groupIds.join(', ') })
 				cell.title += ' — ' + source

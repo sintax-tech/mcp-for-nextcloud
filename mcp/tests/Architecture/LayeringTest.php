@@ -58,6 +58,13 @@ final class LayeringTest extends ArchitectureCase {
 		new TicketState(self::tickets()->known, array_values(array_diff(self::tickets()->completed, ['RE-05b'])));
 	}
 
+	public function testAttachmentTransportMayClassifyOnlyTheBundledConnectException(): void {
+		$downloader = 'lib/Modules/Files/Integration/AttachmentDownload.php';
+		self::assertSame([], self::fixture($downloader, 'use GuzzleHttp~Exception~ConnectException;'));
+		self::assertNotSame([], self::fixture($downloader, 'use GuzzleHttp~Client;'));
+		self::assertNotSame([], self::fixture('lib/Modules/Files/Integration/Other.php', 'use GuzzleHttp~Exception~ConnectException;'));
+	}
+
 	public function testPolicyDatabaseReferencesAreExactPathAndClassPairs(): void {
 		foreach ([
 			'lib/Access/Policy/Transactions/PolicyTransaction.php' => ['Exception', 'Driver~Exception'],

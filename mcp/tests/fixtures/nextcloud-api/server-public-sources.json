@@ -45,6 +45,46 @@
       "lib/public/Calendar/ICalendar.php": {
         "url": "https://raw.githubusercontent.com/nextcloud/server/v34.0.0/lib/public/Calendar/ICalendar.php",
         "sha256": "9d575b0600f4ea66418d71307b357f7dcab53feca3e348b560d289ba4a348c4b"
+      },
+      "lib/public/Config/ValueType.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v34.0.0/lib/public/Config/ValueType.php",
+        "sha256": "a13eda0d786c54cd874f1e15948d8e59bf02ef89bd487f792a5d332446e4115d"
+      },
+      "lib/public/App/Events/AppEnableEvent.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v34.0.0/lib/public/App/Events/AppEnableEvent.php",
+        "sha256": "87bbf9f6b692d578d588b6b4f05fc634e6a22dfb2ac86338d273ae95b6f4d5f7"
+      },
+      "lib/public/App/Events/AppDisableEvent.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v34.0.0/lib/public/App/Events/AppDisableEvent.php",
+        "sha256": "c1e5ee1c7bee040a9786af1137c8955c40f4c59f882cbe08cc31071dc4be1714"
+      },
+      "lib/public/App/Events/AppUpdateEvent.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v34.0.0/lib/public/App/Events/AppUpdateEvent.php",
+        "sha256": "21a62f24b99521f0a6993e72fdc1f941248813b28c9a1dadb05875bbf38f176c"
+      },
+      "lib/public/Http/Client/IClient.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v34.0.0/lib/public/Http/Client/IClient.php",
+        "sha256": "cee7685979892900c85801e95900cbcd760c843b4d6879e2d6414174a4dd989c"
+      },
+      "lib/public/Http/Client/IResponse.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v34.0.0/lib/public/Http/Client/IResponse.php",
+        "sha256": "9cece5c703789e0ed1601387f730540b6fac003a1ad9cb894d2ee75460469d06"
+      },
+      "lib/public/Files/Storage/IStorage.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v34.0.0/lib/public/Files/Storage/IStorage.php",
+        "sha256": "3ff282210004db546f2edd92c1170272c80ddcb969c99d4030755fe5a94ee373"
+      },
+      "lib/public/Files/Storage/ILockingStorage.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v34.0.0/lib/public/Files/Storage/ILockingStorage.php",
+        "sha256": "23b03972cebecd5a487baafc2db9baa2a90d59814396b299b624992ffaadb783"
+      },
+      "lib/public/Files/Cache/ICache.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v34.0.0/lib/public/Files/Cache/ICache.php",
+        "sha256": "40461ed970ae97407122e3b5de4a5dca9a96d09901fc5b9adb43643472f091e6"
+      },
+      "lib/public/Files/Cache/IUpdater.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v34.0.0/lib/public/Files/Cache/IUpdater.php",
+        "sha256": "44382f68ee54b71988887ad201eacee34267b72792870a78f35d08d680ba749d"
       }
     }
   },
@@ -94,6 +134,46 @@
       "lib/public/Calendar/ICalendar.php": {
         "url": "https://raw.githubusercontent.com/nextcloud/server/v35.0.0/lib/public/Calendar/ICalendar.php",
         "sha256": "bc37713e53e2aac0ba38afd5c2d0374ddc10e18ba2eb546e1a6a324a82e6a859"
+      },
+      "lib/public/Config/ValueType.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v35.0.0/lib/public/Config/ValueType.php",
+        "sha256": "a13eda0d786c54cd874f1e15948d8e59bf02ef89bd487f792a5d332446e4115d"
+      },
+      "lib/public/App/Events/AppEnableEvent.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v35.0.0/lib/public/App/Events/AppEnableEvent.php",
+        "sha256": "21ae83f4ff2bd95f17656e63a6e03b61b5bafc5f712217c20e823f8a3c214557"
+      },
+      "lib/public/App/Events/AppDisableEvent.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v35.0.0/lib/public/App/Events/AppDisableEvent.php",
+        "sha256": "dc80b718cdc14dd9fd393b94eaaab728f2537baff4c2e9e171578874e6ad01bd"
+      },
+      "lib/public/App/Events/AppUpdateEvent.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v35.0.0/lib/public/App/Events/AppUpdateEvent.php",
+        "sha256": "13a8a86a351656c943f216ddba2c67726f5af81f6b05891836f81caf1a0e4095"
+      },
+      "lib/public/Http/Client/IClient.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v35.0.0/lib/public/Http/Client/IClient.php",
+        "sha256": "607875cff205a21d2fa8072411d97608ae057e099f64447a2b08ff8245d7b27a"
+      },
+      "lib/public/Http/Client/IResponse.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v35.0.0/lib/public/Http/Client/IResponse.php",
+        "sha256": "b0ee0a635ce5f0921a2cb94cef3903d094228575edf0cb590cd55d6a321b3681"
+      },
+      "lib/public/Files/Storage/IStorage.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v35.0.0/lib/public/Files/Storage/IStorage.php",
+        "sha256": "3ff282210004db546f2edd92c1170272c80ddcb969c99d4030755fe5a94ee373"
+      },
+      "lib/public/Files/Storage/ILockingStorage.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v35.0.0/lib/public/Files/Storage/ILockingStorage.php",
+        "sha256": "6acbca7f2d58150e49f3dc58581716e8ae9eaa5ce75751b9fa720e1a75774c5d"
+      },
+      "lib/public/Files/Cache/ICache.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v35.0.0/lib/public/Files/Cache/ICache.php",
+        "sha256": "1919097aa8e2f9e47a5559d4019894f681dcb8878d388aeb1e022be6e123fcf9"
+      },
+      "lib/public/Files/Cache/IUpdater.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v35.0.0/lib/public/Files/Cache/IUpdater.php",
+        "sha256": "1c752e76eb27fd47ed0db502f10dd68a28bb034632b10b22e4dfb9461f47a1c5"
       }
     }
   }

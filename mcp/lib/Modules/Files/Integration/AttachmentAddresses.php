@@ -1,0 +1,124 @@
+<?php
+/*
+ * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+declare(strict_types=1);
+
+namespace OCA\Mcp\Modules\Files\Integration;
+
+use Closure;
+use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
+use OCA\Mcp\Modules\Files\Presentation\ImportMessages;
+
+/**
+ * Resolves an allowed host once and admits it only when every address it names is globally reachable, whatever
+ * Nextcloud's own local-address setting says. The download is then pinned to exactly these addresses
+ * ({@see AttachmentDownload}), so a later answer of the name server (DNS rebinding) is never the one connected to.
+ *
+ * Augments PHP's global-range filter with special-use blocks it admits and with IPv6 ranges that embed or
+ * translate an IPv4 address. A host is refused if any answer is non-global or if there are no addresses.
+ * Name resolution runs under the PHP resolver's own timeout.
+ */
+final class AttachmentAddresses {
+	/** IPv6 prefixes that carry or translate an IPv4 address, refused whatever the embedded address is. */
+	private const EMBEDDED_V4 = ['::/96', '::ffff:0:0/96', '64:ff9b::/96', '64:ff9b:1::/48', '2002::/16', '2001::/32'];
+	/** Additional non-global ranges the PHP filter admits. */
+	private const NON_GLOBAL = [
+		'192.88.99.0/24', // Deprecated 6to4 relay, RFC 7526.
+		'224.0.0.0/4',
+		'3fff::/20', // IPv6 documentation, RFC 9637.
+		'5f00::/16', // SRv6 SIDs, RFC 9602.
+		'fec0::/10',
+		'ff00::/8',
+	];
+
+	/** @var Closure(string):list<string> */
+	private Closure $resolver;
+
+	/**
+	 * @param Closure(string):list<string>|null $resolver the addresses of a host name; null uses the system resolver
+	 */
+	public function __construct(?Closure $resolver = null) {
+		$this->resolver = $resolver ?? static fn (string $host): array => self::system($host);
+	}
+
+	/**
+	 * @param string $host an exact host name already allowed by the administrator
+	 * @return list<string> its addresses, every one globally reachable
+	 * @throws ToolFailure the same refusal for a name that resolves to nothing and for one with a non-global address
+	 */
+	public function resolve(string $host): array {
+		try {
+			$addresses = array_values(array_unique(($this->resolver)($host)));
+		} catch (\Throwable) {
+			$addresses = [];
+		}
+		if ($addresses === []) {
+			throw new ToolFailure(ImportMessages::unreachable());
+		}
+		foreach ($addresses as $address) {
+			if (!self::global($address)) {
+				throw new ToolFailure(ImportMessages::unreachable());
+			}
+		}
+		return $addresses;
+	}
+
+	/**
+	 * @param string $address an IPv4 or IPv6 address
+	 * @return bool whether it is a globally reachable unicast address that embeds no IPv4 address
+	 */
+	public static function global(string $address): bool {
+		if (filter_var($address, FILTER_VALIDATE_IP, FILTER_FLAG_GLOBAL_RANGE) === false) {
+			return false;
+		}
+		$v6 = filter_var($address, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6) !== false;
+		foreach ([...self::NON_GLOBAL, ...($v6 ? self::EMBEDDED_V4 : [])] as $range) {
+			if (self::inRange($address, $range)) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	/**
+	 * @param string $address an IPv4 or IPv6 address
+	 * @param string $range a prefix in CIDR notation; one of the other family never matches
+	 * @return bool whether the address lies in the prefix
+	 */
+	private static function inRange(string $address, string $range): bool {
+		[$prefix, $bits] = explode('/', $range);
+		$packed = (string)inet_pton($address);
+		$network = (string)inet_pton($prefix);
+		if (strlen($packed) !== strlen($network)) {
+			return false;
+		}
+		$bytes = intdiv((int)$bits, 8);
+		if (strncmp($packed, $network, $bytes) !== 0) {
+			return false;
+		}
+		$rest = (int)$bits % 8;
+		if ($rest === 0) {
+			return true;
+		}
+		$mask = (0xFF << (8 - $rest)) & 0xFF;
+		return (ord($packed[$bytes]) & $mask) === (ord($network[$bytes]) & $mask);
+	}
+
+	/**
+	 * @param string $host a host name
+	 * @return list<string> its A and AAAA addresses from the system resolver
+	 */
+	private static function system(string $host): array {
+		$records = @dns_get_record($host, DNS_A | DNS_AAAA);
+		$addresses = [];
+		foreach (is_array($records) ? $records : [] as $record) {
+			$address = $record['ip'] ?? $record['ipv6'] ?? null;
+			if (is_string($address)) {
+				$addresses[] = $address;
+			}
+		}
+		return $addresses;
+	}
+}

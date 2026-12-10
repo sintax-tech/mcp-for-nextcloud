@@ -28,7 +28,7 @@ final class SeriesWarningsTest extends CalendarTestCase {
 	 *              occurrence is neither reported nor asked about, and the scope names the two occurrences checked
 	 */
 	public function testWarningsFollowTheEffectiveOccurrences(): void {
-		$this->recurrenceGrants = ['recurrence'];
+		$this->calendarGrants = ['read', 'create', 'edit', 'delete'];
 		$this->store->addObject(1, 'dentist.ics', self::ics("UID:dentist\nSUMMARY:Dentista\nDTSTART:20260323T123000Z\nDTEND:20260323T133000Z"));
 		$this->store->addObject(1, 'cancelled-day.ics', self::ics("UID:cancelled-day\nSUMMARY:Feriado\nDTSTART:20260330T120000Z\nDTEND:20260330T130000Z"));
 		$this->busyBlocks = ['carla@example.invalid' => [['2026-03-23T12:00:00Z', '2026-03-23T13:00:00Z']]];
@@ -53,7 +53,7 @@ final class SeriesWarningsTest extends CalendarTestCase {
 	 * @return void an endless series is checked on its first occurrences only, and the plan says so
 	 */
 	public function testEndlessSeriesDeclaresItsScope(): void {
-		$this->recurrenceGrants = ['recurrence'];
+		$this->calendarGrants = ['read', 'create', 'edit', 'delete'];
 		$plan = $this->module->preview('calendar_create_event', ['recurrence' => ['frequency' => 'DAILY']] + self::SERIES, 'alice');
 		self::assertContains(RecurrenceMessages::warningScope(10, true), array_column($plan['warnings'], 'message'));
 		self::assertCount(10, $this->availabilityAsked);
@@ -65,7 +65,7 @@ final class SeriesWarningsTest extends CalendarTestCase {
 	 *              occurrence with its own participants, while a busy slot of the new fourth occurrence still is
 	 */
 	public function testChangedSeriesIsComparedWithItsOwnOccurrences(): void {
-		$this->recurrenceGrants = ['recurrence'];
+		$this->calendarGrants = ['read', 'create', 'edit', 'delete'];
 		$override = "BEGIN:VEVENT\nUID:own\nDTSTAMP:20260301T120000Z\nRECURRENCE-ID;TZID=America/Sao_Paulo:20260330T090000\nDTSTART;TZID=America/Sao_Paulo:20260330T110000\nDTEND;TZID=America/Sao_Paulo:20260330T120000\nSUMMARY:Treino (moved)\nORGANIZER:mailto:alice@example.invalid\nATTENDEE:mailto:carla@example.invalid\nEND:VEVENT";
 		$this->store->addObject(1, 'own.ics', self::ics("UID:own\nDTSTAMP:20260301T120000Z\nDTSTART;TZID=America/Sao_Paulo:20260316T090000\nDTEND;TZID=America/Sao_Paulo:20260316T100000\nSUMMARY:Treino\nRRULE:FREQ=WEEKLY;COUNT=3;BYDAY=MO\nORGANIZER:mailto:alice@example.invalid\nATTENDEE:mailto:carla@example.invalid", $override));
 		$this->busyBlocks = ['carla@example.invalid' => [['2026-03-23T12:00:00Z', '2026-03-23T13:00:00Z'], ['2026-03-30T14:00:00Z', '2026-03-30T15:00:00Z']]];

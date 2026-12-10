@@ -25,7 +25,7 @@ use OCA\Mcp\Modules\Mail\Sending\MailSendAccount;
  */
 final class MailReplySource {
 	/**
-	 * @param GrantPolicy $grants the messages permission a reply also needs
+	 * @param GrantPolicy $grants the mail.read permission a reply also needs
 	 * @param MailMessageLocator $locator the user's own message, folder and account
 	 * @param MailSendAccount $accounts the account's Sent folder and sender, as for a new message
 	 * @param MailBodyReader $reader the envelope of the message on the server
@@ -44,12 +44,12 @@ final class MailReplySource {
 	 * @return array{found: array{message: object, mailbox: object, account: object}, from: array{account: object, sent: object, senderName: string, senderAddress: string}, inReplyTo: string, original: array{from: list<string>, replyTo: list<string>, to: list<string>, cc: list<string>, subject: string}}
 	 *     the message, the account it is answered from, the Message-ID the reply refers to and what the reply is
 	 *     worked out from
-	 * @throws ToolFailure without the messages permission, when the message is not the user's, names no usable
+	 * @throws ToolFailure without mail.read, when the message is not the user's, names no usable
 	 *     Message-ID, changed on the server or cannot be read, or its account has no Sent folder
 	 * @throws MailUnavailableException when Mail is not available for the user
 	 */
 	public function read(string $userId, int $messageId): array {
-		if (!$this->grants->granted($userId, MailModule::MODULE, 'messages')) {
+		if (!$this->grants->granted($userId, MailModule::MODULE, 'read')) {
 			throw new ToolFailure(MailReplyMessages::needsMessages());
 		}
 		$found = $this->locator->locate($userId, $messageId);

@@ -35,20 +35,37 @@ final class RecurrenceDoubles {
 	private function __construct() {
 	}
 
-	/**
-	 * @param GrantPolicy $grants policy the series admission reads
-	 * @return RecurringSeries the production repetition over that policy
-	 */
-	public static function series(GrantPolicy $grants): RecurringSeries {
-		return new RecurringSeries($grants, new RecurrenceInput(new DateInput()), new RecurrenceWriter(), new SeriesSample());
+	/** @param \PHPUnit\Framework\TestCase $test Double owner. @param \OCP\IUserManager $users Fixture native accounts. @return \OCA\Mcp\Modules\Calendar\Presentation\GuestDisclosure Session-visible classification for effect fixtures. */
+	public static function disclosure(\PHPUnit\Framework\TestCase $test, \OCP\IUserManager $users): \OCA\Mcp\Modules\Calendar\Presentation\GuestDisclosure {
+		$search = $test->getMockBuilder(\OCP\Collaboration\Collaborators\ISearch::class)->getMock();
+		$search->method('search')->willReturnCallback(static function (string $address) use ($users): array {
+			$uid = explode('@', $address, 2)[0];
+			$user = $users->get($uid);
+			$rows = $user !== null && strcasecmp($user->getEMailAddress() ?? '', $address) === 0 ? [['value'=>['shareWith'=>$uid]]] : [];
+			return [['exact'=>['users'=>$rows]], false];
+		});
+		return new \OCA\Mcp\Modules\Calendar\Presentation\GuestDisclosure($test->getMockBuilder(GrantPolicy::class)->disableOriginalConstructor()->getMock(), new \OCA\Mcp\Modules\Calendar\Composing\InvitableGuestAccounts($search, $users));
+	}
+
+	/** @param \PHPUnit\Framework\TestCase $test Double owner. @param AttendeeResolver $people Released account admission. @return \OCA\Mcp\Modules\Calendar\Composing\EventGuestChange Real guest composition over native test ports. */
+	public static function guests(\PHPUnit\Framework\TestCase $test, AttendeeResolver $people): \OCA\Mcp\Modules\Calendar\Composing\EventGuestChange {
+		$accounts = new \OCA\Mcp\Modules\Calendar\Composing\InvitableGuestAccounts($test->getMockBuilder(\OCP\Collaboration\Collaborators\ISearch::class)->getMock(), $test->getMockBuilder(\OCP\IUserManager::class)->getMock());
+		$grants = $test->getMockBuilder(GrantPolicy::class)->disableOriginalConstructor()->getMock();
+		return new \OCA\Mcp\Modules\Calendar\Composing\EventGuestChange($people, new \OCA\Mcp\Modules\Calendar\Composing\ExternalGuestAdmission($grants, $accounts, $test->getMockBuilder(\OCP\IAppConfig::class)->getMock()), new EventBuilder());
 	}
 
 	/**
-	 * @param GrantPolicy $grants policy the series change admission reads
-	 * @return SeriesEdit the production change of a whole series over that policy
+	 * @return RecurringSeries the production repetition
 	 */
-	public static function seriesEdit(GrantPolicy $grants): SeriesEdit {
-		return new SeriesEdit($grants, new EventBuilder(), new StoredRepetition(), new RecurrenceInput(new DateInput()), new RecurrenceWriter(), new SeriesSample());
+	public static function series(): RecurringSeries {
+		return new RecurringSeries(new RecurrenceInput(new DateInput()), new RecurrenceWriter(), new SeriesSample());
+	}
+
+	/**
+	 * @return SeriesEdit the production change of a whole series
+	 */
+	public static function seriesEdit(): SeriesEdit {
+		return new SeriesEdit(new EventBuilder(), new StoredRepetition(), new RecurrenceInput(new DateInput()), new RecurrenceWriter(), new SeriesSample());
 	}
 
 	/**
@@ -69,9 +86,9 @@ final class RecurrenceDoubles {
 	 */
 	public static function occurrenceDraft(ScopedCalendarAccess $access, SharedGuard $guard, CalendarDav $dav, CalendarStore $store,
 		EventRepository $events, EventBuilder $builder, EventMapper $mapper, DateInput $dates, AttendeeResolver $attendees,
-		Scheduling $scheduling, ITimeFactory $time, GrantPolicy $grants, \OCA\Mcp\Modules\Calendar\Writing\RecurrenceCapacity $capacity): OccurrenceDraft {
+		Scheduling $scheduling, ITimeFactory $time, GrantPolicy $grants, \OCA\Mcp\Modules\Calendar\Writing\RecurrenceCapacity $capacity, \OCA\Mcp\Modules\Calendar\Composing\EventGuestChange $guestChanges): OccurrenceDraft {
 		$locator = new OccurrenceLocator();
 		return new OccurrenceDraft($access, $guard, $events, $locator, new OccurrencePolicy($grants, $attendees),
-			new OccurrenceEdit($builder, $dates, $attendees), new OccurrenceReceipt($dav, $store, $events, $locator, $builder, $mapper, $scheduling), $time, $capacity);
+			new OccurrenceEdit($builder, $dates, $attendees, $guestChanges), new OccurrenceReceipt($dav, $store, $events, $locator, $builder, $mapper, $scheduling), $time, $capacity);
 	}
 }

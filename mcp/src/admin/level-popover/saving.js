@@ -81,7 +81,7 @@
 			const row = [...(table?.tBodies?.[0]?.rows || [])].find((candidate) => candidate.dataset.uid === uid)
 			const key = module === null ? 'eligible' : module
 			const cell = [...(row?.cells || [])].find((candidate) => candidate.dataset.levelKey === key)
-			cell?.querySelector('button')?.focus()
+			;(cell?.querySelector('button') || row?.querySelector('.mcp-row-actions-button'))?.focus()
 		}
 
 		/**

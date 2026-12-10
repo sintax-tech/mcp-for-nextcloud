@@ -33,17 +33,20 @@ final class RecurrencePlan {
 	 * @param string $name published write name
 	 * @param PreparedCalendarWrite $prepared in-memory draft, repetition already written
 	 * @param array<string, mixed> $arguments validated input
-	 * @return array<string, mixed> the `recurrence` block, or nothing without `recurrence`
+	 * @return array<string, mixed> the whole-series effect and the recurrence details where needed
 	 */
 	public static function extend(string $name, PreparedCalendarWrite $prepared, array $arguments): array {
+		$wholeSeries = $name === 'calendar_update_event' && $prepared->occurrence === null && $prepared->split === null
+			&& ($prepared->before?->recurring() ?? false);
+		$scope = $wholeSeries ? ['seriesScope' => 'whole'] : [];
 		$event = self::master($prepared->after);
 		if (!self::isSeriesWrite($name, $prepared, $arguments) || !$event instanceof VEvent) {
-			return [];
+			return $scope;
 		}
 		$first = (new SeriesSample())->first($prepared->after, (string)$event->UID);
 		$allDay = !$event->DTSTART->hasTime();
 		$previous = $prepared->before?->master();
-		return ['recurrence' => self::stored($event) + [
+		return $scope + ['recurrence' => self::stored($event) + [
 			'first' => array_map(static fn (DateTimeImmutable $start): string => self::format($start, $allDay), $first['starts']),
 			'more' => $first['more'],
 			'storedInUtc' => !$allDay && !isset($event->DTSTART['TZID']),
@@ -107,6 +110,9 @@ final class RecurrencePlan {
 	 * @return array<string, mixed> the plan with the warnings of a series, which survive a custom-renderer fallback
 	 */
 	public static function withWarnings(array $plan): array {
+		if (($plan['seriesScope'] ?? null) === 'whole') {
+			$plan['warnings'][] = ['type' => 'whole_series', 'message' => Translator::t('This change affects the recurring series.')];
+		}
 		$series = $plan['recurrence'] ?? null;
 		if (!is_array($series)) {
 			return $plan;

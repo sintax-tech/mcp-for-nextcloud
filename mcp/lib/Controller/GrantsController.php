@@ -171,7 +171,7 @@ class GrantsController extends Controller {
 					|| !is_string($command['state'] ?? null) || !array_key_exists($command['state'], self::STATES)) {
 					throw new InvalidArgumentException('Invalid request');
 				}
-				$key = PolicyEventPayload::userKey($command['module'] ?? null, $command['operation']);
+				$key = PolicyEventPayload::userKey($command['module'], $command['operation'], includeModuleDenial: true);
 				if ($key === null) {
 					throw new InvalidArgumentException('Invalid request');
 				}

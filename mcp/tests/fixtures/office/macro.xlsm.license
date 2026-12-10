@@ -1,0 +1,5 @@
+SPDX-FileCopyrightText: .NET Foundation and Contributors
+SPDX-License-Identifier: MIT
+
+Open XML SDK test asset test/DocumentFormat.OpenXml.Tests.Assets/assets/TestDataStorage/v2FxTestFiles/spreadsheet/macro.xlsm,
+commit 431ab05cf160248cc3885a4a766026d4f8243792 of https://github.com/dotnet/Open-XML-SDK, used unchanged.

@@ -12,7 +12,7 @@ use OCA\Mcp\Platform\Dav\MetadataServer;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
 use Psr\Container\ContainerInterface;
 
-/** Registers the protected file creation and replacement ports, the lazy Files resource text port, the embedded DAV server for comments and system tags, and the Files protection DAV listener. */
+/** Registers the protected file creation and replacement ports, the lazy Files resource text port, the embedded DAV server for comments and system tags, the Files protection DAV listener and the attachment import probe. */
 final class FilesRegistration implements ModuleRegistration {
 	/** @param IRegistrationContext $context app registration context @return void */
 	public function register(IRegistrationContext $context): void {
@@ -28,6 +28,6 @@ final class FilesRegistration implements ModuleRegistration {
 			$c->get(Reading\MeetingFileLocator::class),
 		));
 	}
-	/** @return list<class-string<\OCA\Mcp\Mcp\Tools\CapabilityProbe>> no installation probes */
-	public function probes(): array { return []; }
+	/** @return list<class-string<\OCA\Mcp\Mcp\Tools\CapabilityProbe>> checks for the server and the requesting attachment client */
+	public function probes(): array { return [Integration\AttachmentImportProbe::class]; }
 }

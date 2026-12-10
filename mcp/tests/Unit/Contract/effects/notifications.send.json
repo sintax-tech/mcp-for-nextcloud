@@ -1,0 +1,311 @@
+{
+    "tool": "notifications_send",
+    "grant": "notifications.send",
+    "steps": [
+        {
+            "step": "preview",
+            "arguments": {
+                "subject": "Nightly batch done",
+                "message": "3 items need review",
+                "link": "/apps/files/"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Send notification to yourself**\n\nOne notification will be sent to you only, shown as coming from MCP for Cloud.\nDismissing this notification from your list later cannot recall what was already delivered. Push delivery depends on the device and Nextcloud push settings.\nRecipient: **alice** (you).\nTitle: MCP for Cloud: Nightly batch done\nMessage:\n> 3 items need review\nOpens: https\\://cloud.example.com/apps/files/\n\nNothing was changed. Confirm to execute.\n\n*One notification will be sent to you only, shown as coming from MCP for Cloud.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "notifications_send",
+                            "title": "Send notification to yourself",
+                            "recipient": "alice",
+                            "from": "MCP for Cloud",
+                            "subject": "Nightly batch done",
+                            "body": "3 items need review",
+                            "link": "https://cloud.example.com/apps/files/",
+                            "message": "One notification will be sent to you only, shown as coming from MCP for Cloud.",
+                            "warning": "Dismissing this notification from your list later cannot recall what was already delivered. Push delivery depends on the device and Nextcloud push settings."
+                        }
+                    }
+                }
+            },
+            "state": {
+                "rows": []
+            }
+        },
+        {
+            "step": "confirm-not-boolean",
+            "arguments": {
+                "subject": "Nightly batch done",
+                "message": "3 items need review",
+                "link": "/apps/files/",
+                "confirm": "true"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "confirm: expected boolean",
+                        "data": {
+                            "field": "confirm",
+                            "rule": "expected boolean"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "rows": []
+            }
+        },
+        {
+            "step": "confirm-false",
+            "arguments": {
+                "subject": "Nightly batch done",
+                "message": "3 items need review",
+                "link": "/apps/files/",
+                "confirm": false
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Send notification to yourself**\n\nOne notification will be sent to you only, shown as coming from MCP for Cloud.\nDismissing this notification from your list later cannot recall what was already delivered. Push delivery depends on the device and Nextcloud push settings.\nRecipient: **alice** (you).\nTitle: MCP for Cloud: Nightly batch done\nMessage:\n> 3 items need review\nOpens: https\\://cloud.example.com/apps/files/\n\nNothing was changed. Confirm to execute.\n\n*One notification will be sent to you only, shown as coming from MCP for Cloud.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "notifications_send",
+                            "title": "Send notification to yourself",
+                            "recipient": "alice",
+                            "from": "MCP for Cloud",
+                            "subject": "Nightly batch done",
+                            "body": "3 items need review",
+                            "link": "https://cloud.example.com/apps/files/",
+                            "message": "One notification will be sent to you only, shown as coming from MCP for Cloud.",
+                            "warning": "Dismissing this notification from your list later cannot recall what was already delivered. Push delivery depends on the device and Nextcloud push settings."
+                        }
+                    }
+                }
+            },
+            "state": {
+                "rows": []
+            }
+        },
+        {
+            "step": "plan-changed",
+            "skipped": "notifications_send carries no plan_state: it creates a new notification and reads nothing that can change between plan and confirmation."
+        },
+        {
+            "step": "preview-before-confirm",
+            "arguments": {
+                "subject": "Nightly batch done",
+                "message": "3 items need review",
+                "link": "/apps/files/"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Send notification to yourself**\n\nOne notification will be sent to you only, shown as coming from MCP for Cloud.\nDismissing this notification from your list later cannot recall what was already delivered. Push delivery depends on the device and Nextcloud push settings.\nRecipient: **alice** (you).\nTitle: MCP for Cloud: Nightly batch done\nMessage:\n> 3 items need review\nOpens: https\\://cloud.example.com/apps/files/\n\nNothing was changed. Confirm to execute.\n\n*One notification will be sent to you only, shown as coming from MCP for Cloud.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "notifications_send",
+                            "title": "Send notification to yourself",
+                            "recipient": "alice",
+                            "from": "MCP for Cloud",
+                            "subject": "Nightly batch done",
+                            "body": "3 items need review",
+                            "link": "https://cloud.example.com/apps/files/",
+                            "message": "One notification will be sent to you only, shown as coming from MCP for Cloud.",
+                            "warning": "Dismissing this notification from your list later cannot recall what was already delivered. Push delivery depends on the device and Nextcloud push settings."
+                        }
+                    }
+                }
+            },
+            "state": {
+                "rows": []
+            }
+        },
+        {
+            "step": "confirmed",
+            "arguments": {
+                "subject": "Nightly batch done",
+                "message": "3 items need review",
+                "link": "/apps/files/",
+                "confirm": true
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "{\n    \"outcome\": \"sent\",\n    \"id\": 1,\n    \"subject\": \"Nightly batch done\",\n    \"message\": \"3 items need review\",\n    \"link\": \"https://cloud.example.com/apps/files/\",\n    \"datetime\": \"2027-01-15T08:00:00+00:00\",\n    \"detail\": \"The notification was sent. A later read shows it in your notifications.\"\n}"
+                            }
+                        ]
+                    }
+                }
+            },
+            "state": {
+                "rows": [
+                    {
+                        "user": "alice",
+                        "app": "mcp",
+                        "subject": {
+                            "subject": "Nightly batch done"
+                        },
+                        "message": {
+                            "message": "3 items need review"
+                        },
+                        "link": "https://cloud.example.com/apps/files/"
+                    }
+                ]
+            }
+        },
+        {
+            "step": "no-grant",
+            "arguments": {
+                "subject": "Nightly batch done",
+                "message": "3 items need review",
+                "link": "/apps/files/",
+                "confirm": true
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "Unknown tool",
+                        "data": {
+                            "field": "name",
+                            "rule": "unknown tool; use one listed by tools/list"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "rows": [
+                    {
+                        "user": "alice",
+                        "app": "mcp",
+                        "subject": {
+                            "subject": "Nightly batch done"
+                        },
+                        "message": {
+                            "message": "3 items need review"
+                        },
+                        "link": "https://cloud.example.com/apps/files/"
+                    }
+                ]
+            }
+        },
+        {
+            "step": "guest",
+            "arguments": {
+                "subject": "Nightly batch done",
+                "message": "3 items need review",
+                "link": "/apps/files/"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "Unknown tool",
+                        "data": {
+                            "field": "name",
+                            "rule": "unknown tool; use one listed by tools/list"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "rows": [
+                    {
+                        "user": "alice",
+                        "app": "mcp",
+                        "subject": {
+                            "subject": "Nightly batch done"
+                        },
+                        "message": {
+                            "message": "3 items need review"
+                        },
+                        "link": "https://cloud.example.com/apps/files/"
+                    }
+                ]
+            }
+        },
+        {
+            "step": "guest-confirmed",
+            "arguments": {
+                "subject": "Nightly batch done",
+                "message": "3 items need review",
+                "link": "/apps/files/",
+                "confirm": true
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "Unknown tool",
+                        "data": {
+                            "field": "name",
+                            "rule": "unknown tool; use one listed by tools/list"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "rows": [
+                    {
+                        "user": "alice",
+                        "app": "mcp",
+                        "subject": {
+                            "subject": "Nightly batch done"
+                        },
+                        "message": {
+                            "message": "3 items need review"
+                        },
+                        "link": "https://cloud.example.com/apps/files/"
+                    }
+                ]
+            }
+        },
+        {
+            "step": "hidden",
+            "skipped": "A notification sent to oneself has no target file or item that a tag or an exclusion could hide."
+        }
+    ]
+}

@@ -1610,3 +1610,43 @@ body[data-themes*="dark"] #mcp-admin {
 		padding-inline-start: calc(var(--default-clickable-area) + 4px);
 	}
 }
+
+/* Review notices (templates/admin/review-notices.php): the warning bar, an MDI icon, the list folded, one dismiss. */
+#mcp-admin .mcp-review-notice {
+	align-items: flex-start;
+	flex-wrap: nowrap;
+}
+
+#mcp-admin .mcp-review-icon {
+	flex: 0 0 auto;
+	margin-top: 2px;
+	color: var(--color-warning-text, var(--color-main-text));
+}
+
+#mcp-admin .mcp-review-body {
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+#mcp-admin .mcp-review-body p {
+	margin: 0 0 4px;
+}
+
+#mcp-admin .mcp-review-list {
+	max-height: 320px;
+	overflow-y: auto;
+	margin: 4px 0;
+	padding-inline-start: 20px;
+	list-style: disc;
+	overflow-wrap: break-word;
+}
+
+#mcp-admin .mcp-review-dismiss {
+	flex: 0 0 auto;
+}
+
+@media (max-width: 600px) {
+	#mcp-admin .mcp-review-notice {
+		flex-wrap: wrap;
+	}
+}

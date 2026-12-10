@@ -47,7 +47,7 @@ final class MailCandidates {
 		if ($mail === null) {
 			return $this->closed('unavailable', 'unbound');
 		}
-		if (!$this->grants->granted($userId, 'mail', 'messages')) {
+		if (!$this->grants->granted($userId, 'mail', 'read')) {
 			return $this->closed('not_consulted', 'grant');
 		}
 		$emails = array_values(array_filter(array_map(static fn (array $row): string => (string)$row['email'], $participants)));

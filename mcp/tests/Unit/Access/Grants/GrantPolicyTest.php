@@ -70,7 +70,7 @@ final class GrantPolicyTest extends TestCase {
 	public function testReadStartsAllowedAndWriteStartsDenied(): void {
 		foreach (GrantCatalog::CATALOG as $module => $operations) {
 			foreach ($operations as $operation) {
-				$expected = $operation === 'read' && !in_array($module, ['logs', 'activity', 'notifications', 'availability', 'status'], true);
+				$expected = $operation === 'read' && !in_array($module, ['logs', 'activity', 'notifications', 'availability', 'status', 'mail'], true);
 				$this->assertSame($expected, $this->policy->granted('alice', $module, $operation), "$module.$operation");
 				$this->assertSame($expected, GrantPolicy::defaultGranted($module, $operation), "$module.$operation");
 			}
@@ -94,8 +94,8 @@ final class GrantPolicyTest extends TestCase {
 	}
 
 	public function testCatalogMatchesContractAndUnknownOperationsAreRefused(): void {
-		$this->assertSame(['read', 'edit', 'create', 'move', 'restore', 'share', 'link', 'delete', 'tags', 'comments', 'move_across', 'favorites'], GrantCatalog::CATALOG['files']);
-		$this->assertSame(['read', 'create', 'edit', 'move', 'delete', 'transfer', 'availability', 'recurrence', 'subscriptions', 'occurrence.edit', 'occurrence.delete', 'series.split'], GrantCatalog::CATALOG['calendar']);
+		$this->assertSame(['read', 'edit', 'create', 'move', 'move_across', 'restore', 'delete', 'share', 'link', 'tags', 'comments', 'favorites', 'office_edit', 'import_url'], GrantCatalog::CATALOG['files']);
+		$this->assertSame(['read', 'create', 'edit', 'move', 'delete', 'transfer', 'availability', 'external_guests'], GrantCatalog::CATALOG['calendar']);
 		$this->assertSame(['read', 'reply', 'attach', 'quote', 'create', 'file.initialize'], GrantCatalog::CATALOG['talk']);
 		$this->expectException(InvalidArgumentException::class);
 		$this->policy->setGrant('alice', 'files', 'destroy', true);
@@ -140,7 +140,7 @@ final class GrantPolicyTest extends TestCase {
 		$keys = array_map(static fn (array $a) => $a[2], $this->store->accessed);
 		$this->assertSame([], array_values(array_intersect($keys, GrantPolicy::RESERVED_APP_KEYS)));
 		$this->assertSame(['mcp'], array_values(array_unique(array_map(static fn (array $a) => $a[1], $this->store->accessed))));
-		$this->assertSame(['service_enabled'], array_values(array_unique(array_map(static fn (array $a) => $a[2],
+		$this->assertSame(['service_enabled', \OCA\Mcp\Access\Grants\Migration\GrantFoldRunner::APPLIED_KEY], array_values(array_unique(array_map(static fn (array $a) => $a[2],
 			array_filter($this->store->accessed, static fn (array $a) => $a[0] === 'app')))));
 	}
 
@@ -150,13 +150,13 @@ final class GrantPolicyTest extends TestCase {
 		$this->policy->setGrant('bob', 'notes', 'delete', true);
 		$this->store->batchCalls = 0; // Measure the read, separately from transactional setters.
 		$state = $this->policy->forUsers(['alice', 'bob', 'carol', 'alice']);
-		$keys = 2 + array_sum(array_map('count', GrantCatalog::CATALOG));
+		$keys = 2 + count(GrantCatalog::CATALOG) + array_sum(array_map('count', GrantCatalog::CATALOG));
 		$this->assertSame($keys, $this->store->batchCalls);
 		$this->assertSame(['alice', 'bob', 'carol'], array_keys($state));
 		$this->assertTrue($state['alice']['eligible']);
 		$this->assertFalse($state['alice']['grants']['files']['read']);
 		$this->assertTrue($state['bob']['grants']['notes']['delete']);
-		$this->assertSame(['read' => true, 'edit' => false, 'create' => false, 'move' => false, 'restore' => false, 'share' => false, 'link' => false, 'delete' => false, 'tags' => false, 'comments' => false, 'move_across' => false, 'favorites' => false], $state['carol']['grants']['files']);
+		$this->assertSame(['read' => true, 'edit' => false, 'create' => false, 'move' => false, 'move_across' => false, 'restore' => false, 'delete' => false, 'share' => false, 'link' => false, 'tags' => false, 'comments' => false, 'favorites' => false, 'office_edit' => false, 'import_url' => false], $state['carol']['grants']['files']);
 		foreach (['alice', 'bob', 'carol'] as $uid) {
 			foreach (GrantCatalog::CATALOG as $module => $operations) {
 				foreach ($operations as $operation) {

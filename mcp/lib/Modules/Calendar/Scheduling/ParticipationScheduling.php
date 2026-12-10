@@ -30,8 +30,8 @@ final class ParticipationScheduling {
 		$code = $status === null ? 'ausente' : explode(';', (string)$status, 2)[0];
 		$message = $requested ? OccurrenceMessages::replyHandedOver() : OccurrenceMessages::replySuppressed();
 		if ($requested && !$this->scheduling->imipEnabled()) { $message .= ' (' . CalendarMessages::imipDisabled() . ')'; }
-		return ['requested' => $requested, 'imipEnabled' => $this->scheduling->imipEnabled(), 'message' => $message,
+		return $this->scheduling->mask(['requested' => $requested, 'imipEnabled' => $this->scheduling->imipEnabled(), 'message' => $message,
 			'participants' => $organizer === null ? [] : [['email' => (string)$organizer,
-				'scheduleStatus' => $status === null ? null : (string)$status, 'meaning' => CalendarMessages::scheduleStatus($code)]]];
+				'scheduleStatus' => $status === null ? null : (string)$status, 'meaning' => CalendarMessages::scheduleStatus($code)]]]);
 	}
 }

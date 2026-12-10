@@ -47,8 +47,6 @@ class MailServices {
 	/** OCA\Mail\IMAP\Search\Provider: the body search of the Mail app, an IMAP SEARCH that changes no flag. */
 	private const SEARCH_PROVIDER_CLASS = 'OCA\\Mail\\IMAP\\Search\\Provider';
 
-
-
 	/** OCA\Mail\Exception\ClientException: what AccountService::find() throws for an account the user does not own. */
 	public const CLIENT_EXCEPTION_CLASS = 'OCA\\Mail\\Exception\\ClientException';
 
@@ -64,8 +62,7 @@ class MailServices {
 		private IAppManager $appManager,
 		private ContainerInterface $container,
 		private IUserManager $userManager,
-	) {
-	}
+	) {}
 
 	/**
 	 * Whether the Mail app is enabled for the user, in a version MCP supports, on this very call.
@@ -278,6 +275,9 @@ class MailServices {
 
 	/** @param string $userId Actor. @return object Native Mail attachment service, scoped by explicit owner on every call. */
 	public function attachmentService(string $userId): object { return $this->resolve('OCA\\Mail\\Service\\Attachment\\AttachmentService', $userId); }
+
+	/** @param string $userId Actor. @return object Official actor-scoped tag mapper. */
+	public function tagMapper(string $userId): object { return $this->resolve('OCA\\Mail\\Db\\TagMapper', $userId); }
 
 	/**
 	 * Resolves a Mail class by name only after the app is confirmed enabled and the class exists.

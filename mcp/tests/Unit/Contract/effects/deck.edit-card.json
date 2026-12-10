@@ -664,7 +664,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "{\n    \"id\": 7,\n    \"stackId\": 2,\n    \"boardId\": null,\n    \"title\": \"Revised card\",\n    \"description\": \"\",\n    \"type\": \"note\",\n    \"owner\": \"alice\",\n    \"order\": 0,\n    \"archived\": false,\n    \"done\": null,\n    \"duedate\": null,\n    \"dueAt\": null,\n    \"lastModified\": 1767323045,\n    \"assignedUsers\": [],\n    \"overdue\": false,\n    \"url\": null\n}"
+                                "text": "{\n    \"id\": 7,\n    \"stackId\": 2,\n    \"boardId\": null,\n    \"title\": \"Revised card\",\n    \"description\": \"\",\n    \"type\": \"note\",\n    \"color\": null,\n    \"owner\": \"alice\",\n    \"order\": 0,\n    \"archived\": false,\n    \"done\": null,\n    \"duedate\": null,\n    \"dueAt\": null,\n    \"lastModified\": 1767323045,\n    \"assignedUsers\": [],\n    \"overdue\": false,\n    \"url\": null\n}"
                             }
                         ]
                     }

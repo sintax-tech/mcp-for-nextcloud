@@ -86,6 +86,7 @@ final class NextcloudApiUsage {
 	 * @var array<string, list<string>>
 	 */
 	public const POSITIONAL = [
+		'OCA\\Theming\\ImageManager::getImage' => ['key', 'useSvg'],
 		'OCA\\Mail\\Db\\TagMapper::getAllTagsForUser' => ['userId'],
 		'OCA\\Mail\\Db\\TagMapper::getTagForUser' => ['id', 'userId'],
 		'OCA\\Mail\\Db\\TagMapper::getAllTagsForMessages' => ['messages', 'userId'],

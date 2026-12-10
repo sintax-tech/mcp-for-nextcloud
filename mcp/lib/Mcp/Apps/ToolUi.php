@@ -9,6 +9,7 @@ namespace OCA\Mcp\Mcp\Apps;
 
 use LogicException;
 use OCA\Mcp\Mcp\Confirmation\WriteGate;
+use OCA\Mcp\Mcp\Tools\{CatalogModule, ToolModule};
 
 /** Declarative view association and explicit opt-in to host calls from a view. */
 final readonly class ToolUi {
@@ -35,7 +36,11 @@ final readonly class ToolUi {
 		if (array_key_exists('ui', $meta) || array_key_exists('openai/outputTemplate', $meta)) {
 			throw new LogicException('Use ToolUi to declare MCP Apps for ' . $definition['name']);
 		}
-		if (WriteGate::isWrite($definition) && in_array('app', $definition['ui']->visibility ?? [], true)) {
+		$ui = $definition['ui'] ?? null;
+		if ($ui !== null && !$ui instanceof self) {
+			throw new LogicException('Invalid MCP App declaration for ' . $definition['name']);
+		}
+		if (WriteGate::isWrite($definition) && in_array('app', $ui?->visibility ?? [], true)) {
 			throw new LogicException('A writing tool cannot be callable by an MCP App: ' . $definition['name']);
 		}
 	}
@@ -47,6 +52,33 @@ final readonly class ToolUi {
 	 */
 	public static function available(array $definition, bool $chatApps): bool {
 		return $chatApps || ($definition['ui']->visibility ?? ['model']) !== ['app'];
+	}
+
+	/**
+	 * @param ToolModule $module module providing definitions
+	 * @return list<array<string, mixed>> definitions checked even for a legacy module without a catalog
+	 */
+	public static function definitions(ToolModule $module): array {
+		$definitions = $module->definitions();
+		if (!$module instanceof CatalogModule) {
+			foreach ($definitions as $definition) {
+				self::validate($definition);
+			}
+		}
+		return $definitions;
+	}
+
+	/**
+	 * @param array<string, mixed> $definition tool definition after the write gate
+	 * @param bool $chatApps whether views can use this catalog
+	 * @return array<string, mixed> protocol metadata field, when present
+	 */
+	public static function publish(array $definition, bool $chatApps): array {
+		$meta = $definition['_meta'] ?? [];
+		if ($chatApps) {
+			$meta += ($definition['ui'] ?? new self())->metadata();
+		}
+		return $meta !== [] || isset($definition['_meta']) ? ['_meta' => $meta] : [];
 	}
 
 	/** @return array<string, mixed> `_meta` keys to merge into the published tool */

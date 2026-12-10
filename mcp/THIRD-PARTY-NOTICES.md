@@ -104,3 +104,7 @@ Unicode notice described above applies to those tables as well.
 Its original SPDX header is retained. Generated `tests/fixtures/nextcloud-api/*.php`
 record public API signatures from Nextcloud, Deck and Talk; they are test metadata,
 not runtime libraries, and are covered by `REUSE.toml`.
+
+### Material Design Icons
+
+The chat view includes the [Refresh icon](https://github.com/Templarian/MaterialDesign-SVG/blob/master/svg/refresh.svg) by Pictogrammers under Apache-2.0. The SVG markup includes accessibility attributes for its placement beside a text label.

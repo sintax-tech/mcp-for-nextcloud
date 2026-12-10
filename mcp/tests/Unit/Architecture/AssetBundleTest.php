@@ -17,22 +17,22 @@ use RecursiveIteratorIterator;
 require_once __DIR__ . '/../../../scripts/AssetBuilder.php';
 
 /**
- * The frontend bundle rules of the app tree: two generated scripts, one script registration per page, fresh bundles.
+ * The frontend bundle rules of the app tree: generated scripts and chat HTML, one script registration per page, fresh bundles.
  *
  * RE-12 delivers this part of the RE-08 `AssetBundleTest`, already active: `js/` holds exactly `mcp-admin.js` and
  * `mcp-personal.js`, the admin and personal templates register their own bundle once and no other template registers a
- * script, and both bundles equal a rebuild from `src/`.
+ * script, and all bundles equal a rebuild from `src/`.
  */
 final class AssetBundleTest extends TestCase {
 	/** Template file name => the one script it registers. Every other template registers none. */
 	private const SCRIPTS = ['admin.php' => 'mcp-admin', 'personal.php' => 'mcp-personal'];
 
 	/**
-	 * `js/` contains the two generated bundles and nothing else, at any depth.
+	 * `js/` contains the generated bundles and nothing else, at any depth.
 	 *
 	 * @return void
 	 */
-	public function testJsHoldsOnlyTheTwoGeneratedBundles(): void {
+	public function testJsHoldsOnlyGeneratedBundles(): void {
 		$app = dirname(__DIR__, 3);
 		$found = [];
 		$files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($app . '/js', FilesystemIterator::SKIP_DOTS));
@@ -43,7 +43,7 @@ final class AssetBundleTest extends TestCase {
 		$expected = array_values(AssetTargets::MANIFESTS);
 		sort($expected, SORT_STRING);
 		$this->assertSame([], \OCA\Mcp\Tests\Architecture\Inventory\AssetRules::scripts($found));
-		$this->assertSame(['js/mcp-admin.js', 'js/mcp-personal.js'], $found);
+		$this->assertSame($expected, $found);
 	}
 
 	/**
@@ -59,11 +59,11 @@ final class AssetBundleTest extends TestCase {
 	}
 
 	/**
-	 * Both manifests exist, every source is covered and both committed bundles equal a rebuild.
+	 * All manifests exist, every source is covered and both committed bundles equal a rebuild.
 	 *
 	 * @return void
 	 */
-	public function testBothBundlesAreFresh(): void {
+	public function testBundlesAreFresh(): void {
 		$app = dirname(__DIR__, 3);
 		foreach (AssetTargets::REQUIRED as $manifest) {
 			$this->assertFileExists($app . '/' . $manifest);

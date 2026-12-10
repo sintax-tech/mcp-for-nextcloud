@@ -85,6 +85,18 @@
       "lib/public/Files/Cache/IUpdater.php": {
         "url": "https://raw.githubusercontent.com/nextcloud/server/v34.0.0/lib/public/Files/Cache/IUpdater.php",
         "sha256": "44382f68ee54b71988887ad201eacee34267b72792870a78f35d08d680ba749d"
+      },
+      "lib/public/Defaults.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v34.0.0/lib/public/Defaults.php",
+        "sha256": "5afb7659a8565e644090d3b4d086aa4bd3aa89d8ad037c9ac7f2eb93efff5c01"
+      },
+      "lib/public/Files/SimpleFS/ISimpleFile.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v34.0.0/lib/public/Files/SimpleFS/ISimpleFile.php",
+        "sha256": "880935ddfe33d18780b9922fcc585ec662c76e06d33cc101fdf1490201598160"
+      },
+      "apps/theming/lib/ImageManager.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v34.0.0/apps/theming/lib/ImageManager.php",
+        "sha256": "32be4d7b974b5a1c0d756eb720f4c440d9738268179ac62d09e5ba7acd601b64"
       }
     }
   },
@@ -174,6 +186,18 @@
       "lib/public/Files/Cache/IUpdater.php": {
         "url": "https://raw.githubusercontent.com/nextcloud/server/v35.0.0/lib/public/Files/Cache/IUpdater.php",
         "sha256": "1c752e76eb27fd47ed0db502f10dd68a28bb034632b10b22e4dfb9461f47a1c5"
+      },
+      "lib/public/Defaults.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v35.0.0/lib/public/Defaults.php",
+        "sha256": "b446da73b1401efe0aee1bee4f9f5093ea6125f960dcb796ac17906df6be26b6"
+      },
+      "lib/public/Files/SimpleFS/ISimpleFile.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v35.0.0/lib/public/Files/SimpleFS/ISimpleFile.php",
+        "sha256": "de9ca269ec5d780ef6cba458565e760ee533884d65bf559fc6793c06056914ea"
+      },
+      "apps/theming/lib/ImageManager.php": {
+        "url": "https://raw.githubusercontent.com/nextcloud/server/v35.0.0/apps/theming/lib/ImageManager.php",
+        "sha256": "74df68b6dbdb12d03e16b2df4c5aefeb92a3b33290e119e0b9daf41ca5368360"
       }
     }
   }

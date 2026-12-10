@@ -10,11 +10,11 @@ namespace OCA\Mcp\Scripts;
 require_once __DIR__ . '/AssetTargets.php';
 
 /**
- * Refuses any JavaScript member of an app archive other than the two generated bundles.
+ * Refuses executable JavaScript or HTML in js/ unless the asset builder declares it.
  *
  * `package.sh` copies `js/` whole, so a script left there would ship next to `js/mcp-admin.js` and
  * `js/mcp-personal.js`. The allowed names come from {@see AssetTargets::MANIFESTS}, not from a second list.
- * Only `.js` files are refused: other file types under `mcp/js/` are not this class's concern.
+ * Other file types under `mcp/js/` are not this class's concern.
  */
 final class UnexpectedScripts {
 	/**
@@ -24,7 +24,7 @@ final class UnexpectedScripts {
 	 * @return string|null `unexpected script: <name>` or null when the member is allowed
 	 */
 	public static function problem(string $name): ?string {
-		if (!str_starts_with($name, 'mcp/js/') || !str_ends_with(strtolower($name), '.js')) {
+		if (!str_starts_with($name, 'mcp/js/') || !in_array(strtolower(pathinfo($name, PATHINFO_EXTENSION)), ['js', 'html'], true)) {
 			return null;
 		}
 		foreach (AssetTargets::MANIFESTS as $bundle) {

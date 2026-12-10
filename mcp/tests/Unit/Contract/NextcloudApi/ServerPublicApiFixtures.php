@@ -19,6 +19,7 @@ final class ServerPublicApiFixtures {
 	public const CLASSES = ['OCP\\ITagManager', 'OCP\\ITags', 'OCP\\Security\\ICrypto', 'OCA\\DAV\\CalDAV\\TipBroker', 'OCA\\DAV\\CalDAV\\Schedule\\IMipService', 'OCA\\DAV\\CalDAV\\DefaultCalendarValidator', 'OCA\\DAV\\DAV\\CustomPropertiesBackend', 'OCA\\DAV\\Db\\PropertyMapper', 'OCA\\DAV\\ServerFactory', 'OCP\\Calendar\\IAvailabilityResult', 'OCP\\Calendar\\ICalendar', 'OCP\\Config\\ValueType',
 		'OCP\\App\\Events\\AppEnableEvent', 'OCP\\App\\Events\\AppDisableEvent', 'OCP\\App\\Events\\AppUpdateEvent',
 		'OCP\\Http\\Client\\IClient', 'OCP\\Http\\Client\\IResponse',
+		'OCP\\Defaults', 'OCP\\Files\\SimpleFS\\ISimpleFile', 'OCA\\Theming\\ImageManager',
 		'OCP\\Files\\Storage\\IStorage', 'OCP\\Files\\Storage\\ILockingStorage', 'OCP\\Files\\Cache\\ICache', 'OCP\\Files\\Cache\\IUpdater'];
 
 	/** Static generator only. */

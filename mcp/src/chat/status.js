@@ -6,6 +6,7 @@
 	'use strict'
 
 	const dictionary = JSON.parse(document.getElementById('mcp-translations').textContent)
+	const branding = JSON.parse(document.getElementById('mcp-branding').textContent)
 	const button = document.getElementById('mcp-status-check')
 	const status = document.getElementById('mcp-status-text')
 	const states = document.getElementById('mcp-status-states').content
@@ -34,11 +35,13 @@
 		tools: ['mcp_status'],
 		onContext(context) {
 			translate = applyMcpAppContext(context, dictionary)
+			applyMcpBranding(branding)
 			render(state)
 		},
 		onResult: showResult,
 	})
 
+	applyMcpBranding(branding)
 	bridge.connect().then((capabilities) => {
 		canCheck = !!capabilities?.serverTools
 		render(state)

@@ -10,9 +10,15 @@ namespace OCA\Mcp\Mcp\Apps;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Platform\FileAccess\CommonMessages;
 
-/** Static, data-free HTML served by the MCP resource registry. URIs never resolve to user-supplied paths. */
+/** Packaged HTML with public instance branding. Request URIs never resolve to user-supplied paths. */
 final class ChatAppResources {
 	public const STATUS_URI = 'ui://mcp/cloud-status-v1.html';
+
+	/** Branding is a JSON data block so the iframe needs no network access. */
+	private const BRANDING_TAG = '<script type="application/json" id="mcp-branding">';
+
+	/** @param InstanceBranding $branding global, administrator-defined Nextcloud appearance */
+	public function __construct(private InstanceBranding $branding) {}
 
 	/** @var array<string, array{asset:string, name:string, title:string, description:string}> shipped views by URI */
 	private const VIEWS = [
@@ -45,6 +51,8 @@ final class ChatAppResources {
 		if ($text === false) {
 			throw new ToolFailure(CommonMessages::notFound());
 		}
+		$branding = json_encode($this->branding->current(), JSON_THROW_ON_ERROR | JSON_HEX_TAG | JSON_INVALID_UTF8_SUBSTITUTE);
+		$text = str_replace(self::BRANDING_TAG . '{}</script>', self::BRANDING_TAG . $branding . '</script>', $text);
 		return ['contents' => [[
 			'uri' => $uri,
 			'mimeType' => ChatAppsNegotiation::MIME,

@@ -8,7 +8,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Mcp\Protocol;
 
 use InvalidArgumentException;
-use OCA\Mcp\Mcp\Apps\{ChatAppResources, ChatAppsNegotiation, ToolUi};
+use OCA\Mcp\Mcp\Apps\ChatAppsNegotiation;
 use OCA\Mcp\Mcp\{Prompts\PromptCatalog, Resources\ResourceRegistry, Tools\Results\ToolFailure, Tools\ToolPresentation, Tools\ToolRegistry, Tools\Validation\ArgumentValidationException};
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use Psr\Log\LoggerInterface;
@@ -30,7 +30,7 @@ class McpProtocol {
 	/** Modern (stateless) protocol version. */
 	public const MODERN_VERSION = '2026-07-28';
 	/** Built-in diagnostic tool that reads no user data. */
-	public const TOOL = 'mcp_status';
+	public const TOOL = ConnectionStatusTool::NAME;
 	/** MCP-Protocol-Version values accepted after a legacy initialize. */
 	public const KNOWN_VERSIONS = ['2025-03-26', '2025-06-18', '2025-11-25'];
 	/** Versions advertised by server/discover and UnsupportedProtocolVersionError, newest first. */
@@ -432,15 +432,7 @@ class McpProtocol {
 
 	/** @return list<array<string, mixed>> diagnostic tool followed by the tools the user may call now */
 	private function toolList(string $userId, bool $chatApps): array {
-		return [[
-			'name' => self::TOOL,
-			'title' => ToolPresentation::title(self::TOOL),
-			'description' => 'Reports whether the MCP diagnostic endpoint is running; does not access user data.',
-			'inputSchema' => ['type' => 'object', 'properties' => new \stdClass(), 'additionalProperties' => false],
-			// The diagnostic tool only reads its own endpoint, hence the read-only annotations.
-			'annotations' => ToolPresentation::annotations(self::TOOL, 'read'),
-		] + ($chatApps ? ['_meta' => (new ToolUi(ChatAppResources::STATUS_URI, ['model', 'app']))->metadata()] : []),
-			...$this->tools->list($userId, $chatApps)];
+		return [ConnectionStatusTool::present($chatApps), ...$this->tools->list($userId, $chatApps)];
 	}
 
 	/**
@@ -459,7 +451,7 @@ class McpProtocol {
 			if ($arguments !== []) {
 				return $this->error($id, -32602, 'Invalid arguments');
 			}
-			$result = ['content' => [['type' => 'text', 'text' => 'MCP endpoint available']]];
+			$result = ConnectionStatusTool::result();
 		} else {
 			try {
 				$result = $this->tools->call($name, $arguments, $userId, $chatApps);

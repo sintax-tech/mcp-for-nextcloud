@@ -25,6 +25,7 @@ final class SourceParser {
 		'OCA\\Deck\\' => 'apps/deck/lib/',
 		'OCA\\Circles\\' => 'apps/circles/lib/',
 		'OCA\\Talk\\' => 'apps/spreed/lib/',
+		'OCA\\Theming\\' => 'apps/theming/lib/',
 		'OCA\\UserStatus\\' => 'apps/user_status/lib/',
 		'OCA\\Mail\\' => 'apps/mail/lib/',
 		'OCA\\Tables\\' => 'apps/tables/lib/',

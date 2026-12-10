@@ -11,7 +11,7 @@ use OCA\Mcp\AppInfo\Application;
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Access\Grants\GrantCatalog;
 use OCA\Mcp\Access\Guests\GuestRestrictions;
-use OCA\Mcp\Mcp\Apps\{ChatAppResources, ChatAppsNegotiation, ChatAppsSetting};
+use OCA\Mcp\Mcp\Apps\{ChatAppResources, ChatAppsNegotiation, ChatAppsSetting, InstanceBranding};
 use OCA\Mcp\Mcp\Protocol\McpProtocol;
 use OCA\Mcp\Mcp\Protocol\ServerIdentity;
 use OCA\Mcp\Mcp\Prompts\PromptCatalog;
@@ -89,8 +89,10 @@ final class DiscoveryHarness {
 			$builder->build(\OCA\Mcp\Modules\Collectives\Integration\TeamsCapabilities::class), $builder->build(\OCA\Mcp\Modules\Activity\Integration\ActivityCapabilities::class), $builder->build(\OCA\Mcp\Modules\Notifications\Integration\NotificationsCapabilities::class),
 			$builder->build(\OCA\Mcp\Modules\Availability\Integration\AbsenceCapabilities::class), $builder->build(\OCA\Mcp\Modules\Status\Integration\StatusCapabilities::class),
 			new \OCA\Mcp\Tests\Unit\Modules\Files\Importing\AttachmentImportDiscoveryProbe($scenario->attachmentImport)], $logger));
+		$branding = $this->mock(InstanceBranding::class);
+		$branding->method('current')->willReturn(['name' => 'Nextcloud example', 'accent' => '#f7ed98', 'logo' => null]);
 		$resources = new ResourceRegistry($registry, $policy, $apps, $users, $this->mock(IRootFolder::class), $this->mock(VisibilityGuard::class),
-			new \OCA\Mcp\Modules\Files\Extraction\ExtractedFileText(new \OCA\Mcp\Modules\Files\Extraction\ToolTextContent($this->mock(TextExtractor::class))), $this->mock(NoteResource::class), $registry->guide(), $this->mock(FilesAccessGuard::class), $guests, new ChatAppResources());
+			new \OCA\Mcp\Modules\Files\Extraction\ExtractedFileText(new \OCA\Mcp\Modules\Files\Extraction\ToolTextContent($this->mock(TextExtractor::class))), $this->mock(NoteResource::class), $registry->guide(), $this->mock(FilesAccessGuard::class), $guests, new ChatAppResources($branding));
 		$installed = $this->mock(IAppManager::class);
 		InstalledApp::mock($installed);
 		$urls = $this->mock(IURLGenerator::class);

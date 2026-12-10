@@ -21,7 +21,9 @@ final class ChatAppsNegotiation {
 	 * @return bool whether the client explicitly supports this view format
 	 */
 	public static function accepts(mixed $capabilities): bool {
-		$mimeTypes = $capabilities['extensions'][self::EXTENSION]['mimeTypes'] ?? null;
+		$extensions = is_array($capabilities) ? ($capabilities['extensions'] ?? null) : null;
+		$ui = is_array($extensions) ? ($extensions[self::EXTENSION] ?? null) : null;
+		$mimeTypes = is_array($ui) ? ($ui['mimeTypes'] ?? null) : null;
 		return is_array($mimeTypes) && array_is_list($mimeTypes) && in_array(self::MIME, $mimeTypes, true);
 	}
 

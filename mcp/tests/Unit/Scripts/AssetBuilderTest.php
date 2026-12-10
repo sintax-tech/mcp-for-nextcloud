@@ -224,6 +224,7 @@ final class AssetBuilderTest extends TestCase {
 		mkdir($dir . '/js', 0777, true);
 		file_put_contents($dir . '/src/admin.manifest', '');
 		file_put_contents($dir . '/src/settings.manifest', '');
+		ChatBundleFixture::addTo($dir);
 		$this->dirs[] = $dir;
 		return $dir;
 	}

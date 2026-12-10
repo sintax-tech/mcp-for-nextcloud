@@ -1,0 +1,111 @@
+<?php
+/*
+ * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+declare(strict_types=1);
+
+namespace OCA\Mcp\Tests\Unit\Contract;
+
+use OCA\Mcp\Mcp\Apps\{ChatAppResources, ChatAppsNegotiation};
+use OCA\Mcp\Mcp\Protocol\McpProtocol;
+use OCA\Mcp\Tests\Unit\Contract\Oracle\{DiscoveryHarness, DiscoveryScenario};
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+
+/** MCP Apps on the same tool and resource routes as text-only clients. */
+final class ChatAppsContractTest extends TestCase {
+	private const CLIENT = [
+		'extensions' => [ChatAppsNegotiation::EXTENSION => ['mimeTypes' => [ChatAppsNegotiation::MIME]]],
+	];
+
+	/** @return iterable<string, array{string, bool, bool}> wire version, client declaration and administrator switch */
+	public static function clients(): iterable {
+		foreach (McpProtocol::SUPPORTED_VERSIONS as $version) {
+			foreach ([false, true] as $enabled) {
+				foreach ([false, true] as $declared) {
+					yield "$version/" . (int)$declared . '/' . (int)$enabled => [$version, $declared, $enabled];
+				}
+			}
+		}
+	}
+
+	/** @param string $version wire version @param bool $declared client support @param bool $enabled install switch */
+	#[DataProvider('clients')]
+	public function testDiscoveryResourceAndFallback(string $version, bool $declared, bool $enabled): void {
+		$harness = new DiscoveryHarness($this, DiscoveryScenario::attachmentImport(), $enabled);
+		$modern = $version === McpProtocol::MODERN_VERSION;
+		$params = $modern ? ['_meta' => [McpProtocol::META_VERSION => $version]
+			+ ($declared ? [ChatAppsNegotiation::CLIENT_CAPABILITIES => self::CLIENT] : [])] : [];
+		$negotiated = $enabled && (!$modern || $declared);
+		if ($modern) {
+			$discovery = $harness->request('server/discover', $params, $version);
+			self::assertSame($enabled, isset($discovery['body']->result->capabilities->extensions->{ChatAppsNegotiation::EXTENSION}));
+		} else {
+			$init = $harness->request('initialize', ['protocolVersion' => $version,
+				'clientInfo' => ['name' => 'host', 'version' => '1.0'], 'capabilities' => $declared ? self::CLIENT : new \stdClass()]);
+			self::assertSame($enabled && $declared, isset($init['body']->result->capabilities->extensions->{ChatAppsNegotiation::EXTENSION}));
+		}
+
+		$list = $harness->request('tools/list', $params, $version)['body']->result->tools;
+		$tools = array_column($list, null, 'name');
+		self::assertSame($negotiated, isset($tools[McpProtocol::TOOL]->_meta->ui));
+		self::assertSame($negotiated, isset($tools['files_edit']->_meta->ui));
+		self::assertSame($negotiated, isset($tools['files_list']->_meta->ui));
+		self::assertNotEmpty($tools['files_import_attachment']->_meta->{'openai/fileParams'});
+		if ($negotiated) {
+			$meta = $tools[McpProtocol::TOOL]->_meta;
+			self::assertSame(ChatAppResources::STATUS_URI, $meta->ui->resourceUri);
+			self::assertSame(ChatAppResources::STATUS_URI, $meta->{'openai/outputTemplate'});
+			self::assertSame(['model', 'app'], $meta->ui->visibility);
+			foreach ($list as $tool) {
+				if ($tool->name !== McpProtocol::TOOL) {
+					self::assertSame(['model'], $tool->_meta->ui->visibility, $tool->name);
+				}
+			}
+		}
+
+		$resources = $harness->request('resources/list', $params, $version)['body']->result->resources;
+		self::assertSame($negotiated ? ['mcp://guide', ChatAppResources::STATUS_URI] : ['mcp://guide'], array_column($resources, 'uri'));
+		$read = $harness->request('resources/read', $params + ['uri' => ChatAppResources::STATUS_URI], $version)['body'];
+		if ($negotiated) {
+			self::assertSame(ChatAppsNegotiation::MIME, $resources[1]->mimeType);
+			self::assertFalse(isset($read->result->_meta->ui));
+			$content = $read->result->contents[0];
+			self::assertSame(ChatAppResources::STATUS_URI, $content->uri);
+			self::assertSame(ChatAppsNegotiation::MIME, $content->mimeType);
+			self::assertSame([], $content->_meta->ui->csp->connectDomains);
+			self::assertSame([], $content->_meta->ui->csp->resourceDomains);
+			self::assertSame([], $content->_meta->ui->csp->frameDomains);
+			self::assertTrue($content->_meta->ui->prefersBorder);
+			self::assertStringContainsString("connect-src 'none'", $content->text);
+			self::assertSame(1, preg_match('~(<script type="application/json" id="mcp-branding">)(.*?)</script>~s', $content->text, $branding));
+			self::assertSame(['name' => 'Nextcloud example', 'accent' => '#f7ed98', 'logo' => null], json_decode($branding[2], true));
+			self::assertSame(file_get_contents(dirname(__DIR__, 3) . '/js/mcp-chat-status.html'),
+				str_replace($branding[0], $branding[1] . '{}</script>', $content->text));
+		} else {
+			self::assertSame($modern ? -32602 : -32002, $read->error->code);
+		}
+		$unknown = $harness->request('resources/read', $params + ['uri' => 'ui://mcp/../cloud-status-v1.html'], $version)['body'];
+		self::assertSame($modern ? -32602 : -32002, $unknown->error->code);
+
+		$status = $harness->request('tools/call', $params + ['name' => McpProtocol::TOOL], $version)['body']->result;
+		self::assertSame('MCP endpoint available', $status->content[0]->text);
+		self::assertFalse(isset($status->_meta->ui));
+		$guide = $harness->request('tools/call', $params + ['name' => 'mcp_guide'], $version)['body']->result->content[0]->text;
+		self::assertSame($negotiated, str_contains($guide, 'clients that support MCP Apps'));
+		self::assertSame($guide, $harness->request('resources/read', $params + ['uri' => 'mcp://guide'], $version)['body']->result->contents[0]->text);
+	}
+
+	/** A modern declaration is evaluated on every request; invalid MIME types select text. */
+	public function testModernCapabilityDoesNotCarryOver(): void {
+		$harness = new DiscoveryHarness($this, DiscoveryScenario::allOn());
+		$version = McpProtocol::MODERN_VERSION;
+		$with = ['_meta' => [ChatAppsNegotiation::CLIENT_CAPABILITIES => self::CLIENT]];
+		$unsupported = ['_meta' => [ChatAppsNegotiation::CLIENT_CAPABILITIES =>
+			['extensions' => [ChatAppsNegotiation::EXTENSION => ['mimeTypes' => ['text/html']]]]]];
+		self::assertTrue(isset($harness->request('tools/list', $with, $version)['body']->result->tools[0]->_meta->ui));
+		self::assertFalse(isset($harness->request('tools/list', [], $version)['body']->result->tools[0]->_meta->ui));
+		self::assertFalse(isset($harness->request('tools/list', $unsupported, $version)['body']->result->tools[0]->_meta->ui));
+	}
+}

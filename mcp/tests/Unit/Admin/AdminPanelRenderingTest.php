@@ -53,7 +53,7 @@ final class AdminPanelRenderingTest extends TestCase {
 					 ['name' => 'Tables <&> "rows"', 'installed' => '0.1<&>', 'required' => '1.0"new"']]] as $unsupportedApps) {
 					$expected = [
 						'endpoint' => 'https://cloud.test/?a=<tag>&b="quoted"', 'version' => '<release & "version">',
-						'serviceEnabled' => (bool)($flags & 1), 'ocrActive' => (bool)($flags & 2), 'logsAvailable' => (bool)($flags & 4),
+						'serviceEnabled' => (bool)($flags & 1), 'chatAppsEnabled' => (bool)($flags & 1), 'ocrActive' => (bool)($flags & 2), 'logsAvailable' => (bool)($flags & 4),
 						'ocrUrl' => 'https://apps.test/?a="ocr"&b=<tag>', 'logType' => '<syslog & "remote">',
 						'eligibleUsers' => $count, 'connectedUsers' => $count, 'activeConnections' => 4, 'unsupportedApps' => $unsupportedApps,
 						'requesttoken' => 'same-token', 'cspNonce' => 'same-nonce', 'renderAdminPanel' => [$renderer, 'render'],
@@ -88,6 +88,20 @@ final class AdminPanelRenderingTest extends TestCase {
 					            </div>
 					HTML;
 					$before = str_replace($overviewEnd, $attachmentCard . "\n" . $overviewEnd, $before);
+					$checked = $expected['chatAppsEnabled'] ? 'checked' : '';
+					$anchor = "            <div class=\"mcp-card\">\n" . '                <span class="mcp-card-label">App version';
+					$chatViewsCard = <<<HTML
+					            <div class="mcp-card">
+					                <span class="mcp-card-label">Chat views</span>
+					                <span>
+					                    <input type="checkbox" class="checkbox" id="mcp-chat-apps" aria-describedby="mcp-chat-apps-status" $checked>
+					                    <label for="mcp-chat-apps">Show views in compatible chats</label>
+					                    <span class="mcp-status" id="mcp-chat-apps-status" role="status"></span>
+					                </span>
+					            </div>
+					HTML;
+					$this->assertSame(1, substr_count($before, $anchor));
+					$before = str_replace($anchor, $chatViewsCard . "\n" . $anchor, $before);
 					$assets = \OCP\Util::$assets;
 					\OCP\Util::$assets = [];
 					$after = AdminTemplateRuntime::render($app . '/templates/admin.php', $expected);

@@ -28,6 +28,7 @@ use OCA\Mcp\Modules\Talk\TalkModule;
 use OCA\Mcp\Modules\Files\FilesModule;
 use OCA\Mcp\Modules\Notes\NotesModule;
 use OCA\Mcp\Modules\Status\StatusModule;
+use OCA\Mcp\Modules\Theming\Integration\ThemingBranding;
 use OCA\Mcp\Mcp\Tools\Discovery\CapabilityRegistry;
 use OCA\Mcp\Mcp\Tools\Discovery\ModuleRegistrations;
 use OCA\Mcp\Mcp\Tools\ToolRegistry;
@@ -36,7 +37,9 @@ use OCP\AppFramework\App;
 use OCP\AppFramework\Bootstrap\IBootContext;
 use OCP\AppFramework\Bootstrap\IBootstrap;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
+use OCP\Defaults;
 use OCP\Files\IRootFolder;
+use OCP\IConfig;
 use OCP\IUserManager;
 use OCP\IUserSession;
 use Psr\Container\ContainerInterface;
@@ -133,7 +136,7 @@ class Application extends App implements IBootstrap {
 			// nc://files answers to the Files gate, the resource scope included; nc://notes keeps the plain guard (D4).
 			$c->get(\OCA\Mcp\Access\ResourceScope\FilesAccessGuard::class),
 			$c->get(GuestRestrictions::class),
-			$c->get(ChatAppResources::class),
+			new ChatAppResources(ThemingBranding::fromDefaults($c->get(Defaults::class), $c->get(IConfig::class))),
 		));
 		$context->registerService(McpProtocol::class, static fn (ContainerInterface $c): McpProtocol => new McpProtocol(
 			$c->get(ToolRegistry::class),

@@ -65,9 +65,6 @@ class ToolRegistry {
 	 * A writing tool is published with the `confirm` argument {@see WriteGate} adds, so the model reads the
 	 * rule in the schema of every write it may call; a read tool is published exactly as the module wrote it.
 	 *
-	 * The guide is the first tool of the list: it is how the model finds out about the others, so a client
-	 * that only shows the beginning of the list still shows it.
-	 *
 	 * @param string $userId authenticated user
 	 * A tool that declares extension metadata publishes it as `_meta` (for example `openai/fileParams`, which tells a
 	 * client which argument carries a file it uploads); the others are published without the key.
@@ -109,7 +106,7 @@ class ToolRegistry {
 			if (!self::permits($module, $userId)) {
 				continue;
 			}
-			foreach (self::checkedDefinitions($module) as $definition) {
+			foreach (ToolUi::definitions($module) as $definition) {
 				if (!ToolUi::available($definition, $chatApps)) {
 					continue;
 				}
@@ -150,7 +147,7 @@ class ToolRegistry {
 			);
 		}
 		foreach ($this->modules as $module) {
-			foreach (self::checkedDefinitions($module) as $definition) {
+			foreach (ToolUi::definitions($module) as $definition) {
 				if ($definition['name'] !== $name) {
 					continue;
 				}
@@ -265,10 +262,6 @@ class ToolRegistry {
 	 */
 	private function present(array $definition, bool $chatApps): array {
 		$definition = WriteGate::publish($definition);
-		$meta = $definition['_meta'] ?? [];
-		if ($chatApps) {
-			$meta += ($definition['ui'] ?? new ToolUi())->metadata();
-		}
 		return [
 			'name' => $definition['name'],
 			'title' => ToolPresentation::title($definition['name']),
@@ -281,7 +274,7 @@ class ToolRegistry {
 			+ (isset($definition['apps']) ? ['apps' => $definition['apps']] : [])
 			+ (isset($definition['grantAnyOf']) ? ['grantAnyOf' => $definition['grantAnyOf']] : [])
 			+ (isset($definition['grantAllOf']) ? ['grantAllOf' => $definition['grantAllOf']] : [])
-			+ ($meta !== [] ? ['_meta' => $meta] : []);
+			+ ToolUi::publish($definition, $chatApps);
 	}
 
 	/**
@@ -292,20 +285,6 @@ class ToolRegistry {
 	 */
 	public function guide(): ToolGuide {
 		return $this->guide ??= new ToolGuide($this->modules);
-	}
-
-	/**
-	 * @param ToolModule $module module providing definitions
-	 * @return list<array<string, mixed>> definitions checked even for a non-catalog module
-	 */
-	private static function checkedDefinitions(ToolModule $module): array {
-		$definitions = $module->definitions();
-		if (!$module instanceof CatalogModule) {
-			foreach ($definitions as $definition) {
-				ToolUi::validate($definition);
-			}
-		}
-		return $definitions;
 	}
 
 	/**

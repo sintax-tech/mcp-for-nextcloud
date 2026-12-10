@@ -29,8 +29,8 @@ final class MailCardGatesTest extends MailCardWorld {
 	/** @return array<string, array{string, string, string}> each grant of a step, and the original tool that names it */
 	public static function stepGrants(): array {
 		return [
-			'mail.messages' => ['mail', 'messages', 'mail_read_message'],
-			'mail.save' => ['mail', 'save', 'mail_save_attachment'],
+			'mail.read' => ['mail', 'read', 'mail_read_message'],
+			'mail.save_attachments' => ['mail', 'save_attachments', 'mail_save_attachment'],
 			'deck.create' => ['deck', 'create', 'deck_create_card'],
 		];
 	}

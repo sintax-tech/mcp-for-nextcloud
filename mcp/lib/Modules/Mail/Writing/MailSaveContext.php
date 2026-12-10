@@ -53,7 +53,7 @@ final class MailSaveContext {
 	 * @throws ToolFailure If save permission or Mail support is gone.
 	 */
 	public function authorize(string $userId): void {
-		if (!$this->grants->granted($userId, 'mail', 'save')
+		if (!$this->grants->granted($userId, 'mail', 'save_attachments')
 			|| !$this->services->isEnabledFor($userId)
 			|| !MailAttachmentSupport::available($this->apps)) {
 			throw new ToolFailure(CommonMessages::forbidden());

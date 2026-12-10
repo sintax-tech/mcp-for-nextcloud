@@ -245,12 +245,12 @@ final class ToolErrorsLanguagesTest extends TestCase {
 		$dav = new FakeCalendarDav($store);
 		$builder = new EventBuilder();
 		$attendees = new AttendeeResolver($users);
-		$scheduling = new Scheduling($appConfig);
+		$scheduling = new Scheduling($appConfig, \OCA\Mcp\Tests\Unit\Modules\Calendar\RecurrenceDoubles::disclosure($this, $users));
 		$relocator = new EventRelocator($access, $store, $dav, $repository);
-		$createEvent = new CreateEventDraft($access, $guard, $dav, $store, $repository, $builder, $mapper, $dates, $attendees, $scheduling, $time, \OCA\Mcp\Tests\Unit\Modules\Calendar\RecurrenceDoubles::series($this->createMock(\OCA\Mcp\Access\Grants\GrantPolicy::class)), $this->createMock(\OCA\Mcp\Modules\Calendar\Writing\RecurrenceCapacity::class));
+		$createEvent = new CreateEventDraft($access, $guard, $dav, $store, $repository, $builder, $mapper, $dates, $scheduling, $time, \OCA\Mcp\Tests\Unit\Modules\Calendar\RecurrenceDoubles::series($this->createMock(\OCA\Mcp\Access\Grants\GrantPolicy::class)), $this->createMock(\OCA\Mcp\Modules\Calendar\Writing\RecurrenceCapacity::class), \OCA\Mcp\Tests\Unit\Modules\Calendar\RecurrenceDoubles::guests($this, $attendees));
 		$updateEvent = new UpdateEventDraft($access, $guard, $dav, $store, $repository, $builder, $mapper, $dates, $attendees, $scheduling, $time, \OCA\Mcp\Tests\Unit\Modules\Calendar\RecurrenceDoubles::seriesEdit($this->createMock(\OCA\Mcp\Access\Grants\GrantPolicy::class)), $this->createMock(\OCA\Mcp\Modules\Calendar\Writing\RecurrenceCapacity::class),
-			\OCA\Mcp\Tests\Unit\Modules\Calendar\RecurrenceDoubles::occurrenceDraft($access, $guard, $dav, $store, $repository, $builder, $mapper, $dates, $attendees, $scheduling, $time, $this->createMock(\OCA\Mcp\Access\Grants\GrantPolicy::class), $this->createMock(\OCA\Mcp\Modules\Calendar\Writing\RecurrenceCapacity::class)),
-			\OCA\Mcp\Tests\Unit\Modules\Calendar\SeriesSplitDoubles::draft($this, $access, $guard, $dav, $store, $repository, $attendees, $time, $this->createMock(\OCA\Mcp\Access\Grants\GrantPolicy::class), $this->createMock(\OCA\Mcp\Modules\Calendar\Writing\RecurrenceCapacity::class)));
+			\OCA\Mcp\Tests\Unit\Modules\Calendar\RecurrenceDoubles::occurrenceDraft($access, $guard, $dav, $store, $repository, $builder, $mapper, $dates, $attendees, $scheduling, $time, $this->createMock(\OCA\Mcp\Access\Grants\GrantPolicy::class), $this->createMock(\OCA\Mcp\Modules\Calendar\Writing\RecurrenceCapacity::class), \OCA\Mcp\Tests\Unit\Modules\Calendar\RecurrenceDoubles::guests($this, $attendees)),
+			\OCA\Mcp\Tests\Unit\Modules\Calendar\SeriesSplitDoubles::draft($this, $access, $guard, $dav, $store, $repository, $attendees, $time, $this->createMock(\OCA\Mcp\Access\Grants\GrantPolicy::class), $this->createMock(\OCA\Mcp\Modules\Calendar\Writing\RecurrenceCapacity::class)), \OCA\Mcp\Tests\Unit\Modules\Calendar\RecurrenceDoubles::guests($this, $attendees));
 		$moveEvent = new MoveEventDraft($access, $relocator, $guard);
 		$deleteEvent = new DeleteEventDraft($access, $guard, $dav, $store, $repository, new TrashPolicy($config), $scheduling);
 		$transferEvent = new TransferEventDraft($relocator);

@@ -1,0 +1,93 @@
+<?php
+/*
+ * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+declare(strict_types=1);
+
+namespace OCA\Mcp\Modules\Mail\Integration;
+
+use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
+use OCA\Mcp\Modules\Mail\Locating\MailCacheGeneration;
+use OCA\Mcp\Modules\Mail\Presentation\MailSendDraftMessages;
+use OCA\Mcp\Modules\Mail\Reading\MailBodyPreflight;
+use OCA\Mcp\Modules\Mail\Sending\MailDraftSnapshot;
+
+/** Reads one native server draft without changing its flags or synchronizing the folder. */
+final class MailDraftSource implements MailDraftSnapshot {
+	/**
+	 * @param MailServices $services Enabled Mail services.
+	 * @param MailBodyPreflight $preflight Native UID generation, size and identity checks.
+	 * @param MailDraftMime $mime Decoder for the Mail app's source.
+	 */
+	public function __construct(
+		private MailServices $services,
+		private MailBodyPreflight $preflight,
+		private MailDraftMime $mime,
+	) {}
+
+	/** {@inheritDoc} */
+	public function read(string $userId, array $found, string $sender): array {
+		['account' => $account, 'mailbox' => $mailbox, 'message' => $message] = $found;
+		$name = (string)$mailbox->getName();
+		$uid = (int)$message->getUid();
+		$messageId = $message->getMessageId();
+		$generation = MailCacheGeneration::of($mailbox);
+		$client = null;
+		try {
+			if ($generation === null || !is_string($messageId) || $messageId === '') {
+				throw new ToolFailure(MailSendDraftMessages::unavailable());
+			}
+			$manager = $this->services->mailManager($userId);
+			$client = $this->services->clientFactory($userId)->getClient($account);
+			if ($this->preflight->uidValidity($client, $name) !== $generation) {
+				throw new ToolFailure(MailSendDraftMessages::unavailable());
+			}
+			$size = $this->preflight->check($client, $name, $uid, $messageId);
+			$envelope = $manager->getImapMessage($client, $account, $mailbox, $uid, false);
+			$flags = $envelope->getFlags();
+			if (($flags['draft'] ?? false) !== true || ($flags['deleted'] ?? true) !== false
+				|| !MailBodyPreflight::sameMessage($messageId, $envelope->getMessageId())
+				|| self::addresses($envelope->getFrom()) !== [$sender]) {
+				throw new ToolFailure(MailSendDraftMessages::unavailable());
+			}
+			$raw = $manager->getSource($client, $account, $name, $uid);
+			if (!is_string($raw) || $raw === '' || strlen($raw) > $size
+				|| $this->preflight->uidValidity($client, $name) !== $generation) {
+				throw new ToolFailure(MailSendDraftMessages::unavailable());
+			}
+			$decoded = $this->mime->decode($raw, $messageId);
+			return [
+				'generation' => $generation,
+				'digest' => hash('sha256', $raw),
+				'fields' => [
+					'to' => self::addresses($envelope->getTo()),
+					'cc' => self::addresses($envelope->getCC()),
+					'bcc' => self::addresses($envelope->getBCC()),
+					'subject' => $envelope->getSubject(),
+					'body' => $decoded['body'],
+					'html' => $decoded['html'],
+				],
+				'plainAlternative' => $decoded['plainAlternative'],
+				'attachments' => $decoded['attachments'],
+			];
+		} catch (\Throwable $failure) {
+			throw new ToolFailure(MailSendDraftMessages::unavailable(), 0, $failure);
+		} finally {
+			try {
+				$client?->logout();
+			} catch (\Throwable) {
+				// The native connection may already be gone.
+			}
+		}
+	}
+
+	/** @param object $addresses Native address list. @return list<string> SMTP addresses. */
+	private static function addresses(object $addresses): array {
+		$result = [];
+		foreach ($addresses->iterate() as $entry) {
+			$result[] = (string)$entry->getEmail();
+		}
+		return $result;
+	}
+}

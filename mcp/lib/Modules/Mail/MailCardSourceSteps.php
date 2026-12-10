@@ -19,7 +19,7 @@ use OCA\Mcp\Platform\MailCards\MailCardSource;
 /**
  * The source of a mail card, through the very work classes of mail_read_message.
  *
- * The read is checked as the registry checks mail_read_message (grant mail.messages, Guests and the Mail app by
+ * The read is checked as the registry checks mail_read_message (grant mail.read, Guests and the Mail app by
  * {@see ToolAccess}, then the published schema); the work classes resolve the message through the actor's own
  * accounts, check its size and UID generation and read the body with BODY.PEEK as they always do. Only the fields a
  * card plan shows are kept: the recipients, the other attachments and the raw headers are left out.

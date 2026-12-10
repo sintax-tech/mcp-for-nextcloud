@@ -71,6 +71,17 @@ final class MailEffectsContractTest extends TestCase {
 	}
 
 	/** @return void mail_set_flags marking a message read: plan, strict confirm, PlanChanged, effect and every refusal */
+	public function testChangingExistingTags(): void {
+		$this->gate->policy()->setGrant(EffectsGate::USER, 'mail', 'read', true);
+		$flow = (new CriticalFlow('set-tags', 'mail_set_tags', 'mail', 'tags',
+			['message_id' => self::MESSAGE, 'add' => [1]],
+			fn (): array => ['links' => $this->app->tags()->links, 'attempts' => $this->app->tags()->attempts]))
+			->changing(function (): void { $this->app->tags()->links[EffectsGate::USER . ':<m50@example.com>'] = [2]; })
+			->withoutVisibility('Mail selected-message scope is checked by the scoped gateway; Message-ID copies are a documented native effect, never enumerated.');
+		(new FlowRunner($this, $this->gate, 'mail'))->run($flow);
+	}
+
+	/** @return void Legacy flag flow remains unchanged. */
 	public function testMarkingAMessageRead(): void {
 		$flow = (new CriticalFlow('set-flags', 'mail_set_flags', 'mail', 'flags',
 			['message_id' => self::MESSAGE, 'seen' => true],

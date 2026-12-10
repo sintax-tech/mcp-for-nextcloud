@@ -16,19 +16,19 @@ use PHPUnit\Framework\TestCase;
 
 /** The existing update publishes a separate split selector with explicit cumulative authority and honest consequences. */
 final class SeriesSplitPublicationTest extends TestCase {
-	/** @return void Discovery names the original identity, exclusive selectors, four grants and two non-atomic writes. */
+	/** @return void Discovery names the original identity, exclusive selectors, two base grants and two non-atomic writes. */
 	public function testSelectorIsOptionalAndDoesNotRequireTheOccurrenceGrant(): void {
 		$definition = UpdateEvent::definition();
 		self::assertSame('calendar_update_event', $definition->name);
 		self::assertSame('edit', $definition->operation);
-		self::assertSame('series.split', $definition->argumentGrants['splitFrom']);
-		self::assertSame('occurrence.edit', $definition->argumentGrants['recurrenceId']);
+		self::assertSame('create', $definition->argumentGrants['splitFrom']);
+		self::assertArrayNotHasKey('recurrenceId', $definition->argumentGrants);
 		self::assertNotContains('splitFrom', $definition->inputSchema['required']);
 		$selector = ((array)$definition->inputSchema['properties'])['splitFrom'];
 		self::assertSame('string', $selector['type']);
 		self::assertSame(1, $selector['minLength']);
 		self::assertSame(64, $selector['maxLength']);
-		foreach (['original start', 'recurrenceId', 'participationStatus', 'calendar.edit', 'calendar.create', 'calendar.recurrence', 'calendar.series.split'] as $text) {
+		foreach (['original start', 'recurrenceId', 'participationStatus', 'calendar.edit', 'calendar.create'] as $text) {
 			self::assertStringContainsString($text, $selector['description']);
 		}
 		foreach (['two native writes', 'not atomic', 'never retried', 'not reserved', 'organizer'] as $text) {

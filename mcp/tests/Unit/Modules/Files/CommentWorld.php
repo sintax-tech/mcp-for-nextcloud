@@ -80,6 +80,8 @@ final class CommentWorld {
 	public array $markers = [self::OWN => '2026-11-01 10:00:00'];
 	/** @var list<array{string,string}> every read-marker write, as [file ID, user] */
 	public array $markerWrites = [];
+	/** @var (\Closure(): \DateTimeInterface)|null Injected persistence clock; null keeps the native proposed time. */
+	public ?\Closure $readMarkerClock = null;
 	/** @var list<string> accounts the native mention listener notified */
 	public array $notified = [];
 	/** @var list<int> files the MCP Files gate hides */
@@ -384,7 +386,7 @@ final class CommentWorld {
 			=> isset($this->markers[$id]) ? new DateTime($this->markers[$id]) : null);
 		$manager->method('setReadMark')->willReturnCallback(function (string $type, string $id, \DateTime $at, IUser $user): void {
 			$this->markerWrites[] = [$id, $user->getUID()];
-			$this->markers[$id] = $at->format('Y-m-d H:i:s');
+			$this->markers[$id] = ($this->readMarkerClock === null ? $at : ($this->readMarkerClock)())->format('Y-m-d H:i:s');
 		});
 		$manager->method('resolveDisplayName')->willReturnCallback(static fn (string $type, string $id): string => self::ACCOUNTS[$id] ?? $id);
 		return $manager;

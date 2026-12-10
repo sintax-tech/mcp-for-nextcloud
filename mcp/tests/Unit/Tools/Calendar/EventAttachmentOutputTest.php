@@ -65,7 +65,7 @@ final class EventAttachmentOutputTest extends CalendarTestCase {
 	#[DataProvider('tools')]
 	public function testNoToolExposesAttachInThePlanOrTheResult(string $tool, array $arguments): void {
 		if ($tool === 'calendar_cancel_occurrence') {
-			$this->recurrenceGrants = ['delete', 'recurrence', 'occurrence.delete'];
+			$this->calendarGrants = ['delete'];
 			$series = Reader::read($this->store->objects[1]['event.ics']['data']);
 			$series->VEVENT->RRULE = 'FREQ=WEEKLY;COUNT=3';
 			$this->store->addObject(1, 'event.ics', $series->serialize());
@@ -85,10 +85,12 @@ final class EventAttachmentOutputTest extends CalendarTestCase {
 	}
 
 	public function testErrorsAboutTheEventCarryNoAttach(): void {
-		$result = $this->registry->call('calendar_update_event', ['calendar' => self::PERSONAL, 'uid' => 'event', 'start' => '2026-10-01T15:00:00Z', 'end' => '2026-10-01T14:00:00Z', 'confirm' => true], 'alice');
-
-		self::assertTrue($result['isError'] ?? false);
-		self::assertNoFileReference($result, 'update error');
+		try {
+			$this->registry->call('calendar_update_event', ['calendar' => self::PERSONAL, 'uid' => 'event', 'start' => '2026-10-01T15:00:00Z', 'end' => '2026-10-01T14:00:00Z', 'confirm' => true], 'alice');
+			self::fail('An invalid event interval was allowed');
+		} catch (\OCA\Mcp\Modules\Calendar\Failures\CalendarArgumentException $error) {
+			self::assertNoFileReference(['content' => [['text' => $error->getMessage()]]], 'update error');
+		}
 	}
 
 	public function testUpdatingAnotherFieldKeepsTheAttachInTheDavObject(): void {

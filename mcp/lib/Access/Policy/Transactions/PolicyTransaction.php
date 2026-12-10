@@ -73,6 +73,7 @@ final class PolicyTransaction {
 			$committed = false;
 			$result = null;
 			$failure = null;
+			$local = null;
 			try {
 				$this->clearCaches($uids);
 				$observed = $this->state->state();
@@ -95,7 +96,7 @@ final class PolicyTransaction {
 				$this->clearCaches($uids);
 				// A fresh outbox per attempt: a rolled-back attempt leaves no event behind, and ids repeat on retry.
 				$outbox = new PolicyOutbox($commandId);
-				$this->context->attempt = new PolicyAttempt($outbox, $current);
+				$this->context->attempt = $local = new PolicyAttempt($outbox, $current);
 				$changed = $apply($snapshot, $current, $commandId, $outbox);
 				if (!is_bool($changed)) {
 					throw new \LogicException('Policy command must report whether raw policy changed');
@@ -124,7 +125,7 @@ final class PolicyTransaction {
 				$this->context->attempt = null;
 				$failure = $this->failure($e, $owned, $committing, $attempt, $expected);
 			}
-			$this->settle($uids, $committed, $failure);
+			$this->settle(array_values(array_unique([...$uids, ...($local?->userConfigOwners ?? [])])), $committed, $failure);
 			if ($result !== null) {
 				// After the commit: physical cleanup and audit delivery, which never turn the success into an error.
 				$result['cleanupPending'] = !$this->processor->afterCommit($outbox->events());

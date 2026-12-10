@@ -21,7 +21,7 @@ use PHPUnit\Framework\Attributes\Group;
  * (ci/mail/smtp-sink.php on the loopback of the Nextcloud container; alice's account sends to it; synthetic
  * example.com/example.org addresses only).
  *
- * Without `mail.send` the tool is absent and uncallable. With it alone: a plan reaches no server and writes nothing to
+ * Without `mail.send` the tool is absent and uncallable. With it: a plan reaches no server and writes nothing to
  * the Outbox; a confirmed call hands the message to the SMTP server with To, Cc and Bcc in the envelope and no Bcc in the
  * headers, the Mail app saves the copy in Sent (Bcc kept there) and removes it from the Outbox; confirming the same plan
  * again sends again. The recorded outcome follows the Mail app's status: a storage or authentication refusal is refused,
@@ -61,7 +61,7 @@ final class McpMailSendTest extends IntegrationTestCase {
 		if (getenv('MCP_IT_WITH_MAIL') === '1') {
 			$policy = Server::get(GrantPolicy::class);
 			$policy->setGrant(MailActor::ALICE, 'mail', 'send', false);
-			$policy->setGrant(MailActor::ALICE, 'mail', 'messages', false);
+			$policy->setGrant(MailActor::ALICE, 'mail', 'read', false);
 			if ($this->sentBefore !== null) {
 				$this->setSent($this->sentBefore);
 			}
@@ -76,7 +76,7 @@ final class McpMailSendTest extends IntegrationTestCase {
 	 */
 	public function testWithoutTheGrantTheToolIsAbsent(): void {
 		$policy = Server::get(GrantPolicy::class);
-		foreach (['messages', 'flags', 'move', 'draft'] as $operation) {
+		foreach (['read', 'flags', 'move', 'draft'] as $operation) {
 			$policy->setGrant(MailActor::ALICE, 'mail', $operation, true);
 		}
 		$policy->setGrant(MailActor::ALICE, 'mail', 'send', false);
@@ -96,6 +96,7 @@ final class McpMailSendTest extends IntegrationTestCase {
 	 */
 	public function testASentMessageHasBccInTheEnvelopeOnly(): void {
 		Server::get(GrantPolicy::class)->setGrant(MailActor::ALICE, 'mail', 'send', true);
+		Server::get(GrantPolicy::class)->setGrant(MailActor::ALICE, 'mail', 'read', true);
 		$own = $this->account(MailActor::ALICE);
 		$sent = $this->mailbox($own, 'Sent');
 		$this->assertSame($sent, (int)$this->select('mail_accounts', 'id', $own, 'id')[0]['sent_mailbox_id'], 'the Mail app took Sent as the account\'s');

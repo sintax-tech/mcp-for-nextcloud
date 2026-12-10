@@ -69,7 +69,9 @@
 					? t('mcp', 'Allows nothing')
 					: t('mcp', 'Allows: {operations}', { operations: allowed.map((operation) => labels[operation] || operation).join(', ') }, undefined, { escape: false })
 				context.paintState(cell, allowed.length === 0 ? 'denied' : 'allowed')
-				const source = context.markText(origin, kind)
+				const source = origin.source === 'module_deny'
+					? t('mcp', 'Denied for the whole module')
+					: context.markText(origin, kind)
 				const individual = kind === 'exception'
 				const icon = context.markIcon(origin, kind)
 				const parts = []
@@ -109,6 +111,7 @@
 			const levels = window.OCA.Mcp.Admin.levels
 			const origins = module === null ? { eligible: user.origins?.eligible } : user.origins?.grants?.[module]
 			const origin = levels.originOf(operations, origins)
+			if (origin.source === 'module_deny') return { origin, mark: 'exception' }
 			if (origin.source !== 'individual' && origin.source !== 'invalid') {
 				return { origin, mark: origin.source }
 			}

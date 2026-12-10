@@ -34,7 +34,7 @@
                                     "type": "string",
                                     "minLength": 1,
                                     "maxLength": 64,
-                                    "description": "Module to detail, as named in the list: files, notes, calendar, contacts, tasks, deck, talk, people, logs. Only the modules available to this user are accepted."
+                                    "description": "Module to detail, as named in the list: files, notes, calendar, contacts, tasks, deck, talk, people, logs, mail, tables, forms, polls, collectives, activity, notifications, availability, status, routines. Only the modules available to this user are accepted."
                                 },
                                 "tool": {
                                     "type": "string",
@@ -371,7 +371,7 @@
                     {
                         "name": "files_read",
                         "title": "Read file",
-                        "description": "Read the text of a file from Nextcloud (plain text/markdown directly; PDF/DOCX/ODT via text extraction). The single content text block contains only file text; metadata is in structuredContent. When truncated=true, never overwrite the whole file with files_edit; use files_replace for a snippet change over the stored bytes or files_checkout. Text is byte-for-byte identical to the file only when lossless=true (for a truncated read, only the returned prefix). When lossless=false, do not write the whole text back with files_edit; use files_checkout for arbitrary bytes.",
+                        "description": "Read the text of a file from Nextcloud (plain text/markdown directly; PDF/DOCX/DOCM/ODT via text extraction; ODS, XLSX and XLSM spreadsheets as one \"## sheet\" section per sheet, one line per row and tab-separated cells; PPTX and PPTM as one \"## Slide N\" section per slide with its notes; macros are never run nor read). The single content text block contains only file text; metadata is in structuredContent. When truncated=true, never overwrite the whole file with files_edit; use files_replace for a snippet change over the stored bytes or files_checkout. Text is byte-for-byte identical to the file only when lossless=true (for a truncated read, only the returned prefix). When lossless=false, do not write the whole text back with files_edit; use files_checkout for arbitrary bytes.",
                         "inputSchema": {
                             "type": "object",
                             "properties": {
@@ -1219,6 +1219,239 @@
                         },
                         "annotations": {
                             "title": "Set file favorite",
+                            "readOnlyHint": false,
+                            "destructiveHint": false,
+                            "idempotentHint": false,
+                            "openWorldHint": false
+                        }
+                    },
+                    {
+                        "name": "files_hash",
+                        "title": "Hash file",
+                        "description": "Return the md5 and/or sha256 hash of one file, to identify it across clouds and systems where names and sizes differ. Read-only: the file is never changed. Every hash is computed from the file content by this call (source \"computed\"); one read serves both algorithms. Files above the hash size limit and folders are refused.",
+                        "inputSchema": {
+                            "type": "object",
+                            "properties": {
+                                "path": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "description": "Path of the file, relative to the user folder (e.g. /Documents/report.pdf)."
+                                },
+                                "algorithms": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "string",
+                                        "enum": [
+                                            "md5",
+                                            "sha256"
+                                        ]
+                                    },
+                                    "minItems": 1,
+                                    "maxItems": 2,
+                                    "uniqueItems": true,
+                                    "default": [
+                                        "md5",
+                                        "sha256"
+                                    ],
+                                    "description": "Hash algorithms to return: \"md5\", \"sha256\" or both (default both)."
+                                }
+                            },
+                            "additionalProperties": false,
+                            "required": [
+                                "path"
+                            ]
+                        },
+                        "annotations": {
+                            "title": "Hash file",
+                            "readOnlyHint": true,
+                            "destructiveHint": false,
+                            "idempotentHint": true,
+                            "openWorldHint": false
+                        }
+                    },
+                    {
+                        "name": "files_office_docx_replace",
+                        "title": "Replace DOCX text",
+                        "description": "Replace one text occurrence in a DOCX body, tables, headers or footers, including text split across runs. Keeps the first run formatting. Requires files.office_edit and files.edit. Edits DOCX and DOCM, preserving existing macros and reporting them in the plan. Refuses ISO Strict Word documents, markup compatibility in package relationships, protected boundaries, signed, encrypted or tracked-change documents. Plan first; confirm with plan_state. Maximum 100 matches; protected matches are listed separately and editable occurrences alone are numbered. Non-overlapping search. Limits: 12 MiB stored, 32 MiB expanded, 3 MiB per scanned XML part, 12 MiB of scanned XML total, 36 MiB for expanded bytes plus scanned XML bytes and a shared weighted XML budget. Choose occurrence when ambiguous. Backup and native versioning follow Files policy.",
+                        "inputSchema": {
+                            "type": "object",
+                            "properties": {
+                                "path": {
+                                    "type": "string",
+                                    "minLength": 1
+                                },
+                                "find": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 16384
+                                },
+                                "replace": {
+                                    "type": "string",
+                                    "maxLength": 65536,
+                                    "description": "Replacement text; empty deletes. No line breaks or tabs. Bidi and control characters are removed."
+                                },
+                                "occurrence": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 100
+                                },
+                                "plan_state": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 128,
+                                    "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                                },
+                                "etag": {
+                                    "type": "string"
+                                },
+                                "confirm_shared": {
+                                    "type": "boolean"
+                                },
+                                "confirm": {
+                                    "type": "boolean",
+                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                }
+                            },
+                            "additionalProperties": false,
+                            "required": [
+                                "path",
+                                "find",
+                                "replace"
+                            ]
+                        },
+                        "annotations": {
+                            "title": "Replace DOCX text",
+                            "readOnlyHint": false,
+                            "destructiveHint": false,
+                            "idempotentHint": false,
+                            "openWorldHint": false
+                        }
+                    },
+                    {
+                        "name": "files_office_pptx_replace",
+                        "title": "Replace text in PowerPoint presentation",
+                        "description": "Replace one text passage in a PowerPoint presentation (.pptx or .pptm) inside slide shapes, and optionally speaker notes, preserving formatting, layouts, masters, themes and media. Requires both files.office_edit and files.edit grants and files_versions. Pre-write copies follow the administrator MCP backup setting.",
+                        "inputSchema": {
+                            "type": "object",
+                            "properties": {
+                                "path": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "description": "Path of the file or folder, e.g. /Documents/report.pdf"
+                                },
+                                "find": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 16384,
+                                    "description": "Exact text passage to locate inside a single paragraph of a slide shape (must not cross a paragraph or field)"
+                                },
+                                "replace": {
+                                    "type": "string",
+                                    "maxLength": 65536,
+                                    "description": "Replacement text written in place of the matched passage, keeping the formatting of the first matched run"
+                                },
+                                "slide": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "description": "Optional 1-based slide number in presentation order; omit to search every slide"
+                                },
+                                "occurrence": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "description": "Optional 1-based occurrence index to replace when the text appears more than once"
+                                },
+                                "notes": {
+                                    "type": "boolean",
+                                    "default": false,
+                                    "description": "When true, also search speaker notes of slides (excluding slide number, date, header and footer placeholders)"
+                                },
+                                "etag": {
+                                    "type": "string",
+                                    "description": "Previously read ETag; if it differs, nothing is written"
+                                },
+                                "confirm_shared": {
+                                    "type": "boolean",
+                                    "description": "Required only when the file is outside your personal folder (shared, team folder, or external storage). Send only after confirming with the user."
+                                },
+                                "plan_state": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 128,
+                                    "description": "Opaque value of the plan. Send it back unchanged together with confirm: true. If the state changed since the plan, nothing is written and the answer is the new plan."
+                                },
+                                "confirm": {
+                                    "type": "boolean",
+                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                }
+                            },
+                            "additionalProperties": false,
+                            "required": [
+                                "path",
+                                "find",
+                                "replace"
+                            ]
+                        },
+                        "annotations": {
+                            "title": "Replace text in PowerPoint presentation",
+                            "readOnlyHint": false,
+                            "destructiveHint": true,
+                            "idempotentHint": false,
+                            "openWorldHint": false
+                        }
+                    },
+                    {
+                        "name": "files_office_xlsx_set_cells",
+                        "title": "Edit spreadsheet cells",
+                        "description": "Write values into cells of one sheet of an existing .xlsx or .xlsm workbook in place, keeping every other part of the file byte for byte. cells maps A1 references to a text, a number or a boolean (at most 200 cells per call). The cell style is kept; text is stored as an inline string. Formulas are never written: a cell holding a formula is refused, and dependent formulas are recalculated only when the file is next opened in Excel, LibreOffice or the Nextcloud editor. The plan shows each cell before and after; repeat with confirm: true. Requires files.office_edit and files.edit.",
+                        "inputSchema": {
+                            "type": "object",
+                            "properties": {
+                                "path": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "description": "Path of the .xlsx or .xlsm file, relative to the user folder (e.g. /Finance/budget.xlsx)."
+                                },
+                                "sheet": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 255,
+                                    "description": "Name of the worksheet, as files_read shows it after \"## \" (case is ignored when only one sheet matches)."
+                                },
+                                "cells": {
+                                    "type": "object",
+                                    "minProperties": 1,
+                                    "maxProperties": 200,
+                                    "additionalProperties": {
+                                        "type": [
+                                            "string",
+                                            "number",
+                                            "boolean"
+                                        ]
+                                    },
+                                    "description": "Cells to write: {\"A1\": \"text\", \"B2\": 12.5, \"C3\": true}. Plain A1 references only (no $ or sheet name); each cell once. A string is written as text even when it looks like a number or starts with \"=\"."
+                                },
+                                "etag": {
+                                    "type": "string",
+                                    "description": "Previously read ETag; if it differs, nothing is written"
+                                },
+                                "confirm_shared": {
+                                    "type": "boolean",
+                                    "description": "Required only when the file is outside your personal folder (shared, team folder, or external storage). Send only after confirming with the user."
+                                },
+                                "confirm": {
+                                    "type": "boolean",
+                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                }
+                            },
+                            "additionalProperties": false,
+                            "required": [
+                                "path",
+                                "sheet",
+                                "cells"
+                            ]
+                        },
+                        "annotations": {
+                            "title": "Edit spreadsheet cells",
                             "readOnlyHint": false,
                             "destructiveHint": false,
                             "idempotentHint": false,

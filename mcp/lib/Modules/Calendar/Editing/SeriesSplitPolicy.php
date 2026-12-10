@@ -15,16 +15,13 @@ use OCA\Mcp\Modules\Calendar\Locating\StoredEvent;
 use OCA\Mcp\Modules\Calendar\Presentation\{CalendarMessages, SeriesSplitMessages};
 
 /**
- * Authority to split a series. The split creates a series and changes the repetition of another, so it needs edit,
- * create, recurrence and its own series.split, all cumulative; occurrence.edit is not involved. Only the organizer of an
+ * The split edits the original series and creates another, so it requires both edit and create. Only the organizer of an
  * invited series, or the actor of a series nobody is invited to, may split it: owning the calendar never makes a guest
  * the organizer.
  */
 final class SeriesSplitPolicy {
-	/** Independent operation, denied by default when it is added to the reserved grant catalog. */
-	public const OPERATION = 'series.split';
 	/** Grants of the split, in the order they are checked. */
-	private const GRANTS = ['edit', 'create', 'recurrence', self::OPERATION];
+	private const GRANTS = ['edit', 'create'];
 
 	/** @param GrantPolicy $grants Current fail-closed grant policy. @param AttendeeResolver $attendees Acting account's native address. */
 	public function __construct(private GrantPolicy $grants, private AttendeeResolver $attendees) {}

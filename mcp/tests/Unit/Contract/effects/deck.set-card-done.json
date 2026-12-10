@@ -526,7 +526,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "{\n    \"confirmed\": true,\n    \"changed\": true,\n    \"id\": 7,\n    \"stackId\": 4,\n    \"boardId\": null,\n    \"title\": \"Changed after preview\",\n    \"description\": \"Kept\",\n    \"type\": \"note\",\n    \"owner\": \"owner\",\n    \"order\": 0,\n    \"archived\": false,\n    \"done\": 124,\n    \"duedate\": null,\n    \"dueAt\": null,\n    \"lastModified\": 12,\n    \"assignedUsers\": [],\n    \"overdue\": false,\n    \"url\": null\n}"
+                                "text": "{\n    \"confirmed\": true,\n    \"changed\": true,\n    \"id\": 7,\n    \"stackId\": 4,\n    \"boardId\": null,\n    \"title\": \"Changed after preview\",\n    \"description\": \"Kept\",\n    \"type\": \"note\",\n    \"color\": null,\n    \"owner\": \"owner\",\n    \"order\": 0,\n    \"archived\": false,\n    \"done\": 124,\n    \"duedate\": null,\n    \"dueAt\": null,\n    \"lastModified\": 12,\n    \"assignedUsers\": [],\n    \"overdue\": false,\n    \"url\": null\n}"
                             }
                         ]
                     }

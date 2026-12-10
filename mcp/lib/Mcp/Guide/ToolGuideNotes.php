@@ -17,6 +17,6 @@ namespace OCA\Mcp\Mcp\Guide;
  * from the schema, and a second copy is a second thing to keep in sync.
  */
 interface ToolGuideNotes {
-	/** @return list<string> short behaviour notes about this module */
+	/** @return list<string|ToolGuideNote> short behaviour notes about this module and its visible tools */
 	public function guideNotes(): array;
 }

@@ -85,6 +85,8 @@ return ['routes' => [
 	['name' => 'checkout_limit#update', 'url' => '/api/checkout-limit', 'verb' => 'PUT'],
 	['name' => 'file_read_limit#show', 'url' => '/api/file-read-limit', 'verb' => 'GET'],
 	['name' => 'file_read_limit#update', 'url' => '/api/file-read-limit', 'verb' => 'PUT'],
+	['name' => 'chat_attachments#show', 'url' => '/api/chat-attachments', 'verb' => 'GET'],
+	['name' => 'chat_attachments#update', 'url' => '/api/chat-attachments', 'verb' => 'PUT'],
 	['name' => 'tags#index', 'url' => '/api/admin/tags', 'verb' => 'GET'],
 	['name' => 'tags#update', 'url' => '/api/admin/tags', 'verb' => 'PUT'],
 	['name' => 'metadata#protectedResource', 'url' => '/.well-known/oauth-protected-resource', 'verb' => 'GET'],
@@ -94,4 +96,6 @@ return ['routes' => [
 	['name' => 'o_auth#authorize', 'url' => '/oauth/authorize', 'verb' => 'GET'],
 	['name' => 'o_auth#consent', 'url' => '/oauth/authorize', 'verb' => 'POST'],
 	['name' => 'o_auth#token', 'url' => '/oauth/token', 'verb' => 'POST'],
+	['name' => 'review_notice#dismiss', 'url' => '/api/review-notices/{id}/dismiss', 'verb' => 'POST'],
+	['name' => 'grant_fold#retry', 'url' => '/api/grant-fold/retry', 'verb' => 'POST'],
 ]];

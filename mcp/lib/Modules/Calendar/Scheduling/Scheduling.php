@@ -7,7 +7,10 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Calendar\Scheduling;
 
+use OCA\Mcp\Modules\Calendar\Locating\StoredEvent;
+
 use OCP\IAppConfig;
+use OCA\Mcp\Modules\Calendar\Presentation\GuestDisclosure;
 use Sabre\VObject\Component\VCalendar;
 use Sabre\VObject\Component\VEvent;
 use OCA\Mcp\Modules\Calendar\Presentation\CalendarMessages;
@@ -28,8 +31,9 @@ use OCA\Mcp\Modules\Calendar\Presentation\CalendarMessages;
 final class Scheduling {
 	/**
 	 * @param IAppConfig $config Nextcloud configuration
+	 * @param GuestDisclosure|null $guests Optional participant classification from admitted native objects.
 	 */
-	public function __construct(private IAppConfig $config) {}
+	public function __construct(private IAppConfig $config, private ?GuestDisclosure $guests = null) {}
 
 	/**
 	 * @return bool whether the server would try to send invitations by e-mail
@@ -43,13 +47,34 @@ final class Scheduling {
 	 * @param VCalendar|null $vcalendar object re-read after the write, or null when there is none
 	 * @param string $note sentence appended to the result, from CalendarMessages
 	 * @param VEvent|null $selected Readback of a selected occurrence; null retains the master-based whole-event report.
+	 * @param string|null $actor Actor requesting opt-in participant classification, or null for the released report.
 	 * @return array<string, mixed> the scheduling block of the tool result
 	 */
-	public function report(bool $requested, ?VCalendar $vcalendar, string $note = '', ?VEvent $selected = null): array {
+	public function report(bool $requested, ?VCalendar $vcalendar, string $note = '', ?VEvent $selected = null, ?string $actor = null): array {
 		$block = ['requested' => $requested, 'imipEnabled' => $this->imipEnabled(), 'message' => $this->message($requested, $note)];
 		$participants = $this->participants($vcalendar, $requested, $selected);
 		if ($participants !== []) {
 			$block['participants'] = $participants;
+		}
+		if ($actor !== null) {
+			$event = $selected ?? ($vcalendar === null ? null : (new StoredEvent(0, '', '', $vcalendar))->master());
+			$disclosure = $this->guests?->describe($event, $actor, $requested) ?? [];
+			if ($disclosure !== []) {
+				$block['guestDisclosure'] = $disclosure;
+
+			}
+		}
+		return $this->mask($block);
+	}
+
+	/** @param array<string,mixed> $block Native scheduling report. @return array<string,mixed> Report with private account delivery details suppressed. */
+	public function mask(array $block): array {
+		foreach ($block['participants'] ?? [] as $index => $participant) {
+			if ($participant['scheduleStatus'] === null) { continue; }
+			if (!($this->guests?->visible($participant['email']) ?? false)) {
+				$block['participants'][$index]['scheduleStatus'] = null;
+				$block['participants'][$index]['meaning'] = CalendarMessages::scheduleStatus('ausente');
+			}
 		}
 		return $block;
 	}
@@ -82,7 +107,7 @@ final class Scheduling {
 		}
 		// The guests of the master, the VEVENT without RECURRENCE-ID, wherever the object stores it: a changed occurrence
 		// keeps guests and statuses of its own, which are not those of the event.
-		$event = $selected ?? (new \OCA\Mcp\Modules\Calendar\Locating\StoredEvent(0, '', '', $vcalendar))->master() ?? $vcalendar->VEVENT;
+		$event = $selected ?? (new StoredEvent(0, '', '', $vcalendar))->master() ?? $vcalendar->VEVENT;
 		if ($event === null || !isset($event->ATTENDEE)) {
 			return [];
 		}

@@ -32,7 +32,7 @@ final class SeriesSplitWrite {
 		} catch (\Throwable $error) { $new['write'] = $this->failureState($error); }
 		$hidden = false;
 		if (in_array($new['write'], ['accepted', 'uncertain'], true)) {
-			[$new, $hidden] = $this->observe($new, $calendar, $newDocument, $split->notify, $actor);
+			[$new, $hidden] = $this->observe($new, $calendar, $newDocument, $split->notify, $actor, array_key_exists('external_guests', $arguments));
 		}
 		// Reading an uncertain outcome helps investigation but never authorizes another write.
 		if ($new['write'] !== 'accepted') { return $this->finish($new['write'], $new, $old, $split, $calendar, $actor, $hidden); }
@@ -44,7 +44,7 @@ final class SeriesSplitWrite {
 			$old['write'] = $this->writeState($response->status, 204);
 		} catch (\Throwable $error) { $old['write'] = $this->failureState($error); }
 		if (in_array($old['write'], ['accepted', 'uncertain'], true)) {
-			[$old, $hidden] = $this->observe($old, $calendar, $oldDocument, $split->notify, $actor);
+			[$old, $hidden] = $this->observe($old, $calendar, $oldDocument, $split->notify, $actor, array_key_exists('external_guests', $arguments));
 		}
 		if ($old['write'] !== 'accepted') {
 			return $this->finish($old['write'] === 'uncertain' ? 'uncertain' : 'partial', $new, $old, $split, $calendar, $actor, $hidden);
@@ -53,8 +53,8 @@ final class SeriesSplitWrite {
 	}
 
 	/** @param array<string, mixed> $stage Known URI/UID and write state. @param Calendar $calendar Admitted collection. @param VCalendar $proposal Detached proposal for comparison. @param bool $notify Scheduling opt-in. @param string $actor Confirmed actor. @return array{array<string, mixed>, bool} One independent observation; write certainty is never upgraded by a later read. */
-	private function observe(array $stage, Calendar $calendar, VCalendar $proposal, bool $notify, string $actor): array {
-		$observed = $this->readback->read($calendar, $stage['uri'], $stage['uid'], $proposal, $notify, $actor);
+	private function observe(array $stage, Calendar $calendar, VCalendar $proposal, bool $notify, string $actor, bool $discloseGuests = false): array {
+		$observed = $this->readback->read($calendar, $stage['uri'], $stage['uid'], $proposal, $notify, $actor, $discloseGuests);
 		$hidden = ($observed['hidden'] ?? false) === true; unset($observed['hidden']);
 		return [array_replace($stage, $observed), $hidden];
 	}

@@ -38,8 +38,10 @@ final class ToolTextContent {
 		$extension = strtolower(pathinfo($name, PATHINFO_EXTENSION));
 		$method = match (true) {
 			strtolower($mime) === 'application/pdf' || $extension === 'pdf' => 'pdf',
-			strtolower($mime) === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' || $extension === 'docx' => 'docx',
+			TextExtractor::isWordDocument($name, $mime) => 'docx',
 			strtolower($mime) === 'application/vnd.oasis.opendocument.text' || $extension === 'odt' => 'odt',
+			strtolower($mime) === TextExtractor::ODS || $extension === 'ods' => 'ods',
+			\OCA\Mcp\Modules\Files\Office\OfficeDocumentText::kind($name, $mime) !== null => (string)\OCA\Mcp\Modules\Files\Office\OfficeDocumentText::kind($name, $mime),
 			default => 'plain_text',
 		};
 		if ($method === 'plain_text' && TextExtractor::isTextNamed($name, $mime)) {
@@ -49,10 +51,23 @@ final class ToolTextContent {
 			return ['text' => $bytes, 'extraction_method' => $method, 'lossless' => true];
 		}
 		try {
+			if ($method === 'xlsx' || $method === 'pptx') {
+				$office = $this->extractor->office($bytes, $method);
+				return ['text' => trim(\OCA\Mcp\Platform\Text\ExtractedText::utf8($office['text'])), 'extraction_method' => $method,
+					'lossless' => false, 'lossless_reason' => 'document_extraction'] + array_diff_key($office, ['text' => true]);
+			}
 			$text = $this->extractor->extractBytes($bytes, $name, $mime, $limit, true);
 		} catch (\Throwable $error) {
 			if ($method === 'plain_text') {
 				throw $error;
+			}
+			if (($refusal = OfficeRefusals::reason($error)) !== null) {
+				return ['text' => '', 'extraction_method' => $method, 'lossless' => false,
+					'lossless_reason' => $refusal, 'notice' => (string)OfficeRefusals::notice($error)];
+			}
+			if ($error instanceof SpreadsheetTooLarge) {
+				return ['text' => '', 'extraction_method' => $method, 'lossless' => false,
+					'lossless_reason' => 'spreadsheet_too_large', 'notice' => $error->getMessage()];
 			}
 			return ['text' => '', 'extraction_method' => $method, 'lossless' => false,
 				'lossless_reason' => 'extraction_failed', 'notice' => ReadingMessages::notExtracted($name)];

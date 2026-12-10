@@ -37,7 +37,7 @@ final class FilesGuestExternalContractTest extends TestCase {
 		$this->tree->addFolder('/alice/files/Externo', ['scope' => 'external']);
 		$this->gate = new EffectsGate($this);
 		$this->wiring = new GuardedFilesWiring($this, $this->gate, fn () => $this->tree->rootFolder(), fn () => $this->tree->filesystemRoot(),
-			(new FakeShares($this))->manager());
+			(new FakeShares($this))->manager(), creation: $this->tree->exclusiveCreation());
 		$this->gate->serve(fn (): array => [$this->wiring->module()]);
 	}
 

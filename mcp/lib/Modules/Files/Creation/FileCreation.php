@@ -20,18 +20,17 @@ use OCP\Files\File;
 use OCP\Files\Folder;
 use OCP\Files\IFilenameValidator;
 use OCP\Files\InvalidPathException;
-use OCP\Files\NotEnoughSpaceException;
 use OCP\Files\NotFoundException;
-use OCP\Lock\LockedException;
 use Psr\Log\LoggerInterface;
 
 /**
  * New files: files_upload (any type, through a single-use link) and files_create (small text inline), plus the
- * write the upload route performs when the link is spent.
+ * write the upload route and protected attachment import perform.
  *
  * Every path goes through the same target(): the name is one Nextcloud accepts, the folder exists, is visible and
- * is a folder, and the name is free. Nothing here ever writes over an existing file, so there is no backup to take
- * and nothing is ever removed, not even the empty file a failed write may leave behind.
+ * is a folder, and the name is free. The write itself runs under Nextcloud's native exclusive lock on the target
+ * path across existence check, stream write, cache update and identity verification, so nothing here ever overwrites
+ * or adopts an existing file (even an empty one) and nothing is ever deleted on failure.
  *
  * Stateless: the caller passes the user's folder on every call.
  */
@@ -55,6 +54,7 @@ final class FileCreation {
 		private LockAwareWrite $locks,
 		private \OCA\Mcp\Access\FileTypes\FileTypeGuard $fileTypes,
 		private \OCA\Mcp\Platform\Backups\BackupLocation $backupLocation,
+		private ExclusiveFileCreation $exclusive,
 	) {}
 
 	/**
@@ -179,8 +179,7 @@ final class FileCreation {
 	/**
 	 * Where a new file would go, after every check that does not depend on who asks: the name is one Nextcloud
 	 * accepts, the path is outside the backup folder, the folder exists, is visible and is a folder, and the name
-	 * is free. The upload route asks again when the link is spent, so a name that appeared or a folder that went
-	 * away since the plan is refused there too.
+	 * is free.
 	 *
 	 * @param Folder $root the user's folder
 	 * @param string $path full path of the new file, as the agent wrote it
@@ -221,32 +220,23 @@ final class FileCreation {
 	}
 
 	/**
-	 * Creates the file and writes its content, never over a file with somebody else's content.
-	 *
-	 * Nextcloud has no create-if-absent: Folder::newFile() with content overwrites a file that appeared since the
-	 * check. So the file is first created empty — newFile() without content is View::touch(), which keeps the bytes
-	 * of a file that is already there — and a file that turns out not to be empty belongs to somebody else and is
-	 * left alone. Right before the content is written the file is read again, and any change since the creation (its
-	 * id, its ETag, a size) is a 409 that writes nothing.
-	 *
-	 * What stays possible: an EMPTY file with the same name that another client created in the instant before ours
-	 * is taken over, and a client writing that very name between the second read and our write overwrites us or is
-	 * overwritten as with any other write, its content kept as a version. A write that fails after the empty file
-	 * appeared leaves it in place and names it; nothing is deleted. A lock taken on the new file before its content arrives
-	 * (files_lock, also a WebDAV token lock the storage would not refuse) is checked right before the content.
+	 * Creates the file and writes its content with the native exclusive lock when enabled. Otherwise checks the
+	 * name and the empty node identity through the node API before writing.
 	 *
 	 * @param Folder $folder destination folder, already checked
 	 * @param string $name file name, already validated
 	 * @param string|resource $content the bytes; '' creates an empty file
-	 * @param string|null $userId user the file is written for, whose locks are checked; null skips the check
-	 * @param bool $asUser whether the write runs as that user; false on the upload link, which has no session
+	 * @param string|null $userId user the file is written for, whose own view names the file; null names it by its
+	 *                            basename only
+	 * @param bool $asUser Whether the request acts as the user.
 	 * @return File the new file
-	 * @throws FileExists when the name is taken before the creation, or the file changed before the write
+	 * @throws FileExists when the name is taken or the file identity changes before writing
 	 * @throws ArgumentValidationException when the storage refuses the name
-	 * @throws ToolFailure for a lock ({@see \OCA\Mcp\Platform\FileAccess\LockWriteFailure}) or a full quota before the file exists; after it, a {@see FileCreationFailure} with the reason and the file left
+	 * @throws ToolFailure for unavailable locking, lock contention or full quota before the file exists; after it, a {@see FileCreationFailure} naming the file left
 	 */
 	public function write(Folder $folder, string $name, mixed $content, ?string $userId = null, bool $asUser = true): File {
-		return (new FileCreationWriter($this->visibilityGuard, $this->logger, $this->locks, $this->fileTypes))->write($folder, $name, $content, $userId, $asUser);
+		return (new FileCreationWriter($this->visibilityGuard, $this->logger, $this->locks, $this->fileTypes, $this->exclusive))
+			->write($folder, $name, $content, $userId, $asUser);
 	}
 
 	/**

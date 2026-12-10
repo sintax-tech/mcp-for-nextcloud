@@ -30,7 +30,7 @@ use OCP\EventDispatcher\IEventDispatcher;
  *
  * It writes, so its operation is the separate grant `mail.flags`, which starts denied like every operation but read
  * ({@see GrantPolicy::defaultGranted()}), also for policies stored before it existed: neither `mail.read`,
- * `mail.messages` nor `mail.attachments` opens it, and it needs none of them (what they would show is left out of its
+ * `mail.read_attachments` opens it, and it needs none of them (what they would show is left out of its
  * plan without them). The registry asks for `confirm` and shows the plan first. It carries the app id, so it is hidden
  * while Mail is not enabled for the user or is older than MCP supports.
  */

@@ -27,7 +27,7 @@ final class SeriesSplitConservationTest extends SeriesSplitWriteCase {
 
 	/** @return void An intentional recurrence edit changes only the new tail; the migrated snapshot still identifies the untouched original partition. */
 	public function testReadbackUsesTheExplicitNewPatternWithoutInventingLossInTheOriginalPrefix(): void {
-		$this->recurrenceGrants = ['edit', 'create', 'recurrence', 'series.split'];
+		$this->calendarGrants = ['edit', 'create'];
 		$this->store->addObject(1, 'split.ics', SeriesSplitCalendars::calendar("UID:split\nDTSTAMP:20260301T000000Z\n"
 			. "DTSTART;VALUE=DATE:20260401\nDTEND;VALUE=DATE:20260402\nRRULE:FREQ=DAILY;COUNT=6\nSUMMARY:Changed pattern"));
 		$prepared = $this->writeHandlers['calendar_update_event']->prepare(['calendar' => self::PERSONAL, 'uid' => 'split',
@@ -48,7 +48,7 @@ final class SeriesSplitConservationTest extends SeriesSplitWriteCase {
 
 	/** @return void An explicit equivalent exclusion must preserve PERIOD duration and EXDATE parameters in the stored readback, not merely their nominal identities. */
 	public function testExplicitEquivalentExclusionsPreserveTheImportedPeriodAndExclusionNodes(): void {
-		$this->recurrenceGrants = ['edit', 'create', 'recurrence', 'series.split'];
+		$this->calendarGrants = ['edit', 'create'];
 		$source = SeriesSplitCalendars::calendar("UID:split\nDTSTAMP:20260301T000000Z\nDTSTART:20260316T090000Z\nDTEND:20260316T100000Z\n"
 			. "RRULE:FREQ=WEEKLY;COUNT=6\nRDATE;VALUE=PERIOD:20260401T090000Z/PT2H\n"
 			. "EXDATE;TZID=Europe/Berlin;X-KEEP=imported:20260406T110000\nSUMMARY:Imported durations");

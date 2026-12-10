@@ -20,6 +20,7 @@ use OCA\Mcp\Modules\Mail\Integration\MailGateway;
 use OCA\Mcp\Modules\Mail\Reading\MailMessageTools;
 use OCA\Mcp\Modules\Mail\MailModule;
 use OCA\Mcp\Modules\Mail\Moving\MailMoveTools;
+use OCA\Mcp\Modules\Mail\Sending\MailDraftSnapshot;
 use OCA\Mcp\Modules\Mail\Sending\MailSendTools;
 use OCA\Mcp\Mcp\Confirmation\PlanState;
 use OCP\App\IAppManager;
@@ -74,7 +75,9 @@ final class MailWritesEffectsContractTest extends TestCase {
 			->withFolder(self::BARE_ACCOUNT, ['id' => 20, 'name' => 'INBOX'])
 			->withMessage(self::INBOX, ['id' => 50, 'subject' => 'Orçamento'])
 			->withMessage(self::INBOX, ['id' => 51, 'subject' => 'Contrato'])
-			->withMessage(self::INBOX, ['id' => 52, 'subject' => 'Reunião']);
+			->withMessage(self::INBOX, ['id' => 52, 'subject' => 'Reunião'])
+			->withMessage(self::DRAFTS, ['id' => 60, 'subject' => 'Saved draft'])
+			->withMessage(self::DRAFTS, ['id' => 61, 'subject' => 'Another draft']);
 		$this->app->accountSettings[self::ACCOUNT] = ['sent' => self::SENT, 'drafts' => self::DRAFTS];
 		$this->app->deleteEvent = \OCA\Mail\Events\MessageDeletedEvent::class;
 		$this->gate = new EffectsGate($this);
@@ -90,7 +93,14 @@ final class MailWritesEffectsContractTest extends TestCase {
 		$links = FakeMailLinks::create($this);
 		$events = $this->createMock(IEventDispatcher::class);
 		$timezone = new UserTimezone($config);
-		return \OCA\Mcp\Tests\Unit\Tools\Mail\MailTestModule::build($this->app, $timezone, $links, new PlanState($config), $policy, $apps, $this->createMock(ITempManager::class), $events);
+		$snapshot = $this->createStub(MailDraftSnapshot::class);
+		$snapshot->method('read')->willReturnCallback(static function (string $actor, array $found): array {
+			$subject = $found['message']->getSubject();
+			return ['generation' => '2', 'digest' => hash('sha256', $subject),
+				'fields' => ['to' => ['bob@example.com'], 'cc' => [], 'bcc' => [], 'subject' => $subject, 'body' => 'Approved draft body.', 'html' => false],
+				'plainAlternative' => null, 'attachments' => []];
+		});
+		return \OCA\Mcp\Tests\Unit\Tools\Mail\MailTestModule::build($this->app, $timezone, $links, new PlanState($config), $policy, $apps, $this->createMock(ITempManager::class), $events, draftSnapshot: $snapshot);
 	}
 
 	/** @return void mail_send_message with To, Cc and Bcc: plan, strict confirm, PlanChanged, the Outbox send, every refusal */
@@ -113,6 +123,22 @@ final class MailWritesEffectsContractTest extends TestCase {
 		$this->assertSame([['email' => 'bob@example.com', 'label' => 'bob@example.com']], $sent['to']);
 		$this->assertSame([['email' => 'carol@example.com', 'label' => 'carol@example.com']], $sent['cc']);
 		$this->assertSame([['email' => 'auditoria@example.com', 'label' => 'auditoria@example.com']], $sent['bcc']);
+	}
+
+	/** @return void A synchronized draft is read and confirmed again before one native send. */
+	public function testSendingASavedDraft(): void {
+		$flow = (new CriticalFlow('send-draft', 'mail_send_draft', 'mail', 'send',
+			fn (): array => ['draft_id' => ($this->app->messages[60]['onServer'] ?? true) ? 60 : 61],
+			fn (): array => ['outbox' => $this->app->outbox, 'calls' => $this->writes()]))
+			->changing(function (): void {
+				$this->app->messages[60]['subject'] = 'Revised draft';
+			})
+			->hiding(fn () => $this->gate->grant('mail', 'read', false), fn () => $this->gate->grant('mail', 'read', true));
+		(new FlowRunner($this, $this->gate, 'mail'))->run($flow);
+		$this->assertSame(['outbox:save', 'outbox:read', 'outbox:consume-draft', 'outbox:send'], $this->writes());
+		$this->assertFalse($this->app->messages[60]['onServer']);
+		$this->assertSame('Revised draft', $this->app->outbox[0]['subject']);
+		$this->assertNull($this->app->outbox[0]['sendAt']);
 	}
 
 	/** @return void mail_create_draft with Bcc: plan, strict confirm, PlanChanged, the draft appended, every refusal */

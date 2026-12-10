@@ -23,6 +23,7 @@ final class FilesPlanRenderer {
 			$lines = match ($tool) {
 				'files_delete' => \OCA\Mcp\Modules\Files\Deletion\DeletePlanText::lines($plan),
 				'files_edit', 'files_replace' => EditingPlanText::content($tool, $plan),
+				'files_office_docx_replace' => DocxPlanText::lines($plan),
 				'files_checkout' => CheckoutPlanText::checkout($plan),
 				'files_copy' => ReorganizationPlanText::copy($plan),
 				'files_mkdir' => ReorganizationPlanText::mkdir($plan),
@@ -37,6 +38,10 @@ final class FilesPlanRenderer {
 				'files_set_tag' => TaggingPlanText::set($plan),
 				'files_add_comment' => CommentingPlanText::add($plan),
 				'files_set_favorite' => FavoritePlanText::set($plan),
+				'files_office_pptx_replace' => OfficePptxPlanText::replace($plan),
+				'files_office_xlsx_set_cells' => XlsxPlanText::cells($plan),
+				'files_import_attachment' => ImportPlanText::import($plan),
+				'files_replace_with_attachment' => ImportPlanText::replace($plan),
 				default => null,
 			};
 		} catch (\Throwable) {

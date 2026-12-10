@@ -106,6 +106,30 @@ final class GroupGrantRows {
 	}
 
 	/**
+	 * Adds one Allow row of a catalog operation; only the grant fold of an upgrade calls it, under the policy mutex.
+	 * @param string $gid Exact group identity.
+	 * @param string $module Catalog module.
+	 * @param string $operation Catalog operation of that module.
+	 * @return void
+	 * @throws \LogicException Outside a transaction.
+	 * @throws InvalidArgumentException For a pair outside the catalog.
+	 */
+	public function add(string $gid, string $module, string $operation): void {
+		if (!$this->db->inTransaction()) {
+			throw new \LogicException('Group grants require a policy transaction');
+		}
+		if (!\OCA\Mcp\Access\Grants\GrantPolicy::inCatalog($module, $operation)) {
+			throw new InvalidArgumentException('Unknown group grant');
+		}
+		$qb = $this->db->getQueryBuilder();
+		$qb->insert('mcp_group_grants')
+			->setValue('group_key', $qb->createNamedParameter(hash('sha256', "group\0" . $gid)))
+			->setValue('group_id', $qb->createNamedParameter($gid))
+			->setValue('module', $qb->createNamedParameter($module))
+			->setValue('operation', $qb->createNamedParameter($operation))->executeStatement();
+	}
+
+	/**
 	 * Normal policy replacement and lifecycle cleanup preserve unknown rows for explicit admin cleanup.
 	 * @param string $gid Exact group identity.
 	 * @return int Known rows removed.

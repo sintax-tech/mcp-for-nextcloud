@@ -138,7 +138,7 @@ final class CheckoutCreateTest extends TestCase {
 		$this->controller = new StagedCreateController('mcp', $request, CheckoutFlowFixture::build($root, $this->session, $temp, $time, $this->policy,
 			$this->store, $this->hasher, $checkout, new FileBackup($apps, $users, $time, $config),
 			new SharedWriteGuard($access), $access, $this->logger, null, $users, $this->guard,
-			new FileCreation($access, new SharedWriteGuard($access), $checkout, $this->filenames, $guard, $this->createMock(LoggerInterface::class), $this->locks->service($this), fileTypes: \OCA\Mcp\Tests\Unit\Access\FileTypes\FileTypePolicyFixture::off($this), backupLocation: new \OCA\Mcp\Platform\Backups\BackupLocation($this->createMock(\OCA\Mcp\Platform\Backups\BackupSettingsDocument::class))),
+			new FileCreation($access, new SharedWriteGuard($access), $checkout, $this->filenames, $guard, $this->createMock(LoggerInterface::class), $this->locks->service($this), fileTypes: \OCA\Mcp\Tests\Unit\Access\FileTypes\FileTypePolicyFixture::off($this), backupLocation: new \OCA\Mcp\Platform\Backups\BackupLocation($this->createMock(\OCA\Mcp\Platform\Backups\BackupSettingsDocument::class)), exclusive: $this->tree->exclusiveCreation()),
 			$this->locks->service($this), fileTypes: \OCA\Mcp\Tests\Unit\Access\FileTypes\FileTypePolicyFixture::off($this)));
 		$this->controller->route = ['token' => self::TOKEN];
 	}
@@ -546,19 +546,16 @@ final class CheckoutCreateTest extends TestCase {
 		$this->assertFalse($this->spent());
 	}
 
-	/** M1: the file changes between the empty creation and the write: 409, and what the other client wrote stays. */
+	/** An empty file created in the race window before LOCK_EXCLUSIVE is refused with 409 and never adopted. */
 	public function testAChangeBetweenTheCreationAndTheWriteIsRefused(): void {
 		$this->issue();
-		$this->tree->beforeGet = function (string $path): void {
-			if ($path === self::FILE) {
-				$this->tree->beforeGet = null;
-				$this->tree->nodes[$path]['content'] = 'do outro';
-				$this->tree->nodes[$path]['etag'] .= '+';
-			}
+		$this->tree->beforeCreate = function (string $path): void {
+			$this->tree->addFile($path, '', 'application/octet-stream');
 		};
 		$response = $this->controller->upload();
 		$this->assertSame(409, $response->getStatus());
-		$this->assertSame('do outro', $this->tree->nodes[self::FILE]['content']);
+		$this->assertSame(\OCA\Mcp\Modules\Files\Presentation\CreationMessages::fileExists(), $this->text($response));
+		$this->assertSame('', $this->tree->nodes[self::FILE]['content']);
 		$this->assertNotContains('write ' . self::FILE, $this->tree->ops);
 	}
 
@@ -591,16 +588,20 @@ final class CheckoutCreateTest extends TestCase {
 		}
 	}
 
-	/** A WebDAV token lock on the new file, which the storage would not refuse: the check before the content gives 423. */
+	/** A concurrent native lock on the target path refuses before any file is created, returning 423. */
 	public function testATokenLockOnTheNewFileIsALockedRefusal(): void {
 		$this->issue();
-		$this->tree->afterCreate = function (string $path): void {
-			$this->locks->put(new \OCA\Mcp\Tests\Unit\Platform\FileAccess\FakeLock($this->tree->nodes[$path]['id'], \OCP\Files\Lock\ILock::TYPE_TOKEN, 'pedro'));
-		};
-		$response = $this->controller->upload();
-		$this->assertSame(423, $response->getStatus());
-		$this->assertStringContainsString('It was locked through a WebDAV client', $this->text($response));
-		$this->assertSame('', $this->tree->nodes[self::FILE]['content']);
+		$key = $this->tree->lockKey(self::FILE);
+		$this->tree->locking->acquireLock($key, \OCP\Lock\ILockingProvider::LOCK_EXCLUSIVE);
+		try {
+			$response = $this->controller->upload();
+			$this->assertSame(423, $response->getStatus());
+			$this->assertSame(CommonMessages::locked(), $this->text($response));
+			$this->assertArrayNotHasKey(self::FILE, $this->tree->nodes);
+			$this->assertSame([], $this->tree->ops);
+		} finally {
+			$this->tree->locking->releaseLock($key, \OCP\Lock\ILockingProvider::LOCK_EXCLUSIVE);
+		}
 	}
 
 	/** A files_lock refusal at write time (Text opened the new file in between) is a 423 that says the file is locked. */

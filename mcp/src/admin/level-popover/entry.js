@@ -46,13 +46,22 @@
 					return
 				}
 			}
-			context.current = { uid, module, trigger, inherited: null, loading: true, unavailable: false, saving: false, operationsOpen: false }
+			const user = context.userOf(uid)
+			if (!user) return
+			const loading = module !== undefined && !context.denyOnly(user, module) && !context.moduleDenied(user, module)
+			context.current = { uid, module, trigger, inherited: null, loading, unavailable: false, saving: false, operationsOpen: module !== undefined && !loading }
 			trigger.setAttribute('aria-expanded', 'true')
 			context.render()
 			context.popover.hidden = false
 			context.place(trigger)
-			;(context.popover.querySelector('input:checked') || context.popover.querySelector('input'))?.focus()
-			context.loadInherited(context.current)
+			;(context.popover.querySelector('input:checked') || context.popover.querySelector('input')
+				|| context.popover.querySelector('select') || context.findFocusKey(context.popover, 'module-denial') || context.popover.querySelector('button'))?.focus()
+			if (loading) context.loadInherited(context.current)
+		}
+
+		/** Opens the existing popover with a module selection for either matrix view. */
+		function openPicker(trigger, uid) {
+			context.open(trigger, uid, undefined)
 		}
 
 		/** Close the current preview or popover and restore focus when requested.
@@ -74,6 +83,6 @@
 			window.dispatchEvent?.(new Event('mcp-level-popover-closed'))
 		}
 
-		Object.assign(context, { place, open, close })
+		Object.assign(context, { place, open, openPicker, close })
 	}
 })((globalThis.window || globalThis).OCA.Mcp.Admin)

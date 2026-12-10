@@ -117,7 +117,7 @@ final class MailHordeSurfaceContractTest extends TestCase {
 
 	/**
 	 * lib/ names no Horde class outside the list, and only the body and attachment preflights, the flag store and the move
-	 * store name any.
+	 * store and tag session name any.
 	 *
 	 * @return void
 	 */
@@ -128,15 +128,16 @@ final class MailHordeSurfaceContractTest extends TestCase {
 			if ($file->getExtension() !== 'php') {
 				continue;
 			}
-			preg_match_all("/'(Horde_\\w+)'/", (string)file_get_contents($file->getPathname()), $matches);
-			foreach ($matches[1] as $class) {
+			preg_match_all("~'(Horde_\w+)'|\\\\(Horde_\w+)::~", (string)file_get_contents($file->getPathname()), $matches, PREG_SET_ORDER);
+			foreach ($matches as $match) {
+				$class = $match[2] ?? $match[1];
 				$this->assertArrayHasKey($class, NextcloudApiUsage::HORDE, $file->getPathname() . " names $class");
 				$users[basename($file->getPathname())] = true;
 			}
 		}
 		$names = array_keys($users);
 		sort($names);
-		$this->assertSame(['MailAttachmentPreflight', 'MailBodyPreflight', 'MailDraftAttachmentReceipt', 'MailFlagStore', 'MailMoveStore', 'MailSavePreflight'], array_map(static fn (string $name): string => pathinfo($name, PATHINFO_FILENAME), $names));
+		$this->assertSame(['MailAttachmentPreflight', 'MailBodyPreflight', 'MailDraftAttachmentReceipt', 'MailDraftMime', 'MailFlagStore', 'MailMoveStore', 'MailSavePreflight', 'MailTagSession'], array_map(static fn (string $name): string => pathinfo($name, PATHINFO_FILENAME), $names));
 	}
 
 	/**

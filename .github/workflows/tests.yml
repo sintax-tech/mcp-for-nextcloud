@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
-# Verification-only CI: runs the PHPUnit suite on every PHP version the app supports.
+# Verification-only CI: runs PHPUnit on every supported PHP version and checks the frontend and its packaged bundles.
 # It never publishes, releases or uploads anything.
 
 name: Tests
@@ -101,3 +101,33 @@ jobs:
       - name: Run the Mail HTML draft tests
         run: vendor/bin/phpunit --fail-on-empty-test-suite --filter MailDraftHtml tests/Unit
         working-directory: mcp
+
+  frontend:
+    name: Frontend and packaged bundles
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: mcp
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Set up PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2 (2.40.0)
+        with:
+          php-version: '8.2'
+          extensions: mbstring, intl, gd, zip, sqlite3
+          coverage: none
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24.21.0'
+      - name: Install PHP dependencies for frontend fixtures
+        run: composer install --no-interaction --no-progress
+      - name: Build the package and run the frontend tests
+        shell: bash
+        run: |
+          sh scripts/package.sh | tee "$RUNNER_TEMP/mcp-package.log"
+          MCP_PACKAGE="$(tail -n 1 "$RUNNER_TEMP/mcp-package.log")" node --test tests/Frontend/*.test.cjs

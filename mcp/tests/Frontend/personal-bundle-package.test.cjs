@@ -78,7 +78,18 @@ function personalPage(ids, server) {
 
 const PERSONAL_IDS = ['mcp-connections', 'mcp-connections-table', 'mcp-connections-prev', 'mcp-connections-next', 'mcp-connections-page-info', 'mcp-connections-status', 'mcp-my-scope-status', 'mcp-my-scope-list']
 const row = { id: 7, uid: 'alice', displayName: 'Alice', client: { host: 'claude.ai' }, createdAt: 1, expiresAt: 2 }
-const scope = { modules: { files: { mode: 'unrestricted', items: [] }, calendar: { mode: 'restricted', items: [{ found: true, name: 'Personal' }] }, tasks: { mode: 'unrestricted', items: [] } } }
+const scope = {
+	modules: {
+		files: { mode: 'unrestricted', items: [] },
+		calendar: { mode: 'restricted', items: [{ found: true, name: 'Personal' }] },
+		tasks: { mode: 'unrestricted', items: [] },
+		deck: { mode: 'unrestricted', items: [] },
+		mail: { mode: 'unrestricted', items: [] },
+		tables: { mode: 'unrestricted', items: [] },
+		notes: { mode: 'unrestricted', items: [] },
+		talk: { mode: 'unrestricted', items: [] },
+	},
+}
 
 test('MCP_PACKAGE names a readable package archive', { skip }, () => {
 	assert.notEqual(process.env.MCP_PACKAGE, '', 'MCP_PACKAGE is set but empty')
@@ -88,7 +99,12 @@ test('MCP_PACKAGE names a readable package archive', { skip }, () => {
 
 test('the packaged personal bundle is the manifest joined as the builder joins it', { skip }, () => {
 	const fragments = loadManifest(path.join(app, 'src/settings.manifest'))
-	assert.deepEqual(fragments, ['shared/connections.js', 'settings/my-scope.js'])
+	assert.deepEqual(fragments, [
+		'shared/connections.js',
+		'settings/my-scope.js',
+		'settings/my-marks-picker.js',
+		'settings/my-marks.js',
+	])
 	const expected = fragments.map((fragment) => '/* ' + fragment + ' */\n' + fs.readFileSync(path.join(app, 'src', fragment), 'utf8')).join(';\n')
 	assert.equal(extractMember(archive, 'mcp/js/mcp-personal.js'), expected)
 })
@@ -103,7 +119,16 @@ test('the packaged personal bundle lists, revokes and reads the scope on the per
 	vm.runInNewContext(extractMember(archive, 'mcp/js/mcp-personal.js'), page)
 	await tick()
 	assert.equal(nodes['mcp-connections-table'].tBodies[0].children.length, 1)
-	assert.deepEqual(nodes['mcp-my-scope-list'].children.map((li) => li.textContent), ['Files: every folder', 'Calendar: only Personal', 'Tasks: every task list'])
+	assert.deepEqual(nodes['mcp-my-scope-list'].children.map((li) => li.textContent), [
+		'Files: every folder',
+		'Calendar: only Personal',
+		'Tasks: every task list',
+		'Deck: every board',
+		'Mail: every account',
+		'Tables: every table',
+		'Notes: every folder',
+		'Talk: every conversation',
+	])
 	nodes['mcp-connections-table'].tBodies[0].children[0].find('button').onclick()
 	await tick()
 	assert.equal(calls.filter((call) => call.startsWith('DELETE')).length, 1)

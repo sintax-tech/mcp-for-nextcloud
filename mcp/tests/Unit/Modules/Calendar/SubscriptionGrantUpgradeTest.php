@@ -7,45 +7,59 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Unit\Modules\Calendar;
 
-use OCA\Mcp\Access\Grants\{GrantCatalog, GrantPolicy};
-use OCA\Mcp\Tests\Unit\{ArrayGroupBackend, InMemoryConfig};
-use OCA\Mcp\Tests\Unit\OAuth\Storage\InMemoryOAuthStore;
+use OCA\Mcp\Access\Grants\GrantPolicy;
+use OCA\Mcp\Access\Grants\Migration\CalendarGrantFold;
+use OCA\Mcp\Access\Grants\Migration\FilesGrantFold;
+use OCA\Mcp\Access\Grants\Migration\GrantFoldRunner;
+use OCA\Mcp\Access\Grants\Migration\GrantFolds;
+use OCA\Mcp\Tests\Unit\Access\Grants\Migration\GrantFoldRig;
 use PHPUnit\Framework\TestCase;
 
-/** Upgrading existing Calendar Full grants never grants external feed access. */
+/** PM-74 applies the final Calendar grants to stored individual and group policies of 1.5.0. */
 final class SubscriptionGrantUpgradeTest extends TestCase {
-	private const OLD_FULL = ['read', 'create', 'edit', 'move', 'delete', 'transfer', 'availability', 'recurrence'];
-
-	/** Installation and unconfigured users default to denial, without policy writes. */
-	public function testInstallationDeniesSubscriptions(): void {
-		self::assertContains('subscriptions', GrantCatalog::CATALOG['calendar']);
-		self::assertFalse(GrantPolicy::defaultGranted('calendar', 'subscriptions'));
-		$data = new InMemoryConfig();
-		self::assertFalse(InMemoryConfig::policy($data->mock($this), new InMemoryOAuthStore())->granted('alice', 'calendar', 'subscriptions'));
-		self::assertSame([], $data->user);
+	public function testFreshInstallStartsWithReadOnlyAndNoMigrationNotice(): void {
+		$rig = new GrantFoldRig($this);
+		$rig->runner->markInstalled(GrantFolds::all());
+		self::assertTrue(GrantPolicy::defaultGranted('calendar', 'read'));
+		foreach (['create', 'edit', 'delete', 'external_guests'] as $operation) {
+			self::assertFalse(GrantPolicy::defaultGranted('calendar', $operation));
+		}
+		foreach (['subscriptions', 'recurrence', 'occurrence.edit', 'occurrence.delete', 'series.split'] as $operation) {
+			self::assertFalse(GrantPolicy::inCatalog('calendar', $operation));
+		}
+		self::assertNull($rig->notices->get(GrantFoldRunner::NOTICE));
 	}
 
-	/** Persisted user and group Full cells stay unchanged when the new catalog is read after reopening policy. */
-	public function testOldUserAndGroupFullStayDeniedAfterUpgrade(): void {
-		$data = new InMemoryConfig();
-		$data->groupBackends = [new ArrayGroupBackend(static fn (): array => ['team' => ['bob']])];
-		$config = $data->mock($this);
-		$old = InMemoryConfig::policy($config, new InMemoryOAuthStore());
-		foreach (self::OLD_FULL as $operation) {
-			$old->setGrant('alice', 'calendar', $operation, true);
+	public function testUpgradePreservesBaseWritesAndReadWithExplicitSubscriptionDenials(): void {
+		$rig = new GrantFoldRig($this);
+		$rig->data->user['ana']['mcp'] = ['grant_calendar_read' => '1', 'grant_calendar_edit' => '1',
+			'grant_calendar_delete' => '1', 'grant_calendar_create' => '1'];
+		$rig->data->user['bia']['mcp'] = ['grant_calendar_subscriptions' => '1', 'grant_calendar_occurrence.delete' => '1'];
+		$rig->data->user['caio']['mcp'] = ['grant_calendar_subscriptions' => '0'];
+		$rig->data->user['fabi']['mcp'] = ['grant_calendar_edit' => '1', 'grant_calendar_delete' => '1',
+			'grant_calendar_create' => '1', 'grant_calendar_recurrence' => '0'];
+		$rig->group('readers', ['calendar' => ['read']], ['dani']);
+		$rig->group('feed-readers', ['calendar' => ['read', 'subscriptions']], ['eva']);
+		$rig->data->user['eva']['mcp'] = ['grant_calendar_subscriptions' => '0'];
+		$rig->group('editors', ['calendar' => ['edit', 'series.split', 'recurrence']], []);
+
+		self::assertSame([CalendarGrantFold::ID, '1.6.0-mail', FilesGrantFold::ID], $rig->runner->run(GrantFolds::all()));
+		self::assertSame(['grant_calendar_create' => '1', 'grant_calendar_delete' => '1', 'grant_calendar_edit' => '1',
+			'grant_calendar_read' => '1'], $rig->values('ana'));
+		self::assertSame([], $rig->values('bia'));
+		self::assertSame(['grant_calendar_read' => '0'], $rig->values('caio'));
+		self::assertSame([], $rig->values('dani'));
+		self::assertSame(['grant_calendar_read' => '0'], $rig->values('eva'));
+		self::assertSame(['grant_calendar_create' => '0', 'grant_calendar_delete' => '0', 'grant_calendar_edit' => '0'], $rig->values('fabi'));
+		self::assertSame(['calendar' => ['read']], $rig->rows('readers'));
+		self::assertSame(['calendar' => ['edit']], $rig->rows('editors'));
+		$review = $rig->notices->get(GrantFoldRunner::NOTICE)['items'] ?? [];
+		$review = array_filter($review, static fn (array $item): bool => $item['module'] === 'calendar');
+		$changes = array_map(static fn (array $item): string => implode(':', [$item['scope'], $item['subject'], $item['operation'], $item['change']]), $review);
+		foreach (['default::read:widened', 'group:readers:read:widened', 'user:caio:read:lost', 'user:eva:read:lost', 'user:ana:read:widened', 'user:ana:edit:widened',
+			'user:ana:create:widened', 'user:ana:delete:widened', 'user:bia:delete:absorbed',
+			'user:fabi:create:lost', 'user:fabi:edit:lost', 'user:fabi:delete:lost'] as $expected) {
+			self::assertContains($expected, $changes);
 		}
-		InMemoryConfig::groupPolicy($config, 'team', ['calendar' => self::OLD_FULL]);
-		$db = InMemoryConfig::groupDatabase($config)->dbal;
-		$rows = $db->fetchAllAssociative('SELECT * FROM mcp_group_grants ORDER BY module, operation');
-		$saved = [$data->user, $data->app, $data->revision, $data->authEpoch];
-		$fresh = InMemoryConfig::policy($config, new InMemoryOAuthStore());
-		foreach (['alice', 'bob', 'new-user'] as $uid) {
-			self::assertFalse($fresh->granted($uid, 'calendar', 'subscriptions'));
-		}
-		self::assertSame($saved, [$data->user, $data->app, $data->revision, $data->authEpoch]);
-		self::assertSame($rows, $db->fetchAllAssociative('SELECT * FROM mcp_group_grants ORDER BY module, operation'));
-		$fresh->setGrant('alice', 'calendar', 'subscriptions', true);
-		self::assertTrue($fresh->granted('alice', 'calendar', 'subscriptions'));
-		self::assertFalse($fresh->granted('bob', 'calendar', 'subscriptions'));
 	}
 }

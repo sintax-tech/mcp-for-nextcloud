@@ -32,7 +32,8 @@ final class ReplacementReceipt {
 	 * @param Folder $root Actor root.
 	 * @param string $userId Actor UID.
 	 * @param string $path Normalized actor-relative path of the replaced file.
-	 * @param string $content Bytes that were written.
+	 * @param int $size How many bytes were written.
+	 * @param string $sha256 SHA-256 of those bytes.
 	 * @param array{fileId:int, size:int, etag:string} $previous The file as found right before the copy.
 	 * @param string $copy Verified copy path, or empty for the authorized suspension.
 	 * @param bool $uncertain Whether the write itself failed unexpectedly.
@@ -40,7 +41,7 @@ final class ReplacementReceipt {
 	 *         copy and whether all of it matches.
 	 * @throws PolicyUnavailable When the Files scope cannot be read.
 	 */
-	public function read(Folder $root, string $userId, string $path, string $content, array $previous, string $copy, bool $uncertain): array {
+	public function read(Folder $root, string $userId, string $path, int $size, string $sha256, array $previous, string $copy, bool $uncertain): array {
 		$base = [
 			'path' => $path,
 			'replaced' => $previous,
@@ -66,9 +67,9 @@ final class ReplacementReceipt {
 				&& (int)$after->getId() === $receipt['fileId']
 				&& (int)$after->getSize() === $receipt['size']
 				&& (string)$after->getEtag() === $receipt['etag']
-				&& $receipt['size'] === strlen($content)
+				&& $receipt['size'] === $size
 				&& $receipt['etag'] !== ''
-				&& hash_equals(hash('sha256', $content), $actual)
+				&& hash_equals($sha256, $actual)
 				&& $backupVerified;
 			return $base + $receipt + ['sha256' => $actual, 'outcome' => $verified ? 'replaced' : 'uncertain', 'verified' => $verified];
 		} catch (PolicyUnavailable $e) {

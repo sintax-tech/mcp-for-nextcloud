@@ -29,10 +29,12 @@ try {
 		copy($source, $dest);
 	}
 	mkdir($tree . '/lib/public/Notification', recursive: true);
-	copy(__DIR__ . '/../notifications-native/' . $major . '/INotification.php', $tree . '/lib/public/Notification/INotification.php');
+	foreach (['INotification', 'INotifier', 'UnknownNotificationException'] as $public) {
+		copy(__DIR__ . '/../notifications-native/' . $major . '/' . $public . '.php', $tree . '/lib/public/Notification/' . $public . '.php');
+	}
 	$fixture = require $target;
 	$parser = new SourceParser($tree);
-	foreach (['OCA\\Notifications\\Handler', 'OCA\\Notifications\\Push', 'OCA\\Notifications\\Exceptions\\NotificationNotFoundException', 'OCP\\Notification\\INotification'] as $class) {
+	foreach (['OCA\\Notifications\\Handler', 'OCA\\Notifications\\Push', 'OCA\\Notifications\\Exceptions\\NotificationNotFoundException', 'OCP\\Notification\\INotification', 'OCP\\Notification\\INotifier', 'OCP\\Notification\\UnknownNotificationException'] as $class) {
 		$surface = $parser->surface($class);
 		if ($surface === null) throw new RuntimeException('Missing pinned Notifications surface: ' . $class);
 		$fixture['classes'][$class] = $surface;

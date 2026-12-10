@@ -92,6 +92,41 @@ final class ProtectedFileReplacement implements FileReplacement {
 
 	/** {@inheritDoc} */
 	public function replace(string $userId, string $path, string $content, bool $shared, int $fileId, string $etag): array {
+		return $this->replaceWith($userId, $path, $shared, $fileId, $etag, null, $content, strlen($content), hash('sha256', $content));
+	}
+
+	/**
+	 * The replacement whose bytes are fetched only once the file passed every check before the copy: same id, scope,
+	 * visibility, type policy and confirm_shared. The source runs once; when it fails, nothing was copied or written.
+	 * After it, the pre-write copy checks the ETag read before the download, so a file changed meanwhile is refused.
+	 *
+	 * @param string $userId Actor UID.
+	 * @param string $path Path of the existing file.
+	 * @param callable(): \OCA\Mcp\Modules\Files\Importing\DownloadedAttachment $source the bytes, fetched once; closed here
+	 * @param bool $shared Shared-write confirmation.
+	 * @param int $fileId File inspected before.
+	 * @param string $etag ETag the write must still find.
+	 * @return array<string,mixed> Read-back receipt naming the copy or its suspension, or the shared confirmation.
+	 * @throws ToolFailure when the file or the source refuses; with a refusing source the file is untouched
+	 * @throws PolicyUnavailable When the Files scope cannot be read.
+	 */
+	public function replaceFrom(string $userId, string $path, callable $source, bool $shared, int $fileId, string $etag): array {
+		return $this->replaceWith($userId, $path, $shared, $fileId, $etag, $source, null, 0, '');
+	}
+
+	/**
+	 * @param string $userId Actor UID.
+	 * @param string $path Path of the existing file.
+	 * @param bool $shared Shared-write confirmation.
+	 * @param int $fileId File inspected before.
+	 * @param string $etag ETag the write must still find.
+	 * @param (callable(): \OCA\Mcp\Modules\Files\Importing\DownloadedAttachment)|null $source the stream source, null for inline content
+	 * @param mixed $content Inline bytes, null with a source.
+	 * @param int $size Inline size; the source's own otherwise.
+	 * @param string $sha256 Inline SHA-256; the source's own otherwise.
+	 * @return array<string,mixed> Read-back receipt or the shared confirmation.
+	 */
+	private function replaceWith(string $userId, string $path, bool $shared, int $fileId, string $etag, ?callable $source, mixed $content, int $size, string $sha256): array {
 		[$root, $path, $file] = $this->resolve($userId, $path);
 		if ((int)$file->getId() !== $fileId) {
 			throw new ToolFailure(CommonMessages::notFound());
@@ -100,7 +135,41 @@ final class ProtectedFileReplacement implements FileReplacement {
 		if (($confirmation = $this->shared->guard($file, $userId, $path, $shared)) !== null) {
 			return $confirmation;
 		}
-		$previous = ['fileId' => $fileId, 'size' => (int)$file->getSize(), 'etag' => (string)$file->getEtag()];
+		if ($source === null) {
+			return $this->replaceFound($root, $userId, $path, $file, $etag, $content, $size, $sha256);
+		}
+		$download = $source();
+		try {
+			// The transfer took time: the file is resolved again, with the same id, before the copy checks its ETag.
+			[$root, $path, $file] = $this->resolve($userId, $path);
+			if ((int)$file->getId() !== $fileId) {
+				throw new ToolFailure(CommonMessages::notFound());
+			}
+			$this->types->assertCurrentName($file);
+			if (($confirmation = $this->shared->guard($file, $userId, $path, $shared)) !== null) {
+				return $confirmation;
+			}
+			return $this->replaceFound($root, $userId, $path, $file, $etag, $download->stream(), $download->size, $download->sha256);
+		} finally {
+			$download->close();
+		}
+	}
+
+	/**
+	 * The pre-write copy, the single write and its read-back.
+	 *
+	 * @param Folder $root Actor root.
+	 * @param string $userId Actor UID.
+	 * @param string $path Normalized actor-relative path.
+	 * @param File $file The visible file, same id as inspected.
+	 * @param string $etag ETag the write must still find.
+	 * @param string|resource $content The bytes, inline or a rewound stream.
+	 * @param int $size How many bytes they are.
+	 * @param string $sha256 Their SHA-256.
+	 * @return array<string,mixed> Read-back receipt naming the copy or its suspension.
+	 */
+	private function replaceFound(Folder $root, string $userId, string $path, File $file, string $etag, mixed $content, int $size, string $sha256): array {
+		$previous = ['fileId' => (int)$file->getId(), 'size' => (int)$file->getSize(), 'etag' => (string)$file->getEtag()];
 		// Versioning, updateable, backup folders, ETag and locks, then the verified copy or the authorized suspension.
 		$copy = $this->backup->prepare($root, $file, $path, $userId, $etag);
 		try {
@@ -114,7 +183,7 @@ final class ProtectedFileReplacement implements FileReplacement {
 			throw AfterCopyFailure::explain($e, $copy, $file, $this->visibility);
 		}
 		$uncertain = $this->write($file, $userId, $path, $content, $copy);
-		return $this->receipts->read($root, $userId, $path, $content, $previous, $copy, $uncertain);
+		return $this->receipts->read($root, $userId, $path, $size, $sha256, $previous, $copy, $uncertain);
 	}
 
 	/**
@@ -123,13 +192,13 @@ final class ProtectedFileReplacement implements FileReplacement {
 	 * @param File $file The file being replaced.
 	 * @param string $userId Actor UID.
 	 * @param string $path Normalized actor-relative path.
-	 * @param string $content Unmodified bytes.
+	 * @param string|resource $content Unmodified bytes, inline or a rewound stream.
 	 * @param string $copy Verified copy path, or empty for the authorized suspension.
 	 * @return bool Whether the write failed unexpectedly, leaving the file in an unknown state.
 	 * @throws ToolFailure When a lock, the quota or a now hidden file refuses the write.
 	 * @throws PolicyUnavailable When the Files scope cannot be read.
 	 */
-	private function write(File $file, string $userId, string $path, string $content, string $copy): bool {
+	private function write(File $file, string $userId, string $path, mixed $content, string $copy): bool {
 		try {
 			NodeAccess::mutate(fn () => $this->locks->run(fn () => $file->putContent($content), $file, $userId, $path), $this->visibility);
 			return false;

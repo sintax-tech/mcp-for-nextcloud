@@ -36,7 +36,7 @@ final class OAuthRecurringFixture {
 		try {
 			$client = $session->mcp($session->authorize());
 			$scene->openForOAuthActor($uid, $client);
-			foreach (['read', 'create', 'edit', 'recurrence'] as $operation) { Server::get(GrantPolicy::class)->setGrant($uid, 'calendar', $operation, true); }
+			foreach (['read', 'create', 'edit'] as $operation) { Server::get(GrantPolicy::class)->setGrant($uid, 'calendar', $operation, true); }
 			$action($scene, new OAuthWriteLifecycle($uid, $client));
 		} catch (Throwable $error) { $failure = $error; throw $error; }
 		finally {

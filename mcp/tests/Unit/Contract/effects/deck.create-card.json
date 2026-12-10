@@ -630,7 +630,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "{\n    \"id\": 100,\n    \"stackId\": 2,\n    \"boardId\": null,\n    \"title\": \"Nova proposta\",\n    \"description\": \"Escopo e prazo\",\n    \"type\": \"note\",\n    \"owner\": \"alice\",\n    \"order\": 99999,\n    \"archived\": false,\n    \"done\": null,\n    \"duedate\": \"2026-02-10\",\n    \"dueAt\": \"2026-02-10T00:00:00-03:00\",\n    \"lastModified\": <createdAt#2>,\n    \"assignedUsers\": [],\n    \"overdue\": false,\n    \"url\": null\n}"
+                                "text": "{\n    \"id\": 100,\n    \"stackId\": 2,\n    \"boardId\": null,\n    \"title\": \"Nova proposta\",\n    \"description\": \"Escopo e prazo\",\n    \"type\": \"note\",\n    \"color\": null,\n    \"owner\": \"alice\",\n    \"order\": 99999,\n    \"archived\": false,\n    \"done\": null,\n    \"duedate\": \"2026-02-10\",\n    \"dueAt\": \"2026-02-10T00:00:00-03:00\",\n    \"lastModified\": <createdAt#2>,\n    \"assignedUsers\": [],\n    \"overdue\": false,\n    \"url\": null\n}"
                             }
                         ]
                     }

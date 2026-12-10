@@ -17,7 +17,7 @@ use PHPUnit\Framework\TestCase;
 final class MailFileAttachmentRefusalTest extends TestCase {
 	/** @return iterable<string,array{string,array<string,mixed>}> Calls whose attachments cannot be accepted. */
 	public static function refusedCalls(): iterable {
-		yield 'draft without attach_files grant' => ['mail_create_draft', ['account_id' => 1, 'to' => ['bob@example.com'], 'subject' => 'Proof']];
+		yield 'draft without Files read' => ['mail_create_draft', ['account_id' => 1, 'to' => ['bob@example.com'], 'subject' => 'Proof']];
 		yield 'direct send is unavailable' => ['mail_send_message', ['account_id' => 1, 'to' => ['bob@example.com'], 'subject' => 'Proof', 'body' => 'See the file']];
 		yield 'direct reply is unavailable' => ['mail_reply_message', ['message_id' => 50, 'body' => 'See the file']];
 	}
@@ -30,9 +30,10 @@ final class MailFileAttachmentRefusalTest extends TestCase {
 	#[DataProvider('refusedCalls')]
 	public function testAttachmentCannotBeIgnored(string $tool, array $arguments): void {
 		$policy = InMemoryConfig::policy((new InMemoryConfig())->mock($this), new InMemoryOAuthStore());
-		foreach (['read', 'messages', 'draft', 'send', 'reply'] as $operation) {
+		foreach (['read', 'draft', 'send'] as $operation) {
 			$policy->setGrant('alice', 'mail', $operation, true);
 		}
+		$policy->setGrant('alice', 'files', 'read', false);
 		$app = (new FakeMailMessageApp())->withAccount(1, 'alice', 'Work', 'alice@example.com')
 			->withFolder(1, ['id' => 5, 'name' => 'Drafts'])->withFolder(1, ['id' => 6, 'name' => 'Sent'])
 			->withFolder(1, ['id' => 7, 'name' => 'INBOX'])->withMessage(7, ['id' => 50]);

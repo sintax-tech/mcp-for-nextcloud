@@ -13,14 +13,14 @@ use OCA\Mcp\Modules\Calendar\Locating\SubscriptionStore;
 use OCA\Mcp\Tests\Unit\Tools\Calendar\ScopeStub;
 use PHPUnit\Framework\TestCase;
 
-/** Proves subscriptions require their own grant and cannot inherit regular calendar scope. */
+/** Proves subscriptions follow Calendar read and cannot inherit regular calendar scope. */
 final class CalendarSubscriptionsTest extends TestCase {
 	/** A denied grant must not even enumerate third-party feeds. */
 	public function testDeniedGrantDoesNotReadSubscriptions(): void {
 		$store = $this->createMock(SubscriptionStore::class);
 		$store->expects(self::never())->method('subscriptionsForPrincipal');
 		$grants = $this->createMock(GrantPolicy::class);
-		$grants->expects(self::once())->method('granted')->with('alice', 'calendar', 'subscriptions')->willReturn(false);
+		$grants->expects(self::once())->method('granted')->with('alice', 'calendar', 'read')->willReturn(false);
 		self::assertSame([], (new SubscriptionAccess($store, $grants, new ScopeStub()))->visible('alice'));
 	}
 
@@ -59,7 +59,7 @@ final class CalendarSubscriptionsTest extends TestCase {
 		$writer = $fx->writer(false, null, new \OCA\Mcp\Access\ResourceScope\ScopeActivation());
 		$writer->setResourceScope($fx->revision(), 'root', 'alice', 'calendar', ['11']);
 		$grants = $fx->policy($writer);
-		$grants->setGrant('alice', 'calendar', 'subscriptions', true);
+		$grants->setGrant('alice', 'calendar', 'read', true);
 		$store = $this->createMock(SubscriptionStore::class);
 		$store->method('subscriptionsForPrincipal')->willReturn([
 			['id' => 11, 'uri' => 'feed', 'displayName' => 'Feed', 'source' => null, 'lastUpdated' => null],

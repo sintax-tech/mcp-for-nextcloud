@@ -23,12 +23,18 @@ final readonly class ToolDefinition {
 	 * @param string|null $app optional Nextcloud app the tool needs enabled for the user
 	 * @param list<string>|null $grantAnyOf grant alternatives when the kind of write depends on the arguments
 	 * @param bool $destructiveHint whether the annotations mark the tool destructive beyond its operation's default
-	 * @param list<string> $requires installation capabilities, `<module>.<capability>`, all needed for the tool to exist
+	 * @param list<string> $requires capabilities of the current installation and request, all required
 	 * @param list<string> $apps Nextcloud apps a tool that combines several apps needs, every one enabled for the user;
 	 *     published only when set, so a tool that needs one app keeps {@see $app} and its shape
 	 * @param array<string, string> $argumentGrants optional arguments that each need one more operation of the same module,
 	 *     checked by the registry from their mere presence before validation ({@see ArgumentGrants}); empty by default
-	 * @throws \LogicException when an argument grant names an argument the schema lacks or an operation outside the catalog
+	 * @param list<string> $grantAllOf further operations of the same module that must all be granted too, besides the
+	 *     operation (or the alternative of grantAnyOf); checked by the registry in discovery and on every call, so a tool
+	 *     that needs two grants is neither listed nor callable with one of them; empty by default
+	 * @param array<string, mixed> $meta extension metadata published as the tool's `_meta` in tools/list, only when set
+	 *     and only while the tool is listed (for example `openai/fileParams`); empty by default
+	 * @throws \LogicException when an argument grant names an argument the schema lacks or an operation outside the catalog,
+	 *     or a conjunct grant names an operation outside the catalog
 	 */
 	public function __construct(
 		public string $name,
@@ -42,11 +48,18 @@ final readonly class ToolDefinition {
 		public array $requires = [],
 		public array $apps = [],
 		public array $argumentGrants = [],
+		public array $grantAllOf = [],
+		public array $meta = [],
 	) {
 		$properties = (array)($inputSchema['properties'] ?? []);
 		foreach ($argumentGrants as $argument => $operation) {
 			if (!array_key_exists($argument, $properties) || !GrantPolicy::inCatalog($module, $operation)) {
 				throw new \LogicException('Invalid argument grant of ' . $name . ': ' . $argument . ' → ' . $module . '.' . $operation);
+			}
+		}
+		foreach ($grantAllOf as $operation) {
+			if (!GrantPolicy::inCatalog($module, $operation)) {
+				throw new \LogicException('Invalid conjunct grant of ' . $name . ': ' . $module . '.' . $operation);
 			}
 		}
 	}
@@ -63,7 +76,7 @@ final readonly class ToolDefinition {
 	 * The definition in the array shape of a legacy {@see ToolModule}, which the registry and the guide read.
 	 * Optional fields appear only when set, as a legacy module writes them.
 	 *
-	 * @return array{name:string, description:string, inputSchema:array<string, mixed>, module:string, operation:string, app?:string, grantAnyOf?:list<string>, destructiveHint?:true, requires?:list<string>, apps?:list<string>, argumentGrants?:array<string, string>}
+	 * @return array{name:string, description:string, inputSchema:array<string, mixed>, module:string, operation:string, app?:string, grantAnyOf?:list<string>, destructiveHint?:true, requires?:list<string>, apps?:list<string>, argumentGrants?:array<string, string>, grantAllOf?:list<string>, _meta?:array<string, mixed>}
 	 */
 	public function toArray(): array {
 		return [
@@ -77,6 +90,8 @@ final readonly class ToolDefinition {
 			+ ($this->destructiveHint ? ['destructiveHint' => true] : [])
 			+ ($this->requires !== [] ? ['requires' => $this->requires] : [])
 			+ ($this->apps !== [] ? ['apps' => $this->apps] : [])
-			+ ($this->argumentGrants !== [] ? ['argumentGrants' => $this->argumentGrants] : []);
+			+ ($this->argumentGrants !== [] ? ['argumentGrants' => $this->argumentGrants] : [])
+			+ ($this->grantAllOf !== [] ? ['grantAllOf' => $this->grantAllOf] : [])
+			+ ($this->meta !== [] ? ['_meta' => $this->meta] : []);
 	}
 }

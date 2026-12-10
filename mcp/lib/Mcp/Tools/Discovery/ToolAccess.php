@@ -20,9 +20,9 @@ use OCP\IUserManager;
 
 /**
  * Whether one user may see and call one tool now, for {@see \OCA\Mcp\Mcp\Tools\ToolRegistry}, in a fixed order:
- * the installation capabilities the tool requires, then the grant, Guests and every optional app it names.
+ * the capabilities the tool requires, then the grant, Guests and every optional app it names.
  *
- * A tool whose capabilities are missing does not exist on this installation: it is hidden and uncallable whatever
+ * A tool whose capabilities are missing is hidden and uncallable for the request, whatever
  * the grant says, before the policy is read, as a legacy module hides a tool by leaving it out of its definitions.
  */
 final class ToolAccess {
@@ -31,7 +31,7 @@ final class ToolAccess {
 	 * @param IAppManager $appManager app enablement and versions
 	 * @param IUserManager $userManager resolves the user for the app gate
 	 * @param GuestRestrictions|null $guests the apps Guests allows a guest; null only in tests without Guests
-	 * @param CapabilityRegistry $capabilities installation capabilities of the request
+	 * @param CapabilityRegistry $capabilities installation and client capabilities of the request
 	 */
 	public function __construct(
 		private readonly GrantPolicy $policy,
@@ -49,7 +49,10 @@ final class ToolAccess {
 	 * before planning and again before writing; the registry only lets the call in. With no alternative granted and
 	 * one unknown, the answer is unknown (PolicyUnavailable, 503), never a denial.
 	 *
-	 * @param array{module:string, operation:string, grantAnyOf?:list<string>, app?:string, apps?:list<string>, requires?:list<string>} $definition tool definition
+	 * Every operation of `grantAllOf` must be granted as well: a tool that needs two grants is neither listed nor called
+	 * with one of them. An unknown conjunct answers unknown (GrantUnknown or PolicyUnavailable), never an allow.
+	 *
+	 * @param array{module:string, operation:string, grantAnyOf?:list<string>, grantAllOf?:list<string>, app?:string, apps?:list<string>, requires?:list<string>} $definition tool definition
 	 * @param string $userId authenticated user
 	 * @return bool whether the user may see and call the tool
 	 * @throws GrantUnknown when the grant of the tool is unknown for this user
@@ -67,6 +70,15 @@ final class ToolAccess {
 		}
 		if (!$granted) {
 			return false;
+		}
+		foreach ($definition['grantAllOf'] ?? [] as $operation) {
+			try {
+				if (!$this->policy->granted($userId, $definition['module'], $operation)) {
+					return false;
+				}
+			} catch (InvalidArgumentException) {
+				return false;
+			}
 		}
 		$apps = ToolDefinition::requiredApps($definition);
 		// A guest reaches a module only when Guests allows the app behind it, and every app the tool names.

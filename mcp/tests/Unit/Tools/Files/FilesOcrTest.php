@@ -86,7 +86,7 @@ final class FilesOcrTest extends FilesToolsTestCase {
 		$this->assertTrue(OcrSupport::canLackText('a', 'image/png'));
 		$this->assertFalse(OcrSupport::canLackText('a.svg', 'image/svg+xml'));
 		$this->assertFalse(OcrSupport::canLackText('a.docx', 'application/zip'));
-		$this->assertStringContainsString('text_layer', implode(' ', $this->module->guideNotes()));
+		$this->assertStringContainsString('text_layer', $this->filesGuideNotes());
 		$this->assertSame(FilesModule::class, $this->module::class);
 	}
 }

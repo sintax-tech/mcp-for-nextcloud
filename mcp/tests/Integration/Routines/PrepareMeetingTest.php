@@ -33,7 +33,7 @@ final class PrepareMeetingTest extends IntegrationTestCase {
 	private const GRANTS = [
 		['routines', 'prepare', true],
 		['calendar', 'read', true],
-		['mail', 'messages', false],
+		['mail', 'read', false],
 		['deck', 'read', false],
 		['files', 'read', false],
 		['people', 'read', false],

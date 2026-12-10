@@ -41,7 +41,7 @@ final class MailCardOAuthHttpTest extends OAuthAccountTestCase {
 			$account = $mail->seed(messages: true);
 			$board = DeckFixture::run(DeckFixture::OWNER, 'oauth-board-seed', ['editor' => $this->uid]);
 			$policy = Server::get(GrantPolicy::class);
-			foreach ([['mail', 'read'], ['mail', 'messages'], ['mail', 'save'], ['deck', 'read'], ['deck', 'create'], ['routines', 'mailtask']] as [$module, $grant]) {
+			foreach ([['mail', 'read'], ['mail', 'read'], ['mail', 'save_attachments'], ['deck', 'read'], ['deck', 'create'], ['routines', 'mailtask']] as [$module, $grant]) {
 				$policy->setGrant($this->uid, $module, $grant, true);
 			}
 			$folder = $this->mailbox($account, 'Attachments');
@@ -62,7 +62,7 @@ final class MailCardOAuthHttpTest extends OAuthAccountTestCase {
 			OAuthRefusal::tool($unshared);
 			self::assertSame($before, $snapshot());
 			$args['confirm_shared'] = true;
-			foreach ([['mail', 'save'], ['deck', 'create']] as [$module, $grant]) {
+			foreach ([['mail', 'save_attachments'], ['deck', 'create']] as [$module, $grant]) {
 				$plan = $client->tool('routines_create_mail_card', $args);
 				self::assertTrue($plan->ok(), $plan->describe());
 				$policy->setGrant($this->uid, $module, $grant, false);

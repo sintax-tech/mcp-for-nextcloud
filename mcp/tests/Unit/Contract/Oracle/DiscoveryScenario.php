@@ -30,6 +30,7 @@ final class DiscoveryScenario {
 	 * @param (Closure(string, string): bool)|null $grants which catalog grants alice holds; null: all of them
 	 * @param array<string, list<string>> $unknownGrants grants only an indeterminate group holds (left unset for alice)
 	 * @param bool $collectivesNative whether the Collectives probe reports the proven native shape
+	 * @param bool $attachmentImport whether the administrator turned chat attachment imports on with a qualifying transport
 	 */
 	private function __construct(
 		public readonly string $name,
@@ -39,6 +40,7 @@ final class DiscoveryScenario {
 		public readonly ?Closure $grants = null,
 		public readonly array $unknownGrants = [],
 		public readonly bool $collectivesNative = true,
+		public readonly bool $attachmentImport = false,
 	) {
 	}
 
@@ -77,9 +79,14 @@ final class DiscoveryScenario {
 		return new self('collectives-unsupported', collectivesNative: false);
 	}
 
+	/** @return self chat attachment imports on, every grant allowed: both attachment tools appear with their `_meta` (UP-65b) */
+	public static function attachmentImport(): self {
+		return new self('attachment-import', attachmentImport: true);
+	}
+
 	/** @return list<self> every scenario of the ticket, in golden order */
 	public static function all(): array {
-		return [self::allOn(), self::optionalAppsOff(), self::guest(), self::deckWithoutDependencies(), self::filesLinkOnly(), self::unknownGrant(), self::collectivesUnsupported()];
+		return [self::allOn(), self::optionalAppsOff(), self::guest(), self::deckWithoutDependencies(), self::filesLinkOnly(), self::unknownGrant(), self::collectivesUnsupported(), self::attachmentImport()];
 	}
 
 	/**

@@ -22,12 +22,10 @@ final class CancellationCalendarTest extends IntegrationTestCase {
 	/** Owns every disposable account and collection, even when setup fails. */
 	private ?RecurringCalendarScene $scene = null;
 
-	/** @return void Independent actors receive the three cancellation grants explicitly, never through an upgraded Full. */
+	/** @return void Cancellation uses the base delete grant. */
 	protected function setUp(): void {
 		parent::setUp(); $this->scene = new RecurringCalendarScene(); $this->scene->open();
-		foreach (['delete', 'occurrence.delete', 'occurrence.edit'] as $operation) {
-			Server::get(GrantPolicy::class)->setGrant($this->scene->owner, 'calendar', $operation, true);
-		}
+		Server::get(GrantPolicy::class)->setGrant($this->scene->owner, 'calendar', 'delete', true);
 	}
 
 	/** @return void Only this scene's actors and configuration are removed/restored. */
@@ -87,8 +85,8 @@ final class CancellationCalendarTest extends IntegrationTestCase {
 		$scene = $this->scene; $before = $scene->seed('revoked-cancel', self::series(true));
 		$args = ['calendar' => $scene->calendar, 'uid' => 'revoked-cancel', 'recurrenceId' => '2026-03-30'];
 		self::assertTrue($scene->client->tool('calendar_cancel_occurrence', $args)->ok());
-		Server::get(GrantPolicy::class)->setGrant($scene->owner, 'calendar', 'occurrence.delete', false);
-		RecurringCalendarScene::assertRefused($scene->client->write('calendar_cancel_occurrence', $args), 'calendar.occurrence.delete', true);
+		Server::get(GrantPolicy::class)->setGrant($scene->owner, 'calendar', 'delete', false);
+		RecurringCalendarScene::assertRefused($scene->client->write('calendar_cancel_occurrence', $args), 'Unknown tool', true);
 		self::assertSame($before['body'], $scene->get('revoked-cancel')['body']);
 	}
 

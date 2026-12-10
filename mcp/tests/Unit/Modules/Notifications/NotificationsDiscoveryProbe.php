@@ -12,11 +12,11 @@ use OCA\Mcp\Mcp\Tools\CapabilityProbe;
 final class NotificationsDiscoveryProbe implements CapabilityProbe {
 	/** @param bool $enabled simulated read installation @param bool $dismiss simulated dismiss shape */
 	public function __construct(private bool $enabled = true, private bool $dismiss = true) {}
-	/** @return list<string> read key and the separate dismiss key */
-	public function keys(): array { return ['notifications.native', 'notifications.dismiss']; }
+	/** @return list<string> read key, the separate dismiss key and the send key */
+	public function keys(): array { return ['notifications.native', 'notifications.dismiss', 'notifications.send']; }
 	/** @param string $key requested capability @return bool explicit test state */
 	public function supports(string $key): bool {
-		if ($key === 'notifications.native') return $this->enabled;
+		if ($key === 'notifications.native' || $key === 'notifications.send') return $this->enabled;
 		return $key === 'notifications.dismiss' && $this->enabled && $this->dismiss;
 	}
 }

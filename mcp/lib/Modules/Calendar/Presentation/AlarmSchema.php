@@ -7,20 +7,11 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Calendar\Presentation;
 
-/** Closed reminder input shared by the two event writes. */
+use OCA\Mcp\Mcp\Tools\Schema\ReminderSchema;
+/** Unchanged event reminder discovery contract. */
 final class AlarmSchema {
-	/** @return array<string, mixed> optional list; deliberately no default */
+	/** @return array<string,mixed> Bounded event reminder list. */
 	public static function property(): array {
-		return [
-			'type' => 'array', 'minItems' => 0, 'maxItems' => 5,
-			'description' => 'Optional DISPLAY reminders relative to the start (start of day for all-day events), up to 4 weeks. Omit to keep current behavior. On update, replaces only DISPLAY reminders relative to the start; [] removes those reminders. Applies to the master unless recurrenceId selects one occurrence; other reminders and all other components stay unchanged.',
-			'items' => [
-				'type' => 'object', 'additionalProperties' => false, 'required' => ['minutesBefore'],
-				'properties' => [
-					'minutesBefore' => ['type' => 'integer', 'minimum' => 0, 'maximum' => 40320, 'description' => 'Minutes before the event starts; 0 means at the start.'],
-					'description' => ['type' => 'string', 'minLength' => 0, 'maxLength' => 65536, 'description' => 'Reminder text. Omitted or empty uses the final event title, or Event reminder when untitled.'],
-				],
-			],
-		];
+		return ReminderSchema::property();
 	}
 }

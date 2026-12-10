@@ -7,6 +7,11 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Unit\Tools;
 
+use OCA\Mcp\Modules\Files\Creation\ExclusiveFileCreation;
+use OCA\Mcp\Modules\Files\Creation\NativeFileHooks;
+use OCP\EventDispatcher\IEventDispatcher;
+use OCP\Files\Cache\ICache;
+use OCP\Files\Cache\IUpdater;
 use OCP\Files\File;
 use OCP\Files\FileInfo;
 use OCP\Files\Folder;
@@ -18,6 +23,10 @@ use OCP\Files\Search\ISearchBinaryOperator;
 use OCP\Files\Search\ISearchComparison;
 use OCP\Files\Search\ISearchOperator;
 use OCP\Files\Search\ISearchOrder;
+use OCP\Files\Storage\ILockingStorage;
+use OCP\Files\Storage\IStorage;
+use OCP\IConfig;
+use OCP\Lock\ILockingProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -56,7 +65,23 @@ final class FakeTree {
 	/** Absolute path of the mount a node lives in; null means "the node's own folder". */
 	public ?string $mountPath = null;
 	public bool $failWrite = false;
-	/** What putContent() of a file that is not a backup throws, when a test needs a lock or a full quota instead of a denial. */
+	/** When true, FakeTreeStream::stream_write returns 0 to simulate quota stream truncation. */
+	public bool $shortWrite = false;
+	/** Free space reported by Folder::getFreeSpace(); default is Nextcloud's SPACE_UNLIMITED (-3). */
+	public int|float $freeSpace = FileInfo::SPACE_UNLIMITED;
+	/** Whether storage() advertises ILockingStorage support. */
+	public bool $supportsLocking = true;
+	/** In-memory native locking provider used by ExclusiveFileCreation and FakeLockingStorage. */
+	public InMemoryLockingProvider $locking;
+	/** @var list<object> Events dispatched through the default exclusiveCreation() helper. */
+	public array $dispatchedEvents = [];
+	/** @var list<string> Filesystem signals ("<signal> <hook path>") emitted through the exclusiveCreation() helper. */
+	public array $hookSignals = [];
+	/** @var (\Closure(string, string): bool)|null answers true to veto a pre-signal (signal, hook path) through its run flag */
+	public ?\Closure $hookVeto = null;
+	/** @var (\Closure(string): void)|null Optional hook invoked by Folder::verifyPath(). */
+	public ?\Closure $verifyPath = null;
+	/** What putContent() or stream write of a file that is not a backup throws, when a test needs a lock or a full quota instead of a denial. */
 	public ?\Throwable $writeFailure = null;
 	/**
 	 * Runs inside Folder::get() before the node is read back, with its absolute path: a test stands for another client
@@ -72,22 +97,21 @@ final class FakeTree {
 	public ?\Throwable $backupWriteFailure = null;
 	public bool $shortBackupWrite = false;
 	/**
-	 * Runs inside Folder::newFile() just before the node appears, with its absolute path: a test stands for another
-	 * client that creates the same name between the caller's check and its write.
+	 * Runs before the node is created (at lock acquisition / newFile), with its absolute path: a test stands for
+	 * another client that creates the same name between the caller's check and its write.
 	 *
 	 * @var (\Closure(string): void)|null
 	 */
 	public ?\Closure $beforeCreate = null;
 	/**
-	 * Runs inside Folder::newFile() right after the node appears, with its absolute path: a test stands for a client
-	 * that locks the new file before its content arrives.
+	 * Runs right after the node appears on storage (inside fopen/newFile), with its absolute path.
 	 *
 	 * @var (\Closure(string): void)|null
 	 */
 	public ?\Closure $afterCreate = null;
-	/** @var (\Closure(string): void)|null runs after each successful putContent() with the path written */
+	/** @var (\Closure(string): void)|null runs after each successful write with the path written */
 	public ?\Closure $afterWrite = null;
-	/** @var (\Closure(string, mixed): void)|null runs at the start of each putContent() with the path and the data it received */
+	/** @var (\Closure(string, mixed): void)|null runs at the start of each write with the path and the data it received */
 	public ?\Closure $beforeWrite = null;
 	/** @var (\Closure(string): void)|null hook after deleting an empty directory */
 	public ?\Closure $afterDelete = null;
@@ -98,7 +122,36 @@ final class FakeTree {
 	private int $nextId = 100;
 
 	public function __construct(private TestCase $test, public string $root = '/alice/files') {
+		$this->locking = new InMemoryLockingProvider();
 		$this->addFolder($root);
+	}
+
+	/** Builds an ExclusiveFileCreation wired to this tree's in-memory locking provider; signals land in $hookSignals. */
+	public function exclusiveCreation(?IConfig $config = null, ?IEventDispatcher $events = null, ?ILockingProvider $locking = null): ExclusiveFileCreation {
+		if ($config === null) {
+			$config = $this->mock(IConfig::class);
+			$config->method('getSystemValueBool')->willReturnCallback(static fn (string $key, bool $default = false): bool => $key === 'filelocking.enabled' ? true : $default);
+		}
+		if ($events === null) {
+			$events = $this->mock(IEventDispatcher::class);
+			$events->method('dispatchTyped')->willReturnCallback(function (object $event): void {
+				$this->dispatchedEvents[] = $event;
+			});
+		}
+		$emit = function (string $signal, array $params): void {
+			$this->hookSignals[] = $signal . ' ' . $params['path'];
+			if (isset($params['run']) && $this->hookVeto !== null && ($this->hookVeto)($signal, $params['path'])) {
+				$params['run'] = false;
+			}
+		};
+		return new ExclusiveFileCreation($locking ?? $this->locking, $config, new NativeFileHooks($events, $emit));
+	}
+
+	/** Lock key this tree's storage uses in InMemoryLockingProvider for an absolute node path. */
+	public function lockKey(string $absPath, ?string $storageId = null): string {
+		$parent = dirname($absPath);
+		$sid = $storageId ?? (isset($this->nodes[$absPath]) ? $this->storageId($absPath) : (isset($this->nodes[$parent]) ? $this->storageId($parent) : 'home'));
+		return $sid . '::' . ltrim($absPath, '/');
 	}
 
 	public function addFolder(string $path, array $flags = []): int {
@@ -287,6 +340,22 @@ final class FakeTree {
 		$folder->method('getType')->willReturn(FileInfo::TYPE_FOLDER);
 		$folder->method('getMimetype')->willReturn('httpd/unix-directory');
 		$folder->method('getSize')->willReturn(0);
+		$folder->method('getFreeSpace')->willReturnCallback(fn () => $this->freeSpace);
+		$folder->method('verifyPath')->willReturnCallback(function (string $fileName): void {
+			if ($this->verifyPath !== null) {
+				($this->verifyPath)($fileName);
+			}
+		});
+		$folder->method('lock')->willReturnCallback(function (int $type) use ($path): void {
+			if ($path !== $this->root) {
+				$this->locking->acquireLock($this->lockKey($path), $type, $path);
+			}
+		});
+		$folder->method('unlock')->willReturnCallback(function (int $type) use ($path): void {
+			if ($path !== $this->root) {
+				$this->locking->releaseLock($this->lockKey($path), $type);
+			}
+		});
 		// Nextcloud decides isCreatable from the create permission on the node itself.
 		$folder->method('isCreatable')->willReturnCallback(fn () => ($this->nodes[$path]['permissions'] ?? \OCP\Constants::PERMISSION_ALL)
 			& \OCP\Constants::PERMISSION_CREATE);
@@ -448,16 +517,17 @@ final class FakeTree {
 	}
 
 	/**
-	 * The storage a node sits on. Home storage only when the node is personal, the trash wrapper still
-	 * decides whether a deletion is recoverable, and a shared node really is an ISharedStorage — which is
-	 * the only way the share branch of NodeAccessInfo gets exercised at all.
+	 * The storage a node sits on. Supports native ILockingStorage, fopen('w'), cache and updater alongside trash,
+	 * shared and home storage checks.
 	 */
 	private function storage(string $path): object {
 		$scope = $this->nodes[$path]['scope'] ?? 'personal';
-		// A share mount jails the shared storage, so the object the node holds is a wrapper: it reports
-		// itself as a shared storage through instanceOfStorage() and is not an ISharedStorage by instanceof.
-		$storage = $this->mock(\OCP\Files\Storage\IStorage::class);
+		$sid = $this->storageId($path);
+		$storage = $this->mock($this->supportsLocking ? FakeLockingStorage::class : IStorage::class);
 		$storage->method('instanceOfStorage')->willReturnCallback(function (string $class) use ($path, $scope): bool {
+			if ($class === ILockingStorage::class) {
+				return $this->supportsLocking;
+			}
 			if ($class === 'OCA\Files_Trashbin\Storage') {
 				return $this->nodes[$path]['trash'] ?? true;
 			}
@@ -466,8 +536,30 @@ final class FakeTree {
 			}
 			return $class === \OCP\Files\IHomeStorage::class && $scope === 'personal';
 		});
-		// IStorage::getId() is what the move guard compares to keep a move inside one storage.
-		$storage->method('getId')->willReturn($this->storageId($path));
+		$storage->method('getId')->willReturn($sid);
+		$storage->method('is_dir')->willReturnCallback(fn (string $internal): bool => ($this->nodes['/' . ltrim($internal, '/')]['type'] ?? null) === 'dir');
+		$storage->method('file_exists')->willReturnCallback(fn (string $internal): bool => isset($this->nodes['/' . ltrim($internal, '/')]));
+		$storage->method('fopen')->willReturnCallback(fn (string $internal, string $mode) => FakeTreeStream::open($this, '/' . ltrim($internal, '/')));
+		$updater = $this->mock(IUpdater::class);
+		$storage->method('getUpdater')->willReturn($updater);
+		$cache = $this->mock(ICache::class);
+		$cache->method('getId')->willReturnCallback(fn ($internal): int => (int)($this->nodes['/' . ltrim((string)$internal, '/')]['id'] ?? -1));
+		$storage->method('getCache')->willReturn($cache);
+		if ($this->supportsLocking) {
+			$storage->method('acquireLock')->willReturnCallback(function (string $internal, int $type, ILockingProvider $provider) use ($sid): void {
+				$abs = '/' . ltrim($internal, '/');
+				if ($type === ILockingProvider::LOCK_SHARED && $this->beforeCreate !== null) {
+					($this->beforeCreate)($abs);
+				}
+				$provider->acquireLock($sid . '::' . ltrim($internal, '/'), $type, $abs);
+			});
+			$storage->method('changeLock')->willReturnCallback(function (string $internal, int $type, ILockingProvider $provider) use ($sid): void {
+				$provider->changeLock($sid . '::' . ltrim($internal, '/'), $type);
+			});
+			$storage->method('releaseLock')->willReturnCallback(function (string $internal, int $type, ILockingProvider $provider) use ($sid): void {
+				$provider->releaseLock($sid . '::' . ltrim($internal, '/'), $type);
+			});
+		}
 		return $storage;
 	}
 

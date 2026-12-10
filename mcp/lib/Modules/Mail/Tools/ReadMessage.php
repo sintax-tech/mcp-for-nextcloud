@@ -23,7 +23,7 @@ final class ReadMessage implements Tool {
 		return MailSchema::definition('mail_read_message', 'read', MailMessages::TOOL_READ_MESSAGE, [
 			'message_id' => MailSchema::id('Id of the message, from a listing, a search or a thread.'),
 			'max_chars' => MailSchema::maxChars('Most characters of the body returned (default 20000, at most 100000).'),
-		], ['message_id'], ['messages'], [], true);
+		], ['message_id'], null, [], true);
 	}
 
 	/** {@inheritDoc} */

@@ -12,11 +12,11 @@ use PHPUnit\Framework\Assert;
 use OCA\Mcp\Access\Grants\GrantCatalog;
 use UnexpectedValueException;
 
-/** Keeps the unit upgrade guards aligned with only the reviewed 1.2.2 and approved 1.3.0 F00 and Collectives C01–C04 and denied 1.4.0 opt-in catalog/default additions. */
+/** Keeps the unit upgrade guards aligned with only the reviewed 1.2.2 and approved 1.3.0 F00 and Collectives C01–C04 and denied 1.4.0/1.5.0/1.6.0 opt-in catalog/default additions. */
 final class LegacyCatalogAssertions {
 	/** @var array<string, list<string>> Explicit operations added after the released baseline. */
 	private const MODULES = [
-		'mail' => ['read', 'messages', 'attachments', 'flags', 'move', 'draft', 'send'],
+		'mail' => ['read', 'read_attachments', 'save_attachments', 'flags', 'move', 'draft', 'send'],
 		'tables' => ['read', 'create', 'edit', 'schema', 'share'],
 		'forms' => ['read', 'results', 'create', 'edit'],
 		'polls' => ['read', 'results', 'links', 'create', 'configure', 'options', 'options.remove', 'share', 'invite'],
@@ -66,7 +66,7 @@ final class LegacyCatalogAssertions {
 		$grants['files']['delete'] = false;
 		foreach (self::MODULES as $module => $operations) {
 			foreach ($operations as $operation) {
-				$grants[$module][$operation] = $operation === 'read';
+				$grants[$module][$operation] = $operation === 'read' && $module !== 'mail';
 			}
 		}
 		foreach (RoutineCatalogAdditions::PAIRS as $module => $operations) {

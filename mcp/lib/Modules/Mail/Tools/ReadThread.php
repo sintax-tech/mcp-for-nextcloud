@@ -24,7 +24,7 @@ final class ReadThread implements Tool {
 		return MailSchema::definition('mail_read_thread', 'read', MailMessages::TOOL_READ_THREAD, [
 			'message_id' => MailSchema::id('Id of any message of the conversation.'),
 			'limit' => ['type' => 'integer', 'minimum' => 1, 'maximum' => ReadThreadHandler::MAX_LIMIT, 'default' => ReadThreadHandler::DEFAULT_LIMIT, 'description' => 'Most messages returned, newest first (default 50, at most 200).'],
-		], ['message_id'], ['messages'], [], true);
+		], ['message_id'], null, [], true);
 	}
 
 	/** {@inheritDoc} */

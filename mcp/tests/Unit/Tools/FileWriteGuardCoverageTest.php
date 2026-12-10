@@ -29,6 +29,7 @@ final class FileWriteGuardCoverageTest extends TestCase {
 			'Access/Grants/GrantCatalog.php#<global>:literal-move:3' => 'label: deck operation catalog entry',
 			'Access/Grants/GrantCatalog.php#<global>:literal-move:4' => 'label: calendar operation catalog entry',
 			'Access/Grants/GrantCatalog.php#<global>:literal-move:5' => 'label: mail operation catalog entry',
+			'Access/Grants/Migration/FilesGrantFold.php#<global>:literal-move:1' => 'label: operation identifier from the previous Files Full preset',
 			'Modules/Calendar/Selftest/CalendarSelftestService.php#run:literal-move:1' => 'label: self-test operation grant name',
 			'Modules/Calendar/Selftest/CalendarSelftestService.php#run:literal-move:2' => 'label: self-test stage identifier',
 			'Modules/Calendar/Selftest/CalendarSelftestService.php#run:literal-move:3' => 'label: self-test report detail key',
@@ -64,14 +65,19 @@ final class FileWriteGuardCoverageTest extends TestCase {
 			'Modules/Files/Presentation/FilesPlanRenderer.php#render:copy:1' => 'render: static plan text, no Files mutation',
 			'Modules/Files/Presentation/FilesPlanRenderer.php#render:move:1' => 'render: static plan text, no Files mutation',
 			'Modules/Files/Editing/ReplacementReceipt.php#hash:fopen:1' => 'read: read-back of the replaced file for the SHA-256 check, read-only mode; the write itself is ProtectedFileReplacement, classified below',
-			'Modules/Files/Creation/ProtectedFileDestination.php#create:fopen:1' => 'read: read-back of the just-created file for the SHA-256 check, read-only mode; the write itself is FileCreationWriter, classified above',
+			'Modules/Files/Creation/ProtectedFileDestination.php#written:fopen:1' => 'read: read-back of the just-created file for the SHA-256 check, read-only mode; the write itself is FileCreationWriter, classified above',
+			'Modules/Files/Integration/BoundedSink.php#__construct:fopen:1' => 'temporary: php://temp stream of one attachment download (memory up to 256 KiB, then a PHP temporary file deleted on close), not a Files node',
+			'Modules/Files/Integration/BoundedSink.php#write:fwrite:1' => 'temporary: bounded write into that php://temp stream, refused past the administrator limit; the Files write is FileCreationWriter or ProtectedFileReplacement, classified here',
+			'Modules/Files/Hashing/StreamDigest.php#compute:fopen:1' => 'read: files_hash streams the admitted file in read-only mode to compute md5/sha256; nothing is written',
 			'Modules/Files/Images/ImageMetadata.php#originalDimensions:fopen:1' => 'read: original image bytes',
 			'Modules/Files/Backups/FileBackupCopy.php#copy:fopen:1' => 'read: original bytes for internal recovery',
 			'Modules/Files/Integration/VersionRestore.php#writeVersion:fopen:1' => 'temporary: php temp stream buffer, not a Files node',
 			'Modules/Files/Extraction/TextExtractor.php#readLimited:fopen:1' => 'read: bounded file content, read-only mode',
 			'Modules/Files/Integration/VersionStream.php#open:fopen:1' => 'read: current file bytes of the listed current version, read-only mode',
 			'Modules/Logs/Reading/ReverseLogFile.php#__construct:fopen:1' => 'read: current server log published by IFileBased::getLogFilePath, read-only mode',
-			'Modules/Files/Extraction/TextExtractor.php#zipXml:file_put_contents:1' => 'temporary: ITempManager local zip, not a Files node',
+			'Modules/Files/Extraction/TextExtractor.php#zipEntry:file_put_contents:1' => 'temporary: ITempManager local zip, not a Files node',
+			'Modules/Files/Office/OfficePackages.php#file:file_put_contents:1' => 'temporary: ITempManager local zip of an OOXML package being read or rewritten, not a Files node',
+			'Modules/Files/Office/OfficePackages.php#rewrite:copy:1' => 'temporary: PHP copy() of the package temp file into another ITempManager file, not a Files node',
 			'Modules/Mail/Extraction/MailAttachmentDocument.php#text:file_put_contents:1' => 'temporary: ITempManager local zip of a mail attachment, not a Files node',
 			'Modules/Mail/Integration/MailMoveStore.php#move:move:1' => 'guarded: OCA\\Mcp\\Tests\\Unit\\Tools\\Mail\\MailMoveToolsTest::testAnotherGenerationNeverMovesAMessage',
 			'Modules/Mail/Moving/MoveMessageHandler.php#handle:move:1' => 'guarded: OCA\\Mcp\\Tests\\Unit\\Tools\\Mail\\MailMoveToolsTest::testAConfirmedCallMovesOnTheCheckedSelection',
@@ -83,8 +89,10 @@ final class FileWriteGuardCoverageTest extends TestCase {
 			'Access/FileTypes/FileWritePolicy.php#recoverStringType:rollback:1' => 'database: rollback owned configuration repair, not Files',
 
 			'Modules/Files/Checkout/CheckoutWriter.php#write:putcontent:1' => 'guarded: OCA\Mcp\Tests\Unit\Tools\Files\FileWritePolicyBoundariesTest::testPolicyChangeDuringBackupRefusesContentSinkAndKeepsOriginalAndBackup',
-			'Modules/Files/Creation/FileCreationWriter.php#write:newfile:1' => 'guarded: OCA\Mcp\Tests\Unit\Tools\Files\FileWritePolicyBoundariesTest::testDirectCreationSinkRefusesBeforeNewFile',
-			'Modules/Files/Creation/FileCreationWriter.php#write:putcontent:1' => 'guarded: OCA\Mcp\Tests\Unit\Tools\Files\FileWritePolicyBoundariesTest::testCreationRechecksBeforePutContentWithoutDeletingEmptyFile',
+			'Modules/Files/Creation/ExclusiveFileCreation.php#create:fopen:1' => 'guarded: OCA\Mcp\Tests\Unit\Tools\Files\FileWritePolicyBoundariesTest::testDirectCreationSinkRefusesBeforeNewFile',
+			'Modules/Files/Creation/UnlockedFileCreation.php#create:newfile:1' => 'guarded: OCA\\Mcp\\Tests\\Unit\\Tools\\Files\\FileWritePolicyBoundariesTest::testDirectCreationSinkRefusesBeforeNewFile',
+			'Modules/Files/Creation/UnlockedFileCreation.php#create:putcontent:1' => 'guarded: OCA\\Mcp\\Tests\\Unit\\Tools\\Files\\FileWritePolicyBoundariesTest::testCreationRechecksBeforePutContentWithoutDeletingEmptyFile',
+			'Modules/Files/Creation/NewFileBytes.php#writeChunks:fwrite:1' => 'guarded: OCA\Mcp\Tests\Unit\Tools\Files\FileWritePolicyBoundariesTest::testCreationRechecksBeforePutContentWithoutDeletingEmptyFile',
 			'Modules/Files/Creation/CopyFileHandler.php#handle:copy:1' => 'guarded: OCA\\Mcp\\Tests\\Unit\\Tools\\Files\\TreeBatchPolicyTest::testForbiddenDescendantDeniesBothToolsBeforeEffects',
 			'Modules/Files/Moving/MoveFileHandler.php#handle:move:1' => 'guarded: OCA\\Mcp\\Tests\\Unit\\Tools\\Files\\TreeBatchPolicyTest::testForbiddenDescendantDeniesBothToolsBeforeEffects',
 			'Modules/Files/Reorganization/Reorganization.php#copy:copy:1' => 'guarded: OCA\\Mcp\\Tests\\Unit\\Tools\\Files\\TreeBatchPolicyTest::testForbiddenDescendantDeniesBothToolsBeforeEffects',
@@ -126,15 +134,15 @@ final class FileWriteGuardCoverageTest extends TestCase {
 	}
 
 	/**
-	 * Keep all 63 calls, including the recurrence property copies, and all 30 explicit literals visible.
+	 * Count the call sites separately from the explicit literals, including the recurrence property copies.
 	 *
 	 * @return void
 	 */
-	public function testLiteralLabelsKeepTheOriginalCallInventory(): void {
+	public function testCallInventoryKeepsLiteralLabelsSeparate(): void {
 		$calls = FileWriteSinkInventory::calls(FileWriteSinkInventory::sources(__DIR__ . '/../../../lib'));
 		$literals = array_values(array_filter($calls, static fn (string $call): bool => str_contains($call, ':literal-')));
-		self::assertCount(30, $literals);
-		self::assertCount(63, array_diff($calls, $literals));
+		self::assertCount(31, $literals);
+		self::assertCount(70, array_diff($calls, $literals));
 		foreach ($calls as $call) {
 			self::assertDoesNotMatchRegularExpression('/:(?:literal-)?(?:writestream|fputs):/', $call);
 		}

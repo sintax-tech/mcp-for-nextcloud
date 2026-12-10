@@ -90,7 +90,8 @@
 		 * @return {void}
 		 */
 		function fillModules() {
-			const catalog = context.matrix.data()?.catalog || {}
+			const data = context.matrix.data()
+			const catalog = { ...data?.catalog, ...data?.unavailableCatalog }
 			const labels = context.matrix.labels().modules
 			moduleChoice.replaceChildren(context.el('option', { value: '', textContent: t('mcp', 'Can connect') }),
 				...Object.keys(catalog).map((module) => context.el('option', { value: module, textContent: labels[module] || module })))
@@ -104,9 +105,10 @@
 		function fillLevels() {
 			const module = moduleChoice.value || null
 			const names = context.matrix.levelLabels?.() || {}
+			const operations = context.matrix.data()?.catalog?.[module]
 			const choices = module === null
 				? [['read', t('mcp', 'Yes')], ['none', t('mcp', 'No')]]
-				: window.OCA.Mcp.Admin.levels.levels(module, context.matrix.data().catalog[module]).map((level) => [level, names[level] || level])
+				: (operations === undefined ? ['none'] : window.OCA.Mcp.Admin.levels.levels(module, operations)).map((level) => [level, names[level] || level])
 			levelChoice.replaceChildren(...choices.map(([value, text]) => context.el('option', { value, textContent: text })))
 		}
 

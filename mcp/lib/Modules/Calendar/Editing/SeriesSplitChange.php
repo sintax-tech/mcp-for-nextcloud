@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Calendar\Editing;
 
+use OCA\Mcp\Modules\Calendar\Composing\EventGuestChange;
 use OCA\Mcp\Modules\Calendar\Composing\{AttendeeResolver, DateInput, EventAlarms, EventBuilder, ExplicitDates};
 use OCA\Mcp\Modules\Calendar\Failures\{CalendarArgumentException, CalendarException};
 use OCA\Mcp\Modules\Calendar\Locating\StoredEvent;
@@ -29,44 +30,39 @@ final class SeriesSplitChange {
 	 * @param DateInput $dates Strict parsing of public timing arguments.
 	 * @param AttendeeResolver $attendees Internal attendee IDs resolved through the native account directory.
 	 * @param ExplicitDates $explicit RDATE and EXDATE values, merged by identity.
+	 * @param EventGuestChange $guestChanges Required guest admission and complete attendee replacement.
 	 */
 	public function __construct(private SeriesEdit $series, private EventBuilder $builder, private DateInput $dates, private AttendeeResolver $attendees,
-		private ExplicitDates $explicit = new ExplicitDates()) {}
+		private EventGuestChange $guestChanges, private ExplicitDates $explicit = new ExplicitDates()) {}
 
 	/**
 	 * @param array<string, mixed> $arguments Validated update arguments; splitFrom and the identifying fields are ignored.
 	 * @param string $userId Actor already admitted by {@see SeriesSplitPolicy}.
 	 * @param VCalendar $series New series, changed in place.
-	 * @return void Nothing changes when only splitFrom is given.
+	 * @return list<array{uid:string, email:string, displayName:string, kind:string}> Admitted external guests for the new series.
 	 * @throws CalendarException When the series cannot be read or an all-day series would become timed.
 	 * @throws CalendarArgumentException When a date, guest, reminder or repetition is invalid.
 	 */
-	public function apply(array $arguments, string $userId, VCalendar $series): void {
+	public function apply(array $arguments, string $userId, VCalendar $series): array {
 		$before = new StoredEvent(0, '', '', clone $series);
 		$master = (new StoredEvent(0, '', '', $series))->master() ?? throw CalendarException::notFound();
 		$timing = array_intersect_key($arguments, array_flip(self::TIMING_FIELDS));
-		$guests = array_key_exists('attendees', $arguments);
+		$guests = array_key_exists('attendees', $arguments) || array_key_exists('external_guests', $arguments);
 		// Authority was decided for the whole split by SeriesSplitPolicy; admission keeps the series rules themselves.
-		$admitted = $this->series->admit($arguments, $userId, $before, $timing !== [], $guests, static fn (): bool => true);
+		$admitted = $this->series->admit($arguments, $before, $timing !== [], $guests, static fn (): bool => true);
 		if ($timing !== []) {
 			$this->builder->setTiming($master, (new EventTimingChange($this->builder, $this->dates))->merge($master, $timing, $admitted ? $this->series->zone($before) : null));
 		}
 		$this->builder->setText($master, array_intersect_key($arguments, array_flip(self::TEXT_FIELDS)));
-		if ($guests) {
-			$uids = $arguments['attendees'] ?? [];
-			if ($uids === []) {
-				unset($master->ATTENDEE);
-			} else {
-				$organizer = $this->attendees->organizer($userId);
-				$this->builder->setAttendees($master, $this->attendees->resolve($uids, $userId), $organizer['email'], $organizer['displayName']);
-			}
-		}
+		$this->guestChanges->requireCompleteUpdate($arguments);
+		$externalGuests = $this->guestChanges->apply($master, $arguments, $userId, $series);
 		if ($admitted) {
 			$this->series->rewrite($arguments, $before, $master, array_intersect_key($timing, ['start' => true, 'timeZone' => true, 'allDay' => true]) !== [], true);
 			if (array_key_exists('recurrence', $arguments)) { $this->keepMigrated($master, $before->master() ?? throw CalendarException::notFound(), (array)$arguments['recurrence']); }
 		}
 		EventAlarms::apply($master, $arguments);
 		\OCA\Mcp\Modules\Calendar\Composing\EventAvailability::apply($master, $arguments, $series);
+		return $externalGuests;
 	}
 
 	/**

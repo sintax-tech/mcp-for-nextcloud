@@ -39,7 +39,20 @@ if ($server === false) {
  */
 $address = static fn (string $line): string => strtolower(preg_match('/<([^>]*)>/', $line, $match) === 1 ? $match[1] : '');
 
+// A native transport may keep its SMTP connection open across requests. It must not block other senders.
+pcntl_signal(SIGCHLD, SIG_IGN);
 while (($client = @stream_socket_accept($server, -1)) !== false) {
+	$worker = pcntl_fork();
+	if ($worker === -1) {
+		fclose($client);
+		fwrite(STDERR, "cannot start an SMTP session worker\n");
+		exit(1);
+	}
+	if ($worker !== 0) {
+		fclose($client);
+		continue;
+	}
+	fclose($server);
 	$session = ['at' => microtime(true), 'ehlo' => null, 'from' => null, 'rcpt' => [], 'data' => false, 'message' => null, 'answered' => null, 'commands' => []];
 	$write = static function (string $reply) use ($client, &$session): void {
 		fwrite($client, $reply . "\r\n");
@@ -92,4 +105,5 @@ while (($client = @stream_socket_accept($server, -1)) !== false) {
 	}
 	fclose($client);
 	file_put_contents($log, json_encode($session, JSON_UNESCAPED_SLASHES) . "\n", FILE_APPEND | LOCK_EX);
+	exit(0);
 }

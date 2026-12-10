@@ -55,16 +55,47 @@ class MailSendOutbox {
 	 * @throws MailUnavailableException when Mail is not available for the user
 	 */
 	public function send(string $userId, object $account, MailSendRequest $message, ?string $inReplyToMessageId = null): array {
+		$saved = $this->stage($userId, $account, $message, $inReplyToMessageId);
+		return $this->sendSaved($userId, $account, $saved);
+	}
+
+	/**
+	 * @param string $userId Authenticated actor.
+	 * @param object $account Owned native account.
+	 * @param MailSendRequest $message Approved message.
+	 * @param string|null $inReplyToMessageId Parent Message-ID for a direct reply.
+	 * @param bool $html Whether the approved body is HTML.
+	 * @param list<array{type:string,id:int}> $attachments Native copies already verified for the actor.
+	 * @param string|null $plainAlternative Existing plain-text alternative when the body is HTML.
+	 * @return object Outbox record stored without a scheduled send time.
+	 * @throws ToolFailure When staging failed without making a send request.
+	 */
+	public function stage(string $userId, object $account, MailSendRequest $message, ?string $inReplyToMessageId = null, bool $html = false, array $attachments = [], ?string $plainAlternative = null): object {
 		$outbox = $this->services->outboxService($userId);
 		$local = $this->services->newOutgoingMessage($userId, (int)$account->getId(), $message->subject, $message->body, $inReplyToMessageId);
-		try {
-			$saved = $outbox->saveMessage($account, $local, $message->outboxRecipients('to'), $message->outboxRecipients('cc'), $message->outboxRecipients('bcc'), []);
-		} catch (\Throwable $e) {
-			// Never the exception's message, which can carry mailbox data.
-			throw new ToolFailure(MailSendMessages::notSent(), 0, $e);
+		if ($html) {
+			$local->setBodyPlain($plainAlternative);
+			$local->setBodyHtml($message->body);
+			$local->setHtml(true);
 		}
 		try {
-			$result = $outbox->sendMessage($saved, $account);
+			return $outbox->saveMessage($account, $local, $message->outboxRecipients('to'), $message->outboxRecipients('cc'), $message->outboxRecipients('bcc'), $attachments);
+		} catch (\Throwable $e) {
+			// A failed native save cannot be retried here; it may have written an Outbox record.
+			throw new ToolFailure(MailSendMessages::notSent(), 0, $e);
+		}
+	}
+
+	/**
+	 * @param string $userId Authenticated actor.
+	 * @param object $account Owned native account.
+	 * @param object $saved Unscheduled Outbox record.
+	 * @return array{status:int|null, raw:string|null, outboxId:int|null} Native result.
+	 * @throws ToolFailure When the outcome is uncertain.
+	 */
+	public function sendSaved(string $userId, object $account, object $saved): array {
+		try {
+			$result = $this->services->outboxService($userId)->sendMessage($saved, $account);
 		} catch (\Throwable $e) {
 			throw new ToolFailure(MailSendMessages::uncertain(), 0, $e);
 		}

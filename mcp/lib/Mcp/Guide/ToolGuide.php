@@ -62,7 +62,7 @@ final class ToolGuide {
 				'type' => 'object',
 				'properties' => [
 					'module' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 64,
-						'description' => 'Module to detail, as named in the list: files, notes, calendar, contacts, tasks, deck, talk, people, logs. '
+						'description' => 'Module to detail, as named in the list: files, notes, calendar, contacts, tasks, deck, talk, people, logs, mail, tables, forms, polls, collectives, activity, notifications, availability, status, routines. '
 							. 'Only the modules available to this user are accepted.'],
 					'tool' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 64,
 						'description' => 'Single tool to detail, by its technical name (for example files_edit). '
@@ -94,7 +94,7 @@ final class ToolGuide {
 		if ($modules === []) {
 			$lines[] = 'No module is available to you on this server right now.';
 		} else {
-			$lines[] = 'Grants and disabled apps are already applied: what is missing from this list you cannot call. '
+			$lines[] = 'This list reflects effective grants and apps. A whole-module denial also blocks future operations. '
 				. 'The modules available to you are ' . implode(', ', array_keys($modules)) . '.';
 			$lines[] = '';
 			foreach ($modules as $module => $tools) {
@@ -111,7 +111,7 @@ final class ToolGuide {
 				'module' => $module,
 				'title' => ToolPresentation::moduleTitle($module),
 				'count' => count($tools),
-				'notes' => $this->notes($module),
+				'notes' => $this->notes($module, $tools),
 				'tools' => array_map($this->summary(...), $tools),
 			], array_keys($modules), $modules),
 		]);
@@ -137,14 +137,15 @@ final class ToolGuide {
 		$tools = $modules[$module];
 		$lines = ['# ' . ToolPresentation::moduleTitle($module) . ' (`' . $module . '`)', ''];
 		$lines[] = sprintf('%d tools available to you in this module.', count($tools));
-		$lines = array_merge($lines, $this->notesSection($module), ['']);
+		$notes = $this->notes($module, $tools);
+		$lines = array_merge($lines, ToolGuideNote::section($notes), ['']);
 		foreach ($tools as $tool) {
 			$lines = array_merge($lines, $this->section($tool), ['']);
 		}
 		return $this->render(rtrim(implode("\n", $lines), "\n"), [
 			'module' => $module,
 			'title' => ToolPresentation::moduleTitle($module),
-			'notes' => $this->notes($module),
+			'notes' => $notes,
 			'tools' => array_map(fn (array $tool): array => $this->summary($tool) + ['parameters' => $this->parameters($tool['inputSchema'])], $tools),
 		]);
 	}
@@ -162,14 +163,15 @@ final class ToolGuide {
 			$module = (string)$definition['module'];
 			$lines = ['# ' . $definition['title'] . ' (`' . $name . '`)', ''];
 			$lines[] = 'Module: ' . ToolPresentation::moduleTitle($module) . ' (`' . $module . '`). Grant operation: `'
-				. implode('` or `', $definition['grantAnyOf'] ?? [$definition['operation']]) . '`.' . ToolPresentation::appsNeeded(\OCA\Mcp\Mcp\Tools\ToolDefinition::requiredApps($definition));
-			$lines = array_merge($lines, [''], $this->body($definition), [''], $this->notesSection($module));
+				. implode('` or `', $definition['grantAnyOf'] ?? [$definition['operation']]) . '`.' . (isset($definition['grantAllOf']) ? ' Also needs `' . implode('` and `', $definition['grantAllOf']) . '`.' : '') . ToolPresentation::appsNeeded(\OCA\Mcp\Mcp\Tools\ToolDefinition::requiredApps($definition));
+			$notes = $this->notes($module, [$definition]);
+			$lines = array_merge($lines, [''], $this->body($definition), [''], ToolGuideNote::section($notes));
 			return $this->render(rtrim(implode("\n", $lines), "\n"), [
 				'module' => $module,
 				'title' => ToolPresentation::moduleTitle($module),
 				'name' => $name,
 				'tool' => $this->summary($definition) + ['parameters' => $this->parameters($definition['inputSchema'])],
-				'notes' => $this->notes($module),
+				'notes' => $notes,
 			]);
 		}
 		throw new ToolFailure(sprintf(
@@ -368,27 +370,14 @@ final class ToolGuide {
 		return $modules;
 	}
 
-	/** @return list<string> */
-	private function notes(string $module): array {
+	/** @param list<array<string,mixed>> $tools The visible tools this response covers @return list<string> */
+	private function notes(string $module, array $tools): array {
 		foreach ($this->modules as $candidate) {
 			if ($candidate instanceof ToolGuideNotes && $this->moduleOf($candidate) === $module) {
-				return $candidate->guideNotes();
+				return ToolGuideNote::visible($candidate->guideNotes(), $tools);
 			}
 		}
 		return [];
-	}
-
-	/** @return list<string> markdown of the behaviour notes of a module, empty when it declares none */
-	private function notesSection(string $module): array {
-		$notes = $this->notes($module);
-		if ($notes === []) {
-			return [];
-		}
-		$lines = ['', 'Behaviour notes', ''];
-		foreach ($notes as $note) {
-			$lines[] = '- ' . $note;
-		}
-		return array_merge($lines, ['']);
 	}
 
 	/** @return string|null the grant module a ToolModule declares, or null when it declares no tool */

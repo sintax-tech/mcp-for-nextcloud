@@ -38,7 +38,7 @@ final class FilesModule extends CatalogModule {
 	/**
 	 * What the schemas cannot say: how a path is spelled, which tool finds what, and where the writes stop.
 	 *
-	 * @return list<string>
+	 * @return list<string|\OCA\Mcp\Mcp\Guide\ToolGuideNote>
 	 */
 	public function guideNotes(): array {
 		return \OCA\Mcp\Modules\Files\Presentation\FilesGuideNotes::notes();

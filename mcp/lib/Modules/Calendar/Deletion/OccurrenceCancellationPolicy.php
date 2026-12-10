@@ -13,20 +13,15 @@ use OCA\Mcp\Modules\Calendar\Editing\OccurrencePolicy;
 use OCA\Mcp\Modules\Calendar\Failures\CalendarException;
 use OCA\Mcp\Modules\Calendar\Locating\{LocatedOccurrence, StoredEvent};
 
-/** Cancellation has independent denied-by-default authority; it never borrows the occurrence-edit permission. */
+/** Cancelling an occurrence requires delete and organizer authority. */
 final class OccurrenceCancellationPolicy {
-	/** New literal operation; existing deletion or Full snapshots never imply it. */
-	public const OPERATION = 'occurrence.delete';
-
 	/** @param GrantPolicy $grants Current MCP grants. @param OccurrencePolicy $roles Existing organizer/guest identity rules, without its edit-grant path. */
 	public function __construct(private GrantPolicy $grants, private OccurrencePolicy $roles) {}
 
-	/** @param string $actor Authenticated actor. @return void Every required operation is checked before parsing the selector. @throws CalendarException When any grant is absent. */
+	/** @param string $actor Authenticated actor. @return void Delete is checked before parsing the selector. @throws CalendarException When any grant is absent. */
 	public function requireGrants(string $actor): void {
-		foreach (['delete', 'recurrence', self::OPERATION] as $operation) {
-			if (!$this->grants->granted($actor, 'calendar', $operation)) {
-				throw CalendarException::blocked(ArgumentGrants::message('recurrenceId', 'calendar.' . $operation));
-			}
+		if (!$this->grants->granted($actor, 'calendar', 'delete')) {
+			throw CalendarException::blocked(ArgumentGrants::message('recurrenceId', 'calendar.delete'));
 		}
 	}
 

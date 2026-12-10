@@ -14,7 +14,7 @@ use OCA\Mcp\Platform\Workflows\WorkflowStep;
  * The attachment step of a mail card: one attachment saved in the actor's Files under a free name. Implemented by the
  * Mail module through the work classes of mail_save_attachment; without a binding the container fails.
  *
- * Every call checks again, for the actor, everything mail_save_attachment is checked for: the grant mail.save, the
+ * Every call checks again, for the actor, everything mail_save_attachment is checked for: the grant mail.save_attachments, the
  * attachment capability, Guests, the Mail app, the arguments, the Files scope, the native ACL, the type policy,
  * `confirm_shared` for a folder of somebody else and the byte budget. There is no replacement: an occupied name is
  * refused and the existing file is left as it is. A plan reads metadata only; a step runs at most once and never

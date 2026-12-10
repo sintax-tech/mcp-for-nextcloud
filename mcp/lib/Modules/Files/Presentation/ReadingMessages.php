@@ -23,7 +23,9 @@ final class ReadingMessages {
 
 	/** @return string description of files_read */
 	public static function readTool(): string {
-		return 'Read the text of a file from Nextcloud (plain text/markdown directly; PDF/DOCX/ODT via text extraction). '
+		return 'Read the text of a file from Nextcloud (plain text/markdown directly; PDF/DOCX/DOCM/ODT via text extraction; ODS, XLSX and XLSM spreadsheets '
+			. 'as one "## sheet" section per sheet, one line per row and tab-separated cells; PPTX and PPTM as one "## Slide N" section per slide with its '
+			. 'notes; macros are never run nor read). '
 			. 'The single content text block contains only file text; metadata is in structuredContent. '
 			. 'When truncated=true, never overwrite the whole file with files_edit; use files_replace for a snippet change over the stored bytes or files_checkout. '
 			. 'Text is byte-for-byte identical to the file only when lossless=true (for a truncated read, only the returned prefix). '
@@ -107,6 +109,26 @@ final class ReadingMessages {
 	 */
 	public static function notExtracted(string $name): string {
 		return Translator::t('[could not extract text from %s]', [$name]);
+	}
+
+	/** @return string whole-spreadsheet refusal when either extraction ceiling is exceeded */
+	public static function spreadsheetTooLarge(): string {
+		return Translator::t('The spreadsheet is too large to extract as text.');
+	}
+
+	/** @return string refusal of an encrypted or password-protected Office document */
+	public static function documentEncrypted(): string {
+		return Translator::t('The document is protected by a password or encrypted, so its text cannot be read.');
+	}
+
+	/** @return string refusal of an Office document whose relationship parts use markup compatibility (not supported) */
+	public static function documentCompatibility(): string {
+		return Translator::t('The document uses markup compatibility extensions in its package relationships, which are not supported, so its text was not extracted. No part of it is shown.');
+	}
+
+	/** @return string refusal of an Office document past the size limits of a package */
+	public static function documentTooLarge(): string {
+		return Translator::t('The document is larger than the limits for reading it (parts, size or compression), so its text was not extracted. No part of it is shown.');
 	}
 
 	/** @return string appends to text cut by files_read */

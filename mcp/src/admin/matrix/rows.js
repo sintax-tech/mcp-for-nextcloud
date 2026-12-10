@@ -122,6 +122,7 @@
 			if (OWN_SOURCES.includes(user.origins?.eligible?.source)) cells.push([null, 'eligible'])
 			for (const [module, operations] of Object.entries(user.origins?.grants || {})) {
 				for (const [operation, origin] of Object.entries(operations)) {
+					if (origin?.source === 'module_deny') return true
 					if (OWN_SOURCES.includes(origin?.source)) cells.push([module, operation])
 				}
 			}

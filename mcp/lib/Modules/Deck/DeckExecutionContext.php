@@ -158,6 +158,7 @@ final class DeckExecutionContext implements DeckReadDispatch {
 			CreateCardHandler::TOOL => new CreateCardHandler($this->gateway(), $this->logger, $formatter, fn (): bool => $this->labelsGranted($userId) && $this->container->get(GrantPolicy::class)->granted($userId, 'deck', 'create'), fn (array $args, string $uid): array => (new \OCA\Mcp\Modules\Deck\Creation\CreateCardPreview($this))->plan($args, $uid)),
 			EditCardHandler::TOOL => new EditCardHandler($this->gateway(), $this->logger, $formatter),
 			MoveCardHandler::TOOL => new MoveCardHandler($this->gateway(), $this->logger, $formatter),
+			\OCA\Mcp\Modules\Deck\Cloning\CloneCardHandler::TOOL => new \OCA\Mcp\Modules\Deck\Cloning\CloneCardHandler($this->gateway(), $this->logger, $formatter, fn (string $operation): bool => $this->container->get(GrantPolicy::class)->granted($userId, 'deck', $operation)),
 			DeleteCardHandler::TOOL => new DeleteCardHandler($this->gateway(), $this->logger, $formatter),
 			CreateBoardHandler::TOOL => new CreateBoardHandler($this->gateway(), $this->logger, $this->formatter($userId)->timezone()),
 			CreateStackHandler::TOOL => new CreateStackHandler($this->gateway(), $this->logger),

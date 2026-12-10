@@ -9,6 +9,7 @@ namespace OCA\Mcp\Access\Grants\Commands;
 
 use Closure;
 use OCA\Mcp\Access\Grants\GrantPolicy;
+use OCA\Mcp\Access\Grants\ModuleDenial;
 use OCA\Mcp\Access\Policy\PolicyEventPayload;
 use OCA\Mcp\Access\Policy\PolicyOutbox;
 use OCA\Mcp\Access\Policy\Transactions\PolicyExecution;
@@ -95,7 +96,8 @@ final class GrantCommands implements GrantCommandsContract {
 		foreach ($cells as $cell) {
 			if (!is_array($cell) || !is_string($cell['uid'] ?? null) || !is_string($cell['key'] ?? null)
 				|| !array_key_exists('value', $cell) || !in_array($cell['value'], ['1', '0', null], true)
-				|| !PolicyEventPayload::validUid($cell['uid']) || !PolicyEventPayload::validUserKey($cell['key'])) {
+				|| !PolicyEventPayload::validUid($cell['uid']) || !PolicyEventPayload::validUserKey($cell['key'])
+				|| ($cell['value'] === '1' && ModuleDenial::isKey($cell['key']))) {
 				throw new \InvalidArgumentException('Invalid command');
 			}
 			$id = hash('sha256', $cell['uid'] . "\0" . $cell['key']);

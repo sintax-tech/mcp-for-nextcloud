@@ -11,8 +11,6 @@ use OCA\Mcp\Mcp\Tools\ToolContext;
 use OCA\Mcp\Mcp\Tools\ToolDefinition;
 use OCA\Mcp\Mcp\Tools\WriteTool;
 use OCA\Mcp\Modules\Calendar\Editing\OccurrenceParticipation;
-use OCA\Mcp\Modules\Calendar\Editing\OccurrencePolicy;
-use OCA\Mcp\Modules\Calendar\Editing\SeriesSplitPolicy;
 use OCA\Mcp\Modules\Calendar\Editing\UpdateEventHandler;
 use OCA\Mcp\Modules\Calendar\Editing\UpdateEventPreview;
 use OCA\Mcp\Modules\Calendar\Failures\CalendarArgumentException;
@@ -63,14 +61,13 @@ final class UpdateEvent implements WriteTool {
 				'availability' => CalendarSchema::availability(true),
 				'attendees' => CalendarSchema::attendees(true),
 				'participationStatus' => ['type' => 'string', 'enum' => OccurrenceParticipation::STATUSES, 'description' => OccurrenceMessages::PARTICIPATION],
+				'external_guests' => CalendarSchema::externalGuests(),
 				'send_invitations' => CalendarSchema::sendInvitations(),
 				'etag' => CalendarSchema::etag(),
 				'recurrence' => \OCA\Mcp\Modules\Calendar\Presentation\RecurrenceSchema::property(\OCA\Mcp\Modules\Calendar\Presentation\RecurrenceMessages::UPDATE_PROPERTY, true),
 			],
 			['calendar', 'uid'], true,
-			['recurrence' => \OCA\Mcp\Modules\Calendar\Creation\RecurringSeries::OPERATION,
-				'recurrenceId' => OccurrencePolicy::OPERATION, 'participationStatus' => OccurrencePolicy::OPERATION,
-				'splitFrom' => SeriesSplitPolicy::OPERATION],
+			['external_guests' => 'external_guests', 'splitFrom' => 'create'],
 		);
 	}
 

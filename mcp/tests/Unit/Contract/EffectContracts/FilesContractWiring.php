@@ -27,6 +27,7 @@ use OCA\Mcp\Tests\Unit\Access\FileTypes\FileTypePolicyFixture;
 use OCA\Mcp\Access\FileTypes\FileTypeGuard;
 use OCA\Mcp\Platform\FileAccess\LockAwareWrite;
 use OCA\Mcp\Platform\FileAccess\ActorRoot;
+use OCA\Mcp\Modules\Files\Creation\ExclusiveFileCreation;
 use OCA\Mcp\Modules\Files\Writing\ContentTypeGate;
 use OCA\Mcp\Modules\Files\FilesModule;
 use OCP\App\IAppManager;
@@ -116,6 +117,8 @@ final class FilesContractWiring {
 	private function known(string $class): ?object {
 		return match ($class) {
 			\Psr\Container\ContainerInterface::class => $this->container(),
+			\OCA\Mcp\Platform\FileAccess\FileReplacement::class => $this->resolve(\OCA\Mcp\Modules\Files\Editing\ProtectedFileReplacement::class),
+			\OCP\ITempManager::class => $this->temp(),
 			IConfig::class => $this->gate->config(),
 			GrantPolicy::class, ScopeReader::class => $this->gate->policy(),
 			IShareManager::class => $this->shares->manager(),
@@ -134,6 +137,7 @@ final class FilesContractWiring {
 			IDBConnection::class => $this->db(),
 			ITimeFactory::class => $this->time(),
 			LockAwareWrite::class => (new FakeLockManager())->service($this->test),
+			ExclusiveFileCreation::class => $this->tree->exclusiveCreation(),
 			FileTypeGuard::class => FileTypePolicyFixture::off($this->test),
 			ContentTypeGate::class => AbsentFileTypePolicy::gate($this->test),
 			IFilenameValidator::class => new FakeFilenameValidator(),
@@ -218,4 +222,11 @@ final class FilesContractWiring {
 	private function mock(string $class): MockObject {
 		return (new \ReflectionMethod($this->test, 'createMock'))->invoke($this->test, $class);
 	}
+	/** @return \OCP\ITempManager real disposable ZIP paths */
+	private function temp(): \OCP\ITempManager {
+		$temp = $this->mock(\OCP\ITempManager::class);
+		$temp->method('getTemporaryFile')->willReturnCallback(static fn () => tempnam(sys_get_temp_dir(), 'docx-flow-'));
+		return $temp;
+	}
+
 }

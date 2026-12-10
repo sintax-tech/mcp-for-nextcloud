@@ -7,7 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Calendar\Creation;
 
-use OCA\Mcp\Modules\Calendar\Composing\AttendeeResolver;
+use OCA\Mcp\Modules\Calendar\Composing\EventGuestChange;
 use OCA\Mcp\Modules\Calendar\Locating\ScopedCalendarAccess;
 use OCA\Mcp\Modules\Calendar\Failures\CalendarArgumentException;
 use OCA\Mcp\Modules\Calendar\Writing\CalendarDav;
@@ -42,10 +42,10 @@ final class CreateEventDraft implements \OCA\Mcp\Modules\Calendar\Approval\Calen
 	 * @param EventBuilder $builder VEVENT construction
 	 * @param EventMapper $mapper output mapping
 	 * @param DateInput $dates date parsing
-	 * @param AttendeeResolver $attendees internal guest list
 	 * @param Scheduling $scheduling honest report of what was scheduled
 	 * @param ITimeFactory $time clock
-	 * @param RecurringSeries $series the optional repetition and its grant
+	 * @param RecurringSeries $series the optional repetition
+	 * @param EventGuestChange $guestChanges Required guest admission for internal and external participant changes.
 	 * @param \OCA\Mcp\Modules\Calendar\Writing\RecurrenceCapacity $capacity Read-only native indexing and invitation admission on every preparation.
 	 */
 	public function __construct(
@@ -57,11 +57,11 @@ final class CreateEventDraft implements \OCA\Mcp\Modules\Calendar\Approval\Calen
 		private EventBuilder $builder,
 		private EventMapper $mapper,
 		private DateInput $dates,
-		private AttendeeResolver $attendees,
 		private Scheduling $scheduling,
 		private ITimeFactory $time,
 		private RecurringSeries $series,
 		private \OCA\Mcp\Modules\Calendar\Writing\RecurrenceCapacity $capacity,
+		private EventGuestChange $guestChanges,
 	) {}
 
 	/**
@@ -89,24 +89,20 @@ final class CreateEventDraft implements \OCA\Mcp\Modules\Calendar\Approval\Calen
 			return $confirmation;
 		}
 		$timing = $this->dates->timing($arguments['start'], $arguments['end'], (bool)($arguments['allDay'] ?? false), $arguments['timeZone'] ?? null);
-		$guests = $this->attendees->resolve($arguments['attendees'] ?? [], $userId);
-		$organizer = $guests === [] ? null : $this->attendees->organizer($userId);
 		$uid = \OCA\Mcp\Modules\Calendar\Composing\EventUid::random();
 		$uri = $uid . '.ics';
 		$this->events->assertFree($calendar, $uid, $uri);
 		$text = array_intersect_key($arguments, ['summary' => true, 'location' => true, 'description' => true]);
 		$vcalendar = $this->builder->create($uid, $text, $timing, $this->time->now());
-		if ($organizer !== null) {
-			$this->builder->setAttendees($vcalendar->VEVENT, $guests, $organizer['email'], $organizer['displayName']);
-		}
+		$externalGuests = $this->guestChanges->apply($vcalendar->VEVENT, array_intersect_key($arguments, ['attendees' => true, 'external_guests' => true, 'send_invitations' => true]), $userId);
 		\OCA\Mcp\Modules\Calendar\Composing\EventAlarms::apply($vcalendar->VEVENT, $arguments);
 		\OCA\Mcp\Modules\Calendar\Composing\EventAvailability::apply($vcalendar->VEVENT, $arguments);
-		$this->series->apply($arguments, $userId, $vcalendar, $timing);
+		$this->series->apply($arguments, $vcalendar, $timing);
 		$notify = (bool)($arguments['send_invitations'] ?? false);
 		$this->capacity->assertWritable($userId, $vcalendar->serialize(), null, array_values(array_unique([$calendar->ownerPrincipal, 'principals/users/' . $userId])), $notify);
 		return new \OCA\Mcp\Modules\Calendar\Approval\PreparedCalendarWrite($calendar, null, null, $vcalendar, function () use ($calendar, $uid, $uri, $vcalendar, $notify, $userId, $timing, $arguments): array {
 			$map = fn ($written, $row): array => $this->mapper->toItem($written->VEVENT, $timing->start, $timing->end, $calendar, Classification::FULL)
-				+ ['etag' => $row['etag'], 'scheduling' => $this->scheduling->report($notify, $written)]
+				+ ['etag' => $row['etag'], 'scheduling' => $this->scheduling->report($notify, $written, '', null, array_key_exists('external_guests', $arguments) ? $userId : null)]
 				+ \OCA\Mcp\Modules\Calendar\Presentation\RecurrencePlan::receipt($written);
 			if (array_key_exists('alarms', $arguments)) {
 				return \OCA\Mcp\Modules\Calendar\Writing\AlarmReceipt::dispatch($vcalendar, null, $this->events,
@@ -122,6 +118,6 @@ final class CreateEventDraft implements \OCA\Mcp\Modules\Calendar\Approval\Calen
 				?? throw new \RuntimeException(CalendarMessages::DAV_FAILURE);
 			$written = $this->events->parse($row['data']) ?? throw new \RuntimeException(CalendarMessages::DAV_FAILURE);
 			return SchemaBuilder::result($map($written, $row));
-		});
+		}, externalGuests: $externalGuests);
 	}
 }

@@ -62,6 +62,17 @@ final class MailSendPlanRenderer {
 			$lines[] = PlanText::quote($body, self::BODY_SHOWN);
 			$lines[] = '';
 		}
+		foreach ((array)($plan['attachments'] ?? []) as $attachment) {
+			$lines[] = '- ' . Translator::t('Attachment: %1$s (%2$s bytes, %3$s)', [
+				PlanText::inline($attachment['name']), (string)$attachment['size'], PlanText::inline($attachment['mime']),
+			]);
+		}
+		$alternative = $message['plainAlternative'] ?? null;
+		if (is_string($alternative) && $alternative !== '') {
+			$lines[] = PlanText::strong(Translator::t('Plain-text alternative'));
+			$lines[] = PlanText::quote($alternative, self::BODY_SHOWN);
+			$lines[] = '';
+		}
 		foreach ($notes as $note) {
 			$lines[] = PlanText::em($note, 300);
 		}

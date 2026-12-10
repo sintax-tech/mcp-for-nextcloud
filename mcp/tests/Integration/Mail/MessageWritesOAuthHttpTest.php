@@ -26,7 +26,7 @@ final class MessageWritesOAuthHttpTest extends OAuthAccountTestCase {
 	public static function writes(): iterable {
 		yield 'flags on then off' => ['mail_set_flags', 'flags'];
 		yield 'move one message' => ['mail_move_message', 'move'];
-		yield 'save original CSV bytes' => ['mail_save_attachment', 'save'];
+		yield 'save original CSV bytes' => ['mail_save_attachment', 'save_attachments'];
 	}
 
 	/** @param string $tool Published write. @param string $grant Its individual grant. @return void Native readbacks prove the selected effect, not its receipt alone. */
@@ -43,7 +43,6 @@ final class MessageWritesOAuthHttpTest extends OAuthAccountTestCase {
 			$account = $mail->seed(messages: true);
 			$policy = Server::get(GrantPolicy::class);
 			$policy->setGrant($this->uid, 'mail', 'read', true);
-			$policy->setGrant($this->uid, 'mail', 'messages', true);
 			$probe = $mail->imap();
 			$folder = $tool === 'mail_save_attachment' ? 'Attachments' : 'Reading';
 			$subject = $tool === 'mail_save_attachment' ? 'Attachment csv' : 'Thread start';

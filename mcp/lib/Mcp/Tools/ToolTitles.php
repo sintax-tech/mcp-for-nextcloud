@@ -54,6 +54,12 @@ final class ToolTitles {
 			'files_search_by_tag' => Translator::t('Search files by tag'),
 			'files_list_favorites' => Translator::t('List favorite files'),
 			'files_set_favorite' => Translator::t('Set file favorite'),
+			'files_hash' => Translator::t('Hash file'),
+			'files_office_docx_replace' => Translator::t('Replace DOCX text'),
+			'files_office_pptx_replace' => Translator::t('Replace text in PowerPoint presentation'),
+			'files_office_xlsx_set_cells' => Translator::t('Edit spreadsheet cells'),
+			'files_import_attachment' => Translator::t('Save chat attachment'),
+			'files_replace_with_attachment' => Translator::t('Replace file with chat attachment'),
 			'files_image_view' => Translator::t('View image'),
 			'files_images_view' => Translator::t('View several images'),
 			'files_image_search' => Translator::t('Search images'),
@@ -113,6 +119,7 @@ final class ToolTitles {
 			'deck_create_card' => Translator::t('Create card in Deck'),
 			'deck_edit_card' => Translator::t('Edit Deck card'),
 			'deck_move_card' => Translator::t('Move card in Deck'),
+			'deck_clone_card' => Translator::t('Clone card in Deck'),
 			'deck_delete_card' => Translator::t('Delete Deck card'),
 			'deck_followup_cards' => Translator::t('Follow up on Deck tasks'),
 			'deck_create_board' => Translator::t('Create Deck board'),
@@ -154,6 +161,8 @@ final class ToolTitles {
 			'mail_send_message' => Translator::t('Send a mail message'),
 			'mail_save_attachment' => Translator::t('Save a mail attachment to Files'),
 			'mail_reply_message' => Translator::t('Reply to a mail message'),
+			'mail_list_tags' => Translator::t('List Mail tags'),
+			'mail_set_tags' => Translator::t('Change Mail tags'),
 			// Forms
 			'forms_list_forms' => Translator::t('List forms'),
 			'forms_read_form' => Translator::t('Read form'),
@@ -218,6 +227,7 @@ final class ToolTitles {
 			'activity_list_events' => Translator::t('List own activity'),
 			'notifications_list' => Translator::t('List own notifications'),
 			'notifications_dismiss' => Translator::t('Dismiss own notification'),
+			'notifications_send' => Translator::t('Send notification to yourself'),
 			// Availability
 			'availability_read_absence' => Translator::t('Read own absence'),
 			// Status
@@ -229,6 +239,7 @@ final class ToolTitles {
 			'routines_create_meeting' => Translator::t('Create meeting'),
 			'routines_create_mail_card' => Translator::t('Create card from email'),
 			'routines_prepare_meeting' => Translator::t('Prepare meeting'),
+			'mail_send_draft' => Translator::t('Send a mail draft'),
 			default => ToolPresentation::humanized($name),
 		};
 	}

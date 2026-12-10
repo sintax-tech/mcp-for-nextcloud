@@ -652,7 +652,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "{\n    \"id\": 100,\n    \"stackId\": 6,\n    \"boardId\": null,\n    \"title\": \"Pauta da reunião\",\n    \"description\": \"\",\n    \"type\": \"note\",\n    \"owner\": \"alice\",\n    \"order\": 99999,\n    \"archived\": false,\n    \"done\": null,\n    \"duedate\": null,\n    \"dueAt\": null,\n    \"lastModified\": <createdAt#2>,\n    \"assignedUsers\": [],\n    \"overdue\": false,\n    \"url\": null\n}"
+                                "text": "{\n    \"id\": 100,\n    \"stackId\": 6,\n    \"boardId\": null,\n    \"title\": \"Pauta da reunião\",\n    \"description\": \"\",\n    \"type\": \"note\",\n    \"color\": null,\n    \"owner\": \"alice\",\n    \"order\": 99999,\n    \"archived\": false,\n    \"done\": null,\n    \"duedate\": null,\n    \"dueAt\": null,\n    \"lastModified\": <createdAt#2>,\n    \"assignedUsers\": [],\n    \"overdue\": false,\n    \"url\": null\n}"
                             }
                         ]
                     }

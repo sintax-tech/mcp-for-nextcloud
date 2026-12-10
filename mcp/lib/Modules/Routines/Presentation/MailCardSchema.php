@@ -25,7 +25,7 @@ final class MailCardSchema {
 		. 'other readers of the board may not open it. A folder or a board other people can reach needs confirm_shared: true. If the '
 		. 'save does not succeed no card is created; if the card does not succeed the file stays. Nothing is retried or deleted, so '
 		. 'calling again after a stopped receipt fails on the taken name: ask the user and use the Files and Deck tools for what is '
-		. 'missing. Besides this permission, each step needs its own: mail.messages, mail.save and deck.create.';
+		. 'missing. Besides this permission, each step needs its own: mail.read, mail.save_attachments and deck.create.';
 
 	/** Static schema only. */
 	private function __construct() {

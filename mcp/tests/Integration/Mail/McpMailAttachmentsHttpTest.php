@@ -32,8 +32,8 @@ final class McpMailAttachmentsHttpTest extends ExclusionTestCase {
 	protected function tearDown(): void {
 		if (getenv('MCP_IT_WITH_MAIL') === '1') {
 			$policy = Server::get(GrantPolicy::class);
-			$policy->setGrant(self::ALICE, 'mail', 'messages', false);
-			$policy->setGrant(self::ALICE, 'mail', 'attachments', false);
+			$policy->setGrant(self::ALICE, 'mail', 'read', false);
+			$policy->setGrant(self::ALICE, 'mail', 'read_attachments', false);
 		}
 		parent::tearDown();
 	}
@@ -56,12 +56,12 @@ final class McpMailAttachmentsHttpTest extends ExclusionTestCase {
 		$foreign = $this->subjects($this->mailbox($this->account(self::BOB), 'INBOX'))['Message of bob'];
 		$before = $this->cacheHash($own);
 		foreach (['basic', 'bearer'] as $kind) {
-			$policy->setGrant(self::ALICE, 'mail', 'messages', true);
-			$policy->setGrant(self::ALICE, 'mail', 'attachments', false);
+			$policy->setGrant(self::ALICE, 'mail', 'read', true);
+			$policy->setGrant(self::ALICE, 'mail', 'read_attachments', false);
 			$this->assertNotContains(self::TOOL, array_column($this->toolsList($kind), 'name'), "$kind with messages only");
 
-			$policy->setGrant(self::ALICE, 'mail', 'messages', false);
-			$policy->setGrant(self::ALICE, 'mail', 'attachments', true);
+			$policy->setGrant(self::ALICE, 'mail', 'read', false);
+			$policy->setGrant(self::ALICE, 'mail', 'read_attachments', true);
 			$listed = array_values(array_filter($this->toolsList($kind), static fn (array $tool): bool => $tool['name'] === self::TOOL));
 			$this->assertCount(1, $listed, $kind);
 			$this->assertTrue($listed[0]['annotations']['readOnlyHint'], $kind);

@@ -12,9 +12,9 @@ use OCA\Mcp\L10n\Translator;
 /** Cancellation texts; translations and ToolTitles are composed only in the reserved-file window. */
 final class CancelOccurrenceMessages {
 	/** Fixed English tool description; the existing whole-object delete API is unchanged. */
-	public const TOOL = 'Cancels one recurring occurrence selected by its original start, not its moved start, and never deletes the whole object. Needs calendar.delete, calendar.recurrence and calendar.occurrence.delete. Only the organizer or a series without attendees can be changed. The first occurrence may be cancelled; the last remaining occurrence of a finite series is refused, so use calendar_delete_event for the whole series. Nextcloud schedules native CANCEL for a new cancelled override, or an update REQUEST for an existing override; no email delivery is verified.';
-	/** Typed original identity with cancellation-specific cumulative authority. */
-	public const SELECTOR = 'Original start of the occurrence to cancel: YYYY-MM-DD for an all-day series or an ISO instant with Z/offset for a timed series. Needs calendar.delete, calendar.recurrence and calendar.occurrence.delete. Other occurrences and the UID stay unchanged.';
+	public const TOOL = 'Cancels one recurring occurrence selected by its original start, not its moved start, and never deletes the whole object. Needs calendar.delete. Only the organizer or a series without attendees can be changed. The first occurrence may be cancelled; the last remaining occurrence of a finite series is refused, so use calendar_delete_event for the whole series. Nextcloud schedules native CANCEL for a new cancelled override, or an update REQUEST for an existing override; no email delivery is verified.';
+	/** Typed original identity with Calendar delete authority. */
+	public const SELECTOR = 'Original start of the occurrence to cancel: YYYY-MM-DD for an all-day series or an ISO instant with Z/offset for a timed series. Needs calendar.delete. Other occurrences and the UID stay unchanged.';
 	/** Static text source only. */
 	private function __construct() {}
 

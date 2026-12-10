@@ -64,7 +64,7 @@ final class OccurrenceReceipt {
 			$other = $this->remainder($before->vcalendar, $uid, $selected->id, $notify) === $this->remainder($written, $uid, $selected->id, $notify);
 			$status = $observed->existing && $other && $this->component($selected->after, $notify) === $this->component($observed->event, $notify) ? 'applied' : 'partial';
 			$timing = $this->builder->timing($observed->event);
-			$scheduling = $selected->participation === null ? $this->scheduling->report($notify, $written, '', $observed->event)
+			$scheduling = $selected->participation === null ? $this->scheduling->report($notify, $written, '', $observed->event, array_key_exists('external_guests', $arguments) ? $userId : null)
 				: (new ParticipationScheduling($this->scheduling))->report($notify, $observed->event, $read->master());
 			$item = $this->mapper->toItem($observed->event, $timing['start'], $timing['end'], $calendar, Classification::FULL, $read->master())
 				+ ['etag' => $row['etag'], 'scheduling' => $scheduling,

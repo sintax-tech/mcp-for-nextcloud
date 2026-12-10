@@ -49,7 +49,7 @@ use Psr\Log\NullLogger;
  */
 final class PrepareMeetingCalendarTest extends TestCase {
 	use BuildsCloudLink;
-	private const ON = ['calendar.read', 'mail.messages', 'deck.read', 'files.read', 'people.read'];
+	private const ON = ['calendar.read', 'mail.read', 'deck.read', 'files.read', 'people.read'];
 
 	private FakeCalendarStore $store;
 	private CalendarMeetingEvents $events;

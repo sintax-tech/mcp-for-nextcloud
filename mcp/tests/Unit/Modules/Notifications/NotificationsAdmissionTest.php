@@ -37,7 +37,11 @@ final class NotificationsAdmissionTest extends TestCase {
 		}
 		self::assertSame('read',ListNotifications::definition()->operation);
 		self::assertFalse(ListNotifications::definition()->inputSchema['additionalProperties']);
-		self::assertSame([NotificationsSchema::NOTE, NotificationsSchema::DISMISS],(new NotificationsModule($container))->guideNotes());
+		// The reading and dismissal notes, then the note on sending (GU-1).
+		$notes = (new NotificationsModule($container))->guideNotes();
+		self::assertSame([NotificationsSchema::NOTE, NotificationsSchema::DISMISS], array_slice($notes, 0, 2));
+		self::assertCount(3, $notes);
+		self::assertStringStartsWith('notifications_send sends a native notification only to the authenticated user', $notes[2]);
 	}
 	/** @return void unavailable shape refuses even on direct work-class invocation */
 	public function testMissingNativeShapeRefusesBeforeFactory(): void {

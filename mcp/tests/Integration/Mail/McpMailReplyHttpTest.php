@@ -39,7 +39,7 @@ final class McpMailReplyHttpTest extends ExclusionTestCase {
 	/** @return void leave Mail grants as the other tests expect */
 	protected function tearDown(): void {
 		if (getenv('MCP_IT_WITH_MAIL') === '1') {
-			foreach (['reply', 'messages', 'send', 'draft'] as $operation) {
+			foreach (['send', 'read', 'draft'] as $operation) {
 				Server::get(GrantPolicy::class)->setGrant(self::ALICE, 'mail', $operation, false);
 			}
 		}
@@ -49,13 +49,13 @@ final class McpMailReplyHttpTest extends ExclusionTestCase {
 	/** @return void one confirmed call sends one native reply, even though its Answered effect reaches other folders */
 	public function testReplyThreadsAndFlagsNativeCopiesThroughBothCredentials(): void {
 		$policy = Server::get(GrantPolicy::class);
-		$policy->setGrant(self::ALICE, 'mail', 'messages', true);
+		$policy->setGrant(self::ALICE, 'mail', 'read', true);
 		$policy->setGrant(self::ALICE, 'mail', 'send', false);
 		$policy->setGrant(self::ALICE, 'mail', 'draft', false);
 		foreach (['basic', 'bearer'] as $kind) {
 			$fixture = MailActor::run(self::ALICE, 'reply-fixture');
 			$foreign = MailActor::run(self::BOB, 'reply-fixture', ['parent' => $fixture['parent']]);
-			$policy->setGrant(self::ALICE, 'mail', 'reply', true);
+			$policy->setGrant(self::ALICE, 'mail', 'send', true);
 			$tool = array_values(array_filter($this->toolsList($kind), static fn (array $t): bool => $t['name'] === self::TOOL));
 			$this->assertCount(1, $tool);
 			$this->assertFalse($tool[0]['annotations']['readOnlyHint']);
@@ -139,7 +139,7 @@ final class McpMailReplyHttpTest extends ExclusionTestCase {
 		}
 	}
 
-	/** @return void neither the old send grant nor a grant revoked after preview can authorize a reply */
+	/** @return void neither read alone nor a grant revoked after preview can authorize a reply */
 	public function testEndpointRechecksBothReplyAndMessagesGrants(): void {
 		$policy = Server::get(GrantPolicy::class);
 		foreach (['basic', 'bearer'] as $kind) {
@@ -147,16 +147,13 @@ final class McpMailReplyHttpTest extends ExclusionTestCase {
 			$args = ['message_id' => $fixture['messages'][$fixture['source']]['id'], 'body' => 'Never sent.'];
 			$client = $this->mcp(self::ALICE, $kind);
 			$policy->setGrant(self::ALICE, 'mail', 'send', false);
-			$policy->setGrant(self::ALICE, 'mail', 'messages', true);
-			$policy->setGrant(self::ALICE, 'mail', 'reply', false);
+			$policy->setGrant(self::ALICE, 'mail', 'read', true);
 			$withoutReply = $client->tool(self::TOOL, $args);
 			$this->assertUnknownTool($withoutReply);
 			$policy->setGrant(self::ALICE, 'mail', 'send', true);
-			$this->assertNotContains(self::TOOL, array_column($this->toolsList($kind), 'name'));
-			$this->assertUnknownTool($client->tool(self::TOOL, $args));
-			foreach (['reply', 'messages'] as $revoked) {
-				$policy->setGrant(self::ALICE, 'mail', 'reply', true);
-				$policy->setGrant(self::ALICE, 'mail', 'messages', true);
+			foreach (['send', 'read'] as $revoked) {
+				$policy->setGrant(self::ALICE, 'mail', 'send', true);
+				$policy->setGrant(self::ALICE, 'mail', 'read', true);
 				$plan = $client->tool(self::TOOL, $args);
 				$this->assertTrue($plan->ok(), $plan->describe());
 				$policy->setGrant(self::ALICE, 'mail', $revoked, false);
@@ -164,7 +161,7 @@ final class McpMailReplyHttpTest extends ExclusionTestCase {
 				try {
 					$before = [$imap->state(), $this->cacheHash($fixture['accountId']), $this->select('mail_local_messages', 'account_id', $fixture['accountId'], 'id'), count($this->sinkSessions())];
 					$refused = $client->tool(self::TOOL, $args + ['confirm' => true, PlanState::ARGUMENT => $plan->structured()[PlanState::ARGUMENT]]);
-					if ($revoked === 'reply') {
+					if ($revoked === 'send') {
 						$this->assertUnknownTool($refused);
 					} else {
 						$this->assertSame(200, $refused->status);

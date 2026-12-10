@@ -16,7 +16,7 @@ use Psr\Log\LoggerInterface;
  * Answers the capability keys a tool requires ({@see \OCA\Mcp\Mcp\Tools\ToolDefinition::$requires}) from the probes
  * the modules registered, once per request.
  *
- * A probe is about the installation, so the answer is cached by key alone, without the user. It fails closed: a key
+ * A probe is about the installation or the current request, so the answer is cached by key alone, without the user. It fails closed: a key
  * no probe answers is false, and a probe that fails anywhere (building it, keys() or supports()) counts as false for
  * its keys, never for the keys of another probe, with one warning in the log per probe and request. The probes are
  * built the first time a key is asked, never before.

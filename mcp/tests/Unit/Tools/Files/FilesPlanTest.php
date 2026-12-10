@@ -216,7 +216,7 @@ final class FilesPlanTest extends FilesToolsTestCase {
 	public function testCheckoutWordingCoversAnyFileTypeAndPointsTextToEdit(): void {
 		$this->tree->addFile('/alice/files/Documentos/contrato.docx', 'PK', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
 		$plan = $this->plan('files_checkout', ['path' => '/Documentos/contrato.docx']);
-		$guide = implode("\n", $this->module->guideNotes());
+		$guide = $this->filesGuideNotes();
 		foreach ([$plan['message'], \OCA\Mcp\Modules\Files\Presentation\CheckoutMessages::checkoutTool(), $guide] as $text) {
 			$this->assertStringContainsString('any file', $text);
 			$this->assertStringContainsString('files_edit', $text);

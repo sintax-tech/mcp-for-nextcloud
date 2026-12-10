@@ -29,7 +29,7 @@ final class McpMailLinksHttpTest extends ExclusionTestCase {
 	 */
 	protected function tearDown(): void {
 		if (getenv('MCP_IT_WITH_MAIL') === '1') {
-			Server::get(GrantPolicy::class)->setGrant(self::ALICE, 'mail', 'messages', false);
+			Server::get(GrantPolicy::class)->setGrant(self::ALICE, 'mail', 'read', false);
 		}
 		parent::tearDown();
 	}
@@ -45,7 +45,7 @@ final class McpMailLinksHttpTest extends ExclusionTestCase {
 		}
 		$policy = Server::get(GrantPolicy::class);
 		$policy->setGrant(self::ALICE, 'mail', 'read', true);
-		$policy->setGrant(self::ALICE, 'mail', 'messages', true);
+		$policy->setGrant(self::ALICE, 'mail', 'read', true);
 		$own = $this->account(self::ALICE);
 		$reading = $this->mailbox($own, 'Reading');
 		$bySubject = $this->subjects($reading);

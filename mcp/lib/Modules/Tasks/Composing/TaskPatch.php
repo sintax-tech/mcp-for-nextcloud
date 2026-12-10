@@ -11,6 +11,8 @@ use DateTimeImmutable;
 use DateTimeZone;
 use InvalidArgumentException;
 use OCA\Mcp\L10n\Translator;
+use OCA\Mcp\Platform\Dav\AlarmTrigger;
+use Sabre\VObject\Component\VAlarm;
 use Sabre\VObject\Component\VTodo;
 use Throwable;
 
@@ -88,9 +90,9 @@ final class TaskPatch {
 				)
 			);
 		}
-		// Sabre's CalDAV validation does not check relative alarm dependencies.
-		// Preserve alarms, but refuse date edits that leave their native trigger unusable.
-		if (array_key_exists('start', $arguments) || array_key_exists('due', $arguments)) {
+		TaskAlarms::apply($task, $arguments);
+		// Replacements were validated by TaskAlarms. Preserved reminders keep the released Sabre date check.
+		if (!array_key_exists('alarms', $arguments) && (array_key_exists('start', $arguments) || array_key_exists('due', $arguments))) {
 			foreach ($task->select('VALARM') as $alarm) {
 				if (!isset($alarm->TRIGGER) || $alarm->TRIGGER->getValueType() !== 'DURATION') {
 					continue;
@@ -98,6 +100,10 @@ final class TaskPatch {
 				try {
 					$alarm->getEffectiveTriggerTime();
 				} catch (Throwable $e) {
+					// Sabre uses DUE for VTODO START. Also accept a valid DTSTART when that check fails.
+					if (self::hasUsableStart($task, $alarm)) {
+						continue;
+					}
 					throw new InvalidArgumentException(
 						Translator::t(
 							'The task dates are required by a relative reminder. Keep a date for the reminder.'
@@ -131,5 +137,24 @@ final class TaskPatch {
 		$task->DTSTAMP = $stamp;
 		$task->{'LAST-MODIFIED'} = $stamp;
 		$task->SEQUENCE = (int) (string) $task->SEQUENCE + 1;
+	}
+
+	/**
+	 * @param VTodo $task Task with its final dates.
+	 * @param VAlarm $alarm Preserved reminder rejected by Sabre.
+	 * @return bool Whether a relative START trigger can use DTSTART.
+	 */
+	private static function hasUsableStart(VTodo $task, VAlarm $alarm): bool {
+		if (!isset($task->DTSTART)
+			|| AlarmTrigger::parameter($alarm, 'RELATED', 'START') !== 'START'
+			|| AlarmTrigger::offset($alarm) === null) {
+			return false;
+		}
+		try {
+			$task->DTSTART->getDateTime();
+			return true;
+		} catch (Throwable) {
+			return false;
+		}
 	}
 }

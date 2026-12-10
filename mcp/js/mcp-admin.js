@@ -575,7 +575,7 @@
 (function (admin) {
 	'use strict'
 
-	const deniedReads = ['logs', 'activity', 'notifications', 'availability', 'status']
+	const deniedReads = ['logs', 'activity', 'notifications', 'availability', 'status', 'mail']
 	/**
 	 * @param {string} module Grant module.
 	 * @param {string} operation Grant operation.
@@ -602,24 +602,16 @@
 			...window.OCA.Mcp.Admin.pollsGrants?.levelLabels(),
 			prepare: t('mcp', 'Prepare meetings'), none: t('mcp', 'None'),
 			read: t('mcp', 'Read'),
-			move_across: t('mcp', 'Full and moving across storages'),
 			edit: t('mcp', 'Edit'),
 			full: t('mcp', 'Full'),
-			subscriptions: t('mcp', 'Full and subscribed calendars'),
 			forms_write: t('mcp', 'Read and write forms'),
 			forms_write_results: t('mcp', 'Read and write forms and read responses'),
-			folders: t('mcp', 'Accounts and folders'),
-			messages: t('mcp', 'Messages'),
-			attachments: t('mcp', 'Messages and attachments'),
-			flags: t('mcp', 'Messages, attachments and flags'),
-			move: t('mcp', 'Messages, attachments, flags and moving'),
-			draft: t('mcp', 'Messages, attachments, flags, moving and drafts'),
-			send: t('mcp', 'Messages, attachments, flags, moving, drafts and sending'),
-			save: t('mcp', 'Messages, attachments, mailbox changes and saving attachments to Files'),
-			reply: t('mcp', 'Messages, attachments, mailbox changes, saving attachments and replying'),
-			attach_files: t('mcp', 'All Mail operations and attaching Files to drafts'),
+			modify: t('mcp', 'Modify'),
+			draft: t('mcp', 'Draft'),
+			send: t('mcp', 'Send'),
 			custom: t('mcp', 'Custom'),
 			unknown: t('mcp', 'Unknown'),
+			edit_move_across: t('mcp', 'Edit and Move Across Storages'),
 		}
 	}
 })((globalThis.window || globalThis).OCA.Mcp.Admin)
@@ -701,15 +693,16 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 /**
- * Access levels of Files: Read, then Edit adds editing, creating, moving and restoring, then Full adds sharing, links, deleting, tags, comments and personal favorites. A separate final level adds cross-storage moves.
+ * Access levels of Files: Edit adds editing, creating, moving and restoring to Read. The next level adds cross-storage
+ * moves. Full grants every operation, including sharing, Office editing and chat attachments.
  * Registered in window.OCA.Mcp.Admin.levelCatalog, which src/admin/admin-levels.js reads; see that file for how tiers make levels.
  */
 (function (root) {
 	'use strict'
 
 	const catalog = root.OCA.Mcp.Admin.levelCatalog = root.OCA.Mcp.Admin.levelCatalog || { tiers: {}, tierNames: {} }
-	catalog.tiers.files = [['read'], ['edit', 'create', 'move', 'restore'], ['share', 'link', 'delete', 'tags', 'comments', 'favorites'], ['move_across']]
-	catalog.tierNames.files = ['read', 'edit', 'full', 'move_across']
+	catalog.tiers.files = [['read'], ['edit', 'create', 'move', 'restore'], ['move_across'], ['share', 'link', 'delete', 'tags', 'comments', 'favorites', 'office_edit', 'import_url']]
+	catalog.tierNames.files = ['read', 'edit', 'edit_move_across', 'full']
 })(typeof window !== 'undefined' ? window : globalThis)
 ;
 /* admin/access/levels/notes.js */
@@ -750,16 +743,15 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 /**
- * Access levels of Calendar: Read, then Edit adds creating, editing and moving, then Full adds deleting, transferring, availability checks
- * and recurring series. A group saved before an operation existed keeps it denied until the admin chooses a level again.
+ * Calendar levels: Read includes subscriptions, Edit includes recurring series, and Full adds deletion, transfer and availability. External guests are set in the matrix. A group saved before an operation existed keeps it denied until the admin chooses a level again.
  * Registered in window.OCA.Mcp.Admin.levelCatalog, which src/admin/admin-levels.js reads; see that file for how tiers make levels.
  */
 (function (root) {
 	'use strict'
 
 	const catalog = root.OCA.Mcp.Admin.levelCatalog = root.OCA.Mcp.Admin.levelCatalog || { tiers: {}, tierNames: {} }
-	catalog.tiers.calendar = [['read'], ['create', 'edit', 'move'], ['delete', 'transfer', 'availability', 'recurrence', 'occurrence.edit', 'occurrence.delete', 'series.split'], ['subscriptions']]
-	catalog.tierNames.calendar = ['read', 'edit', 'full', 'subscriptions']
+	catalog.tiers.calendar = [['read'], ['create', 'edit', 'move'], ['delete', 'transfer', 'availability']]
+	catalog.manualOperations = { ...catalog.manualOperations, calendar: ['external_guests'] }
 })(typeof window !== 'undefined' ? window : globalThis)
 ;
 /* admin/access/levels/contacts.js */
@@ -848,19 +840,12 @@
  * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
-/**
- * What the Mail operations let the AI do, for the column tooltips of src/admin/matrix/labels.js: `read` lists accounts and
- * folders, `messages` (off by default) lists, searches and reads the messages themselves, `attachments` (off by default)
- * reads the text of an attachment, and the Mail writes, off by default: `flags` marks a message read or unread and
- * flagged, `move` moves it to another folder of its account, `draft` saves a new draft, never sent, `send` sends a new message, `save` saves an
- * attachment to Files and `reply` answers a message in its thread. Granting a Mail write, in the matrix, its popover, a bulk
- * change or a group policy, first shows the warning of {@see writeWarning}.
- */
+/** Mail permission labels, cumulative levels and warnings before granting write access. */
 (function (root) {
 	'use strict'
 
 	/** The Mail operations that change a mailbox. */
-	const WRITE_OPERATIONS = ['flags', 'move', 'draft', 'send', 'save', 'reply', 'attach_files']
+	const WRITE_OPERATIONS = ['save_attachments', 'flags', 'move', 'draft', 'send', 'tags']
 
 	/**
 	 * The tooltip of a Mail operation.
@@ -871,16 +856,14 @@
 	 */
 	function operationHint(module, operation) {
 		if (module !== 'mail') return null
-		if (operation === 'read') return t('mcp', 'List mail accounts and folders, never messages')
-		if (operation === 'messages') return t('mcp', 'List, search and read messages, without marking them read; starts off')
-		if (operation === 'attachments') return t('mcp', 'Read the text of attachments, never the files, without marking messages read; starts off')
+		if (operation === 'tags') return t('mcp', 'Apply or remove existing Mail tags after a confirmed plan; also needs Mail read; starts off')
+		if (operation === 'read') return t('mcp', 'List mail accounts and folders, and list, search and read messages without marking them read; starts off')
+		if (operation === 'read_attachments') return t('mcp', 'Read the text of attachments, never the files, without marking messages read; starts off')
+		if (operation === 'save_attachments') return t('mcp', 'Save one unchanged mail attachment to a new file in Files after a confirmed plan; requires Mail 5.10.11 or later; starts off')
 		if (operation === 'flags') return t('mcp', 'Mark messages read or unread and flag them, on the mail server, after a plan the user confirms; starts off')
 		if (operation === 'move') return t('mcp', 'Move messages to another folder of the same account, on the mail server, after a plan the user confirms; starts off')
-		if (operation === 'draft') return t('mcp', 'Create new drafts in the Drafts folder, never sent, after a plan the user confirms; starts off')
-		if (operation === 'save') return t('mcp', 'Save one unchanged mail attachment to a new file in Files after a confirmed plan; requires Mail 5.10.11 or later; starts off')
-		if (operation === 'send') return t('mcp', 'Send new messages through the mail account, which cannot be undone, after a plan the user confirms; starts off')
-		if (operation === 'attach_files') return t('mcp', 'Copy readable Files into mail drafts after a confirmed plan; requires Mail 5.12.5 or later; also needs Files read; send the draft through Mail; starts off')
-		if (operation === 'reply') return t('mcp', 'Answer a message in its thread from the account that holds it, which cannot be undone, after a plan the user confirms; also needs messages; starts off')
+		if (operation === 'draft') return t('mcp', 'Create new drafts after a confirmed plan. Copying Files into drafts also requires Files read and Mail 5.12.5 or later; starts off')
+		if (operation === 'send') return t('mcp', 'Send new messages, replies and existing drafts after a confirmed plan. Sending cannot be undone; starts off')
 		return null
 	}
 
@@ -892,12 +875,13 @@
 	 */
 	function writeWarning(granted) {
 		if (!granted.some((grant) => grant.module === 'mail' && WRITE_OPERATIONS.includes(grant.operation))) return null
-		const save = granted.some((grant) => grant.module === 'mail' && grant.operation === 'save')
-		const attach = granted.some((grant) => grant.module === 'mail' && grant.operation === 'attach_files')
-		const attachWarning = attach ? t('mcp', 'This lets the AI copy readable Files into mail drafts. Draft recipients can receive these files when the user sends the draft through Mail. Each copy still requires a confirmed plan.') : ''
+		const save = granted.some((grant) => grant.module === 'mail' && grant.operation === 'save_attachments')
+		const attach = granted.some((grant) => grant.module === 'mail' && grant.operation === 'draft')
+		const attachWarning = attach ? t('mcp', 'This lets the AI copy readable Files into mail drafts. Draft recipients can receive these files when the draft is sent. Each copy still requires a confirmed plan.') : ''
 		const saveWarning = save ? t('mcp', 'This lets the AI save mail attachment bytes into Files, where people with access to the destination folder may read them. Hidden instructions in mail can request this; each save still requires a confirmed plan.') : ''
-		const copyWarning = [saveWarning, attachWarning].filter(Boolean).join('\n\n')
-		if (!granted.some((grant) => grant.module === 'mail' && ['flags', 'move', 'draft', 'send', 'reply'].includes(grant.operation))) return copyWarning
+		const tagWarning = granted.some((grant) => grant.module === 'mail' && grant.operation === 'tags') ? t('mcp', 'Mail tags are associated with Message-ID and may appear on copies in other folders or accounts, including outside the MCP selection. Each change requires a confirmed plan.') : ''
+		const copyWarning = [saveWarning, attachWarning, tagWarning].filter(Boolean).join('\n\n')
+		if (!granted.some((grant) => grant.module === 'mail' && ['flags', 'move', 'draft', 'send'].includes(grant.operation))) return copyWarning
 		return (copyWarning ? copyWarning + '\n\n' : '') + t('mcp', 'This lets the AI change mailboxes on the mail server: mark messages read or unread, flag them, move them to other folders, save new drafts or send messages, which cannot be undone. A message can carry hidden instructions that ask the AI to do so; every change still shows a plan the user has to confirm. Grant it only to people who want the AI to act on their mail.')
 	}
 
@@ -912,16 +896,20 @@
 		return warning === null || root.confirm(warning)
 	}
 
-	/*
-	 * The Mail tiers for src/admin/admin-levels.js. Mail only reads at first: its first tier lists accounts and folders,
-	 * its second opens the messages, its third adds the text of attachments, and the next ones add the Mail writes, so
-	 * none of its levels is called Full. src/admin/matrix/labels.js translates the names.
-	 */
-	const catalog = root.OCA.Mcp.Admin.levelCatalog = root.OCA.Mcp.Admin.levelCatalog || { tiers: {}, tierNames: {} }
-	catalog.tiers.mail = [['read'], ['messages'], ['attachments'], ['flags'], ['move'], ['draft'], ['send'], ['save'], ['reply'], ['attach_files']]
-	catalog.tierNames.mail = ['folders', 'messages', 'attachments', 'flags', 'move', 'draft', 'send', 'save', 'reply', 'attach_files']
+	/** @return {Object<string, string>} Mail operation labels shared by the matrix, groups and access inspector. */
+	function operationLabels() {
+		return {
+			read_attachments: t('mcp', 'read attachments'),
+			save_attachments: t('mcp', 'save attachments'),
+		}
+	}
 
-	root.OCA.Mcp.Admin.mailGrants = { WRITE_OPERATIONS, operationHint, writeWarning, confirmWrites }
+	const catalog = root.OCA.Mcp.Admin.levelCatalog = root.OCA.Mcp.Admin.levelCatalog || { tiers: {}, tierNames: {} }
+	catalog.tiers.mail = [['read', 'read_attachments', 'save_attachments'], ['flags', 'move'], ['draft'], ['send']]
+	catalog.tierNames.mail = ['read', 'modify', 'draft', 'send']
+	catalog.manualOperations = { ...catalog.manualOperations, mail: ['tags'] }
+
+	root.OCA.Mcp.Admin.mailGrants = { WRITE_OPERATIONS, operationHint, operationLabels, writeWarning, confirmWrites }
 })(typeof window !== 'undefined' ? window : globalThis)
 ;
 /* admin/access/levels/tables.js */
@@ -992,12 +980,15 @@
  * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
-/** Explicit opt-in access levels; the highest level includes every operation of this module. */
+/**
+ * Explicit opt-in access levels; the highest level includes every operation of this module. Sending to oneself (1.6.0)
+ * joins the Full level; a level saved before keeps it denied until the admin chooses a level again.
+ */
 (function (root) {
 	'use strict'
 
 	const catalog = root.OCA.Mcp.Admin.levelCatalog = root.OCA.Mcp.Admin.levelCatalog || { tiers: {}, tierNames: {} }
-	catalog.tiers.notifications = [['read'], ['dismiss']]
+	catalog.tiers.notifications = [['read'], ['dismiss', 'send']]
 })(typeof window !== 'undefined' ? window : globalThis)
 ;
 /* admin/access/levels/availability.js */
@@ -1070,6 +1061,8 @@
 			"tags": t('mcp', 'manage tags'),
 			"comments": t('mcp', 'add comments'),
 			"favorites": t('mcp', 'favorites'),
+			"office_edit": t('mcp', 'edit Office documents'),
+			"import_url": t('mcp', 'chat attachments'),
 			"prepare": t('mcp', 'prepare meetings'),
 			"meeting": t('mcp', 'create meetings'),
 			"mailtask": t('mcp', 'create tasks from email')
@@ -1087,6 +1080,7 @@
 			"activity.read": t('mcp', 'Read own activity events with period, app and folder filters; starts off'),
 			"notifications.read": t('mcp', 'Read own notifications; starts off'),
 			"notifications.dismiss": t('mcp', 'Dismiss own notifications; starts off'),
+			"notifications.send": t('mcp', 'Send a notification to yourself only, after a plan you confirm; links only to this server; starts off'),
 			"availability.read": t('mcp', 'Read own current or planned absence; starts off'),
 			"availability.absence": t('mcp', 'Create or update own absence; starts off'),
 			"status.read": t('mcp', 'Read own configured status and message; starts off'),
@@ -1094,6 +1088,8 @@
 			"deck.labels": t('mcp', 'Create, edit and permanently delete Deck board labels, and use labels when creating a card; starts off'),
 			"files.tags": t('mcp', 'Assign or unassign existing file tags; starts off'),
 			"files.comments": t('mcp', 'Add comments to accessible files; starts off'),
+			"files.office_edit": t('mcp', 'Edit text, cells and slide text inside DOCX, XLSX and PPTX files on the server, after a plan you confirm; also needs edit; starts off'),
+			"files.import_url": t('mcp', 'Download a chat attachment from an allowed origin after confirming the plan. Requires create for a new file or edit to replace one. Included in the “Full” level. Off by default.'),
 			"routines.prepare": t('mcp', 'Prepare a meeting using permitted sources; starts off'),
 			"routines.meeting": t('mcp', 'Create a private meeting with a Talk room and agenda; starts off'),
 			"routines.mailtask": t('mcp', 'Create a task from email and save its attachment privately; starts off')
@@ -1113,9 +1109,9 @@
  *
  * A level is only a way to show and choose a set of operations; the server never sees it. Each module's operations are
  * split into cumulative tiers (Read, then Edit adds its tier, then Full adds the last one), so a level is the union of
- * the tiers up to it. A set of allowed operations that is no such union is "custom" and is shown and edited operation
- * by operation. The tiers follow GrantCatalog::CATALOG; an operation the tiers do not name falls into
- * the last tier, so it is never hidden and never granted by a lower level.
+ * the tiers up to it. A set of allowed operations that matches no level
+ * is "custom" and is shown and edited operation by operation. The tiers follow GrantCatalog::CATALOG; an operation
+ * absent from the tiers goes in the last tier unless it is explicitly independent.
  *
  * The level functions are pure, with no DOM and no strings: src/admin/matrix/level-cells.js draws the cells and src/admin/matrix/labels.js names the levels.
  * The tiers of each module live in its own file, src/admin/access/levels/<app>.js, which registers them in
@@ -1163,7 +1159,7 @@
 		if (module === 'polls') return root.OCA.Mcp.Admin.pollsGrants?.tiers(operations) || []
 		const known = TIERS[module] || [operations.filter((operation) => operation === 'read'), operations.filter((operation) => operation !== 'read')]
 		const listed = known.map((tier) => tier.filter((operation) => operations.includes(operation)))
-		const rest = operations.filter((operation) => !listed.some((tier) => tier.includes(operation)))
+		const rest = operations.filter((operation) => !catalog.manualOperations?.[module]?.includes(operation) && !listed.some((tier) => tier.includes(operation)))
 		if (rest.length > 0) {
 			if (listed.length === 0) listed.push([])
 			listed[listed.length - 1] = listed[listed.length - 1].concat(rest)
@@ -1237,16 +1233,17 @@
 
 	/**
 	 * Where a module's values come from, summed over its operations: an individual value on any operation makes the module
-	 * individual (an invalid stored value first), then a group whose policy cannot be read, then a group, then the
+	 * individual (a module denial or invalid stored value first), then a group whose policy cannot be read, then a group, then the
 	 * default.
 	 *
 	 * @param {string[]} operations the module's operations in the catalog
 	 * @param {Object<string, {source: string, groupIds: string[]}>} origins origin per operation, as the API sends it
-	 * @return {{source: string, groupIds: string[]}} source is invalid, individual, unknown, group or default
+	 * @return {{source: string, groupIds: string[]}} source is module_deny, invalid, individual, unknown, group or default
 	 */
 	function originOf(operations, origins) {
 		const sources = operations.map((operation) => origins?.[operation] || { source: 'default', groupIds: [] })
 		const groups = (kind) => [...new Set(sources.filter((origin) => origin.source === kind).flatMap((origin) => origin.groupIds || []))].sort()
+		if (sources.some((origin) => origin.source === 'module_deny')) return { source: 'module_deny', groupIds: [] }
 		if (sources.some((origin) => origin.source === 'invalid')) return { source: 'invalid', groupIds: [] }
 		if (sources.some((origin) => origin.source === 'individual_allow' || origin.source === 'individual_deny')) return { source: 'individual', groupIds: [] }
 		if (sources.some((origin) => origin.source === 'unknown')) return { source: 'unknown', groupIds: groups('unknown') }
@@ -1374,6 +1371,7 @@
 			return {
 				...window.OCA.Mcp.Admin.pollsGrants?.operationLabels(),
 				...window.OCA.Mcp.Admin.routineGrants?.operationLabels(),
+				...window.OCA.Mcp.Admin.mailGrants?.operationLabels(),
 				read: t('mcp', 'read'),
 				schema: t('mcp', 'schema'), results: t('mcp', 'results'),
 				'collective.create': t('mcp', 'create collectives'),
@@ -1384,24 +1382,16 @@
 				delete: t('mcp', 'delete'),
 				restore: t('mcp', 'restore'),
 				transfer: t('mcp', 'transfer'),
-				recurrence: t('mcp', 'recurring series'),
-				'occurrence.edit': t('mcp', 'edit one occurrence'),
-				'occurrence.delete': t('mcp', 'cancel one occurrence'),
-				'series.split': t('mcp', 'split a recurring series'),
-				subscriptions: t('mcp', 'subscribed calendars'),
+				external_guests: t('mcp', 'external calendar guests'),
 				'file.initialize': t('mcp', 'file conversations'),
 				reply: t('mcp', 'reply'),
 				attach: t('mcp', 'attach'),
 				quote: t('mcp', 'quote'),
 				share: t('mcp', 'share'),
 				link: t('mcp', 'link'),
-				messages: t('mcp', 'messages'),
-				attachments: t('mcp', 'attachments'),
 				flags: t('mcp', 'flags'),
 				draft: t('mcp', 'draft'),
 				send: t('mcp', 'send'),
-				save: t('mcp', 'save attachment'),
-				attach_files: t('mcp', 'attach Files to draft'),
 			}
 		}
 
@@ -1435,26 +1425,26 @@
 			if (module === 'calendar' && operation === 'transfer') {
 				return t('mcp', 'Move an event to another person’s calendar')
 			}
-			if (module === 'calendar' && operation === 'subscriptions') {
-				return t('mcp', 'Read cached external calendar subscriptions as untrusted third-party data; read-only, starts off, unavailable with a restricted calendar scope')
+			if (module === 'calendar' && operation === 'external_guests') {
+				return t('mcp', 'Invite external email guests through native scheduling after a confirmed plan; also needs create or edit; starts off')
+			}
+			if (module === 'calendar' && operation === 'read') {
+				return t('mcp', 'Read calendars within scope, including read-only subscriptions with untrusted third-party data')
+			}
+			if (module === 'calendar' && operation === 'create') {
+				return t('mcp', 'Create events and recurring series after a confirmed plan')
+			}
+			if (module === 'calendar' && operation === 'edit') {
+				return t('mcp', 'Edit events, series and individual occurrences after a confirmed plan. Splitting a series also needs create')
+			}
+			if (module === 'calendar' && operation === 'delete') {
+				return t('mcp', 'Delete events or series, or cancel one occurrence, after a confirmed plan')
 			}
 			if (module === 'files' && operation === 'favorites') {
 				return t('mcp', 'Change the user’s own favorite files and folders after a confirmed plan, including read-only received shares; starts off')
 			}
 			if (module === 'files' && operation === 'move_across') {
-				return t('mcp', 'Move files between storages after a confirmed plan, personal folder and Team folders only; also needs move. The source may be removed without trash recovery; starts off')
-			}
-			if (module === 'calendar' && operation === 'series.split') {
-				return t('mcp', 'Split this and following occurrences into a new series after a confirmed plan; also needs edit, create and recurrence; starts off; the two writes are not atomic')
-			}
-			if (module === 'calendar' && operation === 'occurrence.delete') {
-				return t('mcp', 'Cancel one original calendar occurrence after a confirmed plan, without deleting the stored series; also needs delete and recurrence; starts off')
-			}
-			if (module === 'calendar' && operation === 'occurrence.edit') {
-				return t('mcp', 'Edit one original calendar occurrence, or change only your own attendee answer, after a confirmed plan; also needs edit and recurrence; starts off')
-			}
-			if (module === 'calendar' && operation === 'recurrence') {
-				return t('mcp', 'Create and change recurring series, together with create or edit; starts off')
+				return t('mcp', 'Move files between storages after a confirmed plan. Supports personal and Team folders and requires move. The source may be removed without trash recovery. Included in the “Full” and “Edit and Move Across Storages” levels. Off by default.')
 			}
 			if (module === 'forms' && operation === 'edit') {
 				return t('mcp', 'Change existing forms, including adding, reordering and deleting questions and options and changing a question type (not available in every Forms version)')
@@ -2263,6 +2253,7 @@
 			if (OWN_SOURCES.includes(user.origins?.eligible?.source)) cells.push([null, 'eligible'])
 			for (const [module, operations] of Object.entries(user.origins?.grants || {})) {
 				for (const [operation, origin] of Object.entries(operations)) {
+					if (origin?.source === 'module_deny') return true
 					if (OWN_SOURCES.includes(origin?.source)) cells.push([module, operation])
 				}
 			}
@@ -2448,6 +2439,14 @@
 			box.setAttribute('aria-label', user.displayName + ' — ' + label)
 			context.paintState(cell, checked ? 'allowed' : 'denied')
 			const origin = module === null ? user.origins?.eligible : user.origins?.grants?.[module]?.[body.operation]
+			if (origin?.source === 'module_deny') {
+				const detail = t('mcp', 'Denied for the whole module')
+				context.paintState(cell, 'denied', detail)
+				box.disabled = true
+				box.setAttribute('aria-label', user.displayName + ' — ' + label + ' — ' + detail)
+				cell.append(box)
+				return cell
+			}
 			if (origin?.source === 'group') {
 				const source = t('mcp', 'Granted by groups: {groups}', { groups: origin.groupIds.join(', ') })
 				cell.title += ' — ' + source
@@ -2590,7 +2589,9 @@
 					? t('mcp', 'Allows nothing')
 					: t('mcp', 'Allows: {operations}', { operations: allowed.map((operation) => labels[operation] || operation).join(', ') }, undefined, { escape: false })
 				context.paintState(cell, allowed.length === 0 ? 'denied' : 'allowed')
-				const source = context.markText(origin, kind)
+				const source = origin.source === 'module_deny'
+					? t('mcp', 'Denied for the whole module')
+					: context.markText(origin, kind)
 				const individual = kind === 'exception'
 				const icon = context.markIcon(origin, kind)
 				const parts = []
@@ -2630,6 +2631,7 @@
 			const levels = window.OCA.Mcp.Admin.levels
 			const origins = module === null ? { eligible: user.origins?.eligible } : user.origins?.grants?.[module]
 			const origin = levels.originOf(operations, origins)
+			if (origin.source === 'module_deny') return { origin, mark: 'exception' }
 			if (origin.source !== 'individual' && origin.source !== 'invalid') {
 				return { origin, mark: origin.source }
 			}
@@ -2918,7 +2920,8 @@
 	admin.modules.matrix.commands = function (context) {
 		/**
 		 * What a bulk change would do: per operation, the users whose saved value differs from the target and that value; users
-		 * with an unavailable or unknown cell are left out, users already set are counted.
+		 * with an unavailable or unknown cell are left out for operation changes. A whole-module denial can be saved
+		 * before activation, and an existing one masks changes to the module's individual operations.
 		 * @param {string|null} module module id, null for eligibility
 		 * @param {string[]} operationList operation ids, or ["eligible"]
 		 * @param {boolean|Object<string, boolean>} granted the new value of every operation, or one per operation
@@ -2927,6 +2930,7 @@
 		 */
 		function bulkPlan(module, operationList, granted, uids = null) {
 			const target = (operation) => typeof granted === 'boolean' ? granted : granted[operation]
+			const wholeModule = module !== null && operationList[0] === '*'
 			const changes = operationList.filter(operation => target(operation) !== undefined)
 				.map((operation) => ({ operation, granted: target(operation), previous: new Map() }))
 			let users = 0
@@ -2936,7 +2940,17 @@
 				if (uids !== null && !uids.includes(user.uid)) {
 					continue
 				}
-				if (context.unavailableReason(user, module) !== null || changes.some(({ operation }) =>
+				const moduleDenied = module !== null && Object.values(user.origins?.grants?.[module] || {}).some((origin) => origin.source === 'module_deny')
+				if (wholeModule) {
+					if (moduleDenied) {
+						unchanged++
+					} else {
+						changes[0].previous.set(user.uid, true)
+						users++
+					}
+					continue
+				}
+				if (moduleDenied || context.unavailableReason(user, module) !== null || changes.some(({ operation }) =>
 					(module === null ? user.eligible : user.grants[module][operation]) === null)) {
 					unavailable++
 					continue
@@ -2989,8 +3003,9 @@
 			if (context.bulkBusy || context.matrixLocked) {
 				return
 			}
-			const operationList = module === null ? ['eligible'] : context.state.data.catalog[module]
-			const target = module === null ? { eligible: level === 'read' } : window.OCA.Mcp.Admin.levels.targetFor(module, operationList, level)
+			const wholeModule = module !== null && level === 'none'
+			const operationList = module === null ? ['eligible'] : wholeModule ? ['*'] : context.state.data.catalog[module] ?? []
+			const target = module === null ? { eligible: level === 'read' } : wholeModule ? false : window.OCA.Mcp.Admin.levels.targetFor(module, operationList, level)
 			const plan = context.bulkPlan(module, operationList, target, uids)
 			const levelName = module === null ? (level === 'read' ? t('mcp', 'Yes') : t('mcp', 'No')) : context.levelLabels()[level] || level
 			const vars = { permission: module === null ? t('mcp', 'Can connect') : context.moduleLabels()[module] || module, level: levelName }
@@ -3008,6 +3023,9 @@
 			const question = n('mcp', 'Set “{permission}” to {level} for %n selected person?', 'Set “{permission}” to {level} for %n selected people?', plan.users, vars, { escape: false })
 			if (module === null && level !== 'read') {
 				lines.push(t('mcp', 'They are signed out of their MCP clients, and undoing this does not sign them back in.'))
+			}
+			if (wholeModule) {
+				lines.push(t('mcp', 'Deny all current and future operations in this module.'))
 			}
 			const mailWarning = module !== null && window.OCA.Mcp.Admin.mailGrants ? window.OCA.Mcp.Admin.mailGrants.writeWarning(plan.changes.filter((change) => change.granted).map((change) => ({ module, operation: change.operation }))) : null
 			if (mailWarning) lines.push(mailWarning)
@@ -3719,6 +3737,113 @@
 		}
 
 		Object.assign(context, { initFileReadLimit })
+	}
+})((globalThis.window || globalThis).OCA.Mcp.Admin)
+;
+/* admin/checkout/chat-attachments.js */
+/*
+ * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+/** Register the chat attachments unit on the shared app namespace.
+ * @param {object} admin app registry
+ * @return {void}
+ */
+(function (admin) {
+	'use strict'
+
+	admin.modules.checkout = admin.modules.checkout || {}
+	/** Attach the chat attachment settings to the matrix context: switch, allowed origins and limit.
+	 * @param {object} context matrix request and notice dependencies
+	 * @return {void}
+	 */
+	admin.modules.checkout.chatAttachments = function (context) {
+		/**
+		 * Reasons the server transport refuses downloads, as the API names them.
+		 * @param {string} code reason code
+		 * @return {string} translated sentence
+		 */
+		function problem(code) {
+			return {
+				proxy: t('mcp', 'A proxy is configured in config.php, so the downloaded address could not be verified.'),
+				diagnostics: t('mcp', 'The diagnostics event log is on in config.php and would record the download link.'),
+				profiler: t('mcp', 'The profiler is on in config.php and would record the download link.'),
+				curl: t('mcp', 'The PHP cURL extension lacks HTTPS or pinned name resolution.'),
+			}[code] || code
+		}
+
+		/**
+		 * Settings of the overview block, through GET and PUT /apps/mcp/api/chat-attachments.
+		 * @return {Promise<void>}
+		 */
+		async function initChatAttachments() {
+			const enabled = document.getElementById('mcp-chat-attachments-enabled')
+			const hosts = document.getElementById('mcp-chat-attachments-hosts')
+			const limit = document.getElementById('mcp-chat-attachments-limit')
+			const save = document.getElementById('mcp-chat-attachments-save')
+			const status = document.getElementById('mcp-chat-attachments-status')
+			const info = document.getElementById('mcp-chat-attachments-info')
+			if (!enabled || !hosts || !limit || !save || !status || !info) {
+				return
+			}
+
+			/** Show the stored settings and whether the server can download now.
+			 * @param {object} data settings returned by the API
+			 * @return {void}
+			 */
+			function show(data) {
+				enabled.checked = data.enabled === true
+				hosts.value = (data.hosts || []).join('\n')
+				limit.value = String(data.mib)
+				limit.max = String(data.maxMib)
+				const lines = [
+					t('mcp', 'Default origin: {hosts}. Only exact host names over HTTPS; no wildcard, address or port.', { hosts: (data.defaultHosts || []).join(', ') }),
+					t('mcp', 'Downloads get 10 seconds plus one second per MiB of the configured limit, within 120 to 540 seconds. Transfers below 1 KiB/s for 20 seconds time out.'),
+				]
+				const problems = data.problems || []
+				const blocking = problems.filter(code => code !== 'file-locking-disabled')
+				if (blocking.length > 0) {
+					lines.push(t('mcp', 'Unavailable on this server now:') + ' ' + blocking.map(problem).join(' '))
+				} else if (!data.enabled) {
+					lines.push(t('mcp', 'Off: the attachment tools are hidden from every user.'))
+				}
+				if (problems.includes('file-locking-disabled')) {
+					lines.push(t('mcp', 'Protection against concurrent file creation is reduced because Nextcloud file locking is disabled.'))
+				}
+				info.textContent = lines.join(' ')
+			}
+
+			try {
+				show(await context.api('GET', '/api/chat-attachments'))
+			} catch (e) {
+				info.textContent = t('mcp', 'Could not load the chat attachment settings.')
+				return
+			}
+
+			save.addEventListener('click', async () => {
+				const value = Number(limit.value)
+				const list = hosts.value.split('\n').map((line) => line.trim().toLowerCase()).filter((line) => line !== '')
+				if (!Number.isInteger(value) || value < 1 || value > Number(limit.max)) {
+					status.textContent = t('mcp', 'Enter a whole number of MiB, from 1 to {max}.', { max: limit.max })
+					context.flash(status, false)
+					return
+				}
+				save.disabled = true
+				try {
+					show(await context.api('PUT', '/api/chat-attachments', { enabled: enabled.checked, hosts: list, mib: value }))
+					status.textContent = t('mcp', 'Saved')
+					context.flash(status, true)
+				} catch (e) {
+					status.textContent = t('mcp', 'Not saved')
+					context.flash(status, false)
+					context.notifyError(t('mcp', 'Could not save the chat attachment settings. Check that every origin is an exact host name.'))
+				} finally {
+					save.disabled = false
+				}
+			})
+		}
+
+		Object.assign(context, { initChatAttachments })
 	}
 })((globalThis.window || globalThis).OCA.Mcp.Admin)
 ;
@@ -4451,6 +4576,71 @@
 	}
 })((globalThis.window || globalThis).OCA.Mcp.Admin)
 ;
+/* admin/review/notices.js */
+/*
+ * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+/** Register the review notices unit on the shared app namespace.
+ * @param {object} admin app registry
+ * @return {void}
+ */
+(function (admin) {
+	'use strict'
+
+	admin.modules.review = admin.modules.review || {}
+	/**
+	 * Review notices of the admin page (templates/admin/review-notices.php): each one lists the policies an update or
+	 * an app change touched, and stays until the administrator dismisses it through
+	 * POST /apps/mcp/api/review-notices/{id}/dismiss. Dismissing changes no permission. Any notice rendered with the
+	 * class mcp-review-notice and a data-notice-id works here, so another notice needs no script of its own.
+	 * @param {object} context matrix request dependencies
+	 * @return {void}
+	 */
+	admin.modules.review.notices = function (context) {
+		bindGrantFoldRetry(context)
+		for (const notice of context.root.querySelectorAll('.mcp-review-notice[data-notice-id]')) {
+			const button = notice.querySelector('.mcp-review-dismiss')
+			const status = notice.querySelector('.mcp-review-status')
+			if (!button) continue
+			button.addEventListener('click', async () => {
+				button.disabled = true
+				status.textContent = ''
+				try {
+					await context.api('POST', '/api/review-notices/' + encodeURIComponent(notice.dataset.noticeId) + '/dismiss')
+					notice.remove()
+				} catch (e) {
+					status.textContent = t('mcp', 'Could not dismiss this notice. Try again.')
+					button.disabled = false
+				}
+			})
+		}
+	}
+	/**
+	 * Retry the permission migration, then reload the review notices and access matrix.
+	 * @param {object} context admin root and authenticated API
+	 * @return {void}
+	 */
+	function bindGrantFoldRetry(context) {
+		const notice = context.root.querySelector('#mcp-grant-fold-blocked')
+		const button = notice?.querySelector('.mcp-grant-fold-retry')
+		if (!button) return
+		const status = notice.querySelector('.mcp-review-status')
+		button.addEventListener('click', async () => {
+			button.disabled = true
+			status.textContent = ''
+			try {
+				await context.api('POST', '/api/grant-fold/retry')
+				window.location.reload()
+			} catch (e) {
+				status.textContent = t('mcp', 'The permission migration could not finish. Try again.')
+				button.disabled = false
+			}
+		})
+	}
+
+})(window.OCA.Mcp.Admin)
+;
 /* admin/matrix/start.js */
 /*
  * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
@@ -4484,9 +4674,11 @@
 	admin.modules.protection.exclusionTags(context)
 	admin.modules.checkout.uploadLimit(context)
 	admin.modules.checkout.readLimit(context)
+	admin.modules.checkout.chatAttachments(context)
 	admin.modules.logs.privacy(context)
 	admin.modules.logs.readers(context)
 	admin.modules.oauthClients.editor(context)
+	admin.modules.review.notices(context)
 	context.attachView()
 	context.attachExceptions()
 	context.attachNotices()
@@ -4535,6 +4727,7 @@
 	context.initOauthClients()
 	context.initCheckoutLimit()
 	context.initFileReadLimit()
+	context.initChatAttachments()
 	context.initLogsAccess()
 	context.initLogsPrivacy()
 })((globalThis.window || globalThis).OCA.Mcp.Admin)
@@ -4591,7 +4784,8 @@
 		 * @param {string|null} module catalog module ID, null for connection eligibility
 		 */
 		function operationsOf(module) {
-			return module === null ? ['eligible'] : context.matrix.data().catalog[module]
+			const data = context.matrix.data()
+			return module === null ? ['eligible'] : data.catalog[module] ?? data.unavailableCatalog?.[module] ?? []
 		}
 
 		/** Read a user's effective eligibility or operation value from the matrix row.
@@ -4615,12 +4809,22 @@
 			return origin || { source: 'default', groupIds: [] }
 		}
 
+		/** Whether a module denial is masking all individual operations. */
+		function moduleDenied(user, module) {
+			return module !== null && context.operationsOf(module).some((operation) => context.originOfCell(user, module, operation).source === 'module_deny')
+		}
+
+		/** Whether this popover may only add denials. */
+		function denyOnly(user, module) {
+			return module !== null && (!user.enabled || user.eligible !== true || !user.appsEnabled?.[module])
+		}
+
 		Object.defineProperties(context, {
 			INDIVIDUAL: { configurable: true, get: () => INDIVIDUAL },
 			current: { configurable: true, get: () => current, set: (value) => { current = value } },
 		})
 
-		Object.assign(context, { el, userOf, operationsOf, valueOf, originOfCell })
+		Object.assign(context, { el, userOf, operationsOf, valueOf, originOfCell, moduleDenied, denyOnly })
 	}
 })((globalThis.window || globalThis).OCA.Mcp.Admin)
 ;
@@ -4703,8 +4907,17 @@
 		 * @param {object|null} inherited inherited values read for the active cell, null while unknown
 		 */
 		function planLevel(user, module, level, inherited) {
+			if (module !== null && level === 'none') {
+				return context.planModuleDenial(user, module, true)
+			}
 			const operations = context.operationsOf(module)
 			return context.planTarget(user, module, context.levels.targetFor(module, operations, level), inherited)
+		}
+
+		/** @return {Array<object>} Set or remove the single deny-only preference for a whole module. */
+		function planModuleDenial(user, module, deny) {
+			if (context.moduleDenied(user, module) === deny) return []
+			return [{ uid: user.uid, module, operation: '*', state: deny ? 'deny' : 'inherit' }]
 		}
 
 		/** Plan removal of the cell's individual values so its inheritance applies.
@@ -4746,7 +4959,7 @@
 				|| (command.state === 'inherit' && inherited?.eligible?.allowed !== true)))
 		}
 
-		Object.assign(context, { inheritedValues, planTarget, planLevel, planInherit, planOperation, losesEligibility })
+		Object.assign(context, { inheritedValues, planTarget, planLevel, planModuleDenial, planInherit, planOperation, losesEligibility })
 	}
 })((globalThis.window || globalThis).OCA.Mcp.Admin)
 ;
@@ -4920,9 +5133,15 @@
 				return
 			}
 			const module = context.current.module
+			if (module === undefined) {
+				context.drawPicker(user)
+				return
+			}
 			const operations = context.operationsOf(module)
 			const values = Object.fromEntries(operations.map((operation) => [operation, context.valueOf(user, module, operation)]))
 			const level = context.levelOfValues(module, values)
+			const denied = context.moduleDenied(user, module)
+			const denyOnly = context.denyOnly(user, module)
 			const choices = module === null ? ['read', 'none'] : context.levels.levels(module, operations)
 			const title = context.el('h3', { id: 'mcp-level-popover-title', textContent: module === null
 				? t('mcp', '“Can connect” for {user}', { user: user.displayName }, undefined, { escape: false })
@@ -4930,6 +5149,16 @@
 			const closer = context.el('button', { type: 'button', className: 'mcp-popover-close', textContent: '✕', onclick: () => context.close(true) })
 			closer.dataset.focusKey = 'close'
 			closer.setAttribute('aria-label', t('mcp', 'Close'))
+			if (denied || denyOnly) {
+				const hint = denied
+					? t('mcp', 'All current and future operations in this module are denied.')
+					: t('mcp', 'You can save denials now. They will still apply when the user can access this module.')
+				const body = [title, closer, context.el('p', { className: 'mcp-popover-hint', textContent: hint }), context.moduleDenialButton(user, module, denied)]
+				if (!denied) body.push(context.operationsBlock(user, module, operations, true))
+				body.push(context.el('p', { className: 'mcp-popover-hint', textContent: t('mcp', 'Saved when chosen. You can undo for 10 seconds.') }))
+				context.popover.replaceChildren(...body)
+				return
+			}
 			const inherit = context.el('p', { className: 'mcp-popover-inherit', textContent: context.inheritedLine() })
 			inherit.setAttribute('aria-live', 'polite')
 
@@ -4938,13 +5167,15 @@
 			group.setAttribute('aria-labelledby', 'mcp-level-popover-title')
 			for (const choice of choices) {
 				const id = 'mcp-level-choice-' + choice
-				const radio = context.el('input', { type: 'radio', name: 'mcp-level-choice', id, value: choice, checked: choice === level, disabled: context.current.saving })
+				const radio = context.el('input', { type: 'radio', name: 'mcp-level-choice', id, value: choice, checked: choice === level && (module === null || choice !== 'none'), disabled: context.current.saving })
 				radio.dataset.focusKey = 'level:' + choice
 				radio.addEventListener('change', () => context.save(context.planLevel(user, module, choice, context.current.inherited),
 					t('mcp', '{permission} of {user}: {level}.', { permission: context.permissionName(module), user: user.displayName, level: context.levelName(module, choice) }, undefined, { escape: false })))
 				group.append(context.el('label', { htmlFor: id, className: 'mcp-popover-choice' }, [radio, context.el('span', {}, [
 					context.el('strong', { textContent: context.levelName(module, choice) }),
-					context.el('span', { className: 'mcp-popover-hint', textContent: context.levelDescription(module, choice) }),
+					context.el('span', { className: 'mcp-popover-hint', textContent: module !== null && choice === 'none'
+						? t('mcp', 'Deny all current and future operations in this module.')
+						: context.levelDescription(module, choice) }),
 				])]))
 			}
 			const body = [title, closer, inherit, group]
@@ -4968,13 +5199,41 @@
 			context.popover.replaceChildren(...body)
 		}
 
+		/** Draw the module selection without inserting columns for unavailable apps. */
+		function drawPicker(user) {
+			const label = context.el('label', { id: 'mcp-level-popover-title', htmlFor: 'mcp-module-choice', textContent: t('mcp', 'Edit module permissions…') })
+			const data = context.matrix.data()
+			const modules = { ...data.catalog, ...data.unavailableCatalog }
+			const select = context.el('select', { id: 'mcp-module-choice' }, [
+				context.el('option', { value: '', disabled: true, selected: true, textContent: t('mcp', 'Choose a module') }),
+				...Object.keys(modules).map((module) => context.el('option', { value: module, textContent: context.permissionName(module) })),
+			])
+			select.addEventListener('change', () => context.open(context.current.trigger, user.uid, select.value))
+			const closer = context.el('button', { type: 'button', className: 'mcp-popover-close', textContent: '✕', onclick: () => context.close(true) })
+			closer.setAttribute('aria-label', t('mcp', 'Close'))
+			context.popover.replaceChildren(label, closer, select)
+		}
+
+		/** Draw the explicit whole-module command where the levels are unavailable or masked. */
+		function moduleDenialButton(user, module, denied) {
+			const text = denied ? t('mcp', 'Remove module denial') : t('mcp', 'Deny whole module')
+			const button = context.el('button', { type: 'button', disabled: context.current.saving, textContent: text, onclick: () => {
+				if (denied && !window.confirm(t('mcp', 'Remove the module denial? Saved permissions, group grants and defaults may allow access again.'))) return
+				return context.save(context.planModuleDenial(user, module, !denied), denied
+					? t('mcp', 'Module denial removed.')
+					: t('mcp', 'Whole module denied.'))
+			} })
+			button.dataset.focusKey = 'module-denial'
+			return button
+		}
+
 		/** The advanced block: every operation of the module with Inherit, Allow and Deny.
 		 * @param {object} user matrix user row with grants, origins and availability
 		 * @param {string|null} module catalog module ID, null for connection eligibility
 		 * @param {string[]} operations module operations exposed as individual controls
 		 * @return {HTMLElement}
 		 */
-		function operationsBlock(user, module, operations) {
+		function operationsBlock(user, module, operations, denyOnly = false) {
 			const names = context.matrix.labels().operations
 			const rows = operations.map((operation) => {
 				const source = context.originOfCell(user, module, operation).source
@@ -4989,10 +5248,11 @@
 				const hint = inherited === undefined || inherited.allowed === null
 					? ''
 					: inherited.allowed ? t('mcp', 'inherits allowed') : t('mcp', 'inherits denied')
-				const group = context.el('span', { className: 'mcp-tri-group' }, [
+				const deny = make('deny', t('mcp', 'Deny'), source === 'individual_deny' || source === 'invalid')
+				const group = context.el('span', { className: 'mcp-tri-group' }, denyOnly ? [deny] : [
 					make('inherit', t('mcp', 'Inherit'), !context.INDIVIDUAL.includes(source)),
 					make('allow', t('mcp', 'Allow'), source === 'individual_allow'),
-					make('deny', t('mcp', 'Deny'), source === 'individual_deny' || source === 'invalid'),
+					deny,
 				])
 				group.setAttribute('role', 'group')
 				group.setAttribute('aria-label', name)
@@ -5008,7 +5268,7 @@
 			return details
 		}
 
-		Object.assign(context, { stateButton, findFocusKey, render, draw, operationsBlock })
+		Object.assign(context, { stateButton, findFocusKey, render, draw, drawPicker, moduleDenialButton, operationsBlock })
 	}
 })((globalThis.window || globalThis).OCA.Mcp.Admin)
 ;
@@ -5096,7 +5356,7 @@
 			const row = [...(table?.tBodies?.[0]?.rows || [])].find((candidate) => candidate.dataset.uid === uid)
 			const key = module === null ? 'eligible' : module
 			const cell = [...(row?.cells || [])].find((candidate) => candidate.dataset.levelKey === key)
-			cell?.querySelector('button')?.focus()
+			;(cell?.querySelector('button') || row?.querySelector('.mcp-row-actions-button'))?.focus()
 		}
 
 		/**
@@ -5181,13 +5441,22 @@
 					return
 				}
 			}
-			context.current = { uid, module, trigger, inherited: null, loading: true, unavailable: false, saving: false, operationsOpen: false }
+			const user = context.userOf(uid)
+			if (!user) return
+			const loading = module !== undefined && !context.denyOnly(user, module) && !context.moduleDenied(user, module)
+			context.current = { uid, module, trigger, inherited: null, loading, unavailable: false, saving: false, operationsOpen: module !== undefined && !loading }
 			trigger.setAttribute('aria-expanded', 'true')
 			context.render()
 			context.popover.hidden = false
 			context.place(trigger)
-			;(context.popover.querySelector('input:checked') || context.popover.querySelector('input'))?.focus()
-			context.loadInherited(context.current)
+			;(context.popover.querySelector('input:checked') || context.popover.querySelector('input')
+				|| context.popover.querySelector('select') || context.findFocusKey(context.popover, 'module-denial') || context.popover.querySelector('button'))?.focus()
+			if (loading) context.loadInherited(context.current)
+		}
+
+		/** Opens the existing popover with a module selection for either matrix view. */
+		function openPicker(trigger, uid) {
+			context.open(trigger, uid, undefined)
 		}
 
 		/** Close the current preview or popover and restore focus when requested.
@@ -5209,7 +5478,7 @@
 			window.dispatchEvent?.(new Event('mcp-level-popover-closed'))
 		}
 
-		Object.assign(context, { place, open, close })
+		Object.assign(context, { place, open, openPicker, close })
 	}
 })((globalThis.window || globalThis).OCA.Mcp.Admin)
 ;
@@ -5260,7 +5529,7 @@
 		}
 	})
 
-	window.OCA.Mcp.Admin.levelPopover = { open: context.open, close: context.close, planLevel: context.planLevel, planInherit: context.planInherit, planOperation: context.planOperation, planTarget: context.planTarget, inheritedValues: context.inheritedValues, losesEligibility: context.losesEligibility }
+	window.OCA.Mcp.Admin.levelPopover = { open: context.open, openPicker: context.openPicker, close: context.close, planLevel: context.planLevel, planInherit: context.planInherit, planOperation: context.planOperation, planTarget: context.planTarget, inheritedValues: context.inheritedValues, losesEligibility: context.losesEligibility }
 
 })((globalThis.window || globalThis).OCA.Mcp.Admin)
 ;
@@ -5633,6 +5902,11 @@
 						matrix.notifyError(t('mcp', 'Could not copy the user ID.'))
 					}
 				},
+			},
+			{
+				label: t('mcp', 'Edit module permissions…'),
+				disabled: !window.OCA.Mcp.Admin.levelPopover?.openPicker,
+				run: () => window.OCA.Mcp.Admin.levelPopover.openPicker(trigger, user.uid),
 			},
 		]
 	}
@@ -6073,7 +6347,8 @@
 		 * @return {void}
 		 */
 		function fillModules() {
-			const catalog = context.matrix.data()?.catalog || {}
+			const data = context.matrix.data()
+			const catalog = { ...data?.catalog, ...data?.unavailableCatalog }
 			const labels = context.matrix.labels().modules
 			moduleChoice.replaceChildren(context.el('option', { value: '', textContent: t('mcp', 'Can connect') }),
 				...Object.keys(catalog).map((module) => context.el('option', { value: module, textContent: labels[module] || module })))
@@ -6087,9 +6362,10 @@
 		function fillLevels() {
 			const module = moduleChoice.value || null
 			const names = context.matrix.levelLabels?.() || {}
+			const operations = context.matrix.data()?.catalog?.[module]
 			const choices = module === null
 				? [['read', t('mcp', 'Yes')], ['none', t('mcp', 'No')]]
-				: window.OCA.Mcp.Admin.levels.levels(module, context.matrix.data().catalog[module]).map((level) => [level, names[level] || level])
+				: (operations === undefined ? ['none'] : window.OCA.Mcp.Admin.levels.levels(module, operations)).map((level) => [level, names[level] || level])
 			levelChoice.replaceChildren(...choices.map(([value, text]) => context.el('option', { value, textContent: text })))
 		}
 
@@ -7202,7 +7478,7 @@
 		 * @return {string}
 		 */
 		function operationName(operation) {
-			return { ...window.OCA.Mcp.Admin.pollsGrants?.operationLabels(), ...window.OCA.Mcp.Admin.routineGrants?.operationLabels(), schema: t('mcp', 'schema'), 'collective.create': t('mcp', 'create collectives'), members: t('mcp', 'manage members'), results: t('mcp', 'results'), read: t('mcp', 'read'), edit: t('mcp', 'edit'), create: t('mcp', 'create'), move: t('mcp', 'move'), move_across: t('mcp', 'move across storages'), delete: t('mcp', 'delete'), transfer: t('mcp', 'transfer'), recurrence: t('mcp', 'recurring series'), 'file.initialize': t('mcp', 'file conversations'), reply: t('mcp', 'reply'), attach: t('mcp', 'attach'), quote: t('mcp', 'quote'), share: t('mcp', 'share'), link: t('mcp', 'link'), restore: t('mcp', 'restore'), messages: t('mcp', 'messages'), attachments: t('mcp', 'attachments'), flags: t('mcp', 'flags'), draft: t('mcp', 'draft'), save: t('mcp', 'save attachment'), send: t('mcp', 'send') }[operation] || operation
+			return { ...window.OCA.Mcp.Admin.pollsGrants?.operationLabels(), ...window.OCA.Mcp.Admin.routineGrants?.operationLabels(), ...window.OCA.Mcp.Admin.mailGrants?.operationLabels(), schema: t('mcp', 'schema'), 'collective.create': t('mcp', 'create collectives'), members: t('mcp', 'manage members'), results: t('mcp', 'results'), read: t('mcp', 'read'), edit: t('mcp', 'edit'), create: t('mcp', 'create'), move: t('mcp', 'move'), move_across: t('mcp', 'move across storages'), delete: t('mcp', 'delete'), transfer: t('mcp', 'transfer'), recurrence: t('mcp', 'recurring series'), 'file.initialize': t('mcp', 'file conversations'), reply: t('mcp', 'reply'), attach: t('mcp', 'attach'), quote: t('mcp', 'quote'), share: t('mcp', 'share'), link: t('mcp', 'link'), restore: t('mcp', 'restore'), flags: t('mcp', 'flags'), draft: t('mcp', 'draft'), send: t('mcp', 'send') }[operation] || operation
 		}
 
 		/** Flatten and sort granted module and operation pairs for stable draft comparison.
@@ -9212,7 +9488,7 @@
 		 * @return {string}
 		 */
 		function operationName(operation) {
-			return { ...window.OCA.Mcp.Admin.pollsGrants?.operationLabels(), ...window.OCA.Mcp.Admin.routineGrants?.operationLabels(), schema: t('mcp', 'schema'), 'collective.create': t('mcp', 'create collectives'), members: t('mcp', 'manage members'), results: t('mcp', 'results'), read: t('mcp', 'read'), edit: t('mcp', 'edit'), create: t('mcp', 'create'), move: t('mcp', 'move'), move_across: t('mcp', 'move across storages'), delete: t('mcp', 'delete'), transfer: t('mcp', 'transfer'), recurrence: t('mcp', 'recurring series'), 'file.initialize': t('mcp', 'file conversations'), reply: t('mcp', 'reply'), attach: t('mcp', 'attach'), quote: t('mcp', 'quote'), share: t('mcp', 'share'), link: t('mcp', 'link'), restore: t('mcp', 'restore'), messages: t('mcp', 'messages'), attachments: t('mcp', 'attachments'), flags: t('mcp', 'flags'), draft: t('mcp', 'draft'), save: t('mcp', 'save attachment'), send: t('mcp', 'send') }[operation] || operation
+			return { ...window.OCA.Mcp.Admin.pollsGrants?.operationLabels(), ...window.OCA.Mcp.Admin.routineGrants?.operationLabels(), ...window.OCA.Mcp.Admin.mailGrants?.operationLabels(), schema: t('mcp', 'schema'), 'collective.create': t('mcp', 'create collectives'), members: t('mcp', 'manage members'), results: t('mcp', 'results'), read: t('mcp', 'read'), edit: t('mcp', 'edit'), create: t('mcp', 'create'), move: t('mcp', 'move'), move_across: t('mcp', 'move across storages'), delete: t('mcp', 'delete'), transfer: t('mcp', 'transfer'), 'file.initialize': t('mcp', 'file conversations'), reply: t('mcp', 'reply'), attach: t('mcp', 'attach'), quote: t('mcp', 'quote'), share: t('mcp', 'share'), link: t('mcp', 'link'), restore: t('mcp', 'restore'), flags: t('mcp', 'flags'), draft: t('mcp', 'draft'), send: t('mcp', 'send') }[operation] || operation
 		}
 
 		/** The first check that blocks, by the code of the effective access (EffectiveResult::blockingGate).
@@ -9229,6 +9505,7 @@
 				app: t('mcp', 'The app of this module is not available to the user.'),
 				logs_available: t('mcp', 'The server log cannot be read on this instance.'),
 				logs_role: t('mcp', 'The user does not have the role needed to read the server log.'),
+				grant_fold: t('mcp', 'The permission migration must finish before this module can be used.'),
 				grant: t('mcp', 'Not granted.'),
 				grant_unknown: t('mcp', 'Unknown: the grant depends on a group whose policy cannot be confirmed now.'),
 				resource_scope: t('mcp', 'Outside the resource scope of this user.'),
@@ -9259,6 +9536,7 @@
 			return {
 				individual_allow: t('mcp', 'Individual: allowed'),
 				individual_deny: t('mcp', 'Individual: denied'),
+				module_deny: t('mcp', 'Denied for the whole module'),
 				group: t('mcp', 'Group: {groups}', { groups }),
 				default: t('mcp', 'Default'),
 				invalid: t('mcp', 'Invalid stored value (denied)'),
@@ -9272,6 +9550,16 @@
 		 */
 		function resultText(allowed) {
 			return allowed === true ? t('mcp', 'Allowed') : allowed === false ? t('mcp', 'Blocked') : t('mcp', 'Unknown')
+		}
+
+		/** @param {string[]} gates prerequisite checks the user or administrator must activate */
+		function activationText(gates) {
+			const labels = {
+				eligibility: t('mcp', '“Can connect” is on'),
+				connection: t('mcp', 'the personal connection is on'),
+				app: t('mcp', 'the app is available'),
+			}
+			return t('mcp', 'Allowed when all apply: {conditions}', { conditions: gates.map((gate) => labels[gate]).join(', ') }, undefined, { escape: false })
 		}
 
 		/** What a path or calendar answer means, from its codes (AccessInspector, CalendarAccessExplainer).
@@ -9300,7 +9588,7 @@
 			}
 		}
 
-		Object.assign(context, { moduleName, operationName, gateText, grantText, sourceText, resultText, explanation })
+		Object.assign(context, { moduleName, operationName, gateText, grantText, sourceText, resultText, explanation, activationText })
 	}
 })((globalThis.window || globalThis).OCA.Mcp.Admin)
 ;
@@ -9434,8 +9722,7 @@
 	 */
 	admin.modules.inspector.rendering = function (context) {
 		/**
-		 * One line per module: the level the grants give, where it comes from, the resource scope and what blocks it. While a
-		 * general check blocks everything, the lines say what will apply once it is fixed, without repeating it on each.
+		 * One line per module for access now, with a separate list of operations that would become available.
 		 * @param {object[]} operations effective access rows returned by the inspector
 		 * @return {HTMLElement}
 		 */
@@ -9450,12 +9737,13 @@
 			const levelName = window.OCA.Mcp.Admin.levelLabels()
 			const items = [...byModule.entries()].map(([module, rows]) => {
 				const operationList = rows.map((row) => row.operation)
-				const values = Object.fromEntries(rows.map((row) => [row.operation, row.grant ? row.grant.allowed : row.allowed]))
+				const values = Object.fromEntries(rows.map((row) => [row.operation, row.allowed]))
 				const level = levels ? levels.levelOf(module, operationList, values) : null
 				const gates = new Set(rows.map((row) => row.blockingGate).filter((gate) => gate !== null && gate !== 'grant'))
-				const blocked = !general && rows.every((row) => row.allowed === false) && gates.size === 1 ? [...gates][0] : null
+				const blocked = rows.every((row) => row.allowed === false) && gates.size === 1 ? [...gates][0] : null
 				const origin = levels ? levels.originOf(operationList, Object.fromEntries(rows.map((row) => [row.operation, row.grant]))) : null
-				const source = origin === null ? '' : origin.source === 'individual' ? context.individualText(rows) : {
+				const denied = rows.some((row) => row.grant?.source === 'module_deny')
+				const source = denied ? t('mcp', 'Denied for the whole module') : origin === null ? '' : origin.source === 'individual' ? context.individualText(rows) : {
 					invalid: t('mcp', 'Invalid stored value (denied)'),
 					group: t('mcp', 'Group: {groups}', { groups: origin.groupIds.join(', ') }),
 					unknown: t('mcp', 'Group awaiting confirmation: {groups}', { groups: origin.groupIds.join(', ') }),
@@ -9465,11 +9753,16 @@
 				const state = blocked !== null
 					? context.el('span', { className: 'mcp-inspector-blocked', textContent: t('mcp', 'Blocked') })
 					: context.el('span', { className: level === 'unknown' ? 'mcp-inspector-unknown' : 'mcp-inspector-level', textContent: level === null ? '' : levelName[level] || level })
-				const detail = [blocked !== null ? context.gateText(blocked) : source, scope].filter((text) => text !== '').join(' — ')
+				const pending = rows.filter((row) => row.activationRequired?.length)
+				const activation = pending.length === 0 ? '' : t('mcp', '{activation}: {operations}', {
+					activation: context.activationText(pending[0].activationRequired),
+					operations: pending.map((row) => context.operationName(row.operation)).join(', '),
+				}, undefined, { escape: false })
+				const detail = [blocked !== null && !general ? context.gateText(blocked) : '', source, scope, activation].filter(Boolean).join(' — ')
 				return context.el('li', { className: 'mcp-inspector-module' }, [context.el('span', { className: 'mcp-inspector-module-name', textContent: context.moduleName(module) }), state, context.el('span', { className: 'mcp-hint', textContent: detail })])
 			})
 			const list = context.el('ul', { className: 'mcp-inspector-modules' }, items)
-			return general ? context.el('div', {}, [context.el('p', { className: 'mcp-hint', textContent: t('mcp', 'What each module grants, once the general check is fixed:') }), list]) : list
+			return context.el('div', {}, [context.el('h4', { textContent: t('mcp', 'Effective now') }), list])
 		}
 
 		/**
@@ -9510,9 +9803,10 @@
 					context.el('td', { textContent: context.resultText(row.allowed), className: 'mcp-inspector-' + (row.allowed === true ? 'allowed' : row.allowed === false ? 'blocked' : 'unknown') }),
 					context.el('td', { textContent: row.blockingGate === null ? '—' : context.gateText(row.blockingGate) }),
 					context.el('td', { textContent: context.grantText(row) + scope }),
+					context.el('td', { textContent: row.activationRequired?.length ? context.activationText(row.activationRequired) : '—' }),
 				])
 			})
-			const head = context.el('tr', {}, [t('mcp', 'Operation'), t('mcp', 'Result'), t('mcp', 'First check that blocks'), t('mcp', 'Grant')].map((text) => context.el('th', { scope: 'col', textContent: text })))
+			const head = context.el('tr', {}, [t('mcp', 'Operation'), t('mcp', 'Effective now'), t('mcp', 'First check that blocks'), t('mcp', 'Grant'), t('mcp', 'Allowed after activation')].map((text) => context.el('th', { scope: 'col', textContent: text })))
 			const table = context.el('table', { className: 'mcp-inspector-table' }, [context.el('caption', { textContent: t('mcp', 'Effective access of {user}', { user: context.inspected }) }), context.el('thead', {}, [head]), context.el('tbody', {}, rows)])
 			context.access.replaceChildren(...context.renderVerdict(data.operations), context.renderModules(data.operations),
 				context.el('details', { className: 'mcp-inspector-all' }, [context.el('summary', { textContent: t('mcp', 'Every operation') }), table]))

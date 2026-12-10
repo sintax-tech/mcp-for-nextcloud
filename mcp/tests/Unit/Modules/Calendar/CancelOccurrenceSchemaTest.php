@@ -19,7 +19,7 @@ final class CancelOccurrenceSchemaTest extends TestCase {
 		self::assertSame('calendar_cancel_occurrence', $definition['name']);
 		self::assertSame('calendar', $definition['module']);
 		self::assertSame('delete', $definition['operation']);
-		self::assertSame('occurrence.delete', $definition['argumentGrants']['recurrenceId']);
+		self::assertArrayNotHasKey('argumentGrants', $definition);
 		$schema = $definition['inputSchema'];
 		$properties = (array)$schema['properties'];
 		self::assertFalse($schema['additionalProperties']);

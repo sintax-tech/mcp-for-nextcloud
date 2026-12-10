@@ -26,7 +26,7 @@ use PHPUnit\Framework\TestCase;
 final class PrepareMeetingSourcesTest extends TestCase {
 	use BuildsCloudLink;
 	/** @var list<string> grants of a dossier that may consult every source */
-	private const ON = ['calendar.read', 'mail.messages', 'deck.read', 'files.read', 'people.read'];
+	private const ON = ['calendar.read', 'mail.read', 'deck.read', 'files.read', 'people.read'];
 
 	/**
 	 * A fragment hit is kept only when that field holds the same address. A longer address is dropped.
@@ -114,7 +114,7 @@ final class PrepareMeetingSourcesTest extends TestCase {
 				]);
 			});
 		$ports->folders = range(1, 21);
-		$encoded = json_encode($this->dossier($this->tool($ports, ['calendar.read', 'mail.messages']), self::window()), JSON_THROW_ON_ERROR);
+		$encoded = json_encode($this->dossier($this->tool($ports, ['calendar.read', 'mail.read']), self::window()), JSON_THROW_ON_ERROR);
 		$dossier = json_decode($encoded, true);
 		self::assertTrue($dossier['participantsTruncated']);
 		self::assertCount(10, $dossier['participants']);

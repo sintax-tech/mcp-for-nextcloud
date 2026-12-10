@@ -36,7 +36,7 @@ final class CalendarPlanRenderer implements RendersPlans {
 	public function renderPlan(string $tool, array $plan): ?string {
 		try {
 			$action = (string)($plan['action'] ?? $tool);
-			return match ($action) {
+			$body = match ($action) {
 				'calendar_create_event' => $this->renderCreate($plan),
 				'calendar_update_event' => $this->renderUpdate($plan),
 				'calendar_move_event' => $this->renderMove($plan),
@@ -45,6 +45,7 @@ final class CalendarPlanRenderer implements RendersPlans {
 				'calendar_cancel_occurrence' => CancellationPlan::render($plan, $this->timing, $this->forcedLocale ?? Translator::locale()),
 				default => null,
 			};
+			return $body === null ? null : $body . GuestDisclosure::text($plan);
 		} catch (Throwable) {
 			return null;
 		}

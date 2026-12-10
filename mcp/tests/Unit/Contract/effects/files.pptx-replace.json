@@ -1,0 +1,612 @@
+{
+    "tool": "files_office_pptx_replace",
+    "grant": "files.office_edit",
+    "steps": [
+        {
+            "step": "preview",
+            "arguments": {
+                "path": "/document.pptx",
+                "find": "Olá",
+                "replace": "Olá!"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Replace text in PowerPoint presentation**\n\nReplace text in presentation **/document.pptx**.\n\n- Location: Slide 1 — **s**\n- Before: «Olá»\n- After: «Olá!»\n- Size: 1.5 KB → 1.5 KB\n- A copy of the current file is saved first in **/MCP backups**.\n\nNothing was changed. Confirm to execute.\n\n*Show this plan to the user, ask whether they want it done, and only then repeat the same call with confirm: true and the plan\\_state of this plan.*\n\n*To confirm, repeat the call with etag `e101`. To confirm, repeat the call with plan_state `<plan_state#1>`.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "files_office_pptx_replace",
+                            "title": "Replace text in PowerPoint presentation",
+                            "action": "files_office_pptx_replace",
+                            "path": "/document.pptx",
+                            "etag": "<etag#1>",
+                            "ambiguous": false,
+                            "slide": 1,
+                            "location": "slide",
+                            "shape": "s",
+                            "occurrence": 1,
+                            "total_occurrences": 1,
+                            "before": "Olá",
+                            "after": "Olá!",
+                            "context_before": "Olá",
+                            "context_after": "Olá!",
+                            "size": {
+                                "before": 1555,
+                                "after": 1558
+                            },
+                            "macros": false,
+                            "backup": "/MCP backups",
+                            "access": {
+                                "scope": "personal",
+                                "owner": "alice",
+                                "ownerDisplayName": "Alice",
+                                "permissions": {
+                                    "read": true,
+                                    "update": true,
+                                    "create": true,
+                                    "delete": true,
+                                    "share": true
+                                }
+                            },
+                            "shared": [],
+                            "requiresSharedConfirmation": false,
+                            "recoverable": true,
+                            "consequence": "The previous content stays available in the backup folder. Nextcloud may also keep versions of the file, according to its versioning policy.",
+                            "message": "Nothing was changed. Show this plan to the user, ask whether they want it done, and only then repeat the same call with confirm: true and the plan_state of this plan.",
+                            "plan_state": "<plan_state#1>"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "/alice/files": {
+                    "id": 100,
+                    "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                },
+                "/alice/files/document.pptx": {
+                    "id": 101,
+                    "hash": "acd8d87f6846a980ba4e11e91f51468644be55458b1fafa30ba135e211c61bd4"
+                }
+            }
+        },
+        {
+            "step": "confirm-not-boolean",
+            "arguments": {
+                "path": "/document.pptx",
+                "find": "Olá",
+                "replace": "Olá!",
+                "confirm": "true"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "confirm: expected boolean",
+                        "data": {
+                            "field": "confirm",
+                            "rule": "expected boolean"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "/alice/files": {
+                    "id": 100,
+                    "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                },
+                "/alice/files/document.pptx": {
+                    "id": 101,
+                    "hash": "acd8d87f6846a980ba4e11e91f51468644be55458b1fafa30ba135e211c61bd4"
+                }
+            }
+        },
+        {
+            "step": "confirm-false",
+            "arguments": {
+                "path": "/document.pptx",
+                "find": "Olá",
+                "replace": "Olá!",
+                "confirm": false
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Replace text in PowerPoint presentation**\n\nReplace text in presentation **/document.pptx**.\n\n- Location: Slide 1 — **s**\n- Before: «Olá»\n- After: «Olá!»\n- Size: 1.5 KB → 1.5 KB\n- A copy of the current file is saved first in **/MCP backups**.\n\nNothing was changed. Confirm to execute.\n\n*Show this plan to the user, ask whether they want it done, and only then repeat the same call with confirm: true and the plan\\_state of this plan.*\n\n*To confirm, repeat the call with etag `e101`. To confirm, repeat the call with plan_state `<plan_state#1>`.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "files_office_pptx_replace",
+                            "title": "Replace text in PowerPoint presentation",
+                            "action": "files_office_pptx_replace",
+                            "path": "/document.pptx",
+                            "etag": "<etag#1>",
+                            "ambiguous": false,
+                            "slide": 1,
+                            "location": "slide",
+                            "shape": "s",
+                            "occurrence": 1,
+                            "total_occurrences": 1,
+                            "before": "Olá",
+                            "after": "Olá!",
+                            "context_before": "Olá",
+                            "context_after": "Olá!",
+                            "size": {
+                                "before": 1555,
+                                "after": 1558
+                            },
+                            "macros": false,
+                            "backup": "/MCP backups",
+                            "access": {
+                                "scope": "personal",
+                                "owner": "alice",
+                                "ownerDisplayName": "Alice",
+                                "permissions": {
+                                    "read": true,
+                                    "update": true,
+                                    "create": true,
+                                    "delete": true,
+                                    "share": true
+                                }
+                            },
+                            "shared": [],
+                            "requiresSharedConfirmation": false,
+                            "recoverable": true,
+                            "consequence": "The previous content stays available in the backup folder. Nextcloud may also keep versions of the file, according to its versioning policy.",
+                            "message": "Nothing was changed. Show this plan to the user, ask whether they want it done, and only then repeat the same call with confirm: true and the plan_state of this plan.",
+                            "plan_state": "<plan_state#1>"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "/alice/files": {
+                    "id": 100,
+                    "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                },
+                "/alice/files/document.pptx": {
+                    "id": 101,
+                    "hash": "acd8d87f6846a980ba4e11e91f51468644be55458b1fafa30ba135e211c61bd4"
+                }
+            }
+        },
+        {
+            "step": "plan-changed",
+            "arguments": {
+                "path": "/document.pptx",
+                "find": "Olá",
+                "replace": "Olá!",
+                "confirm": true,
+                "plan_state": "<plan_state#1>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Replace text in PowerPoint presentation**\n\nReplace text in presentation **/document.pptx**.\n\n- Location: Slide 1 — **s**\n- Before: «Olá»\n- After: «Olá!»\n- Size: 1.5 KB → 1.5 KB\n- A copy of the current file is saved first in **/MCP backups**.\n\n### Warnings\n\n- The presentation changed since the plan was shown. Nothing was written; review the new plan before confirming.\n\nNothing was changed. Confirm to execute.\n\n*Show this plan to the user, ask whether they want it done, and only then repeat the same call with confirm: true and the plan\\_state of this plan.*\n\n*To confirm, repeat the call with etag `changed`. To confirm, repeat the call with plan_state `<plan_state#2>`.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "files_office_pptx_replace",
+                            "title": "Replace text in PowerPoint presentation",
+                            "warnings": [
+                                {
+                                    "message": "The presentation changed since the plan was shown. Nothing was written; review the new plan before confirming."
+                                }
+                            ],
+                            "action": "files_office_pptx_replace",
+                            "path": "/document.pptx",
+                            "etag": "<etag#2>",
+                            "ambiguous": false,
+                            "slide": 1,
+                            "location": "slide",
+                            "shape": "s",
+                            "occurrence": 1,
+                            "total_occurrences": 1,
+                            "before": "Olá",
+                            "after": "Olá!",
+                            "context_before": "Olá",
+                            "context_after": "Olá!",
+                            "size": {
+                                "before": 1555,
+                                "after": 1558
+                            },
+                            "macros": false,
+                            "backup": "/MCP backups",
+                            "access": {
+                                "scope": "personal",
+                                "owner": "alice",
+                                "ownerDisplayName": "Alice",
+                                "permissions": {
+                                    "read": true,
+                                    "update": true,
+                                    "create": true,
+                                    "delete": true,
+                                    "share": true
+                                }
+                            },
+                            "shared": [],
+                            "requiresSharedConfirmation": false,
+                            "recoverable": true,
+                            "consequence": "The previous content stays available in the backup folder. Nextcloud may also keep versions of the file, according to its versioning policy.",
+                            "message": "Nothing was changed. Show this plan to the user, ask whether they want it done, and only then repeat the same call with confirm: true and the plan_state of this plan.",
+                            "plan_state": "<plan_state#2>"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "/alice/files": {
+                    "id": 100,
+                    "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                },
+                "/alice/files/document.pptx": {
+                    "id": 101,
+                    "hash": "acd8d87f6846a980ba4e11e91f51468644be55458b1fafa30ba135e211c61bd4"
+                }
+            }
+        },
+        {
+            "step": "preview-before-confirm",
+            "arguments": {
+                "path": "/document.pptx",
+                "find": "Olá",
+                "replace": "Olá!"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Replace text in PowerPoint presentation**\n\nReplace text in presentation **/document.pptx**.\n\n- Location: Slide 1 — **s**\n- Before: «Olá»\n- After: «Olá!»\n- Size: 1.5 KB → 1.5 KB\n- A copy of the current file is saved first in **/MCP backups**.\n\nNothing was changed. Confirm to execute.\n\n*Show this plan to the user, ask whether they want it done, and only then repeat the same call with confirm: true and the plan\\_state of this plan.*\n\n*To confirm, repeat the call with etag `changed`. To confirm, repeat the call with plan_state `<plan_state#2>`.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "files_office_pptx_replace",
+                            "title": "Replace text in PowerPoint presentation",
+                            "action": "files_office_pptx_replace",
+                            "path": "/document.pptx",
+                            "etag": "<etag#2>",
+                            "ambiguous": false,
+                            "slide": 1,
+                            "location": "slide",
+                            "shape": "s",
+                            "occurrence": 1,
+                            "total_occurrences": 1,
+                            "before": "Olá",
+                            "after": "Olá!",
+                            "context_before": "Olá",
+                            "context_after": "Olá!",
+                            "size": {
+                                "before": 1555,
+                                "after": 1558
+                            },
+                            "macros": false,
+                            "backup": "/MCP backups",
+                            "access": {
+                                "scope": "personal",
+                                "owner": "alice",
+                                "ownerDisplayName": "Alice",
+                                "permissions": {
+                                    "read": true,
+                                    "update": true,
+                                    "create": true,
+                                    "delete": true,
+                                    "share": true
+                                }
+                            },
+                            "shared": [],
+                            "requiresSharedConfirmation": false,
+                            "recoverable": true,
+                            "consequence": "The previous content stays available in the backup folder. Nextcloud may also keep versions of the file, according to its versioning policy.",
+                            "message": "Nothing was changed. Show this plan to the user, ask whether they want it done, and only then repeat the same call with confirm: true and the plan_state of this plan.",
+                            "plan_state": "<plan_state#2>"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "/alice/files": {
+                    "id": 100,
+                    "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                },
+                "/alice/files/document.pptx": {
+                    "id": 101,
+                    "hash": "acd8d87f6846a980ba4e11e91f51468644be55458b1fafa30ba135e211c61bd4"
+                }
+            }
+        },
+        {
+            "step": "confirmed",
+            "arguments": {
+                "path": "/document.pptx",
+                "find": "Olá",
+                "replace": "Olá!",
+                "confirm": true,
+                "plan_state": "<plan_state#2>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "{\n    \"path\": \"/document.pptx\",\n    \"replaced\": {\n        \"fileId\": 101,\n        \"size\": 1555,\n        \"etag\": \"changed\"\n    },\n    \"backup\": \"/MCP backups/document.pptx.20260921-141320.bak\",\n    \"backupNote\": \"The original is kept in /MCP backups/document.pptx.20260921-141320.bak.\",\n    \"backupVerified\": true,\n    \"backupSize\": 1555,\n    \"size\": 1558,\n    \"etag\": \"<etag#3>\",\n    \"fileId\": 101,\n    \"access\": {\n        \"scope\": \"personal\",\n        \"owner\": \"alice\",\n        \"ownerDisplayName\": \"Alice\",\n        \"permissions\": {\n            \"read\": true,\n            \"update\": true,\n            \"create\": true,\n            \"delete\": true,\n            \"share\": true\n        }\n    },\n    \"sha256\": \"8057c92aef86e01a30eebd56d6a69297e8ad8a1d1e660d6de29b44fd2295aa67\",\n    \"outcome\": \"replaced\",\n    \"verified\": true,\n    \"slide\": 1,\n    \"location\": \"slide\",\n    \"shape\": \"s\",\n    \"occurrence\": 1,\n    \"before\": \"Olá\",\n    \"after\": \"Olá!\",\n    \"macros\": false,\n    \"contentVerified\": true,\n    \"message\": \"Text replaced and verified in the saved presentation.\"\n}"
+                            }
+                        ]
+                    }
+                }
+            },
+            "state": {
+                "/alice/files": {
+                    "id": 100,
+                    "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                },
+                "/alice/files/document.pptx": {
+                    "id": 101,
+                    "hash": "8057c92aef86e01a30eebd56d6a69297e8ad8a1d1e660d6de29b44fd2295aa67"
+                },
+                "/alice/files/MCP backups": {
+                    "id": 102,
+                    "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                },
+                "/alice/files/MCP backups/document.pptx.20260921-141320.bak": {
+                    "id": 103,
+                    "hash": "acd8d87f6846a980ba4e11e91f51468644be55458b1fafa30ba135e211c61bd4"
+                }
+            }
+        },
+        {
+            "step": "no-grant",
+            "arguments": {
+                "path": "/document.pptx",
+                "find": "Olá",
+                "replace": "Olá!",
+                "confirm": true,
+                "plan_state": "<plan_state#3>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "Unknown tool",
+                        "data": {
+                            "field": "name",
+                            "rule": "unknown tool; use one listed by tools/list"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "/alice/files": {
+                    "id": 100,
+                    "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                },
+                "/alice/files/document.pptx": {
+                    "id": 101,
+                    "hash": "8057c92aef86e01a30eebd56d6a69297e8ad8a1d1e660d6de29b44fd2295aa67"
+                },
+                "/alice/files/MCP backups": {
+                    "id": 102,
+                    "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                },
+                "/alice/files/MCP backups/document.pptx.20260921-141320.bak": {
+                    "id": 103,
+                    "hash": "acd8d87f6846a980ba4e11e91f51468644be55458b1fafa30ba135e211c61bd4"
+                }
+            }
+        },
+        {
+            "step": "guest",
+            "arguments": {
+                "path": "/document.pptx",
+                "find": "Olá",
+                "replace": "Olá!"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Replace text in PowerPoint presentation**\n\nReplace text in presentation **/document.pptx**.\n\n- Location: Slide 1 — **s**\n- Before: «Olá!»\n- After: «Olá!!»\n- Size: 1.5 KB → 1.5 KB\n- A copy of the current file is saved first in **/MCP backups**.\n\nNothing was changed. Confirm to execute.\n\n*Show this plan to the user, ask whether they want it done, and only then repeat the same call with confirm: true and the plan\\_state of this plan.*\n\n*To confirm, repeat the call with etag `<etag#3>`. To confirm, repeat the call with plan_state `<plan_state#3>`.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "files_office_pptx_replace",
+                            "title": "Replace text in PowerPoint presentation",
+                            "action": "files_office_pptx_replace",
+                            "path": "/document.pptx",
+                            "etag": "<etag#3>",
+                            "ambiguous": false,
+                            "slide": 1,
+                            "location": "slide",
+                            "shape": "s",
+                            "occurrence": 1,
+                            "total_occurrences": 1,
+                            "before": "Olá",
+                            "after": "Olá!",
+                            "context_before": "Olá!",
+                            "context_after": "Olá!!",
+                            "size": {
+                                "before": 1558,
+                                "after": 1560
+                            },
+                            "macros": false,
+                            "backup": "/MCP backups",
+                            "access": {
+                                "scope": "personal",
+                                "owner": "alice",
+                                "ownerDisplayName": "Alice",
+                                "permissions": {
+                                    "read": true,
+                                    "update": true,
+                                    "create": true,
+                                    "delete": true,
+                                    "share": true
+                                }
+                            },
+                            "shared": [],
+                            "requiresSharedConfirmation": false,
+                            "recoverable": true,
+                            "consequence": "The previous content stays available in the backup folder. Nextcloud may also keep versions of the file, according to its versioning policy.",
+                            "message": "Nothing was changed. Show this plan to the user, ask whether they want it done, and only then repeat the same call with confirm: true and the plan_state of this plan.",
+                            "plan_state": "<plan_state#3>"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "/alice/files": {
+                    "id": 100,
+                    "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                },
+                "/alice/files/document.pptx": {
+                    "id": 101,
+                    "hash": "8057c92aef86e01a30eebd56d6a69297e8ad8a1d1e660d6de29b44fd2295aa67"
+                },
+                "/alice/files/MCP backups": {
+                    "id": 102,
+                    "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                },
+                "/alice/files/MCP backups/document.pptx.20260921-141320.bak": {
+                    "id": 103,
+                    "hash": "acd8d87f6846a980ba4e11e91f51468644be55458b1fafa30ba135e211c61bd4"
+                }
+            }
+        },
+        {
+            "step": "guest-confirmed",
+            "arguments": {
+                "path": "/document.pptx",
+                "find": "Olá",
+                "replace": "Olá!",
+                "confirm": true,
+                "plan_state": "<plan_state#3>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "{\n    \"path\": \"/document.pptx\",\n    \"replaced\": {\n        \"fileId\": 101,\n        \"size\": 1558,\n        \"etag\": \"<etag#3>\"\n    },\n    \"backup\": \"/MCP backups/document.pptx.20260921-141320-2.bak\",\n    \"backupNote\": \"The original is kept in /MCP backups/document.pptx.20260921-141320-2.bak.\",\n    \"backupVerified\": true,\n    \"backupSize\": 1558,\n    \"size\": 1560,\n    \"etag\": \"<etag#3>+\",\n    \"fileId\": 101,\n    \"access\": {\n        \"scope\": \"personal\",\n        \"owner\": \"alice\",\n        \"ownerDisplayName\": \"Alice\",\n        \"permissions\": {\n            \"read\": true,\n            \"update\": true,\n            \"create\": true,\n            \"delete\": true,\n            \"share\": true\n        }\n    },\n    \"sha256\": \"26b0b94a2ac700afa1e6a75670eb3410e735d151c479738d57ba8e49a5b6b9a1\",\n    \"outcome\": \"replaced\",\n    \"verified\": true,\n    \"slide\": 1,\n    \"location\": \"slide\",\n    \"shape\": \"s\",\n    \"occurrence\": 1,\n    \"before\": \"Olá\",\n    \"after\": \"Olá!\",\n    \"macros\": false,\n    \"contentVerified\": true,\n    \"message\": \"Text replaced and verified in the saved presentation.\"\n}"
+                            }
+                        ]
+                    }
+                }
+            },
+            "state": {
+                "/alice/files": {
+                    "id": 100,
+                    "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                },
+                "/alice/files/document.pptx": {
+                    "id": 101,
+                    "hash": "26b0b94a2ac700afa1e6a75670eb3410e735d151c479738d57ba8e49a5b6b9a1"
+                },
+                "/alice/files/MCP backups": {
+                    "id": 102,
+                    "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                },
+                "/alice/files/MCP backups/document.pptx.20260921-141320.bak": {
+                    "id": 103,
+                    "hash": "acd8d87f6846a980ba4e11e91f51468644be55458b1fafa30ba135e211c61bd4"
+                },
+                "/alice/files/MCP backups/document.pptx.20260921-141320-2.bak": {
+                    "id": 104,
+                    "hash": "8057c92aef86e01a30eebd56d6a69297e8ad8a1d1e660d6de29b44fd2295aa67"
+                }
+            }
+        },
+        {
+            "step": "hidden",
+            "arguments": {
+                "path": "/document.pptx",
+                "find": "Olá",
+                "replace": "Olá!",
+                "confirm": true,
+                "plan_state": "<plan_state#4>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "Resource not found in Nextcloud."
+                            }
+                        ],
+                        "isError": true
+                    }
+                }
+            },
+            "state": {
+                "/alice/files": {
+                    "id": 100,
+                    "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                },
+                "/alice/files/document.pptx": {
+                    "id": 101,
+                    "hash": "26b0b94a2ac700afa1e6a75670eb3410e735d151c479738d57ba8e49a5b6b9a1"
+                },
+                "/alice/files/MCP backups": {
+                    "id": 102,
+                    "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                },
+                "/alice/files/MCP backups/document.pptx.20260921-141320.bak": {
+                    "id": 103,
+                    "hash": "acd8d87f6846a980ba4e11e91f51468644be55458b1fafa30ba135e211c61bd4"
+                },
+                "/alice/files/MCP backups/document.pptx.20260921-141320-2.bak": {
+                    "id": 104,
+                    "hash": "8057c92aef86e01a30eebd56d6a69297e8ad8a1d1e660d6de29b44fd2295aa67"
+                }
+            }
+        }
+    ]
+}

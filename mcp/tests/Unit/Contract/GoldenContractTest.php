@@ -99,6 +99,7 @@ final class GoldenContractTest extends TestCase {
 			(new DiscoveryHarness($test, $scenario))->request('tools/list')['body']->result->tools, 'name');
 		$all = $names(DiscoveryScenario::allOn(), $this);
 		$this->assertContains('deck_add_card_dependency', $all);
+		$this->assertContains('mail_send_draft', $all);
 		$this->assertNotContains('deck_add_card_dependency', $names(DiscoveryScenario::deckWithoutDependencies(), $this));
 		$this->assertSame(['mcp_guide', 'files_share', 'files_unshare'], array_values(array_intersect(
 			$names(DiscoveryScenario::filesLinkOnly(), $this), ['mcp_guide', 'files_share', 'files_unshare', 'files_list'])));

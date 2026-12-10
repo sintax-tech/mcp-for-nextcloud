@@ -32,7 +32,7 @@ function catalog() {
 	return out
 }
 
-test('every operation of the catalog sits in exactly one tier, and the tiers name nothing else', () => {
+test('each catalog operation belongs to a tier or an explicit independent grant', () => {
 	require('./PollsTierCoverage.cjs').assertCatalog(Levels, catalog())
 })
 
@@ -41,8 +41,7 @@ test('levels are None, Read, Edit and Full, or None and Read for a module with o
 	for (const module of ['notes', 'deck', 'contacts', 'tasks', 'talk']) {
 		assert.deepEqual(plain(Levels.levels(module, modules[module])), ['none', 'read', 'edit', 'full'], module)
 	}
-	assert.deepEqual(plain(Levels.levels('calendar', modules.calendar)), ['none', 'read', 'edit', 'full', 'subscriptions'])
-	assert.deepEqual(plain(Levels.levels('files', modules.files)), ['none', 'read', 'edit', 'full', 'move_across'])
+	assert.deepEqual(plain(Levels.levels('calendar', modules.calendar)), ['none', 'read', 'edit', 'full'])
 	assert.deepEqual(plain(Levels.levels('people', modules.people)), ['none', 'read'])
 	assert.deepEqual(plain(Levels.levels('logs', modules.logs)), ['none', 'read'])
 })
@@ -50,9 +49,8 @@ test('levels are None, Read, Edit and Full, or None and Read for a module with o
 test('the documented mapping: each level adds its tier to the one below', () => {
 	const modules = catalog()
 	const expect = {
-		files: { read: ['read'], edit: ['read', 'edit', 'create', 'move', 'restore'], full: modules.files.filter((op) => op !== 'move_across'), move_across: modules.files },
 		notes: { read: ['read'], edit: ['read', 'create', 'edit', 'move'], full: modules.notes },
-		calendar: { read: ['read'], edit: ['read', 'create', 'edit', 'move'], full: modules.calendar.filter((operation) => operation !== 'subscriptions'), subscriptions: modules.calendar },
+		calendar: { read: ['read'], edit: ['read', 'create', 'edit', 'move'], full: modules.calendar.filter(operation => operation !== 'external_guests') },
 		contacts: { read: ['read'], edit: ['read', 'create', 'edit'], full: modules.contacts },
 		talk: { read: ['read'], edit: ['read', 'reply', 'attach', 'quote'], full: modules.talk },
 	}
@@ -63,6 +61,30 @@ test('the documented mapping: each level adds its tier to the one below', () => 
 		}
 	}
 	assert.throws(() => Levels.operationsFor('logs', modules.logs, 'edit'), /Unknown level/)
+})
+
+test('Calendar keeps the external guest grant outside the levels and clears it with None', () => {
+	const operations = catalog().calendar
+	assert.equal(Object.hasOwn(Levels.targetFor('calendar', operations, 'full'), 'external_guests'), false)
+	assert.equal(Levels.targetFor('calendar', operations, 'none').external_guests, false)
+})
+
+test('Files keeps the operation order and Full includes every operation', () => {
+	const files = catalog().files
+	assert.deepEqual(files, ['read', 'edit', 'create', 'move', 'move_across', 'restore', 'delete', 'share', 'link', 'tags', 'comments', 'favorites', 'office_edit', 'import_url'])
+	const presets = {
+		none: [],
+		read: ['read'],
+		edit: ['read', 'edit', 'create', 'move', 'restore'],
+		edit_move_across: ['read', 'edit', 'create', 'move', 'move_across', 'restore'],
+		full: files,
+	}
+	assert.deepEqual(plain(Levels.levels('files', files)), Object.keys(presets))
+	for (const [level, operations] of Object.entries(presets)) {
+		assert.deepEqual(plain(Levels.operationsFor('files', files, level)), operations, level)
+		assert.deepEqual(plain(Levels.targetFor('files', files, level)),
+			Object.fromEntries(files.map(operation => [operation, operations.includes(operation)])), level)
+	}
 })
 
 test('a level read back from its own operations is that level, for every module', () => {
@@ -88,13 +110,35 @@ test('a set that is no level is custom, and any unknown or missing value makes t
 })
 
 test('an operation the tiers do not name goes to the last tier, never to a lower level', () => {
-	const operations = ['read', 'edit', 'create', 'move', 'restore', 'share', 'link', 'archive']
-	assert.ok(Levels.operationsFor('files', operations, 'move_across').includes('archive'))
-	assert.ok(!Levels.operationsFor('files', operations, 'edit').includes('archive'))
+	const operations = [...catalog().files, 'archive']
+	assert.ok(Levels.operationsFor('files', operations, 'full').includes('archive'))
+	assert.ok(!Levels.operationsFor('files', operations, 'edit_move_across').includes('archive'))
 	// A module the tiers do not know: Read for its read, Full for the rest.
 	assert.deepEqual(plain(Levels.levels('maps', ['read', 'pin', 'route'])), ['none', 'read', 'full'])
 	assert.deepEqual(plain(Levels.operationsFor('maps', ['read', 'pin', 'route'], 'read')), ['read'])
 	assert.deepEqual(plain(Levels.levels('stamps', ['stamp'])), ['none', 'read'], 'one operation is one level')
+})
+
+test('Files with either newly included operation still off reads as Custom', () => {
+	const files = catalog().files
+	const full = Levels.targetFor('files', files, 'full')
+	assert.equal(Levels.levelOf('files', files, full), 'full')
+	assert.equal(Levels.levelOf('files', files, { ...full, import_url: false }), 'custom')
+	assert.equal(Levels.levelOf('files', files, { ...full, move_across: false }), 'custom')
+	assert.equal(Levels.levelOf('files', files, { ...full, import_url: false, move_across: false, office_edit: false }), 'custom')
+	assert.equal(Levels.levelOf('files', files, { ...full, import_url: null }), 'unknown')
+})
+
+test('the group editor shows the stored Files Full from 1.5.0 as Custom', () => {
+	const files = catalog().files
+	const previous = files.filter(operation => !['import_url', 'move_across', 'office_edit'].includes(operation))
+	const editor = { current: { catalog: { files } } }
+	const manifest = require('./AdminManifest.cjs')
+	const browser = { window: {} }
+	vm.runInNewContext(manifest.levelsSource() + ';\n' + manifest.fragment('admin/groups/drafts.js'), browser)
+	browser.window.OCA.Mcp.Admin.modules.groups.drafts(editor)
+	assert.equal(editor.levelIn({ files: previous }, 'files'), 'custom')
+	assert.equal(editor.levelIn({ files }, 'files'), 'full')
 })
 
 test('the origin of a module: invalid, then individual, then unknown group, then group, then default', () => {
@@ -158,6 +202,17 @@ function cellKit({ appsEnabled = true, scope = null, exceptions } = {}) {
 	return { cell: (u) => sandbox.levelCell(u, 'files', files, 0), user, opened }
 }
 
+test('a whole-module denial is marked as an individual exception', () => {
+	const kit = cellKit()
+	const origins = Object.fromEntries(catalog().files.map((operation) => [operation, { source: 'module_deny', groupIds: [] }]))
+	const cell = kit.cell(kit.user([], origins))
+	assert.equal(cell.dataset.origin, 'module_deny')
+	assert.equal(cell.dataset.mark, 'exception')
+	assert.ok(cell.find('mcp-level').classes.has('mcp-level-individual'))
+	assert.ok(cell.find('mcp-origin-icon').classes.has('icon-user'))
+	assert.match(cell.find('mcp-level').attributes['aria-label'], /None\. Denied for the whole module\./)
+})
+
 test('a level cell names the level in words and its origin by an icon, never by colour alone', () => {
 	const kit = cellKit()
 	const edit = ['read', 'edit', 'create', 'move', 'restore']
@@ -193,6 +248,20 @@ test('choosing a level cell opens its popover for that user and module', async (
 	const kit = cellKit()
 	kit.cell(kit.user(['read'])).find('mcp-level').onclick()
 	assert.deepEqual(kit.opened, [['files', 'ana', true]])
+})
+
+test('the new Files level has its own label and a saved 1.5.0 top level displays as Custom', () => {
+	const kit = cellKit()
+	const crossStorage = kit.cell(kit.user(['read', 'edit', 'create', 'move', 'move_across', 'restore']))
+	assert.equal(crossStorage.find('mcp-level-word').textContent, 'Edit and Move Across Storages')
+
+	// The grants written by the top Files preset in v1.5.0, before office_edit existed.
+	const legacy = kit.user(['read', 'edit', 'create', 'move', 'restore', 'share', 'link', 'delete', 'tags', 'comments', 'move_across', 'favorites'])
+	const before = structuredClone(legacy.grants.files)
+	assert.equal(kit.cell(legacy).find('mcp-level-word').textContent, 'Custom')
+	assert.deepEqual(legacy.grants.files, before)
+	assert.equal(legacy.grants.files.move_across, true)
+	assert.equal(legacy.grants.files.office_edit, false)
 })
 
 test('an unavailable module keeps the no entry mark without a control, and an unknown one the dash with a retry', () => {

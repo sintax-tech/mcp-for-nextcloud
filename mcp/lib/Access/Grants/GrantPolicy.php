@@ -40,7 +40,7 @@ class GrantPolicy implements ScopeReader {
 	 * of every user. Routine reads expose personal activity, notifications, absence and status. All require
 	 * an explicit administrator grant instead of permitting access by omission.
 	 */
-	public const DENIED_READS = ['logs', 'activity', 'notifications', 'availability', 'status'];
+	public const DENIED_READS = ['logs', 'activity', 'notifications', 'availability', 'status', 'mail'];
 
 	/** App id under which every value of this policy is stored. */
 	public const APP = 'mcp';
@@ -121,13 +121,16 @@ class GrantPolicy implements ScopeReader {
 	}
 
 	/**
-	 * Immutable resource predicates of this operation, including every fresh group restriction.
-	 * Consumers holding the snapshot must call allows(), not authorize from its candidate-root summary.
 	 * @param string $userId Authenticated actor.
-	 * @return ScopeGuard Snapshot rebuilt on the next operation, regardless of UID invalidation events.
+	 * @return ScopeGuard Immutable resource predicates of this operation; use allows() to authorize.
 	 */
 	public function scopeSnapshot(string $userId): ScopeGuard {
 		return $this->read($userId, static fn (PolicyOperationContext $context): ScopeGuard => $context->scope());
+	}
+
+	/** @return string Revision of the authenticated actor's active operation snapshot. */
+	public function operationRevision(string $uid): string {
+		return $this->read($uid, static fn (PolicyOperationContext $context): string => $context->revision);
 	}
 
 	/**
@@ -290,14 +293,14 @@ class GrantPolicy implements ScopeReader {
 	 * @param string $uid Nextcloud user id
 	 * @param string $module key of CATALOG
 	 * @param string $operation operation listed for the module in CATALOG
-	 * @return bool the resolved grant: individual Allow or Deny, else a group that may grant it, else
-	 *     {@see self::defaultGranted()}
+	 * @return bool the resolved grant: module denial, individual Allow or Deny, else a group that may grant it, else
+	 *     {@see self::defaultGranted()} (denied while the module waits for a grant fold)
 	 * @throws InvalidArgumentException for a module or operation outside CATALOG
 	 * @throws PolicyUnavailable when the grant is unknown or cannot be read
 	 */
 	public function granted(string $uid, string $module, string $operation): bool {
 		self::grantKey($module, $operation);
-		return $this->read($uid, static fn (PolicyOperationContext $context): bool => self::known($context->granted($module, $operation)->allowed));
+		return $this->read($uid, static fn (PolicyOperationContext $context): bool => self::known($context->admittedGrant($module, $operation)));
 	}
 
 	/**
@@ -324,7 +327,7 @@ class GrantPolicy implements ScopeReader {
 		return $this->read($uid, static function (PolicyOperationContext $context) use ($module, $operations): bool {
 			$unknown = false;
 			foreach ($operations as $operation) {
-				$allowed = $context->granted($module, $operation)->allowed;
+				$allowed = $context->admittedGrant($module, $operation);
 				if ($allowed === true) {
 					return true;
 				}
@@ -390,7 +393,7 @@ class GrantPolicy implements ScopeReader {
 	/**
 	 * The resolved policy of many users over one revision snapshot (PolicyResolver::beginMany), for the admin matrix.
 	 * The booleans keep their 1.0.8 meaning; null marks a value that is unknown (it depended only on a group of
-	 * indeterminate policy). origins says where each value comes from: individual_allow, individual_deny, group (with
+	 * indeterminate policy). origins says where each value comes from: module_deny, individual_allow, individual_deny, group (with
 	 * the granting groups), default, invalid or unknown (with the indeterminate groups).
 	 *
 	 * @param list<string> $uids Nextcloud user ids

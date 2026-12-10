@@ -54,7 +54,7 @@ final class MailReplyToolTest extends TestCase {
 			'to' => [['Alice', 'alice@example.com'], ['Dave', 'dave@example.com']], 'cc' => [['Erin', 'erin@example.com']], 'bcc' => [['Hidden', 'hidden@example.com']]]);
 		$this->app->withMessage(9, ['id' => 90]);
 		$this->policy = InMemoryConfig::policy((new InMemoryConfig())->mock($this), new InMemoryOAuthStore());
-		$this->policy->setGrant('alice', 'mail', 'messages', true);
+		$this->policy->setGrant('alice', 'mail', 'read', true);
 	}
 
 	/**
@@ -139,9 +139,9 @@ final class MailReplyToolTest extends TestCase {
 	 * @return void
 	 */
 	public function testRefusalsReadNothingFromTheServerAndSendNothing(): void {
-		$this->policy->setGrant('alice', 'mail', 'messages', false);
+		$this->policy->setGrant('alice', 'mail', 'read', false);
 		$this->assertRefused(MailReplyMessages::needsMessages(), self::REPLY);
-		$this->policy->setGrant('alice', 'mail', 'messages', true);
+		$this->policy->setGrant('alice', 'mail', 'read', true);
 		$this->assertRefused(MailMessages::messageNotFound(), ['message_id' => 90] + self::REPLY);
 		foreach ([null, '', "<a@example.com>\r\nBcc: spy@example.com", '<a b@example.com>', 'not-a-message-id', '<one@example.com><two@example.com>',
 			'a@example.com', '<ab>', '<a@b@example.com>', '<a@example.com', '<<a@example.com>>', "\r\n<a@example.com>"] as $messageId) {

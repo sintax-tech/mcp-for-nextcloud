@@ -12,6 +12,7 @@ use OCA\Mcp\Access\ResourceScope\Identity\ScopeFamilies;
 use OCA\Mcp\Access\ResourceScope\Identity\ScopeValue;
 use OCA\Mcp\Db\PolicyEventsMapper;
 use OCA\Mcp\Access\Grants\GrantPolicy;
+use OCA\Mcp\Access\Grants\ModuleDenial;
 use UnexpectedValueException;
 
 /**
@@ -277,19 +278,23 @@ final class PolicyEventPayload {
 
 	/**
 	 * @param string $module catalog module, or null for eligibility
-	 * @param string $operation catalog operation, or GrantPolicy::ELIGIBLE_KEY with a null module
+	 * @param string $operation catalog operation, eligibility with a null module, or the whole-module command
+	 * @param bool $includeModuleDenial admit a whole-module command, never a per-operation preview
 	 * @return string|null the user preference key of the cell, or null when the pair names no cell
 	 */
-	public static function userKey(?string $module, string $operation): ?string {
+	public static function userKey(?string $module, string $operation, bool $includeModuleDenial = false): ?string {
 		if ($module === null) {
 			return $operation === GrantPolicy::ELIGIBLE_KEY ? GrantPolicy::ELIGIBLE_KEY : null;
+		}
+		if ($includeModuleDenial && $operation === ModuleDenial::OPERATION) {
+			return isset(\OCA\Mcp\Access\Grants\GrantCatalog::CATALOG[$module]) ? ModuleDenial::key($module) : null;
 		}
 		return GrantPolicy::inCatalog($module, $operation) ? 'grant_' . $module . '_' . $operation : null;
 	}
 
-	/** @return bool whether $key is eligibility or a grant of the CATALOG */
+	/** @return bool whether $key is eligibility, an operation grant or a whole-module denial */
 	public static function validUserKey(string $key): bool {
-		if ($key === GrantPolicy::ELIGIBLE_KEY) {
+		if ($key === GrantPolicy::ELIGIBLE_KEY || ModuleDenial::isKey($key)) {
 			return true;
 		}
 		foreach (\OCA\Mcp\Access\Grants\GrantCatalog::CATALOG as $module => $operations) {

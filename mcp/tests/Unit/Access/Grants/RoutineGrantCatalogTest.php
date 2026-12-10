@@ -19,7 +19,7 @@ use PHPUnit\Framework\TestCase;
 final class RoutineGrantCatalogTest extends TestCase {
 	/** @var array<string,list<string>> Exact approved pairs; Mail saving belongs to MA-2. */
 	private const NEW_GRANTS = [
-		'mail' => ['save'], 'deck' => ['labels'],
+		'mail' => ['save_attachments'], 'deck' => ['labels'],
 		'files' => ['tags', 'comments'], 'calendar' => ['availability'],
 		'activity' => ['read'], 'notifications' => ['read', 'dismiss'],
 		'availability' => ['read', 'absence'], 'status' => ['read', 'edit'],
@@ -37,7 +37,7 @@ final class RoutineGrantCatalogTest extends TestCase {
 				self::assertFalse($policy->granted('alice', $module, $operation));
 			}
 		}
-		self::assertTrue(GrantPolicy::inCatalog('mail', 'save'));
+		self::assertTrue(GrantPolicy::inCatalog('mail', 'save_attachments'));
 		self::assertFalse(GrantPolicy::inCatalog('status', 'write'));
 		self::assertFalse(GrantPolicy::inCatalog('absence', 'write'));
 		self::assertSame([], $data->user);
@@ -106,14 +106,16 @@ final class RoutineGrantCatalogTest extends TestCase {
 			$source = file_get_contents($root . '/src/' . $path);
 			preg_match('/catalog\.tiers\.' . $module . ' = (\[.*\])/', $source, $match);
 			$tiers = json_decode(str_replace("'", '"', $match[1]), true, flags: JSON_THROW_ON_ERROR);
-			self::assertEqualsCanonicalizing(GrantCatalog::CATALOG[$module], array_merge(...$tiers));
+			$manual = match ($module) { 'calendar' => ['external_guests'], 'mail' => ['tags'], default => [] };
+			self::assertEqualsCanonicalizing(GrantCatalog::CATALOG[$module], [...array_merge(...$tiers), ...$manual]);
 			if (in_array($module, ['files', 'calendar'], true)) {
 				self::assertSame(['read'], $tiers[0]);
-				foreach ($operations as $operation) self::assertContains($operation, $tiers[2]);
+				$fullTier = $module === 'files' ? $tiers[3] : $tiers[2];
+				foreach ($operations as $operation) self::assertContains($operation, $fullTier);
 				if ($module === 'calendar') {
-					self::assertSame(['subscriptions'], $tiers[3]);
-					self::assertNotContains('subscriptions', $tiers[2]);
-					self::assertFalse(GrantPolicy::defaultGranted('calendar', 'subscriptions'));
+					self::assertCount(3, $tiers);
+					self::assertNotContains('external_guests', $tiers[2]);
+					self::assertFalse(GrantPolicy::defaultGranted('calendar', 'external_guests'));
 				}
 			}
 		}

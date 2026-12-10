@@ -28,7 +28,7 @@ use Throwable;
 /**
  * The attachment step of a mail card, through the very work classes of mail_save_attachment.
  *
- * The step is checked as the registry checks mail_save_attachment (grant mail.save, the attachment capability, Guests
+ * The step is checked as the registry checks mail_save_attachment (grant mail.save_attachments, the attachment capability, Guests
  * and the Mail app by {@see ToolAccess}, then the published schema); the work classes check the grant, the Mail
  * version, the message, the byte budget, the Files scope, the ACL, the type policy and the shared folder again, and
  * write through the protected Files creation as they always do. The arguments never carry `replace` or `etag`, so an

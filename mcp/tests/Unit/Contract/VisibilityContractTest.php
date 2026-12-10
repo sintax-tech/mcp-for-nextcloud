@@ -67,6 +67,8 @@ final class VisibilityContractTest extends TestCase {
 		'files_delete' => 'delete',
 		'files_edit' => 'edit',
 		'files_replace' => 'replace',
+		'files_office_docx_replace' => 'office_docx_replace',
+		'files_office_pptx_replace' => 'pptx_replace',
 		'files_checkout' => 'checkout',
 		'files_versions_list' => 'versions_list',
 		'files_version_read' => 'version_read',
@@ -87,6 +89,10 @@ final class VisibilityContractTest extends TestCase {
 		'files_search_by_tag' => 'search_by_tag',
 		'files_list_favorites' => 'list_favorites',
 		'files_set_favorite' => 'set_favorite',
+		'files_hash' => 'hash',
+		'files_office_xlsx_set_cells' => 'office_xlsx_set_cells',
+		'files_import_attachment' => 'import_attachment',
+		'files_replace_with_attachment' => 'replace_with_attachment',
 		'notes_list' => 'notes_list',
 		'notes_search' => 'notes_search',
 		'notes_read' => 'notes_read',
@@ -167,6 +173,15 @@ final class VisibilityContractTest extends TestCase {
 			}
 			if ($name === \OCA\Mcp\Platform\FileAccess\ActorRoot::class) {
 				$args[] = FilesActorRootFixture::create($this, $this->tree->rootFolder());
+				continue;
+			}
+			if ($name === \OCA\Mcp\Modules\Files\Creation\ExclusiveFileCreation::class) {
+				$args[] = $this->tree->exclusiveCreation();
+				continue;
+			}
+			if ($name === \OCA\Mcp\Platform\FileAccess\FileReplacement::class) {
+				// The port Files registers for itself, as in the app: the guarded replacement of files_replace.
+				$args[] = $this->build(\OCA\Mcp\Modules\Files\Editing\ProtectedFileReplacement::class);
 				continue;
 			}
 			if ($name === VisibilityGuard::class || $name === \OCA\Mcp\Access\ResourceScope\FilesAccessGuard::class) {
@@ -401,6 +416,26 @@ final class VisibilityContractTest extends TestCase {
 			}
 		}
 
+		// PPTX follows the identical direct and ancestor exclusion guards.
+		foreach (['/secret_direct.txt', '/SecretFolder/secret_ancestral.txt'] as $p) {
+			foreach ([[], ['confirm' => true]] as $confirm) {
+				$res = $registry->call('files_office_pptx_replace', ['path' => $p, 'find' => 'foo', 'replace' => 'bar', 'confirm_shared' => true] + $confirm, 'alice');
+				$this->assertTrue($res['isError'] ?? false);
+				$this->assertStringContainsString(CommonMessages::notFound(), $res['content'][0]['text']);
+				$assertNoLeak($res['content'][0]['text']);
+			}
+		}
+
+		// 3a. files_office_xlsx_set_cells: hidden like a missing file, before the type or the content is looked at
+		foreach (['/secret_direct.txt', '/SecretFolder/secret_ancestral.txt'] as $p) {
+			foreach ([[], ['confirm' => true]] as $confirm) {
+				$res = $registry->call('files_office_xlsx_set_cells', ['path' => $p, 'sheet' => 'Plan', 'cells' => ['A1' => 'x'], 'confirm_shared' => true] + $confirm, 'alice');
+				$this->assertTrue($res['isError'] ?? false);
+				$this->assertStringContainsString(CommonMessages::notFound(), $res['content'][0]['text']);
+				$assertNoLeak($res['content'][0]['text']);
+			}
+		}
+
 		// 4. files_checkout
 		foreach (['/secret_direct.txt', '/SecretFolder/secret_ancestral.txt'] as $p) {
 			foreach ([[], ['confirm' => true]] as $confirm) {
@@ -418,6 +453,17 @@ final class VisibilityContractTest extends TestCase {
 			$this->assertStringContainsString(CommonMessages::notFound(), $res['content'][0]['text']);
 			$assertNoLeak($res['content'][0]['text']);
 		}
+
+		// 5a. files_hash: refused before the content is read, like a missing file
+		foreach (['/secret_direct.txt', '/SecretFolder/secret_ancestral.txt'] as $p) {
+			$res = $registry->call('files_hash', ['path' => $p], 'alice');
+			$this->assertTrue($res['isError'] ?? false);
+			$this->assertStringContainsString(CommonMessages::notFound(), $res['content'][0]['text']);
+			$assertNoLeak($res['content'][0]['text']);
+		}
+		$this->tree->addFile('/alice/files/hash_control.txt', 'abc');
+		$control = $registry->call('files_hash', ['path' => '/hash_control.txt'], 'alice');
+		$this->assertSame(md5('abc'), $control['structuredContent']['hashes']['md5']['value'] ?? null, 'positive control: ' . json_encode($control));
 
 		// 5b. files_list_tags
 		foreach (['/secret_direct.txt', '/SecretFolder/secret_ancestral.txt', '/SecretFolder'] as $p) {
@@ -971,6 +1017,46 @@ final class VisibilityContractTest extends TestCase {
 			$this->assertSame(CommonMessages::notFound(), $e->getMessage());
 		}
 	}
+	/**
+	 * FH-63: an exclusion tag put on the file, or on an ancestor folder, while files_hash reads the content is seen by
+	 * the second admission through the real guard (its caches dropped), so no hash of a now excluded item is answered.
+	 */
+	public function testFilesHashSeesAnExclusionTaggedDuringTheRead(): void {
+		$direct = $this->tree->addFile('/alice/files/live.txt', 'abc');
+		$folder = $this->tree->addFolder('/alice/files/Live');
+		$this->tree->addFile('/alice/files/Live/inner.txt', 'abc');
+		$registry = $this->registry([$this->build(FilesModule::class)]);
+		foreach (['/live.txt' => $direct, '/Live/inner.txt' => $folder] as $path => $tagged) {
+			$this->tagAssignments = [];
+			$this->guard->clearCache();
+			$clean = $registry->call('files_hash', ['path' => $path], 'alice');
+			$this->assertSame(md5('abc'), $clean['structuredContent']['hashes']['md5']['value'] ?? null, 'control: ' . json_encode($clean));
+			$resolutions = 0;
+			$this->tree->beforeGet = function (string $resolved) use ($path, $tagged, &$resolutions): void {
+				if ($resolved === '/alice/files' . $path && ++$resolutions === 2) {
+					$this->tagAssignments[(string)$tagged] = [self::HIDDEN_TAG];
+				}
+			};
+			$out = $registry->call('files_hash', ['path' => $path], 'alice');
+			$this->tree->beforeGet = null;
+			$this->assertSame(2, $resolutions, $path);
+			$this->assertSame(\OCA\Mcp\Mcp\Tools\Results\ToolResult::error(CommonMessages::notFound()), $out, $path);
+		}
+		$this->assertSame([], $this->tree->ops);
+	}
+
+	/** FH-63: a file without read permission answers files_hash with the whole envelope of a path that does not exist. */
+	public function testFilesHashAnswersAnUnreadableFileLikeAMissingOne(): void {
+		$this->tree->addFile('/alice/files/unreadable.txt', 'abc', 'text/plain', ['readable' => false]);
+		$this->tree->addFolder('/alice/files/UnreadableFolder', ['readable' => false]);
+		$registry = $this->registry([$this->build(FilesModule::class)]);
+		$missing = $registry->call('files_hash', ['path' => '/missing.txt'], 'alice');
+		$this->assertSame(\OCA\Mcp\Mcp\Tools\Results\ToolResult::error(CommonMessages::notFound()), $missing);
+		foreach (['/unreadable.txt', '/UnreadableFolder'] as $path) {
+			$this->assertSame(json_encode($missing), json_encode($registry->call('files_hash', ['path' => $path], 'alice')), $path);
+		}
+	}
+
 	/** V7/V12: hidden collisions and failed collision resolution refuse before effects. */
 	public function testV7HiddenDestinationAndResolutionFailureUseGenericRefusal(): void {
 		$this->tree->addFile('/alice/files/source.txt', 'source');
@@ -1021,6 +1107,8 @@ final class VisibilityContractTest extends TestCase {
 			['files_image_view', ['path' => '/private.jpg']],
 			['files_images_view', ['paths' => ['/private.jpg']]],
 			['files_versions_list', ['path' => '/private.jpg']],
+			['files_hash', ['path' => '/private.jpg']],
+			['files_hash', ['path' => '/private']],
 			['files_list_tags', ['path' => '/private.jpg']],
 			['files_list_tags', ['path' => '/private']],
 			['files_read_comments', ['path' => '/private.jpg']],
@@ -1035,6 +1123,7 @@ final class VisibilityContractTest extends TestCase {
 			['files_version_restore', ['path' => '/private.jpg', 'version' => '1']],
 			['files_edit', ['path' => '/private.jpg', 'content' => 'x']],
 			['files_replace', ['path' => '/private.jpg', 'old' => 'a', 'new' => 'b']],
+			['files_office_pptx_replace', ['path' => '/private.jpg', 'find' => 'a', 'replace' => 'b']],
 			['files_checkout', ['path' => '/private.jpg']],
 			['files_copy', ['from' => '/private.jpg', 'to' => '/new/deep/copy.jpg']],
 			['files_move', ['from' => '/private.jpg', 'to' => '/new/deep/move.jpg']],
@@ -1053,7 +1142,7 @@ final class VisibilityContractTest extends TestCase {
 		];
 		foreach ($cases as [$tool, $args]) {
 			foreach ([false, true] as $confirm) {
-				$write = in_array($tool, ['files_set_favorite', 'files_set_tag', 'files_version_restore', 'files_edit', 'files_replace', 'files_checkout', 'files_copy', 'files_move', 'files_share', 'files_unshare', 'notes_edit', 'notes_move', 'notes_delete'], true);
+				$write = in_array($tool, ['files_set_favorite', 'files_set_tag', 'files_version_restore', 'files_edit', 'files_replace', 'files_office_pptx_replace', 'files_checkout', 'files_copy', 'files_move', 'files_share', 'files_unshare', 'notes_edit', 'notes_move', 'notes_delete'], true);
 				$input = $write ? $args + ['confirm' => $confirm] : $args;
 				$excluded = $registry->call($tool, $input, 'alice');
 				$nodes = $this->tree->nodes;

@@ -234,7 +234,10 @@ cmd_install_app() {
         # While the branch still carries the baseline version, the server would see nothing to upgrade and skip the
         # pending migrations. This runner-only copy gets a higher version; the package itself is never changed.
         if ! php -r 'exit(version_compare($argv[1], $argv[2], ">") ? 0 : 1);' "$expected" "$baseline_version"; then
-            expected="$baseline_version.1"
+            case "$baseline_version" in
+                1.5.0) expected=1.6.0 ;;
+                *) expected="$baseline_version.1" ;;
+            esac
             sed "s:<version>.*</version>:<version>$expected</version>:" "$WORK/branch-pkg/mcp/appinfo/info.xml" > "$WORK/info.xml.next"
             mv "$WORK/info.xml.next" "$WORK/branch-pkg/mcp/appinfo/info.xml"
             echo "Runner-only version bump of the branch copy to $expected so that occ upgrade runs its migrations"
@@ -545,7 +548,7 @@ cmd_test() {
     [ "${MCP_IT_WITH_FORMS:-0}" != 1 ] || set -- "$@" $(sh "$FORMS_CELL" test-env)
     [ "${MCP_IT_WITH_POLLS:-0}" != 1 ] || set -- "$@" $(sh "$POLLS_CELL" test-env)
     [ "${MCP_IT_WITH_COLLECTIVES:-0}" != 1 ] || set -- "$@" $(sh "$COLLECTIVES_CELL" test-env)
-    # MCP_IT_PHPUNIT_ARGS (local diagnostics only), e.g. "--filter SomeTest", is passed to PHPUnit as is.
+    # MCP_IT_PHPUNIT_ARGS (a focused integration cell or local diagnostics), e.g. "--filter SomeTest", is passed to PHPUnit as is.
     # shellcheck disable=SC2086
     docker exec -u www-data "$@" "$NC" php -d memory_limit=1G /mcp-it-tools/phpunit.phar \
         -c /mcp-it-src/mcp/tests/Integration/phpunit.xml --log-junit /tmp/mcp-it-junit.xml ${MCP_IT_PHPUNIT_ARGS:-}

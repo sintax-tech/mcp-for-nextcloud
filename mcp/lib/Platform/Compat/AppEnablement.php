@@ -83,7 +83,7 @@ final class AppEnablement {
 	 * @param string $appId app id
 	 * @return bool whether the installed version is at least the minimum, when the app has one
 	 */
-	private static function supported(object $apps, string $appId): bool {
+	public static function supported(object $apps, string $appId): bool {
 		$required = self::MINIMUM_VERSIONS[$appId] ?? null;
 		if ($required === null) {
 			return true;

@@ -29,8 +29,8 @@ final class MailReplyMessages {
 
 	/** Guide note of the reply tool. */
 	public const GUIDE_NOTES = [
-		'Replying to mail needs the separate Mail reply permission, which an administrator grants and which starts off, together with '
-			. 'the Mail messages permission, because the reply reads the message it answers. It is a write that cannot be undone: a '
+		'mail_reply_message needs mail.send and '
+			. 'mail.read, because the reply reads the message it answers. It is a write that cannot be undone: a '
 			. 'plan first, then the same call with confirm: true once the user agreed.',
 	];
 
@@ -39,12 +39,12 @@ final class MailReplyMessages {
 	}
 
 	/**
-	 * Refusal of a reply without the messages permission.
+	 * Refusal of a reply without the Mail read permission.
 	 *
 	 * @return string the message in the language of the current user
 	 */
 	public static function needsMessages(): string {
-		return Translator::t('Replying also needs the Mail messages permission, because the reply reads the message it answers. Ask your administrator.');
+		return Translator::t('Replying also needs mail.read, because the reply reads the message it answers. Ask your administrator.');
 	}
 
 	/**

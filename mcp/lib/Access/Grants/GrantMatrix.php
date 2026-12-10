@@ -55,7 +55,7 @@ class GrantMatrix {
 	 * @param string $group group id to restrict to, '' for every user
 	 * @param int $page 1-based page number
 	 * @param string $filter key of FILTERS: '' for every user, 'eligible' or 'connected'
-	 * @return array{users: list<array{uid:string, displayName:string, enabled:bool, eligible:bool, connected:bool, grants:array<string, array<string, bool>>, appsEnabled:array<string, bool>}>, page:int, pageSize:int, hasMore:bool, total:int|null, catalog:array<string, list<string>>, appsEnabled:array<string, bool>, groups:list<array{id:string, displayName:string}>, serviceEnabled:bool}
+	 * @return array{users: list<array{uid:string, displayName:string, enabled:bool, eligible:bool, connected:bool, grants:array<string, array<string, bool>>, appsEnabled:array<string, bool>}>, page:int, pageSize:int, hasMore:bool, total:int|null, catalog:array<string, list<string>>, unavailableCatalog:array<string, list<string>>, appsEnabled:array<string, bool>, groups:list<array{id:string, displayName:string}>, serviceEnabled:bool}
 	 * @throws InvalidArgumentException for a page out of range, an oversized term, an unknown group or filter
 	 */
 	public function page(string $search, string $group, int $page, string $filter = ''): array {
@@ -83,6 +83,7 @@ class GrantMatrix {
 			'appsEnabled' => $appsEnabled,
 			'groups' => $this->groups(),
 			'serviceEnabled' => $this->policy->globalEnabled(),
+			'unavailableCatalog' => array_diff_key(GrantCatalog::CATALOG, $catalog),
 		];
 	}
 

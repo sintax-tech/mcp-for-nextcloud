@@ -68,6 +68,26 @@ final class AdminPanelRenderingTest extends TestCase {
 						. '        <div id="mcp-item-protections"></div>' . "\n" . '    </div>' . "\n";
 					$this->assertSame(1, substr_count($before, $anchor));
 					$before = str_replace($anchor, $section . $anchor, $before);
+					// UP-65 adds only the chat attachment settings card to the frozen overview.
+					$overviewEnd = "        </div>\n" . '        <p class="settings-hint mcp-hint">Paste the endpoint';
+					$this->assertSame(1, substr_count($before, $overviewEnd));
+					$attachmentCard = <<<'HTML'
+					            <div class="mcp-card mcp-card-wide" id="mcp-chat-attachments">
+					                <span class="mcp-card-label" id="mcp-chat-attachments-title">Chat attachments</span>
+					                <label><input type="checkbox" id="mcp-chat-attachments-enabled"> Let the AI save files attached in the chat (needs the files.import_url permission per user)</label>
+					                <label for="mcp-chat-attachments-hosts">Allowed origins, one exact host name per line</label>
+					                <textarea id="mcp-chat-attachments-hosts" rows="3" spellcheck="false" aria-describedby="mcp-chat-attachments-info"></textarea>
+					                <span>
+					                    <label for="mcp-chat-attachments-limit">Largest attachment</label>
+					                    <input type="number" id="mcp-chat-attachments-limit" class="mcp-checkout-limit" min="1" max="512" step="1" inputmode="numeric">
+					                    <span>MiB</span>
+					                    <button type="button" id="mcp-chat-attachments-save">Save</button>
+					                    <span class="mcp-status" id="mcp-chat-attachments-status" aria-live="polite"></span>
+					                </span>
+					                <span class="mcp-hint" id="mcp-chat-attachments-info"></span>
+					            </div>
+					HTML;
+					$before = str_replace($overviewEnd, $attachmentCard . "\n" . $overviewEnd, $before);
 					$assets = \OCP\Util::$assets;
 					\OCP\Util::$assets = [];
 					$after = AdminTemplateRuntime::render($app . '/templates/admin.php', $expected);

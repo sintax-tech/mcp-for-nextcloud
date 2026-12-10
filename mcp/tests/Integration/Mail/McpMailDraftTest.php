@@ -54,7 +54,7 @@ final class McpMailDraftTest extends IntegrationTestCase {
 		if (getenv('MCP_IT_WITH_MAIL') === '1') {
 			$policy = Server::get(GrantPolicy::class);
 			$policy->setGrant(MailActor::ALICE, 'mail', 'draft', false);
-			$policy->setGrant(MailActor::ALICE, 'mail', 'messages', false);
+			$policy->setGrant(MailActor::ALICE, 'mail', 'read', false);
 		}
 		parent::tearDown();
 	}
@@ -66,7 +66,7 @@ final class McpMailDraftTest extends IntegrationTestCase {
 	 */
 	public function testWithoutTheGrantTheToolIsAbsent(): void {
 		$policy = Server::get(GrantPolicy::class);
-		$policy->setGrant(MailActor::ALICE, 'mail', 'messages', true);
+		$policy->setGrant(MailActor::ALICE, 'mail', 'read', true);
 		$policy->setGrant(MailActor::ALICE, 'mail', 'draft', false);
 		$this->assertNotContains(self::TOOL, array_column(MailActor::run(MailActor::ALICE, 'tools'), 'name'));
 		$calls = MailActor::run(MailActor::ALICE, 'calls', ['calls' => [[self::TOOL, ['account_id' => $this->account(MailActor::ALICE)]]]]);
@@ -74,13 +74,14 @@ final class McpMailDraftTest extends IntegrationTestCase {
 	}
 
 	/**
-	 * With the draft grant alone, a plan saves nothing; the confirmed call appends exactly the planned draft to Drafts,
+	 * With the draft grant, a plan saves nothing; the confirmed call appends exactly the planned draft to Drafts,
 	 * nothing to the Outbox, nothing elsewhere; a second confirmation creates a second draft; refused calls save nothing.
 	 *
 	 * @return void
 	 */
 	public function testAConfirmedCallSavesExactlyThePlannedDraft(): void {
 		$policy = Server::get(GrantPolicy::class);
+		$policy->setGrant(MailActor::ALICE, 'mail', 'read', true);
 		$policy->setGrant(MailActor::ALICE, 'mail', 'draft', true);
 		$own = $this->account(MailActor::ALICE);
 		$drafts = $this->mailbox($own, 'Drafts');

@@ -17,7 +17,7 @@ final class MailSchema {
 	public static function attachmentPaths(): array {
 		return ['type' => 'array', 'maxItems' => 20, 'uniqueItems' => true,
 			'items' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 4000, 'pattern' => '^/'],
-			'description' => 'Files paths of the authenticated user to copy into a draft. Requires mail.attach_files and files.read. Direct send and reply refuse non-empty attachments; send the saved draft through the Mail app.'];
+			'description' => 'Files paths of the authenticated user to copy into a draft. Requires mail.draft and files.read. Direct send and reply refuse non-empty attachments; send the synchronized draft with mail_send_draft or in Mail.'];
 	}
 
 	/** @return array<string,mixed> One MIME part ID; zero (all attachments) is never accepted. */
@@ -39,15 +39,17 @@ final class MailSchema {
 	 * @param list<string> $required required property names
 	 * @param list<string>|null $grants alternate read grants, independent of mail.read
 	 * @param list<string> $requires installation capability keys
+	 * @param array<string,string> $argumentGrants Additional per-argument grant operations
 	 * @param bool $requiredLast whether the legacy message schema placed required after additionalProperties
 	 * @return ToolDefinition the static Mail definition without resolving native services
 	 */
-	public static function definition(string $name, string $operation, string $description, array $properties = [], array $required = [], ?array $grants = null, array $requires = [], bool $requiredLast = false): ToolDefinition {
+	public static function definition(string $name, string $operation, string $description, array $properties = [], array $required = [], ?array $grants = null, array $requires = [], bool $requiredLast = false, array $argumentGrants = []): ToolDefinition {
 		$schema = ['type' => 'object', 'properties' => $properties === [] ? new \stdClass() : $properties];
 		if ($required !== [] && !$requiredLast) { $schema['required'] = $required; }
 		$schema['additionalProperties'] = false;
 		if ($required !== [] && $requiredLast) { $schema['required'] = $required; }
-		return new ToolDefinition($name, 'mail', $operation, $description, $schema, app: 'mail', grantAnyOf: $grants, requires: $requires);
+		return new ToolDefinition($name, 'mail', $operation, $description, $schema, app: 'mail', grantAnyOf: $grants,
+			destructiveHint: $operation === 'send', requires: $requires, argumentGrants: $argumentGrants);
 	}
 
 	/**

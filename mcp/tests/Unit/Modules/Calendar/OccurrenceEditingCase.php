@@ -19,7 +19,6 @@ abstract class OccurrenceEditingCase extends CalendarTestCase {
 
 	/** @return void The fixture grants all three operations explicitly; each refusal test can revoke one. */
 	protected function setUp(): void {
-		$this->recurrenceGrants = ['edit', 'recurrence', 'occurrence.edit'];
 		parent::setUp();
 		Translator::reset();
 		$this->seed();

@@ -105,6 +105,14 @@ final class CardFormatterTest extends TestCase {
 		self::assertArrayNotHasKey('attachmentCount', $formatted);
 	}
 
+	/** #64: the native card color is read like the board and label colors; a card without one reads null. */
+	public function testCardExposesItsNativeColor(): void {
+		self::assertSame('0082c9', $this->formatter->card($this->card(['id' => 8, 'stackId' => 10, 'color' => '0082c9']), 4)['color']);
+		self::assertNull($this->formatter->card($this->card(['id' => 9, 'stackId' => 10, 'color' => '']), 4)['color']);
+		self::assertNull($this->formatter->card($this->card(['id' => 10, 'stackId' => 10]), 4)['color']);
+		self::assertSame('0082c9', $this->formatter->cardWithLabels($this->card(['id' => 11, 'stackId' => 10, 'color' => '0082c9']), 4)['color']);
+	}
+
 	/** Native counts include out-of-scope/tagged files; omit them together with all file references. */
 	public function testCardOmitsNativeFileCountsAndPrivateDependencyIds(): void {
 		$formatted = $this->formatter->card($this->card(['attachmentCount' => 3, 'dependentCards' => [987654321]]), 4);
@@ -117,7 +125,7 @@ final class CardFormatterTest extends TestCase {
 			static fn (string $key): bool => stripos($key, 'attach') !== false || stripos($key, 'file') !== false,
 		)));
 		self::assertSame([
-			'id', 'stackId', 'boardId', 'title', 'description', 'type', 'owner', 'order', 'archived', 'done',
+			'id', 'stackId', 'boardId', 'title', 'description', 'type', 'color', 'owner', 'order', 'archived', 'done',
 			'duedate', 'dueAt', 'lastModified', 'assignedUsers', 'overdue', 'url',
 		], array_keys($formatted));
 	}

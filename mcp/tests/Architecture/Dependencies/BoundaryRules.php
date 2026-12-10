@@ -36,7 +36,7 @@ final class BoundaryRules {
 					if ($to === 'unmapped') { $rule = 'unresolved-class'; }
 					elseif (str_starts_with($owner, 'Modules\\') && str_starts_with($to, 'Modules\\') && $owner !== $to) { $rule = 'module-isolation'; }
 					elseif (!self::allowed($owner, $to, $class, $target, $tree->names[$class]['fqcn'] ?? null)) { $rule = 'layering'; }
-				} elseif (str_contains($target, '\\') && !preg_match('/^(OCP|OC|Psr|Sabre|Smalot|Symfony)\\\\/', $target) && !self::policyDatabaseReference($path, $target)) {
+				} elseif (str_contains($target, '\\') && !preg_match('/^(OCP|OC|Psr|Sabre|Smalot|Symfony)\\\\/', $target) && !self::bundledExceptionReference($path, $target)) {
 					$rule = 'external-prefix';
 				}
 				if ($rule !== null) { $found[] = ['rule' => $rule, 'source' => $path, ...$edge, 'owner' => $owner]; }
@@ -64,14 +64,16 @@ final class BoundaryRules {
 	public static function key(array $edge): string { return $edge['rule'] . '|' . $edge['source'] . '|' . $edge['target'] . ($edge['rule'] === 'external-prefix' ? ':' . $edge['line'] : ''); }
 
 	/**
-	 * Recognizes the unchanged transaction-boundary classifiers, never a vendor prefix.
+	 * Recognizes exception classes exposed at specific Nextcloud integration boundaries.
 	 *
 	 * @param string $path Exact app source path.
 	 * @param string $target Exact dependency FQCN.
 	 * @return bool Whether this specific policy classifier needs this dependency.
 	 */
-	private static function policyDatabaseReference(string $path, string $target): bool {
+	private static function bundledExceptionReference(string $path, string $target): bool {
 		return in_array($target, [
+			// IClientService exposes cURL timeout errors through this class from Nextcloud's own Guzzle.
+			'lib/Modules/Files/Integration/AttachmentDownload.php' => ['GuzzleHttp\\Exception\\ConnectException'],
 			'lib/Access/Policy/Transactions/PolicyTransaction.php' => [
 				'Doctrine\\DBAL\\Exception',
 				'Doctrine\\DBAL\\Driver\\Exception',

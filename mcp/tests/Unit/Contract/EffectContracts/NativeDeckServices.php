@@ -192,6 +192,16 @@ final class NativeDeckServices {
 				return $this->deck->card($id);
 			}
 
+			/** {@inheritDoc} Deck 1.18/1.19 clone of a card without labels or assignees: title, order, owner and description. */
+			public function cloneCard(int $id, ?int $targetStackId = null): Card {
+				$this->deck->check('card', $id, Acl::PERMISSION_READ);
+				$origin = $this->deck->cards[$id];
+				$targetStackId ??= (int)$origin['stackId'];
+				$this->deck->check('stack', $targetStackId, Acl::PERMISSION_EDIT);
+				$this->deck->record('CardService::cloneCard', [$id, $targetStackId]);
+				return $this->deck->insertCard($origin['title'], $targetStackId, (int)$origin['order'], $origin['owner'], $origin['description'], null);
+			}
+
 			/** {@inheritDoc} */
 			public function reorder(int $id, int $stackId, int $order): array {
 				$this->deck->check('card', $id, Acl::PERMISSION_EDIT);

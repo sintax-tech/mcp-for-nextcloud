@@ -74,8 +74,9 @@ final class CheckoutRefusals {
 	 * @param Throwable $e what target() or write() raised
 	 * @param bool $written Whether creation returned before receipt construction failed.
 	 * @return Response 409 for a taken name, 400 for a name or a path Nextcloud refuses, 403 for a denied folder,
-	 *         404 for a missing or hidden one, 423 for a lock, 507 for a full quota and 500 for a write that failed; after
-	 *         the file exists, the status of the reason with the message that names the file left
+	 *         404 for a missing or hidden one, 423 for a lock, 503 when locking is unavailable, 507 for a full quota
+	 *         and 500 for a write that failed; after the file exists, the status of the reason with the message that
+	 *         names the file left
 	 */
 	public function createRefusal(Throwable $e, bool $written = false): Response {
 		if ($e instanceof \OCA\Mcp\Modules\Files\Creation\FileCreationFailure) {
@@ -113,6 +114,7 @@ final class CheckoutRefusals {
 			CommonMessages::forbidden() => Http::STATUS_FORBIDDEN,
 			\OCA\Mcp\Modules\Files\Presentation\EditingMessages::backupPath() => Http::STATUS_BAD_REQUEST,
 			CommonMessages::locked() => Http::STATUS_LOCKED,
+			\OCA\Mcp\Modules\Files\Presentation\CreationMessages::lockingUnavailable() => Http::STATUS_SERVICE_UNAVAILABLE,
 			CommonMessages::insufficientQuota() => Http::STATUS_INSUFFICIENT_STORAGE,
 			\OCA\Mcp\Modules\Files\Presentation\CreationMessages::createFailed() => Http::STATUS_INTERNAL_SERVER_ERROR,
 			default => Http::STATUS_NOT_FOUND,

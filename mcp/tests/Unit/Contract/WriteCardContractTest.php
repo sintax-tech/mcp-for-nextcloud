@@ -97,6 +97,23 @@ final class WriteCardContractTest extends TestCase {
 		}
 	}
 
+	/** Format characters are neutralized only in the plan card projection. */
+	public function testOnlyThePlanCardProjectionMarksUnicodeFormatCharacters(): void {
+		$tool = 'files_create';
+		$plan = ['title' => "Create\u{200B} file", 'path' => "/Visible/Plan\u{E0041}\u{E0042}.txt"];
+		$renderer = (new ModuleBuilder($this))->build(\OCA\Mcp\Modules\Files\FilesModule::class);
+		$without = PlanRenderer::result($renderer, $tool, $plan, false, false);
+		$with = PlanRenderer::result($renderer, $tool, $plan, true, false);
+		$card = $with['structuredContent'][PlanCard::KEY];
+		unset($with['structuredContent'][PlanCard::KEY]);
+		self::assertSame($without, $with);
+		self::assertSame($plan, $with['structuredContent']);
+		self::assertStringContainsString($plan['path'], $with['content'][0]['text']);
+		self::assertSame('**Create� file**', $card['title']);
+		self::assertStringContainsString('/Visible/Plan�.txt', self::rows($card, 'target'));
+		self::assertDoesNotMatchRegularExpression('/\p{Cf}/u', WriteCardResult::encode($card));
+	}
+
 	/** Inputs outside the rendered plan, workflow tokens and unreadable receipt data stay off the card. */
 	public function testCardDoesNotDisplayHiddenFieldsOrBypassRefusals(): void {
 		$plan = ['path' => '/Visible/Plan.txt', 'size' => 4, 'snapshot' => ['path' => '/Excluded/Secret.txt'],

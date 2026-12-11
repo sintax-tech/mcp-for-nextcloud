@@ -3024,6 +3024,9 @@ OC.L10N.register(
     "Nothing is saved until you confirm." : "Vor deiner Bestätigung wird nichts gespeichert.",
     "Sending…" : "Wird gesendet…",
     "The host refused the message. Try again or reply in the chat." : "Der Client hat die Nachricht abgelehnt. Versuche es erneut oder antworte im Chat.",
-    "This plan is no longer active in this card. Check the chat." : "Dieser Plan ist auf dieser Karte nicht mehr aktiv. Prüfe den Chat."
+    "This plan is no longer active in this card. Check the chat." : "Dieser Plan ist auf dieser Karte nicht mehr aktiv. Prüfe den Chat.",
+    "“%s”" : "„%s“",
+    "Plan · confirmation sent" : "Plan · Bestätigung gesendet",
+    "Plan · cancellation sent" : "Plan · Abbruch gesendet"
 },
 "nplurals=2; plural=(n != 1);");

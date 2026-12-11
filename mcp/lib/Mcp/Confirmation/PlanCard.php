@@ -35,6 +35,9 @@ final class PlanCard {
 				continue;
 			}
 			foreach ($row as &$value) {
+				if ($mode === 'plan') {
+					$value = self::visibleText($value);
+				}
 				if (strlen($value) > self::MAX_CELL_BYTES) {
 					$value = mb_strcut($value, 0, self::MAX_CELL_BYTES, 'UTF-8') . '…';
 					$truncated = true;
@@ -48,7 +51,18 @@ final class PlanCard {
 			}
 			$visible[] = $row;
 		}
+		if ($mode === 'plan') {
+			$title = self::visibleText($title);
+		}
 		return ['mode' => $mode, 'title' => $title, 'rows' => $visible, 'truncated' => $truncated || $omitted > 0, 'omittedRows' => $omitted];
+	}
+
+	/**
+	 * @param string $value display value from the plan
+	 * @return string display value with visible markers for runs of Unicode format characters
+	 */
+	private static function visibleText(string $value): string {
+		return preg_replace('/\p{Cf}+/u', "\u{FFFD}", $value) ?? $value;
 	}
 
 	/**

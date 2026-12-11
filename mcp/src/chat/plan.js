@@ -155,7 +155,7 @@
 		card.hidden = false
 		unavailable.hidden = true
 		const isPlan = data.mode === 'plan'
-		const state = translate(isPlan ? 'Plan · nothing saved yet' : 'Done')
+		const state = translate(isPlan ? reply.heading : 'Done')
 		card.dataset.mode = byId('mcp-view-title').dataset.mode = data.mode
 		linkActions.hidden = !data.url || !canOpenLinks
 		linkButton.hidden = linkActions.hidden
@@ -176,21 +176,18 @@
 		truncated.textContent = more + translate('Some details are shortened. See the response in the chat.')
 	}
 
+	/**
+	 * Show the actions and delivery status or direct the user to the chat.
+	 * @param {boolean} isPlan whether the current card presents a plan
+	 * @return {void}
+	 */
 	function renderReply(isPlan) {
-		const visible = isPlan && canMessage && reply.available
-		const feedback = {
-			sending: 'Sending…',
-			confirmed: 'Confirmation sent to the chat.',
-			cancelled: 'Cancellation sent to the chat.',
-			refused: 'The host refused the message. Try again or reply in the chat.',
-			uncertain: 'Delivery could not be verified. Check the chat before trying again.',
-			expired: 'This plan is no longer active in this card. Check the chat.',
-		}
+		const visible = isPlan && canMessage && reply.available(translate)
 		replyActions.hidden = !visible
 		approval.disabled = cancellation.disabled = !visible || !reply.enabled
 		byId('mcp-plan-confirmation').textContent = translate(visible ? 'Nothing is saved until you confirm.' : 'To confirm, reply in the chat.')
-		byId('mcp-plan-confirmation').hidden = visible && Boolean(feedback[reply.status])
-		replyFeedback.textContent = visible && feedback[reply.status] ? translate(feedback[reply.status]) : ''
+		byId('mcp-plan-confirmation').hidden = visible && Boolean(reply.feedback)
+		replyFeedback.textContent = visible && reply.feedback ? translate(reply.feedback) : ''
 	}
 
 	/** Clear stale contents when the host cancels or the result does not have a card. */
@@ -230,7 +227,7 @@
 				return
 			}
 			const nextCard = { ...model, rows: visibleRows, url: receiptUrl(model) }
-			if (!reply.result(result.structuredContent, nextCard, readable)) return
+			if (!reply.result(result.structuredContent, nextCard, readable, data !== undefined)) return
 			openingLink = linkError = false
 			data = nextCard
 			page = 0

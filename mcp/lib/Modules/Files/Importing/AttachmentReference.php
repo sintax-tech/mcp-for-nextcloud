@@ -53,8 +53,8 @@ final class AttachmentReference {
 		if ($parts === null) {
 			throw new ToolFailure(ChatAttachmentInput::missingLink($logger));
 		}
-		$host = strtolower($parts['host']);
-		if (!AttachmentImportSettings::validHost($host) || strtolower($parts['scheme']) !== 'https'
+		$host = strtolower($parts['host'] ?? '');
+		if (!AttachmentImportSettings::validHost($host) || strtolower($parts['scheme'] ?? '') !== 'https'
 			|| strlen($url) > self::MAX_URL_BYTES || preg_match('/[\s\x00-\x1F\x7F]/', $url) === 1
 			|| isset($parts['user']) || isset($parts['pass']) || isset($parts['fragment']) || (isset($parts['port']) && $parts['port'] !== 443)
 			|| !str_starts_with(strtolower($url), 'https://' . $host . (isset($parts['port']) ? ':443' : '') . '/')) {

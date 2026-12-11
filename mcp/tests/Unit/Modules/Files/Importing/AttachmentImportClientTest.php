@@ -102,15 +102,28 @@ final class AttachmentImportClientTest extends TestCase {
 		]];
 	}
 
-	/** @return void oversized HTTPS links are refused before dispatch, with only the host in the admin log */
-	public function testOversizedLinksAreRejectedByTheValidatorWithoutLeakingTheUrl(): void {
-		$host = 'files.oaiusercontent.com';
-		$url = 'https://' . $host . '/private-attachment-path?signature=SECRET-MARKER-' . str_repeat('a', 8192);
+	/** @return iterable<string, array{string,?string}> HTTPS authority and the safe host to log */
+	public static function oversizedLinkAuthorities(): iterable {
+		yield 'parseable authority' => ['files.oaiusercontent.com', 'files.oaiusercontent.com'];
+		yield 'missing authority' => ['', null];
+	}
+
+	/**
+	 * @param string $authority authority in the supplied HTTPS link
+	 * @param string|null $host safe host to log, if available
+	 * @return void oversized HTTPS links are refused before dispatch
+	 */
+	#[DataProvider('oversizedLinkAuthorities')]
+	public function testOversizedLinksAreRejectedByTheValidatorWithoutLeakingTheUrl(string $authority, ?string $host): void {
+		$url = 'https://' . $authority . '/private-attachment-path?signature=SECRET-MARKER-' . str_repeat('a', 8192);
 		$logger = $this->createMock(LoggerInterface::class);
-		$logger->expects(self::exactly(2))->method('warning')->with(
-			'MCP chat attachment refused: {reason} ({host})',
-			['app' => 'mcp', 'reason' => 'invalid_link', 'host' => $host],
-		);
+		$warning = 'MCP chat attachment refused: {reason}';
+		$context = ['app' => 'mcp', 'reason' => 'invalid_link'];
+		if ($host !== null) {
+			$warning .= ' ({host})';
+			$context['host'] = $host;
+		}
+		$logger->expects(self::exactly(2))->method('warning')->with($warning, $context);
 		$protocol = $this->protocol('openai-mcp/1.0.0', logger: $logger);
 		foreach (self::TOOLS as $tool) {
 			$call = self::request($protocol, 'tools/call', ['name' => $tool, 'arguments' => [
@@ -120,7 +133,7 @@ final class AttachmentImportClientTest extends TestCase {
 			self::assertSame(-32602, $call['error']['code']);
 			self::assertStringContainsString('The attachment link is malformed or does not use HTTPS.', $call['error']['message']);
 			$response = json_encode($call, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
-			foreach (['https://', $host, '/private-attachment-path', 'signature=', 'SECRET-MARKER'] as $part) {
+			foreach (['https://', 'files.oaiusercontent.com', '/private-attachment-path', 'signature=', 'SECRET-MARKER'] as $part) {
 				self::assertStringNotContainsString($part, $response);
 			}
 		}

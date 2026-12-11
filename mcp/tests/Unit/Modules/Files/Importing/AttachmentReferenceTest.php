@@ -59,6 +59,9 @@ final class AttachmentReferenceTest extends TestCase {
 		yield 'user info' => ['https://user:pass@' . $host . '/f?' . self::SECRET, 'invalid_link', $host];
 		yield 'at trick' => ['https://' . $host . '@example.com/f?' . self::SECRET, 'invalid_link', 'example.com'];
 		yield 'other port' => ['https://' . $host . ':8443/f?' . self::SECRET, 'invalid_link', $host];
+		yield 'port out of range' => ['https://' . $host . ':99999/f?' . self::SECRET, 'invalid_link', null];
+		yield 'non-numeric port' => ['https://' . $host . ':abc/f?' . self::SECRET, 'invalid_link', null];
+		yield 'HTTPS without authority' => ['https:///f?' . self::SECRET, 'invalid_link', null];
 		yield 'fragment' => ['https://' . $host . '/f?' . self::SECRET . '#x', 'invalid_link', $host];
 		yield 'space' => ['https://' . $host . '/f ?' . self::SECRET, 'invalid_link', $host];
 		yield 'control' => ['https://' . $host . "/f\r\n?" . self::SECRET, 'invalid_link', $host];

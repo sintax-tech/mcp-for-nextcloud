@@ -41,7 +41,7 @@ final class ChatAttachmentInput {
 			if ($parts === null) {
 				$message = self::missingLink($logger);
 			} elseif ($field === $key . '.download_url') {
-				$message = self::invalidLink($logger, strtolower($parts['host']));
+				$message = self::invalidLink($logger, isset($parts['host']) ? strtolower($parts['host']) : null);
 			} else {
 				break;
 			}
@@ -51,18 +51,16 @@ final class ChatAttachmentInput {
 	}
 
 	/**
-	 * Identify HTTP(S) links before checking whether their transport and origin are allowed.
+	 * Recognize HTTP(S) links even when parsing fails. An empty array marks an unparseable link.
 	 *
 	 * @param mixed $link the host-supplied download link or an unresolved reference
-	 * @return array{scheme: string, host: string, port?: int, user?: string, pass?: string, path?: string, query?: string, fragment?: string}|null
+	 * @return array{scheme?: string, host?: string, port?: int, user?: string, pass?: string, path?: string, query?: string, fragment?: string}|null
 	 */
 	public static function httpLink(#[\SensitiveParameter] mixed $link): ?array {
-		$parts = is_string($link) ? parse_url($link) : false;
-		if (!is_array($parts) || !isset($parts['scheme'], $parts['host']) || $parts['host'] === ''
-			|| !in_array(strtolower($parts['scheme']), ['http', 'https'], true)) {
+		if (!is_string($link) || preg_match('~^https?://~i', $link) !== 1) {
 			return null;
 		}
-		return $parts;
+		return parse_url($link) ?: [];
 	}
 
 	/** @param LoggerInterface $logger administrator log

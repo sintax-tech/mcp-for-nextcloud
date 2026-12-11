@@ -168,8 +168,10 @@
 	}
 
 	function selectEvent(event, focus) {
-		const date = event.allDay ? event.start : event.start + ' (' + data.timeZone + ')'
-		const fields = { title: event.summary, date, calendar: event.calendar }
+		const startDay = event.allDay ? event.start : localDay(new Date(event.start))
+		const zone = event.allDay ? '' : ' (' + formatters.time.resolvedOptions().timeZone + ')'
+		const date = formatters.range.format(civilDate(startDay)) + ', ' + eventTime(event) + zone
+		const fields = { title: event.summary, date, calendar: event.calendarName }
 		const text = translate('I chose the event “{title}” on {date} in {calendar}.')
 			.replace(/\{(\w+)\}/g, (token, key) => fields[key] ?? token)
 		actions.run((current) => shareMcpReadChoice(bridge, capabilities?.message?.text, current, text, {

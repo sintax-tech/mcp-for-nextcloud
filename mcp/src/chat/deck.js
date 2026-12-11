@@ -12,7 +12,6 @@
 	const columns = byId('deck-columns')
 	const selector = byId('deck-selector')
 	const detail = byId('deck-detail')
-	const pageSize = 10
 
 	let translate = (key) => key
 	let capabilities
@@ -59,8 +58,8 @@
 
 	function pageFrom(data) {
 		if (data.mode !== 'cards' || !Array.isArray(data.cards)) throw new Error('Invalid card page')
-		return { cards: data.cards.slice(0, pageSize), offset: data.offset,
-			ended: data.cards.length === 0 || (data.cards.length <= pageSize && data.total !== null
+		return { cards: data.cards.slice(0, mcpDeckPageSize), offset: data.offset,
+			ended: data.cards.length === 0 || (data.cards.length <= mcpDeckPageSize && data.total !== null
 				&& data.offset + data.cards.length >= data.total) }
 	}
 
@@ -135,7 +134,7 @@
 	}
 
 	async function readPage(id, stack, offset) {
-		const data = mcpReadObject(await bridge.callTool('deck_list_cards', { stackId: stack, limit: pageSize, offset }), 'deck')
+		const data = mcpReadObject(await bridge.callTool('deck_list_cards', { stackId: stack, limit: mcpDeckPageSize, offset }), 'deck')
 		if (data.boardId !== id || data.stackId !== stack || data.offset !== offset) throw new Error('Mismatched page')
 		return pageFrom(data)
 	}

@@ -3,6 +3,8 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
+const mcpDeckPageSize = 10
+
 /** Format one Deck message with native values, using a single token replacement pass. */
 function deckText(translate, key, values) {
 	return translate(key).replace(/\{(\w+)\}/g, (token, name) => values[name] ?? token)
@@ -100,7 +102,7 @@ function deckColumn(stack, page, translate, canRead, changePage, choose) {
 	}
 	if (canRead && (page.offset > 0 || !page.ended)) {
 		const pager = mcpReadNode('div', '', 'deck-pager')
-		const previous = button('previous', 'Previous page', Math.max(0, page.offset - 10))
+		const previous = button('previous', 'Previous page', Math.max(0, page.offset - mcpDeckPageSize))
 		previous.disabled = page.offset === 0
 		pager.append(previous)
 		const next = button('next', 'Next page', page.offset + page.cards.length)

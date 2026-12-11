@@ -30,7 +30,8 @@ final class DeckView {
 	 * @param int $stackId Admitted stack.
 	 * @return array<string,mixed> Text plus the page rendered in the board. */
 	public function page(array $result, array $page, string $actor, int $boardId, int $stackId): array {
-		$counts = $this->comments->forCards($actor, array_column($page['cards'], 'id'));
+		$shown = array_slice($page['cards'], 0, DeckCommentCounts::MAX_CARDS);
+		$counts = $this->comments->forCards($actor, array_column($shown, 'id'));
 		$page['cards'] = array_map(static fn (array $card): array => self::cardRow($card, $counts), $page['cards']);
 		return $result + ['structuredContent' => [self::KEY => ['mode' => 'cards', 'boardId' => $boardId, 'stackId' => $stackId] + $page]];
 	}

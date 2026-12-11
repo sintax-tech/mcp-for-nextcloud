@@ -7,7 +7,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 All notable changes to the native Nextcloud app (`mcp/`). Versions follow `mcp/appinfo/info.xml`.
 
-## 1.7.0 — 2026-12-10
+## 1.7.0 — 2026-12-11
 
 MCP for Cloud 1.7.0 brings interactive views into compatible chats. Review a planned change and its receipt, explore Calendar availability, or browse Files. This release adds Deck comments, read-only News access, and optional pagination for folder listings. The catalog adds five tools and three permissions. The new permissions are denied by default on a new install. There is no new database table.
 

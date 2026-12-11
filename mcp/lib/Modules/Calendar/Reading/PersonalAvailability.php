@@ -12,7 +12,7 @@ use OCA\Mcp\Modules\Calendar\AvailabilityIntervals;
 
 /**
  * Participation result for one page of candidate windows.
- * @phpstan-type Informative array{range:array{int,int},title:string,title_hidden:bool,calendar:string,reason:string}
+ * @phpstan-type Informative array{range:array{int,int},title:string,title_hidden:bool,calendar:string,reason:string,owned:bool}
  */
 final class PersonalAvailability {
 	/** @var list<array{int,int}>|null Merged busy ranges, or null when the personal read failed. */
@@ -21,12 +21,20 @@ final class PersonalAvailability {
 	private readonly array $informativeRanges;
 	/** @var list<array{int,int}> Merged coverage of all personally classified occurrences. */
 	private readonly array $classifiedRanges;
+	/** @var list<array{int,int}> Merged internal blockers from occurrences withheld by policy or visibility. */
+	private readonly array $withheld;
 
-	/** @param list<array{int,int}>|null $busy Busy occurrences. @param list<Informative> $informative Already safe to present. */
-	public function __construct(?array $busy, private readonly array $informative = []) {
+	/**
+	 * @param list<array{int,int}>|null $busy Busy occurrences, or null if the read failed.
+	 * @param list<Informative> $informative Readable informational occurrences and their internal owner preference.
+	 * @param list<array{int,int}> $withheld Internal blockers that can never be presented or used to explain native busy time.
+	 * @param bool $ownCalendarsComplete Whether the read covers every owned calendar.
+	 */
+	public function __construct(?array $busy, private readonly array $informative = [], array $withheld = [], private readonly bool $ownCalendarsComplete = true) {
 		$this->busy = $busy === null ? null : AvailabilityIntervals::merge($busy);
 		$this->informativeRanges = AvailabilityIntervals::merge(array_column($informative, 'range'));
 		$this->classifiedRanges = AvailabilityIntervals::merge([...($this->busy ?? []), ...$this->informativeRanges]);
+		$this->withheld = AvailabilityIntervals::merge($withheld);
 	}
 
 	/**
@@ -45,6 +53,11 @@ final class PersonalAvailability {
 		}
 		$conflicts = [];
 		foreach ($native ?? [] as $range) {
+			// Splitting a native busy period at withheld boundaries would reveal their times.
+			if (!$this->ownCalendarsComplete || $this->overlapsWithheld($range)) {
+				$available = false;
+				continue;
+			}
 			if (AvailabilityIntervals::subtract($range, $this->classifiedRanges) !== []) $available = false;
 			foreach ($this->informativeRanges as $informative) {
 				if ($informative[0] >= $range[1]) break;
@@ -53,6 +66,15 @@ final class PersonalAvailability {
 			}
 		}
 		return ['available' => $available, 'conflicts' => $conflicts];
+	}
+
+	/** @param array{int,int} $range Native busy period. @return bool Whether withheld time prevents explaining the period. */
+	private function overlapsWithheld(array $range): bool {
+		foreach ($this->withheld as $withheld) {
+			if ($withheld[0] >= $range[1]) break;
+			if (AvailabilityIntervals::overlap($range, $withheld) !== null) return true;
+		}
+		return false;
 	}
 
 	/**

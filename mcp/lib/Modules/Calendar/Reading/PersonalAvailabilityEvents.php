@@ -47,12 +47,13 @@ final class PersonalAvailabilityEvents {
 		$principal = 'principals/users/' . $uid;
 		$rule = new EventParticipation([...$this->addresses->forActor($uid), 'mailto:' . $actor->getEMailAddress()], $principal);
 		$policy = $this->events->policySnapshot();
-		$busy = $informative = [];
+		$busy = $informative = $withheld = [];
 		$remaining = ListEventsHandler::MAX_ITEMS;
 		$occurrencesLeft = ListEventsHandler::MAX_ITEMS;
 		$recurrenceIds = new OccurrenceRecurrenceIdReader();
 		$window = [$from->getTimestamp(), $to->getTimestamp()];
-		foreach ($this->access->visible($uid) as $calendar) {
+		$coverage = $this->access->visibleWithCoverage($uid);
+		foreach ($coverage['calendars'] as $calendar) {
 			$store = $calendar->subscription ? $this->subscriptions : $this->store;
 			$uris = $store->eventUrisInRange($calendar->id, $from, $to);
 			if (count($uris) > $remaining) throw new RuntimeException('Personal availability object limit exceeded');
@@ -61,19 +62,26 @@ final class PersonalAvailabilityEvents {
 			foreach ($store->objects($calendar->id, $uris) as $row) {
 				$object = $this->events->parse($row['data']);
 				if ($object === null) throw new RuntimeException('Personal availability object unreadable');
-				$visible = CalendarEventPolicy::visibleSeries($object, $policy, $uid, $calendar->ownerId);
 				try {
-					$zone = CalendarEventPolicy::timezone($calendar, $visible, $policy, $uid);
-					foreach ($this->expander->occurrences($visible, $from, $to, $zone, CalendarEventPolicy::include($policy, $uid, $calendar->ownerId, $zone)) as $occurrence) {
+					// Expand the original once so policy can keep denied occurrences as internal blockers.
+					$zone = CalendarEventPolicy::timezone($calendar, $object, $policy, $uid);
+					$admitted = CalendarEventPolicy::include($policy, $uid, $calendar->ownerId, $zone);
+					foreach ($this->expander->occurrences($object, $from, $to, $zone) as $occurrence) {
 						$event = $occurrence['event'];
-						$visibility = $this->classification->visibilityOf($event, $visible, $calendar, $uid);
-						if ($visibility === Classification::HIDDEN) continue;
-						$state = $rule->classify($event, $owned);
 						$range = AvailabilityIntervals::overlap($window, [$occurrence['start']->getTimestamp(), $occurrence['end']->getTimestamp()]);
-						if ($state === null || $range === null) continue;
+						if ($range === null) continue;
 						if ($occurrencesLeft-- === 0) {
 							throw new RuntimeException('Personal availability occurrence limit exceeded');
 						}
+						$visibility = $admitted($event)
+							? $this->classification->visibilityOf($event, $object, $calendar, $uid)
+							: Classification::HIDDEN;
+						if ($visibility === Classification::HIDDEN) {
+							if (EventParticipation::canBlockTime($event)) $withheld[] = $range;
+							continue;
+						}
+						$state = $rule->classify($event, $owned);
+						if ($state === null) continue;
 						if ($state === 'busy') {
 							$busy[] = $range;
 						} else {
@@ -87,11 +95,10 @@ final class PersonalAvailabilityEvents {
 						}
 					}
 				} finally {
-					$visible->destroy();
 					$object->destroy();
 				}
 			}
 		}
-		return new PersonalAvailability($busy, array_values($informative));
+		return new PersonalAvailability($busy, array_values($informative), $withheld, $coverage['ownComplete']);
 	}
 }

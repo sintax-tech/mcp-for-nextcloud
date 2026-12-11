@@ -49,18 +49,35 @@ class ScopedCalendarAccess implements \OCA\Mcp\Access\ResourceScope\ScopedCalend
 	 * @throws PolicyUnavailable when the scope cannot be read
 	 */
 	public function visible(string $userId, string $component = 'VEVENT'): array {
+		return $this->visibleWithCoverage($userId, $component)['calendars'];
+	}
+
+	/**
+	 * @param string $userId Authenticated UID.
+	 * @param string $component VEVENT for calendars or VTODO for task lists.
+	 * @return array{calendars:list<Calendar>,ownComplete:bool} Admitted collections and whether any owned collection was filtered.
+	 * @throws PolicyUnavailable When the scope or exclusions cannot be read.
+	 */
+	public function visibleWithCoverage(string $userId, string $component = 'VEVENT'): array {
 		$module = self::module($component);
 		// Before the native list: an unreadable scope fails even a user with no calendar of this kind.
 		$this->scope->assertReadable($userId, $module);
 		$excluded = $this->exclusions->snapshot();
 		$out = [];
+		$ownComplete = true;
 		foreach ($this->native->visible($userId, $component) as $calendar) {
-			if ($this->scope->inScope($userId, $module, (string)$calendar->id)) {
+			if ($this->scope->inScope($userId, $module, (string)$calendar->id) && !$this->excluded($calendar, $excluded)) {
 				$out[] = $calendar;
+			} elseif ($calendar->ownerPrincipal === 'principals/users/' . $userId) {
+				$ownComplete = false;
 			}
 		}
-		if ($component === 'VEVENT' && $this->subscriptions !== null) { $out = array_merge($out, $this->subscriptions->visible($userId)); }
-		return array_values(array_filter($out, fn (Calendar $calendar): bool => !$this->excluded($calendar, $excluded)));
+		if ($component === 'VEVENT' && $this->subscriptions !== null) {
+			foreach ($this->subscriptions->visible($userId) as $subscription) {
+				if (!$this->excluded($subscription, $excluded)) $out[] = $subscription;
+			}
+		}
+		return ['calendars' => $out, 'ownComplete' => $ownComplete];
 	}
 
 	/**

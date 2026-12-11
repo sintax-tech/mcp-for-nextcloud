@@ -28,9 +28,7 @@ final class EventParticipation {
 	 * @return 'busy'|'declined'|'not_participating'|'shared_calendar'|null Busy, a reason for an informational event, or an ignored event.
 	 */
 	public function classify(VEvent $event, bool $owned): ?string {
-		if (strtoupper((string)($event->STATUS ?? '')) === 'CANCELLED' || strtoupper((string)($event->TRANSP ?? '')) === 'TRANSPARENT') {
-			return null;
-		}
+		if (!self::canBlockTime($event)) return null;
 		$organizers = $event->select('ORGANIZER');
 		$attendees = $event->select('ATTENDEE');
 		if ($organizers === [] && $attendees === []) return $owned ? 'busy' : 'shared_calendar';
@@ -44,6 +42,12 @@ final class EventParticipation {
 			$declined = true;
 		}
 		return $declined ? 'declined' : 'not_participating';
+	}
+
+	/** @param VEvent $event Effective occurrence. @return bool Whether the event is active and not marked transparent. */
+	public static function canBlockTime(VEvent $event): bool {
+		return strtoupper((string)($event->STATUS ?? '')) !== 'CANCELLED'
+			&& strtoupper((string)($event->TRANSP ?? '')) !== 'TRANSPARENT';
 	}
 
 	/** @param string $address Native occurrence address. @return bool Whether it belongs to the actor. */

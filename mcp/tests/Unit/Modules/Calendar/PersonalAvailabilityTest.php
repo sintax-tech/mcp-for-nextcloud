@@ -10,7 +10,7 @@ namespace OCA\Mcp\Tests\Unit\Modules\Calendar;
 use DateTimeImmutable;
 use DateTimeZone;
 use OCA\Mcp\Access\Excluding\{CollectionExclusions, CollectionIdentity};
-use OCA\Mcp\Access\Excluding\Events\{EventExclusionIdentity, EventExclusionRule, EventRuleDocument, EventRuleRegistry, EventRuleSnapshot};
+use OCA\Mcp\Access\Excluding\Events\{EventExclusionIdentity, EventExclusionRule, EventRuleDocument, EventRuleRegistry, EventRuleSnapshot, OccurrenceExclusionIdentity, OccurrenceRecurrenceId};
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Access\ResourceScope\ScopeReader;
 use OCA\Mcp\Modules\Calendar\AvailabilitySource;
@@ -39,9 +39,7 @@ final class PersonalAvailabilityTest extends TestCase {
 			. $this->event('series', $move, "SUMMARY:Planning exception\r\nRECURRENCE-ID:$when\r\nATTENDEE;PARTSTAT=DECLINED:mailto:ALICE%2BHOME%40example.invalid\r\n");
 		$objects = [
 			[$this->event('owned', $start->modify('+20 minutes'), "SUMMARY:Focus\r\n")],
-			[$series, $this->event('room', $move, "SUMMARY:Room booking\r\n"), $this->event('confidential', $move, "SUMMARY:Hidden budget\r\nCLASS:CONFIDENTIAL\r\n"),
-				$this->event('private', $move, "SUMMARY:Hidden medical\r\nCLASS:PRIVATE\r\nATTENDEE;PARTSTAT=ACCEPTED:mailto:alice@example.invalid\r\n"),
-				$this->event('excluded', $move, "SUMMARY:Excluded series\r\n")],
+			[$series, $this->event('room', $move, "SUMMARY:Room booking\r\n"), $this->event('confidential', $move, "SUMMARY:Hidden budget\r\nCLASS:CONFIDENTIAL\r\n")],
 		];
 		$query = $this->query($objects, static fn ($from, $to) => [new AvailabilityResult('alice@example.invalid', false, [[$from->getTimestamp(), $to->getTimestamp()]])]);
 		$handler = new CheckAvailabilityHandler($query, new AvailabilityWindow());
@@ -62,8 +60,6 @@ final class PersonalAvailabilityTest extends TestCase {
 		self::assertStringContainsString('before scheduling', $data['nextcloud_warning']);
 		self::assertSame($data['informative'], $second['structuredContent']['calendarAvailability']['informative']);
 		self::assertStringNotContainsString('Hidden budget', json_encode($second, JSON_THROW_ON_ERROR));
-		self::assertStringNotContainsString('Hidden medical', json_encode($second, JSON_THROW_ON_ERROR));
-		self::assertStringNotContainsString('Excluded series', json_encode($second, JSON_THROW_ON_ERROR));
 
 		$search = new SuggestTimesHandler($query, new SuggestionInput(new AvailabilityWindow()), new AvailabilityCandidates());
 		$suggested = $this->data($search->handle('alice', $this->suggestArgs($start)));
@@ -86,42 +82,78 @@ final class PersonalAvailabilityTest extends TestCase {
 		self::assertSame([['start' => $format($start), 'end' => $format($busyStart)]], $data['native_busy_conflicts']);
 	}
 
-	/** @return iterable<string, array{string, bool}> A hidden object or a hidden own calendar. */
+	/** @return iterable<string, array{string, bool, bool}> A held-back item or an inaccessible owned calendar. */
 	public static function exclusions(): iterable {
-		yield 'excluded event' => ['excluded', true];
-		yield 'excluded collection' => ['own-meeting', false];
+		yield 'excluded event' => ['excluded', true, true];
+		yield 'excluded collection' => ['own-meeting', false, true];
+		yield 'owned collection outside scope' => ['own-meeting', true, false];
 	}
 
-	/** @param string $uid Native event ID. @param bool $showOwn Whether collection policy exposes the actor's calendar. @return void */
+	/** @param string $uid Native event ID. @param bool $showOwn Whether collection policy exposes the actor's calendar.
+	 * @param bool $scopeOwn Whether the actor's calendar is in scope. @return void
+	 */
 	#[DataProvider('exclusions')]
-	public function testUnexplainedNativeBusyBlocksBothTools(string $uid, bool $showOwn): void {
+	public function testOverlappingExcludedTimeBlocksBothTools(string $uid, bool $showOwn, bool $scopeOwn): void {
 		$start = new DateTimeImmutable('next Monday 10:00 UTC');
-		$room = $this->event('visible-room', $start->modify('+30 minutes'), "SUMMARY:Room booking\r\n");
+		$room = $this->event('visible-room', $start, "SUMMARY:Room booking\r\n");
 		$query = $this->query([[$this->event($uid, $start, "SUMMARY:Private commitment\r\n")], [$room]],
-			$this->busyFirstDay($start), showOwn: $showOwn);
+			$this->busyFirstDay($start), showOwn: $showOwn, failRead: !$showOwn || !$scopeOwn, scopeOwn: $scopeOwn);
 		$check = new CheckAvailabilityHandler($query, new AvailabilityWindow());
 		$result = $check->handle('alice', $this->checkArgs($start));
 		$data = $this->data($result);
 		self::assertSame('busy', $data['participants'][0]['status']);
 		self::assertSame([], $data['busy']);
-		self::assertSame([['start' => $start->modify('+30 minutes')->format('Y-m-d\TH:i:s\Z'), 'end' => $start->modify('+1 hour')->format('Y-m-d\TH:i:s\Z')]], $data['native_busy_conflicts']);
+		self::assertSame(['Room booking'], array_column($data['informative'], 'title'));
+		self::assertSame([], $data['native_busy_conflicts']);
+		self::assertArrayNotHasKey('nextcloud_warning', $data);
 		self::assertStringNotContainsString('Private commitment', json_encode($result, JSON_THROW_ON_ERROR));
+		$suggest = new SuggestTimesHandler($query, new SuggestionInput(new AvailabilityWindow()), new AvailabilityCandidates());
+		$suggested = $this->data($suggest->handle('alice', $this->suggestArgs($start)));
+		self::assertSame([['start' => $start->modify('+1 day')->format(DATE_ATOM), 'end' => $start->modify('+1 day +1 hour')->format(DATE_ATOM)]], $suggested['suggestions']);
+		self::assertSame([], $suggested['native_busy_conflicts']);
+		self::assertArrayNotHasKey('nextcloud_warning', $suggested);
+	}
+
+	/** @return void An invisible occurrence cannot be explained by a visible reservation even if they overlap. */
+	public function testPrivateSharedEventKeepsOverlappingNativeTimeBusyAndDoesNotLeak(): void {
+		$start = new DateTimeImmutable('next Monday 10:00 UTC');
+		$event = $this->event('private', $start, "SUMMARY:Hidden medical\r\nCLASS:PRIVATE\r\nATTENDEE;PARTSTAT=ACCEPTED:mailto:alice@example.invalid\r\n");
+		$room = $this->event('visible-room', $start, "SUMMARY:Room booking\r\n");
+		$query = $this->query([[], [$event, $room]], $this->busyFirstDay($start));
+		$result = (new CheckAvailabilityHandler($query, new AvailabilityWindow()))->handle('alice', $this->checkArgs($start));
+		$data = $this->data($result);
+		self::assertSame('busy', $data['participants'][0]['status']);
+		self::assertSame(['Room booking'], array_column($data['informative'], 'title'));
+		self::assertSame([], $data['busy']);
+		self::assertSame([], $data['native_busy_conflicts']);
+		self::assertArrayNotHasKey('nextcloud_warning', $data);
+		self::assertStringNotContainsString('Hidden medical', json_encode($result, JSON_THROW_ON_ERROR));
 		$suggest = new SuggestTimesHandler($query, new SuggestionInput(new AvailabilityWindow()), new AvailabilityCandidates());
 		$suggested = $this->data($suggest->handle('alice', $this->suggestArgs($start)));
 		self::assertSame([['start' => $start->modify('+1 day')->format(DATE_ATOM), 'end' => $start->modify('+1 day +1 hour')->format(DATE_ATOM)]], $suggested['suggestions']);
 	}
 
-	/** @return void An occurrence invisible under CLASS contributes neither a personal blocker nor a disclosure. */
-	public function testPrivateSharedEventIsOmittedAndItsNativeBusyRemainsBusy(): void {
+	/** @return void A moved excluded occurrence uses its effective span without publishing its boundaries as conflict edges. */
+	public function testWithheldExceptionSuppressesItsNativePeriodAndLeavesAnUnrelatedPeriod(): void {
 		$start = new DateTimeImmutable('next Monday 10:00 UTC');
-		$event = $this->event('private', $start, "SUMMARY:Hidden medical\r\nCLASS:PRIVATE\r\n");
-		$query = $this->query([[], [$event]], $this->busyFirstDay($start));
-		$data = $this->data((new CheckAvailabilityHandler($query, new AvailabilityWindow()))->handle('alice', $this->checkArgs($start)));
+		$other = $start->modify('+90 minutes');
+		$end = $start->modify('+2 hours');
+		$master = $this->event('series', $start->modify('-1 day'), "RRULE:FREQ=DAILY;COUNT=2\r\n");
+		$override = $this->event('series', $start->modify('+15 minutes'),
+			'RECURRENCE-ID:' . $start->format('Ymd\THis\Z') . "\r\nSUMMARY:Private exception\r\n");
+		$exclusion = new OccurrenceExclusionIdentity(EventExclusionIdentity::personal('alice', 'series'), OccurrenceRecurrenceId::instant($start));
+		$query = $this->query([[$master . $override], [$this->event('room1', $start, ''), $this->event('room2', $other, '')]],
+			static fn () => [new AvailabilityResult('alice@example.invalid', false, [
+				[$start->getTimestamp(), $start->modify('+1 hour')->getTimestamp()],
+				[$other->getTimestamp(), $end->getTimestamp()],
+			])], occurrenceExclusion: $exclusion);
+		$args = array_replace($this->checkArgs($start), ['end' => $end->format(DATE_ATOM)]);
+		$result = (new CheckAvailabilityHandler($query, new AvailabilityWindow()))->handle('alice', $args);
+		$data = $this->data($result);
 		self::assertSame('busy', $data['participants'][0]['status']);
-		self::assertSame([], $data['informative']);
 		self::assertSame([], $data['busy']);
-		self::assertSame([], $data['native_busy_conflicts']);
-		self::assertArrayNotHasKey('nextcloud_warning', $data);
+		self::assertSame([['start' => $other->format('Y-m-d\TH:i:s\Z'), 'end' => $end->format('Y-m-d\TH:i:s\Z')]], $data['native_busy_conflicts']);
+		self::assertStringNotContainsString('Private exception', json_encode($result, JSON_THROW_ON_ERROR));
 	}
 
 	/** @return void An all-day holiday from a subscribed ICS feed is informational even though the subscription has the actor's principal. */
@@ -225,9 +257,14 @@ final class PersonalAvailabilityTest extends TestCase {
 	 * @param bool $calendarRead Whether calendar.read is granted for the actor.
 	 * @param bool $showOwn Whether collection policy exposes the actor's calendar.
 	 * @param bool $failRead Whether the native reader fails after a readable shared calendar.
+	 * @param bool $scopeOwn Whether the actor's calendar is in scope.
+	 * @param OccurrenceExclusionIdentity|null $occurrenceExclusion An additional rule targeting an original occurrence.
 	 * @return AvailabilityQuery Real participation and expansion, with controlled native boundaries.
 	 */
-	private function query(array $objects, callable $native, bool $calendarRead = true, bool $showOwn = true, bool $failRead = false): AvailabilityQuery {
+	private function query(
+		array $objects, callable $native, bool $calendarRead = true, bool $showOwn = true, bool $failRead = false,
+		bool $scopeOwn = true, ?OccurrenceExclusionIdentity $occurrenceExclusion = null,
+	): AvailabilityQuery {
 		$actor = $this->createStub(IUser::class);
 		$actor->method('getUID')->willReturn('alice');
 		$actor->method('isEnabled')->willReturn(true);
@@ -267,16 +304,18 @@ final class PersonalAvailabilityTest extends TestCase {
 				], $objects[$id - 1]);
 			});
 		}
-		$rules = (new EventRuleDocument(EventRuleRegistry::calendar()))->encode([
+		$rules = [
 			new EventExclusionRule(str_repeat('a', 32), EventExclusionIdentity::personal('alice', 'excluded'), 1),
-		], []);
+		];
+		if ($occurrenceExclusion !== null) $rules[] = new EventExclusionRule(str_repeat('b', 32), $occurrenceExclusion, 2);
+		$document = (new EventRuleDocument(EventRuleRegistry::calendar()))->encode($rules, []);
 		$repository = $this->createPartialMock(EventRepository::class, ['policySnapshot']);
-		$repository->method('policySnapshot')->willReturn(EventRuleSnapshot::fromRaw($rules));
+		$repository->method('policySnapshot')->willReturn(EventRuleSnapshot::fromRaw($document));
 		$source = $this->createStub(AvailabilitySource::class);
 		$source->method('checkAvailability')->willReturnCallback($native);
 		$policy = $this->createStub(GrantPolicy::class);
 		$policy->method('granted')->with('alice', 'calendar', 'read')->willReturn($calendarRead);
-		$access = $this->calendarAccess($subscriptions, $policy, $calendarRead, $showOwn);
+		$access = $this->calendarAccess($subscriptions, $policy, $calendarRead, $showOwn, $scopeOwn);
 		$container->method('get')->willReturnMap([[Session::class, new Session($session)], [AvailabilitySource::class, $source],
 			[PersonalAvailabilityEvents::class, new PersonalAvailabilityEvents($access, $store, $subscriptions,
 				$repository, new EventExpander(), new Classification(), $addresses)]]);
@@ -288,16 +327,17 @@ final class PersonalAvailabilityTest extends TestCase {
 	 * @param GrantPolicy $policy Actor's read grant.
 	 * @param bool $calendarRead Whether the tools may reach native calendar metadata.
 	 * @param bool $showOwn Whether collection policy exposes the actor's calendar.
+	 * @param bool $scopeOwn Whether the actor's calendar is in scope.
 	 * @return ScopedCalendarAccess Real scope and exclusion filtering over native calendar fixtures.
 	 */
-	private function calendarAccess(SubscriptionStore $subscriptions, GrantPolicy $policy, bool $calendarRead, bool $showOwn): ScopedCalendarAccess {
+	private function calendarAccess(SubscriptionStore $subscriptions, GrantPolicy $policy, bool $calendarRead, bool $showOwn, bool $scopeOwn): ScopedCalendarAccess {
 		$native = $this->createMock(CalendarAccess::class);
 		$native->expects($calendarRead ? self::atLeastOnce() : self::never())->method('visible')->with('alice', 'VEVENT')->willReturn([
 			new Calendar(2, 'room_shared_by_bob', 'Meeting room', 'bob', 'principals/users/bob', true, '/remote.php/dav/calendars/alice/room_shared_by_bob/'),
 			new Calendar(1, 'personal', 'Personal', 'alice', 'principals/users/alice', true, '/remote.php/dav/calendars/alice/personal/'),
 		]);
 		$scope = $this->createStub(ScopeReader::class);
-		$scope->method('inScope')->willReturn(true);
+		$scope->method('inScope')->willReturnCallback(static fn ($user, $module, $id) => $scopeOwn || $id !== '1');
 		$excluded = $this->createStub(CollectionExclusions::class);
 		$excluded->method('snapshot')->willReturn($showOwn ? [] : [(new CollectionIdentity('calendar.collection', '1'))->key() => true]);
 		return new ScopedCalendarAccess($native, $scope, new SubscriptionAccess($subscriptions, $policy, $scope), $excluded);

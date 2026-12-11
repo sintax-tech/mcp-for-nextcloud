@@ -21,7 +21,7 @@ final class PersonalAvailability {
 	private readonly array $informativeRanges;
 	/** @var list<array{int,int}> Merged coverage of all personally classified occurrences. */
 	private readonly array $classifiedRanges;
-	/** @var list<array{int,int}> Merged internal blockers from occurrences withheld by policy or visibility. */
+	/** @var list<array{int,int}> Merged internal blockers from readable occurrences withheld by policy. */
 	private readonly array $withheld;
 
 	/**

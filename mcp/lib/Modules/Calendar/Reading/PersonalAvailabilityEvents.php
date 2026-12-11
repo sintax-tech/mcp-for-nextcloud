@@ -13,6 +13,7 @@ use OCA\Mcp\Modules\Calendar\Integration\SchedulingAddresses;
 use OCA\Mcp\Modules\Calendar\Locating\{CalendarEventPolicy, CalendarStore, Classification, EventExpander, EventRepository, OccurrenceRecurrenceIdReader, ScopedCalendarAccess, SubscriptionStore};
 use OCP\IUser;
 use RuntimeException;
+use Sabre\VObject\Component\VEvent;
 
 /** Reads the same scoped CalDAV occurrences as calendar_list_events, projecting only availability facts. */
 final class PersonalAvailabilityEvents {
@@ -63,20 +64,21 @@ final class PersonalAvailabilityEvents {
 				$object = $this->events->parse($row['data']);
 				if ($object === null) throw new RuntimeException('Personal availability object unreadable');
 				try {
+					$readable = $calendar->ownedByOther($uid)
+						? fn (VEvent $event): bool => $this->classification->visibilityOf($event, $object, $calendar, $uid) !== Classification::HIDDEN
+						: null;
+					if ($readable !== null && array_filter($object->select('VEVENT'), $readable) === []) continue;
 					// Expand the original once so policy can keep denied occurrences as internal blockers.
 					$zone = CalendarEventPolicy::timezone($calendar, $object, $policy, $uid);
 					$admitted = CalendarEventPolicy::include($policy, $uid, $calendar->ownerId, $zone);
-					foreach ($this->expander->occurrences($object, $from, $to, $zone) as $occurrence) {
+					foreach ($this->expander->occurrences($object, $from, $to, $zone, $readable) as $occurrence) {
 						$event = $occurrence['event'];
 						$range = AvailabilityIntervals::overlap($window, [$occurrence['start']->getTimestamp(), $occurrence['end']->getTimestamp()]);
 						if ($range === null) continue;
 						if ($occurrencesLeft-- === 0) {
 							throw new RuntimeException('Personal availability occurrence limit exceeded');
 						}
-						$visibility = $admitted($event)
-							? $this->classification->visibilityOf($event, $object, $calendar, $uid)
-							: Classification::HIDDEN;
-						if ($visibility === Classification::HIDDEN) {
+						if (!$admitted($event)) {
 							if (EventParticipation::canBlockTime($event)) $withheld[] = $range;
 							continue;
 						}
@@ -87,7 +89,7 @@ final class PersonalAvailabilityEvents {
 						} else {
 							$key = $recurrenceIds->fromEvent($event, $zone)->key() . ':' . (string)$event->UID;
 							if (isset($informative[$key]) && (!$owned || $informative[$key]['owned'])) continue;
-							$titleHidden = $visibility !== Classification::FULL;
+							$titleHidden = $this->classification->visibilityOf($event, $object, $calendar, $uid) !== Classification::FULL;
 							$informative[$key] = [
 								'range' => $range, 'title' => $titleHidden ? '' : (string)($event->SUMMARY ?? ''),
 								'title_hidden' => $titleHidden, 'calendar' => $calendar->name, 'reason' => $state, 'owned' => $owned,

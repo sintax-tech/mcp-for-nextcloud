@@ -114,23 +114,46 @@ final class PersonalAvailabilityTest extends TestCase {
 		self::assertArrayNotHasKey('nextcloud_warning', $suggested);
 	}
 
-	/** @return void An invisible occurrence cannot be explained by a visible reservation even if they overlap. */
-	public function testPrivateSharedEventKeepsOverlappingNativeTimeBusyAndDoesNotLeak(): void {
+	/** @return iterable<string, array{string, bool}> Hidden source shapes, including a UID that matches a policy exclusion. */
+	public static function hiddenSharedEvents(): iterable {
+		yield 'private event' => ['private', false];
+		yield 'private event matching an exclusion' => ['excluded', false];
+		yield 'private override of a public series' => ['mixed', true];
+	}
+
+	/** @param string $uid Hidden event identity. @param bool $recurring Whether the hidden event is an override.
+	 * @return void The hidden event cannot change any visible result.
+	 */
+	#[DataProvider('hiddenSharedEvents')]
+	public function testPrivateSharedEventLeavesBothToolResultsIdenticalToTheRoomAlone(string $uid, bool $recurring): void {
 		$start = new DateTimeImmutable('next Monday 10:00 UTC');
-		$event = $this->event('private', $start, "SUMMARY:Hidden medical\r\nCLASS:PRIVATE\r\nATTENDEE;PARTSTAT=ACCEPTED:mailto:alice@example.invalid\r\n");
+		$hidden = "SUMMARY:Hidden medical\r\nCLASS:PRIVATE\r\nATTENDEE;PARTSTAT=ACCEPTED:mailto:alice@example.invalid\r\n";
+		$master = '';
+		if ($recurring) {
+			$master = $this->event($uid, $start->modify('-1 day'), "RRULE:FREQ=DAILY;COUNT=2\r\n");
+			$hidden .= 'RECURRENCE-ID:' . $start->format('Ymd\THis\Z') . "\r\n";
+		}
+		$event = $master . $this->event($uid, $start, $hidden, $start->modify('+30 minutes'));
 		$room = $this->event('visible-room', $start, "SUMMARY:Room booking\r\n");
-		$query = $this->query([[], [$event, $room]], $this->busyFirstDay($start));
-		$result = (new CheckAvailabilityHandler($query, new AvailabilityWindow()))->handle('alice', $this->checkArgs($start));
-		$data = $this->data($result);
-		self::assertSame('busy', $data['participants'][0]['status']);
-		self::assertSame(['Room booking'], array_column($data['informative'], 'title'));
-		self::assertSame([], $data['busy']);
-		self::assertSame([], $data['native_busy_conflicts']);
-		self::assertArrayNotHasKey('nextcloud_warning', $data);
-		self::assertStringNotContainsString('Hidden medical', json_encode($result, JSON_THROW_ON_ERROR));
-		$suggest = new SuggestTimesHandler($query, new SuggestionInput(new AvailabilityWindow()), new AvailabilityCandidates());
-		$suggested = $this->data($suggest->handle('alice', $this->suggestArgs($start)));
-		self::assertSame([['start' => $start->modify('+1 day')->format(DATE_ATOM), 'end' => $start->modify('+1 day +1 hour')->format(DATE_ATOM)]], $suggested['suggestions']);
+		$native = static fn ($from, $to) => [new AvailabilityResult('alice@example.invalid', false, [[$from->getTimestamp(), $to->getTimestamp()]])];
+		$checkArgs = $this->checkArgs($start);
+		$suggestArgs = array_replace($this->suggestArgs($start), ['duration_minutes' => 30, 'to' => $checkArgs['end']]);
+		$run = function (array $shared) use ($native, $checkArgs, $suggestArgs): array {
+			$query = $this->query([[], $shared], $native);
+			return [
+				(new CheckAvailabilityHandler($query, new AvailabilityWindow()))->handle('alice', $checkArgs),
+				(new SuggestTimesHandler($query, new SuggestionInput(new AvailabilityWindow()), new AvailabilityCandidates()))->handle('alice', $suggestArgs),
+			];
+		};
+		[$roomCheck, $roomSuggest] = $run([$room]);
+		[$privateCheck, $privateSuggest] = $run([$event, $room]);
+		$reference = $this->data($roomCheck);
+		self::assertSame('free', $reference['participants'][0]['status']);
+		self::assertSame(['Room booking'], array_column($reference['informative'], 'title'));
+		self::assertArrayHasKey('nextcloud_warning', $reference);
+		self::assertSame(['free', 'free'], array_column($roomSuggest['structuredContent']['calendarAvailability']['slots'], 'status'));
+		self::assertSame($roomCheck, $privateCheck);
+		self::assertSame($roomSuggest, $privateSuggest);
 	}
 
 	/** @return void A moved excluded occurrence uses its effective span without publishing its boundaries as conflict edges. */
@@ -343,10 +366,12 @@ final class PersonalAvailabilityTest extends TestCase {
 		return new ScopedCalendarAccess($native, $scope, new SubscriptionAccess($subscriptions, $policy, $scope), $excluded);
 	}
 
-	/** @param string $uid Native UID. @param DateTimeImmutable $start Exact event start. @param string $properties Additional ICS fields. @return string VEVENT component. */
-	private function event(string $uid, DateTimeImmutable $start, string $properties): string {
+	/** @param string $uid Native UID. @param DateTimeImmutable $start Exact event start. @param string $properties Additional ICS fields.
+	 * @param DateTimeImmutable|null $end Exact event end, defaulting to an hour after the start. @return string VEVENT component.
+	 */
+	private function event(string $uid, DateTimeImmutable $start, string $properties, ?DateTimeImmutable $end = null): string {
 		return "BEGIN:VEVENT\r\nUID:$uid\r\nDTSTART:" . $start->format('Ymd\THis\Z')
-			. "\r\nDTEND:" . $start->modify('+1 hour')->format('Ymd\THis\Z') . "\r\n" . $properties . "END:VEVENT\r\n";
+			. "\r\nDTEND:" . ($end ?? $start->modify('+1 hour'))->format('Ymd\THis\Z') . "\r\n" . $properties . "END:VEVENT\r\n";
 	}
 
 	/** @param DateTimeImmutable $start Exact window start. @return array<string,mixed> Check arguments. */

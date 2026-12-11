@@ -16,6 +16,8 @@ New tests belong in the existing `tests.yml` partitions and `integration.yml` ce
 
 Each Integration cell runs two to four isolated shards. The versioned `PhpunitIntegration::GROUPS` map in `mcp/scripts/ci/PhpunitIntegration.php` balances top-level test directories. Unlisted directories go into the last shard. The Integration verifier reconciles the inventory and JUnit reports per cell or release probe, including the exact conditional skips listed in `PhpunitIntegration::expectedSkips()`. Changes to integration tests, fixtures or doubles require renewed validation in the existing CI. Markdown-only changes need a content and link review, without application tests or CI.
 
+Shards can run test directories on separate instances. Each directory must provision the fixtures its tests use, such as calendars or user policies. See [PersonalCalendarFixture](../../mcp/tests/Integration/Routines/PersonalCalendarFixture.php) for an example.
+
 ## Prerequisites
 
 From the repository root:

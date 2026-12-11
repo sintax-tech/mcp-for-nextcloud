@@ -30,6 +30,7 @@ final class OracleUnitRunner {
 		}
 		$app = dirname(__DIR__, 4);
 		$command = [PHP_BINARY, '-d', 'opcache.enable_cli=' . (int)ini_get('opcache.enable_cli'),
+			'-d', 'opcache.jit=' . ini_get('opcache.jit'),
 			'-d', 'memory_limit=1G', '-d', 'post_max_size=8M', '-d', 'upload_max_filesize=2M',
 			$app . '/vendor/bin/phpunit', '-c', $app . '/phpunit.xml', '--do-not-cache-result',
 			...($arguments === [] ? [$app . '/tests/Unit'] : $arguments)];

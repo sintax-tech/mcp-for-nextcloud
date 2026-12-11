@@ -54,8 +54,9 @@ jobs:
       - name: Inventory the complete official suite and prove complementary partitions
         run: php scripts/ci/phpunit.php prepare "$RUNNER_TEMP/phpunit" sharded
         working-directory: mcp
-      # The setup-php tracing JIT preset reproduced the PHP 8.2 and 8.3 supported shard SIGSEGVs.
-      # PhpunitProfiles disables JIT for those profiles and keeps the CLI opcode cache enabled.
+      # Tracing JIT is a suspected trigger for the intermittent PHP 8.2 and 8.3 SIGSEGVs.
+      # Similar crashes occurred in local samples on a different JIT backend (macOS arm64).
+      # PhpunitProfiles disables JIT for all profiles on these versions and keeps the CLI opcode cache enabled.
       # https://github.com/sintax-tech/mcp-for-nextcloud/actions/runs/48843191899
       - name: Run the assigned profiles
         env:
@@ -74,6 +75,15 @@ jobs:
             ${{ runner.temp }}/phpunit/dev-*.xml
             ${{ runner.temp }}/phpunit/supported-*.xml
           if-no-files-found: error
+          overwrite: true
+          retention-days: 30
+      - name: Upload PHPUnit event logs on failure
+        if: ${{ failure() && matrix.group == 'supported' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: phpunit-events-${{ matrix.php-version }}-${{ matrix.group }}
+          path: ${{ runner.temp }}/phpunit/supported-*.events.txt
+          if-no-files-found: ignore
           overwrite: true
           retention-days: 30
 

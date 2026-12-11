@@ -38,7 +38,7 @@ final class OAuthBatchScopeRefusal {
 			Assert::assertSame([], $plan['moves']);
 			Assert::assertCount(count($arguments['moves']), $plan['denied']);
 			foreach ($plan['denied'] as $denied) { Assert::assertSame('Resource not found in Nextcloud.', $denied['reason']); }
-			Assert::assertSame(self::withoutSubmittedPaths($missing->structured(), $absent), self::withoutSubmittedPaths($plan, $arguments));
+			Assert::assertSame(self::normalizeSubmittedPaths($missing->structured(), $absent), self::normalizeSubmittedPaths($plan, $arguments));
 			Assert::assertSame(self::envelope($missing, $absent), self::envelope($blocked, $arguments), 'The whole public envelope differs only by caller-submitted paths');
 			Assert::assertSame($before, $snapshot());
 			$blocked = $client->tool('files_move_batch', $arguments + ['confirm' => true]);
@@ -105,22 +105,19 @@ final class OAuthBatchScopeRefusal {
 		});
 	}
 
-	/** @param array<string,mixed> $plan Public structured preview. @param array<string,mixed> $arguments Its submitted paths. @return array<string,mixed> Remove only path values supplied by the caller; retain every other observable field. */
-	private static function withoutSubmittedPaths(array $plan, array $arguments): array {
-		$paths = $arguments['mkdirs'] ?? [];
-		foreach ($arguments['moves'] as $move) { $paths[] = $move['from']; $paths[] = $move['to']; }
-		$strip = static function (array $data) use (&$strip, $paths): array {
-			foreach ($data as $key => $value) {
-				if (in_array($key, ['from', 'to', 'path'], true) && is_string($value) && in_array($value, $paths, true)) { unset($data[$key]); }
-				elseif (is_array($value)) { $data[$key] = $strip($value); }
-			}
-			return $data;
-		};
-		return $strip($plan);
-	}
-
 	/** @param ToolReply $reply Complete preview response. @param array<string,mixed> $arguments Its submitted paths. @return string Preserve every envelope field and refusal layer, normalizing only exact path fields and their bold caller echoes in the rendered plan. */
 	private static function envelope(ToolReply $reply, array $arguments): string {
+		return (new ToolReply($reply->status, self::normalizeSubmittedPaths($reply->body, $arguments), ''))->fingerprint();
+	}
+
+	/**
+	 * Normalize the exact caller paths in structured fields and in rendered text, including write-card rows.
+	 *
+	 * @param array<string,mixed> $response public preview or full JSON-RPC envelope
+	 * @param array<string,mixed> $arguments caller-submitted batch arguments
+	 * @return array<string,mixed> the response with only caller paths normalized
+	 */
+	private static function normalizeSubmittedPaths(array $response, array $arguments): array {
 		$paths = $arguments['mkdirs'] ?? [];
 		foreach ($arguments['moves'] as $move) { $paths[] = $move['from']; $paths[] = $move['to']; }
 		$normalize = static function (array $data) use (&$normalize, $paths): array {
@@ -136,6 +133,6 @@ final class OAuthBatchScopeRefusal {
 			}
 			return $data;
 		};
-		return (new ToolReply($reply->status, $normalize($reply->body), ''))->fingerprint();
+		return $normalize($response);
 	}
 }

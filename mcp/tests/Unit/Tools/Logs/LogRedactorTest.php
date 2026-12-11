@@ -185,10 +185,17 @@ final class LogRedactorTest extends TestCase {
 	public function testLongHostileLabelsHaveBoundedProcessingCost(): void {
 		foreach ([8000, 80000] as $repetitions) {
 			$text = str_repeat('a-', $repetitions) . 'label:gg';
-			$start = hrtime(true);
+			$start = $this->processCpuMicroseconds();
 			LogRedactor::text($text, 2000);
-			$this->assertLessThan(50, (hrtime(true) - $start) / 1e6, '16 KB (regex) and 160 KB (cap) must take less than 50 ms');
+			$this->assertLessThan(50_000, $this->processCpuMicroseconds() - $start, '16 KB (regex) and 160 KB (cap) must use less than 50 ms of CPU time');
 		}
+	}
+
+	/** @return int CPU time of this PHP process in microseconds, excluding time spent waiting for a runner core. */
+	private function processCpuMicroseconds(): int {
+		$usage = getrusage();
+		return ($usage['ru_utime.tv_sec'] + $usage['ru_stime.tv_sec']) * 1_000_000
+			+ $usage['ru_utime.tv_usec'] + $usage['ru_stime.tv_usec'];
 	}
 
 	public function testProcessingBoundaryDoesNotExposePartOfAnAddress(): void {

@@ -260,8 +260,8 @@ final class SuggestTimesTest extends TestCase {
 		self::assertStringContainsString('actor_included reports whether the authenticated user is among the checked participants.', SuggestionSchema::NOTE);
 		self::assertStringContainsString('one call over the full requested day or period', SuggestionSchema::NOTE);
 		self::assertStringContainsString('call calendar_suggest_times once with the entire requested horizon', AvailabilitySchema::NOTE);
-		self::assertSame(SuggestionSchema::NOTE, SuggestTimes::definition()->description);
-		self::assertSame(AvailabilitySchema::NOTE, CheckAvailability::definition()->description);
+		self::assertStringEndsWith(SuggestionSchema::NOTE, SuggestTimes::definition()->description);
+		self::assertStringEndsWith(AvailabilitySchema::NOTE, CheckAvailability::definition()->description);
 	}
 
 	/** @return void the output distinguishes organizer context from explicit participation without adding the actor */

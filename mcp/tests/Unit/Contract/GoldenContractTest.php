@@ -66,6 +66,24 @@ final class GoldenContractTest extends TestCase {
 		$this->assertGolden('guide.' . $scenario->name, (new DiscoveryHarness($this, $scenario))->guide());
 	}
 
+	/** @return void the model sees the same routing in discovery and in the Calendar guide */
+	public function testCalendarDiscoveryAndGuideRouteAvailabilityQuestions(): void {
+		$routing = 'For questions about free time or availability, such as "What time am I free tomorrow?", "When can I meet?" or "Suggest a time", use '
+			. 'calendar_suggest_times to find free slots over a period and calendar_check_availability to check one exact window. '
+			. 'This applies to the authenticated user and to other people. Use calendar_list_events only to see which events are on the calendar.';
+		$harness = new DiscoveryHarness($this, DiscoveryScenario::allOn());
+		$tools = $harness->request('tools/list')['body']->result->tools;
+		$descriptions = array_column($tools, 'description', 'name');
+		foreach (['calendar_list_events', 'calendar_check_availability', 'calendar_suggest_times'] as $name) {
+			$this->assertStringStartsWith($routing, $descriptions[$name], $name);
+		}
+		$guide = $harness->guide()['body']->result;
+		$modules = array_column($guide->structuredContent->modules, 'notes', 'module');
+		$this->assertContains($routing, $modules['calendar']);
+		$calendarGuide = $harness->request('tools/call', ['name' => 'mcp_guide', 'arguments' => ['module' => 'calendar']])['body']->result;
+		$this->assertStringContainsString('- ' . $routing, $calendarGuide->content[0]->text);
+	}
+
 	/** @return void initialize of the legacy era (capabilities, instructions, server identity) */
 	public function testInitializeIsUnchanged(): void {
 		$this->assertGolden('initialize', (new DiscoveryHarness($this, DiscoveryScenario::allOn()))->initialize());

@@ -21,7 +21,7 @@ final class SuggestionSchema {
 
 	/** @return ToolDefinition strict opt-in read, same grant and app as calendar_check_availability */
 	public static function definition(): ToolDefinition {
-		return CalendarSchema::definition('calendar_suggest_times', 'read', self::NOTE, [
+		return CalendarSchema::definition('calendar_suggest_times', 'read', AvailabilitySchema::ROUTING_NOTE . ' ' . self::NOTE, [
 			'participants' => AvailabilitySchema::participants(),
 			'from' => CalendarSchema::date('Inclusive horizon start, ISO timestamp with seconds and Z/offset.'),
 			'to' => CalendarSchema::date('Exclusive horizon end, at most seven local days after from.'),

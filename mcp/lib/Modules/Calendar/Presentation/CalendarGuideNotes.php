@@ -20,6 +20,7 @@ final class CalendarGuideNotes {
 	 */
 	public static function notes(): array {
 		return [
+			new ToolGuideNote(['calendar_list_events', 'calendar_check_availability', 'calendar_suggest_times'], AvailabilitySchema::ROUTING_NOTE),
 			'When the administrator enables chat views and the client supports MCP Apps, the chat can display an event write plan and its receipt. Participant and scheduling details are limited to the readable plan. Ask for approval in chat. A receipt can link to a readable event in Nextcloud.',
 			AvailabilitySchema::NOTE,
 			SuggestionSchema::NOTE,

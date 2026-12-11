@@ -11,6 +11,11 @@ use OCA\Mcp\Mcp\Tools\ToolDefinition;
 
 /** The bounded single-window availability input, separate from event creation. */
 final class AvailabilitySchema {
+	/** Tool selection for availability questions in discovery and the Calendar guide. */
+	public const ROUTING_NOTE = 'For questions about free time or availability, such as "What time am I free tomorrow?", "When can I meet?" or "Suggest a time", use '
+		. 'calendar_suggest_times to find free slots over a period and calendar_check_availability to check one exact window. '
+		. 'This applies to the authenticated user and to other people. Use calendar_list_events only to see which events are on the calendar.';
+
 	/** Guide and tool description are fixed English text, as for the existing tool catalog. */
 	public const NOTE = 'Checks one 15–240 minute window for up to 20 exact local account IDs, with an explicit IANA timezone and ISO timestamps with offsets. Use this to check a specific proposed slot. For availability across a day or period, call calendar_suggest_times once with the entire requested horizon and working interval, without splitting the request into separate checks. Other participants return only native free, busy or unknown. The authenticated user is included only when their account ID is listed in participants. '
 		. self::PERSONAL_NOTE
@@ -24,7 +29,7 @@ final class AvailabilitySchema {
 
 	/** @return ToolDefinition read operation with the separate, default-denied availability grant */
 	public static function definition(): ToolDefinition {
-		return CalendarSchema::definition('calendar_check_availability', 'read', self::NOTE, [
+		return CalendarSchema::definition('calendar_check_availability', 'read', self::ROUTING_NOTE . ' ' . self::NOTE, [
 			'participants' => self::participants(),
 			'start' => CalendarSchema::date('Inclusive ISO timestamp with Z or an explicit offset.'),
 			'end' => CalendarSchema::date('Exclusive ISO timestamp with Z or an explicit offset, 15–240 minutes after start.'),

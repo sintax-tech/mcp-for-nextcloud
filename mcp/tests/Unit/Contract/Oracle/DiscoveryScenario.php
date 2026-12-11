@@ -49,6 +49,11 @@ final class DiscoveryScenario {
 		return new self('all-on');
 	}
 
+	/** @return self Calendar read allowed while availability is denied, for focused guidance checks */
+	public static function calendarAvailabilityDenied(): self {
+		return new self('calendar-availability-denied', grants: static fn (string $module, string $operation): bool => $module !== 'calendar' || $operation !== 'availability');
+	}
+
 	/** @return self every optional app off (only Files and the core tools stay) */
 	public static function optionalAppsOff(): self {
 		return new self('optional-apps-off', optionalApps: false);

@@ -10,6 +10,7 @@ namespace OCA\Mcp\Tests\Unit\Modules\Calendar;
 use InvalidArgumentException;
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
+use OCA\Mcp\Mcp\Guide\ToolGuideNote;
 use OCA\Mcp\Mcp\Tools\ToolRegistry;
 use OCA\Mcp\Modules\Calendar\CalendarModule;
 use OCA\Mcp\Modules\Calendar\Integration\CalendarAvailability;
@@ -252,10 +253,13 @@ final class SuggestTimesTest extends TestCase {
 	/** @return void both descriptions and the guide state the exact opt-in rule for the authenticated actor */
 	public function testDescriptionsAndGuideExplainTheActorsOwnCalendar(): void {
 		$sentence = 'The authenticated user is included only when their account ID is listed in participants.';
+		$guide = ToolGuideNote::visible(CalendarGuideNotes::notes(), [
+			['name' => 'calendar_check_availability'], ['name' => 'calendar_suggest_times'],
+		]);
 		foreach ([SuggestionSchema::NOTE, AvailabilitySchema::NOTE] as $note) {
 			self::assertStringContainsString($sentence, $note);
 			self::assertStringContainsString('Informational does not mean free in Nextcloud.', $note);
-			self::assertContains($note, CalendarGuideNotes::notes());
+			self::assertContains($note, $guide);
 		}
 		self::assertStringContainsString('actor_included reports whether the authenticated user is among the checked participants.', SuggestionSchema::NOTE);
 		self::assertStringContainsString('one call over the full requested day or period', SuggestionSchema::NOTE);

@@ -73,3 +73,20 @@ test('a rejected visible message falls back to the same occurrence', { skip }, a
 	assert.equal(view.last.method, 'ui/update-model-context')
 	assert.equal(view.last.params.structuredContent.selected_event.recurrenceId, event.recurrenceId)
 })
+
+test('the visible choice uses the row’s wall time and calendar display name', { skip }, async () => {
+	const event = events[0]
+	const view = await startReadView(html(), agenda([event], { timeZone: 'America/Sao_Paulo' }), { message: { text: {} } }, 'pt-BR')
+	const time = view.get('agenda-event-0').children[0].textContent
+	assert.match(time, /10:30/)
+	view.press('agenda-event-0')
+	const text = view.last.params.content[0].text
+	assert(text.includes(time))
+	assert(text.includes(event.calendarName))
+	assert(!text.includes(event.start))
+	assert(!text.includes(event.calendar))
+	view.deliver({ id: view.last.id, error: { code: -32601 } })
+	await turn()
+	assert.equal(view.last.params.structuredContent.selected_event.start, event.start)
+	assert.equal(view.last.params.structuredContent.selected_event.calendar, event.calendar)
+})

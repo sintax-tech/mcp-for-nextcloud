@@ -96,7 +96,7 @@ final class DeckChatContractTest extends TestCase {
 		self::assertSame([71, 72], array_column(json_decode($fallback['content'][0]['text'], true)['cards'], 'id'));
 	}
 
-	/** @return void No query without the grant or above the ceiling; failure leaves the original card. */
+	/** @return void Counts cover only displayed cards, require the grant and fail independently of the card read. */
 	public function testCountsAreOptionalAndBounded(): void {
 		$gateway = $this->createStub(DeckGatewayInterface::class);
 		$gateway->method('listCards')->willReturn(['items' => array_map($this->card(...), range(71, 81)), 'boardId' => 7]);
@@ -104,11 +104,18 @@ final class DeckChatContractTest extends TestCase {
 		$closed = $this->createMock(ICommentsManager::class);
 		$closed->expects(self::never())->method('getNumberOfCommentsForObjects');
 		$closed->expects(self::never())->method('getNumberOfCommentsForObject');
-		foreach ([false, true] as $grant) {
-			$list = new ListCardsHandler($gateway, new NullLogger(), $this->formatter(), $this->view($grant, $closed));
-			$rows = $list->handle(['stackId' => 700], 'alice')['structuredContent']['deck']['cards'];
-			self::assertSame([], array_column($rows, 'commentsCount'));
-		}
+		$list = new ListCardsHandler($gateway, new NullLogger(), $this->formatter(), $this->view(false, $closed));
+		$rows = $list->handle(['stackId' => 700], 'alice')['structuredContent']['deck']['cards'];
+		self::assertSame([], array_column($rows, 'commentsCount'));
+		$bounded = $this->createMock(ICommentsManager::class);
+		$bounded->expects(self::once())->method('getNumberOfCommentsForObjects')
+			->with('deckCard', array_map('strval', range(71, 80)), null, 'comment')->willReturn([71 => 2, 80 => 1, 81 => 99]);
+		$bounded->expects(self::never())->method('getNumberOfCommentsForObject');
+		$list = new ListCardsHandler($gateway, new NullLogger(), $this->formatter(), $this->view(true, $bounded));
+		$rows = $list->handle(['stackId' => 700], 'alice')['structuredContent']['deck']['cards'];
+		self::assertCount(11, $rows);
+		self::assertSame([2, 0, 0, 0, 0, 0, 0, 0, 0, 1], array_column($rows, 'commentsCount'));
+		self::assertArrayNotHasKey('commentsCount', $rows[10]);
 		$detail = new ReadCardHandler($gateway, new NullLogger(), $this->formatter(), $this->view(false, $closed));
 		self::assertArrayNotHasKey('commentsCount', $detail->handle(['cardId' => 71], 'alice')['structuredContent']['deck']['card']);
 

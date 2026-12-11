@@ -156,17 +156,23 @@ final class PhpunitPartitionsTest extends TestCase {
 		PhpunitCoverage::verifyReports(['probe' => [$id]], ['probe' => $file]);
 	}
 
-	/** @return void Run forwards the supported selector and startup limits to the existing PHPUnit command. */
+	/** @return void Supported profiles keep their startup limits and avoid tracing JIT on PHP 8.2 and 8.3. */
 	public function testRunForwardsTheSupportedProfileToPhpunit(): void {
 		$app = $this->work . '/app';
 		mkdir($app . '/vendor/bin', recursive: true);
-		file_put_contents($app . '/vendor/bin/phpunit', '<?php file_put_contents($argv[2] . ".invocation", json_encode([$argv, ini_get("post_max_size"), ini_get("upload_max_filesize"), ini_get("opcache.enable_cli")]));');
-		self::assertSame(0, PhpunitProfiles::run($app, $this->work, 'supported'));
-		[$args, $post, $upload, $opcache] = json_decode(file_get_contents($this->work . '/phpunit.xml.invocation'), true, flags: JSON_THROW_ON_ERROR);
-		self::assertSame(['50M', '50M'], [$post, $upload]);
-		self::assertSame('1', $opcache);
-		self::assertContains(PhpunitProfiles::filters()['supported'], $args);
-		self::assertContains($this->work . '/supported.xml', $args);
+		file_put_contents($app . '/vendor/bin/phpunit', '<?php file_put_contents($argv[2] . ".invocation", json_encode([$argv, ini_get("post_max_size"), ini_get("upload_max_filesize"), ini_get("opcache.enable_cli"), ini_get("opcache.jit")]));');
+		$filters = PhpunitProfiles::filters() + PhpunitProfiles::filters(sharded: true);
+		foreach (['supported', 'supported-modules', 'supported-rest'] as $profile) {
+			self::assertSame(0, PhpunitProfiles::run($app, $this->work, $profile));
+			[$args, $post, $upload, $opcache, $jit] = json_decode(file_get_contents($this->work . '/phpunit.xml.invocation'), true, flags: JSON_THROW_ON_ERROR);
+			self::assertSame(['50M', '50M'], [$post, $upload]);
+			self::assertSame('1', $opcache);
+			if (PHP_VERSION_ID < 80400) {
+				self::assertSame('disable', $jit, $profile);
+			}
+			self::assertContains($filters[$profile], $args);
+			self::assertContains($this->work . '/' . $profile . '.xml', $args);
+		}
 	}
 
 	/** @return void A failed child leaves the workflow red and does not hide the other reports. */

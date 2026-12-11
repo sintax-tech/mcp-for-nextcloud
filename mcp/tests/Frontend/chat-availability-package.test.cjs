@@ -165,6 +165,69 @@ test('a host without message capability can receive the selected slot as model c
 	assert.match(view.node('feedback').textContent, /^Could not share/)
 })
 
+test('personal informational strips and the native warning are visible and accessible in four locales', { skip }, async () => {
+	const view = await mount()
+	const page = view.fixture.result.structuredContent.calendarAvailability
+	const [busy, free, unknown] = page.slots
+	const range = ({ start, end }) => ({ start, end })
+	page.busy = [range(busy)]
+	page.informative = [
+		{ ...range(free), title: 'Weekly planning', calendar: 'Conference room', reason: 'not_participating' },
+		{ ...range(unknown), title: 'Event without details', title_hidden: true, calendar: 'Team calendar', reason: 'declined' },
+	]
+	page.native_busy_conflicts = [range(free)]
+	view.open()
+	const locales = [
+		['en', 'Informational events', 'You are not a participant.', 'You declined.', 'Event without details', 'Busy in Nextcloud', 'Nextcloud shows the indicated time as busy'],
+		['pt-BR', 'Eventos informativos', 'Você não participa.', 'Você recusou.', 'Evento sem detalhes', 'Ocupado no Nextcloud', 'Para o Nextcloud, o horário indicado aparece ocupado'],
+		['es', 'Eventos informativos', 'No participas.', 'Has rechazado la invitación.', 'Evento sin detalles', 'Ocupado en Nextcloud', 'Nextcloud muestra el horario indicado como ocupado'],
+		['de', 'Informative Termine', 'Du nimmst nicht teil.', 'Du hast abgelehnt.', 'Termin ohne Details', 'In Nextcloud gebucht', 'Nextcloud zeigt diesen Zeitraum als gebucht'],
+	]
+	for (const [locale, heading, notAttending, declined, maskedTitle, busyLabel, warning] of locales) {
+		view.notify('host-context-changed', { locale, theme: 'dark' })
+		assert.equal(view.node('informative-label').textContent, heading)
+		assert.equal(view.node('informative').hidden, false)
+		assert.equal(view.node('native-warning').hidden, false)
+		assert.ok(view.node('native-warning').textContent.includes(warning))
+		const [booking, declinedEvent] = view.node('informative-list').children.map((item) => item.children[1])
+		assert.equal(booking.tagName, 'div')
+		assert.equal(booking.dataset.status, 'informative')
+		assert.equal(booking.children[0].textContent, 'Conference room · Weekly planning')
+		assert.equal(booking.children[1].textContent, notAttending)
+		assert.equal(declinedEvent.children[0].textContent, 'Team calendar · ' + maskedTitle)
+		assert.equal(declinedEvent.children[1].textContent, declined)
+		const [, choose, unchecked] = view.slots()
+		assert.ok(choose.getAttribute('aria-label').includes(busyLabel))
+		assert.equal(choose.getAttribute('aria-describedby'), 'mcp-availability-native-warning')
+		assert.equal(unchecked.tagName, 'div')
+	}
+	const choose = view.slots()[1]
+	choose.focus()
+	const sending = choose.fire('click')
+	const request = view.sends.at(-1)
+	assert.equal(request.method, 'ui/message')
+	assert.ok(request.params.content[0].text.includes('Nextcloud zeigt diesen Zeitraum als gebucht'))
+	view.reply(request, {})
+	await sending
+	assert.equal(view.document.activeElement, view.slots()[1])
+})
+
+test('a native conflict also survives selection through model context', { skip }, async () => {
+	const view = await mount({ message: false })
+	const page = view.fixture.result.structuredContent.calendarAvailability
+	const { start, end } = page.slots[1]
+	page.busy = []
+	page.informative = []
+	page.native_busy_conflicts = [{ start, end }]
+	view.open()
+	const sending = view.slots()[1].fire('click')
+	const request = view.sends.at(-1)
+	assert.equal(request.method, 'ui/update-model-context')
+	assert.equal(request.params.structuredContent.selectedCalendarTime.nativeBusyConflict, true)
+	view.reply(request, {})
+	await sending
+})
+
 test('navigation reads the next range or page with the same attendees, and a cancellation discards late replies', { skip }, async () => {
 	const view = await mount()
 	view.open()

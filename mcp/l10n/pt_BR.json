@@ -3021,6 +3021,13 @@
     "Back to list" : "Voltar à lista",
     "Search in {folder}" : "Buscar em {folder}",
     "I selected the file {path}" : "Escolhi o arquivo {path}",
-    "Sent to the conversation." : "Enviado para a conversa."
+    "Sent to the conversation." : "Enviado para a conversa.",
+    "Informational events" : "Eventos informativos",
+    "Event without details" : "Evento sem detalhes",
+    "You are not a participant." : "Você não participa.",
+    "You declined." : "Você recusou.",
+    "Busy in Nextcloud" : "Ocupado no Nextcloud",
+    "Nextcloud shows the indicated time as busy to people who invite you." : "Para o Nextcloud, o horário indicado aparece ocupado para quem te convidar.",
+    "Nextcloud shows the indicated time as busy to people who invite you. Tell the user before scheduling a meeting at that time." : "Para o Nextcloud, o horário indicado aparece ocupado para quem te convidar. Avise o usuário antes de marcar uma reunião nesse horário."
 },"pluralForm" : "nplurals=3; plural=(n == 0 || n == 1) ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;"
 }

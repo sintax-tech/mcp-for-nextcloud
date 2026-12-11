@@ -19,7 +19,7 @@ final class AvailabilityParticipants {
 
 	/**
 	 * @param mixed $participants supplied identifiers
-	 * @return array<string, string|null> input identifier to unique local email, null for every unknown case
+	 * @return array<string, array{uid:string,email:string}|null> Input identifier to resolved native identity.
 	 * @throws CalendarArgumentException on malformed lists or more than 20 people
 	 */
 	public function resolve(mixed $participants): array {
@@ -31,7 +31,9 @@ final class AvailabilityParticipants {
 			if (!is_string($id) || $id === '' || strlen($id) > 255 || str_contains($id, "\0") || array_key_exists($id, $out)) {
 				throw new CalendarArgumentException(Translator::t('Provide between 1 and 20 distinct participant IDs.'));
 			}
-			$out[$id] = $this->email($this->users->get($id));
+			$user = $this->users->get($id);
+			$email = $this->email($user);
+			$out[$id] = $user !== null && $email !== null ? ['uid' => $user->getUID(), 'email' => $email] : null;
 		}
 		return $out;
 	}

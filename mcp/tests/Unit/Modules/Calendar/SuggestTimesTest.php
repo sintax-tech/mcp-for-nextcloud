@@ -90,7 +90,8 @@ final class SuggestTimesTest extends TestCase {
 			if ($unavailable) throw new PolicyUnavailable('private backend detail');
 			return $scope;
 		});
-		$tool = new SuggestTimes(new SuggestTimesHandler(new AvailabilityQuery($policy, new AvailabilityParticipants($users), new CalendarAvailability($native)), new SuggestionInput(new AvailabilityWindow()), new AvailabilityCandidates()));
+		$query = new AvailabilityQuery($policy, new AvailabilityParticipants($users), new CalendarAvailability($native), $native);
+		$tool = new SuggestTimes(new SuggestTimesHandler($query, new SuggestionInput(new AvailabilityWindow()), new AvailabilityCandidates()));
 		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->with(SuggestTimes::class)->willReturn($tool);
 		$apps = $this->createMock(IAppManager::class);
@@ -250,12 +251,13 @@ final class SuggestTimesTest extends TestCase {
 
 	/** @return void both descriptions and the guide state the exact opt-in rule for the authenticated actor */
 	public function testDescriptionsAndGuideExplainTheActorsOwnCalendar(): void {
-		$sentence = "The authenticated user's own calendar is included only when their account ID is listed in participants.";
+		$sentence = 'The authenticated user is included only when their account ID is listed in participants.';
 		foreach ([SuggestionSchema::NOTE, AvailabilitySchema::NOTE] as $note) {
 			self::assertStringContainsString($sentence, $note);
+			self::assertStringContainsString('Informational does not mean free in Nextcloud.', $note);
 			self::assertContains($note, CalendarGuideNotes::notes());
 		}
-		self::assertStringContainsString("actor_included reports whether the authenticated user's own calendar is among the checked participants.", SuggestionSchema::NOTE);
+		self::assertStringContainsString('actor_included reports whether the authenticated user is among the checked participants.', SuggestionSchema::NOTE);
 		self::assertStringContainsString('one call over the full requested day or period', SuggestionSchema::NOTE);
 		self::assertStringContainsString('call calendar_suggest_times once with the entire requested horizon', AvailabilitySchema::NOTE);
 		self::assertSame(SuggestionSchema::NOTE, SuggestTimes::definition()->description);

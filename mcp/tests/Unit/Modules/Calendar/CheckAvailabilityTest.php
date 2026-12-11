@@ -69,7 +69,8 @@ final class CheckAvailabilityTest extends TestCase {
 			if ($unavailable) throw new PolicyUnavailable('private backend detail');
 			return $scope;
 		});
-		$tool = new CheckAvailability(new CheckAvailabilityHandler(new AvailabilityQuery($policy, new AvailabilityParticipants($users), new CalendarAvailability($native)), new AvailabilityWindow()));
+		$query = new AvailabilityQuery($policy, new AvailabilityParticipants($users), new CalendarAvailability($native), $native);
+		$tool = new CheckAvailability(new CheckAvailabilityHandler($query, new AvailabilityWindow()));
 		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->with(CheckAvailability::class)->willReturn($tool);
 		$module = new CalendarModule($container);

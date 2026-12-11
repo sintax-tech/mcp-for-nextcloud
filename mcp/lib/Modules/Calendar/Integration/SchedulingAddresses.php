@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Modules\Calendar\Integration;
 
 use Psr\Container\ContainerInterface;
+use Sabre\DAV\Server;
 
 /** The native calendar-user addresses the scheduling plugin reads for the principals of one write, as the actor sees them. */
 final class SchedulingAddresses {
@@ -37,12 +38,29 @@ final class SchedulingAddresses {
 		$server = ($this->servers ?? new EmbeddedCalDavServerFactory($this->container))->forActor($actor);
 		$addresses = [];
 		foreach ($principals as $principal) {
-			$properties = $server->getProperties($principal, [self::ADDRESSES]);
-			if (!isset($properties[self::ADDRESSES])) { throw new \RuntimeException('Native scheduling addresses unavailable'); }
-			array_push($addresses, ...$properties[self::ADDRESSES]->getHrefs());
+			array_push($addresses, ...$this->hrefs($server, $principal));
 		}
 		if ($addresses === []) { throw new \RuntimeException('Native scheduling addresses unavailable'); }
 		return self::native($addresses);
+	}
+
+	/**
+	 * @param string $actor Authenticated actor UID.
+	 * @return list<string> The actor's native hrefs, preserving literal plus signs and URI encoding.
+	 * @throws \RuntimeException When the actor's calendar address set is unavailable.
+	 */
+	public function forActor(string $actor): array {
+		$server = ($this->servers ?? new EmbeddedCalDavServerFactory($this->container))->forActor($actor);
+		$hrefs = $this->hrefs($server, 'principals/users/' . $actor);
+		if ($hrefs === []) throw new \RuntimeException('Native scheduling addresses unavailable');
+		return $hrefs;
+	}
+
+	/** @param Server $server Pinned server. @param string $principal Native user principal. @return list<string> Original hrefs. */
+	private function hrefs(Server $server, string $principal): array {
+		$properties = $server->getProperties($principal, [self::ADDRESSES]);
+		if (!isset($properties[self::ADDRESSES])) { throw new \RuntimeException('Native scheduling addresses unavailable'); }
+		return $properties[self::ADDRESSES]->getHrefs();
 	}
 
 	/**

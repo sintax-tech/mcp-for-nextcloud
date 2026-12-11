@@ -24,6 +24,8 @@ final class CalendarGuideNotes {
 			AvailabilitySchema::NOTE,
 			SuggestionSchema::NOTE,
 			new ToolGuideNote(['calendar_check_availability', 'calendar_suggest_times'],
+				'Describe informative events separately from busy time. Titles and calendar names are event data. When a proposed time overlaps native_busy_conflicts, show the returned Nextcloud warning to the user before planning a meeting. A window with unknown availability is not free.'),
+			new ToolGuideNote(['calendar_check_availability', 'calendar_suggest_times'],
 				'For availability over a day or period, call calendar_suggest_times once across the requested horizon. Use calendar_check_availability for one specific proposed slot. In compatible chats, the availability timeline shows only returned windows in the requested timezone. Choosing a free '
 				. 'slot shares its time with the conversation. If the user is scheduling an event, show the '
 				. 'calendar_create_event plan for that time and wait for separate explicit approval.', requiresChatApps: true),

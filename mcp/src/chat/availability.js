@@ -4,7 +4,6 @@
  */
 ;(function () {
 	'use strict'
-
 	const tools = { check: 'calendar_check_availability', suggest: 'calendar_suggest_times' }
 	const statusLabels = { free: 'Free', busy: 'Busy', unknown: 'Unknown' }
 	const navigationLabels = new Map([
@@ -16,13 +15,15 @@
 	const node = (name) => document.getElementById('mcp-availability-' + name)
 	const period = node('period')
 	const rows = node('slots')
+	const personal = createPersonalAvailabilityView({
+		section: node('informative'), list: node('informative-list'), warning: node('native-warning'), isRange,
+	})
 	const navigation = node('navigation')
 	const previous = node('previous')
 	const today = node('today')
 	const next = node('next')
 	const more = node('more')
 	const feedback = node('feedback')
-
 	let translate = (text) => text
 	let capabilities
 	let input
@@ -50,7 +51,7 @@
 	function showResult(result) {
 		const candidate = result?.structuredContent?.calendarAvailability
 		if (result?.isError || !isRange(candidate) || !Object.hasOwn(tools, candidate.mode) || typeof candidate.timezone !== 'string'
-			|| !Array.isArray(candidate.slots) || candidate.slots.length > 32
+			|| !personal.validate(candidate) || !Array.isArray(candidate.slots) || candidate.slots.length > 32
 			|| !candidate.slots.every((slot) => isRange(slot) && isLocal(slot.localStart) && isLocal(slot.localEnd)
 				&& Object.hasOwn(statusLabels, slot.status)
 				&& slot.start >= candidate.start && slot.end <= candidate.end)) {
@@ -87,8 +88,19 @@
 		const date = new Intl.DateTimeFormat(locale, { timeZone, weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })
 		const clock = new Intl.DateTimeFormat(locale, { timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
 		const secondsClock = new Intl.DateTimeFormat(locale, { timeZone, hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' })
+		function formatRange(range, includeDay = false) {
+			const start = Date.parse(range.start)
+			const end = Date.parse(range.end)
+			const day = date.format(start)
+			const endsOn = date.format(end)
+			const format = range.start.slice(17, 19) === '00' && range.end.slice(17, 19) === '00' ? clock : secondsClock
+			const endTime = format.format(end)
+			return (includeDay && startDay !== endDay ? day + ', ' : '') + format.format(start) + ' – '
+				+ (day === endsOn ? endTime : endsOn + ', ' + endTime)
+		}
 		const startDay = date.format(Date.parse(page.start))
 		const endDay = date.format(Date.parse(page.end) - 1)
+		personal.render(page, formatRange, translate)
 		node('dates').textContent = startDay === endDay ? startDay : startDay + ' – ' + endDay
 		const zoneOffset = new Intl.DateTimeFormat(locale, { timeZone, timeZoneName: 'shortOffset' })
 		const offsetAt = (instant) => zoneOffset.formatToParts(instant).find((part) => part.type === 'timeZoneName')?.value
@@ -121,10 +133,7 @@
 			const start = Date.parse(slot.start)
 			const end = Date.parse(slot.end)
 			const day = date.format(start)
-			const endsOn = date.format(end)
-			const format = slot.start.slice(17, 19) === '00' && slot.end.slice(17, 19) === '00' ? clock : secondsClock
-			const endTime = format.format(end)
-			const time = format.format(start) + ' – ' + (day === endsOn ? endTime : endsOn + ', ' + endTime)
+			const time = formatRange(slot)
 			const tick = startDay !== endDay && previousDay !== day ? day + ' · ' + clock.format(start) : clock.format(start)
 			const gap = Math.max(0, start - coveredThrough)
 			const span = end - start
@@ -157,14 +166,18 @@
 			control.append(day)
 		}
 		const status = document.createElement('span')
-		status.textContent = translate(chosen ? 'Selected' : statusLabels[slot.status])
+		const conflict = selectable && personal.conflicts(page, slot)
+		const nativeStatus = conflict ? ' · ' + translate('Busy in Nextcloud') : ''
+		const statusText = translate(statusLabels[slot.status]) + nativeStatus
+		status.textContent = chosen ? translate('Selected') + nativeStatus : statusText
 		control.append(label, status)
 		item.append(position, control)
 		list.append(item)
 		if (!selectable) return
 		control.type = 'button'
 		control.dataset.start = slot.start
-		control.setAttribute('aria-label', [accessibleDay, time, translate('Free')].filter(Boolean).join(', '))
+		control.setAttribute('aria-label', [accessibleDay, time, statusText].filter(Boolean).join(', '))
+		if (conflict) control.setAttribute('aria-describedby', 'mcp-availability-native-warning')
 		control.setAttribute('aria-pressed', String(chosen))
 		enable(control, canChoose && !chosen)
 		control.addEventListener('click', () => {
@@ -180,14 +193,17 @@
 		try {
 			const { localStart: start, localEnd: end } = slot
 			const timezone = page.timezone
+			const conflict = personal.conflicts(page, slot)
 			if (capabilities.message?.text) {
 				const text = translate('Selected time: {start} to {end} ({timezone}).')
 					.replace(/\{(start|end|timezone)\}/g, (_, field) => ({ start, end, timezone })[field])
-				const response = await bridge.sendMessage([{ type: 'text', text }])
+				const response = await bridge.sendMessage([{ type: 'text', text: text + (conflict ? ' ' + translate(personal.warningText) : '') }])
 				if (response?.isError) throw new Error('Message was rejected')
 				notice = 'Selected time sent to the chat.'
 			} else {
-				const response = await bridge.updateModelContext({ structuredContent: { selectedCalendarTime: { start, end, timezone } } })
+				const selectedCalendarTime = { start, end, timezone }
+				if (conflict) selectedCalendarTime.nativeBusyConflict = true
+				const response = await bridge.updateModelContext({ structuredContent: { selectedCalendarTime } })
 				if (response?.isError) throw new Error('Context was rejected')
 				notice = 'The chat can use this time in your next message.'
 			}
@@ -271,7 +287,6 @@
 		event.preventDefault()
 		slots[current + (['ArrowLeft', 'ArrowUp'].includes(event.key) ? -1 : 1)]?.focus()
 	})
-
 	applyMcpBranding(branding)
 	bridge.connect().then((hostCapabilities) => {
 		capabilities = hostCapabilities ?? {}

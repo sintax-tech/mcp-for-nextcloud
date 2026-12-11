@@ -128,6 +128,73 @@ final class CalendarAvailabilityTest extends IntegrationTestCase {
 		self::assertFalse($client->tool('calendar_suggest_times', $search)->ok(), 'the same scope also refuses the suggestion tool');
 	}
 
+	/** @return void A shared-calendar reservation is informational to the recipient, and an accepted invitation occupies. */
+	public function testPersonalAvailabilityUsesParticipationInReceivedCalendarShare(): void {
+		if (!AppEnablement::forAnyone(Server::get(IAppManager::class), 'calendar')) {
+			self::markTestSkipped('Calendar is not enabled; see cell provisioning evidence.');
+		}
+		[$actor, $owner] = [$this->account(), $this->account()];
+		$this->service = Server::get(IConfig::class)->getAppValue('mcp', GrantPolicy::SERVICE_KEY, '');
+		$policy = Server::get(GrantPolicy::class);
+		$policy->setGlobalEnabled(true);
+		foreach ([$actor, $owner] as $user) {
+			$policy->setEligible($user->getUID(), true);
+			$policy->setConnected($user->getUID(), true);
+			$policy->setGrant($user->getUID(), 'calendar', 'availability', true);
+		}
+		$policy->setGrant($actor->getUID(), 'calendar', 'read', true);
+		$client = new McpClient(LoginFactory::basic($actor->getUID()));
+		$ownerLogin = LoginFactory::basic($owner->getUID());
+		$ownerClient = new McpClient($ownerLogin);
+		$collection = Http::BASE . '/remote.php/dav/calendars/' . rawurlencode($owner->getUID()) . '/personal/';
+		$headers = ['Authorization: ' . $ownerLogin->authorization()];
+		$share = '<o:share xmlns:d="DAV:" xmlns:o="http://owncloud.org/ns"><o:set><d:href>principal:principals/users/'
+			. $actor->getUID() . '</d:href></o:set></o:share>';
+		$shared = Http::request('POST', $collection, [...$headers, 'Content-Type: application/xml'], $share);
+		self::assertContains($shared['status'], [200, 204]);
+
+		$start = new DateTimeImmutable('next Tuesday 12:00', new DateTimeZone('UTC'));
+		$iso = static fn (DateTimeImmutable $time): string => $time->format('Y-m-d\TH:i:s\Z');
+		$ical = static fn (DateTimeImmutable $time): string => $time->format('Ymd\THis\Z');
+		$cases = [
+			['room-booking', 'Room booking', $start, ''],
+			['accepted-meeting', 'Accepted meeting', $start->modify('+1 hour'),
+				'ORGANIZER;SCHEDULE-AGENT=NONE:mailto:' . $owner->getEMailAddress() . "\r\n"
+				. 'ATTENDEE;PARTSTAT=ACCEPTED;SCHEDULE-AGENT=NONE:mailto:' . $actor->getEMailAddress() . "\r\n"],
+		];
+		foreach ($cases as [$uid, $title, $eventStart, $participation]) {
+			$ics = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//MCP//Availability proof//EN\r\nBEGIN:VEVENT\r\nUID:$uid\r\n"
+				. 'DTSTAMP:' . $ical(new DateTimeImmutable('now', new DateTimeZone('UTC'))) . "\r\nDTSTART:" . $ical($eventStart)
+				. "\r\nDTEND:" . $ical($eventStart->modify('+30 minutes')) . "\r\nSUMMARY:$title\r\n$participation"
+				. "END:VEVENT\r\nEND:VCALENDAR\r\n";
+			$put = Http::request('PUT', $collection . $uid . '.ics', [...$headers, 'Content-Type: text/calendar', 'Schedule-Reply: F'], $ics);
+			self::assertContains($put['status'], [201, 204]);
+		}
+		$args = ['participants' => [$actor->getUID()], 'timezone' => 'UTC', 'start' => $iso($start), 'end' => $iso($start->modify('+30 minutes'))];
+		$personal = $client->tool('calendar_check_availability', $args);
+		self::assertTrue($personal->ok(), $personal->describe());
+		$data = $personal->json();
+		self::assertSame('free', $data['participants'][0]['status']);
+		self::assertSame(['Room booking'], array_column($data['informative'], 'title'));
+		self::assertNotEmpty($data['informative'][0]['calendar']);
+		self::assertSame([['start' => $args['start'], 'end' => $args['end']]], $data['native_busy_conflicts']);
+		self::assertArrayHasKey('nextcloud_warning', $data);
+
+		$accepted = $client->tool('calendar_check_availability', array_replace($args, [
+			'start' => $iso($start->modify('+1 hour')), 'end' => $iso($start->modify('+90 minutes')),
+		]));
+		self::assertTrue($accepted->ok(), $accepted->describe());
+		self::assertSame('busy', $accepted->json()['participants'][0]['status']);
+		self::assertSame([], $accepted->json()['informative']);
+		self::assertArrayNotHasKey('nextcloud_warning', $accepted->json());
+
+		$third = $ownerClient->tool('calendar_check_availability', $args);
+		self::assertTrue($third->ok(), $third->describe());
+		self::assertSame(['start', 'end', 'timezone', 'participants', 'complete'], array_keys($third->json()));
+		self::assertSame('busy', $third->json()['participants'][0]['status']);
+		self::assertStringNotContainsString('Room booking', $third->fingerprint());
+	}
+
 	/**
 	 * @param McpClient $client authenticated actor's client
 	 * @param array{start:string,end:string,localStart:string,localEnd:string,status:string} $slot selection returned by the agenda

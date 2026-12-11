@@ -2973,6 +2973,13 @@ OC.L10N.register(
     "Back to list" : "Zurück zur Liste",
     "Search in {folder}" : "In {folder} suchen",
     "I selected the file {path}" : "Ich habe die Datei {path} ausgewählt",
-    "Sent to the conversation." : "An den Chat gesendet."
+    "Sent to the conversation." : "An den Chat gesendet.",
+    "Informational events" : "Informative Termine",
+    "Event without details" : "Termin ohne Details",
+    "You are not a participant." : "Du nimmst nicht teil.",
+    "You declined." : "Du hast abgelehnt.",
+    "Busy in Nextcloud" : "In Nextcloud gebucht",
+    "Nextcloud shows the indicated time as busy to people who invite you." : "Nextcloud zeigt diesen Zeitraum als gebucht an, wenn dich jemand einlädt.",
+    "Nextcloud shows the indicated time as busy to people who invite you. Tell the user before scheduling a meeting at that time." : "Nextcloud zeigt diesen Zeitraum als gebucht an, wenn dich jemand einlädt. Informiere den Benutzer, bevor du für diesen Zeitraum eine Besprechung planst."
 },
 "nplurals=2; plural=(n != 1);");

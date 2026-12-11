@@ -78,7 +78,8 @@ final class AvailabilityInstantTest extends TestCase {
 		$users->method('getByEmail')->willReturnCallback(static fn ($email) => array_values(array_filter($accounts, static fn ($user) => $user->getEMailAddress() === $email)));
 		$policy = $this->createMock(GrantPolicy::class);
 		$policy->method('scopeItems')->willReturn(null);
-		return new AvailabilityQuery($policy, new AvailabilityParticipants($users), new CalendarAvailability($this->native()));
+		$native = $this->native();
+		return new AvailabilityQuery($policy, new AvailabilityParticipants($users), new CalendarAvailability($native), $native);
 	}
 
 	/**

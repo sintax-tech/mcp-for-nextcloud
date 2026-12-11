@@ -13,8 +13,7 @@ use OCA\Mcp\Mcp\Apps\{ChatAppResources, ToolUi};
 use OCA\Mcp\Mcp\Tools\Results\ToolResult;
 
 /**
- * One bounded page of checked windows for the chat view. The payload carries
- * aggregate verdicts and dates only. The original JSON text stays intact.
+ * One bounded page of checked windows for the chat view, with optional actor-only participation details.
  *
  * @phpstan-type Slot array{start:string,end:string,localStart:string,localEnd:string,status:'free'|'busy'|'unknown'}
  * @phpstan-type Navigation array{days:1|7|null,previous:?array{start:string,end:string},next:?array{start:string,end:string},today?:?array{start:string,end:string}}
@@ -54,7 +53,7 @@ final class AvailabilityView {
 	}
 
 	/**
-	 * @param array<string, mixed> $fallback unchanged text response data
+	 * @param array<string, mixed> $fallback aggregate text response data
 	 * @param DateTimeImmutable $start start of the check or search horizon
 	 * @param DateTimeImmutable $end end of that same window
 	 * @param DateTimeZone $zone the explicitly requested display zone
@@ -62,15 +61,16 @@ final class AvailabilityView {
 	 * @param bool $actorIncluded whether the authenticated account was among the checked participants
 	 * @param bool $suggest whether the view is a suggestion search with working hours
 	 * @param int|null $nextIndex continuation within the same search, if available
+	 * @param array<string,mixed> $personal Personal busy ranges, informational events and native conflicts, when admitted.
 	 * @return array<string, mixed> text fallback and chat view data
 	 */
-	public static function result(array $fallback, DateTimeImmutable $start, DateTimeImmutable $end, DateTimeZone $zone, array $slots, bool $actorIncluded, bool $suggest = false, ?int $nextIndex = null): array {
+	public static function result(array $fallback, DateTimeImmutable $start, DateTimeImmutable $end, DateTimeZone $zone, array $slots, bool $actorIncluded, bool $suggest = false, ?int $nextIndex = null, array $personal = []): array {
 		$start = $start->setTimezone($zone);
 		$end = $end->setTimezone($zone);
 		$oneDay = $start->format('Y-m-d') === $end->setTimestamp($end->getTimestamp() - 1)->format('Y-m-d');
 		$navigation = $suggest && !$oneDay ? self::searchNavigation($start, $end) : self::dayNavigation($start, $end, $suggest);
 		$navigation['today'] = self::today($start, $end, $suggest);
-		return ToolResult::json($fallback) + ['structuredContent' => [self::RESULT_KEY => [
+		return ToolResult::json($fallback + $personal) + ['structuredContent' => [self::RESULT_KEY => [
 			'mode' => $suggest ? 'suggest' : 'check',
 			'timezone' => $zone->getName(),
 			'start' => self::utc($start),
@@ -79,7 +79,7 @@ final class AvailabilityView {
 			'actorIncluded' => $actorIncluded,
 			'navigation' => $navigation,
 			'nextIndex' => $nextIndex,
-		]]];
+		] + $personal]];
 	}
 
 	/**

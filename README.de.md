@@ -19,6 +19,10 @@ Claude und andere MCP-Clients arbeiten mit deinen Dateien, Notizen, Kalendern, K
 
 ---
 
+## Neu in 1.7.1
+
+- **Kalenderverfügbarkeit nach Teilnahme.** Mit Lesezugriff auf den Kalender blockiert ein Termin deine Zeit, wenn du ihn organisierst oder teilnimmst, ohne abzusagen. Termine ohne Teilnehmende blockieren Zeit in eigenen Kalendern. Reservierungen in freigegebenen Raumkalendern können als informative Termine angezeigt werden. Chat-Karte und Text weisen darauf hin, wenn Nextcloud den Zeitraum für Personen, die dich einladen, weiterhin als gebucht anzeigt. Für andere Personen gilt die Frei-/Gebucht-Auskunft von Nextcloud.
+
 ## Neu in 1.7.0
 
 - **Chat-Ansichten (MCP Apps).** Prüfe geplante Änderungen und ihre Ergebnisse, frage Kalenderverfügbarkeiten ab und durchsuche Dateien in kompatiblen Chats. Die Ansichten sind standardmäßig aktiviert und lassen sich in der Übersicht der Verwaltung abschalten. Sie übernehmen das Design des Chats und Name, Akzentfarbe und Logo der Nextcloud-Instanz. Sie funktionieren in Claude und in ChatGPT-Tarifen mit MCP-Apps-Unterstützung. Andere Clients erhalten die gewohnte Textantwort. Bei ausgeschalteten Ansichten wird wie in 1.6.0 nur Text angezeigt.

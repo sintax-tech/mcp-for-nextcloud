@@ -19,6 +19,10 @@ Deja que Claude y otros clientes MCP trabajen con tus archivos, notas, calendari
 
 ---
 
+## Novedades de la 1.7.1
+
+- **Disponibilidad del Calendario según tu participación.** Con acceso de lectura al Calendario, un evento ocupa tu horario cuando lo organizas o participas sin rechazar la invitación. Los eventos sin participantes ocupan tiempo en tus propios calendarios. Las reservas de salas compartidas pueden aparecer como eventos informativos. La tarjeta del chat y el texto avisan cuando Nextcloud sigue mostrando ese horario como ocupado para quienes te inviten. La disponibilidad de otras personas usa el servicio de libre y ocupado de Nextcloud.
+
 ## Novedades de la 1.7.0
 
 - **Vistas en el chat (MCP Apps).** Revisa planes y comprobantes de cambios, consulta la disponibilidad del Calendario y explora Archivos en chats compatibles. Las vistas están activadas de forma predeterminada y el administrador puede desactivarlas en la vista general. Siguen el tema del chat y usan la marca de la instancia de Nextcloud. Funcionan en Claude y en los planes de ChatGPT compatibles con MCP Apps. Los demás clientes reciben el texto habitual. Al desactivar las vistas, la presentación vuelve a ser solo de texto, como en la 1.6.0.

@@ -9,6 +9,10 @@ Version for **Nextcloud 34 and 35**, the versions supported in 1.7.0. `info.xml`
 
 The exact URL of the instance appears on the administration and personal pages.
 
+## What's new in 1.7.1
+
+- **Calendar availability uses your participation.** With Calendar read access, an appointment blocks your time when you organize it or participate without declining. An event without participants blocks time on a calendar you own. Shared room reservations can appear as informational events. The chat card and text warn you when Nextcloud still shows you as busy to people who invite you. Availability for other people uses Nextcloud’s free/busy service.
+
 ## What's new in 1.7.0
 
 - **Chat views (MCP Apps).** Review planned changes and receipts, check Calendar availability and browse Files in compatible chats. The administrator can turn views off in Overview. They are on by default and follow the chat theme, with the Nextcloud instance's branding. Views work in Claude and on ChatGPT plans with MCP Apps support. Other clients receive the usual text. Turning views off keeps the text-only presentation used in 1.6.0.

@@ -71,7 +71,7 @@ final class AvailabilityChatContractTest extends TestCase {
 			return $body['body']['result'];
 		};
 
-		foreach ($this->windows() as $tool => [$args, $original]) {
+		foreach ($this->windows('bob') as $tool => [$args, $original]) {
 			$result = $call($tool, $args);
 			if ($modern) {
 				self::assertSame('complete', $result['resultType']);
@@ -89,6 +89,17 @@ final class AvailabilityChatContractTest extends TestCase {
 			self::assertSame(ToolResult::json($original), $result);
 		}
 
+		foreach ($this->windows(self::ACCOUNT) as $tool => [$args, $original]) {
+			$result = $call($tool, $args);
+			$text = json_decode($result['content'][0]['text'], true, flags: JSON_THROW_ON_ERROR);
+			$personal = ['busy' => [], 'informative' => [], 'native_busy_conflicts' => []];
+			self::assertSame($original + $personal, $text);
+			if ($hasView) {
+				self::assertSame($personal, array_intersect_key($result['structuredContent']['calendarAvailability'], $personal));
+			} else {
+				self::assertArrayNotHasKey('calendarAvailability', $result['structuredContent'] ?? []);
+			}
+		}
 		$overview = $call('mcp_guide', []);
 		self::assertStringContainsString('calendar_suggest_times once', implode(' ', $overview['structuredContent']['modules'][0]['notes']));
 		self::assertSame($hasView, str_contains(implode(' ', $overview['structuredContent']['modules'][0]['notes']), 'availability timeline'));
@@ -103,18 +114,18 @@ final class AvailabilityChatContractTest extends TestCase {
 	/**
 	 * @return iterable<string, array{array<string,mixed>,array<string,mixed>}> requests and the pre-view text payloads
 	 */
-	private function windows(): iterable {
+	private function windows(string $participant): iterable {
 		$start = new DateTimeImmutable('next Monday 09:00', new DateTimeZone('UTC'));
 		$from = $start->format(DATE_ATOM);
 		$to = $start->modify('+30 minutes')->format(DATE_ATOM);
-		$args = ['participants' => [self::ACCOUNT], 'timezone' => 'UTC'];
+		$args = ['participants' => [$participant], 'timezone' => 'UTC'];
 		yield 'calendar_check_availability' => [$args + ['start' => $from, 'end' => $to], [
 			'start' => $from, 'end' => $to, 'timezone' => 'UTC',
-			'participants' => [['participant' => self::ACCOUNT, 'status' => 'unknown']], 'complete' => false,
+			'participants' => [['participant' => $participant, 'status' => 'unknown']], 'complete' => false,
 		]];
 		yield 'calendar_suggest_times' => [$args + ['from' => $from, 'to' => $to, 'duration_minutes' => 30, 'step_minutes' => 30,
 			'working_hours' => ['weekdays' => [1], 'start' => '09:00', 'end' => '09:30']], [
-			'timezone' => 'UTC', 'actor_included' => true, 'suggestions' => [],
+			'timezone' => 'UTC', 'actor_included' => $participant === self::ACCOUNT, 'suggestions' => [],
 			'coverage' => ['from_index' => 0, 'to_index' => 1, 'total_candidates' => 1, 'examined' => 1, 'unknown_windows' => 1],
 			'partial' => true, 'truncated' => false, 'next_index' => null, 'continuation' => null,
 		]];
@@ -130,14 +141,18 @@ final class AvailabilityChatContractTest extends TestCase {
 		$actor->method('getUID')->willReturn(self::ACCOUNT);
 		$actor->method('isEnabled')->willReturn(true);
 		$actor->method('getEMailAddress')->willReturn('alice@example.invalid');
+		$third = $this->createStub(IUser::class);
+		$third->method('getUID')->willReturn('bob');
+		$third->method('isEnabled')->willReturn(true);
+		$third->method('getEMailAddress')->willReturn('bob@example.invalid');
 		$users = $this->createStub(IUserManager::class);
-		$users->method('get')->willReturn($actor);
-		$users->method('getByEmail')->willReturn([$actor]);
+		$users->method('get')->willReturnMap([[self::ACCOUNT, $actor], ['bob', $third]]);
+		$users->method('getByEmail')->willReturnMap([['alice@example.invalid', [$actor]], ['bob@example.invalid', [$third]]]);
 		$native = $this->createStub(AvailabilitySource::class);
 		$native->method('checkAvailability')->willReturn([]);
 		$container = $this->createStub(ContainerInterface::class);
 		$window = new AvailabilityWindow();
-		$query = new AvailabilityQuery($policy, new AvailabilityParticipants($users), new CalendarAvailability($container));
+		$query = new AvailabilityQuery($policy, new AvailabilityParticipants($users), new CalendarAvailability($container), $container);
 		$container->method('get')->willReturnMap([
 			[AvailabilitySource::class, $native],
 			[CheckAvailability::class, new CheckAvailability(new CheckAvailabilityHandler($query, $window))],

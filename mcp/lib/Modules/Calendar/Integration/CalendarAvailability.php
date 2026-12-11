@@ -27,17 +27,36 @@ final class CalendarAvailability {
 	 * @return array<string, bool|null> normalized address to verdict; missing or conflicting results remain unknown
 	 */
 	public function check(DateTimeImmutable $start, DateTimeImmutable $end, IUser $organizer, array $emails): array {
-		if ($emails === []) return [];
+		return $this->window($start, $end, $organizer, $emails)['verdicts'];
+	}
+
+	/**
+	 * @param DateTimeImmutable $start Inclusive start.
+	 * @param DateTimeImmutable $end Exclusive end.
+	 * @param IUser $organizer Authenticated actor.
+	 * @param list<string> $emails Verified local account addresses.
+	 * @param string|null $actorEmail The actor's checked address, if personal comparison is in use.
+	 * @return array{verdicts:array<string,bool|null>,actorBusy:list<array{int,int}>|null} Aggregate native verdicts and optional actor-only evidence.
+	 */
+	public function window(DateTimeImmutable $start, DateTimeImmutable $end, IUser $organizer, array $emails, ?string $actorEmail = null): array {
+		if ($emails === []) return ['verdicts' => [], 'actorBusy' => null];
 		// Sabre writes an offset-only zone as an unresolvable TZID and reads it back as UTC wall time; UTC keeps the instant.
 		$utc = new DateTimeZone('UTC');
 		$results = $this->container->get(AvailabilitySource::class)->checkAvailability($start->setTimezone($utc), $end->setTimezone($utc), $organizer, $emails);
 		$verdicts = [];
+		$actorBusy = null;
+		$seenActor = false;
 		foreach ($results as $result) {
 			$email = AvailabilityAttendees::address($result->getAttendeeEmail());
 			if (!in_array($email, $emails, true)) continue;
 			$value = $result->isAvailable();
 			$verdicts[$email] = array_key_exists($email, $verdicts) && $verdicts[$email] !== $value ? null : $value;
+			if ($email === $actorEmail) {
+				$periods = $result instanceof AvailabilityResult ? $result->busyPeriods : null;
+				$actorBusy = !$seenActor || $actorBusy === $periods ? $periods : null;
+				$seenActor = true;
+			}
 		}
-		return $verdicts;
+		return ['verdicts' => $verdicts, 'actorBusy' => $actorBusy];
 	}
 }

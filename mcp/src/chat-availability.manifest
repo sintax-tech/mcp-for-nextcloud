@@ -3,4 +3,5 @@
 chat/bridge.js
 chat/presentation.js
 chat/branding.js
+chat/availability-personal.js
 chat/availability.js

@@ -64,6 +64,6 @@ final class CalendarAvailabilityFixture {
 			static fn ($user) => $user !== null && $user->getEMailAddress() === $email,
 		)));
 		$container->method('get')->with(AvailabilitySource::class)->willReturn($manager);
-		return new AvailabilityQuery($policy, new AvailabilityParticipants($users), new CalendarAvailability($container));
+		return new AvailabilityQuery($policy, new AvailabilityParticipants($users), new CalendarAvailability($container), $container);
 	}
 }

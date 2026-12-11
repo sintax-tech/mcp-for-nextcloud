@@ -34,12 +34,20 @@ final class SuggestTimesHandler {
 			$candidates = $this->candidates->build($search);
 			$index = $search['index'];
 			if ($index > count($candidates)) throw new CalendarArgumentException(Translator::t('Provide a valid next candidate index.'));
+			$limit = min(count($candidates), $index + 32);
+			$personal = $index < $limit
+				? $this->availability->personal($audience, $candidates[$index]['start'], $candidates[$limit - 1]['end'])
+				: null;
 			$suggestions = [];
 			$checked = [];
+			$windows = $conflicts = [];
 			$examined = $unknown = 0;
-			while ($index < count($candidates) && $examined < 32 && count($suggestions) < 5) {
+			while ($index < $limit && count($suggestions) < 5) {
 				$window = $candidates[$index++];
-				$rows = $this->availability->check($audience, $window['start'], $window['end']);
+				$result = $this->availability->check($audience, $window['start'], $window['end'], $personal);
+				$rows = $result['participants'];
+				$windows[] = [$window['start']->getTimestamp(), $window['end']->getTimestamp()];
+				array_push($conflicts, ...$result['conflicts']);
 				$slot = AvailabilityView::slot($window['start'], $window['end'], $rows, $search['zone']);
 				$checked[] = $slot;
 				$examined++;
@@ -49,14 +57,15 @@ final class SuggestTimesHandler {
 				}
 			}
 			$truncated = $index < count($candidates);
-			$actorIncluded = in_array(strtolower((string)$audience['organizer']->getEMailAddress()), $audience['people'], true);
+			$actorIncluded = $this->availability->includesActor($audience);
 			return AvailabilityView::result([
 				'timezone' => $search['zone']->getName(), 'actor_included' => $actorIncluded, 'suggestions' => $suggestions,
 				'coverage' => ['from_index' => $search['index'], 'to_index' => $index, 'total_candidates' => count($candidates), 'examined' => $examined, 'unknown_windows' => $unknown],
 				'partial' => $search['index'] > 0 || $truncated || $unknown > 0, 'truncated' => $truncated,
 				'next_index' => $truncated ? $index : null,
 				'continuation' => $truncated ? array_replace($arguments, ['next_index' => $index]) : null,
-			], $search['from'], $search['to'], $search['zone'], $checked, $actorIncluded, true, $truncated ? $index : null);
+			], $search['from'], $search['to'], $search['zone'], $checked, $actorIncluded, true, $truncated ? $index : null,
+				$personal?->details($windows, $conflicts) ?? []);
 		});
 	}
 }

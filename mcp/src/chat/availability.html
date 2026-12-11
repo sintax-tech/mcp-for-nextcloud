@@ -41,6 +41,9 @@ SPDX-License-Identifier: AGPL-3.0-or-later AND Apache-2.0
 		}
 		.mcp-slot[data-status="free"], .mcp-key-free::before { background: var(--mcp-tint); }
 		.mcp-slot[data-status="free"] { border: 1px dashed var(--mcp-accent); }
+		.mcp-slot[data-status="informative"] { border-inline-start: 0.25em solid var(--mcp-muted); }
+		.mcp-informative-detail { flex-basis: 100%; overflow-wrap: anywhere; }
+		.mcp-native-warning { margin-block: 0.65em; }
 		.mcp-slot[data-status="free"]:hover:not([aria-disabled="true"]), .mcp-slot[aria-pressed="true"] {
 			background: var(--mcp-brand-color);
 			color: var(--mcp-accent-text);
@@ -70,6 +73,11 @@ SPDX-License-Identifier: AGPL-3.0-or-later AND Apache-2.0
 			<p id="mcp-availability-audience" class="mcp-muted"></p>
 		</div>
 		<div id="mcp-availability-slots"></div>
+		<section id="mcp-availability-informative" aria-labelledby="mcp-availability-informative-label" hidden>
+			<h2 id="mcp-availability-informative-label" class="mcp-muted" data-i18n="Informational events">Informational events</h2>
+			<ol id="mcp-availability-informative-list" class="mcp-timeline" role="list"></ol>
+		</section>
+		<div id="mcp-availability-native-warning" class="mcp-native-warning" hidden></div>
 		<div id="mcp-availability-legend" class="mcp-legend mcp-muted" hidden>
 			<span id="mcp-availability-key-free" class="mcp-key-free" data-i18n="Free to select">Free to select</span>
 			<span id="mcp-availability-key-busy" class="mcp-key-busy" data-i18n="Busy (details hidden)">Busy (details hidden)</span>
@@ -93,6 +101,11 @@ SPDX-License-Identifier: AGPL-3.0-or-later AND Apache-2.0
 		<span data-i18n="Free"></span>
 		<span data-i18n="Busy"></span>
 		<span data-i18n="Unknown"></span>
+		<span data-i18n="Event without details"></span>
+		<span data-i18n="You are not a participant."></span>
+		<span data-i18n="You declined."></span>
+		<span data-i18n="Busy in Nextcloud"></span>
+		<span data-i18n="Nextcloud shows the indicated time as busy to people who invite you."></span>
 		<span data-i18n="Selected"></span>
 		<span data-i18n="Sending the selected time…"></span>
 		<span data-i18n="Selected time sent to the chat."></span>

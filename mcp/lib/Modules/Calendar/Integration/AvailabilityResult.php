@@ -11,8 +11,10 @@ use OCP\Calendar\IAvailabilityResult;
 
 /** Immutable projection of one native VFREEBUSY response, with no event content. */
 final class AvailabilityResult implements IAvailabilityResult {
-	/** @param string $email response recipient @param bool $available native isFree verdict */
-	public function __construct(private string $email, private bool $available) {}
+	/** @param string $email Response recipient. @param bool $available Native isFree verdict.
+	 * @param list<array{int,int}>|null $busyPeriods Native actor intervals, or null when detailed evidence was unavailable.
+	 */
+	public function __construct(private string $email, private bool $available, public readonly ?array $busyPeriods = null) {}
 
 	/** @return string recipient exactly as reported by the native response */
 	public function getAttendeeEmail(): string { return $this->email; }

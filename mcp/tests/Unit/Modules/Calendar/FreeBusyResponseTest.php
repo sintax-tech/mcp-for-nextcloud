@@ -54,6 +54,35 @@ final class FreeBusyResponseTest extends TestCase {
 		self::assertFalse($results[1]->isAvailable());
 	}
 
+	/** @return void Detailed native periods are limited to the requesting account and clipped to the checked interval. */
+	public function testOnlyActorBusyPeriodsAreKept(): void {
+		$windowStart = new DateTimeImmutable('next Monday 12:00 UTC');
+		$windowEnd = $windowStart->modify('+1 hour');
+		$ical = static fn (DateTimeImmutable $time): string => $time->format('Ymd\THis\Z');
+		$range = "FREEBUSY;FBTYPE=BUSY-TENTATIVE:" . $ical($windowStart->modify('-15 minutes')) . "/PT30M,"
+			. $ical($windowStart->modify('+15 minutes')) . "/PT15M\r\n";
+		$range .= "FREEBUSY;FBTYPE=FREE:" . $ical($windowStart) . "/PT1H\r\n";
+		$actor = strtr($this->row($range), [
+			'bob@example.invalid' => 'alice@example.invalid', '20270601T120000Z' => $ical($windowStart), '20270601T130000Z' => $ical($windowEnd),
+		]);
+		$results = (new FreeBusyResponse())->read($this->xml($actor . $this->row($range)), $windowStart, $windowEnd, 'ALICE@example.invalid');
+		self::assertCount(2, $results);
+		self::assertSame([[$windowStart->getTimestamp(), $windowStart->modify('+30 minutes')->getTimestamp()]], $results[0]->busyPeriods);
+		self::assertNull($results[1]->busyPeriods);
+		self::assertFalse($results[1]->isAvailable());
+	}
+
+	/** @return void A successful response is usable as personal comparison evidence only when it covers the request. */
+	public function testIncompleteCoveragePreservesTheNativeVerdictWithoutPersonalEvidence(): void {
+		$end = new DateTimeImmutable('next Monday 13:00 UTC');
+		$row = strtr($this->row(''), [
+			'20270601T120000Z' => $end->modify('-1 hour')->format('Ymd\THis\Z'), '20270601T130000Z' => $end->format('Ymd\THis\Z'),
+		]);
+		$result = (new FreeBusyResponse())->read($this->xml($row), $end->modify('-90 minutes'), $end, 'bob@example.invalid')[0];
+		self::assertTrue($result->isAvailable());
+		self::assertNull($result->busyPeriods);
+	}
+
 	/** @return iterable<string,array{string}> successful but malformed data must fail closed */
 	public static function invalid(): iterable {
 		yield 'non XML' => ['broken'];

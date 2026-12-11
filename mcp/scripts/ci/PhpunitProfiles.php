@@ -163,8 +163,8 @@ final class PhpunitProfiles {
 		$filter = self::filters()[$profile] ?? self::filters(sharded: true)[$profile] ?? throw new \RuntimeException('Unknown PHPUnit profile');
 		$environment = getenv();
 		$php = [PHP_BINARY, '-d', 'opcache.enable_cli=1'];
-		if (PHP_VERSION_ID < 80400 && str_starts_with($profile, 'supported')) {
-			// setup-php presets tracing JIT. The supported shards passed the local crash points with only JIT disabled.
+		if (PHP_VERSION_ID < 80400) {
+			// The setup-php tracing JIT is a suspected trigger for the PHP 8.2 and 8.3 CI crashes.
 			array_push($php, '-d', 'opcache.jit=disable');
 		}
 		if ($profile === 'oracle') {
@@ -181,8 +181,12 @@ final class PhpunitProfiles {
 		if (str_starts_with($profile, 'dev') && !function_exists('pcntl_alarm')) {
 			fwrite(STDERR, "Warning: pcntl is unavailable; dev test timeouts are disabled.\n");
 		}
-		$process = proc_open([...$command, '--filter', $filter, '--cache-directory', $work . '/cache/' . $profile,
-			'--log-junit', $work . '/' . $profile . '.xml'], $descriptors, $pipes, null, $environment);
+		array_push($command, '--filter', $filter, '--cache-directory', $work . '/cache/' . $profile,
+			'--log-junit', $work . '/' . $profile . '.xml');
+		if (str_starts_with($profile, 'supported')) {
+			array_push($command, '--log-events-text', $work . '/' . $profile . '.events.txt');
+		}
+		$process = proc_open($command, $descriptors, $pipes, null, $environment);
 		if (!is_resource($process)) {
 			throw new \RuntimeException('Cannot start PHPUnit profile: ' . $profile);
 		}

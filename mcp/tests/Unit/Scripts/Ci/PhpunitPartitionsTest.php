@@ -156,22 +156,56 @@ final class PhpunitPartitionsTest extends TestCase {
 		PhpunitCoverage::verifyReports(['probe' => [$id]], ['probe' => $file]);
 	}
 
-	/** @return void Supported profiles keep their startup limits and avoid tracing JIT on PHP 8.2 and 8.3. */
-	public function testRunForwardsTheSupportedProfileToPhpunit(): void {
+	/** @return void Every profile preserves its startup limits and only PHP 8.2 and 8.3 override the JIT preset. */
+	public function testRunForwardsProfileStartupSettingsToPhpunit(): void {
 		$app = $this->work . '/app';
 		mkdir($app . '/vendor/bin', recursive: true);
-		file_put_contents($app . '/vendor/bin/phpunit', '<?php file_put_contents($argv[2] . ".invocation", json_encode([$argv, ini_get("post_max_size"), ini_get("upload_max_filesize"), ini_get("opcache.enable_cli"), ini_get("opcache.jit")]));');
+		mkdir($app . '/tests/Unit/Contract/Oracle', recursive: true);
+		mkdir($this->work . '/without-intl');
+		$child = <<<'PHP'
+			<?php
+			$report = $argv[array_search('--log-junit', $argv, true) + 1];
+			file_put_contents($report . '.invocation', json_encode([
+				$argv, ini_get('post_max_size'), ini_get('upload_max_filesize'), ini_get('opcache.enable_cli'), ini_get('opcache.jit'),
+			]));
+			PHP;
+		file_put_contents($app . '/vendor/bin/phpunit', $child);
+		file_put_contents($app . '/tests/Unit/Contract/Oracle/OracleUnitRunner.php', $child);
+
+		// Retain extensions such as OPcache when the fixture oracle switches scan directories.
+		foreach (array_filter(array_map('trim', explode(',', php_ini_scanned_files() ?: ''))) as $i => $path) {
+			copy($path, sprintf('%s/without-intl/%03d.ini', $this->work, $i));
+		}
+		// Model the tracing preset without allocating a JIT buffer in the fixtures.
+		$preset = "opcache.jit=1235\nopcache.jit_buffer_size=0\n";
+		file_put_contents($this->work . '/zz-jit.ini', $preset);
+		file_put_contents($this->work . '/without-intl/zz-jit.ini', $preset);
+		$scan = getenv('PHP_INI_SCAN_DIR');
+		$scanWithPreset = ($scan === false ? PHP_CONFIG_FILE_SCAN_DIR : $scan) . PATH_SEPARATOR . $this->work;
 		$filters = PhpunitProfiles::filters() + PhpunitProfiles::filters(sharded: true);
-		foreach (['supported', 'supported-modules', 'supported-rest'] as $profile) {
-			self::assertSame(0, PhpunitProfiles::run($app, $this->work, $profile));
-			[$args, $post, $upload, $opcache, $jit] = json_decode(file_get_contents($this->work . '/phpunit.xml.invocation'), true, flags: JSON_THROW_ON_ERROR);
-			self::assertSame(['50M', '50M'], [$post, $upload]);
-			self::assertSame('1', $opcache);
-			if (PHP_VERSION_ID < 80400) {
-				self::assertSame('disable', $jit, $profile);
+		putenv('PHP_INI_SCAN_DIR=' . $scanWithPreset);
+		try {
+			foreach ($filters as $profile => $filter) {
+				self::assertSame(0, PhpunitProfiles::run($app, $this->work, $profile));
+				$report = $this->work . '/' . $profile . '.xml';
+				[$args, $post, $upload, $opcache, $jit] = json_decode(file_get_contents($report . '.invocation'), true, flags: JSON_THROW_ON_ERROR);
+				if ($profile !== 'oracle') {
+					$limit = $profile === 'recordings' ? '8M' : '50M';
+					self::assertSame([$limit, $limit], [$post, $upload], $profile);
+				}
+				self::assertSame('1', $opcache, $profile);
+				self::assertSame(PHP_VERSION_ID < 80400 ? 'disable' : '1235', $jit, $profile);
+				self::assertContains($filter, $args);
+				self::assertContains($report, $args);
+				if (str_starts_with($profile, 'supported')) {
+					self::assertContains('--log-events-text', $args);
+					self::assertContains($this->work . '/' . $profile . '.events.txt', $args);
+				} else {
+					self::assertNotContains('--log-events-text', $args);
+				}
 			}
-			self::assertContains($filters[$profile], $args);
-			self::assertContains($this->work . '/' . $profile . '.xml', $args);
+		} finally {
+			putenv($scan === false ? 'PHP_INI_SCAN_DIR' : 'PHP_INI_SCAN_DIR=' . $scan);
 		}
 	}
 

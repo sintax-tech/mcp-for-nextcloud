@@ -8,6 +8,8 @@ The complete suite runs on [GitHub Actions](../../../.github/workflows/integrati
 
 Each of those eight cells is split into two to four shards with separate runners, databases and Nextcloud instances. Balance directories in `PhpunitIntegration::GROUPS` in `mcp/scripts/ci/PhpunitIntegration.php`. New directories go into the last shard until they are added to the map. Compat, OAuth, Policy and Last stay together in the order set by `phpunit.xml`. The two calendar-fold probes still select `ReleaseUpgradeTest`.
 
+Shards can run test directories on separate instances. Each directory must provision the fixtures its tests use, such as calendars or user policies. See [PersonalCalendarFixture](Routines/PersonalCalendarFixture.php) for an example.
+
 The Integration verify job reconciles the official inventories and JUnit reports per cell and probe. It requires one report for each shard and one result for each inventoried test or dataset. Keep the exact list of conditional skips in `PhpunitIntegration::expectedSkips()` in sync with the cells where those conditions apply.
 
 For either execution path, `ci/harness.sh` starts a disposable official Nextcloud container and database, pinned by digest, installs or

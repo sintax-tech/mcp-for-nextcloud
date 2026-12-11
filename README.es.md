@@ -23,7 +23,7 @@ Deja que Claude y otros clientes MCP trabajen con tus archivos, notas, calendari
 
 - **Disponibilidad del Calendario según tu participación.** Con acceso de lectura al Calendario, un evento ocupa tu horario cuando lo organizas o participas sin rechazar la invitación. Los eventos sin participantes ocupan tiempo en tus propios calendarios. Las reservas de salas compartidas pueden aparecer como eventos informativos. La tarjeta del chat y el texto avisan cuando Nextcloud sigue mostrando ese horario como ocupado para quienes te inviten. La disponibilidad de otras personas usa el servicio de libre y ocupado de Nextcloud.
 - **Deck y Agenda en el chat.** Explora los tableros de Deck con paginación por lista y abre una tarjeta para usarla en la conversación. Consulta los eventos por día o por semana, comprueba en cuáles participas y elige un evento que puedas leer. Las vistas respetan tus permisos y exclusiones.
-- **Respuestas a planes en el chat.** En chats compatibles, usa **Confirmar cambio** o **Cancelar** en la tarjeta del plan para enviar tu respuesta como mensaje visible. El asistente comprueba que la respuesta corresponda al plan pendiente más reciente y el servidor aplica las comprobaciones habituales antes de guardar un cambio confirmado.
+- **Respuestas a planes en el chat.** En chats compatibles, usa **Confirmar cambio** o **Cancelar** en la tarjeta del plan para enviar tu respuesta como mensaje visible. El asistente comprueba que la respuesta corresponda al plan pendiente más reciente y el servidor aplica las comprobaciones habituales antes de guardar un cambio confirmado. La vista solo envía tu respuesta al chat. Nunca guarda datos ni llama a herramientas de escritura.
 
 | Claro | Oscuro |
 | --- | --- |

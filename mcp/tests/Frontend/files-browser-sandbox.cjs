@@ -50,11 +50,13 @@ function mountFiles(html, branding = {}) {
 			setAttribute: (name, value) => attributes.set(name, value),
 			removeAttribute: (name) => attributes.delete(name),
 			getAttribute: (name) => attributes.get(name),
+			append(...children) { this.children.push(...children) },
+			querySelector(selector) { return this.children.find((child) => child.tag === selector) },
 			replaceChildren(...children) {
-				for (const child of this.children) child.querySelector('button').isConnected = false
+				for (const child of this.children) if (child.querySelector('button')) child.querySelector('button').isConnected = false
 				this.children = children
 			},
-			querySelectorAll(selector) { return this.children.map((item) => item.querySelector(selector)) },
+			querySelectorAll(selector) { return this.children.map((item) => item.querySelector(selector)).filter(Boolean) },
 		}
 	}
 	function row() {
@@ -70,6 +72,7 @@ function mountFiles(html, branding = {}) {
 		const key = rest.match(/data-i18n="([^"]+)"/)?.[1]
 		if (key) {
 			element.textContent = element.dataset.i18n = key
+			element.dataset.i18nAttribute = rest.match(/data-i18n-attribute="([^"]+)"/)?.[1]
 			i18n.push(element)
 		}
 		element.hidden = /\bhidden\b/.test(rest)
@@ -78,7 +81,7 @@ function mountFiles(html, branding = {}) {
 	nodes.get('mcp-files-row').content = { firstElementChild: { cloneNode: row } }
 	nodes.get('mcp-translations').textContent = html.match(/id="mcp-translations">([^<]*)<\/script>/)[1]
 	nodes.get('mcp-branding').textContent = JSON.stringify(branding)
-	const document = { documentElement: root, querySelectorAll: () => i18n, getElementById: (id) => nodes.get(id) }
+	const document = { documentElement: root, querySelectorAll: () => i18n, getElementById: (id) => nodes.get(id), createElement: node }
 	const getComputedStyle = () => ({ getPropertyValue: () => root.dataset.theme === 'dark' ? '#171717' : '#ffffff' })
 	const script = html.match(/<script>([\s\S]*?)<\/script>/)[1]
 	vm.runInNewContext(script, { document, window, getComputedStyle })

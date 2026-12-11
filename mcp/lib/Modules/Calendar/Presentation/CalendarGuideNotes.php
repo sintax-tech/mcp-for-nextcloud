@@ -20,11 +20,11 @@ final class CalendarGuideNotes {
 	 */
 	public static function notes(): array {
 		return [
-			'When the administrator enables chat views and the client supports MCP Apps, the chat can display an event write plan and its receipt. Participant and scheduling details are limited to the readable plan. Ask for approval in chat.',
+			'When the administrator enables chat views and the client supports MCP Apps, the chat can display an event write plan and its receipt. Participant and scheduling details are limited to the readable plan. Ask for approval in chat. A receipt can link to a readable event in Nextcloud.',
 			AvailabilitySchema::NOTE,
 			SuggestionSchema::NOTE,
 			new ToolGuideNote(['calendar_check_availability', 'calendar_suggest_times'],
-				'In compatible chats, the availability grid shows checked windows in the requested timezone. Choosing a free '
+				'For availability over a day or period, call calendar_suggest_times once across the requested horizon. Use calendar_check_availability for one specific proposed slot. In compatible chats, the availability timeline shows only returned windows in the requested timezone. Choosing a free '
 				. 'slot shares its time with the conversation. If the user is scheduling an event, show the '
 				. 'calendar_create_event plan for that time and wait for separate explicit approval.', requiresChatApps: true),
 			'Calendars are addressed by path: calendar_list_calendars gives the paths of this user. Events are '

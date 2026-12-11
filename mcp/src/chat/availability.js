@@ -18,6 +18,7 @@
 	const rows = node('slots')
 	const navigation = node('navigation')
 	const previous = node('previous')
+	const today = node('today')
 	const next = node('next')
 	const more = node('more')
 	const feedback = node('feedback')
@@ -84,63 +85,74 @@
 		const locale = document.documentElement.lang
 		const timeZone = displayZone
 		const date = new Intl.DateTimeFormat(locale, { timeZone, weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })
-		const clock = new Intl.DateTimeFormat(locale, { timeZone, hour: 'numeric', minute: '2-digit', timeZoneName: 'shortOffset' })
-		const secondsClock = new Intl.DateTimeFormat(locale, { timeZone, hour: 'numeric', minute: '2-digit', second: '2-digit', timeZoneName: 'shortOffset' })
+		const clock = new Intl.DateTimeFormat(locale, { timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+		const secondsClock = new Intl.DateTimeFormat(locale, { timeZone, hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' })
 		const startDay = date.format(Date.parse(page.start))
 		const endDay = date.format(Date.parse(page.end) - 1)
 		node('dates').textContent = startDay === endDay ? startDay : startDay + ' – ' + endDay
-		node('zone').textContent = timeZone
+		const zoneOffset = new Intl.DateTimeFormat(locale, { timeZone, timeZoneName: 'shortOffset' })
+		const offsetAt = (instant) => zoneOffset.formatToParts(instant).find((part) => part.type === 'timeZoneName')?.value
+		const offsets = [...new Set([offsetAt(Date.parse(page.start)), offsetAt(Date.parse(page.end) - 1)])].filter(Boolean)
+		node('zone').textContent = offsets.length > 0 ? timeZone + ' (' + offsets.join(' / ') + ')' : timeZone
 		node('audience').textContent = page.actorIncluded ? '' : translate('Your calendar was not included.')
 		const [previousLabel, nextLabel] = navigationLabels.get(page.navigation?.days) ?? ['Previous period', 'Next period']
-		previous.textContent = translate(previousLabel)
-		next.textContent = translate(nextLabel)
+		previous.setAttribute('aria-label', translate(previousLabel))
+		next.setAttribute('aria-label', translate(nextLabel))
 		enable(previous, canBrowse && !reading && !sending && isRange(page.navigation?.previous))
+		enable(today, canBrowse && !reading && !sending && isRange(page.navigation?.today) && page.navigation.today.start !== page.start)
 		enable(next, canBrowse && !reading && !sending && isRange(page.navigation?.next))
 		enable(more, !node('more-actions').hidden && !reading && !sending)
 
 		const focused = document.activeElement?.dataset?.start
 		const canChoose = !!capabilities && !reading && !sending && notice !== 'Could not check availability.'
-		rows.replaceChildren()
-		const days = new Map()
-		for (const slot of page.slots) {
-			const day = date.format(Date.parse(slot.start))
-			if (!days.has(day)) {
-				const group = document.createElement('section')
-				const list = document.createElement('ul')
-				group.className = 'mcp-day'
-				if (startDay !== endDay) {
-					const heading = document.createElement('h2')
-					heading.textContent = day
-					group.append(heading)
-				}
-				list.className = 'mcp-slots'
-				list.setAttribute('role', 'list')
-				group.append(list)
-				rows.append(group)
-				days.set(day, list)
-			}
-			const list = days.get(day)
+		const list = document.createElement('ol')
+		list.className = 'mcp-timeline'
+		list.setAttribute('role', 'list')
+		rows.replaceChildren(list)
+		const hasFree = page.slots.some(({ status }) => status === 'free')
+		const hasBusy = page.slots.some(({ status }) => status === 'busy')
+		node('legend').hidden = !hasFree && !hasBusy
+		node('key-free').hidden = !hasFree
+		node('key-busy').hidden = !hasBusy
+		const slots = page.slots.slice().sort((left, right) => Date.parse(left.start) - Date.parse(right.start))
+		let coveredThrough = Date.parse(page.start)
+		let previousDay
+		for (const slot of slots) {
+			const start = Date.parse(slot.start)
+			const end = Date.parse(slot.end)
+			const day = date.format(start)
+			const endsOn = date.format(end)
 			const format = slot.start.slice(17, 19) === '00' && slot.end.slice(17, 19) === '00' ? clock : secondsClock
-			const endsOn = date.format(Date.parse(slot.end))
-			const endTime = format.format(Date.parse(slot.end))
-			const time = format.format(Date.parse(slot.start)) + ' – ' + (day === endsOn ? endTime : endsOn + ', ' + endTime)
-			renderSlot(list, slot, time, canChoose, focused)
+			const endTime = format.format(end)
+			const time = format.format(start) + ' – ' + (day === endsOn ? endTime : endsOn + ', ' + endTime)
+			const tick = startDay !== endDay && previousDay !== day ? day + ' · ' + clock.format(start) : clock.format(start)
+			const gap = Math.max(0, start - coveredThrough)
+			const span = end - start
+			renderSlot(list, slot, { time, tick, gap, span, canChoose, focused })
+			previousDay = day
+			coveredThrough = Math.max(coveredThrough, end)
 		}
 	}
 
-	function renderSlot(list, slot, time, canChoose, focused) {
+	function renderSlot(list, slot, { time, tick, gap, span, canChoose, focused }) {
 		const item = document.createElement('li')
+		const position = document.createElement('span')
+		position.className = 'mcp-tick'
+		position.setAttribute('aria-hidden', 'true')
+		position.textContent = tick
 		const selectable = slot.status === 'free'
 		const control = document.createElement(selectable ? 'button' : 'div')
 		const chosen = selected === slot.start
 		control.className = 'mcp-slot'
 		control.dataset.status = slot.status
+		control.style.setProperty('--mcp-slot-height', Math.min(180, Math.max(34, span / 3600000 * 34)) + 'px')
+		if (gap > 0) item.style.setProperty('--mcp-gap-height', Math.min(34, gap / 3600000 * 12) + 'px')
 		const label = document.createElement('span')
 		label.textContent = time
 		const status = document.createElement('span')
 		status.textContent = translate(chosen ? 'Selected' : statusLabels[slot.status])
 		control.append(label, status)
-		item.append(control)
+		item.append(position, control)
 		list.append(item)
 		if (!selectable) return
 		control.type = 'button'
@@ -238,19 +250,19 @@
 		},
 	})
 
-	for (const [button, direction] of [[previous, 'previous'], [next, 'next'], [more, 'more']]) {
+	for (const [button, direction] of [[previous, 'previous'], [today, 'today'], [next, 'next'], [more, 'more']]) {
 		button.addEventListener('click', () => {
 			if (button.getAttribute('aria-disabled') !== 'false') return
 			return direction === 'more' ? browse(page, page.nextIndex) : browse(page.navigation[direction])
 		})
 	}
 	rows.addEventListener('keydown', (event) => {
-		if (!event.target.dataset?.start || !['ArrowLeft', 'ArrowRight'].includes(event.key)) return
+		if (!event.target.dataset?.start || !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) return
 		const slots = Array.from(rows.querySelectorAll('button[data-start]'))
 		const current = slots.indexOf(event.target)
 		if (current === -1) return
 		event.preventDefault()
-		slots[current + (event.key === 'ArrowLeft' ? -1 : 1)]?.focus()
+		slots[current + (['ArrowLeft', 'ArrowUp'].includes(event.key) ? -1 : 1)]?.focus()
 	})
 
 	applyMcpBranding(branding)

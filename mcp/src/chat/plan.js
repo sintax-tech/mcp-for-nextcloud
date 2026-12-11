@@ -15,6 +15,9 @@
 	const previous = byId('mcp-plan-prev')
 	const next = byId('mcp-plan-next')
 	const truncated = byId('mcp-plan-truncated')
+	const linkActions = byId('mcp-plan-receipt-actions')
+	const linkButton = byId('mcp-plan-open')
+	const linkFeedback = byId('mcp-plan-link-feedback')
 	const rowsPerPage = 8
 	const groups = {
 		target: 'Target', warning: 'Warnings', affected: 'Affected people',
@@ -23,6 +26,8 @@
 	let data
 	let page = 0
 	let cancelled = false
+	let openingLink = false
+	let linkError = false
 	let translate = (text) => text
 
 	/** Remove only the plan formatter's inline emphasis, code delimiters and Markdown escapes. */
@@ -43,19 +48,51 @@
 		return element
 	}
 
+	/** Isolate the changed span while keeping the surrounding text on both sides. */
+	function changes(before, after) {
+		const left = [...before]
+		const right = [...after]
+		let prefix = 0
+		let suffix = 0
+		const length = Math.min(left.length, right.length)
+		while (prefix < length && left[prefix] === right[prefix]) prefix++
+		while (prefix + suffix < length && left.at(-1 - suffix) === right.at(-1 - suffix)) suffix++
+		return [left, right].map((side) => [
+			side.slice(0, prefix).join(''),
+			side.slice(prefix, side.length - suffix).join(''),
+			side.slice(side.length - suffix).join(''),
+		])
+	}
+
 	/** Build the side-by-side portion of a diff; absent values are left blank by the renderer. */
 	function diff(row) {
 		const block = node('div')
 		if (row.label) block.append(node('h3', readable(row.label)))
 		const list = node('dl')
 		list.className = 'mcp-diff'
-		for (const [key, label] of [['before', 'Before'], ['after', 'After']]) {
+		const before = row.before === undefined ? '' : readable(row.before)
+		const after = row.after === undefined ? '' : readable(row.after)
+		const [removed, added] = changes(before, after)
+		for (const [key, label, tag, parts] of [['before', 'Before', 'del', removed], ['after', 'After', 'ins', added]]) {
 			const side = node('div')
-			side.append(node('dt', translate(label)), node('dd', row[key] === undefined ? '—' : readable(row[key])))
+			const value = node('dd', parts[1] === '' ? (parts.join('') || (row[key] === undefined ? '—' : '')) : '')
+			if (parts[1] !== '') value.append(node('span', parts[0]), node(tag, parts[1]), node('span', parts[2]))
+			side.append(node('dt', translate(label)), value)
 			list.append(side)
 		}
 		block.append(list)
 		return block
+	}
+
+	/** Read only the dedicated URL carried by a receipt. It is opened by the host after a click. */
+	function receiptUrl(model) {
+		if (model.mode !== 'receipt' || typeof model.openUrl !== 'string' || !/^https?:\/\//i.test(model.openUrl)) return null
+		try {
+			const url = new URL(model.openUrl)
+			return !url.username && !url.password ? url.href : null
+		} catch {
+			return null
+		}
 	}
 
 	/** Put warnings and affected people next to the target before the paginated details. */
@@ -93,9 +130,11 @@
 			} else {
 				if (list === null) {
 					list = node('ul')
+					if (kind === 'safeguard') list.className = 'mcp-chips'
 					section.append(list)
 				}
 				const item = node('li')
+				if (kind === 'safeguard') item.append(byId('mcp-plan-shield').content.firstElementChild.cloneNode(true))
 				if (row.label) item.append(node('strong', readable(row.label) + ' · '))
 				item.append(node('span', text))
 				list.append(item)
@@ -110,7 +149,12 @@
 		card.hidden = false
 		unavailable.hidden = true
 		const isPlan = data.mode === 'plan'
-		const state = translate(isPlan ? 'Proposed change' : 'Execution receipt')
+		const state = translate(isPlan ? 'Plan · nothing saved yet' : 'Done')
+		card.dataset.mode = byId('mcp-view-title').dataset.mode = data.mode
+		linkActions.hidden = !data.url
+		linkButton.hidden = linkActions.hidden
+		linkButton.disabled = openingLink
+		linkFeedback.textContent = linkError ? translate('Could not open this item in Nextcloud.') : ''
 		byId('mcp-view-title').textContent = state
 		document.title = state
 		byId('mcp-plan-title').textContent = readable(data.title) || state
@@ -128,10 +172,12 @@
 	/** Clear stale contents when the host cancels or the result does not have a card. */
 	function clear(showUnavailable) {
 		data = undefined
+		openingLink = linkError = false
 		page = 0
 		rows.replaceChildren()
 		byId('mcp-plan-title').textContent = ''
 		card.hidden = true
+		linkButton.hidden = linkActions.hidden = true
 		unavailable.hidden = !showUnavailable
 	}
 
@@ -156,7 +202,8 @@
 				clear(true)
 				return
 			}
-			data = { ...model, rows: visibleRows }
+			openingLink = linkError = false
+			data = { ...model, rows: visibleRows, url: receiptUrl(model) }
 			page = 0
 			render()
 		},
@@ -164,6 +211,26 @@
 			cancelled = true
 			clear(true)
 		},
+	})
+
+	linkButton.addEventListener('click', async () => {
+		if (!data?.url || openingLink) return
+		const current = data
+		openingLink = true
+		linkError = false
+		render()
+		try {
+			const response = await bridge.openLink(current.url)
+			if (response?.isError) throw new Error('Link was rejected')
+		} catch {
+			if (data === current) linkError = true
+		} finally {
+			if (data === current) {
+				openingLink = false
+				render()
+				linkButton.focus()
+			}
+		}
 	})
 
 	previous.addEventListener('click', () => {

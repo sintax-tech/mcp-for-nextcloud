@@ -123,6 +123,7 @@ class Application extends App implements IBootstrap {
 			$c->get(LoggerInterface::class),
 			$c->get(GuestRestrictions::class),
 			$c->get(CapabilityRegistry::class),
+			$c->get(\OCA\Mcp\Mcp\Confirmation\WriteReceiptLinks::class),
 		));
 		$context->registerService(InstanceBranding::class, static fn (ContainerInterface $c): InstanceBranding =>
 			ThemingBranding::fromDefaults($c->get(Defaults::class), $c->get(IConfig::class)));

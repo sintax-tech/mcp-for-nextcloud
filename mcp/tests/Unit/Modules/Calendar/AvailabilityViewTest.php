@@ -87,6 +87,21 @@ final class AvailabilityViewTest extends TestCase {
 		self::assertSame(71 * 3600, strtotime($nav['next']['end']) - strtotime($nav['next']['start']));
 	}
 
+	/** @return void a daytime search moves to the same local hours on adjacent dates and Today */
+	public function testDaytimeSearchNavigationUsesTheDisplayTimezone(): void {
+		$zone = new DateTimeZone('America/Sao_Paulo');
+		$today = new DateTimeImmutable('today', $zone);
+		$start = $today->modify('+4 days')->setTime(8, 0);
+		$end = $start->setTime(18, 0);
+		$view = AvailabilityView::result([], $start, $end, $zone, [], true, true)['structuredContent']['calendarAvailability'];
+		$nav = $view['navigation'];
+		self::assertSame(1, $nav['days']);
+		foreach (['previous' => $start->modify('-1 day'), 'today' => $today->setTime(8, 0), 'next' => $start->modify('+1 day')] as $direction => $date) {
+			self::assertSame($date->getTimestamp(), strtotime($nav[$direction]['start']));
+			self::assertSame($date->setTime(18, 0)->getTimestamp(), strtotime($nav[$direction]['end']));
+		}
+	}
+
 	/**
 	 * @param DateTimeZone $zone European timezone with daylight-saving changes
 	 * @return DateTimeImmutable next forward transition in that zone, independent of the runner timezone and year

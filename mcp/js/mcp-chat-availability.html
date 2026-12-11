@@ -11,102 +11,162 @@ SPDX-License-Identifier: AGPL-3.0-or-later AND Apache-2.0
 	<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; img-src data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 	<title>Calendar availability</title>
 	<style>
-		:root {
-			color-scheme: light;
-			--mcp-background: #fff;
-			--mcp-text: #222;
-			--mcp-accent: var(--mcp-text);
-			--mcp-muted: #535353;
-			--mcp-surface: #f3f3f3;
-		}
-		:root[data-theme="dark"] {
-			color-scheme: dark;
-			--mcp-background: #171717;
-			--mcp-text: #f5f5f5;
-			--mcp-muted: #c1c1c1;
-			--mcp-surface: #222;
-		}
-		body {
-			margin: 0;
-			padding: 1em;
-			font-family: var(--font-sans, system-ui), sans-serif;
-			font-size: max(1rem, var(--font-text-md-size, 1rem));
-			line-height: var(--font-text-md-line-height, 1.5);
-			color: var(--mcp-text);
-			background: var(--mcp-background);
-			overflow-wrap: anywhere;
-		}
-		h1, h2, p { margin: 0; }
-		h1 { font-size: max(1.125rem, var(--font-heading-sm-size, 1.125rem)); }
-		h2 { font-size: 1em; margin-block-end: 0.375em; }
-		.mcp-brand, .mcp-title { display: flex; align-items: center; gap: 0.5em; }
-		.mcp-brand { font-size: 0.875em; color: var(--mcp-muted); margin-block-end: 0.5em; }
-		.mcp-brand img { max-width: 4em; max-height: 2em; }
-		.mcp-title svg { width: 1.3em; height: 1.3em; fill: currentColor; color: var(--mcp-accent); flex: none; }
-		.mcp-period { margin-block: 0.5em 0.75em; }
-		#mcp-availability-dates { font-weight: 600; }
-		#mcp-availability-zone, #mcp-availability-audience { color: var(--mcp-muted); font-size: 0.875em; }
-		.mcp-actions { display: flex; flex-wrap: wrap; gap: 0.5em; margin-block: 0.75em; }
-		.mcp-day + .mcp-day { margin-block-start: 0.75em; }
-		.mcp-slots {
-			display: grid;
-			grid-template-columns: repeat(auto-fit, minmax(min(100%, 11em), 1fr));
-			gap: 0.5em;
-			margin: 0;
-			padding: 0;
-			list-style: none;
-		}
-		button, .mcp-slot {
-			box-sizing: border-box;
-			min-height: 2.75rem;
-			padding: 0.375em 0.625em;
-			border: 1px solid currentColor;
-			border-radius: var(--border-radius-sm, 0.375em);
-			background: transparent;
-			font: inherit;
-			color: var(--mcp-accent);
-		}
-		button { cursor: pointer; }
-		button:focus-visible { outline: 2px solid var(--mcp-text); outline-offset: 2px; }
-		button[aria-disabled="true"] { cursor: default; }
-		.mcp-slot { display: block; width: 100%; text-align: start; }
-		.mcp-slot span { display: block; }
-		.mcp-slot span:nth-child(2) { font-size: 0.875em; }
-		.mcp-slot[data-status="busy"], .mcp-slot[data-status="unknown"] {
-			color: var(--mcp-muted);
+
+/*
+ * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+:root {
+	color-scheme: light;
+	--mcp-background: #ffffff;
+	--mcp-text: #222222;
+	--mcp-muted: #515151;
+	--mcp-line: #dedede;
+	--mcp-success: #175831;
+	--mcp-success-bg: #e2f1e8;
+	--mcp-accent: var(--mcp-text);
+	--mcp-brand-color: var(--mcp-accent);
+	--mcp-accent-text: var(--mcp-background);
+	--mcp-surface: color-mix(in srgb, var(--mcp-text) 7%, var(--mcp-background));
+	--mcp-tint: color-mix(in srgb, var(--mcp-brand-color) 14%, var(--mcp-background));
+	--mcp-radius: var(--border-radius-sm, 0.45em);
+}
+:root[data-theme="dark"] {
+	color-scheme: dark;
+	--mcp-background: #171717;
+	--mcp-text: #f5f5f5;
+	--mcp-muted: #bdbdbd;
+	--mcp-line: #3d3d3d;
+	--mcp-success: #91e2ae;
+	--mcp-success-bg: #233b2e;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+	margin: 0;
+	padding: 1.125em 1.25em 1em;
+	color: var(--mcp-text);
+	background: var(--mcp-background);
+	font: max(0.9375rem, var(--font-text-md-size, 0.9375rem)) / var(--font-text-md-line-height, 1.45) var(--font-sans, system-ui), sans-serif;
+	overflow-wrap: anywhere;
+}
+main { display: grid; gap: 0.875em; }
+h1, h2, h3, p, ul, ol, dl, dd, pre, blockquote { margin: 0; }
+h1 { font-size: max(1.0625rem, var(--font-heading-sm-size, 1.0625rem)); font-weight: 650; }
+h2, h3 { font-size: 1em; font-weight: 600; }
+:where(button, input, [tabindex]):focus-visible { outline: 2px solid var(--mcp-accent); outline-offset: 2px; }
+.mcp-head, .mcp-brand, .mcp-title, .mcp-actions { display: flex; align-items: center; gap: 0.55em; }
+.mcp-head, .mcp-actions { flex-wrap: wrap; }
+.mcp-brand { font-size: 0.875em; font-weight: 650; }
+.mcp-brand img { display: block; width: auto; height: 2.125em; max-width: 9em; object-fit: contain; object-position: left center; }
+.mcp-badge {
+	margin-inline-start: auto;
+	padding: 0.25em 0.75em;
+	border-radius: 99em;
+	background: var(--mcp-tint);
+	font-size: 0.8em;
+	font-weight: 600;
+}
+.mcp-badge[data-mode="receipt"] { color: var(--mcp-success); background: var(--mcp-success-bg); }
+.mcp-icon { width: 1.2em; height: 1.2em; fill: currentColor; flex: none; }
+.mcp-icon-tile {
+	display: grid;
+	place-items: center;
+	min-width: 2.35em;
+	min-height: 2.35em;
+	flex: none;
+	border-radius: var(--mcp-radius);
+	background: var(--mcp-tint);
+}
+button {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.45em;
+	min-height: max(34px, 2.15em);
+	max-width: 100%;
+	padding: 0.35em 0.7em;
+	border: 0;
+	border-radius: var(--mcp-radius);
+	color: var(--mcp-text);
+	background: var(--mcp-surface);
+	font: inherit;
+	font-size: 0.875em;
+	cursor: pointer;
+}
+button:hover:not(:disabled, [aria-disabled="true"]) { background: color-mix(in srgb, var(--mcp-text) 12%, var(--mcp-surface)); }
+button:is(:disabled, [aria-disabled="true"]) { color: var(--mcp-muted); cursor: default; }
+button.mcp-primary:not(:disabled, [aria-disabled="true"]) { color: var(--mcp-accent-text); background: var(--mcp-brand-color); }
+button.mcp-primary:hover:not(:disabled, [aria-disabled="true"]) { text-decoration: underline; }
+.mcp-icon-button { min-width: 34px; padding-inline: 0.45em; }
+.mcp-muted { color: var(--mcp-muted); font-size: 0.875em; }
+.mcp-muted:empty { display: none; }
+
+		.mcp-dayhead { display: flex; align-items: center; gap: 0.65em; flex-wrap: wrap; }
+		.mcp-dayhead .mcp-icon { width: 1.3em; height: 1.3em; }
+		.mcp-dayhead .mcp-actions { margin-inline-start: auto; gap: 0.25em; }
+		#mcp-availability-dates { font-weight: 650; }
+		#mcp-availability-audience { margin-block-start: 0.35em; }
+		.mcp-timeline { list-style: none; padding: 0; display: grid; gap: 0.25em; }
+		.mcp-timeline li { display: grid; grid-template-columns: minmax(3.4em, min(24%, 5em)) minmax(0, 1fr); gap: 0.55em; margin-block-start: var(--mcp-gap-height, 0); position: relative; }
+		.mcp-timeline li + li { border-block-start: 1px solid var(--mcp-line); padding-block-start: 3px; }
+		.mcp-tick { padding-block-start: 0.55em; color: var(--mcp-muted); font-size: 0.8em; font-variant-numeric: tabular-nums; }
+		.mcp-slot {
+			display: flex;
+			flex-wrap: wrap;
+			justify-content: flex-start;
+			align-items: center;
+			gap: 0.3em 0.65em;
+			padding: 0.45em 0.65em;
+			min-height: var(--mcp-slot-height, 34px);
+			border-radius: var(--mcp-radius);
 			background: var(--mcp-surface);
+			font-size: 0.875em;
+			text-align: start;
 		}
-		.mcp-slot[data-status="unknown"] { border-style: dashed; }
-		.mcp-slot[aria-pressed="true"] { box-shadow: inset 0 0 0 1px currentColor; }
-		#mcp-availability-feedback { margin-block-start: 0.625em; color: var(--mcp-muted); }
-		[hidden] { display: none !important; }
+		.mcp-slot[data-status="busy"],
+		.mcp-key-busy::before {
+			background: repeating-linear-gradient(135deg, var(--mcp-surface) 0 6px, color-mix(in srgb, var(--mcp-text) 13%, var(--mcp-background)) 6px 12px);
+		}
+		.mcp-slot[data-status="free"], .mcp-key-free::before { background: var(--mcp-tint); }
+		.mcp-slot[data-status="free"] { border: 1px dashed var(--mcp-accent); }
+		.mcp-slot[data-status="free"]:hover:not([aria-disabled="true"]), .mcp-slot[aria-pressed="true"] {
+			background: var(--mcp-brand-color);
+			color: var(--mcp-accent-text);
+			border-style: solid;
+		}
+		.mcp-legend { display: flex; flex-wrap: wrap; gap: 0.4em 1em; }
+		.mcp-legend span::before { content: ""; display: inline-block; width: 0.9em; height: 0.9em; border-radius: 0.2em; margin-inline-end: 0.4em; vertical-align: -0.06em; }
 	</style>
 </head>
 <body>
 	<main aria-labelledby="mcp-view-title">
-		<div class="mcp-brand">
-			<img id="mcp-brand-logo" alt="" hidden>
-			<span id="mcp-brand-name">Nextcloud</span>
+		<div class="mcp-head">
+			<div class="mcp-brand"><img id="mcp-brand-logo" alt="" hidden><span id="mcp-brand-name">Nextcloud</span></div>
+			<h1 class="mcp-badge" id="mcp-view-title" data-i18n="Availability">Availability</h1>
 		</div>
-		<div class="mcp-title">
-			<!-- MDI calendar-clock by Pictogrammers (Apache-2.0), adapted with accessible markup. -->
-			<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15,13H16.5V15.82L18.94,17.23L18.19,18.53L15,16.69V13M19,8H5V19H9.67C9.24,18.09 9,17.07 9,16A7,7 0 0,1 16,9C17.07,9 18.09,9.24 19,9.67V8M5,21C3.89,21 3,20.1 3,19V5C3,3.89 3.89,3 5,3H6V1H8V3H16V1H18V3H19A2,2 0 0,1 21,5V11.1C22.24,12.36 23,14.09 23,16A7,7 0 0,1 16,23C14.09,23 12.36,22.24 11.1,21H5M16,11.15A4.85,4.85 0 0,0 11.15,16C11.15,18.68 13.32,20.85 16,20.85A4.85,4.85 0 0,0 20.85,16C20.85,13.32 18.68,11.15 16,11.15Z"/></svg>
-			<h1 id="mcp-view-title" data-i18n="Calendar availability">Calendar availability</h1>
-		</div>
-		<div id="mcp-availability-period" class="mcp-period" hidden>
-			<p id="mcp-availability-dates"></p>
-			<p id="mcp-availability-zone"></p>
-			<p id="mcp-availability-audience"></p>
-		</div>
-		<div id="mcp-availability-navigation" class="mcp-actions" hidden>
-			<button id="mcp-availability-previous" type="button"></button>
-			<button id="mcp-availability-next" type="button"></button>
+		<div id="mcp-availability-period" hidden>
+			<div class="mcp-dayhead">
+				<svg class="mcp-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15,13H16.5V15.82L18.94,17.23L18.19,18.53L15,16.69V13M19,8H5V19H9.67C9.24,18.09 9,17.07 9,16A7,7 0 0,1 16,9C17.07,9 18.09,9.24 19,9.67V8M5,21C3.89,21 3,20.1 3,19V5C3,3.89 3.89,3 5,3H6V1H8V3H16V1H18V3H19A2,2 0 0,1 21,5V11.1C22.24,12.36 23,14.09 23,16A7,7 0 0,1 16,23C14.09,23 12.36,22.24 11.1,21H5M16,11.15A4.85,4.85 0 0,0 11.15,16C11.15,18.68 13.32,20.85 16,20.85A4.85,4.85 0 0,0 20.85,16C20.85,13.32 18.68,11.15 16,11.15Z"/></svg>
+				<p id="mcp-availability-dates"></p>
+				<p id="mcp-availability-zone" class="mcp-muted"></p>
+				<nav id="mcp-availability-navigation" class="mcp-actions" hidden>
+					<button id="mcp-availability-previous" class="mcp-icon-button" type="button" aria-label="Previous period"><svg class="mcp-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.41,16.58L10.83,12L15.41,7.41L14,6L8,12L14,18L15.41,16.58Z"/></svg></button>
+					<button id="mcp-availability-today" type="button" data-i18n="Today">Today</button>
+					<button id="mcp-availability-next" class="mcp-icon-button" type="button" aria-label="Next period"><svg class="mcp-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z"/></svg></button>
+				</nav>
+			</div>
+			<p id="mcp-availability-audience" class="mcp-muted"></p>
 		</div>
 		<div id="mcp-availability-slots"></div>
+		<div id="mcp-availability-legend" class="mcp-legend mcp-muted" hidden>
+			<span id="mcp-availability-key-free" class="mcp-key-free" data-i18n="Free to select">Free to select</span>
+			<span id="mcp-availability-key-busy" class="mcp-key-busy" data-i18n="Busy (details hidden)">Busy (details hidden)</span>
+		</div>
 		<div id="mcp-availability-more-actions" class="mcp-actions" hidden>
 			<button id="mcp-availability-more" type="button" data-i18n="Check more times">Check more times</button>
 		</div>
-		<p id="mcp-availability-feedback" role="status">Checking availability…</p>
+		<p class="mcp-muted" id="mcp-availability-feedback" role="status">Checking availability…</p>
 	</main>
 	<template id="mcp-availability-strings">
 		<span data-i18n="Checking availability…"></span>
@@ -130,7 +190,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later AND Apache-2.0
 		<span data-i18n="Selected time: {start} to {end} ({timezone})."></span>
 	</template>
 	<script type="application/json" id="mcp-branding">{}</script>
-	<script type="application/json" id="mcp-translations">{"pt-BR":{"Calendar availability":"Disponibilidade na agenda","Check more times":"Verificar mais horários","Checking availability…":"Verificando a disponibilidade…","Could not check availability.":"Não foi possível verificar a disponibilidade.","No time slots were checked in this period.":"Nenhum horário foi verificado neste período.","Your calendar was not included.":"Sua agenda ficou fora da consulta.","Previous day":"Dia anterior","Next day":"Próximo dia","Previous week":"Semana anterior","Next week":"Próxima semana","Previous period":"Período anterior","Next period":"Período seguinte","Free":"Livre","Busy":"Ocupado","Unknown":"Desconhecido","Selected":"Selecionado","Sending the selected time…":"Enviando o horário selecionado…","Selected time sent to the chat.":"Horário selecionado enviado ao chat.","The chat can use this time in your next message.":"O chat pode usar esse horário na sua próxima mensagem.","Could not share the selected time with the chat.":"Não foi possível compartilhar o horário selecionado com o chat.","Selected time: {start} to {end} ({timezone}).":"Horário escolhido de {start} a {end} ({timezone})."},"es":{"Calendar availability":"Disponibilidad en el calendario","Check more times":"Comprobar más horarios","Checking availability…":"Comprobando la disponibilidad…","Could not check availability.":"No se pudo comprobar la disponibilidad.","No time slots were checked in this period.":"No se comprobó ningún horario en este periodo.","Your calendar was not included.":"Tu calendario quedó fuera de la consulta.","Previous day":"Día anterior","Next day":"Día siguiente","Previous week":"Semana anterior","Next week":"Semana siguiente","Previous period":"Periodo anterior","Next period":"Periodo siguiente","Free":"Libre","Busy":"Ocupado","Unknown":"Desconocido","Selected":"Seleccionado","Sending the selected time…":"Enviando el horario seleccionado…","Selected time sent to the chat.":"Se envió el horario seleccionado al chat.","The chat can use this time in your next message.":"El chat puede usar este horario en tu próximo mensaje.","Could not share the selected time with the chat.":"No se pudo compartir el horario seleccionado con el chat.","Selected time: {start} to {end} ({timezone}).":"Horario elegido de {start} a {end} ({timezone})."},"de":{"Calendar availability":"Kalenderverfügbarkeit","Check more times":"Weitere Zeiten prüfen","Checking availability…":"Verfügbarkeit wird geprüft…","Could not check availability.":"Die Verfügbarkeit konnte nicht geprüft werden.","No time slots were checked in this period.":"In diesem Zeitraum wurden keine Zeiten geprüft.","Your calendar was not included.":"Dein Kalender war nicht Teil der Abfrage.","Previous day":"Vorheriger Tag","Next day":"Nächster Tag","Previous week":"Vorherige Woche","Next week":"Nächste Woche","Previous period":"Vorheriger Zeitraum","Next period":"Nächster Zeitraum","Free":"Frei","Busy":"Gebucht","Unknown":"Unbekannt","Selected":"Ausgewählt","Sending the selected time…":"Ausgewählte Zeit wird gesendet…","Selected time sent to the chat.":"Die ausgewählte Zeit wurde an den Chat gesendet.","The chat can use this time in your next message.":"Der Chat kann diese Zeit in deiner nächsten Nachricht verwenden.","Could not share the selected time with the chat.":"Die ausgewählte Zeit konnte nicht mit dem Chat geteilt werden.","Selected time: {start} to {end} ({timezone}).":"Ausgewählte Zeit von {start} bis {end} ({timezone})."}}</script>
+	<script type="application/json" id="mcp-translations">{"pt-BR":{"Availability":"Disponibilidade","Today":"Hoje","Free to select":"Livre para escolher","Busy (details hidden)":"Ocupado (detalhes ocultos)","Check more times":"Verificar mais horários","Checking availability…":"Verificando a disponibilidade…","Could not check availability.":"Não foi possível verificar a disponibilidade.","No time slots were checked in this period.":"Nenhum horário foi verificado neste período.","Your calendar was not included.":"Sua agenda ficou fora da consulta.","Previous day":"Dia anterior","Next day":"Próximo dia","Previous week":"Semana anterior","Next week":"Próxima semana","Previous period":"Período anterior","Next period":"Período seguinte","Free":"Livre","Busy":"Ocupado","Unknown":"Desconhecido","Selected":"Selecionado","Sending the selected time…":"Enviando o horário selecionado…","Selected time sent to the chat.":"Horário selecionado enviado ao chat.","The chat can use this time in your next message.":"O chat pode usar esse horário na sua próxima mensagem.","Could not share the selected time with the chat.":"Não foi possível compartilhar o horário selecionado com o chat.","Selected time: {start} to {end} ({timezone}).":"Horário escolhido de {start} a {end} ({timezone})."},"es":{"Availability":"Disponibilidad","Today":"Hoy","Free to select":"Libre para elegir","Busy (details hidden)":"Ocupado (detalles ocultos)","Check more times":"Comprobar más horarios","Checking availability…":"Comprobando la disponibilidad…","Could not check availability.":"No se pudo comprobar la disponibilidad.","No time slots were checked in this period.":"No se comprobó ningún horario en este periodo.","Your calendar was not included.":"Tu calendario quedó fuera de la consulta.","Previous day":"Día anterior","Next day":"Día siguiente","Previous week":"Semana anterior","Next week":"Semana siguiente","Previous period":"Periodo anterior","Next period":"Periodo siguiente","Free":"Libre","Busy":"Ocupado","Unknown":"Desconocido","Selected":"Seleccionado","Sending the selected time…":"Enviando el horario seleccionado…","Selected time sent to the chat.":"Se envió el horario seleccionado al chat.","The chat can use this time in your next message.":"El chat puede usar este horario en tu próximo mensaje.","Could not share the selected time with the chat.":"No se pudo compartir el horario seleccionado con el chat.","Selected time: {start} to {end} ({timezone}).":"Horario elegido de {start} a {end} ({timezone})."},"de":{"Availability":"Verfügbarkeit","Today":"Heute","Free to select":"Frei zur Auswahl","Busy (details hidden)":"Gebucht (Details ausgeblendet)","Check more times":"Weitere Zeiten prüfen","Checking availability…":"Verfügbarkeit wird geprüft…","Could not check availability.":"Die Verfügbarkeit konnte nicht geprüft werden.","No time slots were checked in this period.":"In diesem Zeitraum wurden keine Zeiten geprüft.","Your calendar was not included.":"Dein Kalender war nicht Teil der Abfrage.","Previous day":"Vorheriger Tag","Next day":"Nächster Tag","Previous week":"Vorherige Woche","Next week":"Nächste Woche","Previous period":"Vorheriger Zeitraum","Next period":"Nächster Zeitraum","Free":"Frei","Busy":"Gebucht","Unknown":"Unbekannt","Selected":"Ausgewählt","Sending the selected time…":"Ausgewählte Zeit wird gesendet…","Selected time sent to the chat.":"Die ausgewählte Zeit wurde an den Chat gesendet.","The chat can use this time in your next message.":"Der Chat kann diese Zeit in deiner nächsten Nachricht verwenden.","Could not share the selected time with the chat.":"Die ausgewählte Zeit konnte nicht mit dem Chat geteilt werden.","Selected time: {start} to {end} ({timezone}).":"Ausgewählte Zeit von {start} bis {end} ({timezone})."}}</script>
 	<script>
 /* chat/bridge.js */
 /*
@@ -142,7 +202,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later AND Apache-2.0
  * Connect a packaged view to its sandbox parent with MCP Apps JSON-RPC.
  * Each view explicitly lists the read-only server tools it can invoke.
  * @param {{name: string, version: string, tools: string[], onContext: Function, onInput?: Function, onResult?: Function, onCancel?: Function}} view
- * @return {{connect: Function, callTool: Function, sendMessage: Function, updateModelContext: Function}}
+ * @return {{connect: Function, callTool: Function, sendMessage: Function, updateModelContext: Function, openLink: Function}}
  */
 function createMcpAppBridge(view) {
 	const host = window.parent
@@ -280,6 +340,9 @@ function createMcpAppBridge(view) {
 		sendMessage(content) {
 			return request('ui/message', { role: 'user', content })
 		},
+		openLink(url) {
+			return request('ui/open-link', { url })
+		},
 		updateModelContext(context) {
 			return request('ui/update-model-context', context)
 		},
@@ -317,7 +380,9 @@ function applyMcpAppContext(context, dictionary) {
 		else root.style.removeProperty(token)
 	}
 	for (const node of document.querySelectorAll('[data-i18n]')) {
-		node.textContent = translate(node.dataset.i18n)
+		const text = translate(node.dataset.i18n)
+		if (node.dataset.i18nAttribute) node.setAttribute(node.dataset.i18nAttribute, text)
+		else node.textContent = text
 	}
 	document.title = document.getElementById('mcp-view-title').textContent
 	return translate
@@ -363,12 +428,26 @@ function applyMcpBranding(branding) {
 	const background = getComputedStyle(root).getPropertyValue('--mcp-background').trim()
 	const accent = accessibleMcpAccent(branding.accent, background)
 	root.style.setProperty('--mcp-accent', accent ?? 'var(--mcp-text)')
+	if (typeof branding.accent === 'string' && /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(branding.accent)) {
+		root.style.setProperty('--mcp-brand-color', branding.accent)
+		root.style.setProperty('--mcp-accent-text', relativeLuminance(branding.accent) > 0.179 ? '#000000' : '#ffffff')
+	} else {
+		root.style.removeProperty('--mcp-brand-color')
+		root.style.removeProperty('--mcp-accent-text')
+	}
 	const name = document.getElementById('mcp-brand-name')
 	name.textContent = branding.name || 'Nextcloud'
 	const logo = document.getElementById('mcp-brand-logo')
-	if (/^data:image\/(?:png|svg\+xml);base64,[a-z0-9+/]+={0,2}$/i.test(branding.logo ?? '')) {
+	const hasLogo = /^data:image\/(?:png|svg\+xml);base64,[a-z0-9+/]+={0,2}$/i.test(branding.logo ?? '')
+	name.hidden = hasLogo
+	logo.hidden = !hasLogo
+	if (hasLogo) {
+		logo.alt = name.textContent
+		logo.onerror = () => {
+			logo.hidden = true
+			name.hidden = false
+		}
 		logo.src = branding.logo
-		logo.hidden = false
 	}
 }
 ;
@@ -393,6 +472,7 @@ function applyMcpBranding(branding) {
 	const rows = node('slots')
 	const navigation = node('navigation')
 	const previous = node('previous')
+	const today = node('today')
 	const next = node('next')
 	const more = node('more')
 	const feedback = node('feedback')
@@ -459,63 +539,74 @@ function applyMcpBranding(branding) {
 		const locale = document.documentElement.lang
 		const timeZone = displayZone
 		const date = new Intl.DateTimeFormat(locale, { timeZone, weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })
-		const clock = new Intl.DateTimeFormat(locale, { timeZone, hour: 'numeric', minute: '2-digit', timeZoneName: 'shortOffset' })
-		const secondsClock = new Intl.DateTimeFormat(locale, { timeZone, hour: 'numeric', minute: '2-digit', second: '2-digit', timeZoneName: 'shortOffset' })
+		const clock = new Intl.DateTimeFormat(locale, { timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+		const secondsClock = new Intl.DateTimeFormat(locale, { timeZone, hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' })
 		const startDay = date.format(Date.parse(page.start))
 		const endDay = date.format(Date.parse(page.end) - 1)
 		node('dates').textContent = startDay === endDay ? startDay : startDay + ' – ' + endDay
-		node('zone').textContent = timeZone
+		const zoneOffset = new Intl.DateTimeFormat(locale, { timeZone, timeZoneName: 'shortOffset' })
+		const offsetAt = (instant) => zoneOffset.formatToParts(instant).find((part) => part.type === 'timeZoneName')?.value
+		const offsets = [...new Set([offsetAt(Date.parse(page.start)), offsetAt(Date.parse(page.end) - 1)])].filter(Boolean)
+		node('zone').textContent = offsets.length > 0 ? timeZone + ' (' + offsets.join(' / ') + ')' : timeZone
 		node('audience').textContent = page.actorIncluded ? '' : translate('Your calendar was not included.')
 		const [previousLabel, nextLabel] = navigationLabels.get(page.navigation?.days) ?? ['Previous period', 'Next period']
-		previous.textContent = translate(previousLabel)
-		next.textContent = translate(nextLabel)
+		previous.setAttribute('aria-label', translate(previousLabel))
+		next.setAttribute('aria-label', translate(nextLabel))
 		enable(previous, canBrowse && !reading && !sending && isRange(page.navigation?.previous))
+		enable(today, canBrowse && !reading && !sending && isRange(page.navigation?.today) && page.navigation.today.start !== page.start)
 		enable(next, canBrowse && !reading && !sending && isRange(page.navigation?.next))
 		enable(more, !node('more-actions').hidden && !reading && !sending)
 
 		const focused = document.activeElement?.dataset?.start
 		const canChoose = !!capabilities && !reading && !sending && notice !== 'Could not check availability.'
-		rows.replaceChildren()
-		const days = new Map()
-		for (const slot of page.slots) {
-			const day = date.format(Date.parse(slot.start))
-			if (!days.has(day)) {
-				const group = document.createElement('section')
-				const list = document.createElement('ul')
-				group.className = 'mcp-day'
-				if (startDay !== endDay) {
-					const heading = document.createElement('h2')
-					heading.textContent = day
-					group.append(heading)
-				}
-				list.className = 'mcp-slots'
-				list.setAttribute('role', 'list')
-				group.append(list)
-				rows.append(group)
-				days.set(day, list)
-			}
-			const list = days.get(day)
+		const list = document.createElement('ol')
+		list.className = 'mcp-timeline'
+		list.setAttribute('role', 'list')
+		rows.replaceChildren(list)
+		const hasFree = page.slots.some(({ status }) => status === 'free')
+		const hasBusy = page.slots.some(({ status }) => status === 'busy')
+		node('legend').hidden = !hasFree && !hasBusy
+		node('key-free').hidden = !hasFree
+		node('key-busy').hidden = !hasBusy
+		const slots = page.slots.slice().sort((left, right) => Date.parse(left.start) - Date.parse(right.start))
+		let coveredThrough = Date.parse(page.start)
+		let previousDay
+		for (const slot of slots) {
+			const start = Date.parse(slot.start)
+			const end = Date.parse(slot.end)
+			const day = date.format(start)
+			const endsOn = date.format(end)
 			const format = slot.start.slice(17, 19) === '00' && slot.end.slice(17, 19) === '00' ? clock : secondsClock
-			const endsOn = date.format(Date.parse(slot.end))
-			const endTime = format.format(Date.parse(slot.end))
-			const time = format.format(Date.parse(slot.start)) + ' – ' + (day === endsOn ? endTime : endsOn + ', ' + endTime)
-			renderSlot(list, slot, time, canChoose, focused)
+			const endTime = format.format(end)
+			const time = format.format(start) + ' – ' + (day === endsOn ? endTime : endsOn + ', ' + endTime)
+			const tick = startDay !== endDay && previousDay !== day ? day + ' · ' + clock.format(start) : clock.format(start)
+			const gap = Math.max(0, start - coveredThrough)
+			const span = end - start
+			renderSlot(list, slot, { time, tick, gap, span, canChoose, focused })
+			previousDay = day
+			coveredThrough = Math.max(coveredThrough, end)
 		}
 	}
 
-	function renderSlot(list, slot, time, canChoose, focused) {
+	function renderSlot(list, slot, { time, tick, gap, span, canChoose, focused }) {
 		const item = document.createElement('li')
+		const position = document.createElement('span')
+		position.className = 'mcp-tick'
+		position.setAttribute('aria-hidden', 'true')
+		position.textContent = tick
 		const selectable = slot.status === 'free'
 		const control = document.createElement(selectable ? 'button' : 'div')
 		const chosen = selected === slot.start
 		control.className = 'mcp-slot'
 		control.dataset.status = slot.status
+		control.style.setProperty('--mcp-slot-height', Math.min(180, Math.max(34, span / 3600000 * 34)) + 'px')
+		if (gap > 0) item.style.setProperty('--mcp-gap-height', Math.min(34, gap / 3600000 * 12) + 'px')
 		const label = document.createElement('span')
 		label.textContent = time
 		const status = document.createElement('span')
 		status.textContent = translate(chosen ? 'Selected' : statusLabels[slot.status])
 		control.append(label, status)
-		item.append(control)
+		item.append(position, control)
 		list.append(item)
 		if (!selectable) return
 		control.type = 'button'
@@ -613,19 +704,19 @@ function applyMcpBranding(branding) {
 		},
 	})
 
-	for (const [button, direction] of [[previous, 'previous'], [next, 'next'], [more, 'more']]) {
+	for (const [button, direction] of [[previous, 'previous'], [today, 'today'], [next, 'next'], [more, 'more']]) {
 		button.addEventListener('click', () => {
 			if (button.getAttribute('aria-disabled') !== 'false') return
 			return direction === 'more' ? browse(page, page.nextIndex) : browse(page.navigation[direction])
 		})
 	}
 	rows.addEventListener('keydown', (event) => {
-		if (!event.target.dataset?.start || !['ArrowLeft', 'ArrowRight'].includes(event.key)) return
+		if (!event.target.dataset?.start || !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) return
 		const slots = Array.from(rows.querySelectorAll('button[data-start]'))
 		const current = slots.indexOf(event.target)
 		if (current === -1) return
 		event.preventDefault()
-		slots[current + (event.key === 'ArrowLeft' ? -1 : 1)]?.focus()
+		slots[current + (['ArrowLeft', 'ArrowUp'].includes(event.key) ? -1 : 1)]?.focus()
 	})
 
 	applyMcpBranding(branding)

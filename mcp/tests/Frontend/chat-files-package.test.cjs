@@ -45,7 +45,7 @@ test('the installed Files browser opens folders and previews with native buttons
 	view.press(view.rows[0].querySelector('button'))
 	await answer(view, 'files_list', { path: sample.directory, offset: 0, limit: 25 }, sample.contractFiles)
 	assert.equal(view.focus, view.get('location'))
-	assert.equal(view.get('location').textContent, sample.directory)
+	assert.equal(view.get('location').textContent, sample.directory.split('/').at(-1))
 
 	view.press(view.rows[0].querySelector('button'))
 	assert.equal(view.focus, view.get('preview-name'))
@@ -61,14 +61,18 @@ test('the installed Files browser opens folders and previews with native buttons
 	assert.equal(view.get('preview-status').textContent, 'Trecho do texto')
 	assert.equal(view.get('image').getAttribute('src'), undefined)
 	view.press(view.get('select'))
+	assert.equal(view.last.method, 'ui/message')
+	view.deliver({ id: view.last.id, error: { code: -32601, message: 'Host cannot send messages' } })
+	await turn()
 	assert.equal(view.last.method, 'ui/update-model-context')
 	assert.deepEqual(view.last.params, { structuredContent: { selected_file: { id: sample.textFile.id, path: sample.textPath } } })
 	view.deliver({ id: view.last.id, result: {} })
 	await turn()
 	assert.equal(view.get('preview-status').textContent, 'Arquivo selecionado para o chat.')
 	assert.equal(view.get('select').disabled, true)
-	assert.equal(view.messages.some((message) => message.method === 'ui/message'), false)
+	assert.equal(view.messages.filter((message) => message.method === 'ui/message').length, 1)
 
+	view.press(view.get('close'))
 	view.get('query').value = 'revisão & #02'
 	view.press(view.get('query'))
 	const search = { structuredContent: { filesBrowser: { kind: 'search', query: view.get('query').value, entries: [sample.textFile] } } }
@@ -131,7 +135,7 @@ test('a legacy list requests a page for the original path, or points to the text
 	view.deliver({ method: 'ui/notifications/tool-input', params: { arguments: { path } } })
 	view.deliver({ method: 'ui/notifications/tool-result', params: listText })
 	await answer(view, 'files_list', { path, limit: 25 }, sample.folder(path, [sample.textFile]))
-	assert.equal(view.get('location').textContent, path)
+	assert.equal(view.get('location').textContent, path.split('/').at(-1))
 
 	const { view: readOnlyHost } = await start(listText, 'pt-BR', {})
 	assert.equal(readOnlyHost.get('status').textContent, 'Veja a lista de arquivos no chat.')
@@ -200,5 +204,43 @@ test('tree results can be paged locally and selected when the host cannot proxy 
 	assert.equal(view.get('preview-status').textContent, 'Preview unavailable.')
 	assert.equal(view.last.method, 'ui/notifications/initialized')
 	view.press(view.get('select'))
+	assert.equal(view.last.method, 'ui/message')
+	view.deliver({ id: view.last.id, error: { code: -32601, message: 'Host cannot send messages' } })
+	await turn()
 	assert.equal(view.last.method, 'ui/update-model-context')
+	view.deliver({ id: view.last.id, result: {} })
+	await turn()
+})
+
+test('file selection sends a visible localized message and only falls back if the host refuses', { skip }, async () => {
+	for (const [locale, text, response] of [
+		['en', 'I selected the file ', { result: {} }],
+		['pt-BR', 'Escolhi o arquivo ', { result: {} }],
+		['es', 'Elegí el archivo ', { result: { isError: true } }],
+		['de', 'Ich habe die Datei ', { error: { code: -32000, message: 'Unsupported' } }],
+	]) {
+		const { view } = await start(sample.contractFiles, locale, { serverTools: {} })
+		view.press(view.rows[1].querySelector('button'))
+		await answer(view, 'files_read', { path: sample.textPath }, sample.textPreview)
+		assert.equal(view.get('trail').querySelectorAll('button')[0].textContent, sample.directory.slice(1))
+		view.press(view.get('select'))
+		const call = view.last
+		assert.equal(call.method, 'ui/message')
+		assert.deepEqual(call.params, { role: 'user', content: [
+			{ type: 'text', text: text + sample.textPath + (locale === 'de' ? ' ausgewählt' : '') },
+		] })
+		view.deliver({ id: call.id, ...response })
+		await turn()
+		if (locale === 'es' || locale === 'de') {
+			assert.equal(view.last.method, 'ui/update-model-context')
+			assert.deepEqual(view.last.params.structuredContent.selected_file, { id: sample.textFile.id, path: sample.textPath })
+			view.deliver({ id: view.last.id, result: {} })
+			await turn()
+		} else {
+			assert.equal(view.last, call)
+		}
+		assert.equal(view.get('select').disabled, true)
+		view.press(view.get('trail').querySelectorAll('button')[0])
+		assert.equal(view.get('preview').hidden, true)
+	}
 })

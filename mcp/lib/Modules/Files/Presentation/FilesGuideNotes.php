@@ -19,7 +19,7 @@ final class FilesGuideNotes {
 	 */
 	public static function notes(): array {
 		return [
-			'When the administrator enables chat views and the client supports MCP Apps, the chat can display the same write plan with a paged card, including the before and after excerpts for text and Office edits. Ask for approval in chat and keep the fallback text available.',
+			'When the administrator enables chat views and the client supports MCP Apps, the chat can display the same write plan with a paged card, including the before and after excerpts for text and Office edits. Ask for approval in chat and keep the fallback text available. A receipt can link to a readable file in Nextcloud.',
 			'Paths are absolute inside the folder of the user calling and start at "/"; they are never relative and '
 				. 'never leave the storage Nextcloud already lets that user reach.',
 			'To find something, use files_search for full-text content search when available (or by file name), files_tree for the shape of a folder (depth '
@@ -30,7 +30,7 @@ final class FilesGuideNotes {
 				. FilesBrowserResult::MAX_PAGE_SIZE . ') and offset to page through visible entries, folders first, then by name and ID. '
 				. 'The JSON result contains path, offset, limit, entries, hasMore and nextOffset. Use nextOffset while hasMore is true. Changes to the folder can shift offsets.'),
 			new ToolGuideNote(['files_list', 'files_search', 'files_tree'], 'Compatible chats can browse folders, preview images or text, and select '
-				. 'a file for the conversation. The browser uses the same file access checks and preview limits as the tools.', requiresChatApps: true),
+				. 'a file by sending a visible chat message when the client supports it, with model context as a fallback. The browser uses the same file access checks and preview limits as the tools.', requiresChatApps: true),
 			'Reorganization is the only way files change places: a copy is capped at ' . ReorganizationLimits::NODES
 				. ' items and ' . intdiv(ReorganizationLimits::BYTES, 1024 ** 3) . ' GiB, a batch takes at most '
 				. ReorganizationLimits::BATCH_ITEMS . ' moves, and nothing overwrites the destination.',

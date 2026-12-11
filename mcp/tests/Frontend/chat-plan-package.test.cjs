@@ -14,7 +14,9 @@ const archive = process.env.MCP_PACKAGE
 const skip = archive === undefined ? 'MCP_PACKAGE is needed to exercise the installed HTML' : false
 
 class Element {
-	constructor(text = '') {
+	constructor(text = '', tagName = '') {
+		this.tagName = tagName
+		this.attrs = new Map()
 		this.textContent = text
 		this.children = []
 		this.dataset = {}
@@ -24,7 +26,9 @@ class Element {
 	replaceChildren() { this.children = [] }
 	addEventListener(_event, callback) { this.click = callback }
 	focus() { this.focused = true }
-	get text() { return this.textContent + this.children.map((child) => child.text).join(' ') }
+	setAttribute(key, value) { this.attrs.set(key, value) }
+	cloneNode() { return new Element(this.textContent, this.tagName) }
+	get text() { return this.textContent + this.children.map((child) => child.text).join(this.tagName === 'dd' ? '' : ' ') }
 }
 
 /** Load the package's classic script with a sandbox parent and the supported DOM operations. */
@@ -46,10 +50,12 @@ function mount(brand = { name: 'Studio Cloud', accent: '#ffeb3b' }) {
 	const ids = new Map(Array.from(html.matchAll(/\bid="([^"]+)"(?:[^>]*data-i18n="([^"]+)")?/g), (match) => {
 		const element = new Element(match[2])
 		if (match[2]) element.dataset.i18n = match[2]
+		element.dataset.i18nAttribute = html.slice(match.index, html.indexOf('>', match.index)).match(/data-i18n-attribute="([^"]+)"/)?.[1]
 		element.hidden = /<[^>]* hidden\b/.test(html.slice(html.lastIndexOf('<', match.index), html.indexOf('>', match.index)))
 		return [match[1], element]
 	}))
 	const node = (id) => ids.get(id)
+	node('mcp-plan-shield').content = { firstElementChild: new Element('', 'svg') }
 	node('mcp-translations').textContent = html.match(/id="mcp-translations">([^<]*)<\/script>/)[1]
 	node('mcp-branding').textContent = JSON.stringify(brand)
 	const documentElement = {
@@ -60,11 +66,11 @@ function mount(brand = { name: 'Studio Cloud', accent: '#ffeb3b' }) {
 		},
 	}
 	const document = {
-		documentElement, getElementById: node, createElement: () => new Element(),
+		documentElement, getElementById: node, createElement: (tag) => new Element('', tag),
 		querySelectorAll: () => [...ids.values()].filter((element) => element.dataset.i18n),
 	}
 	const getComputedStyle = () => ({ getPropertyValue: () => documentElement.dataset.theme === 'dark' ? '#171717' : '#ffffff' })
-	vm.runInNewContext(script, { window, document, getComputedStyle })
+	vm.runInNewContext(script, { window, document, getComputedStyle, URL })
 	function deliver(payload, source = host) {
 		events.get('message')?.({ source, data: { jsonrpc: '2.0', ...payload } })
 	}
@@ -79,7 +85,7 @@ function mount(brand = { name: 'Studio Cloud', accent: '#ffeb3b' }) {
 		await Promise.resolve()
 		assert.equal(sends.at(-1).method, 'ui/notifications/initialized')
 	}
-	return { html, documentElement, styles, sends, node, notify, initialize }
+	return { html, documentElement, styles, sends, node, notify, initialize, deliver }
 }
 
 test('packaged plan card renders the visible structured diff and preserves the text fallback', { skip }, async () => {
@@ -96,9 +102,12 @@ test('packaged plan card renders the visible structured diff and preserves the t
 	assert.equal(view.node('mcp-plan-card').hidden, false)
 	assert.equal(view.node('mcp-plan-title').text, 'Edit file')
 	const rows = view.node('mcp-plan-rows').text
-	for (const text of ['Workshop.md', 'Before', '10:00 in Room A', 'After', '10:30 in Room B', 'Affected people', 'Studio', '/MCP backups']) {
+	for (const text of ['Workshop.md', 'Before', '10:', 'in Room A', 'After', 'in Room B', 'Affected people', 'Studio', '/MCP backups']) {
 		assert.ok(rows.includes(text), text)
 	}
+	const walk = (element, tag) => element.children.flatMap((child) => [ ...(child.tagName === tag ? [child.textContent] : []), ...walk(child, tag) ])
+	assert.deepEqual(walk(view.node('mcp-plan-rows'), 'del'), ['00 in Room A'])
+	assert.deepEqual(walk(view.node('mcp-plan-rows'), 'ins'), ['30 in Room B'])
 	assert.doesNotMatch(rows, /\*\*|\/hidden/)
 	assert.equal(view.node('mcp-plan-instruction').hidden, false)
 	assert.equal(view.node('mcp-plan-pages').hidden, true)
@@ -134,16 +143,16 @@ test('host locale and theme set all card controls and instance accent keeps cont
 	assert.equal(view.styles.get('--mcp-accent'), 'var(--mcp-text)')
 	assert.equal(view.node('mcp-brand-name').text, 'Studio Cloud')
 	for (const [locale, confirmation, state] of [
-		['en', 'To confirm, reply in the chat.', 'Proposed change'],
-		['pt-BR', 'Para confirmar, responda no chat.', 'Alteração proposta'],
-		['es', 'Para confirmar, responde en el chat.', 'Cambio propuesto'],
-		['de', 'Antworte zur Bestätigung im Chat.', 'Vorgeschlagene Änderung'],
+		['en', 'To confirm, reply in the chat.', 'Plan · nothing saved yet'],
+		['pt-BR', 'Para confirmar, responda no chat.', 'Plano · nada gravado ainda'],
+		['es', 'Para confirmar, responde en el chat.', 'Plan · aún sin guardar'],
+		['de', 'Antworte zur Bestätigung im Chat.', 'Plan · noch nichts gespeichert'],
 	]) {
 		view.notify('host-context-changed', { locale, theme: 'dark', styles: { variables: { '--font-sans': 'Inter' } } })
 		assert.equal(view.documentElement.dataset.theme, 'dark')
 		assert.equal(view.documentElement.lang, locale)
 		assert.equal(view.node('mcp-view-title').text, state)
-		assert.equal(view.node('mcp-plan-instruction').text, confirmation)
+		assert.equal(view.node('mcp-plan-confirmation').text, confirmation)
 		assert.equal(view.styles.get('--mcp-accent'), '#ffeb3b')
 		assert.equal(view.styles.get('--font-sans'), 'Inter')
 	}
@@ -163,7 +172,7 @@ test('cancellation clears the card and a subsequent receipt has no confirmation 
 	view.notify('tool-input', { arguments: {} })
 	view.notify('tool-result', examples.receipt)
 	assert.equal(view.node('mcp-plan-card').hidden, false)
-	assert.equal(view.node('mcp-view-title').text, 'Execution receipt')
+	assert.equal(view.node('mcp-view-title').text, 'Done')
 	assert.equal(view.node('mcp-plan-instruction').hidden, true)
 	assert.match(view.node('mcp-plan-rows').text, /Workshop.md.bak/)
 	view.notify('tool-result', { isError: true, ...examples.receipt })
@@ -172,10 +181,10 @@ test('cancellation clears the card and a subsequent receipt has no confirmation 
 
 test('receipt uses localized headings and the server-localized Calendar interval in all four languages', { skip }, async () => {
 	for (const [locale, state, label, interval] of [
-		['en', 'Execution receipt', 'When', 'Thu, Mar 12, 2026, 9:00 AM–10:00 AM (America/Sao_Paulo)'],
-		['pt-BR', 'Recibo da operação', 'Quando', 'qui, 12 de mar. de 2026, 09:00–10:00 (America/Sao_Paulo)'],
-		['es', 'Comprobante de la operación', 'Cuándo', 'jue, 12 mar 2026, 9:00–10:00 (America/Sao_Paulo)'],
-		['de', 'Ausführungsbeleg', 'Wann', 'Do, 12.03.2026, 09:00–10:00 (America/Sao_Paulo)'],
+		['en', 'Done', 'When', 'Thu, Mar 12, 2026, 9:00 AM–10:00 AM (America/Sao_Paulo)'],
+		['pt-BR', 'Feito', 'Quando', 'qui, 12 de mar. de 2026, 09:00–10:00 (America/Sao_Paulo)'],
+		['es', 'Hecho', 'Cuándo', 'jue, 12 mar 2026, 9:00–10:00 (America/Sao_Paulo)'],
+		['de', 'Erledigt', 'Wann', 'Do, 12.03.2026, 09:00–10:00 (America/Sao_Paulo)'],
 	]) {
 		const view = mount()
 		await view.initialize({ locale })
@@ -203,4 +212,47 @@ test('absent, refused and empty cards point to the chat fallback', { skip }, asy
 		assert.equal(view.node('mcp-plan-unavailable').hidden, false)
 		assert.equal(view.node('mcp-plan-unavailable').text, 'The card is unavailable. Check the response in the chat.')
 	}
+})
+
+
+test('the brand uses only the logo when available and falls back to the name', { skip }, async () => {
+	const logo = 'data:image/png;base64,AAAA'
+	const view = mount({ name: 'Example Cloud', logo })
+	await view.initialize({ locale: 'en' })
+	assert.equal(view.node('mcp-brand-name').hidden, true)
+	assert.equal(view.node('mcp-brand-logo').hidden, false)
+	assert.equal(view.node('mcp-brand-logo').src, logo)
+	assert.equal(view.node('mcp-brand-logo').alt, 'Example Cloud')
+	view.node('mcp-brand-logo').onerror()
+	assert.equal(view.node('mcp-brand-name').hidden, false)
+	assert.equal(view.node('mcp-brand-logo').hidden, true)
+})
+
+test('only a receipt can open its dedicated server URL through the host', { skip }, async () => {
+	const view = mount()
+	await view.initialize({ locale: 'en' })
+	const receiptUrl = 'https://nextcloud.example/nextcloud/f/42'
+	const result = (sample, openUrl) => ({
+		...sample,
+		structuredContent: {
+			url: 'https://elsewhere.example/f/42',
+			writeCard: { ...sample.structuredContent.writeCard, openUrl },
+		},
+	})
+	for (const sample of [result(examples['text-edit'], receiptUrl),
+		result(examples.receipt), result(examples.receipt, 'javascript:alert(1)')]) {
+		view.notify('tool-result', sample)
+		assert.equal(view.node('mcp-plan-open').hidden, true)
+	}
+	view.notify('tool-result', result(examples.receipt, receiptUrl))
+	assert.equal(view.node('mcp-plan-open').hidden, false)
+	const opening = view.node('mcp-plan-open').click()
+	const request = view.sends.at(-1)
+	assert.equal(request.method, 'ui/open-link')
+	assert.deepEqual(request.params, { url: receiptUrl })
+	view.deliver({ id: request.id, error: { code: -32000, message: 'Host refused' } })
+	await opening
+	assert.equal(view.node('mcp-plan-link-feedback').text, 'Could not open this item in Nextcloud.')
+	assert.equal(view.node('mcp-plan-open').focused, true)
+	assert.equal(view.sends.some(({ method }) => method === 'tools/call'), false)
 })

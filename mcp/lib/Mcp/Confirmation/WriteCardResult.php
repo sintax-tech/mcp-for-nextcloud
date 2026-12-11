@@ -10,7 +10,7 @@ namespace OCA\Mcp\Mcp\Confirmation;
 use OCA\Mcp\L10n\Translator;
 use OCA\Mcp\Mcp\Tools\{RendersReceiptFields, ToolModule, ToolPresentation};
 
-/** Adds an MCP App card without using arguments or making another read after a write. */
+/** Projects the existing plan or receipt without exposing tool arguments. */
 final class WriteCardResult {
 	/** Bytes, including JSON escapes, with room for the JSON-RPC and surrounding host envelope. */
 	private const MAX_BYTES = 136000;
@@ -29,9 +29,10 @@ final class WriteCardResult {
 	 * @param string $tool confirmed write tool name
 	 * @param bool $compact whether the client explicitly negotiated the card format
 	 * @param ToolModule $module module that executed the write
+	 * @param (callable(array<string, mixed>): ?string)|null $link resolves a readable native target from the receipt only
 	 * @return array<string, mixed> result with a card only when a JSON receipt has readable facts
 	 */
-	public static function receipt(array $result, string $tool, bool $compact, ToolModule $module): array {
+	public static function receipt(array $result, string $tool, bool $compact, ToolModule $module, ?callable $link = null): array {
 		$text = $result['content'][0]['text'] ?? null;
 		if (($result['isError'] ?? false) === true || !is_string($text)) {
 			return $result;
@@ -55,6 +56,14 @@ final class WriteCardResult {
 		}
 		if ($card['rows'] === []) {
 			return $result;
+		}
+		try {
+			$url = $link === null ? null : $link($data);
+			if ($url !== null) {
+				$card['openUrl'] = $url;
+			}
+		} catch (\Throwable) {
+			// Route or read refusal leaves the original receipt available.
 		}
 		$original = $result + ['structuredContent' => $data];
 		$decorated = self::attach($original, $card, $compact);
@@ -131,7 +140,7 @@ final class WriteCardResult {
 	 * Shorten only the card. Retain the original result if even a single card row cannot fit.
 	 *
 	 * @param array<string, mixed> $result ordinary result with all the original structured fields
-	 * @param array{mode:string, title:string, rows:list<array<string, string>>, truncated:bool, omittedRows:int} $card projection
+	 * @param array{mode:string, title:string, rows:list<array<string, string>>, truncated:bool, omittedRows:int, openUrl?:string} $card projection
 	 * @param bool $compact whether the host declared Apps support on this request
 	 * @return array<string, mixed> bounded card envelope or original result
 	 */

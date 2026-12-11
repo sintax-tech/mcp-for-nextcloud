@@ -256,6 +256,8 @@ final class SuggestTimesTest extends TestCase {
 			self::assertContains($note, CalendarGuideNotes::notes());
 		}
 		self::assertStringContainsString("actor_included reports whether the authenticated user's own calendar is among the checked participants.", SuggestionSchema::NOTE);
+		self::assertStringContainsString('one call over the full requested day or period', SuggestionSchema::NOTE);
+		self::assertStringContainsString('call calendar_suggest_times once with the entire requested horizon', AvailabilitySchema::NOTE);
 		self::assertSame(SuggestionSchema::NOTE, SuggestTimes::definition()->description);
 		self::assertSame(AvailabilitySchema::NOTE, CheckAvailability::definition()->description);
 	}

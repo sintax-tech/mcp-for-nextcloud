@@ -23,7 +23,7 @@ use Psr\Log\LoggerInterface;
 use OCA\Mcp\Mcp\Confirmation\PlanChanged;
 use OCA\Mcp\Mcp\Confirmation\PlanRenderer;
 use OCA\Mcp\Mcp\Confirmation\WriteGate;
-use OCA\Mcp\Mcp\Confirmation\WriteCardResult;
+use OCA\Mcp\Mcp\Confirmation\{WriteCardResult, WriteReceiptLinks};
 use OCA\Mcp\Mcp\Guide\ToolGuide;
 use OCA\Mcp\Mcp\Tools\Discovery\CapabilityRegistry;
 use OCA\Mcp\Mcp\Tools\Discovery\ToolAccess;
@@ -42,11 +42,11 @@ use OCA\Mcp\Mcp\Tools\Validation\ChatAttachmentInput;
 class ToolRegistry {
 	private ?ToolGuide $guide = null;
 	private ToolAccess $access;
-
 	/**
 	 * @param list<ToolModule> $modules explicit module list, in tools/list order
 	 * @param GuestRestrictions|null $guests the apps Guests allows a guest; null only in tests without Guests
 	 * @param CapabilityRegistry|null $capabilities installation and client capabilities; null only in tests
+	 * @param WriteReceiptLinks|null $receiptLinks optional native targets for chat receipts
 	 */
 	public function __construct(
 		private array $modules,
@@ -55,7 +55,7 @@ class ToolRegistry {
 		private IUserManager $userManager,
 		private LoggerInterface $logger,
 		private ?GuestRestrictions $guests = null,
-		?CapabilityRegistry $capabilities = null,
+		?CapabilityRegistry $capabilities = null, private ?WriteReceiptLinks $receiptLinks = null,
 	) {
 		$this->access = new ToolAccess($policy, $appManager, $userManager, $guests, $capabilities ?? new CapabilityRegistry([], $logger));
 	}
@@ -216,7 +216,8 @@ class ToolRegistry {
 				if (!$audit(RestrictedModule::SUCCESS)) {
 					return ToolResult::error(Translator::t('Unexpected error while accessing Nextcloud.'));
 				}
-				$result = $chatApps && WriteGate::isWrite($definition) ? WriteCardResult::receipt($result, $name, $compactChatApps, $module) : $result;
+				$result = $chatApps && WriteGate::isWrite($definition) ? WriteCardResult::receipt($result, $name, $compactChatApps, $module,
+					fn (array $data): ?string => $this->receiptLinks?->url($name, $data, $userId, $this->access)) : $result;
 				return ToolUi::presentResult($definition, $result, $chatApps);
 			}
 		}

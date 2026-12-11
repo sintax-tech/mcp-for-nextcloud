@@ -11,58 +11,18 @@ SPDX-License-Identifier: AGPL-3.0-or-later AND Apache-2.0
 	<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; img-src data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 	<title>MCP connection status</title>
 	<style>
-		:root {
-			color-scheme: light;
-			--mcp-background: #ffffff;
-			--mcp-text: #222222;
-			--mcp-accent: var(--mcp-text);
-		}
-		:root[data-theme="dark"] {
-			color-scheme: dark;
-			--mcp-background: #171717;
-			--mcp-text: #f5f5f5;
-		}
-		body {
-			margin: 0;
-			padding: 1em;
-			font-family: var(--font-sans, system-ui), sans-serif;
-			font-size: max(1rem, var(--font-text-md-size, 1rem));
-			line-height: var(--font-text-md-line-height, 1.5);
-			color: var(--mcp-text);
-			background: var(--mcp-background);
-			overflow-wrap: anywhere;
-		}
-		h1, p { margin: 0 0 0.75em; }
-		h1 { font-size: max(1.125rem, var(--font-heading-sm-size, 1.125rem)); }
-		.mcp-brand { display: flex; align-items: center; gap: 0.5em; margin-block-end: 0.75em; }
-		.mcp-brand img { max-width: 4em; max-height: 2em; }
-		.mcp-brand span { min-width: 0; }
-		button {
-			display: inline-flex;
-			align-items: center;
-			gap: 0.375em;
-			min-height: 2.75rem;
-			max-width: 100%;
-			padding: 0.375em 0.75em;
-			border: 1px solid currentColor;
-			border-radius: var(--border-radius-sm, 0.375em);
-			color: var(--mcp-accent);
-			background: transparent;
-			font: inherit;
-		}
-		button svg { flex: none; width: 1.25em; height: 1.25em; fill: currentColor; }
-		button:disabled { color: var(--mcp-text); }
-		button:focus-visible { outline: 2px solid var(--mcp-text); outline-offset: 2px; }
+<!-- mcp:styles -->
+		#mcp-status-check { justify-self: start; }
+		#mcp-status-check svg { width: 1.2em; height: 1.2em; fill: currentColor; }
 	</style>
 </head>
 <body>
 	<main aria-labelledby="mcp-view-title">
-		<div class="mcp-brand">
-			<img id="mcp-brand-logo" alt="" hidden>
-			<span id="mcp-brand-name">Nextcloud</span>
+		<div class="mcp-head">
+			<div class="mcp-brand"><img id="mcp-brand-logo" alt="" hidden><span id="mcp-brand-name">Nextcloud</span></div>
+			<h1 class="mcp-badge" id="mcp-view-title" data-i18n="MCP connection status">MCP connection status</h1>
 		</div>
-		<h1 id="mcp-view-title" data-i18n="MCP connection status">MCP connection status</h1>
-		<p id="mcp-status-text" role="status">Checking the MCP connection…</p>
+		<p class="mcp-muted" id="mcp-status-text" role="status">Checking the MCP connection…</p>
 		<button id="mcp-status-check" type="button" disabled>
 			<!-- MDI refresh by Pictogrammers (Apache-2.0), adapted with accessible markup. -->
 			<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M17.65,6.35C16.2,4.9 14.21,4 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20C15.73,20 18.84,17.45 19.73,14H17.65C16.83,16.33 14.61,18 12,18A6,6 0 0,1 6,12A6,6 0 0,1 12,6C13.66,6 15.14,6.69 16.22,7.78L13,11H20V4L17.65,6.35Z"/></svg>

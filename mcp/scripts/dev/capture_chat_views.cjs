@@ -15,11 +15,14 @@ const files = require('../../tests/Frontend/fixtures/files-browser.cjs')
 const width = 720
 const reference = new Date('2026-12-10T12:00:00Z')
 const agenda = agendaFixture(reference)
+const logo = '<svg xmlns="http://www.w3.org/2000/svg" width="160" height="36" viewBox="0 0 160 36"><rect width="160" height="36" rx="7" fill="#1669a8"/><circle cx="18" cy="18" r="6" fill="#fff"/><text x="32" y="23" font-family="sans-serif" font-size="14" font-weight="700" fill="#fff">EXAMPLE CLOUD</text></svg>'
+const brand = { ...agenda.branding, logo: 'data:image/svg+xml;base64,' + Buffer.from(logo).toString('base64') }
 const contracts = '/Contracts'
 const proposal = 'Proposal & revision #02.docx'
 const imageName = 'Facade.png'
 const proposalPath = `${contracts}/${proposal}`
 const filePage = files.folder(contracts, [
+	{ ...files.row('600', `${contracts}/Archive`, 'httpd/unix-directory', null, files.imageFile.mtime), isDir: true },
 	{ ...files.imageFile, path: `${contracts}/${imageName}`, name: imageName },
 	{ ...files.textFile, path: proposalPath, name: proposal },
 ])
@@ -29,6 +32,9 @@ const filePreview = {
 		text: 'Service proposal\n\nScope\nReview the presentation materials and deliver the final files in two formats.\n\nTimeline\nTen business days after the proposal is approved.',
 	}],
 }
+const receipt = structuredClone(plans.receipt)
+receipt.structuredContent.writeCard.openUrl = 'https://cloud.example/nextcloud/f/42'
+
 const views = {
 	plan: { arguments: {}, result: plans['text-edit'] },
 	availability: { arguments: agenda.arguments, result: agenda.result },
@@ -37,6 +43,11 @@ const views = {
 		result: filePage,
 		preview: { path: proposalPath, result: filePreview },
 	},
+}
+
+const extras = {
+	receipt: { bundle: 'plan', arguments: {}, result: receipt },
+	'files-list': { ...views.files, bundle: 'files', preview: null },
 }
 
 /** Emulate the MCP Apps host. The sandbox only receives generic fixture replies. */
@@ -61,6 +72,9 @@ function mount({ html, theme, fixture }) {
 			send({ method: 'ui/notifications/tool-input', params: { arguments: fixture.arguments } })
 			send({ method: 'ui/notifications/tool-result', params: fixture.result })
 			break
+		case 'ui/message':
+			send({ id: data.id, result: {} })
+			break
 		case 'tools/call':
 			if (fixture.preview && data.params.name === 'files_read' && data.params.arguments.path === fixture.preview.path) {
 				send({ id: data.id, result: fixture.preview.result })
@@ -83,23 +97,31 @@ async function capture(browser, view, theme, fixture, output) {
 		await context.route('**/*', (route) => route.abort())
 		const page = await context.newPage()
 		await page.clock.setFixedTime(reference)
-		const bundle = readFileSync(join(__dirname, '../../js', `mcp-chat-${view}.html`), 'utf8')
+		const bundle = readFileSync(join(__dirname, '../../js', `mcp-chat-${fixture.bundle ?? view}.html`), 'utf8')
 		const brandingSlot = 'id="mcp-branding">{}'
 		if (!bundle.includes(brandingSlot)) throw new Error(`Missing branding slot in ${view} bundle`)
-		const html = bundle.replace(brandingSlot, 'id="mcp-branding">' + JSON.stringify(agenda.branding))
+		const html = bundle.replace(brandingSlot, 'id="mcp-branding">' + JSON.stringify(brand))
 		await page.evaluate(mount, { html, theme, fixture })
 
 		const frame = page.frameLocator('iframe')
 		if (view === 'availability') {
 			await frame.locator('.mcp-slot[data-status="free"]').first().waitFor()
 		}
-		if (view === 'files') {
+		if (fixture.preview) {
 			await frame.locator('#mcp-files-entries button').filter({ hasText: proposal }).click()
 			await frame.locator('#mcp-files-text').waitFor()
+			await frame.locator('#mcp-files-select').click()
+			await frame.locator('#mcp-files-preview-status[data-sent="true"]').waitFor()
 		}
+		if (view === 'files-list') await frame.locator('#mcp-files-entries button').first().waitFor()
+		if (view === 'receipt') await frame.locator('#mcp-plan-open').waitFor()
 		const main = frame.locator('main')
 		await main.waitFor()
 		await main.evaluate(async (element) => { await element.ownerDocument.fonts.ready })
+		const logo = frame.locator('#mcp-brand-logo')
+		await logo.evaluate((image) => image.decode())
+		const box = await logo.boundingBox()
+		if (!box?.width) throw new Error(`The logo was not rendered in ${view} (${theme})`)
 
 		const screenshot = await frame.locator('body').screenshot({ animations: 'disabled', caret: 'hide', scale: 'css' })
 		const pixels = PNG.sync.read(screenshot)
@@ -117,9 +139,10 @@ async function capture(browser, view, theme, fixture, output) {
 async function main() {
 	const output = process.argv[2]
 	if (!output) throw new Error('Pass the directory for the PNG files')
-	const browser = await chromium.launch()
+	const executablePath = process.env.MCP_CAPTURE_CHROMIUM
+	const browser = await chromium.launch({ executablePath })
 	try {
-		for (const [view, fixture] of Object.entries(views)) {
+		for (const [view, fixture] of Object.entries(process.argv[3] === '--extras' ? extras : views)) {
 			for (const theme of ['light', 'dark']) {
 				await capture(browser, view, theme, fixture, output)
 			}

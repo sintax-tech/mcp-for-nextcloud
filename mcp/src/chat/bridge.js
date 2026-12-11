@@ -7,7 +7,7 @@
  * Connect a packaged view to its sandbox parent with MCP Apps JSON-RPC.
  * Each view explicitly lists the read-only server tools it can invoke.
  * @param {{name: string, version: string, tools: string[], onContext: Function, onInput?: Function, onResult?: Function, onCancel?: Function}} view
- * @return {{connect: Function, callTool: Function, sendMessage: Function, updateModelContext: Function}}
+ * @return {{connect: Function, callTool: Function, sendMessage: Function, updateModelContext: Function, openLink: Function}}
  */
 function createMcpAppBridge(view) {
 	const host = window.parent
@@ -144,6 +144,9 @@ function createMcpAppBridge(view) {
 		},
 		sendMessage(content) {
 			return request('ui/message', { role: 'user', content })
+		},
+		openLink(url) {
+			return request('ui/open-link', { url })
 		},
 		updateModelContext(context) {
 			return request('ui/update-model-context', context)

@@ -28,7 +28,9 @@ function applyMcpAppContext(context, dictionary) {
 		else root.style.removeProperty(token)
 	}
 	for (const node of document.querySelectorAll('[data-i18n]')) {
-		node.textContent = translate(node.dataset.i18n)
+		const text = translate(node.dataset.i18n)
+		if (node.dataset.i18nAttribute) node.setAttribute(node.dataset.i18nAttribute, text)
+		else node.textContent = text
 	}
 	document.title = document.getElementById('mcp-view-title').textContent
 	return translate

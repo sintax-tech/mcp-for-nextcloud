@@ -11,120 +11,77 @@ SPDX-License-Identifier: AGPL-3.0-or-later AND Apache-2.0
 	<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; img-src data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 	<title>Files</title>
 	<style>
-		:root {
-			color-scheme: light;
-			--mcp-background: #ffffff;
-			--mcp-text: #222222;
-			--mcp-muted: #595959;
-			--mcp-line: #777777;
-			--mcp-divider: #d6d6d6;
-			--mcp-accent: var(--mcp-text);
-		}
-		:root[data-theme="dark"] {
-			color-scheme: dark;
-			--mcp-background: #171717;
-			--mcp-text: #f5f5f5;
-			--mcp-muted: #bdbdbd;
-			--mcp-line: #929292;
-			--mcp-divider: #454545;
-		}
-		* { box-sizing: border-box; }
-		[hidden] { display: none !important; }
-		body {
-			margin: 0;
-			padding: 1em;
-			color: var(--mcp-text);
-			background: var(--mcp-background);
-			font-family: var(--font-sans, system-ui), sans-serif;
-			font-size: max(1rem, var(--font-text-md-size, 1rem));
-			line-height: var(--font-text-md-line-height, 1.5);
-			overflow-wrap: anywhere;
-		}
-		main, header, #mcp-files-preview { display: grid; gap: 0.65em; }
-		h1, h2, p, ul, pre { margin: 0; }
-		h1 { font-size: max(1.125rem, var(--font-heading-sm-size, 1.125rem)); }
-		h2 { font-size: 1.0625em; }
-		.mcp-brand, .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5em; }
-		.mcp-brand { color: var(--mcp-muted); font-size: 0.875em; }
-		.mcp-brand img { max-width: 4em; max-height: 2em; }
-		form.controls { align-items: end; }
-		form label { display: grid; flex: 1 1 10em; min-width: 0; gap: 0.25em; }
-		button, input {
-			border: 1px solid var(--mcp-line);
-			border-radius: var(--border-radius-sm, 0.375em);
-			min-height: 2.75rem;
-			max-width: 100%;
-			padding: 0.3em 0.65em;
-			background: transparent;
-			color: var(--mcp-text);
-			font: inherit;
-		}
-		button:not(:disabled) { color: var(--mcp-accent); cursor: pointer; }
-		button:disabled { color: var(--mcp-muted); }
-		:focus-visible { outline: 2px solid var(--mcp-text); outline-offset: 2px; }
-		ul { list-style: none; padding: 0; }
-		li { border-block-end: 1px solid var(--mcp-divider); }
-		li:first-child { border-block-start: 1px solid var(--mcp-divider); }
+<!-- mcp:styles -->
+		.mcp-search { display: flex; align-items: center; background: var(--mcp-surface); border-radius: var(--mcp-radius); padding-inline-start: 0.8em; gap: 0.45em; }
+		.mcp-search input { flex: 1; font: inherit; font-size: 0.9em; min-width: 0; min-height: 36px; border: 0; background: transparent; color: var(--mcp-text); }
+		.mcp-search input::placeholder { color: var(--mcp-muted); }
+		.mcp-search button { background: transparent; }
+		.mcp-crumbs, #mcp-files-trail, #mcp-files-trail li { display: flex; align-items: center; flex-wrap: wrap; gap: 0.2em; }
+		.mcp-crumbs { color: var(--mcp-muted); font-size: 0.875em; }
+		#mcp-files-trail { padding: 0; list-style: none; }
+		#mcp-files-trail li::before, #mcp-files-location[data-separator="true"]::before { content: "›" / ""; padding-inline: 0.3em; }
+		.mcp-crumbs button { background: transparent; color: inherit; font-size: 1em; text-align: start; }
+		#mcp-files-location { font-weight: 600; color: var(--mcp-text); }
+		#mcp-files-entries { list-style: none; padding: 0; }
 		.mcp-entry {
-			display: grid;
-			grid-template-columns: 1.25em minmax(0, 1fr) auto;
-			align-items: center;
-			gap: 0.5em;
-			width: 100%;
-			padding: 0.4em 0.25em;
-			border: 0;
-			text-align: start;
+			display: grid; grid-template-columns: 1.35em minmax(0, 1fr) auto; gap: 0.65em; width: 100%;
+			padding: 0.55em 0.45em; text-align: start; background: transparent; font-size: 0.9375em;
 		}
-		.mcp-entry strong { font-weight: 600; }
-		.mcp-entry small, #mcp-files-status, #mcp-files-location, #mcp-files-range { color: var(--mcp-muted); }
-		.mcp-entry small { font-size: 0.8125em; }
-		.mcp-entry .path { display: block; }
-		svg { width: 1.25em; height: 1.25em; fill: currentColor; }
-		#mcp-files-preview { border-block-start: 1px solid var(--mcp-divider); padding-block-start: 0.75em; }
-		#mcp-files-image { max-width: 100%; max-height: 19em; }
-		#mcp-files-text {
-			max-height: 15em;
-			overflow: auto;
-			white-space: pre-wrap;
-			font-family: ui-monospace, monospace;
-		}
-		@media (max-width: 380px) {
-			.mcp-entry { grid-template-columns: 1.25em minmax(0, 1fr); }
+		.mcp-entry strong { font-weight: 450; }
+		.mcp-entry svg { width: 1.2em; height: 1.2em; fill: currentColor; color: var(--mcp-muted); }
+		.mcp-entry[data-kind="folder"] svg { color: var(--mcp-accent); }
+		.mcp-entry small { display: block; color: var(--mcp-muted); font-size: 0.85em; }
+		#mcp-files-pages { display: flex; align-items: center; justify-content: space-between; }
+		#mcp-files-preview { min-width: 0; display: grid; gap: 0.8em; }
+		#mcp-files-image { display: block; max-width: 100%; max-height: 19em; }
+		#mcp-files-text { padding: 0.75em; border-radius: var(--mcp-radius); background: var(--mcp-surface); white-space: pre-wrap; font: inherit; }
+		#mcp-files-preview-status[data-sent="true"] { color: var(--mcp-success); background: var(--mcp-success-bg); padding: 0.45em 0.7em; border-radius: var(--mcp-radius); }
+		@media (max-width: 440px) {
+			.mcp-entry { grid-template-columns: 1.35em minmax(0, 1fr); }
 			.mcp-entry .details { grid-column: 2; }
 		}
 	</style>
 </head>
 <body>
 	<main aria-labelledby="mcp-view-title">
-		<header>
+		<div class="mcp-head">
 			<div class="mcp-brand"><img id="mcp-brand-logo" alt="" hidden><span id="mcp-brand-name">Nextcloud</span></div>
-			<h1 id="mcp-view-title" data-i18n="Files">Files</h1>
-		</header>
-		<form id="mcp-files-search" class="controls">
-			<label><span data-i18n="Find files">Find files</span><input id="mcp-files-query" type="search" required disabled></label>
-			<button id="mcp-files-submit" type="submit" data-i18n="Search" disabled>Search</button>
+			<h1 class="mcp-badge" id="mcp-view-title" data-i18n="Files">Files</h1>
+		</div>
+		<form id="mcp-files-search" class="mcp-search">
+			<input id="mcp-files-query" type="search" aria-label="Find files" data-i18n="Find files" data-i18n-attribute="aria-label" required disabled>
+			<button id="mcp-files-submit" class="mcp-icon-button" type="submit" aria-label="Search" data-i18n="Search" data-i18n-attribute="aria-label" disabled><svg class="mcp-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9.5,3A6.5,6.5 0 0,1 16,9.5C16,11.11 15.41,12.59 14.44,13.73L14.71,14H15.5L20.5,19L19,20.5L14,15.5V14.71L13.73,14.44C12.59,15.41 11.11,16 9.5,16A6.5,6.5 0 0,1 3,9.5A6.5,6.5 0 0,1 9.5,3M9.5,5C7,5 5,7 5,9.5C5,12 7,14 9.5,14C12,14 14,12 14,9.5C14,7 12,5 9.5,5Z"/></svg></button>
 		</form>
-		<nav class="controls" aria-labelledby="mcp-files-location">
-			<button id="mcp-files-back" type="button" data-i18n="Back" hidden>Back</button>
-			<button id="mcp-files-root" type="button" data-i18n="Root folder" disabled>Root folder</button>
+		<nav class="mcp-crumbs" aria-label="Folder path" data-i18n="Folder path" data-i18n-attribute="aria-label">
+			<button id="mcp-files-back" type="button" hidden><svg class="mcp-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.41,16.58L10.83,12L15.41,7.41L14,6L8,12L14,18L15.41,16.58Z"/></svg><span data-i18n="Back">Back</span></button>
+			<button id="mcp-files-root" type="button" data-i18n="Home" disabled>Home</button>
+			<ol id="mcp-files-trail"></ol>
 			<p id="mcp-files-location" tabindex="-1"></p>
 		</nav>
-		<p id="mcp-files-status" role="status">Loading files…</p>
+		<p class="mcp-muted" id="mcp-files-status" role="status">Loading files…</p>
 		<ul id="mcp-files-entries" aria-labelledby="mcp-files-location"></ul>
-		<div id="mcp-files-pages" class="controls" hidden>
-			<button id="mcp-files-previous" type="button" data-i18n="Previous page" disabled>Previous page</button>
-			<span id="mcp-files-range"></span>
-			<button id="mcp-files-next" type="button" data-i18n="Next page" disabled>Next page</button>
+		<div id="mcp-files-pages" hidden>
+			<span class="mcp-muted" id="mcp-files-range"></span>
+			<div class="mcp-actions">
+				<button id="mcp-files-previous" class="mcp-icon-button" type="button" aria-label="Previous page" data-i18n="Previous page" data-i18n-attribute="aria-label" disabled><svg class="mcp-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.41,16.58L10.83,12L15.41,7.41L14,6L8,12L14,18L15.41,16.58Z"/></svg></button>
+				<button id="mcp-files-next" class="mcp-icon-button" type="button" aria-label="Next page" data-i18n="Next page" data-i18n-attribute="aria-label" disabled><svg class="mcp-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z"/></svg></button>
+			</div>
 		</div>
 		<section id="mcp-files-preview" aria-labelledby="mcp-files-preview-name" hidden>
-			<h2 id="mcp-files-preview-name" tabindex="-1"></h2>
-			<p id="mcp-files-preview-status" role="status" tabindex="-1"></p>
-			<div class="controls">
-				<button id="mcp-files-select" type="button" data-i18n="Use in chat">Use in chat</button>
-				<button id="mcp-files-close" type="button" data-i18n="Close preview">Close preview</button>
+			<div class="mcp-title">
+				<span class="mcp-icon-tile"><svg class="mcp-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6,2A2,2 0 0,0 4,4V20A2,2 0 0,0 6,22H18A2,2 0 0,0 20,20V8L14,2H6M6,4H13V9H18V20H6V4M8,12V14H16V12H8M8,16V18H13V16H8Z"/></svg></span>
+				<div>
+					<h2 id="mcp-files-preview-name" tabindex="-1"></h2>
+					<p id="mcp-files-preview-details" class="mcp-muted"></p>
+				</div>
 			</div>
 			<img id="mcp-files-image" alt="" hidden>
 			<pre id="mcp-files-text" aria-labelledby="mcp-files-preview-name" tabindex="0" hidden></pre>
+			<div class="mcp-actions">
+				<button class="mcp-primary" id="mcp-files-select" type="button"><svg class="mcp-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2,21L23,12L2,3V10L17,12L2,14V21Z"/></svg><span data-i18n="Use this file in the chat">Use this file in the chat</span></button>
+				<button id="mcp-files-close" type="button"><svg class="mcp-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.41,16.58L10.83,12L15.41,7.41L14,6L8,12L14,18L15.41,16.58Z"/></svg><span data-i18n="Back to list">Back to list</span></button>
+			</div>
+			<p class="mcp-muted" id="mcp-files-preview-status" role="status" tabindex="-1"></p>
 		</section>
 	</main>
 	<template id="mcp-files-row">
@@ -149,6 +106,9 @@ SPDX-License-Identifier: AGPL-3.0-or-later AND Apache-2.0
 		<span data-i18n="Adding file to the chat…"></span>
 		<span data-i18n="File selected for the chat."></span>
 		<span data-i18n="Could not select this file for the chat."></span>
+		<span data-i18n="I selected the file {path}"></span>
+		<span data-i18n="Sent to the conversation."></span>
+		<span data-i18n="Search in {folder}"></span>
 	</template>
 	<script type="application/json" id="mcp-branding">{}</script>
 	<script type="application/json" id="mcp-translations"><!-- mcp:translations --></script>

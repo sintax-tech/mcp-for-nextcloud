@@ -45,9 +45,30 @@ final class ChatAppBundle {
 		}
 		$dictionary = self::translations($root, self::keys($html));
 		return strtr($html, [
+			'<!-- mcp:styles -->' => self::styles($root, $html),
 			'<!-- mcp:script -->' => "\n" . $script,
 			'<!-- mcp:translations -->' => json_encode($dictionary, JSON_THROW_ON_ERROR | JSON_HEX_TAG | JSON_UNESCAPED_UNICODE),
 		]);
+	}
+
+	/**
+	 * @param string $root app directory
+	 * @param string $html view source
+	 * @return string shared inline card styling when requested by the view
+	 */
+	private static function styles(string $root, string $html): string {
+		if (!str_contains($html, '<!-- mcp:styles -->')) {
+			return '';
+		}
+		$file = 'chat/card.css';
+		if (!SourceCoverage::inside($root, $file)) {
+			throw new RuntimeException("missing or escaping MCP App styles: $file");
+		}
+		$styles = file_get_contents($root . '/src/' . $file);
+		if ($styles === false || preg_match('~</style~i', $styles) === 1) {
+			throw new RuntimeException("invalid MCP App styles: $file");
+		}
+		return "\n" . $styles;
 	}
 
 	/**

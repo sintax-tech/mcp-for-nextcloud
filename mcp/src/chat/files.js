@@ -25,7 +25,10 @@
 	let pending
 	let status = 'Loading files…'
 	let preview
-
+	const failListing = () => {
+		status = 'Could not load files.'
+		controls()
+	}
 	const bridge = createMcpAppBridge({
 		name: 'MCP for Cloud files',
 		version: '1',
@@ -65,7 +68,6 @@
 			}
 		},
 	})
-
 	function finishInitial() {
 		awaitingInitial = false
 		loading = false
@@ -84,10 +86,6 @@
 	}
 
 	function draw() {
-		const location = element('location')
-		location.textContent = page?.kind === 'search'
-			? translate('Search results') + ' · ' + page.query
-			: (page?.path ?? '')
 		const locale = document.documentElement.lang
 		const shown = page?.entries.slice(screenOffset, screenOffset + screenPageSize) ?? []
 		const rows = shown.map((file) => mcpFileRow(element('row'), file, page.kind !== 'folder', locale, open))
@@ -95,22 +93,48 @@
 		const start = (page?.offset ?? 0) + screenOffset
 		const number = new Intl.NumberFormat(locale)
 		element('range').textContent = shown.length === 0 ? '' : number.format(start + 1) + '–' + number.format(start + shown.length)
+		drawTrail()
 		controls()
+	}
+
+	/** Render each current path ancestor as a read-only folder navigation action. */
+	function drawTrail() {
+		const path = preview?.file.path ?? page?.path ?? '/'
+		const parts = path.split('/').filter(Boolean)
+		const ancestors = parts.slice(0, -1)
+		mcpFileTrail(element('trail'), ancestors, (destination) => {
+			if (!pending && preview && page?.kind === 'folder' && page.path === destination) closePreview()
+			else folder(destination, 0, folderPageSize, { forward: true })
+		})
+		const location = element('location')
+		location.textContent = page?.kind === 'search' && !preview
+			? translate('Search results') + ' · ' + page.query
+			: parts.at(-1) ?? ''
+		location.dataset.separator = String(parts.length > 0)
+		location.setAttribute('aria-current', 'location')
+		const folderName = page?.kind === 'folder' ? page.path.split('/').filter(Boolean).at(-1) : ''
+		element('query').placeholder = folderName
+			? translate('Search in {folder}').replace('{folder}', () => folderName)
+			: translate('Find files')
 	}
 
 	function controls() {
 		const browsing = canBrowse && !pending && !loading
 		const previous = screenOffset > 0 || page?.offset > 0
 		const next = screenOffset + screenPageSize < (page?.entries.length ?? 0) || nextMcpFilesOffset(page) !== null
-		element('search').hidden = connected && !canBrowse
+		element('search').hidden = !!preview || (connected && !canBrowse)
 		element('query').disabled = element('submit').disabled = !browsing
-		element('back').hidden = history.length === 0
+		element('back').hidden = !!preview || history.length === 0
 		element('back').disabled = !browsing
-		element('root').disabled = !browsing || (page?.kind === 'folder' && page.path === '/' && page.offset === 0)
+		element('root').disabled = !browsing || (!preview && page?.kind === 'folder' && page.path === '/' && page.offset === 0)
 		element('previous').disabled = !!pending || !previous || (screenOffset === 0 && !canBrowse)
 		element('next').disabled = !!pending || !next || (screenOffset + screenPageSize >= (page?.entries.length ?? 0) && !canBrowse)
-		element('pages').hidden = !previous && !next
-		element('status').textContent = translate(status)
+		for (const button of element('trail').querySelectorAll('button')) {
+			button.disabled = !browsing
+		}
+		element('pages').hidden = !!preview || !page || page.entries.length === 0
+		element('entries').hidden = !!preview
+		element('status').textContent = preview ? '' : translate(status)
 		for (const button of element('entries').querySelectorAll('button')) {
 			button.disabled = loading || !connected || !!pending || (button.dataset.kind === 'folder' && !canBrowse)
 		}
@@ -130,7 +154,9 @@
 		text.textContent = preview?.text ?? ''
 		if (!preview) return
 		element('preview-name').textContent = preview.file.name
+		element('preview-details').textContent = mcpFileDetails(preview.file, document.documentElement.lang)
 		element('preview-status').textContent = translate(preview.status)
+		element('preview-status').dataset.sent = String(preview.selected)
 		element('select').disabled = !connected || !!pending || preview.selected || !/^[1-9]\d*$/.test(preview.file.id)
 		element('close').disabled = !!pending
 	}
@@ -144,11 +170,6 @@
 		draw()
 	}
 
-	function failListing() {
-		status = 'Could not load files.'
-		controls()
-	}
-
 	/** Serializes actions and ignores responses after tool-cancelled. */
 	async function run(task, done, fail) {
 		if (pending) return
@@ -156,7 +177,7 @@
 		pending = attempt
 		controls()
 		try {
-			const result = await task()
+			const result = await task(() => pending === attempt)
 			if (pending === attempt) done(result)
 		} catch {
 			if (pending === attempt) fail()
@@ -181,7 +202,6 @@
 			element('location').focus()
 		}, failListing)
 	}
-
 	function folder(path, offset = 0, limit = folderPageSize, options) {
 		browse('files_list', { path, offset, limit }, options)
 	}
@@ -207,6 +227,7 @@
 			return
 		}
 		preview = { file, button, status: 'Loading preview…', selected: false }
+		drawTrail()
 		if (canBrowse) {
 			const image = file.mime?.startsWith('image/')
 			run(() => image ? bridge.callTool('files_image_view', { path: file.path, max_size: 768 })
@@ -225,7 +246,10 @@
 		const query = element('query').value
 		if (!pending && query.trim()) browse('files_search', { query }, { forward: true })
 	})
-	element('root').addEventListener('click', () => folder('/', 0, folderPageSize, { forward: true }))
+	element('root').addEventListener('click', () => {
+		if (preview && page?.kind === 'folder' && page.path === '/') closePreview()
+		else folder('/', 0, folderPageSize, { forward: true })
+	})
 	element('back').addEventListener('click', () => {
 		const back = history.at(-1)
 		if (back.page.kind === 'folder') {
@@ -238,23 +262,24 @@
 	})
 	element('previous').addEventListener('click', () => flip(-1))
 	element('next').addEventListener('click', () => flip(1))
-	element('close').addEventListener('click', () => {
+	function closePreview() {
 		const { file, button } = preview
 		preview = undefined
+		drawTrail()
 		controls()
 		if (button.isConnected) button.focus()
 		else (element('entries').querySelectorAll('button')[page.entries.slice(screenOffset).indexOf(file)] ?? element('location')).focus()
-	})
+	}
+	element('close').addEventListener('click', closePreview)
 	element('select').addEventListener('click', () => {
 		const { path, id } = preview.file
 		preview.status = 'Adding file to the chat…'
-		run(() => bridge.updateModelContext({ structuredContent: { selected_file: { path, id } } }), () => {
+		run((isCurrent) => shareMcpFile(bridge, { path, id }, translate, isCurrent), (message) => {
 			preview.selected = true
-			preview.status = 'File selected for the chat.'
+			preview.status = message
 		}, () => { preview.status = 'Could not select this file for the chat.' })
 		element('preview-status').focus()
 	})
-
 	applyMcpBranding(branding)
 	bridge.connect().then((capabilities) => {
 		connected = true

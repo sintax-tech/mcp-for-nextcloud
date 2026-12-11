@@ -90,13 +90,14 @@ final class AvailabilityChatContractTest extends TestCase {
 		}
 
 		$overview = $call('mcp_guide', []);
-		self::assertSame($hasView, str_contains(implode(' ', $overview['structuredContent']['modules'][0]['notes']), 'availability grid'));
+		self::assertStringContainsString('calendar_suggest_times once', implode(' ', $overview['structuredContent']['modules'][0]['notes']));
+		self::assertSame($hasView, str_contains(implode(' ', $overview['structuredContent']['modules'][0]['notes']), 'availability timeline'));
 		foreach ([['module' => 'calendar'], ['tool' => 'calendar_suggest_times']] as $args) {
 			$guide = $call('mcp_guide', $args);
-			self::assertSame($hasView, str_contains($guide['content'][0]['text'], 'availability grid'));
+			self::assertSame($hasView, str_contains($guide['content'][0]['text'], 'availability timeline'));
 		}
 		$unrelated = $call('mcp_guide', ['tool' => 'calendar_list_events']);
-		self::assertStringNotContainsString('availability grid', $unrelated['content'][0]['text']);
+		self::assertStringNotContainsString('availability timeline', $unrelated['content'][0]['text']);
 	}
 
 	/**

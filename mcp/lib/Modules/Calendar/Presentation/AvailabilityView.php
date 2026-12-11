@@ -17,7 +17,7 @@ use OCA\Mcp\Mcp\Tools\Results\ToolResult;
  * aggregate verdicts and dates only. The original JSON text stays intact.
  *
  * @phpstan-type Slot array{start:string,end:string,localStart:string,localEnd:string,status:'free'|'busy'|'unknown'}
- * @phpstan-type Navigation array{days:1|7|null,previous:?array{start:string,end:string},next:?array{start:string,end:string}}
+ * @phpstan-type Navigation array{days:1|7|null,previous:?array{start:string,end:string},next:?array{start:string,end:string},today?:?array{start:string,end:string}}
  */
 final class AvailabilityView {
 	/** Static projection of existing read results. */
@@ -67,6 +67,9 @@ final class AvailabilityView {
 	public static function result(array $fallback, DateTimeImmutable $start, DateTimeImmutable $end, DateTimeZone $zone, array $slots, bool $actorIncluded, bool $suggest = false, ?int $nextIndex = null): array {
 		$start = $start->setTimezone($zone);
 		$end = $end->setTimezone($zone);
+		$oneDay = $start->format('Y-m-d') === $end->setTimestamp($end->getTimestamp() - 1)->format('Y-m-d');
+		$navigation = $suggest && !$oneDay ? self::searchNavigation($start, $end) : self::dayNavigation($start, $end, $suggest);
+		$navigation['today'] = self::today($start, $end, $suggest);
 		return ToolResult::json($fallback) + ['structuredContent' => [self::RESULT_KEY => [
 			'mode' => $suggest ? 'suggest' : 'check',
 			'timezone' => $zone->getName(),
@@ -74,7 +77,7 @@ final class AvailabilityView {
 			'end' => self::utc($end),
 			'slots' => $slots,
 			'actorIncluded' => $actorIncluded,
-			'navigation' => $suggest ? self::searchNavigation($start, $end) : self::checkNavigation($start, $end),
+			'navigation' => $navigation,
 			'nextIndex' => $nextIndex,
 		]]];
 	}
@@ -82,18 +85,18 @@ final class AvailabilityView {
 	/**
 	 * @param DateTimeImmutable $start start in the display zone
 	 * @param DateTimeImmutable $end end in the display zone
-	 * @return Navigation neighboring checks at the same local time and with the same real duration
+	 * @param bool $suggest whether to keep the civil search span
+	 * @return Navigation neighboring local dates at the same local start
 	 */
-	private static function checkNavigation(DateTimeImmutable $start, DateTimeImmutable $end): array {
-		$elapsed = $end->getTimestamp() - $start->getTimestamp();
+	private static function dayNavigation(DateTimeImmutable $start, DateTimeImmutable $end, bool $suggest): array {
 		$previous = $start->modify('-1 day');
 		// Moving back onto a skipped date can normalize to the starting date.
 		if ($previous == $start) $previous = $start->modify('-2 days');
 		$next = $start->modify('+1 day');
 		return [
 			'days' => 1,
-			'previous' => self::range($previous, $previous->setTimestamp($previous->getTimestamp() + $elapsed)),
-			'next' => self::range($next, $next->setTimestamp($next->getTimestamp() + $elapsed)),
+			'previous' => self::shifted($start, $end, $previous, $suggest),
+			'next' => self::shifted($start, $end, $next, $suggest),
 		];
 	}
 
@@ -118,6 +121,38 @@ final class AvailabilityView {
 			'previous' => $start <= $previous->modify('+7 days') ? self::range($previous, $start) : null,
 			'next' => self::range($end, $next),
 		];
+	}
+
+	/**
+	 * @param DateTimeImmutable $start horizon start in the display timezone
+	 * @param DateTimeImmutable $end horizon end in the same timezone
+	 * @param bool $suggest whether the horizon uses civil time
+	 * @return array{start:string,end:string}|null equivalent window starting today in that timezone
+	 */
+	private static function today(DateTimeImmutable $start, DateTimeImmutable $end, bool $suggest): ?array {
+		$today = new DateTimeImmutable('today', $start->getTimezone());
+		if ($today->format('Y-m-d') === $start->format('Y-m-d')) {
+			return self::range($start, $end);
+		}
+		$from = $start->setDate((int)$today->format('Y'), (int)$today->format('n'), (int)$today->format('j'));
+		return self::shifted($start, $end, $from, $suggest);
+	}
+
+	/**
+	 * @param DateTimeImmutable $start current horizon start
+	 * @param DateTimeImmutable $end current horizon end
+	 * @param DateTimeImmutable $from new start in the display timezone
+	 * @param bool $suggest whether the horizon uses civil time
+	 * @return array{start:string,end:string}|null translated horizon within the read's bounds
+	 */
+	private static function shifted(DateTimeImmutable $start, DateTimeImmutable $end, DateTimeImmutable $from, bool $suggest): ?array {
+		$duration = $end->getTimestamp() - $start->getTimestamp();
+		$civil = $duration + $end->getOffset() - $start->getOffset();
+		$to = $suggest && $civil > 0 ? $from->modify("+$civil seconds") : $from->setTimestamp($from->getTimestamp() + $duration);
+		if ($suggest && ($to > $from->modify('+7 days') || $to->getTimestamp() - $from->getTimestamp() > 8 * 86400)) {
+			return null;
+		}
+		return self::range($from, $to);
 	}
 
 	/**

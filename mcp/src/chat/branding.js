@@ -37,11 +37,25 @@ function applyMcpBranding(branding) {
 	const background = getComputedStyle(root).getPropertyValue('--mcp-background').trim()
 	const accent = accessibleMcpAccent(branding.accent, background)
 	root.style.setProperty('--mcp-accent', accent ?? 'var(--mcp-text)')
+	if (typeof branding.accent === 'string' && /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(branding.accent)) {
+		root.style.setProperty('--mcp-brand-color', branding.accent)
+		root.style.setProperty('--mcp-accent-text', relativeLuminance(branding.accent) > 0.179 ? '#000000' : '#ffffff')
+	} else {
+		root.style.removeProperty('--mcp-brand-color')
+		root.style.removeProperty('--mcp-accent-text')
+	}
 	const name = document.getElementById('mcp-brand-name')
 	name.textContent = branding.name || 'Nextcloud'
 	const logo = document.getElementById('mcp-brand-logo')
-	if (/^data:image\/(?:png|svg\+xml);base64,[a-z0-9+/]+={0,2}$/i.test(branding.logo ?? '')) {
+	const hasLogo = /^data:image\/(?:png|svg\+xml);base64,[a-z0-9+/]+={0,2}$/i.test(branding.logo ?? '')
+	name.hidden = hasLogo
+	logo.hidden = !hasLogo
+	if (hasLogo) {
+		logo.alt = name.textContent
+		logo.onerror = () => {
+			logo.hidden = true
+			name.hidden = false
+		}
 		logo.src = branding.logo
-		logo.hidden = false
 	}
 }

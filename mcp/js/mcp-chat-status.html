@@ -11,58 +11,108 @@ SPDX-License-Identifier: AGPL-3.0-or-later AND Apache-2.0
 	<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; img-src data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 	<title>MCP connection status</title>
 	<style>
-		:root {
-			color-scheme: light;
-			--mcp-background: #ffffff;
-			--mcp-text: #222222;
-			--mcp-accent: var(--mcp-text);
-		}
-		:root[data-theme="dark"] {
-			color-scheme: dark;
-			--mcp-background: #171717;
-			--mcp-text: #f5f5f5;
-		}
-		body {
-			margin: 0;
-			padding: 1em;
-			font-family: var(--font-sans, system-ui), sans-serif;
-			font-size: max(1rem, var(--font-text-md-size, 1rem));
-			line-height: var(--font-text-md-line-height, 1.5);
-			color: var(--mcp-text);
-			background: var(--mcp-background);
-			overflow-wrap: anywhere;
-		}
-		h1, p { margin: 0 0 0.75em; }
-		h1 { font-size: max(1.125rem, var(--font-heading-sm-size, 1.125rem)); }
-		.mcp-brand { display: flex; align-items: center; gap: 0.5em; margin-block-end: 0.75em; }
-		.mcp-brand img { max-width: 4em; max-height: 2em; }
-		.mcp-brand span { min-width: 0; }
-		button {
-			display: inline-flex;
-			align-items: center;
-			gap: 0.375em;
-			min-height: 2.75rem;
-			max-width: 100%;
-			padding: 0.375em 0.75em;
-			border: 1px solid currentColor;
-			border-radius: var(--border-radius-sm, 0.375em);
-			color: var(--mcp-accent);
-			background: transparent;
-			font: inherit;
-		}
-		button svg { flex: none; width: 1.25em; height: 1.25em; fill: currentColor; }
-		button:disabled { color: var(--mcp-text); }
-		button:focus-visible { outline: 2px solid var(--mcp-text); outline-offset: 2px; }
+
+/*
+ * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+:root {
+	color-scheme: light;
+	--mcp-background: #ffffff;
+	--mcp-text: #222222;
+	--mcp-muted: #515151;
+	--mcp-line: #dedede;
+	--mcp-success: #175831;
+	--mcp-success-bg: #e2f1e8;
+	--mcp-accent: var(--mcp-text);
+	--mcp-brand-color: var(--mcp-accent);
+	--mcp-accent-text: var(--mcp-background);
+	--mcp-surface: color-mix(in srgb, var(--mcp-text) 7%, var(--mcp-background));
+	--mcp-tint: color-mix(in srgb, var(--mcp-brand-color) 14%, var(--mcp-background));
+	--mcp-radius: var(--border-radius-sm, 0.45em);
+}
+:root[data-theme="dark"] {
+	color-scheme: dark;
+	--mcp-background: #171717;
+	--mcp-text: #f5f5f5;
+	--mcp-muted: #bdbdbd;
+	--mcp-line: #3d3d3d;
+	--mcp-success: #91e2ae;
+	--mcp-success-bg: #233b2e;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+	margin: 0;
+	padding: 1.125em 1.25em 1em;
+	color: var(--mcp-text);
+	background: var(--mcp-background);
+	font: max(0.9375rem, var(--font-text-md-size, 0.9375rem)) / var(--font-text-md-line-height, 1.45) var(--font-sans, system-ui), sans-serif;
+	overflow-wrap: anywhere;
+}
+main { display: grid; gap: 0.875em; }
+h1, h2, h3, p, ul, ol, dl, dd, pre, blockquote { margin: 0; }
+h1 { font-size: max(1.0625rem, var(--font-heading-sm-size, 1.0625rem)); font-weight: 650; }
+h2, h3 { font-size: 1em; font-weight: 600; }
+:where(button, input, [tabindex]):focus-visible { outline: 2px solid var(--mcp-accent); outline-offset: 2px; }
+.mcp-head, .mcp-brand, .mcp-title, .mcp-actions { display: flex; align-items: center; gap: 0.55em; }
+.mcp-head, .mcp-actions { flex-wrap: wrap; }
+.mcp-brand { font-size: 0.875em; font-weight: 650; }
+.mcp-brand img { display: block; width: auto; height: 2.125em; max-width: 9em; object-fit: contain; object-position: left center; }
+.mcp-badge {
+	margin-inline-start: auto;
+	padding: 0.25em 0.75em;
+	border-radius: 99em;
+	background: var(--mcp-tint);
+	font-size: 0.8em;
+	font-weight: 600;
+}
+.mcp-badge[data-mode="receipt"] { color: var(--mcp-success); background: var(--mcp-success-bg); }
+.mcp-icon { width: 1.2em; height: 1.2em; fill: currentColor; flex: none; }
+.mcp-icon-tile {
+	display: grid;
+	place-items: center;
+	min-width: 2.35em;
+	min-height: 2.35em;
+	flex: none;
+	border-radius: var(--mcp-radius);
+	background: var(--mcp-tint);
+}
+button {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.45em;
+	min-height: max(34px, 2.15em);
+	max-width: 100%;
+	padding: 0.35em 0.7em;
+	border: 0;
+	border-radius: var(--mcp-radius);
+	color: var(--mcp-text);
+	background: var(--mcp-surface);
+	font: inherit;
+	font-size: 0.875em;
+	cursor: pointer;
+}
+button:hover:not(:disabled, [aria-disabled="true"]) { background: color-mix(in srgb, var(--mcp-text) 12%, var(--mcp-surface)); }
+button:is(:disabled, [aria-disabled="true"]) { color: var(--mcp-muted); cursor: default; }
+button.mcp-primary:not(:disabled, [aria-disabled="true"]) { color: var(--mcp-accent-text); background: var(--mcp-brand-color); }
+button.mcp-primary:hover:not(:disabled, [aria-disabled="true"]) { text-decoration: underline; }
+.mcp-icon-button { min-width: 34px; padding-inline: 0.45em; }
+.mcp-muted { color: var(--mcp-muted); font-size: 0.875em; }
+.mcp-muted:empty { display: none; }
+
+		#mcp-status-check { justify-self: start; }
+		#mcp-status-check svg { width: 1.2em; height: 1.2em; fill: currentColor; }
 	</style>
 </head>
 <body>
 	<main aria-labelledby="mcp-view-title">
-		<div class="mcp-brand">
-			<img id="mcp-brand-logo" alt="" hidden>
-			<span id="mcp-brand-name">Nextcloud</span>
+		<div class="mcp-head">
+			<div class="mcp-brand"><img id="mcp-brand-logo" alt="" hidden><span id="mcp-brand-name">Nextcloud</span></div>
+			<h1 class="mcp-badge" id="mcp-view-title" data-i18n="MCP connection status">MCP connection status</h1>
 		</div>
-		<h1 id="mcp-view-title" data-i18n="MCP connection status">MCP connection status</h1>
-		<p id="mcp-status-text" role="status">Checking the MCP connection…</p>
+		<p class="mcp-muted" id="mcp-status-text" role="status">Checking the MCP connection…</p>
 		<button id="mcp-status-check" type="button" disabled>
 			<!-- MDI refresh by Pictogrammers (Apache-2.0), adapted with accessible markup. -->
 			<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M17.65,6.35C16.2,4.9 14.21,4 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20C15.73,20 18.84,17.45 19.73,14H17.65C16.83,16.33 14.61,18 12,18A6,6 0 0,1 6,12A6,6 0 0,1 12,6C13.66,6 15.14,6.69 16.22,7.78L13,11H20V4L17.65,6.35Z"/></svg>
@@ -87,7 +137,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later AND Apache-2.0
  * Connect a packaged view to its sandbox parent with MCP Apps JSON-RPC.
  * Each view explicitly lists the read-only server tools it can invoke.
  * @param {{name: string, version: string, tools: string[], onContext: Function, onInput?: Function, onResult?: Function, onCancel?: Function}} view
- * @return {{connect: Function, callTool: Function, sendMessage: Function, updateModelContext: Function}}
+ * @return {{connect: Function, callTool: Function, sendMessage: Function, updateModelContext: Function, openLink: Function}}
  */
 function createMcpAppBridge(view) {
 	const host = window.parent
@@ -225,6 +275,9 @@ function createMcpAppBridge(view) {
 		sendMessage(content) {
 			return request('ui/message', { role: 'user', content })
 		},
+		openLink(url) {
+			return request('ui/open-link', { url })
+		},
 		updateModelContext(context) {
 			return request('ui/update-model-context', context)
 		},
@@ -262,7 +315,9 @@ function applyMcpAppContext(context, dictionary) {
 		else root.style.removeProperty(token)
 	}
 	for (const node of document.querySelectorAll('[data-i18n]')) {
-		node.textContent = translate(node.dataset.i18n)
+		const text = translate(node.dataset.i18n)
+		if (node.dataset.i18nAttribute) node.setAttribute(node.dataset.i18nAttribute, text)
+		else node.textContent = text
 	}
 	document.title = document.getElementById('mcp-view-title').textContent
 	return translate
@@ -308,12 +363,26 @@ function applyMcpBranding(branding) {
 	const background = getComputedStyle(root).getPropertyValue('--mcp-background').trim()
 	const accent = accessibleMcpAccent(branding.accent, background)
 	root.style.setProperty('--mcp-accent', accent ?? 'var(--mcp-text)')
+	if (typeof branding.accent === 'string' && /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(branding.accent)) {
+		root.style.setProperty('--mcp-brand-color', branding.accent)
+		root.style.setProperty('--mcp-accent-text', relativeLuminance(branding.accent) > 0.179 ? '#000000' : '#ffffff')
+	} else {
+		root.style.removeProperty('--mcp-brand-color')
+		root.style.removeProperty('--mcp-accent-text')
+	}
 	const name = document.getElementById('mcp-brand-name')
 	name.textContent = branding.name || 'Nextcloud'
 	const logo = document.getElementById('mcp-brand-logo')
-	if (/^data:image\/(?:png|svg\+xml);base64,[a-z0-9+/]+={0,2}$/i.test(branding.logo ?? '')) {
+	const hasLogo = /^data:image\/(?:png|svg\+xml);base64,[a-z0-9+/]+={0,2}$/i.test(branding.logo ?? '')
+	name.hidden = hasLogo
+	logo.hidden = !hasLogo
+	if (hasLogo) {
+		logo.alt = name.textContent
+		logo.onerror = () => {
+			logo.hidden = true
+			name.hidden = false
+		}
 		logo.src = branding.logo
-		logo.hidden = false
 	}
 }
 ;

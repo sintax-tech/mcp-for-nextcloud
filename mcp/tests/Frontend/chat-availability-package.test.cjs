@@ -38,9 +38,10 @@ async function mount({ locale = 'en', message = true, serverTools = true } = {})
 			this.attributes = new Map()
 			this.handlers = new Map()
 			this.children = []
+			this.style = { setProperty() {} }
 		}
 		append(...elements) { this.children.push(...elements) }
-		replaceChildren() { this.children = [] }
+		replaceChildren(...children) { this.children = children }
 		setAttribute(key, value) { this.attributes.set(key, value) }
 		getAttribute(key) { return this.attributes.get(key) }
 		addEventListener(type, handler) { this.handlers.set(type, handler) }
@@ -83,7 +84,7 @@ async function mount({ locale = 'en', message = true, serverTools = true } = {})
 	const node = (name) => nodes.get('mcp-availability-' + name)
 	return {
 		html, document, sends, reply, notify, fixture, node,
-		slots: () => node('slots').children.flatMap((day) => day.children.at(-1).children.map((item) => item.children[0])),
+		slots: () => node('slots').children.flatMap((list) => list.children.map((item) => item.children[1])),
 		open() {
 			notify('tool-input', { arguments: fixture.arguments })
 			notify('tool-result', fixture.result)
@@ -97,13 +98,14 @@ test('the availability grid uses the requested timezone, all four locales, and t
 	assert.match(view.html, /connect-src 'none'; img-src data:/)
 	assert.doesNotMatch(view.html, /\bfetch\s*\(|<(?:script|img)[^>]+src="https?:/i)
 	assert.equal(view.document.getElementById('mcp-brand-name').textContent, 'Example Cloud')
-	assert.equal(view.node('zone').textContent, 'America/Sao_Paulo')
-	assert.match(view.slots()[0].children[0].textContent, /^9:00.*GMT-3/)
+	assert.equal(view.node('zone').textContent, 'America/Sao_Paulo (GMT-3)')
+	assert.match(view.slots()[0].children[0].textContent, /^09:00/)
+	assert.doesNotMatch(view.slots()[0].children[0].textContent, /GMT/)
 	const labels = [
-		['en', 'Calendar availability', 'Free', 'Busy', 'Unknown', 'Previous period', 'Next period'],
-		['pt-BR', 'Disponibilidade na agenda', 'Livre', 'Ocupado', 'Desconhecido', 'Período anterior', 'Período seguinte'],
-		['es', 'Disponibilidad en el calendario', 'Libre', 'Ocupado', 'Desconocido', 'Periodo anterior', 'Periodo siguiente'],
-		['de', 'Kalenderverfügbarkeit', 'Frei', 'Gebucht', 'Unbekannt', 'Vorheriger Zeitraum', 'Nächster Zeitraum'],
+		['en', 'Availability', 'Free', 'Busy', 'Unknown', 'Previous period', 'Next period'],
+		['pt-BR', 'Disponibilidade', 'Livre', 'Ocupado', 'Desconhecido', 'Período anterior', 'Período seguinte'],
+		['es', 'Disponibilidad', 'Libre', 'Ocupado', 'Desconocido', 'Periodo anterior', 'Periodo siguiente'],
+		['de', 'Verfügbarkeit', 'Frei', 'Gebucht', 'Unbekannt', 'Vorheriger Zeitraum', 'Nächster Zeitraum'],
 	]
 	for (const [locale, title, free, busy, unknown, previous, next] of labels) {
 		view.notify('host-context-changed', { locale, theme: 'dark' })
@@ -111,8 +113,8 @@ test('the availability grid uses the requested timezone, all four locales, and t
 		assert.equal(view.document.documentElement.dataset.theme, 'dark')
 		assert.equal(view.document.title, title)
 		assert.deepEqual(view.slots().slice(0, 3).map((slot) => slot.children[1].textContent), [busy, free, unknown])
-		assert.equal(view.node('previous').textContent, previous)
-		assert.equal(view.node('next').textContent, next)
+		assert.equal(view.node('previous').getAttribute('aria-label'), previous)
+		assert.equal(view.node('next').getAttribute('aria-label'), next)
 	}
 })
 
@@ -215,4 +217,22 @@ test('an explicit check navigates with the check tool, and an initial cancellati
 	await reading
 	assert.equal(view.node('feedback').textContent, unavailable)
 	assert.equal(view.node('previous').getAttribute('aria-disabled'), 'false')
+})
+
+
+test('Today reads the server-provided range and unchecked gaps have no availability status', { skip }, async () => {
+	const view = await mount()
+	const page = view.fixture.result.structuredContent.calendarAvailability
+	page.slots = page.slots.filter(({ status }) => status === 'free')
+	page.navigation.today = page.navigation.previous
+	view.open()
+	assert.deepEqual(view.slots().map((slot) => slot.dataset.status), ['free', 'free', 'free'])
+	assert.equal(view.node('key-busy').hidden, true)
+	const pending = view.node('today').fire('click')
+	const request = view.sends.at(-1)
+	assert.equal(request.params.name, 'calendar_suggest_times')
+	assert.equal(request.params.arguments.from, page.navigation.today.start)
+	assert.equal(request.params.arguments.to, page.navigation.today.end)
+	view.reply(request, { isError: true })
+	await pending
 })

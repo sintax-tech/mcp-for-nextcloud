@@ -47,16 +47,8 @@ function mcpFilePreview(result, image) {
 	return { status: 'Preview unavailable.' }
 }
 
-/** Build a keyboard-accessible row with the visible metadata and the original path. */
-function mcpFileRow(template, file, showPath, locale, open) {
-	const row = template.content.firstElementChild.cloneNode(true)
-	const button = row.querySelector('button')
-	button.dataset.kind = file.isDir ? 'folder' : 'file'
-	row.querySelector('svg path').setAttribute('d', mcpFileIcons[file.isDir ? 'folder' : 'file'])
-	row.querySelector('strong').textContent = file.name
-	const path = row.querySelector('.path')
-	path.hidden = !showPath
-	path.textContent = file.path
+/** Format visible file metadata consistently in the list and preview. */
+function mcpFileDetails(file, locale) {
 	const details = []
 	if (!file.isDir && Number.isFinite(file.size) && file.size >= 0) {
 		const [unit, scale] = mcpFileSizeUnits.find(([, bytes]) => file.size >= bytes) ?? ['byte', 1]
@@ -68,7 +60,49 @@ function mcpFileRow(template, file, showPath, locale, open) {
 			year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short',
 		}).format(modified))
 	}
-	row.querySelector('.details').textContent = details.join(' · ')
+	return details.join(' · ')
+}
+
+/** Build a keyboard-accessible row with the visible metadata and the original path. */
+function mcpFileRow(template, file, showPath, locale, open) {
+	const row = template.content.firstElementChild.cloneNode(true)
+	const button = row.querySelector('button')
+	button.dataset.kind = file.isDir ? 'folder' : 'file'
+	row.querySelector('svg path').setAttribute('d', mcpFileIcons[file.isDir ? 'folder' : 'file'])
+	row.querySelector('strong').textContent = file.name
+	const path = row.querySelector('.path')
+	path.hidden = !showPath
+	path.textContent = file.path
+	row.querySelector('.details').textContent = mcpFileDetails(file, locale)
 	button.addEventListener('click', () => open(file, button))
 	return row
+}
+
+/** Build native buttons for all ancestors while retaining their exact server paths. */
+function mcpFileTrail(trail, ancestors, open) {
+	trail.replaceChildren(...ancestors.map((name, index) => {
+		const item = document.createElement('li')
+		const button = document.createElement('button')
+		button.type = 'button'
+		button.textContent = name
+		const destination = '/' + ancestors.slice(0, index + 1).join('/')
+		button.addEventListener('click', () => open(destination))
+		item.append(button)
+		return item
+	}))
+}
+
+/** Send the chosen path visibly when supported; retain the id in the legacy context fallback. */
+async function shareMcpFile(bridge, file, translate, isCurrent) {
+	try {
+		const text = translate('I selected the file {path}').replace('{path}', () => file.path)
+		const response = await bridge.sendMessage([{ type: 'text', text }])
+		if (!response?.isError) return 'Sent to the conversation.'
+	} catch {
+		// Some MCP Apps hosts reject messages from an embedded view.
+	}
+	if (!isCurrent()) return
+	const response = await bridge.updateModelContext({ structuredContent: { selected_file: file } })
+	if (response?.isError) throw new Error('Context was rejected')
+	return 'File selected for the chat.'
 }

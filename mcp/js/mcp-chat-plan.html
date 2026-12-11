@@ -1,7 +1,8 @@
 <!doctype html>
 <!--
 SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
-SPDX-License-Identifier: AGPL-3.0-or-later
+SPDX-FileCopyrightText: Pictogrammers
+SPDX-License-Identifier: AGPL-3.0-or-later AND Apache-2.0
 -->
 <html lang="en">
 <head>
@@ -10,90 +11,141 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 	<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; img-src data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 	<title>Proposed change</title>
 	<style>
-		:root {
-			color-scheme: light;
-			--mcp-background: #fff;
-			--mcp-text: #222;
-			--mcp-accent: var(--mcp-text);
-			--mcp-inset: #f3f3f3;
-		}
-		:root[data-theme="dark"] {
-			color-scheme: dark;
-			--mcp-background: #171717;
-			--mcp-text: #f5f5f5;
-			--mcp-inset: #272727;
-		}
-		body {
-			margin: 0;
-			font-family: var(--font-sans, system-ui), sans-serif;
-			font-size: max(1rem, var(--font-text-md-size, 1rem));
-			line-height: var(--font-text-md-line-height, 1.5);
-			color: var(--mcp-text);
-			background: var(--mcp-background);
-			overflow-wrap: anywhere;
-		}
-		main { padding: 1em; }
-		header, section, nav { margin-block-end: 1em; }
-		header { border-block-end: 1px solid var(--mcp-accent); padding-block-end: 0.75em; }
-		p, h1, h2, h3, ul, blockquote, dl, dd { margin: 0; }
-		h1 { font-size: max(1.125rem, var(--font-heading-sm-size, 1.125rem)); }
-		h2 { font-size: 1em; }
-		h3 { font-size: 1em; margin-block-start: 0.5em; }
-		h2:empty { display: none; }
-		ul { padding-inline-start: 1.3em; }
-		li + li, ul + p, p + ul, blockquote + p { margin-block-start: 0.35em; }
-		.mcp-provider { display: flex; align-items: center; gap: 0.5em; margin-block-end: 0.4em; }
-		.mcp-provider img { max-width: 4em; max-height: 2em; }
-		.mcp-provider span { min-width: 0; }
-		#mcp-view-title { color: var(--mcp-accent); font-weight: 600; }
-		#mcp-plan-unavailable { padding: 1em; }
-		.mcp-diff { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13em), 1fr)); gap: 0.5em; margin-block-start: 0.25em; }
-		.mcp-diff > div, blockquote {
-			min-width: 0;
-			padding: 0.5em 0.75em;
-			background: var(--mcp-inset);
-			border-radius: var(--border-radius-sm, 0.375em);
-			white-space: pre-wrap;
-		}
-		dt { font-weight: 600; }
-		nav { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5em; }
-		nav[hidden] { display: none; }
-		button {
-			min-height: 2.75rem;
-			padding: 0.375em 0.75em;
-			border: 1px solid currentColor;
-			border-radius: var(--border-radius-sm, 0.375em);
-			color: var(--mcp-accent);
-			background: transparent;
-			font: inherit;
-		}
-		button:disabled { opacity: 0.65; }
-		button:focus-visible { outline: 2px solid var(--mcp-text); outline-offset: 2px; }
-		footer { padding-block-start: 0.65em; border-block-start: 1px solid var(--mcp-accent); }
+
+/*
+ * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+:root {
+	color-scheme: light;
+	--mcp-background: #ffffff;
+	--mcp-text: #222222;
+	--mcp-muted: #515151;
+	--mcp-line: #dedede;
+	--mcp-success: #175831;
+	--mcp-success-bg: #e2f1e8;
+	--mcp-accent: var(--mcp-text);
+	--mcp-brand-color: var(--mcp-accent);
+	--mcp-accent-text: var(--mcp-background);
+	--mcp-surface: color-mix(in srgb, var(--mcp-text) 7%, var(--mcp-background));
+	--mcp-tint: color-mix(in srgb, var(--mcp-brand-color) 14%, var(--mcp-background));
+	--mcp-radius: var(--border-radius-sm, 0.45em);
+}
+:root[data-theme="dark"] {
+	color-scheme: dark;
+	--mcp-background: #171717;
+	--mcp-text: #f5f5f5;
+	--mcp-muted: #bdbdbd;
+	--mcp-line: #3d3d3d;
+	--mcp-success: #91e2ae;
+	--mcp-success-bg: #233b2e;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+	margin: 0;
+	padding: 1.125em 1.25em 1em;
+	color: var(--mcp-text);
+	background: var(--mcp-background);
+	font: max(0.9375rem, var(--font-text-md-size, 0.9375rem)) / var(--font-text-md-line-height, 1.45) var(--font-sans, system-ui), sans-serif;
+	overflow-wrap: anywhere;
+}
+main { display: grid; gap: 0.875em; }
+h1, h2, h3, p, ul, ol, dl, dd, pre, blockquote { margin: 0; }
+h1 { font-size: max(1.0625rem, var(--font-heading-sm-size, 1.0625rem)); font-weight: 650; }
+h2, h3 { font-size: 1em; font-weight: 600; }
+:where(button, input, [tabindex]):focus-visible { outline: 2px solid var(--mcp-accent); outline-offset: 2px; }
+.mcp-head, .mcp-brand, .mcp-title, .mcp-actions { display: flex; align-items: center; gap: 0.55em; }
+.mcp-head, .mcp-actions { flex-wrap: wrap; }
+.mcp-brand { font-size: 0.875em; font-weight: 650; }
+.mcp-brand img { display: block; width: auto; height: 2.125em; max-width: 9em; object-fit: contain; object-position: left center; }
+.mcp-badge {
+	margin-inline-start: auto;
+	padding: 0.25em 0.75em;
+	border-radius: 99em;
+	background: var(--mcp-tint);
+	font-size: 0.8em;
+	font-weight: 600;
+}
+.mcp-badge[data-mode="receipt"] { color: var(--mcp-success); background: var(--mcp-success-bg); }
+.mcp-icon { width: 1.2em; height: 1.2em; fill: currentColor; flex: none; }
+.mcp-icon-tile {
+	display: grid;
+	place-items: center;
+	min-width: 2.35em;
+	min-height: 2.35em;
+	flex: none;
+	border-radius: var(--mcp-radius);
+	background: var(--mcp-tint);
+}
+button {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.45em;
+	min-height: max(34px, 2.15em);
+	max-width: 100%;
+	padding: 0.35em 0.7em;
+	border: 0;
+	border-radius: var(--mcp-radius);
+	color: var(--mcp-text);
+	background: var(--mcp-surface);
+	font: inherit;
+	font-size: 0.875em;
+	cursor: pointer;
+}
+button:hover:not(:disabled, [aria-disabled="true"]) { background: color-mix(in srgb, var(--mcp-text) 12%, var(--mcp-surface)); }
+button:is(:disabled, [aria-disabled="true"]) { color: var(--mcp-muted); cursor: default; }
+button.mcp-primary:not(:disabled, [aria-disabled="true"]) { color: var(--mcp-accent-text); background: var(--mcp-brand-color); }
+button.mcp-primary:hover:not(:disabled, [aria-disabled="true"]) { text-decoration: underline; }
+.mcp-icon-button { min-width: 34px; padding-inline: 0.45em; }
+.mcp-muted { color: var(--mcp-muted); font-size: 0.875em; }
+.mcp-muted:empty { display: none; }
+
+		.mcp-review-title { display: grid; gap: 0.75em; }
+		#mcp-plan-card[data-mode="receipt"] .mcp-icon-tile { background: var(--mcp-success-bg); color: var(--mcp-success); }
+		#mcp-plan-rows, #mcp-plan-rows section { display: grid; gap: 0.45em; }
+		#mcp-plan-rows section + section { margin-block-start: 0.12em; }
+		#mcp-plan-rows h2, #mcp-plan-rows h3 { font-size: 0.875em; color: var(--mcp-muted); }
+		#mcp-plan-rows ul { list-style: none; padding: 0; display: grid; gap: 0.3em; }
+		#mcp-plan-rows strong { font-weight: 600; }
+		.mcp-diff { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12em), 1fr)); gap: 0.5em; }
+		.mcp-diff > div, blockquote { min-width: 0; padding: 0.55em 0.75em; background: var(--mcp-surface); border-radius: var(--mcp-radius); white-space: pre-wrap; }
+		.mcp-diff dt { font-size: 0.8em; color: var(--mcp-muted); }
+		.mcp-diff del, .mcp-diff ins { border-radius: 0.18em; text-decoration-thickness: 1px; }
+		.mcp-diff del { background: color-mix(in srgb, #cb5250 25%, transparent); }
+		.mcp-diff ins { background: color-mix(in srgb, #369450 28%, transparent); }
+		#mcp-plan-rows .mcp-chips { display: flex; flex-wrap: wrap; }
+		.mcp-chips li { display: inline-flex; align-items: center; gap: 0.4em; border-radius: 99em; padding: 0.3em 0.7em; background: var(--mcp-surface); font-size: 0.875em; }
+		#mcp-plan-instruction { display: flex; gap: 0.55em; align-items: center; padding-block-start: 0.75em; border-block-start: 1px solid var(--mcp-line); }
 	</style>
 </head>
 <body>
 	<main id="mcp-plan-card" aria-labelledby="mcp-plan-title" hidden>
-		<header>
-			<div class="mcp-provider">
-				<img id="mcp-brand-logo" alt="" hidden>
-				<span id="mcp-brand-name">Nextcloud</span>
+		<header class="mcp-review-title">
+			<div class="mcp-head">
+				<div class="mcp-brand"><img id="mcp-brand-logo" alt="" hidden><span id="mcp-brand-name">Nextcloud</span></div>
+				<p class="mcp-badge" id="mcp-view-title" data-i18n="Plan · nothing saved yet">Plan · nothing saved yet</p>
 			</div>
-			<p id="mcp-view-title" data-i18n="Proposed change">Proposed change</p>
-			<h1 id="mcp-plan-title"></h1>
+			<div class="mcp-title"><span class="mcp-icon-tile"><svg class="mcp-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20.71,7.04C21.1,6.65 21.1,6 20.71,5.63L18.37,3.29C18,2.9 17.35,2.9 16.96,3.29L15.12,5.12L18.87,8.87M3,17.25V21H6.75L17.81,9.93L14.06,6.18L3,17.25Z"/></svg></span><h1 id="mcp-plan-title"></h1></div>
 		</header>
 		<div id="mcp-plan-rows"></div>
-		<nav id="mcp-plan-pages" aria-labelledby="mcp-plan-page" hidden>
-			<button id="mcp-plan-prev" type="button" data-i18n="Previous page">Previous page</button>
+		<nav class="mcp-actions" id="mcp-plan-pages" aria-labelledby="mcp-plan-page" hidden>
+			<button id="mcp-plan-prev" class="mcp-icon-button" type="button" aria-label="Previous page" data-i18n="Previous page" data-i18n-attribute="aria-label"><svg class="mcp-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.41,16.58L10.83,12L15.41,7.41L14,6L8,12L14,18L15.41,16.58Z"/></svg></button>
 			<span id="mcp-plan-page" aria-live="polite"></span>
-			<button id="mcp-plan-next" type="button" data-i18n="Next page">Next page</button>
+			<button id="mcp-plan-next" class="mcp-icon-button" type="button" aria-label="Next page" data-i18n="Next page" data-i18n-attribute="aria-label"><svg class="mcp-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z"/></svg></button>
 		</nav>
 		<p id="mcp-plan-truncated" hidden></p>
-		<footer id="mcp-plan-instruction" data-i18n="To confirm, reply in the chat.">To confirm, reply in the chat.</footer>
+		<footer id="mcp-plan-instruction" class="mcp-muted"><svg class="mcp-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2,21L23,12L2,3V10L17,12L2,14V21Z"/></svg><span id="mcp-plan-confirmation" data-i18n="To confirm, reply in the chat.">To confirm, reply in the chat.</span></footer>
+		<div id="mcp-plan-receipt-actions" class="mcp-actions" hidden>
+			<button id="mcp-plan-open" type="button" hidden><svg class="mcp-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14,3V5H17.59L7.76,14.83L9.17,16.24L19,6.41V10H21V3M19,19H5V5H12V3H5A2,2 0 0,0 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V12H19Z"/></svg><span data-i18n="Open in Nextcloud">Open in Nextcloud</span></button>
+			<p id="mcp-plan-link-feedback" class="mcp-muted" role="status"></p>
+		</div>
 	</main>
 	<p id="mcp-plan-unavailable" role="status" hidden data-i18n="The card is unavailable. Check the response in the chat.">The card is unavailable. Check the response in the chat.</p>
+	<template id="mcp-plan-shield"><svg class="mcp-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10,17L6,13L7.41,11.59L10,14.17L16.59,7.58L18,9M12,1L3,5V11C3,16.55 6.84,21.74 12,23C17.16,21.74 21,16.55 21,11V5L12,1Z"/></svg></template>
 	<template id="mcp-plan-labels">
-		<span data-i18n="Execution receipt"></span>
+		<span data-i18n="Done"></span>
 		<span data-i18n="Target"></span>
 		<span data-i18n="Changes"></span>
 		<span data-i18n="Affected people"></span>
@@ -105,9 +157,10 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 		<span data-i18n="Page %1$s of %2$s"></span>
 		<span data-i18n="More items (%s)."></span>
 		<span data-i18n="Some details are shortened. See the response in the chat."></span>
+		<span data-i18n="Could not open this item in Nextcloud."></span>
 	</template>
 	<script type="application/json" id="mcp-branding">{}</script>
-	<script type="application/json" id="mcp-translations">{"pt-BR":{"Proposed change":"Alteração proposta","Previous page":"Página anterior","Next page":"Próxima página","To confirm, reply in the chat.":"Para confirmar, responda no chat.","The card is unavailable. Check the response in the chat.":"O cartão está indisponível. Veja a resposta no chat.","Execution receipt":"Recibo da operação","Target":"Alvo","Changes":"Alterações","Affected people":"Pessoas afetadas","Safeguards":"Salvaguardas","Warnings":"Avisos","Before":"Antes","After":"Depois","Details":"Detalhes","Page %1$s of %2$s":"Página %1$s de %2$s","More items (%s).":"Mais itens (%s).","Some details are shortened. See the response in the chat.":"Alguns detalhes foram abreviados. Veja a resposta no chat."},"es":{"Proposed change":"Cambio propuesto","Previous page":"Página anterior","Next page":"Página siguiente","To confirm, reply in the chat.":"Para confirmar, responde en el chat.","The card is unavailable. Check the response in the chat.":"La tarjeta no está disponible. Consulta la respuesta en el chat.","Execution receipt":"Comprobante de la operación","Target":"Destino","Changes":"Cambios","Affected people":"Personas afectadas","Safeguards":"Medidas de protección","Warnings":"Advertencias","Before":"Antes","After":"Después","Details":"Detalles","Page %1$s of %2$s":"Página %1$s de %2$s","More items (%s).":"Más elementos (%s).","Some details are shortened. See the response in the chat.":"Se han abreviado algunos detalles. Consulta la respuesta en el chat."},"de":{"Proposed change":"Vorgeschlagene Änderung","Previous page":"Vorherige Seite","Next page":"Nächste Seite","To confirm, reply in the chat.":"Antworte zur Bestätigung im Chat.","The card is unavailable. Check the response in the chat.":"Die Karte ist nicht verfügbar. Sieh dir die Antwort im Chat an.","Execution receipt":"Ausführungsbeleg","Target":"Ziel","Changes":"Änderungen","Affected people":"Betroffene Personen","Safeguards":"Schutzmaßnahmen","Warnings":"Warnungen","Before":"Vorher","After":"Nachher","Details":"Details","Page %1$s of %2$s":"Seite %1$s von %2$s","More items (%s).":"Weitere Einträge (%s).","Some details are shortened. See the response in the chat.":"Einige Details wurden gekürzt. Sieh dir die Antwort im Chat an."}}</script>
+	<script type="application/json" id="mcp-translations">{"pt-BR":{"Plan · nothing saved yet":"Plano · nada gravado ainda","Previous page":"Página anterior","Next page":"Próxima página","To confirm, reply in the chat.":"Para confirmar, responda no chat.","Open in Nextcloud":"Abrir no Nextcloud","The card is unavailable. Check the response in the chat.":"O cartão está indisponível. Veja a resposta no chat.","Done":"Feito","Target":"Alvo","Changes":"Alterações","Affected people":"Pessoas afetadas","Safeguards":"Salvaguardas","Warnings":"Avisos","Before":"Antes","After":"Depois","Details":"Detalhes","Page %1$s of %2$s":"Página %1$s de %2$s","More items (%s).":"Mais itens (%s).","Some details are shortened. See the response in the chat.":"Alguns detalhes foram abreviados. Veja a resposta no chat.","Could not open this item in Nextcloud.":"Não foi possível abrir este item no Nextcloud."},"es":{"Plan · nothing saved yet":"Plan · aún sin guardar","Previous page":"Página anterior","Next page":"Página siguiente","To confirm, reply in the chat.":"Para confirmar, responde en el chat.","Open in Nextcloud":"Abrir en Nextcloud","The card is unavailable. Check the response in the chat.":"La tarjeta no está disponible. Consulta la respuesta en el chat.","Done":"Hecho","Target":"Destino","Changes":"Cambios","Affected people":"Personas afectadas","Safeguards":"Medidas de protección","Warnings":"Advertencias","Before":"Antes","After":"Después","Details":"Detalles","Page %1$s of %2$s":"Página %1$s de %2$s","More items (%s).":"Más elementos (%s).","Some details are shortened. See the response in the chat.":"Se han abreviado algunos detalles. Consulta la respuesta en el chat.","Could not open this item in Nextcloud.":"No se pudo abrir este elemento en Nextcloud."},"de":{"Plan · nothing saved yet":"Plan · noch nichts gespeichert","Previous page":"Vorherige Seite","Next page":"Nächste Seite","To confirm, reply in the chat.":"Antworte zur Bestätigung im Chat.","Open in Nextcloud":"In Nextcloud öffnen","The card is unavailable. Check the response in the chat.":"Die Karte ist nicht verfügbar. Sieh dir die Antwort im Chat an.","Done":"Erledigt","Target":"Ziel","Changes":"Änderungen","Affected people":"Betroffene Personen","Safeguards":"Schutzmaßnahmen","Warnings":"Warnungen","Before":"Vorher","After":"Nachher","Details":"Details","Page %1$s of %2$s":"Seite %1$s von %2$s","More items (%s).":"Weitere Einträge (%s).","Some details are shortened. See the response in the chat.":"Einige Details wurden gekürzt. Sieh dir die Antwort im Chat an.","Could not open this item in Nextcloud.":"Dieses Element konnte in Nextcloud nicht geöffnet werden."}}</script>
 	<script>
 /* chat/bridge.js */
 /*
@@ -119,7 +172,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
  * Connect a packaged view to its sandbox parent with MCP Apps JSON-RPC.
  * Each view explicitly lists the read-only server tools it can invoke.
  * @param {{name: string, version: string, tools: string[], onContext: Function, onInput?: Function, onResult?: Function, onCancel?: Function}} view
- * @return {{connect: Function, callTool: Function, sendMessage: Function, updateModelContext: Function}}
+ * @return {{connect: Function, callTool: Function, sendMessage: Function, updateModelContext: Function, openLink: Function}}
  */
 function createMcpAppBridge(view) {
 	const host = window.parent
@@ -257,6 +310,9 @@ function createMcpAppBridge(view) {
 		sendMessage(content) {
 			return request('ui/message', { role: 'user', content })
 		},
+		openLink(url) {
+			return request('ui/open-link', { url })
+		},
 		updateModelContext(context) {
 			return request('ui/update-model-context', context)
 		},
@@ -294,7 +350,9 @@ function applyMcpAppContext(context, dictionary) {
 		else root.style.removeProperty(token)
 	}
 	for (const node of document.querySelectorAll('[data-i18n]')) {
-		node.textContent = translate(node.dataset.i18n)
+		const text = translate(node.dataset.i18n)
+		if (node.dataset.i18nAttribute) node.setAttribute(node.dataset.i18nAttribute, text)
+		else node.textContent = text
 	}
 	document.title = document.getElementById('mcp-view-title').textContent
 	return translate
@@ -340,12 +398,26 @@ function applyMcpBranding(branding) {
 	const background = getComputedStyle(root).getPropertyValue('--mcp-background').trim()
 	const accent = accessibleMcpAccent(branding.accent, background)
 	root.style.setProperty('--mcp-accent', accent ?? 'var(--mcp-text)')
+	if (typeof branding.accent === 'string' && /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(branding.accent)) {
+		root.style.setProperty('--mcp-brand-color', branding.accent)
+		root.style.setProperty('--mcp-accent-text', relativeLuminance(branding.accent) > 0.179 ? '#000000' : '#ffffff')
+	} else {
+		root.style.removeProperty('--mcp-brand-color')
+		root.style.removeProperty('--mcp-accent-text')
+	}
 	const name = document.getElementById('mcp-brand-name')
 	name.textContent = branding.name || 'Nextcloud'
 	const logo = document.getElementById('mcp-brand-logo')
-	if (/^data:image\/(?:png|svg\+xml);base64,[a-z0-9+/]+={0,2}$/i.test(branding.logo ?? '')) {
+	const hasLogo = /^data:image\/(?:png|svg\+xml);base64,[a-z0-9+/]+={0,2}$/i.test(branding.logo ?? '')
+	name.hidden = hasLogo
+	logo.hidden = !hasLogo
+	if (hasLogo) {
+		logo.alt = name.textContent
+		logo.onerror = () => {
+			logo.hidden = true
+			name.hidden = false
+		}
 		logo.src = branding.logo
-		logo.hidden = false
 	}
 }
 ;
@@ -367,6 +439,9 @@ function applyMcpBranding(branding) {
 	const previous = byId('mcp-plan-prev')
 	const next = byId('mcp-plan-next')
 	const truncated = byId('mcp-plan-truncated')
+	const linkActions = byId('mcp-plan-receipt-actions')
+	const linkButton = byId('mcp-plan-open')
+	const linkFeedback = byId('mcp-plan-link-feedback')
 	const rowsPerPage = 8
 	const groups = {
 		target: 'Target', warning: 'Warnings', affected: 'Affected people',
@@ -375,6 +450,8 @@ function applyMcpBranding(branding) {
 	let data
 	let page = 0
 	let cancelled = false
+	let openingLink = false
+	let linkError = false
 	let translate = (text) => text
 
 	/** Remove only the plan formatter's inline emphasis, code delimiters and Markdown escapes. */
@@ -395,19 +472,51 @@ function applyMcpBranding(branding) {
 		return element
 	}
 
+	/** Isolate the changed span while keeping the surrounding text on both sides. */
+	function changes(before, after) {
+		const left = [...before]
+		const right = [...after]
+		let prefix = 0
+		let suffix = 0
+		const length = Math.min(left.length, right.length)
+		while (prefix < length && left[prefix] === right[prefix]) prefix++
+		while (prefix + suffix < length && left.at(-1 - suffix) === right.at(-1 - suffix)) suffix++
+		return [left, right].map((side) => [
+			side.slice(0, prefix).join(''),
+			side.slice(prefix, side.length - suffix).join(''),
+			side.slice(side.length - suffix).join(''),
+		])
+	}
+
 	/** Build the side-by-side portion of a diff; absent values are left blank by the renderer. */
 	function diff(row) {
 		const block = node('div')
 		if (row.label) block.append(node('h3', readable(row.label)))
 		const list = node('dl')
 		list.className = 'mcp-diff'
-		for (const [key, label] of [['before', 'Before'], ['after', 'After']]) {
+		const before = row.before === undefined ? '' : readable(row.before)
+		const after = row.after === undefined ? '' : readable(row.after)
+		const [removed, added] = changes(before, after)
+		for (const [key, label, tag, parts] of [['before', 'Before', 'del', removed], ['after', 'After', 'ins', added]]) {
 			const side = node('div')
-			side.append(node('dt', translate(label)), node('dd', row[key] === undefined ? '—' : readable(row[key])))
+			const value = node('dd', parts[1] === '' ? (parts.join('') || (row[key] === undefined ? '—' : '')) : '')
+			if (parts[1] !== '') value.append(node('span', parts[0]), node(tag, parts[1]), node('span', parts[2]))
+			side.append(node('dt', translate(label)), value)
 			list.append(side)
 		}
 		block.append(list)
 		return block
+	}
+
+	/** Read only the dedicated URL carried by a receipt. It is opened by the host after a click. */
+	function receiptUrl(model) {
+		if (model.mode !== 'receipt' || typeof model.openUrl !== 'string' || !/^https?:\/\//i.test(model.openUrl)) return null
+		try {
+			const url = new URL(model.openUrl)
+			return !url.username && !url.password ? url.href : null
+		} catch {
+			return null
+		}
 	}
 
 	/** Put warnings and affected people next to the target before the paginated details. */
@@ -445,9 +554,11 @@ function applyMcpBranding(branding) {
 			} else {
 				if (list === null) {
 					list = node('ul')
+					if (kind === 'safeguard') list.className = 'mcp-chips'
 					section.append(list)
 				}
 				const item = node('li')
+				if (kind === 'safeguard') item.append(byId('mcp-plan-shield').content.firstElementChild.cloneNode(true))
 				if (row.label) item.append(node('strong', readable(row.label) + ' · '))
 				item.append(node('span', text))
 				list.append(item)
@@ -462,7 +573,12 @@ function applyMcpBranding(branding) {
 		card.hidden = false
 		unavailable.hidden = true
 		const isPlan = data.mode === 'plan'
-		const state = translate(isPlan ? 'Proposed change' : 'Execution receipt')
+		const state = translate(isPlan ? 'Plan · nothing saved yet' : 'Done')
+		card.dataset.mode = byId('mcp-view-title').dataset.mode = data.mode
+		linkActions.hidden = !data.url
+		linkButton.hidden = linkActions.hidden
+		linkButton.disabled = openingLink
+		linkFeedback.textContent = linkError ? translate('Could not open this item in Nextcloud.') : ''
 		byId('mcp-view-title').textContent = state
 		document.title = state
 		byId('mcp-plan-title').textContent = readable(data.title) || state
@@ -480,10 +596,12 @@ function applyMcpBranding(branding) {
 	/** Clear stale contents when the host cancels or the result does not have a card. */
 	function clear(showUnavailable) {
 		data = undefined
+		openingLink = linkError = false
 		page = 0
 		rows.replaceChildren()
 		byId('mcp-plan-title').textContent = ''
 		card.hidden = true
+		linkButton.hidden = linkActions.hidden = true
 		unavailable.hidden = !showUnavailable
 	}
 
@@ -508,7 +626,8 @@ function applyMcpBranding(branding) {
 				clear(true)
 				return
 			}
-			data = { ...model, rows: visibleRows }
+			openingLink = linkError = false
+			data = { ...model, rows: visibleRows, url: receiptUrl(model) }
 			page = 0
 			render()
 		},
@@ -516,6 +635,26 @@ function applyMcpBranding(branding) {
 			cancelled = true
 			clear(true)
 		},
+	})
+
+	linkButton.addEventListener('click', async () => {
+		if (!data?.url || openingLink) return
+		const current = data
+		openingLink = true
+		linkError = false
+		render()
+		try {
+			const response = await bridge.openLink(current.url)
+			if (response?.isError) throw new Error('Link was rejected')
+		} catch {
+			if (data === current) linkError = true
+		} finally {
+			if (data === current) {
+				openingLink = false
+				render()
+				linkButton.focus()
+			}
+		}
 	})
 
 	previous.addEventListener('click', () => {

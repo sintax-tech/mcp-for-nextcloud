@@ -11,9 +11,11 @@ namespace OCA\Mcp\Mcp\Tools;
 final readonly class ToolContext {
 	/**
 	 * @param string $userId authenticated user id
+	 * @param bool $chatApps whether the request may receive chat view data
 	 */
 	public function __construct(
 		public string $userId,
+		public bool $chatApps = false,
 	) {
 	}
 }

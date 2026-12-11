@@ -7,6 +7,8 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Deck;
 
+use OCA\Mcp\Mcp\Guide\ToolGuideNote;
+
 /** Publishes Deck through the catalog and delegates its guide and confirmation text. */
 final class DeckModule extends \OCA\Mcp\Mcp\Tools\CatalogModule {
 	/**
@@ -24,7 +26,7 @@ final class DeckModule extends \OCA\Mcp\Mcp\Tools\CatalogModule {
 	public static function registration(): ?string {
 		return DeckRegistration::class;
 	}
-	/** @return list<string> the unchanged Deck workflow notes */
+	/** @return list<string|ToolGuideNote> Deck workflow notes. */
 	public function guideNotes(): array {
 		return $this->guide->notes();
 	}

@@ -1,0 +1,75 @@
+<!doctype html>
+<!--
+SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+SPDX-FileCopyrightText: Pictogrammers
+SPDX-License-Identifier: AGPL-3.0-or-later AND Apache-2.0
+-->
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; img-src data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+	<title>Agenda</title>
+	<style>
+<!-- mcp:styles -->
+		.agenda-header, .agenda-range, .agenda-navigation, .agenda-modes { display: flex; align-items: center; flex-wrap: wrap; gap: 0.45em; }
+		.agenda-header { justify-content: space-between; }
+		.agenda-range h2 { font-size: 1em; }
+		.agenda-modes { gap: 0.1em; padding: 0.12em; border-radius: var(--mcp-radius); background: var(--mcp-surface); }
+		.agenda-modes button[aria-pressed="true"] { background: var(--mcp-background); color: var(--mcp-text); font-weight: 650; }
+		.agenda-days { display: grid; gap: 0.8em; }
+		.agenda-day h3 { font-size: 0.9em; margin-bottom: 0.3em; }
+		.agenda-day ul { list-style: none; padding: 0; }
+		.agenda-event { position: relative; display: grid; grid-template-columns: 7.4em minmax(0, 1fr) auto; gap: 0.65em; align-items: center; width: 100%; padding: 0.55em 0.6em 0.55em 0.8em; min-height: 2.6em; border-radius: var(--mcp-radius); background: transparent; text-align: start; font-size: 0.9375em; }
+		.agenda-event::before { content: ''; position: absolute; inset: 0.22em auto 0.22em 0; width: 0.25em; border-radius: 99em; background: var(--agenda-color, var(--mcp-muted)); }
+		.agenda-event[aria-disabled="true"] { color: inherit; }
+		.agenda-event[data-muted="true"], .agenda-time { color: var(--mcp-muted); }
+		.agenda-time { font-size: 0.875em; font-variant-numeric: tabular-nums; }
+		.agenda-title { font-weight: 550; }
+		.agenda-calendar { color: var(--mcp-muted); font-size: 0.85em; }
+		.agenda-chip { display: inline-block; margin-inline-start: 0.4em; padding: 0.1em 0.45em; border-radius: 99em; background: var(--mcp-background); border: 1px solid var(--mcp-line); color: var(--mcp-muted); font-size: 0.78em; }
+		.agenda-footer { border-top: 1px solid var(--mcp-line); padding-top: 0.7em; }
+		@media (max-width: 460px) {
+			.agenda-event { grid-template-columns: 6.2em minmax(0, 1fr); }
+			.agenda-calendar { grid-column: 2; }
+		}
+	</style>
+</head>
+<body>
+	<main aria-labelledby="mcp-view-title">
+		<div class="mcp-head">
+			<div class="mcp-brand"><img id="mcp-brand-logo" alt="" hidden><span id="mcp-brand-name">Nextcloud</span></div>
+			<h1 class="mcp-badge" id="mcp-view-title" data-i18n="Agenda">Agenda</h1>
+		</div>
+		<div class="agenda-header" id="agenda-header" hidden>
+			<div class="agenda-range">
+				<svg class="mcp-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 19H5V8H19M16 1V3H8V1H6V3H5A2 2 0 0 0 3 5V19A2 2 0 0 0 5 21H19A2 2 0 0 0 21 19V5A2 2 0 0 0 19 3H18V1M17 12H12V17H17V12Z"/></svg>
+				<h2 id="agenda-period"></h2>
+				<span class="mcp-muted" id="agenda-zone"></span>
+			</div>
+			<nav class="agenda-navigation" id="agenda-navigation" data-i18n="Period" data-i18n-attribute="aria-label" hidden>
+				<span class="agenda-modes">
+					<button type="button" id="agenda-day" data-i18n="Day">Day</button>
+					<button type="button" id="agenda-week" data-i18n="Week">Week</button>
+				</span>
+				<button type="button" class="mcp-icon-button" id="agenda-previous" data-i18n="Previous period" data-i18n-attribute="aria-label"><svg class="mcp-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.41 16.58L10.83 12 15.41 7.41 14 6 8 12 14 18Z"/></svg></button>
+				<button type="button" class="mcp-icon-button" id="agenda-next" data-i18n="Next period" data-i18n-attribute="aria-label"><svg class="mcp-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.59 16.58L13.17 12 8.59 7.41 10 6 16 12 10 18Z"/></svg></button>
+			</nav>
+		</div>
+		<div class="agenda-days" id="agenda-days"></div>
+		<p id="agenda-status" class="mcp-muted" role="status"></p>
+		<p class="agenda-footer mcp-muted" data-i18n="Choose an event to use it in chat. Changes go through chat approval.">Choose an event to use it in chat. Changes go through chat approval.</p>
+	</main>
+	<template id="mcp-agenda-strings">
+		<span data-i18n="No events"></span><span data-i18n="All day"></span><span data-i18n="Free"></span>
+		<span data-i18n="Informational"></span><span data-i18n="You participate"></span><span data-i18n="Event without details"></span>
+		<span data-i18n="Some events are not shown. Choose a shorter period."></span>
+		<span data-i18n="I chose the event “{title}” on {date} in {calendar}."></span>
+		<span data-i18n="Loading…"></span><span data-i18n="Could not complete this action."></span><span data-i18n="Cancelled"></span>
+		<span data-i18n="Sent to chat"></span><span data-i18n="Selection added to context"></span>
+	</template>
+	<script type="application/json" id="mcp-branding">{}</script>
+	<script type="application/json" id="mcp-translations"><!-- mcp:translations --></script>
+	<script><!-- mcp:script --></script>
+</body>
+</html>

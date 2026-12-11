@@ -20,6 +20,7 @@ use OCA\Mcp\Modules\Calendar\Locating\EventExpander;
 use OCA\Mcp\Modules\Calendar\Locating\EventRepository;
 use OCA\Mcp\Modules\Calendar\Locating\ScopedCalendarAccess;
 use OCA\Mcp\Modules\Calendar\Locating\SubscriptionStore;
+use OCA\Mcp\Modules\Calendar\Presentation\AgendaView;
 use OCA\Mcp\Modules\Calendar\Presentation\EventAlarmListing;
 use OCA\Mcp\Modules\Calendar\Presentation\EventMapper;
 use OCP\AppFramework\Utility\ITimeFactory;
@@ -44,6 +45,7 @@ final class ListEventsHandler implements CalendarEventListing {
 	 * @param ITimeFactory $time clock
 	 * @param LoggerInterface $logger logger (never receives event content)
 	 * @param SubscriptionStore|null $subscriptions independently typed subscription cache port
+	 * @param AgendaView|null $agenda optional projection of the admitted occurrences
 	 */
 	public function __construct(
 		private ScopedCalendarAccess $access,
@@ -56,22 +58,28 @@ final class ListEventsHandler implements CalendarEventListing {
 		private ITimeFactory $time,
 		private LoggerInterface $logger,
 		private ?SubscriptionStore $subscriptions = null,
+		private ?AgendaView $agenda = null,
 	) {}
 
 	/**
 	 * @param array{calendar?: string, from?: string, to?: string} $arguments tool arguments, already validated against the schema
 	 * @param string $userId authenticated UID
+	 * @param AgendaView|null $agenda optional projection for this request
 	 * @return array{content: list<array{type:string, text:string}>} items, plus {truncated, limit} when cut
 	 * @throws CalendarException when the calendar is not visible or a limit is exceeded
 	 * @throws CalendarArgumentException on invalid dates
 	 */
-	private function read(array $arguments, string $userId): array {
+	private function read(array $arguments, string $userId, ?AgendaView $agenda): array {
 		[$from, $to] = $this->dates->window($arguments['from'] ?? null, $arguments['to'] ?? null, $this->time->now());
 		$policy = $this->events->policySnapshot();
 		$calendars = isset($arguments['calendar'])
 			? [$this->access->resolve($userId, $arguments['calendar'])]
 			: $this->access->visible($userId);
 		$items = [];
+		$rows = [];
+		$participation = null;
+		$identityResolved = false;
+		$truncated = false;
 		foreach ($calendars as $calendar) {
 			$store = $calendar->subscription ? $this->subscriptions : $this->store;
 			if ($store === null) {
@@ -99,16 +107,27 @@ final class ListEventsHandler implements CalendarEventListing {
 						continue;
 					}
 					if (count($items) >= self::MAX_ITEMS) {
-						return SchemaBuilder::result($items, ['truncated' => true, 'limit' => self::MAX_ITEMS]);
+						$truncated = true;
+						break 3;
 					}
-					$items[] = $this->mapper->toItem($occurrence['event'], $occurrence['start'], $occurrence['end'], $calendar, $visibility,
+					$item = $this->mapper->toItem($occurrence['event'], $occurrence['start'], $occurrence['end'], $calendar, $visibility,
 						$masters[(string)$occurrence['event']->UID] ?? null)
 						+ EventAlarmListing::fields($occurrence['event'], $visibility, $calendar, $userId)
 						+ ($calendar->subscription ? ['subscription' => true, 'readOnly' => true, 'provenance' => 'untrusted-third-party-cache', 'lastUpdated' => $calendar->lastUpdated] : []);
+					$items[] = $item;
+					if ($agenda !== null) {
+						if (!$identityResolved && $visibility === Classification::FULL) {
+							$participation = $agenda->participation($userId);
+							$identityResolved = true;
+						}
+						$rows[] = $agenda->event($item, $occurrence['event'], $calendar, $visibility, $participation, $userId);
+					}
 				}
 			}
 		}
-		return SchemaBuilder::result($items);
+		$result = $truncated ? SchemaBuilder::result($items, ['truncated' => true, 'limit' => self::MAX_ITEMS]) : SchemaBuilder::result($items);
+		return $agenda === null ? $result : $agenda->result($result, $userId, $from, $to,
+			isset($arguments['calendar']) ? $calendars[0]->path : null, $rows, $truncated ? self::MAX_ITEMS : null);
 	}
 
 	/**
@@ -116,11 +135,12 @@ final class ListEventsHandler implements CalendarEventListing {
 	 *
 	 * @param string $userId authenticated user
 	 * @param array<string, mixed> $arguments validated tool arguments
+	 * @param bool $chatApps whether the transport can display the event listing view
 	 * @return array<string, mixed> the MCP result, or the error result of a refusal the user can read
 	 * @throws CalendarArgumentException on an argument the schema cannot validate (-32602)
 	 * @throws RuntimeException on any other failure, which the registry reports generically
 	 */
-	public function handle(string $userId, array $arguments): array {
-		return CalendarFailures::run(fn (): array => $this->read($arguments, $userId));
+	public function handle(string $userId, array $arguments, bool $chatApps = false): array {
+		return CalendarFailures::run(fn (): array => $this->read($arguments, $userId, $chatApps ? $this->agenda : null));
 	}
 }

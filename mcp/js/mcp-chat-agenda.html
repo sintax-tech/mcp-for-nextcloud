@@ -1,0 +1,718 @@
+<!doctype html>
+<!--
+SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+SPDX-FileCopyrightText: Pictogrammers
+SPDX-License-Identifier: AGPL-3.0-or-later AND Apache-2.0
+-->
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; img-src data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+	<title>Agenda</title>
+	<style>
+
+/*
+ * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+:root {
+	color-scheme: light;
+	--mcp-background: #ffffff;
+	--mcp-text: #222222;
+	--mcp-muted: #515151;
+	--mcp-line: #dedede;
+	--mcp-success: #175831;
+	--mcp-success-bg: #e2f1e8;
+	--mcp-accent: var(--mcp-text);
+	--mcp-brand-color: var(--mcp-accent);
+	--mcp-accent-text: var(--mcp-background);
+	--mcp-surface: color-mix(in srgb, var(--mcp-text) 7%, var(--mcp-background));
+	--mcp-tint: color-mix(in srgb, var(--mcp-brand-color) 14%, var(--mcp-background));
+	--mcp-radius: var(--border-radius-sm, 0.45em);
+}
+:root[data-theme="dark"] {
+	color-scheme: dark;
+	--mcp-background: #171717;
+	--mcp-text: #f5f5f5;
+	--mcp-muted: #bdbdbd;
+	--mcp-line: #3d3d3d;
+	--mcp-success: #91e2ae;
+	--mcp-success-bg: #233b2e;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+	margin: 0;
+	padding: 1.125em 1.25em 1em;
+	color: var(--mcp-text);
+	background: var(--mcp-background);
+	font: max(0.9375rem, var(--font-text-md-size, 0.9375rem)) / var(--font-text-md-line-height, 1.45) var(--font-sans, system-ui), sans-serif;
+	overflow-wrap: anywhere;
+}
+main { display: grid; gap: 0.875em; }
+h1, h2, h3, p, ul, ol, dl, dd, pre, blockquote { margin: 0; }
+h1 { font-size: max(1.0625rem, var(--font-heading-sm-size, 1.0625rem)); font-weight: 650; }
+h2, h3 { font-size: 1em; font-weight: 600; }
+:where(button, input, [tabindex]):focus-visible { outline: 2px solid var(--mcp-accent); outline-offset: 2px; }
+.mcp-head, .mcp-brand, .mcp-title, .mcp-actions { display: flex; align-items: center; gap: 0.55em; }
+.mcp-head, .mcp-actions { flex-wrap: wrap; }
+.mcp-brand { font-size: 0.875em; font-weight: 650; }
+.mcp-brand img { display: block; width: auto; height: 2.125em; max-width: 9em; object-fit: contain; object-position: left center; }
+.mcp-badge {
+	margin-inline-start: auto;
+	padding: 0.25em 0.75em;
+	border-radius: 99em;
+	background: var(--mcp-tint);
+	font-size: 0.8em;
+	font-weight: 600;
+}
+.mcp-badge[data-mode="receipt"] { color: var(--mcp-success); background: var(--mcp-success-bg); }
+.mcp-icon { width: 1.2em; height: 1.2em; fill: currentColor; flex: none; }
+.mcp-icon-tile {
+	display: grid;
+	place-items: center;
+	min-width: 2.35em;
+	min-height: 2.35em;
+	flex: none;
+	border-radius: var(--mcp-radius);
+	background: var(--mcp-tint);
+}
+button {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.45em;
+	min-height: max(34px, 2.15em);
+	max-width: 100%;
+	padding: 0.35em 0.7em;
+	border: 0;
+	border-radius: var(--mcp-radius);
+	color: var(--mcp-text);
+	background: var(--mcp-surface);
+	font: inherit;
+	font-size: 0.875em;
+	cursor: pointer;
+}
+button:hover:not(:disabled, [aria-disabled="true"]) { background: color-mix(in srgb, var(--mcp-text) 12%, var(--mcp-surface)); }
+button:is(:disabled, [aria-disabled="true"]) { color: var(--mcp-muted); cursor: default; }
+button.mcp-primary:not(:disabled, [aria-disabled="true"]) { color: var(--mcp-accent-text); background: var(--mcp-brand-color); }
+button.mcp-primary:hover:not(:disabled, [aria-disabled="true"]) { text-decoration: underline; }
+.mcp-icon-button { min-width: 34px; padding-inline: 0.45em; }
+.mcp-muted { color: var(--mcp-muted); font-size: 0.875em; }
+.mcp-muted:empty { display: none; }
+
+		.agenda-header, .agenda-range, .agenda-navigation, .agenda-modes { display: flex; align-items: center; flex-wrap: wrap; gap: 0.45em; }
+		.agenda-header { justify-content: space-between; }
+		.agenda-range h2 { font-size: 1em; }
+		.agenda-modes { gap: 0.1em; padding: 0.12em; border-radius: var(--mcp-radius); background: var(--mcp-surface); }
+		.agenda-modes button[aria-pressed="true"] { background: var(--mcp-background); color: var(--mcp-text); font-weight: 650; }
+		.agenda-days { display: grid; gap: 0.8em; }
+		.agenda-day h3 { font-size: 0.9em; margin-bottom: 0.3em; }
+		.agenda-day ul { list-style: none; padding: 0; }
+		.agenda-event { position: relative; display: grid; grid-template-columns: 7.4em minmax(0, 1fr) auto; gap: 0.65em; align-items: center; width: 100%; padding: 0.55em 0.6em 0.55em 0.8em; min-height: 2.6em; border-radius: var(--mcp-radius); background: transparent; text-align: start; font-size: 0.9375em; }
+		.agenda-event::before { content: ''; position: absolute; inset: 0.22em auto 0.22em 0; width: 0.25em; border-radius: 99em; background: var(--agenda-color, var(--mcp-muted)); }
+		.agenda-event[aria-disabled="true"] { color: inherit; }
+		.agenda-event[data-muted="true"], .agenda-time { color: var(--mcp-muted); }
+		.agenda-time { font-size: 0.875em; font-variant-numeric: tabular-nums; }
+		.agenda-title { font-weight: 550; }
+		.agenda-calendar { color: var(--mcp-muted); font-size: 0.85em; }
+		.agenda-chip { display: inline-block; margin-inline-start: 0.4em; padding: 0.1em 0.45em; border-radius: 99em; background: var(--mcp-background); border: 1px solid var(--mcp-line); color: var(--mcp-muted); font-size: 0.78em; }
+		.agenda-footer { border-top: 1px solid var(--mcp-line); padding-top: 0.7em; }
+		@media (max-width: 460px) {
+			.agenda-event { grid-template-columns: 6.2em minmax(0, 1fr); }
+			.agenda-calendar { grid-column: 2; }
+		}
+	</style>
+</head>
+<body>
+	<main aria-labelledby="mcp-view-title">
+		<div class="mcp-head">
+			<div class="mcp-brand"><img id="mcp-brand-logo" alt="" hidden><span id="mcp-brand-name">Nextcloud</span></div>
+			<h1 class="mcp-badge" id="mcp-view-title" data-i18n="Agenda">Agenda</h1>
+		</div>
+		<div class="agenda-header" id="agenda-header" hidden>
+			<div class="agenda-range">
+				<svg class="mcp-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 19H5V8H19M16 1V3H8V1H6V3H5A2 2 0 0 0 3 5V19A2 2 0 0 0 5 21H19A2 2 0 0 0 21 19V5A2 2 0 0 0 19 3H18V1M17 12H12V17H17V12Z"/></svg>
+				<h2 id="agenda-period"></h2>
+				<span class="mcp-muted" id="agenda-zone"></span>
+			</div>
+			<nav class="agenda-navigation" id="agenda-navigation" data-i18n="Period" data-i18n-attribute="aria-label" hidden>
+				<span class="agenda-modes">
+					<button type="button" id="agenda-day" data-i18n="Day">Day</button>
+					<button type="button" id="agenda-week" data-i18n="Week">Week</button>
+				</span>
+				<button type="button" class="mcp-icon-button" id="agenda-previous" data-i18n="Previous period" data-i18n-attribute="aria-label"><svg class="mcp-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.41 16.58L10.83 12 15.41 7.41 14 6 8 12 14 18Z"/></svg></button>
+				<button type="button" class="mcp-icon-button" id="agenda-next" data-i18n="Next period" data-i18n-attribute="aria-label"><svg class="mcp-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.59 16.58L13.17 12 8.59 7.41 10 6 16 12 10 18Z"/></svg></button>
+			</nav>
+		</div>
+		<div class="agenda-days" id="agenda-days"></div>
+		<p id="agenda-status" class="mcp-muted" role="status"></p>
+		<p class="agenda-footer mcp-muted" data-i18n="Choose an event to use it in chat. Changes go through chat approval.">Choose an event to use it in chat. Changes go through chat approval.</p>
+	</main>
+	<template id="mcp-agenda-strings">
+		<span data-i18n="No events"></span><span data-i18n="All day"></span><span data-i18n="Free"></span>
+		<span data-i18n="Informational"></span><span data-i18n="You participate"></span><span data-i18n="Event without details"></span>
+		<span data-i18n="Some events are not shown. Choose a shorter period."></span>
+		<span data-i18n="I chose the event “{title}” on {date} in {calendar}."></span>
+		<span data-i18n="Loading…"></span><span data-i18n="Could not complete this action."></span><span data-i18n="Cancelled"></span>
+		<span data-i18n="Sent to chat"></span><span data-i18n="Selection added to context"></span>
+	</template>
+	<script type="application/json" id="mcp-branding">{}</script>
+	<script type="application/json" id="mcp-translations">{"pt-BR":{"Agenda":"Agenda","Period":"Período","Day":"Dia","Week":"Semana","Previous period":"Período anterior","Next period":"Período seguinte","Choose an event to use it in chat. Changes go through chat approval.":"Escolha um evento para usá-lo no chat. Alterações exigem confirmação no chat.","No events":"Nenhum evento","All day":"Dia inteiro","Free":"Livre","Informational":"Informativo","You participate":"Você participa","Event without details":"Evento sem detalhes","Some events are not shown. Choose a shorter period.":"Alguns eventos ficaram de fora. Escolha um período menor.","I chose the event “{title}” on {date} in {calendar}.":"Escolhi o evento “{title}” de {date} no calendário {calendar}.","Loading…":"Carregando…","Could not complete this action.":"Não foi possível concluir esta ação.","Cancelled":"Cancelado","Sent to chat":"Enviado para o chat","Selection added to context":"Seleção adicionada ao contexto"},"es":{"Agenda":"Agenda","Period":"Período","Day":"Día","Week":"Semana","Previous period":"Periodo anterior","Next period":"Periodo siguiente","Choose an event to use it in chat. Changes go through chat approval.":"Elige un evento para usarlo en el chat. Los cambios requieren confirmación en el chat.","No events":"No hay eventos","All day":"Todo el día","Free":"Libre","Informational":"Informativo","You participate":"Participas","Event without details":"Evento sin detalles","Some events are not shown. Choose a shorter period.":"Algunos eventos no se muestran. Elige un período más corto.","I chose the event “{title}” on {date} in {calendar}.":"Elegí el evento «{title}» del {date} en el calendario {calendar}.","Loading…":"Cargando…","Could not complete this action.":"No se pudo completar esta acción.","Cancelled":"Cancelado","Sent to chat":"Enviado al chat","Selection added to context":"Selección añadida al contexto"},"de":{"Agenda":"Agenda","Period":"Zeitraum","Day":"Tag","Week":"Woche","Previous period":"Vorheriger Zeitraum","Next period":"Nächster Zeitraum","Choose an event to use it in chat. Changes go through chat approval.":"Wähle einen Termin für den Chat aus. Änderungen müssen im Chat bestätigt werden.","No events":"Keine Termine","All day":"Ganztägig","Free":"Frei","Informational":"Informativ","You participate":"Du nimmst teil","Event without details":"Termin ohne Details","Some events are not shown. Choose a shorter period.":"Einige Termine werden nicht angezeigt. Wähle einen kürzeren Zeitraum.","I chose the event “{title}” on {date} in {calendar}.":"Ich habe den Termin „{title}“ am {date} im Kalender {calendar} ausgewählt.","Loading…":"Wird geladen…","Could not complete this action.":"Aktion konnte nicht abgeschlossen werden.","Cancelled":"Abgebrochen","Sent to chat":"An den Chat gesendet","Selection added to context":"Auswahl zum Kontext hinzugefügt"}}</script>
+	<script>
+/* chat/bridge.js */
+/*
+ * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+/**
+ * Connect a packaged view to its sandbox parent with MCP Apps JSON-RPC.
+ * Each view explicitly lists the read-only server tools it can invoke.
+ * @param {{name: string, version: string, tools: string[], onContext: Function, onInput?: Function, onResult?: Function, onCancel?: Function}} view
+ * @return {{connect: Function, callTool: Function, sendMessage: Function, updateModelContext: Function, openLink: Function}}
+ */
+function createMcpAppBridge(view) {
+	const host = window.parent
+	const allowedTools = new Set(view.tools)
+	const pending = new Map()
+	let nextId = 0
+	let connected = false
+	let hostContext = {}
+	let resizeObserver
+
+	/** @param {object} payload JSON-RPC fields */
+	function send(payload) {
+		// The sandbox proxy may have an opaque origin. Receive messages only from that exact window.
+		host.postMessage({ jsonrpc: '2.0', ...payload }, '*')
+	}
+
+	/** @param {string} method JSON-RPC method @param {object} params request parameters @return {Promise<object>} */
+	function request(method, params) {
+		if (method !== 'ui/initialize' && !connected) {
+			return Promise.reject(new Error('MCP Apps bridge is disconnected'))
+		}
+		const id = ++nextId
+		return new Promise((resolve, reject) => {
+			const timer = window.setTimeout(() => {
+				pending.delete(id)
+				reject(new Error('MCP Apps host did not respond'))
+			}, 10000)
+			pending.set(id, { resolve, reject, timer })
+			try {
+				send({ id, method, params })
+			} catch (error) {
+				window.clearTimeout(timer)
+				pending.delete(id)
+				reject(error)
+			}
+		})
+	}
+
+	/** @param {object} patch initial context or changed host context fields */
+	function updateContext(patch) {
+		hostContext = { ...hostContext, ...patch }
+		view.onContext(hostContext)
+	}
+
+	/** Disconnect the transport and settle any outstanding requests. */
+	function close() {
+		connected = false
+		window.removeEventListener('message', receive)
+		resizeObserver?.disconnect()
+		for (const { reject, timer } of pending.values()) {
+			window.clearTimeout(timer)
+			reject(new Error('MCP Apps bridge closed'))
+		}
+		pending.clear()
+	}
+
+	/** @param {MessageEvent} event message from the sandbox proxy */
+	function receive(event) {
+		const message = event.data
+		if (event.source !== host || message?.jsonrpc !== '2.0') return
+		if (typeof message.method !== 'string') {
+			const call = pending.get(message.id)
+			if (!call || (!Object.hasOwn(message, 'result') && !Object.hasOwn(message, 'error'))) return
+			window.clearTimeout(call.timer)
+			pending.delete(message.id)
+			if (Object.hasOwn(message, 'error')) {
+				call.reject(new Error('MCP Apps host rejected the request'))
+			} else {
+				call.resolve(message.result)
+			}
+			return
+		}
+		if (!connected) return
+		if (Object.hasOwn(message, 'id')) {
+			if (message.method === 'ui/resource-teardown' || message.method === 'ping') {
+				send({ id: message.id, result: {} })
+				if (message.method === 'ui/resource-teardown') close()
+			} else {
+				send({ id: message.id, error: { code: -32601, message: 'Method not found' } })
+			}
+			return
+		}
+		switch (message.method) {
+		case 'ui/notifications/host-context-changed':
+			updateContext(message.params)
+			break
+		case 'ui/notifications/tool-input':
+			view.onInput?.(message.params?.arguments)
+			break
+		case 'ui/notifications/tool-result':
+			view.onResult?.(message.params)
+			break
+		case 'ui/notifications/tool-cancelled':
+			view.onCancel?.(message.params)
+			break
+		}
+	}
+
+	/** @return {Promise<object>} initialize result including the host capabilities */
+	async function connect() {
+		if (host === window) throw new Error('MCP Apps host is unavailable')
+		window.addEventListener('message', receive)
+		try {
+			const result = await request('ui/initialize', {
+				protocolVersion: '2026-01-26',
+				appInfo: { name: view.name, version: view.version },
+				appCapabilities: { availableDisplayModes: ['inline'] },
+			})
+			if (result?.protocolVersion !== '2026-01-26') {
+				throw new Error('Unsupported MCP Apps version')
+			}
+			updateContext(result.hostContext)
+			connected = true
+			send({ method: 'ui/notifications/initialized' })
+			if (typeof ResizeObserver === 'function') {
+				resizeObserver = new ResizeObserver(() => {
+					const { width, height } = document.body.getBoundingClientRect()
+					send({ method: 'ui/notifications/size-changed', params: { width: Math.ceil(width), height: Math.ceil(height) } })
+				})
+				resizeObserver.observe(document.body)
+			}
+			return result.hostCapabilities
+		} catch (error) {
+			close()
+			throw error
+		}
+	}
+
+	return {
+		connect,
+		callTool(name, args = {}) {
+			if (!allowedTools.has(name)) return Promise.reject(new Error('Tool is unavailable to this view'))
+			return request('tools/call', { name, arguments: args })
+		},
+		sendMessage(content) {
+			return request('ui/message', { role: 'user', content })
+		},
+		openLink(url) {
+			return request('ui/open-link', { url })
+		},
+		updateModelContext(context) {
+			return request('ui/update-model-context', context)
+		},
+	}
+}
+;
+/* chat/presentation.js */
+/*
+ * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+/** Apply the host's locale and light or dark theme to a packaged view.
+ * @param {object} context latest host context
+ * @param {object} dictionary translations of the view's strings by locale
+ * @return {Function} translator for text created after mounting
+ */
+function applyMcpAppContext(context, dictionary) {
+	const requested = typeof context.locale === 'string' ? context.locale.toLowerCase().replaceAll('_', '-') : ''
+	const language = requested.split('-')[0]
+	const locales = { pt: 'pt-BR', es: 'es', de: 'de' }
+	const locale = Object.hasOwn(locales, language) ? locales[language] : 'en'
+	const translate = (text) => dictionary[locale]?.[text] || text
+	const root = document.documentElement
+	root.lang = locale
+	if (context.theme === 'light' || context.theme === 'dark') {
+		root.dataset.theme = context.theme
+	} else {
+		root.dataset.theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+	}
+	const variables = context.styles?.variables
+	for (const token of ['--font-sans', '--font-text-md-size', '--font-text-md-line-height', '--font-heading-sm-size', '--border-radius-sm']) {
+		const value = variables?.[token]
+		if (typeof value === 'string') root.style.setProperty(token, value)
+		else root.style.removeProperty(token)
+	}
+	for (const node of document.querySelectorAll('[data-i18n]')) {
+		const text = translate(node.dataset.i18n)
+		if (node.dataset.i18nAttribute) node.setAttribute(node.dataset.i18nAttribute, text)
+		else node.textContent = text
+	}
+	document.title = document.getElementById('mcp-view-title').textContent
+	return translate
+}
+;
+/* chat/branding.js */
+/*
+ * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+/** @param {string} hex CSS hexadecimal color @return {number} WCAG relative luminance */
+function relativeLuminance(hex) {
+	const rgb = hex.length === 4 ? [...hex.slice(1)].map((digit) => digit.repeat(2)) : hex.slice(1).match(/../g)
+	const [red, green, blue] = rgb.map((pair) => {
+		const channel = parseInt(pair, 16) / 255
+		return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4
+	})
+	return 0.2126 * red + 0.7152 * green + 0.0722 * blue
+}
+
+/**
+ * Use the instance accent only when it meets AA for normal text on the actual view background.
+ * @param {string|null} accent administrator-defined color
+ * @param {string} background view background, in hex
+ * @return {string|null} original accent, or null to use the theme's foreground
+ */
+function accessibleMcpAccent(accent, background) {
+	if (typeof accent !== 'string' || !/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(accent)) return null
+	const foregroundLuminance = relativeLuminance(accent)
+	const backgroundLuminance = relativeLuminance(background)
+	const contrast = (Math.max(foregroundLuminance, backgroundLuminance) + 0.05)
+		/ (Math.min(foregroundLuminance, backgroundLuminance) + 0.05)
+	return contrast >= 4.5 ? accent : null
+}
+
+/**
+ * Render installation branding from the resource's JSON payload.
+ * @param {{name?:string, accent?:string, logo?:string}} branding bundled resource data
+ */
+function applyMcpBranding(branding) {
+	const root = document.documentElement
+	const background = getComputedStyle(root).getPropertyValue('--mcp-background').trim()
+	const accent = accessibleMcpAccent(branding.accent, background)
+	root.style.setProperty('--mcp-accent', accent ?? 'var(--mcp-text)')
+	if (typeof branding.accent === 'string' && /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(branding.accent)) {
+		root.style.setProperty('--mcp-brand-color', branding.accent)
+		root.style.setProperty('--mcp-accent-text', relativeLuminance(branding.accent) > 0.179 ? '#000000' : '#ffffff')
+	} else {
+		root.style.removeProperty('--mcp-brand-color')
+		root.style.removeProperty('--mcp-accent-text')
+	}
+	const name = document.getElementById('mcp-brand-name')
+	name.textContent = branding.name || 'Nextcloud'
+	const logo = document.getElementById('mcp-brand-logo')
+	const hasLogo = /^data:image\/(?:png|svg\+xml);base64,[a-z0-9+/]+={0,2}$/i.test(branding.logo ?? '')
+	name.hidden = hasLogo
+	logo.hidden = !hasLogo
+	if (hasLogo) {
+		logo.alt = name.textContent
+		logo.onerror = () => {
+			logo.hidden = true
+			name.hidden = false
+		}
+		logo.src = branding.logo
+	}
+}
+;
+/* chat/read-selection.js */
+/*
+ * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+/** Send a person's choice visibly when supported; preserve the same selection on the context fallback. */
+async function shareMcpReadChoice(bridge, canMessage, isCurrent, message, structuredContent) {
+	if (canMessage) {
+		try {
+			const response = await bridge.sendMessage([{ type: 'text', text: message }])
+			if (!response?.isError) return 'Sent to chat'
+		} catch {
+			// A host can refuse a message despite advertising text support.
+		}
+	}
+	if (!isCurrent()) return ''
+	const response = await bridge.updateModelContext({ structuredContent })
+	if (response?.isError) throw new Error('Selection rejected')
+	return 'Selection added to context'
+}
+
+/** Read one successful result, using its admitted text only for tools without a view. */
+function mcpReadObject(result, key) {
+	if (result?.isError) throw new Error('Read rejected')
+	const value = key ? result?.structuredContent?.[key] : JSON.parse(result?.content?.[0]?.text ?? 'null')
+	if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Invalid read result')
+	return value
+}
+
+/** Create a plain text element for a native value. */
+function mcpReadNode(tag, text, className = '') {
+	const element = document.createElement(tag)
+	element.textContent = text
+	if (className) element.className = className
+	return element
+}
+
+/** Accept only the hex formats used by Calendar and Deck, ignoring Calendar's alpha channel. */
+function mcpReadColor(value) {
+	const color = typeof value === 'string' ? value.trim().replace(/^#/, '') : ''
+	return /^(?:[\da-f]{3}|[\da-f]{6}|[\da-f]{8})$/i.test(color) ? '#' + color.slice(0, 6) : null
+}
+
+/** Track one operation and ignore its completion if fresh tool results or cancellation replace it. */
+function createMcpReadActions(render) {
+	let generation = 0
+	let state = ''
+	let running = false
+
+	return {
+		get busy() { return running },
+		get status() { return state },
+		reset(status = '') {
+			generation++
+			running = false
+			state = status
+		},
+		async run(work, focus) {
+			if (running) return
+			const token = ++generation
+			const current = () => token === generation
+			const origin = document.activeElement?.id
+			let restoreFocus = focus
+			running = true
+			state = 'Loading…'
+			render()
+			try {
+				const next = await work(current)
+				if (current()) state = next ?? ''
+			} catch {
+				restoreFocus = origin
+				if (current()) state = 'Could not complete this action.'
+			} finally {
+				if (current()) {
+					running = false
+					render(restoreFocus)
+				}
+			}
+		},
+	}
+}
+;
+/* chat/agenda.js */
+/*
+ * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+(() => {
+	const byId = (id) => document.getElementById(id)
+	const dictionary = JSON.parse(byId('mcp-translations').textContent)
+	const branding = JSON.parse(byId('mcp-branding').textContent)
+	const days = byId('agenda-days')
+	const dayMillis = 86_400_000
+	let translate = (key) => key
+	let capabilities
+	let data = null
+	let formatters
+	const actions = createMcpReadActions(render)
+	const bridge = createMcpAppBridge({
+		name: 'Nextcloud Agenda',
+		version: '1.7.1',
+		tools: ['calendar_list_events'],
+		onContext(context) {
+			translate = applyMcpAppContext(context, dictionary)
+			applyMcpBranding(branding)
+			render()
+		},
+		onResult(result) {
+			actions.reset()
+			try {
+				data = agendaResult(result)
+			} catch {
+				data = null
+				actions.reset('Could not complete this action.')
+			}
+			render()
+		},
+		onCancel() {
+			actions.reset('Cancelled')
+			render()
+		},
+	})
+
+	function agendaResult(result) {
+		const agenda = mcpReadObject(result, 'agenda')
+		if (!Array.isArray(agenda.events) || !Number.isFinite(Date.parse(agenda.from)) || !Number.isFinite(Date.parse(agenda.to))) {
+			throw new Error('Invalid event listing')
+		}
+		return agenda
+	}
+
+	function render(focus = document.activeElement?.id) {
+		byId('agenda-header').hidden = data === null
+		byId('agenda-navigation').hidden = !capabilities?.serverTools || !data?.navigation
+		byId('agenda-status').textContent = actions.status ? translate(actions.status) : ''
+		days.setAttribute('aria-busy', String(actions.busy))
+		if (data === null) {
+			days.replaceChildren()
+			return
+		}
+
+		const locale = document.documentElement.lang
+		let zone = data.timeZone
+		try { new Intl.DateTimeFormat(locale, { timeZone: zone }) } catch { zone = 'UTC' }
+		formatters = {
+			dayKey: new Intl.DateTimeFormat('en', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit' }),
+			time: new Intl.DateTimeFormat(locale, { timeZone: zone, hour: '2-digit', minute: '2-digit' }),
+			day: new Intl.DateTimeFormat(locale, { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' }),
+			range: new Intl.DateTimeFormat(locale, { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' }),
+		}
+
+		const from = Date.parse(data.from)
+		const to = Date.parse(data.to)
+		const first = localDay(new Date(from))
+		const last = localDay(new Date(Math.max(from, to - 1)))
+		const firstDay = civilDate(first)
+		const lastDay = civilDate(last)
+		byId('agenda-period').textContent = formatters.range.formatRange(firstDay, lastDay)
+		byId('agenda-zone').textContent = zone
+		for (const id of ['day', 'week']) byId('agenda-' + id).setAttribute('aria-pressed', String(data.mode === id))
+		for (const id of ['day', 'week', 'previous', 'next']) byId('agenda-' + id).setAttribute('aria-disabled', String(actions.busy))
+		const grouped = new Map()
+		if (lastDay - firstDay <= 7 * dayMillis) {
+			for (let epoch = +firstDay; epoch <= +lastDay; epoch += dayMillis) {
+				grouped.set(new Date(epoch).toISOString().slice(0, 10), [])
+			}
+		}
+		for (const [index, event] of data.events.entries()) {
+			const civil = event.allDay ? event.start : localDay(new Date(event.start))
+			const day = civil < first ? first : civil
+			if (!grouped.has(day)) grouped.set(day, [])
+			grouped.get(day).push({ event, index })
+		}
+		days.replaceChildren(...[...grouped].sort(([a], [b]) => a.localeCompare(b)).map(([day, rows]) => dayGroup(day, rows)))
+		if (grouped.size === 0) days.append(mcpReadNode('p', translate('No events'), 'mcp-muted'))
+		if (data.truncated) days.append(mcpReadNode('p', translate('Some events are not shown. Choose a shorter period.'), 'mcp-muted'))
+		if (focus) byId(focus)?.focus({ preventScroll: true })
+	}
+
+	function civilDate(day) {
+		return new Date(day + 'T00:00:00Z')
+	}
+
+	function localDay(date) {
+		const parts = Object.fromEntries(formatters.dayKey.formatToParts(date).map(({ type, value }) => [type, value]))
+		return [parts.year.padStart(4, '0'), parts.month, parts.day].join('-')
+	}
+
+	function eventTime(event) {
+		if (event.allDay) return translate('All day')
+		const start = new Date(event.start)
+		const end = new Date(event.end)
+		const clock = formatters.time.formatRange(start, end)
+		if (localDay(start) === localDay(end)) return clock
+		return formatters.day.format(civilDate(localDay(start))) + ' ' + formatters.time.format(start) + ' – '
+			+ formatters.day.format(civilDate(localDay(end))) + ' ' + formatters.time.format(end)
+	}
+
+	function dayGroup(day, rows) {
+		const section = mcpReadNode('section', '', 'agenda-day')
+		const label = mcpReadNode('h3', formatters.day.format(civilDate(day)))
+		label.id = 'agenda-date-' + day
+		section.setAttribute('aria-labelledby', label.id)
+		section.append(label)
+		if (rows.length === 0) {
+			section.append(mcpReadNode('p', translate('No events'), 'mcp-muted'))
+			return section
+		}
+		const list = document.createElement('ul')
+		for (const { event, index } of rows.sort((a, b) => Number(b.event.allDay) - Number(a.event.allDay)
+			|| Date.parse(a.event.start) - Date.parse(b.event.start))) {
+			const item = document.createElement('li')
+			item.append(eventRow(event, index, label.textContent))
+			list.append(item)
+		}
+		section.append(list)
+		return section
+	}
+
+	function eventRow(event, index, dateLabel) {
+		const interactive = event.redacted === false && typeof event.uid === 'string' && event.uid !== ''
+		const row = mcpReadNode(interactive ? 'button' : 'div', '', 'agenda-event')
+		const free = event.availability === 'free' && !event.redacted
+		row.dataset.muted = String(free || event.informative === true)
+		const color = mcpReadColor(event.color)
+		if (color) row.style.setProperty('--agenda-color', color)
+		const time = eventTime(event)
+		const title = event.redacted ? translate('Event without details') : event.summary
+		const heading = mcpReadNode('span', title, 'agenda-title')
+		const accessible = [dateLabel, time, title]
+		if (free || event.informative) {
+			const state = translate(free ? 'Free' : 'Informational')
+			heading.append(mcpReadNode('span', state, 'agenda-chip'))
+			accessible.push(state)
+		}
+		if (event.participates && !event.redacted) {
+			const participation = translate('You participate')
+			heading.append(mcpReadNode('span', participation, 'agenda-chip'))
+			accessible.push(participation)
+		}
+		row.append(mcpReadNode('span', time, 'agenda-time'), heading, mcpReadNode('span', event.calendarName, 'agenda-calendar'))
+		if (interactive) {
+			row.type = 'button'
+			row.id = 'agenda-event-' + index
+			row.setAttribute('aria-label', [...accessible, event.calendarName].filter(Boolean).join(', '))
+			row.setAttribute('aria-disabled', String(actions.busy))
+			row.addEventListener('click', () => selectEvent(event, row.id))
+		}
+		return row
+	}
+
+	function selectEvent(event, focus) {
+		const date = event.allDay ? event.start : event.start + ' (' + data.timeZone + ')'
+		const fields = { title: event.summary, date, calendar: event.calendar }
+		const text = translate('I chose the event “{title}” on {date} in {calendar}.')
+			.replace(/\{(\w+)\}/g, (token, key) => fields[key] ?? token)
+		actions.run((current) => shareMcpReadChoice(bridge, capabilities?.message?.text, current, text, {
+			selected_event: {
+				uid: event.uid, calendar: event.calendar, summary: event.summary, start: event.start, end: event.end,
+				...(event.recurrenceId ? { recurrenceId: event.recurrenceId } : {}),
+			},
+		}), focus)
+	}
+
+	function navigate(mode, action, focus) {
+		if (!capabilities?.serverTools) return
+		const range = data?.navigation?.[mode]?.[action]
+		if (!range) return
+		const args = { ...range, ...(data.calendar ? { calendar: data.calendar } : {}) }
+		actions.run(async (current) => {
+			const response = agendaResult(await bridge.callTool('calendar_list_events', args))
+			if (current()) data = response
+		}, focus)
+	}
+
+	for (const mode of ['day', 'week']) {
+		const id = 'agenda-' + mode
+		byId(id).addEventListener('click', () => navigate(mode, 'current', id))
+	}
+	for (const direction of ['previous', 'next']) {
+		const id = 'agenda-' + direction
+		byId(id).addEventListener('click', () => navigate(data?.mode, direction, id))
+	}
+	bridge.connect().then((host) => {
+		capabilities = host
+		render()
+	}).catch(() => {
+		actions.reset('Could not complete this action.')
+		render()
+	})
+})()
+</script>
+</body>
+</html>

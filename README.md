@@ -22,6 +22,12 @@ English · [Português (Brasil)](README.pt-BR.md) · [Deutsch](README.de.md) · 
 ## What's new in 1.7.1
 
 - **Calendar availability uses your participation.** With Calendar read access, an appointment blocks your time when you organize it or participate without declining. An event without participants blocks time on a calendar you own. Shared room reservations can appear as informational events. The chat card and text warn you when Nextcloud still shows you as busy to people who invite you. Availability for other people uses Nextcloud’s free/busy service.
+- **Deck and Agenda in chat.** Browse Deck boards one list at a time and open a card to select it for the chat. Browse calendar events by day or week, see whether you participate, and select a readable event. The views follow your existing permissions and exclusions.
+
+| Light | Dark |
+| --- | --- |
+| ![Deck board with cards in three lists (Light)](docs/images/1.7.1/deck-light.png) | ![Deck board with cards in three lists (Dark)](docs/images/1.7.1/deck-dark.png) |
+| ![Agenda with calendar events grouped by day (Light)](docs/images/1.7.1/agenda-light.png) | ![Agenda with calendar events grouped by day (Dark)](docs/images/1.7.1/agenda-dark.png) |
 
 ## What's new in 1.7.0
 

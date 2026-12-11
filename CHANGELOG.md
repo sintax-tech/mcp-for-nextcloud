@@ -9,6 +9,10 @@ All notable changes to the native Nextcloud app (`mcp/`). Versions follow `mcp/a
 
 ## 1.7.1 (unreleased)
 
+### Added
+
+- **Deck and Agenda in chat.** Browse Deck boards one list at a time and open a card to select it for the chat. Browse calendar events by day or week, see whether you participate, and select a readable event. The views follow your existing permissions and exclusions.
+
 ### Changed
 
 - **Calendar availability uses your participation.** With Calendar read access, an appointment blocks your time when you organize it or participate without declining. An event without participants blocks time on a calendar you own. Shared room reservations can appear as informational events. The chat card and text warn you when Nextcloud still shows you as busy to people who invite you. Availability for other people uses Nextcloud’s free/busy service.

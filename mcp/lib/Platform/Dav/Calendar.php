@@ -27,6 +27,7 @@ final class Calendar {
 	 * @param int|null $lastUpdated last known successful feed refresh, null when unavailable
 	 * @param Closure(bool):DateTimeZone|null $timezoneResolver Deferred native metadata, invoked only for floating event operations.
 	 * @param DateTimeZone $timezone Native floating timezone; internal metadata omitted from the published toArray shape.
+	 * @param string|null $color Native calendar color for display.
 	 */
 	public function __construct(
 		public readonly int $id,
@@ -41,6 +42,7 @@ final class Calendar {
 		public readonly ?int $lastUpdated = null,
 		public readonly DateTimeZone $timezone = new DateTimeZone('UTC'),
 		public readonly ?Closure $timezoneResolver = null,
+		public readonly ?string $color = null,
 	) {}
 
 	/** @param bool $required Whether an applicable occurrence rule requires an exact native zone.

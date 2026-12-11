@@ -11,6 +11,7 @@ use OCA\Mcp\Mcp\Tools\Tool;
 use OCA\Mcp\Mcp\Tools\ToolContext;
 use OCA\Mcp\Mcp\Tools\ToolDefinition;
 use OCA\Mcp\Modules\Calendar\Failures\CalendarArgumentException;
+use OCA\Mcp\Modules\Calendar\Presentation\AgendaView;
 use OCA\Mcp\Modules\Calendar\Presentation\AvailabilitySchema;
 use OCA\Mcp\Modules\Calendar\Presentation\CalendarMessages;
 use OCA\Mcp\Modules\Calendar\Presentation\CalendarSchema;
@@ -37,7 +38,7 @@ final class ListEvents implements Tool {
 			'calendar' => CalendarSchema::calendar(CalendarMessages::propertyDescription('calendar-optional')),
 			'from' => CalendarSchema::date(CalendarMessages::propertyDescription('from')),
 			'to' => CalendarSchema::date(CalendarMessages::propertyDescription('to')),
-		]);
+		], ui: AgendaView::ui());
 	}
 
 	/**
@@ -48,6 +49,6 @@ final class ListEvents implements Tool {
 	 * @throws RuntimeException on any other failure, which the registry reports generically
 	 */
 	public function execute(array $arguments, ToolContext $context): array {
-		return $this->events->handle($context->userId, $arguments);
+		return $this->events->handle($context->userId, $arguments, $context->chatApps);
 	}
 }

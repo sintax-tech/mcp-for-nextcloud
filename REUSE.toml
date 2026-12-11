@@ -6,7 +6,7 @@ SPDX-FileCopyrightText = "2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>"
 SPDX-License-Identifier = "AGPL-3.0-or-later"
 
 [[annotations]]
-path = ["docs/images/1.7.0/availability-*.png", "docs/images/1.7.0/files-*.png"]
+path = ["docs/images/1.7.0/availability-*.png", "docs/images/1.7.0/files-*.png", "docs/images/1.7.1/deck-*.png", "docs/images/1.7.1/agenda-*.png"]
 SPDX-FileCopyrightText = ["2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>", "Pictogrammers"]
 SPDX-License-Identifier = "AGPL-3.0-or-later AND Apache-2.0"
 

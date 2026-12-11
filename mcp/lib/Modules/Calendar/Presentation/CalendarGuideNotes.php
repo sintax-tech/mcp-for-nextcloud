@@ -33,6 +33,10 @@ final class CalendarGuideNotes {
 				. 'calendar_create_event plan for that time and wait for separate explicit approval.', requiresChatApps: true),
 			'Calendars are addressed by path: calendar_list_calendars gives the paths of this user. Events are '
 				. 'addressed by uid, and calendar_list_events gives the uids of a period.',
+			new ToolGuideNote(['calendar_list_events'],
+				'In compatible chats, event listings can show a read-only agenda in the account timezone with day and week navigation. '
+				. 'Selecting a fully readable event shares that occurrence with the conversation. The participation label describes '
+				. 'the authenticated user only. Use the availability tools for free time.', requiresChatApps: true),
 			'Every write answers with a plan first: what it would change, the etag of the object as it is now, and '
 				. 'which invitations would go out. Nothing is written until the very same call is repeated with '
 				. 'confirm: true, so show the plan to the user and wait for an explicit yes.',

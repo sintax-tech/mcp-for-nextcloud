@@ -46,7 +46,7 @@ final class PersonalAvailabilityEvents {
 	public function read(IUser $actor, DateTimeImmutable $from, DateTimeImmutable $to): PersonalAvailability {
 		$uid = $actor->getUID();
 		$principal = 'principals/users/' . $uid;
-		$rule = new EventParticipation([...$this->addresses->forActor($uid), 'mailto:' . $actor->getEMailAddress()], $principal);
+		$rule = EventParticipation::forActor($actor, $this->addresses);
 		$policy = $this->events->policySnapshot();
 		$busy = $informative = $withheld = [];
 		$remaining = ListEventsHandler::MAX_ITEMS;

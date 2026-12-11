@@ -2287,10 +2287,13 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/calendar-agenda-v1.html",
                                 "visibility": [
-                                    "model"
+                                    "model",
+                                    "app"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/calendar-agenda-v1.html"
                         }
                     },
                     {
@@ -4204,7 +4207,8 @@
                         "_meta": {
                             "ui": {
                                 "visibility": [
-                                    "model"
+                                    "model",
+                                    "app"
                                 ]
                             }
                         }
@@ -4511,10 +4515,13 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/deck-board-v1.html",
                                 "visibility": [
-                                    "model"
+                                    "model",
+                                    "app"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/deck-board-v1.html"
                         }
                     },
                     {
@@ -4555,10 +4562,13 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/deck-board-v1.html",
                                 "visibility": [
-                                    "model"
+                                    "model",
+                                    "app"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/deck-board-v1.html"
                         }
                     },
                     {
@@ -4587,10 +4597,13 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/deck-board-v1.html",
                                 "visibility": [
-                                    "model"
+                                    "model",
+                                    "app"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/deck-board-v1.html"
                         }
                     },
                     {

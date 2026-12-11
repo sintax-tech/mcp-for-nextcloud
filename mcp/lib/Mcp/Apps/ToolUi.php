@@ -111,6 +111,10 @@ final readonly class ToolUi {
 			$result['structuredContent'] = (array)$fallback + $data;
 			return $result;
 		}
+		// A JSON list is valid fallback text but cannot be merged into a structured object.
+		if (is_array($fallback)) {
+			return $result;
+		}
 		unset($data[$key]);
 		if ($data === []) {
 			unset($result['structuredContent']);

@@ -1,0 +1,90 @@
+<!doctype html>
+<!--
+SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+SPDX-FileCopyrightText: Pictogrammers
+SPDX-License-Identifier: AGPL-3.0-or-later AND Apache-2.0
+-->
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; img-src data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+	<title>Deck</title>
+	<style>
+<!-- mcp:styles -->
+		:root { --deck-late: #9e2323; }
+		:root[data-theme="dark"] { --deck-late: #ff9992; }
+		.deck-toolbar, .deck-pager, .deck-crumbs, .deck-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5em; }
+		.deck-toolbar { justify-content: space-between; }
+		.deck-board-name { display: flex; align-items: center; min-width: 0; gap: 0.5em; }
+		.deck-board-name::before { content: ''; width: 0.65em; height: 0.65em; flex: none; border-radius: 100%; background: var(--deck-color, var(--mcp-accent)); }
+		select { min-height: 34px; min-width: 0; max-width: 100%; border: 0; border-radius: var(--mcp-radius); padding: 0.35em 0.5em; font: inherit; color: var(--mcp-text); background: var(--mcp-surface); }
+		select:focus-visible { outline: 2px solid var(--mcp-accent); outline-offset: 2px; }
+		#deck-overview { min-width: 0; }
+		.deck-board { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(13em, 1fr); gap: 0.65em; overflow-x: auto; padding: 4px 4px 0.6em; align-items: start; }
+		.deck-column { display: grid; gap: 0.6em; border-radius: calc(var(--mcp-radius) + 0.2em); background: var(--mcp-surface); padding: 0.65em; }
+		.deck-column h3 { display: flex; justify-content: space-between; gap: 0.6em; font-size: 0.875em; }
+		.deck-cards { display: grid; gap: 0.45em; list-style: none; padding: 0; }
+		.deck-card { display: grid; justify-content: stretch; justify-items: start; gap: 0.35em; width: 100%; padding: 0.6em; text-align: start; background: var(--mcp-background); border: 1px solid transparent; border-radius: var(--mcp-radius); }
+		button.deck-card:hover:not([aria-disabled="true"]) { background: var(--mcp-background); border-color: var(--mcp-accent); }
+		.deck-card strong { font-weight: 600; }
+		.deck-card del { color: var(--mcp-muted); }
+		.deck-meta, .deck-labels { font-size: 0.875em; color: var(--mcp-muted); }
+		.deck-labels { display: flex; flex-wrap: wrap; gap: 0.3em; }
+		.deck-label { border-radius: 99em; padding: 0.05em 0.55em; background: var(--mcp-surface); }
+		.deck-late { color: var(--deck-late); font-weight: 600; }
+		.deck-initials { display: inline-flex; flex-wrap: wrap; gap: 0.125em; }
+		.deck-initial { display: inline-grid; place-items: center; min-width: 2.1em; min-height: 2.1em; border-radius: 99em; background: var(--mcp-surface); font-size: 0.88em; font-weight: 650; }
+		.mcp-read-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+		.deck-pager { justify-content: space-between; }
+		.deck-crumbs { font-size: 0.875em; }
+		.deck-crumbs button { background: transparent; }
+		.deck-description { padding: 0.75em; max-height: 14em; overflow: auto; white-space: pre-wrap; border-radius: var(--mcp-radius); background: var(--mcp-surface); }
+		.deck-detail { display: grid; gap: 0.7em; }
+		.deck-footer { border-top: 1px solid var(--mcp-line); padding-top: 0.7em; }
+		@media (max-width: 430px) { .deck-board { grid-auto-columns: minmax(12em, 75%); } }
+	</style>
+</head>
+<body>
+	<main aria-labelledby="mcp-view-title">
+		<div class="mcp-head">
+			<div class="mcp-brand"><img id="mcp-brand-logo" alt="" hidden><span id="mcp-brand-name">Nextcloud</span></div>
+			<h1 class="mcp-badge" id="mcp-view-title" data-i18n="Deck">Deck</h1>
+		</div>
+		<section id="deck-overview" hidden>
+			<div class="deck-toolbar">
+				<h2 class="deck-board-name" id="deck-board-name" tabindex="-1"></h2>
+				<select id="deck-selector" data-i18n="Switch board" data-i18n-attribute="aria-label" hidden></select>
+			</div>
+			<div class="deck-board" id="deck-columns" role="region" aria-labelledby="deck-board-name" tabindex="0"></div>
+		</section>
+		<section class="deck-detail" id="deck-detail" aria-labelledby="deck-title" hidden>
+			<nav class="deck-crumbs mcp-muted" id="deck-trail" data-i18n="Card location" data-i18n-attribute="aria-label"></nav>
+			<div class="mcp-title">
+				<span class="mcp-icon-tile"><svg class="mcp-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 3H5A2 2 0 0 0 3 5V19A2 2 0 0 0 5 21H19A2 2 0 0 0 21 19V5A2 2 0 0 0 19 3M19 19H5V5H19M7 7H11V17H7M13 7H17V12H13Z"/></svg></span>
+				<div><h2 id="deck-title" tabindex="-1"></h2><div id="deck-detail-meta" class="deck-meta"></div></div>
+			</div>
+			<p class="deck-description" id="deck-description" tabindex="0"></p>
+			<div class="mcp-actions">
+				<button type="button" class="mcp-primary" id="deck-send"><svg class="mcp-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 21L23 12 2 3V10L17 12 2 14Z"/></svg><span data-i18n="Use this card in chat">Use this card in chat</span></button>
+				<button type="button" id="deck-back" data-i18n="Back to board">Back to board</button>
+			</div>
+		</section>
+		<p id="deck-status" class="mcp-muted" role="status"></p>
+		<p class="deck-footer mcp-muted" data-i18n="Open a card to use it in chat. Changes go through chat approval.">Open a card to use it in chat. Changes go through chat approval.</p>
+	</main>
+	<template id="mcp-deck-strings">
+		<span data-i18n="Board"></span><span data-i18n="List"></span><span data-i18n="No lists"></span><span data-i18n="No cards"></span>
+		<span data-i18n="Load cards"></span><span data-i18n="Previous page"></span><span data-i18n="Next page"></span><span data-i18n="End of list"></span>
+		<span data-i18n="Some lists or boards are not shown."></span><span data-i18n="Completed"></span><span data-i18n="Due {date}"></span>
+		<span data-i18n="Overdue since {date}"></span><span data-i18n="Comments: {count}"></span><span data-i18n="Cards: {count}"></span>
+		<span data-i18n="I chose the card “{title}” (#{id}) on {board}."></span>
+		<span data-i18n="I chose the card “{title}” (#{id})."></span><span data-i18n="No description"></span>
+		<span data-i18n="Loading…"></span><span data-i18n="Could not complete this action."></span><span data-i18n="Cancelled"></span>
+		<span data-i18n="Sent to chat"></span><span data-i18n="Selection added to context"></span>
+	</template>
+	<script type="application/json" id="mcp-branding">{}</script>
+	<script type="application/json" id="mcp-translations"><!-- mcp:translations --></script>
+	<script><!-- mcp:script --></script>
+</body>
+</html>

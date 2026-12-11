@@ -29,13 +29,15 @@ final class DavSubscriptionStore implements SubscriptionStore {
 	public function subscriptionsForPrincipal(string $principalUri): array {
 		$out = [];
 		foreach ($this->backend()->getSubscriptionsForUser($principalUri) as $row) {
-			$out[] = [
+			$item = [
 				'id' => (int)$row['id'], 'uri' => (string)$row['uri'],
 				'displayName' => (string)($row['{DAV:}displayname'] ?? $row['uri']),
 				'source' => isset($row['source']) ? (string)$row['source'] : null,
 				// Native lastmodified is also set on creation; it does not prove a successful refresh.
 				'lastUpdated' => null,
 			];
+			$color = $row['{http://apple.com/ns/ical/}calendar-color'] ?? null;
+			$out[] = is_string($color) ? $item + ['color' => $color] : $item;
 		}
 		return $out;
 	}

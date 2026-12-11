@@ -10,6 +10,7 @@
 ## What's new in 1.7.1
 
 - **Calendar availability uses your participation.** With Calendar read access, an appointment blocks your time when you organize it or participate without declining. An event without participants blocks time on a calendar you own. Shared room reservations can appear as informational events. The chat card and text warn you when Nextcloud still shows you as busy to people who invite you. Availability for other people uses Nextcloud’s free/busy service.
+- **Deck and Agenda in chat.** Browse Deck boards one list at a time and open a card to select it for the chat. Browse calendar events by day or week, see whether you participate, and select a readable event. The views follow your existing permissions and exclusions.
 
 ## What's new in 1.7.0
 
@@ -168,6 +169,7 @@ Nextcloud 32–35 and PHP 8.2 or later; 1.7.0 supports Nextcloud 34 and 35, and 
 ## Novidades da 1.7.1
 
 - **Disponibilidade do Calendário pela sua participação.** Com acesso de leitura ao Calendário, um evento ocupa seu horário quando você organiza ou participa sem recusar. Eventos sem participantes ocupam horário em calendários seus. Reservas de salas compartilhadas podem aparecer como eventos informativos. O card e o texto avisam quando o Nextcloud ainda mostra você como ocupado para quem te convidar. A disponibilidade de outras pessoas usa o serviço de livre e ocupado do Nextcloud.
+- **Deck e Agenda no chat.** Navegue pelos quadros do Deck, avance pelas páginas de cada lista e abra um cartão para usá-lo na conversa. Consulte os eventos por dia ou semana, veja de quais você participa e selecione um evento que pode ler. As telas respeitam suas permissões e exclusões.
 
 ## Novidades da 1.7.0
 
@@ -326,6 +328,7 @@ Nextcloud 32–35 e PHP 8.2 ou superior; a 1.7.0 oferece suporte ao Nextcloud 34
 ## Novedades de la 1.7.1
 
 - **Disponibilidad del Calendario según tu participación.** Con acceso de lectura al Calendario, un evento ocupa tu horario cuando lo organizas o participas sin rechazar la invitación. Los eventos sin participantes ocupan tiempo en tus propios calendarios. Las reservas de salas compartidas pueden aparecer como eventos informativos. La tarjeta del chat y el texto avisan cuando Nextcloud sigue mostrando ese horario como ocupado para quienes te inviten. La disponibilidad de otras personas usa el servicio de libre y ocupado de Nextcloud.
+- **Deck y Agenda en el chat.** Explora los tableros de Deck con paginación por lista y abre una tarjeta para usarla en la conversación. Consulta los eventos por día o por semana, comprueba en cuáles participas y elige un evento que puedas leer. Las vistas respetan tus permisos y exclusiones.
 
 ## Novedades de la 1.7.0
 
@@ -484,6 +487,7 @@ Nextcloud 32–35 y PHP 8.2 o superior; la 1.7.0 es compatible con Nextcloud 34 
 ## Neu in 1.7.1
 
 - **Kalenderverfügbarkeit nach Teilnahme.** Mit Lesezugriff auf den Kalender blockiert ein Termin deine Zeit, wenn du ihn organisierst oder teilnimmst, ohne abzusagen. Termine ohne Teilnehmende blockieren Zeit in eigenen Kalendern. Reservierungen in freigegebenen Raumkalendern können als informative Termine angezeigt werden. Chat-Karte und Text weisen darauf hin, wenn Nextcloud den Zeitraum für Personen, die dich einladen, weiterhin als gebucht anzeigt. Für andere Personen gilt die Frei-/Gebucht-Auskunft von Nextcloud.
+- **Deck und Agenda im Chat.** Blättere in den Listen einer Deck-Pinnwand und öffne eine Karte, um sie im Chat zu verwenden. Zeige Kalendertermine nach Tag oder Woche an, sieh deine Teilnahme und wähle einen lesbaren Termin aus. Die Ansichten beachten deine Berechtigungen und Ausschlüsse.
 
 ## Neu in 1.7.0
 

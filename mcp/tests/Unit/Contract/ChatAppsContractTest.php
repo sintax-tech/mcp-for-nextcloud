@@ -22,6 +22,10 @@ final class ChatAppsContractTest extends TestCase {
 		McpProtocol::TOOL => ChatAppResources::STATUS_URI,
 		'calendar_check_availability' => ChatAppResources::AVAILABILITY_URI,
 		'calendar_suggest_times' => ChatAppResources::AVAILABILITY_URI,
+		'calendar_list_events' => ChatAppResources::AGENDA_URI,
+		'deck_list_cards' => ChatAppResources::DECK_URI,
+		'deck_list_stacks' => ChatAppResources::DECK_URI,
+		'deck_read_card' => ChatAppResources::DECK_URI,
 		'files_list' => ChatAppResources::FILES_URI,
 		'files_search' => ChatAppResources::FILES_URI,
 		'files_tree' => ChatAppResources::FILES_URI,
@@ -73,7 +77,7 @@ final class ChatAppsContractTest extends TestCase {
 				self::assertSame($uri, $meta->{'openai/outputTemplate'});
 			}
 			$serverReads = array_diff(array_keys(self::APP_TOOLS), ['files_tree']);
-			$serverReads = [...$serverReads, 'files_read', 'files_image_view'];
+			$serverReads = [...$serverReads, 'files_read', 'files_image_view', 'deck_list_boards'];
 			foreach ($list as $tool) {
 				self::assertSame(in_array($tool->name, $serverReads, true) ? ['model', 'app'] : ['model'], $tool->_meta->ui->visibility, $tool->name);
 				if (!isset(self::APP_TOOLS[$tool->name])) {
@@ -88,9 +92,24 @@ final class ChatAppsContractTest extends TestCase {
 
 		$resources = $harness->request('resources/list', $params, $version)['body']->result->resources;
 		$listed = $modern && $negotiated;
-		self::assertSame($listed ? ['mcp://guide', ChatAppResources::STATUS_URI, ChatAppResources::AVAILABILITY_URI, ChatAppResources::PLAN_URI, ChatAppResources::FILES_URI] : ['mcp://guide'], array_column($resources, 'uri'));
+		$views = [ChatAppResources::STATUS_URI, ChatAppResources::AVAILABILITY_URI, ChatAppResources::PLAN_URI,
+			ChatAppResources::FILES_URI, ChatAppResources::DECK_URI, ChatAppResources::AGENDA_URI];
+		self::assertSame($listed ? ['mcp://guide', ...$views] : ['mcp://guide'], array_column($resources, 'uri'));
 		if ($listed) {
 			self::assertSame(ChatAppsNegotiation::MIME, $resources[1]->mimeType);
+		}
+		foreach ([ChatAppResources::DECK_URI => 'deck-columns', ChatAppResources::AGENDA_URI => 'agenda-days'] as $uri => $id) {
+			$view = $harness->request('resources/read', $params + ['uri' => $uri], $version)['body'];
+			if ($negotiated) {
+				$content = $view->result->contents[0];
+				self::assertSame($uri, $content->uri);
+				self::assertSame(ChatAppsNegotiation::MIME, $content->mimeType);
+				self::assertSame([], $content->_meta->ui->csp->connectDomains);
+				self::assertStringContainsString("connect-src 'none'", $content->text);
+				self::assertStringContainsString('id="' . $id . '"', $content->text);
+			} else {
+				self::assertSame($modern ? -32602 : -32002, $view->error->code);
+			}
 		}
 		$read = $harness->request('resources/read', $params + ['uri' => ChatAppResources::STATUS_URI], $version)['body'];
 		if ($negotiated) {

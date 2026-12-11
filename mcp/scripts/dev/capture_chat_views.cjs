@@ -11,6 +11,7 @@ const { PNG } = require('pngjs')
 const plans = require('../../tests/fixtures/chat-plan/examples.json')
 const { agendaFixture } = require('../../tests/Frontend/fixtures/calendar-availability.cjs')
 const files = require('../../tests/Frontend/fixtures/files-browser.cjs')
+const reads = require('../../tests/Frontend/fixtures/read-views.cjs')
 
 const width = 720
 const reference = new Date('2026-12-10T12:00:00Z')
@@ -50,6 +51,27 @@ const extras = {
 	'files-list': { ...views.files, bundle: 'files', preview: null },
 }
 
+const readViews = {
+	deck: {
+		arguments: { boardId: 7 },
+		result: reads.stackResult(7, reads.stacks),
+		calls: [
+			{ name: 'deck_list_boards', arguments: {}, result: reads.boardsResult },
+			...reads.stacks.map(({ id }) => ({
+				name: 'deck_list_cards',
+				arguments: { stackId: id, limit: 10, offset: 0 },
+				result: reads.cardPage(id, 0, reads.examples.filter((card) => card.stackId === id)),
+			})),
+		],
+		waitFor: '#deck-card-731',
+	},
+	agenda: {
+		arguments: { from: reads.from, to: reads.to },
+		result: reads.agenda(),
+		waitFor: '#agenda-event-2',
+	},
+}
+
 /** Emulate the MCP Apps host. The sandbox only receives generic fixture replies. */
 function mount({ html, theme, fixture }) {
 	const frame = document.createElement('iframe')
@@ -76,7 +98,11 @@ function mount({ html, theme, fixture }) {
 			send({ id: data.id, result: {} })
 			break
 		case 'tools/call':
-			if (fixture.preview && data.params.name === 'files_read' && data.params.arguments.path === fixture.preview.path) {
+			const match = fixture.calls?.find((call) => call.name === data.params.name
+				&& JSON.stringify(call.arguments) === JSON.stringify(data.params.arguments))
+			if (match) {
+				send({ id: data.id, result: match.result })
+			} else if (fixture.preview && data.params.name === 'files_read' && data.params.arguments.path === fixture.preview.path) {
 				send({ id: data.id, result: fixture.preview.result })
 			} else {
 				send({ id: data.id, error: { code: -32601, message: 'No fixture for this tool call' } })
@@ -104,6 +130,7 @@ async function capture(browser, view, theme, fixture, output) {
 		await page.evaluate(mount, { html, theme, fixture })
 
 		const frame = page.frameLocator('iframe')
+		if (fixture.waitFor) await frame.locator(fixture.waitFor).waitFor()
 		if (view === 'availability') {
 			await frame.locator('.mcp-slot[data-status="free"]').first().waitFor()
 		}
@@ -142,7 +169,10 @@ async function main() {
 	const executablePath = process.env.MCP_CAPTURE_CHROMIUM
 	const browser = await chromium.launch({ executablePath })
 	try {
-		for (const [view, fixture] of Object.entries(process.argv[3] === '--extras' ? extras : views)) {
+		const sets = { '--extras': extras, '--1.7.1': readViews }
+		const selected = process.argv[3] ? sets[process.argv[3]] : views
+		if (!selected) throw new Error('Expected --extras or --1.7.1')
+		for (const [view, fixture] of Object.entries(selected)) {
 			for (const theme of ['light', 'dark']) {
 				await capture(browser, view, theme, fixture, output)
 			}

@@ -13,7 +13,6 @@ use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use OCA\Mcp\Access\ResourceScope\FilesAccessGuard;
 use OCA\Mcp\Platform\Time\UserTimezone;
-use OCA\Mcp\Modules\Deck\AbstractHandler;
 use OCA\Mcp\Modules\Deck\Structure\CreateBoardHandler;
 use OCA\Mcp\Modules\Deck\Creation\CreateCardHandler;
 use OCA\Mcp\Modules\Deck\Structure\CreateStackHandler;
@@ -22,6 +21,8 @@ use OCA\Mcp\Modules\Deck\Deletion\DeleteCardHandler;
 use OCA\Mcp\Modules\Deck\Structure\DeleteStackHandler;
 use OCA\Mcp\Modules\Deck\Editing\EditCardHandler;
 use OCA\Mcp\Modules\Deck\Editing\EditCardLabelsHandler;
+use OCA\Mcp\Modules\Deck\Integration\DeckCommentCounts;
+use OCA\Mcp\Modules\Deck\Presentation\DeckView;
 use OCA\Mcp\Modules\Deck\Reading\FollowupCardsHandler;
 use OCA\Mcp\Modules\Deck\Attachments\LinkCardFileHandler;
 use OCA\Mcp\Modules\Deck\Reading\ListBoardsHandler;
@@ -75,21 +76,21 @@ final class DeckExecutionContext implements DeckReadDispatch {
 	 * @param string $name explicit handler tool name
 	 * @param array<string,mixed> $arguments validated arguments
 	 * @param string $userId authenticated caller
+	 * @param bool $chatApps whether the host can display the read projection
 	 * @return array<string,mixed> unchanged result
 	 * @throws InvalidArgumentException when the app or tool is unavailable
 	 */
-	public function execute(string $name, array $arguments, string $userId): array {
+	public function execute(string $name, array $arguments, string $userId, bool $chatApps = false): array {
 		if (in_array($name, [ReadCardDependenciesHandler::TOOL, \OCA\Mcp\Modules\Deck\Dependencies\AddCardDependencyHandler::TOOL, \OCA\Mcp\Modules\Deck\Dependencies\RemoveCardDependencyHandler::TOOL], true)
 			&& !$this->dependencyCapabilities()->dependencies()) {
 			throw new InvalidArgumentException(\OCA\Mcp\Modules\Deck\Presentation\DeckDependencyMessages::dependenciesUnavailable());
 		}
-		$handler = $this->handlerFor($name, $userId);
+		$handler = $this->handlerFor($name, $userId, $chatApps);
 		if ($handler === null) {
 			throw new InvalidArgumentException(\OCA\Mcp\Modules\Deck\Presentation\DeckRefusalMessages::errorUnknownTool());
 		}
 
-		// The registry already filters by app; this is the safety net for any other caller.
-		// isEnabledForUser() takes an IUser, never the UID string: passing the string breaks at runtime.
+		// Non-registry callers also need the native app gate, which takes an IUser.
 		$user = $this->userManager?->get($userId);
 		if (($this->userManager !== null && $user === null) || !AppEnablement::forUser($this->appManager, 'deck', $user)) {
 			throw new InvalidArgumentException(\OCA\Mcp\Modules\Deck\Presentation\DeckRefusalMessages::errorDeckAppUnavailable());
@@ -133,11 +134,12 @@ final class DeckExecutionContext implements DeckReadDispatch {
 	/**
 	 * @param string $name tool name
 	 * @param string $userId caller UID
+	 * @param bool $chatApps whether the result can include the optional view data
 	 * @return AbstractHandler|null lazily composed handler
 	 */
-	private function handlerFor(string $name, string $userId): ?AbstractHandler {
+	private function handlerFor(string $name, string $userId, bool $chatApps): ?AbstractHandler {
 		$formatter = $this->formatter($userId);
-
+		$view = $chatApps ? new DeckView(new DeckCommentCounts($this->container)) : null;
 		return match ($name) {
 			\OCA\Mcp\Modules\Deck\Editing\SetCardDoneHandler::TOOL => new \OCA\Mcp\Modules\Deck\Editing\SetCardDoneHandler($this->gateway(), $this->logger, fn (): \OCA\Mcp\Modules\Deck\Integration\CardStatusGatewayInterface => $this->statusGateway(), $formatter, fn (): PlanState => $this->planState()),
 			\OCA\Mcp\Modules\Deck\Editing\SetCardArchivedHandler::TOOL => new \OCA\Mcp\Modules\Deck\Editing\SetCardArchivedHandler($this->gateway(), $this->logger, fn (): \OCA\Mcp\Modules\Deck\Integration\CardStatusGatewayInterface => $this->statusGateway(), $formatter, fn (): PlanState => $this->planState()),
@@ -150,11 +152,11 @@ final class DeckExecutionContext implements DeckReadDispatch {
 			\OCA\Mcp\Modules\Deck\Labels\DeleteLabelHandler::TOOL => new \OCA\Mcp\Modules\Deck\Labels\DeleteLabelHandler($this->gateway(), $this->logger, fn (): PlanState => $this->planState(), fn (): bool => $this->labelsGranted($userId)),
 			ListLabelsHandler::TOOL => new ListLabelsHandler($this->gateway(), $this->logger),
 			ListBoardsHandler::TOOL => new ListBoardsHandler($this->gateway(), $this->logger, $formatter),
-			ListStacksHandler::TOOL => new ListStacksHandler($this->gateway(), $this->logger, $formatter),
-			ListCardsHandler::TOOL => new ListCardsHandler($this->gateway(), $this->logger, $formatter),
+			ListStacksHandler::TOOL => new ListStacksHandler($this->gateway(), $this->logger, $formatter, $view),
+			ListCardsHandler::TOOL => new ListCardsHandler($this->gateway(), $this->logger, $formatter, $view),
 			FollowupCardsHandler::TOOL => new FollowupCardsHandler($this->gateway(), $this->logger, $formatter),
 			ReadCardDependenciesHandler::TOOL => new ReadCardDependenciesHandler($this->gateway(), $this->logger, $formatter),
-			ReadCardHandler::TOOL => new ReadCardHandler($this->gateway(), $this->logger, $formatter),
+			ReadCardHandler::TOOL => new ReadCardHandler($this->gateway(), $this->logger, $formatter, $view),
 			CreateCardHandler::TOOL => new CreateCardHandler($this->gateway(), $this->logger, $formatter, fn (): bool => $this->labelsGranted($userId) && $this->container->get(GrantPolicy::class)->granted($userId, 'deck', 'create'), fn (array $args, string $uid): array => (new \OCA\Mcp\Modules\Deck\Creation\CreateCardPreview($this))->plan($args, $uid)),
 			EditCardHandler::TOOL => new EditCardHandler($this->gateway(), $this->logger, $formatter),
 			MoveCardHandler::TOOL => new MoveCardHandler($this->gateway(), $this->logger, $formatter),

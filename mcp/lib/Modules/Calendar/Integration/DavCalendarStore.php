@@ -73,6 +73,10 @@ class DavCalendarStore implements CalendarStore {
 				$property = $row['{urn:ietf:params:xml:ns:caldav}calendar-timezone'];
 				$item['timezoneResolver'] = static fn (bool $required): \DateTimeZone => CalendarNativeTimezone::resolve($property, $required);
 			}
+			$color = $row['{http://apple.com/ns/ical/}calendar-color'] ?? null;
+			if (is_string($color)) {
+				$item['color'] = $color;
+			}
 			$out[] = $item;
 		}
 		return $out;

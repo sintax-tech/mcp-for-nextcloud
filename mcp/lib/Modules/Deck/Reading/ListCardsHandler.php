@@ -9,6 +9,7 @@ namespace OCA\Mcp\Modules\Deck\Reading;
 
 use OCA\Mcp\Modules\Deck\Integration\CardFormatter;
 use OCA\Mcp\Modules\Deck\Integration\DeckGatewayInterface;
+use OCA\Mcp\Modules\Deck\Presentation\DeckView;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -29,11 +30,13 @@ final class ListCardsHandler extends \OCA\Mcp\Modules\Deck\AbstractHandler {
 	 * @param DeckGatewayInterface $gateway Deck access, the only door to the Deck app.
 	 * @param LoggerInterface $logger Receives tool name and exception class on failure.
 	 * @param CardFormatter $formatter Converts Deck cards into the tool payload and decides visibility.
+	 * @param DeckView|null $view Projection for a request with chat views.
 	 */
 	public function __construct(
 		DeckGatewayInterface $gateway,
 		LoggerInterface $logger,
 		private CardFormatter $formatter,
+		private ?DeckView $view = null,
 	) {
 		parent::__construct($gateway, $logger);
 	}
@@ -50,10 +53,16 @@ final class ListCardsHandler extends \OCA\Mcp\Modules\Deck\AbstractHandler {
 	 * @return array{content: list<array{type: string, text: string}>, isError?: bool} MCP result.
 	 */
 	public function handle(array $arguments, string $userId): array {
-		return $this->run(function () use ($arguments, $userId): array {
+		$boardId = 0;
+		$stackId = (int)$arguments['stackId'];
+		$present = $this->view === null ? null : function (array $result, array $data) use ($userId, $stackId, &$boardId): array {
+			return $this->view->page($result, $data, $userId, $boardId, $stackId);
+		};
+		return $this->run(function () use ($arguments, $userId, $stackId, &$boardId): array {
 			$limit = (int)($arguments['limit'] ?? self::DEFAULT_LIMIT);
 			$offset = (int)($arguments['offset'] ?? 0);
-			$page = $this->gateway->listCards($userId, (int)$arguments['stackId'], $limit, $offset);
+			$page = $this->gateway->listCards($userId, $stackId, $limit, $offset);
+			$boardId = $page['boardId'];
 
 			$cards = array_values(array_filter(
 				$page['items'],
@@ -69,7 +78,7 @@ final class ListCardsHandler extends \OCA\Mcp\Modules\Deck\AbstractHandler {
 				// With no card on it past the first page, what precedes it is not known.
 				'total' => count($page['items']) < $limit && ($offset === 0 || $cards !== []) ? $offset + count($cards) : null,
 			];
-		});
+		}, $present);
 	}
 
 	/**

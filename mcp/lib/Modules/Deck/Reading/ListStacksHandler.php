@@ -9,6 +9,7 @@ namespace OCA\Mcp\Modules\Deck\Reading;
 
 use OCA\Mcp\Modules\Deck\Integration\CardFormatter;
 use OCA\Mcp\Modules\Deck\Integration\DeckGatewayInterface;
+use OCA\Mcp\Modules\Deck\Presentation\DeckView;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -29,11 +30,13 @@ final class ListStacksHandler extends \OCA\Mcp\Modules\Deck\AbstractHandler {
 	 * @param DeckGatewayInterface $gateway Deck access, the only door to the Deck app.
 	 * @param LoggerInterface $logger Receives tool name and exception class on failure.
 	 * @param CardFormatter $formatter Converts Deck stacks into the tool payload.
+	 * @param DeckView|null $view Projection for a request with chat views.
 	 */
 	public function __construct(
 		DeckGatewayInterface $gateway,
 		LoggerInterface $logger,
 		private CardFormatter $formatter,
+		private ?DeckView $view = null,
 	) {
 		parent::__construct($gateway, $logger);
 	}
@@ -49,8 +52,9 @@ final class ListStacksHandler extends \OCA\Mcp\Modules\Deck\AbstractHandler {
 	 * @return array{content: list<array{type: string, text: string}>, isError?: bool} MCP result.
 	 */
 	public function handle(array $arguments, string $userId): array {
-		return $this->run(function () use ($arguments, $userId): array {
-			$stacks = $this->gateway->listStacks($userId, (int)$arguments['boardId']);
+		$boardId = (int)$arguments['boardId'];
+		return $this->run(function () use ($boardId, $userId): array {
+			$stacks = $this->gateway->listStacks($userId, $boardId);
 			$truncated = count($stacks) > self::MAX_STACKS;
 			$stacks = array_slice($stacks, 0, self::MAX_STACKS);
 
@@ -58,7 +62,7 @@ final class ListStacksHandler extends \OCA\Mcp\Modules\Deck\AbstractHandler {
 				'stacks' => array_map(fn (object $stack) => $this->formatter->stack($stack), $stacks),
 				'truncated' => $truncated,
 			];
-		});
+		}, $this->view === null ? null : fn (array $result, array $data): array => $this->view->stacks($result, $data, $boardId));
 	}
 
 	/**

@@ -7,6 +7,8 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Deck\Presentation;
 
+use OCA\Mcp\Mcp\Guide\ToolGuideNote;
+
 
 /** Keeps the existing guide and optional native-dependency notes unchanged. */
 final class DeckGuideNotes {
@@ -14,7 +16,7 @@ final class DeckGuideNotes {
 	public function __construct(private \OCA\Mcp\Modules\Deck\Integration\DeckCapabilities $capabilities) {
 	}
 
-	/** @return list<string> unchanged guide notes in their existing order */
+	/** @return list<string|ToolGuideNote> Deck workflow notes in their published order. */
 	public function notes(): array {
 		$notes = [
 			'When the administrator enables chat views and the client supports MCP Apps, the chat can display the Deck write plan and its receipt. The same readable plan controls which shared-board or assignment details are shown. Ask for approval in chat. A receipt can link to a readable card in Nextcloud.',
@@ -23,6 +25,10 @@ final class DeckGuideNotes {
 			\OCA\Mcp\Modules\Deck\Presentation\DeckLabelMessages::GUIDE_NOTE,
 			'A card is addressed by three ids: deck_list_boards gives the board, deck_list_stacks the lists of a '
 				. 'board, and deck_list_cards the cards of a list. Read them in that order before writing anything.',
+			new ToolGuideNote(['deck_list_stacks', 'deck_list_cards', 'deck_read_card'],
+				'In compatible chats, show the board with deck_list_stacks or one list with deck_list_cards (limit 10 for the first page). '
+				. 'Each list pages independently. deck_read_card opens the card with a description preview. The view only reads; '
+				. 'comment counts require deck.comments.read and the user can share a card choice with the conversation.', requiresChatApps: true),
 			'deck_read_card returns the card; deck_followup_cards lists the cards that are due or '
 				. 'overdue, per board.',
 			'A board owned by somebody else is refused on a write until the user has been asked and the call repeats '

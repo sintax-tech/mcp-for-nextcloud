@@ -79,10 +79,11 @@ abstract class CatalogModule implements ToolModule, PreviewsWrites, RendersPlans
 	 * @param string $name tool name as listed by definitions()
 	 * @param array<string, mixed> $arguments arguments already validated against the tool's input schema
 	 * @param string $userId authenticated user id
+	 * @param bool $chatApps whether the request may receive chat view data
 	 * @return array<string, mixed> MCP tool result
 	 */
-	public function call(string $name, array $arguments, string $userId): array {
-		return $this->tool($name)->execute($arguments, new ToolContext($userId));
+	public function call(string $name, array $arguments, string $userId, bool $chatApps = false): array {
+		return $this->tool($name)->execute($arguments, new ToolContext($userId, $chatApps));
 	}
 
 	/**

@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Deck\Tools;
 
+use OCA\Mcp\Modules\Deck\Presentation\DeckView;
 use OCA\Mcp\Modules\Deck\Reading\ReadCardHandler;
 
 /** Publishes the existing deck_read_card tool. */
@@ -31,7 +32,7 @@ final class ReadCard implements \OCA\Mcp\Mcp\Tools\Tool {
 				'app' => 'deck',
 			];
 		return new \OCA\Mcp\Mcp\Tools\ToolDefinition($definition['name'], $definition['module'], $definition['operation'],
-			$definition['description'], $definition['inputSchema'], $definition['app']);
+			$definition['description'], $definition['inputSchema'], $definition['app'], ui: DeckView::ui());
 	}
 
 	/**
@@ -40,6 +41,6 @@ final class ReadCard implements \OCA\Mcp\Mcp\Tools\Tool {
 	 * @return array<string,mixed> unchanged effect result
 	 */
 	public function execute(array $arguments, \OCA\Mcp\Mcp\Tools\ToolContext $context): array {
-		return $this->execution->execute(\OCA\Mcp\Modules\Deck\Reading\ReadCardHandler::TOOL, $arguments, $context->userId);
+		return $this->execution->execute(\OCA\Mcp\Modules\Deck\Reading\ReadCardHandler::TOOL, $arguments, $context->userId, $context->chatApps);
 	}
 }

@@ -75,12 +75,15 @@ abstract class AbstractHandler {
 	 * caller; every other exception becomes a generic error result and is logged by class only.
 	 *
 	 * @param callable(): mixed $operation Deck operation to run.
+	 * @param (callable(array, mixed):array)|null $present Optional projection of a successful result.
 	 * @return array{content: list<array{type: string, text: string}>, isError?: bool} MCP result.
 	 * @throws InvalidArgumentException When the operation rejects its arguments.
 	 */
-	protected function run(callable $operation): array {
+	protected function run(callable $operation, ?callable $present = null): array {
 		try {
-			return DeckResult::ok($operation());
+			$payload = $operation();
+			$result = DeckResult::ok($payload);
+			return $present === null ? $result : $present($result, $payload);
 		} catch (PlanChanged|PolicyUnavailable $e) {
 			throw $e;
 		} catch (InvalidArgumentException $e) {

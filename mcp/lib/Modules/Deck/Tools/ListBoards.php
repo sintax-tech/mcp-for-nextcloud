@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Deck\Tools;
 
+use OCA\Mcp\Mcp\Apps\ToolUi;
 use OCA\Mcp\Modules\Deck\Reading\ListBoardsHandler;
 
 /** Publishes the existing deck_list_boards tool. */
@@ -28,7 +29,7 @@ final class ListBoards implements \OCA\Mcp\Mcp\Tools\Tool {
 				'app' => 'deck',
 			];
 		return new \OCA\Mcp\Mcp\Tools\ToolDefinition($definition['name'], $definition['module'], $definition['operation'],
-			$definition['description'], $definition['inputSchema'], $definition['app']);
+			$definition['description'], $definition['inputSchema'], $definition['app'], ui: new ToolUi(visibility: ['model', 'app']));
 	}
 
 	/**

@@ -31,7 +31,7 @@ final class AssetBundleFreshnessTest extends TestCase {
 	 *
 	 * @var list<string>
 	 */
-	private const REQUIRED_MANIFESTS = ['src/admin.manifest', 'src/settings.manifest', 'src/chat-status.manifest', 'src/chat-availability.manifest', 'src/chat-plan.manifest', 'src/chat-files.manifest'];
+	private const REQUIRED_MANIFESTS = ['src/admin.manifest', 'src/settings.manifest', 'src/chat-status.manifest', 'src/chat-availability.manifest', 'src/chat-plan.manifest', 'src/chat-files.manifest', 'src/chat-deck.manifest', 'src/chat-agenda.manifest'];
 
 	/** @var list<string> temporary app directories created by this test */
 	private array $dirs = [];
@@ -58,12 +58,14 @@ final class AssetBundleFreshnessTest extends TestCase {
 		$this->dirs[] = $dir;
 		file_put_contents("$dir/src/other.manifest", "admin/a.js\n");
 		$this->assertSame(
-			['missing required manifest: src/admin.manifest', 'missing required manifest: src/chat-availability.manifest',
+			['missing required manifest: src/admin.manifest', 'missing required manifest: src/chat-agenda.manifest',
+				'missing required manifest: src/chat-availability.manifest', 'missing required manifest: src/chat-deck.manifest',
 				'missing required manifest: src/chat-files.manifest', 'missing required manifest: src/chat-plan.manifest', 'missing required manifest: src/chat-status.manifest', 'missing required manifest: src/settings.manifest'],
 			AssetBuilder::problems($dir, self::REQUIRED_MANIFESTS),
 		);
 		$this->assertSame(
-			['missing required manifest: src/admin.manifest', 'missing required manifest: src/chat-availability.manifest',
+			['missing required manifest: src/admin.manifest', 'missing required manifest: src/chat-agenda.manifest',
+				'missing required manifest: src/chat-availability.manifest', 'missing required manifest: src/chat-deck.manifest',
 				'missing required manifest: src/chat-files.manifest', 'missing required manifest: src/chat-plan.manifest', 'missing required manifest: src/chat-status.manifest', 'missing required manifest: src/settings.manifest'],
 			AssetBuilder::problems($dir),
 		);
@@ -98,7 +100,8 @@ final class AssetBundleFreshnessTest extends TestCase {
 		ChatBundleFixture::addTo($dir);
 		file_put_contents("$dir/js/mcp-admin.js", "var stale = 1\n");
 		$this->assertSame(['stale bundle: js/mcp-admin.js', 'stale bundle: js/mcp-personal.js', 'stale bundle: js/mcp-chat-status.html',
-			'stale bundle: js/mcp-chat-availability.html', 'stale bundle: js/mcp-chat-plan.html', 'stale bundle: js/mcp-chat-files.html'], AssetBuilder::freshnessProblems($dir));
+			'stale bundle: js/mcp-chat-availability.html', 'stale bundle: js/mcp-chat-plan.html', 'stale bundle: js/mcp-chat-files.html',
+			'stale bundle: js/mcp-chat-deck.html', 'stale bundle: js/mcp-chat-agenda.html'], AssetBuilder::freshnessProblems($dir));
 		$this->assertSame([], AssetBuilder::build($dir));
 		$this->assertSame([], AssetBuilder::freshnessProblems($dir));
 	}

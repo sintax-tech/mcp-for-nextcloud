@@ -16,6 +16,8 @@ final class ChatAppResources {
 	public const STATUS_URI = 'ui://mcp/cloud-status-v1.html';
 	public const AVAILABILITY_URI = 'ui://mcp/calendar-availability-v1.html';
 	public const FILES_URI = 'ui://mcp/cloud-files-v1.html';
+	public const DECK_URI = 'ui://mcp/deck-board-v1.html';
+	public const AGENDA_URI = 'ui://mcp/calendar-agenda-v1.html';
 
 	/** Branding is a JSON data block so the iframe needs no network access. */
 	private const BRANDING_TAG = '<script type="application/json" id="mcp-branding">';
@@ -48,6 +50,18 @@ final class ChatAppResources {
 			'name' => 'mcp_files_view',
 			'title' => 'Nextcloud Files',
 			'description' => 'Browse and preview files that the connected user can read.',
+		],
+		self::DECK_URI => [
+			'asset' => 'mcp-chat-deck.html',
+			'name' => 'mcp_deck_view',
+			'title' => 'Nextcloud Deck',
+			'description' => 'Browse readable Deck boards and select a card for the conversation.',
+		],
+		self::AGENDA_URI => [
+			'asset' => 'mcp-chat-agenda.html',
+			'name' => 'calendar_agenda_view',
+			'title' => 'Nextcloud Agenda',
+			'description' => 'Browse readable calendar events by day and select an event for the conversation.',
 		],
 	];
 

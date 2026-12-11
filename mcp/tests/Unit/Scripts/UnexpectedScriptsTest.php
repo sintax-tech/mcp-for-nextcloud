@@ -31,6 +31,8 @@ final class UnexpectedScriptsTest extends TestCase {
 		$this->assertNull(UnexpectedScripts::problem('mcp/js/mcp-chat-availability.html'));
 		$this->assertNull(UnexpectedScripts::problem('mcp/js/mcp-chat-plan.html'));
 		$this->assertNull(UnexpectedScripts::problem('mcp/js/mcp-chat-files.html'));
+		$this->assertNull(UnexpectedScripts::problem('mcp/js/mcp-chat-deck.html'));
+		$this->assertNull(UnexpectedScripts::problem('mcp/js/mcp-chat-agenda.html'));
 		foreach (['mcp/js/connections.js', 'mcp/js/admin-grants.js', 'mcp/js/extra.html', 'mcp/js/sub/mcp-admin.js', 'mcp/js/MCP-ADMIN.JS', 'mcp/js/mcp-admin.js.js'] as $name) {
 			$this->assertSame("unexpected script: $name", UnexpectedScripts::problem($name), $name);
 		}

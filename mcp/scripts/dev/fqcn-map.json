@@ -2,6 +2,9 @@
 	"base": "46006682",
 	"psr4": {"OCA\\Mcp\\": "lib/"},
 	"entries": [
+		{"path":"lib/Modules/Calendar/Presentation/AgendaView.php","fqcn":"OCA\\Mcp\\Modules\\Calendar\\Presentation\\AgendaView","target":"stays","owner":"Calendar","ticket":null},
+		{"path":"lib/Modules/Deck/Integration/DeckCommentCounts.php","fqcn":"OCA\\Mcp\\Modules\\Deck\\Integration\\DeckCommentCounts","target":"stays","owner":"Deck","ticket":null},
+		{"path":"lib/Modules/Deck/Presentation/DeckView.php","fqcn":"OCA\\Mcp\\Modules\\Deck\\Presentation\\DeckView","target":"stays","owner":"Deck","ticket":null},
 		{"path":"lib/Mcp/Tools/Validation/ChatAttachmentInput.php","fqcn":"OCA\\Mcp\\Mcp\\Tools\\Validation\\ChatAttachmentInput","target":"stays","owner":"Mcp","ticket":null},
 		{"path":"lib/Access/Grants/NewsAvailability.php","fqcn":"OCA\\Mcp\\Access\\Grants\\NewsAvailability","target":"stays","owner":"Access","ticket":null},
 		{"path":"lib/Modules/News/Reading/NewsCursor.php","fqcn":"OCA\\Mcp\\Modules\\News\\Reading\\NewsCursor","target":"stays","owner":"Modules\\\\News","ticket":null},

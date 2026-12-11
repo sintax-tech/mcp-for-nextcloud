@@ -126,9 +126,9 @@ final class PhpunitMatrixTest extends TestCase {
 				$report->asXML($first . '/junit.xml');
 				break;
 			case 'executed':
-				$report = new SimpleXMLElement($first . '/junit.xml', dataIsURL: true);
+				$report = new SimpleXMLElement($second . '/junit.xml', dataIsURL: true);
 				unset($report->xpath('testcase[@name="testCalendarGrantFoldFromFifteen"]')[0]->skipped);
-				$report->asXML($first . '/junit.xml');
+				$report->asXML($second . '/junit.xml');
 				break;
 			case 'probe':
 				$this->appendResult($this->root . '/' . self::FIRST_PROBE, self::DECK);

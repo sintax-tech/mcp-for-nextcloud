@@ -39,16 +39,18 @@ jobs:
         mode: [fresh, upgrade]
         shard: [1, 2]
         cell:
-          - nc: '34'
+          - &nc34_mariadb
+            nc: '34'
             db: mariadb
             nc_image: nextcloud:34.0.4-apache@sha256:0e5688ba0988b9112cf03f9c6bab53eccb466d278435f6596f16c1f25acacf74
             db_image: mariadb:10.11.19@sha256:7db29378d4fdab73f8123bbc2b48905c90d1a4b00cf848b028f1e81e623257f2
+            shards: {fresh: 3}
           - &nc35_mariadb
             nc: '35'
             db: mariadb
             nc_image: nextcloud:35.0.1-apache@sha256:8f2f0e93aca5e9457019933936dea1f313052e72c696b4aecb31580a208b859f
             db_image: mariadb:10.11.19@sha256:7db29378d4fdab73f8123bbc2b48905c90d1a4b00cf848b028f1e81e623257f2
-            shards: {fresh: 3}
+            shards: {fresh: 3, upgrade: 3}
           - &nc35_pgsql
             nc: '35'
             db: pgsql
@@ -61,6 +63,12 @@ jobs:
             db_image: ''
         include:
           - mode: fresh
+            shard: 3
+            cell: *nc34_mariadb
+          - mode: fresh
+            shard: 3
+            cell: *nc35_mariadb
+          - mode: upgrade
             shard: 3
             cell: *nc35_mariadb
           - mode: fresh

@@ -71,6 +71,8 @@ final class PhpunitWorkflowTest extends TestCase {
 			sort($scheduled[$cell]);
 			self::assertSame($count === 0 ? [0] : range(1, $count), $scheduled[$cell], $cell);
 		}
+		self::assertSame([1, 2, 3], $scheduled['nc34-mariadb-fresh']);
+		self::assertSame([1, 2, 3], $scheduled['nc35-mariadb-upgrade']);
 	}
 
 	/** @return void Every directory has one owner and the order-sensitive directories share a shard. */

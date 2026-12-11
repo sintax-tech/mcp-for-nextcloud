@@ -16,27 +16,56 @@ final class PhpunitCoverage {
 	 * @return void
 	 */
 	public static function prepare(string $work, array $filters): void {
-		$xml = self::xml($work . '/inventory.xml');
+		$partitions = self::partition($work . '/inventory.xml', $filters, validate: PhpunitProfiles::assertExplicitInventory(...));
+		foreach ($partitions as $name => $ids) {
+			echo $name . ': ' . count($ids) . " inventoried cases\n";
+		}
+		$result = file_put_contents($work . '/inventory.json', json_encode($partitions, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT));
+		if ($result === false) {
+			throw new \RuntimeException('Cannot write partition inventory: ' . $work);
+		}
+	}
+
+	/**
+	 * Assigns every selected official identity exactly once, with an optional probe scope.
+	 * @param string $inventory PHPUnit inventory XML from the official configuration.
+	 * @param array<int|string,string> $filters Selectors by partition.
+	 * @param string|null $scope Limit of a pre-existing focused probe. Null inventories the entire suite.
+	 * @param callable(list<string>):void|null $validate Additional inventory assertions.
+	 * @return array<int|string,list<string>> Sorted identities in each partition.
+	 */
+	public static function partition(string $inventory, array $filters, ?string $scope = null, ?callable $validate = null): array {
+		$xml = self::xml($inventory);
 		$partitions = array_fill_keys(array_keys($filters), []);
 		$all = [];
 		$names = [];
 		foreach ($xml->testCaseClass as $class) {
 			foreach ($class->testCaseMethod as $method) {
 				$base = (string)$class['name'] . '::' . $method['name'];
+				if ($scope !== null && preg_match($scope, $base) !== 1) {
+					continue;
+				}
 				$id = (string)$method['id'];
 				$names[] = $base;
 				$owners = array_keys(array_filter($filters, static fn (string $filter): bool => preg_match($filter, $base) === 1));
-				if (count($owners) !== 1 || isset($all[$id])) { throw new \RuntimeException('Omitted or duplicated inventory identity: ' . $id); }
+				if ($id === '' || count($owners) !== 1 || isset($all[$id])) {
+					throw new \RuntimeException('Omitted or duplicated inventory identity: ' . $id);
+				}
 				$all[$id] = true;
 				$partitions[$owners[0]][] = $id;
 			}
 		}
-		PhpunitProfiles::assertExplicitInventory($names);
-		foreach ($partitions as $name => $ids) {
-			if ($ids === []) { throw new \RuntimeException('Empty PHPUnit partition: ' . $name); }
-			echo $name . ': ' . count($ids) . " inventoried cases\n";
+		if ($validate !== null) {
+			$validate($names);
 		}
-		file_put_contents($work . '/inventory.json', json_encode($partitions, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT));
+		foreach ($partitions as $name => $ids) {
+			if ($ids === []) {
+				throw new \RuntimeException('Empty PHPUnit partition: ' . $name);
+			}
+			sort($ids);
+			$partitions[$name] = $ids;
+		}
+		return $partitions;
 	}
 
 	/**
@@ -46,18 +75,54 @@ final class PhpunitCoverage {
 	 */
 	public static function verify(string $work): void {
 		$partitions = json_decode((string)file_get_contents($work . '/inventory.json'), true, flags: JSON_THROW_ON_ERROR);
+		$official = [];
+		foreach (self::xml($work . '/inventory.xml')->xpath('//testCaseMethod') as $method) {
+			$official[] = (string)$method['id'];
+		}
+		$planned = array_merge(...array_values($partitions));
+		sort($official);
+		sort($planned);
+		if ($official !== $planned) {
+			throw new \RuntimeException('Planned union differs from the unfiltered official inventory');
+		}
+		$reports = [];
+		foreach (array_keys($partitions) as $profile) {
+			$reports[$profile] = $work . '/' . $profile . '.xml';
+		}
+		self::verifyReports($partitions, $reports);
+	}
+
+	/**
+	 * Compares all reports against the planned inventory and the exact allowed skips.
+	 * @param array<int|string,list<string>> $partitions Expected test identities.
+	 * @param array<int|string,string> $reports JUnit paths, indexed by partition.
+	 * @param list<string> $expectedSkips Identities that skip in this cell.
+	 * @return void
+	 */
+	public static function verifyReports(array $partitions, array $reports, array $expectedSkips = []): void {
 		$total = 0;
 		$seen = [];
+		$skipped = [];
+		$allowed = array_fill_keys($expectedSkips, true);
 		foreach ($partitions as $profile => $expected) {
 			$actual = [];
-			foreach (self::xml($work . '/' . $profile . '.xml')->xpath('//testcase') as $case) {
+			$report = $reports[$profile] ?? throw new \RuntimeException('Missing PHPUnit partition report: ' . $profile);
+			foreach (self::xml($report)->xpath('//testcase') as $case) {
 				$name = (string)$case['name'];
 				if (preg_match('/^(.*) with data set (?:"(.*)"|#(-?[0-9]+))$/s', $name, $match)) {
 					$name = $match[1] . '#' . ($match[2] !== '' ? $match[2] : ($match[3] ?? ''));
 				}
 				$id = (string)$case['class'] . '::' . $name;
 				if (isset($seen[$id])) { throw new \RuntimeException('Test executed twice: ' . $id); }
-				if (isset($case->failure) || isset($case->error) || isset($case->skipped) || isset($case->incomplete)) { throw new \RuntimeException('Failing or unexecuted test: ' . $id); }
+				if (isset($case->failure) || isset($case->error) || isset($case->incomplete)) {
+					throw new \RuntimeException('Failing or unexecuted test: ' . $id);
+				}
+				if (isset($case->skipped)) {
+					if (!isset($allowed[$id])) {
+						throw new \RuntimeException('Unexpected skipped test: ' . $id);
+					}
+					$skipped[$id] = true;
+				}
 				$seen[$id] = true;
 				$actual[] = $id;
 			}
@@ -68,15 +133,14 @@ final class PhpunitCoverage {
 					. '; unexpected=' . json_encode(array_values(array_diff($actual, $expected))));
 			}
 			$total += count($actual);
-			echo $profile . ': ' . count($actual) . " cases executed exactly once\n";
+			echo '- ' . $profile . ': ' . count($actual) . " cases reported exactly once\n";
 		}
-		$official = [];
-		foreach (self::xml($work . '/inventory.xml')->xpath('//testCaseMethod') as $method) { $official[] = (string)$method['id']; }
-		$executed = array_keys($seen);
-		sort($official);
-		sort($executed);
-		if ($official !== $executed) { throw new \RuntimeException('Executed union differs from the unfiltered official inventory'); }
-		echo "Complete official inventory verified: $total cases, no gaps or duplicates\n";
+		$missingSkips = array_diff_key($allowed, $skipped);
+		if ($missingSkips !== []) {
+			throw new \RuntimeException('Expected skipped cases changed: ' . implode(', ', array_keys($missingSkips)));
+		}
+		$message = "Complete official inventory verified: $total cases, no gaps or duplicates";
+		echo "\n" . $message . ($skipped === [] ? '' : ' (' . count($skipped) . ' expected skips)') . "\n";
 	}
 
 	/**

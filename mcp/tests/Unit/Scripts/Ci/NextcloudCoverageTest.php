@@ -15,7 +15,7 @@ final class NextcloudCoverageTest extends TestCase {
 	/** @return void Eight integration cells retain both modes, databases, pins and optional app fixtures. */
 	public function testWorkflowKeepsExactlyTheApprovedCells(): void {
 		$workflow = (string)file_get_contents(dirname(__DIR__, 5) . '/.github/workflows/integration.yml');
-		preg_match_all("/- nc: '(\d+)'\s+db: (\w+)\s+nc_image: (\S+)\s+db_image: ([^\n]+)/", $workflow, $matches, PREG_SET_ORDER);
+		preg_match_all("/- (?:&\w+\s+)?nc: '(\d+)'\s+db: (\w+)\s+nc_image: (\S+)\s+db_image: ([^\n]+)/", $workflow, $matches, PREG_SET_ORDER);
 		self::assertSame(['34/mariadb', '35/mariadb', '35/pgsql', '35/sqlite'], array_map(static fn (array $m): string => $m[1] . '/' . $m[2], $matches));
 		self::assertStringContainsString('mode: [fresh, upgrade]', $workflow);
 		self::assertSame(TestedNextcloud::MAJORS, array_values(array_unique(array_column($matches, 1))));
@@ -35,7 +35,7 @@ final class NextcloudCoverageTest extends TestCase {
 	/** @return void The additional 1.5.0 upgrades use the same pinned images and run the native upgrade proof. */
 	public function testCalendarUpgradeUsesTheExistingPinsOnBothMajors(): void {
 		$workflow = (string)file_get_contents(dirname(__DIR__, 5) . '/.github/workflows/integration.yml');
-		preg_match_all("/- nc: '(3[45])'\s+db: mariadb\s+nc_image: (\S+)\s+db_image: (\S+)/", $workflow, $main);
+		preg_match_all("/- (?:&\w+\s+)?nc: '(3[45])'\s+db: mariadb\s+nc_image: (\S+)\s+db_image: (\S+)/", $workflow, $main);
 		preg_match_all("/- mode: upgrade\s+baseline: v1\.5\.0\s+cell:\s+nc: '(3[45])'\s+db: mariadb\s+nc_image: (\S+)\s+db_image: (\S+)\s+probe: calendar-fold/", $workflow, $added);
 		self::assertSame(TestedNextcloud::MAJORS, $added[1]);
 		self::assertSame(array_slice($main, 1), array_slice($added, 1));

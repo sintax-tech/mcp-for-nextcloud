@@ -14,6 +14,8 @@
 #   MCP_IT_DB_IMAGE    database image, pinned as tag@digest (empty for sqlite)
 #   MCP_IT_MODE        fresh (install the branch) | upgrade (install the baseline release, then upgrade to the branch)
 #   MCP_IT_BASELINE    git tag of the released baseline for the upgrade mode
+#   MCP_IT_CI_REPORTS  inventory and JUnit evidence for the GitHub coverage gate
+#   MCP_IT_SHARD       1..MCP_IT_SHARDS to select a CI shard; 0 for an existing focused probe
 set -eu
 
 if { [ "${GITHUB_ACTIONS:-}" != "true" ] && [ "${MCP_IT_LOCAL:-}" != "1" ]; } || [ -z "${RUNNER_TEMP:-}" ]; then
@@ -35,6 +37,7 @@ WORK="$RUNNER_TEMP/mcp-it"
 TOOLS_DIR="$WORK/tools"
 PG_LOG_DIR="$WORK/pglog"
 ARTIFACTS="$WORK/artifacts"
+COVERAGE="$WORK/coverage"
 # Names of this run's network and containers; run-local.sh gives each run its own so that two runs on one engine never touch each other.
 # Exported so that every cell script this harness calls addresses the same containers, on the runner as well as locally.
 MCP_IT_NET=${MCP_IT_NET:-mcp-it}
@@ -552,10 +555,20 @@ cmd_test() {
     [ "${MCP_IT_WITH_POLLS:-0}" != 1 ] || set -- "$@" $(sh "$POLLS_CELL" test-env)
     [ "${MCP_IT_WITH_COLLECTIVES:-0}" != 1 ] || set -- "$@" $(sh "$COLLECTIVES_CELL" test-env)
     [ "${MCP_IT_WITH_NEWS:-0}" != 1 ] || set -- "$@" $(sh "$NEWS_CELL" test-env)
+    set -- "$@" "$NC" php -d memory_limit=1G /mcp-it-tools/phpunit.phar -c /mcp-it-src/mcp/tests/Integration/phpunit.xml
+    if [ "${MCP_IT_CI_REPORTS:-0}" = 1 ]; then
+        mkdir -p "$COVERAGE"
+        # Take the independent, unfiltered inventory before any tests mutate this instance.
+        docker exec -u www-data "$@" --list-tests-xml /tmp/mcp-it-inventory.xml
+        docker cp "$NC:/tmp/mcp-it-inventory.xml" "$COVERAGE/inventory.xml"
+        if [ "${MCP_IT_SHARD:-0}" != 0 ]; then
+            selector=$(php "$REPO_ROOT/mcp/scripts/ci/phpunit.php" integration-filter "$MCP_IT_SHARDS" "$MCP_IT_SHARD")
+            set -- "$@" --filter "$selector"
+        fi
+    fi
     # MCP_IT_PHPUNIT_ARGS (a focused integration cell or local diagnostics), e.g. "--filter SomeTest", is passed to PHPUnit as is.
     # shellcheck disable=SC2086
-    docker exec -u www-data "$@" "$NC" php -d memory_limit=1G /mcp-it-tools/phpunit.phar \
-        -c /mcp-it-src/mcp/tests/Integration/phpunit.xml --log-junit /tmp/mcp-it-junit.xml ${MCP_IT_PHPUNIT_ARGS:-}
+    docker exec -u www-data "$@" --log-junit /tmp/mcp-it-junit.xml ${MCP_IT_PHPUNIT_ARGS:-}
 }
 
 # Best effort: gathers logs for the uploaded artifact even when an earlier step failed.
@@ -565,6 +578,10 @@ cmd_collect() {
     docker cp "$NC:/var/www/html/data/nextcloud.log" "$ARTIFACTS/nextcloud.log" 2>/dev/null || true
     docker cp "$NC:/tmp/mcp-it-unit.xml" "$ARTIFACTS/unit.xml" 2>/dev/null || true
     docker cp "$NC:/tmp/mcp-it-junit.xml" "$ARTIFACTS/junit.xml" 2>/dev/null || true
+    if [ "${MCP_IT_CI_REPORTS:-0}" = 1 ] && [ -f "$ARTIFACTS/junit.xml" ]; then
+        mkdir -p "$COVERAGE"
+        cp "$ARTIFACTS/junit.xml" "$COVERAGE/junit.xml"
+    fi
     docker cp "$NC:/tmp/mcp-it-observations.txt" "$ARTIFACTS/observations.txt" 2>/dev/null || true
     sh "$CRASH_EVIDENCE" collect || true
     if [ -f "$PG_LOG_DIR/postgresql.log" ]; then

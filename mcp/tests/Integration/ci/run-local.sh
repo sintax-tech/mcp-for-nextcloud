@@ -63,6 +63,7 @@ mkdir -p "$LOCAL_DIR"
 cell_field() {
     awk -v nc="$CELL_NC" -v db="$CELL_DB" -v field="$1" '
         $1 == "-" && $2 == "nc:" { cur = $3; gsub(/[^0-9]/, "", cur); curdb = "" }
+        $1 == "nc:" { cur = $2; gsub(/[^0-9]/, "", cur); curdb = "" }
         $1 == "db:" { curdb = $2 }
         cur == nc && curdb == db && $1 == field ":" { value = $2; gsub(/\047/, "", value); print value; exit }
     ' "$WORKFLOW"

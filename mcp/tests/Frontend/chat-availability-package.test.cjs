@@ -174,6 +174,7 @@ test('personal informational strips and the native warning are visible and acces
 	page.informative = [
 		{ ...range(free), title: 'Weekly planning', calendar: 'Conference room', reason: 'not_participating' },
 		{ ...range(unknown), title: 'Event without details', title_hidden: true, calendar: 'Team calendar', reason: 'declined' },
+		{ ...range(busy), title: '', title_hidden: false, calendar: 'Personal', reason: 'declined' },
 	]
 	page.native_busy_conflicts = [range(free)]
 	view.open()
@@ -189,13 +190,14 @@ test('personal informational strips and the native warning are visible and acces
 		assert.equal(view.node('informative').hidden, false)
 		assert.equal(view.node('native-warning').hidden, false)
 		assert.ok(view.node('native-warning').textContent.includes(warning))
-		const [booking, declinedEvent] = view.node('informative-list').children.map((item) => item.children[1])
+		const [booking, declinedEvent, emptyTitle] = view.node('informative-list').children.map((item) => item.children[1])
 		assert.equal(booking.tagName, 'div')
 		assert.equal(booking.dataset.status, 'informative')
 		assert.equal(booking.children[0].textContent, 'Conference room · Weekly planning')
 		assert.equal(booking.children[1].textContent, notAttending)
 		assert.equal(declinedEvent.children[0].textContent, 'Team calendar · ' + maskedTitle)
 		assert.equal(declinedEvent.children[1].textContent, declined)
+		assert.equal(emptyTitle.children[0].textContent, 'Personal · ' + maskedTitle)
 		const [, choose, unchecked] = view.slots()
 		assert.ok(choose.getAttribute('aria-label').includes(busyLabel))
 		assert.equal(choose.getAttribute('aria-describedby'), 'mcp-availability-native-warning')
@@ -210,6 +212,17 @@ test('personal informational strips and the native warning are visible and acces
 	view.reply(request, {})
 	await sending
 	assert.equal(view.document.activeElement, view.slots()[1])
+})
+
+test('the card omits personal details and offers no slot after an indeterminate personal read', { skip }, async () => {
+	const view = await mount()
+	const page = view.fixture.result.structuredContent.calendarAvailability
+	page.slots = page.slots.map((slot) => ({ ...slot, status: 'unknown' }))
+	view.open()
+	assert.equal(view.node('informative').hidden, true)
+	assert.equal(view.node('native-warning').hidden, true)
+	assert.equal(view.slots().length, page.slots.length)
+	assert.ok(view.slots().every((slot) => slot.tagName === 'div' && slot.dataset.status === 'unknown'))
 })
 
 test('a native conflict also survives selection through model context', { skip }, async () => {

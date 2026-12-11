@@ -10,7 +10,7 @@ namespace OCA\Mcp\Modules\Calendar\Reading;
 use DateTimeImmutable;
 use OCA\Mcp\Modules\Calendar\AvailabilityIntervals;
 use OCA\Mcp\Modules\Calendar\Integration\SchedulingAddresses;
-use OCA\Mcp\Modules\Calendar\Locating\{CalendarEventPolicy, CalendarStore, Classification, EventExpander, EventRepository, ScopedCalendarAccess, SubscriptionStore};
+use OCA\Mcp\Modules\Calendar\Locating\{CalendarEventPolicy, CalendarStore, Classification, EventExpander, EventRepository, OccurrenceRecurrenceIdReader, ScopedCalendarAccess, SubscriptionStore};
 use OCP\IUser;
 use RuntimeException;
 
@@ -22,7 +22,7 @@ final class PersonalAvailabilityEvents {
 	 * @param SubscriptionStore $subscriptions Local cache of subscribed calendars.
 	 * @param EventRepository $events Parser and complete item-exclusion policy.
 	 * @param EventExpander $expander Shared timezone and recurrence expansion.
-	 * @param Classification $classification Visibility of each occurrence's title.
+	 * @param Classification $classification Visibility of each occurrence and its title.
 	 * @param SchedulingAddresses $addresses Native identity of the authenticated actor only.
 	 */
 	public function __construct(
@@ -49,13 +49,15 @@ final class PersonalAvailabilityEvents {
 		$policy = $this->events->policySnapshot();
 		$busy = $informative = [];
 		$remaining = ListEventsHandler::MAX_ITEMS;
+		$occurrencesLeft = ListEventsHandler::MAX_ITEMS;
+		$recurrenceIds = new OccurrenceRecurrenceIdReader();
 		$window = [$from->getTimestamp(), $to->getTimestamp()];
 		foreach ($this->access->visible($uid) as $calendar) {
 			$store = $calendar->subscription ? $this->subscriptions : $this->store;
 			$uris = $store->eventUrisInRange($calendar->id, $from, $to);
 			if (count($uris) > $remaining) throw new RuntimeException('Personal availability object limit exceeded');
 			$remaining -= count($uris);
-			$owned = $calendar->ownerPrincipal === $principal;
+			$owned = !$calendar->subscription && $calendar->ownerPrincipal === $principal;
 			foreach ($store->objects($calendar->id, $uris) as $row) {
 				$object = $this->events->parse($row['data']);
 				if ($object === null) throw new RuntimeException('Personal availability object unreadable');
@@ -64,18 +66,24 @@ final class PersonalAvailabilityEvents {
 					$zone = CalendarEventPolicy::timezone($calendar, $visible, $policy, $uid);
 					foreach ($this->expander->occurrences($visible, $from, $to, $zone, CalendarEventPolicy::include($policy, $uid, $calendar->ownerId, $zone)) as $occurrence) {
 						$event = $occurrence['event'];
+						$visibility = $this->classification->visibilityOf($event, $visible, $calendar, $uid);
+						if ($visibility === Classification::HIDDEN) continue;
 						$state = $rule->classify($event, $owned);
 						$range = AvailabilityIntervals::overlap($window, [$occurrence['start']->getTimestamp(), $occurrence['end']->getTimestamp()]);
 						if ($state === null || $range === null) continue;
-						if (count($busy) + count($informative) >= ListEventsHandler::MAX_ITEMS) {
+						if ($occurrencesLeft-- === 0) {
 							throw new RuntimeException('Personal availability occurrence limit exceeded');
 						}
 						if ($state === 'busy') {
 							$busy[] = $range;
 						} else {
-							$title = $this->classification->visibilityOf($event, $visible, $calendar, $uid) === Classification::FULL
-								? (string)($event->SUMMARY ?? '') : '';
-							$informative[] = ['range' => $range, 'title' => $title, 'calendar' => $calendar->name, 'reason' => $state];
+							$key = $recurrenceIds->fromEvent($event, $zone)->key() . ':' . (string)$event->UID;
+							if (isset($informative[$key]) && (!$owned || $informative[$key]['owned'])) continue;
+							$titleHidden = $visibility !== Classification::FULL;
+							$informative[$key] = [
+								'range' => $range, 'title' => $titleHidden ? '' : (string)($event->SUMMARY ?? ''),
+								'title_hidden' => $titleHidden, 'calendar' => $calendar->name, 'reason' => $state, 'owned' => $owned,
+							];
 						}
 					}
 				} finally {
@@ -84,6 +92,6 @@ final class PersonalAvailabilityEvents {
 				}
 			}
 		}
-		return new PersonalAvailability($busy, $informative);
+		return new PersonalAvailability($busy, array_values($informative));
 	}
 }

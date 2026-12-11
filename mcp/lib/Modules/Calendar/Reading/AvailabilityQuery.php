@@ -97,19 +97,15 @@ final class AvailabilityQuery {
 		} catch (Throwable) {
 			$native = ['verdicts' => [], 'actorBusy' => null];
 		}
-		$actorBusy = $personal?->isBusy([$start->getTimestamp(), $end->getTimestamp()]);
+		$comparison = $personal?->compare([$start->getTimestamp(), $end->getTimestamp()], $native['actorBusy']);
 		$rows = [];
 		foreach ($audience['people'] as $id => $email) {
 			$value = $email === null ? null : ($native['verdicts'][$email] ?? null);
-			if ($personal !== null && in_array((string)$id, $audience['actorIds'], true)) {
-				$value = match (true) {
-					$actorBusy === true => false,
-					$actorBusy === false && $native['actorBusy'] !== null => true,
-					default => null,
-				};
+			if ($comparison !== null && in_array((string)$id, $audience['actorIds'], true)) {
+				$value = $comparison['available'];
 			}
 			$rows[] = ['participant' => (string)$id, 'status' => $value === null ? 'unknown' : ($value ? 'free' : 'busy')];
 		}
-		return ['participants' => $rows, 'conflicts' => $personal?->conflicts($native['actorBusy'] ?? []) ?? []];
+		return ['participants' => $rows, 'conflicts' => $comparison['conflicts'] ?? []];
 	}
 }

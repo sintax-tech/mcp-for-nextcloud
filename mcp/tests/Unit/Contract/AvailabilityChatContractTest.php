@@ -92,10 +92,11 @@ final class AvailabilityChatContractTest extends TestCase {
 		foreach ($this->windows(self::ACCOUNT) as $tool => [$args, $original]) {
 			$result = $call($tool, $args);
 			$text = json_decode($result['content'][0]['text'], true, flags: JSON_THROW_ON_ERROR);
-			$personal = ['busy' => [], 'informative' => [], 'native_busy_conflicts' => []];
-			self::assertSame($original + $personal, $text);
+			self::assertSame($original, $text);
 			if ($hasView) {
-				self::assertSame($personal, array_intersect_key($result['structuredContent']['calendarAvailability'], $personal));
+				foreach (['busy', 'informative', 'native_busy_conflicts'] as $field) {
+					self::assertArrayNotHasKey($field, $result['structuredContent']['calendarAvailability']);
+				}
 			} else {
 				self::assertArrayNotHasKey('calendarAvailability', $result['structuredContent'] ?? []);
 			}

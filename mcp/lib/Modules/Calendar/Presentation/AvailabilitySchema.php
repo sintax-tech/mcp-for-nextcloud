@@ -17,7 +17,7 @@ final class AvailabilitySchema {
 		. ' External, ambiguous, missing or uncheckable participants are unknown, never free. Collection-restricted Calendar access is refused because the native free/busy API cannot preserve that restriction. The explicit window has no search horizon. No reservation, invitation or other write is made.';
 
 	/** Shared description of the optional actor-only projection. */
-	public const PERSONAL_NOTE = 'With Calendar read access, active, non-transparent events are busy for the authenticated user when they organize or attend without declining, or when the event has no participants and the calendar belongs to them. Other active, non-transparent events are informational. Informational does not mean free in Nextcloud. When native_busy_conflicts lists a time, tell the user that Nextcloud shows them as busy to people who invite them before scheduling a meeting at that time.';
+	public const PERSONAL_NOTE = 'With Calendar read access, readable, active, non-transparent events are busy for the authenticated user when they organize or attend without declining, or when the event has no participants and is on one of their own, non-subscribed calendars. Other readable, active, non-transparent events are informational. Native busy time without a personally classified event remains busy. Informational does not mean free in Nextcloud. When native_busy_conflicts lists a time, tell the user that Nextcloud shows them as busy to people who invite them before scheduling a meeting at that time.';
 
 	/** Static definitions only. */
 	private function __construct() {}

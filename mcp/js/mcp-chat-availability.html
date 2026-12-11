@@ -508,7 +508,8 @@ function createPersonalAvailabilityView({ section, list, warning, isRange }) {
 			detail.className = 'mcp-slot'
 			detail.dataset.status = 'informative'
 			const title = document.createElement('span')
-			title.textContent = event.calendar + ' · ' + (event.title_hidden ? translate('Event without details') : event.title)
+			const eventTitle = event.title_hidden || event.title === '' ? translate('Event without details') : event.title
+			title.textContent = event.calendar + ' · ' + eventTitle
 			const reason = document.createElement('span')
 			reason.className = 'mcp-informative-detail mcp-muted'
 			reason.textContent = translate(reasons[event.reason])

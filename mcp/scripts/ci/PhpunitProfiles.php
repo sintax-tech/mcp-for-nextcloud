@@ -163,6 +163,10 @@ final class PhpunitProfiles {
 		$filter = self::filters()[$profile] ?? self::filters(sharded: true)[$profile] ?? throw new \RuntimeException('Unknown PHPUnit profile');
 		$environment = getenv();
 		$php = [PHP_BINARY, '-d', 'opcache.enable_cli=1'];
+		if (PHP_VERSION_ID < 80400 && str_starts_with($profile, 'supported')) {
+			// setup-php presets tracing JIT. The supported shards passed the local crash points with only JIT disabled.
+			array_push($php, '-d', 'opcache.jit=disable');
+		}
 		if ($profile === 'oracle') {
 			$environment['PHP_INI_SCAN_DIR'] = $work . '/without-intl';
 			$command = [...$php, $app . '/tests/Unit/Contract/Oracle/OracleUnitRunner.php'];

@@ -45,6 +45,7 @@ final class MeetingTest extends IntegrationTestCase {
 		if (!AppEnablement::forAnyone($apps, 'spreed') || !AppEnablement::forAnyone($apps, 'calendar')) {
 			$this->markTestSkipped('Talk or Calendar is not enabled in this cell; see provision.log in its artifact');
 		}
+		PersonalCalendarFixture::ensureFor(Fixtures::ALICE);
 		$policy = Server::get(GrantPolicy::class);
 		$policy->setGlobalEnabled(true);
 		$policy->setEligible(Fixtures::ALICE, true);
@@ -111,7 +112,8 @@ final class MeetingTest extends IntegrationTestCase {
 		$alice = new McpClient(LoginFactory::basic(Fixtures::ALICE));
 		$arguments = $this->arguments('refused');
 		$rooms = $this->roomCount($arguments['title']);
-		$this->assertTrue($alice->tool('routines_create_meeting', $arguments)->ok());
+		$plan = $alice->tool('routines_create_meeting', $arguments);
+		$this->assertTrue($plan->ok(), $plan->describe());
 
 		Server::get(GrantPolicy::class)->setGrant(Fixtures::ALICE, 'calendar', 'create', false);
 		$reply = $alice->tool('routines_create_meeting', $arguments + ['confirm' => true]);

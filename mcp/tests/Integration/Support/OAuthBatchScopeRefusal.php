@@ -111,23 +111,34 @@ final class OAuthBatchScopeRefusal {
 	}
 
 	/**
-	 * Normalize the exact caller paths in structured fields and in rendered text, including write-card rows.
+	 * Give each caller path a positional marker in structured fields and rendered text, including write-card rows.
 	 *
 	 * @param array<string,mixed> $response public preview or full JSON-RPC envelope
 	 * @param array<string,mixed> $arguments caller-submitted batch arguments
 	 * @return array<string,mixed> the response with only caller paths normalized
 	 */
 	private static function normalizeSubmittedPaths(array $response, array $arguments): array {
-		$paths = $arguments['mkdirs'] ?? [];
-		foreach ($arguments['moves'] as $move) { $paths[] = $move['from']; $paths[] = $move['to']; }
-		$normalize = static function (array $data) use (&$normalize, $paths): array {
+		$paths = [];
+		foreach ($arguments['mkdirs'] ?? [] as $index => $path) {
+			$paths[$path] ??= '<mkdir ' . $index . '>';
+		}
+		foreach ($arguments['moves'] as $index => $move) {
+			$paths[$move['from']] ??= '<from ' . $index . '>';
+			$paths[$move['to']] ??= '<to ' . $index . '>';
+		}
+		$renderedPaths = [];
+		foreach ($paths as $path => $marker) {
+			$renderedPaths['**' . $path . '**'] = '**' . $marker . '**';
+		}
+		$normalize = static function (array $data) use (&$normalize, $paths, $renderedPaths): array {
 			foreach ($data as $key => $value) {
-				if (is_array($value)) { $data[$key] = $normalize($value); }
-				elseif (is_string($value)) {
-					if (in_array($key, ['from', 'to', 'path'], true) && in_array($value, $paths, true)) { $data[$key] = '<submitted path>'; }
-					elseif ($key === 'text') {
-						foreach ($paths as $path) { $value = str_replace('**' . $path . '**', '**<submitted path>**', $value); }
-						$data[$key] = $value;
+				if (is_array($value)) {
+					$data[$key] = $normalize($value);
+				} elseif (is_string($value)) {
+					if (in_array($key, ['from', 'to', 'path'], true) && isset($paths[$value])) {
+						$data[$key] = $paths[$value];
+					} elseif ($key === 'text') {
+						$data[$key] = strtr($value, $renderedPaths);
 					}
 				}
 			}

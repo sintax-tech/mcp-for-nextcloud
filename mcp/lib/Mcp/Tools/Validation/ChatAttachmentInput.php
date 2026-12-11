@@ -37,17 +37,32 @@ final class ChatAttachmentInput {
 			}
 			$file = $arguments[$key] ?? null;
 			$link = is_array($file) ? ($file['download_url'] ?? null) : null;
-			if (!is_string($link) || $link === '') {
+			$parts = self::httpLink($link);
+			if ($parts === null) {
 				$message = self::missingLink($logger);
 			} elseif ($field === $key . '.download_url') {
-				$host = parse_url($link, PHP_URL_HOST);
-				$message = self::invalidLink($logger, is_string($host) ? strtolower($host) : null);
+				$message = self::invalidLink($logger, strtolower($parts['host']));
 			} else {
 				break;
 			}
 			return new ArgumentValidationException($message, $field, $message);
 		}
 		return $error;
+	}
+
+	/**
+	 * Identify HTTP(S) links before checking whether their transport and origin are allowed.
+	 *
+	 * @param mixed $link the host-supplied download link or an unresolved reference
+	 * @return array{scheme: string, host: string, port?: int, user?: string, pass?: string, path?: string, query?: string, fragment?: string}|null
+	 */
+	public static function httpLink(#[\SensitiveParameter] mixed $link): ?array {
+		$parts = is_string($link) ? parse_url($link) : false;
+		if (!is_array($parts) || !isset($parts['scheme'], $parts['host']) || $parts['host'] === ''
+			|| !in_array(strtolower($parts['scheme']), ['http', 'https'], true)) {
+			return null;
+		}
+		return $parts;
 	}
 
 	/** @param LoggerInterface $logger administrator log

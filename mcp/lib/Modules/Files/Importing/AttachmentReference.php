@@ -49,12 +49,12 @@ final class AttachmentReference {
 	 */
 	public static function parse(#[\SensitiveParameter] array $file, array $hosts, LoggerInterface $logger): self {
 		$url = $file['download_url'] ?? null;
-		if (!is_string($url) || $url === '') {
+		$parts = is_string($url) ? ChatAttachmentInput::httpLink($url) : null;
+		if ($parts === null) {
 			throw new ToolFailure(ChatAttachmentInput::missingLink($logger));
 		}
-		$parts = parse_url($url);
-		$host = is_array($parts) && isset($parts['host']) ? strtolower((string)$parts['host']) : '';
-		if (!is_array($parts) || !AttachmentImportSettings::validHost($host) || strtolower((string)($parts['scheme'] ?? '')) !== 'https'
+		$host = strtolower($parts['host']);
+		if (!AttachmentImportSettings::validHost($host) || strtolower($parts['scheme']) !== 'https'
 			|| strlen($url) > self::MAX_URL_BYTES || preg_match('/[\s\x00-\x1F\x7F]/', $url) === 1
 			|| isset($parts['user']) || isset($parts['pass']) || isset($parts['fragment']) || (isset($parts['port']) && $parts['port'] !== 443)
 			|| !str_starts_with(strtolower($url), 'https://' . $host . (isset($parts['port']) ? ':443' : '') . '/')) {

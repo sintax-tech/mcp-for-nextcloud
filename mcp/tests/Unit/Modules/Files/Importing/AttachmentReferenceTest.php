@@ -68,6 +68,11 @@ final class AttachmentReferenceTest extends TestCase {
 		yield 'invalid host syntax' => ['https://bad%20host.example/f?' . self::SECRET, 'invalid_link', null];
 		yield 'over 8 KiB' => ['https://' . $host . '/f?' . str_repeat('a', 8192) . self::SECRET, 'invalid_link', $host];
 		yield 'empty' => ['', 'missing_link', null];
+		yield 'hyphenated file ID' => ['file-abc123', 'missing_link', null];
+		yield 'underscored file ID' => ['file_00000000abc', 'missing_link', null];
+		yield 'internal file reference' => ['sediment://file_00000000abc', 'missing_link', null];
+		yield 'missing scheme' => ['//' . $host . '/f', 'missing_link', null];
+		yield 'missing host' => ['https:/f', 'missing_link', null];
 	}
 
 	/**

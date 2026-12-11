@@ -2838,7 +2838,7 @@
     "Could not load the chat attachment settings." : "Die Einstellungen für Chat-Anhänge konnten nicht geladen werden.",
     "Enter a whole number of MiB, from 1 to {max}." : "Geben Sie eine ganze Zahl in MiB von 1 bis {max} ein.",
     "Could not save the chat attachment settings. Check that every origin is an exact host name." : "Die Einstellungen für Chat-Anhänge konnten nicht gespeichert werden. Prüfen Sie, ob jeder Ursprung ein exakter Hostname ist.",
-    "ChatGPT did not provide the attachment download link. Attach the file again in this conversation and refresh the connector." : "ChatGPT hat keinen Download-Link für den Anhang bereitgestellt. Hänge die Datei erneut an diese Unterhaltung an und aktualisiere den Connector.",
+    "ChatGPT did not provide the attachment download link. Attach the file again in this conversation and refresh the connector." : "ChatGPT hat keinen Download-Link für den Anhang bereitgestellt. Hängen Sie die Datei erneut an diese Unterhaltung an und aktualisieren Sie den Connector.",
     "The attachment link is malformed or does not use HTTPS. Nothing was downloaded or written." : "Der Link zum Anhang ist ungültig oder verwendet kein HTTPS. Es wurde nichts heruntergeladen oder geschrieben.",
     "The attachment host %s is not allowed. An administrator can allow this host in Settings. Nothing was written." : "Der Host %s des Anhangs ist nicht zugelassen. Die Administration kann diesen Host in den Einstellungen freigeben. Es wurde nichts geschrieben.",
     "Saving chat attachments is not available on this server now. Nothing was downloaded or written." : "Das Speichern von Chat-Anhängen ist auf diesem Server derzeit nicht verfügbar. Es wurde nichts heruntergeladen oder geschrieben.",

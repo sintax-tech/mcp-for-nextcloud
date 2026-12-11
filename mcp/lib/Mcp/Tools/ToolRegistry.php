@@ -30,6 +30,7 @@ use OCA\Mcp\Mcp\Tools\Discovery\ToolAccess;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Mcp\Tools\Results\ToolResult;
 use OCA\Mcp\Mcp\Tools\Validation\ArgumentValidator;
+use OCA\Mcp\Mcp\Tools\Validation\ChatAttachmentInput;
 
 /**
  * Single policy point for tools/list and tools/call: grant and app availability are re-read on every
@@ -179,7 +180,7 @@ class ToolRegistry {
 					$arguments = ArgumentValidator::validate($published['inputSchema'], $arguments);
 				} catch (InvalidArgumentException $e) {
 					$audit(RestrictedModule::INVALID);
-					throw Validation\ChatAttachmentInput::explain($e, $definition, $arguments, $this->logger);
+					throw ChatAttachmentInput::explain($e, $definition, $arguments, $this->logger);
 				}
 				try {
 					if (WriteGate::isWrite($definition) && !WriteGate::confirmed($arguments)) {

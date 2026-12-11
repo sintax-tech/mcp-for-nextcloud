@@ -2890,7 +2890,7 @@ OC.L10N.register(
     "Could not load the chat attachment settings." : "No se pudo cargar la configuración de adjuntos del chat.",
     "Enter a whole number of MiB, from 1 to {max}." : "Introduzca un número entero de MiB, de 1 a {max}.",
     "Could not save the chat attachment settings. Check that every origin is an exact host name." : "No se pudo guardar la configuración de adjuntos del chat. Compruebe que cada origen sea un nombre de host exacto.",
-    "ChatGPT did not provide the attachment download link. Attach the file again in this conversation and refresh the connector." : "ChatGPT no proporcionó el enlace para descargar el adjunto. Vuelve a adjuntar el archivo en esta conversación y actualiza el conector.",
+    "ChatGPT did not provide the attachment download link. Attach the file again in this conversation and refresh the connector." : "ChatGPT no proporcionó el enlace para descargar el adjunto. Vuelva a adjuntar el archivo en esta conversación y actualice el conector.",
     "The attachment link is malformed or does not use HTTPS. Nothing was downloaded or written." : "El enlace del adjunto tiene un formato no válido o no usa HTTPS. No se descargó ni se escribió nada.",
     "The attachment host %s is not allowed. An administrator can allow this host in Settings. Nothing was written." : "El host %s del adjunto no está permitido. Un administrador puede autorizarlo en Configuración. No se escribió nada.",
     "Saving chat attachments is not available on this server now. Nothing was downloaded or written." : "Guardar adjuntos del chat no está disponible en este servidor ahora. No se descargó ni se escribió nada.",

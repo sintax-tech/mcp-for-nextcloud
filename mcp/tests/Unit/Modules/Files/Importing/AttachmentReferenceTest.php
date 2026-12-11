@@ -9,13 +9,14 @@ namespace OCA\Mcp\Tests\Unit\Modules\Files\Importing;
 
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Modules\Files\Importing\AttachmentReference;
-use OCA\Mcp\Modules\Files\Presentation\ImportMessages;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
+use Psr\Log\NullLogger;
 
 /**
  * The attachment link is admitted only as an HTTPS link of an exact allowed host, on port 443, without user
- * information or fragment; every refusal is the same fixed message without the link, and a dump of the admitted
+ * information or fragment; the refusal and warning omit the link, and a dump of the admitted
  * reference never shows it. The declared name and type are cleaned before a plan shows them.
  */
 final class AttachmentReferenceTest extends TestCase {
@@ -29,7 +30,7 @@ final class AttachmentReferenceTest extends TestCase {
 		$reference = AttachmentReference::parse([
 			'download_url' => 'https://files.oaiusercontent.com/file-abc?se=1&' . self::SECRET,
 			'file_id' => 'file-abc', 'mime_type' => 'Application/PDF; charset=binary', 'file_name' => "../../Re\u{202E}port\n.pdf",
-		], self::HOSTS);
+		], self::HOSTS, new NullLogger());
 		self::assertSame('files.oaiusercontent.com', $reference->host());
 		self::assertSame('application/pdf', $reference->mimeType());
 		self::assertSame('Report.pdf', $reference->fileName());
@@ -43,40 +44,58 @@ final class AttachmentReferenceTest extends TestCase {
 
 	/** @return void the explicit port 443 is the same origin; absent name and type stay null */
 	public function testExplicitPort443AndMissingMetadata(): void {
-		$reference = AttachmentReference::parse(['download_url' => 'https://files.oaiusercontent.com:443/f?' . self::SECRET, 'file_id' => 'x', 'mime_type' => 'not a type'], self::HOSTS);
+		$reference = AttachmentReference::parse(['download_url' => 'https://files.oaiusercontent.com:443/f?' . self::SECRET, 'file_id' => 'x', 'mime_type' => 'not a type'], self::HOSTS, new NullLogger());
 		self::assertNull($reference->mimeType());
 		self::assertNull($reference->fileName());
 	}
 
-	/** @return iterable<string, array{string}> links that must be refused */
+	/** @return iterable<string, array{string,string,?string}> URL, reason, and expected safe host. */
 	public static function refused(): iterable {
-		yield 'http' => ['http://files.oaiusercontent.com/f?' . self::SECRET];
-		yield 'other host' => ['https://example.com/f?' . self::SECRET];
-		yield 'suffix host' => ['https://files.oaiusercontent.com.example.com/f?' . self::SECRET];
-		yield 'subdomain' => ['https://x.files.oaiusercontent.com/f?' . self::SECRET];
-		yield 'user info' => ['https://user:pass@files.oaiusercontent.com/f?' . self::SECRET];
-		yield 'at trick' => ['https://files.oaiusercontent.com@example.com/f?' . self::SECRET];
-		yield 'other port' => ['https://files.oaiusercontent.com:8443/f?' . self::SECRET];
-		yield 'fragment' => ['https://files.oaiusercontent.com/f?' . self::SECRET . '#x'];
-		yield 'space' => ['https://files.oaiusercontent.com/f ?' . self::SECRET];
-		yield 'control' => ["https://files.oaiusercontent.com/f\r\n?" . self::SECRET];
-		yield 'ip literal' => ['https://93.184.216.34/f?' . self::SECRET];
-		yield 'no path' => ['https://files.oaiusercontent.com?' . self::SECRET];
-		yield 'backslash host' => ['https://files.oaiusercontent.com\\@example.com/f?' . self::SECRET];
-		yield 'empty' => [''];
+		$host = self::HOSTS[0];
+		yield 'http' => ['http://' . $host . '/f?' . self::SECRET, 'invalid_link', $host];
+		yield 'other host' => ['https://example.com/f?' . self::SECRET, 'host_refused', 'example.com'];
+		yield 'suffix host' => ['https://' . $host . '.example.com/f?' . self::SECRET, 'host_refused', $host . '.example.com'];
+		yield 'subdomain' => ['https://x.' . $host . '/f?' . self::SECRET, 'host_refused', 'x.' . $host];
+		yield 'user info' => ['https://user:pass@' . $host . '/f?' . self::SECRET, 'invalid_link', $host];
+		yield 'at trick' => ['https://' . $host . '@example.com/f?' . self::SECRET, 'invalid_link', 'example.com'];
+		yield 'other port' => ['https://' . $host . ':8443/f?' . self::SECRET, 'invalid_link', $host];
+		yield 'fragment' => ['https://' . $host . '/f?' . self::SECRET . '#x', 'invalid_link', $host];
+		yield 'space' => ['https://' . $host . '/f ?' . self::SECRET, 'invalid_link', $host];
+		yield 'control' => ['https://' . $host . "/f\r\n?" . self::SECRET, 'invalid_link', $host];
+		yield 'IP literal' => ['https://93.184.216.34/f?' . self::SECRET, 'invalid_link', '93.184.216.34'];
+		yield 'no path' => ['https://' . $host . '?' . self::SECRET, 'invalid_link', $host];
+		yield 'backslash host' => ['https://' . $host . '\\@example.com/f?' . self::SECRET, 'invalid_link', 'example.com'];
+		yield 'invalid host syntax' => ['https://bad%20host.example/f?' . self::SECRET, 'invalid_link', null];
+		yield 'over 8 KiB' => ['https://' . $host . '/f?' . str_repeat('a', 8192) . self::SECRET, 'invalid_link', $host];
+		yield 'empty' => ['', 'missing_link', null];
 	}
 
 	/**
 	 * @param string $url a link to refuse
-	 * @return void one fixed refusal that never contains the link
+	 * @param string $reason expected refusal reason
+	 * @param string|null $host expected safe host in the log
+	 * @return void one warning and a reason-specific refusal without the link
 	 */
 	#[DataProvider('refused')]
-	public function testRefusalsAreFixedAndNeverEchoTheLink(string $url): void {
+	public function testRefusalAndWarningNeverEchoTheLink(string $url, string $reason, ?string $host): void {
+		$logger = $this->createMock(LoggerInterface::class);
+		$context = ['app' => 'mcp', 'reason' => $reason];
+		$warning = 'MCP chat attachment refused: {reason}';
+		if ($host !== null) {
+			$context['host'] = $host;
+			$warning .= ' ({host})';
+		}
+		$logger->expects(self::once())->method('warning')->with($warning, $context);
 		try {
-			AttachmentReference::parse(['download_url' => $url, 'file_id' => 'x'], self::HOSTS);
+			AttachmentReference::parse(['download_url' => $url, 'file_id' => 'x'], self::HOSTS, $logger);
 			self::fail('Admitted ' . strlen($url) . ' bytes');
 		} catch (ToolFailure $e) {
-			self::assertSame(ImportMessages::originRefused(), $e->getMessage());
+			$prefix = match ($reason) {
+				'missing_link' => 'ChatGPT did not provide the attachment download link.',
+				'invalid_link' => 'The attachment link is malformed or does not use HTTPS.',
+				'host_refused' => 'The attachment host ' . $host . ' is not allowed.',
+			};
+			self::assertStringStartsWith($prefix, $e->getMessage());
 			self::assertStringNotContainsString(self::SECRET, $e->getMessage());
 			self::assertStringNotContainsString(self::SECRET, $e->getTraceAsString());
 		}
@@ -85,6 +104,6 @@ final class AttachmentReferenceTest extends TestCase {
 	/** @return void an empty host list refuses every link */
 	public function testNoAllowedHostRefusesEverything(): void {
 		$this->expectException(ToolFailure::class);
-		AttachmentReference::parse(['download_url' => 'https://files.oaiusercontent.com/f', 'file_id' => 'x'], []);
+		AttachmentReference::parse(['download_url' => 'https://files.oaiusercontent.com/f', 'file_id' => 'x'], [], new NullLogger());
 	}
 }

@@ -26,6 +26,7 @@ use OCP\IURLGenerator;
 use OCP\IUserManager;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 
 /** Runs discovery, guidance and direct calls through the real attachment probe at the MCP entry point. */
@@ -64,6 +65,12 @@ final class AttachmentImportClientTest extends TestCase {
 			self::assertSame($available, isset($tools[$name]));
 			if ($available) {
 				self::assertSame(['file'], $tools[$name]['_meta']['openai/fileParams']);
+				$file = $tools[$name]['inputSchema']['properties']['file'];
+				self::assertSame('object', $file['type']);
+				self::assertSame(['download_url', 'file_id'], $file['required']);
+				self::assertSame([
+					'download_url' => 'string', 'file_id' => 'string', 'mime_type' => 'string', 'file_name' => 'string',
+				], array_map(static fn (array $property): string => $property['type'], $file['properties']));
 			} else {
 				$call = self::request($protocol, 'tools/call', ['name' => $name, 'arguments' => [
 					'path' => '/fixture.pdf', 'file' => ['file_id' => 'fixture', 'download_url' => 'https://files.oaiusercontent.com/fixture'],
@@ -80,6 +87,37 @@ final class AttachmentImportClientTest extends TestCase {
 			foreach ([...self::TOOLS, 'openai/fileParams', 'files.import_url'] as $word) {
 				self::assertSame($includesAttachments, str_contains($content, $word), $word);
 			}
+		}
+	}
+
+	/** @return iterable<string, array{mixed}> unresolved references as sent by the client */
+	public static function unresolvedReferences(): iterable {
+		yield 'native ID as a string' => ['file-SECRET-MARKER'];
+		yield 'object with ID only' => [['file_id' => 'file-SECRET-MARKER']];
+		yield 'object with empty URL' => [['download_url' => '', 'file_id' => 'file-SECRET-MARKER']];
+		yield 'object with null URL' => [['download_url' => null, 'file_id' => 'file-SECRET-MARKER']];
+	}
+
+	/**
+	 * @param mixed $file input that arrived without a download link
+	 * @return void both tools give actionable advice before dispatching a plan or write
+	 */
+	#[DataProvider('unresolvedReferences')]
+	public function testUnresolvedReferencesReceiveMissingLinkAdvice(mixed $file): void {
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects(self::exactly(2))->method('warning')->with(
+			'MCP chat attachment refused: {reason}',
+			['app' => 'mcp', 'reason' => 'missing_link'],
+		);
+		$protocol = $this->protocol('openai-mcp/1.0.0', logger: $logger);
+		foreach (self::TOOLS as $tool) {
+			$call = self::request($protocol, 'tools/call', ['name' => $tool, 'arguments' => [
+				'path' => '/fixture.pdf', 'file' => $file, 'confirm' => true,
+			]]);
+			self::assertSame(-32602, $call['error']['code']);
+			self::assertStringContainsString('ChatGPT did not provide the attachment download link.', $call['error']['message']);
+			self::assertStringContainsString('Attach the file again in this conversation and refresh the connector.', $call['error']['message']);
+			self::assertStringNotContainsString('SECRET-MARKER', json_encode($call, JSON_THROW_ON_ERROR));
 		}
 	}
 
@@ -100,9 +138,10 @@ final class AttachmentImportClientTest extends TestCase {
 	/**
 	 * @param string $agent HTTP User-Agent
 	 * @param bool $canEdit Whether the account can replace an existing file
+	 * @param LoggerInterface|null $logger recorder for refusal warnings
 	 * @return McpProtocol Endpoint over the real Files catalog and probe
 	 */
-	private function protocol(string $agent, bool $canEdit = true): McpProtocol {
+	private function protocol(string $agent, bool $canEdit = true, ?LoggerInterface $logger = null): McpProtocol {
 		$data = new InMemoryConfig();
 		$data->app['mcp'][AttachmentImportSettings::ENABLED_KEY] = 'yes';
 		$config = $data->mock($this);
@@ -114,7 +153,7 @@ final class AttachmentImportClientTest extends TestCase {
 		$request = $this->createMock(IRequest::class);
 		$request->method('getHeader')->with('User-Agent')->willReturn($agent);
 		$probe = new AttachmentImportProbe(new AttachmentImportSettings($config), new ImportTransport($config), $request);
-		$logger = new NullLogger();
+		$logger ??= new NullLogger();
 		$apps = $this->createMock(IAppManager::class);
 		InstalledApp::mock($apps);
 		$modules = (new ModuleBuilder($this))->modules([FilesModule::class]);

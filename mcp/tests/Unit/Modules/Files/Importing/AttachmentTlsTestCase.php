@@ -81,7 +81,7 @@ abstract class AttachmentTlsTestCase extends TestCase {
 			$transport = new ImportTransport($this->createMock(IConfig::class));
 			$download = new AttachmentDownload($clients, new AttachmentAddresses(static fn (string $host): array => [self::PIN]), $transport, new NullLogger());
 			$host = AttachmentTlsOrigin::HOST;
-			$attachment = AttachmentReference::parse(['download_url' => "https://$host/file?sig=synthetic-credential", 'file_id' => 'test'], [$host]);
+			$attachment = AttachmentReference::parse(['download_url' => "https://$host/file?sig=synthetic-credential", 'file_id' => 'test'], [$host], new \Psr\Log\NullLogger());
 			try {
 				$file = $download->fetch($attachment, AttachmentTlsOrigin::LIMIT);
 				try {

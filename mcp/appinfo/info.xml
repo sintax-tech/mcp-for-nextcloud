@@ -15,6 +15,7 @@
 - **Files browser.** Browse folders, search, preview text or supported images, and select a file for the conversation. `files_list` also accepts optional `limit` and `offset`.
 - **Deck comments ([#47](https://github.com/sintax-tech/mcp-for-nextcloud/issues/47)).** Read comments and post a comment or reply with separate opt-in permissions. Deck 1.18 and 1.19 do not send account mention notifications for these comments.
 - **News ([#62](https://github.com/sintax-tech/mcp-for-nextcloud/issues/62)).** List your News subscriptions and articles, or read one article as plain text. Requires the News app and the opt-in `news.read` permission.
+- **ChatGPT attachments ([#65](https://github.com/sintax-tech/mcp-for-nextcloud/issues/65)).** The server distinguishes a missing download link, an invalid or non-HTTPS link, and a host outside the allowlist. If the link is missing, attach the file again in the conversation and refresh the connector. For a refused host, the message shows only the host so the administrator can allow it in Settings.
 - **Upgrade.** Five new tools and three new permissions, all three denied by default on a new install. No new database table. The update keeps comments off for existing Deck Full policies and shows a review notice.
 
 ## What's new in 1.6.0
@@ -168,6 +169,7 @@ Nextcloud 32–35 and PHP 8.2 or later; 1.7.0 supports Nextcloud 34 and 35, and 
 - **Navegador de Arquivos.** Navegue em pastas, busque arquivos, visualize texto ou imagens compatíveis e selecione um arquivo para a conversa. `files_list` também aceita `limit` e `offset` opcionais.
 - **Comentários do Deck ([#47](https://github.com/sintax-tech/mcp-for-nextcloud/issues/47)).** Leia comentários e publique um comentário ou uma resposta com permissões separadas, concedidas explicitamente. No Deck 1.18 e 1.19, esses comentários não geram notificações de menção a contas.
 - **Notícias (News) ([#62](https://github.com/sintax-tech/mcp-for-nextcloud/issues/62)).** Liste suas assinaturas e artigos no News ou leia um artigo em texto simples. Requer o app News e a concessão explícita de `news.read`.
+- **Anexos do ChatGPT ([#65](https://github.com/sintax-tech/mcp-for-nextcloud/issues/65)).** O servidor diferencia um link ausente, um link inválido ou sem HTTPS e um host fora da lista permitida. Se faltar o link, anexe o arquivo de novo na conversa e atualize o conector. Se o host for recusado, a mensagem mostra só o host para o administrador poder liberá-lo em Configurações.
 - **Atualização.** Cinco ferramentas e três permissões novas, as três negadas por padrão na instalação nova. Nenhuma tabela nova no banco. A atualização mantém os comentários desligados nas políticas que tinham Total no Deck e mostra um aviso de revisão.
 
 ## Novidades da 1.6.0
@@ -321,6 +323,7 @@ Nextcloud 32–35 e PHP 8.2 ou superior; a 1.7.0 oferece suporte ao Nextcloud 34
 - **Explorador de Archivos.** Navega por carpetas, busca archivos, previsualiza texto o imágenes compatibles y selecciona un archivo para la conversación. `files_list` también acepta `limit` y `offset` opcionales.
 - **Comentarios de Deck ([#47](https://github.com/sintax-tech/mcp-for-nextcloud/issues/47)).** Lee comentarios y publica un comentario o una respuesta con permisos independientes que se conceden explícitamente. Deck 1.18 y 1.19 no envían notificaciones de menciones a cuentas en estos comentarios.
 - **Noticias (News) ([#62](https://github.com/sintax-tech/mcp-for-nextcloud/issues/62)).** Consulta tus suscripciones y artículos en News, o lee un artículo como texto sin formato. Requiere la aplicación News y el permiso `news.read` concedido explícitamente.
+- **Adjuntos de ChatGPT ([#65](https://github.com/sintax-tech/mcp-for-nextcloud/issues/65)).** El servidor distingue un enlace ausente, un enlace no válido o sin HTTPS y un host fuera de la lista de permitidos. Si falta el enlace, vuelve a adjuntar el archivo en la conversación y actualiza el conector. Si el host se rechaza, el mensaje muestra solo el host para que el administrador pueda autorizarlo en Configuración.
 - **Actualización.** Cinco herramientas y tres permisos nuevos. Los tres permisos se deniegan de forma predeterminada en una instalación nueva. No hay una tabla nueva en la base de datos. La actualización mantiene desactivados los comentarios para las políticas que tenían el nivel Total de Deck y muestra un aviso de revisión.
 
 ## Novedades de la 1.6.0
@@ -474,6 +477,7 @@ Nextcloud 32–35 y PHP 8.2 o superior; la 1.7.0 es compatible con Nextcloud 34 
 - **Dateibrowser.** Durchsuche Ordner, suche nach Dateien, zeige eine Vorschau von Text oder unterstützten Bildern an und wähle eine Datei für das Gespräch aus. `files_list` akzeptiert optional `limit` und `offset`.
 - **Deck-Kommentare ([#47](https://github.com/sintax-tech/mcp-for-nextcloud/issues/47)).** Lies Kommentare und veröffentliche einen Kommentar oder eine Antwort mit getrennten, ausdrücklich erteilten Berechtigungen. Deck 1.18 und 1.19 versenden für Erwähnungen von Konten in diesen Kommentaren keine Benachrichtigungen.
 - **News ([#62](https://github.com/sintax-tech/mcp-for-nextcloud/issues/62)).** Liste Abonnements und Artikel aus News auf oder lies einen Artikel als Klartext. Dazu müssen die News-App aktiv und `news.read` ausdrücklich erteilt sein.
+- **ChatGPT-Anhänge ([#65](https://github.com/sintax-tech/mcp-for-nextcloud/issues/65)).** Der Server unterscheidet zwischen einem fehlenden Download-Link, einem ungültigen Link oder einem Link ohne HTTPS und einem nicht zugelassenen Host. Fehlt der Link, hänge die Datei erneut an die Unterhaltung an und aktualisiere den Connector. Bei einer Ablehnung nennt die Meldung nur den Host, damit die Administration ihn in den Einstellungen freigeben kann.
 - **Update.** Fünf neue Werkzeuge und drei neue Berechtigungen. Bei einer Neuinstallation sind alle drei Berechtigungen standardmäßig verweigert. Es gibt keine neue Datenbanktabelle. Das Update lässt Kommentare für Richtlinien mit bisherigem Deck-Vollzugriff deaktiviert und zeigt einen Prüfhinweis.
 
 ## Neu in 1.6.0

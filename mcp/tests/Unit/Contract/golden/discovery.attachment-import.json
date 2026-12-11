@@ -1896,13 +1896,13 @@
                     {
                         "name": "files_import_attachment",
                         "title": "Save chat attachment",
-                        "description": "Save a file the user attached in this chat (any type: pdf, docx, xlsx, image) as a NEW file in Nextcloud. Pass the attachment in `file` exactly as the client provides it (download_url and file_id; mime_type and file_name when known) and the full destination path. Requires files.import_url and files.create. Without confirm: true it returns the plan and downloads nothing; with confirm: true the server downloads the attachment once from an origin the administrator allowed, within the size limit, and creates the file. An occupied name is refused. The folder must exist; outside your personal folder ask the user and retry with confirm_shared. Never write the download link in your answer.",
+                        "description": "Save a file the user attached in this chat (any type: pdf, docx, xlsx, image) as a NEW file in Nextcloud. Select the attachment as `file` and provide the full destination path. ChatGPT supplies its temporary download link and file ID. Requires files.import_url and files.create. Without confirm: true it returns the plan and downloads nothing; with confirm: true the server downloads the attachment once from an origin the administrator allowed, within the size limit, and creates the file. An occupied name is refused. The folder must exist; outside your personal folder ask the user and retry with confirm_shared. Never write the download link in your answer.",
                         "inputSchema": {
                             "type": "object",
                             "properties": {
                                 "file": {
                                     "type": "object",
-                                    "description": "The chat attachment as the client provides it: download_url and file_id, plus mime_type and file_name when known. Never type or alter a URL yourself.",
+                                    "description": "Select an attachment from this chat. ChatGPT supplies download_url and file_id, plus mime_type and file_name when known. Never type or alter a URL yourself.",
                                     "properties": {
                                         "download_url": {
                                             "type": "string",
@@ -1976,13 +1976,13 @@
                     {
                         "name": "files_replace_with_attachment",
                         "title": "Replace file with chat attachment",
-                        "description": "Replace the content of an EXISTING file in Nextcloud with a file the user attached in this chat, any type. Pass the attachment in `file` exactly as the client provides it and the path of the file to replace; pass the etag from the plan when confirming, to refuse a file changed since. Requires files.import_url and files.edit. Without confirm: true it returns the plan and downloads nothing; with confirm: true the server downloads the attachment once from an origin the administrator allowed, within the size limit, and only then writes it over the file, keeping its id, a native version and the Files pre-write copy. A failed download leaves the file untouched. Outside your personal folder ask the user and retry with confirm_shared. Never write the download link in your answer.",
+                        "description": "Replace the content of an EXISTING file in Nextcloud with a file the user attached in this chat, any type. Select the attachment as `file` and give the path of the file to replace. ChatGPT supplies the download link. Pass the etag from the plan when confirming, to refuse a file changed since. Requires files.import_url and files.edit. Without confirm: true it returns the plan and downloads nothing; with confirm: true the server downloads the attachment once from an origin the administrator allowed, within the size limit, and only then writes it over the file, keeping its id, a native version and the Files pre-write copy. A failed download leaves the file untouched. Outside your personal folder ask the user and retry with confirm_shared. Never write the download link in your answer.",
                         "inputSchema": {
                             "type": "object",
                             "properties": {
                                 "file": {
                                     "type": "object",
-                                    "description": "The chat attachment as the client provides it: download_url and file_id, plus mime_type and file_name when known. Never type or alter a URL yourself.",
+                                    "description": "Select an attachment from this chat. ChatGPT supplies download_url and file_id, plus mime_type and file_name when known. Never type or alter a URL yourself.",
                                     "properties": {
                                         "download_url": {
                                             "type": "string",

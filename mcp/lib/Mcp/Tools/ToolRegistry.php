@@ -134,7 +134,7 @@ class ToolRegistry {
 	 * @throws InvalidArgumentException for unknown, hidden or invalid calls (JSON-RPC -32602)
 	 * @throws PolicyUnavailable when the grant or the role cannot be resolved now (the endpoint answers 503)
 	 */
-	public function call(string $name, array $arguments, string $userId, bool $chatApps = false, bool $compactChatApps = false): array {
+	public function call(string $name, #[\SensitiveParameter] array $arguments, string $userId, bool $chatApps = false, bool $compactChatApps = false): array {
 		if ($name === ToolGuide::TOOL) {
 			return $this->describe(
 				ArgumentValidator::validate($this->guide()->definition()['inputSchema'], $arguments),
@@ -179,7 +179,7 @@ class ToolRegistry {
 					$arguments = ArgumentValidator::validate($published['inputSchema'], $arguments);
 				} catch (InvalidArgumentException $e) {
 					$audit(RestrictedModule::INVALID);
-					throw $e;
+					throw Validation\ChatAttachmentInput::explain($e, $definition, $arguments, $this->logger);
 				}
 				try {
 					if (WriteGate::isWrite($definition) && !WriteGate::confirmed($arguments)) {

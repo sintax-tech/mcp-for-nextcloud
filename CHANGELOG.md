@@ -27,7 +27,7 @@ MCP for Cloud 1.7.0 brings interactive views into compatible chats. Review a pla
 
 ### Fixed
 
-No fixes to behavior released in 1.6.0.
+- **ChatGPT attachments ([#65](https://github.com/sintax-tech/mcp-for-nextcloud/issues/65)).** The server distinguishes a missing download link, an invalid or non-HTTPS link, and a host outside the allowlist. If the link is missing, attach the file again in the conversation and refresh the connector. For a refused host, the message shows only the host so the administrator can allow it in Settings. The administrator log records the reason and, when available, the host. Signed links stay out of the message and log.
 
 ### Validation and limits
 

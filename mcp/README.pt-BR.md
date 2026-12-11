@@ -17,6 +17,7 @@ A URL exata da instância aparece nas páginas de administração e pessoal.
 - **Navegador de Arquivos.** Navegue em pastas, busque arquivos, visualize texto ou imagens compatíveis e selecione um arquivo para a conversa. `files_list` também aceita `limit` e `offset` opcionais.
 - **Comentários do Deck ([#47](https://github.com/sintax-tech/mcp-for-nextcloud/issues/47)).** Leia comentários e publique um comentário ou uma resposta com permissões separadas, concedidas explicitamente. No Deck 1.18 e 1.19, esses comentários não geram notificações de menção a contas.
 - **Notícias (News) ([#62](https://github.com/sintax-tech/mcp-for-nextcloud/issues/62)).** Liste suas assinaturas e artigos no News ou leia um artigo em texto simples. Requer o app News e a concessão explícita de `news.read`.
+- **Anexos do ChatGPT ([#65](https://github.com/sintax-tech/mcp-for-nextcloud/issues/65)).** O servidor diferencia um link ausente, um link inválido ou sem HTTPS e um host fora da lista permitida. Se faltar o link, anexe o arquivo de novo na conversa e atualize o conector. Se o host for recusado, a mensagem mostra só o host para o administrador poder liberá-lo em Configurações.
 - **Atualização.** Cinco ferramentas e três permissões novas, as três negadas por padrão na instalação nova. Nenhuma tabela nova no banco. A atualização mantém os comentários desligados nas políticas que tinham Total no Deck e mostra um aviso de revisão.
 
 As telas abaixo usam dados de exemplo.

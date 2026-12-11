@@ -186,7 +186,7 @@ final class AttachmentDownloadTest extends TestCase {
 			}
 		};
 		$download = new AttachmentDownload($clients, new AttachmentAddresses(static fn (string $host): array => $addresses), new ImportTransport($config), $logger);
-		$attachment = AttachmentReference::parse(['download_url' => 'https://files.oaiusercontent.com/file-1?' . self::SECRET, 'file_id' => 'file-1'], ['files.oaiusercontent.com']);
+		$attachment = AttachmentReference::parse(['download_url' => 'https://files.oaiusercontent.com/file-1?' . self::SECRET, 'file_id' => 'file-1'], ['files.oaiusercontent.com'], new \Psr\Log\NullLogger());
 		return $download->fetch($attachment, $limit);
 	}
 }

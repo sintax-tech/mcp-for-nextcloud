@@ -12,9 +12,11 @@ use OCA\Mcp\Access\Policy\PolicyResolver;
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use OCA\Mcp\L10n\Translator;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
+use OCA\Mcp\Mcp\Tools\Validation\ChatAttachmentInput;
 use OCA\Mcp\Modules\Files\Integration\AttachmentDownload;
 use OCA\Mcp\Modules\Files\Integration\ImportTransport;
 use OCA\Mcp\Modules\Files\Presentation\ImportMessages;
+use Psr\Log\LoggerInterface;
 
 /**
  * What both attachment tools check before planning, before downloading and again once the download ended: the
@@ -28,6 +30,7 @@ final class AttachmentAdmission {
 	 * @param GrantPolicy $policy the grants of the user, read again on every check
 	 * @param AttachmentDownload $download the single download
 	 * @param PolicyResolver $resolver reassembles the current policy without recording observations
+	 * @param LoggerInterface $logger administrator log for refused attachment links
 	 */
 	public function __construct(
 		private AttachmentImportSettings $settings,
@@ -35,6 +38,7 @@ final class AttachmentAdmission {
 		private GrantPolicy $policy,
 		private AttachmentDownload $download,
 		private PolicyResolver $resolver,
+		private LoggerInterface $logger,
 	) {
 	}
 
@@ -48,7 +52,7 @@ final class AttachmentAdmission {
 	 */
 	public function admit(#[\SensitiveParameter] array $file, string $userId, string $operation): array {
 		$this->recheck($userId, $operation);
-		return [AttachmentReference::parse($file, $this->settings->hosts()), $this->settings->maxBytes()];
+		return [AttachmentReference::parse($file, $this->settings->hosts(), $this->logger), $this->settings->maxBytes()];
 	}
 
 	/**
@@ -70,7 +74,7 @@ final class AttachmentAdmission {
 				$this->recheck($userId, $operation);
 				$this->assertRevision($userId, $revision);
 				if (!in_array($attachment->host(), $this->settings->hosts(), true)) {
-					throw new ToolFailure(ImportMessages::originRefused());
+					throw new ToolFailure(ChatAttachmentInput::refusedHost($this->logger, $attachment->host()));
 				}
 				$currentLimit = $this->settings->maxBytes();
 				if ($downloaded->size > $currentLimit) {

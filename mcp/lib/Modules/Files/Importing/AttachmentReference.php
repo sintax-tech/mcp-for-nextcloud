@@ -8,7 +8,8 @@ declare(strict_types=1);
 namespace OCA\Mcp\Modules\Files\Importing;
 
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
-use OCA\Mcp\Modules\Files\Presentation\ImportMessages;
+use OCA\Mcp\Mcp\Tools\Validation\ChatAttachmentInput;
+use Psr\Log\LoggerInterface;
 
 /**
  * The `file` argument of the attachment tools, in the shape ChatGPT sends for `openai/fileParams`: `download_url` and
@@ -16,8 +17,8 @@ use OCA\Mcp\Modules\Files\Presentation\ImportMessages;
  *
  * The URL is a short-lived credential. It is admitted only as `https://<allowed host>/...` with no user information,
  * no port but 443, no fragment and no whitespace or control character, and it is kept private: no getter of the plan
- * reads it, {@see self::url()} is called only by the download, and a dump of the object shows it redacted. Every
- * refusal is one fixed message that names neither the URL nor its host.
+ * reads it, {@see self::url()} is called only by the download, and a dump of the object shows it redacted.
+ * A refusal may name the host but never includes the URL.
  */
 final class AttachmentReference {
 	/** Longest URL admitted, in bytes. */
@@ -42,20 +43,25 @@ final class AttachmentReference {
 	/**
 	 * @param array<string, mixed> $file the validated `file` argument
 	 * @param list<string> $hosts the exact hosts the administrator allows
+	 * @param LoggerInterface $logger administrator log for refusals
 	 * @return self the admitted attachment
-	 * @throws ToolFailure the same refusal for a malformed URL and for an origin outside the allowed hosts
+	 * @throws ToolFailure when the link is missing, malformed or from a host outside the allowlist
 	 */
-	public static function parse(#[\SensitiveParameter] array $file, array $hosts): self {
+	public static function parse(#[\SensitiveParameter] array $file, array $hosts, LoggerInterface $logger): self {
 		$url = $file['download_url'] ?? null;
-		if (!is_string($url) || $url === '' || strlen($url) > self::MAX_URL_BYTES || preg_match('/[\s\x00-\x1F\x7F]/', $url) === 1) {
-			throw new ToolFailure(ImportMessages::originRefused());
+		if (!is_string($url) || $url === '') {
+			throw new ToolFailure(ChatAttachmentInput::missingLink($logger));
 		}
 		$parts = parse_url($url);
 		$host = is_array($parts) && isset($parts['host']) ? strtolower((string)$parts['host']) : '';
-		if (!is_array($parts) || strtolower((string)($parts['scheme'] ?? '')) !== 'https' || isset($parts['user']) || isset($parts['pass'])
-			|| isset($parts['fragment']) || (isset($parts['port']) && $parts['port'] !== 443) || !in_array($host, $hosts, true)
+		if (!is_array($parts) || !AttachmentImportSettings::validHost($host) || strtolower((string)($parts['scheme'] ?? '')) !== 'https'
+			|| strlen($url) > self::MAX_URL_BYTES || preg_match('/[\s\x00-\x1F\x7F]/', $url) === 1
+			|| isset($parts['user']) || isset($parts['pass']) || isset($parts['fragment']) || (isset($parts['port']) && $parts['port'] !== 443)
 			|| !str_starts_with(strtolower($url), 'https://' . $host . (isset($parts['port']) ? ':443' : '') . '/')) {
-			throw new ToolFailure(ImportMessages::originRefused());
+			throw new ToolFailure(ChatAttachmentInput::invalidLink($logger, $host));
+		}
+		if (!in_array($host, $hosts, true)) {
+			throw new ToolFailure(ChatAttachmentInput::refusedHost($logger, $host));
 		}
 		return new self($url, $host, self::cleanType($file['mime_type'] ?? null), self::cleanName($file['file_name'] ?? null));
 	}

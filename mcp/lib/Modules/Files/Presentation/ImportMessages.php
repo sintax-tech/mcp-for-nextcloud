@@ -18,8 +18,8 @@ final class ImportMessages {
 	/** @return string description of files_import_attachment, read by the model and therefore fixed English */
 	public static function importTool(): string {
 		return 'Save a file the user attached in this chat (any type: pdf, docx, xlsx, image) as a NEW file in Nextcloud. '
-			. 'Pass the attachment in `file` exactly as the client provides it (download_url and file_id; mime_type and file_name '
-			. 'when known) and the full destination path. Requires files.import_url and files.create. Without confirm: true it '
+			. 'Select the attachment as `file` and provide the full destination path. ChatGPT supplies its temporary download link '
+			. 'and file ID. Requires files.import_url and files.create. Without confirm: true it '
 			. 'returns the plan and downloads nothing; with confirm: true the server downloads the attachment once from an origin '
 			. 'the administrator allowed, within the size limit, and creates the file. An occupied name is refused. '
 			. 'The folder must exist; outside your personal '
@@ -29,7 +29,7 @@ final class ImportMessages {
 	/** @return string description of files_replace_with_attachment, read by the model and therefore fixed English */
 	public static function replaceTool(): string {
 		return 'Replace the content of an EXISTING file in Nextcloud with a file the user attached in this chat, any type. '
-			. 'Pass the attachment in `file` exactly as the client provides it and the path of the file to replace; pass the '
+			. 'Select the attachment as `file` and give the path of the file to replace. ChatGPT supplies the download link. Pass the '
 			. 'etag from the plan when confirming, to refuse a file changed since. Requires files.import_url and files.edit. Without confirm: true it '
 			. 'returns the plan and downloads nothing; with confirm: true the server downloads the attachment once from an origin '
 			. 'the administrator allowed, within the size limit, and only then writes it over the file, keeping its id, a native '
@@ -39,7 +39,7 @@ final class ImportMessages {
 
 	/** @return string description of the `file` argument, read by the model */
 	public static function fileArgument(): string {
-		return 'The chat attachment as the client provides it: download_url and file_id, plus mime_type and file_name when known. '
+		return 'Select an attachment from this chat. ChatGPT supplies download_url and file_id, plus mime_type and file_name when known. '
 			. 'Never type or alter a URL yourself.';
 	}
 
@@ -71,11 +71,6 @@ final class ImportMessages {
 	/** @return string the refusal of a confirmed replacement without the planned ETag */
 	public static function replacementEtagRequired(): string {
 		return Translator::t('Confirm the attachment replacement with the ETag from its plan.');
-	}
-
-	/** @return string the refusal of a link that is not an HTTPS link of an allowed origin */
-	public static function originRefused(): string {
-		return Translator::t('This attachment cannot be downloaded: its link is not an HTTPS link of an origin the administrator allowed. Nothing was downloaded or written.');
 	}
 
 	/** @return string the refusal when the administrator or the server transport does not allow imports now */

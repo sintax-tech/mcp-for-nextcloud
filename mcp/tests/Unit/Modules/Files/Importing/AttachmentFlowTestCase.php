@@ -88,7 +88,7 @@ abstract class AttachmentFlowTestCase extends FilesToolsTestCase {
 		$transport = new ImportTransport($config);
 		$download = new AttachmentDownload($this->origin(), new AttachmentAddresses(static fn (string $host): array => ['93.184.216.34']), $transport, $this->createMock(LoggerInterface::class));
 		$this->admission = new AttachmentAdmission(new AttachmentImportSettings($config), $transport, $this->sharePolicy, $download,
-			\OCA\Mcp\Tests\Unit\InMemoryConfig::resolver($config));
+			\OCA\Mcp\Tests\Unit\InMemoryConfig::resolver($config), $this->createMock(LoggerInterface::class));
 	}
 
 	/** @return IClientService the origin: answers {@see self::$status} with {@see self::BYTES} in two chunks */

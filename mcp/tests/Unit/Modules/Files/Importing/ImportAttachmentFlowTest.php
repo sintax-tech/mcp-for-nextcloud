@@ -161,7 +161,7 @@ final class ImportAttachmentFlowTest extends AttachmentFlowTestCase {
 		$this->during = function (): void {
 			$this->config->app['mcp'][\OCA\Mcp\Modules\Files\Importing\AttachmentImportSettings::HOSTS_KEY] = '["other.example"]';
 		};
-		$this->assertRefused(ImportMessages::originRefused(), fn () => $this->import());
+		$this->assertRefused('The attachment host files.oaiusercontent.com is not allowed. An administrator can allow this host in Settings. Nothing was written.', fn () => $this->import());
 		self::assertSame(1, $this->requests);
 		self::assertArrayNotHasKey(self::NODE, $this->tree->nodes);
 	}

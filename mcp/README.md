@@ -17,6 +17,7 @@ The exact URL of the instance appears on the administration and personal pages.
 - **Files browser.** Browse folders, search, preview text or supported images, and select a file for the conversation. `files_list` also accepts optional `limit` and `offset`.
 - **Deck comments ([#47](https://github.com/sintax-tech/mcp-for-nextcloud/issues/47)).** Read comments and post a comment or reply with separate opt-in permissions. Deck 1.18 and 1.19 do not send account mention notifications for these comments.
 - **News ([#62](https://github.com/sintax-tech/mcp-for-nextcloud/issues/62)).** List your News subscriptions and articles, or read one article as plain text. Requires the News app and the opt-in `news.read` permission.
+- **ChatGPT attachments ([#65](https://github.com/sintax-tech/mcp-for-nextcloud/issues/65)).** The server distinguishes a missing download link, an invalid or non-HTTPS link, and a host outside the allowlist. If the link is missing, attach the file again in the conversation and refresh the connector. For a refused host, the message shows only the host so the administrator can allow it in Settings.
 - **Upgrade.** Five new tools and three new permissions, all three denied by default on a new install. No new database table. The update keeps comments off for existing Deck Full policies and shows a review notice.
 
 The views below use example data.

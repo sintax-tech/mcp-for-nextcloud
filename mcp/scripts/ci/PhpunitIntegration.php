@@ -58,6 +58,7 @@ final class PhpunitIntegration {
 	}
 
 	/**
+	 * Selects the versioned directory groups or the existing release probe scope.
 	 * @param int $count Number of shards in the cell, or zero for the release probe.
 	 * @return array<int|string,string> PHPUnit filters by shard number or probe.
 	 */

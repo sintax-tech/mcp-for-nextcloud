@@ -5,7 +5,8 @@
 # database, through the server's own installer (fresh) or upgrade (from the released baseline), and runs the
 # integration suite in mcp/tests/Integration with two real database sessions and real core events. Deck, Mail, Tables,
 # Forms, Polls, Collectives and News opt-ins run alongside Groupfolders, external storage, Talk and Notes exclusion fixtures.
-# Images, actions and the PHPUnit PHAR are pinned by digest, commit or checksum. It never publishes, releases or uploads anything but test logs.
+# Images, actions and the PHPUnit PHAR are pinned by digest, commit or checksum.
+# The workflow uploads test logs, inventories and JUnit reports for verification.
 
 name: Integration
 
@@ -179,9 +180,6 @@ jobs:
     if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
-    permissions:
-      actions: read
-      contents: read
     steps:
       - name: Check out the repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -194,9 +192,11 @@ jobs:
           extensions: simplexml
           coverage: none
       - name: Download reports from this run
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --pattern 'integration-reports-*' --dir "$RUNNER_TEMP/integration-reports"
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: integration-reports-*
+          path: ${{ runner.temp }}/integration-reports
+          merge-multiple: false
       - name: Prove every inventoried test was reported exactly once
         shell: bash
         env:

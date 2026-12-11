@@ -4,7 +4,11 @@
 -->
 # Integration suite
 
-The complete suite runs on [GitHub Actions](../../../.github/workflows/integration.yml) during release validation. Local runs through `ci/run-local.sh` are only for explicitly scoped, filtered diagnostics (below); do not run unfiltered cells or the full matrix locally. See the [contribution guide](../../../CONTRIBUTING.md) and [validation policy](../../../docs/en/testing.md#validation-policy). The active 1.4.0 matrix covers NC34/MariaDB and NC35/MariaDB, PostgreSQL and SQLite, each fresh and upgrade (eight cells). Existing production support paths and the declared installation range are not new test coverage.
+The complete suite runs on [GitHub Actions](../../../.github/workflows/integration.yml) during release validation. Local runs through `ci/run-local.sh` are limited to explicitly scoped, filtered diagnostics (below). See the [contribution guide](../../../CONTRIBUTING.md) and [validation policy](../../../docs/en/testing.md#validation-policy). The matrix covers NC34/MariaDB and NC35/MariaDB, PostgreSQL and SQLite, each on fresh install and upgrade.
+
+Each of those eight cells is split into two to four shards with separate runners, databases and Nextcloud instances. Balance directories in `PhpunitIntegration::GROUPS` in `mcp/scripts/ci/PhpunitIntegration.php`. New directories go into the last shard until they are added to the map. Compat, OAuth, Policy and Last stay together in the order set by `phpunit.xml`. The two calendar-fold probes still select `ReleaseUpgradeTest`.
+
+The Integration verify job reconciles the official inventories and JUnit reports per cell and probe. It requires one report for each shard and one result for each inventoried test or dataset. Keep the exact list of conditional skips in `PhpunitIntegration::expectedSkips()` in sync with the cells where those conditions apply.
 
 For either execution path, `ci/harness.sh` starts a disposable official Nextcloud container and database, pinned by digest, installs or
 upgrades the app through the server and runs this suite inside the container with `phpunit.xml` here. Nothing is ever
@@ -79,9 +83,9 @@ storage, Talk and Notes; a part that cannot be installed is recorded in `MCP_IT_
 `Calendar/CalendarToolsTest.php` calls `calendar_list_calendars` over the MCP endpoint with a real app password and
 checks the answer is the list of the caller's own calendars. The personal calendar it expects is the server's own
 provisioning on the first login, driven by the event the dav app listens to (the fixture users never log in through
-the web UI), so what the tool reads was written by the server, not by the test. The Calendar app is optional: a cell
-that could not provision it skips the test with the reason, and the provisioning failure stays visible through the
-env var.
+the web UI), so the tool reads the calendar that the server provisioned. If provisioning the Calendar app fails,
+the test reports a skip with the reason. The Integration verifier treats that skip as a failure and
+`MCP_IT_PROVISION_FAILURES` records the provisioning error.
 
 ## Limit of the smoke tests
 

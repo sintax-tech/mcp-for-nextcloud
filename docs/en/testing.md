@@ -12,7 +12,9 @@ When moving or splitting code, reconfirm source-reader paths and move certificat
 
 For code changes, both author and reviewer run the focused and affected tests, all of `tests/Architecture`, `tests/Unit/Scripts/Dev/MapCoverageTest.php`, all of `tests/Unit/Contract`, and REUSE on a clean copy as described in [Packaging](packaging.md#licenses-and-attribution). The complete unit and integration suites run in the existing GitHub Actions release validation, once on the authorized release-branch push; do not repeat them locally for each patch. Local native integration is limited to an explicitly scoped diagnostic, not an unfiltered cell or the full matrix.
 
-New tests belong in the existing `tests.yml` partitions and `integration.yml` cells, without a parallel workflow, runner or PHPUnit configuration. Use `scripts/ci/phpunit.php prepare <report-directory>` from `mcp/` to inspect the unit inventory; the existing CI verify step proves each inventoried identity executed exactly once. Changes to integration tests, fixtures or doubles require renewed integration validation in the existing CI. Markdown-only changes need a content and link review, without application tests or CI.
+New tests belong in the existing `tests.yml` partitions and `integration.yml` cells. From `mcp/`, run `php scripts/ci/phpunit.php prepare <report-directory> sharded` to inspect the unit inventory. The Tests verifier reconciles each PHP version's inventory with the JUnit reports from its parallel jobs and requires every identity to execute exactly once.
+
+Each Integration cell runs two to four isolated shards. The versioned `PhpunitIntegration::GROUPS` map in `mcp/scripts/ci/PhpunitIntegration.php` balances top-level test directories. Unlisted directories go into the last shard. The Integration verifier reconciles the inventory and JUnit reports per cell or release probe, including the exact conditional skips listed in `PhpunitIntegration::expectedSkips()`. Changes to integration tests, fixtures or doubles require renewed validation in the existing CI. Markdown-only changes need a content and link review, without application tests or CI.
 
 ## Prerequisites
 

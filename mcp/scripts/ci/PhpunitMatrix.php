@@ -9,6 +9,9 @@ namespace OCA\Mcp\Scripts\Ci;
 
 /** Reconciles the inventories and reports downloaded from every required job of a workflow. */
 final class PhpunitMatrix {
+	/** @var list<string> PHP versions that must each report a full unit inventory. */
+	public const PHP_VERSIONS = ['8.2', '8.3', '8.4', '8.5'];
+
 	/**
 	 * Each PHP version must report its own complete, independent unit inventory.
 	 * @param string $root Downloaded test artifacts directory.
@@ -17,7 +20,7 @@ final class PhpunitMatrix {
 	public static function verifyUnit(string $root): void {
 		$root = rtrim($root, '/');
 		$artifacts = [];
-		foreach (['8.2', '8.3', '8.4', '8.5'] as $version) {
+		foreach (self::PHP_VERSIONS as $version) {
 			$jobs = [];
 			foreach (PhpunitProfiles::groups() as $group => $profiles) {
 				$jobs[$root . "/phpunit-reports-$version-$group"] = array_combine($profiles, $profiles);
@@ -56,9 +59,9 @@ final class PhpunitMatrix {
 	/**
 	 * Every shard inventories the official configuration before filtering. Check
 	 * the workers agree about that inventory, then reconcile each JUnit report.
-	 * @param array<string,array<int|string,string>> Artifact directories and report names by partition.
-	 * @param array<int|string,string> Expected partition selectors.
-	 * @param list<string> Identities that should report an existing skip.
+	 * @param array<string,array<int|string,string>> $jobs Artifact directories and report names by partition.
+	 * @param array<int|string,string> $filters Expected partition selectors.
+	 * @param list<string> $expectedSkips Identities that should report an existing skip.
 	 * @param string|null $scope Limit for a pre-existing focused probe.
 	 * @param callable(list<string>):void|null $validate Additional inventory assertions.
 	 * @return void
@@ -88,6 +91,7 @@ final class PhpunitMatrix {
 	}
 
 	/**
+	 * Checks that the downloaded directories match the expected matrix.
 	 * @param string $root Artifact download directory.
 	 * @param list<string> $expected Exact directories expected for this matrix.
 	 * @return void
@@ -97,7 +101,7 @@ final class PhpunitMatrix {
 		sort($actual);
 		sort($expected);
 		if ($actual !== $expected) {
-			throw new \RuntimeException('PHPUnit artifact mismatch; missing=' . implode(', ', array_diff($expected, $actual))
+			throw new \RuntimeException('Test artifact mismatch; missing=' . implode(', ', array_diff($expected, $actual))
 				. '; unexpected=' . implode(', ', array_diff($actual, $expected)));
 		}
 	}

@@ -10,6 +10,7 @@ namespace OCA\Mcp\Scripts\Ci;
 /** Builds selectors for explicit namespace groups and a final, complementary partition. */
 final class PhpunitPartitions {
 	/**
+	 * Maps explicit directory groups to selectors and sends all remaining tests to the fallback.
 	 * @param string $prefix Namespace preceding the top-level test folders.
 	 * @param array<int|string,list<string>> $groups Explicit partition names and directories.
 	 * @param string $fallback Partition for every identity outside the explicit groups.

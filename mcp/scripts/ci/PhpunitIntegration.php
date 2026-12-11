@@ -15,8 +15,8 @@ final class PhpunitIntegration {
 	private const AUTH = ['Compat', 'OAuth', 'Policy', 'Last'];
 
 	/**
-	 * Groups balanced from run 48824469634 JUnit times. The last shard gets every
-	 * unlisted folder. Keep the compatibility snapshot, baseline credentials,
+	 * Groups balanced from JUnit times in runs 48824469634 and 48843203940.
+	 * The last shard gets every unlisted folder. Keep the compatibility snapshot, baseline credentials,
 	 * policy and final epoch mutation together in the original PHPUnit order.
 	 * @var array<int,array<int,list<string>>>
 	 */
@@ -26,9 +26,10 @@ final class PhpunitIntegration {
 			// Shard 2 includes Calendar, Files, Mail, Forms, Tables and the other directories.
 		],
 		3 => [
-			'1' => ['Deck', 'Forms', 'Collectives', 'Routines', 'Tasks', 'Smoke', 'Protocol', 'AppInfo'],
-			'2' => ['Calendar', 'Mail', ...self::AUTH, 'Talk', 'Guests', 'Notes', 'Notifications', 'Availability', 'News'],
-			// Shard 3 includes Files, Protection, Polls, Tables and the other directories.
+			'1' => ['AppInfo', 'Deck', 'Exclusion', 'Mail', 'Protocol'],
+			'2' => [...self::AUTH, 'Activity', 'Availability', 'Calendar', 'Collectives', 'Forms',
+				'Guests', 'News', 'Notes', 'Notifications', 'Smoke', 'Tasks'],
+			// Shard 3 includes Files, Protection, Routines, Tables, Talk and the other directories.
 		],
 		4 => [
 			'1' => ['Deck', 'Routines', 'Activity'],
@@ -44,10 +45,10 @@ final class PhpunitIntegration {
 	 */
 	public static function cells(): array {
 		return [
-			'nc34-mariadb-fresh' => 2,
+			'nc34-mariadb-fresh' => 3,
 			'nc34-mariadb-upgrade' => 2,
 			'nc35-mariadb-fresh' => 3,
-			'nc35-mariadb-upgrade' => 2,
+			'nc35-mariadb-upgrade' => 3,
 			'nc35-pgsql-fresh' => 3,
 			'nc35-pgsql-upgrade' => 4,
 			'nc35-sqlite-fresh' => 2,

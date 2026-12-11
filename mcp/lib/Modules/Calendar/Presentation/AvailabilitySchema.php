@@ -16,6 +16,11 @@ final class AvailabilitySchema {
 		. 'calendar_suggest_times to find free slots over a period and calendar_check_availability to check one exact window. '
 		. 'This applies to the authenticated user and to other people. Use calendar_list_events only to see which events are on the calendar.';
 
+	/** Availability guidance for event listing, which can be visible without the availability tools. */
+	public const LISTING_NOTE = 'When calendar_suggest_times or calendar_check_availability is available, use them to find free time; '
+		. 'calendar_list_events lists events and does not determine free time. Without them, gaps between listed events are not confirmed free time: '
+		. 'say so and suggest that an administrator can grant Calendar availability.';
+
 	/** Guide and tool description are fixed English text, as for the existing tool catalog. */
 	public const NOTE = 'Checks one 15–240 minute window for up to 20 exact local account IDs, with an explicit IANA timezone and ISO timestamps with offsets. Use this to check a specific proposed slot. For availability across a day or period, call calendar_suggest_times once with the entire requested horizon and working interval, without splitting the request into separate checks. Other participants return only native free, busy or unknown. The authenticated user is included only when their account ID is listed in participants. '
 		. self::PERSONAL_NOTE

@@ -11,6 +11,7 @@ use OCA\Mcp\Mcp\Tools\Tool;
 use OCA\Mcp\Mcp\Tools\ToolContext;
 use OCA\Mcp\Mcp\Tools\ToolDefinition;
 use OCA\Mcp\Modules\Calendar\Failures\CalendarArgumentException;
+use OCA\Mcp\Modules\Calendar\Presentation\AvailabilitySchema;
 use OCA\Mcp\Modules\Calendar\Presentation\CalendarMessages;
 use OCA\Mcp\Modules\Calendar\Presentation\CalendarSchema;
 use OCA\Mcp\Modules\Calendar\Presentation\EventAlarmListing;
@@ -31,10 +32,7 @@ final class ListEvents implements Tool {
 	 * @return ToolDefinition the published definition of calendar_list_events
 	 */
 	public static function definition(): ToolDefinition {
-		$description = 'When calendar_suggest_times or calendar_check_availability is available, use them to find free time; '
-			. 'calendar_list_events lists events and does not determine free time. Without them, gaps between listed events are not confirmed free time: '
-			. 'say so and suggest that an administrator can grant Calendar availability. '
-			. CalendarMessages::TOOL_LIST_EVENTS . ' ' . EventAlarmListing::NOTE;
+		$description = AvailabilitySchema::LISTING_NOTE . ' ' . CalendarMessages::TOOL_LIST_EVENTS . ' ' . EventAlarmListing::NOTE;
 		return CalendarSchema::definition('calendar_list_events', 'read', $description, [
 			'calendar' => CalendarSchema::calendar(CalendarMessages::propertyDescription('calendar-optional')),
 			'from' => CalendarSchema::date(CalendarMessages::propertyDescription('from')),

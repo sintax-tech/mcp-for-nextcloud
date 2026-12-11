@@ -12,6 +12,7 @@ All notable changes to the native Nextcloud app (`mcp/`). Versions follow `mcp/a
 ### Added
 
 - **Deck and Agenda in chat.** Browse Deck boards one list at a time and open a card to select it for the chat. Browse calendar events by day or week, see whether you participate, and select a readable event. The views follow your existing permissions and exclusions.
+- **Confirm or cancel a plan from its chat card.** In compatible chats, the buttons send a visible reply with the planned action and target. The assistant checks that the reply matches the latest pending plan. Confirmed changes still go through the server's write checks.
 
 ### Changed
 

@@ -13,11 +13,13 @@ A URL exata da instância aparece nas páginas de administração e pessoal.
 
 - **Disponibilidade do Calendário pela sua participação.** Com acesso de leitura ao Calendário, um evento ocupa seu horário quando você organiza ou participa sem recusar. Eventos sem participantes ocupam horário em calendários seus. Reservas de salas compartilhadas podem aparecer como eventos informativos. O card e o texto avisam quando o Nextcloud ainda mostra você como ocupado para quem te convidar. A disponibilidade de outras pessoas usa o serviço de livre e ocupado do Nextcloud.
 - **Deck e Agenda no chat.** Navegue pelos quadros do Deck, avance pelas páginas de cada lista e abra um cartão para usá-lo na conversa. Consulte os eventos por dia ou semana, veja de quais você participa e selecione um evento que pode ler. As telas respeitam suas permissões e exclusões.
+- **Respostas a planos no chat.** Em chats compatíveis, use **Confirmar alteração** ou **Cancelar** no cartão de plano para enviar sua resposta como mensagem visível. O assistente confere se a resposta corresponde ao plano pendente mais recente, e o servidor aplica as validações de sempre antes de gravar uma alteração confirmada.
 
 | Claro | Escuro |
 | --- | --- |
 | ![Quadro do Deck com cartões em três listas (Claro)](../docs/images/1.7.1/deck-light.png) | ![Quadro do Deck com cartões em três listas (Escuro)](../docs/images/1.7.1/deck-dark.png) |
 | ![Agenda com eventos agrupados por dia (Claro)](../docs/images/1.7.1/agenda-light.png) | ![Agenda com eventos agrupados por dia (Escuro)](../docs/images/1.7.1/agenda-dark.png) |
+| ![Cartão de plano com Confirmar alteração e Cancelar (Claro)](../docs/images/1.7.1/plan-light.png) | ![Cartão de plano com Confirmar alteração e Cancelar (Escuro)](../docs/images/1.7.1/plan-dark.png) |
 
 ## Novidades da 1.7.0
 

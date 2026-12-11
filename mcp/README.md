@@ -13,11 +13,13 @@ The exact URL of the instance appears on the administration and personal pages.
 
 - **Calendar availability uses your participation.** With Calendar read access, an appointment blocks your time when you organize it or participate without declining. An event without participants blocks time on a calendar you own. Shared room reservations can appear as informational events. The chat card and text warn you when Nextcloud still shows you as busy to people who invite you. Availability for other people uses Nextcloud’s free/busy service.
 - **Deck and Agenda in chat.** Browse Deck boards one list at a time and open a card to select it for the chat. Browse calendar events by day or week, see whether you participate, and select a readable event. The views follow your existing permissions and exclusions.
+- **Plan replies in chat.** In compatible chats, use **Confirm change** or **Cancel** on a plan card to send your answer as a visible chat message. The assistant checks that the reply matches the latest pending plan, and the server applies the usual checks before saving a confirmed change.
 
 | Light | Dark |
 | --- | --- |
 | ![Deck board with cards in three lists (Light)](../docs/images/1.7.1/deck-light.png) | ![Deck board with cards in three lists (Dark)](../docs/images/1.7.1/deck-dark.png) |
 | ![Agenda with calendar events grouped by day (Light)](../docs/images/1.7.1/agenda-light.png) | ![Agenda with calendar events grouped by day (Dark)](../docs/images/1.7.1/agenda-dark.png) |
+| ![Plan card with Confirm change and Cancel (Light)](../docs/images/1.7.1/plan-light.png) | ![Plan card with Confirm change and Cancel (Dark)](../docs/images/1.7.1/plan-dark.png) |
 
 ## What's new in 1.7.0
 

@@ -11,6 +11,7 @@
 
 - **Calendar availability uses your participation.** With Calendar read access, an appointment blocks your time when you organize it or participate without declining. An event without participants blocks time on a calendar you own. Shared room reservations can appear as informational events. The chat card and text warn you when Nextcloud still shows you as busy to people who invite you. Availability for other people uses Nextcloud’s free/busy service.
 - **Deck and Agenda in chat.** Browse Deck boards one list at a time and open a card to select it for the chat. Browse calendar events by day or week, see whether you participate, and select a readable event. The views follow your existing permissions and exclusions.
+- **Plan replies in chat.** In compatible chats, use **Confirm change** or **Cancel** on a plan card to send your answer as a visible chat message. The assistant checks that the reply matches the latest pending plan, and the server applies the usual checks before saving a confirmed change.
 
 ## What's new in 1.7.0
 
@@ -170,6 +171,7 @@ Nextcloud 32–35 and PHP 8.2 or later; 1.7.0 supports Nextcloud 34 and 35, and 
 
 - **Disponibilidade do Calendário pela sua participação.** Com acesso de leitura ao Calendário, um evento ocupa seu horário quando você organiza ou participa sem recusar. Eventos sem participantes ocupam horário em calendários seus. Reservas de salas compartilhadas podem aparecer como eventos informativos. O card e o texto avisam quando o Nextcloud ainda mostra você como ocupado para quem te convidar. A disponibilidade de outras pessoas usa o serviço de livre e ocupado do Nextcloud.
 - **Deck e Agenda no chat.** Navegue pelos quadros do Deck, avance pelas páginas de cada lista e abra um cartão para usá-lo na conversa. Consulte os eventos por dia ou semana, veja de quais você participa e selecione um evento que pode ler. As telas respeitam suas permissões e exclusões.
+- **Respostas a planos no chat.** Em chats compatíveis, use **Confirmar alteração** ou **Cancelar** no cartão de plano para enviar sua resposta como mensagem visível. O assistente confere se a resposta corresponde ao plano pendente mais recente, e o servidor aplica as validações de sempre antes de gravar uma alteração confirmada.
 
 ## Novidades da 1.7.0
 
@@ -329,6 +331,7 @@ Nextcloud 32–35 e PHP 8.2 ou superior; a 1.7.0 oferece suporte ao Nextcloud 34
 
 - **Disponibilidad del Calendario según tu participación.** Con acceso de lectura al Calendario, un evento ocupa tu horario cuando lo organizas o participas sin rechazar la invitación. Los eventos sin participantes ocupan tiempo en tus propios calendarios. Las reservas de salas compartidas pueden aparecer como eventos informativos. La tarjeta del chat y el texto avisan cuando Nextcloud sigue mostrando ese horario como ocupado para quienes te inviten. La disponibilidad de otras personas usa el servicio de libre y ocupado de Nextcloud.
 - **Deck y Agenda en el chat.** Explora los tableros de Deck con paginación por lista y abre una tarjeta para usarla en la conversación. Consulta los eventos por día o por semana, comprueba en cuáles participas y elige un evento que puedas leer. Las vistas respetan tus permisos y exclusiones.
+- **Respuestas a planes en el chat.** En chats compatibles, usa **Confirmar cambio** o **Cancelar** en la tarjeta del plan para enviar tu respuesta como mensaje visible. El asistente comprueba que la respuesta corresponda al plan pendiente más reciente y el servidor aplica las comprobaciones habituales antes de guardar un cambio confirmado.
 
 ## Novedades de la 1.7.0
 
@@ -488,6 +491,7 @@ Nextcloud 32–35 y PHP 8.2 o superior; la 1.7.0 es compatible con Nextcloud 34 
 
 - **Kalenderverfügbarkeit nach Teilnahme.** Mit Lesezugriff auf den Kalender blockiert ein Termin deine Zeit, wenn du ihn organisierst oder teilnimmst, ohne abzusagen. Termine ohne Teilnehmende blockieren Zeit in eigenen Kalendern. Reservierungen in freigegebenen Raumkalendern können als informative Termine angezeigt werden. Chat-Karte und Text weisen darauf hin, wenn Nextcloud den Zeitraum für Personen, die dich einladen, weiterhin als gebucht anzeigt. Für andere Personen gilt die Frei-/Gebucht-Auskunft von Nextcloud.
 - **Deck und Agenda im Chat.** Blättere in den Listen einer Deck-Pinnwand und öffne eine Karte, um sie im Chat zu verwenden. Zeige Kalendertermine nach Tag oder Woche an, sieh deine Teilnahme und wähle einen lesbaren Termin aus. Die Ansichten beachten deine Berechtigungen und Ausschlüsse.
+- **Antworten auf Pläne im Chat.** In kompatiblen Chats sendest du über **Änderung bestätigen** oder **Abbrechen** auf der Plankarte eine sichtbare Chatnachricht. Der Assistent prüft, ob die Antwort zum jüngsten ausstehenden Plan passt. Der Server führt die üblichen Prüfungen durch, bevor er eine bestätigte Änderung speichert.
 
 ## Neu in 1.7.0
 

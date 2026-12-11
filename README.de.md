@@ -23,11 +23,13 @@ Claude und andere MCP-Clients arbeiten mit deinen Dateien, Notizen, Kalendern, K
 
 - **Kalenderverfügbarkeit nach Teilnahme.** Mit Lesezugriff auf den Kalender blockiert ein Termin deine Zeit, wenn du ihn organisierst oder teilnimmst, ohne abzusagen. Termine ohne Teilnehmende blockieren Zeit in eigenen Kalendern. Reservierungen in freigegebenen Raumkalendern können als informative Termine angezeigt werden. Chat-Karte und Text weisen darauf hin, wenn Nextcloud den Zeitraum für Personen, die dich einladen, weiterhin als gebucht anzeigt. Für andere Personen gilt die Frei-/Gebucht-Auskunft von Nextcloud.
 - **Deck und Agenda im Chat.** Blättere in den Listen einer Deck-Pinnwand und öffne eine Karte, um sie im Chat zu verwenden. Zeige Kalendertermine nach Tag oder Woche an, sieh deine Teilnahme und wähle einen lesbaren Termin aus. Die Ansichten beachten deine Berechtigungen und Ausschlüsse.
+- **Antworten auf Pläne im Chat.** In kompatiblen Chats sendest du über **Änderung bestätigen** oder **Abbrechen** auf der Plankarte eine sichtbare Chatnachricht. Der Assistent prüft, ob die Antwort zum jüngsten ausstehenden Plan passt. Der Server führt die üblichen Prüfungen durch, bevor er eine bestätigte Änderung speichert.
 
 | Hell | Dunkel |
 | --- | --- |
 | ![Deck-Pinnwand mit Karten in drei Listen (Hell)](docs/images/1.7.1/deck-light.png) | ![Deck-Pinnwand mit Karten in drei Listen (Dunkel)](docs/images/1.7.1/deck-dark.png) |
 | ![Agenda mit nach Tagen gruppierten Kalenderterminen (Hell)](docs/images/1.7.1/agenda-light.png) | ![Agenda mit nach Tagen gruppierten Kalenderterminen (Dunkel)](docs/images/1.7.1/agenda-dark.png) |
+| ![Plankarte mit Änderung bestätigen und Abbrechen (Hell)](docs/images/1.7.1/plan-light.png) | ![Plankarte mit Änderung bestätigen und Abbrechen (Dunkel)](docs/images/1.7.1/plan-dark.png) |
 
 ## Neu in 1.7.0
 

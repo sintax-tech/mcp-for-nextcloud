@@ -52,6 +52,7 @@ const extras = {
 }
 
 const readViews = {
+	plan: { ...views.plan, waitFor: '#mcp-plan-approve' },
 	deck: {
 		arguments: { boardId: 7 },
 		result: reads.stackResult(7, reads.stacks),

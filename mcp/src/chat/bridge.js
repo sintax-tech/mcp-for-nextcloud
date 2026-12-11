@@ -6,7 +6,7 @@
 /**
  * Connect a packaged view to its sandbox parent with MCP Apps JSON-RPC.
  * Each view explicitly lists the read-only server tools it can invoke.
- * @param {{name: string, version: string, tools: string[], onContext: Function, onInput?: Function, onResult?: Function, onCancel?: Function}} view
+ * @param {{name: string, version: string, tools: string[], onContext: Function, onInput?: Function, onResult?: Function, onCancel?: Function, onTeardown?: Function}} view
  * @return {{connect: Function, callTool: Function, sendMessage: Function, updateModelContext: Function, openLink: Function}}
  */
 function createMcpAppBridge(view) {
@@ -74,7 +74,7 @@ function createMcpAppBridge(view) {
 			window.clearTimeout(call.timer)
 			pending.delete(message.id)
 			if (Object.hasOwn(message, 'error')) {
-				call.reject(new Error('MCP Apps host rejected the request'))
+				call.reject(new McpAppHostRejection('MCP Apps host rejected the request'))
 			} else {
 				call.resolve(message.result)
 			}
@@ -84,7 +84,10 @@ function createMcpAppBridge(view) {
 		if (Object.hasOwn(message, 'id')) {
 			if (message.method === 'ui/resource-teardown' || message.method === 'ping') {
 				send({ id: message.id, result: {} })
-				if (message.method === 'ui/resource-teardown') close()
+				if (message.method === 'ui/resource-teardown') {
+					close()
+					view.onTeardown?.()
+				}
 			} else {
 				send({ id: message.id, error: { code: -32601, message: 'Method not found' } })
 			}
@@ -153,3 +156,6 @@ function createMcpAppBridge(view) {
 		},
 	}
 }
+
+/** The host explicitly refused the request. Transport failures leave delivery uncertain. */
+class McpAppHostRejection extends Error {}

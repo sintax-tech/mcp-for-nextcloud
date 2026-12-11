@@ -183,4 +183,25 @@ final class ChatAppsContractTest extends TestCase {
 		self::assertFalse(isset($harness->request('tools/list', [], $version)['body']->result->tools[0]->_meta->ui));
 		self::assertFalse(isset($harness->request('tools/list', $unsupported, $version)['body']->result->tools[0]->_meta->ui));
 	}
+
+	/** @return void Plan responses are chat messages and every published write remains model-only. */
+	public function testPlanReplyGuidanceDoesNotExposeWritesToTheCard(): void {
+		$harness = new DiscoveryHarness($this, DiscoveryScenario::allOn());
+		$version = McpProtocol::MODERN_VERSION;
+		$params = ['_meta' => [ChatAppsNegotiation::CLIENT_CAPABILITIES => self::CLIENT]];
+		$tools = $harness->request('tools/list', $params, $version)['body']->result->tools;
+		$writes = array_filter($tools, static fn (object $tool): bool => !$tool->annotations->readOnlyHint);
+		self::assertNotEmpty($writes);
+		foreach ($writes as $tool) {
+			self::assertSame(['model'], $tool->_meta->ui->visibility, $tool->name);
+		}
+		foreach ([[], ['module' => 'files'], ['tool' => 'files_replace']] as $arguments) {
+			$guide = $harness->request('tools/call', $params + ['name' => 'mcp_guide', 'arguments' => (object)$arguments], $version)['body']->result->content[0]->text;
+			foreach (['latest plan you showed in this conversation', 'its action and target both match',
+				'ask the user which proposal they mean', 'matching cancellation discards the plan without a write',
+				'confirm: true and the original plan_state', 'show the new plan and get fresh approval'] as $rule) {
+				self::assertStringContainsString($rule, $guide);
+			}
+		}
+	}
 }

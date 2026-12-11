@@ -18,6 +18,11 @@
 	const linkActions = byId('mcp-plan-receipt-actions')
 	const linkButton = byId('mcp-plan-open')
 	const linkFeedback = byId('mcp-plan-link-feedback')
+	const reply = createMcpPlanReply()
+	const replyActions = byId('mcp-plan-reply-actions')
+	const replyFeedback = byId('mcp-plan-reply-feedback')
+	const approval = byId('mcp-plan-approve')
+	const cancellation = byId('mcp-plan-cancel')
 	const rowsPerPage = 8
 	const groups = {
 		target: 'Target', warning: 'Warnings', affected: 'Affected people',
@@ -27,6 +32,7 @@
 	let page = 0
 	let cancelled = false
 	let canOpenLinks = false
+	let canMessage = false
 	let openingLink = false
 	let linkError = false
 	let translate = (text) => text
@@ -35,8 +41,7 @@
 	function readable(value) {
 		const text = typeof value === 'string' ? value : ''
 		const escaped = /\\([!"#$%&'()*+,\-./:;<=>?@[\]\\^`_{|}~])/gu
-		const markup = /\\[\s\S]|`([^`]+)`|\*\*((?:\\[\s\S]|[^*\\])+?)\*\*|\*((?:\\[\s\S]|[^*\\])+?)\*/gu
-		return text.replace(markup, (match, code, strong, emphasis) => {
+		return text.replace(mcpPlanInlineMarkup, (match, code, strong, emphasis) => {
 			if (code !== undefined) return code
 			return (strong ?? emphasis ?? match).replace(escaped, '$1')
 		})
@@ -160,6 +165,7 @@
 		document.title = state
 		byId('mcp-plan-title').textContent = readable(data.title) || state
 		byId('mcp-plan-instruction').hidden = !isPlan
+		renderReply(isPlan)
 		renderRows(ordered(data.rows).slice(page * rowsPerPage, (page + 1) * rowsPerPage), isPlan)
 		pages.hidden = count < 2
 		previous.disabled = page === 0
@@ -170,8 +176,27 @@
 		truncated.textContent = more + translate('Some details are shortened. See the response in the chat.')
 	}
 
+	function renderReply(isPlan) {
+		const visible = isPlan && canMessage && reply.available
+		const feedback = {
+			sending: 'Sending…',
+			confirmed: 'Confirmation sent to the chat.',
+			cancelled: 'Cancellation sent to the chat.',
+			refused: 'The host refused the message. Try again or reply in the chat.',
+			uncertain: 'Delivery could not be verified. Check the chat before trying again.',
+			expired: 'This plan is no longer active in this card. Check the chat.',
+		}
+		replyActions.hidden = !visible
+		approval.disabled = cancellation.disabled = !visible || !reply.enabled
+		byId('mcp-plan-confirmation').textContent = translate(visible ? 'Nothing is saved until you confirm.' : 'To confirm, reply in the chat.')
+		byId('mcp-plan-confirmation').hidden = visible && Boolean(feedback[reply.status])
+		replyFeedback.textContent = visible && feedback[reply.status] ? translate(feedback[reply.status]) : ''
+	}
+
 	/** Clear stale contents when the host cancels or the result does not have a card. */
 	function clear(showUnavailable) {
+		reply.invalidate()
+		renderReply(false)
 		data = undefined
 		openingLink = linkError = false
 		page = 0
@@ -187,6 +212,7 @@
 		version: '1',
 		tools: [],
 		onContext(context) {
+			reply.context(context.toolInfo)
 			translate = applyMcpAppContext(context, dictionary)
 			applyMcpBranding(branding)
 			render()
@@ -203,8 +229,10 @@
 				clear(true)
 				return
 			}
+			const nextCard = { ...model, rows: visibleRows, url: receiptUrl(model) }
+			if (!reply.result(result.structuredContent, nextCard, readable)) return
 			openingLink = linkError = false
-			data = { ...model, rows: visibleRows, url: receiptUrl(model) }
+			data = nextCard
 			page = 0
 			render()
 		},
@@ -212,8 +240,20 @@
 			cancelled = true
 			clear(true)
 		},
+		onTeardown() {
+			cancelled = true
+			clear(false)
+		},
 	})
 
+	for (const [button, choice] of [[approval, 'confirmed'], [cancellation, 'cancelled']]) {
+		button.addEventListener('click', async (event) => {
+			if (!canMessage || data?.mode !== 'plan' || !reply.enabled || event?.isTrusted !== true) return
+			const cardAtClick = data
+			await reply.send(event, choice, bridge, translate, document.documentElement.lang, render)
+			if (data === cardAtClick && !button.disabled) button.focus()
+		})
+	}
 	linkButton.addEventListener('click', async () => {
 		if (!canOpenLinks || !data?.url || openingLink) return
 		const current = data
@@ -251,6 +291,7 @@
 	applyMcpBranding(branding)
 	bridge.connect().then((capabilities) => {
 		canOpenLinks = !!capabilities?.openLinks
+		canMessage = !!capabilities?.message?.text
 		render()
 	}).catch(() => clear(true))
 })()

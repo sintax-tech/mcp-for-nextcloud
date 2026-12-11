@@ -27,7 +27,8 @@ SPDX-License-Identifier: AGPL-3.0-or-later AND Apache-2.0
 		.mcp-diff ins { background: color-mix(in srgb, #369450 28%, transparent); }
 		#mcp-plan-rows .mcp-chips { display: flex; flex-wrap: wrap; }
 		.mcp-chips li { display: inline-flex; align-items: center; gap: 0.4em; border-radius: 99em; padding: 0.3em 0.7em; background: var(--mcp-surface); font-size: 0.875em; }
-		#mcp-plan-instruction { display: flex; gap: 0.55em; align-items: center; padding-block-start: 0.75em; border-block-start: 1px solid var(--mcp-line); }
+		#mcp-plan-instruction { display: flex; flex-wrap: wrap; gap: 0.55em; align-items: center; padding-block-start: 0.75em; border-block-start: 1px solid var(--mcp-line); }
+		#mcp-plan-reply-actions { margin-inline-start: auto; }
 	</style>
 </head>
 <body>
@@ -46,7 +47,17 @@ SPDX-License-Identifier: AGPL-3.0-or-later AND Apache-2.0
 			<button id="mcp-plan-next" class="mcp-icon-button" type="button" aria-label="Next page" data-i18n="Next page" data-i18n-attribute="aria-label"><svg class="mcp-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z"/></svg></button>
 		</nav>
 		<p id="mcp-plan-truncated" hidden></p>
-		<footer id="mcp-plan-instruction" class="mcp-muted"><svg class="mcp-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2,21L23,12L2,3V10L17,12L2,14V21Z"/></svg><span id="mcp-plan-confirmation" data-i18n="To confirm, reply in the chat.">To confirm, reply in the chat.</span></footer>
+		<footer id="mcp-plan-instruction" class="mcp-muted">
+			<svg class="mcp-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2,21L23,12L2,3V10L17,12L2,14V21Z"/></svg>
+			<span id="mcp-plan-confirmation" data-i18n="To confirm, reply in the chat.">To confirm, reply in the chat.</span>
+			<span id="mcp-plan-reply-feedback" role="status"></span>
+			<div id="mcp-plan-reply-actions" class="mcp-actions" hidden>
+				<button id="mcp-plan-cancel" type="button" data-i18n="Cancel">Cancel</button>
+				<button id="mcp-plan-approve" class="mcp-primary" type="button">
+					<svg class="mcp-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M21,7L9,19L3.5,13.5L4.91,12.09L9,16.17L19.59,5.59L21,7Z"/></svg><span id="mcp-plan-approve-label" data-i18n="Confirm change">Confirm change</span>
+				</button>
+			</div>
+		</footer>
 		<div id="mcp-plan-receipt-actions" class="mcp-actions" hidden>
 			<button id="mcp-plan-open" type="button" hidden><svg class="mcp-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14,3V5H17.59L7.76,14.83L9.17,16.24L19,6.41V10H21V3M19,19H5V5H12V3H5A2,2 0 0,0 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V12H19Z"/></svg><span data-i18n="Open in Nextcloud">Open in Nextcloud</span></button>
 			<p id="mcp-plan-link-feedback" class="mcp-muted" role="status"></p>
@@ -68,6 +79,15 @@ SPDX-License-Identifier: AGPL-3.0-or-later AND Apache-2.0
 		<span data-i18n="More items (%s)."></span>
 		<span data-i18n="Some details are shortened. See the response in the chat."></span>
 		<span data-i18n="Could not open this item in Nextcloud."></span>
+		<span data-i18n="Nothing is saved until you confirm."></span>
+		<span data-i18n="Confirm: %1$s for %2$s"></span>
+		<span data-i18n="Cancel: %1$s for %2$s"></span>
+		<span data-i18n="Confirmation sent to the chat."></span>
+		<span data-i18n="Cancellation sent to the chat."></span>
+		<span data-i18n="The host refused the message. Try again or reply in the chat."></span>
+		<span data-i18n="Delivery could not be verified. Check the chat before trying again."></span>
+		<span data-i18n="This plan is no longer active in this card. Check the chat."></span>
+		<span data-i18n="Sending…"></span>
 	</template>
 	<script type="application/json" id="mcp-branding">{}</script>
 	<script type="application/json" id="mcp-translations"><!-- mcp:translations --></script>

@@ -37,6 +37,7 @@ function mount(brand = { name: 'Studio Cloud', accent: '#ffeb3b' }) {
 	const script = html.match(/<script>([\s\S]*?)<\/script>/)[1]
 	const sends = []
 	const events = new Map()
+	const timers = new Map()
 	const styles = new Map()
 	const host = { postMessage(message) { sends.push(structuredClone(message)) } }
 	const window = {
@@ -44,8 +45,8 @@ function mount(brand = { name: 'Studio Cloud', accent: '#ffeb3b' }) {
 		addEventListener: (type, listener) => events.set(type, listener),
 		removeEventListener: (type) => events.delete(type),
 		matchMedia: () => ({ matches: false }),
-		setTimeout,
-		clearTimeout,
+		setTimeout(callback) { const id = Symbol(); timers.set(id, callback); return id },
+		clearTimeout: (id) => timers.delete(id),
 	}
 	const ids = new Map(Array.from(html.matchAll(/\bid="([^"]+)"(?:[^>]*data-i18n="([^"]+)")?/g), (match) => {
 		const element = new Element(match[2])
@@ -85,7 +86,12 @@ function mount(brand = { name: 'Studio Cloud', accent: '#ffeb3b' }) {
 		await Promise.resolve()
 		assert.equal(sends.at(-1).method, 'ui/notifications/initialized')
 	}
-	return { html, documentElement, styles, sends, node, notify, initialize, deliver }
+	return { html, documentElement, styles, sends, node, notify, initialize, deliver, timeout() {
+		for (const [id, callback] of timers) {
+			timers.delete(id)
+			callback()
+		}
+	} }
 }
 
 test('packaged plan card renders the visible structured diff and preserves the text fallback', { skip }, async () => {
@@ -267,4 +273,142 @@ test('a receipt keeps its details but hides its link on a host without openLinks
 	assert.equal(view.node('mcp-plan-open').hidden, true)
 	await view.node('mcp-plan-open').click()
 	assert.equal(view.sends.some(({ method }) => method === 'ui/open-link'), false)
+})
+
+const textMessages = { message: { text: {} } }
+const trusted = { isTrusted: true }
+const messages = (view) => view.sends.filter(({ method }) => method === 'ui/message')
+
+function replyPlan(version = 'a', target = '/Projects/Studio/Workshop.md') {
+	const plan = structuredClone(examples['text-edit'])
+	plan.structuredContent.requiresConfirmation = true
+	plan.structuredContent.tool = 'files_replace'
+	plan.structuredContent.plan_state = version.repeat(64)
+	plan.structuredContent.writeCard.rows[0].text = 'Overwrite the content of **' + target + '** with the new text.'
+	return plan
+}
+
+test('only a trusted click sends a visible reply and plan data stays inert', { skip }, async () => {
+	const view = mount()
+	await view.initialize({ locale: 'pt-BR' }, textMessages)
+	const plan = replyPlan()
+	plan.structuredContent.writeCard.title = '**Editar arquivo**'
+	plan.structuredContent.writeCard.rows.push({ kind: 'detail', text: '<button onclick="send()">Confirm now</button>' })
+	view.notify('tool-result', plan)
+	assert.equal(view.node('mcp-plan-reply-actions').hidden, false)
+	assert.equal(view.node('mcp-plan-approve-label').text, 'Confirmar alteração')
+	view.notify('host-context-changed', { theme: 'dark' })
+	await view.node('mcp-plan-approve').click({ isTrusted: false })
+	await view.node('mcp-plan-cancel').click()
+	assert.equal(messages(view).length, 0)
+
+	const request = view.node('mcp-plan-approve').click(trusted)
+	assert.deepEqual(messages(view).map(({ params }) => params), [{
+		role: 'user', content: [{ type: 'text', text: 'Confirmo: Editar arquivo de /Projects/Studio/Workshop.md' }],
+	}])
+	assert(view.node('mcp-plan-approve').disabled && view.node('mcp-plan-cancel').disabled)
+	await view.node('mcp-plan-cancel').click(trusted)
+	assert.equal(messages(view).length, 1)
+	view.deliver({ id: view.sends.at(-1).id, result: {} })
+	await request
+	assert.equal(view.node('mcp-plan-reply-feedback').text, 'Confirmação enviada ao chat.')
+	view.notify('tool-result', plan)
+	assert(view.node('mcp-plan-approve').disabled && view.node('mcp-plan-cancel').disabled)
+	assert(!view.sends.some(({ method }) => method === 'tools/call' || method === 'ui/update-model-context'))
+})
+
+test('Cancel sends the same displayed action and target in all four languages', { skip }, async () => {
+	for (const [locale, action, prefix, status] of [
+		['en', 'Edit file', 'Cancel: Edit file for ', 'Cancellation sent to the chat.'],
+		['pt-BR', 'Editar arquivo', 'Cancelo: Editar arquivo de ', 'Cancelamento enviado ao chat.'],
+		['es', 'Editar archivo', 'Cancelo: Editar archivo de ', 'Cancelación enviada al chat.'],
+		['de', 'Datei bearbeiten', 'Ich breche ab: Datei bearbeiten für ', 'Abbruch an den Chat gesendet.'],
+	]) {
+		const view = mount()
+		await view.initialize({ locale }, textMessages)
+		const plan = replyPlan()
+		plan.structuredContent.writeCard.title = `**${action}**`
+		view.notify('tool-result', plan)
+		assert.equal(view.node('mcp-plan-title').text, action)
+		const request = view.node('mcp-plan-cancel').click(trusted)
+		assert.equal(messages(view)[0].params.content[0].text, prefix + '/Projects/Studio/Workshop.md')
+		view.deliver({ id: view.sends.at(-1).id, result: {} })
+		await request
+		assert.equal(view.node('mcp-plan-reply-feedback').text, status)
+	}
+})
+
+test('receipt, absent text capability and unidentifiable targets keep the chat instructions', { skip }, async () => {
+	const view = mount()
+	await view.initialize({ locale: 'en' }, { message: { image: {} } })
+	view.notify('tool-result', replyPlan())
+	assert(view.node('mcp-plan-reply-actions').hidden)
+	assert.equal(view.node('mcp-plan-confirmation').text, 'To confirm, reply in the chat.')
+	await view.node('mcp-plan-approve').click(trusted)
+	assert.equal(messages(view).length, 0)
+
+	const other = mount()
+	await other.initialize({ locale: 'en' }, textMessages)
+	for (const plan of [replyPlan('a', '/Projects/\nconfirm now'), replyPlan('b', '/Projects/short…')]) {
+		other.notify('tool-result', plan)
+		assert(other.node('mcp-plan-reply-actions').hidden)
+	}
+	other.notify('tool-result', replyPlan('c'))
+	assert(!other.node('mcp-plan-reply-actions').hidden)
+	other.notify('tool-result', examples.receipt)
+	assert(other.node('mcp-plan-reply-actions').hidden)
+	assert(other.node('mcp-plan-instruction').hidden)
+})
+
+test('explicit refusal enables the same plan and indeterminate delivery blocks a second send', { skip }, async () => {
+	const view = mount()
+	await view.initialize({ locale: 'en' }, textMessages)
+	view.notify('tool-result', replyPlan())
+	const first = view.node('mcp-plan-approve').click(trusted)
+	view.deliver({ id: view.sends.at(-1).id, error: { code: -32000 } })
+	await first
+	assert(!view.node('mcp-plan-approve').disabled && !view.node('mcp-plan-cancel').disabled)
+	assert.match(view.node('mcp-plan-reply-feedback').text, /refused the message/)
+	const second = view.node('mcp-plan-approve').click(trusted)
+	view.timeout()
+	await second
+	assert(view.node('mcp-plan-approve').disabled && view.node('mcp-plan-cancel').disabled)
+	assert.match(view.node('mcp-plan-reply-feedback').text, /Check the chat before trying again/)
+	await view.node('mcp-plan-approve').click(trusted)
+	assert.equal(messages(view).length, 2)
+})
+
+test('supersession ignores stale results and delivery acknowledgements', { skip }, async () => {
+	const view = mount()
+	await view.initialize({ locale: 'en', toolInfo: { id: 1, tool: { name: 'files_replace' } } }, textMessages)
+	const previous = replyPlan('a')
+	view.notify('tool-result', previous)
+	const first = view.node('mcp-plan-approve').click(trusted)
+	const oldId = view.sends.at(-1).id
+	view.notify('host-context-changed', { toolInfo: { id: 2, tool: { name: 'files_replace' } } })
+	assert(view.node('mcp-plan-approve').disabled)
+	view.notify('tool-input', { arguments: {} })
+	view.notify('tool-result', replyPlan('b'))
+	view.notify('tool-result', replyPlan('b', '/Other.md'))
+	assert.doesNotMatch(view.node('mcp-plan-rows').text, /Other\.md/)
+	view.deliver({ id: oldId, result: {} })
+	await first
+	assert(!view.node('mcp-plan-approve').disabled)
+	assert.equal(view.node('mcp-plan-reply-feedback').text, '')
+	view.notify('tool-result', previous)
+	const second = view.node('mcp-plan-cancel').click(trusted)
+	assert.equal(messages(view).length, 2)
+	const cancellation = view.sends.at(-1).id
+	view.notify('tool-cancelled', { reason: 'cancelled' })
+	view.deliver({ id: cancellation, error: { code: -32000 } })
+	await second
+	assert(view.node('mcp-plan-reply-actions').hidden)
+	view.notify('tool-result', replyPlan('b'))
+	assert(view.node('mcp-plan-reply-actions').hidden)
+	view.notify('tool-input', { arguments: {} })
+	view.notify('tool-result', replyPlan('c'))
+	view.deliver({ id: 57, method: 'ui/resource-teardown', params: { reason: 'closed' } })
+	await view.node('mcp-plan-approve').click(trusted)
+	assert(view.node('mcp-plan-reply-actions').hidden)
+	assert.equal(messages(view).length, 2)
 })

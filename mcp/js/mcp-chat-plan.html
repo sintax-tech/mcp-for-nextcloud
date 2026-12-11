@@ -117,7 +117,8 @@ button.mcp-primary:hover:not(:disabled, [aria-disabled="true"]) { text-decoratio
 		.mcp-diff ins { background: color-mix(in srgb, #369450 28%, transparent); }
 		#mcp-plan-rows .mcp-chips { display: flex; flex-wrap: wrap; }
 		.mcp-chips li { display: inline-flex; align-items: center; gap: 0.4em; border-radius: 99em; padding: 0.3em 0.7em; background: var(--mcp-surface); font-size: 0.875em; }
-		#mcp-plan-instruction { display: flex; gap: 0.55em; align-items: center; padding-block-start: 0.75em; border-block-start: 1px solid var(--mcp-line); }
+		#mcp-plan-instruction { display: flex; flex-wrap: wrap; gap: 0.55em; align-items: center; padding-block-start: 0.75em; border-block-start: 1px solid var(--mcp-line); }
+		#mcp-plan-reply-actions { margin-inline-start: auto; }
 	</style>
 </head>
 <body>
@@ -136,7 +137,17 @@ button.mcp-primary:hover:not(:disabled, [aria-disabled="true"]) { text-decoratio
 			<button id="mcp-plan-next" class="mcp-icon-button" type="button" aria-label="Next page" data-i18n="Next page" data-i18n-attribute="aria-label"><svg class="mcp-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z"/></svg></button>
 		</nav>
 		<p id="mcp-plan-truncated" hidden></p>
-		<footer id="mcp-plan-instruction" class="mcp-muted"><svg class="mcp-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2,21L23,12L2,3V10L17,12L2,14V21Z"/></svg><span id="mcp-plan-confirmation" data-i18n="To confirm, reply in the chat.">To confirm, reply in the chat.</span></footer>
+		<footer id="mcp-plan-instruction" class="mcp-muted">
+			<svg class="mcp-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2,21L23,12L2,3V10L17,12L2,14V21Z"/></svg>
+			<span id="mcp-plan-confirmation" data-i18n="To confirm, reply in the chat.">To confirm, reply in the chat.</span>
+			<span id="mcp-plan-reply-feedback" role="status"></span>
+			<div id="mcp-plan-reply-actions" class="mcp-actions" hidden>
+				<button id="mcp-plan-cancel" type="button" data-i18n="Cancel">Cancel</button>
+				<button id="mcp-plan-approve" class="mcp-primary" type="button">
+					<svg class="mcp-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M21,7L9,19L3.5,13.5L4.91,12.09L9,16.17L19.59,5.59L21,7Z"/></svg><span id="mcp-plan-approve-label" data-i18n="Confirm change">Confirm change</span>
+				</button>
+			</div>
+		</footer>
 		<div id="mcp-plan-receipt-actions" class="mcp-actions" hidden>
 			<button id="mcp-plan-open" type="button" hidden><svg class="mcp-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14,3V5H17.59L7.76,14.83L9.17,16.24L19,6.41V10H21V3M19,19H5V5H12V3H5A2,2 0 0,0 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V12H19Z"/></svg><span data-i18n="Open in Nextcloud">Open in Nextcloud</span></button>
 			<p id="mcp-plan-link-feedback" class="mcp-muted" role="status"></p>
@@ -158,9 +169,18 @@ button.mcp-primary:hover:not(:disabled, [aria-disabled="true"]) { text-decoratio
 		<span data-i18n="More items (%s)."></span>
 		<span data-i18n="Some details are shortened. See the response in the chat."></span>
 		<span data-i18n="Could not open this item in Nextcloud."></span>
+		<span data-i18n="Nothing is saved until you confirm."></span>
+		<span data-i18n="Confirm: %1$s for %2$s"></span>
+		<span data-i18n="Cancel: %1$s for %2$s"></span>
+		<span data-i18n="Confirmation sent to the chat."></span>
+		<span data-i18n="Cancellation sent to the chat."></span>
+		<span data-i18n="The host refused the message. Try again or reply in the chat."></span>
+		<span data-i18n="Delivery could not be verified. Check the chat before trying again."></span>
+		<span data-i18n="This plan is no longer active in this card. Check the chat."></span>
+		<span data-i18n="Sending…"></span>
 	</template>
 	<script type="application/json" id="mcp-branding">{}</script>
-	<script type="application/json" id="mcp-translations">{"pt-BR":{"Plan · nothing saved yet":"Plano · nada gravado ainda","Previous page":"Página anterior","Next page":"Próxima página","To confirm, reply in the chat.":"Para confirmar, responda no chat.","Open in Nextcloud":"Abrir no Nextcloud","The card is unavailable. Check the response in the chat.":"O cartão está indisponível. Veja a resposta no chat.","Done":"Feito","Target":"Alvo","Changes":"Alterações","Affected people":"Pessoas afetadas","Safeguards":"Salvaguardas","Warnings":"Avisos","Before":"Antes","After":"Depois","Details":"Detalhes","Page %1$s of %2$s":"Página %1$s de %2$s","More items (%s).":"Mais itens (%s).","Some details are shortened. See the response in the chat.":"Alguns detalhes foram abreviados. Veja a resposta no chat.","Could not open this item in Nextcloud.":"Não foi possível abrir este item no Nextcloud."},"es":{"Plan · nothing saved yet":"Plan · aún sin guardar","Previous page":"Página anterior","Next page":"Página siguiente","To confirm, reply in the chat.":"Para confirmar, responde en el chat.","Open in Nextcloud":"Abrir en Nextcloud","The card is unavailable. Check the response in the chat.":"La tarjeta no está disponible. Consulta la respuesta en el chat.","Done":"Hecho","Target":"Destino","Changes":"Cambios","Affected people":"Personas afectadas","Safeguards":"Medidas de protección","Warnings":"Advertencias","Before":"Antes","After":"Después","Details":"Detalles","Page %1$s of %2$s":"Página %1$s de %2$s","More items (%s).":"Más elementos (%s).","Some details are shortened. See the response in the chat.":"Se han abreviado algunos detalles. Consulta la respuesta en el chat.","Could not open this item in Nextcloud.":"No se pudo abrir este elemento en Nextcloud."},"de":{"Plan · nothing saved yet":"Plan · noch nichts gespeichert","Previous page":"Vorherige Seite","Next page":"Nächste Seite","To confirm, reply in the chat.":"Antworte zur Bestätigung im Chat.","Open in Nextcloud":"In Nextcloud öffnen","The card is unavailable. Check the response in the chat.":"Die Karte ist nicht verfügbar. Sieh dir die Antwort im Chat an.","Done":"Erledigt","Target":"Ziel","Changes":"Änderungen","Affected people":"Betroffene Personen","Safeguards":"Schutzmaßnahmen","Warnings":"Warnungen","Before":"Vorher","After":"Nachher","Details":"Details","Page %1$s of %2$s":"Seite %1$s von %2$s","More items (%s).":"Weitere Einträge (%s).","Some details are shortened. See the response in the chat.":"Einige Details wurden gekürzt. Sieh dir die Antwort im Chat an.","Could not open this item in Nextcloud.":"Dieses Element konnte in Nextcloud nicht geöffnet werden."}}</script>
+	<script type="application/json" id="mcp-translations">{"pt-BR":{"Plan · nothing saved yet":"Plano · nada gravado ainda","Previous page":"Página anterior","Next page":"Próxima página","To confirm, reply in the chat.":"Para confirmar, responda no chat.","Cancel":"Cancelar","Confirm change":"Confirmar alteração","Open in Nextcloud":"Abrir no Nextcloud","The card is unavailable. Check the response in the chat.":"O cartão está indisponível. Veja a resposta no chat.","Done":"Feito","Target":"Alvo","Changes":"Alterações","Affected people":"Pessoas afetadas","Safeguards":"Salvaguardas","Warnings":"Avisos","Before":"Antes","After":"Depois","Details":"Detalhes","Page %1$s of %2$s":"Página %1$s de %2$s","More items (%s).":"Mais itens (%s).","Some details are shortened. See the response in the chat.":"Alguns detalhes foram abreviados. Veja a resposta no chat.","Could not open this item in Nextcloud.":"Não foi possível abrir este item no Nextcloud.","Nothing is saved until you confirm.":"Nada é gravado até você confirmar.","Confirm: %1$s for %2$s":"Confirmo: %1$s de %2$s","Cancel: %1$s for %2$s":"Cancelo: %1$s de %2$s","Confirmation sent to the chat.":"Confirmação enviada ao chat.","Cancellation sent to the chat.":"Cancelamento enviado ao chat.","The host refused the message. Try again or reply in the chat.":"O cliente recusou a mensagem. Tente novamente ou responda no chat.","Delivery could not be verified. Check the chat before trying again.":"Não foi possível verificar o envio. Confira o chat antes de tentar novamente.","This plan is no longer active in this card. Check the chat.":"Este plano não está mais ativo neste cartão. Confira o chat.","Sending…":"Enviando…"},"es":{"Plan · nothing saved yet":"Plan · aún sin guardar","Previous page":"Página anterior","Next page":"Página siguiente","To confirm, reply in the chat.":"Para confirmar, responde en el chat.","Cancel":"Cancelar","Confirm change":"Confirmar cambio","Open in Nextcloud":"Abrir en Nextcloud","The card is unavailable. Check the response in the chat.":"La tarjeta no está disponible. Consulta la respuesta en el chat.","Done":"Hecho","Target":"Destino","Changes":"Cambios","Affected people":"Personas afectadas","Safeguards":"Medidas de protección","Warnings":"Advertencias","Before":"Antes","After":"Después","Details":"Detalles","Page %1$s of %2$s":"Página %1$s de %2$s","More items (%s).":"Más elementos (%s).","Some details are shortened. See the response in the chat.":"Se han abreviado algunos detalles. Consulta la respuesta en el chat.","Could not open this item in Nextcloud.":"No se pudo abrir este elemento en Nextcloud.","Nothing is saved until you confirm.":"No se guarda nada hasta que confirmes.","Confirm: %1$s for %2$s":"Confirmo: %1$s de %2$s","Cancel: %1$s for %2$s":"Cancelo: %1$s de %2$s","Confirmation sent to the chat.":"Confirmación enviada al chat.","Cancellation sent to the chat.":"Cancelación enviada al chat.","The host refused the message. Try again or reply in the chat.":"El cliente rechazó el mensaje. Inténtalo de nuevo o responde en el chat.","Delivery could not be verified. Check the chat before trying again.":"No se pudo verificar el envío. Revisa el chat antes de volver a intentarlo.","This plan is no longer active in this card. Check the chat.":"Este plan ya no está activo en esta tarjeta. Revisa el chat.","Sending…":"Enviando…"},"de":{"Plan · nothing saved yet":"Plan · noch nichts gespeichert","Previous page":"Vorherige Seite","Next page":"Nächste Seite","To confirm, reply in the chat.":"Antworte zur Bestätigung im Chat.","Cancel":"Abbrechen","Confirm change":"Änderung bestätigen","Open in Nextcloud":"In Nextcloud öffnen","The card is unavailable. Check the response in the chat.":"Die Karte ist nicht verfügbar. Sieh dir die Antwort im Chat an.","Done":"Erledigt","Target":"Ziel","Changes":"Änderungen","Affected people":"Betroffene Personen","Safeguards":"Schutzmaßnahmen","Warnings":"Warnungen","Before":"Vorher","After":"Nachher","Details":"Details","Page %1$s of %2$s":"Seite %1$s von %2$s","More items (%s).":"Weitere Einträge (%s).","Some details are shortened. See the response in the chat.":"Einige Details wurden gekürzt. Sieh dir die Antwort im Chat an.","Could not open this item in Nextcloud.":"Dieses Element konnte in Nextcloud nicht geöffnet werden.","Nothing is saved until you confirm.":"Vor deiner Bestätigung wird nichts gespeichert.","Confirm: %1$s for %2$s":"Ich bestätige: %1$s für %2$s","Cancel: %1$s for %2$s":"Ich breche ab: %1$s für %2$s","Confirmation sent to the chat.":"Bestätigung an den Chat gesendet.","Cancellation sent to the chat.":"Abbruch an den Chat gesendet.","The host refused the message. Try again or reply in the chat.":"Der Client hat die Nachricht abgelehnt. Versuche es erneut oder antworte im Chat.","Delivery could not be verified. Check the chat before trying again.":"Der Versand konnte nicht bestätigt werden. Prüfe den Chat, bevor du es erneut versuchst.","This plan is no longer active in this card. Check the chat.":"Dieser Plan ist auf dieser Karte nicht mehr aktiv. Prüfe den Chat.","Sending…":"Wird gesendet…"}}</script>
 	<script>
 /* chat/bridge.js */
 /*
@@ -171,7 +191,7 @@ button.mcp-primary:hover:not(:disabled, [aria-disabled="true"]) { text-decoratio
 /**
  * Connect a packaged view to its sandbox parent with MCP Apps JSON-RPC.
  * Each view explicitly lists the read-only server tools it can invoke.
- * @param {{name: string, version: string, tools: string[], onContext: Function, onInput?: Function, onResult?: Function, onCancel?: Function}} view
+ * @param {{name: string, version: string, tools: string[], onContext: Function, onInput?: Function, onResult?: Function, onCancel?: Function, onTeardown?: Function}} view
  * @return {{connect: Function, callTool: Function, sendMessage: Function, updateModelContext: Function, openLink: Function}}
  */
 function createMcpAppBridge(view) {
@@ -239,7 +259,7 @@ function createMcpAppBridge(view) {
 			window.clearTimeout(call.timer)
 			pending.delete(message.id)
 			if (Object.hasOwn(message, 'error')) {
-				call.reject(new Error('MCP Apps host rejected the request'))
+				call.reject(new McpAppHostRejection('MCP Apps host rejected the request'))
 			} else {
 				call.resolve(message.result)
 			}
@@ -249,7 +269,10 @@ function createMcpAppBridge(view) {
 		if (Object.hasOwn(message, 'id')) {
 			if (message.method === 'ui/resource-teardown' || message.method === 'ping') {
 				send({ id: message.id, result: {} })
-				if (message.method === 'ui/resource-teardown') close()
+				if (message.method === 'ui/resource-teardown') {
+					close()
+					view.onTeardown?.()
+				}
 			} else {
 				send({ id: message.id, error: { code: -32601, message: 'Method not found' } })
 			}
@@ -318,6 +341,9 @@ function createMcpAppBridge(view) {
 		},
 	}
 }
+
+/** The host explicitly refused the request. Transport failures leave delivery uncertain. */
+class McpAppHostRejection extends Error {}
 ;
 /* chat/presentation.js */
 /*
@@ -421,6 +447,98 @@ function applyMcpBranding(branding) {
 	}
 }
 ;
+/* chat/plan-reply.js */
+/*
+ * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+const mcpPlanInlineMarkup = /\\[\s\S]|`([^`]+)`|\*\*((?:\\[\s\S]|[^*\\])+?)\*\*|\*((?:\\[\s\S]|[^*\\])+?)\*/gu
+
+/** Return the action and targets already identifiable in the rendered plan. */
+function mcpPlanReplyFields(card, readable) {
+	const action = readable(card.title).trim()
+	if (!action || card.omittedRows > 0) return null
+	const targets = []
+	for (const row of card.rows) {
+		if (row.kind !== 'target') continue
+		const line = typeof row.text === 'string' ? row.text : ''
+		if (!line || line.includes('…')) return null
+		const values = Array.from(line.matchAll(mcpPlanInlineMarkup), (match) => {
+			const value = match[1] ?? match[2] ?? match[3]
+			return value === undefined ? '' : readable(match[0]).trim()
+		}).filter(Boolean)
+		if (values.length === 0) return null
+		targets.push(...values)
+	}
+	const values = [action, ...targets]
+	if (targets.length === 0 || values.join(' ').length > 500
+		|| values.some((value) => /[\p{Cc}\p{Bidi_Control}]/u.test(value))) return null
+	return { action, targets: [...new Set(targets)] }
+}
+
+/** Keep a response bound to the latest eligible result delivered to this iframe. */
+function createMcpPlanReply() {
+	const seen = new Set()
+	let current
+	let toolInfo
+
+	function invalidate() {
+		if (current) current = { ...current, status: 'expired' }
+	}
+
+	return {
+		get available() { return current?.fields != null },
+		get enabled() { return current?.status === 'ready' || current?.status === 'refused' },
+		get status() { return current?.status ?? '' },
+		invalidate,
+		context(info) {
+			if (info?.id !== toolInfo?.id || info?.tool?.name !== toolInfo?.tool?.name) invalidate()
+			toolInfo = info
+		},
+		result(result, card, readable) {
+			if (card.mode !== 'plan') {
+				invalidate()
+				return true
+			}
+			const tool = result.tool
+			const toolName = toolInfo?.tool?.name
+			const fields = result.requiresConfirmation === false || (toolName && tool && toolName !== tool)
+				? null : mcpPlanReplyFields(card, readable)
+			const state = result.plan_state
+			const key = typeof state === 'string' && /^[0-9a-f]{64}$/.test(state)
+				? state : JSON.stringify([tool ?? toolName, card.title, card.rows])
+			if (current?.key === key && current.callId === toolInfo?.id) return false
+			if (seen.has(key) && current?.status !== 'expired') return false
+			current = { key, callId: toolInfo?.id, fields, status: seen.has(key) ? 'expired' : 'ready' }
+			seen.add(key)
+			return true
+		},
+		async send(event, choice, bridge, translate, locale, render) {
+			if (event?.isTrusted !== true || !this.enabled || !current.fields) return
+			const request = current
+			const { action, targets } = request.fields
+			const target = new Intl.ListFormat(locale).format(targets)
+			const pattern = translate(choice === 'confirmed' ? 'Confirm: %1$s for %2$s' : 'Cancel: %1$s for %2$s')
+			const text = pattern.replace(/%([12])\$s/g, (_, index) => index === '1' ? action : target)
+			request.status = 'sending'
+			render()
+			let status
+			try {
+				const result = await bridge.sendMessage([{ type: 'text', text }])
+				status = result?.isError === true ? 'refused'
+					: result && typeof result === 'object' && !Array.isArray(result) ? choice : 'uncertain'
+			} catch (error) {
+				status = error instanceof McpAppHostRejection ? 'refused' : 'uncertain'
+			}
+			if (current === request) {
+				current.status = status
+				render()
+			}
+		},
+	}
+}
+;
 /* chat/plan.js */
 /*
  * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
@@ -442,6 +560,11 @@ function applyMcpBranding(branding) {
 	const linkActions = byId('mcp-plan-receipt-actions')
 	const linkButton = byId('mcp-plan-open')
 	const linkFeedback = byId('mcp-plan-link-feedback')
+	const reply = createMcpPlanReply()
+	const replyActions = byId('mcp-plan-reply-actions')
+	const replyFeedback = byId('mcp-plan-reply-feedback')
+	const approval = byId('mcp-plan-approve')
+	const cancellation = byId('mcp-plan-cancel')
 	const rowsPerPage = 8
 	const groups = {
 		target: 'Target', warning: 'Warnings', affected: 'Affected people',
@@ -451,6 +574,7 @@ function applyMcpBranding(branding) {
 	let page = 0
 	let cancelled = false
 	let canOpenLinks = false
+	let canMessage = false
 	let openingLink = false
 	let linkError = false
 	let translate = (text) => text
@@ -459,8 +583,7 @@ function applyMcpBranding(branding) {
 	function readable(value) {
 		const text = typeof value === 'string' ? value : ''
 		const escaped = /\\([!"#$%&'()*+,\-./:;<=>?@[\]\\^`_{|}~])/gu
-		const markup = /\\[\s\S]|`([^`]+)`|\*\*((?:\\[\s\S]|[^*\\])+?)\*\*|\*((?:\\[\s\S]|[^*\\])+?)\*/gu
-		return text.replace(markup, (match, code, strong, emphasis) => {
+		return text.replace(mcpPlanInlineMarkup, (match, code, strong, emphasis) => {
 			if (code !== undefined) return code
 			return (strong ?? emphasis ?? match).replace(escaped, '$1')
 		})
@@ -584,6 +707,7 @@ function applyMcpBranding(branding) {
 		document.title = state
 		byId('mcp-plan-title').textContent = readable(data.title) || state
 		byId('mcp-plan-instruction').hidden = !isPlan
+		renderReply(isPlan)
 		renderRows(ordered(data.rows).slice(page * rowsPerPage, (page + 1) * rowsPerPage), isPlan)
 		pages.hidden = count < 2
 		previous.disabled = page === 0
@@ -594,8 +718,27 @@ function applyMcpBranding(branding) {
 		truncated.textContent = more + translate('Some details are shortened. See the response in the chat.')
 	}
 
+	function renderReply(isPlan) {
+		const visible = isPlan && canMessage && reply.available
+		const feedback = {
+			sending: 'Sending…',
+			confirmed: 'Confirmation sent to the chat.',
+			cancelled: 'Cancellation sent to the chat.',
+			refused: 'The host refused the message. Try again or reply in the chat.',
+			uncertain: 'Delivery could not be verified. Check the chat before trying again.',
+			expired: 'This plan is no longer active in this card. Check the chat.',
+		}
+		replyActions.hidden = !visible
+		approval.disabled = cancellation.disabled = !visible || !reply.enabled
+		byId('mcp-plan-confirmation').textContent = translate(visible ? 'Nothing is saved until you confirm.' : 'To confirm, reply in the chat.')
+		byId('mcp-plan-confirmation').hidden = visible && Boolean(feedback[reply.status])
+		replyFeedback.textContent = visible && feedback[reply.status] ? translate(feedback[reply.status]) : ''
+	}
+
 	/** Clear stale contents when the host cancels or the result does not have a card. */
 	function clear(showUnavailable) {
+		reply.invalidate()
+		renderReply(false)
 		data = undefined
 		openingLink = linkError = false
 		page = 0
@@ -611,6 +754,7 @@ function applyMcpBranding(branding) {
 		version: '1',
 		tools: [],
 		onContext(context) {
+			reply.context(context.toolInfo)
 			translate = applyMcpAppContext(context, dictionary)
 			applyMcpBranding(branding)
 			render()
@@ -627,8 +771,10 @@ function applyMcpBranding(branding) {
 				clear(true)
 				return
 			}
+			const nextCard = { ...model, rows: visibleRows, url: receiptUrl(model) }
+			if (!reply.result(result.structuredContent, nextCard, readable)) return
 			openingLink = linkError = false
-			data = { ...model, rows: visibleRows, url: receiptUrl(model) }
+			data = nextCard
 			page = 0
 			render()
 		},
@@ -636,8 +782,20 @@ function applyMcpBranding(branding) {
 			cancelled = true
 			clear(true)
 		},
+		onTeardown() {
+			cancelled = true
+			clear(false)
+		},
 	})
 
+	for (const [button, choice] of [[approval, 'confirmed'], [cancellation, 'cancelled']]) {
+		button.addEventListener('click', async (event) => {
+			if (!canMessage || data?.mode !== 'plan' || !reply.enabled || event?.isTrusted !== true) return
+			const cardAtClick = data
+			await reply.send(event, choice, bridge, translate, document.documentElement.lang, render)
+			if (data === cardAtClick && !button.disabled) button.focus()
+		})
+	}
 	linkButton.addEventListener('click', async () => {
 		if (!canOpenLinks || !data?.url || openingLink) return
 		const current = data
@@ -675,6 +833,7 @@ function applyMcpBranding(branding) {
 	applyMcpBranding(branding)
 	bridge.connect().then((capabilities) => {
 		canOpenLinks = !!capabilities?.openLinks
+		canMessage = !!capabilities?.message?.text
 		render()
 	}).catch(() => clear(true))
 })()

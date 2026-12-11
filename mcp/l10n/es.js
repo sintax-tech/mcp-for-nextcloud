@@ -3064,6 +3064,16 @@ OC.L10N.register(
     "Switch board" : "Cambiar de tablero",
     "Use this card in chat" : "Usar esta tarjeta en el chat",
     "Week" : "Semana",
-    "You participate" : "Participas"
+    "You participate" : "Participas",
+    "Cancel: %1$s for %2$s" : "Cancelo: %1$s de %2$s",
+    "Cancellation sent to the chat." : "Cancelación enviada al chat.",
+    "Confirm change" : "Confirmar cambio",
+    "Confirm: %1$s for %2$s" : "Confirmo: %1$s de %2$s",
+    "Confirmation sent to the chat." : "Confirmación enviada al chat.",
+    "Delivery could not be verified. Check the chat before trying again." : "No se pudo verificar el envío. Revisa el chat antes de volver a intentarlo.",
+    "Nothing is saved until you confirm." : "No se guarda nada hasta que confirmes.",
+    "Sending…" : "Enviando…",
+    "The host refused the message. Try again or reply in the chat." : "El cliente rechazó el mensaje. Inténtalo de nuevo o responde en el chat.",
+    "This plan is no longer active in this card. Check the chat." : "Este plan ya no está activo en esta tarjeta. Revisa el chat."
 },
 "nplurals=3; plural=n == 1 ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;");

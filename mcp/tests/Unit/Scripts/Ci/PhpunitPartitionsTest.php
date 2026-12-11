@@ -8,11 +8,14 @@ declare(strict_types=1);
 namespace OCA\Mcp\Tests\Unit\Scripts\Ci;
 
 use OCA\Mcp\Scripts\Ci\PhpunitCoverage;
+use OCA\Mcp\Scripts\Ci\PhpunitIntegration;
+use OCA\Mcp\Scripts\Ci\PhpunitPartitions;
 use OCA\Mcp\Scripts\Ci\PhpunitProfiles;
 use PHPUnit\Framework\TestCase;
 
 require_once __DIR__ . '/../../../../scripts/ci/PhpunitProfiles.php';
 require_once __DIR__ . '/../../../../scripts/ci/PhpunitCoverage.php';
+require_once __DIR__ . '/../../../../scripts/ci/PhpunitIntegration.php';
 
 /** The existing partition planner and verifier must account for every active identity without hiding omissions. */
 final class PhpunitPartitionsTest extends TestCase {
@@ -103,16 +106,85 @@ final class PhpunitPartitionsTest extends TestCase {
 		PhpunitCoverage::prepare($this->work, $filters);
 	}
 
+	/** @return void A selector that leaves an inventory identity without an owner fails before execution. */
+	public function testPrepareRejectsAnUnassignedIdentity(): void {
+		$filters = PhpunitProfiles::filters();
+		$filters['supported'] = '~^ExcludedExample~';
+		$this->expectException(\RuntimeException::class);
+		$this->expectExceptionMessage('Omitted or duplicated inventory identity: OCA\\Mcp\\Tests\\Unit\\ExampleTest');
+		PhpunitCoverage::prepare($this->work, $filters);
+	}
+
+	/** @return void A new test folder has an owner even before the integration group map is updated. */
+	public function testNewIntegrationDirectoryDefaultsToTheLastShard(): void {
+		$inventory = $this->integrationInventory();
+		$partitions = PhpunitCoverage::partition($inventory, PhpunitIntegration::filters(2));
+		self::assertSame([
+			1 => ['OCA\\Mcp\\Tests\\Integration\\Deck\\ExampleTest::testLifecycle'],
+			2 => ['OCA\\Mcp\\Tests\\Integration\\NewDirectory\\ExampleTest::testLifecycle'],
+		], $partitions);
+	}
+
+	/** @return void Assigning an actual directory to two explicit shards fails the shared inventory gate. */
+	public function testIntegrationMapRejectsAnOverlappingDirectory(): void {
+		$filters = PhpunitPartitions::directories('OCA\\Mcp\\Tests\\Integration\\', [1 => ['Deck'], 2 => ['Deck']], '3');
+		$this->expectException(\RuntimeException::class);
+		$this->expectExceptionMessage('Omitted or duplicated inventory identity: OCA\\Mcp\\Tests\\Integration\\Deck\\ExampleTest');
+		PhpunitCoverage::partition($this->integrationInventory(), $filters);
+	}
+
+	/** @return void The aggregate verifier refuses a missing shard report. */
+	public function testVerifyRejectsAMissingReport(): void {
+		$this->expectOutputRegex('/supported: 2 inventoried cases/');
+		PhpunitCoverage::prepare($this->work, PhpunitProfiles::filters());
+		unlink($this->work . '/supported.xml');
+		$this->expectException(\RuntimeException::class);
+		$this->expectExceptionMessage('Missing or empty report');
+		PhpunitCoverage::verify($this->work);
+	}
+
+	/** @return void A declared skip is counted while an unexpected skip fails. */
+	public function testVerifyRequiresTheExpectedSkip(): void {
+		$test = 'OCA\\Mcp\\Tests\\Integration\\Compat\\ExampleTest';
+		$id = $test . '::testUpgradeOnly';
+		$file = $this->work . '/probe.xml';
+		file_put_contents($file, '<testsuite><testcase class="' . $test . '" name="testUpgradeOnly"><skipped/></testcase></testsuite>');
+		$this->expectOutputRegex('/1 expected skips/');
+		PhpunitCoverage::verifyReports(['probe' => [$id]], ['probe' => $file], [$id]);
+		$this->expectException(\RuntimeException::class);
+		$this->expectExceptionMessage('Unexpected skipped test: ' . $id);
+		PhpunitCoverage::verifyReports(['probe' => [$id]], ['probe' => $file]);
+	}
+
 	/** @return void Run forwards the supported selector and startup limits to the existing PHPUnit command. */
 	public function testRunForwardsTheSupportedProfileToPhpunit(): void {
 		$app = $this->work . '/app';
 		mkdir($app . '/vendor/bin', recursive: true);
-		file_put_contents($app . '/vendor/bin/phpunit', '<?php file_put_contents($argv[2] . ".invocation", json_encode([$argv, ini_get("post_max_size"), ini_get("upload_max_filesize")]));');
+		file_put_contents($app . '/vendor/bin/phpunit', '<?php file_put_contents($argv[2] . ".invocation", json_encode([$argv, ini_get("post_max_size"), ini_get("upload_max_filesize"), ini_get("opcache.enable_cli")]));');
 		self::assertSame(0, PhpunitProfiles::run($app, $this->work, 'supported'));
-		[$args, $post, $upload] = json_decode(file_get_contents($this->work . '/phpunit.xml.invocation'), true, flags: JSON_THROW_ON_ERROR);
+		[$args, $post, $upload, $opcache] = json_decode(file_get_contents($this->work . '/phpunit.xml.invocation'), true, flags: JSON_THROW_ON_ERROR);
 		self::assertSame(['50M', '50M'], [$post, $upload]);
+		self::assertSame('1', $opcache);
 		self::assertContains(PhpunitProfiles::filters()['supported'], $args);
 		self::assertContains($this->work . '/supported.xml', $args);
+	}
+
+	/** @return void A failed child leaves the workflow red and does not hide the other reports. */
+	public function testRunGroupWaitsForEveryProfileAndPropagatesFailure(): void {
+		$app = $this->work . '/app';
+		mkdir($app . '/vendor/bin', recursive: true);
+		mkdir($app . '/tests/Unit/Contract/Oracle', recursive: true);
+		mkdir($this->work . '/without-intl');
+		$child = '<?php $report = $argv[array_search("--log-junit", $argv, true) + 1];'
+			. 'file_put_contents($report, basename($report)); exit(basename($report) === "recordings.xml" ? 7 : 0);';
+		file_put_contents($app . '/vendor/bin/phpunit', $child);
+		file_put_contents($app . '/tests/Unit/Contract/Oracle/OracleUnitRunner.php', $child);
+
+		$this->expectOutputRegex('/recordings \(exit 7\).*supported-rest \(exit 0\)/s');
+		self::assertSame(7, PhpunitProfiles::runGroup($app, $this->work, 'supported'));
+		foreach (PhpunitProfiles::groups()['supported'] as $profile) {
+			self::assertSame($profile . '.xml', file_get_contents($this->work . '/' . $profile . '.xml'));
+		}
 	}
 
 	/** @return void Unsupported run profiles fail before spawning PHPUnit or altering any report. */
@@ -120,5 +192,17 @@ final class PhpunitPartitionsTest extends TestCase {
 		$this->expectException(\RuntimeException::class);
 		$this->expectExceptionMessage('Unknown PHPUnit profile');
 		PhpunitProfiles::run(dirname(__DIR__, 4), $this->work, 'unrecognised');
+	}
+
+	/** @return string Temporary inventory with one mapped and one unmapped top-level directory. */
+	private function integrationInventory(): string {
+		$file = $this->work . '/integration.xml';
+		$xml = '<testCaseClassList>';
+		foreach (['Deck', 'NewDirectory'] as $directory) {
+			$class = 'OCA\\Mcp\\Tests\\Integration\\' . $directory . '\\ExampleTest';
+			$xml .= '<testCaseClass name="' . $class . '"><testCaseMethod name="testLifecycle" id="' . $class . '::testLifecycle"/></testCaseClass>';
+		}
+		file_put_contents($file, $xml . '</testCaseClassList>');
+		return $file;
 	}
 }

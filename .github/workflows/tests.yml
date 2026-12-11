@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
 # Verification-only CI: runs PHPUnit on every supported PHP version and checks the frontend and its packaged bundles.
-# It never publishes, releases or uploads anything.
+# It uploads PHPUnit reports for the coverage gate and never publishes or releases anything.
 
 name: Tests
 
@@ -21,13 +21,14 @@ concurrency:
 
 jobs:
   phpunit:
-    name: PHPUnit (PHP ${{ matrix.php-version }})
+    name: PHPUnit (PHP ${{ matrix.php-version }} · ${{ matrix.group }})
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
         php-version: ['8.2', '8.3', '8.4', '8.5']
+        group: [dev-r4, dev-rest, supported]
     steps:
       - name: Check out the repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -51,28 +52,59 @@ jobs:
         run: composer install --no-interaction --no-progress
         working-directory: mcp
       - name: Inventory the complete official suite and prove complementary partitions
-        run: php scripts/ci/phpunit.php prepare "$RUNNER_TEMP/phpunit"
+        run: php scripts/ci/phpunit.php prepare "$RUNNER_TEMP/phpunit" sharded
         working-directory: mcp
-      - name: Run the seven frozen flows without intl through OracleUnitRunner (8M)
-        if: success() || failure()
-        run: php scripts/ci/phpunit.php run "$RUNNER_TEMP/phpunit" oracle
+      - name: Run the assigned profiles
+        env:
+          PHPUNIT_GROUP: ${{ matrix.group }}
+        run: php scripts/ci/phpunit.php run-group "$RUNNER_TEMP/phpunit" "$PHPUNIT_GROUP"
         working-directory: mcp
-      - name: Run request-limit recordings (8M)
-        if: success() || failure()
-        run: php scripts/ci/phpunit.php run "$RUNNER_TEMP/phpunit" recordings
-        working-directory: mcp
-      - name: Run development-script tests in their own process (2G)
-        if: success() || failure()
-        run: php scripts/ci/phpunit.php run "$RUNNER_TEMP/phpunit" dev
-        working-directory: mcp
-      - name: Run the supported runtime with intl, gd, zip and 50M uploads
-        if: success() || failure()
-        run: php scripts/ci/phpunit.php run "$RUNNER_TEMP/phpunit" supported
-        working-directory: mcp
+      - name: Upload PHPUnit inventory and reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: phpunit-reports-${{ matrix.php-version }}-${{ matrix.group }}
+          path: |
+            ${{ runner.temp }}/phpunit/inventory.xml
+            ${{ runner.temp }}/phpunit/oracle.xml
+            ${{ runner.temp }}/phpunit/recordings.xml
+            ${{ runner.temp }}/phpunit/dev-*.xml
+            ${{ runner.temp }}/phpunit/supported-*.xml
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 30
+
+  verify:
+    name: Verify PHPUnit coverage on every PHP version
+    needs: phpunit
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Set up PHP for the coverage verifier
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2 (2.40.0)
+        with:
+          php-version: '8.2'
+          extensions: simplexml
+          coverage: none
+      - name: Download reports from this run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --pattern 'phpunit-reports-*' --dir "$RUNNER_TEMP/phpunit-reports"
       - name: Prove every inventoried test executed exactly once
-        if: always()
-        run: php scripts/ci/phpunit.php verify "$RUNNER_TEMP/phpunit"
-        working-directory: mcp
+        shell: bash
+        env:
+          MATRIX_RESULT: ${{ needs.phpunit.result }}
+        run: |
+          php mcp/scripts/ci/phpunit.php verify-unit-matrix "$RUNNER_TEMP/phpunit-reports" | tee -a "$GITHUB_STEP_SUMMARY"
+          test "$MATRIX_RESULT" = success
 
   # ubuntu-latest (26.04) ships libxml2 2.15, whose HTML5 tokenizer is the only parser the phpunit job sees.
   # Ubuntu 24.04, Debian 12/13 and the official Nextcloud images still parse HTML with legacy libxml2 (< 2.14).

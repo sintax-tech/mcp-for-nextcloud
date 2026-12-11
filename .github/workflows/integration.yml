@@ -9,7 +9,8 @@
 
 name: Integration
 
-# Eight verification jobs: NC34–35 on MariaDB, plus NC35 on PostgreSQL and SQLite, fresh and upgrade.
+# Eight sharded cells: NC34–35 on MariaDB, plus NC35 on PostgreSQL and SQLite, fresh and upgrade.
+# Each shard has its own runner and containers. The two v1.5.0 probes keep their existing filter.
 # Branches other than main run through a pull request or by hand.
 on:
   push:
@@ -28,31 +29,48 @@ concurrency:
 
 jobs:
   integration:
-    name: NC ${{ matrix.cell.nc }} · ${{ matrix.cell.db }} · ${{ matrix.mode }}${{ matrix.baseline && format(' · {0}', matrix.baseline) || '' }}
+    name: NC ${{ matrix.cell.nc }} · ${{ matrix.cell.db }} · ${{ matrix.mode }}${{ matrix.baseline && format(' · {0}', matrix.baseline) || format(' · {0}/{1}', matrix.shard, matrix.cell.shards[matrix.mode] || 2) }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 75
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
         mode: [fresh, upgrade]
+        shard: [1, 2]
         cell:
           - nc: '34'
             db: mariadb
             nc_image: nextcloud:34.0.4-apache@sha256:0e5688ba0988b9112cf03f9c6bab53eccb466d278435f6596f16c1f25acacf74
             db_image: mariadb:10.11.19@sha256:7db29378d4fdab73f8123bbc2b48905c90d1a4b00cf848b028f1e81e623257f2
-          - nc: '35'
+          - &nc35_mariadb
+            nc: '35'
             db: mariadb
             nc_image: nextcloud:35.0.1-apache@sha256:8f2f0e93aca5e9457019933936dea1f313052e72c696b4aecb31580a208b859f
             db_image: mariadb:10.11.19@sha256:7db29378d4fdab73f8123bbc2b48905c90d1a4b00cf848b028f1e81e623257f2
-          - nc: '35'
+            shards: {fresh: 3}
+          - &nc35_pgsql
+            nc: '35'
             db: pgsql
             nc_image: nextcloud:35.0.1-apache@sha256:8f2f0e93aca5e9457019933936dea1f313052e72c696b4aecb31580a208b859f
             db_image: postgres:16.15@sha256:ca0bd484cb98bf4b24eb1010e73fb3fcbd6714d240fbc1a10eea5b7dbecb641d
+            shards: {fresh: 3, upgrade: 4}
           - nc: '35'
             db: sqlite
             nc_image: nextcloud:35.0.1-apache@sha256:8f2f0e93aca5e9457019933936dea1f313052e72c696b4aecb31580a208b859f
             db_image: ''
         include:
+          - mode: fresh
+            shard: 3
+            cell: *nc35_mariadb
+          - mode: fresh
+            shard: 3
+            cell: *nc35_pgsql
+          - mode: upgrade
+            shard: 3
+            cell: *nc35_pgsql
+          - mode: upgrade
+            shard: 4
+            cell: *nc35_pgsql
           - mode: upgrade
             baseline: v1.5.0
             cell:
@@ -61,6 +79,7 @@ jobs:
               nc_image: nextcloud:34.0.4-apache@sha256:0e5688ba0988b9112cf03f9c6bab53eccb466d278435f6596f16c1f25acacf74
               db_image: mariadb:10.11.19@sha256:7db29378d4fdab73f8123bbc2b48905c90d1a4b00cf848b028f1e81e623257f2
               probe: calendar-fold
+            shard: 0
           - mode: upgrade
             baseline: v1.5.0
             cell:
@@ -69,6 +88,7 @@ jobs:
               nc_image: nextcloud:35.0.1-apache@sha256:8f2f0e93aca5e9457019933936dea1f313052e72c696b4aecb31580a208b859f
               db_image: mariadb:10.11.19@sha256:7db29378d4fdab73f8123bbc2b48905c90d1a4b00cf848b028f1e81e623257f2
               probe: calendar-fold
+            shard: 0
     env:
       MCP_IT_NC: ${{ matrix.cell.nc }}
       MCP_IT_NC_IMAGE: ${{ matrix.cell.nc_image }}
@@ -76,6 +96,9 @@ jobs:
       MCP_IT_DB_IMAGE: ${{ matrix.cell.db_image }}
       MCP_IT_MODE: ${{ matrix.mode }}
       MCP_IT_BASELINE: v1.2.5
+      MCP_IT_CI_REPORTS: '1'
+      MCP_IT_SHARD: ${{ matrix.shard }}
+      MCP_IT_SHARDS: ${{ matrix.cell.shards[matrix.mode] || 2 }}
       # Official archives are SHA-256 checked by harness.sh and each app cell.
       # Collectives 4.7.1; Tables 2.2.2 (NC34), 2.3.2 (NC35).
       MCP_IT_WITH_DECK: '1'
@@ -128,14 +151,56 @@ jobs:
       - name: Collect logs
         if: always()
         run: sh "$HARNESS" collect
+      - name: Upload integration inventory and report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: integration-reports-nc${{ matrix.cell.nc }}-${{ matrix.cell.db }}-${{ matrix.mode }}${{ matrix.baseline && format('-{0}', matrix.baseline) || format('-shard-{0}', matrix.shard) }}
+          path: ${{ runner.temp }}/mcp-it/coverage
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 30
       - name: Upload logs
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: integration-nc${{ matrix.cell.nc }}-${{ matrix.cell.db }}-${{ matrix.mode }}${{ matrix.baseline && format('-{0}', matrix.baseline) || '' }}
+          name: integration-nc${{ matrix.cell.nc }}-${{ matrix.cell.db }}-${{ matrix.mode }}${{ matrix.baseline && format('-{0}', matrix.baseline) || format('-shard-{0}', matrix.shard) }}
           path: ${{ runner.temp }}/mcp-it/artifacts
           if-no-files-found: ignore
+          overwrite: true
           retention-days: 14
       - name: Clean up the disposable Mail server
         if: always()
         run: sh mcp/tests/Integration/ci/mail-cell.sh cleanup
+
+  verify:
+    name: Verify integration coverage in every cell
+    needs: integration
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Set up PHP for the coverage verifier
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2 (2.40.0)
+        with:
+          php-version: '8.2'
+          extensions: simplexml
+          coverage: none
+      - name: Download reports from this run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --pattern 'integration-reports-*' --dir "$RUNNER_TEMP/integration-reports"
+      - name: Prove every inventoried test was reported exactly once
+        shell: bash
+        env:
+          MATRIX_RESULT: ${{ needs.integration.result }}
+        run: |
+          php mcp/scripts/ci/phpunit.php verify-integration-matrix "$RUNNER_TEMP/integration-reports" | tee -a "$GITHUB_STEP_SUMMARY"
+          test "$MATRIX_RESULT" = success

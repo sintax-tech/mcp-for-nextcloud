@@ -7,6 +7,8 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Scripts\Ci;
 
+require_once __DIR__ . '/PhpunitPartitions.php';
+
 /** Explicit startup profiles for the same complete PHPUnit inventory. */
 final class PhpunitProfiles {
 	/** @var list<string> Frozen flows whose dates were recorded without intl. */
@@ -25,15 +27,38 @@ final class PhpunitProfiles {
 		'FilesUploadRestoreEffectsContractTest::testUploadAndTheCreateRoute',
 	];
 
-	/** @return array<string,string> Complementary PHPUnit filters, evaluated again against actual JUnit output. */
-	public static function filters(): array {
+	/**
+	 * @param bool $sharded Whether to split dev and supported for the GitHub matrix.
+	 * @return array<string,string> Complementary PHPUnit filters, evaluated again against actual JUnit output.
+	 */
+	public static function filters(bool $sharded = false): array {
 		$prefix = 'OCA\\Mcp\\Tests\\Unit\\Contract\\EffectContracts\\';
 		$methods = static fn (array $names): string => '(?:' . implode('|', array_map(static fn (string $name): string => preg_quote($prefix . $name, '~'), $names)) . ')(?:$| with data set )';
 		$oracle = $methods(self::ORACLE);
 		$recordings = $methods(self::RECORDINGS);
-		$dev = preg_quote('OCA\\Mcp\\Tests\\Unit\\Scripts\\Dev\\', '~');
-		return ['oracle' => '~^' . $oracle . '~', 'recordings' => '~^' . $recordings . '~',
-			'dev' => '~^' . $dev . '~', 'supported' => '~^(?!(?:' . $oracle . '|' . $recordings . '|' . $dev . '))~'];
+		$unit = 'OCA\\Mcp\\Tests\\Unit\\';
+		$devNamespace = $unit . 'Scripts\\Dev\\';
+		$dev = preg_quote($devNamespace, '~');
+		$supported = '(?!(?:' . $oracle . '|' . $recordings . '|' . $dev . '))';
+		$profiles = ['oracle' => '~^' . $oracle . '~', 'recordings' => '~^' . $recordings . '~'];
+		if (!$sharded) {
+			return $profiles + ['dev' => '~^' . $dev . '~', 'supported' => '~^' . $supported . '~'];
+		}
+		// R4 alone took 9:15 in the 8.5 CI baseline. New dev classes go into dev-rest.
+		$r4 = preg_quote($devNamespace . 'MoveEquivalenceR4RepositoryTest::', '~');
+		return $profiles + [
+			'dev-r4' => '~^' . $r4 . '~',
+			'dev-rest' => '~^(?!' . $r4 . ')' . $dev . '~',
+		] + PhpunitPartitions::directories($unit, ['supported-modules' => ['Modules', 'Access']], 'supported-rest', $supported);
+	}
+
+	/** @return array<string,list<string>> Profiles run concurrently by each CI job for one PHP version. */
+	public static function groups(): array {
+		return [
+			'dev-r4' => ['dev-r4'],
+			'dev-rest' => ['dev-rest'],
+			'supported' => ['oracle', 'recordings', 'supported-modules', 'supported-rest'],
+		];
 	}
 
 	/**
@@ -90,24 +115,74 @@ final class PhpunitProfiles {
 	 * @return int Exact PHPUnit or wrapper status.
 	 */
 	public static function run(string $app, string $work, string $profile): int {
-		$filter = self::filters()[$profile] ?? throw new \RuntimeException('Unknown PHPUnit profile');
+		return proc_close(self::startProfile($app, $work, $profile, [STDIN, STDOUT, STDERR]));
+	}
+
+	/**
+	 * Runs the job's profiles in separate PHP processes and waits for each result.
+	 * @param string $app App directory.
+	 * @param string $work Disposable report directory.
+	 * @param string $group Workflow group.
+	 * @return int First nonzero exit status or zero if all profiles succeed.
+	 */
+	public static function runGroup(string $app, string $work, string $group): int {
+		$profiles = self::groups()[$group] ?? throw new \RuntimeException('Unknown PHPUnit group: ' . $group);
+		if (count($profiles) === 1) {
+			return self::run($app, $work, $profiles[0]);
+		}
+		$processes = [];
+		$status = 0;
+		try {
+			foreach ($profiles as $profile) {
+				$processes[$profile] = self::startProfile($app, $work, $profile, [
+					STDIN, ['file', $work . '/' . $profile . '.log', 'w'], ['redirect', 1],
+				]);
+			}
+		} finally {
+			foreach ($processes as $profile => $process) {
+				$exit = proc_close($process);
+				echo "\n--- PHPUnit $profile (exit $exit) ---\n";
+				readfile($work . '/' . $profile . '.log');
+				if ($status === 0) {
+					$status = $exit;
+				}
+			}
+		}
+		return $status;
+	}
+
+	/**
+	 * Starts one profile with its own startup limits and report.
+	 * @param string $app App directory.
+	 * @param string $work Disposable report directory.
+	 * @param string $profile PHPUnit profile.
+	 * @param array $descriptors Child process input, output and error streams.
+	 * @return resource Started PHPUnit process.
+	 */
+	private static function startProfile(string $app, string $work, string $profile, array $descriptors) {
+		$filter = self::filters()[$profile] ?? self::filters(sharded: true)[$profile] ?? throw new \RuntimeException('Unknown PHPUnit profile');
 		$environment = getenv();
+		$php = [PHP_BINARY, '-d', 'opcache.enable_cli=1'];
 		if ($profile === 'oracle') {
 			$environment['PHP_INI_SCAN_DIR'] = $work . '/without-intl';
-			$command = [PHP_BINARY, $app . '/tests/Unit/Contract/Oracle/OracleUnitRunner.php'];
+			$command = [...$php, $app . '/tests/Unit/Contract/Oracle/OracleUnitRunner.php'];
 		} else {
 			foreach (['intl', 'gd', 'zip', 'mbstring', 'pdo_sqlite'] as $extension) {
 				if (!extension_loaded($extension)) { throw new \RuntimeException('Missing extension: ' . $extension); }
 			}
 			$limit = $profile === 'recordings' ? '8M' : '50M';
-			$command = [PHP_BINARY, '-d', 'post_max_size=' . $limit, '-d', 'upload_max_filesize=' . $limit, $app . '/vendor/bin/phpunit',
+			$command = [...$php, '-d', 'post_max_size=' . $limit, '-d', 'upload_max_filesize=' . $limit, $app . '/vendor/bin/phpunit',
 				'-c', $work . '/phpunit.xml', '--do-not-cache-result'];
 		}
-		if ($profile === 'dev' && !function_exists('pcntl_alarm')) {
+		if (str_starts_with($profile, 'dev') && !function_exists('pcntl_alarm')) {
 			fwrite(STDERR, "Warning: pcntl is unavailable; dev test timeouts are disabled.\n");
 		}
-		return self::execute([...$command, '--filter', $filter,
-			'--log-junit', $work . '/' . $profile . '.xml'], $environment);
+		$process = proc_open([...$command, '--filter', $filter, '--cache-directory', $work . '/cache/' . $profile,
+			'--log-junit', $work . '/' . $profile . '.xml'], $descriptors, $pipes, null, $environment);
+		if (!is_resource($process)) {
+			throw new \RuntimeException('Cannot start PHPUnit profile: ' . $profile);
+		}
+		return $process;
 	}
 
 	/**

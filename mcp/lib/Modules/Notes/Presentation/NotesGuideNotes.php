@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Notes\Presentation;
 
+use OCA\Mcp\Mcp\Guide\ToolGuideNote;
 use OCA\Mcp\Modules\Notes\Locating\NotesRepository;
 
 /** What the Notes schemas cannot say, for mcp_guide: how a note is named and what the module refuses to do. */
@@ -16,11 +17,11 @@ final class NotesGuideNotes {
 	}
 
 	/**
-	 * @return list<string> behaviour notes of the Notes tools, in English
+	 * @return list<string|ToolGuideNote> behaviour notes of the Notes tools, in English
 	 */
 	public static function notes(): array {
 		return [
-			new \OCA\Mcp\Mcp\Guide\ToolGuideNote(['notes_create', 'notes_edit', 'notes_move'], 'In compatible chats, a receipt can link to a readable note in Nextcloud.', requiresChatApps: true),
+			new ToolGuideNote(['notes_create', 'notes_edit', 'notes_move'], 'In compatible chats, a receipt can link to a readable note in Nextcloud.', requiresChatApps: true),
 			'A note is addressed by the `id` notes_list or notes_search returns, not by its title; the title is the file name and '
 				. 'the category is the subfolder it sits in.',
 			'Use notes_search to find notes by keyword in title or Markdown content.',

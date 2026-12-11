@@ -62,13 +62,19 @@ final class WriteReceiptLinksContractTest extends TestCase {
 		self::assertArrayNotHasKey('openUrl', $result['structuredContent']);
 	}
 
-	/** @return void a receipt's generic URL is never used, and a different generated origin is refused */
+	/** @return void refuse unavailable routes, inaccessible items and destinations outside the instance */
 	public function testDestinationMustBeCurrentReadableAndOnTheInstance(): void {
-		foreach (['external', 'other webroot', 'denied', 'hidden', 'changed', 'uncertain', 'unsupported'] as $reason) {
+		$destinations = [
+			'external' => 'https://outside.example/cloud/f/42',
+			'other webroot' => 'https://cloud.example/another-app/f/42',
+			'missing route in webroot' => 'https://cloud.example/cloud/',
+			'missing route at root' => 'https://cloud.example/',
+		];
+		foreach ([...array_keys($destinations), 'denied', 'hidden', 'changed', 'uncertain', 'unsupported'] as $reason) {
 			$generator = $this->createMock(IURLGenerator::class);
-			$generator->method('getAbsoluteURL')->willReturn('https://cloud.example/cloud/');
-			$generator->expects(in_array($reason, ['external', 'other webroot'], true) ? self::once() : self::never())->method('linkToRouteAbsolute')
-				->willReturn($reason === 'other webroot' ? 'https://cloud.example/another-app/f/42' : 'https://outside.example/cloud/f/42');
+			$generator->method('getAbsoluteURL')->willReturn($reason === 'missing route at root' ? 'https://cloud.example/' : 'https://cloud.example/cloud/');
+			$generator->expects(isset($destinations[$reason]) ? self::once() : self::never())->method('linkToRouteAbsolute')
+				->willReturn($destinations[$reason] ?? '');
 			$data = ['path' => '/Example.txt', 'etag' => $reason === 'changed' ? 'old' : 'current',
 				'verified' => $reason !== 'uncertain', 'url' => 'https://outside.example/open'];
 			$tool = $reason === 'unsupported' ? 'files_delete' : 'files_edit';

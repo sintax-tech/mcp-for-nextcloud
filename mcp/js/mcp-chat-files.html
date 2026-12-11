@@ -558,13 +558,15 @@ function mcpFileTrail(trail, ancestors, open) {
 }
 
 /** Send the chosen path visibly when supported; retain the id in the legacy context fallback. */
-async function shareMcpFile(bridge, file, translate, isCurrent) {
-	try {
-		const text = translate('I selected the file {path}').replace('{path}', () => file.path)
-		const response = await bridge.sendMessage([{ type: 'text', text }])
-		if (!response?.isError) return 'Sent to the conversation.'
-	} catch {
-		// Some MCP Apps hosts reject messages from an embedded view.
+async function shareMcpFile(bridge, file, translate, isCurrent, canMessage) {
+	if (canMessage) {
+		try {
+			const text = translate('I selected the file {path}').replace('{path}', () => file.path)
+			const response = await bridge.sendMessage([{ type: 'text', text }])
+			if (!response?.isError) return 'Sent to the conversation.'
+		} catch {
+			// The host may refuse a message even when it advertises support.
+		}
 	}
 	if (!isCurrent()) return
 	const response = await bridge.updateModelContext({ structuredContent: { selected_file: file } })
@@ -597,6 +599,7 @@ async function shareMcpFile(bridge, file, translate, isCurrent) {
 	let initialTimeout
 	let connected = false
 	let canBrowse = false
+	let canMessage = false
 	let pending
 	let status = 'Loading files…'
 	let preview
@@ -849,7 +852,7 @@ async function shareMcpFile(bridge, file, translate, isCurrent) {
 	element('select').addEventListener('click', () => {
 		const { path, id } = preview.file
 		preview.status = 'Adding file to the chat…'
-		run((isCurrent) => shareMcpFile(bridge, { path, id }, translate, isCurrent), (message) => {
+		run((isCurrent) => shareMcpFile(bridge, { path, id }, translate, isCurrent, canMessage), (message) => {
 			preview.selected = true
 			preview.status = message
 		}, () => { preview.status = 'Could not select this file for the chat.' })
@@ -859,6 +862,7 @@ async function shareMcpFile(bridge, file, translate, isCurrent) {
 	bridge.connect().then((capabilities) => {
 		connected = true
 		canBrowse = !!capabilities?.serverTools
+		canMessage = !!capabilities?.message?.text
 		if (awaitingInitial) initialTimeout = window.setTimeout(() => {
 			loading = false
 			status = 'See the file list in the chat.'

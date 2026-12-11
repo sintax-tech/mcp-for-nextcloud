@@ -128,13 +128,14 @@
 			const tick = startDay !== endDay && previousDay !== day ? day + ' · ' + clock.format(start) : clock.format(start)
 			const gap = Math.max(0, start - coveredThrough)
 			const span = end - start
-			renderSlot(list, slot, { time, tick, gap, span, canChoose, focused })
+			const accessibleDay = startDay === endDay ? '' : day
+			renderSlot(list, slot, { time, accessibleDay, tick, gap, span, canChoose, focused })
 			previousDay = day
 			coveredThrough = Math.max(coveredThrough, end)
 		}
 	}
 
-	function renderSlot(list, slot, { time, tick, gap, span, canChoose, focused }) {
+	function renderSlot(list, slot, { time, accessibleDay, tick, gap, span, canChoose, focused }) {
 		const item = document.createElement('li')
 		const position = document.createElement('span')
 		position.className = 'mcp-tick'
@@ -149,6 +150,12 @@
 		if (gap > 0) item.style.setProperty('--mcp-gap-height', Math.min(34, gap / 3600000 * 12) + 'px')
 		const label = document.createElement('span')
 		label.textContent = time
+		if (!selectable && accessibleDay) {
+			const day = document.createElement('span')
+			day.className = 'mcp-visually-hidden'
+			day.textContent = accessibleDay + ', '
+			control.append(day)
+		}
 		const status = document.createElement('span')
 		status.textContent = translate(chosen ? 'Selected' : statusLabels[slot.status])
 		control.append(label, status)
@@ -157,7 +164,7 @@
 		if (!selectable) return
 		control.type = 'button'
 		control.dataset.start = slot.start
-		control.setAttribute('aria-label', time + ', ' + translate('Free'))
+		control.setAttribute('aria-label', [accessibleDay, time, translate('Free')].filter(Boolean).join(', '))
 		control.setAttribute('aria-pressed', String(chosen))
 		enable(control, canChoose && !chosen)
 		control.addEventListener('click', () => {

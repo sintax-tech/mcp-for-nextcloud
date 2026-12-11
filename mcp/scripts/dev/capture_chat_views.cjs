@@ -64,7 +64,7 @@ function mount({ html, theme, fixture }) {
 		case 'ui/initialize':
 			send({ id: data.id, result: {
 				protocolVersion: '2026-01-26',
-				hostCapabilities: { serverTools: {} },
+				hostCapabilities: { serverTools: {}, message: { text: {} }, openLinks: {} },
 				hostContext: { theme, locale: 'en-US' },
 			} })
 			break

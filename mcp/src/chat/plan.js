@@ -26,6 +26,7 @@
 	let data
 	let page = 0
 	let cancelled = false
+	let canOpenLinks = false
 	let openingLink = false
 	let linkError = false
 	let translate = (text) => text
@@ -151,7 +152,7 @@
 		const isPlan = data.mode === 'plan'
 		const state = translate(isPlan ? 'Plan · nothing saved yet' : 'Done')
 		card.dataset.mode = byId('mcp-view-title').dataset.mode = data.mode
-		linkActions.hidden = !data.url
+		linkActions.hidden = !data.url || !canOpenLinks
 		linkButton.hidden = linkActions.hidden
 		linkButton.disabled = openingLink
 		linkFeedback.textContent = linkError ? translate('Could not open this item in Nextcloud.') : ''
@@ -214,7 +215,7 @@
 	})
 
 	linkButton.addEventListener('click', async () => {
-		if (!data?.url || openingLink) return
+		if (!canOpenLinks || !data?.url || openingLink) return
 		const current = data
 		openingLink = true
 		linkError = false
@@ -248,5 +249,8 @@
 		}
 	})
 	applyMcpBranding(branding)
-	bridge.connect().catch(() => clear(true))
+	bridge.connect().then((capabilities) => {
+		canOpenLinks = !!capabilities?.openLinks
+		render()
+	}).catch(() => clear(true))
 })()

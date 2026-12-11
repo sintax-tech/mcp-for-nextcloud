@@ -21,6 +21,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later AND Apache-2.0
 		.mcp-timeline li { display: grid; grid-template-columns: minmax(3.4em, min(24%, 5em)) minmax(0, 1fr); gap: 0.55em; margin-block-start: var(--mcp-gap-height, 0); position: relative; }
 		.mcp-timeline li + li { border-block-start: 1px solid var(--mcp-line); padding-block-start: 3px; }
 		.mcp-tick { padding-block-start: 0.55em; color: var(--mcp-muted); font-size: 0.8em; font-variant-numeric: tabular-nums; }
+		.mcp-visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 		.mcp-slot {
 			display: flex;
 			flex-wrap: wrap;

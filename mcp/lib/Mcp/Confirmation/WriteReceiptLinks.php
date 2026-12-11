@@ -80,7 +80,7 @@ final class WriteReceiptLinks {
 		$origin = self::origin($url);
 		$base = $this->urls->getAbsoluteURL('/');
 		$webroot = rtrim((string)parse_url($base, PHP_URL_PATH), '/');
-		$path = (string)parse_url($url, PHP_URL_PATH);
+		$path = rtrim((string)parse_url($url, PHP_URL_PATH), '/');
 		return $origin !== null && $origin === self::origin($base) && str_starts_with($path, $webroot . '/') ? $url : null;
 	}
 

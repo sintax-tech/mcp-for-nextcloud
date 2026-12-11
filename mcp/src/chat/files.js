@@ -22,6 +22,7 @@
 	let initialTimeout
 	let connected = false
 	let canBrowse = false
+	let canMessage = false
 	let pending
 	let status = 'Loading files…'
 	let preview
@@ -274,7 +275,7 @@
 	element('select').addEventListener('click', () => {
 		const { path, id } = preview.file
 		preview.status = 'Adding file to the chat…'
-		run((isCurrent) => shareMcpFile(bridge, { path, id }, translate, isCurrent), (message) => {
+		run((isCurrent) => shareMcpFile(bridge, { path, id }, translate, isCurrent, canMessage), (message) => {
 			preview.selected = true
 			preview.status = message
 		}, () => { preview.status = 'Could not select this file for the chat.' })
@@ -284,6 +285,7 @@
 	bridge.connect().then((capabilities) => {
 		connected = true
 		canBrowse = !!capabilities?.serverTools
+		canMessage = !!capabilities?.message?.text
 		if (awaitingInitial) initialTimeout = window.setTimeout(() => {
 			loading = false
 			status = 'See the file list in the chat.'

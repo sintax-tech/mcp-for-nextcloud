@@ -77,10 +77,10 @@ function mount(brand = { name: 'Studio Cloud', accent: '#ffeb3b' }) {
 	function notify(method, params, source) {
 		deliver({ method: 'ui/notifications/' + method, params }, source)
 	}
-	async function initialize(hostContext) {
+	async function initialize(hostContext, hostCapabilities = { serverTools: {} }) {
 		const init = sends.at(-1)
 		assert.equal(init.method, 'ui/initialize')
-		deliver({ id: init.id, result: { protocolVersion: '2026-01-26', hostCapabilities: { serverTools: {} }, hostContext } })
+		deliver({ id: init.id, result: { protocolVersion: '2026-01-26', hostCapabilities, hostContext } })
 		await Promise.resolve()
 		await Promise.resolve()
 		assert.equal(sends.at(-1).method, 'ui/notifications/initialized')
@@ -230,7 +230,7 @@ test('the brand uses only the logo when available and falls back to the name', {
 
 test('only a receipt can open its dedicated server URL through the host', { skip }, async () => {
 	const view = mount()
-	await view.initialize({ locale: 'en' })
+	await view.initialize({ locale: 'en' }, { openLinks: {} })
 	const receiptUrl = 'https://nextcloud.example/nextcloud/f/42'
 	const result = (sample, openUrl) => ({
 		...sample,
@@ -255,4 +255,16 @@ test('only a receipt can open its dedicated server URL through the host', { skip
 	assert.equal(view.node('mcp-plan-link-feedback').text, 'Could not open this item in Nextcloud.')
 	assert.equal(view.node('mcp-plan-open').focused, true)
 	assert.equal(view.sends.some(({ method }) => method === 'tools/call'), false)
+})
+
+test('a receipt keeps its details but hides its link on a host without openLinks', { skip }, async () => {
+	const view = mount()
+	await view.initialize({ locale: 'en' })
+	const receipt = structuredClone(examples.receipt)
+	receipt.structuredContent.writeCard.openUrl = 'https://nextcloud.example/nextcloud/f/42'
+	view.notify('tool-result', receipt)
+	assert.equal(view.node('mcp-plan-card').hidden, false)
+	assert.equal(view.node('mcp-plan-open').hidden, true)
+	await view.node('mcp-plan-open').click()
+	assert.equal(view.sends.some(({ method }) => method === 'ui/open-link'), false)
 })

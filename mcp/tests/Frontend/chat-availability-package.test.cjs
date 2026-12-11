@@ -236,3 +236,37 @@ test('Today reads the server-provided range and unchecked gaps have no availabil
 	view.reply(request, { isError: true })
 	await pending
 })
+
+test('each time in a multi-day timeline includes its local date for screen readers', { skip }, async () => {
+	const view = await mount()
+	const page = view.fixture.result.structuredContent.calendarAvailability
+	const [busy, free, unknown] = page.slots
+	const nextDay = (iso) => {
+		const date = new Date(iso.slice(0, 10) + 'T00:00:00Z')
+		date.setUTCDate(date.getUTCDate() + 1)
+		return date.toISOString().slice(0, 10) + iso.slice(10)
+	}
+	const shift = (slot) => ({
+		...slot, start: nextDay(slot.start), end: nextDay(slot.end),
+		localStart: nextDay(slot.localStart), localEnd: nextDay(slot.localEnd),
+	})
+	const tomorrowFree = shift(free)
+	const tomorrowUnknown = shift(unknown)
+	page.slots = [busy, free, tomorrowFree, tomorrowUnknown]
+	page.end = nextDay(page.end)
+	view.open()
+
+	const date = new Intl.DateTimeFormat('en', {
+		timeZone: page.timezone, weekday: 'short', month: 'short', day: 'numeric', year: 'numeric',
+	})
+	const dateFor = (slot) => date.format(Date.parse(slot.start))
+	const [busyRow, freeButton, tomorrowButton, unknownRow] = view.slots()
+	assert.equal(freeButton.getAttribute('aria-label'), `${dateFor(free)}, 10:30 – 11:00, Free`)
+	assert.equal(tomorrowButton.getAttribute('aria-label'), `${dateFor(tomorrowFree)}, 10:30 – 11:00, Free`)
+	for (const [row, slot] of [[busyRow, busy], [unknownRow, tomorrowUnknown]]) {
+		const day = row.children[0]
+		assert.equal(day.className, 'mcp-visually-hidden')
+		assert.equal(day.getAttribute('aria-hidden'), undefined)
+		assert.equal(day.textContent, dateFor(slot) + ', ')
+	}
+})

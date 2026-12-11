@@ -15,6 +15,7 @@ use OCA\Mcp\Access\Excluding\Cards\CardProtectionReadProvider;
 use OCA\Mcp\Access\Excluding\Events\{CalendarEventProtectionProvider, CalendarOccurrenceProtectionProvider};
 use OCA\Mcp\Access\Policy\PolicyWriter;
 use OCA\Mcp\Mcp\Apps\{ChatAppResources, ChatAppsNegotiation, InstanceBranding};
+use OCA\Mcp\Mcp\Confirmation\WriteReceiptLinks;
 use OCA\Mcp\Mcp\Protocol\McpProtocol;
 use OCA\Mcp\Mcp\Protocol\ServerIdentity;
 use OCA\Mcp\Mcp\Prompts\PromptCatalog;
@@ -123,7 +124,7 @@ class Application extends App implements IBootstrap {
 			$c->get(LoggerInterface::class),
 			$c->get(GuestRestrictions::class),
 			$c->get(CapabilityRegistry::class),
-			$c->get(\OCA\Mcp\Mcp\Confirmation\WriteReceiptLinks::class),
+			$c->get(WriteReceiptLinks::class),
 		));
 		$context->registerService(InstanceBranding::class, static fn (ContainerInterface $c): InstanceBranding =>
 			ThemingBranding::fromDefaults($c->get(Defaults::class), $c->get(IConfig::class)));

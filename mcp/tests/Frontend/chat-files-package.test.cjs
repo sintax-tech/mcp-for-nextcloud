@@ -61,16 +61,13 @@ test('the installed Files browser opens folders and previews with native buttons
 	assert.equal(view.get('preview-status').textContent, 'Trecho do texto')
 	assert.equal(view.get('image').getAttribute('src'), undefined)
 	view.press(view.get('select'))
-	assert.equal(view.last.method, 'ui/message')
-	view.deliver({ id: view.last.id, error: { code: -32601, message: 'Host cannot send messages' } })
-	await turn()
 	assert.equal(view.last.method, 'ui/update-model-context')
 	assert.deepEqual(view.last.params, { structuredContent: { selected_file: { id: sample.textFile.id, path: sample.textPath } } })
 	view.deliver({ id: view.last.id, result: {} })
 	await turn()
 	assert.equal(view.get('preview-status').textContent, 'Arquivo selecionado para o chat.')
 	assert.equal(view.get('select').disabled, true)
-	assert.equal(view.messages.filter((message) => message.method === 'ui/message').length, 1)
+	assert.equal(view.messages.some(({ method }) => method === 'ui/message'), false)
 
 	view.press(view.get('close'))
 	view.get('query').value = 'revisão & #02'
@@ -195,7 +192,7 @@ test('dates use the local day near midnight UTC and file sizes show gigabytes', 
 test('tree results can be paged locally and selected when the host cannot proxy tools', { skip }, async () => {
 	const rows = [...sample.root.structuredContent.filesBrowser.entries, ...Array.from({ length: 9 }, () => sample.textFile)]
 	const result = { structuredContent: { filesBrowser: { kind: 'tree', path: '/', entries: rows, truncated: true } } }
-	const { view } = await start(result, 'en', {})
+	const { view } = await start(result, 'en', { message: { image: {} } })
 	assert.match(view.get('status').textContent, /reached its result limit/)
 	assert.equal(view.rows[0].querySelector('button').disabled, true)
 	view.press(view.get('next'))
@@ -204,10 +201,8 @@ test('tree results can be paged locally and selected when the host cannot proxy 
 	assert.equal(view.get('preview-status').textContent, 'Preview unavailable.')
 	assert.equal(view.last.method, 'ui/notifications/initialized')
 	view.press(view.get('select'))
-	assert.equal(view.last.method, 'ui/message')
-	view.deliver({ id: view.last.id, error: { code: -32601, message: 'Host cannot send messages' } })
-	await turn()
 	assert.equal(view.last.method, 'ui/update-model-context')
+	assert.equal(view.messages.some(({ method }) => method === 'ui/message'), false)
 	view.deliver({ id: view.last.id, result: {} })
 	await turn()
 })
@@ -219,7 +214,7 @@ test('file selection sends a visible localized message and only falls back if th
 		['es', 'Elegí el archivo ', { result: { isError: true } }],
 		['de', 'Ich habe die Datei ', { error: { code: -32000, message: 'Unsupported' } }],
 	]) {
-		const { view } = await start(sample.contractFiles, locale, { serverTools: {} })
+		const { view } = await start(sample.contractFiles, locale, { serverTools: {}, message: { text: {} } })
 		view.press(view.rows[1].querySelector('button'))
 		await answer(view, 'files_read', { path: sample.textPath }, sample.textPreview)
 		assert.equal(view.get('trail').querySelectorAll('button')[0].textContent, sample.directory.slice(1))

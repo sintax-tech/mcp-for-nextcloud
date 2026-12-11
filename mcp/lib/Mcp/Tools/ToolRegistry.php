@@ -33,15 +33,13 @@ use OCA\Mcp\Mcp\Tools\Validation\ArgumentValidator;
 use OCA\Mcp\Mcp\Tools\Validation\ChatAttachmentInput;
 
 /**
- * Single policy point for tools/list and tools/call: grant and app availability are re-read on every
- * request, and no tool that changes something runs without `confirm: true`.
- *
- * The two decisions are here and not in the modules on purpose. A module that forgets the check cannot
- * write anything by accident, and a new module is gated by writing `operation: 'create'` and nothing else.
+ * Central policy for tools/list and tools/call. Each request rechecks grants and app availability.
+ * The registry gates writes by the declared operation and requires `confirm: true`.
  */
 class ToolRegistry {
 	private ?ToolGuide $guide = null;
 	private ToolAccess $access;
+
 	/**
 	 * @param list<ToolModule> $modules explicit module list, in tools/list order
 	 * @param GuestRestrictions|null $guests the apps Guests allows a guest; null only in tests without Guests
@@ -55,7 +53,8 @@ class ToolRegistry {
 		private IUserManager $userManager,
 		private LoggerInterface $logger,
 		private ?GuestRestrictions $guests = null,
-		?CapabilityRegistry $capabilities = null, private ?WriteReceiptLinks $receiptLinks = null,
+		?CapabilityRegistry $capabilities = null,
+		private ?WriteReceiptLinks $receiptLinks = null,
 	) {
 		$this->access = new ToolAccess($policy, $appManager, $userManager, $guests, $capabilities ?? new CapabilityRegistry([], $logger));
 	}

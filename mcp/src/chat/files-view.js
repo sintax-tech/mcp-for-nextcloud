@@ -93,13 +93,15 @@ function mcpFileTrail(trail, ancestors, open) {
 }
 
 /** Send the chosen path visibly when supported; retain the id in the legacy context fallback. */
-async function shareMcpFile(bridge, file, translate, isCurrent) {
-	try {
-		const text = translate('I selected the file {path}').replace('{path}', () => file.path)
-		const response = await bridge.sendMessage([{ type: 'text', text }])
-		if (!response?.isError) return 'Sent to the conversation.'
-	} catch {
-		// Some MCP Apps hosts reject messages from an embedded view.
+async function shareMcpFile(bridge, file, translate, isCurrent, canMessage) {
+	if (canMessage) {
+		try {
+			const text = translate('I selected the file {path}').replace('{path}', () => file.path)
+			const response = await bridge.sendMessage([{ type: 'text', text }])
+			if (!response?.isError) return 'Sent to the conversation.'
+		} catch {
+			// The host may refuse a message even when it advertises support.
+		}
 	}
 	if (!isCurrent()) return
 	const response = await bridge.updateModelContext({ structuredContent: { selected_file: file } })

@@ -27,7 +27,7 @@ final class DeleteFolderPlanText {
 				return null;
 			}
 		}
-		return [Translator::t('Delete folder') . ': ' . PlanText::strong($plan['path'], PHP_INT_MAX),
+		return [Translator::t('Delete folder') . ': ' . PlanText::strongIdentifier($plan['path']),
 			Translator::t('Inspected tree: %s files, %s folders (including the source), %s bytes.', [$tree['files'], $tree['folders'], $tree['bytes']]),
 			DeleteMessages::supported(), ...\OCA\Mcp\Modules\Files\Deletion\DeletePlanText::notes($plan)];
 	}

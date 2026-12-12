@@ -18,6 +18,8 @@ final class PlanRenderer {
 	private const ENVELOPE_KEYS = ['tool', 'title', 'requiresConfirmation', 'message', 'action', 'etag', PlanState::ARGUMENT, 'warnings', 'lock', 'sharedCalendars', 'suggestedCalendar'];
 	/** Text writes show their size rather than disclosing complete contents through a diff or snippet. */
 	private const CONTENT_KEYS = ['content', 'old', 'new', 'diff'];
+	/** Reusable references in generic plan bodies. */
+	private const IDENTIFIERS = ['path', 'folderPath', 'backup', 'uid', 'etag', 'token', PlanState::ARGUMENT];
 	/** Longest generic value shown to the person. */
 	private const TEXT_MAX = 300;
 	/** Longest instruction for the model; it is server text, so it is cut only against abuse. */
@@ -139,11 +141,11 @@ final class PlanRenderer {
 	 */
 	private static function repeatData(array $plan): string {
 		$sentences = [];
-		$etag = isset($plan['etag']) && is_scalar($plan['etag']) ? PlanText::code((string)$plan['etag']) : '';
+		$etag = isset($plan['etag']) && is_scalar($plan['etag']) ? PlanText::identifier((string)$plan['etag'], code: true) : '';
 		if ($etag !== '') {
 			$sentences[] = Translator::t('To confirm, repeat the call with etag %s.', [$etag]);
 		}
-		$state = isset($plan[PlanState::ARGUMENT]) && is_scalar($plan[PlanState::ARGUMENT]) ? PlanText::code((string)$plan[PlanState::ARGUMENT]) : '';
+		$state = isset($plan[PlanState::ARGUMENT]) && is_scalar($plan[PlanState::ARGUMENT]) ? PlanText::identifier((string)$plan[PlanState::ARGUMENT], code: true) : '';
 		if ($state !== '') {
 			$sentences[] = Translator::t('To confirm, repeat the call with plan_state %s.', [$state]);
 		}
@@ -159,7 +161,7 @@ final class PlanRenderer {
 			if (!is_array($calendar) || !isset($calendar['path']) || !is_scalar($calendar['path'])) {
 				continue;
 			}
-			$path = PlanText::code((string)$calendar['path']);
+			$path = PlanText::identifier((string)$calendar['path'], code: true);
 			if ($path === '') {
 				continue;
 			}
@@ -194,14 +196,17 @@ final class PlanRenderer {
 				$lines[] = $prefix . self::label('moves') . ':';
 				foreach ($value as $move) {
 					if (is_array($move) && isset($move['from'], $move['to'])) {
-						$lines[] = str_repeat('  ', min($depth + 1, 2)) . '- ' . Translator::t('from %s → to %s', [self::text($move['from']), self::text($move['to'])]);
+						$lines[] = str_repeat('  ', min($depth + 1, 2)) . '- ' . Translator::t('from %s → to %s',
+							[PlanText::identifier(self::scalar($move['from'])), PlanText::identifier(self::scalar($move['to']))]);
 					}
 				}
 				continue;
 			}
 			$label = is_int($key) ? (string)($key + 1) : self::label($key);
 			if (!is_array($value)) {
-				$lines[] = $prefix . $label . ': ' . self::text($value);
+				$identifier = in_array($key, self::IDENTIFIERS, true)
+					|| (str_starts_with($tool, 'files_') && in_array($key, ['from', 'to', 'destination'], true));
+				$lines[] = $prefix . $label . ': ' . ($identifier ? PlanText::identifier(self::scalar($value)) : self::text($value));
 			} elseif (array_is_list($value) && count(array_filter($value, static fn (mixed $item): bool => !is_scalar($item) && $item !== null)) === 0) {
 				$items = array_filter($value, static fn (mixed $item): bool => $item !== null);
 				if ($items !== []) {

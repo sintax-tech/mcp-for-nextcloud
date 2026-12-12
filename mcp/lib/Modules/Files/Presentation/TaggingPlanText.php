@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Modules\Files\Presentation;
 
 use OCA\Mcp\L10n\Translator;
+use OCA\Mcp\Mcp\Confirmation\PlanText;
 
 /** Markdown lines of the files_set_tag plan, in the user's language. */
 final class TaggingPlanText {
@@ -25,7 +26,7 @@ final class TaggingPlanText {
 		if ($path === null || $name === null) {
 			return null;
 		}
-		[$what, $tag] = [PlanFormatting::bold($path), PlanFormatting::bold($name)];
+		[$what, $tag] = [PlanFormatting::path($path), PlanText::strongIdentifier($name)];
 		$assign = ($plan['change'] ?? null) === 'assign';
 		$lists = [
 			'- ' . Translator::t('Tags you can see on it now: %s.', [self::names($plan['tags_now'] ?? null)]),
@@ -51,7 +52,7 @@ final class TaggingPlanText {
 	 * @return string their names in bold, comma-separated, or the translated "none"
 	 */
 	private static function names(mixed $tags): string {
-		$names = array_map(static fn (array $tag): string => PlanFormatting::bold((string)($tag['name'] ?? '')),
+		$names = array_map(static fn (array $tag): string => PlanText::strongIdentifier((string)($tag['name'] ?? '')),
 			array_values(array_filter(is_array($tags) ? $tags : [], 'is_array')));
 		return $names === [] ? Translator::t('none') : implode(', ', $names);
 	}

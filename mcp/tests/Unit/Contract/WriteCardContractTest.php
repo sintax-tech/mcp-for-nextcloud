@@ -11,6 +11,7 @@ use OCA\Mcp\Mcp\Confirmation\{PlanCard, PlanChanged, PlanRenderer, WriteCardResu
 use OCA\Mcp\Mcp\Tools\{PreviewsWrites, RendersPlans, RendersReceiptFields, ToolModule, ToolRegistry};
 use OCA\Mcp\Mcp\Tools\Results\{ToolFailure, ToolResult};
 use OCA\Mcp\Tests\Unit\Contract\Oracle\ModuleBuilder;
+use OCA\Mcp\Tests\Unit\Support\HiddenText;
 use OCA\Mcp\Tests\Unit\{InMemoryConfig, OAuth\Storage\InMemoryOAuthStore};
 use OCP\App\IAppManager;
 use OCP\IUserManager;
@@ -113,6 +114,29 @@ final class WriteCardContractTest extends TestCase {
 		self::assertSame("**Create� $name**", $card['title']);
 		self::assertStringContainsString("/Visible/{$name}�.txt�", self::rows($card, 'target'));
 		self::assertDoesNotMatchRegularExpression('/[\x{E0041}\x{E0042}\x{200B}\x{202E}]/u', WriteCardResult::encode($card));
+	}
+
+	public function testFilePathIsExactInThePlanAndReceiptAndEscapedOnTheWire(): void {
+		$tool = 'files_create';
+		$path = '/Visible/Shared  report' . HiddenText::controls() . '.txt';
+		$plan = ['path' => $path];
+		$renderer = (new ModuleBuilder($this))->build(\OCA\Mcp\Modules\Files\FilesModule::class);
+		$registry = $this->registry($tool, $plan, ToolResult::json($plan), $renderer);
+
+		$preview = $registry->call($tool, [], 'alice', true);
+		$wire = ToolResult::encode($preview, pretty: false);
+		$decoded = json_decode($wire, true, flags: JSON_THROW_ON_ERROR);
+		self::assertStringContainsString($path, $decoded['content'][0]['text']);
+		self::assertSame($path, $decoded['structuredContent']['path']);
+		self::assertStringContainsString('/Visible/Shared  report�.txt', self::rows($decoded['structuredContent'][PlanCard::KEY], 'target'));
+		self::assertStringContainsString('report\u200b\udb40\udc41\u202e\u2028', $wire);
+		self::assertStringNotContainsString("\u{E0041}", $wire);
+
+		$receipt = $registry->call($tool, ['confirm' => true], 'alice', true);
+		$text = $receipt['content'][0]['text'];
+		self::assertSame($path, json_decode($text, true, flags: JSON_THROW_ON_ERROR)['path']);
+		self::assertStringContainsString('report\u200b\udb40\udc41\u202e\u2028', $text);
+		self::assertStringContainsString('report�.txt', self::rows($receipt['structuredContent'][PlanCard::KEY], 'target'));
 	}
 
 	/** A run of hidden controls stops before any character that should survive in the card. */

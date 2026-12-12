@@ -37,9 +37,7 @@ final class PlanCard {
 				continue;
 			}
 			foreach ($row as &$value) {
-				if ($mode === 'plan') {
-					$value = VisibleText::markFormatting($value);
-				}
+				$value = VisibleText::markControls($value, multiline: true);
 				if (strlen($value) > self::MAX_CELL_BYTES) {
 					$value = mb_strcut($value, 0, self::MAX_CELL_BYTES, 'UTF-8') . '…';
 					$truncated = true;
@@ -53,9 +51,7 @@ final class PlanCard {
 			}
 			$visible[] = $row;
 		}
-		if ($mode === 'plan') {
-			$title = VisibleText::markFormatting($title);
-		}
+		$title = VisibleText::markControls($title);
 		return ['mode' => $mode, 'title' => $title, 'rows' => $visible, 'truncated' => $truncated || $omitted > 0, 'omittedRows' => $omitted];
 	}
 

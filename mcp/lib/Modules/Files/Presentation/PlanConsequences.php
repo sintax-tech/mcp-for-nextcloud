@@ -18,7 +18,7 @@ final class PlanConsequences {
 	 */
 	public static function backup(array $plan): array {
 		$backup = PlanFormatting::text($plan, 'backup');
-		return $backup === null ? [] : ['- ' . Translator::t('A copy of the current file is saved first in %s.', [PlanFormatting::bold($backup)])];
+		return $backup === null ? [] : ['- ' . Translator::t('A copy of the current file is saved first in %s.', [PlanFormatting::path($backup)])];
 	}
 
 	/**

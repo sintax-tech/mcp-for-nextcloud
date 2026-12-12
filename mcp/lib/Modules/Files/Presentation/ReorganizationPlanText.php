@@ -21,7 +21,7 @@ final class ReorganizationPlanText {
 		if ($from === null || $to === null) {
 			return null;
 		}
-		$lines = [Translator::t('Copy %s to %s. The original stays where it is.', [PlanFormatting::bold($from), PlanFormatting::bold($to)]), ''];
+		$lines = [Translator::t('Copy %s to %s. The original stays where it is.', [PlanFormatting::path($from), PlanFormatting::path($to)]), ''];
 		if (isset($plan['nodes'])) {
 			$lines[] = '- ' . Translator::n('%n item, %s in total.', '%n items, %s in total.', (int)$plan['nodes'], [PlanFormatting::bytes((int)($plan['bytes'] ?? 0))]);
 		}
@@ -37,13 +37,13 @@ final class ReorganizationPlanText {
 		if ($path === null) {
 			return null;
 		}
-		$lines = [Translator::t('Create the folder %s.', [PlanFormatting::bold($path)]), ''];
+		$lines = [Translator::t('Create the folder %s.', [PlanFormatting::path($path)]), ''];
 		$levels = PlanFormatting::strings($plan['created'] ?? []);
 		if (count($levels) > 1) {
-			$lines[] = '- ' . Translator::t('Folders that will be created: %s', [implode(', ', array_map([PlanFormatting::class, 'bold'], $levels))]);
+			$lines[] = '- ' . Translator::t('Folders that will be created: %s', [implode(', ', array_map([PlanFormatting::class, 'path'], $levels))]);
 		}
 		if (isset($plan['createdIn']) && is_string($plan['createdIn'])) {
-			$lines[] = '- ' . Translator::t('Inside: %s', [PlanFormatting::bold($plan['createdIn'] === '' ? '/' : $plan['createdIn'])]);
+			$lines[] = '- ' . Translator::t('Inside: %s', [PlanFormatting::path($plan['createdIn'] === '' ? '/' : $plan['createdIn'])]);
 		}
 		return array_merge($lines, PlanConsequences::sharing($plan));
 	}
@@ -59,8 +59,8 @@ final class ReorganizationPlanText {
 			return null;
 		}
 		$lines = [($plan['isDir'] ?? false) === true
-			? Translator::t('Move the folder %s to %s.', [PlanFormatting::bold($from), PlanFormatting::bold($to)])
-			: Translator::t('Move %s to %s.', [PlanFormatting::bold($from), PlanFormatting::bold($to)]), ''];
+			? Translator::t('Move the folder %s to %s.', [PlanFormatting::path($from), PlanFormatting::path($to)])
+			: Translator::t('Move %s to %s.', [PlanFormatting::path($from), PlanFormatting::path($to)]), ''];
 		if (($plan['crossStorage'] ?? false) !== true && isset($plan['versions']) && is_int($plan['versions']) && $plan['versions'] > 0) {
 			$lines[] = '- ' . Translator::n('Its %n earlier version goes along.', 'Its %n earlier versions go along.', $plan['versions']);
 		}
@@ -91,13 +91,13 @@ final class ReorganizationPlanText {
 		if ($moving !== []) {
 			$lines = [Translator::n('Move %n item:', 'Move %n items:', count($moving)), ''];
 			foreach ($moving as $item) {
-				$lines[] = '- ' . PlanFormatting::bold((string)$item['from']) . ' → ' . PlanFormatting::bold((string)$item['to']);
+				$lines[] = '- ' . PlanFormatting::path((string)$item['from']) . ' → ' . PlanFormatting::path((string)$item['to']);
 			}
 		}
 		$created = [];
 		foreach ((array)($plan['mkdirs'] ?? []) as $dir) {
 			if (is_array($dir) && ($dir['willCreate'] ?? false) === true && isset($dir['path'])) {
-				$created[] = PlanFormatting::bold((string)$dir['path']);
+				$created[] = PlanFormatting::path((string)$dir['path']);
 			}
 		}
 		if ($created !== []) {
@@ -109,7 +109,7 @@ final class ReorganizationPlanText {
 			$lines[] = '';
 			$lines[] = Translator::t('Folders that cannot be created, so nothing of the batch runs:');
 			foreach ($refused as $dir) {
-				$lines[] = '- ' . PlanFormatting::bold((string)$dir['path']) . ' — ' . PlanFormatting::excerpt((string)$dir['reason']);
+				$lines[] = '- ' . PlanFormatting::path((string)$dir['path']) . ' — ' . PlanFormatting::excerpt((string)$dir['reason']);
 			}
 		}
 		foreach (['conflicts', 'denied'] as $key) {
@@ -123,7 +123,7 @@ final class ReorganizationPlanText {
 				: Translator::t('Not allowed by Nextcloud:');
 			foreach ($items as $item) {
 				$reason = isset($item['reason']) ? ' — ' . PlanFormatting::excerpt((string)$item['reason']) : '';
-				$lines[] = '- ' . PlanFormatting::bold((string)($item['from'] ?? '')) . ' → ' . PlanFormatting::bold((string)($item['to'] ?? '')) . $reason;
+				$lines[] = '- ' . PlanFormatting::path((string)($item['from'] ?? '')) . ' → ' . PlanFormatting::path((string)($item['to'] ?? '')) . $reason;
 			}
 		}
 		$shared = array_filter((array)($plan['shared'] ?? []), 'is_array');
@@ -131,7 +131,7 @@ final class ReorganizationPlanText {
 			$lines[] = '';
 			$lines[] = Translator::t('These items belong to someone else or are shared, so moving them also needs the shared-content confirmation:');
 			foreach ($shared as $item) {
-				$lines[] = '- ' . PlanFormatting::bold((string)($item['from'] ?? '')) . ' → ' . PlanFormatting::bold((string)($item['to'] ?? ''));
+				$lines[] = '- ' . PlanFormatting::path((string)($item['from'] ?? '')) . ' → ' . PlanFormatting::path((string)($item['to'] ?? ''));
 			}
 		}
 		$sharedDirs = array_filter((array)($plan['sharedDirs'] ?? []), static fn ($dir): bool => is_array($dir) && isset($dir['path']));
@@ -139,7 +139,7 @@ final class ReorganizationPlanText {
 			$lines[] = '';
 			$lines[] = Translator::t('Folders created in a shared location, which also need the shared-content confirmation:');
 			foreach ($sharedDirs as $dir) {
-				$lines[] = '- ' . PlanFormatting::bold((string)$dir['path']);
+				$lines[] = '- ' . PlanFormatting::path((string)$dir['path']);
 			}
 		}
 		if ($moving !== []) {
@@ -148,7 +148,7 @@ final class ReorganizationPlanText {
 		}
 		foreach ((array)($plan['crossStorageMoves'] ?? []) as $item) {
 			$lines[] = '';
-			$lines[] = PlanFormatting::bold((string)$item['from']) . ' → ' . PlanFormatting::bold((string)$item['to']);
+			$lines[] = PlanFormatting::path((string)$item['from']) . ' → ' . PlanFormatting::path((string)$item['to']);
 			array_push($lines, ...CrossStoragePlanText::lines($item));
 		}
 		if (($lines[0] ?? null) === '') {
@@ -168,13 +168,13 @@ final class ReorganizationPlanText {
 		$lines = [Translator::n('Undo a batch and put %n item back where it was:', 'Undo a batch and put %n items back where they were:', count($plan['undo'])), ''];
 		foreach ($plan['undo'] as $item) {
 			if (is_array($item) && isset($item['from'], $item['to'])) {
-				$lines[] = '- ' . PlanFormatting::bold((string)$item['to']) . ' → ' . PlanFormatting::bold((string)$item['from']);
+				$lines[] = '- ' . PlanFormatting::path((string)$item['to']) . ' → ' . PlanFormatting::path((string)$item['from']);
 			}
 		}
 		$removed = PlanFormatting::strings($plan['removed_dirs'] ?? []);
 		if ($removed !== []) {
 			$lines[] = '';
-			$lines[] = Translator::t('Empty folders the batch created will be removed: %s', [implode(', ', array_map([PlanFormatting::class, 'bold'], $removed))]);
+			$lines[] = Translator::t('Empty folders the batch created will be removed: %s', [implode(', ', array_map([PlanFormatting::class, 'path'], $removed))]);
 		}
 		$conflicts = array_filter((array)($plan['conflicts'] ?? []), 'is_array');
 		if ($conflicts !== []) {
@@ -182,7 +182,7 @@ final class ReorganizationPlanText {
 			$lines[] = Translator::t('The undo is blocked because these items changed since the batch:');
 			foreach ($conflicts as $item) {
 				$reason = isset($item['reason']) ? ' — ' . PlanFormatting::excerpt((string)$item['reason']) : '';
-				$lines[] = '- ' . PlanFormatting::bold((string)($item['to'] ?? $item['from'] ?? '')) . $reason;
+				$lines[] = '- ' . PlanFormatting::path((string)($item['to'] ?? $item['from'] ?? '')) . $reason;
 			}
 		}
 		return $lines;

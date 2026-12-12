@@ -18,7 +18,7 @@ final class FavoritePlanText {
 	public static function set(array $plan): ?array {
 		$path = PlanFormatting::text($plan, 'path');
 		if ($path === null || !is_bool($plan['favorite_now'] ?? null) || !is_bool($plan['favorite_after'] ?? null)) { return null; }
-		$what = PlanFormatting::bold($path);
+		$what = PlanFormatting::path($path);
 		$favorite = $plan['favorite_after'];
 		$action = ($plan['nothing_to_do'] ?? false) === true
 			? ($favorite ? Translator::t('Nothing to do: %s is already in your favorites.', [$what]) : Translator::t('Nothing to do: %s is not in your favorites.', [$what]))

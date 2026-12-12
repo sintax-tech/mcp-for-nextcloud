@@ -22,7 +22,7 @@ final class VersionPlanText {
 			return null;
 		}
 		$when = PlanFormatting::moment((string)$version['timestamp'], PlanFormatting::text($plan, 'timezone'));
-		$lines = [Translator::t('Bring %s back to the version of %s.', [PlanFormatting::bold($path), $when]), ''];
+		$lines = [Translator::t('Bring %s back to the version of %s.', [PlanFormatting::path($path), $when]), ''];
 		if (isset($version['size'])) {
 			$current = is_array($plan['current'] ?? null) && isset($plan['current']['size']) ? (int)$plan['current']['size'] : null;
 			$lines[] = '- ' . ($current === null

@@ -47,7 +47,7 @@ final class FileJoinMessages {
 	 * @return string the opening line of the plan, in the language of the current user
 	 */
 	public static function planJoining(string $path): string {
-		return Translator::t('You will join the Talk conversation of the file **%s** and stay in it as a participant.', [PlanText::inline($path)]);
+		return Translator::t('You will join the Talk conversation of the file **%s** and stay in it as a participant.', [PlanText::identifier($path)]);
 	}
 
 	/** @return string that the whole history becomes read, in the language of the current user */

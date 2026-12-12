@@ -28,10 +28,10 @@ final class ImportPlanText {
 		if ($path === null) {
 			return null;
 		}
-		$lines = [Translator::t('Save the chat attachment as the new file %s.', [PlanFormatting::bold($path)]), ''];
+		$lines = [Translator::t('Save the chat attachment as the new file %s.', [PlanFormatting::path($path)]), ''];
 		$folder = PlanFormatting::text($plan, 'folder');
 		if ($folder !== null) {
-			$lines[] = '- ' . Translator::t('Inside: %s', [PlanFormatting::bold($folder)]);
+			$lines[] = '- ' . Translator::t('Inside: %s', [PlanFormatting::path($folder)]);
 		}
 		$lines = array_merge($lines, self::attachment($plan));
 		$lines[] = '- ' . CreationMessages::planNewFileConsequence();
@@ -47,7 +47,7 @@ final class ImportPlanText {
 		if ($path === null) {
 			return null;
 		}
-		$lines = [Translator::t('Replace the content of %s with the chat attachment.', [PlanFormatting::bold($path)]), ''];
+		$lines = [Translator::t('Replace the content of %s with the chat attachment.', [PlanFormatting::path($path)]), ''];
 		$replaces = is_array($plan['replaces'] ?? null) ? $plan['replaces'] : [];
 		if (isset($replaces['size'])) {
 			$lines[] = '- ' . Translator::t('Current size: %s', [PlanFormatting::bytes((int)$replaces['size'])]);

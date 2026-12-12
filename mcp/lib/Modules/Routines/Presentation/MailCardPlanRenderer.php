@@ -20,7 +20,7 @@ final class MailCardPlanRenderer {
 		try {
 			[$file, $card] = array_column($plan['steps'], 'plan');
 			$lines = [Translator::t('From the email %s, in two steps, in this order:', [PlanText::strong((string)$plan['email']['message']['subject'])]),
-				'1. ' . Translator::t('Save the attachment %s as the new file %s.', [PlanText::strong((string)($file['name'] ?? $file['attachmentId'])), PlanText::strong((string)$file['path'], 1000)]),
+				'1. ' . Translator::t('Save the attachment %s as the new file %s.', [PlanText::strong((string)($file['name'] ?? $file['attachmentId'])), PlanText::strongIdentifier((string)$file['path'])]),
 				'2. ' . Translator::t('Create the card %s in the list %s of the board %s, owned by %s, with this text:', [
 					PlanText::strong((string)$card['card']['title']), PlanText::inline((string)($card['destination']['list'] ?? '')),
 					PlanText::inline((string)$card['destination']['board']), PlanText::inline((string)$card['destination']['ownerDisplayName'])]),

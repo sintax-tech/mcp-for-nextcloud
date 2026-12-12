@@ -20,7 +20,7 @@ final class CheckoutPlanText {
 		if ($path === null) {
 			return null;
 		}
-		$lines = [Translator::t('Prepare %s to be downloaded, changed and sent back.', [PlanFormatting::bold($path)]), ''];
+		$lines = [Translator::t('Prepare %s to be downloaded, changed and sent back.', [PlanFormatting::path($path)]), ''];
 		if (isset($plan['size'])) {
 			$lines[] = '- ' . Translator::t('Size: %s', [PlanFormatting::bytes((int)$plan['size'])]);
 		}

@@ -26,7 +26,7 @@ final class XlsxPlanText {
 		if ($path === null || $sheet === null || !is_array($plan['cells'] ?? null)) {
 			return null;
 		}
-		$lines = [Translator::t('Write %1$s cells in sheet %2$s of %3$s.', [count($plan['cells']), PlanFormatting::bold($sheet), PlanFormatting::bold($path)]), ''];
+		$lines = [Translator::t('Write %1$s cells in sheet %2$s of %3$s.', [count($plan['cells']), PlanFormatting::bold($sheet), PlanFormatting::path($path)]), ''];
 		foreach ($plan['cells'] as $cell) {
 			if (!is_array($cell) || !is_string($cell['cell'] ?? null)) {
 				return null;

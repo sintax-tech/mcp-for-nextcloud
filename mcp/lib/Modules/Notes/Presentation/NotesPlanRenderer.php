@@ -45,7 +45,7 @@ final class NotesPlanRenderer {
 		}
 
 		$title = $this->name($note['title']);
-		$category = isset($note['category']) && is_string($note['category']) ? PlanText::inline(trim($note['category'], '/')) : '';
+		$category = isset($note['category']) && is_string($note['category']) ? PlanText::identifier($note['category']) : '';
 
 		$lines = [];
 		if ($category !== '') {
@@ -88,7 +88,7 @@ final class NotesPlanRenderer {
 		}
 		$title = $this->name($title);
 
-		$category = PlanText::inline((string)($before['category'] ?? $after['category'] ?? ''));
+		$category = PlanText::identifier((string)($before['category'] ?? $after['category'] ?? ''));
 		$lines = [];
 		if ($category !== '') {
 			$lines[] = Translator::t('Edit note in *%s*: **%s**', [$category, $title]);
@@ -177,7 +177,7 @@ final class NotesPlanRenderer {
 		}
 
 		$title = $this->name($note['title']);
-		$category = isset($note['category']) && is_string($note['category']) ? PlanText::inline(trim($note['category'], '/')) : '';
+		$category = isset($note['category']) && is_string($note['category']) ? PlanText::identifier($note['category']) : '';
 
 		$lines = [];
 		if ($category !== '') {

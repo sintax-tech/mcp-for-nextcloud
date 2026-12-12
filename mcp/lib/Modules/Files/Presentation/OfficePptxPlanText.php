@@ -36,7 +36,7 @@ final class OfficePptxPlanText {
 			? Translator::t('Speaker notes of slide %s', [(string)$plan['slide']])
 			: Translator::t('Slide %s', [(string)$plan['slide']]);
 		$lines = [
-			Translator::t('Replace text in presentation %s.', [PlanFormatting::bold($path)]),
+			Translator::t('Replace text in presentation %s.', [PlanFormatting::path($path)]),
 			'',
 			'- ' . Translator::t('Location: %s — %s', [$location, PlanFormatting::bold($plan['shape'])]),
 		];
@@ -69,7 +69,7 @@ final class OfficePptxPlanText {
 			return null;
 		}
 		$lines = [
-			Translator::t('Multiple occurrences found in presentation %s; choose one before replacing.', [PlanFormatting::bold($path)]),
+			Translator::t('Multiple occurrences found in presentation %s; choose one before replacing.', [PlanFormatting::path($path)]),
 			'',
 		];
 		foreach ($items as $item) {

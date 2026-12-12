@@ -48,6 +48,27 @@ final class PlanText {
 	}
 
 	/**
+	 * @param string $text reusable identifier, such as a path, tag or ETag
+	 * @param bool $code keep the established inline-code form for confirmation arguments
+	 * @return string reversible Markdown without marking, collapsing or cutting the value
+	 */
+	public static function identifier(string $text, bool $code = false): string {
+		if (strpbrk($text, "\r\n") !== false) {
+			return self::escape(json_encode($text, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR));
+		}
+		$backtick = chr(96);
+		if ($code && $text !== '' && trim($text, ' ') === $text && !str_contains($text, $backtick)) {
+			return $backtick . $text . $backtick;
+		}
+		return self::escape(mb_scrub($text, 'UTF-8'));
+	}
+
+	/** @return string reusable identifier in bold, or an empty string */
+	public static function strongIdentifier(string $text): string {
+		return $text === '' ? '' : '**' . self::identifier($text) . '**';
+	}
+
+	/**
 	 * One line of inert text: no line break survives, nothing is read as Markdown, HTML or a link.
 	 *
 	 * @param string $text user, model or third-party text

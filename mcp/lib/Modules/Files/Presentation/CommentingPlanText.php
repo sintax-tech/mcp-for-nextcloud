@@ -31,7 +31,7 @@ final class CommentingPlanText {
 			$names[] = PlanFormatting::bold((string)($person['display_name'] ?? '') . ' (' . (string)($person['id'] ?? '') . ')');
 		}
 		return [
-			Translator::t('Add this comment to %s, as you:', [PlanFormatting::bold($path)]),
+			Translator::t('Add this comment to %s, as you:', [PlanFormatting::path($path)]),
 			'',
 			PlanText::quote($text, 1000),
 			'',

@@ -22,7 +22,7 @@ final class DeletePlanText {
 		if (($plan['nodeType'] ?? null) === 'folder') {
 			return Folder\DeleteFolderPlanText::lines($plan);
 		}
-		return [Translator::t('Delete file') . ': ' . PlanText::strong($plan['path'], PHP_INT_MAX), DeleteMessages::supported(), ...self::notes($plan)];
+		return [Translator::t('Delete file') . ': ' . PlanText::strongIdentifier($plan['path']), DeleteMessages::supported(), ...self::notes($plan)];
 	}
 
 	/**

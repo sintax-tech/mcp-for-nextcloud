@@ -73,7 +73,7 @@ final class TalkPlanMessages {
 	 * @return string The line in the language of the current user
 	 */
 	public static function planFileConversation(string $path): string {
-		return Translator::t('This is the conversation of the file **%s**.', [PlanText::inline($path)]);
+		return Translator::t('This is the conversation of the file **%s**.', [PlanText::identifier($path)]);
 	}
 
 	/**

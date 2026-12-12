@@ -22,7 +22,7 @@ final class DocxPlanText {
 		}
 
 		$lines = [
-			Translator::t('Replace a passage of %s.', [PlanFormatting::bold($path)]),
+			Translator::t('Replace a passage of %s.', [PlanFormatting::path($path)]),
 			'',
 			'- ' . Translator::t('Before: %s', [PlanText::quoted($plan['before'])]),
 			'- ' . Translator::t('After: %s', [PlanText::quoted($plan['after'])]),

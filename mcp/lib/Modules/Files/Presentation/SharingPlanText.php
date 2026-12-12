@@ -36,9 +36,9 @@ final class SharingPlanText {
 		}
 		$who = ($with['type'] ?? null) === 'group' ? Translator::t('the group %s', [PlanFormatting::bold($name)]) : PlanFormatting::bold($name);
 		$lines = [match ($action) {
-			'create' => Translator::t('Share %s with %s.', [PlanFormatting::bold($path), $who]),
-			'update' => Translator::t('Change how %s is shared with %s.', [PlanFormatting::bold($path), $who]),
-			'none' => Translator::t('%s is already shared with %s exactly like this: nothing to change.', [PlanFormatting::bold($path), $who]),
+			'create' => Translator::t('Share %s with %s.', [PlanFormatting::path($path), $who]),
+			'update' => Translator::t('Change how %s is shared with %s.', [PlanFormatting::path($path), $who]),
+			'none' => Translator::t('%s is already shared with %s exactly like this: nothing to change.', [PlanFormatting::path($path), $who]),
 		}, ''];
 		$access = self::access($after['permission'] ?? null, $isDir);
 		if ($action === 'update' && ($before['permission'] ?? null) !== ($after['permission'] ?? null)) {
@@ -74,9 +74,9 @@ final class SharingPlanText {
 	 */
 	private static function link(array $plan, string $path, string $action, ?array $before, array $after, bool $isDir): array {
 		$lines = [match ($action) {
-			'create' => Translator::t('Create a public link to %s.', [PlanFormatting::bold($path)]),
-			'update' => Translator::t('Change the public link of %s.', [PlanFormatting::bold($path)]),
-			'none' => Translator::t('%s already has a public link exactly like this: nothing to change.', [PlanFormatting::bold($path)]),
+			'create' => Translator::t('Create a public link to %s.', [PlanFormatting::path($path)]),
+			'update' => Translator::t('Change the public link of %s.', [PlanFormatting::path($path)]),
+			'none' => Translator::t('%s already has a public link exactly like this: nothing to change.', [PlanFormatting::path($path)]),
 		}, ''];
 		$access = self::access($after['permission'] ?? null, $isDir);
 		$lines[] = '- ' . ($action === 'update' && ($before['permission'] ?? null) !== ($after['permission'] ?? null)
@@ -149,7 +149,7 @@ final class SharingPlanText {
 		if ($path === null || $name === null) {
 			return null;
 		}
-		$what = PlanFormatting::bold($path);
+		$what = PlanFormatting::path($path);
 		$who = PlanFormatting::bold($name);
 		return [match ($with['type'] ?? null) {
 			'link' => Translator::t('The link to %s will stop working; anyone who has the link loses access.', [$what]),

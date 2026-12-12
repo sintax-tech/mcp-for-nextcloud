@@ -22,8 +22,8 @@ final class EditingPlanText {
 			return null;
 		}
 		$lines = [$tool === 'files_edit'
-			? Translator::t('Overwrite the content of %s with the new text.', [PlanFormatting::bold($path)])
-			: Translator::t('Replace a passage of %s.', [PlanFormatting::bold($path)]), ''];
+			? Translator::t('Overwrite the content of %s with the new text.', [PlanFormatting::path($path)])
+			: Translator::t('Replace a passage of %s.', [PlanFormatting::path($path)]), ''];
 		[$removed, $added] = self::changes($plan['diff']);
 		if ($removed === [] && $added === []) {
 			$lines[] = '- ' . Translator::t('The text does not change.');

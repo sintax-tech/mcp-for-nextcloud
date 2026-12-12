@@ -19,7 +19,7 @@ final class MailSavePlanRenderer {
 		if (!isset($plan['path'], $plan['budget'], $plan['consequence'])) {
 			return null;
 		}
-		return PlanText::inline((string)$plan['path'], 4000)
+		return PlanText::identifier((string)$plan['path'])
 			. "\n\n"
 			. PlanText::inline((string)($plan['name'] ?? ''), 255)
 			. ' · '
@@ -53,12 +53,12 @@ final class MailSavePlanRenderer {
 		}
 		$backup = (string)($plan['backup'] ?? '');
 		return "\n\n"
-			. PlanText::strong(MailSaveMessages::replaces(
-				PlanText::flat((string)($plan['replaces']['size'] ?? ''), 30),
-				PlanText::flat((string)($plan['replaces']['etag'] ?? ''), 200),
-			), 400)
+			. '**' . MailSaveMessages::replaces(
+				PlanText::inline((string)($plan['replaces']['size'] ?? ''), 30),
+				PlanText::identifier((string)($plan['replaces']['etag'] ?? '')),
+			) . '**'
 			. "\n\n"
-			. ($backup === '' ? '' : PlanText::inline(MailSaveMessages::copyFolder(PlanText::flat($backup, 4000)), 4200) . ' ')
+			. ($backup === '' ? '' : MailSaveMessages::copyFolder(PlanText::identifier($backup)) . ' ')
 			. PlanText::inline((string)$plan['backupNote'], 800);
 	}
 }

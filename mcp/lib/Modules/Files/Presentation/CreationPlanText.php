@@ -23,7 +23,7 @@ final class CreationPlanText {
 		if ($path === null) {
 			return null;
 		}
-		$lines = [Translator::t('Create the new file %s with the content you send.', [PlanFormatting::bold($path)]), ''];
+		$lines = [Translator::t('Create the new file %s with the content you send.', [PlanFormatting::path($path)]), ''];
 		$lines = array_merge($lines, self::folderLine($plan));
 		if (isset($plan['size'])) {
 			$lines[] = '- ' . Translator::t('Size: %s', [PlanFormatting::bytes((int)$plan['size'])]);
@@ -49,7 +49,7 @@ final class CreationPlanText {
 		if ($path === null) {
 			return null;
 		}
-		$lines = [Translator::t('Create the text file %s.', [PlanFormatting::bold($path)]), ''];
+		$lines = [Translator::t('Create the text file %s.', [PlanFormatting::path($path)]), ''];
 		$lines = array_merge($lines, self::folderLine($plan));
 		if (isset($plan['size'])) {
 			$lines[] = '- ' . Translator::t('Size: %s', [PlanFormatting::bytes((int)$plan['size'])]);
@@ -73,6 +73,6 @@ final class CreationPlanText {
 	 */
 	private static function folderLine(array $plan): array {
 		$folder = PlanFormatting::text($plan, 'folder');
-		return $folder === null ? [] : ['- ' . Translator::t('Inside: %s', [PlanFormatting::bold($folder)])];
+		return $folder === null ? [] : ['- ' . Translator::t('Inside: %s', [PlanFormatting::path($folder)])];
 	}
 }

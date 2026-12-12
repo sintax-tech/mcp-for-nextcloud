@@ -78,7 +78,7 @@ final class CardLinkPlan {
 		$names = array_map(static fn (array $member): string => PlanText::inline($member['name']), $plan['recipients']['names']);
 		return Translator::t('Link %s to Deck card %s.', [PlanText::em($file['name']), PlanText::em($plan['card']['title'])])
 			. "\n\n" . Translator::t('File: %s; owner: %s; size: %s bytes.',
-				[PlanText::inline($file['path']), PlanText::inline($file['owner']), (string)$file['size']])
+				[PlanText::identifier($file['path']), PlanText::inline($file['owner']), (string)$file['size']])
 			. "\n\n" . Translator::t('Current recipients: %s. Names shown: %s.', [(string)$plan['recipients']['total'], implode(', ', $names)])
 			. "\n\n" . Translator::t('Reshare: %s.', [$plan['reshare'] ?? false ? Translator::t('yes') : Translator::t('no')])
 			. "\n\n" . Translator::t('Existing shares created by you (ID, type, recipient, permissions): %s.', [implode(', ', $shares)])

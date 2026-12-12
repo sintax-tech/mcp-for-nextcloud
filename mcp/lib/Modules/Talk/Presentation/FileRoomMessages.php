@@ -53,7 +53,7 @@ final class FileRoomMessages {
 	 * @return string the opening line of the plan, in the language of the current user
 	 */
 	public static function planCreating(string $room, string $path): string {
-		return Translator::t('Talk will create the conversation **%s** of the file **%s**.', [PlanText::inline($room), PlanText::inline($path)]);
+		return Translator::t('Talk will create the conversation **%s** of the file **%s**.', [PlanText::inline($room), PlanText::identifier($path)]);
 	}
 
 	/** @return string who reaches the new room, in the language of the current user */

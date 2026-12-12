@@ -58,6 +58,11 @@ final class PlanFormatting {
 		return PlanText::strong($text, self::NAME);
 	}
 
+	/** @return string exact file or folder path in bold, inert as Markdown */
+	public static function path(string $path): string {
+		return PlanText::strongIdentifier($path);
+	}
+
 	/**
 	 * @param int $bytes bytes
 	 * @return string message text

@@ -6688,6 +6688,11 @@
                                     "maximum": 100000,
                                     "default": 20000,
                                     "description": "Most characters of the body returned (default 20000, at most 100000)."
+                                },
+                                "links": {
+                                    "type": "boolean",
+                                    "description": "Prefer the HTML part and include numbered, untrusted link destinations after the body text. Defaults to false.",
+                                    "default": false
                                 }
                             },
                             "additionalProperties": false,

@@ -2875,6 +2875,7 @@
     "Chat attachments" : "Adjuntos del chat",
     "Let the AI save files attached in the chat (needs the files.import_url permission per user)" : "Permitir que la IA guarde archivos adjuntados en el chat (requiere el permiso files.import_url por usuario)",
     "Allowed origins, one exact host name per line" : "Orígenes permitidos, un nombre de host exacto por línea",
+    "OpenAI attachment hosts include %s. If a host is refused, the error shows the exact name to allow." : "Entre los hosts de adjuntos de OpenAI están %s. Si se rechaza un host, el error muestra el nombre exacto que se debe autorizar.",
     "Largest attachment" : "Adjunto más grande",
     "A proxy is configured in config.php, so the downloaded address could not be verified." : "Hay un proxy configurado en config.php, así que no se podría verificar la dirección descargada.",
     "The diagnostics event log is on in config.php and would record the download link." : "El registro de eventos de diagnóstico está activado en config.php y registraría el enlace de descarga.",
@@ -3139,6 +3140,8 @@
     "I want to prepare to forward email #%s." : "Quiero preparar el reenvío del correo n.º %s.",
     "I want to save attachment #%1$s from email #%2$s to Files." : "Quiero guardar en Archivos el adjunto n.º %1$s del correo n.º %2$s.",
     "Mail is unavailable in this card." : "El correo no está disponible en esta tarjeta.",
-    "Request sent to chat." : "Solicitud enviada al chat."
+    "Request sent to chat." : "Solicitud enviada al chat.",
+    "image" : "imagen",
+    "Links are unavailable for this message." : "Los enlaces de este mensaje no están disponibles."
 },"pluralForm" : "nplurals=3; plural=n == 1 ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;"
 }

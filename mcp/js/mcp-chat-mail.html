@@ -127,6 +127,7 @@ button.mcp-primary:hover:not(:disabled, [aria-disabled="true"]) { text-decoratio
 		.mail-meta { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0.1em 0.65em; margin-block: 0.5em; font-size: 0.875em; }
 		.mail-meta dt { color: var(--mcp-muted); }
 		.mail-body { padding: 0.8em; max-block-size: 22em; overflow-y: auto; border: 1px solid var(--mcp-line); border-radius: var(--mcp-radius); white-space: pre-wrap; unicode-bidi: plaintext; }
+		.mail-link-destinations { margin-block-start: 1em; overflow-wrap: anywhere; }
 		.mail-notice { display: flex; align-items: flex-start; gap: 0.5em; padding: 0.5em 0.7em; margin-block: 0.65em; background: #fff4d5; color: #593600; border-inline-start: 0.2em solid #9a6000; border-radius: var(--mcp-radius); font-size: 0.875em; }
 		:root[data-theme="dark"] .mail-notice { background: #342611; color: #ffdb8c; border-inline-start-color: #d4a252; }
 		.mail-attachments { display: grid; gap: 0.35em; margin-block: 0.5em; }
@@ -650,6 +651,10 @@ function mcpMailDetail(message, view) {
 	body.tabIndex = 0
 	body.setAttribute('role', 'region')
 	body.setAttribute('aria-label', t('Message body'))
+	if (Array.isArray(message.body.links) && message.body.links.length) {
+		const destinations = message.body.links.map(({ number, url }) => '[' + number + '] ' + url).join('\n')
+		body.append(mcpMailNode('div', 'mail-link-destinations', destinations))
+	}
 	section.append(heading, mcpMailNode('p', 'mcp-muted', t('Message #%s').replace('%s', String(message.id))), meta, body)
 	if (message.body.truncated) section.append(mcpMailNode('p', 'mcp-muted', t('The message body was shortened.')))
 	const notice = mcpMailNode('p', 'mail-notice')

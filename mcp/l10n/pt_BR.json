@@ -3142,6 +3142,24 @@
     "Mail is unavailable in this card." : "O E-mail está indisponível neste cartão.",
     "Request sent to chat." : "Pedido enviado ao chat.",
     "image" : "imagem",
-    "Links are unavailable for this message." : "Os links desta mensagem estão indisponíveis."
+    "Links are unavailable for this message." : "Os links desta mensagem estão indisponíveis.",
+    "Talk · unread" : "Talk · não lidas",
+    "Summarize conversation" : "Resumir conversa",
+    "Buttons send a visible request to the chat; sending in Talk goes through the confirmation plan." : "Os botões enviam um pedido visível ao chat; enviar no Talk passa pelo plano de confirmação.",
+    "No unread conversations." : "Nenhuma conversa não lida.",
+    "No messages to show." : "Nenhuma mensagem para mostrar.",
+    "Unread messages: {count}" : "Mensagens não lidas: {count}",
+    "{name} · recent messages" : "{name} · mensagens recentes",
+    "{name} · unread messages" : "{name} · mensagens não lidas",
+    "Participant" : "Participante",
+    "Attachment" : "Anexo",
+    "No message text" : "Sem texto na mensagem",
+    "Help me reply in Talk conversation %s." : "Me ajude a responder na conversa do Talk %s.",
+    "Summarize Talk conversation %s." : "Resuma a conversa do Talk %s.",
+    "Reply request sent to the chat." : "Pedido de resposta enviado ao chat.",
+    "Summary request sent to the chat." : "Pedido de resumo enviado ao chat.",
+    "This view is no longer active. Check the chat." : "Esta tela não está mais ativa. Confira o chat.",
+    "Messages are unavailable without tool access. Check the response in the chat." : "As mensagens não estão disponíveis sem acesso às ferramentas. Confira a resposta no chat.",
+    "Ask in the chat to reply or summarize." : "Peça no chat para responder ou resumir."
 },"pluralForm" : "nplurals=3; plural=(n == 0 || n == 1) ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;"
 }

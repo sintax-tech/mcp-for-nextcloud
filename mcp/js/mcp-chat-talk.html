@@ -1,0 +1,1221 @@
+<!doctype html>
+<!--
+SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+SPDX-FileCopyrightText: Pictogrammers
+SPDX-License-Identifier: AGPL-3.0-or-later AND Apache-2.0
+-->
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; img-src data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+	<title>Talk · unread</title>
+	<style>
+
+/*
+ * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+:root {
+	color-scheme: light;
+	--mcp-background: #ffffff;
+	--mcp-text: #222222;
+	--mcp-muted: #515151;
+	--mcp-line: #dedede;
+	--mcp-success: #175831;
+	--mcp-success-bg: #e2f1e8;
+	--mcp-accent: var(--mcp-text);
+	--mcp-brand-color: var(--mcp-accent);
+	--mcp-accent-text: var(--mcp-background);
+	--mcp-surface: color-mix(in srgb, var(--mcp-text) 7%, var(--mcp-background));
+	--mcp-tint: color-mix(in srgb, var(--mcp-brand-color) 14%, var(--mcp-background));
+	--mcp-radius: var(--border-radius-sm, 0.45em);
+}
+:root[data-theme="dark"] {
+	color-scheme: dark;
+	--mcp-background: #171717;
+	--mcp-text: #f5f5f5;
+	--mcp-muted: #bdbdbd;
+	--mcp-line: #3d3d3d;
+	--mcp-success: #91e2ae;
+	--mcp-success-bg: #233b2e;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+	margin: 0;
+	padding: 1.125em 1.25em 1em;
+	color: var(--mcp-text);
+	background: var(--mcp-background);
+	font: max(0.9375rem, var(--font-text-md-size, 0.9375rem)) / var(--font-text-md-line-height, 1.45) var(--font-sans, system-ui), sans-serif;
+	overflow-wrap: anywhere;
+}
+main { display: grid; gap: 0.875em; }
+h1, h2, h3, p, ul, ol, dl, dd, pre, blockquote { margin: 0; }
+h1 { font-size: max(1.0625rem, var(--font-heading-sm-size, 1.0625rem)); font-weight: 650; }
+h2, h3 { font-size: 1em; font-weight: 600; }
+:where(button, input, [tabindex]):focus-visible { outline: 2px solid var(--mcp-accent); outline-offset: 2px; }
+.mcp-head, .mcp-brand, .mcp-title, .mcp-actions { display: flex; align-items: center; gap: 0.55em; }
+.mcp-head, .mcp-actions { flex-wrap: wrap; }
+.mcp-brand { font-size: 0.875em; font-weight: 650; }
+.mcp-brand img { display: block; width: auto; height: 2.125em; max-width: 9em; object-fit: contain; object-position: left center; }
+.mcp-badge {
+	margin-inline-start: auto;
+	padding: 0.25em 0.75em;
+	border-radius: 99em;
+	background: var(--mcp-tint);
+	font-size: 0.8em;
+	font-weight: 600;
+}
+.mcp-badge[data-mode="receipt"] { color: var(--mcp-success); background: var(--mcp-success-bg); }
+.mcp-icon { width: 1.2em; height: 1.2em; fill: currentColor; flex: none; }
+.mcp-icon-tile {
+	display: grid;
+	place-items: center;
+	min-width: 2.35em;
+	min-height: 2.35em;
+	flex: none;
+	border-radius: var(--mcp-radius);
+	background: var(--mcp-tint);
+}
+button {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.45em;
+	min-height: max(34px, 2.15em);
+	max-width: 100%;
+	padding: 0.35em 0.7em;
+	border: 0;
+	border-radius: var(--mcp-radius);
+	color: var(--mcp-text);
+	background: var(--mcp-surface);
+	font: inherit;
+	font-size: 0.875em;
+	cursor: pointer;
+}
+button:hover:not(:disabled, [aria-disabled="true"]) { background: color-mix(in srgb, var(--mcp-text) 12%, var(--mcp-surface)); }
+button:is(:disabled, [aria-disabled="true"]) { color: var(--mcp-muted); cursor: default; }
+button.mcp-primary:not(:disabled, [aria-disabled="true"]) { color: var(--mcp-accent-text); background: var(--mcp-brand-color); }
+button.mcp-primary:hover:not(:disabled, [aria-disabled="true"]) { text-decoration: underline; }
+.mcp-icon-button { min-width: 34px; padding-inline: 0.45em; }
+.mcp-muted { color: var(--mcp-muted); font-size: 0.875em; }
+.mcp-muted:empty { display: none; }
+
+		.talk-list-section { display: grid; gap: 0.6em; min-width: 0; }
+		.talk-list { display: grid; gap: 0.45em; list-style: none; padding: 0; }
+		.talk-row {
+			display: grid;
+			grid-template-columns: 2.35em minmax(0, 1fr) auto;
+			align-items: center;
+			gap: 0.7em;
+			width: 100%;
+			padding: 0.6em 0.75em;
+			text-align: start;
+			background: var(--mcp-background);
+			border: 1px solid var(--mcp-line);
+			border-radius: calc(var(--mcp-radius) + 0.15em);
+		}
+		button.talk-row:hover:not(:disabled, [aria-disabled="true"]) { background: var(--mcp-surface); border-color: var(--mcp-accent); }
+		.talk-row[aria-current="true"] { background: var(--mcp-tint); border-color: var(--mcp-accent); }
+		.talk-avatar {
+			display: inline-grid;
+			place-items: center;
+			width: 2.35em;
+			height: 2.35em;
+			border-radius: 99em;
+			color: #ffffff;
+			font-size: 0.88em;
+			font-weight: 650;
+			flex: none;
+		}
+		.talk-row-body { display: grid; gap: 0.15em; min-width: 0; }
+		.talk-row-name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+		.talk-row-preview { color: var(--mcp-muted); font-size: 0.875em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+		.talk-row-preview:empty { display: none; }
+		.talk-count {
+			display: inline-grid;
+			place-items: center;
+			min-width: 1.75em;
+			padding: 0.1em 0.55em;
+			border-radius: 99em;
+			background: var(--mcp-brand-color);
+			color: var(--mcp-accent-text);
+			font-size: 0.8em;
+			font-weight: 650;
+			font-variant-numeric: tabular-nums;
+		}
+		.talk-pager { display: flex; align-items: center; justify-content: space-between; gap: 0.5em; flex-wrap: wrap; }
+		.talk-detail {
+			display: grid;
+			gap: 0.7em;
+			min-width: 0;
+			padding: 0.85em;
+			border-radius: calc(var(--mcp-radius) + 0.2em);
+			background: var(--mcp-surface);
+		}
+		.talk-messages { display: grid; gap: 0.5em; list-style: none; padding: 0; max-height: 18em; overflow: auto; }
+		.talk-message {
+			display: grid;
+			gap: 0.2em;
+			padding: 0.55em 0.7em;
+			border-radius: var(--mcp-radius);
+			background: var(--mcp-background);
+		}
+		.talk-msg-head { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5em; font-size: 0.875em; }
+		.talk-msg-time { color: var(--mcp-muted); font-size: 0.85em; font-variant-numeric: tabular-nums; flex: none; }
+		.talk-msg-body { white-space: pre-wrap; overflow-wrap: anywhere; }
+		.talk-footer { border-top: 1px solid var(--mcp-line); padding-top: 0.7em; }
+		@media (max-width: 430px) {
+			.talk-row { padding: 0.55em; gap: 0.55em; }
+			.talk-detail { padding: 0.7em; }
+		}
+	</style>
+</head>
+<body>
+	<main aria-labelledby="mcp-view-title">
+		<div class="mcp-head">
+			<div class="mcp-brand"><img id="mcp-brand-logo" alt="" hidden><span id="mcp-brand-name">Nextcloud</span></div>
+			<h1 class="mcp-badge" id="mcp-view-title" data-i18n="Talk · unread">Talk · unread</h1>
+		</div>
+		<section id="talk-list-section" class="talk-list-section" hidden>
+			<ul id="talk-conversations" class="talk-list" aria-labelledby="mcp-view-title"></ul>
+			<div id="talk-list-pager" class="talk-pager" hidden>
+				<button type="button" id="talk-list-prev" data-i18n="Previous page">Previous page</button>
+				<button type="button" id="talk-list-next" data-i18n="Next page">Next page</button>
+			</div>
+		</section>
+		<section id="talk-detail" class="talk-detail" aria-labelledby="talk-detail-title" hidden>
+			<h2 id="talk-detail-title" tabindex="-1"></h2>
+			<ol id="talk-messages" class="talk-messages" aria-labelledby="talk-detail-title" tabindex="0"></ol>
+			<div id="talk-msg-pager" class="talk-pager" hidden>
+				<button type="button" id="talk-msg-prev" data-i18n="Previous page">Previous page</button>
+				<button type="button" id="talk-msg-next" data-i18n="Next page">Next page</button>
+			</div>
+			<div id="talk-actions" class="mcp-actions" hidden>
+				<button type="button" class="mcp-primary" id="talk-reply">
+					<svg class="mcp-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10,9V5L3,12L10,19V14.9C15,14.9 18.5,16.5 21,20C20,15 17,10 10,9Z"/></svg>
+					<span id="talk-reply-label" data-i18n="Reply in Talk">Reply in Talk</span>
+				</button>
+				<button type="button" id="talk-summarize">
+					<span id="talk-summarize-label" data-i18n="Summarize conversation">Summarize conversation</span>
+				</button>
+			</div>
+			<p id="talk-action-feedback" class="mcp-muted" role="status" tabindex="-1"></p>
+		</section>
+		<p id="talk-status" class="mcp-muted" role="status"></p>
+		<p id="talk-footer" class="talk-footer mcp-muted" data-i18n="Buttons send a visible request to the chat; sending in Talk goes through the confirmation plan.">Buttons send a visible request to the chat; sending in Talk goes through the confirmation plan.</p>
+	</main>
+	<template id="mcp-talk-strings">
+		<span data-i18n="“%s”"></span>
+		<span data-i18n="Loading…"></span>
+		<span data-i18n="Sending…"></span>
+		<span data-i18n="Could not complete this action."></span>
+		<span data-i18n="Cancelled"></span>
+		<span data-i18n="The host refused the message. Try again or reply in the chat."></span>
+		<span data-i18n="Delivery could not be verified. Check the chat before trying again."></span>
+		<span data-i18n="No unread conversations."></span>
+		<span data-i18n="No messages to show."></span>
+		<span data-i18n="Unread messages: {count}"></span>
+		<span data-i18n="{name} · recent messages"></span>
+		<span data-i18n="{name} · unread messages"></span>
+		<span data-i18n="Conversation"></span>
+		<span data-i18n="Participant"></span>
+		<span data-i18n="Attachment"></span>
+		<span data-i18n="No message text"></span>
+		<span data-i18n="Help me reply in Talk conversation %s."></span>
+		<span data-i18n="Summarize Talk conversation %s."></span>
+		<span data-i18n="Reply request sent to the chat."></span>
+		<span data-i18n="Summary request sent to the chat."></span>
+		<span data-i18n="This view is no longer active. Check the chat."></span>
+		<span data-i18n="Ask in the chat to reply or summarize."></span>
+		<span data-i18n="Messages are unavailable without tool access. Check the response in the chat."></span>
+	</template>
+	<script type="application/json" id="mcp-branding">{}</script>
+	<script type="application/json" id="mcp-translations">{"pt-BR":{"Talk · unread":"Talk · não lidas","Previous page":"Página anterior","Next page":"Próxima página","Reply in Talk":"Responder no Talk","Summarize conversation":"Resumir conversa","Buttons send a visible request to the chat; sending in Talk goes through the confirmation plan.":"Os botões enviam um pedido visível ao chat; enviar no Talk passa pelo plano de confirmação.","“%s”":"“%s”","Loading…":"Carregando…","Sending…":"Enviando…","Could not complete this action.":"Não foi possível concluir esta ação.","Cancelled":"Cancelado","The host refused the message. Try again or reply in the chat.":"O cliente recusou a mensagem. Tente novamente ou responda no chat.","Delivery could not be verified. Check the chat before trying again.":"Não foi possível verificar o envio. Confira o chat antes de tentar novamente.","No unread conversations.":"Nenhuma conversa não lida.","No messages to show.":"Nenhuma mensagem para mostrar.","Unread messages: {count}":"Mensagens não lidas: {count}","{name} · recent messages":"{name} · mensagens recentes","{name} · unread messages":"{name} · mensagens não lidas","Conversation":"Conversa","Participant":"Participante","Attachment":"Anexo","No message text":"Sem texto na mensagem","Help me reply in Talk conversation %s.":"Me ajude a responder na conversa do Talk %s.","Summarize Talk conversation %s.":"Resuma a conversa do Talk %s.","Reply request sent to the chat.":"Pedido de resposta enviado ao chat.","Summary request sent to the chat.":"Pedido de resumo enviado ao chat.","This view is no longer active. Check the chat.":"Esta tela não está mais ativa. Confira o chat.","Ask in the chat to reply or summarize.":"Peça no chat para responder ou resumir.","Messages are unavailable without tool access. Check the response in the chat.":"As mensagens não estão disponíveis sem acesso às ferramentas. Confira a resposta no chat."},"es":{"Talk · unread":"Talk · sin leer","Previous page":"Página anterior","Next page":"Página siguiente","Reply in Talk":"Responder en Talk","Summarize conversation":"Resumir conversación","Buttons send a visible request to the chat; sending in Talk goes through the confirmation plan.":"Los botones envían una solicitud visible al chat; enviar en Talk pasa por el plan de confirmación.","“%s”":"«%s»","Loading…":"Cargando…","Sending…":"Enviando…","Could not complete this action.":"No se pudo completar esta acción.","Cancelled":"Cancelado","The host refused the message. Try again or reply in the chat.":"El cliente rechazó el mensaje. Inténtalo de nuevo o responde en el chat.","Delivery could not be verified. Check the chat before trying again.":"No se pudo verificar el envío. Revisa el chat antes de volver a intentarlo.","No unread conversations.":"No hay conversaciones sin leer.","No messages to show.":"No hay mensajes para mostrar.","Unread messages: {count}":"Mensajes sin leer: {count}","{name} · recent messages":"{name} · mensajes recientes","{name} · unread messages":"{name} · mensajes sin leer","Conversation":"Conversación","Participant":"Participante","Attachment":"Archivo adjunto","No message text":"Sin texto en el mensaje","Help me reply in Talk conversation %s.":"Ayúdame a responder en la conversación de Talk %s.","Summarize Talk conversation %s.":"Resume la conversación de Talk %s.","Reply request sent to the chat.":"Solicitud de respuesta enviada al chat.","Summary request sent to the chat.":"Solicitud de resumen enviada al chat.","This view is no longer active. Check the chat.":"Esta vista ya no está activa. Revisa el chat.","Ask in the chat to reply or summarize.":"Pide en el chat que te ayuden a responder o resumir.","Messages are unavailable without tool access. Check the response in the chat.":"Los mensajes no están disponibles sin acceso a herramientas. Revisa la respuesta en el chat."},"de":{"Talk · unread":"Talk · ungelesen","Previous page":"Vorherige Seite","Next page":"Nächste Seite","Reply in Talk":"In Talk antworten","Summarize conversation":"Unterhaltung zusammenfassen","Buttons send a visible request to the chat; sending in Talk goes through the confirmation plan.":"Die Schaltflächen senden eine sichtbare Anfrage an den Chat; das Senden in Talk läuft über den Bestätigungsplan.","“%s”":"„%s“","Loading…":"Wird geladen…","Sending…":"Wird gesendet…","Could not complete this action.":"Aktion konnte nicht abgeschlossen werden.","Cancelled":"Abgebrochen","The host refused the message. Try again or reply in the chat.":"Der Client hat die Nachricht abgelehnt. Versuche es erneut oder antworte im Chat.","Delivery could not be verified. Check the chat before trying again.":"Der Versand konnte nicht bestätigt werden. Prüfe den Chat, bevor du es erneut versuchst.","No unread conversations.":"Keine ungelesenen Unterhaltungen.","No messages to show.":"Keine Nachrichten zum Anzeigen.","Unread messages: {count}":"Ungelesene Nachrichten: {count}","{name} · recent messages":"{name} · aktuelle Nachrichten","{name} · unread messages":"{name} · ungelesene Nachrichten","Conversation":"Unterhaltung","Participant":"Teilnehmer","Attachment":"Anhang","No message text":"Kein Nachrichtentext","Help me reply in Talk conversation %s.":"Hilf mir, in der Talk-Unterhaltung %s zu antworten.","Summarize Talk conversation %s.":"Fasse die Talk-Unterhaltung %s zusammen.","Reply request sent to the chat.":"Antwortanfrage an den Chat gesendet.","Summary request sent to the chat.":"Zusammenfassungsanfrage an den Chat gesendet.","This view is no longer active. Check the chat.":"Diese Ansicht ist nicht mehr aktiv. Prüfe den Chat.","Ask in the chat to reply or summarize.":"Bitte im Chat darum, zu antworten oder zusammenzufassen.","Messages are unavailable without tool access. Check the response in the chat.":"Nachrichten sind ohne Werkzeugzugriff nicht verfügbar. Prüfe die Antwort im Chat."}}</script>
+	<script>
+/* chat/bridge.js */
+/*
+ * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+/**
+ * Connect a packaged view to its sandbox parent with MCP Apps JSON-RPC.
+ * Each view explicitly lists the read-only server tools it can invoke.
+ * @param {{name: string, version: string, tools: string[], onContext: Function, onInput?: Function, onResult?: Function, onCancel?: Function, onTeardown?: Function}} view
+ * @return {{connect: Function, callTool: Function, sendMessage: Function, updateModelContext: Function, openLink: Function}}
+ */
+function createMcpAppBridge(view) {
+	const host = window.parent
+	const allowedTools = new Set(view.tools)
+	const pending = new Map()
+	let nextId = 0
+	let connected = false
+	let hostContext = {}
+	let resizeObserver
+
+	/** @param {object} payload JSON-RPC fields */
+	function send(payload) {
+		// The sandbox proxy may have an opaque origin. Receive messages only from that exact window.
+		host.postMessage({ jsonrpc: '2.0', ...payload }, '*')
+	}
+
+	/** @param {string} method JSON-RPC method @param {object} params request parameters @return {Promise<object>} */
+	function request(method, params) {
+		if (method !== 'ui/initialize' && !connected) {
+			return Promise.reject(new Error('MCP Apps bridge is disconnected'))
+		}
+		const id = ++nextId
+		return new Promise((resolve, reject) => {
+			const timer = window.setTimeout(() => {
+				pending.delete(id)
+				reject(new Error('MCP Apps host did not respond'))
+			}, 10000)
+			pending.set(id, { resolve, reject, timer })
+			try {
+				send({ id, method, params })
+			} catch (error) {
+				window.clearTimeout(timer)
+				pending.delete(id)
+				reject(error)
+			}
+		})
+	}
+
+	/** @param {object} patch initial context or changed host context fields */
+	function updateContext(patch) {
+		hostContext = { ...hostContext, ...patch }
+		view.onContext(hostContext)
+	}
+
+	/** Disconnect the transport and settle any outstanding requests. */
+	function close() {
+		connected = false
+		window.removeEventListener('message', receive)
+		resizeObserver?.disconnect()
+		for (const { reject, timer } of pending.values()) {
+			window.clearTimeout(timer)
+			reject(new Error('MCP Apps bridge closed'))
+		}
+		pending.clear()
+	}
+
+	/** @param {MessageEvent} event message from the sandbox proxy */
+	function receive(event) {
+		const message = event.data
+		if (event.source !== host || message?.jsonrpc !== '2.0') return
+		if (typeof message.method !== 'string') {
+			const call = pending.get(message.id)
+			if (!call || (!Object.hasOwn(message, 'result') && !Object.hasOwn(message, 'error'))) return
+			window.clearTimeout(call.timer)
+			pending.delete(message.id)
+			if (Object.hasOwn(message, 'error')) {
+				call.reject(new McpAppHostRejection('MCP Apps host rejected the request'))
+			} else {
+				call.resolve(message.result)
+			}
+			return
+		}
+		if (!connected) return
+		if (Object.hasOwn(message, 'id')) {
+			if (message.method === 'ui/resource-teardown' || message.method === 'ping') {
+				send({ id: message.id, result: {} })
+				if (message.method === 'ui/resource-teardown') {
+					close()
+					view.onTeardown?.()
+				}
+			} else {
+				send({ id: message.id, error: { code: -32601, message: 'Method not found' } })
+			}
+			return
+		}
+		switch (message.method) {
+		case 'ui/notifications/host-context-changed':
+			updateContext(message.params)
+			break
+		case 'ui/notifications/tool-input':
+			view.onInput?.(message.params?.arguments)
+			break
+		case 'ui/notifications/tool-result':
+			view.onResult?.(message.params)
+			break
+		case 'ui/notifications/tool-cancelled':
+			view.onCancel?.(message.params)
+			break
+		}
+	}
+
+	/** @return {Promise<object>} initialize result including the host capabilities */
+	async function connect() {
+		if (host === window) throw new Error('MCP Apps host is unavailable')
+		window.addEventListener('message', receive)
+		try {
+			const result = await request('ui/initialize', {
+				protocolVersion: '2026-01-26',
+				appInfo: { name: view.name, version: view.version },
+				appCapabilities: { availableDisplayModes: ['inline'] },
+			})
+			if (result?.protocolVersion !== '2026-01-26') {
+				throw new Error('Unsupported MCP Apps version')
+			}
+			updateContext(result.hostContext)
+			connected = true
+			send({ method: 'ui/notifications/initialized' })
+			if (typeof ResizeObserver === 'function') {
+				resizeObserver = new ResizeObserver(() => {
+					const { width, height } = document.body.getBoundingClientRect()
+					send({ method: 'ui/notifications/size-changed', params: { width: Math.ceil(width), height: Math.ceil(height) } })
+				})
+				resizeObserver.observe(document.body)
+			}
+			return result.hostCapabilities
+		} catch (error) {
+			close()
+			throw error
+		}
+	}
+
+	return {
+		connect,
+		callTool(name, args = {}) {
+			if (!allowedTools.has(name)) return Promise.reject(new Error('Tool is unavailable to this view'))
+			return request('tools/call', { name, arguments: args })
+		},
+		sendMessage(content) {
+			return request('ui/message', { role: 'user', content })
+		},
+		openLink(url) {
+			return request('ui/open-link', { url })
+		},
+		updateModelContext(context) {
+			return request('ui/update-model-context', context)
+		},
+	}
+}
+
+/** The host explicitly refused the request. Transport failures leave delivery uncertain. */
+class McpAppHostRejection extends Error {}
+;
+/* chat/presentation.js */
+/*
+ * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+/** Apply the host's locale and light or dark theme to a packaged view.
+ * @param {object} context latest host context
+ * @param {object} dictionary translations of the view's strings by locale
+ * @return {Function} translator for text created after mounting
+ */
+function applyMcpAppContext(context, dictionary) {
+	const requested = typeof context.locale === 'string' ? context.locale.toLowerCase().replaceAll('_', '-') : ''
+	const language = requested.split('-')[0]
+	const locales = { pt: 'pt-BR', es: 'es', de: 'de' }
+	const locale = Object.hasOwn(locales, language) ? locales[language] : 'en'
+	const translate = (text) => dictionary[locale]?.[text] || text
+	const root = document.documentElement
+	root.lang = locale
+	if (context.theme === 'light' || context.theme === 'dark') {
+		root.dataset.theme = context.theme
+	} else {
+		root.dataset.theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+	}
+	const variables = context.styles?.variables
+	for (const token of ['--font-sans', '--font-text-md-size', '--font-text-md-line-height', '--font-heading-sm-size', '--border-radius-sm']) {
+		const value = variables?.[token]
+		if (typeof value === 'string') root.style.setProperty(token, value)
+		else root.style.removeProperty(token)
+	}
+	for (const node of document.querySelectorAll('[data-i18n]')) {
+		const text = translate(node.dataset.i18n)
+		if (node.dataset.i18nAttribute) node.setAttribute(node.dataset.i18nAttribute, text)
+		else node.textContent = text
+	}
+	document.title = document.getElementById('mcp-view-title').textContent
+	return translate
+}
+;
+/* chat/branding.js */
+/*
+ * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+/** @param {string} hex CSS hexadecimal color @return {number} WCAG relative luminance */
+function relativeLuminance(hex) {
+	const rgb = hex.length === 4 ? [...hex.slice(1)].map((digit) => digit.repeat(2)) : hex.slice(1).match(/../g)
+	const [red, green, blue] = rgb.map((pair) => {
+		const channel = parseInt(pair, 16) / 255
+		return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4
+	})
+	return 0.2126 * red + 0.7152 * green + 0.0722 * blue
+}
+
+/**
+ * Use the instance accent only when it meets AA for normal text on the actual view background.
+ * @param {string|null} accent administrator-defined color
+ * @param {string} background view background, in hex
+ * @return {string|null} original accent, or null to use the theme's foreground
+ */
+function accessibleMcpAccent(accent, background) {
+	if (typeof accent !== 'string' || !/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(accent)) return null
+	const foregroundLuminance = relativeLuminance(accent)
+	const backgroundLuminance = relativeLuminance(background)
+	const contrast = (Math.max(foregroundLuminance, backgroundLuminance) + 0.05)
+		/ (Math.min(foregroundLuminance, backgroundLuminance) + 0.05)
+	return contrast >= 4.5 ? accent : null
+}
+
+/**
+ * Render installation branding from the resource's JSON payload.
+ * @param {{name?:string, accent?:string, logo?:string}} branding bundled resource data
+ */
+function applyMcpBranding(branding) {
+	const root = document.documentElement
+	const background = getComputedStyle(root).getPropertyValue('--mcp-background').trim()
+	const accent = accessibleMcpAccent(branding.accent, background)
+	root.style.setProperty('--mcp-accent', accent ?? 'var(--mcp-text)')
+	if (typeof branding.accent === 'string' && /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(branding.accent)) {
+		root.style.setProperty('--mcp-brand-color', branding.accent)
+		root.style.setProperty('--mcp-accent-text', relativeLuminance(branding.accent) > 0.179 ? '#000000' : '#ffffff')
+	} else {
+		root.style.removeProperty('--mcp-brand-color')
+		root.style.removeProperty('--mcp-accent-text')
+	}
+	const name = document.getElementById('mcp-brand-name')
+	name.textContent = branding.name || 'Nextcloud'
+	const logo = document.getElementById('mcp-brand-logo')
+	const hasLogo = /^data:image\/(?:png|svg\+xml);base64,[a-z0-9+/]+={0,2}$/i.test(branding.logo ?? '')
+	name.hidden = hasLogo
+	logo.hidden = !hasLogo
+	if (hasLogo) {
+		logo.alt = name.textContent
+		logo.onerror = () => {
+			logo.hidden = true
+			name.hidden = false
+		}
+		logo.src = branding.logo
+	}
+}
+;
+/* chat/read-selection.js */
+/*
+ * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+/** Send a person's choice visibly when supported; preserve the same selection on the context fallback. */
+async function shareMcpReadChoice(bridge, canMessage, isCurrent, message, structuredContent) {
+	if (canMessage) {
+		try {
+			const response = await bridge.sendMessage([{ type: 'text', text: message }])
+			if (!response?.isError) return 'Sent to chat'
+		} catch {
+			// A host can refuse a message despite advertising text support.
+		}
+	}
+	if (!isCurrent()) return ''
+	const response = await bridge.updateModelContext({ structuredContent })
+	if (response?.isError) throw new Error('Selection rejected')
+	return 'Selection added to context'
+}
+
+/** Read one successful result, using its admitted text only for tools without a view. */
+function mcpReadObject(result, key) {
+	if (result?.isError) throw new Error('Read rejected')
+	const value = key ? result?.structuredContent?.[key] : JSON.parse(result?.content?.[0]?.text ?? 'null')
+	if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Invalid read result')
+	return value
+}
+
+/** Create a plain text element for a native value. */
+function mcpReadNode(tag, text, className = '') {
+	const element = document.createElement(tag)
+	element.textContent = text
+	if (className) element.className = className
+	return element
+}
+
+/** Accept only the hex formats used by Calendar and Deck, ignoring Calendar's alpha channel. */
+function mcpReadColor(value) {
+	const color = typeof value === 'string' ? value.trim().replace(/^#/, '') : ''
+	return /^(?:[\da-f]{3}|[\da-f]{6}|[\da-f]{8})$/i.test(color) ? '#' + color.slice(0, 6) : null
+}
+
+/** Track one operation and ignore its completion if fresh tool results or cancellation replace it. */
+function createMcpReadActions(render) {
+	let generation = 0
+	let state = ''
+	let running = false
+
+	return {
+		get busy() { return running },
+		get status() { return state },
+		reset(status = '') {
+			generation++
+			running = false
+			state = status
+		},
+		async run(work, focus) {
+			if (running) return
+			const token = ++generation
+			const current = () => token === generation
+			const origin = document.activeElement?.id
+			let restoreFocus = focus
+			running = true
+			state = 'Loading…'
+			render()
+			try {
+				const next = await work(current)
+				if (current()) state = next ?? ''
+			} catch {
+				restoreFocus = origin
+				if (current()) state = 'Could not complete this action.'
+			} finally {
+				if (current()) {
+					running = false
+					render(restoreFocus)
+				}
+			}
+		},
+	}
+}
+;
+/* chat/talk-view.js */
+/*
+ * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+const mcpTalkPreviewCap = 10
+const mcpTalkDetailLimit = 10
+const mcpTalkDefaultPage = 50
+const mcpTalkMaxListPage = 50
+const mcpTalkMaxMessagePage = 200
+const mcpTalkLineLimit = 200
+const mcpTalkMessageLimit = 1000
+// Match VisibleText::markControls in multiline mode for the raw history tool results.
+const mcpTalkUnsafeControls = /(?:(?![\t\n])\p{Cc}|(?![\u200C\u200D\u00AD]|^\uFEFF)\p{Cf}|[\p{Zl}\p{Zp}])+/gu
+const mcpTalkUnsafeToken = /[\p{C}\p{Zl}\p{Zp}\uFFFD]/u
+const mcpTalkAvatarPalette = ['#1b5db5', '#6236b8', '#1d6f35', '#9e4710', '#0e6b74', '#a32b52']
+
+/** Return a non-empty cursor string or null. */
+function mcpTalkNextToken(value) {
+	return typeof value === 'string' && value !== '' ? value : null
+}
+
+/** Validate a page limit from tool input against the endpoint ceiling. */
+function mcpTalkPageLimit(raw, max) {
+	return Number.isInteger(raw) && raw >= 1 && raw <= max ? raw : mcpTalkDefaultPage
+}
+
+/** Validate the top-level structured payload for a Talk chat view. */
+function mcpTalkValidData(data) {
+	if (data.mode === 'unread' && Array.isArray(data.conversations)) return true
+	return data.mode === 'messages' && typeof data.conversation?.token === 'string' && Array.isArray(data.messages)
+}
+
+/** Cap a string by Unicode code points, adding an ellipsis when truncated. */
+function mcpTalkCap(text, maxLength) {
+	const chars = Array.from(text)
+	return chars.length > maxLength ? chars.slice(0, maxLength).join('') + '…' : text
+}
+
+/** Mark runs of disallowed controls and separators with U+FFFD. */
+function mcpTalkMarkControls(value) {
+	return typeof value === 'string' ? value.replace(mcpTalkUnsafeControls, '\uFFFD') : ''
+}
+
+/** Neutralize a single-line Talk label, keeping joiners, soft hyphen and an initial BOM while marking unsafe controls. */
+function mcpTalkLine(value, maxLength = mcpTalkLineLimit) {
+	const text = mcpTalkMarkControls(value)
+	const bom = text.startsWith('\uFEFF') ? '\uFEFF' : ''
+	const rest = (bom ? text.slice(1) : text).replace(/[\t\n\p{Zs}]+/gu, ' ').replace(/^ +| +$/g, '')
+	return mcpTalkCap(bom + rest, maxLength)
+}
+
+/** Neutralize a multi-line Talk message body, keeping tabs, LF, ZWNJ, ZWJ, soft hyphen and an initial BOM. */
+function mcpTalkMessage(value, maxLength = mcpTalkMessageLimit) {
+	return mcpTalkCap(mcpTalkMarkControls(value), maxLength)
+}
+
+/** Format one localized template with named placeholders in a single pass. */
+function mcpTalkText(translate, key, values) {
+	return translate(key).replace(/\{(\w+)\}/g, (match, name) => values[name] ?? match)
+}
+
+/** Check whether a conversation token is an opaque, clean identifier safe to quote in a chat request. */
+function mcpTalkSafeToken(token, translate) {
+	if (typeof token !== 'string' || mcpTalkUnsafeToken.test(token) || !/^[a-z0-9]{4,30}$/.test(token)) return false
+	return translate('“%s”').split('%s').every((quote) => !quote || !token.includes(quote))
+}
+
+/** Deterministic high-contrast avatar background color for one conversation. */
+function mcpTalkAvatarColor(seed) {
+	let hash = 0
+	for (const char of Array.from(String(seed || ''))) {
+		hash = ((hash * 31) + char.codePointAt(0)) >>> 0
+	}
+	return mcpTalkAvatarPalette[hash % mcpTalkAvatarPalette.length]
+}
+
+/** Up to two initials derived from the neutralized conversation display name. */
+function mcpTalkInitials(name, locale) {
+	const cleaned = mcpTalkLine(name, 80).replace(/^\uFEFF/, '')
+	const parts = cleaned.split(/ +/u).filter(Boolean)
+	const letters = parts.slice(0, 2).map((part) => Array.from(part)[0] ?? '').join('')
+	return (letters || 'T').toLocaleUpperCase(locale || 'en')
+}
+
+/** Format one Talk message's visible body with neutralization and safe fallbacks. */
+function mcpTalkBodyText(message, translate, singleLine = false) {
+	const raw = typeof message?.text === 'string' ? (singleLine ? mcpTalkLine(message.text, 140) : mcpTalkMessage(message.text)) : ''
+	if (raw.trim() !== '') return raw
+	if (message?.hasAttachment === true || message?.attachmentId != null) return translate('Attachment')
+	const type = mcpTalkLine(message?.type, 80)
+	return type && type !== 'comment' ? type : translate('No message text')
+}
+
+/** Build a single-line preview string for one conversation row from its latest message. */
+function mcpTalkPreviewLine(message, translate) {
+	if (!message) return ''
+	const author = mcpTalkLine(message.actorDisplayName, 60)
+	const body = mcpTalkBodyText(message, translate, true)
+	return author ? author + ': ' + body : body
+}
+
+/** Format a Unix timestamp in seconds using the active locale. */
+function mcpTalkTimestamp(timestamp, locale) {
+	if (!Number.isFinite(timestamp) || timestamp <= 0) return ''
+	const date = new Date(timestamp * 1000)
+	if (!Number.isFinite(date.getTime())) return ''
+	return new Intl.DateTimeFormat(locale || 'en', {
+		month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit',
+	}).format(date)
+}
+
+/** Build one keyboard-accessible unread conversation row using textContent only. */
+function mcpTalkConversationRow(conversation, preview, selectedToken, locale, translate, choose) {
+	const name = mcpTalkLine(conversation.displayName) || translate('Conversation')
+	const button = mcpReadNode('button', '', 'talk-row')
+	button.type = 'button'
+	button.id = 'talk-conv-' + String(conversation.token ?? '')
+	button.setAttribute('aria-current', conversation.token === selectedToken ? 'true' : 'false')
+	button.addEventListener('click', () => choose(conversation))
+
+	const avatar = mcpReadNode('span', mcpTalkInitials(name, locale), 'talk-avatar')
+	avatar.setAttribute('aria-hidden', 'true')
+	avatar.style.backgroundColor = mcpTalkAvatarColor(conversation.token || name)
+
+	const body = mcpReadNode('span', '', 'talk-row-body')
+	body.append(mcpReadNode('strong', name, 'talk-row-name'))
+	body.append(mcpReadNode('span', mcpTalkPreviewLine(preview, translate), 'talk-row-preview'))
+
+	const unread = Number.isSafeInteger(conversation.unreadMessages) ? conversation.unreadMessages : 0
+	const countText = unread.toLocaleString(locale || 'en')
+	const badge = mcpReadNode('span', countText, 'talk-count')
+	badge.setAttribute('aria-label', mcpTalkText(translate, 'Unread messages: {count}', { count: countText }))
+
+	button.append(avatar, body, badge)
+	const item = document.createElement('li')
+	item.append(button)
+	return item
+}
+
+/** Build one neutralized message item using textContent only. */
+function mcpTalkMessageItem(message, locale, translate) {
+	const item = mcpReadNode('li', '', 'talk-message')
+	const head = mcpReadNode('div', '', 'talk-msg-head')
+	const author = mcpTalkLine(message?.actorDisplayName) || translate('Participant')
+	head.append(mcpReadNode('strong', author))
+	const formattedTime = mcpTalkTimestamp(message?.timestamp, locale)
+	if (formattedTime) {
+		const time = mcpReadNode('time', formattedTime, 'talk-msg-time')
+		time.setAttribute('datetime', new Date(message.timestamp * 1000).toISOString())
+		head.append(time)
+	}
+	const body = mcpReadNode('p', mcpTalkBodyText(message, translate, false), 'talk-msg-body')
+	item.append(head, body)
+	return item
+}
+
+/** Render the detail message list and busy state for the selected conversation. */
+function mcpTalkRenderMessages(list, detailState, mode, messages, canRead, busy, locale, translate) {
+	if (detailState === 'loading') {
+		list.replaceChildren(mcpReadNode('li', translate('Loading…'), 'mcp-muted'))
+	} else if (detailState === 'error') {
+		list.replaceChildren(mcpReadNode('li', translate('Could not complete this action.'), 'mcp-muted'))
+	} else if (detailState === 'cancelled') {
+		list.replaceChildren(mcpReadNode('li', translate('Cancelled'), 'mcp-muted'))
+	} else if (detailState === 'no-tools' || (mode === 'unread' && !canRead)) {
+		list.replaceChildren(mcpReadNode('li', translate('Messages are unavailable without tool access. Check the response in the chat.'), 'mcp-muted'))
+	} else if (messages.length > 0) {
+		list.replaceChildren(...messages.map((item) => mcpTalkMessageItem(item, locale, translate)))
+	} else {
+		list.replaceChildren(mcpReadNode('li', translate('No messages to show.'), 'mcp-muted'))
+	}
+	list.setAttribute('aria-busy', String(detailState === 'loading' || busy))
+}
+
+/** Keep keyboard focus inside the visible card when a focused button disables. */
+function mcpTalkRestoreFocus(focusId, feedbackNode, titleNode) {
+	const target = focusId && document.getElementById(focusId)
+	if (!target || target.closest('[hidden]')) return
+	const nextFocus = target.disabled
+		? (target.parentElement?.querySelector('button:not(:disabled)')
+			?? (feedbackNode.textContent && !feedbackNode.closest('[hidden]') ? feedbackNode : titleNode))
+		: target
+	nextFocus?.focus({ preventScroll: true })
+}
+;
+/* chat/talk-actions.js */
+/*
+ * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+const mcpTalkFeedback = {
+	sending: 'Sending…',
+	reply: 'Reply request sent to the chat.',
+	summarize: 'Summary request sent to the chat.',
+	refused: 'The host refused the message. Try again or reply in the chat.',
+	uncertain: 'Delivery could not be verified. Check the chat before trying again.',
+	expired: 'This view is no longer active. Check the chat.',
+}
+
+/** Keep trusted-click chat requests bound to one active result generation and visible conversation. */
+function createMcpTalkActions() {
+	const seen = new Set()
+	let actions = null
+	let current = null
+	let toolInfo
+
+	function invalidate() {
+		actions = null
+		if (current) current = { ...current, status: 'expired' }
+	}
+
+	return {
+		beginResult(data, hasView) {
+			const key = JSON.stringify([toolInfo?.id ?? null, toolInfo?.tool?.name ?? null, data])
+			const replayed = seen.has(key)
+			if (replayed && hasView) return 'ignore'
+			seen.add(key)
+			actions = replayed ? null : new Map()
+			current = null
+			return replayed ? 'expired' : 'active'
+		},
+		bind(token) {
+			current = actions?.get(token) ?? { token, status: actions ? 'ready' : 'expired' }
+			actions?.set(token, current)
+		},
+		unbind() {
+			current = null
+		},
+		invalidate,
+		context(info) {
+			const changed = info?.id !== toolInfo?.id || info?.tool?.name !== toolInfo?.tool?.name
+			if (changed) invalidate()
+			toolInfo = info
+			return changed
+		},
+		available(translate) {
+			return current !== null && mcpTalkSafeToken(current.token, translate)
+		},
+		get enabled() {
+			return current?.status === 'ready' || current?.status === 'refused'
+		},
+		get feedback() {
+			return mcpTalkFeedback[current?.status] ?? ''
+		},
+		async send(event, kind, bridge, translate, render) {
+			if (event?.isTrusted !== true || !this.enabled || !this.available(translate)) return
+			const request = current
+			const source = actions
+			const quoted = translate('“%s”').replace('%s', () => request.token)
+			const pattern = translate(kind === 'reply' ? 'Help me reply in Talk conversation %s.' : 'Summarize Talk conversation %s.')
+			const text = pattern.replace('%s', () => quoted)
+			request.status = 'sending'
+			render()
+			let status
+			try {
+				const result = await bridge.sendMessage([{ type: 'text', text }])
+				status = result?.isError === true ? 'refused'
+					: result && typeof result === 'object' && !Array.isArray(result) ? kind : 'uncertain'
+			} catch (error) {
+				status = error instanceof McpAppHostRejection ? 'refused' : 'uncertain'
+			}
+			if (actions !== source) return false
+			request.status = status
+			if (current === request) {
+				render()
+				return true
+			}
+			return false
+		},
+	}
+}
+
+/** Sample at most one conversation preview at a time per iframe, capped at ten rooms per page. */
+function createMcpTalkPreviews(bridge, onPreview) {
+	let generation = 0
+	let queue = []
+	let inFlight = false
+	let cache = new Map()
+
+	function drain() {
+		if (inFlight || queue.length === 0) return
+		inFlight = true
+		;(async () => {
+			try {
+				while (queue.length > 0) {
+					const gen = generation
+					const token = queue.shift()
+					if (cache.has(token)) continue
+					try {
+						const payload = mcpReadObject(await bridge.callTool('talk_read_messages', { conversation_token: token, limit: 1 }))
+						// The room detail may have already supplied a preview while this read was pending.
+						if (gen !== generation || cache.has(token)) continue
+						const latest = Array.isArray(payload.messages) ? payload.messages.at(-1) : null
+						if (latest) {
+							cache.set(token, latest)
+							onPreview()
+						}
+					} catch {
+						// Leave the row readable without a preview when a room cannot be sampled.
+					}
+				}
+			} finally {
+				inFlight = false
+				if (queue.length > 0) drain()
+			}
+		})()
+	}
+
+	return {
+		get(token) { return cache.get(token) },
+		remember(token, message) { if (token && message) cache.set(token, message) },
+		cancel() {
+			generation++
+			queue = []
+		},
+		reset() {
+			generation++
+			queue = []
+			cache = new Map()
+		},
+		schedule(conversations, canRead) {
+			generation++
+			queue = []
+			if (!canRead || !Array.isArray(conversations) || conversations.length === 0) return
+			queue = conversations
+				.slice(0, mcpTalkPreviewCap)
+				.map((conversation) => conversation?.token)
+				.filter((token) => typeof token === 'string' && token !== '' && !cache.has(token))
+			drain()
+		},
+	}
+}
+;
+/* chat/talk.js */
+/*
+ * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+;(() => {
+	'use strict'
+
+	const byId = (id) => document.getElementById(id)
+	const dictionary = JSON.parse(byId('mcp-translations').textContent)
+	const branding = JSON.parse(byId('mcp-branding').textContent)
+	const listNode = byId('talk-conversations')
+	const messagesNode = byId('talk-messages')
+	const titleNode = byId('talk-detail-title')
+	const replyButton = byId('talk-reply')
+	const summarizeButton = byId('talk-summarize')
+	const feedbackNode = byId('talk-action-feedback')
+	const footerNode = byId('talk-footer')
+
+	let translate = (key) => key
+	let capabilities
+	let cancelled = false
+	let inputArgs = null
+	let mode = ''
+	let conversations = []
+	let listCursors = [null]
+	let listLimit = mcpTalkDefaultPage
+	let listPage = 0
+	let listNextCursor = null
+	let selected = null
+	let messages = []
+	let detailState = 'idle'
+	let msgCursors = [null]
+	let msgLimit = mcpTalkDefaultPage
+	let msgPage = 0
+	let msgNextCursor = null
+	const reads = createMcpReadActions(render)
+	const chatActions = createMcpTalkActions()
+
+	const bridge = createMcpAppBridge({
+		name: 'Nextcloud Talk',
+		version: '1.7.1',
+		tools: ['talk_list_unread', 'talk_read_unread', 'talk_read_messages'],
+		onContext(context) {
+			if (chatActions.context(context.toolInfo)) stopReads('')
+			translate = applyMcpAppContext(context, dictionary)
+			applyMcpBranding(branding)
+			render()
+		},
+		onInput(args) {
+			cancelled = false
+			inputArgs = args && typeof args === 'object' ? args : null
+			previews.reset()
+			chatActions.invalidate()
+			clearView('')
+		},
+		onResult(result) {
+			if (cancelled) return
+			let data
+			try {
+				data = mcpReadObject(result, 'talk')
+				if (!mcpTalkValidData(data)) throw new Error('Invalid Talk view data')
+			} catch {
+				previews.reset()
+				chatActions.invalidate()
+				clearView('Could not complete this action.')
+				return
+			}
+			const resultState = chatActions.beginResult(data, mode !== '')
+			if (resultState === 'ignore') return
+			previews.reset()
+			reads.reset()
+			loadInitial(data, resultState === 'active' ? inputArgs : null)
+			if (resultState === 'active') inputArgs = null
+			render()
+			if (resultState === 'active' && mode === 'unread') previews.schedule(conversations, Boolean(capabilities?.serverTools))
+		},
+		onCancel() {
+			stopActive('Cancelled')
+		},
+		onTeardown() {
+			stopActive('')
+		},
+	})
+	const previews = createMcpTalkPreviews(bridge, render)
+
+	function stopActive(status) {
+		cancelled = true
+		inputArgs = null
+		stopReads(status)
+		chatActions.invalidate()
+		render()
+	}
+
+	function stopReads(status) {
+		previews.cancel()
+		if (detailState === 'loading') detailState = 'cancelled'
+		reads.reset(status)
+	}
+
+	function clearView(status = '') {
+		mode = ''
+		conversations = []
+		listPage = 0
+		listNextCursor = null
+		selected = null
+		messages = []
+		detailState = 'idle'
+		msgPage = 0
+		msgNextCursor = null
+		reads.reset(status)
+		chatActions.unbind()
+		render()
+	}
+
+	function loadInitial(data, args) {
+		const initialCursor = mcpTalkNextToken(args?.cursor)
+		const initialLimit = args?.limit
+		listCursors = [initialCursor]
+		msgCursors = [initialCursor]
+		listLimit = mcpTalkPageLimit(initialLimit, mcpTalkMaxListPage)
+		msgLimit = mcpTalkPageLimit(initialLimit, mcpTalkMaxMessagePage)
+		listPage = msgPage = 0
+		listNextCursor = msgNextCursor = null
+		if (data.mode === 'unread') {
+			mode = 'unread'
+			conversations = data.conversations
+			listNextCursor = mcpTalkNextToken(data.nextCursor)
+			selected = null
+			messages = []
+			detailState = 'idle'
+			if (conversations.length === 0) reads.reset('No unread conversations.')
+			return
+		}
+		mode = 'messages'
+		conversations = []
+		selected = { token: data.conversation.token, displayName: data.conversation.displayName ?? '' }
+		messages = data.messages
+		detailState = 'ready'
+		msgNextCursor = mcpTalkNextToken(data.nextCursor)
+		chatActions.bind(selected.token)
+	}
+
+	function render(focus = document.activeElement?.id) {
+		const locale = document.documentElement.lang || 'en'
+		const canRead = Boolean(capabilities?.serverTools)
+		const canMessage = Boolean(capabilities?.message?.text)
+
+		byId('talk-list-section').hidden = mode !== 'unread'
+		if (mode === 'unread') {
+			listNode.replaceChildren(...conversations.map((conversation) =>
+				mcpTalkConversationRow(conversation, previews.get(conversation.token), selected?.token, locale, translate, chooseConversation)))
+			listNode.setAttribute('aria-busy', String(reads.busy))
+			byId('talk-list-pager').hidden = !canRead || (listPage === 0 && listNextCursor === null)
+			byId('talk-list-prev').disabled = reads.busy || listPage === 0
+			byId('talk-list-next').disabled = reads.busy || listNextCursor === null
+		} else {
+			listNode.replaceChildren()
+			byId('talk-list-pager').hidden = true
+		}
+
+		byId('talk-detail').hidden = selected === null
+		let detailHint = false
+		if (selected) {
+			const name = mcpTalkLine(selected.displayName) || translate('Conversation')
+			const headingKey = mode === 'messages' ? '{name} · unread messages' : '{name} · recent messages'
+			titleNode.textContent = mcpTalkText(translate, headingKey, { name })
+			mcpTalkRenderMessages(messagesNode, detailState, mode, messages, canRead, reads.busy, locale, translate)
+
+			byId('talk-msg-pager').hidden = mode !== 'messages' || !canRead || (msgPage === 0 && msgNextCursor === null)
+			byId('talk-msg-prev').disabled = reads.busy || msgPage === 0
+			byId('talk-msg-next').disabled = reads.busy || msgNextCursor === null
+
+			const showActions = detailState === 'ready' && canMessage && chatActions.available(translate)
+			detailHint = detailState === 'ready' && !showActions
+			byId('talk-actions').hidden = !showActions
+			replyButton.disabled = summarizeButton.disabled = !showActions || !chatActions.enabled
+			feedbackNode.textContent = showActions
+				? (chatActions.feedback ? translate(chatActions.feedback) : '')
+				: (detailHint ? translate('Ask in the chat to reply or summarize.') : '')
+		} else {
+			messagesNode.replaceChildren()
+			byId('talk-msg-pager').hidden = true
+			byId('talk-actions').hidden = true
+			replyButton.disabled = summarizeButton.disabled = true
+			feedbackNode.textContent = ''
+		}
+
+		footerNode.hidden = detailHint
+		footerNode.textContent = translate(canMessage
+			? 'Buttons send a visible request to the chat; sending in Talk goes through the confirmation plan.'
+			: 'Ask in the chat to reply or summarize.')
+		byId('talk-status').textContent = reads.status ? translate(reads.status) : ''
+		mcpTalkRestoreFocus(focus, feedbackNode, titleNode)
+	}
+
+	function chooseConversation(conversation) {
+		if (reads.busy) return
+		selected = { token: conversation.token, displayName: conversation.displayName ?? '' }
+		messages = []
+		chatActions.unbind()
+		if (!capabilities?.serverTools) {
+			detailState = 'no-tools'
+			render('talk-detail-title')
+			return
+		}
+		detailState = 'loading'
+		reads.run(async (current) => {
+			try {
+				const payload = mcpReadObject(await bridge.callTool('talk_read_messages', {
+					conversation_token: conversation.token,
+					limit: mcpTalkDetailLimit,
+				}))
+				if (!current()) return
+				if (!Array.isArray(payload.messages)) throw new Error('Invalid Talk messages')
+				messages = payload.messages
+				detailState = 'ready'
+				chatActions.bind(conversation.token)
+				previews.remember(conversation.token, messages.at(-1))
+			} catch (error) {
+				if (current()) {
+					messages = []
+					detailState = 'error'
+					chatActions.unbind()
+				}
+				throw error
+			}
+		}, 'talk-detail-title')
+	}
+
+	function turnListPage(delta, focus) {
+		const nextIndex = listPage + delta
+		const cursor = delta > 0 ? listNextCursor : listCursors[nextIndex]
+		if (mode !== 'unread' || !capabilities?.serverTools || reads.busy || nextIndex < 0 || (delta > 0 && !cursor)) return
+		previews.cancel()
+		reads.run(async (current) => {
+			const args = cursor ? { cursor, limit: listLimit } : { limit: listLimit }
+			const data = mcpReadObject(await bridge.callTool('talk_list_unread', args), 'talk')
+			if (!current()) return
+			if (data.mode !== 'unread' || !Array.isArray(data.conversations)) throw new Error('Invalid unread page')
+			listPage = nextIndex
+			listCursors[nextIndex] = cursor ?? null
+			conversations = data.conversations
+			listNextCursor = mcpTalkNextToken(data.nextCursor)
+			selected = null
+			messages = []
+			detailState = 'idle'
+			chatActions.unbind()
+			if (!cancelled) previews.schedule(conversations, true)
+			return conversations.length === 0 ? 'No unread conversations.' : ''
+		}, focus)
+	}
+
+	function turnMessagesPage(delta, focus) {
+		const nextIndex = msgPage + delta
+		const cursor = delta > 0 ? msgNextCursor : msgCursors[nextIndex]
+		if (mode !== 'messages' || !selected || !capabilities?.serverTools || reads.busy || nextIndex < 0 || (delta > 0 && !cursor)) return
+		reads.run(async (current) => {
+			const args = cursor
+				? { conversation_token: selected.token, cursor, limit: msgLimit }
+				: { conversation_token: selected.token, limit: msgLimit }
+			const data = mcpReadObject(await bridge.callTool('talk_read_unread', args), 'talk')
+			if (!current()) return
+			if (data.mode !== 'messages' || data.conversation?.token !== selected.token || !Array.isArray(data.messages)) {
+				throw new Error('Invalid unread messages page')
+			}
+			msgPage = nextIndex
+			msgCursors[nextIndex] = cursor ?? null
+			messages = data.messages
+			msgNextCursor = mcpTalkNextToken(data.nextCursor)
+		}, focus)
+	}
+
+	byId('talk-list-prev').addEventListener('click', () => turnListPage(-1, 'talk-list-prev'))
+	byId('talk-list-next').addEventListener('click', () => turnListPage(1, 'talk-list-next'))
+	byId('talk-msg-prev').addEventListener('click', () => turnMessagesPage(-1, 'talk-msg-prev'))
+	byId('talk-msg-next').addEventListener('click', () => turnMessagesPage(1, 'talk-msg-next'))
+	for (const [button, kind] of [[replyButton, 'reply'], [summarizeButton, 'summarize']]) {
+		button.addEventListener('click', async (event) => {
+			if (!capabilities?.message?.text || !selected || !chatActions.enabled || event?.isTrusted !== true) return
+			const stillSelected = await chatActions.send(event, kind, bridge, translate, render)
+			if (stillSelected && !button.disabled && document.activeElement === feedbackNode) {
+				button.focus({ preventScroll: true })
+			}
+		})
+	}
+
+	applyMcpBranding(branding)
+	bridge.connect().then((host) => {
+		capabilities = host
+		render()
+		if (!cancelled && mode === 'unread') previews.schedule(conversations, Boolean(capabilities?.serverTools))
+	}).catch(() => {
+		reads.reset('Could not complete this action.')
+		render()
+	})
+})()
+</script>
+</body>
+</html>

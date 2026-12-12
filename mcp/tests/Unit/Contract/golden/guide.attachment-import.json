@@ -1117,7 +1117,9 @@
                         "module": "talk",
                         "title": "Talk",
                         "count": 13,
-                        "notes": [],
+                        "notes": [
+                            "In compatible chats, talk_list_unread and talk_read_unread can open a read-only Talk view of unread conversations and recent messages. The view may call talk_read_messages for previews without advancing the read marker, opening a lobby or changing notifications. Buttons in the view only send a visible chat request carrying the conversation token; sending a reply in Talk still requires the write plan and confirmation."
+                        ],
                         "tools": [
                             {
                                 "name": "talk_list_conversations",

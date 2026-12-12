@@ -5989,7 +5989,8 @@
                         "_meta": {
                             "ui": {
                                 "visibility": [
-                                    "model"
+                                    "model",
+                                    "app"
                                 ]
                             }
                         }
@@ -6368,10 +6369,13 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/talk-unread-v1.html",
                                 "visibility": [
-                                    "model"
+                                    "model",
+                                    "app"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/talk-unread-v1.html"
                         }
                     },
                     {
@@ -6413,10 +6417,13 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/talk-unread-v1.html",
                                 "visibility": [
-                                    "model"
+                                    "model",
+                                    "app"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/talk-unread-v1.html"
                         }
                     },
                     {

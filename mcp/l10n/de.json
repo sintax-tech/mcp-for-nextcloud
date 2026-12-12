@@ -3092,6 +3092,24 @@
     "Mail is unavailable in this card." : "Mail ist in dieser Karte nicht verfügbar.",
     "Request sent to chat." : "Anfrage an den Chat gesendet.",
     "image" : "Bild",
-    "Links are unavailable for this message." : "Links sind für diese Nachricht nicht verfügbar."
+    "Links are unavailable for this message." : "Links sind für diese Nachricht nicht verfügbar.",
+    "Talk · unread" : "Talk · ungelesen",
+    "Summarize conversation" : "Unterhaltung zusammenfassen",
+    "Buttons send a visible request to the chat; sending in Talk goes through the confirmation plan." : "Die Schaltflächen senden eine sichtbare Anfrage an den Chat; das Senden in Talk läuft über den Bestätigungsplan.",
+    "No unread conversations." : "Keine ungelesenen Unterhaltungen.",
+    "No messages to show." : "Keine Nachrichten zum Anzeigen.",
+    "Unread messages: {count}" : "Ungelesene Nachrichten: {count}",
+    "{name} · recent messages" : "{name} · aktuelle Nachrichten",
+    "{name} · unread messages" : "{name} · ungelesene Nachrichten",
+    "Participant" : "Teilnehmer",
+    "Attachment" : "Anhang",
+    "No message text" : "Kein Nachrichtentext",
+    "Help me reply in Talk conversation %s." : "Hilf mir, in der Talk-Unterhaltung %s zu antworten.",
+    "Summarize Talk conversation %s." : "Fasse die Talk-Unterhaltung %s zusammen.",
+    "Reply request sent to the chat." : "Antwortanfrage an den Chat gesendet.",
+    "Summary request sent to the chat." : "Zusammenfassungsanfrage an den Chat gesendet.",
+    "This view is no longer active. Check the chat." : "Diese Ansicht ist nicht mehr aktiv. Prüfe den Chat.",
+    "Messages are unavailable without tool access. Check the response in the chat." : "Nachrichten sind ohne Werkzeugzugriff nicht verfügbar. Prüfe die Antwort im Chat.",
+    "Ask in the chat to reply or summarize." : "Bitte im Chat darum, zu antworten oder zusammenzufassen."
 },"pluralForm" : "nplurals=2; plural=(n != 1);"
 }

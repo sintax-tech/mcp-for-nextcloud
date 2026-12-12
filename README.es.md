@@ -24,12 +24,14 @@ Deja que Claude y otros clientes MCP trabajen con tus archivos, notas, calendari
 - **Disponibilidad del Calendario según tu participación.** Con acceso de lectura al Calendario, un evento ocupa tu horario cuando lo organizas o participas sin rechazar la invitación. Los eventos sin participantes ocupan tiempo en tus propios calendarios. Las reservas de salas compartidas pueden aparecer como eventos informativos. La tarjeta del chat y el texto avisan cuando Nextcloud sigue mostrando ese horario como ocupado para quienes te inviten. La disponibilidad de otras personas usa el servicio de libre y ocupado de Nextcloud.
 - **Deck y Agenda en el chat.** Explora los tableros de Deck con paginación por lista y abre una tarjeta para usarla en la conversación. Consulta los eventos por día o por semana, comprueba en cuáles participas y elige un evento que puedas leer. Las vistas respetan tus permisos y exclusiones.
 - **Respuestas a planes en el chat.** En chats compatibles, usa **Confirmar cambio** o **Cancelar** en la tarjeta del plan para enviar tu respuesta como mensaje visible. El asistente comprueba que la respuesta corresponda al plan pendiente más reciente y el servidor aplica las comprobaciones habituales antes de guardar un cambio confirmado. La vista solo envía tu respuesta al chat. Nunca guarda datos ni llama a herramientas de escritura.
+- **Tareas en el chat.** Explora una lista por plazo y prioridad, filtra la página actual y abre los detalles de una tarea que puedas leer. En clientes compatibles, **Completar** pide al asistente un plan para que lo revises y confirmes en el chat. **Usar en el chat** selecciona la tarea para la conversación.
 
 | Claro | Oscuro |
 | --- | --- |
 | ![Tablero de Deck con tarjetas en tres listas (Claro)](docs/images/1.7.1/deck-light.png) | ![Tablero de Deck con tarjetas en tres listas (Oscuro)](docs/images/1.7.1/deck-dark.png) |
 | ![Agenda con eventos agrupados por día (Claro)](docs/images/1.7.1/agenda-light.png) | ![Agenda con eventos agrupados por día (Oscuro)](docs/images/1.7.1/agenda-dark.png) |
 | ![Tarjeta del plan con Confirmar cambio y Cancelar (Claro)](docs/images/1.7.1/plan-light.png) | ![Tarjeta del plan con Confirmar cambio y Cancelar (Oscuro)](docs/images/1.7.1/plan-dark.png) |
+| ![Lista de tareas agrupadas por plazo (Claro)](docs/images/1.7.1/tasks-light.png) | ![Lista de tareas agrupadas por plazo (Oscuro)](docs/images/1.7.1/tasks-dark.png) |
 
 ## Novedades de la 1.7.0
 

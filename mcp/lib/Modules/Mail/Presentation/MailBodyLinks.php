@@ -46,10 +46,15 @@ final class MailBodyLinks {
 	 * @return array{array<string,mixed>,array{text:string,truncated:bool,links:list<array{number:int,url:string}>}|null}|null model body and optional display projection, null on a failed parse
 	 */
 	public static function project(string $html, int $maxChars, bool $chatApps): ?array {
+		// Older libxml releases can consume the following text when a literal less-than sign is left unescaped.
+		$escaped = preg_replace('/<(?![A-Za-z\/!?])/', '&lt;', $html);
+		if ($escaped === null) {
+			return null;
+		}
 		$token = bin2hex(random_bytes(12));
 		$controlMarker = 'mcp' . $token . 'control';
 		$separator = 'mcp' . $token . 'link';
-		$htmlInput = self::markInvalidCharacters($html, $controlMarker);
+		$htmlInput = self::markInvalidCharacters($escaped, $controlMarker);
 		$document = $htmlInput === null ? null : self::parse($htmlInput);
 		if ($document === null) {
 			return null;

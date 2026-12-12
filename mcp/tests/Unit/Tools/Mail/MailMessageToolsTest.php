@@ -16,6 +16,7 @@ use OCA\Mcp\Modules\Mail\Locating\MailMessageScope;
 use OCA\Mcp\Modules\Mail\Reading\MailMessageTools;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCP\IConfig;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -292,6 +293,49 @@ final class MailMessageToolsTest extends TestCase {
 		$enabled = $this->call('mail_read_message', ['message_id' => 87, 'links' => true])['message']['body'];
 		$this->assertSame($legacy['text'], str_replace(' [1]', '', $enabled['text']));
 		$this->assertSame([['number' => 1, 'url' => 'https://example.test/details']], $enabled['links']);
+	}
+
+	/** @return iterable<string, array{string, string, int}> original HTML, corresponding sanitized HTML and discarded destinations */
+	public static function lessThanSignsInMailHtml(): iterable {
+		$examples = [
+			'space and currency' => 'Valor < R$ 100',
+			'number and equals' => 'x<5 e y<=3',
+			'comparison in parentheses' => 'Prazo: 3 dias (<1 semana)',
+			'arrow' => 'a <- b',
+			'less-than and greater-than' => '1 < 2 and 3 > 2',
+		];
+		foreach ($examples as $name => $text) {
+			yield $name => ['<p>' . $text . '</p>', '<p>' . htmlspecialchars($text, ENT_QUOTES, 'UTF-8') . '</p>', 0];
+		}
+		yield 'quoted attribute' => [
+			'<p><a href="https://example.test/under<5">Invalid destination</a></p>',
+			'<p><a>Invalid destination</a></p>',
+			1,
+		];
+		yield 'comment' => [
+			'<p>Comment below</p><!-- < 5 <a href="https://example.test/comment">Comment link</a> -->',
+			'<p>Comment below</p>',
+			0,
+		];
+		yield 'doctype' => ['<!DOCTYPE html><p>Document type < 5</p>', '<p>Document type &lt; 5</p>', 0];
+	}
+
+	/**
+	 * @param string $raw original MIME HTML
+	 * @param string $sanitized corresponding Mail sanitizer output
+	 * @param int $discarded expected count of refused destinations
+	 * @return void
+	 */
+	#[DataProvider('lessThanSignsInMailHtml')]
+	public function testLinksPreserveLiteralLessThanSigns(string $raw, string $sanitized, int $discarded): void {
+		$details = '<p><a href="https://example.test/details">Details</a></p>';
+		$this->app->withMessage(1, ['id' => 88, 'html' => $sanitized . $details, 'rawHtml' => $raw . $details]);
+		$legacy = $this->call('mail_read_message', ['message_id' => 88, 'links' => false])['message']['body'];
+		$enabled = $this->call('mail_read_message', ['message_id' => 88, 'links' => true])['message']['body'];
+		$this->assertSame($legacy['text'], str_replace(' [1]', '', $enabled['text']));
+		$this->assertSame([['number' => 1, 'url' => 'https://example.test/details']], $enabled['links']);
+		$this->assertSame($discarded, $enabled['discardedLinkCount']);
+		$this->assertFalse($enabled['truncated']);
 	}
 
 	/** @return void A missing or unparseable raw part uses the normal body without extracting any purified destinations. */

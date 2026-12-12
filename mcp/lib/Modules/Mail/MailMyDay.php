@@ -18,7 +18,6 @@ use OCA\Mcp\Modules\Mail\Locating\MailMessageScope;
 use OCA\Mcp\Modules\Mail\Presentation\MailMessageRows;
 use OCA\Mcp\Modules\Mail\Presentation\MailRows;
 use OCA\Mcp\Modules\Mail\Reading\MailMessageSearch;
-use OCA\Mcp\Modules\Mail\Reading\MailSearchCriteria;
 use OCA\Mcp\Modules\Mail\Tools\ListMailboxes;
 use OCA\Mcp\Platform\MyDay\MyDayMailRead;
 use OCP\AppFramework\Utility\ITimeFactory;
@@ -58,16 +57,19 @@ final class MailMyDay implements MyDayMailRead {
 		}
 		$limit = max(1, $limit);
 		$countExact = count($accounts) <= self::MAX_ACCOUNTS;
+		$messagesPartial = !$countExact;
 		$accounts = array_slice($accounts, 0, self::MAX_ACCOUNTS);
 		$now = $this->time->getTime();
 		$unreadTotal = 0;
 		$hasAnyCount = $accounts === [];
 		$inboxIds = [];
 
-		try {
-			foreach ($accounts as $accountRow) {
+		foreach ($accounts as $accountRow) {
+			try {
 				$account = $this->gateway->ownedAccount($userId, $accountRow['id']);
 				if ($account === null) {
+					$countExact = false;
+					$messagesPartial = true;
 					continue;
 				}
 				foreach ($this->messages->mailboxes($userId, $account) as $mailbox) {
@@ -84,16 +86,16 @@ final class MailMyDay implements MyDayMailRead {
 					if (MailMessageScope::unreadable($mailbox, $now) === null && count($inboxIds) < self::MAX_INBOXES) {
 						$inboxIds[] = (int)$mailbox->getId();
 					} else {
-						$countExact = false;
+						$messagesPartial = true;
 					}
 				}
+			} catch (MailUnavailableException) {
+				$countExact = false;
+				$messagesPartial = true;
 			}
-		} catch (MailUnavailableException) {
-			return null;
 		}
 
 		$rows = new MailMessageRows($timeZone, $this->links);
-		$criteria = new MailSearchCriteria(unread: true);
 		$collected = [];
 		$seenIds = [];
 		$hasMore = false;
@@ -101,30 +103,22 @@ final class MailMyDay implements MyDayMailRead {
 		foreach ($inboxIds as $inboxId) {
 			try {
 				$scope = MailMessageScope::resolve($this->gateway, $this->messages, $userId, null, $inboxId, false, $now);
-				$page = $this->search->page($userId, $scope, $criteria, $limit, null);
-			} catch (ToolFailure) {
-				$countExact = false;
+				$page = $this->search->latestUnread($userId, $scope, $limit);
+			} catch (ToolFailure | MailUnavailableException) {
+				$messagesPartial = true;
 				continue;
-			} catch (MailUnavailableException) {
-				return null;
 			}
 			if ($page['hasMore']) {
 				$hasMore = true;
 			}
-			foreach ($page['messages'] as $entry) {
-				$message = $entry['message'];
+			$messagesPartial = $messagesPartial || $page['partial'];
+			foreach ($page['messages'] as $message) {
 				$id = (int)$message->getId();
 				if (isset($seenIds[$id])) {
 					continue;
 				}
 				$seenIds[$id] = true;
-				$summary = $rows->summary($message, $entry['accountId']);
-				$collected[] = [
-					'sender' => self::sender($summary['from']['addresses'] ?? []),
-					'subject' => (string)$summary['subject'],
-					'date' => (string)$summary['date'],
-					'sentAt' => (int)$message->getSentAt(),
-				];
+				$collected[] = $rows->myDaySummary($message);
 			}
 		}
 
@@ -135,11 +129,17 @@ final class MailMyDay implements MyDayMailRead {
 		}, array_slice($collected, 0, $limit));
 
 		$unreadCount = $hasAnyCount ? $unreadTotal : null;
+		if ($unreadCount !== null && $unreadCount < count($collected)) {
+			$unreadCount = count($collected);
+			$countExact = false;
+		}
+		$messagesPartial = $messagesPartial || (!$hasMore && $unreadCount !== null && $unreadCount > count($collected));
 		return [
 			'unreadCount' => $unreadCount,
 			'countExact' => $countExact,
+			'messagesPartial' => $messagesPartial,
 			'messages' => $kept,
-			'truncated' => count($collected) > $limit || $hasMore || ($unreadCount !== null && $unreadCount > count($kept)),
+			'truncated' => $messagesPartial || count($collected) > $limit || $hasMore || ($unreadCount !== null && $unreadCount > count($kept)),
 		];
 	}
 
@@ -150,18 +150,5 @@ final class MailMyDay implements MyDayMailRead {
 		} catch (GrantUnknown) {
 			return false;
 		}
-	}
-
-	/** @param list<array{name:string|null, email:string|null}> $addresses */
-	private static function sender(array $addresses): string {
-		$first = $addresses[0] ?? null;
-		if (!is_array($first)) {
-			return '';
-		}
-		$name = trim((string)($first['name'] ?? ''));
-		if ($name !== '') {
-			return $name;
-		}
-		return trim((string)($first['email'] ?? ''));
 	}
 }

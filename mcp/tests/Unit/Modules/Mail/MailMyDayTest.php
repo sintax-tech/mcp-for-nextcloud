@@ -12,6 +12,7 @@ use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Access\Guests\GuestRestrictions;
 use OCA\Mcp\Mcp\Tools\Discovery\CapabilityRegistry;
 use OCA\Mcp\Mcp\Tools\Discovery\ToolAccess;
+use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Modules\Mail\Integration\MailGateway;
 use OCA\Mcp\Modules\Mail\Integration\MailMessageGateway;
 use OCA\Mcp\Modules\Mail\Integration\MailServices;
@@ -31,16 +32,19 @@ use stdClass;
  * MailMyDay reads strictly from the Mail app cache: never contacts IMAP, never reads bodies, never changes flags.
  */
 final class MailMyDayTest extends TestCase {
+	use MyDayMailFixture;
+
 	public function testCacheOnlyUnreadSummaryNeverTouchesImapOrFlags(): void {
 		$account = new class () {
 			public function getId(): int { return 10; }
 		};
 		$inbox = new class () {
+			public ?int $unseen = 12;
 			public function getId(): int { return 100; }
 			public function getAccountId(): int { return 10; }
 			public function getName(): string { return 'INBOX'; }
 			public function getSpecialUse(): string { return '["\\\\Inbox"]'; }
-			public function getUnseen(): int { return 12; }
+			public function getUnseen(): ?int { return $this->unseen; }
 			public function getSelectable(): bool { return true; }
 			public function isCached(): bool { return true; }
 			public function hasLocks(int $now): bool { return false; }
@@ -53,7 +57,7 @@ final class MailMyDayTest extends TestCase {
 			public function getUnseen(): int { return 99; }
 		};
 
-		$msg1 = $this->message(1, 100, 'Alice Sender', 'alice@example.invalid', 'Older unread', 1700000100);
+		$msg1 = $this->message(1, 100, "\u{FEFF}Alice\u{202E} Sender", 'alice@example.invalid', "Older\u{E0041} unread", 1700000100);
 		$msg2 = $this->message(2, 100, '', 'bob@example.invalid', 'Newest unread', 1700000500);
 
 		$gateway = $this->createMock(MailGateway::class);
@@ -65,7 +69,13 @@ final class MailMyDayTest extends TestCase {
 		$messages->expects($this->never())->method('thread');
 		$messages->method('mailboxes')->with('alice', $account)->willReturn([$inbox, $sent]);
 		$messages->method('mailbox')->with('alice', 100)->willReturn($inbox);
-		$messages->method('messageIds')->willReturn([2, 1]);
+		$cacheFails = false;
+		$messages->method('messageIds')->willReturnCallback(static function () use (&$cacheFails): array {
+			if ($cacheFails) {
+				throw new ToolFailure('cache unavailable');
+			}
+			return [2, 1];
+		});
 		$messages->method('messages')->willReturn([$msg2, $msg1]);
 
 		$services = $this->createMock(MailServices::class);
@@ -106,8 +116,21 @@ final class MailMyDayTest extends TestCase {
 		self::assertCount(2, $out['messages']);
 		self::assertSame('bob@example.invalid', $out['messages'][0]['sender']);
 		self::assertSame('Newest unread', $out['messages'][0]['subject']);
-		self::assertSame('Alice Sender', $out['messages'][1]['sender']);
-		self::assertSame('Older unread', $out['messages'][1]['subject']);
+		self::assertSame("\u{FEFF}Alice\u{FFFD} Sender", $out['messages'][1]['sender']);
+		self::assertSame("Older\u{FFFD} unread", $out['messages'][1]['subject']);
+
+		$cacheFails = true;
+		$partial = $reader->unread('alice', new DateTimeZone('UTC'), 3);
+		self::assertSame(12, $partial['unreadCount']);
+		self::assertTrue($partial['countExact']);
+		self::assertTrue($partial['messagesPartial']);
+		self::assertSame([], $partial['messages']);
+
+		$inbox->unseen = null;
+		$unknown = $reader->unread('alice', new DateTimeZone('UTC'), 3);
+		self::assertNull($unknown['unreadCount']);
+		self::assertFalse($unknown['countExact']);
+		self::assertTrue($unknown['truncated']);
 	}
 
 	public function testDeniedGrantOrBlockedGuestNeverTouchesMailGateway(): void {
@@ -145,45 +168,4 @@ final class MailMyDayTest extends TestCase {
 		return new ToolAccess($policy, $apps, $users, $guests, new CapabilityRegistry([], new NullLogger()));
 	}
 
-	private function addressList(array $items): object {
-		return new class ($items) {
-			public function __construct(private array $items) {}
-			public function iterate(): array { return $this->items; }
-		};
-	}
-
-	private function message(int $id, int $mailboxId, string $senderName, string $senderEmail, string $subject, int $sentAt): object {
-		$sender = new class ($senderName, $senderEmail) {
-			public function __construct(private string $label, private string $email) {}
-			public function getLabel(): ?string { return $this->label === '' ? null : $this->label; }
-			public function getEmail(): ?string { return $this->email; }
-		};
-		$from = $this->addressList([$sender]);
-		$empty = $this->addressList([]);
-		return new class ($id, $mailboxId, $from, $empty, $subject, $sentAt) {
-			public function __construct(
-				private int $id,
-				private int $mailboxId,
-				private object $from,
-				private object $empty,
-				private string $subject,
-				private int $sentAt,
-			) {}
-			public function getId(): int { return $this->id; }
-			public function getMailboxId(): int { return $this->mailboxId; }
-			public function getUid(): int { return $this->id; }
-			public function getThreadId(): ?int { return null; }
-			public function getThreadRootId(): ?string { return null; }
-			public function getSubject(): string { return $this->subject; }
-			public function getPreviewText(): ?string { return null; }
-			public function getSentAt(): int { return $this->sentAt; }
-			public function getFlagSeen(): ?bool { return false; }
-			public function getFlagFlagged(): ?bool { return false; }
-			public function getFlagAnswered(): ?bool { return false; }
-			public function getFlagAttachments(): ?bool { return false; }
-			public function getFrom(): object { return $this->from; }
-			public function getTo(): object { return $this->empty; }
-			public function getCc(): object { return $this->empty; }
-		};
-	}
 }

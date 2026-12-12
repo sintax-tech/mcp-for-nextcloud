@@ -17,7 +17,7 @@ interface MyDayMailRead {
 	 * @param string $userId authenticated actor
 	 * @param DateTimeZone $timeZone actor's display timezone
 	 * @param int $limit maximum unread messages returned
-	 * @return array{unreadCount:int|null, countExact:bool, messages:list<array<string, mixed>>, truncated:bool}|null
+	 * @return array{unreadCount:int|null, countExact:bool, messagesPartial:bool, messages:list<array<string, mixed>>, truncated:bool}|null
 	 */
 	public function unread(string $userId, DateTimeZone $timeZone, int $limit): ?array;
 }

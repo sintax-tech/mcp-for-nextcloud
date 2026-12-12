@@ -110,6 +110,7 @@ final class MyDayHandler {
 		return [
 			'available' => true,
 			'count' => (int)($raw['count'] ?? count($events)),
+			'scanLimited' => ($raw['scanLimited'] ?? $raw['truncated'] ?? false) === true,
 			'events' => $events,
 			'truncated' => ($raw['truncated'] ?? false) === true,
 		];
@@ -143,6 +144,8 @@ final class MyDayHandler {
 			'available' => true,
 			'overdueCount' => (int)($raw['overdueCount'] ?? 0),
 			'todayCount' => (int)($raw['todayCount'] ?? 0),
+			'scannedCount' => (int)($raw['scannedCount'] ?? 0),
+			'scanLimited' => ($raw['scanLimited'] ?? $raw['truncated'] ?? false) === true,
 			'tasks' => $tasks,
 			'truncated' => ($raw['truncated'] ?? false) === true,
 		];
@@ -173,6 +176,7 @@ final class MyDayHandler {
 			'available' => true,
 			'unreadCount' => isset($raw['unreadCount']) && is_int($raw['unreadCount']) ? $raw['unreadCount'] : null,
 			'countExact' => ($raw['countExact'] ?? false) === true,
+			'messagesPartial' => ($raw['messagesPartial'] ?? false) === true,
 			'messages' => $messages,
 			'truncated' => ($raw['truncated'] ?? false) === true,
 		];
@@ -199,7 +203,7 @@ final class MyDayHandler {
 				'mentions' => (int)($row['mentions'] ?? 0),
 				'inspected' => ($row['inspected'] ?? false) === true,
 				'author' => MyDaySanitizer::optional(isset($row['author']) && is_string($row['author']) ? $row['author'] : null, MyDaySanitizer::MAX_NAME),
-				'preview' => MyDaySanitizer::optional(isset($row['preview']) && is_string($row['preview']) ? $row['preview'] : null, MyDaySanitizer::MAX_PREVIEW),
+				'preview' => MyDaySanitizer::optional(isset($row['preview']) && is_string($row['preview']) ? $row['preview'] : null, multiline: true),
 			];
 		}
 		return [

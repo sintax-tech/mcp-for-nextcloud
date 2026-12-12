@@ -14,6 +14,7 @@ use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use OCA\Mcp\Modules\Talk\Failures\ConversationAccessException;
 use OCA\Mcp\Modules\Talk\Failures\TalkUnavailableException;
 use OCA\Mcp\Modules\Talk\Integration\TalkServices;
+use OCA\Mcp\Modules\Talk\Integration\TalkMyDayQuery;
 use OCA\Mcp\Modules\Talk\Integration\UnreadCounter;
 use OCA\Mcp\Modules\Talk\Locating\ConversationResolver;
 use OCA\Mcp\Modules\Talk\Presentation\Messages;
@@ -135,6 +136,33 @@ final class UnreadMessages {
 				? $this->cursor->next($conversation->token(), $last, $baseline, TalkModule::TOOL_READ_UNREAD, $userId)
 				: null,
 		];
+	}
+
+	/** @return array{messages:list<array<string,mixed>>, partial:bool} Newest unread messages in chronological order. */
+	public function recent(string $userId, string $token, int $limit, TalkMyDayQuery $query): array {
+		$this->reader->assertReferencesAvailable($userId);
+		$conversation = $this->resolver->resolveForReading($userId, $token);
+		$room = $conversation->room;
+		if ($room->isFederatedConversation()) {
+			throw new ConversationAccessException(PageMessages::federatedUnread());
+		}
+		$chatManager = $this->talkServices->chatManager($userId);
+		$marker = $this->counter->marker($room, $conversation->participant->getAttendee(), $chatManager,
+			$userId, $this->talkServices->unreadMarkers($userId));
+		if ($marker === null) {
+			throw new ConversationAccessException(PageMessages::unreadableMarker());
+		}
+		$ids = $query->commentIds((string)$room->getId(), max(0, $marker), $limit + 1);
+		$partial = count($ids) > $limit;
+		$comments = [];
+		foreach (array_reverse(array_slice($ids, 0, $limit)) as $id) {
+			try {
+				$comments[] = $chatManager->getComment($room, $id);
+			} catch (\OCP\Comments\NotFoundException) {
+				$partial = true;
+			}
+		}
+		return ['messages' => $this->reader->project($userId, $conversation->token(), $comments), 'partial' => $partial];
 	}
 
 	/**

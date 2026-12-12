@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Routines;
 
+use OCA\Mcp\Mcp\Guide\ToolGuideNote;
 use OCA\Mcp\Mcp\Tools\CatalogModule;
 use OCA\Mcp\Modules\Routines\Presentation\RoutinesGuideNotes;
 use OCA\Mcp\Modules\Routines\Presentation\RoutinesPlanRenderer;
@@ -23,7 +24,7 @@ final class RoutinesModule extends CatalogModule {
 		return null;
 	}
 
-	/** @return list<string> fixed routine guidance */
+	/** @return list<ToolGuideNote> fixed routine guidance */
 	public function guideNotes(): array {
 		return RoutinesGuideNotes::notes();
 	}

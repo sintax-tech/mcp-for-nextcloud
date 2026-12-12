@@ -18,7 +18,7 @@ interface MyDayCalendarRead {
 	 * @param DateTimeImmutable $dayStart inclusive start of today in the actor's timezone
 	 * @param DateTimeImmutable $dayEnd exclusive end of today in the actor's timezone
 	 * @param int $limit maximum events returned
-	 * @return array{count:int, events:list<array<string, mixed>>, truncated:bool}|null
+	 * @return array{count:int, events:list<array<string, mixed>>, scanLimited:bool, truncated:bool}|null
 	 */
 	public function today(string $userId, DateTimeImmutable $dayStart, DateTimeImmutable $dayEnd, int $limit): ?array;
 }

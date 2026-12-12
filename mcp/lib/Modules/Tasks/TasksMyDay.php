@@ -16,9 +16,8 @@ use OCA\Mcp\Mcp\Tools\Discovery\ToolAccess;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Modules\Tasks\Composing\TaskData;
 use OCA\Mcp\Modules\Tasks\Locating\TaskRowReader;
-use OCA\Mcp\Modules\Tasks\Locating\TaskStore;
 use OCA\Mcp\Modules\Tasks\Tools\ListTasks;
-use OCA\Mcp\Platform\Dav\CalDavObjects;
+use OCA\Mcp\Platform\Dav\CalDavDayObjects;
 use OCA\Mcp\Platform\MyDay\MyDayTasksRead;
 
 /**
@@ -35,8 +34,7 @@ final class TasksMyDay implements MyDayTasksRead {
 	public function __construct(
 		private ToolAccess $access,
 		private ScopedCalendarLookup $calendars,
-		private CalDavObjects $store,
-		private TaskStore $tasks,
+		private CalDavDayObjects $store,
 		private TaskData $data,
 		private TaskRowReader $reader,
 		private OutputReferenceFilter $references,
@@ -63,19 +61,23 @@ final class TasksMyDay implements MyDayTasksRead {
 		$scanned = 0;
 
 		foreach ($visible as $calendar) {
-			foreach (array_chunk($this->tasks->uris($calendar->id), self::CHUNK) as $uris) {
-				foreach ($this->store->objects($calendar->id, $uris) as $row) {
-					if ($scanned >= self::MAX_SCANNED) {
-						$scanLimited = true;
-						break 3;
-					}
-					$scanned++;
+			$afterId = 0;
+			do {
+				$batchSize = min(self::CHUNK + 1, self::MAX_SCANNED - $scanned + 1);
+				$rows = $this->store->tasks($calendar, $userId, $afterId, $batchSize);
+				foreach ($rows as $row) {
+					$afterId = $row['id'];
 					try {
 						$parsed = $this->reader->readable($row, $calendar->ownedByOther($userId));
 						$item = $this->data->item($parsed);
 					} catch (ToolFailure) {
 						continue;
 					}
+					if ($scanned >= self::MAX_SCANNED) {
+						$scanLimited = true;
+						break 3;
+					}
+					$scanned++;
 					if (in_array($item['status'], ['COMPLETED', 'CANCELLED'], true) || $item['due'] === null) {
 						continue;
 					}
@@ -98,7 +100,7 @@ final class TasksMyDay implements MyDayTasksRead {
 						'sortTime' => $classified['sortTime'],
 					];
 				}
-			}
+			} while (count($rows) === $batchSize);
 		}
 
 		usort($matched, self::compare(...));
@@ -111,6 +113,8 @@ final class TasksMyDay implements MyDayTasksRead {
 			'overdueCount' => $overdueCount,
 			'todayCount' => $todayCount,
 			'tasks' => $kept,
+			'scannedCount' => $scanned,
+			'scanLimited' => $scanLimited,
 			'truncated' => count($matched) > max(1, $limit) || $scanLimited,
 		];
 	}

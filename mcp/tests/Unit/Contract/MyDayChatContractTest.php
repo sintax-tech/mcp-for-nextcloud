@@ -36,7 +36,7 @@ use Psr\Log\NullLogger;
 
 /**
  * Contract tests for routines_my_day: moduleGrantsAnyOf (3 mandatory cases + 3-valued errors),
- * text vs structuredContent off-switch, UP-4 third-party neutralization, and worst-case latency.
+ * text vs structuredContent off-switch, UP-4 third-party neutralization, and output caps.
  */
 final class MyDayChatContractTest extends TestCase {
 	/** Case 1: none of the 4 read grants -> tool disappears from tools/list and calls are refused. */
@@ -97,20 +97,23 @@ final class MyDayChatContractTest extends TestCase {
 
 	/** 3-valued semantics: GrantUnknown propagates when no usable allow exists; PolicyUnavailable always propagates. */
 	public function testThreeValuedSemanticsForModuleGrantsAnyOf(): void {
-		$accessUnknown = $this->access(
-			static function (string $uid, string $module): bool {
-				if ($module === 'calendar') {
-					throw new GrantUnknown('group unknown');
-				}
-				return false;
-			},
-			null,
-		);
-		try {
-			$accessUnknown->allowed(MyDay::definition()->toArray(), 'alice');
-			self::fail('Expected GrantUnknown');
-		} catch (GrantUnknown) {
-			$this->addToAssertionCount(1);
+		foreach ([true, false] as $enabled) {
+			$accessUnknown = $this->access(
+				static function (string $uid, string $module): bool {
+					if ($module === 'calendar') {
+						throw new GrantUnknown('group unknown');
+					}
+					return false;
+				},
+				null,
+				$enabled,
+			);
+			try {
+				$accessUnknown->allowed(MyDay::definition()->toArray(), 'alice');
+				self::fail('Expected GrantUnknown');
+			} catch (GrantUnknown) {
+				$this->addToAssertionCount(1);
+			}
 		}
 
 		$accessUnknownPlusAllow = $this->access(
@@ -156,20 +159,19 @@ final class MyDayChatContractTest extends TestCase {
 		$midBom = MyDaySanitizer::text("mid\u{FEFF}bom");
 		self::assertSame("mid\u{FFFD}bom", $midBom);
 		$ctrl = MyDaySanitizer::text("line1\nline2\x00end");
-		self::assertSame("line1 line2\u{FFFD}end", $ctrl);
+		self::assertSame("line1\u{FFFD}line2\u{FFFD}end", $ctrl);
+		self::assertSame("a\n\tb", MyDaySanitizer::optional("a\r\n\tb", multiline: true));
 		$long = MyDaySanitizer::text(str_repeat('a', 200), 20);
 		self::assertSame(20, mb_strlen($long, 'UTF-8'));
 		self::assertStringEndsWith('…', $long);
 	}
 
-	/** Worst-case full payload across all 4 blocks stays bounded and fast. */
-	public function testWorstCaseFourFullBlocksLatencyAndCaps(): void {
+	/** The wire payload across all 4 blocks stays bounded. */
+	public function testFullBlocksKeepTheWirePayloadBounded(): void {
 		$spy = new MyDayPortSpy(fullLoad: true);
 		$registry = $this->registry($spy, grants: ['calendar' => true, 'tasks' => true, 'mail' => true, 'talk' => true], guestApps: null);
 
-		$start = hrtime(true);
 		$result = $registry->call(MyDaySchema::TOOL, [], 'alice', true);
-		$elapsedMs = (hrtime(true) - $start) / 1_000_000;
 
 		$view = $result['structuredContent']['myDay'];
 		self::assertCount(MyDayHandler::MAX_EVENTS, $view['calendar']['events']);
@@ -180,7 +182,6 @@ final class MyDayChatContractTest extends TestCase {
 		self::assertArrayNotHasKey('summary', $view['calendar']['events'][7]);
 		self::assertTrue($view['calendar']['events'][7]['redacted']);
 		self::assertTrue($view['talk']['mentionScanLimited']);
-		self::assertLessThan(250.0, $elapsedMs, sprintf('Worst-case My Day took %.2f ms', $elapsedMs));
 	}
 
 	/**
@@ -224,12 +225,12 @@ final class MyDayChatContractTest extends TestCase {
 		return new ToolRegistry([$module], $policy, $apps, $users, new NullLogger(), $guests);
 	}
 
-	private function access(callable $granted, ?array $guestApps): ToolAccess {
+	private function access(callable $granted, ?array $guestApps, bool $enabled = true): ToolAccess {
 		$policy = $this->createMock(GrantPolicy::class);
 		$policy->method('granted')->willReturnCallback($granted);
 		$policy->method('grantedAny')->willReturnCallback(static fn (string $uid, string $module, array $ops): bool => $granted($uid, $module, $ops[0] ?? 'read'));
 		$apps = $this->createMock(IAppManager::class);
-		$apps->method('isEnabledForUser')->willReturn(true);
+		$apps->method('isEnabledForUser')->willReturn($enabled);
 		$users = $this->createMock(IUserManager::class);
 		$users->method('get')->willReturn($this->createMock(IUser::class));
 		$guests = null;

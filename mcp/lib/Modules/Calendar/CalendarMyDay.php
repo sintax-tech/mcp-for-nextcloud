@@ -9,127 +9,97 @@ namespace OCA\Mcp\Modules\Calendar;
 
 use DateTimeImmutable;
 use OCA\Mcp\Access\Policy\GrantUnknown;
-use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use OCA\Mcp\Mcp\Tools\Discovery\ToolAccess;
-use OCA\Mcp\Modules\Calendar\Reading\ListEventsHandler;
+use OCA\Mcp\Modules\Calendar\Failures\CalendarException;
+use OCA\Mcp\Modules\Calendar\Locating\CalendarEventPolicy;
+use OCA\Mcp\Modules\Calendar\Locating\Classification;
+use OCA\Mcp\Modules\Calendar\Locating\EventExpander;
+use OCA\Mcp\Modules\Calendar\Locating\EventRepository;
+use OCA\Mcp\Modules\Calendar\Locating\ScopedCalendarAccess;
+use OCA\Mcp\Modules\Calendar\Presentation\AgendaView;
+use OCA\Mcp\Modules\Calendar\Presentation\EventMapper;
 use OCA\Mcp\Modules\Calendar\Tools\ListEvents;
+use OCA\Mcp\Platform\Dav\CalDavDayObjects;
 use OCA\Mcp\Platform\MyDay\MyDayCalendarRead;
+use Sabre\VObject\Component\VEvent;
+use Sabre\VObject\InvalidDataException;
 
-/**
- * Today's visible calendar events for routines_my_day, reusing calendar_list_events and its AV-1 projection.
- */
+/** Bounded Calendar read for My Day, using the Agenda classification and participation projection. */
 final class CalendarMyDay implements MyDayCalendarRead {
+	public const MAX_CALENDARS = 10;
+	public const MAX_OBJECTS = 32;
+
 	public function __construct(
 		private ToolAccess $access,
-		private ListEventsHandler $events,
-	) {
-	}
+		private ScopedCalendarAccess $calendars,
+		private CalDavDayObjects $objects,
+		private EventRepository $events,
+		private Classification $classification,
+		private EventExpander $expander,
+		private EventMapper $mapper,
+		private AgendaView $agenda,
+	) {}
 
-	/**
-	 * {@inheritDoc}
-	 *
-	 * @throws PolicyUnavailable when the Calendar policy or scope cannot be read now
-	 */
+	/** {@inheritDoc} */
 	public function today(string $userId, DateTimeImmutable $dayStart, DateTimeImmutable $dayEnd, int $limit): ?array {
-		if (!$this->allowed($userId)) {
-			return null;
-		}
-		$result = $this->events->handle($userId, [
-			'from' => $dayStart->format(DATE_ATOM),
-			'to' => $dayEnd->format(DATE_ATOM),
-		], true);
-		if (($result['isError'] ?? false) === true) {
-			return null;
-		}
-		[$rows, $sourceTruncated] = $this->extractRows($result);
-		usort($rows, self::compare(...));
-		$projected = array_map(self::project(...), array_slice($rows, 0, max(1, $limit)));
-		return [
-			'count' => count($rows),
-			'events' => $projected,
-			'truncated' => count($rows) > max(1, $limit) || $sourceTruncated,
-		];
-	}
-
-	/** @throws PolicyUnavailable when the Calendar grant policy cannot be read now */
-	private function allowed(string $userId): bool {
 		try {
-			return $this->access->allowed(ListEvents::definition()->toArray(), $userId);
+			if (!$this->access->allowed(ListEvents::definition()->toArray(), $userId)) {
+				return null;
+			}
 		} catch (GrantUnknown) {
-			return false;
+			return null;
 		}
-	}
+		$policy = $this->events->policySnapshot();
+		$calendars = $this->calendars->visible($userId);
+		$partial = count($calendars) > self::MAX_CALENDARS;
+		$remaining = self::MAX_OBJECTS;
+		$limit = max(1, min(50, $limit));
+		$items = [];
 
-	/**
-	 * @param array<string, mixed> $result MCP result from ListEventsHandler
-	 * @return array{0: list<array<string, mixed>>, 1: bool} rows and whether the source listing truncated
-	 */
-	private function extractRows(array $result): array {
-		$agenda = $result['structuredContent']['agenda'] ?? null;
-		if (is_array($agenda) && isset($agenda['events']) && is_array($agenda['events'])) {
-			return [
-				array_values(array_filter($agenda['events'], is_array(...))),
-				($agenda['truncated'] ?? false) === true,
-			];
+		foreach (array_slice($calendars, 0, self::MAX_CALENDARS) as $calendar) {
+			$rows = $this->objects->events($calendar, $dayStart, $dayEnd, $remaining + 1);
+			foreach ($rows as $row) {
+				if ($remaining === 0) {
+					$partial = true;
+					break 2;
+				}
+				$remaining--;
+				$object = $this->events->parse($row['data']);
+				if ($object === null) {
+					$partial = true;
+					continue;
+				}
+				$object = CalendarEventPolicy::visibleSeries($object, $policy, $userId, $calendar->ownerId);
+				$zone = CalendarEventPolicy::timezone($calendar, $object, $policy, $userId);
+				$included = CalendarEventPolicy::include($policy, $userId, $calendar->ownerId, $zone);
+				try {
+					$page = $this->expander->page($object, $dayStart, $dayEnd, 0, $limit, $zone,
+						fn (VEvent $event): bool => $this->classification->visibilityOf($event, $object, $calendar, $userId) !== Classification::HIDDEN
+							&& $included($event));
+				} catch (CalendarException | InvalidDataException) {
+					$partial = true;
+					continue;
+				}
+				$partial = $partial || $page['hasMore'];
+				foreach ($page['items'] as $occurrence) {
+					$items[] = $occurrence + ['calendar' => $calendar, 'visibility' => $this->classification->visibilityOf($occurrence['event'], $object, $calendar, $userId)];
+				}
+			}
 		}
-		$decoded = json_decode((string)($result['content'][0]['text'] ?? ''), true);
-		if (!is_array($decoded)) {
-			return [[], false];
+		usort($items, fn (array $a, array $b): int =>
+			($this->mapper->isAllDay($b['event']) <=> $this->mapper->isAllDay($a['event']))
+			?: ($a['start'] <=> $b['start']));
+		$identity = null;
+		$resolved = false;
+		$events = [];
+		foreach (array_slice($items, 0, $limit) as ['event' => $event, 'start' => $start, 'end' => $end, 'calendar' => $calendar, 'visibility' => $visibility]) {
+			if (!$resolved && $visibility === Classification::FULL) {
+				$identity = $this->agenda->participation($userId);
+				$resolved = true;
+			}
+			$row = $this->mapper->toItem($event, $start, $end, $calendar, $visibility);
+			$events[] = $this->agenda->event($row, $event, $calendar, $visibility, $identity, $userId);
 		}
-		$items = isset($decoded['items']) && is_array($decoded['items']) ? $decoded['items'] : $decoded;
-		return [
-			array_values(array_filter($items, is_array(...))),
-			($decoded['truncated'] ?? false) === true,
-		];
-	}
-
-	/**
-	 * @param array<string, mixed> $row one event row from AgendaView or EventMapper
-	 * @return array<string, mixed> minimal safe projection for My Day
-	 */
-	private static function project(array $row): array {
-		$redacted = ($row['redacted'] ?? false) === true;
-		$item = [
-			'start' => (string)($row['start'] ?? ''),
-			'end' => (string)($row['end'] ?? ''),
-			'allDay' => ($row['allDay'] ?? false) === true,
-			'calendarName' => (string)($row['calendarName'] ?? ''),
-			'color' => isset($row['color']) && is_string($row['color']) ? $row['color'] : null,
-			'availability' => (string)($row['availability'] ?? 'busy'),
-			'redacted' => $redacted,
-		];
-		if ($redacted) {
-			return $item;
-		}
-		return $item + [
-			'summary' => (string)($row['summary'] ?? ''),
-			'informative' => ($row['informative'] ?? false) === true,
-			'participates' => ($row['participates'] ?? false) === true,
-		];
-	}
-
-	/**
-	 * @param array<string, mixed> $a
-	 * @param array<string, mixed> $b
-	 */
-	private static function compare(array $a, array $b): int {
-		$aAllDay = ($a['allDay'] ?? false) === true;
-		$bAllDay = ($b['allDay'] ?? false) === true;
-		if ($aAllDay !== $bAllDay) {
-			return $aAllDay ? -1 : 1;
-		}
-		$byStart = self::timestamp((string)($a['start'] ?? '')) <=> self::timestamp((string)($b['start'] ?? ''));
-		if ($byStart !== 0) {
-			return $byStart;
-		}
-		return strcmp((string)($a['summary'] ?? ''), (string)($b['summary'] ?? ''));
-	}
-
-	private static function timestamp(string $value): int {
-		try {
-			return (new DateTimeImmutable($value))->getTimestamp();
-		} catch (\Exception) {
-			return 0;
-		}
+		return ['count' => count($items), 'events' => $events, 'truncated' => $partial || count($items) > $limit, 'scanLimited' => $partial];
 	}
 }

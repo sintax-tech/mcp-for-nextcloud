@@ -296,3 +296,47 @@ test('explicit refusal re-enables, timeout locks, cancellation and errors degrad
 	assert.equal(view.get('myday-grid').hidden, true)
 	assert.equal(view.get('myday-unavailable').hidden, false)
 })
+
+test('partial coverage and a missing cache never render an exact empty state in any locale', { skip }, async () => {
+	for (const locale of ['en', 'pt-BR', 'es', 'de']) {
+		const view = mount()
+		await view.initialize({ locale, theme: 'dark' }, textMessages)
+		const empty = {
+			calendar: { available: true, count: 0, events: [] },
+			tasks: { available: true, overdueCount: 0, todayCount: 0, tasks: [] },
+			mail: { available: true, countExact: true, unreadCount: 0, messages: [] },
+			talk: { available: true, conversationsExact: true, unreadConversations: 0, conversations: [] },
+		}
+		view.notify('tool-result', sampleResult(empty))
+		const keys = Object.keys(empty)
+		const completeText = keys.map((key) => view.get('myday-' + key + '-body').textContent)
+		view.notify('tool-result', sampleResult({
+			calendar: { ...empty.calendar, truncated: true, scanLimited: true },
+			tasks: { ...empty.tasks, truncated: true, scanLimited: true },
+			mail: { ...empty.mail, countExact: false, unreadCount: null, messagesPartial: true },
+			talk: { ...empty.talk, conversationsExact: false, mentionScanLimited: true },
+		}))
+		for (const [index, key] of keys.entries()) {
+			assert.equal(view.get('myday-' + key + '-count').hidden, true)
+			assert.notEqual(view.get('myday-' + key + '-body').textContent, completeText[index])
+		}
+		view.notify('tool-result', sampleResult({ mail: { ...empty.mail, unreadCount: 12, messagesPartial: true } }))
+		assert.equal(view.get('myday-mail-count').textContent, '12')
+		assert.notEqual(view.get('myday-mail-body').textContent, completeText[2])
+	}
+})
+
+test('Mail and Talk preserve text shaping and markup as plain text', { skip }, async () => {
+	const view = mount()
+	await view.initialize({ locale: 'en', theme: 'light' }, textMessages)
+	const sender = '\uFEFFAlice\u00AD'
+	const subject = '\uFEFF<img src=x> 👩\u200D💻'
+	const author = '\uFEFFBruno'
+	const preview = '\uFEFFمی\u200Cروم\n\t<img src=x>'
+	view.notify('tool-result', sampleResult({
+		mail: { available: true, unreadCount: 1, countExact: true, messages: [{ sender, subject }] },
+		talk: { available: true, unreadConversations: 1, conversationsExact: true, conversations: [{ roomName: 'Team', author, preview }] },
+	}))
+	assert.ok(view.get('myday-mail-body').textContent.includes(sender + ' — ' + subject))
+	assert.ok(view.get('myday-talk-body').textContent.includes(author + ': ' + preview))
+})

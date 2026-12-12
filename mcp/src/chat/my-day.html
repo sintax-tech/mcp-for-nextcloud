@@ -78,7 +78,10 @@ SPDX-License-Identifier: AGPL-3.0-or-later AND Apache-2.0
 			color: var(--mcp-accent);
 			font-weight: 600;
 		}
-		.myday-more:hover:not(:disabled) { background: var(--mcp-surface); text-decoration: underline; }
+		button.myday-more:hover:not(:disabled, [aria-disabled="true"]) {
+			background: transparent;
+			text-decoration: underline;
+		}
 		.myday-footer { border-top: 1px solid var(--mcp-line); padding-top: 0.7em; }
 		@media (max-width: 560px) {
 			.myday-grid { grid-template-columns: 1fr; }
@@ -143,6 +146,11 @@ SPDX-License-Identifier: AGPL-3.0-or-later AND Apache-2.0
 		<span data-i18n="No tasks due"></span>
 		<span data-i18n="No unread mail"></span>
 		<span data-i18n="No unread conversations"></span>
+		<span data-i18n="Calendar results are incomplete."></span>
+		<span data-i18n="Task results are incomplete."></span>
+		<span data-i18n="Unread mail previews are unavailable."></span>
+		<span data-i18n="Some unread mail previews are unavailable."></span>
+		<span data-i18n="Talk results are incomplete."></span>
 		<span data-i18n="All day"></span>
 		<span data-i18n="Free"></span>
 		<span data-i18n="Informational"></span>

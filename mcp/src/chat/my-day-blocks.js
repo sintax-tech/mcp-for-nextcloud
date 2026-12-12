@@ -86,10 +86,10 @@ function mcpMyDayRenderCalendar(block, countEl, bodyEl, fmt, translate) {
 	}
 	const events = Array.isArray(block.events) ? block.events : []
 	const count = Number.isInteger(block.count) ? block.count : events.length
-	countEl.textContent = block.truncated && count <= events.length ? count + '+' : String(count)
-	countEl.hidden = false
+	countEl.textContent = block.scanLimited ? count + '+' : String(count)
+	countEl.hidden = block.truncated && count === 0
 	if (events.length === 0) {
-		bodyEl.replaceChildren(mcpMyDayEl('p', translate('No events today'), 'mcp-muted'))
+		bodyEl.replaceChildren(mcpMyDayEl('p', translate(block.truncated ? 'Calendar results are incomplete.' : 'No events today'), 'mcp-muted'))
 		return true
 	}
 	const list = mcpMyDayEl('ul', '', 'myday-list')
@@ -109,6 +109,7 @@ function mcpMyDayRenderCalendar(block, countEl, bodyEl, fmt, translate) {
 		list.append(mcpMyDayRow(time, nodes, { muted: redacted || free || event.informative === true }))
 	}
 	bodyEl.replaceChildren(list)
+	if (block.scanLimited) bodyEl.append(mcpMyDayEl('p', translate('Calendar results are incomplete.'), 'myday-note'))
 	return true
 }
 
@@ -122,10 +123,10 @@ function mcpMyDayRenderTasks(block, countEl, bodyEl, fmt, translate) {
 	const tasks = Array.isArray(block.tasks) ? block.tasks : []
 	const total = (Number.isInteger(block.overdueCount) ? block.overdueCount : 0)
 		+ (Number.isInteger(block.todayCount) ? block.todayCount : 0)
-	countEl.textContent = block.truncated && total <= tasks.length ? total + '+' : String(total)
-	countEl.hidden = false
+	countEl.textContent = block.scanLimited ? total + '+' : String(total)
+	countEl.hidden = block.truncated && total === 0
 	if (tasks.length === 0) {
-		bodyEl.replaceChildren(mcpMyDayEl('p', translate('No tasks due'), 'mcp-muted'))
+		bodyEl.replaceChildren(mcpMyDayEl('p', translate(block.truncated ? 'Task results are incomplete.' : 'No tasks due'), 'mcp-muted'))
 		return true
 	}
 	const list = mcpMyDayEl('ul', '', 'myday-list')
@@ -136,6 +137,7 @@ function mcpMyDayRenderTasks(block, countEl, bodyEl, fmt, translate) {
 		list.append(mcpMyDayRow(meta, [mcpMyDayEl('span', String(task.summary ?? ''))], { warn: overdue }))
 	}
 	bodyEl.replaceChildren(list)
+	if (block.scanLimited) bodyEl.append(mcpMyDayEl('p', translate('Task results are incomplete.'), 'myday-note'))
 	return true
 }
 
@@ -147,24 +149,25 @@ function mcpMyDayRenderMail(block, countEl, bodyEl, fmt, todayStr, translate) {
 		return false
 	}
 	const messages = Array.isArray(block.messages) ? block.messages : []
-	if (typeof block.unreadCount === 'number') {
-		countEl.textContent = block.countExact === true ? String(block.unreadCount) : block.unreadCount + '+'
-	} else {
-		countEl.textContent = messages.length > 0 ? messages.length + '+' : '0'
-	}
-	countEl.hidden = false
+	const known = Number.isInteger(block.unreadCount)
+	const count = known ? block.unreadCount : messages.length
+	const exact = known && block.countExact === true
+	countEl.textContent = exact ? String(count) : count + '+'
+	countEl.hidden = !exact && count === 0
 	if (messages.length === 0) {
-		bodyEl.replaceChildren(mcpMyDayEl('p', translate('No unread mail'), 'mcp-muted'))
+		const empty = exact && count === 0 && !block.truncated && !block.messagesPartial
+		bodyEl.replaceChildren(mcpMyDayEl('p', translate(empty ? 'No unread mail' : 'Unread mail previews are unavailable.'), 'mcp-muted'))
 		return true
 	}
 	const list = mcpMyDayEl('ul', '', 'myday-list')
 	for (const msg of messages) {
-		const sender = String(msg.sender ?? '').trim()
-		const subject = String(msg.subject ?? '').trim()
+		const sender = String(msg.sender ?? '')
+		const subject = String(msg.subject ?? '')
 		const text = sender && subject ? sender + ' — ' + subject : (subject || sender || translate('(no subject)'))
 		list.append(mcpMyDayRow(fmt.mailStamp(msg.date, todayStr, translate), [mcpMyDayEl('span', text)]))
 	}
 	bodyEl.replaceChildren(list)
+	if (block.messagesPartial) bodyEl.append(mcpMyDayEl('p', translate('Some unread mail previews are unavailable.'), 'myday-note'))
 	return true
 }
 
@@ -179,6 +182,7 @@ function mcpMyDayRenderTalk(block, countEl, bodyEl, translate) {
 	const mentions = Number.isInteger(block.mentionCount) ? block.mentionCount : 0
 	const unread = Number.isInteger(block.unreadConversations) ? block.unreadConversations : conversations.length
 	const limited = block.mentionScanLimited === true
+	const incomplete = block.truncated || limited || block.conversationsExact !== true
 	if (mentions > 0) {
 		const pattern = limited ? '{count}+ mentions' : (mentions === 1 ? '{count} mention' : '{count} mentions')
 		countEl.textContent = mcpMyDayCount(translate(pattern), mentions)
@@ -188,16 +192,16 @@ function mcpMyDayRenderTalk(block, countEl, bodyEl, translate) {
 	} else {
 		countEl.textContent = '0'
 	}
-	countEl.hidden = false
+	countEl.hidden = incomplete && unread === 0 && mentions === 0
 
 	const children = []
 	if (conversations.length === 0) {
-		children.push(mcpMyDayEl('p', translate('No unread conversations'), 'mcp-muted'))
+		children.push(mcpMyDayEl('p', translate(incomplete ? 'Talk results are incomplete.' : 'No unread conversations'), 'mcp-muted'))
 	} else {
 		const list = mcpMyDayEl('ul', '', 'myday-list')
 		for (const conv of conversations) {
-			const author = typeof conv.author === 'string' ? conv.author.trim() : ''
-			const preview = typeof conv.preview === 'string' ? conv.preview.trim() : ''
+			const author = typeof conv.author === 'string' ? conv.author : ''
+			const preview = typeof conv.preview === 'string' ? conv.preview : ''
 			let text
 			if (author && preview) {
 				text = author + ': ' + preview

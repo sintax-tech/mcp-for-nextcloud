@@ -14,6 +14,7 @@ use InvalidArgumentException;
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use OCA\Mcp\Modules\Talk\Failures\TalkUnavailableException;
 use OCA\Mcp\Modules\Talk\Integration\TalkServices;
+use OCA\Mcp\Modules\Talk\Integration\TalkMyDayQuery;
 use OCA\Mcp\Modules\Talk\Integration\UnreadCounter;
 use OCA\Mcp\Modules\Talk\Integration\UnreadRoomView;
 use OCA\Mcp\Modules\Talk\Locating\FileRoomReference;
@@ -78,49 +79,7 @@ final class UnreadConversations {
 		// Resolve lazy admission and native availability before participant or counter services.
 		$candidates = [...$this->candidates->forUser($userId)];
 
-		$participantService = $this->talkServices->participantService($userId);
-		$chatManager = $this->talkServices->chatManager($userId);
-		$markers = $this->talkServices->unreadMarkers($userId);
-		$constants = $this->talkServices->conversationConstants($userId);
-		$lobbyNone = $constants['lobbyNone'] ?? null;
-		$ignore = $constants['lobbyIgnorePermission'] ?? null;
-		$changelog = $constants['changelogType'] ?? null;
-		if (!is_int($lobbyNone) || !is_int($ignore) || !is_int($changelog)) {
-			throw new TalkUnavailableException();
-		}
-		$rows = [];
-		$roomsByToken = [];
-		foreach ($candidates as $room) {
-			try {
-				$participant = $participantService->getParticipant($room, $userId, false);
-			} catch (TalkUnavailableException $e) {
-				throw $e;
-			} catch (Throwable) {
-				// A room without a readable participant is one this user cannot describe.
-				continue;
-			}
-			// The lobby decision comes before any field is copied: a barred room contributes nothing.
-			if ($this->rooms->barred($room, $participant, $lobbyNone, $ignore)) {
-				continue;
-			}
-			$attendee = $participant->getAttendee();
-			$counted = $this->counter->count($room, $attendee, $chatManager, $userId, $markers);
-			if ($counted === null || $counted['unread'] < 1) {
-				continue;
-			}
-			$lastActivity = $room->getLastActivity();
-			$roomsByToken[(string)$room->getToken()] = $room;
-			$rows[] = [
-				'token' => (string)$room->getToken(),
-				'displayName' => VisibleText::markControls($this->rooms->displayName($room, $userId, $changelog, $participantService)),
-				'type' => (int)$room->getType(),
-				'participantType' => (int)$attendee->getParticipantType(),
-				'unreadMessages' => $counted['unread'],
-				'lastReadMessage' => $counted['lastRead'],
-				'archived' => (bool)$attendee->isArchived(),
-				'lastActivity' => $lastActivity instanceof DateTimeInterface ? $lastActivity->getTimestamp() : null,
-			];
-		}
+		[$rows, $roomsByToken] = $this->countRooms($userId, $candidates);
 
 		usort($rows, static function (array $a, array $b): int {
 			$byActivity = ($b['lastActivity'] ?? 0) <=> ($a['lastActivity'] ?? 0);
@@ -144,6 +103,73 @@ final class UnreadConversations {
 				? $this->cursor->next($last['lastActivity'] ?? 0, $last['token'], TalkModule::TOOL_LIST_UNREAD, $userId)
 				: null,
 		];
+	}
+
+	/** @return array{conversations:list<array<string,mixed>>, partial:bool} Recent unread rooms from the bounded native candidates. */
+	public function forMyDay(string $userId, TalkMyDayQuery $query, int $scanLimit, int $limit): array {
+		$candidates = $query->rooms($userId, $scanLimit);
+		if ($candidates['rooms'] === []) {
+			return ['conversations' => [], 'partial' => $candidates['partial']];
+		}
+		[$rows, , $partial] = $this->countRooms($userId, $candidates['rooms'], $limit);
+		return ['conversations' => $rows, 'partial' => $candidates['partial'] || $partial];
+	}
+
+	/** @param iterable<object> $candidates @return array{list<array<string,mixed>>, array<string,object>, bool} */
+	private function countRooms(string $userId, iterable $candidates, ?int $limit = null): array {
+		$participantService = $this->talkServices->participantService($userId);
+		$chatManager = $this->talkServices->chatManager($userId);
+		$markers = $this->talkServices->unreadMarkers($userId);
+		$constants = $this->talkServices->conversationConstants($userId);
+		$lobbyNone = $constants['lobbyNone'] ?? null;
+		$ignore = $constants['lobbyIgnorePermission'] ?? null;
+		$changelog = $constants['changelogType'] ?? null;
+		if (!is_int($lobbyNone) || !is_int($ignore) || !is_int($changelog)) {
+			throw new TalkUnavailableException();
+		}
+		$rows = [];
+		$roomsByToken = [];
+		$partial = false;
+		foreach ($candidates as $room) {
+			try {
+				$participant = $participantService->getParticipant($room, $userId, false);
+			} catch (TalkUnavailableException $e) {
+				throw $e;
+			} catch (Throwable) {
+				$partial = true;
+				continue;
+			}
+			// The lobby decision comes before any field is copied: a barred room contributes nothing.
+			if ($this->rooms->barred($room, $participant, $lobbyNone, $ignore)) {
+				continue;
+			}
+			$attendee = $participant->getAttendee();
+			$counted = $this->counter->count($room, $attendee, $chatManager, $userId, $markers);
+			if ($counted === null) {
+				$partial = true;
+				continue;
+			}
+			if ($counted['unread'] < 1) {
+				continue;
+			}
+			if ($limit !== null && count($rows) === $limit) {
+				$partial = true;
+				break;
+			}
+			$lastActivity = $room->getLastActivity();
+			$roomsByToken[(string)$room->getToken()] = $room;
+			$rows[] = [
+				'token' => (string)$room->getToken(),
+				'displayName' => VisibleText::markControls($this->rooms->displayName($room, $userId, $changelog, $participantService)),
+				'type' => (int)$room->getType(),
+				'participantType' => (int)$attendee->getParticipantType(),
+				'unreadMessages' => $counted['unread'],
+				'lastReadMessage' => $counted['lastRead'],
+				'archived' => (bool)$attendee->isArchived(),
+				'lastActivity' => $lastActivity instanceof DateTimeInterface ? $lastActivity->getTimestamp() : null,
+			];
+		}
+		return [$rows, $roomsByToken, $partial];
 	}
 
 	/**

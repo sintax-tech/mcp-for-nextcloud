@@ -318,9 +318,9 @@ async function main() {
 	const executablePath = process.env.MCP_CAPTURE_CHROMIUM
 	const browser = await chromium.launch({ executablePath })
 	try {
-		const sets = { '--extras': extras, '--1.7.1': readViews, '--mail': mailViews, '--talk': talkViews }
+		const sets = { '--extras': extras, '--1.7.1': readViews, '--mail': mailViews, '--talk': talkViews, '--my-day': { 'my-day': readViews['my-day'] } }
 		const selected = process.argv[3] ? sets[process.argv[3]] : views
-		if (!selected) throw new Error('Expected --extras, --1.7.1, --mail or --talk')
+		if (!selected) throw new Error('Expected --extras, --1.7.1, --mail, --talk or --my-day')
 		for (const [view, fixture] of Object.entries(selected)) {
 			for (const theme of ['light', 'dark']) {
 				await capture(browser, view, theme, fixture, output)

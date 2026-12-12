@@ -2,6 +2,8 @@
 	"base": "46006682",
 	"psr4": {"OCA\\Mcp\\": "lib/"},
 	"entries": [
+		{"path":"lib/Platform/Dav/CalDavDayObjects.php","fqcn":"OCA\\Mcp\\Platform\\Dav\\CalDavDayObjects","target":"stays","owner":"Platform","ticket":null},
+		{"path":"lib/Modules/Talk/Integration/TalkMyDayQuery.php","fqcn":"OCA\\Mcp\\Modules\\Talk\\Integration\\TalkMyDayQuery","target":"stays","owner":"Talk","ticket":null},
 		{"path":"lib/Modules/Tasks/Presentation/TasksView.php","fqcn":"OCA\\Mcp\\Modules\\Tasks\\Presentation\\TasksView","target":"stays","owner":"Tasks","ticket":null},
 		{"path":"lib/Platform/Text/VisibleText.php","fqcn":"OCA\\Mcp\\Platform\\Text\\VisibleText","target":"stays","owner":"Platform","ticket":null},
 		{"path":"lib/Modules/Mail/Presentation/MailBodyLinks.php","fqcn":"OCA\\Mcp\\Modules\\Mail\\Presentation\\MailBodyLinks","target":"stays","owner":"Mail","ticket":null},

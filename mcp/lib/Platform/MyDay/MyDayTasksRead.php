@@ -18,7 +18,7 @@ interface MyDayTasksRead {
 	 * @param DateTimeImmutable $dayStart inclusive start of today in the actor's timezone
 	 * @param DateTimeImmutable $dayEnd exclusive end of today in the actor's timezone
 	 * @param int $limit maximum tasks returned
-	 * @return array{overdueCount:int, todayCount:int, tasks:list<array<string, mixed>>, truncated:bool}|null
+	 * @return array{overdueCount:int, todayCount:int, tasks:list<array<string, mixed>>, scannedCount:int, scanLimited:bool, truncated:bool}|null
 	 */
 	public function due(string $userId, DateTimeImmutable $dayStart, DateTimeImmutable $dayEnd, int $limit): ?array;
 }

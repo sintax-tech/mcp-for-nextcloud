@@ -12,6 +12,7 @@ use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use OCA\Mcp\Mcp\Tools\Discovery\ToolAccess;
 use OCA\Mcp\Modules\Talk\Failures\ConversationAccessException;
 use OCA\Mcp\Modules\Talk\Failures\TalkUnavailableException;
+use OCA\Mcp\Modules\Talk\Integration\TalkMyDayQuery;
 use OCA\Mcp\Modules\Talk\Reading\UnreadConversations;
 use OCA\Mcp\Modules\Talk\Reading\UnreadMessages;
 use OCA\Mcp\Modules\Talk\Tools\ListUnread;
@@ -24,6 +25,7 @@ use OCP\IUserManager;
 final class TalkMyDay implements MyDayTalkRead {
 	/** Most unread conversations listed from Talk in one My Day call. */
 	public const MAX_CONVERSATIONS = 10;
+	public const MAX_SCANNED_ROOMS = 20;
 	/** Most unread conversations whose messages are inspected for mentions. */
 	public const MAX_INSPECTED_ROOMS = 5;
 	/** Most unread messages inspected per conversation. */
@@ -34,6 +36,7 @@ final class TalkMyDay implements MyDayTalkRead {
 		private UnreadConversations $unread,
 		private UnreadMessages $messages,
 		private IUserManager $users,
+		private TalkMyDayQuery $query,
 	) {
 	}
 
@@ -47,13 +50,13 @@ final class TalkMyDay implements MyDayTalkRead {
 			return null;
 		}
 		try {
-			$list = $this->unread->list($userId, self::MAX_CONVERSATIONS, null);
+			$list = $this->unread->forMyDay($userId, $this->query, self::MAX_SCANNED_ROOMS, self::MAX_CONVERSATIONS);
 		} catch (TalkUnavailableException) {
 			return null;
 		}
 		$limit = max(1, $limit);
 		$conversations = $list['conversations'];
-		$conversationsExact = $list['nextCursor'] === null;
+		$conversationsExact = !$list['partial'];
 		$mentionScanLimited = !$conversationsExact || count($conversations) > self::MAX_INSPECTED_ROOMS;
 		$displayName = trim((string)($this->users->get($userId)?->getDisplayName() ?? ''));
 		$mentionCount = 0;
@@ -66,7 +69,7 @@ final class TalkMyDay implements MyDayTalkRead {
 			$inspected = $index < self::MAX_INSPECTED_ROOMS;
 			if ($inspected) {
 				try {
-					$page = $this->messages->read($userId, $room['token'], self::MAX_MESSAGES_PER_ROOM, null);
+					$page = $this->messages->recent($userId, $room['token'], self::MAX_MESSAGES_PER_ROOM, $this->query);
 				} catch (ConversationAccessException) {
 					$mentionScanLimited = true;
 					$inspected = false;
@@ -75,7 +78,7 @@ final class TalkMyDay implements MyDayTalkRead {
 					return null;
 				}
 				if ($page !== null) {
-					if ($page['nextCursor'] !== null) {
+					if ($page['partial'] || count($page['messages']) < (int)$room['unreadMessages']) {
 						$mentionScanLimited = true;
 					}
 					[$roomMentions, $author, $preview] = self::inspectMessages($page['messages'], $userId, $displayName);
@@ -147,7 +150,7 @@ final class TalkMyDay implements MyDayTalkRead {
 			if ($actorId === $userId) {
 				continue;
 			}
-			$actorName = trim((string)($message['actorDisplayName'] ?? ''));
+			$actorName = (string)($message['actorDisplayName'] ?? '');
 			$author = $actorName !== '' ? $actorName : $actorId;
 			$latestAuthor = $author !== '' ? $author : null;
 			$latestPreview = $text;

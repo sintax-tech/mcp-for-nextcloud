@@ -10,6 +10,7 @@ namespace OCA\Mcp\Modules\Mail\Presentation;
 use DateTimeImmutable;
 use DateTimeZone;
 use OCA\Mcp\Modules\Mail\MailLinks;
+use OCA\Mcp\Platform\Text\VisibleText;
 
 /**
  * Shapes the message rows of the message tools from the cache of the Mail app. Subjects, names, addresses and the
@@ -118,6 +119,19 @@ final class MailMessageRows {
 			$row[$field] = self::legacyAddresses($row[$field]);
 		}
 		return $row;
+	}
+
+	/** @return array{sender:string, subject:string, date:string, sentAt:int} Cached display fields for My Day. */
+	public function myDaySummary(object $message): array {
+		$sender = '';
+		foreach ($message->getFrom()->iterate() as $address) {
+			$label = (string)$address->getLabel();
+			$sender = $label !== '' ? $label : (string)$address->getEmail();
+			break;
+		}
+		$sentAt = (int)$message->getSentAt();
+		return ['sender' => VisibleText::markControls($sender), 'subject' => VisibleText::markControls((string)$message->getSubject()),
+			'date' => $this->date($sentAt), 'sentAt' => $sentAt];
 	}
 
 	/**

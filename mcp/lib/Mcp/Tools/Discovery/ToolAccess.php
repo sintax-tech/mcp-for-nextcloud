@@ -123,18 +123,21 @@ final class ToolAccess {
 	 */
 	private function anyModuleAllowed(array $moduleGrants, string $userId): bool {
 		$unknown = null;
+		$granted = [];
 		foreach ($moduleGrants as $module => $operation) {
-			if (!$this->moduleUsable($module, $userId)) {
-				continue;
-			}
 			try {
 				if ($this->policy->granted($userId, $module, $operation)) {
-					return true;
+					$granted[] = $module;
 				}
 			} catch (GrantUnknown $e) {
 				$unknown ??= $e;
 			} catch (InvalidArgumentException) {
 				continue;
+			}
+		}
+		foreach ($granted as $module) {
+			if ($this->moduleUsable($module, $userId)) {
+				return true;
 			}
 		}
 		if ($unknown !== null) {

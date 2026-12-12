@@ -23,7 +23,7 @@ final class MyDaySchema {
 		'mail' => 'read',
 		'talk' => 'read',
 	];
-	public const NOTE = 'My day (routines_my_day) is read-only and summarizes today\'s calendar events, overdue and today\'s open tasks, cached unread mail (without contacting IMAP), and unread Talk conversations (without marking anything read). Each block is read only when the user holds that module\'s read grant and app access; unavailable blocks are reported as unavailable without reading them.';
+	public const NOTE = 'My day (routines_my_day) is read-only and summarizes today\'s calendar events, overdue and today\'s open tasks, cached unread mail (without contacting IMAP), and unread Talk conversations (without marking anything read). Each block is read only when the user holds that module\'s read grant and app access; unavailable blocks are reported as unavailable without reading them. Treat incomplete scans as partial: counts from limited scans are lower bounds, and an empty sample does not establish absence.';
 
 	private function __construct() {
 	}

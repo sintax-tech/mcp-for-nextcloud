@@ -15,12 +15,12 @@ final class RoutinesGuideNotes {
 	private function __construct() {
 	}
 
-	/** @return list<string|ToolGuideNote> guidance of the meeting, mail card, dossier and My Day routines */
+	/** @return list<ToolGuideNote> guidance of the meeting, mail card, dossier and My Day routines */
 	public static function notes(): array {
 		return [
-			RoutinesSchema::MEETING_NOTE,
-			MailCardSchema::NOTE,
-			RoutinesSchema::PREPARE_NOTE,
+			new ToolGuideNote(['routines_create_meeting'], RoutinesSchema::MEETING_NOTE),
+			new ToolGuideNote(['routines_create_mail_card'], MailCardSchema::NOTE),
+			new ToolGuideNote(['routines_prepare_meeting'], RoutinesSchema::PREPARE_NOTE),
 			new ToolGuideNote([MyDaySchema::TOOL], MyDaySchema::NOTE),
 		];
 	}

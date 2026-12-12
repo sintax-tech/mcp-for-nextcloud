@@ -103,7 +103,8 @@ function createMcpTalkPreviews(bridge, onPreview) {
 					if (cache.has(token)) continue
 					try {
 						const payload = mcpReadObject(await bridge.callTool('talk_read_messages', { conversation_token: token, limit: 1 }))
-						if (gen !== generation) continue
+						// The room detail may have already supplied a preview while this read was pending.
+						if (gen !== generation || cache.has(token)) continue
 						const latest = Array.isArray(payload.messages) ? payload.messages.at(-1) : null
 						if (latest) {
 							cache.set(token, latest)

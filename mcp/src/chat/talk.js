@@ -196,7 +196,6 @@
 
 	function chooseConversation(conversation) {
 		if (reads.busy) return
-		previews.cancel()
 		selected = { token: conversation.token, displayName: conversation.displayName ?? '' }
 		messages = []
 		chatActions.unbind()
@@ -290,7 +289,7 @@
 	bridge.connect().then((host) => {
 		capabilities = host
 		render()
-		if (!cancelled && mode === 'unread' && !selected) previews.schedule(conversations, Boolean(capabilities?.serverTools))
+		if (!cancelled && mode === 'unread') previews.schedule(conversations, Boolean(capabilities?.serverTools))
 	}).catch(() => {
 		reads.reset('Could not complete this action.')
 		render()

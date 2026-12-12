@@ -211,6 +211,53 @@ test('packaged Talk card enforces strict CSP, sequential previews capped at 10 a
 	assert.deepEqual(single.calls().at(-1).params, { name: 'talk_list_unread', arguments: { limit: 50 } })
 })
 
+test('selecting a room keeps the page preview queue running', { skip }, async () => {
+	const view = mountTalk()
+	await view.init()
+	view.notify('tool-result', unreadResult([room('room01', 'One'), room('room02', 'Two'), room('room03', 'Three')]))
+	await turn()
+	const firstPreview = view.calls()[0]
+	assert.deepEqual(firstPreview.params, { name: 'talk_read_messages', arguments: { conversation_token: 'room01', limit: 1 } })
+
+	view.get('talk-conv-room02').click(trusted)
+	const detail = view.calls().at(-1)
+	assert.deepEqual(detail.params, { name: 'talk_read_messages', arguments: { conversation_token: 'room02', limit: 10 } })
+	view.deliver({ id: detail.id, result: helperMessages([{ actorDisplayName: 'Bela', text: 'Second preview' }]) })
+	await turn()
+	assert.equal(view.calls().length, 2)
+	assert.match(view.get('talk-messages').textContent, /Second preview/)
+
+	view.deliver({ id: firstPreview.id, result: helperMessages([{ actorDisplayName: 'Ana', text: 'First preview' }]) })
+	await turn()
+	assert.equal(view.calls().length, 3)
+	const thirdPreview = view.calls().at(-1)
+	assert.deepEqual(thirdPreview.params, { name: 'talk_read_messages', arguments: { conversation_token: 'room03', limit: 1 } })
+	view.deliver({ id: thirdPreview.id, result: helperMessages([{ actorDisplayName: 'Clara', text: 'Third preview' }]) })
+	await turn()
+
+	assert.match(view.get('talk-conv-room01').textContent, /Ana: First preview/)
+	assert.match(view.get('talk-conv-room02').textContent, /Bela: Second preview/)
+	assert.match(view.get('talk-conv-room03').textContent, /Clara: Third preview/)
+	assert.equal(view.calls().length, 3)
+})
+
+test('a pending preview cannot replace the preview already loaded from the room detail', { skip }, async () => {
+	const view = mountTalk()
+	await view.init()
+	view.notify('tool-result', unreadResult([room('room01', 'One')]))
+	await turn()
+	const preview = view.calls()[0]
+
+	view.get('talk-conv-room01').click(trusted)
+	const detail = view.calls().at(-1)
+	view.deliver({ id: detail.id, result: helperMessages([{ actorDisplayName: 'Ana', text: 'Latest message' }]) })
+	await turn()
+	view.deliver({ id: preview.id, result: helperMessages([{ actorDisplayName: 'Ana', text: 'Earlier message' }]) })
+	await turn()
+
+	assert.match(view.get('talk-conv-room01').textContent, /Ana: Latest message/)
+})
+
 test('switching rooms clears previous body and disables actions until the new room loads or fails', { skip }, async () => {
 	const view = mountTalk()
 	await view.init({ locale: 'en', theme: 'light' }, fullCaps)

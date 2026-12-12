@@ -117,7 +117,9 @@ function mountMcpMail() {
 			content.replaceChildren(mcpMailToolbar(data, view), mcpMailList(data, view), mcpMailPager(data, view))
 			if (data.skippedCount) content.append(mcpMailNode('p', 'mcp-muted', t('Some folders were skipped by Mail.')))
 			content.append(mcpMailNode('p', 'mail-inbox-note mcp-muted',
-				t('Open a message to read it here. Replying, archiving or marking a message goes through a plan and confirmation in chat.')))
+				t(view.canRead
+					? 'Open a message to read it here. Replying, archiving or marking a message goes through a plan and confirmation in chat.'
+					: 'Ask in chat to open a message.')))
 		}
 		const target = focusId && byId(focusId)
 		if (target && !target.disabled) target.focus()

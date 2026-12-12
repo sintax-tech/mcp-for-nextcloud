@@ -171,6 +171,22 @@ test('a cancelled read ignores a late result and an expired message button canno
 	assert.equal(view.last.params.content[0].text, 'I want to prepare a reply to email #124.')
 })
 
+test('an inbox without serverTools asks the user to open messages in chat in all four locales', { skip }, async () => {
+	const notes = ['Ask in chat to open a message.', 'Peça no chat para abrir uma mensagem.',
+		'Pide en el chat que abra un mensaje.', 'Bitte im Chat darum, eine Nachricht zu öffnen.']
+	const inbox = page({ tool: listTool, arguments: { mailbox_id: 5 } }, [row], 'next')
+	for (const [index, locale] of ['en', 'pt-BR', 'es', 'de'].entries()) {
+		const view = await startReadView(html(), inbox, { message: { text: {} } }, locale)
+		const note = view.descendants(view.get('mail-content')).find(({ className }) => className === 'mail-inbox-note mcp-muted')
+		assert.equal(note.textContent, notes[index])
+		assert.equal(view.get('mail-row-123').tag, 'div')
+		assert.equal(view.get('mail-search'), undefined)
+		assert.equal(view.get('mail-next'), undefined)
+		view.get('mail-row-123').emit('click')
+		assert(!view.messages.some(({ method }) => method === 'tools/call'))
+	}
+})
+
 test('four locales translate all message controls and preserve data in visible user requests', { skip }, async () => {
 	const labels = ['Reply', 'Responder', 'Responder', 'Antworten']
 	const notes = ['Open a message to read it here.', 'Abra a mensagem para lê-la aqui.',

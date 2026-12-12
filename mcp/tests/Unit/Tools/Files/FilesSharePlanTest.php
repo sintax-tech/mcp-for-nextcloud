@@ -10,6 +10,7 @@ namespace OCA\Mcp\Tests\Unit\Tools\Files;
 use OCA\Mcp\L10n\Translator;
 use OCA\Mcp\Tests\Unit\L10n\JsonL10n;
 use OCA\Mcp\Mcp\Confirmation\PlanRenderer;
+use OCA\Mcp\Tests\Unit\Support\HiddenText;
 
 /** The text a person reads before confirming files_share, rendered from the plans the module really returns. */
 final class FilesSharePlanTest extends FilesToolsTestCase {
@@ -39,6 +40,25 @@ final class FilesSharePlanTest extends FilesToolsTestCase {
 			'- Note for the recipient: «Revise até sexta»',
 			'- Nextcloud notifies **Bruno Lima**.',
 		]), $this->body(['path' => '/Documentos/ata.md', 'with' => 'user:bruno', 'expires' => '2026-12-31', 'note' => 'Revise até sexta']));
+	}
+
+	public function testEscapingThePathKeepsTheSameApprovalUsable(): void {
+		$path = '/Documentos/report' . HiddenText::controls() . '.txt';
+		$id = $this->tree->addFile('/alice/files' . $path, 'report', 'text/plain');
+		$tool = 'files_share';
+		$args = ['path' => $path, 'with' => 'user:bruno'];
+		$plan = $this->plan($tool, $args);
+		$body = PlanRenderer::render($this->module, $tool, $plan);
+
+		self::assertStringContainsString('report\\\\u200b\\\\udb40\\\\udc41', $body);
+		self::assertSame($path, $plan['path']);
+		self::assertSame([], $this->shares->writes);
+
+		$result = $this->tool($tool, $args + ['confirm' => true, 'plan_state' => $plan['plan_state']]);
+		self::assertSame($path, json_decode($result['content'][0]['text'], true, flags: JSON_THROW_ON_ERROR)['path']);
+		[[$operation, $share]] = $this->shares->writes;
+		self::assertSame('create', $operation);
+		self::assertSame($id, $share->getNodeId());
 	}
 
 	public function testANewShareOfAFolderWithAGroupAndTheAdministratorsDefault(): void {

@@ -37,6 +37,9 @@ final class PlanCard {
 				continue;
 			}
 			foreach ($row as &$value) {
+				if ($mode === 'plan' && str_contains($value, '\\')) {
+					$value = PlanText::markQuotedForCard($value);
+				}
 				$value = VisibleText::markControls($value, multiline: true);
 				if (strlen($value) > self::MAX_CELL_BYTES) {
 					$value = mb_strcut($value, 0, self::MAX_CELL_BYTES, 'UTF-8') . '…';

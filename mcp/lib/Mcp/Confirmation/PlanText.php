@@ -53,8 +53,8 @@ final class PlanText {
 	 * @return string reversible Markdown without marking, collapsing or cutting the value
 	 */
 	public static function identifier(string $text, bool $code = false): string {
-		if (strpbrk($text, "\r\n") !== false) {
-			return self::escape(json_encode($text, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR));
+		if (preg_match('/ {2,}|\A | \z|(?! )\p{Zs}|\A\x{FEFF}/u', $text) === 1 || VisibleText::markControls($text) !== $text) {
+			return self::quoted($text, preserveShaping: true);
 		}
 		$backtick = chr(96);
 		if ($code && $text !== '' && trim($text, ' ') === $text && !str_contains($text, $backtick)) {
@@ -90,12 +90,19 @@ final class PlanText {
 	 * escaping and decoding JSON.
 	 *
 	 * @param string $text name to show exactly; invalid UTF-8 is replaced as in the other text helpers
+	 * @param bool $preserveShaping retain joiners and soft hyphens in reusable identifiers
 	 * @return string quoted text safe to put inside a line of the plan
 	 */
-	public static function quoted(string $text): string {
+	public static function quoted(string $text, bool $preserveShaping = false): string {
 		$json = json_encode($text, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR);
+		if ($preserveShaping) {
+			$json = VisibleText::escapeJson($json);
+		}
+		$pattern = $preserveShaping
+			? '/ {2,}|(?<=\A") +| +(?="\z)|(?! )[\p{Zs}\x{FEFF}]/u'
+			: '/ {2,}|(?! )[\p{Z}\p{Cf}\p{Cc}]/u';
 		$visible = preg_replace_callback(
-			'/ {2,}|(?! )[\p{Z}\p{Cf}\p{Cc}]/u',
+			$pattern,
 			static function (array $match): string {
 				if ($match[0][0] === ' ') {
 					return str_repeat('\\u0020', strlen($match[0]));
@@ -110,6 +117,22 @@ final class PlanText {
 		);
 
 		return self::escape($visible ?? $json);
+	}
+
+	/** @return string Markdown for the card, with hidden characters in quoted JSON displayed as marks. */
+	public static function markQuotedForCard(string $line): string {
+		$pattern = <<<'REGEX'
+~"(?:\\\\(?:\\\\|["/bfnrt]|u[0-9a-f]{4})|\\[^\s"\\]|[^"\\\r\n])*+"~u
+REGEX;
+		return preg_replace_callback($pattern, static function (array $match): string {
+			$json = preg_replace('/\\\\([[:punct:]])/', '$1', $match[0]);
+			$value = json_decode($json ?? '', true);
+			if (!is_string($value)) {
+				return $match[0];
+			}
+			$marked = VisibleText::markControls($value, multiline: true, preserveLineEndings: true);
+			return $marked === $value ? $match[0] : '"' . self::escape(VisibleText::markControls($value)) . '"';
+		}, $line) ?? $line;
 	}
 
 	/**

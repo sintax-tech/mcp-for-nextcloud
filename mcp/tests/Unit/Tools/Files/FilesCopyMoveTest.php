@@ -8,6 +8,8 @@ declare(strict_types=1);
 namespace OCA\Mcp\Tests\Unit\Tools\Files;
 
 use OCA\Mcp\Platform\FileAccess\CommonMessages;
+use OCA\Mcp\Mcp\Confirmation\PlanRenderer;
+use OCA\Mcp\Tests\Unit\Support\HiddenText;
 use OCA\Mcp\Modules\Files\Presentation\FilesMessages;
 use OCA\Mcp\Modules\Files\Reorganization\ReorganizationLimits;
 
@@ -246,6 +248,20 @@ final class FilesCopyMoveTest extends FilesToolsTestCase {
 		$out = $this->json('files_move', ['from' => '/Compartilhado/plano.md', 'to' => '/Arquivado/plano.md']);
 		$this->assertTrue($out['requiresConfirmation']);
 		$this->assertSame([], $this->tree->ops);
+	}
+
+	public function testAThirdPartysFileNameStaysEscapedInTheMovePlan(): void {
+		$from = '/Compartilhado/report' . HiddenText::controls() . '.txt';
+		$this->tree->addFile('/alice/files' . $from, 'report', 'text/plain', ['scope' => 'shared']);
+		$args = ['from' => $from, 'to' => '/Arquivado/report.txt'];
+		$plan = $this->plan('files_move', $args);
+		$body = PlanRenderer::render($this->module, 'files_move', $plan);
+
+		self::assertStringContainsString('report\\\\u200b\\\\udb40\\\\udc41', $body);
+		self::assertDoesNotMatchRegularExpression('/[\p{Cf}\p{Zl}\p{Zp}]/u', $body);
+		self::assertSame($from, $plan['from']);
+		$this->tool('files_move', $args + ['confirm' => true, 'confirm_shared' => true]);
+		self::assertSame('report', $this->tree->nodes['/alice/files/Arquivado/report.txt']['content']);
 	}
 
 	public function testAMoveInsideTheSameShareNeedsConfirmationButIsAllowedWithIt(): void {

@@ -172,4 +172,23 @@ final class PlanTextTest extends TestCase {
 		self::assertSame('"a\\\\udb40\\\\udc01b"', $out, 'a supplementary code point uses a JSON surrogate pair');
 		self::assertSame($name, json_decode(str_replace('\\\\', '\\', $out), true, 512, JSON_THROW_ON_ERROR));
 	}
+
+	public function testIdentifierEscapesAmbiguousSpacesAndControlsWithoutChangingShaping(): void {
+		$shaped = "می\u{200C}روم 👩\u{200D}💻 soft\u{00AD}hyphen";
+		self::assertSame($shaped, PlanText::identifier($shaped));
+
+		$value = "\u{FEFF}  $shaped\u{00A0}end\u{2029} \u{200B}\u{E0041}\x7f ";
+		$quote = PlanText::identifier($value, code: true);
+
+		self::assertStringContainsString($shaped, $quote);
+		self::assertStringContainsString('\\\\ufeff\\\\u0020\\\\u0020', $quote);
+		self::assertStringContainsString('\\\\udb40\\\\udc41\\\\u007f\\\\u0020', $quote);
+		self::assertSame($value, json_decode(stripcslashes($quote), true, flags: JSON_THROW_ON_ERROR));
+	}
+
+	public function testCardMarksInvisibleCharactersWithoutInterpretingLiteralUnicodeEscapes(): void {
+		$value = "a\" \u{E0041}\u{202E} " . '\u202e';
+		$quote = PlanText::identifier($value);
+		self::assertSame('"a" � \\\\u202e"', PlanText::markQuotedForCard($quote));
+	}
 }

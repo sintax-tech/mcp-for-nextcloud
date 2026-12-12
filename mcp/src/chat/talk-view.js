@@ -5,19 +5,30 @@
 
 const mcpTalkPreviewCap = 10
 const mcpTalkDetailLimit = 10
+const mcpTalkDefaultPage = 50
+const mcpTalkMaxListPage = 50
+const mcpTalkMaxMessagePage = 200
 const mcpTalkLineLimit = 200
 const mcpTalkMessageLimit = 1000
-// Mark bidi, tags, zero-width spaces and non-initial BOM with U+FFFD; preserve ZWNJ, ZWJ, soft hyphen and an initial BOM.
-const mcpTalkNonPreservedFormat = /(?:(?![\u200C\u200D\u00AD])(?!(?:^\uFEFF))\p{Cf})+/gu
+// Mark disallowed Cc (other than tab/LF) and non-preserved Cf (bidi, tags, ZWSP, non-initial BOM) with U+FFFD.
+const mcpTalkUnsafeControls = /(?:(?![\t\n])\p{Cc}|(?![\u200C\u200D\u00AD])(?!(?:^\uFEFF))\p{Cf})+/gu
 const mcpTalkUnsafeToken = /[\p{C}\p{Zl}\p{Zp}\uFFFD]/u
 const mcpTalkAvatarPalette = ['#1b5db5', '#6236b8', '#1d6f35', '#9e4710', '#0e6b74', '#a32b52']
-const mcpTalkFeedback = {
-	sending: 'Sending…',
-	reply: 'Reply request sent to the chat.',
-	summarize: 'Summary request sent to the chat.',
-	refused: 'The host refused the message. Try again or reply in the chat.',
-	uncertain: 'Delivery could not be verified. Check the chat before trying again.',
-	expired: 'This view is no longer active. Check the chat.',
+
+/** Return a non-empty cursor string or null. */
+function mcpTalkNextToken(value) {
+	return typeof value === 'string' && value !== '' ? value : null
+}
+
+/** Validate a page limit from tool input against the endpoint ceiling. */
+function mcpTalkPageLimit(raw, max) {
+	return Number.isInteger(raw) && raw >= 1 && raw <= max ? raw : mcpTalkDefaultPage
+}
+
+/** Validate the top-level structured payload for a Talk chat view. */
+function mcpTalkValidData(data) {
+	if (data.mode === 'unread' && Array.isArray(data.conversations)) return true
+	return data.mode === 'messages' && typeof data.conversation?.token === 'string' && Array.isArray(data.messages)
 }
 
 /** Cap a string by Unicode code points, adding an ellipsis when truncated. */
@@ -26,24 +37,25 @@ function mcpTalkCap(text, maxLength) {
 	return chars.length > maxLength ? chars.slice(0, maxLength).join('') + '…' : text
 }
 
-/** Neutralize a single-line Talk label, keeping natural shaping characters and marking other format controls with U+FFFD. */
-function mcpTalkLine(value, maxLength = mcpTalkLineLimit) {
+/** Normalize line breaks and mark disallowed Cc and Cf runs with U+FFFD without dropping them. */
+function mcpTalkMarkControls(value) {
 	if (typeof value !== 'string') return ''
-	const cleaned = value
-		.replace(mcpTalkNonPreservedFormat, '\uFFFD')
-		.replace(/[\p{Cc}\p{Zl}\p{Zp}\s]+/gu, ' ')
-		.trim()
-	return mcpTalkCap(cleaned, maxLength)
+	return value
+		.replace(/\r\n|[\r\p{Zl}\p{Zp}]/gu, '\n')
+		.replace(mcpTalkUnsafeControls, '\uFFFD')
 }
 
-/** Neutralize a multi-line Talk message body, keeping tabs, line feeds, ZWNJ, ZWJ, soft hyphen and initial BOM. */
+/** Neutralize a single-line Talk label, keeping joiners, soft hyphen and an initial BOM while marking unsafe controls. */
+function mcpTalkLine(value, maxLength = mcpTalkLineLimit) {
+	const text = mcpTalkMarkControls(value)
+	const bom = text.startsWith('\uFEFF') ? '\uFEFF' : ''
+	const rest = (bom ? text.slice(1) : text).replace(/[\t\n\p{Zs}]+/gu, ' ').replace(/^ +| +$/g, '')
+	return mcpTalkCap(rest === '' ? '' : bom + rest, maxLength)
+}
+
+/** Neutralize a multi-line Talk message body, keeping tabs, LF, ZWNJ, ZWJ, soft hyphen and an initial BOM. */
 function mcpTalkMessage(value, maxLength = mcpTalkMessageLimit) {
-	if (typeof value !== 'string') return ''
-	const cleaned = value
-		.replace(mcpTalkNonPreservedFormat, '\uFFFD')
-		.replace(/\r\n|[\r\p{Zl}\p{Zp}]/gu, '\n')
-		.replace(/(?:(?![\t\n])\p{Cc})+/gu, '')
-	return mcpTalkCap(cleaned, maxLength)
+	return mcpTalkCap(mcpTalkMarkControls(value), maxLength)
 }
 
 /** Format one localized template with named placeholders in a single pass. */
@@ -68,7 +80,8 @@ function mcpTalkAvatarColor(seed) {
 
 /** Up to two initials derived from the neutralized conversation display name. */
 function mcpTalkInitials(name, locale) {
-	const parts = mcpTalkLine(name, 80).split(/\s+/u).filter(Boolean)
+	const cleaned = mcpTalkLine(name, 80).replace(/^\uFEFF/, '')
+	const parts = cleaned.split(/ +/u).filter(Boolean)
 	const letters = parts.slice(0, 2).map((part) => Array.from(part)[0] ?? '').join('')
 	return (letters || 'T').toLocaleUpperCase(locale || 'en')
 }
@@ -76,7 +89,7 @@ function mcpTalkInitials(name, locale) {
 /** Format one Talk message's visible body with neutralization and safe fallbacks. */
 function mcpTalkBodyText(message, translate, singleLine = false) {
 	const raw = typeof message?.text === 'string' ? (singleLine ? mcpTalkLine(message.text, 140) : mcpTalkMessage(message.text)) : ''
-	if (raw.trim() !== '') return raw
+	if (raw.replace(/^\uFEFF/, '').trim() !== '') return raw
 	if (message?.hasAttachment === true || message?.attachmentId != null) return translate('Attachment')
 	const type = mcpTalkLine(message?.type, 80)
 	return type && type !== 'comment' ? type : translate('No message text')
@@ -145,56 +158,31 @@ function mcpTalkMessageItem(message, locale, translate) {
 	return item
 }
 
-/** Keep trusted-click chat requests bound to the currently selected Talk conversation. */
-function createMcpTalkActions() {
-	let current = null
-	let toolInfo
-
-	function invalidate() {
-		if (current) current = { ...current, status: 'expired' }
+/** Render the detail message list and busy state for the selected conversation. */
+function mcpTalkRenderMessages(list, detailState, mode, messages, canRead, busy, locale, translate) {
+	if (detailState === 'loading') {
+		list.replaceChildren(mcpReadNode('li', translate('Loading…'), 'mcp-muted'))
+	} else if (detailState === 'error') {
+		list.replaceChildren(mcpReadNode('li', translate('Could not complete this action.'), 'mcp-muted'))
+	} else if (detailState === 'cancelled') {
+		list.replaceChildren(mcpReadNode('li', translate('Cancelled'), 'mcp-muted'))
+	} else if (detailState === 'no-tools' || (mode === 'unread' && !canRead)) {
+		list.replaceChildren(mcpReadNode('li', translate('Messages are unavailable without tool access. Check the response in the chat.'), 'mcp-muted'))
+	} else if (messages.length > 0) {
+		list.replaceChildren(...messages.map((item) => mcpTalkMessageItem(item, locale, translate)))
+	} else {
+		list.replaceChildren(mcpReadNode('li', translate('No messages to show.'), 'mcp-muted'))
 	}
+	list.setAttribute('aria-busy', String(detailState === 'loading' || busy))
+}
 
-	return {
-		bind(token) {
-			current = typeof token === 'string' ? { token, status: 'ready' } : null
-		},
-		clear() {
-			current = null
-		},
-		invalidate,
-		context(info) {
-			if (info?.id !== toolInfo?.id || info?.tool?.name !== toolInfo?.tool?.name) invalidate()
-			toolInfo = info
-		},
-		available(translate) {
-			return current !== null && mcpTalkSafeToken(current.token, translate)
-		},
-		get enabled() {
-			return current?.status === 'ready' || current?.status === 'refused'
-		},
-		get feedback() {
-			return mcpTalkFeedback[current?.status] ?? ''
-		},
-		async send(event, kind, bridge, translate, render) {
-			if (event?.isTrusted !== true || !this.enabled || !this.available(translate)) return
-			const request = current
-			const quoted = translate('“%s”').replace('%s', () => request.token)
-			const pattern = translate(kind === 'reply' ? 'Help me reply in Talk conversation %s.' : 'Summarize Talk conversation %s.')
-			const text = pattern.replace('%s', () => quoted)
-			request.status = 'sending'
-			render()
-			let status
-			try {
-				const result = await bridge.sendMessage([{ type: 'text', text }])
-				status = result?.isError === true ? 'refused'
-					: result && typeof result === 'object' && !Array.isArray(result) ? kind : 'uncertain'
-			} catch (error) {
-				status = error instanceof McpAppHostRejection ? 'refused' : 'uncertain'
-			}
-			if (current === request) {
-				current.status = status
-				render()
-			}
-		},
-	}
+/** Keep keyboard focus inside the visible card when a focused button disables. */
+function mcpTalkRestoreFocus(focusId, feedbackNode, titleNode) {
+	const target = focusId && document.getElementById(focusId)
+	if (!target || target.closest('[hidden]')) return
+	const nextFocus = target.disabled
+		? (target.parentElement?.querySelector('button:not(:disabled)')
+			?? (feedbackNode.textContent && !feedbackNode.closest('[hidden]') ? feedbackNode : titleNode))
+		: target
+	nextFocus?.focus({ preventScroll: true })
 }

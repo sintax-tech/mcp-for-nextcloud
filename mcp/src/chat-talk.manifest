@@ -5,4 +5,5 @@ chat/presentation.js
 chat/branding.js
 chat/read-selection.js
 chat/talk-view.js
+chat/talk-actions.js
 chat/talk.js

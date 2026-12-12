@@ -68,6 +68,27 @@ const mailViews = {
 	},
 }
 
+const talkTime = Math.floor(reference.getTime() / 1000)
+const talkRooms = [
+	{ token: 'launch01', displayName: 'Product Launch', type: 2, unreadMessages: 3, lastActivity: talkTime - 180, archived: false },
+	{ token: 'design02', displayName: 'Design Review', type: 2, unreadMessages: 2, lastActivity: talkTime - 900, archived: false },
+	{ token: 'ops00003', displayName: 'Operations', type: 2, unreadMessages: 1, lastActivity: talkTime - 1800, archived: false },
+]
+const talkMessages = {
+	launch01: [
+		{ id: '101', type: 'comment', text: 'Release checklist is ready for final review.', actorDisplayName: 'Clara', timestamp: talkTime - 720, attachmentId: null },
+		{ id: '102', type: 'comment', text: 'Translations for all four languages are merged.', actorDisplayName: 'Lucas', timestamp: talkTime - 420, attachmentId: null },
+		{ id: '103', type: 'comment', text: 'Can we confirm the rollout window for 14:00 UTC?', actorDisplayName: 'Clara', timestamp: talkTime - 180, attachmentId: null },
+	],
+	design02: [
+		{ id: '201', type: 'comment', text: 'Updated the spacing tokens for dark mode.', actorDisplayName: 'Maya', timestamp: talkTime - 900, attachmentId: null },
+	],
+	ops00003: [
+		{ id: '301', type: 'comment', text: 'Nightly backup finished on schedule.', actorDisplayName: 'Daniel', timestamp: talkTime - 1800, attachmentId: null },
+	],
+}
+const talkHelperResult = (messages) => ({ content: [{ type: 'text', text: JSON.stringify({ messages }) }] })
+
 const views = {
 	plan: { arguments: {}, result: plans['text-edit'] },
 	availability: { arguments: agenda.arguments, result: agenda.result },
@@ -81,6 +102,28 @@ const views = {
 const extras = {
 	receipt: { bundle: 'plan', arguments: {}, result: receipt },
 	'files-list': { ...views.files, bundle: 'files', preview: null },
+}
+
+const talkViews = {
+	talk: {
+		arguments: {},
+		result: {
+			structuredContent: { talk: { mode: 'unread', conversations: talkRooms, nextCursor: null } },
+		},
+		calls: [
+			...talkRooms.map(({ token }) => ({
+				name: 'talk_read_messages',
+				arguments: { conversation_token: token, limit: 1 },
+				result: talkHelperResult([talkMessages[token].at(-1)]),
+			})),
+			{
+				name: 'talk_read_messages',
+				arguments: { conversation_token: 'launch01', limit: 10 },
+				result: talkHelperResult(talkMessages.launch01),
+			},
+		],
+		waitFor: '#talk-conv-launch01',
+	},
 }
 
 const readViews = {
@@ -109,6 +152,7 @@ const readViews = {
 		waitFor: '#tasks-complete-0',
 	},
 	...mailViews,
+	...talkViews,
 }
 
 /** Emulate the MCP Apps host. The sandbox only receives generic fixture replies. */
@@ -184,6 +228,11 @@ async function capture(browser, view, theme, fixture, output) {
 		}
 		if (view === 'files-list') await frame.locator('#mcp-files-entries button').first().waitFor()
 		if (view === 'receipt') await frame.locator('#mcp-plan-open').waitFor()
+		if (view === 'talk') {
+			await frame.locator('#talk-conv-ops00003 .talk-row-preview', { hasText: 'Daniel:' }).waitFor()
+			await frame.locator('#talk-conv-launch01').click()
+			await frame.locator('#talk-reply').waitFor()
+		}
 		const main = frame.locator('main')
 		await main.waitFor()
 		await main.evaluate(async (element) => { await element.ownerDocument.fonts.ready })
@@ -211,9 +260,9 @@ async function main() {
 	const executablePath = process.env.MCP_CAPTURE_CHROMIUM
 	const browser = await chromium.launch({ executablePath })
 	try {
-		const sets = { '--extras': extras, '--1.7.1': readViews, '--mail': mailViews }
+		const sets = { '--extras': extras, '--1.7.1': readViews, '--mail': mailViews, '--talk': talkViews }
 		const selected = process.argv[3] ? sets[process.argv[3]] : views
-		if (!selected) throw new Error('Expected --extras, --1.7.1 or --mail')
+		if (!selected) throw new Error('Expected --extras, --1.7.1, --mail or --talk')
 		for (const [view, fixture] of Object.entries(selected)) {
 			for (const theme of ['light', 'dark']) {
 				await capture(browser, view, theme, fixture, output)

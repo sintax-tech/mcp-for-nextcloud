@@ -86,12 +86,12 @@ final class TalkChatContractTest extends TestCase {
 		self::assertSame($readFallback, ToolUi::presentResult(ReadUnread::definition()->toArray(), $rawRead, false));
 	}
 
-	/** @return void Neutralization follows UP-4 rev 3: keeps ZWNJ, ZWJ, soft hyphen and initial BOM; marks other format, bidi and tag controls with U+FFFD. */
+	/** @return void Neutralization keeps tabs, LF, ZWNJ, ZWJ, soft hyphen and initial BOM; marks disallowed Cc and Cf with U+FFFD without dropping them. */
 	public function testNeutralizationFollowsUp4RuleWithoutAlteringTextFallback(): void {
 		$tagPayload = "\u{E0041}\u{E0042}\u{E007F}";
 		$keptShaping = "\u{FEFF}می\u{200C}خواهم 👨‍👩‍👧 soft\u{00AD}hyphen";
-		$dirtyName = "Equipe\u{202E}TI\u{200B}\x07{$tagPayload}\u{FEFF}2\u{2028}ok";
-		$dirtyBody = "{$keptShaping}\r\nLinha\u{2066}bidi\u{2069}\u{061C}\u{200F}\u{200B}{$tagPayload}\x00\u{0085}\tcom\u{FEFF}tab\u{2029}fim";
+		$dirtyName = "\u{FEFF}Equipe\u{202E}TI\u{200B}a\x07b{$tagPayload}\u{FEFF}2\u{2028}ok";
+		$dirtyBody = "{$keptShaping}\r\nLinha\u{2066}bidi\u{2069}\u{061C}\u{200F}\u{200B}{$tagPayload}x\x00y\u{0085}\tcom\u{FEFF}tab\u{2029}fim";
 		$room = new TalkContractRoom('safe99', $dirtyName, lastActivity: 1700000200, lastMessageId: 5);
 		$participant = new TalkContractParticipant(unread: 1, lastRead: 4);
 		$comment = $this->comment('5', 'comment', $dirtyBody, 'bob', 1700000200);
@@ -100,13 +100,18 @@ final class TalkChatContractTest extends TestCase {
 		$listFallback = $registry->call('talk_list_unread', [], 'alice', false);
 		$listView = $registry->call('talk_list_unread', [], 'alice', true);
 		self::assertSame($listFallback['content'], $listView['content']);
-		self::assertSame("Equipe\u{FFFD}TI\u{FFFD} \u{FFFD}2 ok", $listView['structuredContent']['talk']['conversations'][0]['displayName']);
+		$projectedName = $listView['structuredContent']['talk']['conversations'][0]['displayName'];
+		self::assertSame("\u{FEFF}Equipe\u{FFFD}TI\u{FFFD}a\u{FFFD}b\u{FFFD}2 ok", $projectedName);
+		self::assertStringStartsWith("\u{FEFF}", $projectedName);
+		self::assertSame(1, substr_count($projectedName, "\u{FEFF}"));
 
 		$readFallback = $registry->call('talk_read_unread', ['conversation_token' => 'safe99'], 'alice', false);
 		$readView = $registry->call('talk_read_unread', ['conversation_token' => 'safe99'], 'alice', true);
 		self::assertSame($readFallback['content'], $readView['content']);
 		$projected = $readView['structuredContent']['talk']['messages'][0]['text'];
-		self::assertSame("{$keptShaping}\nLinha\u{FFFD}bidi\u{FFFD}\tcom\u{FFFD}tab\nfim", $projected);
+		self::assertSame("{$keptShaping}\nLinha\u{FFFD}bidi\u{FFFD}x\u{FFFD}y\u{FFFD}\tcom\u{FFFD}tab\nfim", $projected);
+		self::assertSame("\u{FEFF}Ana\u{FFFD}Silva", TalkText::line("\u{FEFF}Ana\x00Silva"));
+		self::assertSame("a\u{FFFD}b", TalkText::message("a\x00b"));
 		self::assertStringContainsString("\u{200C}", $projected);
 		self::assertStringContainsString("\u{200D}", $projected);
 		self::assertStringContainsString("\u{00AD}", $projected);

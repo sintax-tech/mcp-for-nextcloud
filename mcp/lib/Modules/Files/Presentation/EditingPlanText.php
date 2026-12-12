@@ -58,7 +58,7 @@ final class EditingPlanText {
 		$before = is_array($plan['replaces'] ?? null) && isset($plan['replaces']['size']) ? (int)$plan['replaces']['size'] : null;
 		$after = isset($plan['size']) && is_numeric($plan['size']) ? (int)$plan['size'] : null;
 		if ($before !== null && $after !== null) {
-			$lines[] = '- ' . Translator::t('Size: %s \u2192 %s', [PlanFormatting::bytes($before), PlanFormatting::bytes($after)]);
+			$lines[] = '- ' . Translator::t('Size: %s → %s', [PlanFormatting::bytes($before), PlanFormatting::bytes($after)]);
 		}
 		if (isset($plan['maxBytes'])) {
 			$lines[] = '- ' . Translator::t('The file can weigh up to %s.', [PlanFormatting::bytes((int)$plan['maxBytes'])]);

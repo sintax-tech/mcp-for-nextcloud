@@ -243,7 +243,7 @@ final class FilesBase64TransferTest extends FilesToolsTestCase {
 		$this->assertSame(hash('sha256', self::BYTES), $plan['sha256']);
 		$this->assertSame($this->checkoutLimit(), $plan['maxBytes']);
 		$this->assertSame(EditingMessages::planReplaceBase64(), $plan['message']);
-		$this->assertSame("# Ata\nol\u00e1", (string)$this->tree->node('/alice/files/Documentos/ata.md')->getContent());
+		$this->assertSame("# Ata\nolá", (string)$this->tree->node('/alice/files/Documentos/ata.md')->getContent());
 	}
 
 	public function testReplaceWithoutEtagIsRefusedBeforeAnyWrite(): void {
@@ -253,7 +253,7 @@ final class FilesBase64TransferTest extends FilesToolsTestCase {
 		} catch (ToolFailure $e) {
 			$this->assertSame(EditingMessages::replaceEtagRequired(), $e->getMessage());
 		}
-		$this->assertSame("# Ata\nol\u00e1", (string)$this->tree->node('/alice/files/Documentos/ata.md')->getContent());
+		$this->assertSame("# Ata\nolá", (string)$this->tree->node('/alice/files/Documentos/ata.md')->getContent());
 	}
 
 	public function testReplaceWithAWrongEtagIsRefusedAndNothingIsWritten(): void {
@@ -269,7 +269,7 @@ final class FilesBase64TransferTest extends FilesToolsTestCase {
 			} catch (ToolFailure) {
 			}
 		}
-		$this->assertSame("# Ata\nol\u00e1", (string)$this->tree->node('/alice/files/Documentos/ata.md')->getContent());
+		$this->assertSame("# Ata\nolá", (string)$this->tree->node('/alice/files/Documentos/ata.md')->getContent());
 	}
 
 	public function testReplaceWithInvalidBase64OrOverTheLimitIsRefusedBeforeAnyWrite(): void {
@@ -292,7 +292,7 @@ final class FilesBase64TransferTest extends FilesToolsTestCase {
 				}
 			}
 		}
-		$this->assertSame("# Ata\nol\u00e1", (string)$this->tree->node('/alice/files/Documentos/ata.md')->getContent());
+		$this->assertSame("# Ata\nolá", (string)$this->tree->node('/alice/files/Documentos/ata.md')->getContent());
 	}
 
 	public function testReplaceOfAMissingFileIsNotFound(): void {

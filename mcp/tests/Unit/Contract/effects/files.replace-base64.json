@@ -251,7 +251,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "{\n    \"path\": \"/Documentos/ata.md\",\n    \"replaced\": {\n        \"fileId\": 102,\n        \"size\": 10,\n        \"etag\": \"<etag#1>\"\n    },\n    \"backup\": \"/MCP backups/Documentos/ata.md.20260921-141320.bak\",\n    \"backupNote\": \"The original is kept at /MCP backups/Documentos/ata.md.20260921-141320.bak, and Nextcloud may also keep versions of the file, according to its versioning policy.\",\n    \"backupVerified\": true,\n    \"backupSize\": 10,\n    \"size\": 16,\n    \"etag\": \"e102+\",\n    \"fileId\": 102,\n    \"access\": {\n        \"scope\": \"personal\",\n        \"owner\": \"alice\",\n        \"ownerDisplayName\": \"Alice\",\n        \"permissions\": {\n            \"read\": true,\n            \"update\": true,\n            \"create\": true,\n            \"delete\": true,\n            \"share\": true\n        }\n    },\n    \"sha256\": \"f6a7de81a821e1accd484609516cc0a3695d4a046a344151b2f431b81086b815\",\n    \"outcome\": \"replaced\",\n    \"verified\": true,\n    \"maxBytes\": 52428800\n}"
+                                "text": "{\n    \"path\": \"/Documentos/ata.md\",\n    \"replaced\": {\n        \"fileId\": 102,\n        \"size\": 10,\n        \"etag\": \"e102\"\n    },\n    \"backup\": \"/MCP backups/Documentos/ata.md.20260921-141320.bak\",\n    \"backupNote\": \"The original is kept in /MCP backups/Documentos/ata.md.20260921-141320.bak.\",\n    \"backupVerified\": true,\n    \"backupSize\": 10,\n    \"size\": 16,\n    \"etag\": \"e102+\",\n    \"fileId\": 102,\n    \"access\": {\n        \"scope\": \"personal\",\n        \"owner\": \"alice\",\n        \"ownerDisplayName\": \"Alice\",\n        \"permissions\": {\n            \"read\": true,\n            \"update\": true,\n            \"create\": true,\n            \"delete\": true,\n            \"share\": true\n        }\n    },\n    \"sha256\": \"f6a7de81a821e1accd484609516cc0a3695d4a046a344151b2f431b81086b815\",\n    \"outcome\": \"replaced\",\n    \"verified\": true,\n    \"maxBytes\": 52428800\n}"
                             }
                         ]
                     }
@@ -332,7 +332,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Replace file from base64**\n\nReplace the file **/Documentos/ata.md** with the new content you send.\n\n- Size: 15 B → 16 B\n- The file can weigh up to 50 MB.\n- A copy of the current file is saved first in **/MCP backups**.\n\nNothing was changed. Confirm to execute.\n\n*After your approval the file is replaced whole with the decoded base64 content.*"
+                                "text": "**Replace file from base64**\n\nReplace the file **/Documentos/ata.md** with the new content you send.\n\n- Size: 16 B → 16 B\n- The file can weigh up to 50 MB.\n- A copy of the current file is saved first in **/MCP backups**.\n\nNothing was changed. Confirm to execute.\n\n*After your approval the file is replaced whole with the decoded base64 content.*"
                             }
                         ],
                         "structuredContent": {
@@ -358,7 +358,7 @@
                             "replaces": {
                                 "path": "/Documentos/ata.md",
                                 "fileId": 102,
-                                "size": 15,
+                                "size": 16,
                                 "etag": "<etag#2>"
                             },
                             "backup": "/MCP backups",
@@ -407,7 +407,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "{\n    \"path\": \"/Documentos/ata.md\",\n    \"replaced\": {\n        \"fileId\": 102,\n        \"size\": 15,\n        \"etag\": \"<etag#2>\"\n    },\n    \"backup\": \"/MCP backups/Documentos/ata.md.20260921-141320-2.bak\",\n    \"backupNote\": \"The original is kept at /MCP backups/Documentos/ata.md.20260921-141320-2.bak, and Nextcloud may also keep versions of the file, according to its versioning policy.\",\n    \"backupVerified\": true,\n    \"backupSize\": 15,\n    \"size\": 16,\n    \"etag\": \"e102++\",\n    \"fileId\": 102,\n    \"access\": {\n        \"scope\": \"personal\",\n        \"owner\": \"alice\",\n        \"ownerDisplayName\": \"Alice\",\n        \"permissions\": {\n            \"read\": true,\n            \"update\": true,\n            \"create\": true,\n            \"delete\": true,\n            \"share\": true\n        }\n    },\n    \"sha256\": \"3bd6382e32b47bcd1bc8d45ad5ca373cd78e54b4358c9eb90e1c18e8b3bc0165\",\n    \"outcome\": \"replaced\",\n    \"verified\": true,\n    \"maxBytes\": 52428800\n}"
+                                "text": "{\n    \"path\": \"/Documentos/ata.md\",\n    \"replaced\": {\n        \"fileId\": 102,\n        \"size\": 16,\n        \"etag\": \"e102+\"\n    },\n    \"backup\": \"/MCP backups/Documentos/ata.md.20260921-141320-2.bak\",\n    \"backupNote\": \"The original is kept in /MCP backups/Documentos/ata.md.20260921-141320-2.bak.\",\n    \"backupVerified\": true,\n    \"backupSize\": 16,\n    \"size\": 16,\n    \"etag\": \"e102++\",\n    \"fileId\": 102,\n    \"access\": {\n        \"scope\": \"personal\",\n        \"owner\": \"alice\",\n        \"ownerDisplayName\": \"Alice\",\n        \"permissions\": {\n            \"read\": true,\n            \"update\": true,\n            \"create\": true,\n            \"delete\": true,\n            \"share\": true\n        }\n    },\n    \"sha256\": \"3bd6382e32b47bcd1bc8d45ad5ca373cd78e54b4358c9eb90e1c18e8b3bc0165\",\n    \"outcome\": \"replaced\",\n    \"verified\": true,\n    \"maxBytes\": 52428800\n}"
                             }
                         ]
                     }

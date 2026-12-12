@@ -22,12 +22,16 @@ final class ToolContracts {
 			if (isset($seen[$name]) || (!str_starts_with($name, $module . '_') && !($module === 'people' && $name === 'users_search')) || $module === '') { $errors[] = 'Duplicate/wrong module prefix: ' . $name; }
 			// The exact published people/users_search name is kept for client compatibility.
 			$seen[$name] = true;
-			// operation `read` with grantAnyOf is the annotation, not a grant: routines.prepare must not add routines.read,
-			// because a catalogued read would be allowed by default.
+			// operation `read` with grantAnyOf or moduleGrantsAnyOf is the annotation, not a grant: routines must not
+			// add routines.read, because a catalogued read would be allowed by default.
+			$moduleAlternatives = $row['moduleGrantsAnyOf'] ?? [];
 			$alternatives = $row['grantAnyOf'] ?? [];
-			$grants = $alternatives !== [] && $operation === 'read' ? $alternatives : [$operation, ...$alternatives];
+			$grants = ($alternatives !== [] || $moduleAlternatives !== []) && $operation === 'read' ? $alternatives : [$operation, ...$alternatives];
 			foreach ($grants as $grant) {
 				if (!in_array($grant, GrantCatalog::CATALOG[$module] ?? [], true)) { $errors[] = 'Unknown grant: ' . $module . '.' . $grant; }
+			}
+			foreach ($moduleAlternatives as $grantModule => $grantOperation) {
+				if (!in_array($grantOperation, GrantCatalog::CATALOG[$grantModule] ?? [], true)) { $errors[] = 'Unknown module grant: ' . $grantModule . '.' . $grantOperation; }
 			}
 			foreach ($row['requires'] ?? [] as $key) { if (!in_array($key, $probes, true)) { $errors[] = 'Missing capability probe: ' . $key; } }
 		}

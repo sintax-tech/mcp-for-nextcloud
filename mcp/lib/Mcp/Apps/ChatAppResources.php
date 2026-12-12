@@ -21,6 +21,7 @@ final class ChatAppResources {
 	public const TASKS_URI = 'ui://mcp/tasks-v1.html';
 	public const MAIL_URI = 'ui://mcp/mail-v1.html';
 	public const TALK_URI = 'ui://mcp/talk-unread-v1.html';
+	public const MY_DAY_URI = 'ui://mcp/routines-my-day-v1.html';
 
 	/** Branding is a JSON data block so the iframe needs no network access. */
 	private const BRANDING_TAG = '<script type="application/json" id="mcp-branding">';
@@ -83,6 +84,12 @@ final class ChatAppResources {
 			'name' => 'talk_unread_view',
 			'title' => 'Nextcloud Talk',
 			'description' => 'Review readable unread Talk conversations and recent messages.',
+		],
+		self::MY_DAY_URI => [
+			'asset' => 'mcp-chat-my-day.html',
+			'name' => 'routines_my_day_view',
+			'title' => 'My day',
+			'description' => 'Read-only daily summary across Calendar, Tasks, Mail and Talk.',
 		],
 	];
 

@@ -17,12 +17,13 @@ use OCA\Mcp\Modules\Talk\Integration as Native;
 use OCA\Mcp\Modules\Talk\Checking\{ConversationScope, ConversationAdmission};
 use OCA\Mcp\Modules\Talk\Presentation\ActorNames;
 use OCA\Mcp\Modules\Talk\Integration\TalkServices;
+use OCA\Mcp\Platform\MyDay\MyDayTalkRead;
 use OCP\App\IAppManager;
 use OCP\IUserManager;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
 use Psr\Container\ContainerInterface;
 
-/** Constructs the lazy Talk resolver with the app container and binds the Talk steps of a meeting; no native Talk service is loaded at registration. */
+/** Constructs the lazy Talk resolver with the app container and binds the Talk steps of meetings and My Day; no native Talk service is loaded at registration. */
 final class TalkRegistration implements ModuleRegistration {
 	/** {@inheritDoc} */
 	public function register(IRegistrationContext $context): void {
@@ -58,6 +59,7 @@ final class TalkRegistration implements ModuleRegistration {
 			$c->get(TalkServices::class), $c->get(Native\UnreadRoomView::class), $c->get(Native\UnreadCounter::class), $c->get(Read\UnreadCursor::class), $c->get(Locate\FileRoomReference::class), $c->get(Read\RoomCandidates::class)));
 
 		$context->registerService(\OCA\Mcp\Platform\Meetings\MeetingTalk::class, static fn (ContainerInterface $c): \OCA\Mcp\Platform\Meetings\MeetingTalk => $c->get(TalkMeetingSteps::class));
+		$context->registerService(MyDayTalkRead::class, static fn (ContainerInterface $c): MyDayTalkRead => $c->get(TalkMyDay::class));
 	}
 
 	/** @return list<class-string<\OCA\Mcp\Mcp\Tools\CapabilityProbe>> none: the existing per-user app gate is sufficient */

@@ -76,7 +76,9 @@ final class CatalogContractTest extends ArchitectureCase {
 	public function testCatalogMutantsAreRejectedAndCleanFixturePasses(): void {
 		$read = ['name' => 'notes_read_note', 'module' => 'notes', 'operation' => 'read'];
 		self::assertSame([], ToolContracts::catalog([$read], []));
-		foreach ([[$read, $read], [array_replace($read, ['name' => 'wrong_read'])], [array_replace($read, ['operation' => 'unknown'])], [array_replace($read, ['grantAnyOf' => ['unknown']])], [array_replace($read, ['requires' => ['notes.missing']])], []] as $rows) { self::assertNotSame([], ToolContracts::catalog($rows, [])); }
+		$multi = ['name' => 'routines_my_day', 'module' => 'routines', 'operation' => 'read', 'moduleGrantsAnyOf' => ['calendar' => 'read', 'tasks' => 'read']];
+		self::assertSame([], ToolContracts::catalog([$multi], []));
+		foreach ([[$read, $read], [array_replace($read, ['name' => 'wrong_read'])], [array_replace($read, ['operation' => 'unknown'])], [array_replace($read, ['grantAnyOf' => ['unknown']])], [array_replace($multi, ['moduleGrantsAnyOf' => ['calendar' => 'unknown']])], [array_replace($multi, ['moduleGrantsAnyOf' => ['unknown' => 'read']])], [array_replace($read, ['requires' => ['notes.missing']])], []] as $rows) { self::assertNotSame([], ToolContracts::catalog($rows, [])); }
 		self::assertSame([], ToolContracts::catalog([['name' => 'users_search', 'module' => 'people', 'operation' => 'read']], []));
 		self::assertNotSame([], ToolContracts::catalog([['name' => 'users_new', 'module' => 'people', 'operation' => 'read']], []));
 		$names = ['notes_read_note', 'notes_edit_note'];

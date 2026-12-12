@@ -48,6 +48,10 @@ final class DiAcyclicTest extends TestCase {
 		\OCA\Mcp\Platform\MailCards\MailCardSource::class,
 		\OCA\Mcp\Platform\MailCards\MailAttachmentSave::class,
 		\OCA\Mcp\Platform\MailCards\DeckCardCreate::class,
+		\OCA\Mcp\Platform\MyDay\MyDayCalendarRead::class,
+		\OCA\Mcp\Platform\MyDay\MyDayTasksRead::class,
+		\OCA\Mcp\Platform\MyDay\MyDayMailRead::class,
+		\OCA\Mcp\Platform\MyDay\MyDayTalkRead::class,
 	];
 
 	/** @return void The read-only admin catalog resolves without an unbound execution interface or a write-engine alias. */
@@ -72,9 +76,11 @@ final class DiAcyclicTest extends TestCase {
 			$tools = [...$tools, ...$module::catalog()];
 		}
 		// A catalog resolves its tools lazily: building them here proves every work class is autowired or registered.
-		$resolver->resolveAll([...Application::MODULES, ...$tools, ...self::COMPOSITION_PORTS, \OCA\Mcp\Platform\Meetings\PreparationSources::class]);
+		$resolver->resolveAll([...Application::MODULES, ...$tools, ...self::COMPOSITION_PORTS, \OCA\Mcp\Platform\Meetings\PreparationSources::class, \OCA\Mcp\Platform\MyDay\MyDaySources::class]);
 		$sources = $resolver->get(\OCA\Mcp\Platform\Meetings\PreparationSources::class);
 		self::assertSame(['calendar', 'mail', 'deck', 'files'], $sources->available());
+		$myDay = $resolver->get(\OCA\Mcp\Platform\MyDay\MyDaySources::class);
+		self::assertSame(['calendar', 'tasks', 'mail', 'talk'], $myDay->available());
 		self::assertNotEmpty($tools);
 		self::assertCount(20, Application::MODULES);
 		$captured = array_keys($resolver->factories); $invoked = array_keys($resolver->invoked); sort($captured); sort($invoked);

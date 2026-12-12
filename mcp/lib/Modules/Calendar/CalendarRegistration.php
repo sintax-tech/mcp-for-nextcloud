@@ -57,6 +57,7 @@ use OCA\Mcp\Platform\Dav\CalDavWrite;
 use OCA\Mcp\Platform\Dav\Session;
 use OCA\Mcp\Platform\Meetings\MeetingCalendar;
 use OCA\Mcp\Platform\Meetings\MeetingEventRead;
+use OCA\Mcp\Platform\MyDay\MyDayCalendarRead;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
 use OCP\IConfig;
 use OCP\IUserSession;
@@ -134,6 +135,7 @@ final class CalendarRegistration implements ModuleRegistration {
 			$c->get(ListEventsHandler::class),
 			$c->get(MeetingEventSupplement::class),
 		));
+		$context->registerService(MyDayCalendarRead::class, static fn (ContainerInterface $c): MyDayCalendarRead => $c->get(CalendarMyDay::class));
 	}
 
 	/**

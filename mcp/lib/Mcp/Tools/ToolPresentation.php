@@ -98,6 +98,24 @@ final class ToolPresentation {
 	}
 
 	/**
+	 * The guide's sentence about the grant operation(s) a tool needs, unchanged for every single-module tool.
+	 *
+	 * @param array{operation:string, grantAnyOf?:list<string>, grantAllOf?:list<string>, moduleGrantsAnyOf?:array<string, string>} $definition enriched tool definition
+	 * @return string grant sentence starting with a space
+	 */
+	public static function grantSummary(array $definition): string {
+		if (($definition['moduleGrantsAnyOf'] ?? []) !== []) {
+			$pairs = [];
+			foreach ($definition['moduleGrantsAnyOf'] as $grantModule => $grantOperation) {
+				$pairs[] = '`' . $grantModule . '.' . $grantOperation . '`';
+			}
+			return ' Grant operation: any of ' . implode(', ', $pairs) . '.';
+		}
+		return ' Grant operation: `' . implode('` or `', $definition['grantAnyOf'] ?? [$definition['operation']]) . '`.'
+			. (isset($definition['grantAllOf']) ? ' Also needs `' . implode('` and `', $definition['grantAllOf']) . '`.' : '');
+	}
+
+	/**
 	 * The guide's sentence about the apps a tool needs, unchanged for a tool that needs one.
 	 *
 	 * @param list<string> $apps every app the tool needs enabled for the user ({@see ToolDefinition::requiredApps()})

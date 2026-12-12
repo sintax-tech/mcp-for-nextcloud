@@ -16,12 +16,13 @@ use OCA\Mcp\Modules\Mail\Integration\{MailGateway, MailMessageGateway, MailObjec
 use OCA\Mcp\Modules\Mail\Locating\MailResourceScope;
 use OCA\Mcp\Modules\Mail\Reading\MailMessageReading;
 use OCA\Mcp\Platform\Meetings\MeetingMailRead;
+use OCA\Mcp\Platform\MyDay\MyDayMailRead;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
 use Psr\Container\ContainerInterface;
 
 /**
  * Registers optional capabilities, the account-scoped tool boundaries, independent native account enumeration and
- * the Mail ports consumed by meeting preparation and MailCard. Work classes autowire through the scoped boundaries.
+ * the Mail ports consumed by meeting preparation, MailCard and My Day. Work classes autowire through the scoped boundaries.
  */
 final class MailRegistration implements ModuleRegistration {
 	/** {@inheritDoc} */
@@ -50,6 +51,7 @@ final class MailRegistration implements ModuleRegistration {
 		$context->registerService(\OCA\Mcp\Platform\MailCards\MailAttachmentSave::class, static fn (ContainerInterface $c): \OCA\Mcp\Platform\MailCards\MailAttachmentSave => $c->get(MailAttachmentSaveSteps::class));
 		$context->registerService(Sending\MailDraftSnapshot::class,
 			static fn (ContainerInterface $c): Sending\MailDraftSnapshot => $c->get(Integration\MailDraftSource::class));
+		$context->registerService(MyDayMailRead::class, static fn (ContainerInterface $c): MyDayMailRead => $c->get(MailMyDay::class));
 	}
 
 	/** {@inheritDoc} */

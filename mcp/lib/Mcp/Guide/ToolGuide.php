@@ -168,8 +168,8 @@ final class ToolGuide {
 			}
 			$module = (string)$definition['module'];
 			$lines = ['# ' . $definition['title'] . ' (`' . $name . '`)', ''];
-			$lines[] = 'Module: ' . ToolPresentation::moduleTitle($module) . ' (`' . $module . '`). Grant operation: `'
-				. implode('` or `', $definition['grantAnyOf'] ?? [$definition['operation']]) . '`.' . (isset($definition['grantAllOf']) ? ' Also needs `' . implode('` and `', $definition['grantAllOf']) . '`.' : '') . ToolPresentation::appsNeeded(\OCA\Mcp\Mcp\Tools\ToolDefinition::requiredApps($definition));
+			$lines[] = 'Module: ' . ToolPresentation::moduleTitle($module) . ' (`' . $module . '`).'
+				. ToolPresentation::grantSummary($definition) . ToolPresentation::appsNeeded(\OCA\Mcp\Mcp\Tools\ToolDefinition::requiredApps($definition));
 			$notes = $this->notes($module, [$definition], $chatApps);
 			$lines = array_merge($lines, [''], $this->body($definition), [''], ToolGuideNote::section($notes));
 			return $this->render(rtrim(implode("\n", $lines), "\n"), [

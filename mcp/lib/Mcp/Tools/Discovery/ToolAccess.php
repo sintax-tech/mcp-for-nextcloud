@@ -45,14 +45,14 @@ final class ToolAccess {
 	/**
 	 * The grant decides after the capabilities: the tool's operation, or any of the alternatives it lists in
 	 * `grantAnyOf` when the kind of write depends on the arguments (files_share shares with a person under `share`
-	 * and creates a public link under `link`). A tool listing alternatives must check the one each call needs itself,
-	 * before planning and again before writing; the registry only lets the call in. With no alternative granted and
-	 * one unknown, the answer is unknown (PolicyUnavailable, 503), never a denial.
+	 * and creates a public link under `link`), or any usable module pair of `moduleGrantsAnyOf` for a multi-module
+	 * read. A tool listing alternatives must check the one each call needs itself; the registry only lets the call in.
+	 * With no alternative granted and one unknown, the answer is unknown (GrantUnknown/PolicyUnavailable, 503), never a denial.
 	 *
 	 * Every operation of `grantAllOf` must be granted as well: a tool that needs two grants is neither listed nor called
 	 * with one of them. An unknown conjunct answers unknown (GrantUnknown or PolicyUnavailable), never an allow.
 	 *
-	 * @param array{module:string, operation:string, grantAnyOf?:list<string>, grantAllOf?:list<string>, app?:string, apps?:list<string>, requires?:list<string>} $definition tool definition
+	 * @param array{module:string, operation:string, grantAnyOf?:list<string>, grantAllOf?:list<string>, moduleGrantsAnyOf?:array<string, string>, app?:string, apps?:list<string>, requires?:list<string>} $definition tool definition
 	 * @param string $userId authenticated user
 	 * @return bool whether the user may see and call the tool
 	 * @throws GrantUnknown when the grant of the tool is unknown for this user
@@ -62,14 +62,20 @@ final class ToolAccess {
 		if (!$this->capabilities->supportsAll($definition['requires'] ?? [])) {
 			return false;
 		}
-		try {
-			// Three-valued "any of": a known Allow wins over an unknown alternative, whatever their order.
-			$granted = $this->policy->grantedAny($userId, $definition['module'], $definition['grantAnyOf'] ?? [$definition['operation']]);
-		} catch (InvalidArgumentException) {
-			return false;
-		}
-		if (!$granted) {
-			return false;
+		if (($definition['moduleGrantsAnyOf'] ?? []) !== []) {
+			if (!$this->anyModuleAllowed($definition['moduleGrantsAnyOf'], $userId)) {
+				return false;
+			}
+		} else {
+			try {
+				// Three-valued "any of": a known Allow wins over an unknown alternative, whatever their order.
+				$granted = $this->policy->grantedAny($userId, $definition['module'], $definition['grantAnyOf'] ?? [$definition['operation']]);
+			} catch (InvalidArgumentException) {
+				return false;
+			}
+			if (!$granted) {
+				return false;
+			}
 		}
 		foreach ($definition['grantAllOf'] ?? [] as $operation) {
 			try {
@@ -103,5 +109,50 @@ final class ToolAccess {
 			}
 		}
 		return true;
+	}
+
+	/**
+	 * Three-valued "any of" across modules: a known usable Allow wins over a denied or unknown alternative, whatever
+	 * their order; without one, an unknown grant rethrows GrantUnknown; PolicyUnavailable always propagates.
+	 *
+	 * @param array<string, string> $moduleGrants module => operation alternatives
+	 * @param string $userId authenticated user
+	 * @return bool whether at least one listed module is granted, allowed by Guests and enabled for the user
+	 * @throws GrantUnknown when no alternative is usable and at least one grant is unknown
+	 * @throws PolicyUnavailable when the policy or a role cannot be read
+	 */
+	private function anyModuleAllowed(array $moduleGrants, string $userId): bool {
+		$unknown = null;
+		foreach ($moduleGrants as $module => $operation) {
+			if (!$this->moduleUsable($module, $userId)) {
+				continue;
+			}
+			try {
+				if ($this->policy->granted($userId, $module, $operation)) {
+					return true;
+				}
+			} catch (GrantUnknown $e) {
+				$unknown ??= $e;
+			} catch (InvalidArgumentException) {
+				continue;
+			}
+		}
+		if ($unknown !== null) {
+			throw $unknown;
+		}
+		return false;
+	}
+
+	/** Whether Guests and app enablement allow the user to reach the app behind one grant module. */
+	private function moduleUsable(string $module, string $userId): bool {
+		$app = GrantMatrix::MODULE_APPS[$module] ?? '';
+		if ($this->guests !== null && !$this->guests->allowsApp($userId, $app)) {
+			return false;
+		}
+		if ($app === '' || $app === 'files') {
+			return true;
+		}
+		$user = $this->userManager->get($userId);
+		return $user !== null && AppEnablement::forUser($this->appManager, $app, $user);
 	}
 }

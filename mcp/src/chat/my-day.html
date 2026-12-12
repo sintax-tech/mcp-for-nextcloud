@@ -1,0 +1,178 @@
+<!doctype html>
+<!--
+SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+SPDX-FileCopyrightText: Pictogrammers
+SPDX-License-Identifier: AGPL-3.0-or-later AND Apache-2.0
+-->
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; img-src data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+	<title>My day</title>
+	<style>
+<!-- mcp:styles -->
+		:root { --myday-warn: #9a3412; }
+		:root[data-theme="dark"] { --myday-warn: #fdba74; }
+		.myday-day { display: grid; gap: 0.15em; }
+		.myday-day h2 { font-size: 1.0625em; font-weight: 650; }
+		.myday-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75em; }
+		.myday-tile {
+			display: flex;
+			flex-direction: column;
+			gap: 0.55em;
+			padding: 0.8em 0.9em;
+			border: 1px solid var(--mcp-line);
+			border-radius: var(--mcp-radius);
+			background: var(--mcp-background);
+		}
+		.myday-tile-head { display: flex; align-items: center; gap: 0.45em; }
+		.myday-tile-head h3 { font-size: 0.95em; font-weight: 650; }
+		.myday-count {
+			margin-inline-start: auto;
+			padding: 0.12em 0.55em;
+			border-radius: 99em;
+			background: var(--mcp-surface);
+			color: var(--mcp-text);
+			font-size: 0.8em;
+			font-weight: 600;
+			font-variant-numeric: tabular-nums;
+			white-space: nowrap;
+		}
+		.myday-list { list-style: none; padding: 0; display: grid; gap: 0.42em; }
+		.myday-row {
+			display: grid;
+			grid-template-columns: 5.8em minmax(0, 1fr);
+			gap: 0.55em;
+			align-items: baseline;
+			font-size: 0.9em;
+		}
+		.myday-row[data-muted="true"] { color: var(--mcp-muted); }
+		.myday-meta {
+			color: var(--mcp-muted);
+			font-size: 0.875em;
+			font-variant-numeric: tabular-nums;
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+		}
+		.myday-meta[data-warn="true"] { color: var(--myday-warn); font-weight: 600; }
+		.myday-text { min-width: 0; }
+		.myday-chip {
+			display: inline-block;
+			margin-inline-start: 0.35em;
+			padding: 0.06em 0.42em;
+			border-radius: 99em;
+			background: var(--mcp-surface);
+			border: 1px solid var(--mcp-line);
+			color: var(--mcp-muted);
+			font-size: 0.78em;
+		}
+		.myday-note { font-size: 0.82em; color: var(--mcp-muted); }
+		.myday-more {
+			margin-top: auto;
+			align-self: flex-start;
+			padding: 0.25em 0.55em;
+			min-height: max(30px, 1.9em);
+			background: transparent;
+			color: var(--mcp-accent);
+			font-weight: 600;
+		}
+		.myday-more:hover:not(:disabled) { background: var(--mcp-surface); text-decoration: underline; }
+		.myday-footer { border-top: 1px solid var(--mcp-line); padding-top: 0.7em; }
+		@media (max-width: 560px) {
+			.myday-grid { grid-template-columns: 1fr; }
+		}
+	</style>
+</head>
+<body>
+	<main aria-labelledby="mcp-view-title">
+		<div class="mcp-head">
+			<div class="mcp-brand"><img id="mcp-brand-logo" alt="" hidden><span id="mcp-brand-name">Nextcloud</span></div>
+			<h1 class="mcp-badge" id="mcp-view-title" data-i18n="My day">My day</h1>
+		</div>
+		<div class="myday-day" id="myday-header" hidden>
+			<h2 id="myday-date"></h2>
+			<p class="mcp-muted" id="myday-zone"></p>
+		</div>
+		<div class="myday-grid" id="myday-grid" hidden>
+			<section class="myday-tile" id="myday-calendar" aria-labelledby="myday-calendar-heading">
+				<div class="myday-tile-head">
+					<svg class="mcp-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 19H5V8H19M16 1V3H8V1H6V3H5A2 2 0 0 0 3 5V19A2 2 0 0 0 5 21H19A2 2 0 0 0 21 19V5A2 2 0 0 0 19 3H18V1M17 12H12V17H17V12Z"/></svg>
+					<h3 id="myday-calendar-heading" data-i18n="Calendar">Calendar</h3>
+					<span class="myday-count" id="myday-calendar-count" hidden></span>
+				</div>
+				<div id="myday-calendar-body"></div>
+				<button type="button" class="myday-more" id="myday-open-calendar" data-i18n="View calendar" hidden>View calendar</button>
+			</section>
+			<section class="myday-tile" id="myday-tasks" aria-labelledby="myday-tasks-heading">
+				<div class="myday-tile-head">
+					<svg class="mcp-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 19H5V5H15V3H5C3.89 3 3 3.89 3 5V19A2 2 0 0 0 5 21H19A2 2 0 0 0 21 19V11H19M7.91 10.08L6.5 11.5L11 16L21 6L19.59 4.58L11 13.17L7.91 10.08Z"/></svg>
+					<h3 id="myday-tasks-heading" data-i18n="Tasks">Tasks</h3>
+					<span class="myday-count" id="myday-tasks-count" hidden></span>
+				</div>
+				<div id="myday-tasks-body"></div>
+				<button type="button" class="myday-more" id="myday-open-tasks" data-i18n="View tasks" hidden>View tasks</button>
+			</section>
+			<section class="myday-tile" id="myday-mail" aria-labelledby="myday-mail-heading">
+				<div class="myday-tile-head">
+					<svg class="mcp-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 6C22 4.9 21.1 4 20 4H4C2.9 4 2 4.9 2 6V18C2 19.1 2.9 20 4 20H20C21.1 20 22 19.1 22 18V6M20 6L12 11L4 6H20M20 18H4V8L12 13L20 8V18Z"/></svg>
+					<h3 id="myday-mail-heading" data-i18n="Unread mail">Unread mail</h3>
+					<span class="myday-count" id="myday-mail-count" hidden></span>
+				</div>
+				<div id="myday-mail-body"></div>
+				<button type="button" class="myday-more" id="myday-open-mail" data-i18n="View inbox" hidden>View inbox</button>
+			</section>
+			<section class="myday-tile" id="myday-talk" aria-labelledby="myday-talk-heading">
+				<div class="myday-tile-head">
+					<svg class="mcp-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4V11H5.17L4 12.17V4H15M16 2H3A1 1 0 0 0 2 3V17L6 13H16A1 1 0 0 0 17 12V3A1 1 0 0 0 16 2M21 6H19V15H6V17A1 1 0 0 0 7 18H18L22 22V7A1 1 0 0 0 21 6Z"/></svg>
+					<h3 id="myday-talk-heading" data-i18n="Talk">Talk</h3>
+					<span class="myday-count" id="myday-talk-count" hidden></span>
+				</div>
+				<div id="myday-talk-body"></div>
+				<button type="button" class="myday-more" id="myday-open-talk" data-i18n="View conversations" hidden>View conversations</button>
+			</section>
+		</div>
+		<p id="myday-unavailable" class="mcp-muted" role="status" hidden data-i18n="The card is unavailable. Check the response in the chat.">The card is unavailable. Check the response in the chat.</p>
+		<p id="myday-status" class="mcp-muted" role="status"></p>
+		<p class="myday-footer mcp-muted" data-i18n="Each block appears only with the app’s read permission; without it, the block shows as not available.">Each block appears only with the app’s read permission; without it, the block shows as not available.</p>
+	</main>
+	<template id="mcp-myday-strings">
+		<span data-i18n="Not available"></span>
+		<span data-i18n="No events today"></span>
+		<span data-i18n="No tasks due"></span>
+		<span data-i18n="No unread mail"></span>
+		<span data-i18n="No unread conversations"></span>
+		<span data-i18n="All day"></span>
+		<span data-i18n="Free"></span>
+		<span data-i18n="Informational"></span>
+		<span data-i18n="You participate"></span>
+		<span data-i18n="Event without details"></span>
+		<span data-i18n="overdue"></span>
+		<span data-i18n="today"></span>
+		<span data-i18n="yesterday"></span>
+		<span data-i18n="(no subject)"></span>
+		<span data-i18n="{count} mention"></span>
+		<span data-i18n="{count} mentions"></span>
+		<span data-i18n="{count}+ mentions"></span>
+		<span data-i18n="{count} unread"></span>
+		<span data-i18n="{count}+ unread"></span>
+		<span data-i18n="{count} unread message"></span>
+		<span data-i18n="{count} unread messages"></span>
+		<span data-i18n="Unread conversation"></span>
+		<span data-i18n="Mentions checked only in recent unread messages."></span>
+		<span data-i18n="Show my calendar for today"></span>
+		<span data-i18n="Show my tasks"></span>
+		<span data-i18n="Show my inbox"></span>
+		<span data-i18n="Show my unread Talk conversations"></span>
+		<span data-i18n="Sending…"></span>
+		<span data-i18n="Request sent to the chat."></span>
+		<span data-i18n="The host refused the message. Try again or reply in the chat."></span>
+		<span data-i18n="Delivery could not be verified. Check the chat before trying again."></span>
+		<span data-i18n="Cancelled"></span>
+	</template>
+	<script type="application/json" id="mcp-branding">{}</script>
+	<script type="application/json" id="mcp-translations"><!-- mcp:translations --></script>
+	<script><!-- mcp:script --></script>
+</body>
+</html>

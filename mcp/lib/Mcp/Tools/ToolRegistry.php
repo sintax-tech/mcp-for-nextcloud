@@ -258,7 +258,7 @@ class ToolRegistry {
 	 *
 	 * @param array<string, mixed> $definition a tool definition of a module, or of the guide itself
 	 * @param bool $chatApps whether to publish view metadata
-	 * @return array{name:string, title:string, description:string, inputSchema:array<string, mixed>, annotations:array<string, bool|string>, module:string, operation:string, app?:string, apps?:list<string>, grantAnyOf?:list<string>, grantAllOf?:list<string>, _meta?:array<string, mixed>}
+	 * @return array{name:string, title:string, description:string, inputSchema:array<string, mixed>, annotations:array<string, bool|string>, module:string, operation:string, app?:string, apps?:list<string>, grantAnyOf?:list<string>, grantAllOf?:list<string>, moduleGrantsAnyOf?:array<string, string>, _meta?:array<string, mixed>}
 	 */
 	private function present(array $definition, bool $chatApps): array {
 		$definition = WriteGate::publish($definition);
@@ -270,10 +270,7 @@ class ToolRegistry {
 			'annotations' => ToolPresentation::annotations($definition['name'], $definition['operation'], ($definition['destructiveHint'] ?? false) === true),
 			'module' => $definition['module'],
 			'operation' => $definition['operation'],
-		] + (isset($definition['app']) ? ['app' => $definition['app']] : [])
-			+ (isset($definition['apps']) ? ['apps' => $definition['apps']] : [])
-			+ (isset($definition['grantAnyOf']) ? ['grantAnyOf' => $definition['grantAnyOf']] : [])
-			+ (isset($definition['grantAllOf']) ? ['grantAllOf' => $definition['grantAllOf']] : [])
+		] + array_intersect_key($definition, array_fill_keys(['app', 'apps', 'grantAnyOf', 'grantAllOf', 'moduleGrantsAnyOf'], true))
 			+ ToolUi::publish($definition, $chatApps);
 	}
 

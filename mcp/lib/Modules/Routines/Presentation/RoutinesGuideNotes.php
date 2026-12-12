@@ -7,14 +7,21 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Routines\Presentation;
 
+use OCA\Mcp\Mcp\Guide\ToolGuideNote;
+
 /** Fixed routine guidance, shared by the guide and the tool descriptions. */
 final class RoutinesGuideNotes {
 	/** Static guide only. */
 	private function __construct() {
 	}
 
-	/** @return list<string> guidance of the meeting, mail card and dossier routines */
+	/** @return list<string|ToolGuideNote> guidance of the meeting, mail card, dossier and My Day routines */
 	public static function notes(): array {
-		return [RoutinesSchema::MEETING_NOTE, MailCardSchema::NOTE, RoutinesSchema::PREPARE_NOTE];
+		return [
+			RoutinesSchema::MEETING_NOTE,
+			MailCardSchema::NOTE,
+			RoutinesSchema::PREPARE_NOTE,
+			new ToolGuideNote([MyDaySchema::TOOL], MyDaySchema::NOTE),
+		];
 	}
 }

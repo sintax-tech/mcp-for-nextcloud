@@ -35,8 +35,10 @@ final readonly class ToolDefinition {
 	 * @param array<string, mixed> $meta extension metadata published as the tool's `_meta` in tools/list, only when set
 	 *     and only while the tool is listed (for example `openai/fileParams`); empty by default
 	 * @param ToolUi|null $ui presentation and visibility for MCP Apps, kept out of the generic metadata
+	 * @param array<string, string> $moduleGrantsAnyOf cross-module grant alternatives (`module => operation`), at least
+	 *     one granted, allowed by Guests and enabled for the user; empty by default
 	 * @throws \LogicException when an argument grant names an argument the schema lacks or an operation outside the catalog,
-	 *     or a conjunct grant names an operation outside the catalog
+	 *     or a conjunct or cross-module grant names a pair outside the catalog
 	 */
 	public function __construct(
 		public string $name,
@@ -53,6 +55,7 @@ final readonly class ToolDefinition {
 		public array $grantAllOf = [],
 		public array $meta = [],
 		public ?ToolUi $ui = null,
+		public array $moduleGrantsAnyOf = [],
 	) {
 		$properties = (array)($inputSchema['properties'] ?? []);
 		foreach ($argumentGrants as $argument => $operation) {
@@ -63,6 +66,11 @@ final readonly class ToolDefinition {
 		foreach ($grantAllOf as $operation) {
 			if (!GrantPolicy::inCatalog($module, $operation)) {
 				throw new \LogicException('Invalid conjunct grant of ' . $name . ': ' . $module . '.' . $operation);
+			}
+		}
+		foreach ($moduleGrantsAnyOf as $grantModule => $grantOperation) {
+			if (!GrantPolicy::inCatalog($grantModule, $grantOperation)) {
+				throw new \LogicException('Invalid module grant of ' . $name . ': ' . $grantModule . '.' . $grantOperation);
 			}
 		}
 	}
@@ -79,7 +87,7 @@ final readonly class ToolDefinition {
 	 * The definition in the array shape of a legacy {@see ToolModule}, which the registry and the guide read.
 	 * Optional fields appear only when set, as a legacy module writes them.
 	 *
-	 * @return array{name:string, description:string, inputSchema:array<string, mixed>, module:string, operation:string, app?:string, grantAnyOf?:list<string>, destructiveHint?:true, requires?:list<string>, apps?:list<string>, argumentGrants?:array<string, string>, grantAllOf?:list<string>, _meta?:array<string, mixed>, ui?:ToolUi}
+	 * @return array{name:string, description:string, inputSchema:array<string, mixed>, module:string, operation:string, app?:string, grantAnyOf?:list<string>, destructiveHint?:true, requires?:list<string>, apps?:list<string>, argumentGrants?:array<string, string>, grantAllOf?:list<string>, moduleGrantsAnyOf?:array<string, string>, _meta?:array<string, mixed>, ui?:ToolUi}
 	 */
 	public function toArray(): array {
 		return [
@@ -95,6 +103,7 @@ final readonly class ToolDefinition {
 			+ ($this->apps !== [] ? ['apps' => $this->apps] : [])
 			+ ($this->argumentGrants !== [] ? ['argumentGrants' => $this->argumentGrants] : [])
 			+ ($this->grantAllOf !== [] ? ['grantAllOf' => $this->grantAllOf] : [])
+			+ ($this->moduleGrantsAnyOf !== [] ? ['moduleGrantsAnyOf' => $this->moduleGrantsAnyOf] : [])
 			+ ($this->meta !== [] ? ['_meta' => $this->meta] : [])
 			+ ($this->ui !== null ? ['ui' => $this->ui] : []);
 	}

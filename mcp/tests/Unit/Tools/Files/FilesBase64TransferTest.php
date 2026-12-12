@@ -53,12 +53,12 @@ final class FilesBase64TransferTest extends FilesToolsTestCase {
 	}
 
 	/** @return array<string, mixed> the plan of files_upload_base64 */
-	private function plan(array $arguments): array {
+	private function uploadPlan(array $arguments): array {
 		return $this->tool->preview($arguments, new ToolContext('alice'));
 	}
 
 	/** @return array<string, mixed> the confirmed write */
-	private function execute(array $arguments): array {
+	private function uploadExecute(array $arguments): array {
 		return $this->tool->execute($arguments + ['confirm' => true], new ToolContext('alice'));
 	}
 
@@ -71,7 +71,7 @@ final class FilesBase64TransferTest extends FilesToolsTestCase {
 	}
 
 	public function testPlanNamesTheFileTheDecodedSizeAndTheLimitWithoutWriting(): void {
-		$plan = $this->plan(['path' => '/Documentos/foto.png', 'content_base64' => base64_encode(self::BYTES)]);
+		$plan = $this->uploadPlan(['path' => '/Documentos/foto.png', 'content_base64' => base64_encode(self::BYTES)]);
 		$this->assertSame('files_upload_base64', $plan['action']);
 		$this->assertSame('/Documentos/foto.png', $plan['path']);
 		$this->assertSame('foto.png', $plan['name']);
@@ -86,7 +86,7 @@ final class FilesBase64TransferTest extends FilesToolsTestCase {
 
 	public function testInvalidBase64IsRefusedInThePlanBeforeAnyWrite(): void {
 		try {
-			$this->plan(['path' => '/Documentos/x.bin', 'content_base64' => 'not base64 !!!']);
+			$this->uploadPlan(['path' => '/Documentos/x.bin', 'content_base64' => 'not base64 !!!']);
 			$this->fail('invalid base64 accepted in the plan');
 		} catch (ArgumentValidationException $e) {
 			$this->assertSame(['field' => 'content_base64', 'rule' => CreationMessages::base64Invalid()], $e->details());
@@ -96,7 +96,7 @@ final class FilesBase64TransferTest extends FilesToolsTestCase {
 
 	public function testInvalidBase64IsRefusedOnTheConfirmedCallBeforeAnyWrite(): void {
 		try {
-			$this->execute(['path' => '/Documentos/x.bin', 'content_base64' => "###"]);
+			$this->uploadExecute(['path' => '/Documentos/x.bin', 'content_base64' => "###"]);
 			$this->fail('invalid base64 accepted on confirm');
 		} catch (ArgumentValidationException $e) {
 			$this->assertSame(['field' => 'content_base64', 'rule' => CreationMessages::base64Invalid()], $e->details());
@@ -110,9 +110,9 @@ final class FilesBase64TransferTest extends FilesToolsTestCase {
 		foreach ([true, false] as $confirmed) {
 			try {
 				if ($confirmed) {
-					$this->execute(['path' => '/Documentos/big.bin', 'content_base64' => $payload]);
+					$this->uploadExecute(['path' => '/Documentos/big.bin', 'content_base64' => $payload]);
 				} else {
-					$this->plan(['path' => '/Documentos/big.bin', 'content_base64' => $payload]);
+					$this->uploadPlan(['path' => '/Documentos/big.bin', 'content_base64' => $payload]);
 				}
 				$this->fail('oversized payload accepted');
 			} catch (ToolFailure $e) {
@@ -128,9 +128,9 @@ final class FilesBase64TransferTest extends FilesToolsTestCase {
 		foreach ([true, false] as $confirmed) {
 			try {
 				if ($confirmed) {
-					$this->execute(['path' => '/Documentos/ata.md', 'content_base64' => base64_encode('overwritten')]);
+					$this->uploadExecute(['path' => '/Documentos/ata.md', 'content_base64' => base64_encode('overwritten')]);
 				} else {
-					$this->plan(['path' => '/Documentos/ata.md', 'content_base64' => base64_encode('overwritten')]);
+					$this->uploadPlan(['path' => '/Documentos/ata.md', 'content_base64' => base64_encode('overwritten')]);
 				}
 				$this->fail('existing name accepted');
 			} catch (ToolFailure|ArgumentValidationException $e) {
@@ -141,7 +141,7 @@ final class FilesBase64TransferTest extends FilesToolsTestCase {
 	}
 
 	public function testConfirmedCallWritesTheFileAndTheReceiptVerifiesIt(): void {
-		$result = $this->execute(['path' => '/Documentos/foto.png', 'content_base64' => base64_encode(self::BYTES)]);
+		$result = $this->uploadExecute(['path' => '/Documentos/foto.png', 'content_base64' => base64_encode(self::BYTES)]);
 		$receipt = json_decode($result['content'][0]['text'], true, 512, JSON_THROW_ON_ERROR);
 		$this->assertSame('/Documentos/foto.png', $receipt['path']);
 		$this->assertSame(strlen(self::BYTES), $receipt['size']);
@@ -182,7 +182,7 @@ final class FilesBase64TransferTest extends FilesToolsTestCase {
 	}
 
 	public function testRoundTripUploadThenReadAsFilesMatchesTheHash(): void {
-		$this->execute(['path' => '/Documentos/roundtrip.bin', 'content_base64' => base64_encode(self::BYTES)]);
+		$this->uploadExecute(['path' => '/Documentos/roundtrip.bin', 'content_base64' => base64_encode(self::BYTES)]);
 		$hash = $this->json('files_hash', ['path' => '/Documentos/roundtrip.bin', 'algorithms' => ['sha256']]);
 		$read = $this->tool('files_read', ['path' => '/Documentos/roundtrip.bin', 'as_files' => true]);
 		$blob = base64_decode($read['content'][0]['resource']['blob'], true);

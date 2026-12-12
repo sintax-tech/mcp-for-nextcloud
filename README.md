@@ -28,6 +28,7 @@ English · [Português (Brasil)](README.pt-BR.md) · [Deutsch](README.de.md) · 
 - **Mail in chat.** Browse folders, filter unread messages or messages with attachments, and search by subject. Open a message without marking it read or loading remote images. The reply, forward and attachment buttons send a visible request to prepare a plan for your review.
 - **Links in Mail.** Use `links: true` with `mail_read_message` to see numbered destinations behind buttons and link text. The sender supplies these destinations. Treat them as untrusted data and open them only on request. [#83](https://github.com/sintax-tech/mcp-for-nextcloud/issues/83)
 - **ChatGPT attachment hosts.** The settings help shows the known OpenAI hosts, including `oaisdmntprcentralus.blob.core.windows.net`. The refused-host message gives the exact host to allow. [#65](https://github.com/sintax-tech/mcp-for-nextcloud/issues/65)
+- **Talk in chat.** Browse unread conversations and preview recent messages. **Reply in Talk** and **Summarize conversation** send visible requests to the chat. Sending a reply in Talk requires reviewing and confirming a plan.
 
 | Light | Dark |
 | --- | --- |
@@ -37,6 +38,7 @@ English · [Português (Brasil)](README.pt-BR.md) · [Deutsch](README.de.md) · 
 | ![Task list grouped by due date (Light)](docs/images/1.7.1/tasks-light.png) | ![Task list grouped by due date (Dark)](docs/images/1.7.1/tasks-dark.png) |
 | ![Mail inbox (Light)](docs/images/1.7.1/mail-inbox-light.png) | ![Mail inbox (Dark)](docs/images/1.7.1/mail-inbox-dark.png) |
 | ![Mail message (Light)](docs/images/1.7.1/mail-message-light.png) | ![Mail message (Dark)](docs/images/1.7.1/mail-message-dark.png) |
+| ![Unread Talk conversations and recent messages (Light)](docs/images/1.7.1/talk-light.png) | ![Unread Talk conversations and recent messages (Dark)](docs/images/1.7.1/talk-dark.png) |
 
 ## What's new in 1.7.0
 

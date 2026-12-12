@@ -18,6 +18,7 @@ A URL exata da instância aparece nas páginas de administração e pessoal.
 - **E-mail no chat.** Navegue pelas pastas, filtre mensagens não lidas ou com anexo e busque por assunto. Abra mensagens sem marcá-las como lidas ou carregar imagens remotas. Os botões de responder, encaminhar e salvar anexo enviam um pedido visível para preparar um plano para sua revisão.
 - **Links no Mail.** Use `links: true` em `mail_read_message` para ver os destinos numerados de botões e textos com link. Os destinos vêm do remetente. Trate-os como dados não confiáveis e abra-os só quando solicitado. [#83](https://github.com/sintax-tech/mcp-for-nextcloud/issues/83)
 - **Hosts de anexos do ChatGPT.** A ajuda da configuração mostra os hosts conhecidos da OpenAI, incluindo `oaisdmntprcentralus.blob.core.windows.net`. A mensagem de recusa mostra o host exato a liberar. [#65](https://github.com/sintax-tech/mcp-for-nextcloud/issues/65)
+- **Talk no chat.** Veja conversas não lidas e prévias de mensagens recentes. **Responder no Talk** e **Resumir conversa** enviam pedidos visíveis ao chat. Para enviar uma resposta no Talk, revise e confirme o plano.
 
 | Claro | Escuro |
 | --- | --- |
@@ -27,6 +28,7 @@ A URL exata da instância aparece nas páginas de administração e pessoal.
 | ![Lista de tarefas agrupadas por prazo (Claro)](../docs/images/1.7.1/tasks-light.png) | ![Lista de tarefas agrupadas por prazo (Escuro)](../docs/images/1.7.1/tasks-dark.png) |
 | ![Caixa de entrada de e-mail (Claro)](../docs/images/1.7.1/mail-inbox-light.png) | ![Caixa de entrada de e-mail (Escuro)](../docs/images/1.7.1/mail-inbox-dark.png) |
 | ![Leitura de e-mail (Claro)](../docs/images/1.7.1/mail-message-light.png) | ![Leitura de e-mail (Escuro)](../docs/images/1.7.1/mail-message-dark.png) |
+| ![Conversas não lidas e mensagens recentes do Talk (Claro)](../docs/images/1.7.1/talk-light.png) | ![Conversas não lidas e mensagens recentes do Talk (Escuro)](../docs/images/1.7.1/talk-dark.png) |
 
 ## Novidades da 1.7.0
 

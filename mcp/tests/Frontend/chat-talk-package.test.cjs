@@ -207,6 +207,8 @@ test('packaged Talk card enforces strict CSP, sequential previews capped at 10 a
 	await turn()
 	assert.match(single.get('talk-conv-page2a').textContent, /New: Fresh preview/)
 	assert.doesNotMatch(single.get('talk-conv-page2a').textContent, /Stale preview/)
+	single.get('talk-list-prev').click(trusted)
+	assert.deepEqual(single.calls().at(-1).params, { name: 'talk_list_unread', arguments: { limit: 50 } })
 })
 
 test('switching rooms clears previous body and disables actions until the new room loads or fails', { skip }, async () => {
@@ -260,8 +262,21 @@ test('switching rooms clears previous body and disables actions until the new ro
 	assert.equal(view.get('talk-reply').disabled, false)
 	const send = view.get('talk-reply').click(trusted)
 	assert.equal(view.messages().at(-1).params.content[0].text, 'Help me reply in Talk conversation “room02”.')
+	view.get('talk-conv-room01').click(trusted)
+	const alphaAgain = view.calls().at(-1)
+	view.deliver({ id: alphaAgain.id, result: helperMessages([{ text: 'Alpha again' }]) })
+	await turn()
 	view.deliver({ id: view.messages().at(-1).id, result: {} })
 	await send
+	assert.equal(view.get('talk-reply').disabled, false)
+	assert.equal(view.get('talk-action-feedback').textContent, '')
+	assert.equal(view.active.id, 'talk-detail-title')
+
+	view.get('talk-conv-room02').click(trusted)
+	view.deliver({ id: view.calls().at(-1).id, result: helperMessages([{ text: 'Beta again' }]) })
+	await turn()
+	assert.equal(view.get('talk-reply').disabled, true)
+	assert.equal(view.get('talk-action-feedback').textContent, 'Reply request sent to the chat.')
 })
 
 test('paging preserves original cursor and limit when returning to the first page', { skip }, async () => {
@@ -318,11 +333,11 @@ test('paging preserves original cursor and limit when returning to the first pag
 	assert.deepEqual(customList.calls().at(-1).params, { name: 'talk_list_unread', arguments: { cursor: 'list-start', limit: 15 } })
 })
 
-test('buttons require trusted clicks, retain focus in Chrome and guide the user in all four languages when message.text is absent', { skip }, async () => {
+test('buttons require trusted clicks, restore focus and guide the user in all four languages when message.text is absent', { skip }, async () => {
 	for (const [locale, badge, replyLabel, sumLabel, replyMsg, sumMsg, hint] of [
 		['en', 'Talk · unread', 'Reply in Talk', 'Summarize conversation', 'Help me reply in Talk conversation “ab12cd34”.', 'Summarize Talk conversation “ab12cd34”.', 'Ask in the chat to reply or summarize.'],
 		['pt-BR', 'Talk · não lidas', 'Responder no Talk', 'Resumir conversa', 'Me ajude a responder na conversa do Talk “ab12cd34”.', 'Resuma a conversa do Talk “ab12cd34”.', 'Peça no chat para responder ou resumir.'],
-		['es', 'Talk · sin leer', 'Responder en Talk', 'Resumir conversación', 'Ayúdame a responder en la conversación de Talk «ab12cd34».', 'Resume la conversación de Talk «ab12cd34».', 'Pide en el chat responder o resumir.'],
+		['es', 'Talk · sin leer', 'Responder en Talk', 'Resumir conversación', 'Ayúdame a responder en la conversación de Talk «ab12cd34».', 'Resume la conversación de Talk «ab12cd34».', 'Pide en el chat que te ayuden a responder o resumir.'],
 		['de', 'Talk · ungelesen', 'In Talk antworten', 'Unterhaltung zusammenfassen', 'Hilf mir, in der Talk-Unterhaltung „ab12cd34“ zu antworten.', 'Fasse die Talk-Unterhaltung „ab12cd34“ zusammen.', 'Bitte im Chat darum, zu antworten oder zusammenzufassen.'],
 	]) {
 		const view = mountTalk()
@@ -396,18 +411,21 @@ test('neutralization marks disallowed Cc and Cf with U+FFFD, preserves BOM in la
 	assert.ok(rowText.includes('\uFEFFRoom\uFFFD ' + htmlAttack))
 	assert.equal(view.get('talk-conv-safe01').children[0].textContent, 'R<')
 
+	const message = { id: '9', type: 'comment', text: dirtyBody, actorDisplayName: '\uFEFFEve\x07\u202E' + htmlAttack, timestamp: 1700000800, attachmentId: null }
+	const result = helperMessages([message])
+	view.deliver({ id: view.calls().at(-1).id, result })
+	await turn()
+	const preview = view.get('talk-conv-safe01').children[1].children[1].textContent
+	assert.equal(preview, '\uFEFFEve\uFFFD' + htmlAttack + ': ' + keptShaping + '\uFFFD Line\uFFFDbidi\uFFFDiso\uFFFD with\uFFFDtab\uFFFDend ' + htmlAttack)
+
 	view.get('talk-conv-safe01').click(trusted)
-	const call = view.calls().at(-1)
-	view.deliver({
-		id: call.id,
-		result: helperMessages([{ id: '9', type: 'comment', text: dirtyBody, actorDisplayName: '\uFEFFEve\x07\u202E' + htmlAttack, timestamp: 1700000800, attachmentId: null }]),
-	})
+	view.deliver({ id: view.calls().at(-1).id, result })
 	await turn()
 
 	const authorText = view.get('talk-messages').children[0].children[0].children[0].textContent
 	assert.equal(authorText, '\uFEFFEve\uFFFD' + htmlAttack)
 	const bodyText = view.get('talk-messages').children[0].children[1].textContent
-	assert.equal(bodyText, keptShaping + '\nLine\uFFFDbidi\uFFFDiso\uFFFD\twith\uFFFDtab\nend ' + htmlAttack)
+	assert.equal(bodyText, keptShaping + '\uFFFD\nLine\uFFFDbidi\uFFFDiso\uFFFD\twith\uFFFDtab\uFFFDend ' + htmlAttack)
 	assert.ok(bodyText.includes('\u200C'))
 	assert.ok(bodyText.includes('\u200D'))
 	assert.ok(bodyText.includes('\u00AD'))
@@ -491,8 +509,13 @@ test('UP-4 lifecycle handles new tool-input, duplicate results, post-cancel sele
 	await listView.init({ locale: 'en', toolInfo: { id: 10, tool: { name: 'talk_list_unread' } } }, fullCaps)
 	listView.notify('tool-result', unreadResult([room('room01', 'One'), room('room02', 'Two')]))
 	await turn()
+	listView.get('talk-conv-room01').click(trusted)
+	const cancelledRead = listView.calls().at(-1)
 	listView.notify('tool-cancelled', { reason: 'cancelled' })
+	listView.deliver({ id: cancelledRead.id, result: helperMessages([{ text: 'Late read' }]) })
 	await turn()
+	assert.equal(listView.get('talk-messages').textContent, 'Cancelled')
+	assert.equal(listView.get('talk-reply').disabled, true)
 	listView.get('talk-conv-room02').click(trusted)
 	const postCancelCall = listView.calls().at(-1)
 	listView.deliver({

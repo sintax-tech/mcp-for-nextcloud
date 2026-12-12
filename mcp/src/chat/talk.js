@@ -101,15 +101,11 @@
 	function clearView(status = '') {
 		mode = ''
 		conversations = []
-		listCursors = [null]
-		listLimit = mcpTalkDefaultPage
 		listPage = 0
 		listNextCursor = null
 		selected = null
 		messages = []
 		detailState = 'idle'
-		msgCursors = [null]
-		msgLimit = mcpTalkDefaultPage
 		msgPage = 0
 		msgNextCursor = null
 		reads.reset(status)
@@ -236,7 +232,7 @@
 	function turnListPage(delta, focus) {
 		const nextIndex = listPage + delta
 		const cursor = delta > 0 ? listNextCursor : listCursors[nextIndex]
-		if (!capabilities?.serverTools || reads.busy || nextIndex < 0 || (delta > 0 && !cursor)) return
+		if (mode !== 'unread' || !capabilities?.serverTools || reads.busy || nextIndex < 0 || (delta > 0 && !cursor)) return
 		previews.cancel()
 		reads.run(async (current) => {
 			const args = cursor ? { cursor, limit: listLimit } : { limit: listLimit }

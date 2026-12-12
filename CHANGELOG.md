@@ -16,6 +16,7 @@ All notable changes to the native Nextcloud app (`mcp/`). Versions follow `mcp/a
 - **Tasks in chat.** Browse admitted tasks by due date and priority, with open, today and completed filters for each page. Open a task to read its details. In compatible clients, request a completion plan or select the task for the conversation.
 - **Mail in chat.** Browse folders, filter unread messages or messages with attachments, and search by subject. Open a message without marking it read or loading remote images. The reply, forward and attachment buttons send a visible request to prepare a plan for your review.
 - **Links in Mail.** Use `links: true` with `mail_read_message` to see numbered destinations behind buttons and link text. The sender supplies these destinations. Treat them as untrusted data and open them only on request. [#83](https://github.com/sintax-tech/mcp-for-nextcloud/issues/83)
+- **Talk in chat.** Browse unread conversations and preview recent messages. **Reply in Talk** and **Summarize conversation** send visible requests to the chat. Sending a reply in Talk requires reviewing and confirming a plan.
 
 ### Changed
 

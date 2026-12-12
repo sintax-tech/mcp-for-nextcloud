@@ -28,6 +28,7 @@ Claude und andere MCP-Clients arbeiten mit deinen Dateien, Notizen, Kalendern, K
 - **E-Mail im Chat.** Durchsuche Ordner nach Betreff und filtere ungelesene Nachrichten oder Nachrichten mit Anhängen. Öffne Nachrichten, ohne sie als gelesen zu markieren oder externe Bilder zu laden. Über die Schaltflächen zum Antworten, Weiterleiten und Speichern eines Anhangs sendest du eine sichtbare Anfrage für einen Plan zur Prüfung.
 - **Links in Mail.** Mit `links: true` in `mail_read_message` werden die Ziele hinter Schaltflächen und Linktexten nummeriert ausgegeben. Die Ziele stammen vom Absender. Behandle sie als nicht vertrauenswürdige Daten und öffne sie nur auf Anfrage. [#83](https://github.com/sintax-tech/mcp-for-nextcloud/issues/83)
 - **Hosts für ChatGPT-Anhänge.** Die Hilfe in den Einstellungen nennt die bekannten OpenAI-Hosts, darunter `oaisdmntprcentralus.blob.core.windows.net`. Bei einer Ablehnung nennt die Meldung den genauen Host, der freigegeben werden kann. [#65](https://github.com/sintax-tech/mcp-for-nextcloud/issues/65)
+- **Talk im Chat.** Sieh dir ungelesene Unterhaltungen und Vorschauen auf aktuelle Nachrichten an. **In Talk antworten** und **Unterhaltung zusammenfassen** senden sichtbare Anfragen an den Chat. Prüfe und bestätige den Plan, um eine Antwort in Talk zu senden.
 
 | Hell | Dunkel |
 | --- | --- |
@@ -37,6 +38,7 @@ Claude und andere MCP-Clients arbeiten mit deinen Dateien, Notizen, Kalendern, K
 | ![Aufgabenliste nach Fälligkeit gruppiert (Hell)](docs/images/1.7.1/tasks-light.png) | ![Aufgabenliste nach Fälligkeit gruppiert (Dunkel)](docs/images/1.7.1/tasks-dark.png) |
 | ![E-Mail-Posteingang (Hell)](docs/images/1.7.1/mail-inbox-light.png) | ![E-Mail-Posteingang (Dunkel)](docs/images/1.7.1/mail-inbox-dark.png) |
 | ![E-Mail-Nachricht (Hell)](docs/images/1.7.1/mail-message-light.png) | ![E-Mail-Nachricht (Dunkel)](docs/images/1.7.1/mail-message-dark.png) |
+| ![Ungelesene Unterhaltungen und aktuelle Nachrichten in Talk (Hell)](docs/images/1.7.1/talk-light.png) | ![Ungelesene Unterhaltungen und aktuelle Nachrichten in Talk (Dunkel)](docs/images/1.7.1/talk-dark.png) |
 
 ## Neu in 1.7.0
 

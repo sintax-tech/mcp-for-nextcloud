@@ -28,6 +28,7 @@ Deja que Claude y otros clientes MCP trabajen con tus archivos, notas, calendari
 - **Correo en el chat.** Explora carpetas, filtra mensajes no leídos o con adjuntos y busca por asunto. Abre mensajes sin marcarlos como leídos ni cargar imágenes remotas. Los botones para responder, reenviar y guardar un adjunto envían una solicitud visible para preparar un plan que puedas revisar.
 - **Enlaces en Mail.** Usa `links: true` en `mail_read_message` para ver los destinos numerados de los botones y los textos con enlace. Los destinos proceden del remitente. Trátalos como datos no fiables y ábrelos solo si se solicita. [#83](https://github.com/sintax-tech/mcp-for-nextcloud/issues/83)
 - **Hosts de adjuntos de ChatGPT.** La ayuda de configuración muestra los hosts conocidos de OpenAI, incluido `oaisdmntprcentralus.blob.core.windows.net`. El mensaje de rechazo indica el host exacto que se debe autorizar. [#65](https://github.com/sintax-tech/mcp-for-nextcloud/issues/65)
+- **Talk en el chat.** Explora conversaciones sin leer y consulta vistas previas de mensajes recientes. **Responder en Talk** y **Resumir conversación** envían solicitudes visibles al chat. Para enviar una respuesta en Talk, revisa y confirma el plan.
 
 | Claro | Oscuro |
 | --- | --- |
@@ -37,6 +38,7 @@ Deja que Claude y otros clientes MCP trabajen con tus archivos, notas, calendari
 | ![Lista de tareas agrupadas por plazo (Claro)](docs/images/1.7.1/tasks-light.png) | ![Lista de tareas agrupadas por plazo (Oscuro)](docs/images/1.7.1/tasks-dark.png) |
 | ![Bandeja de entrada de correo (Claro)](docs/images/1.7.1/mail-inbox-light.png) | ![Bandeja de entrada de correo (Oscuro)](docs/images/1.7.1/mail-inbox-dark.png) |
 | ![Lectura de correo (Claro)](docs/images/1.7.1/mail-message-light.png) | ![Lectura de correo (Oscuro)](docs/images/1.7.1/mail-message-dark.png) |
+| ![Conversaciones sin leer y mensajes recientes de Talk (Claro)](docs/images/1.7.1/talk-light.png) | ![Conversaciones sin leer y mensajes recientes de Talk (Oscuro)](docs/images/1.7.1/talk-dark.png) |
 
 ## Novedades de la 1.7.0
 

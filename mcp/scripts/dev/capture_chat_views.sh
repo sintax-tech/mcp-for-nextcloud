@@ -1,13 +1,13 @@
 #!/bin/sh
 # SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Usage: DOCKER_CONTEXT=colima sh mcp/scripts/dev/capture_chat_views.sh [--1.7.1|--mail]
+# Usage: DOCKER_CONTEXT=colima sh mcp/scripts/dev/capture_chat_views.sh [--1.7.1|--mail|--talk]
 set -eu
 
 repo=$(CDPATH='' cd -- "$(dirname "$0")/../../.." && pwd)
 version=1.7.0
 case "${1:-}" in
-    --1.7.1|--mail) version=1.7.1 ;;
+    --1.7.1|--mail|--talk) version=1.7.1 ;;
 esac
 output="$repo/docs/images/$version"
 mkdir -p "$output"

@@ -10,8 +10,8 @@ const mcpTalkMaxListPage = 50
 const mcpTalkMaxMessagePage = 200
 const mcpTalkLineLimit = 200
 const mcpTalkMessageLimit = 1000
-// Mark disallowed Cc (other than tab/LF) and non-preserved Cf (bidi, tags, ZWSP, non-initial BOM) with U+FFFD.
-const mcpTalkUnsafeControls = /(?:(?![\t\n])\p{Cc}|(?![\u200C\u200D\u00AD])(?!(?:^\uFEFF))\p{Cf})+/gu
+// Match VisibleText::markControls in multiline mode for the raw history tool results.
+const mcpTalkUnsafeControls = /(?:(?![\t\n])\p{Cc}|(?![\u200C\u200D\u00AD]|^\uFEFF)\p{Cf}|[\p{Zl}\p{Zp}])+/gu
 const mcpTalkUnsafeToken = /[\p{C}\p{Zl}\p{Zp}\uFFFD]/u
 const mcpTalkAvatarPalette = ['#1b5db5', '#6236b8', '#1d6f35', '#9e4710', '#0e6b74', '#a32b52']
 
@@ -37,12 +37,9 @@ function mcpTalkCap(text, maxLength) {
 	return chars.length > maxLength ? chars.slice(0, maxLength).join('') + '…' : text
 }
 
-/** Normalize line breaks and mark disallowed Cc and Cf runs with U+FFFD without dropping them. */
+/** Mark runs of disallowed controls and separators with U+FFFD. */
 function mcpTalkMarkControls(value) {
-	if (typeof value !== 'string') return ''
-	return value
-		.replace(/\r\n|[\r\p{Zl}\p{Zp}]/gu, '\n')
-		.replace(mcpTalkUnsafeControls, '\uFFFD')
+	return typeof value === 'string' ? value.replace(mcpTalkUnsafeControls, '\uFFFD') : ''
 }
 
 /** Neutralize a single-line Talk label, keeping joiners, soft hyphen and an initial BOM while marking unsafe controls. */
@@ -50,7 +47,7 @@ function mcpTalkLine(value, maxLength = mcpTalkLineLimit) {
 	const text = mcpTalkMarkControls(value)
 	const bom = text.startsWith('\uFEFF') ? '\uFEFF' : ''
 	const rest = (bom ? text.slice(1) : text).replace(/[\t\n\p{Zs}]+/gu, ' ').replace(/^ +| +$/g, '')
-	return mcpTalkCap(rest === '' ? '' : bom + rest, maxLength)
+	return mcpTalkCap(bom + rest, maxLength)
 }
 
 /** Neutralize a multi-line Talk message body, keeping tabs, LF, ZWNJ, ZWJ, soft hyphen and an initial BOM. */
@@ -89,7 +86,7 @@ function mcpTalkInitials(name, locale) {
 /** Format one Talk message's visible body with neutralization and safe fallbacks. */
 function mcpTalkBodyText(message, translate, singleLine = false) {
 	const raw = typeof message?.text === 'string' ? (singleLine ? mcpTalkLine(message.text, 140) : mcpTalkMessage(message.text)) : ''
-	if (raw.replace(/^\uFEFF/, '').trim() !== '') return raw
+	if (raw.trim() !== '') return raw
 	if (message?.hasAttachment === true || message?.attachmentId != null) return translate('Attachment')
 	const type = mcpTalkLine(message?.type, 80)
 	return type && type !== 'comment' ? type : translate('No message text')

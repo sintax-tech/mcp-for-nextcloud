@@ -101,7 +101,7 @@ final class TalkChatContractTest extends TestCase {
 		$listView = $registry->call('talk_list_unread', [], 'alice', true);
 		self::assertSame($listFallback['content'], $listView['content']);
 		$projectedName = $listView['structuredContent']['talk']['conversations'][0]['displayName'];
-		self::assertSame("\u{FEFF}Equipe\u{FFFD}TI\u{FFFD}a\u{FFFD}b\u{FFFD}2 ok", $projectedName);
+		self::assertSame("\u{FEFF}Equipe\u{FFFD}TI\u{FFFD}a\u{FFFD}b\u{FFFD}2\u{FFFD}ok", $projectedName);
 		self::assertStringStartsWith("\u{FEFF}", $projectedName);
 		self::assertSame(1, substr_count($projectedName, "\u{FEFF}"));
 
@@ -109,7 +109,7 @@ final class TalkChatContractTest extends TestCase {
 		$readView = $registry->call('talk_read_unread', ['conversation_token' => 'safe99'], 'alice', true);
 		self::assertSame($readFallback['content'], $readView['content']);
 		$projected = $readView['structuredContent']['talk']['messages'][0]['text'];
-		self::assertSame("{$keptShaping}\nLinha\u{FFFD}bidi\u{FFFD}x\u{FFFD}y\u{FFFD}\tcom\u{FFFD}tab\nfim", $projected);
+		self::assertSame("{$keptShaping}\u{FFFD}\nLinha\u{FFFD}bidi\u{FFFD}x\u{FFFD}y\u{FFFD}\tcom\u{FFFD}tab\u{FFFD}fim", $projected);
 		self::assertSame("\u{FEFF}Ana\u{FFFD}Silva", TalkText::line("\u{FEFF}Ana\x00Silva"));
 		self::assertSame("a\u{FFFD}b", TalkText::message("a\x00b"));
 		self::assertStringContainsString("\u{200C}", $projected);

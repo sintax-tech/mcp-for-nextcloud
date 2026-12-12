@@ -291,7 +291,12 @@ class GrantPolicy implements ScopeReader {
 		return $this->read($uid, static fn (PolicyOperationContext $context): bool => self::known($context->admittedGrant($module, $operation)));
 	}
 
-	/** @see PolicyOperationContext::moduleDenied */
+	/**
+	 * @param string $uid authenticated user
+	 * @param string $module key of CATALOG
+	 * @return bool whether an explicit whole-module denial is present in the actor's policy snapshot
+	 * @throws PolicyUnavailable when the policy cannot be read
+	 */
 	public function moduleDenied(string $uid, string $module): bool {
 		return $this->read($uid, static fn (PolicyOperationContext $context): bool => $context->moduleDenied($module));
 	}
@@ -442,21 +447,19 @@ class GrantPolicy implements ScopeReader {
 		}
 	}
 
-	/** @param Closure(): void $change policy write whose outcome invalidates the current snapshot */
+	/**
+	 * @param ?string $uid user whose snapshot the write invalidates, or null to invalidate all open snapshots
+	 * @param Closure(): void $change policy write whose outcome invalidates the current snapshot
+	 */
 	private function write(?string $uid, Closure $change): void {
 		try {
 			$change();
 		} finally {
-			$this->discard($uid);
-		}
-	}
-
-	/** A write through this service makes the snapshot of the open operation stale: the next read assembles a new one. */
-	private function discard(?string $uid): void {
-		foreach ($this->operations as $key => $context) {
-			if ($uid === null || $key === 'u' . $uid) {
-				$context?->close();
-				$this->operations[$key] = null;
+			foreach ($this->operations as $key => $context) {
+				if ($uid === null || $key === 'u' . $uid) {
+					$context?->close();
+					$this->operations[$key] = null;
+				}
 			}
 		}
 	}
@@ -466,10 +469,7 @@ class GrantPolicy implements ScopeReader {
 	 * @throws GrantUnknown when it is unknown: never a default, never a revocation
 	 */
 	private static function known(?bool $allowed): bool {
-		if ($allowed === null) {
-			throw new GrantUnknown();
-		}
-		return $allowed;
+		return $allowed ?? throw new GrantUnknown();
 	}
 
 	/** @throws InvalidArgumentException for a module or operation outside CATALOG */

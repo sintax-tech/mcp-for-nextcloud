@@ -20,15 +20,27 @@ final class CalDavDayObjects {
 	 * @param DateTimeImmutable $from inclusive start of the occurrence window
 	 * @param DateTimeImmutable $to exclusive end of the occurrence window
 	 * @param int $limit maximum number of candidate rows, including any lookahead
-	 * @return list<array{id:int, uri:string, etag:string, data:string, deleted:bool}> indexed candidates for occurrence expansion, newest indexed starts first
+	 * @param array{id:int, firstOccurrence:int}|null $after exclusive position in this calendar's index order
+	 * @return list<array{id:int, uri:string, etag:string, data:string, deleted:bool, firstOccurrence:int}> indexed candidates for occurrence expansion, newest indexed starts first
 	 */
-	public function events(Calendar $calendar, DateTimeImmutable $from, DateTimeImmutable $to, int $limit): array {
+	public function events(Calendar $calendar, DateTimeImmutable $from, DateTimeImmutable $to, int $limit, ?array $after = null): array {
 		$query = $this->objects($calendar, 'VEVENT')
+			->addSelect('firstoccurence')
 			->setMaxResults($limit);
 		$query->andWhere($query->expr()->gt('lastoccurence', $query->createNamedParameter($from->getTimestamp(), IQueryBuilder::PARAM_INT)))
 			->andWhere($query->expr()->lt('firstoccurence', $query->createNamedParameter($to->getTimestamp(), IQueryBuilder::PARAM_INT)))
 			->orderBy('firstoccurence', 'DESC')
 			->addOrderBy('id', 'ASC');
+		if ($after !== null) {
+			$start = $query->createNamedParameter($after['firstOccurrence'], IQueryBuilder::PARAM_INT);
+			$query->andWhere($query->expr()->orX(
+				$query->expr()->lt('firstoccurence', $start),
+				$query->expr()->andX(
+					$query->expr()->eq('firstoccurence', $start),
+					$query->expr()->gt('id', $query->createNamedParameter($after['id'], IQueryBuilder::PARAM_INT)),
+				),
+			));
+		}
 		return $this->rows($query);
 	}
 
@@ -65,15 +77,19 @@ final class CalDavDayObjects {
 			->andWhere($query->expr()->isNull('deleted_at'));
 	}
 
-	/** @return list<array{id:int, uri:string, etag:string, data:string, deleted:bool}> */
+	/** @return list<array{id:int, uri:string, etag:string, data:string, deleted:bool, firstOccurrence?:int}> */
 	private function rows(IQueryBuilder $query): array {
 		$result = $query->executeQuery();
 		try {
 			$rows = [];
 			while ($row = $result->fetch()) {
 				$data = $row['calendardata'];
-				$rows[] = ['id' => (int)$row['id'], 'uri' => (string)$row['uri'], 'etag' => (string)$row['etag'],
+				$object = ['id' => (int)$row['id'], 'uri' => (string)$row['uri'], 'etag' => (string)$row['etag'],
 					'data' => is_resource($data) ? (string)stream_get_contents($data) : (string)$data, 'deleted' => false];
+				if (isset($row['firstoccurence'])) {
+					$object['firstOccurrence'] = (int)$row['firstoccurence'];
+				}
+				$rows[] = $object;
 			}
 			return $rows;
 		} finally {

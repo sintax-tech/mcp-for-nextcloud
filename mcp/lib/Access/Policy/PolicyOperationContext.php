@@ -9,7 +9,6 @@ namespace OCA\Mcp\Access\Policy;
 
 use OCA\Mcp\Db\GroupLifeMapper;
 use OCA\Mcp\Access\Grants\GrantPolicy;
-use OCA\Mcp\Access\Grants\ModuleDenial;
 use OCA\Mcp\Access\Policy\Resolution\EffectiveResult;
 use OCA\Mcp\Access\Policy\Resolution\EligibilityResolution;
 use OCA\Mcp\Access\Policy\Resolution\GrantResolution;
@@ -137,8 +136,7 @@ final class PolicyOperationContext {
 	 */
 	public function moduleDenied(string $module): bool {
 		$this->check();
-		// Only presence matters. Unexpected stored values must continue to deny.
-		return ($this->raw[ModuleDenial::key($module)]['present'] ?? false) === true;
+		return ModuleDenialReader::denied($this->raw, $module);
 	}
 
 	public function granted(string $module, string $operation): GrantResolution {

@@ -20,11 +20,19 @@ use OCP\Config\IUserConfig;
 use OCP\IConfig;
 
 /**
- * MCP access policy for the global switch, eligibility, connections and module grants.
+ * MCP access policy: global switch, admin eligibility, personal connection and grants for (module, operation).
+ * Grants never widen Nextcloud ACLs.
  *
- * PolicyResolver applies individual overrides, trusted group grants and defaults (§4.1–§4.3) without widening
- * Nextcloud ACLs. GrantUnknown lets discovery omit dependent tools. Other PolicyUnavailable errors fail the request.
- * An open operation reuses its snapshot until a policy write invalidates it or the operation ends.
+ * Every authorization read is the resolution of PolicyResolver (contracts §4.1–§4.3): an individual Allow or Deny,
+ * then the groups that may grant (trusted source, active lifecycle), then the default. Without any group policy that
+ * is exactly the 1.0.8 answer. A resolution that is unknown (it depended only on a group of indeterminate policy), an
+ * abandoned writer context or a failed read is never answered with a default: it throws PolicyUnavailable, which the
+ * entry points answer with 503 and which never revokes anything. The unknown answer is the subtype GrantUnknown, so a
+ * listing can omit the one entry that depends on it while a failed read still fails the whole request.
+ *
+ * Reads go back to the persisted policy, so a change applies to the next operation. Inside within() one operation
+ * reuses one snapshot (the controlled reuse of contracts §4.2, T14); a write through this service, or the end of the
+ * operation, discards it. The snapshot is held per operation and released in finally, never kept between operations.
  */
 class GrantPolicy implements ScopeReader {
 	/**
@@ -85,7 +93,9 @@ class GrantPolicy implements ScopeReader {
 	}
 
 	/**
-	 * The actor whose scope the Files gate applies when a tool or checkout does not pass a user explicitly.
+	 * The user of the one operation open now ({@see within()}): the user whose resource scope a gate that is not
+	 * handed a user applies, the Files gate of the tools and of checkout. The endpoint and checkout each open exactly
+	 * one operation, for the authenticated user, around everything they run.
 	 *
 	 * @return string|null the user; null when no operation, or more than one, is open: the caller must fail closed
 	 */
@@ -137,11 +147,7 @@ class GrantPolicy implements ScopeReader {
 	 * @throws PolicyUnavailable when the policy storage fails, or the outcome is uncertain
 	 */
 	public function setGlobalEnabled(bool $enabled): void {
-		try {
-			$this->writer->setGlobalEnabled($enabled);
-		} finally {
-			$this->discard(null);
-		}
+		$this->write(null, fn () => $this->writer->setGlobalEnabled($enabled));
 	}
 
 	/**
@@ -160,11 +166,7 @@ class GrantPolicy implements ScopeReader {
 	 * @throws PolicyUnavailable when the policy storage fails, or the outcome is uncertain
 	 */
 	public function setEligible(string $uid, bool $enabled): void {
-		try {
-			$this->writer->setEligible($uid, $enabled);
-		} finally {
-			$this->discard($uid);
-		}
+		$this->write($uid, fn () => $this->writer->setEligible($uid, $enabled));
 	}
 
 	/**
@@ -183,11 +185,7 @@ class GrantPolicy implements ScopeReader {
 	 * @throws PolicyUnavailable when the policy storage fails, or the outcome is uncertain
 	 */
 	public function setConnected(string $uid, bool $enabled): void {
-		try {
-			$this->writer->setConnected($uid, $enabled);
-		} finally {
-			$this->discard($uid);
-		}
+		$this->write($uid, fn () => $this->writer->setConnected($uid, $enabled));
 	}
 
 	/**
@@ -293,12 +291,7 @@ class GrantPolicy implements ScopeReader {
 		return $this->read($uid, static fn (PolicyOperationContext $context): bool => self::known($context->admittedGrant($module, $operation)));
 	}
 
-	/**
-	 * @param string $uid authenticated user
-	 * @param string $module catalog module
-	 * @return bool whether the administrator denied the entire module
-	 * @throws PolicyUnavailable when the policy cannot be read
-	 */
+	/** @see PolicyOperationContext::moduleDenied */
 	public function moduleDenied(string $uid, string $module): bool {
 		return $this->read($uid, static fn (PolicyOperationContext $context): bool => $context->moduleDenied($module));
 	}
@@ -383,11 +376,7 @@ class GrantPolicy implements ScopeReader {
 	 * @throws PolicyUnavailable when the policy storage fails, or the outcome is uncertain
 	 */
 	public function setGrant(string $uid, string $module, string $operation, bool $enabled): void {
-		try {
-			$this->writer->setGrant($uid, $module, $operation, $enabled);
-		} finally {
-			$this->discard($uid);
-		}
+		$this->write($uid, fn () => $this->writer->setGrant($uid, $module, $operation, $enabled));
 	}
 
 	/**
@@ -450,6 +439,15 @@ class GrantPolicy implements ScopeReader {
 			return $read($context);
 		} finally {
 			$context->close();
+		}
+	}
+
+	/** @param Closure(): void $change policy write whose outcome invalidates the current snapshot */
+	private function write(?string $uid, Closure $change): void {
+		try {
+			$change();
+		} finally {
+			$this->discard($uid);
 		}
 	}
 

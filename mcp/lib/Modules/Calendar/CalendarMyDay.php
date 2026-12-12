@@ -20,6 +20,7 @@ use OCA\Mcp\Modules\Calendar\Presentation\AgendaView;
 use OCA\Mcp\Modules\Calendar\Presentation\EventMapper;
 use OCA\Mcp\Modules\Calendar\Tools\ListEvents;
 use OCA\Mcp\Platform\Dav\CalDavDayObjects;
+use OCA\Mcp\Platform\Dav\Calendar;
 use OCA\Mcp\Platform\MyDay\MyDayCalendarRead;
 use Sabre\VObject\Component\VEvent;
 use Sabre\VObject\InvalidDataException;
@@ -53,15 +54,14 @@ final class CalendarMyDay implements MyDayCalendarRead {
 		$calendars = $this->calendars->visible($userId);
 		$partial = count($calendars) > self::MAX_CALENDARS;
 		$calendars = array_slice($calendars, 0, self::MAX_CALENDARS);
-		$calendarCount = count($calendars);
+		[$batches, $scanLimited] = $this->candidates($calendars, $dayStart, $dayEnd);
+		$partial = $partial || $scanLimited;
 		$limit = max(1, min(50, $limit));
 		$items = [];
 
-		foreach ($calendars as $index => $calendar) {
-			$budget = intdiv(self::MAX_OBJECTS, $calendarCount) + (int)($index < self::MAX_OBJECTS % $calendarCount);
-			$rows = $this->objects->events($calendar, $dayStart, $dayEnd, $budget + 1);
-			$partial = $partial || count($rows) > $budget;
-			foreach (array_slice($rows, 0, $budget) as $row) {
+		foreach ($batches as $index => $rows) {
+			$calendar = $calendars[$index];
+			foreach ($rows as $row) {
 				$object = $this->events->parse($row['data']);
 				if ($object === null) {
 					$partial = true;
@@ -99,5 +99,42 @@ final class CalendarMyDay implements MyDayCalendarRead {
 			$events[] = $this->agenda->event($row, $event, $calendar, $visibility, $identity, $userId);
 		}
 		return ['count' => count($items), 'events' => $events, 'truncated' => $partial || count($items) > $limit, 'scanLimited' => $partial];
+	}
+
+	/**
+	 * Gives each calendar an initial share before spending unused capacity on continuations.
+	 *
+	 * @param list<Calendar> $calendars already admitted calendars within the calendar cap
+	 * @param DateTimeImmutable $from inclusive start of the occurrence window
+	 * @param DateTimeImmutable $to exclusive end of the occurrence window
+	 * @return array{array<int,list<array{data:string}>>, bool} candidate rows by calendar position and whether any remain
+	 */
+	private function candidates(array $calendars, DateTimeImmutable $from, DateTimeImmutable $to): array {
+		$count = count($calendars);
+		$batches = $pending = [];
+		$remaining = self::MAX_OBJECTS;
+		foreach ($calendars as $index => $calendar) {
+			$share = intdiv(self::MAX_OBJECTS, $count) + (int)($index < self::MAX_OBJECTS % $count);
+			$rows = $this->objects->events($calendar, $from, $to, $share + 1);
+			if (count($rows) > $share) {
+				$pending[$index] = array_pop($rows);
+			}
+			$batches[$index] = $rows;
+			$remaining -= count($rows);
+		}
+
+		$partial = false;
+		foreach ($pending as $index => $lookahead) {
+			if ($remaining === 0) {
+				return [$batches, true];
+			}
+			// Reuse the first lookahead as a candidate. A full continuation leaves one new lookahead.
+			$rows = $this->objects->events($calendars[$index], $from, $to, $remaining, $lookahead);
+			$partial = $partial || count($rows) === $remaining;
+			$rows = array_slice($rows, 0, $remaining - 1);
+			array_push($batches[$index], $lookahead, ...$rows);
+			$remaining -= 1 + count($rows);
+		}
+		return [$batches, $partial];
 	}
 }

@@ -2,6 +2,7 @@
 	"base": "46006682",
 	"psr4": {"OCA\\Mcp\\": "lib/"},
 	"entries": [
+		{"path":"lib/Access/Policy/ModuleDenialReader.php","fqcn":"OCA\\Mcp\\Access\\Policy\\ModuleDenialReader","target":"stays","owner":"Access","ticket":null},
 		{"path":"lib/Platform/Dav/CalDavDayObjects.php","fqcn":"OCA\\Mcp\\Platform\\Dav\\CalDavDayObjects","target":"stays","owner":"Platform","ticket":null},
 		{"path":"lib/Modules/Tasks/Presentation/TasksView.php","fqcn":"OCA\\Mcp\\Modules\\Tasks\\Presentation\\TasksView","target":"stays","owner":"Tasks","ticket":null},
 		{"path":"lib/Platform/Text/VisibleText.php","fqcn":"OCA\\Mcp\\Platform\\Text\\VisibleText","target":"stays","owner":"Platform","ticket":null},

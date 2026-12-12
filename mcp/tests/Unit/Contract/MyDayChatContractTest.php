@@ -64,7 +64,11 @@ final class MyDayChatContractTest extends TestCase {
 		$registry = $this->registry($spy, grants: [], guestApps: null, policy: $policy);
 
 		self::assertContains(MyDaySchema::TOOL, array_column($registry->list('alice'), 'name'));
-		$store->user['alice'][GrantPolicy::APP][ModuleDenial::key('routines')] = '1';
+		$policy->within('alice', function () use ($registry, $store): void {
+			self::assertContains(MyDaySchema::TOOL, array_column($registry->list('alice'), 'name'));
+			$store->user['alice'][GrantPolicy::APP][ModuleDenial::key('routines')] = '1';
+			self::assertContains(MyDaySchema::TOOL, array_column($registry->list('alice'), 'name'));
+		});
 		self::assertTrue($policy->granted('alice', 'calendar', 'read'));
 		self::assertNotContains(MyDaySchema::TOOL, array_column($registry->list('alice'), 'name'));
 

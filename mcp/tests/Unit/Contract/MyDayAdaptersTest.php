@@ -101,12 +101,56 @@ final class MyDayAdaptersTest extends TestCase {
 		$result = $calendar->today('alice', $day, $tomorrow, 8);
 		self::assertSame(['Meeting at 14:00'], array_column($result['events'], 'summary'));
 		self::assertTrue($result['scanLimited']);
-		self::assertSame([2, 18], [$db->queryCount, $db->queryRows]);
+		self::assertSame([3, 33], [$db->queryCount, $db->queryRows]);
 
 		$this->calendarFixtureEvent($db, 42, 1, 'Annual event today', new DateTimeImmutable('2010-12-12T09:00:00Z'), yearly: true);
 		$result = $calendar->today('alice', $day, $tomorrow, 8);
 		self::assertSame(['Annual event today', 'Meeting at 14:00'], array_column($result['events'], 'summary'));
 		self::assertTrue($result['scanLimited']);
+	}
+
+	public function testUnusedCalendarSharesKeepAllSevenMeetingsIncludingTheEarliest(): void {
+		$db = $this->calendarDatabase();
+		[$calendar] = $this->davAdapters($db, $this->fiveCalendars());
+		$day = new DateTimeImmutable(self::DAY . 'T00:00:00Z');
+		$titles = [];
+		foreach (range(8, 14) as $hour) {
+			$titles[] = 'Meeting at ' . $hour;
+			$this->calendarFixtureEvent($db, $hour, 3, 'Meeting at ' . $hour, $day->setTime($hour, 0));
+		}
+		$result = $calendar->today('alice', $day, $day->modify('+1 day'), 8);
+
+		self::assertSame($titles, array_column($result['events'], 'summary'));
+		self::assertSame(7, $result['count']);
+		self::assertFalse($result['scanLimited']);
+		self::assertFalse($result['truncated']);
+		self::assertSame([6, 7], [$db->queryCount, $db->queryRows]);
+	}
+
+	public function testCalendarContinuationsUseTheStorageIdWhenStartTimesTie(): void {
+		$db = $this->calendarDatabase();
+		[$calendar] = $this->davAdapters($db, $this->fiveCalendars());
+		$day = new DateTimeImmutable(self::DAY . 'T00:00:00Z');
+		$titles = [];
+		foreach ([3, 4] as $calendarId) {
+			foreach (range(1, 9) as $index) {
+				$id = $calendarId * 100 + $index;
+				$titles[] = 'Meeting ' . $id;
+				$this->calendarFixtureEvent($db, $id, $calendarId, 'Meeting ' . $id, $day->setTime(10, 0));
+			}
+		}
+		$result = $calendar->today('alice', $day, $day->modify('+1 day'), 20);
+
+		self::assertSame($titles, array_column($result['events'], 'summary'));
+		self::assertFalse($result['scanLimited']);
+		self::assertSame([7, 18], [$db->queryCount, $db->queryRows]);
+	}
+
+	/** @return list<Calendar> five admitted fixture calendars */
+	private function fiveCalendars(): array {
+		return array_map(static fn (int $id): Calendar =>
+			new Calendar($id, 'calendar-' . $id, 'Calendar ' . $id, 'alice', 'principals/users/alice', true, '/dav/calendar-' . $id . '/'),
+			range(1, 5));
 	}
 
 	public function testFullMyDayUsesTheFourAdaptersWithBoundedQueriesAndExpansion(): void {

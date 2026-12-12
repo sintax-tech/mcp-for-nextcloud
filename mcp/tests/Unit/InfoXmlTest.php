@@ -105,20 +105,19 @@ final class InfoXmlTest extends TestCase {
 		$this->assertSame('AGPL-3.0-or-later', (string)$manifest->licence);
 	}
 
-	/** Release captures use the tagged files; the two standing screenshots still come from main. */
+	/** Store screenshots use the tagged files from the prepared release. */
 	public function testScreenshotsComeFromTheRepository(): void {
 		$base = 'https://raw.githubusercontent.com/sintax-tech/mcp-for-nextcloud/';
-		$releaseDirectory = 'docs/images/1.7.0/';
+		$version = FinalStoreLocaleContract::displayVersion();
+		$releaseDirectory = 'docs/images/' . $version . '/';
 		$expected = [];
-		foreach (['plan', 'availability', 'files'] as $view) {
+		foreach (['deck', 'agenda', 'plan', 'tasks', 'mail-inbox', 'mail-message', 'talk', 'my-day'] as $view) {
 			foreach (['light', 'dark'] as $theme) {
 				$path = $releaseDirectory . $view . '-' . $theme . '.png';
 				$this->assertFileExists(__DIR__ . '/../../../' . $path);
-				$expected[] = $base . 'v1.7.0/' . $path;
+				$expected[] = $base . 'v' . $version . '/' . $path;
 			}
 		}
-		$expected[] = $base . 'main/screenshots/admin.png';
-		$expected[] = $base . 'main/screenshots/plan.png';
 
 		$this->assertSame($expected, array_map('strval', iterator_to_array($this->manifest()->screenshot, false)));
 	}

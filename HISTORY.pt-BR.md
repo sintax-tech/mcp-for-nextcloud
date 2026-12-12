@@ -2,6 +2,8 @@
 
 [English](HISTORY.md) · Português (Brasil) · [Deutsch](HISTORY.de.md) · [Español](HISTORY.es.md)
 
+[Novidades da 1.7.1](README.pt-BR.md#novidades-da-171) · [Novidades da 1.7.0](README.pt-BR.md#novidades-da-170) · [Registro completo de alterações (em inglês)](CHANGELOG.md)
+
 ## Novidades da 1.5.0
 
 - **Escopo por recurso e proteção.** Administradores podem selecionar recursos por usuário no Arquivos, Calendário, Tarefas, Deck, Mail, Tables, Notas e Talk. Arquivos, Calendário, Tarefas e Deck também aceitam restrições por grupo. Administradores podem excluir coleções inteiras e proteger itens individuais. Nas configurações pessoais, cada usuário pode ocultar cards, eventos, séries ou ocorrências dos próprios clientes MCP.

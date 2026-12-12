@@ -4,6 +4,8 @@
 
 Dieser Verlauf beginnt mit 1.2, der ersten Version mit deutschem README. Ältere Versionen (1.1 und 1.0) sind im [englischen](HISTORY.md) und im [portugiesischen Verlauf](HISTORY.pt-BR.md) beschrieben.
 
+[Neu in 1.7.1](README.de.md#neu-in-171) · [Neu in 1.7.0](README.de.md#neu-in-170) · [Vollständige Änderungsliste (Englisch)](CHANGELOG.md)
+
 ## Neu in 1.5.0
 
 - **Ressourcenbereiche und Schutz.** Administratoren können Ressourcen pro Person in Dateien, Kalender, Aufgaben, Deck, Mail, Tables, Notizen und Talk auswählen. Dateien, Kalender, Aufgaben und Deck unterstützen auch Gruppenbeschränkungen. Administratoren können ganze Sammlungen ausschließen und einzelne Elemente schützen. In den persönlichen Einstellungen können Nutzer Karten, Termine, Terminserien und einzelne Vorkommen für ihre eigenen MCP-Clients ausblenden.

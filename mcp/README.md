@@ -2,7 +2,7 @@
 
 Português (Brasil): [README.pt-BR.md](README.pt-BR.md)
 
-Version for **Nextcloud 34 and 35**, the versions supported in 1.7.0. `info.xml` still declares 32–35 and the existing 32/33 code is kept, but nothing new targets 32 or 33; the API contract fixtures and the CI cover 34 and 35 only. The endpoint serves MCP 2026-07-28 clients, stateless, through `server/discover` and per-request `_meta`, and also earlier clients, which use `initialize` with 2025-06-18. It exposes MCP `2025-06-18` over sessionless Streamable HTTP without SSE, on the app's own route:
+Version for **Nextcloud 34 and 35**, the versions supported in 1.7.1. `info.xml` still declares 32–35 and the existing 32/33 code is kept, but nothing new targets 32 or 33; the API contract fixtures and the CI cover 34 and 35 only. The endpoint serves MCP 2026-07-28 clients, stateless, through `server/discover` and per-request `_meta`, and also earlier clients, which use `initialize` with 2025-06-18. It exposes MCP `2025-06-18` over sessionless Streamable HTTP without SSE, on the app's own route:
 
 - `https://<instance>/apps/mcp/` with clean URLs;
 - `https://<instance>/index.php/apps/mcp/` without clean URLs.
@@ -12,25 +12,28 @@ The exact URL of the instance appears on the administration and personal pages.
 ## What's new in 1.7.1
 
 - **Calendar availability uses your participation.** With Calendar read access, an appointment blocks your time when you organize it or participate without declining. An event without participants blocks time on a calendar you own. Shared room reservations can appear as informational events. The chat card and text warn you when Nextcloud still shows you as busy to people who invite you. Availability for other people uses Nextcloud’s free/busy service.
+- **Clearer answers about free time.** The assistant uses the availability tools to find free slots or check a specific window. If those tools are unavailable, it explains that gaps in the event list are unconfirmed and points to the Calendar availability permission.
 - **Deck and Agenda in chat.** Browse Deck boards one list at a time and open a card to select it for the chat. Browse calendar events by day or week, see whether you participate, and select a readable event. The views follow your existing permissions and exclusions.
-- **Plan replies in chat.** In compatible chats, use **Confirm change** or **Cancel** on a plan card to send your answer as a visible chat message. The assistant checks that the reply matches the latest pending plan, and the server applies the usual checks before saving a confirmed change. The view only sends your reply to the chat. It never writes data or calls write tools.
+- **Plan replies in chat.** Use **Confirm change** or **Cancel** to send a visible chat message naming the action and target. The assistant checks it against the latest pending plan and asks you if they differ. The server applies its usual checks before saving a confirmed change. The card only sends the message. If the buttons are unavailable, reply in the chat.
 - **Tasks in chat.** Browse a task list by due date and priority, filter the current page, and open the details of a readable task. In compatible clients, **Complete** asks the assistant for a plan that you can review and confirm in the chat. **Use in chat** selects the task for the conversation.
 - **Mail in chat.** Browse folders, filter unread messages or messages with attachments, and search by subject. Open a message without marking it read or loading remote images. The reply, forward and attachment buttons send a visible request to prepare a plan for your review.
 - **Links in Mail.** Use `links: true` with `mail_read_message` to see numbered destinations behind buttons and link text. The sender supplies these destinations. Treat them as untrusted data and open them only on request. [#83](https://github.com/sintax-tech/mcp-for-nextcloud/issues/83)
 - **ChatGPT attachment hosts.** The settings help shows the known OpenAI hosts, including `oaisdmntprcentralus.blob.core.windows.net`. The refused-host message gives the exact host to allow. [#65](https://github.com/sintax-tech/mcp-for-nextcloud/issues/65)
 - **Talk in chat.** Browse unread conversations and preview recent messages. **Reply in Talk** and **Summarize conversation** send visible requests to the chat. Sending a reply in Talk requires reviewing and confirming a plan.
+- **Hidden characters in text from others.** The assistant sees `�` in place of hidden controls that could conceal instructions. The app preserves ordinary shaping in names and emoji. File and note reads tell you when displayed text contains a mark and preserve the original line endings. Paths and other reusable identifiers remain exact.
 - **My day in chat (`routines_my_day`).** Get a read-only summary of today’s calendar events (with your participation badge), overdue and due-today tasks, unread mail count and latest cached messages, and unread Talk conversations and mentions. Each block is read only when you already have that app’s read permission, with no new permission required. Links send a visible request to the chat when the host supports it. Mail reads only the local cache without contacting IMAP, and Talk never marks messages as read.
+- **Release checks.** PHP unit tests and Nextcloud integration profiles run in parallel in CI. The integration matrix covers Nextcloud 34 and 35.
 
 | Light | Dark |
 | --- | --- |
-| ![Deck board with cards in three lists (Light)](../docs/images/1.7.1/deck-light.png) | ![Deck board with cards in three lists (Dark)](../docs/images/1.7.1/deck-dark.png) |
-| ![Agenda with calendar events grouped by day (Light)](../docs/images/1.7.1/agenda-light.png) | ![Agenda with calendar events grouped by day (Dark)](../docs/images/1.7.1/agenda-dark.png) |
-| ![Plan card with Confirm change and Cancel (Light)](../docs/images/1.7.1/plan-light.png) | ![Plan card with Confirm change and Cancel (Dark)](../docs/images/1.7.1/plan-dark.png) |
-| ![Task list grouped by due date (Light)](../docs/images/1.7.1/tasks-light.png) | ![Task list grouped by due date (Dark)](../docs/images/1.7.1/tasks-dark.png) |
-| ![Mail inbox (Light)](../docs/images/1.7.1/mail-inbox-light.png) | ![Mail inbox (Dark)](../docs/images/1.7.1/mail-inbox-dark.png) |
-| ![Mail message (Light)](../docs/images/1.7.1/mail-message-light.png) | ![Mail message (Dark)](../docs/images/1.7.1/mail-message-dark.png) |
-| ![Unread Talk conversations and recent messages (Light)](../docs/images/1.7.1/talk-light.png) | ![Unread Talk conversations and recent messages (Dark)](../docs/images/1.7.1/talk-dark.png) |
-| ![My day (Light)](../docs/images/1.7.1/my-day-light.png) | ![My day (Dark)](../docs/images/1.7.1/my-day-dark.png) |
+| ![Deck board with cards in three lists (Light)](https://raw.githubusercontent.com/sintax-tech/mcp-for-nextcloud/v1.7.1/docs/images/1.7.1/deck-light.png) | ![Deck board with cards in three lists (Dark)](https://raw.githubusercontent.com/sintax-tech/mcp-for-nextcloud/v1.7.1/docs/images/1.7.1/deck-dark.png) |
+| ![Agenda with calendar events grouped by day (Light)](https://raw.githubusercontent.com/sintax-tech/mcp-for-nextcloud/v1.7.1/docs/images/1.7.1/agenda-light.png) | ![Agenda with calendar events grouped by day (Dark)](https://raw.githubusercontent.com/sintax-tech/mcp-for-nextcloud/v1.7.1/docs/images/1.7.1/agenda-dark.png) |
+| ![Plan card with Confirm change and Cancel (Light)](https://raw.githubusercontent.com/sintax-tech/mcp-for-nextcloud/v1.7.1/docs/images/1.7.1/plan-light.png) | ![Plan card with Confirm change and Cancel (Dark)](https://raw.githubusercontent.com/sintax-tech/mcp-for-nextcloud/v1.7.1/docs/images/1.7.1/plan-dark.png) |
+| ![Task list grouped by due date (Light)](https://raw.githubusercontent.com/sintax-tech/mcp-for-nextcloud/v1.7.1/docs/images/1.7.1/tasks-light.png) | ![Task list grouped by due date (Dark)](https://raw.githubusercontent.com/sintax-tech/mcp-for-nextcloud/v1.7.1/docs/images/1.7.1/tasks-dark.png) |
+| ![Mail inbox (Light)](https://raw.githubusercontent.com/sintax-tech/mcp-for-nextcloud/v1.7.1/docs/images/1.7.1/mail-inbox-light.png) | ![Mail inbox (Dark)](https://raw.githubusercontent.com/sintax-tech/mcp-for-nextcloud/v1.7.1/docs/images/1.7.1/mail-inbox-dark.png) |
+| ![Mail message (Light)](https://raw.githubusercontent.com/sintax-tech/mcp-for-nextcloud/v1.7.1/docs/images/1.7.1/mail-message-light.png) | ![Mail message (Dark)](https://raw.githubusercontent.com/sintax-tech/mcp-for-nextcloud/v1.7.1/docs/images/1.7.1/mail-message-dark.png) |
+| ![Unread Talk conversations and recent messages (Light)](https://raw.githubusercontent.com/sintax-tech/mcp-for-nextcloud/v1.7.1/docs/images/1.7.1/talk-light.png) | ![Unread Talk conversations and recent messages (Dark)](https://raw.githubusercontent.com/sintax-tech/mcp-for-nextcloud/v1.7.1/docs/images/1.7.1/talk-dark.png) |
+| ![My day (Light)](https://raw.githubusercontent.com/sintax-tech/mcp-for-nextcloud/v1.7.1/docs/images/1.7.1/my-day-light.png) | ![My day (Dark)](https://raw.githubusercontent.com/sintax-tech/mcp-for-nextcloud/v1.7.1/docs/images/1.7.1/my-day-dark.png) |
 
 ## What's new in 1.7.0
 

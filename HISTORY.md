@@ -2,6 +2,8 @@
 
 English · [Português (Brasil)](HISTORY.pt-BR.md) · [Deutsch](HISTORY.de.md) · [Español](HISTORY.es.md)
 
+[1.7.1 highlights](README.md#whats-new-in-171) · [1.7.0 highlights](README.md#whats-new-in-170) · [Full changelog](CHANGELOG.md)
+
 ## What's new in 1.5.0
 
 - **Resource scope and protection.** Administrators can select resources for each user in Files, Calendar, Tasks, Deck, Mail, Tables, Notes and Talk. Files, Calendar, Tasks and Deck also support group restrictions. Administrators can exclude whole collections and protect individual items. In personal settings, users can hide individual cards, events, series or occurrences from their own MCP clients.

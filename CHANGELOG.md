@@ -7,26 +7,35 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 All notable changes to the native Nextcloud app (`mcp/`). Versions follow `mcp/appinfo/info.xml`.
 
-## 1.7.1 (unreleased)
+## 1.7.1 — 2026-12-12
+
+MCP for Cloud 1.7.1 brings Deck, Agenda, Tasks, Mail, Talk and My Day to compatible chats. You can answer a plan from its card, get Calendar availability based on your participation, and see when third-party text contains hidden characters. My Day adds one read-only tool and uses the existing permissions for each app.
 
 ### Added
 
-- **Deck and Agenda in chat.** Browse Deck boards one list at a time and open a card to select it for the chat. Browse calendar events by day or week, see whether you participate, and select a readable event. The views follow your existing permissions and exclusions.
-- **Confirm or cancel a plan from its chat card.** In compatible chats, the buttons send a visible reply with the planned action and target. The assistant checks that the reply matches the latest pending plan. Confirmed changes still go through the server's write checks. The view only sends your reply to the chat. It never writes data or calls write tools.
-- **Tasks in chat.** Browse admitted tasks by due date and priority, with open, today and completed filters for each page. Open a task to read its details. In compatible clients, request a completion plan or select the task for the conversation.
-- **Mail in chat.** Browse folders, filter unread messages or messages with attachments, and search by subject. Open a message without marking it read or loading remote images. The reply, forward and attachment buttons send a visible request to prepare a plan for your review.
-- **Links in Mail.** Use `links: true` with `mail_read_message` to see numbered destinations behind buttons and link text. The sender supplies these destinations. Treat them as untrusted data and open them only on request. [#83](https://github.com/sintax-tech/mcp-for-nextcloud/issues/83)
-- **Talk in chat.** Browse unread conversations and preview recent messages. **Reply in Talk** and **Summarize conversation** send visible requests to the chat. Sending a reply in Talk requires reviewing and confirming a plan.
-- **My day in chat (`routines_my_day`).** Get a read-only summary of today’s calendar events (with your participation badge), overdue and due-today tasks, unread mail count and latest cached messages, and unread Talk conversations and mentions. Each block is read only when you already have that app’s read permission, with no new permission required. Links send a visible request to the chat when the host supports it. Mail reads only the local cache without contacting IMAP, and Talk never marks messages as read.
+- **Deck and Agenda in chat.** Browse Deck boards with separate pages for each list and open a card to select it for the conversation. Browse Calendar events by day or week, check whether you participate, and select an event you can read. Both views follow your permissions and exclusions.
+- **Confirm or cancel a plan from its chat card.** A click on **Confirm change** or **Cancel** sends your reply as a visible chat message naming the action and target. The assistant checks it against the latest pending plan and asks you if they differ. The server applies its usual checks before saving a confirmed change. The card only sends the message. If the buttons are unavailable, reply in the chat.
+- **Tasks in chat.** Browse tasks by due date and priority, filter the current page by open, today or completed, and open a task to read its details. Use **Complete** to ask for a plan you can review and confirm, or **Use in chat** to select the task for the conversation.
+- **Mail in chat.** Browse folders, filter unread messages or messages with attachments, and search by subject. Open a message without changing its read status. The view blocks remote images and tracking pixels. Reply, forward and save-attachment buttons send a visible request for a plan you can review.
+- **Numbered links in Mail.** Ask to inspect the destinations behind links and buttons. The assistant can request them with `mail_read_message` and `links: true`. When supplied, the card lists the sender's destinations below the message as plain text. [#83](https://github.com/sintax-tech/mcp-for-nextcloud/issues/83)
+- **Talk in chat.** Browse unread conversations and preview recent messages without advancing the read marker. **Reply in Talk** and **Summarize conversation** send visible requests to the chat. Review and confirm the plan to send a Talk reply.
+- **My Day in chat.** See today's events and your participation, overdue and due-today tasks, unread mail and recent cached messages, and unread Talk conversations and mentions. Each section uses the read permissions you already have. Mail reads from the local cache and Talk leaves read markers in place.
 
 ### Changed
 
-- **Calendar availability uses your participation.** With Calendar read access, an appointment blocks your time when you organize it or participate without declining. An event without participants blocks time on a calendar you own. Shared room reservations can appear as informational events. The chat card and text warn you when Nextcloud still shows you as busy to people who invite you. Availability for other people uses Nextcloud’s free/busy service.
-- **ChatGPT attachment hosts.** The settings help shows the known OpenAI hosts, including `oaisdmntprcentralus.blob.core.windows.net`. The refused-host message gives the exact host to allow. [#65](https://github.com/sintax-tech/mcp-for-nextcloud/issues/65)
+- **Calendar availability uses your participation.** With Calendar read access, an appointment blocks your time when you organize it or participate without declining. An event without participants blocks time on a calendar you own. Shared room reservations can appear as informational events. The card and text warn you when Nextcloud still shows you as busy to people who invite you. Availability for other people uses Nextcloud's free/busy service.
+- **Clearer answers about free time.** The assistant uses the availability tools to find free slots or check a specific window. If those tools are unavailable, it explains that gaps in the event list are unconfirmed and points to the Calendar availability permission.
+- **ChatGPT attachment hosts.** The settings help lists known OpenAI hosts, including `oaisdmntprcentralus.blob.core.windows.net`. If a download is refused, the message names the exact host the administrator can allow. [#65](https://github.com/sintax-tech/mcp-for-nextcloud/issues/65)
 
 ### Security
 
-- **Hidden characters in third-party text.** The assistant sees � where an invisible character was marked. File and note reads indicate when the displayed text differs from the original.
+- **Hidden characters in text from others.** The assistant sees `�` in place of hidden controls that could conceal instructions in messages, titles and other text. The app preserves ordinary shaping in names and emoji. File and note reads tell you when displayed text contains a mark and preserve the original line endings. Paths and other reusable identifiers remain exact.
+
+### Validation and compatibility
+
+- **Release checks.** The automated tests run in parallel in CI, with separate results for PHP unit tests and Nextcloud integration profiles. The integration matrix continues to cover Nextcloud 34 and 35.
+- **Nextcloud 34 and 35** are supported. The install manifest declares Nextcloud 32 through 35 and PHP 8.2 or later.
+- **Chat views** require a client with MCP Apps support. Other clients can use the text responses and reply in the chat to confirm a plan.
 
 ## 1.7.0 — 2026-12-11
 

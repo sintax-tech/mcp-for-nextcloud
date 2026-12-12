@@ -4,6 +4,8 @@
 
 Este historial empieza en la 1.2, la primera versión con README en español. Las versiones anteriores (1.1 y 1.0) se describen en el historial [en inglés](HISTORY.md) y [en portugués](HISTORY.pt-BR.md).
 
+[Novedades de la 1.7.1](README.es.md#novedades-de-la-171) · [Novedades de la 1.7.0](README.es.md#novedades-de-la-170) · [Registro completo de cambios (en inglés)](CHANGELOG.md)
+
 ## Novedades de la 1.5.0
 
 - **Alcance de recursos y protección.** La administración puede seleccionar recursos por usuario en Archivos, Calendario, Tareas, Deck, Correo, Tablas, Notas y Talk. Archivos, Calendario, Tareas y Deck también admiten restricciones por grupo. La administración puede excluir colecciones completas y proteger elementos concretos. Desde los ajustes personales, cada usuario puede ocultar tarjetas, eventos, series u ocurrencias a sus propios clientes MCP.

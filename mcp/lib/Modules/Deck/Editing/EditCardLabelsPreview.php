@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Deck\Editing;
 
+use OCA\Mcp\Platform\Text\VisibleText;
 use Closure;
 use OCA\Mcp\Modules\Deck\Editing\CardLabelChanges;
 use OCA\Mcp\Mcp\Confirmation\PlanState;
@@ -48,9 +49,10 @@ final class EditCardLabelsPreview {
 	public static function fromState(array $state, array $changes, string $userId, Closure $stateFactory): array {
 		$snapshot = CardLabelChanges::snapshot($state);
 		$delta = CardLabelChanges::delta($state, $changes);
-		$board = $state['board'] + ['shared' => $state['board']['owner'] !== $userId];
-		return ['action' => EditCardLabelsHandler::TOOL, 'card' => $snapshot['card'],
-			'board' => $board, 'before' => $state['labels'], 'after' => $delta['after'],
+		$board = VisibleText::fields($state['board'], ['name', 'ownerDisplayName']) + ['shared' => $state['board']['owner'] !== $userId];
+		$label = static fn (array $item): array => VisibleText::fields($item, ['title']);
+		return ['action' => EditCardLabelsHandler::TOOL, 'card' => VisibleText::fields($snapshot['card'], ['title']),
+			'board' => $board, 'before' => array_map($label, $state['labels']), 'after' => array_map($label, $delta['after']),
 			'add' => $delta['add'], 'remove' => $delta['remove'], 'unchanged' => $delta['unchanged'],
 			'shared' => $board['owner'] === $userId ? [] : [$board], 'recoverable' => true,
 			'message' => \OCA\Mcp\Modules\Deck\Presentation\DeckPlanMessages::planLabels(),

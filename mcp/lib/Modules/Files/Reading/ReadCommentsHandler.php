@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Files\Reading;
 
+use OCA\Mcp\Platform\Text\VisibleText;
 use OCA\Mcp\Access\ResourceScope\FilesAccessGuard;
 use OCA\Mcp\Mcp\Tools\Results\ToolResult;
 use OCA\Mcp\Modules\Files\FilesCallContext;
@@ -59,7 +60,7 @@ final class ReadCommentsHandler {
 				'limit' => $limit,
 				'next_offset' => count($comments) === $limit ? $offset + $limit : null,
 				'comments' => $comments,
-			]);
+			] + VisibleText::displayPath($path));
 		});
 	}
 }

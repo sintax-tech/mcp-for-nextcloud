@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Platform\FileAccess;
 
+use OCA\Mcp\Platform\Text\VisibleText;
 use OCP\Constants;
 use OCP\Files\IHomeStorage;
 use OCP\Files\Node;
@@ -65,7 +66,7 @@ class NodeAccessInfo {
 		if ($scope === self::SHARED) {
 			$info['sharedBy'] = $share === null ? $info['ownerDisplayName'] : $this->sharerName($share->getSharedBy());
 		}
-		return $info;
+		return VisibleText::fields($info, ['ownerDisplayName', 'teamFolder', 'sharedBy']);
 	}
 
 		/**

@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Notes\Locating;
 
+use OCA\Mcp\Platform\Text\VisibleText;
 use InvalidArgumentException;
 use OCA\Mcp\Platform\FileAccess\NodeAccess;
 use OCA\Mcp\Platform\FileAccess\CommonMessages;
@@ -184,6 +185,12 @@ class NotesRepository {
 			'modified' => (int)$note->getMTime(),
 			'etag' => (string)$note->getEtag(),
 		];
+	}
+
+	/** Display metadata for the model, retaining the exact category accepted by note tools. */
+	public function displayInfo(File $note, Folder $root): array {
+		$info = VisibleText::fields($this->info($note, $root), ['title']);
+		return $info + VisibleText::companion($info['category'], 'displayCategory');
 	}
 
 	/**

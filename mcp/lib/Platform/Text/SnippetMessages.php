@@ -25,6 +25,11 @@ final class SnippetMessages {
 		return Translator::t('The specified snippet does not appear in the file.');
 	}
 
+	/** The exact search failed for a snippet containing a character used as a display marker. */
+	public static function markedSnippetMissing(): string {
+		return Translator::t('The snippet containing � did not match exactly. If it was copied from a read result, use a snippet without the marker.');
+	}
+
 	/**
 	 * @return string the snippet is not text that can be located in the file
 	 */

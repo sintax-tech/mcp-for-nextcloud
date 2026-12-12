@@ -9,6 +9,7 @@ namespace OCA\Mcp\Modules\Files\Reading;
 
 use OCA\Mcp\Platform\FileAccess\NodeAccess;
 use OCA\Mcp\Platform\FileAccess\NodeAccessInfo;
+use OCA\Mcp\Platform\Text\VisibleText;
 use OCP\Files\Folder;
 use OCP\Files\Node;
 
@@ -35,15 +36,16 @@ final class FileEntry {
 	 */
 	public function describe(Folder $root, string $userId, Node $node): array {
 		$isDir = NodeAccess::isFolder($node);
+		$path = $root->getRelativePath($node->getPath()) ?? '';
 		return [
-			'name' => $node->getName(),
-			'path' => $root->getRelativePath($node->getPath()) ?? '',
+			'name' => VisibleText::markControls($node->getName()),
+			'path' => $path,
 			'isDir' => $isDir,
 			'size' => $isDir ? 0 : (int)$node->getSize(),
 			'mtime' => gmdate('D, d M Y H:i:s \G\M\T', (int)$node->getMTime()),
 			'contentType' => $isDir ? 'httpd/unix-directory' : (string)$node->getMimetype(),
 			'access' => $this->accessInfo->describe($node, $userId),
 			'favorite' => $this->favorites->isFavorite($userId, (int)$node->getId()),
-		];
+		] + VisibleText::displayPath($path);
 	}
 }

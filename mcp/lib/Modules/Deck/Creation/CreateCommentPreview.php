@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Deck\Creation;
 
+use OCA\Mcp\Modules\Deck\Presentation\DeckCommentText;
 use OCA\Mcp\Modules\Deck\DeckExecutionContext;
 
 /** Previews a native comment through the existing Deck preview refusal boundary. */
@@ -19,6 +20,7 @@ final class CreateCommentPreview {
 	 * @param string $actor Authenticated account.
 	 * @return array<string,mixed> Read-only publication plan and signature. */
 	public function plan(array $arguments, string $actor): array {
-		return $this->execution->preview(CreateCommentHandler::TOOL, fn (): array => $this->preparation->prepare($arguments, $actor), $actor);
+		return $this->execution->preview(CreateCommentHandler::TOOL,
+			fn (): array => DeckCommentText::displayPlan($this->preparation->prepare($arguments, $actor)), $actor);
 	}
 }

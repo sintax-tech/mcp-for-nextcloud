@@ -29,6 +29,7 @@ Deixe o Claude e outros clientes MCP trabalharem com seus arquivos, notas, calen
 - **Links no Mail.** Use `links: true` em `mail_read_message` para ver os destinos numerados de botões e textos com link. Os destinos vêm do remetente. Trate-os como dados não confiáveis e abra-os só quando solicitado. [#83](https://github.com/sintax-tech/mcp-for-nextcloud/issues/83)
 - **Hosts de anexos do ChatGPT.** A ajuda da configuração mostra os hosts conhecidos da OpenAI, incluindo `oaisdmntprcentralus.blob.core.windows.net`. A mensagem de recusa mostra o host exato a liberar. [#65](https://github.com/sintax-tech/mcp-for-nextcloud/issues/65)
 - **Talk no chat.** Veja conversas não lidas e prévias de mensagens recentes. **Responder no Talk** e **Resumir conversa** enviam pedidos visíveis ao chat. Para enviar uma resposta no Talk, revise e confirme o plano.
+- **Caracteres ocultos em texto de terceiros.** O assistente vê � no lugar de caracteres invisíveis marcados. A leitura de arquivos e notas indica quando o texto exibido difere do original.
 
 | Claro | Escuro |
 | --- | --- |

@@ -8,6 +8,7 @@ declare(strict_types=1);
 /** Sort and describe the readable entries of a Files tree. */
 namespace OCA\Mcp\Modules\Files\Reorganization;
 
+use OCA\Mcp\Platform\Text\VisibleText;
 use OCA\Mcp\Modules\Files\Reading\FavoriteSet;
 use OCA\Mcp\Platform\FileAccess\NodeAccess;
 use OCA\Mcp\Platform\FileAccess\NodeAccessInfo;
@@ -58,7 +59,7 @@ final class TreeEntries {
 	public function entry(Folder $root, string $userId, Node $node, string $relative): array {
 		$isDir = NodeAccess::isFolder($node);
 		return [
-			'name' => $node->getName(),
+			'name' => VisibleText::markControls($node->getName()),
 			'path' => $relative,
 			'isDir' => $isDir,
 			'size' => $isDir ? 0 : (int)$node->getSize(),
@@ -66,6 +67,6 @@ final class TreeEntries {
 			'mime' => $isDir ? 'httpd/unix-directory' : (string)$node->getMimetype(),
 			'access' => $this->access->describe($node, $userId),
 			'favorite' => $this->favorites->isFavorite($userId, (int)$node->getId()),
-		];
+		] + VisibleText::displayPath($relative);
 	}
 }

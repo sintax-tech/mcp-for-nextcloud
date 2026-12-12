@@ -8,7 +8,6 @@ declare(strict_types=1);
 namespace OCA\Mcp\Modules\Files\Office;
 
 use OCA\Mcp\Modules\Files\Extraction\OdsText;
-use OCA\Mcp\Modules\Files\Extraction\TextNeutralizer;
 use XMLReader;
 
 /**
@@ -158,7 +157,7 @@ final class PptxText {
 	 * @param string $text the raw text of one paragraph
 	 */
 	private function line(array &$lines, string $text): void {
-		$text = trim(TextNeutralizer::clean((string)preg_replace(['/\r\n|\r|\n|\x0C/', '/\t/'], [' / ', ' '], $text)));
+		$text = trim((string)preg_replace(['/\r\n|\r|\n|\x0C/', '/\t/'], [' / ', ' '], $text), " ");
 		if ($text !== '' && !$this->count(1, 1)) {
 			$lines[] = $text;
 		}

@@ -93,6 +93,10 @@ final class MailChatContractTest extends TestCase {
 		$world->app->withMessage(1, ['id' => 52, 'subject' => "Abo\u{0007}ut payment\u{E0041}"]);
 		$registry = $this->registry($world);
 		$result = $this->call($world, $registry, 'mail_read_message', ['message_id' => 51]);
+		$model = json_decode($result['content'][0]['text'], true, 512, JSON_THROW_ON_ERROR)['message'];
+		self::assertSame("One|�||�|� two\n\nLink", $model['body']['text']);
+		self::assertSame('Sender�', $model['from']['addresses'][0]['name']);
+		self::assertSame("3\u{0007}", $model['attachments'][2]['id']);
 		$card = $result['structuredContent']['mail']['message'];
 		self::assertSame("One�|�|�|�|� two\n\nLink", $card['body']['text']);
 		self::assertSame(['name' => 'Sender�', 'email' => 'sender�@example.invalid'], $card['from'][0]);

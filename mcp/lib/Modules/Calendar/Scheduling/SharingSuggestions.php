@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Calendar\Scheduling;
 
+use OCA\Mcp\Platform\Text\VisibleText;
 use OCA\Mcp\Modules\Calendar\Presentation\CalendarMessages;
 use OCA\Mcp\Platform\Dav\Calendar;
 use OCP\IUserManager;
@@ -28,9 +29,9 @@ final class SharingSuggestions {
 		}
 		// The owner is named only when the calendar is somebody else's; the path stays for the model to repeat the call.
 		$list = array_map(function (array $c) use ($userId): array {
-			$item = ['path' => $c['path'], 'name' => $c['name']];
+			$item = ['path' => $c['path'], 'name' => VisibleText::markControls($c['name'])] + VisibleText::displayPath($c['path']);
 			if ($c['ownerId'] !== $userId) {
-				$item['owner'] = $this->users->get($c['ownerId'])?->getDisplayName() ?: $c['ownerId'];
+				$item['owner'] = VisibleText::markControls($this->users->get($c['ownerId'])?->getDisplayName() ?: $c['ownerId']);
 			}
 			return $item;
 		}, $candidates);

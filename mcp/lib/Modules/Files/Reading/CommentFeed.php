@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Files\Reading;
 
+use OCA\Mcp\Platform\Text\VisibleText;
 use DateTimeImmutable;
 use DateTimeZone;
 use DOMElement;
@@ -18,7 +19,7 @@ use RuntimeException;
  * The document carries, per comment, exactly the properties of `CommentNode::getPropertyNames()`
  * (apps/dav/lib/Comments/CommentNode.php:64-87 of v34.0.4, 65-88 of v35.0.1), only the ones answered with 200
  * (CommentsPlugin::onReport, CommentsPlugin.php:167-176 / 168-177). Each row keeps what a reader needs: the id, the
- * author as the native type, id and display name, the creation time, the text exactly as stored (mentions stay
+ * author as the native type, id and display name, the creation time, the marked display text (mentions stay
  * `@id` text), the comment it answers, the verb, the unread flag computed from the reader's own marker, and the
  * mentions with the display names the DAV app already resolved. Nothing else is looked up.
  */
@@ -45,17 +46,18 @@ final class CommentFeed {
 	private function row(DOMElement $prop): array {
 		$value = fn (string $name): ?string => $this->child($prop, $name)?->textContent;
 		$parent = $value('parentId');
+		$author = $value('actorDisplayName');
 		$unread = $value('isUnread');
 		$mentions = [];
 		foreach ($prop->getElementsByTagNameNS(MultistatusDocument::OC, 'mention') as $mention) {
 			$part = fn (string $name): string => (string)$this->child($mention, $name)?->textContent;
-			$mentions[] = ['type' => $part('mentionType'), 'id' => $part('mentionId'), 'display_name' => $part('mentionDisplayName')];
+			$mentions[] = ['type' => $part('mentionType'), 'id' => $part('mentionId'), 'display_name' => VisibleText::markControls($part('mentionDisplayName'))];
 		}
 		return [
 			'id' => (string)$value('id'),
-			'author' => ['type' => (string)$value('actorType'), 'id' => (string)$value('actorId'), 'display_name' => $value('actorDisplayName')],
+			'author' => ['type' => (string)$value('actorType'), 'id' => (string)$value('actorId'), 'display_name' => $author === null ? null : VisibleText::markControls($author)],
 			'created_at' => self::iso($value('creationDateTime')),
-			'text' => (string)$value('message'),
+			'text' => VisibleText::markControls((string)$value('message'), multiline: true),
 			'reply_to' => $parent === null || $parent === '' || $parent === '0' ? null : $parent,
 			'verb' => (string)$value('verb'),
 			'unread' => $unread === null || $unread === '' ? null : $unread === 'true',

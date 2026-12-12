@@ -29,6 +29,7 @@ Claude und andere MCP-Clients arbeiten mit deinen Dateien, Notizen, Kalendern, K
 - **Links in Mail.** Mit `links: true` in `mail_read_message` werden die Ziele hinter Schaltflächen und Linktexten nummeriert ausgegeben. Die Ziele stammen vom Absender. Behandle sie als nicht vertrauenswürdige Daten und öffne sie nur auf Anfrage. [#83](https://github.com/sintax-tech/mcp-for-nextcloud/issues/83)
 - **Hosts für ChatGPT-Anhänge.** Die Hilfe in den Einstellungen nennt die bekannten OpenAI-Hosts, darunter `oaisdmntprcentralus.blob.core.windows.net`. Bei einer Ablehnung nennt die Meldung den genauen Host, der freigegeben werden kann. [#65](https://github.com/sintax-tech/mcp-for-nextcloud/issues/65)
 - **Talk im Chat.** Sieh dir ungelesene Unterhaltungen und Vorschauen auf aktuelle Nachrichten an. **In Talk antworten** und **Unterhaltung zusammenfassen** senden sichtbare Anfragen an den Chat. Prüfe und bestätige den Plan, um eine Antwort in Talk zu senden.
+- **Verborgene Zeichen in Texten Dritter.** Der Assistent sieht � anstelle markierter unsichtbarer Zeichen. Beim Lesen von Dateien und Notizen wird angezeigt, wenn der angezeigte Text vom Original abweicht.
 
 | Hell | Dunkel |
 | --- | --- |

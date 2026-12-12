@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Tables\Reading;
 
+use OCA\Mcp\Platform\Text\VisibleText;
 /**
  * The text of the cells of one page, kept whole within an explicit budget: valid UTF-8, without control characters
  * other than tab and line breaks and without direction-override characters, at most MAX_CELL_CHARS characters in one
@@ -69,7 +70,7 @@ final class RowCellText {
 	 */
 	private function value(mixed $value, int $depth, int &$total, int &$cellLeft): mixed {
 		if (is_string($value)) {
-			$text = (string)preg_replace('/[\x{00}-\x{08}\x{0B}\x{0C}\x{0E}-\x{1F}\x{7F}-\x{9F}\x{200E}\x{200F}\x{202A}-\x{202E}\x{2066}-\x{2069}]/u', '', mb_scrub($value, 'UTF-8'));
+			$text = VisibleText::markControls($value, multiline: true);
 			$length = mb_strlen($text);
 			$total += $length;
 			$room = max(0, min($cellLeft, $this->left));

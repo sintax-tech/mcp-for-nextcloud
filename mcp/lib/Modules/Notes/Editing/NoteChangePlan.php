@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Notes\Editing;
 
+use OCA\Mcp\Platform\Text\VisibleText;
 use OCA\Mcp\Platform\Text\UnifiedDiff;
 use OCA\Mcp\Modules\Notes\Locating\NotesRepository;
 use OCA\Mcp\Modules\Notes\Presentation\NotesMessages;
@@ -35,8 +36,8 @@ final class NoteChangePlan {
 	 * @return array<string, mixed> the mode-specific part of the plan
 	 */
 	public static function of(string $mode, array $note, string $title, string $current, string $updated, array $arguments): array {
-		$before = ['title' => $note['title'], 'category' => $note['category'], 'bytes' => strlen($current)];
-		$after = ['title' => $title, 'category' => $note['category'], 'bytes' => strlen($updated)];
+		$before = ['title' => VisibleText::markControls($note['title']), 'category' => $note['category'], 'bytes' => strlen($current)];
+		$after = ['title' => VisibleText::markControls($title), 'category' => $note['category'], 'bytes' => strlen($updated)];
 		return [
 			'action' => 'notes_edit',
 			'mode' => $mode,
@@ -57,7 +58,7 @@ final class NoteChangePlan {
 	 * @return string the unified diff of the change, cut at DIFF_CHARS
 	 */
 	public static function diff(string $current, string $updated): string {
-		$diff = UnifiedDiff::between($current, $updated);
+		$diff = VisibleText::markControls(UnifiedDiff::between($current, $updated), multiline: true);
 		return mb_strlen($diff) > self::DIFF_CHARS
 			? mb_substr($diff, 0, self::DIFF_CHARS) . "\n" . UnifiedDiff::TRUNCATED
 			: $diff;

@@ -22,7 +22,7 @@ final class FormStructureShape {
 		foreach ($questions as $question) {
 			if ((int)($question['order'] ?? 0) <= 0) { continue; }
 			$item = array_intersect_key($question, array_flip(['id', 'order', 'type', 'isRequired', 'name', 'text', 'description', 'extraSettings']));
-			foreach (['name', 'text', 'description'] as $key) { $item[$key] = FormsText::clean($item[$key] ?? ''); }
+			foreach (['name', 'text', 'description'] as $key) { $item[$key] = FormsText::clean($item[$key] ?? '', multiline: $key !== 'name'); }
 			$item['extraSettings'] = $this->settings(array_intersect_key((array)($item['extraSettings'] ?? []), array_flip(self::EXTRA)));
 			$item['options'] = [];
 			foreach ($question['options'] ?? [] as $option) {
@@ -39,8 +39,8 @@ final class FormStructureShape {
 	 */
 	private function settings(array $settings): array {
 		foreach ($settings as $key => $value) {
-			if (is_string($value)) { $settings[$key] = FormsText::clean($value); }
-			elseif (is_array($value)) { $settings[$key] = array_map(FormsText::clean(...), $value); }
+			if (in_array($key, ['optionsLabelHighest', 'optionsLabelLowest'], true)) { $settings[$key] = FormsText::clean($value); }
+			elseif (is_array($value)) { $settings[$key] = array_map(static fn (mixed $entry): string => is_scalar($entry) ? (string)$entry : '', $value); }
 			elseif (!is_scalar($value) && $value !== null) { unset($settings[$key]); }
 		}
 		return $settings;

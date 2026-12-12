@@ -15,7 +15,7 @@ use OCA\Mcp\Platform\Text\VisibleText;
  * The plain-text part is used when the message has one. Otherwise the HTML part, already sanitized by the Mail app,
  * is turned into text here: style, script and head contents are dropped, block elements become line breaks, every tag
  * is removed and entities are decoded. Nothing is rendered and no remote resource is ever fetched. Control and
- * bidirectional formatting characters are removed, as in every Mail answer, but line breaks are kept.
+ * bidirectional formatting characters already stripped by Mail stay removed. Remaining invisible controls are marked.
  */
 final class MailBodyText {
 	/** Longest body returned, in characters: the same limit files_read applies to the text of a file. */
@@ -32,7 +32,7 @@ final class MailBodyText {
 	 */
 	public static function from(string $plain, ?string $html, int $maxChars = self::MAX_CHARS): array {
 		[$text, $format] = self::visiblePart($plain, $html);
-		return self::limit(self::clean($text), $format, $maxChars);
+		return self::markedBody(self::limit(self::clean($text), $format, $maxChars));
 	}
 
 	/**
@@ -44,12 +44,21 @@ final class MailBodyText {
 	 */
 	public static function withCard(string $plain, ?string $html, int $maxChars): array {
 		[$text, $format] = self::visiblePart($plain, $html);
+		$normalized = self::normalizeLines($text);
+		$clean = self::cleanNormalized($normalized);
 		// Bound the source before collapsing controls so they cannot make more of a truncated message readable.
-		$bounded = self::limit(self::normalizeLines($text), $format, $maxChars);
+		$model = self::markedBody(self::limit($clean, $format, $maxChars));
+		$card = $clean === $normalized ? $model : self::markedBody(self::limit($normalized, $format, $maxChars));
 		return [
-			self::limit(self::clean($text), $format, $maxChars),
-			['text' => VisibleText::markControls($bounded['text'], multiline: true), 'truncated' => $bounded['truncated']],
+			$model,
+			['text' => $card['text'], 'truncated' => $card['truncated']],
 		];
+	}
+
+	/** @param array{text:string,format:string,truncated:bool,totalChars:int} $body bounded body and metadata */
+	public static function markedBody(array $body): array {
+		$body['text'] = VisibleText::markControls($body['text'], multiline: true);
+		return $body;
 	}
 
 	/**
@@ -120,7 +129,12 @@ final class MailBodyText {
 	 * @return string the cleaned text
 	 */
 	public static function clean(string $text): string {
-		return (string)preg_replace('/[^\P{Cc}\n\t]|[\x{200E}\x{200F}\x{202A}-\x{202E}\x{2066}-\x{2069}]/u', '', self::normalizeLines($text));
+		return self::cleanNormalized(self::normalizeLines($text));
+	}
+
+	/** Removes the controls that the original Mail body projection already removed. */
+	public static function cleanNormalized(string $text): string {
+		return (string)preg_replace('/[^\P{Cc}\n\t]|[\x{200E}\x{200F}\x{202A}-\x{202E}\x{2066}-\x{2069}]/u', '', $text);
 	}
 
 	/**
@@ -128,6 +142,6 @@ final class MailBodyText {
 	 * @return string valid UTF-8 with Unix line endings
 	 */
 	public static function normalizeLines(string $text): string {
-		return str_replace(["\r\n", "\r"], "\n", mb_scrub($text, 'UTF-8'));
+		return VisibleText::normalizeLines(mb_scrub($text, 'UTF-8'));
 	}
 }

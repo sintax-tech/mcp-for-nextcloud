@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Forms\Integration;
 
+use OCA\Mcp\Platform\Text\VisibleText;
 use OCA\Mcp\Modules\Forms\Presentation\ResultsBudget;
 use OCA\Mcp\Modules\Forms\Presentation\ResultsMessages;
 
@@ -38,13 +39,32 @@ final class AnswerShape {
 			return $file === null ? null : ['type' => 'file'] + $row + ['attachment' => $file];
 		}
 		$text = ResultsBudget::text($answer->getText());
-		if (!in_array($type, ['grid', 'ranking'], true)) { return $row + ['encoding' => 'text', 'value' => $text]; }
+		if (!in_array($type, ['grid', 'ranking'], true)) {
+			$display = in_array($type, ['short', 'long', 'multiple', 'multiple_unique', 'dropdown'], true)
+				? VisibleText::markControls($text, multiline: $type === 'long') : $text;
+			return $row + ['encoding' => 'text', 'value' => $display];
+		}
 		try {
 			$value = json_decode($text, true, 5, JSON_THROW_ON_ERROR);
 			if (!is_array($value)) { throw new \UnexpectedValueException('Unrecognized structured answer'); }
-			return $row + ['encoding' => 'forms-json', 'storedText' => $text, 'value' => $value];
+			$display = self::displayValue($value);
+			$stored = $display === $value ? VisibleText::markControls($text, multiline: true)
+				: json_encode($display, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+			return $row + ['encoding' => 'forms-json', 'storedText' => $stored, 'value' => $display];
 		} catch (\JsonException|\UnexpectedValueException) {
-			return $row + ['encoding' => 'unparsed', 'storedText' => $text, 'notice' => ResultsMessages::unparsed()];
+			return $row + ['encoding' => 'unparsed', 'storedText' => VisibleText::markControls($text, multiline: true), 'notice' => ResultsMessages::unparsed()];
 		}
+	}
+
+	/** The native structured answer carries text values indexed by option or row identities. */
+	private static function displayValue(array $value): array {
+		foreach ($value as &$entry) {
+			if (is_array($entry)) {
+				$entry = self::displayValue($entry);
+			} elseif (is_string($entry)) {
+				$entry = VisibleText::markControls($entry, multiline: true);
+			}
+		}
+		return $value;
 	}
 }

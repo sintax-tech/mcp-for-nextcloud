@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Tables\Writing;
 
+use OCA\Mcp\Modules\Tables\Presentation\SchemaSnapshot;
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Mcp\Tools\Discovery\CapabilityRegistry;
 use OCA\Mcp\Mcp\Confirmation\{PlanState, PlanChanged};
@@ -72,7 +73,7 @@ class SchemaFlow {
 		}
 		$different = SchemaReceiptComparison::differences($p['after'], $observed);
 		$matches = $different === [];
-		return ToolResult::json(['status' => $matches ? 'observed' : 'different', 'differentFields' => $different, 'attemptFailed' => $failed, 'noop' => $p['noop'], 'observed' => $observed, 'notice' => TablesMessages::UNTRUSTED_NOTICE]);
+		return ToolResult::json(['status' => $matches ? 'observed' : 'different', 'differentFields' => $different, 'attemptFailed' => $failed, 'noop' => $p['noop'], 'observed' => SchemaSnapshot::display($observed), 'notice' => TablesMessages::UNTRUSTED_NOTICE]);
 	}
 	/**
 	 * @param SchemaAction $action Tool-specific action.
@@ -110,7 +111,8 @@ class SchemaFlow {
 		if (strlen(json_encode($shown, JSON_THROW_ON_ERROR)) > 60000) SchemaRequest::invalid('patch');
 		$notes = [SchemaMessages::notice(), ...$action->notes()];
 		return ['requiresConfirmation' => true, 'action' => 'tables_' . $action->name(), 'target' => $intent,
-			'before' => $p['before'], 'after' => $p['after'], 'views' => $p['views'] ?? [], 'rewrittenFields' => $p['rewrittenFields'] ?? [], 'shared' => $p['shared'], 'recoveryGuaranteed' => false, 'backupCreated' => false, 'noop' => $p['noop'], 'notes' => $notes,
+			'before' => SchemaSnapshot::display($p['before']), 'after' => SchemaSnapshot::display($p['after']),
+			'views' => array_map(SchemaSnapshot::display(...), $p['views'] ?? []), 'rewrittenFields' => $p['rewrittenFields'] ?? [], 'shared' => $p['shared'], 'recoveryGuaranteed' => false, 'backupCreated' => false, 'noop' => $p['noop'], 'notes' => $notes,
 			'notice' => TablesMessages::UNTRUSTED_NOTICE,
 			'plan_state' => $this->states->of('tables_' . $action->name(), $uid, $shown)];
 	}

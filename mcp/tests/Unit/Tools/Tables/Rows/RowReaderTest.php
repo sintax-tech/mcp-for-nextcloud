@@ -188,10 +188,10 @@ final class RowReaderTest extends TestCase {
 	public function testLongTextKeepsItsLengthOrSaysItWasCut(): void {
 		$long = str_repeat("Linha longa\tcom tab\n", 200);
 		$app = RowsScene::app();
-		$app->withRow(1, 1, [11 => $long . "\u{202E}\x07", 12 => 10])->withRow(1, 2, [11 => str_repeat('é', RowCellText::MAX_CELL_CHARS + 5)]);
+		$app->withRow(1, 1, [11 => $long . "\u{200B}\u{E0041}\u{202E}\u{2028}\x07", 12 => 10])->withRow(1, 2, [11 => str_repeat('é', RowCellText::MAX_CELL_CHARS + 5)]);
 		$page = $this->page($app, 'carol', ['table_id' => 1, 'limit' => 2]);
 		$this->assertGreaterThan(2000, mb_strlen($long));
-		$this->assertSame(['columnId' => 11, 'value' => $long], $page['rows'][0]['cells'][0], 'kept whole, only the controls removed');
+		$this->assertSame(['columnId' => 11, 'value' => $long . '�'], $page['rows'][0]['cells'][0]);
 		$this->assertSame(['columnId' => 11, 'value' => str_repeat('é', RowCellText::MAX_CELL_CHARS), 'truncated' => true, 'totalChars' => RowCellText::MAX_CELL_CHARS + 5], $page['rows'][1]['cells'][0]);
 		$this->assertSame(1, $page['truncatedCells']);
 		$big = RowsScene::app();

@@ -66,7 +66,7 @@ final class MailTagGateway {
 	private function rows(array $tags): array {
 		$out = array_map(static fn (object $tag): array => [
 			'id' => (int)$tag->getId(), 'name' => MailRows::text((string)$tag->getDisplayName()),
-			'imapLabel' => MailRows::text((string)$tag->getImapLabel()), 'color' => MailRows::text((string)$tag->getColor()),
+			'imapLabel' => (string)$tag->getImapLabel(), 'color' => MailRows::mime((string)$tag->getColor()),
 		], $tags);
 		usort($out, static fn (array $a, array $b): int => $a['id'] <=> $b['id']);
 		return $out;

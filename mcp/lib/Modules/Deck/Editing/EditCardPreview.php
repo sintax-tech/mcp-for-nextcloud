@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Deck\Editing;
 
+use OCA\Mcp\Platform\Text\VisibleText;
 use InvalidArgumentException;
 use OCA\Mcp\Modules\Deck\Editing\EditCardHandler;
 
@@ -66,7 +67,9 @@ final class EditCardPreview {
 
 		return [
 			'action' => EditCardHandler::TOOL,
-			'card' => ['id' => (int)$card['id'], 'before' => $before, 'after' => $after],
+			'card' => ['id' => (int)$card['id'],
+				'before' => VisibleText::fields($before, ['title'], ['description']),
+				'after' => array_replace(VisibleText::fields($after, ['title'], ['description']), array_intersect_key($after, $given))],
 			'board' => $this->context->board($board, $userId),
 			'changed' => $changed,
 			'lastModified' => ['current' => (int)$card['lastModified'], 'sent' => $arguments['lastModified'] ?? null],

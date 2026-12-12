@@ -85,7 +85,7 @@ final class CreateNoteHandler {
 		if (!$created instanceof File) {
 			throw new ToolFailure(CommonMessages::notFound());
 		}
-		return $this->notes->info($created, $root);
+		return $this->notes->displayInfo($created, $root);
 	}
 
 	/**

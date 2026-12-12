@@ -64,7 +64,7 @@ class RowWritePlan {
 		$cells = [];
 		foreach ($prepared->cells as $cell) {
 			$column = $target->columns[$cell['columnId']];
-			$line = ['columnId' => $cell['columnId'], 'column' => TablesText::clean($column['title'] ?? '')];
+			$line = ['columnId' => $cell['columnId'], 'column' => TablesText::display($column['title'] ?? '')];
 			if ($prepared->current !== null) {
 				$line['before'] = $prepared->current['values'][$cell['columnId']] ?? null;
 			}

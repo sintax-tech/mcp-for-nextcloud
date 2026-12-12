@@ -23,6 +23,10 @@ All notable changes to the native Nextcloud app (`mcp/`). Versions follow `mcp/a
 - **Calendar availability uses your participation.** With Calendar read access, an appointment blocks your time when you organize it or participate without declining. An event without participants blocks time on a calendar you own. Shared room reservations can appear as informational events. The chat card and text warn you when Nextcloud still shows you as busy to people who invite you. Availability for other people uses Nextcloud’s free/busy service.
 - **ChatGPT attachment hosts.** The settings help shows the known OpenAI hosts, including `oaisdmntprcentralus.blob.core.windows.net`. The refused-host message gives the exact host to allow. [#65](https://github.com/sintax-tech/mcp-for-nextcloud/issues/65)
 
+### Security
+
+- **Hidden characters in third-party text.** The assistant sees � where an invisible character was marked. File and note reads indicate when the displayed text differs from the original.
+
 ## 1.7.0 — 2026-12-11
 
 MCP for Cloud 1.7.0 brings interactive views into compatible chats. Review a planned change and its receipt, explore Calendar availability, or browse Files. This release adds Deck comments, read-only News access, and optional pagination for folder listings. The catalog adds five tools and three permissions. The new permissions are denied by default on a new install. There is no new database table.

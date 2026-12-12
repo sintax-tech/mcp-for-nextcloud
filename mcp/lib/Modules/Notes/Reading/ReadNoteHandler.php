@@ -8,8 +8,10 @@ declare(strict_types=1);
 namespace OCA\Mcp\Modules\Notes\Reading;
 
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
+use OCA\Mcp\Mcp\Tools\Results\DocumentDisplay;
 use OCA\Mcp\Modules\Notes\Locating\NotesRepository;
 use OCA\Mcp\Platform\FileAccess\NodeAccessInfo;
+use OCA\Mcp\Platform\Text\VisibleText;
 
 /** Backs `notes_read`: one note, whole, with where it is and who else it reaches. */
 final class ReadNoteHandler {
@@ -34,11 +36,12 @@ final class ReadNoteHandler {
 		$note = $this->notes->find($root, $arguments['id']);
 		$raw = $this->notes->raw($note);
 		$lossless = mb_check_encoding($raw, 'UTF-8');
-		return $this->notes->info($note, $root) + [
-			'path' => $this->notes->path($note, $userId),
+		$path = $this->notes->path($note, $userId);
+		return DocumentDisplay::mark($this->notes->displayInfo($note, $root) + [
+			'path' => $path,
 			'content' => $lossless ? $raw : mb_scrub($raw, 'UTF-8'),
 			'lossless' => $lossless,
 			'access' => $this->accessInfo->describe($note, $userId),
-		] + ($lossless ? [] : ['lossless_reason' => 'invalid_utf8']);
+		] + ($lossless ? [] : ['lossless_reason' => 'invalid_utf8']) + VisibleText::displayPath($path), 'content');
 	}
 }

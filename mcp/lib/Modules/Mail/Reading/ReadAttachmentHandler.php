@@ -76,7 +76,7 @@ final class ReadAttachmentHandler {
 				'messageId' => (int)$found['message']->getId(),
 				'id' => $part->id,
 				'name' => $part->name === null ? null : MailRows::text($part->name),
-				'declaredMimeType' => MailRows::text($part->type),
+				'declaredMimeType' => MailRows::mime($part->type),
 				'kind' => $extracted['kind'],
 				'text' => $body['text'],
 				'truncated' => $body['truncated'],

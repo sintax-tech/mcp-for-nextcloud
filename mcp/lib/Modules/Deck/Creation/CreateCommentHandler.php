@@ -42,12 +42,12 @@ final class CreateCommentHandler extends AbstractHandler {
 		return $this->run(function () use ($arguments, $userId): array {
 			$plan = $this->preparation->prepare($arguments, $userId);
 			if (!WriteGate::confirmed($arguments)) {
-				return WriteGate::envelope(['name' => self::TOOL], $plan);
+				return WriteGate::envelope(['name' => self::TOOL], DeckCommentText::displayPlan($plan));
 			}
 			PlanState::require($arguments);
 			if (!PlanState::matches($plan[PlanState::ARGUMENT], $arguments)
 				|| ($plan['requiresSharedConfirmation'] && ($arguments['confirm_shared'] ?? false) !== true)) {
-				throw new PlanChanged($plan);
+				throw new PlanChanged(DeckCommentText::displayPlan($plan));
 			}
 			return $this->publish($userId, $plan);
 		});

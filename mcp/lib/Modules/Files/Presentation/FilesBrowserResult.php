@@ -30,7 +30,7 @@ final class FilesBrowserResult {
 			'size' => $entry['size'],
 			'mtime' => $entry['mtime'],
 			'mime' => $entry['contentType'] ?? $entry['mime'],
-		], $entries);
+		] + array_intersect_key($entry, ['displayPath' => true]), $entries);
 		return ToolResult::json($text) + ['structuredContent' => [self::KEY => $view + ['entries' => $rows]]];
 	}
 

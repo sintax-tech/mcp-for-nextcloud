@@ -29,7 +29,7 @@ final class SaveAttachmentPreview {
 			'messageId' => (int)$arguments['message_id'],
 			'attachmentId' => $part->id,
 			'name' => $part->name === null ? null : MailRows::text($part->name),
-			'declaredMimeType' => MailRows::text($part->type),
+			'declaredMimeType' => MailRows::mime($part->type),
 			'declaredUpperBytes' => $prepared['read']['declaredUpperBytes'],
 			'effectiveMaxBytes' => $prepared['limit'],
 			'budget' => MailSaveMessages::budget($prepared['limit']),

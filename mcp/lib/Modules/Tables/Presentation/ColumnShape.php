@@ -36,10 +36,10 @@ final class ColumnShape {
 		$shaped = [
 			'id' => (int)($data['id'] ?? 0),
 			'tableId' => (int)($data['tableId'] ?? 0),
-			'title' => TablesText::clean($data['title'] ?? ''),
+			'title' => TablesText::display($data['title'] ?? ''),
 			'type' => TablesText::clean($type),
 			'subtype' => TablesText::clean($data['subtype'] ?? ''),
-			'description' => TablesText::clean($data['description'] ?? ''),
+			'description' => TablesText::display($data['description'] ?? '', multiline: true),
 			'mandatory' => (bool)($data['mandatory'] ?? false),
 		];
 		$view = self::viewSettings($data['viewColumnInformation'] ?? null);

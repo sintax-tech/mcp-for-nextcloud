@@ -7,6 +7,8 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Deck\Presentation;
 
+use OCA\Mcp\Platform\Text\VisibleText;
+
 use OCA\Mcp\L10n\Translator;
 use OCA\Mcp\Mcp\Confirmation\PlanText;
 
@@ -21,13 +23,19 @@ final class DeckCommentText {
 	/** @param array<string,mixed> $comment Whitelisted comment data.
 	 * @return array<string,mixed> Comment content and labels neutralized for the response. */
 	public static function comment(array $comment): array {
-		$comment['message'] = self::clean($comment['message']);
-		$comment['author']['display_name'] = self::clean($comment['author']['display_name']);
+		$comment['message'] = VisibleText::markControls($comment['message'], multiline: true);
+		$comment['author']['display_name'] = VisibleText::markControls($comment['author']['display_name']);
 		$comment['mentions'] = array_map(static function (array $mention): array {
 			return isset($mention['display_name'])
-				? array_replace($mention, ['display_name' => self::clean($mention['display_name'])]) : $mention;
+				? array_replace($mention, ['display_name' => VisibleText::markControls($mention['display_name'])]) : $mention;
 		}, $comment['mentions']);
 		return $comment;
+	}
+
+	/** Projects the board's title after the original plan has been signed. */
+	public static function displayPlan(array $plan): array {
+		$plan['board'] = VisibleText::fields($plan['board'], ['title']);
+		return $plan;
 	}
 
 	/** @param array<string,mixed> $plan Signed comment plan.

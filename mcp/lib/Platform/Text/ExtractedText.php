@@ -19,7 +19,7 @@ namespace OCA\Mcp\Platform\Text;
  *    Latin languages (E3, E7, F3...) are also UTF-8 lead bytes, so a guess cannot tell them from a truncated UTF-8
  *    sequence or from binary content, and would turn both into wrong letters. A charset is converted only where the
  *    document declares it ({@see XmlCharset}).
- * Control characters other than tab, line feed, form feed and carriage return are then removed, C1 controls included.
+ * Callers that project text for display can retain the controls so the display pass can mark them.
  */
 final class ExtractedText {
 	/** One valid UTF-8 sequence (RFC 3629): ASCII, or a well-formed multibyte character without surrogates. */
@@ -47,13 +47,14 @@ final class ExtractedText {
 	 * The extracted text as valid UTF-8 without control characters other than tab and line breaks.
 	 *
 	 * @param string $text what the parser returned, in any encoding
+	 * @param bool $preserveControls whether a later display pass will handle the controls
 	 * @return string valid UTF-8
 	 */
-	public static function utf8(string $text): string {
+	public static function utf8(string $text, bool $preserveControls = false): string {
 		if (!mb_check_encoding($text, 'UTF-8')) {
 			$text = self::repaired($text);
 		}
-		return preg_replace(self::CONTROLS, '', $text) ?? $text;
+		return $preserveControls ? $text : (preg_replace(self::CONTROLS, '', $text) ?? $text);
 	}
 
 	/**

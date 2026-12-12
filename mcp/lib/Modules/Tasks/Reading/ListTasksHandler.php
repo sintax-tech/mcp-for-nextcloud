@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Tasks\Reading;
 
+use OCA\Mcp\Platform\Text\VisibleText;
 use OCA\Mcp\Access\Visibility\OutputReferenceFilter;
 
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
@@ -112,6 +113,8 @@ final class ListTasksHandler {
 					break 2;
 				}
 				unset($item['icalendar']);
+				$item = VisibleText::fields($item, ['summary'], ['description']);
+				$item['categories'] = array_map(VisibleText::markControls(...), $item['categories']);
 				$items[] = $item + ['etag' => $row['etag'], 'calendar' => $calendar->path];
 				if ($view !== null) {
 					$rows[] = $view->row($item, $parsed);

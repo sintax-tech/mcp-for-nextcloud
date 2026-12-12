@@ -450,7 +450,7 @@ test('neutralization marks disallowed Cc and Cf with U+FFFD, preserves BOM in la
 	await view.init({ locale: 'en', theme: 'light' }, fullCaps)
 	const htmlAttack = '<img src=x onerror="alert(1)"><script>evil()</script>'
 	const keptShaping = '\uFEFFمی\u200Cخواهم 👨‍👩‍👧 soft\u00ADhyphen'
-	const dirtyBody = keptShaping + '\r\nLine\u202Ebidi\u2066iso\u2069\u200B\u{E0041}\u{E007F}\x00\x07\u0085\twith\uFEFFtab\u2029end ' + htmlAttack
+	const dirtyBody = keptShaping + '\r\nLine\u202Ebidi\u2066iso\u2069\u200B\u{E0041}\u{E007F}\x00\x07\u0085\twith\uFEFFtab\u2029end\rA\rB ' + htmlAttack
 	view.notify('tool-result', unreadResult([room('safe01', '\uFEFFRoom\x07\u202E\u200B\u{E0041} ' + htmlAttack)]))
 	await turn()
 	// Initial BOM preserved in single-line room label, disallowed Cc/Cf marked with U+FFFD, initials ignore BOM.
@@ -463,7 +463,7 @@ test('neutralization marks disallowed Cc and Cf with U+FFFD, preserves BOM in la
 	view.deliver({ id: view.calls().at(-1).id, result })
 	await turn()
 	const preview = view.get('talk-conv-safe01').children[1].children[1].textContent
-	assert.equal(preview, '\uFEFFEve\uFFFD' + htmlAttack + ': ' + keptShaping + '\uFFFD Line\uFFFDbidi\uFFFDiso\uFFFD with\uFFFDtab\uFFFDend ' + htmlAttack)
+	assert.equal(preview, '\uFEFFEve\uFFFD' + htmlAttack + ': ' + keptShaping + ' Line\uFFFDbidi\uFFFDiso\uFFFD with\uFFFDtab\uFFFDend A B ' + htmlAttack)
 
 	view.get('talk-conv-safe01').click(trusted)
 	view.deliver({ id: view.calls().at(-1).id, result })
@@ -472,7 +472,7 @@ test('neutralization marks disallowed Cc and Cf with U+FFFD, preserves BOM in la
 	const authorText = view.get('talk-messages').children[0].children[0].children[0].textContent
 	assert.equal(authorText, '\uFEFFEve\uFFFD' + htmlAttack)
 	const bodyText = view.get('talk-messages').children[0].children[1].textContent
-	assert.equal(bodyText, keptShaping + '\uFFFD\nLine\uFFFDbidi\uFFFDiso\uFFFD\twith\uFFFDtab\uFFFDend ' + htmlAttack)
+	assert.equal(bodyText, keptShaping + '\nLine\uFFFDbidi\uFFFDiso\uFFFD\twith\uFFFDtab\uFFFDend\nA\nB ' + htmlAttack)
 	assert.ok(bodyText.includes('\u200C'))
 	assert.ok(bodyText.includes('\u200D'))
 	assert.ok(bodyText.includes('\u00AD'))

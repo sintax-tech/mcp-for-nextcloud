@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Files\Writing;
 
+use OCA\Mcp\Platform\Text\VisibleText;
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use OCA\Mcp\Access\ResourceScope\FilesAccessGuard;
 use OCA\Mcp\Platform\FileAccess\LockAwareWrite;
@@ -78,7 +79,7 @@ final class ContentCommit {
 				'etag' => (string)$node->getEtag(),
 				'access' => $this->access->describe($node, $userId),
 				'backup' => $copy,
-				'diff' => UnifiedDiff::between($before, $content),
+				'diff' => VisibleText::markControls(UnifiedDiff::between($before, $content), multiline: true),
 			];
 		} catch (PolicyUnavailable $e) {
 			throw $e;

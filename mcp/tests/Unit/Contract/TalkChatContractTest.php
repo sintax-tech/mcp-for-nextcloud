@@ -87,11 +87,11 @@ final class TalkChatContractTest extends TestCase {
 	}
 
 	/** @return void Neutralization keeps tabs, LF, ZWNJ, ZWJ, soft hyphen and initial BOM; marks disallowed Cc and Cf with U+FFFD without dropping them. */
-	public function testNeutralizationFollowsUp4RuleWithoutAlteringTextFallback(): void {
+	public function testCardAndModelTextUseTheSameNeutralization(): void {
 		$tagPayload = "\u{E0041}\u{E0042}\u{E007F}";
 		$keptShaping = "\u{FEFF}می\u{200C}خواهم 👨‍👩‍👧 soft\u{00AD}hyphen";
 		$dirtyName = "\u{FEFF}Equipe\u{202E}TI\u{200B}a\x07b{$tagPayload}\u{FEFF}2\u{2028}ok";
-		$dirtyBody = "{$keptShaping}\r\nLinha\u{2066}bidi\u{2069}\u{061C}\u{200F}\u{200B}{$tagPayload}x\x00y\u{0085}\tcom\u{FEFF}tab\u{2029}fim";
+		$dirtyBody = "{$keptShaping}\r\nLinha\u{2066}bidi\u{2069}\u{061C}\u{200F}\u{200B}{$tagPayload}x\x00y\u{0085}\tcom\u{FEFF}tab\u{2029}fim\rOutra\rLinha";
 		$room = new TalkContractRoom('safe99', $dirtyName, lastActivity: 1700000200, lastMessageId: 5);
 		$participant = new TalkContractParticipant(unread: 1, lastRead: 4);
 		$comment = $this->comment('5', 'comment', $dirtyBody, 'bob', 1700000200);
@@ -102,6 +102,7 @@ final class TalkChatContractTest extends TestCase {
 		self::assertSame($listFallback['content'], $listView['content']);
 		$projectedName = $listView['structuredContent']['talk']['conversations'][0]['displayName'];
 		self::assertSame("\u{FEFF}Equipe\u{FFFD}TI\u{FFFD}a\u{FFFD}b\u{FFFD}2\u{FFFD}ok", $projectedName);
+		self::assertSame($projectedName, json_decode($listFallback['content'][0]['text'], true, 512, JSON_THROW_ON_ERROR)['conversations'][0]['displayName']);
 		self::assertStringStartsWith("\u{FEFF}", $projectedName);
 		self::assertSame(1, substr_count($projectedName, "\u{FEFF}"));
 
@@ -109,7 +110,8 @@ final class TalkChatContractTest extends TestCase {
 		$readView = $registry->call('talk_read_unread', ['conversation_token' => 'safe99'], 'alice', true);
 		self::assertSame($readFallback['content'], $readView['content']);
 		$projected = $readView['structuredContent']['talk']['messages'][0]['text'];
-		self::assertSame("{$keptShaping}\u{FFFD}\nLinha\u{FFFD}bidi\u{FFFD}x\u{FFFD}y\u{FFFD}\tcom\u{FFFD}tab\u{FFFD}fim", $projected);
+		self::assertSame("{$keptShaping}\nLinha\u{FFFD}bidi\u{FFFD}x\u{FFFD}y\u{FFFD}\tcom\u{FFFD}tab\u{FFFD}fim\nOutra\nLinha", $projected);
+		self::assertSame($projected, json_decode($readFallback['content'][0]['text'], true, 512, JSON_THROW_ON_ERROR)['messages'][0]['text']);
 		self::assertSame("\u{FEFF}Ana\u{FFFD}Silva", TalkText::line("\u{FEFF}Ana\x00Silva"));
 		self::assertSame("a\u{FFFD}b", TalkText::message("a\x00b"));
 		self::assertStringContainsString("\u{200C}", $projected);

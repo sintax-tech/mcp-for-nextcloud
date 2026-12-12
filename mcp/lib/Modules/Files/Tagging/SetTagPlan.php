@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Files\Tagging;
 
+use OCA\Mcp\Platform\Text\VisibleText;
 use OCA\Mcp\Access\ResourceScope\FilesAccessGuard;
 use OCA\Mcp\Mcp\Confirmation\PlanState;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
@@ -77,11 +78,11 @@ final class SetTagPlan {
 			$now = in_array($tag['id'], array_column($current, 'id'), true);
 			[$before, $after] = VisibleAssignments::of($current, $tag, $assigned);
 			$confirmation = $info['scope'] === NodeAccessInfo::PERSONAL ? null : $this->shared->request($info, $path);
-			$plan = ['action' => self::TOOL, 'path' => $path, 'isDir' => NodeAccess::isFolder($node), 'tag' => $tag,
+			$plan = ['action' => self::TOOL, 'path' => $path, 'isDir' => NodeAccess::isFolder($node), 'tag' => FileTagList::display($tag),
 				'change' => $assigned ? 'assign' : 'remove', 'assigned_now' => $now, 'nothing_to_do' => $now === $assigned,
-				'tags_now' => $before, 'tags_after' => $after,
+				'tags_now' => array_map(FileTagList::display(...), $before), 'tags_after' => array_map(FileTagList::display(...), $after),
 				'access' => $info, 'shared' => $confirmation === null ? [] : [$confirmation], 'requiresSharedConfirmation' => $confirmation !== null,
-				'recoverable' => true, 'message' => CommonMessages::planNothingChanged()];
+				'recoverable' => true, 'message' => CommonMessages::planNothingChanged()] + VisibleText::displayPath($path);
 			// The visible tags shown, by ID and name, belong to the approved plan: any change of them makes the plan stale.
 			$shown = ['file' => $fileId, 'path' => $path, 'tag' => $tag, 'assigned' => $assigned, 'now' => $now, 'scope' => $info['scope'],
 				'tags_now' => $before, 'tags_after' => $after];

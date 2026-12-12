@@ -20,10 +20,10 @@ final class NewsTextTest extends TestCase {
 		self::assertSame("Hello world\n\tline\nend?!", NewsText::clean($raw));
 	}
 
-	/** @return void Labels collapse whitespace, strip bidi chars, preserve null, and bound length. */
+	/** @return void Labels mark controls, preserve null, and bound length. */
 	public function testLabelHandlesNullControlCharsAndMaxLength(): void {
 		self::assertNull(NewsText::label(null));
-		self::assertSame('Feed Title Next', NewsText::label("  Feed\u{202E}\n\tTitle\r\nNext  "));
+		self::assertSame('Feed�Title�Next', NewsText::label("  Feed\u{202E}\n\tTitle\r\nNext  "));
 		$long = str_repeat('a', NewsText::MAX_LABEL_CHARS + 50);
 		self::assertSame(NewsText::MAX_LABEL_CHARS, mb_strlen((string)NewsText::label($long), 'UTF-8'));
 	}
@@ -35,7 +35,7 @@ final class NewsTextTest extends TestCase {
 			. '<ul><li>First</li><li>Second</li></ul>';
 		$full = NewsText::body($html);
 		self::assertFalse($full['truncated']);
-		self::assertSame("Headline\n\nAlpha & Beta\nGamma <tag>\n\nFirst\n\nSecond", $full['text']);
+		self::assertSame("Headline�\n\nAlpha & Beta\nGamma <tag>\n\nFirst\n\nSecond", $full['text']);
 		self::assertSame(mb_strlen($full['text'], 'UTF-8'), $full['totalChars']);
 
 		$clipped = NewsText::body($html, 8);
@@ -46,6 +46,11 @@ final class NewsTextTest extends TestCase {
 		self::assertSame(['text' => '', 'truncated' => false, 'totalChars' => 0], NewsText::body(null));
 		self::assertSame(['text' => '', 'truncated' => false, 'totalChars' => 0], NewsText::body("  \n "));
 		self::assertSame('H', NewsText::body('<p>Hello</p>', 0)['text']);
+	}
+
+	public function testEncodedHiddenCharactersAreMarkedAsOneRun(): void {
+		$html = '<p>Visible&#x200B;&#xE0041;&#x202E;&#x2028;</p><p>می&#x200C;روم 👩&#x200D;💻 soft&shy;hyphen</p>';
+		self::assertSame("Visible�\n\nمی\u{200C}روم 👩\u{200D}💻 soft\u{00AD}hyphen", NewsText::body($html)['text']);
 	}
 
 	/** @return iterable<string, array{string,string}> Malformed HTML and non-textual nodes. */

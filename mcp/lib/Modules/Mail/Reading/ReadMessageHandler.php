@@ -80,16 +80,16 @@ final class ReadMessageHandler {
 		$row += [
 			'bcc' => $this->rows->addresses($message->getBcc()),
 			'replyTo' => $this->rows->addresses($imap->getReplyTo()),
-			'messageId' => MailRows::text((string)($message->getMessageId() ?? '')),
-			'inReplyTo' => MailRows::text((string)($message->getInReplyTo() ?? '')),
+			'messageId' => (string)($message->getMessageId() ?? ''),
+			'inReplyTo' => (string)($message->getInReplyTo() ?? ''),
 			'encrypted' => (bool)$imap->isEncrypted(),
 			'signed' => (bool)$imap->isSigned(),
 			'body' => $body,
 			'attachmentCount' => count($attachments),
 			'attachments' => array_map(static fn (array $attachment): array => [
-				'id' => MailRows::text((string)($attachment['id'] ?? '')),
+				'id' => (string)($attachment['id'] ?? ''),
 				'name' => isset($attachment['fileName']) ? MailRows::text((string)$attachment['fileName']) : null,
-				'mimeType' => MailRows::text((string)($attachment['mime'] ?? '')),
+				'mimeType' => MailRows::mime((string)($attachment['mime'] ?? '')),
 				'size' => isset($attachment['size']) ? (int)$attachment['size'] : null,
 			], $parts),
 		];

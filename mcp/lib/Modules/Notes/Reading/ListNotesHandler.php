@@ -57,7 +57,7 @@ final class ListNotesHandler {
 			return [];
 		}
 		$notes = array_map(
-			fn (File $note): array => $this->notes->info($note, $root) + ['access' => $this->accessInfo->describe($note, $userId)],
+			fn (File $note): array => $this->notes->displayInfo($note, $root) + ['access' => $this->accessInfo->describe($note, $userId)],
 			$this->notes->all($root),
 		);
 		usort($notes, static fn (array $a, array $b): int => $b['modified'] <=> $a['modified']);

@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Files\Editing;
 
+use OCA\Mcp\Platform\Text\VisibleText;
 use OCA\Mcp\Access\ResourceScope\FilesAccessGuard;
 use OCA\Mcp\Mcp\Tools\Validation\ArgumentValidationException;
 use OCA\Mcp\Platform\FileAccess\LockAwareWrite;
@@ -90,7 +91,7 @@ final class ReplaceFileHandler {
 			// UniqueSnippet only answers for a snippet found, and replaced, exactly once.
 			'snippet' => ['occurrences' => 1, 'replaced' => 1],
 			'size' => ['before' => (int)$file->getSize(), 'after' => strlen($updated)],
-			'diff' => UnifiedDiff::between($this->extractor->read($file)['text'], $updated),
+			'diff' => VisibleText::markControls(UnifiedDiff::between($this->extractor->read($file)['text'], $updated), multiline: true),
 			'message' => EditingMessages::planReplace(),
 		]);
 	}

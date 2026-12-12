@@ -200,7 +200,8 @@ final class OdsTextTest extends TestCase {
 	/** Bidi overrides, isolates, marks and control characters never reach the text, in a sheet name or a cell. */
 	public function testBidiAndControlsAreNeutralized(): void {
 		$text = $this->read($this->sheet("Ab\u{202E}a\u{2066}\u{200F}", $this->row("x\u{202A}y\u{061C}z\u{200E}", 'a&#127;b&#x9F;c')));
-		self::assertSame("## Aba\nxyz\tabc", $text);
+		$display = \OCA\Mcp\Mcp\Tools\Results\DocumentDisplay::mark(['text' => $text]);
+		self::assertSame("## Ab�a�\nx�y�z�\ta�b�c", $display['text']);
 	}
 
 	/** A document with a DTD is refused: no entity is declared, expanded or loaded. */

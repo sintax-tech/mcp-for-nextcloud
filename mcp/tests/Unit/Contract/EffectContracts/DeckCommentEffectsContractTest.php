@@ -53,6 +53,7 @@ final class DeckCommentEffectsContractTest extends TestCase {
 	/** @var list<string> Scope of available board IDs. */
 	private array $scope = ['7'];
 	private string $member = 'bob';
+	private string $boardTitle = 'Board';
 	private bool $failReadback = false;
 	private int $writes = 0;
 
@@ -95,9 +96,19 @@ final class DeckCommentEffectsContractTest extends TestCase {
 		self::assertTrue($first['comments'][0]['is_reply']);
 		self::assertNull($first['comments'][0]['reply_to']);
 		$second = $this->payload('deck_list_comments', ['card_id' => 70, 'limit' => 1, 'offset' => 1]);
-		self::assertSame('Unsafe text', $second['comments'][0]['message']);
+		self::assertSame('Unsafe� text', $second['comments'][0]['message']);
 		self::assertNull($second['next_offset']);
 		self::assertSame([], $this->payload('deck_list_comments', ['card_id' => 70, 'offset' => 200])['comments']);
+	}
+
+	public function testMarkedBoardTitleStillConfirmsTheOriginalPlan(): void {
+		$this->boardTitle = "Road\u{200B}\u{E0041}map\u{202E} title\u{2028}";
+		$plan = $this->gate->call('deck_create_comment', self::ARGS)['body']->result;
+		self::assertSame('Road�map� title�', $plan->structuredContent->board->title);
+		self::assertStringContainsString('Road�map� title�', $plan->content[0]->text);
+		$written = $this->payload('deck_create_comment', self::ARGS + ['plan_state' => $plan->structuredContent->plan_state, 'confirm' => true]);
+		self::assertTrue($written['confirmed']);
+		self::assertSame(['card' => 70, 'message' => 'Hello @bob', 'parent' => 11], $this->rows[19]);
 	}
 
 	/** @return void Scope, protection and missing-card refusals answer identically across read and preview. */
@@ -186,7 +197,7 @@ final class DeckCommentEffectsContractTest extends TestCase {
 	private function nativeServices(): array {
 		$boards = $this->createMock(BoardMapper::class);
 		$boards->method('find')->with(7, false, true)->willReturn(new Board(['id' => 7, 'owner' => self::ACTOR,
-			'title' => 'Board', 'acl' => [new Acl(['participant' => $this->member])]]));
+			'title' => $this->boardTitle, 'acl' => [new Acl(['participant' => $this->member])]]));
 		$native = $this->createMock(CommentService::class);
 		$native->method('getFormatted')->willReturnCallback(function (int $card, int $id): array {
 			if (($this->rows[$id]['card'] ?? null) !== $card) {

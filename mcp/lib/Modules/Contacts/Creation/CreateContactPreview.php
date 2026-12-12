@@ -73,7 +73,7 @@ final class CreateContactPreview {
 			'addressbook' => (array)$book,
 			'etag' => null,
 			'before' => null,
-			'after' => $this->cards->item($card),
+			'after' => $this->cards->displayItem($card),
 			'shared' => $this->notice->shared($book, $userId),
 			'recoverable' => false,
 			'consequence' => Translator::t('Contacts have no native trash or edit history; review the changes carefully.'),

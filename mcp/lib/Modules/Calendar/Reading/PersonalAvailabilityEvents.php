@@ -7,6 +7,8 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Calendar\Reading;
 
+use OCA\Mcp\Platform\Text\VisibleText;
+
 use DateTimeImmutable;
 use OCA\Mcp\Modules\Calendar\AvailabilityIntervals;
 use OCA\Mcp\Modules\Calendar\Integration\SchedulingAddresses;
@@ -91,8 +93,8 @@ final class PersonalAvailabilityEvents {
 							if (isset($informative[$key]) && (!$owned || $informative[$key]['owned'])) continue;
 							$titleHidden = $this->classification->visibilityOf($event, $object, $calendar, $uid) !== Classification::FULL;
 							$informative[$key] = [
-								'range' => $range, 'title' => $titleHidden ? '' : (string)($event->SUMMARY ?? ''),
-								'title_hidden' => $titleHidden, 'calendar' => $calendar->name, 'reason' => $state, 'owned' => $owned,
+								'range' => $range, 'title' => $titleHidden ? '' : VisibleText::markControls((string)($event->SUMMARY ?? '')),
+								'title_hidden' => $titleHidden, 'calendar' => VisibleText::markControls($calendar->name), 'reason' => $state, 'owned' => $owned,
 							];
 						}
 					}

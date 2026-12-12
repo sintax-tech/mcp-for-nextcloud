@@ -7,11 +7,12 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\News\Presentation;
 
+use OCA\Mcp\Platform\Text\VisibleText;
+
 /**
  * Neutralizes untrusted feed metadata and converts feed HTML bodies into inert plain text.
  *
- * Bidirectional formatting controls (U+061C, U+200E–U+200F, U+202A–U+202E, U+2066–U+2069), C0/C1 control
- * characters (except tab and line feed in body text), and unsafe URL schemes are removed or rejected.
+ * Invisible controls are marked in text, and URLs are checked separately before they are returned.
  */
 final class NewsText {
 	/** Maximum plain-text body characters returned by news_read_item. */
@@ -52,8 +53,7 @@ final class NewsText {
 		if ($text === null) {
 			return null;
 		}
-		$cleaned = self::clean($text);
-		$singleLine = trim((string)(preg_replace('/[\r\n\t]+/', ' ', $cleaned) ?? $cleaned));
+		$singleLine = trim(VisibleText::markControls($text));
 		return mb_substr($singleLine, 0, self::MAX_LABEL_CHARS, 'UTF-8');
 	}
 
@@ -69,7 +69,7 @@ final class NewsText {
 		$byteLimit = min(self::MAX_HTML_BYTES, max(self::MIN_HTML_BYTES, $limit * 8));
 		$sourceClipped = $html !== null && strlen($html) > $byteLimit;
 		$prefix = $sourceClipped ? substr($html, 0, $byteLimit) : ($html ?? '');
-		$text = $prefix === '' ? '' : self::clean(NewsHtml::text(mb_scrub($prefix, 'UTF-8')));
+		$text = $prefix === '' ? '' : VisibleText::markControls(NewsHtml::text(mb_scrub($prefix, 'UTF-8')), multiline: true);
 		$total = mb_strlen($text, 'UTF-8');
 		return [
 			'text' => $total > $limit ? mb_substr($text, 0, $limit, 'UTF-8') : $text,

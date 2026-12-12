@@ -7,6 +7,8 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Calendar\Presentation;
 
+use OCA\Mcp\Platform\Text\VisibleText;
+
 use DateTimeImmutable;
 use DateTimeZone;
 use Sabre\VObject\Component\VEvent;
@@ -35,10 +37,10 @@ final class EventMapper {
 		$busy = $visibility === Classification::BUSY;
 		$item = [
 			'uid' => (string)($event->UID ?? ''),
-			'summary' => $busy ? self::BUSY_SUMMARY : (string)($event->SUMMARY ?? ''),
+			'summary' => $busy ? self::BUSY_SUMMARY : VisibleText::markControls((string)($event->SUMMARY ?? '')),
 			'start' => $this->format($start, $allDay),
 			'end' => $this->format($end, $allDay),
-			'location' => $busy ? '' : (string)($event->LOCATION ?? ''),
+			'location' => $busy ? '' : VisibleText::markControls((string)($event->LOCATION ?? '')),
 			'allDay' => $allDay,
 			'availability' => \OCA\Mcp\Modules\Calendar\Composing\EventAvailability::read($event),
 		];

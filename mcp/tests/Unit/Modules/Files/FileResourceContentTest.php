@@ -35,10 +35,23 @@ final class FileResourceContentTest extends FilesToolsTestCase {
 
 	/** @return iterable<string,array{string}> file bodies exposed by resources/read */
 	public static function pureFileBodies(): iterable {
-		yield 'normal' => ["# Plain\r\n"];
-		yield 'bom' => ["\u{FEFF}# BOM\r\n😀"];
+		yield 'normal' => ["# Plain\n"];
+		yield 'bom' => ["\u{FEFF}# BOM\n😀"];
 		yield 'truncated' => [str_repeat('a', ResourceRegistry::MAX_TEXT_CHARS - 1) . '😀tail'];
 		yield 'invalid' => ["Jo\xE3o"];
+	}
+
+	public function testResourceMarksControlsAndKeepsItsUri(): void {
+		$path = "hidden\u{200B}.txt";
+		$this->tree->addFile('/alice/files/' . $path, "A\u{200B}\u{E0041}\u{202E}B\r\n", 'text/plain');
+		$uri = 'nc://files/' . rawurlencode($path);
+		$item = $this->registry->read($uri, 'alice')['contents'][0];
+		self::assertSame($uri, $item['uri']);
+		self::assertSame("A�B\n", $item['text']);
+		self::assertSame('/hidden�.txt', $item['_meta']['displayPath']);
+		self::assertFalse($item['_meta']['lossless']);
+		self::assertSame(4, $item['_meta']['returned_characters']);
+		self::assertArrayHasKey('literalness_notice', $item['_meta']);
 	}
 
 	/** @param string $bytes stored file bytes @return void */

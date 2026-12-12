@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Forms\Editing;
 
+use OCA\Mcp\Platform\Text\VisibleText;
 use OCA\Mcp\Modules\Forms\Presentation\EditMessages;
 use OCA\Mcp\Modules\Forms\Integration\EditState;
 
@@ -36,7 +37,7 @@ final class EditReceipt {
 		$complete = $responseValid && $updated && $target === $effect['expected'] && $lock && $metadata && $after['header']['state'] === $before['header']['state'] && $after['header']['owner'] === $before['header']['owner'];
 		return ['status' => $complete ? 'applied' : ($changed ? 'partial' : 'uncertain'), 'nativeCallAttempted' => true,
 			'target' => ['formId' => $r['form_id'], 'questionId' => $r['question_id']] + ($r['option'] ? ['optionId' => $r['option_id']] : []),
-			'observed' => $observed, 'matchesRequestedEffect' => $matched,
+			'observed' => VisibleText::fields($observed, ['name'], ['text', 'description']), 'matchesRequestedEffect' => $matched,
 			'lock' => ['nativeDurationSeconds' => 900, 'actorLockObserved' => $lock, 'lastUpdated' => $after['header']['lastUpdated'], 'lastUpdatedInAttemptWindowObserved' => $updated, 'unlockAttempted' => false],
 			'confirmation' => $r['option'] ? null : ['selected_for_confirmation' => $after['header']['selector'] === $r['question_id'],
 				'confirmation_enabled_on_form' => $after['header']['confirmationEnabled'], 'confirmation_allowed_by_app' => $after['header']['confirmationAllowedByApp'], 'eligible_recipient_question' => EditState::email($after['question']),

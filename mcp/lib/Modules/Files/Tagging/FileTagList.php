@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Files\Tagging;
 
+use OCA\Mcp\Platform\Text\VisibleText;
 use DOMElement;
 use DOMXPath;
 use OCA\Mcp\Modules\Files\Reading\MultistatusDocument;
@@ -55,6 +56,11 @@ final class FileTagList {
 			];
 		}
 		return $tags;
+	}
+
+	/** A tag name is also accepted as a lookup argument. Keep that exact value available. */
+	public static function display(array $row): array {
+		return $row + VisibleText::companion($row['name'], 'displayName');
 	}
 
 	/**

@@ -38,7 +38,11 @@ final class OfficeTextTest extends TestCase {
 	/** A break inside a cell stays on its row, and bidi or control characters never reach the text. */
 	public function testXlsxCellTextIsFlatAndNeutralized(): void {
 		$sheet = '<row r="1"><c r="A1" t="inlineStr"><is><t xml:space="preserve">linha 1' . "\n" . "linha\u{202E}2\t" . '&#127;</t></is></c></row>';
-		self::assertSame("## Sx\nlinha 1 / linha2", $this->tool($this->xlsx(["S\u{2066}x" => $sheet]), 'a.xlsx')['text']);
+		$extracted = $this->tool($this->xlsx(["S\u{2066}x" => $sheet]), 'a.xlsx');
+		$display = \OCA\Mcp\Mcp\Tools\Results\DocumentDisplay::mark($extracted);
+		self::assertSame("## S�x\nlinha 1 / linha�2 �", $display['text']);
+		self::assertSame('document_extraction', $display['lossless_reason']);
+		self::assertArrayHasKey('literalness_notice', $display);
 	}
 
 	/** `_xHHHH_` escapes of shared, inline and formula strings are decoded; `_x005F_` keeps a literal escape; pairs join. */
@@ -351,7 +355,8 @@ final class OfficeTextTest extends TestCase {
 			[$broken . $table, null],
 		]);
 		$result = $this->tool($pptx, 'deck.pptx');
-		self::assertSame("## Slide 1\nAbertura\nPonto 1\nPonto 2\nNotes:\nFalar devagar\n\n## Slide 2\nLinha 1 / Linha 2\nCélula", $result['text']);
+		$display = \OCA\Mcp\Mcp\Tools\Results\DocumentDisplay::mark($result);
+		self::assertSame("## Slide 1\nAbertura\nPonto� 1\nPonto 2\nNotes:\nFalar devagar\n\n## Slide 2\nLinha 1 / Linha 2\nCélula", $display['text']);
 		self::assertSame('pptx', $result['extraction_method']);
 		self::assertSame($result['text'], $this->extractor()->extractBytes($pptx, 'deck.pptx', OfficeDocumentText::PPTX), 'nc://files reads the same text');
 	}

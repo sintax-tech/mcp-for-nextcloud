@@ -7,6 +7,8 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Talk\Reading;
 
+use OCA\Mcp\Platform\Text\VisibleText;
+
 use InvalidArgumentException;
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use OCA\Mcp\Modules\Talk\Failures\ConversationAccessException;
@@ -126,7 +128,7 @@ final class UnreadMessages {
 		$last = $messages === [] ? null : (int)$messages[count($messages) - 1]['id'];
 
 		return [
-			'conversation' => ['token' => $conversation->token(), 'displayName' => $conversation->displayName()],
+			'conversation' => ['token' => $conversation->token(), 'displayName' => VisibleText::markControls($conversation->displayName())],
 			'lastReadMessage' => $baseline,
 			'messages' => $messages,
 			'nextCursor' => $more && $last !== null

@@ -6,6 +6,8 @@
 declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Talk\Writing;
+
+use OCA\Mcp\Platform\Text\VisibleText;
 use OCA\Mcp\Modules\Talk\{Presentation\ActorNames, Attachments\AttachmentAccess, Attachments\AttachmentMessage, Locating\Conversation, Failures\ConversationAccessException, Locating\DirectContact, Failures\FileAccessException, Attachments\FileSharer, Groups\GroupCreator, Presentation\Messages, Failures\TalkUnavailableException};
 use InvalidArgumentException;
 use OCP\Comments\IComment;
@@ -164,7 +166,7 @@ class WritePreview {
 			'action' => 'talk_message_user',
 			'target' => $target->describe(),
 			'draft' => ['message' => $text],
-			'message' => \OCA\Mcp\Modules\Talk\Presentation\TalkPlanMessages::confirmationInstructionTarget($target->displayName),
+			'message' => \OCA\Mcp\Modules\Talk\Presentation\TalkPlanMessages::confirmationInstructionTarget(VisibleText::markControls($target->displayName)),
 		];
 	}
 
@@ -229,7 +231,7 @@ class WritePreview {
 	 * @return array{requiresConfirmation:true, action:string, conversation:array{token:string, displayName:string, file?:array{fileId:int, name:string, path:string}}, draft:array<string, mixed>, message:string}
 	 */
 	private function payload(string $action, Conversation $conversation, array $draft): array {
-		$displayName = $conversation->displayName();
+		$displayName = VisibleText::markControls($conversation->displayName());
 
 		return [
 			'requiresConfirmation' => true,
@@ -260,6 +262,6 @@ class WritePreview {
 			$text = '[' . $envelope['message'] . ']';
 		}
 
-		return mb_substr(trim($text), 0, self::EXCERPT_MAX_LENGTH);
+		return VisibleText::markControls(mb_substr(trim($text), 0, self::EXCERPT_MAX_LENGTH), multiline: true);
 	}
 }

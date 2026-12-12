@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Deck\Cloning;
 
+use OCA\Mcp\Platform\Text\VisibleText;
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Modules\Deck\DeckExecutionContext;
 use OCA\Mcp\Modules\Deck\Presentation\DeckCloneMessages;
@@ -52,14 +53,14 @@ final class CloneCardPreview {
 		$existing = $target === null ? [] : array_column($target['labels'], 'title');
 		return [
 			'action' => CloneCardHandler::TOOL,
-			'card' => ['id' => $source->id, 'title' => $source->title, 'color' => $source->color, 'owner' => $source->owner,
-				'ownerDisplayName' => $this->name($source->owner), 'labels' => $source->labelTitles(),
+			'card' => ['id' => $source->id, 'title' => VisibleText::markControls($source->title), 'color' => $source->color, 'owner' => $source->owner,
+				'ownerDisplayName' => $this->name($source->owner), 'labels' => array_map(VisibleText::markControls(...), $source->labelTitles()),
 				'assignees' => array_map(fn (string $uid): string => $this->name($uid), $source->assignees)],
 			'origin' => $origin,
 			'destination' => $destination,
 			'sameList' => $source->stackId === $stackId,
 			'crossBoard' => $crossBoard,
-			'labelsCreated' => $crossBoard === true && $target['manage'] ? array_values(array_diff($source->labelTitles(), $existing)) : [],
+			'labelsCreated' => $crossBoard === true && $target['manage'] ? array_values(array_map(VisibleText::markControls(...), array_diff($source->labelTitles(), $existing))) : [],
 			'labelsNeedManage' => $crossBoard === true && !$target['manage'],
 			'foreignOwner' => $source->owner !== $userId,
 			'colorStep' => $source->color !== null,
@@ -90,7 +91,7 @@ final class CloneCardPreview {
 		$owner = (string)($board?->getOwner() ?? '');
 		return ['stackId' => $source->stackId,
 			'list' => (new \OCA\Mcp\Modules\Deck\Integration\DeckPlanProjection($gateway))->listTitle($userId, $source->stackId),
-			'board' => (string)($board?->getTitle() ?? ''), 'owner' => $owner, 'ownerDisplayName' => $owner === '' ? '' : $this->name($owner),
+			'board' => VisibleText::markControls((string)($board?->getTitle() ?? '')), 'owner' => $owner, 'ownerDisplayName' => $owner === '' ? '' : $this->name($owner),
 			'shared' => $owner !== $userId];
 	}
 
@@ -100,6 +101,6 @@ final class CloneCardPreview {
 	 */
 	private function name(string $uid): string {
 		$name = $this->users?->get($uid)?->getDisplayName();
-		return is_string($name) && $name !== '' ? $name : $uid;
+		return is_string($name) && $name !== '' ? VisibleText::markControls($name) : VisibleText::markControls($uid);
 	}
 }

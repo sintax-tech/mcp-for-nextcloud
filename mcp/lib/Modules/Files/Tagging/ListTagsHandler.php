@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Files\Tagging;
 
+use OCA\Mcp\Platform\Text\VisibleText;
 use OCA\Mcp\Access\ResourceScope\FilesAccessGuard;
 use OCA\Mcp\Mcp\Tools\Results\ToolResult;
 use OCA\Mcp\Modules\Files\FilesCallContext;
@@ -43,7 +44,8 @@ final class ListTagsHandler {
 		$path = PathGuard::normalize((string)$arguments['path']);
 		return $this->context->run($userId, function (Folder $root) use ($path, $userId): array {
 			$answer = $this->dav->tags($userId, (int)TagTarget::node($root, $path, $this->guard)->getId());
-			return ToolResult::json(['path' => $path, 'tags' => FileTagList::parse((string)$answer->body, $this->guard->getHiddenTagIds())]);
+			$tags = FileTagList::parse((string)$answer->body, $this->guard->getHiddenTagIds());
+			return ToolResult::json(['path' => $path, 'tags' => array_map(FileTagList::display(...), $tags)] + VisibleText::displayPath($path));
 		});
 	}
 }

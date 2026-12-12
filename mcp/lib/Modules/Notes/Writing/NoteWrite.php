@@ -89,7 +89,7 @@ final class NoteWrite {
 	 */
 	public function described(?Folder $root, string $userId, array $arguments): array {
 		$note = $this->notes->find($root, $arguments['id']);
-		return $this->notes->info($note, $root) + ['access' => $this->accessInfo->describe($note, $userId)];
+		return $this->notes->displayInfo($note, $root) + ['access' => $this->accessInfo->describe($note, $userId)];
 	}
 
 	/**

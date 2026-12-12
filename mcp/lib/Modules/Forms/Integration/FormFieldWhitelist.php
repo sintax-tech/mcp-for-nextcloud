@@ -40,14 +40,14 @@ final class FormFieldWhitelist {
 		$result['links'] = ['direct' => $this->direct->of($form, $service, $permissions)];
 		if ($structure) {
 			$result += array_intersect_key($native, array_flip(['isAnonymous', 'submitMultiple', 'allowEditSubmissions', 'canSubmit', 'isMaxSubmissionsReached']));
-			$result['description'] = FormsText::clean($native['description'] ?? '');
-			$result['submissionMessage'] = FormsText::clean($native['submissionMessage'] ?? '');
+			$result['description'] = FormsText::clean($native['description'] ?? '', multiline: true);
+			$result['submissionMessage'] = FormsText::clean($native['submissionMessage'] ?? '', multiline: true);
 			$result['questions'] = $this->questions->of($native['questions']);
 		}
 		if ($service->canEditForm($form)) {
 			$result += array_intersect_key($native, array_flip(['access', 'showExpiration', 'maxSubmissions', 'lockedBy', 'lockedUntil', 'allowComments', 'confirmationEmailEnabled', 'confirmationEmailSubject', 'confirmationEmailBody']));
-			foreach (['lockedBy', 'confirmationEmailSubject', 'confirmationEmailBody'] as $key) {
-				if (isset($result[$key])) { $result[$key] = FormsText::clean($result[$key]); }
+			foreach (['confirmationEmailSubject', 'confirmationEmailBody'] as $key) {
+				if (isset($result[$key])) { $result[$key] = FormsText::clean($result[$key], multiline: $key === 'confirmationEmailBody'); }
 			}
 			$result['links']['public'] = $this->public->of($service->getShares((int)$form->getId()));
 		}

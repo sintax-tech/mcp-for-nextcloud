@@ -53,7 +53,7 @@ final class ToolTextContent {
 		try {
 			if ($method === 'xlsx' || $method === 'pptx') {
 				$office = $this->extractor->office($bytes, $method);
-				return ['text' => trim(\OCA\Mcp\Platform\Text\ExtractedText::utf8($office['text'])), 'extraction_method' => $method,
+				return ['text' => trim(\OCA\Mcp\Platform\Text\ExtractedText::utf8($office['text'], preserveControls: true), " \t\n"), 'extraction_method' => $method,
 					'lossless' => false, 'lossless_reason' => 'document_extraction'] + array_diff_key($office, ['text' => true]);
 			}
 			$text = $this->extractor->extractBytes($bytes, $name, $mime, $limit, true);

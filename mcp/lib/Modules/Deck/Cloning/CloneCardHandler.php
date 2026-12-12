@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Deck\Cloning;
 
+use OCA\Mcp\Platform\Text\VisibleText;
 use Closure;
 use OCA\Mcp\Modules\Deck\Integration\CardColors;
 use OCA\Mcp\Modules\Deck\Integration\CardCriteria;
@@ -138,7 +139,7 @@ final class CloneCardHandler extends \OCA\Mcp\Modules\Deck\AbstractHandler {
 			$warnings[] = DeckCloneMessages::assigneesMissing();
 		}
 		return ['cloned' => true, 'originId' => $source->id] + $this->formatter->cardWithLabels($copy)
-			+ ['colorApplied' => $colorApplied, 'missingLabels' => $missingLabels, 'missingAssignees' => $missingAssignees]
+			+ ['colorApplied' => $colorApplied, 'missingLabels' => array_map(VisibleText::markControls(...), $missingLabels), 'missingAssignees' => $missingAssignees]
 			+ ($warnings === [] ? [] : ['warnings' => $warnings]);
 	}
 

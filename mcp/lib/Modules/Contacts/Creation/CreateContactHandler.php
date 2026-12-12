@@ -65,7 +65,7 @@ final class CreateContactHandler {
 		$written = $this->access->row($book->id, $prepared['uri']);
 
 		return ToolResult::json(
-			$this->cards->item($this->cards->parse($written['data'])) + [
+			$this->cards->displayItem($this->cards->parse($written['data'])) + [
 				'uri' => $written['uri'],
 				'etag' => $written['etag'],
 				'addressbook' => $book->path,

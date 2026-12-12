@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Files\Tagging;
 
+use OCA\Mcp\Platform\Text\VisibleText;
 use OCA\Mcp\Access\ResourceScope\FilesAccessGuard;
 use OCA\Mcp\Modules\Files\Presentation\TaggingMessages;
 use OCA\Mcp\Modules\Files\Reading\FileMetadataDav;
@@ -59,7 +60,8 @@ final class SetTagReceipt {
 			$now === null => [null, self::UNCERTAIN],
 			default => [false, self::NOT_CHANGED],
 		};
-		$receipt = ['changed' => $changed, 'outcome' => $outcome, 'path' => $built['path'], 'tag' => $built['tag'], 'assigned' => $now, 'tags' => $tags];
+		$receipt = ['changed' => $changed, 'outcome' => $outcome, 'path' => $built['path'], 'tag' => FileTagList::display($built['tag']),
+			'assigned' => $now, 'tags' => $tags === null ? null : array_map(FileTagList::display(...), $tags)] + VisibleText::displayPath($built['path']);
 		if ($acknowledged === false) {
 			$receipt['error'] = $now === null ? TaggingMessages::writeUncertain() : TaggingMessages::writeFailed();
 		}

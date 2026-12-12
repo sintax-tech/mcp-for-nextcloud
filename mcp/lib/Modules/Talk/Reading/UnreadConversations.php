@@ -7,6 +7,8 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Talk\Reading;
 
+use OCA\Mcp\Platform\Text\VisibleText;
+
 use DateTimeInterface;
 use InvalidArgumentException;
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
@@ -110,7 +112,7 @@ final class UnreadConversations {
 			$roomsByToken[(string)$room->getToken()] = $room;
 			$rows[] = [
 				'token' => (string)$room->getToken(),
-				'displayName' => $this->rooms->displayName($room, $userId, $changelog, $participantService),
+				'displayName' => VisibleText::markControls($this->rooms->displayName($room, $userId, $changelog, $participantService)),
 				'type' => (int)$room->getType(),
 				'participantType' => (int)$attendee->getParticipantType(),
 				'unreadMessages' => $counted['unread'],

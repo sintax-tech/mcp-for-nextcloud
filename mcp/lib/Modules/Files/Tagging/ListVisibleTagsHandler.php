@@ -65,13 +65,13 @@ final class ListVisibleTagsHandler {
 			'offset' => $offset,
 			'limit' => $limit,
 			'next_offset' => $offset + $limit < count($visible) ? $offset + $limit : null,
-			'tags' => array_map(fn (ISystemTag $tag): array => [
+			'tags' => array_map(fn (ISystemTag $tag): array => FileTagList::display([
 				'id' => (string)$tag->getId(),
 				'name' => $tag->getName(),
 				'user_visible' => true,
 				'user_assignable' => $tag->isUserAssignable(),
 				'can_assign' => $this->tags->canUserAssignTag($tag, $user),
-			], $page),
+			]), $page),
 		]);
 	}
 }

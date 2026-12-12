@@ -8,11 +8,11 @@ declare(strict_types=1);
 namespace OCA\Mcp\Modules\Mail\Presentation;
 
 use OCA\Mcp\Modules\Mail\Integration\MailGateway;
+use OCA\Mcp\Platform\Text\VisibleText;
 
 /**
  * Shapes the rows the Mail tools answer with. Account and folder names are written by the user and by whoever runs
- * the mail server, so they are untrusted data: control and bidirectional formatting characters are removed (they
- * can hide or reorder text in what the model and the person read) and every name is bounded. The JSON envelope
+ * the mail server, so invisible controls in display fields are marked and every displayed name is bounded. The JSON envelope
  * keeps them as values, never as text the server speaks in.
  */
 final class MailRows {
@@ -102,13 +102,17 @@ final class MailRows {
 	}
 
 	/**
-	 * Untrusted text made safe to show: invalid UTF-8 replaced, control and bidirectional formatting characters
-	 * removed, length bounded.
+	 * Untrusted display text with invisible controls marked and length bounded.
 	 *
 	 * @param string $value raw value from the Mail app
 	 * @return string the cleaned value
 	 */
 	public static function text(string $value): string {
+		return mb_substr(VisibleText::markControls($value), 0, self::MAX_TEXT);
+	}
+
+	/** Retains the existing normalization for bounded MIME metadata. */
+	public static function mime(string $value): string {
 		$value = mb_scrub($value, 'UTF-8');
 		$value = (string)preg_replace('/[\p{Cc}\x{200E}\x{200F}\x{202A}-\x{202E}\x{2066}-\x{2069}]/u', '', $value);
 		return mb_substr($value, 0, self::MAX_TEXT);

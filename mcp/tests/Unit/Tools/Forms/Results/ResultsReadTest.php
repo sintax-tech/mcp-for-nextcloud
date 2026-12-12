@@ -168,6 +168,18 @@ final class ResultsReadTest extends TestCase {
 		$this->state->questions[0]->setType('ranking');$this->state->answers[1][0]->setText('[2,1]');$row=$this->call(['submission_id'=>1],false)['untrusted']['submission']['answers'][0];self::assertSame([2,1],$row['value']);self::assertSame('[2,1]',$row['storedText']);
 		$this->state->answers[1][0]->setText('{oops');$row=$this->call(['submission_id'=>1],false)['untrusted']['submission']['answers'][0];self::assertSame('unparsed',$row['encoding']);self::assertSame('{oops',$row['storedText']);
 	}
+
+	public function testSubmissionMarksFreeTextInBothEncodings(): void {
+		$this->state->questions[0]->setType('long');
+		$this->state->answers[1][0]->setText("Name\u{200B}\u{E0041}\u{202E}\u{2028}\n\t👩\u{200D}💻");
+		$read = $this->call(['submission_id' => 1], false)['untrusted']['submission']['answers'][0];
+		self::assertSame("Name�\n\t👩\u{200D}💻", $read['value']);
+		$this->state->questions[0]->setType('grid');
+		$this->state->answers[1][0]->setText('{"7":["Name\u200b\udb40\udc41",11]}');
+		$read = $this->call(['submission_id' => 1], false)['untrusted']['submission']['answers'][0];
+		self::assertSame([7 => ['Name�', 11]], $read['value']);
+		self::assertSame('{"7":["Name�",11]}', $read['storedText']);
+	}
 	/** Refuses oversized data instead of quietly slicing answer values.
 	 * @return void
 	 */

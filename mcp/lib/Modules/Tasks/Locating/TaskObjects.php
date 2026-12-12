@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Tasks\Locating;
 
+use OCA\Mcp\Platform\Dav\DisplayProperties;
 use OCA\Mcp\Platform\Dav\CalDavObjects as CalendarStore;
 use OCA\Mcp\Platform\FileAccess\CommonMessages;
 use OCA\Mcp\Access\Visibility\OutputReferenceFilter;
@@ -67,6 +68,10 @@ final class TaskObjects {
 	 * @throws ToolFailure when task dates or identity cannot be read safely
 	 */
 	public function output(string $userId, VCalendar $calendar): array {
-		return $this->data->item($this->references->outputCalendar($userId, $calendar));
+		$copy = clone $this->references->outputCalendar($userId, $calendar);
+		foreach ($copy->select('VTODO') as $todo) {
+			DisplayProperties::mark($todo, ['SUMMARY', 'LOCATION', 'CATEGORIES'], ['DESCRIPTION', 'COMMENT']);
+		}
+		return $this->data->item($copy);
 	}
 }

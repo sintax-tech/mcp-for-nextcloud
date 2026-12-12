@@ -6,6 +6,7 @@
 declare(strict_types=1);
 namespace OCA\Mcp\Modules\Calendar\Approval;
 
+use OCA\Mcp\Platform\Text\VisibleText;
 use OCA\Mcp\Modules\Calendar\Presentation\GuestDisclosure;
 use OCA\Mcp\Platform\Time\UserTimezone;
 use OCA\Mcp\Modules\Calendar\Scheduling\PlanWarnings;
@@ -163,7 +164,7 @@ final class CalendarDraftApproval {
 			foreach ($event->select('ATTENDEE') as $attendee) {
 				$name = trim((string)($attendee['CN'] ?? ''));
 				if ($name !== '') {
-					$names[strtolower(preg_replace('/^mailto:/i', '', (string)$attendee) ?? '')] = $name;
+					$names[strtolower(preg_replace('/^mailto:/i', '', (string)$attendee) ?? '')] = VisibleText::markControls($name);
 				}
 			}
 		}
@@ -190,7 +191,8 @@ final class CalendarDraftApproval {
 			foreach ($event->select('ATTENDEE') as $attendee) { $attendees[] = strtolower((string)$attendee); }
 		}
 		$attendees = array_values(array_unique($attendees)); sort($attendees);
-		return ['summary' => (string)$master->SUMMARY, 'location' => (string)$master->LOCATION, 'description' => (string)$master->DESCRIPTION,
+		return ['summary' => VisibleText::markControls((string)$master->SUMMARY), 'location' => VisibleText::markControls((string)$master->LOCATION),
+			'description' => VisibleText::markControls((string)$master->DESCRIPTION, multiline: true),
 			'start' => $timing['start']->format($timing['allDay'] ? 'Y-m-d' : \DateTimeInterface::ATOM), 'end' => $timing['end']->format($timing['allDay'] ? 'Y-m-d' : \DateTimeInterface::ATOM),
 			'allDay' => $timing['allDay'], 'timeZone' => $timing['timeZone']?->getName(), 'attendees' => $attendees,
 			'organizer' => isset($master->ORGANIZER) ? (string)$master->ORGANIZER : null, 'recurring' => $stored->recurring()];

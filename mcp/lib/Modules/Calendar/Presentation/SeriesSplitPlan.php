@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Calendar\Presentation;
 
+use OCA\Mcp\Platform\Text\VisibleText;
 use DateTimeInterface;
 use OCA\Mcp\Modules\Calendar\Approval\PreparedCalendarWrite;
 use OCA\Mcp\Modules\Calendar\Composing\EventBuilder;
@@ -37,8 +38,9 @@ final class SeriesSplitPlan {
 			'from' => $split->cut->value(),
 			'oldSeries' => ['uid' => (string)$prepared->before->master()?->UID, 'uri' => $prepared->before->uri, 'etag' => $prepared->before->etag,
 				'repetitionBefore' => self::rule($prepared->before->vcalendar), 'repetitionAfter' => self::rule($prepared->after)],
-			'newSeries' => ['uid' => $split->uid, 'uri' => $split->uri, 'uidReserved' => false, 'summary' => (string)$new->SUMMARY,
-				'location' => (string)$new->LOCATION, 'description' => (string)$new->DESCRIPTION, 'attendees' => self::attendees($new),
+			'newSeries' => ['uid' => $split->uid, 'uri' => $split->uri, 'uidReserved' => false, 'summary' => VisibleText::markControls((string)$new->SUMMARY),
+				'location' => VisibleText::markControls((string)$new->LOCATION),
+				'description' => VisibleText::markControls((string)$new->DESCRIPTION, multiline: true), 'attendees' => self::attendees($new),
 				'start' => $timing['start']->format($format), 'end' => $timing['end']->format($format), 'allDay' => $timing['allDay'],
 				'timeZone' => $timing['timeZone']?->getName(), 'repetition' => self::rule($split->series)],
 			'migrated' => $split->migrated,

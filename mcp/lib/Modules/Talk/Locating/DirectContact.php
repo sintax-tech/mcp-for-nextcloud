@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Talk\Locating;
 
+use OCA\Mcp\Platform\Text\VisibleText;
 /**
  * A user the caller is allowed to start a direct conversation with, named the way the user knows them.
  *
@@ -26,6 +27,6 @@ final class DirectContact {
 
 	/** @return array{id:string, displayName:string} */
 	public function describe(): array {
-		return ['id' => $this->id, 'displayName' => $this->displayName];
+		return ['id' => $this->id, 'displayName' => VisibleText::markControls($this->displayName)];
 	}
 }

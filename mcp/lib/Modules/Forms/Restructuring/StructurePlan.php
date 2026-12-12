@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Forms\Restructuring;
 
+use OCA\Mcp\Platform\Text\VisibleText;
 use OCA\Mcp\Modules\Forms\Editing\EditContext;
 use OCA\Mcp\Modules\Forms\Editing\EditValues;
 use OCA\Mcp\Modules\Forms\Presentation\FormsMessages;
@@ -47,6 +48,7 @@ class StructurePlan {
 			'notes' => StructureMessages::planNotes(), 'notice' => FormsMessages::NOTICE];
 		EditValues::json($plan);
 		$plan[PlanState::ARGUMENT] = $this->states->of($op->name(), $uid, EditValues::canonical(['plan' => $plan, 'state' => $s, 'effect' => $e]));
+		$plan['target'] = VisibleText::fields($plan['target'], ['title']);
 		if ($changed) {
 			$plan['message'] = StructureMessages::planChanged();
 		}

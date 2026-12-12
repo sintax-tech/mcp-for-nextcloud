@@ -169,10 +169,19 @@ final class MailBodyLinksTest extends TestCase {
 	/** @return void Marking unsafe attributes leaves body neutralization to the normal Mail formatter. */
 	public function testBodyKeepsItsFormattingAndDropsBidiControls(): void {
 		$html = "<p>\u{FEFF}می\u{200C}خواهم 👨\u{200D}👩\u{200D}👧 soft\u{00AD}hyphen "
-			. "a\u{200B}\u{200C}\u{202E}b c\u{FEFF}d A\0B &#1; C \u{FFFD}</p>";
+			. "a\u{200B}\u{E0041}\u{200C}\u{202E}b c\u{FEFF}d A\0B &#1; C \u{FFFD} "
+			. '<a href="https://example.test/read">Read&#x2028;more</a></p>';
 		$body = MailBodyLinks::fromHtml($html, 200);
 		self::assertSame("\u{FEFF}می\u{200C}خواهم 👨\u{200D}👩\u{200D}👧 soft\u{00AD}hyphen "
-			. "a\u{200B}\u{200C}b c\u{FEFF}d AB &#1; C \u{FFFD}", $body['text']);
+			. "a�\u{200C}b c�d AB &#1; C \u{FFFD} Read�more [1]", $body['text']);
+		self::assertSame(MailBodyText::from('', $html, 200)['text'], str_replace(' [1]', '', $body['text']));
+	}
+
+	public function testReferenceDoesNotSplitAHiddenRunAcrossTheAnchorBoundary(): void {
+		$html = "<p><a href=\"https://example.test/read\">Read\u{200B}</a>\u{E0041}more</p>";
+		$body = MailBodyLinks::fromHtml($html, 200);
+		self::assertSame('Read [1]�more', $body['text']);
+		self::assertSame(MailBodyText::from('', $html, 200)['text'], str_replace(' [1]', '', $body['text']));
 	}
 
 	/** @return void An invalid byte in text is repaired and only the destination containing an invalid byte is discarded. */

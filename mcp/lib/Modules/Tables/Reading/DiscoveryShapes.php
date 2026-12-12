@@ -39,9 +39,9 @@ class DiscoveryShapes {
 		$id = (int)$table->getId();
 		return [
 			'id' => $id,
-			'title' => TablesText::clean($table->getTitle()),
-			'emoji' => TablesText::clean($table->getEmoji()),
-			'description' => TablesText::clean($table->getDescription()),
+			'title' => TablesText::display($table->getTitle()),
+			'emoji' => TablesText::display($table->getEmoji()),
+			'description' => TablesText::display($table->getDescription(), multiline: true),
 			'archived' => (bool)$table->getArchived(),
 			'ownedByMe' => (string)$table->getOwnership() === $userId,
 			'viewsListed' => $manages,
@@ -61,9 +61,9 @@ class DiscoveryShapes {
 		return [
 			'id' => $id,
 			'tableId' => (int)$view->getTableId(),
-			'title' => TablesText::clean($view->getTitle()),
-			'emoji' => TablesText::clean($view->getEmoji()),
-			'description' => TablesText::clean($view->getDescription()),
+			'title' => TablesText::display($view->getTitle()),
+			'emoji' => TablesText::display($view->getEmoji()),
+			'description' => TablesText::display($view->getDescription(), multiline: true),
 			'columnCount' => count((array)$view->getColumnIds()),
 			'via' => $via,
 			'url' => $this->links->view($id),

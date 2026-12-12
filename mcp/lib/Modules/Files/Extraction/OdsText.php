@@ -292,9 +292,9 @@ final class OdsText {
 
 	/**
 	 * @param string $text cell or sheet text
-	 * @return string the same text on one line, neutralized: tabs and line breaks become spaces, bidi and controls go
+	 * @return string the same text on one line, with tabs and line breaks rendered as spaces
 	 */
 	private static function flat(string $text): string {
-		return trim(TextNeutralizer::clean((string)preg_replace('/[\t\r\n\x0C]+/', ' ', $text)));
+		return trim((string)preg_replace('/[\t\r\n\x0C]+/', ' ', $text), " ");
 	}
 }

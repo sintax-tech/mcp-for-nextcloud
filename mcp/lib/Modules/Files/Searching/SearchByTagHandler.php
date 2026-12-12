@@ -91,7 +91,7 @@ final class SearchByTagHandler {
 			$this->assertStill($tag, $name);
 			$next = count($rows) < $limit ? null : $this->cursors->issue($userId, (string)$tag->getId(), $folder, $position['offset'] + $limit, $after);
 			return ToolResult::json([
-				'tag' => ['id' => (string)$tag->getId(), 'name' => $tag->getName()],
+				'tag' => \OCA\Mcp\Modules\Files\Tagging\FileTagList::display(['id' => (string)$tag->getId(), 'name' => $tag->getName()]),
 				'folder' => $folder,
 				'limit' => $limit,
 				'next_cursor' => $next,

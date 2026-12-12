@@ -39,7 +39,7 @@ function mcpTalkCap(text, maxLength) {
 
 /** Mark runs of disallowed controls and separators with U+FFFD. */
 function mcpTalkMarkControls(value) {
-	return typeof value === 'string' ? value.replace(mcpTalkUnsafeControls, '\uFFFD') : ''
+	return typeof value === 'string' ? value.replace(/\r\n?/g, '\n').replace(mcpTalkUnsafeControls, '\uFFFD') : ''
 }
 
 /** Neutralize a single-line Talk label, keeping joiners, soft hyphen and an initial BOM while marking unsafe controls. */

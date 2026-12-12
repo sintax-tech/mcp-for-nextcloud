@@ -7,6 +7,8 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Mcp\Resources;
 
+use OCA\Mcp\Mcp\Tools\Results\DocumentDisplay;
+use OCA\Mcp\Platform\Text\VisibleText;
 use OCA\Mcp\Access\Policy\GrantUnknown;
 use InvalidArgumentException;
 use OCA\Mcp\Mcp\Apps\ChatAppResources;
@@ -239,13 +241,14 @@ class ResourceRegistry {
 
 			if ($this->textExtractor->canExtract($name, $mime)) {
 				$content = $this->textExtractor->readContent($node, self::MAX_TEXT_CHARS);
+				$display = DocumentDisplay::mark(['text' => $content['text']] + $content['_meta']);
 				return [
 					'contents' => [
 						[
 							'uri' => $uri,
 							'mimeType' => $this->textExtractor->textMime($name, $mime),
-							'text' => $content['text'],
-							'_meta' => $content['_meta'],
+							'text' => $display['text'],
+							'_meta' => array_diff_key($display, ['text' => true]) + VisibleText::displayPath($path),
 						],
 					],
 				];
@@ -286,14 +289,11 @@ class ResourceRegistry {
 		}
 		$id = (int)$rawId;
 
-		return NodeAccess::run(fn (): array => [
-			'contents' => [
-				[
-					'uri' => $uri,
-					'mimeType' => 'text/markdown',
-					'text' => $this->notes->read($userId, $id),
-				],
-			],
-		]);
+		return NodeAccess::run(function () use ($uri, $userId, $id): array {
+			$display = DocumentDisplay::mark(['text' => $this->notes->read($userId, $id)]);
+			$item = ['uri' => $uri, 'mimeType' => 'text/markdown', 'text' => $display['text']];
+			$meta = isset($display['lossless_reason']) ? ['_meta' => array_diff_key($display, ['text' => true])] : [];
+			return ['contents' => [$item + $meta]];
+		});
 	}
 }

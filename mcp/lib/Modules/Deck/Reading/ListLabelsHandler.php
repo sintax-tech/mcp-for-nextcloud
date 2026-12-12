@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Deck\Reading;
 
+use OCA\Mcp\Platform\Text\VisibleText;
 /** Labels use board READ and a bounded native page; an empty result is a success, not a failure. */
 final class ListLabelsHandler extends \OCA\Mcp\Modules\Deck\AbstractHandler {
 	public const TOOL = 'deck_list_labels';
@@ -25,7 +26,7 @@ final class ListLabelsHandler extends \OCA\Mcp\Modules\Deck\AbstractHandler {
 			return [
 				'labels' => array_map(static fn ($label): array => [
 					'id' => (int)$label->getId(), 'boardId' => (int)$label->getBoardId(),
-					'title' => $label->getTitle(), 'color' => $label->getColor(),
+					'title' => VisibleText::markControls((string)$label->getTitle()), 'color' => $label->getColor(),
 				], $labels),
 				'limit' => $limit,
 				'offset' => $offset,

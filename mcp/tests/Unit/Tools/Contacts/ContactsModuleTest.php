@@ -408,6 +408,18 @@ final class ContactsModuleTest extends TestCase {
 		);
 	}
 
+	public function testDisplayVcardMarksFreeTextAndKeepsTheStoredCard(): void {
+		$cards = new ContactCard();
+		$hidden = "\u{200B}\u{E0041}\u{202E}\u{2028}";
+		$original = $cards->parse(str_replace('NOTE:Original', "NOTE:Original{$hidden} 👩\u{200D}💻", self::CARD));
+		$display = $cards->displayItem($original);
+		self::assertSame('Original� 👩‍💻', $display['note']);
+		self::assertStringContainsString('NOTE:Original�', $display['vcard']);
+		self::assertSame((string)$original->UID, $display['uid']);
+		self::assertStringContainsString($hidden, (string)$original->NOTE);
+		self::assertStringContainsString('home@example.invalid', $display['vcard']);
+	}
+
 	private const SYSTEM_BOOK = '/remote.php/dav/addressbooks/users/alice/z-server-generated--system/';
 
 	/**

@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Files\Reading;
 
+use OCA\Mcp\Platform\Text\VisibleText;
 use OCA\Mcp\Platform\FileAccess\NodeAccess;
 use OCA\Mcp\Platform\FileAccess\PathGuard;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
@@ -66,10 +67,9 @@ final class ListFilesHandler {
 			$listing = $this->visibilityGuard->filter($listing);
 		}
 		if ($limit === null) {
-			$entries = array_map(fn (Node $node) => $this->entries->describe($root, $userId, $node), $listing);
 			// Preserve the original textual order, including storage order for equal names.
-			usort($entries, static fn (array $a, array $b) => [$b['isDir'], $a['name']] <=> [$a['isDir'], $b['name']]);
-			return ToolResult::json($entries);
+			usort($listing, static fn (Node $a, Node $b): int => [NodeAccess::isFolder($b), $a->getName()] <=> [NodeAccess::isFolder($a), $b->getName()]);
+			return ToolResult::json(array_map(fn (Node $node) => $this->entries->describe($root, $userId, $node), $listing));
 		}
 		$order = [];
 		foreach ($listing as $key => $node) {
@@ -88,7 +88,7 @@ final class ListFilesHandler {
 			'path' => $path,
 			'offset' => $offset,
 			'limit' => $limit,
-		];
+		] + VisibleText::displayPath($path);
 		$continuation = [
 			'hasMore' => $hasMore,
 			'nextOffset' => $hasMore ? $offset + count($page) : null,

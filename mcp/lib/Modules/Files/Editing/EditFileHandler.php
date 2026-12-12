@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Files\Editing;
 
+use OCA\Mcp\Platform\Text\VisibleText;
 use OCA\Mcp\Access\ResourceScope\FilesAccessGuard;
 use OCA\Mcp\Mcp\Tools\Validation\ArgumentValidationException;
 use OCA\Mcp\Platform\FileAccess\LockAwareWrite;
@@ -83,7 +84,7 @@ final class EditFileHandler {
 		return $this->plans->describe($file, $userId, $path, [
 			'action' => 'files_edit',
 			'size' => ['before' => (int)$file->getSize(), 'after' => strlen($content)],
-			'diff' => $diff,
+			'diff' => VisibleText::markControls($diff, multiline: true),
 			'message' => EditingMessages::planEdit(),
 		]);
 	}

@@ -6,6 +6,8 @@
 declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Talk\Reading;
+
+use OCA\Mcp\Platform\Text\VisibleText;
 use OCA\Mcp\Modules\Talk\{Presentation\ActorNames, Failures\ConversationAccessException, Locating\ConversationResolver, Locating\FileRoomReference, Presentation\Messages, Integration\TalkServices, Integration\UnreadCounter, Integration\UnreadRoomView, Failures\TalkUnavailableException};
 use DateTimeInterface;
 use InvalidArgumentException;
@@ -100,7 +102,7 @@ class ConversationReader {
 				: $this->unreadCount($room, $attendee, $chatManager, $userId, $markers);
 			$conversations[] = [
 				'token' => $room->getToken(),
-				'displayName' => $this->rooms->displayName($room, $userId, $changelog, $participantService),
+				'displayName' => VisibleText::markControls($this->rooms->displayName($room, $userId, $changelog, $participantService)),
 				'type' => $room->getType(),
 				'participantType' => $attendee->getParticipantType(),
 				'unreadMessages' => $unread,
@@ -225,10 +227,10 @@ class ConversationReader {
 		return [
 			'id' => (string)$comment->getId(),
 			'type' => $type,
-			'text' => $text,
+			'text' => $text === null ? null : VisibleText::markControls($text, multiline: true),
 			'actorType' => (string)$comment->getActorType(),
 			'actorId' => $actorId,
-			'actorDisplayName' => $this->actorNames->displayName($actorId),
+			'actorDisplayName' => VisibleText::markControls($this->actorNames->displayName($actorId)),
 			'timestamp' => $created instanceof DateTimeInterface ? $created->getTimestamp() : 0,
 			'parentId' => ($parentId === '' || $parentId === '0') ? null : $parentId,
 			'attachmentId' => $attachmentId,

@@ -32,12 +32,12 @@ final class ReadContactHandler {
 	public function handle(string $userId, array $arguments): array {
 		if ($this->access->isSystemPath($userId, $arguments['addressbook'])) {
 			$account = $this->system->find($userId, $arguments['uri']) ?? throw new ToolFailure(CommonMessages::notFound());
-			return ToolResult::json($account);
+			return ToolResult::json(ContactCard::displaySummary($account));
 		}
 		$book = $this->access->resolve($userId, $arguments['addressbook']);
 		$row = $this->access->row($book->id, $arguments['uri']);
 		return ToolResult::json(
-			$this->cards->item($this->cards->parse($row['data'])) + [
+			$this->cards->displayItem($this->cards->parse($row['data'])) + [
 				'uri' => $row['uri'],
 				'etag' => $row['etag'],
 				'addressbook' => $book->path,

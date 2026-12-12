@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Calendar\Reading;
 
+use OCA\Mcp\Platform\Text\VisibleText;
 use OCA\Mcp\Modules\Calendar\Locating\ScopedCalendarAccess;
 use OCA\Mcp\Modules\Calendar\Failures\CalendarArgumentException;
 use OCA\Mcp\Modules\Calendar\Failures\CalendarFailures;
@@ -30,7 +31,8 @@ final class ListCalendarsHandler {
 	private function read(array $arguments, string $userId): array {
 		$out = [];
 		foreach ($this->access->visible($userId) as $calendar) {
-			$item = ['name' => $calendar->name, 'path' => $calendar->path, 'owner' => $calendar->ownerId, 'writable' => $calendar->writable];
+			$item = ['name' => VisibleText::markControls($calendar->name), 'path' => $calendar->path, 'owner' => $calendar->ownerId,
+				'writable' => $calendar->writable] + VisibleText::displayPath($calendar->path);
 			if ($calendar->subscription) {
 				$item += ['subscription' => true, 'readOnly' => true, 'provenance' => 'untrusted-third-party-cache', 'lastUpdated' => $calendar->lastUpdated];
 				if ($calendar->source !== null) {

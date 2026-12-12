@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Forms\Editing;
 
+use OCA\Mcp\Platform\Text\VisibleText;
 use OCA\Mcp\Modules\Forms\Presentation\EditMessages;
 use OCA\Mcp\Modules\Forms\Presentation\EditPlanNotice;
 use OCA\Mcp\Modules\Forms\Presentation\EditPlanRenderer;
@@ -47,6 +48,8 @@ class EditPlan {
 			'notes' => array_merge(EditMessages::notes(), EditMessages::emailNotes($r, $s, $e)), 'notice' => FormsMessages::NOTICE];
 		EditValues::json($plan);
 		$plan[PlanState::ARGUMENT] = $this->states->of(EditTools::name($r['option']), $uid, EditValues::canonical(['plan' => $plan, 'guard' => $s, 'effect' => $e]));
+		$plan['target'] = VisibleText::fields($plan['target'], ['title']);
+		$plan['before'] = VisibleText::fields($plan['before'], ['name'], ['text', 'description']);
 		if ($changed) { $plan += EditPlanNotice::fields($r, $s); }
 		if (strlen(EditValues::json($plan)) > 131072 || strlen((new EditPlanRenderer())->render($plan)) > 131072) { throw new \OCA\Mcp\Mcp\Tools\Results\ToolFailure(EditMessages::limit()); }
 		return $plan;

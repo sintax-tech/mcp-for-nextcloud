@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Platform\Dav;
 
+use OCA\Mcp\Platform\Text\VisibleText;
 use DateTimeZone;
 use Closure;
 
@@ -58,8 +59,8 @@ final class Calendar {
 	 * @return array{id:int, uri:string, name:string, ownerId:string, ownerPrincipal:string, writable:bool, path:string} original fields in their published order
 	 */
 	public function toArray(): array {
-		return ['id' => $this->id, 'uri' => $this->uri, 'name' => $this->name, 'ownerId' => $this->ownerId,
-			'ownerPrincipal' => $this->ownerPrincipal, 'writable' => $this->writable, 'path' => $this->path];
+		return ['id' => $this->id, 'uri' => $this->uri, 'name' => VisibleText::markControls($this->name), 'ownerId' => $this->ownerId,
+			'ownerPrincipal' => $this->ownerPrincipal, 'writable' => $this->writable, 'path' => $this->path] + VisibleText::displayPath($this->path);
 	}
 
 	/**

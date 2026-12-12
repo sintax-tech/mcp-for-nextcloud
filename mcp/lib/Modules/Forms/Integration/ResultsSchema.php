@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Forms\Integration;
 
+use OCA\Mcp\Platform\Text\VisibleText;
 use OCA\Mcp\Modules\Forms\Presentation\ResultsBudget;
 use OCA\Mcp\Modules\Forms\Presentation\ResultsMessages;
 use OCA\Mcp\Modules\Forms\Reading\ResultsTypes;
@@ -32,11 +33,11 @@ final class ResultsSchema {
 			if (!$question instanceof Question || (int)$question->getFormId() !== $formId || (int)$question->getOrder() === 0 || isset($map[(int)$question->getId()])) { throw new ToolFailure(ResultsMessages::structure()); }
 			$type = $question->getType();
 			if (!in_array($type, ResultsTypes::SUPPORTED, true) || ++$items > ResultsBudget::STRUCTURE) { throw new ToolFailure(ResultsMessages::structure()); }
-			$row = ['id' => (int)$question->getId(), 'type' => $type, 'name' => ResultsBudget::text($question->getName() ?? ''), 'text' => ResultsBudget::text($question->getText()), 'options' => [], '_order' => (int)$question->getOrder()];
+			$row = ['id' => (int)$question->getId(), 'type' => $type, 'name' => VisibleText::markControls(ResultsBudget::text($question->getName() ?? '')), 'text' => VisibleText::markControls(ResultsBudget::text($question->getText()), multiline: true), 'options' => [], '_order' => (int)$question->getOrder()];
 			$options = $this->reads->options($row['id']);
 			foreach ($options as $option) {
 				if (!$option instanceof Option || (int)$option->getQuestionId() !== $row['id'] || ++$items > ResultsBudget::STRUCTURE) { throw new ToolFailure(ResultsMessages::structure()); }
-				$row['options'][] = ['id' => (int)$option->getId(), 'text' => ResultsBudget::text($option->getText()), 'optionType' => ResultsBudget::text($option->getOptionType() ?? ''), '_order' => (int)$option->getOrder()];
+				$row['options'][] = ['id' => (int)$option->getId(), 'text' => VisibleText::markControls(ResultsBudget::text($option->getText())), 'optionType' => ResultsBudget::text($option->getOptionType() ?? ''), '_order' => (int)$option->getOrder()];
 			}
 			usort($row['options'], static fn (array $a, array $b): int => [$a['_order'], $a['id']] <=> [$b['_order'], $b['id']]);
 			foreach ($row['options'] as &$option) { unset($option['_order']); } unset($option);

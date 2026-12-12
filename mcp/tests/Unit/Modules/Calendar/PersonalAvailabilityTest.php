@@ -182,12 +182,12 @@ final class PersonalAvailabilityTest extends TestCase {
 	/** @return void An all-day holiday from a subscribed ICS feed is informational even though the subscription has the actor's principal. */
 	public function testAllDayHolidayInSubscriptionDoesNotBlockTheActor(): void {
 		$start = new DateTimeImmutable('next Monday 10:00 UTC');
-		$holiday = "BEGIN:VEVENT\r\nUID:holiday\r\nSUMMARY:Holiday\r\nDTSTART;VALUE=DATE:" . $start->format('Ymd')
+		$holiday = "BEGIN:VEVENT\r\nUID:holiday\r\nSUMMARY:Holiday\u{200B}\u{E0041}\u{202E}\u{2028}\r\nDTSTART;VALUE=DATE:" . $start->format('Ymd')
 			. "\r\nDTEND;VALUE=DATE:" . $start->modify('+1 day')->format('Ymd') . "\r\nEND:VEVENT\r\n";
 		$query = $this->query([[], [], [$holiday]], $this->busyFirstDay($start));
 		$data = $this->data((new CheckAvailabilityHandler($query, new AvailabilityWindow()))->handle('alice', $this->checkArgs($start)));
 		self::assertSame('free', $data['participants'][0]['status']);
-		self::assertSame(['Holiday'], array_column($data['informative'], 'title'));
+		self::assertSame(['Holiday�'], array_column($data['informative'], 'title'));
 		self::assertSame(['Holidays'], array_column($data['informative'], 'calendar'));
 		self::assertCount(1, $data['native_busy_conflicts']);
 	}

@@ -132,6 +132,27 @@ final class NotesPartialEditTest extends TestCase {
 		return $this->tree->nodes[$path]['content'];
 	}
 
+	public function testReadMarksHiddenTextAndEditStillMatchesTheStoredBytes(): void {
+		$original = "# Topic\nA\u{200B}\u{E0041}B\u{202E}C\u{2028}\tD\n";
+		$this->tree->nodes[self::PATH]['content'] = $original;
+		$args = ['id' => $this->id];
+		$result = $this->module->call('notes_read', $args, 'alice');
+		$read = $result['structuredContent'];
+		self::assertSame("# Topic\nA�B�C�\tD\n", $result['content'][0]['text']);
+		self::assertFalse($read['lossless']);
+		self::assertSame('hidden_characters', $read['lossless_reason']);
+		self::assertStringContainsString('without the marker', $read['literalness_notice']);
+		try {
+			$this->plan($args + ['old' => 'A�B', 'new' => 'changed']);
+			self::fail('A copied marker was matched as a wildcard');
+		} catch (ToolFailure $error) {
+			self::assertStringContainsString('did not match exactly', $error->getMessage());
+		}
+		self::assertSame($original, $this->content());
+		$this->approve($args + ['old' => 'D', 'new' => 'changed']);
+		self::assertSame(str_replace('D', 'changed', $original), $this->content());
+	}
+
 	/**
 	 * @param callable(): mixed $call a plan or a write expected to be refused
 	 * @return string the message of the ToolFailure the call raised

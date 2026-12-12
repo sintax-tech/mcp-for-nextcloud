@@ -7,6 +7,8 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Tables\Presentation;
 
+use OCA\Mcp\Platform\Text\VisibleText;
+
 /** Only authorized public metadata enters plans and receipts, never raw native entities. */
 final class SchemaSnapshot {
 	/**
@@ -42,12 +44,28 @@ final class SchemaSnapshot {
 	 * @param mixed $value Bounded metadata.
 	 * @return mixed Clean metadata without internal UUIDs.
 	 */
-	private static function clean(mixed $value): mixed {
-		if (is_string($value)) return TablesText::clean($value);
+	private static function clean(mixed $value, string|int|null $field = null): mixed {
+		if (is_string($value)) {
+			return in_array($field, ['title', 'label', 'description', 'emoji', 'numberPrefix', 'numberSuffix', 'textDefault'], true)
+				? mb_substr(mb_scrub($value), 0, TablesText::MAX_TEXT) : TablesText::clean($value);
+		}
 		if ($value instanceof \JsonSerializable) $value = $value->jsonSerialize();
 		if (!is_array($value)) return $value;
 		unset($value['uuid'], $value['technicalName']);
-		foreach ($value as &$item) $item = self::clean($item);
+		foreach ($value as $key => &$item) $item = self::clean($item, $key);
 		return $value;
+	}
+
+	/** Marks known free-text fields after comparison and fingerprinting use the native values. */
+	public static function display(array $snapshot): array {
+		$snapshot = VisibleText::fields($snapshot, ['title', 'emoji', 'numberPrefix', 'numberSuffix'], ['description', 'textDefault']);
+		if (is_array($snapshot['selectionOptions'] ?? null)) {
+			$snapshot['selectionOptions'] = array_map(static fn ($option) => is_array($option)
+				? VisibleText::fields($option, ['label']) : (is_string($option) ? VisibleText::markControls($option) : $option), $snapshot['selectionOptions']);
+		}
+		if (is_array($snapshot['views'] ?? null)) {
+			$snapshot['views'] = array_map(self::display(...), $snapshot['views']);
+		}
+		return $snapshot;
 	}
 }

@@ -9,7 +9,6 @@ namespace OCA\Mcp\Modules\Files\Office;
 
 use OCA\Mcp\Modules\Files\Extraction\OdsText;
 use OCA\Mcp\Modules\Files\Extraction\SpreadsheetTooLarge;
-use OCA\Mcp\Modules\Files\Extraction\TextNeutralizer;
 use XMLReader;
 
 /**
@@ -279,8 +278,8 @@ final class XlsxText {
 		return $this->over;
 	}
 
-	/** @param string $text cell or sheet text @return string on one line, neutralized: breaks become " / ", tabs spaces */
+	/** @param string $text cell or sheet text @return string on one line, with breaks rendered as " / ", tabs spaces */
 	private static function flat(string $text): string {
-		return trim(TextNeutralizer::clean((string)preg_replace(['/\r\n|\r|\n|\x0C/', '/\t/'], [' / ', ' '], $text)));
+		return trim((string)preg_replace(['/\r\n|\r|\n|\x0C/', '/\t/'], [' / ', ' '], $text), " ");
 	}
 }

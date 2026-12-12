@@ -58,7 +58,7 @@ final class EditContactHandler {
 		// Read back because native plugins may normalize the card and omit the response ETag.
 		$written = $this->access->row($book->id, $prepared['uri']);
 		return ToolResult::json(
-			$this->cards->item($this->cards->parse($written['data'])) + [
+			$this->cards->displayItem($this->cards->parse($written['data'])) + [
 				'uri' => $written['uri'],
 				'etag' => $written['etag'],
 				'addressbook' => $book->path,

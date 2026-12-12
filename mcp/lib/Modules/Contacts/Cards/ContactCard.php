@@ -7,6 +7,8 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Contacts\Cards;
 
+use OCA\Mcp\Platform\Dav\DisplayProperties;
+use OCA\Mcp\Platform\Text\VisibleText;
 use OCA\Mcp\L10n\Translator;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use Sabre\VObject\Component\VCard;
@@ -125,5 +127,21 @@ class ContactCard {
 		}
 		$item['vcard'] = $card->serialize();
 		return $item;
+	}
+
+	/** A separate card for display, with original identities, links and address data. */
+	public function displayItem(VCard $card, ?string $stored = null): array {
+		$copy = clone $card;
+		$changed = DisplayProperties::mark($copy, ['FN', 'N', 'ORG', 'TITLE', 'ROLE', 'NICKNAME', 'CATEGORIES'], ['NOTE', 'ADR', 'LABEL']);
+		$item = $this->item($copy);
+		if (!$changed && $stored !== null) {
+			$item['vcard'] = $stored;
+		}
+		return $item;
+	}
+
+	/** Display map for a search result, after matches and account associations are resolved. */
+	public static function displaySummary(array $item): array {
+		return VisibleText::fields($item, ['name', 'organization', 'title', 'nickname'], ['note']);
 	}
 }

@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Deck;
 
+use OCA\Mcp\Platform\Text\VisibleText;
 use InvalidArgumentException;
 use OCA\Mcp\Platform\Compat\AppEnablement;
 use OCA\Mcp\Access\Grants\GrantPolicy;
@@ -241,13 +242,13 @@ final class DeckExecutionContext implements DeckReadDispatch {
 	 */
 	public function place(string $userId, int $stackId): array {
 		$ownership = $this->gateway()->stackOwnership($userId, $stackId);
-
+		$list = (new \OCA\Mcp\Modules\Deck\Integration\DeckPlanProjection($this->gateway()))->listTitle($userId, $stackId);
 		return [
 			'stackId' => $stackId,
-			'list' => (new \OCA\Mcp\Modules\Deck\Integration\DeckPlanProjection($this->gateway()))->listTitle($userId, $stackId),
-			'board' => $ownership['name'],
+			'list' => $list === null ? null : VisibleText::markControls($list),
+			'board' => VisibleText::markControls($ownership['name']),
 			'owner' => $ownership['owner'],
-			'ownerDisplayName' => $ownership['ownerDisplayName'],
+			'ownerDisplayName' => VisibleText::markControls($ownership['ownerDisplayName']),
 			'shared' => $ownership['owner'] !== $userId,
 		];
 	}
@@ -259,13 +260,12 @@ final class DeckExecutionContext implements DeckReadDispatch {
 	 */
 	public function board(array $ownership, string $userId): array {
 		return [
-			'board' => $ownership['name'],
+			'board' => VisibleText::markControls($ownership['name']),
 			'owner' => $ownership['owner'],
-			'ownerDisplayName' => $ownership['ownerDisplayName'],
+			'ownerDisplayName' => VisibleText::markControls($ownership['ownerDisplayName']),
 			'shared' => $ownership['owner'] !== $userId,
 		];
 	}
-
 	/** @param string $userId account UID @return string current display name or the UID */
 	public function displayName(string $userId): string {
 		return $this->userManager?->get($userId)?->getDisplayName() ?: $userId;

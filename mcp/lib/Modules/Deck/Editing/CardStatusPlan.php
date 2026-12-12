@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Deck\Editing;
 
+use OCA\Mcp\Platform\Text\VisibleText;
 use OCA\Mcp\Mcp\Confirmation\PlanState;
 use OCA\Mcp\Modules\Deck\Failures\DeckRefusalException;
 use OCA\Mcp\Modules\Deck\Presentation\DeckStatusMessages as Text;
@@ -48,10 +49,10 @@ final class CardStatusPlan {
 		$destination = $state['autoMove']['destination'];
 		$outside = $field === 'done' && $value && !$changed && $destination !== null && $destination['id'] !== $state['card']['stackId'];
 		$message = $changed ? Text::intention($field, $value) : ($outside ? Text::noMove() : Text::unchanged());
-		$board = $state['board'] + ['shared' => $state['board']['owner'] !== $uid];
-		return ['action' => $tool, 'card' => $state['card'], 'board' => $board,
+		$board = VisibleText::fields($state['board'], ['name', 'ownerDisplayName']) + ['shared' => $state['board']['owner'] !== $uid];
+		return ['action' => $tool, 'card' => VisibleText::fields($state['card'], ['title']), 'board' => $board,
 			'field' => $field, 'before' => $state['card'][$field], 'after' => $value, 'changed' => $changed,
-			'currentList' => $state['list'], 'doneColumn' => $destination,
+			'currentList' => VisibleText::fields($state['list'], ['title']), 'doneColumn' => $destination === null ? null : VisibleText::fields($destination, ['title']),
 			'automaticMove' => $field === 'done' && $value && $changed && $destination !== null && $destination['id'] !== $state['card']['stackId'],
 			'lastModified' => ['current' => $state['card']['lastModified'], 'sent' => $arguments['lastModified'] ?? null],
 			'shared' => $board['shared'] ? [$board] : [], 'recoverable' => true,

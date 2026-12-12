@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Notes;
 
+use OCA\Mcp\Platform\Text\VisibleText;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Modules\Notes\Locating\NotesRepository;
 use OCA\Mcp\Modules\Notes\Presentation\NotesMessages;
@@ -46,8 +47,8 @@ final class NoteSnapshot {
 		if ($size > NotesRepository::MAX_BYTES) {
 			throw new ToolFailure(NotesMessages::noteTooLargeForReading(NotesRepository::MAX_BYTES));
 		}
-		return $this->notes->info($note, $root) + [
-			'content' => self::excerpt($this->notes->read($note)),
+		return $this->notes->displayInfo($note, $root) + [
+			'content' => VisibleText::markControls(self::excerpt($this->notes->read($note)), multiline: true),
 			'bytes' => $size,
 		];
 	}

@@ -50,13 +50,14 @@ final class TasksChatContractTest extends TaskListingCase {
 	/** @return void Rich detail remains intact for text clients, and a refused task has no card. */
 	public function testDetailKeepsTextFieldsAndHonoursScope(): void {
 		$this->owner = 'principals/users/bob';
-		$this->tasks['t1'] = $this->task('t1', 'Review', "DESCRIPTION:Original task description\r\nPRIORITY:5\r\n");
+		$this->tasks['t1'] = $this->task('t1', "Review\u{200B}\u{E0041}", "DESCRIPTION:Original\u{202E} task\u{2028} description\r\nPRIORITY:5\r\n");
 		$args = ['calendar' => self::PATH, 'uid' => 't1'];
 		$result = $this->assertBasePreserved('tasks_read_task', $args);
 		self::assertSame('detail', $result['mode']);
 		self::assertArrayNotHasKey('page', $result);
 		self::assertSame(['t1'], array_column($result['items'], 'uid'));
-		self::assertSame('Original task description', $result['items'][0]['description']);
+		self::assertSame('Review�', $result['items'][0]['summary']);
+		self::assertSame('Original� task� description', $result['items'][0]['description']);
 		self::assertArrayNotHasKey('icalendar', $result['items'][0]);
 		$this->tasks['t1'] = $this->task('t1', 'Hidden', "CLASS:CONFIDENTIAL\r\n");
 		$hidden = $this->call('tasks_read_task', $args, true);

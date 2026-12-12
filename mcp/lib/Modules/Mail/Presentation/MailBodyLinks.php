@@ -80,7 +80,9 @@ final class MailBodyLinks {
 			}
 			$number = $numbers[$href] ??= count($numbers) + 1;
 			$reference = ' ' . $separator . $number . $separator;
-			if (!self::insertAfterLabel($anchor, $reference, $controlMarker)) {
+			$following = mb_substr((string)$anchor->nextSibling?->textContent, 0, 1, 'UTF-8');
+			VisibleText::markControls('x' . $following, multiline: true, replacements: $followingControls);
+			if (!self::insertAfterLabel($anchor, $reference, $controlMarker, $followingControls > 0)) {
 				$anchor->appendChild($document->createTextNode($reference));
 			}
 		}
@@ -90,11 +92,13 @@ final class MailBodyLinks {
 			return null;
 		}
 		$text = MailBodyText::htmlToText(str_replace($controlMarker, '', $serialized));
-		$marked = MailBodyText::clean($text);
-		if ($marked === '' && MailBodyText::htmlToText($html) !== '') {
+		$normalized = MailBodyText::normalizeLines($text);
+		$clean = MailBodyText::cleanNormalized($normalized);
+		if ($clean === '' && MailBodyText::htmlToText($html) !== '') {
 			return null;
 		}
-		[$body, $visible, $hidden] = self::renderReferences($marked, $separator, $maxChars);
+		[$body, $visible, $hidden] = self::renderReferences($clean, $separator, $maxChars);
+		$body = MailBodyText::markedBody($body);
 		$links = [];
 		foreach ($numbers as $href => $number) {
 			if (isset($visible[$number])) {
@@ -113,9 +117,14 @@ final class MailBodyLinks {
 			return [$body, null];
 		}
 		// As in MailBodyText::withCard(), bound the source before collapsing runs of invisible characters.
-		[$display, $displayed] = self::renderReferences(MailBodyText::normalizeLines($text), $separator, $maxChars);
+		[$display, $displayed] = $clean === $normalized
+			? [$body, $visible]
+			: self::renderReferences($normalized, $separator, $maxChars);
+		if ($clean !== $normalized) {
+			$display = MailBodyText::markedBody($display);
+		}
 		return [$body, [
-			'text' => VisibleText::markControls($display['text'], multiline: true),
+			'text' => $display['text'],
 			'truncated' => $display['truncated'],
 			'links' => array_values(array_filter($links, static fn (array $link): bool => isset($displayed[$link['number']]))),
 		]];
@@ -136,13 +145,15 @@ final class MailBodyLinks {
 	 * @param DOMElement $element anchor or one of its label elements
 	 * @param string $reference internal reference marker including its leading space
 	 * @param string $controlMarker local token that will be removed from the body
+	 * @param bool $joinsControls whether the following text starts with a hidden control
 	 * @return bool whether a label node was found and changed
 	 */
-	private static function insertAfterLabel(DOMElement $element, string $reference, string $controlMarker): bool {
+	private static function insertAfterLabel(DOMElement $element, string $reference, string $controlMarker, bool $joinsControls): bool {
 		for ($child = $element->lastChild; $child !== null; $child = $child->previousSibling) {
 			if ($child instanceof DOMText) {
 				$text = str_replace($controlMarker, '', $child->data);
-				$label = preg_replace('/[\s\p{Z}]+\z/u', '', $text) ?? $text;
+				// Insert before trailing hidden controls so a reference cannot split a run spanning the anchor boundary.
+				$label = $joinsControls ? VisibleText::trimLabelEnd($text) : (preg_replace('/[\s\p{Z}]+\z/u', '', $text) ?? $text);
 				if ($label !== '') {
 					$child->data = $label . $reference . substr($text, strlen($label));
 					return true;
@@ -150,7 +161,7 @@ final class MailBodyLinks {
 			}
 			// A nested anchor owns its own reference. The text formatter removes script and metadata contents.
 			if ($child instanceof DOMElement && !in_array($child->tagName, ['a', 'script', 'style', 'head', 'title'], true)
-				&& self::insertAfterLabel($child, $reference, $controlMarker)) {
+				&& self::insertAfterLabel($child, $reference, $controlMarker, $joinsControls)) {
 				return true;
 			}
 		}

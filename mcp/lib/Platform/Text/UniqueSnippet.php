@@ -61,7 +61,9 @@ final class UniqueSnippet {
 		self::assertText($old);
 		$matches = self::firstTwo($content, $old);
 		if ($matches === []) {
-			throw new ToolFailure(SnippetMessages::missing());
+			throw new ToolFailure(str_contains($old, VisibleText::MARKER)
+				? SnippetMessages::markedSnippetMissing()
+				: SnippetMessages::missing());
 		}
 		if (count($matches) > 1) {
 			throw new ToolFailure(SnippetMessages::ambiguous());

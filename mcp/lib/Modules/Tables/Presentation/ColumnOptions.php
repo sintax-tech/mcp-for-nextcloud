@@ -89,7 +89,7 @@ final class ColumnOptions {
 		if ($field === 'selectionOptions' && is_array($value)) {
 			return array_values(array_map(static fn (mixed $option): array => [
 				'id' => is_array($option) ? (int)($option['id'] ?? 0) : 0,
-				'label' => TablesText::clean(is_array($option) ? ($option['label'] ?? '') : $option),
+				'label' => TablesText::display(is_array($option) ? ($option['label'] ?? '') : $option),
 			], $value));
 		}
 		return self::plain($value, 2);

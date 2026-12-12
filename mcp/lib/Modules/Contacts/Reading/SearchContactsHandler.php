@@ -128,7 +128,7 @@ final class SearchContactsHandler {
 						$item['accountId'] ??= $accountIds[$email];
 					}
 				}
-				yield $item;
+				yield ContactCard::displaySummary($item);
 			}
 		}
 		foreach ($accounts as $account) {
@@ -137,7 +137,7 @@ final class SearchContactsHandler {
 					continue 2;
 				}
 			}
-			yield $account;
+			yield ContactCard::displaySummary($account);
 		}
 	}
 }

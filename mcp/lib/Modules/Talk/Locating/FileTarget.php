@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Talk\Locating;
 
+use OCA\Mcp\Platform\Text\VisibleText;
 /** A regular file of the actor's tree whose every alias passed the Files gate, as a file conversation names it. */
 final class FileTarget {
 	/**
@@ -25,6 +26,7 @@ final class FileTarget {
 	 * @return array{fileId:int, name:string, path:string} the file as the tools show it
 	 */
 	public function toArray(): array {
-		return ['fileId' => $this->id, 'name' => $this->name, 'path' => $this->path];
+		return ['fileId' => $this->id, 'name' => VisibleText::markControls($this->name), 'path' => $this->path]
+			+ VisibleText::displayPath($this->path);
 	}
 }

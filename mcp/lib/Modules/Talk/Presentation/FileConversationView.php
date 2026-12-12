@@ -7,6 +7,8 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Talk\Presentation;
 
+use OCA\Mcp\Platform\Text\VisibleText;
+
 use OCA\Mcp\Modules\Talk\Locating\FileConversation;
 use OCA\Mcp\Modules\Talk\Locating\FileTarget;
 use OCP\IURLGenerator;
@@ -43,7 +45,7 @@ final class FileConversationView {
 			'file' => $file->toArray(),
 			'conversation' => [
 				'token' => $token,
-				'displayName' => $found->conversation->displayName(),
+				'displayName' => VisibleText::markControls($found->conversation->displayName()),
 				'link' => $this->link($token),
 				'access' => ['read' => true, 'write' => $found->writable],
 			],

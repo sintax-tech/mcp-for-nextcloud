@@ -29,6 +29,7 @@ English · [Português (Brasil)](README.pt-BR.md) · [Deutsch](README.de.md) · 
 - **Links in Mail.** Use `links: true` with `mail_read_message` to see numbered destinations behind buttons and link text. The sender supplies these destinations. Treat them as untrusted data and open them only on request. [#83](https://github.com/sintax-tech/mcp-for-nextcloud/issues/83)
 - **ChatGPT attachment hosts.** The settings help shows the known OpenAI hosts, including `oaisdmntprcentralus.blob.core.windows.net`. The refused-host message gives the exact host to allow. [#65](https://github.com/sintax-tech/mcp-for-nextcloud/issues/65)
 - **Talk in chat.** Browse unread conversations and preview recent messages. **Reply in Talk** and **Summarize conversation** send visible requests to the chat. Sending a reply in Talk requires reviewing and confirming a plan.
+- **Hidden characters in third-party text.** The assistant sees � where an invisible character was marked. File and note reads indicate when the displayed text differs from the original.
 
 | Light | Dark |
 | --- | --- |

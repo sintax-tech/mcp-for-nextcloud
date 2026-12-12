@@ -43,7 +43,14 @@
                 },
                 "module": "talk",
                 "operation": "read",
-                "app": "spreed"
+                "app": "spreed",
+                "ui": {
+                    "resourceUri": null,
+                    "visibility": [
+                        "model",
+                        "app"
+                    ]
+                }
             },
             {
                 "name": "talk_reply",
@@ -303,7 +310,14 @@
                 },
                 "module": "talk",
                 "operation": "read",
-                "app": "spreed"
+                "app": "spreed",
+                "ui": {
+                    "resourceUri": "ui://mcp/talk-unread-v1.html",
+                    "visibility": [
+                        "model",
+                        "app"
+                    ]
+                }
             },
             {
                 "name": "talk_read_unread",
@@ -336,7 +350,14 @@
                 },
                 "module": "talk",
                 "operation": "read",
-                "app": "spreed"
+                "app": "spreed",
+                "ui": {
+                    "resourceUri": "ui://mcp/talk-unread-v1.html",
+                    "visibility": [
+                        "model",
+                        "app"
+                    ]
+                }
             },
             {
                 "name": "talk_resolve_file_conversation",
@@ -1838,7 +1859,14 @@
                 },
                 "module": "talk",
                 "operation": "read",
-                "app": "spreed"
+                "app": "spreed",
+                "ui": {
+                    "resourceUri": null,
+                    "visibility": [
+                        "model",
+                        "app"
+                    ]
+                }
             },
             {
                 "name": "talk_reply",
@@ -2098,7 +2126,14 @@
                 },
                 "module": "talk",
                 "operation": "read",
-                "app": "spreed"
+                "app": "spreed",
+                "ui": {
+                    "resourceUri": "ui://mcp/talk-unread-v1.html",
+                    "visibility": [
+                        "model",
+                        "app"
+                    ]
+                }
             },
             {
                 "name": "talk_read_unread",
@@ -2131,7 +2166,14 @@
                 },
                 "module": "talk",
                 "operation": "read",
-                "app": "spreed"
+                "app": "spreed",
+                "ui": {
+                    "resourceUri": "ui://mcp/talk-unread-v1.html",
+                    "visibility": [
+                        "model",
+                        "app"
+                    ]
+                }
             },
             {
                 "name": "talk_resolve_file_conversation",
@@ -3633,7 +3675,14 @@
                 },
                 "module": "talk",
                 "operation": "read",
-                "app": "spreed"
+                "app": "spreed",
+                "ui": {
+                    "resourceUri": null,
+                    "visibility": [
+                        "model",
+                        "app"
+                    ]
+                }
             },
             {
                 "name": "talk_reply",
@@ -3893,7 +3942,14 @@
                 },
                 "module": "talk",
                 "operation": "read",
-                "app": "spreed"
+                "app": "spreed",
+                "ui": {
+                    "resourceUri": "ui://mcp/talk-unread-v1.html",
+                    "visibility": [
+                        "model",
+                        "app"
+                    ]
+                }
             },
             {
                 "name": "talk_read_unread",
@@ -3926,7 +3982,14 @@
                 },
                 "module": "talk",
                 "operation": "read",
-                "app": "spreed"
+                "app": "spreed",
+                "ui": {
+                    "resourceUri": "ui://mcp/talk-unread-v1.html",
+                    "visibility": [
+                        "model",
+                        "app"
+                    ]
+                }
             },
             {
                 "name": "talk_resolve_file_conversation",
@@ -5428,7 +5491,14 @@
                 },
                 "module": "talk",
                 "operation": "read",
-                "app": "spreed"
+                "app": "spreed",
+                "ui": {
+                    "resourceUri": null,
+                    "visibility": [
+                        "model",
+                        "app"
+                    ]
+                }
             },
             {
                 "name": "talk_reply",
@@ -5688,7 +5758,14 @@
                 },
                 "module": "talk",
                 "operation": "read",
-                "app": "spreed"
+                "app": "spreed",
+                "ui": {
+                    "resourceUri": "ui://mcp/talk-unread-v1.html",
+                    "visibility": [
+                        "model",
+                        "app"
+                    ]
+                }
             },
             {
                 "name": "talk_read_unread",
@@ -5721,7 +5798,14 @@
                 },
                 "module": "talk",
                 "operation": "read",
-                "app": "spreed"
+                "app": "spreed",
+                "ui": {
+                    "resourceUri": "ui://mcp/talk-unread-v1.html",
+                    "visibility": [
+                        "model",
+                        "app"
+                    ]
+                }
             },
             {
                 "name": "talk_resolve_file_conversation",

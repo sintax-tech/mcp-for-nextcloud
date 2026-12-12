@@ -6,7 +6,9 @@
 declare(strict_types=1);
 namespace OCA\Mcp\Modules\Talk;
 
+use OCA\Mcp\Mcp\Guide\ToolGuideNote;
 use OCA\Mcp\Mcp\Tools\CatalogModule;
+use OCA\Mcp\Modules\Talk\Presentation\TalkGuideNotes;
 use OCA\Mcp\Modules\Talk\Presentation\TalkPlanRenderer;
 
 /** Publishes the unchanged Talk catalog and delegates human-readable plans. */
@@ -32,6 +34,11 @@ final class TalkModule extends CatalogModule {
 	/** @return class-string<TalkRegistration> lazy native-service resolver construction */
 	public static function registration(): ?string {
 		return TalkRegistration::class;
+	}
+
+	/** @return list<string|ToolGuideNote> Talk behaviour notes */
+	public function guideNotes(): array {
+		return TalkGuideNotes::notes();
 	}
 
 	/**

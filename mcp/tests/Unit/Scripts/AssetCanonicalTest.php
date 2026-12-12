@@ -110,6 +110,7 @@ final class AssetCanonicalTest extends TestCase {
 			. self::ustar('mcp/js/mcp-chat-tasks.html', ChatBundleFixture::BUNDLE)
 			. self::ustar('mcp/js/mcp-chat-mail.html', ChatBundleFixture::BUNDLE)
 			. self::ustar('mcp/js/mcp-chat-status.html', ChatBundleFixture::BUNDLE)
+			. self::ustar('mcp/js/mcp-chat-talk.html', ChatBundleFixture::BUNDLE)
 			. self::ustar('mcp/js/mcp-chat-plan.html', ChatBundleFixture::BUNDLE)
 			. str_repeat("\0", 1024),
 		));
@@ -133,6 +134,7 @@ final class AssetCanonicalTest extends TestCase {
 			. self::ustar('mcp/js/mcp-chat-tasks.html', ChatBundleFixture::BUNDLE)
 			. self::ustar('mcp/js/mcp-chat-mail.html', ChatBundleFixture::BUNDLE)
 			. self::ustar('mcp/js/mcp-chat-status.html', ChatBundleFixture::BUNDLE)
+			. self::ustar('mcp/js/mcp-chat-talk.html', ChatBundleFixture::BUNDLE)
 			. self::ustar('mcp/js/mcp-chat-plan.html', ChatBundleFixture::BUNDLE) . str_repeat("\0", 1024)));
 		$this->assertSame([], $this->packaged($dir, $tar));
 
@@ -147,6 +149,7 @@ final class AssetCanonicalTest extends TestCase {
 			. self::ustar('mcp/js/mcp-chat-tasks.html', ChatBundleFixture::BUNDLE)
 			. self::ustar('mcp/js/mcp-chat-mail.html', ChatBundleFixture::BUNDLE)
 			. self::ustar('mcp/js/mcp-chat-status.html', ChatBundleFixture::BUNDLE)
+			. self::ustar('mcp/js/mcp-chat-talk.html', ChatBundleFixture::BUNDLE)
 			. self::ustar('mcp/js/mcp-chat-plan.html', ChatBundleFixture::BUNDLE)
 			. str_repeat("\0", 1024),
 		));
@@ -171,6 +174,7 @@ final class AssetCanonicalTest extends TestCase {
 			. self::ustar('mcp/js/mcp-chat-tasks.html', ChatBundleFixture::BUNDLE)
 			. self::ustar('mcp/js/mcp-chat-mail.html', ChatBundleFixture::BUNDLE)
 			. self::ustar('mcp/js/mcp-chat-status.html', ChatBundleFixture::BUNDLE)
+			. self::ustar('mcp/js/mcp-chat-talk.html', ChatBundleFixture::BUNDLE)
 			. self::ustar('mcp/js/mcp-chat-plan.html', ChatBundleFixture::BUNDLE)
 			. str_repeat("\0", 1024),
 		));

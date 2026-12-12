@@ -11,6 +11,7 @@ use OCA\Mcp\Mcp\Tools\ToolContext;
 use OCA\Mcp\Mcp\Tools\ToolDefinition;
 use OCA\Mcp\Modules\Talk\Presentation\TalkDescriptions;
 use OCA\Mcp\Modules\Talk\Presentation\TalkSchema;
+use OCA\Mcp\Modules\Talk\Presentation\TalkView;
 use OCA\Mcp\Modules\Talk\Reading\ReadUnreadHandler;
 use OCA\Mcp\Modules\Talk\Reading\UnreadMessages;
 
@@ -44,6 +45,7 @@ final class ReadUnread implements Tool {
 				],
 			],
 			['conversation_token'],
+			TalkView::ui(),
 		);
 	}
 
@@ -55,6 +57,6 @@ final class ReadUnread implements Tool {
 	 * @throws \OCA\Mcp\Access\Policy\PolicyUnavailable when scope is unreadable
 	 */
 	public function execute(array $arguments, ToolContext $context): array {
-		return $this->handler->handle($arguments, $context->userId);
+		return $this->handler->handle($arguments, $context->userId, $context->chatApps);
 	}
 }

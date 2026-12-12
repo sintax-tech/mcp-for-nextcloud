@@ -10,6 +10,7 @@ use InvalidArgumentException;
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use OCA\Mcp\Modules\Talk\Failures\TalkErrors;
 use OCA\Mcp\Modules\Talk\Presentation\PageMessages;
+use OCA\Mcp\Modules\Talk\Presentation\TalkView;
 use OCA\Mcp\Modules\Talk\Presentation\ToolResult;
 use OCA\Mcp\Modules\Talk\TalkArguments;
 
@@ -30,22 +31,25 @@ final class ReadUnreadHandler {
 	/**
 	 * @param array<string, mixed> $arguments validated MCP arguments
 	 * @param string $userId authenticated reader
+	 * @param bool $chatApps whether the caller negotiated MCP Apps chat views
 	 * @return array<string, mixed> MCP result envelope
 	 * @throws InvalidArgumentException for invalid arguments
 	 * @throws PolicyUnavailable when the Files scope is unreadable
 	 */
-	public function handle(array $arguments, string $userId): array {
-		return $this->errors->call('talk_read_unread', function () use ($arguments, $userId): array {
+	public function handle(array $arguments, string $userId, bool $chatApps = false): array {
+		return $this->errors->call('talk_read_unread', function () use ($arguments, $userId, $chatApps): array {
 			$cursor = $arguments['cursor'] ?? null;
 			if ($cursor !== null && !is_string($cursor)) {
 				throw new InvalidArgumentException(PageMessages::invalidCursor());
 			}
-			return ToolResult::success($this->unread->read(
+			$data = $this->unread->read(
 				$userId,
 				$this->arguments->token($arguments),
 				$this->arguments->limit($arguments),
 				$cursor,
-			));
+			);
+			$result = ToolResult::success($data);
+			return $chatApps ? TalkView::messages($result, $data) : $result;
 		});
 	}
 }

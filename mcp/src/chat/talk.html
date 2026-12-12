@@ -1,0 +1,147 @@
+<!doctype html>
+<!--
+SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+SPDX-FileCopyrightText: Pictogrammers
+SPDX-License-Identifier: AGPL-3.0-or-later AND Apache-2.0
+-->
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; img-src data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+	<title>Talk · unread</title>
+	<style>
+<!-- mcp:styles -->
+		.talk-list-section { display: grid; gap: 0.6em; min-width: 0; }
+		.talk-list { display: grid; gap: 0.45em; list-style: none; padding: 0; }
+		.talk-row {
+			display: grid;
+			grid-template-columns: 2.35em minmax(0, 1fr) auto;
+			align-items: center;
+			gap: 0.7em;
+			width: 100%;
+			padding: 0.6em 0.75em;
+			text-align: start;
+			background: var(--mcp-background);
+			border: 1px solid var(--mcp-line);
+			border-radius: calc(var(--mcp-radius) + 0.15em);
+		}
+		button.talk-row:hover:not(:disabled, [aria-disabled="true"]) { background: var(--mcp-surface); border-color: var(--mcp-accent); }
+		.talk-row[aria-current="true"] { background: var(--mcp-tint); border-color: var(--mcp-accent); }
+		.talk-avatar {
+			display: inline-grid;
+			place-items: center;
+			width: 2.35em;
+			height: 2.35em;
+			border-radius: 99em;
+			color: #ffffff;
+			font-size: 0.88em;
+			font-weight: 650;
+			flex: none;
+		}
+		.talk-row-body { display: grid; gap: 0.15em; min-width: 0; }
+		.talk-row-name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+		.talk-row-preview { color: var(--mcp-muted); font-size: 0.875em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+		.talk-row-preview:empty { display: none; }
+		.talk-count {
+			display: inline-grid;
+			place-items: center;
+			min-width: 1.75em;
+			padding: 0.1em 0.55em;
+			border-radius: 99em;
+			background: var(--mcp-brand-color);
+			color: var(--mcp-accent-text);
+			font-size: 0.8em;
+			font-weight: 650;
+			font-variant-numeric: tabular-nums;
+		}
+		.talk-pager { display: flex; align-items: center; justify-content: space-between; gap: 0.5em; flex-wrap: wrap; }
+		.talk-detail {
+			display: grid;
+			gap: 0.7em;
+			min-width: 0;
+			padding: 0.85em;
+			border-radius: calc(var(--mcp-radius) + 0.2em);
+			background: var(--mcp-surface);
+		}
+		.talk-messages { display: grid; gap: 0.5em; list-style: none; padding: 0; max-height: 18em; overflow: auto; }
+		.talk-message {
+			display: grid;
+			gap: 0.2em;
+			padding: 0.55em 0.7em;
+			border-radius: var(--mcp-radius);
+			background: var(--mcp-background);
+		}
+		.talk-msg-head { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5em; font-size: 0.875em; }
+		.talk-msg-time { color: var(--mcp-muted); font-size: 0.85em; font-variant-numeric: tabular-nums; flex: none; }
+		.talk-msg-body { white-space: pre-wrap; overflow-wrap: anywhere; }
+		.talk-footer { border-top: 1px solid var(--mcp-line); padding-top: 0.7em; }
+		@media (max-width: 430px) {
+			.talk-row { padding: 0.55em; gap: 0.55em; }
+			.talk-detail { padding: 0.7em; }
+		}
+	</style>
+</head>
+<body>
+	<main aria-labelledby="mcp-view-title">
+		<div class="mcp-head">
+			<div class="mcp-brand"><img id="mcp-brand-logo" alt="" hidden><span id="mcp-brand-name">Nextcloud</span></div>
+			<h1 class="mcp-badge" id="mcp-view-title" data-i18n="Talk · unread">Talk · unread</h1>
+		</div>
+		<section id="talk-list-section" class="talk-list-section" hidden>
+			<ul id="talk-conversations" class="talk-list" aria-labelledby="mcp-view-title"></ul>
+			<div id="talk-list-pager" class="talk-pager" hidden>
+				<button type="button" id="talk-list-prev" data-i18n="Previous page">Previous page</button>
+				<button type="button" id="talk-list-next" data-i18n="Next page">Next page</button>
+			</div>
+		</section>
+		<section id="talk-detail" class="talk-detail" aria-labelledby="talk-detail-title" hidden>
+			<h2 id="talk-detail-title" tabindex="-1"></h2>
+			<ol id="talk-messages" class="talk-messages" aria-labelledby="talk-detail-title" tabindex="0"></ol>
+			<div id="talk-msg-pager" class="talk-pager" hidden>
+				<button type="button" id="talk-msg-prev" data-i18n="Previous page">Previous page</button>
+				<button type="button" id="talk-msg-next" data-i18n="Next page">Next page</button>
+			</div>
+			<div id="talk-actions" class="mcp-actions" hidden>
+				<button type="button" class="mcp-primary" id="talk-reply">
+					<svg class="mcp-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10,9V5L3,12L10,19V14.9C15,14.9 18.5,16.5 21,20C20,15 17,10 10,9Z"/></svg>
+					<span id="talk-reply-label" data-i18n="Reply in Talk">Reply in Talk</span>
+				</button>
+				<button type="button" id="talk-summarize">
+					<span id="talk-summarize-label" data-i18n="Summarize conversation">Summarize conversation</span>
+				</button>
+			</div>
+			<p id="talk-action-feedback" class="mcp-muted" role="status"></p>
+		</section>
+		<p id="talk-status" class="mcp-muted" role="status"></p>
+		<p id="talk-footer" class="talk-footer mcp-muted" data-i18n="Buttons send a visible request to the chat; sending in Talk goes through the confirmation plan.">Buttons send a visible request to the chat; sending in Talk goes through the confirmation plan.</p>
+	</main>
+	<template id="mcp-talk-strings">
+		<span data-i18n="“%s”"></span>
+		<span data-i18n="Loading…"></span>
+		<span data-i18n="Sending…"></span>
+		<span data-i18n="Could not complete this action."></span>
+		<span data-i18n="Cancelled"></span>
+		<span data-i18n="The host refused the message. Try again or reply in the chat."></span>
+		<span data-i18n="Delivery could not be verified. Check the chat before trying again."></span>
+		<span data-i18n="No unread conversations."></span>
+		<span data-i18n="No messages to show."></span>
+		<span data-i18n="Unread messages: {count}"></span>
+		<span data-i18n="{name} · recent messages"></span>
+		<span data-i18n="{name} · unread messages"></span>
+		<span data-i18n="Conversation"></span>
+		<span data-i18n="Participant"></span>
+		<span data-i18n="Attachment"></span>
+		<span data-i18n="No message text"></span>
+		<span data-i18n="Help me reply in Talk conversation %s."></span>
+		<span data-i18n="Summarize Talk conversation %s."></span>
+		<span data-i18n="Reply request sent to the chat."></span>
+		<span data-i18n="Summary request sent to the chat."></span>
+		<span data-i18n="This view is no longer active. Check the chat."></span>
+		<span data-i18n="Messages are unavailable without tool access. Check the response in the chat."></span>
+	</template>
+	<script type="application/json" id="mcp-branding">{}</script>
+	<script type="application/json" id="mcp-translations"><!-- mcp:translations --></script>
+	<script><!-- mcp:script --></script>
+</body>
+</html>

@@ -10,6 +10,7 @@ use InvalidArgumentException;
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use OCA\Mcp\Modules\Talk\Failures\TalkErrors;
 use OCA\Mcp\Modules\Talk\Presentation\PageMessages;
+use OCA\Mcp\Modules\Talk\Presentation\TalkView;
 use OCA\Mcp\Modules\Talk\Presentation\ToolResult;
 
 /** The talk_list_unread read and result envelope. */
@@ -27,12 +28,13 @@ final class ListUnreadHandler {
 	/**
 	 * @param array<string, mixed> $arguments validated MCP arguments
 	 * @param string $userId authenticated reader
+	 * @param bool $chatApps whether the caller negotiated MCP Apps chat views
 	 * @return array<string, mixed> MCP result envelope
 	 * @throws InvalidArgumentException for invalid arguments
 	 * @throws PolicyUnavailable when a scope read inside the call cannot be resolved
 	 */
-	public function handle(array $arguments, string $userId): array {
-		return $this->errors->call('talk_list_unread', function () use ($arguments, $userId): array {
+	public function handle(array $arguments, string $userId, bool $chatApps = false): array {
+		return $this->errors->call('talk_list_unread', function () use ($arguments, $userId, $chatApps): array {
 			$limit = array_key_exists('limit', $arguments) ? $arguments['limit'] : UnreadConversations::DEFAULT_PAGE;
 			if (!is_int($limit)) {
 				throw new InvalidArgumentException(PageMessages::invalidPageLimit());
@@ -41,7 +43,9 @@ final class ListUnreadHandler {
 			if ($cursor !== null && !is_string($cursor)) {
 				throw new InvalidArgumentException(PageMessages::invalidCursor());
 			}
-			return ToolResult::success($this->unread->list($userId, $limit, $cursor));
+			$data = $this->unread->list($userId, $limit, $cursor);
+			$result = ToolResult::success($data);
+			return $chatApps ? TalkView::unread($result, $data) : $result;
 		});
 	}
 }

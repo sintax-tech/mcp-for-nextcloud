@@ -6,6 +6,7 @@
 declare(strict_types=1);
 namespace OCA\Mcp\Modules\Talk\Presentation;
 
+use OCA\Mcp\Mcp\Apps\ToolUi;
 use OCA\Mcp\Mcp\Tools\ToolDefinition;
 use OCA\Mcp\Modules\Talk\ReferenceLinker;
 use OCA\Mcp\Modules\Talk\Locating\UserConversationResolver;
@@ -24,15 +25,16 @@ final class TalkSchema {
 	 * @param string $description unchanged English description
 	 * @param array<string,mixed>|stdClass $properties declared properties; stdClass preserves an empty JSON object
 	 * @param list<string> $required required fields in their existing order; an empty list omits the key
+	 * @param ToolUi|null $ui optional MCP Apps presentation metadata
 	 * @return ToolDefinition the existing Talk/spreed definition without a native service lookup
 	 */
-	public static function definition(string $name, string $operation, string $description, array|stdClass $properties, array $required = []): ToolDefinition {
+	public static function definition(string $name, string $operation, string $description, array|stdClass $properties, array $required = [], ?ToolUi $ui = null): ToolDefinition {
 		$schema = ['type' => 'object', 'properties' => $properties];
 		if ($required !== []) {
 			$schema['required'] = $required;
 		}
 		$schema['additionalProperties'] = false;
-		return new ToolDefinition($name, 'talk', $operation, $description, $schema, app: 'spreed');
+		return new ToolDefinition($name, 'talk', $operation, $description, $schema, app: 'spreed', ui: $ui);
 	}
 
 	/** @return array{type:string,minLength:int,maxLength:int} public room token bounds */

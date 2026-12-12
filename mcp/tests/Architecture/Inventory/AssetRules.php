@@ -11,7 +11,7 @@ final class AssetRules {
 	/** @param list<string> $scripts Recursive paths in js/. @return list<string> Unexpected/missing bundle errors. */
 	public static function scripts(array $scripts): array {
 		sort($scripts);
-		return $scripts === ['js/mcp-admin.js', 'js/mcp-chat-agenda.html', 'js/mcp-chat-availability.html', 'js/mcp-chat-deck.html', 'js/mcp-chat-files.html', 'js/mcp-chat-mail.html', 'js/mcp-chat-plan.html', 'js/mcp-chat-status.html', 'js/mcp-chat-tasks.html', 'js/mcp-personal.js'] ? [] : ['Expected exactly the generated bundles'];
+		return $scripts === ['js/mcp-admin.js', 'js/mcp-chat-agenda.html', 'js/mcp-chat-availability.html', 'js/mcp-chat-deck.html', 'js/mcp-chat-files.html', 'js/mcp-chat-mail.html', 'js/mcp-chat-plan.html', 'js/mcp-chat-status.html', 'js/mcp-chat-talk.html', 'js/mcp-chat-tasks.html', 'js/mcp-personal.js'] ? [] : ['Expected exactly the generated bundles'];
 	}
 	/** @param array<string,string> $templates Basename to source. @return list<string> Missing/duplicate/wrong script registrations. */
 	public static function templates(array $templates): array {
@@ -19,7 +19,7 @@ final class AssetRules {
 		$errors = [];
 		foreach ($required as $name => $bundle) { if (!isset($templates[$name])) { $errors[] = 'Missing required template: ' . $name; } }
 		foreach ($templates as $name => $source) {
-			preg_match_all("/Util::addScript\\(\\s*'mcp'\\s*,\\s*'([^']+)'/", $source, $matches);
+			preg_match_all("/Util::addScript\(\s*'mcp'\s*,\s*'([^']+)'/", $source, $matches);
 			if ($matches[1] !== (isset($required[$name]) ? [$required[$name]] : [])) { $errors[] = 'Wrong script registration: ' . $name; }
 		}
 		return $errors;

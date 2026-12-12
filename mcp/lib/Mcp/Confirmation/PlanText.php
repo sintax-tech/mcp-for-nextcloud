@@ -15,13 +15,25 @@ use OCA\Mcp\Platform\Text\VisibleText;
  * Titles, notes, names and messages come from the model, from the person and from other accounts, so none of
  * them may be read as Markdown or HTML, nor open a new line of the plan: a forged heading or footer would
  * pass for text the server wrote. Every renderer builds its lines with these helpers and never with a raw
- * value. Stateless on purpose: the renderers are shared services.
+ * value. The card renders from the same inputs with a scoped display rule for quoted values.
  */
 final class PlanText {
 	/** Default cut for one inline value. */
 	public const INLINE_MAX = 200;
 	/** Characters the Markdown inline syntax gives a meaning to, and the HTML and entity openers. */
 	private const SPECIAL = ['\\', '`', '*', '_', '[', ']', '<', '>', '#', '|', '~', '&'];
+	private static bool $renderingCard = false;
+
+	/** @param \Closure(): string $render renders the body from the original plan data */
+	public static function forCard(\Closure $render): string {
+		$previous = self::$renderingCard;
+		self::$renderingCard = true;
+		try {
+			return $render();
+		} finally {
+			self::$renderingCard = $previous;
+		}
+	}
 
 	/**
 	 * One line of plain text, not escaped: for strings that travel as data and are escaped once, when a plan is rendered.
@@ -36,15 +48,13 @@ final class PlanText {
 	}
 
 	/**
-	 * A value the model must repeat exactly (a path, an etag) as inline code: nothing inside is read as Markdown.
+	 * A value the model must repeat exactly, using inline code when possible.
 	 *
 	 * @param string $text value to show
-	 * @param int $max characters kept; a value is never cut silently, so callers pass a generous limit
-	 * @return string the value in backticks, or an empty string when nothing is left of it
+	 * @return string reversible, inert Markdown, or an empty string for an empty value
 	 */
-	public static function code(string $text, int $max = 500): string {
-		$clean = str_replace('`', "'", self::flat($text, $max));
-		return $clean === '' ? '' : '`' . $clean . '`';
+	public static function code(string $text): string {
+		return self::identifier($text, code: true);
 	}
 
 	/**
@@ -87,13 +97,16 @@ final class PlanText {
 	 * Quotes and backslashes distinguish a name from its delimiters; repeated spaces, Unicode separators,
 	 * format characters and controls use JSON escapes so a renderer cannot hide them. Ordinary single spaces
 	 * stay readable. No text is collapsed or cut. Valid UTF-8 remains reversible after removing the Markdown
-	 * escaping and decoding JSON.
+	 * escaping and decoding JSON. During card rendering, hidden controls are marked directly in the original value.
 	 *
 	 * @param string $text name to show exactly; invalid UTF-8 is replaced as in the other text helpers
 	 * @param bool $preserveShaping retain joiners and soft hyphens in reusable identifiers
 	 * @return string quoted text safe to put inside a line of the plan
 	 */
 	public static function quoted(string $text, bool $preserveShaping = false): string {
+		if (self::$renderingCard && VisibleText::markControls($text, multiline: true, preserveLineEndings: true) !== $text) {
+			return '"' . self::escape(VisibleText::markControls($text)) . '"';
+		}
 		$json = json_encode($text, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR);
 		if ($preserveShaping) {
 			$json = VisibleText::escapeJson($json);
@@ -117,22 +130,6 @@ final class PlanText {
 		);
 
 		return self::escape($visible ?? $json);
-	}
-
-	/** @return string Markdown for the card, with hidden characters in quoted JSON displayed as marks. */
-	public static function markQuotedForCard(string $line): string {
-		$pattern = <<<'REGEX'
-~"(?:\\\\(?:\\\\|["/bfnrt]|u[0-9a-f]{4})|\\[^\s"\\]|[^"\\\r\n])*+"~u
-REGEX;
-		return preg_replace_callback($pattern, static function (array $match): string {
-			$json = preg_replace('/\\\\([[:punct:]])/', '$1', $match[0]);
-			$value = json_decode($json ?? '', true);
-			if (!is_string($value)) {
-				return $match[0];
-			}
-			$marked = VisibleText::markControls($value, multiline: true, preserveLineEndings: true);
-			return $marked === $value ? $match[0] : '"' . self::escape(VisibleText::markControls($value)) . '"';
-		}, $line) ?? $line;
 	}
 
 	/**

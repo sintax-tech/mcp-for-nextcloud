@@ -8,10 +8,11 @@ declare(strict_types=1);
 namespace OCA\Mcp\Tests\Unit\Mcp\Confirmation;
 
 use OCA\Mcp\L10n\Translator;
-use OCA\Mcp\Tests\Unit\L10n\JsonL10n;
+use OCA\Mcp\Mcp\Confirmation\PlanCard;
 use OCA\Mcp\Mcp\Confirmation\PlanRenderer;
 use OCA\Mcp\Mcp\Tools\RendersPlans;
 use OCA\Mcp\Mcp\Tools\ToolModule;
+use OCA\Mcp\Tests\Unit\L10n\JsonL10n;
 use PHPUnit\Framework\TestCase;
 
 /** Readable plans preserve the structured payload while bounding generic text. */
@@ -113,6 +114,24 @@ final class PlanRendererTest extends TestCase {
 
 	public function testEmptyPlan(): void {
 		self::assertSame('Nothing was changed. Confirm to execute.', PlanRenderer::render($this->module(), 'fake', []));
+	}
+
+	public function testCardPreservesLiteralUnicodeEscapesAndMarksActualHiddenCharacters(): void {
+		$literal = 'Fix "\u0000" and "\u202e" parsing';
+		$markdown = 'Fix "\\\\u0000" and "\\\\u202e" parsing';
+		$path = "/report\u{E0041}\u{202E}.txt";
+		$result = PlanRenderer::result($this->module(), 'fake_write', [
+			'title' => $literal, 'description' => $literal, 'path' => $path,
+		], true, false);
+		$card = $result['structuredContent'][PlanCard::KEY];
+		self::assertSame('**' . $markdown . '**', $card['title']);
+		self::assertContains(['kind' => 'field', 'text' => 'Description: ' . $markdown], $card['rows']);
+		self::assertContains(['kind' => 'target', 'text' => 'Path: "/report�.txt"'], $card['rows']);
+		$text = $result['content'][0]['text'];
+		self::assertStringContainsString($card['title'], $text);
+		self::assertStringContainsString('Description: ' . $markdown, $text);
+		self::assertStringContainsString('Path: "/report\\\\udb40\\\\udc41\\\\u202e.txt"', $text);
+		self::assertSame($path, $result['structuredContent']['path']);
 	}
 
 	public function testMovesAreReadableInPortuguese(): void {

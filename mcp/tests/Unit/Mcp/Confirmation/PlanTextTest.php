@@ -109,8 +109,13 @@ final class PlanTextTest extends TestCase {
 	/** @return void */
 	public function testCodeKeepsAValueExactlyAndCannotBeClosedFromInside(): void {
 		self::assertSame('`/calendars/alice/team/`', PlanText::code('/calendars/alice/team/'));
-		self::assertSame("`a'b *c* [d](e)`", PlanText::code("a`b\n*c* [d](e)"));
-		self::assertSame('', PlanText::code(" \n "));
+		self::assertSame('a\\`b', PlanText::code('a`b'));
+		self::assertSame('', PlanText::code(''));
+		foreach (["a`b\n*c* [d](e)", " \n ", "file\u{200B}\u{E0041}\u{202E}\u{2028}.txt"] as $value) {
+			$code = PlanText::code($value);
+			self::assertDoesNotMatchRegularExpression('/[\p{Cc}\p{Cf}\p{Zl}]/u', $code);
+			self::assertSame($value, json_decode(stripcslashes($code), true, flags: JSON_THROW_ON_ERROR));
+		}
 	}
 
 	public function testQuotedNamesKeepSimpleTextReadableAndEscapeTheirDelimiters(): void {
@@ -189,6 +194,7 @@ final class PlanTextTest extends TestCase {
 	public function testCardMarksInvisibleCharactersWithoutInterpretingLiteralUnicodeEscapes(): void {
 		$value = "a\" \u{E0041}\u{202E} " . '\u202e';
 		$quote = PlanText::identifier($value);
-		self::assertSame('"a" � \\\\u202e"', PlanText::markQuotedForCard($quote));
+		self::assertSame('"a" � \\\\u202e"', PlanText::forCard(static fn (): string => PlanText::identifier($value)));
+		self::assertSame($quote, PlanText::identifier($value));
 	}
 }

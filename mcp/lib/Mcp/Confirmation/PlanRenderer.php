@@ -59,14 +59,6 @@ final class PlanRenderer {
 	 * @return array{string, array<string, mixed>|null} unchanged Markdown and its optional UI projection
 	 */
 	private static function presentation(ToolModule $module, string $tool, array $plan, bool $chatApps): array {
-		$body = null;
-		if ($module instanceof RendersPlans) {
-			try {
-				$body = $module->renderPlan($tool, $plan);
-			} catch (\Throwable) {
-				// Rendering is presentation only: a broken custom body falls back without losing the plan.
-			}
-		}
 		$parts = [];
 		$title = '';
 		if (isset($plan['title']) && is_scalar($plan['title'])) {
@@ -75,7 +67,7 @@ final class PlanRenderer {
 				$parts[] = $title;
 			}
 		}
-		$body ??= self::fields($plan, $tool);
+		$body = self::body($module, $tool, $plan);
 		if ($body !== '') {
 			$parts[] = $body;
 		}
@@ -132,8 +124,27 @@ final class PlanRenderer {
 			$footer .= "\n\n" . $repeat;
 		}
 		$parts[] = $footer;
-		$card = $chatApps ? PlanCard::make('plan', $title, PlanCard::planRows($body, $tool, $warnings, $calendars, $suggestion)) : null;
+		$card = null;
+		if ($chatApps) {
+			$cardBody = PlanText::forCard(static fn (): string => self::body($module, $tool, $plan));
+			$card = PlanCard::make('plan', $title, PlanCard::planRows($cardBody, $tool, $warnings, $calendars, $suggestion));
+		}
 		return [implode("\n\n", $parts), $card];
+	}
+
+	/** @param array<string, mixed> $plan complete confirmation plan */
+	private static function body(ToolModule $module, string $tool, array $plan): string {
+		if ($module instanceof RendersPlans) {
+			try {
+				$body = $module->renderPlan($tool, $plan);
+				if ($body !== null) {
+					return $body;
+				}
+			} catch (\Throwable) {
+				// Rendering is presentation only: a broken custom body falls back without losing the plan.
+			}
+		}
+		return self::fields($plan, $tool);
 	}
 
 	/**

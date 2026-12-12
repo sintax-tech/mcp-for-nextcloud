@@ -156,7 +156,7 @@ final class FilesPlanRendererTest extends FilesToolsTestCase {
 		$body = \OCA\Mcp\Modules\Files\Presentation\FilesPlanRenderer::render('files_replace_base64', $plan);
 		$this->assertNotNull($body);
 		$this->assertStringContainsString('**/Documentos/ata.md**', $body);
-		$this->assertStringContainsString('10 B \u2192 17 B', $body);
+		$this->assertStringContainsString('10 B → 17 B', $body);
 		$this->assertStringContainsString('50 MB', $body);
 		$this->assertStringContainsString('**/MCP backups**', $body);
 	}

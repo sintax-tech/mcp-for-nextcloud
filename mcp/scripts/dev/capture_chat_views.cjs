@@ -15,6 +15,7 @@ const reads = require('../../tests/Frontend/fixtures/read-views.cjs')
 const taskCards = require('../../tests/Frontend/fixtures/tasks-view.cjs')
 
 const width = 720
+const captureUrl = 'https://capture.example.invalid/'
 const reference = new Date('2026-12-10T12:00:00Z')
 const agenda = agendaFixture(reference)
 const logo = '<svg xmlns="http://www.w3.org/2000/svg" width="160" height="36" viewBox="0 0 160 36"><rect width="160" height="36" rx="7" fill="#1669a8"/><circle cx="18" cy="18" r="6" fill="#fff"/><text x="32" y="23" font-family="sans-serif" font-size="14" font-weight="700" fill="#fff">EXAMPLE CLOUD</text></svg>'
@@ -36,6 +37,36 @@ const filePreview = {
 }
 const receipt = structuredClone(plans.receipt)
 receipt.structuredContent.writeCard.openUrl = 'https://cloud.example/nextcloud/f/42'
+
+const mailRows = [
+	{ id: 123, name: 'Example Supply', subject: 'December invoice', preview: 'Here is the invoice for this month.', date: '2026-12-12T08:12:00-03:00', unread: true, hasAttachments: true },
+	{ id: 124, name: 'Ana Souza', subject: 'Project planning', preview: 'Can we move the review to Tuesday?', date: '2026-12-11T16:40:00-03:00', unread: true },
+	{ id: 125, name: 'IT Support', subject: 'Ticket #1042 updated', preview: 'The support team replied.', date: '2026-12-11T14:05:00-03:00', unread: true },
+	{ id: 126, name: 'Carlos Lima', subject: 'Workshop materials', preview: 'Here are the notes from our call.', date: '2026-12-10T09:30:00-03:00', unread: false },
+].map(({ name, ...row }) => ({ ...row, mailboxId: 5, from: [{ name, email: 'contact@example.invalid' }] }))
+const mail = (data) => ({ structuredContent: { mail: data } })
+const mailViews = {
+	'mail-inbox': {
+		bundle: 'mail',
+		arguments: { mailbox_id: 5 },
+		result: mail({
+			mode: 'inbox', folders: [{ mailboxId: 5, path: 'Inbox' }], messages: mailRows, count: mailRows.length,
+			nextCursor: 'fixture-next-page', skippedCount: 0,
+			navigation: { tool: 'mail_list_messages', arguments: { mailbox_id: 5 } },
+		}),
+		waitFor: '#mail-row-123',
+	},
+	'mail-message': {
+		bundle: 'mail',
+		arguments: { message_id: 123 },
+		result: mail({ mode: 'message', message: {
+			...mailRows[0], to: [{ name: 'Alex Rivera', email: 'alex@example.invalid' }], canRequest: true,
+			body: { text: 'Hello Alex,\n\nHere is the December invoice. Payment is due on December 20.\n\nThank you,\nExample Supply', truncated: false },
+			attachments: [{ id: '2', name: 'invoice-december.pdf', size: 84000, canRequest: true }], attachmentCount: 1,
+		} }),
+		waitFor: '#mail-reply',
+	},
+}
 
 const views = {
 	plan: { arguments: {}, result: plans['text-edit'] },
@@ -77,6 +108,7 @@ const readViews = {
 		result: taskCards.taskResult(undefined, { nextOffset: 5 }),
 		waitFor: '#tasks-complete-0',
 	},
+	...mailViews,
 }
 
 /** Emulate the MCP Apps host. The sandbox only receives generic fixture replies. */
@@ -127,8 +159,11 @@ async function capture(browser, view, theme, fixture, output) {
 		viewport: { width, height: 900 }, deviceScaleFactor: 1, timezoneId: 'UTC', locale: 'en-US',
 	})
 	try {
-		await context.route('**/*', (route) => route.abort())
+		await context.route('**/*', (route) => route.request().url() === captureUrl
+			? route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>MCP Apps capture</title>' })
+			: route.abort())
 		const page = await context.newPage()
+		await page.goto(captureUrl)
 		await page.clock.setFixedTime(reference)
 		const bundle = readFileSync(join(__dirname, '../../js', `mcp-chat-${fixture.bundle ?? view}.html`), 'utf8')
 		const brandingSlot = 'id="mcp-branding">{}'
@@ -176,9 +211,9 @@ async function main() {
 	const executablePath = process.env.MCP_CAPTURE_CHROMIUM
 	const browser = await chromium.launch({ executablePath })
 	try {
-		const sets = { '--extras': extras, '--1.7.1': readViews }
+		const sets = { '--extras': extras, '--1.7.1': readViews, '--mail': mailViews }
 		const selected = process.argv[3] ? sets[process.argv[3]] : views
-		if (!selected) throw new Error('Expected --extras or --1.7.1')
+		if (!selected) throw new Error('Expected --extras, --1.7.1 or --mail')
 		for (const [view, fixture] of Object.entries(selected)) {
 			for (const theme of ['light', 'dark']) {
 				await capture(browser, view, theme, fixture, output)

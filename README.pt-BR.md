@@ -25,6 +25,7 @@ Deixe o Claude e outros clientes MCP trabalharem com seus arquivos, notas, calen
 - **Deck e Agenda no chat.** Navegue pelos quadros do Deck, avance pelas páginas de cada lista e abra um cartão para usá-lo na conversa. Consulte os eventos por dia ou semana, veja de quais você participa e selecione um evento que pode ler. As telas respeitam suas permissões e exclusões.
 - **Respostas a planos no chat.** Em chats compatíveis, use **Confirmar alteração** ou **Cancelar** no cartão de plano para enviar sua resposta como mensagem visível. O assistente confere se a resposta corresponde ao plano pendente mais recente, e o servidor aplica as validações de sempre antes de gravar uma alteração confirmada. A tela só envia sua resposta ao chat. Ela nunca grava dados nem chama ferramentas de escrita.
 - **Tarefas no chat.** Navegue por uma lista por prazo e prioridade, filtre a página atual e abra os detalhes de uma tarefa que você pode ler. Em clientes compatíveis, **Concluir** pede ao assistente um plano para você revisar e confirmar no chat. **Usar no chat** seleciona a tarefa para a conversa.
+- **E-mail no chat.** Navegue pelas pastas, filtre mensagens não lidas ou com anexo e busque por assunto. Abra mensagens sem marcá-las como lidas ou carregar imagens remotas. Os botões de responder, encaminhar e salvar anexo enviam um pedido visível para preparar um plano para sua revisão.
 
 | Claro | Escuro |
 | --- | --- |
@@ -32,6 +33,8 @@ Deixe o Claude e outros clientes MCP trabalharem com seus arquivos, notas, calen
 | ![Agenda com eventos agrupados por dia (Claro)](docs/images/1.7.1/agenda-light.png) | ![Agenda com eventos agrupados por dia (Escuro)](docs/images/1.7.1/agenda-dark.png) |
 | ![Cartão de plano com Confirmar alteração e Cancelar (Claro)](docs/images/1.7.1/plan-light.png) | ![Cartão de plano com Confirmar alteração e Cancelar (Escuro)](docs/images/1.7.1/plan-dark.png) |
 | ![Lista de tarefas agrupadas por prazo (Claro)](docs/images/1.7.1/tasks-light.png) | ![Lista de tarefas agrupadas por prazo (Escuro)](docs/images/1.7.1/tasks-dark.png) |
+| ![Caixa de entrada de e-mail (Claro)](docs/images/1.7.1/mail-inbox-light.png) | ![Caixa de entrada de e-mail (Escuro)](docs/images/1.7.1/mail-inbox-dark.png) |
+| ![Leitura de e-mail (Claro)](docs/images/1.7.1/mail-message-light.png) | ![Leitura de e-mail (Escuro)](docs/images/1.7.1/mail-message-dark.png) |
 
 ## Novidades da 1.7.0
 

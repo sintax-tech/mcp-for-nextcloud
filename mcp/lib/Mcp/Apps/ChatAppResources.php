@@ -19,6 +19,7 @@ final class ChatAppResources {
 	public const DECK_URI = 'ui://mcp/deck-board-v1.html';
 	public const AGENDA_URI = 'ui://mcp/calendar-agenda-v1.html';
 	public const TASKS_URI = 'ui://mcp/tasks-v1.html';
+	public const MAIL_URI = 'ui://mcp/mail-v1.html';
 
 	/** Branding is a JSON data block so the iframe needs no network access. */
 	private const BRANDING_TAG = '<script type="application/json" id="mcp-branding">';
@@ -69,6 +70,12 @@ final class ChatAppResources {
 			'name' => 'mcp_tasks_view',
 			'title' => 'Nextcloud Tasks',
 			'description' => 'Browse and select tasks from an admitted task list.',
+		],
+		self::MAIL_URI => [
+			'asset' => 'mcp-chat-mail.html',
+			'name' => 'mail_view',
+			'title' => 'Nextcloud Mail',
+			'description' => 'Browse readable mail and ask the chat to help with a message or attachment.',
 		],
 	];
 

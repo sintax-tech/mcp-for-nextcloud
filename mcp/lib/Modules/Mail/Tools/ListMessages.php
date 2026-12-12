@@ -9,6 +9,7 @@ namespace OCA\Mcp\Modules\Mail\Tools;
 use OCA\Mcp\Mcp\Tools\{Tool, ToolContext, ToolDefinition};
 use OCA\Mcp\Modules\Mail\Presentation\MailSchema;
 use OCA\Mcp\Modules\Mail\Presentation\MailMessages;
+use OCA\Mcp\Modules\Mail\Presentation\MailView;
 use OCA\Mcp\Modules\Mail\Reading\MailMessageReading;
 
 /** Publishes `mail_list_messages` and delegates its read. */
@@ -24,11 +25,11 @@ final class ListMessages implements Tool {
 			'mailbox_id' => MailSchema::id('Id of the folder, as mail_list_mailboxes returns it.'),
 			'limit' => MailSchema::messageLimit(),
 			'cursor' => MailSchema::cursor(),
-		], ['mailbox_id'], null, [], true);
+		], ['mailbox_id'], requiredLast: true, ui: MailView::ui());
 	}
 
 	/** {@inheritDoc} */
 	public function execute(array $arguments, ToolContext $context): array {
-		return $this->work->listMessages($arguments, $context->userId);
+		return $this->work->listMessages($arguments, $context->userId, $context->chatApps);
 	}
 }

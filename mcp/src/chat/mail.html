@@ -1,0 +1,85 @@
+<!doctype html>
+<!--
+SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+SPDX-FileCopyrightText: Pictogrammers
+SPDX-License-Identifier: AGPL-3.0-or-later AND Apache-2.0
+-->
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; img-src data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+	<title>Mail</title>
+	<style>
+<!-- mcp:styles -->
+		.mail-toolbar, .mail-pager, .mail-actions, .mail-heading, .mail-search { display: flex; gap: 0.45em; align-items: center; flex-wrap: wrap; }
+		.mail-toolbar, .mail-pager { justify-content: space-between; }
+		.mail-toolbar, .mail-heading { margin-block-end: 0.65em; }
+		.mail-controls { display: flex; gap: 0.16em; padding: 0.15em; border-radius: var(--mcp-radius); background: var(--mcp-surface); }
+		.mail-controls button[aria-pressed="true"] { background: var(--mcp-background); font-weight: 650; }
+		.mail-toolbar input, .mail-toolbar select { min-width: 0; max-width: 100%; min-height: 34px; border: 1px solid var(--mcp-line); border-radius: var(--mcp-radius); background: var(--mcp-background); color: var(--mcp-text); font: inherit; font-size: 0.875em; padding: 0.3em 0.6em; }
+		.mail-search input { width: 11em; }
+		.mail-toolbar select:focus-visible, .mail-body:focus-visible { outline: 2px solid var(--mcp-accent); outline-offset: 2px; }
+		.mail-rows, .mail-attachments { padding: 0; list-style: none; }
+		.mail-rows { max-block-size: 22em; overflow-y: auto; }
+		.mail-rows li { border-block-end: 1px solid var(--mcp-line); }
+		.mail-row { display: grid; width: 100%; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto; gap: 0.65em; align-items: baseline; min-height: 3em; padding: 0.6em 0.5em; background: transparent; border-radius: 0; text-align: start; }
+		.mail-row:not(button) { font-size: 0.875em; }
+		.mail-row[aria-disabled="true"] { color: inherit; }
+		.mail-row[data-unread="true"] .mail-from, .mail-row[data-unread="true"] .mail-subject { font-weight: 650; }
+		.mail-subject > .mcp-muted { font-weight: 400; }
+		.mail-from { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+		.mail-row[data-unread="true"] .mail-from::before { content: ''; display: inline-block; width: 0.48em; height: 0.48em; margin-inline-end: 0.4em; vertical-align: 0.08em; background: var(--mcp-brand-color); border-radius: 50%; }
+		.mail-when { display: flex; gap: 0.3em; align-items: center; font-variant-numeric: tabular-nums; }
+		.mail-pager { margin-block-start: 0.55em; }
+		.mail-visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+		.mail-meta { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0.1em 0.65em; margin-block: 0.5em; font-size: 0.875em; }
+		.mail-meta dt { color: var(--mcp-muted); }
+		.mail-body { padding: 0.8em; max-block-size: 22em; overflow-y: auto; border: 1px solid var(--mcp-line); border-radius: var(--mcp-radius); white-space: pre-wrap; unicode-bidi: plaintext; }
+		.mail-notice { padding: 0.5em 0.7em; margin-block: 0.65em; background: var(--mcp-surface); border-radius: var(--mcp-radius); }
+		.mail-attachments { display: grid; gap: 0.35em; margin-block: 0.5em; }
+		.mail-attachment { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.35em 0.6em; border-block-end: 1px solid var(--mcp-line); padding-block-end: 0.3em; }
+		.mail-attachment-name { display: flex; align-items: center; gap: 0.4em; }
+		.mail-actions { margin-block: 0.6em 0.35em; }
+		@media (max-width: 470px) {
+			.mail-row { grid-template-columns: minmax(0, 1fr) auto; gap: 0.15em 0.5em; }
+			.mail-subject { grid-area: 2 / 1 / 3 / 3; }
+		}
+	</style>
+</head>
+<body>
+	<main aria-labelledby="mcp-view-title">
+		<div class="mcp-head">
+			<div class="mcp-brand"><img id="mcp-brand-logo" alt="" hidden><span id="mcp-brand-name">Nextcloud</span></div>
+			<h1 class="mcp-badge" id="mcp-view-title" data-i18n="Mail">Mail</h1>
+		</div>
+		<div id="mail-content" hidden></div>
+		<p id="mail-status" class="mcp-muted" role="status"></p>
+	</main>
+	<template id="mcp-mail-strings">
+		<span data-i18n="Folder"></span><span data-i18n="Choose a folder"></span><span data-i18n="Messages"></span>
+		<span data-i18n="Unread"></span><span data-i18n="All"></span><span data-i18n="With attachments"></span><span data-i18n="Message filter"></span>
+		<span data-i18n="Search by subject"></span><span data-i18n="Search"></span>
+		<span data-i18n="Previous page"></span><span data-i18n="Next page"></span><span data-i18n="Messages on this page: %s"></span>
+		<span data-i18n="Some folders were skipped by Mail."></span>
+		<span data-i18n="No messages"></span><span data-i18n="No subject"></span><span data-i18n="Unknown sender"></span>
+		<span data-i18n="Conversation"></span><span data-i18n="Only part of this conversation is shown."></span><span data-i18n="Back to messages"></span>
+		<span data-i18n="Message #%s"></span><span data-i18n="From"></span><span data-i18n="Recipients"></span><span data-i18n="Date"></span><span data-i18n="Message body"></span>
+		<span data-i18n="The content comes from the sender. Remote images are blocked."></span><span data-i18n="The message body was shortened."></span>
+		<span data-i18n="Attachments"></span><span data-i18n="Attachment %s"></span><span data-i18n="Only some attachments are shown."></span>
+		<span data-i18n="Reply"></span><span data-i18n="Forward"></span><span data-i18n="Save attachment to Files"></span>
+		<span data-i18n="Save attachment to Files: %s"></span><span data-i18n="Ask in chat to act on this message."></span>
+		<span data-i18n="These buttons ask the chat to prepare a plan for your review."></span>
+		<span data-i18n="I want to prepare a reply to email #%s."></span>
+		<span data-i18n="I want to prepare to forward email #%s."></span>
+		<span data-i18n="I want to save attachment #%1$s from email #%2$s to Files."></span>
+		<span data-i18n="Loading…"></span><span data-i18n="Cancelled"></span><span data-i18n="Mail is unavailable in this card."></span>
+		<span data-i18n="Could not complete this action."></span><span data-i18n="Request sent to chat."></span>
+		<span data-i18n="The host refused the message. Try again or reply in the chat."></span>
+		<span data-i18n="Delivery could not be verified. Check the chat before trying again."></span>
+	</template>
+	<script type="application/json" id="mcp-branding">{}</script>
+	<script type="application/json" id="mcp-translations"><!-- mcp:translations --></script>
+	<script><!-- mcp:script --></script>
+</body>
+</html>

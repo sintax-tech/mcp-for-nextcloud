@@ -44,7 +44,7 @@ function mountReadView(html, branding = { name: 'Example Cloud', accent: '#fff00
 			setAttribute: (name, value) => attrs.set(name, value),
 			getAttribute: (name) => attrs.get(name),
 			addEventListener: (name, callback) => events.set(name, callback),
-			emit: (name, event) => events.get(name)?.(event),
+			emit: (name, event = { isTrusted: true, preventDefault() {} }) => events.get(name)?.(event),
 			querySelector() { return this.children.find((child) => child.tag === 'button' && !child.disabled) },
 		}
 	}
@@ -90,7 +90,7 @@ function mountReadView(html, branding = { name: 'Example Cloud', accent: '#fff00
 	const context = {
 		window,
 		document: {
-			body, documentElement: root, createElement: node, getElementById: get,
+			body, documentElement: root, createElement: node, createElementNS: (_, tag) => node(tag), getElementById: get,
 			get activeElement() { return state.active },
 			querySelectorAll: () => translated,
 		},

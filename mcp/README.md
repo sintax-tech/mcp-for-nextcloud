@@ -15,6 +15,7 @@ The exact URL of the instance appears on the administration and personal pages.
 - **Deck and Agenda in chat.** Browse Deck boards one list at a time and open a card to select it for the chat. Browse calendar events by day or week, see whether you participate, and select a readable event. The views follow your existing permissions and exclusions.
 - **Plan replies in chat.** In compatible chats, use **Confirm change** or **Cancel** on a plan card to send your answer as a visible chat message. The assistant checks that the reply matches the latest pending plan, and the server applies the usual checks before saving a confirmed change. The view only sends your reply to the chat. It never writes data or calls write tools.
 - **Tasks in chat.** Browse a task list by due date and priority, filter the current page, and open the details of a readable task. In compatible clients, **Complete** asks the assistant for a plan that you can review and confirm in the chat. **Use in chat** selects the task for the conversation.
+- **Mail in chat.** Browse folders, filter unread messages or messages with attachments, and search by subject. Open a message without marking it read or loading remote images. The reply, forward and attachment buttons send a visible request to prepare a plan for your review.
 
 | Light | Dark |
 | --- | --- |
@@ -22,6 +23,8 @@ The exact URL of the instance appears on the administration and personal pages.
 | ![Agenda with calendar events grouped by day (Light)](../docs/images/1.7.1/agenda-light.png) | ![Agenda with calendar events grouped by day (Dark)](../docs/images/1.7.1/agenda-dark.png) |
 | ![Plan card with Confirm change and Cancel (Light)](../docs/images/1.7.1/plan-light.png) | ![Plan card with Confirm change and Cancel (Dark)](../docs/images/1.7.1/plan-dark.png) |
 | ![Task list grouped by due date (Light)](../docs/images/1.7.1/tasks-light.png) | ![Task list grouped by due date (Dark)](../docs/images/1.7.1/tasks-dark.png) |
+| ![Mail inbox (Light)](../docs/images/1.7.1/mail-inbox-light.png) | ![Mail inbox (Dark)](../docs/images/1.7.1/mail-inbox-dark.png) |
+| ![Mail message (Light)](../docs/images/1.7.1/mail-message-light.png) | ![Mail message (Dark)](../docs/images/1.7.1/mail-message-dark.png) |
 
 ## What's new in 1.7.0
 

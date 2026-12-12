@@ -13,6 +13,7 @@ use OCA\Mcp\Modules\Mail\Presentation\MailMessageAnswer;
 use OCA\Mcp\Modules\Mail\Locating\MailMessageLocator;
 use OCA\Mcp\Modules\Mail\Presentation\MailMessageRows;
 use OCA\Mcp\Modules\Mail\Presentation\MailRows;
+use OCA\Mcp\Modules\Mail\Presentation\MailView;
 use OCA\Mcp\Modules\Mail\MailUnavailableException;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 
@@ -55,11 +56,12 @@ final class ReadMessageHandler {
 	 *
 	 * @param array<string, mixed> $arguments validated tool arguments: message_id, max_chars
 	 * @param string $userId authenticated user UID
-	 * @return array{content:list<array{type:string, text:string}>} MCP result
+	 * @param bool $chatApps whether to include the message card
+	 * @return array<string,mixed> MCP result
 	 * @throws ToolFailure when the message is not the user's, changed, is too large or cannot be read now
 	 * @throws MailUnavailableException when Mail is not available for the user
 	 */
-	public function handle(array $arguments, string $userId): array {
+	public function handle(array $arguments, string $userId, bool $chatApps = false): array {
 		$found = $this->locator->locate($userId, (int)$arguments['message_id']);
 		$account = $found['account'];
 		$message = $found['message'];
@@ -70,7 +72,7 @@ final class ReadMessageHandler {
 		$attachments = array_values(is_array($imap->getAttachments()) ? $imap->getAttachments() : []);
 		$row = $this->rows->summary($message, (int)$account->getId());
 		unset($row['preview']);
-		return $this->answer->message($row + [
+		$row += [
 			'bcc' => $this->rows->addresses($message->getBcc()),
 			'replyTo' => $this->rows->addresses($imap->getReplyTo()),
 			'messageId' => MailRows::text((string)($message->getMessageId() ?? '')),
@@ -85,6 +87,8 @@ final class ReadMessageHandler {
 				'mimeType' => MailRows::text((string)($attachment['mime'] ?? '')),
 				'size' => isset($attachment['size']) ? (int)$attachment['size'] : null,
 			], array_slice($attachments, 0, self::MAX_ATTACHMENTS)),
-		]);
+		];
+		$result = $this->answer->message($row);
+		return $chatApps ? MailView::message($result, $row, (string)$message->getSubject(), $attachments) : $result;
 	}
 }

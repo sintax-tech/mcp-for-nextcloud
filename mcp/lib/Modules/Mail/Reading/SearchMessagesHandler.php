@@ -56,12 +56,13 @@ final class SearchMessagesHandler {
 	 *
 	 * @param array<string, mixed> $arguments validated tool arguments: account_id, mailbox_id, the filters, limit, cursor
 	 * @param string $userId authenticated user UID
-	 * @return array{content:list<array{type:string, text:string}>} MCP result
+	 * @param bool $chatApps whether to include the inbox card
+	 * @return array<string,mixed> MCP result
 	 * @throws ToolFailure when an account or folder is not the user's, a filter or the cursor is invalid, or the search
 	 *     covers more folders than allowed
 	 * @throws MailUnavailableException when Mail is not available for the user
 	 */
-	public function handle(array $arguments, string $userId): array {
+	public function handle(array $arguments, string $userId, bool $chatApps = false): array {
 		$criteria = MailSearchCriteria::fromArguments($arguments, $this->zone);
 		$scope = MailMessageScope::resolve($this->accounts, $this->messages, $userId,
 			isset($arguments['account_id']) ? (int)$arguments['account_id'] : null,
@@ -69,6 +70,6 @@ final class SearchMessagesHandler {
 			$criteria->searchesBody(), $this->now);
 		$page = $this->search->page($userId, $scope, $criteria, (int)($arguments['limit'] ?? ListMessagesHandler::DEFAULT_LIMIT),
 			isset($arguments['cursor']) ? (string)$arguments['cursor'] : null);
-		return $this->answer->page($scope, $page);
+		return $this->answer->page($scope, $page, $chatApps ? ['tool' => self::TOOL, 'arguments' => $arguments] : null);
 	}
 }

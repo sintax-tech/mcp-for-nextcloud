@@ -51,11 +51,12 @@ final class ReadThreadHandler {
 	 *
 	 * @param array<string, mixed> $arguments validated tool arguments: message_id, limit
 	 * @param string $userId authenticated user UID
-	 * @return array{content:list<array{type:string, text:string}>} MCP result
+	 * @param bool $chatApps whether to include the thread card
+	 * @return array<string,mixed> MCP result
 	 * @throws ToolFailure when the message is not the user's
 	 * @throws MailUnavailableException when Mail is not available for the user
 	 */
-	public function handle(array $arguments, string $userId): array {
+	public function handle(array $arguments, string $userId, bool $chatApps = false): array {
 		$found = $this->locator->locate($userId, (int)$arguments['message_id']);
 		$message = $found['message'];
 		$account = $found['account'];
@@ -65,6 +66,6 @@ final class ReadThreadHandler {
 		$limit = (int)($arguments['limit'] ?? self::DEFAULT_LIMIT);
 		$accountId = (int)$account->getId();
 		return $this->answer->thread((int)$message->getId(), count($thread),
-			array_map(fn (object $item): array => $this->rows->summary($item, $accountId), array_slice($thread, 0, $limit)));
+			array_map(fn (object $item): array => $this->rows->summary($item, $accountId), array_slice($thread, 0, $limit)), $chatApps);
 	}
 }

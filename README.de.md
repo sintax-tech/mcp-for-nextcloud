@@ -25,6 +25,7 @@ Claude und andere MCP-Clients arbeiten mit deinen Dateien, Notizen, Kalendern, K
 - **Deck und Agenda im Chat.** Blättere in den Listen einer Deck-Pinnwand und öffne eine Karte, um sie im Chat zu verwenden. Zeige Kalendertermine nach Tag oder Woche an, sieh deine Teilnahme und wähle einen lesbaren Termin aus. Die Ansichten beachten deine Berechtigungen und Ausschlüsse.
 - **Antworten auf Pläne im Chat.** In kompatiblen Chats sendest du über **Änderung bestätigen** oder **Abbrechen** auf der Plankarte eine sichtbare Chatnachricht. Der Assistent prüft, ob die Antwort zum jüngsten ausstehenden Plan passt. Der Server führt die üblichen Prüfungen durch, bevor er eine bestätigte Änderung speichert. Die Ansicht sendet nur deine Antwort an den Chat. Sie speichert keine Daten und ruft keine Schreibwerkzeuge auf.
 - **Aufgaben im Chat.** Durchsuche eine Aufgabenliste nach Fälligkeit und Priorität, filtere die aktuelle Seite und öffne die Details einer lesbaren Aufgabe. In kompatiblen Clients fordert **Erledigen** einen Plan an, den du im Chat prüfen und bestätigen kannst. **Im Chat verwenden** wählt die Aufgabe für das Gespräch aus.
+- **E-Mail im Chat.** Durchsuche Ordner nach Betreff und filtere ungelesene Nachrichten oder Nachrichten mit Anhängen. Öffne Nachrichten, ohne sie als gelesen zu markieren oder externe Bilder zu laden. Über die Schaltflächen zum Antworten, Weiterleiten und Speichern eines Anhangs sendest du eine sichtbare Anfrage für einen Plan zur Prüfung.
 
 | Hell | Dunkel |
 | --- | --- |
@@ -32,6 +33,8 @@ Claude und andere MCP-Clients arbeiten mit deinen Dateien, Notizen, Kalendern, K
 | ![Agenda mit nach Tagen gruppierten Kalenderterminen (Hell)](docs/images/1.7.1/agenda-light.png) | ![Agenda mit nach Tagen gruppierten Kalenderterminen (Dunkel)](docs/images/1.7.1/agenda-dark.png) |
 | ![Plankarte mit Änderung bestätigen und Abbrechen (Hell)](docs/images/1.7.1/plan-light.png) | ![Plankarte mit Änderung bestätigen und Abbrechen (Dunkel)](docs/images/1.7.1/plan-dark.png) |
 | ![Aufgabenliste nach Fälligkeit gruppiert (Hell)](docs/images/1.7.1/tasks-light.png) | ![Aufgabenliste nach Fälligkeit gruppiert (Dunkel)](docs/images/1.7.1/tasks-dark.png) |
+| ![E-Mail-Posteingang (Hell)](docs/images/1.7.1/mail-inbox-light.png) | ![E-Mail-Posteingang (Dunkel)](docs/images/1.7.1/mail-inbox-dark.png) |
+| ![E-Mail-Nachricht (Hell)](docs/images/1.7.1/mail-message-light.png) | ![E-Mail-Nachricht (Dunkel)](docs/images/1.7.1/mail-message-dark.png) |
 
 ## Neu in 1.7.0
 

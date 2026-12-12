@@ -31,6 +31,10 @@ final class ChatAppsContractTest extends TestCase {
 		'files_list' => ChatAppResources::FILES_URI,
 		'files_search' => ChatAppResources::FILES_URI,
 		'files_tree' => ChatAppResources::FILES_URI,
+		'mail_list_messages' => ChatAppResources::MAIL_URI,
+		'mail_search_messages' => ChatAppResources::MAIL_URI,
+		'mail_read_message' => ChatAppResources::MAIL_URI,
+		'mail_read_thread' => ChatAppResources::MAIL_URI,
 	];
 
 	/** @return iterable<string, array{string, bool, bool}> wire version, client declaration and administrator switch */
@@ -95,13 +99,13 @@ final class ChatAppsContractTest extends TestCase {
 		$resources = $harness->request('resources/list', $params, $version)['body']->result->resources;
 		$listed = $modern && $negotiated;
 		$views = [ChatAppResources::STATUS_URI, ChatAppResources::AVAILABILITY_URI, ChatAppResources::PLAN_URI,
-			ChatAppResources::FILES_URI, ChatAppResources::DECK_URI, ChatAppResources::AGENDA_URI, ChatAppResources::TASKS_URI];
+			ChatAppResources::FILES_URI, ChatAppResources::DECK_URI, ChatAppResources::AGENDA_URI, ChatAppResources::TASKS_URI, ChatAppResources::MAIL_URI];
 		self::assertSame($listed ? ['mcp://guide', ...$views] : ['mcp://guide'], array_column($resources, 'uri'));
 		if ($listed) {
 			self::assertSame(ChatAppsNegotiation::MIME, $resources[1]->mimeType);
 		}
 		foreach ([ChatAppResources::DECK_URI => 'deck-columns', ChatAppResources::AGENDA_URI => 'agenda-days',
-			ChatAppResources::TASKS_URI => 'tasks-rows'] as $uri => $id) {
+			ChatAppResources::TASKS_URI => 'tasks-rows', ChatAppResources::MAIL_URI => 'mail-content'] as $uri => $id) {
 			$view = $harness->request('resources/read', $params + ['uri' => $uri], $version)['body'];
 			if ($negotiated) {
 				$content = $view->result->contents[0];
@@ -173,6 +177,8 @@ final class ChatAppsContractTest extends TestCase {
 		$guide = $harness->request('tools/call', $params + ['name' => 'mcp_guide'], $version)['body']->result->content[0]->text;
 		self::assertSame($negotiated, str_contains($guide, 'clients that support MCP Apps'));
 		self::assertSame($guide, $harness->request('resources/read', $params + ['uri' => 'mcp://guide'], $version)['body']->result->contents[0]->text);
+		$mail = $harness->request('tools/call', $params + ['name' => 'mcp_guide', 'arguments' => ['module' => 'mail']], $version)['body']->result->content[0]->text;
+		self::assertSame($negotiated, str_contains($mail, 'opens messages without marking them read'));
 	}
 
 	/** A modern declaration is evaluated on every request; invalid MIME types select text. */

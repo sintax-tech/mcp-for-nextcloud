@@ -51,41 +51,45 @@ final class MailMessageReading implements MailSearchListing {
 	/**
 	 * @param array<string, mixed> $arguments validated message tool arguments
 	 * @param string $userId authenticated actor whose account boundary is applied
+	 * @param bool $chatApps whether to include the Mail card
 	 * @return array<string, mixed> MCP result from the dedicated message handler
 	 */
-	public function listMessages(array $arguments, string $userId): array {
+	public function listMessages(array $arguments, string $userId, bool $chatApps = false): array {
 		[$zone, $messages, $rows, $answer, $search, $locator, $now] = $this->forUser($userId);
-		return (new ListMessagesHandler($this->accounts, $messages, $search, $answer, $now))->handle($arguments, $userId);
+		return (new ListMessagesHandler($this->accounts, $messages, $search, $answer, $now))->handle($arguments, $userId, $chatApps);
 	}
 
 	/**
 	 * @param array<string, mixed> $arguments validated message tool arguments
 	 * @param string $userId authenticated actor whose account boundary is applied
+	 * @param bool $chatApps whether to include the Mail card
 	 * @return array<string, mixed> MCP result from the dedicated message handler
 	 */
-	public function searchMessages(array $arguments, string $userId): array {
+	public function searchMessages(array $arguments, string $userId, bool $chatApps = false): array {
 		[$zone, $messages, $rows, $answer, $search, $locator, $now] = $this->forUser($userId);
-		return (new SearchMessagesHandler($this->accounts, $messages, $search, $answer, $zone, $now))->handle($arguments, $userId);
+		return (new SearchMessagesHandler($this->accounts, $messages, $search, $answer, $zone, $now))->handle($arguments, $userId, $chatApps);
 	}
 
 	/**
 	 * @param array<string, mixed> $arguments validated message tool arguments
 	 * @param string $userId authenticated actor whose account boundary is applied
+	 * @param bool $chatApps whether to include the Mail card
 	 * @return array<string, mixed> MCP result from the dedicated message handler
 	 */
-	public function readMessage(array $arguments, string $userId): array {
+	public function readMessage(array $arguments, string $userId, bool $chatApps = false): array {
 		[$zone, $messages, $rows, $answer, $search, $locator, $now] = $this->forUser($userId);
-		return (new ReadMessageHandler($locator, new MailBodyReader($this->services), $rows, $answer))->handle($arguments, $userId);
+		return (new ReadMessageHandler($locator, new MailBodyReader($this->services), $rows, $answer))->handle($arguments, $userId, $chatApps);
 	}
 
 	/**
 	 * @param array<string, mixed> $arguments validated message tool arguments
 	 * @param string $userId authenticated actor whose account boundary is applied
+	 * @param bool $chatApps whether to include the Mail card
 	 * @return array<string, mixed> MCP result from the dedicated message handler
 	 */
-	public function readThread(array $arguments, string $userId): array {
+	public function readThread(array $arguments, string $userId, bool $chatApps = false): array {
 		[$zone, $messages, $rows, $answer, $search, $locator, $now] = $this->forUser($userId);
-		return (new ReadThreadHandler($locator, $messages, $rows, $answer))->handle($arguments, $userId);
+		return (new ReadThreadHandler($locator, $messages, $rows, $answer))->handle($arguments, $userId, $chatApps);
 	}
 
 	/**

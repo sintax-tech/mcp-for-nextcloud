@@ -32,10 +32,11 @@ final class MailMessageAnswer {
 	 *
 	 * @param MailMessageScope $scope the folders read and the ones skipped
 	 * @param array{messages:list<array{message:object, accountId:int}>, hasMore:bool, nextCursor:string|null} $page the page
-	 * @return array{content:list<array{type:string, text:string}>} MCP result
+	 * @param array{tool:string, arguments:array<string,mixed>}|null $navigation original query for card pagination
+	 * @return array<string,mixed> MCP result
 	 */
-	public function page(MailMessageScope $scope, array $page): array {
-		return ToolResult::json([
+	public function page(MailMessageScope $scope, array $page, ?array $navigation = null): array {
+		$data = [
 			'untrustedMailData' => true,
 			'notice' => MailMessages::UNTRUSTED_NOTICE,
 			'folders' => array_map(fn (array $folder): array => ['accountId' => $folder['accountId'], 'mailboxId' => $folder['mailboxId'], 'path' => $folder['path'],
@@ -45,7 +46,9 @@ final class MailMessageAnswer {
 			'count' => count($page['messages']),
 			'hasMore' => $page['hasMore'],
 			'nextCursor' => $page['nextCursor'],
-		]);
+		];
+		$result = ToolResult::json($data);
+		return $navigation === null ? $result : MailView::inbox($result, $data, $navigation);
 	}
 
 	/**
@@ -68,10 +71,11 @@ final class MailMessageAnswer {
 	 * @param int $messageId the message the thread was asked for
 	 * @param int $total messages of the thread in the cache
 	 * @param list<array<string, mixed>> $rows the rows returned, newest first
-	 * @return array{content:list<array{type:string, text:string}>} MCP result
+	 * @param bool $chatApps whether to include the thread card
+	 * @return array<string,mixed> MCP result
 	 */
-	public function thread(int $messageId, int $total, array $rows): array {
-		return ToolResult::json([
+	public function thread(int $messageId, int $total, array $rows, bool $chatApps = false): array {
+		$data = [
 			'untrustedMailData' => true,
 			'notice' => MailMessages::UNTRUSTED_NOTICE,
 			'messageId' => $messageId,
@@ -79,6 +83,8 @@ final class MailMessageAnswer {
 			'count' => count($rows),
 			'threadSize' => $total,
 			'truncated' => count($rows) < $total,
-		]);
+		];
+		$result = ToolResult::json($data);
+		return $chatApps ? MailView::thread($result, $data) : $result;
 	}
 }

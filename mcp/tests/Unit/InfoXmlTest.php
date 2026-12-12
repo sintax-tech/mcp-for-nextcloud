@@ -111,12 +111,11 @@ final class InfoXmlTest extends TestCase {
 		$version = FinalStoreLocaleContract::displayVersion();
 		$releaseDirectory = 'docs/images/' . $version . '/';
 		$expected = [];
-		foreach (['deck', 'agenda', 'plan', 'tasks', 'mail-inbox', 'mail-message', 'talk', 'my-day'] as $view) {
-			foreach (['light', 'dark'] as $theme) {
-				$path = $releaseDirectory . $view . '-' . $theme . '.png';
-				$this->assertFileExists(__DIR__ . '/../../../' . $path);
-				$expected[] = $base . 'v' . $version . '/' . $path;
-			}
+		foreach (['deck-light', 'agenda-light', 'plan-light', 'plan-dark', 'tasks-light',
+			'mail-inbox-light', 'mail-message-light', 'talk-light', 'my-day-light', 'my-day-dark'] as $capture) {
+			$path = $releaseDirectory . $capture . '.png';
+			$this->assertFileExists(__DIR__ . '/../../../' . $path);
+			$expected[] = $base . 'v' . $version . '/' . $path;
 		}
 
 		$this->assertSame($expected, array_map('strval', iterator_to_array($this->manifest()->screenshot, false)));

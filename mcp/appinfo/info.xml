@@ -689,19 +689,13 @@ Nextcloud 32–35, PHP 8.2+; 1.7.1 unterstützt Nextcloud 34 und 35, nichts Neue
     <bugs>https://github.com/sintax-tech/mcp-for-nextcloud/issues</bugs>
     <repository type="git">https://github.com/sintax-tech/mcp-for-nextcloud.git</repository>
     <screenshot>https://raw.githubusercontent.com/sintax-tech/mcp-for-nextcloud/v1.7.1/docs/images/1.7.1/deck-light.png</screenshot>
-    <screenshot>https://raw.githubusercontent.com/sintax-tech/mcp-for-nextcloud/v1.7.1/docs/images/1.7.1/deck-dark.png</screenshot>
     <screenshot>https://raw.githubusercontent.com/sintax-tech/mcp-for-nextcloud/v1.7.1/docs/images/1.7.1/agenda-light.png</screenshot>
-    <screenshot>https://raw.githubusercontent.com/sintax-tech/mcp-for-nextcloud/v1.7.1/docs/images/1.7.1/agenda-dark.png</screenshot>
     <screenshot>https://raw.githubusercontent.com/sintax-tech/mcp-for-nextcloud/v1.7.1/docs/images/1.7.1/plan-light.png</screenshot>
     <screenshot>https://raw.githubusercontent.com/sintax-tech/mcp-for-nextcloud/v1.7.1/docs/images/1.7.1/plan-dark.png</screenshot>
     <screenshot>https://raw.githubusercontent.com/sintax-tech/mcp-for-nextcloud/v1.7.1/docs/images/1.7.1/tasks-light.png</screenshot>
-    <screenshot>https://raw.githubusercontent.com/sintax-tech/mcp-for-nextcloud/v1.7.1/docs/images/1.7.1/tasks-dark.png</screenshot>
     <screenshot>https://raw.githubusercontent.com/sintax-tech/mcp-for-nextcloud/v1.7.1/docs/images/1.7.1/mail-inbox-light.png</screenshot>
-    <screenshot>https://raw.githubusercontent.com/sintax-tech/mcp-for-nextcloud/v1.7.1/docs/images/1.7.1/mail-inbox-dark.png</screenshot>
     <screenshot>https://raw.githubusercontent.com/sintax-tech/mcp-for-nextcloud/v1.7.1/docs/images/1.7.1/mail-message-light.png</screenshot>
-    <screenshot>https://raw.githubusercontent.com/sintax-tech/mcp-for-nextcloud/v1.7.1/docs/images/1.7.1/mail-message-dark.png</screenshot>
     <screenshot>https://raw.githubusercontent.com/sintax-tech/mcp-for-nextcloud/v1.7.1/docs/images/1.7.1/talk-light.png</screenshot>
-    <screenshot>https://raw.githubusercontent.com/sintax-tech/mcp-for-nextcloud/v1.7.1/docs/images/1.7.1/talk-dark.png</screenshot>
     <screenshot>https://raw.githubusercontent.com/sintax-tech/mcp-for-nextcloud/v1.7.1/docs/images/1.7.1/my-day-light.png</screenshot>
     <screenshot>https://raw.githubusercontent.com/sintax-tech/mcp-for-nextcloud/v1.7.1/docs/images/1.7.1/my-day-dark.png</screenshot>
     <dependencies>

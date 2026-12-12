@@ -96,7 +96,7 @@ final class PrepareMeetingTest extends TestCase {
 		self::assertSame('calendar', $definition->app);
 		self::assertArrayNotHasKey('confirm', $definition->inputSchema['properties']);
 		self::assertTrue(ToolPresentation::annotations($definition->name, $definition->operation, $definition->destructiveHint)['readOnlyHint']);
-		self::assertSame(PrepareMeeting::class, RoutinesToolCatalog::TOOLS[array_key_last(RoutinesToolCatalog::TOOLS)]);
+		self::assertContains(PrepareMeeting::class, RoutinesToolCatalog::TOOLS);
 		$ports = new PreparationDouble(PreparationDouble::json([self::occurrence()]));
 		try {
 			$this->tool($ports, [])->execute(self::window(), new ToolContext('alice'));

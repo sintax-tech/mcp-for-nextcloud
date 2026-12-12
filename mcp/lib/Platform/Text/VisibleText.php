@@ -59,7 +59,9 @@ final class VisibleText {
 	 * C0 characters in string values are already escaped by json_encode.
 	 */
 	public static function escapeJson(string $json): string {
-		$pattern = '/[\p{Cf}\p{Zl}\p{Zp}\x{7F}-\x{9F}]|' . self::UNSAFE_SELECTORS
+		// An escaped quote in a value cannot introduce an initial BOM.
+		$formatControl = '(?![\x{200C}\x{200D}\x{00AD}]|(?<=")(?<!\\\\")\x{FEFF})\p{Cf}';
+		$pattern = '/' . $formatControl . '|[\p{Zl}\p{Zp}\x{7F}-\x{9F}]|' . self::UNSAFE_SELECTORS
 			. '|(?<=\\\\[bfnrt])' . self::VARIATION . '|(?<=\\\\u(?:00[01][0-9a-f]|202[89]))' . self::VARIATION . '/u';
 		return preg_replace_callback($pattern, static fn (array $match): string => substr(json_encode($match[0], JSON_THROW_ON_ERROR), 1, -1), $json)
 			?? throw new \JsonException('Could not escape invisible characters in JSON.');

@@ -9,6 +9,7 @@ namespace OCA\Mcp\Platform\Dav;
 
 use OCA\Mcp\Platform\Text\VisibleText;
 use Sabre\VObject\Component;
+use Sabre\VObject\Property\Binary;
 
 /** Marks named text properties of an output copy, before Sabre escapes and folds the lines. */
 final class DisplayProperties {
@@ -24,7 +25,7 @@ final class DisplayProperties {
 				continue;
 			}
 			$multiline = in_array($property->name, $bodies, true);
-			if ($multiline || in_array($property->name, $labels, true) || str_starts_with($property->name, 'X-')) {
+			if (!$property instanceof Binary && ($multiline || in_array($property->name, $labels, true) || str_starts_with($property->name, 'X-'))) {
 				$parts = $property->getParts();
 				$marked = array_map(static fn (mixed $part): mixed => is_string($part) ? VisibleText::markControls($part, $multiline) : $part, $parts);
 				if ($marked !== $parts) {

@@ -14,6 +14,7 @@ use OCA\Mcp\Mcp\Confirmation\PlanState;
 use OCA\Mcp\Modules\Deck\Failures\DeckConflictException;
 use OCA\Mcp\Modules\Deck\Integration\DeckGatewayInterface;
 use OCA\Mcp\Modules\Deck\Presentation\DeckLabelMessages;
+use OCA\Mcp\Platform\Text\VisibleText;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -81,7 +82,8 @@ final class DeleteLabelHandler extends \OCA\Mcp\Modules\Deck\AbstractHandler {
 				$fresh = $this->preview($arguments, $userId);
 				throw new PlanChanged($fresh + ['warnings' => [['message' => DeckLabelMessages::planChanged()]]]);
 			}
-			return ['deleted' => true, 'label' => $state['label'], 'board' => $state['board']['name'], 'cards' => $state['cards']]
+			return ['deleted' => true, 'label' => VisibleText::fields($state['label'], ['title']),
+				'board' => VisibleText::markControls($state['board']['name']), 'cards' => $state['cards']]
 				+ ($warnings === [] ? [] : ['warnings' => $warnings]);
 		});
 	}

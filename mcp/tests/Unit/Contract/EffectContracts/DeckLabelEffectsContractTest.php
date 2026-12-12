@@ -78,6 +78,35 @@ final class DeckLabelEffectsContractTest extends TestCase {
 		(new FlowRunner($this, $this->gate, 'deck'))->run($flow);
 	}
 
+	public function testUpdateAndDeleteReceiptsMarkTheTitleAndBoard(): void {
+		$hidden = \OCA\Mcp\Tests\Unit\Support\HiddenText::controls();
+		$title = 'Label' . $hidden;
+		$this->board->name = 'Board' . $hidden;
+		$this->board->catalog[1]['title'] = $title;
+
+		foreach (['ff0000' => false, '0000ff' => true] as $color => $changed) {
+			$args = ['labelId' => 1, 'color' => $color];
+			$plan = $this->gate->call('deck_update_label', $args)['body']->result->structuredContent;
+			$receipt = $this->gate->call('deck_update_label', $args + ['confirm' => true, 'plan_state' => $plan->plan_state])['body']->result;
+			$text = $receipt->content[0]->text;
+			$data = json_decode($text, true, flags: JSON_THROW_ON_ERROR);
+			self::assertSame($changed, $data['changed']);
+			self::assertSame($title, $data['label']['title']);
+			self::assertSame('Label�', $data['label']['displayTitle']);
+			self::assertStringNotContainsString("\u{202E}", $text);
+			self::assertSame($title, $this->board->catalog[1]['title']);
+		}
+
+		$args = ['labelId' => 1];
+		$plan = $this->gate->call('deck_delete_label', $args)['body']->result->structuredContent;
+		$receipt = $this->gate->call('deck_delete_label', $args + ['confirm' => true, 'plan_state' => $plan->plan_state])['body']->result;
+		$data = json_decode($receipt->content[0]->text, true, flags: JSON_THROW_ON_ERROR);
+		self::assertTrue($data['deleted']);
+		self::assertSame('Label�', $data['label']['title']);
+		self::assertSame('Board�', $data['board']);
+		self::assertArrayNotHasKey(1, $this->board->catalog);
+	}
+
 	/** @return void deck_delete_label: plan, strict confirm, PlanChanged on a new card using it, effect and every refusal */
 	public function testDeletionOfABoardLabel(): void {
 		// The refusal steps after the write name the first label still on the board, so they could still succeed.

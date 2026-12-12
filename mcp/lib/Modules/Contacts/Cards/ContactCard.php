@@ -136,7 +136,9 @@ class ContactCard {
 	 */
 	public function displayItem(VCard $card, ?string $stored = null): array {
 		$copy = clone $card;
-		$changed = DisplayProperties::mark($copy, ['FN', 'N', 'ORG', 'TITLE', 'ROLE', 'NICKNAME', 'CATEGORIES', 'EMAIL', 'TEL', 'URL', 'IMPP'], ['NOTE', 'ADR', 'LABEL']);
+		$changed = DisplayProperties::mark($copy,
+			['FN', 'N', 'ORG', 'TITLE', 'ROLE', 'NICKNAME', 'CATEGORIES', 'EMAIL', 'TEL', 'URL', 'IMPP', 'RELATED', 'GEO', 'SOURCE', 'KEY', 'CALURI', 'FBURL'],
+			['NOTE', 'ADR', 'LABEL']);
 		$item = $this->item($copy);
 		if (!$changed && $stored !== null) {
 			$item['vcard'] = $stored;

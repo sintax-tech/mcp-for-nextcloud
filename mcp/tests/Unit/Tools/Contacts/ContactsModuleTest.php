@@ -427,6 +427,36 @@ final class ContactsModuleTest extends TestCase {
 		self::assertDoesNotMatchRegularExpression('/[\x{200B}\x{E0000}-\x{E007F}\x{202E}\x{2028}]/u', json_encode($display, JSON_UNESCAPED_UNICODE));
 	}
 
+	public function testDisplayVcardMarksRelatedLocationAndReferenceProperties(): void {
+		$cards = new ContactCard();
+		$hidden = \OCA\Mcp\Tests\Unit\Support\HiddenText::controls();
+		$fields = [
+			'RELATED' => 'urn:uuid:contact',
+			'GEO' => 'geo:12,34',
+			'SOURCE' => 'https://example.invalid/addressbook',
+			'KEY' => 'https://example.invalid/key',
+			'CALURI' => 'https://example.invalid/calendar',
+			'FBURL' => 'https://example.invalid/freebusy',
+		];
+		$original = $cards->parse(self::CARD);
+		foreach ($fields as $property => $value) {
+			$original->add($property, $value . $hidden);
+		}
+		$display = $cards->displayItem($original);
+		$properties = array_column($display['properties'], null, 'name');
+		$vcard = $cards->parse($display['vcard']);
+		foreach ($fields as $property => $value) {
+			self::assertSame($value . '�', $properties[$property]['value']);
+			self::assertStringContainsString('�', $properties[$property]['serialized']);
+			self::assertSame($value . '�', (string)$vcard->{$property});
+			self::assertSame($value . $hidden, (string)$original->{$property});
+		}
+
+		$original->add('KEY', $hidden, ['VALUE' => 'BINARY']);
+		$keys = $cards->parse($cards->displayItem($original)['vcard'])->select('KEY');
+		self::assertSame($hidden, array_values($keys)[1]->getValue());
+	}
+
 	private const SYSTEM_BOOK = '/remote.php/dav/addressbooks/users/alice/z-server-generated--system/';
 
 	/**

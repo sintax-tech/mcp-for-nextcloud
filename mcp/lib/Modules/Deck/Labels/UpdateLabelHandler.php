@@ -14,6 +14,7 @@ use OCA\Mcp\Mcp\Confirmation\PlanState;
 use OCA\Mcp\Modules\Deck\Failures\DeckConflictException;
 use OCA\Mcp\Modules\Deck\Integration\DeckGatewayInterface;
 use OCA\Mcp\Modules\Deck\Presentation\DeckLabelMessages;
+use OCA\Mcp\Platform\Text\VisibleText;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -67,7 +68,9 @@ final class UpdateLabelHandler extends \OCA\Mcp\Modules\Deck\AbstractHandler {
 				return $shared;
 			}
 			if (!$plan['changed']) {
-				return ['label' => $state['label'], 'changed' => false, 'message' => DeckLabelMessages::unchanged()];
+				$label = $state['label'];
+				return ['label' => $label + VisibleText::companion($label['title'], 'displayTitle'),
+					'changed' => false, 'message' => DeckLabelMessages::unchanged()];
 			}
 			$warnings = [];
 			try {
@@ -86,7 +89,8 @@ final class UpdateLabelHandler extends \OCA\Mcp\Modules\Deck\AbstractHandler {
 				$fresh = $this->preview($arguments, $userId);
 				throw new PlanChanged($fresh + ['warnings' => [['message' => DeckLabelMessages::planChanged()]]]);
 			}
-			return ['label' => $label, 'changed' => true, 'cards' => $state['cards']] + ($warnings === [] ? [] : ['warnings' => $warnings]);
+			return ['label' => $label + VisibleText::companion($label['title'], 'displayTitle'),
+				'changed' => true, 'cards' => $state['cards']] + ($warnings === [] ? [] : ['warnings' => $warnings]);
 		});
 	}
 

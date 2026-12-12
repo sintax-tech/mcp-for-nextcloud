@@ -1,0 +1,992 @@
+<!doctype html>
+<!--
+SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+SPDX-FileCopyrightText: Pictogrammers
+SPDX-License-Identifier: AGPL-3.0-or-later AND Apache-2.0
+-->
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; img-src data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+	<title>Mail</title>
+	<style>
+
+/*
+ * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+:root {
+	color-scheme: light;
+	--mcp-background: #ffffff;
+	--mcp-text: #222222;
+	--mcp-muted: #515151;
+	--mcp-line: #dedede;
+	--mcp-success: #175831;
+	--mcp-success-bg: #e2f1e8;
+	--mcp-accent: var(--mcp-text);
+	--mcp-brand-color: var(--mcp-accent);
+	--mcp-accent-text: var(--mcp-background);
+	--mcp-surface: color-mix(in srgb, var(--mcp-text) 7%, var(--mcp-background));
+	--mcp-tint: color-mix(in srgb, var(--mcp-brand-color) 14%, var(--mcp-background));
+	--mcp-radius: var(--border-radius-sm, 0.45em);
+}
+:root[data-theme="dark"] {
+	color-scheme: dark;
+	--mcp-background: #171717;
+	--mcp-text: #f5f5f5;
+	--mcp-muted: #bdbdbd;
+	--mcp-line: #3d3d3d;
+	--mcp-success: #91e2ae;
+	--mcp-success-bg: #233b2e;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+	margin: 0;
+	padding: 1.125em 1.25em 1em;
+	color: var(--mcp-text);
+	background: var(--mcp-background);
+	font: max(0.9375rem, var(--font-text-md-size, 0.9375rem)) / var(--font-text-md-line-height, 1.45) var(--font-sans, system-ui), sans-serif;
+	overflow-wrap: anywhere;
+}
+main { display: grid; gap: 0.875em; }
+h1, h2, h3, p, ul, ol, dl, dd, pre, blockquote { margin: 0; }
+h1 { font-size: max(1.0625rem, var(--font-heading-sm-size, 1.0625rem)); font-weight: 650; }
+h2, h3 { font-size: 1em; font-weight: 600; }
+:where(button, input, [tabindex]):focus-visible { outline: 2px solid var(--mcp-accent); outline-offset: 2px; }
+.mcp-head, .mcp-brand, .mcp-title, .mcp-actions { display: flex; align-items: center; gap: 0.55em; }
+.mcp-head, .mcp-actions { flex-wrap: wrap; }
+.mcp-brand { font-size: 0.875em; font-weight: 650; }
+.mcp-brand img { display: block; width: auto; height: 2.125em; max-width: 9em; object-fit: contain; object-position: left center; }
+.mcp-badge {
+	margin-inline-start: auto;
+	padding: 0.25em 0.75em;
+	border-radius: 99em;
+	background: var(--mcp-tint);
+	font-size: 0.8em;
+	font-weight: 600;
+}
+.mcp-badge[data-mode="receipt"] { color: var(--mcp-success); background: var(--mcp-success-bg); }
+.mcp-icon { width: 1.2em; height: 1.2em; fill: currentColor; flex: none; }
+.mcp-icon-tile {
+	display: grid;
+	place-items: center;
+	min-width: 2.35em;
+	min-height: 2.35em;
+	flex: none;
+	border-radius: var(--mcp-radius);
+	background: var(--mcp-tint);
+}
+button {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.45em;
+	min-height: max(34px, 2.15em);
+	max-width: 100%;
+	padding: 0.35em 0.7em;
+	border: 0;
+	border-radius: var(--mcp-radius);
+	color: var(--mcp-text);
+	background: var(--mcp-surface);
+	font: inherit;
+	font-size: 0.875em;
+	cursor: pointer;
+}
+button:hover:not(:disabled, [aria-disabled="true"]) { background: color-mix(in srgb, var(--mcp-text) 12%, var(--mcp-surface)); }
+button:is(:disabled, [aria-disabled="true"]) { color: var(--mcp-muted); cursor: default; }
+button.mcp-primary:not(:disabled, [aria-disabled="true"]) { color: var(--mcp-accent-text); background: var(--mcp-brand-color); }
+button.mcp-primary:hover:not(:disabled, [aria-disabled="true"]) { text-decoration: underline; }
+.mcp-icon-button { min-width: 34px; padding-inline: 0.45em; }
+.mcp-muted { color: var(--mcp-muted); font-size: 0.875em; }
+.mcp-muted:empty { display: none; }
+
+		.mail-toolbar, .mail-pager, .mail-actions, .mail-heading, .mail-search { display: flex; gap: 0.45em; align-items: center; flex-wrap: wrap; }
+		.mail-toolbar, .mail-pager { justify-content: space-between; }
+		.mail-toolbar, .mail-heading { margin-block-end: 0.65em; }
+		.mail-controls { display: flex; gap: 0.16em; padding: 0.15em; border-radius: var(--mcp-radius); background: var(--mcp-surface); }
+		.mail-controls button[aria-pressed="true"] { background: var(--mcp-background); font-weight: 650; }
+		.mail-toolbar input, .mail-toolbar select { min-width: 0; max-width: 100%; min-height: 34px; border: 1px solid var(--mcp-line); border-radius: var(--mcp-radius); background: var(--mcp-background); color: var(--mcp-text); font: inherit; font-size: 0.875em; padding: 0.3em 0.6em; }
+		.mail-search input { width: 11em; }
+		.mail-toolbar select:focus-visible, .mail-body:focus-visible { outline: 2px solid var(--mcp-accent); outline-offset: 2px; }
+		.mail-rows, .mail-attachments { padding: 0; list-style: none; }
+		.mail-rows { max-block-size: 22em; overflow-y: auto; }
+		.mail-rows li { border-block-end: 1px solid var(--mcp-line); }
+		.mail-row { display: grid; width: 100%; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) 9.75em; gap: 0.65em; align-items: baseline; min-height: 3em; padding: 0.6em 0.5em; background: transparent; border-radius: 0; text-align: start; }
+		.mail-row:not(button) { font-size: 0.875em; }
+		.mail-row[aria-disabled="true"] { color: inherit; }
+		.mail-row[data-unread="true"] .mail-from, .mail-row[data-unread="true"] .mail-subject { font-weight: 650; }
+		.mail-subject > .mcp-muted { font-weight: 400; }
+		.mail-from { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+		.mail-row[data-unread="true"] .mail-from::before { content: ''; display: inline-block; width: 0.48em; height: 0.48em; margin-inline-end: 0.4em; vertical-align: 0.08em; background: var(--mcp-brand-color); border-radius: 50%; }
+		.mail-when { display: flex; gap: 0.3em; align-items: center; justify-content: flex-end; font-variant-numeric: tabular-nums; }
+		.mail-pager { margin-block-start: 0.55em; }
+		.mail-inbox-note { margin-block-start: 0.65em; }
+		.mail-visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+		.mail-meta { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0.1em 0.65em; margin-block: 0.5em; font-size: 0.875em; }
+		.mail-meta dt { color: var(--mcp-muted); }
+		.mail-body { padding: 0.8em; max-block-size: 22em; overflow-y: auto; border: 1px solid var(--mcp-line); border-radius: var(--mcp-radius); white-space: pre-wrap; unicode-bidi: plaintext; }
+		.mail-notice { display: flex; align-items: flex-start; gap: 0.5em; padding: 0.5em 0.7em; margin-block: 0.65em; background: #fff4d5; color: #593600; border-inline-start: 0.2em solid #9a6000; border-radius: var(--mcp-radius); font-size: 0.875em; }
+		:root[data-theme="dark"] .mail-notice { background: #342611; color: #ffdb8c; border-inline-start-color: #d4a252; }
+		.mail-attachments { display: grid; gap: 0.35em; margin-block: 0.5em; }
+		.mail-attachment { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.35em 0.6em; border-block-end: 1px solid var(--mcp-line); padding-block-end: 0.3em; }
+		.mail-attachment-name { display: flex; align-items: center; gap: 0.4em; }
+		.mail-actions { margin-block: 0.6em 0.35em; }
+		@media (max-width: 470px) {
+			.mail-row { grid-template-columns: minmax(0, 1fr) auto; gap: 0.15em 0.5em; }
+			.mail-subject { grid-area: 2 / 1 / 3 / 3; }
+		}
+	</style>
+</head>
+<body>
+	<main aria-labelledby="mcp-view-title">
+		<div class="mcp-head">
+			<div class="mcp-brand"><img id="mcp-brand-logo" alt="" hidden><span id="mcp-brand-name">Nextcloud</span></div>
+			<h1 class="mcp-badge" id="mcp-view-title" data-i18n="Mail">Mail</h1>
+		</div>
+		<div id="mail-content" hidden></div>
+		<p id="mail-status" class="mcp-muted" role="status"></p>
+	</main>
+	<template id="mcp-mail-strings">
+		<span data-i18n="Folder"></span><span data-i18n="Choose a folder"></span><span data-i18n="Messages"></span>
+		<span data-i18n="Unread"></span><span data-i18n="All"></span><span data-i18n="With attachments"></span><span data-i18n="Message filter"></span>
+		<span data-i18n="Search by subject"></span><span data-i18n="Search"></span>
+		<span data-i18n="Previous page"></span><span data-i18n="Next page"></span><span data-i18n="Messages on this page: %s"></span>
+		<span data-i18n="Some folders were skipped by Mail."></span>
+		<span data-i18n="Open a message to read it here. Replying, archiving or marking a message goes through a plan and confirmation in chat."></span>
+		<span data-i18n="Ask in chat to open a message."></span>
+		<span data-i18n="No messages"></span><span data-i18n="No subject"></span><span data-i18n="Unknown sender"></span>
+		<span data-i18n="Conversation"></span><span data-i18n="Only part of this conversation is shown."></span><span data-i18n="Back to messages"></span>
+		<span data-i18n="Message #%s"></span><span data-i18n="From"></span><span data-i18n="Recipients"></span><span data-i18n="Date"></span><span data-i18n="Message body"></span>
+		<span data-i18n="The content comes from the sender. Remote images are blocked."></span><span data-i18n="The message body was shortened."></span>
+		<span data-i18n="Attachments"></span><span data-i18n="Attachment %s"></span><span data-i18n="Only some attachments are shown."></span>
+		<span data-i18n="Reply"></span><span data-i18n="Forward"></span><span data-i18n="Save attachment to Files"></span>
+		<span data-i18n="Save attachment to Files: %s"></span><span data-i18n="Ask in chat to act on this message."></span>
+		<span data-i18n="These buttons ask the chat to prepare a plan for your review."></span>
+		<span data-i18n="I want to prepare a reply to email #%s."></span>
+		<span data-i18n="I want to prepare to forward email #%s."></span>
+		<span data-i18n="I want to save attachment #%1$s from email #%2$s to Files."></span>
+		<span data-i18n="Loading…"></span><span data-i18n="Cancelled"></span><span data-i18n="Mail is unavailable in this card."></span>
+		<span data-i18n="Could not complete this action."></span><span data-i18n="Request sent to chat."></span>
+		<span data-i18n="The host refused the message. Try again or reply in the chat."></span>
+		<span data-i18n="Delivery could not be verified. Check the chat before trying again."></span>
+	</template>
+	<script type="application/json" id="mcp-branding">{}</script>
+	<script type="application/json" id="mcp-translations">{"pt-BR":{"Mail":"E-mail","Folder":"Pasta","Choose a folder":"Escolha uma pasta","Messages":"Mensagens","Unread":"Não lidos","All":"Todos","With attachments":"Com anexo","Message filter":"Filtro de mensagens","Search by subject":"Buscar por assunto","Search":"Pesquisar","Previous page":"Página anterior","Next page":"Próxima página","Messages on this page: %s":"Mensagens nesta página: %s","Some folders were skipped by Mail.":"Algumas pastas foram ignoradas pelo Mail.","Open a message to read it here. Replying, archiving or marking a message goes through a plan and confirmation in chat.":"Abra a mensagem para lê-la aqui. Responder, arquivar ou marcar a mensagem passa por um plano e pela confirmação no chat.","Ask in chat to open a message.":"Peça no chat para abrir uma mensagem.","No messages":"Nenhuma mensagem","No subject":"Sem assunto","Unknown sender":"Remetente desconhecido","Conversation":"Conversa","Only part of this conversation is shown.":"Apenas parte desta conversa é exibida.","Back to messages":"Voltar às mensagens","Message #%s":"Mensagem nº %s","From":"De","Recipients":"Para","Date":"Data","Message body":"Corpo da mensagem","The content comes from the sender. Remote images are blocked.":"O conteúdo vem do remetente. Imagens remotas são bloqueadas.","The message body was shortened.":"O corpo da mensagem foi abreviado.","Attachments":"Anexos","Attachment %s":"Anexo %s","Only some attachments are shown.":"Apenas parte dos anexos é exibida.","Reply":"Responder","Forward":"Encaminhar","Save attachment to Files":"Salvar anexo no Cloud","Save attachment to Files: %s":"Salvar anexo no Cloud: %s","Ask in chat to act on this message.":"Faça o pedido no chat para agir nesta mensagem.","These buttons ask the chat to prepare a plan for your review.":"Os botões pedem ao chat que prepare um plano para você revisar.","I want to prepare a reply to email #%s.":"Quero preparar uma resposta ao e-mail nº %s.","I want to prepare to forward email #%s.":"Quero preparar o encaminhamento do e-mail nº %s.","I want to save attachment #%1$s from email #%2$s to Files.":"Quero salvar no Cloud o anexo nº %1$s do e-mail nº %2$s.","Loading…":"Carregando…","Cancelled":"Cancelado","Mail is unavailable in this card.":"O E-mail está indisponível neste cartão.","Could not complete this action.":"Não foi possível concluir esta ação.","Request sent to chat.":"Pedido enviado ao chat.","The host refused the message. Try again or reply in the chat.":"O cliente recusou a mensagem. Tente novamente ou responda no chat.","Delivery could not be verified. Check the chat before trying again.":"Não foi possível verificar o envio. Confira o chat antes de tentar novamente."},"es":{"Mail":"Correo","Folder":"Carpeta","Choose a folder":"Elige una carpeta","Messages":"Mensajes","Unread":"No leídos","All":"Todos","With attachments":"Con adjuntos","Message filter":"Filtro de mensajes","Search by subject":"Buscar por asunto","Search":"Buscar","Previous page":"Página anterior","Next page":"Página siguiente","Messages on this page: %s":"Mensajes en esta página: %s","Some folders were skipped by Mail.":"Correo omitió algunas carpetas.","Open a message to read it here. Replying, archiving or marking a message goes through a plan and confirmation in chat.":"Abre un mensaje para leerlo aquí. Responder, archivar o marcar un mensaje requiere revisar un plan y confirmarlo en el chat.","Ask in chat to open a message.":"Pide en el chat que abra un mensaje.","No messages":"No hay mensajes","No subject":"Sin asunto","Unknown sender":"Remitente desconocido","Conversation":"Conversación","Only part of this conversation is shown.":"Solo se muestra parte de esta conversación.","Back to messages":"Volver a los mensajes","Message #%s":"Mensaje n.º %s","From":"De","Recipients":"Para","Date":"Fecha","Message body":"Cuerpo del mensaje","The content comes from the sender. Remote images are blocked.":"El contenido procede del remitente. Las imágenes remotas están bloqueadas.","The message body was shortened.":"Se ha recortado el cuerpo del mensaje.","Attachments":"Adjuntos","Attachment %s":"Adjunto %s","Only some attachments are shown.":"Solo se muestran algunos adjuntos.","Reply":"Responder","Forward":"Reenviar","Save attachment to Files":"Guardar adjunto en Archivos","Save attachment to Files: %s":"Guardar adjunto en Archivos: %s","Ask in chat to act on this message.":"Solicita la acción en el chat.","These buttons ask the chat to prepare a plan for your review.":"Estos botones piden al chat que prepare un plan para que lo revises.","I want to prepare a reply to email #%s.":"Quiero preparar una respuesta al correo n.º %s.","I want to prepare to forward email #%s.":"Quiero preparar el reenvío del correo n.º %s.","I want to save attachment #%1$s from email #%2$s to Files.":"Quiero guardar en Archivos el adjunto n.º %1$s del correo n.º %2$s.","Loading…":"Cargando…","Cancelled":"Cancelado","Mail is unavailable in this card.":"El correo no está disponible en esta tarjeta.","Could not complete this action.":"No se pudo completar esta acción.","Request sent to chat.":"Solicitud enviada al chat.","The host refused the message. Try again or reply in the chat.":"El cliente rechazó el mensaje. Inténtalo de nuevo o responde en el chat.","Delivery could not be verified. Check the chat before trying again.":"No se pudo verificar el envío. Revisa el chat antes de volver a intentarlo."},"de":{"Mail":"E-Mail","Folder":"Ordner","Choose a folder":"Ordner auswählen","Messages":"Nachrichten","Unread":"Ungelesen","All":"Alle","With attachments":"Mit Anhängen","Message filter":"Nachrichtenfilter","Search by subject":"Nach Betreff suchen","Search":"Suchen","Previous page":"Vorherige Seite","Next page":"Nächste Seite","Messages on this page: %s":"Nachrichten auf dieser Seite: %s","Some folders were skipped by Mail.":"Mail hat einige Ordner übersprungen.","Open a message to read it here. Replying, archiving or marking a message goes through a plan and confirmation in chat.":"Öffne eine Nachricht, um sie hier zu lesen. Zum Antworten, Archivieren oder Markieren prüfst und bestätigst du einen Plan im Chat.","Ask in chat to open a message.":"Bitte im Chat darum, eine Nachricht zu öffnen.","No messages":"Keine Nachrichten","No subject":"Kein Betreff","Unknown sender":"Unbekannter Absender","Conversation":"Unterhaltung","Only part of this conversation is shown.":"Nur ein Teil dieser Unterhaltung wird angezeigt.","Back to messages":"Zurück zu den Nachrichten","Message #%s":"Nachricht Nr. %s","From":"Von","Recipients":"An","Date":"Datum","Message body":"Nachrichtentext","The content comes from the sender. Remote images are blocked.":"Der Inhalt stammt vom Absender. Externe Bilder sind blockiert.","The message body was shortened.":"Der Nachrichtentext wurde gekürzt.","Attachments":"Anhänge","Attachment %s":"Anhang %s","Only some attachments are shown.":"Es werden nur einige Anhänge angezeigt.","Reply":"Antworten","Forward":"Weiterleiten","Save attachment to Files":"Anhang in Dateien speichern","Save attachment to Files: %s":"Anhang in Dateien speichern: %s","Ask in chat to act on this message.":"Bitte im Chat um eine Aktion für diese Nachricht.","These buttons ask the chat to prepare a plan for your review.":"Diese Schaltflächen bitten den Chat, einen Plan für deine Prüfung vorzubereiten.","I want to prepare a reply to email #%s.":"Ich möchte eine Antwort auf E-Mail Nr. %s vorbereiten.","I want to prepare to forward email #%s.":"Ich möchte das Weiterleiten von E-Mail Nr. %s vorbereiten.","I want to save attachment #%1$s from email #%2$s to Files.":"Ich möchte Anhang Nr. %1$s aus E-Mail Nr. %2$s in Dateien speichern.","Loading…":"Wird geladen…","Cancelled":"Abgebrochen","Mail is unavailable in this card.":"Mail ist in dieser Karte nicht verfügbar.","Could not complete this action.":"Aktion konnte nicht abgeschlossen werden.","Request sent to chat.":"Anfrage an den Chat gesendet.","The host refused the message. Try again or reply in the chat.":"Der Client hat die Nachricht abgelehnt. Versuche es erneut oder antworte im Chat.","Delivery could not be verified. Check the chat before trying again.":"Der Versand konnte nicht bestätigt werden. Prüfe den Chat, bevor du es erneut versuchst."}}</script>
+	<script>
+/* chat/bridge.js */
+/*
+ * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+/**
+ * Connect a packaged view to its sandbox parent with MCP Apps JSON-RPC.
+ * Each view explicitly lists the read-only server tools it can invoke.
+ * @param {{name: string, version: string, tools: string[], onContext: Function, onInput?: Function, onResult?: Function, onCancel?: Function, onTeardown?: Function}} view
+ * @return {{connect: Function, callTool: Function, sendMessage: Function, updateModelContext: Function, openLink: Function}}
+ */
+function createMcpAppBridge(view) {
+	const host = window.parent
+	const allowedTools = new Set(view.tools)
+	const pending = new Map()
+	let nextId = 0
+	let connected = false
+	let hostContext = {}
+	let resizeObserver
+
+	/** @param {object} payload JSON-RPC fields */
+	function send(payload) {
+		// The sandbox proxy may have an opaque origin. Receive messages only from that exact window.
+		host.postMessage({ jsonrpc: '2.0', ...payload }, '*')
+	}
+
+	/** @param {string} method JSON-RPC method @param {object} params request parameters @return {Promise<object>} */
+	function request(method, params) {
+		if (method !== 'ui/initialize' && !connected) {
+			return Promise.reject(new Error('MCP Apps bridge is disconnected'))
+		}
+		const id = ++nextId
+		return new Promise((resolve, reject) => {
+			const timer = window.setTimeout(() => {
+				pending.delete(id)
+				reject(new Error('MCP Apps host did not respond'))
+			}, 10000)
+			pending.set(id, { resolve, reject, timer })
+			try {
+				send({ id, method, params })
+			} catch (error) {
+				window.clearTimeout(timer)
+				pending.delete(id)
+				reject(error)
+			}
+		})
+	}
+
+	/** @param {object} patch initial context or changed host context fields */
+	function updateContext(patch) {
+		hostContext = { ...hostContext, ...patch }
+		view.onContext(hostContext)
+	}
+
+	/** Disconnect the transport and settle any outstanding requests. */
+	function close() {
+		connected = false
+		window.removeEventListener('message', receive)
+		resizeObserver?.disconnect()
+		for (const { reject, timer } of pending.values()) {
+			window.clearTimeout(timer)
+			reject(new Error('MCP Apps bridge closed'))
+		}
+		pending.clear()
+	}
+
+	/** @param {MessageEvent} event message from the sandbox proxy */
+	function receive(event) {
+		const message = event.data
+		if (event.source !== host || message?.jsonrpc !== '2.0') return
+		if (typeof message.method !== 'string') {
+			const call = pending.get(message.id)
+			if (!call || (!Object.hasOwn(message, 'result') && !Object.hasOwn(message, 'error'))) return
+			window.clearTimeout(call.timer)
+			pending.delete(message.id)
+			if (Object.hasOwn(message, 'error')) {
+				call.reject(new McpAppHostRejection('MCP Apps host rejected the request'))
+			} else {
+				call.resolve(message.result)
+			}
+			return
+		}
+		if (!connected) return
+		if (Object.hasOwn(message, 'id')) {
+			if (message.method === 'ui/resource-teardown' || message.method === 'ping') {
+				send({ id: message.id, result: {} })
+				if (message.method === 'ui/resource-teardown') {
+					close()
+					view.onTeardown?.()
+				}
+			} else {
+				send({ id: message.id, error: { code: -32601, message: 'Method not found' } })
+			}
+			return
+		}
+		switch (message.method) {
+		case 'ui/notifications/host-context-changed':
+			updateContext(message.params)
+			break
+		case 'ui/notifications/tool-input':
+			view.onInput?.(message.params?.arguments)
+			break
+		case 'ui/notifications/tool-result':
+			view.onResult?.(message.params)
+			break
+		case 'ui/notifications/tool-cancelled':
+			view.onCancel?.(message.params)
+			break
+		}
+	}
+
+	/** @return {Promise<object>} initialize result including the host capabilities */
+	async function connect() {
+		if (host === window) throw new Error('MCP Apps host is unavailable')
+		window.addEventListener('message', receive)
+		try {
+			const result = await request('ui/initialize', {
+				protocolVersion: '2026-01-26',
+				appInfo: { name: view.name, version: view.version },
+				appCapabilities: { availableDisplayModes: ['inline'] },
+			})
+			if (result?.protocolVersion !== '2026-01-26') {
+				throw new Error('Unsupported MCP Apps version')
+			}
+			updateContext(result.hostContext)
+			connected = true
+			send({ method: 'ui/notifications/initialized' })
+			if (typeof ResizeObserver === 'function') {
+				resizeObserver = new ResizeObserver(() => {
+					const { width, height } = document.body.getBoundingClientRect()
+					send({ method: 'ui/notifications/size-changed', params: { width: Math.ceil(width), height: Math.ceil(height) } })
+				})
+				resizeObserver.observe(document.body)
+			}
+			return result.hostCapabilities
+		} catch (error) {
+			close()
+			throw error
+		}
+	}
+
+	return {
+		connect,
+		callTool(name, args = {}) {
+			if (!allowedTools.has(name)) return Promise.reject(new Error('Tool is unavailable to this view'))
+			return request('tools/call', { name, arguments: args })
+		},
+		sendMessage(content) {
+			return request('ui/message', { role: 'user', content })
+		},
+		openLink(url) {
+			return request('ui/open-link', { url })
+		},
+		updateModelContext(context) {
+			return request('ui/update-model-context', context)
+		},
+	}
+}
+
+/** The host explicitly refused the request. Transport failures leave delivery uncertain. */
+class McpAppHostRejection extends Error {}
+;
+/* chat/presentation.js */
+/*
+ * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+/** Apply the host's locale and light or dark theme to a packaged view.
+ * @param {object} context latest host context
+ * @param {object} dictionary translations of the view's strings by locale
+ * @return {Function} translator for text created after mounting
+ */
+function applyMcpAppContext(context, dictionary) {
+	const requested = typeof context.locale === 'string' ? context.locale.toLowerCase().replaceAll('_', '-') : ''
+	const language = requested.split('-')[0]
+	const locales = { pt: 'pt-BR', es: 'es', de: 'de' }
+	const locale = Object.hasOwn(locales, language) ? locales[language] : 'en'
+	const translate = (text) => dictionary[locale]?.[text] || text
+	const root = document.documentElement
+	root.lang = locale
+	if (context.theme === 'light' || context.theme === 'dark') {
+		root.dataset.theme = context.theme
+	} else {
+		root.dataset.theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+	}
+	const variables = context.styles?.variables
+	for (const token of ['--font-sans', '--font-text-md-size', '--font-text-md-line-height', '--font-heading-sm-size', '--border-radius-sm']) {
+		const value = variables?.[token]
+		if (typeof value === 'string') root.style.setProperty(token, value)
+		else root.style.removeProperty(token)
+	}
+	for (const node of document.querySelectorAll('[data-i18n]')) {
+		const text = translate(node.dataset.i18n)
+		if (node.dataset.i18nAttribute) node.setAttribute(node.dataset.i18nAttribute, text)
+		else node.textContent = text
+	}
+	document.title = document.getElementById('mcp-view-title').textContent
+	return translate
+}
+;
+/* chat/branding.js */
+/*
+ * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+/** @param {string} hex CSS hexadecimal color @return {number} WCAG relative luminance */
+function relativeLuminance(hex) {
+	const rgb = hex.length === 4 ? [...hex.slice(1)].map((digit) => digit.repeat(2)) : hex.slice(1).match(/../g)
+	const [red, green, blue] = rgb.map((pair) => {
+		const channel = parseInt(pair, 16) / 255
+		return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4
+	})
+	return 0.2126 * red + 0.7152 * green + 0.0722 * blue
+}
+
+/**
+ * Use the instance accent only when it meets AA for normal text on the actual view background.
+ * @param {string|null} accent administrator-defined color
+ * @param {string} background view background, in hex
+ * @return {string|null} original accent, or null to use the theme's foreground
+ */
+function accessibleMcpAccent(accent, background) {
+	if (typeof accent !== 'string' || !/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(accent)) return null
+	const foregroundLuminance = relativeLuminance(accent)
+	const backgroundLuminance = relativeLuminance(background)
+	const contrast = (Math.max(foregroundLuminance, backgroundLuminance) + 0.05)
+		/ (Math.min(foregroundLuminance, backgroundLuminance) + 0.05)
+	return contrast >= 4.5 ? accent : null
+}
+
+/**
+ * Render installation branding from the resource's JSON payload.
+ * @param {{name?:string, accent?:string, logo?:string}} branding bundled resource data
+ */
+function applyMcpBranding(branding) {
+	const root = document.documentElement
+	const background = getComputedStyle(root).getPropertyValue('--mcp-background').trim()
+	const accent = accessibleMcpAccent(branding.accent, background)
+	root.style.setProperty('--mcp-accent', accent ?? 'var(--mcp-text)')
+	if (typeof branding.accent === 'string' && /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(branding.accent)) {
+		root.style.setProperty('--mcp-brand-color', branding.accent)
+		root.style.setProperty('--mcp-accent-text', relativeLuminance(branding.accent) > 0.179 ? '#000000' : '#ffffff')
+	} else {
+		root.style.removeProperty('--mcp-brand-color')
+		root.style.removeProperty('--mcp-accent-text')
+	}
+	const name = document.getElementById('mcp-brand-name')
+	name.textContent = branding.name || 'Nextcloud'
+	const logo = document.getElementById('mcp-brand-logo')
+	const hasLogo = /^data:image\/(?:png|svg\+xml);base64,[a-z0-9+/]+={0,2}$/i.test(branding.logo ?? '')
+	name.hidden = hasLogo
+	logo.hidden = !hasLogo
+	if (hasLogo) {
+		logo.alt = name.textContent
+		logo.onerror = () => {
+			logo.hidden = true
+			name.hidden = false
+		}
+		logo.src = branding.logo
+	}
+}
+;
+/* chat/mail-view.js */
+/*
+ * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+ * SPDX-FileCopyrightText: Pictogrammers
+ * SPDX-License-Identifier: AGPL-3.0-or-later AND Apache-2.0
+ */
+
+const mcpMailIcons = {
+	alert: 'M13 14H11V10H13M13 18H11V16H13M1 21H23L12 2Z',
+	previous: 'M15.41 16.58L10.83 12 15.41 7.41 14 6 8 12 14 18Z',
+	next: 'M8.59 16.58L13.17 12 8.59 7.41 10 6 16 12 10 18Z',
+	attachment: 'M16.5 6V17.5A4 4 0 0 1 12.5 21.5A4 4 0 0 1 8.5 17.5V5A2.5 2.5 0 0 1 11 2.5A2.5 2.5 0 0 1 13.5 5V15.5A1 1 0 0 1 12.5 16.5A1 1 0 0 1 11.5 15.5V6H10V15.5A2.5 2.5 0 0 0 12.5 18A2.5 2.5 0 0 0 15 15.5V5A4 4 0 0 0 11 1A4 4 0 0 0 7 5V17.5A5.5 5.5 0 0 0 12.5 23A5.5 5.5 0 0 0 18 17.5V6Z',
+	reply: 'M10 9V5L3 12L10 19V14.9C15 14.9 18.5 16.5 21 20C20 15 17 10 10 9Z',
+}
+
+/** @param {string} tag element name @param {string} classes CSS classes @param {string} text plain text @return {HTMLElement} */
+function mcpMailNode(tag, classes = '', text = '') {
+	const element = document.createElement(tag)
+	element.className = classes
+	element.textContent = text
+	return element
+}
+
+/** @param {string} name MDI icon name @param {string} label accessible label for a standalone icon @return {SVGElement} */
+function mcpMailIcon(name, label = '') {
+	const namespace = 'http://www.w3.org/2000/svg'
+	const icon = document.createElementNS(namespace, 'svg')
+	const path = document.createElementNS(namespace, 'path')
+	icon.setAttribute('class', 'mcp-icon')
+	icon.setAttribute('viewBox', '0 0 24 24')
+	if (label) {
+		icon.setAttribute('role', 'img')
+		icon.setAttribute('aria-label', label)
+	} else {
+		icon.setAttribute('aria-hidden', 'true')
+	}
+	path.setAttribute('d', mcpMailIcons[name])
+	icon.append(path)
+	return icon
+}
+
+/** @param {string} id DOM identifier @param {string} text translated label @param {Function} activate click callback
+ * @param {string} classes button styling @param {string} icon optional MDI icon name @return {HTMLButtonElement} */
+function mcpMailButton(id, text, activate, classes = '', icon = '') {
+	const button = mcpMailNode('button', classes)
+	button.type = 'button'
+	button.id = id
+	if (icon) button.append(mcpMailIcon(icon))
+	button.append(mcpMailNode('span', '', text))
+	if (activate) button.addEventListener('click', activate)
+	return button
+}
+
+/** @param {string} iso Mail date with the account's offset @param {string} locale chat locale
+ * @param {boolean} detail whether to include the year @return {string} localized date at the account's wall time */
+function mcpMailDate(iso, locale, detail = false) {
+	const local = typeof iso === 'string' ? new Date(iso.slice(0, 19) + 'Z') : null
+	if (!local || !Number.isFinite(local.valueOf())) return ''
+	return new Intl.DateTimeFormat(locale, { timeZone: 'UTC', month: 'short', day: 'numeric',
+		hour: 'numeric', minute: 'numeric', ...(detail ? { year: 'numeric' } : {}) }).format(local)
+}
+
+/** @param {Array} addresses admitted display addresses @param {string} locale locale @param {boolean} full include address with name
+ * @return {string} visible address list */
+function mcpMailAddresses(addresses, locale, full = false) {
+	return new Intl.ListFormat(locale).format((addresses ?? []).map(({ name, email }) =>
+		name && email && full ? name + ' <' + email + '>' : name || email).filter(Boolean))
+}
+
+/** @param {object} data inbox or thread from the server @param {object} view translated labels and navigation callbacks
+ * @return {HTMLElement} message summaries with read-only selection */
+function mcpMailList(data, view) {
+	const { t, locale, canRead, busy } = view
+	const list = mcpMailNode('ul', 'mail-rows')
+	for (const message of data.messages) {
+		const item = mcpMailNode('li')
+		const open = canRead && mcpMailId(message.id)
+		const row = mcpMailNode(open ? 'button' : 'div', 'mail-row')
+		row.id = 'mail-row-' + message.id
+		row.dataset.unread = message.unread === true
+		if (open) {
+			row.type = 'button'
+			row.disabled = busy
+			row.addEventListener('click', (event) => view.open(event, message.id))
+		}
+		const from = mcpMailNode('bdi', 'mail-from', mcpMailAddresses(message.from, locale) || t('Unknown sender'))
+		if (message.unread === true) from.append(mcpMailNode('span', 'mail-visually-hidden', ' ' + t('Unread')))
+		const subject = mcpMailNode('span', 'mail-subject')
+		subject.append(mcpMailNode('bdi', '', message.subject || t('No subject')))
+		if (message.preview) subject.append(mcpMailNode('bdi', 'mcp-muted', ' · ' + message.preview))
+		const when = mcpMailNode('span', 'mail-when mcp-muted')
+		if (message.hasAttachments) when.append(mcpMailIcon('attachment', t('Attachments')))
+		const time = mcpMailNode('time', '', mcpMailDate(message.date, locale))
+		time.dateTime = message.date
+		when.append(time)
+		row.append(from, subject, when)
+		item.append(row)
+		list.append(item)
+	}
+	return data.messages.length ? list : mcpMailNode('p', 'mcp-muted', t('No messages'))
+}
+
+/** @param {object} data mail inbox projection @param {object} view translated labels, state and callbacks
+ * @return {HTMLElement} folder picker, native filter buttons and subject search */
+function mcpMailToolbar(data, view) {
+	const { t } = view
+	const toolbar = mcpMailNode('div', 'mail-toolbar')
+	const folders = data.folders
+	const current = folders.find(({ mailboxId }) => mailboxId === view.folder)
+	if (folders.length > 1 && view.canRead) {
+		const picker = mcpMailNode('select')
+		picker.id = 'mail-folder'
+		picker.setAttribute('aria-label', t('Folder'))
+		const prompt = mcpMailNode('option', '', t('Choose a folder'))
+		prompt.value = ''
+		prompt.disabled = true
+		picker.append(prompt)
+		for (const folder of folders) {
+			const option = mcpMailNode('option', '', folder.path)
+			option.value = String(folder.mailboxId)
+			picker.append(option)
+		}
+		picker.value = current ? String(current.mailboxId) : ''
+		picker.disabled = view.busy
+		picker.addEventListener('change', (event) => view.filter(event, Number(picker.value), 'all', ''))
+		toolbar.append(picker)
+	} else {
+		const title = mcpMailNode('h2', '', current?.path || t('Messages'))
+		title.id = 'mail-heading'
+		title.tabIndex = -1
+		toolbar.append(title)
+	}
+	if (!current || !view.canRead) return toolbar
+	const filters = mcpMailNode('div', 'mail-controls')
+	filters.setAttribute('role', 'group')
+	filters.setAttribute('aria-label', t('Message filter'))
+	const form = mcpMailNode('form', 'mail-search')
+	const input = mcpMailNode('input')
+	input.id = 'mail-search'
+	input.type = 'search'
+	input.maxLength = 256
+	input.placeholder = t('Search by subject')
+	input.setAttribute('aria-label', t('Search by subject'))
+	input.value = view.subject
+	input.disabled = view.busy
+	input.addEventListener('input', () => view.draft(input.value))
+	for (const [filter, label] of [['unread', 'Unread'], ['all', 'All'], ['attachments', 'With attachments']]) {
+		const button = mcpMailButton('mail-filter-' + filter, t(label), (event) => view.filter(event, current.mailboxId, filter, input.value))
+		button.disabled = view.busy
+		button.setAttribute('aria-pressed', String(view.filterName === filter))
+		filters.append(button)
+	}
+	const search = mcpMailButton('mail-search-submit', t('Search'))
+	search.type = 'submit'
+	search.disabled = view.busy
+	form.addEventListener('submit', (event) => {
+		event.preventDefault()
+		view.filter(event, current.mailboxId, view.filterName ?? 'all', input.value)
+	})
+	form.append(input, search)
+	toolbar.append(filters, form)
+	return toolbar
+}
+
+/** @param {object} data mail inbox projection @param {object} view labels and page actions @return {HTMLElement} inbox page controls */
+function mcpMailPager(data, view) {
+	const pager = mcpMailNode('div', 'mail-pager')
+	pager.append(mcpMailNode('span', 'mcp-muted', view.t('Messages on this page: %s').replace('%s', String(data.count))))
+	if (view.canRead) {
+		const nav = mcpMailNode('nav', 'mcp-actions')
+		for (const [direction, label, enabled] of [['previous', 'Previous page', view.hasPrevious], ['next', 'Next page', Boolean(data.nextCursor)]]) {
+			const text = view.t(label)
+			const button = mcpMailButton('mail-' + direction, '', (event) => view.page(event, direction), 'mcp-icon-button', direction)
+			button.setAttribute('aria-label', text)
+			button.title = text
+			button.disabled = view.busy || !enabled
+			nav.append(button)
+		}
+		pager.append(nav)
+	}
+	return pager
+}
+
+/** @param {object} message admitted message @param {object} view translated labels and action callbacks
+ * @return {HTMLElement} message reader with inert body and attachment metadata */
+function mcpMailDetail(message, view) {
+	const { t, locale } = view
+	const section = mcpMailNode('section')
+	const heading = mcpMailNode('div', 'mail-heading')
+	const title = mcpMailNode('h2', '', message.subject || t('No subject'))
+	title.id = 'mail-heading'
+	title.dir = 'auto'
+	title.tabIndex = -1
+	if (view.canBack) heading.append(mcpMailButton('mail-back', t('Back to messages'), view.back, '', 'previous'))
+	heading.append(title)
+	const meta = mcpMailNode('dl', 'mail-meta')
+	for (const [key, value] of [
+		['From', mcpMailAddresses(message.from, locale, true)],
+		['Recipients', mcpMailAddresses(message.to, locale, true)],
+		['Date', mcpMailDate(message.date, locale, true)],
+	]) {
+		const detail = mcpMailNode('dd')
+		detail.append(mcpMailNode('bdi', '', value || '—'))
+		meta.append(mcpMailNode('dt', '', t(key)), detail)
+	}
+	const body = mcpMailNode('div', 'mail-body', message.body.text)
+	body.id = 'mail-body'
+	body.tabIndex = 0
+	body.setAttribute('role', 'region')
+	body.setAttribute('aria-label', t('Message body'))
+	section.append(heading, mcpMailNode('p', 'mcp-muted', t('Message #%s').replace('%s', String(message.id))), meta, body)
+	if (message.body.truncated) section.append(mcpMailNode('p', 'mcp-muted', t('The message body was shortened.')))
+	const notice = mcpMailNode('p', 'mail-notice')
+	notice.append(mcpMailIcon('alert'), mcpMailNode('span', '', t('The content comes from the sender. Remote images are blocked.')))
+	section.append(notice)
+	if (message.attachments.length) section.append(mcpMailAttachments(message, view))
+	const actions = mcpMailNode('div', 'mail-actions')
+	if (view.canRequest) {
+		const reply = mcpMailButton('mail-reply', t('Reply'), (event) => view.send(event, 'reply'), 'mcp-primary', 'reply')
+		const forward = mcpMailButton('mail-forward', t('Forward'), (event) => view.send(event, 'forward'))
+		reply.disabled = forward.disabled = view.locked
+		actions.append(reply, forward)
+	}
+	section.append(actions, mcpMailNode('p', 'mcp-muted', t(view.canRequest
+		? 'These buttons ask the chat to prepare a plan for your review.' : 'Ask in chat to act on this message.')))
+	return section
+}
+
+/** @param {object} message admitted attachment metadata @param {object} view translated labels and actions
+ * @return {HTMLElement} attachments and a save request per eligible part */
+function mcpMailAttachments(message, view) {
+	const { t, locale } = view
+	const section = mcpMailNode('section')
+	const list = mcpMailNode('ul', 'mail-attachments')
+	for (const [index, part] of message.attachments.entries()) {
+		const item = mcpMailNode('li', 'mail-attachment')
+		const name = part.name || t('Attachment %s').replace('%s', () => part.id)
+		const label = mcpMailNode('span', 'mail-attachment-name')
+		label.append(mcpMailIcon('attachment'), mcpMailNode('bdi', '', name))
+		if (Number.isFinite(part.size)) {
+			const unit = part.size >= 1000 ? 'kilobyte' : 'byte'
+			const size = new Intl.NumberFormat(locale, { style: 'unit', unit, maximumFractionDigits: 1 })
+			label.append(mcpMailNode('span', 'mcp-muted', size.format(unit === 'byte' ? part.size : part.size / 1000)))
+		}
+		item.append(label)
+		if (view.canRequest && part.canRequest && mcpMailPartId(part.id)) {
+			const save = mcpMailButton('mail-save-' + index, t('Save attachment to Files'), (event) => view.send(event, 'save', part))
+			save.setAttribute('aria-label', t('Save attachment to Files: %s').replace('%s', () => name))
+			save.disabled = view.locked
+			item.append(save)
+		}
+		list.append(item)
+	}
+	section.append(mcpMailNode('h3', '', t('Attachments')), list)
+	if (message.attachmentCount > message.attachments.length) section.append(mcpMailNode('p', 'mcp-muted', t('Only some attachments are shown.')))
+	return section
+}
+;
+/* chat/mail.js */
+/*
+ * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+const mcpMailListTool = 'mail_list_messages'
+const mcpMailSearchTool = 'mail_search_messages'
+const mcpMailReadTool = 'mail_read_message'
+const mcpMailUnsafeTarget = /[\p{C}\p{Zl}\p{Zp}\uFFFD]/u
+
+/** @param {unknown} id message or mailbox identifier @return {boolean} whether the tool can use it exactly */
+function mcpMailId(id) {
+	return Number.isSafeInteger(id) && id > 0
+}
+
+/** @param {unknown} id attachment identifier @return {boolean} whether it is a bounded MIME part number */
+function mcpMailPartId(id) {
+	return typeof id === 'string' && id.length <= 64 && !mcpMailUnsafeTarget.test(id)
+		&& /^[1-9][0-9]{0,3}(\.[1-9][0-9]{0,3}){0,15}$/u.test(id)
+}
+
+/** @param {object} result tool response @return {object|null} admitted card for a successful read */
+function mcpMailResult(result) {
+	if (result?.isError) return null
+	const data = result?.structuredContent?.mail
+	if (data?.mode === 'message' && mcpMailId(data.message?.id)) return data
+	if (data?.mode === 'thread' && Array.isArray(data.messages)) return data
+	if (data?.mode === 'inbox' && Array.isArray(data.messages) && Array.isArray(data.folders)
+		&& [mcpMailListTool, mcpMailSearchTool].includes(data.navigation?.tool) && data.navigation.arguments) return data
+	return null
+}
+
+/** @param {object} data admitted result @return {object} current card state and the inbox query shown on it */
+function mcpMailCard(data) {
+	const args = data.navigation?.arguments ?? {}
+	const exactFolder = args.mailbox_id ?? (data.folders?.length === 1 ? data.folders[0].mailboxId : null)
+	let filter = 'all'
+	if (args.unread === true && args.has_attachments === true || args.unread === false) filter = null
+	else if (args.unread === true) filter = 'unread'
+	else if (args.has_attachments === true) filter = 'attachments'
+	const subject = data.searchText ?? ''
+	return { data, folder: exactFolder, filter, subject, locked: false }
+}
+
+/** @param {Function} t translator @param {string} action requested next step @param {number} messageId selected message
+ * @param {string|undefined} partId selected attachment @return {string} visible request with identifiers only */
+function mcpMailRequestText(t, action, messageId, partId) {
+	if (action === 'save') {
+		const parts = [partId, String(messageId)]
+		return t('I want to save attachment #%1$s from email #%2$s to Files.').replace(/%([12])\$s/g, (_, index) => parts[Number(index) - 1])
+	}
+	const label = action === 'reply' ? 'I want to prepare a reply to email #%s.' : 'I want to prepare to forward email #%s.'
+	return t(label).replace('%s', String(messageId))
+}
+
+/** Wire up the read-only server calls and the visible requests from the current message. */
+function mountMcpMail() {
+	const byId = (id) => document.getElementById(id)
+	const content = byId('mail-content')
+	const dictionary = JSON.parse(byId('mcp-translations').textContent)
+	const branding = JSON.parse(byId('mcp-branding').textContent)
+	let t = (text) => text
+	let capabilities
+	let current
+	let backTo
+	let history = []
+	let revision = 0
+	let busy = false
+	let status = 'Loading…'
+	let toolInfo
+	let expectedMessage
+	let lastHostMessage
+
+	/** @return {boolean} whether the host allows the view's read-only calls */
+	function canRead() {
+		return Boolean(capabilities?.serverTools)
+	}
+
+	/** @param {object} card displayed card @return {boolean} whether chat actions may target its message */
+	function canRequest(card) {
+		const message = card?.data.message
+		return Boolean(capabilities?.message?.text && !busy && message?.canRequest
+			&& mcpMailId(message.id) && !mcpMailUnsafeTarget.test(message.subject))
+	}
+
+	/** @param {string} focusId requested focus target, preserved across redraws when enabled */
+	function render(focusId = document.activeElement?.id) {
+		content.hidden = !current
+		content.setAttribute('aria-busy', String(busy))
+		byId('mail-status').textContent = status ? t(status) : ''
+		if (!current) {
+			content.replaceChildren()
+			return
+		}
+		const card = current
+		const { data } = card
+		const view = {
+			t, locale: document.documentElement.lang, canRead: canRead(), busy,
+			canRequest: canRequest(card), canBack: Boolean(backTo || canRead() && mcpMailId(data.message?.mailboxId)),
+			locked: card.locked, folder: card.folder, subject: card.subject, filterName: card.filter, hasPrevious: history.length > 0,
+			draft: (subject) => { if (current === card) card.subject = subject },
+			filter: (event, folder, filter, query) => { if (current === card) filterInbox(event, card, folder, filter, query) },
+			page: (event, direction) => { if (current === card) pageInbox(event, card, direction) },
+			open: (event, id) => { if (current === card) openMessage(event, card, id) },
+			back: (event) => { if (current === card) backToMessages(event, card) },
+			send: (event, action, part) => sendRequest(event, card, action, part),
+		}
+		if (data.mode === 'message') {
+			content.replaceChildren(mcpMailDetail(data.message, view))
+		} else if (data.mode === 'thread') {
+			const title = mcpMailNode('h2', '', t('Conversation'))
+			title.id = 'mail-heading'
+			title.tabIndex = -1
+			content.replaceChildren(title, mcpMailList(data, view))
+			if (data.truncated) content.append(mcpMailNode('p', 'mcp-muted', t('Only part of this conversation is shown.')))
+		} else {
+			content.replaceChildren(mcpMailToolbar(data, view), mcpMailList(data, view), mcpMailPager(data, view))
+			if (data.skippedCount) content.append(mcpMailNode('p', 'mcp-muted', t('Some folders were skipped by Mail.')))
+			content.append(mcpMailNode('p', 'mail-inbox-note mcp-muted',
+				t(view.canRead
+					? 'Open a message to read it here. Replying, archiving or marking a message goes through a plan and confirmation in chat.'
+					: 'Ask in chat to open a message.')))
+		}
+		const target = focusId && byId(focusId)
+		if (target && !target.disabled) target.focus()
+		else if (focusId && focusId.startsWith('mail-')) (byId('mail-heading') ?? byId('mail-folder'))?.focus()
+	}
+
+	/** @param {string} message status message @param {boolean} clear whether the host changed the source card */
+	function invalidate(message, clear = true) {
+		revision++
+		busy = false
+		status = message
+		if (clear) {
+			current = backTo = null
+			history = []
+		}
+		render()
+	}
+
+	const bridge = createMcpAppBridge({
+		name: 'Nextcloud Mail', version: '1.0.0',
+		tools: [mcpMailListTool, mcpMailSearchTool, mcpMailReadTool],
+		onContext(context) {
+			t = applyMcpAppContext(context, dictionary)
+			applyMcpBranding(branding)
+			const info = context.toolInfo
+			if (toolInfo && (info?.id !== toolInfo.id || info?.tool?.name !== toolInfo.tool?.name)) {
+				expectedMessage = undefined
+				invalidate('Loading…')
+			} else render()
+			toolInfo = info
+		},
+		onInput(args) {
+			expectedMessage = args?.message_id
+			invalidate('Loading…')
+		},
+		onResult(result) {
+			const data = mcpMailResult(result)
+			if (data?.mode === 'message' && expectedMessage != null && data.message.id !== expectedMessage) return
+			const hostMessage = data?.mode === 'message' ? JSON.stringify([toolInfo?.id, data.message.id]) : null
+			if (hostMessage && hostMessage === lastHostMessage && current?.data.mode === 'message'
+				&& current.data.message.id === data.message.id && !backTo) return
+			invalidate(data ? '' : 'Mail is unavailable in this card.')
+			if (!data) return
+			current = mcpMailCard(data)
+			current.locked = Boolean(hostMessage && hostMessage === lastHostMessage)
+			lastHostMessage = hostMessage
+			render()
+		},
+		onCancel() {
+			if (current) current.locked = true
+			invalidate('Cancelled', !current)
+		},
+		onTeardown() { invalidate('Mail is unavailable in this card.') },
+	})
+
+	/** @param {Event} event genuine activation @param {object} navigation tool and arguments
+	 * @param {Function} accept updates navigation after a successful read @param {string} focusId target after success */
+	async function read(event, { tool, arguments: args }, accept, focusId) {
+		if (event?.isTrusted !== true || !canRead() || busy) return
+		const request = ++revision
+		const previousFocus = document.activeElement?.id
+		busy = true
+		status = 'Loading…'
+		render()
+		try {
+			const data = mcpMailResult(await bridge.callTool(tool, args))
+			if (request !== revision) return
+			if (!data || (tool === mcpMailReadTool ? data.mode !== 'message' || data.message.id !== args.message_id : data.mode !== 'inbox')) {
+				throw new Error('Unexpected Mail result')
+			}
+			accept()
+			current = mcpMailCard(data)
+			status = ''
+		} catch {
+			if (request === revision) status = 'Could not complete this action.'
+		} finally {
+			if (request === revision) {
+				busy = false
+				render(status ? previousFocus : focusId)
+			}
+		}
+	}
+
+	/** @param {Event} event genuine activation @param {object} card current inbox @param {number} folder admitted folder
+	 * @param {string} filter chosen filter @param {string} query user-entered subject fragment */
+	function filterInbox(event, card, folder, filter, query) {
+		if (!mcpMailId(folder) || !card.data.folders.some(({ mailboxId }) => mailboxId === folder)) return
+		const args = { mailbox_id: folder }
+		const subject = query.trim()
+		if (subject) args.subject = subject
+		if (filter === 'unread') args.unread = true
+		if (filter === 'attachments') args.has_attachments = true
+		const tool = Object.keys(args).length === 1 ? mcpMailListTool : mcpMailSearchTool
+		read(event, { tool, arguments: args }, () => { history = [] }, document.activeElement?.id || 'mail-heading')
+	}
+
+	/** @param {Event} event genuine activation @param {object} card inbox page @param {'previous'|'next'} direction */
+	function pageInbox(event, { data }, direction) {
+		if (direction === 'previous' && history.length > 0) {
+			read(event, history.at(-1), () => { history.pop() }, 'mail-previous')
+		} else if (direction === 'next' && typeof data.nextCursor === 'string' && data.nextCursor !== '') {
+			const next = { tool: data.navigation.tool, arguments: { ...data.navigation.arguments, cursor: data.nextCursor } }
+			read(event, next, () => { history.push(data.navigation) }, 'mail-next')
+		}
+	}
+
+	/** @param {Event} event genuine activation @param {object} card current list @param {number} id selected message */
+	function openMessage(event, card, id) {
+		if (!mcpMailId(id)) return
+		read(event, { tool: mcpMailReadTool, arguments: { message_id: id } }, () => {
+			backTo = { card, focus: 'mail-row-' + id }
+		}, 'mail-heading')
+	}
+
+	/** @param {Event} event genuine activation @param {object} card current message */
+	function backToMessages(event, card) {
+		if (event?.isTrusted !== true || busy) return
+		if (backTo) {
+			const { card: list, focus } = backTo
+			backTo = null
+			current = list
+			revision++
+			status = ''
+			render(focus)
+		} else if (mcpMailId(card.data.message.mailboxId)) {
+			read(event, { tool: mcpMailListTool, arguments: { mailbox_id: card.data.message.mailboxId } },
+				() => { history = [] }, 'mail-heading')
+		}
+	}
+
+	/** @param {Event} event genuine activation @param {object} card source message card
+	 * @param {'reply'|'forward'|'save'} action selected action @param {object|undefined} part selected attachment */
+	async function sendRequest(event, card, action, part) {
+		if (event?.isTrusted !== true || card !== current || card.locked || !canRequest(card)) return
+		const message = card.data.message
+		if (action === 'save' && (!part?.canRequest || !mcpMailPartId(part.id) || mcpMailUnsafeTarget.test(part.name))) return
+		const request = revision
+		const focusId = document.activeElement?.id
+		const text = mcpMailRequestText(t, action, message.id, part?.id)
+		const refused = 'The host refused the message. Try again or reply in the chat.'
+		const uncertain = 'Delivery could not be verified. Check the chat before trying again.'
+		card.locked = true
+		status = 'Loading…'
+		render()
+		let feedback
+		try {
+			const result = await bridge.sendMessage([{ type: 'text', text }])
+			feedback = result?.isError === true ? refused
+				: result && typeof result === 'object' && !Array.isArray(result) ? 'Request sent to chat.' : uncertain
+		} catch (error) {
+			feedback = error instanceof McpAppHostRejection ? refused : uncertain
+		}
+		if (revision === request && current === card) {
+			card.locked = feedback !== refused
+			status = feedback
+			render(focusId)
+		}
+	}
+
+	bridge.connect().then((host) => {
+		capabilities = host
+		render()
+	}).catch(() => invalidate('Mail is unavailable in this card.'))
+}
+
+mountMcpMail()
+</script>
+</body>
+</html>

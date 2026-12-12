@@ -1861,7 +1861,14 @@
             },
             "module": "mail",
             "name": "mail_list_messages",
-            "operation": "read"
+            "operation": "read",
+            "ui": {
+                "resourceUri": "ui://mcp/mail-v1.html",
+                "visibility": [
+                    "model",
+                    "app"
+                ]
+            }
         },
         {
             "app": "mail",
@@ -1968,7 +1975,14 @@
             },
             "module": "mail",
             "name": "mail_search_messages",
-            "operation": "read"
+            "operation": "read",
+            "ui": {
+                "resourceUri": "ui://mcp/mail-v1.html",
+                "visibility": [
+                    "model",
+                    "app"
+                ]
+            }
         },
         {
             "app": "mail",
@@ -1996,7 +2010,14 @@
             },
             "module": "mail",
             "name": "mail_read_message",
-            "operation": "read"
+            "operation": "read",
+            "ui": {
+                "resourceUri": "ui://mcp/mail-v1.html",
+                "visibility": [
+                    "model",
+                    "app"
+                ]
+            }
         },
         {
             "app": "mail",
@@ -2024,7 +2045,14 @@
             },
             "module": "mail",
             "name": "mail_read_thread",
-            "operation": "read"
+            "operation": "read",
+            "ui": {
+                "resourceUri": "ui://mcp/mail-v1.html",
+                "visibility": [
+                    "model",
+                    "app"
+                ]
+            }
         },
         {
             "app": "mail",

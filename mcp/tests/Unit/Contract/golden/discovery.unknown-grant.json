@@ -6496,10 +6496,13 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/mail-v1.html",
                                 "visibility": [
-                                    "model"
+                                    "model",
+                                    "app"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/mail-v1.html"
                         }
                     },
                     {
@@ -6615,10 +6618,13 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/mail-v1.html",
                                 "visibility": [
-                                    "model"
+                                    "model",
+                                    "app"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/mail-v1.html"
                         }
                     },
                     {
@@ -6655,10 +6661,13 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/mail-v1.html",
                                 "visibility": [
-                                    "model"
+                                    "model",
+                                    "app"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/mail-v1.html"
                         }
                     },
                     {
@@ -6695,10 +6704,13 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/mail-v1.html",
                                 "visibility": [
-                                    "model"
+                                    "model",
+                                    "app"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/mail-v1.html"
                         }
                     },
                     {

@@ -178,4 +178,32 @@ final class SourceParserTest extends TestCase {
 
 		$this->assertSame(['chat', 'message?', 'meta?', '...tags'], $methods['send']);
 	}
+
+	/** @return void A directly readable field must be public even when a protected field can serve a magic getter. */
+	public function testPublicInstanceFieldsAreDistinctFromOtherProperties(): void {
+		file_put_contents($this->tree . '/lib/public/Sample/ParentEvent.php', <<<'PHP'
+            <?php
+            namespace OCP\Sample;
+
+            class ParentEvent {
+                public string $inherited;
+                protected string $inheritedProtected;
+            }
+            PHP);
+		file_put_contents($this->tree . '/lib/public/Sample/Event.php', <<<'PHP'
+            <?php
+            namespace OCP\Sample;
+
+            class Event extends ParentEvent {
+                public string $htmlMessage;
+                protected string $protectedBody;
+                private string $privateBody;
+                public static string $staticBody;
+            }
+            PHP);
+		$surface = (new SourceParser($this->tree))->surface('OCP\\Sample\\Event');
+		self::assertSame(['htmlMessage', 'inherited'], $surface['publicFields']);
+		self::assertSame(['htmlMessage', 'inherited', 'inheritedProtected', 'protectedBody'], $surface['fields']);
+		self::assertSame(['staticBody'], $surface['properties']);
+	}
 }

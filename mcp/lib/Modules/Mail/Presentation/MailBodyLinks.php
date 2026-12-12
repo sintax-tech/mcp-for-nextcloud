@@ -81,7 +81,6 @@ final class MailBodyLinks {
 			return null;
 		}
 		$text = str_replace($controlMarker, '', MailBodyText::htmlToText($serialized));
-		$text = preg_replace('/(?:(?![\x{200C}\x{200D}\x{00AD}]|\A\x{FEFF})\p{Cf})+/u', "\u{FFFD}", $text) ?? $text;
 		$marked = MailBodyText::clean($text);
 		if ($marked === '' && MailBodyText::htmlToText($html) !== '') {
 			return null;
@@ -179,6 +178,15 @@ final class MailBodyLinks {
 	 * @return string|null parser input, or null if the scan failed
 	 */
 	private static function markInvalidCharacters(string $html, string $controlMarker): ?string {
+		if (!mb_check_encoding($html, 'UTF-8')) {
+			$substitute = mb_substitute_character();
+			mb_substitute_character(0xFFFD);
+			try {
+				$html = mb_scrub($html, 'UTF-8');
+			} finally {
+				mb_substitute_character($substitute);
+			}
+		}
 		$marked = preg_replace('/[^\P{Cc}\t\r\n]+/u', $controlMarker, $html);
 		if ($marked === null) {
 			return null;

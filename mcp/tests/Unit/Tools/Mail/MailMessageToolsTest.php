@@ -283,6 +283,17 @@ final class MailMessageToolsTest extends TestCase {
 		$this->assertSame(['imap:status', 'imap:fetch:envelope,size', 'imap:status(selected)', 'imap:body', 'imap:logout'], $this->app->imapCommands());
 	}
 
+	/** @return void Opting in to destinations adds reference numbers without changing how the same HTML text is neutralized. */
+	public function testLinksLeaveTheSameHtmlBodyTextApartFromTheReferences(): void {
+		$html = "<p>Hi&#8203;&zwnj;&nbsp;there\u{2060}\u{FEFF} pay\u{202E}now</p>"
+			. '<p><a href="https://example.test/details">Details</a></p>';
+		$this->app->withMessage(1, ['id' => 87, 'html' => $html]);
+		$legacy = $this->call('mail_read_message', ['message_id' => 87, 'links' => false])['message']['body'];
+		$enabled = $this->call('mail_read_message', ['message_id' => 87, 'links' => true])['message']['body'];
+		$this->assertSame($legacy['text'], str_replace(' [1]', '', $enabled['text']));
+		$this->assertSame([['number' => 1, 'url' => 'https://example.test/details']], $enabled['links']);
+	}
+
 	/** @return void A missing or unparseable raw part uses the normal body without extracting any purified destinations. */
 	public function testAbsentOrTooDeepRawHtmlFallsBackToTheNormalBody(): void {
 		$tooDeep = '<p>Visible prefix</p>' . str_repeat('<div>', 300) . '<p>Visible deep text</p>' . str_repeat('</div>', 300);

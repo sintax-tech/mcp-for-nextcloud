@@ -131,12 +131,29 @@ final class MailBodyLinksTest extends TestCase {
 		}
 	}
 
-	/** @return void Control markers protect href validation without changing legitimate text shaping in the body. */
-	public function testBodyKeepsJoinersSoftHyphenAndOnlyTheInitialBom(): void {
+	/** @return void Marking unsafe attributes leaves body neutralization to the normal Mail formatter. */
+	public function testBodyKeepsItsFormattingAndDropsBidiControls(): void {
 		$html = "<p>\u{FEFF}می\u{200C}خواهم 👨\u{200D}👩\u{200D}👧 soft\u{00AD}hyphen "
 			. "a\u{200B}\u{200C}\u{202E}b c\u{FEFF}d A\0B &#1; C \u{FFFD}</p>";
 		$body = MailBodyLinks::fromHtml($html, 200);
 		self::assertSame("\u{FEFF}می\u{200C}خواهم 👨\u{200D}👩\u{200D}👧 soft\u{00AD}hyphen "
-			. "a\u{FFFD}\u{200C}\u{FFFD}b c\u{FFFD}d AB &#1; C \u{FFFD}", $body['text']);
+			. "a\u{200B}\u{200C}b c\u{FEFF}d AB &#1; C \u{FFFD}", $body['text']);
+	}
+
+	/** @return void An invalid byte in text is repaired and only the destination containing an invalid byte is discarded. */
+	public function testInvalidUtf8DoesNotDisableOtherLinks(): void {
+		$previous = mb_substitute_character();
+		mb_substitute_character('none');
+		try {
+			$html = "<p>Caf\xE9</p><p><a href=\"https://example.test/ab\xE9cd\">Invalid</a> "
+				. '<a href="https://example.test/ok">Valid</a></p>';
+			$body = MailBodyLinks::fromHtml($html, 200);
+			self::assertSame("Caf\u{FFFD}\n\nInvalid Valid [1]", $body['text']);
+			self::assertSame([['number' => 1, 'url' => 'https://example.test/ok']], $body['links']);
+			self::assertSame(1, $body['discardedLinkCount']);
+			self::assertSame('none', mb_substitute_character());
+		} finally {
+			mb_substitute_character($previous);
+		}
 	}
 }

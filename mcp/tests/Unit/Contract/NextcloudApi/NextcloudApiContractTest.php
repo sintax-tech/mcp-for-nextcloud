@@ -74,11 +74,11 @@ final class NextcloudApiContractTest extends TestCase {
 		return in_array($major, NextcloudApiUsage::VERSION_GATED[$api]['missing'] ?? [], true);
 	}
 
-	/** @return void The already-fetched IMAPMessage has the original HTML field in every pinned Mail release. */
-	public function testPinnedMailMessagesCarryTheRawHtmlPart(): void {
+	/** @return void The already-fetched IMAPMessage exposes the original HTML as a public field in every pinned Mail release. */
+	public function testPinnedMailMessagesExposeTheRawHtmlPartPublicly(): void {
 		foreach (self::checkedMajors() as $major) {
 			$surface = self::surface($major, 'OCA\\Mail\\Model\\IMAPMessage');
-			$this->assertContains('htmlMessage', $surface['fields'] ?? [], "raw Mail HTML for Nextcloud $major");
+			$this->assertContains('htmlMessage', $surface['publicFields'] ?? [], "public raw Mail HTML for Nextcloud $major");
 		}
 	}
 

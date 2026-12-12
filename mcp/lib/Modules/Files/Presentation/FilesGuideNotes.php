@@ -143,7 +143,8 @@ final class FilesGuideNotes {
 			new ToolGuideNote(['files_import_attachment', 'files_replace_with_attachment'],
 				'Select an attachment through openai/fileParams. ChatGPT supplies `download_url` and `file_id`, with `mime_type` and `file_name` when available. '
 				. 'If the download link is missing, ask the user to attach the file again in the conversation and refresh the connector. '
-				. 'A refused host is named without the link. The administrator can allow the exact host in Settings. '
+				. 'The refused-host message gives the exact host name to allow in Settings. OpenAI serves attachments from '
+				. 'files.oaiusercontent.com, sdmntprcentralus.oaiusercontent.com and oaisdmntprcentralus.blob.core.windows.net. '
 				. 'The administrator must enable attachment imports, and the transport must qualify (no proxy, diagnostics event log or profiler). '
 				. 'The “Full” level in Files grants files.import_url. It is off by default. Upgrading preserves existing access. The plan '
 				. 'downloads nothing; the confirmed call downloads once over HTTPS from an origin the administrator allowed (files.oaiusercontent.com '

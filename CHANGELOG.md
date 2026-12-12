@@ -29,7 +29,7 @@ MCP for Cloud 1.7.1 brings Deck, Agenda, Tasks, Mail, Talk and My Day to compati
 
 ### Security
 
-- **Hidden characters in text from others.** The assistant sees `�` in place of hidden controls that could conceal instructions in messages, titles and other text. The app preserves ordinary shaping in names and emoji. File and note reads tell you when displayed text contains a mark and preserve the original line endings. Paths and other reusable identifiers remain exact.
+- **Hidden characters in text from others.** The assistant sees `�` in place of hidden controls that could conceal instructions in messages, titles and other text. The app preserves ordinary shaping in names and emoji. File and note reads tell you when displayed text contains a mark and preserve the original line endings. Paths and other reusable identifiers stay exact. In plans and receipts, reversible escapes make hidden controls visible.
 
 ### Validation and compatibility
 

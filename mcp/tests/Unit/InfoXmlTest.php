@@ -112,11 +112,13 @@ final class InfoXmlTest extends TestCase {
 		$releaseDirectory = 'docs/images/' . $version . '/';
 		$expected = [];
 		foreach (['deck-light', 'agenda-light', 'plan-light', 'plan-dark', 'tasks-light',
-			'mail-inbox-light', 'mail-message-light', 'talk-light', 'my-day-light', 'my-day-dark'] as $capture) {
+			'mail-inbox-light', 'mail-message-light', 'talk-light', 'my-day-light'] as $capture) {
 			$path = $releaseDirectory . $capture . '.png';
 			$this->assertFileExists(__DIR__ . '/../../../' . $path);
 			$expected[] = $base . 'v' . $version . '/' . $path;
 		}
+		$this->assertFileExists(__DIR__ . '/../../../screenshots/admin.png');
+		$expected[] = $base . 'v' . $version . '/screenshots/admin.png';
 
 		$this->assertSame($expected, array_map('strval', iterator_to_array($this->manifest()->screenshot, false)));
 	}

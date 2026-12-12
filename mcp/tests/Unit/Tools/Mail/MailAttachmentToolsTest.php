@@ -15,6 +15,7 @@ use OCA\Mcp\Modules\Mail\Integration\MailGateway;
 use OCA\Mcp\Modules\Mail\Integration\MailMessageGateway;
 use OCA\Mcp\Modules\Mail\Presentation\MailMessages;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
+use OCA\Mcp\Tests\Unit\Support\HiddenText;
 use OCP\App\IAppManager;
 use OCP\ITempManager;
 use PHPUnit\Framework\TestCase;
@@ -26,6 +27,23 @@ use PHPUnit\Framework\TestCase;
  * message, an oversized one or a part that is no attachment never reach the attachment read.
  */
 final class MailAttachmentToolsTest extends TestCase {
+	public function testOfficeAttachmentsMarkHiddenTagsInTheToolOutput(): void {
+		$hidden = HiddenText::controls();
+		$text = 'Report' . $hidden;
+		$files = [
+			['report.odt', 'application/vnd.oasis.opendocument.text', AttachmentSamples::odt($text), 'Report�'],
+			['report.docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', AttachmentSamples::docx($text, 'End'), "Report�\nEnd"],
+		];
+		foreach ($files as [$name, $mime, $bytes, $shown]) {
+			$structure = FakeMimePart::multipart('multipart/mixed', [new FakeMimePart('text/plain'), new FakeMimePart($mime, $name, 'attachment')]);
+			$this->app->withMessage(1, ['id' => 8, 'structure' => $structure, 'attachmentContents' => ['2' => $bytes]]);
+			$result = $this->tools()->call('mail_read_attachment', ['message_id' => 8, 'attachment_id' => '2'], 'alice');
+			$json = $result['content'][0]['text'];
+			self::assertSame($shown, json_decode($json, true, flags: JSON_THROW_ON_ERROR)['attachment']['text']);
+			self::assertStringNotContainsString('\udb40', $json);
+		}
+	}
+
 	/** Account of alice. */
 	private const OWN = 11;
 

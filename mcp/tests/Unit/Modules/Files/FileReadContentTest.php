@@ -8,7 +8,9 @@ declare(strict_types=1);
 namespace OCA\Mcp\Tests\Unit\Modules\Files;
 
 use OCA\Mcp\Modules\Files\Extraction\TextExtractor;
+use OCA\Mcp\Tests\Unit\Support\HiddenText;
 use OCA\Mcp\Tests\Unit\Tools\Files\FilesToolsTestCase;
+use OCA\Mcp\Tests\Unit\Tools\Mail\AttachmentSamples;
 
 /** Reading and editing must never copy response metadata or notices into a file. */
 final class FileReadContentTest extends FilesToolsTestCase {
@@ -116,6 +118,20 @@ final class FileReadContentTest extends FilesToolsTestCase {
 		$this->assertSame([['type' => 'text', 'text' => '']], $result['content']);
 		$this->assertSame('extraction_failed', $result['structuredContent']['lossless_reason']);
 		$this->assertArrayHasKey('notice', $result['structuredContent']);
+	}
+
+	public function testOfficeReadsMarkHiddenTagsInTheToolOutput(): void {
+		$text = 'Report' . HiddenText::controls();
+		$files = [
+			['report.odt', 'application/vnd.oasis.opendocument.text', AttachmentSamples::odt($text), 'Report�'],
+			['report.docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', AttachmentSamples::docx($text, 'End'), "Report�\nEnd"],
+		];
+		foreach ($files as [$name, $mime, $bytes, $shown]) {
+			$this->tree->addFile('/alice/files/' . $name, $bytes, $mime);
+			$result = $this->tool('files_read', ['path' => '/' . $name]);
+			self::assertSame($shown, $result['content'][0]['text']);
+			self::assertSame($shown, $result['structuredContent']['text']);
+		}
 	}
 
 	/** @return iterable<string,array{string}> normal, BOM, truncated and repaired text */

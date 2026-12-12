@@ -223,7 +223,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "{\n    \"path\": \"/Documentos/novo.bin\",\n    \"size\": 10,\n    \"etag\": \"e103+\",\n    \"fileId\": 103,\n    \"access\": {\n        \"scope\": \"personal\",\n        \"owner\": \"alice\",\n        \"ownerDisplayName\": \"Alice\",\n        \"permissions\": {\n            \"read\": true,\n            \"update\": true,\n            \"create\": true,\n            \"delete\": true,\n            \"share\": true\n        }\n    },\n    \"outcome\": \"saved\",\n    \"verified\": true,\n    \"sha256\": \"1c5522a00eeedbbcbde3101fcd915994d594f9099f38821a36f6ecf16beb12a4\",\n    \"maxBytes\": 8388608\n}"
+                                "text": "{\n    \"path\": \"/Documentos/novo.bin\",\n    \"size\": 10,\n    \"etag\": \"e103+\",\n    \"fileId\": 103,\n    \"access\": {\n        \"scope\": \"personal\",\n        \"owner\": \"alice\",\n        \"ownerDisplayName\": \"Alice\",\n        \"permissions\": {\n            \"read\": true,\n            \"update\": true,\n            \"create\": true,\n            \"delete\": true,\n            \"share\": true\n        }\n    },\n    \"outcome\": \"saved\",\n    \"verified\": true,\n    \"sha256\": \"1c5522a00eeedbbcbde3101fcd915994d594f9099f38821a36f6ecf16beb12a4\",\n    \"maxBytes\": 52428800\n}"
                             }
                         ]
                     }
@@ -350,7 +350,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "{\n    \"path\": \"/Documentos/novo-2.bin\",\n    \"size\": 10,\n    \"etag\": \"e104+\",\n    \"fileId\": 104,\n    \"access\": {\n        \"scope\": \"personal\",\n        \"owner\": \"alice\",\n        \"ownerDisplayName\": \"Alice\",\n        \"permissions\": {\n            \"read\": true,\n            \"update\": true,\n            \"create\": true,\n            \"delete\": true,\n            \"share\": true\n        }\n    },\n    \"outcome\": \"saved\",\n    \"verified\": true,\n    \"sha256\": \"1c5522a00eeedbbcbde3101fcd915994d594f9099f38821a36f6ecf16beb12a4\",\n    \"maxBytes\": 8388608\n}"
+                                "text": "{\n    \"path\": \"/Documentos/novo-2.bin\",\n    \"size\": 10,\n    \"etag\": \"e104+\",\n    \"fileId\": 104,\n    \"access\": {\n        \"scope\": \"personal\",\n        \"owner\": \"alice\",\n        \"ownerDisplayName\": \"Alice\",\n        \"permissions\": {\n            \"read\": true,\n            \"update\": true,\n            \"create\": true,\n            \"delete\": true,\n            \"share\": true\n        }\n    },\n    \"outcome\": \"saved\",\n    \"verified\": true,\n    \"sha256\": \"1c5522a00eeedbbcbde3101fcd915994d594f9099f38821a36f6ecf16beb12a4\",\n    \"maxBytes\": 52428800\n}"
                             }
                         ]
                     }

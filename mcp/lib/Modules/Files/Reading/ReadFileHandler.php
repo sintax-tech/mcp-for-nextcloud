@@ -101,7 +101,7 @@ final class ReadFileHandler implements FileTextListing {
 			throw new ToolFailure(BinaryResourceMessages::binaryResourceTooLarge($limit));
 		}
 		$mime = (string)$file->getMimetype();
-		$uri = ResourceRegistry::FILES_PREFIX . implode('/', array_map('rawurlencode', explode('/', (string)$meta['path'])));
+		$uri = ResourceRegistry::FILES_PREFIX . implode('/', array_map('rawurlencode', explode('/', ltrim((string)$meta['path'], '/'))));
 		return [
 			'content' => [
 				[

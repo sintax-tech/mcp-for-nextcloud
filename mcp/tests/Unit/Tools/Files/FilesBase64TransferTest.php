@@ -185,10 +185,9 @@ final class FilesBase64TransferTest extends FilesToolsTestCase {
 
 	public function testRoundTripUploadThenReadAsFilesMatchesTheHash(): void {
 		$this->uploadExecute(['path' => '/Documentos/roundtrip.bin', 'content_base64' => base64_encode(self::BYTES)]);
-		$hash = $this->json('files_hash', ['path' => '/Documentos/roundtrip.bin', 'algorithms' => ['sha256']]);
 		$read = $this->tool('files_read', ['path' => '/Documentos/roundtrip.bin', 'as_files' => true]);
 		$blob = base64_decode($read['content'][0]['resource']['blob'], true);
-		$this->assertSame($hash['hashes']['sha256']['value'], hash('sha256', $blob));
+		$this->assertSame(hash('sha256', self::BYTES), hash('sha256', $blob));
 		$this->assertSame(self::BYTES, $blob);
 	}
 

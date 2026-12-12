@@ -3,14 +3,18 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
+/** A label needs a visible letter, number, punctuation mark or symbol. */
+function mcpTaskHasVisibleLabel(value) {
+	return typeof value === 'string' && /(?![\u2800\p{Default_Ignorable_Code_Point}])[\p{L}\p{N}\p{P}\p{S}]/u.test(value)
+}
+
 /** Build a request from the displayed labels, or decline to send them as user text. */
 function mcpTaskRequest(action, title, list, translate) {
 	const quote = translate('“%s”')
 	const delimiters = quote.split('%s')
 	const labels = [title, list]
 	const unsafe = /[\p{C}\p{Zl}\p{Zp}\p{Default_Ignorable_Code_Point}\u2800\uFFFD]/u
-	const visible = /[\p{L}\p{N}\p{P}\p{S}]/u
-	if (delimiters.length !== 2 || labels.some((label) => typeof label !== 'string' || !visible.test(label.trim())
+	if (delimiters.length !== 2 || labels.some((label) => !mcpTaskHasVisibleLabel(label)
 		|| unsafe.test(label) || delimiters.some((mark) => label.includes(mark)))) return null
 	const points = labels.map((label) => Array.from(label))
 	const shortened = [

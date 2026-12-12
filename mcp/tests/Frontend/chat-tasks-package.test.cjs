@@ -80,8 +80,8 @@ test('floating due stays on the same civil day and hour in São Paulo and Berlin
 		const section = (index) => view.get('tasks-title-' + index).parentElement.parentElement.parentElement.parentElement
 		assert.equal(section(0).getAttribute('aria-labelledby'), 'tasks-group-upcoming')
 		assert.equal(section(1).getAttribute('aria-labelledby'), group)
-		assert.match(time(0).textContent, /13\/12.*01:00/)
-		assert.match(time(1).textContent, new RegExp(clock))
+		assert.match(time(0).children[0].textContent, /13\/12.*01:00/)
+		assert.match(time(1).children[0].textContent, new RegExp(clock))
 		assert.equal(time(0).getAttribute('datetime'), '2026-12-13T01:00:00')
 		assert.match(time(0).getAttribute('title'), /13 de dezembro de 2026, 01:00/)
 		assert.equal(time(0).getAttribute('aria-label'), time(0).getAttribute('title'))
@@ -92,14 +92,32 @@ test('relative due labels have an absolute label and dates in another year show 
 	const dueDates = ['2026-12-10', '2025-12-10', '2026-12-12', '2027-01-04']
 	const view = await startReadView(html(), taskResult(dueDates.map((due, index) => ({ ...tasks[index], due }))), {}, 'pt-BR')
 	const time = (index) => view.descendants(view.get('tasks-title-' + index).parentElement).find((node) => node.tag === 'time')
-	assert.equal(time(0).textContent, 'venceu 10/12')
-	assert.equal(time(1).textContent, 'venceu 10/12/2025')
-	assert.equal(time(2).textContent, 'hoje')
-	assert.equal(time(3).textContent, '04/01/2027')
+	assert.equal(time(0).children[0].textContent, 'venceu 10/12')
+	assert.equal(time(1).children[0].textContent, 'venceu 10/12/2025')
+	assert.equal(time(2).children[0].textContent, 'hoje')
+	assert.equal(time(3).children[0].textContent, '04/01/2027')
 	assert.match(time(2).getAttribute('title'), /12 de dezembro de 2026/)
 	for (const [index, level] of [[0, 'high'], [1, 'medium'], [3, 'low']]) {
 		const badge = view.descendants(view.get('tasks-title-' + index).parentElement).find((node) => node.className === 'tasks-priority')
 		assert.equal(badge.dataset.level, level)
+	}
+})
+
+test('task detail announces overdue and today statuses with absolute dates in all four languages', { skip }, async () => {
+	for (const [locale, overdue, today] of [
+		['en', 'Overdue: December 10, 2026', 'Today, December 12, 2026'],
+		['pt-BR', 'venceu 10 de dezembro de 2026', 'Hoje, 12 de dezembro de 2026'],
+		['es', 'Venció el 10 de diciembre de 2026', 'Hoy, 12 de diciembre de 2026'],
+		['de', 'Überfällig seit 10. Dezember 2026', 'Heute, 12. Dezember 2026'],
+	]) {
+		for (const [task, startsWith] of [[tasks[0], overdue], [tasks[1], today]]) {
+			const view = await startReadView(html(), taskResult([task], { mode: 'detail' }), {}, locale)
+			const time = view.descendants(view.get('tasks-rows')).find((node) => node.tag === 'time')
+			assert.ok(time.getAttribute('aria-label').startsWith(startsWith), time.getAttribute('aria-label'))
+			assert.ok(time.getAttribute('title').includes('2026'))
+			assert.equal(time.children[0].getAttribute('aria-hidden'), 'true')
+			assert.equal(time.children[1].textContent, time.getAttribute('aria-label'))
+		}
 	}
 })
 
@@ -197,6 +215,25 @@ test('task detail uses its own localized completion and cancellation states', { 
 			assert.equal(badge.textContent, label)
 			assert.equal(view.get('tasks-complete-detail'), undefined)
 		}
+	}
+})
+
+test('visually empty task titles use the localized placeholder and offer no chat actions', { skip }, async () => {
+	const summaries = ['\u2800', '   ', '\u3000', '\u3164', '\u0301']
+	const items = summaries.map((summary, index) => ({ ...tasks[index], summary }))
+	for (const [locale, label] of [
+		['en', 'Untitled task'], ['pt-BR', 'Tarefa sem título'], ['es', 'Tarea sin título'], ['de', 'Aufgabe ohne Titel'],
+	]) {
+		const list = await startReadView(html(), taskResult(items), message, locale)
+		assert.deepEqual(list.descendants(list.get('tasks-rows')).filter((node) => node.className === 'tasks-title').map((node) => node.textContent),
+			Array(summaries.length).fill(label))
+		for (const index of summaries.keys()) {
+			assert.equal(list.get('tasks-complete-' + index), undefined)
+			assert.equal(list.get('tasks-use-' + index), undefined)
+		}
+		const detail = await startReadView(html(), taskResult([items[0]], { mode: 'detail' }), message, locale)
+		assert.equal(detail.get('tasks-title-detail').textContent, label)
+		assert.equal(detail.get('tasks-use-detail'), undefined)
 	}
 })
 

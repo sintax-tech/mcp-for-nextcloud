@@ -132,17 +132,21 @@
 	/** Render the task title, due date and eligible actions using its read result. */
 	function taskRow(item, index, dates, day) {
 		const row = mcpReadNode('article', '', 'tasks-row')
-		const title = mcpReadNode(index === 'detail' ? 'h2' : 'h4', item.summary || translate('Untitled task'), 'tasks-title')
+		const name = mcpTaskHasVisibleLabel(item.summary) ? item.summary : translate('Untitled task')
+		const title = mcpReadNode(index === 'detail' ? 'h2' : 'h4', name, 'tasks-title')
 		title.id = 'tasks-title-' + index
 		title.setAttribute('dir', 'auto')
 		row.append(title)
 		const details = mcpReadNode('div', '', 'tasks-details')
 		if (day) {
-			const { label, absolute, overdue, value } = dates.due(item, day, isClosed(item))
-			const due = mcpReadNode('time', label, 'tasks-due')
+			const { label, absolute, accessible, overdue, value } = dates.due(item, day, isClosed(item))
+			const due = mcpReadNode('time', '', 'tasks-due')
+			const visible = mcpReadNode('span', label)
+			visible.setAttribute('aria-hidden', 'true')
+			due.append(visible, mcpReadNode('span', accessible, 'mcp-read-sr'))
 			due.setAttribute('datetime', value)
 			due.setAttribute('title', absolute)
-			due.setAttribute('aria-label', absolute)
+			due.setAttribute('aria-label', accessible)
 			due.dataset.overdue = String(overdue)
 			details.append(due)
 		}

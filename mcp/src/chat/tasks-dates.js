@@ -25,7 +25,7 @@ function createMcpTaskDates(locale, timeZone, today, translate) {
 			const parts = Object.fromEntries(dayKey.formatToParts(instant).map(({ type, value }) => [type, value]))
 			return [parts.year.padStart(4, '0'), parts.month, parts.day].join('-')
 		},
-		/** Return the relative display, absolute accessible label, and machine-readable value. */
+		/** Return the relative display, absolute date, and accessible label with the same due status. */
 		due(item, day, closed) {
 			const civil = new Date(day + 'T00:00:00Z')
 			const value = item.dueFloating ? item.due.slice(0, 19) : item.due
@@ -35,9 +35,17 @@ function createMcpTaskDates(locale, timeZone, today, translate) {
 			const absolute = fullDate.format(civil) + (time ? ', ' + time : '')
 			const overdue = day < today && !closed
 			let label = short + (time ? ' · ' + time : '')
-			if (overdue) label = translate('Overdue: %s').replace('%s', short)
-			else if (day === today) label = time ? translate('Today at %s').replace('%s', time) : translate('Today').toLocaleLowerCase(locale)
-			return { label, absolute, overdue, value }
+			let accessible = absolute
+			if (overdue) {
+				const pattern = translate('Overdue: %s')
+				label = pattern.replace('%s', short)
+				accessible = pattern.replace('%s', absolute)
+			} else if (day === today) {
+				const todayLabel = translate('Today')
+				label = time ? translate('Today at %s').replace('%s', time) : todayLabel.toLocaleLowerCase(locale)
+				accessible = todayLabel + ', ' + absolute
+			}
+			return { label, absolute, accessible, overdue, value }
 		},
 	}
 }

@@ -52,18 +52,16 @@ final class CalendarMyDay implements MyDayCalendarRead {
 		$policy = $this->events->policySnapshot();
 		$calendars = $this->calendars->visible($userId);
 		$partial = count($calendars) > self::MAX_CALENDARS;
-		$remaining = self::MAX_OBJECTS;
+		$calendars = array_slice($calendars, 0, self::MAX_CALENDARS);
+		$calendarCount = count($calendars);
 		$limit = max(1, min(50, $limit));
 		$items = [];
 
-		foreach (array_slice($calendars, 0, self::MAX_CALENDARS) as $calendar) {
-			$rows = $this->objects->events($calendar, $dayStart, $dayEnd, $remaining + 1);
-			foreach ($rows as $row) {
-				if ($remaining === 0) {
-					$partial = true;
-					break 2;
-				}
-				$remaining--;
+		foreach ($calendars as $index => $calendar) {
+			$budget = intdiv(self::MAX_OBJECTS, $calendarCount) + (int)($index < self::MAX_OBJECTS % $calendarCount);
+			$rows = $this->objects->events($calendar, $dayStart, $dayEnd, $budget + 1);
+			$partial = $partial || count($rows) > $budget;
+			foreach (array_slice($rows, 0, $budget) as $row) {
 				$object = $this->events->parse($row['data']);
 				if ($object === null) {
 					$partial = true;

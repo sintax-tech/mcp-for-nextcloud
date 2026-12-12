@@ -65,6 +65,50 @@ final class MyDayAdaptersTest extends TestCase {
 		self::assertTrue($tasks->due('alice', $day, $tomorrow, 8)['scanLimited']);
 	}
 
+	public function testRawTaskBudgetIncludesRowsThatCannotBeRead(): void {
+		$db = $this->calendarDatabase();
+		[, $tasks] = $this->davAdapters($db);
+		for ($id = 1; $id <= TasksMyDay::MAX_ROWS; $id++) {
+			if ($id % 2 === 0) {
+				$this->task($db, $id, 0, hiddenOverride: true);
+			} else {
+				$this->object($db, $id, 'VTODO', null, "BEGIN:VTODO\r\nSUMMARY:Legacy object without a UID\r\nEND:VTODO\r\n");
+			}
+		}
+		$this->task($db, TasksMyDay::MAX_ROWS + 1, 0);
+		$day = new DateTimeImmutable(self::DAY . 'T00:00:00Z');
+		$result = $tasks->due('alice', $day, $day->modify('+1 day'), 8);
+
+		self::assertTrue($result['scanLimited']);
+		self::assertTrue($result['truncated']);
+		self::assertSame(0, $result['scannedCount']);
+		self::assertSame([], $result['tasks']);
+		self::assertSame(TasksMyDay::MAX_ROWS, $db->queryRows);
+	}
+
+	public function testOldBirthdaySeriesCannotConsumeTheOtherCalendarsBudget(): void {
+		$db = $this->calendarDatabase();
+		$birthdays = new Calendar(1, 'birthdays', 'Birthdays', 'alice', 'principals/users/alice', false, '/dav/birthdays/');
+		$personal = new Calendar(2, 'personal', 'Personal', 'alice', 'principals/users/alice', true, '/dav/personal/');
+		[$calendar] = $this->davAdapters($db, [$birthdays, $personal]);
+		$day = new DateTimeImmutable(self::DAY . 'T00:00:00Z');
+		$tomorrow = $day->modify('+1 day');
+		for ($id = 1; $id <= 40; $id++) {
+			$this->calendarFixtureEvent($db, $id, 1, 'Birthday ' . $id, new DateTimeImmutable('2000-12-13T09:00:00Z'), yearly: true);
+		}
+		$this->calendarFixtureEvent($db, 41, 2, 'Meeting at 14:00', $day->setTime(14, 0));
+
+		$result = $calendar->today('alice', $day, $tomorrow, 8);
+		self::assertSame(['Meeting at 14:00'], array_column($result['events'], 'summary'));
+		self::assertTrue($result['scanLimited']);
+		self::assertSame([2, 18], [$db->queryCount, $db->queryRows]);
+
+		$this->calendarFixtureEvent($db, 42, 1, 'Annual event today', new DateTimeImmutable('2010-12-12T09:00:00Z'), yearly: true);
+		$result = $calendar->today('alice', $day, $tomorrow, 8);
+		self::assertSame(['Annual event today', 'Meeting at 14:00'], array_column($result['events'], 'summary'));
+		self::assertTrue($result['scanLimited']);
+	}
+
 	public function testFullMyDayUsesTheFourAdaptersWithBoundedQueriesAndExpansion(): void {
 		$db = $this->calendarDatabase();
 		[$calendar, $tasks, $access, $zones] = $this->davAdapters($db);
@@ -74,7 +118,6 @@ final class MyDayAdaptersTest extends TestCase {
 		for ($id = 1; $id <= 380; $id++) {
 			$this->task($db, $id, 0);
 		}
-		$talkDB = new SqliteDatabase($this, []);
 		$rooms = $comments = [];
 		for ($i = 1; $i <= 32; $i++) {
 			$token = 'room' . sprintf('%04d', $i);
@@ -87,7 +130,7 @@ final class MyDayAdaptersTest extends TestCase {
 		$clock->method('now')->willReturn(new DateTimeImmutable(self::DAY . 'T12:00:00Z'));
 		$clock->method('getTime')->willReturn(1797076800);
 		$mail = $this->fullMailFixture($access, $clock);
-		$talk = $this->buildTalkMyDay($rooms, $comments, granted: true, db: $talkDB);
+		$talk = $this->buildTalkMyDay(array_reverse($rooms), $comments, granted: true);
 		$handler = new MyDayHandler(new MyDaySources($calendar, $tasks, $mail, $talk), $zones, $clock, new NullLogger());
 
 		$start = hrtime(true);
@@ -115,7 +158,9 @@ final class MyDayAdaptersTest extends TestCase {
 		self::assertSame($view['mail'], $decoded['mail']);
 		self::assertSame($view['talk'], $decoded['talk']);
 		self::assertSame([3, 234], [$db->queryCount, $db->queryRows]);
-		self::assertSame([6, 51], [$talkDB->queryCount, $talkDB->queryRows]);
+		self::assertSame(1, $this->roomListings);
+		self::assertSame(array_map(static fn (object $room): string => $room->getToken(), array_slice($rooms, 0, 10)), $this->countedRooms);
+		self::assertSame(array_fill(0, 5, 6), $this->historySizes);
 		self::assertSame([5, 20], [$this->mailQueries, $this->mailRows]);
 		self::assertSame(0, $this->writes);
 
@@ -140,7 +185,7 @@ final class MyDayAdaptersTest extends TestCase {
 		return $db;
 	}
 
-	private function davAdapters(SqliteDatabase $db): array {
+	private function davAdapters(SqliteDatabase $db, ?array $visible = null): array {
 		$policy = $this->createMock(GrantPolicy::class);
 		$policy->method('granted')->willReturn(true);
 		$policy->method('grantedAny')->willReturn(true);
@@ -150,7 +195,8 @@ final class MyDayAdaptersTest extends TestCase {
 		$users->method('get')->willReturn($this->createMock(IUser::class));
 		$access = new ToolAccess($policy, $apps, $users, null, new CapabilityRegistry([], new NullLogger()));
 		$calendars = $this->createMock(ScopedCalendarAccess::class);
-		$calendars->method('visible')->with('alice')->willReturn([new Calendar(1, 'shared', 'Shared', 'bob', 'principals/users/bob', false, '/dav/shared/')]);
+		$visible ??= [new Calendar(1, 'shared', 'Shared', 'bob', 'principals/users/bob', false, '/dav/shared/')];
+		$calendars->method('visible')->with('alice')->willReturn($visible);
 		$objects = new CalDavDayObjects($db->connection());
 		$repository = $this->getMockBuilder(EventRepository::class)->disableOriginalConstructor()->onlyMethods(['policySnapshot'])->getMock();
 		$repository->method('policySnapshot')->willReturn(EventRuleSnapshot::fromRaw(null));
@@ -183,10 +229,21 @@ final class MyDayAdaptersTest extends TestCase {
 		$this->object($db, $id, 'VEVENT', 0, $content);
 	}
 
-	private function object(SqliteDatabase $db, int $id, string $type, int $classification, string $content): void {
-		$db->dbal->insert('calendarobjects', ['id' => $id, 'uri' => "$id.ics", 'etag' => 'v1', 'calendarid' => 1,
+	private function calendarFixtureEvent(SqliteDatabase $db, int $id, int $calendarId, string $summary, DateTimeImmutable $start, bool $yearly = false): void {
+		$value = $start->format('Ymd\THis\Z');
+		$rule = $yearly ? "RRULE:FREQ=YEARLY\r\n" : '';
+		$content = "BEGIN:VEVENT\r\nUID:calendar-fixture-$id\r\nDTSTART:$value\r\nDURATION:PT1H\r\n"
+			. "SUMMARY:$summary\r\n$rule" . "END:VEVENT\r\n";
+		$first = $start->getTimestamp();
+		$last = $yearly ? 2147483647 : $start->modify('+1 hour')->getTimestamp();
+		$this->object($db, $id, 'VEVENT', 0, $content, $calendarId, $first, $last);
+	}
+
+	private function object(SqliteDatabase $db, int $id, string $type, ?int $classification, string $content,
+		int $calendarId = 1, int $first = 1797076800, int $last = 1797080400): void {
+		$db->dbal->insert('calendarobjects', ['id' => $id, 'uri' => "$id.ics", 'etag' => 'v1', 'calendarid' => $calendarId,
 			'calendartype' => 0, 'componenttype' => $type, 'classification' => $classification,
-			'firstoccurence' => 1797076800, 'lastoccurence' => 1797080400,
+			'firstoccurence' => $first, 'lastoccurence' => $last,
 			'calendardata' => "BEGIN:VCALENDAR\r\nVERSION:2.0\r\n" . $content . "END:VCALENDAR\r\n"]);
 	}
 }

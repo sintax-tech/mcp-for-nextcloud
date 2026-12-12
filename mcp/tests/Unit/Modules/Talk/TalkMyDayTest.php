@@ -21,6 +21,7 @@ final class TalkMyDayTest extends TestCase {
 		$roomB = $this->room('room2222', 'Geral', 300);
 		$comments = [
 			'room1111' => [
+				$this->comment(10, 'bob', '@alice já leu isto'),
 				$this->comment(21, 'bob', 'Oi @alice pode revisar?'),
 				$this->comment(22, 'alice', 'Ignorar @alice proprio'),
 			],
@@ -63,9 +64,25 @@ final class TalkMyDayTest extends TestCase {
 		self::assertFalse($result['conversations'][1]['inspected']);
 	}
 
+	public function testOnlyTheTwentyMostRecentRoomsCanBeCounted(): void {
+		$rooms = [];
+		foreach (range(1, 21) as $activity) {
+			$rooms[] = $this->room('room' . sprintf('%04d', $activity), 'Room ' . $activity, $activity);
+		}
+		$talk = $this->buildTalkMyDay($rooms, ['room0001' => [$this->comment(21, 'bob', '@alice na conversa mais antiga')]], granted: true);
+		$result = $talk->unread('alice', 5);
+
+		self::assertCount(20, $this->countedRooms);
+		self::assertNotContains('room0001', $this->countedRooms);
+		self::assertSame([], $this->historySizes);
+		self::assertSame([], $result['conversations']);
+		self::assertFalse($result['conversationsExact']);
+		self::assertTrue($result['mentionScanLimited']);
+	}
+
 	public function testDeniedGrantReturnsNullWithoutTouchingTalk(): void {
 		$talk = $this->buildTalkMyDay([], [], granted: false);
 		self::assertNull($talk->unread('alice', 5));
+		self::assertSame(0, $this->roomListings);
 	}
-
 }

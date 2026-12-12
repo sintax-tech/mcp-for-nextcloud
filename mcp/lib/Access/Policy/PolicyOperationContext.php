@@ -130,6 +130,17 @@ final class PolicyOperationContext {
 		return $this->blocked($module) ? false : $this->granted($module, $operation)->allowed;
 	}
 
+	/**
+	 * @param string $module catalog module
+	 * @return bool whether an explicit whole-module denial is present in this snapshot
+	 * @throws PolicyUnavailable when the snapshot is closed
+	 */
+	public function moduleDenied(string $module): bool {
+		$this->check();
+		// Only presence matters. Unexpected stored values must continue to deny.
+		return ($this->raw[ModuleDenial::key($module)]['present'] ?? false) === true;
+	}
+
 	public function granted(string $module, string $operation): GrantResolution {
 		self::validate($module, $operation);
 		return $this->resolve('grant_' . $module . '_' . $operation, $module, $operation,
@@ -210,10 +221,9 @@ final class PolicyOperationContext {
 
 	/** @param bool $inherited ignore the individual value, as if it were absent */
 	private function resolve(string $key, string $module, string $operation, bool $default, bool $inherited = false): GrantResolution {
-		$this->check();
+		$denied = $this->moduleDenied($module);
 		$raw = $inherited ? ['present' => false] : ($this->raw[$key] ?? ['present' => false]);
-		if (($this->raw[ModuleDenial::key($module)]['present'] ?? false) === true) {
-			// Only presence matters. Unexpected stored values must continue to deny.
+		if ($denied) {
 			return new GrantResolution(false, 'module_deny', [], $raw);
 		}
 		if ($raw['present']) {

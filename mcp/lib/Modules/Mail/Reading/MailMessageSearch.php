@@ -78,7 +78,12 @@ final class MailMessageSearch {
 	/**
 	 * Bounded first sample of an already admitted inbox. There is no continuation that could skip a date tie.
 	 *
+	 * @param string $userId authenticated reader
+	 * @param MailMessageScope $scope resolved scope of a single admitted inbox
+	 * @param int $limit maximum unread messages to return, at least one
 	 * @return array{messages:list<object>, hasMore:bool, partial:bool}
+	 * @throws MailUnavailableException when the Mail cache or its service is unavailable
+	 * @throws ToolFailure when the cached read cannot be completed safely
 	 */
 	public function latestUnread(string $userId, MailMessageScope $scope, int $limit): array {
 		$folder = $scope->folders[0];

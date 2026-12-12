@@ -10,6 +10,7 @@ namespace OCA\Mcp\Tests\Unit\Contract;
 use DateTimeImmutable;
 use DateTimeZone;
 use OCA\Mcp\Access\Grants\GrantPolicy;
+use OCA\Mcp\Access\Grants\ModuleDenial;
 use OCA\Mcp\Access\Guests\GuestRestrictions;
 use OCA\Mcp\Access\Policy\GrantUnknown;
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
@@ -25,6 +26,8 @@ use OCA\Mcp\Modules\Routines\Presentation\MyDaySchema;
 use OCA\Mcp\Modules\Routines\Tools\MyDay;
 use OCA\Mcp\Platform\MyDay\{MyDayCalendarRead, MyDayMailRead, MyDaySources, MyDayTalkRead, MyDayTasksRead};
 use OCA\Mcp\Platform\Time\UserTimezone;
+use OCA\Mcp\Tests\Unit\InMemoryConfig;
+use OCA\Mcp\Tests\Unit\OAuth\Storage\InMemoryOAuthStore;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IConfig;
@@ -45,6 +48,26 @@ final class MyDayChatContractTest extends TestCase {
 		$registry = $this->registry($spy, grants: [], guestApps: null);
 
 		self::assertNotContains(MyDaySchema::TOOL, array_column($registry->list('alice'), 'name'));
+		try {
+			$registry->call(MyDaySchema::TOOL, [], 'alice');
+			self::fail('Expected UnknownToolException');
+		} catch (UnknownToolException) {
+			self::assertSame([], $spy->calls);
+		}
+	}
+
+	public function testExplicitRoutinesModuleDenialVetoesAnAllowedCalendarGrant(): void {
+		$store = new InMemoryConfig();
+		$store->user['alice'][GrantPolicy::APP]['grant_calendar_read'] = '1';
+		$policy = InMemoryConfig::policy($store->mock($this), new InMemoryOAuthStore());
+		$spy = new MyDayPortSpy();
+		$registry = $this->registry($spy, grants: [], guestApps: null, policy: $policy);
+
+		self::assertContains(MyDaySchema::TOOL, array_column($registry->list('alice'), 'name'));
+		$store->user['alice'][GrantPolicy::APP][ModuleDenial::key('routines')] = '1';
+		self::assertTrue($policy->granted('alice', 'calendar', 'read'));
+		self::assertNotContains(MyDaySchema::TOOL, array_column($registry->list('alice'), 'name'));
+
 		try {
 			$registry->call(MyDaySchema::TOOL, [], 'alice');
 			self::fail('Expected UnknownToolException');
@@ -187,11 +210,14 @@ final class MyDayChatContractTest extends TestCase {
 	/**
 	 * @param array<string, bool> $grants module => allowed for read
 	 * @param list<string>|null $guestApps allowed apps when actor is a Guest, or null if not a Guest
+	 * @param GrantPolicy|null $policy real persisted policy for storage-backed cases
 	 */
-	private function registry(MyDayPortSpy $spy, array $grants, ?array $guestApps): ToolRegistry {
-		$policy = $this->createMock(GrantPolicy::class);
-		$policy->method('granted')->willReturnCallback(static fn (string $uid, string $module, string $op): bool => $op === 'read' && ($grants[$module] ?? false));
-		$policy->method('grantedAny')->willReturnCallback(static fn (string $uid, string $module, array $ops): bool => in_array('read', $ops, true) && ($grants[$module] ?? false));
+	private function registry(MyDayPortSpy $spy, array $grants, ?array $guestApps, ?GrantPolicy $policy = null): ToolRegistry {
+		if ($policy === null) {
+			$policy = $this->createMock(GrantPolicy::class);
+			$policy->method('granted')->willReturnCallback(static fn (string $uid, string $module, string $op): bool => $op === 'read' && ($grants[$module] ?? false));
+			$policy->method('grantedAny')->willReturnCallback(static fn (string $uid, string $module, array $ops): bool => in_array('read', $ops, true) && ($grants[$module] ?? false));
+		}
 		$apps = $this->createMock(IAppManager::class);
 		$apps->method('isEnabledForUser')->willReturn(true);
 		$users = $this->createMock(IUserManager::class);

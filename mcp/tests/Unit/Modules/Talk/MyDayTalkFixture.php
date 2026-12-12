@@ -15,9 +15,6 @@ use OCA\Mcp\Mcp\Tools\Discovery\CapabilityRegistry;
 use OCA\Mcp\Mcp\Tools\Discovery\ToolAccess;
 use OCA\Mcp\Modules\Talk\Integration\NativeRoomCandidates;
 use OCA\Mcp\Modules\Talk\Integration\TalkServices;
-use OCA\Mcp\Modules\Talk\Integration\TalkMyDayQuery;
-use OCA\Mcp\Modules\Talk\Checking\ConversationScope;
-use OCA\Mcp\Tests\Unit\SqliteDatabase;
 use OCA\Mcp\Modules\Talk\Integration\UnreadCounter;
 use OCA\Mcp\Modules\Talk\Integration\UnreadRoomView;
 use OCA\Mcp\Modules\Talk\Locating\ConversationResolver;
@@ -40,14 +37,15 @@ use RuntimeException;
 /** Native Talk fixture shared by the focused read and four-adapter measurement. */
 trait MyDayTalkFixture {
 	private int $writes = 0;
+	private int $roomListings = 0;
+	private array $countedRooms = [];
+	private array $historySizes = [];
 
 	/**
 	 * @param list<object> $rooms
 	 * @param array<string, list<IComment>> $commentsByToken
 	 */
-	private function buildTalkMyDay(array $rooms, array $commentsByToken, bool $granted, ?SqliteDatabase $db = null): TalkMyDay {
-		$db ??= new SqliteDatabase($this, []);
-		$this->seedTalk($db, $rooms, $commentsByToken);
+	private function buildTalkMyDay(array $rooms, array $commentsByToken, bool $granted): TalkMyDay {
 		$alice = $this->createMock(IUser::class);
 		$alice->method('getDisplayName')->willReturn('Alice Example');
 		$bob = $this->createMock(IUser::class);
@@ -67,13 +65,12 @@ trait MyDayTalkFixture {
 		foreach ($rooms as $room) {
 			$roomsByToken[$room->getToken()] = $room;
 		}
-		$manager = new class ($rooms, $roomsByToken) {
-			public function __construct(private array $rooms, private array $byToken) {}
-			public function getRoomsForActor(string $type, string $userId, array $sessions, bool $includeLast, array $tokens): array {
-				if ($type !== 'users' || $userId !== 'alice' || $includeLast || count($tokens) > TalkMyDay::MAX_SCANNED_ROOMS) {
-					throw new RuntimeException('Unexpected native room hydration');
-				}
-				return array_values(array_intersect_key($this->byToken, array_fill_keys($tokens, true)));
+		$onList = function (): void { $this->roomListings++; };
+		$manager = new class ($rooms, $roomsByToken, $onList) {
+			public function __construct(private array $rooms, private array $byToken, private \Closure $onList) {}
+			public function getRoomsForUser(string $userId): array {
+				($this->onList)();
+				return $this->rooms;
 			}
 			public function getRoomForUserByToken(string $token, ?string $userId): object {
 				return $this->byToken[$token] ?? throw new RuntimeException('not found');
@@ -100,18 +97,23 @@ trait MyDayTalkFixture {
 			}
 			public function updateLastReadMessage(object $participant, int $id): void { ($this->writeHit)(); }
 		};
-		$chatManager = new class ($commentsByToken, $writeHit) {
-			public function __construct(private array $comments, private \Closure $writeHit) {}
+		$onCount = function (string $token): void { $this->countedRooms[] = $token; };
+		$onHistory = function (int $limit): void { $this->historySizes[] = $limit; };
+		$chatManager = new class ($commentsByToken, $writeHit, $onCount, $onHistory) {
+			public function __construct(private array $comments, private \Closure $writeHit, private \Closure $onCount, private \Closure $onHistory) {}
 			public function getUnreadCount(object $room, int $marker): int {
-				return count($this->comments[$room->getToken()] ?? []);
+				($this->onCount)($room->getToken());
+				return count(array_filter($this->comments[$room->getToken()] ?? [], static fn (IComment $comment): bool => (int)$comment->getId() > $marker));
 			}
-			public function getComment(object $room, string $id): IComment {
-				foreach ($this->comments[$room->getToken()] ?? [] as $comment) {
-					if ($comment->getId() === $id) {
-						return $comment;
-					}
+			public function getHistory(object $room, int $offset, int $limit, bool $includeLastKnown): array {
+				if ($offset !== -$limit || $includeLastKnown) {
+					throw new RuntimeException('Expected a read from the newest end of native history');
 				}
-				throw new RuntimeException('Comment missing from the admitted room');
+				($this->onHistory)($limit);
+				$history = $this->comments[$room->getToken()] ?? [];
+				usort($history, static fn (IComment $a, IComment $b): int =>
+					[$b->getCreationDateTime(), (int)$b->getId()] <=> [$a->getCreationDateTime(), (int)$a->getId()]);
+				return array_slice($history, 0, $limit);
 			}
 			public function markAsRead(): void { ($this->writeHit)(); }
 		};
@@ -145,7 +147,7 @@ trait MyDayTalkFixture {
 		$apps->method('isEnabledForUser')->willReturn(true);
 		$access = new ToolAccess($policy, $apps, $users, null, new CapabilityRegistry([], new NullLogger()));
 
-		return new TalkMyDay($access, $unreadConv, $unreadMsg, $users, new TalkMyDayQuery($db->connection(), $services, new ConversationScope($policy)));
+		return new TalkMyDay($access, $unreadConv, $unreadMsg, $users);
 	}
 
 	private function room(string $token, string $name, int $activity, bool $federated = false): object {
@@ -180,19 +182,5 @@ trait MyDayTalkFixture {
 		$comment->method('getParentId')->willReturn('0');
 		$comment->method('getCreationDateTime')->willReturn(new DateTime('2026-12-12 09:00:00'));
 		return $comment;
-	}
-	/** @param list<object> $rooms @param array<string,list<IComment>> $comments */
-	private function seedTalk(SqliteDatabase $db, array $rooms, array $comments): void {
-		$db->dbal->executeStatement('CREATE TABLE talk_rooms (id INTEGER PRIMARY KEY, token TEXT, last_activity INTEGER)');
-		$db->dbal->executeStatement('CREATE TABLE talk_attendees (room_id INTEGER, actor_id TEXT, actor_type TEXT)');
-		$db->dbal->executeStatement('CREATE TABLE comments (id INTEGER PRIMARY KEY, object_type TEXT, object_id TEXT, creation_timestamp TEXT)');
-		foreach ($rooms as $room) {
-			$db->dbal->insert('talk_rooms', ['id' => $room->getId(), 'token' => $room->getToken(), 'last_activity' => $room->getLastActivity()->getTimestamp()]);
-			$db->dbal->insert('talk_attendees', ['room_id' => $room->getId(), 'actor_id' => 'alice', 'actor_type' => 'users']);
-			foreach ($comments[$room->getToken()] ?? [] as $comment) {
-				$db->dbal->insert('comments', ['id' => $comment->getId(), 'object_type' => 'chat', 'object_id' => (string)$room->getId(),
-					'creation_timestamp' => $comment->getCreationDateTime()->format('Y-m-d H:i:s')]);
-			}
-		}
 	}
 }

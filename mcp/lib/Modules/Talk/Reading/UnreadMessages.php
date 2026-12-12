@@ -14,12 +14,12 @@ use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use OCA\Mcp\Modules\Talk\Failures\ConversationAccessException;
 use OCA\Mcp\Modules\Talk\Failures\TalkUnavailableException;
 use OCA\Mcp\Modules\Talk\Integration\TalkServices;
-use OCA\Mcp\Modules\Talk\Integration\TalkMyDayQuery;
 use OCA\Mcp\Modules\Talk\Integration\UnreadCounter;
 use OCA\Mcp\Modules\Talk\Locating\ConversationResolver;
 use OCA\Mcp\Modules\Talk\Presentation\Messages;
 use OCA\Mcp\Modules\Talk\Presentation\PageMessages;
 use OCA\Mcp\Modules\Talk\TalkModule;
+use OCP\Comments\IComment;
 use Throwable;
 
 /**
@@ -138,8 +138,19 @@ final class UnreadMessages {
 		];
 	}
 
-	/** @return array{messages:list<array<string,mixed>>, partial:bool} Newest unread messages in chronological order. */
-	public function recent(string $userId, string $token, int $limit, TalkMyDayQuery $query): array {
+	/**
+	 * Bounded native history, filtered against the current read marker without changing it.
+	 *
+	 * @param string $userId authenticated reader
+	 * @param string $token conversation token
+	 * @param int $limit maximum unread messages to project, at least one
+	 * @return array{messages:list<array<string,mixed>>, partial:bool} newest unread messages in chronological order
+	 * @throws InvalidArgumentException when the conversation token is invalid
+	 * @throws PolicyUnavailable when the conversation or Files scope cannot be read
+	 * @throws TalkUnavailableException when spreed is unavailable
+	 * @throws ConversationAccessException when the room, local history or read marker is inaccessible
+	 */
+	public function recent(string $userId, string $token, int $limit): array {
 		$this->reader->assertReferencesAvailable($userId);
 		$conversation = $this->resolver->resolveForReading($userId, $token);
 		$room = $conversation->room;
@@ -152,17 +163,11 @@ final class UnreadMessages {
 		if ($marker === null) {
 			throw new ConversationAccessException(PageMessages::unreadableMarker());
 		}
-		$ids = $query->commentIds((string)$room->getId(), max(0, $marker), $limit + 1);
-		$partial = count($ids) > $limit;
-		$comments = [];
-		foreach (array_reverse(array_slice($ids, 0, $limit)) as $id) {
-			try {
-				$comments[] = $chatManager->getComment($room, $id);
-			} catch (\OCP\Comments\NotFoundException) {
-				$partial = true;
-			}
-		}
-		return ['messages' => $this->reader->project($userId, $conversation->token(), $comments), 'partial' => $partial];
+		$historySize = $limit + 1;
+		$history = $chatManager->getHistory($room, -$historySize, $historySize, false);
+		$unread = array_values(array_filter($history, static fn (IComment $comment): bool => (int)$comment->getId() > max(0, $marker)));
+		$comments = array_reverse(array_slice($unread, 0, $limit));
+		return ['messages' => $this->reader->project($userId, $conversation->token(), $comments), 'partial' => count($unread) > $limit];
 	}
 
 	/**

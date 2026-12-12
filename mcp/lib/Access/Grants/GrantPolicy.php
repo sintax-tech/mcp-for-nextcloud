@@ -20,19 +20,11 @@ use OCP\Config\IUserConfig;
 use OCP\IConfig;
 
 /**
- * MCP access policy: global switch, admin eligibility, personal connection and grants for (module, operation).
- * Grants never widen Nextcloud ACLs.
+ * MCP access policy for the global switch, eligibility, connections and module grants.
  *
- * Every authorization read is the resolution of PolicyResolver (contracts §4.1–§4.3): an individual Allow or Deny,
- * then the groups that may grant (trusted source, active lifecycle), then the default. Without any group policy that
- * is exactly the 1.0.8 answer. A resolution that is unknown (it depended only on a group of indeterminate policy), an
- * abandoned writer context or a failed read is never answered with a default: it throws PolicyUnavailable, which the
- * entry points answer with 503 and which never revokes anything. The unknown answer is the subtype GrantUnknown, so a
- * listing can omit the one entry that depends on it while a failed read still fails the whole request.
- *
- * Reads go back to the persisted policy, so a change applies to the next operation. Inside within() one operation
- * reuses one snapshot (the controlled reuse of contracts §4.2, T14); a write through this service, or the end of the
- * operation, discards it. The snapshot is held per operation and released in finally, never kept between operations.
+ * PolicyResolver applies individual overrides, trusted group grants and defaults (§4.1–§4.3) without widening
+ * Nextcloud ACLs. GrantUnknown lets discovery omit dependent tools. Other PolicyUnavailable errors fail the request.
+ * An open operation reuses its snapshot until a policy write invalidates it or the operation ends.
  */
 class GrantPolicy implements ScopeReader {
 	/**
@@ -93,9 +85,7 @@ class GrantPolicy implements ScopeReader {
 	}
 
 	/**
-	 * The user of the one operation open now ({@see within()}): the user whose resource scope a gate that is not
-	 * handed a user applies, the Files gate of the tools and of checkout. The endpoint and checkout each open exactly
-	 * one operation, for the authenticated user, around everything they run.
+	 * The actor whose scope the Files gate applies when a tool or checkout does not pass a user explicitly.
 	 *
 	 * @return string|null the user; null when no operation, or more than one, is open: the caller must fail closed
 	 */
@@ -301,6 +291,16 @@ class GrantPolicy implements ScopeReader {
 	public function granted(string $uid, string $module, string $operation): bool {
 		self::grantKey($module, $operation);
 		return $this->read($uid, static fn (PolicyOperationContext $context): bool => self::known($context->admittedGrant($module, $operation)));
+	}
+
+	/**
+	 * @param string $uid authenticated user
+	 * @param string $module catalog module
+	 * @return bool whether the administrator denied the entire module
+	 * @throws PolicyUnavailable when the policy cannot be read
+	 */
+	public function moduleDenied(string $uid, string $module): bool {
+		return $this->read($uid, static fn (PolicyOperationContext $context): bool => $context->moduleDenied($module));
 	}
 
 	/**

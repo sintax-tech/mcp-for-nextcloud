@@ -28,6 +28,8 @@ final class TasksMyDay implements MyDayTasksRead {
 	public const MAX_CALENDARS = 10;
 	/** Most task objects scanned across calendars in one My Day call. */
 	public const MAX_SCANNED = 200;
+	/** Most rows loaded across all lists, including unreadable tasks. */
+	public const MAX_ROWS = 4 * self::MAX_SCANNED;
 	/** Number of objects fetched per chunk from CalDAV storage. */
 	private const CHUNK = 100;
 
@@ -59,12 +61,14 @@ final class TasksMyDay implements MyDayTasksRead {
 		$overdueCount = 0;
 		$todayCount = 0;
 		$scanned = 0;
+		$rowsRead = 0;
 
 		foreach ($visible as $calendar) {
 			$afterId = 0;
 			do {
-				$batchSize = min(self::CHUNK + 1, self::MAX_SCANNED - $scanned + 1);
+				$batchSize = min(self::CHUNK + 1, self::MAX_SCANNED - $scanned + 1, self::MAX_ROWS - $rowsRead);
 				$rows = $this->store->tasks($calendar, $userId, $afterId, $batchSize);
+				$rowsRead += count($rows);
 				foreach ($rows as $row) {
 					$afterId = $row['id'];
 					try {
@@ -99,6 +103,10 @@ final class TasksMyDay implements MyDayTasksRead {
 						'calendarName' => $calendar->name,
 						'sortTime' => $classified['sortTime'],
 					];
+				}
+				if ($rowsRead === self::MAX_ROWS) {
+					$scanLimited = true;
+					break 2;
 				}
 			} while (count($rows) === $batchSize);
 		}

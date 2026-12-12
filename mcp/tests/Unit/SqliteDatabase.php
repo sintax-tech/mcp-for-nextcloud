@@ -91,7 +91,7 @@ final class SqliteDatabase {
 				return $qb;
 			});
 		};
-		foreach (['select', 'from', 'insert', 'update', 'delete', 'where', 'andWhere', 'set', 'setValue', 'setMaxResults', 'setFirstResult', 'orderBy', 'addOrderBy', 'leftJoin', 'innerJoin', 'groupBy'] as $method) {
+		foreach (['select', 'from', 'insert', 'update', 'delete', 'where', 'andWhere', 'set', 'setValue', 'setMaxResults', 'setFirstResult', 'orderBy', 'addOrderBy', 'leftJoin', 'groupBy'] as $method) {
 			$chain($method);
 		}
 		$qb->method('selectDistinct')->willReturnCallback(function ($columns) use ($qb, $inner): IQueryBuilder {
@@ -184,9 +184,6 @@ final class SqliteDatabase {
 		$result = $this->mock(IResult::class);
 		$result->method('fetch')->willReturnCallback(function () use (&$rows) {
 			return $rows === [] ? false : array_shift($rows);
-		});
-		$result->method('fetchOne')->willReturnCallback(function () use (&$rows) {
-			return $rows === [] ? false : array_values(array_shift($rows))[0];
 		});
 		$result->method('fetchAll')->willReturnCallback(function () use (&$rows): array {
 			[$all, $rows] = [$rows, []];

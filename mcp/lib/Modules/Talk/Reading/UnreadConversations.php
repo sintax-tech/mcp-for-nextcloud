@@ -14,7 +14,6 @@ use InvalidArgumentException;
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use OCA\Mcp\Modules\Talk\Failures\TalkUnavailableException;
 use OCA\Mcp\Modules\Talk\Integration\TalkServices;
-use OCA\Mcp\Modules\Talk\Integration\TalkMyDayQuery;
 use OCA\Mcp\Modules\Talk\Integration\UnreadCounter;
 use OCA\Mcp\Modules\Talk\Integration\UnreadRoomView;
 use OCA\Mcp\Modules\Talk\Locating\FileRoomReference;
@@ -105,17 +104,36 @@ final class UnreadConversations {
 		];
 	}
 
-	/** @return array{conversations:list<array<string,mixed>>, partial:bool} Recent unread rooms from the bounded native candidates. */
-	public function forMyDay(string $userId, TalkMyDayQuery $query, int $scanLimit, int $limit): array {
-		$candidates = $query->rooms($userId, $scanLimit);
-		if ($candidates['rooms'] === []) {
-			return ['conversations' => [], 'partial' => $candidates['partial']];
+	/**
+	 * Recent scoped rooms with unread messages, without fetching a file reference or a continuation.
+	 *
+	 * @param string $userId authenticated reader
+	 * @param int $scanLimit maximum number of most recently active rooms to check
+	 * @param int $limit maximum unread rooms to return
+	 * @return array{conversations:list<array<string,mixed>>, partial:bool}
+	 * @throws TalkUnavailableException when spreed is unavailable
+	 * @throws PolicyUnavailable when the room scope cannot be read
+	 */
+	public function forMyDay(string $userId, int $scanLimit, int $limit): array {
+		$candidates = [...$this->candidates->forUser($userId)];
+		if ($candidates === []) {
+			return ['conversations' => [], 'partial' => false];
 		}
-		[$rows, , $partial] = $this->countRooms($userId, $candidates['rooms'], $limit);
-		return ['conversations' => $rows, 'partial' => $candidates['partial'] || $partial];
+		usort($candidates, static function (object $a, object $b): int {
+			$byActivity = (self::activity($b) ?? 0) <=> (self::activity($a) ?? 0);
+			return $byActivity !== 0 ? $byActivity : strcmp((string)$a->getToken(), (string)$b->getToken());
+		});
+		[$rows, , $partial] = $this->countRooms($userId, array_slice($candidates, 0, $scanLimit), $limit);
+		return ['conversations' => $rows, 'partial' => count($candidates) > $scanLimit || $partial];
 	}
 
-	/** @param iterable<object> $candidates @return array{list<array<string,mixed>>, array<string,object>, bool} */
+	/**
+	 * @param string $userId authenticated reader
+	 * @param iterable<object> $candidates scoped native Talk rooms in read order
+	 * @param int|null $limit stop counting once this many unread rooms are found
+	 * @return array{list<array<string,mixed>>, array<string,object>, bool} rows, native rooms by token, and incomplete coverage
+	 * @throws TalkUnavailableException when the native services or lobby constants are unavailable
+	 */
 	private function countRooms(string $userId, iterable $candidates, ?int $limit = null): array {
 		$participantService = $this->talkServices->participantService($userId);
 		$chatManager = $this->talkServices->chatManager($userId);
@@ -131,6 +149,10 @@ final class UnreadConversations {
 		$roomsByToken = [];
 		$partial = false;
 		foreach ($candidates as $room) {
+			if ($limit !== null && count($rows) === $limit) {
+				$partial = true;
+				break;
+			}
 			try {
 				$participant = $participantService->getParticipant($room, $userId, false);
 			} catch (TalkUnavailableException $e) {
@@ -152,11 +174,6 @@ final class UnreadConversations {
 			if ($counted['unread'] < 1) {
 				continue;
 			}
-			if ($limit !== null && count($rows) === $limit) {
-				$partial = true;
-				break;
-			}
-			$lastActivity = $room->getLastActivity();
 			$roomsByToken[(string)$room->getToken()] = $room;
 			$rows[] = [
 				'token' => (string)$room->getToken(),
@@ -166,10 +183,19 @@ final class UnreadConversations {
 				'unreadMessages' => $counted['unread'],
 				'lastReadMessage' => $counted['lastRead'],
 				'archived' => (bool)$attendee->isArchived(),
-				'lastActivity' => $lastActivity instanceof DateTimeInterface ? $lastActivity->getTimestamp() : null,
+				'lastActivity' => self::activity($room),
 			];
 		}
 		return [$rows, $roomsByToken, $partial];
+	}
+
+	/**
+	 * @param object $room scoped native Talk room
+	 * @return int|null timestamp of the room's last activity when known
+	 */
+	private static function activity(object $room): ?int {
+		$activity = $room->getLastActivity();
+		return $activity instanceof DateTimeInterface ? $activity->getTimestamp() : null;
 	}
 
 	/**

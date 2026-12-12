@@ -63,7 +63,8 @@ final class ToolAccess {
 			return false;
 		}
 		if (($definition['moduleGrantsAnyOf'] ?? []) !== []) {
-			if (!$this->anyModuleAllowed($definition['moduleGrantsAnyOf'], $userId)) {
+			if ($this->policy->moduleDenied($userId, $definition['module'])
+				|| !$this->anyModuleAllowed($definition['moduleGrantsAnyOf'], $userId)) {
 				return false;
 			}
 		} else {

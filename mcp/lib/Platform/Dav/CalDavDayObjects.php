@@ -15,18 +15,30 @@ use OCP\IDBConnection;
 final class CalDavDayObjects {
 	public function __construct(private IDBConnection $db) {}
 
-	/** @return list<array{id:int, uri:string, etag:string, data:string, deleted:bool}> indexed candidates for exact occurrence expansion */
+	/**
+	 * @param Calendar $calendar already admitted calendar
+	 * @param DateTimeImmutable $from inclusive start of the occurrence window
+	 * @param DateTimeImmutable $to exclusive end of the occurrence window
+	 * @param int $limit maximum number of candidate rows, including any lookahead
+	 * @return list<array{id:int, uri:string, etag:string, data:string, deleted:bool}> indexed candidates for occurrence expansion, newest indexed starts first
+	 */
 	public function events(Calendar $calendar, DateTimeImmutable $from, DateTimeImmutable $to, int $limit): array {
 		$query = $this->objects($calendar, 'VEVENT')
 			->setMaxResults($limit);
 		$query->andWhere($query->expr()->gt('lastoccurence', $query->createNamedParameter($from->getTimestamp(), IQueryBuilder::PARAM_INT)))
 			->andWhere($query->expr()->lt('firstoccurence', $query->createNamedParameter($to->getTimestamp(), IQueryBuilder::PARAM_INT)))
-			->orderBy('firstoccurence', 'ASC')
+			->orderBy('firstoccurence', 'DESC')
 			->addOrderBy('id', 'ASC');
 		return $this->rows($query);
 	}
 
-	/** @return list<array{id:int, uri:string, etag:string, data:string, deleted:bool}> live VTODO page ordered by storage ID */
+	/**
+	 * @param Calendar $calendar already admitted task list
+	 * @param string $actor authenticated reader, used to narrow reads of shared lists
+	 * @param int $afterId exclusive lower bound on storage IDs
+	 * @param int $limit maximum number of candidate rows, including any lookahead
+	 * @return list<array{id:int, uri:string, etag:string, data:string, deleted:bool}> live VTODO page ordered by storage ID
+	 */
 	public function tasks(Calendar $calendar, string $actor, int $afterId, int $limit): array {
 		$query = $this->objects($calendar, 'VTODO')
 			->setMaxResults($limit);

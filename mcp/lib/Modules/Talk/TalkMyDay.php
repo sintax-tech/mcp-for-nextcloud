@@ -12,7 +12,6 @@ use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use OCA\Mcp\Mcp\Tools\Discovery\ToolAccess;
 use OCA\Mcp\Modules\Talk\Failures\ConversationAccessException;
 use OCA\Mcp\Modules\Talk\Failures\TalkUnavailableException;
-use OCA\Mcp\Modules\Talk\Integration\TalkMyDayQuery;
 use OCA\Mcp\Modules\Talk\Reading\UnreadConversations;
 use OCA\Mcp\Modules\Talk\Reading\UnreadMessages;
 use OCA\Mcp\Modules\Talk\Tools\ListUnread;
@@ -25,6 +24,7 @@ use OCP\IUserManager;
 final class TalkMyDay implements MyDayTalkRead {
 	/** Most unread conversations listed from Talk in one My Day call. */
 	public const MAX_CONVERSATIONS = 10;
+	/** Most recently active candidate rooms checked for unread messages. */
 	public const MAX_SCANNED_ROOMS = 20;
 	/** Most unread conversations whose messages are inspected for mentions. */
 	public const MAX_INSPECTED_ROOMS = 5;
@@ -36,7 +36,6 @@ final class TalkMyDay implements MyDayTalkRead {
 		private UnreadConversations $unread,
 		private UnreadMessages $messages,
 		private IUserManager $users,
-		private TalkMyDayQuery $query,
 	) {
 	}
 
@@ -50,7 +49,7 @@ final class TalkMyDay implements MyDayTalkRead {
 			return null;
 		}
 		try {
-			$list = $this->unread->forMyDay($userId, $this->query, self::MAX_SCANNED_ROOMS, self::MAX_CONVERSATIONS);
+			$list = $this->unread->forMyDay($userId, self::MAX_SCANNED_ROOMS, self::MAX_CONVERSATIONS);
 		} catch (TalkUnavailableException) {
 			return null;
 		}
@@ -69,7 +68,7 @@ final class TalkMyDay implements MyDayTalkRead {
 			$inspected = $index < self::MAX_INSPECTED_ROOMS;
 			if ($inspected) {
 				try {
-					$page = $this->messages->recent($userId, $room['token'], self::MAX_MESSAGES_PER_ROOM, $this->query);
+					$page = $this->messages->recent($userId, $room['token'], self::MAX_MESSAGES_PER_ROOM);
 				} catch (ConversationAccessException) {
 					$mentionScanLimited = true;
 					$inspected = false;

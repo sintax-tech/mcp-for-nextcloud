@@ -75,6 +75,20 @@ final class MailChatContractTest extends TestCase {
 		self::assertSame($before, $world->app->messages);
 	}
 
+	public function testReadRestoresCleanupOfDisplayOnlyMessageHeaders(): void {
+		$world = new MailScopeWorld($this);
+		$world->app->withMessage(1, [
+			'id' => 51, 'messageId' => "<m\u{202E}51\u{0007}@example.com>",
+			'inReplyTo' => "<m\u{202E}40\u{0007}@example.com>",
+		]);
+
+		$result = $this->call($world, $this->registry($world), 'mail_read_message', ['message_id' => 51]);
+		$data = json_decode($result['content'][0]['text'], true, flags: JSON_THROW_ON_ERROR)['message'];
+
+		self::assertSame('<m51@example.com>', $data['messageId']);
+		self::assertSame('<m40@example.com>', $data['inReplyTo']);
+	}
+
 	/** @return void Only admitted text and attachment metadata are projected; invisible targets cannot act. */
 	public function testThirdPartyContentAndActionTargetsAreSeparated(): void {
 		$world = new MailScopeWorld($this);

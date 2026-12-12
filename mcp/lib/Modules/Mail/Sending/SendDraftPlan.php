@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Mail\Sending;
 
+use OCA\Mcp\Platform\Text\VisibleText;
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Mcp\Confirmation\PlanState;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
@@ -86,10 +87,11 @@ final class SendDraftPlan {
 		$plan = [
 			'action' => self::TOOL,
 			'target' => $target,
-			'mail' => $message->recipients + ['subject' => $message->subject, 'body' => $message->body, 'html' => $html]
-				+ ($plainAlternative === null ? [] : ['plainAlternative' => $plainAlternative]),
+			'mail' => $message->recipients + ['subject' => VisibleText::markControls($message->subject),
+				'body' => VisibleText::markControls($message->body, multiline: true), 'html' => $html]
+				+ ($plainAlternative === null ? [] : ['plainAlternative' => VisibleText::markControls($plainAlternative, multiline: true)]),
 			'attachments' => array_map(static fn (array $file): array => [
-				'name' => $file['name'], 'mime' => $file['mime'], 'size' => strlen($file['bytes']),
+				'name' => VisibleText::markControls($file['name']), 'mime' => $file['mime'], 'size' => strlen($file['bytes']),
 			], $attachments),
 			'message' => CommonMessages::planNothingChanged(),
 			'untrustedMailData' => true,

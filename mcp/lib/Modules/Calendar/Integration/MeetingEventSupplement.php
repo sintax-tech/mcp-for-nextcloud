@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Calendar\Integration;
 
+use OCA\Mcp\Mcp\Tools\Results\ToolResult;
 use OCA\Mcp\Modules\Calendar\Composing\DateInput;
 use OCA\Mcp\Modules\Calendar\Locating\CalendarStore;
 use OCA\Mcp\Modules\Calendar\Locating\CalendarEventPolicy;
@@ -26,9 +27,6 @@ use Psr\Log\LoggerInterface;
  * A confidential or private occurrence the reader hides or redacts gets neither. The public tool is not this class.
  */
 final class MeetingEventSupplement implements MeetingOccurrenceFacts {
-	/** Same encoding calendar_list_events uses for one text block. */
-	private const JSON = JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR;
-
 	/**
 	 * @param ScopedCalendarAccess $access the calendars the reader may reach
 	 * @param CalendarStore $store calendar storage port
@@ -147,7 +145,7 @@ final class MeetingEventSupplement implements MeetingOccurrenceFacts {
 		if (!$changed) {
 			return $block;
 		}
-		$block['text'] = json_encode($list ? array_values($rows) : $rows[0], self::JSON);
+		$block['text'] = ToolResult::encode($list ? array_values($rows) : $rows[0]);
 		return $block;
 	}
 }

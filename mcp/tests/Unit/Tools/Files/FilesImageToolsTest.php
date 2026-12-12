@@ -39,6 +39,30 @@ final class FilesImageToolsTest extends FilesToolsTestCase {
 		self::assertSame('personal', $metadata['access']['scope']);
 	}
 
+	public function testImageNamesAndTagDisplayAreMarkedAndPathsStayReusable(): void {
+		$hidden = \OCA\Mcp\Tests\Unit\Support\HiddenText::controls();
+		$path = '/Photos/Report' . $hidden . '.jpg';
+		$id = $this->tree->addFile('/alice/files' . $path, str_repeat('J', 400), 'image/jpeg');
+		$tag = $this->createMock(ISystemTag::class);
+		$tag->method('getId')->willReturn('42');
+		$tag->method('getName')->willReturn('Vacation' . $hidden);
+		$tag->method('isUserVisible')->willReturn(true);
+		$this->tagManager->method('getTagsByIds')->willReturn([$tag]);
+		$this->tagMapper->method('getTagIdsForObjects')->willReturn([(string)$id => ['42']]);
+		$found = $this->json('files_image_search', ['folder' => '/Photos'])[0];
+		self::assertSame('Report�.jpg', $found['name']);
+		self::assertSame(['Vacation�'], $found['displayTags']);
+		self::assertSame(['Vacation' . $hidden], $found['tags']);
+		$this->preparePreview('image/jpeg', str_repeat('J', 200));
+		foreach (['files_image_view' => ['path' => $found['path']], 'files_images_view' => ['paths' => [$found['path']]]] as $tool => $args) {
+			$raw = $this->tool($tool, $args)['content'][1]['text'];
+			self::assertStringNotContainsString($hidden, $raw);
+			$meta = json_decode($raw, true, flags: JSON_THROW_ON_ERROR);
+			self::assertSame($path, $meta['path']);
+			self::assertSame('Report�.jpg', $meta['name']);
+		}
+	}
+
 	public function testImageViewIncludesDimensionsWhenAvailable(): void {
 		$im = imagecreatetruecolor(120, 80);
 		ob_start();

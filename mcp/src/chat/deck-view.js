@@ -55,7 +55,7 @@ function deckCardButton(card, translate, interactive, choose) {
 	}
 	const labels = mcpReadNode('span', '', 'deck-labels')
 	for (const label of card.labels ?? []) {
-		const chip = mcpReadNode('span', label.title, 'deck-label')
+		const chip = mcpReadNode('span', label.displayTitle ?? label.title, 'deck-label')
 		const color = mcpReadColor(label.color)
 		if (color) {
 			chip.style.backgroundColor = color

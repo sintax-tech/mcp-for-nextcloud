@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Deck\Deletion;
 
+use OCA\Mcp\Platform\Text\VisibleText;
 use Closure;
 use OCA\Mcp\Mcp\Tools\Validation\ArgumentValidationException;
 use OCA\Mcp\Modules\Deck\Attachments\CardFiles;
@@ -52,9 +53,9 @@ final class UnlinkCardFilePreview {
 	 */
 	public static function fromState(array $state, string $userId, CardFormatter $formatter, Closure $stateFactory): array {
 		$context = $state['context'];
-		$board = $context['board'] + ['shared' => $context['board']['owner'] !== $userId];
+		$board = VisibleText::fields($context['board'], ['name', 'board', 'ownerDisplayName']) + ['shared' => $context['board']['owner'] !== $userId];
 		return ['action' => UnlinkCardFileHandler::TOOL, 'card' => $formatter->reference($context['card'], $context['boardId']),
-			'board' => $board, 'file' => $state['file'], 'attachmentId' => $state['snapshot']['attachmentId'],
+			'board' => $board, 'file' => VisibleText::fields($state['file'], ['name']) + VisibleText::displayPath($state['file']['path']), 'attachmentId' => $state['snapshot']['attachmentId'],
 			'createdBy' => $state['file_state']['createdBy'], 'file_state' => $state['file_state'],
 			'shared' => $board['shared'] ? [$board] : [], 'recoverable' => false,
 			'message' => \OCA\Mcp\Modules\Deck\Presentation\DeckAttachmentMessages::fileUnlinkWarning(),

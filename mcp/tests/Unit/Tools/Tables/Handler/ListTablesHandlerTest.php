@@ -28,7 +28,7 @@ final class ListTablesHandlerTest extends TestCase {
 		$alice = TablesHandlers::answer($this, $app, 'tables_list_tables', [], 'alice');
 		$this->assertSame([
 			'tables' => [
-				['id' => 1, 'title' => 'Budget', 'emoji' => '💰', 'description' => 'Team budget', 'archived' => false, 'ownedByMe' => true, 'viewsListed' => true,
+				['id' => 1, 'title' => 'Budget', 'emoji' => '💰', 'description' => 'Team budget�', 'archived' => false, 'ownedByMe' => true, 'viewsListed' => true,
 					'url' => TablesScene::BASE . '#/table/1'],
 				['id' => 3, 'title' => 'Archive', 'emoji' => '', 'description' => '', 'archived' => true, 'ownedByMe' => true, 'viewsListed' => true,
 					'url' => TablesScene::BASE . '#/table/3'],

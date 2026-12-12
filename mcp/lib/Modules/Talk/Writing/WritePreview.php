@@ -123,7 +123,7 @@ class WritePreview {
 
 		return $this->payload('talk_attach_file', $conversation, [
 			'message' => $text,
-			'file' => $file,
+			'file' => VisibleText::fields($file, ['name']) + VisibleText::displayPath($file['path'] ?? ''),
 		]);
 	}
 
@@ -143,7 +143,7 @@ class WritePreview {
 
 		return $this->payload('talk_quote_file', $conversation, [
 			'message' => $text,
-			'file' => $file,
+			'file' => VisibleText::fields($file, ['name']) + VisibleText::displayPath($file['path'] ?? ''),
 		]);
 	}
 

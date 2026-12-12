@@ -101,6 +101,19 @@ final class RowWriteFlowTest extends TestCase {
 		$this->assertSame(TablesMessages::notFound(), $this->refusal($app, 'frank', self::UPDATE, ['table_id' => 1, 'row_id' => 5, 'cells' => [['column_id' => 12, 'value' => 1]]]));
 	}
 
+	public function testPreviewMarksTheCurrentCellAndSignsTheStoredText(): void {
+		$app = WriteScene::app();
+		$hidden = \OCA\Mcp\Tests\Unit\Support\HiddenText::controls();
+		$app->withRow(1, 5, [11 => 'Before' . $hidden, 12 => 10]);
+		$args = ['table_id' => 1, 'row_id' => 5, 'cells' => [['column_id' => 11, 'value' => 'Updated']]];
+		$plan = $this->preview($app, 'alice', self::UPDATE, $args);
+		self::assertSame('Before�', $plan['cells'][0]['before']);
+		$app->withRow(1, 5, [11 => "Before\u{202E}", 12 => 10]);
+		$new = $this->preview($app, 'alice', self::UPDATE, $args);
+		self::assertSame($new['cells'], $plan['cells']);
+		self::assertNotSame($plan['plan_state'], $new['plan_state']);
+	}
+
 	/**
 	 * Cells on a hidden, read-only, foreign or unknown column, a mandatory column left out or emptied, and a value outside
 	 * the domain are refused before RowService, with fixed messages.

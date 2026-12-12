@@ -11,7 +11,7 @@ const mcpTalkMaxMessagePage = 200
 const mcpTalkLineLimit = 200
 const mcpTalkMessageLimit = 1000
 // Match VisibleText::markControls in multiline mode for the raw history tool results.
-const mcpTalkUnsafeControls = /(?:(?![\t\n])\p{Cc}|(?![\u200C\u200D\u00AD]|^\uFEFF)\p{Cf}|[\p{Zl}\p{Zp}])+/gu
+const mcpTalkUnsafeControls = /(?:(?![\t\n])\p{Cc}|(?![\u200C\u200D\u00AD]|^\uFEFF)\p{Cf}|[\p{Zl}\p{Zp}\u{E0100}-\u{E01EF}]|(?<![\p{L}\p{N}\p{S}#*])[\uFE00-\uFE0F]|[\uFE00-\uFE0F](?=[\uFE00-\uFE0F]))+/gu
 const mcpTalkUnsafeToken = /[\p{C}\p{Zl}\p{Zp}\uFFFD]/u
 const mcpTalkAvatarPalette = ['#1b5db5', '#6236b8', '#1d6f35', '#9e4710', '#0e6b74', '#a32b52']
 

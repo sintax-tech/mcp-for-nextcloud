@@ -62,11 +62,13 @@ class RowWritePlan {
 		$target = $prepared->target;
 		$notes = self::notes($prepared);
 		$cells = [];
+		$text = new \OCA\Mcp\Modules\Tables\Reading\RowCellText();
 		foreach ($prepared->cells as $cell) {
 			$column = $target->columns[$cell['columnId']];
 			$line = ['columnId' => $cell['columnId'], 'column' => TablesText::display($column['title'] ?? '')];
 			if ($prepared->current !== null) {
-				$line['before'] = $prepared->current['values'][$cell['columnId']] ?? null;
+				$before = $prepared->current['values'][$cell['columnId']] ?? null;
+				$line['before'] = $text->cell($cell['columnId'], $before)['value'];
 			}
 			$cells[] = $line + ['after' => $cell['effect']];
 		}

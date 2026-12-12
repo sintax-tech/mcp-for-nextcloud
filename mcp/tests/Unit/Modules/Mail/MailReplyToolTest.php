@@ -82,6 +82,16 @@ final class MailReplyToolTest extends TestCase {
 		}
 	}
 
+	public function testReplyPlanMarksTheInheritedSubjectWithoutChangingWhatIsSent(): void {
+		$subject = 'Budget' . \OCA\Mcp\Tests\Unit\Support\HiddenText::controls();
+		$this->app->messages[50]['subject'] = $subject;
+		$plan = $this->preview()->plan(self::REPLY, 'alice');
+		self::assertSame('Budget�', $plan['answers']['subject']);
+		self::assertSame('Re: Budget�', $plan['mail']['subject']);
+		$this->handler()->handle(self::REPLY + ['confirm' => true, 'plan_state' => $plan['plan_state']], 'alice');
+		self::assertSame('Re: ' . $subject, $this->app->outbox[0]['subject']);
+	}
+
 	/**
 	 * The confirmed call sends once the planned reply, with the Message-ID of the message answered on the outgoing
 	 * message, from the account that holds it.

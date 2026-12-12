@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Controller;
 
+use OCA\Mcp\Mcp\Tools\Results\ToolResult;
 use OCA\Mcp\Http\McpResponse;
 use OCA\Mcp\L10n\Translator;
 use OCA\Mcp\L10n\UserL10n;
@@ -77,7 +78,7 @@ class McpController extends Controller {
 					'method' => $this->request->getHeader('Mcp-Method'),
 					'name' => $this->request->getHeader('Mcp-Name'),
 				]);
-				return new McpResponse($result['body'] === null ? '' : json_encode($result['body'], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE), $result['status']);
+				return new McpResponse($result['body'] === null ? '' : ToolResult::encode($result['body'], pretty: false), $result['status']);
 			});
 		} finally {
 			$this->releaseSession();

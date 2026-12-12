@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Deck\Dependencies;
 
+use OCA\Mcp\Platform\Text\VisibleText;
 use Closure;
 use OCA\Mcp\Modules\Deck\Integration\CardFormatter;
 use OCA\Mcp\Modules\Deck\Dependencies\DependencyChange;
@@ -45,7 +46,7 @@ final class RemoveCardDependencyPreview {
 	 * @return array<string,mixed> unchanged signed dependency plan
 	 */
 	public static function fromState(array $state, string $userId, CardFormatter $formatter, Closure $stateFactory): array {
-		$board = $state['board'] + ['shared' => $state['board']['owner'] !== $userId];
+		$board = VisibleText::fields($state['board'], ['name', 'board', 'ownerDisplayName']) + ['shared' => $state['board']['owner'] !== $userId];
 		return self::references($state, $formatter) + ['action' => RemoveCardDependencyHandler::TOOL, 'board' => $board,
 			'before' => $state['present'], 'after' => false, 'shared' => $board['shared'] ? [$board] : [],
 			'message' => \OCA\Mcp\Modules\Deck\Presentation\DeckDependencyMessages::dependencyWriteLimitations(), 'recoverable' => true,

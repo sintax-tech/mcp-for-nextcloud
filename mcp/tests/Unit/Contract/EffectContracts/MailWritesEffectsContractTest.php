@@ -96,11 +96,29 @@ final class MailWritesEffectsContractTest extends TestCase {
 		$snapshot = $this->createStub(MailDraftSnapshot::class);
 		$snapshot->method('read')->willReturnCallback(static function (string $actor, array $found): array {
 			$subject = $found['message']->getSubject();
+			if ($found['message']->getId() === 62) {
+				$hidden = \OCA\Mcp\Tests\Unit\Support\HiddenText::controls();
+				return ['generation' => '2', 'digest' => hash('sha256', $subject),
+					'fields' => ['to' => ['bob@example.com'], 'cc' => [], 'bcc' => [], 'subject' => $subject, 'body' => "<p>Hello{$hidden}</p>", 'html' => true],
+					'plainAlternative' => 'Hello' . $hidden, 'attachments' => [['name' => 'Report' . $hidden . '.pdf', 'mime' => 'application/pdf', 'bytes' => 'test']]];
+			}
 			return ['generation' => '2', 'digest' => hash('sha256', $subject),
 				'fields' => ['to' => ['bob@example.com'], 'cc' => [], 'bcc' => [], 'subject' => $subject, 'body' => 'Approved draft body.', 'html' => false],
 				'plainAlternative' => null, 'attachments' => []];
 		});
 		return \OCA\Mcp\Tests\Unit\Tools\Mail\MailTestModule::build($this->app, $timezone, $links, new PlanState($config), $policy, $apps, $this->createMock(ITempManager::class), $events, draftSnapshot: $snapshot);
+	}
+
+	public function testSavedDraftPlanMarksTheHtmlAlternativeAndAttachmentName(): void {
+		$hidden = \OCA\Mcp\Tests\Unit\Support\HiddenText::controls();
+		$this->app->withMessage(self::DRAFTS, ['id' => 62, 'subject' => 'Saved' . $hidden]);
+		$plan = $this->gate->call('mail_send_draft', ['draft_id' => 62])['body']->result->structuredContent;
+		self::assertSame('Saved�', $plan->mail->subject);
+		self::assertSame('<p>Hello�</p>', $plan->mail->body);
+		self::assertSame('Hello�', $plan->mail->plainAlternative);
+		self::assertTrue($plan->mail->html);
+		self::assertSame('Report�.pdf', $plan->attachments[0]->name);
+		self::assertSame([], $this->app->outbox);
 	}
 
 	/** @return void mail_send_message with To, Cc and Bcc: plan, strict confirm, PlanChanged, the Outbox send, every refusal */

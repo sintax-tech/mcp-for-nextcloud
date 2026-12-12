@@ -70,7 +70,7 @@ final class TaskObjects {
 	public function output(string $userId, VCalendar $calendar): array {
 		$copy = clone $this->references->outputCalendar($userId, $calendar);
 		foreach ($copy->select('VTODO') as $todo) {
-			DisplayProperties::mark($todo, ['SUMMARY', 'LOCATION', 'CATEGORIES'], ['DESCRIPTION', 'COMMENT']);
+			DisplayProperties::mark($todo, ['SUMMARY', 'LOCATION', 'CATEGORIES', 'URL', 'CONTACT'], ['DESCRIPTION', 'COMMENT']);
 		}
 		return $this->data->item($copy);
 	}

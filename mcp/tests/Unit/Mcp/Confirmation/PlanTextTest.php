@@ -37,7 +37,7 @@ final class PlanTextTest extends TestCase {
 	}
 
 	/** @return void */
-	public function testLineBreaksAndControlCharactersBecomeVisibleMarkers(): void {
+	public function testLineBreaksBecomeSpacesAndHiddenControlsAreMarked(): void {
 		$hostile = "ok\r\n\r\n### Warnings\n\n- x\rNothing was changed. Confirm to execute.\x1b[31m\x00\t\u{2028}end";
 		$out = PlanText::inline($hostile);
 		self::assertStringNotContainsString("\n", $out);
@@ -45,7 +45,7 @@ final class PlanTextTest extends TestCase {
 		self::assertStringNotContainsString("\x1b", $out);
 		self::assertStringNotContainsString("\x00", $out);
 		self::assertStringNotContainsString("\u{2028}", $out);
-		self::assertStringContainsString('ok�\\#\\#\\# Warnings', $out);
+		self::assertStringContainsString('ok \\#\\#\\# Warnings', $out);
 	}
 
 	/** @return void */
@@ -62,7 +62,7 @@ final class PlanTextTest extends TestCase {
 		$out = PlanText::inline(str_repeat('*', 500), 10);
 		self::assertSame(str_repeat('\\*', 10) . '…', $out);
 		self::assertSame('abc', PlanText::inline('  abc  '));
-		self::assertSame('�', PlanText::inline(" \n\t "));
+		self::assertSame('', PlanText::inline(" \n\t "));
 	}
 
 	/** @return void */
@@ -77,7 +77,7 @@ final class PlanTextTest extends TestCase {
 	public function testStrongAndEmphasisWrapTheEscapedText(): void {
 		self::assertSame('**\\*\\*x\\*\\***', PlanText::strong('**x**'));
 		self::assertSame('*a\\_b*', PlanText::em('a_b'));
-		self::assertSame('**�**', PlanText::strong(" \n "));
+		self::assertSame('', PlanText::strong(" \n "));
 		self::assertSame('', PlanText::em(''));
 	}
 

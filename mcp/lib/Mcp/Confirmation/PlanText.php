@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Mcp\Confirmation;
 
 use OCA\Mcp\Platform\Text\VisibleText;
+
 /**
  * The single rule that makes text written by somebody else inert inside a confirmation plan.
  *
@@ -54,7 +55,7 @@ final class PlanText {
 	 * @return string text safe to put inside a line of the plan
 	 */
 	public static function inline(string $text, int $max = self::INLINE_MAX): string {
-		$clean = self::collapse(VisibleText::markControls($text));
+		$clean = self::collapse(VisibleText::markControls(str_replace(["\r\n", "\r", "\n", "\t"], ' ', $text)));
 		$cut = mb_strlen($clean) > $max;
 		return self::escape($cut ? rtrim(mb_substr($clean, 0, $max)) : $clean) . ($cut ? '…' : '');
 	}

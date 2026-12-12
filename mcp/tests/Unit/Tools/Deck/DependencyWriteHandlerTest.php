@@ -54,6 +54,17 @@ final class DependencyWriteHandlerTest extends TestCase {
 		self::assertStringContainsString('Origin', (new DeckPlanRenderer())->render(ChangeCardDependencyHandler::TOOL, $p));
 	}
 
+	public function testBothDependencyPlansMarkTheirBoardName(): void {
+		$state = $this->state();
+		$state['board']['name'] = 'Board' . \OCA\Mcp\Tests\Unit\Support\HiddenText::controls();
+		$gateway = $this->createMock(DeckGatewayInterface::class);
+		$gateway->method('dependencyChangeState')->willReturn($state);
+		foreach ([true, false] as $add) {
+			$plan = $this->handler($gateway, $add)->preview(['cardId' => 7, 'targetId' => 8], 'alice');
+			self::assertSame('Board�', $plan['board']['name']);
+		}
+	}
+
 	public function testPersistThenThrowReadsBackForBothDirectionsWithoutRetry(): void {
 		foreach ([true, false] as $assign) {
 			$s = $this->state(!$assign);

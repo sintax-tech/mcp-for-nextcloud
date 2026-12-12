@@ -8,7 +8,6 @@ declare(strict_types=1);
 namespace OCA\Mcp\Modules\Deck\Integration;
 
 use OCA\Mcp\Platform\Text\VisibleText;
-
 use OCA\Deck\Db\Board;
 use OCA\Deck\Db\Card;
 use OCA\Deck\Db\Stack;
@@ -139,9 +138,9 @@ final class CardFormatter {
 	public function cardWithLabels(Card $card, ?int $boardId = null): array {
 		return $this->card($card, $boardId) + ['labels' => array_map(static fn (object $label): array => [
 			'id' => (int)$label->getId(),
-			'title' => VisibleText::markControls((string)$label->getTitle()),
+			'title' => (string)$label->getTitle(),
 			'color' => (string)$label->getColor(),
-		], array_values($card->getLabels() ?? []))];
+		] + VisibleText::companion((string)$label->getTitle(), 'displayTitle'), array_values($card->getLabels() ?? []))];
 	}
 
 	/**

@@ -21,11 +21,14 @@ final class MailDraftFilesPlanTest extends TestCase {
 		yield 'etag' => [['etag' => 'v2']];
 		yield 'file identity' => [['fileId' => 99]];
 		yield 'size' => [['size' => 4]];
+		yield 'raw file name with same display' => [['name' => "proof\u{202E}.pdf"]];
 	}
 	/** @param array<string,int|string> $change Changed Files metadata. @return void Stale approval never reads bytes or reaches a native save. */
 	#[DataProvider('changes')]
 	public function testChangedFileRequiresANewPlan(array $change): void {
-		$metadata = ['path' => '/proof.pdf', 'name' => 'proof.pdf', 'fileId' => 42, 'etag' => 'v1', 'size' => 3, 'mime' => 'application/pdf'];
+		$hidden = \OCA\Mcp\Tests\Unit\Support\HiddenText::controls();
+		$metadata = ['path' => '/proof.pdf', 'name' => 'proof' . $hidden . '.pdf', 'fileId' => 42, 'etag' => 'v1', 'size' => 3, 'mime' => 'application/pdf'];
+		$display = array_replace($metadata, ['name' => 'proof�.pdf']);
 		$source = $this->createMock(AttachmentFiles::class);
 		$source->expects(self::exactly(2))->method('inspect')->with('alice', ['/proof.pdf'])->willReturnOnConsecutiveCalls([$metadata], [array_replace($metadata, $change)]);
 		$source->expects(self::never())->method('contents');
@@ -38,12 +41,12 @@ final class MailDraftFilesPlanTest extends TestCase {
 			$this->createStub(\OCP\ITempManager::class), $this->createStub(\OCP\EventDispatcher\IEventDispatcher::class), $source);
 		$args = ['account_id' => 1, 'subject' => 'Proof', 'attachments' => ['/proof.pdf']];
 		$plan = $module->preview('mail_create_draft', $args, 'alice');
-		self::assertSame([$metadata], $plan['draft']['attachments']);
+		self::assertSame([$display], $plan['draft']['attachments']);
 		try {
 			$module->call('mail_create_draft', $args + ['confirm' => true, 'plan_state' => $plan['plan_state']], 'alice');
 			self::fail('Changed file was saved using a stale plan');
 		} catch (PlanChanged $changed) {
-			self::assertSame([array_replace($metadata, $change)], $changed->plan['draft']['attachments']);
+			self::assertSame([array_replace($display, array_diff_key($change, ['name' => true]))], $changed->plan['draft']['attachments']);
 		}
 		self::assertSame([], $app->drafts); self::assertSame([], $app->outbox);
 	}

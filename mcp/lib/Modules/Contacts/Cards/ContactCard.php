@@ -129,10 +129,14 @@ class ContactCard {
 		return $item;
 	}
 
-	/** A separate card for display, with original identities, links and address data. */
+	/**
+	 * @param VCard $card original contact, left unchanged
+	 * @param string|null $stored original serialization, used when the display copy is identical
+	 * @return array<string,mixed> display values, properties and vCard
+	 */
 	public function displayItem(VCard $card, ?string $stored = null): array {
 		$copy = clone $card;
-		$changed = DisplayProperties::mark($copy, ['FN', 'N', 'ORG', 'TITLE', 'ROLE', 'NICKNAME', 'CATEGORIES'], ['NOTE', 'ADR', 'LABEL']);
+		$changed = DisplayProperties::mark($copy, ['FN', 'N', 'ORG', 'TITLE', 'ROLE', 'NICKNAME', 'CATEGORIES', 'EMAIL', 'TEL', 'URL', 'IMPP'], ['NOTE', 'ADR', 'LABEL']);
 		$item = $this->item($copy);
 		if (!$changed && $stored !== null) {
 			$item['vcard'] = $stored;
@@ -140,8 +144,17 @@ class ContactCard {
 		return $item;
 	}
 
-	/** Display map for a search result, after matches and account associations are resolved. */
+	/**
+	 * @param array<string,mixed> $item result after matching and account association
+	 * @return array<string,mixed> marked display values
+	 */
 	public static function displaySummary(array $item): array {
-		return VisibleText::fields($item, ['name', 'organization', 'title', 'nickname'], ['note']);
+		$item = VisibleText::fields($item, ['name', 'organization', 'title', 'nickname', 'url'], ['note']);
+		foreach (['emails', 'phones'] as $field) {
+			if (isset($item[$field])) {
+				$item[$field] = array_map(VisibleText::markControls(...), $item[$field]);
+			}
+		}
+		return $item;
 	}
 }

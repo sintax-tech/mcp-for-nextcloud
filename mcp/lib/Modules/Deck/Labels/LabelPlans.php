@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Deck\Labels;
 
+use OCA\Mcp\Platform\Text\VisibleText;
 use Closure;
 use OCA\Mcp\Mcp\Confirmation\PlanState;
 use OCA\Mcp\Mcp\Tools\Validation\ArgumentValidationException;
@@ -50,14 +51,14 @@ final class LabelPlans {
 	 * @return array<string, mixed> Read-only plan with its plan_state.
 	 */
 	public static function plan(string $tool, array $state, ?array $after, string $userId, Closure $stateFactory): array {
-		$board = ['boardId' => $state['boardId'], 'board' => $state['board']['name'], 'owner' => $state['board']['owner'],
-			'ownerDisplayName' => $state['board']['ownerDisplayName'], 'shared' => $state['board']['owner'] !== $userId];
+		$board = ['boardId' => $state['boardId'], 'board' => VisibleText::markControls($state['board']['name']), 'owner' => $state['board']['owner'],
+			'ownerDisplayName' => VisibleText::markControls($state['board']['ownerDisplayName']), 'shared' => $state['board']['owner'] !== $userId];
 		$label = $state['label'];
 		$delete = $after === null;
 		return ['action' => $tool,
-			'label' => ['id' => $label['id'], 'title' => $label['title'], 'color' => $label['color']],
+			'label' => VisibleText::fields(['id' => $label['id'], 'title' => $label['title'], 'color' => $label['color']], ['title']),
 			'board' => $board, 'cards' => $state['cards']]
-			+ ($delete ? [] : ['after' => $after, 'changed' => $after !== ['title' => $label['title'], 'color' => $label['color']]])
+			+ ($delete ? [] : ['after' => VisibleText::fields($after, ['title']), 'changed' => $after !== ['title' => $label['title'], 'color' => $label['color']]])
 			+ ['shared' => $board['shared'] ? [$board] : [], 'recoverable' => !$delete,
 				'message' => $delete ? DeckLabelMessages::planDelete() : DeckLabelMessages::planUpdate()]
 			+ ($delete ? ['consequence' => DeckLabelMessages::deleteConsequence()] : [])

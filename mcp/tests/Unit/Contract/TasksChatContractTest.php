@@ -69,6 +69,18 @@ final class TasksChatContractTest extends TaskListingCase {
 		self::assertTrue($outside['isError']);
 	}
 
+	public function testSerializedTaskMarksExtendedFieldsAndAttendeeNames(): void {
+		$hidden = \OCA\Mcp\Tests\Unit\Support\HiddenText::controls();
+		$this->tasks['t1'] = $this->task('t1', 'Review', "X-CUSTOM:Custom{$hidden}\r\nCONTACT:Desk{$hidden}\r\n"
+			. "ATTENDEE;CN=\"Guest{$hidden}\":mailto:guest@example.invalid\r\nORGANIZER;CN=\"Owner{$hidden}\":mailto:owner@example.invalid\r\n");
+		$body = $this->json($this->call('tasks_read_task', ['calendar' => self::PATH, 'uid' => 't1'], false));
+		self::assertSame('t1', $body['uid']);
+		foreach (['X-CUSTOM:Custom�', 'CONTACT:Desk�', 'CN=Guest�:mailto:guest', 'CN=Owner�:mailto:owner'] as $text) {
+			self::assertStringContainsString($text, $body['icalendar']);
+		}
+		self::assertStringNotContainsString($hidden, $body['icalendar']);
+	}
+
 	/** @return void Only floating DATE-TIME values carry the card flag, in either account timezone. */
 	public function testFloatingDueIsAViewFieldForBothReads(): void {
 		$this->tasks = [

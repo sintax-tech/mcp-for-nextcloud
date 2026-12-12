@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Mcp\Confirmation;
 
+use OCA\Mcp\Mcp\Tools\Results\ToolResult;
 use OCA\Mcp\L10n\Translator;
 use OCA\Mcp\Mcp\Tools\{RendersReceiptFields, ToolModule, ToolPresentation};
 
@@ -186,6 +187,6 @@ final class WriteCardResult {
 
 	/** @param mixed $value result or one part of it @return string JSON encoded as on the MCP wire */
 	public static function encode(mixed $value): string {
-		return json_encode($value, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+		return ToolResult::encode($value, pretty: false);
 	}
 }

@@ -410,14 +410,21 @@ final class ContactsModuleTest extends TestCase {
 
 	public function testDisplayVcardMarksFreeTextAndKeepsTheStoredCard(): void {
 		$cards = new ContactCard();
-		$hidden = "\u{200B}\u{E0041}\u{202E}\u{2028}";
-		$original = $cards->parse(str_replace('NOTE:Original', "NOTE:Original{$hidden} 👩\u{200D}💻", self::CARD));
+		$hidden = \OCA\Mcp\Tests\Unit\Support\HiddenText::controls();
+		$original = $cards->parse(str_replace(
+			['NOTE:Original', 'home@example.invalid', 'X-PARAM=keep:untouched'],
+			["NOTE:Original{$hidden} 👩\u{200D}💻\r\nURL:https://example.invalid/{$hidden}page", "home{$hidden}@example.invalid", "X-PARAM=keep:untouched{$hidden}"],
+			self::CARD,
+		));
 		$display = $cards->displayItem($original);
 		self::assertSame('Original� 👩‍💻', $display['note']);
 		self::assertStringContainsString('NOTE:Original�', $display['vcard']);
 		self::assertSame((string)$original->UID, $display['uid']);
 		self::assertStringContainsString($hidden, (string)$original->NOTE);
-		self::assertStringContainsString('home@example.invalid', $display['vcard']);
+		self::assertStringContainsString('home�@example.invalid', $display['vcard']);
+		self::assertStringContainsString('X-PARAM=keep:untouched�', $display['vcard']);
+		self::assertSame('https://example.invalid/�page', $display['url']);
+		self::assertDoesNotMatchRegularExpression('/[\x{200B}\x{E0000}-\x{E007F}\x{202E}\x{2028}]/u', json_encode($display, JSON_UNESCAPED_UNICODE));
 	}
 
 	private const SYSTEM_BOOK = '/remote.php/dav/addressbooks/users/alice/z-server-generated--system/';

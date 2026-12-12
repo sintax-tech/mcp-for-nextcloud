@@ -51,6 +51,17 @@ final class McpControllerUtf8Test extends TestCase {
 		$this->assertSame("Relat\u{FFFD}rio \u{FFFD} ok", $body['result']['content'][0]['text']);
 	}
 
+	public function testStructuredTechnicalValuesAreEscapedOnWireAndRemainExact(): void {
+		$path = "/report\u{202E}\u{E0100}.txt";
+		$result = ['structuredContent' => ['path' => $path], 'content' => [['type' => 'text', 'text' => "a\r\nb"]]];
+		$wire = $this->controller($result)->post()->render();
+
+		self::assertStringNotContainsString("\u{202E}", $wire);
+		self::assertStringNotContainsString("\u{E0100}", $wire);
+		self::assertStringContainsString('/report\u202e\udb40\udd00.txt', $wire);
+		self::assertSame($result, json_decode($wire, true, flags: JSON_THROW_ON_ERROR)['result']);
+	}
+
 	/**
 	 * The MCP endpoint for alice, connected and allowed, whose protocol answers tools/call with the given result.
 	 *

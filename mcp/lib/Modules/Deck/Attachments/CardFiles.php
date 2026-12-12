@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Deck\Attachments;
 
+use OCA\Mcp\Platform\Text\VisibleText;
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Access\ResourceScope\FilesAccessGuard;
 use OCP\Files\File;
@@ -62,7 +63,7 @@ final class CardFiles {
 				}
 				$items[] = ['attachmentId' => (int)$share->getId(), 'type' => 'file',
 					'createdBy' => (string)$share->getSharedBy(), 'createdAt' => $share->getShareTime()->getTimestamp()]
-					+ $file['metadata'];
+					+ VisibleText::fields($file['metadata'], ['name']) + VisibleText::displayPath($file['metadata']['path']);
 			}
 			usort($items, static fn (array $a, array $b): int => $a['attachmentId'] <=> $b['attachmentId']);
 			return ['items' => $items];

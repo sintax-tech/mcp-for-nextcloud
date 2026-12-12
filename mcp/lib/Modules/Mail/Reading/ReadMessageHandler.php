@@ -80,8 +80,8 @@ final class ReadMessageHandler {
 		$row += [
 			'bcc' => $this->rows->addresses($message->getBcc()),
 			'replyTo' => $this->rows->addresses($imap->getReplyTo()),
-			'messageId' => (string)($message->getMessageId() ?? ''),
-			'inReplyTo' => (string)($message->getInReplyTo() ?? ''),
+			'messageId' => MailRows::text(MailRows::mime((string)($message->getMessageId() ?? ''))),
+			'inReplyTo' => MailRows::text(MailRows::mime((string)($message->getInReplyTo() ?? ''))),
 			'encrypted' => (bool)$imap->isEncrypted(),
 			'signed' => (bool)$imap->isSigned(),
 			'body' => $body,

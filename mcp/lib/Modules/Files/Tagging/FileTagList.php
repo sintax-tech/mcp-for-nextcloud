@@ -58,7 +58,7 @@ final class FileTagList {
 		return $tags;
 	}
 
-	/** A tag name is also accepted as a lookup argument. Keep that exact value available. */
+	/** @param array<string,mixed> $row Exact tag metadata. @return array<string,mixed> Tag with an optional display name. */
 	public static function display(array $row): array {
 		return $row + VisibleText::companion($row['name'], 'displayName');
 	}

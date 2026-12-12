@@ -35,8 +35,8 @@ final class FileResourceContentTest extends FilesToolsTestCase {
 
 	/** @return iterable<string,array{string}> file bodies exposed by resources/read */
 	public static function pureFileBodies(): iterable {
-		yield 'normal' => ["# Plain\n"];
-		yield 'bom' => ["\u{FEFF}# BOM\n😀"];
+		yield 'normal' => ["# Plain\r\n"];
+		yield 'bom' => ["\u{FEFF}# BOM\r\n😀"];
 		yield 'truncated' => [str_repeat('a', ResourceRegistry::MAX_TEXT_CHARS - 1) . '😀tail'];
 		yield 'invalid' => ["Jo\xE3o"];
 	}
@@ -47,10 +47,10 @@ final class FileResourceContentTest extends FilesToolsTestCase {
 		$uri = 'nc://files/' . rawurlencode($path);
 		$item = $this->registry->read($uri, 'alice')['contents'][0];
 		self::assertSame($uri, $item['uri']);
-		self::assertSame("A�B\n", $item['text']);
+		self::assertSame("A�B\r\n", $item['text']);
 		self::assertSame('/hidden�.txt', $item['_meta']['displayPath']);
 		self::assertFalse($item['_meta']['lossless']);
-		self::assertSame(4, $item['_meta']['returned_characters']);
+		self::assertSame(5, $item['_meta']['returned_characters']);
 		self::assertArrayHasKey('literalness_notice', $item['_meta']);
 	}
 

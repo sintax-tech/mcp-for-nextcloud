@@ -8,7 +8,6 @@ declare(strict_types=1);
 namespace OCA\Mcp\Modules\Deck\Presentation;
 
 use OCA\Mcp\Platform\Text\VisibleText;
-
 use OCA\Mcp\L10n\Translator;
 use OCA\Mcp\Mcp\Confirmation\PlanText;
 
@@ -32,7 +31,7 @@ final class DeckCommentText {
 		return $comment;
 	}
 
-	/** Projects the board's title after the original plan has been signed. */
+	/** @param array<string,mixed> $plan Signed plan. @return array<string,mixed> Plan with its display title marked. */
 	public static function displayPlan(array $plan): array {
 		$plan['board'] = VisibleText::fields($plan['board'], ['title']);
 		return $plan;

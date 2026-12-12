@@ -12,18 +12,32 @@ use Sabre\VObject\Component;
 
 /** Marks named text properties of an output copy, before Sabre escapes and folds the lines. */
 final class DisplayProperties {
-	/** @param list<string> $labels display properties @param list<string> $bodies multiline display properties */
+	/**
+	 * @param list<string> $labels display properties
+	 * @param list<string> $bodies multiline display properties
+	 * @return bool whether the display copy changed
+	 */
 	public static function mark(Component $copy, array $labels, array $bodies): bool {
 		$changed = false;
-		foreach ([false => $labels, true => $bodies] as $multiline => $names) {
-			foreach ($names as $name) {
-				foreach ($copy->select($name) as $property) {
-					$parts = $property->getParts();
-					$marked = array_map(static fn (string $part): string => VisibleText::markControls($part, (bool)$multiline), $parts);
-					if ($marked !== $parts) {
-						$property->setParts($marked);
-						$changed = true;
-					}
+		foreach ($copy->children() as $property) {
+			if (!$property instanceof \Sabre\VObject\Property) {
+				continue;
+			}
+			$multiline = in_array($property->name, $bodies, true);
+			if ($multiline || in_array($property->name, $labels, true) || str_starts_with($property->name, 'X-')) {
+				$parts = $property->getParts();
+				$marked = array_map(static fn (mixed $part): mixed => is_string($part) ? VisibleText::markControls($part, $multiline) : $part, $parts);
+				if ($marked !== $parts) {
+					$property->setParts($marked);
+					$changed = true;
+				}
+			}
+			if (isset($property['CN'])) {
+				$name = (string)$property['CN'];
+				$marked = VisibleText::markControls($name);
+				if ($name !== $marked) {
+					$property['CN'] = $marked;
+					$changed = true;
 				}
 			}
 		}

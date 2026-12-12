@@ -256,6 +256,15 @@ final class ResourceRegistryTest extends TestCase {
 		$this->assertSame('# Ideia', $content['text']);
 	}
 
+	public function testReadNotesKeepsDocumentLineEndingsAndReportsHiddenText(): void {
+		$this->tree->nodes['/alice/files/Notes/Ideia.md']['content'] = "# Ideia\r\nOne\rTwo\u{202E}";
+
+		$content = $this->registry->read('nc://notes/' . $this->noteId, 'alice')['contents'][0];
+
+		self::assertSame("# Ideia\r\nOne\rTwo�", $content['text']);
+		self::assertArrayHasKey('literalness_notice', $content['_meta']);
+	}
+
 	public function testReadNotesWithoutGrantThrowsNotFound(): void {
 		$this->policy->setGrant('alice', 'notes', 'read', false);
 		$this->expectException(ToolFailure::class);

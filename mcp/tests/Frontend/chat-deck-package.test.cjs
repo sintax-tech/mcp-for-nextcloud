@@ -20,7 +20,9 @@ test('large boards contain independent column pages and an empty next page marks
 	const view = await startReadView(html(), fixture.stackResult(7, stacks), { serverTools: {} })
 	await replyToRead(view, { name: 'deck_list_boards', arguments: {} }, fixture.boardsResult)
 	const page = (id, offset, count = 10) => fixture.cardPage(id, offset,
-		Array.from({ length: count }, (_, index) => fixture.card(id * 100 + offset + index, id)))
+		Array.from({ length: count }, (_, index) => fixture.card(id * 100 + offset + index, id, undefined, {
+			labels: [{ title: 'Urgent\u202E', displayTitle: 'Urgent\uFFFD', color: 'b53e36' }],
+		})))
 	const reply = (id, offset, count) => replyToRead(view,
 		{ name: 'deck_list_cards', arguments: { stackId: id, offset, limit: 10 } }, page(id, offset, count))
 	for (const id of [71, 72, 73]) await reply(id, 0)
@@ -28,6 +30,7 @@ test('large boards contain independent column pages and an empty next page marks
 	assert.equal(view.messages.filter(({ method }) => method === 'tools/call').length, 4)
 	const cards = (id) => view.get('deck-stack-' + id).parentElement.children[1].children
 	assert.equal(cards(71).length, 10)
+	assert.equal(view.get('deck-card-7100').children[1].children[0].textContent, 'Urgent\uFFFD')
 	assert.equal(cards(72).length, 10)
 	assert(view.get('deck-load-110'))
 

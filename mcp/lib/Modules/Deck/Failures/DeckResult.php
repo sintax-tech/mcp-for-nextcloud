@@ -7,6 +7,8 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Deck\Failures;
 
+use OCA\Mcp\Platform\Text\VisibleText;
+
 /**
  * Builds the MCP result envelope for the Deck tools.
  *
@@ -53,6 +55,6 @@ final class DeckResult {
 	 * @throws \JsonException
 	 */
 	private static function encode(mixed $payload): string {
-		return json_encode($payload, self::ENCODE_FLAGS);
+		return VisibleText::escapeJson(json_encode($payload, self::ENCODE_FLAGS));
 	}
 }

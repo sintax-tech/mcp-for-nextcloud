@@ -23,7 +23,7 @@ final class NoteReadContentTest extends TestCase {
 	/** A note retains BOM and CRLF in its sole text block and all published fields in structuredContent. */
 	public function testNoteBodyAndMetadataAreSeparate(): void {
 		$tree = new FakeTree($this);
-		$bytes = "\u{FEFF}# Note\nOlá 😀\n";
+		$bytes = "\u{FEFF}# Note\r\nOlá 😀\r\n";
 		$id = $tree->addFile('/alice/files/Notes/roundtrip.md', $bytes, 'text/markdown');
 		$root = $this->createMock(IRootFolder::class);
 		$root->method('getUserFolder')->willReturnCallback(fn () => $tree->rootFolder());

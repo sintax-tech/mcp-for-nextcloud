@@ -187,7 +187,7 @@ class NotesRepository {
 		];
 	}
 
-	/** Display metadata for the model, retaining the exact category accepted by note tools. */
+	/** @return array<string,mixed> Display metadata with the exact category accepted by note tools. */
 	public function displayInfo(File $note, Folder $root): array {
 		$info = VisibleText::fields($this->info($note, $root), ['title']);
 		return $info + VisibleText::companion($info['category'], 'displayCategory');

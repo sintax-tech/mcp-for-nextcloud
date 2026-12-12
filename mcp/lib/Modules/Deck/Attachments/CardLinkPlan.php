@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Deck\Attachments;
 
+use OCA\Mcp\Platform\Text\VisibleText;
 use OCA\Mcp\L10n\Translator;
 use OCA\Mcp\Platform\FileAccess\NodeAccessInfo;
 use OCA\Mcp\Platform\FileAccess\SharePermission;
@@ -36,14 +37,14 @@ final class CardLinkPlan {
 	 */
 	public function of(array $state, string $uid): array {
 		$snapshot = $state['snapshot'];
-		$board = $snapshot['board'] + ['shared' => $snapshot['board']['owner'] !== $uid];
+		$board = VisibleText::fields($snapshot['board'], ['name', 'board', 'ownerDisplayName']) + ['shared' => $snapshot['board']['owner'] !== $uid];
 		$shared = $board['shared'] ? [$board] : [];
 		if ($snapshot['fileAccess']['scope'] !== NodeAccessInfo::PERSONAL) {
 			$shared[] = $snapshot['fileAccess'] + ['resource' => $snapshot['file']['path']];
 		}
-		return ['action' => \OCA\Mcp\Modules\Deck\Recipients\LinkRecipientContext::OPERATION, 'card' => $snapshot['origin'], 'board' => $board,
-			'file' => $snapshot['file'], 'reshare' => $snapshot['reshare'], 'existingShares' => $snapshot['shares'],
-			'existingSharesScope' => \OCA\Mcp\Modules\Deck\Attachments\CardLinkMessages::shareScope(), 'recipients' => $state['recipients'], 'permissions' => \OCP\Constants::PERMISSION_READ,
+		return ['action' => \OCA\Mcp\Modules\Deck\Recipients\LinkRecipientContext::OPERATION, 'card' => VisibleText::fields($snapshot['origin'], ['title']), 'board' => $board,
+			'file' => VisibleText::fields($snapshot['file'], ['name']) + VisibleText::displayPath($snapshot['file']['path']), 'reshare' => $snapshot['reshare'], 'existingShares' => array_map(static fn (array $share): array => VisibleText::fields($share, ['recipient']), $snapshot['shares']),
+			'existingSharesScope' => \OCA\Mcp\Modules\Deck\Attachments\CardLinkMessages::shareScope(), 'recipients' => array_replace($state['recipients'], ['names' => array_map(static fn (array $member): array => VisibleText::fields($member, ['name']), $state['recipients']['names'])]), 'permissions' => \OCP\Constants::PERMISSION_READ,
 			'shared' => $shared, 'recoverable' => true,
 			'message' => \OCA\Mcp\Modules\Deck\Attachments\CardLinkMessages::warning(),
 			PlanState::ARGUMENT => $this->plans->of(\OCA\Mcp\Modules\Deck\Recipients\LinkRecipientContext::OPERATION, $uid, $snapshot)];

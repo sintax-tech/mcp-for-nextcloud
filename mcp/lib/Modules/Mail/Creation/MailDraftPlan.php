@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Mail\Creation;
 
+use OCA\Mcp\Platform\Text\VisibleText;
 use OCA\Mcp\Modules\Mail\Presentation\MailDraftMessages;
 
 use OCA\Mcp\Access\Grants\GrantPolicy;
@@ -70,7 +71,8 @@ class MailDraftPlan {
 		return [
 			'action' => self::TOOL,
 			'target' => $target,
-			'draft' => $draft->recipients + ['subject' => $draft->subject, 'body' => $draft->body, 'html' => $draft->html] + $draft->htmlDetails + ($draft->attachmentFiles === [] ? [] : ['attachments' => $draft->attachmentFiles]),
+			'draft' => $draft->recipients + ['subject' => $draft->subject, 'body' => $draft->body, 'html' => $draft->html] + $draft->htmlDetails + ($draft->attachmentFiles === [] ? [] : ['attachments' => array_map(
+				static fn (array $file): array => VisibleText::fields($file, ['name']) + VisibleText::displayPath($file['path']), $draft->attachmentFiles)]),
 			'message' => CommonMessages::planNothingChanged(),
 			'notes' => [MailDraftMessages::notSent(), MailDraftMessages::eachConfirmCreates(),
 				...($draft->html ? [MailDraftMessages::htmlAlternative(), MailDraftMessages::htmlSignature()] : [])],

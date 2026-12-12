@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Files\Sharing;
 
+use OCA\Mcp\Platform\Text\VisibleText;
 use OCP\Share\IShare;
 
 /**
@@ -78,6 +79,6 @@ final class ShareRecipient {
 
 	/** @return array{type:string, id:string, displayName:string} the recipient as a tool result shows it */
 	public function toArray(): array {
-		return ['type' => $this->kind, 'id' => $this->id, 'displayName' => $this->displayName];
+		return ['type' => $this->kind, 'id' => $this->id, 'displayName' => VisibleText::markControls($this->displayName)];
 	}
 }

@@ -49,6 +49,9 @@ final class CardLabelsReadTest extends TestCase {
 		yield 'no label' => [[], []];
 		yield 'one label' => [[new Label(['id' => 3, 'title' => 'Urgent', 'color' => 'ff0000', 'cardId' => 1])],
 			[['id' => 3, 'title' => 'Urgent', 'color' => 'ff0000']]];
+		$title = 'Urgent' . \OCA\Mcp\Tests\Unit\Support\HiddenText::controls();
+		yield 'title usable as selector' => [[new Label(['id' => 3, 'title' => $title, 'color' => 'ff0000', 'cardId' => 1])],
+			[['id' => 3, 'title' => $title, 'color' => 'ff0000', 'displayTitle' => 'Urgent�']]];
 		yield 'several labels' => [[
 			new Label(['id' => 3, 'title' => 'Urgent', 'color' => 'ff0000', 'cardId' => 1]),
 			new Label(['id' => 7, 'title' => 'Client', 'color' => '00aa00', 'cardId' => 1]),

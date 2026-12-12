@@ -11,6 +11,21 @@ use OCA\Mcp\Access\ResourceScope\FilesAccessGuard;
 
 /** Internal browser entries retain the order and identities needed for navigation and selection. */
 final class FilesBrowserTest extends FilesToolsTestCase {
+	public function testSharedFileNameIsMarkedAndItsEscapedPathStillReopens(): void {
+		$hidden = \OCA\Mcp\Tests\Unit\Support\HiddenText::controls();
+		$name = 'Report' . $hidden . '.txt';
+		$path = '/Documentos/' . $name;
+		$this->tree->addFile('/alice/files' . $path, "original\r\n", 'text/plain', ['scope' => 'shared']);
+		$raw = $this->tool('files_list', ['path' => '/Documentos'])['content'][0]['text'];
+		self::assertDoesNotMatchRegularExpression('/[\p{Cf}\p{Zl}]/u', $raw);
+		self::assertStringContainsString('\\udb40\\udc41', $raw);
+		$entries = json_decode($raw, true, flags: JSON_THROW_ON_ERROR);
+		$row = array_values(array_filter($entries, static fn (array $entry): bool => $entry['name'] === 'Report�.txt'))[0];
+		self::assertSame($path, '/' . ltrim($row['path'], '/'));
+		self::assertSame('/Documentos/Report�.txt', '/' . ltrim($row['displayPath'], '/'));
+		self::assertSame("original\r\n", $this->tool('files_read', ['path' => $row['path']])['content'][0]['text']);
+	}
+
 	/** @return void Selected roots with the same name page by ID, while legacy text preserves storage order. */
 	public function testEqualNamesPageByIdWithoutChangingLegacyTextOrder(): void {
 		$first = (string)$this->tree->addFolder('/alice/files/Área A/Contratos');

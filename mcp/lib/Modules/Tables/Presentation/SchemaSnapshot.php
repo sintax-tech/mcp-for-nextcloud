@@ -46,7 +46,7 @@ final class SchemaSnapshot {
 	 */
 	private static function clean(mixed $value, string|int|null $field = null): mixed {
 		if (is_string($value)) {
-			return in_array($field, ['title', 'label', 'description', 'emoji', 'numberPrefix', 'numberSuffix', 'textDefault'], true)
+			return in_array($field, ['title', 'label', 'description', 'emoji', 'numberPrefix', 'numberSuffix', 'textDefault', 'selectionDefault'], true)
 				? mb_substr(mb_scrub($value), 0, TablesText::MAX_TEXT) : TablesText::clean($value);
 		}
 		if ($value instanceof \JsonSerializable) $value = $value->jsonSerialize();
@@ -56,9 +56,9 @@ final class SchemaSnapshot {
 		return $value;
 	}
 
-	/** Marks known free-text fields after comparison and fingerprinting use the native values. */
+	/** @param array<string,mixed> $snapshot Raw snapshot. @return array<string,mixed> Display copy of the snapshot. */
 	public static function display(array $snapshot): array {
-		$snapshot = VisibleText::fields($snapshot, ['title', 'emoji', 'numberPrefix', 'numberSuffix'], ['description', 'textDefault']);
+		$snapshot = VisibleText::fields($snapshot, ['title', 'emoji', 'numberPrefix', 'numberSuffix', 'selectionDefault'], ['description', 'textDefault']);
 		if (is_array($snapshot['selectionOptions'] ?? null)) {
 			$snapshot['selectionOptions'] = array_map(static fn ($option) => is_array($option)
 				? VisibleText::fields($option, ['label']) : (is_string($option) ? VisibleText::markControls($option) : $option), $snapshot['selectionOptions']);

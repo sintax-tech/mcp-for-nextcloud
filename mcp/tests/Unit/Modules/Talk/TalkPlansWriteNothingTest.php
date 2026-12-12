@@ -157,6 +157,21 @@ final class TalkPlansWriteNothingTest extends TestCase {
 		$this->assertSame(['id' => 'bob', 'displayName' => 'Bob Souza'], $payload['user']);
 	}
 
+	public function testQuotedAndAttachedFileNamesAreMarkedInPlans(): void {
+		$hidden = \OCA\Mcp\Tests\Unit\Support\HiddenText::controls();
+		foreach ([
+			TalkModule::TOOL_ATTACH => ['path' => 'a.pdf'],
+			TalkModule::TOOL_QUOTE => ['attachment_id' => 5],
+		] as $tool => $arguments) {
+			$plan = $this->module->preview($tool, ['conversation_token' => 'grupo1234'] + $arguments, 'alice');
+			self::assertSame('a�.pdf', $plan['draft']['file']['name']);
+			if ($tool === TalkModule::TOOL_ATTACH) {
+				self::assertSame('/a' . $hidden . '.pdf', $plan['draft']['file']['path']);
+				self::assertSame('/a�.pdf', $plan['draft']['file']['displayPath']);
+			}
+		}
+	}
+
 	/**
 	 * @param array<string, PlanRoom> $rooms rooms by token
 	 * @param PlanRoom $created room Talk answers when the direct conversation is opened
@@ -184,10 +199,11 @@ final class TalkPlansWriteNothingTest extends TestCase {
 		$time = $this->createMock(ITimeFactory::class);
 		$time->method('getDateTime')->willReturnCallback(static fn (): \DateTime => new \DateTime('2026-01-02 03:04:05'));
 		$attachments = $this->createMock(AttachmentAccess::class);
+		$name = 'a' . \OCA\Mcp\Tests\Unit\Support\HiddenText::controls() . '.pdf';
 		$attachments->method('requireRoomShareOf')->willReturn($this->createMock(IShare::class));
-		$attachments->method('describe')->willReturn(['attachmentId' => 5, 'name' => 'a.pdf', 'size' => 3, 'mimeType' => 'application/pdf']);
+		$attachments->method('describe')->willReturn(['attachmentId' => 5, 'name' => $name, 'size' => 3, 'mimeType' => 'application/pdf']);
 		$sharer = $this->createMock(FileSharer::class);
-		$sharer->method('previewFile')->willReturn(['path' => '/a.pdf', 'name' => 'a.pdf', 'size' => 3]);
+		$sharer->method('previewFile')->willReturn(['path' => '/' . $name, 'name' => $name, 'size' => 3]);
 		$sharer->method('attach')->willReturn(['conversation_token' => 'grupo1234', 'attachmentId' => 5, 'file' => ['path' => '/a.pdf', 'name' => 'a.pdf', 'size' => 3], 'caption' => null, 'captionSent' => null]);
 
 		$views = new UnreadRoomView($users, 1);

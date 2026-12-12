@@ -11,27 +11,32 @@ namespace OCA\Mcp\Platform\Text;
 final class VisibleText {
 	public const MARKER = "\u{FFFD}";
 	private const FORMAT_CONTROL = '(?![\x{200C}\x{200D}\x{00AD}]|\A\x{FEFF})\p{Cf}';
+	private const VARIATION = '[\x{FE00}-\x{FE0F}]';
+	private const BASE = '[\p{L}\p{N}\p{S}#*]';
+	private const UNSAFE_SELECTORS = '[\x{E0100}-\x{E01EF}]|(?<!' . self::BASE . ')' . self::VARIATION
+		. '|' . self::VARIATION . '(?=' . self::VARIATION . ')';
 
 	/**
 	 * @param string $text display value with its formatting intact
 	 * @return string value with format controls marked, except joiners, soft hyphens and an initial BOM
 	 */
 	public static function markFormatting(string $text): string {
-		return preg_replace('/(?:' . self::FORMAT_CONTROL . ')++/u', self::MARKER, $text) ?? $text;
+		return preg_replace('/(?:' . self::FORMAT_CONTROL . '|' . self::UNSAFE_SELECTORS . ')++/u', self::MARKER, $text) ?? $text;
 	}
 
 	/**
 	 * @param string $text untrusted plain text
 	 * @param bool $multiline whether line feeds and tabs are meaningful
 	 * @param int|null $replacements number of control runs replaced, distinct from newline normalization
+	 * @param bool $preserveLineEndings keep the exact CR and LF bytes of a displayed document
 	 * @return string UTF-8 display text with format controls, separators and non-display control characters marked
 	 */
-	public static function markControls(string $text, bool $multiline = false, ?int &$replacements = null): string {
-		if ($multiline) {
+	public static function markControls(string $text, bool $multiline = false, ?int &$replacements = null, bool $preserveLineEndings = false): string {
+		if ($multiline && !$preserveLineEndings) {
 			$text = self::normalizeLines($text);
 		}
-		$controls = $multiline ? '[^\P{Cc}\n\t]' : '\p{Cc}';
-		$pattern = '/(?:' . self::FORMAT_CONTROL . '|[\p{Zl}\p{Zp}]|' . $controls . ')++/u';
+		$controls = $preserveLineEndings ? '[^\P{Cc}\r\n\t]' : ($multiline ? '[^\P{Cc}\n\t]' : '\p{Cc}');
+		$pattern = '/(?:' . self::FORMAT_CONTROL . '|[\p{Zl}\p{Zp}]|' . $controls . '|' . self::UNSAFE_SELECTORS . ')++/u';
 		$marked = preg_replace($pattern, self::MARKER, $text, -1, $replacements);
 		if ($marked !== null) {
 			return $marked;
@@ -49,6 +54,17 @@ final class VisibleText {
 		}
 	}
 
+	/**
+	 * Escapes hidden characters left in an already encoded JSON response, preserving every decoded value.
+	 * C0 characters in string values are already escaped by json_encode.
+	 */
+	public static function escapeJson(string $json): string {
+		$pattern = '/[\p{Cf}\p{Zl}\p{Zp}\x{7F}-\x{9F}]|' . self::UNSAFE_SELECTORS
+			. '|(?<=\\\\[bfnrt])' . self::VARIATION . '|(?<=\\\\u(?:00[01][0-9a-f]|202[89]))' . self::VARIATION . '/u';
+		return preg_replace_callback($pattern, static fn (array $match): string => substr(json_encode($match[0], JSON_THROW_ON_ERROR), 1, -1), $json)
+			?? throw new \JsonException('Could not escape invisible characters in JSON.');
+	}
+
 	/** Converts both Windows and standalone carriage-return line endings to LF. */
 	public static function normalizeLines(string $text): string {
 		return str_replace(["\r\n", "\r"], "\n", $text);
@@ -61,12 +77,12 @@ final class VisibleText {
 		return preg_replace($pattern, '', $text) ?? $text;
 	}
 
-	/** Companion display field for a path that callers must still be able to reuse byte for byte. */
+	/** @return array<string,string> Optional readable companion to the exact path. */
 	public static function displayPath(string $path): array {
 		return self::companion($path, 'displayPath');
 	}
 
-	/** A readable companion to an exact reusable value, only when the two differ. */
+	/** @return array<string,string> Readable companion to an exact reusable value, only when the two differ. */
 	public static function companion(string $value, string $field): array {
 		$display = self::markControls($value);
 		return $display === $value ? [] : [$field => $display];

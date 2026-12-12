@@ -113,6 +113,17 @@ class GroupCreatorTest extends TestCase {
 		$this->assertSame(0, $participantService->calls);
 	}
 
+	public function testGuestNameIsMarkedOnlyInTheReceipt(): void {
+		$name = 'Bob' . \OCA\Mcp\Tests\Unit\Support\HiddenText::controls();
+		$this->givenContacts([new DirectContact('bob', $name)]);
+		$this->givenRoomService(new GroupRoomService(new GroupRoom('wxyz', 'Projeto X')));
+		$participants = new GroupParticipantService();
+		$this->givenParticipantService($participants);
+		$receipt = $this->groups->create('alice', 'Projeto X', ['bob']);
+		self::assertSame($name, $participants->participants[0][0]['displayName']);
+		self::assertSame('Bob�', $receipt['participants'][0]['displayName']);
+	}
+
 	public function testNobodyIsLookedUpBeforeTheGuestListIsAccepted(): void {
 		$this->givenContacts([]);
 		$roomService = new GroupRoomService(new GroupRoom('wxyz', 'Projeto X'));

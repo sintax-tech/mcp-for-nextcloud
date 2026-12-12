@@ -72,7 +72,7 @@ final class MailReplyPlan {
 			'target' => $target,
 			'answers' => ['messageId' => (int)$message->getId(), 'mailboxId' => (int)$source['found']['mailbox']->getId(),
 				'subject' => MailRows::text($source['original']['subject'])],
-			'mail' => $reply->recipients + ['subject' => $reply->subject, 'body' => $reply->body],
+			'mail' => $reply->recipients + ['subject' => MailRows::text($reply->subject), 'body' => $reply->body],
 			'message' => CommonMessages::planNothingChanged(),
 			'notes' => $notes,
 			'untrustedMailData' => true,

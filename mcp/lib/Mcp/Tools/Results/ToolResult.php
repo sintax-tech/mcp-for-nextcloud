@@ -7,6 +7,8 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Mcp\Tools\Results;
 
+use OCA\Mcp\Platform\Text\VisibleText;
+
 /**
  * Standard envelopes returned by tools. Keeps encoding consistent and guarantees every tool answers
  * in the format the MCP transport and the clients expect.
@@ -21,9 +23,15 @@ final class ToolResult {
 		return [
 			'content' => [[
 				'type' => 'text',
-				'text' => json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR),
+				'text' => self::encode($data),
 			]],
 		];
+	}
+
+	/** Serializes JSON results without changing decoded technical values. */
+	public static function encode(mixed $data, bool $pretty = true): string {
+		$flags = JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR;
+		return VisibleText::escapeJson(json_encode($data, $flags | ($pretty ? JSON_PRETTY_PRINT : 0)));
 	}
 
 	/**
@@ -81,13 +89,11 @@ final class ToolResult {
 				'mimeType' => $item['mimeType'],
 			];
 			if (isset($item['metadata'])) {
-				$content[] = ['type' => 'text', 'text' => json_encode($item['metadata'],
-					JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR)];
+				$content[] = ['type' => 'text', 'text' => self::encode($item['metadata'])];
 			}
 		}
 		if ($summary !== null) {
-			$content[] = ['type' => 'text', 'text' => json_encode($summary,
-				JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR)];
+			$content[] = ['type' => 'text', 'text' => self::encode($summary)];
 		}
 		return ['content' => $content];
 	}

@@ -115,6 +115,16 @@ final class ShareRecipientTest extends TestCase {
 			$this->resolver->ofShare($this->share(IShare::TYPE_ROOM, 'abc123', 'Diretoria'))->toArray());
 	}
 
+	public function testModelFacingRecipientNamesAreMarkedWhileTheIdIsExact(): void {
+		$hidden = \OCA\Mcp\Tests\Unit\Support\HiddenText::controls();
+		$native = ['user' => 'alice', 'group' => 'agenda', 'room' => 'abc123'];
+		foreach ($native as $kind => $id) {
+			$recipient = new ShareRecipient($kind, $id . $hidden, 'Diretoria' . $hidden);
+			self::assertSame(['type' => $kind, 'id' => $id . $hidden, 'displayName' => 'Diretoria�'], $recipient->toArray());
+			self::assertSame('Diretoria' . $hidden, $recipient->displayName);
+		}
+	}
+
 	/** An account or a group removed after the share still has a name to show: its id. */
 	public function testOfShareFallsBackToTheIdWhenTheRecipientIsGone(): void {
 		self::assertSame('ghost', $this->resolver->ofShare($this->share(IShare::TYPE_USER, 'ghost'))->displayName);

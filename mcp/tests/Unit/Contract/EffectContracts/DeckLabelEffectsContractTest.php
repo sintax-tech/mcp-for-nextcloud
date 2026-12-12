@@ -47,6 +47,25 @@ final class DeckLabelEffectsContractTest extends TestCase {
 	}
 
 	/** @return void deck_update_label: plan, strict confirm, PlanChanged, effect and every refusal */
+	public function testLabelPlansDisplayMarkedTitlesAndBindTheOriginalBoard(): void {
+		$hidden = \OCA\Mcp\Tests\Unit\Support\HiddenText::controls();
+		$this->board->name = 'Board' . $hidden;
+		$this->board->catalog[1]['title'] = 'Label' . $hidden;
+		$update = $this->gate->call('deck_update_label', ['labelId' => 1, 'title' => 'Changed'])['body']->result->structuredContent;
+		$delete = $this->gate->call('deck_delete_label', ['labelId' => 1])['body']->result->structuredContent;
+		foreach ([$update, $delete] as $plan) {
+			self::assertSame('Label�', $plan->label->title);
+			self::assertSame('Board�', $plan->board->board);
+		}
+		$args = ['boardId' => DeckBoardDouble::BOARD, 'title' => 'New label', 'color' => '123456'];
+		$before = $this->gate->call('deck_create_label', $args)['body']->result->structuredContent;
+		$this->board->name = "Board\u{202E}";
+		$after = $this->gate->call('deck_create_label', $args)['body']->result->structuredContent;
+		self::assertEquals($before->board, $after->board);
+		self::assertNotSame($before->plan_state, $after->plan_state);
+	}
+
+	/** @return void deck_update_label: plan, strict confirm, PlanChanged, effect and every refusal */
 	public function testChangeOfABoardLabel(): void {
 		$flow = (new CriticalFlow('update-label', 'deck_update_label', 'deck', 'labels',
 			['labelId' => 1, 'title' => 'Crítico', 'color' => 'cc0000'],

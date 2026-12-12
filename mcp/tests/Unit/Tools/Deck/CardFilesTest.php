@@ -33,6 +33,7 @@ final class CardFilesTest extends TestCase {
 	private bool $readable = true;
 	private bool $observationFails = false;
 	private string $etag = 'version-one';
+	private string $fileName = 'visible.txt';
 	private File $node;
 	private ?Folder $unsupportedFolder = null;
 
@@ -53,7 +54,7 @@ final class CardFilesTest extends TestCase {
 		$this->node = $this->createMock(File::class);
 		$this->node->method('getId')->willReturn(99);
 		$this->node->method('getPath')->willReturn('/alice/files/visible.txt');
-		$this->node->method('getName')->willReturn('visible.txt');
+		$this->node->method('getName')->willReturnCallback(fn (): string => $this->fileName);
 		$this->node->method('getSize')->willReturn(12);
 		$this->node->method('getEtag')->willReturnCallback(fn (): string => $this->etag);
 		$this->node->method('isReadable')->willReturnCallback(fn (): bool => $this->readable);
@@ -99,6 +100,15 @@ final class CardFilesTest extends TestCase {
 		self::assertSame(['items' => []], $this->files->list('alice', 7));
 		$this->present = false;
 		self::assertSame(['items' => []], $this->files->list('alice', 7));
+	}
+
+	public function testFileListAndUnlinkPlanMarkTheSharedName(): void {
+		$this->fileName = 'Report' . \OCA\Mcp\Tests\Unit\Support\HiddenText::controls() . '.txt';
+		$item = $this->payload($this->handler(false)->handle(['cardId' => 7], 'alice'))['items'][0];
+		$plan = $this->handler()->preview(['cardId' => 7, 'attachmentId' => 17], 'alice');
+		self::assertSame('Report�.txt', $item['name']);
+		self::assertSame('Report�.txt', $plan['file']['name']);
+		self::assertSame('/visible.txt', $item['path']);
 	}
 
 	public function testPreviewAndConfirmedUnlinkPreserveOriginalAndNeedNoShareGrant(): void {

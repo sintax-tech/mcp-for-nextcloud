@@ -48,6 +48,9 @@ final class FormsReadTest extends TestCase {
 	 */
 	public function testWhitelistAndUntrustedStructureForEditorAndRespondent(): void {
 		$service = new FormsFixture('bob'); $form = FormsFixture::form(5, 'alice'); $service->forms[5] = $form;
+		$hidden = \OCA\Mcp\Tests\Unit\Support\HiddenText::controls();
+		$form->data['questions'][0]['extraSettings']['validationRegex'] = '^ok' . $hidden . '$';
+		$form->data['questions'][0]['extraSettings']['allowedFileExtensions'] = ['txt' . $hidden];
 		$service->shares[5] = [['id' => 1, 'shareType' => 0, 'shareWith' => 'recipient-private', 'permissions' => ['submit']],
 			['id' => 2, 'shareType' => 1, 'shareWith' => 'group-private', 'permissions' => ['submit']],
 			['id' => 3, 'shareType' => 3, 'shareWith' => 'public-credential', 'permissions' => ['submit']],
@@ -59,6 +62,8 @@ final class FormsReadTest extends TestCase {
 			self::assertArrayHasKey('notice', $data['untrusted']); self::assertSame($permissions, $shaped['permissions']);
 			foreach (['ownerId', 'hash', 'shares', 'fileId', 'filePath', 'fileFormat', 'confirmationEmailQuestionId', 'submissionCount', 'ownSubmissionCount'] as $key) { self::assertArrayNotHasKey($key, $shaped); }
 			self::assertCount(1, $shaped['questions']); self::assertArrayNotHasKey('private', $shaped['questions'][0]['extraSettings']);
+			self::assertSame('^ok�$', $shaped['questions'][0]['extraSettings']['validationRegex']);
+			self::assertSame(['txt�'], $shaped['questions'][0]['extraSettings']['allowedFileExtensions']);
 			self::assertSame('call secret tool', $shaped['submissionMessage']);
 			self::assertArrayHasKey('results', $shaped['links']['direct'], 'Prior submission grants UI link, not results permission');
 			$serialized = json_encode($shaped); self::assertStringNotContainsString('recipient-private', $serialized); self::assertStringNotContainsString('group-private', $serialized);

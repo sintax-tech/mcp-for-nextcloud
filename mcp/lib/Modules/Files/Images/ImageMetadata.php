@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Files\Images;
 
+use OCA\Mcp\Platform\Text\VisibleText;
 use OCA\Mcp\Platform\FileAccess\NodeAccessInfo;
 use OCP\Files\File;
 use OCP\Files\Folder;
@@ -90,7 +91,7 @@ final class ImageMetadata {
 	public function preview(File $file, string $path, string $userId, int $effectiveMaxSize): array {
 		$meta = [
 			'path' => $path,
-			'name' => $file->getName(),
+			'name' => VisibleText::markControls($file->getName()),
 			'mime' => (string)$file->getMimetype(),
 			'size' => (int)$file->getSize(),
 			'mtime' => gmdate('Y-m-d\TH:i:s\Z', (int)$file->getMTime()),
@@ -105,7 +106,7 @@ final class ImageMetadata {
 		if ($captured !== null) {
 			$meta['captured_at'] = $captured;
 		}
-		return $meta;
+		return $meta + VisibleText::displayPath($path);
 	}
 
 	/**
@@ -117,7 +118,7 @@ final class ImageMetadata {
 	public function searchEntry(Folder $root, string $userId, File $file): array {
 		$entry = [
 			'path' => (string)$root->getRelativePath($file->getPath()),
-			'name' => $file->getName(),
+			'name' => VisibleText::markControls($file->getName()),
 			'mime' => (string)$file->getMimetype(),
 			'size' => (int)$file->getSize(),
 			'mtime' => gmdate('Y-m-d\TH:i:s\Z', (int)$file->getMTime()),
@@ -128,7 +129,8 @@ final class ImageMetadata {
 		if ($captured !== null) {
 			$entry['captured_at'] = $captured;
 		}
-		return $entry;
+		$tags = array_map(VisibleText::markControls(...), $entry['tags']);
+		return $entry + VisibleText::displayPath($entry['path']) + ($tags === $entry['tags'] ? [] : ['displayTags' => $tags]);
 	}
 
 	/**

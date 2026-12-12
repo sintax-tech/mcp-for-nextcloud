@@ -14,7 +14,7 @@ use OCA\Mcp\Tests\Unit\Tools\Files\FilesToolsTestCase;
 final class FileReadContentTest extends FilesToolsTestCase {
 	/** The complete file, including its BOM and line endings, survives repeated read/edit cycles. */
 	public function testReadEditRoundTripKeepsEveryByte(): void {
-		$original = "\u{FEFF}# ata\nOlá 😀\n{\"path\":\"user data\"}\n";
+		$original = "\u{FEFF}# ata\r\nOlá 😀\r\n{\"path\":\"user data\"}\n";
 		$this->tree->addFile('/alice/files/Documentos/roundtrip.md', $original, 'text/markdown');
 		for ($cycle = 0; $cycle < 2; $cycle++) {
 			$result = $this->tool('files_read', ['path' => '/Documentos/roundtrip.md']);
@@ -62,7 +62,7 @@ final class FileReadContentTest extends FilesToolsTestCase {
 	public function testInvalidUtf8IsReadableWithALosslessWarning(): void {
 		$this->tree->addFile('/alice/files/latin.csv', "Jo\xE3o;Rio\r\n", 'text/csv');
 		$result = $this->tool('files_read', ['path' => '/latin.csv']);
-		$this->assertSame([['type' => 'text', 'text' => mb_scrub("Jo\xE3o;Rio\n", 'UTF-8')]], $result['content']);
+		$this->assertSame([['type' => 'text', 'text' => mb_scrub("Jo\xE3o;Rio\r\n", 'UTF-8')]], $result['content']);
 		$this->assertFalse($result['structuredContent']['lossless']);
 		$this->assertSame('invalid_utf8', $result['structuredContent']['lossless_reason']);
 	}
@@ -76,7 +76,7 @@ final class FileReadContentTest extends FilesToolsTestCase {
 		$data = $read['structuredContent'];
 		self::assertSame($path, $data['path']);
 		self::assertSame('/Documentos/hidden�.md', $data['displayPath']);
-		self::assertSame("\u{FEFF}می\u{200C}روم 👩\u{200D}💻 soft\u{00AD}hyphen\nA�B�C�\tD\n", $data['text']);
+		self::assertSame("\u{FEFF}می\u{200C}روم 👩\u{200D}💻 soft\u{00AD}hyphen\nA�B�C�\tD\r\n", $data['text']);
 		self::assertSame($data['text'], $read['content'][0]['text']);
 		self::assertFalse($data['lossless']);
 		self::assertSame('hidden_characters', $data['lossless_reason']);
@@ -93,13 +93,14 @@ final class FileReadContentTest extends FilesToolsTestCase {
 		self::assertSame(str_replace('D', 'E', $original), $this->tree->nodes[$stored]['content']);
 	}
 
-	public function testCrLfAndCrLoseLiteralnessWithoutIntroducingMarkers(): void {
+	public function testMultilineSnippetCopiedFromTheReadMatchesWindowsLineEndings(): void {
 		$this->tree->addFile('/alice/files/newlines.txt', "one\r\ntwo\rthree\n", 'text/plain');
 		$data = $this->tool('files_read', ['path' => '/newlines.txt'])['structuredContent'];
-		self::assertSame("one\ntwo\nthree\n", $data['text']);
-		self::assertFalse($data['lossless']);
-		self::assertSame('line_endings_normalized', $data['lossless_reason']);
+		self::assertSame("one\r\ntwo\rthree\n", $data['text']);
+		self::assertTrue($data['lossless']);
 		self::assertArrayNotHasKey('literalness_notice', $data);
+		$this->json('files_replace', ['path' => $data['path'], 'etag' => $data['etag'], 'old' => substr($data['text'], 0, 8), 'new' => 'updated', 'confirm' => true]);
+		self::assertSame("updated\rthree\n", $this->tree->nodes['/alice/files/newlines.txt']['content']);
 	}
 
 	/** Document extraction identifies its source and method without mixing notices into extracted text. */
@@ -119,8 +120,8 @@ final class FileReadContentTest extends FilesToolsTestCase {
 
 	/** @return iterable<string,array{string}> normal, BOM, truncated and repaired text */
 	public static function structuredBodies(): iterable {
-		yield 'normal' => ["# Plain\n"];
-		yield 'bom' => ["\u{FEFF}# BOM\n😀"];
+		yield 'normal' => ["# Plain\r\n"];
+		yield 'bom' => ["\u{FEFF}# BOM\r\n😀"];
 		yield 'truncated' => [str_repeat('a', TextExtractor::MAX_CHARS - 1) . '😀tail'];
 		yield 'invalid' => ["Jo\xE3o"];
 	}

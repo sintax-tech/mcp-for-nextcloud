@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Deck\Labels;
 
+use OCA\Mcp\Platform\Text\VisibleText;
 use OCA\Mcp\Modules\Deck\Presentation\DeckLabelMessages;
 
 /** Prepares the deck_create_label confirmation without a write. */
@@ -24,8 +25,8 @@ final class CreateLabelPreview {
 	public function plan(array $arguments, string $userId): array {
 		return $this->context->preview(CreateLabelHandler::TOOL, function () use ($arguments, $userId): array {
 			['state' => $state, 'label' => $label] = CreateLabelHandler::prepare($this->context->gateway(), $arguments, $userId);
-			$board = ['boardId' => $state['boardId']] + $this->context->board($state['board'], $userId);
-			return (new LabelCreationPlan($this->context->planState()))->sign(CreateLabelHandler::TOOL, $userId, [
+			$board = ['boardId' => $state['boardId']] + $this->context->board($state['board'], $userId, display: false);
+			$plan = (new LabelCreationPlan($this->context->planState()))->sign(CreateLabelHandler::TOOL, $userId, [
 				'action' => CreateLabelHandler::TOOL,
 				'label' => $label,
 				'board' => $board,
@@ -33,6 +34,9 @@ final class CreateLabelPreview {
 				'recoverable' => true,
 				'message' => DeckLabelMessages::planCreate(),
 			]);
+			$plan['board'] = VisibleText::fields($board, ['board', 'ownerDisplayName']);
+			$plan['shared'] = $board['shared'] ? [$plan['board']] : [];
+			return $plan;
 		}, $userId);
 	}
 }

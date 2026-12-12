@@ -7,8 +7,6 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Tables\Presentation;
 
-use OCA\Mcp\Modules\Tables\Presentation\TablesText;
-
 /**
  * The options of a column, only the ones the Tables app defines for its type, from what Column::jsonSerialize() returns:
  * - the fields of the type (numberMin, textMaxLength, selectionOptions, usergroupSelectUsers, showUserStatus and so on);
@@ -81,10 +79,14 @@ final class ColumnOptions {
 	 */
 	private static function option(string $field, mixed $value): mixed {
 		if (in_array($field, self::TEXT_FIELDS, true)) {
-			return $value === null ? null : TablesText::clean($value);
+			return $value === null ? null : ($field === 'textAllowedPattern'
+				? TablesText::clean($value) : TablesText::display($value, multiline: $field === 'textDefault'));
 		}
 		if (in_array($field, self::ID_FIELDS, true)) {
 			return is_numeric($value) ? (int)$value : null;
+		}
+		if ($field === 'selectionDefault' && is_string($value)) {
+			return TablesText::display($value);
 		}
 		if ($field === 'selectionOptions' && is_array($value)) {
 			return array_values(array_map(static fn (mixed $option): array => [

@@ -8,8 +8,8 @@ declare(strict_types=1);
 namespace OCA\Mcp\Modules\Deck\Deletion;
 
 use OCA\Mcp\Platform\Text\VisibleText;
-
 use OCA\Mcp\Modules\Deck\Deletion\DeleteCardHandler;
+
 /** Prepares the same DeleteCard confirmation without a write. */
 final class DeleteCardPreview {
 	/** @param \OCA\Mcp\Modules\Deck\DeckExecutionContext $context lazy per-caller collaborators */

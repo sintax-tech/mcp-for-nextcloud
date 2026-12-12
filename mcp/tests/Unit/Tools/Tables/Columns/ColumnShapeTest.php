@@ -17,6 +17,15 @@ use PHPUnit\Framework\TestCase;
  * cleaned, and who created or edited it is left out.
  */
 final class ColumnShapeTest extends TestCase {
+	public function testTextDefaultsAndNumberAffixesMarkHiddenControls(): void {
+		$hidden = \OCA\Mcp\Tests\Unit\Support\HiddenText::controls();
+		$text = ColumnShape::of($this->column(['type' => 'text', 'textDefault' => 'Default' . $hidden]));
+		$number = ColumnShape::of($this->column(['type' => 'number', 'numberPrefix' => 'Prefix' . $hidden, 'numberSuffix' => 'Suffix' . $hidden]));
+		self::assertSame('Default�', $text['options']['textDefault']);
+		self::assertSame('Prefix�', $number['options']['numberPrefix']);
+		self::assertSame('Suffix�', $number['options']['numberSuffix']);
+	}
+
 	/**
 	 * A number column through a view: its number options, the view's settings, nothing of another type, nobody.
 	 *
@@ -28,9 +37,9 @@ final class ColumnShapeTest extends TestCase {
 			'numberMax' => 100, 'numberDecimals' => 2, 'numberPrefix' => "€\u{0000}", 'numberSuffix' => null, 'textDefault' => 'unused',
 			'viewColumnInformation' => ['columnId' => 12, 'order' => 2, 'readonly' => true, 'mandatory' => true]]));
 		$this->assertSame([
-			'id' => 12, 'tableId' => 1, 'title' => 'Amount', 'type' => 'number', 'subtype' => '', 'description' => '', 'mandatory' => false,
+			'id' => 12, 'tableId' => 1, 'title' => 'Amount�', 'type' => 'number', 'subtype' => '', 'description' => '', 'mandatory' => false,
 			'view' => ['readonly' => true, 'mandatory' => true],
-			'options' => ['numberDefault' => 0, 'numberMin' => 0, 'numberMax' => 100, 'numberDecimals' => 2, 'numberPrefix' => '€', 'numberSuffix' => null],
+			'options' => ['numberDefault' => 0, 'numberMin' => 0, 'numberMax' => 100, 'numberDecimals' => 2, 'numberPrefix' => '€�', 'numberSuffix' => null],
 		], $shaped);
 	}
 
@@ -44,7 +53,14 @@ final class ColumnShapeTest extends TestCase {
 			'mandatory' => true, 'selectionOptions' => [['id' => 1, 'label' => 'Open'], ['id' => 2, 'label' => "Closed\u{0007}"]], 'selectionDefault' => '1',
 			'viewColumnInformation' => null]));
 		$this->assertArrayNotHasKey('view', $shaped);
-		$this->assertSame(['selectionOptions' => [['id' => 1, 'label' => 'Open'], ['id' => 2, 'label' => 'Closed']], 'selectionDefault' => '1'], $shaped['options']);
+		$this->assertSame(['selectionOptions' => [['id' => 1, 'label' => 'Open'], ['id' => 2, 'label' => 'Closed�']], 'selectionDefault' => '1'], $shaped['options']);
+	}
+
+	public function testLegacySelectionDefaultTextIsMarked(): void {
+		$hidden = \OCA\Mcp\Tests\Unit\Support\HiddenText::controls();
+		$shaped = ColumnShape::of($this->column(['id' => 13, 'type' => 'selection', 'selectionDefault' => 'Open' . $hidden]));
+
+		self::assertSame('Open�', $shaped['options']['selectionDefault']);
 	}
 
 	/**

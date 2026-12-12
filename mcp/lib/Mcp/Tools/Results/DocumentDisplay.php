@@ -18,14 +18,12 @@ final class DocumentDisplay {
 	 */
 	public static function mark(array $data, string $field = 'text'): array {
 		$text = $data[$field];
-		$marked = VisibleText::markControls($text, multiline: true, replacements: $replacements);
+		$marked = VisibleText::markControls($text, multiline: true, preserveLineEndings: true);
 		if ($marked !== $text) {
 			$data[$field] = $marked;
 			$data['lossless'] = false;
-			$data['lossless_reason'] ??= $replacements > 0 ? 'hidden_characters' : 'line_endings_normalized';
-			if ($replacements > 0) {
-				$data['literalness_notice'] = Translator::t('The text contains hidden characters marked with �. To edit, use snippets without the marker.');
-			}
+			$data['lossless_reason'] ??= 'hidden_characters';
+			$data['literalness_notice'] = Translator::t('The text contains hidden characters marked with �. To edit, use snippets without the marker.');
 			if (isset($data['returned_characters'])) {
 				$data['returned_characters'] = mb_strlen($marked);
 			}

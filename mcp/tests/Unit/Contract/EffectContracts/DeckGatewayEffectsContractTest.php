@@ -62,7 +62,10 @@ final class DeckGatewayEffectsContractTest extends TestCase {
 		$urls->method('linkToRouteAbsolute')->willReturn('https://cloud.example.com/apps/deck/');
 		$session = $this->createMock(ISession::class);
 		$session->method('get')->willReturnCallback(static fn (string $key): ?string => $key === 'user_id' ? EffectsGate::USER : null);
-		$services = NativeDeckServices::of($this->deck, $this->users);
+		$services = NativeDeckServices::of($this->deck, $this->users) + [
+			\OCA\Mcp\Access\Grants\GrantPolicy::class => $this->gate->policy(),
+			\OCA\Deck\Service\LabelService::class => $this->createMock(\OCA\Deck\Service\LabelService::class),
+		];
 		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->willReturnCallback(static fn (string $id): object => $services[$id]
 			?? throw new \RuntimeException('Unexpected service ' . $id));
@@ -83,6 +86,31 @@ final class DeckGatewayEffectsContractTest extends TestCase {
 			'args' => ['Nova proposta', 2, 'note', 99999, 'alice', 'Escopo e prazo', '2026-02-10T03:00:00Z']]], $this->deck->writes);
 		$this->assertSame(['stackId' => 2, 'title' => 'Nova proposta', 'owner' => 'alice', 'deletedAt' => 0],
 			array_intersect_key($this->deck->cards[100], array_flip(['stackId', 'title', 'owner', 'deletedAt'])));
+	}
+
+	public function testCreationWithLabelsSignsTheOriginalBoardAndList(): void {
+		$hidden = \OCA\Mcp\Tests\Unit\Support\HiddenText::controls();
+		$this->deck->boards[NativeDeck::OWN_BOARD]['title'] = 'Comercial' . $hidden;
+		$this->deck->stacks[2]['title'] = 'A fazer' . $hidden;
+		$this->deck->labels[1] = ['boardId' => NativeDeck::OWN_BOARD, 'title' => 'Urgente' . $hidden, 'color' => 'ff0000'];
+		$args = ['stackId' => 2, 'title' => 'Nova proposta', 'labels' => [1]];
+		$response = $this->gate->call('deck_create_card', $args)['body'];
+		self::assertObjectHasProperty('structuredContent', $response->result, json_encode($response));
+		$before = $response->result->structuredContent;
+
+		self::assertSame('Comercial�', $before->destination->board);
+		self::assertSame('A fazer�', $before->destination->list);
+		self::assertSame('Urgente�', $before->card->labels[0]->title);
+
+		$this->deck->boards[NativeDeck::OWN_BOARD]['title'] = "Comercial\u{202E}";
+		$afterBoard = $this->gate->call('deck_create_card', $args)['body']->result->structuredContent;
+		$this->deck->stacks[2]['title'] = "A fazer\u{202E}";
+		$afterList = $this->gate->call('deck_create_card', $args)['body']->result->structuredContent;
+
+		self::assertEquals($before->destination, $afterList->destination);
+		self::assertNotSame($before->plan_state, $afterBoard->plan_state);
+		self::assertNotSame($afterBoard->plan_state, $afterList->plan_state);
+		self::assertSame([], $this->deck->writes);
 	}
 
 	/** @return void deck_move_card to another list: plan, strict confirm, the native reorder, every refusal */

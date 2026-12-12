@@ -7,6 +7,8 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Mcp\Tools\Schema;
 
+use OCA\Mcp\Mcp\Tools\Results\ToolResult;
+
 /** Ordered tool definition envelopes, text fields and MCP result encoding shared across modules. */
 final class SchemaBuilder {
 
@@ -52,7 +54,7 @@ final class SchemaBuilder {
 	public static function result(mixed ...$blocks): array {
 		$content = [];
 		foreach ($blocks as $block) {
-			$content[] = ['type' => 'text', 'text' => json_encode($block, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR)];
+			$content[] = ['type' => 'text', 'text' => ToolResult::encode($block)];
 		}
 		return ['content' => $content];
 	}

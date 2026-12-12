@@ -238,34 +238,32 @@ final class DeckExecutionContext implements DeckReadDispatch {
 	 *
 	 * @param string $userId UID of the authenticated caller.
 	 * @param int $stackId Deck list the plan is about.
+	 * @param bool $display whether to mark the display fields now or keep their original values for signing
 	 * @return array{stackId: int, list: string|null, board: string, owner: string, ownerDisplayName: string, shared: bool}
 	 */
-	public function place(string $userId, int $stackId): array {
+	public function place(string $userId, int $stackId, bool $display = true): array {
 		$ownership = $this->gateway()->stackOwnership($userId, $stackId);
 		$list = (new \OCA\Mcp\Modules\Deck\Integration\DeckPlanProjection($this->gateway()))->listTitle($userId, $stackId);
-		return [
-			'stackId' => $stackId,
-			'list' => $list === null ? null : VisibleText::markControls($list),
-			'board' => VisibleText::markControls($ownership['name']),
-			'owner' => $ownership['owner'],
-			'ownerDisplayName' => VisibleText::markControls($ownership['ownerDisplayName']),
-			'shared' => $ownership['owner'] !== $userId,
-		];
+		$place = ['stackId' => $stackId, 'list' => $list] + $this->board($ownership, $userId, display: false);
+		return $display ? VisibleText::fields($place, ['list', 'board', 'ownerDisplayName']) : $place;
 	}
 
 	/**
 	 * @param array{owner: string, ownerDisplayName: string, name: string} $ownership
 	 * @param string $userId UID of the authenticated caller.
+	 * @param bool $display whether to mark the display fields now or keep their original values for signing
 	 * @return array{board: string, owner: string, ownerDisplayName: string, shared: bool}
 	 */
-	public function board(array $ownership, string $userId): array {
-		return [
-			'board' => VisibleText::markControls($ownership['name']),
+	public function board(array $ownership, string $userId, bool $display = true): array {
+		$board = [
+			'board' => $ownership['name'],
 			'owner' => $ownership['owner'],
-			'ownerDisplayName' => VisibleText::markControls($ownership['ownerDisplayName']),
+			'ownerDisplayName' => $ownership['ownerDisplayName'],
 			'shared' => $ownership['owner'] !== $userId,
 		];
+		return $display ? VisibleText::fields($board, ['board', 'ownerDisplayName']) : $board;
 	}
+
 	/** @param string $userId account UID @return string current display name or the UID */
 	public function displayName(string $userId): string {
 		return $this->userManager?->get($userId)?->getDisplayName() ?: $userId;

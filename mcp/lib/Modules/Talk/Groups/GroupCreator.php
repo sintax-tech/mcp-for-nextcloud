@@ -7,7 +7,6 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Talk\Groups;
 
-use OCA\Mcp\Platform\Text\VisibleText;
 use OCA\Mcp\Modules\Talk\{Failures\ConversationAccessException, Presentation\Messages, Integration\TalkServices, Failures\TalkUnavailableException, Locating\UserConversationResolver};
 use OCA\Mcp\Platform\Logging\ExceptionDetails;
 use InvalidArgumentException;
@@ -101,7 +100,7 @@ class GroupCreator {
 				$participantService->addUsers($room, [[
 					'actorType' => $constants['actorUsers'],
 					'actorId' => $contact->id,
-					'displayName' => VisibleText::markControls($contact->displayName),
+					'displayName' => $contact->displayName,
 				]], $owner);
 				$invited[] = $contact->describe();
 			} catch (Throwable $e) {

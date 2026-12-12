@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Modules\Tables\Presentation;
 
 use OCA\Mcp\Platform\Text\VisibleText;
+
 /**
  * Text the users of the Tables app wrote (titles, descriptions, column names, options), made safe to return: valid UTF-8,
  * without control or direction-override characters, cut to a length. It stays untrusted data; the answers carry

@@ -6,6 +6,7 @@
 declare(strict_types=1);
 namespace OCA\Mcp\Modules\Mail\Integration;
 
+use OCA\Mcp\Platform\Text\VisibleText;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Modules\Mail\Attaching\MailDraftFiles;
 use OCA\Mcp\Modules\Mail\Creation\MailDraftRequest;
@@ -47,7 +48,8 @@ final class MailAttachedDraftStore {
 			throw new ToolFailure($message, 0, $failure);
 		}
 		return ['uid' => null, 'attachmentsVerified' => $verified, 'attachments' => array_map(static function (array $file): array {
-			unset($file['localId']); return $file;
+			unset($file['localId']);
+			return VisibleText::fields($file, ['name']) + VisibleText::displayPath($file['path']);
 		}, $prepared)] + ($cleaned ? [] : ['cleanupPending' => true, 'warning' => MailFileMessages::verifiedCleanupPending()]);
 	}
 	/** @param string $userId Actor. @param object $account Owned account. @param MailDraftRequest $draft Approved draft. @param list<array<string,mixed>> $files Verified native copies. @return object Native LocalMessage with native Recipient and LocalAttachment entities. */

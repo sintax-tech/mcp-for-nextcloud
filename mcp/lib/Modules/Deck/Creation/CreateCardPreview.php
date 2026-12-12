@@ -7,8 +7,9 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Deck\Creation;
 
-
+use OCA\Mcp\Platform\Text\VisibleText;
 use OCA\Mcp\Modules\Deck\Creation\CreateCardHandler;
+
 /** Prepares the same CreateCard confirmation without a write. */
 final class CreateCardPreview {
 	/** @param \OCA\Mcp\Modules\Deck\DeckExecutionContext $context lazy per-caller collaborators */
@@ -30,7 +31,7 @@ final class CreateCardPreview {
 	 * @return array<string, mixed>
 	 */
 	private function prepare(array $arguments, string $userId): array {
-		$place = $this->context->place($userId, (int)$arguments['stackId']);
+		$place = $this->context->place($userId, (int)$arguments['stackId'], display: false);
 		$assignees = array_key_exists('assignees', $arguments)
 			? $this->context->gateway()->validateAssignees($userId, (int)$arguments['stackId'], \OCA\Mcp\Modules\Deck\Editing\CardInput::assignees($arguments['assignees']))
 			: null;
@@ -51,8 +52,14 @@ final class CreateCardPreview {
 			'recoverable' => true,
 			'message' => \OCA\Mcp\Modules\Deck\Presentation\DeckPlanMessages::planCreate(),
 		];
-		return array_key_exists('labels', $arguments)
+		$plan = array_key_exists('labels', $arguments)
 			? (new \OCA\Mcp\Modules\Deck\Labels\LabelCreationPlan($this->context->planState()))->sign(CreateCardHandler::TOOL, $userId, $plan)
 			: $plan;
+		$plan['destination'] = VisibleText::fields($plan['destination'], ['list', 'board', 'ownerDisplayName']);
+		$plan['shared'] = $place['shared'] ? [VisibleText::fields($place, ['list', 'board', 'ownerDisplayName'])] : [];
+		if ($labels !== null) {
+			$plan['card']['labels'] = array_map(static fn (array $label): array => VisibleText::fields($label, ['title']), $plan['card']['labels']);
+		}
+		return $plan;
 	}
 }

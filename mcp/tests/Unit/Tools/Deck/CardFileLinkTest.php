@@ -88,8 +88,8 @@ final class CardFileLinkTest extends TestCase {
 			if (!$this->state['source'] || $uid !== 'alice' || $cardId !== 7) {
 				throw new RuntimeException('private source detail');
 			}
-			return ['card' => $this->card(['id' => 7, 'title' => 'Source', 'stackId' => 2]), 'boardId' => 20,
-				'board' => $this->ownershipOf($this->state['boardOwner'])];
+			return ['card' => $this->card(['id' => 7, 'title' => $this->state['cardTitle'] ?? 'Source', 'stackId' => 2]), 'boardId' => 20,
+				'board' => $this->ownershipOf($this->state['boardOwner'], $this->state['boardTitle'] ?? 'Pessoal')];
 		});
 		$grants = $this->createMock(GrantPolicy::class);
 		$grants->method('within')->willReturnCallback(static fn ($uid, $work) => $work());
@@ -108,7 +108,7 @@ final class CardFileLinkTest extends TestCase {
 		$owner->method('getUID')->willReturnCallback(fn (): string => $this->state['owner']);
 		$node = $this->createMock(File::class);
 		$node->method('getId')->willReturn(99);
-		$node->method('getName')->willReturn('visible.txt');
+		$node->method('getName')->willReturnCallback(fn (): string => $this->state['fileName'] ?? 'visible.txt');
 		$node->method('getPath')->willReturn('/alice/files/visible.txt');
 		$node->method('getSize')->willReturn(12);
 		$node->method('getOwner')->willReturn($owner);
@@ -274,6 +274,24 @@ final class CardFileLinkTest extends TestCase {
 		self::assertSame(1, $this->writes);
 		self::assertTrue($this->handler->handle($args, 'alice')['isError']);
 		self::assertSame(1, $this->writes);
+	}
+
+	public function testLinkPlanMarksTheNativeCardAndFileNames(): void {
+		$hidden = \OCA\Mcp\Tests\Unit\Support\HiddenText::controls();
+		$this->state['fileName'] = 'Report' . $hidden . '.txt';
+		$this->state['cardTitle'] = 'Source' . $hidden;
+		$this->state['boardTitle'] = 'Pessoal' . $hidden;
+		$args = ['cardId' => 7, 'fileId' => 99];
+		$plan = $this->handler->preview($args, 'alice');
+		self::assertSame('Report�.txt', $plan['file']['name']);
+		self::assertSame('/visible.txt', $plan['file']['path']);
+		self::assertSame('Source�', $plan['card']['title']);
+		self::assertSame('Pessoal�', $plan['board']['name']);
+		$this->state['fileName'] = "Report\u{202E}.txt";
+		$changed = $this->handler->preview($args, 'alice');
+		self::assertSame($plan['file'], $changed['file']);
+		self::assertNotSame($plan['plan_state'], $changed['plan_state']);
+		self::assertSame(0, $this->writes);
 	}
 
 	/**

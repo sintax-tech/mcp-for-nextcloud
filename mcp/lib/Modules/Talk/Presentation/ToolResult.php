@@ -7,6 +7,8 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Talk\Presentation;
 
+use OCA\Mcp\Platform\Text\VisibleText;
+
 /**
  * Builds the MCP result envelope the module answers with.
  *
@@ -52,6 +54,6 @@ final class ToolResult {
 	private static function encode(array $payload): string {
 		$json = json_encode($payload, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 
-		return $json === false ? Messages::unexpected() : $json;
+		return $json === false ? Messages::unexpected() : VisibleText::escapeJson($json);
 	}
 }

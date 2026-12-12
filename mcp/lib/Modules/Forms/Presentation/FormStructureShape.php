@@ -39,8 +39,8 @@ final class FormStructureShape {
 	 */
 	private function settings(array $settings): array {
 		foreach ($settings as $key => $value) {
-			if (in_array($key, ['optionsLabelHighest', 'optionsLabelLowest'], true)) { $settings[$key] = FormsText::clean($value); }
-			elseif (is_array($value)) { $settings[$key] = array_map(static fn (mixed $entry): string => is_scalar($entry) ? (string)$entry : '', $value); }
+			if (is_string($value)) { $settings[$key] = FormsText::clean($value); }
+			elseif (is_array($value)) { $settings[$key] = array_map(FormsText::clean(...), $value); }
 			elseif (!is_scalar($value) && $value !== null) { unset($settings[$key]); }
 		}
 		return $settings;

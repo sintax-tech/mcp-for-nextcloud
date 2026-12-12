@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Tests\Unit\Tools\Deck;
 
 use OCA\Mcp\L10n\Translator;
+use OCA\Mcp\Mcp\Guide\ToolGuideNote;
 use OCA\Mcp\Tests\Unit\FinalStoreLocaleContract;
 use OCA\Mcp\Access\ResourceScope\FilesAccessGuard;
 use OCA\Mcp\Modules\Deck\Attachments\CardFileNodeAccess;
@@ -50,7 +51,9 @@ final class DeckCutPresentationTest extends TestCase {
 	 * @return void
 	 */
 	public function testGuideStatesTheCutWithoutClaimingAMissingApi(): void {
-		$guide = implode("\n", $this->module($this->capabilities(false))->guideNotes());
+		$module = $this->module($this->capabilities(false));
+		$definitions = \OCA\Mcp\Tests\Unit\Tools\Deck\DeckTestModule::definitions($module);
+		$guide = implode("\n", ToolGuideNote::visible($module->guideNotes(), $definitions));
 		self::assertStringContainsString('Nextcloud 32 through 35', $guide);
 		self::assertStringContainsString('1.16.8, 1.17.7, 1.18.5 and 1.19.0', $guide);
 		self::assertStringContainsString('1.18.5 and 1.19.0', $guide);

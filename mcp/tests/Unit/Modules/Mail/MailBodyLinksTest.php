@@ -9,6 +9,7 @@ namespace OCA\Mcp\Tests\Unit\Modules\Mail;
 
 use OCA\Mcp\L10n\Translator;
 use OCA\Mcp\Modules\Mail\Presentation\MailBodyLinks;
+use OCA\Mcp\Modules\Mail\Presentation\MailBodyText;
 use OCA\Mcp\Tests\Unit\L10n\JsonL10n;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -31,6 +32,40 @@ final class MailBodyLinksTest extends TestCase {
 		self::assertSame(0, $body['discardedLinkCount']);
 		self::assertFalse($body['linksTruncated']);
 		self::assertStringContainsString('Never open them automatically', $body['linkNotice']);
+	}
+
+	/** @return iterable<string, array{string, string, list<string>}> HTML, numbered body and the destinations in order */
+	public static function referencesBeforeTrailingSpace(): iterable {
+		$a = 'https://example.test/a';
+		$b = 'https://example.test/b';
+		yield 'trailing space' => ['<a href="' . $a . '">Click here </a>to view', 'Click here [1] to view', [$a]];
+		yield 'whitespace after an inline element' => ['<a href="' . $a . '"><b>Pay</b> </a>today', 'Pay [1] today', [$a]];
+		yield 'block inside the anchor' => ['<a href="' . $a . '"><div>Pay now</div></a>after', "Pay now [1]\n\nafter", [$a]];
+		yield 'nested anchors' => ['<a href="' . $a . '">A <a href="' . $b . '">B</a></a>', 'A [1] B [2]', [$a, $b]];
+	}
+
+	/** @return void A reference follows its label before any trailing whitespace or block break. */
+	#[DataProvider('referencesBeforeTrailingSpace')]
+	public function testReferencesKeepTheSeparationAfterTheLabel(string $html, string $expected, array $urls): void {
+		$body = MailBodyLinks::fromHtml($html, 200);
+		self::assertSame($expected, $body['text']);
+		self::assertSame($urls, array_column($body['links'], 'url'));
+		self::assertSame(MailBodyText::from('', $html, 200)['text'], preg_replace('/ \[\d+\]/', '', $body['text']));
+	}
+
+	/** @return iterable<string, array{string, string}> HTML5 whitespace entity and its normalized text */
+	public static function html5Whitespace(): iterable {
+		yield 'tab' => ['&Tab;', ' c'];
+		yield 'newline' => ['&NewLine;', "\n\nc"];
+	}
+
+	/** @return void Internal link validation markers must not interrupt normal whitespace folding. */
+	#[DataProvider('html5Whitespace')]
+	public function testHtml5WhitespaceUsesTheNormalBodySpacing(string $entity, string $suffix): void {
+		$html = '<a href="https://example.test/">Read</a> ' . $entity . 'c';
+		$body = MailBodyLinks::fromHtml($html, 200);
+		self::assertSame('Read [1]' . $suffix, $body['text']);
+		self::assertSame(MailBodyText::from('', $html, 200)['text'], str_replace(' [1]', '', $body['text']));
 	}
 
 	/** @return iterable<string,array{string}> href values in the HTML source that cannot be emitted as URLs */

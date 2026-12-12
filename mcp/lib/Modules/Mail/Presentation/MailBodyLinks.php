@@ -9,6 +9,7 @@ namespace OCA\Mcp\Modules\Mail\Presentation;
 
 use DOMDocument;
 use DOMElement;
+use DOMText;
 use DOMXPath;
 use OCA\Mcp\L10n\Translator;
 use OCA\Mcp\Platform\Text\VisibleText;
@@ -73,14 +74,17 @@ final class MailBodyLinks {
 				continue;
 			}
 			$number = $numbers[$href] ??= count($numbers) + 1;
-			$anchor->appendChild($document->createTextNode(' ' . $separator . $number . $separator));
+			$reference = ' ' . $separator . $number . $separator;
+			if (!self::insertAfterLabel($anchor, $reference, $controlMarker)) {
+				$anchor->appendChild($document->createTextNode($reference));
+			}
 		}
 
 		$serialized = $document->saveHTML();
 		if ($serialized === false) {
 			return null;
 		}
-		$text = str_replace($controlMarker, '', MailBodyText::htmlToText($serialized));
+		$text = MailBodyText::htmlToText(str_replace($controlMarker, '', $serialized));
 		$marked = MailBodyText::clean($text);
 		if ($marked === '' && MailBodyText::htmlToText($html) !== '') {
 			return null;
@@ -119,6 +123,33 @@ final class MailBodyLinks {
 	public static function emptyLinks(bool $unavailable): array {
 		$notice = $unavailable ? Translator::t('Links are unavailable for this message.') : self::NOTICE;
 		return ['links' => [], 'discardedLinkCount' => 0, 'linksTruncated' => false, 'linkNotice' => $notice];
+	}
+
+	/**
+	 * Insert the reference in the last nonblank label node, before any whitespace or block break that follows it.
+	 *
+	 * @param DOMElement $element anchor or one of its label elements
+	 * @param string $reference internal reference marker including its leading space
+	 * @param string $controlMarker local token that will be removed from the body
+	 * @return bool whether a label node was found and changed
+	 */
+	private static function insertAfterLabel(DOMElement $element, string $reference, string $controlMarker): bool {
+		for ($child = $element->lastChild; $child !== null; $child = $child->previousSibling) {
+			if ($child instanceof DOMText) {
+				$text = str_replace($controlMarker, '', $child->data);
+				$label = preg_replace('/[\s\p{Z}]+\z/u', '', $text) ?? $text;
+				if ($label !== '') {
+					$child->data = $label . $reference . substr($text, strlen($label));
+					return true;
+				}
+			}
+			// A nested anchor owns its own reference. The text formatter removes script and metadata contents.
+			if ($child instanceof DOMElement && !in_array($child->tagName, ['a', 'script', 'style', 'head', 'title'], true)
+				&& self::insertAfterLabel($child, $reference, $controlMarker)) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/**

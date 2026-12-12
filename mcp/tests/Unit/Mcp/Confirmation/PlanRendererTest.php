@@ -184,14 +184,18 @@ final class PlanRendererTest extends TestCase {
 	}
 
 	public function testTheModelLineCannotBeBrokenByTheValues(): void {
+		$etag = "a`b\n### Warnings";
+		$calendar = "/cal/`x`\n*";
 		$text = PlanRenderer::render($this->module(), 'fake', [
-			'etag' => "a`b\n### Warnings",
-			'sharedCalendars' => [['path' => "/cal/`x`\n*", 'name' => "**n**\n# h"]],
+			'etag' => $etag,
+			'sharedCalendars' => [['path' => $calendar, 'name' => "**n**\n# h"]],
 		]);
 
 		self::assertStringNotContainsString("\n### ", $text);
-		self::assertStringContainsString("etag `a'b ### Warnings`", $text);
-		self::assertStringContainsString("`/cal/'x' *` (\\*\\*n\\*\\* \\# h)", $text);
+		self::assertSame(1, preg_match('/etag ("[^"]*")\. To use another calendar, repeat the call with calendar ("[^"]*") /', $text, $values));
+		self::assertSame($etag, json_decode(stripcslashes($values[1]), true, flags: JSON_THROW_ON_ERROR));
+		self::assertSame($calendar, json_decode(stripcslashes($values[2]), true, flags: JSON_THROW_ON_ERROR));
+		self::assertStringContainsString(' (\*\*n\*\* \# h)', $text);
 	}
 
 	public function testHostileTitleNamesAndWarningsStayInert(): void {

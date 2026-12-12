@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Unit\Tools\Deck;
 
+use OCA\Mcp\Mcp\Guide\ToolGuideNote;
 use InvalidArgumentException;
 use OCA\Mcp\Modules\Deck\Presentation\DeckRefusalMessages as DeckMessages;
 use OCA\Mcp\Modules\Deck\DeckModule as DeckToolModule;
@@ -82,7 +83,7 @@ final class DeckToolModuleTest extends TestCase {
 	 * @return void
 	 */
 	public function testMoveGuideDescribesOtherListsAndBoards(): void {
-		$notes = implode(' ', $this->module->guideNotes());
+		$notes = implode(' ', ToolGuideNote::visible($this->module->guideNotes(), DeckTestModule::definitions($this->module)));
 		self::assertStringContainsString('deck_move_card moves a card to another list, including one on another board.', $notes);
 		self::assertStringContainsString('both ends; a shared origin or destination requires confirm_shared: true', $notes);
 		self::assertStringNotContainsString('only changes the position inside the list', $notes);
@@ -93,7 +94,7 @@ final class DeckToolModuleTest extends TestCase {
 		$schema = $this->definitionOf(CreateCardHandler::TOOL)['inputSchema'];
 		self::assertSame(['pedro'], \OCA\Mcp\Mcp\Tools\Validation\ArgumentValidator::validate($schema, ['stackId' => 10, 'title' => 'New', 'assignees' => ['pedro']])['assignees']);
 		self::assertArrayNotHasKey('assignees', $this->definitionOf(EditCardHandler::TOOL)['inputSchema']['properties']);
-		self::assertStringContainsString('assignments', implode(' ', $this->module->guideNotes()));
+		self::assertStringContainsString('assignments', implode(' ', ToolGuideNote::visible($this->module->guideNotes(), DeckTestModule::definitions($this->module))));
 		foreach ([[''], [123], 'pedro', array_fill(0, 101, 'pedro')] as $value) {
 			try {
 				\OCA\Mcp\Mcp\Tools\Validation\ArgumentValidator::validate($schema, ['stackId' => 10, 'title' => 'New', 'assignees' => $value]);
@@ -121,7 +122,7 @@ final class DeckToolModuleTest extends TestCase {
 				}
 			}
 		}
-		self::assertStringNotContainsString('not supported', implode(' ', $this->module->guideNotes()));
+		self::assertStringNotContainsString('not supported', implode(' ', ToolGuideNote::visible($this->module->guideNotes(), DeckTestModule::definitions($this->module))));
 		self::assertStringContainsString('assign', $definition['description']);
 		self::assertStringContainsString('unassign', $definition['description']);
 	}

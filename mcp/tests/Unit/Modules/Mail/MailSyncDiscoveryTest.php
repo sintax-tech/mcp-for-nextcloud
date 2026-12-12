@@ -6,6 +6,7 @@
 declare(strict_types=1);
 namespace OCA\Mcp\Tests\Unit\Modules\Mail;
 
+use OCA\Mcp\Mcp\Guide\ToolGuideNote;
 use OCA\Mcp\Mcp\Tools\ToolRegistry;
 use OCA\Mcp\Tests\Unit\InMemoryConfig;
 use OCA\Mcp\Tests\Unit\OAuth\Storage\InMemoryOAuthStore;
@@ -27,7 +28,8 @@ final class MailSyncDiscoveryTest extends TestCase {
 		$users->method('get')->willReturn($this->createMock(\OCP\IUser::class));
 		$module = MailMessageToolsRegistryTest::module($this, new FakeMailMessageApp(), '5.12.5', $policy);
 		$registry = new ToolRegistry([$module], $policy, $apps, $users, new \Psr\Log\NullLogger(), null, MailTestModule::capabilities($apps));
-		$descriptions = array_column($registry->list('alice'), 'description', 'name');
+		$definitions = $registry->list('alice');
+		$descriptions = array_column($definitions, 'description', 'name');
 		foreach (['mail_list_mailboxes', 'mail_list_messages', 'mail_search_messages', 'mail_read_thread', 'mail_read_message',
 			'mail_read_attachment', 'mail_save_attachment', 'mail_reply_message'] as $name) {
 			self::assertArrayHasKey($name, $descriptions);
@@ -41,7 +43,7 @@ final class MailSyncDiscoveryTest extends TestCase {
 		}
 		self::assertStringContainsString('envelope from IMAP', $descriptions['mail_reply_message']);
 		self::assertStringContainsString('searched on the mail server', $descriptions['mail_search_messages']);
-		$guide = implode(' ', $module->guideNotes());
+		$guide = implode(' ', ToolGuideNote::visible($module->guideNotes(), $definitions));
 		self::assertStringContainsString('Body searches contact IMAP but return only messages already in the Mail cache', $guide);
 		self::assertStringNotContainsString('Only reading', $guide);
 		self::assertStringNotContainsString('The Mail tools are read only', $guide);

@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Unit\Tools\Deck;
 
+use OCA\Mcp\Mcp\Guide\ToolGuideNote;
 use OCA\Deck\Db\Board;
 use OCA\Deck\Db\Stack;
 use OCA\Mcp\Access\Grants\GrantCatalog;
@@ -156,7 +157,8 @@ final class DeckStructureToolsTest extends TestCase {
 			// Accepted residual window (third round): a card created right after the second count may go along.
 			self::assertStringContainsString('right after the second count', $description, $name);
 		}
-		$guide = implode(' ', $this->moduleWith($this->createMock(DeckGatewayInterface::class))->guideNotes());
+		$module = $this->moduleWith($this->createMock(DeckGatewayInterface::class));
+		$guide = implode(' ', ToolGuideNote::visible($module->guideNotes(), DeckTestModule::definitions($module)));
 		self::assertStringContainsString('deck_create_board', $guide);
 		self::assertStringContainsString('right after the second count', $guide);
 	}

@@ -3160,6 +3160,8 @@
     "Summary request sent to the chat." : "Solicitud de resumen enviada al chat.",
     "This view is no longer active. Check the chat." : "Esta vista ya no está activa. Revisa el chat.",
     "Messages are unavailable without tool access. Check the response in the chat." : "Los mensajes no están disponibles sin acceso a herramientas. Revisa la respuesta en el chat.",
-    "Ask in the chat to reply or summarize." : "Pide en el chat que te ayuden a responder o resumir."
+    "Ask in the chat to reply or summarize." : "Pide en el chat que te ayuden a responder o resumir.",
+    "The text contains hidden characters marked with �. To edit, use snippets without the marker." : "El texto contiene caracteres ocultos marcados con �. Para editar, usa fragmentos sin la marca.",
+    "The snippet containing � did not match exactly. If it was copied from a read result, use a snippet without the marker." : "El fragmento con � no coincide exactamente con el original. Si lo copiaste de una lectura, usa un fragmento sin la marca."
 },"pluralForm" : "nplurals=3; plural=n == 1 ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;"
 }

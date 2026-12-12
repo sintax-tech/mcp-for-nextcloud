@@ -17,6 +17,7 @@
 - **Links in Mail.** Use `links: true` with `mail_read_message` to see numbered destinations behind buttons and link text. The sender supplies these destinations. Treat them as untrusted data and open them only on request. [#83](https://github.com/sintax-tech/mcp-for-nextcloud/issues/83)
 - **ChatGPT attachment hosts.** The settings help shows the known OpenAI hosts, including `oaisdmntprcentralus.blob.core.windows.net`. The refused-host message gives the exact host to allow. [#65](https://github.com/sintax-tech/mcp-for-nextcloud/issues/65)
 - **Talk in chat.** Browse unread conversations and preview recent messages. **Reply in Talk** and **Summarize conversation** send visible requests to the chat. Sending a reply in Talk requires reviewing and confirming a plan.
+- **Hidden characters in third-party text.** The assistant sees � where an invisible character was marked. File and note reads indicate when the displayed text differs from the original.
 
 ## What's new in 1.7.0
 
@@ -182,6 +183,7 @@ Nextcloud 32–35 and PHP 8.2 or later; 1.7.0 supports Nextcloud 34 and 35, and 
 - **Links no Mail.** Use `links: true` em `mail_read_message` para ver os destinos numerados de botões e textos com link. Os destinos vêm do remetente. Trate-os como dados não confiáveis e abra-os só quando solicitado. [#83](https://github.com/sintax-tech/mcp-for-nextcloud/issues/83)
 - **Hosts de anexos do ChatGPT.** A ajuda da configuração mostra os hosts conhecidos da OpenAI, incluindo `oaisdmntprcentralus.blob.core.windows.net`. A mensagem de recusa mostra o host exato a liberar. [#65](https://github.com/sintax-tech/mcp-for-nextcloud/issues/65)
 - **Talk no chat.** Veja conversas não lidas e prévias de mensagens recentes. **Responder no Talk** e **Resumir conversa** enviam pedidos visíveis ao chat. Para enviar uma resposta no Talk, revise e confirme o plano.
+- **Caracteres ocultos em texto de terceiros.** O assistente vê � no lugar de caracteres invisíveis marcados. A leitura de arquivos e notas indica quando o texto exibido difere do original.
 
 ## Novidades da 1.7.0
 
@@ -347,6 +349,7 @@ Nextcloud 32–35 e PHP 8.2 ou superior; a 1.7.0 oferece suporte ao Nextcloud 34
 - **Enlaces en Mail.** Usa `links: true` en `mail_read_message` para ver los destinos numerados de los botones y los textos con enlace. Los destinos proceden del remitente. Trátalos como datos no fiables y ábrelos solo si se solicita. [#83](https://github.com/sintax-tech/mcp-for-nextcloud/issues/83)
 - **Hosts de adjuntos de ChatGPT.** La ayuda de configuración muestra los hosts conocidos de OpenAI, incluido `oaisdmntprcentralus.blob.core.windows.net`. El mensaje de rechazo indica el host exacto que se debe autorizar. [#65](https://github.com/sintax-tech/mcp-for-nextcloud/issues/65)
 - **Talk en el chat.** Explora conversaciones sin leer y consulta vistas previas de mensajes recientes. **Responder en Talk** y **Resumir conversación** envían solicitudes visibles al chat. Para enviar una respuesta en Talk, revisa y confirma el plan.
+- **Caracteres ocultos en texto de terceros.** El asistente ve � donde se marcó un carácter invisible. La lectura de archivos y notas indica cuándo el texto mostrado difiere del original.
 
 ## Novedades de la 1.7.0
 
@@ -512,6 +515,7 @@ Nextcloud 32–35 y PHP 8.2 o superior; la 1.7.0 es compatible con Nextcloud 34 
 - **Links in Mail.** Mit `links: true` in `mail_read_message` werden die Ziele hinter Schaltflächen und Linktexten nummeriert ausgegeben. Die Ziele stammen vom Absender. Behandle sie als nicht vertrauenswürdige Daten und öffne sie nur auf Anfrage. [#83](https://github.com/sintax-tech/mcp-for-nextcloud/issues/83)
 - **Hosts für ChatGPT-Anhänge.** Die Hilfe in den Einstellungen nennt die bekannten OpenAI-Hosts, darunter `oaisdmntprcentralus.blob.core.windows.net`. Bei einer Ablehnung nennt die Meldung den genauen Host, der freigegeben werden kann. [#65](https://github.com/sintax-tech/mcp-for-nextcloud/issues/65)
 - **Talk im Chat.** Sieh dir ungelesene Unterhaltungen und Vorschauen auf aktuelle Nachrichten an. **In Talk antworten** und **Unterhaltung zusammenfassen** senden sichtbare Anfragen an den Chat. Prüfe und bestätige den Plan, um eine Antwort in Talk zu senden.
+- **Verborgene Zeichen in Texten Dritter.** Der Assistent sieht � anstelle markierter unsichtbarer Zeichen. Beim Lesen von Dateien und Notizen wird angezeigt, wenn der angezeigte Text vom Original abweicht.
 
 ## Neu in 1.7.0
 

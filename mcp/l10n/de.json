@@ -3110,6 +3110,8 @@
     "Summary request sent to the chat." : "Zusammenfassungsanfrage an den Chat gesendet.",
     "This view is no longer active. Check the chat." : "Diese Ansicht ist nicht mehr aktiv. Prüfe den Chat.",
     "Messages are unavailable without tool access. Check the response in the chat." : "Nachrichten sind ohne Werkzeugzugriff nicht verfügbar. Prüfe die Antwort im Chat.",
-    "Ask in the chat to reply or summarize." : "Bitte im Chat darum, zu antworten oder zusammenzufassen."
+    "Ask in the chat to reply or summarize." : "Bitte im Chat darum, zu antworten oder zusammenzufassen.",
+    "The text contains hidden characters marked with �. To edit, use snippets without the marker." : "Der Text enthält verborgene Zeichen, die mit � markiert sind. Verwende zum Bearbeiten Abschnitte ohne Markierung.",
+    "The snippet containing � did not match exactly. If it was copied from a read result, use a snippet without the marker." : "Der Abschnitt mit � stimmt nicht exakt mit dem Original überein. Wenn er aus einem Leseergebnis stammt, verwende einen Abschnitt ohne Markierung."
 },"pluralForm" : "nplurals=2; plural=(n != 1);"
 }

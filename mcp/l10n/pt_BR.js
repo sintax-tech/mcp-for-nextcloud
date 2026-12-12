@@ -3162,6 +3162,8 @@ OC.L10N.register(
     "Summary request sent to the chat." : "Pedido de resumo enviado ao chat.",
     "This view is no longer active. Check the chat." : "Esta tela não está mais ativa. Confira o chat.",
     "Messages are unavailable without tool access. Check the response in the chat." : "As mensagens não estão disponíveis sem acesso às ferramentas. Confira a resposta no chat.",
-    "Ask in the chat to reply or summarize." : "Peça no chat para responder ou resumir."
+    "Ask in the chat to reply or summarize." : "Peça no chat para responder ou resumir.",
+    "The text contains hidden characters marked with �. To edit, use snippets without the marker." : "O texto contém caracteres ocultos marcados com �. Para editar, use trechos sem a marcação.",
+    "The snippet containing � did not match exactly. If it was copied from a read result, use a snippet without the marker." : "O trecho com � não corresponde exatamente ao original. Se foi copiado de uma resposta de leitura, use um trecho sem a marcação."
 },
 "nplurals=3; plural=(n == 0 || n == 1) ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;");

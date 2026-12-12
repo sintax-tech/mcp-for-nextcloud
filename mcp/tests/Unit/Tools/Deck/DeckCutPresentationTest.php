@@ -20,7 +20,6 @@ use OCA\Mcp\Modules\Deck\Presentation\DeckRefusalMessages as DeckMessages;
 use OCA\Mcp\Modules\Deck\Presentation\DeckPlans\DeckPlanRenderer;
 use OCA\Mcp\Modules\Deck\Failures\DeckRefusalException;
 use OCA\Mcp\Modules\Deck\DeckModule as DeckToolModule;
-use OCA\Mcp\Tests\Unit\Tools\Deck\DeckTestModule;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\Files\File;

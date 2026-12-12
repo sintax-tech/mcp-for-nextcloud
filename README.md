@@ -101,7 +101,7 @@ Backup paths shown below use the default name; a configured name replaces that r
 | **Notifications** (opt-in) | your own notifications as id, app and time, without marking them read (`notifications.read`) | dismiss one own notification (`notifications.dismiss`). In 1.6.0, send a notification to yourself (`notifications.send`). |
 | **Availability** (opt-in) | free/busy of up to 20 local accounts and suggested meeting times (`calendar.availability`); your own out-of-office absence (`availability.read`) | create or change your own absence (`availability.absence`); clearing an absence is not offered |
 | **User status** (opt-in) | your own configured status, not live presence (`status.read`) | set your own status type or message (`status.edit`) |
-| **Routines** (opt-in) | a read-only dossier for one meeting (`routines.prepare`) | a Talk room, agenda and event after one confirmation (`routines.meeting`); a Deck card from one email and its attachment (`routines.mailtask`) |
+| **Routines** (opt-in) | a read-only dossier for one meeting (`routines.prepare`). **My Day** (`routines_my_day`) · a read-only summary using each app’s read permission, with no separate grant | a Talk room, agenda and event after one confirmation (`routines.meeting`); a Deck card from one email and its attachment (`routines.mailtask`) |
 
 Moves between storage locations also require `files.move_across`. Nextcloud may copy the file and remove the source without sending it to the trash. A batch with a move between storage locations cannot be undone.
 
@@ -261,11 +261,12 @@ These tools read or change only the caller's own data. Every permission here is 
 
 ## Routines
 
-Each routine needs its own permission, denied by default, plus the permissions of every step it runs. A write routine runs its steps in a fixed order after one confirmation, stops at the first step that fails or is uncertain, and keeps what was created; the receipt lists it. There is no rollback and no retry, and no routine promises atomicity or invitation delivery.
+Each of the meeting and mail card routines needs its own permission, denied by default, plus the permissions of every step it runs. A write routine runs its steps in a fixed order after one confirmation, stops at the first step that fails or is uncertain, and keeps what was created; the receipt lists it. There is no rollback and no retry, and no routine promises atomicity or invitation delivery.
 
 - **Meeting** (`routines_create_meeting`, `routines.meeting`, plus `talk.create`, `talk.reply` and `calendar.create`): a new private Talk group room with up to 50 local participants, the agenda as its first message, then the calendar event with the room link. External and federated rooms are not supported. Invitations are sent only with `send_invitations: true`, and their delivery is not confirmed. Calling again creates another room. The tool appears only when Talk and Calendar are both enabled for the user.
 - **Mail card** (`routines_create_mail_card`, `routines.mailtask`, plus `mail.read`, `mail.save_attachments` and `deck.create`): one attachment is saved as a new file in the caller's Files, never overwriting one, then one Deck card is created with a private reference to the email and the file. The file is not shared with the board: sharing would disclose it to every board member and needs its own decision, so other readers of the board may not be able to open it. The plan names who reads the board, groups and teams as current and future members, and an audience that cannot be read counts as shared. If the card fails, the file stays. An integration test runs the whole routine in every CI cell, all of which run Mail and Deck together.
 - **Meeting preparation** (`routines_prepare_meeting`, `routines.prepare`): a read-only dossier of one event the caller can see, with at most 10 participants, a 30-day mail lookback and at most 20 emails, 20 cards, 20 files and 20 Mail folders. Each source needs its own permission; a source without it is named, without counts. Only links to this instance are followed. Cards found by assignment come from the first 20 assignment rows per participant, and the answer states that scope. The content is marked as untrusted data written by other people; it is not a complete record of each person.
+- **My Day** (`routines_my_day`). A read-only summary of Calendar, Tasks, Mail and Talk. Each section uses its app’s read permission. My Day has no separate grant.
 
 ## File hashes
 

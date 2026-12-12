@@ -363,6 +363,22 @@ test('invisible characters in actions or targets leave the reply in the chat', {
 	assert.equal(messages(view).length, 0)
 })
 
+test('joiners and soft hyphens remain in the displayed plan and require a manual reply', { skip }, async () => {
+	const view = mount()
+	await view.initialize({ locale: 'en' }, textMessages)
+	for (const [key, name] of [['a', 'می\u200Cخواهم'], ['b', '👨\u200D👩\u200D👧'], ['c', 'soft\u00ADhyphen']]) {
+		const target = '/Projects/' + name + '.txt'
+		view.notify('tool-result', replyPlan(key, target))
+		assert.equal(view.node('mcp-plan-card').hidden, false)
+		assert.ok(view.node('mcp-plan-rows').text.includes(target))
+		assert.equal(view.node('mcp-plan-reply-actions').hidden, true)
+		assert.equal(view.node('mcp-plan-confirmation').text, 'To confirm, reply in the chat.')
+		await view.node('mcp-plan-approve').click(trusted)
+		await view.node('mcp-plan-cancel').click(trusted)
+	}
+	assert.equal(messages(view).length, 0)
+})
+
 test('targets containing a localized quote boundary require a manual reply', { skip }, async () => {
 	for (const [locale, open, close] of [['en', '“', '”'], ['pt-BR', '“', '”'], ['es', '«', '»'], ['de', '„', '“']]) {
 		const view = mount()

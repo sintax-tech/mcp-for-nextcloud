@@ -97,10 +97,11 @@ final class WriteCardContractTest extends TestCase {
 		}
 	}
 
-	/** Format characters are neutralized only in the plan card projection. */
+	/** The projection marks hidden controls while preserving the characters used to display legitimate names. */
 	public function testOnlyThePlanCardProjectionMarksUnicodeFormatCharacters(): void {
 		$tool = 'files_create';
-		$plan = ['title' => "Create\u{200B} file", 'path' => "/Visible/Plan\u{E0041}\u{E0042}.txt"];
+		$name = "می\u{200C}خواهم 👨\u{200D}👩\u{200D}👧 soft\u{00AD}hyphen";
+		$plan = ['title' => "Create\u{200B} $name", 'path' => "/Visible/$name\u{E0041}\u{E0042}.txt\u{202E}"];
 		$renderer = (new ModuleBuilder($this))->build(\OCA\Mcp\Modules\Files\FilesModule::class);
 		$without = PlanRenderer::result($renderer, $tool, $plan, false, false);
 		$with = PlanRenderer::result($renderer, $tool, $plan, true, false);
@@ -109,9 +110,19 @@ final class WriteCardContractTest extends TestCase {
 		self::assertSame($without, $with);
 		self::assertSame($plan, $with['structuredContent']);
 		self::assertStringContainsString($plan['path'], $with['content'][0]['text']);
-		self::assertSame('**Create� file**', $card['title']);
-		self::assertStringContainsString('/Visible/Plan�.txt', self::rows($card, 'target'));
-		self::assertDoesNotMatchRegularExpression('/\p{Cf}/u', WriteCardResult::encode($card));
+		self::assertSame("**Create� $name**", $card['title']);
+		self::assertStringContainsString("/Visible/{$name}�.txt�", self::rows($card, 'target'));
+		self::assertDoesNotMatchRegularExpression('/[\x{E0041}\x{E0042}\x{200B}\x{202E}]/u', WriteCardResult::encode($card));
+	}
+
+	/** A run of hidden controls stops before any character that should survive in the card. */
+	public function testPlanCardPreservesOnlyTheInitialBomAndKeepsJoinersBetweenMarks(): void {
+		$card = PlanCard::make('plan', "\u{FEFF}Title\u{FEFF}", [
+			['kind' => 'diff', 'before' => "\u{FEFF}\u{FEFF}Text", 'after' => "\u{200B}\u{200C}\u{202E}\u{200D}\u{00AD}Text"],
+		]);
+		self::assertSame("\u{FEFF}Title�", $card['title']);
+		self::assertSame("\u{FEFF}�Text", $card['rows'][0]['before']);
+		self::assertSame("�\u{200C}�\u{200D}\u{00AD}Text", $card['rows'][0]['after']);
 	}
 
 	/** Inputs outside the rendered plan, workflow tokens and unreadable receipt data stay off the card. */

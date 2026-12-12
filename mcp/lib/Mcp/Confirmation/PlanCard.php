@@ -59,10 +59,10 @@ final class PlanCard {
 
 	/**
 	 * @param string $value display value from the plan
-	 * @return string display value with visible markers for runs of Unicode format characters
+	 * @return string display value with visible markers for format controls other than joiners, soft hyphens and an initial BOM
 	 */
 	private static function visibleText(string $value): string {
-		return preg_replace('/\p{Cf}+/u', "\u{FFFD}", $value) ?? $value;
+		return preg_replace('/(?:(?![\x{200C}\x{200D}\x{00AD}]|\A\x{FEFF})\p{Cf})+/u', "\u{FFFD}", $value) ?? $value;
 	}
 
 	/**

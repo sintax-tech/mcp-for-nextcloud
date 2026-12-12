@@ -76,7 +76,8 @@ final class AdminPanelRenderingTest extends TestCase {
 					                <span class="mcp-card-label" id="mcp-chat-attachments-title">Chat attachments</span>
 					                <label><input type="checkbox" id="mcp-chat-attachments-enabled"> Let the AI save files attached in the chat (needs the files.import_url permission per user)</label>
 					                <label for="mcp-chat-attachments-hosts">Allowed origins, one exact host name per line</label>
-					                <textarea id="mcp-chat-attachments-hosts" rows="3" spellcheck="false" aria-describedby="mcp-chat-attachments-info"></textarea>
+					                <textarea id="mcp-chat-attachments-hosts" rows="3" spellcheck="false" aria-describedby="mcp-chat-attachments-hosts-hint mcp-chat-attachments-info"></textarea>
+					                <span class="mcp-hint" id="mcp-chat-attachments-hosts-hint">OpenAI attachment hosts include files.oaiusercontent.com, sdmntprcentralus.oaiusercontent.com, oaisdmntprcentralus.blob.core.windows.net. If a host is refused, the error shows the exact name to allow.</span>
 					                <span>
 					                    <label for="mcp-chat-attachments-limit">Largest attachment</label>
 					                    <input type="number" id="mcp-chat-attachments-limit" class="mcp-checkout-limit" min="1" max="512" step="1" inputmode="numeric">

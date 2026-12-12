@@ -38,7 +38,7 @@ function mcpMailCard(data) {
 	if (args.unread === true && args.has_attachments === true || args.unread === false) filter = null
 	else if (args.unread === true) filter = 'unread'
 	else if (args.has_attachments === true) filter = 'attachments'
-	const subject = (args.subject ?? '').replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, '')
+	const subject = data.searchText ?? ''
 	return { data, folder: exactFolder, filter, subject, locked: false }
 }
 
@@ -116,6 +116,8 @@ function mountMcpMail() {
 		} else {
 			content.replaceChildren(mcpMailToolbar(data, view), mcpMailList(data, view), mcpMailPager(data, view))
 			if (data.skippedCount) content.append(mcpMailNode('p', 'mcp-muted', t('Some folders were skipped by Mail.')))
+			content.append(mcpMailNode('p', 'mail-inbox-note mcp-muted',
+				t('Open a message to read it here. Replying, archiving or marking a message goes through a plan and confirmation in chat.')))
 		}
 		const target = focusId && byId(focusId)
 		if (target && !target.disabled) target.focus()

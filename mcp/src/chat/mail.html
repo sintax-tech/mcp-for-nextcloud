@@ -23,20 +23,22 @@ SPDX-License-Identifier: AGPL-3.0-or-later AND Apache-2.0
 		.mail-rows, .mail-attachments { padding: 0; list-style: none; }
 		.mail-rows { max-block-size: 22em; overflow-y: auto; }
 		.mail-rows li { border-block-end: 1px solid var(--mcp-line); }
-		.mail-row { display: grid; width: 100%; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto; gap: 0.65em; align-items: baseline; min-height: 3em; padding: 0.6em 0.5em; background: transparent; border-radius: 0; text-align: start; }
+		.mail-row { display: grid; width: 100%; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) 9.75em; gap: 0.65em; align-items: baseline; min-height: 3em; padding: 0.6em 0.5em; background: transparent; border-radius: 0; text-align: start; }
 		.mail-row:not(button) { font-size: 0.875em; }
 		.mail-row[aria-disabled="true"] { color: inherit; }
 		.mail-row[data-unread="true"] .mail-from, .mail-row[data-unread="true"] .mail-subject { font-weight: 650; }
 		.mail-subject > .mcp-muted { font-weight: 400; }
 		.mail-from { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 		.mail-row[data-unread="true"] .mail-from::before { content: ''; display: inline-block; width: 0.48em; height: 0.48em; margin-inline-end: 0.4em; vertical-align: 0.08em; background: var(--mcp-brand-color); border-radius: 50%; }
-		.mail-when { display: flex; gap: 0.3em; align-items: center; font-variant-numeric: tabular-nums; }
+		.mail-when { display: flex; gap: 0.3em; align-items: center; justify-content: flex-end; font-variant-numeric: tabular-nums; }
 		.mail-pager { margin-block-start: 0.55em; }
+		.mail-inbox-note { margin-block-start: 0.65em; }
 		.mail-visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 		.mail-meta { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0.1em 0.65em; margin-block: 0.5em; font-size: 0.875em; }
 		.mail-meta dt { color: var(--mcp-muted); }
 		.mail-body { padding: 0.8em; max-block-size: 22em; overflow-y: auto; border: 1px solid var(--mcp-line); border-radius: var(--mcp-radius); white-space: pre-wrap; unicode-bidi: plaintext; }
-		.mail-notice { padding: 0.5em 0.7em; margin-block: 0.65em; background: var(--mcp-surface); border-radius: var(--mcp-radius); }
+		.mail-notice { display: flex; align-items: flex-start; gap: 0.5em; padding: 0.5em 0.7em; margin-block: 0.65em; background: #fff4d5; color: #593600; border-inline-start: 0.2em solid #9a6000; border-radius: var(--mcp-radius); font-size: 0.875em; }
+		:root[data-theme="dark"] .mail-notice { background: #342611; color: #ffdb8c; border-inline-start-color: #d4a252; }
 		.mail-attachments { display: grid; gap: 0.35em; margin-block: 0.5em; }
 		.mail-attachment { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.35em 0.6em; border-block-end: 1px solid var(--mcp-line); padding-block-end: 0.3em; }
 		.mail-attachment-name { display: flex; align-items: center; gap: 0.4em; }
@@ -62,6 +64,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later AND Apache-2.0
 		<span data-i18n="Search by subject"></span><span data-i18n="Search"></span>
 		<span data-i18n="Previous page"></span><span data-i18n="Next page"></span><span data-i18n="Messages on this page: %s"></span>
 		<span data-i18n="Some folders were skipped by Mail."></span>
+		<span data-i18n="Open a message to read it here. Replying, archiving or marking a message goes through a plan and confirmation in chat."></span>
 		<span data-i18n="No messages"></span><span data-i18n="No subject"></span><span data-i18n="Unknown sender"></span>
 		<span data-i18n="Conversation"></span><span data-i18n="Only part of this conversation is shown."></span><span data-i18n="Back to messages"></span>
 		<span data-i18n="Message #%s"></span><span data-i18n="From"></span><span data-i18n="Recipients"></span><span data-i18n="Date"></span><span data-i18n="Message body"></span>

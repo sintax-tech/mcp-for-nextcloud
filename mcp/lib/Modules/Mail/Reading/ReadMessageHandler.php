@@ -70,7 +70,16 @@ final class ReadMessageHandler {
 		$html = trim($plain) === '' && ($imap->jsonSerialize()['hasHtmlBody'] ?? false) === true
 			? (string)$imap->getHtmlBody((int)$message->getId()) : null;
 		$attachments = array_values(is_array($imap->getAttachments()) ? $imap->getAttachments() : []);
-		$row = $this->rows->summary($message, (int)$account->getId());
+		$parts = array_slice($attachments, 0, self::MAX_ATTACHMENTS);
+		$accountId = (int)$account->getId();
+		$maxChars = (int)($arguments['max_chars'] ?? self::DEFAULT_MAX_CHARS);
+		if ($chatApps) {
+			[$row, $card] = $this->rows->summaryAndCard($message, $accountId, detail: true);
+			[$body, $cardBody] = MailBodyText::withCard($plain, $html, $maxChars);
+		} else {
+			$row = $this->rows->summary($message, $accountId);
+			$body = MailBodyText::from($plain, $html, $maxChars);
+		}
 		unset($row['preview']);
 		$row += [
 			'bcc' => $this->rows->addresses($message->getBcc()),
@@ -79,16 +88,16 @@ final class ReadMessageHandler {
 			'inReplyTo' => MailRows::text((string)($message->getInReplyTo() ?? '')),
 			'encrypted' => (bool)$imap->isEncrypted(),
 			'signed' => (bool)$imap->isSigned(),
-			'body' => MailBodyText::from($plain, $html, (int)($arguments['max_chars'] ?? self::DEFAULT_MAX_CHARS)),
+			'body' => $body,
 			'attachmentCount' => count($attachments),
 			'attachments' => array_map(static fn (array $attachment): array => [
 				'id' => MailRows::text((string)($attachment['id'] ?? '')),
 				'name' => isset($attachment['fileName']) ? MailRows::text((string)$attachment['fileName']) : null,
 				'mimeType' => MailRows::text((string)($attachment['mime'] ?? '')),
 				'size' => isset($attachment['size']) ? (int)$attachment['size'] : null,
-			], array_slice($attachments, 0, self::MAX_ATTACHMENTS)),
+			], $parts),
 		];
 		$result = $this->answer->message($row);
-		return $chatApps ? MailView::message($result, $row, (string)$message->getSubject(), $attachments) : $result;
+		return $chatApps ? MailView::message($result, $card, $cardBody, $parts, count($attachments)) : $result;
 	}
 }

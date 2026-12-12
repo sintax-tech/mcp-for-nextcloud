@@ -8,7 +8,9 @@ declare(strict_types=1);
 namespace OCA\Mcp\Modules\Mail\Presentation;
 
 use OCA\Mcp\Mcp\Apps\{ChatAppResources, ToolUi};
+use OCA\Mcp\Modules\Mail\Locating\MailMessageScope;
 use OCA\Mcp\Modules\Mail\Reading\MailAttachmentPreflight;
+use OCA\Mcp\Platform\Text\VisibleText;
 
 /** Projects admitted Mail results for display. The original JSON stays available to the model and legacy clients. */
 final class MailView {
@@ -22,77 +24,77 @@ final class MailView {
 
 	/**
 	 * @param array<string,mixed> $result original answer
-	 * @param array<string,mixed> $page admitted folders, rows and cursor
+	 * @param MailMessageScope $scope admitted folders with their original names
+	 * @param list<array<string,mixed>> $rows projected message summaries
+	 * @param string|null $nextCursor cursor from the admitted page
 	 * @param array{tool:string, arguments:array<string,mixed>} $navigation validated original query to replay with the cursor
 	 * @return array<string,mixed> answer with its inbox projection
 	 */
-	public static function inbox(array $result, array $page, array $navigation): array {
+	public static function inbox(array $result, MailMessageScope $scope, array $rows, ?string $nextCursor, array $navigation): array {
 		return self::attach($result, 'inbox', [
 			'folders' => array_map(static fn (array $folder): array => [
 				'mailboxId' => $folder['mailboxId'],
-				'path' => self::text($folder['path']),
-			], $page['folders']),
-			'skippedCount' => count($page['skippedFolders']),
-			'messages' => array_map(self::summary(...), $page['messages']),
-			'count' => $page['count'],
-			'nextCursor' => $page['nextCursor'],
+				'path' => self::text((string)$folder['mailbox']->getName()),
+			], $scope->folders),
+			'skippedCount' => count($scope->skipped),
+			'messages' => $rows,
+			'count' => count($rows),
+			'nextCursor' => $nextCursor,
 			'navigation' => $navigation,
+			'searchText' => self::text($navigation['arguments']['subject'] ?? null),
 		]);
 	}
 
 	/**
 	 * @param array<string,mixed> $result original answer
-	 * @param array<string,mixed> $thread admitted thread summaries and truncation
+	 * @param list<array<string,mixed>> $rows projected thread summaries
+	 * @param bool $truncated whether the text result was truncated
 	 * @return array<string,mixed> answer with its thread projection
 	 */
-	public static function thread(array $result, array $thread): array {
+	public static function thread(array $result, array $rows, bool $truncated): array {
 		return self::attach($result, 'thread', [
-			'messages' => array_map(self::summary(...), $thread['messages']),
-			'truncated' => $thread['truncated'],
+			'messages' => $rows,
+			'truncated' => $truncated,
 		]);
 	}
 
 	/**
 	 * @param array<string,mixed> $result original answer
-	 * @param array<string,mixed> $row admitted message with bounded body and attachments
-	 * @param string $subject original subject, inspected before text cleanup
-	 * @param list<array<string,mixed>> $attachments original attachment metadata in the same order as the answer
+	 * @param array<string,mixed> $card projected header fields
+	 * @param array{text:string,truncated:bool} $body projected body from the admitted message
+	 * @param list<array<string,mixed>> $attachments bounded original attachment metadata sent to the text answer
+	 * @param int $attachmentCount total attachments on the admitted message
 	 * @return array<string,mixed> answer with its message projection
 	 */
-	public static function message(array $result, array $row, string $subject, array $attachments): array {
-		$canRequest = self::safeTarget($subject);
+	public static function message(array $result, array $card, array $body, array $attachments, int $attachmentCount): array {
 		$parts = [];
-		foreach ($row['attachments'] as $index => $part) {
-			$id = (string)($attachments[$index]['id'] ?? '');
-			$name = (string)($attachments[$index]['fileName'] ?? '');
+		foreach ($attachments as $attachment) {
+			$id = (string)($attachment['id'] ?? '');
+			$name = (string)($attachment['fileName'] ?? '');
 			$parts[] = [
-				'id' => self::text($part['id']),
-				'name' => self::text($part['name']),
-				'size' => $part['size'],
-				'canRequest' => $canRequest && MailAttachmentPreflight::validId($id) && self::safeTarget($name),
+				'id' => self::text($id),
+				'name' => self::text($name),
+				'size' => isset($attachment['size']) ? (int)$attachment['size'] : null,
+				'canRequest' => $card['canRequest'] && MailAttachmentPreflight::validId($id) && self::safeTarget($name),
 			];
 		}
 		return self::attach($result, 'message', [
-			'message' => self::summary($row) + [
-				'to' => self::addresses($row['to']),
-				'body' => [
-					'text' => self::text($row['body']['text'], multiline: true),
-					'truncated' => $row['body']['truncated'],
-				],
+			'message' => $card + [
+				'body' => ['text' => $body['text'], 'truncated' => $body['truncated']],
 				'attachments' => $parts,
-				'attachmentCount' => $row['attachmentCount'],
-				'canRequest' => $canRequest,
+				'attachmentCount' => $attachmentCount,
 			],
 		]);
 	}
 
 	/**
-	 * @param array<string,mixed> $row admitted summary or full message
+	 * @param array<string,mixed> $row admitted summary with original header values
+	 * @param bool $detail whether to include recipients and the action state for a full message
 	 * @return array<string,mixed> display fields shared by lists and the reader
 	 */
-	private static function summary(array $row): array {
-		$preview = self::text($row['preview'] ?? null);
-		return [
+	public static function summary(array $row, bool $detail = false): array {
+		$preview = $detail ? '' : self::text($row['preview']);
+		$card = [
 			'id' => $row['id'],
 			'mailboxId' => $row['mailboxId'],
 			'subject' => self::text($row['subject']),
@@ -102,6 +104,10 @@ final class MailView {
 			'hasAttachments' => $row['hasAttachments'],
 			'preview' => mb_strlen($preview) > self::MAX_PREVIEW ? mb_substr($preview, 0, self::MAX_PREVIEW - 1) . '…' : $preview,
 		];
+		return $detail ? $card + [
+			'to' => self::addresses($row['to']),
+			'canRequest' => self::safeTarget($row['subject']),
+		] : $card;
 	}
 
 	/**
@@ -116,13 +122,11 @@ final class MailView {
 	}
 
 	/**
-	 * @param string|null $value untrusted plain text from the existing answer
-	 * @param bool $multiline whether to keep the line breaks and tabs of the body
-	 * @return string display text without controls or Unicode formatting characters
+	 * @param string|null $value untrusted header or folder text before legacy cleanup
+	 * @return string bounded display text with visible markers for invisible controls
 	 */
-	private static function text(?string $value, bool $multiline = false): string {
-		$pattern = $multiline ? '/[\\p{Cf}\\p{Zl}\\p{Zp}]|[^\\P{Cc}\\n\\t]/u' : '/[\\p{Cc}\\p{Cf}\\p{Zl}\\p{Zp}]/u';
-		return preg_replace($pattern, '', mb_scrub($value ?? '', 'UTF-8')) ?? '';
+	private static function text(?string $value): string {
+		return VisibleText::markControls(mb_substr(mb_scrub($value ?? '', 'UTF-8'), 0, MailRows::MAX_TEXT));
 	}
 
 	/**

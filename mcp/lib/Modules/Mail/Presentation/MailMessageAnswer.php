@@ -36,19 +36,20 @@ final class MailMessageAnswer {
 	 * @return array<string,mixed> MCP result
 	 */
 	public function page(MailMessageScope $scope, array $page, ?array $navigation = null): array {
+		[$rows, $cards] = $this->rows->page($page['messages'], $navigation !== null);
 		$data = [
 			'untrustedMailData' => true,
 			'notice' => MailMessages::UNTRUSTED_NOTICE,
 			'folders' => array_map(fn (array $folder): array => ['accountId' => $folder['accountId'], 'mailboxId' => $folder['mailboxId'], 'path' => $folder['path'],
 				'url' => $this->rows->mailboxUrl($folder['mailboxId'])], $scope->folders),
 			'skippedFolders' => $scope->skipped,
-			'messages' => array_map(fn (array $item): array => $this->rows->summary($item['message'], $item['accountId']), $page['messages']),
+			'messages' => $rows,
 			'count' => count($page['messages']),
 			'hasMore' => $page['hasMore'],
 			'nextCursor' => $page['nextCursor'],
 		];
 		$result = ToolResult::json($data);
-		return $navigation === null ? $result : MailView::inbox($result, $data, $navigation);
+		return $navigation === null ? $result : MailView::inbox($result, $scope, $cards, $page['nextCursor'], $navigation);
 	}
 
 	/**
@@ -71,10 +72,10 @@ final class MailMessageAnswer {
 	 * @param int $messageId the message the thread was asked for
 	 * @param int $total messages of the thread in the cache
 	 * @param list<array<string, mixed>> $rows the rows returned, newest first
-	 * @param bool $chatApps whether to include the thread card
+	 * @param list<array<string,mixed>>|null $cards corresponding card rows, if Chat Apps is enabled
 	 * @return array<string,mixed> MCP result
 	 */
-	public function thread(int $messageId, int $total, array $rows, bool $chatApps = false): array {
+	public function thread(int $messageId, int $total, array $rows, ?array $cards = null): array {
 		$data = [
 			'untrustedMailData' => true,
 			'notice' => MailMessages::UNTRUSTED_NOTICE,
@@ -85,6 +86,6 @@ final class MailMessageAnswer {
 			'truncated' => count($rows) < $total,
 		];
 		$result = ToolResult::json($data);
-		return $chatApps ? MailView::thread($result, $data) : $result;
+		return $cards === null ? $result : MailView::thread($result, $cards, $data['truncated']);
 	}
 }

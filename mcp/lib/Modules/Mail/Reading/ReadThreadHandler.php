@@ -65,7 +65,9 @@ final class ReadThreadHandler {
 		usort($thread, static fn (object $a, object $b): int => [(int)$b->getSentAt(), (int)$b->getId()] <=> [(int)$a->getSentAt(), (int)$a->getId()]);
 		$limit = (int)($arguments['limit'] ?? self::DEFAULT_LIMIT);
 		$accountId = (int)$account->getId();
-		return $this->answer->thread((int)$message->getId(), count($thread),
-			array_map(fn (object $item): array => $this->rows->summary($item, $accountId), array_slice($thread, 0, $limit)), $chatApps);
+		$messageId = (int)$message->getId();
+		$items = array_map(static fn (object $item): array => ['message' => $item, 'accountId' => $accountId], array_slice($thread, 0, $limit));
+		[$rows, $cards] = $this->rows->page($items, $chatApps);
+		return $this->answer->thread($messageId, count($thread), $rows, $chatApps ? $cards : null);
 	}
 }

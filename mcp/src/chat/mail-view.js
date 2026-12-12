@@ -5,6 +5,7 @@
  */
 
 const mcpMailIcons = {
+	alert: 'M13 14H11V10H13M13 18H11V16H13M1 21H23L12 2Z',
 	previous: 'M15.41 16.58L10.83 12 15.41 7.41 14 6 8 12 14 18Z',
 	next: 'M8.59 16.58L13.17 12 8.59 7.41 10 6 16 12 10 18Z',
 	attachment: 'M16.5 6V17.5A4 4 0 0 1 12.5 21.5A4 4 0 0 1 8.5 17.5V5A2.5 2.5 0 0 1 11 2.5A2.5 2.5 0 0 1 13.5 5V15.5A1 1 0 0 1 12.5 16.5A1 1 0 0 1 11.5 15.5V6H10V15.5A2.5 2.5 0 0 0 12.5 18A2.5 2.5 0 0 0 15 15.5V5A4 4 0 0 0 11 1A4 4 0 0 0 7 5V17.5A5.5 5.5 0 0 0 12.5 23A5.5 5.5 0 0 0 18 17.5V6Z',
@@ -208,7 +209,9 @@ function mcpMailDetail(message, view) {
 	body.setAttribute('aria-label', t('Message body'))
 	section.append(heading, mcpMailNode('p', 'mcp-muted', t('Message #%s').replace('%s', String(message.id))), meta, body)
 	if (message.body.truncated) section.append(mcpMailNode('p', 'mcp-muted', t('The message body was shortened.')))
-	section.append(mcpMailNode('p', 'mail-notice mcp-muted', t('The content comes from the sender. Remote images are blocked.')))
+	const notice = mcpMailNode('p', 'mail-notice')
+	notice.append(mcpMailIcon('alert'), mcpMailNode('span', '', t('The content comes from the sender. Remote images are blocked.')))
+	section.append(notice)
 	if (message.attachments.length) section.append(mcpMailAttachments(message, view))
 	const actions = mcpMailNode('div', 'mail-actions')
 	if (view.canRequest) {
@@ -230,7 +233,7 @@ function mcpMailAttachments(message, view) {
 	const list = mcpMailNode('ul', 'mail-attachments')
 	for (const [index, part] of message.attachments.entries()) {
 		const item = mcpMailNode('li', 'mail-attachment')
-		const name = part.name || t('Attachment %s').replace('%s', part.id)
+		const name = part.name || t('Attachment %s').replace('%s', () => part.id)
 		const label = mcpMailNode('span', 'mail-attachment-name')
 		label.append(mcpMailIcon('attachment'), mcpMailNode('bdi', '', name))
 		if (Number.isFinite(part.size)) {

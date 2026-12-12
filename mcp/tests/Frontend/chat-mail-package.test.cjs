@@ -29,7 +29,8 @@ const message = {
 }
 const detail = (fields = {}) => payload({ mode: 'message', message: { ...message, ...fields } })
 const page = (navigation, messages, nextCursor = null, folders = [{ mailboxId: 5, path: 'INBOX' }]) =>
-	payload({ mode: 'inbox', navigation, messages, folders, nextCursor, count: messages.length, skippedCount: 0 })
+	payload({ mode: 'inbox', navigation, messages, folders, nextCursor, count: messages.length, skippedCount: 0,
+		searchText: navigation.arguments.subject ?? '' })
 const sent = (view) => view.messages.filter(({ method }) => method === 'ui/message')
 
 test('folder search and filters replace the query while Next and Previous retain every filter and cursor', { skip }, async () => {
@@ -82,6 +83,9 @@ test('sender content is inert and trusted sends contain only a fixed request and
 	assert.equal(view.get('mail-body').textContent, maliciousText)
 	assert.deepEqual(view.descendants(view.get('mail-body')), [])
 	assert(!view.descendants(view.get('mail-content')).some(({ tag }) => ['a', 'img', 'script'].includes(tag)))
+	const notice = view.descendants(view.get('mail-content')).find(({ className }) => className === 'mail-notice')
+	assert.equal(notice.children[0].getAttribute('aria-hidden'), 'true')
+	assert.match(notice.textContent, /The content comes from the sender/)
 	view.get('mail-reply').emit('click', { isTrusted: false })
 	assert.equal(sent(view).length, 0)
 	view.press('mail-reply')
@@ -122,6 +126,28 @@ test('missing capabilities, invisible targets and invalid part IDs leave no corr
 	assert.equal(view.get('mail-save-1'), undefined)
 })
 
+test('Persian and joined emoji stay visible while invisible target characters suppress actions', { skip }, async () => {
+	const persian = 'می\u200Cخواهم'
+	const family = '👨\u200D👩\u200D👧'
+	for (const subject of [persian, family]) {
+		const view = await startReadView(html(), detail({ subject, body: { text: persian + '\n' + family } }), allTools)
+		assert.equal(view.get('mail-heading').textContent, subject)
+		assert.equal(view.get('mail-body').textContent, persian + '\n' + family)
+		assert.equal(view.get('mail-reply'), undefined)
+		assert.equal(view.get('mail-forward'), undefined)
+		assert.equal(view.get('mail-save-0'), undefined)
+		assert.equal(sent(view).length, 0)
+	}
+})
+
+test('an unnamed attachment shows its identifier literally', { skip }, async () => {
+	const id = "$&$'$" + String.fromCharCode(96)
+	const view = await startReadView(html(), detail({ attachments: [{ id, canRequest: false }] }), allTools)
+	const label = view.descendants(view.get('mail-content')).find(({ className }) => className === 'mail-attachment-name')
+	assert.equal(label.textContent, 'Attachment ' + id)
+	assert.equal(view.get('mail-save-0'), undefined)
+})
+
 test('a cancelled read ignores a late result and an expired message button cannot target a replacement card', { skip }, async () => {
 	const navigation = { tool: listTool, arguments: { mailbox_id: 5 } }
 	const view = await startReadView(html(), page(navigation, [row]), allTools)
@@ -147,11 +173,15 @@ test('a cancelled read ignores a late result and an expired message button canno
 
 test('four locales translate all message controls and preserve data in visible user requests', { skip }, async () => {
 	const labels = ['Reply', 'Responder', 'Responder', 'Antworten']
+	const notes = ['Open a message to read it here.', 'Abra a mensagem para lê-la aqui.',
+		'Abre un mensaje para leerlo aquí.', 'Öffne eine Nachricht, um sie hier zu lesen.']
 	for (const [index, locale] of ['en', 'pt-BR', 'es', 'de'].entries()) {
 		const view = await startReadView(html(), detail(), allTools, locale)
 		assert.equal(view.get('mail-reply').textContent, labels[index])
 		view.press('mail-save-0')
 		assert.match(view.last.params.content[0].text, /2\.1.*123/)
 		if (index > 0) assert.doesNotMatch(view.last.params.content[0].text, /I want to/)
+		const inbox = await startReadView(html(), page({ tool: listTool, arguments: { mailbox_id: 5 } }, [row]), allTools, locale)
+		assert(inbox.get('mail-content').textContent.includes(notes[index]))
 	}
 })

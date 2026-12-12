@@ -80,9 +80,10 @@ final class MailChatContractTest extends TestCase {
 		$world = new MailScopeWorld($this);
 		$world->app->withMessage(1, [
 			'id' => 51,
-			'html' => "<p>One\u{0007}\u{200B}\u{202E}\u{E0041}\u{2060} two</p>"
+			'html' => "<p>One\u{0007}|\u{200B}|\u{202E}|\u{E0041}|\u{2060} two</p>"
 				. '<img src="https://tracker.example.invalid/trace"><script>alert(1)</script><a href="https://example.invalid">Link</a>',
-			'from' => [["Sender\u{200B}", 'sender@example.invalid']],
+			'from' => [["Sender\u{202E}", "sender\u{200B}@example.invalid"]],
+			'to' => [["First\u{2028}Last", 'recipient@example.invalid']],
 			'attachmentList' => [
 				['id' => '2.1', 'fileName' => 'safe.pdf'],
 				['id' => '2.2', 'fileName' => "invi\u{202E}sible.pdf"],
@@ -93,18 +94,58 @@ final class MailChatContractTest extends TestCase {
 		$registry = $this->registry($world);
 		$result = $this->call($world, $registry, 'mail_read_message', ['message_id' => 51]);
 		$card = $result['structuredContent']['mail']['message'];
-		self::assertSame("One two\n\nLink", $card['body']['text']);
-		self::assertSame('Sender', $card['from'][0]['name']);
-		self::assertSame(['safe.pdf', 'invisible.pdf', 'tainted-id.pdf'], array_column($card['attachments'], 'name'));
+		self::assertSame("One�|�|�|�|� two\n\nLink", $card['body']['text']);
+		self::assertSame(['name' => 'Sender�', 'email' => 'sender�@example.invalid'], $card['from'][0]);
+		self::assertSame('First�Last', $card['to'][0]['name']);
+		self::assertSame(['safe.pdf', 'invi�sible.pdf', 'tainted-id.pdf'], array_column($card['attachments'], 'name'));
+		self::assertSame(['2.1', '2.2', '3�'], array_column($card['attachments'], 'id'));
 		self::assertSame([true, false, false], array_column($card['attachments'], 'canRequest'));
 		self::assertTrue($card['canRequest']);
 		$unsafe = $this->call($world, $registry, 'mail_read_message', ['message_id' => 52])['structuredContent']['mail']['message'];
-		self::assertSame('About payment', $unsafe['subject']);
+		self::assertSame('Abo�ut payment�', $unsafe['subject']);
 		self::assertFalse($unsafe['canRequest']);
 
 		$hidden = $this->call($world, $registry, 'mail_read_message', ['message_id' => 60]);
 		self::assertSame($this->call($world, $registry, 'mail_read_message', ['message_id' => 65535]), $hidden);
 		self::assertArrayNotHasKey('structuredContent', $hidden);
+	}
+
+	/** @return void The view preserves text shaping across folders, summaries, threads, headers and bodies. */
+	public function testNeutralizedViewsPreserveShapingAndRespectTheBodyLimit(): void {
+		$world = new MailScopeWorld($this);
+		$persian = "می\u{200C}خواهم";
+		$family = "👨\u{200D}👩\u{200D}👧";
+		$hyphen = "soft\u{00AD}hyphen";
+		$initialBom = "\u{FEFF}";
+		$world->app->withFolder(11, ['id' => 1, 'name' => "INBOX\u{202E} $persian"]);
+		$world->app->withMessage(1, [
+			'id' => 51, 'threadRootId' => '<shared@example.com>', 'subject' => $persian,
+			'preview' => "$family\u{2029}$hyphen",
+			'from' => [[$persian, 'sender@example.invalid']],
+			'body' => "$initialBom$hyphen\r\n\t$family\u{FEFF}!",
+			'attachmentList' => [['id' => '2', 'fileName' => "$hyphen.pdf"]],
+		]);
+		$world->app->withMessage(1, ['id' => 52, 'body' => "abc\u{200B}\u{200B}\u{200B}outside"]);
+		$registry = $this->registry($world);
+
+		$inbox = $this->call($world, $registry, 'mail_list_messages', ['mailbox_id' => 1])['structuredContent']['mail'];
+		self::assertSame("INBOX� $persian", $inbox['folders'][0]['path']);
+		$summary = array_column($inbox['messages'], null, 'id')[51];
+		self::assertSame($persian, $summary['subject']);
+		self::assertSame($persian, $summary['from'][0]['name']);
+		self::assertSame($family . '�' . $hyphen, $summary['preview']);
+		$thread = $this->call($world, $registry, 'mail_read_thread', ['message_id' => 51])['structuredContent']['mail'];
+		self::assertSame($summary, array_column($thread['messages'], null, 'id')[51]);
+
+		$card = $this->call($world, $registry, 'mail_read_message', ['message_id' => 51])['structuredContent']['mail']['message'];
+		self::assertSame($persian, $card['subject']);
+		self::assertSame("$initialBom$hyphen\n\t$family" . '�!', $card['body']['text']);
+		self::assertSame("$hyphen.pdf", $card['attachments'][0]['name']);
+		self::assertFalse($card['canRequest']);
+		self::assertFalse($card['attachments'][0]['canRequest']);
+
+		$bounded = $this->call($world, $registry, 'mail_read_message', ['message_id' => 52, 'max_chars' => 6]);
+		self::assertSame(['text' => 'abc�', 'truncated' => true], $bounded['structuredContent']['mail']['message']['body']);
 	}
 
 	/**

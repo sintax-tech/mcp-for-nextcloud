@@ -62,7 +62,8 @@ final class CheckoutReceiptTest extends FilesToolsTestCase {
 		if ($method === 'json') {
 			$this->tree->afterWrite = function (string $path) use ($absolute): void {
 				if ($path === $absolute) {
-					$this->tree->ownerName = "\xFF";
+					// A native ETag is an opaque value, kept exact until the checkout receipt is encoded.
+					$this->tree->nodes[$path]['etag'] = "\xFF";
 				}
 			};
 		}

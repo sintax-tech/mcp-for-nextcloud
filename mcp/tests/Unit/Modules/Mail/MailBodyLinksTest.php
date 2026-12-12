@@ -7,7 +7,9 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Unit\Modules\Mail;
 
+use OCA\Mcp\L10n\Translator;
 use OCA\Mcp\Modules\Mail\Presentation\MailBodyLinks;
+use OCA\Mcp\Tests\Unit\L10n\JsonL10n;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -17,11 +19,11 @@ final class MailBodyLinksTest extends TestCase {
 	public function testButtonsAndLabelsAreNumberedByTheirDestination(): void {
 		$html = '<p><a class="button" href="https://example.test/report?x=1&amp;y=2"><span>Open report</span></a> '
 			. '<a href="https://example.test/report?x=1&amp;y=2">Click here</a> '
-			. '<a href="http://example.test/help">http://example.test/help</a> '
+			. '<a href="http://example.test/help">&nbsp;http://example.test/help&#x202F;</a> '
 			. '<a href="MAILTO:support@example.test">Email us</a>'
 			. '<img src="https://example.test/pixel.gif"></p>';
-		$body = MailBodyLinks::from('Plain MIME part', $html, 200);
-		self::assertSame('Open report [1] Click here [1] http://example.test/help Email us [2]', $body['text']);
+		$body = MailBodyLinks::fromHtml($html, 200);
+		self::assertSame("Open report [1] Click here [1] http://example.test/help\u{202F} Email us [2]", $body['text']);
 		self::assertSame([
 			['number' => 1, 'url' => 'https://example.test/report?x=1&y=2'],
 			['number' => 2, 'url' => 'MAILTO:support@example.test'],
@@ -40,20 +42,29 @@ final class MailBodyLinksTest extends TestCase {
 		yield 'scheme-relative' => ['//example.test/invoice'];
 		yield 'missing host' => ['https:///invoice'];
 		yield 'literal control' => ["https://example.test/a\x01b"];
+		yield 'literal newline' => ["https://example.test/a\nb"];
+		yield 'literal tab' => ["https://example.test/a\tb"];
 		yield 'literal NUL' => ["https://example.test/a\0b"];
 		yield 'numeric control' => ['https://example.test/a&#1;b'];
+		yield 'numeric newline' => ['https://example.test/a&#13;&#10;b'];
 		yield 'numeric NUL' => ['https://example.test/a&#x0000;b'];
 		yield 'named control' => ['https://example.test/a&NewLine;b'];
+		yield 'named delimiter' => ['https:&sol;&sol;example.test/'];
+		yield 'would decode again' => ['https://example.test/&amp;sol;'];
 		yield 'bidi' => ["https://example.test/a\u{202E}b"];
 		yield 'format control' => ['https://example.test/a&#x200b;b'];
 		yield 'markup' => ['https://example.test/&lt;b&gt;'];
 		yield 'too long' => ['https://example.test/' . str_repeat('a', MailBodyLinks::MAX_URL_BYTES)];
+		yield 'mailto recipient control' => ['mailto:note%00@example.test'];
+		yield 'mailto subject control' => ['mailto:note@example.test?subject=hello%0D%0Aworld'];
+		yield 'mailto header name control' => ['mailto:note@example.test?sub%0Aject=hello'];
+		yield 'mailto header format control' => ['mailto:note@example.test?cc=copy%EF%BB%BF@example.test'];
 	}
 
 	/** @return void Discard a bad destination without inventing a cleaned URL or losing its label. */
 	#[DataProvider('rejectedUrls')]
 	public function testASuspectDestinationIsCountedAndOmitted(string $url): void {
-		$body = MailBodyLinks::from('', '<a href="' . $url . '">Open</a>', 200);
+		$body = MailBodyLinks::fromHtml('<a href="' . $url . '">Open</a>', 200);
 		self::assertSame('Open', $body['text']);
 		self::assertSame([], $body['links']);
 		self::assertSame(1, $body['discardedLinkCount']);
@@ -63,7 +74,7 @@ final class MailBodyLinksTest extends TestCase {
 	public function testLinksFollowOnlyCompleteReferencesWithinTheBodyLimit(): void {
 		$html = '<p>[2] Café <a href="https://example.test/a">First</a> '
 			. '<a href="https://example.test/b">Second</a></p>';
-		$body = MailBodyLinks::from('', $html, mb_strlen('[2] Café First [1] Second ['));
+		$body = MailBodyLinks::fromHtml($html, mb_strlen('[2] Café First [1] Second ['));
 		self::assertSame('[2] Café First [1] Second', $body['text']);
 		self::assertSame([['number' => 1, 'url' => 'https://example.test/a']], $body['links']);
 		self::assertSame(mb_strlen('[2] Café First [1] Second [2]'), $body['totalChars']);
@@ -79,7 +90,7 @@ final class MailBodyLinksTest extends TestCase {
 			$html .= '<p><a href="https://example.test/' . $number . '">Link ' . $number . '</a></p>';
 		}
 		$html .= '<p><a href="https://example.test/1">Again</a></p>';
-		$body = MailBodyLinks::from('', $html, 4000);
+		$body = MailBodyLinks::fromHtml($html, 4000);
 		self::assertCount(MailBodyLinks::MAX_LINKS, $body['links']);
 		self::assertStringEndsWith('Link 51' . "\n\n" . 'Again [1]', $body['text']);
 		self::assertSame(0, $body['discardedLinkCount']);
@@ -88,11 +99,44 @@ final class MailBodyLinksTest extends TestCase {
 		self::assertStringContainsString('50-link limit', $body['linkNotice']);
 	}
 
-	/** @return void Plain-text messages keep their text and have no extracted destinations. */
-	public function testPlainTextNeedsNoHtmlPart(): void {
-		$body = MailBodyLinks::from('Read https://example.test/', null, 200);
-		self::assertSame('Read https://example.test/', $body['text']);
-		self::assertSame('plain', $body['format']);
-		self::assertSame([], $body['links']);
+	/** @return void Only the body may carry percent-encoded line breaks; ordinary prefilled fields are reported as data. */
+	public function testMailtoMayPrefillFieldsAndCarryALineBreakInTheBody(): void {
+		$html = '<a href="mailto:note@example.test?bcc=copy@example.test&amp;subject=Hello&amp;BODY=One%0D%0ATwo">Compose</a>';
+		$body = MailBodyLinks::fromHtml($html, 200);
+		self::assertSame('Compose [1]', $body['text']);
+		self::assertSame([['number' => 1, 'url' => 'mailto:note@example.test?bcc=copy@example.test&subject=Hello&BODY=One%0D%0ATwo']], $body['links']);
+		self::assertStringContainsString('can prefill to, cc, bcc, subject and body', $body['linkNotice']);
+	}
+
+	/** @return iterable<string, array{string, string}> fallback image label by request language */
+	public static function imageLabels(): iterable {
+		yield 'English' => ['en', 'image'];
+		yield 'Portuguese' => ['pt_BR', 'imagem'];
+		yield 'Spanish' => ['es', 'imagen'];
+		yield 'German' => ['de', 'Bild'];
+	}
+
+	/** @return void Image buttons use their alt text or the localized label, and never contribute their src as a destination. */
+	#[DataProvider('imageLabels')]
+	public function testImageButtonsHaveALabel(string $language, string $label): void {
+		Translator::use(new JsonL10n($language));
+		try {
+			$html = '<a href="https://example.test/a"><img alt="&nbsp;Open &amp; view " src="https://example.test/pixel"></a> '
+				. '<a href="https://example.test/b"><img alt="&nbsp;"></a>';
+			$body = MailBodyLinks::fromHtml($html, 200);
+			self::assertSame("Open & view [1] $label [2]", $body['text']);
+			self::assertSame(['https://example.test/a', 'https://example.test/b'], array_column($body['links'], 'url'));
+		} finally {
+			Translator::reset();
+		}
+	}
+
+	/** @return void Control markers protect href validation without changing legitimate text shaping in the body. */
+	public function testBodyKeepsJoinersSoftHyphenAndOnlyTheInitialBom(): void {
+		$html = "<p>\u{FEFF}می\u{200C}خواهم 👨\u{200D}👩\u{200D}👧 soft\u{00AD}hyphen "
+			. "a\u{200B}\u{200C}\u{202E}b c\u{FEFF}d A\0B &#1; C \u{FFFD}</p>";
+		$body = MailBodyLinks::fromHtml($html, 200);
+		self::assertSame("\u{FEFF}می\u{200C}خواهم 👨\u{200D}👩\u{200D}👧 soft\u{00AD}hyphen "
+			. "a\u{FFFD}\u{200C}\u{FFFD}b c\u{FFFD}d AB &#1; C \u{FFFD}", $body['text']);
 	}
 }

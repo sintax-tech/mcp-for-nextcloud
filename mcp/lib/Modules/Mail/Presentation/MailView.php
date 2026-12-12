@@ -61,7 +61,7 @@ final class MailView {
 	/**
 	 * @param array<string,mixed> $result original answer
 	 * @param array<string,mixed> $card projected header fields
-	 * @param array{text:string,truncated:bool} $body projected body from the admitted message
+	 * @param array{text:string,truncated:bool,links?:list<array{number:int,url:string}>} $body projected body from the admitted message
 	 * @param list<array<string,mixed>> $attachments bounded original attachment metadata sent to the text answer
 	 * @param int $attachmentCount total attachments on the admitted message
 	 * @return array<string,mixed> answer with its message projection
@@ -80,7 +80,7 @@ final class MailView {
 		}
 		return self::attach($result, 'message', [
 			'message' => $card + [
-				'body' => ['text' => $body['text'], 'truncated' => $body['truncated']],
+				'body' => $body,
 				'attachments' => $parts,
 				'attachmentCount' => $attachmentCount,
 			],

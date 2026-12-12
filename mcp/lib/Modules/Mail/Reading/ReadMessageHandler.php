@@ -8,8 +8,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Modules\Mail\Reading;
 
 use OCA\Mcp\Modules\Mail\Integration\MailBodyReader;
-use OCA\Mcp\Modules\Mail\Presentation\MailBodyLinks;
-use OCA\Mcp\Modules\Mail\Presentation\MailBodyText;
+use OCA\Mcp\Modules\Mail\Integration\MailMessageBody;
 use OCA\Mcp\Modules\Mail\Presentation\MailMessageAnswer;
 use OCA\Mcp\Modules\Mail\Locating\MailMessageLocator;
 use OCA\Mcp\Modules\Mail\Presentation\MailMessageRows;
@@ -67,22 +66,16 @@ final class ReadMessageHandler {
 		$account = $found['account'];
 		$message = $found['message'];
 		$imap = $this->reader->read($userId, $account, $found['mailbox'], $message);
-		$plain = (string)$imap->getPlainBody();
-		$links = ($arguments['links'] ?? false) === true;
-		$html = ($links || trim($plain) === '') && ($imap->jsonSerialize()['hasHtmlBody'] ?? false) === true
-			? (string)$imap->getHtmlBody((int)$message->getId()) : null;
+		$maxChars = (int)($arguments['max_chars'] ?? self::DEFAULT_MAX_CHARS);
+		[$body, $cardBody] = MailMessageBody::project($imap, $message, $maxChars, ($arguments['links'] ?? false) === true, $chatApps);
 		$attachments = array_values(is_array($imap->getAttachments()) ? $imap->getAttachments() : []);
 		$parts = array_slice($attachments, 0, self::MAX_ATTACHMENTS);
 		$accountId = (int)$account->getId();
-		$maxChars = (int)($arguments['max_chars'] ?? self::DEFAULT_MAX_CHARS);
 		if ($chatApps) {
 			[$row, $card] = $this->rows->summaryAndCard($message, $accountId, detail: true);
-			[$body, $cardBody] = MailBodyText::withCard($plain, $html, $maxChars);
 		} else {
 			$row = $this->rows->summary($message, $accountId);
-			$body = MailBodyText::from($plain, $html, $maxChars);
 		}
-		$body = $links ? MailBodyLinks::from($plain, $html, $maxChars) : $body;
 		unset($row['preview']);
 		$row += [
 			'bcc' => $this->rows->addresses($message->getBcc()),

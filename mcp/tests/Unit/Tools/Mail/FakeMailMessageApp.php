@@ -154,7 +154,8 @@ final class FakeMailMessageApp extends FakeMailApp {
 	 *
 	 * @param int $mailboxId folder id
 	 * @param array<string, mixed> $fields id, uid, subject, sentAt, from, to, cc, seen, flagged, attachments,
-	 *     messageId, threadRootId, preview, body, html, plainBody (when both parts exist), size (RFC822.SIZE), serverMessageId,
+	 *     messageId, threadRootId, preview, body, html (sanitized), rawHtml (the original, null if unavailable),
+	 *     plainBody (when both parts exist), size (RFC822.SIZE), serverMessageId,
 	 *     replyTo (the Reply-To of the envelope, label and email pairs; default none),
 	 *     structure (the BODYSTRUCTURE, a FakeMimePart), attachmentContents (decoded content by part number) and
 	 *     serverFlags (the IMAP flags on the server, lower case; default: from seen and flagged)
@@ -705,16 +706,34 @@ final class FakeMailMessageApp extends FakeMailApp {
 	 * @return object the double
 	 */
 	private function imapMessage(array $row): object {
-		return new RecordingDouble('IMAPMessage', [
-			'getPlainBody' => static fn (): string => $row['plainBody'] ?? ($row['html'] === null ? $row['body'] : ''),
+		$raw = array_key_exists('rawHtml', $row) ? $row['rawHtml'] : $row['html'];
+		$hasHtml = $row['html'] !== null || is_string($raw);
+		$methods = new RecordingDouble('IMAPMessage', [
+			'getPlainBody' => static fn (): string => $row['plainBody'] ?? ($hasHtml ? '' : $row['body']),
 			'getHtmlBody' => static fn (int $id): string => (string)$row['html'],
-			'jsonSerialize' => static fn (): array => ['hasHtmlBody' => $row['html'] !== null],
+			'jsonSerialize' => static fn (): array => ['hasHtmlBody' => $hasHtml],
 			'getAttachments' => static fn (): array => $row['attachmentList'],
 			'getReplyTo' => fn (): object => $this->addressList($row['replyTo'] ?? []),
 			'getMessageId' => static fn (): string => $row['serverMessageId'] ?? (string)$row['messageId'],
 			'isEncrypted' => static fn (): bool => false,
 			'isSigned' => static fn (): bool => false,
 		], $this->journal);
+		return new class($methods, $raw) {
+			/** A public typed field like the native IMAP message; uninitialized if the raw part cannot be read. */
+			public string $htmlMessage;
+
+			/** @param RecordingDouble $methods native method double @param string|null $raw original MIME HTML */
+			public function __construct(private RecordingDouble $methods, ?string $raw) {
+				if ($raw !== null) {
+					$this->htmlMessage = $raw;
+				}
+			}
+
+			/** @param string $name native method @param list<mixed> $arguments method arguments @return mixed native result */
+			public function __call(string $name, array $arguments): mixed {
+				return $this->methods->$name(...$arguments);
+			}
+		};
 	}
 
 	/**

@@ -260,6 +260,60 @@ final class MailMessageToolsTest extends TestCase {
 		$this->assertSame([...$read, ...$read, ...$read], $this->app->imapCommands());
 	}
 
+	/** @return void Read original destinations on the already-fetched message before the Mail sanitizer rewrites them. */
+	public function testLinksComeFromTheOriginalMimePart(): void {
+		$this->app->withMessage(1, [
+			'id' => 83,
+			'rawHtml' => "<a href=\"https://example.test/x\ny\">Newline</a> "
+				. "<a href=\"https://example.test/x\ty\">Tab</a> "
+				. '<a href="cid:inline-part">Inline</a> <a href="javascript:example">Script scheme</a> '
+				. '<a href="data:text/plain,example">Data scheme</a> <a href="//example.test/relative">Relative</a> '
+				. '<a href="https://example.test/valid">Valid</a>',
+			'html' => '<a href="https://example.test/x%20y">Newline</a> '
+				. '<a href="https://example.test/x%20y">Tab</a> '
+				. '<a href="https://cloud.example.test/mail/attachment">Inline</a> '
+				. '<a>Script scheme</a> <a>Data scheme</a> <a href="https://example.test/relative">Relative</a> '
+				. '<a href="https://example.test/valid">Valid</a>',
+		]);
+		$body = $this->call('mail_read_message', ['message_id' => 83, 'links' => true])['message']['body'];
+		$this->assertSame('Newline Tab Inline Script scheme Data scheme Relative Valid [1]', $body['text']);
+		$this->assertSame([['number' => 1, 'url' => 'https://example.test/valid']], $body['links']);
+		$this->assertSame(6, $body['discardedLinkCount']);
+		$this->assertNotContains('IMAPMessage::getHtmlBody', $this->app->serviceCalls());
+		$this->assertSame(['imap:status', 'imap:fetch:envelope,size', 'imap:status(selected)', 'imap:body', 'imap:logout'], $this->app->imapCommands());
+	}
+
+	/** @return void A missing or unparseable raw part uses the normal body without extracting any purified destinations. */
+	public function testAbsentOrTooDeepRawHtmlFallsBackToTheNormalBody(): void {
+		$tooDeep = '<p>Visible prefix</p>' . str_repeat('<div>', 300) . '<p>Visible deep text</p>' . str_repeat('</div>', 300);
+		foreach ([84 => null, 85 => $tooDeep] as $id => $raw) {
+			$this->app->withMessage(1, [
+				'id' => $id,
+				'rawHtml' => $raw,
+				'html' => '<p><a href="https://example.test/purified">Normal text</a></p>',
+			]);
+			$legacy = $this->call('mail_read_message', ['message_id' => $id])['message']['body'];
+			$body = $this->call('mail_read_message', ['message_id' => $id, 'links' => true])['message']['body'];
+			$this->assertSame('Normal text', $legacy['text']);
+			$this->assertSame($legacy + [
+				'links' => [],
+				'discardedLinkCount' => 0,
+				'linksTruncated' => false,
+				'linkNotice' => 'Links are unavailable for this message.',
+			], $body);
+		}
+	}
+
+	/** @return void Plain-text-only messages have no HTML links to extract. */
+	public function testPlainTextNeedsNoHtmlPart(): void {
+		$this->app->withMessage(1, ['id' => 86, 'body' => 'Read https://example.test/']);
+		$body = $this->call('mail_read_message', ['message_id' => 86, 'links' => true])['message']['body'];
+		$this->assertSame('Read https://example.test/', $body['text']);
+		$this->assertSame('plain', $body['format']);
+		$this->assertSame([], $body['links']);
+		$this->assertNotContains('IMAPMessage::getHtmlBody', $this->app->serviceCalls());
+	}
+
 	/**
 	 * A message whose whole size is over the budget is refused after the metadata FETCH only: its content is never
 	 * fetched, whatever its parts would claim.

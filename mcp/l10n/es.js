@@ -2877,7 +2877,6 @@ OC.L10N.register(
     "Chat attachments" : "Adjuntos del chat",
     "Let the AI save files attached in the chat (needs the files.import_url permission per user)" : "Permitir que la IA guarde archivos adjuntados en el chat (requiere el permiso files.import_url por usuario)",
     "Allowed origins, one exact host name per line" : "Orígenes permitidos, un nombre de host exacto por línea",
-    "OpenAI attachment hosts include %s. If a host is refused, the error shows the exact name to allow." : "Entre los hosts de adjuntos de OpenAI están %s. Si se rechaza un host, el error muestra el nombre exacto que se debe autorizar.",
     "Largest attachment" : "Adjunto más grande",
     "A proxy is configured in config.php, so the downloaded address could not be verified." : "Hay un proxy configurado en config.php, así que no se podría verificar la dirección descargada.",
     "The diagnostics event log is on in config.php and would record the download link." : "El registro de eventos de diagnóstico está activado en config.php y registraría el enlace de descarga.",

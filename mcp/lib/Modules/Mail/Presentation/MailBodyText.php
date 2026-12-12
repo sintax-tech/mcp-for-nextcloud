@@ -127,7 +127,7 @@ final class MailBodyText {
 	 * @param string $text source plain text in either presentation
 	 * @return string valid UTF-8 with Unix line endings
 	 */
-	private static function normalizeLines(string $text): string {
+	public static function normalizeLines(string $text): string {
 		return str_replace(["\r\n", "\r"], "\n", mb_scrub($text, 'UTF-8'));
 	}
 }

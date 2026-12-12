@@ -2875,7 +2875,6 @@
     "Chat attachments" : "Anexos do chat",
     "Let the AI save files attached in the chat (needs the files.import_url permission per user)" : "Permitir que a IA salve arquivos anexados no chat (exige a permissão files.import_url por usuário)",
     "Allowed origins, one exact host name per line" : "Origens permitidas, um nome de host exato por linha",
-    "OpenAI attachment hosts include %s. If a host is refused, the error shows the exact name to allow." : "Entre os hosts de anexos da OpenAI estão %s. Se um host for recusado, o erro mostra o nome exato a liberar.",
     "Largest attachment" : "Maior anexo",
     "A proxy is configured in config.php, so the downloaded address could not be verified." : "Há um proxy configurado no config.php, então o endereço baixado não poderia ser verificado.",
     "The diagnostics event log is on in config.php and would record the download link." : "O log de eventos de diagnóstico está ligado no config.php e registraria o link de download.",

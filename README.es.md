@@ -41,6 +41,7 @@ Deja que Claude y otros clientes MCP trabajen con tus archivos, notas, calendari
 | ![Bandeja de entrada de correo (Claro)](docs/images/1.7.1/mail-inbox-light.png) | ![Bandeja de entrada de correo (Oscuro)](docs/images/1.7.1/mail-inbox-dark.png) |
 | ![Lectura de correo (Claro)](docs/images/1.7.1/mail-message-light.png) | ![Lectura de correo (Oscuro)](docs/images/1.7.1/mail-message-dark.png) |
 | ![Conversaciones sin leer y mensajes recientes de Talk (Claro)](docs/images/1.7.1/talk-light.png) | ![Conversaciones sin leer y mensajes recientes de Talk (Oscuro)](docs/images/1.7.1/talk-dark.png) |
+| ![Mi día (Claro)](docs/images/1.7.1/my-day-light.png) | ![Mi día (Oscuro)](docs/images/1.7.1/my-day-dark.png) |
 
 ## Novedades de la 1.7.0
 

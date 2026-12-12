@@ -41,6 +41,7 @@ Claude und andere MCP-Clients arbeiten mit deinen Dateien, Notizen, Kalendern, K
 | ![E-Mail-Posteingang (Hell)](docs/images/1.7.1/mail-inbox-light.png) | ![E-Mail-Posteingang (Dunkel)](docs/images/1.7.1/mail-inbox-dark.png) |
 | ![E-Mail-Nachricht (Hell)](docs/images/1.7.1/mail-message-light.png) | ![E-Mail-Nachricht (Dunkel)](docs/images/1.7.1/mail-message-dark.png) |
 | ![Ungelesene Unterhaltungen und aktuelle Nachrichten in Talk (Hell)](docs/images/1.7.1/talk-light.png) | ![Ungelesene Unterhaltungen und aktuelle Nachrichten in Talk (Dunkel)](docs/images/1.7.1/talk-dark.png) |
+| ![Mein Tag (Hell)](docs/images/1.7.1/my-day-light.png) | ![Mein Tag (Dunkel)](docs/images/1.7.1/my-day-dark.png) |
 
 ## Neu in 1.7.0
 

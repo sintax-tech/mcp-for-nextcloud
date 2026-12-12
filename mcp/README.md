@@ -30,6 +30,7 @@ The exact URL of the instance appears on the administration and personal pages.
 | ![Mail inbox (Light)](../docs/images/1.7.1/mail-inbox-light.png) | ![Mail inbox (Dark)](../docs/images/1.7.1/mail-inbox-dark.png) |
 | ![Mail message (Light)](../docs/images/1.7.1/mail-message-light.png) | ![Mail message (Dark)](../docs/images/1.7.1/mail-message-dark.png) |
 | ![Unread Talk conversations and recent messages (Light)](../docs/images/1.7.1/talk-light.png) | ![Unread Talk conversations and recent messages (Dark)](../docs/images/1.7.1/talk-dark.png) |
+| ![My day (Light)](../docs/images/1.7.1/my-day-light.png) | ![My day (Dark)](../docs/images/1.7.1/my-day-dark.png) |
 
 ## What's new in 1.7.0
 

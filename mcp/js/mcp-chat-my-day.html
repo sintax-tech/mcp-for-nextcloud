@@ -168,7 +168,10 @@ button.mcp-primary:hover:not(:disabled, [aria-disabled="true"]) { text-decoratio
 			color: var(--mcp-accent);
 			font-weight: 600;
 		}
-		.myday-more:hover:not(:disabled) { background: var(--mcp-surface); text-decoration: underline; }
+		button.myday-more:hover:not(:disabled, [aria-disabled="true"]) {
+			background: transparent;
+			text-decoration: underline;
+		}
 		.myday-footer { border-top: 1px solid var(--mcp-line); padding-top: 0.7em; }
 		@media (max-width: 560px) {
 			.myday-grid { grid-template-columns: 1fr; }
@@ -233,6 +236,11 @@ button.mcp-primary:hover:not(:disabled, [aria-disabled="true"]) { text-decoratio
 		<span data-i18n="No tasks due"></span>
 		<span data-i18n="No unread mail"></span>
 		<span data-i18n="No unread conversations"></span>
+		<span data-i18n="Calendar results are incomplete."></span>
+		<span data-i18n="Task results are incomplete."></span>
+		<span data-i18n="Unread mail previews are unavailable."></span>
+		<span data-i18n="Some unread mail previews are unavailable."></span>
+		<span data-i18n="Talk results are incomplete."></span>
 		<span data-i18n="All day"></span>
 		<span data-i18n="Free"></span>
 		<span data-i18n="Informational"></span>
@@ -262,7 +270,7 @@ button.mcp-primary:hover:not(:disabled, [aria-disabled="true"]) { text-decoratio
 		<span data-i18n="Cancelled"></span>
 	</template>
 	<script type="application/json" id="mcp-branding">{}</script>
-	<script type="application/json" id="mcp-translations">{"pt-BR":{"My day":"Meu dia","Calendar":"Calendário","View calendar":"Ver agenda","Tasks":"Tarefas","View tasks":"Ver tarefas","Unread mail":"E-mails não lidos","View inbox":"Ver caixa","Talk":"Talk","View conversations":"Ver conversas","The card is unavailable. Check the response in the chat.":"O cartão está indisponível. Veja a resposta no chat.","Each block appears only with the app’s read permission; without it, the block shows as not available.":"Cada bloco só aparece com a permissão de leitura daquele app; sem ela, o bloco fica como não disponível.","Not available":"Não disponível","No events today":"Sem compromissos hoje","No tasks due":"Sem tarefas pendentes","No unread mail":"Sem e-mails não lidos","No unread conversations":"Sem conversas não lidas","All day":"Dia inteiro","Free":"Livre","Informational":"Informativo","You participate":"Você participa","Event without details":"Evento sem detalhes","overdue":"atrasada","today":"hoje","yesterday":"ontem","(no subject)":"(sem assunto)","{count} mention":"{count} menção","{count} mentions":"{count} menções","{count}+ mentions":"{count}+ menções","{count} unread":"{count} não lidas","{count}+ unread":"{count}+ não lidas","{count} unread message":"{count} mensagem não lida","{count} unread messages":"{count} mensagens não lidas","Unread conversation":"Conversa não lida","Mentions checked only in recent unread messages.":"Menções verificadas apenas nas mensagens não lidas recentes.","Show my calendar for today":"Quero ver a agenda de hoje","Show my tasks":"Quero ver as minhas tarefas","Show my inbox":"Quero ver a minha caixa de entrada","Show my unread Talk conversations":"Quero ver as minhas conversas não lidas no Talk","Sending…":"Enviando…","Request sent to the chat.":"Pedido enviado ao chat.","The host refused the message. Try again or reply in the chat.":"O cliente recusou a mensagem. Tente novamente ou responda no chat.","Delivery could not be verified. Check the chat before trying again.":"Não foi possível verificar o envio. Confira o chat antes de tentar novamente.","Cancelled":"Cancelado"},"es":{"My day":"Mi día","Calendar":"Calendario","View calendar":"Ver calendario","Tasks":"Tareas","View tasks":"Ver tareas","Unread mail":"Correo sin leer","View inbox":"Ver bandeja","Talk":"Talk","View conversations":"Ver conversaciones","The card is unavailable. Check the response in the chat.":"La tarjeta no está disponible. Consulta la respuesta en el chat.","Each block appears only with the app’s read permission; without it, the block shows as not available.":"Cada bloque solo aparece con el permiso de lectura de esa app; sin él, el bloque figura como no disponible.","Not available":"No disponible","No events today":"Sin eventos hoy","No tasks due":"Sin tareas pendientes","No unread mail":"Sin correo sin leer","No unread conversations":"Sin conversaciones sin leer","All day":"Todo el día","Free":"Libre","Informational":"Informativo","You participate":"Participas","Event without details":"Evento sin detalles","overdue":"atrasada","today":"hoy","yesterday":"ayer","(no subject)":"(sin asunto)","{count} mention":"{count} mención","{count} mentions":"{count} menciones","{count}+ mentions":"{count}+ menciones","{count} unread":"{count} sin leer","{count}+ unread":"{count}+ sin leer","{count} unread message":"{count} mensaje sin leer","{count} unread messages":"{count} mensajes sin leer","Unread conversation":"Conversación sin leer","Mentions checked only in recent unread messages.":"Menciones revisadas solo en los mensajes recientes sin leer.","Show my calendar for today":"Quiero ver la agenda de hoy","Show my tasks":"Quiero ver mis tareas","Show my inbox":"Quiero ver mi bandeja de entrada","Show my unread Talk conversations":"Quiero ver mis conversaciones no leídas en Talk","Sending…":"Enviando…","Request sent to the chat.":"Solicitud enviada al chat.","The host refused the message. Try again or reply in the chat.":"El cliente rechazó el mensaje. Inténtalo de nuevo o responde en el chat.","Delivery could not be verified. Check the chat before trying again.":"No se pudo verificar el envío. Revisa el chat antes de volver a intentarlo.","Cancelled":"Cancelado"},"de":{"My day":"Mein Tag","Calendar":"Kalender","View calendar":"Kalender ansehen","Tasks":"Aufgaben","View tasks":"Aufgaben ansehen","Unread mail":"Ungelesene E-Mails","View inbox":"Posteingang ansehen","Talk":"Talk","View conversations":"Unterhaltungen ansehen","The card is unavailable. Check the response in the chat.":"Die Karte ist nicht verfügbar. Sieh dir die Antwort im Chat an.","Each block appears only with the app’s read permission; without it, the block shows as not available.":"Jeder Block erscheint nur mit der Leseberechtigung dieser App; ohne sie wird der Block als nicht verfügbar angezeigt.","Not available":"Nicht verfügbar","No events today":"Heute keine Termine","No tasks due":"Keine fälligen Aufgaben","No unread mail":"Keine ungelesenen E-Mails","No unread conversations":"Keine ungelesenen Unterhaltungen","All day":"Ganztägig","Free":"Frei","Informational":"Informativ","You participate":"Du nimmst teil","Event without details":"Termin ohne Details","overdue":"überfällig","today":"heute","yesterday":"gestern","(no subject)":"(kein Betreff)","{count} mention":"{count} Erwähnung","{count} mentions":"{count} Erwähnungen","{count}+ mentions":"{count}+ Erwähnungen","{count} unread":"{count} ungelesen","{count}+ unread":"{count}+ ungelesen","{count} unread message":"{count} ungelesene Nachricht","{count} unread messages":"{count} ungelesene Nachrichten","Unread conversation":"Ungelesene Unterhaltung","Mentions checked only in recent unread messages.":"Erwähnungen wurden nur in den letzten ungelesenen Nachrichten geprüft.","Show my calendar for today":"Zeig mir meinen Kalender für heute","Show my tasks":"Zeig mir meine Aufgaben","Show my inbox":"Zeig mir meinen Posteingang","Show my unread Talk conversations":"Zeig mir meine ungelesenen Talk-Unterhaltungen","Sending…":"Wird gesendet…","Request sent to the chat.":"Anfrage an den Chat gesendet.","The host refused the message. Try again or reply in the chat.":"Der Client hat die Nachricht abgelehnt. Versuche es erneut oder antworte im Chat.","Delivery could not be verified. Check the chat before trying again.":"Der Versand konnte nicht bestätigt werden. Prüfe den Chat, bevor du es erneut versuchst.","Cancelled":"Abgebrochen"}}</script>
+	<script type="application/json" id="mcp-translations">{"pt-BR":{"My day":"Meu dia","Calendar":"Calendário","View calendar":"Ver agenda","Tasks":"Tarefas","View tasks":"Ver tarefas","Unread mail":"E-mails não lidos","View inbox":"Ver caixa","Talk":"Talk","View conversations":"Ver conversas","The card is unavailable. Check the response in the chat.":"O cartão está indisponível. Veja a resposta no chat.","Each block appears only with the app’s read permission; without it, the block shows as not available.":"Cada bloco só aparece com a permissão de leitura daquele app; sem ela, o bloco fica como não disponível.","Not available":"Não disponível","No events today":"Sem compromissos hoje","No tasks due":"Sem tarefas pendentes","No unread mail":"Sem e-mails não lidos","No unread conversations":"Sem conversas não lidas","Calendar results are incomplete.":"Os resultados da agenda estão incompletos.","Task results are incomplete.":"Os resultados de tarefas estão incompletos.","Unread mail previews are unavailable.":"As prévias dos e-mails não lidos estão indisponíveis.","Some unread mail previews are unavailable.":"Algumas prévias dos e-mails não lidos estão indisponíveis.","Talk results are incomplete.":"Os resultados do Talk estão incompletos.","All day":"Dia inteiro","Free":"Livre","Informational":"Informativo","You participate":"Você participa","Event without details":"Evento sem detalhes","overdue":"atrasada","today":"hoje","yesterday":"ontem","(no subject)":"(sem assunto)","{count} mention":"{count} menção","{count} mentions":"{count} menções","{count}+ mentions":"{count}+ menções","{count} unread":"{count} não lidas","{count}+ unread":"{count}+ não lidas","{count} unread message":"{count} mensagem não lida","{count} unread messages":"{count} mensagens não lidas","Unread conversation":"Conversa não lida","Mentions checked only in recent unread messages.":"Menções verificadas apenas nas mensagens não lidas recentes.","Show my calendar for today":"Quero ver a agenda de hoje","Show my tasks":"Quero ver as minhas tarefas","Show my inbox":"Quero ver a minha caixa de entrada","Show my unread Talk conversations":"Quero ver as minhas conversas não lidas no Talk","Sending…":"Enviando…","Request sent to the chat.":"Pedido enviado ao chat.","The host refused the message. Try again or reply in the chat.":"O cliente recusou a mensagem. Tente novamente ou responda no chat.","Delivery could not be verified. Check the chat before trying again.":"Não foi possível verificar o envio. Confira o chat antes de tentar novamente.","Cancelled":"Cancelado"},"es":{"My day":"Mi día","Calendar":"Calendario","View calendar":"Ver calendario","Tasks":"Tareas","View tasks":"Ver tareas","Unread mail":"Correo sin leer","View inbox":"Ver bandeja","Talk":"Talk","View conversations":"Ver conversaciones","The card is unavailable. Check the response in the chat.":"La tarjeta no está disponible. Consulta la respuesta en el chat.","Each block appears only with the app’s read permission; without it, the block shows as not available.":"Cada bloque solo aparece con el permiso de lectura de esa app; sin él, el bloque figura como no disponible.","Not available":"No disponible","No events today":"Sin eventos hoy","No tasks due":"Sin tareas pendientes","No unread mail":"Sin correo sin leer","No unread conversations":"Sin conversaciones sin leer","Calendar results are incomplete.":"Los resultados del calendario están incompletos.","Task results are incomplete.":"Los resultados de tareas están incompletos.","Unread mail previews are unavailable.":"Las vistas previas del correo no leído no están disponibles.","Some unread mail previews are unavailable.":"Algunas vistas previas del correo no leído no están disponibles.","Talk results are incomplete.":"Los resultados de Talk están incompletos.","All day":"Todo el día","Free":"Libre","Informational":"Informativo","You participate":"Participas","Event without details":"Evento sin detalles","overdue":"atrasada","today":"hoy","yesterday":"ayer","(no subject)":"(sin asunto)","{count} mention":"{count} mención","{count} mentions":"{count} menciones","{count}+ mentions":"{count}+ menciones","{count} unread":"{count} sin leer","{count}+ unread":"{count}+ sin leer","{count} unread message":"{count} mensaje sin leer","{count} unread messages":"{count} mensajes sin leer","Unread conversation":"Conversación sin leer","Mentions checked only in recent unread messages.":"Menciones revisadas solo en los mensajes recientes sin leer.","Show my calendar for today":"Quiero ver la agenda de hoy","Show my tasks":"Quiero ver mis tareas","Show my inbox":"Quiero ver mi bandeja de entrada","Show my unread Talk conversations":"Quiero ver mis conversaciones no leídas en Talk","Sending…":"Enviando…","Request sent to the chat.":"Solicitud enviada al chat.","The host refused the message. Try again or reply in the chat.":"El cliente rechazó el mensaje. Inténtalo de nuevo o responde en el chat.","Delivery could not be verified. Check the chat before trying again.":"No se pudo verificar el envío. Revisa el chat antes de volver a intentarlo.","Cancelled":"Cancelado"},"de":{"My day":"Mein Tag","Calendar":"Kalender","View calendar":"Kalender ansehen","Tasks":"Aufgaben","View tasks":"Aufgaben ansehen","Unread mail":"Ungelesene E-Mails","View inbox":"Posteingang ansehen","Talk":"Talk","View conversations":"Unterhaltungen ansehen","The card is unavailable. Check the response in the chat.":"Die Karte ist nicht verfügbar. Sieh dir die Antwort im Chat an.","Each block appears only with the app’s read permission; without it, the block shows as not available.":"Jeder Block erscheint nur mit der Leseberechtigung dieser App; ohne sie wird der Block als nicht verfügbar angezeigt.","Not available":"Nicht verfügbar","No events today":"Heute keine Termine","No tasks due":"Keine fälligen Aufgaben","No unread mail":"Keine ungelesenen E-Mails","No unread conversations":"Keine ungelesenen Unterhaltungen","Calendar results are incomplete.":"Die Kalenderergebnisse sind unvollständig.","Task results are incomplete.":"Die Aufgabenergebnisse sind unvollständig.","Unread mail previews are unavailable.":"Vorschauen ungelesener E-Mails sind nicht verfügbar.","Some unread mail previews are unavailable.":"Einige Vorschauen ungelesener E-Mails sind nicht verfügbar.","Talk results are incomplete.":"Die Talk-Ergebnisse sind unvollständig.","All day":"Ganztägig","Free":"Frei","Informational":"Informativ","You participate":"Du nimmst teil","Event without details":"Termin ohne Details","overdue":"überfällig","today":"heute","yesterday":"gestern","(no subject)":"(kein Betreff)","{count} mention":"{count} Erwähnung","{count} mentions":"{count} Erwähnungen","{count}+ mentions":"{count}+ Erwähnungen","{count} unread":"{count} ungelesen","{count}+ unread":"{count}+ ungelesen","{count} unread message":"{count} ungelesene Nachricht","{count} unread messages":"{count} ungelesene Nachrichten","Unread conversation":"Ungelesene Unterhaltung","Mentions checked only in recent unread messages.":"Erwähnungen wurden nur in den letzten ungelesenen Nachrichten geprüft.","Show my calendar for today":"Zeig mir meinen Kalender für heute","Show my tasks":"Zeig mir meine Aufgaben","Show my inbox":"Zeig mir meinen Posteingang","Show my unread Talk conversations":"Zeig mir meine ungelesenen Talk-Unterhaltungen","Sending…":"Wird gesendet…","Request sent to the chat.":"Anfrage an den Chat gesendet.","The host refused the message. Try again or reply in the chat.":"Der Client hat die Nachricht abgelehnt. Versuche es erneut oder antworte im Chat.","Delivery could not be verified. Check the chat before trying again.":"Der Versand konnte nicht bestätigt werden. Prüfe den Chat, bevor du es erneut versuchst.","Cancelled":"Abgebrochen"}}</script>
 	<script>
 /* chat/bridge.js */
 /*
@@ -618,10 +626,10 @@ function mcpMyDayRenderCalendar(block, countEl, bodyEl, fmt, translate) {
 	}
 	const events = Array.isArray(block.events) ? block.events : []
 	const count = Number.isInteger(block.count) ? block.count : events.length
-	countEl.textContent = block.truncated && count <= events.length ? count + '+' : String(count)
-	countEl.hidden = false
+	countEl.textContent = block.scanLimited ? count + '+' : String(count)
+	countEl.hidden = block.truncated && count === 0
 	if (events.length === 0) {
-		bodyEl.replaceChildren(mcpMyDayEl('p', translate('No events today'), 'mcp-muted'))
+		bodyEl.replaceChildren(mcpMyDayEl('p', translate(block.truncated ? 'Calendar results are incomplete.' : 'No events today'), 'mcp-muted'))
 		return true
 	}
 	const list = mcpMyDayEl('ul', '', 'myday-list')
@@ -641,6 +649,7 @@ function mcpMyDayRenderCalendar(block, countEl, bodyEl, fmt, translate) {
 		list.append(mcpMyDayRow(time, nodes, { muted: redacted || free || event.informative === true }))
 	}
 	bodyEl.replaceChildren(list)
+	if (block.scanLimited) bodyEl.append(mcpMyDayEl('p', translate('Calendar results are incomplete.'), 'myday-note'))
 	return true
 }
 
@@ -654,10 +663,10 @@ function mcpMyDayRenderTasks(block, countEl, bodyEl, fmt, translate) {
 	const tasks = Array.isArray(block.tasks) ? block.tasks : []
 	const total = (Number.isInteger(block.overdueCount) ? block.overdueCount : 0)
 		+ (Number.isInteger(block.todayCount) ? block.todayCount : 0)
-	countEl.textContent = block.truncated && total <= tasks.length ? total + '+' : String(total)
-	countEl.hidden = false
+	countEl.textContent = block.scanLimited ? total + '+' : String(total)
+	countEl.hidden = block.truncated && total === 0
 	if (tasks.length === 0) {
-		bodyEl.replaceChildren(mcpMyDayEl('p', translate('No tasks due'), 'mcp-muted'))
+		bodyEl.replaceChildren(mcpMyDayEl('p', translate(block.truncated ? 'Task results are incomplete.' : 'No tasks due'), 'mcp-muted'))
 		return true
 	}
 	const list = mcpMyDayEl('ul', '', 'myday-list')
@@ -668,6 +677,7 @@ function mcpMyDayRenderTasks(block, countEl, bodyEl, fmt, translate) {
 		list.append(mcpMyDayRow(meta, [mcpMyDayEl('span', String(task.summary ?? ''))], { warn: overdue }))
 	}
 	bodyEl.replaceChildren(list)
+	if (block.scanLimited) bodyEl.append(mcpMyDayEl('p', translate('Task results are incomplete.'), 'myday-note'))
 	return true
 }
 
@@ -679,24 +689,25 @@ function mcpMyDayRenderMail(block, countEl, bodyEl, fmt, todayStr, translate) {
 		return false
 	}
 	const messages = Array.isArray(block.messages) ? block.messages : []
-	if (typeof block.unreadCount === 'number') {
-		countEl.textContent = block.countExact === true ? String(block.unreadCount) : block.unreadCount + '+'
-	} else {
-		countEl.textContent = messages.length > 0 ? messages.length + '+' : '0'
-	}
-	countEl.hidden = false
+	const known = Number.isInteger(block.unreadCount)
+	const count = known ? block.unreadCount : messages.length
+	const exact = known && block.countExact === true
+	countEl.textContent = exact ? String(count) : count + '+'
+	countEl.hidden = !exact && count === 0
 	if (messages.length === 0) {
-		bodyEl.replaceChildren(mcpMyDayEl('p', translate('No unread mail'), 'mcp-muted'))
+		const empty = exact && count === 0 && !block.truncated && !block.messagesPartial
+		bodyEl.replaceChildren(mcpMyDayEl('p', translate(empty ? 'No unread mail' : 'Unread mail previews are unavailable.'), 'mcp-muted'))
 		return true
 	}
 	const list = mcpMyDayEl('ul', '', 'myday-list')
 	for (const msg of messages) {
-		const sender = String(msg.sender ?? '').trim()
-		const subject = String(msg.subject ?? '').trim()
+		const sender = String(msg.sender ?? '')
+		const subject = String(msg.subject ?? '')
 		const text = sender && subject ? sender + ' — ' + subject : (subject || sender || translate('(no subject)'))
 		list.append(mcpMyDayRow(fmt.mailStamp(msg.date, todayStr, translate), [mcpMyDayEl('span', text)]))
 	}
 	bodyEl.replaceChildren(list)
+	if (block.messagesPartial) bodyEl.append(mcpMyDayEl('p', translate('Some unread mail previews are unavailable.'), 'myday-note'))
 	return true
 }
 
@@ -711,6 +722,7 @@ function mcpMyDayRenderTalk(block, countEl, bodyEl, translate) {
 	const mentions = Number.isInteger(block.mentionCount) ? block.mentionCount : 0
 	const unread = Number.isInteger(block.unreadConversations) ? block.unreadConversations : conversations.length
 	const limited = block.mentionScanLimited === true
+	const incomplete = block.truncated || limited || block.conversationsExact !== true
 	if (mentions > 0) {
 		const pattern = limited ? '{count}+ mentions' : (mentions === 1 ? '{count} mention' : '{count} mentions')
 		countEl.textContent = mcpMyDayCount(translate(pattern), mentions)
@@ -720,16 +732,16 @@ function mcpMyDayRenderTalk(block, countEl, bodyEl, translate) {
 	} else {
 		countEl.textContent = '0'
 	}
-	countEl.hidden = false
+	countEl.hidden = incomplete && unread === 0 && mentions === 0
 
 	const children = []
 	if (conversations.length === 0) {
-		children.push(mcpMyDayEl('p', translate('No unread conversations'), 'mcp-muted'))
+		children.push(mcpMyDayEl('p', translate(incomplete ? 'Talk results are incomplete.' : 'No unread conversations'), 'mcp-muted'))
 	} else {
 		const list = mcpMyDayEl('ul', '', 'myday-list')
 		for (const conv of conversations) {
-			const author = typeof conv.author === 'string' ? conv.author.trim() : ''
-			const preview = typeof conv.preview === 'string' ? conv.preview.trim() : ''
+			const author = typeof conv.author === 'string' ? conv.author : ''
+			const preview = typeof conv.preview === 'string' ? conv.preview : ''
 			let text
 			if (author && preview) {
 				text = author + ': ' + preview

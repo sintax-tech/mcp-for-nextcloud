@@ -3192,6 +3192,11 @@
     "Show my tasks" : "Quiero ver mis tareas",
     "Show my inbox" : "Quiero ver mi bandeja de entrada",
     "Show my unread Talk conversations" : "Quiero ver mis conversaciones no leídas en Talk",
-    "Request sent to the chat." : "Solicitud enviada al chat."
+    "Request sent to the chat." : "Solicitud enviada al chat.",
+    "Calendar results are incomplete." : "Los resultados del calendario están incompletos.",
+    "Task results are incomplete." : "Los resultados de tareas están incompletos.",
+    "Unread mail previews are unavailable." : "Las vistas previas del correo no leído no están disponibles.",
+    "Some unread mail previews are unavailable." : "Algunas vistas previas del correo no leído no están disponibles.",
+    "Talk results are incomplete." : "Los resultados de Talk están incompletos."
 },"pluralForm" : "nplurals=3; plural=n == 1 ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;"
 }

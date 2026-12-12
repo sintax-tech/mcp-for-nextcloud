@@ -30,6 +30,7 @@ A URL exata da instância aparece nas páginas de administração e pessoal.
 | ![Caixa de entrada de e-mail (Claro)](../docs/images/1.7.1/mail-inbox-light.png) | ![Caixa de entrada de e-mail (Escuro)](../docs/images/1.7.1/mail-inbox-dark.png) |
 | ![Leitura de e-mail (Claro)](../docs/images/1.7.1/mail-message-light.png) | ![Leitura de e-mail (Escuro)](../docs/images/1.7.1/mail-message-dark.png) |
 | ![Conversas não lidas e mensagens recentes do Talk (Claro)](../docs/images/1.7.1/talk-light.png) | ![Conversas não lidas e mensagens recentes do Talk (Escuro)](../docs/images/1.7.1/talk-dark.png) |
+| ![Meu dia (Claro)](../docs/images/1.7.1/my-day-light.png) | ![Meu dia (Escuro)](../docs/images/1.7.1/my-day-dark.png) |
 
 ## Novidades da 1.7.0
 

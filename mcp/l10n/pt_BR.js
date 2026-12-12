@@ -3194,6 +3194,11 @@ OC.L10N.register(
     "Show my tasks" : "Quero ver as minhas tarefas",
     "Show my inbox" : "Quero ver a minha caixa de entrada",
     "Show my unread Talk conversations" : "Quero ver as minhas conversas não lidas no Talk",
-    "Request sent to the chat." : "Pedido enviado ao chat."
+    "Request sent to the chat." : "Pedido enviado ao chat.",
+    "Calendar results are incomplete." : "Os resultados da agenda estão incompletos.",
+    "Task results are incomplete." : "Os resultados de tarefas estão incompletos.",
+    "Unread mail previews are unavailable." : "As prévias dos e-mails não lidos estão indisponíveis.",
+    "Some unread mail previews are unavailable." : "Algumas prévias dos e-mails não lidos estão indisponíveis.",
+    "Talk results are incomplete." : "Os resultados do Talk estão incompletos."
 },
 "nplurals=3; plural=(n == 0 || n == 1) ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;");

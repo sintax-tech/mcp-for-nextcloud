@@ -12,6 +12,7 @@
 	const groups = {
 		overdue: 'Overdue', today: 'Today', upcoming: 'Upcoming days', undated: 'Without a due date', completed: 'Completed tasks',
 	}
+	const isClosed = (item) => item.status === 'COMPLETED' || item.status === 'CANCELLED'
 	let data
 	let filter = 'open'
 	let initialIncludesCompleted = false
@@ -69,45 +70,41 @@
 		if (!data) return
 		const inList = data.mode === 'list'
 		const locale = document.documentElement.lang || 'en'
-		const clock = new Intl.DateTimeFormat(locale, { timeZone: data.timeZone, hour: 'numeric', minute: '2-digit' })
-		const day = new Intl.DateTimeFormat(locale, { timeZone: 'UTC', month: 'short', day: 'numeric' })
-		const dayKey = new Intl.DateTimeFormat('en-CA', { timeZone: data.timeZone, year: 'numeric', month: '2-digit', day: '2-digit', calendar: 'iso8601' })
+		const dates = createMcpTaskDates(locale, data.timeZone, data.today, translate)
 		byId('tasks-list-name').textContent = data.list.name || translate('Task list')
 		byId('tasks-zone').textContent = data.timeZone
 		byId('tasks-filter').hidden = !inList
 		renderPagination(inList)
 		if (inList) {
+			const completedAvailable = canShowCompleted()
+			byId('tasks-completed').hidden = !completedAvailable
+			byId('tasks-completed-hint').hidden = completedAvailable
 			for (const name of filters) {
 				const button = byId('tasks-' + name)
 				button.setAttribute('aria-pressed', String(filter === name))
 				button.setAttribute('aria-disabled', String(actions.busy))
 			}
-			renderGroups(rows, { clock, day, dayKey })
+			renderGroups(rows, dates)
 		} else {
 			const [item] = data.items
-			if (item) rows.append(taskRow(item, 'detail', { clock, day, dayKey }, ''))
+			if (item) rows.append(taskRow(item, 'detail', dates, dates.day(item)))
 		}
 		if (focus) byId(focus)?.focus({ preventScroll: true })
 	}
 
-	/** Calendar dates are civil days, and timestamp days use the account timezone. */
-	function dueDay(due, formatter) {
-		if (typeof due !== 'string') return ''
-		if (/^\d{4}-\d{2}-\d{2}$/.test(due)) return due
-		const instant = new Date(due)
-		if (Number.isNaN(+instant)) return ''
-		const parts = Object.fromEntries(formatter.formatToParts(instant).map(({ type, value }) => [type, value]))
-		return [parts.year.padStart(4, '0'), parts.month.padStart(2, '0'), parts.day.padStart(2, '0')].join('-')
+	/** An unproxied Completed filter can only display closed tasks already in the page. */
+	function canShowCompleted() {
+		return Boolean(capabilities?.serverTools) || data.items.some(isClosed)
 	}
 
 	/** Filter only the admitted page, then group and order its rows. */
-	function renderGroups(target, formats) {
+	function renderGroups(target, dates) {
 		const grouped = new Map(Object.keys(groups).map((key) => [key, []]))
 		data.items.forEach((item, index) => {
-			const completed = item.status === 'COMPLETED'
-			const day = dueDay(item.due, formats.dayKey)
-			if (filter === 'completed' ? !completed : completed || item.status === 'CANCELLED' || (filter === 'today' && day !== data.today)) return
-			const group = completed ? 'completed' : !day ? 'undated' : day < data.today ? 'overdue' : day === data.today ? 'today' : 'upcoming'
+			const closed = isClosed(item)
+			const day = dates.day(item)
+			if (filter === 'completed' ? !closed : closed || (filter === 'today' && day !== data.today)) return
+			const group = closed ? 'completed' : !day ? 'undated' : day < data.today ? 'overdue' : day === data.today ? 'today' : 'upcoming'
 			grouped.get(group).push({ item, day, index })
 		})
 		for (const [group, rows] of grouped) {
@@ -120,40 +117,44 @@
 			for (const { item, index, day } of rows.sort((a, b) => a.day.localeCompare(b.day)
 				|| (a.item.priority || 10) - (b.item.priority || 10))) {
 				const row = document.createElement('li')
-				row.append(taskRow(item, index, formats, group))
+				row.append(taskRow(item, index, dates, day))
 				list.append(row)
 			}
 			section.append(label, list)
 			target.append(section)
 		}
-		if (target.children.length === 0) target.append(mcpReadNode('p', translate('No tasks on this page.'), 'mcp-muted'))
+		if (target.children.length === 0) {
+			const text = data.items.length ? 'No tasks match this filter on this page.' : 'No tasks on this page.'
+			target.append(mcpReadNode('p', translate(text), 'mcp-muted'))
+		}
 	}
 
 	/** Render the task title, due date and eligible actions using its read result. */
-	function taskRow(item, index, formats, group) {
+	function taskRow(item, index, dates, day) {
 		const row = mcpReadNode('article', '', 'tasks-row')
-		const title = mcpReadNode(group === '' ? 'h2' : 'h4', item.summary || translate('Untitled task'), 'tasks-title')
+		const title = mcpReadNode(index === 'detail' ? 'h2' : 'h4', item.summary || translate('Untitled task'), 'tasks-title')
 		title.id = 'tasks-title-' + index
 		title.setAttribute('dir', 'auto')
 		row.append(title)
 		const details = mcpReadNode('div', '', 'tasks-details')
-		const day = dueDay(item.due, formats.dayKey)
 		if (day) {
-			const date = formats.day.format(new Date(day + 'T00:00:00Z'))
-			const time = day === item.due ? '' : ' · ' + formats.clock.format(new Date(item.due))
-			const label = day < data.today && item.status !== 'COMPLETED' && item.status !== 'CANCELLED'
-				? translate('Overdue: %s').replace('%s', date + time) : date + time
+			const { label, absolute, overdue, value } = dates.due(item, day, isClosed(item))
 			const due = mcpReadNode('time', label, 'tasks-due')
-			due.setAttribute('datetime', item.due)
-			due.dataset.overdue = String(label !== date + time)
+			due.setAttribute('datetime', value)
+			due.setAttribute('title', absolute)
+			due.setAttribute('aria-label', absolute)
+			due.dataset.overdue = String(overdue)
 			details.append(due)
 		}
 		if (item.priority > 0) {
-			const priority = item.priority < 5 ? 'High priority' : item.priority === 5 ? 'Medium priority' : 'Low priority'
-			details.append(mcpReadNode('span', translate(priority), 'tasks-priority'))
+			const level = item.priority < 5 ? 'high' : item.priority === 5 ? 'medium' : 'low'
+			const priorityLabels = { high: 'High priority', medium: 'Medium priority', low: 'Low priority' }
+			const priority = mcpReadNode('span', translate(priorityLabels[level]), 'tasks-priority')
+			priority.dataset.level = level
+			details.append(priority)
 		}
-		if (group !== 'completed' && ['COMPLETED', 'CANCELLED'].includes(item.status)) {
-			details.append(mcpReadNode('span', translate(item.status === 'COMPLETED' ? 'Completed' : 'Cancelled')))
+		if (isClosed(item)) {
+			details.append(mcpReadNode('span', translate(item.status === 'COMPLETED' ? 'Task completed' : 'Task cancelled'), 'tasks-state'))
 		}
 		if (details.children.length > 0) row.append(details)
 		if (item.description) {
@@ -172,7 +173,7 @@
 		if (!use) return
 		const displayed = data
 		const bar = mcpReadNode('div', '', 'mcp-actions tasks-actions')
-		const complete = item.recurring || ['COMPLETED', 'CANCELLED'].includes(item.status) ? null
+		const complete = item.recurring || isClosed(item) ? null
 			: mcpTaskRequest('complete', item.summary, data.list.name, translate)
 		for (const [kind, label, text] of [['complete', 'Complete', complete], ['use', 'Use in chat', use]]) {
 			if (!text) continue
@@ -230,6 +231,7 @@
 		const id = 'tasks-' + name
 		byId(id).addEventListener('click', () => {
 			if (data?.mode !== 'list' || actions.busy || filter === name) return
+			if (name === 'completed' && !canShowCompleted()) return
 			const includeCompleted = name === 'completed' || initialIncludesCompleted
 			if (capabilities?.serverTools && includeCompleted !== data.filters.includeCompleted) {
 				navigate(0, includeCompleted, name, id)

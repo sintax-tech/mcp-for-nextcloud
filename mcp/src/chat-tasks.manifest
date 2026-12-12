@@ -4,5 +4,6 @@ chat/bridge.js
 chat/presentation.js
 chat/branding.js
 chat/read-selection.js
+chat/tasks-dates.js
 chat/tasks-message.js
 chat/tasks.js

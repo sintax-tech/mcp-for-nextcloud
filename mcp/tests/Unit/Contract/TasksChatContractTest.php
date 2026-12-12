@@ -68,6 +68,27 @@ final class TasksChatContractTest extends TaskListingCase {
 		self::assertTrue($outside['isError']);
 	}
 
+	/** @return void Only floating DATE-TIME values carry the card flag, in either account timezone. */
+	public function testFloatingDueIsAViewFieldForBothReads(): void {
+		$this->tasks = [
+			'floating' => $this->task('floating', 'Floating task', "DUE:20261213T010000\r\n"),
+			'utc' => $this->task('utc', 'UTC task', "DUE:20261213T010000Z\r\n"),
+			'dated' => $this->task('dated', 'Date-only task', "DUE;VALUE=DATE:20261213\r\n"),
+			'timed' => $this->task('timed', 'Zoned task', "DUE;TZID=Europe/Berlin:20261213T010000\r\n"),
+		];
+		foreach (['America/Sao_Paulo', 'Europe/Berlin'] as $zone) {
+			$this->timeZone = $zone;
+			$list = $this->assertBasePreserved('tasks_list_tasks', ['calendar' => self::PATH]);
+			self::assertSame($zone, $list['timeZone']);
+			$flags = array_column($list['items'], 'dueFloating', 'uid');
+			self::assertSame(['floating' => true, 'utc' => false, 'dated' => false, 'timed' => false], $flags);
+			$detail = $this->assertBasePreserved('tasks_read_task', ['calendar' => self::PATH, 'uid' => 'floating']);
+			self::assertSame($zone, $detail['timeZone']);
+			self::assertTrue($detail['items'][0]['dueFloating']);
+			self::assertSame('2026-12-13T01:00:00+00:00', $detail['items'][0]['due']);
+		}
+	}
+
 	/** @param string $tool task read tool name
 	 * @param array<string,mixed> $args tool arguments
 	 * @return array<string,mixed> UI-only projection from the identical successful legacy response */

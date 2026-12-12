@@ -75,7 +75,9 @@ final class ListTasksHandler {
 	public function handle(array $arguments, string $userId, bool $chatApps = false): array {
 		$this->references->assertAvailable($userId);
 		$calendar = $this->access->resolve($userId, $arguments['calendar'], 'VTODO');
+		$view = $chatApps ? $this->view : null;
 		$items = [];
+		$rows = [];
 		$more = false;
 		$limit = $arguments['limit'] ?? self::DEFAULT_LIMIT;
 		$offset = $arguments['offset'] ?? 0;
@@ -111,6 +113,9 @@ final class ListTasksHandler {
 				}
 				unset($item['icalendar']);
 				$items[] = $item + ['etag' => $row['etag'], 'calendar' => $calendar->path];
+				if ($view !== null) {
+					$rows[] = $view->row($item, $parsed);
+				}
 			}
 		}
 		$page = [
@@ -122,7 +127,7 @@ final class ListTasksHandler {
 		if (isset($arguments['category']) && $categoryMatched === 0) {
 			$page['note'] = $this->note->forMiss($arguments['category'], ($arguments['include_completed'] ?? false) === true);
 		}
-		return ($chatApps ? $this->view : null)?->listing($page, $calendar, $userId, $arguments + ['limit' => $limit, 'offset' => $offset])
+		return $view?->listing($page, $calendar, $userId, $arguments + ['limit' => $limit, 'offset' => $offset], $rows)
 			?? ToolResult::json($page);
 	}
 }

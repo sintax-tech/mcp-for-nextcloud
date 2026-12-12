@@ -27,6 +27,13 @@ SPDX-License-Identifier: AGPL-3.0-or-later AND Apache-2.0
 		.tasks-due[data-overdue="true"] { color: #a12424; font-weight: 550; }
 		:root[data-theme="dark"] .tasks-due[data-overdue="true"] { color: #ff9b96; }
 		.tasks-priority { border: 1px solid var(--mcp-line); border-radius: 99em; padding: 0.15em 0.5em; }
+		.tasks-priority[data-level="high"] { color: #a12424; background: #fce9e8; }
+		.tasks-priority[data-level="medium"] { color: #6e4b00; background: #fff0c2; }
+		.tasks-priority[data-level="low"] { color: #204d73; background: #e8f3fc; }
+		:root[data-theme="dark"] .tasks-priority[data-level="high"] { color: #ffb4ad; background: #4a2527; }
+		:root[data-theme="dark"] .tasks-priority[data-level="medium"] { color: #ffdb89; background: #42351a; }
+		:root[data-theme="dark"] .tasks-priority[data-level="low"] { color: #aad9fc; background: #233747; }
+		.tasks-state { border: 1px solid var(--mcp-line); border-radius: 99em; padding: 0.15em 0.5em; }
 		.tasks-actions { grid-column: 3; grid-row: 1; }
 		.tasks-description { grid-column: 1 / -1; grid-row: 2; }
 		.tasks-actions button { font-size: 0.85em; }
@@ -57,6 +64,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later AND Apache-2.0
 					<button type="button" id="tasks-completed" aria-pressed="false" data-i18n="Completed tasks">Completed tasks</button>
 				</div>
 				<p class="mcp-muted" data-i18n="Filters apply to this page.">Filters apply to this page.</p>
+				<p id="tasks-completed-hint" class="mcp-muted" data-i18n="Ask for completed tasks in the chat." hidden>Ask for completed tasks in the chat.</p>
 			</div>
 			<div id="tasks-rows"></div>
 			<nav class="mcp-actions" id="tasks-pagination" data-i18n="Task pages" data-i18n-attribute="aria-label" hidden>
@@ -68,10 +76,12 @@ SPDX-License-Identifier: AGPL-3.0-or-later AND Apache-2.0
 	</main>
 	<template id="mcp-tasks-labels">
 		<span data-i18n="Task list"></span><span data-i18n="Untitled task"></span><span data-i18n="Overdue"></span>
-		<span data-i18n="Overdue: %s"></span><span data-i18n="Upcoming days"></span><span data-i18n="Without a due date"></span>
+		<span data-i18n="Overdue: %s"></span><span data-i18n="Today at %s"></span>
+		<span data-i18n="Upcoming days"></span><span data-i18n="Without a due date"></span>
 		<span data-i18n="High priority"></span><span data-i18n="Medium priority"></span><span data-i18n="Low priority"></span>
 		<span data-i18n="No tasks on this page."></span><span data-i18n="Complete"></span><span data-i18n="Use in chat"></span>
-		<span data-i18n="Completed"></span>
+		<span data-i18n="No tasks match this filter on this page."></span>
+		<span data-i18n="Task completed"></span><span data-i18n="Task cancelled"></span>
 		<span data-i18n="“%s”"></span><span data-i18n="Cancelled"></span><span data-i18n="Loading…"></span>
 		<span data-i18n="I want to complete the task %1$s in the list %2$s. Show me the plan before completing it."></span>
 		<span data-i18n="I want to use the task %1$s in the list %2$s in this conversation."></span>

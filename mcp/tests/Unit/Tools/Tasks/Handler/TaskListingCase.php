@@ -51,6 +51,7 @@ abstract class TaskListingCase extends TestCase {
 	/** Locks the module takes; a test that exercises the hierarchy lock reads what was acquired. */
 	protected InMemoryLocks $locks;
 	protected ScopeStub $scope;
+	protected string $timeZone = 'America/Sao_Paulo';
 
 	/** @var \Closure(?ILockingProvider): TasksModule builds the module of this calendar with a locking provider */
 	private \Closure $wire;
@@ -89,7 +90,7 @@ abstract class TaskListingCase extends TestCase {
 		$this->dav = $this->createMock(CalendarDav::class);
 		$config = $this->createMock(IConfig::class);
 		$config->method('getAppValue')->willReturn('');
-		$config->method('getUserValue')->willReturn('America/Sao_Paulo');
+		$config->method('getUserValue')->willReturnCallback(fn () => $this->timeZone);
 		$time = $this->createMock(ITimeFactory::class);
 		$time->method('now')->willReturn(new DateTimeImmutable('2026-10-01T12:00:00Z'));
 		$this->scope = new ScopeStub();
@@ -105,7 +106,7 @@ abstract class TaskListingCase extends TestCase {
 			\OCA\Mcp\Tests\Unit\Access\Visibility\OutputReferenceFilters::inactive($this),
 			null,
 			$locks,
-			new TasksView(new UserTimezone($config), $time),
+			new TasksView(new UserTimezone($config), $time, new TaskData()),
 		);
 		$this->module = $this->withLocks($this->locks = new InMemoryLocks());
 	}

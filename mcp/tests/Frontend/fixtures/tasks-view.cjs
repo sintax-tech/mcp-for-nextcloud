@@ -14,12 +14,13 @@ const tasks = [
 ].map((task) => ({ status: 'NEEDS-ACTION', recurring: false, ...task }))
 
 function taskResult(items = tasks, options = {}) {
-	const { mode = 'list', listName = 'Personal', offset = 0, limit = 5, nextOffset = null, includeCompleted = false, category, parent } = options
+	const { mode = 'list', listName = 'Personal', offset = 0, limit = 5, nextOffset = null,
+		includeCompleted = false, category, parent, timeZone = 'America/Sao_Paulo' } = options
 	return {
 		content: [{ type: 'text', text: 'Task result' }],
 		structuredContent: {
 			tasksView: {
-				mode, timeZone: 'America/Sao_Paulo', today: '2026-12-12', list: { path: calendar, name: listName }, items,
+				mode, timeZone, today: '2026-12-12', list: { path: calendar, name: listName }, items,
 				...(mode === 'list' ? {
 					page: { limit, offset, hasMore: nextOffset !== null, nextOffset },
 					filters: { includeCompleted, ...(category ? { category } : {}), ...(parent ? { parent } : {}) },

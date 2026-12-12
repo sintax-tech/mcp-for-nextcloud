@@ -22,8 +22,8 @@ test('groups admitted rows by civil date and keeps undated tasks', { skip }, asy
 	assert.equal(view.get('tasks-zone').textContent, 'America/Sao_Paulo')
 	assert.deepEqual(view.get('tasks-rows').children.map((section) => section.children[0].textContent),
 		['Atrasadas', 'Hoje', 'Próximos dias', 'Sem prazo'])
-	assert.match(view.get('tasks-rows').textContent, /17:00/)
-	assert.match(view.get('tasks-rows').textContent, /21:30/)
+	assert.match(view.get('tasks-rows').textContent, /hoje 17:00/)
+	assert.match(view.get('tasks-rows').textContent, /hoje 21:30/)
 	assert.match(view.get('tasks-rows').textContent, /Prioridade alta/)
 	assert.equal(view.descendants(view.get('tasks-rows')).find((node) => node.tag === 'time').dataset.overdue, 'true')
 	view.press('tasks-today')
@@ -40,7 +40,7 @@ test('completed filter preserves scoped arguments and a filtered empty page stil
 	view.press('tasks-completed')
 	await replyToRead(view, { name: 'tasks_list_tasks', arguments: { calendar, ...refinements, offset: 0, include_completed: true } },
 		taskResult(tasks.slice(0, 2), { ...refinements, nextOffset: 2, includeCompleted: true }))
-	assert.equal(view.get('tasks-rows').textContent, 'No tasks on this page.')
+	assert.equal(view.get('tasks-rows').textContent, 'No tasks match this filter on this page.')
 	assert.equal(view.get('tasks-next').getAttribute('aria-disabled'), 'false')
 	view.press('tasks-next')
 	const completed = { ...tasks[2], status: 'COMPLETED' }
@@ -53,7 +53,54 @@ test('completed filter preserves scoped arguments and a filtered empty page stil
 	view.press('tasks-previous')
 	await replyToRead(view, { name: 'tasks_list_tasks', arguments: { calendar, ...refinements, offset: 0, include_completed: true } },
 		taskResult(tasks.slice(0, 2), { ...refinements, nextOffset: 2, includeCompleted: true }))
-	assert.equal(view.get('tasks-rows').textContent, 'No tasks on this page.')
+	assert.equal(view.get('tasks-rows').textContent, 'No tasks match this filter on this page.')
+})
+
+test('closed tasks already on the page include cancelled tasks without serverTools', { skip }, async () => {
+	const cancelled = { ...tasks[0], status: 'CANCELLED' }
+	const view = await startReadView(html(), taskResult([cancelled]), message, 'pt-BR')
+	assert.equal(view.get('tasks-rows').textContent, 'Nenhuma tarefa deste filtro nesta página.')
+	assert.equal(view.get('tasks-completed').hidden, false)
+	view.press('tasks-completed')
+	assert.match(view.get('tasks-rows').textContent, /Send monthly report.*Cancelada/)
+	assert.equal(view.get('tasks-complete-0'), undefined)
+	assert.equal(view.get('tasks-use-0').tag, 'button')
+	assert.equal(view.messages.filter(({ method }) => method === 'tools/call').length, 0)
+})
+
+test('floating due stays on the same civil day and hour in São Paulo and Berlin', { skip }, async () => {
+	const floating = { ...tasks[0], due: '2026-12-13T01:00:00+00:00', dueFloating: true }
+	const instant = { ...tasks[1], due: floating.due, dueFloating: false }
+	for (const [timeZone, clock, group] of [
+		['America/Sao_Paulo', '22:00', 'tasks-group-today'],
+		['Europe/Berlin', '02:00', 'tasks-group-upcoming'],
+	]) {
+		const view = await startReadView(html(), taskResult([floating, instant], { timeZone }), {}, 'pt-BR')
+		const time = (index) => view.descendants(view.get('tasks-title-' + index).parentElement).find((el) => el.tag === 'time')
+		const section = (index) => view.get('tasks-title-' + index).parentElement.parentElement.parentElement.parentElement
+		assert.equal(section(0).getAttribute('aria-labelledby'), 'tasks-group-upcoming')
+		assert.equal(section(1).getAttribute('aria-labelledby'), group)
+		assert.match(time(0).textContent, /13\/12.*01:00/)
+		assert.match(time(1).textContent, new RegExp(clock))
+		assert.equal(time(0).getAttribute('datetime'), '2026-12-13T01:00:00')
+		assert.match(time(0).getAttribute('title'), /13 de dezembro de 2026, 01:00/)
+		assert.equal(time(0).getAttribute('aria-label'), time(0).getAttribute('title'))
+	}
+})
+
+test('relative due labels have an absolute label and dates in another year show their year', { skip }, async () => {
+	const dueDates = ['2026-12-10', '2025-12-10', '2026-12-12', '2027-01-04']
+	const view = await startReadView(html(), taskResult(dueDates.map((due, index) => ({ ...tasks[index], due }))), {}, 'pt-BR')
+	const time = (index) => view.descendants(view.get('tasks-title-' + index).parentElement).find((node) => node.tag === 'time')
+	assert.equal(time(0).textContent, 'venceu 10/12')
+	assert.equal(time(1).textContent, 'venceu 10/12/2025')
+	assert.equal(time(2).textContent, 'hoje')
+	assert.equal(time(3).textContent, '04/01/2027')
+	assert.match(time(2).getAttribute('title'), /12 de dezembro de 2026/)
+	for (const [index, level] of [[0, 'high'], [1, 'medium'], [3, 'low']]) {
+		const badge = view.descendants(view.get('tasks-title-' + index).parentElement).find((node) => node.className === 'tasks-priority')
+		assert.equal(badge.dataset.level, level)
+	}
 })
 
 test('trusted actions request a plan or use in chat without a write or a context fallback', { skip }, async () => {
@@ -88,8 +135,10 @@ test('detail is plain text, and absent host capabilities keep local filtering on
 	const bare = await startReadView(html(), taskResult(), { message: { image: {} } })
 	assert.equal(bare.get('tasks-pagination').hidden, true)
 	assert.equal(bare.get('tasks-use-0'), undefined)
-	bare.press('tasks-completed')
-	assert.equal(bare.get('tasks-rows').textContent, 'No tasks on this page.')
+	assert.equal(bare.get('tasks-completed').hidden, true)
+	assert.equal(bare.get('tasks-completed-hint').textContent, 'Ask for completed tasks in the chat.')
+	bare.get('tasks-completed').emit('click', { isTrusted: true })
+	assert.match(bare.get('tasks-rows').textContent, /Send monthly report/)
 	assert.equal(bare.messages.length, 2)
 })
 
@@ -113,7 +162,7 @@ test('localized labels cap both names before sending and disclose a shortened la
 })
 
 test('unsafe Unicode and quote delimiters in the title or list leave no action to send', { skip }, async () => {
-	const controls = ['\u{E0041}', '\u200B', '\u2028', '“', '”']
+	const controls = ['\u{E0041}', '\u200B', '\u2028', '“', '”', '\u2800']
 	for (const [locale, quote] of [['en', '”'], ['pt-BR', '”'], ['es', '»'], ['de', '„']]) {
 		for (const code of locale === 'en' ? controls : [quote]) {
 			for (const field of ['title', 'list']) {
@@ -125,6 +174,28 @@ test('unsafe Unicode and quote delimiters in the title or list leave no action t
 				assert.equal(replies(view).length, 0)
 				assert.match(view.get('tasks-rows').textContent, /Send monthly report/)
 			}
+		}
+	}
+	for (const label of ['\u2800', '\u0301\u0300', '   ']) {
+		for (const [summary, listName] of [[label, 'Personal'], ['Title', label]]) {
+			const view = await startReadView(html(), taskResult([{ ...tasks[0], summary }], { listName }), message)
+			assert.equal(view.get('tasks-use-0'), undefined)
+			assert.equal(view.get('tasks-complete-0'), undefined)
+			assert.equal(replies(view).length, 0)
+		}
+	}
+})
+
+test('task detail uses its own localized completion and cancellation states', { skip }, async () => {
+	for (const [locale, completed, cancelled] of [
+		['en', 'Task completed', 'Task cancelled'], ['pt-BR', 'Concluída', 'Cancelada'],
+		['es', 'Completada', 'Cancelada'], ['de', 'Erledigt', 'Abgebrochen'],
+	]) {
+		for (const [status, label] of [['COMPLETED', completed], ['CANCELLED', cancelled]]) {
+			const view = await startReadView(html(), taskResult([{ ...tasks[0], status }], { mode: 'detail' }), message, locale)
+			const badge = view.descendants(view.get('tasks-rows')).find((node) => node.className === 'tasks-state')
+			assert.equal(badge.textContent, label)
+			assert.equal(view.get('tasks-complete-detail'), undefined)
 		}
 	}
 })

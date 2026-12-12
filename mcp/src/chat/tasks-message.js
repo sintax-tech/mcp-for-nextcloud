@@ -8,8 +8,9 @@ function mcpTaskRequest(action, title, list, translate) {
 	const quote = translate('“%s”')
 	const delimiters = quote.split('%s')
 	const labels = [title, list]
-	const unsafe = /[\p{C}\p{Zl}\p{Zp}\p{Default_Ignorable_Code_Point}\uFFFD]/u
-	if (delimiters.length !== 2 || labels.some((label) => typeof label !== 'string' || !label.trim()
+	const unsafe = /[\p{C}\p{Zl}\p{Zp}\p{Default_Ignorable_Code_Point}\u2800\uFFFD]/u
+	const visible = /[\p{L}\p{N}\p{P}\p{S}]/u
+	if (delimiters.length !== 2 || labels.some((label) => typeof label !== 'string' || !visible.test(label.trim())
 		|| unsafe.test(label) || delimiters.some((mark) => label.includes(mark)))) return null
 	const points = labels.map((label) => Array.from(label))
 	const shortened = [

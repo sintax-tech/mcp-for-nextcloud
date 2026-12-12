@@ -58,6 +58,6 @@ final class ReadTaskHandler {
 		$row = $this->objects->row($calendar->id, $arguments['uid']);
 		$parsed = $this->objects->readable($row, $calendar->ownedByOther($userId));
 		$item = $this->objects->output($userId, $parsed) + ['etag' => $row['etag'], 'calendar' => $calendar->path];
-		return ($chatApps ? $this->view : null)?->detail($item, $calendar, $userId) ?? ToolResult::json($item);
+		return ($chatApps ? $this->view : null)?->detail($item, $calendar, $userId, $parsed) ?? ToolResult::json($item);
 	}
 }

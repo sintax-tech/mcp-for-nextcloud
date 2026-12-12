@@ -28,6 +28,7 @@ use OCP\IUserManager;
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Access\Guests\GuestRestrictions;
 use OCA\Mcp\Access\Visibility\VisibilityGuard;
+use OCA\Mcp\Modules\Files\Checkout\CheckoutService;
 
 /**
  * Registry of MCP resources and resource templates for the MCP for Cloud app.
@@ -35,16 +36,14 @@ use OCA\Mcp\Access\Visibility\VisibilityGuard;
  * Implements the minimum approved MCP resource model:
  * - resources/list: mcp://guide and the optional packaged MCP App views
  * - resources/templates/list: nc://files/{path} and nc://notes/{id} (filtered by user grants)
- * - resources/read: text extraction for files/notes, small base64 blobs for binary files,
- *   with strict visibility guard assertions and grant verification.
+ * - resources/read: text extraction for files/notes, base64 blobs for binary files up to the checkout
+ *   limit, with strict visibility guard assertions and grant verification.
  */
 class ResourceRegistry {
 	public const GUIDE_URI = 'mcp://guide';
 	public const FILES_PREFIX = 'nc://files/';
 	public const NOTES_PREFIX = 'nc://notes/';
 
-	/** Maximum size for binary blobs returned via resources/read (512 KiB). */
-	public const MAX_BLOB_BYTES = 512 * 1024;
 	/** Maximum characters returned for extracted text before truncation. */
 	public const MAX_TEXT_CHARS = FileTextResource::MAX_CHARS;
 
@@ -59,6 +58,7 @@ class ResourceRegistry {
 		private NoteResource $notes,
 		private ToolGuide $guide,
 		private FilesAccessGuard $filesGuard,
+		private CheckoutService $checkout,
 		private ?GuestRestrictions $guests = null,
 		private ?ChatAppResources $chatAppResources = null,
 	) {
@@ -254,13 +254,14 @@ class ResourceRegistry {
 				];
 			}
 
+			$limit = $this->checkout->maxBytes();
 			$size = (int)$node->getSize();
-			if ($size > self::MAX_BLOB_BYTES) {
-				throw new ToolFailure(BinaryResourceMessages::binaryResourceTooLarge(self::MAX_BLOB_BYTES));
+			if ($size > $limit) {
+				throw new ToolFailure(BinaryResourceMessages::binaryResourceTooLarge($limit));
 			}
 			$bytes = (string)$node->getContent();
-			if (strlen($bytes) > self::MAX_BLOB_BYTES) {
-				throw new ToolFailure(BinaryResourceMessages::binaryResourceTooLarge(self::MAX_BLOB_BYTES));
+			if (strlen($bytes) > $limit) {
+				throw new ToolFailure(BinaryResourceMessages::binaryResourceTooLarge($limit));
 			}
 			return [
 				'contents' => [

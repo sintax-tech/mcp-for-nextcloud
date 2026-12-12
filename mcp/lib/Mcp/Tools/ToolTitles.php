@@ -42,6 +42,7 @@ final class ToolTitles {
 			'files_replace' => Translator::t('Replace part of a file'),
 			'files_checkout' => Translator::t('Download file for local editing'),
 			'files_upload' => Translator::t('Upload new file'),
+			'files_upload_base64' => Translator::t('Upload file from base64'),
 			'files_create' => Translator::t('Create text file'),
 			'files_versions_list' => Translator::t('List file versions'),
 			'files_read_comments' => Translator::t('Read file comments'),

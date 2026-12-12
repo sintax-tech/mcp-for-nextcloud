@@ -122,6 +122,25 @@ final class FilesPlanRendererTest extends FilesToolsTestCase {
 		$this->assertStringContainsString('The file is empty.', $this->body('files_create', ['path' => '/Arquivo/vazio.txt', 'content' => '']));
 	}
 
+	/** The plan of files_upload_base64 names the new file, its folder, its decoded size and the limit. */
+	public function testUploadBase64NamesTheFileTheFolderTheSizeAndTheLimit(): void {
+		$payload = "binary \x00\xff payload";
+		$plan = [
+			'action' => 'files_upload_base64', 'path' => '/Arquivo/foto.png', 'name' => 'foto.png', 'folder' => '/Arquivo',
+			'size' => strlen($payload), 'sha256' => hash('sha256', $payload),
+			'maxBytes' => \OCA\Mcp\Modules\Files\Checkout\CheckoutService::DEFAULT_MAX_BYTES,
+			'access' => [], 'shared' => [], 'requiresSharedConfirmation' => false, 'recoverable' => true,
+			'consequence' => \OCA\Mcp\Modules\Files\Presentation\CreationMessages::planNewFileConsequence(),
+			'message' => \OCA\Mcp\Modules\Files\Presentation\CreationMessages::planUploadBase64(),
+		];
+		$body = \OCA\Mcp\Modules\Files\Presentation\FilesPlanRenderer::render('files_upload_base64', $plan);
+		$this->assertNotNull($body);
+		$this->assertStringContainsString('**/Arquivo/foto.png**', $body);
+		$this->assertStringContainsString('**/Arquivo**', $body);
+		$this->assertStringContainsString('17 B', $body);
+		$this->assertStringContainsString('50 MB', $body);
+	}
+
 	#[DataProvider('toolsProvider')]
 	public function testEveryToolRendersInEnglishAndPortuguese(string $tool, array $arguments): void {
 		$english = $this->body($tool, $arguments);
@@ -298,6 +317,24 @@ final class FilesPlanRendererTest extends FilesToolsTestCase {
 		// The attachment tools need an origin this wiring has not: their samples keep the keys of the real plans (flow tests).
 		$plans['files_import_attachment'] = \OCA\Mcp\Tests\Unit\Modules\Files\Importing\AttachmentPlanSamples::import();
 		$plans['files_replace_with_attachment'] = \OCA\Mcp\Tests\Unit\Modules\Files\Importing\AttachmentPlanSamples::replace();
+		// The base64 upload runs the real protected destination, which this wiring has not: its plan is the sample whose
+		// keys FilesBase64TransferTest keeps equal to the real plan's.
+		$payload = "binary \x00\xff payload";
+		$plans['files_upload_base64'] = [
+			'action' => 'files_upload_base64',
+			'path' => '/Arquivo/foto.png',
+			'name' => 'foto.png',
+			'folder' => '/Arquivo',
+			'size' => strlen($payload),
+			'sha256' => hash('sha256', $payload),
+			'maxBytes' => \OCA\Mcp\Modules\Files\Checkout\CheckoutService::DEFAULT_MAX_BYTES,
+			'access' => [],
+			'shared' => [],
+			'requiresSharedConfirmation' => false,
+			'recoverable' => true,
+			'consequence' => \OCA\Mcp\Modules\Files\Presentation\CreationMessages::planNewFileConsequence(),
+			'message' => \OCA\Mcp\Modules\Files\Presentation\CreationMessages::planUploadBase64(),
+		];
 		$this->assertEveryWriteToolHasAReadablePlan($this->module, \OCA\Mcp\Tests\Unit\Tools\Files\Deletion\DeletePlanContract::include($this, $this->tree, $plans));
 	}
 

@@ -140,6 +140,7 @@ class Application extends App implements IBootstrap {
 			$c->get(ToolRegistry::class)->guide(),
 			// nc://files answers to the Files gate, the resource scope included; nc://notes keeps the plain guard (D4).
 			$c->get(\OCA\Mcp\Access\ResourceScope\FilesAccessGuard::class),
+			$c->get(\OCA\Mcp\Modules\Files\Checkout\CheckoutService::class),
 			$c->get(GuestRestrictions::class),
 			$c->get(ChatAppResources::class),
 		));

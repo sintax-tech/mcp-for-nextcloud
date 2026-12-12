@@ -3197,6 +3197,10 @@
     "Task results are incomplete." : "Os resultados de tarefas estão incompletos.",
     "Unread mail previews are unavailable." : "As prévias dos e-mails não lidos estão indisponíveis.",
     "Some unread mail previews are unavailable." : "Algumas prévias dos e-mails não lidos estão indisponíveis.",
-    "Talk results are incomplete." : "Os resultados do Talk estão incompletos."
+    "Talk results are incomplete." : "Os resultados do Talk estão incompletos.",
+    "Upload file from base64" : "Enviar arquivo em base64",
+    "Nothing was changed. After your approval the new file below is created from the decoded base64 content." : "Nada foi alterado. Ap\u00f3s a sua aprova\u00e7\u00e3o, o novo arquivo abaixo \u00e9 criado a partir do conte\u00fado base64 decodificado.",
+    "content_base64 is not valid base64; nothing was written." : "content_base64 n\u00e3o \u00e9 um base64 v\u00e1lido; nada foi gravado.",
+    "The decoded content exceeds the upload limit of %s bytes; nothing was written." : "O conte\u00fado decodificado excede o limite de envio de %s bytes; nada foi gravado."
 },"pluralForm" : "nplurals=3; plural=(n == 0 || n == 1) ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;"
 }

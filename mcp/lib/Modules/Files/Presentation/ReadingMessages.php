@@ -42,6 +42,14 @@ final class ReadingMessages {
 			. 'When lossless=false, do not write the whole text back with files_edit; use files_checkout for arbitrary bytes.';
 	}
 
+	/** @return string description of the as_files argument of files_read */
+	public static function asFiles(): string {
+		return 'Return the original file bytes as one embedded resource content block (base64 blob with the true MIME '
+			. 'type) instead of extracted text, binary-stable for any file type up to the upload limit. Use it for '
+			. 'images, PDFs and other binary files when the client cannot fetch nc://files itself; the bytes then '
+			. 'reach the client without passing through the model as text.';
+	}
+
 	/** @return string description of files_tree */
 	public static function treeTool(): string {
 		return 'List the file tree of a folder, with the owner of each item and capacity limits. '

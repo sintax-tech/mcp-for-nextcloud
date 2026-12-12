@@ -62,6 +62,22 @@ final class FilesEffectsContractTest extends TestCase {
 		(new FlowRunner($this, $this->gate, 'files'))->run($flow);
 	}
 
+	/** @return void files_upload_base64 writing a new binary file: plan, strict confirm, effect and every refusal */
+	public function testUploadBase64OfABinaryFile(): void {
+		$folder = $this->tree->nodes[self::FOLDER_NODE]['id'];
+		$flow = (new CriticalFlow('upload-base64', 'files_upload_base64', 'files', 'create',
+			fn (): array => ['path' => $this->freeName(self::FOLDER . '/novo', '.bin'), 'content_base64' => base64_encode("bin\x00\xc3\xa1rio\n")],
+			fn (): array => $this->files()))
+			->withoutPlanChanged('files_upload_base64 carries no plan_state: the plan only shows a name that is free, and a file '
+				. 'that takes the name between plan and confirmation is refused as FileExists, never answered with a new plan')
+			->hiding(function () use ($folder): void {
+				$this->wiring->hidden = [$folder];
+			}, function (): void {
+				$this->wiring->hidden = [];
+			});
+		(new FlowRunner($this, $this->gate, 'files'))->run($flow);
+	}
+
 	/** @return void files_share with a user: plan, strict confirm, PlanChanged, effect and every refusal */
 	public function testShareOfAnOwnFileWithAUser(): void {
 		// files_share is admitted by share OR link; alice holds share only, so revoking share removes the tool.

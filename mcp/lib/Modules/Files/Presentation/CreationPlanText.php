@@ -39,6 +39,29 @@ final class CreationPlanText {
 	}
 
 	/**
+	 * The plan of files_upload_base64: the new file, where it goes, its decoded size and the limit.
+	 *
+	 * @return list<string>|null
+	 * @param array<string, mixed> $plan plan
+	 */
+	public static function uploadBase64(array $plan): ?array {
+		$path = PlanFormatting::text($plan, 'path');
+		if ($path === null) {
+			return null;
+		}
+		$lines = [Translator::t('Create the new file %s with the content you send.', [PlanFormatting::bold($path)]), ''];
+		$lines = array_merge($lines, self::folderLine($plan));
+		if (isset($plan['size'])) {
+			$lines[] = '- ' . Translator::t('Size: %s', [PlanFormatting::bytes((int)$plan['size'])]);
+		}
+		if (isset($plan['maxBytes'])) {
+			$lines[] = '- ' . Translator::t('The file can weigh up to %s.', [PlanFormatting::bytes((int)$plan['maxBytes'])]);
+		}
+		$lines[] = '- ' . CreationMessages::planNewFileConsequence();
+		return array_merge($lines, PlanConsequences::sharing($plan));
+	}
+
+	/**
 	 * The plan of files_create: the new text file, where it goes, its size and the beginning of its text as a quote.
 	 *
 	 * @return list<string>|null

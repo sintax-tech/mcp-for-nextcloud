@@ -3199,6 +3199,10 @@ OC.L10N.register(
     "Task results are incomplete." : "Los resultados de tareas están incompletos.",
     "Unread mail previews are unavailable." : "Las vistas previas del correo no leído no están disponibles.",
     "Some unread mail previews are unavailable." : "Algunas vistas previas del correo no leído no están disponibles.",
-    "Talk results are incomplete." : "Los resultados de Talk están incompletos."
+    "Talk results are incomplete." : "Los resultados de Talk están incompletos.",
+    "Upload file from base64" : "Subir archivo desde base64",
+    "Nothing was changed. After your approval the new file below is created from the decoded base64 content." : "No se ha cambiado nada. Tras su aprobaci\u00f3n, el nuevo archivo a continuaci\u00f3n se crea a partir del contenido base64 decodificado.",
+    "content_base64 is not valid base64; nothing was written." : "content_base64 no es un base64 v\u00e1lido; no se ha escrito nada.",
+    "The decoded content exceeds the upload limit of %s bytes; nothing was written." : "El contenido decodificado supera el l\u00edmite de subida de %s bytes; no se ha escrito nada."
 },
 "nplurals=3; plural=n == 1 ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;");

@@ -1,0 +1,411 @@
+{
+    "tool": "files_upload_base64",
+    "grant": "files.create",
+    "steps": [
+        {
+            "step": "preview",
+            "arguments": {
+                "path": "/Documentos/novo.bin",
+                "content_base64": "YmluAMOhcmlvCg=="
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Upload file from base64**\n\nCreate the new file **/Documentos/novo.bin** with the content you send.\n\n- Inside: **/Documentos**\n- Size: 10 B\n- The file can weigh up to 8 MB.\n- Nothing is overwritten: if a file with this name already exists, with content, nothing is written.\n\nNothing was changed. Confirm to execute.\n\n*After your approval the new file below is created from the decoded base64 content.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "files_upload_base64",
+                            "title": "Upload file from base64",
+                            "action": "files_upload_base64",
+                            "path": "/Documentos/novo.bin",
+                            "name": "novo.bin",
+                            "folder": "/Documentos",
+                            "size": 10,
+                            "sha256": "1c5522a00eeedbbcbde3101fcd915994d594f9099f38821a36f6ecf16beb12a4",
+                            "maxBytes": 8388608,
+                            "access": {
+                                "scope": "personal",
+                                "owner": "alice",
+                                "ownerDisplayName": "Alice",
+                                "permissions": {
+                                    "read": true,
+                                    "update": true,
+                                    "create": true,
+                                    "delete": true,
+                                    "share": true
+                                }
+                            },
+                            "shared": [],
+                            "requiresSharedConfirmation": false,
+                            "recoverable": true,
+                            "consequence": "Nothing is overwritten: if a file with this name already exists, with content, nothing is written.",
+                            "message": "Nothing was changed. After your approval the new file below is created from the decoded base64 content."
+                        }
+                    }
+                }
+            },
+            "state": {
+                "files": {
+                    "/alice/files/Documentos/ata.md": "# Ata\nolá"
+                },
+                "ops": []
+            }
+        },
+        {
+            "step": "confirm-not-boolean",
+            "arguments": {
+                "path": "/Documentos/novo.bin",
+                "content_base64": "YmluAMOhcmlvCg==",
+                "confirm": "true"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "confirm: expected boolean",
+                        "data": {
+                            "field": "confirm",
+                            "rule": "expected boolean"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "files": {
+                    "/alice/files/Documentos/ata.md": "# Ata\nolá"
+                },
+                "ops": []
+            }
+        },
+        {
+            "step": "confirm-false",
+            "arguments": {
+                "path": "/Documentos/novo.bin",
+                "content_base64": "YmluAMOhcmlvCg==",
+                "confirm": false
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Upload file from base64**\n\nCreate the new file **/Documentos/novo.bin** with the content you send.\n\n- Inside: **/Documentos**\n- Size: 10 B\n- The file can weigh up to 8 MB.\n- Nothing is overwritten: if a file with this name already exists, with content, nothing is written.\n\nNothing was changed. Confirm to execute.\n\n*After your approval the new file below is created from the decoded base64 content.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "files_upload_base64",
+                            "title": "Upload file from base64",
+                            "action": "files_upload_base64",
+                            "path": "/Documentos/novo.bin",
+                            "name": "novo.bin",
+                            "folder": "/Documentos",
+                            "size": 10,
+                            "sha256": "1c5522a00eeedbbcbde3101fcd915994d594f9099f38821a36f6ecf16beb12a4",
+                            "maxBytes": 8388608,
+                            "access": {
+                                "scope": "personal",
+                                "owner": "alice",
+                                "ownerDisplayName": "Alice",
+                                "permissions": {
+                                    "read": true,
+                                    "update": true,
+                                    "create": true,
+                                    "delete": true,
+                                    "share": true
+                                }
+                            },
+                            "shared": [],
+                            "requiresSharedConfirmation": false,
+                            "recoverable": true,
+                            "consequence": "Nothing is overwritten: if a file with this name already exists, with content, nothing is written.",
+                            "message": "Nothing was changed. After your approval the new file below is created from the decoded base64 content."
+                        }
+                    }
+                }
+            },
+            "state": {
+                "files": {
+                    "/alice/files/Documentos/ata.md": "# Ata\nolá"
+                },
+                "ops": []
+            }
+        },
+        {
+            "step": "plan-changed",
+            "skipped": "files_upload_base64 carries no plan_state: the plan only shows a name that is free, and a file that takes the name between plan and confirmation is refused as FileExists, never answered with a new plan"
+        },
+        {
+            "step": "preview-before-confirm",
+            "arguments": {
+                "path": "/Documentos/novo.bin",
+                "content_base64": "YmluAMOhcmlvCg=="
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Upload file from base64**\n\nCreate the new file **/Documentos/novo.bin** with the content you send.\n\n- Inside: **/Documentos**\n- Size: 10 B\n- The file can weigh up to 8 MB.\n- Nothing is overwritten: if a file with this name already exists, with content, nothing is written.\n\nNothing was changed. Confirm to execute.\n\n*After your approval the new file below is created from the decoded base64 content.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "files_upload_base64",
+                            "title": "Upload file from base64",
+                            "action": "files_upload_base64",
+                            "path": "/Documentos/novo.bin",
+                            "name": "novo.bin",
+                            "folder": "/Documentos",
+                            "size": 10,
+                            "sha256": "1c5522a00eeedbbcbde3101fcd915994d594f9099f38821a36f6ecf16beb12a4",
+                            "maxBytes": 8388608,
+                            "access": {
+                                "scope": "personal",
+                                "owner": "alice",
+                                "ownerDisplayName": "Alice",
+                                "permissions": {
+                                    "read": true,
+                                    "update": true,
+                                    "create": true,
+                                    "delete": true,
+                                    "share": true
+                                }
+                            },
+                            "shared": [],
+                            "requiresSharedConfirmation": false,
+                            "recoverable": true,
+                            "consequence": "Nothing is overwritten: if a file with this name already exists, with content, nothing is written.",
+                            "message": "Nothing was changed. After your approval the new file below is created from the decoded base64 content."
+                        }
+                    }
+                }
+            },
+            "state": {
+                "files": {
+                    "/alice/files/Documentos/ata.md": "# Ata\nolá"
+                },
+                "ops": []
+            }
+        },
+        {
+            "step": "confirmed",
+            "arguments": {
+                "path": "/Documentos/novo.bin",
+                "content_base64": "YmluAMOhcmlvCg==",
+                "confirm": true
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "{\n    \"path\": \"/Documentos/novo.bin\",\n    \"size\": 10,\n    \"etag\": \"e103+\",\n    \"fileId\": 103,\n    \"access\": {\n        \"scope\": \"personal\",\n        \"owner\": \"alice\",\n        \"ownerDisplayName\": \"Alice\",\n        \"permissions\": {\n            \"read\": true,\n            \"update\": true,\n            \"create\": true,\n            \"delete\": true,\n            \"share\": true\n        }\n    },\n    \"outcome\": \"saved\",\n    \"verified\": true,\n    \"sha256\": \"1c5522a00eeedbbcbde3101fcd915994d594f9099f38821a36f6ecf16beb12a4\",\n    \"maxBytes\": 8388608\n}"
+                            }
+                        ]
+                    }
+                }
+            },
+            "state": {
+                "files": {
+                    "/alice/files/Documentos/ata.md": "# Ata\nolá",
+                    "/alice/files/Documentos/novo.bin": "bin\u0000ário\n"
+                },
+                "ops": [
+                    "create /alice/files/Documentos/novo.bin",
+                    "write /alice/files/Documentos/novo.bin"
+                ]
+            }
+        },
+        {
+            "step": "no-grant",
+            "arguments": {
+                "path": "/Documentos/novo-2.bin",
+                "content_base64": "YmluAMOhcmlvCg==",
+                "confirm": true
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "Unknown tool",
+                        "data": {
+                            "field": "name",
+                            "rule": "unknown tool; use one listed by tools/list"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "files": {
+                    "/alice/files/Documentos/ata.md": "# Ata\nolá",
+                    "/alice/files/Documentos/novo.bin": "bin\u0000ário\n"
+                },
+                "ops": [
+                    "create /alice/files/Documentos/novo.bin",
+                    "write /alice/files/Documentos/novo.bin"
+                ]
+            }
+        },
+        {
+            "step": "guest",
+            "arguments": {
+                "path": "/Documentos/novo-2.bin",
+                "content_base64": "YmluAMOhcmlvCg=="
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Upload file from base64**\n\nCreate the new file **/Documentos/novo-2.bin** with the content you send.\n\n- Inside: **/Documentos**\n- Size: 10 B\n- The file can weigh up to 8 MB.\n- Nothing is overwritten: if a file with this name already exists, with content, nothing is written.\n\nNothing was changed. Confirm to execute.\n\n*After your approval the new file below is created from the decoded base64 content.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "files_upload_base64",
+                            "title": "Upload file from base64",
+                            "action": "files_upload_base64",
+                            "path": "/Documentos/novo-2.bin",
+                            "name": "novo-2.bin",
+                            "folder": "/Documentos",
+                            "size": 10,
+                            "sha256": "1c5522a00eeedbbcbde3101fcd915994d594f9099f38821a36f6ecf16beb12a4",
+                            "maxBytes": 8388608,
+                            "access": {
+                                "scope": "personal",
+                                "owner": "alice",
+                                "ownerDisplayName": "Alice",
+                                "permissions": {
+                                    "read": true,
+                                    "update": true,
+                                    "create": true,
+                                    "delete": true,
+                                    "share": true
+                                }
+                            },
+                            "shared": [],
+                            "requiresSharedConfirmation": false,
+                            "recoverable": true,
+                            "consequence": "Nothing is overwritten: if a file with this name already exists, with content, nothing is written.",
+                            "message": "Nothing was changed. After your approval the new file below is created from the decoded base64 content."
+                        }
+                    }
+                }
+            },
+            "state": {
+                "files": {
+                    "/alice/files/Documentos/ata.md": "# Ata\nolá",
+                    "/alice/files/Documentos/novo.bin": "bin\u0000ário\n"
+                },
+                "ops": [
+                    "create /alice/files/Documentos/novo.bin",
+                    "write /alice/files/Documentos/novo.bin"
+                ]
+            }
+        },
+        {
+            "step": "guest-confirmed",
+            "arguments": {
+                "path": "/Documentos/novo-2.bin",
+                "content_base64": "YmluAMOhcmlvCg==",
+                "confirm": true
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "{\n    \"path\": \"/Documentos/novo-2.bin\",\n    \"size\": 10,\n    \"etag\": \"e104+\",\n    \"fileId\": 104,\n    \"access\": {\n        \"scope\": \"personal\",\n        \"owner\": \"alice\",\n        \"ownerDisplayName\": \"Alice\",\n        \"permissions\": {\n            \"read\": true,\n            \"update\": true,\n            \"create\": true,\n            \"delete\": true,\n            \"share\": true\n        }\n    },\n    \"outcome\": \"saved\",\n    \"verified\": true,\n    \"sha256\": \"1c5522a00eeedbbcbde3101fcd915994d594f9099f38821a36f6ecf16beb12a4\",\n    \"maxBytes\": 8388608\n}"
+                            }
+                        ]
+                    }
+                }
+            },
+            "state": {
+                "files": {
+                    "/alice/files/Documentos/ata.md": "# Ata\nolá",
+                    "/alice/files/Documentos/novo.bin": "bin\u0000ário\n",
+                    "/alice/files/Documentos/novo-2.bin": "bin\u0000ário\n"
+                },
+                "ops": [
+                    "create /alice/files/Documentos/novo.bin",
+                    "write /alice/files/Documentos/novo.bin",
+                    "create /alice/files/Documentos/novo-2.bin",
+                    "write /alice/files/Documentos/novo-2.bin"
+                ]
+            }
+        },
+        {
+            "step": "hidden",
+            "arguments": {
+                "path": "/Documentos/novo-3.bin",
+                "content_base64": "YmluAMOhcmlvCg==",
+                "confirm": true
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "Resource not found in Nextcloud. If the destination folder does not exist yet, create it first with files_mkdir."
+                            }
+                        ],
+                        "isError": true
+                    }
+                }
+            },
+            "state": {
+                "files": {
+                    "/alice/files/Documentos/ata.md": "# Ata\nolá",
+                    "/alice/files/Documentos/novo.bin": "bin\u0000ário\n",
+                    "/alice/files/Documentos/novo-2.bin": "bin\u0000ário\n"
+                },
+                "ops": [
+                    "create /alice/files/Documentos/novo.bin",
+                    "write /alice/files/Documentos/novo.bin",
+                    "create /alice/files/Documentos/novo-2.bin",
+                    "write /alice/files/Documentos/novo-2.bin"
+                ]
+            }
+        }
+    ]
+}

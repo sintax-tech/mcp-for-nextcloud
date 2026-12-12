@@ -11,7 +11,10 @@ use OCA\Mcp\Mcp\Resources\ResourceRegistry;
 use OCA\Mcp\Mcp\Resources\NoteResource;
 use OCA\Mcp\Mcp\Guide\ToolGuide;
 use OCA\Mcp\Mcp\Tools\ToolRegistry;
+use OCA\Mcp\Modules\Files\Checkout\CheckoutService;
+use OCA\Mcp\Modules\Files\Checkout\CheckoutTokenStore;
 use OCA\Mcp\Modules\Files\Extraction\{ExtractedFileText, ToolTextContent, TextExtractor, FileReadLimit};
+use OCA\Mcp\OAuth\Storage\TokenHasher;
 use OCA\Mcp\Tests\Unit\InMemoryConfig;
 use OCA\Mcp\Tests\Unit\OAuth\Storage\InMemoryOAuthStore;
 use OCA\Mcp\Tests\Unit\Tools\Files\FilesToolsTestCase;
@@ -29,8 +32,10 @@ final class FileResourceContentTest extends FilesToolsTestCase {
 		$guard = new FilesAccessGuard($config, $this->tagMapper);
 		$extractor = new TextExtractor($this->temp, new FileReadLimit($config));
 		$tools = new ToolRegistry([$this->module], $policy, $this->apps, $this->users, $this->logger);
+		$configMock = $this->config->mock($this);
+		$checkout = new CheckoutService($this->createMock(\OCP\IURLGenerator::class), $configMock, $this->createMock(\OCP\AppFramework\Utility\ITimeFactory::class), new TokenHasher($configMock), $this->createMock(CheckoutTokenStore::class), $this->apps, $this->users);
 		$this->registry = new ResourceRegistry($tools, $policy, $this->apps, $this->users, $this->visibilityRoot(),
-			$guard, new ExtractedFileText(new ToolTextContent($extractor)), $this->createMock(NoteResource::class), new ToolGuide([]), $guard);
+			$guard, new ExtractedFileText(new ToolTextContent($extractor)), $this->createMock(NoteResource::class), new ToolGuide([]), $guard, $checkout);
 	}
 
 	/** @return iterable<string,array{string}> file bodies exposed by resources/read */

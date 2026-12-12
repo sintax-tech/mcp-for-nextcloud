@@ -8,6 +8,7 @@ namespace OCA\Mcp\Tests\Unit\Checkout;
 
 use OCA\Mcp\Access\ResourceScope\FilesAccessGuard;
 use OCA\Mcp\Modules\Files\Backups\FileBackup;
+use OCA\Mcp\Modules\Files\Checkout\CheckoutRefusals;
 use OCA\Mcp\Modules\Files\Checkout\CheckoutService;
 use OCA\Mcp\Modules\Files\Checkout\CheckoutToken;
 use OCA\Mcp\Modules\Files\Creation\FileCreation;
@@ -31,6 +32,15 @@ use RuntimeException;
 /** Real checkout flow and NodeAccessInfo distinguish a spent link's effect from its unreadable receipt. */
 final class CheckoutReceiptTest extends FilesToolsTestCase {
 	private const MESSAGE = 'The file was written, but its current state could not be confirmed. Check Files before trying again; nothing was retried or rolled back.';
+
+	public function testReceiptEscapesHiddenControlsWithoutChangingThePath(): void {
+		$path = "/Documentos/name\u{E0041}\u{202E}.txt";
+		$receipt = new CheckoutRefusals($this->createMock(LoggerInterface::class));
+		$text = $receipt->json(200, ['path' => $path])->render();
+
+		self::assertStringContainsString('name\udb40\udc41\u202e.txt', $text);
+		self::assertSame($path, json_decode($text, true, flags: JSON_THROW_ON_ERROR)['path']);
+	}
 
 	/** @return iterable<string,array{bool,string,bool}> Create or replace, failing metadata accessor, NotFound control. */
 	public static function failures(): iterable {

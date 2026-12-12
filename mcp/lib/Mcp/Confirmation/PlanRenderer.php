@@ -120,7 +120,11 @@ final class PlanRenderer {
 				$instruction = trim(substr($instruction, strlen($firstSentence)));
 			}
 			if ($instruction !== '') {
-				$footer .= "\n\n" . PlanText::em($instruction, self::INSTRUCTION_MAX);
+				// These two localized instructions contain only server text and the exact Files path.
+				$line = in_array($tool, ['talk_initialize_file_conversation', 'talk_join_file_conversation'], true)
+					? '*' . PlanText::identifier($instruction) . '*'
+					: PlanText::em($instruction, self::INSTRUCTION_MAX);
+				$footer .= "\n\n" . $line;
 			}
 		}
 		$repeat = self::repeatData($plan);

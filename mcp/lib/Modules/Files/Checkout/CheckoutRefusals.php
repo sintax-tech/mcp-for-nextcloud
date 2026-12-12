@@ -11,6 +11,7 @@ use OCA\Mcp\Platform\FileAccess\CommonMessages;
 use OCA\Mcp\Platform\FileAccess\LockMessages;
 use OCA\Mcp\Platform\FileAccess\LockWriteFailure;
 use OCA\Mcp\Platform\Logging\ExceptionDetails;
+use OCA\Mcp\Platform\Text\VisibleText;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use Throwable;
 use OCP\AppFramework\Http;
@@ -49,7 +50,7 @@ final class CheckoutRefusals {
 	 */
 	public function json(int $status, array $payload): Response {
 		return new DataDisplayResponse(
-			json_encode($payload, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
+			VisibleText::escapeJson(json_encode($payload, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)),
 			$status,
 			['Content-Type' => 'application/json'],
 		);

@@ -1,0 +1,812 @@
+<!doctype html>
+<!--
+SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+SPDX-FileCopyrightText: Pictogrammers
+SPDX-License-Identifier: AGPL-3.0-or-later AND Apache-2.0
+-->
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; img-src data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+	<title>Tasks</title>
+	<style>
+
+/*
+ * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+:root {
+	color-scheme: light;
+	--mcp-background: #ffffff;
+	--mcp-text: #222222;
+	--mcp-muted: #515151;
+	--mcp-line: #dedede;
+	--mcp-success: #175831;
+	--mcp-success-bg: #e2f1e8;
+	--mcp-accent: var(--mcp-text);
+	--mcp-brand-color: var(--mcp-accent);
+	--mcp-accent-text: var(--mcp-background);
+	--mcp-surface: color-mix(in srgb, var(--mcp-text) 7%, var(--mcp-background));
+	--mcp-tint: color-mix(in srgb, var(--mcp-brand-color) 14%, var(--mcp-background));
+	--mcp-radius: var(--border-radius-sm, 0.45em);
+}
+:root[data-theme="dark"] {
+	color-scheme: dark;
+	--mcp-background: #171717;
+	--mcp-text: #f5f5f5;
+	--mcp-muted: #bdbdbd;
+	--mcp-line: #3d3d3d;
+	--mcp-success: #91e2ae;
+	--mcp-success-bg: #233b2e;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+	margin: 0;
+	padding: 1.125em 1.25em 1em;
+	color: var(--mcp-text);
+	background: var(--mcp-background);
+	font: max(0.9375rem, var(--font-text-md-size, 0.9375rem)) / var(--font-text-md-line-height, 1.45) var(--font-sans, system-ui), sans-serif;
+	overflow-wrap: anywhere;
+}
+main { display: grid; gap: 0.875em; }
+h1, h2, h3, p, ul, ol, dl, dd, pre, blockquote { margin: 0; }
+h1 { font-size: max(1.0625rem, var(--font-heading-sm-size, 1.0625rem)); font-weight: 650; }
+h2, h3 { font-size: 1em; font-weight: 600; }
+:where(button, input, [tabindex]):focus-visible { outline: 2px solid var(--mcp-accent); outline-offset: 2px; }
+.mcp-head, .mcp-brand, .mcp-title, .mcp-actions { display: flex; align-items: center; gap: 0.55em; }
+.mcp-head, .mcp-actions { flex-wrap: wrap; }
+.mcp-brand { font-size: 0.875em; font-weight: 650; }
+.mcp-brand img { display: block; width: auto; height: 2.125em; max-width: 9em; object-fit: contain; object-position: left center; }
+.mcp-badge {
+	margin-inline-start: auto;
+	padding: 0.25em 0.75em;
+	border-radius: 99em;
+	background: var(--mcp-tint);
+	font-size: 0.8em;
+	font-weight: 600;
+}
+.mcp-badge[data-mode="receipt"] { color: var(--mcp-success); background: var(--mcp-success-bg); }
+.mcp-icon { width: 1.2em; height: 1.2em; fill: currentColor; flex: none; }
+.mcp-icon-tile {
+	display: grid;
+	place-items: center;
+	min-width: 2.35em;
+	min-height: 2.35em;
+	flex: none;
+	border-radius: var(--mcp-radius);
+	background: var(--mcp-tint);
+}
+button {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.45em;
+	min-height: max(34px, 2.15em);
+	max-width: 100%;
+	padding: 0.35em 0.7em;
+	border: 0;
+	border-radius: var(--mcp-radius);
+	color: var(--mcp-text);
+	background: var(--mcp-surface);
+	font: inherit;
+	font-size: 0.875em;
+	cursor: pointer;
+}
+button:hover:not(:disabled, [aria-disabled="true"]) { background: color-mix(in srgb, var(--mcp-text) 12%, var(--mcp-surface)); }
+button:is(:disabled, [aria-disabled="true"]) { color: var(--mcp-muted); cursor: default; }
+button.mcp-primary:not(:disabled, [aria-disabled="true"]) { color: var(--mcp-accent-text); background: var(--mcp-brand-color); }
+button.mcp-primary:hover:not(:disabled, [aria-disabled="true"]) { text-decoration: underline; }
+.mcp-icon-button { min-width: 34px; padding-inline: 0.45em; }
+.mcp-muted { color: var(--mcp-muted); font-size: 0.875em; }
+.mcp-muted:empty { display: none; }
+
+		#tasks-view, #tasks-rows, #tasks-filter { display: grid; gap: 0.75em; }
+		.tasks-heading, .tasks-details, .tasks-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.55em; }
+		.tasks-heading h2 { font-size: 1.08em; overflow-wrap: anywhere; }
+		#tasks-filter p { font-size: 0.85em; }
+		.tasks-toolbar button[aria-pressed="true"] { background: var(--mcp-brand-color); color: var(--mcp-accent-text); font-weight: 650; }
+		#tasks-rows h3 { font-size: 0.95em; }
+		#tasks-rows ul { list-style: none; padding: 0; margin-block-start: 0.25em; }
+		#tasks-rows li + li { border-top: 1px solid var(--mcp-line); }
+		.tasks-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 0.45em 0.7em; padding: 0.5em 0; }
+		.tasks-title, .tasks-description { overflow-wrap: anywhere; white-space: pre-wrap; }
+		.tasks-title { margin: 0; font-size: 1em; font-weight: 600; }
+		.tasks-details { color: var(--mcp-muted); font-size: 0.85em; }
+		.tasks-due[data-overdue="true"] { color: #a12424; font-weight: 550; }
+		:root[data-theme="dark"] .tasks-due[data-overdue="true"] { color: #ff9b96; }
+		.tasks-priority { border: 1px solid var(--mcp-line); border-radius: 99em; padding: 0.15em 0.5em; }
+		.tasks-actions { grid-column: 3; grid-row: 1; }
+		.tasks-description { grid-column: 1 / -1; grid-row: 2; }
+		.tasks-actions button { font-size: 0.85em; }
+		#tasks-pagination { justify-content: flex-end; border-top: 1px solid var(--mcp-line); padding-block-start: 0.5em; }
+		@media (max-width: 620px) {
+			.tasks-row { grid-template-columns: minmax(0, 1fr) auto; }
+			.tasks-actions, .tasks-description { grid-column: 1 / -1; grid-row: auto; }
+		}
+		@media (max-width: 440px) { .tasks-row { grid-template-columns: minmax(0, 1fr); } }
+	</style>
+</head>
+<body>
+	<main aria-labelledby="mcp-view-title">
+		<div class="mcp-head">
+			<div class="mcp-brand"><img id="mcp-brand-logo" alt="" hidden><span id="mcp-brand-name">Nextcloud</span></div>
+			<h1 class="mcp-badge" id="mcp-view-title" data-i18n="Tasks">Tasks</h1>
+		</div>
+		<div id="tasks-view" hidden>
+			<div class="tasks-heading">
+				<svg class="mcp-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19,3H5A2,2 0 0,0 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V5A2,2 0 0,0 19,3M10,17L5,12L6.41,10.59L10,14.17L17.59,6.58L19,8Z"/></svg>
+				<h2 id="tasks-list-name" dir="auto"></h2>
+				<span id="tasks-zone" class="mcp-muted"></span>
+			</div>
+			<div id="tasks-filter" hidden>
+				<div class="tasks-toolbar" role="group" data-i18n="Filter this page" data-i18n-attribute="aria-label">
+					<button type="button" id="tasks-open" aria-pressed="true" data-i18n="Open tasks">Open tasks</button>
+					<button type="button" id="tasks-today" aria-pressed="false" data-i18n="Today">Today</button>
+					<button type="button" id="tasks-completed" aria-pressed="false" data-i18n="Completed tasks">Completed tasks</button>
+				</div>
+				<p class="mcp-muted" data-i18n="Filters apply to this page.">Filters apply to this page.</p>
+			</div>
+			<div id="tasks-rows"></div>
+			<nav class="mcp-actions" id="tasks-pagination" data-i18n="Task pages" data-i18n-attribute="aria-label" hidden>
+				<button type="button" id="tasks-previous" data-i18n="Previous page">Previous page</button>
+				<button type="button" id="tasks-next" data-i18n="Next page">Next page</button>
+			</nav>
+		</div>
+		<p id="tasks-status" class="mcp-muted" role="status"></p>
+	</main>
+	<template id="mcp-tasks-labels">
+		<span data-i18n="Task list"></span><span data-i18n="Untitled task"></span><span data-i18n="Overdue"></span>
+		<span data-i18n="Overdue: %s"></span><span data-i18n="Upcoming days"></span><span data-i18n="Without a due date"></span>
+		<span data-i18n="High priority"></span><span data-i18n="Medium priority"></span><span data-i18n="Low priority"></span>
+		<span data-i18n="No tasks on this page."></span><span data-i18n="Complete"></span><span data-i18n="Use in chat"></span>
+		<span data-i18n="Completed"></span>
+		<span data-i18n="“%s”"></span><span data-i18n="Cancelled"></span><span data-i18n="Loading…"></span>
+		<span data-i18n="I want to complete the task %1$s in the list %2$s. Show me the plan before completing it."></span>
+		<span data-i18n="I want to use the task %1$s in the list %2$s in this conversation."></span>
+		<span data-i18n="The task title was shortened."></span><span data-i18n="The list name was shortened."></span>
+		<span data-i18n="Identify the exact task by UID in the read result."></span>
+		<span data-i18n="Sent to chat"></span><span data-i18n="Could not complete this action."></span>
+		<span data-i18n="The card is unavailable. Check the response in the chat."></span>
+		<span data-i18n="The host refused the message. Try again or reply in the chat."></span>
+		<span data-i18n="Delivery could not be verified. Check the chat before trying again."></span>
+	</template>
+	<script type="application/json" id="mcp-branding">{}</script>
+	<script type="application/json" id="mcp-translations">{"pt-BR":{"Tasks":"Tarefas","Filter this page":"Filtrar esta página","Open tasks":"Abertas","Today":"Hoje","Completed tasks":"Concluídas","Filters apply to this page.":"Os filtros se aplicam a esta página.","Task pages":"Páginas de tarefas","Previous page":"Página anterior","Next page":"Próxima página","Task list":"Lista de tarefas","Untitled task":"Tarefa sem título","Overdue":"Atrasadas","Overdue: %s":"Venceu em %s","Upcoming days":"Próximos dias","Without a due date":"Sem prazo","High priority":"Prioridade alta","Medium priority":"Prioridade média","Low priority":"Prioridade baixa","No tasks on this page.":"Nenhuma tarefa nesta página.","Complete":"Concluir","Use in chat":"Usar no chat","Completed":"Concluído","“%s”":"“%s”","Cancelled":"Cancelado","Loading…":"Carregando…","I want to complete the task %1$s in the list %2$s. Show me the plan before completing it.":"Quero concluir a tarefa %1$s da lista %2$s. Mostre o plano antes de concluir.","I want to use the task %1$s in the list %2$s in this conversation.":"Quero usar a tarefa %1$s da lista %2$s nesta conversa.","The task title was shortened.":"O título da tarefa foi abreviado.","The list name was shortened.":"O nome da lista foi abreviado.","Identify the exact task by UID in the read result.":"Identifique a tarefa exata pelo UID no resultado da leitura.","Sent to chat":"Enviado para o chat","Could not complete this action.":"Não foi possível concluir esta ação.","The card is unavailable. Check the response in the chat.":"O cartão está indisponível. Veja a resposta no chat.","The host refused the message. Try again or reply in the chat.":"O cliente recusou a mensagem. Tente novamente ou responda no chat.","Delivery could not be verified. Check the chat before trying again.":"Não foi possível verificar o envio. Confira o chat antes de tentar novamente."},"es":{"Tasks":"Tareas","Filter this page":"Filtrar esta página","Open tasks":"Abiertas","Today":"Hoy","Completed tasks":"Completadas","Filters apply to this page.":"Los filtros se aplican a esta página.","Task pages":"Páginas de tareas","Previous page":"Página anterior","Next page":"Página siguiente","Task list":"Lista de tareas","Untitled task":"Tarea sin título","Overdue":"Vencidas","Overdue: %s":"Venció el %s","Upcoming days":"Próximos días","Without a due date":"Sin fecha límite","High priority":"Prioridad alta","Medium priority":"Prioridad media","Low priority":"Prioridad baja","No tasks on this page.":"No hay tareas en esta página.","Complete":"Completar","Use in chat":"Usar en el chat","Completed":"Completado","“%s”":"«%s»","Cancelled":"Cancelado","Loading…":"Cargando…","I want to complete the task %1$s in the list %2$s. Show me the plan before completing it.":"Quiero completar la tarea %1$s de la lista %2$s. Muéstrame el plan antes de completarla.","I want to use the task %1$s in the list %2$s in this conversation.":"Quiero usar la tarea %1$s de la lista %2$s en esta conversación.","The task title was shortened.":"Se acortó el título de la tarea.","The list name was shortened.":"Se acortó el nombre de la lista.","Identify the exact task by UID in the read result.":"Identifica la tarea exacta por su UID en el resultado de la lectura.","Sent to chat":"Enviado al chat","Could not complete this action.":"No se pudo completar esta acción.","The card is unavailable. Check the response in the chat.":"La tarjeta no está disponible. Consulta la respuesta en el chat.","The host refused the message. Try again or reply in the chat.":"El cliente rechazó el mensaje. Inténtalo de nuevo o responde en el chat.","Delivery could not be verified. Check the chat before trying again.":"No se pudo verificar el envío. Revisa el chat antes de volver a intentarlo."},"de":{"Tasks":"Aufgaben","Filter this page":"Diese Seite filtern","Open tasks":"Offene Aufgaben","Today":"Heute","Completed tasks":"Erledigte Aufgaben","Filters apply to this page.":"Die Filter gelten für diese Seite.","Task pages":"Aufgabenseiten","Previous page":"Vorherige Seite","Next page":"Nächste Seite","Task list":"Aufgabenliste","Untitled task":"Aufgabe ohne Titel","Overdue":"Überfällige Aufgaben","Overdue: %s":"Überfällig seit %s","Upcoming days":"Nächste Tage","Without a due date":"Ohne Fälligkeitsdatum","High priority":"Hohe Priorität","Medium priority":"Mittlere Priorität","Low priority":"Niedrige Priorität","No tasks on this page.":"Keine Aufgaben auf dieser Seite.","Complete":"Erledigen","Use in chat":"Im Chat verwenden","Completed":"Erledigt","“%s”":"„%s“","Cancelled":"Abgebrochen","Loading…":"Wird geladen…","I want to complete the task %1$s in the list %2$s. Show me the plan before completing it.":"Ich möchte die Aufgabe %1$s aus der Liste %2$s erledigen. Zeige mir zuerst den Plan.","I want to use the task %1$s in the list %2$s in this conversation.":"Ich möchte die Aufgabe %1$s aus der Liste %2$s in diesem Gespräch verwenden.","The task title was shortened.":"Der Aufgabentitel wurde gekürzt.","The list name was shortened.":"Der Listenname wurde gekürzt.","Identify the exact task by UID in the read result.":"Ermittle die genaue Aufgabe anhand ihrer UID im Leseergebnis.","Sent to chat":"An den Chat gesendet","Could not complete this action.":"Aktion konnte nicht abgeschlossen werden.","The card is unavailable. Check the response in the chat.":"Die Karte ist nicht verfügbar. Sieh dir die Antwort im Chat an.","The host refused the message. Try again or reply in the chat.":"Der Client hat die Nachricht abgelehnt. Versuche es erneut oder antworte im Chat.","Delivery could not be verified. Check the chat before trying again.":"Der Versand konnte nicht bestätigt werden. Prüfe den Chat, bevor du es erneut versuchst."}}</script>
+	<script>
+/* chat/bridge.js */
+/*
+ * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+/**
+ * Connect a packaged view to its sandbox parent with MCP Apps JSON-RPC.
+ * Each view explicitly lists the read-only server tools it can invoke.
+ * @param {{name: string, version: string, tools: string[], onContext: Function, onInput?: Function, onResult?: Function, onCancel?: Function, onTeardown?: Function}} view
+ * @return {{connect: Function, callTool: Function, sendMessage: Function, updateModelContext: Function, openLink: Function}}
+ */
+function createMcpAppBridge(view) {
+	const host = window.parent
+	const allowedTools = new Set(view.tools)
+	const pending = new Map()
+	let nextId = 0
+	let connected = false
+	let hostContext = {}
+	let resizeObserver
+
+	/** @param {object} payload JSON-RPC fields */
+	function send(payload) {
+		// The sandbox proxy may have an opaque origin. Receive messages only from that exact window.
+		host.postMessage({ jsonrpc: '2.0', ...payload }, '*')
+	}
+
+	/** @param {string} method JSON-RPC method @param {object} params request parameters @return {Promise<object>} */
+	function request(method, params) {
+		if (method !== 'ui/initialize' && !connected) {
+			return Promise.reject(new Error('MCP Apps bridge is disconnected'))
+		}
+		const id = ++nextId
+		return new Promise((resolve, reject) => {
+			const timer = window.setTimeout(() => {
+				pending.delete(id)
+				reject(new Error('MCP Apps host did not respond'))
+			}, 10000)
+			pending.set(id, { resolve, reject, timer })
+			try {
+				send({ id, method, params })
+			} catch (error) {
+				window.clearTimeout(timer)
+				pending.delete(id)
+				reject(error)
+			}
+		})
+	}
+
+	/** @param {object} patch initial context or changed host context fields */
+	function updateContext(patch) {
+		hostContext = { ...hostContext, ...patch }
+		view.onContext(hostContext)
+	}
+
+	/** Disconnect the transport and settle any outstanding requests. */
+	function close() {
+		connected = false
+		window.removeEventListener('message', receive)
+		resizeObserver?.disconnect()
+		for (const { reject, timer } of pending.values()) {
+			window.clearTimeout(timer)
+			reject(new Error('MCP Apps bridge closed'))
+		}
+		pending.clear()
+	}
+
+	/** @param {MessageEvent} event message from the sandbox proxy */
+	function receive(event) {
+		const message = event.data
+		if (event.source !== host || message?.jsonrpc !== '2.0') return
+		if (typeof message.method !== 'string') {
+			const call = pending.get(message.id)
+			if (!call || (!Object.hasOwn(message, 'result') && !Object.hasOwn(message, 'error'))) return
+			window.clearTimeout(call.timer)
+			pending.delete(message.id)
+			if (Object.hasOwn(message, 'error')) {
+				call.reject(new McpAppHostRejection('MCP Apps host rejected the request'))
+			} else {
+				call.resolve(message.result)
+			}
+			return
+		}
+		if (!connected) return
+		if (Object.hasOwn(message, 'id')) {
+			if (message.method === 'ui/resource-teardown' || message.method === 'ping') {
+				send({ id: message.id, result: {} })
+				if (message.method === 'ui/resource-teardown') {
+					close()
+					view.onTeardown?.()
+				}
+			} else {
+				send({ id: message.id, error: { code: -32601, message: 'Method not found' } })
+			}
+			return
+		}
+		switch (message.method) {
+		case 'ui/notifications/host-context-changed':
+			updateContext(message.params)
+			break
+		case 'ui/notifications/tool-input':
+			view.onInput?.(message.params?.arguments)
+			break
+		case 'ui/notifications/tool-result':
+			view.onResult?.(message.params)
+			break
+		case 'ui/notifications/tool-cancelled':
+			view.onCancel?.(message.params)
+			break
+		}
+	}
+
+	/** @return {Promise<object>} initialize result including the host capabilities */
+	async function connect() {
+		if (host === window) throw new Error('MCP Apps host is unavailable')
+		window.addEventListener('message', receive)
+		try {
+			const result = await request('ui/initialize', {
+				protocolVersion: '2026-01-26',
+				appInfo: { name: view.name, version: view.version },
+				appCapabilities: { availableDisplayModes: ['inline'] },
+			})
+			if (result?.protocolVersion !== '2026-01-26') {
+				throw new Error('Unsupported MCP Apps version')
+			}
+			updateContext(result.hostContext)
+			connected = true
+			send({ method: 'ui/notifications/initialized' })
+			if (typeof ResizeObserver === 'function') {
+				resizeObserver = new ResizeObserver(() => {
+					const { width, height } = document.body.getBoundingClientRect()
+					send({ method: 'ui/notifications/size-changed', params: { width: Math.ceil(width), height: Math.ceil(height) } })
+				})
+				resizeObserver.observe(document.body)
+			}
+			return result.hostCapabilities
+		} catch (error) {
+			close()
+			throw error
+		}
+	}
+
+	return {
+		connect,
+		callTool(name, args = {}) {
+			if (!allowedTools.has(name)) return Promise.reject(new Error('Tool is unavailable to this view'))
+			return request('tools/call', { name, arguments: args })
+		},
+		sendMessage(content) {
+			return request('ui/message', { role: 'user', content })
+		},
+		openLink(url) {
+			return request('ui/open-link', { url })
+		},
+		updateModelContext(context) {
+			return request('ui/update-model-context', context)
+		},
+	}
+}
+
+/** The host explicitly refused the request. Transport failures leave delivery uncertain. */
+class McpAppHostRejection extends Error {}
+;
+/* chat/presentation.js */
+/*
+ * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+/** Apply the host's locale and light or dark theme to a packaged view.
+ * @param {object} context latest host context
+ * @param {object} dictionary translations of the view's strings by locale
+ * @return {Function} translator for text created after mounting
+ */
+function applyMcpAppContext(context, dictionary) {
+	const requested = typeof context.locale === 'string' ? context.locale.toLowerCase().replaceAll('_', '-') : ''
+	const language = requested.split('-')[0]
+	const locales = { pt: 'pt-BR', es: 'es', de: 'de' }
+	const locale = Object.hasOwn(locales, language) ? locales[language] : 'en'
+	const translate = (text) => dictionary[locale]?.[text] || text
+	const root = document.documentElement
+	root.lang = locale
+	if (context.theme === 'light' || context.theme === 'dark') {
+		root.dataset.theme = context.theme
+	} else {
+		root.dataset.theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+	}
+	const variables = context.styles?.variables
+	for (const token of ['--font-sans', '--font-text-md-size', '--font-text-md-line-height', '--font-heading-sm-size', '--border-radius-sm']) {
+		const value = variables?.[token]
+		if (typeof value === 'string') root.style.setProperty(token, value)
+		else root.style.removeProperty(token)
+	}
+	for (const node of document.querySelectorAll('[data-i18n]')) {
+		const text = translate(node.dataset.i18n)
+		if (node.dataset.i18nAttribute) node.setAttribute(node.dataset.i18nAttribute, text)
+		else node.textContent = text
+	}
+	document.title = document.getElementById('mcp-view-title').textContent
+	return translate
+}
+;
+/* chat/branding.js */
+/*
+ * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+/** @param {string} hex CSS hexadecimal color @return {number} WCAG relative luminance */
+function relativeLuminance(hex) {
+	const rgb = hex.length === 4 ? [...hex.slice(1)].map((digit) => digit.repeat(2)) : hex.slice(1).match(/../g)
+	const [red, green, blue] = rgb.map((pair) => {
+		const channel = parseInt(pair, 16) / 255
+		return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4
+	})
+	return 0.2126 * red + 0.7152 * green + 0.0722 * blue
+}
+
+/**
+ * Use the instance accent only when it meets AA for normal text on the actual view background.
+ * @param {string|null} accent administrator-defined color
+ * @param {string} background view background, in hex
+ * @return {string|null} original accent, or null to use the theme's foreground
+ */
+function accessibleMcpAccent(accent, background) {
+	if (typeof accent !== 'string' || !/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(accent)) return null
+	const foregroundLuminance = relativeLuminance(accent)
+	const backgroundLuminance = relativeLuminance(background)
+	const contrast = (Math.max(foregroundLuminance, backgroundLuminance) + 0.05)
+		/ (Math.min(foregroundLuminance, backgroundLuminance) + 0.05)
+	return contrast >= 4.5 ? accent : null
+}
+
+/**
+ * Render installation branding from the resource's JSON payload.
+ * @param {{name?:string, accent?:string, logo?:string}} branding bundled resource data
+ */
+function applyMcpBranding(branding) {
+	const root = document.documentElement
+	const background = getComputedStyle(root).getPropertyValue('--mcp-background').trim()
+	const accent = accessibleMcpAccent(branding.accent, background)
+	root.style.setProperty('--mcp-accent', accent ?? 'var(--mcp-text)')
+	if (typeof branding.accent === 'string' && /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(branding.accent)) {
+		root.style.setProperty('--mcp-brand-color', branding.accent)
+		root.style.setProperty('--mcp-accent-text', relativeLuminance(branding.accent) > 0.179 ? '#000000' : '#ffffff')
+	} else {
+		root.style.removeProperty('--mcp-brand-color')
+		root.style.removeProperty('--mcp-accent-text')
+	}
+	const name = document.getElementById('mcp-brand-name')
+	name.textContent = branding.name || 'Nextcloud'
+	const logo = document.getElementById('mcp-brand-logo')
+	const hasLogo = /^data:image\/(?:png|svg\+xml);base64,[a-z0-9+/]+={0,2}$/i.test(branding.logo ?? '')
+	name.hidden = hasLogo
+	logo.hidden = !hasLogo
+	if (hasLogo) {
+		logo.alt = name.textContent
+		logo.onerror = () => {
+			logo.hidden = true
+			name.hidden = false
+		}
+		logo.src = branding.logo
+	}
+}
+;
+/* chat/read-selection.js */
+/*
+ * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+/** Send a person's choice visibly when supported; preserve the same selection on the context fallback. */
+async function shareMcpReadChoice(bridge, canMessage, isCurrent, message, structuredContent) {
+	if (canMessage) {
+		try {
+			const response = await bridge.sendMessage([{ type: 'text', text: message }])
+			if (!response?.isError) return 'Sent to chat'
+		} catch {
+			// A host can refuse a message despite advertising text support.
+		}
+	}
+	if (!isCurrent()) return ''
+	const response = await bridge.updateModelContext({ structuredContent })
+	if (response?.isError) throw new Error('Selection rejected')
+	return 'Selection added to context'
+}
+
+/** Read one successful result, using its admitted text only for tools without a view. */
+function mcpReadObject(result, key) {
+	if (result?.isError) throw new Error('Read rejected')
+	const value = key ? result?.structuredContent?.[key] : JSON.parse(result?.content?.[0]?.text ?? 'null')
+	if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Invalid read result')
+	return value
+}
+
+/** Create a plain text element for a native value. */
+function mcpReadNode(tag, text, className = '') {
+	const element = document.createElement(tag)
+	element.textContent = text
+	if (className) element.className = className
+	return element
+}
+
+/** Accept only the hex formats used by Calendar and Deck, ignoring Calendar's alpha channel. */
+function mcpReadColor(value) {
+	const color = typeof value === 'string' ? value.trim().replace(/^#/, '') : ''
+	return /^(?:[\da-f]{3}|[\da-f]{6}|[\da-f]{8})$/i.test(color) ? '#' + color.slice(0, 6) : null
+}
+
+/** Track one operation and ignore its completion if fresh tool results or cancellation replace it. */
+function createMcpReadActions(render) {
+	let generation = 0
+	let state = ''
+	let running = false
+
+	return {
+		get busy() { return running },
+		get status() { return state },
+		reset(status = '') {
+			generation++
+			running = false
+			state = status
+		},
+		async run(work, focus) {
+			if (running) return
+			const token = ++generation
+			const current = () => token === generation
+			const origin = document.activeElement?.id
+			let restoreFocus = focus
+			running = true
+			state = 'Loading…'
+			render()
+			try {
+				const next = await work(current)
+				if (current()) state = next ?? ''
+			} catch {
+				restoreFocus = origin
+				if (current()) state = 'Could not complete this action.'
+			} finally {
+				if (current()) {
+					running = false
+					render(restoreFocus)
+				}
+			}
+		},
+	}
+}
+;
+/* chat/tasks-message.js */
+/*
+ * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+/** Build a request from the displayed labels, or decline to send them as user text. */
+function mcpTaskRequest(action, title, list, translate) {
+	const quote = translate('“%s”')
+	const delimiters = quote.split('%s')
+	const labels = [title, list]
+	const unsafe = /[\p{C}\p{Zl}\p{Zp}\p{Default_Ignorable_Code_Point}\uFFFD]/u
+	if (delimiters.length !== 2 || labels.some((label) => typeof label !== 'string' || !label.trim()
+		|| unsafe.test(label) || delimiters.some((mark) => label.includes(mark)))) return null
+	const points = labels.map((label) => Array.from(label))
+	const shortened = [
+		points[0].length > 120 ? translate('The task title was shortened.') : '',
+		points[1].length > 120 ? translate('The list name was shortened.') : '',
+	].filter(Boolean)
+	const [taskName, listName] = points.map((label) => quote.replace('%s', () => label.length > 120
+		? label.slice(0, 119).join('') + '…' : label.join('')))
+	const request = action === 'complete'
+		? translate('I want to complete the task %1$s in the list %2$s. Show me the plan before completing it.')
+		: translate('I want to use the task %1$s in the list %2$s in this conversation.')
+	return request.replace(/%([12])\$s/g, (_, index) => index === '1' ? taskName : listName)
+		+ (shortened.length ? ' ' + [...shortened, translate('Identify the exact task by UID in the read result.')].join(' ') : '')
+}
+;
+/* chat/tasks.js */
+/*
+ * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+(() => {
+	const byId = (id) => document.getElementById(id)
+	const dictionary = JSON.parse(byId('mcp-translations').textContent)
+	const branding = JSON.parse(byId('mcp-branding').textContent)
+	const listTool = 'tasks_list_tasks'
+	const filters = ['open', 'today', 'completed']
+	const groups = {
+		overdue: 'Overdue', today: 'Today', upcoming: 'Upcoming days', undated: 'Without a due date', completed: 'Completed tasks',
+	}
+	let data
+	let filter = 'open'
+	let initialIncludesCompleted = false
+	let capabilities
+	let translate = (text) => text
+	const actions = createMcpReadActions(render)
+	const bridge = createMcpAppBridge({
+		name: 'MCP for Cloud Tasks',
+		version: '1',
+		tools: [listTool],
+		onContext(context) {
+			translate = applyMcpAppContext(context, dictionary)
+			applyMcpBranding(branding)
+			render()
+		},
+		onInput() {
+			clear()
+		},
+		onResult(result) {
+			try {
+				data = taskResult(result)
+				filter = 'open'
+				initialIncludesCompleted = data.filters?.includeCompleted === true
+				actions.reset()
+				render()
+			} catch {
+				clear('The card is unavailable. Check the response in the chat.')
+			}
+		},
+		onCancel() { clear('Cancelled') },
+		onTeardown() { clear() },
+	})
+
+	/** Accept only the dedicated projection of the tasks admitted by the server. */
+	function taskResult(result) {
+		const view = mcpReadObject(result, 'tasksView')
+		if (!Array.isArray(view.items) || !['list', 'detail'].includes(view.mode)
+			|| typeof view.list?.path !== 'string' || (view.mode === 'list' && (!view.page || !view.filters))) throw new Error('Invalid Tasks result')
+		return view
+	}
+
+	/** Clear the displayed result and ignore any asynchronous reply to it. */
+	function clear(status) {
+		data = undefined
+		actions.reset(status)
+		render()
+	}
+
+	/** Render readable content only as plain text and restore the invoking control's focus. */
+	function render(focus) {
+		byId('tasks-status').textContent = actions.status ? translate(actions.status) : ''
+		byId('tasks-view').hidden = !data
+		const rows = byId('tasks-rows')
+		rows.replaceChildren()
+		if (!data) return
+		const inList = data.mode === 'list'
+		const locale = document.documentElement.lang || 'en'
+		const clock = new Intl.DateTimeFormat(locale, { timeZone: data.timeZone, hour: 'numeric', minute: '2-digit' })
+		const day = new Intl.DateTimeFormat(locale, { timeZone: 'UTC', month: 'short', day: 'numeric' })
+		const dayKey = new Intl.DateTimeFormat('en-CA', { timeZone: data.timeZone, year: 'numeric', month: '2-digit', day: '2-digit', calendar: 'iso8601' })
+		byId('tasks-list-name').textContent = data.list.name || translate('Task list')
+		byId('tasks-zone').textContent = data.timeZone
+		byId('tasks-filter').hidden = !inList
+		renderPagination(inList)
+		if (inList) {
+			for (const name of filters) {
+				const button = byId('tasks-' + name)
+				button.setAttribute('aria-pressed', String(filter === name))
+				button.setAttribute('aria-disabled', String(actions.busy))
+			}
+			renderGroups(rows, { clock, day, dayKey })
+		} else {
+			const [item] = data.items
+			if (item) rows.append(taskRow(item, 'detail', { clock, day, dayKey }, ''))
+		}
+		if (focus) byId(focus)?.focus({ preventScroll: true })
+	}
+
+	/** Calendar dates are civil days, and timestamp days use the account timezone. */
+	function dueDay(due, formatter) {
+		if (typeof due !== 'string') return ''
+		if (/^\d{4}-\d{2}-\d{2}$/.test(due)) return due
+		const instant = new Date(due)
+		if (Number.isNaN(+instant)) return ''
+		const parts = Object.fromEntries(formatter.formatToParts(instant).map(({ type, value }) => [type, value]))
+		return [parts.year.padStart(4, '0'), parts.month.padStart(2, '0'), parts.day.padStart(2, '0')].join('-')
+	}
+
+	/** Filter only the admitted page, then group and order its rows. */
+	function renderGroups(target, formats) {
+		const grouped = new Map(Object.keys(groups).map((key) => [key, []]))
+		data.items.forEach((item, index) => {
+			const completed = item.status === 'COMPLETED'
+			const day = dueDay(item.due, formats.dayKey)
+			if (filter === 'completed' ? !completed : completed || item.status === 'CANCELLED' || (filter === 'today' && day !== data.today)) return
+			const group = completed ? 'completed' : !day ? 'undated' : day < data.today ? 'overdue' : day === data.today ? 'today' : 'upcoming'
+			grouped.get(group).push({ item, day, index })
+		})
+		for (const [group, rows] of grouped) {
+			if (!rows.length) continue
+			const section = document.createElement('section')
+			const label = mcpReadNode('h3', translate(groups[group]))
+			label.id = 'tasks-group-' + group
+			section.setAttribute('aria-labelledby', label.id)
+			const list = document.createElement('ul')
+			for (const { item, index, day } of rows.sort((a, b) => a.day.localeCompare(b.day)
+				|| (a.item.priority || 10) - (b.item.priority || 10))) {
+				const row = document.createElement('li')
+				row.append(taskRow(item, index, formats, group))
+				list.append(row)
+			}
+			section.append(label, list)
+			target.append(section)
+		}
+		if (target.children.length === 0) target.append(mcpReadNode('p', translate('No tasks on this page.'), 'mcp-muted'))
+	}
+
+	/** Render the task title, due date and eligible actions using its read result. */
+	function taskRow(item, index, formats, group) {
+		const row = mcpReadNode('article', '', 'tasks-row')
+		const title = mcpReadNode(group === '' ? 'h2' : 'h4', item.summary || translate('Untitled task'), 'tasks-title')
+		title.id = 'tasks-title-' + index
+		title.setAttribute('dir', 'auto')
+		row.append(title)
+		const details = mcpReadNode('div', '', 'tasks-details')
+		const day = dueDay(item.due, formats.dayKey)
+		if (day) {
+			const date = formats.day.format(new Date(day + 'T00:00:00Z'))
+			const time = day === item.due ? '' : ' · ' + formats.clock.format(new Date(item.due))
+			const label = day < data.today && item.status !== 'COMPLETED' && item.status !== 'CANCELLED'
+				? translate('Overdue: %s').replace('%s', date + time) : date + time
+			const due = mcpReadNode('time', label, 'tasks-due')
+			due.setAttribute('datetime', item.due)
+			due.dataset.overdue = String(label !== date + time)
+			details.append(due)
+		}
+		if (item.priority > 0) {
+			const priority = item.priority < 5 ? 'High priority' : item.priority === 5 ? 'Medium priority' : 'Low priority'
+			details.append(mcpReadNode('span', translate(priority), 'tasks-priority'))
+		}
+		if (group !== 'completed' && ['COMPLETED', 'CANCELLED'].includes(item.status)) {
+			details.append(mcpReadNode('span', translate(item.status === 'COMPLETED' ? 'Completed' : 'Cancelled')))
+		}
+		if (details.children.length > 0) row.append(details)
+		if (item.description) {
+			const description = mcpReadNode('p', item.description, 'tasks-description')
+			description.setAttribute('dir', 'auto')
+			row.append(description)
+		}
+		appendActions(row, title, item, index)
+		return row
+	}
+
+	/** Offer visible chat requests only for an identifiable task and a capable host. */
+	function appendActions(row, title, item, index) {
+		if (!capabilities?.message?.text || !item.uid) return
+		const use = mcpTaskRequest('use', item.summary, data.list.name, translate)
+		if (!use) return
+		const displayed = data
+		const bar = mcpReadNode('div', '', 'mcp-actions tasks-actions')
+		const complete = item.recurring || ['COMPLETED', 'CANCELLED'].includes(item.status) ? null
+			: mcpTaskRequest('complete', item.summary, data.list.name, translate)
+		for (const [kind, label, text] of [['complete', 'Complete', complete], ['use', 'Use in chat', use]]) {
+			if (!text) continue
+			const button = mcpReadNode('button', translate(label))
+			button.type = 'button'
+			button.id = 'tasks-' + kind + '-' + index
+			button.setAttribute('aria-describedby', title.id)
+			button.setAttribute('aria-disabled', String(actions.busy))
+			button.addEventListener('click', (event) => {
+				if (event.isTrusted === true && data === displayed) actions.run(() => sendRequest(text), button.id)
+			})
+			bar.append(button)
+		}
+		row.append(bar)
+	}
+
+	/** Send one user message and distinguish host refusals from an unknown delivery. */
+	async function sendRequest(text) {
+		try {
+			const reply = await bridge.sendMessage([{ type: 'text', text }])
+			if (reply?.isError) return 'The host refused the message. Try again or reply in the chat.'
+			if (reply && typeof reply === 'object' && !Array.isArray(reply)) return 'Sent to chat'
+		} catch (error) {
+			if (error instanceof McpAppHostRejection) return 'The host refused the message. Try again or reply in the chat.'
+		}
+		return 'Delivery could not be verified. Check the chat before trying again.'
+	}
+
+	/** The pager follows the server page even when the local filter has no matches. */
+	function renderPagination(inList) {
+		const page = data.page
+		byId('tasks-pagination').hidden = !inList || !capabilities?.serverTools || (!page?.offset && !page?.hasMore)
+		byId('tasks-previous').setAttribute('aria-disabled', String(actions.busy || !page?.offset))
+		byId('tasks-next').setAttribute('aria-disabled', String(actions.busy || !page?.hasMore || !(page.nextOffset > page.offset)))
+	}
+
+	/** Read another page in the original calendar with the original category and parent. */
+	function navigate(offset, includeCompleted, nextFilter, focus) {
+		if (data?.mode !== 'list' || !capabilities?.serverTools) return
+		const { path } = data.list
+		const { category, parent } = data.filters
+		const args = { calendar: path, limit: data.page.limit, offset, include_completed: includeCompleted }
+		if (category !== undefined) args.category = category
+		if (parent !== undefined) args.parent = parent
+		actions.run(async (current) => {
+			const next = taskResult(await bridge.callTool(listTool, args))
+			if (!current()) return
+			if (next.mode !== 'list' || next.list.path !== path || next.page.offset !== offset) throw new Error('Unexpected Tasks page')
+			data = next
+			filter = nextFilter
+		}, focus)
+	}
+
+	for (const name of filters) {
+		const id = 'tasks-' + name
+		byId(id).addEventListener('click', () => {
+			if (data?.mode !== 'list' || actions.busy || filter === name) return
+			const includeCompleted = name === 'completed' || initialIncludesCompleted
+			if (capabilities?.serverTools && includeCompleted !== data.filters.includeCompleted) {
+				navigate(0, includeCompleted, name, id)
+			} else {
+				filter = name
+				actions.reset()
+				render(id)
+			}
+		})
+	}
+	byId('tasks-previous').addEventListener('click', () => {
+		const page = data?.page
+		if (page?.offset > 0) navigate(Math.max(0, page.offset - page.limit), data.filters.includeCompleted, filter, 'tasks-previous')
+	})
+	byId('tasks-next').addEventListener('click', () => {
+		const page = data?.page
+		if (page?.hasMore && page.nextOffset > page.offset) navigate(page.nextOffset, data.filters.includeCompleted, filter, 'tasks-next')
+	})
+	bridge.connect().then((host) => {
+		capabilities = host
+		render()
+	}).catch(() => clear('The card is unavailable. Check the response in the chat.'))
+})()
+</script>
+</body>
+</html>

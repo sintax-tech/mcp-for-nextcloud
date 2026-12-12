@@ -3885,10 +3885,13 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/tasks-v1.html",
                                 "visibility": [
-                                    "model"
+                                    "model",
+                                    "app"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/tasks-v1.html"
                         }
                     },
                     {
@@ -3926,10 +3929,12 @@
                         },
                         "_meta": {
                             "ui": {
+                                "resourceUri": "ui://mcp/tasks-v1.html",
                                 "visibility": [
                                     "model"
                                 ]
-                            }
+                            },
+                            "openai/outputTemplate": "ui://mcp/tasks-v1.html"
                         }
                     },
                     {

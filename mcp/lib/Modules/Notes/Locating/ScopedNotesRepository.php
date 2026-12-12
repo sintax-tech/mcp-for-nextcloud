@@ -78,6 +78,13 @@ final class ScopedNotesRepository extends NotesRepository {
 	}
 
 	/** {@inheritDoc} */
+	public function displayInfo(File $note, Folder $root): array {
+		$this->scope->assertRoot($root);
+		$this->scope->assertAllowed($note);
+		return $this->inner->displayInfo($note, $root);
+	}
+
+	/** {@inheritDoc} */
 	public function assertCategoryVisible(Folder $root, string $category): void {
 		$this->scope->assertRoot($root);
 		$this->scope->destination($this->scope->actor(), $category);

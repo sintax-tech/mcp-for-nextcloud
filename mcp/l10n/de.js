@@ -3049,6 +3049,11 @@ OC.L10N.register(
     "Untitled task" : "Aufgabe ohne Titel",
     "Upcoming days" : "Nächste Tage",
     "Use in chat" : "Im Chat verwenden",
-    "Without a due date" : "Ohne Fälligkeitsdatum"
+    "Without a due date" : "Ohne Fälligkeitsdatum",
+    "Ask for completed tasks in the chat." : "Frage im Chat nach erledigten Aufgaben.",
+    "No tasks match this filter on this page." : "Auf dieser Seite entspricht keine Aufgabe dem Filter.",
+    "Task cancelled" : "Abgebrochen",
+    "Task completed" : "Erledigt",
+    "Today at %s" : "heute um %s"
 },
 "nplurals=2; plural=(n != 1);");

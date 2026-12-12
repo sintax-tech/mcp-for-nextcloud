@@ -3093,12 +3093,17 @@ OC.L10N.register(
     "No tasks on this page." : "Nenhuma tarefa nesta página.",
     "Open tasks" : "Abertas",
     "Overdue" : "Atrasadas",
-    "Overdue: %s" : "Venceu em %s",
+    "Overdue: %s" : "venceu %s",
     "Task list" : "Lista de tarefas",
     "Task pages" : "Páginas de tarefas",
     "Untitled task" : "Tarefa sem título",
     "Upcoming days" : "Próximos dias",
     "Use in chat" : "Usar no chat",
-    "Without a due date" : "Sem prazo"
+    "Without a due date" : "Sem prazo",
+    "Ask for completed tasks in the chat." : "Peça as tarefas concluídas no chat.",
+    "No tasks match this filter on this page." : "Nenhuma tarefa deste filtro nesta página.",
+    "Task cancelled" : "Cancelada",
+    "Task completed" : "Concluída",
+    "Today at %s" : "hoje %s"
 },
 "nplurals=3; plural=(n == 0 || n == 1) ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;");

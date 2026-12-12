@@ -117,6 +117,13 @@ button.mcp-primary:hover:not(:disabled, [aria-disabled="true"]) { text-decoratio
 		.tasks-due[data-overdue="true"] { color: #a12424; font-weight: 550; }
 		:root[data-theme="dark"] .tasks-due[data-overdue="true"] { color: #ff9b96; }
 		.tasks-priority { border: 1px solid var(--mcp-line); border-radius: 99em; padding: 0.15em 0.5em; }
+		.tasks-priority[data-level="high"] { color: #a12424; background: #fce9e8; }
+		.tasks-priority[data-level="medium"] { color: #6e4b00; background: #fff0c2; }
+		.tasks-priority[data-level="low"] { color: #204d73; background: #e8f3fc; }
+		:root[data-theme="dark"] .tasks-priority[data-level="high"] { color: #ffb4ad; background: #4a2527; }
+		:root[data-theme="dark"] .tasks-priority[data-level="medium"] { color: #ffdb89; background: #42351a; }
+		:root[data-theme="dark"] .tasks-priority[data-level="low"] { color: #aad9fc; background: #233747; }
+		.tasks-state { border: 1px solid var(--mcp-line); border-radius: 99em; padding: 0.15em 0.5em; }
 		.tasks-actions { grid-column: 3; grid-row: 1; }
 		.tasks-description { grid-column: 1 / -1; grid-row: 2; }
 		.tasks-actions button { font-size: 0.85em; }
@@ -147,6 +154,7 @@ button.mcp-primary:hover:not(:disabled, [aria-disabled="true"]) { text-decoratio
 					<button type="button" id="tasks-completed" aria-pressed="false" data-i18n="Completed tasks">Completed tasks</button>
 				</div>
 				<p class="mcp-muted" data-i18n="Filters apply to this page.">Filters apply to this page.</p>
+				<p id="tasks-completed-hint" class="mcp-muted" data-i18n="Ask for completed tasks in the chat." hidden>Ask for completed tasks in the chat.</p>
 			</div>
 			<div id="tasks-rows"></div>
 			<nav class="mcp-actions" id="tasks-pagination" data-i18n="Task pages" data-i18n-attribute="aria-label" hidden>
@@ -158,10 +166,12 @@ button.mcp-primary:hover:not(:disabled, [aria-disabled="true"]) { text-decoratio
 	</main>
 	<template id="mcp-tasks-labels">
 		<span data-i18n="Task list"></span><span data-i18n="Untitled task"></span><span data-i18n="Overdue"></span>
-		<span data-i18n="Overdue: %s"></span><span data-i18n="Upcoming days"></span><span data-i18n="Without a due date"></span>
+		<span data-i18n="Overdue: %s"></span><span data-i18n="Today at %s"></span>
+		<span data-i18n="Upcoming days"></span><span data-i18n="Without a due date"></span>
 		<span data-i18n="High priority"></span><span data-i18n="Medium priority"></span><span data-i18n="Low priority"></span>
 		<span data-i18n="No tasks on this page."></span><span data-i18n="Complete"></span><span data-i18n="Use in chat"></span>
-		<span data-i18n="Completed"></span>
+		<span data-i18n="No tasks match this filter on this page."></span>
+		<span data-i18n="Task completed"></span><span data-i18n="Task cancelled"></span>
 		<span data-i18n="“%s”"></span><span data-i18n="Cancelled"></span><span data-i18n="Loading…"></span>
 		<span data-i18n="I want to complete the task %1$s in the list %2$s. Show me the plan before completing it."></span>
 		<span data-i18n="I want to use the task %1$s in the list %2$s in this conversation."></span>
@@ -173,7 +183,7 @@ button.mcp-primary:hover:not(:disabled, [aria-disabled="true"]) { text-decoratio
 		<span data-i18n="Delivery could not be verified. Check the chat before trying again."></span>
 	</template>
 	<script type="application/json" id="mcp-branding">{}</script>
-	<script type="application/json" id="mcp-translations">{"pt-BR":{"Tasks":"Tarefas","Filter this page":"Filtrar esta página","Open tasks":"Abertas","Today":"Hoje","Completed tasks":"Concluídas","Filters apply to this page.":"Os filtros se aplicam a esta página.","Task pages":"Páginas de tarefas","Previous page":"Página anterior","Next page":"Próxima página","Task list":"Lista de tarefas","Untitled task":"Tarefa sem título","Overdue":"Atrasadas","Overdue: %s":"Venceu em %s","Upcoming days":"Próximos dias","Without a due date":"Sem prazo","High priority":"Prioridade alta","Medium priority":"Prioridade média","Low priority":"Prioridade baixa","No tasks on this page.":"Nenhuma tarefa nesta página.","Complete":"Concluir","Use in chat":"Usar no chat","Completed":"Concluído","“%s”":"“%s”","Cancelled":"Cancelado","Loading…":"Carregando…","I want to complete the task %1$s in the list %2$s. Show me the plan before completing it.":"Quero concluir a tarefa %1$s da lista %2$s. Mostre o plano antes de concluir.","I want to use the task %1$s in the list %2$s in this conversation.":"Quero usar a tarefa %1$s da lista %2$s nesta conversa.","The task title was shortened.":"O título da tarefa foi abreviado.","The list name was shortened.":"O nome da lista foi abreviado.","Identify the exact task by UID in the read result.":"Identifique a tarefa exata pelo UID no resultado da leitura.","Sent to chat":"Enviado para o chat","Could not complete this action.":"Não foi possível concluir esta ação.","The card is unavailable. Check the response in the chat.":"O cartão está indisponível. Veja a resposta no chat.","The host refused the message. Try again or reply in the chat.":"O cliente recusou a mensagem. Tente novamente ou responda no chat.","Delivery could not be verified. Check the chat before trying again.":"Não foi possível verificar o envio. Confira o chat antes de tentar novamente."},"es":{"Tasks":"Tareas","Filter this page":"Filtrar esta página","Open tasks":"Abiertas","Today":"Hoy","Completed tasks":"Completadas","Filters apply to this page.":"Los filtros se aplican a esta página.","Task pages":"Páginas de tareas","Previous page":"Página anterior","Next page":"Página siguiente","Task list":"Lista de tareas","Untitled task":"Tarea sin título","Overdue":"Vencidas","Overdue: %s":"Venció el %s","Upcoming days":"Próximos días","Without a due date":"Sin fecha límite","High priority":"Prioridad alta","Medium priority":"Prioridad media","Low priority":"Prioridad baja","No tasks on this page.":"No hay tareas en esta página.","Complete":"Completar","Use in chat":"Usar en el chat","Completed":"Completado","“%s”":"«%s»","Cancelled":"Cancelado","Loading…":"Cargando…","I want to complete the task %1$s in the list %2$s. Show me the plan before completing it.":"Quiero completar la tarea %1$s de la lista %2$s. Muéstrame el plan antes de completarla.","I want to use the task %1$s in the list %2$s in this conversation.":"Quiero usar la tarea %1$s de la lista %2$s en esta conversación.","The task title was shortened.":"Se acortó el título de la tarea.","The list name was shortened.":"Se acortó el nombre de la lista.","Identify the exact task by UID in the read result.":"Identifica la tarea exacta por su UID en el resultado de la lectura.","Sent to chat":"Enviado al chat","Could not complete this action.":"No se pudo completar esta acción.","The card is unavailable. Check the response in the chat.":"La tarjeta no está disponible. Consulta la respuesta en el chat.","The host refused the message. Try again or reply in the chat.":"El cliente rechazó el mensaje. Inténtalo de nuevo o responde en el chat.","Delivery could not be verified. Check the chat before trying again.":"No se pudo verificar el envío. Revisa el chat antes de volver a intentarlo."},"de":{"Tasks":"Aufgaben","Filter this page":"Diese Seite filtern","Open tasks":"Offene Aufgaben","Today":"Heute","Completed tasks":"Erledigte Aufgaben","Filters apply to this page.":"Die Filter gelten für diese Seite.","Task pages":"Aufgabenseiten","Previous page":"Vorherige Seite","Next page":"Nächste Seite","Task list":"Aufgabenliste","Untitled task":"Aufgabe ohne Titel","Overdue":"Überfällige Aufgaben","Overdue: %s":"Überfällig seit %s","Upcoming days":"Nächste Tage","Without a due date":"Ohne Fälligkeitsdatum","High priority":"Hohe Priorität","Medium priority":"Mittlere Priorität","Low priority":"Niedrige Priorität","No tasks on this page.":"Keine Aufgaben auf dieser Seite.","Complete":"Erledigen","Use in chat":"Im Chat verwenden","Completed":"Erledigt","“%s”":"„%s“","Cancelled":"Abgebrochen","Loading…":"Wird geladen…","I want to complete the task %1$s in the list %2$s. Show me the plan before completing it.":"Ich möchte die Aufgabe %1$s aus der Liste %2$s erledigen. Zeige mir zuerst den Plan.","I want to use the task %1$s in the list %2$s in this conversation.":"Ich möchte die Aufgabe %1$s aus der Liste %2$s in diesem Gespräch verwenden.","The task title was shortened.":"Der Aufgabentitel wurde gekürzt.","The list name was shortened.":"Der Listenname wurde gekürzt.","Identify the exact task by UID in the read result.":"Ermittle die genaue Aufgabe anhand ihrer UID im Leseergebnis.","Sent to chat":"An den Chat gesendet","Could not complete this action.":"Aktion konnte nicht abgeschlossen werden.","The card is unavailable. Check the response in the chat.":"Die Karte ist nicht verfügbar. Sieh dir die Antwort im Chat an.","The host refused the message. Try again or reply in the chat.":"Der Client hat die Nachricht abgelehnt. Versuche es erneut oder antworte im Chat.","Delivery could not be verified. Check the chat before trying again.":"Der Versand konnte nicht bestätigt werden. Prüfe den Chat, bevor du es erneut versuchst."}}</script>
+	<script type="application/json" id="mcp-translations">{"pt-BR":{"Tasks":"Tarefas","Filter this page":"Filtrar esta página","Open tasks":"Abertas","Today":"Hoje","Completed tasks":"Concluídas","Filters apply to this page.":"Os filtros se aplicam a esta página.","Ask for completed tasks in the chat.":"Peça as tarefas concluídas no chat.","Task pages":"Páginas de tarefas","Previous page":"Página anterior","Next page":"Próxima página","Task list":"Lista de tarefas","Untitled task":"Tarefa sem título","Overdue":"Atrasadas","Overdue: %s":"venceu %s","Today at %s":"hoje %s","Upcoming days":"Próximos dias","Without a due date":"Sem prazo","High priority":"Prioridade alta","Medium priority":"Prioridade média","Low priority":"Prioridade baixa","No tasks on this page.":"Nenhuma tarefa nesta página.","Complete":"Concluir","Use in chat":"Usar no chat","No tasks match this filter on this page.":"Nenhuma tarefa deste filtro nesta página.","Task completed":"Concluída","Task cancelled":"Cancelada","“%s”":"“%s”","Cancelled":"Cancelado","Loading…":"Carregando…","I want to complete the task %1$s in the list %2$s. Show me the plan before completing it.":"Quero concluir a tarefa %1$s da lista %2$s. Mostre o plano antes de concluir.","I want to use the task %1$s in the list %2$s in this conversation.":"Quero usar a tarefa %1$s da lista %2$s nesta conversa.","The task title was shortened.":"O título da tarefa foi abreviado.","The list name was shortened.":"O nome da lista foi abreviado.","Identify the exact task by UID in the read result.":"Identifique a tarefa exata pelo UID no resultado da leitura.","Sent to chat":"Enviado para o chat","Could not complete this action.":"Não foi possível concluir esta ação.","The card is unavailable. Check the response in the chat.":"O cartão está indisponível. Veja a resposta no chat.","The host refused the message. Try again or reply in the chat.":"O cliente recusou a mensagem. Tente novamente ou responda no chat.","Delivery could not be verified. Check the chat before trying again.":"Não foi possível verificar o envio. Confira o chat antes de tentar novamente."},"es":{"Tasks":"Tareas","Filter this page":"Filtrar esta página","Open tasks":"Abiertas","Today":"Hoy","Completed tasks":"Completadas","Filters apply to this page.":"Los filtros se aplican a esta página.","Ask for completed tasks in the chat.":"Pide las tareas completadas en el chat.","Task pages":"Páginas de tareas","Previous page":"Página anterior","Next page":"Página siguiente","Task list":"Lista de tareas","Untitled task":"Tarea sin título","Overdue":"Vencidas","Overdue: %s":"Venció el %s","Today at %s":"hoy a las %s","Upcoming days":"Próximos días","Without a due date":"Sin fecha límite","High priority":"Prioridad alta","Medium priority":"Prioridad media","Low priority":"Prioridad baja","No tasks on this page.":"No hay tareas en esta página.","Complete":"Completar","Use in chat":"Usar en el chat","No tasks match this filter on this page.":"Ninguna tarea de esta página coincide con el filtro.","Task completed":"Completada","Task cancelled":"Cancelada","“%s”":"«%s»","Cancelled":"Cancelado","Loading…":"Cargando…","I want to complete the task %1$s in the list %2$s. Show me the plan before completing it.":"Quiero completar la tarea %1$s de la lista %2$s. Muéstrame el plan antes de completarla.","I want to use the task %1$s in the list %2$s in this conversation.":"Quiero usar la tarea %1$s de la lista %2$s en esta conversación.","The task title was shortened.":"Se acortó el título de la tarea.","The list name was shortened.":"Se acortó el nombre de la lista.","Identify the exact task by UID in the read result.":"Identifica la tarea exacta por su UID en el resultado de la lectura.","Sent to chat":"Enviado al chat","Could not complete this action.":"No se pudo completar esta acción.","The card is unavailable. Check the response in the chat.":"La tarjeta no está disponible. Consulta la respuesta en el chat.","The host refused the message. Try again or reply in the chat.":"El cliente rechazó el mensaje. Inténtalo de nuevo o responde en el chat.","Delivery could not be verified. Check the chat before trying again.":"No se pudo verificar el envío. Revisa el chat antes de volver a intentarlo."},"de":{"Tasks":"Aufgaben","Filter this page":"Diese Seite filtern","Open tasks":"Offene Aufgaben","Today":"Heute","Completed tasks":"Erledigte Aufgaben","Filters apply to this page.":"Die Filter gelten für diese Seite.","Ask for completed tasks in the chat.":"Frage im Chat nach erledigten Aufgaben.","Task pages":"Aufgabenseiten","Previous page":"Vorherige Seite","Next page":"Nächste Seite","Task list":"Aufgabenliste","Untitled task":"Aufgabe ohne Titel","Overdue":"Überfällige Aufgaben","Overdue: %s":"Überfällig seit %s","Today at %s":"heute um %s","Upcoming days":"Nächste Tage","Without a due date":"Ohne Fälligkeitsdatum","High priority":"Hohe Priorität","Medium priority":"Mittlere Priorität","Low priority":"Niedrige Priorität","No tasks on this page.":"Keine Aufgaben auf dieser Seite.","Complete":"Erledigen","Use in chat":"Im Chat verwenden","No tasks match this filter on this page.":"Auf dieser Seite entspricht keine Aufgabe dem Filter.","Task completed":"Erledigt","Task cancelled":"Abgebrochen","“%s”":"„%s“","Cancelled":"Abgebrochen","Loading…":"Wird geladen…","I want to complete the task %1$s in the list %2$s. Show me the plan before completing it.":"Ich möchte die Aufgabe %1$s aus der Liste %2$s erledigen. Zeige mir zuerst den Plan.","I want to use the task %1$s in the list %2$s in this conversation.":"Ich möchte die Aufgabe %1$s aus der Liste %2$s in diesem Gespräch verwenden.","The task title was shortened.":"Der Aufgabentitel wurde gekürzt.","The list name was shortened.":"Der Listenname wurde gekürzt.","Identify the exact task by UID in the read result.":"Ermittle die genaue Aufgabe anhand ihrer UID im Leseergebnis.","Sent to chat":"An den Chat gesendet","Could not complete this action.":"Aktion konnte nicht abgeschlossen werden.","The card is unavailable. Check the response in the chat.":"Die Karte ist nicht verfügbar. Sieh dir die Antwort im Chat an.","The host refused the message. Try again or reply in the chat.":"Der Client hat die Nachricht abgelehnt. Versuche es erneut oder antworte im Chat.","Delivery could not be verified. Check the chat before trying again.":"Der Versand konnte nicht bestätigt werden. Prüfe den Chat, bevor du es erneut versuchst."}}</script>
 	<script>
 /* chat/bridge.js */
 /*
@@ -523,6 +533,51 @@ function createMcpReadActions(render) {
 	}
 }
 ;
+/* chat/tasks-dates.js */
+/*
+ * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+/** Format date-only and floating values as civil time, and convert only instants. */
+function createMcpTaskDates(locale, timeZone, today, translate) {
+	const clockOptions = { hour: '2-digit', minute: '2-digit' }
+	const clock = new Intl.DateTimeFormat(locale, { ...clockOptions, timeZone })
+	const wallClock = new Intl.DateTimeFormat(locale, { ...clockOptions, timeZone: 'UTC' })
+	const shortDate = { timeZone: 'UTC', month: '2-digit', day: '2-digit' }
+	const date = new Intl.DateTimeFormat(locale, shortDate)
+	const dateWithYear = new Intl.DateTimeFormat(locale, { ...shortDate, year: 'numeric' })
+	const fullDate = new Intl.DateTimeFormat(locale, { timeZone: 'UTC', dateStyle: 'long' })
+	const dayKey = new Intl.DateTimeFormat('en-CA', { ...shortDate, timeZone, year: 'numeric', calendar: 'iso8601' })
+
+	return {
+		/** Return the YYYY-MM-DD day used to place the admitted row in its group. */
+		day(item) {
+			if (typeof item.due !== 'string') return ''
+			if (/^\d{4}-\d{2}-\d{2}$/.test(item.due)) return item.due
+			const instant = new Date(item.due)
+			if (Number.isNaN(+instant)) return ''
+			if (item.dueFloating) return item.due.slice(0, 10)
+			const parts = Object.fromEntries(dayKey.formatToParts(instant).map(({ type, value }) => [type, value]))
+			return [parts.year.padStart(4, '0'), parts.month, parts.day].join('-')
+		},
+		/** Return the relative display, absolute accessible label, and machine-readable value. */
+		due(item, day, closed) {
+			const civil = new Date(day + 'T00:00:00Z')
+			const value = item.dueFloating ? item.due.slice(0, 19) : item.due
+			const time = value === day ? '' : item.dueFloating
+				? wallClock.format(new Date(value + 'Z')) : clock.format(new Date(value))
+			const short = (day.slice(0, 4) === today.slice(0, 4) ? date : dateWithYear).format(civil)
+			const absolute = fullDate.format(civil) + (time ? ', ' + time : '')
+			const overdue = day < today && !closed
+			let label = short + (time ? ' · ' + time : '')
+			if (overdue) label = translate('Overdue: %s').replace('%s', short)
+			else if (day === today) label = time ? translate('Today at %s').replace('%s', time) : translate('Today').toLocaleLowerCase(locale)
+			return { label, absolute, overdue, value }
+		},
+	}
+}
+;
 /* chat/tasks-message.js */
 /*
  * SPDX-FileCopyrightText: 2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>
@@ -534,8 +589,9 @@ function mcpTaskRequest(action, title, list, translate) {
 	const quote = translate('“%s”')
 	const delimiters = quote.split('%s')
 	const labels = [title, list]
-	const unsafe = /[\p{C}\p{Zl}\p{Zp}\p{Default_Ignorable_Code_Point}\uFFFD]/u
-	if (delimiters.length !== 2 || labels.some((label) => typeof label !== 'string' || !label.trim()
+	const unsafe = /[\p{C}\p{Zl}\p{Zp}\p{Default_Ignorable_Code_Point}\u2800\uFFFD]/u
+	const visible = /[\p{L}\p{N}\p{P}\p{S}]/u
+	if (delimiters.length !== 2 || labels.some((label) => typeof label !== 'string' || !visible.test(label.trim())
 		|| unsafe.test(label) || delimiters.some((mark) => label.includes(mark)))) return null
 	const points = labels.map((label) => Array.from(label))
 	const shortened = [
@@ -566,6 +622,7 @@ function mcpTaskRequest(action, title, list, translate) {
 	const groups = {
 		overdue: 'Overdue', today: 'Today', upcoming: 'Upcoming days', undated: 'Without a due date', completed: 'Completed tasks',
 	}
+	const isClosed = (item) => item.status === 'COMPLETED' || item.status === 'CANCELLED'
 	let data
 	let filter = 'open'
 	let initialIncludesCompleted = false
@@ -623,45 +680,41 @@ function mcpTaskRequest(action, title, list, translate) {
 		if (!data) return
 		const inList = data.mode === 'list'
 		const locale = document.documentElement.lang || 'en'
-		const clock = new Intl.DateTimeFormat(locale, { timeZone: data.timeZone, hour: 'numeric', minute: '2-digit' })
-		const day = new Intl.DateTimeFormat(locale, { timeZone: 'UTC', month: 'short', day: 'numeric' })
-		const dayKey = new Intl.DateTimeFormat('en-CA', { timeZone: data.timeZone, year: 'numeric', month: '2-digit', day: '2-digit', calendar: 'iso8601' })
+		const dates = createMcpTaskDates(locale, data.timeZone, data.today, translate)
 		byId('tasks-list-name').textContent = data.list.name || translate('Task list')
 		byId('tasks-zone').textContent = data.timeZone
 		byId('tasks-filter').hidden = !inList
 		renderPagination(inList)
 		if (inList) {
+			const completedAvailable = canShowCompleted()
+			byId('tasks-completed').hidden = !completedAvailable
+			byId('tasks-completed-hint').hidden = completedAvailable
 			for (const name of filters) {
 				const button = byId('tasks-' + name)
 				button.setAttribute('aria-pressed', String(filter === name))
 				button.setAttribute('aria-disabled', String(actions.busy))
 			}
-			renderGroups(rows, { clock, day, dayKey })
+			renderGroups(rows, dates)
 		} else {
 			const [item] = data.items
-			if (item) rows.append(taskRow(item, 'detail', { clock, day, dayKey }, ''))
+			if (item) rows.append(taskRow(item, 'detail', dates, dates.day(item)))
 		}
 		if (focus) byId(focus)?.focus({ preventScroll: true })
 	}
 
-	/** Calendar dates are civil days, and timestamp days use the account timezone. */
-	function dueDay(due, formatter) {
-		if (typeof due !== 'string') return ''
-		if (/^\d{4}-\d{2}-\d{2}$/.test(due)) return due
-		const instant = new Date(due)
-		if (Number.isNaN(+instant)) return ''
-		const parts = Object.fromEntries(formatter.formatToParts(instant).map(({ type, value }) => [type, value]))
-		return [parts.year.padStart(4, '0'), parts.month.padStart(2, '0'), parts.day.padStart(2, '0')].join('-')
+	/** An unproxied Completed filter can only display closed tasks already in the page. */
+	function canShowCompleted() {
+		return Boolean(capabilities?.serverTools) || data.items.some(isClosed)
 	}
 
 	/** Filter only the admitted page, then group and order its rows. */
-	function renderGroups(target, formats) {
+	function renderGroups(target, dates) {
 		const grouped = new Map(Object.keys(groups).map((key) => [key, []]))
 		data.items.forEach((item, index) => {
-			const completed = item.status === 'COMPLETED'
-			const day = dueDay(item.due, formats.dayKey)
-			if (filter === 'completed' ? !completed : completed || item.status === 'CANCELLED' || (filter === 'today' && day !== data.today)) return
-			const group = completed ? 'completed' : !day ? 'undated' : day < data.today ? 'overdue' : day === data.today ? 'today' : 'upcoming'
+			const closed = isClosed(item)
+			const day = dates.day(item)
+			if (filter === 'completed' ? !closed : closed || (filter === 'today' && day !== data.today)) return
+			const group = closed ? 'completed' : !day ? 'undated' : day < data.today ? 'overdue' : day === data.today ? 'today' : 'upcoming'
 			grouped.get(group).push({ item, day, index })
 		})
 		for (const [group, rows] of grouped) {
@@ -674,40 +727,44 @@ function mcpTaskRequest(action, title, list, translate) {
 			for (const { item, index, day } of rows.sort((a, b) => a.day.localeCompare(b.day)
 				|| (a.item.priority || 10) - (b.item.priority || 10))) {
 				const row = document.createElement('li')
-				row.append(taskRow(item, index, formats, group))
+				row.append(taskRow(item, index, dates, day))
 				list.append(row)
 			}
 			section.append(label, list)
 			target.append(section)
 		}
-		if (target.children.length === 0) target.append(mcpReadNode('p', translate('No tasks on this page.'), 'mcp-muted'))
+		if (target.children.length === 0) {
+			const text = data.items.length ? 'No tasks match this filter on this page.' : 'No tasks on this page.'
+			target.append(mcpReadNode('p', translate(text), 'mcp-muted'))
+		}
 	}
 
 	/** Render the task title, due date and eligible actions using its read result. */
-	function taskRow(item, index, formats, group) {
+	function taskRow(item, index, dates, day) {
 		const row = mcpReadNode('article', '', 'tasks-row')
-		const title = mcpReadNode(group === '' ? 'h2' : 'h4', item.summary || translate('Untitled task'), 'tasks-title')
+		const title = mcpReadNode(index === 'detail' ? 'h2' : 'h4', item.summary || translate('Untitled task'), 'tasks-title')
 		title.id = 'tasks-title-' + index
 		title.setAttribute('dir', 'auto')
 		row.append(title)
 		const details = mcpReadNode('div', '', 'tasks-details')
-		const day = dueDay(item.due, formats.dayKey)
 		if (day) {
-			const date = formats.day.format(new Date(day + 'T00:00:00Z'))
-			const time = day === item.due ? '' : ' · ' + formats.clock.format(new Date(item.due))
-			const label = day < data.today && item.status !== 'COMPLETED' && item.status !== 'CANCELLED'
-				? translate('Overdue: %s').replace('%s', date + time) : date + time
+			const { label, absolute, overdue, value } = dates.due(item, day, isClosed(item))
 			const due = mcpReadNode('time', label, 'tasks-due')
-			due.setAttribute('datetime', item.due)
-			due.dataset.overdue = String(label !== date + time)
+			due.setAttribute('datetime', value)
+			due.setAttribute('title', absolute)
+			due.setAttribute('aria-label', absolute)
+			due.dataset.overdue = String(overdue)
 			details.append(due)
 		}
 		if (item.priority > 0) {
-			const priority = item.priority < 5 ? 'High priority' : item.priority === 5 ? 'Medium priority' : 'Low priority'
-			details.append(mcpReadNode('span', translate(priority), 'tasks-priority'))
+			const level = item.priority < 5 ? 'high' : item.priority === 5 ? 'medium' : 'low'
+			const priorityLabels = { high: 'High priority', medium: 'Medium priority', low: 'Low priority' }
+			const priority = mcpReadNode('span', translate(priorityLabels[level]), 'tasks-priority')
+			priority.dataset.level = level
+			details.append(priority)
 		}
-		if (group !== 'completed' && ['COMPLETED', 'CANCELLED'].includes(item.status)) {
-			details.append(mcpReadNode('span', translate(item.status === 'COMPLETED' ? 'Completed' : 'Cancelled')))
+		if (isClosed(item)) {
+			details.append(mcpReadNode('span', translate(item.status === 'COMPLETED' ? 'Task completed' : 'Task cancelled'), 'tasks-state'))
 		}
 		if (details.children.length > 0) row.append(details)
 		if (item.description) {
@@ -726,7 +783,7 @@ function mcpTaskRequest(action, title, list, translate) {
 		if (!use) return
 		const displayed = data
 		const bar = mcpReadNode('div', '', 'mcp-actions tasks-actions')
-		const complete = item.recurring || ['COMPLETED', 'CANCELLED'].includes(item.status) ? null
+		const complete = item.recurring || isClosed(item) ? null
 			: mcpTaskRequest('complete', item.summary, data.list.name, translate)
 		for (const [kind, label, text] of [['complete', 'Complete', complete], ['use', 'Use in chat', use]]) {
 			if (!text) continue
@@ -784,6 +841,7 @@ function mcpTaskRequest(action, title, list, translate) {
 		const id = 'tasks-' + name
 		byId(id).addEventListener('click', () => {
 			if (data?.mode !== 'list' || actions.busy || filter === name) return
+			if (name === 'completed' && !canShowCompleted()) return
 			const includeCompleted = name === 'completed' || initialIncludesCompleted
 			if (capabilities?.serverTools && includeCompleted !== data.filters.includeCompleted) {
 				navigate(0, includeCompleted, name, id)

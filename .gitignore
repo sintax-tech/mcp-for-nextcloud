@@ -64,6 +64,9 @@ docs/
 !/docs/images/1.7.0/
 /docs/images/1.7.0/*
 !/docs/images/1.7.0/*.png
+!/docs/images/1.7.1/
+/docs/images/1.7.1/*
+!/docs/images/1.7.1/*.png
 !/docs/en/
 /docs/en/*
 !/docs/en/architecture.md

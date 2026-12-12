@@ -114,11 +114,14 @@ final class TasksModuleTest extends TestCase {
 	}
 
 	public function testCompletionPlanAndWritePreserveOtherFields(): void {
+		$this->data = str_replace('SUMMARY:', "CATEGORIES:a\x7fb\r\nSUMMARY:", $this->data);
 		$args = ['calendar' => self::PATH, 'uid' => 't1'];
 		$plan = $this->module->preview('tasks_complete_task', $args, 'alice');
 		self::assertSame('NEEDS-ACTION', $plan['before']['status']);
 		self::assertSame('COMPLETED', $plan['after']['status']);
 		self::assertSame(100, $plan['after']['percentComplete']);
+		self::assertSame(['a�b'], $plan['before']['categories']);
+		self::assertSame('"v1"', $plan['etag']);
 		$this->dav->expects(self::once())->method('update')->with(
 			'alice',
 			'tasks',
@@ -127,6 +130,7 @@ final class TasksModuleTest extends TestCase {
 			self::callback(
 				function ($data) {
 					self::assertStringContainsString('X-CUSTOM:keep', $data);
+					self::assertStringContainsString("CATEGORIES:a\x7fb", $data);
 					self::assertStringContainsString('COMPLETED:20261001T120000Z', $data);
 					return true;
 				}
@@ -138,7 +142,7 @@ final class TasksModuleTest extends TestCase {
 				return new DavResult(204);
 			}
 		);
-		$this->module->call('tasks_complete_task', $args + ['confirm' => true], 'alice');
+		$this->module->call('tasks_complete_task', $args + ['confirm' => true, 'etag' => $plan['etag']], 'alice');
 	}
 
 	public function testDisabledTrashRefusesDeleteBeforeAnyDispatch(): void {

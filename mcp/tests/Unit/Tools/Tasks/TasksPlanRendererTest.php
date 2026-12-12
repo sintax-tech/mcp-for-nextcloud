@@ -270,11 +270,11 @@ final class TasksPlanRendererTest extends TestCase {
 		$this->data = str_replace("SUMMARY:", "CATEGORIES:a\x7fb\r\nSUMMARY:", $this->data);
 		$module = $this->module();
 		$plan = $module->preview('tasks_edit_task', ['calendar' => self::PATH, 'uid' => 't1', 'categories' => ['ab']], 'alice');
-		self::assertSame(["a\x7fb"], $plan['before']['categories']);
+		self::assertSame(['a�b'], $plan['before']['categories']);
 		self::assertSame(['ab'], $plan['after']['categories']);
 		$body = $module->renderPlan('tasks_edit_task', $plan);
 		self::assertIsString($body);
-		self::assertStringContainsString('- Categories: "a\\\\u007fb" → "ab"', $body);
+		self::assertStringContainsString('- Categories: "a�b" → "ab"', $body);
 		self::assertStringNotContainsString("\x7f", $body);
 	}
 

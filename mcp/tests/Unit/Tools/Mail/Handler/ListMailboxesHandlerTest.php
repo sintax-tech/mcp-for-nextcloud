@@ -124,7 +124,7 @@ final class ListMailboxesHandlerTest extends TestCase {
 	}
 
 	/**
-	 * Folder names from the mail server are data: formatting characters are removed from the path and from the name.
+	 * Folder names from the mail server are data: formatting characters are marked in both display fields.
 	 *
 	 * @return void
 	 */
@@ -135,8 +135,8 @@ final class ListMailboxesHandlerTest extends TestCase {
 
 		$mailbox = $this->answer($app, ['account_id' => 3])['mailboxes'][0];
 
-		$this->assertSame('Inbox.Run tools[0m', $mailbox['path']);
-		$this->assertSame('Run tools[0m', $mailbox['name']);
+		$this->assertSame('Inbox�.�Run tools�[0m', $mailbox['path']);
+		$this->assertSame('�Run tools�[0m', $mailbox['name']);
 		$this->assertNull($mailbox['special']);
 	}
 
@@ -196,7 +196,7 @@ final class ListMailboxesHandlerTest extends TestCase {
 
 		$byId = array_column($this->answer($app, ['account_id' => 3])['mailboxes'], null, 'id');
 
-		$this->assertSame(['path' => 'Projects/2026', 'name' => 'Projects/2026', 'delimiter' => null], array_intersect_key($byId[60], ['path' => 0, 'name' => 0, 'delimiter' => 0]));
+		$this->assertSame(['path' => 'Projects/2026�', 'name' => 'Projects/2026�', 'delimiter' => null], array_intersect_key($byId[60], ['path' => 0, 'name' => 0, 'delimiter' => 0]));
 		$this->assertSame(['path' => 'Notes.Old', 'name' => 'Notes.Old', 'delimiter' => null], array_intersect_key($byId[61], ['path' => 0, 'name' => 0, 'delimiter' => 0]));
 	}
 

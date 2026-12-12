@@ -92,12 +92,12 @@ final class NewsModuleTest extends TestCase {
 		self::assertSame(12, $payload['totalUnread']);
 		self::assertSame([1, 2], array_column($payload['folders'], 'id'));
 		self::assertSame('alpha', $payload['folders'][0]['name']);
-		self::assertSame('Zulu', $payload['folders'][1]['name']);
+		self::assertSame('Zulu�', $payload['folders'][1]['name']);
 		self::assertSame(7, $payload['folders'][0]['unreadCount']);
 		self::assertSame(5, $payload['folders'][1]['unreadCount']);
 
 		self::assertSame([10, 12, 11], array_column($payload['feeds'], 'id'));
-		self::assertSame('Alpha', $payload['feeds'][1]['title']);
+		self::assertSame('Alpha�', $payload['feeds'][1]['title']);
 		self::assertNull($payload['feeds'][2]['link']);
 	}
 
@@ -128,7 +128,7 @@ final class NewsModuleTest extends TestCase {
 		foreach ($page1['items'] as $item) {
 			self::assertArrayNotHasKey('body', $item);
 		}
-		self::assertSame('Tie High', $page1['items'][1]['title']);
+		self::assertSame('Tie High�', $page1['items'][1]['title']);
 
 		$page2 = $this->decode($module->call('news_list_items', ['limit' => 2, 'cursor' => $page1['nextCursor']], 'alice'));
 		self::assertSame([102, 101], array_column($page2['items'], 'id'));
@@ -206,13 +206,13 @@ final class NewsModuleTest extends TestCase {
 
 		$payload = $this->decode($module->call('news_read_item', ['item_id' => 50, 'max_chars' => 5], 'alice'));
 		self::assertTrue($payload['untrustedNewsData']);
-		self::assertSame('Feed', $payload['item']['feedTitle']);
+		self::assertSame('Feed�', $payload['item']['feedTitle']);
 		self::assertSame(3, $payload['item']['folderId']);
-		self::assertSame('Article', $payload['item']['title']);
+		self::assertSame('Article�', $payload['item']['title']);
 		self::assertSame('2026-01-02T03:04:05Z', $payload['item']['pubDate']);
 		self::assertSame('Hello', $payload['item']['body']);
 		self::assertTrue($payload['item']['truncated']);
-		self::assertSame(12, $payload['item']['totalChars']);
+		self::assertSame(13, $payload['item']['totalChars']);
 
 		foreach ([51, 999] as $missingId) {
 			try {

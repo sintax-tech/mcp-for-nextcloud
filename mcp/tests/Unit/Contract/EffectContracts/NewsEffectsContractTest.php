@@ -78,7 +78,7 @@ final class NewsEffectsContractTest extends TestCase {
 		self::assertTrue($feeds['untrustedNewsData']);
 		self::assertSame(3, $feeds['totalUnread']);
 		self::assertSame([1, 2], array_column($feeds['folders'], 'id'));
-		self::assertSame('Zulu', $feeds['folders'][1]['name']);
+		self::assertSame('Zulu�', $feeds['folders'][1]['name']);
 		self::assertSame([10, 11], array_column($feeds['feeds'], 'id'));
 		self::assertNull($feeds['feeds'][1]['link']);
 
@@ -94,10 +94,10 @@ final class NewsEffectsContractTest extends TestCase {
 
 		$article = $this->payload('news_read_item', ['item_id' => 103, 'max_chars' => 5]);
 		self::assertTrue($article['untrustedNewsData']);
-		self::assertSame('Article', $article['item']['title']);
+		self::assertSame('Article�', $article['item']['title']);
 		self::assertSame('Hello', $article['item']['body']);
 		self::assertTrue($article['item']['truncated']);
-		self::assertSame(12, $article['item']['totalChars']);
+		self::assertSame(13, $article['item']['totalChars']);
 
 		$missing = $this->gate->call('news_read_item', ['item_id' => 104])['body'];
 		self::assertTrue($missing->result->isError ?? false);

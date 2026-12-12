@@ -64,7 +64,7 @@ final class MailMessageToolsTest extends TestCase {
 		$this->assertTrue($out['untrustedMailData']);
 		$this->assertSame(MailMessages::UNTRUSTED_NOTICE, $out['notice']);
 		$this->assertSame([102, 101], array_column($out['messages'], 'id'));
-		$this->assertSame('Oldgnp', $out['messages'][1]['subject'], 'bidirectional formatting removed');
+		$this->assertSame('Old�gnp', $out['messages'][1]['subject'], 'bidirectional formatting marked');
 		$this->assertFalse($out['messages'][1]['unread']);
 		$this->assertTrue($out['messages'][0]['unread']);
 		$this->assertTrue($out['messages'][0]['hasAttachments']);

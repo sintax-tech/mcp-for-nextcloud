@@ -26,6 +26,7 @@ Deixe o Claude e outros clientes MCP trabalharem com seus arquivos, notas, calen
 - **Respostas a planos no chat.** Em chats compatíveis, use **Confirmar alteração** ou **Cancelar** no cartão de plano para enviar sua resposta como mensagem visível. O assistente confere se a resposta corresponde ao plano pendente mais recente, e o servidor aplica as validações de sempre antes de gravar uma alteração confirmada. A tela só envia sua resposta ao chat. Ela nunca grava dados nem chama ferramentas de escrita.
 - **Tarefas no chat.** Navegue por uma lista por prazo e prioridade, filtre a página atual e abra os detalhes de uma tarefa que você pode ler. Em clientes compatíveis, **Concluir** pede ao assistente um plano para você revisar e confirmar no chat. **Usar no chat** seleciona a tarefa para a conversa.
 - **E-mail no chat.** Navegue pelas pastas, filtre mensagens não lidas ou com anexo e busque por assunto. Abra mensagens sem marcá-las como lidas ou carregar imagens remotas. Os botões de responder, encaminhar e salvar anexo enviam um pedido visível para preparar um plano para sua revisão.
+- **Links no Mail.** Use `links: true` em `mail_read_message` para ver os destinos numerados de botões e textos com link. Os destinos vêm do remetente. Trate-os como dados não confiáveis e abra-os só quando solicitado. [#83](https://github.com/sintax-tech/mcp-for-nextcloud/issues/83)
 
 | Claro | Escuro |
 | --- | --- |

@@ -26,6 +26,7 @@ English · [Português (Brasil)](README.pt-BR.md) · [Deutsch](README.de.md) · 
 - **Plan replies in chat.** In compatible chats, use **Confirm change** or **Cancel** on a plan card to send your answer as a visible chat message. The assistant checks that the reply matches the latest pending plan, and the server applies the usual checks before saving a confirmed change. The view only sends your reply to the chat. It never writes data or calls write tools.
 - **Tasks in chat.** Browse a task list by due date and priority, filter the current page, and open the details of a readable task. In compatible clients, **Complete** asks the assistant for a plan that you can review and confirm in the chat. **Use in chat** selects the task for the conversation.
 - **Mail in chat.** Browse folders, filter unread messages or messages with attachments, and search by subject. Open a message without marking it read or loading remote images. The reply, forward and attachment buttons send a visible request to prepare a plan for your review.
+- **Links in Mail.** Use `links: true` with `mail_read_message` to see numbered destinations behind buttons and link text. The sender supplies these destinations. Treat them as untrusted data and open them only on request. [#83](https://github.com/sintax-tech/mcp-for-nextcloud/issues/83)
 
 | Light | Dark |
 | --- | --- |

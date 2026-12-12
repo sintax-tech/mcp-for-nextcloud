@@ -154,7 +154,7 @@ final class FakeMailMessageApp extends FakeMailApp {
 	 *
 	 * @param int $mailboxId folder id
 	 * @param array<string, mixed> $fields id, uid, subject, sentAt, from, to, cc, seen, flagged, attachments,
-	 *     messageId, threadRootId, preview, body, html, size (RFC822.SIZE), serverMessageId (the server's Message-ID),
+	 *     messageId, threadRootId, preview, body, html, plainBody (when both parts exist), size (RFC822.SIZE), serverMessageId,
 	 *     replyTo (the Reply-To of the envelope, label and email pairs; default none),
 	 *     structure (the BODYSTRUCTURE, a FakeMimePart), attachmentContents (decoded content by part number) and
 	 *     serverFlags (the IMAP flags on the server, lower case; default: from seen and flagged)
@@ -706,7 +706,7 @@ final class FakeMailMessageApp extends FakeMailApp {
 	 */
 	private function imapMessage(array $row): object {
 		return new RecordingDouble('IMAPMessage', [
-			'getPlainBody' => static fn (): string => $row['html'] === null ? $row['body'] : '',
+			'getPlainBody' => static fn (): string => $row['plainBody'] ?? ($row['html'] === null ? $row['body'] : ''),
 			'getHtmlBody' => static fn (int $id): string => (string)$row['html'],
 			'jsonSerialize' => static fn (): array => ['hasHtmlBody' => $row['html'] !== null],
 			'getAttachments' => static fn (): array => $row['attachmentList'],

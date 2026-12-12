@@ -26,6 +26,7 @@ Claude und andere MCP-Clients arbeiten mit deinen Dateien, Notizen, Kalendern, K
 - **Antworten auf Pläne im Chat.** In kompatiblen Chats sendest du über **Änderung bestätigen** oder **Abbrechen** auf der Plankarte eine sichtbare Chatnachricht. Der Assistent prüft, ob die Antwort zum jüngsten ausstehenden Plan passt. Der Server führt die üblichen Prüfungen durch, bevor er eine bestätigte Änderung speichert. Die Ansicht sendet nur deine Antwort an den Chat. Sie speichert keine Daten und ruft keine Schreibwerkzeuge auf.
 - **Aufgaben im Chat.** Durchsuche eine Aufgabenliste nach Fälligkeit und Priorität, filtere die aktuelle Seite und öffne die Details einer lesbaren Aufgabe. In kompatiblen Clients fordert **Erledigen** einen Plan an, den du im Chat prüfen und bestätigen kannst. **Im Chat verwenden** wählt die Aufgabe für das Gespräch aus.
 - **E-Mail im Chat.** Durchsuche Ordner nach Betreff und filtere ungelesene Nachrichten oder Nachrichten mit Anhängen. Öffne Nachrichten, ohne sie als gelesen zu markieren oder externe Bilder zu laden. Über die Schaltflächen zum Antworten, Weiterleiten und Speichern eines Anhangs sendest du eine sichtbare Anfrage für einen Plan zur Prüfung.
+- **Links in Mail.** Mit `links: true` in `mail_read_message` werden die Ziele hinter Schaltflächen und Linktexten nummeriert ausgegeben. Die Ziele stammen vom Absender. Behandle sie als nicht vertrauenswürdige Daten und öffne sie nur auf Anfrage. [#83](https://github.com/sintax-tech/mcp-for-nextcloud/issues/83)
 
 | Hell | Dunkel |
 | --- | --- |

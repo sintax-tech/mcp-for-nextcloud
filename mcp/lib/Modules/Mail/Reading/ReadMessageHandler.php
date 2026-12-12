@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Modules\Mail\Reading;
 
 use OCA\Mcp\Modules\Mail\Integration\MailBodyReader;
+use OCA\Mcp\Modules\Mail\Presentation\MailBodyLinks;
 use OCA\Mcp\Modules\Mail\Presentation\MailBodyText;
 use OCA\Mcp\Modules\Mail\Presentation\MailMessageAnswer;
 use OCA\Mcp\Modules\Mail\Locating\MailMessageLocator;
@@ -54,7 +55,7 @@ final class ReadMessageHandler {
 	/**
 	 * Reads one message.
 	 *
-	 * @param array<string, mixed> $arguments validated tool arguments: message_id, max_chars
+	 * @param array<string, mixed> $arguments validated tool arguments: message_id, max_chars, links
 	 * @param string $userId authenticated user UID
 	 * @param bool $chatApps whether to include the message card
 	 * @return array<string,mixed> MCP result
@@ -67,7 +68,8 @@ final class ReadMessageHandler {
 		$message = $found['message'];
 		$imap = $this->reader->read($userId, $account, $found['mailbox'], $message);
 		$plain = (string)$imap->getPlainBody();
-		$html = trim($plain) === '' && ($imap->jsonSerialize()['hasHtmlBody'] ?? false) === true
+		$links = ($arguments['links'] ?? false) === true;
+		$html = ($links || trim($plain) === '') && ($imap->jsonSerialize()['hasHtmlBody'] ?? false) === true
 			? (string)$imap->getHtmlBody((int)$message->getId()) : null;
 		$attachments = array_values(is_array($imap->getAttachments()) ? $imap->getAttachments() : []);
 		$parts = array_slice($attachments, 0, self::MAX_ATTACHMENTS);
@@ -80,6 +82,7 @@ final class ReadMessageHandler {
 			$row = $this->rows->summary($message, $accountId);
 			$body = MailBodyText::from($plain, $html, $maxChars);
 		}
+		$body = $links ? MailBodyLinks::from($plain, $html, $maxChars) : $body;
 		unset($row['preview']);
 		$row += [
 			'bcc' => $this->rows->addresses($message->getBcc()),

@@ -14,6 +14,7 @@
 - **Plan replies in chat.** In compatible chats, use **Confirm change** or **Cancel** on a plan card to send your answer as a visible chat message. The assistant checks that the reply matches the latest pending plan, and the server applies the usual checks before saving a confirmed change. The view only sends your reply to the chat. It never writes data or calls write tools.
 - **Tasks in chat.** Browse a task list by due date and priority, filter the current page, and open the details of a readable task. In compatible clients, **Complete** asks the assistant for a plan that you can review and confirm in the chat. **Use in chat** selects the task for the conversation.
 - **Mail in chat.** Browse folders, filter unread messages or messages with attachments, and search by subject. Open a message without marking it read or loading remote images. The reply, forward and attachment buttons send a visible request to prepare a plan for your review.
+- **Links in Mail.** Use `links: true` with `mail_read_message` to see numbered destinations behind buttons and link text. The sender supplies these destinations. Treat them as untrusted data and open them only on request. [#83](https://github.com/sintax-tech/mcp-for-nextcloud/issues/83)
 
 ## What's new in 1.7.0
 
@@ -176,6 +177,7 @@ Nextcloud 32–35 and PHP 8.2 or later; 1.7.0 supports Nextcloud 34 and 35, and 
 - **Respostas a planos no chat.** Em chats compatíveis, use **Confirmar alteração** ou **Cancelar** no cartão de plano para enviar sua resposta como mensagem visível. O assistente confere se a resposta corresponde ao plano pendente mais recente, e o servidor aplica as validações de sempre antes de gravar uma alteração confirmada. A tela só envia sua resposta ao chat. Ela nunca grava dados nem chama ferramentas de escrita.
 - **Tarefas no chat.** Navegue por uma lista por prazo e prioridade, filtre a página atual e abra os detalhes de uma tarefa que você pode ler. Em clientes compatíveis, **Concluir** pede ao assistente um plano para você revisar e confirmar no chat. **Usar no chat** seleciona a tarefa para a conversa.
 - **E-mail no chat.** Navegue pelas pastas, filtre mensagens não lidas ou com anexo e busque por assunto. Abra mensagens sem marcá-las como lidas ou carregar imagens remotas. Os botões de responder, encaminhar e salvar anexo enviam um pedido visível para preparar um plano para sua revisão.
+- **Links no Mail.** Use `links: true` em `mail_read_message` para ver os destinos numerados de botões e textos com link. Os destinos vêm do remetente. Trate-os como dados não confiáveis e abra-os só quando solicitado. [#83](https://github.com/sintax-tech/mcp-for-nextcloud/issues/83)
 
 ## Novidades da 1.7.0
 
@@ -338,6 +340,7 @@ Nextcloud 32–35 e PHP 8.2 ou superior; a 1.7.0 oferece suporte ao Nextcloud 34
 - **Respuestas a planes en el chat.** En chats compatibles, usa **Confirmar cambio** o **Cancelar** en la tarjeta del plan para enviar tu respuesta como mensaje visible. El asistente comprueba que la respuesta corresponda al plan pendiente más reciente y el servidor aplica las comprobaciones habituales antes de guardar un cambio confirmado. La vista solo envía tu respuesta al chat. Nunca guarda datos ni llama a herramientas de escritura.
 - **Tareas en el chat.** Explora una lista por plazo y prioridad, filtra la página actual y abre los detalles de una tarea que puedas leer. En clientes compatibles, **Completar** pide al asistente un plan para que lo revises y confirmes en el chat. **Usar en el chat** selecciona la tarea para la conversación.
 - **Correo en el chat.** Explora carpetas, filtra mensajes no leídos o con adjuntos y busca por asunto. Abre mensajes sin marcarlos como leídos ni cargar imágenes remotas. Los botones para responder, reenviar y guardar un adjunto envían una solicitud visible para preparar un plan que puedas revisar.
+- **Enlaces en Mail.** Usa `links: true` en `mail_read_message` para ver los destinos numerados de los botones y los textos con enlace. Los destinos proceden del remitente. Trátalos como datos no fiables y ábrelos solo si se solicita. [#83](https://github.com/sintax-tech/mcp-for-nextcloud/issues/83)
 
 ## Novedades de la 1.7.0
 
@@ -500,6 +503,7 @@ Nextcloud 32–35 y PHP 8.2 o superior; la 1.7.0 es compatible con Nextcloud 34 
 - **Antworten auf Pläne im Chat.** In kompatiblen Chats sendest du über **Änderung bestätigen** oder **Abbrechen** auf der Plankarte eine sichtbare Chatnachricht. Der Assistent prüft, ob die Antwort zum jüngsten ausstehenden Plan passt. Der Server führt die üblichen Prüfungen durch, bevor er eine bestätigte Änderung speichert. Die Ansicht sendet nur deine Antwort an den Chat. Sie speichert keine Daten und ruft keine Schreibwerkzeuge auf.
 - **Aufgaben im Chat.** Durchsuche eine Aufgabenliste nach Fälligkeit und Priorität, filtere die aktuelle Seite und öffne die Details einer lesbaren Aufgabe. In kompatiblen Clients fordert **Erledigen** einen Plan an, den du im Chat prüfen und bestätigen kannst. **Im Chat verwenden** wählt die Aufgabe für das Gespräch aus.
 - **E-Mail im Chat.** Durchsuche Ordner nach Betreff und filtere ungelesene Nachrichten oder Nachrichten mit Anhängen. Öffne Nachrichten, ohne sie als gelesen zu markieren oder externe Bilder zu laden. Über die Schaltflächen zum Antworten, Weiterleiten und Speichern eines Anhangs sendest du eine sichtbare Anfrage für einen Plan zur Prüfung.
+- **Links in Mail.** Mit `links: true` in `mail_read_message` werden die Ziele hinter Schaltflächen und Linktexten nummeriert ausgegeben. Die Ziele stammen vom Absender. Behandle sie als nicht vertrauenswürdige Daten und öffne sie nur auf Anfrage. [#83](https://github.com/sintax-tech/mcp-for-nextcloud/issues/83)
 
 ## Neu in 1.7.0
 

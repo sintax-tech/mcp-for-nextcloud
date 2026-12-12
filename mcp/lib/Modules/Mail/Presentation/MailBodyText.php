@@ -70,7 +70,7 @@ final class MailBodyText {
 	 * @param int $maxChars most characters requested
 	 * @return array{text:string,format:string,truncated:bool,totalChars:int} bounded body and truncation metadata
 	 */
-	private static function limit(string $text, string $format, int $maxChars): array {
+	public static function limit(string $text, string $format, int $maxChars): array {
 		$total = mb_strlen($text);
 		$limit = max(1, min($maxChars, self::MAX_CHARS));
 		return [
@@ -119,7 +119,7 @@ final class MailBodyText {
 	 * @param string $text raw text
 	 * @return string the cleaned text
 	 */
-	private static function clean(string $text): string {
+	public static function clean(string $text): string {
 		return (string)preg_replace('/[^\P{Cc}\n\t]|[\x{200E}\x{200F}\x{202A}-\x{202E}\x{2066}-\x{2069}]/u', '', self::normalizeLines($text));
 	}
 

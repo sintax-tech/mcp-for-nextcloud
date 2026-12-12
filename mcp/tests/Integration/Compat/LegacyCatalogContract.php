@@ -7,7 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Integration\Compat;
 
-/** Keeps the legacy operation matrix, allowing only the approved changes from 1.2.2 through 1.7.0.
+/** Keeps the legacy operation matrix, allowing only the approved changes from 1.2.2 through 1.7.1.
  *
  * NW-62 introduces news_list_items with cursor, replacing the prerelease offset argument before 1.7.0.
  * It uses the same denied-by-default news.read grant. NewsCatalogTest checks the released schema.
@@ -15,6 +15,9 @@ namespace OCA\Mcp\Tests\Integration\Compat;
 final class LegacyCatalogContract {
 	/** @var list<string> AP-3 adds these optional arguments to files_list in 1.7.0. */
 	public const FILES_LIST_1_7_0 = ['limit', 'offset'];
+
+	/** @var list<string> ML-83 adds this optional argument to mail_read_message in 1.7.1. */
+	public const MAIL_READ_MESSAGE_1_7_1 = ['links'];
 
 	/**
 	 * @param array<string, list<string>> $baseline catalog actually read from the released 1.0.8 code

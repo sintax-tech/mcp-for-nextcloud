@@ -234,6 +234,32 @@ final class MailMessageToolsTest extends TestCase {
 		$this->assertSame('Hi there', $body['text']);
 	}
 
+	/** @return void Only explicit opt-in reads the alternative HTML of the same IMAP message. */
+	public function testMessageLinksAreOptInAndPreserveTheFullLegacyResponse(): void {
+		$this->app->withMessage(1, [
+			'id' => 82,
+			'plainBody' => "Plain\r\nversion",
+			'html' => '<p><a href="https://example.test/invoice"><span>View invoice</span></a></p>',
+			'attachmentList' => [['id' => '2', 'fileName' => 'invoice.pdf', 'mime' => 'application/pdf', 'size' => 25]],
+		]);
+		$tools = $this->tools();
+		$omitted = $tools->call('mail_read_message', ['message_id' => 82], 'alice');
+		$disabled = $tools->call('mail_read_message', ['message_id' => 82, 'links' => false], 'alice');
+		$this->assertSame($omitted, $disabled);
+		$legacy = json_decode($disabled['content'][0]['text'], true, 512, JSON_THROW_ON_ERROR);
+		$this->assertSame(['text' => "Plain\nversion", 'format' => 'plain', 'truncated' => false, 'totalChars' => 13], $legacy['message']['body']);
+		$this->assertNotContains('IMAPMessage::getHtmlBody', $this->app->serviceCalls());
+		$read = ['imap:status', 'imap:fetch:envelope,size', 'imap:status(selected)', 'imap:body', 'imap:logout'];
+		$this->assertSame([...$read, ...$read], $this->app->imapCommands());
+
+		$enabled = $this->call('mail_read_message', ['message_id' => 82, 'links' => true]);
+		$this->assertSame('View invoice [1]', $enabled['message']['body']['text']);
+		$this->assertSame([['number' => 1, 'url' => 'https://example.test/invoice']], $enabled['message']['body']['links']);
+		$this->assertTrue($enabled['untrustedMailData']);
+		$this->assertSame($legacy, array_replace($enabled, ['message' => array_replace($enabled['message'], ['body' => $legacy['message']['body']])]));
+		$this->assertSame([...$read, ...$read, ...$read], $this->app->imapCommands());
+	}
+
 	/**
 	 * A message whose whole size is over the budget is refused after the metadata FETCH only: its content is never
 	 * fetched, whatever its parts would claim.

@@ -11,6 +11,7 @@ use OCA\Mcp\Tests\Integration\Compat\UpgradeBaseline;
 use OCA\Mcp\Tests\Integration\Compat\LegacyCatalogContract;
 use OCA\Mcp\Mcp\Tools\Validation\ArgumentValidator;
 use OCA\Mcp\Modules\Files\Tools\ListFiles;
+use OCA\Mcp\Modules\Mail\Tools\ReadMessage;
 use PHPUnit\Framework\TestCase;
 
 require_once __DIR__ . '/../../Integration/Compat/LegacyCatalogContract.php';
@@ -41,6 +42,18 @@ final class UpgradeBaselineContractTest extends TestCase {
 		self::assertSame(['path', ...LegacyCatalogContract::FILES_LIST_1_7_0], array_keys($schema['properties']));
 		self::assertSame(['path' => '/', 'offset' => 0], ArgumentValidator::validate($schema, []));
 		self::assertSame(['path' => '/Folder', 'offset' => 0], ArgumentValidator::validate($schema, ['path' => '/Folder']));
+	}
+
+	/** @return void Mail message links are optional and disabled by default under the existing read grant. */
+	public function testMailReadMessageOnlyAddsTheReviewedOptionalLinksArgument(): void {
+		$definition = ReadMessage::definition();
+		$schema = $definition->inputSchema;
+		self::assertSame(['mail_read_message', 'mail', 'read'], [$definition->name, $definition->module, $definition->operation]);
+		self::assertSame(['message_id', 'max_chars', ...LegacyCatalogContract::MAIL_READ_MESSAGE_1_7_1], array_keys($schema['properties']));
+		self::assertSame(['message_id'], $schema['required']);
+		self::assertSame('boolean', $schema['properties']['links']['type']);
+		self::assertFalse(ArgumentValidator::validate($schema, ['message_id' => 1])['links']);
+		self::assertTrue(ArgumentValidator::validate($schema, ['message_id' => 1, 'links' => true])['links']);
 	}
 
 	/** @return void known snapshots are distinct and malformed or unexpected checkpoints are never silently skipped */

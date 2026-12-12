@@ -30,6 +30,7 @@ Deixe o Claude e outros clientes MCP trabalharem com seus arquivos, notas, calen
 - **Hosts de anexos do ChatGPT.** A ajuda da configuração mostra os hosts conhecidos da OpenAI, incluindo `oaisdmntprcentralus.blob.core.windows.net`. A mensagem de recusa mostra o host exato a liberar. [#65](https://github.com/sintax-tech/mcp-for-nextcloud/issues/65)
 - **Talk no chat.** Veja conversas não lidas e prévias de mensagens recentes. **Responder no Talk** e **Resumir conversa** enviam pedidos visíveis ao chat. Para enviar uma resposta no Talk, revise e confirme o plano.
 - **Caracteres ocultos em texto de terceiros.** O assistente vê � no lugar de caracteres invisíveis marcados. A leitura de arquivos e notas indica quando o texto exibido difere do original.
+- **Meu dia no chat (`routines_my_day`).** Veja em um só cartão somente leitura os compromissos de hoje (com o selo de participação), as tarefas atrasadas e de hoje, a contagem e os e-mails não lidos mais recentes do cache e as conversas e menções não lidas do Talk. Cada bloco só é lido se você já tiver a permissão de leitura daquele app, sem permissão nova. Os links enviam um pedido visível ao chat quando o cliente oferece suporte. O Mail lê só o cache local sem contatar o IMAP, e o Talk nunca marca mensagens como lidas.
 
 | Claro | Escuro |
 | --- | --- |

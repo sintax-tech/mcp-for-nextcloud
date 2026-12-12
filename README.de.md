@@ -30,6 +30,7 @@ Claude und andere MCP-Clients arbeiten mit deinen Dateien, Notizen, Kalendern, K
 - **Hosts für ChatGPT-Anhänge.** Die Hilfe in den Einstellungen nennt die bekannten OpenAI-Hosts, darunter `oaisdmntprcentralus.blob.core.windows.net`. Bei einer Ablehnung nennt die Meldung den genauen Host, der freigegeben werden kann. [#65](https://github.com/sintax-tech/mcp-for-nextcloud/issues/65)
 - **Talk im Chat.** Sieh dir ungelesene Unterhaltungen und Vorschauen auf aktuelle Nachrichten an. **In Talk antworten** und **Unterhaltung zusammenfassen** senden sichtbare Anfragen an den Chat. Prüfe und bestätige den Plan, um eine Antwort in Talk zu senden.
 - **Verborgene Zeichen in Texten Dritter.** Der Assistent sieht � anstelle markierter unsichtbarer Zeichen. Beim Lesen von Dateien und Notizen wird angezeigt, wenn der angezeigte Text vom Original abweicht.
+- **Mein Tag im Chat (`routines_my_day`).** Sieh in einer schreibgeschützten Karte die heutigen Termine (mit Teilnahme-Kennzeichnung), überfällige und heute fällige Aufgaben, die Anzahl und die neuesten ungelesenen E-Mails aus dem Cache sowie ungelesene Talk-Unterhaltungen und Erwähnungen. Jeder Block wird nur gelesen, wenn du bereits Lesezugriff auf diese App hast, ohne neue Berechtigung. Links senden eine sichtbare Anfrage an den Chat, wenn der Client dies unterstützt. Mail liest nur den lokalen Cache ohne IMAP-Zugriff, und Talk markiert nie Nachrichten als gelesen.
 
 | Hell | Dunkel |
 | --- | --- |

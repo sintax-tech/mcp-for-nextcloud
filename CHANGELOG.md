@@ -17,6 +17,7 @@ All notable changes to the native Nextcloud app (`mcp/`). Versions follow `mcp/a
 - **Mail in chat.** Browse folders, filter unread messages or messages with attachments, and search by subject. Open a message without marking it read or loading remote images. The reply, forward and attachment buttons send a visible request to prepare a plan for your review.
 - **Links in Mail.** Use `links: true` with `mail_read_message` to see numbered destinations behind buttons and link text. The sender supplies these destinations. Treat them as untrusted data and open them only on request. [#83](https://github.com/sintax-tech/mcp-for-nextcloud/issues/83)
 - **Talk in chat.** Browse unread conversations and preview recent messages. **Reply in Talk** and **Summarize conversation** send visible requests to the chat. Sending a reply in Talk requires reviewing and confirming a plan.
+- **My day in chat (`routines_my_day`).** Get a read-only summary of today’s calendar events (with your participation badge), overdue and due-today tasks, unread mail count and latest cached messages, and unread Talk conversations and mentions. Each block is read only when you already have that app’s read permission, with no new permission required. Links send a visible request to the chat when the host supports it. Mail reads only the local cache without contacting IMAP, and Talk never marks messages as read.
 
 ### Changed
 

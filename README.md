@@ -30,6 +30,7 @@ English · [Português (Brasil)](README.pt-BR.md) · [Deutsch](README.de.md) · 
 - **ChatGPT attachment hosts.** The settings help shows the known OpenAI hosts, including `oaisdmntprcentralus.blob.core.windows.net`. The refused-host message gives the exact host to allow. [#65](https://github.com/sintax-tech/mcp-for-nextcloud/issues/65)
 - **Talk in chat.** Browse unread conversations and preview recent messages. **Reply in Talk** and **Summarize conversation** send visible requests to the chat. Sending a reply in Talk requires reviewing and confirming a plan.
 - **Hidden characters in third-party text.** The assistant sees � where an invisible character was marked. File and note reads indicate when the displayed text differs from the original.
+- **My day in chat (`routines_my_day`).** Get a read-only summary of today’s calendar events (with your participation badge), overdue and due-today tasks, unread mail count and latest cached messages, and unread Talk conversations and mentions. Each block is read only when you already have that app’s read permission, with no new permission required. Links send a visible request to the chat when the host supports it. Mail reads only the local cache without contacting IMAP, and Talk never marks messages as read.
 
 | Light | Dark |
 | --- | --- |

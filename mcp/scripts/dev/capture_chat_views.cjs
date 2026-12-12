@@ -37,6 +37,59 @@ const filePreview = {
 }
 const receipt = structuredClone(plans.receipt)
 receipt.structuredContent.writeCard.openUrl = 'https://cloud.example/nextcloud/f/42'
+const myDay = {
+	content: [{ type: 'text', text: '{}' }],
+	structuredContent: {
+		myDay: {
+			date: '2026-12-10',
+			timeZone: 'UTC',
+			calendar: {
+				available: true,
+				count: 3,
+				truncated: false,
+				events: [
+					{ start: '2026-12-10T09:00:00Z', end: '2026-12-10T09:30:00Z', allDay: false, calendarName: 'Studio', color: '#32975a', availability: 'busy', redacted: false, summary: 'Studio stand-up', informative: false, participates: false },
+					{ start: '2026-12-10T13:30:00Z', end: '2026-12-10T14:30:00Z', allDay: false, calendarName: 'Meeting room', color: '#3578c5', availability: 'busy', redacted: false, summary: 'Product planning', informative: false, participates: true },
+					{ start: '2026-12-10T16:00:00Z', end: '2026-12-10T16:30:00Z', allDay: false, calendarName: 'Studio', color: '#32975a', availability: 'busy', redacted: false, summary: 'Release review', informative: false, participates: true },
+				],
+			},
+			tasks: {
+				available: true,
+				overdueCount: 1,
+				todayCount: 2,
+				truncated: false,
+				tasks: [
+					{ summary: 'Verify the new backup', due: '2026-12-09', allDay: true, overdue: true, priority: 1, calendarName: 'Operations' },
+					{ summary: 'Review sharing settings', due: '2026-12-10T17:00:00Z', allDay: false, overdue: false, priority: 5, calendarName: 'Operations' },
+					{ summary: 'Prepare release notes', due: '2026-12-10', allDay: true, overdue: false, priority: 0, calendarName: 'Studio' },
+				],
+			},
+			mail: {
+				available: true,
+				unreadCount: 12,
+				countExact: true,
+				truncated: true,
+				messages: [
+					{ sender: 'Alex Reed', subject: 'Updated proposal draft', date: '2026-12-10T11:12:00Z' },
+					{ sender: 'Morgan Chen', subject: 'December schedule', date: '2026-12-10T08:40:00Z' },
+					{ sender: 'Operations', subject: 'Monthly status summary', date: '2026-12-09T17:30:00Z' },
+				],
+			},
+			talk: {
+				available: true,
+				unreadConversations: 2,
+				conversationsExact: true,
+				mentionCount: 2,
+				mentionScanLimited: false,
+				truncated: false,
+				conversations: [
+					{ roomName: 'Studio projects', unreadCount: 3, mentions: 2, inspected: true, author: 'Alex Reed', preview: '@morgan can you check the timeline?' },
+					{ roomName: 'Morgan Chen', unreadCount: 1, mentions: 0, inspected: true, author: null, preview: null },
+				],
+			},
+		},
+	},
+}
 
 const mailRows = [
 	{ id: 123, name: 'Example Supply', subject: 'December invoice', preview: 'Here is the invoice for this month.', date: '2026-12-12T08:12:00-03:00', unread: true, hasAttachments: true },
@@ -153,6 +206,11 @@ const readViews = {
 	},
 	...mailViews,
 	...talkViews,
+	'my-day': {
+		arguments: {},
+		result: myDay,
+		waitFor: '#myday-open-calendar',
+	},
 }
 
 /** Emulate the MCP Apps host. The sandbox only receives generic fixture replies. */

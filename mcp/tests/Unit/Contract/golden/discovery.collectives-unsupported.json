@@ -11281,6 +11281,32 @@
                                 ]
                             }
                         }
+                    },
+                    {
+                        "name": "routines_my_day",
+                        "title": "My day",
+                        "description": "Read-only summary of today across Calendar (today's events), Tasks (overdue and due today), Mail (cached unread count and latest 3 unread messages, without IMAP) and Talk (unread conversations and bounded mention scan, without marking read). Each block is read only with that app's read permission; blocks without permission are returned as unavailable.",
+                        "inputSchema": {
+                            "type": "object",
+                            "properties": {},
+                            "additionalProperties": false
+                        },
+                        "annotations": {
+                            "title": "My day",
+                            "readOnlyHint": true,
+                            "destructiveHint": false,
+                            "idempotentHint": true,
+                            "openWorldHint": false
+                        },
+                        "_meta": {
+                            "ui": {
+                                "resourceUri": "ui://mcp/routines-my-day-v1.html",
+                                "visibility": [
+                                    "model"
+                                ]
+                            },
+                            "openai/outputTemplate": "ui://mcp/routines-my-day-v1.html"
+                        }
                     }
                 ]
             }

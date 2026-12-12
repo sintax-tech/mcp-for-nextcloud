@@ -17,7 +17,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Upload file from base64**\n\nCreate the new file **/Documentos/novo.bin** with the content you send.\n\n- Inside: **/Documentos**\n- Size: 10 B\n- The file can weigh up to 8 MB.\n- Nothing is overwritten: if a file with this name already exists, with content, nothing is written.\n\nNothing was changed. Confirm to execute.\n\n*After your approval the new file below is created from the decoded base64 content.*"
+                                "text": "**Upload file from base64**\n\nCreate the new file **/Documentos/novo.bin** with the content you send.\n\n- Inside: **/Documentos**\n- Size: 10 B\n- The file can weigh up to 50 MB.\n- Nothing is overwritten: if a file with this name already exists, with content, nothing is written.\n\nNothing was changed. Confirm to execute.\n\n*After your approval the new file below is created from the decoded base64 content.*"
                             }
                         ],
                         "structuredContent": {
@@ -30,7 +30,7 @@
                             "folder": "/Documentos",
                             "size": 10,
                             "sha256": "1c5522a00eeedbbcbde3101fcd915994d594f9099f38821a36f6ecf16beb12a4",
-                            "maxBytes": 8388608,
+                            "maxBytes": 52428800,
                             "access": {
                                 "scope": "personal",
                                 "owner": "alice",
@@ -104,7 +104,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Upload file from base64**\n\nCreate the new file **/Documentos/novo.bin** with the content you send.\n\n- Inside: **/Documentos**\n- Size: 10 B\n- The file can weigh up to 8 MB.\n- Nothing is overwritten: if a file with this name already exists, with content, nothing is written.\n\nNothing was changed. Confirm to execute.\n\n*After your approval the new file below is created from the decoded base64 content.*"
+                                "text": "**Upload file from base64**\n\nCreate the new file **/Documentos/novo.bin** with the content you send.\n\n- Inside: **/Documentos**\n- Size: 10 B\n- The file can weigh up to 50 MB.\n- Nothing is overwritten: if a file with this name already exists, with content, nothing is written.\n\nNothing was changed. Confirm to execute.\n\n*After your approval the new file below is created from the decoded base64 content.*"
                             }
                         ],
                         "structuredContent": {
@@ -117,7 +117,7 @@
                             "folder": "/Documentos",
                             "size": 10,
                             "sha256": "1c5522a00eeedbbcbde3101fcd915994d594f9099f38821a36f6ecf16beb12a4",
-                            "maxBytes": 8388608,
+                            "maxBytes": 52428800,
                             "access": {
                                 "scope": "personal",
                                 "owner": "alice",
@@ -165,7 +165,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Upload file from base64**\n\nCreate the new file **/Documentos/novo.bin** with the content you send.\n\n- Inside: **/Documentos**\n- Size: 10 B\n- The file can weigh up to 8 MB.\n- Nothing is overwritten: if a file with this name already exists, with content, nothing is written.\n\nNothing was changed. Confirm to execute.\n\n*After your approval the new file below is created from the decoded base64 content.*"
+                                "text": "**Upload file from base64**\n\nCreate the new file **/Documentos/novo.bin** with the content you send.\n\n- Inside: **/Documentos**\n- Size: 10 B\n- The file can weigh up to 50 MB.\n- Nothing is overwritten: if a file with this name already exists, with content, nothing is written.\n\nNothing was changed. Confirm to execute.\n\n*After your approval the new file below is created from the decoded base64 content.*"
                             }
                         ],
                         "structuredContent": {
@@ -178,7 +178,7 @@
                             "folder": "/Documentos",
                             "size": 10,
                             "sha256": "1c5522a00eeedbbcbde3101fcd915994d594f9099f38821a36f6ecf16beb12a4",
-                            "maxBytes": 8388608,
+                            "maxBytes": 52428800,
                             "access": {
                                 "scope": "personal",
                                 "owner": "alice",
@@ -288,7 +288,7 @@
                         "content": [
                             {
                                 "type": "text",
-                                "text": "**Upload file from base64**\n\nCreate the new file **/Documentos/novo-2.bin** with the content you send.\n\n- Inside: **/Documentos**\n- Size: 10 B\n- The file can weigh up to 8 MB.\n- Nothing is overwritten: if a file with this name already exists, with content, nothing is written.\n\nNothing was changed. Confirm to execute.\n\n*After your approval the new file below is created from the decoded base64 content.*"
+                                "text": "**Upload file from base64**\n\nCreate the new file **/Documentos/novo-2.bin** with the content you send.\n\n- Inside: **/Documentos**\n- Size: 10 B\n- The file can weigh up to 50 MB.\n- Nothing is overwritten: if a file with this name already exists, with content, nothing is written.\n\nNothing was changed. Confirm to execute.\n\n*After your approval the new file below is created from the decoded base64 content.*"
                             }
                         ],
                         "structuredContent": {
@@ -301,7 +301,7 @@
                             "folder": "/Documentos",
                             "size": 10,
                             "sha256": "1c5522a00eeedbbcbde3101fcd915994d594f9099f38821a36f6ecf16beb12a4",
-                            "maxBytes": 8388608,
+                            "maxBytes": 52428800,
                             "access": {
                                 "scope": "personal",
                                 "owner": "alice",

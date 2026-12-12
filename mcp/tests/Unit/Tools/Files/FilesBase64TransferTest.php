@@ -43,9 +43,11 @@ final class FilesBase64TransferTest extends FilesToolsTestCase {
 		$session = $this->createMock(IUserSession::class);
 		$session->method('getUser')->willReturn($this->user);
 		$visibility = new FilesAccessGuard($this->config->mock($this), $this->tagMapper, $root);
+		$location = new \OCA\Mcp\Platform\Backups\BackupLocation(
+			\OCA\Mcp\Tests\Unit\Service\BackupDocumentFixture::fromConfig($this, $this->config->appConfig($this)));
 		$creation = new FileCreation($access, new SharedWriteGuard($access), $wiring->named('checkout'), $this->filenames,
 			$visibility, $this->creationLogger, $locks, (new FileTypePolicyFixture())->guard($this),
-			$wiring->named('backupLocation'), $this->tree->exclusiveCreation($this->config->mock($this)));
+			$location, $this->tree->exclusiveCreation($this->config->mock($this)));
 		$destination = new ProtectedFileDestination(new ActorRoot($root, $session), $creation, new SharedWriteGuard($access),
 			$access, $visibility, $this->createMock(LoggerInterface::class));
 		$checkout = $wiring->named('checkout');

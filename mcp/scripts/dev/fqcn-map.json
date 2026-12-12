@@ -435,6 +435,7 @@
 		{"path":"lib/Modules/Mail/Integration/MailDraftAttachmentReceipt.php","fqcn":"OCA\\Mcp\\Modules\\Mail\\Integration\\MailDraftAttachmentReceipt","target":"stays","owner":"Modules\\Mail","ticket":null},
 		{"path":"lib/Modules/Mail/Integration/MailLocalAttachmentCopies.php","fqcn":"OCA\\Mcp\\Modules\\Mail\\Integration\\MailLocalAttachmentCopies","target":"stays","owner":"Modules\\Mail","ticket":null},
 		{"path":"lib/Modules/Mail/Presentation/MailFileMessages.php","fqcn":"OCA\\Mcp\\Modules\\Mail\\Presentation\\MailFileMessages","target":"stays","owner":"Modules\\Mail","ticket":null},
+		{"path":"lib/Platform/FileAccess/BinaryTransferLimit.php","fqcn":"OCA\\Mcp\\Platform\\FileAccess\\BinaryTransferLimit","target":"stays","owner":"Platform\\FileAccess","ticket":null},
 		{"path":"lib/Platform/FileAccess/AttachmentFiles.php","fqcn":"OCA\\Mcp\\Platform\\FileAccess\\AttachmentFiles","target":"stays","owner":"Platform\\FileAccess","ticket":null},
 		{"path":"lib/Access/ResourceScope/Identity/CompositeIdentity.php","fqcn":"OCA\\Mcp\\Access\\ResourceScope\\Identity\\CompositeIdentity","target":"stays","owner":"Access","ticket":null},
 		{"path":"lib/Access/ResourceScope/MailScopeResources.php","fqcn":"OCA\\Mcp\\Access\\ResourceScope\\MailScopeResources","target":"stays","owner":"Access","ticket":null},

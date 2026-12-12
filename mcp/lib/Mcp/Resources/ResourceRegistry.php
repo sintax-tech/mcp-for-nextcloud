@@ -28,7 +28,7 @@ use OCP\IUserManager;
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Access\Guests\GuestRestrictions;
 use OCA\Mcp\Access\Visibility\VisibilityGuard;
-use OCA\Mcp\Modules\Files\Checkout\CheckoutService;
+use OCA\Mcp\Platform\FileAccess\BinaryTransferLimit;
 
 /**
  * Registry of MCP resources and resource templates for the MCP for Cloud app.
@@ -58,7 +58,7 @@ class ResourceRegistry {
 		private NoteResource $notes,
 		private ToolGuide $guide,
 		private FilesAccessGuard $filesGuard,
-		private CheckoutService $checkout,
+		private BinaryTransferLimit $checkout,
 		private ?GuestRestrictions $guests = null,
 		private ?ChatAppResources $chatAppResources = null,
 	) {

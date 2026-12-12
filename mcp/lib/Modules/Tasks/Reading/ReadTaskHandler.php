@@ -12,6 +12,7 @@ use OCA\Mcp\Access\Visibility\OutputReferenceFilter;
 use OCA\Mcp\Access\Policy\PolicyUnavailable;
 use OCA\Mcp\Access\ResourceScope\ScopedCalendarLookup as ScopedCalendarAccess;
 use OCA\Mcp\Modules\Tasks\Locating\TaskObjects;
+use OCA\Mcp\Modules\Tasks\Presentation\TasksView;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Mcp\Tools\Results\ToolResult;
 
@@ -28,6 +29,7 @@ final class ReadTaskHandler {
 	 *
 	 * @param ScopedCalendarAccess $access the calendars the tool may reach: native visibility and ACL, narrowed by the resource scope
 	 * @param TaskObjects $objects lookup, classification and output of task objects
+	 * @param TasksView|null $view optional projection of the admitted task
 	 * @return void
 	 * @param OutputReferenceFilter $references availability gate before any calendar or task lookup
 	 */
@@ -35,6 +37,7 @@ final class ReadTaskHandler {
 		private ScopedCalendarAccess $access,
 		private TaskObjects $objects,
 		private OutputReferenceFilter $references,
+		private ?TasksView $view = null,
 	) {
 	}
 
@@ -43,16 +46,18 @@ final class ReadTaskHandler {
 	 *
 	 * @param array<string, mixed> $arguments validated tool arguments: calendar, uid
 	 * @param string $userId authenticated user UID
-	 * @return array{content:list<array{type:string, text:string}>, isError?:bool} MCP result
+	 * @param bool $chatApps whether the transport can display the Tasks card
+	 * @return array<string,mixed> MCP result
 	 * @throws ToolFailure when the calendar path is foreign, malformed, not visible or outside the scope
 	 * @throws ToolFailure when the task is missing, trashed, malformed or protected
 	 * @throws PolicyUnavailable when the scope cannot be read
 	 */
-	public function handle(array $arguments, string $userId): array {
+	public function handle(array $arguments, string $userId, bool $chatApps = false): array {
 		$this->references->assertAvailable($userId);
 		$calendar = $this->access->resolve($userId, $arguments['calendar'], 'VTODO');
 		$row = $this->objects->row($calendar->id, $arguments['uid']);
 		$parsed = $this->objects->readable($row, $calendar->ownedByOther($userId));
-		return ToolResult::json($this->objects->output($userId, $parsed) + ['etag' => $row['etag'], 'calendar' => $calendar->path]);
+		$item = $this->objects->output($userId, $parsed) + ['etag' => $row['etag'], 'calendar' => $calendar->path];
+		return ($chatApps ? $this->view : null)?->detail($item, $calendar, $userId) ?? ToolResult::json($item);
 	}
 }

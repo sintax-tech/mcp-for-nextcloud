@@ -26,6 +26,8 @@ final class ChatAppsContractTest extends TestCase {
 		'deck_list_cards' => ChatAppResources::DECK_URI,
 		'deck_list_stacks' => ChatAppResources::DECK_URI,
 		'deck_read_card' => ChatAppResources::DECK_URI,
+		'tasks_list_tasks' => ChatAppResources::TASKS_URI,
+		'tasks_read_task' => ChatAppResources::TASKS_URI,
 		'files_list' => ChatAppResources::FILES_URI,
 		'files_search' => ChatAppResources::FILES_URI,
 		'files_tree' => ChatAppResources::FILES_URI,
@@ -76,7 +78,7 @@ final class ChatAppsContractTest extends TestCase {
 				self::assertSame($uri, $meta->ui->resourceUri);
 				self::assertSame($uri, $meta->{'openai/outputTemplate'});
 			}
-			$serverReads = array_diff(array_keys(self::APP_TOOLS), ['files_tree']);
+			$serverReads = array_diff(array_keys(self::APP_TOOLS), ['files_tree', 'tasks_read_task']);
 			$serverReads = [...$serverReads, 'files_read', 'files_image_view', 'deck_list_boards'];
 			foreach ($list as $tool) {
 				self::assertSame(in_array($tool->name, $serverReads, true) ? ['model', 'app'] : ['model'], $tool->_meta->ui->visibility, $tool->name);
@@ -93,12 +95,13 @@ final class ChatAppsContractTest extends TestCase {
 		$resources = $harness->request('resources/list', $params, $version)['body']->result->resources;
 		$listed = $modern && $negotiated;
 		$views = [ChatAppResources::STATUS_URI, ChatAppResources::AVAILABILITY_URI, ChatAppResources::PLAN_URI,
-			ChatAppResources::FILES_URI, ChatAppResources::DECK_URI, ChatAppResources::AGENDA_URI];
+			ChatAppResources::FILES_URI, ChatAppResources::DECK_URI, ChatAppResources::AGENDA_URI, ChatAppResources::TASKS_URI];
 		self::assertSame($listed ? ['mcp://guide', ...$views] : ['mcp://guide'], array_column($resources, 'uri'));
 		if ($listed) {
 			self::assertSame(ChatAppsNegotiation::MIME, $resources[1]->mimeType);
 		}
-		foreach ([ChatAppResources::DECK_URI => 'deck-columns', ChatAppResources::AGENDA_URI => 'agenda-days'] as $uri => $id) {
+		foreach ([ChatAppResources::DECK_URI => 'deck-columns', ChatAppResources::AGENDA_URI => 'agenda-days',
+			ChatAppResources::TASKS_URI => 'tasks-rows'] as $uri => $id) {
 			$view = $harness->request('resources/read', $params + ['uri' => $uri], $version)['body'];
 			if ($negotiated) {
 				$content = $view->result->contents[0];

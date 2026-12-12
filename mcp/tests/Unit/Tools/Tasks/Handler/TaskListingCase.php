@@ -17,7 +17,9 @@ use OCA\Mcp\Modules\Tasks\Writing\TaskSharedNotice as SharedGuard;
 use OCA\Mcp\Modules\Tasks\Writing\TaskTrashPolicy as TrashPolicy;
 use OCA\Mcp\Modules\Tasks\Composing\TaskData;
 use OCA\Mcp\Modules\Tasks\Locating\TaskStore;
+use OCA\Mcp\Modules\Tasks\Presentation\TasksView;
 use OCA\Mcp\Modules\Tasks\TasksModule;
+use OCA\Mcp\Platform\Time\UserTimezone;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IConfig;
 use OCP\Lock\ILockingProvider;
@@ -48,6 +50,7 @@ abstract class TaskListingCase extends TestCase {
 
 	/** Locks the module takes; a test that exercises the hierarchy lock reads what was acquired. */
 	protected InMemoryLocks $locks;
+	protected ScopeStub $scope;
 
 	/** @var \Closure(?ILockingProvider): TasksModule builds the module of this calendar with a locking provider */
 	private \Closure $wire;
@@ -86,10 +89,12 @@ abstract class TaskListingCase extends TestCase {
 		$this->dav = $this->createMock(CalendarDav::class);
 		$config = $this->createMock(IConfig::class);
 		$config->method('getAppValue')->willReturn('');
+		$config->method('getUserValue')->willReturn('America/Sao_Paulo');
 		$time = $this->createMock(ITimeFactory::class);
 		$time->method('now')->willReturn(new DateTimeImmutable('2026-10-01T12:00:00Z'));
+		$this->scope = new ScopeStub();
 		$this->wire = fn (?ILockingProvider $locks): TasksModule => \OCA\Mcp\Tests\Unit\Tools\Tasks\TasksTestModule::build(
-			ScopeStub::access($store),
+			ScopeStub::access($store, $this->scope),
 			$store,
 			$uris,
 			$this->dav,
@@ -99,7 +104,8 @@ abstract class TaskListingCase extends TestCase {
 			$time,
 			\OCA\Mcp\Tests\Unit\Access\Visibility\OutputReferenceFilters::inactive($this),
 			null,
-			$locks
+			$locks,
+			new TasksView(new UserTimezone($config), $time),
 		);
 		$this->module = $this->withLocks($this->locks = new InMemoryLocks());
 	}

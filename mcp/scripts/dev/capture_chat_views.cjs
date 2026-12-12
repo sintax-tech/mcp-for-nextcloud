@@ -12,6 +12,7 @@ const plans = require('../../tests/fixtures/chat-plan/examples.json')
 const { agendaFixture } = require('../../tests/Frontend/fixtures/calendar-availability.cjs')
 const files = require('../../tests/Frontend/fixtures/files-browser.cjs')
 const reads = require('../../tests/Frontend/fixtures/read-views.cjs')
+const taskCards = require('../../tests/Frontend/fixtures/tasks-view.cjs')
 
 const width = 720
 const reference = new Date('2026-12-10T12:00:00Z')
@@ -70,6 +71,11 @@ const readViews = {
 		arguments: { from: reads.from, to: reads.to },
 		result: reads.agenda(),
 		waitFor: '#agenda-event-2',
+	},
+	tasks: {
+		arguments: { calendar: taskCards.calendar },
+		result: taskCards.taskResult(undefined, { nextOffset: 5 }),
+		waitFor: '#tasks-complete-0',
 	},
 }
 

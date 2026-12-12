@@ -23,6 +23,7 @@ use OCA\Mcp\Modules\Tasks\Editing\EditTaskHandler;
 use OCA\Mcp\Modules\Tasks\Reading\ListTasksHandler;
 use OCA\Mcp\Modules\Tasks\Writing\ParentTaskWrite;
 use OCA\Mcp\Modules\Tasks\Reading\ReadTaskHandler;
+use OCA\Mcp\Modules\Tasks\Presentation\TasksView;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Mcp\Guide\ToolGuideNotes;
 use OCA\Mcp\Mcp\Tools\ToolModule;
@@ -47,6 +48,7 @@ final class TasksTestModule {
 		OutputReferenceFilter $references,
 		?UserTimezone $zones = null,
 		?ILockingProvider $locks = null,
+		?TasksView $view = null,
 	): TasksModule {
 		$objects = new \OCA\Mcp\Modules\Tasks\Locating\TaskObjects($store, $data, $references);
 		$flow = new \OCA\Mcp\Modules\Tasks\Writing\TaskWriteFlow($access, $store, $dav, $data, $objects, $guard, $trash, $time, $zones);
@@ -58,8 +60,8 @@ final class TasksTestModule {
 		));
 		return new TasksModule(self::container([
 			\OCA\Mcp\Modules\Tasks\Tools\ListTaskCalendars::class => new \OCA\Mcp\Modules\Tasks\Tools\ListTaskCalendars(new \OCA\Mcp\Modules\Tasks\Reading\ListTaskCalendarsHandler($access, $references)),
-			\OCA\Mcp\Modules\Tasks\Tools\ListTasks::class => new \OCA\Mcp\Modules\Tasks\Tools\ListTasks(new \OCA\Mcp\Modules\Tasks\Reading\ListTasksHandler($access, $store, $tasks, $data, new \OCA\Mcp\Modules\Tasks\Locating\TaskRowReader($data), $references)),
-			\OCA\Mcp\Modules\Tasks\Tools\ReadTask::class => new \OCA\Mcp\Modules\Tasks\Tools\ReadTask(new \OCA\Mcp\Modules\Tasks\Reading\ReadTaskHandler($access, $objects, $references)),
+			\OCA\Mcp\Modules\Tasks\Tools\ListTasks::class => new \OCA\Mcp\Modules\Tasks\Tools\ListTasks(new ListTasksHandler($access, $store, $tasks, $data, new \OCA\Mcp\Modules\Tasks\Locating\TaskRowReader($data), $references, view: $view)),
+			\OCA\Mcp\Modules\Tasks\Tools\ReadTask::class => new \OCA\Mcp\Modules\Tasks\Tools\ReadTask(new ReadTaskHandler($access, $objects, $references, $view)),
 			\OCA\Mcp\Modules\Tasks\Tools\CreateTask::class => new \OCA\Mcp\Modules\Tasks\Tools\CreateTask(new \OCA\Mcp\Modules\Tasks\Creation\CreateTaskHandler($parent, $references), new \OCA\Mcp\Modules\Tasks\Creation\CreateTaskPreview($parent, $references)),
 			\OCA\Mcp\Modules\Tasks\Tools\EditTask::class => new \OCA\Mcp\Modules\Tasks\Tools\EditTask(new \OCA\Mcp\Modules\Tasks\Editing\EditTaskHandler($parent, $references), new \OCA\Mcp\Modules\Tasks\Editing\EditTaskPreview($parent, $references)),
 			\OCA\Mcp\Modules\Tasks\Tools\CompleteTask::class => new \OCA\Mcp\Modules\Tasks\Tools\CompleteTask(new \OCA\Mcp\Modules\Tasks\Completion\CompleteTaskHandler($flow, $references), new \OCA\Mcp\Modules\Tasks\Completion\CompleteTaskPreview($flow, $references)),

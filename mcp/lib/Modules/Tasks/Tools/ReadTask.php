@@ -10,8 +10,8 @@ namespace OCA\Mcp\Modules\Tasks\Tools;
 use OCA\Mcp\Mcp\Tools\Tool;
 use OCA\Mcp\Mcp\Tools\ToolContext;
 use OCA\Mcp\Mcp\Tools\ToolDefinition;
-use OCA\Mcp\Mcp\Tools\Schema\DavCollectionSchema;
 use OCA\Mcp\Modules\Tasks\Presentation\TasksSchema;
+use OCA\Mcp\Modules\Tasks\Presentation\TasksView;
 use OCA\Mcp\Modules\Tasks\Reading\ReadTaskHandler;
 
 /** Publishes tasks_read_task through its existing work classes. */
@@ -29,6 +29,7 @@ final class ReadTask implements Tool {
 			'Read a task by its UID in a visible task calendar.',
 			TasksSchema::identity(),
 			['calendar', 'uid'],
+			TasksView::ui(),
 		);
 	}
 
@@ -38,6 +39,6 @@ final class ReadTask implements Tool {
 	 * @return array<string, mixed> MCP result
 	 */
 	public function execute(array $arguments, ToolContext $context): array {
-		return $this->handler->handle($arguments, $context->userId);
+		return $this->handler->handle($arguments, $context->userId, $context->chatApps);
 	}
 }

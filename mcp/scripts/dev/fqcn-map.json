@@ -2,6 +2,7 @@
 	"base": "46006682",
 	"psr4": {"OCA\\Mcp\\": "lib/"},
 	"entries": [
+		{"path":"lib/Modules/Tasks/Presentation/TasksView.php","fqcn":"OCA\\Mcp\\Modules\\Tasks\\Presentation\\TasksView","target":"stays","owner":"Tasks","ticket":null},
 		{"path":"lib/Modules/Calendar/Presentation/AgendaView.php","fqcn":"OCA\\Mcp\\Modules\\Calendar\\Presentation\\AgendaView","target":"stays","owner":"Calendar","ticket":null},
 		{"path":"lib/Modules/Deck/Integration/DeckCommentCounts.php","fqcn":"OCA\\Mcp\\Modules\\Deck\\Integration\\DeckCommentCounts","target":"stays","owner":"Deck","ticket":null},
 		{"path":"lib/Modules/Deck/Presentation/DeckView.php","fqcn":"OCA\\Mcp\\Modules\\Deck\\Presentation\\DeckView","target":"stays","owner":"Deck","ticket":null},

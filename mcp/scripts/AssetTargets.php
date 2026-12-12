@@ -29,6 +29,7 @@ final class AssetTargets {
 		'src/chat-files.manifest' => 'js/mcp-chat-files.html',
 		'src/chat-deck.manifest' => 'js/mcp-chat-deck.html',
 		'src/chat-agenda.manifest' => 'js/mcp-chat-agenda.html',
+		'src/chat-tasks.manifest' => 'js/mcp-chat-tasks.html',
 	];
 
 	/** @var array<string, string> HTML bundle targets and their templates relative to src/ */
@@ -39,6 +40,7 @@ final class AssetTargets {
 		'js/mcp-chat-files.html' => 'chat/files.html',
 		'js/mcp-chat-deck.html' => 'chat/deck.html',
 		'js/mcp-chat-agenda.html' => 'chat/agenda.html',
+		'js/mcp-chat-tasks.html' => 'chat/tasks.html',
 	];
 
 	/** Manifest of the personal settings page. Entries under `admin/` are refused here. */
@@ -55,6 +57,7 @@ final class AssetTargets {
 	public const REQUIRED = [
 		'src/admin.manifest', 'src/settings.manifest', 'src/chat-status.manifest', 'src/chat-availability.manifest',
 		'src/chat-plan.manifest', 'src/chat-files.manifest', 'src/chat-deck.manifest', 'src/chat-agenda.manifest',
+		'src/chat-tasks.manifest',
 	];
 
 	/**

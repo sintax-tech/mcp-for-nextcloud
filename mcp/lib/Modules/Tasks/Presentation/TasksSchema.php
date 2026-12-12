@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Modules\Tasks\Presentation;
 
+use OCA\Mcp\Mcp\Apps\ToolUi;
 use OCA\Mcp\Mcp\Tools\Schema\DavCollectionSchema;
 use OCA\Mcp\Mcp\Tools\ToolDefinition;
 
@@ -27,9 +28,10 @@ final class TasksSchema {
 	 * @param string $description English description for the model, without the plan note of a write
 	 * @param array<string, array<string, mixed>> $properties input properties, in published order, without confirm_shared
 	 * @param list<string> $required required properties
+	 * @param ToolUi|null $ui optional chat view association for a read
 	 * @return ToolDefinition the definition of one Tasks tool
 	 */
-	public static function definition(string $name, string $operation, string $description, array $properties, array $required = []): ToolDefinition {
+	public static function definition(string $name, string $operation, string $description, array $properties, array $required = [], ?ToolUi $ui = null): ToolDefinition {
 		$definition = DavCollectionSchema::definition(self::MODULE, self::APP, $name, $description, $operation, $properties, $required);
 		return new ToolDefinition(
 			name: $definition['name'],
@@ -38,6 +40,7 @@ final class TasksSchema {
 			description: $definition['description'],
 			inputSchema: $definition['inputSchema'],
 			app: $definition['app'],
+			ui: $ui,
 		);
 	}
 

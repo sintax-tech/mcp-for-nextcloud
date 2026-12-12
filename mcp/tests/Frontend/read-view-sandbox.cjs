@@ -44,7 +44,7 @@ function mountReadView(html, branding = { name: 'Example Cloud', accent: '#fff00
 			setAttribute: (name, value) => attrs.set(name, value),
 			getAttribute: (name) => attrs.get(name),
 			addEventListener: (name, callback) => events.set(name, callback),
-			emit: (name) => events.get(name)?.(),
+			emit: (name, event) => events.get(name)?.(event),
 			querySelector() { return this.children.find((child) => child.tag === 'button' && !child.disabled) },
 		}
 	}
@@ -107,7 +107,7 @@ function mountReadView(html, branding = { name: 'Example Cloud', accent: '#fff00
 			assert.equal(button.tag, 'button')
 			assert(!button.closest() && !button.disabled)
 			button.focus()
-			button.emit('click')
+			button.emit('click', { isTrusted: true })
 		},
 	}
 }

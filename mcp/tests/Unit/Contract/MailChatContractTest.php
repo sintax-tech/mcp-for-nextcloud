@@ -149,6 +149,43 @@ final class MailChatContractTest extends TestCase {
 	}
 
 	/**
+	 * @return void The links opt-in preserves model text and projects only destinations with complete display references.
+	 */
+	public function testLinkDestinationsFollowTheVisibleReferencesInBothPresentations(): void {
+		$world = new MailScopeWorld($this);
+		$url = 'https://example.invalid/statement?x=1&y=2';
+		$world->app->withMessage(1, [
+			'id' => 51,
+			'html' => "<a href=\"https://example.invalid/statement?x=1&amp;y=2\">Read\u{202E}</a>",
+		]);
+		$registry = $this->registry($world);
+		$tool = 'mail_read_message';
+		$args = ['message_id' => 51, 'links' => true];
+		$result = $this->call($world, $registry, $tool, $args);
+		$textOnly = $this->call($world, $registry, $tool, $args, enabled: false);
+		$baseline = $this->call($world, $registry, $tool, array_replace($args, ['links' => false]));
+		$body = json_decode($result['content'][0]['text'], true, flags: JSON_THROW_ON_ERROR)['message']['body'];
+		$normalBody = json_decode($baseline['content'][0]['text'], true, flags: JSON_THROW_ON_ERROR)['message']['body'];
+		self::assertSame($normalBody['text'] . ' [1]', $body['text']);
+		self::assertSame([['number' => 1, 'url' => $url]], $body['links']);
+		self::assertSame($textOnly['content'], $result['content']);
+		$structured = json_decode(json_encode($result['structuredContent'], JSON_THROW_ON_ERROR), true, flags: JSON_THROW_ON_ERROR);
+		self::assertSame($body, $structured['message']['body']);
+		self::assertSame([
+			'text' => "Read\u{FFFD} [1]",
+			'truncated' => false,
+			'links' => $body['links'],
+		], $result['structuredContent']['mail']['message']['body']);
+		self::assertArrayNotHasKey('links', $baseline['structuredContent']['mail']['message']['body']);
+
+		$result = $this->call($world, $registry, $tool, $args + ['max_chars' => 8]);
+		$body = json_decode($result['content'][0]['text'], true, flags: JSON_THROW_ON_ERROR)['message']['body'];
+		self::assertSame('Read [1]', $body['text']);
+		self::assertSame([['number' => 1, 'url' => $url]], $body['links']);
+		self::assertSame(['text' => "Read\u{FFFD}", 'truncated' => true, 'links' => []], $result['structuredContent']['mail']['message']['body']);
+	}
+
+	/**
 	 * @param MailScopeWorld $world scoped native fixture and grant policy
 	 * @return ToolRegistry real catalog and tool entry points over the scoped work
 	 */

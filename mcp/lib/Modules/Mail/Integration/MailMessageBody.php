@@ -43,6 +43,12 @@ final class MailMessageBody {
 		[$body, $card] = $chatApps
 			? MailBodyText::withCard($plain, $html, $maxChars)
 			: [MailBodyText::from($plain, $html, $maxChars), null];
-		return [$links ? $body + MailBodyLinks::emptyLinks($hasHtml) : $body, $card];
+		if ($links) {
+			$body += MailBodyLinks::emptyLinks($hasHtml);
+			if ($card !== null) {
+				$card['links'] = [];
+			}
+		}
+		return [$body, $card];
 	}
 }

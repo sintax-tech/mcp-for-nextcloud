@@ -106,6 +106,16 @@ test('sender content is inert and trusted sends contain only a fixed request and
 	assert(!view.messages.some(({ method }) => method === 'ui/update-model-context' || method === 'ui/open-link' || method === 'tools/call'))
 })
 
+test('numbered destinations are shown after the message as inert text', { skip }, async () => {
+	const links = [{ number: 2, url: 'https://example.invalid/invoice?x=1&y=2' }]
+	const body = { text: 'Open the invoice [2]', truncated: false, links }
+	const view = await startReadView(html(), detail({ body }), allTools)
+	const destinations = view.descendants(view.get('mail-body')).find(({ className }) => className === 'mail-link-destinations')
+	assert.equal(destinations.textContent, '[2] https://example.invalid/invoice?x=1&y=2')
+	assert(!view.descendants(view.get('mail-body')).some(({ tag }) => ['a', 'button'].includes(tag)))
+	assert(!view.messages.some(({ method }) => method === 'ui/open-link' || method === 'tools/call'))
+})
+
 test('missing capabilities, invisible targets and invalid part IDs leave no corresponding actions', { skip }, async () => {
 	const textOnly = await startReadView(html(), detail(), { message: { image: {} } })
 	assert.equal(textOnly.get('mail-reply'), undefined)

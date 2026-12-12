@@ -207,6 +207,10 @@ function mcpMailDetail(message, view) {
 	body.tabIndex = 0
 	body.setAttribute('role', 'region')
 	body.setAttribute('aria-label', t('Message body'))
+	if (Array.isArray(message.body.links) && message.body.links.length) {
+		const destinations = message.body.links.map(({ number, url }) => '[' + number + '] ' + url).join('\n')
+		body.append(mcpMailNode('div', 'mail-link-destinations', destinations))
+	}
 	section.append(heading, mcpMailNode('p', 'mcp-muted', t('Message #%s').replace('%s', String(message.id))), meta, body)
 	if (message.body.truncated) section.append(mcpMailNode('p', 'mcp-muted', t('The message body was shortened.')))
 	const notice = mcpMailNode('p', 'mail-notice')

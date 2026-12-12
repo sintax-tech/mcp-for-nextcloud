@@ -116,6 +116,7 @@ button.mcp-primary:hover:not(:disabled, [aria-disabled="true"]) { text-decoratio
 		.tasks-details { color: var(--mcp-muted); font-size: 0.85em; }
 		.tasks-due[data-overdue="true"] { color: #a12424; font-weight: 550; }
 		:root[data-theme="dark"] .tasks-due[data-overdue="true"] { color: #ff9b96; }
+		.mcp-read-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 		.tasks-priority { border: 1px solid var(--mcp-line); border-radius: 99em; padding: 0.15em 0.5em; }
 		.tasks-priority[data-level="high"] { color: #a12424; background: #fce9e8; }
 		.tasks-priority[data-level="medium"] { color: #6e4b00; background: #fff0c2; }
@@ -561,7 +562,7 @@ function createMcpTaskDates(locale, timeZone, today, translate) {
 			const parts = Object.fromEntries(dayKey.formatToParts(instant).map(({ type, value }) => [type, value]))
 			return [parts.year.padStart(4, '0'), parts.month, parts.day].join('-')
 		},
-		/** Return the relative display, absolute accessible label, and machine-readable value. */
+		/** Return the relative display, absolute date, and accessible label with the same due status. */
 		due(item, day, closed) {
 			const civil = new Date(day + 'T00:00:00Z')
 			const value = item.dueFloating ? item.due.slice(0, 19) : item.due
@@ -571,9 +572,17 @@ function createMcpTaskDates(locale, timeZone, today, translate) {
 			const absolute = fullDate.format(civil) + (time ? ', ' + time : '')
 			const overdue = day < today && !closed
 			let label = short + (time ? ' · ' + time : '')
-			if (overdue) label = translate('Overdue: %s').replace('%s', short)
-			else if (day === today) label = time ? translate('Today at %s').replace('%s', time) : translate('Today').toLocaleLowerCase(locale)
-			return { label, absolute, overdue, value }
+			let accessible = absolute
+			if (overdue) {
+				const pattern = translate('Overdue: %s')
+				label = pattern.replace('%s', short)
+				accessible = pattern.replace('%s', absolute)
+			} else if (day === today) {
+				const todayLabel = translate('Today')
+				label = time ? translate('Today at %s').replace('%s', time) : todayLabel.toLocaleLowerCase(locale)
+				accessible = todayLabel + ', ' + absolute
+			}
+			return { label, absolute, accessible, overdue, value }
 		},
 	}
 }
@@ -584,14 +593,18 @@ function createMcpTaskDates(locale, timeZone, today, translate) {
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
+/** A label needs a visible letter, number, punctuation mark or symbol. */
+function mcpTaskHasVisibleLabel(value) {
+	return typeof value === 'string' && /(?![\u2800\p{Default_Ignorable_Code_Point}])[\p{L}\p{N}\p{P}\p{S}]/u.test(value)
+}
+
 /** Build a request from the displayed labels, or decline to send them as user text. */
 function mcpTaskRequest(action, title, list, translate) {
 	const quote = translate('“%s”')
 	const delimiters = quote.split('%s')
 	const labels = [title, list]
 	const unsafe = /[\p{C}\p{Zl}\p{Zp}\p{Default_Ignorable_Code_Point}\u2800\uFFFD]/u
-	const visible = /[\p{L}\p{N}\p{P}\p{S}]/u
-	if (delimiters.length !== 2 || labels.some((label) => typeof label !== 'string' || !visible.test(label.trim())
+	if (delimiters.length !== 2 || labels.some((label) => !mcpTaskHasVisibleLabel(label)
 		|| unsafe.test(label) || delimiters.some((mark) => label.includes(mark)))) return null
 	const points = labels.map((label) => Array.from(label))
 	const shortened = [
@@ -742,17 +755,21 @@ function mcpTaskRequest(action, title, list, translate) {
 	/** Render the task title, due date and eligible actions using its read result. */
 	function taskRow(item, index, dates, day) {
 		const row = mcpReadNode('article', '', 'tasks-row')
-		const title = mcpReadNode(index === 'detail' ? 'h2' : 'h4', item.summary || translate('Untitled task'), 'tasks-title')
+		const name = mcpTaskHasVisibleLabel(item.summary) ? item.summary : translate('Untitled task')
+		const title = mcpReadNode(index === 'detail' ? 'h2' : 'h4', name, 'tasks-title')
 		title.id = 'tasks-title-' + index
 		title.setAttribute('dir', 'auto')
 		row.append(title)
 		const details = mcpReadNode('div', '', 'tasks-details')
 		if (day) {
-			const { label, absolute, overdue, value } = dates.due(item, day, isClosed(item))
-			const due = mcpReadNode('time', label, 'tasks-due')
+			const { label, absolute, accessible, overdue, value } = dates.due(item, day, isClosed(item))
+			const due = mcpReadNode('time', '', 'tasks-due')
+			const visible = mcpReadNode('span', label)
+			visible.setAttribute('aria-hidden', 'true')
+			due.append(visible, mcpReadNode('span', accessible, 'mcp-read-sr'))
 			due.setAttribute('datetime', value)
 			due.setAttribute('title', absolute)
-			due.setAttribute('aria-label', absolute)
+			due.setAttribute('aria-label', accessible)
 			due.dataset.overdue = String(overdue)
 			details.append(due)
 		}

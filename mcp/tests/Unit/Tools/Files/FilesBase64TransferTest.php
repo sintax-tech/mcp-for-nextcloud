@@ -11,12 +11,24 @@ use OCA\Mcp\Access\ResourceScope\FilesAccessGuard;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Mcp\Tools\ToolContext;
 use OCA\Mcp\Mcp\Tools\Validation\ArgumentValidationException;
+use OCA\Mcp\Modules\Files\Backups\BackupPlan;
+use OCA\Mcp\Modules\Files\Backups\FileBackup;
 use OCA\Mcp\Modules\Files\Creation\FileCreation;
 use OCA\Mcp\Modules\Files\Creation\ProtectedFileDestination;
 use OCA\Mcp\Modules\Files\Creation\UploadBase64Action;
 use OCA\Mcp\Modules\Files\Creation\UploadBase64Preview;
+use OCA\Mcp\Modules\Files\Editing\ProtectedFileReplacement;
+use OCA\Mcp\Modules\Files\Editing\ReplaceBase64Action;
+use OCA\Mcp\Modules\Files\Editing\ReplaceBase64Preview;
+use OCA\Mcp\Modules\Files\Editing\ReplacementReceipt;
+use OCA\Mcp\Modules\Files\Tools\ReplaceBase64;
 use OCA\Mcp\Modules\Files\Tools\UploadBase64;
 use OCA\Mcp\Modules\Files\Presentation\CreationMessages;
+use OCA\Mcp\Modules\Files\Presentation\EditingMessages;
+use OCA\Mcp\Modules\Files\Writing\ContentTypeGate;
+use OCA\Mcp\Modules\Files\Writing\ContentWritePlan;
+use OCA\Mcp\Platform\Backups\BackupCopies;
+use OCA\Mcp\Platform\Backups\BackupLocation;
 use OCA\Mcp\Platform\FileAccess\ActorRoot;
 use OCA\Mcp\Platform\FileAccess\SharedWriteGuard;
 use OCA\Mcp\Tests\Unit\Access\FileTypes\FileTypePolicyFixture;
@@ -33,6 +45,7 @@ final class FilesBase64TransferTest extends FilesToolsTestCase {
 	/** Binary payload with bytes that are not valid UTF-8, the case a text channel corrupts. */
 	private const BYTES = "\x89PNG\r\n\x1a\n\x00\xff\xfe binary \x00 payload";
 	private UploadBase64 $tool;
+	private ReplaceBase64 $replaceTool;
 
 	protected function setUp(): void {
 		parent::setUp();
@@ -43,15 +56,37 @@ final class FilesBase64TransferTest extends FilesToolsTestCase {
 		$session = $this->createMock(IUserSession::class);
 		$session->method('getUser')->willReturn($this->user);
 		$visibility = new FilesAccessGuard($this->config->mock($this), $this->tagMapper, $root);
-		$location = new \OCA\Mcp\Platform\Backups\BackupLocation(
+		$location = new BackupLocation(
 			\OCA\Mcp\Tests\Unit\Service\BackupDocumentFixture::fromConfig($this, $this->config->appConfig($this)));
+		$policy = new BackupCopies($location, $this->apps, $this->users);
+		$types = (new FileTypePolicyFixture())->guard($this);
 		$creation = new FileCreation($access, new SharedWriteGuard($access), $wiring->named('checkout'), $this->filenames,
-			$visibility, $this->creationLogger, $locks, (new FileTypePolicyFixture())->guard($this),
-			$location, $this->tree->exclusiveCreation($this->config->mock($this)));
+			$visibility, $this->creationLogger, $locks, $types, $location, $this->tree->exclusiveCreation($this->config->mock($this)));
 		$destination = new ProtectedFileDestination(new ActorRoot($root, $session), $creation, new SharedWriteGuard($access),
 			$access, $visibility, $this->createMock(LoggerInterface::class));
+		$replacement = new ProtectedFileReplacement(new ActorRoot($root, $session), $visibility,
+			new ContentWritePlan(new SharedWriteGuard($access), $access, $locks, new BackupPlan($location, $policy)),
+			new SharedWriteGuard($access), new ContentTypeGate($types),
+			new FileBackup($this->apps, $this->users, $this->time, $this->config->mock($this), $visibility, $locks, $location, $policy),
+			$locks, new ReplacementReceipt($visibility, $access), $this->createMock(LoggerInterface::class));
 		$checkout = $wiring->named('checkout');
 		$this->tool = new UploadBase64(new UploadBase64Action($destination, $checkout), new UploadBase64Preview($destination, $checkout));
+		$this->replaceTool = new ReplaceBase64(new ReplaceBase64Action($replacement, $checkout), new ReplaceBase64Preview($replacement, $checkout));
+	}
+
+	/** @return array<string, mixed> the plan of files_replace_base64 */
+	private function replacePlan(array $arguments): array {
+		return $this->replaceTool->preview($arguments, new ToolContext('alice'));
+	}
+
+	/** @return array<string, mixed> the confirmed files_replace_base64 call */
+	private function replaceExecute(array $arguments): array {
+		return $this->replaceTool->execute($arguments + ['confirm' => true], new ToolContext('alice'));
+	}
+
+	/** @return string the current ETag of the test file */
+	private function ataEtag(): string {
+		return (string)$this->tree->nodes['/alice/files/Documentos/ata.md']['etag'];
 	}
 
 	/** @return array<string, mixed> the plan of files_upload_base64 */
@@ -189,6 +224,102 @@ final class FilesBase64TransferTest extends FilesToolsTestCase {
 		$blob = base64_decode($read['content'][0]['resource']['blob'], true);
 		$this->assertSame(hash('sha256', self::BYTES), hash('sha256', $blob));
 		$this->assertSame(self::BYTES, $blob);
+	}
+
+	public function testReplaceDefinitionIsAnEditWriteToolWithPathContentBase64AndEtag(): void {
+		$definition = ReplaceBase64::definition();
+		$this->assertSame(['files_replace_base64', 'files', 'edit'], [$definition->name, $definition->module, $definition->operation]);
+		$this->assertSame(['path', 'content_base64'], $definition->inputSchema['required']);
+		$this->assertSame(['path', 'content_base64', 'etag', 'confirm_shared'], array_keys($definition->inputSchema['properties']));
+		$this->assertFalse($definition->inputSchema['additionalProperties']);
+	}
+
+	public function testReplacePlanNamesTheFileTheDecodedSizeAndTheLimitWithoutWriting(): void {
+		$plan = $this->replacePlan(['path' => '/Documentos/ata.md', 'content_base64' => base64_encode(self::BYTES), 'etag' => $this->ataEtag()]);
+		$this->assertSame('files_replace_base64', $plan['action']);
+		$this->assertSame('/Documentos/ata.md', $plan['path']);
+		$this->assertSame('/Documentos/ata.md', $plan['replaces']['path']);
+		$this->assertSame(strlen(self::BYTES), $plan['size']);
+		$this->assertSame(hash('sha256', self::BYTES), $plan['sha256']);
+		$this->assertSame($this->checkoutLimit(), $plan['maxBytes']);
+		$this->assertSame(EditingMessages::planReplaceBase64(), $plan['message']);
+		$this->assertSame("# Ata\nol\u00e1", (string)$this->tree->node('/alice/files/Documentos/ata.md')->getContent());
+	}
+
+	public function testReplaceWithoutEtagIsRefusedBeforeAnyWrite(): void {
+		try {
+			$this->replaceExecute(['path' => '/Documentos/ata.md', 'content_base64' => base64_encode(self::BYTES)]);
+			$this->fail('missing etag accepted');
+		} catch (ToolFailure $e) {
+			$this->assertSame(EditingMessages::replaceEtagRequired(), $e->getMessage());
+		}
+		$this->assertSame("# Ata\nol\u00e1", (string)$this->tree->node('/alice/files/Documentos/ata.md')->getContent());
+	}
+
+	public function testReplaceWithAWrongEtagIsRefusedAndNothingIsWritten(): void {
+		foreach ([true, false] as $confirmed) {
+			try {
+				$args = ['path' => '/Documentos/ata.md', 'content_base64' => base64_encode(self::BYTES), 'etag' => 'stale-etag'];
+				if ($confirmed) {
+					$this->replaceExecute($args);
+				} else {
+					$this->replacePlan($args);
+				}
+				$this->fail('stale etag accepted');
+			} catch (ToolFailure) {
+			}
+		}
+		$this->assertSame("# Ata\nol\u00e1", (string)$this->tree->node('/alice/files/Documentos/ata.md')->getContent());
+	}
+
+	public function testReplaceWithInvalidBase64OrOverTheLimitIsRefusedBeforeAnyWrite(): void {
+		$limit = $this->checkoutLimit();
+		$cases = [
+			['content_base64' => 'not base64 !!!', 'etag' => $this->ataEtag()],
+			['content_base64' => base64_encode(str_repeat("\x00", $limit + 1)), 'etag' => $this->ataEtag()],
+		];
+		foreach ($cases as $case) {
+			foreach ([true, false] as $confirmed) {
+				$args = ['path' => '/Documentos/ata.md'] + $case;
+				try {
+					if ($confirmed) {
+						$this->replaceExecute($args);
+					} else {
+						$this->replacePlan($args);
+					}
+					$this->fail('refused payload accepted');
+				} catch (ToolFailure|ArgumentValidationException) {
+				}
+			}
+		}
+		$this->assertSame("# Ata\nol\u00e1", (string)$this->tree->node('/alice/files/Documentos/ata.md')->getContent());
+	}
+
+	public function testReplaceOfAMissingFileIsNotFound(): void {
+		try {
+			$this->replacePlan(['path' => '/Documentos/missing.bin', 'content_base64' => base64_encode(self::BYTES)]);
+			$this->fail('missing file accepted');
+		} catch (ToolFailure $e) {
+			$this->assertStringContainsString('not found', strtolower($e->getMessage()));
+		}
+	}
+
+	public function testConfirmedReplaceWritesInPlaceKeepingTheFileId(): void {
+		$node = $this->tree->node('/alice/files/Documentos/ata.md');
+		$fileId = (int)$node->getId();
+		$result = $this->replaceExecute(['path' => '/Documentos/ata.md', 'content_base64' => base64_encode(self::BYTES), 'etag' => $this->ataEtag()]);
+		$receipt = json_decode($result['content'][0]['text'], true, 512, JSON_THROW_ON_ERROR);
+		$this->assertSame('/Documentos/ata.md', $receipt['path']);
+		$this->assertSame(strlen(self::BYTES), $receipt['size']);
+		$this->assertSame('replaced', $receipt['outcome']);
+		$this->assertTrue($receipt['verified']);
+		$this->assertSame(hash('sha256', self::BYTES), $receipt['sha256']);
+		$this->assertSame($this->checkoutLimit(), $receipt['maxBytes']);
+		$after = $this->tree->node('/alice/files/Documentos/ata.md');
+		$this->assertSame($fileId, (int)$after->getId(), 'the replace keeps the same file id, so the version history stays attached');
+		$this->assertSame(self::BYTES, (string)$after->getContent());
+		$read = $this->tool('files_read', ['path' => '/Documentos/ata.md', 'as_files' => true]);
+		$this->assertSame(self::BYTES, base64_decode($read['content'][0]['resource']['blob'], true));
 	}
 
 	/** @return int the effective binary-transfer limit of this test wiring */

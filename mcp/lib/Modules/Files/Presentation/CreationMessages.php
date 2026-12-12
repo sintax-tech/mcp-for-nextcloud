@@ -59,9 +59,9 @@ final class CreationMessages {
 		return 'Complete text of the new file, up to 1 MB of UTF-8';
 	}
 
-	/** @return string description of the content_base64 argument of files_upload_base64 */
+	/** @return string description of the content_base64 argument of files_upload_base64 and files_replace_base64 */
 	public static function contentBase64(): string {
-		return 'Complete content of the new file as strict base64; the decoded size must not exceed the upload limit and invalid base64 is refused before anything is written';
+		return 'Complete content of the file as strict base64; the decoded size must not exceed the upload limit and invalid base64 is refused before anything is written';
 	}
 
 	/** @return string the plan of files_upload_base64 */

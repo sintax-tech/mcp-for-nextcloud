@@ -1,0 +1,485 @@
+{
+    "tool": "files_replace_base64",
+    "grant": "files.edit",
+    "steps": [
+        {
+            "step": "preview",
+            "arguments": {
+                "path": "/Documentos/ata.md",
+                "content_base64": "IyBBdGEKdmVyc8OjbyAxCg==",
+                "etag": "<etag#1>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Replace file from base64**\n\nReplace the file **/Documentos/ata.md** with the new content you send.\n\n- Size: 10 B → 16 B\n- The file can weigh up to 50 MB.\n- A copy of the current file is saved first in **/MCP backups**.\n\nNothing was changed. Confirm to execute.\n\n*After your approval the file is replaced whole with the decoded base64 content.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "files_replace_base64",
+                            "title": "Replace file from base64",
+                            "action": "files_replace_base64",
+                            "path": "/Documentos/ata.md",
+                            "access": {
+                                "scope": "personal",
+                                "owner": "alice",
+                                "ownerDisplayName": "Alice",
+                                "permissions": {
+                                    "read": true,
+                                    "update": true,
+                                    "create": true,
+                                    "delete": true,
+                                    "share": true
+                                }
+                            },
+                            "shared": [],
+                            "requiresSharedConfirmation": false,
+                            "replaces": {
+                                "path": "/Documentos/ata.md",
+                                "fileId": 102,
+                                "size": 10,
+                                "etag": "<etag#1>"
+                            },
+                            "backup": "/MCP backups",
+                            "recoverable": true,
+                            "backupNote": "The previous content stays available in the backup folder. Nextcloud may also keep versions of the file, according to its versioning policy.",
+                            "size": 16,
+                            "sha256": "f6a7de81a821e1accd484609516cc0a3695d4a046a344151b2f431b81086b815",
+                            "maxBytes": 52428800,
+                            "message": "Nothing was changed. After your approval the file is replaced whole with the decoded base64 content."
+                        }
+                    }
+                }
+            },
+            "state": {
+                "nodes": {
+                    "/alice/files": "dir #100",
+                    "/alice/files/Documentos": "dir #101",
+                    "/alice/files/Documentos/ata.md": "#102 # Ata\nolá"
+                },
+                "ops": []
+            }
+        },
+        {
+            "step": "confirm-not-boolean",
+            "arguments": {
+                "path": "/Documentos/ata.md",
+                "content_base64": "IyBBdGEKdmVyc8OjbyAxCg==",
+                "etag": "<etag#1>",
+                "confirm": "true"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "confirm: expected boolean",
+                        "data": {
+                            "field": "confirm",
+                            "rule": "expected boolean"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "nodes": {
+                    "/alice/files": "dir #100",
+                    "/alice/files/Documentos": "dir #101",
+                    "/alice/files/Documentos/ata.md": "#102 # Ata\nolá"
+                },
+                "ops": []
+            }
+        },
+        {
+            "step": "confirm-false",
+            "arguments": {
+                "path": "/Documentos/ata.md",
+                "content_base64": "IyBBdGEKdmVyc8OjbyAxCg==",
+                "etag": "<etag#1>",
+                "confirm": false
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Replace file from base64**\n\nReplace the file **/Documentos/ata.md** with the new content you send.\n\n- Size: 10 B → 16 B\n- The file can weigh up to 50 MB.\n- A copy of the current file is saved first in **/MCP backups**.\n\nNothing was changed. Confirm to execute.\n\n*After your approval the file is replaced whole with the decoded base64 content.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "files_replace_base64",
+                            "title": "Replace file from base64",
+                            "action": "files_replace_base64",
+                            "path": "/Documentos/ata.md",
+                            "access": {
+                                "scope": "personal",
+                                "owner": "alice",
+                                "ownerDisplayName": "Alice",
+                                "permissions": {
+                                    "read": true,
+                                    "update": true,
+                                    "create": true,
+                                    "delete": true,
+                                    "share": true
+                                }
+                            },
+                            "shared": [],
+                            "requiresSharedConfirmation": false,
+                            "replaces": {
+                                "path": "/Documentos/ata.md",
+                                "fileId": 102,
+                                "size": 10,
+                                "etag": "<etag#1>"
+                            },
+                            "backup": "/MCP backups",
+                            "recoverable": true,
+                            "backupNote": "The previous content stays available in the backup folder. Nextcloud may also keep versions of the file, according to its versioning policy.",
+                            "size": 16,
+                            "sha256": "f6a7de81a821e1accd484609516cc0a3695d4a046a344151b2f431b81086b815",
+                            "maxBytes": 52428800,
+                            "message": "Nothing was changed. After your approval the file is replaced whole with the decoded base64 content."
+                        }
+                    }
+                }
+            },
+            "state": {
+                "nodes": {
+                    "/alice/files": "dir #100",
+                    "/alice/files/Documentos": "dir #101",
+                    "/alice/files/Documentos/ata.md": "#102 # Ata\nolá"
+                },
+                "ops": []
+            }
+        },
+        {
+            "step": "plan-changed",
+            "skipped": "files_replace_base64 carries no plan_state: a file changed after the plan is refused as a conflict on its ETag, never answered with a new plan"
+        },
+        {
+            "step": "preview-before-confirm",
+            "arguments": {
+                "path": "/Documentos/ata.md",
+                "content_base64": "IyBBdGEKdmVyc8OjbyAxCg==",
+                "etag": "<etag#1>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Replace file from base64**\n\nReplace the file **/Documentos/ata.md** with the new content you send.\n\n- Size: 10 B → 16 B\n- The file can weigh up to 50 MB.\n- A copy of the current file is saved first in **/MCP backups**.\n\nNothing was changed. Confirm to execute.\n\n*After your approval the file is replaced whole with the decoded base64 content.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "files_replace_base64",
+                            "title": "Replace file from base64",
+                            "action": "files_replace_base64",
+                            "path": "/Documentos/ata.md",
+                            "access": {
+                                "scope": "personal",
+                                "owner": "alice",
+                                "ownerDisplayName": "Alice",
+                                "permissions": {
+                                    "read": true,
+                                    "update": true,
+                                    "create": true,
+                                    "delete": true,
+                                    "share": true
+                                }
+                            },
+                            "shared": [],
+                            "requiresSharedConfirmation": false,
+                            "replaces": {
+                                "path": "/Documentos/ata.md",
+                                "fileId": 102,
+                                "size": 10,
+                                "etag": "<etag#1>"
+                            },
+                            "backup": "/MCP backups",
+                            "recoverable": true,
+                            "backupNote": "The previous content stays available in the backup folder. Nextcloud may also keep versions of the file, according to its versioning policy.",
+                            "size": 16,
+                            "sha256": "f6a7de81a821e1accd484609516cc0a3695d4a046a344151b2f431b81086b815",
+                            "maxBytes": 52428800,
+                            "message": "Nothing was changed. After your approval the file is replaced whole with the decoded base64 content."
+                        }
+                    }
+                }
+            },
+            "state": {
+                "nodes": {
+                    "/alice/files": "dir #100",
+                    "/alice/files/Documentos": "dir #101",
+                    "/alice/files/Documentos/ata.md": "#102 # Ata\nolá"
+                },
+                "ops": []
+            }
+        },
+        {
+            "step": "confirmed",
+            "arguments": {
+                "path": "/Documentos/ata.md",
+                "content_base64": "IyBBdGEKdmVyc8OjbyAxCg==",
+                "etag": "<etag#1>",
+                "confirm": true
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "{\n    \"path\": \"/Documentos/ata.md\",\n    \"replaced\": {\n        \"fileId\": 102,\n        \"size\": 10,\n        \"etag\": \"<etag#1>\"\n    },\n    \"backup\": \"/MCP backups/Documentos/ata.md.20260921-141320.bak\",\n    \"backupNote\": \"The original is kept at /MCP backups/Documentos/ata.md.20260921-141320.bak, and Nextcloud may also keep versions of the file, according to its versioning policy.\",\n    \"backupVerified\": true,\n    \"backupSize\": 10,\n    \"size\": 16,\n    \"etag\": \"e102+\",\n    \"fileId\": 102,\n    \"access\": {\n        \"scope\": \"personal\",\n        \"owner\": \"alice\",\n        \"ownerDisplayName\": \"Alice\",\n        \"permissions\": {\n            \"read\": true,\n            \"update\": true,\n            \"create\": true,\n            \"delete\": true,\n            \"share\": true\n        }\n    },\n    \"sha256\": \"f6a7de81a821e1accd484609516cc0a3695d4a046a344151b2f431b81086b815\",\n    \"outcome\": \"replaced\",\n    \"verified\": true,\n    \"maxBytes\": 52428800\n}"
+                            }
+                        ]
+                    }
+                }
+            },
+            "state": {
+                "nodes": {
+                    "/alice/files": "dir #100",
+                    "/alice/files/Documentos": "dir #101",
+                    "/alice/files/Documentos/ata.md": "#102 # Ata\nversão 1\n",
+                    "/alice/files/MCP backups": "dir #103",
+                    "/alice/files/MCP backups/Documentos": "dir #104",
+                    "/alice/files/MCP backups/Documentos/ata.md.20260921-141320.bak": "#105 # Ata\nolá"
+                },
+                "ops": [
+                    "mkdir /alice/files/MCP backups",
+                    "mkdir /alice/files/MCP backups/Documentos",
+                    "create /alice/files/MCP backups/Documentos/ata.md.20260921-141320.bak",
+                    "write /alice/files/MCP backups/Documentos/ata.md.20260921-141320.bak",
+                    "write /alice/files/Documentos/ata.md"
+                ]
+            }
+        },
+        {
+            "step": "no-grant",
+            "arguments": {
+                "path": "/Documentos/ata.md",
+                "content_base64": "IyBBdGEKdmVyc8OjbyAyCg==",
+                "etag": "<etag#2>",
+                "confirm": true
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "error": {
+                        "code": -32602,
+                        "message": "Unknown tool",
+                        "data": {
+                            "field": "name",
+                            "rule": "unknown tool; use one listed by tools/list"
+                        }
+                    }
+                }
+            },
+            "state": {
+                "nodes": {
+                    "/alice/files": "dir #100",
+                    "/alice/files/Documentos": "dir #101",
+                    "/alice/files/Documentos/ata.md": "#102 # Ata\nversão 1\n",
+                    "/alice/files/MCP backups": "dir #103",
+                    "/alice/files/MCP backups/Documentos": "dir #104",
+                    "/alice/files/MCP backups/Documentos/ata.md.20260921-141320.bak": "#105 # Ata\nolá"
+                },
+                "ops": [
+                    "mkdir /alice/files/MCP backups",
+                    "mkdir /alice/files/MCP backups/Documentos",
+                    "create /alice/files/MCP backups/Documentos/ata.md.20260921-141320.bak",
+                    "write /alice/files/MCP backups/Documentos/ata.md.20260921-141320.bak",
+                    "write /alice/files/Documentos/ata.md"
+                ]
+            }
+        },
+        {
+            "step": "guest",
+            "arguments": {
+                "path": "/Documentos/ata.md",
+                "content_base64": "IyBBdGEKdmVyc8OjbyAyCg==",
+                "etag": "<etag#2>"
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "**Replace file from base64**\n\nReplace the file **/Documentos/ata.md** with the new content you send.\n\n- Size: 15 B → 16 B\n- The file can weigh up to 50 MB.\n- A copy of the current file is saved first in **/MCP backups**.\n\nNothing was changed. Confirm to execute.\n\n*After your approval the file is replaced whole with the decoded base64 content.*"
+                            }
+                        ],
+                        "structuredContent": {
+                            "requiresConfirmation": true,
+                            "tool": "files_replace_base64",
+                            "title": "Replace file from base64",
+                            "action": "files_replace_base64",
+                            "path": "/Documentos/ata.md",
+                            "access": {
+                                "scope": "personal",
+                                "owner": "alice",
+                                "ownerDisplayName": "Alice",
+                                "permissions": {
+                                    "read": true,
+                                    "update": true,
+                                    "create": true,
+                                    "delete": true,
+                                    "share": true
+                                }
+                            },
+                            "shared": [],
+                            "requiresSharedConfirmation": false,
+                            "replaces": {
+                                "path": "/Documentos/ata.md",
+                                "fileId": 102,
+                                "size": 15,
+                                "etag": "<etag#2>"
+                            },
+                            "backup": "/MCP backups",
+                            "recoverable": true,
+                            "backupNote": "The previous content stays available in the backup folder. Nextcloud may also keep versions of the file, according to its versioning policy.",
+                            "size": 16,
+                            "sha256": "3bd6382e32b47bcd1bc8d45ad5ca373cd78e54b4358c9eb90e1c18e8b3bc0165",
+                            "maxBytes": 52428800,
+                            "message": "Nothing was changed. After your approval the file is replaced whole with the decoded base64 content."
+                        }
+                    }
+                }
+            },
+            "state": {
+                "nodes": {
+                    "/alice/files": "dir #100",
+                    "/alice/files/Documentos": "dir #101",
+                    "/alice/files/Documentos/ata.md": "#102 # Ata\nversão 1\n",
+                    "/alice/files/MCP backups": "dir #103",
+                    "/alice/files/MCP backups/Documentos": "dir #104",
+                    "/alice/files/MCP backups/Documentos/ata.md.20260921-141320.bak": "#105 # Ata\nolá"
+                },
+                "ops": [
+                    "mkdir /alice/files/MCP backups",
+                    "mkdir /alice/files/MCP backups/Documentos",
+                    "create /alice/files/MCP backups/Documentos/ata.md.20260921-141320.bak",
+                    "write /alice/files/MCP backups/Documentos/ata.md.20260921-141320.bak",
+                    "write /alice/files/Documentos/ata.md"
+                ]
+            }
+        },
+        {
+            "step": "guest-confirmed",
+            "arguments": {
+                "path": "/Documentos/ata.md",
+                "content_base64": "IyBBdGEKdmVyc8OjbyAyCg==",
+                "etag": "<etag#2>",
+                "confirm": true
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "{\n    \"path\": \"/Documentos/ata.md\",\n    \"replaced\": {\n        \"fileId\": 102,\n        \"size\": 15,\n        \"etag\": \"<etag#2>\"\n    },\n    \"backup\": \"/MCP backups/Documentos/ata.md.20260921-141320-2.bak\",\n    \"backupNote\": \"The original is kept at /MCP backups/Documentos/ata.md.20260921-141320-2.bak, and Nextcloud may also keep versions of the file, according to its versioning policy.\",\n    \"backupVerified\": true,\n    \"backupSize\": 15,\n    \"size\": 16,\n    \"etag\": \"e102++\",\n    \"fileId\": 102,\n    \"access\": {\n        \"scope\": \"personal\",\n        \"owner\": \"alice\",\n        \"ownerDisplayName\": \"Alice\",\n        \"permissions\": {\n            \"read\": true,\n            \"update\": true,\n            \"create\": true,\n            \"delete\": true,\n            \"share\": true\n        }\n    },\n    \"sha256\": \"3bd6382e32b47bcd1bc8d45ad5ca373cd78e54b4358c9eb90e1c18e8b3bc0165\",\n    \"outcome\": \"replaced\",\n    \"verified\": true,\n    \"maxBytes\": 52428800\n}"
+                            }
+                        ]
+                    }
+                }
+            },
+            "state": {
+                "nodes": {
+                    "/alice/files": "dir #100",
+                    "/alice/files/Documentos": "dir #101",
+                    "/alice/files/Documentos/ata.md": "#102 # Ata\nversão 2\n",
+                    "/alice/files/MCP backups": "dir #103",
+                    "/alice/files/MCP backups/Documentos": "dir #104",
+                    "/alice/files/MCP backups/Documentos/ata.md.20260921-141320-2.bak": "#106 # Ata\nversão 1\n",
+                    "/alice/files/MCP backups/Documentos/ata.md.20260921-141320.bak": "#105 # Ata\nolá"
+                },
+                "ops": [
+                    "mkdir /alice/files/MCP backups",
+                    "mkdir /alice/files/MCP backups/Documentos",
+                    "create /alice/files/MCP backups/Documentos/ata.md.20260921-141320.bak",
+                    "write /alice/files/MCP backups/Documentos/ata.md.20260921-141320.bak",
+                    "write /alice/files/Documentos/ata.md",
+                    "create /alice/files/MCP backups/Documentos/ata.md.20260921-141320-2.bak",
+                    "write /alice/files/MCP backups/Documentos/ata.md.20260921-141320-2.bak",
+                    "write /alice/files/Documentos/ata.md"
+                ]
+            }
+        },
+        {
+            "step": "hidden",
+            "arguments": {
+                "path": "/Documentos/ata.md",
+                "content_base64": "IyBBdGEKdmVyc8OjbyAxCg==",
+                "etag": "<etag#3>",
+                "confirm": true
+            },
+            "response": {
+                "status": 200,
+                "body": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "result": {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": "Resource not found in Nextcloud."
+                            }
+                        ],
+                        "isError": true
+                    }
+                }
+            },
+            "state": {
+                "nodes": {
+                    "/alice/files": "dir #100",
+                    "/alice/files/Documentos": "dir #101",
+                    "/alice/files/Documentos/ata.md": "#102 # Ata\nversão 2\n",
+                    "/alice/files/MCP backups": "dir #103",
+                    "/alice/files/MCP backups/Documentos": "dir #104",
+                    "/alice/files/MCP backups/Documentos/ata.md.20260921-141320-2.bak": "#106 # Ata\nversão 1\n",
+                    "/alice/files/MCP backups/Documentos/ata.md.20260921-141320.bak": "#105 # Ata\nolá"
+                },
+                "ops": [
+                    "mkdir /alice/files/MCP backups",
+                    "mkdir /alice/files/MCP backups/Documentos",
+                    "create /alice/files/MCP backups/Documentos/ata.md.20260921-141320.bak",
+                    "write /alice/files/MCP backups/Documentos/ata.md.20260921-141320.bak",
+                    "write /alice/files/Documentos/ata.md",
+                    "create /alice/files/MCP backups/Documentos/ata.md.20260921-141320-2.bak",
+                    "write /alice/files/MCP backups/Documentos/ata.md.20260921-141320-2.bak",
+                    "write /alice/files/Documentos/ata.md"
+                ]
+            }
+        }
+    ]
+}

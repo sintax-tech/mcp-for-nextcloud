@@ -35,6 +35,7 @@ final class FilesPlanRenderer {
 				'files_unshare' => SharingPlanText::unshare($plan),
 				'files_upload' => CreationPlanText::upload($plan),
 				'files_upload_base64' => CreationPlanText::uploadBase64($plan),
+				'files_replace_base64' => EditingPlanText::replaceBase64($plan),
 				'files_create' => CreationPlanText::create($plan),
 				'files_set_tag' => TaggingPlanText::set($plan),
 				'files_add_comment' => CommentingPlanText::add($plan),

@@ -3201,6 +3201,10 @@
     "Upload file from base64" : "Subir archivo desde base64",
     "Nothing was changed. After your approval the new file below is created from the decoded base64 content." : "No se ha cambiado nada. Tras su aprobaci\u00f3n, el nuevo archivo a continuaci\u00f3n se crea a partir del contenido base64 decodificado.",
     "content_base64 is not valid base64; nothing was written." : "content_base64 no es un base64 v\u00e1lido; no se ha escrito nada.",
-    "The decoded content exceeds the upload limit of %s bytes; nothing was written." : "El contenido decodificado supera el l\u00edmite de subida de %s bytes; no se ha escrito nada."
+    "The decoded content exceeds the upload limit of %s bytes; nothing was written." : "El contenido decodificado supera el l\u00edmite de subida de %s bytes; no se ha escrito nada.",
+    "Replace file from base64" : "Reemplazar archivo desde base64",
+    "Nothing was changed. After your approval the file is replaced whole with the decoded base64 content." : "No se ha cambiado nada. Tras su aprobaci\u00f3n, el archivo se reemplaza por completo con el contenido base64 decodificado.",
+    "Confirm the replacement with the ETag from its plan." : "Confirme el reemplazo con el ETag de su plan.",
+    "Replace the file %s with the new content you send." : "Reemplaza el archivo %s con el nuevo contenido que env\u00edas."
 },"pluralForm" : "nplurals=3; plural=n == 1 ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;"
 }

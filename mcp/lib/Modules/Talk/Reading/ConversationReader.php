@@ -139,7 +139,7 @@ class ConversationReader {
 	}
 
 	/**
-	 * The last messages of a conversation, oldest first, in the shape the module documents.
+	 * The latest messages of a conversation, newest first, in the shape the module documents.
 	 *
 	 * @param string $userId Authenticated user
 	 * @param string $token Conversation token

@@ -24,6 +24,8 @@ use OCP\IUser;
 use OCP\IUserManager;
 use OCP\Server;
 use OCP\User\Events\UserFirstTimeLoggedInEvent;
+use Sabre\VObject\Component\VCalendar;
+use Sabre\VObject\Reader;
 
 /** Existing CI cells only: real CalDAV free/busy through the authenticated MCP endpoint, without event disclosure. */
 final class CalendarAvailabilityTest extends IntegrationTestCase {
@@ -170,15 +172,20 @@ final class CalendarAvailabilityTest extends IntegrationTestCase {
 			$put = Http::request('PUT', $collection . $uid . '.ics', [...$headers, 'Content-Type: text/calendar', 'Schedule-Reply: F'], $ics);
 			self::assertContains($put['status'], [201, 204]);
 		}
-		$args = ['participants' => [$actor->getUID()], 'timezone' => 'UTC', 'start' => $iso($start), 'end' => $iso($start->modify('+30 minutes'))];
+		$end = $start->modify('+30 minutes');
+		$outbox = Http::BASE . '/remote.php/dav/calendars/' . rawurlencode($owner->getUID()) . '/outbox/';
+		self::assertFalse($this->isNativeFree($outbox, $headers, $owner, $owner, $start, $end), 'The reservation blocks the owner');
+		self::assertTrue($this->isNativeFree($outbox, $headers, $owner, $actor, $start, $end), 'Native free/busy skips the transparent received share');
+
+		$args = ['participants' => [$actor->getUID()], 'timezone' => 'UTC', 'start' => $iso($start), 'end' => $iso($end)];
 		$personal = $client->tool('calendar_check_availability', $args);
 		self::assertTrue($personal->ok(), $personal->describe());
 		$data = $personal->json();
 		self::assertSame('free', $data['participants'][0]['status']);
 		self::assertSame(['Room booking'], array_column($data['informative'], 'title'));
 		self::assertNotEmpty($data['informative'][0]['calendar']);
-		self::assertSame([['start' => $args['start'], 'end' => $args['end']]], $data['native_busy_conflicts']);
-		self::assertArrayHasKey('nextcloud_warning', $data);
+		self::assertSame([], $data['native_busy_conflicts']);
+		self::assertArrayNotHasKey('nextcloud_warning', $data);
 
 		$accepted = $client->tool('calendar_check_availability', array_replace($args, [
 			'start' => $iso($start->modify('+1 hour')), 'end' => $iso($start->modify('+90 minutes')),
@@ -191,8 +198,44 @@ final class CalendarAvailabilityTest extends IntegrationTestCase {
 		$third = $ownerClient->tool('calendar_check_availability', $args);
 		self::assertTrue($third->ok(), $third->describe());
 		self::assertSame(['start', 'end', 'timezone', 'participants', 'complete'], array_keys($third->json()));
-		self::assertSame('busy', $third->json()['participants'][0]['status']);
+		self::assertSame('free', $third->json()['participants'][0]['status']);
 		self::assertStringNotContainsString('Room booking', $third->fingerprint());
+	}
+
+	/**
+	 * @param string $outbox native CalDAV scheduling endpoint
+	 * @param list<string> $headers authenticated organizer's headers
+	 * @param IUser $organizer account issuing the scheduling request
+	 * @param IUser $attendee account whose free/busy is queried
+	 * @param DateTimeImmutable $start inclusive start of the reservation
+	 * @param DateTimeImmutable $end exclusive end of the reservation
+	 * @return bool native availability for the requested account
+	 */
+	private function isNativeFree(string $outbox, array $headers, IUser $organizer, IUser $attendee, DateTimeImmutable $start, DateTimeImmutable $end): bool {
+		$request = new VCalendar();
+		$request->METHOD = 'REQUEST';
+		$request->add('VFREEBUSY', [
+			'UID' => 'mcp-share-freebusy',
+			'DTSTART' => $start,
+			'DTEND' => $end,
+			'ORGANIZER' => 'mailto:' . $organizer->getEMailAddress(),
+			'ATTENDEE' => 'mailto:' . $attendee->getEMailAddress(),
+		]);
+		$response = Http::request('POST', $outbox, [...$headers, 'Content-Type: text/calendar'], $request->serialize());
+		$request->destroy();
+		self::assertSame(200, $response['status'], $response['body']);
+		$xml = new \SimpleXMLElement($response['body']);
+		$status = $xml->xpath('//*[local-name()="request-status"]');
+		self::assertCount(1, $status);
+		self::assertSame('2.0;Success', (string)$status[0]);
+		$data = $xml->xpath('//*[local-name()="calendar-data"]');
+		self::assertCount(1, $data);
+		$calendar = Reader::read((string)$data[0]);
+		try {
+			return $calendar->VFREEBUSY->isFree($start, $end);
+		} finally {
+			$calendar->destroy();
+		}
 	}
 
 	/**

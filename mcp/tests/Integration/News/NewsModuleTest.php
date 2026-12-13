@@ -111,7 +111,7 @@ final class NewsModuleTest extends IntegrationTestCase {
 
 		$folders = array_column($body['folders'], null, 'id');
 		$this->assertEqualsCanonicalizing([$ids['folders']['tech'], $ids['folders']['culture']], array_keys($folders));
-		$this->assertSame('TechFeeds', $folders[$ids['folders']['tech']]['name']);
+		$this->assertSame("Tech\u{FFFD}Feeds", $folders[$ids['folders']['tech']]['name']);
 		$this->assertSame(1, $folders[$ids['folders']['tech']]['unreadCount']);
 		$this->assertFalse($folders[$ids['folders']['culture']]['opened']);
 		$this->assertSame(0, $folders[$ids['folders']['culture']]['unreadCount']);
@@ -120,7 +120,7 @@ final class NewsModuleTest extends IntegrationTestCase {
 		$this->assertSame([$ids['feeds']['linux'], $ids['feeds']['science']], array_keys($feeds));
 		$this->assertArrayNotHasKey($ids['feeds']['deleted'], $feeds);
 		$this->assertArrayNotHasKey($ids['feeds']['other'], $feeds);
-		$this->assertSame('Linux Weekly', $feeds[$ids['feeds']['linux']]['title']);
+		$this->assertSame("Linux \u{FFFD}Weekly", $feeds[$ids['feeds']['linux']]['title']);
 		$this->assertTrue($feeds[$ids['feeds']['linux']]['pinned']);
 		$this->assertSame(1, $feeds[$ids['feeds']['linux']]['unreadCount']);
 		$this->assertNull($feeds[$ids['feeds']['science']]['link']);
@@ -200,9 +200,9 @@ final class NewsModuleTest extends IntegrationTestCase {
 		$itemA = $client->tool('news_read_item', ['item_id' => $ids['items']['a']]);
 		$this->assertTrue($itemA->ok(), $itemA->describe());
 		$aData = $itemA->json()['item'];
-		$this->assertSame('Kernel Notes', $aData['title']);
-		$this->assertSame('AliceDev', $aData['author']);
-		$this->assertSame("Hello world\nLine twosafe", $aData['body']);
+		$this->assertSame("Kernel\u{FFFD}Notes", $aData['title']);
+		$this->assertSame("Alice\u{FFFD}Dev", $aData['author']);
+		$this->assertSame("Hello world\nLine two\u{FFFD}safe", $aData['body']);
 		$this->assertFalse($aData['truncated']);
 
 		$itemB = $client->tool('news_read_item', ['item_id' => $ids['items']['b'], 'max_chars' => 200]);

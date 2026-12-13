@@ -27,10 +27,14 @@ use OCA\Mcp\Modules\Notes\Presentation\NotesMessages;
 use OCA\Mcp\Modules\Notes\NotesModule;
 use OCA\Mcp\Modules\Notes\Locating\NotesRepository;
 use OCA\Mcp\Modules\Notes\Reading\NoteResourceReader;
+use OCA\Mcp\Modules\Files\Checkout\CheckoutService;
+use OCA\Mcp\Modules\Files\Checkout\CheckoutTokenStore;
+use OCA\Mcp\OAuth\Storage\TokenHasher;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Mcp\Guide\ToolGuide;
 use OCA\Mcp\Mcp\Tools\ToolRegistry;
 use OCP\App\IAppManager;
+use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\Files\File;
 use OCP\Files\IRootFolder;
 use OCP\Files\Node;
@@ -99,7 +103,15 @@ final class ResourceRegistryTest extends TestCase {
 			new NoteResourceReader($this->notesRepo, $this->visibilityGuard),
 			new ToolGuide([]),
 			$this->visibilityGuard,
+			$this->checkout(),
 		);
+	}
+
+	/** A real checkout service on the in-memory config: the single binary-transfer limit. */
+	private function checkout(): CheckoutService {
+		$config = $this->config->mock($this);
+		return new CheckoutService($this->createMock(IURLGenerator::class), $config, $this->createMock(ITimeFactory::class),
+			new TokenHasher($config), $this->createMock(CheckoutTokenStore::class), $this->appManager, $this->userManager);
 	}
 
 	public function testListOnlyExposesGuideResource(): void {
@@ -205,11 +217,12 @@ final class ResourceRegistryTest extends TestCase {
 	}
 
 	public function testReadFilesLargeBinaryThrowsToolFailure(): void {
+		$limit = $this->checkout()->maxBytes();
 		$this->tree->addFile('/alice/files/Documentos/large.bin', 'large', 'application/octet-stream', [
-			'size' => ResourceRegistry::MAX_BLOB_BYTES + 1,
+			'size' => $limit + 1,
 		]);
 		$this->expectException(ToolFailure::class);
-		$this->expectExceptionMessage(BinaryResourceMessages::binaryResourceTooLarge(ResourceRegistry::MAX_BLOB_BYTES));
+		$this->expectExceptionMessage(BinaryResourceMessages::binaryResourceTooLarge($limit));
 		$this->registry->read('nc://files/Documentos/large.bin', 'alice');
 	}
 
@@ -284,7 +297,7 @@ final class ResourceRegistryTest extends TestCase {
 		$guests = $this->createMock(GuestRestrictions::class);
 		$guests->method('allowsApp')->willReturnCallback(static fn (string $uid, string $app): bool => $app !== 'notes');
 		$registry = new ResourceRegistry($this->toolRegistry, $this->policy, $this->appManager, $this->userManager, $this->rootFolder,
-			$this->visibilityGuard, new \OCA\Mcp\Modules\Files\Extraction\ExtractedFileText(new \OCA\Mcp\Modules\Files\Extraction\ToolTextContent($this->extractor)), new NoteResourceReader($this->notesRepo, $this->visibilityGuard), new ToolGuide([]), $this->visibilityGuard, $guests);
+			$this->visibilityGuard, new \OCA\Mcp\Modules\Files\Extraction\ExtractedFileText(new \OCA\Mcp\Modules\Files\Extraction\ToolTextContent($this->extractor)), new NoteResourceReader($this->notesRepo, $this->visibilityGuard), new ToolGuide([]), $this->visibilityGuard, $this->checkout(), $guests);
 		$this->assertSame(['nc://files/{path}'], array_column($registry->templates('alice')['resourceTemplates'], 'uriTemplate'));
 		$this->expectException(ToolFailure::class);
 		$this->expectExceptionMessage(CommonMessages::notFound());
@@ -341,6 +354,7 @@ final class ResourceRegistryTest extends TestCase {
 			new NoteResourceReader($this->notesRepo, $guard),
 			new ToolGuide([]),
 			$guard,
+			$this->checkout(),
 		);
 
 		$this->expectException(ToolFailure::class);
@@ -495,6 +509,7 @@ final class ResourceRegistryTest extends TestCase {
 			new NoteResourceReader($this->notesRepo, $guard),
 			new ToolGuide([]),
 			$guard,
+			$this->checkout(),
 		);
 
 		$protocol = new McpProtocol(
@@ -548,7 +563,7 @@ final class ResourceRegistryTest extends TestCase {
 
 	private function registryWith(\OCA\Mcp\Access\ResourceScope\FilesAccessGuard $guard): ResourceRegistry {
 		return new ResourceRegistry($this->toolRegistry, $this->policy, $this->appManager, $this->userManager, $this->rootFolder,
-			$guard, new \OCA\Mcp\Modules\Files\Extraction\ExtractedFileText(new \OCA\Mcp\Modules\Files\Extraction\ToolTextContent($this->extractor)), new NoteResourceReader($this->notesRepo, $guard), new ToolGuide([]), $guard);
+			$guard, new \OCA\Mcp\Modules\Files\Extraction\ExtractedFileText(new \OCA\Mcp\Modules\Files\Extraction\ToolTextContent($this->extractor)), new NoteResourceReader($this->notesRepo, $guard), new ToolGuide([]), $guard, $this->checkout());
 	}
 
 	private function assertNotFound(callable $read): void {
@@ -690,7 +705,7 @@ final class ResourceRegistryTest extends TestCase {
 		$files = new \OCA\Mcp\Access\ResourceScope\FilesAccessGuard($this->config->mock($this), $this->createMock(\OCP\SystemTag\ISystemTagObjectMapper::class),
 			$this->tree->filesystemRoot(), null, null, null, $scope);
 		$registry = new ResourceRegistry($this->toolRegistry, $this->policy, $this->appManager, $this->userManager, $this->rootFolder,
-			$plain, new \OCA\Mcp\Modules\Files\Extraction\ExtractedFileText(new \OCA\Mcp\Modules\Files\Extraction\ToolTextContent($this->extractor)), new NoteResourceReader($this->notesRepo, $plain), new ToolGuide([]), $files);
+			$plain, new \OCA\Mcp\Modules\Files\Extraction\ExtractedFileText(new \OCA\Mcp\Modules\Files\Extraction\ToolTextContent($this->extractor)), new NoteResourceReader($this->notesRepo, $plain), new ToolGuide([]), $files, $this->checkout());
 		$this->tree->addFile('/alice/files/Projects/plan.txt', 'inside', 'text/plain');
 
 		$this->assertSame('inside', $registry->read('nc://files/Projects/plan.txt', 'alice')['contents'][0]['text']);

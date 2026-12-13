@@ -51,6 +51,13 @@ final class FilesGuideNotes {
 				. 'use files_checkout. The folder must already exist (files_mkdir). For files_create and the files_upload PUT, '
 				. 'if Nextcloud file locking is disabled, creation still checks for an occupied '
 				. 'name and rechecks the new empty file identity before writing. Protection against concurrent creation is reduced.',
+			'For a binary-safe transfer that works with any MCP client and no client-side network access, files_read '
+				. 'accepts as_files: true and then answers with the original bytes as one embedded resource content '
+				. 'block (base64 blob, true MIME type) instead of extracted text, and files_upload_base64 creates a new '
+				. 'file from a base64 argument inline. Both use the same upload limit as files_checkout for the '
+				. 'decoded size; neither overwrites an existing file. Use files_upload_base64 to create and '
+				. 'files_read with as_files to fetch back what was written, and files_replace_base64 to replace an '
+				. 'existing file whole over the same versioned write, keeping its history.',
 			'files_read and files_version_read of a PDF or image with no text return text_layer: false and a notice '
 				. 'instead of an error: the file is a scan. If the Workflow OCR app is active it recognises the text in '
 				. 'the background (by the administrator\'s rule) and writes it into the PDF as a new version, so read '

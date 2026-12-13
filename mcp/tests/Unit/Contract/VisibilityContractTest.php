@@ -80,6 +80,8 @@ final class VisibilityContractTest extends TestCase {
 		'files_share' => 'share',
 		'files_unshare' => 'unshare',
 		'files_upload' => 'upload',
+		'files_upload_base64' => 'upload_base64',
+		'files_replace_base64' => 'replace_base64',
 		'files_create' => 'create',
 		'files_list_tags' => 'list_tags',
 		'files_read_comments' => 'read_comments',

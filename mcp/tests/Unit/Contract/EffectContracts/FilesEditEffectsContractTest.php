@@ -82,6 +82,20 @@ final class FilesEditEffectsContractTest extends TestCase {
 		$this->assertSame("# Ata\nmundo", $this->tree->nodes[self::BACKUPS . '/ata.md.' . $this->stamp() . '-2.bak']['content'] ?? null);
 	}
 
+	/** @return void files_replace_base64: the same copy before a whole-file replacement, plan, strict confirm and every refusal */
+	public function testReplaceBase64TakesTheOriginalCopyBeforeTheWrite(): void {
+		$flow = (new CriticalFlow('replace-base64', 'files_replace_base64', 'files', 'edit',
+			fn (): array => ['path' => self::PATH, 'content_base64' => base64_encode($this->content() === self::VERSIONS[0] ? self::VERSIONS[1] : self::VERSIONS[0]),
+				'etag' => $this->tree->nodes[self::NODE]['etag']],
+			fn (): array => FilesEffectState::tree($this->tree)))
+			->withoutPlanChanged('files_replace_base64 carries no plan_state: a file changed after the plan is refused as a '
+				. 'conflict on its ETag, never answered with a new plan');
+		$this->hidingTheFile($flow);
+		(new FlowRunner($this, $this->gate, 'files'))->run($flow);
+
+		$this->assertSame(self::ORIGINAL, $this->tree->nodes[self::BACKUPS . '/ata.md.' . $this->stamp() . '.bak']['content'] ?? null);
+	}
+
 	/** @return void a stale ETag refuses the plan and the confirmation alike, with no copy and no write */
 	public function testAStaleEtagIsAConflictThatWritesNothing(): void {
 		$transcript = new EffectTranscript($this, 'files.edit-refusals');

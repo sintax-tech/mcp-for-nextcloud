@@ -36,6 +36,28 @@ final class EditingMessages {
 		return 'Replacement text for the specified snippet';
 	}
 
+	/** @return string description of files_replace_base64, read by the model and therefore fixed English */
+	public static function replaceBase64Tool(): string {
+		return 'Replace the WHOLE content of an existing file of any type (pdf, image, docx, zip) with base64-encoded '
+			. 'bytes passed inline, binary-stable for any MCP client without client-side network access. Without '
+			. 'confirm: true it returns the plan; with confirm: true the file is overwritten in place: the same file '
+			. 'id keeps its Nextcloud version history (files_versions stores the previous content as a new version), '
+			. 'and a verified pre-write copy is kept in the configured backup folder unless the administrator suspended '
+			. 'copies. Send the etag of the plan: a file changed in between aborts the write. The decoded content is '
+			. 'checked against the upload limit before anything is written. Needs files.edit and files_versions. For a '
+			. 'new file use files_upload_base64. Outside your personal folder ask the user and retry with confirm_shared.';
+	}
+
+	/** @return string the plan of files_replace_base64 */
+	public static function planReplaceBase64(): string {
+		return Translator::t('Nothing was changed. After your approval the file is replaced whole with the decoded base64 content.');
+	}
+
+	/** @return string the refusal of a confirmed replacement without the planned ETag */
+	public static function replaceEtagRequired(): string {
+		return Translator::t('Confirm the replacement with the ETag from its plan.');
+	}
+
 	/**
 	 * @return string the plan of files_edit
 	 */

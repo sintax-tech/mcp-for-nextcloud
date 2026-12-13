@@ -49,6 +49,7 @@
             "OCA\\Mcp\\Access\\ResourceScope\\FileReferenceScope",
             "OCA\\Mcp\\Platform\\FileAccess\\AttachmentFiles",
             "OCA\\Mcp\\Platform\\FileAccess\\NewFileDestination",
+            "OCA\\Mcp\\Platform\\FileAccess\\BinaryTransferLimit",
             "OCA\\Mcp\\Platform\\FileAccess\\FileReplacement",
             "OCA\\Mcp\\Mcp\\Resources\\FileTextResource",
             "OCA\\Mcp\\Platform\\Dav\\MetadataServer",

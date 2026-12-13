@@ -482,6 +482,10 @@
                                     "type": "string",
                                     "minLength": 1,
                                     "description": "Path of the file or folder, e.g. /Documents/report.pdf"
+                                },
+                                "as_files": {
+                                    "type": "boolean",
+                                    "description": "Return the original file bytes as one embedded resource content block (base64 blob with the true MIME type) instead of extracted text, binary-stable for any file type up to the upload limit. Use it for images, PDFs and other binary files when the client cannot fetch nc://files itself; the bytes then reach the client without passing through the model as text."
                                 }
                             },
                             "additionalProperties": false,
@@ -2048,6 +2052,106 @@
                             "openai/fileParams": [
                                 "file"
                             ],
+                            "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
+                                "visibility": [
+                                    "model"
+                                ]
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
+                        }
+                    },
+                    {
+                        "name": "files_upload_base64",
+                        "title": "Upload file from base64",
+                        "description": "Create a NEW file of any type (docx, xlsx, pdf, image, zip) from its base64-encoded content passed inline, binary-stable without the bytes passing through the model as text: every MCP client can send it, no client-side network access is needed. Without confirm: true it returns the plan; with confirm: true the file is written and the answer carries path, size, etag and fileId. The decoded content is checked against the upload limit before anything is written. Never overwrites a file with content: an existing name is refused, so use files_checkout to replace an existing file. For a small text file use files_create. The folder must exist (files_mkdir creates it); outside your personal folder ask the user and retry with confirm_shared.",
+                        "inputSchema": {
+                            "type": "object",
+                            "properties": {
+                                "path": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "description": "Full path of the new file, including its name, e.g. /Reports/Report.docx"
+                                },
+                                "content_base64": {
+                                    "type": "string",
+                                    "description": "Complete content of the file as strict base64; the decoded size must not exceed the upload limit and invalid base64 is refused before anything is written"
+                                },
+                                "confirm_shared": {
+                                    "type": "boolean",
+                                    "description": "Required only when the file is outside your personal folder (shared, team folder, or external storage). Send only after confirming with the user."
+                                },
+                                "confirm": {
+                                    "type": "boolean",
+                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                }
+                            },
+                            "additionalProperties": false,
+                            "required": [
+                                "path",
+                                "content_base64"
+                            ]
+                        },
+                        "annotations": {
+                            "title": "Upload file from base64",
+                            "readOnlyHint": false,
+                            "destructiveHint": false,
+                            "idempotentHint": false,
+                            "openWorldHint": false
+                        },
+                        "_meta": {
+                            "ui": {
+                                "resourceUri": "ui://mcp/write-plan-v1.html",
+                                "visibility": [
+                                    "model"
+                                ]
+                            },
+                            "openai/outputTemplate": "ui://mcp/write-plan-v1.html"
+                        }
+                    },
+                    {
+                        "name": "files_replace_base64",
+                        "title": "Replace file from base64",
+                        "description": "Replace the WHOLE content of an existing file of any type (pdf, image, docx, zip) with base64-encoded bytes passed inline, binary-stable for any MCP client without client-side network access. Without confirm: true it returns the plan; with confirm: true the file is overwritten in place: the same file id keeps its Nextcloud version history (files_versions stores the previous content as a new version), and a verified pre-write copy is kept in the configured backup folder unless the administrator suspended copies. Send the etag of the plan: a file changed in between aborts the write. The decoded content is checked against the upload limit before anything is written. Needs files.edit and files_versions. For a new file use files_upload_base64. Outside your personal folder ask the user and retry with confirm_shared.",
+                        "inputSchema": {
+                            "type": "object",
+                            "properties": {
+                                "path": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "description": "Full path of the existing file to replace, e.g. /Reports/Report.pdf"
+                                },
+                                "content_base64": {
+                                    "type": "string",
+                                    "description": "Complete content of the file as strict base64; the decoded size must not exceed the upload limit and invalid base64 is refused before anything is written"
+                                },
+                                "etag": {
+                                    "type": "string",
+                                    "description": "Previously read ETag; if it differs, nothing is written"
+                                },
+                                "confirm_shared": {
+                                    "type": "boolean",
+                                    "description": "Required only when the file is outside your personal folder (shared, team folder, or external storage). Send only after confirming with the user."
+                                },
+                                "confirm": {
+                                    "type": "boolean",
+                                    "description": "Send true only after you have shown the plan of this call to the user and the user explicitly said yes. Without it nothing is changed and the answer is the plan."
+                                }
+                            },
+                            "additionalProperties": false,
+                            "required": [
+                                "path",
+                                "content_base64"
+                            ]
+                        },
+                        "annotations": {
+                            "title": "Replace file from base64",
+                            "readOnlyHint": false,
+                            "destructiveHint": true,
+                            "idempotentHint": false,
+                            "openWorldHint": false
+                        },
+                        "_meta": {
                             "ui": {
                                 "resourceUri": "ui://mcp/write-plan-v1.html",
                                 "visibility": [

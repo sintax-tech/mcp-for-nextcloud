@@ -7,6 +7,12 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 All notable changes to the native Nextcloud app (`mcp/`). Versions follow `mcp/appinfo/info.xml`.
 
+## Unreleased
+
+### Added
+
+- **Generic binary file transfer over standard MCP ([#85](https://github.com/sintax-tech/mcp-for-nextcloud/issues/85)).** `files_read` accepts an optional `as_files: true` and then returns the original file bytes as one embedded resource content block (base64 blob, true MIME type) instead of extracted text, so any MCP client can download arbitrary files without client-side network access. The new `files_upload_base64(path, content_base64)` creates a new file from a strict-base64 argument with the usual plan/confirm and shared-write confirmation; invalid base64 and an oversized payload are refused before anything is written, and an existing name is never overwritten. The new `files_replace_base64(path, content_base64, etag)` replaces an existing file whole in place with `files.edit`: same file id, so `files_versions` keeps the previous content as a version, plus the verified pre-write copy; a stale ETag aborts the write. Both directions honor the checkout upload limit for the decoded size; the separate 512 KiB blob limit of `nc://files/{path}` is gone, it now uses the same limit.
+- **Generic binary file transfer over standard MCP ([#85](https://github.com/sintax-tech/mcp-for-nextcloud/issues/85)).** `files_read` accepts an optional `as_files: true` and then returns the original file bytes as one embedded resource content block (base64 blob, true MIME type) instead of extracted text, so any MCP client can download arbitrary files without client-side network access. The new `files_upload_base64(path, content_base64)` creates a new file from a strict-base64 argument with the usual plan/confirm and shared-write confirmation; invalid base64 and an oversized payload are refused before anything is written, and an existing name is never overwritten. Both directions honor the checkout upload limit for the decoded size; the separate 512 KiB blob limit of `nc://files/{path}` is gone, it now uses the same limit.
 ## 1.7.1 — 2026-12-13
 
 MCP for Cloud 1.7.1 brings Deck, Agenda, Tasks, Mail, Talk and My Day to compatible chats. You can answer a plan from its card, get Calendar availability based on your participation, and see when third-party text contains hidden characters. My Day adds one read-only tool and uses the existing permissions for each app.

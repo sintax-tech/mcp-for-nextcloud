@@ -10,6 +10,7 @@ namespace OCA\Mcp\Modules\Files\Checkout;
 use OCA\Mcp\Modules\Files\Checkout\CheckoutToken;
 use OCA\Mcp\Modules\Files\Checkout\CheckoutTokenStore;
 use OCA\Mcp\OAuth\Storage\TokenHasher;
+use OCA\Mcp\Platform\FileAccess\BinaryTransferLimit;
 use OCA\Mcp\Platform\FileAccess\NodeAccessInfo;
 use OCA\Mcp\Platform\Php\IniQuantity;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
@@ -27,7 +28,7 @@ use OCP\IURLGenerator;
  * must still be free. Only keyed hashes of the tokens are persisted; the plain values leave this class once,
  * inside the URLs.
  */
-final class CheckoutService {
+final class CheckoutService implements BinaryTransferLimit {
 	/** Lifetime of a download link, in seconds. */
 	public const DOWNLOAD_TTL = 300;
 	/** Lifetime of an upload link, in seconds. */

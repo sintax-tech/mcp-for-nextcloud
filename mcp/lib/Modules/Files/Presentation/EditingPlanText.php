@@ -44,6 +44,29 @@ final class EditingPlanText {
 	}
 
 	/**
+	 * The plan of files_replace_base64: the file replaced whole, its size before and after, and the limit.
+	 *
+	 * @return list<string>|null
+	 * @param array<string, mixed> $plan plan
+	 */
+	public static function replaceBase64(array $plan): ?array {
+		$path = PlanFormatting::text($plan, 'path');
+		if ($path === null) {
+			return null;
+		}
+		$lines = [Translator::t('Replace the file %s with the new content you send.', [PlanFormatting::bold($path)]), ''];
+		$before = is_array($plan['replaces'] ?? null) && isset($plan['replaces']['size']) ? (int)$plan['replaces']['size'] : null;
+		$after = isset($plan['size']) && is_numeric($plan['size']) ? (int)$plan['size'] : null;
+		if ($before !== null && $after !== null) {
+			$lines[] = '- ' . Translator::t('Size: %s → %s', [PlanFormatting::bytes($before), PlanFormatting::bytes($after)]);
+		}
+		if (isset($plan['maxBytes'])) {
+			$lines[] = '- ' . Translator::t('The file can weigh up to %s.', [PlanFormatting::bytes((int)$plan['maxBytes'])]);
+		}
+		return array_merge($lines, PlanConsequences::backup($plan), PlanConsequences::sharing($plan));
+	}
+
+	/**
 	 * @param string $diff unified diff
 	 * @return array{list<string>, list<string>} removed and added lines, without the markers
 	 */

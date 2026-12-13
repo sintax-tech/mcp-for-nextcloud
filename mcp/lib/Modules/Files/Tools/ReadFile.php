@@ -25,9 +25,10 @@ final class ReadFile implements Tool {
 	/** @return ToolDefinition static definition available for text previews */
 	public static function definition(): ToolDefinition {
 		$path = ['type' => 'string', 'minLength' => 1, 'description' => FilesMessages::path()];
+		$asFiles = ['type' => 'boolean', 'description' => \OCA\Mcp\Modules\Files\Presentation\ReadingMessages::asFiles()];
 		return FilesSchema::definition(['name' => 'files_read', 'module' => 'files', 'operation' => 'read',
 				'description' => \OCA\Mcp\Modules\Files\Presentation\ReadingMessages::readTool(),
-				'inputSchema' => FilesSchema::schema(['path' => $path], ['path']),
+				'inputSchema' => FilesSchema::schema(['path' => $path, 'as_files' => $asFiles], ['path']),
 				'ui' => new ToolUi(visibility: ['model', 'app'])]);
 	}
 

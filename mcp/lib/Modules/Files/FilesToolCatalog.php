@@ -49,6 +49,8 @@ final class FilesToolCatalog {
 		Tools\SetXlsxCells::class,
 		Tools\ImportAttachment::class,
 		Tools\ReplaceWithAttachment::class,
+		Tools\UploadBase64::class,
+		Tools\ReplaceBase64::class,
 	];
 	/** Static catalog only. */
 	private function __construct() {

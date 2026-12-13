@@ -32,7 +32,19 @@ final class CreationMessages {
 			. '(files_mkdir creates it); outside your personal folder ask the user and retry with confirm_shared.';
 	}
 
-	/** @return string description of the path of files_upload and files_create */
+	/** @return string description of files_upload_base64, read by the model and therefore fixed English */
+	public static function uploadBase64Tool(): string {
+		return 'Create a NEW file of any type (docx, xlsx, pdf, image, zip) from its base64-encoded content passed inline, '
+			. 'binary-stable without the bytes passing through the model as text: every MCP client can send it, no '
+			. 'client-side network access is needed. Without confirm: true it returns the plan; with confirm: true the '
+			. 'file is written and the answer carries path, size, etag and fileId. The decoded content is checked '
+			. 'against the upload limit before anything is written. Never overwrites a file with content: an existing '
+			. 'name is refused, so use files_checkout to replace an existing file. For a small text file use '
+			. 'files_create. The folder must exist (files_mkdir creates it); outside your personal folder ask the user '
+			. 'and retry with confirm_shared.';
+	}
+
+	/** @return string description of the path of files_upload, files_create and files_upload_base64 */
 	public static function newFilePath(): string {
 		return 'Full path of the new file, including its name, e.g. /Reports/Report.docx';
 	}
@@ -45,6 +57,29 @@ final class CreationMessages {
 	/** @return string description of the content argument of files_create */
 	public static function createContent(): string {
 		return 'Complete text of the new file, up to 1 MB of UTF-8';
+	}
+
+	/** @return string description of the content_base64 argument of files_upload_base64 and files_replace_base64 */
+	public static function contentBase64(): string {
+		return 'Complete content of the file as strict base64; the decoded size must not exceed the upload limit and invalid base64 is refused before anything is written';
+	}
+
+	/** @return string the plan of files_upload_base64 */
+	public static function planUploadBase64(): string {
+		return Translator::t('Nothing was changed. After your approval the new file below is created from the decoded base64 content.');
+	}
+
+	/** @return string a content_base64 argument that is not strict base64 */
+	public static function base64Invalid(): string {
+		return Translator::t('content_base64 is not valid base64; nothing was written.');
+	}
+
+	/**
+	 * @param int $limit decoded-size limit in bytes
+	 * @return string a base64 payload whose decoded size exceeds the limit
+	 */
+	public static function base64TooLarge(int $limit): string {
+		return Translator::t('The decoded content exceeds the upload limit of %s bytes; nothing was written.', [(string)$limit]);
 	}
 
 	/** @return string the plan of files_upload */

@@ -24,8 +24,6 @@ use OCP\IUser;
 use OCP\IUserManager;
 use OCP\Server;
 use OCP\User\Events\UserFirstTimeLoggedInEvent;
-use Sabre\VObject\Component\VCalendar;
-use Sabre\VObject\Reader;
 
 /** Existing CI cells only: real CalDAV free/busy through the authenticated MCP endpoint, without event disclosure. */
 final class CalendarAvailabilityTest extends IntegrationTestCase {
@@ -130,7 +128,7 @@ final class CalendarAvailabilityTest extends IntegrationTestCase {
 		self::assertFalse($client->tool('calendar_suggest_times', $search)->ok(), 'the same scope also refuses the suggestion tool');
 	}
 
-	/** @return void A shared-calendar reservation is informational to the recipient, and an accepted invitation occupies. */
+	/** @return void Verify participation on received shares and a warning for native-only busy time. */
 	public function testPersonalAvailabilityUsesParticipationInReceivedCalendarShare(): void {
 		if (!AppEnablement::forAnyone(Server::get(IAppManager::class), 'calendar')) {
 			self::markTestSkipped('Calendar is not enabled; see cell provisioning evidence.');
@@ -145,7 +143,8 @@ final class CalendarAvailabilityTest extends IntegrationTestCase {
 			$policy->setGrant($user->getUID(), 'calendar', 'availability', true);
 		}
 		$policy->setGrant($actor->getUID(), 'calendar', 'read', true);
-		$client = new McpClient(LoginFactory::basic($actor->getUID()));
+		$actorLogin = LoginFactory::basic($actor->getUID());
+		$client = new McpClient($actorLogin);
 		$ownerLogin = LoginFactory::basic($owner->getUID());
 		$ownerClient = new McpClient($ownerLogin);
 		$collection = Http::BASE . '/remote.php/dav/calendars/' . rawurlencode($owner->getUID()) . '/personal/';
@@ -158,24 +157,29 @@ final class CalendarAvailabilityTest extends IntegrationTestCase {
 		$start = new DateTimeImmutable('next Tuesday 12:00', new DateTimeZone('UTC'));
 		$iso = static fn (DateTimeImmutable $time): string => $time->format('Y-m-d\TH:i:s\Z');
 		$ical = static fn (DateTimeImmutable $time): string => $time->format('Ymd\THis\Z');
+		$nativeOnlyStart = $start->modify('+2 hours');
+		$nativeOnlyEnd = $nativeOnlyStart->modify('+30 minutes');
+		$nativeOnlyTitle = 'Meeting without the calendar owner';
 		$cases = [
-			['room-booking', 'Room booking', $start, ''],
-			['accepted-meeting', 'Accepted meeting', $start->modify('+1 hour'),
+			[$ownerLogin, 'room-booking', 'Room booking', $start, ''],
+			[$ownerLogin, 'accepted-meeting', 'Accepted meeting', $start->modify('+1 hour'),
 				'ORGANIZER;SCHEDULE-AGENT=NONE:mailto:' . $owner->getEMailAddress() . "\r\n"
 				. 'ATTENDEE;PARTSTAT=ACCEPTED;SCHEDULE-AGENT=NONE:mailto:' . $actor->getEMailAddress() . "\r\n"],
+			[$actorLogin, 'native-only-meeting', $nativeOnlyTitle, $nativeOnlyStart,
+				"TRANSP:OPAQUE\r\n" . 'ORGANIZER;SCHEDULE-AGENT=NONE:mailto:' . $owner->getEMailAddress() . "\r\n"],
 		];
-		foreach ($cases as [$uid, $title, $eventStart, $participation]) {
+		foreach ($cases as [$login, $uid, $title, $eventStart, $properties]) {
 			$ics = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//MCP//Availability proof//EN\r\nBEGIN:VEVENT\r\nUID:$uid\r\n"
 				. 'DTSTAMP:' . $ical(new DateTimeImmutable('now', new DateTimeZone('UTC'))) . "\r\nDTSTART:" . $ical($eventStart)
-				. "\r\nDTEND:" . $ical($eventStart->modify('+30 minutes')) . "\r\nSUMMARY:$title\r\n$participation"
+				. "\r\nDTEND:" . $ical($eventStart->modify('+30 minutes')) . "\r\nSUMMARY:$title\r\n$properties"
 				. "END:VEVENT\r\nEND:VCALENDAR\r\n";
-			$put = Http::request('PUT', $collection . $uid . '.ics', [...$headers, 'Content-Type: text/calendar', 'Schedule-Reply: F'], $ics);
-			self::assertContains($put['status'], [201, 204]);
+			$path = Http::BASE . '/remote.php/dav/calendars/' . rawurlencode($login->uid) . '/personal/' . $uid . '.ics';
+			$put = Http::request('PUT', $path, ['Authorization: ' . $login->authorization(), 'Content-Type: text/calendar', 'Schedule-Reply: F'], $ics);
+			self::assertContains($put['status'], [201, 204], $put['body']);
 		}
 		$end = $start->modify('+30 minutes');
-		$outbox = Http::BASE . '/remote.php/dav/calendars/' . rawurlencode($owner->getUID()) . '/outbox/';
-		self::assertFalse($this->isNativeFree($outbox, $headers, $owner, $owner, $start, $end), 'The reservation blocks the owner');
-		self::assertTrue($this->isNativeFree($outbox, $headers, $owner, $actor, $start, $end), 'Native free/busy skips the transparent received share');
+		self::assertFalse(NativeFreeBusyQuery::isFree($owner, $owner, $start, $end), 'The reservation blocks the owner');
+		self::assertTrue(NativeFreeBusyQuery::isFree($owner, $actor, $start, $end), 'Native free/busy skips the transparent received share');
 
 		$args = ['participants' => [$actor->getUID()], 'timezone' => 'UTC', 'start' => $iso($start), 'end' => $iso($end)];
 		$personal = $client->tool('calendar_check_availability', $args);
@@ -200,42 +204,24 @@ final class CalendarAvailabilityTest extends IntegrationTestCase {
 		self::assertSame(['start', 'end', 'timezone', 'participants', 'complete'], array_keys($third->json()));
 		self::assertSame('free', $third->json()['participants'][0]['status']);
 		self::assertStringNotContainsString('Room booking', $third->fingerprint());
-	}
 
-	/**
-	 * @param string $outbox native CalDAV scheduling endpoint
-	 * @param list<string> $headers authenticated organizer's headers
-	 * @param IUser $organizer account issuing the scheduling request
-	 * @param IUser $attendee account whose free/busy is queried
-	 * @param DateTimeImmutable $start inclusive start of the reservation
-	 * @param DateTimeImmutable $end exclusive end of the reservation
-	 * @return bool native availability for the requested account
-	 */
-	private function isNativeFree(string $outbox, array $headers, IUser $organizer, IUser $attendee, DateTimeImmutable $start, DateTimeImmutable $end): bool {
-		$request = new VCalendar();
-		$request->METHOD = 'REQUEST';
-		$request->add('VFREEBUSY', [
-			'UID' => 'mcp-share-freebusy',
-			'DTSTART' => $start,
-			'DTEND' => $end,
-			'ORGANIZER' => 'mailto:' . $organizer->getEMailAddress(),
-			'ATTENDEE' => 'mailto:' . $attendee->getEMailAddress(),
-		]);
-		$response = Http::request('POST', $outbox, [...$headers, 'Content-Type: text/calendar'], $request->serialize());
-		$request->destroy();
-		self::assertSame(200, $response['status'], $response['body']);
-		$xml = new \SimpleXMLElement($response['body']);
-		$status = $xml->xpath('//*[local-name()="request-status"]');
-		self::assertCount(1, $status);
-		self::assertSame('2.0;Success', (string)$status[0]);
-		$data = $xml->xpath('//*[local-name()="calendar-data"]');
-		self::assertCount(1, $data);
-		$calendar = Reader::read((string)$data[0]);
-		try {
-			return $calendar->VFREEBUSY->isFree($start, $end);
-		} finally {
-			$calendar->destroy();
-		}
+		self::assertFalse(NativeFreeBusyQuery::isFree($owner, $actor, $nativeOnlyStart, $nativeOnlyEnd), 'The opaque event on the actor’s own calendar blocks native free/busy');
+		$window = ['start' => $iso($nativeOnlyStart), 'end' => $iso($nativeOnlyEnd)];
+		$divergenceArgs = array_replace($args, $window);
+		$divergence = $client->tool('calendar_check_availability', $divergenceArgs);
+		self::assertTrue($divergence->ok(), $divergence->describe());
+		$data = $divergence->json();
+		self::assertSame('free', $data['participants'][0]['status']);
+		self::assertSame([$nativeOnlyTitle], array_column($data['informative'], 'title'));
+		self::assertSame(['not_participating'], array_column($data['informative'], 'reason'));
+		self::assertSame([$window], $data['native_busy_conflicts']);
+		self::assertArrayHasKey('nextcloud_warning', $data);
+
+		$third = $ownerClient->tool('calendar_check_availability', $divergenceArgs);
+		self::assertTrue($third->ok(), $third->describe());
+		self::assertSame(['start', 'end', 'timezone', 'participants', 'complete'], array_keys($third->json()));
+		self::assertSame('busy', $third->json()['participants'][0]['status']);
+		self::assertStringNotContainsString($nativeOnlyTitle, $third->fingerprint());
 	}
 
 	/**

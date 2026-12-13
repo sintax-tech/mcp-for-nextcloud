@@ -8,7 +8,6 @@ declare(strict_types=1);
 namespace OCA\Mcp\Tests\Integration\Calendar;
 
 use DateTimeImmutable;
-use DateTimeZone;
 use OCA\DAV\BackgroundJob\OutOfOfficeEventDispatcherJob;
 use OCA\DAV\Db\AbsenceMapper;
 use OCA\DAV\Service\AbsenceService;
@@ -24,7 +23,6 @@ use OCP\IUserManager;
 use OCP\Server;
 use OCP\User\Events\UserFirstTimeLoggedInEvent;
 use PHPUnit\Framework\Assert;
-use Sabre\VObject\Reader;
 
 /** Disposable organizer and distinct calendar owner, all setup and reads through native HTTP. */
 final class FreeBusyScene {
@@ -96,19 +94,9 @@ final class FreeBusyScene {
 	 */
 	public function compare(string $start, string $end, bool $free): void {
 		$before = $this->inbox();
-		$utc = new DateTimeZone('UTC');
-		$from = (new DateTimeImmutable($start))->setTimezone($utc);
-		$to = (new DateTimeImmutable($end))->setTimezone($utc);
-		$email = $this->owner->getEMailAddress(); $organizer = $this->actor->getEMailAddress();
-		$ics = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//MCP//Native rules//EN\r\nMETHOD:REQUEST\r\nBEGIN:VFREEBUSY\r\nUID:mcp-native-query\r\nDTSTAMP:20270101T000000Z\r\nDTSTART:" . $from->format('Ymd\THis\Z') . "\r\nDTEND:" . $to->format('Ymd\THis\Z') . "\r\nORGANIZER:mailto:$organizer\r\nATTENDEE:mailto:$email\r\nEND:VFREEBUSY\r\nEND:VCALENDAR\r\n";
-		$native = $this->request($this->actor, 'POST', 'outbox/', ['Content-Type: text/calendar'], $ics);
-		Assert::assertSame(200, $native['status'], $native['body']);
-		$xml = new \SimpleXMLElement($native['body']);
-		$data = $xml->xpath('//*[local-name()="calendar-data"]');
-		Assert::assertCount(1, $data);
-		$calendar = Reader::read((string)$data[0]);
-		Assert::assertSame($free, $calendar->VFREEBUSY->isFree($from, $to), 'Native reference verdict');
-		$calendar->destroy();
+		Assert::assertSame($free, NativeFreeBusyQuery::isFree(
+			$this->actor, $this->owner, new DateTimeImmutable($start), new DateTimeImmutable($end),
+		), 'Native reference verdict');
 		$reply = (new McpClient(LoginFactory::basic($this->actor->getUID())))->tool('calendar_check_availability', [
 			'participants' => [$this->owner->getUID(), 'outside@example.invalid'], 'start' => $start, 'end' => $end, 'timezone' => 'America/New_York',
 		]);

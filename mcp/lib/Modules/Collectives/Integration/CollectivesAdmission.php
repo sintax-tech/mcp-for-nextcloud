@@ -26,6 +26,9 @@ use OCP\IUserSession;
  * configured (resolving it the first time writes a user setting, which a plan must not do) and the proven shape.
  */
 class CollectivesAdmission {
+	/** First Collectives release to read the folder setting through the typed user config lexicon. */
+	private const TYPED_FOLDER_CONFIG_FROM = '4.8.0';
+
 	/**
 	 * @param GrantPolicy $policy MCP grants, re-read on every stage
 	 * @param IAppManager $apps per-user availability and version
@@ -64,7 +67,7 @@ class CollectivesAdmission {
 			throw new ToolFailure(CollectivesMessages::unavailable());
 		}
 		$default = $this->appConfig->getValueString('collectives', 'default_user_folder', '');
-		$folder = version_compare($this->apps->getAppVersion('collectives'), '4.8.0', '>=')
+		$folder = version_compare($this->apps->getAppVersion('collectives'), self::TYPED_FOLDER_CONFIG_FROM, '>=')
 			? $this->userConfig->getValueString($uid, 'collectives', 'user_folder', $default)
 			: $this->config->getUserValue($uid, 'collectives', 'user_folder', $default);
 		if (!is_string($folder) || $folder === '') {

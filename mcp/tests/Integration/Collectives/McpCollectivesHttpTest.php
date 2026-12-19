@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Integration\Collectives;
 
+use OCA\Collectives\Mount\CollectiveFolderManager;
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Tests\Integration\IntegrationTestCase;
 use OCA\Mcp\Tests\Integration\Support\Credential;
@@ -124,10 +125,13 @@ final class McpCollectivesHttpTest extends IntegrationTestCase {
 		$wiki = $this->wiki();
 		$this->assertTrue($wiki['can_edit']);
 		$cid = $wiki['id'];
+		$collectivesRoot = Server::get(CollectiveFolderManager::class)->getRootFolder();
+		$this->assertFalse($collectivesRoot->nodeExists('indices'), 'the provisioned collective has no legacy index folder');
 		$search = $this->json($this->client($this->owner())->tool('collectives_search', [
 			'collective_id' => $cid, 'scope' => 'content', 'query' => 'cl49absentterm',
 		]));
 		$this->assertSame([], $search['pages']);
+		$this->assertFalse($collectivesRoot->nodeExists('indices'), 'content search did not create a legacy index folder');
 		$pages = $this->json($this->client($this->owner())->tool('collectives_pages', ['collective_id' => $cid]))['pages'];
 		$landing = $pages[0]['id'];
 		$this->assertSame(0, $pages[0]['parent_id']);

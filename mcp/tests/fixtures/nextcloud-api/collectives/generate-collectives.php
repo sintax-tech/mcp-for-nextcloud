@@ -137,7 +137,7 @@ final class CollectivesFixtureGenerator {
 				}
 				$sqlProof = CollectivesSqlProof::build($sqlPins[$major], $sqlSources, $additional);
 				$graph = new CollectivesCallGraph($followed, $tree . '/types', $sqlProof['returns']);
-				$chains[$case] = ['collectives' => $version, 'sqlProof' => $sqlProof + ['sources' => $sqlSources]];
+				$chains[$case] = ($additional ? ['major' => $major] : []) + ['collectives' => $version, 'sqlProof' => $sqlProof + ['sources' => $sqlSources]];
 				foreach (self::CHAINS as $kind => $entries) {
 					$reached = $graph->reach($entries);
 					CollectivesDiagnostics::check($reached['methods'], $diagnostics);
@@ -145,9 +145,9 @@ final class CollectivesFixtureGenerator {
 				}
 				$chains[$case]['proved'] = self::prove((string)$major, $additional ? $version : null, ['server' => $tree, 'circles' => $tree . '/circles', 'ocp' => $tree . '/types',
 					'collectives' => $app, 'joomla' => $followed['joomla/'] ?? '']);
-				$surface = $additional ? ['classes' => $classes,
+				$surface = $additional ? ['major' => $major, 'version' => $version, 'classes' => $classes,
 					'returns' => $graph->declaredReturns([...CollectivesSurface::MEMBERS, [CollectivesSurface::SEARCH, 'searchCollective']])] : [];
-				$behavior[$version] = $surface + ['sha256' => $pin['collectives']['sha256'],
+				$behavior[$additional ? $case : $version] = $surface + ['sha256' => $pin['collectives']['sha256'],
 					'nextcloud' => ['min' => (int)$xml->dependencies->nextcloud['min-version'], 'max' => (int)$xml->dependencies->nextcloud['max-version']],
 					'methods' => $methods];
 				echo 'NC' . $major . ' Collectives ' . $version . ' surfaces and methods generated' . PHP_EOL;
@@ -204,7 +204,7 @@ final class CollectivesFixtureGenerator {
 	private static function prove(string $major, ?string $release, array $roots): array {
 		$proved = [];
 		foreach (json_decode((string)file_get_contents(__DIR__ . '/collectives-external-leaves.json'), true, 512, JSON_THROW_ON_ERROR) as $leaf => $entry) {
-			if (!in_array($major, $entry['majors'], true) && !in_array($release, $entry['additional'] ?? [], true)) {
+			if (!in_array($major, $entry['majors'], true) && !in_array("$major/$release", $entry['additional'] ?? [], true)) {
 				continue;
 			}
 			foreach ($entry['proof'] as $proof) {

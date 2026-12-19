@@ -39,7 +39,7 @@ final class CollectivesSqlProofTest extends CallGraphTreeTestCase {
 		$chains = json_decode(file_get_contents(self::DIR . 'collectives-read-chains-additional.json'), true, 512, JSON_THROW_ON_ERROR);
 		foreach ($chains as $version => $chain) {
 			$record = $chain['sqlProof'];
-			$this->assertSame($record, \CollectivesSqlProof::build($pins[35], $record['sources'], true) + ['sources' => $record['sources']], $version);
+			$this->assertSame($record, \CollectivesSqlProof::build($pins[$chain['major']], $record['sources'], true) + ['sources' => $record['sources']], $version);
 			$this->assertSame([], NativeWrites::in($record['methods']), $version);
 			$this->assertSame(['' => 'scalar[][]'], $record['returns']['fetchAllAssociative'], $version);
 			$this->assertSame(['' => 'scalar[]'], $record['returns']['fetchFirstColumn'], $version);

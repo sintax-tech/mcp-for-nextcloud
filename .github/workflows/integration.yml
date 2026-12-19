@@ -109,13 +109,15 @@ jobs:
       MCP_IT_SHARD: ${{ matrix.shard }}
       MCP_IT_SHARDS: ${{ matrix.cell.shards[matrix.mode] || 2 }}
       # Official archives are SHA-256 checked by harness.sh and each app cell.
-      # Collectives 4.7.1; Tables 2.2.2 (NC34), 2.3.2 (NC35).
+      # Collectives 4.8.0 on NC34, 4.9.0 on NC35; NC35 SQLite upgrade retains the legacy config path.
+      # Tables 2.2.2 (NC34), 2.3.2 (NC35).
       MCP_IT_WITH_DECK: '1'
       MCP_IT_WITH_MAIL: '1'
       MCP_IT_WITH_TABLES: '1'
       MCP_IT_WITH_FORMS: '1'
       MCP_IT_WITH_POLLS: '1'
       MCP_IT_WITH_COLLECTIVES: '1'
+      MCP_IT_COLLECTIVES_RELEASE: ${{ matrix.cell.db == 'sqlite' && matrix.mode == 'upgrade' && '4.7.1' || (matrix.cell.nc == '34' && '4.8.0' || '4.9.0') }}
       MCP_IT_WITH_NEWS: '1'
       MCP_IT_NEWS_RELEASE: ${{ matrix.cell.nc == '34' && matrix.mode == 'upgrade' && '29.0.0' || '' }}
       HARNESS: mcp/tests/Integration/ci/harness.sh

@@ -20,7 +20,7 @@ final class CollectivesContractTest extends TestCase {
 	/** Directory of the Collectives fixtures. */
 	private const DIR = __DIR__ . '/../../../../fixtures/nextcloud-api/collectives/';
 
-	/** @return array<string, array{nextcloud: array{min:int, max:int}, sha256: string, methods: array<string, string>, classes?:array, returns?:array}> behaviour by release */
+	/** @return array<string, array{nextcloud: array{min:int, max:int}, sha256: string, methods: array<string, string>, major?:int, version?:string, classes?:array, returns?:array}> behaviour by release or major/release case */
 	private static function behavior(): array {
 		return self::fixture('collectives-behavior') + self::fixture('collectives-behavior-additional');
 	}
@@ -30,25 +30,41 @@ final class CollectivesContractTest extends TestCase {
 		return json_decode((string)file_get_contents(self::DIR . $file . '.json'), true, 512, JSON_THROW_ON_ERROR);
 	}
 
+	/** @return array<string, array<string, mixed>> pinned additional major/release cases */
+	private static function additionalPins(): array {
+		require_once self::DIR . 'CollectivesSourcePins.php';
+		return \CollectivesSourcePins::additional();
+	}
+
 	/** @return void the records come from exactly the pinned archives, and the probe's minimum per major matches info.xml */
 	public function testRecordsAreThePinnedReleasesAndTheMinimumsTheirDeclaredRange(): void {
 		$pins = json_decode((string)file_get_contents(self::DIR . 'collectives-sources.json'), true, 512, JSON_THROW_ON_ERROR);
-		$pins += self::fixture('collectives-additional-sources');
+		$additional = self::additionalPins();
 		$behavior = self::behavior();
-		$this->assertSame(['4.4.0', '4.5.0', '4.7.1', '4.8.0', '4.9.0'], array_keys($behavior));
+		$this->assertSame(['34/4.8.0', '34/4.9.0', '35/4.8.0', '35/4.9.0'], array_keys($additional));
+		$this->assertSame(['4.4.0', '4.5.0', '4.7.1', ...array_keys($additional)], array_keys($behavior));
+		foreach ($additional as $case => $pin) {
+			$record = $behavior[$case];
+			$this->assertSame($pin['collectives']['sha256'], $record['sha256'], $case);
+			$this->assertSame($pin['collectives']['version'], $record['version'], $case);
+			$this->assertSame($pin['major'], $record['major'], $case);
+			$this->assertGreaterThanOrEqual($record['nextcloud']['min'], $record['major'], $case);
+			$this->assertLessThanOrEqual($record['nextcloud']['max'], $record['major'], $case);
+			$this->assertTrue(version_compare($record['version'], CollectivesCapabilities::CEILING, '<'), $case);
+		}
 		foreach ($pins as $pin) {
 			$this->assertSame($pin['collectives']['sha256'], $behavior[$pin['collectives']['version']]['sha256']);
 		}
 		foreach (array_intersect_key(CollectivesCapabilities::MINIMUM, array_flip([34, 35])) as $major => $minimum) {
 			$range = $behavior[$minimum]['nextcloud'];
 			$this->assertTrue($major >= $range['min'] && $major <= $range['max'], "Collectives $minimum declares Nextcloud $major");
-			foreach ($behavior as $version => $record) {
+			foreach ($behavior as $case => $record) {
+				$version = $record['version'] ?? $case;
 				if (version_compare($version, $minimum, '<')) {
 					$this->assertGreaterThan($record['nextcloud']['max'], $major, "$version is below the minimum of $major but declares it");
 				}
 			}
 		}
-		$this->assertTrue(version_compare(array_key_last($behavior), CollectivesCapabilities::CEILING, '<'));
 	}
 
 	/** @return void every surface member keeps its arity in every pinned fixture */
@@ -78,7 +94,8 @@ final class CollectivesContractTest extends TestCase {
 
 	/** @return void the facts each design decision rests on, in every release */
 	public function testNativeBehaviourTheModuleReliesOn(): void {
-		foreach (self::behavior() as $version => $record) {
+		foreach (self::behavior() as $case => $record) {
+			$version = $record['version'] ?? $case;
 			$m = $record['methods'];
 			// A2: findAll caches the tree for the request and forces a landing page; the module reads getPagesFromFolder instead.
 			$this->assertStringContainsString('$this->allPageInfos', $m['Service/PageService.php::findAll'], $version);
@@ -136,14 +153,17 @@ final class CollectivesContractTest extends TestCase {
 		$allowed = self::allowlist();
 		require_once self::DIR . 'CollectivesDiagnostics.php';
 		$this->assertSame(array_keys($pins), array_keys($chains));
-		$additional = self::fixture('collectives-additional-sources');
+		$additional = self::additionalPins();
 		$extraChains = self::fixture('collectives-read-chains-additional');
 		$this->assertSame(array_keys($additional), array_keys($extraChains));
 		$pins += $additional;
 		$folder = 'OCA\\Collectives\\Fs\\UserFolderHelper::getUserFolderSetting';
 		foreach ($chains + $extraChains as $case => $chain) {
 			$major = (string)($pins[$case]['major'] ?? $case);
-			$release = isset($additional[$case]) ? $case : null;
+			$release = isset($additional[$case]) ? $pins[$case]['collectives']['version'] : null;
+			if ($release !== null) {
+				$this->assertSame($pins[$case]['major'], $chain['major'], $case);
+			}
 			$this->assertSame($pins[$case]['collectives']['version'], $chain['collectives']);
 			$guard = $release === null ? 'setUserValue' : 'setValueString';
 			$config = $release === null ? 'OCP\\IConfig' : 'OCP\\Config\\IUserConfig';
@@ -189,7 +209,7 @@ final class CollectivesContractTest extends TestCase {
 		$effects = [];
 		foreach ($leaves as $leaf) {
 			$this->assertTrue(in_array($major, $allowed[$leaf]['majors'] ?? [], true)
-				|| in_array($release, $allowed[$leaf]['additional'] ?? [], true),
+				|| in_array("$major/$release", $allowed[$leaf]['additional'] ?? [], true),
 				"NC$major $kind: $leaf is not in the allowlist for this major");
 			$this->assertContains($leaf, $proved, "NC$major $kind: the proof of $leaf was not found in its pinned file");
 			$effects[$leaf] = $allowed[$leaf]['effect'];
@@ -212,6 +232,15 @@ final class CollectivesContractTest extends TestCase {
 		$this->leavesAllowed('35', ['OCP\\IL10N::t'], [], 'synthetic');
 	}
 
+	/** @return void an additional release cannot borrow an OCP allowance from another major */
+	public function testAdditionalLeavesRequireTheProvenMajor(): void {
+		$leaf = 'OCP\\Config\\IUserConfig::getValueString';
+		$this->assertSame([$leaf => 'read'], $this->leavesAllowed('34', [$leaf], [$leaf], 'read', '4.8.0'));
+		$this->expectException(\PHPUnit\Framework\AssertionFailedError::class);
+		$this->expectExceptionMessage('NC33 read: ' . $leaf);
+		$this->leavesAllowed('33', [$leaf], [$leaf], 'read', '4.8.0');
+	}
+
 	/** @return void native leaves are reached and proved; the explicit PHP-core catalog is verified against internal declarations */
 	public function testTheAllowlistIsExplicit(): void {
 		$chains = json_decode((string)file_get_contents(self::DIR . 'collectives-read-chains.json'), true, 512, JSON_THROW_ON_ERROR);
@@ -231,7 +260,9 @@ final class CollectivesContractTest extends TestCase {
 				$this->assertSame(array_values(array_unique(array_filter($reached[$leaf] ?? [], 'ctype_digit'))), $entry['majors'], "$leaf is allowed exactly where it is reached");
 			}
 			if (isset($entry['additional'])) {
-				$this->assertSame($entry['additional'], array_values(array_unique($reached[$leaf] ?? [])));
+				$additional = array_filter($reached[$leaf] ?? [], static fn (string $case): bool =>
+					str_contains($case, '/') && !in_array(explode('/', $case, 2)[0], $entry['majors'], true));
+				$this->assertSame($entry['additional'], array_values(array_unique($additional)), $leaf);
 			}
 			$this->assertContains($entry['effect'], ['read', 'memory', 'cache', 'platform', 'write', 'diagnostic'], $leaf);
 			$this->assertNotSame('', $entry['why'], $leaf);

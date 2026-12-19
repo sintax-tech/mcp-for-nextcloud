@@ -327,8 +327,10 @@
 	"OCP\\Config\\IUserConfig::getValueString": {
 		"majors": [],
 		"additional": [
-			"4.8.0",
-			"4.9.0"
+			"34/4.8.0",
+			"34/4.9.0",
+			"35/4.8.0",
+			"35/4.9.0"
 		],
 		"effect": "read",
 		"why": "Reads the configured Collectives folder through the typed user preference.",
@@ -343,8 +345,10 @@
 	"OCP\\Config\\IUserConfig::setValueString": {
 		"majors": [],
 		"additional": [
-			"4.8.0",
-			"4.9.0"
+			"34/4.8.0",
+			"34/4.9.0",
+			"35/4.8.0",
+			"35/4.9.0"
 		],
 		"effect": "write",
 		"why": "The native helper writes the initial folder preference only when empty. MCP checks the same typed preference before calling it.",
@@ -389,8 +393,10 @@
 	"OCP\\DB\\IResult::fetchAllAssociative": {
 		"majors": [],
 		"additional": [
-			"4.8.0",
-			"4.9.0"
+			"34/4.8.0",
+			"34/4.9.0",
+			"35/4.8.0",
+			"35/4.9.0"
 		],
 		"effect": "read",
 		"why": "Reads associative rows from the query result.",
@@ -405,8 +411,10 @@
 	"OCP\\DB\\IResult::fetchFirstColumn": {
 		"majors": [],
 		"additional": [
-			"4.8.0",
-			"4.9.0"
+			"34/4.8.0",
+			"34/4.9.0",
+			"35/4.8.0",
+			"35/4.9.0"
 		],
 		"effect": "read",
 		"why": "Reads the first column from the query result.",
@@ -1181,6 +1189,10 @@
 		"majors": [
 			"35"
 		],
+		"additional": [
+			"34/4.8.0",
+			"34/4.9.0"
+		],
 		"effect": "read",
 		"why": "A PHP built-in on values in memory.",
 		"proof": [
@@ -1209,6 +1221,10 @@
 	"function array_key_last": {
 		"majors": [
 			"35"
+		],
+		"additional": [
+			"34/4.8.0",
+			"34/4.9.0"
 		],
 		"effect": "read",
 		"why": "A PHP built-in on values in memory.",
@@ -1283,6 +1299,10 @@
 	"function array_slice": {
 		"majors": [
 			"35"
+		],
+		"additional": [
+			"34/4.8.0",
+			"34/4.9.0"
 		],
 		"effect": "read",
 		"why": "A PHP built-in on values in memory.",
@@ -1582,6 +1602,10 @@
 	"function log1p": {
 		"majors": [
 			"35"
+		],
+		"additional": [
+			"34/4.8.0",
+			"34/4.9.0"
 		],
 		"effect": "read",
 		"why": "A PHP built-in on values in memory.",
@@ -2008,6 +2032,10 @@
 	"function usort": {
 		"majors": [
 			"35"
+		],
+		"additional": [
+			"34/4.8.0",
+			"34/4.9.0"
 		],
 		"effect": "read",
 		"why": "A PHP built-in on values in memory.",

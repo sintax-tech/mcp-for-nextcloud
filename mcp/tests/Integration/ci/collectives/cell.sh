@@ -7,10 +7,11 @@ set -eu
 NC=${MCP_IT_NC_NAME:-mcp-it-nextcloud}
 WORK="${RUNNER_TEMP:?}/mcp-it"
 HERE=$(cd "$(dirname "$0")" && pwd)
-# Keep the earlier release available for matrix and baseline diagnostics.
+# The matrix selects its pinned release. Standalone diagnostics default to the legacy config path.
 VERSION=${MCP_IT_COLLECTIVES_RELEASE:-4.7.1}
 case "$VERSION" in
 	4.7.1) SHA=6aef84674527393edbfc2915d58014e4ef72bfb27f3ca606b7c1faf985ae0879 ;;
+	4.8.0) SHA=4670873ea11739918581daf32fa588897b4ff15057b40a4b0432c1d6a6d7ddce ;;
 	4.9.0) SHA=fb3c3e12fe6279a6f3c28adc6676119c7c6bf6ed5560a51b881654212f82df4a ;;
 	*) echo "Unpinned Collectives release: $VERSION" >&2; exit 2 ;;
 esac

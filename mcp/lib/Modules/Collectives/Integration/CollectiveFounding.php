@@ -18,8 +18,8 @@ use Throwable;
  * The only door to `CollectiveService::createCollective`, the official path the Collectives app takes for its own
  * "New collective" (`CollectiveController::create`, 4.7.1 `:90-110`): the actor and their language, the name and the
  * optional emoji. Collectives creates the team, the collective, its folder and the landing page; on Nextcloud 35 Teams
- * may add a team folder through Collectives 4.8. It is called once, never retried, and the Teams session is closed whatever
- * it threw ({@see TeamsSession::closingAfter()}).
+ * may add a team folder up to Collectives 4.8 (4.9 no longer creates it). The call runs once and the shared Teams
+ * session closes even if it throws ({@see TeamsSession::closingAfter()}).
  *
  * What it reports is only what the call returned. The second element Collectives returns starts empty and is only set
  * when it adopted an existing team (4.0.0 `:187,:197`, later `:180,:190`); its text is translated, so only whether it

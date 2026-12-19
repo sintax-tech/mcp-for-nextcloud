@@ -98,7 +98,7 @@ final class CollectivesAdminFixtureGenerator {
 					'userSingleId' => self::userSingleId($circlesApp, $files),
 					'teamFolderListener' => is_file($circlesApp . '/lib/Listeners/TeamFolderLifecycleListener.php'),
 				];
-				$behavior['collectives'][$version] ??= ($additional ? ['classes' => $classes] : []) + $collectivesRecord;
+				$behavior['collectives'][$additional ? $case : $version] ??= ($additional ? ['major' => $major, 'version' => $version, 'classes' => $classes] : []) + $collectivesRecord;
 				if (!$additional) {
 					$behavior['circles'][$circles['version']] ??= $circlesRecord;
 				}

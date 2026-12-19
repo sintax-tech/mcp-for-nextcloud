@@ -25,7 +25,7 @@ final class CollectivesCapabilities implements CapabilityProbe {
 	public const MINIMUM = [32 => '4.0.0', 33 => '4.0.0', 34 => '4.4.0', 35 => '4.5.0'];
 	/** First release not checked yet; reaching it hides the tools until its shape is proven. */
 	public const CEILING = '4.10.0';
-	/** The 1.7.2 compatibility extension is proved on the supported Nextcloud majors, 34 and 35. */
+	/** First release not proven on the legacy Nextcloud majors 32 and 33. */
 	private const LEGACY_CEILING = '4.8.0';
 
 	private ?Closure $shape;

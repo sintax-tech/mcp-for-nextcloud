@@ -1,6 +1,6 @@
 {
 	"4.8.0": {
-		"major": 35,
+		"majors": [34, 35],
 		"collectives": {
 			"version": "4.8.0",
 			"url": "https://github.com/nextcloud/collectives/archive/refs/tags/v4.8.0.tar.gz",
@@ -10,7 +10,7 @@
 		"composerLockSha256": "c4371f6e9f021e0edbf3610c19ea59f779b90c79dc84e5e60053fa8d8e5e6f13"
 	},
 	"4.9.0": {
-		"major": 35,
+		"majors": [34, 35],
 		"collectives": {
 			"version": "4.9.0",
 			"url": "https://github.com/nextcloud/collectives/archive/refs/tags/v4.9.0.tar.gz",

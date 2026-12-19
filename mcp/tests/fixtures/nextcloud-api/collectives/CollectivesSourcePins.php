@@ -13,10 +13,16 @@ final class CollectivesSourcePins {
 	public static function additional(): array {
 		$base = json_decode(file_get_contents(__DIR__ . '/collectives-sources.json'), true, 512, JSON_THROW_ON_ERROR);
 		$extra = json_decode(file_get_contents(__DIR__ . '/collectives-additional-sources.json'), true, 512, JSON_THROW_ON_ERROR);
+		$pins = [];
 		foreach ($extra as $version => $pin) {
-			$extra[$version] = $pin + $base[$pin['major']];
+			$majors = $pin['majors'];
+			unset($pin['majors']);
+			foreach ($majors as $major) {
+				$pins["$major/$version"] = ['major' => $major] + $pin + $base[$major];
+			}
 		}
-		return $extra;
+		ksort($pins);
+		return $pins;
 	}
 
 	/**

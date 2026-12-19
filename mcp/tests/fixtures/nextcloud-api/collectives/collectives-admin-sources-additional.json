@@ -1,5 +1,77 @@
 {
-    "4.8.0": {
+    "34/4.8.0": {
+        "collectives": {
+            "version": "4.8.0",
+            "sha256": "10a8e5dd74bdf234df3563768186666899d3afb7118e545ce705260bb925c101"
+        },
+        "circles": {
+            "version": "34.0.0",
+            "sha256": "bdcec19dcac57c99c9ffa929be4727b04f56d01fad6a2efc28cad2d92c5040c6"
+        },
+        "files": {
+            "collectives/lib/Service/CollectiveService.php": "21d32e0230e93406cc20e6e1a8f64569fccfb7bc901f34596977a16d628a77d5",
+            "collectives/lib/Service/CircleHelper.php": "1256aa09aab7f8a7f807ecbe82bfc42e7f5772ba47596ec251137e4ad71470c4",
+            "collectives/lib/Fs/NodeHelper.php": "280bde8fc51a6beb4b36e516d3349725cd83d11dd3ec6ade042676129c4a28b8",
+            "collectives/lib/Service/PageService.php": "63a4fb6907843d0d9b45b1f86568079afc8641e66bc882f900cdc2b2edbc0383",
+            "collectives/lib/Db/PageMapper.php": "84f85c8b2194331130e48e4f64b5975180fac1980b0219723e682ff1e0f84e01",
+            "collectives/lib/Fs/UserFolderHelper.php": "c291bd8258ab3a74fb465eedc3806167a301012f66ddcfd83884acf93d4112b9",
+            "collectives/lib/Mount/CollectiveFolderManager.php": "9406999cc78463c95278284e53dea9660518526077e5bc6e8f1a977ec8f3bc37",
+            "collectives/lib/Controller/CollectiveController.php": "5ffaedf7e0ae6a1d54046c86ac9c54727d1a5c9b36e3679637b0ea15327453a4",
+            "collectives/lib/Service/EmojiHelper.php": "d3c5d0c334cd5839481ad3c967272c84201a8a769101d823b25cc393135bd7d0",
+            "collectives/src/stores/collectives.js": "14725fcc0ace80d85b093d19850b488eea842bfb7014660687dcbf9b22870157",
+            "circles/lib/CirclesManager.php": "2c14c226319411341b7fba6027fbc820e76a33e9e918f09fb4420a6f3dfcba28",
+            "circles/lib/Service/FederatedUserService.php": "0bda5f753f79e46a2f3f8858507a7470d1ef77cd9b7d0c491afddd28d432fd4d",
+            "circles/lib/FederatedItems/SingleMemberAdd.php": "93e7e5661f7c4a75504b196fd0afe0c2089f207655b6d1488dc32f7680de87ac",
+            "circles/lib/FederatedItems/MemberLevel.php": "87288764146f95a92305f15986118f61f5b62f7b76e9882986529108f952e8c1",
+            "circles/lib/FederatedItems/MemberRemove.php": "bdedd825cb4f3e13ea926a7e504352566c2eca2cfcd5aa870ed6e27910f909f7",
+            "circles/lib/Service/NotificationService.php": "6de636f3bb43fce144f65bc07dc63b38c8b894c32515c1d08962d6bc2edd7c89",
+            "circles/lib/Service/CircleService.php": "0a809c81a96b8fe73f9be32065cc844d3561b288c7f95414bee451180607c5c7",
+            "circles/lib/Listeners/Files/MemberAddedSendMail.php": "ebd7bdc68758acfa7a43350a68e7e914bd599321bc37ef3b56fb2c8832e4f956",
+            "circles/lib/Model/FederatedUser.php": "74b8d258a461aea245aeb9b0a0ec1de33c901d1271c79624dc977cc91990356b",
+            "circles/lib/Model/Member.php": "6da993feac2f08a7ceb6491b83713613ecd87e1312f97f37c15c6b1f3e213b12",
+            "circles/lib/Db/MemberRequestBuilder.php": "24a8fcacc422a8c2368c69f9270d766b51e305d6dbb6bbd932b3acb3e76310ee",
+            "circles/lib/Db/MemberRequest.php": "8ebe0e1ea1a7e4d64f0b70468d7c547627169eddeaf9765c2412058546526b10",
+            "circles/lib/Model/Circle.php": "d534f4af20200ab921232993020a3de10e09b10c38d1aedfc5569fc40bde2b10",
+            "circles/lib/ConfigLexicon.php": "aefb568c1f26a501b50c0f98fd24bdf9fc1c3be776a2b10d37ebc2efe5a337f7"
+        }
+    },
+    "34/4.9.0": {
+        "collectives": {
+            "version": "4.9.0",
+            "sha256": "3030c1dab7972b8f596a76c3c9a67f50d24f90d78fc0a57da90328d52d44db11"
+        },
+        "circles": {
+            "version": "34.0.0",
+            "sha256": "bdcec19dcac57c99c9ffa929be4727b04f56d01fad6a2efc28cad2d92c5040c6"
+        },
+        "files": {
+            "collectives/lib/Service/CollectiveService.php": "c0b02ac47cf154c6b191885bd0927a4bb38d6e61822b2bb8ee7b185da0729f96",
+            "collectives/lib/Service/CircleHelper.php": "bf20bbc25bb015aa4db959a4155f5a52d6fe322604adb5e91c977d7412823078",
+            "collectives/lib/Fs/NodeHelper.php": "280bde8fc51a6beb4b36e516d3349725cd83d11dd3ec6ade042676129c4a28b8",
+            "collectives/lib/Service/PageService.php": "992e0fa9b194765e8f27c8c7f8b9a0e437306526a9e4acb20ad2afcaf3fae521",
+            "collectives/lib/Db/PageMapper.php": "84f85c8b2194331130e48e4f64b5975180fac1980b0219723e682ff1e0f84e01",
+            "collectives/lib/Fs/UserFolderHelper.php": "45f3723b12dc96ce53732d360d24dc1f49715b8c4fd8be929e5a9bd22d4aa228",
+            "collectives/lib/Mount/CollectiveFolderManager.php": "9406999cc78463c95278284e53dea9660518526077e5bc6e8f1a977ec8f3bc37",
+            "collectives/lib/Controller/CollectiveController.php": "5ffaedf7e0ae6a1d54046c86ac9c54727d1a5c9b36e3679637b0ea15327453a4",
+            "collectives/lib/Service/EmojiHelper.php": "d3c5d0c334cd5839481ad3c967272c84201a8a769101d823b25cc393135bd7d0",
+            "collectives/src/stores/collectives.js": "1f164604e5823b2fe631e296c8ac40f3a51bfed4c22bbcf6b4de3912d4b85e3d",
+            "circles/lib/CirclesManager.php": "2c14c226319411341b7fba6027fbc820e76a33e9e918f09fb4420a6f3dfcba28",
+            "circles/lib/Service/FederatedUserService.php": "0bda5f753f79e46a2f3f8858507a7470d1ef77cd9b7d0c491afddd28d432fd4d",
+            "circles/lib/FederatedItems/SingleMemberAdd.php": "93e7e5661f7c4a75504b196fd0afe0c2089f207655b6d1488dc32f7680de87ac",
+            "circles/lib/FederatedItems/MemberLevel.php": "87288764146f95a92305f15986118f61f5b62f7b76e9882986529108f952e8c1",
+            "circles/lib/FederatedItems/MemberRemove.php": "bdedd825cb4f3e13ea926a7e504352566c2eca2cfcd5aa870ed6e27910f909f7",
+            "circles/lib/Service/NotificationService.php": "6de636f3bb43fce144f65bc07dc63b38c8b894c32515c1d08962d6bc2edd7c89",
+            "circles/lib/Service/CircleService.php": "0a809c81a96b8fe73f9be32065cc844d3561b288c7f95414bee451180607c5c7",
+            "circles/lib/Listeners/Files/MemberAddedSendMail.php": "ebd7bdc68758acfa7a43350a68e7e914bd599321bc37ef3b56fb2c8832e4f956",
+            "circles/lib/Model/FederatedUser.php": "74b8d258a461aea245aeb9b0a0ec1de33c901d1271c79624dc977cc91990356b",
+            "circles/lib/Model/Member.php": "6da993feac2f08a7ceb6491b83713613ecd87e1312f97f37c15c6b1f3e213b12",
+            "circles/lib/Db/MemberRequestBuilder.php": "24a8fcacc422a8c2368c69f9270d766b51e305d6dbb6bbd932b3acb3e76310ee",
+            "circles/lib/Db/MemberRequest.php": "8ebe0e1ea1a7e4d64f0b70468d7c547627169eddeaf9765c2412058546526b10",
+            "circles/lib/Model/Circle.php": "d534f4af20200ab921232993020a3de10e09b10c38d1aedfc5569fc40bde2b10",
+            "circles/lib/ConfigLexicon.php": "aefb568c1f26a501b50c0f98fd24bdf9fc1c3be776a2b10d37ebc2efe5a337f7"
+        }
+    },
+    "35/4.8.0": {
         "collectives": {
             "version": "4.8.0",
             "sha256": "10a8e5dd74bdf234df3563768186666899d3afb7118e545ce705260bb925c101"
@@ -35,7 +107,7 @@
             "circles/lib/ConfigLexicon.php": "8fb9a20d182d0b787d4f5cdfa3fa52e99979758da99979f8020b08449326a499"
         }
     },
-    "4.9.0": {
+    "35/4.9.0": {
         "collectives": {
             "version": "4.9.0",
             "sha256": "3030c1dab7972b8f596a76c3c9a67f50d24f90d78fc0a57da90328d52d44db11"

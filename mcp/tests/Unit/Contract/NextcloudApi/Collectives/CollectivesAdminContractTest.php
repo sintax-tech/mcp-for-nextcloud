@@ -25,9 +25,15 @@ final class CollectivesAdminContractTest extends TestCase {
 	/** @return array{collectives: array<string, array<string, mixed>>, circles: array<string, array<string, mixed>>} the facts by release */
 	private static function behavior(): array {
 		$base = json_decode((string)file_get_contents(self::DIR . 'collectives-admin-behavior.json'), true, 512, JSON_THROW_ON_ERROR);
-		$additional = json_decode((string)file_get_contents(self::DIR . 'collectives-admin-behavior-additional.json'), true, 512, JSON_THROW_ON_ERROR);
-		$base['collectives'] += $additional['collectives'];
+		foreach (self::additionalBehavior() as $record) {
+			$base['collectives'][$record['version']] ??= $record;
+		}
 		return $base;
+	}
+
+	/** @return array<string, array<string, mixed>> generated admin surfaces by major and release */
+	private static function additionalBehavior(): array {
+		return json_decode((string)file_get_contents(self::DIR . 'collectives-admin-behavior-additional.json'), true, 512, JSON_THROW_ON_ERROR)['collectives'];
 	}
 
 	/** @return void the facts come from exactly the archives the read tools and the recipient fixtures are pinned to */
@@ -44,9 +50,11 @@ final class CollectivesAdminContractTest extends TestCase {
 		$versions = array_values(array_unique(array_column(array_column($sources, 'collectives'), 'version')));
 		sort($versions);
 		$this->assertSame(['4.4.0', '4.7.1'], $versions);
-		$additional = json_decode((string)file_get_contents(self::DIR . 'collectives-additional-sources.json'), true, 512, JSON_THROW_ON_ERROR);
+		require_once self::DIR . 'CollectivesSourcePins.php';
+		$additional = \CollectivesSourcePins::additional();
 		$extra = json_decode((string)file_get_contents(self::DIR . 'collectives-admin-sources-additional.json'), true, 512, JSON_THROW_ON_ERROR);
 		$this->assertSame(array_keys($additional), array_keys($extra));
+		$this->assertSame(array_keys($additional), array_keys(self::additionalBehavior()));
 		foreach ($extra as $version => $pin) {
 			$this->assertSame($additional[$version]['collectives']['sha256'], $pin['collectives']['sha256']);
 			$this->assertSame($circles[$additional[$version]['major']]['circles']['sha256'], $pin['circles']['sha256']);
@@ -62,10 +70,10 @@ final class CollectivesAdminContractTest extends TestCase {
 		}
 		// The admin fixture records the extra classes; the read fixture records the main services.
 		$read = json_decode((string)file_get_contents(self::DIR . 'collectives-behavior-additional.json'), true, 512, JSON_THROW_ON_ERROR);
-		foreach (self::behavior()['collectives'] as $version => $record) {
-			if (isset($record['classes'])) {
-				$surfaces[$version] = $record['classes'] + $read[$version]['classes'] + $surfaces['NC35'];
-			}
+		foreach (self::additionalBehavior() as $case => $record) {
+			$circleClasses = array_filter($surfaces['NC' . $record['major']],
+				static fn (string $class): bool => str_starts_with($class, 'OCA\\Circles\\'), ARRAY_FILTER_USE_KEY);
+			$surfaces[$case] = $record['classes'] + $read[$case]['classes'] + $circleClasses;
 		}
 		foreach ($surfaces as $label => $classes) {
 			foreach (FoundingSurface::MEMBERS as [$class, $method, $parameters]) {

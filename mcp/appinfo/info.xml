@@ -9,6 +9,7 @@
     <description><![CDATA[
 ## What's new in 1.7.2
 
+- Attach an existing Nextcloud file to a Collectives page. After confirming the copy, use the returned Markdown to insert the image or link.
 - Restored access to Collectives tools on Nextcloud 34 and 35 when Collectives 4.8 or 4.9 is installed.
 - `calendar_list_calendars` no longer includes the `source` field with the subscription URL. Events are still available from Nextcloud’s cache.
 - Messages for blocked folder operations and the tool description for missing folder-link URLs now explain that a system tag is configured as “Excluded from MCP access”.
@@ -184,6 +185,7 @@ Nextcloud 32–35 and PHP 8.2 or later; 1.7.2 supports Nextcloud 34 and 35, and 
     <description lang="pt-br"><![CDATA[
 ## Novidades da 1.7.2
 
+- Anexe um arquivo do Nextcloud a uma página do Collectives. Depois de confirmar a cópia, use o Markdown retornado para inserir a imagem ou o link.
 - As ferramentas do Collectives voltam a aparecer no Nextcloud 34 e 35 com o Collectives 4.8 ou 4.9 instalado.
 - `calendar_list_calendars` deixou de retornar o campo `source` com a URL da assinatura. Os eventos continuam disponíveis no cache do Nextcloud.
 - As mensagens de bloqueio em pastas e a descrição da ferramenta para links de pasta sem URL agora indicam que há uma etiqueta de sistema configurada como “Excluídos do acesso MCP”.
@@ -359,6 +361,7 @@ Nextcloud 32–35 e PHP 8.2 ou superior; a 1.7.2 oferece suporte ao Nextcloud 34
     <description lang="es"><![CDATA[
 ## Novedades de la 1.7.2
 
+- Adjunta un archivo de Nextcloud a una página de Collectives. Tras confirmar la copia, usa el Markdown que recibes para insertar la imagen o el enlace.
 - Las herramientas de Collectives vuelven a estar disponibles en Nextcloud 34 y 35 con Collectives 4.8 o 4.9 instalado.
 - `calendar_list_calendars` ya no devuelve el campo `source` con la URL de suscripción. Los eventos siguen disponibles en la caché de Nextcloud.
 - Los mensajes de bloqueo de carpetas y la descripción de la herramienta para enlaces de carpeta sin URL ahora indican que hay una etiqueta de sistema configurada como «Excluidos del acceso MCP».
@@ -534,6 +537,7 @@ Nextcloud 32–35 y PHP 8.2 o superior; la 1.7.2 es compatible con Nextcloud 34 
     <description lang="de"><![CDATA[
 ## Neu in 1.7.2
 
+- Hänge eine Nextcloud-Datei an eine Collectives-Seite an. Nach Bestätigung der Kopie kannst du das ausgegebene Markdown verwenden, um das Bild oder den Link einzufügen.
 - Die Collectives-Werkzeuge sind in Nextcloud 34 und 35 mit installiertem Collectives 4.8 oder 4.9 wieder verfügbar.
 - `calendar_list_calendars` gibt das Feld `source` mit der Abonnement-URL nicht mehr zurück. Die Termine bleiben über den Cache von Nextcloud verfügbar.
 - Meldungen zu blockierten Ordneraktionen und die Werkzeugbeschreibung für Ordnerlinks ohne URL weisen jetzt auf ein als „Vom MCP-Zugriff ausgeschlossen“ konfiguriertes System-Schlagwort hin.

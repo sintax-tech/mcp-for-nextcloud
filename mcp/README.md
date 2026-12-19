@@ -11,6 +11,7 @@ The exact URL of the instance appears on the administration and personal pages.
 
 ## What's new in 1.7.2
 
+- Attach an existing Nextcloud file to a Collectives page. After confirming the copy, use the returned Markdown to insert the image or link.
 - Restored access to Collectives tools on Nextcloud 34 and 35 when Collectives 4.8 or 4.9 is installed.
 - `calendar_list_calendars` no longer includes the `source` field with the subscription URL. Events are still available from Nextcloud’s cache.
 - Messages for blocked folder operations and the tool description for missing folder-link URLs now explain that a system tag is configured as “Excluded from MCP access”.

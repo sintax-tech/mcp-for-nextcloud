@@ -21,6 +21,7 @@ Deja que Claude y otros clientes MCP trabajen con tus archivos, notas, calendari
 
 ## Novedades de la 1.7.2
 
+- Adjunta un archivo de Nextcloud a una página de Collectives. Tras confirmar la copia, usa el Markdown que recibes para insertar la imagen o el enlace.
 - Las herramientas de Collectives vuelven a estar disponibles en Nextcloud 34 y 35 con Collectives 4.8 o 4.9 instalado.
 - `calendar_list_calendars` ya no devuelve el campo `source` con la URL de suscripción. Los eventos siguen disponibles en la caché de Nextcloud.
 - Los mensajes de bloqueo de carpetas y la descripción de la herramienta para enlaces de carpeta sin URL ahora indican que hay una etiqueta de sistema configurada como «Excluidos del acceso MCP».

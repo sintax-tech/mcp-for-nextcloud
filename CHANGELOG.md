@@ -9,7 +9,11 @@ All notable changes to the native Nextcloud app (`mcp/`). Versions follow `mcp/a
 
 ## 1.7.2 — 2026-12-19
 
-MCP for Cloud 1.7.2 restores support for recent Collectives releases, protects calendar subscription URLs, and clarifies when the connector blocks folder operations.
+MCP for Cloud 1.7.2 adds images and file attachments to Collectives pages, restores support for recent Collectives releases, protects calendar subscription URLs, and clarifies when the connector blocks folder operations.
+
+### Added
+
+- `collectives_attach_file` copies an existing Nextcloud file into a Collectives page’s attachments after confirmation. It returns Markdown for inserting an image or a link, keeps the original file in place, and requires Files read and Collectives edit permissions.
 
 ### Security
 

@@ -21,6 +21,7 @@ Claude und andere MCP-Clients arbeiten mit deinen Dateien, Notizen, Kalendern, K
 
 ## Neu in 1.7.2
 
+- Hänge eine Nextcloud-Datei an eine Collectives-Seite an. Nach Bestätigung der Kopie kannst du das ausgegebene Markdown verwenden, um das Bild oder den Link einzufügen.
 - Die Collectives-Werkzeuge sind in Nextcloud 34 und 35 mit installiertem Collectives 4.8 oder 4.9 wieder verfügbar.
 - `calendar_list_calendars` gibt das Feld `source` mit der Abonnement-URL nicht mehr zurück. Die Termine bleiben über den Cache von Nextcloud verfügbar.
 - Meldungen zu blockierten Ordneraktionen und die Werkzeugbeschreibung für Ordnerlinks ohne URL weisen jetzt auf ein als „Vom MCP-Zugriff ausgeschlossen“ konfiguriertes System-Schlagwort hin.

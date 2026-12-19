@@ -19,6 +19,10 @@ Deixe o Claude e outros clientes MCP trabalharem com seus arquivos, notas, calen
 
 ---
 
+## Novidades da 1.7.2
+
+As ferramentas do Collectives voltam a aparecer no Nextcloud 34 e 35 com o Collectives 4.8 ou 4.9 instalado.
+
 ## Novidades da 1.7.1
 
 - **Disponibilidade do Calendário pela sua participação.** Com acesso de leitura ao Calendário, um evento ocupa seu horário quando você organiza ou participa sem recusar. Eventos sem participantes ocupam horário em calendários seus. Reservas de salas compartilhadas podem aparecer como eventos informativos. O card e o texto avisam quando o Nextcloud ainda mostra você como ocupado para quem te convidar. A disponibilidade de outras pessoas usa o serviço de livre e ocupado do Nextcloud.
@@ -330,11 +334,11 @@ O módulo requer o app opcional News ativo para o usuário no Nextcloud 34 ou 35
 
 ## Requisitos
 
-- Nextcloud **34 e 35** são suportados na 1.7.1. O app ainda declara suporte ao **32 a 35** no `info.xml` e mantém o código existente para 32/33, mas nada novo visa o 32 ou o 33 e o CI testa só 34 e 35; as menções a 32/33 em outras seções descrevem esse código existente. Os testes de contrato de API conferem o primeiro build do 34 e do 35, com o Deck e o Talk correspondentes, até Deck 1.19 e Talk 25 no 35
+- Nextcloud **34 e 35** são suportados na 1.7.2. O app ainda declara suporte ao **32 a 35** no `info.xml` e mantém o código existente para 32/33, mas nada novo visa o 32 ou o 33 e o CI testa só 34 e 35; as menções a 32/33 em outras seções descrevem esse código existente. Os testes de contrato de API conferem o primeiro build do 34 e do 35, com o Deck e o Talk correspondentes, até Deck 1.19 e Talk 25 no 35
 - PHP **8.2+** com `zip`, `mbstring` e `dom`
 - Apps opcionais, só para as próprias ferramentas (ocultas enquanto o app estiver desativado): Notes, Calendar, Contacts, Deck, Talk (`spreed`), Versões (`files_versions`, obrigatório para editar), Arquivos excluídos (`files_trashbin`, obrigatório para excluir)
 - Deck e Talk são opcionais: as ferramentas deles só aparecem com o app ativo numa versão suportada; uma versão anterior conta como desativada, as ferramentas dela ficam ocultas e a página de administração diz qual versão as traz de volta
-- Pisos das integrações opcionais: Mail **5.0.0** (texto de anexos **5.10.11**), Tables **1.0.0**, Forms **5.3.0**, Polls **8.6.3**, Collectives **4.4.0** (NC34), **4.5.0** (NC35), abaixo de **4.8.0**; criar coletivos e gerenciar membros exigem o Times (Circles) da mesma versão. O app deve estar ativo para o ator; APIs incompatíveis/indisponíveis recusam acesso. Pins e limites por tool no [README técnico](mcp/README.pt-BR.md).
+- Pisos das integrações opcionais: Mail **5.0.0** (texto de anexos **5.10.11**), Tables **1.0.0**, Forms **5.3.0**, Polls **8.6.3**, Collectives **4.4.0** (NC34), **4.5.0** (NC35), abaixo de **4.10.0**; criar coletivos e gerenciar membros exigem o Times (Circles) da mesma versão. O app deve estar ativo para o ator; APIs incompatíveis/indisponíveis recusam acesso. Pins e limites por tool no [README técnico](mcp/README.pt-BR.md).
 
 ## Instalação
 

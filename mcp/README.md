@@ -2,12 +2,16 @@
 
 Português (Brasil): [README.pt-BR.md](README.pt-BR.md)
 
-Version for **Nextcloud 34 and 35**, the versions supported in 1.7.1. `info.xml` still declares 32–35 and the existing 32/33 code is kept, but nothing new targets 32 or 33; the API contract fixtures and the CI cover 34 and 35 only. The endpoint serves MCP 2026-07-28 clients, stateless, through `server/discover` and per-request `_meta`, and also earlier clients, which use `initialize` with 2025-06-18. It exposes MCP `2025-06-18` over sessionless Streamable HTTP without SSE, on the app's own route:
+Version for **Nextcloud 34 and 35**, the versions supported in 1.7.2. `info.xml` still declares 32–35 and the existing 32/33 code is kept, but nothing new targets 32 or 33; the API contract fixtures and the CI cover 34 and 35 only. The endpoint serves MCP 2026-07-28 clients, stateless, through `server/discover` and per-request `_meta`, and also earlier clients, which use `initialize` with 2025-06-18. It exposes MCP `2025-06-18` over sessionless Streamable HTTP without SSE, on the app's own route:
 
 - `https://<instance>/apps/mcp/` with clean URLs;
 - `https://<instance>/index.php/apps/mcp/` without clean URLs.
 
 The exact URL of the instance appears on the administration and personal pages.
+
+## What's new in 1.7.2
+
+Restored access to Collectives tools on Nextcloud 34 and 35 when Collectives 4.8 or 4.9 is installed.
 
 ## What's new in 1.7.1
 
@@ -220,7 +224,7 @@ Plans name the exact changes and need `plan_state`, confirmation and `confirm_sh
 
 `collectives_list`, `collectives_pages`, `collectives_read` and `collectives_search` read accessible collectives/pages; `collectives_create`, `collectives_edit` and `collectives_move` create, edit Markdown, move or rename pages inside an existing collective. Native membership and permissions, hidden-file rules and resource scopes still apply. Writes use their separate grants and confirmed plans. Create does not aggregate content; create first, then edit. Edit accepts full content, append or one unique replacement, with ETag state checks; an open collaborative Text session has no shared CAS guarantee.
 
-The approved native API ranges are Collectives 4.4.0 to below 4.8.0 on NC34 and 4.5.0 to below 4.8.0 on NC35, subject to API shape checks. Before 4.4.0, content search is refused; title search remains. Where content search is supported, the index can lag. Moving/renaming can turn a leaf parent into a folder, notify members and break path-based links; IDs remain stable. In-place sibling reordering, page deletion, attachments, templates and sharing management are outside the feature. No automatic retry or rollback; direct `files.*` access to the mounted Markdown remains separate.
+The approved native API ranges are Collectives 4.4.0 to below 4.10.0 on NC34 and 4.5.0 to below 4.10.0 on NC35, subject to API shape checks. Before 4.4.0, content search is refused; title search remains. Where content search is supported, the index can lag. Moving/renaming can turn a leaf parent into a folder, notify members and break path-based links; IDs remain stable. In-place sibling reordering, page deletion, attachments, templates and sharing management are outside the feature. No automatic retry or rollback; direct `files.*` access to the mounted Markdown remains separate.
 
 ## Collective creation and members
 

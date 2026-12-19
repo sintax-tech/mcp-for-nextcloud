@@ -19,6 +19,10 @@ Claude und andere MCP-Clients arbeiten mit deinen Dateien, Notizen, Kalendern, K
 
 ---
 
+## Neu in 1.7.2
+
+Die Collectives-Werkzeuge sind in Nextcloud 34 und 35 mit installiertem Collectives 4.8 oder 4.9 wieder verfügbar.
+
 ## Neu in 1.7.1
 
 - **Kalenderverfügbarkeit nach Teilnahme.** Mit Lesezugriff auf den Kalender blockiert ein Termin deine Zeit, wenn du ihn organisierst oder teilnimmst, ohne abzusagen. Termine ohne Teilnehmende blockieren Zeit in eigenen Kalendern. Reservierungen in freigegebenen Raumkalendern können als informative Termine angezeigt werden. Chat-Karte und Text weisen darauf hin, wenn Nextcloud den Zeitraum für Personen, die dich einladen, weiterhin als gebucht anzeigt. Für andere Personen gilt die Frei-/Gebucht-Auskunft von Nextcloud.
@@ -330,11 +334,11 @@ Für das Modul muss die optionale News-App für den Benutzer auf Nextcloud 34 od
 
 ## Voraussetzungen
 
-- Nextcloud **34 und 35** werden in 1.7.1 unterstützt. Die App führt weiterhin **32 bis 35** in `info.xml` und behält ihren bestehenden Code für 32/33, aber nichts Neues zielt auf 32 oder 33, und die CI testet nur 34 und 35; Erwähnungen von 32/33 in anderen Abschnitten beschreiben diesen bestehenden Code. Die API-Vertragstests prüfen den ältesten Build von 34 und von 35, mit dem passenden Deck und Talk, bis Deck 1.19 und Talk 25 auf 35
+- Nextcloud **34 und 35** werden in 1.7.2 unterstützt. Die App führt weiterhin **32 bis 35** in `info.xml` und behält ihren bestehenden Code für 32/33, aber nichts Neues zielt auf 32 oder 33, und die CI testet nur 34 und 35; Erwähnungen von 32/33 in anderen Abschnitten beschreiben diesen bestehenden Code. Die API-Vertragstests prüfen den ältesten Build von 34 und von 35, mit dem passenden Deck und Talk, bis Deck 1.19 und Talk 25 auf 35
 - PHP **8.2+** mit `zip`, `mbstring` und `dom`
 - Optionale Apps, nur für ihre eigenen Werkzeuge (verborgen, solange die App deaktiviert ist): Notes, Calendar, Contacts, Deck, Talk (`spreed`), Versionen (`files_versions`, nötig für Bearbeitungen), Gelöschte Dateien (`files_trashbin`, nötig für Löschungen)
 - Deck und Talk sind optional: ihre Werkzeuge erscheinen nur, wenn die App in einer unterstützten Version aktiviert ist; eine ältere Version zählt als deaktiviert, ihre Werkzeuge bleiben verborgen, und die Verwaltungsseite sagt, welche Version sie zurückbringt
-- Mindestversionen optionaler Integrationen: Mail **5.0.0** (Anhangtext **5.10.11**), Tables **1.0.0**, Forms **5.3.0**, Polls **8.6.3**, Collectives **4.4.0** (NC34), **4.5.0** (NC35), unter **4.8.0**; Kollektive erstellen und Mitglieder verwalten erfordern Teams (Circles) derselben Version. Die App muss für den Akteur aktiv sein; inkompatible/nicht verfügbare APIs verweigern Zugriff. Pins und Werkzeuggrenzen im [technischen README](mcp/README.md).
+- Mindestversionen optionaler Integrationen: Mail **5.0.0** (Anhangtext **5.10.11**), Tables **1.0.0**, Forms **5.3.0**, Polls **8.6.3**, Collectives **4.4.0** (NC34), **4.5.0** (NC35), unter **4.10.0**; Kollektive erstellen und Mitglieder verwalten erfordern Teams (Circles) derselben Version. Die App muss für den Akteur aktiv sein; inkompatible/nicht verfügbare APIs verweigern Zugriff. Pins und Werkzeuggrenzen im [technischen README](mcp/README.md).
 
 ## Installation
 

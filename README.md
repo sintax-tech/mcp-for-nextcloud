@@ -19,6 +19,10 @@ English · [Português (Brasil)](README.pt-BR.md) · [Deutsch](README.de.md) · 
 
 ---
 
+## What's new in 1.7.2
+
+Restored access to Collectives tools on Nextcloud 34 and 35 when Collectives 4.8 or 4.9 is installed.
+
 ## What's new in 1.7.1
 
 - **Calendar availability uses your participation.** With Calendar read access, an appointment blocks your time when you organize it or participate without declining. An event without participants blocks time on a calendar you own. Shared room reservations can appear as informational events. The chat card and text warn you when Nextcloud still shows you as busy to people who invite you. Availability for other people uses Nextcloud’s free/busy service.
@@ -331,11 +335,11 @@ News requires the optional News app enabled for the user on Nextcloud 34 or 35, 
 
 ## Requirements
 
-- Nextcloud **34 and 35** are supported in 1.7.1. The app still declares support for **32 to 35** in `info.xml` and keeps its existing 32/33 code, but nothing new targets 32 or 33 and the CI tests only 34 and 35; mentions of 32/33 elsewhere describe that existing code. The API contract tests check the oldest build of 34 and of 35, with the matching Deck and Talk, up to Deck 1.19 and Talk 25 on 35
+- Nextcloud **34 and 35** are supported in 1.7.2. The app still declares support for **32 to 35** in `info.xml` and keeps its existing 32/33 code, but nothing new targets 32 or 33 and the CI tests only 34 and 35; mentions of 32/33 elsewhere describe that existing code. The API contract tests check the oldest build of 34 and of 35, with the matching Deck and Talk, up to Deck 1.19 and Talk 25 on 35
 - PHP **8.2+** with `zip`, `mbstring` and `dom`
 - Optional apps, only for their own tools (hidden while the app is disabled): Notes, Calendar, Contacts, Deck, Talk (`spreed`), Versions (`files_versions`, required for edits), Deleted files (`files_trashbin`, required for deletes)
 - Deck and Talk are optional: their tools appear only when the app is enabled in a supported version; an older release counts as disabled, its tools stay hidden and the admin page says which version brings them back
-- Optional integration floors: Mail **5.0.0** (attachment text **5.10.11**), Tables **1.0.0**, Forms **5.3.0**, Polls **8.6.3**, Collectives **4.4.0** (NC34), **4.5.0** (NC35), below **4.8.0**; creating collectives and managing members need Teams (Circles) of the same release. The app must be enabled for the actor; incompatible/unavailable APIs fail closed. Supported pins and per-tool limits are detailed in the [technical README](mcp/README.md).
+- Optional integration floors: Mail **5.0.0** (attachment text **5.10.11**), Tables **1.0.0**, Forms **5.3.0**, Polls **8.6.3**, Collectives **4.4.0** (NC34), **4.5.0** (NC35), below **4.10.0**; creating collectives and managing members need Teams (Circles) of the same release. The app must be enabled for the actor; incompatible/unavailable APIs fail closed. Supported pins and per-tool limits are detailed in the [technical README](mcp/README.md).
 
 ## Installation
 

@@ -19,6 +19,10 @@ Deja que Claude y otros clientes MCP trabajen con tus archivos, notas, calendari
 
 ---
 
+## Novedades de la 1.7.2
+
+Las herramientas de Collectives vuelven a estar disponibles en Nextcloud 34 y 35 con Collectives 4.8 o 4.9 instalado.
+
 ## Novedades de la 1.7.1
 
 - **Disponibilidad del Calendario según tu participación.** Con acceso de lectura al Calendario, un evento ocupa tu horario cuando lo organizas o participas sin rechazar la invitación. Los eventos sin participantes ocupan tiempo en tus propios calendarios. Las reservas de salas compartidas pueden aparecer como eventos informativos. La tarjeta del chat y el texto avisan cuando Nextcloud sigue mostrando ese horario como ocupado para quienes te inviten. La disponibilidad de otras personas usa el servicio de libre y ocupado de Nextcloud.
@@ -330,11 +334,11 @@ El módulo requiere que la aplicación opcional News esté activa para el usuari
 
 ## Requisitos
 
-- Nextcloud **34 y 35** son compatibles con la versión 1.7.1. La aplicación mantiene **32 a 35** en `info.xml` y conserva su código existente para 32/33, pero nada nuevo apunta a 32 o 33 y la CI prueba solo 34 y 35; las menciones a 32/33 en otras secciones describen ese código existente. Las pruebas de contrato de la API comprueban la compilación más antigua de 34 y de 35, con el Deck y el Talk correspondientes, hasta Deck 1.19 y Talk 25 en 35
+- Nextcloud **34 y 35** son compatibles con la versión 1.7.2. La aplicación mantiene **32 a 35** en `info.xml` y conserva su código existente para 32/33, pero nada nuevo apunta a 32 o 33 y la CI prueba solo 34 y 35; las menciones a 32/33 en otras secciones describen ese código existente. Las pruebas de contrato de la API comprueban la compilación más antigua de 34 y de 35, con el Deck y el Talk correspondientes, hasta Deck 1.19 y Talk 25 en 35
 - PHP **8.2+** con `zip`, `mbstring` y `dom`
 - Aplicaciones opcionales, solo para sus propias herramientas (ocultas mientras la aplicación está desactivada): Notes, Calendar, Contacts, Deck, Talk (`spreed`), Versiones (`files_versions`, obligatorio para editar), Archivos eliminados (`files_trashbin`, obligatorio para eliminar)
 - Deck y Talk son opcionales: sus herramientas aparecen solo cuando la aplicación está activada en una versión admitida; una versión anterior cuenta como desactivada, sus herramientas permanecen ocultas y la página de administración dice qué versión las devuelve
-- Versiones mínimas opcionales: Mail **5.0.0** (texto de adjuntos **5.10.11**), Tables **1.0.0**, Forms **5.3.0**, Polls **8.6.3**, Collectives **4.4.0** (NC34), **4.5.0** (NC35), antes de **4.8.0**; crear colectivos y gestionar miembros requieren Equipos (Circles) de la misma versión. La app debe estar activa para el actor; APIs incompatibles/no disponibles deniegan acceso. Pins y límites en el [README técnico](mcp/README.md).
+- Versiones mínimas opcionales: Mail **5.0.0** (texto de adjuntos **5.10.11**), Tables **1.0.0**, Forms **5.3.0**, Polls **8.6.3**, Collectives **4.4.0** (NC34), **4.5.0** (NC35), antes de **4.10.0**; crear colectivos y gestionar miembros requieren Equipos (Circles) de la misma versión. La app debe estar activa para el actor; APIs incompatibles/no disponibles deniegan acceso. Pins y límites en el [README técnico](mcp/README.md).
 
 ## Instalación
 

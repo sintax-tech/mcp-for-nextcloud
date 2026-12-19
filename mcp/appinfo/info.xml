@@ -7,6 +7,10 @@
     <summary lang="es">Servidor MCP para Nextcloud con vistas interactivas en el chat y permisos por usuario y grupo</summary>
     <summary lang="de">MCP-Server für Nextcloud mit interaktiven Chat-Ansichten und Berechtigungen pro Benutzer und Gruppe</summary>
     <description><![CDATA[
+## What's new in 1.7.2
+
+- Restored access to Collectives tools on Nextcloud 34 and 35 when Collectives 4.8 or 4.9 is installed.
+
 ## What's new in 1.7.1
 
 - **Calendar availability uses your participation.** With Calendar read access, an appointment blocks your time when you organize it or participate without declining. An event without participants blocks time on a calendar you own. Shared room reservations can appear as informational events. The chat card and text warn you when Nextcloud still shows you as busy to people who invite you. Availability for other people uses Nextcloud’s free/busy service.
@@ -173,9 +177,13 @@ Claude (claude.ai and Claude Desktop), ChatGPT and Gemini CLI sign in with OAuth
 
 ## Requirements
 
-Nextcloud 32–35 and PHP 8.2 or later; 1.7.1 supports Nextcloud 34 and 35, and nothing new targets 32 or 33. Mail 5.0.0+ (attachment text 5.10.11+, Files attachments in drafts 5.12.5+), Tables 1.0.0+, Forms 5.3.0+ and Polls 8.6.3+ are optional. Deck and Talk are optional: their tools appear only when the app is enabled in a supported version.
+Nextcloud 32–35 and PHP 8.2 or later; 1.7.2 supports Nextcloud 34 and 35, and nothing new targets 32 or 33. Mail 5.0.0+ (attachment text 5.10.11+, Files attachments in drafts 5.12.5+), Tables 1.0.0+, Forms 5.3.0+ and Polls 8.6.3+ are optional. Deck and Talk are optional: their tools appear only when the app is enabled in a supported version.
     ]]></description>
     <description lang="pt-br"><![CDATA[
+## Novidades da 1.7.2
+
+- As ferramentas do Collectives voltam a aparecer no Nextcloud 34 e 35 com o Collectives 4.8 ou 4.9 instalado.
+
 ## Novidades da 1.7.1
 
 - **Disponibilidade do Calendário pela sua participação.** Com acesso de leitura ao Calendário, um evento ocupa seu horário quando você organiza ou participa sem recusar. Eventos sem participantes ocupam horário em calendários seus. Reservas de salas compartilhadas podem aparecer como eventos informativos. O card e o texto avisam quando o Nextcloud ainda mostra você como ocupado para quem te convidar. A disponibilidade de outras pessoas usa o serviço de livre e ocupado do Nextcloud.
@@ -342,9 +350,13 @@ O Claude (claude.ai e Claude Desktop), o ChatGPT e o Gemini CLI entram com OAuth
 
 ## Requisitos
 
-Nextcloud 32–35 e PHP 8.2 ou superior; a 1.7.1 oferece suporte ao Nextcloud 34 e 35, e nada novo visa o 32 ou o 33. Mail 5.0.0+ (texto de anexos 5.10.11+, anexos do Arquivos em rascunhos 5.12.5+), Tables 1.0.0+, Forms 5.3.0+ e Polls 8.6.3+ são opcionais. O Deck e o Talk são opcionais: as ferramentas deles só aparecem com o app ativo numa versão suportada.
+Nextcloud 32–35 e PHP 8.2 ou superior; a 1.7.2 oferece suporte ao Nextcloud 34 e 35, e nada novo visa o 32 ou o 33. Mail 5.0.0+ (texto de anexos 5.10.11+, anexos do Arquivos em rascunhos 5.12.5+), Tables 1.0.0+, Forms 5.3.0+ e Polls 8.6.3+ são opcionais. O Deck e o Talk são opcionais: as ferramentas deles só aparecem com o app ativo numa versão suportada.
     ]]></description>
     <description lang="es"><![CDATA[
+## Novedades de la 1.7.2
+
+- Las herramientas de Collectives vuelven a estar disponibles en Nextcloud 34 y 35 con Collectives 4.8 o 4.9 instalado.
+
 ## Novedades de la 1.7.1
 
 - **Disponibilidad del Calendario según tu participación.** Con acceso de lectura al Calendario, un evento ocupa tu horario cuando lo organizas o participas sin rechazar la invitación. Los eventos sin participantes ocupan tiempo en tus propios calendarios. Las reservas de salas compartidas pueden aparecer como eventos informativos. La tarjeta del chat y el texto avisan cuando Nextcloud sigue mostrando ese horario como ocupado para quienes te inviten. La disponibilidad de otras personas usa el servicio de libre y ocupado de Nextcloud.
@@ -511,9 +523,13 @@ Claude (claude.ai y Claude Desktop), ChatGPT y Gemini CLI inician sesión con OA
 
 ## Requisitos
 
-Nextcloud 32–35 y PHP 8.2 o superior; la 1.7.1 es compatible con Nextcloud 34 y 35, y nada nuevo apunta a 32 o 33. Mail 5.0.0+ (texto de adjuntos 5.10.11+, adjuntos de Archivos en borradores 5.12.5+), Tables 1.0.0+, Forms 5.3.0+ y Polls 8.6.3+ son opcionales. Deck y Talk son opcionales: sus herramientas solo aparecen con la aplicación activa en una versión compatible.
+Nextcloud 32–35 y PHP 8.2 o superior; la 1.7.2 es compatible con Nextcloud 34 y 35, y nada nuevo apunta a 32 o 33. Mail 5.0.0+ (texto de adjuntos 5.10.11+, adjuntos de Archivos en borradores 5.12.5+), Tables 1.0.0+, Forms 5.3.0+ y Polls 8.6.3+ son opcionales. Deck y Talk son opcionales: sus herramientas solo aparecen con la aplicación activa en una versión compatible.
     ]]></description>
     <description lang="de"><![CDATA[
+## Neu in 1.7.2
+
+- Die Collectives-Werkzeuge sind in Nextcloud 34 und 35 mit installiertem Collectives 4.8 oder 4.9 wieder verfügbar.
+
 ## Neu in 1.7.1
 
 - **Kalenderverfügbarkeit nach Teilnahme.** Mit Lesezugriff auf den Kalender blockiert ein Termin deine Zeit, wenn du ihn organisierst oder teilnimmst, ohne abzusagen. Termine ohne Teilnehmende blockieren Zeit in eigenen Kalendern. Reservierungen in freigegebenen Raumkalendern können als informative Termine angezeigt werden. Chat-Karte und Text weisen darauf hin, wenn Nextcloud den Zeitraum für Personen, die dich einladen, weiterhin als gebucht anzeigt. Für andere Personen gilt die Frei-/Gebucht-Auskunft von Nextcloud.
@@ -680,9 +696,9 @@ Claude (claude.ai und Claude Desktop), ChatGPT und Gemini CLI melden sich mit OA
 
 ## Voraussetzungen
 
-Nextcloud 32–35, PHP 8.2+; 1.7.1 unterstützt Nextcloud 34 und 35, nichts Neues zielt auf 32 oder 33. Mail 5.0.0+ (Anhangtext 5.10.11+, Dateianhänge in Entwürfen 5.12.5+), Tables 1.0.0+, Forms 5.3.0+ und Polls 8.6.3+; Notes, Mail, Tables, Forms, Polls, Deck und Talk sind optional: ihre Werkzeuge erscheinen nur, wenn die App in einer unterstützten Version aktiviert ist. Der Administrator verwaltet Berechtigungen, Ausschluss-Tags und Ressourcenbereiche. Bestehende Dateikopien und Versions-Voraussetzungen bleiben gültig; Kontaktlöschung braucht eine geprüfte Sicherung.
+Nextcloud 32–35, PHP 8.2+; 1.7.2 unterstützt Nextcloud 34 und 35, nichts Neues zielt auf 32 oder 33. Mail 5.0.0+ (Anhangtext 5.10.11+, Dateianhänge in Entwürfen 5.12.5+), Tables 1.0.0+, Forms 5.3.0+ und Polls 8.6.3+; Notes, Mail, Tables, Forms, Polls, Deck und Talk sind optional: ihre Werkzeuge erscheinen nur, wenn die App in einer unterstützten Version aktiviert ist. Der Administrator verwaltet Berechtigungen, Ausschluss-Tags und Ressourcenbereiche. Bestehende Dateikopien und Versions-Voraussetzungen bleiben gültig; Kontaktlöschung braucht eine geprüfte Sicherung.
     ]]></description>
-    <version>1.7.1</version>
+    <version>1.7.2</version>
     <licence>AGPL-3.0-or-later</licence>
     <author mail="jhonatan@sintax.tech">Jhonatan Jaworski</author>
     <namespace>Mcp</namespace>

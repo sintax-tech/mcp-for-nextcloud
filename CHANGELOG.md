@@ -7,6 +7,12 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 All notable changes to the native Nextcloud app (`mcp/`). Versions follow `mcp/appinfo/info.xml`.
 
+## 1.7.2 — 2026-12-19
+
+### Fixed
+
+- Restored access to Collectives tools on Nextcloud 34 and 35 when Collectives 4.8 or 4.9 is installed.
+
 ## 1.7.1 — 2026-12-13
 
 MCP for Cloud 1.7.1 brings Deck, Agenda, Tasks, Mail, Talk and My Day to compatible chats. You can answer a plan from its card, get Calendar availability based on your participation, and see when third-party text contains hidden characters. My Day adds one read-only tool and uses the existing permissions for each app.

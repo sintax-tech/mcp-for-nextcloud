@@ -2,12 +2,16 @@
 
 English: [README.md](README.md)
 
-Versão para **Nextcloud 34 e 35**, as versões suportadas na 1.7.1. O `info.xml` ainda declara 32–35 e o código existente para 32/33 é mantido, mas nada novo visa o 32 ou o 33; as fixtures do contrato de API e o CI cobrem só 34 e 35. O endpoint atende clientes MCP 2026-07-28, sem estado, via `server/discover` e `_meta` por requisição, e também clientes anteriores, que usam `initialize` com 2025-06-18. Expõe MCP `2025-06-18` via Streamable HTTP sem sessão e sem SSE, na rota do próprio app:
+Versão para **Nextcloud 34 e 35**, as versões suportadas na 1.7.2. O `info.xml` ainda declara 32–35 e o código existente para 32/33 é mantido, mas nada novo visa o 32 ou o 33; as fixtures do contrato de API e o CI cobrem só 34 e 35. O endpoint atende clientes MCP 2026-07-28, sem estado, via `server/discover` e `_meta` por requisição, e também clientes anteriores, que usam `initialize` com 2025-06-18. Expõe MCP `2025-06-18` via Streamable HTTP sem sessão e sem SSE, na rota do próprio app:
 
 - `https://<instância>/apps/mcp/` com URLs limpas;
 - `https://<instância>/index.php/apps/mcp/` sem URLs limpas.
 
 A URL exata da instância aparece nas páginas de administração e pessoal.
+
+## Novidades da 1.7.2
+
+As ferramentas do Collectives voltam a aparecer no Nextcloud 34 e 35 com o Collectives 4.8 ou 4.9 instalado.
 
 ## Novidades da 1.7.1
 
@@ -220,7 +224,7 @@ Planos nomeiam as mudanças e exigem `plan_state`, confirmação e `confirm_shar
 
 `collectives_list`, `collectives_pages`, `collectives_read` e `collectives_search` leem coletivos/páginas acessíveis; `collectives_create`, `collectives_edit` e `collectives_move` criam, editam Markdown, movem ou renomeiam dentro de um coletivo existente. Vínculo e permissões nativos, regras de arquivos ocultos e restrições de recursos continuam. Escritas usam grants próprios e planos confirmados. Criar não agrega conteúdo; crie e depois edite. Editar aceita conteúdo completo, acréscimo ou substituição única, com checagem do estado ETag; uma sessão colaborativa do Text aberta não compartilha garantia de CAS.
 
-Faixas aprovadas da API: Collectives 4.4.0 até antes de 4.8.0 no NC34 e 4.5.0 até antes de 4.8.0 no NC35, sujeitas à forma da API. Antes da 4.4.0 a busca por conteúdo é recusada; a busca por título permanece. Onde a busca por conteúdo é suportada, o índice pode atrasar. Mover/renomear pode transformar pai-folha em pasta, notificar membros e quebrar links por caminho; IDs permanecem. Reordenar irmãos no mesmo pai, excluir páginas, anexos, modelos e gerir compartilhamentos ficam fora. Sem retry ou rollback; acesso direto por `files.*` ao Markdown montado continua separado.
+Faixas aprovadas da API: Collectives 4.4.0 até antes de 4.10.0 no NC34 e 4.5.0 até antes de 4.10.0 no NC35, sujeitas à forma da API. Antes da 4.4.0 a busca por conteúdo é recusada; a busca por título permanece. Onde a busca por conteúdo é suportada, o índice pode atrasar. Mover/renomear pode transformar pai-folha em pasta, notificar membros e quebrar links por caminho; IDs permanecem. Reordenar irmãos no mesmo pai, excluir páginas, anexos, modelos e gerir compartilhamentos ficam fora. Sem retry ou rollback; acesso direto por `files.*` ao Markdown montado continua separado.
 
 ## Criação de coletivo e membros
 

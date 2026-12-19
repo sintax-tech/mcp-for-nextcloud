@@ -69,7 +69,8 @@ final class SubscriptionSourceHostTest extends TestCase {
 		yield 'host only' => ['https://feeds.example.com', 'https://feeds.example.com', self::TOKEN];
 		yield 'unescaped at sign in password' => ['https://alice:p@ss' . self::TOKEN . '@feeds.example.com/x', null, self::TOKEN];
 		yield 'non-numeric port' => ['https://feeds.example.com:' . self::TOKEN . '/x', null, self::TOKEN];
-		yield 'webcal scheme' => ['webcal://calendar.example.com/' . self::TOKEN, null, self::TOKEN];
+		yield 'webcal scheme' => ['webcal://Calendar.Example.com:443/' . self::TOKEN . '?k=' . self::TOKEN, 'webcal://calendar.example.com', self::TOKEN];
+		yield 'webcals scheme' => ['WEBCALS://user:' . self::TOKEN . '@calendar.example.com/x#' . self::TOKEN, 'webcals://calendar.example.com', self::TOKEN];
 		yield 'ftp scheme' => ['ftp://calendar.example.com/' . self::TOKEN, null, self::TOKEN];
 		yield 'no scheme' => ['calendar.example.com/' . self::TOKEN, null, self::TOKEN];
 		yield 'no host' => ['https:///' . self::TOKEN, null, self::TOKEN];
@@ -81,11 +82,11 @@ final class SubscriptionSourceHostTest extends TestCase {
 
 	/**
 	 * @param string $source native subscription source
-	 * @param string|null $host published scheme and host, or null when nothing may be published
+	 * @param string|null $host published stored scheme and host, or null when nothing may be published
 	 * @param string $secret part of the source that must not appear anywhere in the result
 	 */
 	#[DataProvider('sources')]
-	public function testOnlyHttpSchemeAndHostArePublished(string $source, ?string $host, string $secret): void {
+	public function testOnlyFeedSchemeAndHostArePublished(string $source, ?string $host, string $secret): void {
 		[$result, $calendars] = $this->listed($source);
 		$rows = json_decode($result['content'][0]['text'], true, 512, JSON_THROW_ON_ERROR);
 		self::assertSame($host, $rows[0]['sourceHost'] ?? null);

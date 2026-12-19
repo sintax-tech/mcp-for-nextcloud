@@ -14,8 +14,8 @@ use OCA\Mcp\Platform\Text\VisibleText;
  * so its path, query, fragment, user information and port never leave the native store.
  */
 final class SubscriptionSourceHost {
-	/** @var list<string> schemes whose host may be published */
-	private const SCHEMES = ['http', 'https'];
+	/** @var list<string> feed schemes whose host may be published; the Calendar app often stores webcal:// */
+	private const SCHEMES = ['http', 'https', 'webcal', 'webcals'];
 
 	/**
 	 * Scheme, optional user information, host (a bracketed IPv6 literal or a run without delimiters) and an optional
@@ -31,8 +31,8 @@ final class SubscriptionSourceHost {
 
 	/**
 	 * @param string|null $source native subscription source URL
-	 * @return string|null lower-case "scheme://host" with invisible characters marked, or null for a missing,
-	 *                     invalid or non-HTTP(S) source
+	 * @return string|null lower-case "scheme://host" with the stored scheme and invisible characters marked, or null
+	 *                     for a missing or invalid source, or one that is not HTTP(S) or webcal(s)
 	 */
 	public static function of(?string $source): ?string {
 		// Split on ASCII delimiters only: parse_url() rewrites non-ASCII bytes it deems control characters, which

@@ -27,6 +27,9 @@ final class InfoXmlTest extends TestCase {
 	/** App manifest checked against the schema. */
 	private const MANIFEST = __DIR__ . '/../../appinfo/info.xml';
 
+	/** Release that published the store screenshots reused by this patch. */
+	private const SCREENSHOT_VERSION = '1.7.1';
+
 	/** The manifest must be well-formed and satisfy the official schema. */
 	public function testInfoXmlIsValidAgainstTheOfficialSchema(): void {
 		$previous = libxml_use_internal_errors(true);
@@ -105,10 +108,10 @@ final class InfoXmlTest extends TestCase {
 		$this->assertSame('AGPL-3.0-or-later', (string)$manifest->licence);
 	}
 
-	/** Store screenshots use the tagged files from the prepared release. */
+	/** Store screenshots use the repository files from their published tag. */
 	public function testScreenshotsComeFromTheRepository(): void {
 		$base = 'https://raw.githubusercontent.com/sintax-tech/mcp-for-nextcloud/';
-		$version = FinalStoreLocaleContract::displayVersion();
+		$version = self::SCREENSHOT_VERSION;
 		$releaseDirectory = 'docs/images/' . $version . '/';
 		$expected = [];
 		foreach (['deck-light', 'agenda-light', 'plan-light', 'plan-dark', 'tasks-light',

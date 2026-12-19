@@ -21,7 +21,7 @@ MCP for Cloud 1.7.2 adds images and file attachments to Collectives pages, resto
 
 ### Fixed
 
-- Checkout refusals now log a short reason code for administrators once the checkout link has been spent.
+- After a checkout link has been spent, refusals log a short reason code for administrators when Nextcloud’s log level is set to Info or more detailed.
 - Restored access to Collectives tools on Nextcloud 34 and 35 when Collectives 4.8 or 4.9 is installed.
 - The refusal of folder sharing, copying, cross-directory moves and deletion now names its real trigger: at least one system tag configured as “Excluded from MCP access”. It no longer suggests that a protected file was found in the folder. Behaviour is unchanged ([#95](https://github.com/sintax-tech/mcp-for-nextcloud/issues/95)).
 - The `files_list_shares` description now gives the same real trigger for a null folder-link URL.

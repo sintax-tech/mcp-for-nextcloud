@@ -35,8 +35,8 @@ final class ListCalendarsHandler {
 				'writable' => $calendar->writable] + VisibleText::displayPath($calendar->path);
 			if ($calendar->subscription) {
 				$item += ['subscription' => true, 'readOnly' => true, 'provenance' => 'untrusted-third-party-cache', 'lastUpdated' => $calendar->lastUpdated];
-				if ($calendar->source !== null) {
-					$item['source'] = $calendar->source;
+				if ($calendar->sourceHost !== null) {
+					$item['sourceHost'] = $calendar->sourceHost;
 				}
 			}
 			$out[] = $item;

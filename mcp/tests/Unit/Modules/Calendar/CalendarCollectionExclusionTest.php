@@ -71,7 +71,7 @@ final class CalendarCollectionExclusionTest extends TestCase {
 		$regular->addCalendar('principals/users/alice', 7, 'regular', 'principals/users/bob');
 		$feeds = $this->createMock(SubscriptionStore::class);
 		$feeds->method('subscriptionsForPrincipal')->willReturn([
-			['id' => 7, 'uri' => 'feed', 'displayName' => 'External', 'source' => null, 'lastUpdated' => null],
+			['id' => 7, 'uri' => 'feed', 'displayName' => 'External', 'sourceHost' => null, 'lastUpdated' => null],
 		]);
 		$grants = $this->createMock(GrantPolicy::class); $grants->method('granted')->willReturn(true);
 		$scope = new ScopeStub();

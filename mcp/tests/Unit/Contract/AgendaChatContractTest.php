@@ -93,7 +93,7 @@ final class AgendaChatContractTest extends CalendarTestCase {
 		}
 		$feed = $this->createStub(SubscriptionStore::class);
 		$feed->method('subscriptionsForPrincipal')->willReturn([
-			['id' => 51, 'uri' => 'example-feed', 'displayName' => 'Public feed', 'source' => null, 'lastUpdated' => null],
+			['id' => 51, 'uri' => 'example-feed', 'displayName' => 'Public feed', 'sourceHost' => null, 'lastUpdated' => null],
 		]);
 		$feed->method('eventUrisInRange')->willReturn(['feed.ics']);
 		$feed->method('objects')->willReturn([['data' => self::ics("UID:feed\nSUMMARY:Feed title\n"

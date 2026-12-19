@@ -11,7 +11,7 @@ namespace OCA\Mcp\Modules\Calendar\Locating;
 interface SubscriptionStore extends \OCA\Mcp\Platform\Dav\CalDavObjects {
 	/**
 	 * @param string $principalUri authenticated user's principal
-	 * @return list<array{id:int, uri:string, displayName:string, source:?string, lastUpdated:?int, color?:?string}> native feed metadata
+	 * @return list<array{id:int, uri:string, displayName:string, sourceHost:?string, lastUpdated:?int, color?:?string}> native feed metadata; sourceHost is only the scheme and host of the feed, never its URL
 	 */
 	public function subscriptionsForPrincipal(string $principalUri): array;
 	/**

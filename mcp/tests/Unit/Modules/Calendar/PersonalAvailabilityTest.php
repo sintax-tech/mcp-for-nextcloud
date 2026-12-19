@@ -315,7 +315,7 @@ final class PersonalAvailabilityTest extends TestCase {
 		$subscriptions = $this->createStub(SubscriptionStore::class);
 		if (isset($objects[2])) {
 			$subscriptions->method('subscriptionsForPrincipal')->willReturn([
-				['id' => 3, 'uri' => 'holidays', 'displayName' => 'Holidays', 'source' => null, 'lastUpdated' => null],
+				['id' => 3, 'uri' => 'holidays', 'displayName' => 'Holidays', 'sourceHost' => null, 'lastUpdated' => null],
 			]);
 		}
 		foreach ([$store, $subscriptions] as $reader) {

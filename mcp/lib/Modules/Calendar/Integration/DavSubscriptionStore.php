@@ -10,6 +10,7 @@ namespace OCA\Mcp\Modules\Calendar\Integration;
 use DateTime;
 use DateTimeImmutable;
 use OCA\DAV\CalDAV\CalDavBackend;
+use OCA\Mcp\Modules\Calendar\Locating\SubscriptionSourceHost;
 use OCA\Mcp\Modules\Calendar\Locating\SubscriptionStore;
 use OCP\DB\QueryBuilder\IQueryBuilder;
 use OCP\IDBConnection;
@@ -32,7 +33,8 @@ final class DavSubscriptionStore implements SubscriptionStore {
 			$item = [
 				'id' => (int)$row['id'], 'uri' => (string)$row['uri'],
 				'displayName' => (string)($row['{DAV:}displayname'] ?? $row['uri']),
-				'source' => isset($row['source']) ? (string)$row['source'] : null,
+				// The feed URL may be its credential (#93): only its scheme and host leave this adapter.
+				'sourceHost' => SubscriptionSourceHost::of(isset($row['source']) ? (string)$row['source'] : null),
 				// Native lastmodified is also set on creation; it does not prove a successful refresh.
 				'lastUpdated' => null,
 			];

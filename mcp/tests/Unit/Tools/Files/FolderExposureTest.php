@@ -339,7 +339,7 @@ final class FolderExposureTest extends FilesToolsTestCase {
 				}
 			}
 		}
-		$this->assertStringContainsString('null for a folder link while files are excluded from MCP access', \OCA\Mcp\Modules\Files\Presentation\SharingMessages::listSharesTool());
+		$this->assertStringContainsString('null for a folder link while at least one system tag is configured as “Excluded from MCP access”', \OCA\Mcp\Modules\Files\Presentation\SharingMessages::listSharesTool());
 	}
 
 	public function testNonpositiveParentIdentityCannotAuthorizeARename(): void {

@@ -42,10 +42,13 @@ its after-mutation tag assertion; moving a folder across parents is blocked by D
 
 One new source string is defined by `FilesMessages::folderExposureRefused`:
 
-> Folders cannot be shared, copied or moved to another directory through this connector while at least one system tag is configured as “Excluded from MCP access”. Use the Nextcloud Files interface for these folder operations.
+> Folders cannot be shared, copied, moved to another directory or deleted through this connector while at least one system tag is configured as “Excluded from MCP access”. Use the Nextcloud Files interface for these folder operations.
 
 Since 1.7.2 (#95) the message names its real trigger: D7 is active as soon as one system tag is configured
 as excluded, whatever the folder contains. The wording reveals no protected name, path or existence.
+Its consumers are folder sharing (`ShareAccess`), copy (`CopyHandler`), cross-directory moves
+(`MoveHandler`, `MoveBatchHandler`, `BatchVisibility`, and `UndoBatchHandler` when it moves a folder back)
+and `files_delete` of a visible folder (`DeleteFolderBoundary`, after the D6 visibility check).
 
 Portuguese and Spanish entries are added together in their JSON and JS catalogs.
 The German entry arrived with the reviewed translation of the 1.1.0 strings (it used the

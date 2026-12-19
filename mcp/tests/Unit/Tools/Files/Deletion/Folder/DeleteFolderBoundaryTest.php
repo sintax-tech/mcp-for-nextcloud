@@ -11,6 +11,7 @@ use OCA\Mcp\Access\ResourceScope\FilesAccessGuard;
 use OCA\Mcp\Access\ResourceScope\FilesScope;
 use OCA\Mcp\Modules\Files\Deletion\Folder\DeleteFolderBoundary;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
+use OCA\Mcp\Modules\Files\Presentation\FilesMessages;
 use PHPUnit\Framework\TestCase;
 
 /** Complete admission is required before returning any folder observation. */
@@ -54,14 +55,16 @@ final class DeleteFolderBoundaryTest extends TestCase {
 		self::assertSame([], $this->tree->ops);
 	}
 
-	/** @return void Configured exclusions refuse the entire source before any enumeration. */
+	/** @return void Configured exclusions refuse the entire source before any enumeration, with the D7 text naming deletion (#95). */
 	public function testExposureGateRunsBeforeEnumeration(): void {
 		$this->guard->method('getHiddenTagIds')->willReturn([7]);
 		try {
 			$this->inspect($this->boundary());
 			self::fail('Expected refusal');
-		} catch (ToolFailure) {
+		} catch (ToolFailure $error) {
 			self::assertSame([], $this->tree->listings);
+			self::assertSame(FilesMessages::folderExposureRefused(), $error->getMessage());
+			self::assertStringContainsString('or deleted through this connector', $error->getMessage());
 		}
 	}
 

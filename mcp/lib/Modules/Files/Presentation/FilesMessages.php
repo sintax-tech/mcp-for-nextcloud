@@ -15,9 +15,9 @@ final class FilesMessages {
 	/** Folder in the user's root that receives a copy of every file before an edit writes it. */
 	public const BACKUP_FOLDER = \OCA\Mcp\Modules\Files\Backups\FileBackup::FOLDER;
 
-	/** D7 refusal for folder operations that could expose an unverified subtree. @return string message text */
+	/** D7 refusal for folder sharing, copying, cross-directory moves, undo and deletion that could expose an unverified subtree. @return string message text */
 	public static function folderExposureRefused(): string {
-		return Translator::t('Folders cannot be shared, copied or moved to another directory through this connector while at least one system tag is configured as “Excluded from MCP access”. Use the Nextcloud Files interface for these folder operations.');
+		return Translator::t('Folders cannot be shared, copied, moved to another directory or deleted through this connector while at least one system tag is configured as “Excluded from MCP access”. Use the Nextcloud Files interface for these folder operations.');
 	}
 
 	/** @return string description of the path parameter */

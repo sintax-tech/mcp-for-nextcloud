@@ -355,7 +355,7 @@ final class FolderExposureTest extends FilesToolsTestCase {
 	/** D7 names its real, configuration-wide trigger (#95) and never suggests that a protected file was found. */
 	public function testD7MessageNamesTheConfiguredExclusionTag(): void {
 		$english = FilesMessages::folderExposureRefused();
-		$this->assertStringContainsString('while at least one system tag is configured as “Excluded from MCP access”', $english);
+		$this->assertStringContainsString('shared, copied, moved to another directory or deleted through this connector while at least one system tag is configured as “Excluded from MCP access”', $english);
 		$this->assertStringNotContainsString('while files are excluded', $english);
 		$this->assertStringNotContainsString('%', $english);
 		$this->assertStringNotContainsString('"', $english);

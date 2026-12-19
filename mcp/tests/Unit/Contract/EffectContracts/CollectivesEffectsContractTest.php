@@ -226,8 +226,18 @@ final class CollectivesEffectsContractTest extends TestCase {
 			'name' => isset($tree->nodes[CollectivesScene::ROOT . '/.attachments.' . $guide . '/sample.png']) ? 'second.png' : 'sample.png'];
 		$tree->nodes[$guidePath]['updateable'] = false;
 		$denied = $this->gate->call('collectives_attach_file', $args());
-		$this->assertTrue($denied['body']->result->isError ?? false, json_encode($denied));
+		$missing = $this->gate->call('collectives_attach_file', array_replace($args(), ['page_id' => 99999]));
+		$this->assertEquals($missing, $denied);
 		$tree->nodes[$guidePath]['updateable'] = true;
+
+		$mount = CollectivesScene::ROOT;
+		$tree->nodes[$mount]['permissions'] = \OCP\Constants::PERMISSION_ALL & ~\OCP\Constants::PERMISSION_CREATE;
+		$denied = $this->gate->call('collectives_attach_file', $args());
+		$this->assertTrue($denied['body']->result->isError ?? false);
+		$this->assertSame('Nextcloud does not allow creating an attachment in this page’s folder.',
+			$denied['body']->result->content[0]->text);
+		$this->assertArrayNotHasKey($mount . '/.attachments.' . $guide, $tree->nodes);
+		unset($tree->nodes[$mount]['permissions']);
 
 		$flow = (new CriticalFlow('attach-file', 'collectives_attach_file', 'collectives', 'edit', $args,
 			fn (): array => $this->state() + ['source' => $tree->nodes[$source]]))

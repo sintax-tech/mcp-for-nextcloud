@@ -39,7 +39,7 @@ final class FileWriteGuardCoverageTest extends TestCase {
 			'Modules/Collectives/Integration/CollectivesSurface.php#<global>:literal-move:1' => 'label: proven native PageService::move shape',
 			'Access/Grants/GrantCatalog.php#<global>:literal-move:6' => 'label: collectives operation catalog entry',
 			'Modules/Collectives/Integration/CollectivesGateway.php#move:literal-move:1' => 'label: collectives.move grant the admission re-reads',
-			'Modules/Collectives/Integration/PageAttachments.php#create:newfolder:1' => 'guarded: McpCollectivesHttpTest::testAttachingAnImageListsItInTheNativePage checks exclusions, Files scope and the type policy before creating the attachment directory',
+			'Modules/Collectives/Integration/PageAttachments.php#create:newfolder:1' => 'directory: creates the native attachment folder only after validating the page, source and final file type',
 			'Modules/Collectives/Integration/CollectivesGateway.php#move:move:1' => 'guarded: OCA\\Mcp\\Tests\\Unit\\Modules\\Collectives\\CollectivesMovingTest::testRefusesWhatCollectivesWouldBreakOrNotDo',
 			'Modules/Collectives/Moving/MovePageHandler.php#handle:literal-move:1' => 'label: collectives.move grant the edit permission re-reads',
 			'Modules/Collectives/Moving/MovePageHandler.php#handle:literal-move:2' => 'label: collectives.move grant of the read-back',

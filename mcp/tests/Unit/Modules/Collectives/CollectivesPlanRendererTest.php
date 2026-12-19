@@ -10,7 +10,7 @@ namespace OCA\Mcp\Tests\Unit\Modules\Collectives;
 use OCA\Mcp\Tests\Unit\Tools\AssertsReadablePlans;
 use PHPUnit\Framework\TestCase;
 
-/** The readability contract of the Collectives write plans, with plans made by the real module over the native doubles. */
+/** The readability contract, using plans built by the module and the recorded attachment effect flow. */
 final class CollectivesPlanRendererTest extends TestCase {
 	use AssertsReadablePlans;
 
@@ -19,6 +19,9 @@ final class CollectivesPlanRendererTest extends TestCase {
 		$rig = new CollectivesRig($this);
 		$module = $rig->module();
 		$guide = CollectivesScene::$ids['Guide.md'];
+		$attachment = json_decode((string)file_get_contents(__DIR__ . '/../../Contract/effects/collectives.attach-file.json'),
+			true, 512, JSON_THROW_ON_ERROR)['steps'][0];
+		$this->assertSame('preview', $attachment['step']);
 		$this->assertEveryWriteToolHasAReadablePlan($module, [
 			'collectives_create' => $module->preview('collectives_create', ['collective_id' => 7, 'parent_id' => $guide, 'title' => 'Setup'], 'alice'),
 			'collectives_edit' => $module->preview('collectives_edit', ['collective_id' => 7, 'page_id' => $guide, 'append' => 'More'], 'alice'),
@@ -27,6 +30,7 @@ final class CollectivesPlanRendererTest extends TestCase {
 			'collectives_create_collective' => $module->preview('collectives_create_collective', ['name' => 'Projetos', 'emoji' => '📘'], 'alice'),
 			'collectives_add_member' => $module->preview('collectives_add_member', ['collective_id' => 7, 'type' => 'user', 'id' => 'gina'], 'alice'),
 			'collectives_set_member_level' => $module->preview('collectives_set_member_level', ['collective_id' => 7, 'member_id' => 'm-carol', 'level' => 'moderator'], 'alice'),
+			'collectives_attach_file' => $attachment['response']['body']['result']['structuredContent'],
 			'collectives_remove_member' => $module->preview('collectives_remove_member', ['collective_id' => 7, 'member_id' => 'm-carol'], 'alice'),
 		]);
 	}

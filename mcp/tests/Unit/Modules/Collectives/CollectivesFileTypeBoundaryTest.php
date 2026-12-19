@@ -16,7 +16,7 @@ use ReflectionClass;
 /**
  * Decisions C4 and C5 of #22 (contract §4): the Collectives tools write `.md` pages under their own
  * CollectivesMarkdownPolicy, never under the Files allowlist of #15; the `files_*` tools keep that allowlist for the
- * very same folder, and nothing in Files, the file-type policy or visibility was taught about Collectives.
+ * very same folder. CA-1 also applies the Files allowlist to copied attachments.
  */
 final class CollectivesFileTypeBoundaryTest extends TestCase {
 	/** @return void with an allowlist that excludes .md, files_* is refused and collectives_edit still writes the page */
@@ -38,13 +38,18 @@ final class CollectivesFileTypeBoundaryTest extends TestCase {
 		$this->assertSame("Written\n", CollectivesScene::$tree->nodes[CollectivesScene::ROOT . '/Guide.md']['content']);
 	}
 
-	/** @return void no Collectives class depends on the #15 policy; no Files, file-type or visibility class names Collectives */
+	/** @return void only attachment destinations use the #15 policy in Collectives; the Files policy has no Collectives exception */
 	public function testTheExceptionIsBoundOnlyInTheModule(): void {
 		$root = dirname(__DIR__, 4) . '/lib/';
 		foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($root . 'Modules/Collectives')) as $file) {
 			if ($file->isFile()) {
 				$source = (string)file_get_contents($file->getPathname());
-				$this->assertStringNotContainsString('FileTypeGuard', $source, $file->getPathname());
+				if ($file->getPathname() === $root . 'Modules/Collectives/Integration/PageAttachments.php') {
+					$this->assertStringContainsString('FileTypeGuard', $source);
+					$this->assertStringContainsString('->assertWritableName(', $source);
+				} else {
+					$this->assertStringNotContainsString('FileTypeGuard', $source, $file->getPathname());
+				}
 				$this->assertStringNotContainsString('FileWritePolicy', $source, $file->getPathname());
 			}
 		}

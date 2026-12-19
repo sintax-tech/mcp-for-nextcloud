@@ -24,7 +24,7 @@ use OCA\Mcp\Modules\Calendar\Tools\ListEvents;
 use OCA\Mcp\Platform\Dav\Session;
 use OCA\Mcp\Platform\Time\UserTimezone;
 use OCA\Mcp\Tests\Unit\Access\Excluding\NoCollectionExclusions;
-use OCA\Mcp\Tests\Unit\Modules\Calendar\EventRuleDoubles;
+use OCA\Mcp\Tests\Unit\Modules\Calendar\{EventRuleDoubles, TokenFeedFixture};
 use OCA\Mcp\Tests\Unit\Tools\Calendar\CalendarTestCase;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Utility\ITimeFactory;
@@ -122,6 +122,21 @@ final class AgendaChatContractTest extends CalendarTestCase {
 		self::assertTrue($last->readOnly);
 		self::assertSame('untrusted-third-party-cache', $last->provenance);
 		self::assertTrue($structured['agenda']['truncated']);
+	}
+
+	/** @return void A tokenized subscription feed URL (#93) reaches neither the listing text nor the Agenda view. */
+	public function testSubscriptionFeedUrlNeverReachesTextOrAgenda(): void {
+		$feed = TokenFeedFixture::store($this, 51, 'token-feed', self::ics("UID:feed\nSUMMARY:Feed title\n"
+			. "DTSTART:20260310T150000Z\nDTEND:20260310T153000Z"));
+		$registry = $this->agendaRegistry($feed);
+		$args = ['from' => '2026-03-10T00:00:00Z', 'to' => '2026-03-11T00:00:00Z'];
+		foreach ([false, true] as $app) {
+			$result = $registry->call('calendar_list_events', $args, 'alice', $app);
+			self::assertSame($app, isset($result['structuredContent']['agenda']));
+			$serialized = json_encode($result, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+			self::assertStringContainsString('Feed title', $serialized);
+			self::assertStringNotContainsString(TokenFeedFixture::TOKEN, $serialized);
+		}
 	}
 
 	/** @param ToolRegistry $registry Actual Calendar tool registry. @param array<string,string> $args Listing window.

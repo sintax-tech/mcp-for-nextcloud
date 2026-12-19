@@ -69,6 +69,17 @@ final class SubscriptionSourceHostTest extends TestCase {
 		yield 'host only' => ['https://feeds.example.com', 'https://feeds.example.com', self::TOKEN];
 		yield 'unescaped at sign in password' => ['https://alice:p@ss' . self::TOKEN . '@feeds.example.com/x', null, self::TOKEN];
 		yield 'non-numeric port' => ['https://feeds.example.com:' . self::TOKEN . '/x', null, self::TOKEN];
+		yield 'secret user name' => ['https://' . self::TOKEN . '@feeds.example.com/cal.ics', 'https://feeds.example.com', self::TOKEN];
+		yield 'IPv4 with port' => ['https://192.0.2.10:8080/' . self::TOKEN, 'https://192.0.2.10', '8080'];
+		yield 'invalid IPv4' => ['https://999.0.2.10/' . self::TOKEN, null, '999.0.2.10'];
+		yield 'space in host' => ['https://feeds example.com/' . self::TOKEN, null, 'feeds example'];
+		yield 'backslash in host' => ['https://feeds\\example.com/' . self::TOKEN, null, 'example.com'];
+		yield 'malformed percent escape' => ['https://feeds%zz.example.com/' . self::TOKEN, null, 'example.com'];
+		yield 'bracketed non-IPv6' => ['https://[abc]/' . self::TOKEN, null, 'abc'];
+		yield 'empty label' => ['https://feeds..example.com/' . self::TOKEN, null, 'example.com'];
+		yield 'label longer than DNS allows' => ['https://' . str_repeat('a', 64) . '.example.com/' . self::TOKEN, null, 'example.com'];
+		yield 'line separator in host' => ["https://feeds\u{2028}example.com/" . self::TOKEN, null, 'example.com'];
+		yield 'IDN host' => ['https://kalender.bücher.example/' . self::TOKEN, 'https://kalender.bücher.example', self::TOKEN];
 		yield 'webcal scheme' => ['webcal://Calendar.Example.com:443/' . self::TOKEN . '?k=' . self::TOKEN, 'webcal://calendar.example.com', self::TOKEN];
 		yield 'webcals scheme' => ['WEBCALS://user:' . self::TOKEN . '@calendar.example.com/x#' . self::TOKEN, 'webcals://calendar.example.com', self::TOKEN];
 		yield 'ftp scheme' => ['ftp://calendar.example.com/' . self::TOKEN, null, self::TOKEN];

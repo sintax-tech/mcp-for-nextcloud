@@ -23,8 +23,18 @@ final class SubscriptionSourceHost {
 	 */
 	private const AUTHORITY = '~\A(?<scheme>[A-Za-z][A-Za-z0-9+.\-]*)://(?:[^/?#@]*@)?(?<host>\[[0-9A-Fa-f:.]+\]|[^/?#@:\[\]]+)(?::[0-9]*)?(?=[/?#]|\z)~';
 
+	/**
+	 * A host name: dot-separated labels of ASCII letters, digits, hyphen and underscore, well-formed percent escapes or
+	 * non-ASCII characters that are neither controls nor separators. Invisible format characters are left for
+	 * VisibleText to mark.
+	 */
+	private const NAME = '~\A(?:[a-z0-9_\-]|%[0-9a-f]{2}|[^\x00-\x7F\p{Cc}\p{Z}])+(?:\.(?:[a-z0-9_\-]|%[0-9a-f]{2}|[^\x00-\x7F\p{Cc}\p{Z}])+)*\z~u';
+
 	/** Longest host name DNS allows; anything longer is not a usable feed address. */
 	private const MAX_HOST = 253;
+
+	/** Longest label DNS allows. */
+	private const MAX_LABEL = 63;
 
 	/** Not instantiable: a pure reduction of one value. */
 	private function __construct() {}
@@ -42,9 +52,31 @@ final class SubscriptionSourceHost {
 		}
 		$scheme = strtolower($match['scheme']);
 		$host = strtolower($match['host']);
-		if (!in_array($scheme, self::SCHEMES, true) || $host === '' || strlen($host) > self::MAX_HOST) {
+		if (!in_array($scheme, self::SCHEMES, true) || strlen($host) > self::MAX_HOST || !self::validHost($host)) {
 			return null;
 		}
 		return $scheme . '://' . VisibleText::markControls($host);
+	}
+
+	/**
+	 * @param string $host lower-case host as delimited in the source
+	 * @return bool whether it is a bracketed IPv6 literal, an IPv4 address or a well-formed host name
+	 */
+	private static function validHost(string $host): bool {
+		if (str_starts_with($host, '[')) {
+			return str_ends_with($host, ']') && filter_var(substr($host, 1, -1), FILTER_VALIDATE_IP, FILTER_FLAG_IPV6) !== false;
+		}
+		if (preg_match('~\A[0-9.]+\z~', $host) === 1) {
+			return filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) !== false;
+		}
+		if (!mb_check_encoding($host, 'UTF-8') || preg_match(self::NAME, $host) !== 1) {
+			return false;
+		}
+		foreach (explode('.', $host) as $label) {
+			if (strlen($label) > self::MAX_LABEL) {
+				return false;
+			}
+		}
+		return true;
 	}
 }

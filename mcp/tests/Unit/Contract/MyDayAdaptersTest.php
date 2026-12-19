@@ -13,7 +13,7 @@ use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Mcp\Tools\Discovery\{CapabilityRegistry, ToolAccess};
 use OCA\Mcp\Modules\Calendar\CalendarMyDay;
 use OCA\Mcp\Modules\Calendar\Integration\SchedulingAddresses;
-use OCA\Mcp\Modules\Calendar\Locating\{Classification, EventExpander, EventRepository, ScopedCalendarAccess};
+use OCA\Mcp\Modules\Calendar\Locating\{Classification, EventExpander, EventRepository, ScopedCalendarAccess, SubscriptionAccess};
 use OCA\Mcp\Modules\Calendar\Presentation\{AgendaView, EventMapper};
 use OCA\Mcp\Modules\Routines\MyDay\MyDayHandler;
 use OCA\Mcp\Modules\Tasks\Composing\TaskData;
@@ -25,7 +25,9 @@ use OCA\Mcp\Platform\Time\UserTimezone;
 use OCA\Mcp\Tests\Unit\Access\Visibility\OutputReferenceFilters;
 use OCA\Mcp\Tests\Unit\Modules\Mail\MyDayMailFixture;
 use OCA\Mcp\Tests\Unit\Modules\Talk\MyDayTalkFixture;
+use OCA\Mcp\Tests\Unit\Modules\Calendar\TokenFeedFixture;
 use OCA\Mcp\Tests\Unit\SqliteDatabase;
+use OCA\Mcp\Tests\Unit\Tools\Calendar\ScopeStub;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IConfig;
@@ -107,6 +109,24 @@ final class MyDayAdaptersTest extends TestCase {
 		$result = $calendar->today('alice', $day, $tomorrow, 8);
 		self::assertSame(['Annual event today', 'Meeting at 14:00'], array_column($result['events'], 'summary'));
 		self::assertTrue($result['scanLimited']);
+	}
+
+	/** A tokenized subscription feed URL (#93) never reaches the My Day calendar block built from that subscription. */
+	public function testSubscriptionFeedUrlNeverReachesMyDay(): void {
+		$db = $this->calendarDatabase();
+		$policy = $this->createMock(GrantPolicy::class);
+		$policy->method('granted')->willReturn(true);
+		$store = TokenFeedFixture::store($this, 5, 'token-feed', '');
+		$feeds = (new SubscriptionAccess($store, $policy, new ScopeStub()))->visible('alice');
+		self::assertCount(1, $feeds);
+		[$calendar] = $this->davAdapters($db, $feeds);
+		$day = new DateTimeImmutable(self::DAY . 'T00:00:00Z');
+		$this->calendarFixtureEvent($db, 1, 5, 'Feed meeting', $day->setTime(10, 0));
+		$db->dbal->update('calendarobjects', ['calendartype' => 1], ['id' => 1]);
+		$result = $calendar->today('alice', $day, $day->modify('+1 day'), 8);
+		self::assertSame(['Feed meeting'], array_column($result['events'], 'summary'));
+		$serialized = json_encode($result, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+		self::assertStringNotContainsString(TokenFeedFixture::TOKEN, $serialized . print_r($feeds, true));
 	}
 
 	public function testUnusedCalendarSharesKeepAllSevenMeetingsIncludingTheEarliest(): void {

@@ -1,0 +1,22 @@
+{
+	"4.8.0": {
+		"major": 35,
+		"collectives": {
+			"version": "4.8.0",
+			"url": "https://github.com/nextcloud/collectives/archive/refs/tags/v4.8.0.tar.gz",
+			"sha256": "10a8e5dd74bdf234df3563768186666899d3afb7118e545ce705260bb925c101",
+			"packageSha256": "4670873ea11739918581daf32fa588897b4ff15057b40a4b0432c1d6a6d7ddce"
+		},
+		"composerLockSha256": "c4371f6e9f021e0edbf3610c19ea59f779b90c79dc84e5e60053fa8d8e5e6f13"
+	},
+	"4.9.0": {
+		"major": 35,
+		"collectives": {
+			"version": "4.9.0",
+			"url": "https://github.com/nextcloud/collectives/archive/refs/tags/v4.9.0.tar.gz",
+			"sha256": "3030c1dab7972b8f596a76c3c9a67f50d24f90d78fc0a57da90328d52d44db11",
+			"packageSha256": "fb3c3e12fe6279a6f3c28adc6676119c7c6bf6ed5560a51b881654212f82df4a"
+		},
+		"composerLockSha256": "dc9c5538d934dba3fc55f36a0eff169f7c218efcfcb9ac0478d2739390dc8aa9"
+	}
+}

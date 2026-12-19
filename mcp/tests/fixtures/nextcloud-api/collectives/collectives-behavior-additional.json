@@ -1,0 +1,2824 @@
+{
+    "4.8.0": {
+        "classes": {
+            "OCA\\Collectives\\Db\\Collective": {
+                "kind": "class",
+                "methods": {
+                    "__call": [
+                        "methodName",
+                        "args"
+                    ],
+                    "canEdit": [],
+                    "canShare": [],
+                    "columnToProperty": [
+                        "columnName"
+                    ],
+                    "fromParams": [
+                        "params"
+                    ],
+                    "fromRow": [
+                        "row"
+                    ],
+                    "getCanLeave": [],
+                    "getCircleId": [],
+                    "getEditPermissionLevel": [],
+                    "getFieldTypes": [],
+                    "getIsPageShare": [],
+                    "getLevel": [],
+                    "getMemberPermissions": [],
+                    "getModeratorPermissions": [],
+                    "getName": [],
+                    "getShareEditable": [],
+                    "getSharePageId": [],
+                    "getSharePermissionLevel": [],
+                    "getShareToken": [],
+                    "getUpdatedFields": [],
+                    "getUrlPath": [],
+                    "getUserFavoritePages": [],
+                    "getUserNotify": [],
+                    "getUserPageOrder": [],
+                    "getUserPermissions": [
+                        "isShare?"
+                    ],
+                    "getUserShowMembers": [],
+                    "getUserShowRecentPages": [],
+                    "isTrashed": [],
+                    "jsonSerialize": [],
+                    "memberCanEdit": [],
+                    "propertyToColumn": [
+                        "property"
+                    ],
+                    "resetUpdatedFields": [],
+                    "setCanLeave": [
+                        "canLeave"
+                    ],
+                    "setCircleId": [
+                        "circleId"
+                    ],
+                    "setIsPageShare": [
+                        "isPageShare"
+                    ],
+                    "setLevel": [
+                        "level"
+                    ],
+                    "setMemberPermissions": [
+                        "permissions"
+                    ],
+                    "setModeratorPermissions": [
+                        "permissions"
+                    ],
+                    "setName": [
+                        "name"
+                    ],
+                    "setPageMode": [
+                        "mode"
+                    ],
+                    "setShareEditable": [
+                        "shareEditable"
+                    ],
+                    "setSharePageId": [
+                        "sharePageId"
+                    ],
+                    "setShareToken": [
+                        "shareToken"
+                    ],
+                    "setUserFavoritePages": [
+                        "userFavoritePages"
+                    ],
+                    "setUserNotify": [
+                        "userNotify"
+                    ],
+                    "setUserPageOrder": [
+                        "userPageOrder"
+                    ],
+                    "setUserShowMembers": [
+                        "userShowMembers"
+                    ],
+                    "setUserShowRecentPages": [
+                        "userShowRecentPages"
+                    ],
+                    "slugify": [
+                        "attributeName"
+                    ],
+                    "updatePermissionLevel": [
+                        "level",
+                        "permission"
+                    ]
+                },
+                "types": {
+                    "__call": [
+                        "string",
+                        "array"
+                    ],
+                    "canEdit": [],
+                    "canShare": [],
+                    "columnToProperty": [
+                        "string"
+                    ],
+                    "fromParams": [
+                        "array"
+                    ],
+                    "fromRow": [
+                        "array"
+                    ],
+                    "getCanLeave": [],
+                    "getCircleId": [],
+                    "getEditPermissionLevel": [],
+                    "getFieldTypes": [],
+                    "getIsPageShare": [],
+                    "getLevel": [],
+                    "getMemberPermissions": [],
+                    "getModeratorPermissions": [],
+                    "getName": [],
+                    "getShareEditable": [],
+                    "getSharePageId": [],
+                    "getSharePermissionLevel": [],
+                    "getShareToken": [],
+                    "getUpdatedFields": [],
+                    "getUrlPath": [],
+                    "getUserFavoritePages": [],
+                    "getUserNotify": [],
+                    "getUserPageOrder": [],
+                    "getUserPermissions": [
+                        "bool"
+                    ],
+                    "getUserShowMembers": [],
+                    "getUserShowRecentPages": [],
+                    "isTrashed": [],
+                    "jsonSerialize": [],
+                    "memberCanEdit": [],
+                    "propertyToColumn": [
+                        "string"
+                    ],
+                    "resetUpdatedFields": [],
+                    "setCanLeave": [
+                        "bool"
+                    ],
+                    "setCircleId": [
+                        "string"
+                    ],
+                    "setIsPageShare": [
+                        "bool"
+                    ],
+                    "setLevel": [
+                        "int"
+                    ],
+                    "setMemberPermissions": [
+                        "int"
+                    ],
+                    "setModeratorPermissions": [
+                        "int"
+                    ],
+                    "setName": [
+                        "string"
+                    ],
+                    "setPageMode": [
+                        "int"
+                    ],
+                    "setShareEditable": [
+                        "bool"
+                    ],
+                    "setSharePageId": [
+                        "int"
+                    ],
+                    "setShareToken": [
+                        "string"
+                    ],
+                    "setUserFavoritePages": [
+                        "array"
+                    ],
+                    "setUserNotify": [
+                        "int"
+                    ],
+                    "setUserPageOrder": [
+                        "int"
+                    ],
+                    "setUserShowMembers": [
+                        "bool"
+                    ],
+                    "setUserShowRecentPages": [
+                        "bool"
+                    ],
+                    "slugify": [
+                        "string"
+                    ],
+                    "updatePermissionLevel": [
+                        "int",
+                        "int"
+                    ]
+                },
+                "constants": [
+                    "defaultPageMode",
+                    "defaultPageOrder",
+                    "defaultPermissions",
+                    "defaultShowMembers",
+                    "defaultShowRecentPages",
+                    "editPermissions",
+                    "pageModes",
+                    "pageOrders"
+                ],
+                "properties": [],
+                "fields": [
+                    "_fieldTypes",
+                    "canLeave",
+                    "circleUniqueId",
+                    "emoji",
+                    "id",
+                    "isPageShare",
+                    "level",
+                    "name",
+                    "pageMode",
+                    "permissions",
+                    "shareEditable",
+                    "sharePageId",
+                    "shareToken",
+                    "slug",
+                    "trashTimestamp",
+                    "userFavoritePages",
+                    "userNotify",
+                    "userPageOrder",
+                    "userShowMembers",
+                    "userShowRecentPages"
+                ],
+                "external": [
+                    "JsonSerializable"
+                ],
+                "publicFields": [
+                    "id"
+                ]
+            },
+            "OCA\\Collectives\\Db\\Page": {
+                "kind": "class",
+                "methods": {
+                    "__call": [
+                        "methodName",
+                        "args"
+                    ],
+                    "__construct": [],
+                    "columnToProperty": [
+                        "columnName"
+                    ],
+                    "fromParams": [
+                        "params"
+                    ],
+                    "fromRow": [
+                        "row"
+                    ],
+                    "getFieldTypes": [],
+                    "getUpdatedFields": [],
+                    "jsonSerialize": [],
+                    "propertyToColumn": [
+                        "property"
+                    ],
+                    "resetUpdatedFields": [],
+                    "slugify": [
+                        "attributeName"
+                    ]
+                },
+                "types": {
+                    "__call": [
+                        "string",
+                        "array"
+                    ],
+                    "__construct": [],
+                    "columnToProperty": [
+                        "string"
+                    ],
+                    "fromParams": [
+                        "array"
+                    ],
+                    "fromRow": [
+                        "array"
+                    ],
+                    "getFieldTypes": [],
+                    "getUpdatedFields": [],
+                    "jsonSerialize": [],
+                    "propertyToColumn": [
+                        "string"
+                    ],
+                    "resetUpdatedFields": [],
+                    "slugify": [
+                        "string"
+                    ]
+                },
+                "constants": [],
+                "properties": [],
+                "fields": [
+                    "_fieldTypes",
+                    "emoji",
+                    "fileId",
+                    "fullWidth",
+                    "id",
+                    "lastUserId",
+                    "slug",
+                    "subpageOrder",
+                    "tags",
+                    "trashTimestamp"
+                ],
+                "external": [
+                    "JsonSerializable"
+                ],
+                "publicFields": [
+                    "id"
+                ]
+            },
+            "OCA\\Collectives\\Db\\PageMapper": {
+                "kind": "class",
+                "methods": {
+                    "__construct": [
+                        "db"
+                    ],
+                    "deleteByFileId": [
+                        "fileId"
+                    ],
+                    "findByFileId": [
+                        "fileId",
+                        "trashed?"
+                    ],
+                    "findByFileIds": [
+                        "fileIds",
+                        "trashed?"
+                    ],
+                    "getAll": [],
+                    "restoreByFileId": [
+                        "fileId"
+                    ],
+                    "trashByFileId": [
+                        "fileId"
+                    ],
+                    "updateOrInsert": [
+                        "page"
+                    ]
+                },
+                "types": {
+                    "__construct": [
+                        "OCP\\IDBConnection"
+                    ],
+                    "deleteByFileId": [
+                        "int"
+                    ],
+                    "findByFileId": [
+                        "int",
+                        "bool"
+                    ],
+                    "findByFileIds": [
+                        "array",
+                        "bool"
+                    ],
+                    "getAll": [],
+                    "restoreByFileId": [
+                        "int"
+                    ],
+                    "trashByFileId": [
+                        "int"
+                    ],
+                    "updateOrInsert": [
+                        "OCA\\Collectives\\Db\\Page"
+                    ]
+                },
+                "constants": [],
+                "properties": [],
+                "fields": [],
+                "external": []
+            },
+            "OCA\\Collectives\\Model\\PageInfo": {
+                "kind": "class",
+                "methods": {
+                    "fromFile": [
+                        "file",
+                        "parentId",
+                        "lastUserId?",
+                        "lastUserDisplayName?",
+                        "emoji?",
+                        "subpageOrder?",
+                        "fullWidth?",
+                        "slug?",
+                        "tags?",
+                        "linkedPageIds?"
+                    ],
+                    "fromFileInfo": [
+                        "fileInfo",
+                        "parentId",
+                        "collectivePath?",
+                        "lastUserId?",
+                        "lastUserDisplayName?",
+                        "emoji?",
+                        "subpageOrder?",
+                        "fullWidth?",
+                        "slug?",
+                        "tags?",
+                        "linkedPageIds?"
+                    ],
+                    "getCollectiveNameWithEmoji": [],
+                    "getCollectivePath": [],
+                    "getEmoji": [],
+                    "getFileName": [],
+                    "getFilePath": [],
+                    "getFilePathString": [],
+                    "getId": [],
+                    "getLastUserDisplayName": [],
+                    "getLastUserId": [],
+                    "getLinkedPageIds": [],
+                    "getParentId": [],
+                    "getShareToken": [],
+                    "getSize": [],
+                    "getSlug": [],
+                    "getSubpageOrder": [],
+                    "getTags": [],
+                    "getTimestamp": [],
+                    "getTitle": [],
+                    "getTrashTimestamp": [],
+                    "getUrlPath": [],
+                    "isFullWidth": [],
+                    "jsonSerialize": [],
+                    "setCollectiveNameWithEmoji": [
+                        "collectiveNameWithEmoji"
+                    ],
+                    "setCollectivePath": [
+                        "collectivePath"
+                    ],
+                    "setEmoji": [
+                        "emoji"
+                    ],
+                    "setFileName": [
+                        "fileName"
+                    ],
+                    "setFilePath": [
+                        "filePath"
+                    ],
+                    "setFullWidth": [
+                        "fullWidth"
+                    ],
+                    "setId": [
+                        "id"
+                    ],
+                    "setLastUserDisplayName": [
+                        "lastUserDisplayName"
+                    ],
+                    "setLastUserId": [
+                        "lastUserId"
+                    ],
+                    "setLinkedPageIds": [
+                        "linkedPageIds"
+                    ],
+                    "setParentId": [
+                        "parentId"
+                    ],
+                    "setShareToken": [
+                        "shareToken"
+                    ],
+                    "setSize": [
+                        "size"
+                    ],
+                    "setSlug": [
+                        "slug"
+                    ],
+                    "setSubpageOrder": [
+                        "subpageOrder"
+                    ],
+                    "setTags": [
+                        "tags"
+                    ],
+                    "setTimestamp": [
+                        "timestamp"
+                    ],
+                    "setTitle": [
+                        "title"
+                    ],
+                    "setTrashTimestamp": [
+                        "trashTimestamp"
+                    ]
+                },
+                "types": {
+                    "fromFile": [
+                        "OCP\\Files\\File",
+                        "int",
+                        "?string",
+                        "?string",
+                        "?string",
+                        "?string",
+                        "?bool",
+                        "?string",
+                        "?string",
+                        "?array"
+                    ],
+                    "fromFileInfo": [
+                        "OCA\\Collectives\\Model\\CollectiveFileInfo",
+                        "int",
+                        "?string",
+                        "?string",
+                        "?string",
+                        "?string",
+                        "?string",
+                        "?bool",
+                        "?string",
+                        "?string",
+                        "?array"
+                    ],
+                    "getCollectiveNameWithEmoji": [],
+                    "getCollectivePath": [],
+                    "getEmoji": [],
+                    "getFileName": [],
+                    "getFilePath": [],
+                    "getFilePathString": [],
+                    "getId": [],
+                    "getLastUserDisplayName": [],
+                    "getLastUserId": [],
+                    "getLinkedPageIds": [],
+                    "getParentId": [],
+                    "getShareToken": [],
+                    "getSize": [],
+                    "getSlug": [],
+                    "getSubpageOrder": [],
+                    "getTags": [],
+                    "getTimestamp": [],
+                    "getTitle": [],
+                    "getTrashTimestamp": [],
+                    "getUrlPath": [],
+                    "isFullWidth": [],
+                    "jsonSerialize": [],
+                    "setCollectiveNameWithEmoji": [
+                        "string"
+                    ],
+                    "setCollectivePath": [
+                        "string"
+                    ],
+                    "setEmoji": [
+                        "?string"
+                    ],
+                    "setFileName": [
+                        "string"
+                    ],
+                    "setFilePath": [
+                        "string"
+                    ],
+                    "setFullWidth": [
+                        "bool"
+                    ],
+                    "setId": [
+                        "int"
+                    ],
+                    "setLastUserDisplayName": [
+                        "string"
+                    ],
+                    "setLastUserId": [
+                        "string"
+                    ],
+                    "setLinkedPageIds": [
+                        "array"
+                    ],
+                    "setParentId": [
+                        "int"
+                    ],
+                    "setShareToken": [
+                        "string"
+                    ],
+                    "setSize": [
+                        "int"
+                    ],
+                    "setSlug": [
+                        "?string"
+                    ],
+                    "setSubpageOrder": [
+                        "string"
+                    ],
+                    "setTags": [
+                        "string"
+                    ],
+                    "setTimestamp": [
+                        "int"
+                    ],
+                    "setTitle": [
+                        "string"
+                    ],
+                    "setTrashTimestamp": [
+                        "int"
+                    ]
+                },
+                "constants": [
+                    "INDEX_PAGE_TITLE",
+                    "SUFFIX"
+                ],
+                "properties": [],
+                "fields": [],
+                "external": [
+                    "JsonSerializable"
+                ]
+            },
+            "OCA\\Collectives\\Mount\\CollectiveFolderManager": {
+                "kind": "class",
+                "methods": {
+                    "__construct": [
+                        "rootFolder",
+                        "connection",
+                        "config",
+                        "userSession",
+                        "request",
+                        "l10nFactory",
+                        "mimeTypeLoader"
+                    ],
+                    "getFileCacheForCollective": [
+                        "collectiveId",
+                        "folderId"
+                    ],
+                    "getFolder": [
+                        "id"
+                    ],
+                    "getFolderFileCachePerCollectiveId": [
+                        "ids"
+                    ],
+                    "getMount": [
+                        "id",
+                        "mountPoint",
+                        "permissions",
+                        "cacheEntry?",
+                        "loader?",
+                        "user?"
+                    ],
+                    "getOrCreateFolder": [
+                        "id"
+                    ],
+                    "getRootFolder": [],
+                    "getRootPath": [],
+                    "initializeFolder": [
+                        "id",
+                        "lang",
+                        "name"
+                    ]
+                },
+                "types": {
+                    "__construct": [
+                        "OCP\\Files\\IRootFolder",
+                        "OCP\\IDBConnection",
+                        "OCP\\IConfig",
+                        "OCP\\IUserSession",
+                        "OCP\\IRequest",
+                        "OCP\\L10N\\IFactory",
+                        "OCP\\Files\\IMimeTypeLoader"
+                    ],
+                    "getFileCacheForCollective": [
+                        "int",
+                        "int"
+                    ],
+                    "getFolder": [
+                        "int"
+                    ],
+                    "getFolderFileCachePerCollectiveId": [
+                        "array"
+                    ],
+                    "getMount": [
+                        "int",
+                        "string",
+                        "int",
+                        "?OCP\\Files\\Cache\\ICacheEntry",
+                        "?OCP\\Files\\Storage\\IStorageFactory",
+                        "?OCP\\IUser"
+                    ],
+                    "getOrCreateFolder": [
+                        "int"
+                    ],
+                    "getRootFolder": [],
+                    "getRootPath": [],
+                    "initializeFolder": [
+                        "int",
+                        "string",
+                        "string"
+                    ]
+                },
+                "constants": [],
+                "properties": [],
+                "fields": [],
+                "external": []
+            },
+            "OCA\\Collectives\\Service\\CollectiveService": {
+                "kind": "class",
+                "methods": {
+                    "__construct": [
+                        "appManager",
+                        "collectiveMapper",
+                        "collectiveHelper",
+                        "collectiveFolderManager",
+                        "circleHelper",
+                        "shareService",
+                        "collectiveUserSettingsMapper",
+                        "pageMapper",
+                        "tagMapper",
+                        "l10n",
+                        "eventDispatcher",
+                        "nodeHelper",
+                        "slugger"
+                    ],
+                    "createCollective": [
+                        "userId",
+                        "userLang",
+                        "name",
+                        "emoji?"
+                    ],
+                    "deleteCollective": [
+                        "id",
+                        "userId",
+                        "deleteCircle"
+                    ],
+                    "findCollectiveByName": [
+                        "userId",
+                        "name"
+                    ],
+                    "findCollectiveByShare": [
+                        "shareToken"
+                    ],
+                    "getCollective": [
+                        "id",
+                        "userId"
+                    ],
+                    "getCollectiveFromTrash": [
+                        "id",
+                        "userId"
+                    ],
+                    "getCollectiveWithShare": [
+                        "id",
+                        "userId",
+                        "shareToken?"
+                    ],
+                    "getCollectives": [
+                        "userId"
+                    ],
+                    "getCollectivesTrash": [
+                        "userId"
+                    ],
+                    "getCollectivesWithShares": [
+                        "userId"
+                    ],
+                    "purgeCollective": [
+                        "collective"
+                    ],
+                    "restoreCollective": [
+                        "id",
+                        "userId"
+                    ],
+                    "setPageMode": [
+                        "id",
+                        "userId",
+                        "mode"
+                    ],
+                    "setPermissionLevel": [
+                        "id",
+                        "userId",
+                        "permissionLevel",
+                        "permission"
+                    ],
+                    "trashCollective": [
+                        "id",
+                        "userId"
+                    ],
+                    "updateCollective": [
+                        "id",
+                        "userId",
+                        "emoji?"
+                    ]
+                },
+                "types": {
+                    "__construct": [
+                        "OCP\\App\\IAppManager",
+                        "OCA\\Collectives\\Db\\CollectiveMapper",
+                        "OCA\\Collectives\\Service\\CollectiveHelper",
+                        "OCA\\Collectives\\Mount\\CollectiveFolderManager",
+                        "OCA\\Collectives\\Service\\CircleHelper",
+                        "OCA\\Collectives\\Service\\CollectiveShareService",
+                        "OCA\\Collectives\\Db\\CollectiveUserSettingsMapper",
+                        "OCA\\Collectives\\Db\\PageMapper",
+                        "OCA\\Collectives\\Db\\TagMapper",
+                        "OCP\\IL10N",
+                        "OCP\\EventDispatcher\\IEventDispatcher",
+                        "OCA\\Collectives\\Fs\\NodeHelper",
+                        "Symfony\\Component\\String\\Slugger\\SluggerInterface"
+                    ],
+                    "createCollective": [
+                        "string",
+                        "string",
+                        "string",
+                        "?string"
+                    ],
+                    "deleteCollective": [
+                        "int",
+                        "string",
+                        "bool"
+                    ],
+                    "findCollectiveByName": [
+                        "string",
+                        "string"
+                    ],
+                    "findCollectiveByShare": [
+                        "string"
+                    ],
+                    "getCollective": [
+                        "int",
+                        "string"
+                    ],
+                    "getCollectiveFromTrash": [
+                        "int",
+                        "string"
+                    ],
+                    "getCollectiveWithShare": [
+                        "int",
+                        "string",
+                        "?string"
+                    ],
+                    "getCollectives": [
+                        "string"
+                    ],
+                    "getCollectivesTrash": [
+                        "string"
+                    ],
+                    "getCollectivesWithShares": [
+                        "string"
+                    ],
+                    "purgeCollective": [
+                        "OCA\\Collectives\\Db\\Collective"
+                    ],
+                    "restoreCollective": [
+                        "int",
+                        "string"
+                    ],
+                    "setPageMode": [
+                        "int",
+                        "string",
+                        "int"
+                    ],
+                    "setPermissionLevel": [
+                        "int",
+                        "string",
+                        "int",
+                        "int"
+                    ],
+                    "trashCollective": [
+                        "int",
+                        "string"
+                    ],
+                    "updateCollective": [
+                        "int",
+                        "string",
+                        "?string"
+                    ]
+                },
+                "constants": [],
+                "properties": [],
+                "fields": [
+                    "circleHelper",
+                    "collectiveMapper"
+                ],
+                "external": []
+            },
+            "OCA\\Collectives\\Service\\PageService": {
+                "kind": "class",
+                "methods": {
+                    "__construct": [
+                        "appManager",
+                        "pageMapper",
+                        "nodeHelper",
+                        "collectiveService",
+                        "userFolderHelper",
+                        "userManager",
+                        "container",
+                        "sessionService",
+                        "slugger",
+                        "tagMapper",
+                        "pageLinkMapper",
+                        "pageInfoTreeBuilderFactory",
+                        "notificationService"
+                    ],
+                    "addTag": [
+                        "collectiveId",
+                        "id",
+                        "tagId",
+                        "userId"
+                    ],
+                    "copy": [
+                        "collectiveId",
+                        "id",
+                        "parentId",
+                        "title",
+                        "index",
+                        "userId"
+                    ],
+                    "copyToCollective": [
+                        "collectiveId",
+                        "id",
+                        "newCollectiveId",
+                        "parentId",
+                        "index",
+                        "userId"
+                    ],
+                    "create": [
+                        "collectiveId",
+                        "parentId",
+                        "title",
+                        "templateId",
+                        "userId",
+                        "defaultTitle?"
+                    ],
+                    "createBase": [
+                        "collectiveId",
+                        "parentId",
+                        "title",
+                        "templateId",
+                        "userId",
+                        "defaultTitle?",
+                        "content?"
+                    ],
+                    "delete": [
+                        "collectiveId",
+                        "id",
+                        "userId"
+                    ],
+                    "find": [
+                        "collectiveId",
+                        "id",
+                        "userId"
+                    ],
+                    "findAll": [
+                        "collectiveId",
+                        "userId"
+                    ],
+                    "findAllTrash": [
+                        "collectiveId",
+                        "userId"
+                    ],
+                    "findByFile": [
+                        "collectiveId",
+                        "file",
+                        "userId"
+                    ],
+                    "findByFileId": [
+                        "collectiveId",
+                        "fileId",
+                        "userId",
+                        "parentId?"
+                    ],
+                    "findByPath": [
+                        "collectiveId",
+                        "path",
+                        "userId",
+                        "parentId?"
+                    ],
+                    "findByString": [
+                        "collectiveId",
+                        "search",
+                        "userId"
+                    ],
+                    "findChildren": [
+                        "collectiveId",
+                        "parentId",
+                        "userId"
+                    ],
+                    "getCollectiveFolder": [
+                        "collectiveId",
+                        "userId"
+                    ],
+                    "getFolder": [
+                        "collectiveId",
+                        "fileId",
+                        "userId"
+                    ],
+                    "getIndexPageFile": [
+                        "folder"
+                    ],
+                    "getOrCreate": [
+                        "collectiveId",
+                        "parentId",
+                        "title",
+                        "userId"
+                    ],
+                    "getPageFile": [
+                        "collectiveId",
+                        "fileId",
+                        "userId"
+                    ],
+                    "getPageLink": [
+                        "collectiveUrlPath",
+                        "pageInfo",
+                        "withFileId?",
+                        "forceNoSlug?"
+                    ],
+                    "getPagesFromFolder": [
+                        "collectiveId",
+                        "folder",
+                        "userId",
+                        "recurse?",
+                        "forceIndex?",
+                        "parentPageId?"
+                    ],
+                    "initSubFolder": [
+                        "file"
+                    ],
+                    "isPageInPageFolder": [
+                        "collectiveId",
+                        "parentId",
+                        "pageId",
+                        "userId"
+                    ],
+                    "move": [
+                        "collectiveId",
+                        "id",
+                        "parentId",
+                        "title",
+                        "index",
+                        "userId"
+                    ],
+                    "moveToCollective": [
+                        "collectiveId",
+                        "id",
+                        "newCollectiveId",
+                        "parentId",
+                        "index",
+                        "userId"
+                    ],
+                    "notifyContentChange": [
+                        "file",
+                        "collective",
+                        "userId"
+                    ],
+                    "pageToSubFolder": [
+                        "collectiveId",
+                        "pageId",
+                        "userId"
+                    ],
+                    "removeTag": [
+                        "collectiveId",
+                        "id",
+                        "tagId",
+                        "userId"
+                    ],
+                    "restore": [
+                        "collectiveId",
+                        "id",
+                        "userId"
+                    ],
+                    "setEmoji": [
+                        "collectiveId",
+                        "id",
+                        "emoji",
+                        "userId"
+                    ],
+                    "setFullWidth": [
+                        "collectiveId",
+                        "id",
+                        "userId",
+                        "fullWidth"
+                    ],
+                    "setLastUser": [
+                        "fileId",
+                        "userId"
+                    ],
+                    "setSubpageOrder": [
+                        "collectiveId",
+                        "id",
+                        "subpageOrder",
+                        "userId"
+                    ],
+                    "touch": [
+                        "collectiveId",
+                        "id",
+                        "userId"
+                    ],
+                    "trash": [
+                        "collectiveId",
+                        "id",
+                        "userId",
+                        "direct?",
+                        "folder?"
+                    ],
+                    "verifyEditPermissions": [
+                        "collectiveId",
+                        "userId"
+                    ]
+                },
+                "types": {
+                    "__construct": [
+                        "OCP\\App\\IAppManager",
+                        "OCA\\Collectives\\Db\\PageMapper",
+                        "OCA\\Collectives\\Fs\\NodeHelper",
+                        "OCA\\Collectives\\Service\\CollectiveServiceBase",
+                        "OCA\\Collectives\\Fs\\UserFolderHelper",
+                        "OCP\\IUserManager",
+                        "Psr\\Container\\ContainerInterface",
+                        "OCA\\Collectives\\Service\\SessionService",
+                        "Symfony\\Component\\String\\Slugger\\SluggerInterface",
+                        "OCA\\Collectives\\Db\\TagMapper",
+                        "OCA\\Collectives\\Db\\PageLinkMapper",
+                        "OCA\\Collectives\\Service\\PageInfoTreeBuilderFactory",
+                        "OCA\\Collectives\\Service\\NotificationService"
+                    ],
+                    "addTag": [
+                        "int",
+                        "int",
+                        "int",
+                        "string"
+                    ],
+                    "copy": [
+                        "int",
+                        "int",
+                        "?int",
+                        "?string",
+                        "int",
+                        "string"
+                    ],
+                    "copyToCollective": [
+                        "int",
+                        "int",
+                        "int",
+                        "?int",
+                        "int",
+                        "string"
+                    ],
+                    "create": [
+                        "int",
+                        "int",
+                        "string",
+                        "?int",
+                        "string",
+                        "?string"
+                    ],
+                    "createBase": [
+                        "int",
+                        "int",
+                        "string",
+                        "?int",
+                        "string",
+                        "?string",
+                        "?string"
+                    ],
+                    "delete": [
+                        "int",
+                        "int",
+                        "string"
+                    ],
+                    "find": [
+                        "int",
+                        "int",
+                        "string"
+                    ],
+                    "findAll": [
+                        "int",
+                        "string"
+                    ],
+                    "findAllTrash": [
+                        "int",
+                        "string"
+                    ],
+                    "findByFile": [
+                        "int",
+                        "OCP\\Files\\File",
+                        "string"
+                    ],
+                    "findByFileId": [
+                        "int",
+                        "int",
+                        "string",
+                        "?int"
+                    ],
+                    "findByPath": [
+                        "int",
+                        "string",
+                        "string",
+                        "?int"
+                    ],
+                    "findByString": [
+                        "int",
+                        "string",
+                        "string"
+                    ],
+                    "findChildren": [
+                        "int",
+                        "int",
+                        "string"
+                    ],
+                    "getCollectiveFolder": [
+                        "int",
+                        "string"
+                    ],
+                    "getFolder": [
+                        "int",
+                        "int",
+                        "string"
+                    ],
+                    "getIndexPageFile": [
+                        "OCP\\Files\\Folder"
+                    ],
+                    "getOrCreate": [
+                        "int",
+                        "int",
+                        "string",
+                        "string"
+                    ],
+                    "getPageFile": [
+                        "int",
+                        "int",
+                        "string"
+                    ],
+                    "getPageLink": [
+                        "string",
+                        "OCA\\Collectives\\Model\\PageInfo",
+                        "bool",
+                        "bool"
+                    ],
+                    "getPagesFromFolder": [
+                        "int",
+                        "OCP\\Files\\Folder",
+                        "string",
+                        "bool",
+                        "bool",
+                        "int"
+                    ],
+                    "initSubFolder": [
+                        "OCP\\Files\\File"
+                    ],
+                    "isPageInPageFolder": [
+                        "int",
+                        "int",
+                        "int",
+                        "string"
+                    ],
+                    "move": [
+                        "int",
+                        "int",
+                        "?int",
+                        "?string",
+                        "int",
+                        "string"
+                    ],
+                    "moveToCollective": [
+                        "int",
+                        "int",
+                        "int",
+                        "?int",
+                        "int",
+                        "string"
+                    ],
+                    "notifyContentChange": [
+                        "OCP\\Files\\File",
+                        "OCA\\Collectives\\Db\\Collective",
+                        "string"
+                    ],
+                    "pageToSubFolder": [
+                        "int",
+                        "int",
+                        "string"
+                    ],
+                    "removeTag": [
+                        "int",
+                        "int",
+                        "int",
+                        "string"
+                    ],
+                    "restore": [
+                        "int",
+                        "int",
+                        "string"
+                    ],
+                    "setEmoji": [
+                        "int",
+                        "int",
+                        "?string",
+                        "string"
+                    ],
+                    "setFullWidth": [
+                        "int",
+                        "int",
+                        "string",
+                        "bool"
+                    ],
+                    "setLastUser": [
+                        "int",
+                        "string"
+                    ],
+                    "setSubpageOrder": [
+                        "int",
+                        "int",
+                        "?string",
+                        "string"
+                    ],
+                    "touch": [
+                        "int",
+                        "int",
+                        "string"
+                    ],
+                    "trash": [
+                        "int",
+                        "int",
+                        "string",
+                        "bool",
+                        "?OCP\\Files\\Folder"
+                    ],
+                    "verifyEditPermissions": [
+                        "int",
+                        "string"
+                    ]
+                },
+                "constants": [],
+                "properties": [],
+                "fields": [],
+                "external": []
+            },
+            "OCA\\Collectives\\Service\\SearchService": {
+                "kind": "class",
+                "methods": {
+                    "__construct": [
+                        "indexer",
+                        "searcher",
+                        "collectiveFolderManager"
+                    ],
+                    "indexCollective": [
+                        "collective",
+                        "incremental?"
+                    ],
+                    "rankByBigrams": [
+                        "query",
+                        "files"
+                    ],
+                    "searchCollective": [
+                        "collective",
+                        "query"
+                    ]
+                },
+                "types": {
+                    "__construct": [
+                        "OCA\\Collectives\\Search\\FileSearch\\FileIndexer",
+                        "OCA\\Collectives\\Search\\FileSearch\\FileSearcher",
+                        "OCA\\Collectives\\Mount\\CollectiveFolderManager"
+                    ],
+                    "indexCollective": [
+                        "OCA\\Collectives\\Db\\Collective",
+                        ""
+                    ],
+                    "rankByBigrams": [
+                        "string",
+                        "array"
+                    ],
+                    "searchCollective": [
+                        "OCA\\Collectives\\Db\\Collective",
+                        "string"
+                    ]
+                },
+                "constants": [],
+                "properties": [],
+                "fields": [],
+                "external": []
+            }
+        },
+        "returns": {
+            "OCA\\Collectives\\Service\\CollectiveService::getCollectives": "array",
+            "OCA\\Collectives\\Service\\CollectiveService::getCollective": "OCA\\Collectives\\Db\\Collective",
+            "OCA\\Collectives\\Service\\PageService::getFolder": "OCP\\Files\\Folder",
+            "OCA\\Collectives\\Service\\PageService::find": "OCA\\Collectives\\Model\\PageInfo",
+            "OCA\\Collectives\\Service\\PageService::getPageFile": "OCP\\Files\\File",
+            "OCA\\Collectives\\Service\\PageService::verifyEditPermissions": "void",
+            "OCA\\Collectives\\Service\\PageService::create": "OCA\\Collectives\\Model\\PageInfo",
+            "OCA\\Collectives\\Service\\PageService::move": "OCA\\Collectives\\Model\\PageInfo",
+            "OCA\\Collectives\\Db\\Collective::canEdit": "bool",
+            "OCA\\Collectives\\Db\\Collective::getName": "string",
+            "OCA\\Collectives\\Db\\Collective::jsonSerialize": "array",
+            "OCA\\Collectives\\Model\\PageInfo::jsonSerialize": "array",
+            "OCA\\Collectives\\Service\\SearchService::searchCollective": "array"
+        },
+        "sha256": "10a8e5dd74bdf234df3563768186666899d3afb7118e545ce705260bb925c101",
+        "nextcloud": {
+            "min": 33,
+            "max": 35
+        },
+        "methods": {
+            "Service/PageService.php::verifyEditPermissions": "function verifyEditPermissions(int $collectiveId, string $userId): void {\n\t\tif (!$this->getCollective($collectiveId, $userId)->canEdit()) {\n\t\t\tthrow new NotPermittedException('Not allowed to edit collective');\n\t\t}\n\t}",
+            "Service/PageService.php::getPageFile": "function getPageFile(int $collectiveId, int $fileId, string $userId): File {\n\t\t$collectiveFolder = $this->getCollectiveFolder($collectiveId, $userId);\n\t\treturn $this->nodeHelper->getFileById($collectiveFolder, $fileId);\n\t}",
+            "Service/PageService.php::getFolder": "function getFolder(int $collectiveId, int $fileId, string $userId): Folder {\n\t\t$collectiveFolder = $this->getCollectiveFolder($collectiveId, $userId);\n\t\tif ($fileId === 0) {\n\t\t\treturn $collectiveFolder;\n\t\t}\n\n\t\t$file = $this->nodeHelper->getFileById($collectiveFolder, $fileId);\n\t\tif (!($file->getParent() instanceof Folder)) {\n\t\t\tthrow new NotFoundException('Error getting parent folder for file ' . $fileId . ' in collective ' . $collectiveId);\n\t\t}\n\n\t\treturn $file->getParent();\n\t}",
+            "Service/PageService.php::getPagesFromFolder": "function getPagesFromFolder(int $collectiveId, Folder $folder, string $userId, bool $recurse = false, bool $forceIndex = false, int $parentPageId = 0): array {\n\t\t$builder = $this->pageInfoTreeBuilderFactory->create($collectiveId, $folder, $userId, $recurse, $forceIndex);\n\t\t$pageInfos = [];\n\t\t$builder->build($folder->getId(), $parentPageId, $pageInfos);\n\n\t\treturn $pageInfos;\n\t}",
+            "Service/PageService.php::findAll": "function findAll(int $collectiveId, string $userId): array {\n\t\tif ($this->allPageInfos === null || $this->collective->getId() !== $collectiveId) {\n\t\t\t$folder = $this->getCollectiveFolder($collectiveId, $userId);\n\t\t\ttry {\n\t\t\t\t$this->allPageInfos = $this->getPagesFromFolder($collectiveId, $folder, $userId, true, true);\n\t\t\t} catch (FilesNotFoundException $e) {\n\t\t\t\tthrow new NotFoundException($e->getMessage(), 0, $e);\n\t\t\t}\n\t\t}\n\n\t\treturn $this->allPageInfos;\n\t}",
+            "Service/PageService.php::createBase": "function createBase(int $collectiveId, int $parentId, string $title, ?int $templateId, string $userId, ?string $defaultTitle = null, ?string $content = null): PageInfo {\n\t\t$this->verifyEditPermissions($collectiveId, $userId);\n\t\tif ($parentId === 0) {\n\t\t\t$collectiveFolder = $this->getCollectiveFolder($collectiveId, $userId);\n\t\t\t$parentId = self::getIndexPageFile($collectiveFolder)->getId();\n\t\t}\n\t\t$folder = $this->getFolder($collectiveId, $parentId, $userId);\n\t\t$parentFile = $this->nodeHelper->getFileById($folder, $parentId);\n\t\t$folder = $this->initSubFolder($parentFile);\n\t\t$safeTitle = $this->nodeHelper->sanitiseFilename($title, $defaultTitle ?: self::DEFAULT_PAGE_TITLE);\n\t\t$filename = NodeHelper::generateFilename($folder, $safeTitle, PageInfo::SUFFIX);\n\n\t\tif ($templateId) {\n\t\t\tif (!$this->isInTemplateFolder($collectiveId, $templateId, $userId)) {\n\t\t\t\tthrow new NotFoundException('Template ' . $templateId . ' not found in collective ' . $collectiveId);\n\t\t\t}\n\t\t\treturn $this->copy($collectiveId, $templateId, $parentId, $safeTitle, 0, $userId);\n\t\t}\n\n\t\treturn $this->newPage($collectiveId, $folder, $filename, $userId, $title, $content);\n\t}",
+            "Service/PageService.php::create": "function create(int $collectiveId, int $parentId, string $title, ?int $templateId, string $userId, ?string $defaultTitle = null): PageInfo {\n\t\t$pageInfo = $this->createBase($collectiveId, $parentId, $title, $templateId, $userId, $defaultTitle);\n\t\t$parentPageInfo = $this->addToSubpageOrder($collectiveId, $parentId, $pageInfo->getId(), 0, $userId);\n\t\t$this->notifyPush(['collectiveId' => $collectiveId, 'pages' => [$pageInfo, $parentPageInfo]]);\n\t\treturn $pageInfo;\n\t}",
+            "Service/PageService.php::move": "function move(int $collectiveId, int $id, ?int $parentId, ?string $title, int $index, string $userId): PageInfo {\n\t\t$this->verifyEditPermissions($collectiveId, $userId);\n\t\t$collectiveFolder = $this->getCollectiveFolder($collectiveId, $userId);\n\t\t$file = $this->nodeHelper->getFileById($collectiveFolder, $id);\n\t\t$oldParentId = $this->getParentPageId($file);\n\t\t$parentId = $parentId ?: $oldParentId;\n\n\t\t$newFile = $this->moveOrCopyPage($collectiveFolder, $file, $parentId, $title, false);\n\t\tif (!$newFile) {\n\t\t\treturn $this->getPageByFile($file);\n\t\t}\n\n\t\t$newPageInfo = $this->getPageByFile($newFile);\n\t\t$slug = $this->slugger->slug($newPageInfo->getTitle())->toString();\n\t\ttry {\n\t\t\t$this->updatePage($collectiveId, $newFile->getId(), $userId, null, null, $slug);\n\t\t} catch (InvalidPathException|FilesNotFoundException $e) {\n\t\t\tthrow new NotFoundException($e->getMessage(), 0, $e);\n\t\t}\n\n\t\t$newPageInfo = $this->getPageByFile($newFile);\n\t\tif ($oldParentId !== $parentId) {\n\t\t\t// Page got moved: remove from subpage order of old parent page, add to new\n\t\t\t$oldParentPageInfo = $this->removeFromSubpageOrder($collectiveId, $oldParentId, $id, $userId);\n\t\t\t$newParentPageInfo = $this->addToSubpageOrder($collectiveId, $parentId, $newFile->getId(), $index, $userId);\n\t\t\t$this->notifyPush(['collectiveId' => $collectiveId, 'pages' => [$newPageInfo, $oldParentPageInfo, $newParentPageInfo]]);\n\t\t} else {\n\t\t\t$this->notifyPush(['collectiveId' => $collectiveId, 'pages' => [$newPageInfo]]);\n\t\t}\n\n\t\t$collective = $this->getCollective($collectiveId, $userId);\n\t\t$this->notificationService->notifyMembers($collective, $newPageInfo, Notifier::SUBJECT_PAGE_UPDATED, $userId, $this->getPageLink($collective->getUrlPath(), $newPageInfo));\n\n\t\treturn $newPageInfo;\n\t}",
+            "Service/PageService.php::find": "function find(int $collectiveId, int $id, string $userId): PageInfo {\n\t\t$folder = $this->getCollectiveFolder($collectiveId, $userId);\n\t\treturn $this->getPageByFile($this->nodeHelper->getFileById($folder, $id));\n\t}",
+            "Service/PageService.php::getPageByFile": "function getPageByFile(File $file, ?Node $parent = null): PageInfo {\n\t\ttry {\n\t\t\t$page = $this->pageMapper->findByFileId($file->getId());\n\t\t} catch (InvalidPathException|FilesNotFoundException $e) {\n\t\t\tthrow new NotFoundException($e->getMessage(), 0, $e);\n\t\t}\n\t\t$lastUserId = $page?->getLastUserId();\n\t\t$emoji = $page?->getEmoji();\n\t\t$subpageOrder = $page?->getSubpageOrder();\n\t\t$fullWidth = $page !== null && $page->getFullWidth();\n\t\t$slug = $page?->getSlug();\n\t\t$tags = $page?->getTags();\n\t\t$linkedPageIds = ($page !== null) ? $this->pageLinkMapper->findByPageId($page->getFileId()) : null;\n\t\t$pageInfo = new PageInfo();\n\t\ttry {\n\t\t\t$pageInfo->fromFile($file,\n\t\t\t\t$this->getParentPageId($file, $parent),\n\t\t\t\t$lastUserId,\n\t\t\t\t$lastUserId ? $this->userManager->getDisplayName($lastUserId) : null,\n\t\t\t\t$emoji,\n\t\t\t\t$subpageOrder,\n\t\t\t\t$fullWidth,\n\t\t\t\t$slug,\n\t\t\t\t$tags,\n\t\t\t\t$linkedPageIds);\n\t\t} catch (FilesNotFoundException|InvalidPathException $e) {\n\t\t\tthrow new NotFoundException($e->getMessage(), 0, $e);\n\t\t}\n\n\t\treturn $pageInfo;\n\t}",
+            "Service/PageService.php::getParentPageId": "function getParentPageId(File $file, ?Node $parent = null): int {\n\t\ttry {\n\t\t\tif (NodeHelper::isLandingPage($file)) {\n\t\t\t\t// Return `0` for landing page\n\t\t\t\treturn 0;\n\t\t\t}\n\n\t\t\t$parent ??= $file->getParent();\n\n\t\t\tif (NodeHelper::isIndexPage($file)) {\n\t\t\t\t// Go down two levels if index page but not landing page\n\t\t\t\treturn self::getIndexPageFile($parent->getParent())->getId();\n\t\t\t}\n\n\t\t\treturn self::getIndexPageFile($parent)->getId();\n\t\t} catch (InvalidPathException|FilesNotFoundException $e) {\n\t\t\tthrow new NotFoundException($e->getMessage(), 0, $e);\n\t\t}\n\t}",
+            "Service/PageService.php::getIndexPageFile": "function getIndexPageFile(Folder $folder): File {\n\t\ttry {\n\t\t\t$file = $folder->get(PageInfo::INDEX_PAGE_TITLE . PageInfo::SUFFIX);\n\t\t} catch (FilesNotFoundException $e) {\n\t\t\tthrow new NotFoundException($e->getMessage(), 0, $e);\n\t\t}\n\n\t\tif (!($file instanceof File)) {\n\t\t\tthrow new NotFoundException('Failed to get index page');\n\t\t}\n\n\t\treturn $file;\n\t}",
+            "Service/CollectiveServiceBase.php::getCollective": "function getCollective(int $id, string $userId): Collective {\n\t\tif (null === $collective = $this->collectiveMapper->findByIdAndUser($id, $userId)) {\n\t\t\tthrow new NotFoundException('Collective not found: ' . $id);\n\t\t}\n\t\t$collective->setName($this->collectiveMapper->circleIdToName($collective->getCircleId(), $userId));\n\t\t$collective->setLevel($this->circleHelper->getLevel($collective->getCircleId(), $userId));\n\n\t\treturn $collective;\n\t}",
+            "Service/CollectiveService.php::getCollectives": "function getCollectives(string $userId): array {\n\t\treturn $this->collectiveHelper->getCollectivesForUser($userId);\n\t}",
+            "Service/SearchService.php::searchCollective": "function searchCollective(Collective $collective, string $query): array {\n\t\treturn $this->searcher->search($collective->getId(), $query);\n\t}",
+            "Fs/UserFolderHelper.php::getUserFolderSetting": "function getUserFolderSetting(string $userId): string {\n\t\t$defaultUserFolder = $this->appConfig->getValueString('collectives', ConfigLexicon::DEFAULT_USER_FOLDER, '');\n\t\t// Get collectives user folder from settings and default to translated 'Collectives'\n\t\t$userCollectivesPath = $this->userConfig->getValueString($userId, 'collectives', ConfigLexicon::USER_FOLDER, $defaultUserFolder);\n\t\tif ($userCollectivesPath === '') {\n\t\t\t$user = $this->userManager->get($userId);\n\t\t\t$userLang = $this->l10nFactory->getUserLanguage($user);\n\t\t\t$l10n = $this->l10nFactory->get('collectives', $userLang);\n\t\t\t$userCollectivesPath = DIRECTORY_SEPARATOR . '.' . $l10n->t('Collectives');\n\t\t\t$this->userConfig->setValueString($userId, 'collectives', ConfigLexicon::USER_FOLDER, $userCollectivesPath);\n\t\t}\n\n\t\treturn $userCollectivesPath;\n\t}",
+            "Fs/UserFolderHelper.php::get": "function get(string $userId): Folder {\n\t\t$userHomeFolder = $this->rootFolder->getUserFolder($userId);\n\t\t$userCollectivesPath = $this->getUserFolderSetting($userId);\n\t\ttry {\n\t\t\t/** @var Folder $userCollectivesFolder */\n\t\t\t$userCollectivesFolder = $userHomeFolder->get($userCollectivesPath);\n\t\t} catch (NotFoundException) {\n\t\t\tOC_Util::setupFS($userId);\n\t\t\t/** @var Folder $userCollectivesFolder */\n\t\t\t$userCollectivesFolder = $userHomeFolder->get($userCollectivesPath);\n\t\t}\n\t\treturn $userCollectivesFolder;\n\t}",
+            "Listeners/NodeWrittenListener.php::handle": "function handle(Event $event): void {\n\t\tif (!($event instanceof NodeWrittenEvent)) {\n\t\t\treturn;\n\t\t}\n\t\t$node = $event->getNode();\n\t\t$storage = $node->getStorage();\n\t\tif (!($node instanceof File)\n\t\t\t|| $node->getMimeType() !== 'text/markdown'\n\t\t\t|| !$node->getStorage()->instanceOfStorage(CollectiveStorage::class)) {\n\t\t\treturn;\n\t\t}\n\n\t\t/** @var CollectiveStorage $storage */\n\t\t$collectiveId = $storage->getFolderId();\n\t\t$collective = $this->collectiveMapper->idToCollective($collectiveId);\n\n\t\t$linkedPageIds = MarkdownHelper::getLinkedPageIds($collective, $node->getContent(), $this->config->getSystemValue('trusted_domains', []));\n\t\t$this->pageLinkMapper->updateByPageId($node->getId(), $linkedPageIds);\n\n\t\t$userId = $this->userSession->getUser()?->getUID();\n\t\tif ($userId) {\n\t\t\t$this->pageService->notifyContentChange($node, $collective, $userId);\n\t\t\t$this->pageService->setLastUser($node->getId(), $userId);\n\t\t}\n\t}",
+            "Model/PageInfo.php::jsonSerialize": "function jsonSerialize(): array {\n\t\treturn [\n\t\t\t'id' => $this->id,\n\t\t\t'slug' => $this->slug,\n\t\t\t'lastUserId' => $this->lastUserId,\n\t\t\t'lastUserDisplayName' => $this->lastUserDisplayName,\n\t\t\t'emoji' => $this->emoji,\n\t\t\t'subpageOrder' => json_decode($this->subpageOrder ?? '[]', true, 512, JSON_THROW_ON_ERROR),\n\t\t\t'isFullWidth' => $this->fullWidth,\n\t\t\t'tags' => json_decode($this->tags ?? '[]', true, 512, JSON_THROW_ON_ERROR),\n\t\t\t'trashTimestamp' => $this->trashTimestamp,\n\t\t\t'title' => $this->title,\n\t\t\t'timestamp' => $this->timestamp,\n\t\t\t'size' => $this->size,\n\t\t\t'fileName' => $this->fileName,\n\t\t\t'filePath' => $this->filePath,\n\t\t\t'filePathString' => $this->getFilePathString(),\n\t\t\t'collectivePath' => $this->collectivePath,\n\t\t\t'collectiveNameWithEmoji' => $this->collectiveNameWithEmoji,\n\t\t\t'parentId' => $this->parentId,\n\t\t\t'shareToken' => $this->shareToken,\n\t\t\t'linkedPageIds' => $this->linkedPageIds,\n\t\t];\n\t}",
+            "Db/Collective.php::canEdit": "function canEdit(): bool {\n\t\treturn $this->level >= $this->getEditPermissionLevel();\n\t}",
+            "Db/Collective.php::jsonSerialize": "function jsonSerialize(): array {\n\t\treturn [\n\t\t\t'id' => $this->id,\n\t\t\t'slug' => $this->slug,\n\t\t\t'circleId' => $this->circleUniqueId,\n\t\t\t'emoji' => $this->emoji,\n\t\t\t'trashTimestamp' => $this->trashTimestamp,\n\t\t\t'pageMode' => $this->pageMode,\n\t\t\t'name' => $this->name,\n\t\t\t'level' => $this->level,\n\t\t\t'editPermissionLevel' => $this->getEditPermissionLevel(),\n\t\t\t'sharePermissionLevel' => $this->getSharePermissionLevel(),\n\t\t\t'canEdit' => $this->canEdit(),\n\t\t\t'canShare' => $this->canShare(),\n\t\t\t'shareToken' => $this->shareToken,\n\t\t\t'isPageShare' => $this->isPageShare,\n\t\t\t'sharePageId' => $this->sharePageId,\n\t\t\t'shareEditable' => $this->canEdit() && $this->shareEditable,\n\t\t\t'userPageOrder' => $this->userPageOrder,\n\t\t\t'userShowMembers' => $this->userShowMembers,\n\t\t\t'userShowRecentPages' => $this->userShowRecentPages,\n\t\t\t'userFavoritePages' => $this->userFavoritePages,\n\t\t\t'userNotify' => $this->userNotify,\n\t\t\t'canLeave' => $this->getCanLeave(),\n\t\t];\n\t}"
+        }
+    },
+    "4.9.0": {
+        "classes": {
+            "OCA\\Collectives\\Db\\Collective": {
+                "kind": "class",
+                "methods": {
+                    "__call": [
+                        "methodName",
+                        "args"
+                    ],
+                    "canEdit": [],
+                    "canShare": [],
+                    "columnToProperty": [
+                        "columnName"
+                    ],
+                    "fromParams": [
+                        "params"
+                    ],
+                    "fromRow": [
+                        "row"
+                    ],
+                    "getCanLeave": [],
+                    "getCircleId": [],
+                    "getEditPermissionLevel": [],
+                    "getFieldTypes": [],
+                    "getIsPageShare": [],
+                    "getLevel": [],
+                    "getMemberPermissions": [],
+                    "getModeratorPermissions": [],
+                    "getName": [],
+                    "getShareEditable": [],
+                    "getSharePageId": [],
+                    "getSharePermissionLevel": [],
+                    "getShareToken": [],
+                    "getUpdatedFields": [],
+                    "getUrlPath": [],
+                    "getUserFavoritePages": [],
+                    "getUserNotify": [],
+                    "getUserPageOrder": [],
+                    "getUserPermissions": [
+                        "isShare?"
+                    ],
+                    "getUserShowMembers": [],
+                    "getUserShowRecentPages": [],
+                    "isTrashed": [],
+                    "jsonSerialize": [],
+                    "memberCanEdit": [],
+                    "propertyToColumn": [
+                        "property"
+                    ],
+                    "resetUpdatedFields": [],
+                    "setCanLeave": [
+                        "canLeave"
+                    ],
+                    "setCircleId": [
+                        "circleId"
+                    ],
+                    "setIsPageShare": [
+                        "isPageShare"
+                    ],
+                    "setLevel": [
+                        "level"
+                    ],
+                    "setMemberPermissions": [
+                        "permissions"
+                    ],
+                    "setModeratorPermissions": [
+                        "permissions"
+                    ],
+                    "setName": [
+                        "name"
+                    ],
+                    "setPageMode": [
+                        "mode"
+                    ],
+                    "setShareEditable": [
+                        "shareEditable"
+                    ],
+                    "setSharePageId": [
+                        "sharePageId"
+                    ],
+                    "setShareToken": [
+                        "shareToken"
+                    ],
+                    "setUserFavoritePages": [
+                        "userFavoritePages"
+                    ],
+                    "setUserNotify": [
+                        "userNotify"
+                    ],
+                    "setUserPageOrder": [
+                        "userPageOrder"
+                    ],
+                    "setUserShowMembers": [
+                        "userShowMembers"
+                    ],
+                    "setUserShowRecentPages": [
+                        "userShowRecentPages"
+                    ],
+                    "slugify": [
+                        "attributeName"
+                    ],
+                    "updatePermissionLevel": [
+                        "level",
+                        "permission"
+                    ]
+                },
+                "types": {
+                    "__call": [
+                        "string",
+                        "array"
+                    ],
+                    "canEdit": [],
+                    "canShare": [],
+                    "columnToProperty": [
+                        "string"
+                    ],
+                    "fromParams": [
+                        "array"
+                    ],
+                    "fromRow": [
+                        "array"
+                    ],
+                    "getCanLeave": [],
+                    "getCircleId": [],
+                    "getEditPermissionLevel": [],
+                    "getFieldTypes": [],
+                    "getIsPageShare": [],
+                    "getLevel": [],
+                    "getMemberPermissions": [],
+                    "getModeratorPermissions": [],
+                    "getName": [],
+                    "getShareEditable": [],
+                    "getSharePageId": [],
+                    "getSharePermissionLevel": [],
+                    "getShareToken": [],
+                    "getUpdatedFields": [],
+                    "getUrlPath": [],
+                    "getUserFavoritePages": [],
+                    "getUserNotify": [],
+                    "getUserPageOrder": [],
+                    "getUserPermissions": [
+                        "bool"
+                    ],
+                    "getUserShowMembers": [],
+                    "getUserShowRecentPages": [],
+                    "isTrashed": [],
+                    "jsonSerialize": [],
+                    "memberCanEdit": [],
+                    "propertyToColumn": [
+                        "string"
+                    ],
+                    "resetUpdatedFields": [],
+                    "setCanLeave": [
+                        "bool"
+                    ],
+                    "setCircleId": [
+                        "string"
+                    ],
+                    "setIsPageShare": [
+                        "bool"
+                    ],
+                    "setLevel": [
+                        "int"
+                    ],
+                    "setMemberPermissions": [
+                        "int"
+                    ],
+                    "setModeratorPermissions": [
+                        "int"
+                    ],
+                    "setName": [
+                        "string"
+                    ],
+                    "setPageMode": [
+                        "int"
+                    ],
+                    "setShareEditable": [
+                        "bool"
+                    ],
+                    "setSharePageId": [
+                        "int"
+                    ],
+                    "setShareToken": [
+                        "string"
+                    ],
+                    "setUserFavoritePages": [
+                        "array"
+                    ],
+                    "setUserNotify": [
+                        "int"
+                    ],
+                    "setUserPageOrder": [
+                        "int"
+                    ],
+                    "setUserShowMembers": [
+                        "bool"
+                    ],
+                    "setUserShowRecentPages": [
+                        "bool"
+                    ],
+                    "slugify": [
+                        "string"
+                    ],
+                    "updatePermissionLevel": [
+                        "int",
+                        "int"
+                    ]
+                },
+                "constants": [
+                    "defaultPageMode",
+                    "defaultPageOrder",
+                    "defaultPermissions",
+                    "defaultShowMembers",
+                    "defaultShowRecentPages",
+                    "editPermissions",
+                    "pageModes",
+                    "pageOrders"
+                ],
+                "properties": [],
+                "fields": [
+                    "_fieldTypes",
+                    "canLeave",
+                    "circleUniqueId",
+                    "emoji",
+                    "id",
+                    "isPageShare",
+                    "level",
+                    "name",
+                    "pageMode",
+                    "permissions",
+                    "shareEditable",
+                    "sharePageId",
+                    "shareToken",
+                    "slug",
+                    "trashTimestamp",
+                    "userFavoritePages",
+                    "userNotify",
+                    "userPageOrder",
+                    "userShowMembers",
+                    "userShowRecentPages"
+                ],
+                "external": [
+                    "JsonSerializable"
+                ],
+                "publicFields": [
+                    "id"
+                ]
+            },
+            "OCA\\Collectives\\Db\\Page": {
+                "kind": "class",
+                "methods": {
+                    "__call": [
+                        "methodName",
+                        "args"
+                    ],
+                    "__construct": [],
+                    "columnToProperty": [
+                        "columnName"
+                    ],
+                    "fromParams": [
+                        "params"
+                    ],
+                    "fromRow": [
+                        "row"
+                    ],
+                    "getFieldTypes": [],
+                    "getUpdatedFields": [],
+                    "jsonSerialize": [],
+                    "propertyToColumn": [
+                        "property"
+                    ],
+                    "resetUpdatedFields": [],
+                    "slugify": [
+                        "attributeName"
+                    ]
+                },
+                "types": {
+                    "__call": [
+                        "string",
+                        "array"
+                    ],
+                    "__construct": [],
+                    "columnToProperty": [
+                        "string"
+                    ],
+                    "fromParams": [
+                        "array"
+                    ],
+                    "fromRow": [
+                        "array"
+                    ],
+                    "getFieldTypes": [],
+                    "getUpdatedFields": [],
+                    "jsonSerialize": [],
+                    "propertyToColumn": [
+                        "string"
+                    ],
+                    "resetUpdatedFields": [],
+                    "slugify": [
+                        "string"
+                    ]
+                },
+                "constants": [],
+                "properties": [],
+                "fields": [
+                    "_fieldTypes",
+                    "emoji",
+                    "fileId",
+                    "fullWidth",
+                    "id",
+                    "lastUserId",
+                    "slug",
+                    "subpageOrder",
+                    "tags",
+                    "trashTimestamp"
+                ],
+                "external": [
+                    "JsonSerializable"
+                ],
+                "publicFields": [
+                    "id"
+                ]
+            },
+            "OCA\\Collectives\\Db\\PageMapper": {
+                "kind": "class",
+                "methods": {
+                    "__construct": [
+                        "db"
+                    ],
+                    "deleteByFileId": [
+                        "fileId"
+                    ],
+                    "findByFileId": [
+                        "fileId",
+                        "trashed?"
+                    ],
+                    "findByFileIds": [
+                        "fileIds",
+                        "trashed?"
+                    ],
+                    "getAll": [],
+                    "restoreByFileId": [
+                        "fileId"
+                    ],
+                    "trashByFileId": [
+                        "fileId"
+                    ],
+                    "updateOrInsert": [
+                        "page"
+                    ]
+                },
+                "types": {
+                    "__construct": [
+                        "OCP\\IDBConnection"
+                    ],
+                    "deleteByFileId": [
+                        "int"
+                    ],
+                    "findByFileId": [
+                        "int",
+                        "bool"
+                    ],
+                    "findByFileIds": [
+                        "array",
+                        "bool"
+                    ],
+                    "getAll": [],
+                    "restoreByFileId": [
+                        "int"
+                    ],
+                    "trashByFileId": [
+                        "int"
+                    ],
+                    "updateOrInsert": [
+                        "OCA\\Collectives\\Db\\Page"
+                    ]
+                },
+                "constants": [],
+                "properties": [],
+                "fields": [],
+                "external": []
+            },
+            "OCA\\Collectives\\Model\\PageInfo": {
+                "kind": "class",
+                "methods": {
+                    "fromFile": [
+                        "file",
+                        "parentId",
+                        "lastUserId?",
+                        "lastUserDisplayName?",
+                        "emoji?",
+                        "subpageOrder?",
+                        "fullWidth?",
+                        "slug?",
+                        "tags?",
+                        "linkedPageIds?"
+                    ],
+                    "fromFileInfo": [
+                        "fileInfo",
+                        "parentId",
+                        "collectivePath?",
+                        "lastUserId?",
+                        "lastUserDisplayName?",
+                        "emoji?",
+                        "subpageOrder?",
+                        "fullWidth?",
+                        "slug?",
+                        "tags?",
+                        "linkedPageIds?"
+                    ],
+                    "getCollectiveNameWithEmoji": [],
+                    "getCollectivePath": [],
+                    "getEmoji": [],
+                    "getFileName": [],
+                    "getFilePath": [],
+                    "getFilePathString": [],
+                    "getId": [],
+                    "getLastUserDisplayName": [],
+                    "getLastUserId": [],
+                    "getLinkedPageIds": [],
+                    "getParentId": [],
+                    "getShareToken": [],
+                    "getSize": [],
+                    "getSlug": [],
+                    "getSubpageOrder": [],
+                    "getTags": [],
+                    "getTimestamp": [],
+                    "getTitle": [],
+                    "getTrashTimestamp": [],
+                    "getUrlPath": [],
+                    "isFullWidth": [],
+                    "jsonSerialize": [],
+                    "setCollectiveNameWithEmoji": [
+                        "collectiveNameWithEmoji"
+                    ],
+                    "setCollectivePath": [
+                        "collectivePath"
+                    ],
+                    "setEmoji": [
+                        "emoji"
+                    ],
+                    "setFileName": [
+                        "fileName"
+                    ],
+                    "setFilePath": [
+                        "filePath"
+                    ],
+                    "setFullWidth": [
+                        "fullWidth"
+                    ],
+                    "setId": [
+                        "id"
+                    ],
+                    "setLastUserDisplayName": [
+                        "lastUserDisplayName"
+                    ],
+                    "setLastUserId": [
+                        "lastUserId"
+                    ],
+                    "setLinkedPageIds": [
+                        "linkedPageIds"
+                    ],
+                    "setParentId": [
+                        "parentId"
+                    ],
+                    "setShareToken": [
+                        "shareToken"
+                    ],
+                    "setSize": [
+                        "size"
+                    ],
+                    "setSlug": [
+                        "slug"
+                    ],
+                    "setSubpageOrder": [
+                        "subpageOrder"
+                    ],
+                    "setTags": [
+                        "tags"
+                    ],
+                    "setTimestamp": [
+                        "timestamp"
+                    ],
+                    "setTitle": [
+                        "title"
+                    ],
+                    "setTrashTimestamp": [
+                        "trashTimestamp"
+                    ]
+                },
+                "types": {
+                    "fromFile": [
+                        "OCP\\Files\\File",
+                        "int",
+                        "?string",
+                        "?string",
+                        "?string",
+                        "?string",
+                        "?bool",
+                        "?string",
+                        "?string",
+                        "?array"
+                    ],
+                    "fromFileInfo": [
+                        "OCA\\Collectives\\Model\\CollectiveFileInfo",
+                        "int",
+                        "?string",
+                        "?string",
+                        "?string",
+                        "?string",
+                        "?string",
+                        "?bool",
+                        "?string",
+                        "?string",
+                        "?array"
+                    ],
+                    "getCollectiveNameWithEmoji": [],
+                    "getCollectivePath": [],
+                    "getEmoji": [],
+                    "getFileName": [],
+                    "getFilePath": [],
+                    "getFilePathString": [],
+                    "getId": [],
+                    "getLastUserDisplayName": [],
+                    "getLastUserId": [],
+                    "getLinkedPageIds": [],
+                    "getParentId": [],
+                    "getShareToken": [],
+                    "getSize": [],
+                    "getSlug": [],
+                    "getSubpageOrder": [],
+                    "getTags": [],
+                    "getTimestamp": [],
+                    "getTitle": [],
+                    "getTrashTimestamp": [],
+                    "getUrlPath": [],
+                    "isFullWidth": [],
+                    "jsonSerialize": [],
+                    "setCollectiveNameWithEmoji": [
+                        "string"
+                    ],
+                    "setCollectivePath": [
+                        "string"
+                    ],
+                    "setEmoji": [
+                        "?string"
+                    ],
+                    "setFileName": [
+                        "string"
+                    ],
+                    "setFilePath": [
+                        "string"
+                    ],
+                    "setFullWidth": [
+                        "bool"
+                    ],
+                    "setId": [
+                        "int"
+                    ],
+                    "setLastUserDisplayName": [
+                        "string"
+                    ],
+                    "setLastUserId": [
+                        "string"
+                    ],
+                    "setLinkedPageIds": [
+                        "array"
+                    ],
+                    "setParentId": [
+                        "int"
+                    ],
+                    "setShareToken": [
+                        "string"
+                    ],
+                    "setSize": [
+                        "int"
+                    ],
+                    "setSlug": [
+                        "?string"
+                    ],
+                    "setSubpageOrder": [
+                        "string"
+                    ],
+                    "setTags": [
+                        "string"
+                    ],
+                    "setTimestamp": [
+                        "int"
+                    ],
+                    "setTitle": [
+                        "string"
+                    ],
+                    "setTrashTimestamp": [
+                        "int"
+                    ]
+                },
+                "constants": [
+                    "INDEX_PAGE_TITLE",
+                    "SUFFIX"
+                ],
+                "properties": [],
+                "fields": [],
+                "external": [
+                    "JsonSerializable"
+                ]
+            },
+            "OCA\\Collectives\\Mount\\CollectiveFolderManager": {
+                "kind": "class",
+                "methods": {
+                    "__construct": [
+                        "rootFolder",
+                        "connection",
+                        "config",
+                        "userSession",
+                        "request",
+                        "l10nFactory",
+                        "mimeTypeLoader"
+                    ],
+                    "getFileCacheForCollective": [
+                        "collectiveId",
+                        "folderId"
+                    ],
+                    "getFolder": [
+                        "id"
+                    ],
+                    "getFolderFileCachePerCollectiveId": [
+                        "ids"
+                    ],
+                    "getMount": [
+                        "id",
+                        "mountPoint",
+                        "permissions",
+                        "cacheEntry?",
+                        "loader?",
+                        "user?"
+                    ],
+                    "getOrCreateFolder": [
+                        "id"
+                    ],
+                    "getRootFolder": [],
+                    "getRootPath": [],
+                    "initializeFolder": [
+                        "id",
+                        "lang",
+                        "name"
+                    ]
+                },
+                "types": {
+                    "__construct": [
+                        "OCP\\Files\\IRootFolder",
+                        "OCP\\IDBConnection",
+                        "OCP\\IConfig",
+                        "OCP\\IUserSession",
+                        "OCP\\IRequest",
+                        "OCP\\L10N\\IFactory",
+                        "OCP\\Files\\IMimeTypeLoader"
+                    ],
+                    "getFileCacheForCollective": [
+                        "int",
+                        "int"
+                    ],
+                    "getFolder": [
+                        "int"
+                    ],
+                    "getFolderFileCachePerCollectiveId": [
+                        "array"
+                    ],
+                    "getMount": [
+                        "int",
+                        "string",
+                        "int",
+                        "?OCP\\Files\\Cache\\ICacheEntry",
+                        "?OCP\\Files\\Storage\\IStorageFactory",
+                        "?OCP\\IUser"
+                    ],
+                    "getOrCreateFolder": [
+                        "int"
+                    ],
+                    "getRootFolder": [],
+                    "getRootPath": [],
+                    "initializeFolder": [
+                        "int",
+                        "string",
+                        "string"
+                    ]
+                },
+                "constants": [],
+                "properties": [],
+                "fields": [],
+                "external": []
+            },
+            "OCA\\Collectives\\Service\\CollectiveService": {
+                "kind": "class",
+                "methods": {
+                    "__construct": [
+                        "appManager",
+                        "collectiveMapper",
+                        "collectiveHelper",
+                        "collectiveFolderManager",
+                        "circleHelper",
+                        "shareService",
+                        "collectiveUserSettingsMapper",
+                        "pageMapper",
+                        "tagMapper",
+                        "l10n",
+                        "eventDispatcher",
+                        "nodeHelper",
+                        "slugger"
+                    ],
+                    "createCollective": [
+                        "userId",
+                        "userLang",
+                        "name",
+                        "emoji?"
+                    ],
+                    "deleteCollective": [
+                        "id",
+                        "userId",
+                        "deleteCircle"
+                    ],
+                    "findCollectiveByName": [
+                        "userId",
+                        "name"
+                    ],
+                    "findCollectiveByShare": [
+                        "shareToken"
+                    ],
+                    "getCollective": [
+                        "id",
+                        "userId"
+                    ],
+                    "getCollectiveFromTrash": [
+                        "id",
+                        "userId"
+                    ],
+                    "getCollectiveWithShare": [
+                        "id",
+                        "userId",
+                        "shareToken?"
+                    ],
+                    "getCollectives": [
+                        "userId"
+                    ],
+                    "getCollectivesTrash": [
+                        "userId"
+                    ],
+                    "getCollectivesWithShares": [
+                        "userId"
+                    ],
+                    "purgeCollective": [
+                        "collective"
+                    ],
+                    "restoreCollective": [
+                        "id",
+                        "userId"
+                    ],
+                    "setPageMode": [
+                        "id",
+                        "userId",
+                        "mode"
+                    ],
+                    "setPermissionLevel": [
+                        "id",
+                        "userId",
+                        "permissionLevel",
+                        "permission"
+                    ],
+                    "trashCollective": [
+                        "id",
+                        "userId"
+                    ],
+                    "updateCollective": [
+                        "id",
+                        "userId",
+                        "emoji?"
+                    ]
+                },
+                "types": {
+                    "__construct": [
+                        "OCP\\App\\IAppManager",
+                        "OCA\\Collectives\\Db\\CollectiveMapper",
+                        "OCA\\Collectives\\Service\\CollectiveHelper",
+                        "OCA\\Collectives\\Mount\\CollectiveFolderManager",
+                        "OCA\\Collectives\\Service\\CircleHelper",
+                        "OCA\\Collectives\\Service\\CollectiveShareService",
+                        "OCA\\Collectives\\Db\\CollectiveUserSettingsMapper",
+                        "OCA\\Collectives\\Db\\PageMapper",
+                        "OCA\\Collectives\\Db\\TagMapper",
+                        "OCP\\IL10N",
+                        "OCP\\EventDispatcher\\IEventDispatcher",
+                        "OCA\\Collectives\\Fs\\NodeHelper",
+                        "Symfony\\Component\\String\\Slugger\\SluggerInterface"
+                    ],
+                    "createCollective": [
+                        "string",
+                        "string",
+                        "string",
+                        "?string"
+                    ],
+                    "deleteCollective": [
+                        "int",
+                        "string",
+                        "bool"
+                    ],
+                    "findCollectiveByName": [
+                        "string",
+                        "string"
+                    ],
+                    "findCollectiveByShare": [
+                        "string"
+                    ],
+                    "getCollective": [
+                        "int",
+                        "string"
+                    ],
+                    "getCollectiveFromTrash": [
+                        "int",
+                        "string"
+                    ],
+                    "getCollectiveWithShare": [
+                        "int",
+                        "string",
+                        "?string"
+                    ],
+                    "getCollectives": [
+                        "string"
+                    ],
+                    "getCollectivesTrash": [
+                        "string"
+                    ],
+                    "getCollectivesWithShares": [
+                        "string"
+                    ],
+                    "purgeCollective": [
+                        "OCA\\Collectives\\Db\\Collective"
+                    ],
+                    "restoreCollective": [
+                        "int",
+                        "string"
+                    ],
+                    "setPageMode": [
+                        "int",
+                        "string",
+                        "int"
+                    ],
+                    "setPermissionLevel": [
+                        "int",
+                        "string",
+                        "int",
+                        "int"
+                    ],
+                    "trashCollective": [
+                        "int",
+                        "string"
+                    ],
+                    "updateCollective": [
+                        "int",
+                        "string",
+                        "?string"
+                    ]
+                },
+                "constants": [],
+                "properties": [],
+                "fields": [
+                    "circleHelper",
+                    "collectiveMapper"
+                ],
+                "external": []
+            },
+            "OCA\\Collectives\\Service\\PageService": {
+                "kind": "class",
+                "methods": {
+                    "__construct": [
+                        "appManager",
+                        "pageMapper",
+                        "nodeHelper",
+                        "collectiveService",
+                        "userFolderHelper",
+                        "userManager",
+                        "container",
+                        "sessionService",
+                        "slugger",
+                        "tagMapper",
+                        "pageLinkMapper",
+                        "pageInfoTreeBuilderFactory",
+                        "notificationService",
+                        "eventDispatcher"
+                    ],
+                    "addTag": [
+                        "collectiveId",
+                        "id",
+                        "tagId",
+                        "userId"
+                    ],
+                    "copy": [
+                        "collectiveId",
+                        "id",
+                        "parentId",
+                        "title",
+                        "index",
+                        "userId"
+                    ],
+                    "copyToCollective": [
+                        "collectiveId",
+                        "id",
+                        "newCollectiveId",
+                        "parentId",
+                        "index",
+                        "userId"
+                    ],
+                    "create": [
+                        "collectiveId",
+                        "parentId",
+                        "title",
+                        "templateId",
+                        "userId",
+                        "defaultTitle?"
+                    ],
+                    "createBase": [
+                        "collectiveId",
+                        "parentId",
+                        "title",
+                        "templateId",
+                        "userId",
+                        "defaultTitle?",
+                        "content?"
+                    ],
+                    "delete": [
+                        "collectiveId",
+                        "id",
+                        "userId"
+                    ],
+                    "find": [
+                        "collectiveId",
+                        "id",
+                        "userId"
+                    ],
+                    "findAll": [
+                        "collectiveId",
+                        "userId"
+                    ],
+                    "findAllTrash": [
+                        "collectiveId",
+                        "userId"
+                    ],
+                    "findByFile": [
+                        "collectiveId",
+                        "file",
+                        "userId"
+                    ],
+                    "findByFileId": [
+                        "collectiveId",
+                        "fileId",
+                        "userId",
+                        "parentId?"
+                    ],
+                    "findByPath": [
+                        "collectiveId",
+                        "path",
+                        "userId",
+                        "parentId?"
+                    ],
+                    "findByString": [
+                        "collectiveId",
+                        "search",
+                        "userId"
+                    ],
+                    "findChildren": [
+                        "collectiveId",
+                        "parentId",
+                        "userId"
+                    ],
+                    "getCollectiveFolder": [
+                        "collectiveId",
+                        "userId"
+                    ],
+                    "getFolder": [
+                        "collectiveId",
+                        "fileId",
+                        "userId"
+                    ],
+                    "getIndexPageFile": [
+                        "folder"
+                    ],
+                    "getOrCreate": [
+                        "collectiveId",
+                        "parentId",
+                        "title",
+                        "userId"
+                    ],
+                    "getPageFile": [
+                        "collectiveId",
+                        "fileId",
+                        "userId"
+                    ],
+                    "getPageLink": [
+                        "collectiveUrlPath",
+                        "pageInfo",
+                        "withFileId?",
+                        "forceNoSlug?"
+                    ],
+                    "getPagesFromFolder": [
+                        "collectiveId",
+                        "folder",
+                        "userId",
+                        "recurse?",
+                        "forceIndex?",
+                        "parentPageId?"
+                    ],
+                    "initSubFolder": [
+                        "file"
+                    ],
+                    "isPageInPageFolder": [
+                        "collectiveId",
+                        "parentId",
+                        "pageId",
+                        "userId"
+                    ],
+                    "move": [
+                        "collectiveId",
+                        "id",
+                        "parentId",
+                        "title",
+                        "index",
+                        "userId"
+                    ],
+                    "moveToCollective": [
+                        "collectiveId",
+                        "id",
+                        "newCollectiveId",
+                        "parentId",
+                        "index",
+                        "userId"
+                    ],
+                    "notifyContentChange": [
+                        "file",
+                        "collective",
+                        "userId"
+                    ],
+                    "pageToSubFolder": [
+                        "collectiveId",
+                        "pageId",
+                        "userId"
+                    ],
+                    "removeTag": [
+                        "collectiveId",
+                        "id",
+                        "tagId",
+                        "userId"
+                    ],
+                    "restore": [
+                        "collectiveId",
+                        "id",
+                        "userId"
+                    ],
+                    "setEmoji": [
+                        "collectiveId",
+                        "id",
+                        "emoji",
+                        "userId"
+                    ],
+                    "setFullWidth": [
+                        "collectiveId",
+                        "id",
+                        "userId",
+                        "fullWidth"
+                    ],
+                    "setLastUser": [
+                        "fileId",
+                        "userId"
+                    ],
+                    "setSubpageOrder": [
+                        "collectiveId",
+                        "id",
+                        "subpageOrder",
+                        "userId"
+                    ],
+                    "touch": [
+                        "collectiveId",
+                        "id",
+                        "userId"
+                    ],
+                    "trash": [
+                        "collectiveId",
+                        "id",
+                        "userId",
+                        "direct?",
+                        "folder?"
+                    ],
+                    "verifyEditPermissions": [
+                        "collectiveId",
+                        "userId"
+                    ]
+                },
+                "types": {
+                    "__construct": [
+                        "OCP\\App\\IAppManager",
+                        "OCA\\Collectives\\Db\\PageMapper",
+                        "OCA\\Collectives\\Fs\\NodeHelper",
+                        "OCA\\Collectives\\Service\\CollectiveServiceBase",
+                        "OCA\\Collectives\\Fs\\UserFolderHelper",
+                        "OCP\\IUserManager",
+                        "Psr\\Container\\ContainerInterface",
+                        "OCA\\Collectives\\Service\\SessionService",
+                        "Symfony\\Component\\String\\Slugger\\SluggerInterface",
+                        "OCA\\Collectives\\Db\\TagMapper",
+                        "OCA\\Collectives\\Db\\PageLinkMapper",
+                        "OCA\\Collectives\\Service\\PageInfoTreeBuilderFactory",
+                        "OCA\\Collectives\\Service\\NotificationService",
+                        "OCP\\EventDispatcher\\IEventDispatcher"
+                    ],
+                    "addTag": [
+                        "int",
+                        "int",
+                        "int",
+                        "string"
+                    ],
+                    "copy": [
+                        "int",
+                        "int",
+                        "?int",
+                        "?string",
+                        "int",
+                        "string"
+                    ],
+                    "copyToCollective": [
+                        "int",
+                        "int",
+                        "int",
+                        "?int",
+                        "int",
+                        "string"
+                    ],
+                    "create": [
+                        "int",
+                        "int",
+                        "string",
+                        "?int",
+                        "string",
+                        "?string"
+                    ],
+                    "createBase": [
+                        "int",
+                        "int",
+                        "string",
+                        "?int",
+                        "string",
+                        "?string",
+                        "?string"
+                    ],
+                    "delete": [
+                        "int",
+                        "int",
+                        "string"
+                    ],
+                    "find": [
+                        "int",
+                        "int",
+                        "string"
+                    ],
+                    "findAll": [
+                        "int",
+                        "string"
+                    ],
+                    "findAllTrash": [
+                        "int",
+                        "string"
+                    ],
+                    "findByFile": [
+                        "int",
+                        "OCP\\Files\\File",
+                        "string"
+                    ],
+                    "findByFileId": [
+                        "int",
+                        "int",
+                        "string",
+                        "?int"
+                    ],
+                    "findByPath": [
+                        "int",
+                        "string",
+                        "string",
+                        "?int"
+                    ],
+                    "findByString": [
+                        "int",
+                        "string",
+                        "string"
+                    ],
+                    "findChildren": [
+                        "int",
+                        "int",
+                        "string"
+                    ],
+                    "getCollectiveFolder": [
+                        "int",
+                        "string"
+                    ],
+                    "getFolder": [
+                        "int",
+                        "int",
+                        "string"
+                    ],
+                    "getIndexPageFile": [
+                        "OCP\\Files\\Folder"
+                    ],
+                    "getOrCreate": [
+                        "int",
+                        "int",
+                        "string",
+                        "string"
+                    ],
+                    "getPageFile": [
+                        "int",
+                        "int",
+                        "string"
+                    ],
+                    "getPageLink": [
+                        "string",
+                        "OCA\\Collectives\\Model\\PageInfo",
+                        "bool",
+                        "bool"
+                    ],
+                    "getPagesFromFolder": [
+                        "int",
+                        "OCP\\Files\\Folder",
+                        "string",
+                        "bool",
+                        "bool",
+                        "int"
+                    ],
+                    "initSubFolder": [
+                        "OCP\\Files\\File"
+                    ],
+                    "isPageInPageFolder": [
+                        "int",
+                        "int",
+                        "int",
+                        "string"
+                    ],
+                    "move": [
+                        "int",
+                        "int",
+                        "?int",
+                        "?string",
+                        "int",
+                        "string"
+                    ],
+                    "moveToCollective": [
+                        "int",
+                        "int",
+                        "int",
+                        "?int",
+                        "int",
+                        "string"
+                    ],
+                    "notifyContentChange": [
+                        "OCP\\Files\\File",
+                        "OCA\\Collectives\\Db\\Collective",
+                        "string"
+                    ],
+                    "pageToSubFolder": [
+                        "int",
+                        "int",
+                        "string"
+                    ],
+                    "removeTag": [
+                        "int",
+                        "int",
+                        "int",
+                        "string"
+                    ],
+                    "restore": [
+                        "int",
+                        "int",
+                        "string"
+                    ],
+                    "setEmoji": [
+                        "int",
+                        "int",
+                        "?string",
+                        "string"
+                    ],
+                    "setFullWidth": [
+                        "int",
+                        "int",
+                        "string",
+                        "bool"
+                    ],
+                    "setLastUser": [
+                        "int",
+                        "string"
+                    ],
+                    "setSubpageOrder": [
+                        "int",
+                        "int",
+                        "?string",
+                        "string"
+                    ],
+                    "touch": [
+                        "int",
+                        "int",
+                        "string"
+                    ],
+                    "trash": [
+                        "int",
+                        "int",
+                        "string",
+                        "bool",
+                        "?OCP\\Files\\Folder"
+                    ],
+                    "verifyEditPermissions": [
+                        "int",
+                        "string"
+                    ]
+                },
+                "constants": [],
+                "properties": [],
+                "fields": [],
+                "external": []
+            },
+            "OCA\\Collectives\\Service\\SearchService": {
+                "kind": "class",
+                "methods": {
+                    "__construct": [
+                        "indexer",
+                        "searcher",
+                        "collectiveFolderManager"
+                    ],
+                    "indexCollective": [
+                        "collective",
+                        "incremental?"
+                    ],
+                    "rankByBigrams": [
+                        "query",
+                        "files"
+                    ],
+                    "searchCollective": [
+                        "collective",
+                        "query"
+                    ]
+                },
+                "types": {
+                    "__construct": [
+                        "OCA\\Collectives\\Search\\FileSearch\\FileIndexer",
+                        "OCA\\Collectives\\Search\\FileSearch\\FileSearcher",
+                        "OCA\\Collectives\\Mount\\CollectiveFolderManager"
+                    ],
+                    "indexCollective": [
+                        "OCA\\Collectives\\Db\\Collective",
+                        ""
+                    ],
+                    "rankByBigrams": [
+                        "string",
+                        "array"
+                    ],
+                    "searchCollective": [
+                        "OCA\\Collectives\\Db\\Collective",
+                        "string"
+                    ]
+                },
+                "constants": [],
+                "properties": [],
+                "fields": [],
+                "external": []
+            }
+        },
+        "returns": {
+            "OCA\\Collectives\\Service\\CollectiveService::getCollectives": "array",
+            "OCA\\Collectives\\Service\\CollectiveService::getCollective": "OCA\\Collectives\\Db\\Collective",
+            "OCA\\Collectives\\Service\\PageService::getFolder": "OCP\\Files\\Folder",
+            "OCA\\Collectives\\Service\\PageService::find": "OCA\\Collectives\\Model\\PageInfo",
+            "OCA\\Collectives\\Service\\PageService::getPageFile": "OCP\\Files\\File",
+            "OCA\\Collectives\\Service\\PageService::verifyEditPermissions": "void",
+            "OCA\\Collectives\\Service\\PageService::create": "OCA\\Collectives\\Model\\PageInfo",
+            "OCA\\Collectives\\Service\\PageService::move": "OCA\\Collectives\\Model\\PageInfo",
+            "OCA\\Collectives\\Db\\Collective::canEdit": "bool",
+            "OCA\\Collectives\\Db\\Collective::getName": "string",
+            "OCA\\Collectives\\Db\\Collective::jsonSerialize": "array",
+            "OCA\\Collectives\\Model\\PageInfo::jsonSerialize": "array",
+            "OCA\\Collectives\\Service\\SearchService::searchCollective": "array"
+        },
+        "sha256": "3030c1dab7972b8f596a76c3c9a67f50d24f90d78fc0a57da90328d52d44db11",
+        "nextcloud": {
+            "min": 33,
+            "max": 35
+        },
+        "methods": {
+            "Service/PageService.php::verifyEditPermissions": "function verifyEditPermissions(int $collectiveId, string $userId): void {\n\t\tif (!$this->getCollective($collectiveId, $userId)->canEdit()) {\n\t\t\tthrow new NotPermittedException('Not allowed to edit collective');\n\t\t}\n\t}",
+            "Service/PageService.php::getPageFile": "function getPageFile(int $collectiveId, int $fileId, string $userId): File {\n\t\t$collectiveFolder = $this->getCollectiveFolder($collectiveId, $userId);\n\t\treturn $this->nodeHelper->getFileById($collectiveFolder, $fileId);\n\t}",
+            "Service/PageService.php::getFolder": "function getFolder(int $collectiveId, int $fileId, string $userId): Folder {\n\t\t$collectiveFolder = $this->getCollectiveFolder($collectiveId, $userId);\n\t\tif ($fileId === 0) {\n\t\t\treturn $collectiveFolder;\n\t\t}\n\n\t\t$file = $this->nodeHelper->getFileById($collectiveFolder, $fileId);\n\t\tif (!($file->getParent() instanceof Folder)) {\n\t\t\tthrow new NotFoundException('Error getting parent folder for file ' . $fileId . ' in collective ' . $collectiveId);\n\t\t}\n\n\t\treturn $file->getParent();\n\t}",
+            "Service/PageService.php::getPagesFromFolder": "function getPagesFromFolder(int $collectiveId, Folder $folder, string $userId, bool $recurse = false, bool $forceIndex = false, int $parentPageId = 0): array {\n\t\t$builder = $this->pageInfoTreeBuilderFactory->create($collectiveId, $folder, $userId, $recurse, $forceIndex);\n\t\t$pageInfos = [];\n\t\t$builder->build($folder->getId(), $parentPageId, $pageInfos);\n\n\t\treturn $pageInfos;\n\t}",
+            "Service/PageService.php::findAll": "function findAll(int $collectiveId, string $userId): array {\n\t\tif ($this->allPageInfos === null || $this->collective->getId() !== $collectiveId) {\n\t\t\t$folder = $this->getCollectiveFolder($collectiveId, $userId);\n\t\t\ttry {\n\t\t\t\t$this->allPageInfos = $this->getPagesFromFolder($collectiveId, $folder, $userId, true, true);\n\t\t\t} catch (FilesNotFoundException $e) {\n\t\t\t\tthrow new NotFoundException($e->getMessage(), 0, $e);\n\t\t\t}\n\t\t}\n\n\t\treturn $this->allPageInfos;\n\t}",
+            "Service/PageService.php::createBase": "function createBase(int $collectiveId, int $parentId, string $title, ?int $templateId, string $userId, ?string $defaultTitle = null, ?string $content = null): PageInfo {\n\t\t$this->verifyEditPermissions($collectiveId, $userId);\n\t\tif ($parentId === 0) {\n\t\t\t$collectiveFolder = $this->getCollectiveFolder($collectiveId, $userId);\n\t\t\t$parentId = self::getIndexPageFile($collectiveFolder)->getId();\n\t\t}\n\t\t$folder = $this->getFolder($collectiveId, $parentId, $userId);\n\t\t$parentFile = $this->nodeHelper->getFileById($folder, $parentId);\n\t\t$folder = $this->initSubFolder($parentFile);\n\t\t$safeTitle = $this->nodeHelper->sanitiseFilename($title, $defaultTitle ?: self::DEFAULT_PAGE_TITLE);\n\t\t$filename = NodeHelper::generateFilename($folder, $safeTitle, PageInfo::SUFFIX);\n\n\t\tif ($templateId) {\n\t\t\tif (!$this->isInTemplateFolder($collectiveId, $templateId, $userId)) {\n\t\t\t\tthrow new NotFoundException('Template ' . $templateId . ' not found in collective ' . $collectiveId);\n\t\t\t}\n\t\t\treturn $this->copy($collectiveId, $templateId, $parentId, $safeTitle, 0, $userId);\n\t\t}\n\n\t\treturn $this->newPage($collectiveId, $folder, $filename, $userId, $title, $content);\n\t}",
+            "Service/PageService.php::create": "function create(int $collectiveId, int $parentId, string $title, ?int $templateId, string $userId, ?string $defaultTitle = null): PageInfo {\n\t\t$pageInfo = $this->createBase($collectiveId, $parentId, $title, $templateId, $userId, $defaultTitle);\n\t\t$parentPageInfo = $this->addToSubpageOrder($collectiveId, $parentId, $pageInfo->getId(), 0, $userId);\n\t\t$this->notifyPush(['collectiveId' => $collectiveId, 'pages' => [$pageInfo, $parentPageInfo]]);\n\t\treturn $pageInfo;\n\t}",
+            "Service/PageService.php::move": "function move(int $collectiveId, int $id, ?int $parentId, ?string $title, int $index, string $userId): PageInfo {\n\t\t$this->verifyEditPermissions($collectiveId, $userId);\n\t\t$collectiveFolder = $this->getCollectiveFolder($collectiveId, $userId);\n\t\t$file = $this->nodeHelper->getFileById($collectiveFolder, $id);\n\t\t$oldParentId = $this->getParentPageId($file);\n\t\t$parentId = $parentId ?: $oldParentId;\n\n\t\t$newFile = $this->moveOrCopyPage($collectiveFolder, $file, $parentId, $title, false);\n\t\tif (!$newFile) {\n\t\t\treturn $this->getPageByFile($file);\n\t\t}\n\n\t\t$newPageInfo = $this->getPageByFile($newFile);\n\t\t$slug = $this->slugger->slug($newPageInfo->getTitle())->toString();\n\t\ttry {\n\t\t\t$this->updatePage($collectiveId, $newFile->getId(), $userId, null, null, $slug);\n\t\t} catch (InvalidPathException|FilesNotFoundException $e) {\n\t\t\tthrow new NotFoundException($e->getMessage(), 0, $e);\n\t\t}\n\n\t\t$newPageInfo = $this->getPageByFile($newFile);\n\t\tif ($oldParentId !== $parentId) {\n\t\t\t// Page got moved: remove from subpage order of old parent page, add to new\n\t\t\t$oldParentPageInfo = $this->removeFromSubpageOrder($collectiveId, $oldParentId, $id, $userId);\n\t\t\t$newParentPageInfo = $this->addToSubpageOrder($collectiveId, $parentId, $newFile->getId(), $index, $userId);\n\t\t\t$this->notifyPush(['collectiveId' => $collectiveId, 'pages' => [$newPageInfo, $oldParentPageInfo, $newParentPageInfo]]);\n\t\t} else {\n\t\t\t$this->notifyPush(['collectiveId' => $collectiveId, 'pages' => [$newPageInfo]]);\n\t\t}\n\n\t\t$collective = $this->getCollective($collectiveId, $userId);\n\t\t$this->notificationService->notifyMembers($collective, $newPageInfo, Notifier::SUBJECT_PAGE_UPDATED, $userId, $this->getPageLink($collective->getUrlPath(), $newPageInfo));\n\n\t\treturn $newPageInfo;\n\t}",
+            "Service/PageService.php::find": "function find(int $collectiveId, int $id, string $userId): PageInfo {\n\t\t$folder = $this->getCollectiveFolder($collectiveId, $userId);\n\t\treturn $this->getPageByFile($this->nodeHelper->getFileById($folder, $id));\n\t}",
+            "Service/PageService.php::getPageByFile": "function getPageByFile(File $file, ?Node $parent = null): PageInfo {\n\t\ttry {\n\t\t\t$page = $this->pageMapper->findByFileId($file->getId());\n\t\t} catch (InvalidPathException|FilesNotFoundException $e) {\n\t\t\tthrow new NotFoundException($e->getMessage(), 0, $e);\n\t\t}\n\t\t$lastUserId = $page?->getLastUserId();\n\t\t$emoji = $page?->getEmoji();\n\t\t$subpageOrder = $page?->getSubpageOrder();\n\t\t$fullWidth = $page !== null && $page->getFullWidth();\n\t\t$slug = $page?->getSlug();\n\t\t$tags = $page?->getTags();\n\t\t$linkedPageIds = ($page !== null) ? $this->pageLinkMapper->findByPageId($page->getFileId()) : null;\n\t\t$pageInfo = new PageInfo();\n\t\ttry {\n\t\t\t$pageInfo->fromFile($file,\n\t\t\t\t$this->getParentPageId($file, $parent),\n\t\t\t\t$lastUserId,\n\t\t\t\t$lastUserId ? $this->userManager->getDisplayName($lastUserId) : null,\n\t\t\t\t$emoji,\n\t\t\t\t$subpageOrder,\n\t\t\t\t$fullWidth,\n\t\t\t\t$slug,\n\t\t\t\t$tags,\n\t\t\t\t$linkedPageIds);\n\t\t} catch (FilesNotFoundException|InvalidPathException $e) {\n\t\t\tthrow new NotFoundException($e->getMessage(), 0, $e);\n\t\t}\n\n\t\treturn $pageInfo;\n\t}",
+            "Service/PageService.php::getParentPageId": "function getParentPageId(File $file, ?Node $parent = null): int {\n\t\ttry {\n\t\t\tif (NodeHelper::isLandingPage($file)) {\n\t\t\t\t// Return `0` for landing page\n\t\t\t\treturn 0;\n\t\t\t}\n\n\t\t\t$parent ??= $file->getParent();\n\n\t\t\tif (NodeHelper::isIndexPage($file)) {\n\t\t\t\t// Go down two levels if index page but not landing page\n\t\t\t\treturn self::getIndexPageFile($parent->getParent())->getId();\n\t\t\t}\n\n\t\t\treturn self::getIndexPageFile($parent)->getId();\n\t\t} catch (InvalidPathException|FilesNotFoundException $e) {\n\t\t\tthrow new NotFoundException($e->getMessage(), 0, $e);\n\t\t}\n\t}",
+            "Service/PageService.php::getIndexPageFile": "function getIndexPageFile(Folder $folder): File {\n\t\ttry {\n\t\t\t$file = $folder->get(PageInfo::INDEX_PAGE_TITLE . PageInfo::SUFFIX);\n\t\t} catch (FilesNotFoundException $e) {\n\t\t\tthrow new NotFoundException($e->getMessage(), 0, $e);\n\t\t}\n\n\t\tif (!($file instanceof File)) {\n\t\t\tthrow new NotFoundException('Failed to get index page');\n\t\t}\n\n\t\treturn $file;\n\t}",
+            "Service/CollectiveServiceBase.php::getCollective": "function getCollective(int $id, string $userId): Collective {\n\t\tif (null === $collective = $this->collectiveMapper->findByIdAndUser($id, $userId)) {\n\t\t\tthrow new NotFoundException('Collective not found: ' . $id);\n\t\t}\n\t\t$collective->setName($this->collectiveMapper->circleIdToName($collective->getCircleId(), $userId));\n\t\t$collective->setLevel($this->circleHelper->getLevel($collective->getCircleId(), $userId));\n\n\t\treturn $collective;\n\t}",
+            "Service/CollectiveService.php::getCollectives": "function getCollectives(string $userId): array {\n\t\treturn $this->collectiveHelper->getCollectivesForUser($userId);\n\t}",
+            "Service/SearchService.php::searchCollective": "function searchCollective(Collective $collective, string $query): array {\n\t\treturn $this->searcher->search($collective->getId(), $query);\n\t}",
+            "Fs/UserFolderHelper.php::getUserFolderSetting": "function getUserFolderSetting(string $userId): string {\n\t\t$defaultUserFolder = $this->appConfig->getValueString('collectives', ConfigLexicon::DEFAULT_USER_FOLDER, '');\n\t\t// Get collectives user folder from settings and default to translated 'Collectives'\n\t\t$userCollectivesPath = $this->userConfig->getValueString($userId, 'collectives', ConfigLexicon::USER_FOLDER, $defaultUserFolder);\n\t\tif ($userCollectivesPath === '') {\n\t\t\t$user = $this->userManager->get($userId);\n\t\t\t$userLang = $this->l10nFactory->getUserLanguage($user);\n\t\t\t$l10n = $this->l10nFactory->get('collectives', $userLang);\n\t\t\t$userCollectivesPath = DIRECTORY_SEPARATOR . '.' . $l10n->t('Collectives');\n\t\t\t$this->userConfig->setValueString($userId, 'collectives', ConfigLexicon::USER_FOLDER, $userCollectivesPath);\n\t\t}\n\n\t\treturn $userCollectivesPath;\n\t}",
+            "Fs/UserFolderHelper.php::get": "function get(string $userId): Folder {\n\t\t$userHomeFolder = $this->rootFolder->getUserFolder($userId);\n\t\t$userCollectivesPath = $this->getUserFolderSetting($userId);\n\t\ttry {\n\t\t\t/** @var Folder $userCollectivesFolder */\n\t\t\t$userCollectivesFolder = $userHomeFolder->get($userCollectivesPath);\n\t\t} catch (NotFoundException) {\n\t\t\t// TODO: Replace with ISetupManager::setupForUser() once Nextcloud <= 33 is no longer supported\n\t\t\tOC_Util::setupFS($userId);\n\t\t\t/** @var Folder $userCollectivesFolder */\n\t\t\t$userCollectivesFolder = $userHomeFolder->get($userCollectivesPath);\n\t\t}\n\t\treturn $userCollectivesFolder;\n\t}",
+            "Listeners/NodeWrittenListener.php::handle": "function handle(Event $event): void {\n\t\tif (!($event instanceof NodeWrittenEvent)) {\n\t\t\treturn;\n\t\t}\n\t\t$node = $event->getNode();\n\t\t$storage = $node->getStorage();\n\t\tif (!($node instanceof File)\n\t\t\t|| $node->getMimeType() !== 'text/markdown'\n\t\t\t|| !$node->getStorage()->instanceOfStorage(CollectiveStorage::class)) {\n\t\t\treturn;\n\t\t}\n\n\t\t/** @var CollectiveStorage $storage */\n\t\t$collectiveId = $storage->getFolderId();\n\t\t$collective = $this->collectiveMapper->idToCollective($collectiveId);\n\n\t\t$linkedPageIds = MarkdownHelper::getLinkedPageIds($collective, $node->getContent(), $this->config->getSystemValue('trusted_domains', []));\n\t\t$this->pageLinkMapper->updateByPageId($node->getId(), $linkedPageIds);\n\n\t\t$userId = $this->userSession->getUser()?->getUID();\n\t\tif ($userId) {\n\t\t\t$this->pageService->notifyContentChange($node, $collective, $userId);\n\t\t\t$this->pageService->setLastUser($node->getId(), $userId);\n\t\t}\n\t}",
+            "Model/PageInfo.php::jsonSerialize": "function jsonSerialize(): array {\n\t\treturn [\n\t\t\t'id' => $this->id,\n\t\t\t'slug' => $this->slug,\n\t\t\t'lastUserId' => $this->lastUserId,\n\t\t\t'lastUserDisplayName' => $this->lastUserDisplayName,\n\t\t\t'emoji' => $this->emoji,\n\t\t\t'subpageOrder' => json_decode($this->subpageOrder ?? '[]', true, 512, JSON_THROW_ON_ERROR),\n\t\t\t'isFullWidth' => $this->fullWidth,\n\t\t\t'tags' => json_decode($this->tags ?? '[]', true, 512, JSON_THROW_ON_ERROR),\n\t\t\t'trashTimestamp' => $this->trashTimestamp,\n\t\t\t'title' => $this->title,\n\t\t\t'timestamp' => $this->timestamp,\n\t\t\t'size' => $this->size,\n\t\t\t'fileName' => $this->fileName,\n\t\t\t'filePath' => $this->filePath,\n\t\t\t'filePathString' => $this->getFilePathString(),\n\t\t\t'collectivePath' => $this->collectivePath,\n\t\t\t'collectiveNameWithEmoji' => $this->collectiveNameWithEmoji,\n\t\t\t'parentId' => $this->parentId,\n\t\t\t'shareToken' => $this->shareToken,\n\t\t\t'linkedPageIds' => $this->linkedPageIds,\n\t\t];\n\t}",
+            "Db/Collective.php::canEdit": "function canEdit(): bool {\n\t\treturn $this->level >= $this->getEditPermissionLevel();\n\t}",
+            "Db/Collective.php::jsonSerialize": "function jsonSerialize(): array {\n\t\treturn [\n\t\t\t'id' => $this->id,\n\t\t\t'slug' => $this->slug,\n\t\t\t'circleId' => $this->circleUniqueId,\n\t\t\t'emoji' => $this->emoji,\n\t\t\t'trashTimestamp' => $this->trashTimestamp,\n\t\t\t'pageMode' => $this->pageMode,\n\t\t\t'name' => $this->name,\n\t\t\t'level' => $this->level,\n\t\t\t'editPermissionLevel' => $this->getEditPermissionLevel(),\n\t\t\t'sharePermissionLevel' => $this->getSharePermissionLevel(),\n\t\t\t'canEdit' => $this->canEdit(),\n\t\t\t'canShare' => $this->canShare(),\n\t\t\t'shareToken' => $this->shareToken,\n\t\t\t'isPageShare' => $this->isPageShare,\n\t\t\t'sharePageId' => $this->sharePageId,\n\t\t\t'shareEditable' => $this->canEdit() && $this->shareEditable,\n\t\t\t'userPageOrder' => $this->userPageOrder,\n\t\t\t'userShowMembers' => $this->userShowMembers,\n\t\t\t'userShowRecentPages' => $this->userShowRecentPages,\n\t\t\t'userFavoritePages' => $this->userFavoritePages,\n\t\t\t'userNotify' => $this->userNotify,\n\t\t\t'canLeave' => $this->getCanLeave(),\n\t\t];\n\t}"
+        }
+    }
+}

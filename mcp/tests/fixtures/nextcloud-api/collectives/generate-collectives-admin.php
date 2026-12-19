@@ -9,6 +9,7 @@ use OCA\Mcp\Tests\Unit\Contract\NextcloudApi\FixtureFile;
 use OCA\Mcp\Tests\Unit\Contract\NextcloudApi\SourceParser;
 
 require __DIR__ . '/../../../../vendor/autoload.php';
+require __DIR__ . '/CollectivesSourcePins.php';
 
 /**
  * Writes what creating a collective through MCP (C04) rests on, from the SHA-pinned official archives only:
@@ -58,15 +59,17 @@ final class CollectivesAdminFixtureGenerator {
 
 	/**
 	 * @param string $archives directory of the pinned archives
-	 * @return void writes the five fixtures, the pins and the behaviour record
+	 * @param bool $additional whether to record newer releases alongside the baseline fixtures
+	 * @return void writes the surfaces, pins and behaviour records
 	 */
-	public static function run(string $archives): void {
+	public static function run(string $archives, bool $additional): void {
 		ini_set('memory_limit', '2G');
-		$collectivesPins = json_decode((string)file_get_contents(__DIR__ . '/collectives-sources.json'), true, 512, JSON_THROW_ON_ERROR);
+		$collectivesPins = $additional ? CollectivesSourcePins::additional() : json_decode((string)file_get_contents(__DIR__ . '/collectives-sources.json'), true, 512, JSON_THROW_ON_ERROR);
 		$circlesPins = json_decode((string)file_get_contents(dirname(__DIR__) . '/recipient-sources.json'), true, 512, JSON_THROW_ON_ERROR);
 		$sources = [];
 		$behavior = ['collectives' => [], 'circles' => []];
-		foreach ($collectivesPins as $major => $pin) {
+		foreach ($collectivesPins as $case => $pin) {
+			$major = $pin['major'] ?? $case;
 			$version = $pin['collectives']['version'];
 			$circles = $circlesPins[$major]['circles'];
 			$tree = sys_get_temp_dir() . '/mcp-collectives-admin-' . bin2hex(random_bytes(5));
@@ -78,12 +81,16 @@ final class CollectivesAdminFixtureGenerator {
 				$fixtureFile = dirname(__DIR__) . '/' . $major . '.php';
 				$fixture = require $fixtureFile;
 				$parser = new SourceParser($tree);
+				$classes = [];
 				foreach (self::CLASSES as $class) {
-					$fixture['classes'][$class] = $parser->surface($class) ?? throw new RuntimeException('Missing ' . $class);
+					$classes[$class] = $parser->surface($class) ?? throw new RuntimeException('Missing ' . $class);
 				}
-				ksort($fixture['classes']);
-				$old = (string)file_get_contents($fixtureFile);
-				FixtureFile::write($fixtureFile, substr($old, 0, (int)strpos($old, 'return [')), $fixture);
+				if (!$additional) {
+					$fixture['classes'] = $classes + $fixture['classes'];
+					ksort($fixture['classes']);
+					$old = (string)file_get_contents($fixtureFile);
+					FixtureFile::write($fixtureFile, substr($old, 0, (int)strpos($old, 'return [')), $fixture);
+				}
 				$files = [];
 				$collectivesRecord = self::record($collectivesApp, self::COLLECTIVES, $files) + ['l10n' => self::adoption($collectivesApp),
 					'adminGate' => self::adminGate($collectivesApp, $files)];
@@ -91,16 +98,19 @@ final class CollectivesAdminFixtureGenerator {
 					'userSingleId' => self::userSingleId($circlesApp, $files),
 					'teamFolderListener' => is_file($circlesApp . '/lib/Listeners/TeamFolderLifecycleListener.php'),
 				];
-				$behavior['collectives'][$version] ??= $collectivesRecord;
-				$behavior['circles'][$circles['version']] ??= $circlesRecord;
-				$sources[$major] = ['collectives' => ['version' => $version, 'sha256' => $pin['collectives']['sha256']],
+				$behavior['collectives'][$version] ??= ($additional ? ['classes' => $classes] : []) + $collectivesRecord;
+				if (!$additional) {
+					$behavior['circles'][$circles['version']] ??= $circlesRecord;
+				}
+				$sources[$case] = ['collectives' => ['version' => $version, 'sha256' => $pin['collectives']['sha256']],
 					'circles' => ['version' => $circles['version'], 'sha256' => $circles['sha256']], 'files' => $files];
 			} finally {
 				self::remove($tree);
 			}
 		}
-		file_put_contents(__DIR__ . '/collectives-admin-sources.json', json_encode($sources, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . "\n");
-		file_put_contents(__DIR__ . '/collectives-admin-behavior.json', json_encode($behavior, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n");
+		$suffix = $additional ? '-additional' : '';
+		file_put_contents(__DIR__ . '/collectives-admin-sources' . $suffix . '.json', json_encode($sources, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . "\n");
+		file_put_contents(__DIR__ . '/collectives-admin-behavior' . $suffix . '.json', json_encode($behavior, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n");
 	}
 
 	/**
@@ -261,7 +271,7 @@ final class CollectivesAdminFixtureGenerator {
 	}
 }
 
-if (count($argv) !== 2) {
-	throw new RuntimeException('Usage: generate-collectives-admin.php <verified archives>');
+if (count($argv) !== 2 && (count($argv) !== 3 || $argv[2] !== '--additional')) {
+	throw new RuntimeException('Usage: generate-collectives-admin.php <verified archives> [--additional]');
 }
-CollectivesAdminFixtureGenerator::run($argv[1]);
+CollectivesAdminFixtureGenerator::run($argv[1], isset($argv[2]));

@@ -32,6 +32,35 @@ final class CollectivesSqlProofTest extends CallGraphTreeTestCase {
 		$this->assertFalse($r->hasMethod('__toString'));
 	}
 
+	/** @return void the additional releases use the direct fetches with the same independently pinned driver proof */
+	public function testNewerReleasesProveDirectFetches(): void {
+		require_once self::DIR . 'CollectivesSqlProof.php';
+		$pins = json_decode(file_get_contents(self::DIR . 'collectives-sql-sources.json'), true, 512, JSON_THROW_ON_ERROR);
+		$chains = json_decode(file_get_contents(self::DIR . 'collectives-read-chains-additional.json'), true, 512, JSON_THROW_ON_ERROR);
+		foreach ($chains as $version => $chain) {
+			$record = $chain['sqlProof'];
+			$this->assertSame($record, \CollectivesSqlProof::build($pins[35], $record['sources'], true) + ['sources' => $record['sources']], $version);
+			$this->assertSame([], NativeWrites::in($record['methods']), $version);
+			$this->assertSame(['' => 'scalar[][]'], $record['returns']['fetchAllAssociative'], $version);
+			$this->assertSame(['' => 'scalar[]'], $record['returns']['fetchFirstColumn'], $version);
+		}
+	}
+
+	/** @return void repinning an adapter that returns a column cannot prove associative rows */
+	public function testDirectFetchProofRejectsWrongDelegation(): void {
+		require_once self::DIR . 'CollectivesSqlProof.php';
+		$pins = json_decode(file_get_contents(self::DIR . 'collectives-sql-sources.json'), true, 512, JSON_THROW_ON_ERROR);
+		$chain = json_decode(file_get_contents(self::DIR . 'collectives-read-chains.json'), true, 512, JSON_THROW_ON_ERROR)['35'];
+		$pin = $pins[35];
+		$sources = $chain['sqlProof']['sources'];
+		$file = 'lib/private/DB/ResultAdapter.php';
+		$sources[$file] = str_replace('return $this->inner->fetchAllAssociative();', 'return $this->inner->fetchFirstColumn();', $sources[$file]);
+		$pin['files'][$file] = hash('sha256', $sources[$file]);
+		$this->expectException(\RuntimeException::class);
+		$this->expectExceptionMessage('fetchAllAssociative');
+		\CollectivesSqlProof::build($pin, $sources, true);
+	}
+
 	/** @return void OCI without proved OCI_RETURN_LOBS must retain the possible object/unknown result */
 	public function testOciWithoutReturnLobsOrWithUnprovedFlagsIsUnknown(): void {
 		require_once self::DIR . 'CollectivesSqlTypes.php';

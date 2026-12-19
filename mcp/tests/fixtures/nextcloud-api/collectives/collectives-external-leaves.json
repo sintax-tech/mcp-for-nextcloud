@@ -324,6 +324,38 @@
 			}
 		]
 	},
+	"OCP\\Config\\IUserConfig::getValueString": {
+		"majors": [],
+		"additional": [
+			"4.8.0",
+			"4.9.0"
+		],
+		"effect": "read",
+		"why": "Reads the configured Collectives folder through the typed user preference.",
+		"proof": [
+			{
+				"source": "ocp",
+				"file": "OCP/Config/IUserConfig.php",
+				"excerpt": "public function getValueString("
+			}
+		]
+	},
+	"OCP\\Config\\IUserConfig::setValueString": {
+		"majors": [],
+		"additional": [
+			"4.8.0",
+			"4.9.0"
+		],
+		"effect": "write",
+		"why": "The native helper writes the initial folder preference only when empty. MCP checks the same typed preference before calling it.",
+		"proof": [
+			{
+				"source": "ocp",
+				"file": "OCP/Config/IUserConfig.php",
+				"excerpt": "public function setValueString("
+			}
+		]
+	},
 	"OCP\\DB\\IResult::closeCursor": {
 		"majors": [
 			"34",
@@ -351,6 +383,38 @@
 				"source": "ocp",
 				"file": "OCP/DB/IResult.php",
 				"excerpt": "public function fetchAll("
+			}
+		]
+	},
+	"OCP\\DB\\IResult::fetchAllAssociative": {
+		"majors": [],
+		"additional": [
+			"4.8.0",
+			"4.9.0"
+		],
+		"effect": "read",
+		"why": "Reads associative rows from the query result.",
+		"proof": [
+			{
+				"source": "ocp",
+				"file": "OCP/DB/IResult.php",
+				"excerpt": "public function fetchAllAssociative("
+			}
+		]
+	},
+	"OCP\\DB\\IResult::fetchFirstColumn": {
+		"majors": [],
+		"additional": [
+			"4.8.0",
+			"4.9.0"
+		],
+		"effect": "read",
+		"why": "Reads the first column from the query result.",
+		"proof": [
+			{
+				"source": "ocp",
+				"file": "OCP/DB/IResult.php",
+				"excerpt": "public function fetchFirstColumn("
 			}
 		]
 	},

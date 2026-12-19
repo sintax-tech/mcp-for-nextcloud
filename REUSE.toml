@@ -101,7 +101,9 @@ path = [
   "mcp/tests/fixtures/contacts-characterization.json",
   "mcp/tests/fixtures/mail-draft-html-corpus.json",
   "mcp/tests/fixtures/mail-draft-html-parity.json",
+  "mcp/tests/fixtures/nextcloud-api/collectives/collectives-additional-sources.json",
   "mcp/tests/fixtures/nextcloud-api/collectives/collectives-admin-sources.json",
+  "mcp/tests/fixtures/nextcloud-api/collectives/collectives-admin-sources-additional.json",
   "mcp/tests/fixtures/nextcloud-api/collectives/collectives-ast-subset.json",
   "mcp/tests/fixtures/nextcloud-api/collectives/collectives-external-leaves.json",
   "mcp/tests/fixtures/nextcloud-api/collectives/collectives-php-functions.json",
@@ -123,7 +125,10 @@ SPDX-License-Identifier = "AGPL-3.0-or-later"
 # Authored fixture metadata and the original notices of embedded upstream source excerpts.
 
 [[annotations]]
-path = ["mcp/tests/fixtures/nextcloud-api/collectives/collectives-admin-behavior.json"]
+path = [
+  "mcp/tests/fixtures/nextcloud-api/collectives/collectives-admin-behavior.json",
+  "mcp/tests/fixtures/nextcloud-api/collectives/collectives-admin-behavior-additional.json",
+]
 precedence = "override"
 SPDX-FileCopyrightText = [
   "2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>",
@@ -135,7 +140,10 @@ SPDX-FileCopyrightText = [
 SPDX-License-Identifier = "AGPL-3.0-or-later"
 
 [[annotations]]
-path = ["mcp/tests/fixtures/nextcloud-api/collectives/collectives-behavior.json"]
+path = [
+  "mcp/tests/fixtures/nextcloud-api/collectives/collectives-behavior.json",
+  "mcp/tests/fixtures/nextcloud-api/collectives/collectives-behavior-additional.json",
+]
 precedence = "override"
 SPDX-FileCopyrightText = [
   "2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>",
@@ -149,7 +157,10 @@ SPDX-License-Identifier = "AGPL-3.0-or-later"
 [[annotations]]
 # phputf8 README permits the Henri Sivonen port under LGPL; its bundled LICENSE is version 2.1.
 # The original header also credits Henri Sivonen and Harry Fuecks for the port and adaptations.
-path = ["mcp/tests/fixtures/nextcloud-api/collectives/collectives-read-chains.json"]
+path = [
+  "mcp/tests/fixtures/nextcloud-api/collectives/collectives-read-chains.json",
+  "mcp/tests/fixtures/nextcloud-api/collectives/collectives-read-chains-additional.json",
+]
 precedence = "override"
 SPDX-FileCopyrightText = [
   "2026 Sintax (Jhonatan Jaworski) <contato@sintax.tech>",

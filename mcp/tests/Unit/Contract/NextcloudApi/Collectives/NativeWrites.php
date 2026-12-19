@@ -16,7 +16,7 @@ namespace OCA\Mcp\Tests\Unit\Contract\NextcloudApi\Collectives;
 final class NativeWrites {
 	/** Every native call that writes, as it appears in source. */
 	public const PATTERN = '/\b(newFolder|newFile|putContent|newPage|createIndexPage|initSubFolder|updateOrInsert|insertOrUpdate'
-		. '|executeStatement|setUserValue|setAppValue|setValue|touch|rename)\s*\(|->(insert|update|delete|save|move|copy)\s*\(/';
+		. '|executeStatement|setUserValue|setValueString|setAppValue|setValue|touch|rename)\s*\(|->(insert|update|delete|save|move|copy)\s*\(/';
 
 	/** Static helper only; never instantiated. */
 	private function __construct() {

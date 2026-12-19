@@ -1,0 +1,1771 @@
+{
+    "collectives": {
+        "4.8.0": {
+            "classes": {
+                "OCA\\Collectives\\Mount\\CollectiveFolderManager": {
+                    "kind": "class",
+                    "methods": {
+                        "__construct": [
+                            "rootFolder",
+                            "connection",
+                            "config",
+                            "userSession",
+                            "request",
+                            "l10nFactory",
+                            "mimeTypeLoader"
+                        ],
+                        "getFileCacheForCollective": [
+                            "collectiveId",
+                            "folderId"
+                        ],
+                        "getFolder": [
+                            "id"
+                        ],
+                        "getFolderFileCachePerCollectiveId": [
+                            "ids"
+                        ],
+                        "getMount": [
+                            "id",
+                            "mountPoint",
+                            "permissions",
+                            "cacheEntry?",
+                            "loader?",
+                            "user?"
+                        ],
+                        "getOrCreateFolder": [
+                            "id"
+                        ],
+                        "getRootFolder": [],
+                        "getRootPath": [],
+                        "initializeFolder": [
+                            "id",
+                            "lang",
+                            "name"
+                        ]
+                    },
+                    "types": {
+                        "__construct": [
+                            "OCP\\Files\\IRootFolder",
+                            "OCP\\IDBConnection",
+                            "OCP\\IConfig",
+                            "OCP\\IUserSession",
+                            "OCP\\IRequest",
+                            "OCP\\L10N\\IFactory",
+                            "OCP\\Files\\IMimeTypeLoader"
+                        ],
+                        "getFileCacheForCollective": [
+                            "int",
+                            "int"
+                        ],
+                        "getFolder": [
+                            "int"
+                        ],
+                        "getFolderFileCachePerCollectiveId": [
+                            "array"
+                        ],
+                        "getMount": [
+                            "int",
+                            "string",
+                            "int",
+                            "?OCP\\Files\\Cache\\ICacheEntry",
+                            "?OCP\\Files\\Storage\\IStorageFactory",
+                            "?OCP\\IUser"
+                        ],
+                        "getOrCreateFolder": [
+                            "int"
+                        ],
+                        "getRootFolder": [],
+                        "getRootPath": [],
+                        "initializeFolder": [
+                            "int",
+                            "string",
+                            "string"
+                        ]
+                    },
+                    "constants": [],
+                    "properties": [],
+                    "fields": [],
+                    "external": []
+                },
+                "OCA\\Collectives\\Db\\PageMapper": {
+                    "kind": "class",
+                    "methods": {
+                        "__construct": [
+                            "db"
+                        ],
+                        "deleteByFileId": [
+                            "fileId"
+                        ],
+                        "findByFileId": [
+                            "fileId",
+                            "trashed?"
+                        ],
+                        "findByFileIds": [
+                            "fileIds",
+                            "trashed?"
+                        ],
+                        "getAll": [],
+                        "restoreByFileId": [
+                            "fileId"
+                        ],
+                        "trashByFileId": [
+                            "fileId"
+                        ],
+                        "updateOrInsert": [
+                            "page"
+                        ]
+                    },
+                    "types": {
+                        "__construct": [
+                            "OCP\\IDBConnection"
+                        ],
+                        "deleteByFileId": [
+                            "int"
+                        ],
+                        "findByFileId": [
+                            "int",
+                            "bool"
+                        ],
+                        "findByFileIds": [
+                            "array",
+                            "bool"
+                        ],
+                        "getAll": [],
+                        "restoreByFileId": [
+                            "int"
+                        ],
+                        "trashByFileId": [
+                            "int"
+                        ],
+                        "updateOrInsert": [
+                            "OCA\\Collectives\\Db\\Page"
+                        ]
+                    },
+                    "constants": [],
+                    "properties": [],
+                    "fields": [],
+                    "external": []
+                },
+                "OCA\\Collectives\\Db\\Page": {
+                    "kind": "class",
+                    "methods": {
+                        "__construct": [],
+                        "jsonSerialize": []
+                    },
+                    "types": {
+                        "__construct": [],
+                        "jsonSerialize": []
+                    },
+                    "constants": [],
+                    "properties": [],
+                    "fields": [
+                        "emoji",
+                        "fileId",
+                        "fullWidth",
+                        "lastUserId",
+                        "slug",
+                        "subpageOrder",
+                        "tags",
+                        "trashTimestamp"
+                    ],
+                    "external": [
+                        "JsonSerializable"
+                    ]
+                },
+                "OCA\\Circles\\CirclesManager": {
+                    "kind": "class",
+                    "methods": {
+                        "__construct": [
+                            "federatedUserService",
+                            "circleService",
+                            "memberService",
+                            "membershipService",
+                            "configService",
+                            "circlesQueryHelper"
+                        ],
+                        "addMember": [
+                            "circleId",
+                            "federatedUser"
+                        ],
+                        "createCircle": [
+                            "name",
+                            "owner?",
+                            "personal?",
+                            "local?",
+                            "createTeamFolder?"
+                        ],
+                        "destroyCircle": [
+                            "singleId"
+                        ],
+                        "flagAsAppManaged": [
+                            "circleId",
+                            "enabled?"
+                        ],
+                        "getCircle": [
+                            "singleId",
+                            "probe?"
+                        ],
+                        "getCircles": [
+                            "probe?",
+                            "refreshCache?"
+                        ],
+                        "getCirclesByIds": [
+                            "ids",
+                            "dataProbe?"
+                        ],
+                        "getCurrentFederatedUser": [],
+                        "getDefinition": [
+                            "circle"
+                        ],
+                        "getFederatedUser": [
+                            "federatedId",
+                            "type?"
+                        ],
+                        "getLink": [
+                            "circleId",
+                            "singleId",
+                            "detailed?"
+                        ],
+                        "getLocalFederatedUser": [
+                            "userId"
+                        ],
+                        "getQueryHelper": [],
+                        "levelMember": [
+                            "memberId",
+                            "level"
+                        ],
+                        "probeCircle": [
+                            "singleId",
+                            "probe?",
+                            "dataProbe?"
+                        ],
+                        "probeCircles": [
+                            "circleProbe?",
+                            "dataProbe?"
+                        ],
+                        "removeMember": [
+                            "memberId"
+                        ],
+                        "startAppSession": [
+                            "appId",
+                            "appSerial?"
+                        ],
+                        "startOccSession": [
+                            "userId",
+                            "userType?",
+                            "circleId?"
+                        ],
+                        "startSession": [
+                            "federatedUser?",
+                            "forceSync?"
+                        ],
+                        "startSuperSession": [
+                            "forceSync?"
+                        ],
+                        "stopSession": [],
+                        "updateConfig": [
+                            "circle"
+                        ]
+                    },
+                    "types": {
+                        "__construct": [
+                            "OCA\\Circles\\Service\\FederatedUserService",
+                            "OCA\\Circles\\Service\\CircleService",
+                            "OCA\\Circles\\Service\\MemberService",
+                            "OCA\\Circles\\Service\\MembershipService",
+                            "OCA\\Circles\\Service\\ConfigService",
+                            "OCA\\Circles\\CirclesQueryHelper"
+                        ],
+                        "addMember": [
+                            "string",
+                            "OCA\\Circles\\Model\\FederatedUser"
+                        ],
+                        "createCircle": [
+                            "string",
+                            "?OCA\\Circles\\Model\\FederatedUser",
+                            "bool",
+                            "bool",
+                            "bool"
+                        ],
+                        "destroyCircle": [
+                            "string"
+                        ],
+                        "flagAsAppManaged": [
+                            "string",
+                            "bool"
+                        ],
+                        "getCircle": [
+                            "string",
+                            "?OCA\\Circles\\Model\\Probes\\CircleProbe"
+                        ],
+                        "getCircles": [
+                            "?OCA\\Circles\\Model\\Probes\\CircleProbe",
+                            "bool"
+                        ],
+                        "getCirclesByIds": [
+                            "array",
+                            "?OCA\\Circles\\Model\\Probes\\DataProbe"
+                        ],
+                        "getCurrentFederatedUser": [],
+                        "getDefinition": [
+                            "OCA\\Circles\\IEntity"
+                        ],
+                        "getFederatedUser": [
+                            "string",
+                            "int"
+                        ],
+                        "getLink": [
+                            "string",
+                            "string",
+                            "bool"
+                        ],
+                        "getLocalFederatedUser": [
+                            "string"
+                        ],
+                        "getQueryHelper": [],
+                        "levelMember": [
+                            "string",
+                            "int"
+                        ],
+                        "probeCircle": [
+                            "string",
+                            "?OCA\\Circles\\Model\\Probes\\CircleProbe",
+                            "?OCA\\Circles\\Model\\Probes\\DataProbe"
+                        ],
+                        "probeCircles": [
+                            "?OCA\\Circles\\Model\\Probes\\CircleProbe",
+                            "?OCA\\Circles\\Model\\Probes\\DataProbe"
+                        ],
+                        "removeMember": [
+                            "string"
+                        ],
+                        "startAppSession": [
+                            "string",
+                            "int"
+                        ],
+                        "startOccSession": [
+                            "string",
+                            "int",
+                            "string"
+                        ],
+                        "startSession": [
+                            "?OCA\\Circles\\Model\\FederatedUser",
+                            "bool"
+                        ],
+                        "startSuperSession": [
+                            "bool"
+                        ],
+                        "stopSession": [],
+                        "updateConfig": [
+                            "OCA\\Circles\\Model\\Circle"
+                        ]
+                    },
+                    "constants": [],
+                    "properties": [],
+                    "fields": [],
+                    "external": []
+                },
+                "OCA\\Circles\\Model\\FederatedUser": {
+                    "kind": "class",
+                    "methods": {
+                        "__construct": [],
+                        "compareWith": [
+                            "member"
+                        ],
+                        "deserialize": [
+                            "data",
+                            "class"
+                        ],
+                        "deserializeArray": [
+                            "data",
+                            "class",
+                            "associative?"
+                        ],
+                        "deserializeJson": [
+                            "json",
+                            "class"
+                        ],
+                        "deserializeList": [
+                            "json",
+                            "class"
+                        ],
+                        "getBasedOn": [],
+                        "getConfig": [],
+                        "getDisplayName": [],
+                        "getInheritance": [],
+                        "getInstance": [],
+                        "getLink": [
+                            "singleId",
+                            "detailed?"
+                        ],
+                        "getMemberships": [],
+                        "getSingleId": [],
+                        "getUserId": [],
+                        "getUserType": [],
+                        "hasBasedOn": [],
+                        "hasInheritance": [],
+                        "hasMemberships": [],
+                        "import": [
+                            "data"
+                        ],
+                        "importFromCircle": [
+                            "circle"
+                        ],
+                        "importFromDatabase": [
+                            "data",
+                            "prefix?"
+                        ],
+                        "importFromIFederatedUser": [
+                            "orig"
+                        ],
+                        "isLocal": [],
+                        "jsonSerialize": [],
+                        "serialize": [
+                            "model"
+                        ],
+                        "serializeArray": [
+                            "data"
+                        ],
+                        "set": [
+                            "userId",
+                            "instance?",
+                            "type?",
+                            "displayName?",
+                            "basedOn?"
+                        ],
+                        "setBasedOn": [
+                            "basedOn"
+                        ],
+                        "setConfig": [
+                            "config"
+                        ],
+                        "setDisplayName": [
+                            "displayName"
+                        ],
+                        "setInheritance": [
+                            "inheritance"
+                        ],
+                        "setInstance": [
+                            "instance"
+                        ],
+                        "setMemberships": [
+                            "memberships"
+                        ],
+                        "setSingleId": [
+                            "singleId"
+                        ],
+                        "setUserId": [
+                            "userId"
+                        ],
+                        "setUserType": [
+                            "userType"
+                        ],
+                        "typeOf": [
+                            "key",
+                            "arr",
+                            "root?"
+                        ],
+                        "validKey": [
+                            "k",
+                            "arr"
+                        ]
+                    },
+                    "types": {
+                        "__construct": [],
+                        "compareWith": [
+                            "OCA\\Circles\\IFederatedUser"
+                        ],
+                        "deserialize": [
+                            "array",
+                            "string"
+                        ],
+                        "deserializeArray": [
+                            "array",
+                            "string",
+                            "bool"
+                        ],
+                        "deserializeJson": [
+                            "string",
+                            "string"
+                        ],
+                        "deserializeList": [
+                            "string",
+                            "string"
+                        ],
+                        "getBasedOn": [],
+                        "getConfig": [],
+                        "getDisplayName": [],
+                        "getInheritance": [],
+                        "getInstance": [],
+                        "getLink": [
+                            "string",
+                            "bool"
+                        ],
+                        "getMemberships": [],
+                        "getSingleId": [],
+                        "getUserId": [],
+                        "getUserType": [],
+                        "hasBasedOn": [],
+                        "hasInheritance": [],
+                        "hasMemberships": [],
+                        "import": [
+                            "array"
+                        ],
+                        "importFromCircle": [
+                            "OCA\\Circles\\Model\\Circle"
+                        ],
+                        "importFromDatabase": [
+                            "array",
+                            "string"
+                        ],
+                        "importFromIFederatedUser": [
+                            "OCA\\Circles\\IFederatedUser"
+                        ],
+                        "isLocal": [],
+                        "jsonSerialize": [],
+                        "serialize": [
+                            "JsonSerializable"
+                        ],
+                        "serializeArray": [
+                            "array"
+                        ],
+                        "set": [
+                            "string",
+                            "string",
+                            "int",
+                            "string",
+                            "?OCA\\Circles\\Model\\Circle"
+                        ],
+                        "setBasedOn": [
+                            "?OCA\\Circles\\Model\\Circle"
+                        ],
+                        "setConfig": [
+                            "int"
+                        ],
+                        "setDisplayName": [
+                            "string"
+                        ],
+                        "setInheritance": [
+                            "OCA\\Circles\\Model\\Membership"
+                        ],
+                        "setInstance": [
+                            "string"
+                        ],
+                        "setMemberships": [
+                            "array"
+                        ],
+                        "setSingleId": [
+                            "string"
+                        ],
+                        "setUserId": [
+                            "string"
+                        ],
+                        "setUserType": [
+                            "int"
+                        ],
+                        "typeOf": [
+                            "string",
+                            "array",
+                            "bool"
+                        ],
+                        "validKey": [
+                            "string",
+                            "array"
+                        ]
+                    },
+                    "constants": [
+                        "ID_LENGTH"
+                    ],
+                    "properties": [
+                        "TYPE_ARRAY",
+                        "TYPE_BOOLEAN",
+                        "TYPE_INTEGER",
+                        "TYPE_NULL",
+                        "TYPE_SERIALIZABLE",
+                        "TYPE_STRING"
+                    ],
+                    "fields": [],
+                    "external": [
+                        "JsonSerializable"
+                    ]
+                },
+                "OCA\\Circles\\Model\\Probes\\CircleProbe": {
+                    "kind": "class",
+                    "methods": {
+                        "JsonSerialize": [],
+                        "__construct": [],
+                        "addDetail": [
+                            "detail"
+                        ],
+                        "addOption": [
+                            "key",
+                            "value"
+                        ],
+                        "addOptionBool": [
+                            "key",
+                            "value"
+                        ],
+                        "addOptionInt": [
+                            "key",
+                            "value"
+                        ],
+                        "canBeRequestingMembership": [
+                            "can?"
+                        ],
+                        "directMemberInitiator": [],
+                        "emulateVisitor": [],
+                        "filterBackendCircles": [
+                            "filter?"
+                        ],
+                        "filterByInvitationCode": [
+                            "invitationCode"
+                        ],
+                        "filterConfig": [
+                            "config",
+                            "filter?"
+                        ],
+                        "filterHiddenCircles": [
+                            "filter?"
+                        ],
+                        "filterPersonalCircles": [
+                            "filter?"
+                        ],
+                        "filterSingleCircles": [
+                            "filter?"
+                        ],
+                        "filterSystemCircles": [
+                            "filter?"
+                        ],
+                        "filtered": [],
+                        "getAsOptions": [],
+                        "getChecksum": [],
+                        "getDetails": [],
+                        "getFilterCircle": [],
+                        "getFilterMember": [],
+                        "getFilterRemoteInstance": [],
+                        "getInvitationCode": [],
+                        "getItemsLimit": [],
+                        "getItemsOffset": [],
+                        "getLimitConfig": [],
+                        "getMinimumLevel": [],
+                        "hasFilterCircle": [],
+                        "hasFilterMember": [],
+                        "hasFilterRemoteInstance": [],
+                        "hasInvitationCode": [],
+                        "hasLimitConfig": [],
+                        "includeBackendCircles": [
+                            "include?"
+                        ],
+                        "includeHiddenCircles": [
+                            "include?"
+                        ],
+                        "includeNonVisibleCircles": [
+                            "include?"
+                        ],
+                        "includePersonalCircles": [
+                            "include?"
+                        ],
+                        "includeSingleCircles": [
+                            "include?"
+                        ],
+                        "includeSystemCircles": [
+                            "include?"
+                        ],
+                        "included": [],
+                        "initiatorAsDirectMember": [
+                            "include?"
+                        ],
+                        "isEmulatingVisitor": [],
+                        "isFiltered": [
+                            "config"
+                        ],
+                        "isIncluded": [
+                            "config"
+                        ],
+                        "isRequestingMembership": [],
+                        "limitConfig": [
+                            "config?"
+                        ],
+                        "mustBeAdmin": [],
+                        "mustBeMember": [
+                            "must?"
+                        ],
+                        "mustBeModerator": [],
+                        "mustBeOwner": [],
+                        "nonVisibleCirclesIncluded": [],
+                        "setDetails": [
+                            "details"
+                        ],
+                        "setFilterCircle": [
+                            "filterCircle"
+                        ],
+                        "setFilterMember": [
+                            "filterMember"
+                        ],
+                        "setFilterRemoteInstance": [
+                            "filterRemoteInstance"
+                        ],
+                        "setItemsLimit": [
+                            "itemsLimit"
+                        ],
+                        "setItemsOffset": [
+                            "itemsOffset"
+                        ],
+                        "showDetail": [
+                            "detail"
+                        ],
+                        "visitSingleCircles": [
+                            "visit?"
+                        ],
+                        "visitingSingleCircles": []
+                    },
+                    "types": {
+                        "JsonSerialize": [],
+                        "__construct": [],
+                        "addDetail": [
+                            "int"
+                        ],
+                        "addOption": [
+                            "string",
+                            "string"
+                        ],
+                        "addOptionBool": [
+                            "string",
+                            "bool"
+                        ],
+                        "addOptionInt": [
+                            "string",
+                            "int"
+                        ],
+                        "canBeRequestingMembership": [
+                            "bool"
+                        ],
+                        "directMemberInitiator": [],
+                        "emulateVisitor": [],
+                        "filterBackendCircles": [
+                            "bool"
+                        ],
+                        "filterByInvitationCode": [
+                            "string"
+                        ],
+                        "filterConfig": [
+                            "int",
+                            "bool"
+                        ],
+                        "filterHiddenCircles": [
+                            "bool"
+                        ],
+                        "filterPersonalCircles": [
+                            "bool"
+                        ],
+                        "filterSingleCircles": [
+                            "bool"
+                        ],
+                        "filterSystemCircles": [
+                            "bool"
+                        ],
+                        "filtered": [],
+                        "getAsOptions": [],
+                        "getChecksum": [],
+                        "getDetails": [],
+                        "getFilterCircle": [],
+                        "getFilterMember": [],
+                        "getFilterRemoteInstance": [],
+                        "getInvitationCode": [],
+                        "getItemsLimit": [],
+                        "getItemsOffset": [],
+                        "getLimitConfig": [],
+                        "getMinimumLevel": [],
+                        "hasFilterCircle": [],
+                        "hasFilterMember": [],
+                        "hasFilterRemoteInstance": [],
+                        "hasInvitationCode": [],
+                        "hasLimitConfig": [],
+                        "includeBackendCircles": [
+                            "bool"
+                        ],
+                        "includeHiddenCircles": [
+                            "bool"
+                        ],
+                        "includeNonVisibleCircles": [
+                            "bool"
+                        ],
+                        "includePersonalCircles": [
+                            "bool"
+                        ],
+                        "includeSingleCircles": [
+                            "bool"
+                        ],
+                        "includeSystemCircles": [
+                            "bool"
+                        ],
+                        "included": [],
+                        "initiatorAsDirectMember": [
+                            "bool"
+                        ],
+                        "isEmulatingVisitor": [],
+                        "isFiltered": [
+                            "int"
+                        ],
+                        "isIncluded": [
+                            "int"
+                        ],
+                        "isRequestingMembership": [],
+                        "limitConfig": [
+                            "int"
+                        ],
+                        "mustBeAdmin": [],
+                        "mustBeMember": [
+                            "bool"
+                        ],
+                        "mustBeModerator": [],
+                        "mustBeOwner": [],
+                        "nonVisibleCirclesIncluded": [],
+                        "setDetails": [
+                            "int"
+                        ],
+                        "setFilterCircle": [
+                            "OCA\\Circles\\Model\\Circle"
+                        ],
+                        "setFilterMember": [
+                            "OCA\\Circles\\Model\\Member"
+                        ],
+                        "setFilterRemoteInstance": [
+                            "OCA\\Circles\\Model\\Federated\\RemoteInstance"
+                        ],
+                        "setItemsLimit": [
+                            "int"
+                        ],
+                        "setItemsOffset": [
+                            "int"
+                        ],
+                        "showDetail": [
+                            "int"
+                        ],
+                        "visitSingleCircles": [
+                            "bool"
+                        ],
+                        "visitingSingleCircles": []
+                    },
+                    "constants": [
+                        "DETAILS_ALL",
+                        "DETAILS_NONE",
+                        "DETAILS_POPULATION"
+                    ],
+                    "properties": [],
+                    "fields": [],
+                    "external": []
+                }
+            },
+            "methods": {
+                "Service/CollectiveService.php::createCollective": "function createCollective(string $userId,\n\t\tstring $userLang,\n\t\tstring $name,\n\t\t?string $emoji = null): array {\n\t\t$safeName = $this->nodeHelper->sanitiseFilename($name);\n\n\t\tif ($safeName === '') {\n\t\t\tthrow new UnprocessableEntityException('Empty collective name is not allowed');\n\t\t}\n\n\t\t// Create a new team\n\t\t$message = '';\n\t\ttry {\n\t\t\t$circle = $this->circleHelper->createCircle($safeName, $userId);\n\t\t} catch (CircleExistsException $e) {\n\t\t\t$circle = $this->circleHelper->findCircle($safeName, $userId, Member::LEVEL_ADMIN);\n\t\t\tif ($circle === null) {\n\t\t\t\t// We don't have admin access to the team\n\t\t\t\tthrow $e;\n\t\t\t}\n\t\t\t$this->circleHelper->flagCircleAsAppManaged($circle->getSingleId());\n\t\t\t$message = $this->l10n->t(\n\t\t\t\t'Created collective \"%s\" for existing team.',\n\t\t\t\t[$safeName]\n\t\t\t);\n\t\t}\n\n\t\tif ($this->collectiveMapper->findByCircleId($circle->getSingleId(), true) !== null) {\n\t\t\t// There's already a collective with that name.\n\t\t\tthrow new UnprocessableEntityException('Collective already exists.');\n\t\t}\n\n\t\t// Invalidate mountpoint cache as we changed list of collectives\n\t\tif (class_exists(InvalidateMountCacheEvent::class)) {\n\t\t\t$this->eventDispatcher->dispatchTyped(new InvalidateMountCacheEvent(null));\n\t\t}\n\n\t\t// Create a collective object\n\t\t$collective = new Collective();\n\t\t$collective->setCircleId($circle->getSingleId());\n\t\t$collective->setPermissions(Collective::defaultPermissions);\n\t\tif ($emoji) {\n\t\t\tEmojiHelper::assertValid($emoji);\n\t\t\t$collective->setEmoji($emoji);\n\t\t}\n\t\t$collective = $this->collectiveMapper->insert($collective);\n\n\t\t$slug = $this->slugger->slug($name)->toString();\n\t\t$collective->setSlug($slug);\n\t\t$this->collectiveMapper->update($collective);\n\n\t\t// Decorate a collective object\n\t\t$collective->setName($circle->getSanitizedName());\n\t\t$collective->setLevel($this->circleHelper->getLevel($circle->getSingleId(), $userId));\n\n\t\t// Create folder for collective and optionally copy default landing page\n\t\ttry {\n\t\t\t$name = CollectiveHelper::getCollectiveNameWithEmoji($collective);\n\t\t\t$collectiveFolder = $this->collectiveFolderManager->initializeFolder($collective->getId(), $userLang, $name);\n\t\t} catch (InvalidPathException|FilesNotPermittedException $e) {\n\t\t\tthrow new NotPermittedException($e->getMessage(), 0, $e);\n\t\t}\n\n\t\t// Register landing page\n\t\ttry {\n\t\t\t$file = $collectiveFolder->get(PageInfo::INDEX_PAGE_TITLE . PageInfo::SUFFIX);\n\t\t\tif (!$file instanceof File) {\n\t\t\t\tthrow new NotFoundException('Unable to get landing page for collective');\n\t\t\t}\n\n\t\t\t$page = new Page();\n\t\t\t$page->setFileId($file->getId());\n\t\t\t$page->setLastUserId($userId);\n\t\t\t$this->pageMapper->updateOrInsert($page);\n\t\t} catch (FilesNotFoundException|InvalidPathException $e) {\n\t\t\tthrow new NotFoundException($e->getMessage(), 0, $e);\n\t\t}\n\n\t\treturn [$collective, $message];\n\t}",
+                "Service/CircleHelper.php::existsCircle": "function existsCircle(string $name): bool {\n\t\t$this->startSuperSession();\n\t\ttry {\n\t\t\t/** @psalm-suppress PossiblyNullReference - we check if circlesManager is null */\n\t\t\t$circles = $this->circlesManager->probeCircles();\n\t\t} catch (InitiatorNotFoundException|RequestBuilderException $e) {\n\t\t\tthrow new NotPermittedException($e->getMessage(), 0, $e);\n\t\t}\n\t\t$this->circlesManager->stopSession();\n\n\t\tforeach ($circles as $circle) {\n\t\t\tif (!strcmp(strtolower($circle->getName()), strtolower($name))\n\t\t\t\t|| !strcmp(strtolower($circle->getSanitizedName()), strtolower($name))) {\n\t\t\t\treturn true;\n\t\t\t}\n\t\t}\n\n\t\treturn false;\n\t}",
+                "Service/CircleHelper.php::createCircle": "function createCircle(string $name, string $userId): Circle {\n\t\ttry {\n\t\t\tif ($this->existsCircle($name)) {\n\t\t\t\tthrow new CircleExistsException('A team with that name exists');\n\t\t\t}\n\t\t\t$this->startSession($userId);\n\t\t\t/** @psalm-suppress PossiblyNullReference - we check if circlesManager is null */\n\t\t\t$circle = $this->circlesManager->createCircle($name, null, false, false);\n\t\t} catch (CircleNotFoundException $e) {\n\t\t\tthrow new NotFoundException($e->getMessage(), 0, $e);\n\t\t} catch (RequestBuilderException|\n\t\t\t\t FederatedItemException|\n\t\t\t\t InvalidItemException $e) {\n\t\t\t\t \tthrow new NotPermittedException($e->getMessage(), 0, $e);\n\t\t\t\t }\n\t\t$this->circlesManager->stopSession();\n\t\t$this->flagCircleAsAppManaged($circle->getSingleId());\n\n\t\treturn $circle;\n\t}",
+                "Service/CircleHelper.php::flagCircleAsAppManaged": "function flagCircleAsAppManaged(string $circleId): void {\n\t\t$this->startSuperSession();\n\t\ttry {\n\t\t\t/** @psalm-suppress PossiblyNullReference - we check if circlesManager is null */\n\t\t\t$this->circlesManager->flagAsAppManaged($circleId);\n\t\t} catch (RequestBuilderException|\n\t\tFederatedItemException $e) {\n\t\t\tthrow new NotPermittedException($e->getMessage(), 0, $e);\n\t\t}\n\t\t$this->circlesManager->stopSession();\n\t}",
+                "Service/CircleHelper.php::startSession": "function startSession(?string $userId = null): void {\n\t\tif (is_null($this->circlesManager)) {\n\t\t\tthrow new MissingDependencyException($this->dependencyInjectionError);\n\t\t}\n\t\t$federatedUser = $this->getFederatedUser($userId);\n\t\t$this->circlesManager->startSession($federatedUser);\n\t}",
+                "Service/CircleHelper.php::startSuperSession": "function startSuperSession(): void {\n\t\tif (is_null($this->circlesManager)) {\n\t\t\tthrow new MissingDependencyException($this->dependencyInjectionError);\n\t\t}\n\t\t$this->circlesManager->startSuperSession();\n\t}",
+                "Fs/NodeHelper.php::sanitiseFilename": "function sanitiseFilename(string $name, string $default = 'New File'): string {\n\t\t// replace '/' with '-' to prevent directory traversal\n\t\t// replacing instead of stripping seems the better tradeoff here\n\t\t$name = str_replace('/', '-', $name);\n\n\t\t// remove characters which are illegal on Windows (includes illegal characters on Unix/Linux)\n\t\t// see also \\OC\\Files\\Storage\\Common::verifyPosixPath(...)\n\t\t/** @noinspection CascadeStringReplacementInspection */\n\t\t$name = str_replace(['*', '|', '\\\\', ':', '\"', '<', '>', '?'], '', $name);\n\n\t\t// if mysql doesn't support 4byte UTF-8, then remove those characters\n\t\t// see \\OC\\Files\\Storage\\Common::verifyPath(...)\n\t\tif (!$this->db4ByteSupport) {\n\t\t\t$name = preg_replace('%(?:\n                \\xF0[\\x90-\\xBF][\\x80-\\xBF]{2}      # planes 1-3\n              | [\\xF1-\\xF3][\\x80-\\xBF]{3}          # planes 4-15\n              | \\xF4[\\x80-\\x8F][\\x80-\\xBF]{2}      # plane 16\n              )%xs', '', $name);\n\t\t}\n\n\t\t// remove leading+trailing spaces and dots to prevent hidden files\n\t\t$name = trim($name, ' .');\n\n\t\tif ($name === '') {\n\t\t\t$name = $this->l10n->t($default);\n\t\t}\n\n\t\treturn $name;\n\t}",
+                "Service/PageService.php::getPageByFile": "function getPageByFile(File $file, ?Node $parent = null): PageInfo {\n\t\ttry {\n\t\t\t$page = $this->pageMapper->findByFileId($file->getId());\n\t\t} catch (InvalidPathException|FilesNotFoundException $e) {\n\t\t\tthrow new NotFoundException($e->getMessage(), 0, $e);\n\t\t}\n\t\t$lastUserId = $page?->getLastUserId();\n\t\t$emoji = $page?->getEmoji();\n\t\t$subpageOrder = $page?->getSubpageOrder();\n\t\t$fullWidth = $page !== null && $page->getFullWidth();\n\t\t$slug = $page?->getSlug();\n\t\t$tags = $page?->getTags();\n\t\t$linkedPageIds = ($page !== null) ? $this->pageLinkMapper->findByPageId($page->getFileId()) : null;\n\t\t$pageInfo = new PageInfo();\n\t\ttry {\n\t\t\t$pageInfo->fromFile($file,\n\t\t\t\t$this->getParentPageId($file, $parent),\n\t\t\t\t$lastUserId,\n\t\t\t\t$lastUserId ? $this->userManager->getDisplayName($lastUserId) : null,\n\t\t\t\t$emoji,\n\t\t\t\t$subpageOrder,\n\t\t\t\t$fullWidth,\n\t\t\t\t$slug,\n\t\t\t\t$tags,\n\t\t\t\t$linkedPageIds);\n\t\t} catch (FilesNotFoundException|InvalidPathException $e) {\n\t\t\tthrow new NotFoundException($e->getMessage(), 0, $e);\n\t\t}\n\n\t\treturn $pageInfo;\n\t}",
+                "Service/PageService.php::find": "function find(int $collectiveId, int $id, string $userId): PageInfo {\n\t\t$folder = $this->getCollectiveFolder($collectiveId, $userId);\n\t\treturn $this->getPageByFile($this->nodeHelper->getFileById($folder, $id));\n\t}",
+                "Service/PageService.php::getCollectiveFolder": "function getCollectiveFolder(int $collectiveId, string $userId): Folder {\n\t\t$collectiveName = $this->getCollective($collectiveId, $userId)->getName();\n\t\t$folder = $this->userFolderHelper->get($userId)->get($collectiveName);\n\n\t\tif (!($folder instanceof Folder)) {\n\t\t\tthrow new FilesNotFoundException('Folder not found for collective ' . $collectiveId);\n\t\t}\n\n\t\treturn $folder;\n\t}",
+                "Db/PageMapper.php::findByFileId": "function findByFileId(int $fileId, bool $trashed = false): ?Page {\n\t\t$qb = $this->db->getQueryBuilder();\n\t\t$andX = [\n\t\t\t$qb->expr()->eq('file_id', $qb->createNamedParameter($fileId, IQueryBuilder::PARAM_INT)),\n\t\t];\n\t\tif ($trashed) {\n\t\t\t$andX[] = $qb->expr()->isNotNull('trash_timestamp');\n\t\t} else {\n\t\t\t$andX[] = $qb->expr()->isNull('trash_timestamp');\n\t\t}\n\t\t$qb->select('*')\n\t\t\t->from($this->tableName)\n\t\t\t->where($qb->expr()->andX(...$andX));\n\t\ttry {\n\t\t\treturn $this->findEntity($qb);\n\t\t} catch (DoesNotExistException|MultipleObjectsReturnedException) {\n\t\t\treturn null;\n\t\t}\n\t}",
+                "Fs/UserFolderHelper.php::get": "function get(string $userId): Folder {\n\t\t$userHomeFolder = $this->rootFolder->getUserFolder($userId);\n\t\t$userCollectivesPath = $this->getUserFolderSetting($userId);\n\t\ttry {\n\t\t\t/** @var Folder $userCollectivesFolder */\n\t\t\t$userCollectivesFolder = $userHomeFolder->get($userCollectivesPath);\n\t\t} catch (NotFoundException) {\n\t\t\tOC_Util::setupFS($userId);\n\t\t\t/** @var Folder $userCollectivesFolder */\n\t\t\t$userCollectivesFolder = $userHomeFolder->get($userCollectivesPath);\n\t\t}\n\t\treturn $userCollectivesFolder;\n\t}",
+                "Mount/CollectiveFolderManager.php::getRootPath": "function getRootPath(): string {\n\t\tif ($this->rootPath !== null) {\n\t\t\treturn $this->rootPath;\n\t\t}\n\n\t\t$this->rootPath = $this->getAppdataPath() . '/collectives';\n\t\treturn $this->rootPath;\n\t}",
+                "Mount/CollectiveFolderManager.php::getRootFolder": "function getRootFolder(): Folder {\n\t\tif ($this->collectivesRootFolder !== null) {\n\t\t\treturn $this->collectivesRootFolder;\n\t\t}\n\n\t\t$rootFolder = $this->rootFolder;\n\t\t$appdataPath = $this->getAppdataPath();\n\t\t$this->collectivesRootFolder = new LazyFolder($rootFolder, function () use ($rootFolder, $appdataPath) {\n\t\t\t/** @var Folder $appdata */\n\t\t\t$appdata = $rootFolder->get($appdataPath);\n\t\t\ttry {\n\t\t\t\treturn $appdata->get('/collectives');\n\t\t\t} catch (NotFoundException) {\n\t\t\t\treturn $appdata->newFolder('collectives');\n\t\t\t}\n\t\t}, [\n\t\t\t'path' => '/' . $this->getRootPath(),\n\t\t]);\n\n\t\treturn $this->collectivesRootFolder;\n\t}",
+                "Mount/CollectiveFolderManager.php::getFolder": "function getFolder(int $id): Folder {\n\t\t$folder = $this->getRootFolder()->get((string)$id);\n\t\tif (!$folder instanceof Folder) {\n\t\t\tthrow new InvalidPathException('Not a folder: ' . $folder->getPath());\n\t\t}\n\t\treturn $folder;\n\t}",
+                "Mount/CollectiveFolderManager.php::initializeFolder": "function initializeFolder(int $id, string $lang, string $name): Folder {\n\t\t$folder = $this->getOrCreateFolder($id);\n\n\t\t$landingPageFileName = self::LANDING_PAGE_TITLE . self::SUFFIX;\n\t\tif (!$folder->nodeExists($landingPageFileName)) {\n\t\t\t$content = $this->getLandingPageContent($name, $lang);\n\t\t\t$folder->newFile($landingPageFileName, $content);\n\t\t}\n\n\t\treturn $folder;\n\t}",
+                "Controller/CollectiveController.php::create": "function create(string $name, ?string $emoji = null): DataResponse {\n\t\tif ($this->isGuest()) {\n\t\t\tthrow new OCSForbiddenException('Guests are not allowed to create collectives');\n\t\t}\n\n\t\ttry {\n\t\t\t[$collective, $info] = $this->handleErrorResponse(function () use ($name, $emoji): array {\n\t\t\t\t[$collective, $info] = $this->service->createCollective(\n\t\t\t\t\t$this->getUid(),\n\t\t\t\t\t$this->getUserLang(),\n\t\t\t\t\t$name,\n\t\t\t\t\t$emoji,\n\t\t\t\t);\n\t\t\t\treturn [$collective, $info];\n\t\t\t}, $this->logger);\n\t\t} catch (CircleExistsException|UnprocessableEntityException $e) {\n\t\t\t$this->logger->debug('Collectives app team exists error: ' . $e->getMessage(), ['exception' => $e]);\n\t\t\tthrow new OCSBadRequestException($e->getMessage());\n\t\t}\n\t\treturn new DataResponse(['collective' => $collective, 'info' => $info]);\n\t}",
+                "Service/EmojiHelper.php": "<?php\n\ndeclare(strict_types=1);\n\n/**\n * SPDX-FileCopyrightText: 2026 Nextcloud GmbH and Nextcloud contributors\n * SPDX-License-Identifier: AGPL-3.0-or-later\n */\n\nnamespace OCA\\Collectives\\Service;\n\n/**\n * validate emoji values before persisting them to the database (the 'emoji' columns use VARCHAR(8)) .\n */\nclass EmojiHelper {\n\tpublic const MAX_LENGTH = 8;\n\t// Extended_Pictorgraphic covers most emoji, but not:\n\t// - flag sequences: two regional indicator symbols (U+12F1E6..U+1F1FF)\n\t// - keycap sequences: [0-9#*] + optional U+FE0F + U+20E3\n\tprivate const EMOJI_REGEX = '/\\p{Extended_Pictographic}|^[\\x{1F1E6}-\\x{1F1FF}]{2}$|^[0-9#*]\\x{FE0F}?\\x{20E3}$/u';\n\tprivate static ?bool $hasExtendedPictographic = null;\n\n\t/**\n\t * PCRE2 < 10.35 lacks Extended_Pictographic property\n\t */\n\tprivate static function supportsExtendedPictographic(): bool {\n\t\tself::$hasExtendedPictographic ??= @preg_match('/\\p{Extended_Pictographic}/u', '😀') === 1;\n\t\treturn self::$hasExtendedPictographic;\n\t}\n\n\t/**\n\t * @throws UnprocessableEntityException\n\t */\n\tpublic static function assertValid(?string $emoji): void {\n\t\tif ($emoji === null || $emoji === '') {\n\t\t\treturn;\n\t\t}\n\n\t\tif (preg_match('/[\\x00-\\x1F\\x7F]/u', $emoji) === 1) {\n\t\t\tthrow new UnprocessableEntityException('Emoji contains invalid characters');\n\t\t}\n\n\t\tif (!function_exists('grapheme_strlen')) {\n\t\t\tthrow new UnprocessableEntityException('Emoji validation is not available');\n\t\t}\n\n\t\t// Enforce a single visual character\n\t\tif (grapheme_strlen($emoji) !== 1) {\n\t\t\tthrow new UnprocessableEntityException('Emoji must be a single emoji character');\n\t\t}\n\n\t\t// Enforce a pictographic character (i.e. an emoji)\n\t\tif (self::supportsExtendedPictographic() && preg_match(self::EMOJI_REGEX, $emoji) !== 1) {\n\t\t\tthrow new UnprocessableEntityException('Emoji is not valid');\n\t\t}\n\n\t\tif (mb_strlen($emoji) > self::MAX_LENGTH) {\n\t\t\tthrow new UnprocessableEntityException(\n\t\t\t\t'Emoji is too long (maximum ' . self::MAX_LENGTH . ' characters)',\n\t\t\t);\n\t\t}\n\t}\n}\n"
+            },
+            "l10n": {
+                "files": 35,
+                "empty": []
+            },
+            "adminGate": "isCollectiveAdmin: () => (collective) => {\n\t\t\treturn collective.level >= memberLevels.LEVEL_ADMIN\n\t\t}"
+        },
+        "4.9.0": {
+            "classes": {
+                "OCA\\Collectives\\Mount\\CollectiveFolderManager": {
+                    "kind": "class",
+                    "methods": {
+                        "__construct": [
+                            "rootFolder",
+                            "connection",
+                            "config",
+                            "userSession",
+                            "request",
+                            "l10nFactory",
+                            "mimeTypeLoader"
+                        ],
+                        "getFileCacheForCollective": [
+                            "collectiveId",
+                            "folderId"
+                        ],
+                        "getFolder": [
+                            "id"
+                        ],
+                        "getFolderFileCachePerCollectiveId": [
+                            "ids"
+                        ],
+                        "getMount": [
+                            "id",
+                            "mountPoint",
+                            "permissions",
+                            "cacheEntry?",
+                            "loader?",
+                            "user?"
+                        ],
+                        "getOrCreateFolder": [
+                            "id"
+                        ],
+                        "getRootFolder": [],
+                        "getRootPath": [],
+                        "initializeFolder": [
+                            "id",
+                            "lang",
+                            "name"
+                        ]
+                    },
+                    "types": {
+                        "__construct": [
+                            "OCP\\Files\\IRootFolder",
+                            "OCP\\IDBConnection",
+                            "OCP\\IConfig",
+                            "OCP\\IUserSession",
+                            "OCP\\IRequest",
+                            "OCP\\L10N\\IFactory",
+                            "OCP\\Files\\IMimeTypeLoader"
+                        ],
+                        "getFileCacheForCollective": [
+                            "int",
+                            "int"
+                        ],
+                        "getFolder": [
+                            "int"
+                        ],
+                        "getFolderFileCachePerCollectiveId": [
+                            "array"
+                        ],
+                        "getMount": [
+                            "int",
+                            "string",
+                            "int",
+                            "?OCP\\Files\\Cache\\ICacheEntry",
+                            "?OCP\\Files\\Storage\\IStorageFactory",
+                            "?OCP\\IUser"
+                        ],
+                        "getOrCreateFolder": [
+                            "int"
+                        ],
+                        "getRootFolder": [],
+                        "getRootPath": [],
+                        "initializeFolder": [
+                            "int",
+                            "string",
+                            "string"
+                        ]
+                    },
+                    "constants": [],
+                    "properties": [],
+                    "fields": [],
+                    "external": []
+                },
+                "OCA\\Collectives\\Db\\PageMapper": {
+                    "kind": "class",
+                    "methods": {
+                        "__construct": [
+                            "db"
+                        ],
+                        "deleteByFileId": [
+                            "fileId"
+                        ],
+                        "findByFileId": [
+                            "fileId",
+                            "trashed?"
+                        ],
+                        "findByFileIds": [
+                            "fileIds",
+                            "trashed?"
+                        ],
+                        "getAll": [],
+                        "restoreByFileId": [
+                            "fileId"
+                        ],
+                        "trashByFileId": [
+                            "fileId"
+                        ],
+                        "updateOrInsert": [
+                            "page"
+                        ]
+                    },
+                    "types": {
+                        "__construct": [
+                            "OCP\\IDBConnection"
+                        ],
+                        "deleteByFileId": [
+                            "int"
+                        ],
+                        "findByFileId": [
+                            "int",
+                            "bool"
+                        ],
+                        "findByFileIds": [
+                            "array",
+                            "bool"
+                        ],
+                        "getAll": [],
+                        "restoreByFileId": [
+                            "int"
+                        ],
+                        "trashByFileId": [
+                            "int"
+                        ],
+                        "updateOrInsert": [
+                            "OCA\\Collectives\\Db\\Page"
+                        ]
+                    },
+                    "constants": [],
+                    "properties": [],
+                    "fields": [],
+                    "external": []
+                },
+                "OCA\\Collectives\\Db\\Page": {
+                    "kind": "class",
+                    "methods": {
+                        "__construct": [],
+                        "jsonSerialize": []
+                    },
+                    "types": {
+                        "__construct": [],
+                        "jsonSerialize": []
+                    },
+                    "constants": [],
+                    "properties": [],
+                    "fields": [
+                        "emoji",
+                        "fileId",
+                        "fullWidth",
+                        "lastUserId",
+                        "slug",
+                        "subpageOrder",
+                        "tags",
+                        "trashTimestamp"
+                    ],
+                    "external": [
+                        "JsonSerializable"
+                    ]
+                },
+                "OCA\\Circles\\CirclesManager": {
+                    "kind": "class",
+                    "methods": {
+                        "__construct": [
+                            "federatedUserService",
+                            "circleService",
+                            "memberService",
+                            "membershipService",
+                            "configService",
+                            "circlesQueryHelper"
+                        ],
+                        "addMember": [
+                            "circleId",
+                            "federatedUser"
+                        ],
+                        "createCircle": [
+                            "name",
+                            "owner?",
+                            "personal?",
+                            "local?",
+                            "createTeamFolder?"
+                        ],
+                        "destroyCircle": [
+                            "singleId"
+                        ],
+                        "flagAsAppManaged": [
+                            "circleId",
+                            "enabled?"
+                        ],
+                        "getCircle": [
+                            "singleId",
+                            "probe?"
+                        ],
+                        "getCircles": [
+                            "probe?",
+                            "refreshCache?"
+                        ],
+                        "getCirclesByIds": [
+                            "ids",
+                            "dataProbe?"
+                        ],
+                        "getCurrentFederatedUser": [],
+                        "getDefinition": [
+                            "circle"
+                        ],
+                        "getFederatedUser": [
+                            "federatedId",
+                            "type?"
+                        ],
+                        "getLink": [
+                            "circleId",
+                            "singleId",
+                            "detailed?"
+                        ],
+                        "getLocalFederatedUser": [
+                            "userId"
+                        ],
+                        "getQueryHelper": [],
+                        "levelMember": [
+                            "memberId",
+                            "level"
+                        ],
+                        "probeCircle": [
+                            "singleId",
+                            "probe?",
+                            "dataProbe?"
+                        ],
+                        "probeCircles": [
+                            "circleProbe?",
+                            "dataProbe?"
+                        ],
+                        "removeMember": [
+                            "memberId"
+                        ],
+                        "startAppSession": [
+                            "appId",
+                            "appSerial?"
+                        ],
+                        "startOccSession": [
+                            "userId",
+                            "userType?",
+                            "circleId?"
+                        ],
+                        "startSession": [
+                            "federatedUser?",
+                            "forceSync?"
+                        ],
+                        "startSuperSession": [
+                            "forceSync?"
+                        ],
+                        "stopSession": [],
+                        "updateConfig": [
+                            "circle"
+                        ]
+                    },
+                    "types": {
+                        "__construct": [
+                            "OCA\\Circles\\Service\\FederatedUserService",
+                            "OCA\\Circles\\Service\\CircleService",
+                            "OCA\\Circles\\Service\\MemberService",
+                            "OCA\\Circles\\Service\\MembershipService",
+                            "OCA\\Circles\\Service\\ConfigService",
+                            "OCA\\Circles\\CirclesQueryHelper"
+                        ],
+                        "addMember": [
+                            "string",
+                            "OCA\\Circles\\Model\\FederatedUser"
+                        ],
+                        "createCircle": [
+                            "string",
+                            "?OCA\\Circles\\Model\\FederatedUser",
+                            "bool",
+                            "bool",
+                            "bool"
+                        ],
+                        "destroyCircle": [
+                            "string"
+                        ],
+                        "flagAsAppManaged": [
+                            "string",
+                            "bool"
+                        ],
+                        "getCircle": [
+                            "string",
+                            "?OCA\\Circles\\Model\\Probes\\CircleProbe"
+                        ],
+                        "getCircles": [
+                            "?OCA\\Circles\\Model\\Probes\\CircleProbe",
+                            "bool"
+                        ],
+                        "getCirclesByIds": [
+                            "array",
+                            "?OCA\\Circles\\Model\\Probes\\DataProbe"
+                        ],
+                        "getCurrentFederatedUser": [],
+                        "getDefinition": [
+                            "OCA\\Circles\\IEntity"
+                        ],
+                        "getFederatedUser": [
+                            "string",
+                            "int"
+                        ],
+                        "getLink": [
+                            "string",
+                            "string",
+                            "bool"
+                        ],
+                        "getLocalFederatedUser": [
+                            "string"
+                        ],
+                        "getQueryHelper": [],
+                        "levelMember": [
+                            "string",
+                            "int"
+                        ],
+                        "probeCircle": [
+                            "string",
+                            "?OCA\\Circles\\Model\\Probes\\CircleProbe",
+                            "?OCA\\Circles\\Model\\Probes\\DataProbe"
+                        ],
+                        "probeCircles": [
+                            "?OCA\\Circles\\Model\\Probes\\CircleProbe",
+                            "?OCA\\Circles\\Model\\Probes\\DataProbe"
+                        ],
+                        "removeMember": [
+                            "string"
+                        ],
+                        "startAppSession": [
+                            "string",
+                            "int"
+                        ],
+                        "startOccSession": [
+                            "string",
+                            "int",
+                            "string"
+                        ],
+                        "startSession": [
+                            "?OCA\\Circles\\Model\\FederatedUser",
+                            "bool"
+                        ],
+                        "startSuperSession": [
+                            "bool"
+                        ],
+                        "stopSession": [],
+                        "updateConfig": [
+                            "OCA\\Circles\\Model\\Circle"
+                        ]
+                    },
+                    "constants": [],
+                    "properties": [],
+                    "fields": [],
+                    "external": []
+                },
+                "OCA\\Circles\\Model\\FederatedUser": {
+                    "kind": "class",
+                    "methods": {
+                        "__construct": [],
+                        "compareWith": [
+                            "member"
+                        ],
+                        "deserialize": [
+                            "data",
+                            "class"
+                        ],
+                        "deserializeArray": [
+                            "data",
+                            "class",
+                            "associative?"
+                        ],
+                        "deserializeJson": [
+                            "json",
+                            "class"
+                        ],
+                        "deserializeList": [
+                            "json",
+                            "class"
+                        ],
+                        "getBasedOn": [],
+                        "getConfig": [],
+                        "getDisplayName": [],
+                        "getInheritance": [],
+                        "getInstance": [],
+                        "getLink": [
+                            "singleId",
+                            "detailed?"
+                        ],
+                        "getMemberships": [],
+                        "getSingleId": [],
+                        "getUserId": [],
+                        "getUserType": [],
+                        "hasBasedOn": [],
+                        "hasInheritance": [],
+                        "hasMemberships": [],
+                        "import": [
+                            "data"
+                        ],
+                        "importFromCircle": [
+                            "circle"
+                        ],
+                        "importFromDatabase": [
+                            "data",
+                            "prefix?"
+                        ],
+                        "importFromIFederatedUser": [
+                            "orig"
+                        ],
+                        "isLocal": [],
+                        "jsonSerialize": [],
+                        "serialize": [
+                            "model"
+                        ],
+                        "serializeArray": [
+                            "data"
+                        ],
+                        "set": [
+                            "userId",
+                            "instance?",
+                            "type?",
+                            "displayName?",
+                            "basedOn?"
+                        ],
+                        "setBasedOn": [
+                            "basedOn"
+                        ],
+                        "setConfig": [
+                            "config"
+                        ],
+                        "setDisplayName": [
+                            "displayName"
+                        ],
+                        "setInheritance": [
+                            "inheritance"
+                        ],
+                        "setInstance": [
+                            "instance"
+                        ],
+                        "setMemberships": [
+                            "memberships"
+                        ],
+                        "setSingleId": [
+                            "singleId"
+                        ],
+                        "setUserId": [
+                            "userId"
+                        ],
+                        "setUserType": [
+                            "userType"
+                        ],
+                        "typeOf": [
+                            "key",
+                            "arr",
+                            "root?"
+                        ],
+                        "validKey": [
+                            "k",
+                            "arr"
+                        ]
+                    },
+                    "types": {
+                        "__construct": [],
+                        "compareWith": [
+                            "OCA\\Circles\\IFederatedUser"
+                        ],
+                        "deserialize": [
+                            "array",
+                            "string"
+                        ],
+                        "deserializeArray": [
+                            "array",
+                            "string",
+                            "bool"
+                        ],
+                        "deserializeJson": [
+                            "string",
+                            "string"
+                        ],
+                        "deserializeList": [
+                            "string",
+                            "string"
+                        ],
+                        "getBasedOn": [],
+                        "getConfig": [],
+                        "getDisplayName": [],
+                        "getInheritance": [],
+                        "getInstance": [],
+                        "getLink": [
+                            "string",
+                            "bool"
+                        ],
+                        "getMemberships": [],
+                        "getSingleId": [],
+                        "getUserId": [],
+                        "getUserType": [],
+                        "hasBasedOn": [],
+                        "hasInheritance": [],
+                        "hasMemberships": [],
+                        "import": [
+                            "array"
+                        ],
+                        "importFromCircle": [
+                            "OCA\\Circles\\Model\\Circle"
+                        ],
+                        "importFromDatabase": [
+                            "array",
+                            "string"
+                        ],
+                        "importFromIFederatedUser": [
+                            "OCA\\Circles\\IFederatedUser"
+                        ],
+                        "isLocal": [],
+                        "jsonSerialize": [],
+                        "serialize": [
+                            "JsonSerializable"
+                        ],
+                        "serializeArray": [
+                            "array"
+                        ],
+                        "set": [
+                            "string",
+                            "string",
+                            "int",
+                            "string",
+                            "?OCA\\Circles\\Model\\Circle"
+                        ],
+                        "setBasedOn": [
+                            "?OCA\\Circles\\Model\\Circle"
+                        ],
+                        "setConfig": [
+                            "int"
+                        ],
+                        "setDisplayName": [
+                            "string"
+                        ],
+                        "setInheritance": [
+                            "OCA\\Circles\\Model\\Membership"
+                        ],
+                        "setInstance": [
+                            "string"
+                        ],
+                        "setMemberships": [
+                            "array"
+                        ],
+                        "setSingleId": [
+                            "string"
+                        ],
+                        "setUserId": [
+                            "string"
+                        ],
+                        "setUserType": [
+                            "int"
+                        ],
+                        "typeOf": [
+                            "string",
+                            "array",
+                            "bool"
+                        ],
+                        "validKey": [
+                            "string",
+                            "array"
+                        ]
+                    },
+                    "constants": [
+                        "ID_LENGTH"
+                    ],
+                    "properties": [
+                        "TYPE_ARRAY",
+                        "TYPE_BOOLEAN",
+                        "TYPE_INTEGER",
+                        "TYPE_NULL",
+                        "TYPE_SERIALIZABLE",
+                        "TYPE_STRING"
+                    ],
+                    "fields": [],
+                    "external": [
+                        "JsonSerializable"
+                    ]
+                },
+                "OCA\\Circles\\Model\\Probes\\CircleProbe": {
+                    "kind": "class",
+                    "methods": {
+                        "JsonSerialize": [],
+                        "__construct": [],
+                        "addDetail": [
+                            "detail"
+                        ],
+                        "addOption": [
+                            "key",
+                            "value"
+                        ],
+                        "addOptionBool": [
+                            "key",
+                            "value"
+                        ],
+                        "addOptionInt": [
+                            "key",
+                            "value"
+                        ],
+                        "canBeRequestingMembership": [
+                            "can?"
+                        ],
+                        "directMemberInitiator": [],
+                        "emulateVisitor": [],
+                        "filterBackendCircles": [
+                            "filter?"
+                        ],
+                        "filterByInvitationCode": [
+                            "invitationCode"
+                        ],
+                        "filterConfig": [
+                            "config",
+                            "filter?"
+                        ],
+                        "filterHiddenCircles": [
+                            "filter?"
+                        ],
+                        "filterPersonalCircles": [
+                            "filter?"
+                        ],
+                        "filterSingleCircles": [
+                            "filter?"
+                        ],
+                        "filterSystemCircles": [
+                            "filter?"
+                        ],
+                        "filtered": [],
+                        "getAsOptions": [],
+                        "getChecksum": [],
+                        "getDetails": [],
+                        "getFilterCircle": [],
+                        "getFilterMember": [],
+                        "getFilterRemoteInstance": [],
+                        "getInvitationCode": [],
+                        "getItemsLimit": [],
+                        "getItemsOffset": [],
+                        "getLimitConfig": [],
+                        "getMinimumLevel": [],
+                        "hasFilterCircle": [],
+                        "hasFilterMember": [],
+                        "hasFilterRemoteInstance": [],
+                        "hasInvitationCode": [],
+                        "hasLimitConfig": [],
+                        "includeBackendCircles": [
+                            "include?"
+                        ],
+                        "includeHiddenCircles": [
+                            "include?"
+                        ],
+                        "includeNonVisibleCircles": [
+                            "include?"
+                        ],
+                        "includePersonalCircles": [
+                            "include?"
+                        ],
+                        "includeSingleCircles": [
+                            "include?"
+                        ],
+                        "includeSystemCircles": [
+                            "include?"
+                        ],
+                        "included": [],
+                        "initiatorAsDirectMember": [
+                            "include?"
+                        ],
+                        "isEmulatingVisitor": [],
+                        "isFiltered": [
+                            "config"
+                        ],
+                        "isIncluded": [
+                            "config"
+                        ],
+                        "isRequestingMembership": [],
+                        "limitConfig": [
+                            "config?"
+                        ],
+                        "mustBeAdmin": [],
+                        "mustBeMember": [
+                            "must?"
+                        ],
+                        "mustBeModerator": [],
+                        "mustBeOwner": [],
+                        "nonVisibleCirclesIncluded": [],
+                        "setDetails": [
+                            "details"
+                        ],
+                        "setFilterCircle": [
+                            "filterCircle"
+                        ],
+                        "setFilterMember": [
+                            "filterMember"
+                        ],
+                        "setFilterRemoteInstance": [
+                            "filterRemoteInstance"
+                        ],
+                        "setItemsLimit": [
+                            "itemsLimit"
+                        ],
+                        "setItemsOffset": [
+                            "itemsOffset"
+                        ],
+                        "showDetail": [
+                            "detail"
+                        ],
+                        "visitSingleCircles": [
+                            "visit?"
+                        ],
+                        "visitingSingleCircles": []
+                    },
+                    "types": {
+                        "JsonSerialize": [],
+                        "__construct": [],
+                        "addDetail": [
+                            "int"
+                        ],
+                        "addOption": [
+                            "string",
+                            "string"
+                        ],
+                        "addOptionBool": [
+                            "string",
+                            "bool"
+                        ],
+                        "addOptionInt": [
+                            "string",
+                            "int"
+                        ],
+                        "canBeRequestingMembership": [
+                            "bool"
+                        ],
+                        "directMemberInitiator": [],
+                        "emulateVisitor": [],
+                        "filterBackendCircles": [
+                            "bool"
+                        ],
+                        "filterByInvitationCode": [
+                            "string"
+                        ],
+                        "filterConfig": [
+                            "int",
+                            "bool"
+                        ],
+                        "filterHiddenCircles": [
+                            "bool"
+                        ],
+                        "filterPersonalCircles": [
+                            "bool"
+                        ],
+                        "filterSingleCircles": [
+                            "bool"
+                        ],
+                        "filterSystemCircles": [
+                            "bool"
+                        ],
+                        "filtered": [],
+                        "getAsOptions": [],
+                        "getChecksum": [],
+                        "getDetails": [],
+                        "getFilterCircle": [],
+                        "getFilterMember": [],
+                        "getFilterRemoteInstance": [],
+                        "getInvitationCode": [],
+                        "getItemsLimit": [],
+                        "getItemsOffset": [],
+                        "getLimitConfig": [],
+                        "getMinimumLevel": [],
+                        "hasFilterCircle": [],
+                        "hasFilterMember": [],
+                        "hasFilterRemoteInstance": [],
+                        "hasInvitationCode": [],
+                        "hasLimitConfig": [],
+                        "includeBackendCircles": [
+                            "bool"
+                        ],
+                        "includeHiddenCircles": [
+                            "bool"
+                        ],
+                        "includeNonVisibleCircles": [
+                            "bool"
+                        ],
+                        "includePersonalCircles": [
+                            "bool"
+                        ],
+                        "includeSingleCircles": [
+                            "bool"
+                        ],
+                        "includeSystemCircles": [
+                            "bool"
+                        ],
+                        "included": [],
+                        "initiatorAsDirectMember": [
+                            "bool"
+                        ],
+                        "isEmulatingVisitor": [],
+                        "isFiltered": [
+                            "int"
+                        ],
+                        "isIncluded": [
+                            "int"
+                        ],
+                        "isRequestingMembership": [],
+                        "limitConfig": [
+                            "int"
+                        ],
+                        "mustBeAdmin": [],
+                        "mustBeMember": [
+                            "bool"
+                        ],
+                        "mustBeModerator": [],
+                        "mustBeOwner": [],
+                        "nonVisibleCirclesIncluded": [],
+                        "setDetails": [
+                            "int"
+                        ],
+                        "setFilterCircle": [
+                            "OCA\\Circles\\Model\\Circle"
+                        ],
+                        "setFilterMember": [
+                            "OCA\\Circles\\Model\\Member"
+                        ],
+                        "setFilterRemoteInstance": [
+                            "OCA\\Circles\\Model\\Federated\\RemoteInstance"
+                        ],
+                        "setItemsLimit": [
+                            "int"
+                        ],
+                        "setItemsOffset": [
+                            "int"
+                        ],
+                        "showDetail": [
+                            "int"
+                        ],
+                        "visitSingleCircles": [
+                            "bool"
+                        ],
+                        "visitingSingleCircles": []
+                    },
+                    "constants": [
+                        "DETAILS_ALL",
+                        "DETAILS_NONE",
+                        "DETAILS_POPULATION"
+                    ],
+                    "properties": [],
+                    "fields": [],
+                    "external": []
+                }
+            },
+            "methods": {
+                "Service/CollectiveService.php::createCollective": "function createCollective(string $userId,\n\t\tstring $userLang,\n\t\tstring $name,\n\t\t?string $emoji = null): array {\n\t\t$safeName = $this->nodeHelper->sanitiseFilename($name);\n\n\t\tif ($safeName === '') {\n\t\t\tthrow new UnprocessableEntityException('Empty collective name is not allowed');\n\t\t}\n\n\t\t// Create a new team\n\t\t$message = '';\n\t\ttry {\n\t\t\t$circle = $this->circleHelper->createCircle($safeName, $userId);\n\t\t} catch (CircleExistsException $e) {\n\t\t\t$circle = $this->circleHelper->findCircle($safeName, $userId, Member::LEVEL_ADMIN);\n\t\t\tif ($circle === null) {\n\t\t\t\t// We don't have admin access to the team\n\t\t\t\tthrow $e;\n\t\t\t}\n\t\t\t$this->circleHelper->flagCircleAsAppManaged($circle->getSingleId());\n\t\t\t$message = $this->l10n->t(\n\t\t\t\t'Created collective \"%s\" for existing team.',\n\t\t\t\t[$safeName]\n\t\t\t);\n\t\t}\n\n\t\tif ($this->collectiveMapper->findByCircleId($circle->getSingleId(), true) !== null) {\n\t\t\t// There's already a collective with that name.\n\t\t\tthrow new UnprocessableEntityException('Collective already exists.');\n\t\t}\n\n\t\t// Invalidate mountpoint cache as we changed list of collectives\n\t\tif (class_exists(InvalidateMountCacheEvent::class)) {\n\t\t\t$this->eventDispatcher->dispatchTyped(new InvalidateMountCacheEvent(null));\n\t\t}\n\n\t\t// Create a collective object\n\t\t$collective = new Collective();\n\t\t$collective->setCircleId($circle->getSingleId());\n\t\t$collective->setPermissions(Collective::defaultPermissions);\n\t\tif ($emoji) {\n\t\t\tEmojiHelper::assertValid($emoji);\n\t\t\t$collective->setEmoji($emoji);\n\t\t}\n\t\t$collective = $this->collectiveMapper->insert($collective);\n\n\t\t$slug = $this->slugger->slug($name)->toString();\n\t\t$collective->setSlug($slug);\n\t\t$this->collectiveMapper->update($collective);\n\n\t\t// Decorate a collective object\n\t\t$collective->setName($circle->getSanitizedName());\n\t\t$collective->setLevel($this->circleHelper->getLevel($circle->getSingleId(), $userId));\n\n\t\t// Create folder for collective and optionally copy default landing page\n\t\ttry {\n\t\t\t$name = CollectiveHelper::getCollectiveNameWithEmoji($collective);\n\t\t\t$collectiveFolder = $this->collectiveFolderManager->initializeFolder($collective->getId(), $userLang, $name);\n\t\t} catch (InvalidPathException|FilesNotPermittedException $e) {\n\t\t\tthrow new NotPermittedException($e->getMessage(), 0, $e);\n\t\t}\n\n\t\t// Register landing page\n\t\ttry {\n\t\t\t$file = $collectiveFolder->get(PageInfo::INDEX_PAGE_TITLE . PageInfo::SUFFIX);\n\t\t\tif (!$file instanceof File) {\n\t\t\t\tthrow new NotFoundException('Unable to get landing page for collective');\n\t\t\t}\n\n\t\t\t$page = new Page();\n\t\t\t$page->setFileId($file->getId());\n\t\t\t$page->setLastUserId($userId);\n\t\t\t$this->pageMapper->updateOrInsert($page);\n\t\t} catch (FilesNotFoundException|InvalidPathException $e) {\n\t\t\tthrow new NotFoundException($e->getMessage(), 0, $e);\n\t\t}\n\n\t\t$this->eventDispatcher->dispatchTyped(Operation::CollectiveCreated->event(\n\t\t\t'Collective %s was created for team %s',\n\t\t\t['collectiveId' => $collective->getId(), 'circleId' => $circle->getSingleId()],\n\t\t));\n\n\t\treturn [$collective, $message];\n\t}",
+                "Service/CircleHelper.php::existsCircle": "function existsCircle(string $name): bool {\n\t\t$this->startSuperSession();\n\t\ttry {\n\t\t\t/** @psalm-suppress PossiblyNullReference - we check if circlesManager is null */\n\t\t\t$circles = $this->circlesManager->probeCircles();\n\t\t} catch (InitiatorNotFoundException|RequestBuilderException $e) {\n\t\t\tthrow new NotPermittedException($e->getMessage(), 0, $e);\n\t\t}\n\t\t$this->circlesManager->stopSession();\n\n\t\tforeach ($circles as $circle) {\n\t\t\tif (!strcmp(strtolower($circle->getName()), strtolower($name))\n\t\t\t\t|| !strcmp(strtolower($circle->getSanitizedName()), strtolower($name))) {\n\t\t\t\treturn true;\n\t\t\t}\n\t\t}\n\n\t\treturn false;\n\t}",
+                "Service/CircleHelper.php::createCircle": "function createCircle(string $name, string $userId): Circle {\n\t\ttry {\n\t\t\tif ($this->existsCircle($name)) {\n\t\t\t\tthrow new CircleExistsException('A team with that name exists');\n\t\t\t}\n\t\t\t$this->startSession($userId);\n\t\t\t/** @psalm-suppress PossiblyNullReference - we check if circlesManager is null */\n\t\t\t$circle = $this->circlesManager->createCircle($name, null, false, false, false);\n\t\t} catch (CircleNotFoundException $e) {\n\t\t\tthrow new NotFoundException($e->getMessage(), 0, $e);\n\t\t} catch (RequestBuilderException|\n\t\t\t\t FederatedItemException|\n\t\t\t\t InvalidItemException $e) {\n\t\t\t\t \tthrow new NotPermittedException($e->getMessage(), 0, $e);\n\t\t\t\t }\n\t\t$this->circlesManager->stopSession();\n\t\t$this->flagCircleAsAppManaged($circle->getSingleId());\n\n\t\treturn $circle;\n\t}",
+                "Service/CircleHelper.php::flagCircleAsAppManaged": "function flagCircleAsAppManaged(string $circleId): void {\n\t\t$this->startSuperSession();\n\t\ttry {\n\t\t\t/** @psalm-suppress PossiblyNullReference - we check if circlesManager is null */\n\t\t\t$this->circlesManager->flagAsAppManaged($circleId);\n\t\t} catch (RequestBuilderException|\n\t\tFederatedItemException $e) {\n\t\t\tthrow new NotPermittedException($e->getMessage(), 0, $e);\n\t\t}\n\t\t$this->circlesManager->stopSession();\n\t}",
+                "Service/CircleHelper.php::startSession": "function startSession(?string $userId = null): void {\n\t\tif (is_null($this->circlesManager)) {\n\t\t\tthrow new MissingDependencyException($this->dependencyInjectionError);\n\t\t}\n\t\t$federatedUser = $this->getFederatedUser($userId);\n\t\t$this->circlesManager->startSession($federatedUser);\n\t}",
+                "Service/CircleHelper.php::startSuperSession": "function startSuperSession(): void {\n\t\tif (is_null($this->circlesManager)) {\n\t\t\tthrow new MissingDependencyException($this->dependencyInjectionError);\n\t\t}\n\t\t$this->circlesManager->startSuperSession();\n\t}",
+                "Fs/NodeHelper.php::sanitiseFilename": "function sanitiseFilename(string $name, string $default = 'New File'): string {\n\t\t// replace '/' with '-' to prevent directory traversal\n\t\t// replacing instead of stripping seems the better tradeoff here\n\t\t$name = str_replace('/', '-', $name);\n\n\t\t// remove characters which are illegal on Windows (includes illegal characters on Unix/Linux)\n\t\t// see also \\OC\\Files\\Storage\\Common::verifyPosixPath(...)\n\t\t/** @noinspection CascadeStringReplacementInspection */\n\t\t$name = str_replace(['*', '|', '\\\\', ':', '\"', '<', '>', '?'], '', $name);\n\n\t\t// if mysql doesn't support 4byte UTF-8, then remove those characters\n\t\t// see \\OC\\Files\\Storage\\Common::verifyPath(...)\n\t\tif (!$this->db4ByteSupport) {\n\t\t\t$name = preg_replace('%(?:\n                \\xF0[\\x90-\\xBF][\\x80-\\xBF]{2}      # planes 1-3\n              | [\\xF1-\\xF3][\\x80-\\xBF]{3}          # planes 4-15\n              | \\xF4[\\x80-\\x8F][\\x80-\\xBF]{2}      # plane 16\n              )%xs', '', $name);\n\t\t}\n\n\t\t// remove leading+trailing spaces and dots to prevent hidden files\n\t\t$name = trim($name, ' .');\n\n\t\tif ($name === '') {\n\t\t\t$name = $this->l10n->t($default);\n\t\t}\n\n\t\treturn $name;\n\t}",
+                "Service/PageService.php::getPageByFile": "function getPageByFile(File $file, ?Node $parent = null): PageInfo {\n\t\ttry {\n\t\t\t$page = $this->pageMapper->findByFileId($file->getId());\n\t\t} catch (InvalidPathException|FilesNotFoundException $e) {\n\t\t\tthrow new NotFoundException($e->getMessage(), 0, $e);\n\t\t}\n\t\t$lastUserId = $page?->getLastUserId();\n\t\t$emoji = $page?->getEmoji();\n\t\t$subpageOrder = $page?->getSubpageOrder();\n\t\t$fullWidth = $page !== null && $page->getFullWidth();\n\t\t$slug = $page?->getSlug();\n\t\t$tags = $page?->getTags();\n\t\t$linkedPageIds = ($page !== null) ? $this->pageLinkMapper->findByPageId($page->getFileId()) : null;\n\t\t$pageInfo = new PageInfo();\n\t\ttry {\n\t\t\t$pageInfo->fromFile($file,\n\t\t\t\t$this->getParentPageId($file, $parent),\n\t\t\t\t$lastUserId,\n\t\t\t\t$lastUserId ? $this->userManager->getDisplayName($lastUserId) : null,\n\t\t\t\t$emoji,\n\t\t\t\t$subpageOrder,\n\t\t\t\t$fullWidth,\n\t\t\t\t$slug,\n\t\t\t\t$tags,\n\t\t\t\t$linkedPageIds);\n\t\t} catch (FilesNotFoundException|InvalidPathException $e) {\n\t\t\tthrow new NotFoundException($e->getMessage(), 0, $e);\n\t\t}\n\n\t\treturn $pageInfo;\n\t}",
+                "Service/PageService.php::find": "function find(int $collectiveId, int $id, string $userId): PageInfo {\n\t\t$folder = $this->getCollectiveFolder($collectiveId, $userId);\n\t\treturn $this->getPageByFile($this->nodeHelper->getFileById($folder, $id));\n\t}",
+                "Service/PageService.php::getCollectiveFolder": "function getCollectiveFolder(int $collectiveId, string $userId): Folder {\n\t\t$collectiveName = $this->getCollective($collectiveId, $userId)->getName();\n\t\t$folder = $this->userFolderHelper->get($userId)->get($collectiveName);\n\n\t\tif (!($folder instanceof Folder)) {\n\t\t\tthrow new FilesNotFoundException('Folder not found for collective ' . $collectiveId);\n\t\t}\n\n\t\treturn $folder;\n\t}",
+                "Db/PageMapper.php::findByFileId": "function findByFileId(int $fileId, bool $trashed = false): ?Page {\n\t\t$qb = $this->db->getQueryBuilder();\n\t\t$andX = [\n\t\t\t$qb->expr()->eq('file_id', $qb->createNamedParameter($fileId, IQueryBuilder::PARAM_INT)),\n\t\t];\n\t\tif ($trashed) {\n\t\t\t$andX[] = $qb->expr()->isNotNull('trash_timestamp');\n\t\t} else {\n\t\t\t$andX[] = $qb->expr()->isNull('trash_timestamp');\n\t\t}\n\t\t$qb->select('*')\n\t\t\t->from($this->tableName)\n\t\t\t->where($qb->expr()->andX(...$andX));\n\t\ttry {\n\t\t\treturn $this->findEntity($qb);\n\t\t} catch (DoesNotExistException|MultipleObjectsReturnedException) {\n\t\t\treturn null;\n\t\t}\n\t}",
+                "Fs/UserFolderHelper.php::get": "function get(string $userId): Folder {\n\t\t$userHomeFolder = $this->rootFolder->getUserFolder($userId);\n\t\t$userCollectivesPath = $this->getUserFolderSetting($userId);\n\t\ttry {\n\t\t\t/** @var Folder $userCollectivesFolder */\n\t\t\t$userCollectivesFolder = $userHomeFolder->get($userCollectivesPath);\n\t\t} catch (NotFoundException) {\n\t\t\t// TODO: Replace with ISetupManager::setupForUser() once Nextcloud <= 33 is no longer supported\n\t\t\tOC_Util::setupFS($userId);\n\t\t\t/** @var Folder $userCollectivesFolder */\n\t\t\t$userCollectivesFolder = $userHomeFolder->get($userCollectivesPath);\n\t\t}\n\t\treturn $userCollectivesFolder;\n\t}",
+                "Mount/CollectiveFolderManager.php::getRootPath": "function getRootPath(): string {\n\t\tif ($this->rootPath !== null) {\n\t\t\treturn $this->rootPath;\n\t\t}\n\n\t\t$this->rootPath = $this->getAppdataPath() . '/collectives';\n\t\treturn $this->rootPath;\n\t}",
+                "Mount/CollectiveFolderManager.php::getRootFolder": "function getRootFolder(): Folder {\n\t\tif ($this->collectivesRootFolder !== null) {\n\t\t\treturn $this->collectivesRootFolder;\n\t\t}\n\n\t\t$rootFolder = $this->rootFolder;\n\t\t$appdataPath = $this->getAppdataPath();\n\t\t$this->collectivesRootFolder = new LazyFolder($rootFolder, function () use ($rootFolder, $appdataPath) {\n\t\t\t/** @var Folder $appdata */\n\t\t\t$appdata = $rootFolder->get($appdataPath);\n\t\t\ttry {\n\t\t\t\treturn $appdata->get('/collectives');\n\t\t\t} catch (NotFoundException) {\n\t\t\t\treturn $appdata->newFolder('collectives');\n\t\t\t}\n\t\t}, [\n\t\t\t'path' => '/' . $this->getRootPath(),\n\t\t]);\n\n\t\treturn $this->collectivesRootFolder;\n\t}",
+                "Mount/CollectiveFolderManager.php::getFolder": "function getFolder(int $id): Folder {\n\t\t$folder = $this->getRootFolder()->get((string)$id);\n\t\tif (!$folder instanceof Folder) {\n\t\t\tthrow new InvalidPathException('Not a folder: ' . $folder->getPath());\n\t\t}\n\t\treturn $folder;\n\t}",
+                "Mount/CollectiveFolderManager.php::initializeFolder": "function initializeFolder(int $id, string $lang, string $name): Folder {\n\t\t$folder = $this->getOrCreateFolder($id);\n\n\t\t$landingPageFileName = self::LANDING_PAGE_TITLE . self::SUFFIX;\n\t\tif (!$folder->nodeExists($landingPageFileName)) {\n\t\t\t$content = $this->getLandingPageContent($name, $lang);\n\t\t\t$folder->newFile($landingPageFileName, $content);\n\t\t}\n\n\t\treturn $folder;\n\t}",
+                "Controller/CollectiveController.php::create": "function create(string $name, ?string $emoji = null): DataResponse {\n\t\tif ($this->isGuest()) {\n\t\t\tthrow new OCSForbiddenException('Guests are not allowed to create collectives');\n\t\t}\n\n\t\ttry {\n\t\t\t[$collective, $info] = $this->handleErrorResponse(function () use ($name, $emoji): array {\n\t\t\t\t[$collective, $info] = $this->service->createCollective(\n\t\t\t\t\t$this->getUid(),\n\t\t\t\t\t$this->getUserLang(),\n\t\t\t\t\t$name,\n\t\t\t\t\t$emoji,\n\t\t\t\t);\n\t\t\t\treturn [$collective, $info];\n\t\t\t}, $this->logger);\n\t\t} catch (CircleExistsException|UnprocessableEntityException $e) {\n\t\t\t$this->logger->debug('Collectives app team exists error: ' . $e->getMessage(), ['exception' => $e]);\n\t\t\tthrow new OCSBadRequestException($e->getMessage());\n\t\t}\n\t\treturn new DataResponse(['collective' => $collective, 'info' => $info]);\n\t}",
+                "Service/EmojiHelper.php": "<?php\n\ndeclare(strict_types=1);\n\n/**\n * SPDX-FileCopyrightText: 2026 Nextcloud GmbH and Nextcloud contributors\n * SPDX-License-Identifier: AGPL-3.0-or-later\n */\n\nnamespace OCA\\Collectives\\Service;\n\n/**\n * validate emoji values before persisting them to the database (the 'emoji' columns use VARCHAR(8)) .\n */\nclass EmojiHelper {\n\tpublic const MAX_LENGTH = 8;\n\t// Extended_Pictorgraphic covers most emoji, but not:\n\t// - flag sequences: two regional indicator symbols (U+12F1E6..U+1F1FF)\n\t// - keycap sequences: [0-9#*] + optional U+FE0F + U+20E3\n\tprivate const EMOJI_REGEX = '/\\p{Extended_Pictographic}|^[\\x{1F1E6}-\\x{1F1FF}]{2}$|^[0-9#*]\\x{FE0F}?\\x{20E3}$/u';\n\tprivate static ?bool $hasExtendedPictographic = null;\n\n\t/**\n\t * PCRE2 < 10.35 lacks Extended_Pictographic property\n\t */\n\tprivate static function supportsExtendedPictographic(): bool {\n\t\tself::$hasExtendedPictographic ??= @preg_match('/\\p{Extended_Pictographic}/u', '😀') === 1;\n\t\treturn self::$hasExtendedPictographic;\n\t}\n\n\t/**\n\t * @throws UnprocessableEntityException\n\t */\n\tpublic static function assertValid(?string $emoji): void {\n\t\tif ($emoji === null || $emoji === '') {\n\t\t\treturn;\n\t\t}\n\n\t\tif (preg_match('/[\\x00-\\x1F\\x7F]/u', $emoji) === 1) {\n\t\t\tthrow new UnprocessableEntityException('Emoji contains invalid characters');\n\t\t}\n\n\t\tif (!function_exists('grapheme_strlen')) {\n\t\t\tthrow new UnprocessableEntityException('Emoji validation is not available');\n\t\t}\n\n\t\t// Enforce a single visual character\n\t\tif (grapheme_strlen($emoji) !== 1) {\n\t\t\tthrow new UnprocessableEntityException('Emoji must be a single emoji character');\n\t\t}\n\n\t\t// Enforce a pictographic character (i.e. an emoji)\n\t\tif (self::supportsExtendedPictographic() && preg_match(self::EMOJI_REGEX, $emoji) !== 1) {\n\t\t\tthrow new UnprocessableEntityException('Emoji is not valid');\n\t\t}\n\n\t\tif (mb_strlen($emoji) > self::MAX_LENGTH) {\n\t\t\tthrow new UnprocessableEntityException(\n\t\t\t\t'Emoji is too long (maximum ' . self::MAX_LENGTH . ' characters)',\n\t\t\t);\n\t\t}\n\t}\n}\n"
+            },
+            "l10n": {
+                "files": 36,
+                "empty": []
+            },
+            "adminGate": "isCollectiveAdmin: () => (collective) => {\n\t\t\treturn collective.level >= memberLevels.LEVEL_ADMIN\n\t\t}"
+        }
+    },
+    "circles": []
+}

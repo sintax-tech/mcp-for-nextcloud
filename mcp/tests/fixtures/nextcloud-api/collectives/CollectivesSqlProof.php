@@ -13,9 +13,10 @@ final class CollectivesSqlProof {
 	/**
 	 * @param array{files:array<string,string>,drivers:array<string,string>} $pin paths and file SHA256s within the server tarball
 	 * @param array<string,string> $sources complete bytes from the tarball, not an OCP signature
+	 * @param bool $directFetches whether to prove the direct fetch methods used by newer Collectives
 	 * @return array proved returns, followed bodies, driver wiring and language leaves
 	 */
-	public static function build(array $pin, array $sources): array {
+	public static function build(array $pin, array $sources, bool $directFetches = false): array {
 		if (array_keys($sources) !== array_keys($pin['files'])) {
 			throw new RuntimeException('SQL proof source set differs from the pin');
 		}
@@ -42,6 +43,15 @@ final class CollectivesSqlProof {
 							throw new RuntimeException("Unproved SQL return: $driver $method $mode: " . var_export($type, true));
 						}
 						$returns[$method][$mode] = substr($type, 1);
+					}
+				}
+				if ($directFetches) {
+					foreach (['fetchAllAssociative' => 'scalar[][]', 'fetchFirstColumn' => 'scalar[]'] as $method => $expected) {
+						$type = $proof->call('OC\\DB\\ResultAdapter', $method);
+						if ($type !== '@' . $expected) {
+							throw new RuntimeException("Unproved SQL return: $driver $method: " . var_export($type, true));
+						}
+						$returns[$method][''] = $expected;
 					}
 				}
 				$methods += $proof->methods;

@@ -72,6 +72,30 @@ final class CollectivesCallGraph {
 	}
 
 	/**
+	 * @param list<array{0:string, 1:string}> $members class and public instance method names
+	 * @return array<string,string> declared return types, with inherited methods resolved
+	 */
+	public function declaredReturns(array $members): array {
+		$returns = [];
+		foreach ($members as [$class, $method]) {
+			$owner = $this->dispatch->owner($class, $method) ?? throw new RuntimeException("Missing $class::$method");
+			$node = $this->index->unit($owner . '::' . $method)['node'];
+			if (!$node->isPublic() || $node->isStatic()) {
+				throw new RuntimeException("Expected public instance method $class::$method");
+			}
+			$type = $node->returnType;
+			$prefix = $type instanceof \PhpParser\Node\NullableType ? '?' : '';
+			$type = $type instanceof \PhpParser\Node\NullableType ? $type->type : $type;
+			$returns[$class . '::' . $method] = $prefix . match (true) {
+				$type instanceof \PhpParser\Node\Identifier => $type->toLowerString(),
+				$type instanceof \PhpParser\Node\Name => $this->index->name($owner, $type),
+				default => throw new RuntimeException("Missing named return type for $class::$method"),
+			};
+		}
+		return $returns;
+	}
+
+	/**
 	 * @param list<string> $entries `FQCN::method` entry points
 	 * @return array{methods:array<string,string>, leaves:list<string>, unknown:list<string>} reached bodies, the calls
 	 *   leaving the followed trees and every form the reader could not resolve (`file:line form`)

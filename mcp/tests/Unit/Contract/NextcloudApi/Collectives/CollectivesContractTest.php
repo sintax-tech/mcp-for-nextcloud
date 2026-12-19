@@ -13,23 +13,29 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * The native Collectives behaviour the module is built on, read from the methods generate-collectives.php copied out
- * of the SHA-pinned releases 4.0.0, 4.4.0, 4.5.0 and 4.7.1. Each assertion is a reason in the design: if a release
+ * of the SHA-pinned baseline and additional releases. Each assertion is a reason in the design: if a release
  * changes it, this test says which decision to revisit.
  */
 final class CollectivesContractTest extends TestCase {
 	/** Directory of the Collectives fixtures. */
 	private const DIR = __DIR__ . '/../../../../fixtures/nextcloud-api/collectives/';
 
-	/** @return array<string, array{nextcloud: array{min:int, max:int}, sha256: string, methods: array<string, string>}> behaviour by release */
+	/** @return array<string, array{nextcloud: array{min:int, max:int}, sha256: string, methods: array<string, string>, classes?:array, returns?:array}> behaviour by release */
 	private static function behavior(): array {
-		return json_decode((string)file_get_contents(self::DIR . 'collectives-behavior.json'), true, 512, JSON_THROW_ON_ERROR);
+		return self::fixture('collectives-behavior') + self::fixture('collectives-behavior-additional');
+	}
+
+	/** @param string $file fixture basename @return array decoded records */
+	private static function fixture(string $file): array {
+		return json_decode((string)file_get_contents(self::DIR . $file . '.json'), true, 512, JSON_THROW_ON_ERROR);
 	}
 
 	/** @return void the records come from exactly the pinned archives, and the probe's minimum per major matches info.xml */
 	public function testRecordsAreThePinnedReleasesAndTheMinimumsTheirDeclaredRange(): void {
 		$pins = json_decode((string)file_get_contents(self::DIR . 'collectives-sources.json'), true, 512, JSON_THROW_ON_ERROR);
+		$pins += self::fixture('collectives-additional-sources');
 		$behavior = self::behavior();
-		$this->assertSame(['4.4.0', '4.5.0', '4.7.1'], array_keys($behavior));
+		$this->assertSame(['4.4.0', '4.5.0', '4.7.1', '4.8.0', '4.9.0'], array_keys($behavior));
 		foreach ($pins as $pin) {
 			$this->assertSame($pin['collectives']['sha256'], $behavior[$pin['collectives']['version']]['sha256']);
 		}
@@ -42,17 +48,31 @@ final class CollectivesContractTest extends TestCase {
 				}
 			}
 		}
-		$this->assertTrue(version_compare('4.7.1', CollectivesCapabilities::CEILING, '<'));
+		$this->assertTrue(version_compare(array_key_last($behavior), CollectivesCapabilities::CEILING, '<'));
 	}
 
 	/** @return void every surface member keeps its arity in every pinned fixture */
 	public function testSurfaceMembersExistInEveryFixture(): void {
-		foreach ([34, 35] as $major) {
-			$classes = (require __DIR__ . '/../../../../fixtures/nextcloud-api/' . $major . '.php')['classes'];
+		$surfaces = [
+			'NC34' => (require self::DIR . '../34.php')['classes'],
+			'NC35' => (require self::DIR . '../35.php')['classes'],
+		] + array_map(static fn (array $record): array => $record['classes'], self::fixture('collectives-behavior-additional'));
+		foreach ($surfaces as $label => $classes) {
 			foreach (CollectivesSurface::MEMBERS as [$class, $method, $parameters]) {
-				$this->assertArrayHasKey($method, $classes[$class]['methods'] ?? [], "$class::$method in NC$major");
-				$this->assertCount(count($parameters), $classes[$class]['methods'][$method], "$class::$method arity in NC$major");
+				$this->assertArrayHasKey($method, $classes[$class]['methods'] ?? [], "$class::$method in $label");
+				$this->assertCount(count($parameters), $classes[$class]['methods'][$method], "$class::$method arity in $label");
+				$this->assertSame($parameters, $classes[$class]['types'][$method], "$class::$method parameters in $label");
 			}
+		}
+	}
+
+	/** @return void the additional releases keep the return types the runtime probe expects */
+	public function testNewerReleasesKeepTheDeclaredReturnTypes(): void {
+		foreach (self::fixture('collectives-behavior-additional') as $version => $record) {
+			foreach (CollectivesSurface::MEMBERS as [$class, $method, , $return]) {
+				$this->assertSame($return, $record['returns'][$class . '::' . $method], "$version $class::$method");
+			}
+			$this->assertSame('array', $record['returns'][CollectivesSurface::SEARCH . '::searchCollective'], $version);
 		}
 	}
 
@@ -81,19 +101,20 @@ final class CollectivesContractTest extends TestCase {
 			$this->assertStringContainsString('$parentId = $parentId ?: $oldParentId;', $m['Service/PageService.php::move'], $version);
 			$this->assertMatchesRegularExpression('/if \(\$oldParentId !== \$parentId\) \{[^}]*addToSubpageOrder\(\$collectiveId, \$parentId, \$newFile->getId\(\), \$index/s', $m['Service/PageService.php::move'], $version);
 			// A5: resolving the Collectives folder the first time writes a user setting.
-			$this->assertStringContainsString('setUserValue', $m['Fs/UserFolderHelper.php::getUserFolderSetting'], $version);
+			$write = version_compare($version, '4.8.0', '>=') ? 'setValueString' : 'setUserValue';
+			$this->assertStringContainsString($write, $m['Fs/UserFolderHelper.php::getUserFolderSetting'], $version);
 			// The page model carries a share token: projection is by allowlist.
 			$this->assertStringContainsString("'shareToken'", $m['Model/PageInfo.php::jsonSerialize'], $version);
 			// Editing by file runs the native listener (links, last author, notification).
 			$this->assertStringContainsString('function handle(', $m['Listeners/NodeWrittenListener.php::handle'], $version);
 		}
 		$search = array_map(static fn (array $record): string => $record['methods']['Service/SearchService.php::searchCollective'], self::behavior());
-		foreach (['4.4.0', '4.5.0', '4.7.1'] as $version) {
+		foreach (array_keys($search) as $version) {
 			$this->assertStringContainsString('searchCollective(Collective $collective, string $query): array', $search[$version]);
 		}
 	}
 
-	/** @return array<string, array{majors:list<string>, effect:string, why:string, proof:list<array{source:string, file:string, excerpt:string}>}> */
+	/** @return array<string, array{majors:list<string>, effect:string, why:string, additional?:list<string>, proof:list<array{source:string, file:string, excerpt:string}>}> */
 	private static function allowlist(): array {
 		return json_decode((string)file_get_contents(self::DIR . 'collectives-external-leaves.json'), true, 512, JSON_THROW_ON_ERROR);
 	}
@@ -115,9 +136,17 @@ final class CollectivesContractTest extends TestCase {
 		$allowed = self::allowlist();
 		require_once self::DIR . 'CollectivesDiagnostics.php';
 		$this->assertSame(array_keys($pins), array_keys($chains));
+		$additional = self::fixture('collectives-additional-sources');
+		$extraChains = self::fixture('collectives-read-chains-additional');
+		$this->assertSame(array_keys($additional), array_keys($extraChains));
+		$pins += $additional;
 		$folder = 'OCA\\Collectives\\Fs\\UserFolderHelper::getUserFolderSetting';
-		foreach ($chains as $major => $chain) {
-			$this->assertSame($pins[$major]['collectives']['version'], $chain['collectives']);
+		foreach ($chains + $extraChains as $case => $chain) {
+			$major = (string)($pins[$case]['major'] ?? $case);
+			$release = isset($additional[$case]) ? $case : null;
+			$this->assertSame($pins[$case]['collectives']['version'], $chain['collectives']);
+			$guard = $release === null ? 'setUserValue' : 'setValueString';
+			$config = $release === null ? 'OCP\\IConfig' : 'OCP\\Config\\IUserConfig';
 			$read = $chain['read'];
 			$this->assertSame([], $read['unknown'], "NC$major: every form of the read chain is resolved");
 			$this->assertGreaterThan(50, count($read['methods']), "NC$major: the read chain was followed");
@@ -125,11 +154,11 @@ final class CollectivesContractTest extends TestCase {
 				'OCA\\Collectives\\Service\\CollectiveServiceBase::getCollective', $folder] as $reached) {
 				$this->assertArrayHasKey($reached, $read['methods'], "NC$major reaches $reached");
 			}
-			$this->assertSame([$folder => ['setUserValue']], NativeWrites::in($read['methods']), "NC$major: no Collectives body of the read chain writes otherwise");
-			$this->assertMatchesRegularExpression("/if \\(\\\$userCollectivesPath === ''\\) \\{[^}]*->setUserValue\\(/s", $read['methods'][$folder],
+			$this->assertSame([$folder => [$guard]], NativeWrites::in($read['methods']), "NC$major: no Collectives body of the read chain writes otherwise");
+			$this->assertMatchesRegularExpression("/if \\(\\\$userCollectivesPath === ''\\) \\{[^}]*->$guard\\(/s", $read['methods'][$folder],
 				"NC$major: the folder setting is only written when it is unset");
-			$effects = $this->leavesAllowed((string)$major, $read['leaves'], $chain['proved'], 'read');
-			$this->assertSame(['OCP\\IConfig::setUserValue'], array_keys($effects, 'write', true), "NC$major: the one write is the guarded folder setting");
+			$effects = $this->leavesAllowed((string)$major, $read['leaves'], $chain['proved'], 'read', $release);
+			$this->assertSame([$config . '::' . $guard], array_keys($effects, 'write', true), "NC$major: the one write is the guarded folder setting");
 			$this->assertSame(['OCA\\Circles\\CirclesManager::getFederatedUser', 'OCP\\Files\\IRootFolder::getUserFolder'], array_keys($effects, 'platform', true),
 				"NC$major: no other platform effect");
 			$search = $chain['search'];
@@ -142,7 +171,7 @@ final class CollectivesContractTest extends TestCase {
 			$this->assertSame([], $search['unknown'], "NC$major: every form of the content search is resolved");
 			$this->assertArrayHasKey('OCA\\Collectives\\Search\\FileSearch\\FileSearcher::search', $search['methods'], "NC$major: the search chain was followed");
 			$this->assertSame([], NativeWrites::in($search['methods']), "NC$major: the content search only reads");
-			$effects = $this->leavesAllowed((string)$major, $search['leaves'], $chain['proved'], 'search');
+			$effects = $this->leavesAllowed((string)$major, $search['leaves'], $chain['proved'], 'search', $release);
 			$this->assertSame([], array_diff($effects, ['read', 'memory', 'diagnostic']), "NC$major: the content search leaves Collectives only to read");
 		}
 	}
@@ -152,13 +181,16 @@ final class CollectivesContractTest extends TestCase {
 	 * @param list<string> $leaves calls a chain makes outside Collectives
 	 * @param list<string> $proved the leaves whose proofs the generator found for the major
 	 * @param string $kind the chain, for the messages
+	 * @param string|null $release the additional release when applicable
 	 * @return array<string, string> the effect of each leaf
 	 */
-	private function leavesAllowed(string $major, array $leaves, array $proved, string $kind): array {
+	private function leavesAllowed(string $major, array $leaves, array $proved, string $kind, ?string $release = null): array {
 		$allowed = self::allowlist();
 		$effects = [];
 		foreach ($leaves as $leaf) {
-			$this->assertContains($major, $allowed[$leaf]['majors'] ?? [], "NC$major $kind: $leaf is not in the allowlist for this major");
+			$this->assertTrue(in_array($major, $allowed[$leaf]['majors'] ?? [], true)
+				|| in_array($release, $allowed[$leaf]['additional'] ?? [], true),
+				"NC$major $kind: $leaf is not in the allowlist for this major");
 			$this->assertContains($leaf, $proved, "NC$major $kind: the proof of $leaf was not found in its pinned file");
 			$effects[$leaf] = $allowed[$leaf]['effect'];
 		}
@@ -184,7 +216,7 @@ final class CollectivesContractTest extends TestCase {
 	public function testTheAllowlistIsExplicit(): void {
 		$chains = json_decode((string)file_get_contents(self::DIR . 'collectives-read-chains.json'), true, 512, JSON_THROW_ON_ERROR);
 		$reached = [];
-		foreach ($chains as $major => $chain) {
+		foreach ($chains + self::fixture('collectives-read-chains-additional') as $major => $chain) {
 			foreach ($chain['collectives'] === '4.0.0' ? ['read'] : ['read', 'search'] as $kind) {
 				foreach ($chain[$kind]['leaves'] as $leaf) {
 					$reached[$leaf][] = (string)$major;
@@ -196,7 +228,10 @@ final class CollectivesContractTest extends TestCase {
 				require_once self::DIR . 'CollectivesCoreProof.php';
 				\CollectivesCoreProof::check($leaf);
 			} else {
-				$this->assertSame(array_values(array_unique($reached[$leaf] ?? [])), $entry['majors'], "$leaf is allowed exactly where it is reached");
+				$this->assertSame(array_values(array_unique(array_filter($reached[$leaf] ?? [], 'ctype_digit'))), $entry['majors'], "$leaf is allowed exactly where it is reached");
+			}
+			if (isset($entry['additional'])) {
+				$this->assertSame($entry['additional'], array_values(array_unique($reached[$leaf] ?? [])));
 			}
 			$this->assertContains($entry['effect'], ['read', 'memory', 'cache', 'platform', 'write', 'diagnostic'], $leaf);
 			$this->assertNotSame('', $entry['why'], $leaf);

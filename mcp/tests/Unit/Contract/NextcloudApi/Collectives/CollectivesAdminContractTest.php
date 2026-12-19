@@ -24,7 +24,10 @@ final class CollectivesAdminContractTest extends TestCase {
 
 	/** @return array{collectives: array<string, array<string, mixed>>, circles: array<string, array<string, mixed>>} the facts by release */
 	private static function behavior(): array {
-		return json_decode((string)file_get_contents(self::DIR . 'collectives-admin-behavior.json'), true, 512, JSON_THROW_ON_ERROR);
+		$base = json_decode((string)file_get_contents(self::DIR . 'collectives-admin-behavior.json'), true, 512, JSON_THROW_ON_ERROR);
+		$additional = json_decode((string)file_get_contents(self::DIR . 'collectives-admin-behavior-additional.json'), true, 512, JSON_THROW_ON_ERROR);
+		$base['collectives'] += $additional['collectives'];
+		return $base;
 	}
 
 	/** @return void the facts come from exactly the archives the read tools and the recipient fixtures are pinned to */
@@ -41,15 +44,33 @@ final class CollectivesAdminContractTest extends TestCase {
 		$versions = array_values(array_unique(array_column(array_column($sources, 'collectives'), 'version')));
 		sort($versions);
 		$this->assertSame(['4.4.0', '4.7.1'], $versions);
+		$additional = json_decode((string)file_get_contents(self::DIR . 'collectives-additional-sources.json'), true, 512, JSON_THROW_ON_ERROR);
+		$extra = json_decode((string)file_get_contents(self::DIR . 'collectives-admin-sources-additional.json'), true, 512, JSON_THROW_ON_ERROR);
+		$this->assertSame(array_keys($additional), array_keys($extra));
+		foreach ($extra as $version => $pin) {
+			$this->assertSame($additional[$version]['collectives']['sha256'], $pin['collectives']['sha256']);
+			$this->assertSame($circles[$additional[$version]['major']]['circles']['sha256'], $pin['circles']['sha256']);
+			$this->assertNotSame([], $pin['files']);
+		}
 	}
 
 	/** @return void every native member the creation names exists with its arity in every pinned fixture */
 	public function testFoundingMembersExistInEveryFixture(): void {
+		$surfaces = [];
 		foreach (array_intersect(FoundingCapabilities::MAJORS, ['34', '35']) as $major) {
-			$classes = (require __DIR__ . '/../../../../fixtures/nextcloud-api/' . $major . '.php')['classes'];
+			$surfaces['NC' . $major] = (require self::DIR . '../' . $major . '.php')['classes'];
+		}
+		// The admin fixture records the extra classes; the read fixture records the main services.
+		$read = json_decode((string)file_get_contents(self::DIR . 'collectives-behavior-additional.json'), true, 512, JSON_THROW_ON_ERROR);
+		foreach (self::behavior()['collectives'] as $version => $record) {
+			if (isset($record['classes'])) {
+				$surfaces[$version] = $record['classes'] + $read[$version]['classes'] + $surfaces['NC35'];
+			}
+		}
+		foreach ($surfaces as $label => $classes) {
 			foreach (FoundingSurface::MEMBERS as [$class, $method, $parameters]) {
-				$this->assertArrayHasKey($method, $classes[$class]['methods'] ?? [], "$class::$method in NC$major");
-				$this->assertCount(count($parameters), $classes[$class]['methods'][$method], "$class::$method arity in NC$major");
+				$this->assertArrayHasKey($method, $classes[$class]['methods'] ?? [], "$class::$method in $label");
+				$this->assertCount(count($parameters), $classes[$class]['methods'][$method], "$class::$method arity in $label");
 			}
 		}
 	}
@@ -77,7 +98,8 @@ final class CollectivesAdminContractTest extends TestCase {
 			$m = $record['methods'];
 			$create = $m['Service/CircleHelper.php::createCircle'];
 			$this->assertLessThan(strpos($create, '$this->startSession($userId);'), strpos($create, '$this->existsCircle($name)'), "$version: the name is checked first");
-			$this->assertStringContainsString('$this->circlesManager->createCircle($name, null, false, false);', $create, $version);
+			$teamFolder = version_compare($version, '4.9.0', '>=') ? ', false' : '';
+			$this->assertStringContainsString('$this->circlesManager->createCircle($name, null, false, false' . $teamFolder . ');', $create, $version);
 			$this->assertStringNotContainsString('finally', $create, "$version: an exception skips stopSession");
 			$this->assertStringContainsString('$this->startSuperSession();', $m['Service/CircleHelper.php::existsCircle'], $version);
 			$this->assertStringContainsString('$this->startSuperSession();', $m['Service/CircleHelper.php::flagCircleAsAppManaged'], "$version: the flag is written in a privileged session");
@@ -144,7 +166,8 @@ final class CollectivesAdminContractTest extends TestCase {
 			$this->assertDoesNotMatchRegularExpression('/->get\(|new|create/i', $m['Mount/CollectiveFolderManager.php::getRootPath'], "$version: the root path is only built");
 			$this->assertStringContainsString("newFolder('collectives')", $m['Mount/CollectiveFolderManager.php::getRootFolder'], "$version: the root is created when missing");
 			$this->assertStringNotContainsString('newFolder', $m['Mount/CollectiveFolderManager.php::getFolder'], $version);
-			$this->assertStringContainsString('$lastUserId = ($page !== null) ? $page->getLastUserId() : null;', $m['Service/PageService.php::getPageByFile'],
+			$this->assertMatchesRegularExpression('/\$lastUserId = (?:\(\$page !== null\) \? \$page->getLastUserId\(\) : null|\$page\?->getLastUserId\(\));/',
+				$m['Service/PageService.php::getPageByFile'],
 				"$version: a page without record has no last user");
 		}
 	}
@@ -187,7 +210,7 @@ final class CollectivesAdminContractTest extends TestCase {
 			$this->assertSame($major >= 35, $record['teamFolderListener'], "$version: a team folder may be created from 35 on");
 		}
 		foreach (self::behavior()['collectives'] as $version => $record) {
-			$this->assertSame($version === '4.7.1', str_contains($record['methods']['Controller/CollectiveController.php::create'], 'isGuest()'),
+			$this->assertSame(version_compare($version, '4.7.1', '>='), str_contains($record['methods']['Controller/CollectiveController.php::create'], 'isGuest()'),
 				"$version: native guest refusal; MCP refuses guests on every release");
 		}
 	}

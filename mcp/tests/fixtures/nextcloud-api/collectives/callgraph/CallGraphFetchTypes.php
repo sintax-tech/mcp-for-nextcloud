@@ -26,7 +26,7 @@ final class CallGraphFetchTypes {
 		}
 		$mode = $call->args[0]->value ?? null;
 		if ($mode === null) {
-			return [true, $this->proof[$method]['PDO::FETCH_ASSOC'] ?? null];
+			return [true, $this->proof[$method][''] ?? $this->proof[$method]['PDO::FETCH_ASSOC'] ?? null];
 		}
 		if ($mode instanceof Expr\ClassConstFetch && $mode->class instanceof Node\Name && $mode->class->toString() === 'PDO' && $mode->name instanceof Node\Identifier) {
 			return [true, $this->proof[$method]['PDO::' . $mode->name->name] ?? null];

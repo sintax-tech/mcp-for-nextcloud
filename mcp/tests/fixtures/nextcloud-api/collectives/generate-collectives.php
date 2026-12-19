@@ -5,6 +5,7 @@
  */
 declare(strict_types=1);
 
+use OCA\Mcp\Modules\Collectives\Integration\CollectivesSurface;
 use OCA\Mcp\Tests\Unit\Contract\NextcloudApi\{FixtureFile,LibScanner,SourceParser};
 
 require __DIR__ . '/../../../../vendor/autoload.php';
@@ -54,17 +55,20 @@ final class CollectivesFixtureGenerator {
 
 	/**
 	 * @param string $archives directory of the pinned archives
-	 * @return void writes the five fixtures and the behaviour record
+	 * @param bool $additional whether to record newer releases alongside the baseline fixtures
+	 * @return void writes the surfaces, behaviour and read chains
 	 */
-	public static function run(string $archives): void {
+	public static function run(string $archives, bool $additional): void {
 		// Every pinned tree is parsed in full.
 		ini_set('memory_limit', '2G');
-		$pins = json_decode(file_get_contents(__DIR__ . '/collectives-sources.json'), true, 512, JSON_THROW_ON_ERROR);
+		$pins = $additional ? CollectivesSourcePins::additional()
+			: json_decode(file_get_contents(__DIR__ . '/collectives-sources.json'), true, 512, JSON_THROW_ON_ERROR);
 		$sqlPins = json_decode(file_get_contents(__DIR__ . '/collectives-sql-sources.json'), true, 512, JSON_THROW_ON_ERROR);
 		$diagnostics = json_decode((string)file_get_contents(__DIR__ . '/collectives-external-leaves.json'), true, 512, JSON_THROW_ON_ERROR)['function trigger_error']['callers'];
 		$behavior = [];
 		$chains = [];
-		foreach ($pins as $major => $pin) {
+		foreach ($pins as $case => $pin) {
+			$major = $pin['major'] ?? $case;
 			$version = $pin['collectives']['version'];
 			$tree = sys_get_temp_dir() . '/mcp-collectives-fixture-' . bin2hex(random_bytes(5));
 			mkdir($tree . '/unpack', recursive: true);
@@ -106,15 +110,19 @@ final class CollectivesFixtureGenerator {
 				$fixtureFile = dirname(__DIR__) . '/' . $major . '.php';
 				$fixture = require $fixtureFile;
 				$parser = new SourceParser($tree);
+				$classes = [];
 				foreach (array_keys((new LibScanner(dirname(__DIR__, 4) . '/lib'))->classes()) as $class) {
 					if (str_starts_with($class, 'OCA\\Collectives\\')) {
-						$fixture['classes'][$class] = $parser->surface($class) ?? throw new RuntimeException('Missing ' . $class);
+						$classes[$class] = $parser->surface($class) ?? throw new RuntimeException('Missing ' . $class);
 					}
 				}
-				ksort($fixture['classes']);
-				$fixture['collectivesSources'] = $pin;
-				$old = file_get_contents($fixtureFile);
-				FixtureFile::write($fixtureFile, substr($old, 0, strpos($old, 'return [')), $fixture);
+				if (!$additional) {
+					$fixture['classes'] = $classes + $fixture['classes'];
+					ksort($fixture['classes']);
+					$fixture['collectivesSources'] = $pin;
+					$old = file_get_contents($fixtureFile);
+					FixtureFile::write($fixtureFile, substr($old, 0, strpos($old, 'return [')), $fixture);
+				}
 				$methods = [];
 				foreach (self::METHODS as $file => $names) {
 					$source = file_get_contents($app . '/lib/' . $file);
@@ -127,17 +135,19 @@ final class CollectivesFixtureGenerator {
 				foreach ($sqlPins[$major]['files'] as $file => $sha) {
 					$sqlSources[$file] = file_get_contents($archives . '/sql-' . $major . '-' . hash('sha256', $file) . '.php');
 				}
-				$sqlProof = CollectivesSqlProof::build($sqlPins[$major], $sqlSources);
+				$sqlProof = CollectivesSqlProof::build($sqlPins[$major], $sqlSources, $additional);
 				$graph = new CollectivesCallGraph($followed, $tree . '/types', $sqlProof['returns']);
-				$chains[$major] = ['collectives' => $version, 'sqlProof' => $sqlProof + ['sources' => $sqlSources]];
+				$chains[$case] = ['collectives' => $version, 'sqlProof' => $sqlProof + ['sources' => $sqlSources]];
 				foreach (self::CHAINS as $kind => $entries) {
 					$reached = $graph->reach($entries);
 					CollectivesDiagnostics::check($reached['methods'], $diagnostics);
-					$chains[$major][$kind] = ['entries' => $entries, 'unknown' => $reached['unknown'], 'leaves' => $reached['leaves'], 'methods' => $reached['methods']];
+					$chains[$case][$kind] = ['entries' => $entries, 'unknown' => $reached['unknown'], 'leaves' => $reached['leaves'], 'methods' => $reached['methods']];
 				}
-				$chains[$major]['proved'] = self::prove((string)$major, ['server' => $tree, 'circles' => $tree . '/circles', 'ocp' => $tree . '/types',
+				$chains[$case]['proved'] = self::prove((string)$major, $additional ? $version : null, ['server' => $tree, 'circles' => $tree . '/circles', 'ocp' => $tree . '/types',
 					'collectives' => $app, 'joomla' => $followed['joomla/'] ?? '']);
-				$behavior[$version] = ['sha256' => $pin['collectives']['sha256'],
+				$surface = $additional ? ['classes' => $classes,
+					'returns' => $graph->declaredReturns([...CollectivesSurface::MEMBERS, [CollectivesSurface::SEARCH, 'searchCollective']])] : [];
+				$behavior[$version] = $surface + ['sha256' => $pin['collectives']['sha256'],
 					'nextcloud' => ['min' => (int)$xml->dependencies->nextcloud['min-version'], 'max' => (int)$xml->dependencies->nextcloud['max-version']],
 					'methods' => $methods];
 				echo 'NC' . $major . ' Collectives ' . $version . ' surfaces and methods generated' . PHP_EOL;
@@ -151,8 +161,9 @@ final class CollectivesFixtureGenerator {
 		}
 		ksort($behavior);
 		ksort($chains);
-		file_put_contents(__DIR__ . '/collectives-behavior.json', json_encode($behavior, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR) . PHP_EOL);
-		file_put_contents(__DIR__ . '/collectives-read-chains.json', json_encode($chains, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR) . PHP_EOL);
+		$suffix = $additional ? '-additional' : '';
+		file_put_contents(__DIR__ . '/collectives-behavior' . $suffix . '.json', json_encode($behavior, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR) . PHP_EOL);
+		file_put_contents(__DIR__ . '/collectives-read-chains' . $suffix . '.json', json_encode($chains, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR) . PHP_EOL);
 	}
 
 	/**
@@ -186,13 +197,14 @@ final class CollectivesFixtureGenerator {
 	/**
 	 * Checks every proof of collectives-external-leaves.json that applies to a major against the pinned file it quotes.
 	 * @param string $major Nextcloud major
+	 * @param string|null $release additional Collectives release to check
 	 * @param array<string, string> $roots directory of each proof source
 	 * @return list<string> the leaves whose proofs were found, in order
 	 */
-	private static function prove(string $major, array $roots): array {
+	private static function prove(string $major, ?string $release, array $roots): array {
 		$proved = [];
 		foreach (json_decode((string)file_get_contents(__DIR__ . '/collectives-external-leaves.json'), true, 512, JSON_THROW_ON_ERROR) as $leaf => $entry) {
-			if (!in_array($major, $entry['majors'], true)) {
+			if (!in_array($major, $entry['majors'], true) && !in_array($release, $entry['additional'] ?? [], true)) {
 				continue;
 			}
 			foreach ($entry['proof'] as $proof) {
@@ -253,7 +265,7 @@ final class CollectivesFixtureGenerator {
 	}
 }
 
-if (count($argv) !== 2) {
-	throw new RuntimeException('Usage: generate-collectives.php <verified archives>');
+if (count($argv) !== 2 && (count($argv) !== 3 || $argv[2] !== '--additional')) {
+	throw new RuntimeException('Usage: generate-collectives.php <verified archives> [--additional]');
 }
-CollectivesFixtureGenerator::run($argv[1]);
+CollectivesFixtureGenerator::run($argv[1], isset($argv[2]));

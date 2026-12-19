@@ -8,6 +8,18 @@ declare(strict_types=1);
 /** The audited vendor must be exactly the packages locked in the SHA-pinned Collectives archive. */
 final class CollectivesSourcePins {
 	/**
+	 * @return array<string, array<string, mixed>> additional releases with the pinned core and Teams of their major
+	 */
+	public static function additional(): array {
+		$base = json_decode(file_get_contents(__DIR__ . '/collectives-sources.json'), true, 512, JSON_THROW_ON_ERROR);
+		$extra = json_decode(file_get_contents(__DIR__ . '/collectives-additional-sources.json'), true, 512, JSON_THROW_ON_ERROR);
+		foreach ($extra as $version => $pin) {
+			$extra[$version] = $pin + $base[$pin['major']];
+		}
+		return $extra;
+	}
+
+	/**
 	 * @param string $lock the composer.lock bytes from the verified archive
 	 * @param array<string, mixed> $pin the release's source pins
 	 * @return void rejects a changed lock, version or source reference

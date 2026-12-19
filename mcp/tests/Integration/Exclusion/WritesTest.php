@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Integration\Exclusion;
 
+use OCA\Mcp\Modules\Files\Presentation\FilesMessages;
 use OCA\Mcp\Tests\Integration\Support\McpClient;
 use OCA\Mcp\Tests\Integration\Support\ToolReply;
 use OCP\Files\File;
@@ -16,8 +17,6 @@ use OCP\Files\File;
  * Files tree; and the D7 gate for folders runs against the real share manager, the real copy and the real move.
  */
 final class WritesTest extends ExclusionTestCase {
-	private const D7 = 'Folders cannot be shared, copied or moved to another directory';
-
 	private function layout(): McpClient {
 		$this->makeFile('home', 'locked/inside.txt', 'inside the excluded folder');
 		$this->makeFile('home', 'open/o.txt', 'open file');
@@ -184,7 +183,7 @@ final class WritesTest extends ExclusionTestCase {
 
 	private function assertD7(ToolReply $reply, string $label): void {
 		$this->assertTrue($reply->isError(), "$label must be refused: " . $reply->describe());
-		$this->assertStringContainsString(self::D7, $reply->text(), $label);
+		$this->assertStringContainsString(FilesMessages::folderExposureRefused(), $reply->text(), $label);
 	}
 
 	public function testSharingAFolderIsRefusedWithTheD7MessageAndCreatesNothing(): void {

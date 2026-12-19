@@ -9,7 +9,10 @@ namespace OCA\Mcp\OAuth\Clients;
 
 use OCA\Mcp\OAuth\Authorization\RedirectUriMatcher;
 
-/** A validated Client ID Metadata Document: the client_id URL, its self-asserted name and its redirect URIs. */
+/**
+ * A validated Client ID Metadata Document: the client_id URL, its self-asserted name, its redirect URIs and, when it
+ * publishes them, the keys it signs private_key_jwt client assertions with.
+ */
 class ClientMetadata {
 	/**
 	 * @param string $clientId the HTTPS URL that is both the client_id and the document location
@@ -17,12 +20,16 @@ class ClientMetadata {
 	 * @param string[] $redirectUris registered redirect URIs
 	 * @param string $generation generation of an administrator's client (native or self-hosted) when the request was
 	 *     made, a canonical counter; CIMD uses its authoritative host generation
+	 * @param list<array<string,mixed>>|null $jwks the document's inline `jwks.keys`, unvalidated JWKs; null when absent
+	 * @param string|null $jwksUri the document's `jwks_uri`, an HTTPS URL on the client_id host; null when absent
 	 */
 	public function __construct(
 		public readonly string $clientId,
 		public readonly string $name,
 		public readonly array $redirectUris,
 		public readonly string $generation = '1',
+		public readonly ?array $jwks = null,
+		public readonly ?string $jwksUri = null,
 	) {}
 
 	/**

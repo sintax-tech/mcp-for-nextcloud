@@ -134,7 +134,7 @@ final class OAuthEffectsRig {
 		$urls->method('issuer')->willReturn(self::ISSUER);
 		$resolver = new ClientResolver($this->mock(ClientMetadataFetcher::class), $this->clients->mapper);
 		return new OAuthController('mcp', $this->request(), $this->signedIn($uid), $session, $this->urls(),
-			new AuthorizationValidator($resolver), $this->tokens, $this->policy, $urls);
+			new AuthorizationValidator($resolver), $this->tokens, $this->policy, $urls, $this->mock(\OCA\Mcp\OAuth\Tokens\ClientAssertionVerifier::class));
 	}
 
 	/** @return MyConnectionsController the personal connection list of one request signed in as $uid */

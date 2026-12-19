@@ -40,6 +40,13 @@ final class ReleaseUpgradeSnapshot {
 					}
 					unset($row['client_gen']);
 				}
+				if ($table === 'mcp_oauth_tokens') {
+					// Absent from the released baselines; a grant issued before the column exists stays a public client's.
+					if (($row['client_auth'] ?? null) !== null) {
+						throw new \UnexpectedValueException('The probe token must not require client authentication');
+					}
+					unset($row['client_auth']);
+				}
 				ksort($row);
 				$row = array_map('strval', $row);
 			}

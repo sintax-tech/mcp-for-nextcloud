@@ -107,8 +107,9 @@ final class ConsentIssuerTest extends TestCase {
 		} else {
 			$tokens->expects($this->once())->method('consent')->willReturn('issued-code');
 		}
+		$assertions = $this->createMock(\OCA\Mcp\OAuth\Tokens\ClientAssertionVerifier::class);
 		$controller = static fn (IRequest $request): OAuthController => new OAuthController('mcp', $request,
-			$users, $session, $generator, new AuthorizationValidator($resolver), $tokens, $policy, new ResourceUrl($request));
+			$users, $session, $generator, new AuthorizationValidator($resolver), $tokens, $policy, new ResourceUrl($request), $assertions);
 		$page = $controller($get)->authorize()->getParams();
 		$this->assertSame($action, $page['action']);
 		$pending = $page['pending'];

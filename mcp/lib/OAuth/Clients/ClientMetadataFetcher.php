@@ -111,6 +111,35 @@ class ClientMetadataFetcher {
 		$uris = array_values(array_filter($data['redirect_uris'], 'is_string'));
 		$name = is_string($data['client_name'] ?? null) && trim($data['client_name']) !== ''
 			? mb_substr(trim($data['client_name']), 0, 100) : (string)parse_url($clientId, PHP_URL_HOST);
-		return new ClientMetadata($clientId, $name, $uris);
+		[$jwks, $jwksUri] = self::keySource($clientId, $data);
+		return new ClientMetadata($clientId, $name, $uris, jwks: $jwks, jwksUri: $jwksUri);
+	}
+
+	/**
+	 * Where the client's private_key_jwt keys come from. RFC 7591 §2 forbids publishing both `jwks` and `jwks_uri`;
+	 * such a document, an inline set that is not a list, or a `jwks_uri` that is not plain HTTPS on the client_id host
+	 * publishes no usable keys. The document itself stays valid: a public client never needs them.
+	 *
+	 * @param string $clientId client_id (the document URL)
+	 * @param array<string,mixed> $data decoded metadata document
+	 * @return array{0: list<array<string,mixed>>|null, 1: string|null} inline keys and key set URL, at most one set
+	 */
+	private static function keySource(string $clientId, array $data): array {
+		$inline = $data['jwks']['keys'] ?? null;
+		$uri = $data['jwks_uri'] ?? null;
+		if (array_key_exists('jwks', $data) && array_key_exists('jwks_uri', $data)) {
+			return [null, null];
+		}
+		if (is_array($inline) && array_is_list($inline)) {
+			return [array_values(array_filter($inline, 'is_array')), null];
+		}
+		if (!is_string($uri)) {
+			return [null, null];
+		}
+		$parts = parse_url($uri);
+		$sameHost = is_array($parts) && ($parts['scheme'] ?? '') === 'https' && !isset($parts['user']) && !isset($parts['pass'])
+			&& !isset($parts['fragment']) && !isset($parts['port'])
+			&& strtolower($parts['host'] ?? '') === strtolower((string)parse_url($clientId, PHP_URL_HOST));
+		return [null, $sameHost ? $uri : null];
 	}
 }

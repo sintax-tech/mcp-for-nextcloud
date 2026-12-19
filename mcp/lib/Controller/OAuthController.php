@@ -13,6 +13,7 @@ use OCA\Mcp\OAuth\Clients\CustomClient;
 use OCA\Mcp\OAuth\Clients\NativeClient;
 use OCA\Mcp\OAuth\Authorization\OAuthException;
 use OCA\Mcp\OAuth\Authorization\RedirectUriMatcher;
+use OCA\Mcp\OAuth\Tokens\ClientAssertionVerifier;
 use OCA\Mcp\OAuth\Tokens\ResourceUrl;
 use OCA\Mcp\OAuth\Tokens\TokenClientId;
 use OCA\Mcp\OAuth\Tokens\TokenService;
@@ -51,6 +52,7 @@ class OAuthController extends Controller {
 		private TokenService $tokens,
 		private GrantPolicy $policy,
 		private ResourceUrl $urls,
+		private ClientAssertionVerifier $assertions,
 	) {
 		parent::__construct($appName, $request);
 	}
@@ -139,8 +141,12 @@ class OAuthController extends Controller {
 	}
 
 	/**
-	 * @return JSONResponse token response (no-store), an RFC 6749 error (failed grants are throttled), or 503
-	 *     temporarily_unavailable with Retry-After when the credential state cannot be read or keeps changing
+	 * A public client identifies itself by client_id; a client with a metadata document may instead authenticate with
+	 * private_key_jwt (ClientAssertionVerifier), and the grant it obtains then always requires it.
+	 *
+	 * @return JSONResponse token response (no-store), an RFC 6749 error (failed grants and client authentications are
+	 *     throttled; invalid_client is 401), or 503 temporarily_unavailable with Retry-After when the credential state
+	 *     cannot be read or keeps changing
 	 */
 	#[PublicPage]
 	#[NoCSRFRequired]
@@ -148,15 +154,18 @@ class OAuthController extends Controller {
 	public function token(): JSONResponse {
 		$params = TokenClientId::resolve($this->request->getParams(), $this->request);
 		try {
+			$authenticated = $this->assertions->authenticate($params, $this->request->getHeader('Authorization'));
+			$params += $authenticated === null ? [] : ['client_id' => $authenticated];
+			$method = $authenticated === null ? null : ClientAssertionVerifier::METHOD;
 			$body = match ($params['grant_type'] ?? '') {
-				'authorization_code' => $this->tokens->exchangeCode($params),
-				'refresh_token' => $this->tokens->refresh($params),
+				'authorization_code' => $this->tokens->exchangeCode($params, $method),
+				'refresh_token' => $this->tokens->refresh($params, $method),
 				default => throw new OAuthException('unsupported_grant_type', 'Unsupported grant_type'),
 			};
 			$response = new JSONResponse($body);
 		} catch (OAuthException $e) {
-			$response = new JSONResponse(['error' => $e->error, 'error_description' => $e->getMessage()], 400);
-			if ($e->error === 'invalid_grant') {
+			$response = new JSONResponse(['error' => $e->error, 'error_description' => $e->getMessage()], $e->error === 'invalid_client' ? 401 : 400);
+			if ($e->error === 'invalid_grant' || $e->error === 'invalid_client') {
 				$response->throttle(['action' => 'mcp_oauth_token']);
 			}
 		} catch (PolicyUnavailable) {

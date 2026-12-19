@@ -62,7 +62,7 @@ final class IssuerRedirectTest extends TestCase {
 		$generator = $this->createMock(IURLGenerator::class);
 		$generator->method('linkToRoute')->willReturn('/consent');
 		return new OAuthController('mcp', $request, $users, $session, $generator,
-			new AuthorizationValidator($resolver), $tokens, $policy, $urls);
+			new AuthorizationValidator($resolver), $tokens, $policy, $urls, $this->createMock(\OCA\Mcp\OAuth\Tokens\ClientAssertionVerifier::class));
 	}
 
 	/** @return array<string,string> */

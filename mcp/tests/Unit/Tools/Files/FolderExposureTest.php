@@ -352,6 +352,15 @@ final class FolderExposureTest extends FilesToolsTestCase {
 		\OCA\Mcp\Modules\Files\Reorganization\FolderExposureGate::assertMove($parent, $source, '/renamed', $this->visibilityGuard);
 	}
 
+	/** D7 names its real, configuration-wide trigger (#95) and never suggests that a protected file was found. */
+	public function testD7MessageNamesTheConfiguredExclusionTag(): void {
+		$english = FilesMessages::folderExposureRefused();
+		$this->assertStringContainsString('while at least one system tag is configured as “Excluded from MCP access”', $english);
+		$this->assertStringNotContainsString('while files are excluded', $english);
+		$this->assertStringNotContainsString('%', $english);
+		$this->assertStringNotContainsString('"', $english);
+	}
+
 	public function testD7MessageIsTranslatedInEveryShippedLanguage(): void {
 		$english = FilesMessages::folderExposureRefused();
 		try {
@@ -360,6 +369,9 @@ final class FolderExposureTest extends FilesToolsTestCase {
 				$translated = FilesMessages::folderExposureRefused();
 				$this->assertNotSame($english, $translated, $lang);
 				$this->assertStringContainsString('Nextcloud', $translated, $lang);
+				// The administrator finds the condition by the same label the exclusion setting shows in this language.
+				$this->assertStringContainsString(\OCA\Mcp\L10n\Translator::t('Excluded from MCP access'), $translated, $lang);
+				$this->assertStringNotContainsString('"', $translated, $lang);
 			}
 		} finally {
 			\OCA\Mcp\L10n\Translator::reset();

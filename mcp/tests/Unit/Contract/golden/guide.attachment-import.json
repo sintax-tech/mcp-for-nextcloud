@@ -1926,6 +1926,7 @@
                         "title": "Collectives",
                         "count": 12,
                         "notes": [
+                            "On Nextcloud 34, Collectives must be at least 4.4.0. On Nextcloud 35, it must be at least 4.5.0. Both ranges end before Collectives 4.10.0.",
                             "A page is addressed by the collective_id of collectives_list and the page_id of collectives_pages or collectives_search, never by its title or path. The landing page of a collective is the page whose parent_id is 0.",
                             "Pages are Markdown files of at most 262144 bytes; templates, attachments and pages hidden by administrator policy appear as if they did not exist.",
                             "collectives_search with scope content uses the Collectives search index, which may lag behind recent changes; an empty answer does not prove there is no match.",

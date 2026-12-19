@@ -24,7 +24,9 @@ final class CollectivesCapabilities implements CapabilityProbe {
 	/** Lowest release per Nextcloud major: what the release itself declares for that major (info.xml). */
 	public const MINIMUM = [32 => '4.0.0', 33 => '4.0.0', 34 => '4.4.0', 35 => '4.5.0'];
 	/** First release not checked yet; reaching it hides the tools until its shape is proven. */
-	public const CEILING = '4.8.0';
+	public const CEILING = '4.10.0';
+	/** The 1.7.2 compatibility extension is proved on the supported Nextcloud majors, 34 and 35. */
+	private const LEGACY_CEILING = '4.8.0';
 
 	private ?Closure $shape;
 
@@ -57,7 +59,8 @@ final class CollectivesCapabilities implements CapabilityProbe {
 		$major = $this->nextcloudMajor ?? (int)Util::getVersion()[0];
 		$minimum = self::MINIMUM[$major] ?? null;
 		if ($version === '' || $minimum === null || version_compare($version, $minimum, '<')
-			|| version_compare($version, self::CEILING, '>=') || !AppEnablement::forAnyone($this->apps, 'collectives')) {
+			|| version_compare($version, $major < 34 ? self::LEGACY_CEILING : self::CEILING, '>=')
+			|| !AppEnablement::forAnyone($this->apps, 'collectives')) {
 			return false;
 		}
 		return $this->shape !== null ? (bool)($this->shape)() : (new CollectivesSurface())->supported();

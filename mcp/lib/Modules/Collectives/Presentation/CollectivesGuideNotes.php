@@ -21,6 +21,8 @@ final class CollectivesGuideNotes {
 	 */
 	public static function notes(): array {
 		return [
+			'On Nextcloud 34, Collectives must be at least 4.4.0. On Nextcloud 35, it must be at least 4.5.0. '
+				. 'Both ranges end before Collectives 4.10.0.',
 			'A page is addressed by the collective_id of collectives_list and the page_id of collectives_pages or collectives_search, '
 				. 'never by its title or path. The landing page of a collective is the page whose parent_id is 0.',
 			'Pages are Markdown files of at most ' . CollectivesMarkdownPolicy::MAX_BYTES . ' bytes; templates, attachments '

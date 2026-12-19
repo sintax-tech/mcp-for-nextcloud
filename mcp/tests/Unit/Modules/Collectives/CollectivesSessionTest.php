@@ -17,6 +17,16 @@ use PHPUnit\Framework\TestCase;
  * runs each one in `TeamsSession::closingAfter()`.
  */
 final class CollectivesSessionTest extends TestCase {
+	/** @return void the read guard uses the same setting as the native helper since 4.8 */
+	public function testAnEmptyTypedFolderSettingBlocksNativeReads(): void {
+		$rig = new CollectivesRig($this);
+		$rig->version = '4.9.0';
+		$rig->typedFolderSetting = '';
+		$this->expectException(ToolFailure::class);
+		$this->expectExceptionMessage('Collectives is not set up for this account yet');
+		$rig->module()->call('collectives_list', [], 'alice');
+	}
+
 	/** @return iterable<string, array{0:string, 1:string, 2:array<string, mixed>, 3:bool}> read that fails, tool, arguments, whether a plan */
 	public static function reads(): iterable {
 		yield 'listing collectives' => ['collectives', 'collectives_list', [], false];

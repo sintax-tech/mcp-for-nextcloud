@@ -39,7 +39,9 @@ final class CollectivesCapabilitiesTest extends TestCase {
 		yield 'NC35 below its minimum' => [35, '4.4.0', false];
 		yield 'NC35 at its minimum' => [35, '4.5.0', true];
 		yield 'NC35 last proven' => [35, '4.7.1', true];
-		yield 'at the ceiling' => [35, '4.8.0', false];
+		yield 'NC35 with Collectives 4.9.0' => [35, '4.9.0', true];
+		yield 'NC34 with Collectives 4.8.0' => [34, '4.8.0', true];
+		yield 'at the ceiling' => [35, '4.10.0', false];
 		yield 'above the ceiling' => [35, '5.0.0', false];
 		yield 'unknown major' => [36, '4.7.1', false];
 		yield 'not installed' => [35, '', false];
@@ -54,6 +56,15 @@ final class CollectivesCapabilitiesTest extends TestCase {
 	#[DataProvider('versions')]
 	public function testVersionRangePerMajor(int $major, string $version, bool $expected): void {
 		$this->assertSame($expected, (new CollectivesCapabilities($this->apps($version), $major, static fn (): bool => true))->supports('collectives.native'));
+	}
+
+	/** @return void the extension does not widen the legacy, untested Nextcloud ranges */
+	public function testLegacyMajorsKeepTheirCeiling(): void {
+		$shape = static fn (): bool => true;
+		foreach ([32, 33] as $major) {
+			$this->assertTrue((new CollectivesCapabilities($this->apps('4.7.1'), $major, $shape))->native());
+			$this->assertFalse((new CollectivesCapabilities($this->apps('4.8.0'), $major, $shape))->native());
+		}
 	}
 
 	/** @return void a disabled app, an incomplete shape and an unknown key are each false */

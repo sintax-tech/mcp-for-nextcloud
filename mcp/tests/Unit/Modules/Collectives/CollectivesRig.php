@@ -19,6 +19,7 @@ use OCA\Mcp\Modules\Collectives\Integration\CollectivesSurface;
 use OCA\Mcp\Modules\Collectives\Integration\PageFiles;
 use OCA\Mcp\Modules\Collectives\Integration\TeamsSession;
 use OCP\App\IAppManager;
+use OCP\Config\IUserConfig;
 use OCP\Files\IRootFolder;
 use OCP\Files\Node;
 use OCP\IAppConfig;
@@ -45,6 +46,8 @@ final class CollectivesRig {
 	public bool $appEnabled = true;
 	/** Installed Collectives version the app manager answers. */
 	public string $version = '4.7.1';
+	/** Value read from the native user config lexicon from Collectives 4.8. */
+	public ?string $typedFolderSetting = null;
 	public string $sessionUser = 'alice';
 	public string $folderSetting = '/.Collectives';
 	/** @var list<int> file ids hidden from MCP by a system tag */
@@ -127,7 +130,7 @@ final class CollectivesRig {
 			PlanState::class => new PlanState($this->config()),
 			IAppManager::class => $this->apps(),
 			CollectivesAdmission::class => new CollectivesAdmission($this->policy(), $this->apps(), $this->users(), $this->session(),
-				$this->config(), $this->appConfig(), $this->surface ?? new CollectivesSurface()),
+				$this->config(), $this->typedUserConfig(), $this->appConfig(), $this->surface ?? new CollectivesSurface()),
 			CollectivesGateway::class => new CollectivesGateway($this->container(), $this->build(CollectivesAdmission::class), $this->build(TeamsSession::class)),
 			CollectivesSurface::class => $this->surface ?? new CollectivesSurface(),
 			PageFiles::class => new PageFiles($this->visibility(), $this->scope()),
@@ -207,6 +210,15 @@ final class CollectivesRig {
 			default => (string)$default,
 		});
 		$config->expects(TestCase::never())->method('setUserValue');
+		return $config;
+	}
+
+	/** @return IUserConfig the read-only folder preference for Collectives 4.8 and later */
+	private function typedUserConfig(): IUserConfig {
+		$config = $this->mock(IUserConfig::class);
+		$config->method('getValueString')->willReturnCallback(fn (string $uid, string $app, string $key, string $default): string =>
+			$this->typedFolderSetting ?? ($this->folderSetting === '' ? $default : $this->folderSetting));
+		$config->expects(TestCase::never())->method('setValueString');
 		return $config;
 	}
 

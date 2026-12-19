@@ -141,6 +141,14 @@ final class McpCollectivesHttpTest extends IntegrationTestCase {
 		$args = ['collective_id' => $cid, 'page_id' => $pid, 'source_path' => '/ca1-source.png', 'name' => 'Proof image.png'];
 		$client = $this->client($uid);
 		$before = $source->getContent();
+		// A blank one-page PDF with a valid cross-reference table.
+		$pdf = $root->newFile('ca1-proof.pdf', base64_decode(
+			'JVBERi0xLjQKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R'
+			. '5cGUgL1BhZ2VzIC9Db3VudCAxIC9LaWRzIFszIDAgUl0gPj4KZW5kb2JqCjMgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1Bhcm'
+			. 'VudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA3MiA3Ml0gPj4KZW5kb2JqCnhyZWYKMCA0CjAwMDAwMDAwMDAgNjU1MzUgZiAKM'
+			. 'DAwMDAwMDAwOSAwMDAwMCBuIAowMDAwMDAwMDU4IDAwMDAwIG4gCjAwMDAwMDAxMTUgMDAwMDAgbiAKdHJhaWxlcgo8PCAv'
+			. 'U2l6ZSA0IC9Sb290IDEgMCBSID4+CnN0YXJ0eHJlZgoxODQKJSVFT0YK', true,
+		));
 		try {
 			$preview = $client->tool('collectives_attach_file', $args);
 			$this->assertFalse($preview->isError(), $preview->describe());
@@ -174,7 +182,16 @@ final class McpCollectivesHttpTest extends IntegrationTestCase {
 			$this->assertTrue($conflict->isError());
 			$this->assertStringContainsString('Choose another attachment name', $conflict->text());
 			$this->assertSame($attachments, $this->nativeAttachments($cid, $pid));
+			$pdfReceipt = $this->confirmed('collectives_attach_file', $pageArgs + ['source_path' => '/ca1-proof.pdf']);
+			$pdfRelative = '.attachments.' . $pid . '/ca1-proof.pdf';
+			$this->assertTrue($pdfReceipt['verified']);
+			$this->assertSame('application/pdf', $pdfReceipt['mimetype']);
+			$this->assertSame('![ca1-proof.pdf](' . $pdfRelative . ')', $pdfReceipt['markdown']);
+			$this->assertContains($pdfRelative, array_column($this->nativeAttachments($cid, $pid), 'src'));
+			$this->assertSame('applied', $this->confirmed('collectives_edit', $pageArgs + ['append' => $pdfReceipt['markdown']])['status']);
+			$this->assertStringContainsString($pdfReceipt['markdown'], $this->json($client->tool('collectives_read', $pageArgs))['content']);
 		} finally {
+			$pdf->delete();
 			$source->delete();
 		}
 	}

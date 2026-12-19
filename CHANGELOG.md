@@ -13,7 +13,7 @@ MCP for Cloud 1.7.2 adds images and file attachments to Collectives pages, resto
 
 ### Added
 
-- `collectives_attach_file` copies an existing Nextcloud file into a Collectives page’s attachments after confirmation. It returns Markdown for inserting an image or a link, keeps the original file in place, and requires Files read and Collectives edit permissions.
+- `collectives_attach_file` copies an existing Nextcloud file into a Collectives page’s attachments after confirmation. It returns Markdown for inserting the attachment in the page, keeps the original file in place, and requires Files read and Collectives edit permissions.
 
 ### Security
 
@@ -21,6 +21,7 @@ MCP for Cloud 1.7.2 adds images and file attachments to Collectives pages, resto
 
 ### Fixed
 
+- Checkout refusals now log a short reason code for administrators once the checkout link has been spent.
 - Restored access to Collectives tools on Nextcloud 34 and 35 when Collectives 4.8 or 4.9 is installed.
 - The refusal of folder sharing, copying, cross-directory moves and deletion now names its real trigger: at least one system tag configured as “Excluded from MCP access”. It no longer suggests that a protected file was found in the folder. Behaviour is unchanged ([#95](https://github.com/sintax-tech/mcp-for-nextcloud/issues/95)).
 - The `files_list_shares` description now gives the same real trigger for a null folder-link URL.

@@ -77,7 +77,7 @@ final class CheckoutWriter {
 			return $opened;
 		}
 		[$row, $file] = $opened;
-		if (($failure = $this->policyRefusal($file->getName())) !== null) {
+		if (($failure = $this->policyRefusal($file->getName(), false)) !== null) {
 			return $failure;
 		}
 		// A lock the agent can wait out: refused before the link is spent, so the same link works once it ends.
@@ -103,7 +103,7 @@ final class CheckoutWriter {
 	 * @return Response the JSON receipt, the confirmation payload or a refusal
 	 */
 	public function write(CheckoutToken $row, File $file, string $body): Response {
-		if (($failure = $this->policyRefusal($file->getName())) !== null) {
+		if (($failure = $this->policyRefusal($file->getName(), true)) !== null) {
 			return $failure;
 		}
 		$root = $this->rootFolder->getUserFolder($row->userId);
@@ -113,7 +113,7 @@ final class CheckoutWriter {
 			return $this->refusals->json(Http::STATUS_CONFLICT, $this->guard->request($access, $row->path, CommonMessages::confirmAdviceCheckout()));
 		}
 		if (!$file->isUpdateable()) {
-			return $this->refusals->refuse(Http::STATUS_FORBIDDEN, CommonMessages::forbidden());
+			return $this->refusals->refuseSpent(Http::STATUS_FORBIDDEN, CommonMessages::forbidden(), 'native_permission');
 		}
 		$copy = '';
 		$copied = false;
@@ -196,7 +196,7 @@ final class CheckoutWriter {
 			$written = true;
 			return $this->refusals->json(Http::STATUS_CREATED, $creation->receipt($target, $file, $uid));
 		} catch (Throwable $e) {
-			return $this->refusals->createRefusal($e, $written);
+			return $this->refusals->createRefusal($e, spent: true, written: $written);
 		} finally {
 			if (is_resource($handle)) {
 				fclose($handle);
@@ -208,12 +208,13 @@ final class CheckoutWriter {
 	 * @param string $name Current resolved final basename.
 	 * @return Response|null 403 on a typed policy refusal, null when admitted.
 	 */
-	private function policyRefusal(string $name): ?Response {
+	private function policyRefusal(string $name, bool $spent): ?Response {
 		try {
 			FileWriteBoundary::check($this->fileTypes, $name);
 			return null;
 		} catch (FileTypeDenied|FileWritePolicyUnavailable $e) {
-			return $this->refusals->refuse(Http::STATUS_FORBIDDEN, $e->getMessage());
+			return $spent ? $this->refusals->refuseSpent(Http::STATUS_FORBIDDEN, $e->getMessage(), 'type_policy')
+				: $this->refusals->refuse(Http::STATUS_FORBIDDEN, $e->getMessage());
 		}
 	}
 }

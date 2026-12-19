@@ -269,6 +269,20 @@ final class CheckoutCreateTest extends TestCase {
 		$this->assertSame(201, $this->controller->upload()->getStatus(), 'the same link still works at the limit');
 	}
 
+	public function testReusableLinkRefusalsAreNotLogged(): void {
+		$this->logger->expects(self::never())->method('info');
+		$this->logger->expects(self::never())->method('debug');
+		$this->issue();
+		$this->stage(str_repeat('x', self::LIMIT + 1));
+		$this->assertSame(413, $this->controller->upload()->getStatus());
+		$this->stage('image');
+		$this->policy->setGrant('alice', 'files', 'create', false);
+		$this->assertSame(403, $this->controller->upload()->getStatus());
+		$this->assertFalse($this->spent());
+		$this->policy->setGrant('alice', 'files', 'create', true);
+		$this->assertSame(201, $this->controller->upload()->getStatus());
+	}
+
 	/** A name taken since the link was minted is refused before the link is spent: nothing was touched. */
 	public function testAnExistingFileIsNeverOverwritten(): void {
 		$this->issue();
@@ -440,6 +454,11 @@ final class CheckoutCreateTest extends TestCase {
 	public function testAFailedWriteNamesTheEmptyFileLeft(): void {
 		$this->issue();
 		$this->tree->failWrite = true;
+		$this->logger->expects(self::once())->method('info')->willReturnCallback(function (string $message, array $context): void {
+			self::assertTrue($this->spent());
+			self::assertSame('MCP checkout request refused: HTTP {status} ({reason})', $message);
+			self::assertSame(['app' => 'mcp', 'status' => 500, 'reason' => 'write_failed'], $context);
+		});
 		$response = $this->controller->upload();
 		$this->assertSame(500, $response->getStatus());
 		$this->assertSame(\OCA\Mcp\Modules\Files\Presentation\CreationMessages::createLeftBehind(null, '/Documentos/Relatório.docx'), $this->text($response));

@@ -57,15 +57,15 @@ final class CheckoutUploadFailure {
 	 */
 	public function response(\Throwable $error, File $file, string $copy, bool $copied, bool $written = false): Response {
 		if ($error instanceof PolicyUnavailable) {
-			return $this->refusals->refuse(Http::STATUS_SERVICE_UNAVAILABLE, CheckoutMessages::uploadUnavailableAfterSpend());
+			return $this->refusals->refuseSpent(Http::STATUS_SERVICE_UNAVAILABLE, CheckoutMessages::uploadUnavailableAfterSpend(), 'unavailable');
 		}
 		if ($copied) {
 			try {
 				if (!AfterCopyFailure::stillVisible($file, $this->visibilityGuard)) {
-					return $this->refusals->refuse(Http::STATUS_NOT_FOUND, CommonMessages::notFound());
+					return $this->refusals->refuseSpent(Http::STATUS_NOT_FOUND, CommonMessages::notFound(), 'target_unavailable');
 				}
 			} catch (PolicyUnavailable) {
-				return $this->refusals->refuse(Http::STATUS_SERVICE_UNAVAILABLE, CheckoutMessages::uploadUnavailableAfterSpend());
+				return $this->refusals->refuseSpent(Http::STATUS_SERVICE_UNAVAILABLE, CheckoutMessages::uploadUnavailableAfterSpend(), 'unavailable');
 			}
 		}
 		$note = $copied ? ' ' . EditingMessages::originalKept($copy) : '';
@@ -74,15 +74,15 @@ final class CheckoutUploadFailure {
 			$error = new ToolFailure(CommonMessages::notFound());
 		}
 		if ($error instanceof FileTypeDenied || $error instanceof FileWritePolicyUnavailable) {
-			return $this->refusals->refuse(Http::STATUS_FORBIDDEN, $error->getMessage() . $note);
+			return $this->refusals->refuseSpent(Http::STATUS_FORBIDDEN, $error->getMessage() . $note, 'type_policy');
 		}
 		if ($error instanceof LockedException) {
 			if ($written) {
-				return $this->refusals->refuse(Http::STATUS_INTERNAL_SERVER_ERROR, EditingMessages::writeUnconfirmed($copy));
+				return $this->refusals->refuseSpent(Http::STATUS_INTERNAL_SERVER_ERROR, EditingMessages::writeUnconfirmed($copy), 'write_failed');
 			}
 			$error = NodeAccess::lockFailure($error);
 			if (!$error instanceof LockWriteFailure) {
-				return $this->refusals->refuse(Http::STATUS_LOCKED, $error->getMessage() . $note . ' ' . LockMessages::newCheckoutNeeded());
+				return $this->refusals->refuseSpent(Http::STATUS_LOCKED, $error->getMessage() . $note . ' ' . LockMessages::newCheckoutNeeded(), 'locked');
 			}
 		}
 		if ($error instanceof LockWriteFailure) {
@@ -91,15 +91,15 @@ final class CheckoutUploadFailure {
 		}
 		if ($error instanceof ToolFailure) {
 			return match ($error->getMessage()) {
-				CommonMessages::conflict() => $this->refusals->refuse(Http::STATUS_CONFLICT, CheckoutMessages::uploadConflict()),
-				CommonMessages::notFound() => $this->refusals->refuse(Http::STATUS_NOT_FOUND, $error->getMessage() . $note),
-				default => $this->refusals->refuse(Http::STATUS_BAD_REQUEST, $error->getMessage() . $note),
+				CommonMessages::conflict() => $this->refusals->refuseSpent(Http::STATUS_CONFLICT, CheckoutMessages::uploadConflict(), 'conflict'),
+				CommonMessages::notFound() => $this->refusals->refuseSpent(Http::STATUS_NOT_FOUND, $error->getMessage() . $note, 'target_unavailable'),
+				default => $this->refusals->refuseSpent(Http::STATUS_BAD_REQUEST, $error->getMessage() . $note, 'invalid_request'),
 			};
 		}
 		$this->logger->error('MCP checkout upload failed: {exception_class} (code {exception_code})', [
 			'app' => 'mcp', 'exception_class' => $error::class, 'exception_code' => ExceptionDetails::code($error),
 		]);
 		// The copy exists by now, so the message can point at the one thing that still holds the original.
-		return $this->refusals->refuse(Http::STATUS_INTERNAL_SERVER_ERROR, $written ? EditingMessages::writeUnconfirmed($copy) : CheckoutMessages::uploadFailed($copy));
+		return $this->refusals->refuseSpent(Http::STATUS_INTERNAL_SERVER_ERROR, $written ? EditingMessages::writeUnconfirmed($copy) : CheckoutMessages::uploadFailed($copy), 'write_failed');
 	}
 }

@@ -200,8 +200,12 @@ final class CollectivesEffectsContractTest extends TestCase {
 		});
 		$files->method('contents')->willReturnCallback(static fn (): array => [$tree->nodes[$source]['content']]);
 
+		$uncertain = false;
 		$sink = $this->createMock(NewFileDestination::class);
-		$sink->method('create')->willReturnCallback(static function (string $uid, string $path, string $bytes, bool $shared, int $parent) use ($tree): array {
+		$sink->method('create')->willReturnCallback(static function (string $uid, string $path, string $bytes, bool $shared, int $parent) use ($tree, &$uncertain): array {
+			if ($uncertain) {
+				return ['verified' => false, 'path' => $path, 'message' => 'Check the partial attachment.'];
+			}
 			$absolute = $tree->root . $path;
 			self::assertSame($tree->nodes[dirname($absolute)]['id'], $parent);
 			self::assertArrayNotHasKey($absolute, $tree->nodes);
@@ -215,10 +219,17 @@ final class CollectivesEffectsContractTest extends TestCase {
 		$session = $this->createMock(IUserSession::class);
 		$session->method('getUser')->willReturn($user);
 		$types = new FileTypeGuard(new FileWritePolicy($this->createMock(IAppConfig::class), $this->createMock(IDBConnection::class)));
+		$excludedId = null;
+		$visibility = $this->createMock(FilesAccessGuard::class);
+		$visibility->method('assertVisible')->willReturnCallback(static function (\OCP\Files\Node $node) use (&$excludedId): void {
+			if ($node->getId() === $excludedId) {
+				throw new ToolFailure(CommonMessages::notFound());
+			}
+		});
 		$tree->mountPath = CollectivesScene::ROOT;
 		$this->rig->bind(AttachmentFiles::class, $files);
 		$this->rig->bind(PageAttachments::class, new PageAttachments(new ActorRoot($tree->filesystemRoot(), $session),
-			$this->createMock(FilesAccessGuard::class), $types, $this->createMock(IFilenameValidator::class), $sink,
+			$visibility, $types, $this->createMock(IFilenameValidator::class), $sink,
 			$config, $tree->locking, $this->createMock(LockAwareWrite::class)));
 
 		$guidePath = CollectivesScene::ROOT . '/Guide.md';
@@ -251,6 +262,29 @@ final class CollectivesEffectsContractTest extends TestCase {
 				$hidden = false;
 			});
 		(new FlowRunner($this, $this->gate, 'collectives'))->run($flow);
+
+		$unchanged = $tree->nodes;
+		foreach (['../x.png', 'a/b.png', 'a\\b.png', '.png', "a\u{200B}.png", "a\u{202E}.png", "a\xff.png"] as $name) {
+			try {
+				$this->rig->module()->preview('collectives_attach_file', array_replace($args(), ['name' => $name]), 'alice');
+				$this->fail('An invalid name was accepted');
+			} catch (\OCA\Mcp\Mcp\Tools\Validation\ArgumentValidationException $e) {
+				$this->assertStringContainsString('name', $e->getMessage());
+			}
+		}
+		$directory = $mount . '/.attachments.' . $guide;
+		foreach ([$guidePath, $mount, $directory] as $path) {
+			$excludedId = $tree->nodes[$path]['id'];
+			$this->assertEquals($missing, $this->gate->call('collectives_attach_file', $args()));
+		}
+		$excludedId = null;
+		$this->assertSame($unchanged, $tree->nodes);
+		$uncertain = true;
+		$plan = $this->gate->call('collectives_attach_file', $args())['body']->result->structuredContent;
+		$reply = $this->gate->call('collectives_attach_file', $args() + ['confirm' => true, 'plan_state' => $plan->plan_state]);
+		$receipt = json_decode($reply['body']->result->content[0]->text, true, 512, JSON_THROW_ON_ERROR);
+		$this->assertSame(['status' => 'uncertain', 'verified' => false,
+			'path' => substr($directory, strlen($tree->root)) . '/second.png', 'message' => 'Check the partial attachment.'], $receipt);
 	}
 
 }

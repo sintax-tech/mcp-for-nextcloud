@@ -15,6 +15,7 @@ use OCA\Mcp\Modules\Files\Presentation\CreationMessages;
 use OCA\Mcp\Modules\Files\Writing\FileWriteBoundary;
 use OCA\Mcp\Platform\FileAccess\CommonMessages;
 use OCA\Mcp\Platform\FileAccess\NodeAccess;
+use OCA\Mcp\Platform\FileAccess\ExclusiveLocking;
 use OCP\Files\File;
 use OCP\Files\Folder;
 use OCP\Files\InvalidPathException;
@@ -88,10 +89,7 @@ final class ExclusiveFileCreation {
 	): File {
 		FileWriteBoundary::check($fileTypes, $name);
 		$storage = $folder->getStorage();
-		if (!$this->enabled()
-			|| $this->locking instanceof \OC\Lock\NoopLockingProvider
-			|| !$storage instanceof ILockingStorage
-			|| !$storage->instanceOfStorage(ILockingStorage::class)) {
+		if (!ExclusiveLocking::available($this->config, $this->locking, $storage)) {
 			throw new ToolFailure(CreationMessages::lockingUnavailable());
 		}
 		try {

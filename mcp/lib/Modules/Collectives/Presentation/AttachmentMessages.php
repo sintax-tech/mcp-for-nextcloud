@@ -42,6 +42,11 @@ final class AttachmentMessages {
 		return Translator::t('The attachment exceeds the limit of %d bytes.', [$limit]);
 	}
 
+	/** @return string recovery guidance when writing or verification could not finish */
+	public static function uncertain(): string {
+		return Translator::t('The attachment may be incomplete. Check the page attachments before trying again.');
+	}
+
 	/** @return string explanation of the copy in the preview */
 	public static function copyNotice(): string {
 		return Translator::t('The source file stays in place. Anyone who can read the page may see the attachment.');
@@ -50,12 +55,11 @@ final class AttachmentMessages {
 	/**
 	 * @param string $directory native attachment folder basename
 	 * @param string $name actual attachment basename
-	 * @param string $mime actual MIME type
 	 * @return string Markdown that points to the native page attachment
 	 */
-	public static function markdown(string $directory, string $name, string $mime): string {
+	public static function markdown(string $directory, string $name): string {
 		$label = VisibleText::markControls($name);
 		$label = str_replace(['\\', '[', ']', '<', '>', '&', '`', '*', '_'], ['\\\\', '\\[', '\\]', '\\<', '\\>', '\\&', '\\`', '\\*', '\\_'], $label);
-		return (str_starts_with($mime, 'image/') ? '!' : '') . '[' . $label . '](' . $directory . '/' . rawurlencode($name) . ')';
+		return '![' . $label . '](' . $directory . '/' . rawurlencode($name) . ')';
 	}
 }

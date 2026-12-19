@@ -12,9 +12,8 @@ use OCA\Mcp\Access\ResourceScope\FilesAccessGuard;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Mcp\Tools\Validation\ArgumentValidationException;
 use OCA\Mcp\Modules\Collectives\Presentation\AttachmentMessages;
-use OCA\Mcp\Platform\FileAccess\{ActorRoot, CommonMessages, FileNameTaken, LockAwareWrite, NewFileDestination, NodeAccess};
+use OCA\Mcp\Platform\FileAccess\{ActorRoot, CommonMessages, ExclusiveLocking, FileNameTaken, LockAwareWrite, NewFileDestination, NodeAccess};
 use OCP\Files\{File, Folder, IFilenameValidator, InvalidPathException, NotFoundException, NotPermittedException};
-use OCP\Files\Storage\ILockingStorage;
 use OCP\IConfig;
 use OCP\Lock\ILockingProvider;
 
@@ -162,21 +161,23 @@ final class PageAttachments {
 			throw $failure;
 		}
 		if (($receipt['verified'] ?? false) !== true) {
-			return ['status' => 'uncertain', 'verified' => false];
+			return ['status' => 'uncertain', 'verified' => false]
+				+ array_intersect_key($receipt, array_flip(['message', 'path', 'name']))
+				+ ['message' => AttachmentMessages::uncertain()];
 		}
 		try {
 			$node = $folder->get($name);
 		} catch (NotFoundException) {
-			return ['status' => 'uncertain', 'verified' => false];
+			return ['status' => 'uncertain', 'verified' => false, 'message' => AttachmentMessages::uncertain()];
 		}
 		$this->visibility->clearCache();
 		$this->visibility->assertVisible($node);
 		if (!$node instanceof File || $node->getId() !== $receipt['fileId'] || $node->getEtag() !== $receipt['etag']) {
-			return ['status' => 'uncertain', 'verified' => false];
+			return ['status' => 'uncertain', 'verified' => false, 'message' => AttachmentMessages::uncertain()];
 		}
 		$mime = $node->getMimeType();
 		return ['status' => 'applied', 'verified' => true, 'name' => $node->getName(), 'size' => $node->getSize(), 'mimetype' => $mime,
-			'markdown' => AttachmentMessages::markdown($directory, $name, $mime)];
+			'markdown' => AttachmentMessages::markdown($directory, $name)];
 	}
 
 	/** @param Folder $folder prospective destination @throws ToolFailure if creation or exclusive locking is unavailable */
@@ -185,9 +186,7 @@ final class PageAttachments {
 			throw new ToolFailure(AttachmentMessages::destinationReadOnly());
 		}
 		$storage = $folder->getStorage();
-		if (!$this->config->getSystemValueBool('filelocking.enabled', true)
-			|| $this->locking instanceof \OC\Lock\NoopLockingProvider
-			|| !$storage instanceof ILockingStorage || !$storage->instanceOfStorage(ILockingStorage::class)) {
+		if (!ExclusiveLocking::available($this->config, $this->locking, $storage)) {
 			throw new ToolFailure(AttachmentMessages::lockingRequired());
 		}
 	}

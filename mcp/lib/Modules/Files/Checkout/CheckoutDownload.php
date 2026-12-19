@@ -51,7 +51,7 @@ final class CheckoutDownload {
 		}
 		$handle = $file->fopen('r');
 		if ($handle === false) {
-			return $this->refusals->refuse(Http::STATUS_NOT_FOUND, CheckoutMessages::tokenInvalid());
+			return $this->refusals->refuseSpent(Http::STATUS_NOT_FOUND, CheckoutMessages::tokenInvalid(), 'invalid_link');
 		}
 		// filename*=UTF-8'' is the form that survives a name with spaces or accents; the plain filename
 		// is the percent-encoded fallback for clients that only understand RFC 6266.

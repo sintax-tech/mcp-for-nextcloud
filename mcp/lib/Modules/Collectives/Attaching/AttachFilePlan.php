@@ -77,10 +77,11 @@ final class AttachFilePlan {
 	/** @return int checkout byte ceiling, also bounded by headroom for the in-process binary copy */
 	private function budget(): int {
 		$configured = UploadSizeLimit::configured($this->config);
+		// Keep the same byte ceiling as checkout, including its PHP post ceiling, for this in-process copy.
 		$post = UploadSizeLimit::postBytes();
 		$memory = IniQuantity::parse((string)ini_get('memory_limit'));
 		// Leave headroom for Nextcloud hooks and copies of the PHP string in the native writer.
-		$available = $memory->unlimited() ? 16 * 1024 * 1024
+		$available = $memory->unlimited() ? $configured
 			: intdiv(max(0, $memory->bytes() - memory_get_usage(true) - 16 * 1024 * 1024), 3);
 		return min($configured, $post > 0 ? $post : $configured, $available);
 	}

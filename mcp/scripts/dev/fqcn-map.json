@@ -2,6 +2,7 @@
 	"base": "46006682",
 	"psr4": {"OCA\\Mcp\\": "lib/"},
 	"entries": [
+		{"path":"lib/Platform/FileAccess/ExclusiveLocking.php","fqcn":"OCA\\Mcp\\Platform\\FileAccess\\ExclusiveLocking","target":"stays","owner":"Platform","ticket":null},
 		{"path":"lib/Platform/FileAccess/UploadSizeLimit.php","fqcn":"OCA\\Mcp\\Platform\\FileAccess\\UploadSizeLimit","target":"stays","owner":"Platform","ticket":null},
 		{"path":"lib/Modules/Collectives/Presentation/AttachmentMessages.php","fqcn":"OCA\\Mcp\\Modules\\Collectives\\Presentation\\AttachmentMessages","target":"stays","owner":"Collectives","ticket":null},
 		{"path":"lib/Modules/Collectives/Integration/PageAttachments.php","fqcn":"OCA\\Mcp\\Modules\\Collectives\\Integration\\PageAttachments","target":"stays","owner":"Collectives","ticket":null},

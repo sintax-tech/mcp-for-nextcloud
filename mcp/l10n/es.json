@@ -3205,6 +3205,7 @@
     "Nextcloud file locking is required to create an attachment without overwriting another file." : "El bloqueo de archivos de Nextcloud es necesario para crear un adjunto sin sobrescribir otro archivo.",
     "The attachment exceeds the limit of %d bytes." : "El adjunto supera el límite de %d bytes.",
     "The source file stays in place. Anyone who can read the page may see the attachment." : "El archivo de origen permanece en su sitio. Cualquiera que pueda leer la página podrá ver el adjunto.",
-    "Attach **%s** to page **%s** (%d bytes)." : "Adjuntar **%s** a la página **%s** (%d bytes)."
+    "Attach **%s** to page **%s** (%d bytes)." : "Adjuntar **%s** a la página **%s** (%d bytes).",
+    "The attachment may be incomplete. Check the page attachments before trying again." : "Es posible que el adjunto esté incompleto. Revisa los adjuntos de la página antes de volver a intentarlo."
 },"pluralForm" : "nplurals=3; plural=n == 1 ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;"
 }

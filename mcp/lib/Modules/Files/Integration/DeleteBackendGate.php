@@ -7,6 +7,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Modules\Files\Integration;
 
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
+use OCA\Mcp\Platform\FileAccess\ExclusiveLocking;
 use OCP\App\IAppManager;
 use OCP\Encryption\IManager as EncryptionManager;
 use OCP\Files\Node;
@@ -57,8 +58,7 @@ class DeleteBackendGate {
 			$ownerUser = is_string($owner) && $owner !== '' ? $this->users->get($owner) : null;
 			if ($user === null || $ownerUser === null || !$this->apps->isEnabledForUser('files_trashbin', $user)
 				|| !$this->apps->isEnabledForUser('files_trashbin', $ownerUser)
-				|| $this->encryption->isEnabled() || !$this->config->getSystemValueBool('filelocking.enabled', true)
-				|| $this->locking instanceof \OC\Lock\NoopLockingProvider
+				|| $this->encryption->isEnabled() || !ExclusiveLocking::available($this->config, $this->locking)
 				|| pathinfo($file->getName(), PATHINFO_EXTENSION) === 'part'
 				|| $this->request->getHeader('X-NC-Skip-Trashbin') === 'true') {
 				throw new \RuntimeException('Ineligible');

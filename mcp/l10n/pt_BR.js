@@ -3207,6 +3207,7 @@ OC.L10N.register(
     "Nextcloud file locking is required to create an attachment without overwriting another file." : "O bloqueio de arquivos do Nextcloud é necessário para criar um anexo sem sobrescrever outro arquivo.",
     "The attachment exceeds the limit of %d bytes." : "O anexo excede o limite de %d bytes.",
     "The source file stays in place. Anyone who can read the page may see the attachment." : "O arquivo de origem permanece no lugar. Quem puder ler a página poderá ver o anexo.",
-    "Attach **%s** to page **%s** (%d bytes)." : "Anexar **%s** à página **%s** (%d bytes)."
+    "Attach **%s** to page **%s** (%d bytes)." : "Anexar **%s** à página **%s** (%d bytes).",
+    "The attachment may be incomplete. Check the page attachments before trying again." : "O anexo pode estar incompleto. Confira os anexos da página antes de tentar novamente."
 },
 "nplurals=3; plural=(n == 0 || n == 1) ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;");

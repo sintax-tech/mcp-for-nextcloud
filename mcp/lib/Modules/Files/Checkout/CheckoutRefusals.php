@@ -35,12 +35,23 @@ final class CheckoutRefusals {
 
 	/**
 	 * @param int $status HTTP status
-	 * @param string $message client-safe reason, never a token, a path on disk or an internal name
-	 * @return Response the refusal, logged at debug level with the status only
+	 * @param string $message client explanation
+	 * @return Response refusal without logging the potentially reusable route credential
 	 */
 	public function refuse(int $status, string $message): Response {
-		$this->logger->debug('MCP checkout request refused: HTTP {status}', ['app' => 'mcp', 'status' => $status]);
 		return new DataDisplayResponse($message, $status, ['Content-Type' => 'text/plain; charset=utf-8']);
+	}
+
+	/**
+	 * Nextcloud adds the raw request URL to every log level. Use only after atomic consumption succeeded.
+	 * @param int $status HTTP status
+	 * @param string $message client explanation, never sent to the logger
+	 * @param string $reason fixed reason code
+	 * @return Response refusal for a spent link
+	 */
+	public function refuseSpent(int $status, string $message, string $reason): Response {
+		$this->logger->info('MCP checkout request refused: HTTP {status} ({reason})', ['app' => 'mcp', 'status' => $status, 'reason' => $reason]);
+		return $this->refuse($status, $message);
 	}
 
 	/**
@@ -62,39 +73,59 @@ final class CheckoutRefusals {
 	 * @return Response 423 with the explanation, where the original is, and the advice to run a new checkout
 	 */
 	public function lockRefusal(LockWriteFailure $e, string $copy): Response {
-		return $this->refuse(Http::STATUS_LOCKED, implode(' ', array_filter([
+		return $this->refuseSpent(Http::STATUS_LOCKED, implode(' ', array_filter([
 			$e->getMessage(),
 			$copy === '' ? '' : \OCA\Mcp\Modules\Files\Presentation\EditingMessages::originalKept($copy),
 			LockMessages::newCheckoutNeeded(),
-		])));
+		])), 'locked');
 	}
 
 	/**
 	 * The status a refusal of a new file maps to, so the agent knows whether to rename, ask or give up.
 	 *
 	 * @param Throwable $e what target() or write() raised
+	 * @param bool $spent whether the token was atomically consumed
 	 * @param bool $written Whether creation returned before receipt construction failed.
 	 * @return Response 409 for a taken name, 400 for a name or a path Nextcloud refuses, 403 for a denied folder,
 	 *         404 for a missing or hidden one, 423 for a lock, 503 when locking is unavailable, 507 for a full quota
 	 *         and 500 for a write that failed; after the file exists, the status of the reason with the message that
 	 *         names the file left
 	 */
-	public function createRefusal(Throwable $e, bool $written = false): Response {
+	public function createRefusal(Throwable $e, bool $spent = false, bool $written = false): Response {
+		$refuse = fn (int $status, string $message, string $code): Response => $spent
+			? $this->refuseSpent($status, $message, $code)
+			: $this->refuse($status, $message);
 		if ($e instanceof \OCA\Mcp\Modules\Files\Creation\FileCreationFailure) {
 			// The file exists: the status is the one of the reason the write stopped, the message names the file left.
 			$reason = $e->getPrevious();
-			return $this->refuse($reason instanceof ToolFailure ? $this->createStatus($reason) : Http::STATUS_INTERNAL_SERVER_ERROR, $e->getMessage());
+			return $refuse($reason instanceof ToolFailure ? $this->createStatus($reason) : Http::STATUS_INTERNAL_SERVER_ERROR, $e->getMessage(), $reason instanceof ToolFailure ? $this->createReason($reason) : 'write_failed');
 		}
 		if ($e instanceof ArgumentValidationException) {
-			return $this->refuse(Http::STATUS_BAD_REQUEST, $e->clientMessage());
+			return $refuse(Http::STATUS_BAD_REQUEST, $e->clientMessage(), 'invalid_path');
 		}
 		if (!$e instanceof ToolFailure) {
-			$this->logger->error('MCP create upload failed: {exception_class} (code {exception_code})', ['app' => 'mcp', 'exception_class' => $e::class, 'exception_code' => ExceptionDetails::code($e)]);
-			return $this->refuse(Http::STATUS_INTERNAL_SERVER_ERROR, $written
+			if ($spent) {
+				$this->logger->error('MCP create upload failed: {exception_class} (code {exception_code})', ['app' => 'mcp', 'exception_class' => $e::class, 'exception_code' => ExceptionDetails::code($e)]);
+			}
+			return $refuse(Http::STATUS_INTERNAL_SERVER_ERROR, $written
 				? \OCA\Mcp\Modules\Files\Presentation\CreationMessages::writeUnconfirmed()
-				: \OCA\Mcp\Modules\Files\Presentation\CreationMessages::createFailed());
+				: \OCA\Mcp\Modules\Files\Presentation\CreationMessages::createFailed(), 'write_failed');
 		}
-		return $this->refuse($this->createStatus($e), $e->getMessage());
+		return $refuse($this->createStatus($e), $e->getMessage(), $this->createReason($e));
+	}
+
+	/** @param ToolFailure $e creation refusal @return string fixed logging code */
+	private function createReason(ToolFailure $e): string {
+		return match ($this->createStatus($e)) {
+			Http::STATUS_FORBIDDEN => $e instanceof FileTypeDenied || $e instanceof FileWritePolicyUnavailable ? 'type_policy' : 'native_permission',
+			Http::STATUS_CONFLICT => 'name_taken',
+			Http::STATUS_BAD_REQUEST => 'invalid_path',
+			Http::STATUS_LOCKED => 'locked',
+			Http::STATUS_SERVICE_UNAVAILABLE => 'locking_unavailable',
+			Http::STATUS_INSUFFICIENT_STORAGE => 'quota',
+			Http::STATUS_INTERNAL_SERVER_ERROR => 'write_failed',
+			default => 'target_unavailable',
+		};
 	}
 
 	/**

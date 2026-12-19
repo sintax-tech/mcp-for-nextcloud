@@ -12,6 +12,11 @@ use OCA\Mcp\Tests\Integration\Compat\LegacyCatalogContract;
 use OCA\Mcp\Mcp\Tools\Validation\ArgumentValidator;
 use OCA\Mcp\Modules\Files\Tools\ListFiles;
 use OCA\Mcp\Modules\Mail\Tools\ReadMessage;
+use OCA\Mcp\Access\Grants\GrantPolicy;
+use OCA\Mcp\Modules\Calendar\Locating\{CalendarAccess, ScopedCalendarAccess, SubscriptionAccess, SubscriptionStore};
+use OCA\Mcp\Modules\Calendar\Reading\ListCalendarsHandler;
+use OCA\Mcp\Tests\Unit\Access\Excluding\NoCollectionExclusions;
+use OCA\Mcp\Tests\Unit\Tools\Calendar\{FakeCalendarStore, ScopeStub};
 use PHPUnit\Framework\TestCase;
 
 require_once __DIR__ . '/../../Integration/Compat/LegacyCatalogContract.php';
@@ -54,6 +59,23 @@ final class UpgradeBaselineContractTest extends TestCase {
 		self::assertSame('boolean', $schema['properties']['links']['type']);
 		self::assertFalse(ArgumentValidator::validate($schema, ['message_id' => 1])['links']);
 		self::assertTrue(ArgumentValidator::validate($schema, ['message_id' => 1, 'links' => true])['links']);
+	}
+
+	/** @return void A subscription keeps its published fields, with only the full feed URL swapped for its scheme and host. */
+	public function testCalendarListOnlySwapsTheFeedUrlForItsHost(): void {
+		$store = $this->createMock(SubscriptionStore::class);
+		$store->method('subscriptionsForPrincipal')->willReturn([
+			['id' => 7, 'uri' => 'feed', 'displayName' => 'Feed', 'sourceHost' => 'https://calendar.example.com', 'lastUpdated' => null],
+		]);
+		$grants = $this->createMock(GrantPolicy::class);
+		$grants->method('granted')->willReturn(true);
+		$scope = new ScopeStub();
+		$access = new ScopedCalendarAccess(new CalendarAccess(new FakeCalendarStore()), $scope, new SubscriptionAccess($store, $grants, $scope),
+			exclusions: new NoCollectionExclusions());
+		$row = json_decode((new ListCalendarsHandler($access))->handle('alice', [])['content'][0]['text'], true, 512, JSON_THROW_ON_ERROR)[0];
+		$change = LegacyCatalogContract::CALENDAR_LIST_CALENDARS_1_7_2;
+		self::assertSame(['name', 'path', 'owner', 'writable', 'subscription', 'readOnly', 'provenance', 'lastUpdated', ...$change['added']], array_keys($row));
+		self::assertSame([], array_intersect($change['removed'], array_keys($row)));
 	}
 
 	/** @return void known snapshots are distinct and malformed or unexpected checkpoints are never silently skipped */

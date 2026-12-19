@@ -7,7 +7,7 @@ declare(strict_types=1);
 
 namespace OCA\Mcp\Tests\Integration\Compat;
 
-/** Keeps the legacy operation matrix, allowing only the approved changes from 1.2.2 through 1.7.1.
+/** Keeps the legacy operation matrix, allowing only the approved changes from 1.2.2 through 1.7.2.
  *
  * NW-62 introduces news_list_items with cursor, replacing the prerelease offset argument before 1.7.0.
  * It uses the same denied-by-default news.read grant. NewsCatalogTest checks the released schema.
@@ -18,6 +18,12 @@ final class LegacyCatalogContract {
 
 	/** @var list<string> ML-83 adds this optional argument to mail_read_message in 1.7.1. */
 	public const MAIL_READ_MESSAGE_1_7_1 = ['links'];
+
+	/**
+	 * @var array{removed: list<string>, added: list<string>} SC-93 (#93) replaces the full feed URL of a subscription in
+	 *      calendar_list_calendars with its scheme and host in 1.7.2; the URL can hold a secret token.
+	 */
+	public const CALENDAR_LIST_CALENDARS_1_7_2 = ['removed' => ['source'], 'added' => ['sourceHost']];
 
 	/**
 	 * @param array<string, list<string>> $baseline catalog actually read from the released 1.0.8 code

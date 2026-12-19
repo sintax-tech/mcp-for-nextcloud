@@ -171,7 +171,7 @@ final class McpCollectivesAdminHttpTest extends IntegrationTestCase {
 	public function testTheCatalogPublishesTheC04Tools(): void {
 		$this->assertSame(['collectives_list', 'collectives_pages', 'collectives_read', 'collectives_search', 'collectives_create',
 			'collectives_edit', 'collectives_move', 'collectives_create_collective', 'collectives_list_members', 'collectives_add_member',
-			'collectives_set_member_level', 'collectives_remove_member'], $this->published($this->owner()));
+			'collectives_set_member_level', 'collectives_remove_member', 'collectives_attach_file'], $this->published($this->owner()));
 	}
 
 	/** @return void without the grant nothing; the plan changes nothing in Collectives or Teams; the creation is read back natively */

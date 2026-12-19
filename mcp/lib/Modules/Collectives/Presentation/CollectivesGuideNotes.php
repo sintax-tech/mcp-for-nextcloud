@@ -21,6 +21,9 @@ final class CollectivesGuideNotes {
 	 */
 	public static function notes(): array {
 		return [
+			'To insert an image, upload it to your personal Files folder, then use collectives_attach_file with the page and the source path. '
+				. 'Review and confirm the copy, then insert the returned Markdown with collectives_edit. One file is copied per plan. '
+				. 'The page’s viewers can see the attachment, so only attach files they should be able to read.',
 			'On Nextcloud 34, Collectives must be at least 4.4.0. On Nextcloud 35, it must be at least 4.5.0. '
 				. 'Both ranges end before Collectives 4.10.0.',
 			'A page is addressed by the collective_id of collectives_list and the page_id of collectives_pages or collectives_search, '

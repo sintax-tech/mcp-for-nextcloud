@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Modules\Collectives;
 
 use OCA\Mcp\Modules\Collectives\Tools\AddMember;
+use OCA\Mcp\Modules\Collectives\Tools\AttachFile;
 use OCA\Mcp\Modules\Collectives\Tools\CreateCollective;
 use OCA\Mcp\Modules\Collectives\Tools\CreatePage;
 use OCA\Mcp\Modules\Collectives\Tools\EditPage;
@@ -36,6 +37,7 @@ final class CollectivesToolCatalog {
 		AddMember::class,
 		SetMemberLevel::class,
 		RemoveMember::class,
+		AttachFile::class,
 	];
 
 	/** Constant holder only; never instantiated. */

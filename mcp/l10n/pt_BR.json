@@ -3197,6 +3197,14 @@
     "Task results are incomplete." : "Os resultados de tarefas estão incompletos.",
     "Unread mail previews are unavailable." : "As prévias dos e-mails não lidos estão indisponíveis.",
     "Some unread mail previews are unavailable." : "Algumas prévias dos e-mails não lidos estão indisponíveis.",
-    "Talk results are incomplete." : "Os resultados do Talk estão incompletos."
+    "Talk results are incomplete." : "Os resultados do Talk estão incompletos.",
+    "Attach file to collective page" : "Anexar arquivo à página do coletivo",
+    "Enter a valid attachment filename." : "Digite um nome válido para o anexo.",
+    "A page attachment already has this name. Choose another attachment name." : "Já existe um anexo com esse nome na página. Escolha outro nome.",
+    "Nextcloud does not allow creating an attachment in this page’s folder." : "O Nextcloud não permite criar um anexo na pasta desta página.",
+    "Nextcloud file locking is required to create an attachment without overwriting another file." : "O bloqueio de arquivos do Nextcloud é necessário para criar um anexo sem sobrescrever outro arquivo.",
+    "The attachment exceeds the limit of %d bytes." : "O anexo excede o limite de %d bytes.",
+    "The source file stays in place. Anyone who can read the page may see the attachment." : "O arquivo de origem permanece no lugar. Quem puder ler a página poderá ver o anexo.",
+    "Attach **%s** to page **%s** (%d bytes)." : "Anexar **%s** à página **%s** (%d bytes)."
 },"pluralForm" : "nplurals=3; plural=(n == 0 || n == 1) ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;"
 }

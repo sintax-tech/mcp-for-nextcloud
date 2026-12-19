@@ -23,6 +23,8 @@ final class CollectivesPlanRenderer {
 				'collectives_create' => [Translator::t('Create page **%s** under *%s*.', [PlanText::inline((string)$plan['page_title']), PlanText::inline((string)$plan['parent']['title'])])],
 				'collectives_edit' => [Translator::t('Change page **%s** (%s): %d bytes now, %d after; the diff is in the plan.',
 					[PlanText::inline((string)$plan['page']['title']), PlanText::inline((string)$plan['mode']), (int)$plan['bytes_before'], (int)$plan['bytes_after']])],
+				'collectives_attach_file' => [Translator::t('Attach **%s** to page **%s** (%d bytes).',
+					[PlanText::inline((string)$plan['name']), PlanText::inline((string)$plan['page']['title']), (int)$plan['size']])],
 				'collectives_move' => [Translator::t('Move page **%s** under *%s* as **%s**.', [PlanText::inline((string)$plan['page']['title']),
 					PlanText::inline((string)$plan['to']['parent_title']), PlanText::inline((string)$plan['to']['title'])])],
 				'collectives_create_collective' => [Translator::t('Create collective **%s** with a new team owned by you.', [PlanText::inline((string)$plan['name'])])],

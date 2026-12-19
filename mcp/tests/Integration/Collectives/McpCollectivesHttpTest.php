@@ -8,6 +8,10 @@ declare(strict_types=1);
 namespace OCA\Mcp\Tests\Integration\Collectives;
 
 use OCA\Collectives\Mount\CollectiveFolderManager;
+use OCA\Mcp\Access\FileTypes\FileWritePolicy;
+use OCA\Mcp\Access\Policy\PolicyWriter;
+use OCA\Mcp\Access\Visibility\VisibilityGuard;
+use OCA\Mcp\Db\ResourceScopeMapper;
 use OCA\Mcp\Access\Grants\GrantPolicy;
 use OCA\Mcp\Tests\Integration\IntegrationTestCase;
 use OCA\Mcp\Tests\Integration\Support\Credential;
@@ -15,6 +19,11 @@ use OCA\Mcp\Tests\Integration\Support\Http;
 use OCA\Mcp\Tests\Integration\Support\LoginFactory;
 use OCA\Mcp\Tests\Integration\Support\McpClient;
 use OCA\Mcp\Tests\Integration\Support\ToolReply;
+use OCP\Files\File;
+use OCP\Files\IRootFolder;
+use OCP\IAppConfig;
+use OCP\SystemTag\ISystemTagManager;
+use OCP\SystemTag\ISystemTagObjectMapper;
 use OCP\Server;
 use PHPUnit\Framework\Attributes\Group;
 
@@ -117,11 +126,139 @@ final class McpCollectivesHttpTest extends IntegrationTestCase {
 		return $wiki[0];
 	}
 
+	/** @return void copy a personal image once and verify its native attachment, Markdown and preserved source */
+	public function testAttachingAnImageListsItInTheNativePage(): void {
+		$uid = $this->owner();
+		$policy = Server::get(GrantPolicy::class);
+		$policy->setGrant($uid, 'files', 'read', true);
+		$root = Server::get(IRootFolder::class)->getUserFolder($uid);
+		$source = $root->newFile('ca1-source.png', "\x89PNG\r\n\x1a\n" . hex2bin(
+			'0000000d49484452000000010000000108000000003a7e9b550000000a49444154789c636000000002000148afa4710000000049454e44ae426082',
+		));
+		$cid = $this->wiki()['id'];
+		$page = $this->confirmed('collectives_create', ['collective_id' => $cid, 'parent_id' => 0, 'title' => 'Attachment proof'])['page'];
+		$pid = $page['id'];
+		$args = ['collective_id' => $cid, 'page_id' => $pid, 'source_path' => '/ca1-source.png', 'name' => 'Proof image.png'];
+		$client = $this->client($uid);
+		$before = $source->getContent();
+		try {
+			$preview = $client->tool('collectives_attach_file', $args);
+			$this->assertFalse($preview->isError(), $preview->describe());
+			$this->assertTrue($preview->structured()['requiresConfirmation'] ?? false);
+			$this->assertSame([], $this->nativeAttachments($cid, $pid));
+
+			$this->assertAttachmentRefusals($uid, $args, $source);
+			$this->assertSame([], $this->nativeAttachments($cid, $pid));
+			$receipt = $this->confirmed('collectives_attach_file', $args);
+			$this->assertSame('applied', $receipt['status'], json_encode($receipt));
+			$this->assertTrue($receipt['verified']);
+			$this->assertSame('Proof image.png', $receipt['name']);
+			$this->assertSame('image/png', $receipt['mimetype']);
+			$this->assertSame(strlen($before), $receipt['size']);
+			$relative = '.attachments.' . $pid . '/Proof%20image.png';
+			$this->assertSame('![Proof image.png](' . $relative . ')', $receipt['markdown']);
+
+			$attachments = $this->nativeAttachments($cid, $pid);
+			$this->assertCount(1, $attachments);
+			$this->assertSame($relative, $attachments[0]['src']);
+			$this->assertSame('Proof image.png', $attachments[0]['name']);
+			$this->assertSame(strlen($before), $attachments[0]['filesize']);
+			$this->assertSame($before, $source->getContent());
+			$pageArgs = ['collective_id' => $cid, 'page_id' => $pid];
+			$edit = $this->confirmed('collectives_edit', $pageArgs + ['append' => $receipt['markdown']]);
+			$this->assertSame('applied', $edit['status']);
+			$read = $this->json($client->tool('collectives_read', $pageArgs));
+			$this->assertStringContainsString($receipt['markdown'], $read['content']);
+
+			$conflict = $client->tool('collectives_attach_file', $args);
+			$this->assertTrue($conflict->isError());
+			$this->assertStringContainsString('Choose another attachment name', $conflict->text());
+			$this->assertSame($attachments, $this->nativeAttachments($cid, $pid));
+		} finally {
+			$source->delete();
+		}
+	}
+
+	/** @param array<string,mixed> $args attachment request with a readable source and editable page */
+	private function assertAttachmentRefusals(string $uid, array $args, File $source): void {
+		$client = $this->client($uid);
+		$missing = $client->tool('collectives_attach_file', array_replace($args, ['source_path' => '/ca1-missing.png']));
+		$this->assertTrue($missing->isError(), $missing->describe());
+
+		$policy = Server::get(FileWritePolicy::class);
+		$originalPolicy = $policy->current();
+		$config = Server::get(IAppConfig::class);
+		$hadPolicy = $config->hasKey('mcp', $policy::KEY, null);
+		try {
+			$policy->save('allowlist', ['txt'], false);
+			$denied = $client->tool('collectives_attach_file', $args);
+			$this->assertTrue($denied->isError(), $denied->describe());
+			$this->assertStringContainsString('file type', $denied->text());
+		} finally {
+			if ($hadPolicy) {
+				$policy->save($originalPolicy['mode'], $originalPolicy['extensions'], $originalPolicy['allowExtensionless']);
+			} else {
+				$config->deleteKey('mcp', $policy::KEY);
+			}
+		}
+
+		$visibility = Server::get(VisibilityGuard::class);
+		$tags = Server::get(ISystemTagManager::class);
+		$mapping = Server::get(ISystemTagObjectMapper::class);
+		$previousTags = $visibility->getHiddenTagIds();
+		$tag = $tags->createTag('ca1-attachment-source', true, false)->getId();
+		try {
+			$mapping->assignTags((string)$source->getId(), 'files', [$tag]);
+			$visibility->setHiddenTagIds([...$previousTags, $tag]);
+			$hidden = $client->tool('collectives_attach_file', $args);
+			$this->assertSame($missing->fingerprint(), $hidden->fingerprint());
+		} finally {
+			$visibility->setHiddenTagIds($previousTags);
+			$tags->deleteTags([$tag]);
+		}
+
+		$mapper = Server::get(ResourceScopeMapper::class);
+		$writer = Server::get(PolicyWriter::class);
+		$setScope = fn (?array $items) => $writer->runInternal([], static fn () => null,
+			static function ($snapshot, array $state) use ($uid, $mapper, $items): bool {
+				$mapper->replace($uid, 'files', $items, $state['revision']);
+				return true;
+			});
+		try {
+			$setScope([(string)$args['page_id']]);
+			$outside = $client->tool('collectives_attach_file', $args);
+			$this->assertSame($missing->fingerprint(), $outside->fingerprint());
+		} finally {
+			$setScope(null);
+		}
+
+		$outsider = (string)getenv('MCP_IT_COLLECTIVES_OUTSIDER');
+		$grants = Server::get(GrantPolicy::class);
+		$grants->setGrant($outsider, 'collectives', 'edit', true);
+		try {
+			$restricted = $this->client($outsider)->tool('collectives_attach_file', $args);
+			$this->assertSame($missing->fingerprint(), $restricted->fingerprint());
+		} finally {
+			$grants->setGrant($outsider, 'collectives', 'edit', false);
+		}
+	}
+
+	/** @param int $cid collective @param int $pid page @return list<array<string,mixed>> the native OCS attachment list */
+	private function nativeAttachments(int $cid, int $pid): array {
+		$response = Http::request('GET', Http::BASE . "/ocs/v2.php/apps/collectives/api/v1.0/collectives/$cid/pages/$pid/attachments?format=json", [
+			'Authorization: ' . self::$credentials[$this->owner()]->authorization(),
+			'OCS-APIRequest: true',
+			'Accept: application/json',
+		]);
+		$this->assertSame(200, $response['status'], $response['body']);
+		return json_decode($response['body'], true, 512, JSON_THROW_ON_ERROR)['ocs']['data']['attachments'];
+	}
+
 	/** @return void discovery, reads, create, edit and move through the native services, each read back */
 	public function testThePageServiceWorksFromTheMcpEndpoint(): void {
 		$names = $this->published($this->owner());
 		$this->assertSame(['collectives_list', 'collectives_pages', 'collectives_read', 'collectives_search', 'collectives_create',
-			'collectives_edit', 'collectives_move'], $names, 'the probe accepts the pinned release');
+			'collectives_edit', 'collectives_move', 'collectives_attach_file'], $names, 'the probe accepts the pinned release');
 		$wiki = $this->wiki();
 		$this->assertTrue($wiki['can_edit']);
 		$cid = $wiki['id'];

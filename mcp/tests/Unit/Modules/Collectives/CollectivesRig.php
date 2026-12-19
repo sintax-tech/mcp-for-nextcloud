@@ -152,7 +152,7 @@ final class CollectivesRig {
 		foreach ((new ReflectionClass($class))->getConstructor()?->getParameters() ?? [] as $parameter) {
 			$type = $parameter->getType();
 			$name = $type instanceof ReflectionNamedType ? $type->getName() : '';
-			$args[] = in_array($name, self::WIRED, true) || (str_starts_with($name, 'OCA\\Mcp\\') && (new ReflectionClass($name))->isInstantiable()) ? $this->build($name)
+			$args[] = isset($this->built[$name]) || in_array($name, self::WIRED, true) || (str_starts_with($name, 'OCA\\Mcp\\') && (new ReflectionClass($name))->isInstantiable()) ? $this->build($name)
 				: ($parameter->isDefaultValueAvailable() ? $parameter->getDefaultValue() : $this->mock($name));
 		}
 		return new $class(...$args);

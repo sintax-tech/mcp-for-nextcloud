@@ -11,7 +11,7 @@ use OCA\Mcp\Modules\Files\Checkout\CheckoutToken;
 use OCA\Mcp\Modules\Files\Checkout\CheckoutTokenStore;
 use OCA\Mcp\OAuth\Storage\TokenHasher;
 use OCA\Mcp\Platform\FileAccess\NodeAccessInfo;
-use OCA\Mcp\Platform\Php\IniQuantity;
+use OCA\Mcp\Platform\FileAccess\UploadSizeLimit;
 use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Utility\ITimeFactory;
@@ -33,9 +33,9 @@ final class CheckoutService {
 	/** Lifetime of an upload link, in seconds. */
 	public const UPLOAD_TTL = 900;
 	/** Upload limit used when the administrator configured none, in bytes. */
-	public const DEFAULT_MAX_BYTES = 50 * 1024 * 1024;
+	public const DEFAULT_MAX_BYTES = UploadSizeLimit::DEFAULT_BYTES;
 	/** App config key holding the upload limit in bytes. */
-	public const MAX_BYTES_KEY = 'checkout_max_bytes';
+	public const MAX_BYTES_KEY = UploadSizeLimit::KEY;
 	/** The app whose versions the upload depends on, checked at checkout so no unusable link is issued. */
 	public const VERSIONS_APP = 'files_versions';
 	/** Token prefix, so a leaked URL is recognisable as this app's and not an OAuth token. */
@@ -180,14 +180,12 @@ final class CheckoutService {
 
 	/** @return int upload limit the administrator set, in bytes; DEFAULT_MAX_BYTES when none or an invalid one is stored */
 	public function configuredMaxBytes(): int {
-		$configured = (int)$this->config->getAppValue('mcp', self::MAX_BYTES_KEY, (string)self::DEFAULT_MAX_BYTES);
-		return $configured > 0 ? $configured : self::DEFAULT_MAX_BYTES;
+		return UploadSizeLimit::configured($this->config);
 	}
 
 	/** @return int request body ceiling of php.ini (post_max_size) in bytes, 0 when unlimited or unreadable */
 	public function phpMaxBytes(): int {
-		$bytes = IniQuantity::parse((string)ini_get('post_max_size'))->bytes();
-		return $bytes > 0 ? $bytes : 0;
+		return UploadSizeLimit::postBytes();
 	}
 
 	/** @return string 32 random bytes as base64url, prefixed to be recognisable in a leaked URL */

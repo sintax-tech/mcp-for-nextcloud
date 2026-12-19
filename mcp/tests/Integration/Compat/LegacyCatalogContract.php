@@ -22,6 +22,9 @@ final class LegacyCatalogContract {
 	/** @var list<string> SC-93 (#93) removes the subscription feed URL from calendar_list_calendars in 1.7.2; it can hold a secret token. */
 	public const CALENDAR_LIST_CALENDARS_REMOVED_1_7_2 = ['source'];
 
+	/** @var array<string,string> CA-1 adds a page attachment tool under the existing Collectives edit operation. */
+	public const COLLECTIVES_TOOLS_1_7_2 = ['collectives_attach_file' => 'edit'];
+
 	/**
 	 * @param array<string, list<string>> $baseline catalog actually read from the released 1.0.8 code
 	 * @param array<string, list<string>> $current candidate catalog

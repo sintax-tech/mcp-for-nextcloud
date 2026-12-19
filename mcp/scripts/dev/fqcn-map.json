@@ -2,6 +2,13 @@
 	"base": "46006682",
 	"psr4": {"OCA\\Mcp\\": "lib/"},
 	"entries": [
+		{"path":"lib/Platform/FileAccess/UploadSizeLimit.php","fqcn":"OCA\\Mcp\\Platform\\FileAccess\\UploadSizeLimit","target":"stays","owner":"Platform","ticket":null},
+		{"path":"lib/Modules/Collectives/Presentation/AttachmentMessages.php","fqcn":"OCA\\Mcp\\Modules\\Collectives\\Presentation\\AttachmentMessages","target":"stays","owner":"Collectives","ticket":null},
+		{"path":"lib/Modules/Collectives/Integration/PageAttachments.php","fqcn":"OCA\\Mcp\\Modules\\Collectives\\Integration\\PageAttachments","target":"stays","owner":"Collectives","ticket":null},
+		{"path":"lib/Modules/Collectives/Attaching/AttachFilePlan.php","fqcn":"OCA\\Mcp\\Modules\\Collectives\\Attaching\\AttachFilePlan","target":"stays","owner":"Collectives","ticket":null},
+		{"path":"lib/Modules/Collectives/Attaching/AttachFilePreview.php","fqcn":"OCA\\Mcp\\Modules\\Collectives\\Attaching\\AttachFilePreview","target":"stays","owner":"Collectives","ticket":null},
+		{"path":"lib/Modules/Collectives/Attaching/AttachFileHandler.php","fqcn":"OCA\\Mcp\\Modules\\Collectives\\Attaching\\AttachFileHandler","target":"stays","owner":"Collectives","ticket":null},
+		{"path":"lib/Modules/Collectives/Tools/AttachFile.php","fqcn":"OCA\\Mcp\\Modules\\Collectives\\Tools\\AttachFile","target":"stays","owner":"Collectives","ticket":null},
 		{"path":"lib/Access/Policy/ModuleDenialReader.php","fqcn":"OCA\\Mcp\\Access\\Policy\\ModuleDenialReader","target":"stays","owner":"Access","ticket":null},
 		{"path":"lib/Platform/Dav/CalDavDayObjects.php","fqcn":"OCA\\Mcp\\Platform\\Dav\\CalDavDayObjects","target":"stays","owner":"Platform","ticket":null},
 		{"path":"lib/Modules/Tasks/Presentation/TasksView.php","fqcn":"OCA\\Mcp\\Modules\\Tasks\\Presentation\\TasksView","target":"stays","owner":"Tasks","ticket":null},

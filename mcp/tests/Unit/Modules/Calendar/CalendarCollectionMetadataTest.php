@@ -23,7 +23,7 @@ final class CalendarCollectionMetadataTest extends TestCase {
 		$regular->addCalendar('principals/users/root', 9, 'trashed', 'principals/users/root', ['deleted' => true]);
 		$feeds = $this->createMock(SubscriptionStore::class);
 		$feeds->expects(self::once())->method('subscriptionsForPrincipal')->with('principals/users/root')->willReturn([
-			['id' => 7, 'uri' => 'feed', 'displayName' => 'External collection', 'sourceHost' => 'https://secret.invalid', 'lastUpdated' => null],
+			['id' => 7, 'uri' => 'feed', 'displayName' => 'External collection', 'lastUpdated' => null],
 		]);
 		$feeds->expects(self::never())->method('objects');
 		$feeds->expects(self::never())->method('objectByUid');

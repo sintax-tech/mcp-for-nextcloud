@@ -24,7 +24,6 @@ final class Calendar {
 	 * @param bool $writable whether the viewing user may change its events
 	 * @param string $path DAV path used by the tools, "/remote.php/dav/calendars/<uid>/<uri>/"
 	 * @param bool $subscription whether this is untrusted third-party cached content
-	 * @param string|null $sourceHost scheme and host of the subscription feed, never its full URL (#93)
 	 * @param int|null $lastUpdated last known successful feed refresh, null when unavailable
 	 * @param Closure(bool):DateTimeZone|null $timezoneResolver Deferred native metadata, invoked only for floating event operations.
 	 * @param DateTimeZone $timezone Native floating timezone; internal metadata omitted from the published toArray shape.
@@ -39,7 +38,6 @@ final class Calendar {
 		public readonly bool $writable,
 		public readonly string $path,
 		public readonly bool $subscription = false,
-		public readonly ?string $sourceHost = null,
 		public readonly ?int $lastUpdated = null,
 		public readonly DateTimeZone $timezone = new DateTimeZone('UTC'),
 		public readonly ?Closure $timezoneResolver = null,

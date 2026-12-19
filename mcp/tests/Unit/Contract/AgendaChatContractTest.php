@@ -93,7 +93,7 @@ final class AgendaChatContractTest extends CalendarTestCase {
 		}
 		$feed = $this->createStub(SubscriptionStore::class);
 		$feed->method('subscriptionsForPrincipal')->willReturn([
-			['id' => 51, 'uri' => 'example-feed', 'displayName' => 'Public feed', 'sourceHost' => null, 'lastUpdated' => null],
+			['id' => 51, 'uri' => 'example-feed', 'displayName' => 'Public feed', 'lastUpdated' => null],
 		]);
 		$feed->method('eventUrisInRange')->willReturn(['feed.ics']);
 		$feed->method('objects')->willReturn([['data' => self::ics("UID:feed\nSUMMARY:Feed title\n"
@@ -135,7 +135,7 @@ final class AgendaChatContractTest extends CalendarTestCase {
 			self::assertSame($app, isset($result['structuredContent']['agenda']));
 			$serialized = json_encode($result, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
 			self::assertStringContainsString('Feed title', $serialized);
-			self::assertStringNotContainsString(TokenFeedFixture::TOKEN, $serialized);
+			TokenFeedFixture::assertNoLeak($serialized);
 		}
 	}
 

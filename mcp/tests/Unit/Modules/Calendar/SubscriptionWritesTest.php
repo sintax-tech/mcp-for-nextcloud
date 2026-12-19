@@ -20,7 +20,7 @@ final class SubscriptionWritesTest extends CalendarTestCase {
 		parent::setUp();
 		$port = $this->createMock(SubscriptionStore::class);
 		$port->method('subscriptionsForPrincipal')->willReturn([
-			['id' => 1, 'uri' => 'feed', 'displayName' => 'Feed', 'sourceHost' => null, 'lastUpdated' => null],
+			['id' => 1, 'uri' => 'feed', 'displayName' => 'Feed', 'lastUpdated' => null],
 		]);
 		$grants = $this->createMock(GrantPolicy::class);
 		$grants->method('granted')->willReturn(true);

@@ -17,7 +17,7 @@ final class CalendarProjectionTest extends TestCase {
 		$expected = '{"id":7,"uri":"own","name":"Own","ownerId":"alice","ownerPrincipal":"principals/users/alice","writable":true,"path":"/own/"}';
 		$calendar = new Calendar(7, 'own', 'Own', 'alice', 'principals/users/alice', true, '/own/');
 		self::assertSame($expected, json_encode($calendar->toArray(), JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
-		$feed = new Calendar(7, 'own', 'Own', 'alice', 'principals/users/alice', true, '/own/', true, 'https://example.invalid', 100);
+		$feed = new Calendar(7, 'own', 'Own', 'alice', 'principals/users/alice', true, '/own/', true, 100);
 		self::assertSame($expected, json_encode($feed->toArray(), JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
 	}
 }

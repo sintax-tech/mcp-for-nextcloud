@@ -61,11 +61,11 @@ final class UpgradeBaselineContractTest extends TestCase {
 		self::assertTrue(ArgumentValidator::validate($schema, ['message_id' => 1, 'links' => true])['links']);
 	}
 
-	/** @return void A subscription keeps its published fields, with only the full feed URL swapped for its scheme and host. */
-	public function testCalendarListOnlySwapsTheFeedUrlForItsHost(): void {
+	/** @return void A subscription keeps its published fields, with only the feed URL removed and nothing added. */
+	public function testCalendarListOnlyRemovesTheFeedUrl(): void {
 		$store = $this->createMock(SubscriptionStore::class);
 		$store->method('subscriptionsForPrincipal')->willReturn([
-			['id' => 7, 'uri' => 'feed', 'displayName' => 'Feed', 'sourceHost' => 'https://calendar.example.com', 'lastUpdated' => null],
+			['id' => 7, 'uri' => 'feed', 'displayName' => 'Feed', 'lastUpdated' => null],
 		]);
 		$grants = $this->createMock(GrantPolicy::class);
 		$grants->method('granted')->willReturn(true);
@@ -73,9 +73,8 @@ final class UpgradeBaselineContractTest extends TestCase {
 		$access = new ScopedCalendarAccess(new CalendarAccess(new FakeCalendarStore()), $scope, new SubscriptionAccess($store, $grants, $scope),
 			exclusions: new NoCollectionExclusions());
 		$row = json_decode((new ListCalendarsHandler($access))->handle('alice', [])['content'][0]['text'], true, 512, JSON_THROW_ON_ERROR)[0];
-		$change = LegacyCatalogContract::CALENDAR_LIST_CALENDARS_1_7_2;
-		self::assertSame(['name', 'path', 'owner', 'writable', 'subscription', 'readOnly', 'provenance', 'lastUpdated', ...$change['added']], array_keys($row));
-		self::assertSame([], array_intersect($change['removed'], array_keys($row)));
+		self::assertSame(['name', 'path', 'owner', 'writable', 'subscription', 'readOnly', 'provenance', 'lastUpdated'], array_keys($row));
+		self::assertSame([], array_intersect(LegacyCatalogContract::CALENDAR_LIST_CALENDARS_REMOVED_1_7_2, array_keys($row)));
 	}
 
 	/** @return void known snapshots are distinct and malformed or unexpected checkpoints are never silently skipped */

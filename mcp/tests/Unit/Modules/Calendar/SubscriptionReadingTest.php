@@ -38,7 +38,7 @@ final class SubscriptionReadingTest extends TestCase {
 		$this->regular->addObject(7, 'regular.ics', self::ics('Regular'));
 		$this->subscriptions = $this->createMock(SubscriptionStore::class);
 		$this->subscriptions->method('subscriptionsForPrincipal')->willReturn([
-			['id' => 7, 'uri' => 'feed', 'displayName' => 'Feed', 'sourceHost' => null, 'lastUpdated' => null],
+			['id' => 7, 'uri' => 'feed', 'displayName' => 'Feed', 'lastUpdated' => null],
 		]);
 		$this->subscriptions->method('eventUrisInRange')->willReturn(['feed.ics']);
 		$row = ['id' => 99, 'uri' => 'feed.ics', 'etag' => 'feed-etag', 'data' => self::ics('External'), 'deleted' => false];

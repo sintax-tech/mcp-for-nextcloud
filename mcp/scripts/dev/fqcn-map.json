@@ -480,7 +480,6 @@
 		{"path":"lib/Modules/Calendar/Integration/DavSubscriptionStore.php","fqcn":"OCA\\Mcp\\Modules\\Calendar\\Integration\\DavSubscriptionStore","target":"stays","owner":"Modules\\Calendar","ticket":null},
 		{"path":"lib/Modules/Calendar/Locating/SubscriptionStore.php","fqcn":"OCA\\Mcp\\Modules\\Calendar\\Locating\\SubscriptionStore","target":"stays","owner":"Modules\\Calendar","ticket":null},
 		{"path":"lib/Modules/Calendar/Locating/SubscriptionAccess.php","fqcn":"OCA\\Mcp\\Modules\\Calendar\\Locating\\SubscriptionAccess","target":"stays","owner":"Modules\\Calendar","ticket":null},
-		{"path":"lib/Modules/Calendar/Locating/SubscriptionSourceHost.php","fqcn":"OCA\\Mcp\\Modules\\Calendar\\Locating\\SubscriptionSourceHost","target":"stays","owner":"Modules\\Calendar","ticket":null},
 		{"path":"lib/Mcp/Protocol/ServerIdentity.php","fqcn":"OCA\\Mcp\\Mcp\\Protocol\\ServerIdentity","target":"stays","owner":"Mcp","ticket":null},
 		{"path":"lib/Platform/FileAccess/SharedFileUpdate.php","fqcn":"OCA\\Mcp\\Platform\\FileAccess\\SharedFileUpdate","target":"stays","owner":"Platform\\FileAccess","ticket":null},
 		{"path":"lib/Modules/Files/Extraction/TextReadResult.php","fqcn":"OCA\\Mcp\\Modules\\Files\\Extraction\\TextReadResult","target":"stays","owner":"Modules\\Files","ticket":null},

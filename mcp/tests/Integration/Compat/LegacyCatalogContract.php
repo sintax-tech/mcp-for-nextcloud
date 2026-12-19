@@ -19,11 +19,8 @@ final class LegacyCatalogContract {
 	/** @var list<string> ML-83 adds this optional argument to mail_read_message in 1.7.1. */
 	public const MAIL_READ_MESSAGE_1_7_1 = ['links'];
 
-	/**
-	 * @var array{removed: list<string>, added: list<string>} SC-93 (#93) replaces the full feed URL of a subscription in
-	 *      calendar_list_calendars with its scheme and host in 1.7.2; the URL can hold a secret token.
-	 */
-	public const CALENDAR_LIST_CALENDARS_1_7_2 = ['removed' => ['source'], 'added' => ['sourceHost']];
+	/** @var list<string> SC-93 (#93) removes the subscription feed URL from calendar_list_calendars in 1.7.2; it can hold a secret token. */
+	public const CALENDAR_LIST_CALENDARS_REMOVED_1_7_2 = ['source'];
 
 	/**
 	 * @param array<string, list<string>> $baseline catalog actually read from the released 1.0.8 code

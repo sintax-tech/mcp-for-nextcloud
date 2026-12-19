@@ -111,7 +111,7 @@ final class MyDayAdaptersTest extends TestCase {
 		self::assertTrue($result['scanLimited']);
 	}
 
-	/** A tokenized subscription feed URL (#93) never reaches the My Day calendar block built from that subscription. */
+	/** A tokenized subscription feed URL (#93) never reaches the complete My Day result, as text or as the view. */
 	public function testSubscriptionFeedUrlNeverReachesMyDay(): void {
 		$db = $this->calendarDatabase();
 		$policy = $this->createMock(GrantPolicy::class);
@@ -119,14 +119,21 @@ final class MyDayAdaptersTest extends TestCase {
 		$store = TokenFeedFixture::store($this, 5, 'token-feed', '');
 		$feeds = (new SubscriptionAccess($store, $policy, new ScopeStub()))->visible('alice');
 		self::assertCount(1, $feeds);
-		[$calendar] = $this->davAdapters($db, $feeds);
+		[$calendar, , , $zones] = $this->davAdapters($db, $feeds);
 		$day = new DateTimeImmutable(self::DAY . 'T00:00:00Z');
 		$this->calendarFixtureEvent($db, 1, 5, 'Feed meeting', $day->setTime(10, 0));
 		$db->dbal->update('calendarobjects', ['calendartype' => 1], ['id' => 1]);
-		$result = $calendar->today('alice', $day, $day->modify('+1 day'), 8);
-		self::assertSame(['Feed meeting'], array_column($result['events'], 'summary'));
-		$serialized = json_encode($result, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
-		self::assertStringNotContainsString(TokenFeedFixture::TOKEN, $serialized . print_r($feeds, true));
+		$clock = $this->createMock(ITimeFactory::class);
+		$clock->method('now')->willReturn($day->setTime(12, 0));
+		$handler = new MyDayHandler(new MyDaySources($calendar), $zones, $clock, new NullLogger());
+		foreach ([false, true] as $app) {
+			$result = $handler->handle('alice', $app);
+			self::assertSame($app, isset($result['structuredContent']['myDay']));
+			$serialized = json_encode($result, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+			self::assertStringContainsString('Feed meeting', $serialized);
+			TokenFeedFixture::assertNoLeak($serialized);
+		}
+		TokenFeedFixture::assertNoLeak(print_r($feeds, true));
 	}
 
 	public function testUnusedCalendarSharesKeepAllSevenMeetingsIncludingTheEarliest(): void {

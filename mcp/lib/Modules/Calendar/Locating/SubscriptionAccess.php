@@ -37,7 +37,7 @@ final class SubscriptionAccess {
 			$out[] = new Calendar($row['id'], $row['uri'], $row['displayName'], $userId,
 				'principals/users/' . $userId, false,
 				'/remote.php/dav/calendars/' . rawurlencode($userId) . '/' . rawurlencode($row['uri']) . '/',
-				true, $row['sourceHost'], $row['lastUpdated'], color: $row['color'] ?? null);
+				true, $row['lastUpdated'], color: $row['color'] ?? null);
 		}
 		return $out;
 	}

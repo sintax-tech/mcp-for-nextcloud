@@ -19,8 +19,21 @@ final class TokenFeedFixture {
 	/** Stored feed URL, with the token in the path, the query and the user information. */
 	public const SOURCE = 'https://' . self::TOKEN . '@calendar.example.com/ical/' . self::TOKEN . '/basic.ics?key=' . self::TOKEN;
 
+	/** @var list<string> every piece of the stored feed URL that no output may contain */
+	public const PIECES = [self::TOKEN, 'private-feed-token', '7f3a9c1e5b', 'calendar.example.com', 'basic.ics', 'key='];
+
 	/** Not instantiable: a factory of test doubles. */
 	private function __construct() {}
+
+	/**
+	 * @param string $output complete serialized output, or a dump of the objects behind it
+	 * @throws \PHPUnit\Framework\AssertionFailedError when any piece of the feed URL appears in the output
+	 */
+	public static function assertNoLeak(string $output): void {
+		foreach (self::PIECES as $piece) {
+			TestCase::assertStringNotContainsString($piece, $output);
+		}
+	}
 
 	/**
 	 * @param TestCase $case test that owns the native backend double

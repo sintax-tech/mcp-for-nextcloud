@@ -28,7 +28,7 @@ final class CalendarSubscriptionsTest extends TestCase {
 	public function testGrantedFeedIsReadOnlyAndDoesNotCollideWithCalendarId(): void {
 		$store = $this->createMock(SubscriptionStore::class);
 		$store->expects(self::once())->method('subscriptionsForPrincipal')->with('principals/users/alice')->willReturn([
-			['id' => 7, 'uri' => 'holidays', 'displayName' => 'Holidays', 'sourceHost' => 'https://example.invalid', 'lastUpdated' => null],
+			['id' => 7, 'uri' => 'holidays', 'displayName' => 'Holidays', 'lastUpdated' => null],
 		]);
 		$grants = $this->createMock(GrantPolicy::class);
 		$grants->method('granted')->willReturn(true);
@@ -46,7 +46,7 @@ final class CalendarSubscriptionsTest extends TestCase {
 	public function testRegularCalendarScopeDoesNotAuthorizeFeed(): void {
 		$store = $this->createMock(SubscriptionStore::class);
 		$store->method('subscriptionsForPrincipal')->willReturn([
-			['id' => 7, 'uri' => 'holidays', 'displayName' => 'Holidays', 'sourceHost' => null, 'lastUpdated' => null],
+			['id' => 7, 'uri' => 'holidays', 'displayName' => 'Holidays', 'lastUpdated' => null],
 		]);
 		$grants = $this->createMock(GrantPolicy::class);
 		$grants->method('granted')->willReturn(true);
@@ -62,7 +62,7 @@ final class CalendarSubscriptionsTest extends TestCase {
 		$grants->setGrant('alice', 'calendar', 'read', true);
 		$store = $this->createMock(SubscriptionStore::class);
 		$store->method('subscriptionsForPrincipal')->willReturn([
-			['id' => 11, 'uri' => 'feed', 'displayName' => 'Feed', 'sourceHost' => null, 'lastUpdated' => null],
+			['id' => 11, 'uri' => 'feed', 'displayName' => 'Feed', 'lastUpdated' => null],
 		]);
 		$access = new \OCA\Mcp\Modules\Calendar\Locating\ScopedCalendarAccess(
 			new \OCA\Mcp\Modules\Calendar\Locating\CalendarAccess($fx->calendars), $grants, new SubscriptionAccess($store, $grants, $grants), exclusions: new \OCA\Mcp\Tests\Unit\Access\Excluding\NoCollectionExclusions());

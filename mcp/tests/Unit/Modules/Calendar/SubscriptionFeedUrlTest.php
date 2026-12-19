@@ -16,6 +16,15 @@ use PHPUnit\Framework\TestCase;
 
 /** A subscription feed URL may be its credential (#93): calendar_list_calendars never returns any piece of it. */
 final class SubscriptionFeedUrlTest extends TestCase {
+	/** The store drops the feed URL at the native boundary, although the native row carries it. */
+	public function testStoreRowsNeverCarryTheFeedUrl(): void {
+		$rows = TokenFeedFixture::store($this, 7, 'token-feed', '')->subscriptionsForPrincipal('principals/users/alice');
+		self::assertCount(1, $rows);
+		self::assertSame(['id', 'uri', 'displayName', 'lastUpdated'], array_keys($rows[0]));
+		self::assertArrayNotHasKey('source', $rows[0]);
+		TokenFeedFixture::assertNoLeak(print_r($rows, true));
+	}
+
 	/** The listing keeps the subscription fields, and neither the result nor the calendars behind it hold the URL. */
 	public function testCalendarListingNeverReturnsTheFeedUrl(): void {
 		$grants = $this->createMock(GrantPolicy::class);

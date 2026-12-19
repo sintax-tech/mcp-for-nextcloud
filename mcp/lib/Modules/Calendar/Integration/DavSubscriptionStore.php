@@ -16,8 +16,9 @@ use OCP\IDBConnection;
 use Psr\Container\ContainerInterface;
 
 /**
- * Reads the native subscription cache, always with the subscription calendar type; never fetches a feed. The feed URL
- * (`source`) is never read: for many providers it is the credential itself (#93).
+ * Reads the native subscription cache, always with the subscription calendar type; never fetches a feed. The native
+ * getSubscriptionsForUser() row includes the feed URL (`source`); it is dropped at this boundary and never copied into a
+ * Calendar, a result, a log or an error, because for many providers it is the credential itself (#93).
  */
 final class DavSubscriptionStore implements SubscriptionStore {
 	/** @param ContainerInterface $container lazy native DAV backend provider */
@@ -32,6 +33,8 @@ final class DavSubscriptionStore implements SubscriptionStore {
 	public function subscriptionsForPrincipal(string $principalUri): array {
 		$out = [];
 		foreach ($this->backend()->getSubscriptionsForUser($principalUri) as $row) {
+			// The feed URL can be the credential (#93): drop it before projecting the metadata the tools use.
+			unset($row['source']);
 			$item = [
 				'id' => (int)$row['id'], 'uri' => (string)$row['uri'],
 				'displayName' => (string)($row['{DAV:}displayname'] ?? $row['uri']),

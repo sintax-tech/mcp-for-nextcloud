@@ -124,6 +124,10 @@ final class McpCollectivesHttpTest extends IntegrationTestCase {
 		$wiki = $this->wiki();
 		$this->assertTrue($wiki['can_edit']);
 		$cid = $wiki['id'];
+		$search = $this->json($this->client($this->owner())->tool('collectives_search', [
+			'collective_id' => $cid, 'scope' => 'content', 'query' => 'cl49absentterm',
+		]));
+		$this->assertSame([], $search['pages']);
 		$pages = $this->json($this->client($this->owner())->tool('collectives_pages', ['collective_id' => $cid]))['pages'];
 		$landing = $pages[0]['id'];
 		$this->assertSame(0, $pages[0]['parent_id']);
@@ -132,6 +136,10 @@ final class McpCollectivesHttpTest extends IntegrationTestCase {
 		$this->assertSame('applied', $created['status'], json_encode($created));
 		$runbook = $created['page']['id'];
 		$this->assertSame($landing, $created['page']['parent_id']);
+		$titles = $this->json($this->client($this->owner())->tool('collectives_search', [
+			'collective_id' => $cid, 'query' => 'Runbook',
+		]));
+		$this->assertSame([$runbook], array_column($titles['pages'], 'id'));
 
 		$edited = $this->confirmed('collectives_edit', ['collective_id' => $cid, 'page_id' => $runbook, 'append' => 'Step one']);
 		$this->assertSame('applied', $edited['status'], json_encode($edited));

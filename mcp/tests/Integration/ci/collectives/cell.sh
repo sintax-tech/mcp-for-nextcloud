@@ -7,9 +7,13 @@ set -eu
 NC=${MCP_IT_NC_NAME:-mcp-it-nextcloud}
 WORK="${RUNNER_TEMP:?}/mcp-it"
 HERE=$(cd "$(dirname "$0")" && pwd)
-# 4.7.1 declares Nextcloud 32 to 35 (appinfo/info.xml), so one release serves every cell.
-VERSION=4.7.1
-SHA=6aef84674527393edbfc2915d58014e4ef72bfb27f3ca606b7c1faf985ae0879
+# Keep the earlier release available for matrix and baseline diagnostics.
+VERSION=${MCP_IT_COLLECTIVES_RELEASE:-4.7.1}
+case "$VERSION" in
+	4.7.1) SHA=6aef84674527393edbfc2915d58014e4ef72bfb27f3ca606b7c1faf985ae0879 ;;
+	4.9.0) SHA=fb3c3e12fe6279a6f3c28adc6676119c7c6bf6ed5560a51b881654212f82df4a ;;
+	*) echo "Unpinned Collectives release: $VERSION" >&2; exit 2 ;;
+esac
 OWNER=mcp-it-coll-owner
 OUTSIDER=mcp-it-coll-outsider
 # Calls the native Nextcloud command as its web-server user.

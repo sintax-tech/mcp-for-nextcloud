@@ -96,7 +96,7 @@ final class ToolRegistryTest extends TestCase {
 		return new ToolRegistry([$module], $this->policy, $apps, $users, $this->logger, $guests);
 	}
 
-	/** Every registered write gets the same readable envelope, regardless of module preview support. */
+	/** Every registered write that requires confirmation gets the same readable envelope, regardless of module preview support. */
 	public function testEveryRegisteredWriteReturnsMarkdownAndStructuredConfirmation(): void {
 		$this->assertEveryWriteEnvelope(false);
 		$this->assertEveryWriteEnvelope(true);
@@ -155,6 +155,11 @@ final class ToolRegistryTest extends TestCase {
 			$registry = new ToolRegistry([$module], $this->policy, $apps, $users, $this->logger, capabilities: new \OCA\Mcp\Mcp\Tools\Discovery\CapabilityRegistry([\OCA\Mcp\Tests\Unit\Modules\Tables\SchemaCapabilityFixture::of($this->createMock(IAppManager::class)), \OCA\Mcp\Tests\Unit\Modules\Polls\PollsDiscoveryProbe::build($this)], $this->logger));
 			foreach ($definitions as $definition) {
 				if (!\OCA\Mcp\Mcp\Confirmation\WriteGate::isWrite($definition)) { continue; }
+				if (!\OCA\Mcp\Mcp\Confirmation\WriteGate::requiresConfirmation($definition)) {
+					// A write that declared requiresConfirmation: false runs on the authorized call and answers no
+					// plan envelope; it is covered by WriteGateContractTest and its own module tests.
+					continue;
+				}
 				foreach ([[], ['confirm' => false]] as $arguments) {
 					$result = $registry->call($definition['name'], $arguments, 'alice');
 					self::assertTrue($result['structuredContent']['requiresConfirmation'], $definition['name']);

@@ -20,6 +20,11 @@ use OCA\Mcp\Mcp\Tools\ToolPresentation;
  * a normal result carrying the plan, not an error, because the model is expected to read it, show it
  * to the user and ask.
  *
+ * A write may declare `requiresConfirmation: false`: it is still a write (its annotations say so), but
+ * an authorized call runs immediately, without the plan and without `confirm`. This is the exception for
+ * a tool whose only recipient is the authenticated user himself and whose purpose is an autonomous agent
+ * that cannot answer an interactive confirmation; every other admission and input check still runs.
+ *
  * `confirm` is deliberately never required and never `const: true`: a call without it is the preview,
  * which is the state every write starts from. A module may implement {@see PreviewsWrites} to answer
  * with a plan of its own; without it the caller gets the generic plan, which still says what the tool
@@ -43,6 +48,14 @@ final class WriteGate {
 	}
 
 	/**
+	 * @param array{operation?:string, requiresConfirmation?:bool} $definition tool definition
+	 * @return bool whether a call must show the plan and repeat with `confirm: true` before it runs
+	 */
+	public static function requiresConfirmation(array $definition): bool {
+		return self::isWrite($definition) && ($definition['requiresConfirmation'] ?? true) !== false;
+	}
+
+	/**
 	 * The `confirm` property every writing tool is published with.
 	 *
 	 * @return array{type: string, description: string}
@@ -52,13 +65,13 @@ final class WriteGate {
 	}
 
 	/**
-	 * Publishes a definition: a write always carries `confirm`, and never demands it.
+	 * Publishes a definition: a write that requires confirmation always carries `confirm`, and never demands it.
 	 *
 	 * @param array{name:string, description:string, inputSchema:array<string, mixed>, module:string, operation:string} $definition
 	 * @return array{name:string, description:string, inputSchema:array<string, mixed>, module:string, operation:string} the definition as the client sees it
 	 */
 	public static function publish(array $definition): array {
-		if (!self::isWrite($definition)) {
+		if (!self::requiresConfirmation($definition)) {
 			return $definition;
 		}
 		$schema = $definition['inputSchema'];

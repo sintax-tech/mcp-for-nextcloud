@@ -11,7 +11,7 @@ use OCA\Mcp\Mcp\Tools\CatalogModule;
 use OCA\Mcp\Modules\Notifications\Presentation\NotificationsGuideNotes;
 use OCA\Mcp\Modules\Notifications\Presentation\NotificationsPlanRenderer;
 
-/** Own notifications as opaque metadata. Listing does not dismiss; dismiss is a separate confirmed tool. */
+/** Own notifications as opaque metadata. Listing does not dismiss; dismiss is a separate confirmed tool; send runs on the authorized call. */
 final class NotificationsModule extends CatalogModule {
 	/** @return list<class-string<\OCA\Mcp\Mcp\Tools\Tool>> ordered public reads */
 	public static function catalog(): array { return NotificationsToolCatalog::TOOLS; }

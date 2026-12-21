@@ -34,7 +34,8 @@ use OCA\Mcp\Mcp\Tools\Validation\ChatAttachmentInput;
 
 /**
  * Central policy for tools/list and tools/call. Each request rechecks grants and app availability.
- * The registry gates writes by the declared operation and requires `confirm: true`.
+ * The registry gates the writes that require confirmation by the declared operation and requires `confirm: true`;
+ * a write that declares `requiresConfirmation: false` runs on the authorized call itself.
  */
 class ToolRegistry {
 	private ?ToolGuide $guide = null;
@@ -120,10 +121,11 @@ class ToolRegistry {
 	}
 
 	/**
-	 * A write without `confirm: true` answers with its plan and never reaches the module; with it, the module
-	 * runs and every guard it holds — ACL, ETag, ownership, {@see PlanState} — is checked again at that moment. A
-	 * module that finds a state other than the one its plan showed throws {@see PlanChanged} and the answer is the
-	 * new plan, in the same envelope.
+	 * A write that requires confirmation without `confirm: true` answers with its plan and never reaches the module;
+	 * with it, the module runs and every guard it holds — ACL, ETag, ownership, {@see PlanState} — is checked again
+	 * at that moment. A write that declares `requiresConfirmation: false` reaches the module on the first authorized
+	 * call. A module that finds a state other than the one its plan showed throws {@see PlanChanged} and the answer
+	 * is the new plan, in the same envelope.
 	 *
 	 * @param string $name tool name
 	 * @param array<string, mixed> $arguments raw arguments from tools/call
@@ -182,7 +184,7 @@ class ToolRegistry {
 					throw ChatAttachmentInput::explain($e, $definition, $arguments, $this->logger);
 				}
 				try {
-					if (WriteGate::isWrite($definition) && !WriteGate::confirmed($arguments)) {
+					if (WriteGate::requiresConfirmation($definition) && !WriteGate::confirmed($arguments)) {
 						$plan = WriteGate::plan($module, $definition, $arguments, $userId);
 						return PlanRenderer::result($module, $name, $plan, $chatApps, $compactChatApps);
 					}

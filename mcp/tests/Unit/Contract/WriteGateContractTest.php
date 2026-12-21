@@ -175,13 +175,18 @@ final class WriteGateContractTest extends TestCase {
 				$listedTool = $listed[$name];
 				$properties = (array)($listedTool['inputSchema']['properties'] ?? []);
 
-				// 1. Confirm property in schema
-				$this->assertArrayHasKey(WriteGate::CONFIRM, $properties, "$name must have 'confirm' in properties");
-				$confirm = $properties[WriteGate::CONFIRM];
-				$this->assertSame('boolean', $confirm['type'], "$name: confirm must be boolean");
-				$this->assertSame(CommonMessages::confirmParameter(), $confirm['description'], "$name: confirm must have standard message");
-				$this->assertArrayNotHasKey('const', $confirm, "$name: confirm must not have const");
-				$this->assertNotContains(WriteGate::CONFIRM, $listedTool['inputSchema']['required'] ?? [], "$name: confirm must never be required");
+				// 1. Confirm property in schema, unless the write declared that it runs on the authorized call
+				if (!WriteGate::requiresConfirmation($definition)) {
+					$this->assertArrayNotHasKey(WriteGate::CONFIRM, $properties, "$name declared requiresConfirmation: false, so it must not publish 'confirm'");
+					$this->assertSame(false, $definition['requiresConfirmation'] ?? null, "$name must declare the exemption in its definition");
+				} else {
+					$this->assertArrayHasKey(WriteGate::CONFIRM, $properties, "$name must have 'confirm' in properties");
+					$confirm = $properties[WriteGate::CONFIRM];
+					$this->assertSame('boolean', $confirm['type'], "$name: confirm must be boolean");
+					$this->assertSame(CommonMessages::confirmParameter(), $confirm['description'], "$name: confirm must have standard message");
+					$this->assertArrayNotHasKey('const', $confirm, "$name: confirm must not have const");
+					$this->assertNotContains(WriteGate::CONFIRM, $listedTool['inputSchema']['required'] ?? [], "$name: confirm must never be required");
+				}
 
 				// 2. Annotations
 				$annotations = $listedTool['annotations'];
@@ -237,6 +242,11 @@ final class WriteGateContractTest extends TestCase {
 
 			foreach ($realModule->definitions() as $definition) {
 				if (!WriteGate::isWrite($definition)) {
+					continue;
+				}
+				if (!WriteGate::requiresConfirmation($definition)) {
+					// A write that declared requiresConfirmation: false runs on the authorized call; it is covered by
+					// testAFictitiousImmediateWriteToolRunsOnTheAuthorizedCall and its own module tests.
 					continue;
 				}
 
@@ -355,5 +365,56 @@ final class WriteGateContractTest extends TestCase {
 		$this->assertTrue($executed, 'Execution MUST happen with confirm: true');
 		$bodyConfirmed = json_decode($resultConfirmed['content'][0]['text'], true, 512, JSON_THROW_ON_ERROR);
 		$this->assertSame('test-item', $bodyConfirmed['created']);
+	}
+
+	public function testAFictitiousImmediateWriteToolRunsOnTheAuthorizedCall(): void {
+		$executed = false;
+		$fakeModule = new class($executed) implements ToolModule {
+			public function __construct(public bool &$executed) {}
+
+			public function definitions(): array {
+				return [[
+					'name' => 'fake_immediate_write_tool',
+					'description' => 'A fictitious write tool that declared requiresConfirmation: false',
+					'module' => 'files',
+					'operation' => 'create',
+					'requiresConfirmation' => false,
+					'inputSchema' => [
+						'type' => 'object',
+						'properties' => [
+							'item' => ['type' => 'string'],
+						],
+						'required' => ['item'],
+						'additionalProperties' => false,
+					],
+				]];
+			}
+
+			public function call(string $name, array $arguments, string $userId): array {
+				$this->executed = true;
+				return ToolResult::json(['created' => $arguments['item']]);
+			}
+		};
+
+		$registry = $this->registry([$fakeModule]);
+
+		// 1. The listed schema carries no confirm argument, but the write annotations stay
+		$listed = array_column($registry->list('alice'), null, 'name');
+		$this->assertArrayHasKey('fake_immediate_write_tool', $listed);
+		$tool = $listed['fake_immediate_write_tool'];
+		$this->assertArrayNotHasKey('confirm', (array)($tool['inputSchema']['properties'] ?? []));
+		$this->assertFalse($tool['annotations']['readOnlyHint']);
+
+		// 2. The authorized call runs immediately, without a plan and without confirm
+		$result = $registry->call('fake_immediate_write_tool', ['item' => 'test-item'], 'alice');
+		$this->assertTrue($executed, 'An immediate write MUST execute on the authorized call');
+		$this->assertArrayNotHasKey('isError', $result);
+		$body = json_decode($result['content'][0]['text'], true, 512, JSON_THROW_ON_ERROR);
+		$this->assertSame('test-item', $body['created']);
+		$this->assertArrayNotHasKey('requiresConfirmation', $result['structuredContent'] ?? []);
+
+		// 3. A confirm argument is not part of the schema and is refused by the validation
+		$this->expectException(\InvalidArgumentException::class);
+		$registry->call('fake_immediate_write_tool', ['item' => 'test-item', 'confirm' => true], 'alice');
 	}
 }

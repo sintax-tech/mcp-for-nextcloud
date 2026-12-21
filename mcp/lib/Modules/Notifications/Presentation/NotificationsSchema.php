@@ -36,7 +36,7 @@ final class NotificationsSchema {
 			'properties' => ['id' => ['type' => 'integer', 'minimum' => 1]],
 		], app: 'notifications', destructiveHint: true, requires: ['notifications.dismiss']);
 	}
-	/** @return ToolDefinition send to the authenticated user only: no recipient parameter; confirm is injected for writes */
+	/** @return ToolDefinition send to the authenticated user only: no recipient parameter; the authorized call sends immediately, without a plan or confirm */
 	public static function send(): ToolDefinition {
 		return new ToolDefinition('notifications_send', 'notifications', 'send', SendingMessages::tool(), [
 			'type' => 'object', 'additionalProperties' => false, 'required' => ['subject'],
@@ -45,6 +45,6 @@ final class NotificationsSchema {
 				'message' => ['type' => 'string', 'maxLength' => SendNotificationInput::MESSAGE_MAX, 'description' => SendingMessages::message()],
 				'link' => ['type' => 'string', 'maxLength' => InstanceLink::MAX_LENGTH, 'description' => SendingMessages::link()],
 			],
-		], app: 'notifications', requires: ['notifications.send']);
+		], app: 'notifications', requiresConfirmation: false, requires: ['notifications.send']);
 	}
 }

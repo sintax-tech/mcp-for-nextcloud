@@ -23,7 +23,8 @@ final class SendingMessages {
 			. 'There is no recipient parameter and no way to reach another account. '
 			. 'subject is one line of plain text; message is optional plain text; link is optional and must be a URL of this '
 			. 'Nextcloud instance. HTML and control characters are refused. The notification is shown as coming from MCP for Cloud. '
-			. 'Nothing is sent until the same call returns with confirm set to true; the receipt is read back from the '
+			. 'The authorized call sends immediately: there is no preview and no confirm argument, so an autonomous or '
+			. 'scheduled agent can report to its user without an interactive reply. The receipt is read back from the '
 			. 'Notifications app, and an uncertain result is reported and never retried. Requires the opt-in notifications.send '
 			. 'grant and an enabled Notifications app with a compatible native API.';
 	}
@@ -88,16 +89,6 @@ final class SendingMessages {
 	/** @return string refusal without the grant */
 	public static function notGranted(): string {
 		return Translator::t('You cannot send notifications.');
-	}
-
-	/** @return string plan sentence */
-	public static function planMessage(): string {
-		return Translator::t('One notification will be sent to you only, shown as coming from MCP for Cloud.');
-	}
-
-	/** @return string plan warning */
-	public static function planWarning(): string {
-		return Translator::t('Dismissing this notification from your list later cannot recall what was already delivered. Push delivery depends on the device and Nextcloud push settings.');
 	}
 
 	/** @return string receipt of a sent notification */

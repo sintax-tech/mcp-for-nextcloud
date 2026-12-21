@@ -12,7 +12,7 @@ use OCA\Mcp\Mcp\Tools\Results\ToolFailure;
 use OCA\Mcp\Mcp\Tools\Results\ToolResult;
 use OCA\Mcp\Modules\Notifications\Integration\NotificationsDelivery;
 
-/** The confirmed notifications_send: validates and admits again, sends once to the actor and answers the read-back. */
+/** The notifications_send: validates and admits, sends once to the actor and answers the read-back. */
 final class SendNotificationHandler {
 	/**
 	 * @param SendNotificationInput $input validated subject, message and link
@@ -28,7 +28,7 @@ final class SendNotificationHandler {
 
 	/**
 	 * @param string $actor authenticated account, the only recipient
-	 * @param array<string,mixed> $arguments submitted arguments with confirm
+	 * @param array<string,mixed> $arguments submitted arguments
 	 * @return array<string,mixed> receipt, or a tool error when the arguments are refused
 	 * @throws ToolFailure when the app is unavailable or the session or the grant refuses
 	 */

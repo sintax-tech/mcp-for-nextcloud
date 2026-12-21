@@ -6,6 +6,7 @@
 declare(strict_types=1);
 
 namespace OCA\Mcp\Mcp\Guide;
+use OCA\Mcp\Mcp\Confirmation\WriteGate;
 use OCA\Mcp\Mcp\Tools\{Results\ToolFailure, Results\ToolResult, ToolModule, ToolPresentation};
 /**
  * The `mcp_guide` tool: what the model needs to know about the other tools, built from the very
@@ -110,7 +111,7 @@ final class ToolGuide {
 			$lines[] = '';
 			$lines[] = 'Check the MCP connection to open a diagnostic view in clients that support MCP Apps. '
 				. 'Chat views keep the text response and can call only tools declared for read-only use by the view.'
-				. ' The write card can show a proposal or execution receipt. Get explicit approval in the chat before repeating a write with confirm: true.';
+				. ' The write card can show a proposal or execution receipt. Get explicit approval in the chat before repeating a write that asks for confirm: true.';
 		}
 		return $this->render(implode("\n", $lines), [
 			'modules' => array_map(fn (string $module, array $tools): array => [
@@ -263,20 +264,21 @@ final class ToolGuide {
 	/**
 	 * The write gates of a tool.
 	 *
-	 * Every tool that is not a read asks for `confirm: true`, and the schema says so: the registry
-	 * injects the argument into the write tools and refuses the call without it, so the guide derives the
-	 * rule from the operation instead of listing which tools happen to have the property today.
+	 * A tool whose published schema carries the `confirm` argument asks for `confirm: true`: the registry
+	 * injects the argument into every write that requires confirmation and refuses the call without it, so
+	 * the guide reads the rule from the very schema the client sees. A write published without the argument
+	 * (it declared `requiresConfirmation: false`) runs on the authorized call and gets no gate here.
 	 *
 	 * @param array<string, mixed> $definition enriched definition of registry::definitions()
 	 * @return list<array{name:string, summary:string}>
 	 */
 	private function gates(array $definition): array {
 		$gates = [];
-		if ($definition['operation'] !== 'read') {
-			$gates[] = ['name' => 'confirm', 'summary' => 'boolean, must be true'];
-		}
 		$properties = $definition['inputSchema']['properties'] ?? [];
 		$properties = $properties instanceof \stdClass ? (array)$properties : (array)$properties;
+		if (isset($properties[WriteGate::CONFIRM]) && is_array($properties[WriteGate::CONFIRM])) {
+			$gates[] = ['name' => 'confirm', 'summary' => 'boolean, must be true'];
+		}
 		foreach (self::EXTRA_GATES as $name) {
 			if (!isset($properties[$name]) || !is_array($properties[$name])) {
 				continue;

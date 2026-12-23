@@ -65,7 +65,8 @@ final class OAuthControllerFlowTest extends TestCase {
 		$urls->method('issuer')->willReturn(self::ISSUER);
 		$generator = $this->createMock(IURLGenerator::class);
 		$generator->method('linkToRoute')->willReturn('/consent');
-		return new OAuthController('mcp', $request, $users, $session, $generator, new AuthorizationValidator($resolver), $this->tokens, $this->policy, $urls);
+		return new OAuthController('mcp', $request, $users, $session, $generator, new AuthorizationValidator($resolver), $this->tokens, $this->policy, $urls,
+			$this->createMock(\OCA\Mcp\OAuth\Tokens\ClientAssertionVerifier::class));
 	}
 
 	/** @return array<string,string> the headers, read without the server container OCP needs for getHeaders() */

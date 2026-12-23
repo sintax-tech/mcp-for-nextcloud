@@ -138,7 +138,7 @@ final class ManagedClientWithdrawalTest extends TestCase {
 		$generator->method('linkToRoute')->willReturn('/consent');
 		$resolver = new ClientResolver($this->createMock(ClientMetadataFetcher::class), $this->table->mapper);
 		return new OAuthController('mcp', $request, $userSession, $session, $generator, new AuthorizationValidator($resolver),
-			$this->tokens, $policy, $urls);
+			$this->tokens, $policy, $urls, $this->createMock(\OCA\Mcp\OAuth\Tokens\ClientAssertionVerifier::class));
 	}
 
 	/** @var array<string, string> the query of the next authorize() */

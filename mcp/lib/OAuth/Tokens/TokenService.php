@@ -85,11 +85,12 @@ class TokenService {
 
 	/**
 	 * @param array<string,mixed> $params form parameters of the token request (grant_type=authorization_code)
+	 * @param string|null $clientAuth method that authenticated the client (private_key_jwt), stored on the grant; null: public
 	 * @return array<string,string|int> the token response body
 	 * @throws \OCA\Mcp\OAuth\Authorization\OAuthException invalid_request / invalid_grant
 	 * @throws PolicyUnavailable when the storage fails or keeps changing; the code is not consumed then
 	 */
-	public function exchangeCode(array $params): array {
+	public function exchangeCode(array $params, ?string $clientAuth = null): array {
 		$get = static fn (string $name): string => is_string($params[$name] ?? null) ? $params[$name] : '';
 		if ($get('code') === '' || $get('code_verifier') === '' || $get('client_id') === '') {
 			throw new \OCA\Mcp\OAuth\Authorization\OAuthException('invalid_request', 'code, code_verifier and client_id are required');
@@ -103,7 +104,7 @@ class TokenService {
 		$observed = $this->read(fn () => $this->authUsers->generations($uid))['issue_seq'];
 		$error = null;
 		$body = null;
-		$this->asOwner($uid, $observed, function (array $state, array $generations) use ($hash, $get, $uid, &$error, &$body): void {
+		$this->asOwner($uid, $observed, function (array $state, array $generations) use ($hash, $get, $uid, $clientAuth, &$error, &$body): void {
 			$error = null;
 			$body = null;
 			// Any presentation spends the code; the checks below never give it back.
@@ -121,7 +122,7 @@ class TokenService {
 				return;
 			}
 			$body = $this->issue($uid, (string)$row['client_id'], (string)$row['resource'], (string)$row['scope'],
-				(string)$row['auth_gen'], $state['auth_epoch'], (string)($row['client_gen'] ?? '1'));
+				(string)$row['auth_gen'], $state['auth_epoch'], (string)($row['client_gen'] ?? '1'), $clientAuth);
 		});
 		if ($error !== null) {
 			throw $error;
@@ -131,11 +132,12 @@ class TokenService {
 
 	/**
 	 * @param array<string,mixed> $params form parameters of the token request (grant_type=refresh_token)
+	 * @param string|null $clientAuth method that authenticated the client; a grant issued to an authenticated client needs it
 	 * @return array<string,string|int> the token response body with a new refresh token
-	 * @throws \OCA\Mcp\OAuth\Authorization\OAuthException invalid_request / invalid_grant
+	 * @throws \OCA\Mcp\OAuth\Authorization\OAuthException invalid_request / invalid_grant / invalid_client (nothing consumed)
 	 * @throws PolicyUnavailable when the storage fails or keeps changing; the refresh token is not consumed then
 	 */
-	public function refresh(array $params): array {
+	public function refresh(array $params, ?string $clientAuth = null): array {
 		$get = static fn (string $name): string => is_string($params[$name] ?? null) ? $params[$name] : '';
 		if ($get('refresh_token') === '' || $get('client_id') === '') {
 			throw new \OCA\Mcp\OAuth\Authorization\OAuthException('invalid_request', 'refresh_token and client_id are required');
@@ -150,6 +152,7 @@ class TokenService {
 		if ((int)$row['refresh_expires'] < $now || $row['client_id'] !== $get('client_id')) {
 			throw new \OCA\Mcp\OAuth\Authorization\OAuthException('invalid_grant', 'Invalid refresh token');
 		}
+		if (($row['client_auth'] ?? null) !== null && $row['client_auth'] !== $clientAuth) { throw new \OCA\Mcp\OAuth\Authorization\OAuthException('invalid_client', 'This grant requires client authentication'); }
 		$uid = (string)$row['user_id'];
 		$observed = $this->read(fn () => $this->authUsers->generations($uid))['issue_seq'];
 		$access = $this->hasher->generate('at');
@@ -316,7 +319,7 @@ class TokenService {
 	 *
 	 * @return array<string,string|int>
 	 */
-	private function issue(string $uid, string $clientId, string $resource, string $scope, string $generation, string $epoch, string $clientGeneration): array {
+	private function issue(string $uid, string $clientId, string $resource, string $scope, string $generation, string $epoch, string $clientGeneration, ?string $clientAuth): array {
 		$access = $this->hasher->generate('at');
 		$refresh = $this->hasher->generate('rt');
 		$now = $this->time->getTime();
@@ -332,7 +335,7 @@ class TokenService {
 			'created_at' => $now,
 			'auth_global_epoch' => $epoch,
 			'auth_gen' => $generation,
-		] + \OCA\Mcp\OAuth\Clients\ClientAdmission::stamp($clientId, $clientGeneration), $now);
+		] + \OCA\Mcp\OAuth\Clients\ClientAdmission::stamp($clientId, $clientGeneration) + ($clientAuth === null ? [] : ['client_auth' => $clientAuth]), $now);
 		return $this->body($access, $refresh, $scope);
 	}
 

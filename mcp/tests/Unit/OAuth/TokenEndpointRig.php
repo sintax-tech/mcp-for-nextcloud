@@ -15,6 +15,7 @@ use OCA\Mcp\OAuth\Authorization\AuthorizationRequest;
 use OCA\Mcp\OAuth\Authorization\AuthorizationValidator;
 use OCA\Mcp\OAuth\Clients\ClientMetadata;
 use OCA\Mcp\OAuth\Clients\ClientResolver;
+use OCA\Mcp\OAuth\Tokens\ClientAssertionVerifier;
 use OCA\Mcp\OAuth\Tokens\ResourceUrl;
 use OCA\Mcp\OAuth\Storage\TokenHasher;
 use OCA\Mcp\OAuth\Tokens\TokenOwnerGate;
@@ -52,6 +53,8 @@ final class TokenEndpointRig {
 	public readonly InMemoryOAuthStore $store;
 	public readonly TokenService $service;
 	public readonly AccessTokenAuthenticator $authenticator;
+	/** The client authentication of the token endpoint; null uses a double that never authenticates a client. */
+	public ?ClientAssertionVerifier $assertions = null;
 
 	/** @var array<string,mixed> parameters of the next token request */
 	private array $params = [];
@@ -147,7 +150,7 @@ final class TokenEndpointRig {
 	}
 
 	/**
-	 * The controller of one request; only the request and the token service matter to token().
+	 * The controller of one request; only the request, the token service and the client authentication matter to token().
 	 *
 	 * @return OAuthController the controller
 	 */
@@ -158,6 +161,7 @@ final class TokenEndpointRig {
 		$request->method('getHeader')->willReturnCallback(fn (string $name): string => strcasecmp($name, 'Authorization') === 0 ? $this->header : '');
 		$resolver = $mock(ClientResolver::class);
 		return new OAuthController('mcp', $request, $mock(IUserSession::class), $mock(ISession::class), $mock(IURLGenerator::class),
-			new AuthorizationValidator($resolver), $this->service, $mock(GrantPolicy::class), $mock(ResourceUrl::class));
+			new AuthorizationValidator($resolver), $this->service, $mock(GrantPolicy::class), $mock(ResourceUrl::class),
+			$this->assertions ?? $mock(ClientAssertionVerifier::class));
 	}
 }

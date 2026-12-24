@@ -39,7 +39,7 @@ final class ThinToolsTest extends ArchitectureCase {
 		self::assertSame([], ToolContracts::delegation(new \ReflectionClass(OneWorkTool::class), false));
 		self::assertSame([], ToolContracts::delegation(new \ReflectionClass(PlannedWriteTool::class), true));
 		foreach (\OCA\Mcp\Modules\Notes\NotesToolCatalog::TOOLS as $tool) {
-			self::assertSame([], ToolContracts::delegation(new \ReflectionClass($tool), $tool::definition()->operation !== 'read'), $tool);
+			self::assertSame([], ToolContracts::delegation(new \ReflectionClass($tool), ToolContracts::gatedWrite($tool::definition())), $tool);
 		}
 		foreach ([[TwoWorkTool::class, false], [OneWorkTool::class, true], [ThreeWorkWriteTool::class, true], [PreviewCallsEffectTool::class, true], [SamePlanAndEffectMutant::class, true], [UnusedReadMutant::class, false], [LineCommentReadMutant::class, false], [BlockCommentReadMutant::class, false], [StringReadMutant::class, false], [HeredocReadMutant::class, false]] as [$class, $write]) {
 			self::assertNotSame([], ToolContracts::delegation(new \ReflectionClass($class), $write), $class);

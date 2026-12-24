@@ -264,10 +264,8 @@ final class ToolGuide {
 	/**
 	 * The write gates of a tool.
 	 *
-	 * A tool whose published schema carries the `confirm` argument asks for `confirm: true`: the registry
-	 * injects the argument into every write that requires confirmation and refuses the call without it, so
-	 * the guide reads the rule from the very schema the client sees. A write published without the argument
-	 * (it declared `requiresConfirmation: false`) runs on the authorized call and gets no gate here.
+	 * The gates come from the published schema: a tool whose schema carries `confirm` asks for `confirm: true`.
+	 * A write published without it (`requiresConfirmation: false`) runs on the authorized call and gets no gate.
 	 *
 	 * @param array<string, mixed> $definition enriched definition of registry::definitions()
 	 * @return list<array{name:string, summary:string}>

@@ -57,6 +57,7 @@ final class ReleaseSixCatalogTest extends TestCase {
 	public function testNotificationAndExternalGuestsDeclareTheirDeniedOptIns(): void {
 		$send = SendNotification::definition();
 		self::assertSame(['notifications_send', 'notifications', 'send'], [$send->name, $send->module, $send->operation]);
+		self::assertFalse($send->requiresConfirmation);
 		self::assertFalse(GrantPolicy::defaultGranted('notifications', 'send'));
 		foreach ([CreateEvent::class => 'create', UpdateEvent::class => 'edit'] as $class => $operation) {
 			$tool = $class::definition();

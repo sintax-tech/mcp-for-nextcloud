@@ -91,7 +91,10 @@ final class ChatAppsContractTest extends TestCase {
 			foreach ($list as $tool) {
 				self::assertSame(in_array($tool->name, $serverReads, true) ? ['model', 'app'] : ['model'], $tool->_meta->ui->visibility, $tool->name);
 				if (!isset(self::APP_TOOLS[$tool->name])) {
-					$uri = $tool->annotations->readOnlyHint ? null : ChatAppResources::PLAN_URI;
+					// The plan view belongs to a write whose published schema carries the confirm argument; a write
+					// that declared requiresConfirmation: false publishes none and gets no plan view.
+					$properties = (array)($tool->inputSchema->properties ?? []);
+					$uri = ($tool->annotations->readOnlyHint || !isset($properties['confirm'])) ? null : ChatAppResources::PLAN_URI;
 					self::assertSame($uri, $tool->_meta->ui->resourceUri ?? null, $tool->name);
 					self::assertSame($uri, $tool->_meta->{'openai/outputTemplate'} ?? null, $tool->name);
 				}

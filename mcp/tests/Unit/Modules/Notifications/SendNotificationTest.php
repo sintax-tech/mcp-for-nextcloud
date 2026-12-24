@@ -12,13 +12,11 @@ use OCA\Mcp\Mcp\Tools\ToolContext;
 use OCA\Mcp\Modules\Notifications\Integration\McpNotifier;
 use OCA\Mcp\Modules\Notifications\Integration\NotificationsDelivery;
 use OCA\Mcp\Modules\Notifications\Integration\NotificationsSurface;
-use OCA\Mcp\Modules\Notifications\Presentation\NotificationsPlanRenderer;
 use OCA\Mcp\Modules\Notifications\Presentation\SendingMessages;
 use OCA\Mcp\Modules\Notifications\Sending\InstanceLink;
 use OCA\Mcp\Modules\Notifications\Sending\SendAdmission;
 use OCA\Mcp\Modules\Notifications\Sending\SendNotificationHandler;
 use OCA\Mcp\Modules\Notifications\Sending\SendNotificationInput;
-use OCA\Mcp\Modules\Notifications\Sending\SendNotificationPreview;
 use OCA\Mcp\Modules\Notifications\Tools\SendNotification;
 use OCA\Mcp\Tests\Unit\InMemoryConfig;
 use OCA\Mcp\Tests\Unit\OAuth\Storage\InMemoryOAuthStore;
@@ -35,8 +33,9 @@ use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 
 /**
- * notifications_send: the plan is inert, the confirmed call sends one notification to the actor only and reads it back,
- * plain text and instance links only, every refusal before any effect, and an unconfirmed result is never retried.
+ * notifications_send: the authorized call sends one notification to the actor only and reads it back, without a
+ * plan or a confirm argument; plain text and instance links only, every refusal before any effect, and an
+ * uncertain result is never retried.
  */
 final class SendNotificationTest extends TestCase {
 	private SendInbox $inbox;
@@ -58,35 +57,9 @@ final class SendNotificationTest extends TestCase {
 		$this->inbox = new SendInbox();
 	}
 
-	/** The plan names the actor as the only recipient and the exact text, and sends nothing. */
-	public function testPlanIsInertAndNamesOnlyTheActor(): void {
-		$plan = $this->tool()->preview(['subject' => 'Nightly batch done', 'message' => "3 items\nneed review", 'link' => '/apps/files/'], new ToolContext('alice'));
-		self::assertSame('alice', $plan['recipient']);
-		self::assertSame('Nightly batch done', $plan['subject']);
-		self::assertSame("3 items\nneed review", $plan['body']);
-		self::assertSame(SendingMessages::planMessage(), $plan['message']);
-		self::assertSame('https://cloud.example.com/nc/apps/files/', $plan['link']);
-		self::assertSame('MCP for Cloud', $plan['from']);
-		self::assertSame([], $this->inbox->rows);
-		self::assertSame(0, $this->inbox->dispatches);
-		$body = (new NotificationsPlanRenderer())->render('notifications_send', $plan);
-		self::assertStringContainsString('MCP for Cloud: Nightly batch done', (string)$body);
-		self::assertStringContainsString('**alice**', (string)$body);
-		self::assertStringContainsString('Dismissing this notification from your list later cannot recall what was already delivered.', (string)$body);
-		self::assertStringContainsString('Push delivery depends on the device and Nextcloud push settings.', (string)$body);
-	}
-
-	/** The plan keeps model text inert as Markdown. */
-	public function testPlanEscapesTheSubject(): void {
-		$plan = $this->tool()->preview(['subject' => '**[click](https://evil.example)** # done'], new ToolContext('alice'));
-		$body = (string)(new NotificationsPlanRenderer())->render('notifications_send', $plan);
-		self::assertStringNotContainsString('[click](', $body);
-		self::assertStringContainsString('\\*\\*\\[click\\]', $body);
-	}
-
-	/** The confirmed call stores one notification of the app mcp for the actor and reads it back. */
-	public function testConfirmedSendStoresOneNotificationForTheActorAndReadsItBack(): void {
-		$receipt = $this->receipt(['subject' => 'Done', 'message' => 'All good', 'link' => 'https://cloud.example.com/nc/apps/files/?dir=/x', 'confirm' => true]);
+	/** The send stores one notification of the app mcp for the actor and reads it back. */
+	public function testSendStoresOneNotificationForTheActorAndReadsItBack(): void {
+		$receipt = $this->receipt(['subject' => 'Done', 'message' => 'All good', 'link' => 'https://cloud.example.com/nc/apps/files/?dir=/x']);
 		self::assertSame('sent', $receipt['outcome']);
 		self::assertSame(1, $receipt['id']);
 		self::assertSame(1, $this->inbox->dispatches);
@@ -98,18 +71,20 @@ final class SendNotificationTest extends TestCase {
 
 	/** Without message and link the notification carries the subject only. */
 	public function testSubjectOnly(): void {
-		$receipt = $this->receipt(['subject' => 'Ping', 'confirm' => true]);
+		$receipt = $this->receipt(['subject' => 'Ping']);
 		self::assertSame('sent', $receipt['outcome']);
 		self::assertSame(['', '', null, null], [$this->inbox->rows[1]->getMessage(), $this->inbox->rows[1]->getLink(), $receipt['message'], $receipt['link']]);
 	}
 
-	/** There is no recipient parameter: any other argument is refused, and the schema offers none. */
+	/** There is no recipient parameter and no confirm argument: any other argument is refused, and the schema offers none. */
 	public function testNoRecipientCanBeChosen(): void {
-		$schema = SendNotification::definition()->toArray()['inputSchema'];
+		$definition = SendNotification::definition();
+		self::assertFalse($definition->requiresConfirmation);
+		$schema = $definition->toArray()['inputSchema'];
 		self::assertSame(['subject', 'message', 'link'], array_keys($schema['properties']));
 		self::assertFalse($schema['additionalProperties']);
-		foreach (['user', 'to', 'recipient', 'uid'] as $key) {
-			$out = $this->tool()->execute(['subject' => 'x', $key => 'bob', 'confirm' => true], new ToolContext('alice'));
+		foreach (['user', 'to', 'recipient', 'uid', 'confirm'] as $key) {
+			$out = $this->tool()->execute(['subject' => 'x', $key => 'bob'], new ToolContext('alice'));
 			self::assertTrue($out['isError'] ?? false, $key);
 		}
 		self::assertSame(0, $this->inbox->dispatches);
@@ -157,11 +132,8 @@ final class SendNotificationTest extends TestCase {
 	/** @param array<string,mixed> $arguments refused arguments @param string $refusal the expected text */
 	#[DataProvider('refusedArguments')]
 	public function testRefusedArgumentsAnswerBeforeAnyEffect(array $arguments, string $refusal): void {
-		foreach ([false, true] as $confirm) {
-			$tool = $this->tool();
-			$out = $confirm ? $tool->execute($arguments + ['confirm' => true], new ToolContext('alice')) : $tool->preview($arguments, new ToolContext('alice'));
-			self::assertSame(['content' => [['type' => 'text', 'text' => $refusal]], 'isError' => true], $out);
-		}
+		$out = $this->tool()->execute($arguments, new ToolContext('alice'));
+		self::assertSame(['content' => [['type' => 'text', 'text' => $refusal]], 'isError' => true], $out);
 		self::assertSame(0, $this->inbox->dispatches);
 	}
 
@@ -203,15 +175,15 @@ final class SendNotificationTest extends TestCase {
 	/** @param string $link given link @param string $stored the absolute URL kept */
 	#[DataProvider('acceptedLinks')]
 	public function testInstanceLinksAreAccepted(string $link, string $stored): void {
-		self::assertSame($stored, $this->receipt(['subject' => 'x', 'link' => $link, 'confirm' => true])['link']);
+		self::assertSame($stored, $this->receipt(['subject' => 'x', 'link' => $link])['link']);
 	}
 
 	/** Without overwrite.cli.url the URL generator makes a path absolute, and the result is still checked. */
 	public function testPathWithoutCliUrlUsesTheGenerator(): void {
 		$this->system = ['trusted_domains' => ['cloud.example.com']];
-		self::assertSame('https://cloud.example.com/apps/files/', $this->receipt(['subject' => 'x', 'link' => '/apps/files/', 'confirm' => true])['link']);
+		self::assertSame('https://cloud.example.com/apps/files/', $this->receipt(['subject' => 'x', 'link' => '/apps/files/'])['link']);
 		$this->system = ['trusted_domains' => ['other.example.com']];
-		$out = $this->tool()->execute(['subject' => 'x', 'link' => '/apps/files/', 'confirm' => true], new ToolContext('alice'));
+		$out = $this->tool()->execute(['subject' => 'x', 'link' => '/apps/files/'], new ToolContext('alice'));
 		self::assertSame(SendingMessages::foreignLink(), $out['content'][0]['text']);
 	}
 
@@ -227,7 +199,7 @@ final class SendNotificationTest extends TestCase {
 
 	/** @param string $state what refuses @param string $refusal the expected text */
 	#[DataProvider('refusedSessions')]
-	public function testAdmissionRefusesBeforeThePlanAndTheEffect(string $state, string $refusal): void {
+	public function testAdmissionRefusesBeforeTheEffect(string $state, string $refusal): void {
 		$incompatible = new class {
 			/** @return array{} an incompatible signature without the required notification argument */
 			public function get(): array {
@@ -242,13 +214,11 @@ final class SendNotificationTest extends TestCase {
 			'grant' => $this->granted = false,
 		};
 		$tool = $this->tool($state === 'incompatible' ? $incompatible::class : SendHandlerStub::class);
-		foreach (['preview', 'execute'] as $method) {
-			try {
-				$tool->$method(['subject' => 'x', 'confirm' => true], new ToolContext('alice'));
-				self::fail($method . ' was admitted');
-			} catch (ToolFailure $failure) {
-				self::assertSame($refusal, $failure->getMessage());
-			}
+		try {
+			$tool->execute(['subject' => 'x'], new ToolContext('alice'));
+			self::fail('execute was admitted');
+		} catch (ToolFailure $failure) {
+			self::assertSame($refusal, $failure->getMessage());
 		}
 		self::assertSame(0, $this->inbox->dispatches);
 	}
@@ -258,7 +228,7 @@ final class SendNotificationTest extends TestCase {
 		$this->dispatch = static function (): void {
 			throw new \InvalidArgumentException('invalid');
 		};
-		$receipt = $this->receipt(['subject' => 'x', 'confirm' => true]);
+		$receipt = $this->receipt(['subject' => 'x']);
 		self::assertSame(['not_sent', null, SendingMessages::notSent()], [$receipt['outcome'], $receipt['id'], $receipt['detail']]);
 		self::assertSame(1, $this->inbox->dispatches);
 	}
@@ -269,7 +239,7 @@ final class SendNotificationTest extends TestCase {
 			$this->inbox->store($notification);
 			throw new \RuntimeException('push failed');
 		};
-		self::assertSame('sent', $this->receipt(['subject' => 'x', 'confirm' => true])['outcome']);
+		self::assertSame('sent', $this->receipt(['subject' => 'x'])['outcome']);
 		self::assertSame(1, $this->inbox->dispatches);
 	}
 
@@ -277,10 +247,10 @@ final class SendNotificationTest extends TestCase {
 	public function testUnconfirmedDispatchIsUncertain(): void {
 		$this->dispatch = static function (): void {
 		};
-		self::assertSame(['uncertain', SendingMessages::uncertain()], array_values(array_intersect_key($this->receipt(['subject' => 'x', 'confirm' => true]), ['outcome' => 0, 'detail' => 0])));
+		self::assertSame(['uncertain', SendingMessages::uncertain()], array_values(array_intersect_key($this->receipt(['subject' => 'x']), ['outcome' => 0, 'detail' => 0])));
 		$this->dispatch = null;
 		$this->readBackFails = true;
-		self::assertSame('uncertain', $this->receipt(['subject' => 'y', 'confirm' => true])['outcome']);
+		self::assertSame('uncertain', $this->receipt(['subject' => 'y'])['outcome']);
 		self::assertSame(2, $this->inbox->dispatches);
 	}
 
@@ -290,7 +260,7 @@ final class SendNotificationTest extends TestCase {
 		self::assertSame(['mcp', 'MCP for Cloud'], [$notifier->getID(), $notifier->getName()]);
 		$subject = 'مرحبا שלום 👩‍💻';
 		$message = "Línea 1\tمرحبا\r\nשלום 👩‍💻\nLínea 3";
-		$this->receipt(['subject' => $subject, 'message' => $message, 'link' => '/apps/files/', 'confirm' => true]);
+		$this->receipt(['subject' => $subject, 'message' => $message, 'link' => '/apps/files/']);
 		$prepared = $notifier->prepare($this->inbox->rows[1], 'pt_BR');
 		self::assertSame('MCP for Cloud: ' . $subject, $prepared->getParsedSubject());
 		self::assertSame($message, $prepared->getParsedMessage());
@@ -313,7 +283,7 @@ final class SendNotificationTest extends TestCase {
 	}
 
 	/**
-	 * @param array<string,mixed> $arguments confirmed arguments
+	 * @param array<string,mixed> $arguments sent arguments
 	 * @return array<string,mixed> the decoded receipt
 	 */
 	private function receipt(array $arguments): array {
@@ -330,7 +300,7 @@ final class SendNotificationTest extends TestCase {
 		$input = new SendNotificationInput(new InstanceLink($this->config(), $this->urls()));
 		$admission = new SendAdmission($this->apps(), new NotificationsSurface($handler), $this->session(), $this->policy());
 		$delivery = new NotificationsDelivery($this->manager(), $this->time(), $this->container());
-		return new SendNotification(new SendNotificationHandler($input, $admission, $delivery), new SendNotificationPreview($input, $admission));
+		return new SendNotification(new SendNotificationHandler($input, $admission, $delivery));
 	}
 
 	/** @return McpNotifier the notifier with an English pass-through translator */

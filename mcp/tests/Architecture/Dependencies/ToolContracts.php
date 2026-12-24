@@ -7,7 +7,7 @@ declare(strict_types=1);
 namespace OCA\Mcp\Tests\Architecture\Dependencies;
 
 use OCA\Mcp\Access\Grants\GrantCatalog;
-use OCA\Mcp\Mcp\Tools\{Tool, WriteTool};
+use OCA\Mcp\Mcp\Tools\{Tool, ToolDefinition, WriteTool};
 use ReflectionClass;
 
 /** Checks published metadata and the mechanically provable parts of a thin tool. */
@@ -38,7 +38,7 @@ final class ToolContracts {
 		return $errors;
 	}
 
-	/** @param string $source Tool PHP source. @param bool $write Definition is a write. @return list<string> Invalid structure, using the same collector as live boundaries. */
+	/** @param string $source Tool PHP source. @param bool $write Definition is a write that requires confirmation. @return list<string> Invalid structure, using the same collector as live boundaries. */
 	public static function thin(string $source, bool $write): array {
 		$errors = [];
 		$tokens = array_values(array_filter(token_get_all($source), static fn ($t) => !is_array($t) || !in_array($t[0], [T_WHITESPACE, T_COMMENT, T_DOC_COMMENT], true)));
@@ -71,21 +71,34 @@ final class ToolContracts {
 		return $catalog === $files ? [] : ['Tool catalog/file coverage differs'];
 	}
 
+	/**
+	 * Whether a definition is a write the registry gates behind a plan and `confirm: true`. A write that declared
+	 * `requiresConfirmation: false` runs on the authorized call and keeps the thin read shape: one effect, no preview.
+	 *
+	 * @param ToolDefinition $definition tool definition
+	 * @return bool whether the strict write contract (WriteTool, effect and plan, execute and preview) applies
+	 */
+	public static function gatedWrite(ToolDefinition $definition): bool {
+		return $definition->operation !== 'read' && $definition->requiresConfirmation;
+	}
+
 	/** @param class-string $class Published tool. @return list<string> Reflection and source violations. */
 	public static function reflected(string $class): array {
 		$r = new ReflectionClass($class);
 		$definition = $class::definition();
-		$errors = self::thin((string)file_get_contents($r->getFileName()), $definition->operation !== 'read');
-		if (!$r->isFinal() || !$r->implementsInterface(Tool::class) || ($definition->operation !== 'read' && !$r->implementsInterface(WriteTool::class))) { $errors[] = 'Invalid reflected tool interface: ' . $class; }
-		$errors = [...$errors, ...self::delegation($r, $definition->operation !== 'read')];
+		$gated = self::gatedWrite($definition);
+		$errors = self::thin((string)file_get_contents($r->getFileName()), $gated);
+		if (!$r->isFinal() || !$r->implementsInterface(Tool::class) || ($gated && !$r->implementsInterface(WriteTool::class))) { $errors[] = 'Invalid reflected tool interface: ' . $class; }
+		$errors = [...$errors, ...self::delegation($r, $gated)];
 		return $errors;
 	}
 	/**
-	 * A read tool has one work collaborator; a write tool has two of different classes, the effect and the plan. Each
-	 * method calls a method of exactly one of them, and a write's preview never calls the collaborator its execute
-	 * calls. A property read without a call does not count as delegating.
+	 * A read tool and a write that runs on the authorized call have one work collaborator; a write that requires
+	 * confirmation has two of different classes, the effect and the plan. Each method calls a method of exactly one
+	 * of them, and a gated write's preview never calls the collaborator its execute calls. A property read without a
+	 * call does not count as delegating.
 	 *
-	 * @param ReflectionClass $class Tool reflection. @param bool $write Definition is a write. @return list<string> Delegation violations.
+	 * @param ReflectionClass $class Tool reflection. @param bool $write Definition is a write that requires confirmation. @return list<string> Delegation violations.
 	 */
 	public static function delegation(ReflectionClass $class, bool $write): array {
 		$errors = [];

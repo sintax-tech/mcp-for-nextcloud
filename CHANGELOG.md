@@ -26,6 +26,10 @@ MCP for Cloud 1.7.2 adds images and file attachments to Collectives pages, resto
 - The refusal of folder sharing, copying, cross-directory moves and deletion now names its real trigger: at least one system tag configured as “Excluded from MCP access”. It no longer suggests that a protected file was found in the folder. Behaviour is unchanged ([#95](https://github.com/sintax-tech/mcp-for-nextcloud/issues/95)).
 - The `files_list_shares` description now gives the same real trigger for a null folder-link URL.
 
+### Changed
+
+- **`notifications_send` sends on the authorized call ([#96](https://github.com/sintax-tech/mcp-for-nextcloud/issues/96)):** the tool no longer returns a preview and no longer asks for `confirm: true`, so an autonomous or scheduled agent can report to its user without an interactive reply. The recipient is still only the authenticated user, the opt-in `notifications.send` grant is still denied by default, and every admission, plain-text, length and same-instance link check still runs on every call; the receipt is read back from the Notifications app and an uncertain result is never retried.
+
 ## 1.7.1 — 2026-12-13
 
 MCP for Cloud 1.7.1 brings Deck, Agenda, Tasks, Mail, Talk and My Day to compatible chats. You can answer a plan from its card, get Calendar availability based on your participation, and see when third-party text contains hidden characters. My Day adds one read-only tool and uses the existing permissions for each app.

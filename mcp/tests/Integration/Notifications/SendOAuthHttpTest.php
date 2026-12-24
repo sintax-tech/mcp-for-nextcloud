@@ -17,9 +17,10 @@ use OCP\Notification\IManager;
 use OCP\Server;
 
 /**
- * NS-57 (#57): over consent/PKCE OAuth, notifications_send is denied until granted, plans nothing, sends one native
- * notification to the actor only, renders it through the app's notifier, shows it in notifications_list, refuses a link
- * outside the instance, and notifications_dismiss removes it.
+ * NS-57 (#57), #96: over consent/PKCE OAuth, notifications_send is denied until granted, sends one native
+ * notification to the actor only on the authorized call — without a plan or a confirm argument —, renders it
+ * through the app's notifier, shows it in notifications_list, refuses a link outside the instance, and
+ * notifications_dismiss removes it.
  */
 final class SendOAuthHttpTest extends OAuthAccountTestCase {
 	/** @return void the whole lifecycle of one own notification */
@@ -32,7 +33,7 @@ final class SendOAuthHttpTest extends OAuthAccountTestCase {
 			$client = $session->mcp($session->authorize());
 			$initial = $this->everyRow();
 			$arguments = ['subject' => 'Nightly batch done', 'message' => "3 items need review\nSee the folder.", 'link' => '/apps/files/'];
-			$done = (new OAuthWriteLifecycle($this->uid, $client))->confirm('notifications_send', $arguments,
+			$done = (new OAuthWriteLifecycle($this->uid, $client))->send('notifications_send', $arguments,
 				'notifications', 'send', fn (): array => $this->everyRow());
 			$receipt = $done->json();
 			self::assertSame('sent', $receipt['outcome'], $done->describe());
@@ -56,7 +57,7 @@ final class SendOAuthHttpTest extends OAuthAccountTestCase {
 			// The lifecycle restores the grant it found (denied); grant it again for the refusal of a foreign link.
 			Server::get(GrantPolicy::class)->setGrant($this->uid, 'notifications', 'send', true);
 			$before = $this->everyRow();
-			$foreign = $client->tool('notifications_send', ['subject' => 'x', 'link' => 'https://evil.example/', 'confirm' => true]);
+			$foreign = $client->tool('notifications_send', ['subject' => 'x', 'link' => 'https://evil.example/']);
 			self::assertTrue($foreign->isError(), $foreign->describe());
 			self::assertSame('The link must be a URL of this Nextcloud instance.', $foreign->text());
 			self::assertSame($before, $this->everyRow());

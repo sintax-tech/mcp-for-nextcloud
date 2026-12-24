@@ -15,7 +15,6 @@ use OCA\Mcp\Modules\Notifications\Sending\InstanceLink;
 use OCA\Mcp\Modules\Notifications\Sending\SendAdmission;
 use OCA\Mcp\Modules\Notifications\Sending\SendNotificationHandler;
 use OCA\Mcp\Modules\Notifications\Sending\SendNotificationInput;
-use OCA\Mcp\Modules\Notifications\Sending\SendNotificationPreview;
 use OCA\Mcp\Modules\Notifications\Tools\SendNotification;
 use OCA\Mcp\Tests\Unit\Contract\Oracle\CriticalFlow;
 use OCA\Mcp\Tests\Unit\Contract\Oracle\EffectsGate;
@@ -35,7 +34,7 @@ use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\NullLogger;
 
-/** Effect contract of notifications_send: the plan stores nothing, and confirm: true stores one notification for the actor. */
+/** Effect contract of notifications_send: the authorized call stores one notification for the actor, with no plan and no confirm. */
 final class NotificationsSendEffectsContractTest extends TestCase {
 	private EffectsGate $gate;
 	private SendInbox $inbox;
@@ -52,10 +51,11 @@ final class NotificationsSendEffectsContractTest extends TestCase {
 			fn (): CapabilityRegistry => new CapabilityRegistry([new NotificationsDiscoveryProbe()], new NullLogger()));
 	}
 
-	/** @return void send one notification to oneself: inert plan, one confirmed stored row, no stored plan token */
+	/** @return void send one notification to oneself: the authorized call stores one row, no plan, no stored plan token */
 	public function testSendingANotificationToOneself(): void {
 		$flow = (new CriticalFlow('send', 'notifications_send', 'notifications', 'send',
 			['subject' => 'Nightly batch done', 'message' => '3 items need review', 'link' => '/apps/files/'], fn (): array => $this->state()))
+			->sendingDirectly()
 			->withoutPlanChanged('notifications_send carries no plan_state: it creates a new notification and reads nothing that can change between plan and confirmation.')
 			->withoutVisibility('A notification sent to oneself has no target file or item that a tag or an exclusion could hide.');
 		(new FlowRunner($this, $this->gate, 'notifications'))->run($flow);
@@ -103,8 +103,7 @@ final class NotificationsSendEffectsContractTest extends TestCase {
 		});
 		$input = new SendNotificationInput(new InstanceLink($config, $urls));
 		$admission = new SendAdmission($apps, new NotificationsSurface(SendHandlerStub::class), $session, $this->gate->policy());
-		$tool = new SendNotification(new SendNotificationHandler($input, $admission, new NotificationsDelivery($manager, $time, $container)),
-			new SendNotificationPreview($input, $admission));
+		$tool = new SendNotification(new SendNotificationHandler($input, $admission, new NotificationsDelivery($manager, $time, $container)));
 		return new NotificationsModule($container);
 	}
 }

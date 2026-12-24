@@ -12,7 +12,8 @@ use Closure;
 /**
  * One critical write flow of a module, as the effect contract runs it: the tool, the arguments of its plan, the grant
  * that admits it, how to observe its effect and, where the module has them, how to hide its target and how to change
- * the world between the plan and the confirmation.
+ * the world between the plan and the confirmation. A flow declared with {@see sendingDirectly()} has no plan: the
+ * authorized call itself has the effect.
  *
  * A step that does not apply to the module (no file to hide, no plan fingerprint) is declared with the reason, so the
  * golden says it was considered and why it is absent.
@@ -30,6 +31,8 @@ final class CriticalFlow {
 	public ?Closure $confirmArguments = null;
 	/** @var (Closure(): array<string, string>)|null */
 	private ?Closure $literals = null;
+	/** Whether the tool sends on the authorized call, without a plan or a confirmation. */
+	public bool $direct = false;
 
 	/**
 	 * @param string $name flow name, part of the golden file name
@@ -90,6 +93,18 @@ final class CriticalFlow {
 	 */
 	public function withoutPlanChanged(string $reason): self {
 		$this->changeSkipped = $reason;
+		return $this;
+	}
+
+	/**
+	 * Declares the flow direct: the tool publishes no plan and no `confirm` argument, and the authorized call
+	 * has the effect itself. The runner then freezes the send and the refusals, and declares every plan step
+	 * absent with the reason.
+	 *
+	 * @return self this flow
+	 */
+	public function sendingDirectly(): self {
+		$this->direct = true;
 		return $this;
 	}
 

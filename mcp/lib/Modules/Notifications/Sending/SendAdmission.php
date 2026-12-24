@@ -16,7 +16,7 @@ use OCP\IUser;
 use OCP\IUserSession;
 
 /**
- * Who may send, decided again on every plan and every effect, before anything is built.
+ * Who may send, decided again on every call, before anything is built.
  *
  * The recipient is always the actor of the session. The Notifications app has to be enabled for that account and its
  * native read-back available; an impersonated session, a signed-in account other than the actor and a missing

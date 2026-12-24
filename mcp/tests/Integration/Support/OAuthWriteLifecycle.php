@@ -23,6 +23,45 @@ final class OAuthWriteLifecycle {
 	}
 
 	/**
+	 * The lifecycle of a write that declared `requiresConfirmation: false`: denied and revoked calls must preserve
+	 * the same native state as before, and the one authorized call has the effect itself — no plan, no confirm
+	 * argument, no interactive reply.
+	 *
+	 * @param string $tool Published write name.
+	 * @param array<string,mixed> $arguments Exact change, without confirm or plan_state.
+	 * @param string $module Grant module.
+	 * @param string $operation Grant operation.
+	 * @param Closure():mixed $snapshot Native state of the affected resources, also covering the other actor if relevant.
+	 * @return ToolReply Successful effect receipt; the caller must verify its native effect separately.
+	 */
+	public function send(string $tool, array $arguments, string $module, string $operation, Closure $snapshot): ToolReply {
+		$policy = Server::get(GrantPolicy::class);
+		$key = 'grant_' . $module . '_' . $operation;
+		$overrides = Server::get(IConfig::class)->getUserValueForUsers('mcp', $key, [$this->uid]);
+		$previous = $overrides[$this->uid] ?? null;
+		$before = $snapshot();
+		try {
+			$unknown = $this->client->tool('q3_nonexistent_write');
+			OAuthRefusal::rpc($unknown, -32602);
+			Assert::assertSame('Unknown tool', $unknown->body['error']['message'] ?? null);
+			$policy->setGrant($this->uid, $module, $operation, false);
+			$denied = $this->client->tool($tool, $arguments);
+			OAuthRefusal::rpc($denied, -32602, $tool . ': denied grant');
+			Assert::assertSame($unknown->fingerprint(), $denied->fingerprint());
+			Assert::assertSame($unknown->body['error'], $denied->body['error'] ?? null, $tool . ': denied as an unknown tool');
+			Assert::assertSame($before, $snapshot(), $tool . ': denied call has no native effect');
+			$policy->setGrant($this->uid, $module, $operation, true);
+			$done = $this->client->tool($tool, $arguments);
+			Assert::assertTrue($done->ok(), $done->describe());
+			Assert::assertArrayNotHasKey('requiresConfirmation', $done->structured(), $tool . ': an immediate write answers no plan');
+			return $done;
+		} finally {
+			$previous === null ? Server::get(PolicyWriter::class)->resetOverride($this->uid, $module, $operation)
+				: $policy->setGrant($this->uid, $module, $operation, $previous === '1');
+		}
+	}
+
+	/**
 	 * Denied and revoked calls must preserve the same native state as the preview. Only one authorized effect follows.
 	 * @param string $tool Published write name.
 	 * @param array<string,mixed> $arguments Exact change and any shared acknowledgement, without confirm or plan_state.

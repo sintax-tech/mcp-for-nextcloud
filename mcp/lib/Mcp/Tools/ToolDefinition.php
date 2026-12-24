@@ -24,6 +24,9 @@ final readonly class ToolDefinition {
 	 * @param string|null $app optional Nextcloud app the tool needs enabled for the user
 	 * @param list<string>|null $grantAnyOf grant alternatives when the kind of write depends on the arguments
 	 * @param bool $destructiveHint whether the annotations mark the tool destructive beyond its operation's default
+ * @param bool $requiresConfirmation whether a call needs the plan and `confirm: true` of {@see WriteGate} before it
+ *     runs; false publishes the write without the `confirm` argument, so an authorized call executes immediately
+ *     (an autonomous agent that cannot answer an interactive confirmation); the write annotations stay
 	 * @param list<string> $requires capabilities of the current installation and request, all required
 	 * @param list<string> $apps Nextcloud apps a tool that combines several apps needs, every one enabled for the user;
 	 *     published only when set, so a tool that needs one app keeps {@see $app} and its shape
@@ -49,6 +52,7 @@ final readonly class ToolDefinition {
 		public ?string $app = null,
 		public ?array $grantAnyOf = null,
 		public bool $destructiveHint = false,
+		public bool $requiresConfirmation = true,
 		public array $requires = [],
 		public array $apps = [],
 		public array $argumentGrants = [],
@@ -87,7 +91,7 @@ final readonly class ToolDefinition {
 	 * The definition in the array shape of a legacy {@see ToolModule}, which the registry and the guide read.
 	 * Optional fields appear only when set, as a legacy module writes them.
 	 *
-	 * @return array{name:string, description:string, inputSchema:array<string, mixed>, module:string, operation:string, app?:string, grantAnyOf?:list<string>, destructiveHint?:true, requires?:list<string>, apps?:list<string>, argumentGrants?:array<string, string>, grantAllOf?:list<string>, moduleGrantsAnyOf?:array<string, string>, _meta?:array<string, mixed>, ui?:ToolUi}
+	 * @return array{name:string, description:string, inputSchema:array<string, mixed>, module:string, operation:string, app?:string, grantAnyOf?:list<string>, destructiveHint?:true, requiresConfirmation?:false, requires?:list<string>, apps?:list<string>, argumentGrants?:array<string, string>, grantAllOf?:list<string>, moduleGrantsAnyOf?:array<string, string>, _meta?:array<string, mixed>, ui?:ToolUi}
 	 */
 	public function toArray(): array {
 		return [
@@ -99,6 +103,7 @@ final readonly class ToolDefinition {
 		] + ($this->app !== null ? ['app' => $this->app] : [])
 			+ ($this->grantAnyOf !== null ? ['grantAnyOf' => $this->grantAnyOf] : [])
 			+ ($this->destructiveHint ? ['destructiveHint' => true] : [])
+			+ ($this->requiresConfirmation ? [] : ['requiresConfirmation' => false])
 			+ ($this->requires !== [] ? ['requires' => $this->requires] : [])
 			+ ($this->apps !== [] ? ['apps' => $this->apps] : [])
 			+ ($this->argumentGrants !== [] ? ['argumentGrants' => $this->argumentGrants] : [])

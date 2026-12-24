@@ -20,8 +20,8 @@ use Psr\Container\ContainerInterface;
  * previewed, and then reused for the request.
  *
  * The catalog is checked when it is read: every class implements {@see Tool}, every tool whose operation writes
- * implements {@see WriteTool}, and no name repeats. A broken catalog throws instead of publishing a write that
- * cannot show its plan.
+ * and requires confirmation implements {@see WriteTool}, and no name repeats. A broken catalog throws instead of
+ * publishing a write that cannot show its plan.
  *
  * The registry treats this module as any {@see ToolModule}; behaviour notes and a custom plan body are optional
  * overrides, empty by default.
@@ -157,7 +157,7 @@ abstract class CatalogModule implements ToolModule, PreviewsWrites, RendersPlans
 			if (isset($entries[$definition->name])) {
 				throw new LogicException(static::class . ": tool name {$definition->name} is listed twice");
 			}
-			if (WriteGate::isWrite($definition->toArray()) && !is_subclass_of($class, WriteTool::class)) {
+			if (WriteGate::requiresConfirmation($definition->toArray()) && !is_subclass_of($class, WriteTool::class)) {
 				throw new LogicException(static::class . ": $class writes ({$definition->operation}) but does not implement " . WriteTool::class);
 			}
 			$entries[$definition->name] = [$class, $definition];

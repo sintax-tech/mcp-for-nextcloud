@@ -31,12 +31,12 @@ final class SendNotificationInput {
 	}
 
 	/**
-	 * @param array<string,mixed> $arguments subject, optional message and link, and the confirm flag the registry injects
+	 * @param array<string,mixed> $arguments subject, optional message and link
 	 * @return NotificationDraft the validated notification
 	 * @throws InvalidArgumentException with the client-safe refusal
 	 */
 	public function draft(array $arguments): NotificationDraft {
-		if (array_diff(array_keys($arguments), ['subject', 'message', 'link', 'confirm']) !== []) {
+		if (array_diff(array_keys($arguments), ['subject', 'message', 'link']) !== []) {
 			throw new InvalidArgumentException(SendingMessages::badSubject(self::SUBJECT_MAX));
 		}
 		$subject = $arguments['subject'] ?? null;

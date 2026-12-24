@@ -14,8 +14,9 @@ use OCA\Mcp\Mcp\Tools\ToolModule;
 use OCA\Mcp\Mcp\Confirmation\WriteGate;
 
 /**
- * The readability contract of write plans: every writing tool of a module has a plan the module itself turns into
- * text for the person confirming it, so none of them falls back to the generic field list.
+ * The readability contract of write plans: every writing tool of a module that requires confirmation has a plan the
+ * module itself turns into text for the person confirming it, so none of them falls back to the generic field list.
+ * A write published without confirmation (it declared `requiresConfirmation: false`) has no plan and is exempt.
  *
  * The module's own test builds the plans with the fakes it already uses and hands them over keyed by tool name.
  * A write tool without a plan fails the test, so a tool added later cannot ship without a human text.
@@ -35,7 +36,7 @@ trait AssertsReadablePlans {
 		self::assertInstanceOf(RendersPlans::class, $module);
 		$writes = array_values(array_map(
 			static fn (array $definition): string => $definition['name'],
-			array_filter($module->definitions(), static fn (array $definition): bool => WriteGate::isWrite($definition)),
+			array_filter($module->definitions(), static fn (array $definition): bool => WriteGate::requiresConfirmation($definition)),
 		));
 		self::assertNotSame([], $writes, 'the module has no write tool, so it does not belong in this contract');
 		self::assertSame([], array_values(array_diff($writes, array_keys($plans))), 'write tools without a plan in the readability contract');

@@ -52,6 +52,7 @@ final class FilesReadUtf8Test extends FilesToolsTestCase {
 		$this->assertSame($latin . "\n" . $latin, $extractor->extractBytes(BrokenTextSamples::docx(), 'v.docx', ''));
 		$this->assertSame($latin, $extractor->extractBytes(BrokenTextSamples::odt(), 'v.odt', ''));
 	}
+
 	/** @return void */
 	public function testPlainTextPaginationPreservesUnicodeAndContinuation(): void {
 		$path = '/Documentos/paged.txt';
@@ -86,5 +87,64 @@ final class FilesReadUtf8Test extends FilesToolsTestCase {
 		$path = '/Documentos/ata.md';
 		$first = $this->tool('files_read', ['path' => $path, 'limit' => 1]);
 		$this->assertSame('Invalid text page range.', $this->failure('files_read', ['path' => $path, 'offset' => 100, 'expected_etag' => $first['structuredContent']['etag']]));
+	}
+	/** @return void */
+	public function testPaginationRejectsActuallyChangedRevision(): void {
+		$path = '/Documentos/ata.md';
+		$first = $this->tool('files_read', ['path' => $path, 'limit' => 1]);
+		$this->tree->node('/alice/files' . $path)->putContent('new content');
+		$this->assertSame(\OCA\Mcp\Mcp\Tools\Results\ToolFailure::CONFLICT, $this->failure('files_read', ['path' => $path, 'offset' => 1, 'expected_etag' => $first['structuredContent']['etag']]));
+	}
+
+	/** @return void */
+	public function testPaginationRefusesInvalidUtf8AndDocumentExtraction(): void {
+		$path = '/Documentos/broken.json';
+		$this->tree->addFile('/alice/files' . $path, "\xFF", 'application/json');
+		$this->assertSame('Pagination is supported only for valid UTF-8 plain text files.', $this->failure('files_read', ['path' => $path, 'limit' => 1]));
+		$this->tree->addFile('/alice/files/Documentos/emoji.pdf', BrokenTextSamples::pdf(), 'application/pdf');
+		$this->assertSame('Pagination is supported only for valid UTF-8 plain text files.', $this->failure('files_read', ['path' => '/Documentos/emoji.pdf', 'limit' => 1]));
+	}
+
+	/** @return void */
+	public function testContinuationMarksInternalBomAndKeepsSourceOffset(): void {
+		$path = '/Documentos/controls.txt';
+		$this->tree->addFile('/alice/files' . $path, "a\u{FEFF}\u{202E}b", 'text/plain');
+		$first = $this->tool('files_read', ['path' => $path, 'limit' => 1]);
+		$next = $this->tool('files_read', ['path' => $path, 'offset' => 1, 'limit' => 2, 'expected_etag' => $first['structuredContent']['etag']]);
+		$this->assertSame("\u{FFFD}", $next['content'][0]['text']);
+		$this->assertFalse($next['structuredContent']['lossless']);
+		$this->assertSame(1, $next['structuredContent']['returned_characters']);
+		$this->assertSame(3, $next['structuredContent']['next_offset']);
+		$last = $this->tool('files_read', ['path' => $path, 'offset' => 3, 'expected_etag' => $first['structuredContent']['etag']]);
+		$this->assertSame('b', $last['content'][0]['text']);
+	}
+
+	/** @return void */
+	public function testEmptyFileAndExactEndHaveNoContinuation(): void {
+		$path = '/Documentos/empty.json';
+		$this->tree->addFile('/alice/files' . $path, '', 'application/json');
+		$empty = $this->tool('files_read', ['path' => $path, 'limit' => 1]);
+		$this->assertSame('', $empty['content'][0]['text']);
+		$this->assertFalse($empty['structuredContent']['truncated']);
+		$this->assertFalse($empty['structuredContent']['has_more']);
+		$this->assertNull($empty['structuredContent']['next_offset']);
+		$path = '/Documentos/ata.md';
+		$first = $this->tool('files_read', ['path' => $path, 'limit' => 1]);
+		$end = $this->tool('files_read', ['path' => $path, 'offset' => $first['structuredContent']['total_characters'], 'expected_etag' => $first['structuredContent']['etag']]);
+		$this->assertSame('', $end['content'][0]['text']);
+		$this->assertFalse($end['structuredContent']['has_more']);
+		$this->assertTrue($end['structuredContent']['truncated']);
+	}
+
+	/** @return void */
+	public function testJsonPaginationPreservesBytes(): void {
+		$path = '/Documentos/sync-data.json';
+		$body = 'pf_2__' . json_encode(['tasks' => ['title' => 'Übung 🙂', 'notes' => str_repeat('x', 100005)]], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+		$this->tree->addFile('/alice/files' . $path, $body, 'application/json');
+		$first = $this->tool('files_read', ['path' => $path, 'limit' => 100000]);
+		$last = $this->tool('files_read', ['path' => $path, 'offset' => $first['structuredContent']['next_offset'], 'expected_etag' => $first['structuredContent']['etag']]);
+		$this->assertSame($body, $first['content'][0]['text'] . $last['content'][0]['text']);
+		$this->assertTrue($first['structuredContent']['lossless']);
+		$this->assertTrue($last['structuredContent']['lossless']);
 	}
 }

@@ -474,7 +474,7 @@
                     {
                         "name": "files_read",
                         "title": "Read file",
-                        "description": "Read the text of a file from Nextcloud (plain text/markdown directly; PDF/DOCX/DOCM/ODT via text extraction; ODS, XLSX and XLSM spreadsheets as one \"## sheet\" section per sheet, one line per row and tab-separated cells; PPTX and PPTM as one \"## Slide N\" section per slide with its notes; macros are never run nor read). The single content text block contains only file text; metadata is in structuredContent. When truncated=true, never overwrite the whole file with files_edit; use files_replace for a snippet change over the stored bytes or files_checkout. Text is byte-for-byte identical to the file only when lossless=true (for a truncated read, only the returned prefix). When lossless=false, do not write the whole text back with files_edit; use files_checkout for arbitrary bytes.",
+                        "description": "Read the text of a file from Nextcloud (plain text/markdown directly; PDF/DOCX/DOCM/ODT via text extraction; ODS, XLSX and XLSM spreadsheets as one \"## sheet\" section per sheet, one line per row and tab-separated cells; PPTX and PPTM as one \"## Slide N\" section per slide with its notes; macros are never run nor read). The single content text block contains only file text; metadata is in structuredContent. When truncated=true, never overwrite the whole file with files_edit; use files_replace for a snippet change over the stored bytes or files_checkout. Text is byte-for-byte identical to the corresponding file text only when lossless=true. When lossless=false, do not write the whole text back with files_edit; use files_checkout for arbitrary bytes. For valid UTF-8 plain text, set limit to read a page and continue with next_offset as offset plus the returned etag as expected_etag. Stop when has_more=false. A partial page is never a full file; never use it for whole-file replacement. Offsets refer to source Unicode characters, before any hidden-character markers are applied. The existing byte limit still applies.",
                         "inputSchema": {
                             "type": "object",
                             "properties": {
@@ -482,6 +482,23 @@
                                     "type": "string",
                                     "minLength": 1,
                                     "description": "Path of the file or folder, e.g. /Documents/report.pdf"
+                                },
+                                "offset": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "description": "Zero-based Unicode character offset in plain UTF-8 text. Supply the previous page etag for a continuation."
+                                },
+                                "limit": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 100000,
+                                    "description": "Maximum Unicode characters per page (plain UTF-8 text only)."
+                                },
+                                "expected_etag": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 1024,
+                                    "description": "Exact etag from the preceding page. Required when offset is greater than zero."
                                 }
                             },
                             "additionalProperties": false,

@@ -27,6 +27,7 @@ final class FileTextResult {
 			+ VisibleText::displayPath($metadata['path']);
 		return ToolResult::structured($data['text'], $data);
 	}
+
 	/**
 	 * @param string $text full admitted UTF-8 file text
 	 * @param array<string,mixed> $metadata file source and extraction metadata
@@ -37,14 +38,17 @@ final class FileTextResult {
 	public function renderPage(string $text, array $metadata, int $offset, int $limit): array {
 		$total = mb_strlen($text, 'UTF-8');
 		if ($offset < 0 || $offset > $total || $limit < 1 || $limit > TextExtractor::MAX_CHARS) {
-			throw new ToolFailure('Invalid text page range.');
+			throw new ToolFailure(ReadingMessages::invalidPageRange());
 		}
 		$body = mb_substr($text, $offset, $limit, 'UTF-8');
 		$count = mb_strlen($body, 'UTF-8');
 		$end = $offset + $count;
 		$partial = $offset > 0 || $end < $total;
+		// A continuation is not the start of the source file. Do not let an internal
+		// BOM acquire the initial-BOM exemption in the display safety filter.
+		$prefix = $offset > 0 ? ' ' : '';
 		$data = DocumentDisplay::mark([
-			'text' => $body,
+			'text' => $prefix . $body,
 			'offset' => $offset,
 			'returned_characters' => $count,
 			'total_characters' => $total,
@@ -53,6 +57,10 @@ final class FileTextResult {
 			'next_offset' => $end < $total ? $end : null,
 		] + ($partial ? ['truncation_notice' => ReadingMessages::textTruncated()] : []) + $metadata)
 			+ VisibleText::displayPath($metadata['path']);
+		if ($prefix !== '' && str_starts_with($data['text'], $prefix)) {
+			$data['text'] = substr($data['text'], strlen($prefix));
+		}
+		$data['returned_characters'] = mb_strlen($data['text'], 'UTF-8');
 		return ToolResult::structured($data['text'], $data);
 	}
 }

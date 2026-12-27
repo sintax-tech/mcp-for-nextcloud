@@ -52,4 +52,39 @@ final class FilesReadUtf8Test extends FilesToolsTestCase {
 		$this->assertSame($latin . "\n" . $latin, $extractor->extractBytes(BrokenTextSamples::docx(), 'v.docx', ''));
 		$this->assertSame($latin, $extractor->extractBytes(BrokenTextSamples::odt(), 'v.odt', ''));
 	}
+	/** @return void */
+	public function testPlainTextPaginationPreservesUnicodeAndContinuation(): void {
+		$path = '/Documentos/paged.txt';
+		$body = 'á🙂漢字' . str_repeat('x', 100005);
+		$this->tree->addFile('/alice/files' . $path, $body, 'text/plain');
+		$legacy = $this->tool('files_read', ['path' => $path]);
+		$this->assertTrue($legacy['structuredContent']['truncated']);
+		$this->assertArrayNotHasKey('next_offset', $legacy['structuredContent']);
+		$first = $this->tool('files_read', ['path' => $path, 'limit' => 3]);
+		$meta = $first['structuredContent'];
+		$this->assertSame('á🙂漢', $first['content'][0]['text']);
+		$this->assertSame(3, $meta['next_offset']);
+		$this->assertSame(100009, $meta['total_characters']);
+		$this->assertTrue($meta['has_more']);
+		$second = $this->tool('files_read', ['path' => $path, 'offset' => $meta['next_offset'], 'limit' => 100000, 'expected_etag' => $meta['etag']]);
+		$last = $this->tool('files_read', ['path' => $path, 'offset' => $second['structuredContent']['next_offset'], 'expected_etag' => $meta['etag']]);
+		$this->assertSame($body, $first['content'][0]['text'] . $second['content'][0]['text'] . $last['content'][0]['text']);
+		$this->assertFalse($last['structuredContent']['has_more']);
+		$this->assertTrue($last['structuredContent']['truncated']);
+		$this->assertNull($last['structuredContent']['next_offset']);
+	}
+
+	/** @return void */
+	public function testContinuationRejectsMissingOrMismatchedEtag(): void {
+		$path = '/Documentos/ata.md';
+		$this->assertSame('A continuation requires expected_etag from the preceding page.', $this->failure('files_read', ['path' => $path, 'offset' => 1]));
+		$this->assertSame(\OCA\Mcp\Mcp\Tools\Results\ToolFailure::CONFLICT, $this->failure('files_read', ['path' => $path, 'offset' => 1, 'expected_etag' => 'stale-revision']));
+	}
+
+	/** @return void */
+	public function testPaginationRefusesAnOffsetPastEnd(): void {
+		$path = '/Documentos/ata.md';
+		$first = $this->tool('files_read', ['path' => $path, 'limit' => 1]);
+		$this->assertSame('Invalid text page range.', $this->failure('files_read', ['path' => $path, 'offset' => 100, 'expected_etag' => $first['structuredContent']['etag']]));
+	}
 }
